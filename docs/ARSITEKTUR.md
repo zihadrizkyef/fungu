@@ -107,10 +107,79 @@ Aturan pohon dijaga oleh trigger SQLite (sudah dites):
 
 ## Provider lain
 
-- **opencode / commandcode:** jalankan CLI-nya dan baca output terstruktur kalau ada ⚠️ (format JSON-nya belum diriset). Kalau tidak ada, pakai mode terminal dengan informasi seadanya.
+- **opencode:** CLI-nya punya output JSON (NDJSON). Rinciannya di [opencode](#opencode).
+- **commandcode:** CLI-nya punya output JSON (NDJSON + baris hasil akhir). Rinciannya di [commandcode](#commandcode).
 - **openai_compat:** loop agent bawaan Fungu.
   - Memanggil `POST {base_url}/chat/completions` dengan tool sederhana: baca file, tulis file, jalankan perintah di folder kerja, selalu lewat izin.
   - Kunci diambil dari Credential Manager berdasarkan `ref_kunci`.
+
+### opencode
+
+Diverifikasi di mesin dev: `opencode v2.0.18`.
+
+```
+opencode run --format json "pesan"
+opencode run --session <ses_id> --format json "pesan lanjutan"
+```
+
+- `--format json` = NDJSON, satu objek per baris. `--standalone` pakai server privat.
+- Lanjut: `--continue`/`-c`, `--session`/`-s <id>`, `--fork`. Lain: `--model provider/model`, `--agent`, `--thinking`, `--auto`.
+
+Bentuk baris:
+```
+{"type":"step_start","timestamp":…,"sessionID":"ses_…","part":{…}}
+{"type":"text","timestamp":…,"sessionID":"ses_…","part":{"type":"text","text":"…","time":{"start":…,"end":…}}}
+{"type":"tool_use","timestamp":…,"sessionID":"ses_…","part":{"type":"tool","id":"call_…","tool":"read","state":{"status":"completed","input":{…},"output":"…"}}}
+{"type":"step_finish","timestamp":…,"sessionID":"ses_…","part":{"type":"step-finish","reason":"tool-calls","cost":0,"tokens":{"input":13446,"output":51,"reasoning":0,"cache":{"read":0,"write":0}}}}
+```
+
+- `part.type` yang ada: `step-start`, `text`, `tool`, `reasoning`, `file`, `patch`, `snapshot`, `error`.
+- Token + biaya ada di `step_finish`, satu per langkah → jumlahkan untuk satu giliran (isi `sesi.biaya_usd`).
+- Teks datang **utuh per blok**, bukan per karakter. Untuk teks bertahap pakai server.
+
+Mode server (untuk teks bertahap + izin interaktif):
+
+```
+opencode serve --port 4096 --hostname 127.0.0.1
+```
+
+- Spesifikasi OpenAPI di `GET /doc`.
+- SSE: `GET /event` (event pertama `server.connected`, lalu bus event) dan `GET /global/event`.
+- Event penting: `message.part.updated` (teks/thinking/tool bertahap), `session.idle` (giliran selesai), `permission.asked`, `permission.replied`.
+- Kirim pesan: `POST /session/:id/message` (tunggu) atau `POST /session/:id/prompt_async` (204, tanpa tunggu).
+- Jawab izin: `POST /session/:id/permissions/:permissionID`. Hentikan: `POST /session/:id/abort`.
+
+### commandcode
+
+Diverifikasi di mesin dev: `commandcode v1.47.0` (help-nya menyebut dirinya `cmd`).
+
+```
+commandcode -p "pesan" --output-format json
+commandcode -p "pesan" --output-format json --no-session --trust
+```
+
+- `-p` = headless. `--output-format json` = NDJSON event, ditutup satu baris hasil akhir.
+- Lanjut: `-c` (terakhir), `-r <nama>`, `--session <path|id>`, `--fork-session`. Lain: `-m/--model`, `--effort`.
+- Izin: `--permission-mode standard|plan|auto-accept`, `--yolo`, `-t/--trust`.
+- **Wajib login** (`cmd login`). Tanpa login: `401` lalu baris hasil `subtype:"error"`.
+
+Bentuk baris:
+```
+{"type":"event","event":{"type":"run_start","sessionId":"…"}}
+{"type":"event","event":{"type":"text_delta","delta":"…"}}
+{"type":"event","event":{"type":"tool_running","toolCallId":"…","toolName":"…","description":"…"}}
+{"type":"event","event":{"type":"tool_completed","toolCallId":"…","toolName":"…","result":"…","isError":false}}
+{"type":"result","subtype":"success","sessionId":"…","usage":{…},"durationMs":1234,"finalText":"…"}
+```
+
+Event (`event.type`) yang ada, dari kode `cli.mjs` v1.47.0:
+- jalan: `run_start`, `turn_start`, `message_start`, `model_request_start`, `model_request_end`, `model_trace`, `turn_end`, `run_end`, `run_error`, `interrupted`
+- teks: `text_delta` (`{delta}`), `message_update`, `thinking_start`, `thinking_delta`, `thinking_end`
+- tool: `tool_queued` (`{toolCallId,toolName,input}`), `tool_running`, `tool_completed` (`{result,isError}`), `tool_errored`, `tool_denied`
+- subagent: `subagent_start` (`{toolCallId,subagentType,description,background}`), `subagent_stop`
+- lain: `notice` (`{level,message}`), `compaction_done`, `session_titled`, `permission_mode_changed`, `stream_restart`, `continuation_recovery`
+
+`run_end.result` berisi `finalText`, `stopReason`, `turnCount`, `usage` (`inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`), `systemPromptTokens`. Baris `result` terakhir menambahkan `subtype`, `durationMs`, `error`. → sinyal status yang lebih kaya daripada Claude, termasuk delta teks.
 
 ## Animasi kanvas (patokan dari mockup)
 

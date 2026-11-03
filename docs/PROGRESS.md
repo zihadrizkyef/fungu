@@ -15,6 +15,24 @@ Format tiap entri:
 
 ---
 
+## 2026-11-03 · S-2026-11-03-zcode-riset
+**Task:** T-008 (done)
+
+**Yang dikerjakan:**
+- Riset format output CLI **opencode** (v2.0.18, terpasang di mesin) dan **commandcode** (v1.47.0, terpasang).
+- `docs/ARSITEKTUR.md` bagian "Provider lain" sekarang punya subbagian `### opencode` dan `### commandcode`: perintah headless, bentuk baris NDJSON, daftar event, cara izin/hentikan, dan catatan biaya/token.
+- Bukti diambil langsung dari CLI-nya: `opencode run --format json` (sample nyata: `step_start`, `text`, `tool_use`, `step_finish`), `commandcode -p … --output-format json` (sample: `run_start`, `run_error`, `result`), plus daftar event dari kode `dist/cli.mjs` dan binary opencode.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- opencode: `run --format json` mengirim teks **utuh per blok**. Kalau butuh teks bertahap, pakai `opencode serve` + SSE `GET /event` (`message.part.updated`, `session.idle`, `permission.asked/replied`).
+- opencode punya `sesi` ID sendiri (`ses_…`) di setiap baris → cocok untuk `sesi.engine_session_id`.
+- commandcode **wajib login** dulu (`cmd login`); tanpa itu langsung `401`. Model defaultnya lewat gateway mereka (`meituan/LongCat-2.0:free` saat dites).
+- commandcode adalah satu-satunya provider yang memberi **delta teks & thinking** tanpa server tambahan (`text_delta`, `thinking_delta`), plus event `tool_queued/running/completed`.
+
+---
+
 ## 2026-11-03 · S-2026-11-03-zcode-fondasi
 **Task:** T-011 (done), T-056 (task baru)
 
