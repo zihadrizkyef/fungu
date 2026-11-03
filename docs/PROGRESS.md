@@ -15,6 +15,28 @@ Format tiap entri:
 
 ---
 
+## 2026-11-03 · S-2026-11-03-zcode-db
+**Task:** T-012 (done)
+
+**Yang dikerjakan:**
+- `app/src/main/db/koneksi.ts`: buka SQLite (`node:sqlite`), pragma `foreign_keys`/`busy_timeout`/WAL, migrasi lewat `PRAGMA user_version`, pembantu `transaksi`, `barisSatu`, `barisBanyak`, `jalankan` (pernyataan di-cache per SQL).
+- `schema.sql` diimpor sebagai teks (`schema.sql?raw` + `sql-raw.d.ts`), jadi ikut masuk bundel main.
+- `app/src/main/db/migrasi/index.ts`: daftar migrasi bernomor; v1 = `schema.sql`, daftarnya masih kosong.
+- Repo: `node-repo.ts` (pohon, buat/ubah/pindah/arsip/hapus, `folderEfektif`, `statusGrup`), `sesi-repo.ts` (buat/ubah/status/biaya), `event-repo.ts` (tambah/daftar/hapus).
+- `app/src/shared/tipe.ts`: tipe `Node`, `Sesi`, `EventChat`, `Provider`, `StatusChat`, dst.
+- `app/src/main/index.ts`: DB dibuka sebelum jendela, ditutup saat `will-quit`.
+- Uji: 19 cek lewat harness Node (trigger pohon, sesi hanya untuk chat, event, view, hapus berantai) + cek berkas nyata (WAL, `user_version` tetap 1 setelah dibuka ulang, data bertahan). `npm run build` lulus, skema terbukti ada di `out/main/index.js`.
+
+**Keputusan baru:** K-15 (`node:sqlite`, bukan `better-sqlite3`)
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Repo memakai `db()` dari `koneksi.ts`; pemanggil cukup `bukaDb()` sekali (sudah ada di `main/index.ts`).
+- Harness uji masih sementara di folder temp, belum masuk repo. T-014 yang membuat test permanen — pakai `bukaDb(':memory:')`.
+- `event.isi` disimpan sebagai teks JSON apa adanya; parsing ada di adapter provider (T-030), bukan di repo.
+- T-013 (IPC) bisa langsung memakai tipe di `shared/tipe.ts` dan repo yang sudah ada.
+
+---
+
 ## 2026-11-03 · S-2026-11-03-zcode-riset
 **Task:** T-007 (done)
 

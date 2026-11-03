@@ -1,0 +1,40 @@
+import type { EventChat } from '@shared/tipe'
+import { barisBanyak, barisSatu, jalankan } from './koneksi'
+
+const KOLOM = 'id, node_id, jenis, isi, parent_tool_id, waktu'
+
+export interface EventBaru {
+  node_id: number
+  jenis: string
+  /** JSON mentah dari provider, disimpan apa adanya. */
+  isi: string
+  parent_tool_id?: string | null
+}
+
+export function tambahEvent(data: EventBaru): EventChat {
+  const { id } = jalankan(
+    'INSERT INTO event (node_id, jenis, isi, parent_tool_id) VALUES (?, ?, ?, ?)',
+    data.node_id,
+    data.jenis,
+    data.isi,
+    data.parent_tool_id ?? null
+  )
+  return barisSatu<EventChat>(`SELECT ${KOLOM} FROM event WHERE id = ?`, id)!
+}
+
+/** Riwayat satu chat, terlama dulu. `setelah` = id terakhir yang sudah dipegang UI. */
+export function daftarEvent(
+  nodeId: number,
+  opsi: { setelah?: number; batas?: number } = {}
+): EventChat[] {
+  return barisBanyak<EventChat>(
+    `SELECT ${KOLOM} FROM event WHERE node_id = ? AND id > ? ORDER BY id LIMIT ?`,
+    nodeId,
+    opsi.setelah ?? 0,
+    opsi.batas ?? 500
+  )
+}
+
+export function hapusEventNode(nodeId: number): void {
+  jalankan('DELETE FROM event WHERE node_id = ?', nodeId)
+}

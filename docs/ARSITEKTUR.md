@@ -10,7 +10,7 @@
 | Shell aplikasi | Electron | Desktop Windows dulu |
 | UI | React + TypeScript | Kanvas node tree mengikuti `design/acuan/Fungu Node Tree.html` |
 | Proses agent | `child_process.spawn` (pipe stdin/stdout) | Untuk mode stream-json. `node-pty` + xterm.js hanya untuk terminal opsional |
-| Database | SQLite (rencana: `better-sqlite3`) | Skema di `app/src/main/db/schema.sql` |
+| Database | SQLite lewat `node:sqlite` bawaan Electron 45 (Node 24) | Tanpa modul native. Skema di `app/src/main/db/schema.sql` (K-15) |
 | Rahasia | Windows Credential Manager (rencana: `keytar` atau sejenisnya) | DB hanya menyimpan `ref_kunci` |
 | Isolasi kerja | `git worktree` per chat (opsional) | Supaya beberapa agent bisa mengubah repo yang sama tanpa bentrok |
 
@@ -118,6 +118,16 @@ Aturan pohon dijaga oleh trigger SQLite (sudah dites):
 - Tidak boleh ada lingkaran.
 - Grup yang masih berisi tidak bisa diubah jadi chat.
 - Sesi hanya untuk node chat.
+
+**Cara database dibuka** (`app/src/main/db/koneksi.ts`):
+- Berkas: `%APPDATA%/fungu/fungu.db` (lewat `app.getPath('userData')`).
+- Pragma tiap koneksi: `foreign_keys = ON`, `busy_timeout = 5000`, `journal_mode = WAL`.
+- Versi skema disimpan di `PRAGMA user_version`.
+  - Database baru → `schema.sql` dijalankan apa adanya, `user_version` = `VERSI_SKEMA`.
+  - Database lama → migrasi bernomor di `db/migrasi/index.ts` dijalankan berurutan, satu transaksi per langkah.
+  - `user_version` lebih besar dari aplikasi → tolak dan minta user memperbarui Fungu.
+- `schema.sql` diimpor sebagai teks (`?raw`), jadi ikut masuk bundel main — tidak perlu menyalin berkas `.sql` saat build.
+- Repo per tabel: `node-repo.ts`, `sesi-repo.ts`, `event-repo.ts`. Query lewat pembantu `barisSatu`/`barisBanyak`/`jalankan` di `koneksi.ts` (pernyataan di-cache per SQL).
 
 ## Provider lain
 

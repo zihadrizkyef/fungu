@@ -98,3 +98,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Satu task = satu commit, pesannya `<ringkasan> (T-xxx)`.
   - Dokumen pendamping (TASKS/PROGRESS/KEPUTUSAN) ikut dalam commit yang sama.
   - Tanpa `--force`, tanpa menulis ulang riwayat, tanpa menyentuh branch lain.
+
+### K-15
+**SQLite pakai `node:sqlite` bawaan Electron, bukan `better-sqlite3`** · 2026-11-03 · Berlaku
+- **Kenapa:** Electron 45 membawa Node 24.22.1 dengan modul `node:sqlite` (SQLite 3.53.4) yang sudah tersedia tanpa flag. `better-sqlite3` adalah modul native: perlu `electron-rebuild` + Visual Studio Build Tools di tiap mesin, dan bisa rusak saat versi Electron naik.
+- **Akibatnya:**
+  - Tidak ada dependensi native di `app/package.json`; `npm install` cukup.
+  - API-nya sinkron seperti `better-sqlite3` (`DatabaseSync`), jadi pemakaian di repo hampir sama.
+  - Kode DB harus tetap jalan di Node biasa untuk test (`node:sqlite` juga ada di Node 24).
+  - Kalau nanti butuh fitur yang tidak ada di `node:sqlite`, keputusan ini dibuka lagi.
