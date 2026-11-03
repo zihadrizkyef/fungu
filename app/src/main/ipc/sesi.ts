@@ -7,7 +7,10 @@ import { idValid, objekValid } from './validasi'
 const STATUS = ['jalan', 'butuh_kamu', 'nunggu', 'beres', 'kendala'] as const
 
 export function daftarkanIpcSesi(): void {
-  ipcMain.handle(KANAL.sesiAmbil, (_e, nodeId: unknown) => repo.ambilSesi(idValid(nodeId, 'node_id')) ?? null)
+  ipcMain.handle(
+    KANAL.sesiAmbil,
+    (_e, nodeId: unknown) => repo.ambilSesi(idValid(nodeId, 'node_id')) ?? null
+  )
   ipcMain.handle(KANAL.sesiDaftar, () => repo.daftarSesi())
   ipcMain.handle(KANAL.sesiUbah, (_e, nodeId: unknown, ubah: unknown) =>
     repo.ubahSesi(idValid(nodeId, 'node_id'), ubahSesi(objekValid(ubah, 'ubah')))

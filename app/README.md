@@ -1,6 +1,7 @@
 # app/: kode aplikasi Fungu
 
 Folder ini **ketat**:
+
 - Hanya berisi kode, konfigurasi build, dan test aplikasi.
 - Setiap file harus berada di folder yang tercantum di bawah.
 - Butuh folder baru? Tambahkan dulu ke daftar ini, lalu catat di PROGRESS.md.
@@ -37,6 +38,22 @@ app/
 ```
 
 Subfolder `agent/claude`, `agent/openai`, dll. dan `shared/` baru dibuat saat task-nya dikerjakan. Daftar di atas adalah tempat yang **sudah disetujui** untuk folder-folder itu.
+
+## Perintah
+
+Jalankan dari dalam `app/`:
+
+| Perintah | Arti |
+|---|---|
+| `npm run dev` | jalan dengan hot reload |
+| `npm run build` | typecheck + build ke `out/` |
+| `npm run start` | pratinjau hasil build |
+| `npm run typecheck` | cek tipe main/preload + renderer |
+| `npm run lint` | ESLint (`eslint.config.mjs`) |
+| `npm run format` / `format:check` | Prettier (`.prettierrc.json`) |
+| `npm test` / `npm run test:watch` | Vitest (`tests/**/*.test.ts`) |
+
+Test memakai database `:memory:` — tidak menyentuh data aplikasi. Berkas test mengikuti struktur `src/` (mis. `tests/db/node-repo.test.ts` untuk `src/main/db/node-repo.ts`).
 
 ## Aturan kode
 

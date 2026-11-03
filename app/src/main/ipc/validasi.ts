@@ -27,7 +27,11 @@ export function objekValid(nilai: unknown, nama: string): Record<string, unknown
   return nilai as Record<string, unknown>
 }
 
-export function bolehSalahSatu<T extends string>(nilai: unknown, pilihan: readonly T[], nama: string): T {
+export function bolehSalahSatu<T extends string>(
+  nilai: unknown,
+  pilihan: readonly T[],
+  nama: string
+): T {
   if (typeof nilai !== 'string' || !pilihan.includes(nilai as T)) {
     throw new Error(`${nama} harus salah satu: ${pilihan.join(', ')}`)
   }

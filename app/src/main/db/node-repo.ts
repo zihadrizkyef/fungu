@@ -24,7 +24,9 @@ export function daftarAnak(
 /** Semua node sekaligus; kanvas membangun pohonnya sendiri. */
 export function ambilPohon(opsi: { termasukArsip?: boolean } = {}): Node[] {
   const saringArsip = opsi.termasukArsip ? '' : 'WHERE diarsip IS NULL'
-  return barisBanyak<Node>(`SELECT ${KOLOM} FROM node ${saringArsip} ORDER BY parent_id, urutan, id`)
+  return barisBanyak<Node>(
+    `SELECT ${KOLOM} FROM node ${saringArsip} ORDER BY parent_id, urutan, id`
+  )
 }
 
 function urutanBerikut(parentId: number | null): number {
@@ -81,7 +83,11 @@ export function pindahNode(id: number, parentId: number | null): Node {
 
 /** Sembunyikan tanpa menghapus. `diarsip = false` mengembalikannya ke kanvas. */
 export function arsipNode(id: number, diarsip = true): Node {
-  jalankan('UPDATE node SET diarsip = ? WHERE id = ?', diarsip ? new Date().toISOString() : null, id)
+  jalankan(
+    'UPDATE node SET diarsip = ? WHERE id = ?',
+    diarsip ? new Date().toISOString() : null,
+    id
+  )
   return ambilNode(id)!
 }
 

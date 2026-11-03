@@ -15,6 +15,27 @@ Format tiap entri:
 
 ---
 
+## 2026-11-03 · S-2026-11-03-zcode-tooling
+**Task:** T-014 (done)
+
+**Yang dikerjakan:**
+- Dev dependensi baru: `eslint`, `@eslint/js`, `typescript-eslint`, `prettier`, `vitest`.
+- `app/eslint.config.mjs` (flat config, `no-explicit-any` = error), `app/.prettierrc.json` (tanpa titik koma, kutip tunggal, 100 kolom), `app/.prettierignore`.
+- `app/vitest.config.mts`: alias `@shared`, environment `node`, pola `tests/**/*.test.ts`.
+- Test baru: `app/tests/db/node-repo.test.ts` (6 test) dan `app/tests/db/sesi-event.test.ts` (4 test) — semuanya `:memory:`.
+- Skrip `package.json`: `lint`, `format`, `format:check`, `test`, `test:watch`. `tsconfig.node.json` sekarang mencakup `tests/**` dan `vitest.config.mts`.
+- Prettier dijalankan ke seluruh `app/` (beberapa berkas ikut dirapikan). `npm run lint`, `typecheck`, `test`, `build`, `format:check` semuanya bersih.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Vitest menangani impor `schema.sql?raw` karena lewat Vite; jadi test DB tidak perlu menyalin skema.
+- Setiap test DB wajib `bukaDb(':memory:')` di `beforeEach` dan `tutupDb()` di `afterEach` — cache pernyataan ikut dibersihkan oleh `tutupDb()`.
+- Config vitest harus `.mts` (bukan `.ts`): Vite memperingatkan sintaks ESM di berkas yang dianggap CommonJS.
+- `npm install` sekarang menarik lebih banyak paket; 11 kerentanan "moderate" dari rantai dev tooling, belum ditindak.
+
+---
+
 ## 2026-11-03 · S-2026-11-03-zcode-ipc
 **Task:** T-013 (done)
 

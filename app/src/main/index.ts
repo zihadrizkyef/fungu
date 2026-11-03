@@ -6,7 +6,6 @@ import { daftarkanIpc } from './ipc'
 
 let jendelaUtama: BrowserWindow | null = null
 
-
 function buatJendela(): void {
   jendelaUtama = new BrowserWindow({
     width: UKURAN_JENDELA.lebar,
