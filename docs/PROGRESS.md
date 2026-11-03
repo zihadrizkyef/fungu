@@ -15,6 +15,28 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-zcode-kanvas
+**Task:** T-020 (done)
+
+**Yang dikerjakan:**
+- `app/src/renderer/kanvas/pohon.ts`: `bangunPohon` — model tampilan kartu dari `Node[]` + `Sesi[]`: status & ringkasan chat dari sesi, warna warisan induk terdekat, jumlah chat per status di bawah grup (sedalam apa pun). Anak diurutkan dari `urutan`, `id`.
+- `app/src/renderer/kanvas/tata-letak.ts`: port algoritme tata letak kiri→kanan dari mockup (GX 80, GY 18, ekstra 24 antar cabang paling atas, ukuran kartu chat/grup sama dengan mockup) + `jalurKurva` untuk garis sambungan.
+- Komponen: `Kanvas.tsx` (muat data lewat `window.fungu`, kamera "pas layar" saat muat/resize, legenda status, keadaan kosong), `KartuNode.tsx`, `GarisSambung.tsx` (SVG + mata panah), `kanvas.css` (prefiks `kan-`).
+- `App.tsx` kini langsung menampilkan Kanvas; `App.css` dihapus (gaya `muncul` pindah ke kanvas.css).
+- Test baru `app/tests/kanvas/kanvas.test.ts` (11 test, murni tanpa DB).
+- Skrip bantu `scripts/isi-contoh.js`: isi/hapus (`--bersih`) data contoh di DB dev, terdaftar di `scripts/README.md`.
+- Verifikasi: `lint`, `typecheck`, `test` (21 lulus), `build` semuanya bersih; uji visual jendela nyata dengan data contoh — keadaan kosong dan pohon 15 node tampil sesuai mockup (warna warisan, badge grup, pill chat, kurva + panah).
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Saat dev lewat binary Electron mentah, `userData` memakai nama "Electron", jadi DB jatuh di `%APPDATA%/Electron/fungu.db`; setelah dipaketkan pindah ke `%APPDATA%/fungu`. `scripts/isi-contoh.js` sudah cek kedua lokasi. Data contoh masih tertinggal di DB dev — hapus dengan `node scripts/isi-contoh.js --bersih`.
+- Kanvas masih baca-saja. `dilipat` sengaja diabaikan dulu (semua grup digambar terbuka) — lipat + pratinjau mini di T-024, geser/zoom/seret di T-021, tween di T-022, klik node di T-025/T-032.
+- Node paling atas (`parent_id` NULL) digambar sebagai hutan tanpa kotak akar virtual — mockup punya kotak "Second Brain" karena datanya statis; di aplikasi, "Second Brain" adalah grup biasa buatan user.
+- Kamera "pas layar" saat ini instant (satu kali saat muat/resize); tween kamera menyusul di T-022.
+
+---
+
 ## 2026-11-03 · S-2026-11-03-zcode-tooling
 **Task:** T-014 (done)
 

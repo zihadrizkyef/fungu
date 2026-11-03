@@ -43,15 +43,15 @@ Subfolder `agent/claude`, `agent/openai`, dll. dan `shared/` baru dibuat saat ta
 
 Jalankan dari dalam `app/`:
 
-| Perintah | Arti |
-|---|---|
-| `npm run dev` | jalan dengan hot reload |
-| `npm run build` | typecheck + build ke `out/` |
-| `npm run start` | pratinjau hasil build |
-| `npm run typecheck` | cek tipe main/preload + renderer |
-| `npm run lint` | ESLint (`eslint.config.mjs`) |
-| `npm run format` / `format:check` | Prettier (`.prettierrc.json`) |
-| `npm test` / `npm run test:watch` | Vitest (`tests/**/*.test.ts`) |
+| Perintah                          | Arti                             |
+| --------------------------------- | -------------------------------- |
+| `npm run dev`                     | jalan dengan hot reload          |
+| `npm run build`                   | typecheck + build ke `out/`      |
+| `npm run start`                   | pratinjau hasil build            |
+| `npm run typecheck`               | cek tipe main/preload + renderer |
+| `npm run lint`                    | ESLint (`eslint.config.mjs`)     |
+| `npm run format` / `format:check` | Prettier (`.prettierrc.json`)    |
+| `npm test` / `npm run test:watch` | Vitest (`tests/**/*.test.ts`)    |
 
 Test memakai database `:memory:` — tidak menyentuh data aplikasi. Berkas test mengikuti struktur `src/` (mis. `tests/db/node-repo.test.ts` untuk `src/main/db/node-repo.ts`).
 

@@ -1,0 +1,106 @@
+/** Pembangun model tampilan pohon dari data DB. Khusus renderer kanvas. */
+import type { Node, Sesi, StatusChat } from '@shared/tipe'
+
+/** Satu kotak node di kanvas, beserta turunannya dan info tampilan. */
+export interface Kartu {
+  node: Node
+  anak: Kartu[]
+  /** Status sesi; hanya terisi untuk node chat. */
+  status: StatusChat | null
+  /** Baris terakhir yang tampil di kartu chat (dari `sesi.ringkasan`). */
+  ringkasan: string | null
+  /** Warna efektif: milik sendiri atau warisan induk terdekat. */
+  warna: string
+  /** Jumlah chat per status di bawah grup; kosong untuk chat. */
+  hitung: Partial<Record<StatusChat, number>>
+}
+
+const WARNA_BAKU = '#999999'
+
+/** Status sesi → variabel warna tema (mengikuti mockup). */
+export const WARNA_STATUS: Record<StatusChat, string> = {
+  jalan: 'var(--run)',
+  butuh_kamu: 'var(--ask)',
+  nunggu: 'var(--idle)',
+  beres: 'var(--done)',
+  kendala: 'var(--err)'
+}
+
+/** Label ramah untuk tiap status (istilah di AGENTS.md). */
+export const LABEL_STATUS: Record<StatusChat, string> = {
+  jalan: 'Lagi jalan',
+  butuh_kamu: 'Butuh kamu',
+  nunggu: 'Nunggu',
+  beres: 'Beres',
+  kendala: 'Ada kendala'
+}
+
+/** Urutan badge status pada kartu grup: yang mengganggu tampil dulu. */
+export const URUTAN_HITUNG: StatusChat[] = ['butuh_kamu', 'kendala', 'jalan']
+
+/** Bangun hutan kartu dari node & sesi mentah. Urutan anak mengikuti `urutan`. */
+export function bangunPohon(nodeSemua: Node[], sesiSemua: Sesi[]): Kartu[] {
+  const sesiPerNode = new Map(sesiSemua.map((s) => [s.node_id, s]))
+  const nodePerId = new Map(nodeSemua.map((n) => [n.id, n]))
+  const anakPerInduk = new Map<number | null, Node[]>()
+  for (const n of nodeSemua) {
+    const daftar = anakPerInduk.get(n.parent_id) ?? []
+    daftar.push(n)
+    anakPerInduk.set(n.parent_id, daftar)
+  }
+  for (const daftar of anakPerInduk.values()) {
+    daftar.sort((a, b) => a.urutan - b.urutan || a.id - b.id)
+  }
+
+  const warnaInduk = (id: number | null): string => {
+    for (let i = id; i !== null;) {
+      const induk = nodePerId.get(i)
+      if (!induk) break
+      if (induk.warna) return induk.warna
+      i = induk.parent_id
+    }
+    return WARNA_BAKU
+  }
+
+  const bangun = (n: Node): Kartu => {
+    const anak = (anakPerInduk.get(n.id) ?? []).map(bangun)
+    const sesiIni = n.jenis === 'chat' ? (sesiPerNode.get(n.id) ?? null) : null
+    const kartu: Kartu = {
+      node: n,
+      anak,
+      status: sesiIni?.status ?? null,
+      ringkasan: sesiIni?.ringkasan ?? null,
+      warna: n.warna ?? warnaInduk(n.parent_id),
+      hitung: n.jenis === 'grup' ? hitungChat(anak) : {}
+    }
+    return kartu
+  }
+
+  return (anakPerInduk.get(null) ?? []).map(bangun)
+}
+
+/** Jumlah chat per status di bawah kartu grup, sedalam apa pun. */
+function hitungChat(anak: Kartu[]): Partial<Record<StatusChat, number>> {
+  const hasil: Partial<Record<StatusChat, number>> = {}
+  const telusuri = (daftar: Kartu[]): void => {
+    for (const k of daftar) {
+      if (k.node.jenis === 'chat' && k.status) hasil[k.status] = (hasil[k.status] ?? 0) + 1
+      else telusuri(k.anak)
+    }
+  }
+  telusuri(anak)
+  return hasil
+}
+
+/** Semua kartu dalam satu daftar rata, urutan depth-first. */
+export function ratakanKartu(hutan: Kartu[]): Kartu[] {
+  const hasil: Kartu[] = []
+  const telusuri = (daftar: Kartu[]): void => {
+    for (const k of daftar) {
+      hasil.push(k)
+      telusuri(k.anak)
+    }
+  }
+  telusuri(hutan)
+  return hasil
+}

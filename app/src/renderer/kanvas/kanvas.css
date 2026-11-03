@@ -1,0 +1,190 @@
+/* Kanvas node tree — diporting dari design/acuan/Fungu Node Tree.html.
+   Prefiks `kan-` supaya tidak bentrok dengan gaya panel lain.
+   Geser/zoom/seret (T-021) dan sistem tween (T-022) menyusul. */
+
+.kan-akhir {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px);
+}
+
+.kan-dunia {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.kan-garis {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kan-garis path {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.6;
+}
+
+.kan-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 2px solid var(--c);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 10%, var(--node));
+  cursor: pointer;
+  user-select: none;
+  transition:
+    box-shadow 0.25s,
+    background-color 0.3s,
+    border-color 0.3s;
+}
+
+.kan-node:hover {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
+}
+
+.kan-judul {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.kan-nama {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kan-chat {
+  justify-content: flex-start;
+}
+
+.kan-akhir-chat {
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kan-chat.beres > * {
+  opacity: 0.6;
+}
+
+.kan-chat.butuh_kamu {
+  animation: kan-nadi 1.6s infinite;
+}
+
+@keyframes kan-nadi {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ask) 25%, transparent);
+  }
+}
+
+.kan-pill {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--c);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.kan-hitung {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.kan-hitung b {
+  min-width: 17px;
+  padding: 0 5px;
+  border-radius: 99px;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.kan-legend {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.kan-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.kan-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.kan-kosong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.kan-kosong-isi {
+  padding: 28px 44px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(43, 38, 32, 0.07);
+  animation: muncul var(--dur) var(--ease);
+}
+
+.kan-kosong-tanda {
+  font-size: 34px;
+}
+
+.kan-kosong-isi h2 {
+  margin: 10px 0 6px;
+  font-size: 20px;
+}
+
+.kan-kosong-isi p {
+  margin: 0;
+  color: var(--soft);
+}
+
+@keyframes muncul {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -15,7 +15,7 @@
 
 ## Sedang dikerjakan
 
-Kosong. Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim atau menyelesaikan task.
+- **T-057** · Mockup kanvas saat chat sudah banyak · S-2026-11-04-zcode-skala · 2026-11-04 · Area: `design/acuan/`
 
 ---
 
@@ -34,6 +34,7 @@ Kosong. Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim
 | T-007 | Konfirmasi arti status `nunggu` vs `beres` ke user | done | – | docs/KEPUTUSAN.md | S-2026-11-03-zcode-riset · 2026-11-03 | User memilih usulan K-11: agent selesai → `nunggu`, `beres` hanya kalau user menandai. K-11 sekarang Berlaku |
 | T-008 | Riset format output terstruktur opencode & commandcode | done | – | docs/ARSITEKTUR.md | S-2026-11-03-zcode-riset · 2026-11-03 | opencode v2.0.18: `run --format json` NDJSON + `serve`/SSE. commandcode v1.47.0: `-p --output-format json` NDJSON (butuh login). Detail di ARSITEKTUR.md#provider-lain |
 | T-009 | Verifikasi opsi CLI Claude yang ditandai ⚠️ (`claude --help`, docs resmi) | done | – | docs/ARSITEKTUR.md | S-2026-11-03-zcode-riset · 2026-11-03 | claude 2.1.314: `--input-format stream-json` ada (dites langsung), `--forward-subagent-text` untuk teks subagent, hook `PermissionRequest` ada. Semua ⚠️ dihapus |
+| T-057 | Mockup kanvas saat chat sudah banyak (skala besar) | doing | T-004 | design/acuan/ | S-2026-11-04-zcode-skala · 2026-11-04 | |
 
 ## M1 · Fondasi aplikasi
 
@@ -51,7 +52,7 @@ Kosong. Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim
 
 | ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 |---|---|---|---|---|---|---|
-| T-020 | Port tata letak pohon + garis panah dari mockup ke React | todo | T-012, T-013 | app/src/renderer/kanvas/ | | |
+| T-020 | Port tata letak pohon + garis panah dari mockup ke React | done | T-012, T-013 | app/src/renderer/kanvas/ | S-2026-11-04-zcode-kanvas · 2026-11-04 | `kanvas/`: pohon.ts, tata-letak.ts, Kanvas/KartuNode/GarisSambung + css. Data nyata via IPC, kamera pas-layar, keadaan kosong, legenda. 11 test baru; uji visual jendela nyata OK. Geser/zoom (T-021) & tween (T-022) menyusul |
 | T-021 | Geser, zoom, dan seret node + simpan `geser_x/y` | todo | T-020 | app/src/renderer/kanvas/ | | |
 | T-022 | Sistem animasi (tween node, garis, kamera) sesuai K-09 | todo | T-020 | app/src/renderer/kanvas/ | | |
 | T-023 | Tambah, ganti nama, pindah, arsip node (grup & chat) | todo | T-020 | app/src/renderer/kanvas/, app/src/main/db/ | | |

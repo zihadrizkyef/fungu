@@ -3,3 +3,10 @@
 Skrip untuk membantu pengembangan, misalnya seed data contoh, cek link dokumen, atau bersih-bersih. Skrip di sini **bukan bagian aplikasi** dan tidak ikut dikemas.
 
 Setiap skrip diberi komentar singkat di baris atas: apa gunanya dan cara menjalankannya.
+
+## Daftar skrip
+
+| Skrip | Gunanya |
+|---|---|
+| `isi-contoh.js` | Isi pohon node contoh ke DB Fungu (`node scripts/isi-contoh.js`), hapus lagi dengan `--bersih`. Tutup aplikasi dulu. |
+| `rekam-demo.js` | Rekam video demo 30 detik (`media/fungu-demo-30s.mp4`, hasil T-053). |
