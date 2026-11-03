@@ -16,6 +16,20 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-riset
+**Task:** T-007 (done)
+
+**Yang dikerjakan:**
+- User menjawab pertanyaan status: memilih usulan K-11.
+- `docs/KEPUTUSAN.md`: K-11 berubah dari "Usulan" jadi **Berlaku** — agent selesai (`result`) → `nunggu`, `beres` hanya kalau user menandai sendiri, agent tidak menutup chat sendiri.
+- Tabel status di `docs/ARSITEKTUR.md` sudah sesuai, tidak perlu diubah.
+
+**Keputusan baru:** K-11 dikonfirmasi (Berlaku)
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** saat menulis pemetaan event → status (T-031), event `result` **tidak boleh** menghasilkan `beres`, hanya `nunggu`.
+
+---
+
+## 2026-11-03 · S-2026-11-03-zcode-riset
 **Task:** T-056 (done)
 
 **Yang dikerjakan:**

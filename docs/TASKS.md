@@ -15,11 +15,7 @@
 
 ## Sedang dikerjakan
 
-| ID | Task | Area | Dikerjakan |
-|---|---|---|---|
-| T-007 | Konfirmasi arti status `nunggu` vs `beres` ke user | docs/KEPUTUSAN.md | S-2026-11-03-zcode-riset · 2026-11-03 (blocked) |
-
-Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim atau menyelesaikan task.
+Kosong. Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim atau menyelesaikan task.
 
 ---
 
@@ -35,7 +31,7 @@ Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim atau me
 | T-006 | Dokumen pendukung untuk banyak sesi (CLAUDE.md, docs/) | done | – | CLAUDE.md, docs/ | S-2026-11-03-desain | Dokumen ini |
 | T-053 | Video demo 30 detik (MP4): pindah chat + kelola prioritas | done | T-004 | media/ | S-2026-11-03-video-demo | `media/fungu-demo-30s.mp4`, skrip `scripts/rekam-demo.js` |
 | T-054 | AGENTS.md lintas agent + rapikan folder (app/ vs helper) | done | T-006 | AGENTS.md, CLAUDE.md, README.md, app/, design/, scripts/ | S-2026-11-03-claude-desain | K-12, K-13 |
-| T-007 | Konfirmasi arti status `nunggu` vs `beres` ke user | blocked | – | docs/KEPUTUSAN.md | S-2026-11-03-zcode-riset · 2026-11-03 | Ditanya lewat AskUserQuestion, user belum menjawab. K-11 tetap usulan |
+| T-007 | Konfirmasi arti status `nunggu` vs `beres` ke user | done | – | docs/KEPUTUSAN.md | S-2026-11-03-zcode-riset · 2026-11-03 | User memilih usulan K-11: agent selesai → `nunggu`, `beres` hanya kalau user menandai. K-11 sekarang Berlaku |
 | T-008 | Riset format output terstruktur opencode & commandcode | done | – | docs/ARSITEKTUR.md | S-2026-11-03-zcode-riset · 2026-11-03 | opencode v2.0.18: `run --format json` NDJSON + `serve`/SSE. commandcode v1.47.0: `-p --output-format json` NDJSON (butuh login). Detail di ARSITEKTUR.md#provider-lain |
 | T-009 | Verifikasi opsi CLI Claude yang ditandai ⚠️ (`claude --help`, docs resmi) | done | – | docs/ARSITEKTUR.md | S-2026-11-03-zcode-riset · 2026-11-03 | claude 2.1.314: `--input-format stream-json` ada (dites langsung), `--forward-subagent-text` untuk teks subagent, hook `PermissionRequest` ada. Semua ⚠️ dihapus |
 

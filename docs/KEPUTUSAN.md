@@ -68,10 +68,9 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Akibatnya:** kolom `node.bintang`. Riwayat fokus per hari tidak disimpan.
 
 ### K-11
-**Arti status `nunggu` vs `beres`** · 2026-11-03 · Usulan (perlu konfirmasi user)
-- **Usulan:**
-  - Giliran agent selesai → `nunggu`, artinya sekarang giliran user.
-  - `beres` hanya kalau user menandai sendiri.
+**Arti status `nunggu` vs `beres`** · 2026-11-03 · **Berlaku** (dikonfirmasi user, 2026-11-03)
+- Agent selesai menjawab (event `result`) → status `nunggu`, artinya sekarang giliran user.
+- `beres` **hanya** kalau user menandai sendiri. Agent tidak menutup chat sendiri.
 - **Kenapa:** agent yang selesai menjawab belum tentu berarti pekerjaannya tuntas.
 
 ### K-12
