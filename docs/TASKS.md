@@ -44,7 +44,7 @@ Kosong. Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim
 | T-011 | Scaffold Electron + React + TypeScript (mis. electron-vite) **di dalam `app/`**, ikuti app/README.md | done | T-010 | app/ | S-2026-11-03-zcode-fondasi · 2026-11-03 | Electron 45 + React 19 + TS 5.9 lewat electron-vite 6. `npm run dev/build/typecheck` jalan; jendela terbuka, preload `window.fungu` terbukti terpasang lewat uji asap |
 | T-056 | Keraskan CSP untuk build produksi (buang `'unsafe-inline'` / localhost) | done | T-011 | app/src/renderer/index.html, app/electron.vite.config.ts | S-2026-11-03-zcode-riset · 2026-11-03 | Plugin `fungu-csp` isi `%CSP%`: dev longgar, produksi ketat. Uji asap build: tanpa error CSP |
 | T-012 | Lapisan DB: buka SQLite, jalankan `schema.sql` sebagai migrasi v1, repo `node`/`sesi`/`event` | done | T-011 | app/src/main/db/ | S-2026-11-03-zcode-db · 2026-11-03 | `node:sqlite` (K-15), WAL, `user_version`, migrasi bernomor. Repo `node`/`sesi`/`event` + tipe di `shared/tipe.ts`. 19 cek lulus |
-| T-013 | IPC main↔renderer yang aman (preload, tanpa nodeIntegration) | todo | T-011 | app/src/preload/, app/src/main/ipc/ | | |
+| T-013 | IPC main↔renderer yang aman (preload, tanpa nodeIntegration) | done | T-011 | app/src/preload/, app/src/main/ipc/ | S-2026-11-03-zcode-ipc · 2026-11-03 | `shared/ipc.ts` (kanal + `ApiFungu`), handler `node`/`sesi` dengan validasi, preload memasang `window.fungu`. Diuji lewat jendela nyata: buat/ubah/hapus, trigger, dan penolakan input kosong |
 | T-014 | Setup lint, format, dan test (unit test untuk repo DB) | todo | T-011 | app/ (konfigurasi) | | |
 
 ## M2 · Kanvas node tree

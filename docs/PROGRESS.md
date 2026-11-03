@@ -15,6 +15,26 @@ Format tiap entri:
 
 ---
 
+## 2026-11-03 · S-2026-11-03-zcode-ipc
+**Task:** T-013 (done)
+
+**Yang dikerjakan:**
+- `app/src/shared/ipc.ts`: `KANAL` (nama kanal) + `ApiFungu` (bentuk `window.fungu`).
+- `app/src/main/ipc/`: `validasi.ts` (id/teks/objek/pilihan), `node.ts`, `sesi.ts`, `index.ts` (`daftarkanIpc()`).
+- `app/src/preload/index.ts`: `window.fungu` sekarang punya `node.*` dan `sesi.*`; tiap fungsi memanggil satu kanal tetap, jadi renderer tidak bisa memilih kanal.
+- `app/src/main/index.ts`: `daftarkanIpc()` dipanggil setelah `bukaDb()`.
+- Uji lewat aplikasi hasil build + `executeJavaScript` di renderer: buat grup + chat, `pohon`, `ambil`, `statusGrup`, hapus (ikut anak), nama kosong ditolak, chat tidak bisa jadi induk. Semua sesuai.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Kanal baru: tambahkan di `KANAL`, tipe di `ApiFungu`, handler di `main/ipc/`, lalu satu fungsi di preload. Jangan pernah meneruskan nama kanal dari renderer.
+- Galat dari handler muncul di konsol main sebagai "Error occurred in handler for …". Itu normal; pesannya sampai ke renderer lewat reject.
+- Kolom sesi yang boleh diubah UI sekarang baru `status`, `ringkasan`, `model`. Perubahan provider/model penuh menyusul di T-040.
+- T-014 (lint/test) masih kosong; uji DB/IPC sejauh ini masih skrip sementara di folder temp.
+
+---
+
 ## 2026-11-03 · S-2026-11-03-zcode-db
 **Task:** T-012 (done)
 

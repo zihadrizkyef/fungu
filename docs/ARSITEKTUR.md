@@ -34,6 +34,23 @@
 
 Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu event itu disimpan ke tabel `event` dan dikirim ke UI. Dengan begitu, UI tidak perlu tahu provider mana yang dipakai.
 
+## IPC main ↔ renderer
+
+- Renderer tidak memanggil `ipcRenderer` langsung. Preload memasang `window.fungu` berisi fungsi tetap; tiap fungsi memanggil **satu kanal tetap**, jadi renderer tidak bisa memilih kanal sendiri.
+- Nama kanal dan bentuk API ada di `app/src/shared/ipc.ts` (`KANAL`, `ApiFungu`).
+- Kanal sekarang:
+
+| Kanal | Isi |
+|---|---|
+| `node:pohon`, `node:ambil` | baca node |
+| `node:buat`, `node:ubah`, `node:pindah`, `node:arsip`, `node:hapus` | ubah pohon |
+| `node:status-grup` | angka status di bawah satu grup |
+| `sesi:ambil`, `sesi:daftar`, `sesi:ubah` | data sesi |
+
+- **Semua argumen dicek di main** (`app/src/main/ipc/validasi.ts`): renderer dianggap tidak dipercaya. Nilai asing ditolak dengan pesan Bahasa Indonesia, bukan diteruskan ke SQL.
+- Handler hanya membaca kolom yang memang boleh diubah UI; kolom lain diabaikan.
+- `contextIsolation` + `sandbox` tetap aktif, `nodeIntegration` mati.
+
 ## Claude lewat CLI resmi
 
 Claude dijalankan headless, satu proses per giliran atau dibiarkan hidup dengan input stream:

@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { NAMA_APP, UKURAN_JENDELA, WARNA_LATAR } from '@shared/konstanta'
 import { bukaDb, tutupDb } from './db/koneksi'
+import { daftarkanIpc } from './ipc'
 
 let jendelaUtama: BrowserWindow | null = null
 
@@ -61,6 +62,7 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId('com.zihad.fungu')
     // Database dibuka sebelum jendela: kalau migrasi gagal, lebih baik gagal di sini.
     bukaDb(join(app.getPath('userData'), 'fungu.db'))
+    daftarkanIpc()
     buatJendela()
 
     app.on('activate', () => {
