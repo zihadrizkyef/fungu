@@ -1,0 +1,106 @@
+# Catatan progres
+
+Ini catatan serah-terima antar sesi. **Entri terbaru selalu di paling atas.** Di awal sesi, cukup baca 3 entri teratas.
+
+Format tiap entri:
+
+```
+## <tanggal> · S-<tanggal>-<agent>-<topik>
+**Task:** T-xxx, T-yyy (status akhirnya)
+**Yang dikerjakan:** poin singkat, sebutkan file yang berubah
+**Keputusan baru:** K-xx (atau "–")
+**Belum selesai / lanjut dari:** apa yang tersisa dan di mana berhentinya
+**Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
+```
+
+---
+
+## 2026-11-03 · S-2026-11-03-video-demo (lanjutan)
+**Task:** T-053 (done, diperbarui)
+
+**Yang dikerjakan:**
+- Video demo diganti jadi 30 detik: `media/fungu-demo-30s.mp4` (1920×1080, 30 fps). File 15 detik dihapus.
+- Tiga bagian, ada label di atas dan caption di bawah:
+  - **Gambaran besar:** pohon proyek dan status agent.
+  - **Pindah chat:** Diskon bertingkat → Notif pintu ke HP → Mockup node tree, lalu "butuh kamu" → Boleh.
+  - **Kelola prioritas:** Sembunyikan yang beres → Fokus hari ini → masuk Olsera POS → balik ke Second Brain.
+- `scripts/rekam-demo.js` diperbarui. `fit()` ditimpa khusus video supaya pohon tidak tertutup caption.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** naskah (waktu, kursor, caption) ada di fungsi `STORY`, di array `moves`, `clicks`, `caps`, dan `secs`.
+
+---
+
+## 2026-11-03 · S-2026-11-03-claude-desain (git)
+**Task:** T-010, T-055 (done)
+
+**Yang dikerjakan:**
+- `git init` dengan branch `main`.
+- `.gitignore`: node_modules, hasil build `app/out|dist|release`, file database `*.db`/`*.sqlite`, `.env`, log, setelan lokal.
+- `.gitattributes`: teks selalu LF, mp4/png biner.
+- Repo GitHub **privat** `zihadrizkyef/fungu` dibuat, commit pertama di-push ke `main`.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Commit/push tetap hanya kalau user minta (AGENTS.md).
+- Task berikutnya: T-011 scaffold di `app/`.
+
+---
+
+## 2026-11-03 · S-2026-11-03-claude-desain (lanjutan)
+**Task:** T-054 (done)
+
+**Yang dikerjakan:**
+- `AGENTS.md` sekarang jadi panduan utama untuk semua agent. `CLAUDE.md` tinggal `@AGENTS.md` + tambahan khusus Claude.
+- Folder dirapikan:
+  - `app/` (ketat, aturannya di `app/README.md`; kerangka folder `src/main`, `src/preload`, `src/renderer`, `tests` sudah dibuat);
+  - `design/acuan/` + `design/arsip/`;
+  - `scripts/` (berisi README).
+- `schema.sql` pindah ke `app/src/main/db/schema.sql`.
+- `media/rekam-demo.js` milik sesi video-demo pindah ke `scripts/`. Path mockup di dalamnya sudah disesuaikan ke `design/acuan/`.
+- Path di semua dokumen sudah diperbarui. README root baru.
+
+**Keputusan baru:** K-12, K-13
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Scaffold (T-011) dibuat **di dalam `app/`**, bukan di root. Folder kosong di `app/` ditandai `.gitkeep`; hapus `.gitkeep` kalau foldernya sudah berisi.
+- Nama sesi sekarang menyertakan agent: `S-<tanggal>-<agent>-<topik>`.
+
+---
+
+## 2026-11-03 · S-2026-11-03-video-demo
+**Task:** T-053 (done)
+
+**Yang dikerjakan:**
+- Membuat video demo 15 detik, 1920×1080, 30 fps: `media/fungu-demo-15s.mp4`.
+- Isinya: kartu pembuka, buka grup, "butuh kamu" → izinkan migrasi, Fokus hari ini, masuk grup Olsera POS, ganti tema terang, kartu penutup.
+- Skrip perekamnya: `media/rekam-demo.js` (sekarang `scripts/rekam-demo.js`) (puppeteer-core + Chrome + ffmpeg, memakai jam virtual supaya animasi mulus).
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** untuk rekam ulang, pasang `puppeteer-core` dulu, lalu `node scripts/rekam-demo.js <output.mp4>`. Naskah adegan ada di fungsi `STORY`.
+
+---
+
+## 2026-11-03 · S-2026-11-03-desain
+**Task:** T-001 sampai T-006 (done)
+
+**Yang dikerjakan:**
+- Riset cara memakai langganan Claude lewat CLI resmi, plus format stream-json. Hasilnya: semua info (thinking, tool, biaya) tetap bisa didapat.
+- Membuat mockup di `design/`:
+  - gaya teknis;
+  - 5 opsi gaya ramah;
+  - node view;
+  - **node tree ala Obsidian**. Ini yang dipilih user. Panel kiri dihapus atas permintaan user, lalu animasi halus ditambahkan.
+- Menulis `design/schema.sql`: tabel `node` (pohon), `sesi`, `event`, `provider`, ditambah trigger dan view. Sudah dites di SQLite in-memory.
+- Menulis CLAUDE.md, `docs/` (VISI, ARSITEKTUR, KEPUTUSAN, TASKS, PROGRESS), dan `design/README.md`.
+
+**Keputusan baru:** K-01 sampai K-10 (berlaku), K-11 (usulan)
+
+**Belum selesai / lanjut dari:** belum ada kode aplikasi. Folder ini juga belum jadi repo git.
+
+**Catatan untuk sesi berikutnya:**
+- Mulai dari T-010 (git init, minta izin user) lalu T-011 (scaffold). T-007 dan T-009 bisa dikerjakan paralel karena tidak menyentuh kode.
+- User berkomunikasi dalam Bahasa Indonesia santai dan suka melihat hasil visual. Setiap perubahan UI perlu ditunjukkan lewat mockup atau preview.

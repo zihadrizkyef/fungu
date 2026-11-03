@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu — Layar Utama</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #15161a; --panel: #1b1c21; --raised: #22242a; --hover: #2a2c33;
+    --line: #2d2f36; --line-soft: #24262c;
+    --ink: #e7e5df; --ink-2: #a9a7a0; --ink-3: #6f6e69;
+    --accent: #e08a3c;
+    --run: #4fb38a; --run-bg: rgba(79,179,138,.12);
+    --wait: #e6b54a; --wait-bg: rgba(230,181,74,.13);
+    --idle: #8a8983; --idle-bg: rgba(138,137,131,.12);
+    --done: #7d9cc4; --done-bg: rgba(125,156,196,.12);
+    --err: #e06a5f; --err-bg: rgba(224,106,95,.12);
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f2ed; --panel: #fbfaf7; --raised: #ffffff; --hover: #efece5;
+    --line: #e2ded5; --line-soft: #ebe8e0;
+    --ink: #1f1e1b; --ink-2: #5c5a54; --ink-3: #8f8c84;
+    --accent: #c46a1c;
+    --run: #23855f; --run-bg: rgba(35,133,95,.10);
+    --wait: #a8770f; --wait-bg: rgba(200,150,30,.14);
+    --idle: #77756e; --idle-bg: rgba(119,117,110,.10);
+    --done: #3f6694; --done-bg: rgba(63,102,148,.10);
+    --err: #b8432f; --err-bg: rgba(184,67,47,.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+
+  .app { display: grid; grid-template-rows: 44px 1fr; height: 100vh; min-height: 640px; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { font-weight: 600; letter-spacing: -.01em; }
+  .brand span { color: var(--accent); }
+  .focus-pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); font-size: 13px; }
+  .focus-pill b { color: var(--ink); font-weight: 500; }
+  .focus-pill .sw { width: 26px; height: 15px; border-radius: 999px; background: var(--accent); position: relative; }
+  .focus-pill .sw::after { content: ""; position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: right .15s; }
+  .focus-pill[aria-pressed="false"] .sw { background: var(--line); }
+  .focus-pill[aria-pressed="false"] .sw::after { right: 13px; }
+  .search { flex: 1; max-width: 420px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink-3); font-size: 13px; }
+  .kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-3); }
+  .btn { padding: 5px 11px; border-radius: 7px; border: 1px solid var(--line); font-size: 13px; }
+  .btn:hover { background: var(--hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #1a1208; font-weight: 500; }
+  .btn.primary:hover { filter: brightness(1.06); }
+
+  .main { display: grid; grid-template-columns: 232px minmax(360px, 1fr) minmax(420px, 1.15fr); min-height: 0; }
+
+  /* Rail: projects */
+  .rail { border-right: 1px solid var(--line); background: var(--panel); padding: 14px 10px; overflow: auto; }
+  .rail h4 { margin: 4px 8px 8px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); letter-spacing: .02em; display: flex; justify-content: space-between; }
+  .proj { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; border-radius: 7px; text-align: left; }
+  .proj:hover { background: var(--hover); }
+  .proj.sel { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+  .proj .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proj .lbl { font-size: 11px; color: var(--ink-3); }
+  .counts { display: flex; gap: 3px; }
+  .counts i { width: 6px; height: 6px; border-radius: 50%; }
+  .hidden-toggle { margin-top: 14px; width: 100%; text-align: left; padding: 7px 8px; color: var(--ink-3); font-size: 13px; border-radius: 7px; }
+  .hidden-toggle:hover { background: var(--hover); color: var(--ink-2); }
+  .hidden-list { opacity: .62; }
+  .rail .sep { height: 1px; background: var(--line-soft); margin: 14px 8px; }
+  .usage { margin: 0 8px; font-size: 12px; color: var(--ink-3); }
+  .usage .bar { height: 4px; border-radius: 2px; background: var(--line); margin: 6px 0 4px; overflow: hidden; }
+  .usage .bar i { display: block; height: 100%; width: 38%; background: var(--ink-3); }
+
+  /* Board: sessions grouped by status */
+  .board { overflow: auto; padding: 10px 0 24px; border-right: 1px solid var(--line); }
+  .group { margin-top: 6px; }
+  .group-h { display: flex; align-items: center; gap: 8px; padding: 8px 18px 6px; font-size: 12px; color: var(--ink-2); font-weight: 500; position: sticky; top: -10px; background: var(--bg); z-index: 1; }
+  .group-h .n { color: var(--ink-3); font-weight: 400; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .dot.run { background: var(--run); box-shadow: 0 0 0 3px var(--run-bg); }
+  .dot.wait { background: var(--wait); box-shadow: 0 0 0 3px var(--wait-bg); }
+  .dot.idle { background: var(--idle); }
+  .dot.done { background: var(--done); }
+  .dot.err { background: var(--err); }
+  @media (prefers-reduced-motion: no-preference) {
+    .dot.run { animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 5px transparent; } }
+  }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; text-align: left; padding: 9px 18px; border-top: 1px solid var(--line-soft); }
+  .row:hover { background: var(--hover); }
+  .row.sel { background: var(--raised); box-shadow: inset 2px 0 0 var(--accent); }
+  .row .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .time { color: var(--ink-3); font-size: 12px; text-align: right; }
+  .row .sub { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; color: var(--ink-2); font-size: 12.5px; min-width: 0; }
+  .row .sub .now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--hover); color: var(--ink-2); white-space: nowrap; }
+  .need { color: var(--wait); font-weight: 500; }
+  .errtxt { color: var(--err); }
+
+  /* Inspector */
+  .insp { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; background: var(--panel); }
+  .insp-h { padding: 14px 20px 12px; border-bottom: 1px solid var(--line); }
+  .insp-h .title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; color: var(--ink-3); font-size: 12.5px; }
+  .meta b { color: var(--ink-2); font-weight: 500; }
+  .tabs { display: flex; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--ink-3); }
+  .tabs span { padding-bottom: 4px; }
+  .tabs .on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  .stream { overflow: auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .stream > * { flex-shrink: 0; }
+  .ev-user { align-self: flex-end; max-width: 85%; background: var(--raised); border: 1px solid var(--line); padding: 8px 12px; border-radius: 10px 10px 2px 10px; }
+  .ev-text { max-width: 92%; }
+  .ev-think { color: var(--ink-3); font-size: 13px; }
+  .ev-think summary { cursor: pointer; list-style: none; display: flex; gap: 6px; align-items: center; }
+  .ev-think summary::-webkit-details-marker { display: none; }
+  .ev-think summary::before { content: "›"; transition: transform .12s; display: inline-block; }
+  .ev-think[open] summary::before { transform: rotate(90deg); }
+  .ev-think p { margin: 6px 0 0 14px; font-style: italic; }
+  .tool { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+  .tool-h { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 12.5px; }
+  .tool-h .nm { font-family: var(--mono); font-weight: 500; }
+  .tool-h .arg { font-family: var(--mono); color: var(--ink-2); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tool-h .st { font-size: 11.5px; color: var(--ink-3); }
+  .tool pre { margin: 0; padding: 8px 10px; border-top: 1px solid var(--line-soft); font: 12px/1.55 var(--mono); color: var(--ink-2); white-space: pre-wrap; max-height: 150px; overflow: auto; }
+  .add { color: var(--run); } .rem { color: var(--err); }
+  .perm { border: 1px solid var(--wait); background: var(--wait-bg); border-radius: 10px; padding: 12px 14px; }
+  .perm .q { font-weight: 500; }
+  .perm code { display: block; margin: 8px 0 10px; padding: 7px 10px; background: var(--bg); border-radius: 6px; font: 12.5px var(--mono); border: 1px solid var(--line); }
+  .perm .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .perm .why { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+  .sys { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 8px; }
+  .sys::before, .sys::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
+  .composer { border-top: 1px solid var(--line); padding: 10px 14px 12px; }
+  .composer .box { border: 1px solid var(--line); border-radius: 9px; background: var(--raised); padding: 9px 12px; color: var(--ink-3); min-height: 54px; }
+  .composer .bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--ink-3); }
+  .composer .bar .sp { flex: 1; }
+  .sel-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-2); }
+  .sel-chip:hover { background: var(--hover); }
+  .cursor { display: inline-block; width: 7px; height: 14px; background: var(--run); vertical-align: -2px; margin-left: 2px; }
+  @media (prefers-reduced-motion: no-preference) { .cursor { animation: blink 1s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } } }
+
+  .tweaks { position: fixed; left: 12px; bottom: 12px; display: flex; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); font-size: 12px; z-index: 5; }
+  .tweaks button { padding: 3px 8px; border-radius: 6px; color: var(--ink-2); }
+  .tweaks button:hover { background: var(--hover); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">fungu<span>.</span></div>
+    <button class="focus-pill" id="focusBtn" aria-pressed="true" title="Mode fokus">
+      <span class="sw" aria-hidden="true"></span> Fokus hari ini: <b id="focusCount">2 project</b>
+    </button>
+    <div class="search" role="search">Cari sesi, task, project… <span class="kbd">Ctrl K</span></div>
+    <button class="btn">Task baru</button>
+    <button class="btn primary">Sesi baru</button>
+  </header>
+
+  <div class="main">
+    <nav class="rail" aria-label="Project">
+      <h4>FOKUS HARI INI <span>Sel, 3 Nov</span></h4>
+      <div id="focusList"></div>
+      <button class="hidden-toggle" id="hiddenToggle">+ 8 project disembunyikan</button>
+      <div id="hiddenList" class="hidden-list" hidden></div>
+      <div class="sep"></div>
+      <div class="usage">
+        Langganan Claude · 5 jam
+        <div class="bar"><i></i></div>
+        38% terpakai · reset 14:20
+      </div>
+    </nav>
+
+    <section class="board" aria-label="Sesi" id="board"></section>
+
+    <section class="insp" aria-label="Detail sesi">
+      <div class="insp-h" id="inspHead"></div>
+      <div class="stream" id="stream"></div>
+      <div class="composer">
+        <div class="box">Balas atau beri instruksi lanjutan…</div>
+        <div class="bar">
+          <button class="sel-chip" title="Provider">Claude Code CLI · langganan</button>
+          <button class="sel-chip" title="Model">opus</button>
+          <button class="sel-chip" title="Izin">Tanya dulu</button>
+          <span class="sp"></span>
+          <span>Enter kirim</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="tweaks" aria-label="Tweaks">
+  <button id="themeBtn">Tema terang</button>
+</div>
+
+<script>
+const projects = [
+  { id: "pos", nm: "olsera-pos", lbl: "kantor", focus: true },
+  { id: "fungu", nm: "fungu", lbl: "pribadi", focus: true },
+  { id: "sera", nm: "sera-app", lbl: "kantor" },
+  { id: "rumah", nm: "web-arisan-rumah", lbl: "rumah" },
+  { id: "qa", nm: "seraqa", lbl: "kantor" },
+  { id: "blog", nm: "blog-pribadi", lbl: "pribadi" },
+  { id: "infra", nm: "infra-terraform", lbl: "kantor" },
+  { id: "bot", nm: "wa-bot-keluarga", lbl: "rumah" },
+  { id: "lib", nm: "ui-kit", lbl: "kantor" },
+  { id: "notes", nm: "catatan-belajar", lbl: "pribadi" },
+];
+
+const S = { wait: "Butuh kamu", run: "Jalan", err: "Error", idle: "Nganggur", done: "Selesai" };
+const order = ["wait", "run", "err", "idle", "done"];
+
+const sessions = [
+  { id: 1, p: "pos", st: "wait", t: "Fix login gagal untuk email huruf besar", task: "fix-login", time: "baru saja",
+    now: "Minta izin menjalankan migrasi database", branch: "fix/login-email-case", model: "opus", cost: "Rp 0 · langganan", dur: "12 mnt",
+    ev: [
+      ["user", "Login gagal kalau email pakai huruf besar. Tolong cari penyebabnya dan perbaiki."],
+      ["think", "Kemungkinan perbandingan email dilakukan case-sensitive di query. Cek service auth dan skema kolom email dulu."],
+      ["tool", "Grep", "\"email =\" src/auth", "4 hasil", "src/auth/login.service.ts:42\n  where: { email: dto.email }\nsrc/auth/register.service.ts:31\n  email: dto.email,"],
+      ["tool", "Read", "src/auth/login.service.ts", "88 baris", null],
+      ["text", "Ketemu: email disimpan apa adanya saat register, tapi user mengetik dengan huruf berbeda saat login. Saya normalisasi ke huruf kecil di kedua tempat, lalu tambah migrasi untuk merapikan data lama."],
+      ["tool", "Edit", "src/auth/login.service.ts", "+2 −1", "<span class=rem>-  where: { email: dto.email }</span>\n<span class=add>+  const email = dto.email.trim().toLowerCase();</span>\n<span class=add>+  where: { email }</span>"],
+      ["tool", "Write", "migrations/20261103_lowercase_email.sql", "baru", null],
+      ["perm", "Bash", "npm run migrate -- --env=staging", "Menjalankan migrasi ke database staging. Mengubah data di 1 tabel (users)."],
+    ] },
+  { id: 2, p: "pos", st: "run", t: "Tambah export laporan penjualan ke Excel", task: "export-xlsx", time: "4 mnt",
+    now: "Edit src/report/export.ts", branch: "feat/export-xlsx", model: "sonnet", cost: "Rp 0 · langganan", dur: "4 mnt",
+    ev: [
+      ["user", "Tambahkan tombol export laporan penjualan harian ke .xlsx"],
+      ["think", "Pakai exceljs yang sudah ada di package.json. Endpoint baru + tombol di halaman laporan."],
+      ["tool", "Read", "package.json", "selesai", null],
+      ["tool", "Edit", "src/report/export.ts", "berjalan…", null],
+      ["stream", "Membuat fungsi buildSalesSheet() dengan kolom tanggal, outlet, total"],
+    ] },
+  { id: 3, p: "fungu", st: "run", t: "Setup Electron + node-pty", task: "scaffold", time: "1 mnt",
+    now: "Bash npm install node-pty", branch: "main", model: "databyte · minimax-m3", cost: "≈ Rp 1.200", dur: "9 mnt",
+    ev: [
+      ["user", "Siapkan kerangka Electron + React + TypeScript dengan node-pty."],
+      ["tool", "Bash", "npm create electron-vite@latest .", "selesai", "✔ Scaffolding project in D:\\Dev\\Fungu"],
+      ["tool", "Bash", "npm install node-pty", "berjalan…", "gyp info using node-gyp@10\ngyp info spawn C:\\Python312\\python.exe"],
+    ] },
+  { id: 4, p: "fungu", st: "err", t: "Riset format event stream-json", task: "riset-stream", time: "22 mnt",
+    now: "Batas pemakaian tercapai · reset 14:20", branch: "main", model: "opus", cost: "Rp 0 · langganan", dur: "6 mnt",
+    ev: [
+      ["user", "Catat semua tipe event dari claude -p --output-format stream-json."],
+      ["tool", "WebFetch", "code.claude.com/docs/en/headless", "selesai", null],
+      ["sys", "Error: rate_limit — coba lagi setelah 14:20 atau ganti provider"],
+    ] },
+  { id: 5, p: "pos", st: "idle", t: "Review PR modul pembayaran QRIS", task: "review-qris", time: "35 mnt",
+    now: "Menunggu pesan berikutnya", branch: "feat/qris", model: "opus", cost: "Rp 0 · langganan", dur: "18 mnt",
+    ev: [
+      ["user", "Review perubahan di branch feat/qris."],
+      ["text", "Ada 2 catatan: timeout callback belum ditangani, dan amount masih float. Mau saya perbaiki?"],
+    ] },
+  { id: 6, p: "fungu", st: "done", t: "Skema SQLite awal", task: "skema-db", time: "1 jam",
+    now: "7 tabel · 3 file berubah", branch: "main", model: "opus", cost: "Rp 0 · langganan", dur: "11 mnt",
+    ev: [
+      ["user", "Buat skema SQLite: project, task, session, event, provider, focus."],
+      ["tool", "Write", "src/db/schema.sql", "baru", null],
+      ["text", "Selesai. Skema dan migrasi pertama sudah dibuat, test lulus."],
+    ] },
+  { id: 7, p: "sera", st: "done", t: "Rapikan endpoint sprint", task: "-", time: "kemarin", now: "Selesai", branch: "main", model: "sonnet", cost: "-", dur: "-", ev: [] },
+];
+
+const colorVar = { run: "var(--run)", wait: "var(--wait)", idle: "var(--idle)", done: "var(--done)", err: "var(--err)" };
+let focusOn = true, selProject = null, selSession = 1;
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const pName = id => projects.find(p => p.id === id).nm;
+
+function projBtn(p) {
+  const ss = sessions.filter(s => s.p === p.id && s.st !== "done");
+  const dots = ss.map(s => `<i style="background:${colorVar[s.st]}"></i>`).join("");
+  return `<button class="proj ${selProject === p.id ? "sel" : ""}" data-p="${p.id}">
+    <span class="nm">${p.nm}</span><span class="counts">${dots}</span><span class="lbl">${p.lbl}</span></button>`;
+}
+
+function renderRail() {
+  $("focusList").innerHTML = projects.filter(p => p.focus).map(projBtn).join("");
+  $("hiddenList").innerHTML = projects.filter(p => !p.focus).map(projBtn).join("");
+  $("hiddenList").hidden = focusOn;
+  $("hiddenToggle").hidden = !focusOn;
+  document.querySelectorAll(".proj").forEach(b => b.onclick = () => {
+    selProject = selProject === b.dataset.p ? null : b.dataset.p; render();
+  });
+}
+
+function visible() {
+  return sessions.filter(s => {
+    const p = projects.find(x => x.id === s.p);
+    if (focusOn && !p.focus) return false;
+    if (selProject && s.p !== selProject) return false;
+    return true;
+  });
+}
+
+function renderBoard() {
+  const vs = visible();
+  $("board").innerHTML = order.map(st => {
+    const g = vs.filter(s => s.st === st);
+    if (!g.length) return "";
+    return `<div class="group"><div class="group-h"><span class="dot ${st}"></span>${S[st]} <span class="n">${g.length}</span></div>
+      ${g.map(s => `<button class="row ${s.id === selSession ? "sel" : ""}" data-s="${s.id}">
+        <span class="t">${esc(s.t)}</span><span class="time">${s.time}</span>
+        <span class="sub"><span class="chip">${pName(s.p)}</span>
+          <span class="now ${st === "wait" ? "need" : st === "err" ? "errtxt" : ""}">${esc(s.now)}</span></span>
+      </button>`).join("")}</div>`;
+  }).join("") || `<p style="padding:24px 18px;color:var(--ink-3)">Tidak ada sesi di project ini.</p>`;
+  document.querySelectorAll(".row").forEach(r => r.onclick = () => { selSession = +r.dataset.s; render(); });
+}
+
+function evHtml(e, s) {
+  const [k, a, b, c, d] = e;
+  if (k === "user") return `<div class="ev-user">${esc(a)}</div>`;
+  if (k === "text") return `<div class="ev-text">${esc(a)}</div>`;
+  if (k === "stream") return `<div class="ev-text">${esc(a)}<span class="cursor"></span></div>`;
+  if (k === "think") return `<details class="ev-think"><summary>Thinking</summary><p>${esc(a)}</p></details>`;
+  if (k === "sys") return `<div class="sys errtxt">${esc(a)}</div>`;
+  if (k === "tool") return `<div class="tool"><div class="tool-h"><span class="nm">${a}</span><span class="arg">${esc(b)}</span><span class="st">${c}</span></div>${d ? `<pre>${d}</pre>` : ""}</div>`;
+  if (k === "perm") return `<div class="perm" id="perm"><div class="q">Izinkan ${a}?</div><div class="why">${esc(c)}</div>
+    <code>${esc(b)}</code><div class="acts">
+    <button class="btn primary" data-act="allow">Izinkan sekali</button>
+    <button class="btn" data-act="always">Selalu izinkan di project ini</button>
+    <button class="btn" data-act="deny">Tolak</button></div></div>`;
+  return "";
+}
+
+function renderInspector() {
+  const s = sessions.find(x => x.id === selSession) || visible()[0];
+  if (!s) { $("inspHead").innerHTML = ""; $("stream").innerHTML = ""; return; }
+  $("inspHead").innerHTML = `<div class="title"><span class="dot ${s.st}"></span>${esc(s.t)}</div>
+    <div class="meta"><span><b>${pName(s.p)}</b></span><span class="mono">${s.branch}</span><span>${s.model}</span><span>${s.dur}</span><span>${s.cost}</span></div>
+    <div class="tabs"><span class="on">Percakapan</span><span>Perubahan</span><span>Terminal</span><span>Task</span></div>`;
+  $("stream").innerHTML = s.ev.length ? s.ev.map(e => evHtml(e, s)).join("") : `<p style="color:var(--ink-3)">Riwayat sesi diarsipkan.</p>`;
+  const perm = $("perm");
+  if (perm) perm.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+    const allow = b.dataset.act !== "deny";
+    s.ev[s.ev.length - 1] = ["tool", "Bash", "npm run migrate -- --env=staging", allow ? "berjalan…" : "ditolak", allow ? "Running 20261103_lowercase_email.sql…" : null];
+    if (!allow) s.ev.push(["text", "Oke, migrasi tidak saya jalankan. Perubahan kode sudah siap direview."]);
+    s.st = allow ? "run" : "idle";
+    s.now = allow ? "Bash npm run migrate" : "Menunggu pesan berikutnya";
+    s.time = "baru saja";
+    render();
+  });
+  $("stream").scrollTop = $("stream").scrollHeight;
+}
+
+function render() {
+  const hidden = projects.filter(p => !p.focus).length;
+  $("focusBtn").setAttribute("aria-pressed", focusOn);
+  $("focusCount").textContent = focusOn ? `${projects.filter(p => p.focus).length} project` : "mati";
+  $("hiddenToggle").textContent = `+ ${hidden} project disembunyikan`;
+  renderRail(); renderBoard(); renderInspector();
+}
+
+$("focusBtn").onclick = () => { focusOn = !focusOn; selProject = null; render(); };
+$("hiddenToggle").onclick = () => { focusOn = false; render(); };
+
+const root = document.documentElement;
+function setTheme(t) {
+  root.dataset.theme = t;
+  $("themeBtn").textContent = t === "light" ? "Tema gelap" : "Tema terang";
+  try { localStorage.setItem("fungu-theme", t); } catch (e) {}
+}
+$("themeBtn").onclick = () => setTheme(root.dataset.theme === "light" ? "dark" : "light");
+try { setTheme(localStorage.getItem("fungu-theme") || "dark"); } catch (e) { setTheme("dark"); }
+
+render();
+</script>
+</body>
+</html>

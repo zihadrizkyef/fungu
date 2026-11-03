@@ -1,0 +1,53 @@
+# app/: kode aplikasi Fungu
+
+Folder ini **ketat**:
+- Hanya berisi kode, konfigurasi build, dan test aplikasi.
+- Setiap file harus berada di folder yang tercantum di bawah.
+- Butuh folder baru? Tambahkan dulu ke daftar ini, lalu catat di PROGRESS.md.
+
+Catatan, mockup, dan skrip bantu **tidak boleh** ditaruh di sini. Tempatnya di `docs/`, `design/`, atau `scripts/` di root.
+
+## Struktur
+
+```
+app/
+├── package.json, tsconfig*.json, electron.vite.config.ts, …   ← konfigurasi (dibuat saat T-011)
+├── src/
+│   ├── main/                 proses utama Electron (Node.js), tidak boleh import React
+│   │   ├── index.ts          titik masuk: buat jendela, daftarkan IPC
+│   │   ├── db/               SQLite: koneksi, migrasi, repo per tabel
+│   │   │   └── schema.sql    SUMBER KEBENARAN struktur data
+│   │   ├── agent/            pengelola sesi + satu subfolder per provider
+│   │   │   ├── claude/       adapter cli_claude (spawn CLI, baca stream-json)
+│   │   │   ├── openai/       loop agent bawaan untuk openai_compat
+│   │   │   ├── opencode/
+│   │   │   ├── commandcode/
+│   │   │   └── izin/         jembatan permintaan izin ke UI
+│   │   ├── ipc/              handler IPC, dikelompokkan per domain (node, sesi, provider)
+│   │   ├── rahasia/          akses Windows Credential Manager
+│   │   └── notif/            notifikasi Windows
+│   ├── preload/              jembatan aman (contextBridge). Hanya fungsi yang benar-benar dipakai UI
+│   ├── renderer/             UI React, tidak boleh akses Node/fs langsung
+│   │   ├── kanvas/           node tree: tata letak, garis, kamera, animasi
+│   │   ├── chat/             panel chat: pesan, thinking, kartu tool, izin
+│   │   ├── pengaturan/       layar provider & preferensi
+│   │   └── tema/             token warna gelap/terang, font
+│   └── shared/               tipe & konstanta yang dipakai main dan renderer (tanpa logika berat)
+└── tests/                    test, struktur foldernya mengikuti src/
+```
+
+Subfolder `agent/claude`, `agent/openai`, dll. dan `shared/` baru dibuat saat task-nya dikerjakan. Daftar di atas adalah tempat yang **sudah disetujui** untuk folder-folder itu.
+
+## Aturan kode
+
+- **Arah import:**
+  - `renderer` → `shared`, tidak boleh ke `main`.
+  - `main` → `shared`.
+  - `preload` hanya meneruskan.
+- **Data dari main ke UI hanya lewat IPC** yang didefinisikan tipenya di `shared/`.
+- **Satu provider = satu folder** di `agent/`. Semua adapter mengeluarkan format event Fungu yang sama (lihat docs/ARSITEKTUR.md).
+- **Penamaan:**
+  - File memakai kebab-case (`node-repo.ts`).
+  - Komponen React memakai PascalCase (`KanvasNode.tsx`).
+  - Nama domain mengikuti istilah di AGENTS.md (`node`, `sesi`, `grup`, `chat`).
+- **Perubahan skema:** ubah `db/schema.sql` dan tambahkan migrasi bernomor. Jangan mengubah migrasi yang sudah dirilis.

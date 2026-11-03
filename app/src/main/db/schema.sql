@@ -1,0 +1,107 @@
+-- Fungu · struktur data (SQLite)
+-- Inti: satu tabel NODE berbentuk pohon. Grup boleh berisi grup/chat, chat selalu ujung.
+PRAGMA foreign_keys = ON;
+
+-- Sumber AI: langganan Claude lewat CLI resmi, opencode, gateway OpenAI-compatible, dst.
+CREATE TABLE provider (
+  id            INTEGER PRIMARY KEY,
+  nama          TEXT NOT NULL,                       -- "Claude (langganan)", "Databyte"
+  jenis         TEXT NOT NULL CHECK (jenis IN ('cli_claude', 'cli_opencode', 'cli_commandcode', 'openai_compat')),
+  base_url      TEXT,                                -- hanya untuk openai_compat
+  model_default TEXT,
+  ref_kunci     TEXT                                 -- nama entri di Windows Credential Manager, BUKAN kuncinya
+);
+
+CREATE TABLE node (
+  id            INTEGER PRIMARY KEY,
+  parent_id     INTEGER REFERENCES node(id) ON DELETE CASCADE,  -- NULL = akar (Second Brain)
+  jenis         TEXT NOT NULL CHECK (jenis IN ('grup', 'chat')),
+  nama          TEXT NOT NULL,
+  ikon          TEXT,
+  warna         TEXT,                                -- kosong = ikut induk
+  folder_kerja  TEXT,                                -- kosong = ikut induk terdekat yang punya
+  bintang       INTEGER NOT NULL DEFAULT 0,          -- masuk "Fokus hari ini"
+  dilipat       INTEGER NOT NULL DEFAULT 0,          -- tampil sebagai pratinjau mini di kanvas
+  urutan        INTEGER NOT NULL DEFAULT 0,
+  geser_x       REAL NOT NULL DEFAULT 0,             -- posisi hasil diseret user, relatif ke tata letak otomatis
+  geser_y       REAL NOT NULL DEFAULT 0,
+  dibuat        TEXT NOT NULL DEFAULT (datetime('now')),
+  diarsip       TEXT                                 -- isi = disembunyikan, tidak dihapus
+);
+CREATE INDEX node_parent ON node(parent_id, urutan);
+
+-- Aturan pohon: induk harus grup, jadi chat tidak bisa punya isi.
+CREATE TRIGGER node_induk_harus_grup_insert BEFORE INSERT ON node
+WHEN NEW.parent_id IS NOT NULL AND (SELECT jenis FROM node WHERE id = NEW.parent_id) <> 'grup'
+BEGIN SELECT RAISE(ABORT, 'Chat adalah ujung node, tidak bisa punya isi'); END;
+
+CREATE TRIGGER node_induk_harus_grup_update BEFORE UPDATE OF parent_id ON node
+WHEN NEW.parent_id IS NOT NULL AND (SELECT jenis FROM node WHERE id = NEW.parent_id) <> 'grup'
+BEGIN SELECT RAISE(ABORT, 'Chat adalah ujung node, tidak bisa punya isi'); END;
+
+-- Grup yang sudah berisi tidak boleh diubah jadi chat.
+CREATE TRIGGER node_grup_berisi_tetap_grup BEFORE UPDATE OF jenis ON node
+WHEN NEW.jenis = 'chat' AND EXISTS (SELECT 1 FROM node WHERE parent_id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'Grup ini masih berisi node lain'); END;
+
+-- Mencegah lingkaran: node tidak boleh dipindah ke dalam keturunannya sendiri.
+CREATE TRIGGER node_tanpa_lingkaran BEFORE UPDATE OF parent_id ON node
+WHEN NEW.parent_id IS NOT NULL AND (
+  WITH RECURSIVE naik(id) AS (
+    SELECT NEW.parent_id
+    UNION ALL SELECT n.parent_id FROM node n JOIN naik ON n.id = naik.id WHERE n.parent_id IS NOT NULL
+  ) SELECT 1 FROM naik WHERE id = NEW.id
+)
+BEGIN SELECT RAISE(ABORT, 'Node tidak bisa dipindah ke dalam dirinya sendiri'); END;
+
+-- Data jalannya agent. Satu baris per node chat.
+CREATE TABLE sesi (
+  node_id           INTEGER PRIMARY KEY REFERENCES node(id) ON DELETE CASCADE,
+  provider_id       INTEGER NOT NULL REFERENCES provider(id),
+  model             TEXT,
+  status            TEXT NOT NULL DEFAULT 'nunggu'
+                    CHECK (status IN ('jalan', 'butuh_kamu', 'nunggu', 'beres', 'kendala')),
+  mode_izin         TEXT NOT NULL DEFAULT 'tanya_dulu',
+  engine_session_id TEXT,                            -- session_id dari CLI, untuk --resume
+  worktree          TEXT,                            -- git worktree khusus chat ini (opsional)
+  ringkasan         TEXT,                            -- baris terakhir yang tampil di kartu
+  biaya_usd         REAL NOT NULL DEFAULT 0,
+  aktif_terakhir    TEXT
+);
+
+CREATE TRIGGER sesi_hanya_untuk_chat BEFORE INSERT ON sesi
+WHEN (SELECT jenis FROM node WHERE id = NEW.node_id) <> 'chat'
+BEGIN SELECT RAISE(ABORT, 'Sesi hanya untuk node chat'); END;
+
+-- Isi percakapan & semua yang dilakukan agent (pesan, thinking, tool, izin, hasil).
+CREATE TABLE event (
+  id             INTEGER PRIMARY KEY,
+  node_id        INTEGER NOT NULL REFERENCES sesi(node_id) ON DELETE CASCADE,
+  jenis          TEXT NOT NULL,                      -- pesan_user, teks, thinking, tool_use, tool_result, izin, hasil, error
+  isi            TEXT NOT NULL,                      -- JSON mentah dari stream-json
+  parent_tool_id TEXT,                               -- terisi kalau datang dari subagent
+  waktu          TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX event_node ON event(node_id, id);
+
+-- Folder kerja efektif: ambil dari node sendiri, kalau kosong naik ke induk.
+CREATE VIEW node_folder AS
+WITH RECURSIVE naik(asal, id, parent_id, folder_kerja, jarak) AS (
+  SELECT id, id, parent_id, folder_kerja, 0 FROM node
+  UNION ALL
+  SELECT naik.asal, n.id, n.parent_id, n.folder_kerja, naik.jarak + 1
+  FROM node n JOIN naik ON n.id = naik.parent_id
+  WHERE naik.folder_kerja IS NULL
+)
+SELECT asal AS node_id, folder_kerja FROM naik WHERE folder_kerja IS NOT NULL;
+
+-- Angka status di tiap grup: hitung semua chat di bawahnya, sedalam apa pun.
+CREATE VIEW grup_status AS
+WITH RECURSIVE turun(grup_id, id) AS (
+  SELECT id, id FROM node WHERE jenis = 'grup'
+  UNION ALL
+  SELECT turun.grup_id, n.id FROM node n JOIN turun ON n.parent_id = turun.id WHERE n.diarsip IS NULL
+)
+SELECT turun.grup_id, s.status, COUNT(*) AS jumlah
+FROM turun JOIN sesi s ON s.node_id = turun.id
+GROUP BY turun.grup_id, s.status;

@@ -1,0 +1,8 @@
+# Teks selalu LF di repo, supaya diff tidak kacau antara Windows dan agent lain
+* text=auto eol=lf
+
+# Biner
+*.mp4 binary
+*.png binary
+*.jpg binary
+*.ico binary

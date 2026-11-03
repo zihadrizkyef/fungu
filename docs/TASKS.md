@@ -1,0 +1,88 @@
+# Papan tugas
+
+**Cara pakai** (aturan lengkap ada di [AGENTS.md](../AGENTS.md#alur-kerja-satu-sesi)):
+1. Baca ulang file ini tepat sebelum mengklaim.
+2. Ambil task `todo` yang semua task di kolom "Butuh"-nya sudah `done`.
+3. Ubah statusnya jadi `doing` dan isi kolom "Dikerjakan" dengan `S-<tanggal>-<agent>-<topik> · <tanggal mulai>`.
+4. Jangan menyentuh "Area" milik task `doing` sesi lain.
+5. Setelah selesai, ubah jadi `done` dan isi kolom "Hasil". Pekerjaan lanjutan ditulis sebagai task baru.
+
+**Status:** `todo` · `doing` · `done` · `blocked` (tulis alasannya di kolom Hasil) · `batal`
+
+**ID:** urut naik dan tidak pernah dipakai ulang. Task baru memakai nomor setelah ID terbesar, dan bisa diletakkan di milestone mana saja.
+
+---
+
+## Sedang dikerjakan
+
+Kosong. Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim atau menyelesaikan task.
+
+---
+
+## M0 · Riset & desain
+
+| ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+|---|---|---|---|---|---|---|
+| T-001 | Riset: apakah wrapper CLI Claude tetap memberi info lengkap (thinking, tool, dll.) | done | – | – | S-2026-11-03-desain | Ya, lewat stream-json. Lihat ARSITEKTUR.md, K-04 |
+| T-002 | Riset: memakai langganan Claude lewat aplikasi pihak ketiga | done | – | – | S-2026-11-03-desain | Boleh, asal lewat binary resmi. K-03 |
+| T-003 | Mockup awal + 5 opsi gaya ramah | done | – | design/ | S-2026-11-03-desain | Diarsip. User memilih gaya node |
+| T-004 | Mockup kanvas node tree ala Obsidian + animasi halus | done | T-003 | design/acuan/ | S-2026-11-03-desain | Acuan utama UI (K-06, K-09) |
+| T-005 | Struktur data NODE berbentuk pohon (SQLite) | done | T-004 | app/src/main/db/schema.sql | S-2026-11-03-desain | Trigger dan view sudah dites di SQLite |
+| T-006 | Dokumen pendukung untuk banyak sesi (CLAUDE.md, docs/) | done | – | CLAUDE.md, docs/ | S-2026-11-03-desain | Dokumen ini |
+| T-053 | Video demo 30 detik (MP4): pindah chat + kelola prioritas | done | T-004 | media/ | S-2026-11-03-video-demo | `media/fungu-demo-30s.mp4`, skrip `scripts/rekam-demo.js` |
+| T-054 | AGENTS.md lintas agent + rapikan folder (app/ vs helper) | done | T-006 | AGENTS.md, CLAUDE.md, README.md, app/, design/, scripts/ | S-2026-11-03-claude-desain | K-12, K-13 |
+| T-007 | Konfirmasi arti status `nunggu` vs `beres` ke user | todo | – | docs/KEPUTUSAN.md | | K-11 masih usulan |
+| T-008 | Riset format output terstruktur opencode & commandcode | todo | – | docs/ARSITEKTUR.md | | |
+| T-009 | Verifikasi opsi CLI Claude yang ditandai ⚠️ (`claude --help`, docs resmi) | todo | – | docs/ARSITEKTUR.md | | |
+
+## M1 · Fondasi aplikasi
+
+| ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+|---|---|---|---|---|---|---|
+| T-010 | `git init` + `.gitignore` (minta izin user dulu) | done | – | root | S-2026-11-03-claude-desain | Branch `main`, `.gitignore`, `.gitattributes` (LF) |
+| T-055 | Repo GitHub privat `zihadrizkyef/fungu` + push pertama | done | T-010 | – | S-2026-11-03-claude-desain | Remote `origin` |
+| T-011 | Scaffold Electron + React + TypeScript (mis. electron-vite) **di dalam `app/`**, ikuti app/README.md | todo | T-010 | app/ | | |
+| T-012 | Lapisan DB: buka SQLite, jalankan `schema.sql` sebagai migrasi v1, repo `node`/`sesi`/`event` | todo | T-011 | app/src/main/db/ | | |
+| T-013 | IPC main↔renderer yang aman (preload, tanpa nodeIntegration) | todo | T-011 | app/src/preload/, app/src/main/ipc/ | | |
+| T-014 | Setup lint, format, dan test (unit test untuk repo DB) | todo | T-011 | app/ (konfigurasi) | | |
+
+## M2 · Kanvas node tree
+
+| ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+|---|---|---|---|---|---|---|
+| T-020 | Port tata letak pohon + garis panah dari mockup ke React | todo | T-012, T-013 | app/src/renderer/kanvas/ | | |
+| T-021 | Geser, zoom, dan seret node + simpan `geser_x/y` | todo | T-020 | app/src/renderer/kanvas/ | | |
+| T-022 | Sistem animasi (tween node, garis, kamera) sesuai K-09 | todo | T-020 | app/src/renderer/kanvas/ | | |
+| T-023 | Tambah, ganti nama, pindah, arsip node (grup & chat) | todo | T-020 | app/src/renderer/kanvas/, app/src/main/db/ | | |
+| T-024 | Lipat/buka grup + pratinjau mini | todo | T-020 | app/src/renderer/kanvas/ | | |
+| T-025 | Masuk ke grup (klik 2×) + breadcrumb | todo | T-022 | app/src/renderer/ | | |
+| T-026 | Filter: Fokus hari ini, Sembunyikan yang beres, tombol "butuh kamu" | todo | T-020 | app/src/renderer/ | | |
+| T-027 | Mode gelap/terang | todo | T-020 | app/src/renderer/tema/ | | |
+
+## M3 · Agent Claude
+
+| ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+|---|---|---|---|---|---|---|
+| T-030 | Adapter `cli_claude`: spawn CLI, baca stream-json, simpan ke `event` | todo | T-009, T-012 | app/src/main/agent/claude/ | | |
+| T-031 | Pemetaan event → status chat (tabel status di ARSITEKTUR.md) | todo | T-030, T-007 | app/src/main/agent/ | | |
+| T-032 | Panel chat: pesan, thinking, kartu tool, diff, teks bertahap | todo | T-030, T-013 | app/src/renderer/chat/ | | |
+| T-033 | Alur izin: Boleh / Jangan dulu → balik ke CLI | todo | T-030 | app/src/main/agent/izin/, app/src/renderer/chat/ | | |
+| T-034 | Lanjutkan percakapan (`--resume`) + hentikan agent | todo | T-030 | app/src/main/agent/claude/ | | |
+| T-035 | Folder kerja dari `node_folder` + opsi git worktree per chat | todo | T-030 | app/src/main/agent/ | | |
+
+## M4 · Provider lain
+
+| ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+|---|---|---|---|---|---|---|
+| T-040 | Layar pengaturan provider + simpan kunci ke Credential Manager | todo | T-013 | app/src/renderer/pengaturan/, app/src/main/rahasia/ | | |
+| T-041 | Loop agent bawaan untuk `openai_compat` (tool baca/tulis/jalankan + izin) | todo | T-040, T-033 | app/src/main/agent/openai/ | | |
+| T-042 | Adapter opencode | todo | T-008, T-030 | app/src/main/agent/opencode/ | | |
+| T-043 | Adapter commandcode | todo | T-008, T-030 | app/src/main/agent/commandcode/ | | |
+
+## M5 · Kenyamanan
+
+| ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+|---|---|---|---|---|---|---|
+| T-050 | Notifikasi Windows saat ada chat "butuh kamu" atau "ada kendala" | todo | T-031 | app/src/main/notif/ | | |
+| T-051 | Tampilan biaya dan kuota Claude | todo | T-030 | app/src/renderer/ | | |
+| T-052 | Pencarian node dan isi chat | todo | T-023 | app/src/renderer/, app/src/main/db/ | | |

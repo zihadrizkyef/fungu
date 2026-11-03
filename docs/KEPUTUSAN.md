@@ -1,0 +1,92 @@
+# Catatan keputusan
+
+Keputusan yang sudah diambil bersama user. Jangan diubah atau diperdebatkan ulang kecuali ada alasan baru. Kalau memang diubah, jangan hapus keputusan lama: tandai **Diganti oleh K-xx**, lalu tulis keputusan baru di bawahnya.
+
+Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
+
+---
+
+### K-01
+**Fungu = control tower pribadi untuk agent coding, berbentuk aplikasi desktop** · 2026-11-03 · Berlaku
+- **Kenapa:** Claude Code sudah bagus. Yang kurang adalah gambaran besar banyak pekerjaan sekaligus. Fungu dipakai sendiri, bukan untuk tim.
+- **Akibatnya:** tidak perlu login, multi-user, atau server.
+
+### K-02
+**Tidak ada sinkron ke Obsidian. Data hanya di SQLite** · 2026-11-03 · Berlaku
+- **Kenapa:** user tidak butuh file yang bisa dibaca manusia. Format sendiri lebih longgar.
+- **Akibatnya:** semua data (node, sesi, event) disimpan di database.
+
+### K-03
+**Langganan Claude hanya lewat binary `claude` resmi** · 2026-11-03 · Berlaku
+- **Kenapa:** menjalankan CLI resmi dengan login milik sendiri itu wajar. Mengambil token, membuat alur login sendiri, atau memanggil API dengan kredensial langganan melanggar ketentuan dan berisiko.
+- **Akibatnya:** Fungu tidak pernah menyentuh token Claude. Opsi `--bare` dilarang karena melewati login langganan.
+
+### K-04
+**CLI dijalankan dengan `--output-format stream-json`, bukan dengan meniru terminal** · 2026-11-03 · Berlaku
+- **Kenapa:** user khawatir membungkus CLI membuat info hilang. Riset menunjukkan stream-json tetap memberi teks, thinking, tool_use/tool_result, subagent, biaya, dan error.
+- **Akibatnya:** UI dibangun dari event terstruktur. Event mentah disimpan.
+
+### K-05
+**Gaya UI ramah dan hangat, bukan tech CLI** · 2026-11-03 · Berlaku
+- **Kenapa:** permintaan langsung dari user.
+- **Akibatnya:**
+  - bahasa santai ("Butuh kamu", "Boleh / Jangan dulu");
+  - detail teknis disembunyikan sampai diklik;
+  - mode gelap dan terang.
+
+### K-06
+**Tampilan utama = kanvas node tree ala Obsidian Canvas** · 2026-11-03 · Berlaku
+- **Kenapa:** user sudah memakai Obsidian Canvas dan merasa pemisahan rumah/kantor/project serta selesai/belum langsung terlihat. Lima mockup lain (papan, agenda, obrolan, meja, linimasa) tidak dipilih.
+- **Akibatnya:**
+  - kotak tersambung panah, dari kiri ke kanan;
+  - bisa digeser, di-zoom, dan diseret;
+  - grup bisa dilipat jadi pratinjau mini;
+  - klik 2× untuk masuk ke grup.
+  - Acuan: `design/acuan/Fungu Node Tree.html`.
+
+### K-07
+**Grup bertingkat bebas, dan node paling ujung selalu chat** · 2026-11-03 · Berlaku
+- **Kenapa:** user ingin bebas membuat struktur sedalam apa pun, dengan chat sebagai pekerjaan nyata di ujungnya.
+- **Akibatnya:**
+  - satu tabel `node` berbentuk pohon menggantikan PROJECT/TASK;
+  - aturannya dijaga trigger DB;
+  - folder kerja diturunkan dari induk.
+
+### K-08
+**Tidak ada panel daftar di kiri, cukup kanvas** · 2026-11-03 · Berlaku
+- **Kenapa:** user bilang "node tree sudah cukup".
+- **Akibatnya:** navigasi lewat kanvas, breadcrumb, dan tombol "butuh kamu".
+
+### K-09
+**Setiap perubahan tampilan dianimasikan dengan halus** · 2026-11-03 · Berlaku
+- **Kenapa:** tanpa animasi tampilan langsung berkedip dan mata kehilangan fokus.
+- **Akibatnya:** pakai tween sekitar 0,4 detik untuk node, garis, kamera, dan panel. Drag dan scroll-zoom dikecualikan. Detail di ARSITEKTUR.md.
+
+### K-10
+**Fokus hari ini = tanda bintang di node** · 2026-11-03 · Berlaku
+- **Kenapa:** lebih sederhana daripada tabel fokus per tanggal.
+- **Akibatnya:** kolom `node.bintang`. Riwayat fokus per hari tidak disimpan.
+
+### K-11
+**Arti status `nunggu` vs `beres`** · 2026-11-03 · Usulan (perlu konfirmasi user)
+- **Usulan:**
+  - Giliran agent selesai → `nunggu`, artinya sekarang giliran user.
+  - `beres` hanya kalau user menandai sendiri.
+- **Kenapa:** agent yang selesai menjawab belum tentu berarti pekerjaannya tuntas.
+
+### K-12
+**Panduan agent ada di `AGENTS.md`; `CLAUDE.md` hanya mengimpornya** · 2026-11-03 · Berlaku
+- **Kenapa:** proyek ini dikerjakan banyak agent, bukan cuma Claude. Codex, opencode, Cursor, dan lainnya membaca `AGENTS.md`.
+- **Akibatnya:**
+  - Aturan bersama hanya ditulis di AGENTS.md.
+  - `CLAUDE.md` = `@AGENTS.md` + tambahan khusus fitur Claude Code (skill, browser pane).
+  - Nama sesi menyertakan agent: `S-<tanggal>-<agent>-<topik>`.
+
+### K-13
+**Folder aplikasi (`app/`) dipisah dari folder helper** · 2026-11-03 · Berlaku
+- **Kenapa:** user suka folder rapi dan ingin langsung tahu mana kode aplikasi (struktur ketat) dan mana folder bantu.
+- **Akibatnya:**
+  - `app/` hanya berisi kode, konfigurasi, dan test. Strukturnya terdaftar di `app/README.md`.
+  - Helper ada di root: `design/` (acuan/ + arsip/), `docs/`, `scripts/`, `media/`.
+  - `schema.sql` pindah ke `app/src/main/db/`.
+  - `package.json` tinggal di `app/`, bukan root.
