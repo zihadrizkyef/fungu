@@ -76,6 +76,7 @@ Fungu/
    - Tulis entri baru di **paling atas** PROGRESS.md (format ada di file itu).
    - Kalau ada keputusan desain baru, tambahkan ke KEPUTUSAN.md.
    - Kalau ada pekerjaan lanjutan, tambahkan sebagai task baru di TASKS.md.
+   - **Commit lalu push** perubahan task ini (lihat aturan Git di bawah).
 
 ### Klaim yang basi
 
@@ -105,7 +106,12 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
   - memanggil API dengan kredensial langganan.
 
   Lihat [KEPUTUSAN K-03](docs/KEPUTUSAN.md#k-03).
-- **Git:** jangan commit atau push kecuali user minta.
+- **Git:** setiap task yang selesai **wajib di-commit lalu di-push** ke `origin` (K-14), tanpa perlu ditanya lagi.
+  - Satu task = satu commit. Pesan: `<ringkasan perubahan> (T-xxx)`.
+  - Ikutkan perubahan dokumen pendamping (`docs/TASKS.md`, `docs/PROGRESS.md`, `docs/KEPUTUSAN.md`) dalam commit yang sama.
+  - Push hanya ke branch yang sedang dipakai. Jangan `--force`, jangan menulis ulang riwayat, jangan menyentuh branch lain.
+  - Kalau push gagal (tidak ada jaringan, konflik), laporkan ke user: commit tetap ada, push diulang sesi berikutnya.
+  - Jangan pernah meng-commit isi `.gitignore` (database, `.env`, kunci, hasil build).
 
 ## Istilah
 

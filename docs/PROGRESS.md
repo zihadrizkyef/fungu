@@ -15,6 +15,27 @@ Format tiap entri:
 
 ---
 
+## 2026-11-03 · S-2026-11-03-zcode-fondasi
+**Task:** T-011 (done), T-056 (task baru)
+
+**Yang dikerjakan:**
+- Scaffold di `app/`: electron-vite 6 + Electron 45 + React 19 + TypeScript 5.9. Tidak ada `"type": "module"`; main/preload keluar sebagai CJS di `out/`.
+- Konfigurasi: `app/package.json`, `electron.vite.config.ts` (alias `@shared`, `@renderer`), `tsconfig.json` + `tsconfig.node.json` + `tsconfig.web.json`.
+- Proses main `app/src/main/index.ts`: single instance, jendela 1280×800 (min 900×600), `contextIsolation` + `sandbox` aktif, `nodeIntegration` mati, tautan luar dibuka di browser, jendela baru tampil setelah `ready-to-show`.
+- Preload `app/src/preload/index.ts` + `index.d.ts`: mengekspos `window.fungu` (namaApp, platform, versiElectron). Belum ada IPC domain; itu T-013.
+- Renderer: `index.html`, `main.tsx`, `App.tsx` (kartu pembuka sementara), `tema/dasar.css` (token warna terang dari mockup acuan, animasi masuk 420 ms).
+- Uji asap: build lalu buka jendela tersembunyi, `window.fungu` dan teks judul terbaca. Lulus.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Perintah di `app/`: `npm run dev`, `npm run build` (typecheck + build), `npm start` (preview hasil build), `npm run typecheck`.
+- `App.tsx` cuma penanda; akan diganti kanvas di T-020. Token warna sengaja ditaruh di `tema/dasar.css` supaya T-027 tinggal menambah tema gelap.
+- CSP di `index.html` masih longgar (`'unsafe-inline'`, localhost) karena hot reload Vite. T-056 untuk mengeraskannya.
+- Task berikutnya yang siap: T-012 (lapisan DB) dan T-013 (IPC). T-012 lebih enak dikerjakan dulu.
+
+---
+
 ## 2026-11-03 · S-2026-11-03-video-demo (lanjutan)
 **Task:** T-053 (done, diperbarui)
 

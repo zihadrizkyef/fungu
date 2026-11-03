@@ -1,0 +1,71 @@
+import { join } from 'node:path'
+import { app, BrowserWindow, shell } from 'electron'
+import { NAMA_APP, UKURAN_JENDELA, WARNA_LATAR } from '@shared/konstanta'
+
+let jendelaUtama: BrowserWindow | null = null
+
+
+function buatJendela(): void {
+  jendelaUtama = new BrowserWindow({
+    width: UKURAN_JENDELA.lebar,
+    height: UKURAN_JENDELA.tinggi,
+    minWidth: UKURAN_JENDELA.minimumLebar,
+    minHeight: UKURAN_JENDELA.minimumTinggi,
+    show: false,
+    title: NAMA_APP,
+    backgroundColor: WARNA_LATAR,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  })
+
+  // Jangan tampilkan jendela putih kosong: tunggu halaman siap.
+  jendelaUtama.once('ready-to-show', () => {
+    jendelaUtama?.show()
+  })
+
+  // Tautan luar dibuka di browser, bukan di dalam aplikasi.
+  jendelaUtama.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  jendelaUtama.on('closed', () => {
+    jendelaUtama = null
+  })
+
+  const urlPengembangan = process.env['ELECTRON_RENDERER_URL']
+  if (urlPengembangan) {
+    void jendelaUtama.loadURL(urlPengembangan)
+  } else {
+    void jendelaUtama.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+// Satu instance saja: membuka aplikasi dua kali akan memfokuskan jendela yang ada.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!jendelaUtama) return
+    if (jendelaUtama.isMinimized()) jendelaUtama.restore()
+    jendelaUtama.focus()
+  })
+
+  void app.whenReady().then(() => {
+    app.setAppUserModelId('com.zihad.fungu')
+    buatJendela()
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) buatJendela()
+    })
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}

@@ -90,3 +90,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Helper ada di root: `design/` (acuan/ + arsip/), `docs/`, `scripts/`, `media/`.
   - `schema.sql` pindah ke `app/src/main/db/`.
   - `package.json` tinggal di `app/`, bukan root.
+
+### K-14
+**Setiap task selesai langsung di-commit dan di-push** · 2026-11-03 · Berlaku
+- **Kenapa:** permintaan user. Repo privat dan dikerjakan di banyak sesi; commit per task membuat riwayat rapi dan pekerjaan tidak menggantung di working tree.
+- **Akibatnya:**
+  - Aturan "jangan commit/push kecuali user minta" di AGENTS.md diganti: commit + push adalah bagian dari penutupan task.
+  - Satu task = satu commit, pesannya `<ringkasan> (T-xxx)`.
+  - Dokumen pendamping (TASKS/PROGRESS/KEPUTUSAN) ikut dalam commit yang sama.
+  - Tanpa `--force`, tanpa menulis ulang riwayat, tanpa menyentuh branch lain.

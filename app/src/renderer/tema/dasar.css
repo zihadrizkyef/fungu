@@ -1,0 +1,55 @@
+/* Token & dasar tampilan Fungu.
+   Warna diambil dari acuan design/acuan/Fungu Node Tree.html (tema terang).
+   Mode gelap ditambahkan di T-027, jangan diubah di sini. */
+
+:root {
+  --bg: #faf7f2;
+  --dot: #e3dbcd;
+  --panel: #ffffff;
+  --panel2: #fbf8f3;
+  --line: #ebe4d8;
+  --ink: #2b2620;
+  --soft: #7a7064;
+  --faint: #b3a99b;
+  --node: #ffffff;
+  --edge: #b8ad9d;
+  --hover: #f4efe6;
+  --sel: #efeafd;
+
+  --run: #34b27b;
+  --ask: #e59a2e;
+  --idle: #9a948b;
+  --done: #5b9be0;
+  --err: #e2615a;
+  --accent: #7c6cf0;
+
+  --radius: 14px;
+  --dur: 420ms;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#akar {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+}

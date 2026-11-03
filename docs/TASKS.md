@@ -41,7 +41,8 @@ Kosong. Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim
 |---|---|---|---|---|---|---|
 | T-010 | `git init` + `.gitignore` (minta izin user dulu) | done | – | root | S-2026-11-03-claude-desain | Branch `main`, `.gitignore`, `.gitattributes` (LF) |
 | T-055 | Repo GitHub privat `zihadrizkyef/fungu` + push pertama | done | T-010 | – | S-2026-11-03-claude-desain | Remote `origin` |
-| T-011 | Scaffold Electron + React + TypeScript (mis. electron-vite) **di dalam `app/`**, ikuti app/README.md | todo | T-010 | app/ | | |
+| T-011 | Scaffold Electron + React + TypeScript (mis. electron-vite) **di dalam `app/`**, ikuti app/README.md | done | T-010 | app/ | S-2026-11-03-zcode-fondasi · 2026-11-03 | Electron 45 + React 19 + TS 5.9 lewat electron-vite 6. `npm run dev/build/typecheck` jalan; jendela terbuka, preload `window.fungu` terbukti terpasang lewat uji asap |
+| T-056 | Keraskan CSP untuk build produksi (buang `'unsafe-inline'` / localhost) | todo | T-011 | app/src/renderer/index.html | | |
 | T-012 | Lapisan DB: buka SQLite, jalankan `schema.sql` sebagai migrasi v1, repo `node`/`sesi`/`event` | todo | T-011 | app/src/main/db/ | | |
 | T-013 | IPC main↔renderer yang aman (preload, tanpa nodeIntegration) | todo | T-011 | app/src/preload/, app/src/main/ipc/ | | |
 | T-014 | Setup lint, format, dan test (unit test untuk repo DB) | todo | T-011 | app/ (konfigurasi) | | |
