@@ -51,3 +51,4 @@ Subfolder `agent/claude`, `agent/openai`, dll. dan `shared/` baru dibuat saat ta
   - Komponen React memakai PascalCase (`KanvasNode.tsx`).
   - Nama domain mengikuti istilah di AGENTS.md (`node`, `sesi`, `grup`, `chat`).
 - **Perubahan skema:** ubah `db/schema.sql` dan tambahkan migrasi bernomor. Jangan mengubah migrasi yang sudah dirilis.
+- **CSP:** `renderer/index.html` memakai penanda `%CSP%`; plugin `fungu-csp` di `electron.vite.config.ts` mengisinya — longgar saat dev (hot reload), ketat saat build produksi. Jangan menulis CSP langsung di `index.html`.

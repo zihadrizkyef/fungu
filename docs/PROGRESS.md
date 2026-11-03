@@ -16,6 +16,25 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-riset
+**Task:** T-056 (done)
+
+**Yang dikerjakan:**
+- `app/src/renderer/index.html`: CSP tidak lagi ditulis langsung, tinggal penanda `%CSP%`.
+- `app/electron.vite.config.ts`: plugin `fungu-csp` mengisi `%CSP%` — versi dev tetap longgar (`'unsafe-inline'` + `ws://localhost` untuk hot reload), versi build produksi ketat:
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`
+- `app/README.md`: aturan singkat soal penanda `%CSP%`.
+- Diuji: `npm run build` → CSP ketat masuk ke `out/renderer/index.html`; uji asap jendela tersembunyi → judul, teks, dan `window.fungu` terbaca, **nol pesan error**. Dev server (`localhost:5173`) dicek: CSP longgar masih terpasang.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- `style-src` sengaja masih `'unsafe-inline'` karena React menulis atribut style langsung. Kalau nanti mau lebih ketat, ganti ke CSS module/kelas lalu buang.
+- `frame-ancestors` tidak dipakai: Chrome mengabaikannya kalau CSP lewat `<meta>` (sempat muncul sebagai error di uji asap, lalu dibuang).
+- Uji asap jendela tersembunyi belum ada file-nya di repo; skripnya masih sementara. Kalau mau dipakai rutin, jadikan task (mis. `app/tests/uji-asap.mjs`).
+
+---
+
+## 2026-11-03 · S-2026-11-03-zcode-riset
 **Task:** T-009 (done)
 
 **Yang dikerjakan:**

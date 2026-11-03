@@ -3,11 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- 'unsafe-inline' dan ws://localhost dibutuhkan hot reload Vite. Mengeraskannya untuk build produksi masuk tugas keamanan terpisah. -->
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws://localhost:* http://localhost:*"
-    />
+    <!-- Diisi plugin `fungu-csp` di electron.vite.config.ts: longgar saat dev (hot reload), ketat saat build produksi. -->
+    <meta http-equiv="Content-Security-Policy" content="%CSP%" />
     <title>Fungu</title>
   </head>
   <body>
