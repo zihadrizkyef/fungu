@@ -39,38 +39,52 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 Claude dijalankan headless, satu proses per giliran atau dibiarkan hidup dengan input stream:
 
 ```
-claude -p --output-format stream-json --verbose --include-partial-messages
+claude -p --output-format stream-json --input-format stream-json --verbose
+       --include-partial-messages --forward-subagent-text
        [--resume <engine_session_id>] [--permission-mode <mode>]
        [--permission-prompt-tool <tool MCP milik Fungu>]
 ```
 
-⚠️ Hal yang perlu dicek ulang:
-- Opsi `--input-format stream-json` untuk proses yang dibiarkan hidup.
-- Opsi untuk meneruskan teks subagent.
-- Nama pasti setiap jenis event.
+Satu pesan user = satu baris di stdin:
 
-**Jangan pakai `--bare`.** Opsi itu melewati login langganan.
+```json
+{"type":"user","message":{"role":"user","content":"halo"}}
+```
+
+Diverifikasi di mesin dev: `claude 2.1.314` (Claude Code). Tiga hal yang tadinya ditandai ⚠️ sudah terjawab:
+- `--input-format stream-json` **ada** (hanya dengan `--print`): satu baris JSON per pesan di stdin, prosesnya tetap hidup menunggu baris berikutnya.
+- Untuk meneruskan teks subagent: `--forward-subagent-text` (teks dan thinking subagent ikut keluar sebagai pesan `assistant`/`user` dengan `parent_tool_use_id` terisi).
+- Nama event: lihat tabel "Event yang dibaca" di bawah.
+
+**Jangan pakai `--bare`.** Opsi itu melewati login langganan: menurut `--help` 2.1.314, ia melewati pembacaan keychain dan OAuth, jadi autentikasi hanya lewat `ANTHROPIC_API_KEY`.
 
 ### Event yang dibaca
 
 | Event stream-json | Dipakai untuk |
 |---|---|
 | `system` / `init` | `session_id` (simpan ke `sesi.engine_session_id`), model, daftar tool |
+| `system` / `hook_started`, `hook_response` | Hook sedang jalan atau selesai (berguna saat izin lewat hook) |
+| `rate_limit_event` | Sisa kuota: `rate_limit_info` (persen terpakai, waktu reset) |
 | `stream_event` (text delta, thinking delta) | Teks dan "cara mikir" yang muncul bertahap |
 | `assistant` berisi `tool_use` | Kartu tool. `parent_tool_use_id` terisi berarti datang dari subagent |
 | `user` berisi `tool_result` | Hasil tool, misalnya ✓/✕ dan output |
 | `system` / `api_retry` | Indikator "mencoba lagi" |
-| `result` | Akhir giliran: biaya, durasi, error. Juga mengubah status |
+| `result` | Akhir giliran: `total_cost_usd`, `duration_api_ms`, `stop_reason`, `usage`. Juga mengubah status |
 
 Event mentah disimpan apa adanya di `event.isi` (JSON), supaya tampilan baru bisa dibuat nanti tanpa kehilangan data.
 
 ### Izin
 
-Permintaan izin dari CLI diteruskan ke Fungu lewat `--permission-prompt-tool` (tool MCP) atau hook `PermissionRequest` ⚠️. Alurnya:
+Permintaan izin dari CLI diteruskan ke Fungu lewat `--permission-prompt-tool` (tool MCP) atau hook `PermissionRequest`. Keduanya tersedia di 2.1.314. Alurnya:
 1. Fungu menyimpan event `izin`.
 2. Status chat berubah jadi `butuh_kamu`.
 3. Kartu "Boleh / Jangan dulu" muncul di panel chat.
 4. Jawaban user dikirim balik ke CLI.
+
+Catatan hasil verifikasi 2.1.314:
+- `--permission-mode` menerima: `acceptEdits`, `auto`, `bypassPermissions`, `manual`, `dontAsk`, `plan`.
+- `--permission-prompts host|none` mengatur siapa yang menjawab prompt izin di mode `--print` (default `host`, yaitu Fungu).
+- Hook `PermissionRequest` menjawab lewat `hookSpecificOutput.decision.behavior` = `allow`/`deny` (boleh sekaligus `updatedInput`). Exit code 2 **tidak** dipakai untuk hook ini.
 
 Hook lain, seperti `Notification` dan `Stop`, bisa dipakai sebagai sinyal status tambahan.
 

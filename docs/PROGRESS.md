@@ -16,6 +16,28 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-riset
+**Task:** T-009 (done)
+
+**Yang dikerjakan:**
+- Cek langsung `claude --help` + satu percobaan jalan dengan `--input-format stream-json` di mesin dev (**claude 2.1.314**).
+- `docs/ARSITEKTUR.md` bagian "Claude lewat CLI resmi": semua tanda ⚠️ dihapus dan diganti hasil verifikasi.
+  - `--input-format stream-json` ada, hanya berlaku dengan `--print`; satu pesan user = satu baris JSON di stdin, proses tetap hidup.
+  - Teks subagent: `--forward-subagent-text`.
+  - `--permission-mode` pilihannya `acceptEdits`/`auto`/`bypassPermissions`/`manual`/`dontAsk`/`plan`; ada juga `--permission-prompts host|none`.
+  - Hook `PermissionRequest` ada, jawabannya `hookSpecificOutput.decision.behavior` (`allow`/`deny`), exit code 2 tidak dipakai.
+  - Event tambahan yang terlihat: `system`/`hook_started`, `system`/`hook_response`, `rate_limit_event` (sisa kuota). Baris `result` memuat `total_cost_usd`, `duration_api_ms`, `stop_reason`.
+  - `--bare` terbukti melewati keychain dan OAuth → tetap dilarang (K-03).
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Proses yang dibiarkan hidup: pakai `--input-format stream-json`, tulis satu baris per pesan, jangan tutup stdin.
+- `rate_limit_event` bisa dipakai untuk T-051 (tampilan kuota) tanpa hitung sendiri.
+- Izin: pilih **satu** jalur saja — `--permission-prompt-tool` (MCP) atau hook `PermissionRequest`. Hook lebih sederhana karena tidak butuh server MCP, tapi jawabannya harus lewat JSON hook, bukan exit code.
+
+---
+
+## 2026-11-03 · S-2026-11-03-zcode-riset
 **Task:** T-008 (done)
 
 **Yang dikerjakan:**

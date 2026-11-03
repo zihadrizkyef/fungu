@@ -37,7 +37,7 @@ Ringkasan cepat ini disalin dari tabel di bawah. Perbarui saat mengklaim atau me
 | T-054 | AGENTS.md lintas agent + rapikan folder (app/ vs helper) | done | T-006 | AGENTS.md, CLAUDE.md, README.md, app/, design/, scripts/ | S-2026-11-03-claude-desain | K-12, K-13 |
 | T-007 | Konfirmasi arti status `nunggu` vs `beres` ke user | blocked | – | docs/KEPUTUSAN.md | S-2026-11-03-zcode-riset · 2026-11-03 | Ditanya lewat AskUserQuestion, user belum menjawab. K-11 tetap usulan |
 | T-008 | Riset format output terstruktur opencode & commandcode | done | – | docs/ARSITEKTUR.md | S-2026-11-03-zcode-riset · 2026-11-03 | opencode v2.0.18: `run --format json` NDJSON + `serve`/SSE. commandcode v1.47.0: `-p --output-format json` NDJSON (butuh login). Detail di ARSITEKTUR.md#provider-lain |
-| T-009 | Verifikasi opsi CLI Claude yang ditandai ⚠️ (`claude --help`, docs resmi) | todo | – | docs/ARSITEKTUR.md | | |
+| T-009 | Verifikasi opsi CLI Claude yang ditandai ⚠️ (`claude --help`, docs resmi) | done | – | docs/ARSITEKTUR.md | S-2026-11-03-zcode-riset · 2026-11-03 | claude 2.1.314: `--input-format stream-json` ada (dites langsung), `--forward-subagent-text` untuk teks subagent, hook `PermissionRequest` ada. Semua ⚠️ dihapus |
 
 ## M1 · Fondasi aplikasi
 
