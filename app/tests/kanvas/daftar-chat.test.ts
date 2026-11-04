@@ -6,7 +6,9 @@ import {
   gabungHalaman,
   infoBaris,
   labelUmur,
+  pesanPulih,
   sisaBaris,
+  tanpaBaris,
   teksKosong
 } from '../../src/renderer/kanvas/daftar-chat'
 
@@ -87,5 +89,18 @@ describe('halaman', () => {
   it('menggabung halaman tanpa baris ganda', () => {
     const hasil = gabungHalaman([baris(1), baris(2)], [baris(2), baris(3)])
     expect(hasil.map((b) => b.node_id)).toEqual([1, 2, 3])
+  })
+})
+
+describe('pulihkan dari arsip (T-067)', () => {
+  it('baris yang dipulihkan hilang dari daftar', () => {
+    const hasil = tanpaBaris([baris(1), baris(2), baris(3)], 2)
+    expect(hasil.map((b) => b.node_id)).toEqual([1, 3])
+  })
+
+  it('kabar menyebut status baru hanya kalau tadinya beres', () => {
+    expect(pesanPulih('Laporan', true)).toContain('sebagai Nunggu')
+    expect(pesanPulih('Laporan', false)).not.toContain('Nunggu')
+    expect(pesanPulih('Laporan', false)).toContain('Laporan')
   })
 })

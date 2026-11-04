@@ -70,3 +70,13 @@ export function gabungHalaman(lama: BarisDaftarChat[], baru: BarisDaftarChat[]):
   const ada = new Set(lama.map((b) => b.node_id))
   return [...lama, ...baru.filter((b) => !ada.has(b.node_id))]
 }
+
+/** Buang satu baris setelah chat-nya dipulihkan dari arsip (T-067). */
+export function tanpaBaris(baris: BarisDaftarChat[], nodeId: number): BarisDaftarChat[] {
+  return baris.filter((b) => b.node_id !== nodeId)
+}
+
+/** Kabar setelah memulihkan. Chat yang tadinya `beres` kembali sebagai `nunggu` (K-18). */
+export function pesanPulih(nama: string, dariBeres: boolean): string {
+  return dariBeres ? `“${nama}” kembali ke kanvas sebagai Nunggu.` : `“${nama}” kembali ke kanvas.`
+}

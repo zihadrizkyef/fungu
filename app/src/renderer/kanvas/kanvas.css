@@ -443,10 +443,57 @@
 
 .kan-baris {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
   padding: 8px 10px;
   border-radius: 9px;
+}
+
+.kan-baris-isi {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Tombol "Pulihkan" di tab Arsip (T-067). */
+.kan-pulih {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease);
+}
+
+.kan-pulih:hover:not(:disabled) {
+  border-color: var(--soft);
+  background: var(--hover);
+}
+
+.kan-pulih:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Kabar setelah memulihkan chat dari arsip (T-067). */
+.kan-kabar {
+  margin: 0 14px 8px;
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--done) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--done) 10%, var(--panel2));
+  color: var(--soft);
+  font-size: 12.5px;
 }
 
 .kan-baris:hover {

@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import { CHAT_PER_HALAMAN } from '@shared/konstanta'
 import type { BarisDaftarChat, HalamanDaftarChat, Node, TabDaftarChat } from '@shared/tipe'
-import { catatanTab, gabungHalaman, infoBaris, sisaBaris, teksKosong } from './daftar-chat'
+import {
+  catatanTab,
+  gabungHalaman,
+  infoBaris,
+  pesanPulih,
+  sisaBaris,
+  tanpaBaris,
+  teksKosong
+} from './daftar-chat'
 import { LABEL_STATUS, WARNA_STATUS } from './pohon'
 
 interface Props {
@@ -10,12 +18,20 @@ interface Props {
   jalurGrup: string
   tabAwal: TabDaftarChat
   onTutup: () => void
+  /** Satu chat baru dipulihkan dari arsip; kanvas perlu memuat ulang datanya (T-067). */
+  onPulih: () => void
 }
 
 const JEDA_SARING_MS = 250
 
 /** Panel samping "Semua chat di grup": tab Aktif/Beres/Arsip, saring nama, dimuat 30 per halaman (K-16). */
-export function PanelDaftarChat({ grup, jalurGrup, tabAwal, onTutup }: Props): JSX.Element {
+export function PanelDaftarChat({
+  grup,
+  jalurGrup,
+  tabAwal,
+  onTutup,
+  onPulih
+}: Props): JSX.Element {
   const [tab, setTab] = useState<TabDaftarChat>(tabAwal)
   const [teks, setTeks] = useState('')
   const [saring, setSaring] = useState('')
@@ -25,6 +41,10 @@ export function PanelDaftarChat({ grup, jalurGrup, tabAwal, onTutup }: Props): J
   )
   const [memuat, setMemuat] = useState(false)
   const [gagal, setGagal] = useState(false)
+  /** Kabar setelah memulihkan chat dari arsip (T-067). */
+  const [pesan, setPesan] = useState<string | null>(null)
+  /** Chat yang sedang dipulihkan; tombolnya dimatikan sebentar. */
+  const [memulihkan, setMemulihkan] = useState<number | null>(null)
   /** Nomor permintaan terbaru; jawaban yang sudah usang diabaikan. */
   const nomor = useRef(0)
 
@@ -66,6 +86,32 @@ export function PanelDaftarChat({ grup, jalurGrup, tabAwal, onTutup }: Props): J
     return () => window.removeEventListener('keydown', saatKey)
   }, [onTutup])
 
+  /** Kembalikan satu chat dari arsip ke kanvas (T-067). */
+  const pulihkan = useCallback(
+    async (b: BarisDaftarChat): Promise<void> => {
+      setMemulihkan(b.node_id)
+      try {
+        await window.fungu.node.pulihkan(b.node_id)
+        setBaris((lama) => tanpaBaris(lama, b.node_id))
+        setInfo(
+          (i) =>
+            i && {
+              ...i,
+              total: Math.max(0, i.total - 1),
+              hitung: { ...i.hitung, arsip: Math.max(0, i.hitung.arsip - 1) }
+            }
+        )
+        setPesan(pesanPulih(b.nama, b.status === 'beres'))
+        onPulih()
+      } catch {
+        setPesan('Gagal memulihkan chat. Coba lagi.')
+      } finally {
+        setMemulihkan(null)
+      }
+    },
+    [onPulih]
+  )
+
   const sekarang = Date.now()
   const hitung = info?.hitung
   const sisa = info ? sisaBaris(info.total, baris.length) : 0
@@ -105,19 +151,33 @@ export function PanelDaftarChat({ grup, jalurGrup, tabAwal, onTutup }: Props): J
         onChange={(e) => setTeks(e.target.value)}
       />
       <div className="kan-catatan">{catatanTab(tab)}</div>
+      {pesan && <div className="kan-kabar">{pesan}</div>}
       <div className="kan-baris-daftar">
         {baris.map((b) => (
           <div key={b.node_id} className="kan-baris">
-            <span className="kan-baris-nama">
-              <span>💬</span>
-              <span className="kan-nama">{b.nama}</span>
-              {b.status !== 'beres' && (
-                <span className="kan-pill" style={{ ['--c' as string]: WARNA_STATUS[b.status] }}>
-                  {LABEL_STATUS[b.status]}
-                </span>
-              )}
+            <span className="kan-baris-isi">
+              <span className="kan-baris-nama">
+                <span>💬</span>
+                <span className="kan-nama">{b.nama}</span>
+                {b.status !== 'beres' && (
+                  <span className="kan-pill" style={{ ['--c' as string]: WARNA_STATUS[b.status] }}>
+                    {LABEL_STATUS[b.status]}
+                  </span>
+                )}
+              </span>
+              <span className="kan-baris-info">{infoBaris(b, tab, sekarang)}</span>
             </span>
-            <span className="kan-baris-info">{infoBaris(b, tab, sekarang)}</span>
+            {tab === 'arsip' && (
+              <button
+                type="button"
+                className="kan-pulih"
+                disabled={memulihkan === b.node_id}
+                title="Kembalikan chat ini ke kanvas"
+                onClick={() => void pulihkan(b)}
+              >
+                Pulihkan
+              </button>
+            )}
           </div>
         ))}
         {gagal && <div className="kan-kosong-daftar">Gagal memuat daftar. Coba lagi nanti.</div>}

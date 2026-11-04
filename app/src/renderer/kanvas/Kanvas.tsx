@@ -136,6 +136,19 @@ export default function Kanvas(): JSX.Element {
       requestAnimationFrame(() => setPanel((p) => p && { ...p, buka: true }))
     )
   }, [])
+  /** Muat ulang pohon & sesi, mis. setelah chat dipulihkan dari arsip (T-067). */
+  const muatUlang = useCallback(async (): Promise<void> => {
+    try {
+      const [nodes, sesi] = await Promise.all([
+        window.fungu.node.pohon(),
+        window.fungu.sesi.daftar()
+      ])
+      setNodeSemua(nodes)
+      setSesiSemua(sesi)
+    } catch (err) {
+      console.error('Gagal memuat ulang kanvas', err)
+    }
+  }, [])
   const lipatGrup = useCallback(async (grupId: number, lipat: boolean): Promise<void> => {
     try {
       const baru = await window.fungu.node.ubah(grupId, { dilipat: lipat ? 1 : 0 })
@@ -784,6 +797,7 @@ export default function Kanvas(): JSX.Element {
             jalurGrup={jalurPanel()}
             tabAwal={panel.tab}
             onTutup={tutupDaftar}
+            onPulih={() => void muatUlang()}
           />
         )}
       </aside>

@@ -15,6 +15,23 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-zcode-m2
+**Task:** T-026, T-027, T-066 (done), T-067 (baru, done). T-062 sengaja belum: `buka chat` butuh T-032
+
+**Yang dikerjakan:**
+- Mockup baru `design/acuan/Fungu Kanvas Lanjutan.html` (disetujui user): chip saringan di kiri atas, tombol tema + rapikan di kanan atas, tombol `Pulihkan` di tab Arsip.
+- **T-026** `kanvas/SaringanKanvas.tsx` + opsi `fokus`/`hanyaButuhKamu` di `aturan-tampil.ts` lewat fungsi murni `saring()`. Saringan mati bawaan; keadaan kosong membedakan "belum ada node" dan "disembunyikan saringan".
+- **T-027** `tema/tema.ts` (murni), `tema/pasang-tema.ts` (localStorage `fungu-tema`), `tema/TombolTema.tsx`. Palet gelap di `tema/dasar.css`; tema dipasang di `main.tsx` sebelum React menggambar.
+- **T-066** `⭯ Kembalikan posisi` di menu ⋯ (mati bila belum pernah digeser) + `⭯ Rapikan posisi` global; kamera pas-layar dihitung ulang sesudahnya. `seret-node.ts`: `adaOffset`, `yangDigeser`.
+- **T-067** tombol `Pulihkan` di tab Arsip panel daftar chat → `node:pulihkan`, baris hilang, angka tab turun, kabar muncul, kanvas memuat ulang (`muatUlang` di `Kanvas.tsx`). `daftar-chat.ts`: `tanpaBaris`, `pesanPulih`.
+- 244 test lulus; `typecheck`, `lint`, `build`, `format:check` bersih.
+
+**Keputusan baru:** K-21 (saringan kanvas, tema di localStorage, dua jalur reset posisi)
+**Belum selesai / lanjut dari:** T-062 tinggal bagian "baris panel membuka panel chat" — menunggu T-032 karena `src/renderer/chat/` masih kosong.
+**Catatan untuk sesi berikutnya:** uji asap Electron nyata (jendela disembunyikan) lolos: chip muncul, tema terang→gelap, `geser` jadi `0,0` sesudah Rapikan, saringan Fokus mengosongkan kanvas, console bersih.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-kelola
 **Task:** T-023 (done)
 

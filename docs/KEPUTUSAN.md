@@ -163,3 +163,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - `cwd` = `node_folder` (milik chat atau induk terdekat). Ditolak bila path relatif, akar disk, folder rumah/sistem itu sendiri, tidak ada, atau bukan folder. Chat tanpa folder kerja tidak dijalankan.
   - Worktree (opsional): `<induk repo>/.fungu-worktrees/<nama repo>/chat-<id>`, cabang `fungu/chat-<id>` dari `HEAD`. Path disimpan di `sesi.worktree` dan dipakai lagi (resume CLI butuh folder sama).
   - Membersihkan worktree tidak pernah menghapus bila ada perubahan belum di-commit atau commit yang hanya ada di cabang chat: hasilnya `butuh_konfirmasi` supaya UI bertanya. Hanya `paksa: true` (user setuju) yang memakai `--force` dan `branch -D`.
+
+### K-21
+**Saringan kanvas, tema, dan reset posisi ditaruh di kanvas itu sendiri** · 2026-11-04 · Berlaku (mockup `design/acuan/Fungu Kanvas Lanjutan.html` disetujui user)
+- **Kenapa:** Fungu tidak punya bar atas (K-08: cukup kanvas). Semua kendali yang sering dipakai saat melihat kanvas harus terjangkau tanpa membuka menu lain.
+- **Akibatnya:**
+  - **Chip saringan** duduk di bawah breadcrumb, kiri atas: `⭐ Fokus hari ini`, `✓ Tampilkan yang beres`, `🙋 N butuh kamu`. Semuanya **mati secara bawaan**.
+  - Ketiganya **saringan**, bukan tombol aksi, dan bisa dinyalakan bersamaan (gabungan AND): fokus = hanya cabang yang punya node berbintang; butuh kamu = hanya cabang yang punya chat `butuh_kamu`; tampilkan beres = chat `beres` ikut digambar dan chip `✓ N` hilang.
+  - Grup yang tidak lolos saringan ikut hilang; kartu chat yang lolos digambar apa adanya. Kalau saringan menyembunyikan semuanya, kanvas menampilkan "Tidak ada yang cocok" + tombol "Tampilkan semua" (bukan tampilan "kanvas kosong").
+  - **Tema** (`🌙 Gelap` / `☀️ Terang`) di kanan atas, disimpan di `localStorage` perangkat (`fungu-tema`), bukan di database: ini preferensi tampilan, bukan data pekerjaan. Tema dipasang sebelum React menggambar supaya tidak ada kedip putih.
+  - **Reset posisi** dua jalur: `⭯ Kembalikan posisi` di menu ⋯ (mati bila node belum pernah digeser) dan `⭯ Rapikan posisi` di kanan atas untuk semua node (mati bila tidak ada offset). Sesudah rapikan semua, kamera pas-layar dihitung ulang.
+
