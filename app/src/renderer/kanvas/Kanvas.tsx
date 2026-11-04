@@ -19,6 +19,7 @@ import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
 import { idTurunan, namaBawaan, tanpaTurunan, type JenisNode } from './kelola-node'
 import { PanelDaftarChat } from './PanelDaftarChat'
 import { PanelChat } from '../chat/PanelChat'
+import { PanelPengaturan } from '../pengaturan/PanelPengaturan'
 import { SARINGAN_AWAL, SaringanKanvas, type Saringan } from './SaringanKanvas'
 import { TombolTema } from '../tema/TombolTema'
 import { terapkanAturanTampil } from './aturan-tampil'
@@ -82,6 +83,9 @@ export default function Kanvas(): JSX.Element {
 
   /** Saringan kanvas (T-026): semua mati secara bawaan. */
   const [saring, setSaring] = useState<Saringan>(SARINGAN_AWAL)
+
+  /** Layar "Sumber AI" (T-040) terbuka? */
+  const [pengaturan, setPengaturan] = useState(false)
 
   /** Pengelolaan node (T-023): pilihan, isian nama, menu aksi, dialog, dan toast. */
   const [terpilihId, setTerpilihId] = useState<number | null>(null)
@@ -813,22 +817,6 @@ export default function Kanvas(): JSX.Element {
                 ))}
               </nav>
               <SaringanKanvas nilai={saring} butuhKamu={butuhKamu} onUbah={setSaring} />
-              <div className="kan-alat">
-                <button
-                  type="button"
-                  className="kan-alat-tombol"
-                  disabled={!adaGeser}
-                  title={
-                    adaGeser
-                      ? 'Kembalikan semua node yang digeser ke posisi tata letak'
-                      : 'Belum ada node yang digeser'
-                  }
-                  onClick={() => void rapikanSemua()}
-                >
-                  ⭯ Rapikan posisi
-                </button>
-                <TombolTema />
-              </div>
               <div className="kan-legend">
                 {URUTAN_LEGEND.map((s) => (
                   <span key={s}>
@@ -840,6 +828,31 @@ export default function Kanvas(): JSX.Element {
             </>
           )
         )}
+        {/* Alat kanan atas: selalu ada, termasuk saat kanvas masih kosong (T-040). */}
+        <div className="kan-alat">
+          <button
+            type="button"
+            className="kan-alat-tombol"
+            disabled={!adaGeser}
+            title={
+              adaGeser
+                ? 'Kembalikan semua node yang digeser ke posisi tata letak'
+                : 'Belum ada node yang digeser'
+            }
+            onClick={() => void rapikanSemua()}
+          >
+            ⭯ Rapikan posisi
+          </button>
+          <TombolTema />
+          <button
+            type="button"
+            className="kan-alat-tombol"
+            title="Atur sumber AI: provider, model, dan kunci"
+            onClick={() => setPengaturan(true)}
+          >
+            ⚙️ Sumber AI
+          </button>
+        </div>
       </div>
       <aside className={`kan-panel${nodeChat || panel?.buka ? ' buka' : ''}`}>
         {nodeChat ? (
@@ -894,6 +907,7 @@ export default function Kanvas(): JSX.Element {
         />
       )}
       {toast && <ToastUrungkan isi={toast} onTutup={tutupToast} />}
+      {pengaturan && <PanelPengaturan onTutup={() => setPengaturan(false)} />}
     </div>
   )
 }

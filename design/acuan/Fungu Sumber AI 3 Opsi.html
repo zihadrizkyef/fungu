@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Sumber AI — 3 opsi</title>
+<style>
+/* Papan opsi untuk T-040. Tiga cara menavigasi provider & model.
+   Token warna mengikuti app/src/renderer/tema/dasar.css + mockup acuan. */
+:root, :root[data-theme="light"] {
+  --bg: #faf7f2; --dot: #e3dbcd; --panel: #fff; --panel2: #fbf8f3; --line: #ebe4d8;
+  --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --hover: #f4efe6; --sel: #efeafd;
+}
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+  --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --hover: #333; --sel: #3b3550;
+}
+:root {
+  --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --done: #5b9be0; --err: #e2615a;
+  --accent: #7c6cf0; --dur: 420ms; --ease: cubic-bezier(.65,0,.35,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 13.5px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink); background: var(--bg); }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+input, select { font: inherit; color: inherit; }
+
+/* ---------- kerangka papan opsi ---------- */
+.board { display: flex; flex-direction: column; height: 100vh; }
+.board-top { display: flex; align-items: center; gap: 10px; padding: 12px 18px;
+  border-bottom: 1px solid var(--line); background: var(--panel); }
+.board-top h1 { margin: 0; font-size: 15px; }
+.board-top .sub { color: var(--soft); font-size: 12.5px; flex: 1; }
+.tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 11px;
+  border: 1px solid var(--line); background: var(--panel2); }
+.tabs button { padding: 6px 12px; border-radius: 8px; color: var(--soft); font-size: 12.5px;
+  font-weight: 600; }
+.tabs button.on { background: var(--panel); color: var(--accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+.board-body { flex: 1; min-height: 0; overflow: auto; padding: 16px 18px 22px; }
+.catatan { max-width: 1000px; margin: 0 auto 10px; color: var(--soft); font-size: 12.5px; }
+.catatan b { color: var(--ink); }
+.frame { width: 1000px; height: 620px; margin: 0 auto; display: none;
+  border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+  background: var(--panel); box-shadow: 0 18px 44px rgb(0 0 0 / .12); }
+.frame.on { display: flex; flex-direction: column; }
+
+/* ---------- bagian yang dipakai ketiga opsi ---------- */
+.kepala { display: flex; align-items: center; gap: 9px; padding: 12px 15px;
+  border-bottom: 1px solid var(--line); }
+.kepala h2 { margin: 0; font-size: 14.5px; flex: 1; }
+.x { width: 26px; height: 26px; border-radius: 7px; color: var(--soft); }
+.x:hover { background: var(--hover); color: var(--ink); }
+.chip { padding: 1px 8px; border-radius: 99px; color: #fff; font-size: 10.5px;
+  font-weight: 700; white-space: nowrap; background: var(--idle); }
+.chip.siap { background: var(--run); }
+.chip.belum { background: var(--ask); }
+.chip.kunci { background: var(--accent); }
+.dot { width: 8px; height: 8px; border-radius: 99px; background: var(--idle); flex: 0 0 8px; }
+.dot.siap { background: var(--run); }
+.dot.belum { background: var(--ask); }
+.medan { display: grid; gap: 4px; }
+.medan label { font-size: 11.5px; font-weight: 600; color: var(--soft); }
+.medan input, .medan select { padding: 6px 9px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--panel2); font-size: 12.5px; }
+.dua { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.tombol { padding: 6px 13px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel2); font-size: 12.5px; font-weight: 600; }
+.tombol:hover { border-color: var(--soft); }
+.tombol.utama { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tombol.buang { color: var(--err); border-color: color-mix(in srgb, var(--err) 40%, var(--line)); }
+.tambah { display: block; width: 100%; padding: 7px; border: 1px dashed var(--line);
+  border-radius: 9px; color: var(--soft); font-size: 12.5px; font-weight: 600; }
+.tambah:hover { border-color: var(--accent); color: var(--accent); background: var(--sel); }
+.kaki { display: flex; align-items: center; gap: 9px; padding: 10px 15px;
+  border-top: 1px solid var(--line); background: var(--panel2); margin-top: auto; }
+.kaki .ket { flex: 1; color: var(--soft); font-size: 11.5px; }
+
+/* ---------- Opsi A: daftar–detail ---------- */
+.a-badan { flex: 1; display: grid; grid-template-columns: 226px 1fr; min-height: 0; }
+.a-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 7px 10px;
+  border-right: 1px solid var(--line); background: var(--panel2); overflow: auto; }
+.a-judul { display: flex; align-items: center; justify-content: space-between; padding: 8px 7px 3px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  color: var(--soft); }
+.a-judul button { width: 20px; height: 20px; border-radius: 5px; color: var(--soft); }
+.a-judul button:hover { background: var(--hover); color: var(--accent); }
+.a-item { display: flex; align-items: center; gap: 7px; padding: 6px 7px; border-radius: 8px;
+  width: 100%; text-align: left; }
+.a-item:hover { background: var(--hover); }
+.a-item.on { background: var(--sel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent); }
+.a-item .isi { flex: 1; min-width: 0; }
+.a-item .nama { display: block; font-size: 12.5px; font-weight: 600; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.a-item .ket { display: block; font-size: 11px; color: var(--soft); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.a-pane { display: flex; flex-direction: column; min-height: 0; gap: 9px; padding: 12px 14px 14px;
+  overflow: auto; }
+.a-judul-pane { display: flex; align-items: center; gap: 8px; }
+.a-judul-pane h3 { margin: 0; font-size: 14px; }
+.a-catatan { padding: 8px 10px; border-radius: 9px; font-size: 11.5px; color: var(--soft);
+  background: color-mix(in srgb, var(--done) 8%, var(--panel2)); }
+
+/* tabel model dengan scroll sendiri (dipakai A dan C) */
+.mt { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel2); }
+.mt-kolom, .mt-baris { display: grid; grid-template-columns: 1fr 58px 58px 104px 22px; gap: 5px;
+  align-items: center; padding: 5px 7px; }
+.mt-kolom { border-bottom: 1px solid var(--line); font-size: 10px; font-weight: 700;
+  letter-spacing: .4px; text-transform: uppercase; color: var(--faint); }
+.mt-scroll { overflow: auto; max-height: 196px; }
+.mt-baris input, .mt-baris select { min-width: 0; padding: 4px 6px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--panel); font-size: 12px; }
+.mt-baris input.utama { font-weight: 600; }
+.mt-baris .x { width: 22px; height: 22px; border-radius: 5px; color: var(--faint); font-size: 12px; }
+.mt-baris .x:hover { background: color-mix(in srgb, var(--err) 12%, transparent); color: var(--err); }
+
+/* ---------- Opsi B: folder / pohon ---------- */
+.b-badan { flex: 1; display: grid; grid-template-columns: 286px 1fr; min-height: 0; }
+.b-kiri { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line);
+  background: var(--panel2); }
+.b-cari { margin: 9px 8px 4px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); font-size: 12px; }
+.b-pohon { flex: 1; overflow: auto; padding: 4px 6px 10px; }
+.b-folder { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 7px;
+  border-radius: 8px; text-align: left; }
+.b-folder:hover { background: var(--hover); }
+.b-folder.on { background: var(--sel); }
+.b-caret { width: 14px; color: var(--faint); font-size: 10px; transition: transform .2s var(--ease); }
+.b-folder.buka .b-caret { transform: rotate(90deg); }
+.b-folder .nama { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.b-folder .n { font-size: 10.5px; color: var(--faint); font-weight: 700; }
+.b-anak { display: none; }
+.b-anak.buka { display: block; }
+.b-model { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 7px 5px 27px;
+  border-radius: 7px; text-align: left; font-size: 12px; color: var(--soft); }
+.b-model:hover { background: var(--hover); }
+.b-model.on { background: var(--sel); color: var(--ink); font-weight: 600; }
+.b-model .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-family: ui-monospace, "Cascadia Mono", monospace; font-size: 11.5px; }
+.b-model .ekor { font-size: 10.5px; color: var(--faint); }
+.b-pane { display: flex; flex-direction: column; min-height: 0; gap: 9px; padding: 12px 14px 14px;
+  overflow: auto; }
+
+/* ---------- Opsi C: kartu bertingkat ---------- */
+.c-isi { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px 14px; }
+.c-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.c-kartu { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; text-align: left;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--panel2); }
+.c-kartu:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--panel); }
+.c-kartu .baris { display: flex; align-items: center; gap: 7px; }
+.c-kartu .nama { flex: 1; font-weight: 700; font-size: 13px; }
+.c-kartu .sub { color: var(--soft); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.c-contoh { display: flex; flex-wrap: wrap; gap: 4px; }
+.c-contoh span { padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--soft); font-size: 10.5px;
+  font-family: ui-monospace, "Cascadia Mono", monospace; }
+.c-crumb { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); }
+.c-crumb button { color: var(--accent); font-weight: 600; }
+.c-crumb .pisah { color: var(--faint); }
+.c-cari { display: flex; align-items: center; gap: 8px; }
+.c-cari input { flex: 1; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel2); font-size: 12px; }
+.c-cari .info { color: var(--faint); font-size: 11.5px; }
+.c-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: var(--soft); font-size: 11.5px; }
+
+/* effort = daftar level yang didukung model (bukan satu nilai) */
+.efor { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.efor button { padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px;
+  background: var(--panel2); color: var(--soft); font-size: 11.5px; font-weight: 600; }
+.efor button.on { border-color: var(--accent); background: var(--sel); color: var(--accent); }
+.efor button.plus { border-style: dashed; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="board-top">
+    <h1>Sumber AI · 3 opsi</h1>
+    <span class="sub">T-040 · permukaan: <b>Configure</b> — progresif, tanpa hiasan</span>
+    <div class="tabs">
+      <button class="on" data-f="a" onclick="pilihOpsi('a')">A · Daftar–detail</button>
+      <button data-f="b" onclick="pilihOpsi('b')">B · Folder</button>
+      <button data-f="c" onclick="pilihOpsi('c')">C · Kartu bertingkat</button>
+    </div>
+    <button class="tombol" onclick="document.documentElement.dataset.theme =
+      document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'">🌙 Mode</button>
+  </div>
+
+  <div class="board-body">
+    <p class="catatan" id="catatanA">
+      <b>A · Daftar–detail.</b> Paling dekat dengan kebiasaan aplikasi: provider di kiri, isi satu
+      provider di kanan. Jumlah provider terbaca sekaligus; model tetap muat karena punya area
+      gulir sendiri. Risiko: dengan 5 provider × 30 model, user tetap perlu dua klik untuk ganti
+      model di provider lain.
+    </p>
+    <p class="catatan" id="catatanB" hidden>
+      <b>B · Folder.</b> Provider = folder, model = isi folder. Semua model bisa dilipat dan
+      dicari, jadi 5 provider × 30 model tetap terlihat sebagai struktur, bukan halaman panjang.
+      Detail form mengikuti apa yang diklik (provider atau satu model). Risiko: butuh disiplin
+      ikon/caret supaya tidak terasa seperti file explorer lama.
+    </p>
+    <p class="catatan" id="catatanC" hidden>
+      <b>C · Kartu bertingkat.</b> Provider tampil sebagai kartu dulu (5 provider terlihat
+      seperti galeri), lalu masuk ke halaman provider untuk mengurus modelnya. Cocok kalau
+      provider sedikit tapi modelnya banyak. Risiko: satu klik ekstra tiap kali pindah provider.
+    </p>
+
+    <!-- ============ OPSI A ============ -->
+    <div class="frame on" id="frame-a">
+      <div class="kepala">
+        <span>⚙️</span><h2>Sumber AI</h2>
+        <span class="chip kunci">1 kunci baru</span>
+        <button class="x" title="Tutup (Esc)">✕</button>
+      </div>
+      <div class="a-badan">
+        <nav class="a-nav">
+          <div class="a-judul">Bawaan</div>
+          <button class="a-item">
+            <span>🍄</span>
+            <span class="isi"><span class="nama">Claude (langganan)</span>
+              <span class="ket">Tersambung</span></span><i class="dot siap"></i>
+          </button>
+          <button class="a-item">
+            <span>🧩</span>
+            <span class="isi"><span class="nama">opencode</span>
+              <span class="ket">Tersambung</span></span><i class="dot siap"></i>
+          </button>
+          <button class="a-item">
+            <span>🅲</span>
+            <span class="isi"><span class="nama">commandcode</span>
+              <span class="ket">Belum login</span></span><i class="dot belum"></i>
+          </button>
+
+          <div class="a-judul">Provider custom <button title="Tambah provider">＋</button></div>
+          <button class="a-item on">
+            <span>🌐</span>
+            <span class="isi"><span class="nama">Databyte</span>
+              <span class="ket">30 model · kunci ada</span></span>
+          </button>
+          <button class="a-item">
+            <span>🔀</span>
+            <span class="isi"><span class="nama">OpenRouter</span>
+              <span class="ket">12 model · kunci ada</span></span>
+          </button>
+          <button class="a-item">
+            <span>🏠</span>
+            <span class="isi"><span class="nama">LM Studio lokal</span>
+              <span class="ket">4 model · tanpa kunci</span></span>
+          </button>
+          <button class="a-item">
+            <span>☁️</span>
+            <span class="isi"><span class="nama">Azure OpenAI</span>
+              <span class="ket">6 model · kunci ada</span></span>
+          </button>
+          <button class="a-item">
+            <span>🅶</span>
+            <span class="isi"><span class="nama">Groq</span>
+              <span class="ket">9 model · kunci ada</span></span>
+          </button>
+        </nav>
+
+        <div class="a-pane">
+          <div class="a-judul-pane">
+            <h3>Databyte</h3>
+            <span class="chip kunci">Kunci tersimpan</span>
+          </div>
+          <div class="dua">
+            <div class="medan"><label>Nama provider</label><input value="Databyte"></div>
+            <div class="medan"><label>Base URL</label>
+              <input value="https://api.databyte.ai/v1"></div>
+          </div>
+          <div class="medan"><label>Kunci API</label>
+            <input type="password" value="sk-tersimpan-di-perangkat">
+          </div>
+          <div class="a-catatan">🔒 Kunci disimpan terenkripsi di perangkat ini (DPAPI) dan tidak
+            pernah masuk database.</div>
+
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <b style="font-size:12.5px">Model</b>
+            <span style="color:var(--faint);font-size:11.5px">30 model · gulir di dalam kotak</span>
+          </div>
+          <div class="mt">
+            <div class="mt-kolom"><span>Model</span><span>Konteks</span><span>Keluaran</span>
+              <span>Effort (daftar)</span><span></span></div>
+            <div class="mt-scroll" id="a-model"></div>          </div>
+          <button class="tambah">＋ Tambah model</button>
+        </div>
+      </div>
+      <div class="kaki">
+        <span class="ket">Perubahan langsung dipakai chat berikutnya.</span>
+        <button class="tombol buang">Hapus provider</button>
+        <button class="tombol utama">Simpan</button>
+      </div>
+    </div>
+
+    <!-- ============ OPSI B ============ -->
+    <div class="frame" id="frame-b">
+      <div class="kepala">
+        <span>⚙️</span><h2>Sumber AI</h2>
+        <button class="x" title="Tutup (Esc)">✕</button>
+      </div>
+      <div class="b-badan">
+        <div class="b-kiri">
+          <input class="b-cari" placeholder="Cari provider atau model…">
+          <div class="b-pohon">
+            <button class="b-folder buka">
+              <span class="b-caret">▶</span><span>🍄</span>
+              <span class="nama">Claude (langganan)</span><i class="dot siap"></i>
+            </button>
+            <div class="b-anak buka">
+              <button class="b-model"><span class="mono">claude-sonnet-4-6</span>
+                <span class="ekor">200k</span></button>
+              <button class="b-model"><span class="mono">claude-haiku-4-5</span>
+                <span class="ekor">200k</span></button>
+              <button class="b-model"><span class="mono">claude-opus-4-1</span>
+                <span class="ekor">500k</span></button>
+            </div>
+            <button class="b-folder">
+              <span class="b-caret">▶</span><span>🧩</span>
+              <span class="nama">opencode</span><span class="n">2</span><i class="dot siap"></i>
+            </button>
+            <button class="b-folder">
+              <span class="b-caret">▶</span><span>🅲</span>
+              <span class="nama">commandcode</span><i class="dot belum"></i>
+            </button>
+
+            <div class="a-judul" style="display:flex">Custom
+              <button title="Tambah provider">＋</button></div>
+
+            <button class="b-folder buka on">
+              <span class="b-caret">▶</span><span>🌐</span>
+              <span class="nama">Databyte</span><span class="n">30</span>
+            </button>
+            <div class="b-anak buka" id="b-databyte"></div>
+
+            <button class="b-folder">
+              <span class="b-caret">▶</span><span>🔀</span>
+              <span class="nama">OpenRouter</span><span class="n">12</span>
+            </button>
+            <button class="b-folder">
+              <span class="b-caret">▶</span><span>🏠</span>
+              <span class="nama">LM Studio lokal</span><span class="n">4</span>
+            </button>
+            <button class="b-folder">
+              <span class="b-caret">▶</span><span>☁️</span>
+              <span class="nama">Azure OpenAI</span><span class="n">6</span>
+            </button>
+            <button class="b-folder">
+              <span class="b-caret">▶</span><span>🅶</span>
+              <span class="nama">Groq</span><span class="n">9</span>
+            </button>
+            <button class="tambah" style="margin:8px 4px 0">＋ Tambah provider</button>
+          </div>
+        </div>
+
+        <div class="b-pane">
+          <div class="c-crumb">
+            <span>🌐 Databyte</span><span class="pisah">›</span>
+            <span>Model</span><span class="pisah">›</span>
+            <b style="color:var(--ink)">deepseek-v4.1-flash</b>
+          </div>
+          <div class="dua">
+            <div class="medan"><label>Nama model</label>
+              <input value="deepseek-v4.1-flash"></div>
+          <div class="medan" style="grid-column:span 2"><label>Effort yang didukung model ini</label>
+            <div class="efor">
+              <button class="on">low</button><button class="on">med</button>
+              <button class="on">high</button>
+              <button class="plus">＋ level</button>
+            </div>
+            <span style="color:var(--faint);font-size:11px">Daftar ini yang muncul sebagai pilihan
+              di chat. Model lain bisa beda, mis. GLM: low…max, Kimi: on/off.</span>
+          </div>
+          </div>
+          <div class="dua">
+            <div class="medan"><label>Konteks (token)</label><input value="600k"></div>
+            <div class="medan"><label>Keluaran (token)</label><input value="64k"></div>
+          </div>
+          <div class="a-catatan">Model ini milik <b>Databyte</b> · https://api.databyte.ai/v1 ·
+            kunci tersimpan. Effort dipakai sebagai thinking budget.</div>
+          <div class="kaki" style="margin:auto 0 0; border-top: 0; background: none; padding: 0">
+            <button class="tombol buang">Hapus model</button>
+            <button class="tombol utama">Simpan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ OPSI C ============ -->
+    <div class="frame" id="frame-c">
+      <div class="kepala">
+        <span>⚙️</span><h2>Sumber AI</h2>
+        <button class="x" title="Tutup (Esc)">✕</button>
+      </div>
+      <div class="c-isi" id="c-grid">
+        <div class="a-judul" style="padding-left:0">Bawaan</div>
+        <div class="c-grid" style="margin-bottom:10px">
+          <button class="c-kartu" style="grid-column:span 2; flex-direction:row; align-items:center">
+            <span>🍄</span>
+            <span class="nama">Claude (langganan)</span>
+            <span class="chip siap">Tersambung</span>
+            <span class="tombol">Putuskan</span>
+          </button>
+        </div>
+        <div class="a-judul" style="padding-left:0">Provider custom · 5</div>
+        <div class="c-grid" id="c-daftar"></div>
+      </div>
+
+      <div class="c-isi" id="c-detail" hidden>
+        <div class="c-crumb">
+          <button onclick="pilihC(false)">‹ Semua provider</button>
+          <span class="pisah">›</span><span>🌐 Databyte</span>
+          <span class="chip kunci" style="margin-left:auto">Kunci tersimpan</span>
+        </div>
+        <div class="dua" style="margin:10px 0">
+          <div class="medan"><label>Nama provider</label><input value="Databyte"></div>
+          <div class="medan"><label>Base URL</label><input value="https://api.databyte.ai/v1"></div>
+        </div>
+        <div class="medan" style="margin-bottom:10px"><label>Kunci API</label>
+          <input type="password" value="sk-tersimpan-di-perangkat"></div>
+        <div class="c-cari" style="margin-bottom:8px">
+          <input placeholder="Cari model di Databyte…">
+          <span class="info">30 model</span>
+          <button class="tombol">＋ Tambah model</button>
+        </div>
+        <div class="mt">
+          <div class="mt-kolom"><span>Model</span><span>Konteks</span><span>Keluaran</span>
+            <span>Effort (daftar)</span><span></span></div>
+          <div class="mt-scroll" style="max-height:214px" id="c-model"></div>
+        </div>
+        <div class="c-pager">
+          <span>Halaman 1 dari 3 · 10 model per halaman</span>
+          <span><button class="tombol">‹ Sebelumnya</button>
+            <button class="tombol">Berikutnya ›</button></span>
+        </div>
+      </div>
+      <div class="kaki">
+        <span class="ket">Perubahan langsung dipakai chat berikutnya.</span>
+        <button class="tombol">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Data contoh: satu provider dengan banyak model, supaya kepadatan terasa nyata.
+  const MODEL = [
+    ['gpt-4.1-mini', '128k', '16k', ['low', 'med', 'high']],
+    ['gpt-4.1', '128k', '32k', ['low', 'med', 'high']],
+    ['deepseek-v4.1-flash', '600k', '64k', ['low', 'med', 'high']],
+    ['glm-4.6', '200k', '128k', ['low', 'med', 'high', 'xhigh', 'max']],
+    ['kimi-k2.7', '256k', '64k', ['on', 'off']],
+    ['llama-3.3-70b', '128k', '8k', ['none']],
+    ['qwen-2.5-coder-32b', '256k', '32k', ['low', 'med']],
+    ['gemini-2.5-pro', '1m', '64k', ['low', 'med', 'high']]
+  ]
+
+  const barisA = (m) => `<div class="mt-baris">
+    <input class="utama" value="${m[0]}"><input value="${m[1]}"><input value="${m[2]}">
+    <input class="efor-in" value="${m[3].join(', ')}" title="Level effort yang didukung model ini">
+    <button class="x" title="Hapus model">✕</button></div>`
+
+  document.getElementById('a-model').innerHTML = MODEL.map(barisA).join('')
+  document.getElementById('c-model').innerHTML = MODEL.map(barisA).join('')
+</script>
+<!-- bagian B dan C menyusul -->
+<script>
+  // Opsi B: model sebagai isi folder, yang pertama sedang dipilih.
+  document.getElementById('b-databyte').innerHTML = MODEL.map(
+    (m, i) => `<button class="b-model${i === 2 ? ' on' : ''}">
+      <span class="mono">${m[0]}</span><span class="ekor">${m[1]}</span></button>`
+  ).join('')
+
+  // Opsi C: kartu provider; kartu pertama membuka halaman provider.
+  const PROVIDER = [
+    ['🌐', 'Databyte', 'api.databyte.ai/v1', 30],
+    ['🔀', 'OpenRouter', 'openrouter.ai/api/v1', 12],
+    ['🏠', 'LM Studio lokal', 'localhost:1234/v1', 4],
+    ['☁️', 'Azure OpenAI', 'fungu.openai.azure.com', 6],
+    ['🅶', 'Groq', 'api.groq.com/openai/v1', 9]
+  ]
+  document.getElementById('c-daftar').innerHTML =
+    PROVIDER.map(
+      (p) => `<button class="c-kartu" onclick="pilihC(true)">
+        <span class="baris"><span>${p[0]}</span><span class="nama">${p[1]}</span>
+          <span class="chip kunci">Kunci</span></span>
+        <span class="sub">${p[2]} · ${p[3]} model</span>
+        <span class="c-contoh">${MODEL.slice(0, 2).map((m) => `<span>${m[0]}</span>`).join('')}</span>
+      </button>`
+    ).join('') +
+    `<button class="c-kartu" style="justify-content:center; align-items:center; border-style:dashed">
+      <span class="sub" style="font-weight:600">＋ Tambah provider custom</span></button>`
+</script>
+
+<script>
+  // Pindah opsi: satu frame + satu catatan yang terlihat.
+  function pilihOpsi(k) {
+    for (const f of ['a', 'b', 'c']) {
+      document.getElementById('frame-' + f).classList.toggle('on', f === k)
+      document.getElementById('catatan' + f.toUpperCase()).hidden = f !== k
+    }
+    for (const b of document.querySelectorAll('.tabs button')) {
+      b.classList.toggle('on', b.dataset.f === k)
+    }
+  }
+
+  // Opsi C: galeri kartu ↔ halaman satu provider.
+  function pilihC(detail) {
+    document.getElementById('c-grid').hidden = detail
+    document.getElementById('c-detail').hidden = !detail
+  }
+</script>
+</body>
+</html>

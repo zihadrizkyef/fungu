@@ -23,11 +23,11 @@ export function buatProvider(data: ProviderBaru, refKunci: string | null): Provi
   return ambilProvider(id)!
 }
 
+/** Kolom provider yang boleh diubah langsung di tabel; kunci & model punya jalurnya sendiri. */
+export type KolomProvider = Omit<ProviderUbah, 'kunci' | 'model'> & { ref_kunci?: string | null }
+
 /** Ubah kolom yang dikirim saja. `ref_kunci` diatur pemanggil (lihat `ipc/provider.ts`). */
-export function ubahProvider(
-  id: number,
-  ubah: ProviderUbah & { ref_kunci?: string | null }
-): Provider {
+export function ubahProvider(id: number, ubah: KolomProvider): Provider {
   const kolom = Object.keys(ubah) as (keyof typeof ubah)[]
   if (kolom.length === 0) return ambilProvider(id)!
   const set = kolom.map((k) => `${k} = ?`).join(', ')

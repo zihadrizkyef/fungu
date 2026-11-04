@@ -97,6 +97,34 @@ export interface EventChat {
   waktu: string
 }
 
+/** Seberapa keras model berpikir; dipakai sebagai effort/thinking budget. */
+export type EffortModel = 'rendah' | 'sedang' | 'tinggi'
+
+export const EFFORT_MODEL: readonly EffortModel[] = ['rendah', 'sedang', 'tinggi']
+
+/** Satu model milik provider. Satu provider boleh punya banyak model (T-040). */
+export interface ModelProvider {
+  id: number
+  provider_id: number
+  nama: string
+  /** Batas konteks dalam token; `null` = ikut provider/gateway. */
+  konteks: number | null
+  /** Batas keluaran dalam token. */
+  keluaran: number | null
+  effort: EffortModel
+  /** JSON pengaturan tambahan (temperature, harga, dst.), disimpan apa adanya. */
+  lain: string | null
+  urutan: number
+}
+
+/** Model yang dikirim UI saat menyimpan provider. */
+export interface ModelMasuk {
+  nama: string
+  konteks?: number | null
+  keluaran?: number | null
+  effort?: EffortModel
+}
+
 export interface Provider {
   id: number
   nama: string
@@ -114,20 +142,25 @@ export interface ProviderBaru {
   model_default?: string | null
   /** Kunci API untuk gateway `openai_compat`; `null`/kosong = tidak ada kunci. */
   kunci?: string | null
+  /** Daftar model; kosong = provider belum bisa dipakai. */
+  model?: ModelMasuk[]
 }
 
-/** Ubah provider. `kunci` yang tidak dikirim berarti "jangan sentuh kuncinya". */
+/** Ubah provider. `kunci`/`model` yang tidak dikirim berarti "jangan sentuh". */
 export interface ProviderUbah {
   nama?: string
   base_url?: string | null
   model_default?: string | null
   /** `null` = hapus kunci tersimpan; teks = simpan kunci baru. */
   kunci?: string | null
+  /** Daftar model pengganti (urutannya mengikuti array). */
+  model?: ModelMasuk[]
 }
 
 /** Provider seperti yang dilihat UI: kunci asli tidak pernah ikut, hanya ada/tidaknya. */
 export interface ProviderTampil extends Provider {
   ada_kunci: boolean
+  model: ModelProvider[]
 }
 
 /** Tab panel "Semua chat di grup" (K-16). */

@@ -9,8 +9,23 @@ CREATE TABLE provider (
   jenis         TEXT NOT NULL CHECK (jenis IN ('cli_claude', 'cli_opencode', 'cli_commandcode', 'openai_compat')),
   base_url      TEXT,                                -- hanya untuk openai_compat
   model_default TEXT,
-  ref_kunci     TEXT                                 -- nama entri di Windows Credential Manager, BUKAN kuncinya
+  ref_kunci     TEXT                                 -- nama entri simpanan kunci, BUKAN kuncinya (K-24)
 );
+
+-- Model milik satu provider. Satu provider boleh punya banyak model (T-040).
+CREATE TABLE provider_model (
+  id          INTEGER PRIMARY KEY,
+  provider_id INTEGER NOT NULL REFERENCES provider(id) ON DELETE CASCADE,
+  nama        TEXT NOT NULL,                         -- persis seperti yang dikenal API/CLI
+  konteks     INTEGER,                               -- batas konteks (token); NULL = ikut provider
+  keluaran    INTEGER,                               -- batas keluaran (token)
+  effort      TEXT NOT NULL DEFAULT 'sedang' CHECK (effort IN ('rendah', 'sedang', 'tinggi')),
+  lain        TEXT,                                  -- JSON untuk pengaturan tambahan (temperature, harga, dst.)
+  urutan      INTEGER NOT NULL DEFAULT 0,
+  dibuat      TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (provider_id, nama)
+);
+CREATE INDEX provider_model_provider ON provider_model(provider_id, urutan);
 
 CREATE TABLE node (
   id            INTEGER PRIMARY KEY,
