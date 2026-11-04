@@ -102,7 +102,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat }: Props): JSX.E
             <PratinjauMini kartu={kartu} />
           </div>
           <div className="kan-embed-cap">
-            {kartu.jumlahChat.toLocaleString('id-ID')} chat di dalam
+            {kartu.jumlahChat.toLocaleString('id-ID')} chat di dalam · klik 2× untuk masuk
           </div>
         </>
       )}
