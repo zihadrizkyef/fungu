@@ -19,15 +19,15 @@ Format tiap entri:
 **Task:** T-063 (done)
 
 **Yang dikerjakan:**
-- :  membaca  sesi lalu memilih pabrik adapter (: Claude, opencode, commandcode; bisa ditimpa lewat konstruktor untuk test). Antarmuka bersama ; adapter yang sudah ada tidak diubah.
-- Claude memakai proses hidup via ; opencode/commandcode satu proses per giliran, jadi pesan saat giliran berjalan melempar .
-- Jenis tanpa adapter () atau provider hilang: event  +  berpesan jelas, status ,  dipanggil.
--  (atau ) diteruskan sebagai  ke opencode/commandcode.
-- Test:  (7). , ,  (196), ,  bersih.
+- `agent/pengelola-sesi.ts`: `PengelolaSesi` membaca `provider.jenis` sesi lalu memilih pabrik adapter (`pabrikBawaan`: Claude, opencode, commandcode; bisa ditimpa lewat konstruktor untuk test). Antarmuka bersama `AdapterAgent`; adapter yang sudah ada tidak diubah.
+- Claude memakai proses hidup via `kirimPesan`; opencode/commandcode satu proses per giliran, jadi pesan saat giliran berjalan melempar `GiliranBerjalanError`.
+- Jenis tanpa adapter (`openai_compat`) atau provider hilang: event `pesan_user` + `error` berpesan jelas, status `kendala`, `onKeluar` dipanggil.
+- `sesi.model` (atau `provider.model_default`) diteruskan sebagai `--model` ke opencode/commandcode.
+- Test: `tests/agent/pengelola-lintas-provider.test.ts` (7). `lint`, `typecheck`, `test` (196), `build`, `format:check` bersih.
 
 **Keputusan baru:** –
-**Belum selesai / lanjut dari:** belum didaftarkan ke IPC/UI. Pengelola mengembalikan  (bukan ) dan  bertipe .
-**Catatan untuk sesi berikutnya:** UI perlu menangani  (mis. menonaktifkan kotak kirim saat status  untuk opencode/commandcode).  hanya diteruskan ke Claude dan commandcode (bila nilainya //); belum dipetakan dari .
+**Belum selesai / lanjut dari:** belum didaftarkan ke IPC/UI. Pengelola mengembalikan `AdapterAgent` (bukan `AdapterClaude`) dan `onEvent` bertipe `(event, tersimpan | null)`.
+**Catatan untuk sesi berikutnya:** UI perlu menangani `GiliranBerjalanError` (mis. menonaktifkan kotak kirim saat status `jalan` untuk opencode/commandcode). `modeIzin` hanya diteruskan ke Claude dan commandcode (bila nilainya `standard`/`plan`/`auto-accept`); belum dipetakan dari `sesi.mode_izin`.
 
 ---
 
