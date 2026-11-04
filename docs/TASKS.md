@@ -91,6 +91,7 @@
 
 | ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 |---|---|---|---|---|---|---|
-| T-050 | Notifikasi Windows saat ada chat "butuh kamu" atau "ada kendala" | todo | T-031 | app/src/main/notif/ | | |
+| T-050 | Notifikasi Windows saat ada chat "butuh kamu" atau "ada kendala" | done | T-031 | app/src/main/notif/ | S-2026-11-04-claude-notif · 2026-11-04 | `notif/keputusan.ts` (murni: `putuskanNotifikasi`, `susunNotifikasi`), `pengelola-notif.ts` (`mulaiNotifikasi`, penampil bisa diganti), `index.ts` (Electron `Notification`, dipasang di `main/index.ts`). Hanya saat status jadi `butuh_kamu`/`kendala`, tanpa duplikat, diam bila chat itu sedang terbuka + jendela fokus, teks tanpa isi pesan. Klik memfokuskan jendela. 15 test baru. Belum dicoba di Windows sungguhan |
+| T-065 | Notifikasi: klik membuka chat terkait + isi `chatDibuka` (id chat yang sedang terbuka) di `pasangNotifikasi` | todo | T-050, T-032 | app/src/main/notif/, app/src/renderer/chat/ | | |
 | T-051 | Tampilan biaya dan kuota Claude | todo | T-030 | app/src/renderer/ | | |
 | T-052 | Pencarian node dan isi chat (Ctrl K, termasuk arsip, K-16) | todo | T-023 | app/src/renderer/, app/src/main/db/ | | |

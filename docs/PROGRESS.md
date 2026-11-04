@@ -15,6 +15,21 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-notif
+**Task:** T-050 (done), T-065 (baru, todo)
+
+**Yang dikerjakan:**
+- `notif/keputusan.ts`: `putuskanNotifikasi` (murni: hanya `butuh_kamu`/`kendala`, tanpa duplikat, diam bila jendela fokus + chat itu terbuka) dan `susunNotifikasi` (nama chat + alasan umum; isi pesan/galat agent sengaja tidak ikut).
+- `notif/pengelola-notif.ts`: `mulaiNotifikasi` berlangganan `padaStatusBerubah`, mengingat status terakhir per chat; penampil dan pengecek fokus disuntik.
+- `notif/index.ts`: `pasangNotifikasi` memakai Electron `Notification`; klik memfokuskan jendela. Dipasang di `main/index.ts`.
+- Test: `tests/notif/notif.test.ts` (15). `lint`, `typecheck`, `test` (211), `build`, `format:check` bersih.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** T-065: `chatDibuka` masih `() => null` (panel chat belum ada), klik belum membuka chat tertentu. Belum dicoba memunculkan notifikasi di Windows sungguhan.
+**Catatan untuk sesi berikutnya:** Notifikasi Windows butuh AppUserModelId (sudah di-set `com.zihad.fungu`); saat `npm run dev` toast kadang tampil dengan nama Electron. Status `butuh_kamu` baru muncul setelah T-033 memanggil `izin_diminta`.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-lintas-provider
 **Task:** T-063 (done)
 

@@ -4,6 +4,7 @@ import { NAMA_APP, UKURAN_JENDELA, WARNA_LATAR } from '@shared/konstanta'
 import { mulaiArsipOtomatis } from './db/arsip-otomatis'
 import { bukaDb, tutupDb } from './db/koneksi'
 import { daftarkanIpc } from './ipc'
+import { pasangNotifikasi } from './notif'
 
 let jendelaUtama: BrowserWindow | null = null
 
@@ -64,6 +65,7 @@ if (!app.requestSingleInstanceLock()) {
     bukaDb(join(app.getPath('userData'), 'fungu.db'))
     mulaiArsipOtomatis()
     daftarkanIpc()
+    pasangNotifikasi(() => jendelaUtama)
     buatJendela()
 
     app.on('activate', () => {
