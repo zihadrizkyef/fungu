@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-seret
+**Task:** T-061 (done), T-066 (baru, todo)
+
+**Yang dikerjakan:**
+- `kanvas/seret-node.ts` (murni): `lewatAmbang` (3 px, seperti mockup), `hitungGeser` (gerak layar ÷ zoom), `bulatkanGeser`, `terapkanGeser` (offset per node ke kotak tata letak).
+- `Kanvas.tsx`: tekan di kartu grup/chat mulai seret node; di latar tetap geser kamera (T-021). Selama menyeret offset ada di state lokal (mengikuti mouse, transisi CSS node/garis dimatikan lewat `.menyeret-node`, K-09); saat lepas disimpan lewat `node:ubah`. Klik susulan ditelan. Kartu "+N" dan chip `✓ N` tidak bisa diseret.
+- Kamera pas-layar kini mengikuti ukuran tata letak **dasar** (tanpa offset), jadi menyeret/menyimpan tidak menarik kamera.
+- `ipc/node.ts`: `geser_x/y` ditolak bila bukan angka atau lebih dari `BATAS_GESER` (100.000, `shared/konstanta.ts`). `KartuNode` punya `data-node-id`.
+- Test: `tests/kanvas/seret-node.test.ts` (9). `lint`, `typecheck`, `test` (220), `build`, `format:check` bersih.
+
+**Keputusan baru:** – (ikut mockup: offset per node, anak tidak ikut bergeser)
+**Belum selesai / lanjut dari:** T-066 reset posisi (tidak ada di mockup). Belum dicoba di jendela Electron nyata.
+**Catatan untuk sesi berikutnya:** offset tidak ikut dihitung di ukuran kamera pas-layar. Node yang dipindah induk (T-023) sebaiknya mereset offsetnya.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-notif
 **Task:** T-050 (done), T-065 (baru, todo)
 

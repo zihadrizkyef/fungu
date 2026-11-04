@@ -1,6 +1,7 @@
 /* Kanvas node tree — diporting dari design/acuan/Fungu Node Tree.html.
    Prefiks `kan-` supaya tidak bentrok dengan gaya panel lain.
-   Gestur geser/zoom ada di gestur.ts (T-021) dan tidak dianimasikan; seret node menyusul (T-061).
+   Gestur geser/zoom ada di gestur.ts (T-021) dan tidak dianimasikan; seret node (T-061) juga langsung
+   lewat `.menyeret-node`, yang mematikan transisi node dan garis selama menyeret.
    Gerak halus (K-09): posisi/ukuran node dan bentuk garis lewat CSS di sini, kamera lewat animasi.ts. */
 
 :root {
@@ -73,6 +74,16 @@
     opacity: 0;
     transform: scale(0.92);
   }
+}
+
+/* Seret node mengikuti mouse tanpa tween (K-09). */
+.kan-akhir.menyeret-node {
+  cursor: grabbing;
+}
+
+.kan-akhir.menyeret-node .kan-node,
+.kan-akhir.menyeret-node .kan-garis path {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

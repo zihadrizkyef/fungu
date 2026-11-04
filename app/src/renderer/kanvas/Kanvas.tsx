@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type JSX,
+  type MouseEvent,
   type PointerEvent
 } from 'react'
 import type { Node, Sesi, TabDaftarChat } from '@shared/tipe'
@@ -15,6 +16,7 @@ import { KartuNode } from './KartuNode'
 import { PanelDaftarChat } from './PanelDaftarChat'
 import { terapkanAturanTampil } from './aturan-tampil'
 import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
+import { bulatkanGeser, hitungGeser, lewatAmbang, terapkanGeser, type Geser } from './seret-node'
 import { susunTataLetak, type TataLetak } from './tata-letak'
 import './kanvas.css'
 
@@ -45,6 +47,20 @@ export default function Kanvas(): JSX.Element {
   const frame = useRef(0)
   const seret = useRef<{ id: number; x: number; y: number } | null>(null)
   const [menyeret, setMenyeret] = useState(false)
+  /** Seret node: posisi awal mouse + offset awal; `bergerak` baru true setelah lewat ambang. */
+  const seretNode = useRef<{
+    pointer: number
+    id: number
+    x: number
+    y: number
+    awal: Geser
+    bergerak: boolean
+  } | null>(null)
+  /** Offset yang sedang diseret (belum disimpan); menimpa `geser_x/y` dari DB. */
+  const [geserLokal, setGeserLokal] = useState<ReadonlyMap<number, Geser>>(new Map())
+  const [menyeretNode, setMenyeretNode] = useState(false)
+  /** True sesaat setelah seret node, supaya klik susulan dari lepas mouse ditelan. */
+  const baruSeretNode = useRef(false)
   /** Panel "Semua chat di grup". `buka` terpisah dari keberadaan supaya lebarnya bisa dianimasikan. */
   const [panel, setPanel] = useState<{ grupId: number; tab: TabDaftarChat; buka: boolean } | null>(
     null
@@ -126,21 +142,40 @@ export default function Kanvas(): JSX.Element {
     () => (nodeSemua ? terapkanAturanTampil(bangunPohon(nodeSemua, sesiSemua)) : []),
     [nodeSemua, sesiSemua]
   )
-  const tata = useMemo(() => (nodeSemua ? susunTataLetak(hutan) : null), [nodeSemua, hutan])
+  const tataDasar = useMemo(() => (nodeSemua ? susunTataLetak(hutan) : null), [nodeSemua, hutan])
   const kartuPerId = useMemo(() => new Map(ratakanKartu(hutan).map((k) => [k.node.id, k])), [hutan])
+  const tata = useMemo(() => {
+    if (!tataDasar) return null
+    const offset = new Map<number, Geser>()
+    for (const [id, kartu] of kartuPerId) {
+      if (kartu.node.geser_x || kartu.node.geser_y) {
+        offset.set(id, { x: kartu.node.geser_x, y: kartu.node.geser_y })
+      }
+    }
+    for (const [id, g] of geserLokal) offset.set(id, g)
+    return terapkanGeser(tataDasar, offset)
+  }, [tataDasar, kartuPerId, geserLokal])
   const kosong = nodeSemua !== null && tata !== null && tata.kotak.size === 0
 
+  // Kamera pas-layar mengikuti ukuran tata letak dasar, bukan offset seret, jadi menyeret
+  // atau menyimpan posisi node tidak menarik kamera kembali.
+  const tataDasarRef = useRef(tataDasar)
+  tataDasarRef.current = tataDasar
+  const kunciUkuran = tataDasar
+    ? `${tataDasar.lebar}|${tataDasar.tinggi}|${tataDasar.kotak.size}`
+    : null
   useEffect(() => {
     const el = elLayar.current
+    const dasar = tataDasarRef.current
     if (!el) return
-    const kam = pasLayar(tata, el.clientWidth, el.clientHeight)
+    const kam = pasLayar(dasar, el.clientWidth, el.clientHeight)
     // Pas pertama langsung; perubahan pohon sesudahnya dianimasikan.
-    if (!sudahPas.current && tata) {
+    if (!sudahPas.current && dasar) {
       sudahPas.current = true
       kameraRef.current = kam
       setKamera(kam)
     } else animasikanKamera(kam)
-  }, [tata])
+  }, [kunciUkuran])
 
   // Roda/trackpad: harus non-pasif supaya preventDefault menahan zoom halaman Electron.
   useEffect(() => {
@@ -173,23 +208,85 @@ export default function Kanvas(): JSX.Element {
 
   const saatTekan = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0 && e.button !== 1) return
-    if ((e.target as HTMLElement).closest('.kan-node, .kan-legend')) return
+    const sasaran = e.target as HTMLElement
+    if (sasaran.closest('.kan-legend')) return
+    const elNode = sasaran.closest<HTMLElement>('.kan-node')
+    if (elNode) {
+      // Hanya kartu grup/chat yang bisa diseret; kartu "+N" dan chip `✓ N` tetap klik biasa.
+      const id = Number(elNode.dataset.nodeId)
+      if (e.button !== 0 || !Number.isFinite(id) || sasaran.closest('.kan-chip-beres')) return
+      const kartu = kartuPerId.get(id)
+      if (!kartu) return
+      batalkanTween()
+      seretNode.current = {
+        pointer: e.pointerId,
+        id,
+        x: e.clientX,
+        y: e.clientY,
+        awal: { x: kartu.node.geser_x, y: kartu.node.geser_y },
+        bergerak: false
+      }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
     batalkanTween()
     seret.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
     e.currentTarget.setPointerCapture(e.pointerId)
     setMenyeret(true)
   }
   const saatGerak = (e: PointerEvent<HTMLDivElement>): void => {
+    const n = seretNode.current
+    if (n && n.pointer === e.pointerId) {
+      const dx = e.clientX - n.x
+      const dy = e.clientY - n.y
+      if (!n.bergerak) {
+        if (!lewatAmbang(dx, dy)) return
+        n.bergerak = true
+        setMenyeretNode(true)
+      }
+      // Langsung mengikuti mouse tanpa tween (K-09).
+      setGeserLokal(new Map([[n.id, hitungGeser(n.awal, dx, dy, kameraRef.current.k)]]))
+      return
+    }
     const s = seret.current
     if (!s || s.id !== e.pointerId) return
     setKameraLangsung(geser(kameraRef.current, e.clientX - s.x, e.clientY - s.y))
     s.x = e.clientX
     s.y = e.clientY
   }
+  const simpanGeser = async (id: number, g: Geser): Promise<void> => {
+    try {
+      const baru = await window.fungu.node.ubah(id, { geser_x: g.x, geser_y: g.y })
+      setNodeSemua((lama) => lama && lama.map((n) => (n.id === id ? baru : n)))
+    } catch (err) {
+      console.error('Gagal menyimpan posisi node', err)
+    } finally {
+      setGeserLokal(new Map())
+    }
+  }
   const saatLepas = (e: PointerEvent<HTMLDivElement>): void => {
+    const n = seretNode.current
+    if (n && n.pointer === e.pointerId) {
+      seretNode.current = null
+      setMenyeretNode(false)
+      if (!n.bergerak) return
+      baruSeretNode.current = true
+      if (e.type === 'pointercancel') setGeserLokal(new Map())
+      else {
+        const g = hitungGeser(n.awal, e.clientX - n.x, e.clientY - n.y, kameraRef.current.k)
+        void simpanGeser(n.id, bulatkanGeser(g))
+      }
+      return
+    }
     if (seret.current?.id !== e.pointerId) return
     seret.current = null
     setMenyeret(false)
+  }
+  /** Klik yang menyusul seret node tidak boleh membuka panel dsb. */
+  const telanKlikSetelahSeret = (e: MouseEvent<HTMLDivElement>): void => {
+    if (!baruSeretNode.current) return
+    baruSeretNode.current = false
+    e.stopPropagation()
   }
 
   // Isi dunia tidak ikut dirender ulang saat kamera bergerak, hanya transform-nya.
@@ -225,12 +322,13 @@ export default function Kanvas(): JSX.Element {
   return (
     <div className="kan-tata">
       <div
-        className={`kan-akhir${menyeret ? ' menyeret' : ''}`}
+        className={`kan-akhir${menyeret ? ' menyeret' : ''}${menyeretNode ? ' menyeret-node' : ''}`}
         ref={elLayar}
         onPointerDown={saatTekan}
         onPointerMove={saatGerak}
         onPointerUp={saatLepas}
         onPointerCancel={saatLepas}
+        onClickCapture={telanKlikSetelahSeret}
         style={{
           backgroundSize: `${22 * kamera.k}px ${22 * kamera.k}px`,
           backgroundPosition: `${kamera.x}px ${kamera.y}px`

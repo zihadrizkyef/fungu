@@ -13,5 +13,8 @@ export const HARI_ARSIP_OTOMATIS = 7
 /** Jeda pemeriksaan arsip otomatis selama aplikasi terbuka (ms). */
 export const JEDA_ARSIP_OTOMATIS_MS = 60 * 60 * 1000
 
+/** Batas mutlak offset seret node (`geser_x`/`geser_y`), px dunia. Ditolak di main kalau lebih. */
+export const BATAS_GESER = 100_000
+
 /** Warna latar hangat, supaya jendela tidak berkedip putih saat dibuka. */
 export const WARNA_LATAR = '#faf7f2'

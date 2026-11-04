@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
+import { BATAS_GESER } from '@shared/konstanta'
 import { TAB_DAFTAR_CHAT, type NodeBaru, type NodeUbah } from '@shared/tipe'
 import * as repo from '../db/node-repo'
 import { idAtauNull, idValid, bolehSalahSatu, objekValid, teksValid } from './validasi'
@@ -76,9 +77,15 @@ function ubahNode(d: Record<string, unknown>): NodeUbah {
     if (typeof nilai === 'boolean') hasil[kunci] = nilai ? 1 : 0
     else if (nilai === 0 || nilai === 1) hasil[kunci] = nilai
   }
-  for (const kunci of ['urutan', 'geser_x', 'geser_y'] as const) {
+  if (typeof d.urutan === 'number' && Number.isFinite(d.urutan)) hasil.urutan = d.urutan
+  // Offset seret: angka terbatas supaya node tidak bisa dilempar ke tak hingga.
+  for (const kunci of ['geser_x', 'geser_y'] as const) {
     const nilai = d[kunci]
-    if (typeof nilai === 'number' && Number.isFinite(nilai)) hasil[kunci] = nilai
+    if (nilai === undefined) continue
+    if (typeof nilai !== 'number' || !Number.isFinite(nilai) || Math.abs(nilai) > BATAS_GESER) {
+      throw new Error(`${kunci} harus angka antara -${BATAS_GESER} dan ${BATAS_GESER}`)
+    }
+    hasil[kunci] = nilai
   }
   if (typeof d.diarsip === 'string' || d.diarsip === null) hasil.diarsip = d.diarsip
   return hasil

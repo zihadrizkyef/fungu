@@ -40,7 +40,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar }: Props): JSX.Element {
   if (node.jenis === 'chat') {
     const status = kartu.status ?? 'nunggu'
     return (
-      <div className={`kan-node kan-chat ${status}`} style={gaya}>
+      <div className={`kan-node kan-chat ${status}`} style={gaya} data-node-id={node.id}>
         <div className="kan-judul">
           <span>💬</span>
           <span className="kan-nama">{node.nama}</span>
@@ -52,7 +52,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar }: Props): JSX.Element {
   }
 
   return (
-    <div className="kan-node kan-grup" style={gaya}>
+    <div className="kan-node kan-grup" style={gaya} data-node-id={node.id}>
       <div className="kan-judul">
         <span>{node.ikon ?? '📁'}</span>
         <span className="kan-nama">{node.nama}</span>
