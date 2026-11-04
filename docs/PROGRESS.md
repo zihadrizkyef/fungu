@@ -15,6 +15,24 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-commandcode
+**Task:** T-043 (done), T-064 (baru, todo)
+
+**Yang dikerjakan:**
+- `agent/commandcode/parser.ts`: `parseBarisCommandcode` (murni, toleran, hasil `EventClaude`), `pesanGalat`, `galatBelumLogin`. `text_delta` → `stream`, `tool_queued` → `tool_use`, `tool_completed/errored/denied` → `tool_result`, `run_error` → `error`, baris `result` → `hasil`. `run_end` → `sistem` (supaya tidak menimpa `kendala` setelah `run_error`); `nextState` (riwayat pesan) dibuang sebelum disimpan.
+- `agent/commandcode/adapter.ts`: `AdapterCommandcode` (satu proses per giliran, pesan lewat **stdin** karena `-p -- -x` dan `-p -x` gagal di CLI, `--session` untuk lanjut, `--model`, `--permission-mode`, `--trust`, `hentikan()`). Belum login → satu event `error` `{galat:'belum_login', pesan}` + status `kendala`.
+- `agent/commandcode/perintah.ts`: `cariCommandcode` (Windows: shim `commandcode.cmd` → `node` + `dist/index.mjs`, tanpa shell).
+- Test: `tests/agent/commandcode/` (17 test). `lint`, `typecheck`, `test` (189), `build`, `format:check` bersih.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** T-064 (verifikasi dengan login asli). Belum dipasang ke pengelola sesi (T-063) dan IPC/UI.
+**Catatan untuk sesi berikutnya:**
+- Satu-satunya keluaran asli yang direkam: belum login (`run_start` … `run_error` 401, `run_end`, `result` `subtype:"error"`, kode keluar 3, stderr `Authentication failed. Please run "cmdc login" first.`). Fixture lain di `tests/agent/commandcode/fixture.ts` disusun dari ARSITEKTUR.md dan ditandai belum diverifikasi.
+- Tidak ada login/credential yang dicoba. `--trust` hanya aktif lewat opsi `percaya` (default mati); belum dicek apakah headless menggantung tanpa `--trust` di folder baru.
+- Tidak ada deteksi biaya: usage token ada di `result`/`run_end`, belum ada kolom/rumus biaya.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-opencode
 **Task:** T-042 (done)
 

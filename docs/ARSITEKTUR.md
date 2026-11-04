@@ -246,6 +246,14 @@ Event (`event.type`) yang ada, dari kode `cli.mjs` v1.47.0:
 
 `run_end.result` berisi `finalText`, `stopReason`, `turnCount`, `usage` (`inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`), `systemPromptTokens`. Baris `result` terakhir menambahkan `subtype`, `durationMs`, `error`. → sinyal status yang lebih kaya daripada Claude, termasuk delta teks.
 
+### Adapter `cli_commandcode` (kode)
+
+`app/src/main/agent/commandcode/` (pola sama dengan opencode, satu proses per giliran):
+- `parser.ts`: `parseBarisCommandcode` (murni; `text_delta` → `stream`, `tool_queued` → `tool_use`, `tool_completed`/`tool_errored`/`tool_denied` → `tool_result`, `run_error` → `error`, `result` → `hasil`, `run_end` → `sistem`). `nextState` di `run_end` dibuang.
+- `adapter.ts`: `AdapterCommandcode`. Pesan lewat **stdin** (`-p` tanpa teks), karena CLI tidak mengenal `--` dan pesan berawalan `-` gagal bila lewat argumen. `--session <id>` untuk lanjut. Belum login → event `error` `belum_login` + status `kendala`.
+- `perintah.ts`: `cariCommandcode` (Windows: shim `.cmd` → `node` + `index.mjs`).
+- Diverifikasi asli hanya untuk kasus belum login (kode keluar 3). Event `text_delta`/tool/`result` sukses belum diverifikasi (T-064).
+
 ## Animasi kanvas (patokan dari mockup)
 
 - Elemen node **dipakai ulang**, tidak dibuat ulang. Posisi node, garis, dan kamera di-tween bersama selama ±420 ms (easeInOutCubic).
