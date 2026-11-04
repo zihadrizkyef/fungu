@@ -730,6 +730,13 @@ export default function Kanvas(): JSX.Element {
     setChatLuar(null)
   }, [])
 
+  // Klik notifikasi: buka chat-nya di panel kanan (T-065).
+  useEffect(() => window.fungu.chat.dengarkanBuka((id) => void bukaChat(id)), [bukaChat])
+  // Beri tahu main chat mana yang terbuka, supaya notifikasi untuk chat itu tidak mengganggu.
+  useEffect(() => {
+    window.fungu.chat.laporkanTerbuka(nodeChat?.id ?? null)
+  }, [nodeChat?.id])
+
   return (
     <div className="kan-tata">
       <div

@@ -30,7 +30,11 @@ export const KANAL = {
   sesiUbah: 'sesi:ubah',
   eventDaftar: 'event:daftar',
   /** main → renderer: satu event baru untuk panel chat. */
-  eventBaru: 'event:baru'
+  eventBaru: 'event:baru',
+  /** main → renderer: buka chat ini (klik notifikasi, T-065). */
+  chatBuka: 'chat:buka',
+  /** renderer → main: chat yang sedang terbuka (`null` = tidak ada). */
+  chatDibuka: 'chat:dibuka'
 } as const
 
 /** Jembatan `window.fungu` yang dipasang preload. */
@@ -59,5 +63,11 @@ export interface ApiFungu {
     daftar(minta: PermintaanEvent): Promise<EventChat[]>
     /** Berlangganan event baru. Mengembalikan fungsi untuk berhenti berlangganan. */
     dengarkan(fn: (e: EventBaru) => void): () => void
+  }
+  chat: {
+    /** Berlangganan permintaan "buka chat ini" dari klik notifikasi (T-065). */
+    dengarkanBuka(fn: (nodeId: number) => void): () => void
+    /** Laporkan chat yang sedang terbuka supaya notifikasi untuk chat itu tidak muncul. */
+    laporkanTerbuka(nodeId: number | null): void
   }
 }

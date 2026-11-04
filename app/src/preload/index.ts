@@ -44,6 +44,17 @@ const api: ApiFungu = {
         ipcRenderer.off(KANAL.eventBaru, penerima)
       }
     }
+  },
+
+  chat: {
+    dengarkanBuka: (fn) => {
+      const penerima = (_e: unknown, nodeId: number): void => fn(nodeId)
+      ipcRenderer.on(KANAL.chatBuka, penerima)
+      return () => {
+        ipcRenderer.off(KANAL.chatBuka, penerima)
+      }
+    },
+    laporkanTerbuka: (nodeId) => ipcRenderer.send(KANAL.chatDibuka, nodeId)
   }
 }
 

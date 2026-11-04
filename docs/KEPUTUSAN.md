@@ -184,3 +184,11 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Kartu tool menyimpan masukan dan keluarannya di `<details>` (tertutup, kecuali tool yang gagal). Perubahan berkas (`Edit`/`MultiEdit`) menampilkan **kartu diff** di bawah kartu tool, dihitung dengan LCS sederhana di `chat/pesan.ts`.
   - Delta teks (`stream_event`, `text_delta`) menumbuhkan balon sementara ber-id `hidup`; balon itu dibuang begitu pesan utuh (`assistant`/`teks`) datang, supaya tidak dobel.
   - Panel chat juga bisa dibuka dari **baris panel daftar chat** (T-062), termasuk chat di tab Arsip: node arsip tidak ada di pohon, jadi diambil lewat `node:ambil` dan diingat di state `chatLuar` sampai panel ditutup. Membuka chat selalu menutup panel daftar, karena keduanya berbagi aside yang sama.
+
+### K-23
+**Main tahu chat mana yang sedang dibuka, dan klik notifikasi membuka chat itu** · 2026-11-04 · Berlaku
+- **Kenapa:** notifikasi yang muncul untuk chat yang sedang dilihat itu mengganggu, dan notifikasi yang diklik harus membawa user ke chat-nya, bukan cuma memfokuskan jendela (T-065).
+- **Akibatnya:**
+  - Dua kanal IPC kecil: `chat:dibuka` (renderer → main, satu angka id atau `null`) dan `chat:buka` (main → renderer). State-nya satu variabel di `main/ipc/chat.ts`, bukan tabel DB: ini keadaan jendela, bukan data pekerjaan.
+  - `Kanvas.tsx` melaporkan id chat yang terbuka tiap kali panel chat berganti, dan mendengarkan `chat:buka` untuk membuka chat lewat jalur `bukaChat` yang sama dengan baris panel daftar (jadi chat arsip juga bisa dibuka dari notifikasi).
+  - Klik notifikasi: pulihkan jendela → fokus → kirim `chat:buka`. Isi notifikasi tetap tanpa isi pesan (K-05, privasi layar kunci).

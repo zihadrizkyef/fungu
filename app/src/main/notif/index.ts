@@ -1,6 +1,7 @@
 import { BrowserWindow, Notification } from 'electron'
 import { padaStatusBerubah } from '../agent/perubahan-status'
 import { ambilNode } from '../db/node-repo'
+import { chatSedangDibuka, mintaBukaChat } from '../ipc/chat'
 import { mulaiNotifikasi, type PenampilNotifikasi } from './pengelola-notif'
 
 const penampilElectron: PenampilNotifikasi = {
@@ -14,7 +15,7 @@ const penampilElectron: PenampilNotifikasi = {
 
 /**
  * Pasang notifikasi Windows untuk chat "butuh kamu" / "ada kendala" (T-050).
- * Klik hanya memfokuskan jendela; membuka chat tertentu menunggu panel chat (T-032).
+ * Klik memfokuskan jendela lalu membuka chat-nya (T-065).
  */
 export function pasangNotifikasi(ambilJendela: () => BrowserWindow | null): () => void {
   return mulaiNotifikasi({
@@ -22,13 +23,14 @@ export function pasangNotifikasi(ambilJendela: () => BrowserWindow | null): () =
     namaChat: (id) => ambilNode(id)?.nama ?? null,
     penampil: penampilElectron,
     jendelaFokus: () => ambilJendela()?.isFocused() ?? false,
-    chatDibuka: () => null,
-    padaKlik: () => {
+    chatDibuka: chatSedangDibuka,
+    padaKlik: (nodeId) => {
       const j = ambilJendela()
       if (!j) return
       if (j.isMinimized()) j.restore()
       j.show()
       j.focus()
+      mintaBukaChat(j, nodeId)
     }
   })
 }

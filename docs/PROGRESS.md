@@ -16,18 +16,16 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-zcode-m2
-**Task:** T-062 (done)
+**Task:** T-062, T-065 (keduanya done)
 
 **Yang dikerjakan:**
-- `kanvas/PanelDaftarChat.tsx`: badan baris jadi `<button class="kan-baris-buka">` (panah `›` muncul saat hover), `title` dari `judulBuka`, tombol `Pulihkan` tetap di tab Arsip.
-- `kanvas/daftar-chat.ts`: `judulBuka(nama)`; 2 test baru (`tests/kanvas/daftar-chat.test.ts`).
-- `kanvas/Kanvas.tsx`: `bukaChat(nodeId)` — cari node di pohon, kalau tidak ada (chat arsip) ambil lewat `window.fungu.node.ambil`; panel daftar ditutup, `chatLuar` menyimpan node arsip supaya panel chat bisa dibuka, `tutupChat` membersihkan keduanya.
-- `kanvas/kanvas.css`: gaya `.kan-baris-buka`, `.kan-baris-panah`, fokus keyboard.
+- **T-062** baris panel daftar chat membuka panel chat (`kan-baris-buka`, `judulBuka`, `bukaChat` + state `chatLuar` untuk chat arsip lewat `node:ambil`).
+- **T-065** `main/ipc/chat.ts` (kanal `chat:dibuka` & `chat:buka`, satu variabel `chatTerbuka`), `pasangNotifikasi` memakai `chatSedangDibuka` dan klik memanggil `mintaBukaChat`; preload `window.fungu.chat.dengarkanBuka/laporkanTerbuka`; `Kanvas.tsx` berlangganan + melaporkan chat yang terbuka.
 - 265 test lulus; `typecheck`, `lint`, `build`, `format:check` bersih.
 
-**Keputusan baru:** – (detail masuk K-22)
+**Keputusan baru:** K-23 (main tahu chat yang terbuka), tambahan di K-22 (buka chat dari panel daftar)
 **Belum selesai / lanjut dari:** –
-**Catatan untuk sesi berikutnya:** uji asap Electron (DB sementara, jendela disembunyikan) lolos: kartu `＋ N chat lainnya` → panel daftar → baris aktif membuka panel chat `Chat Aktif 1`; tab Arsip → baris `Chat Lama` membuka panel chat arsip dengan jalur grup benar; ✕ menutup panel; console bersih. Data uji memakai `pesan_user` berbentuk `{teks:…}` yang tidak dikenali `uraiEvent`, jadi balon pesan tidak muncul di uji itu — bentuk yang benar `{message:{content:[{type:'text',text:…}]}}`. Lanjut: T-065 (klik notifikasi membuka chat).
+**Catatan untuk sesi berikutnya:** uji asap Electron (DB sementara di temp, jendela disembunyikan) lolos: laporan chat terbuka `null → 3 → null`, `chat:buka` dari main membuka "Chat Aktif 2" di panel. Notifikasi Windows sendiri belum dicoba (masih batasan T-050). Lanjut yang siap: T-040 (pengaturan provider, butuh mockup + persetujuan user), T-033 (alur izin), T-051 (biaya/kuota), T-052 (cari cepat Ctrl K).
 
 
 **Task:** T-032 (done), T-068 (baru, todo)
