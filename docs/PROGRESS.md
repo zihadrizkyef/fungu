@@ -15,6 +15,24 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-panel
+**Task:** T-059 (done), T-062 (baru)
+
+**Yang dikerjakan:**
+- DB: `node-repo.daftarChatGrup` (CTE rekursif turun dari grup, sedalam apa pun). Tab `aktif` (bukan beres, tidak diarsip), `beres`, `arsip` (`diarsip` terisi). Saringan nama pakai `LIKE ... ESCAPE` (`%`, `_` dianggap huruf biasa). `LIMIT 30 OFFSET`. Mengembalikan `baris`, `total` (ikut saringan), `hitung` per tab (tanpa saringan). Tidak ada perubahan skema.
+- IPC: kanal `node:daftar-chat` (`KANAL.nodeDaftarChat`, `window.fungu.node.daftarChat`), argumen divalidasi di main. Tipe di `shared/tipe.ts`, `CHAT_PER_HALAMAN` di `shared/konstanta.ts`.
+- UI: `kanvas/PanelDaftarChat.tsx` (panel samping, lebar dianimasikan 0,4 dtk, Esc menutup, saringan ditunda 250 ms, "Muat N lagi"), logika murni di `kanvas/daftar-chat.ts`. Chip `✓ N` membuka tab Beres, kartu "+N chat lainnya" membuka tab Aktif. Kanvas dibungkus `.kan-tata` (flex) supaya panel berdampingan.
+- Test: `tests/db/daftar-chat.test.ts` (8), `tests/kanvas/daftar-chat.test.ts` (11). `lint`, `typecheck`, `test` (67), `build`, `format:check` bersih. Dicoba di Electron nyata dengan DB contoh 75 chat aktif (data sementara, bukan data user): buka/tutup, ganti tab, saring, muat halaman berikutnya.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** baris belum bisa diklik (panel chat ada di T-032) dan belum ada tombol "Pulihkan ke kanvas" (T-060); dicatat sebagai T-062.
+**Catatan untuk sesi berikutnya:**
+- Urutan tab Beres/Arsip memakai `aktif_terakhir` sebagai pengganti "kapan beres"; ganti kalau T-060 menambah kolom waktu beres.
+- Chat yang ada di dalam grup yang diarsip tetap dihitung (hanya bendera `diarsip` milik chat sendiri yang dilihat).
+- Kamera tidak di-fit ulang saat panel menyempitkan kanvas (sengaja, seperti mockup).
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-k16
 **Task:** T-058 (done)
 

@@ -1,9 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type JSX, type PointerEvent } from 'react'
-import type { Node, Sesi } from '@shared/tipe'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+  type PointerEvent
+} from 'react'
+import type { Node, Sesi, TabDaftarChat } from '@shared/tipe'
 import { campurKamera, DURASI_MS, easeInOut, kemajuan, samaKamera } from './animasi'
 import { GarisSambung } from './GarisSambung'
 import { geser, terapkanRoda, type Kamera } from './gestur'
 import { KartuNode } from './KartuNode'
+import { PanelDaftarChat } from './PanelDaftarChat'
 import { terapkanAturanTampil } from './aturan-tampil'
 import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
 import { susunTataLetak, type TataLetak } from './tata-letak'
@@ -36,6 +45,10 @@ export default function Kanvas(): JSX.Element {
   const frame = useRef(0)
   const seret = useRef<{ id: number; x: number; y: number } | null>(null)
   const [menyeret, setMenyeret] = useState(false)
+  /** Panel "Semua chat di grup". `buka` terpisah dari keberadaan supaya lebarnya bisa dianimasikan. */
+  const [panel, setPanel] = useState<{ grupId: number; tab: TabDaftarChat; buka: boolean } | null>(
+    null
+  )
 
   const tween = useRef(0)
   const sudahPas = useRef(false)
@@ -74,6 +87,22 @@ export default function Kanvas(): JSX.Element {
       setKamera(kameraRef.current)
     })
   }
+
+  const bukaDaftar = useCallback((grupId: number, tab: TabDaftarChat): void => {
+    setPanel({ grupId, tab, buka: false })
+    // Satu frame dengan lebar 0 dulu, baru dibuka, supaya transisinya terlihat.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => setPanel((p) => p && { ...p, buka: true }))
+    )
+  }, [])
+  const tutupDaftar = useCallback((): void => setPanel((p) => p && { ...p, buka: false }), [])
+
+  // Isi panel dilepas setelah lebarnya selesai menutup.
+  useEffect(() => {
+    if (!panel || panel.buka) return
+    const t = setTimeout(() => setPanel((p) => (p && !p.buka ? null : p)), DURASI_MS + 40)
+    return () => clearTimeout(t)
+  }, [panel])
 
   useEffect(() => {
     let batal = false
@@ -171,60 +200,88 @@ export default function Kanvas(): JSX.Element {
           <GarisSambung tata={tata} />
           {[...tata.kotak].map(([id, kotak]) => {
             const kartu: Kartu | undefined = kartuPerId.get(id)
-            return kartu ? <KartuNode key={id} kartu={kartu} kotak={kotak} /> : null
+            return kartu ? (
+              <KartuNode key={id} kartu={kartu} kotak={kotak} onBukaDaftar={bukaDaftar} />
+            ) : null
           })}
         </>
       ),
-    [tata, kartuPerId]
+    [tata, kartuPerId, bukaDaftar]
   )
 
+  const grupPanel = panel ? nodeSemua?.find((n) => n.id === panel.grupId) : undefined
+  const jalurPanel = (): string => {
+    const nama: string[] = []
+    const per = new Map(nodeSemua?.map((n) => [n.id, n]))
+    for (let i = grupPanel?.parent_id ?? null; i !== null;) {
+      const n = per.get(i)
+      if (!n) break
+      nama.unshift(`${n.ikon ?? '📁'} ${n.nama}`)
+      i = n.parent_id
+    }
+    return nama.join(' › ')
+  }
+
   return (
-    <div
-      className={`kan-akhir${menyeret ? ' menyeret' : ''}`}
-      ref={elLayar}
-      onPointerDown={saatTekan}
-      onPointerMove={saatGerak}
-      onPointerUp={saatLepas}
-      onPointerCancel={saatLepas}
-      style={{
-        backgroundSize: `${22 * kamera.k}px ${22 * kamera.k}px`,
-        backgroundPosition: `${kamera.x}px ${kamera.y}px`
-      }}
-    >
-      {nodeSemua === null ? null : kosong ? (
-        <div className="kan-kosong">
-          <div className="kan-kosong-isi">
-            <span className="kan-kosong-tanda">🍄</span>
-            <h2>Kanvas masih kosong</h2>
-            <p>
-              Mulai dengan bikin grup pertama, misalnya “Kerjaan Kantor”.
-              <br />
-              Tombol tambah node menyusul di task berikutnya.
-            </p>
+    <div className="kan-tata">
+      <div
+        className={`kan-akhir${menyeret ? ' menyeret' : ''}`}
+        ref={elLayar}
+        onPointerDown={saatTekan}
+        onPointerMove={saatGerak}
+        onPointerUp={saatLepas}
+        onPointerCancel={saatLepas}
+        style={{
+          backgroundSize: `${22 * kamera.k}px ${22 * kamera.k}px`,
+          backgroundPosition: `${kamera.x}px ${kamera.y}px`
+        }}
+      >
+        {nodeSemua === null ? null : kosong ? (
+          <div className="kan-kosong">
+            <div className="kan-kosong-isi">
+              <span className="kan-kosong-tanda">🍄</span>
+              <h2>Kanvas masih kosong</h2>
+              <p>
+                Mulai dengan bikin grup pertama, misalnya “Kerjaan Kantor”.
+                <br />
+                Tombol tambah node menyusul di task berikutnya.
+              </p>
+            </div>
           </div>
-        </div>
-      ) : (
-        tata && (
-          <>
-            <div
-              className="kan-dunia"
-              style={{
-                transform: `translate(${kamera.x}px, ${kamera.y}px) scale(${kamera.k})`
-              }}
-            >
-              {isiDunia}
-            </div>
-            <div className="kan-legend">
-              {URUTAN_LEGEND.map((s) => (
-                <span key={s}>
-                  <i style={{ background: WARNA_STATUS[s] }} />
-                  {LABEL_STATUS[s]}
-                </span>
-              ))}
-            </div>
-          </>
-        )
-      )}
+        ) : (
+          tata && (
+            <>
+              <div
+                className="kan-dunia"
+                style={{
+                  transform: `translate(${kamera.x}px, ${kamera.y}px) scale(${kamera.k})`
+                }}
+              >
+                {isiDunia}
+              </div>
+              <div className="kan-legend">
+                {URUTAN_LEGEND.map((s) => (
+                  <span key={s}>
+                    <i style={{ background: WARNA_STATUS[s] }} />
+                    {LABEL_STATUS[s]}
+                  </span>
+                ))}
+              </div>
+            </>
+          )
+        )}
+      </div>
+      <aside className={`kan-panel${panel?.buka ? ' buka' : ''}`}>
+        {panel && grupPanel && (
+          <PanelDaftarChat
+            key={panel.grupId}
+            grup={grupPanel}
+            jalurGrup={jalurPanel()}
+            tabAwal={panel.tab}
+            onTutup={tutupDaftar}
+          />
+        )}
+      </aside>
     </div>
   )
 }

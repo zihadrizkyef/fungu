@@ -245,3 +245,194 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* ---------- panel "Semua chat di grup" (K-16, T-059) ---------- */
+.kan-tata {
+  display: flex;
+  height: 100%;
+}
+
+.kan-tata > .kan-akhir {
+  flex: 1;
+  min-width: 0;
+}
+
+.kan-lainnya:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.kan-chip-beres:hover {
+  background: color-mix(in srgb, var(--done) 24%, transparent);
+}
+
+.kan-panel {
+  width: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-left: 1px solid transparent;
+  transition:
+    width var(--kan-durasi) var(--kan-ease),
+    border-color var(--kan-durasi) var(--kan-ease);
+}
+
+.kan-panel.buka {
+  width: 440px;
+  border-left-color: var(--line);
+}
+
+/* Isi tidak ikut menyempit saat lebar panel bergerak. */
+.kan-panel-isi {
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  height: 100%;
+}
+
+.kan-panel-kepala {
+  padding: 12px 14px 0;
+}
+
+.kan-panel-judul {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.kan-panel-judul b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kan-panel-jalur {
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.kan-x {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kan-x:hover {
+  background: var(--hover);
+}
+
+.kan-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px 0;
+}
+
+.kan-tab {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kan-tab.aktif {
+  border-color: var(--line);
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.kan-saring {
+  margin: 10px 14px 6px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  outline: none;
+  user-select: text;
+}
+
+.kan-saring:focus {
+  border-color: var(--accent);
+}
+
+.kan-catatan {
+  padding: 0 14px 8px;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.kan-baris-daftar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 8px 12px;
+  overflow: auto;
+}
+
+.kan-baris {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+}
+
+.kan-baris:hover {
+  background: var(--hover);
+}
+
+.kan-baris-nama {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.kan-baris-info {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.kan-kosong-daftar {
+  padding: 16px;
+  color: var(--soft);
+  font-size: 13px;
+  text-align: center;
+}
+
+.kan-muat {
+  flex-shrink: 0;
+  margin: 8px 10px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel2);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kan-muat:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kan-panel {
+    transition: none;
+  }
+}

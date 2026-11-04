@@ -1,4 +1,14 @@
-import type { Node, NodeBaru, NodeUbah, StatusChat } from '@shared/tipe'
+import { CHAT_PER_HALAMAN } from '@shared/konstanta'
+import type {
+  BarisDaftarChat,
+  HalamanDaftarChat,
+  Node,
+  NodeBaru,
+  NodeUbah,
+  PermintaanDaftarChat,
+  StatusChat,
+  TabDaftarChat
+} from '@shared/tipe'
 import { barisBanyak, barisSatu, jalankan, transaksi } from './koneksi'
 
 const KOLOM = `
@@ -113,4 +123,87 @@ export function statusGrup(grupId: number): Partial<Record<StatusChat, number>> 
   const hasil: Partial<Record<StatusChat, number>> = {}
   for (const b of baris) hasil[b.status] = b.jumlah
   return hasil
+}
+
+/** Syarat SQL per tab pada `chat_grup`. Aktif dan Beres hanya chat yang belum diarsip (K-16). */
+const SYARAT_TAB: Record<TabDaftarChat, string> = {
+  aktif: "diarsip IS NULL AND status <> 'beres'",
+  beres: "diarsip IS NULL AND status = 'beres'",
+  arsip: 'diarsip IS NOT NULL'
+}
+
+/** Tab Aktif berurut seperti kanvas: butuh_kamu, kendala, jalan, nunggu; lalu yang terbaru bergerak. */
+const URUTAN_TAB: Record<TabDaftarChat, string> = {
+  aktif: `CASE status WHEN 'butuh_kamu' THEN 0 WHEN 'kendala' THEN 1 WHEN 'jalan' THEN 2 ELSE 3 END,
+          COALESCE(aktif_terakhir, '') DESC, node_id`,
+  beres: "COALESCE(aktif_terakhir, '') DESC, node_id",
+  arsip: "diarsip DESC, COALESCE(aktif_terakhir, '') DESC, node_id"
+}
+
+/** Semua chat di bawah grup `?` (sedalam apa pun), beserta jalur nama grup perantaranya. */
+const CTE_CHAT_GRUP = `
+  WITH RECURSIVE turun(id, jenis, nama, jalur) AS (
+    SELECT id, jenis, nama, '' FROM node WHERE parent_id = ?
+    UNION ALL
+    SELECT n.id, n.jenis, n.nama,
+           CASE WHEN turun.jalur = '' THEN turun.nama ELSE turun.jalur || ' › ' || turun.nama END
+    FROM node n JOIN turun ON n.parent_id = turun.id
+    WHERE turun.jenis = 'grup'
+  ),
+  chat_grup AS (
+    SELECT n.id AS node_id, n.nama, n.diarsip, t.jalur,
+           COALESCE(s.status, 'nunggu') AS status, s.ringkasan, s.aktif_terakhir
+    FROM turun t
+    JOIN node n ON n.id = t.id
+    LEFT JOIN sesi s ON s.node_id = n.id
+    WHERE t.jenis = 'chat'
+  )
+`
+
+/** Pola LIKE dari teks saringan; `%`, `_`, dan `\` dianggap huruf biasa (ESCAPE '\'). */
+function polaSaring(teks: string): string {
+  return `%${teks.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+}
+
+/**
+ * Satu halaman chat di bawah grup untuk panel "Semua chat di grup" (K-16).
+ * `hitung` untuk seluruh grup tanpa saringan teks; `total` mengikuti saringan.
+ */
+export function daftarChatGrup(minta: PermintaanDaftarChat): HalamanDaftarChat {
+  const halaman = Math.max(1, Math.floor(minta.halaman ?? 1))
+  const pola = polaSaring(minta.saring ?? '')
+  const syarat = SYARAT_TAB[minta.tab]
+
+  const hitung: Record<TabDaftarChat, number> = { aktif: 0, beres: 0, arsip: 0 }
+  for (const b of barisBanyak<{ tab: TabDaftarChat; jumlah: number }>(
+    `${CTE_CHAT_GRUP}
+     SELECT CASE WHEN diarsip IS NOT NULL THEN 'arsip' WHEN status = 'beres' THEN 'beres' ELSE 'aktif' END AS tab,
+            COUNT(*) AS jumlah
+     FROM chat_grup GROUP BY tab`,
+    minta.grup_id
+  )) {
+    hitung[b.tab] = b.jumlah
+  }
+
+  const total =
+    barisSatu<{ jumlah: number }>(
+      `${CTE_CHAT_GRUP}
+       SELECT COUNT(*) AS jumlah FROM chat_grup WHERE ${syarat} AND nama LIKE ? ESCAPE '\\'`,
+      minta.grup_id,
+      pola
+    )?.jumlah ?? 0
+
+  const baris = barisBanyak<BarisDaftarChat>(
+    `${CTE_CHAT_GRUP}
+     SELECT node_id, nama, status, ringkasan, aktif_terakhir, diarsip, jalur
+     FROM chat_grup WHERE ${syarat} AND nama LIKE ? ESCAPE '\\'
+     ORDER BY ${URUTAN_TAB[minta.tab]}
+     LIMIT ? OFFSET ?`,
+    minta.grup_id,
+    pola,
+    CHAT_PER_HALAMAN,
+    (halaman - 1) * CHAT_PER_HALAMAN
+  )
+
+  return { baris, halaman, total, hitung }
 }

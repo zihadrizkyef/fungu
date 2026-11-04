@@ -45,6 +45,7 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 | `node:pohon`, `node:ambil` | baca node |
 | `node:buat`, `node:ubah`, `node:pindah`, `node:arsip`, `node:hapus` | ubah pohon |
 | `node:status-grup` | angka status di bawah satu grup |
+| `node:daftar-chat` | satu halaman (30) chat di bawah grup untuk tab Aktif/Beres/Arsip, dengan saringan nama dan jumlah per tab (K-16) |
 | `sesi:ambil`, `sesi:daftar`, `sesi:ubah` | data sesi |
 
 - **Semua argumen dicek di main** (`app/src/main/ipc/validasi.ts`): renderer dianggap tidak dipercaya. Nilai asing ditolak dengan pesan Bahasa Indonesia, bukan diteruskan ke SQL.

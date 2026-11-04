@@ -1,4 +1,13 @@
-import type { Node, NodeBaru, NodeUbah, Sesi, SesiUbah, StatusChat } from './tipe'
+import type {
+  HalamanDaftarChat,
+  Node,
+  NodeBaru,
+  NodeUbah,
+  PermintaanDaftarChat,
+  Sesi,
+  SesiUbah,
+  StatusChat
+} from './tipe'
 
 /** Nama kanal IPC. Satu tempat, dipakai main dan preload. */
 export const KANAL = {
@@ -10,6 +19,7 @@ export const KANAL = {
   nodeArsip: 'node:arsip',
   nodeHapus: 'node:hapus',
   nodeStatusGrup: 'node:status-grup',
+  nodeDaftarChat: 'node:daftar-chat',
   sesiAmbil: 'sesi:ambil',
   sesiDaftar: 'sesi:daftar',
   sesiStatus: 'sesi:status',
@@ -30,6 +40,7 @@ export interface ApiFungu {
     arsip(id: number, diarsip?: boolean): Promise<Node>
     hapus(id: number): Promise<void>
     statusGrup(id: number): Promise<Partial<Record<StatusChat, number>>>
+    daftarChat(minta: PermintaanDaftarChat): Promise<HalamanDaftarChat>
   }
   sesi: {
     ambil(nodeId: number): Promise<Sesi | null>

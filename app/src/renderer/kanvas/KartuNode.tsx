@@ -1,14 +1,17 @@
 import type { CSSProperties, JSX } from 'react'
+import type { TabDaftarChat } from '@shared/tipe'
 import { LABEL_STATUS, URUTAN_HITUNG, WARNA_STATUS, type Kartu } from './pohon'
 import type { Kotak } from './tata-letak'
 
 interface Props {
   kartu: Kartu
   kotak: Kotak
+  /** Buka panel "Semua chat di grup" pada tab tertentu (chip `✓ N` dan kartu "+N"). */
+  onBukaDaftar: (grupId: number, tab: TabDaftarChat) => void
 }
 
 /** Satu kotak node di kanvas: grup (berisi judul + badge status) atau chat (judul + baris terakhir). */
-export function KartuNode({ kartu, kotak }: Props): JSX.Element {
+export function KartuNode({ kartu, kotak, onBukaDaftar }: Props): JSX.Element {
   const { node } = kartu
   const warna = node.jenis === 'chat' && kartu.status ? WARNA_STATUS[kartu.status] : kartu.warna
   const gaya = {
@@ -20,9 +23,15 @@ export function KartuNode({ kartu, kotak }: Props): JSX.Element {
   } as CSSProperties
 
   if (kartu.lainnya !== null) {
-    // Panel daftar lengkap menyusul di T-059; sementara kartu ini belum membuka apa-apa.
+    // `parent_id` kartu ini adalah grup yang chat-nya tidak muat (lihat `kartuLainnya`).
+    const grupId = node.parent_id
     return (
-      <div className="kan-node kan-lainnya" style={gaya} title="Daftar lengkap menyusul">
+      <div
+        className="kan-node kan-lainnya"
+        style={gaya}
+        title="Lihat semua chat di grup ini"
+        onClick={() => grupId !== null && onBukaDaftar(grupId, 'aktif')}
+      >
         ＋ {kartu.lainnya.toLocaleString('id-ID')} chat lainnya
       </div>
     )
@@ -55,8 +64,14 @@ export function KartuNode({ kartu, kotak }: Props): JSX.Element {
           ))}
         </span>
         {kartu.beres > 0 && (
-          // Klik belum membuka daftar beres; itu bagian T-059.
-          <span className="kan-chip-beres" title="Chat yang sudah beres, tidak digambar di kanvas">
+          <span
+            className="kan-chip-beres"
+            title="Chat yang sudah beres, tidak digambar di kanvas. Klik untuk melihat."
+            onClick={(e) => {
+              e.stopPropagation()
+              onBukaDaftar(node.id, 'beres')
+            }}
+          >
             ✓ {kartu.beres}
           </span>
         )}

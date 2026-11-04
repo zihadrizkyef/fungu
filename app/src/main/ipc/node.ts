@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
-import type { NodeBaru, NodeUbah } from '@shared/tipe'
+import { TAB_DAFTAR_CHAT, type NodeBaru, type NodeUbah } from '@shared/tipe'
 import * as repo from '../db/node-repo'
 import { idAtauNull, idValid, bolehSalahSatu, objekValid, teksValid } from './validasi'
 
@@ -44,6 +44,20 @@ export function daftarkanIpcNode(): void {
   })
 
   ipcMain.handle(KANAL.nodeStatusGrup, (_e, id: unknown) => repo.statusGrup(idValid(id)))
+
+  ipcMain.handle(KANAL.nodeDaftarChat, (_e, minta: unknown) => {
+    const m = objekValid(minta, 'minta')
+    const saring = m.saring === undefined || m.saring === null ? '' : m.saring
+    if (typeof saring !== 'string' || saring.length > 200)
+      throw new Error('saring harus teks (maks 200)')
+    const halaman = m.halaman === undefined ? 1 : idValid(m.halaman, 'halaman')
+    return repo.daftarChatGrup({
+      grup_id: idValid(m.grup_id, 'grup_id'),
+      tab: bolehSalahSatu(m.tab, TAB_DAFTAR_CHAT, 'tab'),
+      saring,
+      halaman
+    })
+  })
 }
 
 /** Ambil hanya kolom yang boleh diubah; nilai asing dibuang. */

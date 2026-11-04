@@ -105,3 +105,39 @@ export interface Provider {
   model_default: string | null
   ref_kunci: string | null
 }
+
+/** Tab panel "Semua chat di grup" (K-16). */
+export type TabDaftarChat = 'aktif' | 'beres' | 'arsip'
+
+export const TAB_DAFTAR_CHAT: readonly TabDaftarChat[] = ['aktif', 'beres', 'arsip']
+
+/** Permintaan satu halaman daftar chat di bawah sebuah grup, sedalam apa pun. */
+export interface PermintaanDaftarChat {
+  grup_id: number
+  tab: TabDaftarChat
+  /** Teks pada nama chat; kosong = semua. */
+  saring?: string
+  /** Mulai dari 1. */
+  halaman?: number
+}
+
+/** Satu baris di panel daftar. */
+export interface BarisDaftarChat {
+  node_id: number
+  nama: string
+  status: StatusChat
+  ringkasan: string | null
+  aktif_terakhir: string | null
+  diarsip: string | null
+  /** Nama grup antara grup yang dibuka dan chat ini, dipisah " › "; kosong kalau langsung di grup. */
+  jalur: string
+}
+
+export interface HalamanDaftarChat {
+  baris: BarisDaftarChat[]
+  halaman: number
+  /** Jumlah baris yang cocok untuk tab dan saringan ini (semua halaman). */
+  total: number
+  /** Jumlah chat per tab, tanpa saringan teks. */
+  hitung: Record<TabDaftarChat, number>
+}
