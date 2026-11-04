@@ -235,3 +235,44 @@ describe('grup dilipat (T-024)', () => {
     expect(mini.lebar).toBeGreaterThan(0)
   })
 })
+
+describe('saringan kanvas (T-026)', () => {
+  /** Dua grup bersaudara: A punya satu chat (bisa dibintangi), B punya chat berstatus bebas. */
+  function duaGrup(bintangDiA: boolean, statusB: StatusChat[] = ['nunggu']) {
+    const a = buatNode({ nama: 'Grup A' })
+    const ca = buatNode({ parent_id: a.id, jenis: 'chat', nama: 'a1', bintang: bintangDiA ? 1 : 0 })
+    const b = buatNode({ nama: 'Grup B' })
+    const cb = statusB.map((_, i) =>
+      buatNode({ parent_id: b.id, jenis: 'chat', nama: `b${i}`, urutan: i })
+    )
+    const sesi = [buatSesi(ca.id, 'nunggu'), ...cb.map((n, i) => buatSesi(n.id, statusB[i]))]
+    return bangunPohon([a, ca, b, ...cb], sesi)
+  }
+
+  it('fokus hari ini hanya menggambar cabang yang punya bintang', () => {
+    const hutan = terapkanAturanTampil(duaGrup(true), { fokus: true })
+    expect(hutan.map((k) => k.node.nama)).toEqual(['Grup A'])
+  })
+
+  it('tanpa bintang sama sekali, fokus hari ini mengosongkan kanvas', () => {
+    expect(terapkanAturanTampil(duaGrup(false), { fokus: true })).toEqual([])
+  })
+
+  it('butuh kamu hanya menggambar grup yang punya chat butuh_kamu', () => {
+    const hutan = terapkanAturanTampil(duaGrup(false, ['butuh_kamu', 'jalan']), {
+      hanyaButuhKamu: true
+    })
+    expect(hutan.map((k) => k.node.nama)).toEqual(['Grup B'])
+    expect(hutan[0].anak.map((k) => k.status)).toEqual(['butuh_kamu'])
+  })
+
+  it('grup berbintang tetap tampil walau anaknya tidak berbintang', () => {
+    const a = buatNode({ nama: 'Grup A', bintang: 1 })
+    const c = buatNode({ parent_id: a.id, jenis: 'chat', nama: 'a1' })
+    const hutan = terapkanAturanTampil(bangunPohon([a, c], [buatSesi(c.id, 'nunggu')]), {
+      fokus: true
+    })
+    expect(hutan).toHaveLength(1)
+    expect(hutan[0].anak).toEqual([])
+  })
+})

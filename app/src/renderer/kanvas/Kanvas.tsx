@@ -18,6 +18,7 @@ import { MenuNode, type AksiMenu } from './MenuNode'
 import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
 import { idTurunan, namaBawaan, tanpaTurunan, type JenisNode } from './kelola-node'
 import { PanelDaftarChat } from './PanelDaftarChat'
+import { SARINGAN_AWAL, SaringanKanvas, type Saringan } from './SaringanKanvas'
 import { terapkanAturanTampil } from './aturan-tampil'
 import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
 import { bulatkanGeser, hitungGeser, lewatAmbang, terapkanGeser, type Geser } from './seret-node'
@@ -69,6 +70,9 @@ export default function Kanvas(): JSX.Element {
   const [panel, setPanel] = useState<{ grupId: number; tab: TabDaftarChat; buka: boolean } | null>(
     null
   )
+
+  /** Saringan kanvas (T-026): semua mati secara bawaan. */
+  const [saring, setSaring] = useState<Saringan>(SARINGAN_AWAL)
 
   /** Pengelolaan node (T-023): pilihan, isian nama, menu aksi, dialog, dan toast. */
   const [terpilihId, setTerpilihId] = useState<number | null>(null)
@@ -384,9 +388,20 @@ export default function Kanvas(): JSX.Element {
         kartuTampil
           ? [{ ...kartuTampil, node: { ...kartuTampil.node, parent_id: null, dilipat: 0 } }]
           : hutanPenuh,
-        { paksa: edit?.id ?? null }
+        {
+          paksa: edit?.id ?? null,
+          tampilkanBeres: saring.beres,
+          fokus: saring.fokus,
+          hanyaButuhKamu: saring.perlu
+        }
       ),
-    [hutanPenuh, kartuTampil, edit?.id]
+    [hutanPenuh, kartuTampil, edit?.id, saring]
+  )
+  /** Jumlah chat `butuh_kamu` yang belum diarsip, untuk chip kanan atas (T-026). */
+  const butuhKamu = useMemo(
+    () =>
+      ratakanKartu(hutanPenuh).filter((k) => !k.node.diarsip && k.status === 'butuh_kamu').length,
+    [hutanPenuh]
   )
   /** Jalur dari akar sampai grup yang dimasuki, untuk breadcrumb. */
   const jejak = useMemo(() => {
@@ -418,6 +433,8 @@ export default function Kanvas(): JSX.Element {
     return terapkanGeser(tataDasar, offset)
   }, [tataDasar, kartuPerId, geserLokal])
   const kosong = nodeSemua !== null && tata !== null && tata.kotak.size === 0
+  /** Ada saringan aktif (T-026), supaya keadaan kosong bisa membedakan sebabnya. */
+  const adaSaringan = saring.fokus || saring.beres || saring.perlu
 
   // Kamera pas-layar mengikuti ukuran tata letak dasar, bukan offset seret, jadi menyeret
   // atau menyimpan posisi node tidak menarik kamera kembali.
@@ -471,7 +488,11 @@ export default function Kanvas(): JSX.Element {
   const saatTekan = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0 && e.button !== 1) return
     const sasaran = e.target as HTMLElement
-    if (sasaran.closest('.kan-legend, .kan-crumbs, .kan-tools, .kan-more, .kan-edit, .kan-mulai'))
+    if (
+      sasaran.closest(
+        '.kan-legend, .kan-crumbs, .kan-saringan, .kan-tools, .kan-more, .kan-edit, .kan-mulai'
+      )
+    )
       return
     const elNode = sasaran.closest<HTMLElement>('.kan-node')
     if (elNode) {
@@ -628,19 +649,31 @@ export default function Kanvas(): JSX.Element {
         {nodeSemua === null ? null : kosong ? (
           <div className="kan-kosong">
             <div className="kan-kosong-isi">
-              <span className="kan-kosong-tanda">🍄</span>
-              <h2>Kanvas masih kosong</h2>
+              <span className="kan-kosong-tanda">{adaSaringan ? '🔍' : '🍄'}</span>
+              <h2>{adaSaringan ? 'Tidak ada yang cocok' : 'Kanvas masih kosong'}</h2>
               <p>
-                Mulai dengan bikin grup pertama, misalnya “Kerjaan Kantor”.
+                {adaSaringan
+                  ? 'Saringan sedang menyembunyikan semua node. Matikan saringannya untuk melihat lagi.'
+                  : 'Mulai dengan bikin grup pertama, misalnya “Kerjaan Kantor”.'}
                 <br />
               </p>
-              <button
-                type="button"
-                className="kan-mulai"
-                onClick={() => void tambahNode(null, 'grup')}
-              >
-                ＋ 📁 Grup pertama
-              </button>
+              {adaSaringan ? (
+                <button
+                  type="button"
+                  className="kan-mulai"
+                  onClick={() => setSaring(SARINGAN_AWAL)}
+                >
+                  Tampilkan semua
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="kan-mulai"
+                  onClick={() => void tambahNode(null, 'grup')}
+                >
+                  ＋ 📁 Grup pertama
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -671,6 +704,7 @@ export default function Kanvas(): JSX.Element {
                   </span>
                 ))}
               </nav>
+              <SaringanKanvas nilai={saring} butuhKamu={butuhKamu} onUbah={setSaring} />
               <div className="kan-legend">
                 {URUTAN_LEGEND.map((s) => (
                   <span key={s}>

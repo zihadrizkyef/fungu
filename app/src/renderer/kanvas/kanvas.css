@@ -543,6 +543,61 @@
   color: var(--faint);
 }
 
+/* ---------- chip saringan kanvas (T-026) ---------- */
+.kan-saringan {
+  position: absolute;
+  left: 14px;
+  top: 58px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  cursor: default;
+}
+
+.kan-chip {
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.kan-chip:hover {
+  border-color: var(--soft);
+}
+
+.kan-chip.aktif {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.kan-chip-butuh {
+  border-color: color-mix(in srgb, var(--ask) 50%, transparent);
+  background: color-mix(in srgb, var(--ask) 12%, transparent);
+  color: var(--ask);
+}
+
+.kan-chip-butuh.aktif {
+  background: var(--ask);
+  border-color: var(--ask);
+  color: #fff;
+}
+
+.kan-chip-butuh.nol {
+  opacity: 0.45;
+}
+
 /* ---------- kelola node: tambah, ganti nama, menu, dialog (T-023, mockup "Fungu Kelola Node") ---------- */
 .kan-node.terpilih {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
