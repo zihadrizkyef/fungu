@@ -15,6 +15,23 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-gestur
+**Task:** T-021 (done, bagian geser/zoom), T-061 (baru, seret node)
+
+**Yang dikerjakan:**
+- `app/src/renderer/kanvas/gestur.ts`: aturan gestur murni (`terapkanRoda`, `zoomDi`, `rodaMouse`).
+- `Kanvas.tsx`: listener roda non-pasif, seret latar (pointer capture), kamera di `ref` dan dipasang ke state sekali per frame, isi dunia di-`useMemo` supaya kartu tidak dirender ulang saat kamera bergerak. Kamera tidak lagi di-reset saat jendela di-resize.
+- `kanvas.css`: `touch-action: none`, kursor `grabbing`, `will-change: transform`.
+- Test baru `app/tests/kanvas/gestur.test.ts` (8). `lint`, `typecheck`, `test` (29) bersih.
+
+**Keputusan baru:** K-17
+**Belum selesai / lanjut dari:** seret node + simpan `geser_x/y` dipecah ke T-061.
+**Catatan untuk sesi berikutnya:**
+- Belum diuji di trackpad/mouse sungguhan (tidak ada perangkatnya di sesi ini). Kalau ada yang salah tebak (mouse terbaca trackpad atau sebaliknya), ubah `rodaMouse`.
+- Tombol "pas layar" belum ada; kamera pas-layar hanya saat data dimuat.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-skala
 **Task:** T-057 (done, diambil alih dari S-2026-11-04-zcode-skala atas izin user)
 

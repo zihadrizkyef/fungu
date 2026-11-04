@@ -1,17 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useEffect, useMemo, useRef, useState, type JSX, type PointerEvent } from 'react'
 import type { Node, Sesi } from '@shared/tipe'
 import { GarisSambung } from './GarisSambung'
+import { geser, terapkanRoda, type Kamera } from './gestur'
 import { KartuNode } from './KartuNode'
 import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
 import { susunTataLetak, type TataLetak } from './tata-letak'
 import './kanvas.css'
-
-/** Posisi kamera: geseran dunia + skala. Geser/zoom manual menyusul di T-021. */
-interface Kamera {
-  x: number
-  y: number
-  k: number
-}
 
 const URUTAN_LEGEND = ['butuh_kamu', 'kendala', 'jalan', 'nunggu', 'beres'] as const
 
@@ -32,6 +26,20 @@ export default function Kanvas(): JSX.Element {
   const [sesiSemua, setSesiSemua] = useState<Sesi[]>([])
   const [kamera, setKamera] = useState<Kamera>({ x: 0, y: 0, k: 1 })
   const elLayar = useRef<HTMLDivElement>(null)
+  /** Kamera terbaru; gestur menulis ke sini dulu, lalu satu kali per frame ke state. */
+  const kameraRef = useRef<Kamera>(kamera)
+  const frame = useRef(0)
+  const seret = useRef<{ id: number; x: number; y: number } | null>(null)
+  const [menyeret, setMenyeret] = useState(false)
+
+  const setKameraLangsung = (kam: Kamera): void => {
+    kameraRef.current = kam
+    if (frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      setKamera(kameraRef.current)
+    })
+  }
 
   useEffect(() => {
     let batal = false
@@ -62,23 +70,81 @@ export default function Kanvas(): JSX.Element {
   useEffect(() => {
     const el = elLayar.current
     if (!el) return
-    setKamera(pasLayar(tata, el.clientWidth, el.clientHeight))
+    const kam = pasLayar(tata, el.clientWidth, el.clientHeight)
+    kameraRef.current = kam
+    setKamera(kam)
   }, [tata])
 
+  // Roda/trackpad: harus non-pasif supaya preventDefault menahan zoom halaman Electron.
   useEffect(() => {
-    const saatResize = (): void => {
-      const el = elLayar.current
-      if (!el) return
-      setKamera(pasLayar(tata, el.clientWidth, el.clientHeight))
+    const el = elLayar.current
+    if (!el) return
+    const saatRoda = (e: WheelEvent): void => {
+      e.preventDefault()
+      const r = el.getBoundingClientRect()
+      setKameraLangsung(
+        terapkanRoda(kameraRef.current, {
+          deltaX: e.deltaX,
+          deltaY: e.deltaY,
+          deltaMode: e.deltaMode,
+          ctrlKey: e.ctrlKey,
+          shiftKey: e.shiftKey,
+          px: e.clientX - r.left,
+          py: e.clientY - r.top
+        })
+      )
     }
-    window.addEventListener('resize', saatResize)
-    return () => window.removeEventListener('resize', saatResize)
-  }, [tata])
+    el.addEventListener('wheel', saatRoda, { passive: false })
+    return () => {
+      el.removeEventListener('wheel', saatRoda)
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
+    }
+  }, [])
+
+  const saatTekan = (e: PointerEvent<HTMLDivElement>): void => {
+    if (e.button !== 0 && e.button !== 1) return
+    if ((e.target as HTMLElement).closest('.kan-node, .kan-legend')) return
+    seret.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setMenyeret(true)
+  }
+  const saatGerak = (e: PointerEvent<HTMLDivElement>): void => {
+    const s = seret.current
+    if (!s || s.id !== e.pointerId) return
+    setKameraLangsung(geser(kameraRef.current, e.clientX - s.x, e.clientY - s.y))
+    s.x = e.clientX
+    s.y = e.clientY
+  }
+  const saatLepas = (e: PointerEvent<HTMLDivElement>): void => {
+    if (seret.current?.id !== e.pointerId) return
+    seret.current = null
+    setMenyeret(false)
+  }
+
+  // Isi dunia tidak ikut dirender ulang saat kamera bergerak, hanya transform-nya.
+  const isiDunia = useMemo(
+    () =>
+      tata && (
+        <>
+          <GarisSambung tata={tata} />
+          {[...tata.kotak].map(([id, kotak]) => {
+            const kartu: Kartu | undefined = kartuPerId.get(id)
+            return kartu ? <KartuNode key={id} kartu={kartu} kotak={kotak} /> : null
+          })}
+        </>
+      ),
+    [tata, kartuPerId]
+  )
 
   return (
     <div
-      className="kan-akhir"
+      className={`kan-akhir${menyeret ? ' menyeret' : ''}`}
       ref={elLayar}
+      onPointerDown={saatTekan}
+      onPointerMove={saatGerak}
+      onPointerUp={saatLepas}
+      onPointerCancel={saatLepas}
       style={{
         backgroundSize: `${22 * kamera.k}px ${22 * kamera.k}px`,
         backgroundPosition: `${kamera.x}px ${kamera.y}px`
@@ -105,11 +171,7 @@ export default function Kanvas(): JSX.Element {
                 transform: `translate(${kamera.x}px, ${kamera.y}px) scale(${kamera.k})`
               }}
             >
-              <GarisSambung tata={tata} />
-              {[...tata.kotak].map(([id, kotak]) => {
-                const kartu: Kartu | undefined = kartuPerId.get(id)
-                return kartu ? <KartuNode key={id} kartu={kartu} kotak={kotak} /> : null
-              })}
+              {isiDunia}
             </div>
             <div className="kan-legend">
               {URUTAN_LEGEND.map((s) => (

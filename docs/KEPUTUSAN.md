@@ -122,3 +122,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Query kanvas hanya mengambil node yang belum diarsip. Daftar arsip diambil per halaman.
   - Sesuai K-11, tidak ada yang otomatis jadi `beres`. Arsip otomatis hanya berlaku untuk chat yang sudah ditandai beres oleh user.
   - Acuan visual: `design/acuan/Fungu Chat Menumpuk.html`.
+
+### K-17
+**Gestur kanvas: trackpad dan mouse punya aturan sendiri** · 2026-11-04 · Berlaku
+- **Kenapa:** pengguna bisa memakai trackpad atau mouse, dan keduanya melapor event roda yang berbeda. Satu aturan untuk dua alat terasa tidak enak.
+- **Akibatnya:**
+  - **Trackpad:** dua jari geser = geser kanvas ke segala arah; pinch = zoom di titik kursor.
+  - **Mouse:** roda = atas/bawah, `Shift`+roda = kiri/kanan, `Ctrl`+roda = zoom di titik kursor.
+  - Seret latar kosong dengan klik kiri atau tengah juga menggeser kanvas.
+  - Zoom dibatasi 0,15× sampai 3×.
+  - Gestur langsung mengikuti input tanpa tween (K-09). Kamera dihitung di `ref` dan dipasang ke state sekali per frame.
+  - Asal roda ditebak dari ciri event (`rodaMouse` di `kanvas/gestur.ts`). Kalau ada perangkat yang salah tebak, perbaiki heuristik itu.
