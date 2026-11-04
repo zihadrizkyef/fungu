@@ -224,3 +224,34 @@ describe('label tool', () => {
     expect(masukanTeks({ file_path: 'a.ts' })).toBe('{\n  "file_path": "a.ts"\n}')
   })
 })
+
+describe('kartu izin', () => {
+  it('permintaan izin jadi kartu yang belum dijawab', () => {
+    const [kartu] = uraiEvent(
+      ev(1, 'izin', { id: 'p1', alat: 'tulis_berkas', ringkas: 'Tulis a.ts', detail: 'isi' })
+    )
+    expect(kartu).toEqual({
+      jenis: 'izin',
+      id: 'e1',
+      kode: 'p1',
+      alat: 'tulis_berkas',
+      ringkas: 'Tulis a.ts',
+      detail: 'isi',
+      jawab: null
+    })
+  })
+
+  it('jawaban izin menandai kartunya sendiri, bukan jadi balon baru', () => {
+    const items = susunPesan([
+      ev(1, 'izin', {
+        id: 'p1',
+        alat: 'jalankan_perintah',
+        ringkas: 'Jalankan: npm test',
+        detail: null
+      }),
+      ev(2, 'izin_jawab', { id: 'p1', boleh: false })
+    ])
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ jenis: 'izin', jawab: 'jangan' })
+  })
+})

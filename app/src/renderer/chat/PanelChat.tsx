@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { JSX } from 'react'
-import type { EventChat, Node, Sesi } from '@shared/tipe'
+import type { EventChat, Node, ProviderTampil, Sesi } from '@shared/tipe'
 import { Gelembung } from './Gelembung'
+import { bolehKirim, namaFolder, rapikanModel, sumberAwal, type Sumber } from './komposer'
 import { susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
 import './chat.css'
 
@@ -28,6 +29,12 @@ export function PanelChat({ node, jalur, onTutup }: Props): JSX.Element {
   const [memuat, setMemuat] = useState(true)
   /** Agent sedang bekerja (indikator "sedang mengerjakan…"). */
   const [jalan, setJalan] = useState(false)
+  const [daftarProvider, setDaftarProvider] = useState<ProviderTampil[]>([])
+  const [sumber, setSumber] = useState<Sumber>({ provider_id: null, model: null })
+  const [teks, setTeks] = useState('')
+  const [galatKirim, setGalatKirim] = useState<string | null>(null)
+  const [mengirim, setMengirim] = useState(false)
+  const [folder, setFolder] = useState<string | null>(node.folder_kerja)
   const aliran = useRef<HTMLDivElement | null>(null)
 
   const items = useMemo(() => {
@@ -42,16 +49,22 @@ export function PanelChat({ node, jalur, onTutup }: Props): JSX.Element {
     setDelta([])
     setJalan(false)
     setMemuat(true)
+    setFolder(node.folder_kerja)
+    setTeks('')
+    setGalatKirim(null)
     void (async () => {
       try {
-        const [riwayat, dataSesi] = await Promise.all([
+        const [riwayat, dataSesi, providers] = await Promise.all([
           window.fungu.event.daftar({ node_id: node.id }),
-          window.fungu.sesi.ambil(node.id)
+          window.fungu.sesi.ambil(node.id),
+          window.fungu.provider.daftar()
         ])
         if (!hidup) return
         setEvents(riwayat)
         setSesi(dataSesi)
         setJalan(dataSesi?.status === 'jalan')
+        setDaftarProvider(providers)
+        setSumber(sumberAwal(providers, dataSesi))
       } catch (galat) {
         console.error('Gagal memuat chat', galat)
       } finally {
@@ -88,7 +101,16 @@ export function PanelChat({ node, jalur, onTutup }: Props): JSX.Element {
         parent_tool_id: e.parent_tool_id,
         waktu: ''
       }
-      setEvents((lama) => (lama.some((x) => x.id === baru.id) ? lama : [...lama, baru]))
+      setEvents((lama) => {
+        if (lama.some((x) => x.id === baru.id)) return lama
+        // Balon sementara dari optimisme kirim dibuang begitu pesan aslinya tersimpan.
+        const dasar = baru.jenis === 'pesan_user' ? lama.filter((x) => x.id > 0) : lama
+        return [...dasar, baru]
+      })
+      // Status chat juga berubah (jalan / butuh_kamu / nunggu / kendala): baca ulang sesi.
+      void window.fungu.sesi.ambil(node.id).then((s) => {
+        if (s) setSesi(s)
+      })
       if (baru.jenis === 'hasil' || baru.jenis === 'error') setJalan(false)
       else if (baru.jenis !== 'sistem' && baru.jenis !== 'kuota' && baru.jenis !== 'lain')
         setJalan(true)
@@ -109,6 +131,77 @@ export function PanelChat({ node, jalur, onTutup }: Props): JSX.Element {
     const el = aliran.current
     if (el) el.scrollTop = el.scrollHeight
   }, [items, jalan, memuat])
+
+  const providerSekarang = daftarProvider.find((p) => p.id === sumber.provider_id)
+
+  /** Pilih folder kerja chat ini; alat baca/tulis/jalankan hanya jalan di dalamnya (K-20). */
+  const pilihFolder = useCallback(async (): Promise<void> => {
+    try {
+      const path = await window.fungu.folder.pilih()
+      if (!path) return
+      await window.fungu.node.ubah(node.id, { folder_kerja: path })
+      setFolder(path)
+      setGalatKirim(null)
+    } catch (err) {
+      setGalatKirim(err instanceof Error ? err.message : String(err))
+    }
+  }, [node.id])
+
+  /** Kirim pesan: balon user langsung tampil, sisanya datang lewat `event:baru`. */
+  const kirim = useCallback(async (): Promise<void> => {
+    if (!bolehKirim(teks, jalan) || mengirim) return
+    const isi = teks.trim()
+    setTeks('')
+    setGalatKirim(null)
+    setMengirim(true)
+    // Tampilkan dulu: event dari main bisa datang sebelum IPC selesai.
+    setEvents((lama) => [
+      ...lama,
+      {
+        id: -Date.now(),
+        node_id: node.id,
+        jenis: 'pesan_user',
+        isi: JSON.stringify({ type: 'user', message: { role: 'user', content: isi } }),
+        parent_tool_id: null,
+        waktu: ''
+      }
+    ])
+    setJalan(true)
+    try {
+      await window.fungu.sesi.kirim({
+        node_id: node.id,
+        teks: isi,
+        provider_id: sumber.provider_id ?? undefined,
+        model: sumber.model
+      })
+    } catch (err) {
+      setGalatKirim(
+        (err instanceof Error ? err.message : String(err))
+          .replace(/^Error invoking remote method '[^']+':\s*/i, '')
+          .replace(/^Error:\s*/i, '')
+      )
+      setJalan(false)
+      setTeks(isi)
+    } finally {
+      setMengirim(false)
+    }
+  }, [teks, jalan, mengirim, sumber, node.id])
+
+  /** Hentikan agent yang sedang bekerja. */
+  const hentikan = useCallback(async (): Promise<void> => {
+    try {
+      await window.fungu.sesi.hentikan(node.id)
+    } catch (err) {
+      setGalatKirim(err instanceof Error ? err.message : String(err))
+    }
+  }, [node.id])
+
+  /** Jawab permintaan izin dari agent (T-033). */
+  const jawab = useCallback((kode: string, boleh: boolean): void => {
+    void window.fungu.izin.jawab(kode, boleh).catch((err: unknown) => {
+      setGalatKirim(err instanceof Error ? err.message : String(err))
+    })
+  }, [])
   return (
     <div className="chat-panel">
       <header className="chat-kepala">
@@ -133,7 +226,7 @@ export function PanelChat({ node, jalur, onTutup }: Props): JSX.Element {
             Belum ada pesan di chat ini. Begitu agent mulai bekerja, isinya muncul di sini.
           </div>
         ) : (
-          items.map((item) => <Gelembung key={item.id} item={item} />)
+          items.map((item) => <Gelembung key={item.id} item={item} onJawab={jawab} />)
         )}
         {jalan && (
           <div className="chat-ngetik">
@@ -148,20 +241,83 @@ export function PanelChat({ node, jalur, onTutup }: Props): JSX.Element {
       <footer className="chat-tulis">
         <textarea
           className="chat-kotak"
-          placeholder="Menulis pesan ke agent belum aktif."
-          disabled
+          placeholder={
+            providerSekarang
+              ? `Tulis pesan ke ${providerSekarang.nama}… (Enter kirim, Shift+Enter baris baru)`
+              : 'Belum ada sumber AI yang tersambung. Buka ⚙️ Sumber AI dulu.'
+          }
+          value={teks}
           rows={2}
+          onChange={(e) => setTeks(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              void kirim()
+            }
+          }}
         />
+        {galatKirim && <p className="chat-galat chat-galat-kirim">⚠️ {galatKirim}</p>}
         <div className="chat-tulis-bawah">
-          <span className="chat-chip">🤖 {sesi ? 'Agent' : 'Belum ada agent'}</span>
-          <span className="chat-chip">🔒 Tanya dulu</span>
-          <button type="button" className="chat-kirim" disabled>
-            Kirim
+          <button
+            type="button"
+            className="chat-chip chat-folder"
+            title={
+              folder === null
+                ? 'Chat ini belum punya folder kerja. Alat tulis/jalankan perintah butuh folder.'
+                : `Folder kerja: ${folder} (klik untuk ganti)`
+            }
+            onClick={() => void pilihFolder()}
+          >
+            📁 {folder === null ? 'Atur folder' : namaFolder(folder)}
           </button>
+          <label className="chat-chip chat-sumber" title="Sumber AI untuk chat ini">
+            🤖
+            <select
+              value={sumber.provider_id ?? ''}
+              onChange={(e) => {
+                const id = Number(e.target.value)
+                const p = daftarProvider.find((x) => x.id === id)
+                setSumber({ provider_id: p?.id ?? null, model: rapikanModel(p, null) })
+              }}
+            >
+              {daftarProvider.length === 0 && <option value="">Belum ada sumber AI</option>}
+              {daftarProvider.map((p) => (
+                <option key={p.id} value={p.id} disabled={p.aktif !== 1}>
+                  {p.nama}
+                  {p.aktif !== 1 ? ' (diputuskan)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          {providerSekarang && providerSekarang.model.length > 0 && (
+            <label className="chat-chip chat-sumber" title="Model untuk chat ini">
+              <select
+                value={sumber.model ?? ''}
+                onChange={(e) => setSumber((s) => ({ ...s, model: e.target.value }))}
+              >
+                {providerSekarang.model.map((m) => (
+                  <option key={m.id} value={m.nama}>
+                    {m.nama}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {jalan ? (
+            <button type="button" className="chat-kirim chat-stop" onClick={() => void hentikan()}>
+              Hentikan
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="chat-kirim"
+              disabled={!bolehKirim(teks, jalan) || mengirim}
+              onClick={() => void kirim()}
+            >
+              Kirim
+            </button>
+          )}
         </div>
-        <p className="chat-catatan">
-          Mengirim pesan menyala setelah pengaturan provider selesai (T-040).
-        </p>
       </footer>
     </div>
   )

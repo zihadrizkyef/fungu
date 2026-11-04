@@ -35,6 +35,16 @@ export function daftarEvent(
   )
 }
 
+/** Riwayat terbaru satu chat, dibalik ke urutan lama → baru. Untuk menyusun ulang percakapan. */
+export function daftarEventTerakhir(nodeId: number, batas = 500): EventChat[] {
+  const baris = barisBanyak<EventChat>(
+    `SELECT ${KOLOM} FROM event WHERE node_id = ? ORDER BY id DESC LIMIT ?`,
+    nodeId,
+    batas
+  )
+  return baris.reverse()
+}
+
 export function hapusEventNode(nodeId: number): void {
   jalankan('DELETE FROM event WHERE node_id = ?', nodeId)
 }

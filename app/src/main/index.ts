@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { NAMA_APP, UKURAN_JENDELA, WARNA_LATAR } from '@shared/konstanta'
+import { pengelolaSesi } from './agent/pengelola-tunggal'
 import { mulaiArsipOtomatis } from './db/arsip-otomatis'
 import { bukaDb, tutupDb } from './db/koneksi'
 import { pastikanProviderBawaan } from './db/provider-repo'
@@ -82,6 +83,8 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.on('will-quit', () => {
+    // Hentikan semua agent yang masih hidup supaya tidak ada proses yang tertinggal.
+    void pengelolaSesi.hentikanSemua()
     tutupDb()
   })
 }

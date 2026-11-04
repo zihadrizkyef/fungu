@@ -139,7 +139,7 @@ describe('PengelolaSesi lintas provider', () => {
     expect(m.sedangJalan(nodeDi.cli_commandcode)).toBe(false)
   })
 
-  it('jenis tanpa adapter (openai_compat): kendala + event error jelas, tanpa crash', async () => {
+  it('openai_compat tanpa base URL: kendala + pesan jelas, tanpa crash', async () => {
     let keluar: unknown
     const a = pengelola().kirim(nodeDi.openai_compat, 'halo', { onKeluar: (i) => (keluar = i) })
     expect(a.hidup).toBe(false)
@@ -147,8 +147,8 @@ describe('PengelolaSesi lintas provider', () => {
     expect(sesiRepo.ambilSesi(nodeDi.openai_compat)!.status).toBe('kendala')
     const ev = daftarEvent(nodeDi.openai_compat)
     expect(ev.map((e) => e.jenis)).toEqual(['pesan_user', 'error'])
-    expect(JSON.parse(ev[1]!.isi).pesan).toMatch(/openai_compat.*belum punya adapter/)
-    expect(keluar).toMatchObject({ galat: expect.stringContaining('openai_compat') })
+    expect(JSON.parse(ev[1]!.isi).pesan).toMatch(/Base URL/)
+    expect(keluar).toMatchObject({ galat: expect.stringContaining('Base URL') })
   })
 })
 

@@ -7,6 +7,7 @@ import type {
   NodeUbah,
   PermintaanDaftarChat,
   PermintaanEvent,
+  PermintaanKirim,
   ProviderBaru,
   ProviderTampil,
   ProviderUbah,
@@ -31,6 +32,14 @@ export const KANAL = {
   sesiDaftar: 'sesi:daftar',
   sesiStatus: 'sesi:status',
   sesiUbah: 'sesi:ubah',
+  /** renderer → main: kirim pesan user ke chat (membuat sesi bila belum ada). */
+  sesiKirim: 'sesi:kirim',
+  /** renderer → main: hentikan agent chat ini. */
+  sesiHentikan: 'sesi:hentikan',
+  /** renderer → main: jawab permintaan izin (T-033). */
+  izinJawab: 'izin:jawab',
+  /** renderer → main: buka dialog pilih folder kerja (T-041). */
+  folderPilih: 'folder:pilih',
   eventDaftar: 'event:daftar',
   /** main → renderer: satu event baru untuk panel chat. */
   eventBaru: 'event:baru',
@@ -65,6 +74,17 @@ export interface ApiFungu {
     ambil(nodeId: number): Promise<Sesi | null>
     daftar(): Promise<Sesi[]>
     ubah(nodeId: number, ubah: SesiUbah): Promise<Sesi>
+    /** Kirim pesan user. `provider_id`/`model` dipakai bila chat belum punya sesi atau user ganti sumber. */
+    kirim(minta: PermintaanKirim): Promise<void>
+    hentikan(nodeId: number): Promise<boolean>
+  }
+  izin: {
+    /** Jawab permintaan izin: `true` = boleh, `false` = jangan dulu. `false` bila sudah tidak menunggu. */
+    jawab(id: string, boleh: boolean): Promise<boolean>
+  }
+  folder: {
+    /** Buka dialog Windows; `null` bila user membatalkan. */
+    pilih(): Promise<string | null>
   }
   event: {
     daftar(minta: PermintaanEvent): Promise<EventChat[]>

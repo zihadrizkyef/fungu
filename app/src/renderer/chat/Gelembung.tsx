@@ -49,8 +49,55 @@ function KartuTool({ item }: { item: Extract<ItemChat, { jenis: 'tool' }> }): JS
   )
 }
 
+function KartuIzin({
+  item,
+  onJawab
+}: {
+  item: Extract<ItemChat, { jenis: 'izin' }>
+  onJawab: (kode: string, boleh: boolean) => void
+}): JSX.Element {
+  const putus = item.jawab !== null
+  return (
+    <div className={`chat-izin${putus ? ' sudah' : ''}`}>
+      <div className="chat-izin-atas">
+        <span>🙋</span>
+        <b>{item.ringkas}</b>
+      </div>
+      {item.detail !== null && <pre className="chat-izin-detail">{item.detail}</pre>}
+      {putus ? (
+        <div className="chat-izin-jawab">
+          {item.jawab === 'boleh' ? '✓ Boleh, sudah dijalankan' : '✕ Jangan dulu'}
+        </div>
+      ) : (
+        <div className="chat-izin-tombol">
+          <button
+            type="button"
+            className="chat-izin-boleh"
+            onClick={() => onJawab(item.kode, true)}
+          >
+            Boleh
+          </button>
+          <button
+            type="button"
+            className="chat-izin-jangan"
+            onClick={() => onJawab(item.kode, false)}
+          >
+            Jangan dulu
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Satu item chat → tampilan. Tampilan mengikuti design/acuan/Fungu Node Tree.html. */
-export function Gelembung({ item }: { item: ItemChat }): JSX.Element {
+export function Gelembung({
+  item,
+  onJawab
+}: {
+  item: ItemChat
+  onJawab: (kode: string, boleh: boolean) => void
+}): JSX.Element {
   switch (item.jenis) {
     case 'user':
       return <div className="chat-saya">{item.teks}</div>
@@ -76,5 +123,7 @@ export function Gelembung({ item }: { item: ItemChat }): JSX.Element {
       return <KartuDiff item={item} />
     case 'galat':
       return <div className="chat-galat">⚠️ {item.teks}</div>
+    case 'izin':
+      return <KartuIzin item={item} onJawab={onJawab} />
   }
 }

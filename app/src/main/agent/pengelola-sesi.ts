@@ -1,12 +1,14 @@
 import type { EventChat, JenisProvider, Provider } from '@shared/tipe'
 import { tambahEvent } from '../db/event-repo'
 import { barisSatu } from '../db/koneksi'
+import { folderEfektif } from '../db/node-repo'
 import { ambilSesi } from '../db/sesi-repo'
 import { AdapterClaude, type OpsiAdapter } from './claude/adapter'
 import type { EventClaude } from './claude/parser'
 import { AdapterCommandcode, type ModeIzinCommandcode } from './commandcode/adapter'
 import { FolderKerjaError, siapkanFolderKerja, type OpsiSiapkan } from './folder-kerja'
 import { AdapterOpencode } from './opencode/adapter'
+import { AdapterOpenaiCompat } from './openai/adapter'
 import { terapkanStatus } from './perubahan-status'
 
 /** Opsi yang boleh diatur pemanggil; sisanya diurus pengelola. */
@@ -14,8 +16,10 @@ export type OpsiMulai = Pick<
   OpsiAdapter,
   'folderKerja' | 'perintah' | 'modeIzin' | 'spawnFn' | 'bunuhFn' | 'onKeluar'
 > & {
-  /** Dipanggil untuk event adapter mana pun; `tersimpan` null bila tidak disimpan (delta Claude). */
+  /** Dipanggil untuk event adapter mana pun; `tersimpan` null bila tidak disimpan (delta teks). */
   onEvent?: (event: EventClaude, tersimpan: EventChat | null) => void
+  /** Pengganti `fetch` untuk loop `openai_compat` (dipakai test). */
+  fetchFn?: typeof fetch
 }
 
 /** Bagian adapter yang dipakai pengelola; sama untuk semua provider. */
@@ -39,12 +43,24 @@ export interface PermintaanAdapter {
   lanjutDari?: string
   /** `sesi.model`, atau model bawaan provider. */
   model?: string
+  /** Provider milik sesi: `base_url` dan kuncinya dipakai `openai_compat`. */
+  provider: Provider
   opsi: OpsiMulai
 }
 
 export type PabrikAdapter = (p: PermintaanAdapter) => AdapterAgent
 
 const MODE_COMMANDCODE = new Set<string>(['standard', 'plan', 'auto-accept'])
+
+/**
+ * Pembaca kunci API dari simpanan terenkripsi. Dipasang `pengelola-tunggal.ts` supaya
+ * modul ini tetap bisa diimpor test tanpa Electron. Default: tidak ada kunci.
+ */
+let bacaKunciApi: (ref: string) => string | null = () => null
+
+export function pasangPembacaKunci(fn: (ref: string) => string | null): void {
+  bacaKunciApi = fn
+}
 
 /** Pabrik bawaan tiap jenis provider. `openai_compat` belum punya adapter (T-041). */
 export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
@@ -81,7 +97,31 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
       bunuhFn: opsi.bunuhFn,
       onEvent: opsi.onEvent,
       onKeluar: opsi.onKeluar
+    }),
+  /** Loop agent bawaan Fungu: satu giliran = satu `/chat/completions` berulang (T-041). */
+  openai_compat: ({ nodeId, pesan, model, provider, opsi }) => {
+    if (!provider.base_url) {
+      throw new Error(
+        `Base URL “${provider.nama}” belum diisi. Buka ⚙️ Sumber AI untuk melengkapinya.`
+      )
+    }
+    if (!model) {
+      throw new Error(
+        `Provider “${provider.nama}” belum punya model. Tambahkan dulu di ⚙️ Sumber AI.`
+      )
+    }
+    return new AdapterOpenaiCompat({
+      nodeId,
+      pesan,
+      baseUrl: provider.base_url,
+      model,
+      kunci: provider.ref_kunci ? bacaKunciApi(provider.ref_kunci) : null,
+      folderKerja: opsi.folderKerja ?? folderEfektif(nodeId) ?? null,
+      fetchFn: opsi.fetchFn,
+      onEvent: opsi.onEvent,
+      onKeluar: opsi.onKeluar
     })
+  }
 }
 
 /** Pengganti adapter untuk jenis provider yang tidak bisa dijalankan: sudah selesai sejak lahir. */
@@ -139,20 +179,33 @@ export class PengelolaSesi {
     const buat = provider ? this.pabrik[provider.jenis] : undefined
     if (!provider || !buat) return this.tolak(nodeId, isi, provider?.jenis ?? null, opsi)
 
-    const adapter: AdapterAgent = buat({
-      nodeId,
-      pesan: isi,
-      lanjutDari: sesi.engine_session_id ?? undefined,
-      model: sesi.model ?? provider.model_default ?? undefined,
-      opsi: {
-        ...opsi,
-        onKeluar: (info) => {
-          // Jangan hapus entri milik proses yang lebih baru.
-          if (this.aktif.get(nodeId) === adapter) this.aktif.delete(nodeId)
-          opsi.onKeluar?.(info)
+    let adapter: AdapterAgent
+    try {
+      adapter = buat({
+        nodeId,
+        pesan: isi,
+        lanjutDari: sesi.engine_session_id ?? undefined,
+        model: sesi.model ?? provider.model_default ?? undefined,
+        provider,
+        opsi: {
+          ...opsi,
+          onKeluar: (info) => {
+            // Jangan hapus entri milik proses yang lebih baru.
+            if (this.aktif.get(nodeId) === adapter) this.aktif.delete(nodeId)
+            opsi.onKeluar?.(info)
+          }
         }
-      }
-    })
+      })
+    } catch (galat) {
+      // Konfigurasi provider kurang (base URL / model): laporkan sebagai kendala, bukan crash.
+      return this.tolak(
+        nodeId,
+        isi,
+        provider.jenis,
+        opsi,
+        galat instanceof Error ? galat.message : String(galat)
+      )
+    }
     if (adapter.hidup) this.aktif.set(nodeId, adapter)
     return adapter
   }
@@ -162,12 +215,14 @@ export class PengelolaSesi {
     nodeId: number,
     isi: string,
     jenis: JenisProvider | null,
-    opsi: OpsiMulai
+    opsi: OpsiMulai,
+    galatSendiri?: string
   ): AdapterAgent {
     const pesan =
-      jenis === null
+      galatSendiri ??
+      (jenis === null
         ? 'Provider chat ini tidak ditemukan. Pilih provider lain di pengaturan.'
-        : `Provider jenis "${jenis}" belum punya adapter, jadi chat ini belum bisa dijalankan.`
+        : `Provider jenis "${jenis}" belum punya adapter, jadi chat ini belum bisa dijalankan.`)
     tambahEvent({
       node_id: nodeId,
       jenis: 'pesan_user',

@@ -32,6 +32,17 @@ export type ItemChat =
       dibuang: number
     }
   | { jenis: 'galat'; id: string; teks: string }
+  | {
+      jenis: 'izin'
+      id: string
+      /** Id permintaan dari main; dipakai saat menjawab. */
+      kode: string
+      alat: string
+      ringkas: string
+      detail: string | null
+      /** `null` = belum dijawab, jadi tombol Boleh / Jangan dulu masih tampil. */
+      jawab: 'boleh' | 'jangan' | null
+    }
 
 type Objek = Record<string, unknown>
 
@@ -213,6 +224,22 @@ export function uraiEvent(e: EventChat): ItemChat[] {
     return teks.trim() === '' ? [] : [{ jenis: 'user', id, teks }]
   }
 
+  // Permintaan izin: satu kartu dengan tombol jawab (T-033).
+  if (e.jenis === 'izin') {
+    return [
+      {
+        jenis: 'izin',
+        id,
+        kode: typeof mentah.id === 'string' ? mentah.id : '',
+        alat: typeof mentah.alat === 'string' ? mentah.alat : 'Alat',
+        ringkas: typeof mentah.ringkas === 'string' ? mentah.ringkas : 'Minta izin',
+        detail: typeof mentah.detail === 'string' ? mentah.detail : null,
+        jawab: null
+      }
+    ]
+  }
+  if (e.jenis === 'izin_jawab') return []
+
   blok.forEach((b, i) => {
     const jenisBlok = typeof b.type === 'string' ? b.type : ''
     const kunci = `${id}b${i}`
@@ -267,6 +294,16 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
       mentah = adalahObjek(nilai) ? nilai : null
     } catch {
       mentah = null
+    }
+
+    // Jawaban izin menandai kartu izin yang bersangkutan, bukan jadi balon baru.
+    if (e.jenis === 'izin_jawab' && mentah && typeof mentah.id === 'string') {
+      const posisi = hasil.findIndex((h) => h.jenis === 'izin' && h.kode === mentah.id)
+      const kartu = hasil[posisi]
+      if (kartu && kartu.jenis === 'izin') {
+        hasil[posisi] = { ...kartu, jawab: mentah.boleh === true ? 'boleh' : 'jangan' }
+      }
+      continue
     }
 
     // Hasil tool menempel ke kartu tool yang sudah tampil.

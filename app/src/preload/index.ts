@@ -31,7 +31,17 @@ const api: ApiFungu = {
   sesi: {
     ambil: (nodeId) => ipcRenderer.invoke(KANAL.sesiAmbil, nodeId),
     daftar: () => ipcRenderer.invoke(KANAL.sesiDaftar),
-    ubah: (nodeId: number, ubah: SesiUbah) => ipcRenderer.invoke(KANAL.sesiUbah, nodeId, ubah)
+    ubah: (nodeId: number, ubah: SesiUbah) => ipcRenderer.invoke(KANAL.sesiUbah, nodeId, ubah),
+    kirim: (minta) => ipcRenderer.invoke(KANAL.sesiKirim, minta),
+    hentikan: (nodeId: number) => ipcRenderer.invoke(KANAL.sesiHentikan, nodeId)
+  },
+
+  izin: {
+    jawab: (id: string, boleh: boolean) => ipcRenderer.invoke(KANAL.izinJawab, id, boleh)
+  },
+
+  folder: {
+    pilih: () => ipcRenderer.invoke(KANAL.folderPilih)
   },
 
   event: {

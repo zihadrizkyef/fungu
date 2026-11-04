@@ -213,3 +213,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - **`effort` adalah daftar level, bukan satu nilai.** Tiap model menyebut level yang didukungnya sendiri (mis. GLM `low, med, high, xhigh, max`; Kimi `on, off`; model tanpa effort = daftar kosong). Batas: maksimal 8 level, tiap level maksimal 24 huruf, dibandingkan huruf kecil.
   - **Satu tombol Simpan per provider** (bukan simpan otomatis tiap ketukan): isian nama, base URL, kunci, dan seluruh tabel model dikirim bersama, lalu semua model diganti dalam satu transaksi.
   - **Kunci API tetap tidak pernah kembali ke renderer** (K-24): UI hanya menerima `ada_kunci`. Menghapus kunci dilakukan dengan `kunci: null`, membiarkannya berarti "jangan sentuh".
+
+### K-26
+**Panel chat bisa dipakai: sumber AI dipilih per chat, izin dijawab dari kartu, dan loop `openai_compat` berjalan di dalam Fungu** · 2026-11-04 · Berlaku
+- **Kenapa:** sebelum ini panel chat hanya membaca riwayat (K-22), jadi provider custom sudah bisa diatur tapi belum bisa dipakai kerja.
+- **Akibatnya:**
+  - **Sesi dibuat saat pesan pertama** (`sesi:kirim`): provider = pilihan user, provider sesi yang ada, atau provider tersambung pertama; model = `model_default`, atau model pertama provider custom. Ganti provider mengosongkan `engine_session_id` karena percakapan engine lama tidak bisa dilanjutkan di engine baru.
+  - **Satu `PengelolaSesi`** untuk seluruh aplikasi (`agent/pengelola-tunggal.ts`) supaya kirim/hentikan menyentuh proses yang sama, dan `will-quit` menghentikan semuanya. Modul `pengelola-sesi.ts` tetap bebas Electron: kunci API masuk lewat `pasangPembacaKunci`.
+  - **Izin** (`agent/izin/`, T-033): permintaan izin disimpan sebagai event `izin` + status `butuh_kamu`; jawaban user menjadi event `izin_jawab` dan melanjutkan agent. Agent yang dihentikan membatalkan izin yang menggantung (dianggap "jangan").
+  - **Folder kerja** bisa dipilih dari panel chat (`folder:pilih` → dialog Windows → `node.folder_kerja`). Ini syarat alat `openai_compat`; tanpa folder, alat menolak dengan pesan jelas (K-20).
+  - **`openai_compat`** memanggil `POST {base_url}/chat/completions` dengan `stream`, 4 alat (`baca_berkas`, `tulis_berkas`, `daftar_berkas`, `jalankan_perintah`), maksimal 24 langkah per giliran. Tulis berkas dan jalankan perintah **selalu** lewat izin; baca dan daftar tidak.
+  - Konteks tidak hilang setelah aplikasi ditutup: percakapan disusun ulang dari tabel `event` (`riwayat.ts`), bukan disimpan terpisah.
+  - Semua event `openai_compat` memakai bentuk yang sama dengan Claude, jadi panel chat, pemetaan status, dan notifikasi tidak perlu tahu providernya.

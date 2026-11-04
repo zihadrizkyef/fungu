@@ -47,6 +47,9 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 | `node:status-grup` | angka status di bawah satu grup |
 | `node:daftar-chat` | satu halaman (30) chat di bawah grup untuk tab Aktif/Beres/Arsip, dengan saringan nama dan jumlah per tab (K-16) |
 | `sesi:ambil`, `sesi:daftar`, `sesi:ubah` | data sesi |
+| `sesi:kirim`, `sesi:hentikan` | kirim pesan user (membuat sesi bila belum ada, provider/model dipilih per chat) dan hentikan agent (K-26) |
+| `izin:jawab` | jawab permintaan izin agent (T-033) |
+| `folder:pilih` | dialog Windows untuk memilih folder kerja chat |
 | `event:daftar` | riwayat satu chat (terlama dulu, `setelah`/`batas`) |
 | `event:baru` | **main → renderer**: satu event baru untuk panel chat, termasuk delta teks yang tidak disimpan |
 | `chat:buka`, `chat:dibuka` | **main → renderer** buka chat (klik notifikasi); **renderer → main** lapor chat yang sedang terbuka (K-23) |
@@ -170,8 +173,10 @@ Aturan pohon dijaga oleh trigger SQLite (sudah dites):
 - **opencode:** CLI-nya punya output JSON (NDJSON). Rinciannya di [opencode](#opencode).
 - **commandcode:** CLI-nya punya output JSON (NDJSON + baris hasil akhir). Rinciannya di [commandcode](#commandcode).
 - **openai_compat:** loop agent bawaan Fungu.
-  - Memanggil `POST {base_url}/chat/completions` dengan tool sederhana: baca file, tulis file, jalankan perintah di folder kerja, selalu lewat izin.
-  - Kunci diambil dari Credential Manager berdasarkan `ref_kunci`.
+  - Memanggil `POST {base_url}/chat/completions` dengan `stream: true` dan tool sederhana: `baca_berkas`, `tulis_berkas`, `daftar_berkas`, `jalankan_perintah` — semuanya di dalam folder kerja. Menulis dan menjalankan perintah selalu lewat izin.
+  - Kunci diambil dari simpanan terenkripsi (`rahasia.bin`, K-24) berdasarkan `ref_kunci`.
+  - Kode di `app/src/main/agent/openai/`: `parser.ts` (SSE + delta), `alat.ts` (definisi + eksekutor, path dijaga), `riwayat.ts` (percakapan disusun ulang dari tabel `event`), `adapter.ts` (loop API → alat → API, maks 24 langkah, bisa dihentikan).
+  - Event yang disimpan berbentuk sama dengan Claude (`teks`, `thinking`, `tool_use`, `tool_result`, `hasil`, `error`, `izin`), jadi panel chat dan pemetaan status dipakai bersama.
 
 ### opencode
 

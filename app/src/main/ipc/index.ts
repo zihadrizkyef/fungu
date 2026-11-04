@@ -1,5 +1,7 @@
 import { daftarkanIpcChat } from './chat'
 import { daftarkanIpcEvent } from './event'
+import { daftarkanIpcFolder } from './folder'
+import { daftarkanIpcIzin } from './izin'
 import { daftarkanIpcNode } from './node'
 import { daftarkanIpcProvider } from './provider'
 import { daftarkanIpcSesi } from './sesi'
@@ -11,4 +13,6 @@ export function daftarkanIpc(): void {
   daftarkanIpcEvent()
   daftarkanIpcChat()
   daftarkanIpcProvider()
+  daftarkanIpcIzin()
+  daftarkanIpcFolder()
 }

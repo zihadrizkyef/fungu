@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-zcode-provider
+**Task:** T-068, T-033, T-041 (ketiganya done)
+
+**Yang dikerjakan:**
+- **T-068** `sesi:kirim` + `sesi:hentikan` (`ipc/sesi.ts`): sesi dibuat otomatis pada pesan pertama, provider/model dipilih per chat, ganti provider mengosongkan `engine_session_id`. `main/agent/pengelola-tunggal.ts` = satu `PengelolaSesi` untuk seluruh aplikasi (kunci API dibaca dari `rahasia/` lewat `pasangPembacaKunci`, jadi `pengelola-sesi.ts` tetap bisa diimpor test tanpa Electron). Panel chat: kotak tulis hidup (Enter kirim, Shift+Enter baris baru), dropdown sumber AI + model, tombol **Hentikan**, chip folder kerja (`folder:pilih` → dialog Windows → `node:ubah`).
+- **T-033** `agent/izin/`: `mintaIzin` menyimpan event `izin` + status `butuh_kamu`; `jawabIzin` menyimpan `izin_jawab` lalu melanjutkan promise; `batalkanIzin` saat agent dihentikan. Kanal `izin:jawab`, kartu izin di panel chat (Boleh / Jangan dulu, lalu tanda jawabannya).
+- **T-041** `agent/openai/`: `parser.ts` (SSE + delta, murni), `alat.ts` (`baca_berkas`/`tulis_berkas`/`daftar_berkas`/`jalankan_perintah`, path dijaga di dalam folder kerja), `riwayat.ts` (percakapan disusun ulang dari tabel `event`, jadi konteks tidak hilang setelah aplikasi ditutup), `adapter.ts` (loop API → alat → API, maks 24 langkah, `AbortController`). Tulis & jalankan perintah selalu lewat izin; tanpa folder kerja, alat menolak dengan pesan jelas.
+- 327 test (33 file), `typecheck`, `lint`, `format:check`, `build` bersih.
+
+**Keputusan baru:** K-26
+**Belum selesai / lanjut dari:** T-051 (tampilkan token/biaya `usage`), T-069 (folder kerja dari kartu kanvas), alat openai masih 4 (belum ada edit/patch/grep).
+**Catatan untuk sesi berikutnya:** uji asap nyata: Electron + **gateway palsu lokal** (`POST /chat/completions` SSE) → kirim dari UI, teks bertahap, tool `tulis_berkas`, kartu izin (`butuh_kamu`) → Boleh → berkas benar-benar tertulis, status akhir `nunggu`; chip folder tampil "Atur folder". Jebakan: menutup Electron dengan `kill` membuat `Local State` tidak ter-flush, sehingga kunci `safeStorage` yang ditulis di run itu **gagal didekripsi** di run berikutnya — tutup dengan `window.close()` saat uji. Dua giliran pertama uji asap sempat jalan di provider Claude bawaan karena `provider_id` tidak dikirim; `sesi:kirim` sekarang memakai provider tersambung pertama hanya bila user tidak memilih.
+
+---
 ## 2026-11-04 · S-2026-11-04-zcode-m2 (lanjutan: T-040)
 **Task:** T-040 (done)
 

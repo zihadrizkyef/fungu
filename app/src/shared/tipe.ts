@@ -202,8 +202,17 @@ export interface HalamanDaftarChat {
   hitung: Record<TabDaftarChat, number>
 }
 
-/** Permintaan riwayat satu chat untuk panel chat. */
-export interface PermintaanEvent {
+/** Satu pesan yang dikirim user dari panel chat (T-068). */
+export interface PermintaanKirim {
+  node_id: number
+  teks: string
+  /** Sumber AI yang dipilih; kosong = pakai sesi yang ada, atau provider tersambung pertama. */
+  provider_id?: number
+  /** Model yang dipilih; kosong = `provider.model_default` atau model pertama provider. */
+  model?: string | null
+}
+
+/** Permintaan riwayat satu chat untuk panel chat. */ export interface PermintaanEvent {
   node_id: number
   /** Hanya event dengan id lebih besar dari ini (untuk menyusul). */
   setelah?: number
