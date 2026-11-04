@@ -17,7 +17,7 @@
 
 | ID | Task | Status | Area | Dikerjakan | Catatan |
 |---|---|---|---|---|---|
-| – | (kosong) | – | – | – | – |
+| T-040 | Layar pengaturan provider + simpan kunci ke Credential Manager | doing | app/src/renderer/pengaturan/, app/src/main/rahasia/ | S-2026-11-04-zcode-m2 · 2026-11-04 | Mockup dibuat, menunggu persetujuan user |
 
 
 ---
@@ -88,7 +88,7 @@
 
 | ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 |---|---|---|---|---|---|---|
-| T-040 | Layar pengaturan provider + simpan kunci ke Credential Manager | todo | T-013 | app/src/renderer/pengaturan/, app/src/main/rahasia/ | | |
+| T-040 | Layar pengaturan provider + simpan kunci ke Credential Manager | doing | T-013 | app/src/renderer/pengaturan/, app/src/main/rahasia/ | S-2026-11-04-zcode-m2 · 2026-11-04 | Mockup `design/acuan/Fungu Pengaturan Provider.html` dibuat, menunggu persetujuan user |
 | T-041 | Loop agent bawaan untuk `openai_compat` (tool baca/tulis/jalankan + izin) | todo | T-040, T-033 | app/src/main/agent/openai/ | | |
 | T-042 | Adapter opencode | done | T-008, T-030 | app/src/main/agent/opencode/ | S-2026-11-04-claude-opencode · 2026-11-04 | `opencode/parser.ts` (murni) + `adapter.ts` (`AdapterOpencode`, satu proses per giliran, `--session` untuk lanjut) + `perintah.ts` (cari `.exe` di balik shim `.cmd`). Status lewat `petakanStatus` bersama; `error` → `kendala` (K-19). 18 test baru dengan fixture + proses palsu. Uji asap model asli dilewati; cuma galat nyata (sesi tidak ada) yang diambil. Belum dipasang ke pengelola/IPC |
 | T-064 | Verifikasi adapter commandcode dengan login asli (`commandcode login` oleh user): rekam fixture `text_delta`/tool/`result` sukses, cocokkan parser | todo | T-043 | app/src/main/agent/commandcode/, app/tests/agent/commandcode/ | | |

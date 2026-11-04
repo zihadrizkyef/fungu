@@ -7,6 +7,9 @@ import type {
   NodeUbah,
   PermintaanDaftarChat,
   PermintaanEvent,
+  ProviderBaru,
+  ProviderTampil,
+  ProviderUbah,
   Sesi,
   SesiUbah,
   StatusChat
@@ -34,7 +37,11 @@ export const KANAL = {
   /** main → renderer: buka chat ini (klik notifikasi, T-065). */
   chatBuka: 'chat:buka',
   /** renderer → main: chat yang sedang terbuka (`null` = tidak ada). */
-  chatDibuka: 'chat:dibuka'
+  chatDibuka: 'chat:dibuka',
+  providerDaftar: 'provider:daftar',
+  providerBuat: 'provider:buat',
+  providerUbah: 'provider:ubah',
+  providerHapus: 'provider:hapus'
 } as const
 
 /** Jembatan `window.fungu` yang dipasang preload. */
@@ -69,5 +76,11 @@ export interface ApiFungu {
     dengarkanBuka(fn: (nodeId: number) => void): () => void
     /** Laporkan chat yang sedang terbuka supaya notifikasi untuk chat itu tidak muncul. */
     laporkanTerbuka(nodeId: number | null): void
+  }
+  provider: {
+    daftar(): Promise<ProviderTampil[]>
+    buat(data: ProviderBaru): Promise<ProviderTampil>
+    ubah(id: number, ubah: ProviderUbah): Promise<ProviderTampil>
+    hapus(id: number): Promise<void>
   }
 }

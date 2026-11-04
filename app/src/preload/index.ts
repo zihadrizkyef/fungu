@@ -55,6 +55,13 @@ const api: ApiFungu = {
       }
     },
     laporkanTerbuka: (nodeId) => ipcRenderer.send(KANAL.chatDibuka, nodeId)
+  },
+
+  provider: {
+    daftar: () => ipcRenderer.invoke(KANAL.providerDaftar),
+    buat: (data) => ipcRenderer.invoke(KANAL.providerBuat, data),
+    ubah: (id, ubah) => ipcRenderer.invoke(KANAL.providerUbah, id, ubah),
+    hapus: (id) => ipcRenderer.invoke(KANAL.providerHapus, id)
   }
 }
 

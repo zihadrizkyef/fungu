@@ -11,7 +11,7 @@
 | UI | React + TypeScript | Kanvas node tree mengikuti `design/acuan/Fungu Node Tree.html` |
 | Proses agent | `child_process.spawn` (pipe stdin/stdout) | Untuk mode stream-json. `node-pty` + xterm.js hanya untuk terminal opsional |
 | Database | SQLite lewat `node:sqlite` bawaan Electron 45 (Node 24) | Tanpa modul native. Skema di `app/src/main/db/schema.sql` (K-15) |
-| Rahasia | Windows Credential Manager (rencana: `keytar` atau sejenisnya) | DB hanya menyimpan `ref_kunci` |
+| Rahasia | Electron `safeStorage` (DPAPI di Windows) → berkas `rahasia.bin` di folder data Fungu | DB hanya menyimpan `ref_kunci` (K-24) |
 | Isolasi kerja | `git worktree` per chat (opsional) | Supaya beberapa agent bisa mengubah repo yang sama tanpa bentrok. Lokasi dan aturan pembersihan: K-20 |
 
 ## Gambaran besar
@@ -49,6 +49,8 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 | `sesi:ambil`, `sesi:daftar`, `sesi:ubah` | data sesi |
 | `event:daftar` | riwayat satu chat (terlama dulu, `setelah`/`batas`) |
 | `event:baru` | **main → renderer**: satu event baru untuk panel chat, termasuk delta teks yang tidak disimpan |
+| `chat:buka`, `chat:dibuka` | **main → renderer** buka chat (klik notifikasi); **renderer → main** lapor chat yang sedang terbuka (K-23) |
+| `provider:daftar`, `provider:buat`, `provider:ubah`, `provider:hapus` | kelola sumber AI. Kunci API tidak pernah dikirim ke renderer; UI hanya menerima `ada_kunci` (K-24) |
 
 - **Semua argumen dicek di main** (`app/src/main/ipc/validasi.ts`): renderer dianggap tidak dipercaya. Nilai asing ditolak dengan pesan Bahasa Indonesia, bukan diteruskan ke SQL.
 - Handler hanya membaca kolom yang memang boleh diubah UI; kolom lain diabaikan.

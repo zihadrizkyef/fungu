@@ -192,3 +192,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Dua kanal IPC kecil: `chat:dibuka` (renderer → main, satu angka id atau `null`) dan `chat:buka` (main → renderer). State-nya satu variabel di `main/ipc/chat.ts`, bukan tabel DB: ini keadaan jendela, bukan data pekerjaan.
   - `Kanvas.tsx` melaporkan id chat yang terbuka tiap kali panel chat berganti, dan mendengarkan `chat:buka` untuk membuka chat lewat jalur `bukaChat` yang sama dengan baris panel daftar (jadi chat arsip juga bisa dibuka dari notifikasi).
   - Klik notifikasi: pulihkan jendela → fokus → kirim `chat:buka`. Isi notifikasi tetap tanpa isi pesan (K-05, privasi layar kunci).
+
+### K-24
+**Kunci API disimpan dengan `safeStorage` (DPAPI), bukan `keytar`** · 2026-11-04 · Berlaku
+- **Kenapa:** rencana awal ARSITEKTUR.md memakai `keytar` (Windows Credential Manager), tapi `keytar` adalah modul native yang proyeknya sudah tidak dirawat: perlu `electron-rebuild` + VS Build Tools dan gampang rusak saat versi Electron naik — alasan yang sama dengan K-15. Electron sudah punya `safeStorage` yang memakai DPAPI milik akun Windows user, tanpa dependensi tambahan. User memilih jalur ini.
+- **Akibatnya** (`main/rahasia/`):
+  - Kunci dienkripsi `safeStorage.encryptString` lalu ditulis ke satu berkas `rahasia.bin` di folder data Fungu (mode 0600, tulis lewat berkas sementara). Database tetap hanya menyimpan `provider.ref_kunci` = `fungu/provider/<id>`.
+  - Kunci asli **tidak pernah** dikirim ke renderer: `provider:daftar/ubah` mengembalikan `ada_kunci` saja. Renderer hanya bisa menulis kunci baru atau menghapusnya.
+  - Kalau `safeStorage` tidak tersedia (mis. sesi tanpa profil Windows), penyimpanan kunci ditolak dengan pesan jelas; provider CLI tetap bisa dipakai tanpa kunci.
+  - Berkas rusak atau kunci yang gagal didekripsi dianggap "tidak ada", bukan membuat aplikasi gagal jalan.
+  - Aplikasi baru otomatis punya satu provider `Claude (langganan)` supaya chat bisa langsung dipakai tanpa mengatur apa pun.

@@ -106,6 +106,30 @@ export interface Provider {
   ref_kunci: string | null
 }
 
+/** Provider baru dari layar pengaturan. `kunci` tidak pernah ikut ke database. */
+export interface ProviderBaru {
+  nama: string
+  jenis: JenisProvider
+  base_url?: string | null
+  model_default?: string | null
+  /** Kunci API untuk gateway `openai_compat`; `null`/kosong = tidak ada kunci. */
+  kunci?: string | null
+}
+
+/** Ubah provider. `kunci` yang tidak dikirim berarti "jangan sentuh kuncinya". */
+export interface ProviderUbah {
+  nama?: string
+  base_url?: string | null
+  model_default?: string | null
+  /** `null` = hapus kunci tersimpan; teks = simpan kunci baru. */
+  kunci?: string | null
+}
+
+/** Provider seperti yang dilihat UI: kunci asli tidak pernah ikut, hanya ada/tidaknya. */
+export interface ProviderTampil extends Provider {
+  ada_kunci: boolean
+}
+
 /** Tab panel "Semua chat di grup" (K-16). */
 export type TabDaftarChat = 'aktif' | 'beres' | 'arsip'
 
