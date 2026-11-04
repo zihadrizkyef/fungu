@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-lintas-provider
+**Task:** T-063 (done)
+
+**Yang dikerjakan:**
+- :  membaca  sesi lalu memilih pabrik adapter (: Claude, opencode, commandcode; bisa ditimpa lewat konstruktor untuk test). Antarmuka bersama ; adapter yang sudah ada tidak diubah.
+- Claude memakai proses hidup via ; opencode/commandcode satu proses per giliran, jadi pesan saat giliran berjalan melempar .
+- Jenis tanpa adapter () atau provider hilang: event  +  berpesan jelas, status ,  dipanggil.
+-  (atau ) diteruskan sebagai  ke opencode/commandcode.
+- Test:  (7). , ,  (196), ,  bersih.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum didaftarkan ke IPC/UI. Pengelola mengembalikan  (bukan ) dan  bertipe .
+**Catatan untuk sesi berikutnya:** UI perlu menangani  (mis. menonaktifkan kotak kirim saat status  untuk opencode/commandcode).  hanya diteruskan ke Claude dan commandcode (bila nilainya //); belum dipetakan dari .
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-commandcode
 **Task:** T-043 (done), T-064 (baru, todo)
 
