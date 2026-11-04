@@ -10,7 +10,8 @@ export interface Migrasi {
   sql: string
 }
 
-/** v1 = `schema.sql` awal. v2 menambah tabel `provider_model` (T-040). */
+/** v1 = `schema.sql` awal. v2 menambah `provider_model`; v3 menambah `provider.aktif` dan
+ *  mengubah `effort` jadi daftar level (T-040). */
 export const MIGRASI: Migrasi[] = [
   {
     versi: 2,
@@ -29,6 +30,31 @@ export const MIGRASI: Migrasi[] = [
         UNIQUE (provider_id, nama)
       );
       CREATE INDEX IF NOT EXISTS provider_model_provider ON provider_model(provider_id, urutan);
+    `
+  },
+  {
+    versi: 3,
+    nama: 'provider aktif + effort berupa daftar',
+    sql: `
+      ALTER TABLE provider ADD COLUMN aktif INTEGER NOT NULL DEFAULT 1;
+      CREATE TABLE provider_model_v3 (
+        id          INTEGER PRIMARY KEY,
+        provider_id INTEGER NOT NULL REFERENCES provider(id) ON DELETE CASCADE,
+        nama        TEXT NOT NULL,
+        konteks     INTEGER,
+        keluaran    INTEGER,
+        effort      TEXT NOT NULL DEFAULT '[]',
+        lain        TEXT,
+        urutan      INTEGER NOT NULL DEFAULT 0,
+        dibuat      TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (provider_id, nama)
+      );
+      INSERT INTO provider_model_v3 (id, provider_id, nama, konteks, keluaran, effort, lain, urutan, dibuat)
+        SELECT id, provider_id, nama, konteks, keluaran, json_array(effort), lain, urutan, dibuat
+        FROM provider_model;
+      DROP TABLE provider_model;
+      ALTER TABLE provider_model_v3 RENAME TO provider_model;
+      CREATE INDEX provider_model_provider ON provider_model(provider_id, urutan);
     `
   }
 ]

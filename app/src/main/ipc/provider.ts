@@ -1,7 +1,6 @@
 import { ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
 import type {
-  EffortModel,
   JenisProvider,
   ModelMasuk,
   Provider,
@@ -9,7 +8,6 @@ import type {
   ProviderTampil,
   ProviderUbah
 } from '@shared/tipe'
-import { EFFORT_MODEL } from '@shared/tipe'
 import * as repo from '../db/provider-repo'
 import { daftarModel, gantiModel } from '../db/model-repo'
 import { simpananKunci } from '../rahasia'
@@ -51,6 +49,7 @@ export function ubahProvider(id: number, ubah: ProviderUbah): ProviderTampil {
   if (ubah.nama !== undefined) kolom.nama = ubah.nama
   if (ubah.base_url !== undefined) kolom.base_url = ubah.base_url
   if (ubah.model_default !== undefined) kolom.model_default = ubah.model_default
+  if (ubah.aktif !== undefined) kolom.aktif = ubah.aktif
 
   if (ubah.kunci !== undefined) {
     const ref = sekarang.ref_kunci ?? refProvider(id)
@@ -113,6 +112,10 @@ function masukUbah(d: Record<string, unknown>): ProviderUbah {
     hasil.kunci = d.kunci === null ? null : teksValid(d.kunci, 'kunci', 8000)
   }
   if (d.model !== undefined) hasil.model = bacaModel(d.model)
+  if (d.aktif !== undefined) {
+    if (d.aktif !== 0 && d.aktif !== 1) throw new Error('aktif harus 0 atau 1')
+    hasil.aktif = d.aktif
+  }
   return hasil
 }
 
@@ -131,17 +134,40 @@ function bacaModel(nilai: unknown): ModelMasuk[] {
     const nama = teksValid(d.nama, `nama model ke-${i + 1}`, 120)
     if (terpakai.has(nama)) throw new Error(`model “${nama}” ditulis dua kali`)
     terpakai.add(nama)
-    const effort = d.effort === undefined ? 'sedang' : d.effort
-    if (typeof effort !== 'string' || !EFFORT_MODEL.includes(effort as EffortModel)) {
-      throw new Error(`effort model “${nama}” harus salah satu: ${EFFORT_MODEL.join(', ')}`)
-    }
+    const effort = bacaLevel(d.effort, nama)
     return {
       nama,
       konteks: tokenAtauNull(d.konteks, `konteks model “${nama}”`),
       keluaran: tokenAtauNull(d.keluaran, `keluaran model “${nama}”`),
-      effort: effort as EffortModel
+      effort
     }
   })
+}
+
+/** Batas jumlah level effort per model; lebih dari ini hampir pasti salah isi. */
+const BATAS_LEVEL = 8
+
+/**
+ * Daftar level effort milik satu model, mis. ['low','med','high'] atau ['on','off'].
+ * Sengaja bebas: tiap penyedia punya penamaan sendiri.
+ */
+function bacaLevel(nilai: unknown, namaModel: string): string[] {
+  if (nilai === undefined || nilai === null) return []
+  if (!Array.isArray(nilai)) throw new Error(`effort model “${namaModel}” harus berupa daftar`)
+  if (nilai.length > BATAS_LEVEL) {
+    throw new Error(`effort model “${namaModel}” maksimal ${BATAS_LEVEL} level`)
+  }
+  const hasil: string[] = []
+  for (const isi of nilai) {
+    if (typeof isi !== 'string') throw new Error(`effort model “${namaModel}” harus teks`)
+    const bersih = isi.trim().toLowerCase()
+    if (bersih === '') continue
+    if (bersih.length > 24) {
+      throw new Error(`level effort “${bersih.slice(0, 24)}…” terlalu panjang (maks 24)`)
+    }
+    if (!hasil.includes(bersih)) hasil.push(bersih)
+  }
+  return hasil
 }
 
 /** Jumlah token: kosong boleh, kalau ada harus bilangan bulat positif yang wajar. */

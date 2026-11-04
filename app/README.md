@@ -25,7 +25,7 @@ app/
 │   │   │   ├── commandcode/
 │   │   │   └── izin/         jembatan permintaan izin ke UI
 │   │   ├── ipc/              handler IPC, dikelompokkan per domain (node, sesi, provider)
-│   │   ├── rahasia/          akses Windows Credential Manager
+│   │   ├── rahasia/          simpanan kunci API (safeStorage/DPAPI, K-24)
 │   │   └── notif/            notifikasi Windows
 │   ├── preload/              jembatan aman (contextBridge). Hanya fungsi yang benar-benar dipakai UI
 │   ├── renderer/             UI React, tidak boleh akses Node/fs langsung

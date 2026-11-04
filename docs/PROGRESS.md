@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-zcode-m2 (lanjutan: T-040)
+**Task:** T-040 (done)
+
+**Yang dikerjakan:**
+- **Mockup & keputusan tampilan:** papan `design/acuan/Fungu Sumber AI 3 Opsi.html` (A daftar–detail, B folder, C kartu bertingkat). User memilih **A**.
+- **Skema v3** (`schema.sql` + migrasi `provider aktif + effort berupa daftar`): `provider.aktif`, dan `provider_model.effort` sekarang JSON daftar level (mis. `["low","med","high"]`, `["on","off"]`) — bukan satu nilai. Tabel `provider_model` ikut `VERSI_SKEMA = 3`.
+- **Main:** `db/model-repo.ts` (`uraiLevel`/`tulisLevel`, `gantiModel` transaksi), `db/provider-repo.ts` (`aktif`), `ipc/provider.ts` (validasi nama/base URL/token/level effort, `provider:daftar/buat/ubah/hapus`, kunci tidak pernah dikirim ke renderer), `rahasia/` (`safeStorage` → `rahasia.bin`), provider bawaan otomatis saat aplikasi baru.
+- **Renderer:** `pengaturan/PanelPengaturan.tsx` (daftar–detail: nav kiri provider, pane kanan isi), `pengaturan/aturan.ts` (urai/tampil token + level effort, susun model), `pengaturan/pengaturan.css`, dan tombol `⚙️ Sumber AI` di kanan atas kanvas (selalu tampil, termasuk saat kanvas kosong).
+- 299 test lulus; `typecheck`, `lint`, `build`, `format:check` bersih.
+
+**Keputusan baru:** K-25 (provider bawaan hanya sambung/putus, custom = daftar provider + banyak model, effort = daftar level). K-24 diperbarui ke `safeStorage`.
+**Belum selesai / lanjut dari:** pemilihan model & effort per chat (dipakai T-068), `sesi.model` masih teks bebas.
+**Catatan untuk sesi berikutnya:** uji asap Electron nyata lolos (profil temp `ud5`): nav menampilkan Claude bawaan + provider custom, pane Claude hanya `Putuskan`/`Sambungkan`, tambah provider "Databyte Uji" + model `glm-4.6` dengan effort `low, med, high, xhigh, max` tersimpan rapi (`effort` jadi array, `ada_kunci: true`, `ref_kunci` terisi), tombol putuskan mengubah `aktif` jadi 0. Jebakan yang tertangkap: `ubahProvider` di IPC sempat tidak meneruskan `aktif` (sudah diperbaiki).
+
+---
+
 ## 2026-11-04 · S-2026-11-04-zcode-m2
 **Task:** T-062, T-065 (keduanya done)
 

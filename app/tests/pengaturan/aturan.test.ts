@@ -4,7 +4,9 @@ import {
   alasanModel,
   labelModel,
   susunModel,
+  tampilLevelEffort,
   tampilToken,
+  uraiLevelEffort,
   uraiToken
 } from '../../src/renderer/pengaturan/aturan'
 
@@ -56,17 +58,19 @@ describe('alasanModel', () => {
 })
 
 describe('susunModel', () => {
-  const baris = (nama: string, konteks = '200k', keluaran = '64k') => ({
+  const baris = (nama: string, konteks = '200k', keluaran = '64k', effort = 'low, med, high') => ({
     nama,
     konteks,
     keluaran,
-    effort: 'sedang' as const
+    effort
   })
 
   it('menyusun data kirim dari isian teks', () => {
     const hasil = susunModel([baris('gpt-4.1-mini', '128k', '16k')])
     expect(hasil).toEqual({
-      model: [{ nama: 'gpt-4.1-mini', konteks: 128_000, keluaran: 16_000, effort: 'sedang' }]
+      model: [
+        { nama: 'gpt-4.1-mini', konteks: 128_000, keluaran: 16_000, effort: ['low', 'med', 'high'] }
+      ]
     })
   })
 
@@ -79,6 +83,46 @@ describe('susunModel', () => {
 
   it('daftar kosong diizinkan (provider belum punya model)', () => {
     expect(susunModel([])).toEqual({ model: [] })
+  })
+})
+
+describe('level effort', () => {
+  const baris = (nama: string, konteks: string, keluaran: string, effort: string) => ({
+    nama,
+    konteks,
+    keluaran,
+    effort
+  })
+
+  it('memecah teks jadi daftar level, tanpa ganda', () => {
+    expect(uraiLevelEffort('low, med, high')).toEqual(['low', 'med', 'high'])
+    expect(uraiLevelEffort('on/off')).toEqual(['on/off'])
+    expect(uraiLevelEffort('Off, off, ON')).toEqual(['off', 'on'])
+    expect(uraiLevelEffort('low; med')).toEqual(['low', 'med'])
+    expect(uraiLevelEffort('  ')).toEqual([])
+  })
+
+  it('menampilkannya kembali untuk kolom isian', () => {
+    expect(tampilLevelEffort(['low', 'med', 'high'])).toBe('low, med, high')
+    expect(tampilLevelEffort([])).toBe('')
+  })
+
+  it('menyimpan level apa adanya, dan menolak daftar kepanjangan', () => {
+    const hasil = susunModel([baris('m', '128k', '16k', 'low, med, high, xhigh, max')])
+    expect(hasil).toEqual({
+      model: [
+        {
+          nama: 'm',
+          konteks: 128_000,
+          keluaran: 16_000,
+          effort: ['low', 'med', 'high', 'xhigh', 'max']
+        }
+      ]
+    })
+    const banyak = Array.from({ length: 9 }, (_, i) => `l${i}`).join(',')
+    expect(susunModel([baris('m', '128k', '16k', banyak)])).toMatchObject({
+      galat: expect.stringContaining('maksimal 8')
+    })
   })
 })
 

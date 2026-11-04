@@ -1,4 +1,4 @@
-/* Layar "Sumber AI" (T-040). Token warna ikut tema global (tema/dasar.css). */
+/* Layar "Sumber AI" gaya daftar–detail (T-040). Token warna ikut tema/dasar.css. */
 
 .set-tirai {
   position: fixed;
@@ -6,20 +6,20 @@
   z-index: 40;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: 18px;
   background: rgb(30 26 22 / 34%);
 }
 
 .set-kotak {
   display: flex;
   flex-direction: column;
-  width: min(720px, 100%);
-  max-height: 96%;
+  width: min(880px, 100%);
+  height: min(640px, 96%);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--panel);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 18%);
   animation: set-masuk var(--dur) var(--ease);
 }
 
@@ -33,14 +33,15 @@
 .set-kepala {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 13px 16px 9px;
+  gap: 9px;
+  padding: 12px 15px 10px;
+  border-bottom: 1px solid var(--line);
 }
 
 .set-kepala h1 {
   flex: 1;
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .set-x {
@@ -58,72 +59,62 @@
   color: var(--ink);
 }
 
-.set-pengantar {
-  margin: 0 16px 8px;
-  color: var(--soft);
-  font-size: 12.5px;
-}
-
-.set-isi {
+.set-badan {
   display: grid;
-  gap: 6px;
-  padding: 0 12px 14px;
-  overflow: auto;
+  flex: 1;
+  grid-template-columns: 232px 1fr;
+  min-height: 0;
 }
 
-.set-judul {
-  padding: 8px 4px 2px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: var(--soft);
-}
-
-.set-muat {
-  padding: 10px 6px;
-  color: var(--soft);
-  font-size: 12.5px;
-}
-
-.set-kabar {
-  margin: 0 4px;
-  padding: 8px 11px;
-  border: 1px solid color-mix(in srgb, var(--done) 35%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--done) 10%, var(--panel2));
-  font-size: 12.5px;
-}
-
-.set-galat {
-  margin: 0 4px;
-  padding: 8px 11px;
-  border: 1px solid color-mix(in srgb, var(--err) 40%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--err) 10%, var(--panel2));
-  font-size: 12.5px;
-}
-
-/* ---------- kartu provider ---------- */
-.set-prov {
-  border: 1px solid var(--line);
-  border-radius: 13px;
+/* ---------- navigasi kiri ---------- */
+.set-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 8px 7px 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
   background: var(--panel2);
 }
 
-.set-prov.rinci {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  background: var(--panel);
-}
-
-.set-kepala-prov {
+.set-judul-nav {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 12px;
+  justify-content: space-between;
+  padding: 9px 7px 3px;
+  color: var(--soft);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.set-judul-nav button {
+  width: 20px;
+  height: 20px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 5px;
+  background: none;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.set-judul-nav button:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+
+.set-item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 7px;
+  border: 0;
+  border-radius: 8px;
   background: none;
   color: inherit;
   font: inherit;
@@ -131,38 +122,71 @@
   cursor: pointer;
 }
 
-.set-kepala-prov:hover {
+.set-item:hover {
   background: var(--hover);
 }
 
-.set-ikon {
-  font-size: 17px;
+.set-item.on {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
-.set-teks {
+.set-isi-item {
   display: grid;
   flex: 1;
   min-width: 0;
 }
 
 .set-nama {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .set-ket {
-  color: var(--soft);
-  font-size: 12px;
   overflow: hidden;
+  color: var(--soft);
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.set-panah {
-  color: var(--soft);
+.set-titik {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 99px;
+  background: var(--idle);
+}
+
+.set-titik.siap {
+  background: var(--run);
+}
+
+/* ---------- panel kanan ---------- */
+.set-pane-isi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px 13px 13px;
+  overflow: auto;
+}
+
+.set-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.set-judul-pane {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-judul-pane h3 {
+  margin: 0;
+  font-size: 14.5px;
 }
 
 .set-chip {
@@ -176,7 +200,7 @@
 }
 
 .set-chip.siap {
-  background: var(--done);
+  background: var(--run);
 }
 
 .set-chip.baru {
@@ -187,14 +211,44 @@
   background: var(--accent);
 }
 
-/* ---------- isi kartu ---------- */
-.set-rinci {
-  display: grid;
-  gap: 8px;
-  padding: 6px 12px 12px;
-  border-top: 1px dashed var(--line);
+.set-muat {
+  padding: 10px 6px;
+  color: var(--soft);
+  font-size: 12.5px;
 }
 
+.set-kabar {
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--done) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--done) 10%, var(--panel2));
+  font-size: 12.5px;
+}
+
+.set-galat {
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--err) 40%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--err) 10%, var(--panel2));
+  font-size: 12.5px;
+}
+
+.set-catatan {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--done) 8%, var(--panel2));
+  color: var(--soft);
+  font-size: 11.5px;
+}
+
+.set-catatan-kunci {
+  margin: 0;
+  color: var(--soft);
+  font-size: 11px;
+}
+
+/* ---------- isian ---------- */
 .set-medan {
   display: grid;
   gap: 4px;
@@ -202,17 +256,24 @@
 
 .set-medan label {
   color: var(--soft);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
 .set-medan input {
-  padding: 7px 10px;
+  padding: 6px 9px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--panel2);
   color: inherit;
   font: inherit;
+  font-size: 12.5px;
+}
+
+.set-dua {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
 }
 
 .set-kunci {
@@ -226,62 +287,80 @@
   letter-spacing: 0.5px;
 }
 
-.set-catatan-kunci {
-  margin: 0;
-  padding: 7px 10px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--done) 8%, var(--panel2));
-  color: var(--soft);
-  font-size: 11.5px;
-}
-
-/* ---------- daftar model ---------- */
-.set-sub {
+/* ---------- tabel model ---------- */
+.set-sub-model {
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
   padding-top: 2px;
-  font-size: 12px;
-  font-weight: 700;
 }
 
-.set-sub span {
+.set-sub-model b {
+  font-size: 12.5px;
+}
+
+.set-sub-model span {
   color: var(--faint);
-  font-size: 11.5px;
-  font-weight: 400;
+  font-size: 11px;
 }
 
-.set-kolom-model,
-.set-model {
+.set-tabel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+}
+
+.set-kolom,
+.set-baris-model {
   display: grid;
-  grid-template-columns: 1fr 76px 76px 96px 24px;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) 56px 56px 116px 22px;
+  gap: 5px;
   align-items: center;
+  padding: 5px 7px;
 }
 
-.set-kolom-model {
-  padding: 0 2px;
+.set-kolom {
+  border-bottom: 1px solid var(--line);
   color: var(--faint);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 
-.set-model input,
-.set-model select {
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel2);
-  color: inherit;
-  font: inherit;
-  font-size: 12.5px;
+.set-scroll {
+  max-height: 208px;
+  overflow: auto;
 }
 
-.set-model input.utama {
+.set-baris-model input {
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+
+.set-baris-model input.utama {
   font-weight: 600;
+}
+
+.set-baris-model .set-x {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.set-baris-model .set-x:hover {
+  background: color-mix(in srgb, var(--err) 12%, transparent);
+  color: var(--err);
 }
 
 /* ---------- tombol ---------- */
@@ -290,25 +369,26 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  width: 100%;
   padding: 7px;
   border: 1px dashed var(--line);
-  border-radius: 10px;
+  border-radius: 9px;
   background: none;
   color: var(--soft);
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background-color 0.2s var(--ease),
-    border-color 0.2s var(--ease),
-    color 0.2s var(--ease);
 }
 
 .set-tambah:hover {
   border-color: var(--accent);
   background: var(--sel);
   color: var(--accent);
+}
+
+.set-tambah-nav {
+  margin: 8px 3px 0;
 }
 
 .set-aksi {
@@ -318,9 +398,9 @@
 }
 
 .set-tombol {
-  padding: 7px 14px;
+  padding: 6px 13px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--panel2);
   color: inherit;
   font: inherit;
@@ -352,8 +432,8 @@
 .set-kaki {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px 16px;
+  gap: 9px;
+  padding: 10px 15px;
   border-top: 1px solid var(--line);
   background: var(--panel2);
 }
@@ -361,5 +441,5 @@
 .set-keterangan {
   flex: 1;
   color: var(--soft);
-  font-size: 12px;
+  font-size: 11.5px;
 }

@@ -97,11 +97,6 @@ export interface EventChat {
   waktu: string
 }
 
-/** Seberapa keras model berpikir; dipakai sebagai effort/thinking budget. */
-export type EffortModel = 'rendah' | 'sedang' | 'tinggi'
-
-export const EFFORT_MODEL: readonly EffortModel[] = ['rendah', 'sedang', 'tinggi']
-
 /** Satu model milik provider. Satu provider boleh punya banyak model (T-040). */
 export interface ModelProvider {
   id: number
@@ -111,7 +106,8 @@ export interface ModelProvider {
   konteks: number | null
   /** Batas keluaran dalam token. */
   keluaran: number | null
-  effort: EffortModel
+  /** Daftar level effort yang didukung model ini, mis. ['low','med','high'] atau ['on','off']. */
+  effort: string[]
   /** JSON pengaturan tambahan (temperature, harga, dst.), disimpan apa adanya. */
   lain: string | null
   urutan: number
@@ -122,7 +118,8 @@ export interface ModelMasuk {
   nama: string
   konteks?: number | null
   keluaran?: number | null
-  effort?: EffortModel
+  /** Level effort yang didukung model ini; kosong = model tanpa pilihan effort. */
+  effort?: string[]
 }
 
 export interface Provider {
@@ -132,6 +129,8 @@ export interface Provider {
   base_url: string | null
   model_default: string | null
   ref_kunci: string | null
+  /** 0 = diputuskan: provider tidak dipakai chat baru (T-040). */
+  aktif: number
 }
 
 /** Provider baru dari layar pengaturan. `kunci` tidak pernah ikut ke database. */
@@ -144,6 +143,8 @@ export interface ProviderBaru {
   kunci?: string | null
   /** Daftar model; kosong = provider belum bisa dipakai. */
   model?: ModelMasuk[]
+  /** 1 = tersambung (bawaan), 0 = diputuskan. */
+  aktif?: number
 }
 
 /** Ubah provider. `kunci`/`model` yang tidak dikirim berarti "jangan sentuh". */
@@ -155,6 +156,8 @@ export interface ProviderUbah {
   kunci?: string | null
   /** Daftar model pengganti (urutannya mengikuti array). */
   model?: ModelMasuk[]
+  /** 1 = tersambung, 0 = diputuskan. */
+  aktif?: number
 }
 
 /** Provider seperti yang dilihat UI: kunci asli tidak pernah ikut, hanya ada/tidaknya. */

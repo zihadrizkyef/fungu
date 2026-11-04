@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState, type JSX } from 'react'
-import { EFFORT_MODEL } from '@shared/tipe'
-import type { EffortModel, JenisProvider, ProviderTampil } from '@shared/tipe'
-import { labelModel, susunModel, tampilToken } from './aturan'
+import type { JenisProvider, ProviderTampil } from '@shared/tipe'
+import { labelModel, susunModel, tampilLevelEffort, tampilToken } from './aturan'
 import './pengaturan.css'
 
-/** Label jenis provider untuk kepala kartu. */
 const LABEL_JENIS: Record<JenisProvider, string> = {
   cli_claude: 'Claude (langganan)',
   cli_opencode: 'opencode',
@@ -19,16 +17,18 @@ const IKON_JENIS: Record<JenisProvider, string> = {
   openai_compat: '🌐'
 }
 
-/** Satu baris model selama masih di layar (teks, bukan angka). */
-interface DrafModel {
+/** Provider bawaan = CLI milik user; Fungu tidak mengatur model atau login-nya. */
+const bawaan = (j: JenisProvider): boolean => j !== 'openai_compat'
+
+interface BarisModelUI {
   kunciId: string
   nama: string
   konteks: string
   keluaran: string
-  effort: EffortModel
+  /** Teks bebas: "low, med, high", "on, off", dst. */
+  effort: string
 }
 
-/** Satu provider selama masih di layar. `id === null` = belum disimpan. */
 interface DrafProvider {
   kunciId: string
   id: number | null
@@ -37,11 +37,10 @@ interface DrafProvider {
   base_url: string
   /** Kunci baru yang diketik user; kosong = jangan sentuh. */
   kunci: string
-  /** User minta kunci tersimpan dihapus. */
   hapusKunci: boolean
   ada_kunci: boolean
-  model: DrafModel[]
-  buka: boolean
+  aktif: boolean
+  model: BarisModelUI[]
   sibuk: boolean
 }
 
@@ -58,14 +57,14 @@ function dariProvider(p: ProviderTampil): DrafProvider {
     kunci: '',
     hapusKunci: false,
     ada_kunci: p.ada_kunci,
+    aktif: p.aktif === 1,
     model: p.model.map((m) => ({
       kunciId: idBaru(),
       nama: m.nama,
       konteks: tampilToken(m.konteks),
       keluaran: tampilToken(m.keluaran),
-      effort: m.effort
+      effort: tampilLevelEffort(m.effort)
     })),
-    buka: false,
     sibuk: false
   }
 }
@@ -79,27 +78,40 @@ const drafKosong = (): DrafProvider => ({
   kunci: '',
   hapusKunci: false,
   ada_kunci: false,
-  model: [],
-  buka: true,
+  aktif: true,
+  model: [{ kunciId: idBaru(), nama: '', konteks: '', keluaran: '', effort: '' }],
   sibuk: false
 })
+
+/** Pesan galat dari main sudah berbahasa Indonesia; buang bungkus IPC-nya. */
+export function pesanGalat(err: unknown): string {
+  return (err instanceof Error ? err.message : String(err))
+    .replace(/^Error invoking remote method '[^']+':\s*/i, '')
+    .replace(/^Error:\s*/i, '')
+}
 
 interface Props {
   onTutup: () => void
 }
 
-/** Layar "Sumber AI": provider bawaan (CLI) dan daftar provider custom dengan banyak model (T-040). */
+/** Layar "Sumber AI" gaya daftar–detail (T-040): provider di kiri, isi satu provider di kanan. */
 export function PanelPengaturan({ onTutup }: Props): JSX.Element {
   const [daftar, setDaftar] = useState<DrafProvider[] | null>(null)
+  const [dipilih, setDipilih] = useState<string | null>(null)
   const [pesan, setPesan] = useState<string | null>(null)
   const [galat, setGalat] = useState<string | null>(null)
+
+  const pasang = useCallback((d: DrafProvider[]): void => {
+    setDaftar(d)
+    setDipilih((lama) => lama ?? d[0]?.kunciId ?? null)
+  }, [])
 
   useEffect(() => {
     let hidup = true
     void (async () => {
       try {
         const providers = await window.fungu.provider.daftar()
-        if (hidup) setDaftar(providers.map(dariProvider))
+        if (hidup) pasang(providers.map(dariProvider))
       } catch (err) {
         console.error('Gagal memuat provider', err)
         if (hidup) {
@@ -111,7 +123,7 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
     return () => {
       hidup = false
     }
-  }, [])
+  }, [pasang])
 
   useEffect(() => {
     const saatKey = (e: KeyboardEvent): void => {
@@ -125,8 +137,8 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
     setDaftar((lama) => lama && lama.map((p) => (p.kunciId === kunciId ? { ...p, ...ubah } : p)))
   }, [])
 
-  const ubahModel = useCallback(
-    (providerKunci: string, modelKunci: string, ubah: Partial<DrafModel>): void => {
+  const gantiModel = useCallback(
+    (providerKunci: string, modelKunci: string, ubah: Partial<BarisModelUI>): void => {
       setDaftar(
         (lama) =>
           lama &&
@@ -153,7 +165,7 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
                 ...p,
                 model: [
                   ...p.model,
-                  { kunciId: idBaru(), nama: '', konteks: '', keluaran: '', effort: 'sedang' }
+                  { kunciId: idBaru(), nama: '', konteks: '', keluaran: '', effort: '' }
                 ]
               }
             : p
@@ -173,7 +185,7 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
     )
   }, [])
 
-  /** Simpan satu provider (baru atau lama) beserta daftar modelnya. */
+  /** Simpan provider yang sedang dibuka, termasuk daftar modelnya. */
   const simpan = useCallback(
     async (p: DrafProvider): Promise<void> => {
       setGalat(null)
@@ -194,14 +206,12 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
               })
             : await window.fungu.provider.ubah(p.id, {
                 nama: p.nama,
-                base_url: p.jenis === 'openai_compat' && p.base_url !== '' ? p.base_url : null,
+                base_url: p.base_url === '' ? null : p.base_url,
                 kunci,
                 model: susun.model
               })
         setDaftar(
-          (lama) =>
-            lama &&
-            lama.map((x) => (x.kunciId === p.kunciId ? { ...dariProvider(hasil), buka: true } : x))
+          (lama) => lama && lama.map((x) => (x.kunciId === p.kunciId ? dariProvider(hasil) : x))
         )
         setPesan(`“${hasil.nama}” tersimpan.`)
       } catch (err) {
@@ -212,9 +222,11 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
     [ubah]
   )
 
+  /** Hapus provider custom beserta kuncinya. Provider baru yang belum disimpan cukup dibuang. */
   const hapus = useCallback(async (p: DrafProvider): Promise<void> => {
     if (p.id === null) {
       setDaftar((lama) => lama && lama.filter((x) => x.kunciId !== p.kunciId))
+      setDipilih((k) => (k === p.kunciId ? null : k))
       return
     }
     if (!window.confirm(`Hapus sumber “${p.nama}”? Chat yang memakainya tidak terhapus.`)) return
@@ -227,130 +239,184 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
     }
   }, [])
 
+  /** Sambungkan / putuskan provider bawaan (CLI). Tidak ada pengaturan lain darinya. */
+  const sambung = useCallback(
+    async (p: DrafProvider, aktif: boolean): Promise<void> => {
+      if (p.id === null) return
+      ubah(p.kunciId, { sibuk: true })
+      try {
+        const hasil = await window.fungu.provider.ubah(p.id, { aktif: aktif ? 1 : 0 })
+        setDaftar(
+          (lama) => lama && lama.map((x) => (x.kunciId === p.kunciId ? dariProvider(hasil) : x))
+        )
+        setPesan(aktif ? `“${hasil.nama}” tersambung.` : `“${hasil.nama}” diputuskan.`)
+      } catch (err) {
+        setGalat(pesanGalat(err))
+        ubah(p.kunciId, { sibuk: false })
+      }
+    },
+    [ubah]
+  )
+
   const tambahProvider = (): void => {
+    const baru = drafKosong()
     setPesan(null)
     setGalat(null)
-    setDaftar((lama) => [...(lama ?? []), drafKosong()])
+    setDaftar((lama) => [...(lama ?? []), baru])
+    setDipilih(baru.kunciId)
   }
 
-  const bawaan = (daftar ?? []).filter((p) => p.jenis !== 'openai_compat')
-  const custom = (daftar ?? []).filter((p) => p.jenis === 'openai_compat')
+  const lintas = daftar ?? []
+  const daftarBawaan = lintas.filter((p) => bawaan(p.jenis))
+  const daftarCustom = lintas.filter((p) => !bawaan(p.jenis))
+  const pilih = dipilih ?? lintas[0]?.kunciId ?? null
+  const sekarang = lintas.find((p) => p.kunciId === pilih) ?? null
 
-  /** Satu kartu provider: kepala bisa diklik, isinya muncul saat dibuka. */
-  const kartu = (p: DrafProvider): JSX.Element => (
-    <div key={p.kunciId} className={`set-prov${p.buka ? ' rinci' : ''}`}>
-      <button
-        type="button"
-        className="set-kepala-prov"
-        onClick={() => ubah(p.kunciId, { buka: !p.buka })}
-      >
-        <span className="set-ikon">{IKON_JENIS[p.jenis]}</span>
-        <span className="set-teks">
-          <span className="set-nama">
-            {p.nama || 'Tanpa nama'}
-            {p.jenis !== 'openai_compat' && <span className="set-chip siap">Bawaan</span>}
-            {p.id === null && <span className="set-chip baru">Belum disimpan</span>}
-            {p.ada_kunci && <span className="set-chip kunci">Kunci tersimpan</span>}
-          </span>
-          <span className="set-ket">
-            {LABEL_JENIS[p.jenis]}
-            {p.base_url ? ` · ${p.base_url}` : ''} · {labelModel(p.model.length)}
-          </span>
+  const itemNav = (p: DrafProvider): JSX.Element => (
+    <button
+      key={p.kunciId}
+      type="button"
+      className={`set-item${p.kunciId === pilih ? ' on' : ''}`}
+      onClick={() => setDipilih(p.kunciId)}
+    >
+      <span className="set-nama-item">{IKON_JENIS[p.jenis]}</span>
+      <span className="set-isi-item">
+        <span className="set-nama">{p.nama || 'Tanpa nama'}</span>
+        <span className="set-ket">
+          {bawaan(p.jenis)
+            ? p.aktif
+              ? 'Tersambung'
+              : 'Diputuskan'
+            : `${labelModel(p.model.length)}${p.ada_kunci ? ' · kunci ada' : ''}`}
         </span>
-        <span className="set-panah">{p.buka ? '⌄' : '›'}</span>
-      </button>
-      {p.buka && (
-        <div className="set-rinci">
-          <div className="set-medan">
-            <label>Nama provider</label>
-            <input
-              value={p.nama}
-              onChange={(e) => ubah(p.kunciId, { nama: e.target.value })}
-              maxLength={100}
-            />
-          </div>
-          {p.jenis === 'openai_compat' && (
-            <>
-              <div className="set-medan">
-                <label>Base URL</label>
-                <input
-                  value={p.base_url}
-                  placeholder="https://…/v1"
-                  onChange={(e) => ubah(p.kunciId, { base_url: e.target.value })}
-                />
-              </div>
-              <div className="set-medan">
-                <label>Kunci API</label>
-                <div className="set-kunci">
-                  <input
-                    type="password"
-                    value={p.kunci}
-                    placeholder={
-                      p.ada_kunci && !p.hapusKunci ? '•••••• tersimpan' : 'Tempel kunci API…'
-                    }
-                    onChange={(e) => ubah(p.kunciId, { kunci: e.target.value, hapusKunci: false })}
-                  />
-                  {(p.ada_kunci || p.kunci !== '') && (
-                    <button
-                      type="button"
-                      className="set-tombol buang"
-                      onClick={() => ubah(p.kunciId, { kunci: '', hapusKunci: !p.hapusKunci })}
-                    >
-                      {p.hapusKunci ? 'Batal hapus' : 'Hapus kunci'}
-                    </button>
-                  )}
-                </div>
-                <p className="set-catatan-kunci">
-                  🔒 Kunci disimpan terenkripsi di perangkat ini (DPAPI) dan tidak pernah masuk
-                  database.
-                  {p.hapusKunci && ' Kunci akan dihapus saat disimpan.'}
-                </p>
-              </div>
-            </>
-          )}
+      </span>
+      {bawaan(p.jenis) && <i className={`set-titik${p.aktif ? ' siap' : ''}`} />}
+    </button>
+  )
 
-          <div className="set-sub">
-            Model <span>konteks &amp; keluaran dalam token, mis. 200k</span>
-          </div>
-          {p.model.length > 0 && (
-            <div className="set-kolom-model">
-              <span>Model</span>
-              <span>Konteks</span>
-              <span>Keluaran</span>
-              <span>Effort</span>
-              <span />
-            </div>
+  /** Isi panel kanan untuk provider bawaan: hanya status + sambung/putuskan. */
+  const isiBawaan = (p: DrafProvider): JSX.Element => (
+    <div className="set-pane">
+      <div className="set-judul-pane">
+        <h3>{p.nama}</h3>
+        <span className={`set-chip ${p.aktif ? 'siap' : ''}`}>
+          {p.aktif ? 'Tersambung' : 'Diputuskan'}
+        </span>
+      </div>
+      <p className="set-catatan">
+        {LABEL_JENIS[p.jenis]} dijalankan apa adanya dari komputermu. Model, login, dan
+        pengaturannya ikut CLI itu sendiri — Fungu tidak mengubah apa pun, jadi tidak ada
+        konfigurasi di sini.
+      </p>
+      <div className="set-aksi">
+        <button
+          type="button"
+          className={`set-tombol${p.aktif ? ' buang' : ' utama'}`}
+          disabled={p.sibuk}
+          onClick={() => void sambung(p, !p.aktif)}
+        >
+          {p.aktif ? 'Putuskan' : 'Sambungkan'}
+        </button>
+      </div>
+      <p className="set-catatan">
+        {p.aktif
+          ? 'Saat diputuskan, provider ini tidak muncul sebagai pilihan untuk chat baru.'
+          : 'Chat baru bisa memakai provider ini lagi setelah disambungkan.'}
+      </p>
+    </div>
+  )
+
+  /** Isi panel kanan untuk provider custom: kunci, base URL, dan daftar model. */
+  const isiCustom = (p: DrafProvider): JSX.Element => (
+    <div className="set-pane">
+      <div className="set-judul-pane">
+        <h3>{p.nama || 'Provider baru'}</h3>
+        {p.id === null && <span className="set-chip baru">Belum disimpan</span>}
+        {p.ada_kunci && <span className="set-chip kunci">Kunci tersimpan</span>}
+      </div>
+      <div className="set-dua">
+        <div className="set-medan">
+          <label>Nama provider</label>
+          <input
+            value={p.nama}
+            maxLength={100}
+            onChange={(e) => ubah(p.kunciId, { nama: e.target.value })}
+          />
+        </div>
+        <div className="set-medan">
+          <label>Base URL</label>
+          <input
+            value={p.base_url}
+            placeholder="https://…/v1"
+            onChange={(e) => ubah(p.kunciId, { base_url: e.target.value })}
+          />
+        </div>
+      </div>
+      <div className="set-medan">
+        <label>Kunci API</label>
+        <div className="set-kunci">
+          <input
+            type="password"
+            value={p.kunci}
+            placeholder={p.ada_kunci && !p.hapusKunci ? '•••••• tersimpan' : 'Tempel kunci API…'}
+            onChange={(e) => ubah(p.kunciId, { kunci: e.target.value, hapusKunci: false })}
+          />
+          {(p.ada_kunci || p.kunci !== '') && (
+            <button
+              type="button"
+              className="set-tombol buang"
+              onClick={() => ubah(p.kunciId, { kunci: '', hapusKunci: !p.hapusKunci })}
+            >
+              {p.hapusKunci ? 'Batal hapus' : 'Hapus kunci'}
+            </button>
           )}
+        </div>
+        <p className="set-catatan-kunci">
+          🔒 Kunci disimpan terenkripsi di perangkat ini (DPAPI) dan tidak pernah masuk database.
+          {p.hapusKunci && ' Kunci akan dihapus saat disimpan.'}
+        </p>
+      </div>
+
+      <div className="set-sub-model">
+        <b>Model</b>
+        <span>
+          {p.model.length === 0 ? 'belum ada model' : `${p.model.length} model`} · konteks &amp;
+          keluaran dalam token, mis. 200k
+        </span>
+      </div>
+      <div className="set-tabel">
+        <div className="set-kolom">
+          <span>Model</span>
+          <span>Konteks</span>
+          <span>Keluaran</span>
+          <span>Effort</span>
+          <span />
+        </div>
+        <div className="set-scroll">
           {p.model.map((m) => (
-            <div key={m.kunciId} className="set-model">
+            <div key={m.kunciId} className="set-baris-model">
               <input
                 className="utama"
                 value={m.nama}
                 placeholder="nama-model"
-                onChange={(e) => ubahModel(p.kunciId, m.kunciId, { nama: e.target.value })}
+                onChange={(e) => gantiModel(p.kunciId, m.kunciId, { nama: e.target.value })}
               />
               <input
                 value={m.konteks}
                 placeholder="200k"
-                onChange={(e) => ubahModel(p.kunciId, m.kunciId, { konteks: e.target.value })}
+                onChange={(e) => gantiModel(p.kunciId, m.kunciId, { konteks: e.target.value })}
               />
               <input
                 value={m.keluaran}
                 placeholder="64k"
-                onChange={(e) => ubahModel(p.kunciId, m.kunciId, { keluaran: e.target.value })}
+                onChange={(e) => gantiModel(p.kunciId, m.kunciId, { keluaran: e.target.value })}
               />
-              <select
+              <input
                 value={m.effort}
-                onChange={(e) =>
-                  ubahModel(p.kunciId, m.kunciId, { effort: e.target.value as EffortModel })
-                }
-              >
-                {EFFORT_MODEL.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
+                placeholder="low, med, high"
+                title="Level effort yang didukung model ini, dipisah koma"
+                onChange={(e) => gantiModel(p.kunciId, m.kunciId, { effort: e.target.value })}
+              />
               <button
                 type="button"
                 className="set-x"
@@ -361,30 +427,29 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
               </button>
             </div>
           ))}
-          <button type="button" className="set-tambah" onClick={() => tambahModel(p.kunciId)}>
-            ＋ Tambah model
-          </button>
-
-          <div className="set-aksi">
-            <button
-              type="button"
-              className="set-tombol utama"
-              disabled={p.sibuk}
-              onClick={() => void simpan(p)}
-            >
-              {p.id === null ? 'Simpan provider' : 'Simpan'}
-            </button>
-            <button
-              type="button"
-              className="set-tombol buang"
-              disabled={p.sibuk}
-              onClick={() => void hapus(p)}
-            >
-              Hapus provider
-            </button>
-          </div>
         </div>
-      )}
+      </div>
+      <button type="button" className="set-tambah" onClick={() => tambahModel(p.kunciId)}>
+        ＋ Tambah model
+      </button>
+      <div className="set-aksi">
+        <button
+          type="button"
+          className="set-tombol utama"
+          disabled={p.sibuk}
+          onClick={() => void simpan(p)}
+        >
+          {p.id === null ? 'Simpan provider' : 'Simpan'}
+        </button>
+        <button
+          type="button"
+          className="set-tombol buang"
+          disabled={p.sibuk}
+          onClick={() => void hapus(p)}
+        >
+          Hapus provider
+        </button>
+      </div>
     </div>
   )
 
@@ -403,35 +468,48 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
             ✕
           </button>
         </div>
-        <p className="set-pengantar">
-          Provider bawaan jalan lewat CLI yang sudah login di komputermu. Provider custom pakai base
-          URL + kunci API. Tiap provider boleh punya banyak model, dan tiap model punya konteks,
-          keluaran, serta effort sendiri.
-        </p>
-        <div className="set-isi">
-          {pesan && <div className="set-kabar">{pesan}</div>}
-          {galat && <div className="set-galat">{galat}</div>}
-          {daftar === null ? (
-            <div className="set-muat">Memuat sumber AI…</div>
-          ) : (
-            <>
-              <div className="set-judul">Bawaan</div>
-              {bawaan.length === 0 && <div className="set-muat">Belum ada provider bawaan.</div>}
-              {bawaan.map(kartu)}
-              <div className="set-judul">Provider custom</div>
-              {custom.length === 0 && (
-                <div className="set-muat">Belum ada provider custom. Tambahkan di bawah.</div>
+        {daftar === null ? (
+          <div className="set-muat">Memuat sumber AI…</div>
+        ) : (
+          <div className="set-badan">
+            <nav className="set-nav">
+              <div className="set-judul-nav">Bawaan</div>
+              {daftarBawaan.length === 0 && (
+                <div className="set-muat">Belum ada provider bawaan.</div>
               )}
-              {custom.map(kartu)}
-              <button type="button" className="set-tambah" onClick={tambahProvider}>
-                ＋ Tambah provider custom
+              {daftarBawaan.map(itemNav)}
+              <div className="set-judul-nav">
+                Provider custom
+                <button type="button" title="Tambah provider custom" onClick={tambahProvider}>
+                  ＋
+                </button>
+              </div>
+              {daftarCustom.length === 0 && (
+                <div className="set-muat">Belum ada provider custom.</div>
+              )}
+              {daftarCustom.map(itemNav)}
+              <button type="button" className="set-tambah set-tambah-nav" onClick={tambahProvider}>
+                ＋ Tambah provider
               </button>
-            </>
-          )}
-        </div>
+            </nav>
+            <div className="set-pane-isi">
+              {pesan && <div className="set-kabar">{pesan}</div>}
+              {galat && <div className="set-galat">{galat}</div>}
+              {sekarang ? (
+                bawaan(sekarang.jenis) ? (
+                  isiBawaan(sekarang)
+                ) : (
+                  isiCustom(sekarang)
+                )
+              ) : (
+                <div className="set-muat">Pilih salah satu provider di kiri.</div>
+              )}
+            </div>
+          </div>
+        )}
         <div className="set-kaki">
           <span className="set-keterangan">
-            Chat baru memakai model yang dipilih di kepalanya. Chat yang sudah jalan tidak diubah.
+            Provider bawaan mengikuti CLI-nya. Provider custom memakai base URL + kunci dari sini.
           </span>
           <button type="button" className="set-tombol" onClick={onTutup}>
             Tutup
@@ -440,10 +518,4 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
       </div>
     </div>
   )
-}
-
-/** Pesan galat dari main sudah berbahasa Indonesia; buang bungkus IPC-nya. */
-export function pesanGalat(err: unknown): string {
-  const teks = err instanceof Error ? err.message : String(err)
-  return teks.replace(/^Error invoking remote method '[^']+':\s*/i, '').replace(/^Error:\s*/i, '')
 }

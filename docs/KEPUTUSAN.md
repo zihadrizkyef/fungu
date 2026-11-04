@@ -202,3 +202,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Kalau `safeStorage` tidak tersedia (mis. sesi tanpa profil Windows), penyimpanan kunci ditolak dengan pesan jelas; provider CLI tetap bisa dipakai tanpa kunci.
   - Berkas rusak atau kunci yang gagal didekripsi dianggap "tidak ada", bukan membuat aplikasi gagal jalan.
   - Aplikasi baru otomatis punya satu provider `Claude (langganan)` supaya chat bisa langsung dipakai tanpa mengatur apa pun.
+
+### K-25
+**Bentuk layar "Sumber AI": provider bawaan hanya sambung/putus, provider custom berupa daftar dengan banyak model** · 2026-11-04 · Berlaku (mockup `design/acuan/Fungu Sumber AI 3 Opsi.html`, user memilih opsi A)
+- **Kenapa:** provider bawaan (Claude, opencode, commandcode) sudah punya konfigurasi sendiri di CLI-nya; menyalin pengaturan modelnya ke Fungu bikin dua sumber kebenaran. Sementara gateway (`openai_compat`) butuh daftar provider yang bebas ditambah, dan satu provider bisa punya puluhan model dengan kemampuan berbeda. Satu halaman gulir panjang tidak terbaca pada skala itu.
+- **Akibatnya:**
+  - **Provider bawaan** (`jenis` ≠ `openai_compat`) hanya punya status + tombol **Sambungkan / Putuskan** (`provider.aktif`). Tidak ada isian model, konteks, atau effort — semuanya ikut CLI. Model untuk provider bawaan terbaca dari CLI saat giliran dijalankan, tidak disimpan di tabel.
+  - **Provider custom** tampil sebagai **daftar di kiri** (bisa ditambah sebanyak apa pun), isi satu provider di kanan. Layar memakai tata letak daftar–detail, bukan halaman gulir tunggal.
+  - **Model disimpan per provider** (`provider_model`, skema v3): `nama`, `konteks`, `keluaran`, `effort`, `lain` (JSON untuk pengaturan tambahan nanti), `urutan`. Kolom `lain` disediakan supaya temperature/harga/dukungan gambar bisa ditambah tanpa migrasi baru.
+  - **`effort` adalah daftar level, bukan satu nilai.** Tiap model menyebut level yang didukungnya sendiri (mis. GLM `low, med, high, xhigh, max`; Kimi `on, off`; model tanpa effort = daftar kosong). Batas: maksimal 8 level, tiap level maksimal 24 huruf, dibandingkan huruf kecil.
+  - **Satu tombol Simpan per provider** (bukan simpan otomatis tiap ketukan): isian nama, base URL, kunci, dan seluruh tabel model dikirim bersama, lalu semua model diganti dalam satu transaksi.
+  - **Kunci API tetap tidak pernah kembali ke renderer** (K-24): UI hanya menerima `ada_kunci`. Menghapus kunci dilakukan dengan `kunci: null`, membiarkannya berarti "jangan sentuh".

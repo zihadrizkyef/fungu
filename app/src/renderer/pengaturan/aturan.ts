@@ -1,5 +1,5 @@
 /** Logika murni layar "Sumber AI" (T-040): baca/tulis jumlah token dan label kecil. */
-import type { EffortModel, ModelMasuk } from '@shared/tipe'
+import type { ModelMasuk } from '@shared/tipe'
 
 /** Batas token yang masuk akal; angka lebih besar hampir pasti salah ketik. */
 export const BATAS_TOKEN = 10_000_000
@@ -9,10 +9,7 @@ export const BATAS_TOKEN = 10_000_000
  * `null` = kosong (tidak diisi, berarti ikut provider).
  */
 export function uraiToken(teks: string): number | null {
-  let bersih = teks
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_]/g, '')
+  let bersih = teks.trim().toLowerCase().replace(/[\s_]/g, '')
   if (bersih === '') return null
   // "128.000" = pemisah ribuan; "1.5m"/"1,5m" = desimal.
   if (/^\d{1,3}(?:\.\d{3})+$/.test(bersih)) bersih = bersih.replace(/\./g, '')
@@ -51,9 +48,24 @@ export function alasanModel(b: {
   return null
 }
 
+/** Teks "low, med, high" → ['low','med','high']. Level bebas: tiap penyedia beda nama. */
+export function uraiLevelEffort(teks: string): string[] {
+  const hasil: string[] = []
+  for (const bagian of teks.split(/[,;\n]/)) {
+    const bersih = bagian.trim().toLowerCase()
+    if (bersih !== '' && !hasil.includes(bersih)) hasil.push(bersih)
+  }
+  return hasil
+}
+
+/** Kebalikannya, untuk ditampilkan di kolom isian. */
+export function tampilLevelEffort(level: string[]): string {
+  return level.join(', ')
+}
+
 /** Ubah baris isian jadi data kirim; mengembalikan pesan galat pertama yang ditemukan. */
 export function susunModel(
-  baris: { nama: string; konteks: string; keluaran: string; effort: EffortModel }[]
+  baris: { nama: string; konteks: string; keluaran: string; effort: string }[]
 ): { model: ModelMasuk[] } | { galat: string } {
   const hasil: ModelMasuk[] = []
   const nama = new Set<string>()
@@ -65,7 +77,12 @@ export function susunModel(
     const bersih = b.nama.trim()
     if (nama.has(bersih)) return { galat: `Model “${bersih}” ditulis dua kali.` }
     nama.add(bersih)
-    hasil.push({ nama: bersih, konteks, keluaran, effort: b.effort })
+    const level = uraiLevelEffort(b.effort)
+    if (level.length > 8) return { galat: `Model “${bersih}”: effort maksimal 8 level.` }
+    if (level.some((l) => l.length > 24)) {
+      return { galat: `Model “${bersih}”: satu level effort maksimal 24 huruf.` }
+    }
+    hasil.push({ nama: bersih, konteks, keluaran, effort: level })
   }
   return { model: hasil }
 }

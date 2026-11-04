@@ -1,7 +1,7 @@
 import type { JenisProvider, Provider, ProviderBaru, ProviderUbah } from '@shared/tipe'
 import { barisBanyak, barisSatu, jalankan } from './koneksi'
 
-const KOLOM = 'id, nama, jenis, base_url, model_default, ref_kunci'
+const KOLOM = 'id, nama, jenis, base_url, model_default, ref_kunci, aktif'
 
 export function daftarProvider(): Provider[] {
   return barisBanyak<Provider>(`SELECT ${KOLOM} FROM provider ORDER BY id`)
@@ -13,12 +13,14 @@ export function ambilProvider(id: number): Provider | undefined {
 
 export function buatProvider(data: ProviderBaru, refKunci: string | null): Provider {
   const { id } = jalankan(
-    'INSERT INTO provider (nama, jenis, base_url, model_default, ref_kunci) VALUES (?, ?, ?, ?, ?)',
+    `INSERT INTO provider (nama, jenis, base_url, model_default, ref_kunci, aktif)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     data.nama,
     data.jenis,
     data.base_url ?? null,
     data.model_default ?? null,
-    refKunci
+    refKunci,
+    data.aktif ?? 1
   )
   return ambilProvider(id)!
 }
