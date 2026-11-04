@@ -24,6 +24,8 @@ export interface OpsiTampil {
   batas?: number
   /** Untuk tombol "Tampilkan yang beres" (T-026). Default mati. */
   tampilkanBeres?: boolean
+  /** Node yang sedang diisi namanya: selalu digambar, walau melewati batas chat (T-023). */
+  paksa?: number | null
 }
 
 /** Kartu pengganti chat yang tidak muat. Id negatif supaya tidak bentrok dengan node asli. */
@@ -74,6 +76,9 @@ export function terapkanAturanTampil(hutan: Kartu[], opsi: OpsiTampil = {}): Kar
       .filter((k) => !(sembunyikanBeres && k.status === 'beres'))
       .sort(banding)
 
+    // Node yang sedang diedit naik ke depan supaya isiannya tidak tersembunyi di "+N lainnya".
+    const dipaksa = tampil.findIndex((k) => k.node.id === opsi.paksa)
+    if (dipaksa >= batas) tampil.unshift(...tampil.splice(dipaksa, 1))
     const dipakai = tampil.slice(0, batas)
     const anak = [...grup, ...dipakai]
     if (tampil.length > batas) anak.push(kartuLainnya(kartu, tampil.length - batas))

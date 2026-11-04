@@ -12,7 +12,11 @@ import type { Node, Sesi, TabDaftarChat } from '@shared/tipe'
 import { campurKamera, DURASI_MS, easeInOut, kemajuan, samaKamera } from './animasi'
 import { GarisSambung } from './GarisSambung'
 import { geser, terapkanRoda, type Kamera } from './gestur'
-import { KartuNode } from './KartuNode'
+import { DialogHapus, DialogPindah } from './DialogKelola'
+import { KartuNode, type KelolaKartu } from './KartuNode'
+import { MenuNode, type AksiMenu } from './MenuNode'
+import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
+import { idTurunan, namaBawaan, tanpaTurunan, type JenisNode } from './kelola-node'
 import { PanelDaftarChat } from './PanelDaftarChat'
 import { terapkanAturanTampil } from './aturan-tampil'
 import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
@@ -65,6 +69,13 @@ export default function Kanvas(): JSX.Element {
   const [panel, setPanel] = useState<{ grupId: number; tab: TabDaftarChat; buka: boolean } | null>(
     null
   )
+
+  /** Pengelolaan node (T-023): pilihan, isian nama, menu aksi, dialog, dan toast. */
+  const [terpilihId, setTerpilihId] = useState<number | null>(null)
+  const [edit, setEdit] = useState<{ id: number; baru: boolean } | null>(null)
+  const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null)
+  const [dialog, setDialog] = useState<{ jenis: 'pindah' | 'hapus'; id: number } | null>(null)
+  const [toast, setToast] = useState<IsiToast | null>(null)
 
   const tween = useRef(0)
   const sudahPas = useRef(false)
@@ -119,6 +130,211 @@ export default function Kanvas(): JSX.Element {
       console.error('Gagal melipat grup', err)
     }
   }, [])
+  const semuaRef = useRef<Node[]>([])
+  semuaRef.current = nodeSemua ?? []
+
+  const galat = useCallback((pesan: string, err: unknown): void => {
+    console.error(pesan, err)
+    setToast({ teks: `${pesan}. Coba lagi.` })
+  }, [])
+  const gantiNode = useCallback((baru: Node): void => {
+    setNodeSemua((lama) => lama && lama.map((n) => (n.id === baru.id ? baru : n)))
+  }, [])
+  /** Buka grup yang dilipat supaya isi barunya terlihat. */
+  const bukaLipatan = useCallback(
+    async (grupId: number): Promise<void> => {
+      const g = semuaRef.current.find((n) => n.id === grupId)
+      if (g?.dilipat) gantiNode(await window.fungu.node.ubah(grupId, { dilipat: 0 }))
+    },
+    [gantiNode]
+  )
+
+  const tambahNode = useCallback(
+    async (indukId: number | null, jenis: JenisNode): Promise<void> => {
+      try {
+        if (indukId !== null) await bukaLipatan(indukId)
+        const baru = await window.fungu.node.buat({
+          parent_id: indukId,
+          jenis,
+          nama: namaBawaan(jenis)
+        })
+        setNodeSemua((lama) => lama && [...lama, baru])
+        setTerpilihId(baru.id)
+        setEdit({ id: baru.id, baru: true })
+      } catch (err) {
+        galat('Gagal menambah node', err)
+      }
+    },
+    [bukaLipatan, galat]
+  )
+
+  const simpanNama = useCallback(
+    async (id: number, teks: string | null): Promise<void> => {
+      setEdit(null)
+      if (teks === null) return
+      try {
+        gantiNode(await window.fungu.node.ubah(id, { nama: teks }))
+      } catch (err) {
+        galat('Gagal mengganti nama', err)
+      }
+    },
+    [gantiNode, galat]
+  )
+
+  const batalNama = useCallback(
+    async (id: number): Promise<void> => {
+      const baru = edit?.id === id && edit.baru
+      setEdit(null)
+      if (!baru) return
+      // Node yang baru dibuat dan belum diberi nama: buang lagi.
+      try {
+        await window.fungu.node.hapus(id)
+        setNodeSemua((lama) => lama && lama.filter((n) => n.id !== id))
+        setTerpilihId(null)
+      } catch (err) {
+        galat('Gagal membatalkan node baru', err)
+      }
+    },
+    [edit, galat]
+  )
+
+  const arsipkanNode = useCallback(
+    async (id: number): Promise<void> => {
+      const node = semuaRef.current.find((n) => n.id === id)
+      if (!node) return
+      const turunan = idTurunan(semuaRef.current, id)
+      const lepas = semuaRef.current.filter((n) => turunan.has(n.id))
+      const chat = lepas.filter((n) => n.jenis === 'chat').length
+      try {
+        await window.fungu.node.arsip(id, true)
+      } catch (err) {
+        return galat('Gagal mengarsipkan', err)
+      }
+      setNodeSemua((lama) => lama && tanpaTurunan(lama, id))
+      setTerpilihId(null)
+      setToast({
+        teks: `“${node.nama}” diarsipkan${node.jenis === 'grup' ? ` (${chat} chat ikut)` : ''}`,
+        urungkan: () => {
+          window.fungu.node
+            .arsip(id, false)
+            .then((pulih) =>
+              setNodeSemua(
+                (lama) => lama && [...lama, ...lepas.map((n) => (n.id === id ? pulih : n))]
+              )
+            )
+            .catch((err) => galat('Gagal mengurungkan arsip', err))
+        }
+      })
+    },
+    [galat]
+  )
+
+  const pindahkanNode = useCallback(
+    async (id: number, tujuanId: number): Promise<void> => {
+      setDialog(null)
+      try {
+        await bukaLipatan(tujuanId)
+        await window.fungu.node.pindah(id, tujuanId)
+        // Offset seret milik induk lama tidak berlaku lagi di tempat baru.
+        gantiNode(await window.fungu.node.ubah(id, { geser_x: 0, geser_y: 0 }))
+        setTerpilihId(id)
+      } catch (err) {
+        galat('Gagal memindahkan', err)
+      }
+    },
+    [bukaLipatan, gantiNode, galat]
+  )
+
+  const hapusNode = useCallback(
+    async (id: number): Promise<void> => {
+      setDialog(null)
+      try {
+        await window.fungu.node.hapus(id)
+      } catch (err) {
+        return galat('Gagal menghapus', err)
+      }
+      const buang = idTurunan(semuaRef.current, id)
+      setNodeSemua((lama) => lama && tanpaTurunan(lama, id))
+      setSesiSemua((lama) => lama.filter((s) => !buang.has(s.node_id)))
+      setTerpilihId(null)
+    },
+    [galat]
+  )
+
+  const bintangiNode = useCallback(
+    async (id: number): Promise<void> => {
+      const node = semuaRef.current.find((n) => n.id === id)
+      if (!node) return
+      try {
+        gantiNode(await window.fungu.node.ubah(id, { bintang: node.bintang ? 0 : 1 }))
+      } catch (err) {
+        galat('Gagal menandai bintang', err)
+      }
+    },
+    [gantiNode, galat]
+  )
+
+  const jalankanAksi = (id: number, aksi: AksiMenu): void => {
+    setMenu(null)
+    setTerpilihId(id)
+    switch (aksi) {
+      case 'tambah-chat':
+        return void tambahNode(id, 'chat')
+      case 'tambah-grup':
+        return void tambahNode(id, 'grup')
+      case 'ganti-nama':
+        return setEdit({ id, baru: false })
+      case 'pindah':
+        return setDialog({ jenis: 'pindah', id })
+      case 'bintang':
+        return void bintangiNode(id)
+      case 'arsip':
+        return void arsipkanNode(id)
+      case 'hapus':
+        return setDialog({ jenis: 'hapus', id })
+    }
+  }
+
+  // Pintasan keyboard: F2 ganti nama, Del arsipkan, Esc lepas pilihan.
+  useEffect(() => {
+    const saatKunci = (e: KeyboardEvent): void => {
+      if (edit || menu || dialog) return
+      const sasaran = e.target as HTMLElement
+      if (sasaran.closest('input, textarea, [contenteditable]')) return
+      if (e.key === 'Escape') setTerpilihId(null)
+      if (terpilihId === null) return
+      if (e.key === 'F2') {
+        e.preventDefault()
+        setEdit({ id: terpilihId, baru: false })
+      } else if (e.key === 'Delete') {
+        e.preventDefault()
+        void arsipkanNode(terpilihId)
+      }
+    }
+    window.addEventListener('keydown', saatKunci)
+    return () => window.removeEventListener('keydown', saatKunci)
+  }, [edit, menu, dialog, terpilihId, arsipkanNode])
+
+  const kelola: KelolaKartu = useMemo(
+    () => ({
+      terpilihId,
+      edit,
+      onPilih: setTerpilihId,
+      onMenu: (id, x, y) => {
+        setTerpilihId(id)
+        setMenu({ id, x, y })
+      },
+      onTambah: (indukId, jenis) => void tambahNode(indukId, jenis),
+      onSimpanNama: (id, teks) => void simpanNama(id, teks),
+      onBatalNama: (id) => void batalNama(id)
+    }),
+    [terpilihId, edit, tambahNode, simpanNama, batalNama]
+  )
+  const tutupMenu = useCallback((): void => setMenu(null), [])
+  const tutupToast = useCallback((): void => setToast(null), [])
+  const nodeMenu = menu ? nodeSemua?.find((n) => n.id === menu.id) : undefined
+  const nodeDialog = dialog ? nodeSemua?.find((n) => n.id === dialog.id) : undefined
+
   const tutupDaftar = useCallback((): void => setPanel((p) => p && { ...p, buka: false }), [])
 
   // Isi panel dilepas setelah lebarnya selesai menutup.
@@ -167,9 +383,10 @@ export default function Kanvas(): JSX.Element {
         // Grup yang dimasuki jadi akar tampilan: tidak bisa dilipat, tanpa induk.
         kartuTampil
           ? [{ ...kartuTampil, node: { ...kartuTampil.node, parent_id: null, dilipat: 0 } }]
-          : hutanPenuh
+          : hutanPenuh,
+        { paksa: edit?.id ?? null }
       ),
-    [hutanPenuh, kartuTampil]
+    [hutanPenuh, kartuTampil, edit?.id]
   )
   /** Jalur dari akar sampai grup yang dimasuki, untuk breadcrumb. */
   const jejak = useMemo(() => {
@@ -254,7 +471,8 @@ export default function Kanvas(): JSX.Element {
   const saatTekan = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0 && e.button !== 1) return
     const sasaran = e.target as HTMLElement
-    if (sasaran.closest('.kan-legend, .kan-crumbs')) return
+    if (sasaran.closest('.kan-legend, .kan-crumbs, .kan-tools, .kan-more, .kan-edit, .kan-mulai'))
+      return
     const elNode = sasaran.closest<HTMLElement>('.kan-node')
     if (elNode) {
       // Hanya kartu grup/chat yang bisa diseret; kartu "+N" dan chip `✓ N` tetap klik biasa.
@@ -341,6 +559,11 @@ export default function Kanvas(): JSX.Element {
     const id = Number(el.dataset.nodeId)
     if (Number.isFinite(id) && id !== kartuTampil?.node.id) masukGrup(id)
   }
+  /** Klik di latar kosong melepas pilihan. */
+  const saatKlik = (e: MouseEvent<HTMLDivElement>): void => {
+    const t = e.target as HTMLElement
+    if (t === e.currentTarget || t.classList.contains('kan-dunia')) setTerpilihId(null)
+  }
   /** Klik yang menyusul seret node tidak boleh membuka panel dsb. */
   const telanKlikSetelahSeret = (e: MouseEvent<HTMLDivElement>): void => {
     if (!baruSeretNode.current) return
@@ -363,12 +586,13 @@ export default function Kanvas(): JSX.Element {
                 kotak={kotak}
                 onBukaDaftar={bukaDaftar}
                 onLipat={lipatGrup}
+                kelola={kelola}
               />
             ) : null
           })}
         </>
       ),
-    [tata, kartuPerId, bukaDaftar, lipatGrup]
+    [tata, kartuPerId, bukaDaftar, lipatGrup, kelola]
   )
 
   const grupPanel = panel ? nodeSemua?.find((n) => n.id === panel.grupId) : undefined
@@ -394,6 +618,7 @@ export default function Kanvas(): JSX.Element {
         onPointerUp={saatLepas}
         onPointerCancel={saatLepas}
         onClickCapture={telanKlikSetelahSeret}
+        onClick={saatKlik}
         onDoubleClick={saatKlikDua}
         style={{
           backgroundSize: `${22 * kamera.k}px ${22 * kamera.k}px`,
@@ -408,8 +633,14 @@ export default function Kanvas(): JSX.Element {
               <p>
                 Mulai dengan bikin grup pertama, misalnya “Kerjaan Kantor”.
                 <br />
-                Tombol tambah node menyusul di task berikutnya.
               </p>
+              <button
+                type="button"
+                className="kan-mulai"
+                onClick={() => void tambahNode(null, 'grup')}
+              >
+                ＋ 📁 Grup pertama
+              </button>
             </div>
           </div>
         ) : (
@@ -463,6 +694,36 @@ export default function Kanvas(): JSX.Element {
           />
         )}
       </aside>
+      {menu && nodeMenu && (
+        <MenuNode
+          node={nodeMenu}
+          x={menu.x}
+          y={menu.y}
+          onPilih={(aksi) => jalankanAksi(menu.id, aksi)}
+          onTutup={tutupMenu}
+        />
+      )}
+      {dialog?.jenis === 'pindah' && nodeDialog && (
+        <DialogPindah
+          node={nodeDialog}
+          semua={nodeSemua ?? []}
+          onPindah={(tujuan) => void pindahkanNode(nodeDialog.id, tujuan)}
+          onTutup={() => setDialog(null)}
+        />
+      )}
+      {dialog?.jenis === 'hapus' && nodeDialog && (
+        <DialogHapus
+          node={nodeDialog}
+          semua={nodeSemua ?? []}
+          onHapus={() => void hapusNode(nodeDialog.id)}
+          onArsipSaja={() => {
+            setDialog(null)
+            void arsipkanNode(nodeDialog.id)
+          }}
+          onTutup={() => setDialog(null)}
+        />
+      )}
+      {toast && <ToastUrungkan isi={toast} onTutup={tutupToast} />}
     </div>
   )
 }

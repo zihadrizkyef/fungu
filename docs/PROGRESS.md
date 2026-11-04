@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-kelola
+**Task:** T-023 (done)
+
+**Yang dikerjakan:**
+- Mockup `design/acuan/Fungu Kelola Node.html` disetujui user, lalu dikodekan.
+- `kanvas/kelola-node.ts` (murni): `namaValid`, `namaBawaan`, `idTurunan`, `hitungIsi`, `daftarTujuan`, `tanpaTurunan`. Test: `tests/kanvas/kelola-node.test.ts` (8).
+- Komponen baru: `MenuNode.tsx`, `DialogKelola.tsx` (`DialogPindah`, `DialogHapus`), `ToastUrungkan.tsx`. `KartuNode.tsx`: tombol `＋ Chat/Grup`, `⋯`, isian nama (`IsianNama`), klik kanan. `Kanvas.tsx`: tambah, simpan/batal nama, arsip + urungkan, pindah, hapus, bintang, pintasan F2/Del/Esc. Kanvas kosong punya tombol "Grup pertama". CSS di `kanvas.css`.
+- `aturan-tampil.ts`: opsi `paksa` supaya node yang sedang diedit tidak hilang ke "+N lainnya".
+- Backend IPC (`node:buat/ubah/pindah/arsip/hapus`) sudah ada, tidak diubah. `lint`, `typecheck`, 234 test, `build`, `format:check` bersih.
+
+**Keputusan baru:** – (klik 2× grup tetap "masuk" (T-025), jadi ganti nama lewat F2/menu; pindah → offset seret direset dan tujuan dibuka kalau dilipat)
+**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (komponen tanpa test DOM). Chat baru tidak punya baris `sesi` karena belum ada provider (T-040): sesi dibuat saat pesan pertama (T-032). Arsip grup hanya menandai grup itu; anaknya ikut hilang karena tidak terjangkau dari pohon. Tidak ada seret-untuk-pindah.
+**Catatan untuk sesi berikutnya:** coba manual: tambah, F2, Esc, pindah ke grup dilipat, arsip + urungkan, hapus grup berisi.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-masuk
 **Task:** T-025 (done)
 

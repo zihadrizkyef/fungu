@@ -542,3 +542,351 @@
 .kan-crumb-pisah {
   color: var(--faint);
 }
+
+/* ---------- kelola node: tambah, ganti nama, menu, dialog (T-023, mockup "Fungu Kelola Node") ---------- */
+.kan-node.terpilih {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Saat mengedit nama, satu penanda saja: border isian. */
+.kan-node.mengedit,
+.kan-node.mengedit:hover {
+  box-shadow: none;
+}
+
+.kan-bintang {
+  color: var(--ask);
+}
+
+.kan-more {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.kan-node:hover .kan-more,
+.kan-node.terpilih .kan-more,
+.kan-more:focus-visible {
+  opacity: 1;
+}
+
+.kan-more:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.kan-tools {
+  position: absolute;
+  right: -2px;
+  top: -30px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.kan-node:hover .kan-tools,
+.kan-node.terpilih .kan-tools {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.kan-tools button {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kan-tools button:hover {
+  border-color: var(--soft);
+}
+
+.kan-edit {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  outline: none;
+  user-select: text;
+}
+
+.kan-edit.salah {
+  border-color: var(--err);
+}
+
+.kan-petunjuk {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.kan-petunjuk kbd,
+.kan-menu kbd {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  color: var(--soft);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.kan-mulai {
+  margin-top: 14px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kan-menu {
+  position: fixed;
+  z-index: 30;
+  min-width: 220px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(43, 38, 32, 0.16);
+  animation: kan-muncul 0.18s var(--kan-ease) both;
+}
+
+.kan-menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kan-menu button:hover,
+.kan-menu button:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+
+.kan-menu .kiri {
+  width: 18px;
+  text-align: center;
+}
+
+.kan-menu kbd {
+  margin-left: auto;
+}
+
+.kan-menu hr {
+  margin: 5px 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.kan-menu .bahaya {
+  color: var(--err);
+}
+
+.kan-tirai {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, #000 35%, transparent);
+  animation: kan-fade-tirai 0.2s both;
+}
+
+@keyframes kan-fade-tirai {
+  from {
+    opacity: 0;
+  }
+}
+
+.kan-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(43, 38, 32, 0.16);
+  animation: kan-muncul 0.25s var(--kan-ease) both;
+}
+
+.kan-dialog h3 {
+  margin: 0 0 2px;
+  font-size: 16px;
+}
+
+.kan-dialog p {
+  margin: 0 0 10px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.kan-pohon-tujuan {
+  max-height: 280px;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.kan-pohon-tujuan button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kan-pohon-tujuan button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.kan-pohon-tujuan button.pilih {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-weight: 700;
+}
+
+.kan-pohon-tujuan button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.kan-pohon-tujuan small {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.kan-aksi {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.kan-aksi button {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel2);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kan-aksi button.utama {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.kan-aksi button.bahaya {
+  border-color: var(--err);
+  background: var(--err);
+  color: #fff;
+}
+
+.kan-aksi button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kan-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px 9px 16px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 12px 32px rgba(43, 38, 32, 0.16);
+  transform: translateX(-50%);
+  animation: kan-naik 0.3s var(--kan-ease) both;
+}
+
+@keyframes kan-naik {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+.kan-toast button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg) 18%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kan-menu,
+  .kan-dialog,
+  .kan-tirai,
+  .kan-toast {
+    animation: none;
+  }
+}

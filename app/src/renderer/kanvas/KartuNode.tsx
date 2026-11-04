@@ -1,8 +1,31 @@
-import type { CSSProperties, JSX } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type JSX,
+  type KeyboardEvent,
+  type MouseEvent
+} from 'react'
 import type { TabDaftarChat } from '@shared/tipe'
+import { namaValid, type JenisNode } from './kelola-node'
 import { PratinjauMini } from './PratinjauMini'
 import { LABEL_STATUS, URUTAN_HITUNG, WARNA_STATUS, type Kartu } from './pohon'
 import type { Kotak } from './tata-letak'
+
+/** Yang diperlukan kartu untuk mengelola node (T-023). */
+export interface KelolaKartu {
+  terpilihId: number | null
+  /** Kartu yang namanya sedang diisi; `baru` = node yang baru dibuat. */
+  edit: { id: number; baru: boolean } | null
+  onPilih: (id: number) => void
+  onMenu: (id: number, x: number, y: number) => void
+  onTambah: (indukId: number, jenis: JenisNode) => void
+  /** `teks` null = nama tidak berubah. */
+  onSimpanNama: (id: number, teks: string | null) => void
+  /** Esc: node baru dibuang, nama lama dikembalikan. */
+  onBatalNama: (id: number) => void
+}
 
 interface Props {
   kartu: Kartu
@@ -11,10 +34,76 @@ interface Props {
   onBukaDaftar: (grupId: number, tab: TabDaftarChat) => void
   /** Lipat atau buka grup (T-024). */
   onLipat: (grupId: number, lipat: boolean) => void
+  kelola: KelolaKartu
+}
+
+/** Isian nama langsung di kartu. Enter / klik di luar menyimpan, Esc membatalkan. */
+function IsianNama({
+  nama,
+  baru,
+  onSimpan,
+  onBatal
+}: {
+  nama: string
+  baru: boolean
+  onSimpan: (teks: string | null) => void
+  onBatal: () => void
+}): JSX.Element {
+  const el = useRef<HTMLInputElement>(null)
+  const [salah, setSalah] = useState(false)
+  /** Mencegah simpan ganda: Enter lalu blur saat kartu dilepas. */
+  const selesai = useRef(false)
+
+  useEffect(() => {
+    el.current?.focus()
+    el.current?.select()
+  }, [])
+
+  const simpan = (): void => {
+    if (selesai.current) return
+    const bersih = namaValid(el.current?.value ?? '')
+    if (bersih === null) return setSalah(true)
+    selesai.current = true
+    onSimpan(bersih === nama ? null : bersih)
+  }
+  const saatKunci = (e: KeyboardEvent<HTMLInputElement>): void => {
+    e.stopPropagation()
+    if (e.key === 'Enter') simpan()
+    else if (e.key === 'Escape') {
+      selesai.current = true
+      onBatal()
+    }
+  }
+  const saatBlur = (): void => {
+    if (selesai.current) return
+    // Nama tidak valid saat kehilangan fokus: pakai nama semula, jangan menahan user.
+    if (namaValid(el.current?.value ?? '') === null) {
+      selesai.current = true
+      onSimpan(null)
+    } else simpan()
+  }
+
+  return (
+    <>
+      <input
+        ref={el}
+        className={`kan-edit${salah ? ' salah' : ''}`}
+        defaultValue={nama}
+        maxLength={200}
+        aria-label="Nama node"
+        onKeyDown={saatKunci}
+        onChange={() => setSalah(false)}
+        onBlur={saatBlur}
+      />
+      <div className="kan-petunjuk">
+        <kbd>Enter</kbd> simpan · <kbd>Esc</kbd> {baru ? 'batal' : 'kembali'}
+      </div>
+    </>
+  )
 }
 
 /** Satu kotak node di kanvas: grup (berisi judul + badge status) atau chat (judul + baris terakhir). */
-export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat }: Props): JSX.Element {
+export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props): JSX.Element {
   const { node } = kartu
   const warna = node.jenis === 'chat' && kartu.status ? WARNA_STATUS[kartu.status] : kartu.warna
   const gaya = {
@@ -24,6 +113,42 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat }: Props): JSX.E
     height: kotak.h,
     '--c': warna
   } as CSSProperties
+
+  const mengedit = kelola.edit?.id === node.id ? kelola.edit : null
+  const terpilih = kelola.terpilihId === node.id
+  const kelasPilih = terpilih ? ' terpilih' : ''
+  const namaEl = mengedit ? (
+    <IsianNama
+      nama={node.nama}
+      baru={mengedit.baru}
+      onSimpan={(teks) => kelola.onSimpanNama(node.id, teks)}
+      onBatal={() => kelola.onBatalNama(node.id)}
+    />
+  ) : (
+    <span className="kan-nama">
+      {node.nama}
+      {node.bintang ? <span className="kan-bintang"> ★</span> : null}
+    </span>
+  )
+  const tombolLebih = mengedit ? null : (
+    <button
+      type="button"
+      className="kan-more"
+      aria-label={`Aksi untuk ${node.nama}`}
+      aria-haspopup="menu"
+      onClick={(e) => {
+        e.stopPropagation()
+        const r = e.currentTarget.getBoundingClientRect()
+        kelola.onMenu(node.id, r.left, r.bottom + 4)
+      }}
+    >
+      ⋯
+    </button>
+  )
+  const saatMenuKanan = (e: MouseEvent): void => {
+    e.preventDefault()
+    kelola.onMenu(node.id, e.clientX, e.clientY)
+  }
 
   if (kartu.lainnya !== null) {
     // `parent_id` kartu ini adalah grup yang chat-nya tidak muat (lihat `kartuLainnya`).
@@ -43,11 +168,18 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat }: Props): JSX.E
   if (node.jenis === 'chat') {
     const status = kartu.status ?? 'nunggu'
     return (
-      <div className={`kan-node kan-chat ${status}`} style={gaya} data-node-id={node.id}>
+      <div
+        className={`kan-node kan-chat ${status}${kelasPilih}${mengedit ? ' mengedit' : ''}`}
+        style={gaya}
+        data-node-id={node.id}
+        onClick={() => kelola.onPilih(node.id)}
+        onContextMenu={saatMenuKanan}
+      >
         <div className="kan-judul">
           <span>💬</span>
-          <span className="kan-nama">{node.nama}</span>
-          <span className="kan-pill">{LABEL_STATUS[status]}</span>
+          {namaEl}
+          {!mengedit && <span className="kan-pill">{LABEL_STATUS[status]}</span>}
+          {tombolLebih}
         </div>
         <div className="kan-akhir-chat">{kartu.ringkasan ?? 'Belum ada pesan.'}</div>
       </div>
@@ -58,10 +190,26 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat }: Props): JSX.E
   const bisaDilipat = node.parent_id !== null && (kartu.dilipat || kartu.anak.length > 0)
 
   return (
-    <div className="kan-node kan-grup" style={gaya} data-node-id={node.id}>
+    <div
+      className={`kan-node kan-grup${kelasPilih}${mengedit ? ' mengedit' : ''}`}
+      style={gaya}
+      data-node-id={node.id}
+      onClick={() => kelola.onPilih(node.id)}
+      onContextMenu={saatMenuKanan}
+    >
+      {!mengedit && (
+        <div className="kan-tools">
+          <button type="button" onClick={() => kelola.onTambah(node.id, 'chat')}>
+            ＋ 💬 Chat
+          </button>
+          <button type="button" onClick={() => kelola.onTambah(node.id, 'grup')}>
+            ＋ 📁 Grup
+          </button>
+        </div>
+      )}
       <div className="kan-judul">
         <span>{node.ikon ?? '📁'}</span>
-        <span className="kan-nama">{node.nama}</span>
+        {namaEl}
         <span className="kan-hitung">
           {URUTAN_HITUNG.filter((s) => kartu.hitung[s]).map((s) => (
             <b key={s} style={{ background: WARNA_STATUS[s] }} title={LABEL_STATUS[s]}>
@@ -95,6 +243,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat }: Props): JSX.E
             {kartu.dilipat ? '▸' : '▾'}
           </button>
         )}
+        {tombolLebih}
       </div>
       {kartu.dilipat && (
         <>
