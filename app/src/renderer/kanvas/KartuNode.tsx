@@ -1,5 +1,6 @@
 import type { CSSProperties, JSX } from 'react'
 import type { TabDaftarChat } from '@shared/tipe'
+import { PratinjauMini } from './PratinjauMini'
 import { LABEL_STATUS, URUTAN_HITUNG, WARNA_STATUS, type Kartu } from './pohon'
 import type { Kotak } from './tata-letak'
 
@@ -8,10 +9,12 @@ interface Props {
   kotak: Kotak
   /** Buka panel "Semua chat di grup" pada tab tertentu (chip `✓ N` dan kartu "+N"). */
   onBukaDaftar: (grupId: number, tab: TabDaftarChat) => void
+  /** Lipat atau buka grup (T-024). */
+  onLipat: (grupId: number, lipat: boolean) => void
 }
 
 /** Satu kotak node di kanvas: grup (berisi judul + badge status) atau chat (judul + baris terakhir). */
-export function KartuNode({ kartu, kotak, onBukaDaftar }: Props): JSX.Element {
+export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat }: Props): JSX.Element {
   const { node } = kartu
   const warna = node.jenis === 'chat' && kartu.status ? WARNA_STATUS[kartu.status] : kartu.warna
   const gaya = {
@@ -51,6 +54,9 @@ export function KartuNode({ kartu, kotak, onBukaDaftar }: Props): JSX.Element {
     )
   }
 
+  // Akar tidak bisa dilipat; grup yang tidak punya isi tidak punya apa-apa untuk dilipat.
+  const bisaDilipat = node.parent_id !== null && (kartu.dilipat || kartu.anak.length > 0)
+
   return (
     <div className="kan-node kan-grup" style={gaya} data-node-id={node.id}>
       <div className="kan-judul">
@@ -75,7 +81,31 @@ export function KartuNode({ kartu, kotak, onBukaDaftar }: Props): JSX.Element {
             ✓ {kartu.beres}
           </span>
         )}
+        {bisaDilipat && (
+          <button
+            type="button"
+            className="kan-tog"
+            title={kartu.dilipat ? 'Buka' : 'Lipat'}
+            aria-label={kartu.dilipat ? `Buka grup ${node.nama}` : `Lipat grup ${node.nama}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              onLipat(node.id, !kartu.dilipat)
+            }}
+          >
+            {kartu.dilipat ? '▸' : '▾'}
+          </button>
+        )}
       </div>
+      {kartu.dilipat && (
+        <>
+          <div className="kan-embed">
+            <PratinjauMini kartu={kartu} />
+          </div>
+          <div className="kan-embed-cap">
+            {kartu.jumlahChat.toLocaleString('id-ID')} chat di dalam
+          </div>
+        </>
+      )}
     </div>
   )
 }

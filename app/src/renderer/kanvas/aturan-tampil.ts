@@ -36,8 +36,21 @@ function kartuLainnya(grup: Kartu, jumlah: number): Kartu {
     ringkasan: null,
     hitung: {},
     beres: 0,
-    lainnya: jumlah
+    lainnya: jumlah,
+    dilipat: false,
+    pratinjau: [],
+    jumlahChat: 0
   }
+}
+
+/** Jumlah chat (semua status) di bawah daftar kartu, sedalam apa pun, tanpa yang diarsip. */
+function jumlahDaun(daftar: Kartu[]): number {
+  let n = 0
+  for (const k of daftar) {
+    if (k.node.diarsip) continue
+    n += k.node.jenis === 'chat' ? 1 : jumlahDaun(k.anak)
+  }
+  return n
 }
 
 /**
@@ -64,6 +77,18 @@ export function terapkanAturanTampil(hutan: Kartu[], opsi: OpsiTampil = {}): Kar
     const dipakai = tampil.slice(0, batas)
     const anak = [...grup, ...dipakai]
     if (tampil.length > batas) anak.push(kartuLainnya(kartu, tampil.length - batas))
+    // Grup yang dilipat jadi pratinjau mini. Akar (tanpa induk) tidak bisa dilipat, dan grup
+    // tanpa isi tidak punya apa-apa untuk dilipat.
+    if (kartu.node.dilipat && kartu.node.parent_id !== null && anak.length > 0) {
+      return {
+        ...kartu,
+        anak: [],
+        dilipat: true,
+        pratinjau: anak,
+        jumlahChat: jumlahDaun(hidup),
+        beres: 0
+      }
+    }
     return { ...kartu, anak, beres: sembunyikanBeres ? beres.length : 0 }
   }
 

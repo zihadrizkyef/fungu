@@ -33,7 +33,10 @@ export function ukuranKartu(kartu: Kartu): Ukuran {
   if (kartu.node.jenis === 'chat') return { w: 270, h: 74 }
   // Chip `✓ N` butuh ruang ekstra di kartu grup.
   const ruangChip = kartu.beres ? 50 : 0
-  return { w: Math.max(200, 170 + kartu.node.nama.length * 8.5 + ruangChip), h: 48 }
+  const lebar = Math.max(200, 170 + kartu.node.nama.length * 8.5 + ruangChip)
+  // Grup yang dilipat memuat pratinjau mini, jadi lebih tinggi (mockup).
+  if (kartu.dilipat) return { w: Math.max(250, lebar), h: 136 }
+  return { w: lebar, h: 48 }
 }
 
 /**

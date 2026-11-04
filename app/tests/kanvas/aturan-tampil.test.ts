@@ -170,3 +170,68 @@ describe('tata letak dengan kartu lainnya & chip', () => {
     expect(ukuranKartu(dengan).w - ukuranKartu(tanpa).w).toBe(50)
   })
 })
+
+describe('grup dilipat (T-024)', () => {
+  /** Akar → grup anak (dilipat atau tidak) → dua chat + satu chat arsip. */
+  function pohonLipat(dilipat: number) {
+    const akar = buatNode({ nama: 'Akar' })
+    const grup = buatNode({ nama: 'Kerjaan Rumah', parent_id: akar.id, dilipat })
+    const c1 = buatNode({ parent_id: grup.id, jenis: 'chat', nama: 'a', urutan: 1 })
+    const c2 = buatNode({ parent_id: grup.id, jenis: 'chat', nama: 'b', urutan: 2 })
+    const lama = buatNode({
+      parent_id: grup.id,
+      jenis: 'chat',
+      nama: 'lama',
+      diarsip: '2026-10-01'
+    })
+    const sesi = [c1, c2, lama].map((c) => buatSesi(c.id, 'jalan'))
+    const hasil = terapkanAturanTampil(bangunPohon([akar, grup, c1, c2, lama], sesi))
+    return { akar: hasil[0], grup: hasil[0].anak[0] }
+  }
+
+  it('grup dilipat: anak dikosongkan, isinya jadi pratinjau, chat dihitung tanpa arsip', () => {
+    const { grup } = pohonLipat(1)
+    expect(grup.dilipat).toBe(true)
+    expect(grup.anak).toEqual([])
+    expect(grup.pratinjau).toHaveLength(2)
+    expect(grup.jumlahChat).toBe(2)
+  })
+
+  it('grup tidak dilipat tetap menggambar anaknya', () => {
+    const { grup } = pohonLipat(0)
+    expect(grup.dilipat).toBe(false)
+    expect(grup.anak).toHaveLength(2)
+    expect(grup.pratinjau).toEqual([])
+  })
+
+  it('akar tidak bisa dilipat walau kolomnya 1', () => {
+    const akar = buatNode({ nama: 'Akar', dilipat: 1 })
+    const c = buatNode({ parent_id: akar.id, jenis: 'chat', nama: 'a' })
+    const [hasil] = terapkanAturanTampil(bangunPohon([akar, c], [buatSesi(c.id, 'jalan')]))
+    expect(hasil.dilipat).toBe(false)
+    expect(hasil.anak).toHaveLength(1)
+  })
+
+  it('grup kosong yang dilipat tampil biasa', () => {
+    const akar = buatNode({ nama: 'Akar' })
+    const kosong = buatNode({ nama: 'Kosong', parent_id: akar.id, dilipat: 1 })
+    const [hasil] = terapkanAturanTampil(bangunPohon([akar, kosong], []))
+    expect(hasil.anak[0].dilipat).toBe(false)
+  })
+
+  it('grup dilipat berukuran 136 tinggi dan tidak punya garis ke anak', () => {
+    const { akar, grup } = pohonLipat(1)
+    expect(ukuranKartu(grup).h).toBe(136)
+    expect(ukuranKartu(grup).w).toBeGreaterThanOrEqual(250)
+    const tata = susunTataLetak([akar])
+    expect(tata.kotak.size).toBe(2)
+    expect(tata.sambungan).toEqual([[akar.node.id, grup.node.id]])
+  })
+
+  it('pratinjau bisa ditata sendiri sebagai pohon mini', () => {
+    const { grup } = pohonLipat(1)
+    const mini = susunTataLetak([{ ...grup, dilipat: false, anak: grup.pratinjau }])
+    expect(mini.kotak.size).toBe(3)
+    expect(mini.lebar).toBeGreaterThan(0)
+  })
+})

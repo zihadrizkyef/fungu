@@ -111,6 +111,14 @@ export default function Kanvas(): JSX.Element {
       requestAnimationFrame(() => setPanel((p) => p && { ...p, buka: true }))
     )
   }, [])
+  const lipatGrup = useCallback(async (grupId: number, lipat: boolean): Promise<void> => {
+    try {
+      const baru = await window.fungu.node.ubah(grupId, { dilipat: lipat ? 1 : 0 })
+      setNodeSemua((lama) => lama && lama.map((n) => (n.id === grupId ? baru : n)))
+    } catch (err) {
+      console.error('Gagal melipat grup', err)
+    }
+  }, [])
   const tutupDaftar = useCallback((): void => setPanel((p) => p && { ...p, buka: false }), [])
 
   // Isi panel dilepas setelah lebarnya selesai menutup.
@@ -214,7 +222,14 @@ export default function Kanvas(): JSX.Element {
     if (elNode) {
       // Hanya kartu grup/chat yang bisa diseret; kartu "+N" dan chip `✓ N` tetap klik biasa.
       const id = Number(elNode.dataset.nodeId)
-      if (e.button !== 0 || !Number.isFinite(id) || sasaran.closest('.kan-chip-beres')) return
+      if (
+        e.button !== 0 ||
+        !Number.isFinite(id) ||
+        sasaran.closest('.kan-chip-beres') ||
+        sasaran.closest('.kan-tog')
+      ) {
+        return
+      }
       const kartu = kartuPerId.get(id)
       if (!kartu) return
       batalkanTween()
@@ -298,12 +313,18 @@ export default function Kanvas(): JSX.Element {
           {[...tata.kotak].map(([id, kotak]) => {
             const kartu: Kartu | undefined = kartuPerId.get(id)
             return kartu ? (
-              <KartuNode key={id} kartu={kartu} kotak={kotak} onBukaDaftar={bukaDaftar} />
+              <KartuNode
+                key={id}
+                kartu={kartu}
+                kotak={kotak}
+                onBukaDaftar={bukaDaftar}
+                onLipat={lipatGrup}
+              />
             ) : null
           })}
         </>
       ),
-    [tata, kartuPerId, bukaDaftar]
+    [tata, kartuPerId, bukaDaftar, lipatGrup]
   )
 
   const grupPanel = panel ? nodeSemua?.find((n) => n.id === panel.grupId) : undefined

@@ -19,6 +19,12 @@ export interface Kartu {
   beres: number
   /** Hanya kartu "+N chat lainnya": jumlah chat yang tidak digambar. Null untuk kartu biasa. */
   lainnya: number | null
+  /** Grup yang dilipat: `anak` dikosongkan, isinya ada di `pratinjau` (T-024). */
+  dilipat: boolean
+  /** Isi grup yang dilipat, untuk digambar mini. Kosong kalau tidak dilipat. */
+  pratinjau: Kartu[]
+  /** Jumlah chat di bawah grup yang dilipat (tanpa yang diarsip). */
+  jumlahChat: number
 }
 
 const WARNA_BAKU = '#999999'
@@ -80,7 +86,10 @@ export function bangunPohon(nodeSemua: Node[], sesiSemua: Sesi[]): Kartu[] {
       hitung: n.jenis === 'grup' ? hitungChat(anak) : {},
       aktifTerakhir: sesiIni?.aktif_terakhir ?? null,
       beres: 0,
-      lainnya: null
+      lainnya: null,
+      dilipat: false,
+      pratinjau: [],
+      jumlahChat: 0
     }
     return kartu
   }

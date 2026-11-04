@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-lipat
+**Task:** T-024 (done)
+
+**Yang dikerjakan:**
+- `pohon.ts`: `Kartu` punya `dilipat`, `pratinjau`, `jumlahChat`.
+- `aturan-tampil.ts`: grup berkolom `dilipat` (bukan akar, punya isi) → `anak` kosong, isi masuk `pratinjau`, `jumlahChat` tanpa chat arsip.
+- `tata-letak.ts`: grup dilipat 136 tinggi, lebar min 250. `PratinjauMini.tsx`: SVG pohon mini memakai `susunTataLetak` lagi.
+- `KartuNode.tsx`: tombol ▾/▸ (`kan-tog`) + kotak pratinjau + keterangan. `Kanvas.tsx`: `lipatGrup` menyimpan `dilipat` lewat `node:ubah`; tombol tidak memulai seret node. CSS di `kanvas.css`.
+- Test: 6 baru di `tests/kanvas/aturan-tampil.test.ts`. `lint`, `typecheck`, `test` (226), `build`, `format:check` bersih.
+
+**Keputusan baru:** – (akar tidak bisa dilipat, ikut mockup)
+**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata. Node yang hilang saat dilipat langsung dilepas (tanpa animasi menyusut ke induk seperti mockup). Keterangan "klik 2× untuk masuk" ditunda sampai T-025.
+**Catatan untuk sesi berikutnya:** T-023 (tambah/ganti nama/pindah/arsip) butuh mockup untuk menu & tombol `＋ Chat/Grup` (belum ada di `design/acuan/`); tampilkan ke user dulu sebelum kode.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-seret
 **Task:** T-061 (done), T-066 (baru, todo)
 
