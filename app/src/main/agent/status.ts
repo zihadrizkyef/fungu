@@ -76,6 +76,8 @@ function tentukan(sekarang: StatusChat, kejadian: KejadianAgent): StatusChat {
 
 function petakanEvent(sekarang: StatusChat, event: EventClaude): StatusChat {
   if (event.jenis === 'hasil') return hasilGagal(event.mentah) ? 'kendala' : 'nunggu'
+  // Hanya provider yang melaporkan galat lewat stream-nya (opencode) mengirim `error` ke sini.
+  if (event.jenis === 'error') return 'kendala'
   if (event.jenis === 'kuota') return kuotaHabis(event.mentah) ? 'kendala' : sekarang
   if (EVENT_KERJA.has(event.jenis)) {
     return sekarang === 'butuh_kamu' || sekarang === 'kendala' ? sekarang : 'jalan'

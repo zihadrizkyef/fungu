@@ -15,6 +15,26 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-opencode
+**Task:** T-042 (done)
+
+**Yang dikerjakan:**
+- `agent/opencode/parser.ts`: `parseBarisOpencode` (murni, toleran, hasil bentuk `EventClaude`), `biayaLangkah`.
+- `agent/opencode/adapter.ts`: `AdapterOpencode` (satu proses per giliran, `--session` untuk lanjut, `--` sebelum pesan, simpan ke `event`, isi `engine_session_id`/`model`/`biaya_usd`, `hentikan()`), `susunArgumenOpencode`.
+- `agent/opencode/perintah.ts`: `cariOpencode` (Windows: ambil `.exe` dari shim npm `opencode.cmd`, tanpa shell).
+- `agent/status.ts`: event `error` → `kendala` (hanya opencode yang mengirimnya lewat pemetaan).
+- Test: `tests/agent/opencode/` (parser, adapter, fixture; 18 test baru). `lint`, `typecheck`, `test` (171), `build`, `format:check` bersih.
+- Satu-satunya pemanggilan `opencode` asli: sesi tidak ada (tanpa model, tanpa biaya) → baris `error`, kode keluar 1. Uji asap dengan model dilewati karena memakai login langganan user.
+
+**Keputusan baru:** – (K-19 diperluas: `error` → `kendala`)
+**Belum selesai / lanjut dari:** belum ada pengelola sesi lintas provider (T-063) dan belum ada IPC/UI. Teks bertahap dan izin interaktif opencode butuh mode `serve` (SSE), belum dikerjakan.
+**Catatan untuk sesi berikutnya:**
+- Fixture `step_start`/`text`/`tool_use`/`step_finish` mengikuti ARSITEKTUR.md, bukan rekaman asli; cocokkan saat ada uji asap sungguhan.
+- Alasan `step_finish` selain `tool-calls` dianggap akhir giliran; kalau ada alasan lain yang berarti lanjut, ubah `langkahTerakhir` di parser.
+- `modeIzin` opencode hanya `--auto` (`otomatis`); belum dipetakan dari `sesi.mode_izin`.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-folder
 **Task:** T-035 (done)
 

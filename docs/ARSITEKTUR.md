@@ -205,6 +205,15 @@ opencode serve --port 4096 --hostname 127.0.0.1
 - Kirim pesan: `POST /session/:id/message` (tunggu) atau `POST /session/:id/prompt_async` (204, tanpa tunggu).
 - Jawab izin: `POST /session/:id/permissions/:permissionID`. Hentikan: `POST /session/:id/abort`.
 
+### Adapter `cli_opencode` (kode)
+
+`app/src/main/agent/opencode/` (pilihan: `run --format json`, bukan `serve`; teks bertahap dan izin interaktif lewat server menyusul bila perlu):
+- `parser.ts`: `parseBarisOpencode` (murni, hasilnya `EventClaude` yang sama dengan parser Claude supaya `petakanStatus` dipakai bersama) dan `biayaLangkah`. Pemetaan: `step_start` dan `step_finish` berhenti `tool-calls` → `sistem`; `text` → `teks`; `reasoning` → `thinking`; `tool_use` → `tool_use` (hasil tool ada di baris yang sama); `step_finish` dengan alasan lain (`stop`) → `hasil`; `error` → `error`; sisanya `lain`.
+- `adapter.ts`: `AdapterOpencode` = **satu proses per giliran**. Pesan lewat argumen (`run --format json [--session <id>] [--model p/m] [--auto] -- <pesan>`; `--` diuji: pesan berawalan `-` aman), stdin langsung ditutup. Giliran berikutnya = adapter baru dengan `lanjutDari` = `sesi.engine_session_id`. Mengisi `engine_session_id` (dari `sessionID`), `model`, `biaya_usd` (jumlah `cost` tiap `step_finish`), dan status lewat `terapkanStatus`. `hentikan()` memakai `bunuhPohonAsli`.
+- `perintah.ts`: `cariOpencode`. Di Windows `opencode` adalah shim `opencode.cmd` yang tidak bisa di-spawn tanpa shell, dan memakai shell membuat pesan user ditafsirkan shell. Jadi dicari `.exe` yang dipanggil shim itu.
+- Galat nyata (diuji di mesin dev, sesi tidak ada): satu baris `{"type":"error","sessionID":"","error":{"type":"unknown","message":"…"}}`, proses keluar kode 1.
+- Belum ada pengelola sesi untuk opencode (`PengelolaSesi` masih khusus Claude) dan uji asap dengan model sungguhan dilewati (memakai login langganan/biaya user).
+
 ### commandcode
 
 Diverifikasi di mesin dev: `commandcode v1.47.0` (help-nya menyebut dirinya `cmd`).

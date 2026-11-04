@@ -82,7 +82,8 @@
 |---|---|---|---|---|---|---|
 | T-040 | Layar pengaturan provider + simpan kunci ke Credential Manager | todo | T-013 | app/src/renderer/pengaturan/, app/src/main/rahasia/ | | |
 | T-041 | Loop agent bawaan untuk `openai_compat` (tool baca/tulis/jalankan + izin) | todo | T-040, T-033 | app/src/main/agent/openai/ | | |
-| T-042 | Adapter opencode | todo | T-008, T-030 | app/src/main/agent/opencode/ | | |
+| T-042 | Adapter opencode | done | T-008, T-030 | app/src/main/agent/opencode/ | S-2026-11-04-claude-opencode · 2026-11-04 | `opencode/parser.ts` (murni) + `adapter.ts` (`AdapterOpencode`, satu proses per giliran, `--session` untuk lanjut) + `perintah.ts` (cari `.exe` di balik shim `.cmd`). Status lewat `petakanStatus` bersama; `error` → `kendala` (K-19). 18 test baru dengan fixture + proses palsu. Uji asap model asli dilewati; cuma galat nyata (sesi tidak ada) yang diambil. Belum dipasang ke pengelola/IPC |
+| T-063 | Pengelola sesi lintas provider: `PengelolaSesi` memilih `AdapterClaude` atau `AdapterOpencode` menurut `provider.jenis` | todo | T-042, T-034 | app/src/main/agent/pengelola-sesi.ts | | |
 | T-043 | Adapter commandcode | todo | T-008, T-030 | app/src/main/agent/commandcode/ | | |
 
 ## M5 · Kenyamanan

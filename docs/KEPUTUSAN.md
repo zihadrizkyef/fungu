@@ -153,6 +153,7 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - `rate_limit_event` berstatus `rejected` → `kendala`; status lain tidak mengubah apa-apa.
   - Proses keluar kode ≠ 0, kena sinyal, atau gagal spawn → `kendala`. Keluar normal saat masih `jalan`/`butuh_kamu` → `nunggu`.
   - `butuh_kamu` bertahan sampai izin dijawab, `result`, atau proses berhenti. `kendala` bertahan sampai pesan user baru atau `result` sukses.
+  - Event `error` yang lewat pemetaan (hanya opencode, yang melaporkan galat lewat stream-nya) → `kendala`. Baris rusak dan galat proses yang disimpan adapter tidak lewat pemetaan.
   - Hanya event `stream`, `teks`, `thinking`, `tool_use`, `tool_result` yang menghidupkan `jalan`. Event `sistem` (mis. `post_turn_summary` setelah `result`), baris rusak, dan `lain` tidak mengubah status.
 
 ### K-20
