@@ -186,4 +186,45 @@ describe('AdapterClaude', () => {
     expect(JSON.parse(ev[0]!.isi)).toEqual({ galat: 'spawn claude ENOENT' })
     expect(keluar).toEqual([{ kode: null, sinyal: null, galat: 'spawn claude ENOENT' }])
   })
+  describe('status chat ikut berubah', () => {
+    const status = () => sesiRepo.ambilSesi(node)?.status
+
+    it('kirimPesan → jalan, result → nunggu (K-11)', async () => {
+      const a = buat()
+      a.kirimPesan('halo')
+      expect(status()).toBe('jalan')
+      palsu.stdout.write(ndjson('init', 'teks'))
+      await new Promise((r) => setImmediate(r))
+      expect(status()).toBe('jalan')
+      palsu.stdout.write(ndjson('hasil'))
+      palsu.tutup()
+      await a.tamat
+      expect(status()).toBe('nunggu')
+    })
+
+    it('proses mati kode ≠ 0 → kendala', async () => {
+      const a = buat()
+      a.kirimPesan('halo')
+      palsu.tutup(1)
+      await a.tamat
+      expect(status()).toBe('kendala')
+    })
+
+    it('gagal spawn → kendala', async () => {
+      const a = buat()
+      a.kirimPesan('halo')
+      palsu.emit('error', new Error('spawn claude ENOENT'))
+      await a.tamat
+      expect(status()).toBe('kendala')
+    })
+
+    it('chat beres tidak diubah agent', async () => {
+      sesiRepo.ubahStatus(node, 'beres')
+      const a = buat()
+      palsu.stdout.write(ndjson('teks', 'hasil'))
+      palsu.tutup()
+      await a.tamat
+      expect(status()).toBe('beres')
+    })
+  })
 })

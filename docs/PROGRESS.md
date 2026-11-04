@@ -15,6 +15,25 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-status
+**Task:** T-031 (done)
+
+**Yang dikerjakan:**
+- `agent/status.ts`: `petakanStatus(sekarang, kejadian)` murni, mengembalikan status baru atau `null`. Kejadian: `event`, `pesan_user`, `izin_diminta`, `izin_dijawab`, `keluar`.
+- `agent/perubahan-status.ts`: `terapkanStatus(nodeId, kejadian)` membaca sesi, memetakan, menyimpan lewat `ubahStatus` (mengisi `aktif_terakhir`), lalu mengumumkan. `padaStatusBerubah(fn)` mengembalikan fungsi berhenti.
+- `claude/adapter.ts`: memanggil `terapkanStatus` di `kirimPesan`, tiap event, dan `akhiri` (proses keluar).
+- Test: `tests/agent/status.test.ts` (satu cek per baris tabel + DB/pemancar) dan 4 test status di `adapter.test.ts`. `lint`, `typecheck`, `test` (121), `build`, `format:check` bersih.
+
+**Keputusan baru:** K-19
+**Belum selesai / lanjut dari:** pemancar `padaStatusBerubah` belum dipakai siapa pun; belum ada pengelola sesi yang membuat `AdapterClaude`.
+**Catatan untuk sesi berikutnya:**
+- T-050 (notifikasi): `padaStatusBerubah` lalu saring `ke === 'butuh_kamu' | 'kendala'`.
+- T-033 (izin): panggil `terapkanStatus(nodeId, { tipe: 'izin_diminta' })` dan `izin_dijawab`.
+- T-034: bila proses di-kill user, kirim `keluar` dengan kode/galat yang sesuai agar tidak jadi `kendala`.
+- Renderer belum diberi tahu saat status berubah (IPC push belum ada).
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-adapter
 **Task:** T-030 (done)
 

@@ -3,6 +3,7 @@ import type { Readable, Writable } from 'node:stream'
 import type { EventChat } from '@shared/tipe'
 import { tambahEvent } from '../../db/event-repo'
 import { ubahSesi } from '../../db/sesi-repo'
+import { terapkanStatus } from '../perubahan-status'
 import { PemecahBaris, parseBaris, type EventClaude } from './parser'
 
 /** Bagian proses anak yang dipakai adapter. Test memberi versi palsu. */
@@ -67,7 +68,7 @@ const potong = (s: string): string => (s.length > BATAS_TEKS ? `${s.slice(0, BAT
 /**
  * Satu proses `claude` yang hidup untuk satu chat. Membaca stream-json baris demi baris,
  * menyimpan event ke tabel `event`, dan mencatat `session_id`/model ke `sesi`.
- * Pemetaan event → status chat bukan di sini (T-031).
+ * Status chat ikut diperbarui lewat `terapkanStatus` (pemetaan murni di `agent/status.ts`).
  */
 export class AdapterClaude {
   private readonly proses: ProsesAnak
@@ -114,6 +115,7 @@ export class AdapterClaude {
   kirimPesan(isi: string): void {
     const baris = barisPesanUser(isi)
     this.simpan('pesan_user', baris, null)
+    terapkanStatus(this.opsi.nodeId, { tipe: 'pesan_user' })
     this.proses.stdin.write(`${baris}\n`)
   }
 
@@ -140,6 +142,7 @@ export class AdapterClaude {
       if (event.model) ubah.model = event.model
       ubahSesi(this.opsi.nodeId, ubah)
     }
+    terapkanStatus(this.opsi.nodeId, { tipe: 'event', event })
     this.opsi.onEvent?.(event, tersimpan)
   }
 
@@ -154,6 +157,7 @@ export class AdapterClaude {
   private akhiri(kode: number | null, sinyal: string | null, galat: string | null): void {
     if (this.selesai) return
     this.selesai = true
+    terapkanStatus(this.opsi.nodeId, { tipe: 'keluar', kode, galat })
     this.opsi.onKeluar?.({ kode, sinyal, galat })
   }
 }

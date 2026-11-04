@@ -142,3 +142,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - `node-repo.arsipkanBeresLama` mengarsipkan chat `beres` dengan `aktif_terakhir` lebih tua dari 7 hari (tepat 7 hari belum). Chat beres tanpa `aktif_terakhir` tidak disentuh. Dijalankan saat app mulai dan tiap jam.
   - `node-repo.pulihkanDariArsip` (kanal `node:pulihkan`): `diarsip` dikosongkan; chat berstatus `beres` jadi `nunggu` dengan jam baru, supaya tidak diarsip lagi dan muncul di kanvas (K-16 "pulihkan ke kanvas"). Status lain tidak diubah.
   - Tidak ada perubahan skema atau migrasi.
+
+### K-19
+**Aturan pemetaan event → status chat** · 2026-11-04 · Berlaku
+- **Kenapa:** tabel status di ARSITEKTUR.md belum menjawab beberapa kasus tepi. Dipilih yang paling aman tanpa melanggar K-11.
+- **Akibatnya** (`agent/status.ts`):
+  - Pesan user → `jalan` dari status apa pun, termasuk `beres` (chat dibuka lagi).
+  - `beres` tidak pernah diubah agent (K-11).
+  - `result` sukses → `nunggu`; `result` dengan `is_error` atau subtype `error_*` → `kendala`.
+  - `rate_limit_event` berstatus `rejected` → `kendala`; status lain tidak mengubah apa-apa.
+  - Proses keluar kode ≠ 0, kena sinyal, atau gagal spawn → `kendala`. Keluar normal saat masih `jalan`/`butuh_kamu` → `nunggu`.
+  - `butuh_kamu` bertahan sampai izin dijawab, `result`, atau proses berhenti. `kendala` bertahan sampai pesan user baru atau `result` sukses.
+  - Hanya event `stream`, `teks`, `thinking`, `tool_use`, `tool_result` yang menghidupkan `jalan`. Event `sistem` (mis. `post_turn_summary` setelah `result`), baris rusak, dan `lain` tidak mengubah status.

@@ -84,7 +84,7 @@ Diverifikasi di mesin dev: `claude 2.1.314` (Claude Code). Tiga hal yang tadinya
 - Jenis `event.jenis`: `sistem`, `stream`, `teks`, `thinking`, `tool_use`, `tool_result`, `pesan_user`, `hasil`, `kuota`, `error`, `lain`. Satu baris `assistant` = satu event (jenis `tool_use` bila ada blok tool, lalu `teks`, lalu `thinking`); `isi` selalu objek mentah utuh.
 - Delta `stream_event` **tidak disimpan** (ribuan baris per jawaban); `onEvent` tetap menerimanya untuk teks bertahap di UI. Nyalakan dengan `simpanStream`.
 - Baris rusak, kode keluar bukan 0, dan gagal spawn disimpan sebagai event `error`.
-- Adapter hanya mengisi `sesi.engine_session_id` dan `sesi.model`. Status, biaya, `--resume`, dan penghentian adalah T-031, T-051, T-034.
+- Adapter mengisi `sesi.engine_session_id`, `sesi.model`, dan `sesi.status` (lewat `agent/perubahan-status.ts`, aturan di K-19). Biaya, `--resume`, dan penghentian adalah T-051, T-034.
 
 ### Event yang dibaca
 
@@ -125,6 +125,8 @@ Hook lain, seperti `Notification` dan `Stop`, bisa dipakai sebagai sinyal status
 | `nunggu` | Giliran agent selesai (`result`) dan sekarang giliran user, atau chat baru dibuat |
 | `beres` | User menandai chat selesai |
 | `kendala` | Error, kuota habis, atau proses mati tidak normal |
+
+Pemetaan ada di `app/src/main/agent/status.ts` (fungsi murni `petakanStatus`); rincian kasus tepi di K-19. `terapkanStatus` menyimpan hasilnya, dan `padaStatusBerubah` memberi tahu bagian lain (notifikasi T-050, kanvas).
 
 Status grup **tidak disimpan**. Status grup dihitung dari semua chat di bawahnya (view `grup_status`).
 
