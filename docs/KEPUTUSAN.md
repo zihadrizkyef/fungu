@@ -107,3 +107,18 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - API-nya sinkron seperti `better-sqlite3` (`DatabaseSync`), jadi pemakaian di repo hampir sama.
   - Kode DB harus tetap jalan di Node biasa untuk test (`node:sqlite` juga ada di Node 24).
   - Kalau nanti butuh fitur yang tidak ada di `node:sqlite`, keputusan ini dibuka lagi.
+
+### K-16
+**Kanvas hanya menggambar chat yang masih hidup** · 2026-11-04 · Berlaku (disetujui user lewat mockup T-057)
+- **Kenapa:** chat akan terus bertambah sampai ribuan. Kalau semua digambar, kanvas jadi berat dan tidak terbaca. Jumlah node di kanvas harus mengikuti pekerjaan yang masih aktif, bukan seluruh riwayat.
+- **Akibatnya:**
+  - Chat `beres` **tidak digambar secara default**. Grup menampilkan chip `✓ N` (jumlah beres langsung di grup itu). Tombol "Tampilkan yang beres" menggantikan "Sembunyikan yang beres".
+  - **Arsip otomatis:** chat yang sudah `beres` lebih dari **7 hari** diberi `node.diarsip`. Arsip tidak pernah dimuat ke kanvas.
+  - **Batas per grup:** kanvas menggambar paling banyak **8 chat** per grup. Urutannya `butuh_kamu` → `kendala` → `jalan` → `nunggu`, lalu yang terakhir bergerak.
+  - Sisanya jadi satu kartu **"+N chat lainnya"**. Kartu ini membuka panel daftar, **tidak memperluas kanvas**, berapa pun jumlahnya.
+  - **Panel "Semua chat di grup"** punya tab Aktif / Beres / Arsip, bisa disaring, dan Aktif/Arsip dimuat 30 per halaman.
+  - **Cari cepat (Ctrl K)** mencari di semua chat, termasuk arsip. Chat dari arsip bisa dipulihkan ke kanvas.
+  - Angka 7 hari dan 8 chat adalah nilai awal. Nanti bisa dijadikan pengaturan.
+  - Query kanvas hanya mengambil node yang belum diarsip. Daftar arsip diambil per halaman.
+  - Sesuai K-11, tidak ada yang otomatis jadi `beres`. Arsip otomatis hanya berlaku untuk chat yang sudah ditandai beres oleh user.
+  - Acuan visual: `design/acuan/Fungu Chat Menumpuk.html`.

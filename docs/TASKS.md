@@ -15,7 +15,6 @@
 
 ## Sedang dikerjakan
 
-- **T-057** · Mockup kanvas saat chat sudah banyak · S-2026-11-04-zcode-skala · 2026-11-04 · Area: `design/acuan/`
 
 ---
 
@@ -34,7 +33,7 @@
 | T-007 | Konfirmasi arti status `nunggu` vs `beres` ke user | done | – | docs/KEPUTUSAN.md | S-2026-11-03-zcode-riset · 2026-11-03 | User memilih usulan K-11: agent selesai → `nunggu`, `beres` hanya kalau user menandai. K-11 sekarang Berlaku |
 | T-008 | Riset format output terstruktur opencode & commandcode | done | – | docs/ARSITEKTUR.md | S-2026-11-03-zcode-riset · 2026-11-03 | opencode v2.0.18: `run --format json` NDJSON + `serve`/SSE. commandcode v1.47.0: `-p --output-format json` NDJSON (butuh login). Detail di ARSITEKTUR.md#provider-lain |
 | T-009 | Verifikasi opsi CLI Claude yang ditandai ⚠️ (`claude --help`, docs resmi) | done | – | docs/ARSITEKTUR.md | S-2026-11-03-zcode-riset · 2026-11-03 | claude 2.1.314: `--input-format stream-json` ada (dites langsung), `--forward-subagent-text` untuk teks subagent, hook `PermissionRequest` ada. Semua ⚠️ dihapus |
-| T-057 | Mockup kanvas saat chat sudah banyak (skala besar) | doing | T-004 | design/acuan/ | S-2026-11-04-zcode-skala · 2026-11-04 | |
+| T-057 | Mockup kanvas saat chat sudah banyak (skala besar) | done | T-004 | design/acuan/ | S-2026-11-04-claude-skala · 2026-11-04 (ambil alih dari zcode-skala) | `design/acuan/Fungu Chat Menumpuk.html` disetujui user. K-16. Implementasi di T-058..T-060 |
 
 ## M1 · Fondasi aplikasi
 
@@ -58,7 +57,10 @@
 | T-023 | Tambah, ganti nama, pindah, arsip node (grup & chat) | todo | T-020 | app/src/renderer/kanvas/, app/src/main/db/ | | |
 | T-024 | Lipat/buka grup + pratinjau mini | todo | T-020 | app/src/renderer/kanvas/ | | |
 | T-025 | Masuk ke grup (klik 2×) + breadcrumb | todo | T-022 | app/src/renderer/ | | |
-| T-026 | Filter: Fokus hari ini, Sembunyikan yang beres, tombol "butuh kamu" | todo | T-020 | app/src/renderer/ | | |
+| T-026 | Filter: Fokus hari ini, Tampilkan yang beres (default mati, K-16), tombol "butuh kamu" | todo | T-020 | app/src/renderer/ | | |
+| T-058 | Aturan tampil K-16: beres tidak digambar + chip `✓ N`, batas 8 chat per grup, kartu "+N chat lainnya" | todo | T-020 | app/src/renderer/kanvas/ | | |
+| T-059 | Panel "Semua chat di grup": tab Aktif/Beres/Arsip, saring, 30 per halaman (IPC daftar berhalaman) | todo | T-058, T-013 | app/src/renderer/, app/src/main/ipc/, app/src/main/db/ | | |
+| T-060 | Arsip otomatis: chat beres > 7 hari diberi `diarsip`, pulihkan dari arsip. Tentukan sumber waktu beres (`aktif_terakhir` atau kolom baru) | todo | T-012 | app/src/main/db/ | | |
 | T-027 | Mode gelap/terang | todo | T-020 | app/src/renderer/tema/ | | |
 
 ## M3 · Agent Claude
@@ -87,4 +89,4 @@
 |---|---|---|---|---|---|---|
 | T-050 | Notifikasi Windows saat ada chat "butuh kamu" atau "ada kendala" | todo | T-031 | app/src/main/notif/ | | |
 | T-051 | Tampilan biaya dan kuota Claude | todo | T-030 | app/src/renderer/ | | |
-| T-052 | Pencarian node dan isi chat | todo | T-023 | app/src/renderer/, app/src/main/db/ | | |
+| T-052 | Pencarian node dan isi chat (Ctrl K, termasuk arsip, K-16) | todo | T-023 | app/src/renderer/, app/src/main/db/ | | |

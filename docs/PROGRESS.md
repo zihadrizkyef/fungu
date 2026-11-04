@@ -15,6 +15,27 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-skala
+**Task:** T-057 (done, diambil alih dari S-2026-11-04-zcode-skala atas izin user)
+
+**Yang dikerjakan:**
+- Mockup baru `design/acuan/Fungu Chat Menumpuk.html` (turunan dari `Fungu Node Tree.html`, ±1.100 chat contoh):
+  - chat beres tidak digambar, dan grup menampilkan chip `✓ N`;
+  - batas 8 chat per grup, sisanya jadi kartu "+N chat lainnya" yang membuka panel daftar, bukan memperluas kanvas;
+  - panel "Semua chat di grup" dengan tab Aktif / Beres / Arsip, saring, dan 30 per halaman;
+  - cari cepat Ctrl K, termasuk arsip, dengan tombol "Pulihkan ke kanvas";
+  - Tweaks untuk batas per grup, lama sebelum diarsip, dan tombol uji "+1.000 chat aktif".
+- Diuji di browser pane: dengan 2.143 chat, kanvas tetap menggambar 16 chat. Konsol bersih.
+- `design/README.md`: mockup terdaftar sebagai acuan. `docs/KEPUTUSAN.md`: K-16. `docs/TASKS.md`: T-057 done, task baru T-058 sampai T-060, T-026 dan T-052 disesuaikan.
+
+**Keputusan baru:** K-16 (kanvas hanya menggambar chat yang masih hidup)
+**Belum selesai / lanjut dari:** implementasi di T-058 (aturan tampil), T-059 (panel daftar), dan T-060 (arsip otomatis).
+**Catatan untuk sesi berikutnya:**
+- Untuk T-060, `sesi` belum punya waktu kapan chat jadi beres. Pilih antara memakai `aktif_terakhir` atau menambah kolom baru, lalu perbarui `schema.sql` dan ARSITEKTUR.md dalam perubahan yang sama.
+- Hitungan badge grup (`grup_status`) sudah mengabaikan node yang diarsip, jadi sejalan dengan K-16.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-zcode-kanvas
 **Task:** T-020 (done)
 
