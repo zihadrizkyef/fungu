@@ -13,6 +13,12 @@ export interface Kartu {
   warna: string
   /** Jumlah chat per status di bawah grup; kosong untuk chat. */
   hitung: Partial<Record<StatusChat, number>>
+  /** Waktu sesi terakhir bergerak; dipakai mengurutkan chat (K-16). */
+  aktifTerakhir: string | null
+  /** Jumlah chat `beres` langsung di grup ini yang tidak digambar (chip `✓ N`, K-16). */
+  beres: number
+  /** Hanya kartu "+N chat lainnya": jumlah chat yang tidak digambar. Null untuk kartu biasa. */
+  lainnya: number | null
 }
 
 const WARNA_BAKU = '#999999'
@@ -71,7 +77,10 @@ export function bangunPohon(nodeSemua: Node[], sesiSemua: Sesi[]): Kartu[] {
       status: sesiIni?.status ?? null,
       ringkasan: sesiIni?.ringkasan ?? null,
       warna: n.warna ?? warnaInduk(n.parent_id),
-      hitung: n.jenis === 'grup' ? hitungChat(anak) : {}
+      hitung: n.jenis === 'grup' ? hitungChat(anak) : {},
+      aktifTerakhir: sesiIni?.aktif_terakhir ?? null,
+      beres: 0,
+      lainnya: null
     }
     return kartu
   }

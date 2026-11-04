@@ -59,7 +59,7 @@
 | T-024 | Lipat/buka grup + pratinjau mini | todo | T-020 | app/src/renderer/kanvas/ | | |
 | T-025 | Masuk ke grup (klik 2×) + breadcrumb | todo | T-022 | app/src/renderer/ | | |
 | T-026 | Filter: Fokus hari ini, Tampilkan yang beres (default mati, K-16), tombol "butuh kamu" | todo | T-020 | app/src/renderer/ | | |
-| T-058 | Aturan tampil K-16: beres tidak digambar + chip `✓ N`, batas 8 chat per grup, kartu "+N chat lainnya" | todo | T-020 | app/src/renderer/kanvas/ | | |
+| T-058 | Aturan tampil K-16: beres tidak digambar + chip `✓ N`, batas 8 chat per grup, kartu "+N chat lainnya" | done | T-020 | app/src/renderer/kanvas/ | S-2026-11-04-claude-k16 · 2026-11-04 | `kanvas/aturan-tampil.ts` (fungsi murni `terapkanAturanTampil`): beres & diarsip tidak digambar, chip `✓ N`, batas 8, kartu "+N chat lainnya". 12 test baru. Chip dan kartu "+N" belum bisa diklik (menunggu T-059). Belum dilihat di jendela nyata |
 | T-059 | Panel "Semua chat di grup": tab Aktif/Beres/Arsip, saring, 30 per halaman (IPC daftar berhalaman) | todo | T-058, T-013 | app/src/renderer/, app/src/main/ipc/, app/src/main/db/ | | |
 | T-060 | Arsip otomatis: chat beres > 7 hari diberi `diarsip`, pulihkan dari arsip. Tentukan sumber waktu beres (`aktif_terakhir` atau kolom baru) | todo | T-012 | app/src/main/db/ | | |
 | T-027 | Mode gelap/terang | todo | T-020 | app/src/renderer/tema/ | | |

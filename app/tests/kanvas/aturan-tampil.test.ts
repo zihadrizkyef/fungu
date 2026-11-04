@@ -1,0 +1,172 @@
+/** Uji aturan tampil K-16: beres disembunyikan, batas per grup, kartu "+N lainnya". */
+import { describe, expect, it } from 'vitest'
+import type { Node, Sesi, StatusChat } from '@shared/tipe'
+import { BATAS_CHAT, terapkanAturanTampil } from '../../src/renderer/kanvas/aturan-tampil'
+import { bangunPohon } from '../../src/renderer/kanvas/pohon'
+import { susunTataLetak, ukuranKartu } from '../../src/renderer/kanvas/tata-letak'
+
+let seq = 1
+
+function buatNode(parsial: Partial<Node> & Pick<Node, 'nama'>): Node {
+  return {
+    id: seq++,
+    parent_id: null,
+    jenis: 'grup',
+    ikon: null,
+    warna: null,
+    folder_kerja: null,
+    bintang: 0,
+    dilipat: 0,
+    urutan: 0,
+    geser_x: 0,
+    geser_y: 0,
+    dibuat: '2026-11-04',
+    diarsip: null,
+    ...parsial
+  }
+}
+
+function buatSesi(nodeId: number, status: StatusChat, aktif: string | null = null): Sesi {
+  return {
+    node_id: nodeId,
+    provider_id: 1,
+    model: null,
+    status,
+    mode_izin: 'tanya_dulu',
+    engine_session_id: null,
+    worktree: null,
+    ringkasan: null,
+    biaya_usd: 0,
+    aktif_terakhir: aktif
+  }
+}
+
+/** Grup dengan chat berstatus tertentu; kembalikan kartu grup hasil aturan. */
+function grupDengan(
+  status: Array<[StatusChat, string?]>,
+  opsi?: Parameters<typeof terapkanAturanTampil>[1]
+) {
+  const grup = buatNode({ nama: 'Grup dengan nama yang cukup panjang' })
+  const chats = status.map((_, i) =>
+    buatNode({ parent_id: grup.id, jenis: 'chat', nama: `c${i}`, urutan: i })
+  )
+  const sesi = status.map(([s, t], i) => buatSesi(chats[i].id, s, t ?? null))
+  return terapkanAturanTampil(bangunPohon([grup, ...chats], sesi), opsi)[0]
+}
+
+describe('terapkanAturanTampil', () => {
+  it('chat beres tidak digambar dan dihitung di chip grupnya', () => {
+    const g = grupDengan([['jalan'], ['beres'], ['beres'], ['nunggu']])
+    expect(g.anak.map((k) => k.status)).toEqual(['jalan', 'nunggu'])
+    expect(g.beres).toBe(2)
+  })
+
+  it('tampilkanBeres menggambar yang beres dan mematikan chip', () => {
+    const g = grupDengan([['jalan'], ['beres']], { tampilkanBeres: true })
+    expect(g.anak).toHaveLength(2)
+    expect(g.beres).toBe(0)
+  })
+
+  it('node yang diarsip tidak digambar', () => {
+    const grup = buatNode({ nama: 'Grup dengan nama yang cukup panjang' })
+    const c = buatNode({ parent_id: grup.id, jenis: 'chat', nama: 'lama', diarsip: '2026-10-01' })
+    const hasil = terapkanAturanTampil(bangunPohon([grup, c], [buatSesi(c.id, 'beres')]))
+    expect(hasil[0].anak).toEqual([])
+    expect(hasil[0].beres).toBe(0)
+  })
+
+  it('maksimal 8 chat per grup, sisanya jadi satu kartu "+N lainnya"', () => {
+    const g = grupDengan(Array.from({ length: 13 }, () => ['nunggu'] as [StatusChat]))
+    expect(BATAS_CHAT).toBe(8)
+    expect(g.anak).toHaveLength(9)
+    const lain = g.anak[8]
+    expect(lain.lainnya).toBe(5)
+    expect(g.anak.slice(0, 8).every((k) => k.lainnya === null)).toBe(true)
+  })
+
+  it('tepat 8 chat tidak menghasilkan kartu lainnya', () => {
+    const g = grupDengan(Array.from({ length: 8 }, () => ['jalan'] as [StatusChat]))
+    expect(g.anak).toHaveLength(8)
+    expect(g.anak.some((k) => k.lainnya !== null)).toBe(false)
+  })
+
+  it('beres tidak ikut menghitung batas', () => {
+    const status: Array<[StatusChat]> = [
+      ...Array.from({ length: 8 }, () => ['jalan'] as [StatusChat]),
+      ['beres'],
+      ['beres']
+    ]
+    const g = grupDengan(status)
+    expect(g.anak).toHaveLength(8)
+    expect(g.beres).toBe(2)
+  })
+
+  it('urutan: butuh_kamu → kendala → jalan → nunggu, lalu yang terakhir bergerak', () => {
+    const g = grupDengan([
+      ['nunggu', '2026-11-04T10:00'],
+      ['jalan', '2026-11-04T09:00'],
+      ['jalan', '2026-11-04T11:00'],
+      ['kendala'],
+      ['butuh_kamu']
+    ])
+    expect(g.anak.map((k) => [k.status, k.aktifTerakhir])).toEqual([
+      ['butuh_kamu', null],
+      ['kendala', null],
+      ['jalan', '2026-11-04T11:00'],
+      ['jalan', '2026-11-04T09:00'],
+      ['nunggu', '2026-11-04T10:00']
+    ])
+  })
+
+  it('yang terpotong adalah chat paling tidak penting', () => {
+    const status: Array<[StatusChat]> = [
+      ...Array.from({ length: 8 }, () => ['nunggu'] as [StatusChat]),
+      ['butuh_kamu']
+    ]
+    const g = grupDengan(status)
+    expect(g.anak[0].status).toBe('butuh_kamu')
+    expect(g.anak[8].lainnya).toBe(1)
+  })
+
+  it('grup anak tetap digambar, di depan chat, dan dihitung batasnya sendiri', () => {
+    const luar = buatNode({ nama: 'Luar' })
+    const chat = buatNode({ parent_id: luar.id, jenis: 'chat', nama: 'C', urutan: 0 })
+    const dalam = buatNode({ parent_id: luar.id, nama: 'Dalam', urutan: 1 })
+    const dalamChat = buatNode({ parent_id: dalam.id, jenis: 'chat', nama: 'D' })
+    const hasil = terapkanAturanTampil(
+      bangunPohon(
+        [luar, chat, dalam, dalamChat],
+        [buatSesi(chat.id, 'jalan'), buatSesi(dalamChat.id, 'beres')]
+      )
+    )
+    expect(hasil[0].anak.map((k) => k.node.nama)).toEqual(['Dalam', 'C'])
+    expect(hasil[0].anak[0].beres).toBe(1)
+    expect(hasil[0].hitung).toEqual({ jalan: 1, beres: 1 })
+  })
+
+  it('tidak mengubah hutan asli', () => {
+    const grup = buatNode({ nama: 'Grup dengan nama yang cukup panjang' })
+    const c = buatNode({ parent_id: grup.id, jenis: 'chat', nama: 'c' })
+    const hutan = bangunPohon([grup, c], [buatSesi(c.id, 'beres')])
+    terapkanAturanTampil(hutan)
+    expect(hutan[0].anak).toHaveLength(1)
+    expect(hutan[0].beres).toBe(0)
+  })
+})
+
+describe('tata letak dengan kartu lainnya & chip', () => {
+  it('kartu lainnya berukuran 270×44 dan tersambung ke grupnya', () => {
+    const g = grupDengan(Array.from({ length: 10 }, () => ['jalan'] as [StatusChat]))
+    const tata = susunTataLetak([g])
+    const lain = g.anak[8]
+    expect(ukuranKartu(lain)).toEqual({ w: 270, h: 44 })
+    expect(tata.kotak.has(lain.node.id)).toBe(true)
+    expect(tata.sambungan).toContainEqual([g.node.id, lain.node.id])
+  })
+
+  it('grup dengan chip beres 50px lebih lebar', () => {
+    const tanpa = grupDengan([['jalan']])
+    const dengan = grupDengan([['jalan'], ['beres']])
+    expect(ukuranKartu(dengan).w - ukuranKartu(tanpa).w).toBe(50)
+  })
+})

@@ -19,6 +19,15 @@ export function KartuNode({ kartu, kotak }: Props): JSX.Element {
     '--c': warna
   } as CSSProperties
 
+  if (kartu.lainnya !== null) {
+    // Panel daftar lengkap menyusul di T-059; sementara kartu ini belum membuka apa-apa.
+    return (
+      <div className="kan-node kan-lainnya" style={gaya} title="Daftar lengkap menyusul">
+        ＋ {kartu.lainnya.toLocaleString('id-ID')} chat lainnya
+      </div>
+    )
+  }
+
   if (node.jenis === 'chat') {
     const status = kartu.status ?? 'nunggu'
     return (
@@ -45,6 +54,12 @@ export function KartuNode({ kartu, kotak }: Props): JSX.Element {
             </b>
           ))}
         </span>
+        {kartu.beres > 0 && (
+          // Klik belum membuka daftar beres; itu bagian T-059.
+          <span className="kan-chip-beres" title="Chat yang sudah beres, tidak digambar di kanvas">
+            ✓ {kartu.beres}
+          </span>
+        )}
       </div>
     </div>
   )

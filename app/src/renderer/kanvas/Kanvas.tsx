@@ -4,6 +4,7 @@ import { campurKamera, DURASI_MS, easeInOut, kemajuan, samaKamera } from './anim
 import { GarisSambung } from './GarisSambung'
 import { geser, terapkanRoda, type Kamera } from './gestur'
 import { KartuNode } from './KartuNode'
+import { terapkanAturanTampil } from './aturan-tampil'
 import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
 import { susunTataLetak, type TataLetak } from './tata-letak'
 import './kanvas.css'
@@ -93,7 +94,7 @@ export default function Kanvas(): JSX.Element {
   }, [])
 
   const hutan = useMemo(
-    () => (nodeSemua ? bangunPohon(nodeSemua, sesiSemua) : []),
+    () => (nodeSemua ? terapkanAturanTampil(bangunPohon(nodeSemua, sesiSemua)) : []),
     [nodeSemua, sesiSemua]
   )
   const tata = useMemo(() => (nodeSemua ? susunTataLetak(hutan) : null), [nodeSemua, hutan])

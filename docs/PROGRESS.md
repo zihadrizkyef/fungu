@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-k16
+**Task:** T-058 (done)
+
+**Yang dikerjakan:**
+- `kanvas/aturan-tampil.ts` (baru): `terapkanAturanTampil(hutan, {batas, tampilkanBeres})`, fungsi murni. Node diarsip dan chat beres tidak digambar; grup menyimpan `beres` (chip `✓ N`); maksimal 8 chat per grup, urut `butuh_kamu` → `kendala` → `jalan` → `nunggu` lalu `aktif_terakhir` terbaru; sisanya satu kartu "+N chat lainnya" (`Kartu.lainnya`, id node negatif).
+- `pohon.ts`: `Kartu` dapat `aktifTerakhir`, `beres`, `lainnya`. `tata-letak.ts`: kartu lainnya 270×44, grup +50px bila ada chip. `KartuNode.tsx`, `kanvas.css`, `Kanvas.tsx` (memakai aturan) menyesuaikan.
+- Test: `tests/kanvas/aturan-tampil.test.ts` (12). `lint`, `typecheck`, `test` (48), `build`, `format:check` bersih.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** chip `✓ N` dan kartu "+N" belum membuka apa-apa (panel di T-059). Opsi `tampilkanBeres` sudah ada untuk tombol filter T-026. Belum dilihat di jendela Electron nyata.
+**Catatan untuk sesi berikutnya:** `hitung` (badge status grup) tetap dihitung dari semua chat, termasuk yang tidak digambar. Query kanvas masih mengambil semua node; pemfilteran `diarsip` di DB ada di T-060.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-animasi
 **Task:** T-022 (done)
 
