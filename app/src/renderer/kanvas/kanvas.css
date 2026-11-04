@@ -495,3 +495,50 @@
     transition: none;
   }
 }
+
+/* ---------- breadcrumb "masuk ke grup" (T-025) ---------- */
+.kan-crumbs {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 28px);
+  padding: 3px 6px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: default;
+}
+
+.kan-crumbs > span {
+  display: flex;
+  align-items: center;
+}
+
+.kan-crumbs button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kan-crumbs button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.kan-crumbs button:disabled,
+.kan-crumbs > button:only-child {
+  color: var(--ink);
+  font-weight: 700;
+  cursor: default;
+}
+
+.kan-crumb-pisah {
+  color: var(--faint);
+}

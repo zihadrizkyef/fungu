@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-masuk
+**Task:** T-025 (done)
+
+**Yang dikerjakan:** `Kanvas.tsx`: state `tampilId`; klik 2× kartu grup (bukan tombol lipat/chip) memasuki grup, yang jadi akar tampilan (`parent_id` null, `dilipat` 0, warna warisan tetap). Breadcrumb `kan-crumbs` (🍄 Semua › jalur) memakai `masukGrup`. Panel daftar chat ditutup saat pindah. Kamera pas ulang lewat tween. Keterangan "klik 2× untuk masuk" di kartu dilipat. `lint`, `typecheck`, 226 test, `build` bersih.
+
+**Keputusan baru:** – (tombol "Semua" ditambah karena akar bisa lebih dari satu)
+**Belum selesai / lanjut dari:** belum dilihat di jendela nyata; tidak ada test unit (logika di komponen). Mockup membesarkan kartu akar tampilan (58 tinggi) — belum diikuti.
+**Catatan untuk sesi berikutnya:** T-023 butuh mockup menu/rename/pindah/arsip dulu.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-lipat
 **Task:** T-024 (done)
 

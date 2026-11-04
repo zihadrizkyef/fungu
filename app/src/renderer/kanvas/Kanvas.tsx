@@ -146,10 +146,47 @@ export default function Kanvas(): JSX.Element {
     }
   }, [])
 
-  const hutan = useMemo(
-    () => (nodeSemua ? terapkanAturanTampil(bangunPohon(nodeSemua, sesiSemua)) : []),
+  /** Grup yang sedang "dimasuki" (T-025); null = tampilkan semua akar. */
+  const [tampilId, setTampilId] = useState<number | null>(null)
+
+  const hutanPenuh = useMemo(
+    () => (nodeSemua ? bangunPohon(nodeSemua, sesiSemua) : []),
     [nodeSemua, sesiSemua]
   )
+  /** Kartu grup yang dimasuki; null kalau tidak ada (atau sudah hilang/diarsip). */
+  const kartuTampil = useMemo(
+    () =>
+      tampilId === null
+        ? null
+        : (ratakanKartu(hutanPenuh).find((k) => k.node.id === tampilId && !k.node.diarsip) ?? null),
+    [hutanPenuh, tampilId]
+  )
+  const hutan = useMemo(
+    () =>
+      terapkanAturanTampil(
+        // Grup yang dimasuki jadi akar tampilan: tidak bisa dilipat, tanpa induk.
+        kartuTampil
+          ? [{ ...kartuTampil, node: { ...kartuTampil.node, parent_id: null, dilipat: 0 } }]
+          : hutanPenuh
+      ),
+    [hutanPenuh, kartuTampil]
+  )
+  /** Jalur dari akar sampai grup yang dimasuki, untuk breadcrumb. */
+  const jejak = useMemo(() => {
+    const per = new Map((nodeSemua ?? []).map((n) => [n.id, n]))
+    const hasil: Node[] = []
+    for (let i = kartuTampil ? kartuTampil.node.id : null; i !== null;) {
+      const n = per.get(i)
+      if (!n) break
+      hasil.unshift(n)
+      i = n.parent_id
+    }
+    return hasil
+  }, [nodeSemua, kartuTampil])
+  const masukGrup = useCallback((id: number | null): void => {
+    setTampilId(id)
+    setPanel(null)
+  }, [])
   const tataDasar = useMemo(() => (nodeSemua ? susunTataLetak(hutan) : null), [nodeSemua, hutan])
   const kartuPerId = useMemo(() => new Map(ratakanKartu(hutan).map((k) => [k.node.id, k])), [hutan])
   const tata = useMemo(() => {
@@ -183,7 +220,7 @@ export default function Kanvas(): JSX.Element {
       kameraRef.current = kam
       setKamera(kam)
     } else animasikanKamera(kam)
-  }, [kunciUkuran])
+  }, [kunciUkuran, kartuTampil?.node.id])
 
   // Roda/trackpad: harus non-pasif supaya preventDefault menahan zoom halaman Electron.
   useEffect(() => {
@@ -217,7 +254,7 @@ export default function Kanvas(): JSX.Element {
   const saatTekan = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0 && e.button !== 1) return
     const sasaran = e.target as HTMLElement
-    if (sasaran.closest('.kan-legend')) return
+    if (sasaran.closest('.kan-legend, .kan-crumbs')) return
     const elNode = sasaran.closest<HTMLElement>('.kan-node')
     if (elNode) {
       // Hanya kartu grup/chat yang bisa diseret; kartu "+N" dan chip `✓ N` tetap klik biasa.
@@ -297,6 +334,13 @@ export default function Kanvas(): JSX.Element {
     seret.current = null
     setMenyeret(false)
   }
+  /** Klik 2× pada kartu grup: masuk ke grup itu. */
+  const saatKlikDua = (e: MouseEvent<HTMLDivElement>): void => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('.kan-node.kan-grup')
+    if (!el || (e.target as HTMLElement).closest('.kan-tog, .kan-chip-beres')) return
+    const id = Number(el.dataset.nodeId)
+    if (Number.isFinite(id) && id !== kartuTampil?.node.id) masukGrup(id)
+  }
   /** Klik yang menyusul seret node tidak boleh membuka panel dsb. */
   const telanKlikSetelahSeret = (e: MouseEvent<HTMLDivElement>): void => {
     if (!baruSeretNode.current) return
@@ -350,6 +394,7 @@ export default function Kanvas(): JSX.Element {
         onPointerUp={saatLepas}
         onPointerCancel={saatLepas}
         onClickCapture={telanKlikSetelahSeret}
+        onDoubleClick={saatKlikDua}
         style={{
           backgroundSize: `${22 * kamera.k}px ${22 * kamera.k}px`,
           backgroundPosition: `${kamera.x}px ${kamera.y}px`
@@ -378,6 +423,23 @@ export default function Kanvas(): JSX.Element {
               >
                 {isiDunia}
               </div>
+              <nav className="kan-crumbs" aria-label="Lokasi">
+                <button type="button" onClick={() => masukGrup(null)}>
+                  🍄 Semua
+                </button>
+                {jejak.map((n, i) => (
+                  <span key={n.id}>
+                    <span className="kan-crumb-pisah">›</span>
+                    <button
+                      type="button"
+                      disabled={i === jejak.length - 1}
+                      onClick={() => masukGrup(n.id)}
+                    >
+                      {n.ikon ?? '📁'} {n.nama}
+                    </button>
+                  </span>
+                ))}
+              </nav>
               <div className="kan-legend">
                 {URUTAN_LEGEND.map((s) => (
                   <span key={s}>
