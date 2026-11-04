@@ -15,6 +15,25 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-adapter
+**Task:** T-030 (done)
+
+**Yang dikerjakan:**
+- `agent/claude/parser.ts`: `parseBaris`, `PemecahBaris` (murni, toleran baris rusak/tipe asing).
+- `agent/claude/adapter.ts`: `AdapterClaude` (spawn bisa disuntik untuk test), `susunArgumen`, `barisPesanUser`. Menyimpan event ke tabel `event`, mengisi `engine_session_id` + `model` dari `system/init`.
+- Test: `tests/agent/claude/` (parser, adapter, fixture; 28 test baru). `lint`, `typecheck`, `test` (103), `build`, `format:check` bersih.
+- Uji asap dengan `claude` 2.1.314 asli (model haiku, satu pesan "balas ok"): 14 baris NDJSON, semua terurai; selain tipe di ARSITEKTUR juga muncul `system/status` dan `system/post_turn_summary` (masuk jenis `sistem`). Proses keluar kode 0 saat stdin ditutup.
+
+**Keputusan baru:** – (catatan desain: delta `stream_event` tidak disimpan ke DB, lihat ARSITEKTUR.md "Adapter `cli_claude`")
+**Belum selesai / lanjut dari:** adapter belum dipasang ke IPC/pengelola sesi (siapa yang membuat instance, mengirim event ke renderer). Itu bisa digabung ke T-031/T-032.
+**Catatan untuk sesi berikutnya:**
+- T-031: pakai `onEvent` dengan `event.jenis === 'hasil'` → `nunggu`; `onKeluar` dengan kode ≠ 0 → `kendala`. Pakai `ubahStatus` agar `aktif_terakhir` terisi.
+- Biaya sengaja tidak dihitung: belum jelas apakah `total_cost_usd` kumulatif per proses hidup. Cek sebelum memakai `tambahBiaya` (T-051).
+- T-034: `--resume` perlu parameter baru di `susunArgumen`; `tutupInput()` baru menutup stdin, belum ada kill.
+- Tidak ada pesan user yang di-replay CLI, jadi `kirimPesan` menyimpan sendiri event `pesan_user`.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-arsip
 **Task:** T-060 (done)
 

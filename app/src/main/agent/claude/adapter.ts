@@ -1,0 +1,159 @@
+import { spawn } from 'node:child_process'
+import type { Readable, Writable } from 'node:stream'
+import type { EventChat } from '@shared/tipe'
+import { tambahEvent } from '../../db/event-repo'
+import { ubahSesi } from '../../db/sesi-repo'
+import { PemecahBaris, parseBaris, type EventClaude } from './parser'
+
+/** Bagian proses anak yang dipakai adapter. Test memberi versi palsu. */
+export interface ProsesAnak {
+  stdin: Writable
+  stdout: Readable
+  stderr: Readable
+  on(kejadian: 'error', fn: (galat: Error) => void): unknown
+  on(kejadian: 'close', fn: (kode: number | null, sinyal: string | null) => void): unknown
+}
+
+export type FungsiSpawn = (perintah: string, args: string[], opsi: { cwd?: string }) => ProsesAnak
+
+const spawnAsli: FungsiSpawn = (perintah, args, opsi) =>
+  spawn(perintah, args, { cwd: opsi.cwd, stdio: 'pipe', windowsHide: true })
+
+export interface OpsiAdapter {
+  /** Node chat pemilik sesi ini. */
+  nodeId: number
+  folderKerja?: string
+  /** Binary resmi milik user. Default `claude` (dicari di PATH). */
+  perintah?: string
+  modeIzin?: string
+  /** Simpan juga event `stream_event` (delta teks/thinking). Default mati: terlalu banyak baris. */
+  simpanStream?: boolean
+  spawnFn?: FungsiSpawn
+  /** Dipanggil untuk SEMUA event, termasuk delta yang tidak disimpan (untuk UI bertahap). */
+  onEvent?: (event: EventClaude, tersimpan: EventChat | null) => void
+  /** Proses selesai (normal, error spawn, atau mati). */
+  onKeluar?: (info: { kode: number | null; sinyal: string | null; galat: string | null }) => void
+}
+
+/** Maksimum karakter baris rusak / stderr yang disimpan di event `error`. */
+const BATAS_TEKS = 2000
+
+/**
+ * Argumen CLI. Tanpa `--bare`: opsi itu melewati login langganan (K-03).
+ * `--verbose` wajib untuk stream-json bersama `--print`.
+ */
+export function susunArgumen(opsi: Pick<OpsiAdapter, 'modeIzin'> = {}): string[] {
+  const args = [
+    '-p',
+    '--output-format',
+    'stream-json',
+    '--input-format',
+    'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    '--forward-subagent-text'
+  ]
+  if (opsi.modeIzin) args.push('--permission-mode', opsi.modeIzin)
+  return args
+}
+
+/** Satu pesan user = satu baris JSON di stdin. */
+export function barisPesanUser(isi: string): string {
+  return JSON.stringify({ type: 'user', message: { role: 'user', content: isi } })
+}
+
+const potong = (s: string): string => (s.length > BATAS_TEKS ? `${s.slice(0, BATAS_TEKS)}…` : s)
+
+/**
+ * Satu proses `claude` yang hidup untuk satu chat. Membaca stream-json baris demi baris,
+ * menyimpan event ke tabel `event`, dan mencatat `session_id`/model ke `sesi`.
+ * Pemetaan event → status chat bukan di sini (T-031).
+ */
+export class AdapterClaude {
+  private readonly proses: ProsesAnak
+  private readonly pemecah = new PemecahBaris()
+  private stderrAkhir = ''
+  private selesai = false
+  /** Terpenuhi saat proses keluar. */
+  readonly tamat: Promise<void>
+
+  constructor(private readonly opsi: OpsiAdapter) {
+    const spawnFn = opsi.spawnFn ?? spawnAsli
+    this.proses = spawnFn(opsi.perintah ?? 'claude', susunArgumen(opsi), { cwd: opsi.folderKerja })
+
+    this.proses.stdout.setEncoding('utf8')
+    this.proses.stderr.setEncoding('utf8')
+    this.proses.stdout.on('data', (p: string) => {
+      for (const baris of this.pemecah.masuk(p)) this.tanganiBaris(baris)
+    })
+    this.proses.stderr.on('data', (p: string) => {
+      this.stderrAkhir = (this.stderrAkhir + p).slice(-BATAS_TEKS)
+    })
+    // Tulis ke stdin yang sudah tertutup memicu 'error'; jangan sampai menjatuhkan aplikasi.
+    this.proses.stdin.on('error', () => {})
+
+    this.tamat = new Promise<void>((selesai) => {
+      this.proses.on('error', (galat) => {
+        this.simpanError({ galat: galat.message })
+        this.akhiri(null, null, galat.message)
+        selesai()
+      })
+      this.proses.on('close', (kode, sinyal) => {
+        const sisa = this.pemecah.sisa()
+        if (sisa !== null) this.tanganiBaris(sisa)
+        if (kode !== 0 && !this.selesai) {
+          this.simpanError({ kode, sinyal, stderr: this.stderrAkhir.trim() })
+        }
+        this.akhiri(kode, sinyal, null)
+        selesai()
+      })
+    })
+  }
+
+  /** Kirim pesan user ke CLI dan simpan sebagai event `pesan_user`. */
+  kirimPesan(isi: string): void {
+    const baris = barisPesanUser(isi)
+    this.simpan('pesan_user', baris, null)
+    this.proses.stdin.write(`${baris}\n`)
+  }
+
+  /** Tutup stdin: CLI menyelesaikan giliran terakhir lalu keluar sendiri. */
+  tutupInput(): void {
+    this.proses.stdin.end()
+  }
+
+  private tanganiBaris(baris: string): void {
+    const hasil = parseBaris(baris)
+    if (!hasil.ok) {
+      this.simpanError({ rusak: true, baris: potong(baris) })
+      return
+    }
+    const { event } = hasil
+    const tersimpan =
+      event.jenis === 'stream' && !this.opsi.simpanStream
+        ? null
+        : this.simpan(event.jenis, JSON.stringify(event.mentah), event.parentToolId)
+
+    if (event.sessionId || event.model) {
+      const ubah: { engine_session_id?: string; model?: string } = {}
+      if (event.sessionId) ubah.engine_session_id = event.sessionId
+      if (event.model) ubah.model = event.model
+      ubahSesi(this.opsi.nodeId, ubah)
+    }
+    this.opsi.onEvent?.(event, tersimpan)
+  }
+
+  private simpan(jenis: string, isi: string, parentToolId: string | null): EventChat {
+    return tambahEvent({ node_id: this.opsi.nodeId, jenis, isi, parent_tool_id: parentToolId })
+  }
+
+  private simpanError(isi: Record<string, unknown>): void {
+    this.simpan('error', JSON.stringify(isi), null)
+  }
+
+  private akhiri(kode: number | null, sinyal: string | null, galat: string | null): void {
+    if (this.selesai) return
+    this.selesai = true
+    this.opsi.onKeluar?.({ kode, sinyal, galat })
+  }
+}

@@ -76,6 +76,16 @@ Diverifikasi di mesin dev: `claude 2.1.314` (Claude Code). Tiga hal yang tadinya
 
 **Jangan pakai `--bare`.** Opsi itu melewati login langganan: menurut `--help` 2.1.314, ia melewati pembacaan keychain dan OAuth, jadi autentikasi hanya lewat `ANTHROPIC_API_KEY`.
 
+### Adapter `cli_claude` (kode)
+
+`app/src/main/agent/claude/`:
+- `parser.ts`: fungsi murni. `parseBaris` mengubah satu baris NDJSON jadi event (jenis Fungu + `session_id`, model, `parent_tool_id`); baris rusak atau bukan objek → `ok: false`, tipe asing → jenis `lain`. `PemecahBaris` merangkai potongan stdout jadi baris utuh.
+- `adapter.ts`: `AdapterClaude` men-spawn `claude` (argumen dari `susunArgumen`, tanpa `--bare`), menulis pesan user sebagai baris JSON ke stdin, dan menyimpan tiap baris ke `event` lewat `tambahEvent`.
+- Jenis `event.jenis`: `sistem`, `stream`, `teks`, `thinking`, `tool_use`, `tool_result`, `pesan_user`, `hasil`, `kuota`, `error`, `lain`. Satu baris `assistant` = satu event (jenis `tool_use` bila ada blok tool, lalu `teks`, lalu `thinking`); `isi` selalu objek mentah utuh.
+- Delta `stream_event` **tidak disimpan** (ribuan baris per jawaban); `onEvent` tetap menerimanya untuk teks bertahap di UI. Nyalakan dengan `simpanStream`.
+- Baris rusak, kode keluar bukan 0, dan gagal spawn disimpan sebagai event `error`.
+- Adapter hanya mengisi `sesi.engine_session_id` dan `sesi.model`. Status, biaya, `--resume`, dan penghentian adalah T-031, T-051, T-034.
+
 ### Event yang dibaca
 
 | Event stream-json | Dipakai untuk |

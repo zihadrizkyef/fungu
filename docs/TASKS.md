@@ -70,7 +70,7 @@
 
 | ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 |---|---|---|---|---|---|---|
-| T-030 | Adapter `cli_claude`: spawn CLI, baca stream-json, simpan ke `event` | todo | T-009, T-012 | app/src/main/agent/claude/ | | |
+| T-030 | Adapter `cli_claude`: spawn CLI, baca stream-json, simpan ke `event` | done | T-009, T-012 | app/src/main/agent/claude/ | S-2026-11-04-claude-adapter · 2026-11-04 | `claude/parser.ts` (murni: `parseBaris`, `PemecahBaris`) + `claude/adapter.ts` (`AdapterClaude`: spawn, stdin/stdout NDJSON, simpan ke `event`, catat `session_id`/model ke `sesi`). 28 test baru dengan fixture + proses palsu. Uji asap `claude` 2.1.314 asli (haiku, 1 pesan) cocok. Belum dipasang ke IPC/UI |
 | T-031 | Pemetaan event → status chat (tabel status di ARSITEKTUR.md) | todo | T-030, T-007 | app/src/main/agent/ | | |
 | T-032 | Panel chat: pesan, thinking, kartu tool, diff, teks bertahap | todo | T-030, T-013 | app/src/renderer/chat/ | | |
 | T-033 | Alur izin: Boleh / Jangan dulu → balik ke CLI | todo | T-030 | app/src/main/agent/izin/, app/src/renderer/chat/ | | |
