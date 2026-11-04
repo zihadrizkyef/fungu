@@ -2,7 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type JSX, type KeyboardEv
 import type { Node } from '@shared/tipe'
 
 export type AksiMenu =
-  'tambah-chat' | 'tambah-grup' | 'ganti-nama' | 'pindah' | 'bintang' | 'arsip' | 'hapus'
+  | 'tambah-chat'
+  | 'tambah-grup'
+  | 'ganti-nama'
+  | 'pindah'
+  | 'bintang'
+  | 'reset-posisi'
+  | 'arsip'
+  | 'hapus'
 
 interface Props {
   node: Node
@@ -57,12 +64,14 @@ export function MenuNode({ node, x, y, onPilih, onTutup }: Props): JSX.Element {
     ikon: string,
     label: string,
     pintas?: string,
-    bahaya = false
+    bahaya = false,
+    nonaktif = false
   ): JSX.Element => (
     <button
       type="button"
       role="menuitem"
       className={bahaya ? 'bahaya' : undefined}
+      disabled={nonaktif}
       onClick={() => onPilih(aksi)}
     >
       <span className="kiri">{ikon}</span>
@@ -90,6 +99,14 @@ export function MenuNode({ node, x, y, onPilih, onTutup }: Props): JSX.Element {
       {butir('ganti-nama', '✎', 'Ganti nama', 'F2')}
       {butir('pindah', '↪', 'Pindahkan ke…')}
       {butir('bintang', '★', node.bintang ? 'Lepas bintang' : 'Bintangi (fokus hari ini)')}
+      {butir(
+        'reset-posisi',
+        '⭯',
+        'Kembalikan posisi',
+        undefined,
+        false,
+        !node.geser_x && !node.geser_y
+      )}
       <hr />
       {butir('arsip', '🗄', 'Arsipkan', 'Del')}
       {butir('hapus', '✕', 'Hapus selamanya…', undefined, true)}

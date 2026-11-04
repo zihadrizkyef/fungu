@@ -22,7 +22,14 @@ import { SARINGAN_AWAL, SaringanKanvas, type Saringan } from './SaringanKanvas'
 import { TombolTema } from '../tema/TombolTema'
 import { terapkanAturanTampil } from './aturan-tampil'
 import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
-import { bulatkanGeser, hitungGeser, lewatAmbang, terapkanGeser, type Geser } from './seret-node'
+import {
+  bulatkanGeser,
+  hitungGeser,
+  lewatAmbang,
+  terapkanGeser,
+  yangDigeser,
+  type Geser
+} from './seret-node'
 import { susunTataLetak, type TataLetak } from './tata-letak'
 import './kanvas.css'
 
@@ -84,6 +91,8 @@ export default function Kanvas(): JSX.Element {
 
   const tween = useRef(0)
   const sudahPas = useRef(false)
+  /** Naik setiap "Rapikan posisi" supaya kamera pas-layar dihitung ulang (T-066). */
+  const [pasUlang, setPasUlang] = useState(0)
 
   const batalkanTween = (): void => {
     cancelAnimationFrame(tween.current)
@@ -279,10 +288,41 @@ export default function Kanvas(): JSX.Element {
     [gantiNode, galat]
   )
 
+  /** Kembalikan satu node ke posisi tata letaknya (T-066). */
+  const resetPosisi = useCallback(
+    async (id: number): Promise<void> => {
+      try {
+        gantiNode(await window.fungu.node.ubah(id, { geser_x: 0, geser_y: 0 }))
+      } catch (err) {
+        galat('Gagal mengembalikan posisi', err)
+      }
+    },
+    [gantiNode, galat]
+  )
+
+  /** Kembalikan semua node yang pernah digeser, lalu pas-layar ulang (T-066). */
+  const rapikanSemua = useCallback(async (): Promise<void> => {
+    const digeser = yangDigeser(semuaRef.current)
+    if (digeser.length === 0) return
+    try {
+      const baru = await Promise.all(
+        digeser.map((n) => window.fungu.node.ubah(n.id, { geser_x: 0, geser_y: 0 }))
+      )
+      const per = new Map(baru.map((n) => [n.id, n]))
+      setNodeSemua((lama) => lama && lama.map((n) => per.get(n.id) ?? n))
+      setGeserLokal(new Map())
+      setPasUlang((v) => v + 1)
+    } catch (err) {
+      galat('Gagal merapikan posisi', err)
+    }
+  }, [galat])
+
   const jalankanAksi = (id: number, aksi: AksiMenu): void => {
     setMenu(null)
     setTerpilihId(id)
     switch (aksi) {
+      case 'reset-posisi':
+        return void resetPosisi(id)
       case 'tambah-chat':
         return void tambahNode(id, 'chat')
       case 'tambah-grup':
@@ -404,6 +444,8 @@ export default function Kanvas(): JSX.Element {
       ratakanKartu(hutanPenuh).filter((k) => !k.node.diarsip && k.status === 'butuh_kamu').length,
     [hutanPenuh]
   )
+  /** Ada node yang posisinya pernah digeser? Menyalakan tombol "Rapikan posisi" (T-066). */
+  const adaGeser = useMemo(() => yangDigeser(nodeSemua ?? []).length > 0, [nodeSemua])
   /** Jalur dari akar sampai grup yang dimasuki, untuk breadcrumb. */
   const jejak = useMemo(() => {
     const per = new Map((nodeSemua ?? []).map((n) => [n.id, n]))
@@ -455,7 +497,7 @@ export default function Kanvas(): JSX.Element {
       kameraRef.current = kam
       setKamera(kam)
     } else animasikanKamera(kam)
-  }, [kunciUkuran, kartuTampil?.node.id])
+  }, [kunciUkuran, kartuTampil?.node.id, pasUlang])
 
   // Roda/trackpad: harus non-pasif supaya preventDefault menahan zoom halaman Electron.
   useEffect(() => {
@@ -491,7 +533,7 @@ export default function Kanvas(): JSX.Element {
     const sasaran = e.target as HTMLElement
     if (
       sasaran.closest(
-        '.kan-legend, .kan-crumbs, .kan-saringan, .kan-tools, .kan-more, .kan-edit, .kan-mulai'
+        '.kan-legend, .kan-crumbs, .kan-saringan, .kan-alat, .kan-tools, .kan-more, .kan-edit, .kan-mulai'
       )
     )
       return
@@ -707,6 +749,19 @@ export default function Kanvas(): JSX.Element {
               </nav>
               <SaringanKanvas nilai={saring} butuhKamu={butuhKamu} onUbah={setSaring} />
               <div className="kan-alat">
+                <button
+                  type="button"
+                  className="kan-alat-tombol"
+                  disabled={!adaGeser}
+                  title={
+                    adaGeser
+                      ? 'Kembalikan semua node yang digeser ke posisi tata letak'
+                      : 'Belum ada node yang digeser'
+                  }
+                  onClick={() => void rapikanSemua()}
+                >
+                  ⭯ Rapikan posisi
+                </button>
                 <TombolTema />
               </div>
               <div className="kan-legend">

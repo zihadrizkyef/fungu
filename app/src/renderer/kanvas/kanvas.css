@@ -803,6 +803,15 @@
   outline: none;
 }
 
+.kan-menu button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.kan-menu button:disabled:hover {
+  background: transparent;
+}
+
 .kan-menu .kiri {
   width: 18px;
   text-align: center;

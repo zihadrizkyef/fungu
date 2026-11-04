@@ -24,6 +24,16 @@ export function bulatkanGeser(g: Geser): Geser {
   return { x: Math.round(g.x * 10) / 10, y: Math.round(g.y * 10) / 10 }
 }
 
+/** Offset yang benar-benar menggeser kotak; nol berarti node ada di posisi tata letak. */
+export function adaOffset(g: Geser): boolean {
+  return g.x !== 0 || g.y !== 0
+}
+
+/** Node yang masih punya offset seret: bahan tombol "Rapikan posisi" (T-066). */
+export function yangDigeser<T extends { geser_x: number; geser_y: number }>(daftar: T[]): T[] {
+  return daftar.filter((n) => adaOffset({ x: n.geser_x, y: n.geser_y }))
+}
+
 /**
  * Geser kotak sesuai offset per node; node tanpa offset tidak berubah. Anak tidak ikut
  * (mockup: `dx`/`dy` per node); garis ikut karena memakai kotak. Lebar/tinggi total dibiarkan

@@ -7,7 +7,8 @@ import {
   bulatkanGeser,
   hitungGeser,
   lewatAmbang,
-  terapkanGeser
+  terapkanGeser,
+  yangDigeser
 } from '../../src/renderer/kanvas/seret-node'
 import type { TataLetak } from '../../src/renderer/kanvas/tata-letak'
 
@@ -82,5 +83,16 @@ describe('simpan geser_x/y di repo', () => {
     const chat = repo.buatNode({ jenis: 'chat', nama: 'Diskon', bintang: 1 })
     const baru = repo.ubahNode(chat.id, { geser_y: 9 })
     expect(baru).toMatchObject({ nama: 'Diskon', bintang: 1, geser_x: 0, geser_y: 9 })
+  })
+
+  it('yangDigeser hanya mengembalikan node dengan offset (T-066)', () => {
+    const a = repo.buatNode({ jenis: 'grup', nama: 'A' })
+    const b = repo.buatNode({ jenis: 'chat', nama: 'B' })
+    repo.buatNode({ jenis: 'chat', nama: 'C' })
+    repo.ubahNode(a.id, { geser_x: 0, geser_y: -12 })
+    repo.ubahNode(b.id, { geser_x: 5, geser_y: 5 })
+    expect(yangDigeser(repo.ambilPohon()).map((n) => n.nama)).toEqual(['A', 'B'])
+    repo.ubahNode(a.id, { geser_x: 0, geser_y: 0 })
+    expect(yangDigeser(repo.ambilPohon()).map((n) => n.nama)).toEqual(['B'])
   })
 })
