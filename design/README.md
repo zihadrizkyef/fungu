@@ -11,6 +11,8 @@ design/
 | `acuan/Fungu Node Tree.html` | ✅ Acuan utama | Kanvas node tree ala Obsidian, panel chat, filter, animasi halus, mode gelap/terang |
 | `acuan/Fungu Chat Menumpuk.html` | ✅ Acuan (K-16) | Kanvas saat chat ribuan: beres disembunyikan, arsip otomatis, batas chat per grup, cari cepat Ctrl K |
 | `acuan/Fungu Kelola Node.html` | ✅ Acuan (T-023) | Tambah chat/grup, ganti nama inline, menu ⋯ / klik kanan, pindahkan ke…, arsipkan + urungkan, hapus selamanya dengan konfirmasi |
+| `acuan/Fungu Kanvas Lanjutan.html` | ✅ Acuan (K-21) | Chip saringan, tombol tema, rapikan posisi, tombol Pulihkan di tab Arsip |
+| `acuan/Fungu Pengaturan Provider.html` | 📝 Menunggu persetujuan (T-040) | Layar "Sumber AI": provider bawaan (CLI), daftar provider custom, tiap provider punya banyak model dengan konteks/keluaran/effort sendiri, kunci API |
 | `arsip/Fungu Node View.html` | 🗄️ Arsip | Versi node sebelumnya (kanvas kotak bersarang + panel kiri) |
 | `arsip/Fungu Friendly Options.html` | 🗄️ Arsip | 5 opsi gaya ramah: papan, agenda, obrolan, meja, linimasa |
 | `arsip/Fungu Main Screen.html` | 🗄️ Arsip | Mockup pertama, gaya teknis 3 kolom |
