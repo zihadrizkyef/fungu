@@ -17,6 +17,7 @@ export const KANAL = {
   nodeUbah: 'node:ubah',
   nodePindah: 'node:pindah',
   nodeArsip: 'node:arsip',
+  nodePulihkan: 'node:pulihkan',
   nodeHapus: 'node:hapus',
   nodeStatusGrup: 'node:status-grup',
   nodeDaftarChat: 'node:daftar-chat',
@@ -38,6 +39,7 @@ export interface ApiFungu {
     ubah(id: number, ubah: NodeUbah): Promise<Node>
     pindah(id: number, parentId: number | null): Promise<Node>
     arsip(id: number, diarsip?: boolean): Promise<Node>
+    pulihkan(id: number): Promise<Node>
     hapus(id: number): Promise<void>
     statusGrup(id: number): Promise<Partial<Record<StatusChat, number>>>
     daftarChat(minta: PermintaanDaftarChat): Promise<HalamanDaftarChat>

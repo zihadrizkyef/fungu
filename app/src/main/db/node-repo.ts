@@ -1,4 +1,4 @@
-import { CHAT_PER_HALAMAN } from '@shared/konstanta'
+import { CHAT_PER_HALAMAN, HARI_ARSIP_OTOMATIS } from '@shared/konstanta'
 import type {
   BarisDaftarChat,
   HalamanDaftarChat,
@@ -99,6 +99,42 @@ export function arsipNode(id: number, diarsip = true): Node {
     id
   )
   return ambilNode(id)!
+}
+
+/**
+ * Arsipkan chat `beres` yang sudah lebih dari `hari` hari (K-16). Waktu beres = `aktif_terakhir`,
+ * yang diperbarui tiap ganti status (sesi-repo). Chat tanpa `aktif_terakhir` tidak disentuh.
+ * Mengembalikan jumlah chat yang diarsipkan.
+ */
+export function arsipkanBeresLama(
+  sekarang: Date = new Date(),
+  hari: number = HARI_ARSIP_OTOMATIS
+): number {
+  const batas = new Date(sekarang.getTime() - hari * 24 * 60 * 60 * 1000).toISOString()
+  return jalankan(
+    `UPDATE node SET diarsip = ?
+     WHERE diarsip IS NULL AND jenis = 'chat' AND id IN (
+       SELECT node_id FROM sesi WHERE status = 'beres' AND aktif_terakhir < ?
+     )`,
+    sekarang.toISOString(),
+    batas
+  ).perubahan
+}
+
+/**
+ * Keluarkan chat dari arsip. Chat yang sudah `beres` jadi `nunggu` dan jamnya diperbarui:
+ * kalau tetap `beres`, arsip otomatis akan mengarsipkannya lagi pada pemeriksaan berikutnya.
+ */
+export function pulihkanDariArsip(id: number): Node {
+  return transaksi(() => {
+    jalankan('UPDATE node SET diarsip = NULL WHERE id = ?', id)
+    jalankan(
+      `UPDATE sesi SET status = 'nunggu', aktif_terakhir = ? WHERE node_id = ? AND status = 'beres'`,
+      new Date().toISOString(),
+      id
+    )
+    return ambilNode(id)!
+  })
 }
 
 export function hapusNode(id: number): void {

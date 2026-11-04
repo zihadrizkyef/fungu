@@ -39,6 +39,8 @@ export function daftarkanIpcNode(): void {
     repo.arsipNode(idValid(id), diarsip !== false)
   )
 
+  ipcMain.handle(KANAL.nodePulihkan, (_e, id: unknown) => repo.pulihkanDariArsip(idValid(id)))
+
   ipcMain.handle(KANAL.nodeHapus, (_e, id: unknown) => {
     repo.hapusNode(idValid(id))
   })

@@ -43,7 +43,7 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 | Kanal | Isi |
 |---|---|
 | `node:pohon`, `node:ambil` | baca node |
-| `node:buat`, `node:ubah`, `node:pindah`, `node:arsip`, `node:hapus` | ubah pohon |
+| `node:buat`, `node:ubah`, `node:pindah`, `node:arsip`, `node:pulihkan`, `node:hapus` | ubah pohon |
 | `node:status-grup` | angka status di bawah satu grup |
 | `node:daftar-chat` | satu halaman (30) chat di bawah grup untuk tab Aktif/Beres/Arsip, dengan saringan nama dan jumlah per tab (K-16) |
 | `sesi:ambil`, `sesi:daftar`, `sesi:ubah` | data sesi |
@@ -126,7 +126,7 @@ Sumber kebenaran: [`app/src/main/db/schema.sql`](../app/src/main/db/schema.sql).
   - tampilan: `ikon`, `warna`;
   - folder kerja: `folder_kerja`, diturunkan dari induk lewat view `node_folder`;
   - status kanvas: `bintang`, `dilipat`, `geser_x/y` (posisi hasil diseret, relatif ke tata letak otomatis);
-  - arsip: `diarsip`.
+  - arsip: `diarsip`. Chat `beres` lebih dari 7 hari diarsip otomatis saat aplikasi mulai dan tiap jam (`db/arsip-otomatis.ts`); waktu beres = `sesi.aktif_terakhir`, yang diisi ulang tiap ganti status. `node:pulihkan` mengosongkan `diarsip` dan mengubah `beres` jadi `nunggu` (K-18).
 - **`sesi`**: satu baris per node chat. Isinya `provider_id`, `model`, `status`, `mode_izin`, `engine_session_id`, `worktree`, `ringkasan` (baris terakhir di kartu), dan `biaya_usd`.
 - **`event`**: semua kejadian di satu chat. Kolomnya `jenis`, `isi` (JSON mentah), dan `parent_tool_id` (untuk subagent).
 - **`provider`**: kolomnya `jenis`, `base_url`, `model_default`, dan `ref_kunci`.

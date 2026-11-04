@@ -22,6 +22,7 @@ const api: ApiFungu = {
     pindah: (id: number, parentId: number | null) =>
       ipcRenderer.invoke(KANAL.nodePindah, id, parentId),
     arsip: (id: number, diarsip?: boolean) => ipcRenderer.invoke(KANAL.nodeArsip, id, diarsip),
+    pulihkan: (id: number) => ipcRenderer.invoke(KANAL.nodePulihkan, id),
     hapus: (id: number) => ipcRenderer.invoke(KANAL.nodeHapus, id),
     statusGrup: (id: number) => ipcRenderer.invoke(KANAL.nodeStatusGrup, id),
     daftarChat: (minta) => ipcRenderer.invoke(KANAL.nodeDaftarChat, minta)

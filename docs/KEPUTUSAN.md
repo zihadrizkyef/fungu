@@ -133,3 +133,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Zoom dibatasi 0,15× sampai 3×.
   - Gestur langsung mengikuti input tanpa tween (K-09). Kamera dihitung di `ref` dan dipasang ke state sekali per frame.
   - Asal roda ditebak dari ciri event (`rodaMouse` di `kanvas/gestur.ts`). Kalau ada perangkat yang salah tebak, perbaiki heuristik itu.
+
+### K-18
+**Arsip otomatis memakai `aktif_terakhir`, pulihkan mengembalikan ke `nunggu`** · 2026-11-04 · Berlaku
+- **Kenapa:** K-16 meminta chat beres > 7 hari diarsip. Kolom baru "beres_sejak" tidak perlu: `beres` hanya dicapai lewat aksi user (K-11), dan chat beres tidak punya aktivitas agent lagi, jadi `aktif_terakhir` = saat ditandai beres.
+- **Akibatnya:**
+  - `sesi-repo.ubahSesi` mengisi `aktif_terakhir` tiap kali `status` diubah (kecuali dikirim sendiri). Tanpa ini, menandai chat lama jadi beres langsung diarsip.
+  - `node-repo.arsipkanBeresLama` mengarsipkan chat `beres` dengan `aktif_terakhir` lebih tua dari 7 hari (tepat 7 hari belum). Chat beres tanpa `aktif_terakhir` tidak disentuh. Dijalankan saat app mulai dan tiap jam.
+  - `node-repo.pulihkanDariArsip` (kanal `node:pulihkan`): `diarsip` dikosongkan; chat berstatus `beres` jadi `nunggu` dengan jam baru, supaya tidak diarsip lagi dan muncul di kanvas (K-16 "pulihkan ke kanvas"). Status lain tidak diubah.
+  - Tidak ada perubahan skema atau migrasi.

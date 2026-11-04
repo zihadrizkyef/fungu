@@ -7,5 +7,11 @@ export const UKURAN_JENDELA = { lebar: 1280, tinggi: 800, minimumLebar: 900, min
 /** Jumlah baris per halaman di panel "Semua chat di grup" (K-16). */
 export const CHAT_PER_HALAMAN = 30
 
+/** Chat `beres` lebih lama dari ini (hari) diarsip otomatis (K-16). */
+export const HARI_ARSIP_OTOMATIS = 7
+
+/** Jeda pemeriksaan arsip otomatis selama aplikasi terbuka (ms). */
+export const JEDA_ARSIP_OTOMATIS_MS = 60 * 60 * 1000
+
 /** Warna latar hangat, supaya jendela tidak berkedip putih saat dibuka. */
 export const WARNA_LATAR = '#faf7f2'

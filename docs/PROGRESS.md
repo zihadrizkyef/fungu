@@ -15,6 +15,24 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-arsip
+**Task:** T-060 (done)
+
+**Yang dikerjakan:**
+- `node-repo.arsipkanBeresLama(sekarang?, hari = 7)`: chat `beres` dengan `aktif_terakhir` lebih tua dari batas diisi `diarsip`. `pulihkanDariArsip(id)`: kosongkan `diarsip`, `beres` jadi `nunggu` + jam baru.
+- `sesi-repo.ubahSesi` kini mengisi `aktif_terakhir` saat `status` berubah (sumber waktu beres).
+- `db/arsip-otomatis.ts` (`mulaiArsipOtomatis`) dipanggil di `main/index.ts`: sekali saat mulai, lalu tiap jam. Konstanta di `shared/konstanta.ts`.
+- IPC `node:pulihkan` (`window.fungu.node.pulihkan`).
+- Test: `tests/db/arsip-otomatis.test.ts` (8). `lint`, `typecheck`, `test` (75), `build`, `format:check` bersih.
+
+**Keputusan baru:** K-18
+**Belum selesai / lanjut dari:** tombol "Pulihkan ke kanvas" di panel daftar chat tetap di T-062. Kanvas belum memuat ulang otomatis setelah arsip berkala (baru terlihat saat pohon dimuat ulang).
+**Catatan untuk sesi berikutnya:**
+- Adapter agent (T-030/T-031) harus memakai `ubahStatus`/`ubahSesi` agar `aktif_terakhir` tetap terisi; chat beres tanpa jam tidak pernah diarsip.
+- Urutan tab Beres/Arsip di `daftarChatGrup` sudah memakai `aktif_terakhir`, cocok dengan K-18.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-panel
 **Task:** T-059 (done), T-062 (baru)
 

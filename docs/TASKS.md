@@ -16,6 +16,7 @@
 ## Sedang dikerjakan
 
 
+
 ---
 
 ## M0 · Riset & desain
@@ -62,7 +63,7 @@
 | T-058 | Aturan tampil K-16: beres tidak digambar + chip `✓ N`, batas 8 chat per grup, kartu "+N chat lainnya" | done | T-020 | app/src/renderer/kanvas/ | S-2026-11-04-claude-k16 · 2026-11-04 | `kanvas/aturan-tampil.ts` (fungsi murni `terapkanAturanTampil`): beres & diarsip tidak digambar, chip `✓ N`, batas 8, kartu "+N chat lainnya". 12 test baru. Chip dan kartu "+N" belum bisa diklik (menunggu T-059). Belum dilihat di jendela nyata |
 | T-059 | Panel "Semua chat di grup": tab Aktif/Beres/Arsip, saring, 30 per halaman (IPC daftar berhalaman) | done | T-058, T-013 | app/src/renderer/, app/src/main/ipc/, app/src/main/db/ | S-2026-11-04-claude-panel · 2026-11-04 | IPC `node:daftar-chat` + `daftarChatGrup` (CTE rekursif, 30/halaman, saringan LIKE aman), `kanvas/PanelDaftarChat.tsx` + `daftar-chat.ts`. Chip `✓ N` membuka tab Beres, kartu "+N" tab Aktif. 19 test baru. Dicoba di jendela Electron nyata (75 chat) |
 | T-062 | Baris di panel daftar chat bisa dibuka (masuk ke panel chat) dan arsip bisa dipulihkan dari panel | todo | T-059, T-032, T-060 | app/src/renderer/kanvas/ | | |
-| T-060 | Arsip otomatis: chat beres > 7 hari diberi `diarsip`, pulihkan dari arsip. Tentukan sumber waktu beres (`aktif_terakhir` atau kolom baru) | todo | T-012 | app/src/main/db/ | | |
+| T-060 | Arsip otomatis: chat beres > 7 hari diberi `diarsip`, pulihkan dari arsip. Tentukan sumber waktu beres (`aktif_terakhir` atau kolom baru) | done | T-012 | app/src/main/db/ | S-2026-11-04-claude-arsip · 2026-11-04 | Waktu beres = `aktif_terakhir` (diisi ulang tiap ganti status, K-18), tanpa migrasi. `arsipkanBeresLama` (saat mulai + tiap jam), `pulihkanDariArsip` + kanal `node:pulihkan`. 8 test baru. UI tombol pulihkan ada di T-062 |
 | T-027 | Mode gelap/terang | todo | T-020 | app/src/renderer/tema/ | | |
 
 ## M3 · Agent Claude

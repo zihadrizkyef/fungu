@@ -36,8 +36,13 @@ export function ubahSesi(nodeId: number, ubah: SesiUbah): Sesi {
   const kolom = Object.keys(ubah) as (keyof SesiUbah)[]
   if (kolom.length === 0) return ambilSesi(nodeId)!
 
-  const set = kolom.map((k) => `${k} = ?`).join(', ')
-  const nilai = kolom.map((k) => ubah[k] ?? null)
+  // Ganti status = penanda waktu baru. Untuk `beres`, inilah "sejak kapan beres" (arsip otomatis, K-16).
+  if (ubah.status !== undefined && ubah.aktif_terakhir === undefined) {
+    ubah = { ...ubah, aktif_terakhir: new Date().toISOString() }
+  }
+  const kolomAkhir = Object.keys(ubah) as (keyof SesiUbah)[]
+  const set = kolomAkhir.map((k) => `${k} = ?`).join(', ')
+  const nilai = kolomAkhir.map((k) => ubah[k] ?? null)
   jalankan(`UPDATE sesi SET ${set} WHERE node_id = ?`, ...nilai, nodeId)
   return ambilSesi(nodeId)!
 }
