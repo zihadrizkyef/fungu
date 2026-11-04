@@ -1,6 +1,6 @@
 /* Token & dasar tampilan Fungu.
-   Warna diambil dari acuan design/acuan/Fungu Node Tree.html (tema terang).
-   Mode gelap ditambahkan di T-027, jangan diubah di sini. */
+   Warna terang dari acuan design/acuan/Fungu Node Tree.html, gelap dari
+   design/acuan/Fungu Chat Menumpuk.html (T-027). Nilainya sama dengan mockup. */
 
 :root {
   --bg: #faf7f2;
@@ -31,6 +31,23 @@
   --font-mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, monospace;
 }
 
+/* Mode gelap (T-027): hanya token yang berbeda; status tetap sama supaya artinya tidak berubah. */
+:root[data-theme='dark'] {
+  --bg: #1e1e1e;
+  --dot: #303030;
+  --panel: #262626;
+  --panel2: #2c2c2c;
+  --line: #3a3a3a;
+  --ink: #e2e0dc;
+  --soft: #a19d96;
+  --faint: #6d6a65;
+  --node: #2a2a2d;
+  --edge: #8a8782;
+  --hover: #333333;
+  --sel: #3b3550;
+  --kode: #1f1f1f;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -52,4 +69,7 @@ body {
   overflow: hidden;
   cursor: default;
   user-select: none;
+  transition:
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease);
 }

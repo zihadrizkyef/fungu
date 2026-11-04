@@ -19,6 +19,7 @@ import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
 import { idTurunan, namaBawaan, tanpaTurunan, type JenisNode } from './kelola-node'
 import { PanelDaftarChat } from './PanelDaftarChat'
 import { SARINGAN_AWAL, SaringanKanvas, type Saringan } from './SaringanKanvas'
+import { TombolTema } from '../tema/TombolTema'
 import { terapkanAturanTampil } from './aturan-tampil'
 import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
 import { bulatkanGeser, hitungGeser, lewatAmbang, terapkanGeser, type Geser } from './seret-node'
@@ -705,6 +706,9 @@ export default function Kanvas(): JSX.Element {
                 ))}
               </nav>
               <SaringanKanvas nilai={saring} butuhKamu={butuhKamu} onUbah={setSaring} />
+              <div className="kan-alat">
+                <TombolTema />
+              </div>
               <div className="kan-legend">
                 {URUTAN_LEGEND.map((s) => (
                   <span key={s}>

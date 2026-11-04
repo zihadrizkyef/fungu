@@ -17,7 +17,7 @@
 
 | ID | Task | Status | Area | Dikerjakan | Catatan |
 |---|---|---|---|---|---|
-| T-027 | Mode gelap/terang | doing | app/src/renderer/tema/ | S-2026-11-04-zcode-m2 · 2026-11-04 | Mockup dulu |
+| T-066 | Reset posisi hasil seret | doing | app/src/renderer/kanvas/ | S-2026-11-04-zcode-m2 · 2026-11-04 | Mockup disetujui: menu ⋯ + tombol global |
 | T-066 | Reset posisi hasil seret | doing | app/src/renderer/kanvas/ | S-2026-11-04-zcode-m2 · 2026-11-04 | Mockup dulu |
 | T-067 | Pulihkan chat dari arsip di panel daftar (bagian T-062 yang tidak butuh T-032) | doing | app/src/renderer/kanvas/ | S-2026-11-04-zcode-m2 · 2026-11-04 | – |
 
@@ -71,7 +71,7 @@
 | T-059 | Panel "Semua chat di grup": tab Aktif/Beres/Arsip, saring, 30 per halaman (IPC daftar berhalaman) | done | T-058, T-013 | app/src/renderer/, app/src/main/ipc/, app/src/main/db/ | S-2026-11-04-claude-panel · 2026-11-04 | IPC `node:daftar-chat` + `daftarChatGrup` (CTE rekursif, 30/halaman, saringan LIKE aman), `kanvas/PanelDaftarChat.tsx` + `daftar-chat.ts`. Chip `✓ N` membuka tab Beres, kartu "+N" tab Aktif. 19 test baru. Dicoba di jendela Electron nyata (75 chat) |
 | T-062 | Baris di panel daftar chat bisa dibuka (masuk ke panel chat) dan arsip bisa dipulihkan dari panel | todo | T-059, T-032, T-060 | app/src/renderer/kanvas/ | | Bagian pulihkan dikerjakan lebih dulu sebagai T-067. `buka chat` menunggu T-032 (panel chat belum ada) |
 | T-060 | Arsip otomatis: chat beres > 7 hari diberi `diarsip`, pulihkan dari arsip. Tentukan sumber waktu beres (`aktif_terakhir` atau kolom baru) | done | T-012 | app/src/main/db/ | S-2026-11-04-claude-arsip · 2026-11-04 | Waktu beres = `aktif_terakhir` (diisi ulang tiap ganti status, K-18), tanpa migrasi. `arsipkanBeresLama` (saat mulai + tiap jam), `pulihkanDariArsip` + kanal `node:pulihkan`. 8 test baru. UI tombol pulihkan ada di T-062 |
-| T-027 | Mode gelap/terang | doing | T-020 | app/src/renderer/tema/ | S-2026-11-04-zcode-m2 · 2026-11-04 | |
+| T-027 | Mode gelap/terang | done | T-020 | app/src/renderer/tema/ | S-2026-11-04-zcode-m2 · 2026-11-04 | `tema/tema.ts` (murni: `temaDari`, `temaBerikut`, label/judul), `tema/pasang-tema.ts` (`bacaTema`, `terapkanTema`, `simpanTema` → `localStorage`), `TombolTema.tsx` di kanan atas kanvas. Palet gelap = token mockup `Fungu Chat Menumpuk.html`, hanya token yang berganti; tema dipasang di `main.tsx` sebelum React menggambar supaya tidak kedip putih. 3 test baru (241 total). Belum dilihat di jendela nyata |
 
 ## M3 · Agent Claude
 
