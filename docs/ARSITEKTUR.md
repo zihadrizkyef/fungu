@@ -12,7 +12,7 @@
 | Proses agent | `child_process.spawn` (pipe stdin/stdout) | Untuk mode stream-json. `node-pty` + xterm.js hanya untuk terminal opsional |
 | Database | SQLite lewat `node:sqlite` bawaan Electron 45 (Node 24) | Tanpa modul native. Skema di `app/src/main/db/schema.sql` (K-15) |
 | Rahasia | Windows Credential Manager (rencana: `keytar` atau sejenisnya) | DB hanya menyimpan `ref_kunci` |
-| Isolasi kerja | `git worktree` per chat (opsional) | Supaya beberapa agent bisa mengubah repo yang sama tanpa bentrok |
+| Isolasi kerja | `git worktree` per chat (opsional) | Supaya beberapa agent bisa mengubah repo yang sama tanpa bentrok. Lokasi dan aturan pembersihan: K-20 |
 
 ## Gambaran besar
 

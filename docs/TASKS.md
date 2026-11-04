@@ -74,7 +74,7 @@
 | T-032 | Panel chat: pesan, thinking, kartu tool, diff, teks bertahap | todo | T-030, T-013 | app/src/renderer/chat/ | | |
 | T-033 | Alur izin: Boleh / Jangan dulu → balik ke CLI | todo | T-030 | app/src/main/agent/izin/, app/src/renderer/chat/ | | |
 | T-034 | Lanjutkan percakapan (`--resume`) + hentikan agent | done | T-030 | app/src/main/agent/claude/ | S-2026-11-04-claude-resume · 2026-11-04 | `--resume` lewat `susunArgumen({lanjutDari})`, `AdapterClaude.hentikan()` (taskkill /T /F di Windows, status → `nunggu`), pengelola `agent/pengelola-sesi.ts` (satu proses per chat, resume otomatis). 9 test baru. Belum didaftarkan ke IPC; uji asap `claude` asli dilewati | |
-| T-035 | Folder kerja dari `node_folder` + opsi git worktree per chat | todo | T-030 | app/src/main/agent/ | | |
+| T-035 | Folder kerja dari `node_folder` + opsi git worktree per chat | done | T-030 | app/src/main/agent/ | S-2026-11-04-claude-folder · 2026-11-04 | `agent/folder-kerja.ts` (`tentukanFolderKerja` dari `node_folder`, `validasiFolderKerja`, `siapkanFolderKerja`) + `agent/git.ts` (runner git bisa diganti; `buatWorktree`, `keadaanWorktree`, `bersihkanWorktree` → `dibuang`/`butuh_konfirmasi`/`gagal`). `PengelolaSesi.kirimDiFolderKerja` menolak chat tanpa folder. 23 test baru (runner palsu + repo git sementara). K-20. Belum dipasang ke IPC/UI |
 
 ## M4 · Provider lain
 

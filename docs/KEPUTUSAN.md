@@ -154,3 +154,11 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Proses keluar kode ≠ 0, kena sinyal, atau gagal spawn → `kendala`. Keluar normal saat masih `jalan`/`butuh_kamu` → `nunggu`.
   - `butuh_kamu` bertahan sampai izin dijawab, `result`, atau proses berhenti. `kendala` bertahan sampai pesan user baru atau `result` sukses.
   - Hanya event `stream`, `teks`, `thinking`, `tool_use`, `tool_result` yang menghidupkan `jalan`. Event `sistem` (mis. `post_turn_summary` setelah `result`), baris rusak, dan `lain` tidak mengubah status.
+
+### K-20
+**Folder kerja chat divalidasi, dan worktree chat ada di luar repo** · 2026-11-04 · Berlaku
+- **Kenapa:** agent bisa menulis file, jadi tidak boleh jalan di folder asal-asalan. Worktree di dalam repo akan mengotori `git status`.
+- **Akibatnya** (`agent/folder-kerja.ts`, `agent/git.ts`):
+  - `cwd` = `node_folder` (milik chat atau induk terdekat). Ditolak bila path relatif, akar disk, folder rumah/sistem itu sendiri, tidak ada, atau bukan folder. Chat tanpa folder kerja tidak dijalankan.
+  - Worktree (opsional): `<induk repo>/.fungu-worktrees/<nama repo>/chat-<id>`, cabang `fungu/chat-<id>` dari `HEAD`. Path disimpan di `sesi.worktree` dan dipakai lagi (resume CLI butuh folder sama).
+  - Membersihkan worktree tidak pernah menghapus bila ada perubahan belum di-commit atau commit yang hanya ada di cabang chat: hasilnya `butuh_konfirmasi` supaya UI bertanya. Hanya `paksa: true` (user setuju) yang memakai `--force` dan `branch -D`.

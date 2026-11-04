@@ -15,6 +15,24 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-folder
+**Task:** T-035 (done)
+
+**Yang dikerjakan:**
+- `agent/git.ts`: `JalankanGit` (runner bisa diganti), `lokasiWorktree`, `akarRepo`, `buatWorktree`, `keadaanWorktree`, `bersihkanWorktree` (hasil `dibuang` / `butuh_konfirmasi` / `gagal`).
+- `agent/folder-kerja.ts`: `validasiFolderKerja`, `tentukanFolderKerja` (via `node_folder`), `siapkanFolderKerja` (pakai/buat worktree, simpan ke `sesi.worktree`), `FolderKerjaError`.
+- `pengelola-sesi.ts`: `kirimDiFolderKerja` (menentukan `cwd` lalu `kirim`; `kirim` lama tidak berubah).
+- Test: `tests/agent/folder-kerja.test.ts` (23 test: runner palsu, DB, repo git sementara). `lint`, `typecheck`, `test` (153), `build`, `format:check` bersih.
+
+**Keputusan baru:** K-20
+**Belum selesai / lanjut dari:** belum ada IPC/UI untuk memilih "pakai worktree" atau menjawab `butuh_konfirmasi` (bagian T-023/T-032). Mengatur `folder_kerja` grup juga belum punya UI.
+**Catatan untuk sesi berikutnya:**
+- Pola `--exclude` pada `git rev-list --branches` dicocokkan TANPA awalan `refs/heads/` (sempat salah, tertangkap test repo asli).
+- Pemanggil produksi harus memakai `kirimDiFolderKerja`, bukan `kirim` langsung, supaya validasi berlaku.
+- Menghapus node chat belum membersihkan worktree-nya; panggil `bersihkanWorktree` dulu di alur hapus/arsip.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-resume
 **Task:** T-034 (done)
 

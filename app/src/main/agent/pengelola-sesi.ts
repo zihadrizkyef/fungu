@@ -1,5 +1,6 @@
 import { ambilSesi } from '../db/sesi-repo'
 import { AdapterClaude, type OpsiAdapter } from './claude/adapter'
+import { FolderKerjaError, siapkanFolderKerja, type OpsiSiapkan } from './folder-kerja'
 
 /** Opsi yang boleh diatur pemanggil; sisanya diurus pengelola. */
 export type OpsiMulai = Pick<
@@ -44,6 +45,28 @@ export class PengelolaSesi {
     this.aktif.set(nodeId, adapter)
     adapter.kirimPesan(isi)
     return adapter
+  }
+
+  /**
+   * Seperti `kirim`, tetapi `cwd`-nya ditentukan dari folder kerja chat (`node_folder`, atau
+   * worktree-nya) dan divalidasi dulu. Chat tanpa folder kerja ditolak, bukan dijalankan di
+   * folder sembarang. Proses yang sudah hidup dipakai apa adanya.
+   */
+  async kirimDiFolderKerja(
+    nodeId: number,
+    isi: string,
+    opsi: Omit<OpsiMulai, 'folderKerja'> & OpsiSiapkan = {}
+  ): Promise<AdapterClaude> {
+    const { pakaiWorktree, statFn, terlarang, git, ...sisa } = opsi
+    if (this.sedangJalan(nodeId)) return this.kirim(nodeId, isi, sisa)
+    const folderKerja = await siapkanFolderKerja(nodeId, { pakaiWorktree, statFn, terlarang, git })
+    if (folderKerja === null) {
+      throw new FolderKerjaError(
+        'tidak_ada',
+        'Chat ini belum punya folder kerja. Atur dulu di grupnya.'
+      )
+    }
+    return this.kirim(nodeId, isi, { ...sisa, folderKerja })
   }
 
   /** Hentikan agent chat ini. `false` bila tidak ada proses aktif. */
