@@ -16,7 +16,6 @@
 ## Sedang dikerjakan
 
 
-
 ---
 
 ## M0 · Riset & desain
@@ -74,7 +73,7 @@
 | T-031 | Pemetaan event → status chat (tabel status di ARSITEKTUR.md) | done | T-030, T-007 | app/src/main/agent/ | S-2026-11-04-claude-status · 2026-11-04 | `agent/status.ts` (`petakanStatus`, murni) + `agent/perubahan-status.ts` (`terapkanStatus`, `padaStatusBerubah`). Adapter memakainya untuk pesan user, tiap event, dan proses keluar. 18 test baru. K-19. Izin (`butuh_kamu`) siap dipanggil T-033 lewat kejadian `izin_diminta`/`izin_dijawab` |
 | T-032 | Panel chat: pesan, thinking, kartu tool, diff, teks bertahap | todo | T-030, T-013 | app/src/renderer/chat/ | | |
 | T-033 | Alur izin: Boleh / Jangan dulu → balik ke CLI | todo | T-030 | app/src/main/agent/izin/, app/src/renderer/chat/ | | |
-| T-034 | Lanjutkan percakapan (`--resume`) + hentikan agent | todo | T-030 | app/src/main/agent/claude/ | | |
+| T-034 | Lanjutkan percakapan (`--resume`) + hentikan agent | done | T-030 | app/src/main/agent/claude/ | S-2026-11-04-claude-resume · 2026-11-04 | `--resume` lewat `susunArgumen({lanjutDari})`, `AdapterClaude.hentikan()` (taskkill /T /F di Windows, status → `nunggu`), pengelola `agent/pengelola-sesi.ts` (satu proses per chat, resume otomatis). 9 test baru. Belum didaftarkan ke IPC; uji asap `claude` asli dilewati | |
 | T-035 | Folder kerja dari `node_folder` + opsi git worktree per chat | todo | T-030 | app/src/main/agent/ | | |
 
 ## M4 · Provider lain

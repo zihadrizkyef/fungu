@@ -15,6 +15,24 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-resume
+**Task:** T-034 (done)
+
+**Yang dikerjakan:**
+- `claude/adapter.ts`: opsi `lanjutDari` (→ `--resume`), `bunuhFn`, `bunuhPohonAsli` (taskkill `/T /F`, cadangan `kill`), `hentikan()`, getter `hidup`. Dihentikan user: tanpa event `error`, keluar dilaporkan `kode: null` → status `nunggu`.
+- `agent/pengelola-sesi.ts`: `PengelolaSesi` (`kirim`, `hentikan`, `hentikanSemua`, `sedangJalan`), satu proses per chat, resume otomatis dari `sesi.engine_session_id`.
+- Test: `tests/agent/claude/resume-hentikan.test.ts` (9 test, proses palsu). `lint`, `typecheck`, `test` (130), `build`, `format:check` bersih.
+- Uji asap `claude` asli dilewati (tanpa biaya); `taskkill` asli belum dicoba.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** `PengelolaSesi` belum dipasang ke IPC/`index.ts` (satu instance, panggil `hentikanSemua` saat app ditutup). Itu bagian T-032/T-033.
+**Catatan untuk sesi berikutnya:**
+- T-033: izin lewat proses yang sama; jika proses dihentikan saat `butuh_kamu`, status jadi `nunggu`.
+- T-035: `folderKerja` diteruskan lewat opsi `kirim`; resume CLI butuh folder kerja yang sama dengan sesi awal.
+- `modeIzin` CLI belum dipetakan dari `sesi.mode_izin` (`tanya_dulu` bukan nilai CLI).
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-status
 **Task:** T-031 (done)
 

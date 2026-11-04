@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
 import type { EventChat } from '@shared/tipe'
 import { tambahEvent } from '../../db/event-repo'
@@ -8,6 +8,9 @@ import { PemecahBaris, parseBaris, type EventClaude } from './parser'
 
 /** Bagian proses anak yang dipakai adapter. Test memberi versi palsu. */
 export interface ProsesAnak {
+  pid?: number
+  /** Kill proses utama. Dipakai bila pohon proses tidak bisa dibunuh lewat `bunuhPohon`. */
+  kill?(sinyal?: NodeJS.Signals): boolean
   stdin: Writable
   stdout: Readable
   stderr: Readable
@@ -20,6 +23,25 @@ export type FungsiSpawn = (perintah: string, args: string[], opsi: { cwd?: strin
 const spawnAsli: FungsiSpawn = (perintah, args, opsi) =>
   spawn(perintah, args, { cwd: opsi.cwd, stdio: 'pipe', windowsHide: true })
 
+/** Bunuh proses beserta anak-anaknya. Windows: `taskkill /T /F` (kill biasa tidak menyentuh anak). */
+export type FungsiBunuh = (proses: ProsesAnak) => void
+
+export const bunuhPohonAsli: FungsiBunuh = (proses) => {
+  if (process.platform === 'win32' && proses.pid !== undefined) {
+    execFile(
+      'taskkill',
+      ['/pid', String(proses.pid), '/T', '/F'],
+      { windowsHide: true },
+      (galat) => {
+        // taskkill gagal (mis. proses sudah mati): coba kill biasa.
+        if (galat) proses.kill?.()
+      }
+    )
+    return
+  }
+  proses.kill?.('SIGTERM')
+}
+
 export interface OpsiAdapter {
   /** Node chat pemilik sesi ini. */
   nodeId: number
@@ -27,6 +49,9 @@ export interface OpsiAdapter {
   /** Binary resmi milik user. Default `claude` (dicari di PATH). */
   perintah?: string
   modeIzin?: string
+  /** Lanjutkan percakapan CLI yang sudah ada (`sesi.engine_session_id`) lewat `--resume`. */
+  lanjutDari?: string
+  bunuhFn?: FungsiBunuh
   /** Simpan juga event `stream_event` (delta teks/thinking). Default mati: terlalu banyak baris. */
   simpanStream?: boolean
   spawnFn?: FungsiSpawn
@@ -43,7 +68,7 @@ const BATAS_TEKS = 2000
  * Argumen CLI. Tanpa `--bare`: opsi itu melewati login langganan (K-03).
  * `--verbose` wajib untuk stream-json bersama `--print`.
  */
-export function susunArgumen(opsi: Pick<OpsiAdapter, 'modeIzin'> = {}): string[] {
+export function susunArgumen(opsi: Pick<OpsiAdapter, 'modeIzin' | 'lanjutDari'> = {}): string[] {
   const args = [
     '-p',
     '--output-format',
@@ -54,6 +79,7 @@ export function susunArgumen(opsi: Pick<OpsiAdapter, 'modeIzin'> = {}): string[]
     '--include-partial-messages',
     '--forward-subagent-text'
   ]
+  if (opsi.lanjutDari) args.push('--resume', opsi.lanjutDari)
   if (opsi.modeIzin) args.push('--permission-mode', opsi.modeIzin)
   return args
 }
@@ -75,6 +101,7 @@ export class AdapterClaude {
   private readonly pemecah = new PemecahBaris()
   private stderrAkhir = ''
   private selesai = false
+  private dihentikan = false
   /** Terpenuhi saat proses keluar. */
   readonly tamat: Promise<void>
 
@@ -102,10 +129,12 @@ export class AdapterClaude {
       this.proses.on('close', (kode, sinyal) => {
         const sisa = this.pemecah.sisa()
         if (sisa !== null) this.tanganiBaris(sisa)
-        if (kode !== 0 && !this.selesai) {
+        if (kode !== 0 && !this.selesai && !this.dihentikan) {
           this.simpanError({ kode, sinyal, stderr: this.stderrAkhir.trim() })
         }
-        this.akhiri(kode, sinyal, null)
+        // Dihentikan user: keluarnya bukan kendala, jangan laporkan kode paksa dari kill.
+        if (this.dihentikan) this.akhiri(null, null, null)
+        else this.akhiri(kode, sinyal, null)
         selesai()
       })
     })
@@ -122,6 +151,26 @@ export class AdapterClaude {
   /** Tutup stdin: CLI menyelesaikan giliran terakhir lalu keluar sendiri. */
   tutupInput(): void {
     this.proses.stdin.end()
+  }
+
+  /** Proses masih hidup (belum keluar). */
+  get hidup(): boolean {
+    return !this.selesai
+  }
+
+  /**
+   * Hentikan agent: bunuh proses beserta anaknya. Status chat lewat pemetaan `keluar`
+   * (K-19) jadi `nunggu`, bukan `kendala`. Terpenuhi saat proses benar-benar keluar.
+   */
+  hentikan(): Promise<void> {
+    if (this.selesai) return this.tamat
+    if (!this.dihentikan) {
+      this.dihentikan = true
+      this.simpan('sistem', JSON.stringify({ subtype: 'dihentikan_user' }), null)
+      this.proses.stdin.end()
+      ;(this.opsi.bunuhFn ?? bunuhPohonAsli)(this.proses)
+    }
+    return this.tamat
   }
 
   private tanganiBaris(baris: string): void {
