@@ -15,6 +15,13 @@
 
 ## Sedang dikerjakan
 
+| ID | Task | Status | Area | Dikerjakan | Catatan |
+|---|---|---|---|---|---|
+| T-026 | Filter: Fokus hari ini, Tampilkan yang beres | doing | app/src/renderer/kanvas/ | S-2026-11-04-zcode-m2 · 2026-11-04 | Mockup dulu |
+| T-027 | Mode gelap/terang | doing | app/src/renderer/tema/ | S-2026-11-04-zcode-m2 · 2026-11-04 | Mockup dulu |
+| T-066 | Reset posisi hasil seret | doing | app/src/renderer/kanvas/ | S-2026-11-04-zcode-m2 · 2026-11-04 | Mockup dulu |
+| T-067 | Pulihkan chat dari arsip di panel daftar (bagian T-062 yang tidak butuh T-032) | doing | app/src/renderer/kanvas/ | S-2026-11-04-zcode-m2 · 2026-11-04 | – |
+
 
 ---
 
@@ -54,17 +61,18 @@
 | T-020 | Port tata letak pohon + garis panah dari mockup ke React | done | T-012, T-013 | app/src/renderer/kanvas/ | S-2026-11-04-zcode-kanvas · 2026-11-04 | `kanvas/`: pohon.ts, tata-letak.ts, Kanvas/KartuNode/GarisSambung + css. Data nyata via IPC, kamera pas-layar, keadaan kosong, legenda. 11 test baru; uji visual jendela nyata OK. Geser/zoom (T-021) & tween (T-022) menyusul |
 | T-021 | Geser & zoom kanvas dengan gestur (trackpad 2 jari, mouse scroll/Ctrl/Shift, seret latar) | done | T-020 | app/src/renderer/kanvas/ | S-2026-11-04-claude-gestur · 2026-11-04 | `kanvas/gestur.ts` + Kanvas.tsx. 8 test baru. K-17. Belum dicoba di trackpad sungguhan |
 | T-061 | Seret node + simpan `geser_x/y` (dipecah dari T-021) | done | T-021 | app/src/renderer/kanvas/, app/src/main/db/ | S-2026-11-04-claude-seret · 2026-11-04 | `kanvas/seret-node.ts` (murni) + Kanvas.tsx: seret kartu grup/chat langsung ikut mouse (tanpa tween), ambang 3 px beda dari klik, offset per node (anak tidak ikut) disimpan lewat `node:ubah` (`geser_x/y`, divalidasi ±100.000 di main). Klik susulan seret ditelan. 9 test baru. Belum dilihat di jendela nyata. Reset posisi belum ada (T-066) |
-| T-066 | Reset posisi hasil seret (`geser_x/y` kembali 0) untuk satu node atau seluruh kanvas; tidak ada di mockup, butuh keputusan tampilan | todo | T-061 | app/src/renderer/kanvas/ | | |
+| T-066 | Reset posisi hasil seret (`geser_x/y` kembali 0) untuk satu node atau seluruh kanvas; tidak ada di mockup, butuh keputusan tampilan | doing | T-061 | app/src/renderer/kanvas/ | S-2026-11-04-zcode-m2 · 2026-11-04 | |
+| T-067 | Pulihkan chat dari arsip lewat panel daftar chat (bagian T-062 yang tidak butuh panel chat) | doing | T-059, T-060 | app/src/renderer/kanvas/ | S-2026-11-04-zcode-m2 · 2026-11-04 | |
 | T-022 | Sistem animasi (tween node, garis, kamera) sesuai K-09 | done | T-020 | app/src/renderer/kanvas/ | S-2026-11-04-claude-animasi · 2026-11-04 | Node & garis lewat transisi CSS 0,4 dtk (ease in-out kubik), kamera lewat tween di `animasi.ts`; gestur/seret latar membatalkan tween. Hormati `prefers-reduced-motion`. 7 test baru. Belum dilihat di jendela nyata |
 | T-023 | Tambah, ganti nama, pindah, arsip node (grup & chat) | done | T-020 | app/src/renderer/kanvas/, app/src/main/db/ | S-2026-11-04-claude-kelola · 2026-11-04 | Sesuai mockup `Fungu Kelola Node.html`: `＋ Chat/Grup` di kartu grup, isian nama inline (F2), menu ⋯/klik kanan, dialog Pindahkan ke…, Arsipkan (Del) + Urungkan, Hapus selamanya dengan konfirmasi, tombol "Grup pertama" di kanvas kosong. Logika murni di `kelola-node.ts` (8 test). Backend IPC sudah ada, tidak diubah. Chat baru dibuat tanpa `sesi` (provider belum ada, T-040). Belum dilihat di jendela nyata |
 | T-024 | Lipat/buka grup + pratinjau mini | done | T-020 | app/src/renderer/kanvas/ | S-2026-11-04-claude-lipat · 2026-11-04 | Tombol ▾/▸ di kartu grup menyimpan `dilipat` lewat `node:ubah`. `aturan-tampil` mengosongkan `anak` dan mengisi `pratinjau`/`jumlahChat`; `PratinjauMini.tsx` menggambar SVG mini (mockup). Kartu 136 tinggi. 6 test baru. Belum dilihat di jendela nyata; "klik 2× untuk masuk" menunggu T-025 |
 | T-025 | Masuk ke grup (klik 2×) + breadcrumb | done | T-022 | app/src/renderer/ | S-2026-11-04-claude-masuk · 2026-11-04 | Klik 2× kartu grup → grup itu jadi akar tampilan (tidak bisa dilipat); breadcrumb `🍄 Semua › …` di kiri atas kanvas; kamera pas ulang dengan tween. Logika di `Kanvas.tsx`, tanpa test unit baru. Belum dilihat di jendela nyata |
-| T-026 | Filter: Fokus hari ini, Tampilkan yang beres (default mati, K-16), tombol "butuh kamu" | todo | T-020 | app/src/renderer/ | | |
+| T-026 | Filter: Fokus hari ini, Tampilkan yang beres (default mati, K-16), tombol "butuh kamu" | doing | T-020 | app/src/renderer/ | S-2026-11-04-zcode-m2 · 2026-11-04 | |
 | T-058 | Aturan tampil K-16: beres tidak digambar + chip `✓ N`, batas 8 chat per grup, kartu "+N chat lainnya" | done | T-020 | app/src/renderer/kanvas/ | S-2026-11-04-claude-k16 · 2026-11-04 | `kanvas/aturan-tampil.ts` (fungsi murni `terapkanAturanTampil`): beres & diarsip tidak digambar, chip `✓ N`, batas 8, kartu "+N chat lainnya". 12 test baru. Chip dan kartu "+N" belum bisa diklik (menunggu T-059). Belum dilihat di jendela nyata |
 | T-059 | Panel "Semua chat di grup": tab Aktif/Beres/Arsip, saring, 30 per halaman (IPC daftar berhalaman) | done | T-058, T-013 | app/src/renderer/, app/src/main/ipc/, app/src/main/db/ | S-2026-11-04-claude-panel · 2026-11-04 | IPC `node:daftar-chat` + `daftarChatGrup` (CTE rekursif, 30/halaman, saringan LIKE aman), `kanvas/PanelDaftarChat.tsx` + `daftar-chat.ts`. Chip `✓ N` membuka tab Beres, kartu "+N" tab Aktif. 19 test baru. Dicoba di jendela Electron nyata (75 chat) |
-| T-062 | Baris di panel daftar chat bisa dibuka (masuk ke panel chat) dan arsip bisa dipulihkan dari panel | todo | T-059, T-032, T-060 | app/src/renderer/kanvas/ | | |
+| T-062 | Baris di panel daftar chat bisa dibuka (masuk ke panel chat) dan arsip bisa dipulihkan dari panel | todo | T-059, T-032, T-060 | app/src/renderer/kanvas/ | | Bagian pulihkan dikerjakan lebih dulu sebagai T-067. `buka chat` menunggu T-032 (panel chat belum ada) |
 | T-060 | Arsip otomatis: chat beres > 7 hari diberi `diarsip`, pulihkan dari arsip. Tentukan sumber waktu beres (`aktif_terakhir` atau kolom baru) | done | T-012 | app/src/main/db/ | S-2026-11-04-claude-arsip · 2026-11-04 | Waktu beres = `aktif_terakhir` (diisi ulang tiap ganti status, K-18), tanpa migrasi. `arsipkanBeresLama` (saat mulai + tiap jam), `pulihkanDariArsip` + kanal `node:pulihkan`. 8 test baru. UI tombol pulihkan ada di T-062 |
-| T-027 | Mode gelap/terang | todo | T-020 | app/src/renderer/tema/ | | |
+| T-027 | Mode gelap/terang | doing | T-020 | app/src/renderer/tema/ | S-2026-11-04-zcode-m2 · 2026-11-04 | |
 
 ## M3 · Agent Claude
 

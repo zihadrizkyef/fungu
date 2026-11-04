@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Kanvas Lanjutan</title>
+<style>
+/* Mockup untuk T-026 (filter), T-027 (tema), T-066 (reset posisi), T-067 (pulihkan arsip).
+   Gaya mengikuti design/acuan/Fungu Chat Menumpuk.html. */
+:root, :root[data-theme="light"] {
+  --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+  --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --node: #ffffff; --edge: #b8ad9d;
+  --hover: #f4efe6; --sel: #efeafd;
+}
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+  --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --node: #2a2a2d; --edge: #8a8782;
+  --hover: #333; --sel: #3b3550;
+}
+:root {
+  --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --done: #5b9be0; --err: #e2615a; --accent: #7c6cf0;
+  --dur: 420ms; --ease: cubic-bezier(.65,0,.35,1);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink); background: var(--bg); overflow: hidden;
+  transition: background-color .3s, color .3s;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+.app { display: grid; grid-template-columns: 1fr auto; height: 100vh; }
+
+/* ---------- kanvas ---------- */
+.canvas { position: relative; overflow: hidden; background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px); background-size: 22px 22px; }
+.dunia { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.garis { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.garis path { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+.node {
+  position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  padding: 9px 12px; border: 2px solid var(--c); border-radius: 12px; cursor: pointer;
+  background: color-mix(in srgb, var(--c) 10%, var(--node));
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease),
+    background-color .3s, border-color .3s, box-shadow .2s;
+}
+.node:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+.node.terpilih { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+.node .judul { display: flex; align-items: center; gap: 7px; font-weight: 700; min-width: 0; }
+.node .nama { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .bintang { color: var(--ask); font-size: 13px; }
+.node .akhir { font-size: 12px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .pill { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
+.node .hitung { display: inline-flex; gap: 3px; }
+.node .hitung b { font-size: 10.5px; min-width: 17px; text-align: center; padding: 0 5px; border-radius: 99px; font-weight: 700; color: #fff; }
+.node .chip-beres { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: var(--done);
+  border: 1px solid color-mix(in srgb, var(--done) 45%, transparent); background: color-mix(in srgb, var(--done) 12%, transparent); }
+.node .more { width: 22px; height: 22px; border-radius: 6px; color: var(--soft); flex: 0 0 22px; }
+.node .more:hover { background: var(--hover); color: var(--ink); }
+.node.tersembunyi { opacity: 0; pointer-events: none; }
+
+/* ---------- breadcrumb + baris filter (T-026) ---------- */
+.pojok-kiri { position: absolute; left: 14px; top: 12px; display: grid; gap: 8px; z-index: 3; }
+.crumbs { display: flex; align-items: center; gap: 2px; font-size: 13px; }
+.crumbs button { padding: 3px 7px; border-radius: 7px; color: var(--soft); white-space: nowrap; }
+.crumbs button:hover { background: var(--hover); }
+.crumbs .pisah { color: var(--faint); }
+.crumbs button:disabled { color: var(--ink); font-weight: 700; }
+
+.barfilter { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.chip { padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2);
+  font-weight: 600; font-size: 12.5px; white-space: nowrap; transition: background-color .2s, border-color .2s, color .2s; }
+.chip:hover { border-color: var(--soft); }
+.chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip.need { color: var(--ask); border-color: color-mix(in srgb, var(--ask) 50%, transparent); background: color-mix(in srgb, var(--ask) 12%, transparent); }
+.chip.need.on { background: var(--ask); color: #fff; border-color: var(--ask); }
+.chip kbd { font: 11px ui-monospace, monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; opacity: .8; }
+.chip.nol { opacity: .45; }
+
+/* ---------- pojok kanan: rapikan posisi (T-066) + tema (T-027) ---------- */
+.pojok-kanan { position: absolute; right: 14px; top: 12px; display: flex; gap: 6px; z-index: 3; }
+.pojok-kanan button { padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel);
+  font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.pojok-kanan button:hover { background: var(--hover); }
+
+/* ---------- menu ⋯ ---------- */
+.menu { position: fixed; z-index: 20; min-width: 210px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 5px; box-shadow: 0 14px 40px rgba(0,0,0,.22); }
+.menu button { display: flex; gap: 9px; align-items: center; width: 100%; text-align: left;
+  padding: 7px 9px; border-radius: 8px; font-size: 13px; }
+.menu button:hover:not(:disabled) { background: var(--hover); }
+.menu button:disabled { opacity: .4; cursor: default; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+.menu .ket { padding: 3px 9px 5px; font-size: 11.5px; color: var(--faint); }
+
+/* ---------- panel kanan ---------- */
+.panel { width: 0; overflow: hidden; background: var(--panel); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; transition: width var(--dur) var(--ease); }
+.panel.buka { width: 400px; }
+.panel > * { min-width: 400px; }
+.panel-kepala { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.panel-kepala .baris1 { display: flex; align-items: center; gap: 8px; }
+.panel-kepala b { flex: 1; font-size: 15px; }
+.x { width: 28px; height: 28px; border-radius: 8px; color: var(--soft); }
+.x:hover { background: var(--hover); }
+.tabs { display: flex; gap: 4px; padding: 10px 14px 0; }
+.tab { padding: 6px 12px; border-radius: 9px; font-weight: 600; color: var(--soft); border: 1px solid transparent; }
+.tab.on { background: var(--panel2); color: var(--ink); border-color: var(--line); }
+.catatan { font-size: 12px; color: var(--soft); padding: 8px 14px; }
+.rows { flex: 1; overflow: auto; padding: 0 8px 12px; display: flex; flex-direction: column; }
+.baris { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; }
+.baris:hover { background: var(--hover); }
+.baris .isi { flex: 1; min-width: 0; display: grid; }
+.baris .rn { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.baris .rm { font-size: 12px; color: var(--soft); }
+.btn { padding: 5px 11px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); font-weight: 600; font-size: 12.5px; }
+.btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn:hover { border-color: var(--soft); }
+.banner { margin: 0 14px 8px; font-size: 12.5px; color: var(--soft); background: color-mix(in srgb, var(--done) 10%, var(--panel2));
+  border: 1px solid color-mix(in srgb, var(--done) 35%, transparent); border-radius: 10px; padding: 9px 11px; }
+.kosong { color: var(--soft); font-size: 13px; padding: 16px; text-align: center; }
+.catatan-mock { position: absolute; left: 14px; bottom: 12px; font-size: 11.5px; color: var(--faint); z-index: 3; }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <section class="canvas" id="canvas">
+    <div class="pojok-kiri">
+      <nav class="crumbs">
+        <button disabled>🍄 Semua</button>
+        <span class="pisah">›</span>
+        <button>📁 Kerjaan Kantor</button>
+      </nav>
+      <div class="barfilter">
+        <button class="chip" id="fokus">⭐ Fokus hari ini</button>
+        <button class="chip" id="beres">✓ Tampilkan yang beres</button>
+        <button class="chip need" id="perlu">🙋 1 butuh kamu</button>
+      </div>
+    </div>
+    <div class="pojok-kanan">
+      <button id="rapikan" title="Kembalikan semua node ke posisi tata letak">⭯ Rapikan posisi</button>
+      <button id="tema">🌙 Gelap</button>
+    </div>
+    <div class="dunia" id="dunia"></div>
+    <div class="catatan-mock">Mockup T-026 · T-027 · T-066 · T-067 — klik ⋯ untuk menu, chip untuk filter</div>
+  </section>
+  <aside class="panel buka" id="panel"></aside>
+</div>
+<script>
+const WARNA = { jalan:'var(--run)', butuh_kamu:'var(--ask)', nunggu:'var(--idle)', beres:'var(--done)', kendala:'var(--err)' };
+const LABEL = { jalan:'Lagi jalan', butuh_kamu:'Butuh kamu', nunggu:'Nunggu', beres:'Beres', kendala:'Ada kendala' };
+
+const DATA = [
+  { id:'k', nama:'Kerjaan Kantor', ikon:'📁', warna:'var(--ask)', anak:[
+    { id:'a', nama:'Laporan bulanan', chat:1, status:'butuh_kamu', bintang:1, geser:{x:64,y:-36}, akhir:'Tinggal tanda tangan halaman 3' },
+    { id:'b', nama:'Rapat Senin', chat:1, status:'jalan', akhir:'Menyusun agenda rapat' }
+  ]},
+  { id:'o', nama:'Olsera POS', ikon:'📁', warna:'var(--run)', anak:[
+    { id:'c', nama:'Modul kasir', chat:1, status:'nunggu', akhir:'Harga promo sudah masuk' },
+    { id:'d', nama:'Cetak struk', chat:1, status:'beres', akhir:'Selesai, tinggal rilis' },
+    { id:'e', nama:'Laporan shift', chat:1, status:'beres', akhir:'Selesai' }
+  ]},
+  { id:'s', nama:'Second Brain', ikon:'📁', warna:'var(--accent)', anak:[
+    { id:'f', nama:'Catatan ide', chat:1, status:'nunggu', bintang:1, akhir:'Ide video demo' }
+  ]}
+];
+
+const dunia = document.getElementById('dunia');
+const panel = document.getElementById('panel');
+const filter = { fokus:false, beres:false, perlu:false };
+const pulih = {};  // id arsip yang sudah dipulihkan
+
+const adaBintang = (n) => n.bintang || (n.anak || []).some(adaBintang);
+const adaPerlu = (n) => n.status === 'butuh_kamu' || (n.anak || []).some(adaPerlu);
+function terlihat(n) {
+  if (n.arsip) return false;
+  if (filter.fokus && !adaBintang(n)) return false;
+  if (filter.perlu && !adaPerlu(n)) return false;
+  if (n.chat && n.status === 'beres' && !filter.beres) return false;
+  return true;
+}
+const geser = (n) => (n.ratak ? { x: 0, y: 0 } : n.geser || { x: 0, y: 0 });
+
+function hitungBeres(n) {
+  let n_beres = 0;
+  (n.anak || []).forEach((a) => { if (a.status === 'beres') n_beres++; });
+  return n_beres;
+}
+
+const KOLOM = 340, JARAK = 26;
+function susun(daftar, x, y) {
+  return daftar.map((n) => {
+    const tinggi = n.chat ? 74 : 58;
+    const w = n.chat ? 250 : 230;
+    const anak = n.chat ? [] : susun(n.anak, x + KOLOM, y);
+    const bawah = anak.length ? Math.max(...anak.map((a) => a.y + a.h)) : y + tinggi;
+    const kotak = { n, x, y, w, h: tinggi, anak };
+    y = bawah + JARAK;
+    return kotak;
+  });
+}
+let pilih = null;
+
+function htmlNode(k) {
+  const n = k.n;
+  const o = geser(n);
+  const warna = n.chat ? WARNA[n.status] : n.warna;
+  const kelas = 'node ' + (n.chat ? 'chat' : 'grup') + (pilih && n.id === pilih.id ? ' terpilih' : '');
+  const gaya = 'left:' + (k.x + o.x) + 'px;top:' + (k.y + o.y) + 'px;width:' + k.w + 'px;height:' + k.h + 'px;--c:' + warna;
+  const lebih = '<button class="more" data-menu="' + n.id + '" aria-label="Aksi">⋯</button>';
+  const bintang = n.bintang ? '<span class="bintang">★</span>' : '';
+  let isi = '';
+  if (n.chat) {
+    isi = '<div class="judul"><span>💬</span><span class="nama">' + n.nama + '</span>' + bintang +
+      '<span class="pill" style="background:' + WARNA[n.status] + '">' + LABEL[n.status] + '</span>' + lebih + '</div>' +
+      '<div class="akhir">' + n.akhir + '</div>';
+  } else {
+    const b = hitungBeres(cariNode(n.id, DATA) || n);
+    isi = '<div class="judul"><span>' + n.ikon + '</span><span class="nama">' + n.nama + '</span>' + bintang +
+      (filter.beres ? '' : (b ? '<span class="chip-beres">✓ ' + b + '</span>' : '')) + lebih + '</div>';
+  }
+  return '<div class="' + kelas + '" style="' + gaya + '" data-id="' + n.id + '">' + isi + '</div>';
+}
+
+function pangkas(daftar) {
+  const hasil = [];
+  for (const n of daftar) {
+    if (!terlihat(n)) continue;
+    if (n.chat) { hasil.push(n); continue; }
+    hasil.push(Object.assign({}, n, { anak: pangkas(n.anak || []) }));
+  }
+  return hasil;
+}
+
+function gambar() {
+  const pohon = susun(pangkas(DATA), 30, 96);
+  const datar = [];
+  (function telusuri(d) { d.forEach((k) => { datar.push(k); telusuri(k.anak); }); })(pohon);
+  let garis = '';
+  datar.forEach((k) => {
+    if (!terlihat(k.n)) return;
+    const o = geser(k.n);
+    k.anak.forEach((a) => {
+      if (!terlihat(a.n)) return;
+      const oa = geser(a.n);
+      const x1 = k.x + o.x + k.w, y1 = Math.round(k.y + o.y + k.h / 2);
+      const x2 = a.x + oa.x, y2 = Math.round(a.y + oa.y + a.h / 2);
+      garis += '<path d="M' + x1 + ' ' + y1 + ' C' + (x1 + 80) + ' ' + y1 + ',' + (x2 - 80) + ' ' + y2 + ',' + x2 + ' ' + y2 + '"/>';
+    });
+  });
+  const tinggi = Math.max(500, ...datar.map((k) => k.y + k.h + 60));
+  dunia.innerHTML = '<svg class="garis" width="1200" height="' + tinggi + '">' + garis + '</svg>' +
+    datar.filter((k) => terlihat(k.n)).map(htmlNode).join('');
+}
+
+function tombolFilter(id, kunci) {
+  const el = document.getElementById(id);
+  el.onclick = () => {
+    filter[kunci] = !filter[kunci];
+    el.classList.toggle('on', filter[kunci]);
+    gambar();
+  };
+}
+tombolFilter('fokus', 'fokus');
+tombolFilter('beres', 'beres');
+tombolFilter('perlu', 'perlu');
+
+let menuEl = null;
+function tutupMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+function cariNode(id, daftar) {
+  for (const n of daftar) {
+    if (n.id === id) return n;
+    const f = cariNode(id, n.anak || []);
+    if (f) return f;
+  }
+  return null;
+}
+function bukaMenu(id, r) {
+  tutupMenu();
+  const n = cariNode(id, DATA);
+  const bisaReset = !!(n.geser && !n.ratak);
+  menuEl = document.createElement('div');
+  menuEl.className = 'menu';
+  menuEl.dataset.id = id;
+  menuEl.innerHTML =
+    '<div class="ket">' + n.nama + '</div>' +
+    '<button data-aksi="bintang">' + (n.bintang ? '★ Lepas bintang' : '☆ Bintangi (fokus hari ini)') + '</button>' +
+    '<hr>' +
+    '<button data-aksi="reset"' + (bisaReset ? '' : ' disabled') + '>⭯ Kembalikan posisi</button>' +
+    '<button data-aksi="arsip">🗄️ Arsipkan</button>';
+  menuEl.style.left = Math.min(r.left, innerWidth - 230) + 'px';
+  menuEl.style.top = r.bottom + 6 + 'px';
+  document.body.appendChild(menuEl);
+}
+
+document.getElementById('rapikan').onclick = () => {
+  DATA.forEach(function tandai(n) { n.ratak = true; (n.anak || []).forEach(tandai); });
+  gambar();
+};
+
+document.addEventListener('click', (e) => {
+  const aksiEl = e.target.closest('.menu button');
+  if (aksiEl && menuEl) {
+    const n = cariNode(menuEl.dataset.id, DATA);
+    const aksi = aksiEl.dataset.aksi;
+    tutupMenu();
+    if (aksi === 'bintang') n.bintang = !n.bintang;
+    if (aksi === 'reset') n.ratak = true;
+    if (aksi === 'arsip') { n.arsip = true; }
+    gambar();
+    return;
+  }
+  const more = e.target.closest('[data-menu]');
+  if (more) { bukaMenu(more.dataset.menu, more.getBoundingClientRect()); return; }
+  if (!e.target.closest('.menu')) tutupMenu();
+  const kartu = e.target.closest('.node');
+  pilih = kartu ? cariNode(kartu.dataset.id, DATA) : null;
+  gambar();
+});
+
+const temaBtn = document.getElementById('tema');
+function pasangTema(gelap) {
+  document.documentElement.dataset.theme = gelap ? 'dark' : 'light';
+  temaBtn.textContent = gelap ? '☀️ Terang' : '🌙 Gelap';
+  localStorage.setItem('fungu-tema', gelap ? 'gelap' : 'terang');
+}
+temaBtn.onclick = () => pasangTema(document.documentElement.dataset.theme !== 'dark');
+pasangTema(localStorage.getItem('fungu-tema') === 'gelap');
+
+const ARSIP = [
+  { id: 'x1', nama: 'Rekap absensi', waktu: 'Diarsip 8 hari lalu' },
+  { id: 'x2', nama: 'Cetak struk lama', waktu: 'Diarsip 12 hari lalu' }
+];
+let pesan = '';
+
+function gambarPanel() {
+  const sisa = ARSIP.filter((a) => !pulih[a.id]);
+  let html = '<div class="panel-kepala"><div class="baris1"><span>📁</span><b>Semua chat di Olsera POS</b>' +
+    '<button class="x" data-tutup>✕</button></div></div>';
+  html += '<div class="tabs"><button class="tab">Aktif · 3</button><button class="tab">✓ Beres · 2</button>' +
+    '<button class="tab on">🗄️ Arsip · ' + sisa.length + '</button></div>';
+  html += '<div class="catatan">Chat diarsip otomatis 7 hari setelah ditandai beres. Pulihkan untuk mengembalikannya ke kanvas.</div>';
+  if (pesan) html += '<div class="banner">' + pesan + '</div>';
+  const baris = sisa.map((a) => '<div class="baris"><span>🗄️</span><span class="isi"><span class="rn">' +
+    a.nama + '</span><span class="rm">' + a.waktu + '</span></span>' +
+    '<button class="btn" data-pulih="' + a.id + '">Pulihkan</button></div>').join('');
+  panel.innerHTML = html + '<div class="rows">' + (baris || '<div class="kosong">Tidak ada chat di arsip.</div>') + '</div>';
+}
+
+
+panel.addEventListener('click', (e) => {
+  if (e.target.closest('[data-tutup]')) { panel.classList.remove('buka'); return; }
+  const b = e.target.closest('[data-pulih]');
+  if (!b) return;
+  const a = ARSIP.find((x) => x.id === b.dataset.pulih);
+  pulih[a.id] = true;
+  pesan = '“' + a.nama + '” kembali ke kanvas sebagai Nunggu.';
+  gambarPanel();
+});
+
+gambar();
+gambarPanel();
+</script>
+</body>
+</html>
