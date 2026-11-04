@@ -47,6 +47,8 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 | `node:status-grup` | angka status di bawah satu grup |
 | `node:daftar-chat` | satu halaman (30) chat di bawah grup untuk tab Aktif/Beres/Arsip, dengan saringan nama dan jumlah per tab (K-16) |
 | `sesi:ambil`, `sesi:daftar`, `sesi:ubah` | data sesi |
+| `event:daftar` | riwayat satu chat (terlama dulu, `setelah`/`batas`) |
+| `event:baru` | **main → renderer**: satu event baru untuk panel chat, termasuk delta teks yang tidak disimpan |
 
 - **Semua argumen dicek di main** (`app/src/main/ipc/validasi.ts`): renderer dianggap tidak dipercaya. Nilai asing ditolak dengan pesan Bahasa Indonesia, bukan diteruskan ke SQL.
 - Handler hanya membaca kolom yang memang boleh diubah UI; kolom lain diabaikan.
@@ -253,6 +255,14 @@ Event (`event.type`) yang ada, dari kode `cli.mjs` v1.47.0:
 - `adapter.ts`: `AdapterCommandcode`. Pesan lewat **stdin** (`-p` tanpa teks), karena CLI tidak mengenal `--` dan pesan berawalan `-` gagal bila lewat argumen. `--session <id>` untuk lanjut. Belum login → event `error` `belum_login` + status `kendala`.
 - `perintah.ts`: `cariCommandcode` (Windows: shim `.cmd` → `node` + `index.mjs`).
 - Diverifikasi asli hanya untuk kasus belum login (kode keluar 3). Event `text_delta`/tool/`result` sukses belum diverifikasi (T-064).
+
+## Panel chat
+
+`app/src/renderer/chat/` (T-032, K-22):
+- `pesan.ts`: fungsi murni. `uraiEvent` mengubah satu baris `event` jadi balon user/teks/thinking, kartu tool, kartu diff, atau kotak galat. `susunPesan` menyusun riwayat dan menempelkan `tool_result` ke kartu tool lewat `tool_use_id`. `diffBaris` menghitung diff baris dengan LCS sederhana (dipakai `Edit`/`MultiEdit`). `uraiDelta`/`tambahDelta` menumbuhkan balon dari `stream_event`/`text_delta`.
+- `PanelChat.tsx`: memuat riwayat lewat `event:daftar`, berlangganan `event:baru`, menggambar aliran pesan + indikator "sedang mengerjakan…". Kotak tulis masih mati sampai provider bisa dipilih (T-040 → T-068).
+- Panel ini menumpang aside kanan di `Kanvas.tsx`, bergantian dengan panel daftar chat (T-059): yang tampil adalah panel chat bila ada chat terpilih.
+- Main menyiarkan event lewat bus `agent/arus-event.ts`; ketiga adapter memanggil `umumkanEvent` saat menyimpan event, dan adapter Claude juga menyiarkan delta `stream` yang tidak disimpan.
 
 ## Animasi kanvas (patokan dari mockup)
 

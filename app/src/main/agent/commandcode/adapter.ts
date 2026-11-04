@@ -9,6 +9,7 @@ import {
   type ProsesAnak
 } from '../claude/adapter'
 import { PemecahBaris, type EventClaude } from '../claude/parser'
+import { umumkanEvent } from '../arus-event'
 import { terapkanStatus } from '../perubahan-status'
 import { galatBelumLogin, parseBarisCommandcode, pesanGalat } from './parser'
 import { cariCommandcode } from './perintah'
@@ -160,7 +161,9 @@ export class AdapterCommandcode {
   }
 
   private simpan(jenis: string, isi: string): EventChat {
-    return tambahEvent({ node_id: this.opsi.nodeId, jenis, isi, parent_tool_id: null })
+    const tersimpan = tambahEvent({ node_id: this.opsi.nodeId, jenis, isi, parent_tool_id: null })
+    umumkanEvent({ nodeId: this.opsi.nodeId, jenis, isi, parentToolId: null, tersimpan })
+    return tersimpan
   }
 
   private akhiri(kode: number | null, sinyal: string | null, galat: string | null): void {

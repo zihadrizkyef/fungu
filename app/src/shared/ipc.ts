@@ -1,9 +1,12 @@
 import type {
+  EventBaru,
+  EventChat,
   HalamanDaftarChat,
   Node,
   NodeBaru,
   NodeUbah,
   PermintaanDaftarChat,
+  PermintaanEvent,
   Sesi,
   SesiUbah,
   StatusChat
@@ -24,7 +27,10 @@ export const KANAL = {
   sesiAmbil: 'sesi:ambil',
   sesiDaftar: 'sesi:daftar',
   sesiStatus: 'sesi:status',
-  sesiUbah: 'sesi:ubah'
+  sesiUbah: 'sesi:ubah',
+  eventDaftar: 'event:daftar',
+  /** main → renderer: satu event baru untuk panel chat. */
+  eventBaru: 'event:baru'
 } as const
 
 /** Jembatan `window.fungu` yang dipasang preload. */
@@ -48,5 +54,10 @@ export interface ApiFungu {
     ambil(nodeId: number): Promise<Sesi | null>
     daftar(): Promise<Sesi[]>
     ubah(nodeId: number, ubah: SesiUbah): Promise<Sesi>
+  }
+  event: {
+    daftar(minta: PermintaanEvent): Promise<EventChat[]>
+    /** Berlangganan event baru. Mengembalikan fungsi untuk berhenti berlangganan. */
+    dengarkan(fn: (e: EventBaru) => void): () => void
   }
 }

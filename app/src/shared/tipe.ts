@@ -141,3 +141,22 @@ export interface HalamanDaftarChat {
   /** Jumlah chat per tab, tanpa saringan teks. */
   hitung: Record<TabDaftarChat, number>
 }
+
+/** Permintaan riwayat satu chat untuk panel chat. */
+export interface PermintaanEvent {
+  node_id: number
+  /** Hanya event dengan id lebih besar dari ini (untuk menyusul). */
+  setelah?: number
+  batas?: number
+}
+
+/** Event yang disiarkan main ke panel chat selagi agent bekerja. */
+export interface EventBaru {
+  node_id: number
+  jenis: string
+  /** JSON mentah dari provider, apa adanya. */
+  isi: string
+  parent_tool_id: string | null
+  /** Id baris `event`; `null` untuk delta teks yang tidak disimpan. */
+  id: number | null
+}

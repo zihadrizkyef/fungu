@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-zcode-panelchat
+**Task:** T-032 (done), T-068 (baru, todo)
+
+**Yang dikerjakan:**
+- `renderer/chat/pesan.ts` (murni): `uraiEvent` (event mentah → balon user/teks/thinking/kartu tool/diff/galat), `susunPesan` (menempelkan `tool_result` ke kartu tool lewat `tool_use_id`, keluaran dipotong 4000 karakter), `diffBaris` (LCS sederhana, batas 600 baris) + `diffDariTool` untuk `Edit`/`MultiEdit`, `uraiDelta`/`tambahDelta` untuk teks bertahap.
+- `renderer/chat/PanelChat.tsx`, `Gelembung.tsx`, `chat.css`: kepala (nama, status, jalur grup), aliran pesan, lipatan thinking/kartu tool/diff, indikator "sedang mengerjakan…", kotak tulis mati + catatan T-040.
+- IPC: kanal `event:daftar` (`ipc/event.ts`) dan siaran `event:baru` ke jendela; bus baru `agent/arus-event.ts` dipanggil dari ketiga adapter (Claude, opencode, commandcode) — termasuk delta `stream` yang tidak disimpan.
+- `Kanvas.tsx`: aside kanan menampilkan panel chat bila ada chat terpilih, selain itu panel daftar chat. Klik kartu chat = buka, ✕/Esc = tutup.
+- 19 test baru (`tests/chat/pesan.test.ts`), total 263. `typecheck`, `lint`, `build`, `format:check` bersih.
+
+**Keputusan baru:** K-22 (satu aside untuk dua panel, panel chat hanya membaca, kartu diff, balon `hidup` dari delta)
+**Belum selesai / lanjut dari:** pengiriman pesan (T-068) menunggu provider (T-040). Baris panel daftar chat belum membuka panel chat (T-062).
+**Catatan untuk sesi berikutnya:** uji asap di jendela Electron tersembunyi lolos: `window.fungu.event.daftar/dengarkan` terpasang, klik kartu chat membuka panel, riwayat (user, thinking, tool+diff, teks) tergambar, dua delta `text_delta` tumbuh jadi satu balon "Halo dunia" + indikator ngetik, console bersih. Mockup diff tidak digambar terpisah; bentuknya mengikuti gaya `<details>` di `Fungu Node Tree.html`.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-zcode-m2
 **Task:** T-026, T-027, T-066 (done), T-067 (baru, done). T-062 sengaja belum: `buka chat` butuh T-032
 

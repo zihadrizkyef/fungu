@@ -174,3 +174,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - **Tema** (`🌙 Gelap` / `☀️ Terang`) di kanan atas, disimpan di `localStorage` perangkat (`fungu-tema`), bukan di database: ini preferensi tampilan, bukan data pekerjaan. Tema dipasang sebelum React menggambar supaya tidak ada kedip putih.
   - **Reset posisi** dua jalur: `⭯ Kembalikan posisi` di menu ⋯ (mati bila node belum pernah digeser) dan `⭯ Rapikan posisi` di kanan atas untuk semua node (mati bila tidak ada offset). Sesudah rapikan semua, kamera pas-layar dihitung ulang.
 
+
+### K-22
+**Panel chat menumpang aside kanan yang sama, dan pengiriman pesan ditahan sampai provider ada** · 2026-11-04 · Berlaku
+- **Kenapa:** mockup acuan (`Fungu Node Tree.html`) menaruh panel chat di kanan dengan lebar 440 px, sama seperti panel "Semua chat di grup" (T-059). Dua panel yang terbuka bersamaan akan memakan hampir seluruh kanvas.
+- **Akibatnya** (`renderer/chat/`):
+  - Satu aside di `Kanvas.tsx` menampilkan **panel chat** bila sebuah chat dipilih, selain itu panel daftar chat. Memilih chat (klik kartu) menutup panel daftar; tombol ✕ dan Esc melepas pilihan.
+  - Panel chat **hanya membaca**: riwayat lewat `event:daftar`, tambahan langsung lewat siaran `event:baru` (bus `agent/arus-event.ts`). Kotak tulis tampil tapi **mati**, dengan catatan bahwa pengiriman menyala setelah pengaturan provider (T-040).
+  - Kartu tool menyimpan masukan dan keluarannya di `<details>` (tertutup, kecuali tool yang gagal). Perubahan berkas (`Edit`/`MultiEdit`) menampilkan **kartu diff** di bawah kartu tool, dihitung dengan LCS sederhana di `chat/pesan.ts`.
+  - Delta teks (`stream_event`, `text_delta`) menumbuhkan balon sementara ber-id `hidup`; balon itu dibuang begitu pesan utuh (`assistant`/`teks`) datang, supaya tidak dobel.

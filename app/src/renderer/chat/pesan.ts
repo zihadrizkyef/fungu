@@ -1,0 +1,344 @@
+/**
+ * Mengubah kejadian agent (`event` dari database) jadi daftar item yang siap digambar
+ * di panel chat. Semua fungsi di sini murni: tidak menyentuh React, DOM, atau IPC.
+ */
+import type { EventChat } from '@shared/tipe'
+
+/** Satu baris pada tampilan diff. `' '` = konteks, `'-'` = dibuang, `'+'` = ditambah. */
+export interface BarisDiff {
+  tanda: ' ' | '-' | '+'
+  teks: string
+}
+
+export type ItemChat =
+  | { jenis: 'user'; id: string; teks: string }
+  | { jenis: 'teks'; id: string; teks: string; dariSubagent: boolean }
+  | { jenis: 'thinking'; id: string; teks: string }
+  | {
+      jenis: 'tool'
+      id: string
+      alat: string
+      ringkas: string
+      masukan: string
+      keluaran: string | null
+      keadaan: 'jalan' | 'ok' | 'gagal'
+    }
+  | {
+      jenis: 'diff'
+      id: string
+      berkas: string
+      baris: BarisDiff[]
+      ditambah: number
+      dibuang: number
+    }
+  | { jenis: 'galat'; id: string; teks: string }
+
+type Objek = Record<string, unknown>
+
+const adalahObjek = (v: unknown): v is Objek =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Ambil teks dari nilai yang mungkin string, array blok, atau kosong. */
+export function teksDari(nilai: unknown): string {
+  if (typeof nilai === 'string') return nilai
+  if (Array.isArray(nilai)) {
+    return nilai
+      .map((b) => (adalahObjek(b) && typeof b.text === 'string' ? b.text : ''))
+      .filter((t) => t !== '')
+      .join('\n')
+  }
+  return ''
+}
+
+/** Blok `message.content` (Claude) sebagai daftar objek. String biasa jadi satu blok teks. */
+function blokPesan(mentah: Objek): Objek[] {
+  const pesan = mentah.message
+  if (!adalahObjek(pesan)) return []
+  if (typeof pesan.content === 'string') {
+    return pesan.content === '' ? [] : [{ type: 'text', text: pesan.content }]
+  }
+  if (!Array.isArray(pesan.content)) return []
+  return pesan.content.filter(adalahObjek)
+}
+
+/** Nama berkas yang disentuh tool, kalau ada. */
+function berkasDari(masukan: Objek): string | null {
+  for (const kunci of ['file_path', 'path', 'notebook_path', 'filePath']) {
+    const nilai = masukan[kunci]
+    if (typeof nilai === 'string' && nilai !== '') return nilai
+  }
+  return null
+}
+
+/**
+ * Label pendek untuk kartu tool, bahasa manusia.
+ * Contoh: `Read` → "Baca berkas", `Bash` → "Jalankan perintah", `Edit` → "Ubah berkas".
+ */
+export function ringkasAlat(nama: string, masukan: Objek): string {
+  const berkas = berkasDari(masukan)
+  const pendek = berkas ? berkas.split(/[\\/]/).pop() : null
+  switch (nama.toLowerCase()) {
+    case 'read':
+      return pendek ? `Baca ${pendek}` : 'Baca berkas'
+    case 'write':
+      return pendek ? `Tulis ${pendek}` : 'Tulis berkas'
+    case 'edit':
+    case 'multiedit':
+    case 'str_replace':
+      return pendek ? `Ubah ${pendek}` : 'Ubah berkas'
+    case 'bash':
+    case 'shell':
+    case 'run':
+      return 'Jalankan perintah'
+    case 'grep':
+    case 'glob':
+    case 'search':
+      return 'Cari di berkas'
+    case 'webfetch':
+    case 'fetch':
+      return 'Ambil halaman web'
+    case 'task':
+    case 'agent':
+      return 'Jalankan subagent'
+    default:
+      return nama === '' ? 'Pakai tool' : nama
+  }
+}
+
+/** Masukan tool sebagai teks yang enak dibaca: perintah shell apa adanya, sisanya JSON rapi. */
+export function masukanTeks(masukan: Objek): string {
+  const perintah = masukan.command ?? masukan.cmd
+  if (typeof perintah === 'string' && perintah !== '') return perintah
+  try {
+    return JSON.stringify(masukan, null, 2)
+  } catch {
+    return ''
+  }
+}
+
+/** Batas baris yang dihitung LCS; lebih dari ini ditampilkan sebagai "dibuang semua / ditambah semua". */
+const BATAS_DIFF = 600
+
+/**
+ * Diff sederhana dua teks: baris yang sama dipertahankan sebagai konteks,
+ * sisanya ditandai `-`/`+`. Cukup untuk perubahan kecil khas agent.
+ */
+export function diffBaris(lama: string, baru: string): BarisDiff[] {
+  const a = lama === '' ? [] : lama.split('\n')
+  const b = baru === '' ? [] : baru.split('\n')
+  if (a.length > BATAS_DIFF || b.length > BATAS_DIFF) {
+    return [
+      ...a.map((teks) => ({ tanda: '-' as const, teks })),
+      ...b.map((teks) => ({ tanda: '+' as const, teks }))
+    ]
+  }
+  // lcs[i][j] = panjang LCS dari a[i..] dan b[j..]
+  const lcs: number[][] = Array.from({ length: a.length + 1 }, () =>
+    new Array<number>(b.length + 1).fill(0)
+  )
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      lcs[i]![j] =
+        a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!)
+    }
+  }
+  const hasil: BarisDiff[] = []
+  let i = 0
+  let j = 0
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      hasil.push({ tanda: ' ', teks: a[i]! })
+      i++
+      j++
+    } else if (lcs[i + 1]![j]! >= lcs[i]![j + 1]!) {
+      hasil.push({ tanda: '-', teks: a[i]! })
+      i++
+    } else {
+      hasil.push({ tanda: '+', teks: b[j]! })
+      j++
+    }
+  }
+  for (; i < a.length; i++) hasil.push({ tanda: '-', teks: a[i]! })
+  for (; j < b.length; j++) hasil.push({ tanda: '+', teks: b[j]! })
+  return hasil
+}
+
+/** Diff dari masukan tool ubah-berkas (`Edit`/`MultiEdit`). `null` kalau tool itu bukan pengubah berkas. */
+export function diffDariTool(
+  nama: string,
+  masukan: Objek
+): { berkas: string; baris: BarisDiff[]; ditambah: number; dibuang: number } | null {
+  const daftarUbah = Array.isArray(masukan.edits) ? masukan.edits.filter(adalahObjek) : [masukan]
+  const potongan: string[][] = []
+  for (const u of daftarUbah) {
+    const lama = typeof u.old_string === 'string' ? u.old_string : null
+    const baru = typeof u.new_string === 'string' ? u.new_string : null
+    if (lama === null && baru === null) continue
+    potongan.push(diffBaris(lama ?? '', baru ?? '').map((b) => `${b.tanda}${b.teks}`))
+  }
+  if (potongan.length === 0) return null
+  const baris: BarisDiff[] = []
+  potongan.forEach((p, i) => {
+    if (i > 0) baris.push({ tanda: ' ', teks: '⋯' })
+    for (const s of p) {
+      const tanda = s.slice(0, 1) as BarisDiff['tanda']
+      baris.push({ tanda, teks: s.slice(1) })
+    }
+  })
+  return {
+    berkas: berkasDari(masukan) ?? ringkasAlat(nama, masukan),
+    baris,
+    ditambah: baris.filter((b) => b.tanda === '+').length,
+    dibuang: baris.filter((b) => b.tanda === '-').length
+  }
+}
+
+/** Satu event tersimpan → satu atau beberapa item chat. */
+export function uraiEvent(e: EventChat): ItemChat[] {
+  let mentah: unknown
+  try {
+    mentah = JSON.parse(e.isi)
+  } catch {
+    return []
+  }
+  if (!adalahObjek(mentah)) return []
+  const id = `e${e.id}`
+  const hasil: ItemChat[] = []
+  const blok = blokPesan(mentah)
+  const dariSubagent = e.parent_tool_id !== null && e.parent_tool_id !== ''
+
+  // Pesan user biasa (bukan hasil tool) langsung jadi balon kanan.
+  if (e.jenis === 'pesan_user') {
+    const teks = teksDari(adalahObjek(mentah.message) ? mentah.message.content : mentah.content)
+    return teks.trim() === '' ? [] : [{ jenis: 'user', id, teks }]
+  }
+
+  blok.forEach((b, i) => {
+    const jenisBlok = typeof b.type === 'string' ? b.type : ''
+    const kunci = `${id}b${i}`
+    if (jenisBlok === 'text') {
+      const teks = teksDari(b.text)
+      if (teks.trim() !== '') hasil.push({ jenis: 'teks', id: kunci, teks, dariSubagent })
+      return
+    }
+    if (jenisBlok === 'thinking' || jenisBlok === 'redacted_thinking') {
+      const teks = teksDari(b.thinking ?? b.data)
+      if (teks.trim() !== '') hasil.push({ jenis: 'thinking', id: kunci, teks })
+      return
+    }
+    if (jenisBlok === 'tool_use') {
+      const nama = typeof b.name === 'string' ? b.name : ''
+      const masukan = adalahObjek(b.input) ? b.input : {}
+      hasil.push({
+        jenis: 'tool',
+        id: kunci,
+        alat: nama,
+        ringkas: ringkasAlat(nama, masukan),
+        masukan: masukanTeks(masukan),
+        keluaran: null,
+        keadaan: 'jalan'
+      })
+      const diff = diffDariTool(nama, masukan)
+      if (diff) hasil.push({ jenis: 'diff', id: `${kunci}d`, ...diff })
+    }
+  })
+
+  if (e.jenis === 'error') {
+    const pesan = teksDari(mentah.pesan ?? mentah.message ?? mentah.error) || 'Ada kendala.'
+    hasil.push({ jenis: 'galat', id, teks: pesan })
+  }
+  return hasil
+}
+
+/** Isi `tool_result` (teks panjang dipotong supaya panel tetap ringan). */
+const BATAS_KELUARAN = 4000
+
+/** Seluruh riwayat satu chat → daftar item, dengan hasil tool ditempel ke kartu tool-nya. */
+export function susunPesan(events: EventChat[]): ItemChat[] {
+  const hasil: ItemChat[] = []
+  /** id tool dari provider → posisi kartu tool di `hasil`. */
+  const petaTool = new Map<string, number>()
+
+  for (const e of events) {
+    const items = uraiEvent(e)
+    let mentah: Objek | null
+    try {
+      const nilai: unknown = JSON.parse(e.isi)
+      mentah = adalahObjek(nilai) ? nilai : null
+    } catch {
+      mentah = null
+    }
+
+    // Hasil tool menempel ke kartu tool yang sudah tampil.
+    const blok = mentah ? blokPesan(mentah) : []
+    for (const b of blok) {
+      if (b.type !== 'tool_result') continue
+      const idTool = typeof b.tool_use_id === 'string' ? b.tool_use_id : ''
+      const posisi = petaTool.get(idTool)
+      if (posisi === undefined) continue
+      const kartu = hasil[posisi]
+      if (!kartu || kartu.jenis !== 'tool') continue
+      const keluaran = teksDari(b.content)
+      hasil[posisi] = {
+        ...kartu,
+        keluaran:
+          keluaran.length > BATAS_KELUARAN ? `${keluaran.slice(0, BATAS_KELUARAN)}\n…` : keluaran,
+        keadaan: b.is_error === true ? 'gagal' : 'ok'
+      }
+    }
+
+    // Catat id tool supaya `tool_result` berikutnya bisa menemukannya.
+    const idTool = blok
+      .filter((b) => b.type === 'tool_use')
+      .map((b) => (typeof b.id === 'string' ? b.id : ''))
+    let urutan = 0
+    for (const item of items) {
+      hasil.push(item)
+      if (item.jenis === 'tool') {
+        const idDari = idTool[urutan] ?? ''
+        if (idDari !== '') petaTool.set(idDari, hasil.length - 1)
+        urutan++
+      }
+    }
+  }
+  return hasil
+}
+
+/** Teks bertahap dari event delta (`stream_event` Claude atau `text_delta` commandcode). */
+export function uraiDelta(mentah: unknown): { jenis: 'teks' | 'thinking'; teks: string } | null {
+  if (!adalahObjek(mentah)) return null
+  const dalam = adalahObjek(mentah.event) ? mentah.event : mentah
+  const delta = adalahObjek(dalam.delta) ? dalam.delta : null
+  if (delta) {
+    if (delta.type === 'text_delta') {
+      const t = teksDari(delta.text)
+      return t === '' ? null : { jenis: 'teks', teks: t }
+    }
+    if (delta.type === 'thinking_delta') {
+      const t = teksDari(delta.thinking)
+      return t === '' ? null : { jenis: 'thinking', teks: t }
+    }
+  }
+  if (dalam.type === 'text_delta') {
+    const t = teksDari(dalam.delta)
+    return t === '' ? null : { jenis: 'teks', teks: t }
+  }
+  return null
+}
+
+/** Id tetap untuk balon yang sedang tumbuh; diganti `uraiEvent` saat pesannya sudah utuh. */
+export const ID_HIDUP = 'hidup'
+
+/** Tempelkan delta ke balon terakhir yang sejenis (atau mulai balon baru). */
+export function tambahDelta(
+  items: ItemChat[],
+  delta: { jenis: 'teks' | 'thinking'; teks: string }
+): ItemChat[] {
+  const akhir = items[items.length - 1]
+  if (akhir && akhir.id === ID_HIDUP && akhir.jenis === delta.jenis) {
+    return [...items.slice(0, -1), { ...akhir, teks: akhir.teks + delta.teks }]
+  }
+  return delta.jenis === 'teks'
+    ? [...items, { jenis: 'teks', id: ID_HIDUP, teks: delta.teks, dariSubagent: false }]
+    : [...items, { jenis: 'thinking', id: ID_HIDUP, teks: delta.teks }]
+}

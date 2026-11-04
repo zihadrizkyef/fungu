@@ -3,6 +3,7 @@ import type { Readable, Writable } from 'node:stream'
 import type { EventChat } from '@shared/tipe'
 import { tambahEvent } from '../../db/event-repo'
 import { ubahSesi } from '../../db/sesi-repo'
+import { umumkanEvent } from '../arus-event'
 import { terapkanStatus } from '../perubahan-status'
 import { PemecahBaris, parseBaris, type EventClaude } from './parser'
 
@@ -192,11 +193,28 @@ export class AdapterClaude {
       ubahSesi(this.opsi.nodeId, ubah)
     }
     terapkanStatus(this.opsi.nodeId, { tipe: 'event', event })
+    // Delta teks tidak disimpan, tapi tetap disiarkan supaya panel chat bisa menumbuhkannya.
+    if (tersimpan === null) {
+      umumkanEvent({
+        nodeId: this.opsi.nodeId,
+        jenis: event.jenis,
+        isi: JSON.stringify(event.mentah),
+        parentToolId: event.parentToolId,
+        tersimpan: null
+      })
+    }
     this.opsi.onEvent?.(event, tersimpan)
   }
 
   private simpan(jenis: string, isi: string, parentToolId: string | null): EventChat {
-    return tambahEvent({ node_id: this.opsi.nodeId, jenis, isi, parent_tool_id: parentToolId })
+    const tersimpan = tambahEvent({
+      node_id: this.opsi.nodeId,
+      jenis,
+      isi,
+      parent_tool_id: parentToolId
+    })
+    umumkanEvent({ nodeId: this.opsi.nodeId, jenis, isi, parentToolId, tersimpan })
+    return tersimpan
   }
 
   private simpanError(isi: Record<string, unknown>): void {

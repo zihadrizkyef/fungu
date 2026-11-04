@@ -1,0 +1,226 @@
+import { describe, expect, it } from 'vitest'
+import type { EventChat } from '@shared/tipe'
+import {
+  ID_HIDUP,
+  diffBaris,
+  diffDariTool,
+  masukanTeks,
+  ringkasAlat,
+  susunPesan,
+  tambahDelta,
+  uraiDelta,
+  uraiEvent
+} from '../../src/renderer/chat/pesan'
+
+/** Bikin baris `event` palsu; `isi` disimpan sebagai JSON seperti di database. */
+function ev(id: number, jenis: string, isi: unknown, parent: string | null = null): EventChat {
+  return { id, node_id: 1, jenis, isi: JSON.stringify(isi), parent_tool_id: parent, waktu: '' }
+}
+
+const user = (teks: string) => ({ type: 'user', message: { role: 'user', content: teks } })
+const asisten = (...content: unknown[]) => ({
+  type: 'assistant',
+  message: { role: 'assistant', content }
+})
+
+describe('uraiEvent', () => {
+  it('pesan user biasa jadi satu balon', () => {
+    const item = uraiEvent(ev(1, 'pesan_user', user('halo')))
+    expect(item).toEqual([{ jenis: 'user', id: 'e1', teks: 'halo' }])
+  })
+
+  it('teks dan thinking di satu baris jadi dua item, urut sesuai blok', () => {
+    const item = uraiEvent(
+      ev(
+        2,
+        'teks',
+        asisten({ type: 'thinking', thinking: 'mikir' }, { type: 'text', text: 'jawab' })
+      )
+    )
+    expect(item.map((i) => i.jenis)).toEqual(['thinking', 'teks'])
+  })
+
+  it('blok kosong dilewati', () => {
+    expect(uraiEvent(ev(3, 'teks', asisten({ type: 'text', text: '   ' })))).toEqual([])
+  })
+
+  it('tool_use jadi kartu tool dengan label manusia', () => {
+    const item = uraiEvent(
+      ev(
+        4,
+        'tool_use',
+        asisten({ type: 'tool_use', id: 'toolu_1', name: 'Read', input: { file_path: 'a.ts' } })
+      )
+    )
+    expect(item).toHaveLength(1)
+    expect(item[0]).toMatchObject({ jenis: 'tool', ringkas: 'Baca a.ts', keadaan: 'jalan' })
+  })
+
+  it('tool ubah berkas menambah kartu diff', () => {
+    const item = uraiEvent(
+      ev(
+        5,
+        'tool_use',
+        asisten({
+          type: 'tool_use',
+          id: 'toolu_2',
+          name: 'Edit',
+          input: { file_path: 'src/a.ts', old_string: 'satu\ndua', new_string: 'satu\ntiga' }
+        })
+      )
+    )
+    const diff = item.find((i) => i.jenis === 'diff')
+    expect(diff).toMatchObject({ berkas: 'src/a.ts', ditambah: 1, dibuang: 1 })
+  })
+
+  it('event rusak atau bukan objek diabaikan', () => {
+    expect(uraiEvent({ ...ev(6, 'teks', {}), isi: 'bukan json' })).toEqual([])
+  })
+})
+
+describe('susunPesan', () => {
+  it('menempelkan hasil tool ke kartu tool yang cocok', () => {
+    const items = susunPesan([
+      ev(
+        1,
+        'tool_use',
+        asisten({ type: 'tool_use', id: 'toolu_1', name: 'Bash', input: { command: 'ls' } })
+      ),
+      ev(2, 'tool_result', {
+        type: 'user',
+        message: {
+          role: 'user',
+          content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'a.ts' }]
+        }
+      })
+    ])
+    const tool = items.find((i) => i.jenis === 'tool')
+    expect(tool).toMatchObject({ ringkas: 'Jalankan perintah', keluaran: 'a.ts', keadaan: 'ok' })
+  })
+
+  it('is_error membuat kartu jadi gagal', () => {
+    const items = susunPesan([
+      ev(
+        1,
+        'tool_use',
+        asisten({ type: 'tool_use', id: 'toolu_2', name: 'Read', input: { file_path: 'x' } })
+      ),
+      ev(2, 'tool_result', {
+        type: 'user',
+        message: {
+          role: 'user',
+          content: [
+            { type: 'tool_result', tool_use_id: 'toolu_2', content: 'tidak ada', is_error: true }
+          ]
+        }
+      })
+    ])
+    expect(items.find((i) => i.jenis === 'tool')).toMatchObject({ keadaan: 'gagal' })
+  })
+
+  it('hasil tool tanpa kartu pasangannya tidak membuat item baru', () => {
+    const items = susunPesan([
+      ev(1, 'tool_result', {
+        type: 'user',
+        message: {
+          role: 'user',
+          content: [{ type: 'tool_result', tool_use_id: 'hilang', content: 'x' }]
+        }
+      })
+    ])
+    expect(items).toEqual([])
+  })
+
+  it('urutan pesan user, teks, tool, teks tetap', () => {
+    const items = susunPesan([
+      ev(1, 'pesan_user', user('halo')),
+      ev(2, 'teks', asisten({ type: 'text', text: 'siap' })),
+      ev(
+        3,
+        'tool_use',
+        asisten({ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: 'a' } })
+      ),
+      ev(4, 'teks', asisten({ type: 'text', text: 'selesai' }))
+    ])
+    expect(items.map((i) => i.jenis)).toEqual(['user', 'teks', 'tool', 'teks'])
+  })
+})
+
+describe('diffBaris', () => {
+  it('mempertahankan baris sama sebagai konteks', () => {
+    expect(diffBaris('a\nb\nc', 'a\nB\nc')).toEqual([
+      { tanda: ' ', teks: 'a' },
+      { tanda: '-', teks: 'b' },
+      { tanda: '+', teks: 'B' },
+      { tanda: ' ', teks: 'c' }
+    ])
+  })
+
+  it('teks kosong jadi hanya tambahan atau hanya buangan', () => {
+    expect(diffBaris('', 'x')).toEqual([{ tanda: '+', teks: 'x' }])
+    expect(diffBaris('x', '')).toEqual([{ tanda: '-', teks: 'x' }])
+  })
+
+  it('MultiEdit menggabung beberapa potongan dengan pemisah', () => {
+    const d = diffDariTool('MultiEdit', {
+      file_path: 'a.ts',
+      edits: [
+        { old_string: 'x', new_string: 'y' },
+        { old_string: 'p', new_string: 'q' }
+      ]
+    })
+    expect(d?.baris.filter((b) => b.tanda === ' ')).toEqual([{ tanda: ' ', teks: '⋯' }])
+    expect(d).toMatchObject({ ditambah: 2, dibuang: 2 })
+  })
+
+  it('tool bukan pengubah berkas tidak menghasilkan diff', () => {
+    expect(diffDariTool('Read', { file_path: 'a.ts' })).toBeNull()
+  })
+})
+
+describe('teks bertahap', () => {
+  it('membaca delta Claude dan commandcode', () => {
+    const claude = {
+      type: 'stream_event',
+      event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'ha' } }
+    }
+    expect(uraiDelta(claude)).toEqual({ jenis: 'teks', teks: 'ha' })
+    const cmd = { type: 'event', event: { type: 'text_delta', delta: 'lo' } }
+    expect(uraiDelta(cmd)).toEqual({ jenis: 'teks', teks: 'lo' })
+    const pikir = {
+      type: 'stream_event',
+      event: { delta: { type: 'thinking_delta', thinking: 'hm' } }
+    }
+    expect(uraiDelta(pikir)).toEqual({ jenis: 'thinking', teks: 'hm' })
+  })
+
+  it('delta lain diabaikan', () => {
+    expect(
+      uraiDelta({
+        type: 'stream_event',
+        event: { delta: { type: 'input_json_delta', partial_json: '{}' } }
+      })
+    ).toBeNull()
+    expect(uraiDelta('bukan objek')).toBeNull()
+  })
+
+  it('delta sejenis menempel ke balon hidup, beda jenis mulai balon baru', () => {
+    const satu = tambahDelta([], { jenis: 'teks', teks: 'ha' })
+    const dua = tambahDelta(satu, { jenis: 'teks', teks: 'lo' })
+    expect(dua).toEqual([{ jenis: 'teks', id: ID_HIDUP, teks: 'halo', dariSubagent: false }])
+    const tiga = tambahDelta(dua, { jenis: 'thinking', teks: 'hm' })
+    expect(tiga.map((i) => i.jenis)).toEqual(['teks', 'thinking'])
+  })
+})
+
+describe('label tool', () => {
+  it('memakai nama berkas pendek dan bahasa Indonesia', () => {
+    expect(ringkasAlat('Write', { file_path: 'a/b/c.ts' })).toBe('Tulis c.ts')
+    expect(ringkasAlat('mystery', {})).toBe('mystery')
+  })
+
+  it('perintah shell ditampilkan apa adanya, masukan lain sebagai JSON', () => {
+    expect(masukanTeks({ command: 'npm test' })).toBe('npm test')
+    expect(masukanTeks({ file_path: 'a.ts' })).toBe('{\n  "file_path": "a.ts"\n}')
+  })
+})

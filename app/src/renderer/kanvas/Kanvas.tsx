@@ -18,6 +18,7 @@ import { MenuNode, type AksiMenu } from './MenuNode'
 import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
 import { idTurunan, namaBawaan, tanpaTurunan, type JenisNode } from './kelola-node'
 import { PanelDaftarChat } from './PanelDaftarChat'
+import { PanelChat } from '../chat/PanelChat'
 import { SARINGAN_AWAL, SaringanKanvas, type Saringan } from './SaringanKanvas'
 import { TombolTema } from '../tema/TombolTema'
 import { terapkanAturanTampil } from './aturan-tampil'
@@ -685,6 +686,22 @@ export default function Kanvas(): JSX.Element {
     return nama.join(' › ')
   }
 
+  /** Jalur grup di atas sebuah node, dipakai kepala panel chat. */
+  const jalurNode = (node: Node): string => {
+    const nama: string[] = []
+    const per = new Map(nodeSemua?.map((n) => [n.id, n]))
+    for (let i = node.parent_id; i !== null;) {
+      const n = per.get(i)
+      if (!n) break
+      nama.unshift(`${n.ikon ?? '📁'} ${n.nama}`)
+      i = n.parent_id
+    }
+    return nama.join(' › ')
+  }
+
+  /** Chat yang sedang dibuka di panel kanan (klik kartu chat = buka). */
+  const nodeChat = nodeSemua?.find((n) => n.id === terpilihId && n.jenis === 'chat')
+
   return (
     <div className="kan-tata">
       <div
@@ -789,16 +806,26 @@ export default function Kanvas(): JSX.Element {
           )
         )}
       </div>
-      <aside className={`kan-panel${panel?.buka ? ' buka' : ''}`}>
-        {panel && grupPanel && (
-          <PanelDaftarChat
-            key={panel.grupId}
-            grup={grupPanel}
-            jalurGrup={jalurPanel()}
-            tabAwal={panel.tab}
-            onTutup={tutupDaftar}
-            onPulih={() => void muatUlang()}
+      <aside className={`kan-panel${nodeChat || panel?.buka ? ' buka' : ''}`}>
+        {nodeChat ? (
+          <PanelChat
+            key={nodeChat.id}
+            node={nodeChat}
+            jalur={jalurNode(nodeChat)}
+            onTutup={() => setTerpilihId(null)}
           />
+        ) : (
+          panel &&
+          grupPanel && (
+            <PanelDaftarChat
+              key={panel.grupId}
+              grup={grupPanel}
+              jalurGrup={jalurPanel()}
+              tabAwal={panel.tab}
+              onTutup={tutupDaftar}
+              onPulih={() => void muatUlang()}
+            />
+          )
         )}
       </aside>
       {menu && nodeMenu && (
