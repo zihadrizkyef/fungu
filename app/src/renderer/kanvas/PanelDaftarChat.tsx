@@ -5,6 +5,7 @@ import {
   catatanTab,
   gabungHalaman,
   infoBaris,
+  judulBuka,
   pesanPulih,
   sisaBaris,
   tanpaBaris,
@@ -18,6 +19,8 @@ interface Props {
   jalurGrup: string
   tabAwal: TabDaftarChat
   onTutup: () => void
+  /** Satu baris dipilih: buka chat-nya di panel chat (T-062). */
+  onBuka: (nodeId: number) => void
   /** Satu chat baru dipulihkan dari arsip; kanvas perlu memuat ulang datanya (T-067). */
   onPulih: () => void
 }
@@ -30,6 +33,7 @@ export function PanelDaftarChat({
   jalurGrup,
   tabAwal,
   onTutup,
+  onBuka,
   onPulih
 }: Props): JSX.Element {
   const [tab, setTab] = useState<TabDaftarChat>(tabAwal)
@@ -155,18 +159,31 @@ export function PanelDaftarChat({
       <div className="kan-baris-daftar">
         {baris.map((b) => (
           <div key={b.node_id} className="kan-baris">
-            <span className="kan-baris-isi">
-              <span className="kan-baris-nama">
-                <span>💬</span>
-                <span className="kan-nama">{b.nama}</span>
-                {b.status !== 'beres' && (
-                  <span className="kan-pill" style={{ ['--c' as string]: WARNA_STATUS[b.status] }}>
-                    {LABEL_STATUS[b.status]}
-                  </span>
-                )}
+            <button
+              type="button"
+              className="kan-baris-buka"
+              title={judulBuka(b.nama)}
+              onClick={() => onBuka(b.node_id)}
+            >
+              <span className="kan-baris-isi">
+                <span className="kan-baris-nama">
+                  <span>💬</span>
+                  <span className="kan-nama">{b.nama}</span>
+                  {b.status !== 'beres' && (
+                    <span
+                      className="kan-pill"
+                      style={{ ['--c' as string]: WARNA_STATUS[b.status] }}
+                    >
+                      {LABEL_STATUS[b.status]}
+                    </span>
+                  )}
+                </span>
+                <span className="kan-baris-info">{infoBaris(b, tab, sekarang)}</span>
               </span>
-              <span className="kan-baris-info">{infoBaris(b, tab, sekarang)}</span>
-            </span>
+              <span className="kan-baris-panah" aria-hidden="true">
+                ›
+              </span>
+            </button>
             {tab === 'arsip' && (
               <button
                 type="button"

@@ -458,6 +458,41 @@
   min-width: 0;
 }
 
+/* Badan baris yang membuka panel chat (T-062). */
+.kan-baris-buka {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kan-baris-buka:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.kan-baris-panah {
+  flex: 0 0 auto;
+  color: var(--soft);
+  font-size: 15px;
+  opacity: 0;
+  transition: opacity 0.2s var(--ease);
+}
+
+.kan-baris:hover .kan-baris-panah,
+.kan-baris-buka:focus-visible .kan-baris-panah {
+  opacity: 1;
+}
+
 /* Tombol "Pulihkan" di tab Arsip (T-067). */
 .kan-pulih {
   flex: 0 0 auto;

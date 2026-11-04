@@ -700,7 +700,35 @@ export default function Kanvas(): JSX.Element {
   }
 
   /** Chat yang sedang dibuka di panel kanan (klik kartu chat = buka). */
-  const nodeChat = nodeSemua?.find((n) => n.id === terpilihId && n.jenis === 'chat')
+  const [chatLuar, setChatLuar] = useState<Node | null>(null)
+  /** Buka chat dari baris panel daftar; chat arsip tidak ada di pohon, jadi diambil dari DB (T-062). */
+  const bukaChat = useCallback(
+    async (nodeId: number): Promise<void> => {
+      try {
+        const node =
+          semuaRef.current.find((n) => n.id === nodeId) ??
+          (await window.fungu.node.ambil(nodeId)) ??
+          null
+        if (!node || node.jenis !== 'chat') return
+        setPanel(null)
+        setChatLuar(node.diarsip ? node : null)
+        setTerpilihId(node.id)
+      } catch (err) {
+        galat('Gagal membuka chat', err)
+      }
+    },
+    [galat]
+  )
+  const nodeChat = useMemo(() => {
+    if (terpilihId === null) return undefined
+    const dariPohon = nodeSemua?.find((n) => n.id === terpilihId && n.jenis === 'chat')
+    if (dariPohon) return dariPohon
+    return chatLuar && chatLuar.id === terpilihId ? chatLuar : undefined
+  }, [nodeSemua, terpilihId, chatLuar])
+  const tutupChat = useCallback((): void => {
+    setTerpilihId(null)
+    setChatLuar(null)
+  }, [])
 
   return (
     <div className="kan-tata">
@@ -812,7 +840,7 @@ export default function Kanvas(): JSX.Element {
             key={nodeChat.id}
             node={nodeChat}
             jalur={jalurNode(nodeChat)}
-            onTutup={() => setTerpilihId(null)}
+            onTutup={tutupChat}
           />
         ) : (
           panel &&
@@ -823,6 +851,7 @@ export default function Kanvas(): JSX.Element {
               jalurGrup={jalurPanel()}
               tabAwal={panel.tab}
               onTutup={tutupDaftar}
+              onBuka={(id) => void bukaChat(id)}
               onPulih={() => void muatUlang()}
             />
           )

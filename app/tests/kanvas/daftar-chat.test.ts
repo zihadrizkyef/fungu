@@ -5,6 +5,7 @@ import {
   catatanTab,
   gabungHalaman,
   infoBaris,
+  judulBuka,
   labelUmur,
   pesanPulih,
   sisaBaris,
@@ -89,6 +90,17 @@ describe('halaman', () => {
   it('menggabung halaman tanpa baris ganda', () => {
     const hasil = gabungHalaman([baris(1), baris(2)], [baris(2), baris(3)])
     expect(hasil.map((b) => b.node_id)).toEqual([1, 2, 3])
+  })
+})
+
+describe('buka chat dari baris (T-062)', () => {
+  it('judul tombol menyebut nama chat', () => {
+    expect(judulBuka('Laporan')).toBe('Buka chat “Laporan”')
+    expect(judulBuka('  Laporan  ')).toBe('Buka chat “Laporan”')
+  })
+
+  it('nama kosong tetap terbaca', () => {
+    expect(judulBuka('   ')).toBe('Buka chat “tanpa nama”')
   })
 })
 

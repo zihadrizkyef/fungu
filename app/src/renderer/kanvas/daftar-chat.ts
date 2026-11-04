@@ -80,3 +80,8 @@ export function tanpaBaris(baris: BarisDaftarChat[], nodeId: number): BarisDafta
 export function pesanPulih(nama: string, dariBeres: boolean): string {
   return dariBeres ? `“${nama}” kembali ke kanvas sebagai Nunggu.` : `“${nama}” kembali ke kanvas.`
 }
+
+/** Keterangan tombol baris yang membuka panel chat (T-062). */
+export function judulBuka(nama: string): string {
+  return `Buka chat “${nama.trim() || 'tanpa nama'}”`
+}
