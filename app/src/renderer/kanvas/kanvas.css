@@ -1,6 +1,12 @@
 /* Kanvas node tree — diporting dari design/acuan/Fungu Node Tree.html.
    Prefiks `kan-` supaya tidak bentrok dengan gaya panel lain.
-   Gestur geser/zoom ada di gestur.ts (T-021); seret node (T-061) dan tween (T-022) menyusul. */
+   Gestur geser/zoom ada di gestur.ts (T-021) dan tidak dianimasikan; seret node menyusul (T-061).
+   Gerak halus (K-09): posisi/ukuran node dan bentuk garis lewat CSS di sini, kamera lewat animasi.ts. */
+
+:root {
+  --kan-durasi: 0.4s;
+  --kan-ease: cubic-bezier(0.65, 0, 0.35, 1);
+}
 
 .kan-akhir {
   position: relative;
@@ -37,6 +43,7 @@
   fill: none;
   stroke: var(--edge);
   stroke-width: 1.6;
+  transition: d var(--kan-durasi) var(--kan-ease);
 }
 
 .kan-node {
@@ -51,9 +58,29 @@
   cursor: pointer;
   user-select: none;
   transition:
+    left var(--kan-durasi) var(--kan-ease),
+    top var(--kan-durasi) var(--kan-ease),
+    width var(--kan-durasi) var(--kan-ease),
+    height var(--kan-durasi) var(--kan-ease),
     box-shadow 0.25s,
     background-color 0.3s,
     border-color 0.3s;
+  animation: kan-muncul var(--kan-durasi) var(--kan-ease) both;
+}
+
+@keyframes kan-muncul {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kan-node,
+  .kan-garis path {
+    transition: none;
+    animation: none;
+  }
 }
 
 .kan-node:hover {
@@ -94,7 +121,9 @@
 }
 
 .kan-chat.butuh_kamu {
-  animation: kan-nadi 1.6s infinite;
+  animation:
+    kan-muncul var(--kan-durasi) var(--kan-ease) both,
+    kan-nadi 1.6s infinite;
 }
 
 @keyframes kan-nadi {

@@ -15,6 +15,23 @@ Format tiap entri:
 
 ---
 
+## 2026-11-04 · S-2026-11-04-claude-animasi
+**Task:** T-022 (done)
+
+**Yang dikerjakan:**
+- `kanvas/animasi.ts`: easing in-out kubik (sama dengan mockup), `kemajuan`, `campurKamera` (zoom geometris), 400 ms. Test: `tests/kanvas/animasi.test.ts` (7).
+- `Kanvas.tsx`: kamera dianimasikan saat pohon berubah (pas pertama tetap langsung). Gestur roda dan seret latar membatalkan tween lalu mengikuti input langsung (K-09).
+- `kanvas.css`: node bertransisi `left/top/width/height`, node baru muncul memudar; `GarisSambung.tsx` memakai `style.d` supaya bentuk garis ikut bergeser (transisi `d`). `prefers-reduced-motion` mematikan semuanya.
+- `lint`, `typecheck`, `test` (36), `build`, `format:check` bersih.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (animasi `d` mengandalkan Chromium).
+**Catatan untuk sesi berikutnya:**
+- T-061 (seret node): matikan transisi `left/top` selama drag (mis. kelas `.menyeret-node`), supaya node langsung mengikuti mouse.
+- Tombol "pas layar" nanti cukup memanggil `animasikanKamera`.
+
+---
+
 ## 2026-11-04 · S-2026-11-04-claude-gestur
 **Task:** T-021 (done, bagian geser/zoom), T-061 (baru, seret node)
 

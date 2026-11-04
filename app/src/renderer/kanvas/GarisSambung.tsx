@@ -23,7 +23,14 @@ export function GarisSambung({ tata }: { tata: TataLetak }): JSX.Element {
         const a = tata.kotak.get(induk)
         const b = tata.kotak.get(anak)
         if (!a || !b) return null
-        return <path key={`${induk}-${anak}`} d={jalurKurva(a, b)} markerEnd="url(#kan-panah)" />
+        return (
+          <path
+            key={`${induk}-${anak}`}
+            // Lewat style supaya bentuk garis ikut bergeser halus (transisi `d` di CSS).
+            style={{ d: `path("${jalurKurva(a, b)}")` }}
+            markerEnd="url(#kan-panah)"
+          />
+        )
       })}
     </svg>
   )

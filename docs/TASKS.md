@@ -54,7 +54,7 @@
 | T-020 | Port tata letak pohon + garis panah dari mockup ke React | done | T-012, T-013 | app/src/renderer/kanvas/ | S-2026-11-04-zcode-kanvas · 2026-11-04 | `kanvas/`: pohon.ts, tata-letak.ts, Kanvas/KartuNode/GarisSambung + css. Data nyata via IPC, kamera pas-layar, keadaan kosong, legenda. 11 test baru; uji visual jendela nyata OK. Geser/zoom (T-021) & tween (T-022) menyusul |
 | T-021 | Geser & zoom kanvas dengan gestur (trackpad 2 jari, mouse scroll/Ctrl/Shift, seret latar) | done | T-020 | app/src/renderer/kanvas/ | S-2026-11-04-claude-gestur · 2026-11-04 | `kanvas/gestur.ts` + Kanvas.tsx. 8 test baru. K-17. Belum dicoba di trackpad sungguhan |
 | T-061 | Seret node + simpan `geser_x/y` (dipecah dari T-021) | todo | T-021 | app/src/renderer/kanvas/, app/src/main/db/ | | |
-| T-022 | Sistem animasi (tween node, garis, kamera) sesuai K-09 | todo | T-020 | app/src/renderer/kanvas/ | | |
+| T-022 | Sistem animasi (tween node, garis, kamera) sesuai K-09 | done | T-020 | app/src/renderer/kanvas/ | S-2026-11-04-claude-animasi · 2026-11-04 | Node & garis lewat transisi CSS 0,4 dtk (ease in-out kubik), kamera lewat tween di `animasi.ts`; gestur/seret latar membatalkan tween. Hormati `prefers-reduced-motion`. 7 test baru. Belum dilihat di jendela nyata |
 | T-023 | Tambah, ganti nama, pindah, arsip node (grup & chat) | todo | T-020 | app/src/renderer/kanvas/, app/src/main/db/ | | |
 | T-024 | Lipat/buka grup + pratinjau mini | todo | T-020 | app/src/renderer/kanvas/ | | |
 | T-025 | Masuk ke grup (klik 2×) + breadcrumb | todo | T-022 | app/src/renderer/ | | |

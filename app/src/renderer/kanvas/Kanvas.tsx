@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type JSX, type PointerEvent } from 'react'
 import type { Node, Sesi } from '@shared/tipe'
+import { campurKamera, DURASI_MS, easeInOut, kemajuan, samaKamera } from './animasi'
 import { GarisSambung } from './GarisSambung'
 import { geser, terapkanRoda, type Kamera } from './gestur'
 import { KartuNode } from './KartuNode'
@@ -9,7 +10,10 @@ import './kanvas.css'
 
 const URUTAN_LEGEND = ['butuh_kamu', 'kendala', 'jalan', 'nunggu', 'beres'] as const
 
-/** Pas kamera ke isi pohon, langsung tanpa animasi (animasi kamera ada di T-022). */
+/** True kalau sistem minta gerak dikurangi. */
+const kurangiGerak = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Kamera yang pas dengan isi pohon. */
 function pasLayar(tata: TataLetak | null, W: number, H: number): Kamera {
   if (!tata || tata.kotak.size === 0 || tata.lebar === 0) return { x: 0, y: 0, k: 1 }
   const k = Math.min(1.1, (W - 100) / tata.lebar, (H - 120) / tata.tinggi)
@@ -32,7 +36,36 @@ export default function Kanvas(): JSX.Element {
   const seret = useRef<{ id: number; x: number; y: number } | null>(null)
   const [menyeret, setMenyeret] = useState(false)
 
+  const tween = useRef(0)
+  const sudahPas = useRef(false)
+
+  const batalkanTween = (): void => {
+    cancelAnimationFrame(tween.current)
+    tween.current = 0
+  }
+
+  /** Gerakkan kamera ke `ke` dengan easing (K-09). Gestur memanggil `setKameraLangsung`, bukan ini. */
+  const animasikanKamera = (ke: Kamera): void => {
+    batalkanTween()
+    const dari = kameraRef.current
+    if (kurangiGerak() || samaKamera(dari, ke)) {
+      kameraRef.current = ke
+      setKamera(ke)
+      return
+    }
+    const mulai = performance.now()
+    const langkah = (now: number): void => {
+      const t = kemajuan(now - mulai, DURASI_MS)
+      const kam = t >= 1 ? ke : campurKamera(dari, ke, easeInOut(t))
+      kameraRef.current = kam
+      setKamera(kam)
+      tween.current = t < 1 ? requestAnimationFrame(langkah) : 0
+    }
+    tween.current = requestAnimationFrame(langkah)
+  }
+
   const setKameraLangsung = (kam: Kamera): void => {
+    batalkanTween()
     kameraRef.current = kam
     if (frame.current) return
     frame.current = requestAnimationFrame(() => {
@@ -71,8 +104,12 @@ export default function Kanvas(): JSX.Element {
     const el = elLayar.current
     if (!el) return
     const kam = pasLayar(tata, el.clientWidth, el.clientHeight)
-    kameraRef.current = kam
-    setKamera(kam)
+    // Pas pertama langsung; perubahan pohon sesudahnya dianimasikan.
+    if (!sudahPas.current && tata) {
+      sudahPas.current = true
+      kameraRef.current = kam
+      setKamera(kam)
+    } else animasikanKamera(kam)
   }, [tata])
 
   // Roda/trackpad: harus non-pasif supaya preventDefault menahan zoom halaman Electron.
@@ -99,12 +136,15 @@ export default function Kanvas(): JSX.Element {
       el.removeEventListener('wheel', saatRoda)
       cancelAnimationFrame(frame.current)
       frame.current = 0
+      cancelAnimationFrame(tween.current)
+      tween.current = 0
     }
   }, [])
 
   const saatTekan = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0 && e.button !== 1) return
     if ((e.target as HTMLElement).closest('.kan-node, .kan-legend')) return
+    batalkanTween()
     seret.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
     e.currentTarget.setPointerCapture(e.pointerId)
     setMenyeret(true)
