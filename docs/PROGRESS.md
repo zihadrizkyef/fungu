@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-claude-modeleffort
+**Task:** T-072 (done)
+
+**Yang dikerjakan:**
+- Bug cwd: `ipc/sesi.ts` memanggil `pengelolaSesi.kirim` tanpa `folderKerja`, jadi `claude` jalan di folder instalasi. Sekarang `kirimDiFolderKerja` (folder chat/grup, divalidasi). Chat tanpa folder: agent CLI jalan di `userData/ngobrol`; `openai_compat` tetap tanpa folder (alat menolak).
+- Model & effort: skema v5 (`sesi.effort`), `susunArgumen` menambah `--model`/`--effort`, `openai_compat` mengirim `reasoning_effort`. Komposer (`chat/komposer.ts`, `PanelChat.tsx`) punya dropdown model dan effort. Adapter tidak menimpa `sesi.model` bila user sudah memilih model.
+- Ganti model/effort saat proses Claude masih hidup: proses dihentikan lalu pesan jalan lewat `--resume` (percakapan terjaga).
+
+**Keputusan baru:** –
+
+**Belum selesai / lanjut dari:** belum dilihat di jendela nyata. Chip folder di panel chat masih hanya membaca folder milik chat sendiri, bukan yang diwarisi dari grup.
+
+**Catatan untuk sesi berikutnya:** daftar alias model Claude ada di `MODEL_CLAUDE` (komposer.ts); tambah di sana bila ada model baru.
+
+---
+
 ## 2026-11-05 · S-2026-11-05-claude-bugkanvas
 **Task:** T-071 (done)
 

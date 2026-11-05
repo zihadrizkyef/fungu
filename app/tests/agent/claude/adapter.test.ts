@@ -66,6 +66,9 @@ describe('susunArgumen', () => {
 
   it('menambah --permission-mode bila diminta', () => {
     expect(susunArgumen({ modeIzin: 'plan' }).slice(-2)).toEqual(['--permission-mode', 'plan'])
+    const a2 = susunArgumen({ model: 'opus', effort: 'high' })
+    expect(a2.slice(-4)).toEqual(['--model', 'opus', '--effort', 'high'])
+    expect(susunArgumen()).not.toContain('--model')
   })
 })
 

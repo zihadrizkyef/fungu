@@ -8,6 +8,63 @@ import type { ProviderTampil, Sesi } from '@shared/tipe'
 export interface Sumber {
   provider_id: number | null
   model: string | null
+  /** Level effort pilihan; null = bawaan model. */
+  effort: string | null
+}
+
+/** Model Claude yang ditawarkan (alias `--model`); nama penuh lama tetap tampil bila sudah tercatat. */
+export const MODEL_CLAUDE: readonly { nilai: string; label: string }[] = [
+  { nilai: 'opus', label: 'Opus' },
+  { nilai: 'sonnet', label: 'Sonnet' },
+  { nilai: 'haiku', label: 'Haiku' }
+]
+
+/** Level effort yang dikenal `claude --effort`. */
+export const EFFORT_CLAUDE: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max']
+
+export interface PilihanModel {
+  /** Nilai yang dikirim; '' = bawaan CLI. */
+  nilai: string
+  label: string
+}
+
+/**
+ * Isi dropdown model. Claude: bawaan CLI + alias (+ model tercatat bila bukan alias).
+ * Provider lain: model milik provider itu.
+ */
+export function pilihanModel(
+  p: ProviderTampil | undefined,
+  sekarang: string | null
+): PilihanModel[] {
+  if (!p) return []
+  if (p.jenis === 'cli_claude') {
+    const daftar: PilihanModel[] = [{ nilai: '', label: 'Model bawaan' }, ...MODEL_CLAUDE]
+    if (sekarang && !MODEL_CLAUDE.some((m) => m.nilai === sekarang)) {
+      daftar.push({ nilai: sekarang, label: sekarang })
+    }
+    return daftar
+  }
+  return p.model.map((m) => ({ nilai: m.nama, label: m.nama }))
+}
+
+/** Level effort yang boleh dipilih untuk model ini; kosong = tidak ada pilihan effort. */
+export function pilihanEffort(p: ProviderTampil | undefined, model: string | null): string[] {
+  if (!p) return []
+  if (p.jenis === 'cli_claude') {
+    // Haiku tidak punya level effort.
+    return model?.toLowerCase().includes('haiku') ? [] : [...EFFORT_CLAUDE]
+  }
+  if (p.jenis === 'openai_compat') return p.model.find((m) => m.nama === model)?.effort ?? []
+  return []
+}
+
+/** Effort tetap sah untuk model ini; kalau tidak, kembali ke bawaan (null). */
+export function rapikanEffort(
+  p: ProviderTampil | undefined,
+  model: string | null,
+  effort: string | null
+): string | null {
+  return effort !== null && pilihanEffort(p, model).includes(effort) ? effort : null
 }
 
 /** Provider yang boleh dipakai chat: hanya yang tersambung (K-25). */
@@ -30,14 +87,19 @@ export function modelBawaan(p: ProviderTampil | undefined): string | null {
 export function sumberAwal(daftar: ProviderTampil[], sesi: Sesi | null): Sumber {
   const siap = providerTersambung(daftar)
   const milikSesi = siap.find((p) => p.id === sesi?.provider_id)
-  if (milikSesi) return { provider_id: milikSesi.id, model: sesi?.model ?? null }
+  if (milikSesi) {
+    return { provider_id: milikSesi.id, model: sesi?.model ?? null, effort: sesi?.effort ?? null }
+  }
   const pertama = siap[0]
-  return { provider_id: pertama?.id ?? null, model: modelBawaan(pertama) }
+  return { provider_id: pertama?.id ?? null, model: modelBawaan(pertama), effort: null }
 }
 
 /** Pilihan model yang tetap sah untuk provider ini; kalau tidak, jatuh ke model bawaan. */
 export function rapikanModel(p: ProviderTampil | undefined, model: string | null): string | null {
   if (!p) return null
+  if (p.jenis === 'cli_claude') {
+    return model !== null && MODEL_CLAUDE.some((m) => m.nilai === model) ? model : null
+  }
   if (model !== null && p.model.some((m) => m.nama === model)) return model
   if (p.jenis !== 'openai_compat') return p.model_default
   return modelBawaan(p)

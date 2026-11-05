@@ -1,9 +1,12 @@
-import { ipcMain } from 'electron'
+import fs from 'node:fs'
+import path from 'node:path'
+import { app, ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
 import type { Provider, SesiUbah } from '@shared/tipe'
 import { GiliranBerjalanError } from '../agent/pengelola-sesi'
 import { pengelolaSesi } from '../agent/pengelola-tunggal'
 import { daftarModel } from '../db/model-repo'
+import { folderEfektif } from '../db/node-repo'
 import { ambilProvider, daftarProvider } from '../db/provider-repo'
 import * as repo from '../db/sesi-repo'
 import { idValid, objekValid, teksValid } from './validasi'
@@ -32,34 +35,70 @@ export function daftarkanIpcSesi(): void {
  * Kirim pesan user: pastikan sesinya ada dan sumbernya jelas, lalu serahkan ke pengelola.
  * Pesan user disimpan oleh adapter (supaya urutannya sama untuk semua provider).
  */
-function kirim(d: Record<string, unknown>): void {
+async function kirim(d: Record<string, unknown>): Promise<void> {
   const nodeId = idValid(d.node_id, 'node_id')
   const teks = teksValid(d.teks, 'pesan', BATAS_PESAN)
   const providerId = d.provider_id === undefined ? undefined : idValid(d.provider_id, 'provider_id')
   const model =
     typeof d.model === 'string' && d.model.trim() !== '' ? teksValid(d.model, 'model', 120) : null
+  // undefined = pertahankan effort sesi; teks kosong / null = kembali ke bawaan model.
+  const effortDiminta =
+    d.effort === undefined
+      ? undefined
+      : typeof d.effort === 'string' && d.effort.trim() !== ''
+        ? teksValid(d.effort, 'effort', 24)
+        : null
 
   const provider = pilihProvider(nodeId, providerId)
-  const tersambung = pilihModel(provider, model)
   const ada = repo.ambilSesi(nodeId)
+  // Model kosong pada chat yang sudah punya sesi di provider sama = tidak ganti (CLI mencatat model aslinya).
+  const tersambung =
+    model ?? (ada?.provider_id === provider.id ? ada.model : pilihModel(provider, null))
+  const effort = effortDiminta === undefined ? (ada?.effort ?? null) : effortDiminta
 
   if (!ada) {
-    repo.buatSesi({ node_id: nodeId, provider_id: provider.id, model: tersambung })
-  } else if (ada.provider_id !== provider.id || (ada.model ?? null) !== tersambung) {
-    // Ganti sumber = percakapan lama tidak bisa dilanjutkan di engine yang baru.
-    repo.ubahSesi(nodeId, {
-      provider_id: provider.id,
-      model: tersambung,
-      engine_session_id: null
-    })
+    repo.buatSesi({ node_id: nodeId, provider_id: provider.id, model: tersambung, effort })
+  } else {
+    const providerBerubah = ada.provider_id !== provider.id
+    const modelBerubah = (ada.model ?? null) !== tersambung
+    const effortBerubah = (ada.effort ?? null) !== effort
+    if (providerBerubah || modelBerubah || effortBerubah) {
+      // Ganti sumber = percakapan lama tidak bisa dilanjutkan di engine yang baru.
+      // Claude boleh ganti model di tengah jalan lewat --resume, jadi percakapannya dipertahankan.
+      const putusKonteks = providerBerubah || (modelBerubah && provider.jenis !== 'cli_claude')
+      repo.ubahSesi(nodeId, {
+        provider_id: provider.id,
+        model: tersambung,
+        effort,
+        ...(putusKonteks ? { engine_session_id: null } : {})
+      })
+      // Proses yang masih hidup memakai pilihan lama: hentikan supaya pesan ini jalan dengan yang baru.
+      if (pengelolaSesi.sedangJalan(nodeId)) await pengelolaSesi.hentikan(nodeId)
+    }
   }
 
   try {
-    pengelolaSesi.kirim(nodeId, teks)
+    if (folderEfektif(nodeId) === null) {
+      // Tanpa folder kerja: loop `openai_compat` menolak alat (K-20); agent CLI diobrolkan di folder netral.
+      await pengelolaSesi.kirim(
+        nodeId,
+        teks,
+        provider.jenis === 'openai_compat' ? {} : { folderKerja: folderNgobrol() }
+      )
+    } else {
+      await pengelolaSesi.kirimDiFolderKerja(nodeId, teks)
+    }
   } catch (galat) {
     if (galat instanceof GiliranBerjalanError) throw new Error(galat.message, { cause: galat })
     throw galat
   }
+}
+
+/** Folder netral untuk chat tanpa folder kerja, supaya agent tidak berjalan di folder instalasi Fungu. */
+function folderNgobrol(): string {
+  const folder = path.join(app.getPath('userData'), 'ngobrol')
+  fs.mkdirSync(folder, { recursive: true })
+  return folder
 }
 
 /**
@@ -106,6 +145,7 @@ function ubahSesi(d: Record<string, unknown>): SesiUbah {
   }
   if (typeof d.ringkasan === 'string' || d.ringkasan === null) hasil.ringkasan = d.ringkasan
   if (typeof d.model === 'string' || d.model === null) hasil.model = d.model
+  if (typeof d.effort === 'string' || d.effort === null) hasil.effort = d.effort
   if (d.provider_id !== undefined) {
     hasil.provider_id = idValid(d.provider_id, 'provider_id')
     hasil.engine_session_id = null

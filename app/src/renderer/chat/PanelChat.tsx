@@ -3,7 +3,16 @@ import type { JSX } from 'react'
 import type { EventChat, Node, PemakaianNode, ProviderTampil, Sesi } from '@shared/tipe'
 import { formatToken, formatUsd } from '../kanvas/pemakaian'
 import { Gelembung } from './Gelembung'
-import { bolehKirim, namaFolder, rapikanModel, sumberAwal, type Sumber } from './komposer'
+import {
+  bolehKirim,
+  namaFolder,
+  pilihanEffort,
+  pilihanModel,
+  rapikanEffort,
+  rapikanModel,
+  sumberAwal,
+  type Sumber
+} from './komposer'
 import { susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
 import './chat.css'
 
@@ -33,7 +42,7 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
   /** Agent sedang bekerja (indikator "sedang mengerjakan…"). */
   const [jalan, setJalan] = useState(false)
   const [daftarProvider, setDaftarProvider] = useState<ProviderTampil[]>([])
-  const [sumber, setSumber] = useState<Sumber>({ provider_id: null, model: null })
+  const [sumber, setSumber] = useState<Sumber>({ provider_id: null, model: null, effort: null })
   const [teks, setTeks] = useState('')
   const [galatKirim, setGalatKirim] = useState<string | null>(null)
   const [mengirim, setMengirim] = useState(false)
@@ -136,6 +145,8 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
   }, [items, jalan, memuat])
 
   const providerSekarang = daftarProvider.find((p) => p.id === sumber.provider_id)
+  const modelPilihan = pilihanModel(providerSekarang, sumber.model)
+  const effortPilihan = pilihanEffort(providerSekarang, sumber.model)
 
   /** Pilih folder kerja chat ini; alat baca/tulis/jalankan hanya jalan di dalamnya (K-20). */
   const pilihFolder = useCallback(async (): Promise<void> => {
@@ -175,7 +186,8 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
         node_id: node.id,
         teks: isi,
         provider_id: sumber.provider_id ?? undefined,
-        model: sumber.model
+        model: sumber.model,
+        effort: sumber.effort
       })
     } catch (err) {
       setGalatKirim(
@@ -300,7 +312,11 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
               onChange={(e) => {
                 const id = Number(e.target.value)
                 const p = daftarProvider.find((x) => x.id === id)
-                setSumber({ provider_id: p?.id ?? null, model: rapikanModel(p, null) })
+                setSumber({
+                  provider_id: p?.id ?? null,
+                  model: rapikanModel(p, null),
+                  effort: null
+                })
               }}
             >
               {daftarProvider.length === 0 && <option value="">Belum ada sumber AI</option>}
@@ -312,15 +328,45 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
               ))}
             </select>
           </label>
-          {providerSekarang && providerSekarang.model.length > 0 && (
+          {modelPilihan.length > 0 && (
             <label className="chat-chip chat-sumber" title="Model untuk chat ini">
               <select
                 value={sumber.model ?? ''}
-                onChange={(e) => setSumber((s) => ({ ...s, model: e.target.value }))}
+                onChange={(e) =>
+                  setSumber((s) => {
+                    const model = e.target.value === '' ? null : e.target.value
+                    return {
+                      ...s,
+                      model,
+                      effort: rapikanEffort(providerSekarang, model, s.effort)
+                    }
+                  })
+                }
               >
-                {providerSekarang.model.map((m) => (
-                  <option key={m.id} value={m.nama}>
-                    {m.nama}
+                {modelPilihan.map((m) => (
+                  <option key={m.nilai} value={m.nilai}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {effortPilihan.length > 0 && (
+            <label className="chat-chip chat-sumber" title="Effort: seberapa dalam agent berpikir">
+              🧠
+              <select
+                value={sumber.effort ?? ''}
+                onChange={(e) =>
+                  setSumber((s) => ({
+                    ...s,
+                    effort: e.target.value === '' ? null : e.target.value
+                  }))
+                }
+              >
+                <option value="">Effort bawaan</option>
+                {effortPilihan.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
                   </option>
                 ))}
               </select>

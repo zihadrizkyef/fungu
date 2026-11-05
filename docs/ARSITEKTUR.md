@@ -66,7 +66,7 @@ Claude dijalankan headless, satu proses per giliran atau dibiarkan hidup dengan 
 ```
 claude -p --output-format stream-json --input-format stream-json --verbose
        --include-partial-messages --forward-subagent-text
-       [--resume <engine_session_id>] [--permission-mode <mode>]
+       [--resume <engine_session_id>] [--permission-mode <mode>] [--model <alias>] [--effort <level>]
        [--permission-prompt-tool <tool MCP milik Fungu>]
 ```
 

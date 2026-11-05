@@ -72,5 +72,10 @@ export const MIGRASI: Migrasi[] = [
       CREATE INDEX IF NOT EXISTS pemakaian_node ON pemakaian(node_id, id);
       CREATE INDEX IF NOT EXISTS pemakaian_waktu ON pemakaian(waktu);
     `
+  },
+  {
+    versi: 5,
+    nama: 'effort per sesi',
+    sql: `ALTER TABLE sesi ADD COLUMN effort TEXT;`
   }
 ]

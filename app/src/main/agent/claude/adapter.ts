@@ -52,6 +52,10 @@ export interface OpsiAdapter {
   /** Binary resmi milik user. Default `claude` (dicari di PATH). */
   perintah?: string
   modeIzin?: string
+  /** Model pilihan user (alias atau nama penuh, `--model`); kosong = bawaan CLI. */
+  model?: string
+  /** Level effort pilihan user (`--effort`); kosong = bawaan model. */
+  effort?: string
   /** Lanjutkan percakapan CLI yang sudah ada (`sesi.engine_session_id`) lewat `--resume`. */
   lanjutDari?: string
   bunuhFn?: FungsiBunuh
@@ -71,7 +75,9 @@ const BATAS_TEKS = 2000
  * Argumen CLI. Tanpa `--bare`: opsi itu melewati login langganan (K-03).
  * `--verbose` wajib untuk stream-json bersama `--print`.
  */
-export function susunArgumen(opsi: Pick<OpsiAdapter, 'modeIzin' | 'lanjutDari'> = {}): string[] {
+export function susunArgumen(
+  opsi: Pick<OpsiAdapter, 'modeIzin' | 'lanjutDari' | 'model' | 'effort'> = {}
+): string[] {
   const args = [
     '-p',
     '--output-format',
@@ -84,6 +90,8 @@ export function susunArgumen(opsi: Pick<OpsiAdapter, 'modeIzin' | 'lanjutDari'> 
   ]
   if (opsi.lanjutDari) args.push('--resume', opsi.lanjutDari)
   if (opsi.modeIzin) args.push('--permission-mode', opsi.modeIzin)
+  if (opsi.model) args.push('--model', opsi.model)
+  if (opsi.effort) args.push('--effort', opsi.effort)
   return args
 }
 
@@ -193,7 +201,8 @@ export class AdapterClaude {
     if (event.sessionId || event.model) {
       const ubah: { engine_session_id?: string; model?: string } = {}
       if (event.sessionId) ubah.engine_session_id = event.sessionId
-      if (event.model) ubah.model = event.model
+      // Pilihan user (alias seperti "opus") jangan ditimpa nama penuh dari CLI.
+      if (event.model && !this.opsi.model) ubah.model = event.model
       ubahSesi(this.opsi.nodeId, ubah)
     }
     const pakai = pemakaianClaude(event.mentah, this.biayaKumulatif)

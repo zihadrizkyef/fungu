@@ -5,7 +5,10 @@ import {
   bolehKirim,
   modelBawaan,
   namaFolder,
+  pilihanEffort,
+  pilihanModel,
   providerTersambung,
+  rapikanEffort,
   rapikanModel,
   sumberAwal
 } from '../../src/renderer/chat/komposer'
@@ -75,23 +78,62 @@ describe('komposer', () => {
         status: 'nunggu',
         mode_izin: 'tanya_dulu',
         engine_session_id: null,
+        effort: 'high',
         worktree: null,
         ringkasan: null,
         biaya_usd: 0,
         aktif_terakhir: null
       })
-    ).toEqual({ provider_id: 2, model: null })
+    ).toEqual({ provider_id: 2, model: null, effort: 'high' })
   })
 
   it('sumber awal jatuh ke provider tersambung pertama, termasuk modelnya', () => {
-    expect(sumberAwal([putus, gw], null)).toEqual({ provider_id: 1, model: 'glm-4.6' })
-    expect(sumberAwal([], null)).toEqual({ provider_id: null, model: null })
+    expect(sumberAwal([putus, gw], null)).toEqual({
+      provider_id: 1,
+      model: 'glm-4.6',
+      effort: null
+    })
+    expect(sumberAwal([], null)).toEqual({ provider_id: null, model: null, effort: null })
   })
 
   it('pilihan model yang tidak ada di provider diganti model bawaan', () => {
     expect(rapikanModel(gw, 'kimi-k2')).toBe('kimi-k2')
     expect(rapikanModel(gw, 'hilang')).toBe('glm-4.6')
     expect(rapikanModel(claude, 'apa pun')).toBeNull()
+    expect(rapikanModel(claude, 'opus')).toBe('opus')
+  })
+
+  it('pilihan model Claude: bawaan + alias, model tercatat ikut tampil', () => {
+    expect(pilihanModel(claude, null).map((m) => m.nilai)).toEqual(['', 'opus', 'sonnet', 'haiku'])
+    expect(pilihanModel(claude, 'claude-x-1').map((m) => m.nilai)).toContain('claude-x-1')
+    expect(pilihanModel(gw, null).map((m) => m.nilai)).toEqual(['glm-4.6', 'kimi-k2'])
+  })
+
+  it('pilihan effort: Claude punya 5 level kecuali Haiku, gateway ikut model', () => {
+    expect(pilihanEffort(claude, 'opus')).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
+    expect(pilihanEffort(claude, null)).toHaveLength(5)
+    expect(pilihanEffort(claude, 'haiku')).toEqual([])
+    expect(pilihanEffort(gw, 'glm-4.6')).toEqual([])
+    const bernalar = provider({
+      id: 7,
+      nama: 'GW2',
+      model: [
+        {
+          id: 9,
+          provider_id: 7,
+          nama: 'm1',
+          konteks: null,
+          keluaran: null,
+          effort: ['low', 'high'],
+          lain: null,
+          urutan: 0
+        }
+      ]
+    })
+    expect(pilihanEffort(bernalar, 'm1')).toEqual(['low', 'high'])
+    expect(rapikanEffort(bernalar, 'm1', 'high')).toBe('high')
+    expect(rapikanEffort(bernalar, 'm1', 'max')).toBeNull()
+    expect(rapikanEffort(claude, 'haiku', 'high')).toBeNull()
   })
 
   it('nama folder pendek untuk chip, tahan garis miring dua arah', () => {

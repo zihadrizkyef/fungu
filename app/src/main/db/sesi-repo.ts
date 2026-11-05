@@ -2,7 +2,7 @@ import type { Sesi, SesiBaru, SesiUbah, StatusChat } from '@shared/tipe'
 import { barisBanyak, barisSatu, jalankan } from './koneksi'
 
 const KOLOM = `
-  node_id, provider_id, model, status, mode_izin,
+  node_id, provider_id, model, effort, status, mode_izin,
   engine_session_id, worktree, ringkasan, biaya_usd, aktif_terakhir
 `
 
@@ -18,11 +18,12 @@ export function daftarSesi(): Sesi[] {
 /** Trigger SQLite menolak kalau `node_id` bukan node chat. */
 export function buatSesi(data: SesiBaru): Sesi {
   jalankan(
-    `INSERT INTO sesi (node_id, provider_id, model, status, mode_izin, engine_session_id, worktree, ringkasan)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO sesi (node_id, provider_id, model, effort, status, mode_izin, engine_session_id, worktree, ringkasan)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     data.node_id,
     data.provider_id,
     data.model ?? null,
+    data.effort ?? null,
     data.status ?? 'nunggu',
     data.mode_izin ?? 'tanya_dulu',
     data.engine_session_id ?? null,

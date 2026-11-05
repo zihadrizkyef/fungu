@@ -35,6 +35,8 @@ export interface OpsiOpenai {
   baseUrl: string
   /** Nama model persis seperti yang dikenal gateway. */
   model: string
+  /** Level effort, dikirim sebagai `reasoning_effort`; kosong = tidak dikirim. */
+  effort?: string
   /** Kunci API; `null` berarti belum diisi. */
   kunci: string | null
   folderKerja?: string | null
@@ -53,6 +55,24 @@ export interface OpsiOpenai {
 }
 
 /** Jawaban satu langkah: teks yang terkumpul dan panggilan alat yang diminta model. */
+/**
+ * Rapikan Base URL jadi alamat `/chat/completions`.
+ * Membuang `/` di ujung dan `/chat/completions` bila user menempelnya,
+ * lalu menambah `/v1` kalau alamatnya hanya domain (tanpa path).
+ */
+export function alamatChat(baseUrl: string): string {
+  let a = baseUrl
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/chat\/completions$/i, '')
+  try {
+    if (new URL(a).pathname.replace(/\/+$/, '') === '') a += '/v1'
+  } catch {
+    // alamat tidak valid: biarkan apa adanya
+  }
+  return `${a}/chat/completions`
+}
+
 interface JawabanLangkah {
   teks: string
   pikiran: string
@@ -216,13 +236,14 @@ export class AdapterOpenaiCompat {
         messages: this.pesan,
         tools: definisiAlat(),
         stream: true,
-        stream_options: { include_usage: true }
+        stream_options: { include_usage: true },
+        ...(this.opsi.effort ? { reasoning_effort: this.opsi.effort } : {})
       }),
       signal: kendali.signal
     }
 
     try {
-      const jawab = await fetchFn(`${this.opsi.baseUrl}/chat/completions`, minta)
+      const jawab = await fetchFn(alamatChat(this.opsi.baseUrl), minta)
       if (!jawab.ok) {
         const isi = await jawab.text().catch(() => '')
         throw new Error(

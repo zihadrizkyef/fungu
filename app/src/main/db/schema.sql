@@ -75,6 +75,7 @@ CREATE TABLE sesi (
   node_id           INTEGER PRIMARY KEY REFERENCES node(id) ON DELETE CASCADE,
   provider_id       INTEGER NOT NULL REFERENCES provider(id),
   model             TEXT,
+  effort            TEXT,                            -- level effort pilihan user; kosong = bawaan model
   status            TEXT NOT NULL DEFAULT 'nunggu'
                     CHECK (status IN ('jalan', 'butuh_kamu', 'nunggu', 'beres', 'kendala')),
   mode_izin         TEXT NOT NULL DEFAULT 'tanya_dulu',

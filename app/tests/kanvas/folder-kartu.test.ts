@@ -30,6 +30,7 @@ function sesi(nodeId: number, providerId: number): Sesi {
     node_id: nodeId,
     provider_id: providerId,
     model: null,
+    effort: null,
     status: 'nunggu',
     mode_izin: 'tanya',
     engine_session_id: null,

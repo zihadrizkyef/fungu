@@ -31,6 +31,7 @@ function buatSesi(nodeId: number, status: StatusChat, aktif: string | null = nul
     node_id: nodeId,
     provider_id: 1,
     model: null,
+    effort: null,
     status,
     mode_izin: 'tanya_dulu',
     engine_session_id: null,

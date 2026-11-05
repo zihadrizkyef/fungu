@@ -55,6 +55,8 @@ export interface Sesi {
   node_id: number
   provider_id: number
   model: string | null
+  /** Level effort pilihan user; null = bawaan model. */
+  effort: string | null
   status: StatusChat
   mode_izin: string
   engine_session_id: string | null
@@ -68,6 +70,7 @@ export interface SesiBaru {
   node_id: number
   provider_id: number
   model?: string | null
+  effort?: string | null
   status?: StatusChat
   mode_izin?: string
   engine_session_id?: string | null
@@ -78,6 +81,7 @@ export interface SesiBaru {
 export interface SesiUbah {
   provider_id?: number
   model?: string | null
+  effort?: string | null
   status?: StatusChat
   mode_izin?: string
   engine_session_id?: string | null
@@ -210,6 +214,8 @@ export interface PermintaanKirim {
   provider_id?: number
   /** Model yang dipilih; kosong = `provider.model_default` atau model pertama provider. */
   model?: string | null
+  /** Level effort yang dipilih; kosong = bawaan model. */
+  effort?: string | null
 }
 
 /** Permintaan riwayat satu chat untuk panel chat. */ export interface PermintaanEvent {

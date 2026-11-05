@@ -43,6 +43,8 @@ export interface PermintaanAdapter {
   lanjutDari?: string
   /** `sesi.model`, atau model bawaan provider. */
   model?: string
+  /** `sesi.effort`; kosong = bawaan model. */
+  effort?: string
   /** Provider milik sesi: `base_url` dan kuncinya dipakai `openai_compat`. */
   provider: Provider
   opsi: OpsiMulai
@@ -64,8 +66,8 @@ export function pasangPembacaKunci(fn: (ref: string) => string | null): void {
 
 /** Pabrik bawaan tiap jenis provider. `openai_compat` belum punya adapter (T-041). */
 export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
-  cli_claude: ({ nodeId, pesan, lanjutDari, opsi }) => {
-    const adapter = new AdapterClaude({ ...opsi, nodeId, lanjutDari })
+  cli_claude: ({ nodeId, pesan, lanjutDari, model, effort, opsi }) => {
+    const adapter = new AdapterClaude({ ...opsi, nodeId, lanjutDari, model, effort })
     adapter.kirimPesan(pesan)
     return adapter
   },
@@ -99,7 +101,7 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
       onKeluar: opsi.onKeluar
     }),
   /** Loop agent bawaan Fungu: satu giliran = satu `/chat/completions` berulang (T-041). */
-  openai_compat: ({ nodeId, pesan, model, provider, opsi }) => {
+  openai_compat: ({ nodeId, pesan, model, effort, provider, opsi }) => {
     if (!provider.base_url) {
       throw new Error(
         `Base URL “${provider.nama}” belum diisi. Buka ⚙️ Sumber AI untuk melengkapinya.`
@@ -115,6 +117,7 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
       pesan,
       baseUrl: provider.base_url,
       model,
+      effort,
       kunci: provider.ref_kunci ? bacaKunciApi(provider.ref_kunci) : null,
       folderKerja: opsi.folderKerja ?? folderEfektif(nodeId) ?? null,
       fetchFn: opsi.fetchFn,
@@ -186,6 +189,7 @@ export class PengelolaSesi {
         pesan: isi,
         lanjutDari: sesi.engine_session_id ?? undefined,
         model: sesi.model ?? provider.model_default ?? undefined,
+        effort: sesi.effort ?? undefined,
         provider,
         opsi: {
           ...opsi,
