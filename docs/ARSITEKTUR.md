@@ -179,6 +179,38 @@ Aturan pohon dijaga oleh trigger SQLite (sudah dites):
   - Kode di `app/src/main/agent/openai/`: `parser.ts` (SSE + delta), `alat.ts` (definisi + eksekutor, path dijaga), `riwayat.ts` (percakapan disusun ulang dari tabel `event`), `adapter.ts` (loop API → alat → API, maks 24 langkah, bisa dihentikan).
   - Event yang disimpan berbentuk sama dengan Claude (`teks`, `thinking`, `tool_use`, `tool_result`, `hasil`, `error`, `izin`), jadi panel chat dan pemetaan status dipakai bersama.
 
+### Provider custom lewat Claude CLI (T-075)
+
+Dua cara memakai provider custom. Bedanya bukan jumlah model, tapi siapa yang menjalankan agent:
+
+| Jalur | Yang menjalankan agent | Kapan dipakai |
+|---|---|---|
+| `openai_compat` | loop bawaan Fungu (`agent/openai/`) | gateway hanya punya `/chat/completions`, atau lane Anthropic-nya tidak meneruskan `tools` |
+| `cli_claude_custom` | binary `claude` milik user | gateway punya lane Anthropic yang benar — dapat semua tool, izin, subagent, dan ringkas konteks milik Claude Code |
+
+**Dukungan `tools` itu per-lane dan per-model, bukan per-vendor.** Diukur 2026-11-05 (skrip di `scripts/spike-gateway/`):
+
+- Databyte **`/anthropic`** → `tools` diteruskan (`tool_use` keluar, ada blok `thinking`). Diuji penuh: `claude -p --allowedTools Read` dengan `MiniMax-M3` membaca berkas sungguhan (`num_turns: 2`).
+- Databyte **`/gateway`** → `tools` dibuang; model malah menjawab "alat tidak tersedia". Lane ini OpenAI-compat saja.
+- Kenari (`https://kenari.id`) → `tools` diteruskan (`deepseek-v4-1-flash`).
+- Nama model di lane `/anthropic`: `MiniMax-M3`, `minimax-m3`, `DeepSeek-V4.1-Flash`, `deepseek-v4.1-flash` jalan; `Claude-Sonnet-5.5`, `Kimi-K3`, `GLM-5.3-Flash` hanya menjawab teks.
+- `count_tokens` → 404 di Databyte. Bukan penghalang; CLI tetap jalan.
+
+**Kontrak env** (meniru `customclaude.cmd` milik user):
+
+```
+ANTHROPIC_BASE_URL          base URL lane Anthropic, TANPA /v1 (CLI menambah /v1/messages sendiri)
+ANTHROPIC_AUTH_TOKEN        kunci dari rahasia.bin (ANTHROPIC_API_KEY juga diisi)
+ANTHROPIC_MODEL             model pilihan user
+ANTHROPIC_DEFAULT_OPUS_MODEL, ..._SONNET_MODEL, ..._HAIKU_MODEL, ANTHROPIC_SMALL_FAST_MODEL
+                            semua ke model pilihan, supaya subagent dan tugas latar tidak menembak model lain
+CLAUDE_CODE_MAX_CONTEXT_TOKENS   dari kolom konteks model di pengaturan provider
+CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+```
+
+Env dipasang **per proses** (`spawn` diberi `env` sendiri), jangan diwariskan ke provider langganan (K-03).
+
+
 ### opencode
 
 Diverifikasi di mesin dev: `opencode v2.0.18`.

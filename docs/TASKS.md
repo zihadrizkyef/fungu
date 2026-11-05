@@ -96,6 +96,9 @@
 | T-063 | Pengelola sesi lintas provider: `PengelolaSesi` memilih `AdapterClaude` atau `AdapterOpencode` atau `AdapterCommandcode` menurut `provider.jenis` | done | T-042, T-034 | app/src/main/agent/pengelola-sesi.ts | S-2026-11-04-claude-lintas-provider · 2026-11-04 | `PengelolaSesi` memilih adapter lewat pabrik yang bisa disuntik (`new PengelolaSesi({cli_claude: …})`) menurut `provider.jenis`; antarmuka bersama `AdapterAgent` (`hidup`, `tamat`, `hentikan`, `kirimPesan?`). Adapter satu-proses-per-giliran (opencode, commandcode) menolak pesan saat giliran berjalan (`GiliranBerjalanError`). `openai_compat` → event `error` + status `kendala`, tanpa crash. 7 test baru. Belum dipasang ke IPC/UI |
 | T-043 | Adapter commandcode | done | T-008, T-030 | app/src/main/agent/commandcode/ | S-2026-11-04-claude-commandcode · 2026-11-04 | `commandcode/parser.ts` (murni) + `adapter.ts` (`AdapterCommandcode`, satu proses per giliran, pesan lewat stdin karena `--` tidak didukung CLI, `--session` untuk lanjut) + `perintah.ts` (shim `.cmd` → `node` + `index.mjs`). Belum login → event `belum_login` berpesan jelas + status `kendala`. 17 test baru (fixture + proses palsu). Batas verifikasi: hanya jalur belum-login yang direkam dari CLI asli; `text_delta`, tool, `result` sukses belum diverifikasi (butuh login). Belum dipasang ke pengelola/IPC |
 
+| T-075 | Jalur `cli_claude_custom`: provider custom dijalankan lewat Claude CLI dengan env dari provider (base URL lane Anthropic, kunci, model, konteks) | todo | T-063, T-040 | app/src/main/agent/, app/src/main/db/, app/src/main/ipc/, app/src/renderer/pengaturan/, app/src/shared/ | – | – |
+| T-076 | Tombol "Tes" di pengaturan provider custom: kirim satu permintaan berisi alat, laporkan bila gateway membuang `tools` | todo | T-075 | app/src/main/agent/, app/src/renderer/pengaturan/ | – | – |
+
 ## M5 · Kenyamanan
 
 | ID | Task | Status | Butuh | Area | Dikerjakan | Hasil |

@@ -263,3 +263,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - **Dropdown sumber AI:** memakai chip + daftar sendiri (`chat/PilihChip.tsx`), bukan `<select>`, supaya ikut tema terang/gelap dan daftarnya terbaca. Daftar dibuka ke atas dan otomatis rapat ke kanan bila chip sudah mepet tepi jendela.
   - **Nama tegas:** tidak ada lagi pilihan "bawaan". Model Claude tanpa pilihan = alias `sonnet` (bawaan Claude Code), effort tanpa pilihan = `high`; keduanya dikirim eksplisit ke CLI (`--model`, `--effort`) dan sudah diuji dengan binary asli. Gateway memakai level `high` bila modelnya punya level itu, selain itu level pertama. Model penuh yang sudah tercatat di sesi (mis. `claude-sonnet-5-5`) tetap dipakai dan ditampilkan sebagai "Sonnet 5.5".
   - **Hint kotak tulis** selalu "Tulis pesan ..." apa pun provider yang dipakai.
+
+### K-31
+**Provider custom dijalankan lewat Claude CLI dengan env per-provider; `openai_compat` tetap ada sebagai cadangan** · 2026-11-05 · Berlaku
+- **Kenapa:** dengan CLI, Fungu mewarisi seluruh tool, sistem izin, subagent, dan ringkas konteks milik Claude Code — tidak perlu membangun dan merawat harness sendiri. Harness sendiri ditunda sampai ada yang benar-benar tak bisa ditambal; celah tool bisa ditutup lewat MCP (`--mcp-config`), hooks, dan `--append-system-prompt`.
+- **Akibatnya:**
+  - Jenis provider baru `cli_claude_custom`: `AdapterClaude` + env dari provider (`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_MODEL`, semua `ANTHROPIC_DEFAULT_*_MODEL`, `CLAUDE_CODE_MAX_CONTEXT_TOKENS`). Kontrak lengkap di [ARSITEKTUR.md](ARSITEKTUR.md#provider-custom-lewat-claude-cli-t-075).
+  - `openai_compat` **tidak dihapus dan tidak ditambah fitur** sampai ada gateway yang menuntutnya. Kalau CLI terbukti stabil dan tidak ada rencana memakai gateway OpenAI-only, jalur itu boleh dihapus.
+  - Penentu sebuah gateway boleh lewat CLI adalah **dukungan `tools`**, bukan "katanya Anthropic-compatible". Contoh nyata: Databyte `/anthropic` meneruskan `tools`, Databyte `/gateway` membuangnya. Karena itu provider baru diuji dengan satu permintaan berisi alat (T-076).
+  - Langganan Claude tetap hanya lewat binary resmi dengan env bersih (K-03); env provider custom tidak boleh bocor ke sana.
+
