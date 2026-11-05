@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import type { BarisDiff, ItemChat } from './pesan'
+import { ID_HIDUP } from './pesan'
 import { IsiMarkdown } from './Markdown'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
@@ -106,7 +107,8 @@ export function Gelembung({
       return (
         <div className="chat-bot">
           {item.dariSubagent && <span className="chat-subagent">dari subagent</span>}
-          <IsiMarkdown teks={item.teks} />
+          {/* Balon `ID_HIDUP` masih bertumbuh: tanda markdown yang belum selesai dirapikan. */}
+          <IsiMarkdown teks={item.teks} hidup={item.id === ID_HIDUP} />
         </div>
       )
     case 'thinking':

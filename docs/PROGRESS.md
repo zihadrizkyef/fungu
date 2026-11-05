@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-zcode-mdrapi
+**Task:** T-079 (done)
+
+**Yang dikerjakan:**
+- **`chat/markdown-rapi.ts` → `rapikanSetengahJadi(teks)`** (murni, idempoten): perapian markdown yang belum selesai saat jawaban mengalir. Menutup pagar blok kode (`` ``` `` / `~~~`) yang belum ditutup, menggenapkan `**` dan `~~` yang jumlahnya ganjil (termasuk yang baru setengah diketik, `**tebal*` → `**tebal**`), melengkapi tabel GFM yang belum punya baris pemisah `| --- |`, dan menggenapkan jumlah sel baris terakhir tabel yang masih setengah. Satu lintasan baris (tanpa pola bersarang, aman dipanggil tiap render), jalur cepat kalau teks tidak punya penanda apa pun, dan tidak pernah menyentuh isi blok kode maupun rumus blok `$$…$$`.
+- Penutup penekanan ditempel di **baris teks terakhir di luar kode dan rumus**, bukan di ujung teks — kalau ditempel di ujung, `**` bisa masuk ke dalam blok kode atau menempel di pembatas `$$` dan merusaknya.
+- **`Markdown.tsx`**: `IsiMarkdown` dapat prop `hidup` (default `false`); perapian hanya jalan saat `hidup`, setelah `rapikanMathBlok`. **`Gelembung.tsx`**: balon `teks` mengirim `hidup={item.id === ID_HIDUP}` — pesan yang sudah utuh tetap lewat jalur lama, jadi riwayat tidak berubah saat digambar ulang.
+- Penekanan tunggal `*` dan `_` sengaja dilewati (bentrok dengan butir daftar dan `snake_case`).
+- **12 test baru** di `tests/chat/markdown-rapi.test.ts` (pagar terbuka, `**`/`~~` ganjil, tabel tanpa pemisah, tabel setengah baris, isi kode utuh, penutup tidak jatuh ke kode/rumus, penutup menempel di baris yang benar, idempoten, teks utuh tidak berubah, pipa dalam kode sebaris). File itu sekarang 19 test; total **465 test**. `typecheck`, `lint`, dan `build` bersih.
+
+**Keputusan baru:** K-34
+
+**Belum selesai / lanjut dari:** tidak ada yang tersisa di sisi logika. **Belum diverifikasi di jendela nyata**: hasilnya belum dilihat langsung saat streaming (tidak ada DOM test karena test di repo berjalan di `environment: 'node'`, tanpa jsdom; menambah jsdom berarti dependensi baru). Cara cepat memeriksa: buka chat mana saja, minta agent menulis blok kode panjang / tabel — tanda mentah seharusnya tidak lagi berkedip.
+
+**Catatan untuk sesi berikutnya:** perapian hanya untuk balon `ID_HIDUP`; kalau nanti ada keadaan "balon lama yang masih tumbuh" (mis. riwayat yang dimuat ulang saat agent masih jalan), penanda `hidup` perlu diturunkan dari sesuatu selain id. Kalau tanda mentah masih muncul, tersangka pertama adalah kasus yang sengaja dilewati: `*miring*` tunggal dan `_miring_`. Urutan lanjutan berikutnya tetap: T-080 (toolbar tabel), T-082 (tautan berkas), T-081 (galeri gambar), T-083 (Mermaid — uji CSP dulu).
+
 ## 2026-11-05 · S-2026-11-05-zcode-markdown
 **Task:** T-077 (done), T-078 (done)
 

@@ -295,3 +295,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - **Belum dikerjakan:** Mermaid (perlu uji CSP `script-src 'self'` dulu), galeri + pratinjau gambar, toolbar tabel (salin CSV/pratinjau), tautan ke berkas workspace, dan perapian markdown saat streaming.
   - Biaya: bundle renderer 1,32 → 2,17 MB (KaTeX font + highlight.js). Masih wajar untuk aplikasi desktop.
 
+
+### K-34
+**Markdown setengah jadi hanya dirapikan di balon yang masih bertumbuh, bukan di pesan utuh** · 2026-11-05 · Berlaku
+- **Kenapa:** saat jawaban mengalir, tanda markdown datang bertahap: `` ``` `` belum ditutup, `**`/`~~` baru separuh, tabel belum punya baris pemisah. Tanpa dirapikan, tanda mentah itu tampil berkedip di layar (K-32). Tapi pesan yang sudah utuh tidak boleh diubah, karena isi riwayat yang tersimpan harus sama persis dengan yang ditulis agent.
+- **Akibatnya:**
+  - `chat/markdown-rapi.ts` → `rapikanSetengahJadi` (murni, idempoten): menutup pagar kode yang belum ditutup, menggenapkan `**`/`~~` yang ganjil, melengkapi baris pemisah tabel GFM dan baris terakhir tabel yang belum penuh.
+  - Hanya dipanggil kalau balon ber-`id` `ID_HIDUP` (`Gelembung.tsx` → `IsiMarkdown hidup`). Pesan utuh lewat jalur lama tanpa perapian.
+  - Penutup penekanan ditempel di **baris teks terakhir** di luar blok kode dan rumus, bukan di ujung teks — supaya isi ```` ``` ```` atau `$$…$$` tidak ikut berubah.
+  - Penekanan tunggal `*` dan `_` sengaja dilewati: terlalu sering bentrok dengan butir daftar dan `snake_case`. Kalau ternyata masih mengganggu, tambahkan aturan sempit (mis. `_` hanya di antara huruf).
+  - Satu lintasan baris, tanpa pola bersarang; biayanya kecil walau dipanggil tiap render selama streaming.

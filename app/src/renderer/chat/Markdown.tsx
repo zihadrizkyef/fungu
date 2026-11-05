@@ -7,7 +7,7 @@ import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
-import { rapikanMathBlok } from './markdown-rapi'
+import { rapikanMathBlok, rapikanSetengahJadi } from './markdown-rapi'
 
 /** Bahasa dari anak `<code className="language-ts hljs">` di dalam blok kode. */
 function bahasaDari(anak: ReactNode): string | null {
@@ -102,8 +102,19 @@ const BAGIAN: Components = {
  * Jawaban agent sebagai Markdown berformat: GFM (tabel, garis coret, tautan otomatis,
  * daftar tugas, catatan kaki), matematika KaTeX (`$…$` dan `$$…$$`), dan blok kode
  * berwarna.
+ *
+ * `hidup` = balon ini masih bertumbuh (streaming). Hanya di keadaan itu tanda markdown
+ * yang belum selesai dirapikan lebih dulu (T-079); pesan yang sudah utuh tidak disentuh
+ * supaya riwayat yang tersimpan tidak berubah saat digambar ulang.
  */
-export function IsiMarkdown({ teks }: { teks: string }): JSX.Element {
+export function IsiMarkdown({
+  teks,
+  hidup = false
+}: {
+  teks: string
+  hidup?: boolean
+}): JSX.Element {
+  const isi = rapikanMathBlok(teks)
   return (
     <div className="chat-md">
       <ReactMarkdown
@@ -111,7 +122,7 @@ export function IsiMarkdown({ teks }: { teks: string }): JSX.Element {
         rehypePlugins={[rehypeKatex, [rehypeHighlight, { detect: false, ignoreMissing: true }]]}
         components={BAGIAN}
       >
-        {rapikanMathBlok(teks)}
+        {hidup ? rapikanSetengahJadi(isi) : isi}
       </ReactMarkdown>
     </div>
   )
