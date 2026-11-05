@@ -32,7 +32,7 @@
 }
 
 /* Mode gelap (T-027): hanya token yang berbeda; status tetap sama supaya artinya tidak berubah. */
-:root[data-theme='dark'] {
+:root[data-theme='gelap'] {
   --bg: #1e1e1e;
   --dot: #303030;
   --panel: #262626;
