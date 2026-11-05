@@ -694,7 +694,8 @@ export default function Kanvas(): JSX.Element {
         awal: { x: kartu.node.geser_x, y: kartu.node.geser_y },
         bergerak: false
       }
-      e.currentTarget.setPointerCapture(e.pointerId)
+      // Pointer baru ditangkap setelah melewati ambang seret (di `saatGerak`). Kalau ditangkap
+      // sejak menekan, klik dialihkan ke kanvas dan kartu tidak pernah menerima `onClick`.
       return
     }
     batalkanTween()
@@ -710,6 +711,7 @@ export default function Kanvas(): JSX.Element {
       if (!n.bergerak) {
         if (!lewatAmbang(dx, dy)) return
         n.bergerak = true
+        e.currentTarget.setPointerCapture(e.pointerId)
         setMenyeretNode(true)
       }
       // Langsung mengikuti mouse tanpa tween (K-09).

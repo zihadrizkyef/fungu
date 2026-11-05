@@ -15,6 +15,19 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-claude-bugkanvas
+**Task:** T-071 (done)
+
+**Yang dikerjakan:**
+- `kanvas/Kanvas.tsx`: `setPointerCapture` pindah dari `saatTekan` ke `saatGerak` (setelah lewat ambang seret). Sebelumnya klik kartu dialihkan ke kanvas, jadi panel chat tak pernah terbuka.
+- `kanvas/kanvas.css`: `.kan-tools::after` jadi jembatan hover supaya `＋ Chat` / `＋ Grup` tidak hilang saat mouse menuju tombol.
+
+**Keputusan baru:** –
+
+**Belum selesai / lanjut dari:** belum dicoba manual di jendela nyata; exe terpasang perlu dibangun ulang (`npm run pasang`) agar bug hilang di sana.
+
+**Catatan untuk sesi berikutnya:** jangan menangkap pointer saat menekan elemen yang masih butuh `click`.
+
 ## 2026-11-05 · S-2026-11-05-claude-ikon
 **Task:** T-070 (done)
 
