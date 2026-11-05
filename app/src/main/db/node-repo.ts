@@ -78,6 +78,26 @@ export function ubahNode(id: number, ubah: NodeUbah): Node {
   return ambilNode(id)!
 }
 
+/**
+ * Jadikan node grup yang masih kosong sebagai chat (T-073). Sekali jalan: tidak ada jalan
+ * balik ke grup. Node yang masih berisi (termasuk isi yang diarsipkan) ditolak, sama seperti
+ * trigger `node_grup_berisi_tetap_grup`.
+ */
+export function jadikanChat(id: number): Node {
+  return transaksi(() => {
+    const node = ambilNode(id)
+    if (!node) throw new Error('Node tidak ditemukan')
+    if (node.jenis === 'chat') return node
+    const isi = barisSatu<{ jumlah: number }>(
+      'SELECT COUNT(*) AS jumlah FROM node WHERE parent_id = ?',
+      id
+    )
+    if ((isi?.jumlah ?? 0) > 0) throw new Error('Node ini masih berisi node lain')
+    jalankan(`UPDATE node SET jenis = 'chat' WHERE id = ?`, id)
+    return ambilNode(id)!
+  })
+}
+
 /** Pindah ke grup lain, taruh paling akhir. Trigger SQLite menolak lingkaran. */
 export function pindahNode(id: number, parentId: number | null): Node {
   return transaksi(() => {

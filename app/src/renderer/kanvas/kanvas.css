@@ -809,6 +809,17 @@
   border-color: var(--soft);
 }
 
+/* Node kosong: "Jadikan chat" jadi aksi utama, dibedakan halus (T-073). */
+.kan-tools button.utama {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--accent);
+}
+
+.kan-tools button.utama:hover {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  border-color: var(--accent);
+}
+
 .kan-edit {
   flex: 1;
   min-width: 0;

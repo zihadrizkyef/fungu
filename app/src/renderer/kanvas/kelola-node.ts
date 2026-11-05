@@ -9,6 +9,19 @@ export type JenisNode = Node['jenis']
 export const namaBawaan = (jenis: JenisNode): string =>
   jenis === 'chat' ? 'Chat baru' : 'Grup baru'
 
+/** Nama sementara node kotak dari klik 2× di kanvas (T-073); jenisnya belum tentu grup selamanya. */
+export const NAMA_NODE_BARU = 'Node baru'
+
+/**
+ * Node ini boleh dijadikan chat? Hanya grup yang belum punya isi. Isi yang diarsipkan tidak
+ * ikut terlihat di kanvas, tapi tetap dihitung di main (`jadikanChat`), jadi di sana tetap ditolak.
+ */
+export function bisaJadiChat(semua: readonly Node[], id: number): boolean {
+  const node = semua.find((n) => n.id === id)
+  if (!node || node.jenis !== 'grup') return false
+  return !semua.some((n) => n.parent_id === id)
+}
+
 /** Nama yang sudah dirapikan, atau null kalau kosong / terlalu panjang. */
 export function namaValid(teks: string): string | null {
   const bersih = teks.trim()

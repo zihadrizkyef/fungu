@@ -54,4 +54,28 @@ describe('node-repo', () => {
     repo.hapusNode(akar)
     expect(repo.ambilPohon()).toHaveLength(0)
   })
+
+  it('grup kosong bisa dijadikan chat, aman dipanggil ulang (T-073)', () => {
+    const kosong = repo.buatNode({ jenis: 'grup', nama: 'Belum dipakai', parent_id: akar })
+    expect(repo.jadikanChat(kosong.id).jenis).toBe('chat')
+    expect(repo.jadikanChat(kosong.id).jenis).toBe('chat')
+  })
+
+  it('grup berisi ditolak jadi chat', () => {
+    const isi = repo.buatNode({ jenis: 'grup', nama: 'Berisi', parent_id: akar })
+    repo.buatNode({ jenis: 'chat', nama: 'Anak', parent_id: isi.id })
+    expect(() => repo.jadikanChat(isi.id)).toThrow(/masih berisi/i)
+    expect(repo.ambilNode(isi.id)?.jenis).toBe('grup')
+  })
+
+  it('isi yang diarsipkan tetap menghalangi jadi chat', () => {
+    const isi = repo.buatNode({ jenis: 'grup', nama: 'Arsip', parent_id: akar })
+    const anak = repo.buatNode({ jenis: 'chat', nama: 'Anak', parent_id: isi.id })
+    repo.arsipNode(anak.id)
+    expect(() => repo.jadikanChat(isi.id)).toThrow(/masih berisi/i)
+  })
+
+  it('jadikan chat menolak id yang tidak ada', () => {
+    expect(() => repo.jadikanChat(9999)).toThrow(/tidak ditemukan/i)
+  })
 })

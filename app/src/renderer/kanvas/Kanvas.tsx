@@ -25,7 +25,14 @@ import { DialogFolder, DialogHapus, DialogPindah } from './DialogKelola'
 import { KartuNode, type KelolaKartu } from './KartuNode'
 import { MenuNode, type AksiMenu } from './MenuNode'
 import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
-import { idTurunan, namaBawaan, tanpaTurunan, type JenisNode } from './kelola-node'
+import {
+  bisaJadiChat,
+  idTurunan,
+  NAMA_NODE_BARU,
+  namaBawaan,
+  tanpaTurunan,
+  type JenisNode
+} from './kelola-node'
 import { PanelDaftarChat } from './PanelDaftarChat'
 import { PanelChat } from '../chat/PanelChat'
 import { namaFolder } from '../chat/komposer'
@@ -50,6 +57,7 @@ import {
   type Geser
 } from './seret-node'
 import { susunTataLetak, type TataLetak } from './tata-letak'
+import { offsetKeTitik, titikDunia } from './titik-node'
 import './kanvas.css'
 
 const URUTAN_LEGEND = ['butuh_kamu', 'kendala', 'jalan', 'nunggu', 'beres'] as const
@@ -120,6 +128,14 @@ export default function Kanvas(): JSX.Element {
   /** Folder kerja yang sudah tidak ada di disk (T-069). */
   const [folderHilang, setFolderHilang] = useState<ReadonlySet<string>>(new Set())
   const [toast, setToast] = useState<IsiToast | null>(null)
+
+  /**
+   * Node baru dari klik 2× yang belum ditempatkan: pusatnya harus jatuh di titik ini
+   * (koordinat dunia). Setelah offset gesernya tersimpan, dikosongkan (T-073).
+   */
+  const [posisiBaru, setPosisiBaru] = useState<{ id: number; x: number; y: number } | null>(null)
+  /** Sekali: lewati kamera pas-layar supaya node baru tetap di bawah kursor (T-073). */
+  const lewatiPas = useRef(false)
 
   const tween = useRef(0)
   const sudahPas = useRef(false)
@@ -210,18 +226,27 @@ export default function Kanvas(): JSX.Element {
     [gantiNode]
   )
 
+  /**
+   * Tambah node. `titik` (koordinat dunia) dipakai node dari klik 2× di latar: kotaknya
+   * ditaruh tepat di sana lewat offset geser (T-073).
+   */
   const tambahNode = useCallback(
-    async (indukId: number | null, jenis: JenisNode): Promise<void> => {
+    async (indukId: number | null, jenis: JenisNode, titik?: Geser): Promise<void> => {
       try {
         if (indukId !== null) await bukaLipatan(indukId)
         const baru = await window.fungu.node.buat({
           parent_id: indukId,
           jenis,
-          nama: namaBawaan(jenis)
+          nama: titik && jenis === 'grup' ? NAMA_NODE_BARU : namaBawaan(jenis)
         })
         setNodeSemua((lama) => lama && [...lama, baru])
         setTerpilihId(baru.id)
         setEdit({ id: baru.id, baru: true })
+        if (titik) {
+          // Kamera jangan pas-layar ulang: titik klik harus tetap di bawah kursor.
+          lewatiPas.current = true
+          setPosisiBaru({ id: baru.id, x: titik.x, y: titik.y })
+        }
       } catch (err) {
         galat('Gagal menambah node', err)
       }
@@ -246,6 +271,7 @@ export default function Kanvas(): JSX.Element {
     async (id: number): Promise<void> => {
       const baru = edit?.id === id && edit.baru
       setEdit(null)
+      setPosisiBaru((p) => (p?.id === id ? null : p))
       if (!baru) return
       // Node yang baru dibuat dan belum diberi nama: buang lagi.
       try {
@@ -430,10 +456,29 @@ export default function Kanvas(): JSX.Element {
     }
   }, [daftarFolder])
 
+  /** Grup kosong → chat (T-073). Sekali jalan; panel chat langsung terbuka karena node terpilih. */
+  const jadikanChat = useCallback(
+    async (id: number): Promise<void> => {
+      try {
+        gantiNode(await window.fungu.node.jadikanChat(id))
+        setTerpilihId(id)
+      } catch (err) {
+        const pesan = err instanceof Error ? err.message : ''
+        // Isi yang tidak terlihat di kanvas (arsip) tetap dihitung main.
+        if (/masih berisi/i.test(pesan)) {
+          setToast({ teks: 'Node ini masih punya isi, jadi belum bisa dijadikan chat.' })
+        } else galat('Gagal menjadikan chat', err)
+      }
+    },
+    [gantiNode, galat]
+  )
+
   const jalankanAksi = (id: number, aksi: AksiMenu): void => {
     setMenu(null)
     setTerpilihId(id)
     switch (aksi) {
+      case 'jadikan-chat':
+        return void jadikanChat(id)
       case 'reset-posisi':
         return void resetPosisi(id)
       case 'tambah-chat':
@@ -487,6 +532,12 @@ export default function Kanvas(): JSX.Element {
     return () => window.removeEventListener('keydown', saatKunci)
   }, [])
 
+  /** Node yang boleh dijadikan chat (grup tanpa isi): tombol di kartu & butir menu (T-073). */
+  const bolehJadiChat = useMemo(() => {
+    const semua = nodeSemua ?? []
+    return new Set(semua.filter((n) => bisaJadiChat(semua, n.id)).map((n) => n.id))
+  }, [nodeSemua])
+
   const kelola: KelolaKartu = useMemo(
     () => ({
       terpilihId,
@@ -497,6 +548,8 @@ export default function Kanvas(): JSX.Element {
         setMenu({ id, x, y })
       },
       onTambah: (indukId, jenis) => void tambahNode(indukId, jenis),
+      onJadikanChat: (id) => void jadikanChat(id),
+      bisaJadiChat: bolehJadiChat,
       onSimpanNama: (id, teks) => void simpanNama(id, teks),
       onBatalNama: (id) => void batalNama(id),
       folderHilang,
@@ -505,7 +558,7 @@ export default function Kanvas(): JSX.Element {
         setDialog({ jenis: 'folder', id })
       }
     }),
-    [terpilihId, edit, tambahNode, simpanNama, batalNama, folderHilang]
+    [terpilihId, edit, tambahNode, jadikanChat, bolehJadiChat, simpanNama, batalNama, folderHilang]
   )
   const tutupMenu = useCallback((): void => setMenu(null), [])
   const tutupToast = useCallback((): void => setToast(null), [])
@@ -607,8 +660,18 @@ export default function Kanvas(): JSX.Element {
       }
     }
     for (const [id, g] of geserLokal) offset.set(id, g)
-    return terapkanGeser(tataDasar, offset)
-  }, [tataDasar, kartuPerId, geserLokal])
+    const hasil = terapkanGeser(tataDasar, offset)
+    // Node dari klik 2× tampil di titik klik sejak frame pertama, sebelum offsetnya tersimpan.
+    const kotakBaru = posisiBaru ? hasil.kotak.get(posisiBaru.id) : undefined
+    if (!posisiBaru || !kotakBaru) return hasil
+    const kotak = new Map(hasil.kotak)
+    kotak.set(posisiBaru.id, {
+      ...kotakBaru,
+      x: posisiBaru.x - kotakBaru.w / 2,
+      y: posisiBaru.y - kotakBaru.h / 2
+    })
+    return { ...hasil, kotak }
+  }, [tataDasar, kartuPerId, geserLokal, posisiBaru])
   const kosong = nodeSemua !== null && tata !== null && tata.kotak.size === 0
   /** Ada saringan aktif (T-026), supaya keadaan kosong bisa membedakan sebabnya. */
   const adaSaringan = saring.fokus || saring.beres || saring.perlu
@@ -624,6 +687,11 @@ export default function Kanvas(): JSX.Element {
     const el = elLayar.current
     const dasar = tataDasarRef.current
     if (!el) return
+    // Node dari klik 2× sudah ditaruh di bawah kursor: jangan geser kamera (T-073).
+    if (lewatiPas.current) {
+      lewatiPas.current = false
+      return
+    }
     const kam = pasLayar(dasar, el.clientWidth, el.clientHeight)
     // Pas pertama langsung; perubahan pohon sesudahnya dianimasikan.
     if (!sudahPas.current && dasar) {
@@ -632,6 +700,27 @@ export default function Kanvas(): JSX.Element {
       setKamera(kam)
     } else animasikanKamera(kam)
   }, [kunciUkuran, kartuTampil?.node.id, pasUlang])
+
+  /** Simpan offset geser node baru supaya pusatnya tepat di titik klik (T-073). */
+  useEffect(() => {
+    if (!posisiBaru || !tataDasar) return
+    const kotak = tataDasar.kotak.get(posisiBaru.id)
+    if (!kotak) return
+    const g = bulatkanGeser(offsetKeTitik(kotak, posisiBaru))
+    let batal = false
+    void window.fungu.node
+      .ubah(posisiBaru.id, { geser_x: g.x, geser_y: g.y })
+      .then((baru) => {
+        if (batal) return
+        gantiNode(baru)
+        // Offset sudah ada di state: penempatan sementara tidak perlu lagi.
+        setPosisiBaru(null)
+      })
+      .catch((err) => !batal && galat('Gagal menaruh node di titik klik', err))
+    return () => {
+      batal = true
+    }
+  }, [posisiBaru, tataDasar, gantiNode, galat])
 
   // Roda/trackpad: harus non-pasif supaya preventDefault menahan zoom halaman Electron.
   useEffect(() => {
@@ -752,12 +841,30 @@ export default function Kanvas(): JSX.Element {
     seret.current = null
     setMenyeret(false)
   }
-  /** Klik 2× pada kartu grup: masuk ke grup itu. */
+  /**
+   * Klik 2× pada kartu grup: masuk ke grup itu. Klik 2× di latar kosong: bikin node baru
+   * tepat di titik klik (T-073), jadi node tidak harus punya induk.
+   */
   const saatKlikDua = (e: MouseEvent<HTMLDivElement>): void => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('.kan-node.kan-grup')
-    if (!el || (e.target as HTMLElement).closest('.kan-tog, .kan-chip-beres')) return
-    const id = Number(el.dataset.nodeId)
-    if (Number.isFinite(id) && id !== kartuTampil?.node.id) masukGrup(id)
+    const t = e.target as HTMLElement
+    if (t.closest('.kan-legend, .kan-crumbs, .kan-saringan, .kan-alat, .kan-kosong-isi')) return
+    const el = t.closest<HTMLElement>('.kan-node.kan-grup')
+    if (el) {
+      if (t.closest('.kan-tog, .kan-chip-beres, .kan-tools, .kan-more, .kan-mini')) return
+      const id = Number(el.dataset.nodeId)
+      if (Number.isFinite(id) && id !== kartuTampil?.node.id) masukGrup(id)
+      return
+    }
+    // Klik 2× di atas kartu chat atau elemen lain di dalam kanvas: bukan tempat bikin node.
+    if (t.closest('.kan-node, .kan-edit, .kan-petunjuk')) return
+    const r = elLayar.current?.getBoundingClientRect()
+    if (!r) return
+    // Di dalam grup: node baru jadi isinya. Di tampilan "Semua": jadi akar baru.
+    void tambahNode(
+      kartuTampil?.node.id ?? null,
+      'grup',
+      titikDunia(kameraRef.current, e.clientX - r.left, e.clientY - r.top)
+    )
   }
   /** Klik di latar kosong melepas pilihan. */
   const saatKlik = (e: MouseEvent<HTMLDivElement>): void => {
@@ -1016,6 +1123,7 @@ export default function Kanvas(): JSX.Element {
           node={nodeMenu}
           x={menu.x}
           y={menu.y}
+          bisaJadiChat={bolehJadiChat.has(nodeMenu.id)}
           folderSekarang={
             nodeSemua
               ? (() => {

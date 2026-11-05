@@ -15,6 +15,23 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-zcode-flownode
+**Task:** T-073 (done)
+
+**Yang dikerjakan:**
+- **Klik 2× di latar kanvas = node baru tepat di kursor.** `kanvas/titik-node.ts` (murni, 5 test): `titikDunia` (layar → dunia) dan `offsetKeTitik` (offset supaya pusat kotak di titik itu). `Kanvas.tsx`: `saatKlikDua` membuat node `grup` "Node baru" (di dalam grup jadi isi grup itu, di "Semua" jadi akar), langsung mode isi nama; `posisiBaru` menaruh kartu di titik klik sejak frame pertama, lalu `geser_x/y` disimpan; kamera sengaja tidak pas-layar ulang sekali (`lewatiPas`) supaya titik klik tidak bergeser.
+- **Node kosong bisa jadi chat, sekali jalan.** `kelola-node.ts`: `bisaJadiChat` + `NAMA_NODE_BARU`. Kartu grup kosong menampilkan `💬 Jadikan chat` (menggantikan `＋ 💬 Chat`), menu ⋯ menambah butir yang sama dengan catatan "sekali jalan". Kanal baru `node:jadikan-chat` (shared/preload/ipc) → `node-repo.jadikanChat` (tolak grup berisi, termasuk isi terarsip; panggilan ulang aman). Tanpa dialog, sesuai pilihan user; panel chat langsung terbuka. Tidak ada jalan balik chat → grup.
+- Grup berisi tidak punya pilihan chat sama sekali (tombol maupun menu). Klik 2× pada tombol alat/menu tidak lagi memicu "masuk grup".
+- Mockup `design/acuan/Fungu Klik Dua Node.html` (diperbarui: kotak di titik klik). K-29.
+
+**Keputusan baru:** K-29
+
+**Belum selesai / lanjut dari:** uji jendela nyata lulus — pusat kartu baru vs titik klik selisih 0 px, isian nama fokus, grup kosong menampilkan "Jadikan chat" sedangkan grup berisi tidak, dan setelah diklik jenis di DB jadi `chat` + panel terbuka. Belum dicoba: klik 2× saat grup sedang dilipat, dan grup yang isinya hanya chat terarsip (akan ditolak main dengan pesan, sudah ada test repo).
+
+**Catatan untuk sesi berikutnya:** posisi hasil klik 2× disimpan sebagai offset `geser_x/y`, jadi ia bisa bergeser kalau susunan pohon berubah banyak — sama seperti node hasil seret; `⭯ Rapikan posisi` mengembalikannya ke tata letak. Saat mengerjakan T-073 bersamaan dengan T-074, file `Kanvas.tsx`/`kanvas.css` sempat dipakai dua sesi; perubahan saya parkir di folder temp sampai T-074 commit.
+
+---
+
 ## 2026-11-05 · S-2026-11-05-claude-komposer
 **Task:** T-074 (done)
 

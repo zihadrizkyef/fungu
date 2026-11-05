@@ -23,6 +23,10 @@ export interface KelolaKartu {
   onPilih: (id: number) => void
   onMenu: (id: number, x: number, y: number) => void
   onTambah: (indukId: number, jenis: JenisNode) => void
+  /** Jadikan node kosong ini chat (T-073); tidak ada jalan balik. */
+  onJadikanChat: (id: number) => void
+  /** Id node yang boleh dijadikan chat: grup tanpa isi. */
+  bisaJadiChat: ReadonlySet<number>
   /** `teks` null = nama tidak berubah. */
   onSimpanNama: (id: number, teks: string | null) => void
   /** Esc: node baru dibuang, nama lama dikembalikan. */
@@ -301,9 +305,20 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
     >
       {!mengedit && (
         <div className="kan-tools">
-          <button type="button" onClick={() => kelola.onTambah(node.id, 'chat')}>
-            ＋ 💬 Chat
-          </button>
+          {kelola.bisaJadiChat.has(node.id) ? (
+            <button
+              type="button"
+              className="utama"
+              title="Node kosong ini bisa dipakai ngobrol. Setelah jadi chat, tidak bisa kembali jadi grup."
+              onClick={() => kelola.onJadikanChat(node.id)}
+            >
+              💬 Jadikan chat
+            </button>
+          ) : (
+            <button type="button" onClick={() => kelola.onTambah(node.id, 'chat')}>
+              ＋ 💬 Chat
+            </button>
+          )}
           <button type="button" onClick={() => kelola.onTambah(node.id, 'grup')}>
             ＋ 📁 Grup
           </button>

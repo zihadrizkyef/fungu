@@ -25,6 +25,8 @@ export const KANAL = {
   nodeAmbil: 'node:ambil',
   nodeBuat: 'node:buat',
   nodeUbah: 'node:ubah',
+  /** renderer → main: node grup kosong dijadikan chat (sekali jalan, T-073). */
+  nodeJadikanChat: 'node:jadikan-chat',
   nodePindah: 'node:pindah',
   nodeArsip: 'node:arsip',
   nodePulihkan: 'node:pulihkan',
@@ -72,6 +74,7 @@ export interface ApiFungu {
     ambil(id: number): Promise<Node | null>
     buat(data: NodeBaru): Promise<Node>
     ubah(id: number, ubah: NodeUbah): Promise<Node>
+    jadikanChat(id: number): Promise<Node>
     pindah(id: number, parentId: number | null): Promise<Node>
     arsip(id: number, diarsip?: boolean): Promise<Node>
     pulihkan(id: number): Promise<Node>

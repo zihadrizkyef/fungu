@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type JSX, type KeyboardEv
 import type { Node } from '@shared/tipe'
 
 export type AksiMenu =
+  | 'jadikan-chat'
   | 'tambah-chat'
   | 'tambah-grup'
   | 'ganti-nama'
@@ -19,12 +20,22 @@ interface Props {
   y: number
   /** Nama folder kerja yang berlaku sekarang (teks kecil di menu); kosong = belum ada. */
   folderSekarang?: string | null
+  /** Grup tanpa isi boleh dijadikan chat (T-073); grup berisi tidak punya pilihan ini. */
+  bisaJadiChat?: boolean
   onPilih: (aksi: AksiMenu) => void
   onTutup: () => void
 }
 
 /** Menu aksi satu node: dibuka dari tombol ⋯ atau klik kanan, bisa dioperasikan dengan panah. */
-export function MenuNode({ node, x, y, folderSekarang, onPilih, onTutup }: Props): JSX.Element {
+export function MenuNode({
+  node,
+  x,
+  y,
+  folderSekarang,
+  bisaJadiChat = false,
+  onPilih,
+  onTutup
+}: Props): JSX.Element {
   const el = useRef<HTMLDivElement>(null)
   const [posisi, setPosisi] = useState({ x, y })
   const grup = node.jenis === 'grup'
@@ -96,6 +107,8 @@ export function MenuNode({ node, x, y, folderSekarang, onPilih, onTutup }: Props
     >
       {grup && (
         <>
+          {bisaJadiChat &&
+            butir('jadikan-chat', '💬', 'Jadikan chat', undefined, false, false, 'sekali jalan')}
           {butir('tambah-chat', '💬', 'Tambah chat di sini')}
           {butir('tambah-grup', '📁', 'Tambah grup di sini')}
           <hr />

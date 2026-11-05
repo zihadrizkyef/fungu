@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Node } from '@shared/tipe'
 import {
+  bisaJadiChat,
   daftarTujuan,
   hitungIsi,
   idTurunan,
@@ -88,6 +89,22 @@ describe('daftarTujuan', () => {
     const d = daftarTujuan(semua, 2)
     expect(d.filter((b) => b.nonaktif).map((b) => b.node.id)).toEqual([2, 4])
     expect(d.find((b) => b.node.id === 3)?.nonaktif).toBe(false)
+  })
+})
+
+describe('bisaJadiChat (T-073)', () => {
+  it('grup tanpa isi boleh jadi chat', () => {
+    expect(bisaJadiChat(semua, 3)).toBe(false) // punya anak (7)
+    expect(bisaJadiChat([...semua, n(9, null, 'grup')], 9)).toBe(true)
+  })
+
+  it('grup berisi dan chat tidak bisa jadi chat', () => {
+    expect(bisaJadiChat(semua, 1)).toBe(false)
+    expect(bisaJadiChat(semua, 5)).toBe(false)
+  })
+
+  it('id yang tidak ada dianggap tidak bisa', () => {
+    expect(bisaJadiChat(semua, 99)).toBe(false)
   })
 })
 
