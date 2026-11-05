@@ -284,6 +284,110 @@
         padding: 0;
         white-space: pre;
       }
+      /* Blok kode berkepala: bahasa, bungkus baris, salin. */
+      .blok {
+        margin: 10px 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--kode);
+        overflow: hidden;
+      }
+      .blok-atas {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 6px 4px 11px;
+        border-bottom: 1px solid var(--line);
+      }
+      .blok-bahasa {
+        flex: 1;
+        font: 11px/1.4 var(--font-mono);
+        color: var(--soft);
+      }
+      .blok-tombol {
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        color: var(--soft);
+      }
+      .blok-tombol:hover {
+        background: var(--hover);
+        color: var(--ink);
+      }
+      .blok pre {
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+      }
+      /* Warna token kode (di aplikasi dari highlight.js). */
+      .hlj-k {
+        color: var(--accent);
+      }
+      .hlj-s {
+        color: var(--run);
+      }
+      .hlj-n {
+        color: var(--ask);
+      }
+      .hlj-a {
+        color: var(--ink);
+      }
+      .hlj-c {
+        color: var(--faint);
+        font-style: italic;
+      }
+      /* Rumus: KaTeX di aplikasi, di mockup digambar manual. */
+      .math-blok {
+        margin: 10px 0;
+        text-align: center;
+        font-family: "Times New Roman", serif;
+        font-size: 15px;
+      }
+      .math-isi {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .pecahan {
+        display: inline-flex;
+        flex-direction: column;
+        text-align: center;
+        font-size: 0.9em;
+        line-height: 1.15;
+      }
+      .pecahan > span:first-child {
+        border-bottom: 1px solid var(--ink);
+        padding: 0 4px;
+      }
+      /* Daftar tugas + catatan kaki. */
+      .tugas {
+        list-style: none;
+        padding-left: 4px;
+      }
+      .tugas input {
+        width: 13px;
+        height: 13px;
+        margin-right: 7px;
+        vertical-align: middle;
+        accent-color: var(--accent);
+      }
+      [data-catatan] {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.85em;
+        vertical-align: super;
+      }
+      .catatan-kaki {
+        margin-top: 12px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+        font-size: 0.92em;
+        color: var(--soft);
+      }
+      .catatan-kaki p {
+        margin: 0;
+      }
       .md a {
         color: var(--accent);
         text-decoration: underline;
@@ -418,11 +522,42 @@
             </ul>
 
             <h3>Contoh isi <code>app/build.gradle.kts</code></h3>
-            <pre><code>android {
-    namespace = "com.contoh.apk"
-    compileSdk = 35
-    defaultConfig { minSdk = 24 }
+            <div class="blok">
+              <div class="blok-atas">
+                <span class="blok-bahasa">kotlin</span>
+                <button type="button" class="blok-tombol">⤶</button>
+                <button type="button" class="blok-tombol">Salin</button>
+              </div>
+              <pre><code><span class="hlj-k">android</span> {
+    <span class="hlj-a">namespace</span> = <span class="hlj-s">"com.contoh.apk"</span>
+    <span class="hlj-a">compileSdk</span> = <span class="hlj-n">35</span>   <span class="hlj-c">// versi SDK</span>
+    <span class="hlj-a">defaultConfig</span> { <span class="hlj-a">minSdk</span> = <span class="hlj-n">24</span> }
 }</code></pre>
+            </div>
+
+            <p>
+              Rumus yang ikut dirender, misalnya $O(n \log n)$ untuk pengurutan,
+              dan blok rumus di bawah ini:
+            </p>
+            <div class="math-blok">
+              <span class="math-isi"
+                >Σ<sub>i=1</sub><sup>n</sup> i =
+                <span class="pecahan"
+                  ><span>n(n+1)</span><span>2</span></span
+                ></span
+              >
+            </div>
+
+            <p>Daftar tugas dengan kotak centang, dan catatan kaki.[^1]</p>
+            <ul class="tugas">
+              <li><input type="checkbox" checked /> build debug lulus</li>
+              <li><input type="checkbox" /> build release belum</li>
+            </ul>
+            <div class="catatan-kaki">
+              <p>
+                [^1] Catatan kaki muncul di bawah balon dengan garis pemisah.
+              </p>
+            </div>
 
             <p>Ringkasnya:</p>
             <table>
@@ -465,8 +600,10 @@
       <div class="penjelasan">
         <b>Yang berubah cuma isi balon AI.</b> Tanda <code>**tebal**</code>,
         <code>`kode`</code>, garis <code>-</code> daftar, <code>#</code> judul,
-        dan tabel tidak lagi tampil apa adanya. Balon user, kartu tool, cara
-        mikir, diff, dan izin tetap seperti sekarang.
+        dan tabel tidak lagi tampil apa adanya. Kode diberi warna + tombol
+        salin, rumus <code>$…$</code> digambar, daftar tugas jadi kotak centang,
+        catatan kaki tampil di bawah dengan garis pemisah. Balon user, kartu
+        tool, cara mikir, diff, dan izin tetap seperti sekarang.
       </div>
     </div>
 

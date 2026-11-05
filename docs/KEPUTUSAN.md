@@ -284,3 +284,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Gaya mengikuti `design/acuan/Fungu Format Jawaban.html`; `--kode` ditambahkan ke tema terang (tema gelap sudah punya).
   - Rendering ikut berjalan saat teks bertahap (streaming): tanda markdown yang belum lengkap bisa tampil sesaat, lalu rapi sendiri saat pesannya utuh.
 
+### K-33
+**Format jawaban dilengkapi bertahap mengikuti ZCode, tanpa mengganti mesin render** · 2026-11-05 · Berlaku
+- **Kenapa:** ZCode (`react-markdown` versi Vercel bernama Streamdown + plugin `code`/`math`/`mermaid`/`cjk`) merender ± 20 format; Fungu baru 15. Meniru semuanya sekaligus berarti mengganti mesin render dan menyetel ulang seluruh gaya; jadi dipilih yang manfaatnya besar dan risikonya kecil lebih dulu.
+- **Akibatnya:**
+  - **Sorot kode** memakai `rehype-highlight` (highlight.js, ± 37 bahasa umum) — bukan Shiki. Warnanya ditulis sendiri di `chat.css` memakai token tema, jadi ikut terang/gelap tanpa tema bawaan highlight.js.
+  - **Blok kode punya kepala**: label bahasa, tombol bungkus baris (untuk panel sempit), dan tombol **Salin**. Clipboard memakai `navigator.clipboard` dengan cadangan `document.execCommand('copy')` karena halaman `file://` tidak selalu mengizinkan API baru.
+  - **Rumus** memakai `remark-math` + `rehype-katex` (CSS + font KaTeX ikut dibundel, jadi tetap `self` sesuai CSP). `chat/markdown-rapi.ts` (murni) memecah `$$…$$` **satu baris** menjadi bentuk tiga baris, karena `remark-math` membacanya sebagai rumus inline; baris di dalam blok kode tidak disentuh.
+  - **Daftar tugas** dan **catatan kaki** GFM digayakan, bukan dibiarkan bawaan browser.
+  - **Belum dikerjakan:** Mermaid (perlu uji CSP `script-src 'self'` dulu), galeri + pratinjau gambar, toolbar tabel (salin CSV/pratinjau), tautan ke berkas workspace, dan perapian markdown saat streaming.
+  - Biaya: bundle renderer 1,32 → 2,17 MB (KaTeX font + highlight.js). Masih wajar untuk aplikasi desktop.
+

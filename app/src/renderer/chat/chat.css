@@ -209,12 +209,40 @@
   border-radius: 6px;
   background: var(--kode);
 }
-.chat-md pre {
+/* Blok kode: bingkai + kepala (label bahasa, bungkus baris, salin). */
+.chat-md-blok {
   margin: 10px 0;
-  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--kode);
+  overflow: hidden;
+}
+.chat-md-blok-atas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 11px;
+  border-bottom: 1px solid var(--line);
+}
+.chat-md-blok-bahasa {
+  flex: 1;
+  font: 11px/1.4 var(--font-mono);
+  color: var(--soft);
+}
+.chat-md-blok-tombol {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.chat-md-blok-tombol:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.chat-md pre {
+  margin: 0;
+  padding: 10px 12px;
   overflow-x: auto;
 }
 /* `code` di dalam blok kode tidak perlu bingkai & latar sendiri. */
@@ -224,6 +252,64 @@
   border: 0;
   background: none;
   white-space: pre;
+  /* Tanpa ini, token `hljs` bawaan highlight.js bisa membawa latar sendiri. */
+  color: inherit;
+}
+.chat-md-blok.dibungkus pre code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Warna token kode, memakai token tema supaya ikut terang/gelap. */
+.chat-md .hljs-comment,
+.chat-md .hljs-quote {
+  color: var(--faint);
+  font-style: italic;
+}
+.chat-md .hljs-keyword,
+.chat-md .hljs-selector-tag,
+.chat-md .hljs-literal,
+.chat-md .hljs-doctag,
+.chat-md .hljs-type,
+.chat-md .hljs-built_in {
+  color: var(--accent);
+}
+.chat-md .hljs-string,
+.chat-md .hljs-regexp,
+.chat-md .hljs-addition,
+.chat-md .hljs-attribute,
+.chat-md .hljs-template-tag,
+.chat-md .hljs-meta .hljs-string {
+  color: var(--run);
+}
+.chat-md .hljs-number,
+.chat-md .hljs-symbol,
+.chat-md .hljs-bullet,
+.chat-md .hljs-link,
+.chat-md .hljs-meta {
+  color: var(--ask);
+}
+.chat-md .hljs-title,
+.chat-md .hljs-section,
+.chat-md .hljs-name {
+  color: var(--done);
+  font-weight: 600;
+}
+.chat-md .hljs-attr,
+.chat-md .hljs-variable,
+.chat-md .hljs-template-variable,
+.chat-md .hljs-property,
+.chat-md .hljs-params {
+  color: var(--ink);
+}
+.chat-md .hljs-deletion {
+  color: var(--err);
+}
+.chat-md .hljs-emphasis {
+  font-style: italic;
+}
+.chat-md .hljs-strong {
+  font-weight: 700;
 }
 .chat-md a {
   color: var(--accent);
@@ -266,6 +352,57 @@
 .chat-md img {
   max-width: 100%;
   border-radius: 8px;
+}
+
+/* Daftar tugas GFM: kotak centang menggantikan butir. */
+.chat-md li.task-list-item {
+  list-style: none;
+}
+.chat-md ul:has(> .task-list-item) {
+  padding-left: 4px;
+}
+.chat-md input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  margin: 0 7px 0 0;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+
+/* Catatan kaki GFM. Judul "Footnotes" bawaan disembunyikan. */
+.chat-md .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.chat-md section[data-footnotes] {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92em;
+  color: var(--soft);
+}
+.chat-md [data-footnote-ref] {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.85em;
+}
+.chat-md [data-footnote-backref] {
+  text-decoration: none;
+}
+
+/* Rumus KaTeX: baris panjang bisa digeser, tidak melebarkan balon. */
+.chat-md .katex {
+  font-size: 1.05em;
+}
+.chat-md .katex-display {
+  margin: 10px 0;
+  padding: 2px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 /* Lipatan: cara mikir, kartu tool, diff. */
