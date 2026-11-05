@@ -15,6 +15,21 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-zcode-markdown
+**Task:** T-077 (done)
+
+**Yang dikerjakan:**
+- **Balon jawaban AI dirender sebagai Markdown.** `chat/Markdown.tsx` (baru): `IsiMarkdown` membungkus `react-markdown` + `remark-gfm`. `Gelembung.tsx` kini memakai komponen itu untuk `jenis: 'teks'`; balon user, kartu tool, cara mikir, diff, dan izin tidak berubah. HTML mentah tetap tidak dirender (tanpa `rehype-raw`), dan setiap tautan diberi `target="_blank"` supaya klik membuka browser lewat `setWindowOpenHandler` di main, bukan mengalihkan jendela aplikasi. Tabel dibungkus `div.chat-md-tabel` agar bisa digeser ke samping.
+- **Gaya** di `chat.css` (bagian `.chat-md …`, acuan `design/acuan/Fungu Format Jawaban.html`): judul, tebal/miring/coret, kode baris, blok kode, daftar, tabel, kutipan, garis pemisah, tautan. `.chat-bot` berubah dari `white-space: pre-wrap` ke normal (spasi diatur blok markdown); `padding` naik jadi `9px 13px`. Token `--kode` ditambahkan ke tema terang di `tema/dasar.css` (tema gelap sudah punya).
+- **Dua dependensi baru**: `react-markdown` 10 + `remark-gfm` 4 (devDependencies, ikut dibundel Vite; berkas renderer jadi ±1,32 MB). Tidak ada `dangerouslySetInnerHTML`.
+- Mockup `design/acuan/Fungu Format Jawaban.html`: satu panel chat dengan toggle **Mentah / Berformat** dan ganti tema, memakai jawaban Android dari tangkapan layar user.
+
+**Keputusan baru:** K-32
+
+**Belum selesai / lanjut dari:** uji jendela nyata lulus — DB disalin ke folder temp, satu event markdown buatan ditambahkan (judul, tebal/miring/coret, kode baris, blok kode, daftar, tabel, kutipan, tautan, `hr`), lalu panel chat dibuka lewat klik kartu: semua tergambar, tidak ada `**` tersisa, `white-space` balon = `normal`, tautan `target="_blank"` = 1. Belum dicoba: teks bertahap saat streaming (tanda markdown setengah jadi bisa tampil sesaat), jawaban AI super panjang (satu balon puluhan ribu karakter — belum ada pemotongan).
+
+**Catatan untuk sesi berikutnya:** `react-markdown` mem-parse ulang seluruh balon tiap render; kalau nanti satu balon berisi puluhan ribu karakter dan streaming terasa berat, bungkus `IsiMarkdown` dengan `memo` atau tunda parse sampai pesan selesai. Migrasi dependensi ada di `app/package.json` + `package-lock.json` — sesi lain yang menjalankan `npm install` perlu ikut. Sesi paralel T-075/T-076 sempat meng-commit baris klaim T-077 di `docs/TASKS.md` (satu working tree); baris itu tetap dipakai, hanya statusnya yang diubah.
+
 ## 2026-11-05 · S-2026-11-05-zcode-customcli
 **Task:** T-075 (done), T-076 (done), T-064 (batal)
 

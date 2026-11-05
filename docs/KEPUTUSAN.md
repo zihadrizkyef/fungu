@@ -273,3 +273,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Penentu sebuah gateway boleh lewat CLI adalah **dukungan `tools`**, bukan "katanya Anthropic-compatible". Contoh nyata: Databyte `/anthropic` meneruskan `tools`, Databyte `/gateway` membuangnya. Karena itu provider baru diuji dengan satu permintaan berisi alat (T-076).
   - Langganan Claude tetap hanya lewat binary resmi dengan env bersih (K-03); env provider custom tidak boleh bocor ke sana.
 
+### K-32
+**Jawaban agent dirender sebagai Markdown di panel chat, lewat `react-markdown` + GFM, tanpa HTML mentah** · 2026-11-05 · Berlaku
+- **Kenapa:** agent hampir selalu menjawab dengan `**tebal**`, `` `kode` ``, daftar, dan blok kode. Sebelumnya semuanya tampil apa adanya sebagai teks, jadi jawaban panjang sulit dibaca dan terasa seperti log mentah.
+- **Akibatnya:**
+  - Balon jawaban (`jenis: 'teks'`) memakai `chat/Markdown.tsx` (`react-markdown` + `remark-gfm`): judul, tebal/miring, kode baris, blok kode, daftar, tabel, kutipan, garis pemisah, tautan otomatis.
+  - **HTML mentah tidak dirender** (tanpa `rehype-raw`), jadi jawaban agent tidak bisa menyisipkan elemen atau skrip ke panel. Jawaban tetap aman walau isinya aneh.
+  - **Tautan** dirender dengan `target="_blank"` supaya klik membuka browser lewat `setWindowOpenHandler` di main, bukan mengalihkan jendela aplikasi.
+  - Balon user tetap teks apa adanya (`white-space: pre-wrap`) — yang diformat hanya jawaban agent. Kartu tool, cara mikir, diff, dan izin tidak berubah.
+  - Gaya mengikuti `design/acuan/Fungu Format Jawaban.html`; `--kode` ditambahkan ke tema terang (tema gelap sudah punya).
+  - Rendering ikut berjalan saat teks bertahap (streaming): tanda markdown yang belum lengkap bisa tampil sesaat, lalu rapi sendiri saat pesannya utuh.
+

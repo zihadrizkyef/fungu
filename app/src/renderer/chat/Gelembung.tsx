@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import type { BarisDiff, ItemChat } from './pesan'
+import { IsiMarkdown } from './Markdown'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
 const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
@@ -105,7 +106,7 @@ export function Gelembung({
       return (
         <div className="chat-bot">
           {item.dariSubagent && <span className="chat-subagent">dari subagent</span>}
-          {item.teks}
+          <IsiMarkdown teks={item.teks} />
         </div>
       )
     case 'thinking':

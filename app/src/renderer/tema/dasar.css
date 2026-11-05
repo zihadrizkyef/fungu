@@ -15,6 +15,8 @@
   --edge: #b8ad9d;
   --hover: #f4efe6;
   --sel: #efeafd;
+  /* Latar kode di jawaban AI berformat (markdown, T-077); tema gelap punya --kode sendiri. */
+  --kode: #f4efe6;
 
   --run: #34b27b;
   --ask: #e59a2e;

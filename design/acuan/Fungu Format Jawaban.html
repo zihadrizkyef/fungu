@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu · Format Jawaban AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Mockup: balon jawaban AI di panel chat sekarang dirender sebagai Markdown
+   (judul, tebal, kode, daftar, tabel, tautan), bukan teks mentah.
+   Token & gaya balon sama dengan "Fungu Node Tree.html" dan chat.css. */
+      :root[data-theme="dark"] {
+        --bg: #1e1e1e;
+        --dot: #303030;
+        --panel: #262626;
+        --panel2: #2c2c2c;
+        --line: #3a3a3a;
+        --ink: #e2e0dc;
+        --soft: #a19d96;
+        --faint: #6d6a65;
+        --kode: #1f1f1f;
+        --node: #2a2a2d;
+        --hover: #333;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+      :root[data-theme="light"] {
+        --bg: #faf7f2;
+        --dot: #e3dbcd;
+        --panel: #ffffff;
+        --panel2: #fbf8f3;
+        --line: #ebe4d8;
+        --ink: #2b2620;
+        --soft: #7a7064;
+        --faint: #b3a99b;
+        --kode: #f4efe6;
+        --node: #ffffff;
+        --hover: #f4efe6;
+        --shadow: 0 12px 32px rgba(43, 38, 32, 0.14);
+      }
+      :root {
+        --run: #34b27b;
+        --ask: #e59a2e;
+        --idle: #9a948b;
+        --done: #5b9be0;
+        --err: #e2615a;
+        --accent: #7c6cf0;
+        --dir: 0.4s;
+        --ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --font: "Plus Jakarta Sans", system-ui, sans-serif;
+        --font-mono: "Cascadia Mono", ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        font: 14px/1.45 var(--font);
+        color: var(--ink);
+        background: var(--bg);
+        overflow: hidden;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .app {
+        display: grid;
+        grid-template-rows: 52px 1fr;
+        height: 100vh;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+      }
+      .top b {
+        font-weight: 800;
+        font-size: 15px;
+      }
+      .top .tip {
+        color: var(--soft);
+        font-size: 12.5px;
+        flex: 1;
+      }
+      .top .tip b {
+        color: var(--ink);
+        font-size: inherit;
+      }
+      .switch {
+        display: flex;
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        overflow: hidden;
+        background: var(--panel2);
+      }
+      .switch button {
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--soft);
+      }
+      .switch button[aria-pressed="true"] {
+        background: var(--accent);
+        color: #fff;
+      }
+      .tema {
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--panel2);
+      }
+
+      .panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        width: 820px;
+        margin: 18px auto 0;
+        max-height: calc(100vh - 76px);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .head .nm {
+        font-weight: 800;
+        flex: 1;
+      }
+      .hp {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 99px;
+        color: #fff;
+        background: var(--idle);
+      }
+      .meta {
+        display: flex;
+        gap: 8px;
+        padding: 7px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .meta span {
+        font-size: 11px;
+        color: var(--soft);
+        border: 1px solid var(--line);
+        padding: 1px 8px;
+        border-radius: 99px;
+      }
+
+      .aliran {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+        overflow-y: auto;
+      }
+      .aliran::-webkit-scrollbar {
+        width: 8px;
+      }
+      .aliran::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--soft) 35%, transparent);
+        border-radius: 99px;
+      }
+
+      .saya {
+        align-self: flex-end;
+        max-width: 80%;
+        padding: 8px 12px;
+        border-radius: 14px 14px 4px 14px;
+        background: var(--accent);
+        color: #fff;
+      }
+      .bot {
+        align-self: flex-start;
+        max-width: 88%;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 14px 14px 14px 4px;
+        background: var(--panel2);
+      }
+      .tool {
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-size: 12.5px;
+        color: var(--soft);
+      }
+      .tool .ok {
+        color: var(--run);
+      }
+
+      /* Isi Markdown — patokan untuk chat.css. */
+      .md > *:first-child {
+        margin-top: 0;
+      }
+      .md > *:last-child {
+        margin-bottom: 0;
+      }
+      .md p {
+        margin: 0 0 9px;
+      }
+      .md h1,
+      .md h2,
+      .md h3,
+      .md h4 {
+        margin: 15px 0 7px;
+        line-height: 1.3;
+      }
+      .md h1 {
+        font-size: 1.28em;
+      }
+      .md h2 {
+        font-size: 1.14em;
+      }
+      .md h3 {
+        font-size: 1.02em;
+      }
+      .md h4 {
+        font-size: 0.96em;
+      }
+      .md ul,
+      .md ol {
+        margin: 0 0 9px;
+        padding-left: 20px;
+      }
+      .md li {
+        margin: 3px 0;
+      }
+      .md li > p {
+        margin: 0;
+      }
+      .md code {
+        font: 0.9em/1.5 var(--font-mono);
+        background: var(--kode);
+        border-radius: 6px;
+        padding: 1px 5px;
+      }
+      .md pre {
+        margin: 10px 0;
+        padding: 10px 12px;
+        background: var(--kode);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow-x: auto;
+      }
+      .md pre code {
+        font: 12.5px/1.6 var(--font-mono);
+        background: none;
+        border: 0;
+        padding: 0;
+        white-space: pre;
+      }
+      .md a {
+        color: var(--accent);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .md blockquote {
+        margin: 9px 0;
+        padding: 2px 0 2px 11px;
+        border-left: 3px solid var(--line);
+        color: var(--soft);
+      }
+      .md table {
+        border-collapse: collapse;
+        margin: 9px 0;
+        font-size: 0.92em;
+      }
+      .md th,
+      .md td {
+        border: 1px solid var(--line);
+        padding: 4px 10px;
+        text-align: left;
+      }
+      .md th {
+        background: var(--hover);
+        font-weight: 700;
+      }
+      .md hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 13px 0;
+      }
+      .md b,
+      .md strong {
+        font-weight: 800;
+      }
+
+      /* Teks mentah (keadaan sebelum perubahan). */
+      .mentah {
+        white-space: pre-wrap;
+      }
+
+      .kaki {
+        display: flex;
+        gap: 8px;
+        padding: 10px 14px;
+        border-top: 1px solid var(--line);
+      }
+      .kaki .kotak {
+        flex: 1;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: var(--faint);
+        background: var(--bg);
+      }
+
+      .penjelasan {
+        width: 820px;
+        margin: 9px auto 0;
+        font-size: 12.5px;
+        color: var(--soft);
+      }
+      .penjelasan b {
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="top">
+        <b>🌱 Fungu</b>
+        <span class="tip"
+          ><b>Format jawaban AI</b> — balon jawaban agent dirender sebagai
+          Markdown, bukan teks mentah.</span
+        >
+        <div class="switch" role="group" aria-label="Pratinjau">
+          <button id="btn-mentah" aria-pressed="false" onclick="atur('mentah')">
+            Mentah
+          </button>
+          <button id="btn-format" aria-pressed="true" onclick="atur('format')">
+            Berformat
+          </button>
+        </div>
+        <button class="tema" onclick="tema()">🌙 Ganti tema</button>
+      </div>
+
+      <div class="panel">
+        <div class="head">
+          <span>💬</span>
+          <span class="nm">Android Gradle</span>
+          <span class="hp">Nunggu</span>
+        </div>
+        <div class="meta"><span>1,8rb token</span><span>tanpa biaya</span></div>
+
+        <div class="aliran">
+          <div class="saya">ada file apa aja disini?</div>
+
+          <div class="bot" id="balon1">
+            I'll check what files are in the working folder.
+          </div>
+
+          <div class="tool">
+            <span class="ok">✓</span><span>🔧 Jalankan perintah</span>
+          </div>
+
+          <div class="bot md" id="balon2">
+            <p>
+              Ini folder proyek Android (Gradle/Kotlin). Isi level teratasnya:
+            </p>
+
+            <h3>Konfigurasi build &amp; Gradle</h3>
+            <ul>
+              <li><code>build.gradle.kts</code> — config build level root</li>
+              <li>
+                <code>settings.gradle.kts</code> — deklarasi modul &amp; repo
+              </li>
+              <li><code>gradle.properties</code> — properti Gradle</li>
+              <li>
+                <code>gradlew</code>, <code>gradlew.bat</code> — Gradle wrapper
+                (Linux/macOS &amp; Windows)
+              </li>
+              <li><code>gradle/</code> — folder wrapper (jar + properties)</li>
+              <li>
+                <code>.gradle/</code>, <code>.kotlin/</code> — folder cache
+                internal (auto-generated)
+              </li>
+            </ul>
+
+            <h3>Kode aplikasi</h3>
+            <ul>
+              <li><code>app/</code> — modul aplikasi utama</li>
+            </ul>
+
+            <h3>Contoh isi <code>app/build.gradle.kts</code></h3>
+            <pre><code>android {
+    namespace = "com.contoh.apk"
+    compileSdk = 35
+    defaultConfig { minSdk = 24 }
+}</code></pre>
+
+            <p>Ringkasnya:</p>
+            <table>
+              <tr>
+                <th>Folder</th>
+                <th>Isi</th>
+              </tr>
+              <tr>
+                <td><code>app/</code></td>
+                <td>kode Kotlin, <code>AndroidManifest.xml</code></td>
+              </tr>
+              <tr>
+                <td><code>gradle/</code></td>
+                <td>wrapper + versi plugin</td>
+              </tr>
+            </table>
+
+            <blockquote>
+              Tidak ada folder <code>res/</code> di level teratas — biasanya ada
+              di dalam <code>app/src/main/</code>.
+            </blockquote>
+
+            <p>
+              Mau saya cek isi <code>app/</code> untuk lihat struktur
+              source-code-nya (misalnya <code>src/main/java</code> atau
+              <code>res/</code>)? Lihat juga
+              <a
+                href="https://developer.android.com/build"
+                target="_blank"
+                rel="noreferrer"
+                >dokumentasi build Android</a
+              >.
+            </p>
+          </div>
+        </div>
+
+        <div class="kaki"><div class="kotak">Tulis pesan ...</div></div>
+      </div>
+
+      <div class="penjelasan">
+        <b>Yang berubah cuma isi balon AI.</b> Tanda <code>**tebal**</code>,
+        <code>`kode`</code>, garis <code>-</code> daftar, <code>#</code> judul,
+        dan tabel tidak lagi tampil apa adanya. Balon user, kartu tool, cara
+        mikir, diff, dan izin tetap seperti sekarang.
+      </div>
+    </div>
+
+    <script>
+      const ASLI = {
+        balon1: "I'll check what files are in the working folder.",
+        balon2: null, // diisi dari innerHTML berformat
+      };
+      const b2 = document.getElementById("balon2");
+      ASLI.balon2 = b2.innerHTML;
+
+      const MENTAH = `Ini folder proyek Android (Gradle/Kotlin). Isi level teratasnya:
+
+**Konfigurasi build & Gradle**
+- \`build.gradle.kts\` — config build level root
+- \`settings.gradle.kts\` — deklarasi modul & repo
+- \`gradle.properties\` — properti Gradle
+- \`gradlew\`, \`gradlew.bat\` — Gradle wrapper (Linux/macOS & Windows)
+- \`gradle/\` — folder wrapper (jar + properties)
+- \`.gradle/\`, \`.kotlin/\` — folder cache internal (auto-generated)
+
+**Kode aplikasi**
+- \`app/\` — modul aplikasi utama
+
+Mau saya cek isi \`app/\` untuk lihat struktur source-code-nya (misalnya \`src/main/java\` atau \`res/\`)?`;
+
+      function atur(mode) {
+        document
+          .getElementById("btn-mentah")
+          .setAttribute("aria-pressed", mode === "mentah");
+        document
+          .getElementById("btn-format")
+          .setAttribute("aria-pressed", mode === "format");
+        if (mode === "mentah") {
+          b2.classList.remove("md");
+          b2.classList.add("mentah");
+          b2.textContent = MENTAH;
+        } else {
+          b2.classList.remove("mentah");
+          b2.classList.add("md");
+          b2.innerHTML = ASLI.balon2;
+        }
+      }
+
+      function tema() {
+        const akar = document.documentElement;
+        akar.dataset.theme = akar.dataset.theme === "dark" ? "light" : "dark";
+      }
+    </script>
+  </body>
+</html>
