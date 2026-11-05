@@ -15,6 +15,23 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-claude-komposer
+**Task:** T-074 (done)
+
+**Yang dikerjakan:**
+- **Lebar panel chat:** hover tepi kiri panel → kursor `col-resize`, tarik untuk mengubah lebar (320 px … 70% jendela, maks 900). `chat/lebar-panel.ts` (murni) + pegangan `chat-pegangan` di `PanelChat.tsx`; lebar dipasang sebagai `--lebar-panel` di `.kan-panel` dan diingat di `localStorage`. Aturan lebar 440 px milik `kanvas.css` ditimpa dari `chat.css` (`.kan-tata > .kan-panel.buka`) supaya **tidak menyentuh `app/src/renderer/kanvas/`** — sesi T-073 sedang memakai folder itu.
+- **Dropdown sumber AI:** `chat/PilihChip.tsx` (chip + daftar sendiri, buka ke atas, rapat ke kanan bila mepet tepi). Menggantikan `<select>` provider/model/effort yang daftarnya tidak ikut tema.
+- **Nama tegas:** "Model bawaan"/"Effort bawaan" dihapus. Claude tanpa pilihan → `sonnet` + `high` (dikirim eksplisit; sudah diuji `claude -p --model sonnet --effort high` → jalan). Gateway → `high` bila modelnya punya level itu. `labelModel` menampilkan nama penuh tercatat sebagai "Sonnet 5.5".
+- Hint kotak tulis selalu "Tulis pesan ...".
+
+**Keputusan baru:** K-30
+
+**Belum selesai / lanjut dari:** uji asap Electron lulus (chips "Claude (langganan)/Sonnet/High", tanpa kata "bawaan", placeholder benar, tarik 440→560 px tersimpan). Belum dicoba di trackpad/mouse sungguhan dan belum dicoba dengan provider `openai_compat` yang punya level effort.
+
+**Catatan untuk sesi berikutnya:** sesi `S-2026-11-05-zcode-flownode` (T-073) sedang mengerjakan `app/src/renderer/kanvas/` pada saat yang sama — jangan commit file kanvas miliknya. Mockup HTML terpisah tidak dibuat untuk perubahan ini; tampilan diverifikasi lewat tangkapan jendela Electron nyata.
+
+---
+
 ## 2026-11-05 · S-2026-11-05-claude-modeleffort
 **Task:** T-072 (done)
 

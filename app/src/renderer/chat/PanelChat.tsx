@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { JSX } from 'react'
+import type { JSX, PointerEvent } from 'react'
 import type { EventChat, Node, PemakaianNode, ProviderTampil, Sesi } from '@shared/tipe'
 import { formatToken, formatUsd } from '../kanvas/pemakaian'
 import { Gelembung } from './Gelembung'
+import { PilihChip } from './PilihChip'
 import {
   bolehKirim,
+  effortBawaan,
+  labelEffort,
+  labelModel,
   namaFolder,
   pilihanEffort,
   pilihanModel,
+  providerTersambung,
   rapikanEffort,
-  rapikanModel,
   sumberAwal,
+  sumberUntukProvider,
   type Sumber
 } from './komposer'
 import { susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
+import { KUNCI_LEBAR_PANEL, batasiLebar, lebarSaatSeret, lebarTersimpan } from './lebar-panel'
 import './chat.css'
 
 interface Props {
@@ -33,6 +39,15 @@ const LABEL_STATUS: Record<Sesi['status'], string> = {
   kendala: 'Ada kendala'
 }
 
+/** Lebar panel tersimpan (T-074); penyimpanan diblokir/rusak dianggap belum pernah diatur. */
+function bacaLebarTersimpan(): string | null {
+  try {
+    return window.localStorage.getItem(KUNCI_LEBAR_PANEL)
+  } catch {
+    return null
+  }
+}
+
 /** Panel chat satu node: riwayat pesan, cara mikir, kartu tool, diff, dan teks bertahap. */
 export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Element {
   const [events, setEvents] = useState<EventChat[]>([])
@@ -48,6 +63,51 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
   const [mengirim, setMengirim] = useState(false)
   const [folder, setFolder] = useState<string | null>(node.folder_kerja)
   const aliran = useRef<HTMLDivElement | null>(null)
+
+  /** Lebar panel (T-074): ditarik di tepi kiri panel, diingat antar sesi. */
+  const [lebar, setLebar] = useState(() => lebarTersimpan(bacaLebarTersimpan(), window.innerWidth))
+  const [menyeretLebar, setMenyeretLebar] = useState(false)
+  const seretLebar = useRef<{ x: number; awal: number } | null>(null)
+  const akar = useRef<HTMLDivElement | null>(null)
+
+  // Lebar dipasang ke panel samping (induk `.kan-panel`) supaya animasi buka/tutup tetap miliknya.
+  useEffect(() => {
+    akar.current
+      ?.closest<HTMLElement>('.kan-panel')
+      ?.style.setProperty('--lebar-panel', `${lebar}px`)
+    try {
+      window.localStorage.setItem(KUNCI_LEBAR_PANEL, String(lebar))
+    } catch {
+      // Penyimpanan penuh/diblokir: lebar tetap jalan untuk sesi ini, cuma tidak diingat.
+    }
+  }, [lebar])
+
+  // Jendela mengecil: lebar panel dijaga tetap masuk akal.
+  useEffect(() => {
+    const ubah = (): void => setLebar((l) => batasiLebar(l, window.innerWidth))
+    window.addEventListener('resize', ubah)
+    return () => window.removeEventListener('resize', ubah)
+  }, [])
+
+  /** Tarik tepi kiri panel: makin ke kiri, panel makin lebar. Cukup kursor, tanpa indikator. */
+  const mulaiSeretLebar = (e: PointerEvent<HTMLDivElement>): void => {
+    seretLebar.current = { x: e.clientX, awal: lebar }
+    setMenyeretLebar(true)
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const gerakSeretLebar = (e: PointerEvent<HTMLDivElement>): void => {
+    const s = seretLebar.current
+    if (!s) return
+    setLebar(lebarSaatSeret(s.awal, e.clientX - s.x, window.innerWidth))
+  }
+  const lepasSeretLebar = (e: PointerEvent<HTMLDivElement>): void => {
+    if (!seretLebar.current) return
+    seretLebar.current = null
+    setMenyeretLebar(false)
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+  }
 
   const items = useMemo(() => {
     const dasar = susunPesan(events)
@@ -145,8 +205,12 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
   }, [items, jalan, memuat])
 
   const providerSekarang = daftarProvider.find((p) => p.id === sumber.provider_id)
+  const providerPilihan = providerTersambung(daftarProvider)
   const modelPilihan = pilihanModel(providerSekarang, sumber.model)
   const effortPilihan = pilihanEffort(providerSekarang, sumber.model)
+  const labelModelSekarang =
+    modelPilihan.find((m) => m.nilai === sumber.model)?.label ??
+    (sumber.model === null ? 'Pilih model' : labelModel(sumber.model))
 
   /** Pilih folder kerja chat ini; alat baca/tulis/jalankan hanya jalan di dalamnya (K-20). */
   const pilihFolder = useCallback(async (): Promise<void> => {
@@ -218,7 +282,18 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
     })
   }, [])
   return (
-    <div className="chat-panel">
+    <div className={`chat-panel${menyeretLebar ? ' seret' : ''}`} ref={akar}>
+      <div
+        className="chat-pegangan"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Atur lebar panel chat"
+        title="Tarik untuk mengubah lebar panel"
+        onPointerDown={mulaiSeretLebar}
+        onPointerMove={gerakSeretLebar}
+        onPointerUp={lepasSeretLebar}
+        onPointerCancel={lepasSeretLebar}
+      />
       <header className="chat-kepala">
         <div className="chat-kepala-atas">
           <span>💬</span>
@@ -276,11 +351,7 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
       <footer className="chat-tulis">
         <textarea
           className="chat-kotak"
-          placeholder={
-            providerSekarang
-              ? `Tulis pesan ke ${providerSekarang.nama}… (Enter kirim, Shift+Enter baris baru)`
-              : 'Belum ada sumber AI yang tersambung. Buka ⚙️ Sumber AI dulu.'
-          }
+          placeholder="Tulis pesan ..."
           value={teks}
           rows={2}
           onChange={(e) => setTeks(e.target.value)}
@@ -305,72 +376,43 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
           >
             📁 {folder === null ? 'Atur folder' : namaFolder(folder)}
           </button>
-          <label className="chat-chip chat-sumber" title="Sumber AI untuk chat ini">
-            🤖
-            <select
-              value={sumber.provider_id ?? ''}
-              onChange={(e) => {
-                const id = Number(e.target.value)
-                const p = daftarProvider.find((x) => x.id === id)
-                setSumber({
-                  provider_id: p?.id ?? null,
-                  model: rapikanModel(p, null),
-                  effort: null
-                })
-              }}
-            >
-              {daftarProvider.length === 0 && <option value="">Belum ada sumber AI</option>}
-              {daftarProvider.map((p) => (
-                <option key={p.id} value={p.id} disabled={p.aktif !== 1}>
-                  {p.nama}
-                  {p.aktif !== 1 ? ' (diputuskan)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+          <PilihChip
+            ikon="🤖"
+            judul="Sumber AI untuk chat ini"
+            label={providerSekarang?.nama ?? 'Belum ada sumber AI'}
+            nilai={sumber.provider_id === null ? '' : String(sumber.provider_id)}
+            opsi={providerPilihan.map((p) => ({ nilai: String(p.id), label: p.nama }))}
+            onPilih={(nilai) => {
+              const p = daftarProvider.find((x) => x.id === Number(nilai))
+              setSumber(sumberUntukProvider(p))
+            }}
+          />
           {modelPilihan.length > 0 && (
-            <label className="chat-chip chat-sumber" title="Model untuk chat ini">
-              <select
-                value={sumber.model ?? ''}
-                onChange={(e) =>
-                  setSumber((s) => {
-                    const model = e.target.value === '' ? null : e.target.value
-                    return {
-                      ...s,
-                      model,
-                      effort: rapikanEffort(providerSekarang, model, s.effort)
-                    }
-                  })
-                }
-              >
-                {modelPilihan.map((m) => (
-                  <option key={m.nilai} value={m.nilai}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <PilihChip
+              judul="Model untuk chat ini"
+              label={labelModelSekarang}
+              nilai={sumber.model ?? ''}
+              opsi={modelPilihan}
+              onPilih={(model) =>
+                setSumber((s) => ({
+                  ...s,
+                  model,
+                  effort:
+                    rapikanEffort(providerSekarang, model, s.effort) ??
+                    effortBawaan(providerSekarang, model)
+                }))
+              }
+            />
           )}
           {effortPilihan.length > 0 && (
-            <label className="chat-chip chat-sumber" title="Effort: seberapa dalam agent berpikir">
-              🧠
-              <select
-                value={sumber.effort ?? ''}
-                onChange={(e) =>
-                  setSumber((s) => ({
-                    ...s,
-                    effort: e.target.value === '' ? null : e.target.value
-                  }))
-                }
-              >
-                <option value="">Effort bawaan</option>
-                {effortPilihan.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <PilihChip
+              ikon="🧠"
+              judul="Effort: seberapa dalam agent berpikir"
+              label={sumber.effort === null ? 'Pilih effort' : labelEffort(sumber.effort)}
+              nilai={sumber.effort ?? ''}
+              opsi={effortPilihan.map((l) => ({ nilai: l, label: labelEffort(l) }))}
+              onPilih={(effort) => setSumber((s) => ({ ...s, effort }))}
+            />
           )}
           {jalan ? (
             <button type="button" className="chat-kirim chat-stop" onClick={() => void hentikan()}>

@@ -2,11 +2,53 @@
    Prefiks `chat-` supaya tidak bentrok dengan kanvas. Token warna dari tema/dasar.css (T-027). */
 
 .chat-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
-  width: 440px;
+  width: 100%;
   height: 100%;
   background: var(--panel);
+}
+
+/* ---------- lebar panel samping (T-074) ---------- */
+
+/* Lebar panel mengikuti tarikan user; menimpa 440px tetap milik kanvas.css. */
+.kan-tata > .kan-panel.buka {
+  width: var(--lebar-panel, 440px);
+}
+
+/* Saat ditarik, lebar mengikuti mouse tanpa animasi (K-09). */
+.kan-tata:has(> .kan-panel > .chat-panel.seret) > .kan-panel.buka {
+  transition: none;
+}
+
+/* Pegangan lebar: tak terlihat sampai mouse mendekat, hanya kursornya yang berubah. */
+.chat-pegangan {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.chat-pegangan::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 140ms var(--ease);
+}
+
+.chat-pegangan:hover::after,
+.chat-panel.seret .chat-pegangan::after {
+  opacity: 0.55;
 }
 
 .chat-kepala {
@@ -293,6 +335,7 @@
 .chat-tulis-bawah {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
 }
@@ -340,21 +383,112 @@
   white-space: nowrap;
 }
 
-.chat-sumber {
+/* Chip pilihan (sumber AI, model, effort) dengan daftar sendiri, bukan <select> (T-074). */
+.chat-pilih {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px 2px 9px;
+  min-width: 0;
 }
 
-.chat-sumber select {
-  border: 0;
+.chat-pilih-tombol {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 190px;
   background: transparent;
   color: var(--soft);
   font: inherit;
   font-size: 11.5px;
-  max-width: 150px;
   cursor: pointer;
+}
+
+.chat-pilih-tombol:hover,
+.chat-pilih.buka .chat-pilih-tombol {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.chat-pilih-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-pilih-panah {
+  flex: 0 0 auto;
+  font-size: 8px;
+  color: var(--faint);
+  transition: transform 140ms var(--ease);
+}
+
+.chat-pilih.buka .chat-pilih-panah {
+  transform: rotate(180deg);
+}
+
+.chat-pilih-daftar {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  min-width: 176px;
+  max-width: 260px;
+  max-height: 258px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 14px 32px -14px rgb(0 0 0 / 45%);
+  animation: chat-pilih-muncul 140ms var(--ease);
+}
+
+.chat-pilih.rapat-kanan .chat-pilih-daftar {
+  left: auto;
+  right: 0;
+}
+
+.chat-pilih-opsi {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat-pilih-opsi:hover {
+  background: var(--hover);
+}
+
+.chat-pilih-opsi.aktif {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.chat-pilih-tanda {
+  flex: 0 0 12px;
+  width: 12px;
+  font-size: 11px;
+}
+
+.chat-pilih-teks {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes chat-pilih-muncul {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .chat-stop {
@@ -433,6 +567,18 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-ngetik i {
     animation: none;
+  }
+
+  .chat-pilih-daftar {
+    animation: none;
+  }
+
+  .chat-pilih-panah {
+    transition: none;
+  }
+
+  .chat-pegangan::after {
+    transition: none;
   }
 }
 

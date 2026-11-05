@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { ProviderTampil } from '../../src/shared/tipe'
 import {
   bolehKirim,
+  effortBawaan,
+  labelEffort,
+  labelModel,
   modelBawaan,
   namaFolder,
   pilihanEffort,
@@ -10,7 +13,8 @@ import {
   providerTersambung,
   rapikanEffort,
   rapikanModel,
-  sumberAwal
+  sumberAwal,
+  sumberUntukProvider
 } from '../../src/renderer/chat/komposer'
 
 const provider = (
@@ -63,10 +67,10 @@ describe('komposer', () => {
     ])
   })
 
-  it('model bawaan: model_default, lalu model pertama gateway', () => {
+  it('model bawaan selalu nama tegas: model_default, alias Claude, lalu model pertama gateway', () => {
     expect(modelBawaan(gw)).toBe('glm-4.6')
     expect(modelBawaan(provider({ id: 9, nama: 'X', model_default: 'terpilih' }))).toBe('terpilih')
-    expect(modelBawaan(claude)).toBeNull()
+    expect(modelBawaan(claude)).toBe('sonnet')
   })
 
   it('sumber awal ikut sesi bila provider-nya masih tersambung', () => {
@@ -84,7 +88,25 @@ describe('komposer', () => {
         biaya_usd: 0,
         aktif_terakhir: null
       })
-    ).toEqual({ provider_id: 2, model: null, effort: 'high' })
+    ).toEqual({ provider_id: 2, model: 'sonnet', effort: 'high' })
+  })
+
+  it('sumber awal memakai model tercatat dan effort bawaan bila sesi belum memilih', () => {
+    expect(
+      sumberAwal([claude], {
+        node_id: 5,
+        provider_id: 2,
+        model: 'claude-sonnet-5-5',
+        status: 'nunggu',
+        mode_izin: 'tanya_dulu',
+        engine_session_id: null,
+        effort: null,
+        worktree: null,
+        ringkasan: null,
+        biaya_usd: 0,
+        aktif_terakhir: null
+      })
+    ).toEqual({ provider_id: 2, model: 'claude-sonnet-5-5', effort: 'high' })
   })
 
   it('sumber awal jatuh ke provider tersambung pertama, termasuk modelnya', () => {
@@ -96,17 +118,69 @@ describe('komposer', () => {
     expect(sumberAwal([], null)).toEqual({ provider_id: null, model: null, effort: null })
   })
 
+  it('ganti provider langsung membawa model dan effort bawaannya', () => {
+    expect(sumberUntukProvider(claude)).toEqual({
+      provider_id: 2,
+      model: 'sonnet',
+      effort: 'high'
+    })
+    expect(sumberUntukProvider(gw)).toEqual({ provider_id: 1, model: 'glm-4.6', effort: null })
+    expect(sumberUntukProvider(undefined)).toEqual({
+      provider_id: null,
+      model: null,
+      effort: null
+    })
+  })
+
   it('pilihan model yang tidak ada di provider diganti model bawaan', () => {
     expect(rapikanModel(gw, 'kimi-k2')).toBe('kimi-k2')
     expect(rapikanModel(gw, 'hilang')).toBe('glm-4.6')
-    expect(rapikanModel(claude, 'apa pun')).toBeNull()
+    expect(rapikanModel(claude, null)).toBe('sonnet')
     expect(rapikanModel(claude, 'opus')).toBe('opus')
+    // Nama penuh yang sudah tercatat dipakai apa adanya.
+    expect(rapikanModel(claude, 'claude-sonnet-5-5')).toBe('claude-sonnet-5-5')
   })
 
-  it('pilihan model Claude: bawaan + alias, model tercatat ikut tampil', () => {
-    expect(pilihanModel(claude, null).map((m) => m.nilai)).toEqual(['', 'opus', 'sonnet', 'haiku'])
+  it('pilihan model Claude: alias saja, model tercatat ikut tampil', () => {
+    expect(pilihanModel(claude, null).map((m) => m.nilai)).toEqual([
+      'fable',
+      'opus',
+      'sonnet',
+      'haiku'
+    ])
     expect(pilihanModel(claude, 'claude-x-1').map((m) => m.nilai)).toContain('claude-x-1')
     expect(pilihanModel(gw, null).map((m) => m.nilai)).toEqual(['glm-4.6', 'kimi-k2'])
+  })
+
+  it('label model enak dibaca, versi ikut tampil tanpa nomor tanggal', () => {
+    expect(labelModel('opus')).toBe('Opus')
+    expect(labelModel('claude-sonnet-5-5')).toBe('Sonnet 5.5')
+    expect(labelModel('claude-opus-4-5-20251101')).toBe('Opus 4.5')
+    expect(labelModel('glm-4.6')).toBe('glm-4.6')
+    expect(labelEffort('high')).toBe('High')
+  })
+
+  it('effort bawaan tegas: high kalau ada, selain itu level pertama', () => {
+    expect(effortBawaan(claude, 'opus')).toBe('high')
+    expect(effortBawaan(claude, 'haiku')).toBeNull()
+    expect(effortBawaan(gw, 'glm-4.6')).toBeNull()
+    const bernalar = provider({
+      id: 8,
+      nama: 'GW3',
+      model: [
+        {
+          id: 10,
+          provider_id: 8,
+          nama: 'm2',
+          konteks: null,
+          keluaran: null,
+          effort: ['low', 'max'],
+          lain: null,
+          urutan: 0
+        }
+      ]
+    })
+    expect(effortBawaan(bernalar, 'm2')).toBe('low')
   })
 
   it('pilihan effort: Claude punya 5 level kecuali Haiku, gateway ikut model', () => {
