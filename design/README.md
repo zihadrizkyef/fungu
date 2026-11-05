@@ -18,6 +18,7 @@ design/
 | `arsip/Fungu Node View.html` | 🗄️ Arsip | Versi node sebelumnya (kanvas kotak bersarang + panel kiri) |
 | `arsip/Fungu Friendly Options.html` | 🗄️ Arsip | 5 opsi gaya ramah: papan, agenda, obrolan, meja, linimasa |
 | `arsip/Fungu Main Screen.html` | 🗄️ Arsip | Mockup pertama, gaya teknis 3 kolom |
+| `ikon/fungu-ikon.svg` | ✅ Ikon aplikasi (T-070) | Master SVG ikon Fungu + pratinjau PNG; diekspor ke `app/build/` oleh `scripts/bikin-ikon.js` |
 
 Struktur data tidak ada di sini lagi. Tempatnya sekarang di `app/src/main/db/schema.sql`.
 

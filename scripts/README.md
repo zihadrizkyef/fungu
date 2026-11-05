@@ -10,3 +10,4 @@ Setiap skrip diberi komentar singkat di baris atas: apa gunanya dan cara menjala
 |---|---|
 | `isi-contoh.js` | Isi pohon node contoh ke DB Fungu (`node scripts/isi-contoh.js`), hapus lagi dengan `--bersih`. Tutup aplikasi dulu. |
 | `rekam-demo.js` | Rekam video demo 30 detik (`media/fungu-demo-30s.mp4`, hasil T-053). |
+| `bikin-ikon.js` | Render `design/ikon/fungu-ikon.svg` ke `app/build/icon.ico` + `icon.png` (`cd app && ./node_modules/.bin/electron ../scripts/bikin-ikon.js`). |

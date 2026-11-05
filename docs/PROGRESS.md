@@ -15,6 +15,23 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-claude-ikon
+**Task:** T-070 (done)
+
+**Yang dikerjakan:**
+- Ikon: `design/ikon/fungu-ikon.svg` (jamur amber di latar gelap hangat, 3 bintik krem = node tree mini; 3 warna dari palet acuan). Terbaca sampai 16 px.
+- `scripts/bikin-ikon.js`: render SVG → `app/build/icon.ico` (16–256) + `icon.png` + pratinjau di `design/ikon/`.
+- `app/package.json`: devDependency `electron-builder`, skrip `npm run pasang`, blok `build` (NSIS satu-klik, per-user, tanpa admin).
+- Dipasang ke laptop ini lewat `Fungu-Setup-0.1.0.exe /S` → `%LOCALAPPDATA%\Programs\Fungu`, pintasan Start Menu + Desktop; app dibuka dan proses jalan.
+
+**Keputusan baru:** –
+
+**Belum selesai / lanjut dari:** ikon belum dipasang ke `BrowserWindow` untuk mode dev (hanya exe terpasang yang berikon). Belum ada tanda tangan kode dan auto-update.
+
+**Catatan untuk sesi berikutnya:** data aplikasi ada di folder userData Electron, jadi pasang ulang tidak menghapus chat. Tutup Fungu dulu sebelum menjalankan installer baru. `app/build/` terdaftar di app/README.
+
+---
+
 ## 2026-11-05 · S-2026-11-05-claude-todo3
 **Task:** T-052, T-051, T-069 (ketiganya done)
 

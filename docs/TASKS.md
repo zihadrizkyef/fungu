@@ -17,7 +17,7 @@
 
 | ID | Task | Status | Area | Dikerjakan | Catatan |
 |---|---|---|---|---|---|
-| – | (kosong) | – | – | – | – |
+| T-070 | Ikon aplikasi + pasang Fungu ke laptop (installer Windows) | doing | design/ikon/, app/build/, app/package.json, app/electron.vite.config.ts, scripts/ | S-2026-11-05-claude-ikon · 2026-11-05 | – |
 
 
 ---
@@ -104,3 +104,4 @@
 | T-051 | Tampilan biaya dan kuota Claude (dan token `openai_compat` dari `usage`) | done | T-030, T-041 | app/src/renderer/, app/src/main/, design/acuan/ | S-2026-11-05-claude-todo3 · 2026-11-05 | Mockup `Fungu Biaya dan Folder.html` disetujui user. Tabel `pemakaian` (skema v4) + `catatPemakaian` dipanggil 4 adapter; biaya Claude = selisih `total_cost_usd` kumulatif (diuji nyata, K-27). Kartu chat: `$` + token; kartu grup: Σ cabang + hari ini; kepala panel chat; chip kuota 5 jam/7 hari dengan rincian (`ChipKuota.tsx`). Test baru untuk pengurai, repo, dan pemformat (405 total). Uji asap Electron nyata lulus. Adapter opencode/commandcode/openai belum dicoba dengan model sungguhan |
 | T-069 | Folder kerja bisa diatur dari kartu grup/chat di kanvas (bukan hanya dari panel chat) | done | T-041 | app/src/renderer/kanvas/, app/src/main/ipc/, design/acuan/ | S-2026-11-05-claude-todo3 · 2026-11-05 | Chip folder di kartu (sendiri / dari grup / hilang / belum ada), menu ⋯ "Atur folder kerja…", `DialogFolder`. Kanal `folder:ada` untuk deteksi folder hilang. `cariFolder` (murni) meniru view `node_folder`. K-28. Dialog Windows `folder:pilih` belum diuji manual (hanya dibuka sampai dialog Simpan/Batal) |
 | T-052 | Pencarian node dan isi chat (Ctrl K, termasuk arsip, K-16) | done | T-023 | app/src/renderer/, app/src/main/db/ | S-2026-11-05-claude-todo3 · 2026-11-05 | Palet `PaletCari.tsx` mengikuti mockup K-16 + chip `🔍 Cari Ctrl K`. Kanal `node:cari` (`cari-repo.ts`): nama, ringkasan, isi percakapan, termasuk arsip. Penanda JSON tidak ikut cocok. Test repo dan test logika palet. Uji asap Electron nyata: Ctrl K → ketik → Enter membuka chat yang benar. K-28. Pencarian isi memakai `LIKE` (tanpa indeks teks): lambat bila event sudah ratusan ribu, kandidat FTS5 |
+| T-070 | Ikon aplikasi + pasang Fungu ke laptop (installer Windows) | done | T-011 | design/ikon/, app/build/, app/package.json, scripts/ | S-2026-11-05-claude-ikon · 2026-11-05 | Ikon jamur + node tree mini (`design/ikon/fungu-ikon.svg`), `scripts/bikin-ikon.js` → `app/build/icon.ico`. `npm run pasang` (electron-builder NSIS, per-user) → `app/release/Fungu-Setup-0.1.0.exe`. Terpasang di `%LOCALAPPDATA%\Programs\Fungu`, pintasan Start Menu + Desktop, app jalan. Tanpa tanda tangan kode (SmartScreen bisa memperingatkan di mesin lain) |

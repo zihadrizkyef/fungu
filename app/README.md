@@ -13,6 +13,7 @@ Catatan, mockup, dan skrip bantu **tidak boleh** ditaruh di sini. Tempatnya di `
 ```
 app/
 ├── package.json, tsconfig*.json, electron.vite.config.ts, …   ← konfigurasi (dibuat saat T-011)
+├── build/                    aset pengemasan: icon.ico, icon.png (dibuat skrip `scripts/bikin-ikon.js`)
 ├── src/
 │   ├── main/                 proses utama Electron (Node.js), tidak boleh import React
 │   │   ├── index.ts          titik masuk: buat jendela, daftarkan IPC
