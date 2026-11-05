@@ -47,6 +47,10 @@ const api: ApiFungu = {
     ada: (paths: string[]) => ipcRenderer.invoke(KANAL.folderAda, paths)
   },
 
+  berkas: {
+    buka: (minta) => ipcRenderer.invoke(KANAL.berkasBuka, minta)
+  },
+
   event: {
     daftar: (minta) => ipcRenderer.invoke(KANAL.eventDaftar, minta),
     dengarkan: (fn) => {

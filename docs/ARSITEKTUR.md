@@ -51,6 +51,8 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 | `sesi:kirim`, `sesi:hentikan` | kirim pesan user (membuat sesi bila belum ada, provider/model dipilih per chat) dan hentikan agent (K-26) |
 | `izin:jawab` | jawab permintaan izin agent (T-033) |
 | `folder:pilih` | dialog Windows untuk memilih folder kerja chat |
+| `folder:ada` | dari daftar path, mana yang masih berupa folder di disk (T-069) |
+| `berkas:buka` | buka berkas yang disebut di jawaban agent: path wajib di dalam folder kerja chat, lalu dibuka di editor (argv, tanpa shell) atau Explorer (K-36) |
 | `event:daftar` | riwayat satu chat (terlama dulu, `setelah`/`batas`) |
 | `event:baru` | **main → renderer**: satu event baru untuk panel chat, termasuk delta teks yang tidak disimpan |
 | `chat:buka`, `chat:dibuka` | **main → renderer** buka chat (klik notifikasi); **renderer → main** lapor chat yang sedang terbuka (K-23) |

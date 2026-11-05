@@ -967,6 +967,12 @@ export default function Kanvas(): JSX.Element {
     setTerpilihId(null)
     setChatLuar(null)
   }, [])
+  /** Folder kerja efektif chat terbuka (milik sendiri atau warisan grup): batas tautan berkas (T-082). */
+  const folderKerjaChat = useMemo((): string | null => {
+    if (!nodeChat) return null
+    const peta = new Map((nodeSemua ?? []).map((n) => [n.id, n]))
+    return cariFolder(nodeChat, peta)?.path ?? null
+  }, [nodeChat, nodeSemua])
 
   // Klik notifikasi: buka chat-nya di panel kanan (T-065).
   useEffect(() => window.fungu.chat.dengarkanBuka((id) => void bukaChat(id)), [bukaChat])
@@ -1100,6 +1106,7 @@ export default function Kanvas(): JSX.Element {
             key={nodeChat.id}
             node={nodeChat}
             jalur={jalurNode(nodeChat)}
+            folderKerja={folderKerjaChat}
             pemakaian={pemakaian?.perNode[nodeChat.id] ?? null}
             onTutup={tutupChat}
           />

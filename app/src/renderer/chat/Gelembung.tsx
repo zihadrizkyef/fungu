@@ -1,6 +1,7 @@
 import type { JSX } from 'react'
 import type { BarisDiff, ItemChat } from './pesan'
 import { ID_HIDUP } from './pesan'
+import type { InfoBerkasChat } from './berkas-chat'
 import { IsiMarkdown } from './Markdown'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
@@ -95,10 +96,13 @@ function KartuIzin({
 /** Satu item chat → tampilan. Tampilan mengikuti design/acuan/Fungu Node Tree.html. */
 export function Gelembung({
   item,
-  onJawab
+  onJawab,
+  berkas
 }: {
   item: ItemChat
   onJawab: (kode: string, boleh: boolean) => void
+  /** Chat pemilik jawaban, dipakai tautan berkas di balon teks (T-082). */
+  berkas?: InfoBerkasChat
 }): JSX.Element {
   switch (item.jenis) {
     case 'user':
@@ -108,7 +112,7 @@ export function Gelembung({
         <div className="chat-bot">
           {item.dariSubagent && <span className="chat-subagent">dari subagent</span>}
           {/* Balon `ID_HIDUP` masih bertumbuh: tanda markdown yang belum selesai dirapikan. */}
-          <IsiMarkdown teks={item.teks} hidup={item.id === ID_HIDUP} />
+          <IsiMarkdown teks={item.teks} hidup={item.id === ID_HIDUP} berkas={berkas} />
         </div>
       )
     case 'thinking':

@@ -3,6 +3,7 @@ import type { JSX, PointerEvent } from 'react'
 import type { EventChat, Node, PemakaianNode, ProviderTampil, Sesi } from '@shared/tipe'
 import { formatToken, formatUsd } from '../kanvas/pemakaian'
 import { Gelembung } from './Gelembung'
+import type { InfoBerkasChat } from './berkas-chat'
 import { PilihChip } from './PilihChip'
 import {
   bolehKirim,
@@ -26,6 +27,8 @@ interface Props {
   node: Node
   /** Jalur grup di atas chat ini, mis. "🧠 Second Brain › 🏢 Kerjaan Kantor". */
   jalur: string
+  /** Folder kerja efektif chat (milik sendiri atau warisan grup); batas tautan berkas (T-082). */
+  folderKerja: string | null
   /** Biaya dan token chat ini (T-051); null bila belum ada pemakaian. */
   pemakaian: PemakaianNode | null
   onTutup: () => void
@@ -49,7 +52,7 @@ function bacaLebarTersimpan(): string | null {
 }
 
 /** Panel chat satu node: riwayat pesan, cara mikir, kartu tool, diff, dan teks bertahap. */
-export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Element {
+export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Props): JSX.Element {
   const [events, setEvents] = useState<EventChat[]>([])
   const [delta, setDelta] = useState<ItemChat[]>([])
   const [sesi, setSesi] = useState<Sesi | null>(null)
@@ -113,6 +116,12 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
     const dasar = susunPesan(events)
     return delta.length > 0 ? [...dasar, ...delta] : dasar
   }, [events, delta])
+
+  /** Chat + folder kerja efektif: batas tautan berkas di jawaban agent (T-082). */
+  const berkasChat = useMemo<InfoBerkasChat>(
+    () => ({ nodeId: node.id, folderKerja }),
+    [node.id, folderKerja]
+  )
 
   // Riwayat dimuat sekali per chat; sesi ikut diambil untuk label status.
   useEffect(() => {
@@ -336,7 +345,9 @@ export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Eleme
             Belum ada pesan di chat ini. Begitu agent mulai bekerja, isinya muncul di sini.
           </div>
         ) : (
-          items.map((item) => <Gelembung key={item.id} item={item} onJawab={jawab} />)
+          items.map((item) => (
+            <Gelembung key={item.id} item={item} onJawab={jawab} berkas={berkasChat} />
+          ))
         )}
         {jalan && (
           <div className="chat-ngetik">

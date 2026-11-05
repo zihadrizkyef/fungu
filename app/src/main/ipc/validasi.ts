@@ -1,5 +1,7 @@
 /** Pemeriksaan data dari renderer. Renderer tidak dipercaya: semua argumen dicek dulu. */
 
+import { BATAS_BARIS } from '@shared/berkas'
+
 export function idValid(nilai: unknown, nama = 'id'): number {
   if (typeof nilai !== 'number' || !Number.isInteger(nilai) || nilai < 1) {
     throw new Error(`${nama} harus bilangan bulat positif`)
@@ -36,4 +38,13 @@ export function bolehSalahSatu<T extends string>(
     throw new Error(`${nama} harus salah satu: ${pilihan.join(', ')}`)
   }
   return nilai as T
+}
+
+/** Nomor baris opsional (1…1.000.000); `null` kalau tidak disebut. */
+export function nomorBaris(nilai: unknown): number | null {
+  if (nilai === null || nilai === undefined) return null
+  if (typeof nilai !== 'number' || !Number.isInteger(nilai) || nilai < 1 || nilai > BATAS_BARIS) {
+    throw new Error(`baris harus bilangan bulat 1 sampai ${BATAS_BARIS}`)
+  }
+  return nilai
 }

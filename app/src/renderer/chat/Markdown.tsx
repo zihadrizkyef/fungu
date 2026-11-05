@@ -1,4 +1,4 @@
-import { isValidElement, useEffect, useRef, useState } from 'react'
+import { createContext, isValidElement, useContext, useEffect, useRef, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
 import type { Element } from 'hast'
 import type { Components } from 'react-markdown'
@@ -8,8 +8,24 @@ import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
+import { bacaTautanBerkas } from '@shared/berkas'
+import type { InfoBerkasChat } from './berkas-chat'
+import { TautanBerkas } from './TautanBerkas'
 import { rapikanMathBlok, rapikanSetengahJadi } from './markdown-rapi'
 import { bacaTabel, csvDariTabel, markdownDariTabel, namaBerkasCsv } from './tabel-rapi'
+
+/** Chat pemilik jawaban (id + folder kerja) untuk tautan berkas di balon ini. */
+const KonteksBerkas = createContext<InfoBerkasChat | undefined>(undefined)
+/** `true` saat komponen `code` dirender di dalam blok kode (bukan kode sebaris). */
+const KonteksBlokKode = createContext(false)
+
+/** Teks polos dari anak React (kode sebaris biasanya cuma satu string). */
+function teksPolos(anak: ReactNode): string {
+  if (typeof anak === 'string' || typeof anak === 'number') return String(anak)
+  if (Array.isArray(anak)) return anak.map(teksPolos).join('')
+  if (isValidElement<{ children?: ReactNode }>(anak)) return teksPolos(anak.props.children)
+  return ''
+}
 
 /** Bahasa dari anak `<code className="language-ts hljs">` di dalam blok kode. */
 function bahasaDari(anak: ReactNode): string | null {
@@ -94,7 +110,9 @@ function BlokKode({ children }: { children?: ReactNode }): JSX.Element {
         </button>
         <TombolSalin ambilTeks={() => pre.current?.textContent ?? ''} />
       </div>
-      <pre ref={pre}>{children}</pre>
+      <pre ref={pre}>
+        <KonteksBlokKode.Provider value={true}>{children}</KonteksBlokKode.Provider>
+      </pre>
     </div>
   )
 }
@@ -254,9 +272,46 @@ function Tabel({
 }
 
 /**
+ * Tautan di jawaban: path berkas jadi chip yang bisa diklik (T-082), tautan lain tetap
+ * dibuka browser lewat `target="_blank"` (`setWindowOpenHandler` di main).
+ */
+function TautanA({ href, children }: { href?: string; children?: ReactNode }): JSX.Element {
+  const berkas = useContext(KonteksBerkas)
+  const tautan = bacaTautanBerkas(href)
+  if (tautan !== null)
+    return (
+      <TautanBerkas tautan={tautan} berkas={berkas}>
+        {children}
+      </TautanBerkas>
+    )
+  return (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children}
+    </a>
+  )
+}
+
+/**
+ * Kode: di dalam blok kode diteruskan apa adanya (kelas `language-*`/`hljs` harus sampai
+ * ke `BlokKode`), sedangkan kode sebaris yang isinya path berkas jadi chip (T-082).
+ * Mode `ketat`: nama berkasnya harus jelas (ada titik atau nomor baris) supaya
+ * `` `a/b` `` biasa tidak ikut jadi chip.
+ */
+function Kode({ className, children }: { className?: string; children?: ReactNode }): JSX.Element {
+  const dalamBlok = useContext(KonteksBlokKode)
+  const berkas = useContext(KonteksBerkas)
+  const tautan =
+    dalamBlok || (className ?? '').includes('language-')
+      ? null
+      : bacaTautanBerkas(teksPolos(children), { ketat: true })
+  if (tautan === null) return <code className={className}>{children}</code>
+  return <TautanBerkas tautan={tautan} berkas={berkas} />
+}
+
+/**
  * Pengganti sebagian elemen bawaan `react-markdown`:
  * - tautan selalu dibuka di browser (target `_blank` → `setWindowOpenHandler` di main),
- *   jadi klik tautan tidak mengalihkan jendela aplikasi;
+ *   jadi klik tautan tidak mengalihkan jendela aplikasi; path berkas jadi chip (T-082);
  * - blok kode diberi label bahasa, tombol bungkus baris, dan tombol salin;
  * - tabel dapat kepala bertombol (salin Markdown, unduh CSV, pratinjau besar) dan
  *   bisa digeser dua arah dengan kepala tabel yang lengket.
@@ -265,11 +320,8 @@ function Tabel({
  * (tanpa `rehype-raw`), jadi jawaban agent tidak bisa menyisipkan elemen ke panel.
  */
 const BAGIAN: Components = {
-  a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noreferrer">
-      {children}
-    </a>
-  ),
+  a: TautanA,
+  code: Kode,
   pre: ({ children }) => <BlokKode>{children}</BlokKode>,
   table: ({ node, children }) => <Tabel node={node}>{children}</Tabel>
 }
@@ -285,21 +337,26 @@ const BAGIAN: Components = {
  */
 export function IsiMarkdown({
   teks,
-  hidup = false
+  hidup = false,
+  berkas
 }: {
   teks: string
   hidup?: boolean
+  /** Chat pemilik balon: path di luar folder kerjanya ditandai dan ditolak (T-082). */
+  berkas?: InfoBerkasChat
 }): JSX.Element {
   const isi = rapikanMathBlok(teks)
   return (
-    <div className="chat-md">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex, [rehypeHighlight, { detect: false, ignoreMissing: true }]]}
-        components={BAGIAN}
-      >
-        {hidup ? rapikanSetengahJadi(isi) : isi}
-      </ReactMarkdown>
-    </div>
+    <KonteksBerkas.Provider value={berkas}>
+      <div className="chat-md">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[rehypeKatex, [rehypeHighlight, { detect: false, ignoreMissing: true }]]}
+          components={BAGIAN}
+        >
+          {hidup ? rapikanSetengahJadi(isi) : isi}
+        </ReactMarkdown>
+      </div>
+    </KonteksBerkas.Provider>
   )
 }

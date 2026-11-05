@@ -318,3 +318,27 @@ export interface EventBaru {
   /** Id baris `event`; `null` untuk delta teks yang tidak disimpan. */
   id: number | null
 }
+
+/** Cara berkas dibuka dari tautan jawaban agent (T-082). */
+export type CaraBukaBerkas = 'editor' | 'explorer' | 'sistem'
+
+/** Permintaan membuka berkas yang disebut di jawaban agent. */
+export interface PermintaanBukaBerkas {
+  /** Chat pemilik jawaban; folder kerjanya (atau warisan grup) jadi batas path. */
+  node_id: number
+  /** Path relatif terhadap folder kerja, atau absolut yang masih di dalamnya. */
+  path: string
+  /** Baris yang mau dibuka (`src/main/index.ts:12`); `null`/kosong = awal berkas. */
+  baris?: number | null
+  /** `editor` (bawaan) atau `explorer` (tampilkan di folder). */
+  mode?: 'editor' | 'explorer'
+  /** Perintah editor pilihan user, mis. `code -g`; kosong = bawaan. */
+  editor?: string | null
+}
+
+/** Hasil membuka berkas: lewat editor, Explorer, atau aplikasi bawaan Windows. */
+export interface HasilBukaBerkas {
+  cara: CaraBukaBerkas
+  /** Path lengkap yang benar-benar dibuka. */
+  path: string
+}

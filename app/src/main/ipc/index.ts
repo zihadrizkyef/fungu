@@ -1,3 +1,4 @@
+import { daftarkanIpcBerkas } from './berkas'
 import { daftarkanIpcChat } from './chat'
 import { daftarkanIpcEvent } from './event'
 import { daftarkanIpcFolder } from './folder'
@@ -16,5 +17,6 @@ export function daftarkanIpc(): void {
   daftarkanIpcProvider()
   daftarkanIpcIzin()
   daftarkanIpcFolder()
+  daftarkanIpcBerkas()
   daftarkanIpcPemakaian()
 }

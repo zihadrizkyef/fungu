@@ -2,11 +2,13 @@ import type {
   EventBaru,
   EventChat,
   HalamanDaftarChat,
+  HasilBukaBerkas,
   HasilUjiProvider,
   JawabanCari,
   Node,
   NodeBaru,
   NodeUbah,
+  PermintaanBukaBerkas,
   PermintaanCari,
   PermintaanDaftarChat,
   PermintaanEvent,
@@ -50,6 +52,8 @@ export const KANAL = {
   folderPilih: 'folder:pilih',
   /** renderer → main: cek folder mana yang masih ada di disk (T-069). */
   folderAda: 'folder:ada',
+  /** renderer → main: buka berkas dari jawaban agent di editor atau Explorer (T-082). */
+  berkasBuka: 'berkas:buka',
   eventDaftar: 'event:daftar',
   /** main → renderer: satu event baru untuk panel chat. */
   eventBaru: 'event:baru',
@@ -103,6 +107,13 @@ export interface ApiFungu {
     pilih(): Promise<string | null>
     /** Dari daftar path, kembalikan yang masih berupa folder di disk. */
     ada(paths: string[]): Promise<string[]>
+  }
+  berkas: {
+    /**
+     * Buka berkas yang disebut di jawaban agent (T-082). Main menolak path di luar folder
+     * kerja chat, path yang tidak ada, dan chat yang belum punya folder kerja.
+     */
+    buka(minta: PermintaanBukaBerkas): Promise<HasilBukaBerkas>
   }
   event: {
     daftar(minta: PermintaanEvent): Promise<EventChat[]>
