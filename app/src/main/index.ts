@@ -11,6 +11,13 @@ import { pasangNotifikasi } from './notif'
 
 let jendelaUtama: BrowserWindow | null = null
 
+// Ikon jendela/taskbar: di build terpasang ada di resources/, di mode dev ada di app/build/.
+function lokasiIkon(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'icon.ico')
+    : join(app.getAppPath(), 'build/icon.ico')
+}
+
 function buatJendela(): void {
   jendelaUtama = new BrowserWindow({
     width: UKURAN_JENDELA.lebar,
@@ -19,6 +26,7 @@ function buatJendela(): void {
     minHeight: UKURAN_JENDELA.minimumTinggi,
     show: false,
     title: NAMA_APP,
+    icon: lokasiIkon(),
     backgroundColor: WARNA_LATAR,
     autoHideMenuBar: true,
     webPreferences: {
@@ -63,7 +71,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   void app.whenReady().then(() => {
-    app.setAppUserModelId('com.zihad.fungu')
+    app.setAppUserModelId('com.zihad.fungu.desktop')
     // Database dibuka sebelum jendela: kalau migrasi gagal, lebih baik gagal di sini.
     bukaDb(join(app.getPath('userData'), 'fungu.db'))
     pastikanProviderBawaan()

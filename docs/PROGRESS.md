@@ -28,7 +28,7 @@ Format tiap entri:
 
 **Belum selesai / lanjut dari:** ikon belum dipasang ke `BrowserWindow` untuk mode dev (hanya exe terpasang yang berikon). Belum ada tanda tangan kode dan auto-update.
 
-**Catatan untuk sesi berikutnya:** data aplikasi ada di folder userData Electron, jadi pasang ulang tidak menghapus chat. Tutup Fungu dulu sebelum menjalankan installer baru. `app/build/` terdaftar di app/README.
+**Catatan untuk sesi berikutnya:** AppUserModelID sekarang `com.zihad.fungu.desktop` (sama dengan `appId` installer). ID lama `com.zihad.fungu` terlanjur dikenali Windows dengan ikon electron di taskbar, jadi diganti. Ikon jendela juga diset eksplisit (`icon` di `BrowserWindow`, `resources/icon.ico`). data aplikasi ada di folder userData Electron, jadi pasang ulang tidak menghapus chat. Tutup Fungu dulu sebelum menjalankan installer baru. `app/build/` terdaftar di app/README.
 
 ---
 

@@ -39,7 +39,7 @@
     "vitest": "^5.1.0"
   },
   "build": {
-    "appId": "com.zihad.fungu",
+    "appId": "com.zihad.fungu.desktop",
     "productName": "Fungu",
     "directories": {
       "output": "release",
@@ -66,6 +66,12 @@
       "deleteAppDataOnUninstall": false,
       "shortcutName": "Fungu"
     },
-    "artifactName": "Fungu-Setup-${version}.${ext}"
+    "artifactName": "Fungu-Setup-${version}.${ext}",
+    "extraResources": [
+      {
+        "from": "build/icon.ico",
+        "to": "icon.ico"
+      }
+    ]
   }
 }
