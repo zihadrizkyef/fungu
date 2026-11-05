@@ -305,3 +305,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - Penutup penekanan ditempel di **baris teks terakhir** di luar blok kode dan rumus, bukan di ujung teks — supaya isi ```` ``` ```` atau `$$…$$` tidak ikut berubah.
   - Penekanan tunggal `*` dan `_` sengaja dilewati: terlalu sering bentrok dengan butir daftar dan `snake_case`. Kalau ternyata masih mengganggu, tambahkan aturan sempit (mis. `_` hanya di antara huruf).
   - Satu lintasan baris, tanpa pola bersarang; biayanya kecil walau dipanggil tiap render selama streaming.
+
+### K-35
+**Tabel di jawaban AI berbagi tata letak dengan blok kode: kepala bertombol, badan bergulir dengan kepala lengket, pratinjau sebagai dialog di dalam panel** · 2026-11-05 · Berlaku
+- **Kenapa:** tabel panjang di balon jawaban sulit dibaca (melebar ke samping atau memanjang ke bawah), dan isinya sering ingin dipakai di tempat lain (dokumen, spreadsheet). Menaruh tombol di **kepala tabel** — sama seperti kepala blok kode — membuat keduanya terasa satu keluarga dan tidak menambah tombol mengambang.
+- **Akibatnya:**
+  - Tombol kecil kepala (`Salin`, `Unduh CSV`, `⤢`) memakai satu kelas `.chat-md-tombol` yang juga dipakai kepala blok kode; pola "✓ Tersalin" 1,4 detik dan cadangan `execCommand` untuk halaman `file://` sama untuk keduanya. Salin yang gagal tidak pernah melempar ke UI.
+  - **Isi tabel dibaca dari AST `hast`** yang sudah diberikan `react-markdown` (`node` pada komponen `table`), bukan hasil parse ulang teks markdown. Logikanya murni di `chat/tabel-rapi.ts` supaya bisa dites tanpa DOM.
+  - **Salin = Markdown GFM utuh**, **Unduh CSV = RFC 4180 sederhana** (semua sel berkutip ganda, `"` → `""`, CRLF). Unduhan lewat Blob + anchor `download` di renderer, jadi **tidak ada kanal main baru** untuk menyimpan berkas. Nama berkas `fungu-tabel-YYYYMMDD-HHMM.csv`.
+  - **Badan tabel** bergulir sendiri (`max-height: 340px`, dua arah) dan `thead th` lengket (`position: sticky; top: 0`) dengan latar **solid** serta `box-shadow` inset sebagai garis bawah, karena `border-collapse` tidak selalu menggambar batas sel lengket. Latar dari token `--hover`, jadi ikut tema terang/gelap.
+  - **Pratinjau besar adalah dialog di dalam panel chat**, bukan jendela baru: `position: absolute; inset: 0` dirender di luar bingkai tabel (bingkai itu `overflow: hidden`), menumpang `.chat-panel` yang `position: relative`. Ditutup dengan Esc, tombol ✕, atau klik latar.
+  - **Esc pratinjau ditangkap di fase capture** dengan `stopPropagation()`, supaya pintasan Esc kanvas tidak ikut menutup panel chat di belakangnya. Dialog lain di kanvas tetap memakai cara lamanya.
+  - Batas yang disadari: tabel sangat lebar tetap bergulir di dalam balon (bukan melebarkan panel), dan pratinjau tidak punya zoom atau pencarian di dalam tabel.

@@ -132,6 +132,7 @@
       }
 
       .panel {
+        position: relative;
         display: flex;
         flex-direction: column;
         min-height: 0;
@@ -419,6 +420,115 @@
         border-top: 1px solid var(--line);
         margin: 13px 0;
       }
+      /* Tabel berkepala (T-080): label + tombol, badan digeser dua arah,
+   kepala tabel lengket. Sama dengan .chat-md-tabel di chat.css. */
+      .tabel {
+        margin: 9px 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel2);
+        overflow: hidden;
+      }
+      .tabel-atas {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 6px 4px 11px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tabel-label {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 11px/1.4 var(--font-mono);
+        color: var(--soft);
+      }
+      .tombol {
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        color: var(--soft);
+        white-space: nowrap;
+      }
+      .tombol:hover {
+        background: var(--hover);
+        color: var(--ink);
+      }
+      .tabel-gulir {
+        max-height: 190px;
+        overflow: auto;
+      }
+      .tabel-gulir table,
+      .pratinjau-gulir table {
+        min-width: 100%;
+        margin: 0;
+      }
+      .tabel-gulir thead th,
+      .pratinjau-gulir thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--hover);
+        box-shadow: inset 0 -1px 0 var(--line);
+      }
+      /* Pratinjau besar: dialog di dalam panel, bukan jendela baru. */
+      .pratinjau {
+        position: absolute;
+        inset: 0;
+        z-index: 30;
+        display: grid;
+        place-items: center;
+        padding: 12px;
+        background: color-mix(in srgb, #000 35%, transparent);
+        border-radius: 14px;
+      }
+      .pratinjau[hidden] {
+        display: none;
+      }
+      .pratinjau-kotak {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .pratinjau-atas {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 8px 6px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      .pratinjau-atas b {
+        font-size: 12.5px;
+        white-space: nowrap;
+      }
+      .pratinjau-gulir {
+        flex: 1;
+        min-height: 0;
+        padding: 10px;
+        overflow: auto;
+      }
+      /* Di aplikasi dialog pratinjau masih di dalam `.chat-md`, jadi aturan selnya
+   ikut; di mockup perlu ditulis ulang karena letaknya di luar balon. */
+      .pratinjau-gulir th,
+      .pratinjau-gulir td {
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        text-align: left;
+        font-size: 0.92em;
+      }
+      .pratinjau-gulir th {
+        background: var(--hover);
+        font-weight: 700;
+      }
       .md b,
       .md strong {
         font-weight: 800;
@@ -560,20 +670,79 @@
             </div>
 
             <p>Ringkasnya:</p>
-            <table>
-              <tr>
-                <th>Folder</th>
-                <th>Isi</th>
-              </tr>
-              <tr>
-                <td><code>app/</code></td>
-                <td>kode Kotlin, <code>AndroidManifest.xml</code></td>
-              </tr>
-              <tr>
-                <td><code>gradle/</code></td>
-                <td>wrapper + versi plugin</td>
-              </tr>
-            </table>
+            <div class="tabel">
+              <div class="tabel-atas">
+                <span class="tabel-label">Tabel · 3 kolom · 8 baris</span>
+                <button type="button" class="tombol" title="Salin tabel sebagai Markdown">
+                  Salin
+                </button>
+                <button type="button" class="tombol" title="Unduh tabel sebagai berkas CSV">
+                  Unduh CSV
+                </button>
+                <button
+                  type="button"
+                  class="tombol"
+                  title="Perbesar tabel"
+                  aria-label="Perbesar tabel"
+                  onclick="pratinjau(true)"
+                >
+                  ⤢
+                </button>
+              </div>
+              <div class="tabel-gulir" id="tabel-utama">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Folder</th>
+                      <th>Isi</th>
+                      <th>Catatan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>app/</code></td>
+                      <td>kode Kotlin, <code>AndroidManifest.xml</code></td>
+                      <td>modul aplikasi utama</td>
+                    </tr>
+                    <tr>
+                      <td><code>gradle/</code></td>
+                      <td>wrapper + versi plugin</td>
+                      <td>jangan diubah sembarangan</td>
+                    </tr>
+                    <tr>
+                      <td><code>build.gradle.kts</code></td>
+                      <td>config build level root</td>
+                      <td>tempat daftar plugin</td>
+                    </tr>
+                    <tr>
+                      <td><code>settings.gradle.kts</code></td>
+                      <td>deklarasi modul &amp; repo</td>
+                      <td>nama modul terdaftar di sini</td>
+                    </tr>
+                    <tr>
+                      <td><code>gradle.properties</code></td>
+                      <td>properti Gradle</td>
+                      <td>kenop build yang sering dipakai</td>
+                    </tr>
+                    <tr>
+                      <td><code>gradlew</code></td>
+                      <td>wrapper Linux/macOS</td>
+                      <td>butuh izin eksekusi</td>
+                    </tr>
+                    <tr>
+                      <td><code>gradlew.bat</code></td>
+                      <td>wrapper Windows</td>
+                      <td>dipakai di mesin ini</td>
+                    </tr>
+                    <tr>
+                      <td><code>.gradle/</code></td>
+                      <td>folder cache internal</td>
+                      <td>auto-generated, aman dihapus</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
             <blockquote>
               Tidak ada folder <code>res/</code> di level teratas — biasanya ada
@@ -595,6 +764,33 @@
         </div>
 
         <div class="kaki"><div class="kotak">Tulis pesan ...</div></div>
+
+        <!-- Pratinjau besar tabel: dialog di dalam panel chat (Esc / klik latar menutup). -->
+        <div
+          class="pratinjau"
+          id="pratinjau"
+          role="dialog"
+          aria-label="Pratinjau tabel"
+          hidden
+          onclick="if (event.target === this) pratinjau(false)"
+        >
+          <div class="pratinjau-kotak">
+            <div class="pratinjau-atas">
+              <b>Pratinjau tabel</b>
+              <span class="tabel-label">Tabel · 3 kolom · 8 baris</span>
+              <button type="button" class="tombol" title="Salin tabel sebagai Markdown">
+                Salin
+              </button>
+              <button type="button" class="tombol" title="Unduh tabel sebagai berkas CSV">
+                Unduh CSV
+              </button>
+              <button type="button" class="tombol" title="Tutup pratinjau" onclick="pratinjau(false)">
+                ✕ Tutup
+              </button>
+            </div>
+            <div class="pratinjau-gulir" id="pratinjau-gulir"></div>
+          </div>
+        </div>
       </div>
 
       <div class="penjelasan">
@@ -604,6 +800,11 @@
         salin, rumus <code>$…$</code> digambar, daftar tugas jadi kotak centang,
         catatan kaki tampil di bawah dengan garis pemisah. Balon user, kartu
         tool, cara mikir, diff, dan izin tetap seperti sekarang.
+        <br />
+        <b>Tabel (T-080):</b> kepalanya punya tombol <b>Salin</b> (Markdown GFM
+        utuh), <b>Unduh CSV</b>, dan <b>⤢</b> untuk pratinjau besar di dalam
+        panel — tabel panjang digeser dua arah dan kepala tabelnya menempel di
+        atas. Pratinjau ditutup dengan Esc, ✕ Tutup, atau klik latar.
       </div>
     </div>
 
@@ -652,6 +853,20 @@ Mau saya cek isi \`app/\` untuk lihat struktur source-code-nya (misalnya \`src/m
         const akar = document.documentElement;
         akar.dataset.theme = akar.dataset.theme === "dark" ? "light" : "dark";
       }
+
+      /** Pratinjau besar memakai tabel yang sama, disalin ke dalam dialog panel. */
+      function pratinjau(buka) {
+        const kotak = document.getElementById("pratinjau");
+        if (buka) {
+          document.getElementById("pratinjau-gulir").innerHTML =
+            document.getElementById("tabel-utama").innerHTML;
+        }
+        kotak.hidden = !buka;
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") pratinjau(false);
+      });
     </script>
   </body>
 </html>

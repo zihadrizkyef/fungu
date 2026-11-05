@@ -15,6 +15,24 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-zcode-mdtabel
+**Task:** T-080 (done)
+
+**Yang dikerjakan:**
+- **Toolbar di kepala tabel** (`chat/Markdown.tsx` → `Tabel`), mengikuti pola `BlokKode`: label `Tabel · N kolom · M baris`, tombol **Salin**, **Unduh CSV**, dan **⤢** pratinjau. Tombol kecilnya dipakai bersama: `.chat-md-blok-tombol` diganti nama jadi **`.chat-md-tombol`** (dipakai juga oleh kepala blok kode), dan komponen `TombolSalin` + `salinTeks` diangkat supaya satu pola "Tersalin" untuk keduanya.
+- **`chat/tabel-rapi.ts` (baru, murni, 14 test).** `bacaTabel(node)` membaca simpul `hast` yang **sudah diberikan `react-markdown`** lewat prop `node` pada komponen `table` — jadi tidak ada parse ulang teks markdown. Baris diambil dari `thead`/`tbody`, tiap sel dari `th`/`td`, teks di dalam `code`/`strong`/`a` ikut, `<br>` jadi spasi, spasi berlebih dirapatkan, baris yang selnya kurang digenapkan. `markdownDariTabel` menulis GFM utuh (kepala + pemisah `| --- |` + semua baris, pipa di dalam sel di-escape `\|`), `csvDariTabel` membungkus **semua** sel dengan kutip ganda, `"` → `""`, akhir baris CRLF + satu CRLF penutup, dan `namaBerkasCsv(saat)` memberi nama `fungu-tabel-YYYYMMDD-HHMM.csv`.
+- **Unduh CSV** lewat Blob + anchor `download` di renderer, tanpa kanal main baru; kegagalan dibungkus `try` supaya tidak melempar ke UI.
+- **Kepala tabel lengket.** Badan tabel jadi wadah gulir sendiri (`max-height: 340px`, `overflow: auto`), `thead th` diberi `position: sticky; top: 0` plus latar **solid** (`--hover`) dan `box-shadow: inset 0 -1px 0 var(--line)` — `border-collapse` tidak selalu menggambar batas sel lengket. Tabel pendek tidak berubah tampilannya; yang panjang bergulir dua arah dengan kepala menempel.
+- **Pratinjau besar** = dialog `position: absolute; inset: 0` **di dalam panel chat**, dirender **di luar** bingkai `.chat-md-tabel` (bingkai itu `overflow: hidden`). Bertumpuk penuh pada panel karena `.chat-panel` sudah `position: relative` dan leluhurnya tidak ber-`position`. Isinya `<table>{children}</table>` (elemen yang sama, digambar ulang), bisa digeser dua arah, kepala tabelnya juga lengket.
+- **Esc hanya menutup pratinjau.** Pendengar `keydown` dipasang di **fase capture** dengan `stopPropagation()`; tanpa itu pintasan Esc kanvas ikut jalan dan panel chat-nya ikut tertutup (tertangkap saat uji jendela nyata — versi pertama benar-benar menutup chat).
+- Mockup `design/acuan/Fungu Format Jawaban.html` diperbarui: tabel 3 kolom × 8 baris berkepala tombol + wadah gulir 190 px, dialog pratinjau di dalam panel (tombol ⤢ membuka, Esc/klik latar menutup), dua tema.
+
+**Keputusan baru:** K-35
+
+**Belum selesai / lanjut dari:** tidak ada yang tersisa di sisi kode. **Belum diverifikasi secara visual**: tangkapan layar jendela tersembunyi mengembalikan frame lama (Chromium tidak melukis ulang saat jendela tidak pernah ditampilkan, walau `transition`/`animation` dimatikan), jadi warna dan bentuk diperiksa lewat `getComputedStyle` — kepala tabel solid `rgb(244,239,230)` di terang dan `rgb(51,51,51)` di gelap, garis bawah ikut `--line`, `position: sticky` di keduanya. Yang belum dicoba: tabel dengan pipa `\|` di dalam sel, tabel super lebar di panel sempit, dan tema gelap dilihat mata.
+
+**Catatan untuk sesi berikutnya:** uji asap memakai aplikasi hasil build yang dijalankan dengan `--user-data-dir` sementara + jendela disembunyikan (pola lama, skripnya sementara dan tidak masuk repo). Jebakan yang ketemu: (1) di jendela tersembunyi **transisi CSS tidak pernah jalan**, jadi lebar panel tetap 0 dan ukuran ikut 0 — matikan transisi (`transition: none`) saat mengukur; (2) `fetch()` ke URL `blob:` diblokir CSP `connect-src`, jadi isi CSV diperiksa dari objek `Blob` yang ditangkap, bukan lewat fetch; (3) `window.dispatchEvent(new KeyboardEvent('keydown'))` membuat `e.target = window` dan meledak di `e.target.closest(...)` milik kanvas — pakai `document.body`. Kalau nanti ingin uji visual sungguhan, satu-satunya jalan adalah jendela dengan `webPreferences.offscreen` atau jendela yang ditampilkan sesaat.
+
 ## 2026-11-05 · S-2026-11-05-zcode-mdrapi
 **Task:** T-079 (done)
 
