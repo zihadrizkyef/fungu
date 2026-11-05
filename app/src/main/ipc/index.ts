@@ -3,6 +3,7 @@ import { daftarkanIpcEvent } from './event'
 import { daftarkanIpcFolder } from './folder'
 import { daftarkanIpcIzin } from './izin'
 import { daftarkanIpcNode } from './node'
+import { daftarkanIpcPemakaian } from './pemakaian'
 import { daftarkanIpcProvider } from './provider'
 import { daftarkanIpcSesi } from './sesi'
 
@@ -15,4 +16,5 @@ export function daftarkanIpc(): void {
   daftarkanIpcProvider()
   daftarkanIpcIzin()
   daftarkanIpcFolder()
+  daftarkanIpcPemakaian()
 }

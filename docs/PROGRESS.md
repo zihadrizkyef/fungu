@@ -15,6 +15,21 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-claude-todo3
+**Task:** T-052, T-051, T-069 (ketiganya done)
+
+**Yang dikerjakan:**
+- **Mockup:** `design/acuan/Fungu Biaya dan Folder.html` (biaya/kuota = Monitor, folder = Configure), disetujui user. T-052 memakai mockup Ctrl K di `Fungu Chat Menumpuk.html` (K-16).
+- **T-069** `pohon.ts` (`cariFolder`, `Kartu.folder`/`perluFolder`), `KartuNode.tsx` (`ChipFolder`), `MenuNode.tsx` ("Atur folder kerja…"), `DialogKelola.tsx` (`DialogFolder`), kanal `folder:ada` (`folderYangAda` di `agent/folder-kerja.ts`), `tata-letak.ts` (baris info +24 px, lebar min 270).
+- **T-051** skema **v4** (`pemakaian`, `schema.sql` + migrasi), `agent/pemakaian.ts` (pengurai murni), `db/pemakaian-repo.ts` (`catatPemakaian`, `ringkasPemakaian`, `kuotaTerakhir`), hook di 4 adapter, kanal `pemakaian:ringkas`, `kanvas/pemakaian.ts` (pemformat), `ChipKuota.tsx`, chip biaya/token di kartu, ringkasan di kepala `PanelChat`.
+- **T-052** `db/cari-repo.ts`, kanal `node:cari`, `PaletCari.tsx` + `cari.ts`, chip `🔍 Cari` di `SaringanKanvas`, Ctrl K global di `Kanvas.tsx`.
+- 405 test (39 file), `typecheck`, `lint`, `format:check`, `build` bersih.
+
+**Keputusan baru:** K-27 (pemakaian), K-28 (folder dari kartu + Ctrl K)
+**Belum selesai / lanjut dari:** T-064 (butuh `commandcode login` oleh user). Mockup menampilkan "hari ini" di kartu grup; di kode tampil bila biaya hari ini > 0 (grup tanpa biaya hari ini hanya menampilkan Σ). Biaya per grup untuk "hari ini" memakai `biayaHariIni` per chat yang dijumlahkan di renderer.
+**Catatan untuk sesi berikutnya:** `total_cost_usd` Claude kumulatif per proses, jadi jangan dijumlahkan langsung (K-27). Uji asap nyata (Electron + profil sementara + CDP, data diisi lewat API dan SQLite): kartu `$0,42`/`12,4rb token`, "tanpa biaya" untuk provider tanpa harga, chip folder hilang, chip kuota `86%` dengan rincian, Ctrl K menemukan kata di isi chat lalu Enter membuka panel yang benar, klik chip folder membuka dialog. Jebakan yang tertangkap lewat screenshot (tidak terlihat di tes teks): chip angka ikut menyusut jadi "$…" (sekarang `flex: none`), dan popover kuota tertimpa kartu karena `.kan-alat` tanpa `z-index`. Pemakaian sebelum v4 tidak ada di tabel baru. Belum dicoba: biaya dari model sungguhan lewat UI penuh (adapter dites dengan bentuk event nyata Claude, fixture opencode/commandcode), dan pencarian di database besar.
+
+---
 ## 2026-11-04 · S-2026-11-04-zcode-provider
 **Task:** T-068, T-033, T-041 (ketiganya done)
 

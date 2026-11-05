@@ -119,3 +119,18 @@ export async function siapkanFolderKerja(
   if (sesi) ubahSesi(nodeId, { worktree: lokasi })
   return lokasi
 }
+
+/** Dari daftar path, yang masih berupa folder di disk. Masukan yang bukan teks diabaikan. */
+export function folderYangAda(paths: unknown): string[] {
+  if (!Array.isArray(paths)) return []
+  return paths
+    .filter((p): p is string => typeof p === 'string' && p !== '')
+    .slice(0, 500)
+    .filter((p) => {
+      try {
+        return fs.statSync(p).isDirectory()
+      } catch {
+        return false
+      }
+    })
+}

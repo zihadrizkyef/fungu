@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
 import { BATAS_GESER } from '@shared/konstanta'
 import { TAB_DAFTAR_CHAT, type NodeBaru, type NodeUbah } from '@shared/tipe'
+import { cariNode } from '../db/cari-repo'
 import * as repo from '../db/node-repo'
 import { idAtauNull, idValid, bolehSalahSatu, objekValid, teksValid } from './validasi'
 
@@ -47,6 +48,13 @@ export function daftarkanIpcNode(): void {
   })
 
   ipcMain.handle(KANAL.nodeStatusGrup, (_e, id: unknown) => repo.statusGrup(idValid(id)))
+
+  ipcMain.handle(KANAL.nodeCari, (_e, minta: unknown) => {
+    const m = objekValid(minta, 'minta')
+    if (typeof m.teks !== 'string') throw new Error('teks harus berupa teks')
+    const batas = typeof m.batas === 'number' && Number.isFinite(m.batas) ? m.batas : undefined
+    return cariNode({ teks: m.teks, batas })
+  })
 
   ipcMain.handle(KANAL.nodeDaftarChat, (_e, minta: unknown) => {
     const m = objekValid(minta, 'minta')

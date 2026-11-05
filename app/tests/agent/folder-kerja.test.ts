@@ -5,6 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   FolderKerjaError,
+  folderYangAda,
   type DepFolder,
   siapkanFolderKerja,
   tentukanFolderKerja,
@@ -323,5 +324,23 @@ describe('git asli di repo sementara', () => {
     await bersihkanWorktree(akar, 9, jalankanGitAsli)
     const lagi = await buatWorktree(akar, 9, jalankanGitAsli)
     expect(fs.existsSync(lagi)).toBe(true)
+  })
+})
+
+describe('folderYangAda', () => {
+  it('hanya mengembalikan path yang masih berupa folder', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fungu-ada-'))
+    const berkas = path.join(dir, 'a.txt')
+    fs.writeFileSync(berkas, 'x')
+    try {
+      expect(folderYangAda([dir, berkas, path.join(dir, 'tidak-ada')])).toEqual([dir])
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('mengabaikan masukan yang bukan daftar teks', () => {
+    expect(folderYangAda('D:/kerja')).toEqual([])
+    expect(folderYangAda([1, null, '', {}])).toEqual([])
   })
 })

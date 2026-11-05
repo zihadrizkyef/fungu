@@ -25,7 +25,8 @@ const api: ApiFungu = {
     pulihkan: (id: number) => ipcRenderer.invoke(KANAL.nodePulihkan, id),
     hapus: (id: number) => ipcRenderer.invoke(KANAL.nodeHapus, id),
     statusGrup: (id: number) => ipcRenderer.invoke(KANAL.nodeStatusGrup, id),
-    daftarChat: (minta) => ipcRenderer.invoke(KANAL.nodeDaftarChat, minta)
+    daftarChat: (minta) => ipcRenderer.invoke(KANAL.nodeDaftarChat, minta),
+    cari: (minta) => ipcRenderer.invoke(KANAL.nodeCari, minta)
   },
 
   sesi: {
@@ -41,7 +42,8 @@ const api: ApiFungu = {
   },
 
   folder: {
-    pilih: () => ipcRenderer.invoke(KANAL.folderPilih)
+    pilih: () => ipcRenderer.invoke(KANAL.folderPilih),
+    ada: (paths: string[]) => ipcRenderer.invoke(KANAL.folderAda, paths)
   },
 
   event: {
@@ -54,6 +56,10 @@ const api: ApiFungu = {
         ipcRenderer.off(KANAL.eventBaru, penerima)
       }
     }
+  },
+
+  pemakaian: {
+    ringkas: () => ipcRenderer.invoke(KANAL.pemakaianRingkas)
   },
 
   chat: {

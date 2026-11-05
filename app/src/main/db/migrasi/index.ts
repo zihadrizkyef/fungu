@@ -11,7 +11,7 @@ export interface Migrasi {
 }
 
 /** v1 = `schema.sql` awal. v2 menambah `provider_model`; v3 menambah `provider.aktif` dan
- *  mengubah `effort` jadi daftar level (T-040). */
+ *  mengubah `effort` jadi daftar level (T-040). v4 menambah `pemakaian` (T-051). */
 export const MIGRASI: Migrasi[] = [
   {
     versi: 2,
@@ -55,6 +55,22 @@ export const MIGRASI: Migrasi[] = [
       DROP TABLE provider_model;
       ALTER TABLE provider_model_v3 RENAME TO provider_model;
       CREATE INDEX provider_model_provider ON provider_model(provider_id, urutan);
+    `
+  },
+  {
+    versi: 4,
+    nama: 'pemakaian per giliran',
+    sql: `
+      CREATE TABLE IF NOT EXISTS pemakaian (
+        id        INTEGER PRIMARY KEY,
+        node_id   INTEGER NOT NULL REFERENCES sesi(node_id) ON DELETE CASCADE,
+        sumber    TEXT NOT NULL,
+        biaya_usd REAL NOT NULL DEFAULT 0,
+        token     INTEGER NOT NULL DEFAULT 0,
+        waktu     TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS pemakaian_node ON pemakaian(node_id, id);
+      CREATE INDEX IF NOT EXISTS pemakaian_waktu ON pemakaian(waktu);
     `
   }
 ]

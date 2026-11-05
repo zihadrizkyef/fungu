@@ -8,6 +8,7 @@ import {
   type ReactNode
 } from 'react'
 import type { Node } from '@shared/tipe'
+import { namaFolder } from '../chat/komposer'
 import { daftarTujuan, hitungIsi } from './kelola-node'
 
 /** Kerangka dialog: tirai gelap, Esc / klik di luar menutup. */
@@ -138,6 +139,135 @@ export function DialogHapus({
         </button>
         <button type="button" className="bahaya" onClick={onHapus}>
           Hapus selamanya
+        </button>
+      </div>
+    </Kerangka>
+  )
+}
+
+interface PropsFolder {
+  node: Node
+  semua: readonly Node[]
+  /** Folder yang akan diwarisi bila node ini tidak punya folder sendiri; null = tidak ada. */
+  warisan: { path: string; nama: string } | null
+  /** Folder node ini sudah tidak ada di disk. */
+  hilang: boolean
+  /** `null` = hapus pengaturan folder node ini. */
+  onSimpan: (path: string | null) => void
+  onTutup: () => void
+}
+
+/** Atur folder kerja satu node: ikut grup di atasnya, atau folder sendiri lewat dialog Windows (T-069). */
+export function DialogFolder({
+  node,
+  semua,
+  warisan,
+  hilang,
+  onSimpan,
+  onTutup
+}: PropsFolder): JSX.Element {
+  const awal = node.folder_kerja
+  const [mode, setMode] = useState<'ikut' | 'khusus'>(awal ? 'khusus' : 'ikut')
+  const [jalur, setJalur] = useState<string | null>(awal)
+  const pertama = useRef<HTMLButtonElement>(null)
+  useEffect(() => pertama.current?.focus(), [])
+  const grup = node.jenis === 'grup'
+  const sebutan = grup ? 'grup ini' : 'chat ini'
+  const jumlahChat = useMemo(() => hitungIsi(semua, node.id).chat, [semua, node.id])
+
+  const pilih = async (): Promise<void> => {
+    try {
+      const path = await window.fungu.folder.pilih()
+      if (path === null) return
+      setJalur(path)
+      setMode('khusus')
+    } catch (err) {
+      console.error('Gagal memilih folder', err)
+    }
+  }
+
+  const bolehSimpan = awal ? jalur !== null && jalur !== awal : mode === 'khusus' && jalur !== null
+
+  return (
+    <Kerangka judul={`Folder kerja ${node.nama}`} onTutup={onTutup} peran="dialog">
+      <h3>Folder kerja · {node.nama}</h3>
+      {awal ? (
+        <>
+          <div className="kan-jalur">
+            <code title={jalur ?? ''}>{jalur}</code>
+            <button type="button" ref={pertama} onClick={() => void pilih()}>
+              Ganti…
+            </button>
+          </div>
+          {hilang && jalur === awal && (
+            <p className="kan-salah">Folder ini tidak ditemukan di disk. Pilih folder lain.</p>
+          )}
+          <p>
+            {grup
+              ? `Dipakai oleh ${jumlahChat.toLocaleString('id-ID')} chat di grup ini yang tidak punya folder sendiri.`
+              : 'Dipakai agent di chat ini sebagai tempat kerjanya.'}
+          </p>
+        </>
+      ) : (
+        <>
+          <label className="kan-pilihan">
+            <input
+              type="radio"
+              name="mode-folder"
+              checked={mode === 'ikut'}
+              onChange={() => setMode('ikut')}
+            />
+            <span>
+              {warisan ? (
+                <>
+                  Ikut grup <b>{warisan.nama}</b>
+                  <small title={warisan.path}>{warisan.path}</small>
+                </>
+              ) : (
+                <>
+                  Tanpa folder
+                  <small>Belum ada folder kerja di atas {sebutan}.</small>
+                </>
+              )}
+            </span>
+          </label>
+          <label className="kan-pilihan">
+            <input
+              type="radio"
+              name="mode-folder"
+              checked={mode === 'khusus'}
+              onChange={() => setMode('khusus')}
+            />
+            <span>
+              Folder khusus {sebutan}
+              <small>Pilih folder sendiri{warisan ? ', menimpa folder grup' : ''}.</small>
+            </span>
+          </label>
+          <div className="kan-jalur">
+            <code title={jalur ?? ''}>{jalur ? namaFolder(jalur) : 'belum dipilih'}</code>
+            <button type="button" ref={pertama} onClick={() => void pilih()}>
+              Pilih folder…
+            </button>
+          </div>
+        </>
+      )}
+      <div className="kan-aksi">
+        {awal && (
+          <button type="button" onClick={() => onSimpan(null)}>
+            Hapus pengaturan
+          </button>
+        )}
+        <span className="kan-renggang" />
+        <button type="button" onClick={onTutup}>
+          Batal
+        </button>
+        <button
+          type="button"
+          className="utama"
+          disabled={!bolehSimpan}
+          onClick={() => jalur !== null && onSimpan(jalur)}
+        >
+          Simpan
         </button>
       </div>
     </Kerangka>

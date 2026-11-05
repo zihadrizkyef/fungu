@@ -14,10 +14,12 @@ interface Props {
   /** Jumlah chat `butuh_kamu` yang belum diarsip. */
   butuhKamu: number
   onUbah: (baru: Saringan) => void
+  /** Buka pencarian cepat (Ctrl K, T-052). */
+  onCari: () => void
 }
 
 /** Tiga chip saringan di bawah breadcrumb: fokus hari ini, tampilkan beres, butuh kamu. */
-export function SaringanKanvas({ nilai, butuhKamu, onUbah }: Props): JSX.Element {
+export function SaringanKanvas({ nilai, butuhKamu, onUbah, onCari }: Props): JSX.Element {
   const chip = (kunci: keyof Saringan, label: string, tambahan = ''): JSX.Element => (
     <button
       key={kunci}
@@ -31,6 +33,14 @@ export function SaringanKanvas({ nilai, butuhKamu, onUbah }: Props): JSX.Element
   )
   return (
     <div className="kan-saringan">
+      <button
+        type="button"
+        className="kan-chip"
+        onClick={onCari}
+        title="Cari grup, chat, dan isi percakapan"
+      >
+        🔍 Cari <kbd>Ctrl K</kbd>
+      </button>
       {chip('fokus', '⭐ Fokus hari ini')}
       {chip('beres', '✓ Tampilkan yang beres')}
       {chip(

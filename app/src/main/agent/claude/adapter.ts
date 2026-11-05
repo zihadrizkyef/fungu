@@ -2,8 +2,10 @@ import { execFile, spawn } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
 import type { EventChat } from '@shared/tipe'
 import { tambahEvent } from '../../db/event-repo'
+import { catatPemakaian } from '../../db/pemakaian-repo'
 import { ubahSesi } from '../../db/sesi-repo'
 import { umumkanEvent } from '../arus-event'
+import { pemakaianClaude } from '../pemakaian'
 import { terapkanStatus } from '../perubahan-status'
 import { PemecahBaris, parseBaris, type EventClaude } from './parser'
 
@@ -101,6 +103,8 @@ export class AdapterClaude {
   private readonly proses: ProsesAnak
   private readonly pemecah = new PemecahBaris()
   private stderrAkhir = ''
+  /** `total_cost_usd` terakhir: kumulatif per proses, jadi biaya giliran = selisihnya (T-051). */
+  private biayaKumulatif = 0
   private selesai = false
   private dihentikan = false
   /** Terpenuhi saat proses keluar. */
@@ -191,6 +195,15 @@ export class AdapterClaude {
       if (event.sessionId) ubah.engine_session_id = event.sessionId
       if (event.model) ubah.model = event.model
       ubahSesi(this.opsi.nodeId, ubah)
+    }
+    const pakai = pemakaianClaude(event.mentah, this.biayaKumulatif)
+    if (pakai) {
+      this.biayaKumulatif = pakai.kumulatif
+      catatPemakaian(this.opsi.nodeId, {
+        sumber: 'cli_claude',
+        biaya: pakai.biaya,
+        token: pakai.token
+      })
     }
     terapkanStatus(this.opsi.nodeId, { tipe: 'event', event })
     // Delta teks tidak disimpan, tapi tetap disiarkan supaya panel chat bisa menumbuhkannya.

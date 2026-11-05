@@ -8,10 +8,12 @@ import {
   type MouseEvent
 } from 'react'
 import type { TabDaftarChat } from '@shared/tipe'
+import { namaFolder } from '../chat/komposer'
 import { namaValid, type JenisNode } from './kelola-node'
 import { PratinjauMini } from './PratinjauMini'
 import { LABEL_STATUS, URUTAN_HITUNG, WARNA_STATUS, type Kartu } from './pohon'
-import type { Kotak } from './tata-letak'
+import { formatToken, formatUsd } from './pemakaian'
+import { adaBarisInfo, type Kotak } from './tata-letak'
 
 /** Yang diperlukan kartu untuk mengelola node (T-023). */
 export interface KelolaKartu {
@@ -25,6 +27,10 @@ export interface KelolaKartu {
   onSimpanNama: (id: number, teks: string | null) => void
   /** Esc: node baru dibuang, nama lama dikembalikan. */
   onBatalNama: (id: number) => void
+  /** Folder kerja yang sudah tidak ada di disk (T-069). */
+  folderHilang: ReadonlySet<string>
+  /** Buka dialog folder kerja node ini. */
+  onFolder: (id: number) => void
 }
 
 interface Props {
@@ -99,6 +105,101 @@ function IsianNama({
         <kbd>Enter</kbd> simpan · <kbd>Esc</kbd> {baru ? 'batal' : 'kembali'}
       </div>
     </>
+  )
+}
+
+/** Chip biaya dan token di kartu (T-051). Grup menampilkan jumlah seluruh cabangnya (Σ). */
+function ChipPemakaian({ kartu }: { kartu: Kartu }): JSX.Element | null {
+  const p = kartu.pemakaian
+  if (p === null) return null
+  const grup = kartu.node.jenis === 'grup'
+  const token = `${formatToken(p.token)} token`
+  return (
+    <>
+      {p.biaya > 0 ? (
+        <span
+          className="kan-mini uang"
+          title={grup ? 'Biaya seluruh chat di grup ini' : 'Biaya chat ini'}
+        >
+          {grup ? 'Σ ' : ''}
+          {formatUsd(p.biaya)}
+        </span>
+      ) : null}
+      {grup ? (
+        p.biayaHariIni > 0 ? (
+          <span className="kan-mini uang" title="Biaya hari ini">
+            hari ini {formatUsd(p.biayaHariIni)}
+          </span>
+        ) : p.biaya === 0 ? (
+          <span className="kan-mini uang">Σ {token}</span>
+        ) : null
+      ) : (
+        <>
+          <span className="kan-mini uang">{token}</span>
+          {p.biaya === 0 ? (
+            <span className="kan-mini" title="Provider ini tidak melaporkan harga">
+              tanpa biaya
+            </span>
+          ) : null}
+        </>
+      )}
+    </>
+  )
+}
+
+/** Chip folder kerja: sendiri / dari grup / hilang, atau peringatan belum ada (T-069). */
+function ChipFolder({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JSX.Element | null {
+  const { folder } = kartu
+  const buka = (e: MouseEvent): void => {
+    e.stopPropagation()
+    kelola.onFolder(kartu.node.id)
+  }
+  if (folder === null) {
+    if (!kartu.perluFolder) return null
+    return (
+      <button
+        type="button"
+        className="kan-mini kosong"
+        title="Chat ini belum punya folder kerja. Alat tulis dan jalankan perintah butuh folder. Klik untuk mengatur."
+        onClick={buka}
+      >
+        ⚠ Belum ada folder
+      </button>
+    )
+  }
+  const hilang = kelola.folderHilang.has(folder.path)
+  const warisan = folder.asal === 'warisan'
+  const teks = hilang
+    ? 'Folder tidak ditemukan'
+    : warisan
+      ? `${namaFolder(folder.path)} · dari grup`
+      : kartu.node.jenis === 'grup'
+        ? folder.path
+        : namaFolder(folder.path)
+  return (
+    <button
+      type="button"
+      className={`kan-mini${warisan ? ' warisan' : ''}${hilang ? ' hilang' : ''}`}
+      title={
+        (warisan ? `Folder kerja dari grup “${folder.asalNama}”: ` : 'Folder kerja: ') +
+        folder.path +
+        ' (klik untuk mengatur)'
+      }
+      onClick={buka}
+    >
+      {hilang ? '⚠' : '📂'} {teks}
+    </button>
+  )
+}
+
+/** Baris chip info di bawah judul kartu: pemakaian (T-051) lalu folder kerja (T-069). */
+function BarisInfo({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JSX.Element | null {
+  if (!adaBarisInfo(kartu)) return null
+  return (
+    <div className="kan-info">
+      <ChipPemakaian kartu={kartu} />
+      <ChipFolder kartu={kartu} kelola={kelola} />
+    </div>
   )
 }
 
@@ -182,6 +283,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
           {tombolLebih}
         </div>
         <div className="kan-akhir-chat">{kartu.ringkasan ?? 'Belum ada pesan.'}</div>
+        <BarisInfo kartu={kartu} kelola={kelola} />
       </div>
     )
   }
@@ -245,6 +347,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
         )}
         {tombolLebih}
       </div>
+      <BarisInfo kartu={kartu} kelola={kelola} />
       {kartu.dilipat && (
         <>
           <div className="kan-embed">

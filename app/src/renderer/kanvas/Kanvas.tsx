@@ -8,22 +8,39 @@ import {
   type MouseEvent,
   type PointerEvent
 } from 'react'
-import type { Node, Sesi, TabDaftarChat } from '@shared/tipe'
+import type {
+  HasilCari,
+  JenisProvider,
+  Node,
+  RingkasPemakaian,
+  Sesi,
+  TabDaftarChat
+} from '@shared/tipe'
 import { campurKamera, DURASI_MS, easeInOut, kemajuan, samaKamera } from './animasi'
 import { GarisSambung } from './GarisSambung'
 import { geser, terapkanRoda, type Kamera } from './gestur'
-import { DialogHapus, DialogPindah } from './DialogKelola'
+import { ChipKuota } from './ChipKuota'
+import { PaletCari } from './PaletCari'
+import { DialogFolder, DialogHapus, DialogPindah } from './DialogKelola'
 import { KartuNode, type KelolaKartu } from './KartuNode'
 import { MenuNode, type AksiMenu } from './MenuNode'
 import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
 import { idTurunan, namaBawaan, tanpaTurunan, type JenisNode } from './kelola-node'
 import { PanelDaftarChat } from './PanelDaftarChat'
 import { PanelChat } from '../chat/PanelChat'
+import { namaFolder } from '../chat/komposer'
 import { PanelPengaturan } from '../pengaturan/PanelPengaturan'
 import { SARINGAN_AWAL, SaringanKanvas, type Saringan } from './SaringanKanvas'
 import { TombolTema } from '../tema/TombolTema'
 import { terapkanAturanTampil } from './aturan-tampil'
-import { bangunPohon, LABEL_STATUS, ratakanKartu, WARNA_STATUS, type Kartu } from './pohon'
+import {
+  bangunPohon,
+  cariFolder,
+  LABEL_STATUS,
+  ratakanKartu,
+  WARNA_STATUS,
+  type Kartu
+} from './pohon'
 import {
   bulatkanGeser,
   hitungGeser,
@@ -91,7 +108,17 @@ export default function Kanvas(): JSX.Element {
   const [terpilihId, setTerpilihId] = useState<number | null>(null)
   const [edit, setEdit] = useState<{ id: number; baru: boolean } | null>(null)
   const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null)
-  const [dialog, setDialog] = useState<{ jenis: 'pindah' | 'hapus'; id: number } | null>(null)
+  const [dialog, setDialog] = useState<{ jenis: 'pindah' | 'hapus' | 'folder'; id: number } | null>(
+    null
+  )
+  /** Jenis provider per id: chat openai_compat tanpa folder diberi peringatan (T-069). */
+  const [jenisProvider, setJenisProvider] = useState<ReadonlyMap<number, JenisProvider>>(new Map())
+  /** Palet pencarian Ctrl K terbuka? (T-052) */
+  const [cariBuka, setCariBuka] = useState(false)
+  /** Biaya, token, dan kuota (T-051); diperbarui tiap giliran agent selesai. */
+  const [pemakaian, setPemakaian] = useState<RingkasPemakaian | null>(null)
+  /** Folder kerja yang sudah tidak ada di disk (T-069). */
+  const [folderHilang, setFolderHilang] = useState<ReadonlySet<string>>(new Set())
   const [toast, setToast] = useState<IsiToast | null>(null)
 
   const tween = useRef(0)
@@ -144,12 +171,14 @@ export default function Kanvas(): JSX.Element {
   /** Muat ulang pohon & sesi, mis. setelah chat dipulihkan dari arsip (T-067). */
   const muatUlang = useCallback(async (): Promise<void> => {
     try {
-      const [nodes, sesi] = await Promise.all([
+      const [nodes, sesi, provider] = await Promise.all([
         window.fungu.node.pohon(),
-        window.fungu.sesi.daftar()
+        window.fungu.sesi.daftar(),
+        window.fungu.provider.daftar()
       ])
       setNodeSemua(nodes)
       setSesiSemua(sesi)
+      setJenisProvider(new Map(provider.map((p) => [p.id, p.jenis])))
     } catch (err) {
       console.error('Gagal memuat ulang kanvas', err)
     }
@@ -335,6 +364,72 @@ export default function Kanvas(): JSX.Element {
     }
   }, [galat])
 
+  /** Muat ringkasan pemakaian saat mulai, saat jendela kembali fokus, dan tiap giliran agent selesai. */
+  useEffect(() => {
+    let batal = false
+    let tunggu: ReturnType<typeof setTimeout> | undefined
+    const muat = (): void => {
+      void window.fungu.pemakaian
+        .ringkas()
+        .then((r) => !batal && setPemakaian(r))
+        .catch((err) => console.error('Gagal memuat pemakaian', err))
+    }
+    muat()
+    const berhenti = window.fungu.event.dengarkan((e) => {
+      if (e.jenis !== 'hasil' && e.jenis !== 'kuota') return
+      clearTimeout(tunggu)
+      tunggu = setTimeout(muat, 400)
+    })
+    window.addEventListener('focus', muat)
+    return () => {
+      batal = true
+      clearTimeout(tunggu)
+      berhenti()
+      window.removeEventListener('focus', muat)
+    }
+  }, [])
+
+  /** Simpan folder kerja satu node; `null` menghapus pengaturannya (T-069). */
+  const simpanFolder = useCallback(
+    async (id: number, path: string | null): Promise<void> => {
+      setDialog(null)
+      try {
+        gantiNode(await window.fungu.node.ubah(id, { folder_kerja: path }))
+      } catch (err) {
+        galat('Gagal menyimpan folder kerja', err)
+      }
+    },
+    [gantiNode, galat]
+  )
+
+  /** Cek folder kerja yang dipakai: yang sudah hilang dari disk ditandai di kartu. */
+  const daftarFolder = useMemo(
+    () => [
+      ...new Set((nodeSemua ?? []).map((n) => n.folder_kerja).filter((f): f is string => !!f))
+    ],
+    [nodeSemua]
+  )
+  useEffect(() => {
+    let batal = false
+    const periksa = (): void => {
+      if (daftarFolder.length === 0) return setFolderHilang((l) => (l.size ? new Set() : l))
+      void window.fungu.folder
+        .ada(daftarFolder)
+        .then((ada) => {
+          if (batal) return
+          const punya = new Set(ada)
+          setFolderHilang(new Set(daftarFolder.filter((f) => !punya.has(f))))
+        })
+        .catch((err) => console.error('Gagal memeriksa folder kerja', err))
+    }
+    periksa()
+    window.addEventListener('focus', periksa)
+    return () => {
+      batal = true
+      window.removeEventListener('focus', periksa)
+    }
+  }, [daftarFolder])
+
   const jalankanAksi = (id: number, aksi: AksiMenu): void => {
     setMenu(null)
     setTerpilihId(id)
@@ -349,6 +444,8 @@ export default function Kanvas(): JSX.Element {
         return setEdit({ id, baru: false })
       case 'pindah':
         return setDialog({ jenis: 'pindah', id })
+      case 'atur-folder':
+        return setDialog({ jenis: 'folder', id })
       case 'bintang':
         return void bintangiNode(id)
       case 'arsip':
@@ -361,7 +458,7 @@ export default function Kanvas(): JSX.Element {
   // Pintasan keyboard: F2 ganti nama, Del arsipkan, Esc lepas pilihan.
   useEffect(() => {
     const saatKunci = (e: KeyboardEvent): void => {
-      if (edit || menu || dialog) return
+      if (edit || menu || dialog || cariBuka) return
       const sasaran = e.target as HTMLElement
       if (sasaran.closest('input, textarea, [contenteditable]')) return
       if (e.key === 'Escape') setTerpilihId(null)
@@ -376,7 +473,19 @@ export default function Kanvas(): JSX.Element {
     }
     window.addEventListener('keydown', saatKunci)
     return () => window.removeEventListener('keydown', saatKunci)
-  }, [edit, menu, dialog, terpilihId, arsipkanNode])
+  }, [edit, menu, dialog, cariBuka, terpilihId, arsipkanNode])
+
+  // Ctrl K membuka atau menutup pencarian cepat, di mana pun fokusnya (T-052).
+  useEffect(() => {
+    const saatKunci = (e: KeyboardEvent): void => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCariBuka((b) => !b)
+      }
+    }
+    window.addEventListener('keydown', saatKunci)
+    return () => window.removeEventListener('keydown', saatKunci)
+  }, [])
 
   const kelola: KelolaKartu = useMemo(
     () => ({
@@ -389,9 +498,14 @@ export default function Kanvas(): JSX.Element {
       },
       onTambah: (indukId, jenis) => void tambahNode(indukId, jenis),
       onSimpanNama: (id, teks) => void simpanNama(id, teks),
-      onBatalNama: (id) => void batalNama(id)
+      onBatalNama: (id) => void batalNama(id),
+      folderHilang,
+      onFolder: (id) => {
+        setTerpilihId(id)
+        setDialog({ jenis: 'folder', id })
+      }
     }),
-    [terpilihId, edit, tambahNode, simpanNama, batalNama]
+    [terpilihId, edit, tambahNode, simpanNama, batalNama, folderHilang]
   )
   const tutupMenu = useCallback((): void => setMenu(null), [])
   const tutupToast = useCallback((): void => setToast(null), [])
@@ -410,13 +524,15 @@ export default function Kanvas(): JSX.Element {
   useEffect(() => {
     let batal = false
     const muat = async (): Promise<void> => {
-      const [nodes, sesi] = await Promise.all([
+      const [nodes, sesi, provider] = await Promise.all([
         window.fungu.node.pohon(),
-        window.fungu.sesi.daftar()
+        window.fungu.sesi.daftar(),
+        window.fungu.provider.daftar()
       ])
       if (!batal) {
         setNodeSemua(nodes)
         setSesiSemua(sesi)
+        setJenisProvider(new Map(provider.map((p) => [p.id, p.jenis])))
       }
     }
     void muat()
@@ -429,8 +545,8 @@ export default function Kanvas(): JSX.Element {
   const [tampilId, setTampilId] = useState<number | null>(null)
 
   const hutanPenuh = useMemo(
-    () => (nodeSemua ? bangunPohon(nodeSemua, sesiSemua) : []),
-    [nodeSemua, sesiSemua]
+    () => (nodeSemua ? bangunPohon(nodeSemua, sesiSemua, jenisProvider, pemakaian?.perNode) : []),
+    [nodeSemua, sesiSemua, jenisProvider, pemakaian]
   )
   /** Kartu grup yang dimasuki; null kalau tidak ada (atau sudah hilang/diarsip). */
   const kartuTampil = useMemo(
@@ -723,6 +839,15 @@ export default function Kanvas(): JSX.Element {
     },
     [galat]
   )
+  /** Buka hasil pencarian: chat membuka panelnya, grup dimasuki di kanvas (T-052). */
+  const pilihHasilCari = useCallback(
+    (hasil: HasilCari): void => {
+      setCariBuka(false)
+      if (hasil.jenis === 'chat') void bukaChat(hasil.node_id)
+      else masukGrup(hasil.node_id)
+    },
+    [bukaChat, masukGrup]
+  )
   const nodeChat = useMemo(() => {
     if (terpilihId === null) return undefined
     const dariPohon = nodeSemua?.find((n) => n.id === terpilihId && n.jenis === 'chat')
@@ -816,7 +941,12 @@ export default function Kanvas(): JSX.Element {
                   </span>
                 ))}
               </nav>
-              <SaringanKanvas nilai={saring} butuhKamu={butuhKamu} onUbah={setSaring} />
+              <SaringanKanvas
+                nilai={saring}
+                butuhKamu={butuhKamu}
+                onUbah={setSaring}
+                onCari={() => setCariBuka(true)}
+              />
               <div className="kan-legend">
                 {URUTAN_LEGEND.map((s) => (
                   <span key={s}>
@@ -843,6 +973,7 @@ export default function Kanvas(): JSX.Element {
           >
             ⭯ Rapikan posisi
           </button>
+          <ChipKuota ringkas={pemakaian} />
           <TombolTema />
           <button
             type="button"
@@ -860,6 +991,7 @@ export default function Kanvas(): JSX.Element {
             key={nodeChat.id}
             node={nodeChat}
             jalur={jalurNode(nodeChat)}
+            pemakaian={pemakaian?.perNode[nodeChat.id] ?? null}
             onTutup={tutupChat}
           />
         ) : (
@@ -882,6 +1014,14 @@ export default function Kanvas(): JSX.Element {
           node={nodeMenu}
           x={menu.x}
           y={menu.y}
+          folderSekarang={
+            nodeSemua
+              ? (() => {
+                  const f = cariFolder(nodeMenu, new Map(nodeSemua.map((n) => [n.id, n])))
+                  return f ? namaFolder(f.path) : null
+                })()
+              : null
+          }
           onPilih={(aksi) => jalankanAksi(menu.id, aksi)}
           onTutup={tutupMenu}
         />
@@ -891,6 +1031,22 @@ export default function Kanvas(): JSX.Element {
           node={nodeDialog}
           semua={nodeSemua ?? []}
           onPindah={(tujuan) => void pindahkanNode(nodeDialog.id, tujuan)}
+          onTutup={() => setDialog(null)}
+        />
+      )}
+      {dialog?.jenis === 'folder' && nodeDialog && nodeSemua && (
+        <DialogFolder
+          node={nodeDialog}
+          semua={nodeSemua}
+          warisan={(() => {
+            const f = cariFolder(
+              { ...nodeDialog, folder_kerja: null },
+              new Map(nodeSemua.map((n) => [n.id, n]))
+            )
+            return f ? { path: f.path, nama: f.asalNama ?? '' } : null
+          })()}
+          hilang={!!nodeDialog.folder_kerja && folderHilang.has(nodeDialog.folder_kerja)}
+          onSimpan={(path) => void simpanFolder(nodeDialog.id, path)}
           onTutup={() => setDialog(null)}
         />
       )}
@@ -907,6 +1063,7 @@ export default function Kanvas(): JSX.Element {
         />
       )}
       {toast && <ToastUrungkan isi={toast} onTutup={tutupToast} />}
+      {cariBuka && <PaletCari onPilih={pilihHasilCari} onTutup={() => setCariBuka(false)} />}
       {pengaturan && <PanelPengaturan onTutup={() => setPengaturan(false)} />}
     </div>
   )

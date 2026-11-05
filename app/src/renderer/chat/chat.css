@@ -435,3 +435,12 @@
     animation: none;
   }
 }
+
+/* Ringkasan biaya dan token di kepala panel (T-051). */
+.chat-ringkas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}

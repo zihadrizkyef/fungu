@@ -5,6 +5,7 @@
  */
 import type { EventChat } from '@shared/tipe'
 import { daftarEventTerakhir, tambahEvent } from '../../db/event-repo'
+import { catatPemakaian } from '../../db/pemakaian-repo'
 import { umumkanEvent } from '../arus-event'
 import { batalkanIzin, mintaIzin } from '../izin'
 import type { EventClaude } from '../claude/parser'
@@ -56,6 +57,8 @@ interface JawabanLangkah {
   teks: string
   pikiran: string
   panggilan: PanggilanAlat[]
+  /** Token dari baris `usage` gateway; 0 bila gateway tidak mengirimnya. */
+  token: number
 }
 
 export class AdapterOpenaiCompat {
@@ -99,6 +102,7 @@ export class AdapterOpenaiCompat {
       for (let langkah = 0; langkah < BATAS_LANGKAH; langkah++) {
         if (this.dihentikan) return this.akhiri(null, null, null)
         const jawab = await this.panggilApi()
+        catatPemakaian(this.opsi.nodeId, { sumber: 'openai_compat', biaya: 0, token: jawab.token })
         this.pesan.push({
           role: 'assistant',
           content: jawab.teks === '' ? null : jawab.teks,
@@ -238,6 +242,7 @@ export class AdapterOpenaiCompat {
     const pikiran: string[] = []
     const panggilan = new Map<number, { id: string; nama: string; argumen: string }>()
     const buka = new TextDecoder()
+    let token = 0
 
     const makan = (data: string): void => {
       const d = uraiDataOpenai(data)
@@ -250,6 +255,7 @@ export class AdapterOpenaiCompat {
         })
       }
       if (d.pikiran !== null) pikiran.push(d.pikiran)
+      if (d.token !== null) token = d.token.masuk + d.token.keluar
       if (d.tool !== null) {
         const lama = panggilan.get(d.tool.index) ?? { id: '', nama: '', argumen: '' }
         panggilan.set(d.tool.index, {
@@ -268,6 +274,7 @@ export class AdapterOpenaiCompat {
     if (sisa !== '') makan(sisa)
 
     return {
+      token,
       teks: teks.join(''),
       pikiran: pikiran.join(''),
       panggilan: [...panggilan.entries()]

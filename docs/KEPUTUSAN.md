@@ -225,3 +225,21 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - **`openai_compat`** memanggil `POST {base_url}/chat/completions` dengan `stream`, 4 alat (`baca_berkas`, `tulis_berkas`, `daftar_berkas`, `jalankan_perintah`), maksimal 24 langkah per giliran. Tulis berkas dan jalankan perintah **selalu** lewat izin; baca dan daftar tidak.
   - Konteks tidak hilang setelah aplikasi ditutup: percakapan disusun ulang dari tabel `event` (`riwayat.ts`), bukan disimpan terpisah.
   - Semua event `openai_compat` memakai bentuk yang sama dengan Claude, jadi panel chat, pemetaan status, dan notifikasi tidak perlu tahu providernya.
+
+### K-27
+**Biaya, token, dan kuota dicatat per giliran di tabel `pemakaian`** · 2026-11-05 · Berlaku
+- **Kenapa:** kartu dan panel chat perlu angka yang terlihat sekilas. `sesi.biaya_usd` hanya total, adapter Claude belum pernah mengisinya, dan "hari ini / 7 hari" butuh waktu tiap giliran.
+- **Akibatnya:**
+  - **Tabel `pemakaian`** (skema v4 + migrasi), satu baris per giliran lewat `catatPemakaian` (`db/pemakaian-repo.ts`). Biaya ikut menambah `sesi.biaya_usd`. Chat dihapus → pemakaiannya ikut hilang. Pemakaian sebelum v4 tidak ada di tabel.
+  - **Claude:** `total_cost_usd` di event `result` ternyata **kumulatif per proses CLI** (diuji nyata dua giliran), sedangkan `usage` per giliran. Biaya giliran = selisih dengan hasil sebelumnya; proses baru (resume) mulai dari nol lagi, jadi bila total lebih kecil, totalnya dipakai utuh (`agent/pemakaian.ts`, `AdapterClaude.biayaKumulatif`).
+  - **Token** = jumlah semua jenis token, termasuk cache. Opencode dari `step_finish`, commandcode dari `usage` pada `result`, `openai_compat` dari baris `usage` gateway (tanpa biaya, jadi kartu menulis "tanpa biaya", bukan "$0").
+  - **Kuota** dari event `kuota` terbaru di chat mana pun: `unifiedWindows.five_hour` dan `seven_day` (`utilization` 0–1, `resetsAt` detik). Chip di pojok kanan atas: hijau < 80%, kuning ≥ 80%, merah saat `rejected` atau 100%. Chip tidak tampil sebelum ada event kuota yang berisi angka.
+  - **Kartu grup** menampilkan Σ seluruh cabang (termasuk chat beres/arsip yang tidak digambar) dan biaya hari ini. "Hari ini" = sejak tengah malam waktu lokal; "7 hari" = 7×24 jam terakhir.
+  - Renderer memuat ulang ringkasan saat mulai, saat jendela fokus, dan 400 ms setelah event `hasil`/`kuota` datang.
+
+### K-28
+**Folder kerja diatur dari kartu, dan Ctrl K mencari nama, ringkasan, dan isi percakapan** · 2026-11-05 · Berlaku
+- **Kenapa:** folder kerja baru bisa diatur dari panel chat (K-26) padahal grup juga menurunkannya (view `node_folder`), dan setelah chat berjumlah ribuan (K-16) kartu "+N" tidak cukup untuk menemukan satu chat.
+- **Akibatnya:**
+  - **Folder:** chip di kartu dengan tiga keadaan: milik sendiri, diwarisi dari grup (putus-putus, miring), dan "Belum ada folder". Peringatan kuning **hanya untuk chat `openai_compat`** (alatnya butuh folder, K-20); chat Claude tanpa folder tidak diberi peringatan. Folder yang sudah hilang dari disk ditandai merah ("Folder tidak ditemukan"), dicek lewat kanal `folder:ada` saat mulai dan tiap jendela fokus. Diatur lewat menu ⋯ ("Atur folder kerja…") atau klik chip → `DialogFolder` (ikut grup / folder khusus / hapus pengaturan). Kartu yang punya baris info lebih tinggi 24 px dan minimal selebar kartu chat.
+  - **Ctrl K** (`node:cari`, `db/cari-repo.ts`): mencari nama grup/chat, ringkasan, dan isi percakapan (event `teks` dan `pesan_user`), termasuk chat yang diarsip (diberi tanda 🗄️). Grup yang diarsip tidak ditawarkan karena tidak punya tempat di kanvas. Isi dicari dengan `LIKE` lalu disaring di JS hanya pada nilai teks (`text`/`content`), supaya mencari "user" atau "role" tidak cocok dengan semua chat. Paling banyak 300 event diperiksa per pencarian dan 8 hasil ditampilkan (jumlah seluruh yang cocok tetap dilaporkan). Teks kosong menampilkan chat yang belum beres. Enter pada chat membuka panelnya, pada grup memasukinya di kanvas.

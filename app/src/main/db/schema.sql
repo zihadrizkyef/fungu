@@ -100,6 +100,19 @@ CREATE TABLE event (
 );
 CREATE INDEX event_node ON event(node_id, id);
 
+-- Pemakaian per giliran (T-051): satu baris tiap giliran agent selesai (opencode: tiap langkah).
+-- `sumber` = jenis provider. Dipakai kartu, panel chat, dan chip kuota; biaya_usd 0 = provider tanpa harga.
+CREATE TABLE pemakaian (
+  id        INTEGER PRIMARY KEY,
+  node_id   INTEGER NOT NULL REFERENCES sesi(node_id) ON DELETE CASCADE,
+  sumber    TEXT NOT NULL,
+  biaya_usd REAL NOT NULL DEFAULT 0,
+  token     INTEGER NOT NULL DEFAULT 0,
+  waktu     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX pemakaian_node ON pemakaian(node_id, id);
+CREATE INDEX pemakaian_waktu ON pemakaian(waktu);
+
 -- Folder kerja efektif: ambil dari node sendiri, kalau kosong naik ke induk.
 CREATE VIEW node_folder AS
 WITH RECURSIVE naik(asal, id, parent_id, folder_kerja, jarak) AS (

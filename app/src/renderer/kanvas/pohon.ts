@@ -1,5 +1,15 @@
 /** Pembangun model tampilan pohon dari data DB. Khusus renderer kanvas. */
-import type { Node, Sesi, StatusChat } from '@shared/tipe'
+import type { JenisProvider, Node, PemakaianNode, Sesi, StatusChat } from '@shared/tipe'
+import { jumlahkanPemakaian, pemakaianKartu, type PemakaianKartu } from './pemakaian'
+
+/** Folder kerja yang berlaku untuk satu node (T-069). */
+export interface FolderKartu {
+  path: string
+  /** `sendiri` = diatur di node ini; `warisan` = dari grup di atasnya. */
+  asal: 'sendiri' | 'warisan'
+  /** Nama grup pemilik folder bila `warisan`. */
+  asalNama: string | null
+}
 
 /** Satu kotak node di kanvas, beserta turunannya dan info tampilan. */
 export interface Kartu {
@@ -25,6 +35,12 @@ export interface Kartu {
   pratinjau: Kartu[]
   /** Jumlah chat di bawah grup yang dilipat (tanpa yang diarsip). */
   jumlahChat: number
+  /** Folder kerja efektif: milik sendiri atau warisan induk terdekat; null bila tidak ada. */
+  folder: FolderKartu | null
+  /** Chat `openai_compat` tanpa folder: alat baca/tulis/jalankan tidak bisa jalan (K-20). */
+  perluFolder: boolean
+  /** Biaya dan token: milik sendiri (chat) atau jumlah cabang (grup); null bila belum ada (T-051). */
+  pemakaian: PemakaianKartu | null
 }
 
 const WARNA_BAKU = '#999999'
@@ -50,8 +66,29 @@ export const LABEL_STATUS: Record<StatusChat, string> = {
 /** Urutan badge status pada kartu grup: yang mengganggu tampil dulu. */
 export const URUTAN_HITUNG: StatusChat[] = ['butuh_kamu', 'kendala', 'jalan']
 
+/** Folder kerja yang berlaku untuk `node`, sama aturannya dengan view `node_folder` di main. */
+export function cariFolder(node: Node, nodePerId: ReadonlyMap<number, Node>): FolderKartu | null {
+  if (node.folder_kerja) return { path: node.folder_kerja, asal: 'sendiri', asalNama: null }
+  const dilihat = new Set<number>([node.id])
+  for (let i = node.parent_id; i !== null && !dilihat.has(i);) {
+    dilihat.add(i)
+    const induk = nodePerId.get(i)
+    if (!induk) break
+    if (induk.folder_kerja) {
+      return { path: induk.folder_kerja, asal: 'warisan', asalNama: induk.nama }
+    }
+    i = induk.parent_id
+  }
+  return null
+}
+
 /** Bangun hutan kartu dari node & sesi mentah. Urutan anak mengikuti `urutan`. */
-export function bangunPohon(nodeSemua: Node[], sesiSemua: Sesi[]): Kartu[] {
+export function bangunPohon(
+  nodeSemua: Node[],
+  sesiSemua: Sesi[],
+  jenisProvider: ReadonlyMap<number, JenisProvider> = new Map(),
+  pemakaianNode: Readonly<Record<number, PemakaianNode>> = {}
+): Kartu[] {
   const sesiPerNode = new Map(sesiSemua.map((s) => [s.node_id, s]))
   const nodePerId = new Map(nodeSemua.map((n) => [n.id, n]))
   const anakPerInduk = new Map<number | null, Node[]>()
@@ -77,6 +114,7 @@ export function bangunPohon(nodeSemua: Node[], sesiSemua: Sesi[]): Kartu[] {
   const bangun = (n: Node): Kartu => {
     const anak = (anakPerInduk.get(n.id) ?? []).map(bangun)
     const sesiIni = n.jenis === 'chat' ? (sesiPerNode.get(n.id) ?? null) : null
+    const folder = cariFolder(n, nodePerId)
     const kartu: Kartu = {
       node: n,
       anak,
@@ -89,7 +127,16 @@ export function bangunPohon(nodeSemua: Node[], sesiSemua: Sesi[]): Kartu[] {
       lainnya: null,
       dilipat: false,
       pratinjau: [],
-      jumlahChat: 0
+      jumlahChat: 0,
+      folder,
+      perluFolder:
+        sesiIni !== null &&
+        folder === null &&
+        jenisProvider.get(sesiIni.provider_id) === 'openai_compat',
+      pemakaian:
+        n.jenis === 'chat'
+          ? pemakaianKartu(pemakaianNode[n.id])
+          : jumlahkanPemakaian(anak.map((a) => a.pemakaian))
     }
     return kartu
   }

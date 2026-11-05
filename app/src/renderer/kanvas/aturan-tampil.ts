@@ -45,7 +45,10 @@ function kartuLainnya(grup: Kartu, jumlah: number): Kartu {
     lainnya: jumlah,
     dilipat: false,
     pratinjau: [],
-    jumlahChat: 0
+    jumlahChat: 0,
+    folder: null,
+    perluFolder: false,
+    pemakaian: null
   }
 }
 

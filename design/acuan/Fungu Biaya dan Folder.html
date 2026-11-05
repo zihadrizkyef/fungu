@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Biaya dan Folder</title>
+<style>
+/* Mockup untuk T-051 (biaya & kuota, permukaan Monitor) dan T-069 (folder kerja dari kartu, permukaan Configure).
+   Token dan gaya kartu mengikuti design/acuan/Fungu Kanvas Lanjutan.html. Papan statis: tiap keadaan digambar sendiri. */
+:root, :root[data-theme="light"] {
+  --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+  --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --node: #ffffff; --hover: #f4efe6; --sel: #efeafd;
+}
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+  --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --node: #2a2a2d; --hover: #333; --sel: #3b3550;
+}
+:root { --run:#34b27b; --ask:#e59a2e; --idle:#9a948b; --done:#5b9be0; --err:#e2615a; --accent:#7c6cf0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; color: var(--ink); background: var(--bg); }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+header.atas { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+header.atas h1 { font-size: 16px; margin: 0; flex: 1; }
+header.atas button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel2); font-weight: 600; font-size: 12.5px; }
+main { max-width: 1180px; margin: 0 auto; padding: 22px 24px 60px; display: grid; gap: 34px; }
+h2 { font-size: 15px; margin: 0 0 3px; }
+.sub { color: var(--soft); font-size: 13px; margin: 0 0 14px; max-width: 78ch; }
+.papan { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; align-items: start; }
+.kotak { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 14px; display: grid; gap: 10px; }
+.label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+.latar { border-radius: 10px; padding: 16px; background-color: var(--bg); background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px); background-size: 22px 22px; display: grid; gap: 12px; justify-items: start; }
+.catatan { font-size: 12.5px; color: var(--soft); }
+
+/* kartu node */
+.node { width: 250px; display: flex; flex-direction: column; gap: 5px; padding: 9px 12px; border: 2px solid var(--c); border-radius: 12px;
+  background: color-mix(in srgb, var(--c) 10%, var(--node)); }
+.node .judul { display: flex; align-items: center; gap: 7px; font-weight: 700; min-width: 0; }
+.node .nama { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .pill { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: #fff; }
+.node .akhir { font-size: 12px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .baris { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.mini { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); color: var(--soft); white-space: nowrap; }
+.mini.uang { font-variant-numeric: tabular-nums; }
+.mini.warisan { border-style: dashed; font-style: italic; }
+.mini.kosong { color: var(--ask); border-color: color-mix(in srgb, var(--ask) 55%, transparent); background: color-mix(in srgb, var(--ask) 12%, transparent); }
+.more { width: 22px; height: 22px; border-radius: 6px; color: var(--soft); }
+.more:hover { background: var(--hover); color: var(--ink); }
+
+/* kuota di pojok kanvas */
+.kuota { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); width: 300px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.kuota header { display: flex; justify-content: space-between; padding: 10px 14px 6px; font-weight: 700; }
+.kuota .isi { padding: 0 14px 12px; display: grid; gap: 10px; }
+.meter { display: grid; gap: 4px; font-size: 12.5px; }
+.meter .atas-m { display: flex; justify-content: space-between; color: var(--soft); }
+.meter .atas-m b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.batang { height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.batang i { display: block; height: 100%; border-radius: 99px; background: var(--run); }
+.batang i.hati { background: var(--ask); }
+.batang i.habis { background: var(--err); }
+.chip-kuota { display: inline-flex; gap: 7px; align-items: center; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); font-weight: 600; font-size: 12.5px; }
+.chip-kuota .titik { width: 8px; height: 8px; border-radius: 50%; background: var(--run); }
+.chip-kuota.hati .titik { background: var(--ask); }
+.chip-kuota.habis { border-color: var(--err); color: var(--err); }
+.chip-kuota.habis .titik { background: var(--err); }
+
+/* panel chat (kepala + komposer) */
+.panel { width: 100%; max-width: 440px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.panel .kepala { padding: 10px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.panel .kepala .t { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+.panel .kepala .t span:first-child { flex: 1; }
+.ringkas { display: flex; gap: 6px; flex-wrap: wrap; }
+.panel .badan { padding: 12px 14px; color: var(--soft); font-size: 13px; }
+.komposer { border-top: 1px solid var(--line); padding: 10px 14px; display: grid; gap: 8px; background: var(--panel2); }
+.komposer .kotak-tulis { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 8px 10px; color: var(--faint); }
+.komposer .alat { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.rinci { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rinci td { padding: 3px 0; border-top: 1px dashed var(--line); }
+.rinci td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* menu & dialog */
+.menu { width: 250px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.1); padding: 5px; }
+.menu button { display: flex; width: 100%; gap: 8px; align-items: center; text-align: left; padding: 6px 9px; border-radius: 7px; }
+.menu button:hover, .menu button.sorot { background: var(--hover); }
+.menu .sub-teks { margin-left: auto; font-size: 11.5px; color: var(--faint); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.dialog { width: 100%; max-width: 420px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 12px 32px rgba(0,0,0,.14); padding: 16px; display: grid; gap: 12px; }
+.dialog h3 { margin: 0; font-size: 15px; }
+.dialog .jalur { display: flex; gap: 8px; }
+.dialog .jalur code { flex: 1; min-width: 0; font: 12.5px ui-monospace, Consolas, monospace; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn { white-space: nowrap; padding: 6px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); font-weight: 600; }
+.btn.utama { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pilihan { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; }
+.pilihan input { margin-top: 3px; accent-color: var(--accent); }
+.pilihan small { display: block; color: var(--soft); }
+.aksi { display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<header class="atas">
+  <h1>🍄 Fungu · Biaya &amp; kuota (T-051) · Folder kerja dari kartu (T-069)</h1>
+  <button id="tema">Ganti tema</button>
+</header>
+
+<main>
+<!-- =============== T-051 · MONITOR =============== -->
+<section>
+  <h2>A · Biaya dan kuota <span class="mini">Monitor</span></h2>
+  <p class="sub">Dilihat sekilas, tidak untuk diatur. Angka kecil di kartu dan panel, satu chip kuota di pojok kanan atas kanvas yang membuka rincian.
+    Claude punya biaya (USD) dan kuota; <code>openai_compat</code> hanya punya token, jadi biaya tidak ditampilkan (bukan "$0").</p>
+  <div class="papan">
+
+    <div class="kotak">
+      <div class="label">Kartu di kanvas</div>
+      <div class="latar">
+        <div class="node" style="--c: var(--run)">
+          <div class="judul"><span>💬</span><span class="nama">Perbaiki login Olsera</span><span class="pill" style="background:var(--run)">Lagi jalan</span></div>
+          <div class="akhir">Membaca auth.ts…</div>
+          <div class="baris"><span class="mini uang">$0,42</span><span class="mini">12,4rb token</span></div>
+        </div>
+        <div class="node" style="--c: var(--idle)">
+          <div class="judul"><span>💬</span><span class="nama">Coba GLM 4.6</span><span class="pill" style="background:var(--idle)">Nunggu</span></div>
+          <div class="akhir">Selesai merapikan README</div>
+          <div class="baris"><span class="mini">38,1rb token</span><span class="mini">tanpa biaya</span></div>
+        </div>
+        <div class="node" style="--c: var(--accent)">
+          <div class="judul"><span>📁</span><span class="nama">Olsera POS</span></div>
+          <div class="akhir">6 chat</div>
+          <div class="baris"><span class="mini uang">Σ $3,10</span><span class="mini">hari ini $1,05</span></div>
+        </div>
+      </div>
+      <p class="catatan">Kartu chat: biaya sesi + token. Kartu grup: jumlah seluruh cabang di bawahnya (Σ). Chat tanpa biaya (provider tanpa harga) hanya menampilkan token.</p>
+    </div>
+
+    <div class="kotak">
+      <div class="label">Panel chat · kepala</div>
+      <div class="panel">
+        <div class="kepala">
+          <div class="t"><span>Perbaiki login Olsera</span><span class="pill mini">✕</span></div>
+          <div class="ringkas">
+            <span class="mini">Claude · sonnet</span>
+            <span class="mini uang">$0,42</span>
+            <span class="mini">12,4rb token</span>
+            <span class="mini">giliran ini $0,06</span>
+          </div>
+        </div>
+        <div class="badan">… riwayat pesan …</div>
+        <div class="komposer"><div class="kotak-tulis">Tulis pesan…</div></div>
+      </div>
+      <p class="catatan">Angka diperbarui tiap giliran selesai (event <code>hasil</code>), tidak berkedip tiap token.</p>
+    </div>
+
+    <div class="kotak">
+      <div class="label">Chip kuota · tiga keadaan</div>
+      <div class="latar">
+        <span class="chip-kuota"><span class="titik"></span>Kuota 5 jam · 38%</span>
+        <span class="chip-kuota hati"><span class="titik"></span>Kuota 5 jam · 86%</span>
+        <span class="chip-kuota habis"><span class="titik"></span>Kuota habis · reset 14.30</span>
+      </div>
+      <p class="catatan">Hijau &lt; 80%, kuning ≥ 80%, merah saat habis. Chip hilang kalau belum pernah ada event kuota (belum pakai Claude). Warna bukan satu-satunya tanda: angka selalu tampil.</p>
+    </div>
+
+    <div class="kotak">
+      <div class="label">Chip kuota dibuka · rincian</div>
+      <div class="latar">
+        <div class="kuota">
+          <header><span>Pemakaian</span><span class="mini">hari ini</span></header>
+          <div class="isi">
+            <div class="meter"><div class="atas-m"><span>Kuota Claude · 5 jam</span><b>86%</b></div><div class="batang"><i class="hati" style="width:86%"></i></div><div class="atas-m"><span>reset 14.30 (1 jam 12 menit lagi)</span></div></div>
+            <div class="meter"><div class="atas-m"><span>Kuota Claude · 7 hari</span><b>41%</b></div><div class="batang"><i style="width:41%"></i></div></div>
+            <table class="rinci">
+              <tr><td>Biaya Claude hari ini</td><td>$1,05</td></tr>
+              <tr><td>Biaya Claude 7 hari</td><td>$6,80</td></tr>
+              <tr><td>Token provider custom hari ini</td><td>92,3rb</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="catatan">Hanya baca. Tidak ada tombol aksi: kuota diatur di akun Claude, bukan di Fungu.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =============== T-069 · CONFIGURE =============== -->
+<section>
+  <h2>B · Folder kerja dari kartu <span class="mini">Configure</span></h2>
+  <p class="sub">Folder kerja bisa diatur di grup (diwarisi semua chat di bawahnya) atau di chat sendiri. Lewat menu ⋯ dan dialog kecil, bukan satu halaman pengaturan. Chat tanpa folder tetap bisa jalan di Claude; <code>openai_compat</code> butuh folder (K-20), jadi diberi peringatan.</p>
+  <div class="papan">
+
+    <div class="kotak">
+      <div class="label">Kartu · tiga keadaan folder</div>
+      <div class="latar">
+        <div class="node" style="--c: var(--accent)">
+          <div class="judul"><span>📁</span><span class="nama">Olsera POS</span><button class="more">⋯</button></div>
+          <div class="baris"><span class="mini">📂 D:\Dev\olsera-pos</span></div>
+        </div>
+        <div class="node" style="--c: var(--run)">
+          <div class="judul"><span>💬</span><span class="nama">Perbaiki login</span><span class="pill" style="background:var(--run)">Lagi jalan</span></div>
+          <div class="baris"><span class="mini warisan" title="Diwarisi dari grup Olsera POS">📂 olsera-pos · dari grup</span></div>
+        </div>
+        <div class="node" style="--c: var(--idle)">
+          <div class="judul"><span>💬</span><span class="nama">Coba GLM 4.6</span><span class="pill" style="background:var(--idle)">Nunggu</span></div>
+          <div class="baris"><span class="mini kosong">⚠ Belum ada folder</span></div>
+        </div>
+      </div>
+      <p class="catatan">Folder sendiri: chip penuh. Diwarisi: chip putus-putus dan miring, berisi nama folder + asalnya. Kosong: chip kuning, hanya untuk chat <code>openai_compat</code>; chat Claude tanpa folder tidak diberi peringatan. Klik chip membuka dialog.</p>
+    </div>
+
+    <div class="kotak">
+      <div class="label">Menu ⋯ pada kartu chat</div>
+      <div class="latar">
+        <div class="menu">
+          <button>✏️ Ganti nama <span class="sub-teks">F2</span></button>
+          <button class="sorot">📂 Atur folder kerja… <span class="sub-teks">olsera-pos</span></button>
+          <button>⭯ Kembalikan posisi</button>
+          <button>➜ Pindahkan ke…</button>
+          <hr>
+          <button>🗄 Arsipkan <span class="sub-teks">Del</span></button>
+        </div>
+      </div>
+      <p class="catatan">Satu baris baru di menu yang sudah ada. Sisa teks kecil di kanan menunjukkan folder yang berlaku sekarang.</p>
+    </div>
+
+    <div class="kotak">
+      <div class="label">Dialog · chat yang mewarisi dari grup</div>
+      <div class="latar">
+        <div class="dialog">
+          <h3>Folder kerja · Perbaiki login</h3>
+          <label class="pilihan"><input type="radio" name="a" checked><span>Ikut grup <b>Olsera POS</b><small>D:\Dev\olsera-pos</small></span></label>
+          <label class="pilihan"><input type="radio" name="a"><span>Folder khusus chat ini
+            <small>Pilih folder sendiri, menimpa folder grup.</small></span></label>
+          <div class="jalur"><code>belum dipilih</code><button class="btn">Pilih folder…</button></div>
+          <div class="aksi"><button class="btn">Batal</button><button class="btn utama">Simpan</button></div>
+        </div>
+      </div>
+      <p class="catatan">Dialog Windows <code>folder:pilih</code> yang sama dengan panel chat. Untuk grup, pilihan pertama berbunyi "Tanpa folder" dan "Ikut grup induk" bila ada.</p>
+    </div>
+
+    <div class="kotak">
+      <div class="label">Dialog · folder sudah dipilih</div>
+      <div class="latar">
+        <div class="dialog">
+          <h3>Folder kerja · Olsera POS</h3>
+          <div class="jalur"><code>D:\Dev\olsera-pos</code><button class="btn">Ganti…</button></div>
+          <p class="catatan" style="margin:0">Dipakai oleh 6 chat di grup ini yang tidak punya folder sendiri.</p>
+          <div class="aksi"><button class="btn">Hapus pengaturan</button><span style="flex:1"></span><button class="btn">Batal</button><button class="btn utama">Simpan</button></div>
+        </div>
+      </div>
+      <p class="catatan">Folder yang sudah hilang dari disk ditandai merah di chip, dengan teks "Folder tidak ditemukan".</p>
+    </div>
+  </div>
+</section>
+</main>
+<script>
+document.getElementById('tema').addEventListener('click', () => {
+  const r = document.documentElement;
+  r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark';
+});
+</script>
+</body>
+</html>

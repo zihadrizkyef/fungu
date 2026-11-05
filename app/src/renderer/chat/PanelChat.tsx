@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { JSX } from 'react'
-import type { EventChat, Node, ProviderTampil, Sesi } from '@shared/tipe'
+import type { EventChat, Node, PemakaianNode, ProviderTampil, Sesi } from '@shared/tipe'
+import { formatToken, formatUsd } from '../kanvas/pemakaian'
 import { Gelembung } from './Gelembung'
 import { bolehKirim, namaFolder, rapikanModel, sumberAwal, type Sumber } from './komposer'
 import { susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
@@ -10,6 +11,8 @@ interface Props {
   node: Node
   /** Jalur grup di atas chat ini, mis. "🧠 Second Brain › 🏢 Kerjaan Kantor". */
   jalur: string
+  /** Biaya dan token chat ini (T-051); null bila belum ada pemakaian. */
+  pemakaian: PemakaianNode | null
   onTutup: () => void
 }
 
@@ -22,7 +25,7 @@ const LABEL_STATUS: Record<Sesi['status'], string> = {
 }
 
 /** Panel chat satu node: riwayat pesan, cara mikir, kartu tool, diff, dan teks bertahap. */
-export function PanelChat({ node, jalur, onTutup }: Props): JSX.Element {
+export function PanelChat({ node, jalur, pemakaian, onTutup }: Props): JSX.Element {
   const [events, setEvents] = useState<EventChat[]>([])
   const [delta, setDelta] = useState<ItemChat[]>([])
   const [sesi, setSesi] = useState<Sesi | null>(null)
@@ -216,6 +219,26 @@ export function PanelChat({ node, jalur, onTutup }: Props): JSX.Element {
           </button>
         </div>
         {jalur !== '' && <div className="chat-jalur">{jalur}</div>}
+        {pemakaian !== null && (
+          <div className="chat-ringkas">
+            {pemakaian.biaya > 0 && (
+              <span className="chat-chip" title="Biaya chat ini">
+                {formatUsd(pemakaian.biaya)}
+              </span>
+            )}
+            <span className="chat-chip">{formatToken(pemakaian.token)} token</span>
+            {pemakaian.biaya > 0 && pemakaian.biayaTerakhir > 0 && (
+              <span className="chat-chip" title="Biaya giliran terakhir">
+                terakhir {formatUsd(pemakaian.biayaTerakhir)}
+              </span>
+            )}
+            {pemakaian.biaya === 0 && (
+              <span className="chat-chip" title="Provider ini tidak melaporkan harga">
+                tanpa biaya
+              </span>
+            )}
+          </div>
+        )}
       </header>
 
       <div className="chat-aliran" ref={aliran}>

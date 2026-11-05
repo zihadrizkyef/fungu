@@ -6,6 +6,7 @@ export type AksiMenu =
   | 'tambah-grup'
   | 'ganti-nama'
   | 'pindah'
+  | 'atur-folder'
   | 'bintang'
   | 'reset-posisi'
   | 'arsip'
@@ -16,12 +17,14 @@ interface Props {
   /** Titik layar tempat menu dibuka (tombol ⋯ atau klik kanan). */
   x: number
   y: number
+  /** Nama folder kerja yang berlaku sekarang (teks kecil di menu); kosong = belum ada. */
+  folderSekarang?: string | null
   onPilih: (aksi: AksiMenu) => void
   onTutup: () => void
 }
 
 /** Menu aksi satu node: dibuka dari tombol ⋯ atau klik kanan, bisa dioperasikan dengan panah. */
-export function MenuNode({ node, x, y, onPilih, onTutup }: Props): JSX.Element {
+export function MenuNode({ node, x, y, folderSekarang, onPilih, onTutup }: Props): JSX.Element {
   const el = useRef<HTMLDivElement>(null)
   const [posisi, setPosisi] = useState({ x, y })
   const grup = node.jenis === 'grup'
@@ -65,7 +68,8 @@ export function MenuNode({ node, x, y, onPilih, onTutup }: Props): JSX.Element {
     label: string,
     pintas?: string,
     bahaya = false,
-    nonaktif = false
+    nonaktif = false,
+    catatan?: string | null
   ): JSX.Element => (
     <button
       type="button"
@@ -76,6 +80,7 @@ export function MenuNode({ node, x, y, onPilih, onTutup }: Props): JSX.Element {
     >
       <span className="kiri">{ikon}</span>
       {label}
+      {catatan && <small className="catatan">{catatan}</small>}
       {pintas && <kbd>{pintas}</kbd>}
     </button>
   )
@@ -97,6 +102,7 @@ export function MenuNode({ node, x, y, onPilih, onTutup }: Props): JSX.Element {
         </>
       )}
       {butir('ganti-nama', '✎', 'Ganti nama', 'F2')}
+      {butir('atur-folder', '📂', 'Atur folder kerja…', undefined, false, false, folderSekarang)}
       {butir('pindah', '↪', 'Pindahkan ke…')}
       {butir('bintang', '★', node.bintang ? 'Lepas bintang' : 'Bintangi (fokus hari ini)')}
       {butir(

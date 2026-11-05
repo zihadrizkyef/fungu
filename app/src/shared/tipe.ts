@@ -219,6 +219,73 @@ export interface PermintaanKirim {
   batas?: number
 }
 
+/** Permintaan pencarian cepat (Ctrl K, T-052). Teks kosong = chat yang belum beres. */
+export interface PermintaanCari {
+  teks: string
+  /** Jumlah hasil paling banyak; bawaan 8. */
+  batas?: number
+}
+
+/** Satu hasil pencarian: grup atau chat, termasuk yang diarsip. */
+export interface HasilCari {
+  node_id: number
+  jenis: JenisNode
+  nama: string
+  /** Status sesi; null untuk grup dan chat tanpa sesi. */
+  status: StatusChat | null
+  diarsip: string | null
+  /** Nama grup di atas node ini, dipisah " › "; kosong kalau di akar. */
+  jalur: string
+  /** Di mana teks ditemukan. */
+  cocok: 'nama' | 'ringkasan' | 'isi' | 'baru'
+  /** Potongan teks di sekitar kecocokan (ringkasan atau isi chat); null untuk kecocokan nama. */
+  cuplikan: string | null
+}
+
+export interface JawabanCari {
+  hasil: HasilCari[]
+  /** Jumlah seluruh yang cocok (bisa lebih banyak dari `hasil`). */
+  cocok: number
+  /** Jumlah chat di seluruh pohon, termasuk arsip. */
+  total_chat: number
+}
+
+/** Pemakaian satu chat (T-051). `biaya` 0 = provider tanpa harga, hanya token yang diketahui. */
+export interface PemakaianNode {
+  biaya: number
+  token: number
+  biayaHariIni: number
+  /** Biaya giliran terakhir. */
+  biayaTerakhir: number
+}
+
+/** Satu jendela kuota Claude, mis. 5 jam atau 7 hari. */
+export interface JendelaKuota {
+  /** 0–100. */
+  persen: number
+  /** Kapan jendela ini dihitung ulang (ISO); null bila tidak diketahui. */
+  reset: string | null
+}
+
+/** Kuota langganan Claude dari event `rate_limit_event` terakhir. */
+export interface KuotaClaude {
+  /** `allowed`, `allowed_warning`, atau `rejected` (habis). */
+  status: string
+  limaJam: JendelaKuota | null
+  tujuhHari: JendelaKuota | null
+  /** Waktu event kuota ini diterima (ISO). */
+  diperbarui: string
+}
+
+/** Semua angka pemakaian untuk kanvas, panel chat, dan chip kuota. */
+export interface RingkasPemakaian {
+  /** Kunci = id node chat. */
+  perNode: Record<number, PemakaianNode>
+  hariIni: { biayaClaude: number; tokenCustom: number }
+  tujuhHari: { biayaClaude: number }
+  kuota: KuotaClaude | null
+}
+
 /** Event yang disiarkan main ke panel chat selagi agent bekerja. */
 export interface EventBaru {
   node_id: number

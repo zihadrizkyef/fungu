@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import type { EventChat } from '@shared/tipe'
 import { tambahEvent } from '../../db/event-repo'
+import { catatPemakaian } from '../../db/pemakaian-repo'
 import { ubahSesi } from '../../db/sesi-repo'
 import {
   bunuhPohonAsli,
@@ -10,6 +11,7 @@ import {
 } from '../claude/adapter'
 import { PemecahBaris, type EventClaude } from '../claude/parser'
 import { umumkanEvent } from '../arus-event'
+import { pemakaianCommandcode } from '../pemakaian'
 import { terapkanStatus } from '../perubahan-status'
 import { galatBelumLogin, parseBarisCommandcode, pesanGalat } from './parser'
 import { cariCommandcode } from './perintah'
@@ -150,6 +152,8 @@ export class AdapterCommandcode {
     const tersimpan = this.simpan(event.jenis, JSON.stringify(event.mentah))
     if (event.sessionId) ubahSesi(this.opsi.nodeId, { engine_session_id: event.sessionId })
     if (event.model) ubahSesi(this.opsi.nodeId, { model: event.model })
+    const pakai = pemakaianCommandcode(event.mentah)
+    if (pakai) catatPemakaian(this.opsi.nodeId, { sumber: 'cli_commandcode', ...pakai })
     terapkanStatus(this.opsi.nodeId, { tipe: 'event', event })
     this.opsi.onEvent?.(event, tersimpan)
   }

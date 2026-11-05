@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process'
 import type { EventChat } from '@shared/tipe'
 import { tambahEvent } from '../../db/event-repo'
-import { tambahBiaya, ubahSesi } from '../../db/sesi-repo'
+import { catatPemakaian } from '../../db/pemakaian-repo'
+import { ubahSesi } from '../../db/sesi-repo'
 import {
   bunuhPohonAsli,
   type FungsiBunuh,
@@ -10,9 +11,10 @@ import {
 } from '../claude/adapter'
 import { PemecahBaris, type EventClaude } from '../claude/parser'
 import { umumkanEvent } from '../arus-event'
+import { pemakaianOpencode } from '../pemakaian'
 import { terapkanStatus } from '../perubahan-status'
 import { cariOpencode } from './perintah'
-import { biayaLangkah, parseBarisOpencode } from './parser'
+import { parseBarisOpencode } from './parser'
 
 const spawnAsli: FungsiSpawn = (perintah, args, opsi) =>
   spawn(perintah, args, { cwd: opsi.cwd, stdio: 'pipe', windowsHide: true })
@@ -134,8 +136,8 @@ export class AdapterOpencode {
     const { event } = hasil
     const tersimpan = this.simpan(event.jenis, JSON.stringify(event.mentah))
     if (event.sessionId) ubahSesi(this.opsi.nodeId, { engine_session_id: event.sessionId })
-    const biaya = biayaLangkah(event.mentah)
-    if (biaya > 0) tambahBiaya(this.opsi.nodeId, biaya)
+    const pakai = pemakaianOpencode(event.mentah)
+    if (pakai) catatPemakaian(this.opsi.nodeId, { sumber: 'cli_opencode', ...pakai })
     terapkanStatus(this.opsi.nodeId, { tipe: 'event', event })
     this.opsi.onEvent?.(event, tersimpan)
   }

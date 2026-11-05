@@ -91,7 +91,7 @@ Diverifikasi di mesin dev: `claude 2.1.314` (Claude Code). Tiga hal yang tadinya
 - Jenis `event.jenis`: `sistem`, `stream`, `teks`, `thinking`, `tool_use`, `tool_result`, `pesan_user`, `hasil`, `kuota`, `error`, `lain`. Satu baris `assistant` = satu event (jenis `tool_use` bila ada blok tool, lalu `teks`, lalu `thinking`); `isi` selalu objek mentah utuh.
 - Delta `stream_event` **tidak disimpan** (ribuan baris per jawaban); `onEvent` tetap menerimanya untuk teks bertahap di UI. Nyalakan dengan `simpanStream`.
 - Baris rusak, kode keluar bukan 0, dan gagal spawn disimpan sebagai event `error`.
-- Adapter mengisi `sesi.engine_session_id`, `sesi.model`, dan `sesi.status` (lewat `agent/perubahan-status.ts`, aturan di K-19). Biaya adalah T-051.
+- Adapter mengisi `sesi.engine_session_id`, `sesi.model`, dan `sesi.status` (lewat `agent/perubahan-status.ts`, aturan di K-19). Biaya dan token dicatat per giliran ke tabel `pemakaian` (K-27).
 - `--resume`: `susunArgumen({ lanjutDari })` menambah `--resume <engine_session_id>`. `AdapterClaude.hentikan()` membunuh pohon proses (Windows: `taskkill /pid N /T /F`), mencatat event `sistem` `dihentikan_user`, dan melaporkan keluar tanpa kode paksa sehingga status jadi `nunggu`, bukan `kendala`.
 - `agent/pengelola-sesi.ts` (`PengelolaSesi`): satu proses aktif per chat. `kirim(nodeId, isi)` memakai proses hidup, atau men-spawn baru dengan `--resume` bila `sesi.engine_session_id` sudah ada. `hentikan(nodeId)` dan `hentikanSemua()`.
 
@@ -151,6 +151,7 @@ Sumber kebenaran: [`app/src/main/db/schema.sql`](../app/src/main/db/schema.sql).
 - **`sesi`**: satu baris per node chat. Isinya `provider_id`, `model`, `status`, `mode_izin`, `engine_session_id`, `worktree`, `ringkasan` (baris terakhir di kartu), dan `biaya_usd`.
 - **`event`**: semua kejadian di satu chat. Kolomnya `jenis`, `isi` (JSON mentah), dan `parent_tool_id` (untuk subagent).
 - **`provider`**: kolomnya `jenis`, `base_url`, `model_default`, dan `ref_kunci`.
+- **`pemakaian`** (skema v4, K-27): satu baris per giliran agent selesai (opencode: per langkah) berisi `node_id`, `sumber` (jenis provider), `biaya_usd`, `token`, dan `waktu`. Sumber angka kartu, kepala panel chat, dan chip kuota. `sesi.biaya_usd` tetap jadi total biaya per chat. Kuota tidak punya tabel: dibaca dari event `kuota` terbaru.
 
 Aturan pohon dijaga oleh trigger SQLite (sudah dites):
 - Induk harus grup.

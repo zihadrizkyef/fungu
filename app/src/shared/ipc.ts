@@ -2,15 +2,18 @@ import type {
   EventBaru,
   EventChat,
   HalamanDaftarChat,
+  JawabanCari,
   Node,
   NodeBaru,
   NodeUbah,
+  PermintaanCari,
   PermintaanDaftarChat,
   PermintaanEvent,
   PermintaanKirim,
   ProviderBaru,
   ProviderTampil,
   ProviderUbah,
+  RingkasPemakaian,
   Sesi,
   SesiUbah,
   StatusChat
@@ -28,6 +31,8 @@ export const KANAL = {
   nodeHapus: 'node:hapus',
   nodeStatusGrup: 'node:status-grup',
   nodeDaftarChat: 'node:daftar-chat',
+  /** renderer → main: pencarian cepat Ctrl K (T-052). */
+  nodeCari: 'node:cari',
   sesiAmbil: 'sesi:ambil',
   sesiDaftar: 'sesi:daftar',
   sesiStatus: 'sesi:status',
@@ -40,6 +45,8 @@ export const KANAL = {
   izinJawab: 'izin:jawab',
   /** renderer → main: buka dialog pilih folder kerja (T-041). */
   folderPilih: 'folder:pilih',
+  /** renderer → main: cek folder mana yang masih ada di disk (T-069). */
+  folderAda: 'folder:ada',
   eventDaftar: 'event:daftar',
   /** main → renderer: satu event baru untuk panel chat. */
   eventBaru: 'event:baru',
@@ -50,7 +57,9 @@ export const KANAL = {
   providerDaftar: 'provider:daftar',
   providerBuat: 'provider:buat',
   providerUbah: 'provider:ubah',
-  providerHapus: 'provider:hapus'
+  providerHapus: 'provider:hapus',
+  /** renderer → main: ringkasan biaya, token, dan kuota (T-051). */
+  pemakaianRingkas: 'pemakaian:ringkas'
 } as const
 
 /** Jembatan `window.fungu` yang dipasang preload. */
@@ -69,6 +78,7 @@ export interface ApiFungu {
     hapus(id: number): Promise<void>
     statusGrup(id: number): Promise<Partial<Record<StatusChat, number>>>
     daftarChat(minta: PermintaanDaftarChat): Promise<HalamanDaftarChat>
+    cari(minta: PermintaanCari): Promise<JawabanCari>
   }
   sesi: {
     ambil(nodeId: number): Promise<Sesi | null>
@@ -85,6 +95,8 @@ export interface ApiFungu {
   folder: {
     /** Buka dialog Windows; `null` bila user membatalkan. */
     pilih(): Promise<string | null>
+    /** Dari daftar path, kembalikan yang masih berupa folder di disk. */
+    ada(paths: string[]): Promise<string[]>
   }
   event: {
     daftar(minta: PermintaanEvent): Promise<EventChat[]>
@@ -96,6 +108,9 @@ export interface ApiFungu {
     dengarkanBuka(fn: (nodeId: number) => void): () => void
     /** Laporkan chat yang sedang terbuka supaya notifikasi untuk chat itu tidak muncul. */
     laporkanTerbuka(nodeId: number | null): void
+  }
+  pemakaian: {
+    ringkas(): Promise<RingkasPemakaian>
   }
   provider: {
     daftar(): Promise<ProviderTampil[]>
