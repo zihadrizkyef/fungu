@@ -29,7 +29,7 @@ Format tiap entri:
 
 **Keputusan baru:** –
 
-**Belum selesai / lanjut dari:** sudah diuji ujung-ke-ujung dengan gateway sungguhan: `ujiProvider` (kode yang sama dengan tombol Tes, env yang sama dengan chat) ke Databyte lane `/anthropic` + `MiniMax-M3` → `siap`, berkas uji terbaca lewat tool `Read`, ~20 detik. 446 test, typecheck, lint, build bersih. Yang **belum**: tampilan tombol/kotak hasil belum dilihat di jendela nyata; chat sungguhan lewat provider `cli_claude_custom` dari panel chat belum dicoba (butuh provider custom disimpan dulu di ⚙️ Sumber AI).
+**Belum selesai / lanjut dari:** sudah diuji ujung-ke-ujung dengan gateway sungguhan: `ujiProvider` (kode yang sama dengan tombol Tes, env yang sama dengan chat) ke Databyte lane `/anthropic` + `MiniMax-M3` → `siap`, berkas uji terbaca lewat tool `Read`, ~20 detik. Migrasi v6 juga dicoba pada **salinan database asli** user (v5 → v6, semua baris provider/model/sesi/event utuh, `foreign_key_check` bersih). 446 test, typecheck, lint, build bersih. Yang **belum**: tampilan tombol/kotak hasil belum dilihat di jendela nyata; chat sungguhan lewat provider `cli_claude_custom` dari panel chat belum dicoba (butuh provider custom disimpan dulu di ⚙️ Sumber AI).
 
 **Catatan untuk sesi berikutnya:** `app/package.json` + `package-lock.json` sedang diubah sesi lain (`react-markdown`, T-077), jangan ikut di-commit. Model yang dipakai provider custom = `sesi.model`; kalau kosong, model pertama provider — jadi tambahkan model di ⚙️ Sumber AI sebelum chat pertama. Uji alat butuh ±20 detik per provider (bukan macet).
 
