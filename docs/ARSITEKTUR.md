@@ -55,6 +55,7 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 | `event:baru` | **main → renderer**: satu event baru untuk panel chat, termasuk delta teks yang tidak disimpan |
 | `chat:buka`, `chat:dibuka` | **main → renderer** buka chat (klik notifikasi); **renderer → main** lapor chat yang sedang terbuka (K-23) |
 | `provider:daftar`, `provider:buat`, `provider:ubah`, `provider:hapus` | kelola sumber AI. Kunci API tidak pernah dikirim ke renderer; UI hanya menerima `ada_kunci` (K-24) |
+| `provider:tes` | uji provider custom lewat Claude CLI: satu permintaan yang wajib memakai alat `Read`, hasilnya `siap` / `alat_dibuang` / `gagal` (T-076) |
 
 - **Semua argumen dicek di main** (`app/src/main/ipc/validasi.ts`): renderer dianggap tidak dipercaya. Nilai asing ditolak dengan pesan Bahasa Indonesia, bukan diteruskan ke SQL.
 - Handler hanya membaca kolom yang memang boleh diubah UI; kolom lain diabaikan.
@@ -219,6 +220,16 @@ Env dipasang **per proses** (`spawn` diberi `env` sendiri), jangan diwariskan ke
 - `--effort` hanya diteruskan kalau levelnya dikenal CLI (`low`, `medium`, `high`, `xhigh`, `max`). Level lain milik gateway (mis. `on`/`off`) diabaikan, karena CLI menolak seluruh perintah kalau levelnya asing.
 - `provider.jenis` mengenal `cli_claude_custom` sejak **skema v6**. CHECK di SQLite tidak bisa diubah, jadi migrasi v6 membangun ulang tabel `provider` dengan `PRAGMA foreign_keys = OFF` (kalau FK menyala, `DROP TABLE` akan menghapus `provider_model` lewat CASCADE).
 - Layar ⚙️ Sumber AI: provider custom baru memilih **jalur** dulu (Lewat Claude CLI / Langsung OpenAI-compatible); setelah tersimpan, jalurnya tidak bisa diganti.
+
+**Tes alat (T-076).** `app/src/main/agent/claude/uji-provider.ts` menguji satu provider tanpa harus memulai chat: berkas berisi token acak ditulis di folder sementara, lalu `claude -p "…" --allowedTools Read --output-format json` dijalankan dengan env provider yang sama seperti chat. Putusan:
+
+| Hasil | Arti |
+|---|---|
+| `siap` | token ada di jawaban → `tools` diteruskan, provider layak dipakai |
+| `alat_dibuang` | model menjawab tapi berkas uji tidak terbaca → lane itu membuang `tools`; pakai `openai_compat` atau lane lain |
+| `gagal` | CLI keluar bukan nol, `is_error`, atau keluarannya tak dikenali (kunci salah, model tidak ada, dst.) |
+
+Kuncinya dibaca di main dari `rahasia.bin`; renderer tidak pernah menerimanya. Satu uji butuh ±20 detik (satu giliran CLI sungguhan), batas waktunya 150 detik.
 
 
 ### opencode

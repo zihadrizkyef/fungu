@@ -78,7 +78,8 @@ const api: ApiFungu = {
     daftar: () => ipcRenderer.invoke(KANAL.providerDaftar),
     buat: (data) => ipcRenderer.invoke(KANAL.providerBuat, data),
     ubah: (id, ubah) => ipcRenderer.invoke(KANAL.providerUbah, id, ubah),
-    hapus: (id) => ipcRenderer.invoke(KANAL.providerHapus, id)
+    hapus: (id) => ipcRenderer.invoke(KANAL.providerHapus, id),
+    tes: (id) => ipcRenderer.invoke(KANAL.providerTes, id)
   }
 }
 

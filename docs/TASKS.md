@@ -17,6 +17,7 @@
 
 | ID | Task | Status | Area | Dikerjakan | Catatan |
 |---|---|---|---|---|---|
+| T-077 | Panel chat merender jawaban AI sebagai Markdown (tebal, kode, daftar, judul, tabel, tautan) | doing | app/src/renderer/chat/, design/acuan/ | S-2026-11-05-zcode-markdown · 2026-11-05 | – |
 
 
 ---
@@ -96,7 +97,7 @@
 | T-043 | Adapter commandcode | done | T-008, T-030 | app/src/main/agent/commandcode/ | S-2026-11-04-claude-commandcode · 2026-11-04 | `commandcode/parser.ts` (murni) + `adapter.ts` (`AdapterCommandcode`, satu proses per giliran, pesan lewat stdin karena `--` tidak didukung CLI, `--session` untuk lanjut) + `perintah.ts` (shim `.cmd` → `node` + `index.mjs`). Belum login → event `belum_login` berpesan jelas + status `kendala`. 17 test baru (fixture + proses palsu). Batas verifikasi: hanya jalur belum-login yang direkam dari CLI asli; `text_delta`, tool, `result` sukses belum diverifikasi (butuh login). Belum dipasang ke pengelola/IPC |
 
 | T-075 | Jalur `cli_claude_custom`: provider custom dijalankan lewat Claude CLI dengan env dari provider (base URL lane Anthropic, kunci, model, konteks) | done | T-063, T-040 | app/src/main/agent/, app/src/main/db/, app/src/main/ipc/, app/src/renderer/pengaturan/, app/src/shared/ | S-2026-11-05-zcode-customcli · 2026-11-05 | Jenis provider baru `cli_claude_custom` (skema v6, migrasi membangun ulang `provider` dengan FK dimatikan). `agent/claude/env-custom.ts` (murni, 4 test): base URL tanpa `/v1`, semua model diarahkan ke model pilihan, kredensial langganan dibuang dari env induk (K-03). `AdapterClaude` menerima `env` + `sumber`; pabrik butuh base URL, model, dan kunci (kurang → `kendala` berpesan jelas). `--effort` disaring ke level yang dikenal CLI. Pengaturan: pilih jalur "Lewat Claude CLI" / "Langsung", label base URL lane Anthropic. `pemakaian` mencatat token provider custom. 437 test |
-| T-076 | Tombol "Tes" di pengaturan provider custom: kirim satu permintaan berisi alat, laporkan bila gateway membuang `tools` | todo | T-075 | app/src/main/agent/, app/src/renderer/pengaturan/ | – | – |
+| T-076 | Tombol "Tes" di pengaturan provider custom: kirim satu permintaan berisi alat, laporkan bila gateway membuang `tools` | done | T-075 | app/src/main/agent/, app/src/renderer/pengaturan/ | S-2026-11-05-zcode-customcli · 2026-11-05 | `agent/claude/uji-provider.ts`: `ujiProvider()` menulis berkas berisi token acak di folder sementara, menjalankan `claude -p … --allowedTools Read --output-format json` dengan env provider yang sama seperti chat, lalu memutuskan `siap` / `alat_dibuang` / `gagal`. Kanal `provider:tes` (main memakai pengaturan **tersimpan**, kunci dibaca dari `rahasia.bin`) + tombol "Tes alat" dan kotak hasil di ⚙️ Sumber AI. 9 test baru (446 total). **Uji nyata**: gateway Databyte lane `/anthropic` + `MiniMax-M3` → `siap`, berkas terbaca lewat tool Read (~20 detik) |
 
 ## M5 · Kenyamanan
 

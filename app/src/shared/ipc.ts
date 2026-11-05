@@ -2,6 +2,7 @@ import type {
   EventBaru,
   EventChat,
   HalamanDaftarChat,
+  HasilUjiProvider,
   JawabanCari,
   Node,
   NodeBaru,
@@ -60,6 +61,8 @@ export const KANAL = {
   providerBuat: 'provider:buat',
   providerUbah: 'provider:ubah',
   providerHapus: 'provider:hapus',
+  /** renderer → main: uji provider custom lewat Claude CLI dengan satu permintaan berisi alat (T-076). */
+  providerTes: 'provider:tes',
   /** renderer → main: ringkasan biaya, token, dan kuota (T-051). */
   pemakaianRingkas: 'pemakaian:ringkas'
 } as const
@@ -120,5 +123,7 @@ export interface ApiFungu {
     buat(data: ProviderBaru): Promise<ProviderTampil>
     ubah(id: number, ubah: ProviderUbah): Promise<ProviderTampil>
     hapus(id: number): Promise<void>
+    /** Uji provider custom lewat Claude CLI: apakah gateway meneruskan `tools` (T-076). */
+    tes(id: number): Promise<HasilUjiProvider>
   }
 }

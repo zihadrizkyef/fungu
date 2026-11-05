@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type JSX } from 'react'
-import type { JenisProvider, ProviderTampil } from '@shared/tipe'
+import type { HasilUjiProvider, JenisProvider, ProviderTampil } from '@shared/tipe'
 import { labelModel, susunModel, tampilLevelEffort, tampilToken } from './aturan'
 import './pengaturan.css'
 
@@ -59,6 +59,10 @@ interface DrafProvider {
   aktif: boolean
   model: BarisModelUI[]
   sibuk: boolean
+  /** Hasil tombol "Tes" terakhir (T-076); null = belum dites. */
+  uji: HasilUjiProvider | null
+  /** Uji sedang berjalan: satu permintaan sungguhan ke gateway bisa lama. */
+  menguji: boolean
 }
 
 let nomor = 0
@@ -82,7 +86,9 @@ function dariProvider(p: ProviderTampil): DrafProvider {
       keluaran: tampilToken(m.keluaran),
       effort: tampilLevelEffort(m.effort)
     })),
-    sibuk: false
+    sibuk: false,
+    uji: null,
+    menguji: false
   }
 }
 
@@ -97,7 +103,9 @@ const drafKosong = (): DrafProvider => ({
   ada_kunci: false,
   aktif: true,
   model: [{ kunciId: idBaru(), nama: '', konteks: '', keluaran: '', effort: '' }],
-  sibuk: false
+  sibuk: false,
+  uji: null,
+  menguji: false
 })
 
 /** Pesan galat dari main sudah berbahasa Indonesia; buang bungkus IPC-nya. */
@@ -270,6 +278,28 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
       } catch (err) {
         setGalat(pesanGalat(err))
         ubah(p.kunciId, { sibuk: false })
+      }
+    },
+    [ubah]
+  )
+
+  /** Uji provider custom lewat Claude CLI (T-076). Selalu memakai pengaturan yang tersimpan. */
+  const tes = useCallback(
+    async (p: DrafProvider): Promise<void> => {
+      if (p.id === null) return
+      setGalat(null)
+      setPesan(null)
+      ubah(p.kunciId, { menguji: true, uji: null })
+      try {
+        const hasil = await window.fungu.provider.tes(p.id)
+        setDaftar(
+          (lama) =>
+            lama &&
+            lama.map((x) => (x.kunciId === p.kunciId ? { ...x, uji: hasil, menguji: false } : x))
+        )
+      } catch (err) {
+        setGalat(pesanGalat(err))
+        ubah(p.kunciId, { menguji: false })
       }
     },
     [ubah]
@@ -476,6 +506,42 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
       <button type="button" className="set-tambah" onClick={() => tambahModel(p.kunciId)}>
         ＋ Tambah model
       </button>
+      {p.jenis === 'cli_claude_custom' && (
+        <div className="set-uji">
+          <div className="set-sub-model">
+            <b>Tes alat</b>
+            <span>satu permintaan yang wajib membaca berkas lewat tool Read</span>
+          </div>
+          <p className="set-catatan-kunci">
+            Memakai pengaturan yang tersimpan, jadi simpan dulu kalau baru mengubah kunci. Gateway
+            yang membuang <code>tools</code> akan menjawab tanpa pernah membuka berkas uji.
+          </p>
+          <div className="set-aksi">
+            <button
+              type="button"
+              className="set-tombol"
+              disabled={p.id === null || p.menguji}
+              title={p.id === null ? 'Simpan provider dulu' : 'Kirim satu permintaan ke gateway'}
+              onClick={() => void tes(p)}
+            >
+              {p.menguji ? 'Menguji… (bisa 1 menit)' : 'Tes alat'}
+            </button>
+          </div>
+          {p.uji && (
+            <div className={`set-hasil-uji ${p.uji.status}`}>
+              <b>
+                {p.uji.status === 'siap'
+                  ? '✅ Alat diteruskan'
+                  : p.uji.status === 'alat_dibuang'
+                    ? '⚠️ Tools dibuang gateway'
+                    : '✖️ Uji gagal'}
+              </b>
+              <span>{p.uji.pesan}</span>
+              {p.uji.jawaban && <i>“{p.uji.jawaban}”</i>}
+            </div>
+          )}
+        </div>
+      )}
       <div className="set-aksi">
         <button
           type="button"

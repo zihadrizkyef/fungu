@@ -176,6 +176,16 @@ export interface ProviderTampil extends Provider {
   model: ModelProvider[]
 }
 
+/** Hasil tombol "Tes" pada provider custom lewat Claude CLI (T-076, K-31). */
+export interface HasilUjiProvider {
+  /** `siap` = alat diteruskan, `alat_dibuang` = gateway membuang `tools`, `gagal` = CLI bermasalah. */
+  status: 'siap' | 'alat_dibuang' | 'gagal'
+  /** Satu-dua kalimat untuk ditampilkan apa adanya di layar pengaturan. */
+  pesan: string
+  /** Jawaban model (dipotong); membantu melihat apa yang sebenarnya dijawab gateway. */
+  jawaban: string | null
+}
+
 /** Tab panel "Semua chat di grup" (K-16). */
 export type TabDaftarChat = 'aktif' | 'beres' | 'arsip'
 

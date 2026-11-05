@@ -318,6 +318,50 @@
   background: color-mix(in srgb, var(--accent) 10%, var(--panel2));
 }
 
+/* Hasil "Tes alat" provider custom (T-076). */
+.set-uji {
+  display: grid;
+  gap: 7px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+}
+
+.set-hasil-uji {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--panel2);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.set-hasil-uji b {
+  font-size: 12px;
+}
+
+.set-hasil-uji span {
+  color: var(--soft);
+}
+
+.set-hasil-uji i {
+  color: var(--faint);
+  font-style: normal;
+  word-break: break-word;
+}
+
+.set-hasil-uji.siap {
+  background: color-mix(in srgb, var(--run) 12%, var(--panel2));
+}
+
+.set-hasil-uji.alat_dibuang {
+  background: color-mix(in srgb, var(--ask) 14%, var(--panel2));
+}
+
+.set-hasil-uji.gagal {
+  background: color-mix(in srgb, var(--err) 12%, var(--panel2));
+}
+
 .set-kunci {
   display: flex;
   gap: 8px;
