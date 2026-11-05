@@ -16,6 +16,7 @@ import { idValid, objekValid, teksValid } from './validasi'
 
 const JENIS: readonly JenisProvider[] = [
   'cli_claude',
+  'cli_claude_custom',
   'cli_opencode',
   'cli_commandcode',
   'openai_compat'

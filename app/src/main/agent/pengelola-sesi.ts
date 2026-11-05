@@ -1,9 +1,12 @@
 import type { EventChat, JenisProvider, Provider } from '@shared/tipe'
+import { LEVEL_EFFORT_CLI } from '@shared/konstanta'
 import { tambahEvent } from '../db/event-repo'
 import { barisSatu } from '../db/koneksi'
+import { daftarModel } from '../db/model-repo'
 import { folderEfektif } from '../db/node-repo'
 import { ambilSesi } from '../db/sesi-repo'
 import { AdapterClaude, type OpsiAdapter } from './claude/adapter'
+import { envProviderCustom } from './claude/env-custom'
 import type { EventClaude } from './claude/parser'
 import { AdapterCommandcode, type ModeIzinCommandcode } from './commandcode/adapter'
 import { FolderKerjaError, siapkanFolderKerja, type OpsiSiapkan } from './folder-kerja'
@@ -55,6 +58,14 @@ export type PabrikAdapter = (p: PermintaanAdapter) => AdapterAgent
 const MODE_COMMANDCODE = new Set<string>(['standard', 'plan', 'auto-accept'])
 
 /**
+ * `--effort` hanya menerima level yang dikenal CLI. Level lain (mis. `on`/`off` milik gateway
+ * OpenAI) diabaikan, bukan diteruskan — CLI akan menolak seluruh perintah karenanya.
+ */
+function effortDikenalCli(effort: string | undefined): string | undefined {
+  return effort !== undefined && LEVEL_EFFORT_CLI.includes(effort) ? effort : undefined
+}
+
+/**
  * Pembaca kunci API dari simpanan terenkripsi. Dipasang `pengelola-tunggal.ts` supaya
  * modul ini tetap bisa diimpor test tanpa Electron. Default: tidak ada kunci.
  */
@@ -68,6 +79,46 @@ export function pasangPembacaKunci(fn: (ref: string) => string | null): void {
 export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
   cli_claude: ({ nodeId, pesan, lanjutDari, model, effort, opsi }) => {
     const adapter = new AdapterClaude({ ...opsi, nodeId, lanjutDari, model, effort })
+    adapter.kirimPesan(pesan)
+    return adapter
+  },
+  /**
+   * Provider custom lewat binary `claude` milik user, dengan env milik gateway itu (K-31, T-075).
+   * Env dipasang per proses supaya tidak tercampur dengan langganan Claude (K-03).
+   */
+  cli_claude_custom: ({ nodeId, pesan, lanjutDari, model, effort, provider, opsi }) => {
+    if (!provider.base_url) {
+      throw new Error(
+        `Base URL “${provider.nama}” belum diisi. Buka ⚙️ Sumber AI untuk melengkapinya.`
+      )
+    }
+    // Model pertama provider dipakai bila sesi belum mencatat model (mis. sesi lama).
+    const dipakai = model ?? daftarModel(provider.id)[0]?.nama ?? null
+    if (!dipakai) {
+      throw new Error(
+        `Provider “${provider.nama}” belum punya model. Tambahkan dulu di ⚙️ Sumber AI.`
+      )
+    }
+    const kunci = provider.ref_kunci ? bacaKunciApi(provider.ref_kunci) : null
+    if (!kunci) {
+      throw new Error(
+        `Kunci API “${provider.nama}” belum diisi. Buka ⚙️ Sumber AI untuk mengisinya.`
+      )
+    }
+    const adapter = new AdapterClaude({
+      ...opsi,
+      nodeId,
+      lanjutDari,
+      model: dipakai,
+      effort: effortDikenalCli(effort),
+      sumber: 'cli_claude_custom',
+      env: envProviderCustom({
+        baseUrl: provider.base_url,
+        kunci,
+        model: dipakai,
+        konteks: daftarModel(provider.id).find((m) => m.nama === dipakai)?.konteks ?? null
+      })
+    })
     adapter.kirimPesan(pesan)
     return adapter
   },

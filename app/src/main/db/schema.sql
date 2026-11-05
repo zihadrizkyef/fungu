@@ -6,8 +6,8 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE provider (
   id            INTEGER PRIMARY KEY,
   nama          TEXT NOT NULL,                       -- "Claude (langganan)", "Databyte"
-  jenis         TEXT NOT NULL CHECK (jenis IN ('cli_claude', 'cli_opencode', 'cli_commandcode', 'openai_compat')),
-  base_url      TEXT,                                -- hanya untuk openai_compat
+  jenis         TEXT NOT NULL CHECK (jenis IN ('cli_claude', 'cli_claude_custom', 'cli_opencode', 'cli_commandcode', 'openai_compat')),
+  base_url      TEXT,                                -- gateway: lane Anthropic (cli_claude_custom) atau /v1 (openai_compat)
   model_default TEXT,
   ref_kunci     TEXT,                                -- nama entri simpanan kunci, BUKAN kuncinya (K-24)
   aktif         INTEGER NOT NULL DEFAULT 1           -- 0 = diputuskan: tidak dipakai chat baru (T-040)

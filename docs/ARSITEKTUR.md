@@ -25,6 +25,7 @@
 │ Repo data (SQLite)                         │
 │ Pengelola sesi ── adapter per provider:    │
 │   • cli_claude      → spawn `claude`       │
+│   • cli_claude_custom → `claude` + env     │
 │   • cli_opencode    → spawn `opencode`     │
 │   • cli_commandcode → spawn CLI-nya        │
 │   • openai_compat   → loop agent bawaan    │
@@ -209,6 +210,15 @@ CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 ```
 
 Env dipasang **per proses** (`spawn` diberi `env` sendiri), jangan diwariskan ke provider langganan (K-03).
+
+**Kode (T-075):**
+
+- `app/src/main/agent/claude/env-custom.ts` — `envProviderCustom()` (murni) menyusun env di atas: semua nama yang diawali `ANTHROPIC_`, `CLAUDE_CODE_`, `CLAUDE_` dari env induk **dibuang** dulu (kredensial langganan tidak boleh ikut ke gateway), lalu diisi nilai provider. `baseUrlCli()` membuang `/` di ujung dan `/v1`.
+- `AdapterClaude` menerima `env` dan `sumber` (jenis yang dicatat di tabel `pemakaian`; default `cli_claude`).
+- `pengelola-sesi.ts` memakai pabrik `cli_claude_custom`: butuh `provider.base_url`, model (sesi → model pertama provider), dan kunci dari `rahasia.bin`; yang kurang dilaporkan sebagai `kendala` dengan pesan jelas.
+- `--effort` hanya diteruskan kalau levelnya dikenal CLI (`low`, `medium`, `high`, `xhigh`, `max`). Level lain milik gateway (mis. `on`/`off`) diabaikan, karena CLI menolak seluruh perintah kalau levelnya asing.
+- `provider.jenis` mengenal `cli_claude_custom` sejak **skema v6**. CHECK di SQLite tidak bisa diubah, jadi migrasi v6 membangun ulang tabel `provider` dengan `PRAGMA foreign_keys = OFF` (kalau FK menyala, `DROP TABLE` akan menghapus `provider_model` lewat CASCADE).
+- Layar ⚙️ Sumber AI: provider custom baru memilih **jalur** dulu (Lewat Claude CLI / Langsung OpenAI-compatible); setelah tersimpan, jalurnya tidak bisa diganti.
 
 
 ### opencode

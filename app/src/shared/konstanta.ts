@@ -18,3 +18,6 @@ export const BATAS_GESER = 100_000
 
 /** Warna latar hangat, supaya jendela tidak berkedip putih saat dibuka. */
 export const WARNA_LATAR = '#faf7f2'
+
+/** Level yang dikenal `claude --effort`. Level di luar ini ditolak CLI, jadi tidak pernah dikirim. */
+export const LEVEL_EFFORT_CLI: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max']

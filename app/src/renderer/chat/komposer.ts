@@ -3,6 +3,7 @@
  * pesan boleh dikirim. Tidak menyentuh React atau IPC.
  */
 import type { ProviderTampil, Sesi } from '@shared/tipe'
+import { LEVEL_EFFORT_CLI } from '@shared/konstanta'
 
 /** Pilihan sumber AI untuk satu chat. `model` null = provider belum bisa dipakai. */
 export interface Sumber {
@@ -27,7 +28,7 @@ export const MODEL_CLAUDE: readonly { nilai: string; label: string }[] = [
 export const MODEL_BAWAAN_CLAUDE = 'sonnet'
 
 /** Level effort yang dikenal `claude --effort`. */
-export const EFFORT_CLAUDE: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max']
+export const EFFORT_CLAUDE: readonly string[] = LEVEL_EFFORT_CLI
 
 /** Level effort yang dipakai bila user belum memilih; juga bawaan Claude Code. */
 export const EFFORT_BAWAAN = 'high'
@@ -84,6 +85,11 @@ export function pilihanEffort(p: ProviderTampil | undefined, model: string | nul
     // Haiku tidak punya level effort.
     return model?.toLowerCase().includes('haiku') ? [] : [...EFFORT_CLAUDE]
   }
+  if (p.jenis === 'cli_claude_custom') {
+    // CLI hanya menerima level yang dikenal `--effort`; level lain milik gateway tidak dikirim.
+    const level = p.model.find((m) => m.nama === model)?.effort ?? []
+    return level.filter((l) => EFFORT_CLAUDE.includes(l))
+  }
   if (p.jenis === 'openai_compat') return p.model.find((m) => m.nama === model)?.effort ?? []
   return []
 }
@@ -117,7 +123,9 @@ export function modelBawaan(p: ProviderTampil | undefined): string | null {
   if (!p) return null
   if (p.model_default) return p.model_default
   if (p.jenis === 'cli_claude') return MODEL_BAWAAN_CLAUDE
-  if (p.jenis === 'openai_compat') return p.model[0]?.nama ?? null
+  if (p.jenis === 'openai_compat' || p.jenis === 'cli_claude_custom') {
+    return p.model[0]?.nama ?? null
+  }
   return null
 }
 
@@ -152,8 +160,8 @@ export function rapikanModel(p: ProviderTampil | undefined, model: string | null
     return modelBawaan(p)
   }
   if (model !== null && p.model.some((m) => m.nama === model)) return model
-  if (p.jenis !== 'openai_compat') return p.model_default
-  return modelBawaan(p)
+  if (p.jenis === 'cli_claude_custom' || p.jenis === 'openai_compat') return modelBawaan(p)
+  return p.model_default
 }
 
 /** Nama pendek folder kerja untuk chip, mis. `D:/kerja/proyek` → "proyek". */

@@ -58,6 +58,26 @@ const gw = provider({
 })
 const claude = provider({ id: 2, nama: 'Claude', jenis: 'cli_claude', base_url: null })
 const putus = provider({ id: 3, nama: 'Lama', aktif: 0 })
+/** Provider custom lewat Claude CLI: model dari daftar, effort yang didukung model. */
+const lewatCli = provider({
+  id: 4,
+  nama: 'Databyte CLI',
+  jenis: 'cli_claude_custom',
+  base_url: 'https://g.test/anthropic',
+  model: [
+    {
+      id: 5,
+      provider_id: 4,
+      nama: 'MiniMax-M3',
+      konteks: 200_000,
+      keluaran: null,
+      // 'turbo' bukan level yang dikenal `claude --effort`, jadi tidak boleh ditawarkan.
+      effort: ['low', 'high', 'turbo'],
+      lain: null,
+      urutan: 0
+    }
+  ]
+})
 
 describe('komposer', () => {
   it('hanya menawarkan provider yang tersambung', () => {
@@ -71,6 +91,19 @@ describe('komposer', () => {
     expect(modelBawaan(gw)).toBe('glm-4.6')
     expect(modelBawaan(provider({ id: 9, nama: 'X', model_default: 'terpilih' }))).toBe('terpilih')
     expect(modelBawaan(claude)).toBe('sonnet')
+    expect(modelBawaan(lewatCli)).toBe('MiniMax-M3')
+  })
+
+  it('provider custom lewat Claude CLI memakai model dan effort miliknya', () => {
+    expect(pilihanModel(lewatCli, null)).toEqual([{ nilai: 'MiniMax-M3', label: 'MiniMax-M3' }])
+    // Level yang tidak dikenal `--effort` disaring; CLI akan menolak seluruh perintah karenanya.
+    expect(pilihanEffort(lewatCli, 'MiniMax-M3')).toEqual(['low', 'high'])
+    expect(rapikanModel(lewatCli, 'model-lain')).toBe('MiniMax-M3')
+    expect(sumberUntukProvider(lewatCli)).toEqual({
+      provider_id: 4,
+      model: 'MiniMax-M3',
+      effort: 'high'
+    })
   })
 
   it('sumber awal ikut sesi bila provider-nya masih tersambung', () => {

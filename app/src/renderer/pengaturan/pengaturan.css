@@ -276,6 +276,48 @@
   gap: 9px;
 }
 
+/* Pemilih jalur provider custom: lewat Claude CLI atau langsung ke gateway (K-31). */
+.set-jalur {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.set-pilih {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.set-pilih b {
+  font-size: 12.5px;
+}
+
+.set-pilih span {
+  color: var(--soft);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.set-pilih:hover {
+  border-color: var(--accent);
+}
+
+.set-pilih.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel2));
+}
+
 .set-kunci {
   display: flex;
   gap: 8px;

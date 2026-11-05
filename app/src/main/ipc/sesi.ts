@@ -64,8 +64,11 @@ async function kirim(d: Record<string, unknown>): Promise<void> {
     const effortBerubah = (ada.effort ?? null) !== effort
     if (providerBerubah || modelBerubah || effortBerubah) {
       // Ganti sumber = percakapan lama tidak bisa dilanjutkan di engine yang baru.
-      // Claude boleh ganti model di tengah jalan lewat --resume, jadi percakapannya dipertahankan.
-      const putusKonteks = providerBerubah || (modelBerubah && provider.jenis !== 'cli_claude')
+      // Claude (langganan maupun provider custom lewat CLI) boleh ganti model di tengah jalan
+      // lewat --resume, jadi percakapannya dipertahankan.
+      const lewatCliClaude =
+        provider.jenis === 'cli_claude' || provider.jenis === 'cli_claude_custom'
+      const putusKonteks = providerBerubah || (modelBerubah && !lewatCliClaude)
       repo.ubahSesi(nodeId, {
         provider_id: provider.id,
         model: tersambung,
@@ -127,7 +130,7 @@ function pilihProvider(nodeId: number, providerId: number | undefined): Provider
 function pilihModel(provider: Provider, diminta: string | null): string | null {
   if (diminta !== null) return diminta
   if (provider.model_default) return provider.model_default
-  if (provider.jenis === 'openai_compat') {
+  if (provider.jenis === 'openai_compat' || provider.jenis === 'cli_claude_custom') {
     const model = daftarModel(provider.id)[0]
     if (model) return model.nama
   }

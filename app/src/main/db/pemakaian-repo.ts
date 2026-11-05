@@ -86,7 +86,9 @@ export function ringkasPemakaian(sekarang: Date = new Date()): RingkasPemakaian 
     perNode,
     hariIni: {
       biayaClaude: jumlah('biaya_usd', 'cli_claude', awalHari),
-      tokenCustom: jumlah('token', 'openai_compat', awalHari)
+      // Provider custom tidak punya harga per model, jadi yang dicatat hanya tokennya.
+      tokenCustom:
+        jumlah('token', 'openai_compat', awalHari) + jumlah('token', 'cli_claude_custom', awalHari)
     },
     tujuhHari: { biayaClaude: jumlah('biaya_usd', 'cli_claude', awalTujuh) },
     kuota: kuotaTerakhir()

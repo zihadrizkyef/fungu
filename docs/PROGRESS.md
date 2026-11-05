@@ -15,6 +15,25 @@ Format tiap entri:
 
 ---
 
+## 2026-11-05 · S-2026-11-05-zcode-customcli
+**Task:** T-075 (done), T-064 (batal), T-076 (menyusul di sesi ini)
+
+**Yang dikerjakan:**
+- **Jenis provider baru `cli_claude_custom`**: `shared/tipe.ts`, CHECK di `schema.sql`, dan **migrasi v6**. CHECK tidak bisa diubah di SQLite, jadi v6 membangun ulang tabel `provider`. Migrasi itu wajib jalan dengan `PRAGMA foreign_keys = OFF` (kalau menyala, `DROP TABLE provider` menghapus `provider_model` lewat CASCADE) — `Migrasi` sekarang punya penanda `tanpaFk` dan `koneksi.ts` mematikannya di luar transaksi. `VERSI_SKEMA` = 6.
+- **`agent/claude/env-custom.ts`** (murni, 4 test): `baseUrlCli()` membuang `/` ujung dan `/v1`; `envProviderCustom()` membuang semua `ANTHROPIC_*`/`CLAUDE_CODE_*`/`CLAUDE_*` warisan terminal (kredensial langganan tidak boleh ikut ke gateway, K-03) lalu memasang base URL, kunci, `ANTHROPIC_MODEL`, keempat `ANTHROPIC_DEFAULT_*_MODEL`, `ANTHROPIC_SMALL_FAST_MODEL`, `CLAUDE_CODE_MAX_CONTEXT_TOKENS` (dari kolom konteks model), dan `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`.
+- **`AdapterClaude`** menerima `env` (diteruskan ke `spawn`) dan `sumber` (dicatat di `pemakaian`; `cli_claude` tetap default). Jalur langganan tidak berubah: tanpa `env`, env Fungu diwarisi apa adanya.
+- **Pabrik `cli_claude_custom`** di `pengelola-sesi.ts`: butuh base URL, model (sesi → model pertama provider), dan kunci dari `rahasia.bin`; yang kurang jadi `kendala` berpesan jelas. `--effort` hanya diteruskan bila levelnya dikenal CLI (`LEVEL_EFFORT_CLI` di `shared/konstanta.ts`), level lain milik gateway diabaikan.
+- **IPC/renderer**: `JENIS` di `ipc/provider.ts`; `ipc/sesi.ts` memilih model pertama provider custom dan mempertahankan percakapan saat ganti model (sama seperti `cli_claude`); komposer menampilkan model + effort provider custom; ⚙️ Sumber AI punya pemilih **jalur** (Lewat Claude CLI / Langsung OpenAI-compatible, default yang pertama) dan label base URL lane Anthropic. `pemakaian` menghitung token provider custom di "hari ini".
+- **T-064 dibatalkan** atas permintaan user; baris basi T-070 di "Sedang dikerjakan" dibersihkan.
+
+**Keputusan baru:** –
+
+**Belum selesai / lanjut dari:** belum dicoba ujung-ke-ujung dengan gateway sungguhan dari UI. Yang terbukti baru: unit test (437 lulus), typecheck, lint, dan jalur CLI+gateway pernah diuji manual di spike 2026-11-05 (ARSITEKTUR). Verifikasi praktisnya lewat tombol "Tes" T-076.
+
+**Catatan untuk sesi berikutnya:** `app/package.json` + `package-lock.json` sedang diubah sesi lain (`react-markdown`), jangan ikut di-commit. Model yang dipakai provider custom = `sesi.model`; kalau kosong, model pertama provider — jadi tambahkan model di ⚙️ Sumber AI sebelum chat pertama.
+
+---
+
 ## 2026-11-05 · S-2026-11-05-zcode-flownode
 **Task:** T-073 (done)
 

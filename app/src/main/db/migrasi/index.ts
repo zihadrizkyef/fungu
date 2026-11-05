@@ -8,6 +8,11 @@ export interface Migrasi {
   versi: number
   nama: string
   sql: string
+  /**
+   * Jalankan dengan `PRAGMA foreign_keys = OFF`. Wajib untuk migrasi yang membuat ulang tabel
+   * yang dirujuk tabel lain: `DROP TABLE` dengan FK menyala akan menghapus baris anak (CASCADE).
+   */
+  tanpaFk?: boolean
 }
 
 /** v1 = `schema.sql` awal. v2 menambah `provider_model`; v3 menambah `provider.aktif` dan
@@ -77,5 +82,26 @@ export const MIGRASI: Migrasi[] = [
     versi: 5,
     nama: 'effort per sesi',
     sql: `ALTER TABLE sesi ADD COLUMN effort TEXT;`
+  },
+  {
+    versi: 6,
+    nama: 'provider custom lewat Claude CLI',
+    tanpaFk: true,
+    // CHECK di SQLite tidak bisa diubah: tabel provider dibuat ulang lalu isinya disalin.
+    sql: `
+      CREATE TABLE provider_v6 (
+        id            INTEGER PRIMARY KEY,
+        nama          TEXT NOT NULL,
+        jenis         TEXT NOT NULL CHECK (jenis IN ('cli_claude', 'cli_claude_custom', 'cli_opencode', 'cli_commandcode', 'openai_compat')),
+        base_url      TEXT,
+        model_default TEXT,
+        ref_kunci     TEXT,
+        aktif         INTEGER NOT NULL DEFAULT 1
+      );
+      INSERT INTO provider_v6 (id, nama, jenis, base_url, model_default, ref_kunci, aktif)
+        SELECT id, nama, jenis, base_url, model_default, ref_kunci, aktif FROM provider;
+      DROP TABLE provider;
+      ALTER TABLE provider_v6 RENAME TO provider;
+    `
   }
 ]

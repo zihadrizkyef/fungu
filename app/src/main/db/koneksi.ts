@@ -5,7 +5,7 @@ import skemaAwal from './schema.sql?raw'
 import { MIGRASI } from './migrasi'
 
 /** Versi skema terbaru. Naikkan tiap kali `schema.sql` berubah + tambah migrasi. */
-export const VERSI_SKEMA = 5
+export const VERSI_SKEMA = 6
 
 let dbAktif: DatabaseSync | null = null
 
@@ -113,9 +113,15 @@ function migrasi(db: DatabaseSync): void {
   }
 
   for (const langkah of MIGRASI.filter((m) => m.versi > versi).sort((a, b) => a.versi - b.versi)) {
-    transaksi(() => {
-      db.exec(langkah.sql)
-      db.exec(`PRAGMA user_version = ${langkah.versi}`)
-    }, db)
+    // PRAGMA foreign_keys tidak bisa diubah di dalam transaksi, jadi dimatikan di luar.
+    if (langkah.tanpaFk) db.exec('PRAGMA foreign_keys = OFF')
+    try {
+      transaksi(() => {
+        db.exec(langkah.sql)
+        db.exec(`PRAGMA user_version = ${langkah.versi}`)
+      }, db)
+    } finally {
+      if (langkah.tanpaFk) db.exec('PRAGMA foreign_keys = ON')
+    }
   }
 }

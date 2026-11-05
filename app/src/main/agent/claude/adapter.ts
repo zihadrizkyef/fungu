@@ -1,6 +1,6 @@
 import { execFile, spawn } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
-import type { EventChat } from '@shared/tipe'
+import type { EventChat, JenisProvider } from '@shared/tipe'
 import { tambahEvent } from '../../db/event-repo'
 import { catatPemakaian } from '../../db/pemakaian-repo'
 import { ubahSesi } from '../../db/sesi-repo'
@@ -21,10 +21,20 @@ export interface ProsesAnak {
   on(kejadian: 'close', fn: (kode: number | null, sinyal: string | null) => void): unknown
 }
 
-export type FungsiSpawn = (perintah: string, args: string[], opsi: { cwd?: string }) => ProsesAnak
+export type FungsiSpawn = (
+  perintah: string,
+  args: string[],
+  opsi: { cwd?: string; env?: NodeJS.ProcessEnv }
+) => ProsesAnak
 
 const spawnAsli: FungsiSpawn = (perintah, args, opsi) =>
-  spawn(perintah, args, { cwd: opsi.cwd, stdio: 'pipe', windowsHide: true })
+  spawn(perintah, args, {
+    cwd: opsi.cwd,
+    // `undefined` = warisi env Fungu apa adanya (langganan Claude, K-03).
+    env: opsi.env,
+    stdio: 'pipe',
+    windowsHide: true
+  })
 
 /** Bunuh proses beserta anak-anaknya. Windows: `taskkill /T /F` (kill biasa tidak menyentuh anak). */
 export type FungsiBunuh = (proses: ProsesAnak) => void
@@ -58,6 +68,13 @@ export interface OpsiAdapter {
   effort?: string
   /** Lanjutkan percakapan CLI yang sudah ada (`sesi.engine_session_id`) lewat `--resume`. */
   lanjutDari?: string
+  /**
+   * Env khusus proses ini (provider custom, K-31). Kosong = warisi env Fungu apa adanya,
+   * yaitu jalur langganan Claude.
+   */
+  env?: NodeJS.ProcessEnv
+  /** Jenis provider yang dicatat di tabel `pemakaian`. Default `cli_claude`. */
+  sumber?: JenisProvider
   bunuhFn?: FungsiBunuh
   /** Simpan juga event `stream_event` (delta teks/thinking). Default mati: terlalu banyak baris. */
   simpanStream?: boolean
@@ -120,7 +137,10 @@ export class AdapterClaude {
 
   constructor(private readonly opsi: OpsiAdapter) {
     const spawnFn = opsi.spawnFn ?? spawnAsli
-    this.proses = spawnFn(opsi.perintah ?? 'claude', susunArgumen(opsi), { cwd: opsi.folderKerja })
+    this.proses = spawnFn(opsi.perintah ?? 'claude', susunArgumen(opsi), {
+      cwd: opsi.folderKerja,
+      env: opsi.env
+    })
 
     this.proses.stdout.setEncoding('utf8')
     this.proses.stderr.setEncoding('utf8')
@@ -209,7 +229,7 @@ export class AdapterClaude {
     if (pakai) {
       this.biayaKumulatif = pakai.kumulatif
       catatPemakaian(this.opsi.nodeId, {
-        sumber: 'cli_claude',
+        sumber: this.opsi.sumber ?? 'cli_claude',
         biaya: pakai.biaya,
         token: pakai.token
       })

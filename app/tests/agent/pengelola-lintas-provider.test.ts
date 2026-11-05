@@ -5,11 +5,12 @@ import type { FungsiSpawn, ProsesAnak } from '../../src/main/agent/claude/adapte
 import {
   GiliranBerjalanError,
   PengelolaSesi,
+  pasangPembacaKunci,
   type AdapterAgent,
   type PermintaanAdapter
 } from '../../src/main/agent/pengelola-sesi'
 import { daftarEvent } from '../../src/main/db/event-repo'
-import { bukaDb, tutupDb } from '../../src/main/db/koneksi'
+import { bukaDb, db, tutupDb } from '../../src/main/db/koneksi'
 import * as nodeRepo from '../../src/main/db/node-repo'
 import * as sesiRepo from '../../src/main/db/sesi-repo'
 
@@ -169,5 +170,85 @@ describe('pabrik bawaan', () => {
     )
     expect(args.cc).toEqual(expect.arrayContaining(['-p', '--output-format', 'json']))
     expect(args.cl).toContain('--input-format')
+  })
+})
+
+describe('pabrik cli_claude_custom', () => {
+  let nodeGateway: number
+
+  /** Provider custom lewat Claude CLI + satu model berkonteks 200k. */
+  function siapkanProvider(refKunci: string | null): void {
+    const id = Number(
+      db()
+        .prepare(
+          `INSERT INTO provider (nama, jenis, base_url, ref_kunci)
+           VALUES ('Databyte CLI', 'cli_claude_custom', 'https://g.test/anthropic', ?)`
+        )
+        .run(refKunci).lastInsertRowid
+    )
+    db()
+      .prepare(
+        "INSERT INTO provider_model (provider_id, nama, konteks) VALUES (?, 'MiniMax-M3', 200000)"
+      )
+      .run(id)
+    nodeGateway = nodeRepo.buatNode({ jenis: 'chat', nama: 'gateway' }).id
+    sesiRepo.buatSesi({ node_id: nodeGateway, provider_id: id })
+  }
+
+  afterEach(() => pasangPembacaKunci(() => null))
+
+  it('menjalankan claude dengan env gateway, model, dan batas konteks provider', () => {
+    siapkanProvider('kunci/1')
+    pasangPembacaKunci((ref) => (ref === 'kunci/1' ? 'rahasia-gateway' : null))
+
+    const args: string[][] = []
+    const env: NodeJS.ProcessEnv[] = []
+    const spawnFn: FungsiSpawn = (_p, a, o) => {
+      args.push(a)
+      env.push(o.env ?? {})
+      return new ProsesPalsu() as unknown as ProsesAnak
+    }
+    new PengelolaSesi().kirim(nodeGateway, 'hai', { spawnFn, perintah: 'cl' })
+
+    expect(args[0]).toEqual(expect.arrayContaining(['--model', 'MiniMax-M3']))
+    expect(env[0]).toMatchObject({
+      ANTHROPIC_BASE_URL: 'https://g.test/anthropic',
+      ANTHROPIC_AUTH_TOKEN: 'rahasia-gateway',
+      ANTHROPIC_MODEL: 'MiniMax-M3',
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000'
+    })
+  })
+
+  it('tanpa kunci: kendala + pesan jelas, bukan crash', async () => {
+    siapkanProvider(null)
+    const a = new PengelolaSesi().kirim(nodeGateway, 'halo')
+    expect(a.hidup).toBe(false)
+    await a.tamat
+    expect(sesiRepo.ambilSesi(nodeGateway)!.status).toBe('kendala')
+    expect(JSON.parse(daftarEvent(nodeGateway)[1]!.isi).pesan).toMatch(/Kunci API/)
+  })
+
+  it('level effort di luar yang dikenal --effort tidak diteruskan', () => {
+    siapkanProvider('kunci/2')
+    pasangPembacaKunci(() => 'kunci-apa-saja')
+    sesiRepo.ubahSesi(nodeGateway, { effort: 'turbo' })
+    const args: string[][] = []
+    const spawnFn: FungsiSpawn = (_p, a) => {
+      args.push(a)
+      return new ProsesPalsu() as unknown as ProsesAnak
+    }
+    new PengelolaSesi().kirim(nodeGateway, 'hai', { spawnFn, perintah: 'cl' })
+    expect(args[0]).not.toContain('--effort')
+
+    sesiRepo.ubahSesi(nodeGateway, { effort: 'high' })
+    const kedua: string[][] = []
+    new PengelolaSesi().kirim(nodeGateway, 'lagi', {
+      spawnFn: (_p, a) => {
+        kedua.push(a)
+        return new ProsesPalsu() as unknown as ProsesAnak
+      },
+      perintah: 'cl'
+    })
+    expect(kedua[0]).toEqual(expect.arrayContaining(['--effort', 'high']))
   })
 })

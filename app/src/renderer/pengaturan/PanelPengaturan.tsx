@@ -5,6 +5,7 @@ import './pengaturan.css'
 
 const LABEL_JENIS: Record<JenisProvider, string> = {
   cli_claude: 'Claude (langganan)',
+  cli_claude_custom: 'Claude CLI + gateway',
   cli_opencode: 'opencode',
   cli_commandcode: 'commandcode',
   openai_compat: 'Gateway OpenAI-compatible'
@@ -12,13 +13,29 @@ const LABEL_JENIS: Record<JenisProvider, string> = {
 
 const IKON_JENIS: Record<JenisProvider, string> = {
   cli_claude: '🍄',
+  cli_claude_custom: '🔀',
   cli_opencode: '🧩',
   cli_commandcode: '🅲',
   openai_compat: '🌐'
 }
 
 /** Provider bawaan = CLI milik user; Fungu tidak mengatur model atau login-nya. */
-const bawaan = (j: JenisProvider): boolean => j !== 'openai_compat'
+const bawaan = (j: JenisProvider): boolean =>
+  j === 'cli_claude' || j === 'cli_opencode' || j === 'cli_commandcode'
+
+/** Dua jalur untuk gateway milik user (K-31): lewat CLI Claude, atau loop bawaan Fungu. */
+const JALUR: readonly { jenis: JenisProvider; judul: string; ket: string }[] = [
+  {
+    jenis: 'cli_claude_custom',
+    judul: 'Lewat Claude CLI',
+    ket: 'Gateway punya lane Anthropic yang meneruskan tools. Dapat semua tool, izin, subagent, dan ringkas konteks Claude Code.'
+  },
+  {
+    jenis: 'openai_compat',
+    judul: 'Langsung (OpenAI-compatible)',
+    ket: 'Gateway hanya punya /chat/completions, atau lane Anthropic-nya membuang tools. Alat terbatas pada baca/tulis/jalankan.'
+  }
+]
 
 interface BarisModelUI {
   kunciId: string
@@ -73,7 +90,7 @@ const drafKosong = (): DrafProvider => ({
   kunciId: idBaru(),
   id: null,
   nama: 'Provider baru',
-  jenis: 'openai_compat',
+  jenis: 'cli_claude_custom',
   base_url: '',
   kunci: '',
   hapusKunci: false,
@@ -331,9 +348,31 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
     <div className="set-pane">
       <div className="set-judul-pane">
         <h3>{p.nama || 'Provider baru'}</h3>
-        {p.id === null && <span className="set-chip baru">Belum disimpan</span>}
+        {p.id === null ? (
+          <span className="set-chip baru">Belum disimpan</span>
+        ) : (
+          <span className="set-chip">{LABEL_JENIS[p.jenis]}</span>
+        )}
         {p.ada_kunci && <span className="set-chip kunci">Kunci tersimpan</span>}
       </div>
+      {p.id === null && (
+        <div className="set-medan">
+          <label>Jalur</label>
+          <div className="set-jalur">
+            {JALUR.map((j) => (
+              <button
+                key={j.jenis}
+                type="button"
+                className={`set-pilih${p.jenis === j.jenis ? ' on' : ''}`}
+                onClick={() => ubah(p.kunciId, { jenis: j.jenis })}
+              >
+                <b>{j.judul}</b>
+                <span>{j.ket}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="set-dua">
         <div className="set-medan">
           <label>Nama provider</label>
@@ -344,14 +383,19 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
           />
         </div>
         <div className="set-medan">
-          <label>Base URL</label>
+          <label>{p.jenis === 'cli_claude_custom' ? 'Base URL lane Anthropic' : 'Base URL'}</label>
           <input
             value={p.base_url}
-            placeholder="https://…/v1"
+            placeholder={p.jenis === 'cli_claude_custom' ? 'https://…/anthropic' : 'https://…/v1'}
             onChange={(e) => ubah(p.kunciId, { base_url: e.target.value })}
           />
         </div>
       </div>
+      {p.jenis === 'cli_claude_custom' && (
+        <p className="set-catatan-kunci">
+          Tanpa <code>/v1</code> di ujung: CLI menambahkan <code>/v1/messages</code> sendiri.
+        </p>
+      )}
       <div className="set-medan">
         <label>Kunci API</label>
         <div className="set-kunci">

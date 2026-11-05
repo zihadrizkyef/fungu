@@ -4,7 +4,13 @@ export type JenisNode = 'grup' | 'chat'
 
 export type StatusChat = 'jalan' | 'butuh_kamu' | 'nunggu' | 'beres' | 'kendala'
 
-export type JenisProvider = 'cli_claude' | 'cli_opencode' | 'cli_commandcode' | 'openai_compat'
+export type JenisProvider =
+  | 'cli_claude'
+  /** Provider custom yang dijalankan lewat binary `claude` milik user (K-31, T-075). */
+  | 'cli_claude_custom'
+  | 'cli_opencode'
+  | 'cli_commandcode'
+  | 'openai_compat'
 
 /** Satu kotak di kanvas. `jenis` grup boleh berisi, chat selalu ujung. */
 export interface Node {
