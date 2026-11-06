@@ -154,7 +154,7 @@ export function selesaikanBerkas(
   if (mentah === '') throw new BerkasError('jalur', 'Path berkas kosong.')
   const target = path.resolve(akar, mentah)
   if (!diDalamFolder(akar, target)) {
-    throw new BerkasError('di_luar', `"${jalur}" di luar folder kerja chat, tidak dibuka.`)
+    throw new BerkasError('di_luar', `"${jalur}" di luar folder kerja chat.`)
   }
 
   const stat = (dep.statFn ?? statAsli)(target)
@@ -166,7 +166,7 @@ export function selesaikanBerkas(
   const akarNyata = realpath(akar) ?? akar
   const targetNyata = realpath(target) ?? target
   if (!diDalamFolder(akarNyata, targetNyata)) {
-    throw new BerkasError('di_luar', `"${jalur}" di luar folder kerja chat, tidak dibuka.`)
+    throw new BerkasError('di_luar', `"${jalur}" di luar folder kerja chat.`)
   }
   return { path: targetNyata, baris }
 }

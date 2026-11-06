@@ -411,6 +411,7 @@
 .chat-md-pratinjau-atas {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
   padding: 6px 8px 6px 12px;
   border-bottom: 1px solid var(--line);
@@ -579,7 +580,10 @@
 }
 /* Kepala pratinjau gambar: keterangan (kalau ada), penghitung, zoom, unduh. */
 .chat-md-gambar-ket {
-  max-width: 42%;
+  /* Keterangan di baris sendiri di bawah tombol, supaya tidak memotong judul. */
+  order: 10;
+  flex: 0 0 100%;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

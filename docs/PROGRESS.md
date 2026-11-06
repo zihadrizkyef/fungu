@@ -25,7 +25,7 @@ Format tiap entri:
 - Test baru: `tests/shared/gambar.test.ts`, `tests/ipc/gambar-aturan.test.ts`, `tests/chat/galeri-gambar.test.ts`. Total **560** lulus; typecheck, lint, build bersih.
 
 **Keputusan baru:** K-37
-**Belum selesai / lanjut dari:** hanya dialog simpan asli (klik Unduh sampai berkas tertulis) yang belum dicoba. Uji jendela Electron nyata sudah: galeri, `file://`, zoom/geser/‹ ›/Esc, penolakan kanal. Bug ditemukan & diperbaiki: `react-markdown` membuang `src` `data:` → `urlTransform`. Catatan kecil: judul di bilah pratinjau terpotong di panel sempit; pesan penolakan unduh memakai kata "tidak dibuka" (dari T-082).
+**Belum selesai / lanjut dari:** hanya dialog simpan asli (klik Unduh sampai berkas tertulis) yang belum dicoba. Uji jendela Electron nyata sudah: galeri, `file://`, zoom/geser/‹ ›/Esc, penolakan kanal. Bug ditemukan & diperbaiki: `react-markdown` membuang `src` `data:` → `urlTransform`. Dua catatan kecil sudah dibereskan: keterangan gambar kini di baris sendiri di bawah bilah pratinjau (judul tak terpotong), dan pesan "di luar folder kerja chat" tidak lagi berakhiran "tidak dibuka". Zoom tetap dipertahankan saat pindah gambar (hanya geseran yang direset).
 **Catatan untuk sesi berikutnya:** `img-src` tidak perlu diubah. Berikutnya: T-083 (Mermaid, uji CSP dulu).
 
 ---
