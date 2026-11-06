@@ -22,7 +22,7 @@ Format tiap entri:
 
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** Unduh sampai dialog simpan asli belum dicoba; agent Claude sungguhan belum diuji membaca gambar.
-**Catatan untuk sesi berikutnya:** app tidak punya reset `<button>` global; setiap kelas tombol baru wajib mengatur `background`, `border`, `font`, `cursor` sendiri, atau akan putih di tema gelap. Uji tampilan selalu di dua tema: tema di app = atribut `data-theme='gelap'` pada `<html>`.
+**Catatan untuk sesi berikutnya:** reset `<button>` global kini ada di `tema/dasar.css` (sama dengan mockup), jadi tombol tanpa gaya sendiri tidak lagi putih di tema gelap; kelas tombol tetap boleh mengatur gayanya sendiri. Uji tampilan selalu di dua tema: tema di app = atribut `data-theme='gelap'` pada `<html>`.
 
 ---
 

@@ -54,6 +54,20 @@
   box-sizing: border-box;
 }
 
+/* Reset `<button>` seperti di mockup (design/acuan): tanpa ini tombol yang kelasnya tidak
+   mengatur latar/bingkai memakai gaya bawaan browser, putih dengan teks terang di tema
+   gelap. Selektor elemen berspesifisitas rendah, jadi semua kelas tombol tetap menang. */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+button:disabled {
+  cursor: default;
+}
+
 html,
 body,
 #akar {
