@@ -346,7 +346,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Keputusan:** main menanyakan daftar ke binary `claude` milik user lewat permintaan kontrol `initialize` (mode `-p --input-format stream-json`). Balasannya memuat `models` dengan `value`, `displayName`, dan `supportedEffortLevels`: data yang sama dengan `/model`. `/model` sendiri pemilih interaktif, jadi tidak dipanggil.
 - **Aturan:** hasil di-cache selama aplikasi hidup (gagal tidak di-cache). Level effort per model mengikuti CLI (mis. Haiku 4.5 tanpa effort, Opus 4.6 tanpa `xhigh`). Kalau CLI tidak menjawab (30 dtk), UI memakai 4 alias lama dan 5 level effort. Sesuai K-03, tidak ada token/login yang disentuh.
 
-<a id="k-39"></a>
+<a id="k-40"></a>
+## K-40 · Kirim saat agent bekerja: antre di Fungu, sisipkan lewat stdin (T-088)
+
+- **Diuji dengan CLI Claude asli** (`-p --input-format stream-json`, pesan kedua ditulis 5 dtk setelah pesan pertama yang sedang menjalankan tool): tanpa `priority` pesan **disisipkan** ke giliran yang berjalan setelah tool selesai (satu `result`); `priority: "later"` membuat giliran kedua sendiri. Jadi `kirimPesan` yang sudah ada = sisipkan; tidak ada perubahan di main.
+- **Keputusan:** Enter = **antre** (ditahan di renderer, bisa diubah/dibatalkan, terkirim otomatis satu per satu setelah event `hasil`); Ctrl+Enter = **sisipkan** (langsung ke stdin proses hidup). Hanya `cli_claude` dan `cli_claude_custom` yang bisa menyisipkan (`bisaSisip`); opencode/commandcode/openai satu proses per giliran, jadi hanya antre dan hint menjelaskannya.
+- **Aturan:** Hentikan atau galat **menahan** antrean (tidak terkirim sendiri; tombol "Kirim sekarang"). Antrean hanya di memori panel: hilang bila panel ditutup, ganti chat, atau app restart. Alasan antrean tidak memakai `priority: "later"`: pesan tak bisa diedit/dibatalkan setelah masuk stdin.
+- Tombol kirim/hentikan kini bulat di dalam kotak tulis bersama chip folder/model/effort (mockup `Fungu Komposer Antrean.html`).
+
+
 ## K-39 · Gambar di luar folder kerja: kartu "Izinkan" per berkas (T-087)
 
 - **Masalah:** agent sering menyimpan gambar di scratchpad (di luar folder kerja). Aturan K-37 menolaknya, dan chip merah putus-putus terasa seperti galat.

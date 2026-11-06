@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-antrean
+**Task:** T-088 (done; sempat bernomor T-086, bentrok dengan sesi aksigambar)
+
+**Yang dikerjakan:** komposer panel chat. Mockup `design/acuan/Fungu Komposer Antrean.html` (disetujui). `PanelChat.tsx`: tombol bulat Kirim/Hentikan + chip di dalam satu bingkai kotak, daftar antrean di atas kotak (ubah/batal/sisipkan), hint tombol; `komposer.ts`: `aksiEnter`, `bisaSisip`, `tambahAntre/ubahAntre/buangAntre`, `saatnyaKirimAntre`; `chat.css` hanya blok komposer. Diuji CLI Claude asli lebih dulu (lihat K-40), lalu app Electron nyata lewat CDP: antre 2 pesan terkirim berurutan, Ctrl+Enter menulis ke proses hidup.
+
+**Keputusan baru:** K-40
+**Belum selesai / lanjut dari:** antrean hanya di memori panel (hilang bila panel ditutup); kalau perlu bertahan, pindahkan ke main. Opencode/commandcode hanya antre. Penyisipan di tengah tool belum dilihat dengan mata (hanya tanpa tool).
+**Catatan untuk sesi berikutnya:** worktree butuh `npm ci` + `node node_modules/electron/install.js` (skrip pasang diblokir). `src/main/ipc/berkas.ts` gagal `prettier --check` sejak sebelum sesi ini (bukan dari T-088).
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-aksigambar
 **Task:** T-086 (done), T-087 (done)
 
