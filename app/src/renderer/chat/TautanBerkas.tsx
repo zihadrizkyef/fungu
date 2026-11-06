@@ -149,10 +149,24 @@ export function TautanBerkas({
 
       {menu && (
         <div className="chat-berkas-menu" role="menu">
-          <button type="button" className="chat-berkas-butir" onClick={() => buka('editor')}>
+          {/* Alasan langsung terlihat: tombol yang tidak bisa dipakai tidak boleh tampak biasa. */}
+          {alasan !== null && <div className="chat-berkas-info chat-buang">⚠️ {alasan}</div>}
+          <button
+            type="button"
+            className="chat-berkas-butir"
+            disabled={alasan !== null}
+            title={alasan ?? undefined}
+            onClick={() => buka('editor')}
+          >
             Buka di editor{perintah !== PERINTAH_EDITOR_BAWAAN ? ` (${perintah})` : ''}
           </button>
-          <button type="button" className="chat-berkas-butir" onClick={() => buka('explorer')}>
+          <button
+            type="button"
+            className="chat-berkas-butir"
+            disabled={alasan !== null}
+            title={alasan ?? undefined}
+            onClick={() => buka('explorer')}
+          >
             Tampilkan di Explorer
           </button>
           {ubah ? (

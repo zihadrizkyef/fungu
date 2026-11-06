@@ -1307,8 +1307,14 @@
   text-align: left;
   white-space: nowrap;
 }
-.chat-berkas-butir:hover {
+.chat-berkas-butir:hover:not(:disabled) {
   background: var(--hover);
+}
+/* Tidak bisa dipakai (chat tanpa folder kerja / path di luar folder): redup, alasannya
+   tampil di atas menu. */
+.chat-berkas-butir:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .chat-berkas-ubah-baris {
   display: flex;
