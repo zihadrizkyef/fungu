@@ -22,11 +22,11 @@ Format tiap entri:
 - **Murni:** `shared/gambar.ts` (data URL, ekstensi/MIME, nama berkas, batas 32 MB), `main/ipc/gambar-aturan.ts` (`siapkanGambar`, memakai `selesaikanBerkas` dari T-082), `renderer/chat/galeri-gambar.ts` (klasifikasi sumber, perapatan gambar berurutan, zoom, nomor galeri).
 - **Kanal `berkas:unduh-gambar`** (`shared/ipc.ts` → `preload` → `main/ipc/berkas.ts`): dialog simpan, hasil `batal`/`tersimpan`/`gagal`.
 - **UI** di `Markdown.tsx` + `chat.css`: `GaleriGambar`, `GambarSatu`, `PratinjauGambar` (zoom, geser, ‹ ›, Unduh, Esc). Mockup `design/acuan/Fungu Format Jawaban.html` diperbarui.
-- Test baru: `tests/shared/gambar.test.ts`, `tests/ipc/gambar-aturan.test.ts`, `tests/chat/galeri-gambar.test.ts`. Total **558** lulus; typecheck, lint, build bersih.
+- Test baru: `tests/shared/gambar.test.ts`, `tests/ipc/gambar-aturan.test.ts`, `tests/chat/galeri-gambar.test.ts`. Total **560** lulus; typecheck, lint, build bersih.
 
 **Keputusan baru:** K-37
-**Belum selesai / lanjut dari:** uji jendela Electron nyata (tampil `file://` di bawah CSP, dialog simpan, geser/zoom dengan mouse).
-**Catatan untuk sesi berikutnya:** kalau `file://` ditolak CSP, kirim gambar lewat main sebagai `data:`; jangan longgarkan `img-src`. Berikutnya: T-083 (Mermaid, uji CSP dulu).
+**Belum selesai / lanjut dari:** hanya dialog simpan asli (klik Unduh sampai berkas tertulis) yang belum dicoba. Uji jendela Electron nyata sudah: galeri, `file://`, zoom/geser/‹ ›/Esc, penolakan kanal. Bug ditemukan & diperbaiki: `react-markdown` membuang `src` `data:` → `urlTransform`. Catatan kecil: judul di bilah pratinjau terpotong di panel sempit; pesan penolakan unduh memakai kata "tidak dibuka" (dari T-082).
+**Catatan untuk sesi berikutnya:** `img-src` tidak perlu diubah. Berikutnya: T-083 (Mermaid, uji CSP dulu).
 
 ---
 

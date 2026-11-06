@@ -2,7 +2,7 @@ import { createContext, isValidElement, useContext, useEffect, useRef, useState 
 import type { JSX, PointerEvent as PeristiwaPointer, ReactNode } from 'react'
 import type { Element } from 'hast'
 import type { Components } from 'react-markdown'
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
@@ -17,6 +17,7 @@ import {
   ZOOM_MAKS,
   ZOOM_MIN,
   batasiZoom,
+  bersihkanUrlJawaban,
   gambarDalamBlok,
   gambarDariNode,
   gambarDariSumber,
@@ -491,7 +492,9 @@ function PratinjauGambar({
     <div
       className="chat-md-pratinjau"
       role="dialog"
-      aria-label={banyak ? `Pratinjau gambar ${indeks + 1} dari ${daftar.length}` : 'Pratinjau gambar'}
+      aria-label={
+        banyak ? `Pratinjau gambar ${indeks + 1} dari ${daftar.length}` : 'Pratinjau gambar'
+      }
       onPointerDown={(e) => e.target === e.currentTarget && onTutup()}
     >
       <div className="chat-md-pratinjau-kotak">
@@ -629,7 +632,13 @@ function GambarSatu({ gambar }: { gambar: GambarJawaban }): JSX.Element {
 }
 
 /** Satu ubin galeri; klik = buka pratinjau pada gambar itu. */
-function UbinGambar({ gambar, onBuka }: { gambar: GambarJawaban; onBuka: () => void }): JSX.Element {
+function UbinGambar({
+  gambar,
+  onBuka
+}: {
+  gambar: GambarJawaban
+  onBuka: () => void
+}): JSX.Element {
   const [gagal, setGagal] = useState(false)
   const ket = keteranganGambar(gambar)
 
@@ -785,9 +794,7 @@ const BAGIAN: Components = {
   pre: ({ children }) => <BlokKode>{children}</BlokKode>,
   table: ({ node, children }) => <Tabel node={node}>{children}</Tabel>,
   p: ({ node, children }) => <Paragraf node={node}>{children}</Paragraf>,
-  img: ({ node, src, alt, title }) => (
-    <Gambar node={node} src={src} alt={alt} title={title} />
-  )
+  img: ({ node, src, alt, title }) => <Gambar node={node} src={src} alt={alt} title={title} />
 }
 
 /**
@@ -799,6 +806,10 @@ const BAGIAN: Components = {
  * yang belum selesai dirapikan lebih dulu (T-079); pesan yang sudah utuh tidak disentuh
  * supaya riwayat yang tersimpan tidak berubah saat digambar ulang.
  */
+/** `urlTransform` untuk jawaban: meloloskan `src` gambar `data:`/`file:` (K-37). */
+const urlJawaban = (url: string, key: string, node: { tagName?: string }): string =>
+  bersihkanUrlJawaban(url, key, node.tagName, defaultUrlTransform)
+
 export function IsiMarkdown({
   teks,
   hidup = false,
@@ -819,6 +830,7 @@ export function IsiMarkdown({
           remarkPlugins={[remarkGfm, remarkMath]}
           rehypePlugins={[rehypeKatex, [rehypeHighlight, { detect: false, ignoreMissing: true }]]}
           components={BAGIAN}
+          urlTransform={urlJawaban}
         >
           {hidup ? rapikanSetengahJadi(isi) : isi}
         </ReactMarkdown>

@@ -61,11 +61,7 @@ const DRIVE = /^[a-zA-Z]:[\\/]/
 
 /** Huruf yang harus di-encode supaya path Windows tetap sah jadi URL `file:`. */
 function encodeJalur(jalur: string): string {
-  return jalur
-    .replace(/%/g, '%25')
-    .replace(/#/g, '%23')
-    .replace(/\?/g, '%3F')
-    .replace(/ /g, '%20')
+  return jalur.replace(/%/g, '%25').replace(/#/g, '%23').replace(/\?/g, '%3F').replace(/ /g, '%20')
 }
 
 /** Path absolut → URL `file://` yang bisa dipakai `<img>` di halaman `file://`. */
@@ -90,8 +86,7 @@ function sumberLokal(jalur: string, folderKerja: string | null | undefined): Gam
   if (bersih === '') return { ...dasar, alasan: ALASAN_BUKAN_GAMBAR }
   if (!folderKerja) return { ...dasar, alasan: ALASAN_TANPA_FOLDER }
   if (!diDalamFolderChat(folderKerja, bersih)) return { ...dasar, alasan: ALASAN_DI_LUAR_FOLDER }
-  const mutlak =
-    DRIVE.test(bersih) || bersih.startsWith('/') || bersih.startsWith('\\')
+  const mutlak = DRIVE.test(bersih) || bersih.startsWith('/') || bersih.startsWith('\\')
   const lengkap = mutlak ? bersih : gabungJalur(folderKerja, bersih)
   return { ...dasar, tampil: urlDariJalur(lengkap) }
 }
@@ -331,4 +326,23 @@ export function namaBerkasGambar(gambar: GambarJawaban, saat: Date, nomor = 1): 
 export function keteranganGambar(gambar: GambarJawaban): string {
   const teks = gambar.alt !== '' ? gambar.alt : (gambar.judul ?? '')
   return teks.replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Pembersih URL untuk `react-markdown`. Bawaannya membuang `data:` dan `file:`, padahal
+ * itulah dua sumber gambar yang boleh tampil (K-37). Hanya untuk `src` pada `<img>`:
+ * `bacaSumberGambar` tetap memutuskan boleh-tidaknya, dan CSP `img-src` jadi pagar
+ * terakhir. Tautan `href` dan atribut lain tetap lewat pembersih bawaan.
+ */
+export function bersihkanUrlJawaban(
+  url: string,
+  key: string,
+  tag: string | undefined,
+  bawaan: (url: string) => string
+): string {
+  if (key === 'src' && tag === 'img') {
+    if (bacaDataUrlGambar(url) !== null) return url
+    if (/^file:\/\//i.test(url)) return url
+  }
+  return bawaan(url)
 }

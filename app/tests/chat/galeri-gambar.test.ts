@@ -7,6 +7,7 @@ import {
   ALASAN_TANPA_FOLDER,
   ZOOM_MAKS,
   batasiZoom,
+  bersihkanUrlJawaban,
   bacaSumberGambar,
   gambarDalamBlok,
   gambarDariNode,
@@ -32,11 +33,7 @@ const el = (
 ): Element => ({ type: 'element', tagName, properties, children })
 
 const img = (src: string, alt = '', title?: string): Element =>
-  el(
-    'img',
-    [],
-    title === undefined ? { src, alt } : { src, alt, title }
-  )
+  el('img', [], title === undefined ? { src, alt } : { src, alt, title })
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo='
 const FOLDER = 'C:\\Proyek\\Chat'
@@ -125,9 +122,7 @@ describe('bacaSumberGambar', () => {
   })
 
   it('path relatif di dalam folder kerja jadi URL file:', () => {
-    expect(bacaSumberGambar('gambar.png', FOLDER).tampil).toBe(
-      'file:///C:/Proyek/Chat/gambar.png'
-    )
+    expect(bacaSumberGambar('gambar.png', FOLDER).tampil).toBe('file:///C:/Proyek/Chat/gambar.png')
     expect(bacaSumberGambar('sub\\gambar.png', FOLDER).tampil).toBe(
       'file:///C:/Proyek/Chat/sub/gambar.png'
     )
@@ -265,9 +260,9 @@ describe('namaBerkasGambar', () => {
 
   it('memakai tanggal-jam dan ekstensi dari jenis gambar', () => {
     expect(namaBerkasGambar(dasar, saat)).toBe('fungu-gambar-20261106-1432.png')
-    expect(
-      namaBerkasGambar({ ...dasar, sumber: 'data:image/jpeg;base64,/9j/' }, saat)
-    ).toBe('fungu-gambar-20261106-1432.jpg')
+    expect(namaBerkasGambar({ ...dasar, sumber: 'data:image/jpeg;base64,/9j/' }, saat)).toBe(
+      'fungu-gambar-20261106-1432.jpg'
+    )
   })
 
   it('nomor urut galeri ditambahkan setelah jam', () => {
@@ -284,5 +279,21 @@ describe('namaBerkasGambar', () => {
     expect(namaBerkasGambar({ ...dasar, sumber: 'gambar' }, saat)).toBe(
       'fungu-gambar-20261106-1432.png'
     )
+  })
+})
+
+describe('bersihkanUrlJawaban', () => {
+  const bawaan = (u: string): string => (u.startsWith('data:') || u.startsWith('file:') ? '' : u)
+  const png = 'data:image/png;base64,iVBORw0KGgo='
+  it('meloloskan data:image dan file: hanya untuk src <img>', () => {
+    expect(bersihkanUrlJawaban(png, 'src', 'img', bawaan)).toBe(png)
+    expect(bersihkanUrlJawaban('file:///C:/a/b.png', 'src', 'img', bawaan)).toBe(
+      'file:///C:/a/b.png'
+    )
+  })
+  it('tautan href dan data: non-gambar tetap lewat pembersih bawaan', () => {
+    expect(bersihkanUrlJawaban(png, 'href', 'a', bawaan)).toBe('')
+    expect(bersihkanUrlJawaban('data:text/html;base64,PHA+', 'src', 'img', bawaan)).toBe('')
+    expect(bersihkanUrlJawaban('file:///C:/a.html', 'href', 'a', bawaan)).toBe('')
   })
 })
