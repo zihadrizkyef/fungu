@@ -10,6 +10,7 @@ import {
   bersihkanUrlJawaban,
   bacaSumberGambar,
   gambarDalamBlok,
+  gambarDariJalurDalamBlok,
   gambarDariNode,
   gambarDariSumber,
   indeksBerikut,
@@ -295,5 +296,40 @@ describe('bersihkanUrlJawaban', () => {
     expect(bersihkanUrlJawaban(png, 'href', 'a', bawaan)).toBe('')
     expect(bersihkanUrlJawaban('data:text/html;base64,PHA+', 'src', 'img', bawaan)).toBe('')
     expect(bersihkanUrlJawaban('file:///C:/a.html', 'href', 'a', bawaan)).toBe('')
+  })
+})
+
+describe('gambarDariJalurDalamBlok', () => {
+  const kode = (isi: string): Element => el('code', [teks(isi)])
+  const tautan = (href: string): Element => el('a', [teks('lihat')], { href })
+
+  it('mengambil path gambar di kode sebaris dan tautan, di dalam folder kerja', () => {
+    const isi = gambarDariJalurDalamBlok(
+      el('p', [
+        teks('File: '),
+        kode(String.raw`C:\Proyek\Chat\hasil\grafik.png`),
+        teks(' dan '),
+        tautan('./hasil/foto.jpg')
+      ]),
+      FOLDER
+    )
+    expect(isi.map((g) => g.alt)).toEqual(['grafik.png', 'foto.jpg'])
+    expect(isi[0]?.tampil).toBe('file:///C:/Proyek/Chat/hasil/grafik.png')
+  })
+
+  it('melewati path di luar folder, bukan-gambar, nama tanpa folder, dan tanpa folder kerja', () => {
+    const p = el('p', [
+      kode(String.raw`C:\Lain\x.png`),
+      kode('src/main/index.ts'),
+      kode('merah.png'),
+      tautan('https://example.com/a.png')
+    ])
+    expect(gambarDariJalurDalamBlok(p, FOLDER)).toEqual([])
+    expect(gambarDariJalurDalamBlok(el('p', [kode('hasil/a.png')]), null)).toEqual([])
+  })
+
+  it('tidak mengulang path yang sama dan tidak masuk ke <pre>', () => {
+    const p = el('p', [kode('hasil/a.png'), kode('HASIL/A.PNG'), el('pre', [kode('hasil/b.png')])])
+    expect(gambarDariJalurDalamBlok(p, FOLDER).map((g) => g.sumber)).toEqual(['hasil/a.png'])
   })
 })

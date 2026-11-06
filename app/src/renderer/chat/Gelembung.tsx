@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 import type { BarisDiff, ItemChat } from './pesan'
 import { ID_HIDUP } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
-import { IsiMarkdown } from './Markdown'
+import { GambarHasilAlat, IsiMarkdown } from './Markdown'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
 const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
@@ -36,7 +36,13 @@ function KartuDiff({ item }: { item: Extract<ItemChat, { jenis: 'diff' }> }): JS
   )
 }
 
-function KartuTool({ item }: { item: Extract<ItemChat, { jenis: 'tool' }> }): JSX.Element {
+function KartuTool({
+  item,
+  berkas
+}: {
+  item: Extract<ItemChat, { jenis: 'tool' }>
+  berkas?: InfoBerkasChat
+}): JSX.Element {
   const tanda = item.keadaan === 'ok' ? '✓' : item.keadaan === 'gagal' ? '✕' : '⏳'
   return (
     <details className="chat-lipat" open={item.keadaan === 'gagal'}>
@@ -48,6 +54,7 @@ function KartuTool({ item }: { item: Extract<ItemChat, { jenis: 'tool' }> }): JS
       {item.keluaran !== null && item.keluaran.trim() !== '' && (
         <pre className="chat-keluaran">{item.keluaran}</pre>
       )}
+      {item.gambar.length > 0 && <GambarHasilAlat sumber={item.gambar} berkas={berkas} />}
     </details>
   )
 }
@@ -125,7 +132,7 @@ export function Gelembung({
         </details>
       )
     case 'tool':
-      return <KartuTool item={item} />
+      return <KartuTool item={item} berkas={berkas} />
     case 'diff':
       return <KartuDiff item={item} />
     case 'galat':

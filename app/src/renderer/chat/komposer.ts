@@ -22,6 +22,17 @@ export const MODEL_CLAUDE: readonly { nilai: string; label: string }[] = [
 ]
 
 /**
+ * Versi spesifik yang ditawarkan di samping alias. Alias selalu menunjuk versi terbaru
+ * menurut Claude Code; versi di sini mengunci model tertentu. Label dihitung dari nama.
+ */
+export const VERSI_CLAUDE: readonly string[] = [
+  'claude-fable-5-1',
+  'claude-opus-5-5',
+  'claude-sonnet-5-5',
+  'claude-haiku-5-5'
+]
+
+/**
  * Model yang dipakai bila user belum memilih: alias yang juga jadi bawaan Claude Code.
  * Ditampilkan apa adanya di komposer supaya chip tidak berbunyi "bawaan" (T-074).
  */
@@ -68,7 +79,10 @@ export function pilihanModel(
 ): PilihanModel[] {
   if (!p) return []
   if (p.jenis === 'cli_claude') {
-    const daftar: PilihanModel[] = MODEL_CLAUDE.map((m) => ({ nilai: m.nilai, label: m.label }))
+    const daftar: PilihanModel[] = [
+      ...MODEL_CLAUDE.map((m) => ({ nilai: m.nilai, label: `${m.label} (terbaru)` })),
+      ...VERSI_CLAUDE.map((v) => ({ nilai: v, label: labelModel(v) }))
+    ]
     const dipakai = sekarang ?? modelBawaan(p)
     if (dipakai !== null && !daftar.some((m) => m.nilai === dipakai)) {
       daftar.unshift({ nilai: dipakai, label: labelModel(dipakai) })
@@ -81,10 +95,8 @@ export function pilihanModel(
 /** Level effort yang boleh dipilih untuk model ini; kosong = tidak ada pilihan effort. */
 export function pilihanEffort(p: ProviderTampil | undefined, model: string | null): string[] {
   if (!p) return []
-  if (p.jenis === 'cli_claude') {
-    // Haiku tidak punya level effort.
-    return model?.toLowerCase().includes('haiku') ? [] : [...EFFORT_CLAUDE]
-  }
+  // Semua model Claude (termasuk Haiku 5.5) mendukung `--effort`.
+  if (p.jenis === 'cli_claude') return [...EFFORT_CLAUDE]
   if (p.jenis === 'cli_claude_custom') {
     // CLI hanya menerima level yang dikenal `--effort`; level lain milik gateway tidak dikirim.
     const level = p.model.find((m) => m.nama === model)?.effort ?? []

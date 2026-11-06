@@ -19,19 +19,27 @@ const el = (tagName: string, children: ElementContent[] = []): Element => ({
 
 /** Tabel GFM seperti hasil parse `react-markdown`: `thead > tr > th`, `tbody > tr > td`. */
 function tabel(kepala: ElementContent[], ...data: ElementContent[][]): Element {
-  const tr = (sel: ElementContent[], tag: 'th' | 'td'): Element => el('tr', sel.map((s) => el(tag, [s])))
+  const tr = (sel: ElementContent[], tag: 'th' | 'td'): Element =>
+    el(
+      'tr',
+      sel.map((s) => el(tag, [s]))
+    )
   return el('table', [
     el('thead', [tr(kepala, 'th')]),
-    el('tbody', data.map((r) => tr(r, 'td')))
+    el(
+      'tbody',
+      data.map((r) => tr(r, 'td'))
+    )
   ])
 }
 
 describe('bacaTabel', () => {
   it('membaca baris kepala dan semua baris data', () => {
-    const simpul = tabel([teks('Folder'), teks('Isi')], [teks('app/'), teks('kode')], [
-      teks('gradle/'),
-      teks('wrapper')
-    ])
+    const simpul = tabel(
+      [teks('Folder'), teks('Isi')],
+      [teks('app/'), teks('kode')],
+      [teks('gradle/'), teks('wrapper')]
+    )
     expect(bacaTabel(simpul)).toEqual({
       kepala: ['Folder', 'Isi'],
       baris: [
@@ -123,12 +131,7 @@ describe('csvDariTabel', () => {
       ]
     }
     expect(csvDariTabel(isi)).toBe(
-      [
-        '"Nama","Catatan"',
-        '"""kutip""","pakai, koma"',
-        '"dua\nbaris",""',
-        ''
-      ].join('\r\n')
+      ['"Nama","Catatan"', '"""kutip""","pakai, koma"', '"dua\nbaris",""', ''].join('\r\n')
     )
   })
 

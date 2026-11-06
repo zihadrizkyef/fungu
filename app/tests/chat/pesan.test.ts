@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { EventChat } from '@shared/tipe'
 import {
+  BATAS_GAMBAR_ALAT,
   ID_HIDUP,
   diffBaris,
   diffDariTool,
+  gambarDariHasilAlat,
   masukanTeks,
   ringkasAlat,
   susunPesan,
@@ -75,6 +77,51 @@ describe('uraiEvent', () => {
 
   it('event rusak atau bukan objek diabaikan', () => {
     expect(uraiEvent({ ...ev(6, 'teks', {}), isi: 'bukan json' })).toEqual([])
+  })
+})
+
+describe('gambarDariHasilAlat', () => {
+  const PNG = 'iVBORw0KGgo='
+  const blok = (media: string, data: string): unknown => ({
+    type: 'image',
+    source: { type: 'base64', media_type: media, data }
+  })
+
+  it('mengubah blok gambar base64 jadi data URL dan mengabaikan yang lain', () => {
+    const isi = gambarDariHasilAlat([
+      { type: 'text', text: 'ok' },
+      blok('image/png', PNG),
+      blok('text/html', 'PGI+'),
+      { type: 'image', source: { type: 'url', url: 'https://x/a.png' } }
+    ])
+    expect(isi).toEqual([`data:image/png;base64,${PNG}`])
+  })
+
+  it('bukan array → kosong, dan dibatasi jumlahnya', () => {
+    expect(gambarDariHasilAlat('teks')).toEqual([])
+    const banyak = Array.from({ length: 20 }, () => blok('image/png', PNG))
+    expect(gambarDariHasilAlat(banyak)).toHaveLength(BATAS_GAMBAR_ALAT)
+  })
+
+  it('susunPesan menempelkan gambar hasil tool ke kartunya', () => {
+    const items = susunPesan([
+      ev(
+        1,
+        'tool_use',
+        asisten({ type: 'tool_use', id: 'toolu_9', name: 'Read', input: { file_path: 'a.png' } })
+      ),
+      ev(2, 'tool_result', {
+        type: 'user',
+        message: {
+          role: 'user',
+          content: [
+            { type: 'tool_result', tool_use_id: 'toolu_9', content: [blok('image/png', PNG)] }
+          ]
+        }
+      })
+    ])
+    const tool = items.find((i) => i.jenis === 'tool')
+    expect(tool).toMatchObject({ gambar: [`data:image/png;base64,${PNG}`], keadaan: 'ok' })
   })
 })
 

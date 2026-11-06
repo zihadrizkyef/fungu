@@ -19,6 +19,7 @@ import {
   batasiZoom,
   bersihkanUrlJawaban,
   gambarDalamBlok,
+  gambarDariJalurDalamBlok,
   gambarDariNode,
   gambarDariSumber,
   indeksBerikut,
@@ -707,11 +708,79 @@ function GaleriGambar({ daftar }: { daftar: GambarJawaban[] }): JSX.Element {
 function Paragraf({ node, children }: { node?: Element; children?: ReactNode }): JSX.Element {
   const berkas = useContext(KonteksBerkas)
   const gambar = node === undefined ? null : gambarDalamBlok(node, berkas?.folderKerja)
-  if (gambar === null) return <p>{children}</p>
+  if (gambar === null) {
+    // Paragraf biasa; path gambar di folder kerja yang disebut di dalamnya ikut tampil
+    // sebagai thumbnail di bawahnya (T-084), bila berkasnya memang ada.
+    const dariJalur = node === undefined ? [] : gambarDariJalurDalamBlok(node, berkas?.folderKerja)
+    if (dariJalur.length === 0) return <p>{children}</p>
+    return (
+      <>
+        <p>{children}</p>
+        <GaleriJalur daftar={dariJalur} />
+      </>
+    )
+  }
   const pertama = gambar[0]
   if (pertama === undefined) return <p>{children}</p>
   if (gambar.length === 1) return <GambarSatu gambar={pertama} />
   return <GaleriGambar daftar={gambar} />
+}
+
+/**
+ * Thumbnail dari path yang disebut di teks (T-084). Setiap kandidat dimuat dulu di
+ * latar; yang gagal (berkas tidak ada, bukan gambar) dibuang tanpa kotak galat, karena
+ * jawabannya tidak meminta gambar itu tampil.
+ */
+function GaleriJalur({ daftar }: { daftar: GambarJawaban[] }): JSX.Element {
+  const [ada, setAda] = useState<string[]>([])
+  const kunci = daftar.map((g) => g.tampil ?? '').join('|')
+  useEffect(() => {
+    let batal = false
+    setAda([])
+    for (const g of daftar) {
+      const url = g.tampil
+      if (url === null) continue
+      const img = new Image()
+      img.onload = (): void => {
+        if (!batal) setAda((a) => (a.includes(url) ? a : [...a, url]))
+      }
+      img.src = url
+    }
+    return () => {
+      batal = true
+    }
+    // `kunci` mewakili isi `daftar` supaya identitas array baru tidak memuat ulang.
+  }, [kunci])
+  const tampil = daftar.filter((g) => g.tampil !== null && ada.includes(g.tampil))
+  if (tampil.length === 0) return <></>
+  const pertama = tampil[0]
+  if (tampil.length === 1 && pertama !== undefined) return <GambarSatu gambar={pertama} />
+  return <GaleriGambar daftar={tampil} />
+}
+
+/**
+ * Gambar yang dikembalikan tool (Read gambar, screenshot), dipakai kartu tool (T-084).
+ * Sumbernya `data:` URL, jadi tidak butuh folder kerja; `berkas` hanya untuk tombol Unduh.
+ */
+export function GambarHasilAlat({
+  sumber,
+  berkas
+}: {
+  sumber: string[]
+  berkas?: InfoBerkasChat
+}): JSX.Element {
+  const daftar = sumber
+    .map((s, i) => gambarDariSumber(s, `Hasil alat ${i + 1}`, '', berkas?.folderKerja))
+    .filter((g): g is GambarJawaban => g !== null)
+  const pertama = daftar[0]
+  if (pertama === undefined) return <></>
+  return (
+    <KonteksBerkas.Provider value={berkas}>
+      <div className="chat-md chat-gambar-alat">
+        {daftar.length === 1 ? <GambarSatu gambar={pertama} /> : <GaleriGambar daftar={daftar} />}
+      </div>
+    </KonteksBerkas.Provider>
+  )
 }
 
 /** Gambar di dalam teks bercampur (mis. di dalam butir daftar): tetap bisa diklik. */

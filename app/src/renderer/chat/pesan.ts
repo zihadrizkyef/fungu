@@ -2,6 +2,7 @@
  * Mengubah kejadian agent (`event` dari database) jadi daftar item yang siap digambar
  * di panel chat. Semua fungsi di sini murni: tidak menyentuh React, DOM, atau IPC.
  */
+import { BATAS_SUMBER_GAMBAR, bacaDataUrlGambar } from '@shared/gambar'
 import type { EventChat } from '@shared/tipe'
 
 /** Satu baris pada tampilan diff. `' '` = konteks, `'-'` = dibuang, `'+'` = ditambah. */
@@ -21,6 +22,8 @@ export type ItemChat =
       ringkas: string
       masukan: string
       keluaran: string | null
+      /** Gambar yang dikembalikan tool (Read gambar, screenshot) sebagai `data:` URL (T-084). */
+      gambar: string[]
       keadaan: 'jalan' | 'ok' | 'gagal'
     }
   | {
@@ -263,6 +266,7 @@ export function uraiEvent(e: EventChat): ItemChat[] {
         ringkas: ringkasAlat(nama, masukan),
         masukan: masukanTeks(masukan),
         keluaran: null,
+        gambar: [],
         keadaan: 'jalan'
       })
       const diff = diffDariTool(nama, masukan)
@@ -279,6 +283,30 @@ export function uraiEvent(e: EventChat): ItemChat[] {
 
 /** Isi `tool_result` (teks panjang dipotong supaya panel tetap ringan). */
 const BATAS_KELUARAN = 4000
+
+/** Paling banyak gambar yang ditampilkan dari satu hasil tool. */
+export const BATAS_GAMBAR_ALAT = 8
+
+/**
+ * Gambar di dalam `content` sebuah `tool_result` (blok `{type:'image', source:{type:'base64'}}`,
+ * bentuk yang dipakai Claude CLI untuk Read gambar) → `data:` URL. Blok yang jenisnya bukan
+ * gambar, bukan base64, atau lebih besar dari batas disimpan diabaikan diam-diam.
+ */
+export function gambarDariHasilAlat(content: unknown): string[] {
+  if (!Array.isArray(content)) return []
+  const hasil: string[] = []
+  for (const b of content) {
+    if (!adalahObjek(b) || b.type !== 'image' || !adalahObjek(b.source)) continue
+    const s = b.source
+    if (s.type !== 'base64' || typeof s.media_type !== 'string' || typeof s.data !== 'string')
+      continue
+    const url = `data:${s.media_type};base64,${s.data}`
+    if (url.length > BATAS_SUMBER_GAMBAR || bacaDataUrlGambar(url) === null) continue
+    hasil.push(url)
+    if (hasil.length >= BATAS_GAMBAR_ALAT) break
+  }
+  return hasil
+}
 
 /** Seluruh riwayat satu chat → daftar item, dengan hasil tool ditempel ke kartu tool-nya. */
 export function susunPesan(events: EventChat[]): ItemChat[] {
@@ -320,6 +348,7 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
         ...kartu,
         keluaran:
           keluaran.length > BATAS_KELUARAN ? `${keluaran.slice(0, BATAS_KELUARAN)}\n…` : keluaran,
+        gambar: gambarDariHasilAlat(b.content),
         keadaan: b.is_error === true ? 'gagal' : 'ok'
       }
     }

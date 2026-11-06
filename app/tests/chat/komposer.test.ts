@@ -179,8 +179,13 @@ describe('komposer', () => {
       'fable',
       'opus',
       'sonnet',
-      'haiku'
+      'haiku',
+      'claude-fable-5-1',
+      'claude-opus-5-5',
+      'claude-sonnet-5-5',
+      'claude-haiku-5-5'
     ])
+    expect(pilihanModel(claude, null).map((m) => m.label)).toContain('Opus 5.5')
     expect(pilihanModel(claude, 'claude-x-1').map((m) => m.nilai)).toContain('claude-x-1')
     expect(pilihanModel(gw, null).map((m) => m.nilai)).toEqual(['glm-4.6', 'kimi-k2'])
   })
@@ -195,7 +200,7 @@ describe('komposer', () => {
 
   it('effort bawaan tegas: high kalau ada, selain itu level pertama', () => {
     expect(effortBawaan(claude, 'opus')).toBe('high')
-    expect(effortBawaan(claude, 'haiku')).toBeNull()
+    expect(effortBawaan(claude, 'haiku')).toBe('high')
     expect(effortBawaan(gw, 'glm-4.6')).toBeNull()
     const bernalar = provider({
       id: 8,
@@ -216,10 +221,10 @@ describe('komposer', () => {
     expect(effortBawaan(bernalar, 'm2')).toBe('low')
   })
 
-  it('pilihan effort: Claude punya 5 level kecuali Haiku, gateway ikut model', () => {
+  it('pilihan effort: Claude punya 5 level (Haiku juga), gateway ikut model', () => {
     expect(pilihanEffort(claude, 'opus')).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
     expect(pilihanEffort(claude, null)).toHaveLength(5)
-    expect(pilihanEffort(claude, 'haiku')).toEqual([])
+    expect(pilihanEffort(claude, 'haiku')).toHaveLength(5)
     expect(pilihanEffort(gw, 'glm-4.6')).toEqual([])
     const bernalar = provider({
       id: 7,
@@ -240,7 +245,7 @@ describe('komposer', () => {
     expect(pilihanEffort(bernalar, 'm1')).toEqual(['low', 'high'])
     expect(rapikanEffort(bernalar, 'm1', 'high')).toBe('high')
     expect(rapikanEffort(bernalar, 'm1', 'max')).toBeNull()
-    expect(rapikanEffort(claude, 'haiku', 'high')).toBeNull()
+    expect(rapikanEffort(claude, 'haiku', 'high')).toBe('high')
   })
 
   it('nama folder pendek untuk chip, tahan garis miring dua arah', () => {

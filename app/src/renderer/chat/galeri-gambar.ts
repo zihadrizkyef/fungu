@@ -7,7 +7,7 @@
  * `node` (pola sama dengan `tabel-rapi.ts`) — bukan hasil mem-parse ulang teks markdown.
  */
 import type { Element } from 'hast'
-import { diDalamFolderChat, gabungJalur } from '@shared/berkas'
+import { bacaTautanBerkas, diDalamFolderChat, gabungJalur } from '@shared/berkas'
 import {
   bacaDataUrlGambar,
   ekstensiDariMime,
@@ -345,4 +345,61 @@ export function bersihkanUrlJawaban(
     if (/^file:\/\//i.test(url)) return url
   }
   return bawaan(url)
+}
+
+/** Paling banyak thumbnail dari path di satu paragraf. */
+export const BATAS_GAMBAR_JALUR = 6
+
+/** Teks polos sebuah simpul hast (gabungan semua teks di bawahnya). */
+function teksSimpul(n: Element): string {
+  let s = ''
+  for (const c of n.children) {
+    if (c.type === 'text') s += c.value
+    else if (c.type === 'element') s += teksSimpul(c)
+  }
+  return s
+}
+
+/** Nama berkas terakhir dari sebuah path (pemisah `/` atau `\`). */
+function namaDariJalur(jalur: string): string {
+  const bagian = jalur.split(/[\\/]/)
+  return bagian[bagian.length - 1] ?? jalur
+}
+
+/**
+ * Path gambar yang disebut di paragraf lewat tautan atau kode sebaris (yang sama dengan
+ * chip berkas T-082) dan **ada di dalam folder kerja chat** → daftar gambar kandidat.
+ * Hanya kandidat: berkasnya belum tentu ada, jadi UI memeriksanya dulu (`GaleriJalur`)
+ * dan membuang yang gagal dimuat tanpa suara. Path di luar folder kerja dilewati, bukan
+ * ditandai galat, karena teks jawabannya sendiri memang tidak meminta gambar.
+ */
+export function gambarDariJalurDalamBlok(
+  node: Element,
+  folderKerja: string | null | undefined
+): GambarJawaban[] {
+  if (!folderKerja) return []
+  const hasil: GambarJawaban[] = []
+  const lihat = (n: Element): void => {
+    for (const c of n.children) {
+      if (c.type !== 'element') continue
+      if (c.tagName === 'img' || c.tagName === 'pre') continue
+      let calon: string | null = null
+      if (c.tagName === 'code') {
+        calon = bacaTautanBerkas(teksSimpul(c), { ketat: true })?.path ?? null
+      } else if (c.tagName === 'a') {
+        calon = bacaTautanBerkas(propertiTeks(c.properties?.['href']))?.path ?? null
+      }
+      if (calon !== null && ekstensiGambarDariJalur(calon) !== null) {
+        const g = gambarDariSumber(calon, namaDariJalur(calon), '', folderKerja)
+        const dobel = hasil.some((h) => h.sumber.toLowerCase() === calon.toLowerCase())
+        if (g !== null && g.tampil !== null && !dobel) hasil.push(g)
+        if (hasil.length >= BATAS_GAMBAR_JALUR) return
+        continue
+      }
+      lihat(c)
+      if (hasil.length >= BATAS_GAMBAR_JALUR) return
+    }
+  }
+  lihat(node)
+  return hasil
 }
