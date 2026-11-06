@@ -932,15 +932,31 @@
   border-top: 1px solid var(--line);
 }
 
-.chat-kotak {
-  width: 100%;
-  padding: 9px 11px;
+/* Kotak tulis: textarea + baris bawah (chip kiri, tombol kanan) dalam satu bingkai (T-086). */
+.chat-bungkus {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--bg);
+  transition:
+    border-color 0.4s var(--ease),
+    box-shadow 0.4s var(--ease);
+}
+
+.chat-bungkus:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.chat-kotak {
+  display: block;
+  width: 100%;
+  padding: 10px 12px 4px;
+  border: 0;
+  background: transparent;
   color: inherit;
   font: inherit;
   resize: none;
+  outline: none;
 }
 
 .chat-kotak:disabled {
@@ -949,10 +965,18 @@
 
 .chat-tulis-bawah {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  align-items: flex-end;
   gap: 6px;
-  margin-top: 8px;
+  padding: 4px 8px 8px 10px;
+}
+
+.chat-tulis-chip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
 }
 
 .chat-chip {
@@ -963,22 +987,221 @@
   color: var(--soft);
 }
 
-.chat-kirim {
-  margin-left: auto;
-  padding: 7px 13px;
-  border: 1px solid var(--accent);
-  border-radius: 9px;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
+.chat-tombol {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.chat-kirim:disabled {
+.chat-bulat {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+
+.chat-bulat:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.chat-bulat:disabled {
   border-color: var(--line);
   background: var(--panel2);
   color: var(--faint);
   cursor: default;
+}
+
+.chat-sisipkan {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--accent);
+  border-radius: 99px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat-sisipkan:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.chat-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 6px 4px 0;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.chat-hint kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--soft);
+  font: inherit;
+  font-weight: 700;
+}
+
+.chat-hint .peringatan {
+  color: var(--ask);
+}
+
+/* Antrean pesan di atas kotak tulis (T-086). */
+.chat-antrean {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chat-antrean-judul {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--soft);
+}
+
+.chat-antrean-judul span {
+  flex: 1;
+}
+
+.chat-antrean-judul button {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.chat-antrean-judul button:hover {
+  color: var(--accent);
+}
+
+.chat-antri {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+  animation: chat-antri-masuk 0.4s var(--ease);
+}
+
+.chat-antri.ubah {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+.chat-antri.ubah textarea {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  resize: none;
+  outline: none;
+}
+
+.chat-antri-no {
+  flex: none;
+  padding-top: 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.chat-antri-isi {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12.5px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.chat-antri-aksi {
+  flex: none;
+  display: flex;
+  gap: 2px;
+}
+
+.chat-ib {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--soft);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chat-ib:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.chat-ib:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.chat-ib.sisip {
+  color: var(--accent);
+}
+
+.chat-ib.batal:hover:not(:disabled) {
+  color: var(--err);
+}
+
+.chat-antri-ubah-aksi {
+  display: flex;
+  gap: 4px;
+}
+
+.chat-antri-ubah-aksi button {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat-antri-ubah-aksi .simpan {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+@keyframes chat-antri-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-antri {
+    animation: none;
+  }
 }
 
 .chat-catatan {
@@ -1109,7 +1332,13 @@
 .chat-stop {
   border-color: var(--line);
   background: var(--panel2);
-  color: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.chat-stop:hover:not(:disabled) {
+  border-color: var(--err);
+  color: var(--err);
 }
 
 .chat-galat-kirim {

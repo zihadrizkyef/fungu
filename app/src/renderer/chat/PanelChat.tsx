@@ -13,7 +13,9 @@ import { Gelembung } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
 import { PilihChip } from './PilihChip'
 import {
-  bolehKirim,
+  aksiEnter,
+  bisaSisip,
+  buangAntre,
   effortBawaan,
   labelEffort,
   labelModel,
@@ -22,8 +24,11 @@ import {
   pilihanModel,
   providerTersambung,
   rapikanEffort,
+  saatnyaKirimAntre,
   sumberAwal,
   sumberUntukProvider,
+  tambahAntre,
+  ubahAntre,
   type Sumber
 } from './komposer'
 import { susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
@@ -74,6 +79,12 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
   const [galatKirim, setGalatKirim] = useState<string | null>(null)
   const [mengirim, setMengirim] = useState(false)
   const [folder, setFolder] = useState<string | null>(node.folder_kerja)
+  /** Pesan yang mengantre, dikirim otomatis setelah giliran selesai (T-086). */
+  const [antre, setAntre] = useState<string[]>([])
+  /** Antrean ditahan setelah Hentikan atau galat: tidak terkirim sendiri, user yang memutuskan. */
+  const [ditahan, setDitahan] = useState(false)
+  const [ubahIdx, setUbahIdx] = useState<number | null>(null)
+  const [ubahTeks, setUbahTeks] = useState('')
   const aliran = useRef<HTMLDivElement | null>(null)
 
   /** Lebar panel (T-074): ditarik di tepi kiri panel, diingat antar sesi. */
@@ -141,6 +152,9 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
     setMemuat(true)
     setFolder(node.folder_kerja)
     setTeks('')
+    setAntre([])
+    setDitahan(false)
+    setUbahIdx(null)
     setGalatKirim(null)
     void (async () => {
       try {
@@ -215,6 +229,7 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
       void window.fungu.sesi.ambil(node.id).then((s) => {
         if (s) setSesi(s)
       })
+      if (baru.jenis === 'error') setDitahan(true)
       if (baru.jenis === 'hasil' || baru.jenis === 'error') setJalan(false)
       else if (baru.jenis !== 'sistem' && baru.jenis !== 'kuota' && baru.jenis !== 'lain')
         setJalan(true)
@@ -257,49 +272,98 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
     }
   }, [node.id])
 
-  /** Kirim pesan: balon user langsung tampil, sisanya datang lewat `event:baru`. */
-  const kirim = useCallback(async (): Promise<void> => {
-    if (!bolehKirim(teks, jalan) || mengirim) return
-    const isi = teks.trim()
-    setTeks('')
-    setGalatKirim(null)
-    setMengirim(true)
-    // Tampilkan dulu: event dari main bisa datang sebelum IPC selesai.
-    setEvents((lama) => [
-      ...lama,
-      {
-        id: -Date.now(),
-        node_id: node.id,
-        jenis: 'pesan_user',
-        isi: JSON.stringify({ type: 'user', message: { role: 'user', content: isi } }),
-        parent_tool_id: null,
-        waktu: ''
+  /**
+   * Kirim satu pesan ke agent: balon user langsung tampil, sisanya datang lewat `event:baru`.
+   * Saat agent sedang jalan, pesan ini menyisip ke giliran berjalan (provider Claude).
+   * Mengembalikan false bila gagal (galat sudah ditampilkan).
+   */
+  const kirimTeks = useCallback(
+    async (isi: string): Promise<boolean> => {
+      setGalatKirim(null)
+      setMengirim(true)
+      // Tampilkan dulu: event dari main bisa datang sebelum IPC selesai.
+      setEvents((lama) => [
+        ...lama,
+        {
+          id: -Date.now(),
+          node_id: node.id,
+          jenis: 'pesan_user',
+          isi: JSON.stringify({ type: 'user', message: { role: 'user', content: isi } }),
+          parent_tool_id: null,
+          waktu: ''
+        }
+      ])
+      setJalan(true)
+      try {
+        await window.fungu.sesi.kirim({
+          node_id: node.id,
+          teks: isi,
+          provider_id: sumber.provider_id ?? undefined,
+          model: sumber.model,
+          effort: sumber.effort
+        })
+        return true
+      } catch (err) {
+        setGalatKirim(
+          (err instanceof Error ? err.message : String(err))
+            .replace(/^Error invoking remote method '[^']+':\s*/i, '')
+            .replace(/^Error:\s*/i, '')
+        )
+        setJalan(false)
+        setEvents((lama) => lama.filter((x) => x.id > 0))
+        return false
+      } finally {
+        setMengirim(false)
       }
-    ])
-    setJalan(true)
-    try {
-      await window.fungu.sesi.kirim({
-        node_id: node.id,
-        teks: isi,
-        provider_id: sumber.provider_id ?? undefined,
-        model: sumber.model,
-        effort: sumber.effort
-      })
-    } catch (err) {
-      setGalatKirim(
-        (err instanceof Error ? err.message : String(err))
-          .replace(/^Error invoking remote method '[^']+':\s*/i, '')
-          .replace(/^Error:\s*/i, '')
-      )
-      setJalan(false)
-      setTeks(isi)
-    } finally {
-      setMengirim(false)
-    }
-  }, [teks, jalan, mengirim, sumber, node.id])
+    },
+    [sumber, node.id]
+  )
 
-  /** Hentikan agent yang sedang bekerja. */
+  const sisipBisa = bisaSisip(providerSekarang)
+
+  /** Enter / tombol kirim: kirim biasa saat diam, mengantre saat agent jalan. */
+  const kirimAtauAntre = useCallback(async (): Promise<void> => {
+    const isi = teks.trim()
+    if (isi === '' || mengirim) return
+    setTeks('')
+    if (jalan) {
+      setAntre((a) => tambahAntre(a, isi))
+      return
+    }
+    setDitahan(false)
+    if (!(await kirimTeks(isi))) setTeks(isi)
+  }, [teks, jalan, mengirim, kirimTeks])
+
+  /** Ctrl+Enter: sisipkan ke giliran yang sedang jalan. */
+  const sisipkan = useCallback(
+    async (isi: string, dariAntre: number | null): Promise<void> => {
+      if (isi.trim() === '' || mengirim || !jalan || !sisipBisa) return
+      if (dariAntre === null) setTeks('')
+      else setAntre((a) => buangAntre(a, dariAntre))
+      if (!(await kirimTeks(isi.trim()))) {
+        if (dariAntre === null) setTeks(isi)
+        else setAntre((a) => [isi, ...a])
+      }
+    },
+    [mengirim, jalan, sisipBisa, kirimTeks]
+  )
+
+  // Agent selesai satu giliran: pesan antre berikutnya terkirim otomatis.
+  useEffect(() => {
+    if (!saatnyaKirimAntre({ jalan, mengirim, ditahan, jumlah: antre.length })) return
+    const [depan, ...sisa] = antre
+    setAntre(sisa)
+    void kirimTeks(depan).then((ok) => {
+      if (!ok) {
+        setAntre((a) => [depan, ...a])
+        setDitahan(true)
+      }
+    })
+  }, [jalan, mengirim, ditahan, antre, kirimTeks])
+
+  /** Hentikan agent yang sedang bekerja; antrean ditahan, tidak terkirim sendiri. */
   const hentikan = useCallback(async (): Promise<void> => {
+    setDitahan(true)
     try {
       await window.fungu.sesi.hentikan(node.id)
     } catch (err) {
@@ -383,86 +447,226 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
       </div>
 
       <footer className="chat-tulis">
-        <textarea
-          className="chat-kotak"
-          placeholder="Tulis pesan ..."
-          value={teks}
-          rows={2}
-          onChange={(e) => setTeks(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+        {antre.length > 0 && (
+          <section className="chat-antrean" aria-label="Pesan yang mengantre">
+            <div className="chat-antrean-judul">
+              <span>
+                ⏳ Antre ({antre.length}){ditahan ? ' · ditahan' : ''}
+              </span>
+              {ditahan && !jalan && (
+                <button type="button" onClick={() => setDitahan(false)}>
+                  Kirim sekarang
+                </button>
+              )}
+              <button type="button" onClick={() => setAntre([])}>
+                Kosongkan
+              </button>
+            </div>
+            {antre.map((t, i) =>
+              ubahIdx === i ? (
+                <div className="chat-antri ubah" key={`u${i}`}>
+                  <span className="chat-antri-no">{i + 1}</span>
+                  <textarea
+                    rows={2}
+                    value={ubahTeks}
+                    autoFocus
+                    onChange={(e) => setUbahTeks(e.target.value)}
+                  />
+                  <div className="chat-antri-ubah-aksi">
+                    <button type="button" onClick={() => setUbahIdx(null)}>
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      className="simpan"
+                      onClick={() => {
+                        setAntre((a) => ubahAntre(a, i, ubahTeks))
+                        setUbahIdx(null)
+                      }}
+                    >
+                      Simpan
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="chat-antri" key={`${i}-${t}`}>
+                  <span className="chat-antri-no">{i + 1}</span>
+                  <span className="chat-antri-isi">{t}</span>
+                  <span className="chat-antri-aksi">
+                    <button
+                      type="button"
+                      className="chat-ib sisip"
+                      disabled={!jalan || !sisipBisa}
+                      title={
+                        sisipBisa
+                          ? 'Sisipkan sekarang ke giliran yang berjalan'
+                          : 'Sumber AI ini belum bisa menyisipkan pesan di tengah giliran'
+                      }
+                      onClick={() => void sisipkan(t, i)}
+                    >
+                      ⤵
+                    </button>
+                    <button
+                      type="button"
+                      className="chat-ib"
+                      title="Ubah"
+                      onClick={() => {
+                        setUbahIdx(i)
+                        setUbahTeks(t)
+                      }}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      className="chat-ib batal"
+                      title="Batalkan"
+                      onClick={() => setAntre((a) => buangAntre(a, i))}
+                    >
+                      ✕
+                    </button>
+                  </span>
+                </div>
+              )
+            )}
+          </section>
+        )}
+        <div className="chat-bungkus">
+          <textarea
+            className="chat-kotak"
+            placeholder="Tulis pesan ..."
+            value={teks}
+            rows={2}
+            onChange={(e) => setTeks(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+              const aksi = aksiEnter(
+                { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey },
+                jalan,
+                sisipBisa
+              )
+              if (aksi === 'baris') return
               e.preventDefault()
-              void kirim()
-            }
-          }}
-        />
-        {galatKirim && <p className="chat-galat chat-galat-kirim">⚠️ {galatKirim}</p>}
-        <div className="chat-tulis-bawah">
-          <button
-            type="button"
-            className="chat-chip chat-folder"
-            title={
-              folder === null
-                ? 'Chat ini belum punya folder kerja. Alat tulis/jalankan perintah butuh folder.'
-                : `Folder kerja: ${folder} (klik untuk ganti)`
-            }
-            onClick={() => void pilihFolder()}
-          >
-            📁 {folder === null ? 'Atur folder' : namaFolder(folder)}
-          </button>
-          <PilihChip
-            ikon="🤖"
-            judul="Sumber AI untuk chat ini"
-            label={providerSekarang?.nama ?? 'Belum ada sumber AI'}
-            nilai={sumber.provider_id === null ? '' : String(sumber.provider_id)}
-            opsi={providerPilihan.map((p) => ({ nilai: String(p.id), label: p.nama }))}
-            onPilih={(nilai) => {
-              const p = daftarProvider.find((x) => x.id === Number(nilai))
-              setSumber(sumberUntukProvider(p))
+              if (aksi === 'sisip') void sisipkan(teks, null)
+              else void kirimAtauAntre()
             }}
           />
-          {modelPilihan.length > 0 && (
-            <PilihChip
-              judul="Model untuk chat ini"
-              label={labelModelSekarang}
-              nilai={sumber.model ?? ''}
-              opsi={modelPilihan}
-              onPilih={(model) =>
-                setSumber((s) => ({
-                  ...s,
-                  model,
-                  effort:
-                    rapikanEffort(providerSekarang, model, s.effort, modelClaude) ??
-                    effortBawaan(providerSekarang, model, modelClaude)
-                }))
-              }
-            />
-          )}
-          {effortPilihan.length > 0 && (
-            <PilihChip
-              ikon="🧠"
-              judul="Effort: seberapa dalam agent berpikir"
-              label={sumber.effort === null ? 'Pilih effort' : labelEffort(sumber.effort)}
-              nilai={sumber.effort ?? ''}
-              opsi={effortPilihan.map((l) => ({ nilai: l, label: labelEffort(l) }))}
-              onPilih={(effort) => setSumber((s) => ({ ...s, effort }))}
-            />
-          )}
-          {jalan ? (
-            <button type="button" className="chat-kirim chat-stop" onClick={() => void hentikan()}>
-              Hentikan
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="chat-kirim"
-              disabled={!bolehKirim(teks, jalan) || mengirim}
-              onClick={() => void kirim()}
-            >
-              Kirim
-            </button>
-          )}
+          <div className="chat-tulis-bawah">
+            <div className="chat-tulis-chip">
+              <button
+                type="button"
+                className="chat-chip chat-folder"
+                title={
+                  folder === null
+                    ? 'Chat ini belum punya folder kerja. Alat tulis/jalankan perintah butuh folder.'
+                    : `Folder kerja: ${folder} (klik untuk ganti)`
+                }
+                onClick={() => void pilihFolder()}
+              >
+                📁 {folder === null ? 'Atur folder' : namaFolder(folder)}
+              </button>
+              <PilihChip
+                ikon="🤖"
+                judul="Sumber AI untuk chat ini"
+                label={providerSekarang?.nama ?? 'Belum ada sumber AI'}
+                nilai={sumber.provider_id === null ? '' : String(sumber.provider_id)}
+                opsi={providerPilihan.map((p) => ({ nilai: String(p.id), label: p.nama }))}
+                onPilih={(nilai) => {
+                  const p = daftarProvider.find((x) => x.id === Number(nilai))
+                  setSumber(sumberUntukProvider(p))
+                }}
+              />
+              {modelPilihan.length > 0 && (
+                <PilihChip
+                  judul="Model untuk chat ini"
+                  label={labelModelSekarang}
+                  nilai={sumber.model ?? ''}
+                  opsi={modelPilihan}
+                  onPilih={(model) =>
+                    setSumber((s) => ({
+                      ...s,
+                      model,
+                      effort:
+                        rapikanEffort(providerSekarang, model, s.effort, modelClaude) ??
+                        effortBawaan(providerSekarang, model, modelClaude)
+                    }))
+                  }
+                />
+              )}
+              {effortPilihan.length > 0 && (
+                <PilihChip
+                  ikon="🧠"
+                  judul="Effort: seberapa dalam agent berpikir"
+                  label={sumber.effort === null ? 'Pilih effort' : labelEffort(sumber.effort)}
+                  nilai={sumber.effort ?? ''}
+                  opsi={effortPilihan.map((l) => ({ nilai: l, label: labelEffort(l) }))}
+                  onPilih={(effort) => setSumber((s) => ({ ...s, effort }))}
+                />
+              )}
+            </div>
+            <div className="chat-tombol">
+              {jalan && sisipBisa && teks.trim() !== '' && (
+                <button
+                  type="button"
+                  className="chat-sisipkan"
+                  title="Masuk ke giliran yang sedang jalan (Ctrl+Enter)"
+                  onClick={() => void sisipkan(teks, null)}
+                >
+                  ⤵ Sisipkan
+                </button>
+              )}
+              {jalan && (
+                <button
+                  type="button"
+                  className="chat-bulat chat-stop"
+                  aria-label="Hentikan"
+                  title="Hentikan agent"
+                  onClick={() => void hentikan()}
+                >
+                  ■
+                </button>
+              )}
+              <button
+                type="button"
+                className="chat-bulat"
+                aria-label={jalan ? 'Antre' : 'Kirim'}
+                title={jalan ? 'Antre, terkirim setelah giliran selesai (Enter)' : 'Kirim (Enter)'}
+                disabled={teks.trim() === '' || mengirim}
+                onClick={() => void kirimAtauAntre()}
+              >
+                ↑
+              </button>
+            </div>
+          </div>
         </div>
+        {galatKirim && <p className="chat-galat chat-galat-kirim">⚠️ {galatKirim}</p>}
+        <p className="chat-hint">
+          {!jalan ? (
+            <>
+              <span>
+                <kbd>Enter</kbd> kirim
+              </span>
+              <span>
+                <kbd>Shift</kbd>+<kbd>Enter</kbd> baris baru
+              </span>
+            </>
+          ) : (
+            <>
+              <span>
+                <kbd>Enter</kbd> antre, terkirim setelah giliran selesai
+              </span>
+              {sisipBisa ? (
+                <span>
+                  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> sisipkan ke giliran ini
+                </span>
+              ) : (
+                <span className="peringatan">
+                  Sumber ini belum bisa menyisipkan pesan di tengah giliran.
+                </span>
+              )}
+            </>
+          )}
+        </p>
       </footer>
     </div>
   )

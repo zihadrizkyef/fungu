@@ -190,3 +190,55 @@ export function namaFolder(path: string): string {
 export function bolehKirim(teks: string, jalan: boolean): boolean {
   return !jalan && teks.trim() !== ''
 }
+
+/** Provider yang menjaga satu proses hidup: pesan baru bisa ditulis ke giliran yang berjalan (T-086). */
+export function bisaSisip(provider: Pick<ProviderTampil, 'jenis'> | undefined): boolean {
+  return provider?.jenis === 'cli_claude' || provider?.jenis === 'cli_claude_custom'
+}
+
+/** Apa yang dilakukan sebuah penekanan Enter di kotak tulis. */
+export type AksiEnter = 'kirim' | 'antre' | 'sisip' | 'baris' | 'abaikan'
+
+/**
+ * Enter kirim, Shift+Enter baris baru. Saat agent jalan: Enter antre, Ctrl+Enter sisipkan
+ * (kalau provider tidak bisa menyisipkan, Ctrl+Enter ikut mengantre).
+ */
+export function aksiEnter(
+  tombol: { shift: boolean; ctrl: boolean },
+  jalan: boolean,
+  sisipBisa: boolean
+): AksiEnter {
+  if (tombol.shift) return 'baris'
+  if (!jalan) return 'kirim'
+  return tombol.ctrl && sisipBisa ? 'sisip' : 'antre'
+}
+
+/** Pesan yang mengantre: ditambah di belakang; isi kosong diabaikan. */
+export function tambahAntre(antre: readonly string[], teks: string): string[] {
+  const isi = teks.trim()
+  return isi === '' ? [...antre] : [...antre, isi]
+}
+
+/** Ubah isi satu pesan antre; isi kosong = tidak berubah. */
+export function ubahAntre(antre: readonly string[], i: number, teks: string): string[] {
+  const isi = teks.trim()
+  return antre.map((t, n) => (n === i && isi !== '' ? isi : t))
+}
+
+/** Buang satu pesan dari antre. */
+export function buangAntre(antre: readonly string[], i: number): string[] {
+  return antre.filter((_, n) => n !== i)
+}
+
+/**
+ * Antrean dikirim otomatis hanya saat agent diam, ada isi, tidak sedang mengirim, dan antrean
+ * tidak ditahan (user menghentikan agent atau terjadi galat).
+ */
+export function saatnyaKirimAntre(s: {
+  jalan: boolean
+  mengirim: boolean
+  ditahan: boolean
+  jumlah: number
+}): boolean {
+  return !s.jalan && !s.mengirim && !s.ditahan && s.jumlah > 0
+}

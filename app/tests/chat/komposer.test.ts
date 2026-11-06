@@ -2,6 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ProviderTampil } from '../../src/shared/tipe'
 import {
+  aksiEnter,
+  bisaSisip,
+  buangAntre,
+  saatnyaKirimAntre,
+  tambahAntre,
+  ubahAntre,
   bolehKirim,
   effortBawaan,
   labelEffort,
@@ -274,5 +280,45 @@ describe('komposer', () => {
     expect(bolehKirim('halo', false)).toBe(true)
     expect(bolehKirim('   ', false)).toBe(false)
     expect(bolehKirim('halo', true)).toBe(false)
+  })
+})
+
+describe('antrean komposer (T-086)', () => {
+  it('Enter: kirim saat diam, antre saat jalan; Ctrl+Enter sisip hanya bila bisa', () => {
+    const t = { shift: false, ctrl: false }
+    expect(aksiEnter(t, false, true)).toBe('kirim')
+    expect(aksiEnter(t, true, true)).toBe('antre')
+    expect(aksiEnter({ shift: false, ctrl: true }, true, true)).toBe('sisip')
+    expect(aksiEnter({ shift: false, ctrl: true }, true, false)).toBe('antre')
+    expect(aksiEnter({ shift: false, ctrl: true }, false, true)).toBe('kirim')
+    expect(aksiEnter({ shift: true, ctrl: false }, true, true)).toBe('baris')
+  })
+
+  it('hanya provider Claude yang bisa menyisipkan', () => {
+    expect(bisaSisip({ jenis: 'cli_claude' })).toBe(true)
+    expect(bisaSisip({ jenis: 'cli_claude_custom' })).toBe(true)
+    expect(bisaSisip({ jenis: 'cli_opencode' })).toBe(false)
+    expect(bisaSisip({ jenis: 'cli_commandcode' })).toBe(false)
+    expect(bisaSisip(undefined)).toBe(false)
+  })
+
+  it('tambah, ubah, buang antrean tanpa mengubah aslinya', () => {
+    const a = ['satu']
+    const b = tambahAntre(a, '  dua  ')
+    expect(b).toEqual(['satu', 'dua'])
+    expect(a).toEqual(['satu'])
+    expect(tambahAntre(b, '   ')).toEqual(['satu', 'dua'])
+    expect(ubahAntre(b, 1, ' tiga ')).toEqual(['satu', 'tiga'])
+    expect(ubahAntre(b, 1, '  ')).toEqual(['satu', 'dua'])
+    expect(buangAntre(b, 0)).toEqual(['dua'])
+  })
+
+  it('antrean terkirim hanya saat diam, tidak ditahan, dan ada isi', () => {
+    const dasar = { jalan: false, mengirim: false, ditahan: false, jumlah: 1 }
+    expect(saatnyaKirimAntre(dasar)).toBe(true)
+    expect(saatnyaKirimAntre({ ...dasar, jalan: true })).toBe(false)
+    expect(saatnyaKirimAntre({ ...dasar, mengirim: true })).toBe(false)
+    expect(saatnyaKirimAntre({ ...dasar, ditahan: true })).toBe(false)
+    expect(saatnyaKirimAntre({ ...dasar, jumlah: 0 })).toBe(false)
   })
 })
