@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fungu · Teks Panjang di Kartu</title>
 <style>
-/* Mockup T-090: nama node dan nama folder yang panjang. Hover kartu untuk melihat tooltip. */
+/* Mockup T-090: nama node dan nama folder yang panjang. Hover chip folder untuk melihat path. */
 :root[data-theme="light"] { --bg:#faf7f2; --dot:#e3dbcd; --panel:#fff; --panel2:#fbf8f3; --line:#ebe4d8; --ink:#2b2620; --soft:#7a7064; --node:#fff; --shadow:0 8px 24px rgba(43,38,32,.16); }
 :root[data-theme="dark"]  { --bg:#1e1e1e; --dot:#303030; --panel:#262626; --panel2:#2c2c2c; --line:#3a3a3a; --ink:#e2e0dc; --soft:#a19d96; --node:#2a2a2d; --shadow:0 8px 24px rgba(0,0,0,.45); }
 :root { --accent:#7c6cf0; --grp:#9a8f7e; --run:#34b27b; --ask:#e59a2e; --idle:#9a948b; }
@@ -37,15 +37,15 @@ button { font:inherit; color:inherit; cursor:pointer; border:0; background:none;
 /* Tooltip: nama lengkap + path penuh, muncul di bawah kartu */
 .tip { position:absolute; left:0; top:calc(100% + 8px); width:max-content; max-width:300px; padding:8px 10px; background:var(--ink); color:var(--bg); border-radius:8px; box-shadow:var(--shadow);
   font-size:12px; line-height:1.4; opacity:0; visibility:hidden; transition:opacity .15s .25s, visibility 0s .4s; z-index:5; word-break:break-all; }
-.tip b { display:block; font-size:12.5px; word-break:normal; overflow-wrap:anywhere; }
 .tip span { opacity:.75; font-family:ui-monospace,Consolas,monospace; font-size:11px; }
-.node:hover .tip { opacity:1; visibility:visible; transition-delay:.25s; }
+.cw:hover .tip { opacity:1; visibility:visible; transition-delay:.25s; }
+.cw { position:relative; display:inline-block; min-width:0; }
 .sekarang .tip { display:none; }
 .tag { position:absolute; left:0; bottom:-24px; font-size:11px; color:var(--soft); }
 </style>
 </head>
 <body>
-<div class="top"><b>Fungu · Teks panjang di kartu</b><span>Arahkan mouse ke kartu di bagian “Usulan” untuk melihat tooltip.</span><button id="tema">Tema: Terang</button></div>
+<div class="top"><b>Fungu · Teks panjang di kartu</b><span>Arahkan mouse ke chip folder di bagian “Usulan” untuk melihat path.</span><button id="tema">Tema: Terang</button></div>
 <div class="wrap">
   <section class="blok sekarang">
     <h2>Sekarang di mockup</h2>
@@ -53,8 +53,8 @@ button { font:inherit; color:inherit; cursor:pointer; border:0; background:none;
     <div class="baris" id="a"></div>
   </section>
   <section class="blok">
-    <h2>Usulan <small>potong tengah + tooltip</small></h2>
-    <p>Nama folder dipotong di tengah (awal dan akhir tetap terbaca). Tooltip menampilkan nama lengkap dan path penuh.</p>
+    <h2>Usulan <small>potong tengah + tooltip path</small></h2>
+    <p>Nama folder dipotong di tengah (awal dan akhir tetap terbaca). Tooltip chip menampilkan path penuh.</p>
     <div class="baris" id="b"></div>
   </section>
 </div>
@@ -67,14 +67,15 @@ const data = [
 const IK = { grup:['💬','▣','▭','◎'], chat:['✓','✕'] };
 const tengah = (t, n) => t.length <= n ? t : t.slice(0, Math.ceil((n - 1) / 2)) + '…' + t.slice(-Math.floor((n - 1) / 2));
 const akhir = (p) => p.split('\\').pop();
+const tip0 = (d) => `<div class="tip">${d.dir}</div>`;
 function kartu(d, usulan) {
   const f = akhir(d.dir), max = d.j === 'grup' ? 10 : 16;
   const teksChip = usulan ? tengah(f, max) : f;
-  const chip = `<span class="chip">${teksChip}${d.warisan && !usulan ? '' : ''}</span>`;
+  const chip = `<span class="cw"><span class="chip">${teksChip}</span>${usulan ? tip0(d) : ''}</span>`;
   const pill = d.j === 'chat' ? `<span class="pill">${d.st[1]}</span>` : '';
-  const tip = `<div class="tip"><b>${d.nama}</b><span>${d.dir}${d.warisan ? '<br>dari induk' : ''}</span></div>`;
+  const tip = `<div class="tip">${d.dir}</div>`;
   return `<div class="node ${d.j} ${d.st ? d.st[0] : ''}"><div class="t"><span class="nm">${d.nama}</span>${pill}</div>
-    <div class="bawah">${chip}<div class="ikon">${IK[d.j].map(i => `<i>${i}</i>`).join('')}</div></div>${tip}<div class="tag">${d.ket}</div></div>`;
+    <div class="bawah">${chip}<div class="ikon">${IK[d.j].map(i => `<i>${i}</i>`).join('')}</div></div><div class="tag">${d.ket}</div></div>`;
 }
 document.getElementById('a').innerHTML = data.map(d => kartu(d, false)).join('');
 document.getElementById('b').innerHTML = data.map(d => kartu(d, true)).join('');

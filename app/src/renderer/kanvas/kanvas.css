@@ -681,42 +681,42 @@
   z-index: 6;
 }
 
-/* Tooltip nama lengkap + path penuh, muncul setelah jeda kecil supaya tidak berkedip. */
+/* Tooltip working directory: hanya path, hanya saat chip folder yang di-hover. */
+.kan-chip-bungkus {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 40px;
+}
+
+.kan-chip-bungkus .kan-mini {
+  flex: 1 1 auto;
+}
+
 .kan-tip {
   position: absolute;
   left: 0;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   width: max-content;
   max-width: 320px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: 8px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 12px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
   line-height: 1.4;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   overflow-wrap: anywhere;
   transition:
-    opacity 0.15s 0.4s,
-    visibility 0s 0.55s;
+    opacity 0.15s 0.3s,
+    visibility 0s 0.45s;
   z-index: 5;
 }
 
-.kan-tip b {
-  display: block;
-  font-size: 12.5px;
-}
-
-.kan-tip span {
-  display: block;
-  opacity: 0.75;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
-}
-
-.kan-node:hover .kan-tip {
+.kan-chip-bungkus:hover .kan-tip {
   opacity: 1;
   visibility: visible;
 }
@@ -1370,8 +1370,6 @@
 }
 
 .kan-info button.kan-mini {
-  flex: 0 1 auto;
-  min-width: 40px;
   height: 20px;
 }
 

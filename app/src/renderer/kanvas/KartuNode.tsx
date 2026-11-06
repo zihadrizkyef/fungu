@@ -185,13 +185,19 @@ function ChipFolder({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): J
   const maks = kartu.node.jenis === 'grup' ? MAKS_CHIP_GRUP : MAKS_CHIP_CHAT
   const teks = hilang ? 'Folder tidak ditemukan' : potongTengah(namaFolder(folder.path), maks)
   return (
-    <button
-      type="button"
-      className={`kan-mini${warisan ? ' warisan' : ''}${hilang ? ' hilang' : ''}`}
-      onClick={buka}
-    >
-      {teks}
-    </button>
+    <span className="kan-chip-bungkus">
+      <button
+        type="button"
+        className={`kan-mini${warisan ? ' warisan' : ''}${hilang ? ' hilang' : ''}`}
+        onClick={buka}
+      >
+        {teks}
+      </button>
+      {/* Hanya path folder, dan hanya saat chip ini yang di-hover. */}
+      <span className="kan-tip" role="tooltip">
+        {folder.path}
+      </span>
+    </span>
   )
 }
 
@@ -244,22 +250,6 @@ function BarisInfo({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JS
       <ChipPemakaian kartu={kartu} />
       <ChipFolder kartu={kartu} kelola={kelola} />
       <IkonAksi kartu={kartu} kelola={kelola} />
-    </div>
-  )
-}
-
-/** Nama lengkap dan path penuh, muncul di bawah kartu saat hover (nama dan chip bisa terpotong). */
-function Tooltip({ kartu }: { kartu: Kartu }): JSX.Element {
-  const { folder, node } = kartu
-  return (
-    <div className="kan-tip" role="tooltip">
-      <b>{node.nama}</b>
-      {folder && (
-        <span>
-          {folder.path}
-          {folder.asal === 'warisan' ? ` · dari ${folder.asalNama ?? 'induk'}` : ''}
-        </span>
-      )}
     </div>
   )
 }
@@ -344,7 +334,6 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
         </div>
         {kartu.ringkasan && <div className="kan-akhir-chat">{kartu.ringkasan}</div>}
         <BarisInfo kartu={kartu} kelola={kelola} />
-        {!mengedit && <Tooltip kartu={kartu} />}
       </div>
     )
   }
@@ -399,7 +388,6 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
         {tombolLebih}
       </div>
       <BarisInfo kartu={kartu} kelola={kelola} />
-      {!mengedit && <Tooltip kartu={kartu} />}
       {kartu.dilipat && (
         <>
           <div className="kan-embed">

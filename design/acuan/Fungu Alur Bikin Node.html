@@ -35,10 +35,9 @@ svg.edges path { fill:none; stroke:var(--edge); stroke-width:1.6; }
 .pill { font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:99px; color:#fff; background:var(--c); }
 .sub { margin-top:3px; font-size:11.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .chip { display:inline-block; margin-top:5px; padding:1px 8px; border-radius:99px; background:color-mix(in srgb,var(--ink) 7%,transparent); font-size:11px; color:var(--soft); }
-.tip { position:absolute; left:0; top:calc(100% + 8px); width:max-content; max-width:300px; padding:8px 10px; background:var(--ink); color:var(--bg); border-radius:8px; box-shadow:var(--shadow); font-size:12px; line-height:1.4; opacity:0; visibility:hidden; transition:opacity .15s .25s, visibility 0s .4s; z-index:5; word-break:break-all; pointer-events:none; }
-.tip b { display:block; font-size:12.5px; word-break:normal; overflow-wrap:anywhere; }
-.tip span { opacity:.75; font-family:ui-monospace,Consolas,monospace; font-size:11px; }
-.node:hover .tip { opacity:1; visibility:visible; }
+.tip { position:absolute; left:0; top:calc(100% + 6px); width:max-content; max-width:300px; padding:8px 10px; background:var(--ink); color:var(--bg); border-radius:8px; box-shadow:var(--shadow); font-size:11px; font-family:ui-monospace,Consolas,monospace; line-height:1.4; opacity:0; visibility:hidden; transition:opacity .15s .25s, visibility 0s .4s; z-index:5; word-break:break-all; pointer-events:none; }
+.cw:hover .tip { opacity:1; visibility:visible; }
+.cw { position:relative; display:inline-block; }
 .node.mengedit .tip { display:none; }
 .chip.warn { color:var(--ask); background:color-mix(in srgb,var(--ask) 14%,transparent); }
 .edit { width:100%; font:inherit; font-weight:700; color:inherit; background:var(--panel); border:1.5px solid var(--accent); border-radius:6px; padding:2px 6px; }
@@ -181,14 +180,13 @@ function gambar() {
       ? `<input class="edit" value="${n.nama}" aria-label="Nama node"><div class="hint"><kbd>Enter</kbd> lanjut · <kbd>Esc</kbd> batal</div>`
       : `<div class="t"><span class="nm">${n.nama}</span>${n.j === 'chat' ? `<span class="pill">${n.st[1]}</span>` : ''}</div>`;
     const info = edit === n.id ? '' : (d
-      ? `<span class="chip">${tengah(nama(d), n.j === 'grup' ? 10 : 16)}</span>`
+      ? `<span class="cw"><span class="chip">${tengah(nama(d), n.j === 'grup' ? 10 : 16)}</span><div class="tip">${d}</div></span>`
       : `<span class="chip warn">Belum ada folder</span>`);
     // Ikon hover (di dalam kartu). Grup: chat, node baru, folder kerja, fokus. Chat: beres, hapus.
     const ikon = n.j === 'grup'
       ? `<button class="ib" data-aksi="chat" data-tip="Bikin chat">${IK.chat}</button><button class="ib" data-aksi="grup" data-tip="Bikin node di dalam">${IK.node}</button><button class="ib" data-aksi="folder" data-tip="Working directory">${IK.dir}</button><button class="ib" data-aksi="fokus" data-tip="Fokus ke grup ini">${IK.fokus}</button>`
       : `<button class="ib" data-aksi="beres" data-tip="Tandai beres">${IK.beres}</button><button class="ib bahaya" data-aksi="hapus" data-tip="Hapus">${IK.hapus}</button>`;
-    const tip = edit === n.id ? '' : `<div class="tip"><b>${n.nama}</b>${d ? `<span>${d}${n.dir ? '' : '<br>dari induk'}</span>` : ''}</div>`;
-    el.innerHTML = `<div class="ikon3">${ikon}</div>${judul}${info}${tip}`;
+    el.innerHTML = `<div class="ikon3">${ikon}</div>${judul}${info}`;
     dunia.appendChild(el);
   }
   kotakPilih(); krum();
