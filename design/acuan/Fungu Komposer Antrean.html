@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu · Komposer: antre & sisipkan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Mockup T-086: tombol kirim DI DALAM kotak tulis, antrean pesan di atas kotak,
+         dan dua cara kirim saat agent masih bekerja:
+           Enter       = antre   (dikirim otomatis setelah giliran selesai)
+           Ctrl+Enter  = sisipkan (masuk ke giliran yang sedang jalan, seperti Claude Code)
+         Token sama dengan "Fungu Format Jawaban.html" dan chat.css. */
+      :root[data-theme="dark"] {
+        --bg: #1e1e1e; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+        --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --hover: #333;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+      :root[data-theme="light"] {
+        --bg: #faf7f2; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+        --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --hover: #f4efe6;
+        --shadow: 0 12px 32px rgba(43, 38, 32, 0.14);
+      }
+      :root {
+        --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --err: #e2615a; --accent: #7c6cf0;
+        --dir: 0.4s; --ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --font: "Plus Jakarta Sans", system-ui, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body { font: 14px/1.45 var(--font); color: var(--ink); background: var(--bg); overflow: hidden; }
+      button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+      button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      .atas { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel);
+        border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+      .atas b { font-weight: 800; }
+      .atas .seg { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: var(--panel2); }
+      .atas .seg button { padding: 5px 12px; font-size: 12px; font-weight: 700; color: var(--soft); }
+      .atas .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+      .atas .gap { flex: 1; }
+
+      .panel { width: 440px; height: calc(100vh - 86px); margin: 14px auto 0; display: flex; flex-direction: column;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+      .kepala { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+      .kepala .nm { font-weight: 800; flex: 1; }
+      .pil { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; color: #fff; background: var(--idle);
+        transition: background var(--dir) var(--ease); }
+      .pil.jalan { background: var(--run); }
+
+      .aliran { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+      .saya { align-self: flex-end; max-width: 82%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--accent); color: #fff; }
+      .saya.sisip::after { content: "disisipkan"; display: block; font-size: 10px; opacity: 0.8; text-align: right; margin-top: 2px; }
+      .ai { align-self: flex-start; max-width: 90%; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: var(--panel2); border: 1px solid var(--line); }
+      .tool { align-self: flex-start; font-size: 12px; color: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; }
+      .ngetik { font-size: 12px; color: var(--soft); display: flex; align-items: center; gap: 4px; }
+      .ngetik i { width: 5px; height: 5px; border-radius: 50%; background: var(--run); animation: kedip 1.2s infinite; }
+      .ngetik i:nth-child(2) { animation-delay: 0.2s; } .ngetik i:nth-child(3) { animation-delay: 0.4s; }
+      @keyframes kedip { 50% { opacity: 0.2; } }
+
+      /* ===== Kaki: antrean + kotak ===== */
+      .kaki { padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+
+      .antrean { display: grid; gap: 6px; margin-bottom: 8px; }
+      .antrean-judul { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--soft); }
+      .antrean-judul .sp { flex: 1; }
+      .antrean-judul button { font-size: 11px; font-weight: 600; color: var(--soft); }
+      .antrean-judul button:hover { color: var(--err); }
+      .antri { display: flex; align-items: flex-start; gap: 8px; padding: 6px 6px 6px 10px; border: 1px dashed var(--line);
+        border-radius: 10px; background: var(--panel2); animation: masuk var(--dir) var(--ease); }
+      @keyframes masuk { from { opacity: 0; transform: translateY(6px); } }
+      .antri .no { flex: none; font-size: 10.5px; font-weight: 800; color: var(--accent); padding-top: 2px; }
+      .antri .isi { flex: 1; min-width: 0; font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .antri .aksi { flex: none; display: flex; gap: 2px; }
+      .ib { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: var(--soft); font-size: 12px; }
+      .ib:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+      .ib:disabled { opacity: 0.35; cursor: default; }
+      .ib.sisip { color: var(--accent); }
+      .ib.batal:hover { color: var(--err); }
+      .antri.ubah { border-style: solid; border-color: var(--accent); }
+      .antri.ubah textarea { flex: 1; border: 0; background: transparent; color: inherit; font: inherit; font-size: 12.5px; resize: none; padding: 0; }
+      .ubah-aksi { display: flex; gap: 4px; }
+      .ubah-aksi button { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); }
+      .ubah-aksi .simpan { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+      /* Kotak tulis: textarea + baris bawah (chip kiri, tombol kanan) dalam satu bingkai. */
+      .kotak { border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+        transition: border-color var(--dir) var(--ease), box-shadow var(--dir) var(--ease); }
+      .kotak:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+      .kotak textarea { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit;
+        resize: none; padding: 10px 12px 4px; outline: none; }
+      .bawah { display: flex; align-items: center; gap: 6px; padding: 4px 8px 8px 10px; }
+      .chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+      .chip { padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px; color: var(--soft); }
+      .tombol { flex: none; display: flex; align-items: center; gap: 6px; }
+      .bulat { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800;
+        border: 1px solid var(--accent); background: var(--accent); color: #fff;
+        transition: background var(--dir) var(--ease), transform 140ms var(--ease); }
+      .bulat:hover:not(:disabled) { transform: translateY(-1px); }
+      .bulat:disabled { border-color: var(--line); background: var(--panel2); color: var(--faint); cursor: default; }
+      .bulat.stop { border-color: var(--line); background: var(--panel2); color: var(--ink); font-size: 12px; }
+      .bulat.stop:hover { border-color: var(--err); color: var(--err); }
+      .sisipkan { height: 32px; padding: 0 11px; border-radius: 99px; font-size: 12px; font-weight: 700; border: 1px solid var(--accent); color: var(--accent); }
+      .sisipkan:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+      .sisipkan:disabled { border-color: var(--line); color: var(--faint); cursor: default; }
+
+      .hint { margin: 6px 4px 0; font-size: 11px; color: var(--faint); display: flex; gap: 10px; flex-wrap: wrap; }
+      .hint kbd { font: inherit; font-weight: 700; color: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; background: var(--panel2); }
+      .hint .peringatan { color: var(--ask); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="atas">
+      <b>Komposer · antre & sisipkan</b>
+      <div class="seg" role="group" aria-label="Keadaan">
+        <button data-k="diam" aria-pressed="true">Agent diam</button>
+        <button data-k="jalan">Agent jalan (Claude)</button>
+        <button data-k="tanpa">Agent jalan (opencode)</button>
+      </div>
+      <span class="gap"></span>
+      <div class="seg" role="group" aria-label="Tema">
+        <button data-t="light" aria-pressed="true">Terang</button>
+        <button data-t="dark" aria-pressed="false">Gelap</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="kepala">
+        <span>💬</span><b class="nm">Perbaiki login</b><span class="pil" id="pil">Nunggu</span>
+      </div>
+      <div class="aliran" id="aliran">
+        <div class="saya">Tolong rapikan fungsi login dan tambahkan tes.</div>
+        <div class="tool">🔧 Read · src/login.ts</div>
+        <div class="ai">Aku lihat fungsinya terlalu panjang. Aku pecah jadi tiga bagian dulu.</div>
+        <div class="ngetik" id="ngetik" hidden><i></i><i></i><i></i> sedang mengerjakan…</div>
+      </div>
+
+      <div class="kaki">
+        <section class="antrean" id="antrean" hidden aria-label="Pesan yang mengantre"></section>
+
+        <div class="kotak">
+          <textarea id="teks" rows="2" placeholder="Tulis pesan ..."></textarea>
+          <div class="bawah">
+            <div class="chips">
+              <span class="chip">📁 fungu</span><span class="chip">🤖 Claude ▾</span>
+              <span class="chip">Sonnet 5.5 ▾</span><span class="chip">🧠 High ▾</span>
+            </div>
+            <div class="tombol">
+              <button class="sisipkan" id="sisipkan" hidden title="Masuk ke giliran yang sedang jalan (Ctrl+Enter)">⤵ Sisipkan</button>
+              <button class="bulat stop" id="stop" hidden title="Hentikan agent" aria-label="Hentikan">■</button>
+              <button class="bulat" id="kirim" title="Kirim (Enter)" aria-label="Kirim">↑</button>
+            </div>
+          </div>
+        </div>
+        <p class="hint" id="hint"></p>
+      </div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      let keadaan = "diam"
+      let antre = []
+      let sedangUbah = -1
+
+      const steerBisa = () => keadaan === "jalan"
+      const jalan = () => keadaan !== "diam"
+
+      function gambarHint() {
+        const h = $("hint")
+        if (!jalan()) {
+          h.innerHTML = "<span><kbd>Enter</kbd> kirim</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> baris baru</span>"
+        } else if (steerBisa()) {
+          h.innerHTML = "<span><kbd>Enter</kbd> antre, terkirim setelah giliran selesai</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> sisipkan ke giliran ini</span>"
+        } else {
+          h.innerHTML = "<span><kbd>Enter</kbd> antre, terkirim setelah giliran selesai</span><span class='peringatan'>Sumber ini belum bisa menyisipkan pesan di tengah giliran.</span>"
+        }
+      }
+
+      function gambarAntrean() {
+        const el = $("antrean")
+        el.hidden = antre.length === 0
+        el.innerHTML = ""
+        if (!antre.length) return
+        const j = document.createElement("div")
+        j.className = "antrean-judul"
+        j.innerHTML = `<span>⏳ Antre (${antre.length})</span><span class="sp"></span><button>Kosongkan</button>`
+        j.querySelector("button").onclick = () => { antre = []; gambarAntrean() }
+        el.append(j)
+        antre.forEach((t, i) => {
+          const k = document.createElement("div")
+          if (i === sedangUbah) {
+            k.className = "antri ubah"
+            k.innerHTML = `<span class="no">${i + 1}</span><textarea rows="2"></textarea><div class="ubah-aksi"><button class="batal">Batal</button><button class="simpan">Simpan</button></div>`
+            const ta = k.querySelector("textarea"); ta.value = t
+            k.querySelector(".batal").onclick = () => { sedangUbah = -1; gambarAntrean() }
+            k.querySelector(".simpan").onclick = () => { antre[i] = ta.value.trim() || t; sedangUbah = -1; gambarAntrean() }
+            setTimeout(() => ta.focus(), 0)
+          } else {
+            k.className = "antri"
+            k.innerHTML = `<span class="no">${i + 1}</span><span class="isi"></span><span class="aksi">
+              <button class="ib sisip" title="${steerBisa() ? "Sisipkan sekarang" : "Sumber ini tidak bisa menyisipkan"}" ${steerBisa() ? "" : "disabled"}>⤵</button>
+              <button class="ib ed" title="Ubah">✎</button><button class="ib batal" title="Batalkan">✕</button></span>`
+            k.querySelector(".isi").textContent = t
+            k.querySelector(".sisip").onclick = () => { sisipkanTeks(antre.splice(i, 1)[0]); gambarAntrean() }
+            k.querySelector(".ed").onclick = () => { sedangUbah = i; gambarAntrean() }
+            k.querySelector(".batal").onclick = () => { antre.splice(i, 1); gambarAntrean() }
+          }
+          el.append(k)
+        })
+      }
+
+      function tambahBalon(kelas, teks) {
+        const d = document.createElement("div"); d.className = kelas; d.textContent = teks
+        $("aliran").insertBefore(d, $("ngetik")); $("aliran").scrollTop = 1e6
+      }
+      function sisipkanTeks(t) { tambahBalon("saya sisip", t) }
+
+      function gambarTombol() {
+        const ada = $("teks").value.trim() !== ""
+        $("stop").hidden = !jalan()
+        $("sisipkan").hidden = !(jalan() && steerBisa() && ada)
+        $("kirim").disabled = !ada
+        $("kirim").title = jalan() ? "Antre (Enter)" : "Kirim (Enter)"
+        $("kirim").textContent = "↑"
+        $("ngetik").hidden = !jalan()
+        $("pil").textContent = jalan() ? "Lagi jalan" : "Nunggu"
+        $("pil").classList.toggle("jalan", jalan())
+        gambarHint(); gambarAntrean()
+      }
+
+      function kirimEnter() {
+        const t = $("teks").value.trim(); if (!t) return
+        $("teks").value = ""
+        if (!jalan()) tambahBalon("saya", t)
+        else antre.push(t)
+        gambarTombol()
+      }
+      function sisipEnter() {
+        const t = $("teks").value.trim(); if (!t || !jalan() || !steerBisa()) return
+        $("teks").value = ""; sisipkanTeks(t); gambarTombol()
+      }
+
+      $("kirim").onclick = kirimEnter
+      $("sisipkan").onclick = sisipEnter
+      $("stop").onclick = () => { keadaan = "diam"; gambarTombol() }
+      $("teks").addEventListener("input", gambarTombol)
+      $("teks").addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || e.shiftKey) return
+        e.preventDefault()
+        if (e.ctrlKey || e.metaKey) { jalan() ? sisipEnter() : kirimEnter() } else kirimEnter()
+      })
+      document.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => {
+        keadaan = b.dataset.k
+        document.querySelectorAll("[data-k]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)))
+        if (keadaan === "diam") antre = []
+        if (keadaan !== "diam" && antre.length === 0) { antre = ["Sekalian cek juga halaman daftar akun.", "Jangan lupa jalankan lint di akhir."] }
+        gambarTombol()
+      })
+      document.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => {
+        document.documentElement.dataset.theme = b.dataset.t
+        document.querySelectorAll("[data-t]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)))
+      })
+      gambarTombol()
+    </script>
+  </body>
+</html>
