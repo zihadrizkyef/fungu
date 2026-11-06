@@ -54,7 +54,9 @@ function KartuTool({
       {item.keluaran !== null && item.keluaran.trim() !== '' && (
         <pre className="chat-keluaran">{item.keluaran}</pre>
       )}
-      {item.gambar.length > 0 && <GambarHasilAlat sumber={item.gambar} berkas={berkas} />}
+      {item.gambar.length > 0 && (
+        <GambarHasilAlat sumber={item.gambar} keterangan={item.ringkas} berkas={berkas} />
+      )}
     </details>
   )
 }

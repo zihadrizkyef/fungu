@@ -500,11 +500,8 @@ function PratinjauGambar({
     >
       <div className="chat-md-pratinjau-kotak">
         <div className="chat-md-pratinjau-atas">
-          <b>Gambar</b>
-          {ket !== '' && <span className="chat-md-gambar-ket">{ket}</span>}
-          <span className="chat-md-gambar-jarak" />
-          {banyak && (
-            <>
+          {banyak ? (
+            <div className="chat-md-grup" role="group" aria-label="Pindah gambar">
               <button
                 type="button"
                 className="chat-md-tombol"
@@ -526,39 +523,44 @@ function PratinjauGambar({
               >
                 ›
               </button>
-            </>
+            </div>
+          ) : (
+            <b>Gambar</b>
           )}
+          <span className="chat-md-gambar-jarak" />
+          <div className="chat-md-grup" role="group" aria-label="Zoom">
+            <button
+              type="button"
+              className="chat-md-tombol"
+              title="Perkecil"
+              aria-label="Perkecil"
+              disabled={zoom <= ZOOM_MIN}
+              onClick={() => ubahZoom(zoomBerikut(zoom, -1))}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="chat-md-tombol chat-md-gambar-zoom"
+              title="Kembalikan ke pas layar"
+              onClick={() => ubahZoom(ZOOM_MIN)}
+            >
+              {persenZoom(zoom)}
+            </button>
+            <button
+              type="button"
+              className="chat-md-tombol"
+              title="Perbesar"
+              aria-label="Perbesar"
+              disabled={zoom >= ZOOM_MAKS}
+              onClick={() => ubahZoom(zoomBerikut(zoom, 1))}
+            >
+              ＋
+            </button>
+          </div>
           <button
             type="button"
-            className="chat-md-tombol"
-            title="Perkecil"
-            aria-label="Perkecil"
-            disabled={zoom <= ZOOM_MIN}
-            onClick={() => ubahZoom(zoomBerikut(zoom, -1))}
-          >
-            −
-          </button>
-          <button
-            type="button"
-            className="chat-md-tombol chat-md-gambar-zoom"
-            title="Kembalikan ke pas layar"
-            onClick={() => ubahZoom(ZOOM_MIN)}
-          >
-            {persenZoom(zoom)}
-          </button>
-          <button
-            type="button"
-            className="chat-md-tombol"
-            title="Perbesar"
-            aria-label="Perbesar"
-            disabled={zoom >= ZOOM_MAKS}
-            onClick={() => ubahZoom(zoomBerikut(zoom, 1))}
-          >
-            ＋
-          </button>
-          <button
-            type="button"
-            className="chat-md-tombol"
+            className="chat-md-tombol utama"
             title="Simpan gambar ke komputer"
             disabled={sibuk || berkas === undefined}
             onClick={unduh}
@@ -570,12 +572,14 @@ function PratinjauGambar({
             ref={tutup}
             className="chat-md-tombol"
             onClick={onTutup}
-            title="Tutup pratinjau"
+            title="Tutup pratinjau (Esc)"
+            aria-label="Tutup pratinjau"
           >
-            ✕ Tutup
+            ✕
           </button>
+          {ket !== '' && <span className="chat-md-gambar-ket">{ket}</span>}
         </div>
-        {galat !== null && <div className="chat-gambar-galat">⚠️ {galat}</div>}
+        {galat !== null && <div className="chat-md-gambar-galat">⚠️ {galat}</div>}
         <div
           ref={panggung}
           className={`chat-md-gambar-panggung${zoom > ZOOM_MIN ? ' bisa-geser' : ''}${
@@ -764,13 +768,23 @@ function GaleriJalur({ daftar }: { daftar: GambarJawaban[] }): JSX.Element {
  */
 export function GambarHasilAlat({
   sumber,
+  keterangan = '',
   berkas
 }: {
   sumber: string[]
+  /** Ringkasan tool asal gambar (mis. "Baca gambar.png"), dipakai sebagai keterangan. */
+  keterangan?: string
   berkas?: InfoBerkasChat
 }): JSX.Element {
   const daftar = sumber
-    .map((s, i) => gambarDariSumber(s, `Hasil alat ${i + 1}`, '', berkas?.folderKerja))
+    .map((s, i) =>
+      gambarDariSumber(
+        s,
+        sumber.length > 1 && keterangan !== '' ? `${keterangan} (${i + 1})` : keterangan,
+        '',
+        berkas?.folderKerja
+      )
+    )
     .filter((g): g is GambarJawaban => g !== null)
   const pertama = daftar[0]
   if (pertama === undefined) return <></>

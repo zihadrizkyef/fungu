@@ -447,6 +447,7 @@
       }
       .tombol {
         padding: 2px 7px;
+        border: 1px solid transparent;
         border-radius: 6px;
         font-size: 11px;
         color: var(--soft);
@@ -455,6 +456,33 @@
       .tombol:hover {
         background: var(--hover);
         color: var(--ink);
+      }
+      /* Unduh: berbingkai supaya jelas bisa diklik. */
+      .tombol.utama {
+        border-color: var(--line);
+        background: var(--panel);
+        color: var(--ink);
+      }
+      .tombol.utama:hover {
+        border-color: var(--accent);
+      }
+      /* Kelompok tombol menyatu: pindah gambar, zoom. */
+      .grup {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        overflow: hidden;
+      }
+      .grup .tombol {
+        padding: 3px 9px;
+        border: 0;
+        border-radius: 0;
+        font-size: 12px;
+      }
+      .grup .pg-hitung {
+        padding: 0 4px;
       }
       .tabel-gulir {
         max-height: 190px;
@@ -590,9 +618,10 @@
         outline: none;
       }
       .gambar-ket {
-        margin: -3px 2px 9px;
+        margin: -3px 2px 10px;
         font-size: 11.5px;
         color: var(--soft);
+        text-align: center;
       }
       .gambar-blok {
         display: flex;
@@ -625,13 +654,15 @@
         display: flex;
         align-items: baseline;
         gap: 8px;
-        padding: 4px 6px 4px 11px;
+        padding: 6px 11px 5px;
         border-bottom: 1px solid var(--line);
       }
       .galeri-label {
         flex: 1;
         min-width: 0;
-        font: 11px/1.4 var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1.5;
         color: var(--soft);
       }
       .galeri-petunjuk {
@@ -641,7 +672,7 @@
       }
       .galeri-isi {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
         gap: 6px;
         padding: 8px;
       }
@@ -688,6 +719,37 @@
         line-height: 1.25;
         text-align: center;
       }
+      /* Kartu tool dengan gambar hasil Read/screenshot (T-084). */
+      .alat {
+        margin: 9px 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel);
+        overflow: hidden;
+        font-size: 12.5px;
+      }
+      .alat summary {
+        display: flex;
+        gap: 6px;
+        padding: 7px 11px;
+        color: var(--soft);
+        cursor: pointer;
+      }
+      .alat .ok {
+        color: var(--run);
+      }
+      .alat pre {
+        margin: 0;
+        padding: 8px 11px;
+        background: var(--kode);
+        font: 12px/1.5 var(--font-mono);
+        color: var(--ink);
+      }
+      .alat-gambar {
+        padding: 4px 10px 2px;
+        border-top: 1px solid var(--line);
+        background: var(--panel2);
+      }
       /* Pratinjau gambar: kepala bertombol (penghitung, zoom, unduh), panggung gelap. */
       .pratinjau-gambar {
         position: absolute;
@@ -712,6 +774,7 @@
       }
       .pg-atas {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 6px;
         padding: 6px 8px 6px 12px;
@@ -722,7 +785,9 @@
         font-size: 12px;
       }
       .pg-ket {
-        max-width: 40%;
+        order: 10;
+        flex: 0 0 100%;
+        max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -950,6 +1015,17 @@
             </button>
             <div class="gambar-ket">Tangkapan layar: halaman daftar pesanan (data contoh)</div>
 
+            <p>Agent juga membaca satu gambar lewat tool; hasilnya tampil di kartu tool:</p>
+            <details class="alat" open>
+              <summary><span class="ok">✓</span><span>🔧 Baca tangkapan-layar.png</span></summary>
+              <div class="alat-gambar">
+                <button type="button" class="gambar-satu" title="Klik untuk memperbesar" onclick="pratinjauGambar(true, 0)">
+                  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MDAiIGhlaWdodD0iNjIwIiB2aWV3Qm94PSIwIDAgOTAwIDYyMCI+PHJlY3Qgd2lkdGg9IjkwMCIgaGVpZ2h0PSI2MjAiIGZpbGw9IiNmNmYxZTgiLz48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iOTAwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMjgiIHk9IjIyIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE2IiByeD0iOCIgZmlsbD0iI2Q5Y2ZiZSIvPjxyZWN0IHg9Ijc0MCIgeT0iMTgiIHdpZHRoPSIxMzAiIGhlaWdodD0iMjQiIHJ4PSIxMiIgZmlsbD0iIzdjNmNmMCIvPjxyZWN0IHg9IjI4IiB5PSI5NiIgd2lkdGg9IjI4MCIgaGVpZ2h0PSI1MDAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjUyIiB5PSIxMjQiIHdpZHRoPSIxNTAiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjY2JiZmFlIi8+PHJlY3QgeD0iNTIiIHk9IjE1NiIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1MiIgeT0iMTgwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjUyIiB5PSIyMDQiIHdpZHRoPSIyMTAiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjZTNkYmNkIi8+PHJlY3QgeD0iMzM2IiB5PSI5NiIgd2lkdGg9IjUzNiIgaGVpZ2h0PSIxOTAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjM2MCIgeT0iMTIwIiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSI0MCIgZmlsbD0iI2U5ZTBkMSIvPjxyZWN0IHg9IjQ2MCIgeT0iMTMyIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iI2NiYmZhZSIvPjxyZWN0IHg9IjQ2MCIgeT0iMTYwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjM2MCIgeT0iMjI0IiB3aWR0aD0iNDgwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjMyMCIgeT0iMzA4IiB3aWR0aD0iNTYwIiBoZWlnaHQ9IjI4OCIgcng9IjE0IiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzQ0IiB5PSIzMzIiIHdpZHRoPSI1MTIiIGhlaWdodD0iMTQiIHJ4PSI3IiBmaWxsPSIjY2JiZmFlIi8+PHJlY3QgeD0iMzQ0IiB5PSIzNjgiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiByeD0iMTIiIGZpbGw9IiNlZmU3ZDkiLz48cmVjdCB4PSI1NjAiIHk9IjM2OCIgd2lkdGg9IjI5NiIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1NjAiIHk9IjM5MiIgd2lkdGg9IjI1MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1NjAiIHk9IjQxNiIgd2lkdGg9IjI3MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48L3N2Zz4K" alt="Baca tangkapan-layar.png" />
+                </button>
+                <div class="gambar-ket">Baca tangkapan-layar.png</div>
+              </div>
+            </details>
+
             <p>Tiga gambar lain dari sesi yang sama:</p>
             <div class="galeri">
               <div class="galeri-atas">
@@ -1030,17 +1106,20 @@
         <div class="pratinjau-gambar" id="pratinjau-gambar" role="dialog" aria-label="Pratinjau gambar 1 dari 3" hidden onclick="if (event.target === this) pratinjauGambar(false)">
           <div class="pg-kotak">
             <div class="pg-atas">
-              <b>Gambar</b>
-              <span class="pg-ket" id="pg-ket">Papan kontrol dengan panel log</span>
+              <div class="grup" role="group" aria-label="Pindah gambar">
+                <button type="button" class="tombol" title="Gambar sebelumnya" aria-label="Gambar sebelumnya" onclick="geserGambar(-1)">‹</button>
+                <span class="pg-hitung" id="pg-hitung">1 / 3</span>
+                <button type="button" class="tombol" title="Gambar berikutnya" aria-label="Gambar berikutnya" onclick="geserGambar(1)">›</button>
+              </div>
               <span class="pg-jarak"></span>
-              <button type="button" class="tombol" title="Gambar sebelumnya" aria-label="Gambar sebelumnya" onclick="geserGambar(-1)">‹</button>
-              <span class="pg-hitung" id="pg-hitung">1 / 3</span>
-              <button type="button" class="tombol" title="Gambar berikutnya" aria-label="Gambar berikutnya" onclick="geserGambar(1)">›</button>
-              <button type="button" class="tombol" title="Perkecil" aria-label="Perkecil" onclick="zoomGambar(-1)">−</button>
-              <button type="button" class="tombol pg-zoom" id="pg-zoom" title="Kembalikan ke pas layar" onclick="setZoom(1)">100%</button>
-              <button type="button" class="tombol" title="Perbesar" aria-label="Perbesar" onclick="zoomGambar(1)">＋</button>
-              <button type="button" class="tombol" id="pg-unduh" title="Simpan gambar ke komputer" onclick="unduhGambar()">Unduh</button>
-              <button type="button" class="tombol" title="Tutup pratinjau" onclick="pratinjauGambar(false)">✕ Tutup</button>
+              <div class="grup" role="group" aria-label="Zoom">
+                <button type="button" class="tombol" title="Perkecil" aria-label="Perkecil" onclick="zoomGambar(-1)">−</button>
+                <button type="button" class="tombol pg-zoom" id="pg-zoom" title="Kembalikan ke pas layar" onclick="setZoom(1)">100%</button>
+                <button type="button" class="tombol" title="Perbesar" aria-label="Perbesar" onclick="zoomGambar(1)">＋</button>
+              </div>
+              <button type="button" class="tombol utama" id="pg-unduh" title="Simpan gambar ke komputer" onclick="unduhGambar()">Unduh</button>
+              <button type="button" class="tombol" title="Tutup pratinjau (Esc)" aria-label="Tutup pratinjau" onclick="pratinjauGambar(false)">✕</button>
+              <span class="pg-ket" id="pg-ket">Papan kontrol dengan panel log</span>
             </div>
             <div class="pg-panggung" id="pg-panggung"></div>
           </div>

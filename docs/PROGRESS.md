@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-zcode-mdgambar (tampilan)
+**Task:** T-085 (done)
+
+**Yang dikerjakan:** permintaan "perbaiki tampilannya" (semua bagian gambar, validasi terang & gelap). Tangkapan app nyata di dua tema menunjukkan tombol pratinjau dan tombol ▾ chip berlatar putih di tema gelap: `<button>` tanpa reset (mockup punya reset global, app tidak). Perbaikan di `chat.css`: reset tombol, varian `.utama`, `.chat-md-grup`; kepala pratinjau disusun ulang di `Markdown.tsx`; keterangan gambar dipusatkan; label galeri sans; ubin 88px; area gambar hasil tool; keterangan hasil tool = ringkasan tool (`Gelembung.tsx` → `GambarHasilAlat keterangan`). Mockup disinkronkan.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** Unduh sampai dialog simpan asli belum dicoba; agent Claude sungguhan belum diuji membaca gambar.
+**Catatan untuk sesi berikutnya:** app tidak punya reset `<button>` global; setiap kelas tombol baru wajib mengatur `background`, `border`, `font`, `cursor` sendiri, atau akan putih di tema gelap. Uji tampilan selalu di dua tema: tema di app = atribut `data-theme='gelap'` pada `<html>`.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-modelcli
 **Task:** T-085 (done)
 
