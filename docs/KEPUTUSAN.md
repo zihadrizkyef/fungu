@@ -401,3 +401,11 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - Aplikasi memasang `<html data-theme>` dari `prefers-color-scheme` dan mengikuti perubahannya selama terbuka (`tema/pasang-tema.ts` → `ikutiTemaSistem`). Tombol Terang/Gelap di popover Pengaturan dan nilai `fungu-tema` di `localStorage` dihapus/diabaikan. Latar jendela Electron mengikuti `nativeTheme` supaya tidak berkedip putih.
 - Mockup baru di `design/acuan/` juga mengikuti sistem (tanpa tombol tema). Mockup lama yang masih punya tombol tema dibiarkan sampai disentuh lagi.
 **Alasan:** user memakai mode gelap sistem; satu sumber kebenaran lebih sederhana dan satu kontrol UI berkurang.
+
+## K-46 · Judul chat otomatis dari Claude CLI (T-094)
+
+**Berlaku.**
+- `claude -p` tidak membuat judul sesi (hanya mode interaktif yang menulis `ai-title`). Fungu memintanya sendiri lewat binary `claude` milik user: satu panggilan Haiku singkat, tanpa alat dan tanpa menyimpan sesi (K-03: tanpa token/login sendiri).
+- Dijalankan sekali setelah giliran pertama selesai, hanya untuk chat provider `cli_claude` yang namanya masih bawaan ("Chat baru"/"Node baru"). Nama yang diketik user tidak pernah ditimpa; gagal = nama tetap dan dicoba lagi di giliran berikutnya.
+- Provider lain (opencode, commandcode, custom) belum dapat judul otomatis.
+**Alasan:** user ingin judul chat mengikuti judul di Claude CLI, bukan "Chat baru" terus.

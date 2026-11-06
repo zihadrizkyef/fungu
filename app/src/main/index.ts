@@ -1,6 +1,8 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { NAMA_APP, UKURAN_JENDELA, WARNA_LATAR, WARNA_LATAR_GELAP } from '@shared/konstanta'
+import { KANAL } from '@shared/ipc'
+import { pasangJudulOtomatis } from './agent/judul-otomatis'
 import { pengelolaSesi } from './agent/pengelola-tunggal'
 import { mulaiArsipOtomatis } from './db/arsip-otomatis'
 import { bukaDb, tutupDb } from './db/koneksi'
@@ -79,6 +81,13 @@ if (!app.requestSingleInstanceLock()) {
     daftarkanIpc()
     pasangSiaranEvent(() => jendelaUtama)
     pasangNotifikasi(() => jendelaUtama)
+    pasangJudulOtomatis({
+      padaBerubah: (node) => {
+        if (jendelaUtama && !jendelaUtama.isDestroyed()) {
+          jendelaUtama.webContents.send(KANAL.nodeBerubah, node)
+        }
+      }
+    })
     buatJendela()
 
     app.on('activate', () => {

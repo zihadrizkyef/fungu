@@ -460,6 +460,17 @@ export default function Kanvas(): JSX.Element {
     }
   }, [])
 
+  /** Judul chat otomatis dari main (T-094): hanya nama yang diambil, kolom lain tetap milik renderer. */
+  useEffect(
+    () =>
+      window.fungu.node.dengarkanBerubah((baru) =>
+        setNodeSemua(
+          (lama) => lama && lama.map((n) => (n.id === baru.id ? { ...n, nama: baru.nama } : n))
+        )
+      ),
+    []
+  )
+
   /** Simpan folder kerja satu atau banyak node; `null` menghapus pengaturannya (T-069). */
   const simpanFolder = useCallback(
     async (ids: readonly number[], path: string | null): Promise<void> => {

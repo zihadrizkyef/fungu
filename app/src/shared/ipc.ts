@@ -68,6 +68,8 @@ export const KANAL = {
   eventDaftar: 'event:daftar',
   /** main → renderer: satu event baru untuk panel chat. */
   eventBaru: 'event:baru',
+  /** main → renderer: satu node berubah di main (mis. judul chat otomatis, T-094). */
+  nodeBerubah: 'node:berubah',
   /** main → renderer: buka chat ini (klik notifikasi, T-065). */
   chatBuka: 'chat:buka',
   /** renderer → main: chat yang sedang terbuka (`null` = tidak ada). */
@@ -104,6 +106,8 @@ export interface ApiFungu {
     statusGrup(id: number): Promise<Partial<Record<StatusChat, number>>>
     daftarChat(minta: PermintaanDaftarChat): Promise<HalamanDaftarChat>
     cari(minta: PermintaanCari): Promise<JawabanCari>
+    /** Berlangganan node yang diubah main sendiri (judul chat otomatis, T-094). */
+    dengarkanBerubah(fn: (node: Node) => void): () => void
   }
   sesi: {
     ambil(nodeId: number): Promise<Sesi | null>

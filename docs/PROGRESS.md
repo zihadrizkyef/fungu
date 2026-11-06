@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-judulchat
+**Task:** T-094 (done)
+**Yang dikerjakan:** judul chat otomatis. Baru: `main/agent/claude/judul.ts` (prompt, pembersih, panggilan CLI), `main/agent/judul-otomatis.ts` (pendengar event `hasil`). Diubah: `main/index.ts` (pasang + siaran), `shared/ipc.ts` + `preload/index.ts` (`node:berubah`, `node.dengarkanBerubah`), `renderer/kanvas/Kanvas.tsx` (perbarui nama). Test `tests/agent/judul.test.ts` (613 total).
+**Keputusan baru:** K-46.
+**Belum selesai / lanjut dari:** belum dicoba dengan CLI asli: `claude` di mesin ini menjawab "OAuth session expired" saat dites, jadi hanya diuji dengan proses palsu. Provider lain tidak dapat judul otomatis.
+**Catatan untuk sesi berikutnya:** kirim pesan pertama di chat baru ("Chat baru") dan lihat nama berganti beberapa detik setelah jawaban selesai. Kalau tidak berganti, cek login `claude`.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-temasistem
 **Task:** T-093 (done)
 **Yang dikerjakan:** tema mengikuti sistem. `tema/tema.ts` (`temaSistem`), `tema/pasang-tema.ts` (`bacaTema`, `ikutiTemaSistem`), `main.tsx`, `BarAtas.tsx` (tombol tema dihapus), `main/index.ts` + `shared/konstanta.ts` (`WARNA_LATAR_GELAP`), test `tema.test.ts`. Lima mockup T-090/T-092 diubah ikut sistem; aturan ditambah di `AGENTS.md`.
