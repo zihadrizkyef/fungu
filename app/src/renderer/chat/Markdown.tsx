@@ -32,6 +32,7 @@ import {
   zoomDariRoda
 } from './galeri-gambar'
 import { TautanBerkas } from './TautanBerkas'
+import { AksiGambar } from './AksiGambar'
 import { rapikanMathBlok, rapikanSetengahJadi } from './markdown-rapi'
 import { bacaTabel, csvDariTabel, markdownDariTabel, namaBerkasCsv } from './tabel-rapi'
 
@@ -609,27 +610,32 @@ function PratinjauGambar({
 function GambarSatu({ gambar }: { gambar: GambarJawaban }): JSX.Element {
   const [buka, setBuka] = useState(false)
   const [gagal, setGagal] = useState(false)
+  const berkas = useContext(KonteksBerkas)
   const ket = keteranganGambar(gambar)
 
   if (gambar.tampil === null || gagal) return <KotakGambar gambar={gambar} />
 
   return (
     <>
-      <button
-        type="button"
-        className="chat-gambar-satu"
-        title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
-        aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
-        onClick={() => setBuka(true)}
-      >
-        <img
-          src={gambar.tampil}
-          alt={gambar.alt}
-          loading="lazy"
-          draggable={false}
-          onError={() => setGagal(true)}
-        />
-      </button>
+      {/* Ikon aksi saudara dari tombol gambar (bukan anaknya): tombol tidak boleh bersarang. */}
+      <div className="chat-gambar-bungkus">
+        <button
+          type="button"
+          className="chat-gambar-satu"
+          title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
+          aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
+          onClick={() => setBuka(true)}
+        >
+          <img
+            src={gambar.tampil}
+            alt={gambar.alt}
+            loading="lazy"
+            draggable={false}
+            onError={() => setGagal(true)}
+          />
+        </button>
+        <AksiGambar gambar={gambar} berkas={berkas} />
+      </div>
       {ket !== '' && <div className="chat-gambar-ket">{ket}</div>}
       {buka && <PratinjauGambar daftar={[gambar]} awal={0} onTutup={() => setBuka(false)} />}
     </>
@@ -639,12 +645,15 @@ function GambarSatu({ gambar }: { gambar: GambarJawaban }): JSX.Element {
 /** Satu ubin galeri; klik = buka pratinjau pada gambar itu. */
 function UbinGambar({
   gambar,
+  nomor,
   onBuka
 }: {
   gambar: GambarJawaban
+  nomor: number
   onBuka: () => void
 }): JSX.Element {
   const [gagal, setGagal] = useState(false)
+  const berkas = useContext(KonteksBerkas)
   const ket = keteranganGambar(gambar)
 
   if (gambar.tampil === null || gagal) {
@@ -659,21 +668,24 @@ function UbinGambar({
   }
 
   return (
-    <button
-      type="button"
-      className="chat-galeri-ubin"
-      title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
-      aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
-      onClick={onBuka}
-    >
-      <img
-        src={gambar.tampil}
-        alt={gambar.alt}
-        loading="lazy"
-        draggable={false}
-        onError={() => setGagal(true)}
-      />
-    </button>
+    <div className="chat-galeri-sel">
+      <button
+        type="button"
+        className="chat-galeri-ubin"
+        title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
+        aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
+        onClick={onBuka}
+      >
+        <img
+          src={gambar.tampil}
+          alt={gambar.alt}
+          loading="lazy"
+          draggable={false}
+          onError={() => setGagal(true)}
+        />
+      </button>
+      <AksiGambar gambar={gambar} nomor={nomor} berkas={berkas} kecil />
+    </div>
   )
 }
 
@@ -693,7 +705,7 @@ function GaleriGambar({ daftar }: { daftar: GambarJawaban[] }): JSX.Element {
         </div>
         <div className="chat-galeri-isi">
           {daftar.map((g, i) => (
-            <UbinGambar key={i} gambar={g} onBuka={() => setBuka(i)} />
+            <UbinGambar key={i} gambar={g} nomor={i + 1} onBuka={() => setBuka(i)} />
           ))}
         </div>
       </div>

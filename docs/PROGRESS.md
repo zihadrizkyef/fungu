@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-aksigambar
+**Task:** T-086 (done), T-087 (todo, menunggu pilihan user)
+
+**Yang dikerjakan:** ikon Unduh + Explorer di pojok gambar (`chat/AksiGambar.tsx`, `Markdown.tsx`, `chat.css`). Mockup dengan 4 opsi untuk gambar di scratchpad ada di `design/acuan/Fungu Gambar Aksi dan Scratchpad.html`.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** T-087 menunggu user memilih opsi (usulan A + D). Hover ikon belum dilihat dengan mata di app nyata; tidak ada test unit baru (komponen tampilan murni).
+**Catatan untuk sesi berikutnya:** sesi lain mengerjakan komposer panel chat (antrean/steer, tombol kirim di dalam kotak); jangan bentrok di `chat.css`.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-zcode-mdgambar (tampilan)
 **Task:** T-085 (done)
 
