@@ -827,6 +827,12 @@
       .penjelasan b {
         color: var(--ink);
       }
+          /* Diagram Mermaid (T-083): blok ```mermaid digambar jadi kartu SVG. */
+      .mermaid-kartu { margin: 10px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--kode); overflow: auto; }
+      .mermaid-kartu svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+      .mermaid-kartu rect, .mermaid-kartu path { stroke: var(--soft); fill: none; }
+      .mermaid-kartu text { fill: currentColor; font: 12px sans-serif; }
+      .mermaid-galat { margin: 10px 0 -4px; font-size: 12px; color: var(--soft); }
     </style>
   </head>
   <body>
@@ -932,6 +938,16 @@
                 [^1] Catatan kaki muncul di bawah balon dengan garis pemisah.
               </p>
             </div>
+
+            <p>Diagram Mermaid digambar jadi SVG (mengikuti tema); kode yang gagal dibaca tampil apa adanya dengan keterangan.</p>
+            <div class="mermaid-kartu" role="img" aria-label="Diagram">
+              <svg viewBox="0 0 320 130" width="320">
+                <rect x="10" y="10" width="90" height="34" rx="4" /><text x="55" y="31" text-anchor="middle">User kirim</text>
+                <path d="M100 27 H130" /><rect x="130" y="10" width="90" height="34" rx="4" /><text x="175" y="31" text-anchor="middle">Provider?</text>
+                <path d="M175 44 V80" /><rect x="130" y="80" width="90" height="34" rx="4" /><text x="175" y="101" text-anchor="middle">Jawaban</text>
+              </svg>
+            </div>
+            <div class="mermaid-galat">Diagram belum bisa digambar. Kodenya ditampilkan apa adanya.</div>
 
             <p>Ringkasnya:</p>
             <div class="tabel">

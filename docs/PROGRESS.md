@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-mermaid
+**Task:** T-083 (done)
+**Yang dikerjakan:** diagram Mermaid di jawaban AI. `app/src/renderer/chat/DiagramMermaid.tsx`, `diagram-mermaid.ts`, `Markdown.tsx` (`PreAtauDiagram`, `KonteksHidup`), `chat.css`, test `app/tests/chat/diagram-mermaid.test.ts`, dependensi `mermaid@11`, mockup `design/acuan/Fungu Format Jawaban.html`.
+**Keputusan baru:** K-41 (CSP tidak perlu dilonggarkan).
+**Belum selesai / lanjut dari:** diagram belum bisa diklik untuk pratinjau besar/zoom, belum ada tombol salin kode sumber. Bundel renderer bertambah chunk Mermaid (±1 MB per chunk besar, dimuat malas).
+**Catatan untuk sesi berikutnya:** menutup app uji jangan pakai `taskkill /IM electron.exe` (mematikan Electron lain); cari proses lewat `--user-data-dir` lalu `Stop-Process` per PID.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-antrean
 **Task:** T-088 (done; sempat bernomor T-086, bentrok dengan sesi aksigambar)
 

@@ -361,3 +361,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Keputusan:** opsi C dari mockup `design/acuan/Fungu Gambar Aksi dan Scratchpad.html`. Path gambar lengkap di luar folder kerja yang **ada di disk** tampil sebagai kartu netral dengan tombol **Izinkan**. Tanpa klik user, gambar tidak pernah dimuat ke tampilan.
 - **Penegakan di main:** kanal `berkas:izinkan` (`node_id`, `path`) hanya menerima path absolut, berkas ada, berekstensi gambar, di bawah 32 MB. Yang dicatat path nyata (symlink diselesaikan) di memori main per chat (`main/ipc/izin-luar.ts`), jadi teks jawaban agent tidak bisa memberi izin sendiri. `selesaikanBerkas` dan `siapkanGambar` menerima himpunan izin itu untuk `berkas:buka` dan `berkas:unduh-gambar`. Izin hanya untuk berkas itu (bukan foldernya) dan hilang saat Fungu ditutup.
 - **Tampilan:** chip path di luar folder kerja jadi putus-putus netral (bukan merah). Setelah diizinkan, gambar tampil seperti gambar biasa dengan ikon Unduh/Explorer (T-086).
+
+<a id="k-41"></a>
+## K-41 · Diagram Mermaid di jawaban AI, CSP tidak diubah (T-083)
+
+- **Masalah:** blok ```` ```mermaid ```` tampil sebagai kode. Catatan awal T-083 mengkhawatirkan Mermaid butuh `script-src 'unsafe-eval'`.
+- **Hasil uji CSP:** di build produksi (`script-src 'self'`) Mermaid 11 jalan tanpa `unsafe-eval` dan tanpa galat CSP. Hasilnya SVG sebaris, dan `style-src 'unsafe-inline'` sudah ada. **CSP tidak diubah.**
+- **Keputusan:** blok berbahasa `mermaid` digambar lewat `DiagramMermaid.tsx`. Pustaka dimuat malas (`import()`), jadi tidak menambah beban saat aplikasi dibuka. `securityLevel: 'strict'` (Mermaid menyaring SVG-nya sendiri). Tema Mermaid mengikuti `<html data-theme>` dan ikut berganti saat tema diganti.
+- **Aturan:** selagi balon masih mengalir (`hidup`) yang tampil blok kode biasa, supaya diagram setengah jadi tidak berkedip galat. Kode yang gagal dibaca tampil sebagai blok kode dengan keterangan "Diagram belum bisa digambar", bukan kotak galat merah.
+

@@ -38,6 +38,8 @@ import {
 } from './galeri-gambar'
 import { TautanBerkas } from './TautanBerkas'
 import { AksiGambar } from './AksiGambar'
+import { adalahMermaid } from './diagram-mermaid'
+import { DiagramMermaid } from './DiagramMermaid'
 import { rapikanMathBlok, rapikanSetengahJadi } from './markdown-rapi'
 import { bacaTabel, csvDariTabel, markdownDariTabel, namaBerkasCsv } from './tabel-rapi'
 
@@ -142,6 +144,17 @@ function BlokKode({ children }: { children?: ReactNode }): JSX.Element {
       </pre>
     </div>
   )
+}
+
+/** `true` selagi balon jawaban masih bertumbuh; diagram menunggu sampai utuh. */
+const KonteksHidup = createContext(false)
+
+/** Blok ```mermaid → diagram (T-083); blok kode lain tetap `BlokKode`. */
+function PreAtauDiagram({ children }: { children?: ReactNode }): JSX.Element {
+  const hidup = useContext(KonteksHidup)
+  const blok = <BlokKode>{children}</BlokKode>
+  if (!adalahMermaid(bahasaDari(children))) return blok
+  return <DiagramMermaid kode={teksPolos(children)} hidup={hidup} cadangan={blok} />
 }
 
 /** Unduh CSV lewat Blob + anchor `download`; tidak perlu kanal main baru. */
@@ -984,7 +997,7 @@ function Kode({ className, children }: { className?: string; children?: ReactNod
 const BAGIAN: Components = {
   a: TautanA,
   code: Kode,
-  pre: ({ children }) => <BlokKode>{children}</BlokKode>,
+  pre: ({ children }) => <PreAtauDiagram>{children}</PreAtauDiagram>,
   table: ({ node, children }) => <Tabel node={node}>{children}</Tabel>,
   p: ({ node, children }) => <Paragraf node={node}>{children}</Paragraf>,
   img: ({ node, src, alt, title }) => <Gambar node={node} src={src} alt={alt} title={title} />
@@ -1018,16 +1031,18 @@ export function IsiMarkdown({
   const isi = rapatkanGambarBerurutan(rapikanMathBlok(teks))
   return (
     <KonteksBerkas.Provider value={berkas}>
-      <div className="chat-md">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkMath]}
-          rehypePlugins={[rehypeKatex, [rehypeHighlight, { detect: false, ignoreMissing: true }]]}
-          components={BAGIAN}
-          urlTransform={urlJawaban}
-        >
-          {hidup ? rapikanSetengahJadi(isi) : isi}
-        </ReactMarkdown>
-      </div>
+      <KonteksHidup.Provider value={hidup}>
+        <div className="chat-md">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm, remarkMath]}
+            rehypePlugins={[rehypeKatex, [rehypeHighlight, { detect: false, ignoreMissing: true }]]}
+            components={BAGIAN}
+            urlTransform={urlJawaban}
+          >
+            {hidup ? rapikanSetengahJadi(isi) : isi}
+          </ReactMarkdown>
+        </div>
+      </KonteksHidup.Provider>
     </KonteksBerkas.Provider>
   )
 }
