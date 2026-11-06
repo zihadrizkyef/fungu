@@ -2,7 +2,7 @@
  * Logika murni komposer panel chat (T-068): sumber AI mana yang dipakai dan kapan
  * pesan boleh dikirim. Tidak menyentuh React atau IPC.
  */
-import type { ProviderTampil, Sesi } from '@shared/tipe'
+import type { ModelClaude, ProviderTampil, Sesi } from '@shared/tipe'
 import { LEVEL_EFFORT_CLI } from '@shared/konstanta'
 
 /** Pilihan sumber AI untuk satu chat. `model` null = provider belum bisa dipakai. */
@@ -19,17 +19,6 @@ export const MODEL_CLAUDE: readonly { nilai: string; label: string }[] = [
   { nilai: 'opus', label: 'Opus' },
   { nilai: 'sonnet', label: 'Sonnet' },
   { nilai: 'haiku', label: 'Haiku' }
-]
-
-/**
- * Versi spesifik yang ditawarkan di samping alias. Alias selalu menunjuk versi terbaru
- * menurut Claude Code; versi di sini mengunci model tertentu. Label dihitung dari nama.
- */
-export const VERSI_CLAUDE: readonly string[] = [
-  'claude-fable-5-1',
-  'claude-opus-5-5',
-  'claude-sonnet-5-5',
-  'claude-haiku-5-5'
 ]
 
 /**
@@ -70,19 +59,20 @@ export function labelEffort(level: string): string {
 }
 
 /**
- * Isi dropdown model. Claude: alias + model yang sudah tercatat di sesi.
+ * Isi dropdown model. Claude: daftar dari CLI (`katalog`, sama dengan `/model`); kalau CLI belum
+ * menjawab, alias bawaan. Model yang sudah tercatat di sesi selalu ikut tampil.
  * Provider lain: model milik provider itu.
  */
 export function pilihanModel(
   p: ProviderTampil | undefined,
-  sekarang: string | null
+  sekarang: string | null,
+  katalog?: ModelClaude[] | null
 ): PilihanModel[] {
   if (!p) return []
   if (p.jenis === 'cli_claude') {
-    const daftar: PilihanModel[] = [
-      ...MODEL_CLAUDE.map((m) => ({ nilai: m.nilai, label: `${m.label} (terbaru)` })),
-      ...VERSI_CLAUDE.map((v) => ({ nilai: v, label: labelModel(v) }))
-    ]
+    const daftar: PilihanModel[] = katalog?.length
+      ? katalog.map((m) => ({ nilai: m.nilai, label: m.label }))
+      : MODEL_CLAUDE.map((m) => ({ nilai: m.nilai, label: m.label }))
     const dipakai = sekarang ?? modelBawaan(p)
     if (dipakai !== null && !daftar.some((m) => m.nilai === dipakai)) {
       daftar.unshift({ nilai: dipakai, label: labelModel(dipakai) })
@@ -93,10 +83,18 @@ export function pilihanModel(
 }
 
 /** Level effort yang boleh dipilih untuk model ini; kosong = tidak ada pilihan effort. */
-export function pilihanEffort(p: ProviderTampil | undefined, model: string | null): string[] {
+export function pilihanEffort(
+  p: ProviderTampil | undefined,
+  model: string | null,
+  katalog?: ModelClaude[] | null
+): string[] {
   if (!p) return []
-  // Semua model Claude (termasuk Haiku 5.5) mendukung `--effort`.
-  if (p.jenis === 'cli_claude') return [...EFFORT_CLAUDE]
+  if (p.jenis === 'cli_claude') {
+    // Level per model datang dari CLI. Model yang tidak ada di daftar (mis. nama penuh lama di
+    // sesi) memakai semua level yang dikenal `--effort`.
+    const cocok = katalog?.find((m) => m.nilai === model)
+    return cocok ? [...cocok.effort] : [...EFFORT_CLAUDE]
+  }
   if (p.jenis === 'cli_claude_custom') {
     // CLI hanya menerima level yang dikenal `--effort`; level lain milik gateway tidak dikirim.
     const level = p.model.find((m) => m.nama === model)?.effort ?? []
@@ -110,14 +108,19 @@ export function pilihanEffort(p: ProviderTampil | undefined, model: string | nul
 export function rapikanEffort(
   p: ProviderTampil | undefined,
   model: string | null,
-  effort: string | null
+  effort: string | null,
+  katalog?: ModelClaude[] | null
 ): string | null {
-  return effort !== null && pilihanEffort(p, model).includes(effort) ? effort : null
+  return effort !== null && pilihanEffort(p, model, katalog).includes(effort) ? effort : null
 }
 
 /** Level effort bawaan untuk model ini; null = model tanpa level effort. */
-export function effortBawaan(p: ProviderTampil | undefined, model: string | null): string | null {
-  const daftar = pilihanEffort(p, model)
+export function effortBawaan(
+  p: ProviderTampil | undefined,
+  model: string | null,
+  katalog?: ModelClaude[] | null
+): string | null {
+  const daftar = pilihanEffort(p, model, katalog)
   if (daftar.length === 0) return null
   return daftar.includes(EFFORT_BAWAAN) ? EFFORT_BAWAAN : daftar[0]
 }

@@ -179,13 +179,29 @@ describe('komposer', () => {
       'fable',
       'opus',
       'sonnet',
-      'haiku',
-      'claude-fable-5-1',
-      'claude-opus-5-5',
-      'claude-sonnet-5-5',
-      'claude-haiku-5-5'
+      'haiku'
     ])
-    expect(pilihanModel(claude, null).map((m) => m.label)).toContain('Opus 5.5')
+    // Daftar dari CLI menggantikan alias cadangan, lengkap dengan versinya.
+    const katalog = [
+      { nilai: 'opus', label: 'Opus 5.5', deskripsi: '', effort: ['low', 'high'] },
+      {
+        nilai: 'claude-opus-4-8',
+        label: 'Opus 4.8',
+        deskripsi: '',
+        effort: ['low', 'high', 'max']
+      },
+      { nilai: 'claude-haiku-4-5-20251001', label: 'Haiku 4.5', deskripsi: '', effort: [] }
+    ]
+    expect(pilihanModel(claude, null, katalog).map((m) => m.label)).toEqual([
+      'Sonnet', // model bawaan yang tidak ada di daftar tetap tampil di paling atas
+      'Opus 5.5',
+      'Opus 4.8',
+      'Haiku 4.5'
+    ])
+    expect(pilihanEffort(claude, 'claude-opus-4-8', katalog)).toEqual(['low', 'high', 'max'])
+    expect(pilihanEffort(claude, 'claude-haiku-4-5-20251001', katalog)).toEqual([])
+    expect(pilihanEffort(claude, 'claude-tak-dikenal', katalog)).toHaveLength(5)
+    expect(rapikanEffort(claude, 'opus', 'max', katalog)).toBeNull()
     expect(pilihanModel(claude, 'claude-x-1').map((m) => m.nilai)).toContain('claude-x-1')
     expect(pilihanModel(gw, null).map((m) => m.nilai)).toEqual(['glm-4.6', 'kimi-k2'])
   })

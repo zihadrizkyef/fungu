@@ -9,6 +9,7 @@ import type {
   ProviderTampil,
   ProviderUbah
 } from '@shared/tipe'
+import { daftarModelClaude } from '../agent/claude/daftar-model'
 import { ujiProvider } from '../agent/claude/uji-provider'
 import * as repo from '../db/provider-repo'
 import { daftarModel, gantiModel } from '../db/model-repo'
@@ -113,6 +114,7 @@ export function daftarkanIpcProvider(): void {
     ubahProvider(idValid(id), masukUbah(objekValid(ubah, 'ubah')))
   )
   ipcMain.handle(KANAL.providerTes, (_e, id: unknown) => tesProvider(idValid(id)))
+  ipcMain.handle(KANAL.providerModelClaude, () => daftarModelClaude())
 }
 
 /** Masukan provider baru: nama wajib, jenis salah satu, sisanya pilihan. */

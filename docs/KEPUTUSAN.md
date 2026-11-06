@@ -338,3 +338,10 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - **Galeri:** gambar berurutan dirapatkan jadi satu paragraf (`rapatkanGambarBerurutan`) dan tampil sebagai galeri berlabel; pratinjau (zoom 1–8×, geser, ‹ ›, Unduh) berupa dialog di dalam panel chat, bukan jendela baru.
   - **Diuji di jendela Electron nyata (build produksi, `file://`):** `'self'` meloloskan gambar berkas lokal, jadi tidak perlu jalan memutar lewat main. `react-markdown` membuang `src` berskema `data:`/`file:` secara bawaan; `urlTransform` (`bersihkanUrlJawaban`) meloloskannya **hanya** untuk `src` pada `<img>`, tautan `href` tetap lewat pembersih bawaan.
   - **Tambahan T-084:** gambar hasil tool (`tool_result` dengan blok gambar base64) tampil di kartu tool lewat galeri yang sama, karena itulah cara agent "melihat" gambar (Read) dan acuan ZCode juga begitu. Path gambar di tautan/kode sebaris **di dalam folder kerja** ikut jadi thumbnail setelah dicek berkasnya ada; path di luar folder tetap tidak tampil (aturan K-37 tidak dilonggarkan, berbeda dari ZCode yang menerima path absolut mana pun). Petunjuk ke agent agar menulis `![alt](path)` tidak ditambahkan.
+
+<a id="k-38"></a>
+## K-38 · Daftar model Claude diambil dari CLI, bukan ditulis di kode (T-085)
+
+- **Masalah:** dropdown hanya punya alias `opus/sonnet/haiku` tanpa versi, dan aturan "Haiku tidak punya effort" sudah salah untuk Haiku 5.5. Menulis daftar versi di kode akan basi setiap ada model baru.
+- **Keputusan:** main menanyakan daftar ke binary `claude` milik user lewat permintaan kontrol `initialize` (mode `-p --input-format stream-json`). Balasannya memuat `models` dengan `value`, `displayName`, dan `supportedEffortLevels`: data yang sama dengan `/model`. `/model` sendiri pemilih interaktif, jadi tidak dipanggil.
+- **Aturan:** hasil di-cache selama aplikasi hidup (gagal tidak di-cache). Level effort per model mengikuti CLI (mis. Haiku 4.5 tanpa effort, Opus 4.6 tanpa `xhigh`). Kalau CLI tidak menjawab (30 dtk), UI memakai 4 alias lama dan 5 level effort. Sesuai K-03, tidak ada token/login yang disentuh.

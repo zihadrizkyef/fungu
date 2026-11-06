@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-modelcli
+**Task:** T-085 (done)
+
+**Yang dikerjakan:** (1) Haiku tidak menampilkan pilihan effort karena aturan lama di `komposer.ts`; Haiku 5.5 ternyata mendukungnya, aturan dihapus. (2) Dropdown model hanya alias tanpa versi. Sekarang daftar diambil dari CLI: `app/src/main/agent/claude/daftar-model.ts` (permintaan `initialize`, cache), kanal `provider:model-claude` (`shared/ipc.ts`, `preload`, `main/ipc/provider.ts`), tipe `ModelClaude` (`shared/tipe.ts`), `komposer.ts` + `PanelChat.tsx` memakai daftar itu dengan alias lama sebagai cadangan. Tes: `tests/agent/claude/daftar-model.test.ts`, `tests/chat/komposer.test.ts`. Diuji dengan CLI asli: 12 model dalam ±1,5 dtk.
+
+**Keputusan baru:** K-38
+**Belum selesai / lanjut dari:** tampilan dropdown di jendela Electron belum dicek dengan mata. Provider `cli_claude_custom` tetap memakai daftar model miliknya sendiri.
+**Catatan untuk sesi berikutnya:** nilai alias (`opus`) selalu menunjuk versi terbaru; model lama berupa nama penuh. Chat lama yang menyimpan nama penuh di luar daftar tetap tampil dan memakai 5 level effort.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-zcode-mdgambar (lanjutan)
 **Task:** T-084 (done)
 

@@ -176,6 +176,17 @@ export interface ProviderTampil extends Provider {
   model: ModelProvider[]
 }
 
+/** Satu model Claude dari CLI (sumber yang sama dengan `/model`). */
+export interface ModelClaude {
+  /** Nilai untuk `--model`: alias (`opus`) atau nama penuh (`claude-opus-4-8`). */
+  nilai: string
+  /** Nama tampil dari CLI, mis. "Opus 5.5". */
+  label: string
+  deskripsi: string
+  /** Level effort yang didukung model ini; kosong = tanpa pilihan effort. */
+  effort: string[]
+}
+
 /** Hasil tombol "Tes" pada provider custom lewat Claude CLI (T-076, K-31). */
 export interface HasilUjiProvider {
   /** `siap` = alat diteruskan, `alat_dibuang` = gateway membuang `tools`, `gagal` = CLI bermasalah. */
@@ -358,6 +369,4 @@ export interface PermintaanUnduhGambar {
  * yang siap ditampilkan tanpa membongkar bungkus galat IPC.
  */
 export type HasilUnduhGambar =
-  | { cara: 'batal' }
-  | { cara: 'tersimpan'; path: string }
-  | { cara: 'gagal'; pesan: string }
+  { cara: 'batal' } | { cara: 'tersimpan'; path: string } | { cara: 'gagal'; pesan: string }

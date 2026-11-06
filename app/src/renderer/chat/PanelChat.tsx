@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { JSX, PointerEvent } from 'react'
-import type { EventChat, Node, PemakaianNode, ProviderTampil, Sesi } from '@shared/tipe'
+import type {
+  EventChat,
+  ModelClaude,
+  Node,
+  PemakaianNode,
+  ProviderTampil,
+  Sesi
+} from '@shared/tipe'
 import { formatToken, formatUsd } from '../kanvas/pemakaian'
 import { Gelembung } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
@@ -60,6 +67,8 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
   /** Agent sedang bekerja (indikator "sedang mengerjakan…"). */
   const [jalan, setJalan] = useState(false)
   const [daftarProvider, setDaftarProvider] = useState<ProviderTampil[]>([])
+  /** Model Claude dari CLI (sama dengan `/model`); null = belum ada, pakai daftar cadangan. */
+  const [modelClaude, setModelClaude] = useState<ModelClaude[] | null>(null)
   const [sumber, setSumber] = useState<Sumber>({ provider_id: null, model: null, effort: null })
   const [teks, setTeks] = useState('')
   const [galatKirim, setGalatKirim] = useState<string | null>(null)
@@ -157,6 +166,20 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
     }
   }, [node.id])
 
+  // Daftar model Claude diminta sekali (main yang menyimpan cache); tidak menahan pemuatan chat.
+  useEffect(() => {
+    let hidup = true
+    window.fungu.provider
+      .modelClaude()
+      .then((hasil) => {
+        if (hidup) setModelClaude(hasil)
+      })
+      .catch(() => undefined)
+    return () => {
+      hidup = false
+    }
+  }, [])
+
   // Event baru dari agent: delta menumbuhkan balon, event utuh menambah riwayat.
   useEffect(() => {
     return window.fungu.event.dengarkan((e) => {
@@ -215,8 +238,8 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
 
   const providerSekarang = daftarProvider.find((p) => p.id === sumber.provider_id)
   const providerPilihan = providerTersambung(daftarProvider)
-  const modelPilihan = pilihanModel(providerSekarang, sumber.model)
-  const effortPilihan = pilihanEffort(providerSekarang, sumber.model)
+  const modelPilihan = pilihanModel(providerSekarang, sumber.model, modelClaude)
+  const effortPilihan = pilihanEffort(providerSekarang, sumber.model, modelClaude)
   const labelModelSekarang =
     modelPilihan.find((m) => m.nilai === sumber.model)?.label ??
     (sumber.model === null ? 'Pilih model' : labelModel(sumber.model))
@@ -409,8 +432,8 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
                   ...s,
                   model,
                   effort:
-                    rapikanEffort(providerSekarang, model, s.effort) ??
-                    effortBawaan(providerSekarang, model)
+                    rapikanEffort(providerSekarang, model, s.effort, modelClaude) ??
+                    effortBawaan(providerSekarang, model, modelClaude)
                 }))
               }
             />

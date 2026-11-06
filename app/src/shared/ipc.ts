@@ -6,6 +6,7 @@ import type {
   HasilUnduhGambar,
   HasilUjiProvider,
   JawabanCari,
+  ModelClaude,
   Node,
   NodeBaru,
   NodeUbah,
@@ -71,6 +72,8 @@ export const KANAL = {
   providerHapus: 'provider:hapus',
   /** renderer → main: uji provider custom lewat Claude CLI dengan satu permintaan berisi alat (T-076). */
   providerTes: 'provider:tes',
+  /** renderer → main: daftar model Claude dari CLI (cache; null = CLI tidak menjawab). */
+  providerModelClaude: 'provider:model-claude',
   /** renderer → main: ringkasan biaya, token, dan kuota (T-051). */
   pemakaianRingkas: 'pemakaian:ringkas'
 } as const
@@ -146,5 +149,7 @@ export interface ApiFungu {
     hapus(id: number): Promise<void>
     /** Uji provider custom lewat Claude CLI: apakah gateway meneruskan `tools` (T-076). */
     tes(id: number): Promise<HasilUjiProvider>
+    /** Model Claude yang ditawarkan CLI beserta level effort-nya; null = pakai daftar cadangan. */
+    modelClaude(): Promise<ModelClaude[] | null>
   }
 }
