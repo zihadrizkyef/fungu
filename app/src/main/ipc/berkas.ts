@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
+import path from 'node:path'
 import { BrowserWindow, dialog, shell, ipcMain } from 'electron'
 import type { SaveDialogOptions } from 'electron'
 import { KANAL } from '@shared/ipc'
@@ -61,14 +62,31 @@ export function daftarkanIpcBerkas(): void {
     const nodeId = idValid(m.node_id, 'node_id')
     const mode = m.mode === undefined ? 'editor' : bolehSalahSatu(m.mode, MODE, 'mode')
     const jalur = teksValid(m.path, 'path', 1000)
+    // Explorer cuma menunjukkan lokasi (tidak membaca/menjalankan isi), jadi boleh untuk
+    // berkas di mana pun, dengan atau tanpa folder kerja.
+    if (mode === 'explorer') {
+      const folder = folderEfektif(nodeId)
+      const target = path.isAbsolute(jalur.trim())
+        ? path.resolve(jalur.trim())
+        : folder
+          ? path.resolve(folder, jalur.trim())
+          : null
+      if (target === null) {
+        throw new BerkasError(
+          'folder',
+          'Path relatif butuh folder kerja, dan chat ini belum punya.'
+        )
+      }
+      if (!fs.existsSync(target)) {
+        throw new BerkasError('tidak_ada', `Berkas "${jalur}" tidak ditemukan.`)
+      }
+      shell.showItemInFolder(target)
+      return { cara: 'explorer', path: target }
+    }
     // Folder kerja dicek di dalam `selesaikanBerkas`: tanpa folder, tidak ada yang dibuka.
     const siap = selesaikanBerkas(folderEfektif(nodeId), jalur, nomorBaris(m.baris), {
       izin: izinChat(nodeId)
     })
-    if (mode === 'explorer') {
-      shell.showItemInFolder(siap.path)
-      return { cara: 'explorer', path: siap.path }
-    }
     return bukaDiEditor(siap.path, siap.baris, m.editor)
   })
 

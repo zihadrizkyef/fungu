@@ -394,3 +394,10 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - Tata letak pohon memperkirakan tinggi isi dengan mengukur teks sungguhan (`ukur-teks.ts`, kanvas 2D); di test dipakai perkiraan per huruf. Kartu memakai `min-height`, jadi isi tidak pernah terpotong walau perkiraan meleset.
 - Chip folder tetap dipotong di tengah; tooltip hanya di chip folder (K-43).
 **Alasan:** nama panjang melebarkan kartu dan merusak keselarasan pohon; user ingin mengaturnya sendiri. Acuan: `design/acuan/Fungu Ukuran Node.html`.
+
+## K-45 · Tema aplikasi dan mockup mengikuti sistem operasi (T-093)
+
+**Berlaku.** Menggantikan pilihan tema manual (T-027, K-42 bagian "tema di Pengaturan").
+- Aplikasi memasang `<html data-theme>` dari `prefers-color-scheme` dan mengikuti perubahannya selama terbuka (`tema/pasang-tema.ts` → `ikutiTemaSistem`). Tombol Terang/Gelap di popover Pengaturan dan nilai `fungu-tema` di `localStorage` dihapus/diabaikan. Latar jendela Electron mengikuti `nativeTheme` supaya tidak berkedip putih.
+- Mockup baru di `design/acuan/` juga mengikuti sistem (tanpa tombol tema). Mockup lama yang masih punya tombol tema dibiarkan sampai disentuh lagi.
+**Alasan:** user memakai mode gelap sistem; satu sumber kebenaran lebih sederhana dan satu kontrol UI berkurang.

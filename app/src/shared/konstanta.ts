@@ -25,5 +25,8 @@ export const BATAS_UKURAN = 4000
 /** Warna latar hangat, supaya jendela tidak berkedip putih saat dibuka. */
 export const WARNA_LATAR = '#faf7f2'
 
+/** Latar jendela saat sistem memakai mode gelap (= token `--bg` tema gelap). */
+export const WARNA_LATAR_GELAP = '#1e1e1e'
+
 /** Level yang dikenal `claude --effort`. Level di luar ini ditolak CLI, jadi tidak pernah dikirim. */
 export const LEVEL_EFFORT_CLI: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max']

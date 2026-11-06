@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-temasistem
+**Task:** T-093 (done)
+**Yang dikerjakan:** tema mengikuti sistem. `tema/tema.ts` (`temaSistem`), `tema/pasang-tema.ts` (`bacaTema`, `ikutiTemaSistem`), `main.tsx`, `BarAtas.tsx` (tombol tema dihapus), `main/index.ts` + `shared/konstanta.ts` (`WARNA_LATAR_GELAP`), test `tema.test.ts`. Lima mockup T-090/T-092 diubah ikut sistem; aturan ditambah di `AGENTS.md`.
+**Keputusan baru:** K-45.
+**Belum selesai / lanjut dari:** CSS `.kan-seg` di `bar-atas.css` kini tak dipakai. Mockup lama (Node Tree, Kelola Node, dll.) masih punya tombol tema.
+**Catatan untuk sesi berikutnya:** perubahan tema saat app terbuka belum teruji otomatis; pengaturan OS gelap sudah terbukti memasang `data-theme='gelap'`.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-ukurannode
 **Task:** T-092 (done)
 **Yang dikerjakan:** ukuran kartu diatur dengan mouse. Mockup `design/acuan/Fungu Ukuran Node.html`. DB: `schema.sql` + migrasi v8 (`node.lebar/tinggi`), `node-repo.ts`, `ipc/node.ts` (validasi), `shared/tipe.ts`, `shared/konstanta.ts`. Renderer: `kanvas/ukuran-node.ts` (murni), `ukur-teks.ts` (ukur teks nyata + `hitungBaris`), `tata-letak.ts` (lebar 300, `tinggiIsi`, `ruangJudul`), `KartuNode.tsx` (8 pegangan, `min-height`), `Kanvas.tsx` (tarik, simpan, reset), `kanvas.css` (nama turun baris, pegangan, `margin-top:auto` baris bawah). Test: `ukuran-node.test.ts`, repo, tata letak disesuaikan (601).

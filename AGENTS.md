@@ -95,6 +95,7 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
   - Setiap perubahan posisi atau bentuk wajib dianimasikan dengan halus, sekitar 0,4 detik dengan easing.
   - Pengecualian: drag dan scroll-zoom harus langsung mengikuti mouse (K-09).
 - **Perubahan UI:** buat atau perbarui mockup HTML di `design/acuan/` dulu, tunjukkan ke user, baru tulis kode komponen.
+  - **Tema mengikuti sistem operasi** (K-45): aplikasi dan mockup memakai `prefers-color-scheme`, tanpa tombol ganti tema. Di mockup, pasang `data-theme` dari `matchMedia('(prefers-color-scheme: dark)')` dan dengarkan perubahannya.
 - **Struktur data:** sumber kebenarannya adalah `app/src/main/db/schema.sql`. Kalau mengubah tabel, perbarui file itu dan bagian model data di ARSITEKTUR.md dalam perubahan yang sama.
 - **Rahasia:**
   - API key disimpan di Windows Credential Manager. Database hanya menyimpan `ref_kunci`.

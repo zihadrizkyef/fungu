@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react'
 import type { Node, RingkasPemakaian } from '@shared/tipe'
-import { bacaTema, simpanTema, terapkanTema } from '../tema/pasang-tema'
-import type { Tema } from '../tema/tema'
 import { ChipKuota } from './ChipKuota'
 import { Ikon } from './ikon'
 import { jumlahAktif, type Saringan } from './saringan'
@@ -122,13 +120,7 @@ export function BarAtas({
   onSumberAi
 }: Props): JSX.Element {
   const [terbuka, setTerbuka] = useState<Terbuka>(null)
-  const [tema, setTema] = useState<Tema>(() => bacaTema())
   const bar = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    terapkanTema(tema)
-    simpanTema(tema)
-  }, [tema])
 
   useEffect(() => {
     if (!terbuka) return
@@ -272,24 +264,6 @@ export function BarAtas({
                 <small>Provider, model, dan kunci</small>
               </span>
             </button>
-            <div className="kan-pisah" />
-            <h4>Tema</h4>
-            <div className="kan-seg" role="group" aria-label="Tema">
-              <button
-                type="button"
-                aria-pressed={tema === 'terang'}
-                onClick={() => setTema('terang')}
-              >
-                ☀️ Terang
-              </button>
-              <button
-                type="button"
-                aria-pressed={tema === 'gelap'}
-                onClick={() => setTema('gelap')}
-              >
-                🌙 Gelap
-              </button>
-            </div>
           </Dropdown>
         </div>
       </div>

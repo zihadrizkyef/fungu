@@ -1,6 +1,6 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, shell } from 'electron'
-import { NAMA_APP, UKURAN_JENDELA, WARNA_LATAR } from '@shared/konstanta'
+import { app, BrowserWindow, nativeTheme, shell } from 'electron'
+import { NAMA_APP, UKURAN_JENDELA, WARNA_LATAR, WARNA_LATAR_GELAP } from '@shared/konstanta'
 import { pengelolaSesi } from './agent/pengelola-tunggal'
 import { mulaiArsipOtomatis } from './db/arsip-otomatis'
 import { bukaDb, tutupDb } from './db/koneksi'
@@ -27,7 +27,7 @@ function buatJendela(): void {
     show: false,
     title: NAMA_APP,
     icon: lokasiIkon(),
-    backgroundColor: WARNA_LATAR,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? WARNA_LATAR_GELAP : WARNA_LATAR,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

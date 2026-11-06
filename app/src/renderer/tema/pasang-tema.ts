@@ -1,13 +1,11 @@
-/** Menyentuh DOM: memasang tema dan menyimpan pilihannya (T-027). */
-import { KUNCI_TEMA, temaDari, type Tema } from './tema'
+/** Menyentuh DOM: memasang tema yang mengikuti sistem operasi (T-027, T-093). */
+import { temaSistem, type Tema } from './tema'
 
-/** Tema terakhir yang dipilih user; terang kalau belum pernah dipilih. */
+const MEDIA_GELAP = '(prefers-color-scheme: dark)'
+
+/** Tema sistem sekarang. */
 export function bacaTema(): Tema {
-  try {
-    return temaDari(localStorage.getItem(KUNCI_TEMA))
-  } catch {
-    return 'terang'
-  }
+  return temaSistem(window.matchMedia(MEDIA_GELAP).matches)
 }
 
 /** Pasang tema ke `<html data-theme>`; seluruh token warna ikut berganti. */
@@ -15,10 +13,10 @@ export function terapkanTema(t: Tema): void {
   document.documentElement.dataset.theme = t
 }
 
-export function simpanTema(t: Tema): void {
-  try {
-    localStorage.setItem(KUNCI_TEMA, t)
-  } catch {
-    // localStorage bisa ditolak (mode privat); tema tetap jalan untuk sesi ini.
-  }
+/** Ikuti perubahan tema sistem selama aplikasi terbuka. Mengembalikan fungsi untuk berhenti. */
+export function ikutiTemaSistem(): () => void {
+  const media = window.matchMedia(MEDIA_GELAP)
+  const saatBerubah = (): void => terapkanTema(temaSistem(media.matches))
+  media.addEventListener('change', saatBerubah)
+  return () => media.removeEventListener('change', saatBerubah)
 }

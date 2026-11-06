@@ -45,7 +45,7 @@ button { font:inherit; color:inherit; cursor:pointer; border:0; background:none;
 </style>
 </head>
 <body>
-<div class="top"><b>Fungu · Teks panjang di kartu</b><span>Arahkan mouse ke chip folder di bagian “Usulan” untuk melihat path.</span><button id="tema">Tema: Terang</button></div>
+<div class="top"><b>Fungu · Teks panjang di kartu</b><span>Arahkan mouse ke chip folder di bagian “Usulan” untuk melihat path.</span></div>
 <div class="wrap">
   <section class="blok sekarang">
     <h2>Sekarang di mockup</h2>
@@ -59,6 +59,8 @@ button { font:inherit; color:inherit; cursor:pointer; border:0; background:none;
   </section>
 </div>
 <script>
+/* Tema mengikuti sistem operasi (prefers-color-scheme), tanpa tombol. */
+{ const mq = matchMedia('(prefers-color-scheme: dark)'); const pasang = () => { document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'; }; pasang(); mq.addEventListener('change', pasang); }
 const data = [
   { j:'grup', nama:'Proyek Olsera POS Indonesia dan Malaysia Q4', dir:'D:\\Dev\\Olsera\\olsera-pos-backend-service', ket:'Grup · nama + folder panjang' },
   { j:'chat', st:['run','Lagi jalan'], nama:'Perbaiki bug struk tidak tercetak di printer thermal', dir:'D:\\Dev\\Olsera\\olsera-pos-backend-service', ket:'Chat · nama panjang, folder dari induk', warisan:true },
@@ -79,10 +81,6 @@ function kartu(d, usulan) {
 }
 document.getElementById('a').innerHTML = data.map(d => kartu(d, false)).join('');
 document.getElementById('b').innerHTML = data.map(d => kartu(d, true)).join('');
-document.getElementById('tema').onclick = (e) => {
-  const r = document.documentElement, g = r.dataset.theme === 'dark';
-  r.dataset.theme = g ? 'light' : 'dark'; e.target.textContent = 'Tema: ' + (g ? 'Terang' : 'Gelap');
-};
 </script>
 </body>
 </html>

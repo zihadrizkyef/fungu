@@ -79,6 +79,8 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
   const [galatKirim, setGalatKirim] = useState<string | null>(null)
   const [mengirim, setMengirim] = useState(false)
   const [folder, setFolder] = useState<string | null>(node.folder_kerja)
+  /** Folder yang ditampilkan: milik chat sendiri, kalau tidak ada ikut warisan grup. */
+  const folderTampil = folder ?? folderKerja
   /** Pesan yang mengantre, dikirim otomatis setelah giliran selesai (T-086). */
   const [antre, setAntre] = useState<string[]>([])
   /** Antrean ditahan setelah Hentikan atau galat: tidak terkirim sendiri, user yang memutuskan. */
@@ -158,7 +160,7 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
     setGalatKirim(null)
     void (async () => {
       try {
-        const [riwayat, dataSesi, providers] = await Promise.all([
+        const [riwayat, dataSesi, providers, induk] = await Promise.all([
           window.fungu.event.daftar({ node_id: node.id }),
           window.fungu.sesi.ambil(node.id),
           window.fungu.provider.daftar(),
@@ -558,13 +560,13 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
                 type="button"
                 className="chat-chip chat-folder"
                 title={
-                  folder === null
+                  folderTampil === null
                     ? 'Chat ini belum punya folder kerja. Alat tulis/jalankan perintah butuh folder.'
-                    : `Folder kerja: ${folder} (klik untuk ganti)`
+                    : `Folder kerja${folder === null ? ' (dari grup)' : ''}: ${folderTampil} (klik untuk ganti)`
                 }
                 onClick={() => void pilihFolder()}
               >
-                📁 {folder === null ? 'Atur folder' : namaFolder(folder)}
+                📁 {folderTampil === null ? 'Atur folder' : namaFolder(folderTampil)}
               </button>
               <PilihChip
                 ikon="🤖"

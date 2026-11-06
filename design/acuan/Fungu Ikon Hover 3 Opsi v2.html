@@ -64,7 +64,6 @@ button { font:inherit; color:inherit; cursor:pointer; border:0; background:none;
 <div class="top">
   <b>Fungu · Ikon aksi kartu (v2)</b>
   <span>Arahkan mouse ke tiap kartu. Mana yang paling nyaman?</span>
-  <button id="tema">Tema: Terang</button>
 </div>
 <div class="grid">
   <section class="opsi oa">
@@ -99,14 +98,12 @@ button { font:inherit; color:inherit; cursor:pointer; border:0; background:none;
   </section>
 </div>
 <script>
+/* Tema mengikuti sistem operasi (prefers-color-scheme), tanpa tombol. */
+{ const mq = matchMedia('(prefers-color-scheme: dark)'); const pasang = () => { document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'; }; pasang(); mq.addEventListener('change', pasang); }
 document.querySelectorAll('.ib').forEach(b => b.addEventListener('click', (e) => {
   e.stopPropagation();
   b.closest('.opsi').querySelector('.hasil').textContent = '✓ ' + b.dataset.a;
 }));
-document.getElementById('tema').onclick = (e) => {
-  const d = document.documentElement, gelap = d.dataset.theme === 'dark';
-  d.dataset.theme = gelap ? 'light' : 'dark'; e.target.textContent = 'Tema: ' + (gelap ? 'Terang' : 'Gelap');
-};
 </script>
 </body>
 </html>

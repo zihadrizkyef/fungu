@@ -18,7 +18,6 @@ button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outl
 .app { display:grid; grid-template-rows:48px 1fr; height:100vh; }
 .top { display:flex; align-items:center; gap:14px; padding:0 14px; background:var(--panel); border-bottom:1px solid var(--line); font-size:12.5px; color:var(--soft); }
 .top b { color:var(--ink); font-size:15px; }
-.top .tema { margin-left:auto; padding:4px 10px; border:1px solid var(--line); border-radius:99px; background:var(--panel2); font-weight:600; }
 .canvas { position:relative; overflow:hidden; background-color:var(--bg); background-image:radial-gradient(var(--dot) 1.1px,transparent 1.1px); background-size:22px 22px; user-select:none; }
 svg.edges { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 svg.edges path { fill:none; stroke:var(--edge); stroke-width:1.6; }
@@ -97,7 +96,6 @@ kbd { font:600 10.5px ui-monospace,monospace; border:1px solid var(--line); bord
   <div class="top">
     <b>🍄 Fungu · Alur bikin node</b>
     <span><kbd>klik 2×</kbd> di kosong = node baru · <kbd>klik 2×</kbd> di node = chat baru · ikon aksi di tiap kartu · <kbd>Ctrl</kbd>+klik = pilih banyak</span>
-    <button class="tema" id="tema">Tema: Terang</button>
   </div>
   <div class="canvas" id="kanvas">
     <svg class="edges" id="garis"></svg>
@@ -124,6 +122,8 @@ kbd { font:600 10.5px ui-monospace,monospace; border:1px solid var(--line); bord
 </div>
 
 <script>
+/* Tema mengikuti sistem operasi (prefers-color-scheme), tanpa tombol. */
+{ const mq = matchMedia('(prefers-color-scheme: dark)'); const pasang = () => { document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'; }; pasang(); mq.addEventListener('change', pasang); }
 const $ = (s) => document.querySelector(s);
 const dunia = $('#dunia'), garis = $('#garis'), kanvas = $('#kanvas');
 let id = 10;
@@ -322,10 +322,6 @@ kanvas.addEventListener('click', (e) => {
   if (!e.target.closest('.node,.aksi-pilih') && !e.ctrlKey && pilih.size) { pilih.clear(); gambar(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pilih.size && edit === null) { pilih.clear(); gambar(); } });
-$('#tema').onclick = () => {
-  const d = document.documentElement, gelap = d.dataset.theme === 'dark';
-  d.dataset.theme = gelap ? 'light' : 'dark'; $('#tema').textContent = 'Tema: ' + (gelap ? 'Terang' : 'Gelap');
-};
 gambar();
 </script>
 </body>

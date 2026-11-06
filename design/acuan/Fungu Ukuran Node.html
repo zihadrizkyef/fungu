@@ -16,7 +16,6 @@ body { font:14px/1.45 system-ui,"Segoe UI",sans-serif; color:var(--ink); backgro
 button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; }
 .top { display:flex; align-items:center; gap:12px; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--line); font-size:12.5px; color:var(--soft); }
 .top b { color:var(--ink); font-size:15px; }
-.top .tema { margin-left:auto; padding:4px 10px; border:1px solid var(--line); border-radius:99px; background:var(--panel2); font-weight:600; }
 svg.garis { position:absolute; left:0; top:48px; width:100%; height:calc(100% - 48px); pointer-events:none; }
 svg.garis path { fill:none; stroke:var(--edge); stroke-width:1.6; }
 
@@ -46,10 +45,12 @@ svg.garis path { fill:none; stroke:var(--edge); stroke-width:1.6; }
 </style>
 </head>
 <body>
-<div class="top"><b>Fungu · Ukuran node</b><span>Tarik tepi atau pojok mana pun (kursor berubah). Klik 2× pojok kanan bawah = ukuran awal.</span><button class="tema" id="tema">Tema: Terang</button></div>
+<div class="top"><b>Fungu · Ukuran node</b><span>Tarik tepi atau pojok mana pun (kursor berubah). Klik 2× pojok kanan bawah = ukuran awal.</span></div>
 <svg class="garis" id="garis"></svg>
 <div id="dunia"></div>
 <script>
+/* Tema mengikuti sistem operasi (prefers-color-scheme), tanpa tombol. */
+{ const mq = matchMedia('(prefers-color-scheme: dark)'); const pasang = () => { document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'; }; pasang(); mq.addEventListener('change', pasang); }
 const MIN_W = 190, MIN_H = 70, AWAL_W = 300;
 const data = [
   { id:1, nama:'Second Brain', x:50, y:150, chip:'Fungu', ik:['💬','▣','▭','◎'] },
@@ -110,10 +111,6 @@ dunia.addEventListener('dblclick', (e) => {
   const rz = e.target.closest('.rz.se'); if (!rz) return;
   const n = data.find(x => x.id == rz.closest('.node').dataset.id); n.w = AWAL_W; n.h = null; gambar();
 });
-document.getElementById('tema').onclick = (e) => {
-  const r = document.documentElement, g = r.dataset.theme === 'dark';
-  r.dataset.theme = g ? 'light' : 'dark'; e.target.textContent = 'Tema: ' + (g ? 'Terang' : 'Gelap');
-};
 gambar();
 </script>
 </body>
