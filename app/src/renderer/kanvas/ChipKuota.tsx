@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import type { JendelaKuota, RingkasPemakaian } from '@shared/tipe'
+import { Ikon } from './ikon'
 import {
   formatToken,
   formatUsd,
@@ -75,7 +76,7 @@ export function ChipKuota({ ringkas }: { ringkas: RingkasPemakaian | null }): JS
   const utama = jendelaUtama(kuota)
   if (!utama) return null
   const level = levelKuota(utama.j.persen, kuota.status)
-  const label =
+  const judul =
     level === 'habis'
       ? `Kuota habis${utama.j.reset ? ` · ${labelReset(utama.j.reset)}` : ''}`
       : `Kuota ${utama.nama} · ${utama.j.persen}%`
@@ -86,11 +87,15 @@ export function ChipKuota({ ringkas }: { ringkas: RingkasPemakaian | null }): JS
         type="button"
         className={`kuota-chip ${level}`}
         aria-expanded={buka}
-        title="Lihat pemakaian dan kuota"
+        aria-label={`${judul}. Lihat pemakaian dan kuota`}
+        title={judul}
         onClick={() => setBuka((b) => !b)}
       >
-        <span className="kuota-titik" />
-        {label}
+        <Ikon nama="denyut" />
+        <b>{level === 'habis' ? 'Habis' : `${utama.j.persen}%`}</b>
+        <span className="kuota-bar">
+          <i style={{ width: `${Math.min(100, utama.j.persen)}%` }} />
+        </span>
       </button>
       {buka && (
         <div className="kuota-pop" role="dialog" aria-label="Pemakaian">

@@ -370,3 +370,8 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Keputusan:** blok berbahasa `mermaid` digambar lewat `DiagramMermaid.tsx`. Pustaka dimuat malas (`import()`), jadi tidak menambah beban saat aplikasi dibuka. `securityLevel: 'strict'` (Mermaid menyaring SVG-nya sendiri). Tema Mermaid mengikuti `<html data-theme>` dan ikut berganti saat tema diganti.
 - **Aturan:** selagi balon masih mengalir (`hidup`) yang tampil blok kode biasa, supaya diagram setengah jadi tidak berkedip galat. Kode yang gagal dibaca tampil sebagai blok kode dengan keterangan "Diagram belum bisa digambar", bukan kotak galat merah.
 
+
+## K-42 · Menu kanvas: satu bar atas, saringan di popover, tema di Pengaturan (T-089)
+
+**Berlaku.** Menu kanvas dikelompokkan menurut jenisnya, bukan ditempel sebagai deretan pil: lokasi (kiri), cari (tengah), lalu status/tindakan (kanan). Hanya "Butuh kamu" yang meminta perhatian (menyala saat ada). Saringan (Fokus hari ini, Yang sudah beres) dan Rapikan posisi masuk popover **Tampilan**; yang aktif ditampilkan sebagai penanda yang bisa dihapus supaya jelas kenapa node pudar. Tema dan Sumber AI masuk popover **Pengaturan**.
+**Alasan:** sembilan pil setara di dua baris membuat tidak ada yang menonjol, dan saringan aktif tidak kelihatan. Acuan: `design/acuan/Fungu Menu Kanvas.html`.

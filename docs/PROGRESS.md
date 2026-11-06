@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-menukanvas
+**Task:** T-089 (done)
+**Yang dikerjakan:** menu kanvas dirapikan. Mockup `design/acuan/Fungu Menu Kanvas.html` (disetujui). Baru: `kanvas/BarAtas.tsx`, `bar-atas.css`, `ikon.tsx`, `saringan.ts` (+ `jumlahAktif`, test `app/tests/kanvas/saringan.test.ts`). Diubah: `Kanvas.tsx` (pasang `BarAtas`, daftar `closest` jadi `.kan-ctl`), `ChipKuota.tsx` (ikon + persen + batang mini), `kanvas.css` (buang crumbs/chip/alat lama, legenda tanpa kotak). Dihapus: `SaringanKanvas.tsx`, `tema/TombolTema.tsx`.
+**Keputusan baru:** K-42.
+**Belum selesai / lanjut dari:** tombol Butuh kamu belum dilihat menyala dengan chat butuh_kamu sungguhan. `labelTema`/`judulTema`/`temaBerikut` di `tema/tema.ts` kini tidak dipakai UI (masih ada test), boleh dibuang.
+**Catatan untuk sesi berikutnya:** `Kanvas.tsx`, `TautanBerkas.tsx`, `ipc/berkas.ts` punya perubahan belum di-commit dari sesi lain sebelum sesi ini; yang ikut ter-commit hanya `Kanvas.tsx` (termasuk `gayaTitik` milik sesi lain).
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-mermaid
 **Task:** T-083 (done)
 **Yang dikerjakan:** diagram Mermaid di jawaban AI. `app/src/renderer/chat/DiagramMermaid.tsx`, `diagram-mermaid.ts`, `Markdown.tsx` (`PreAtauDiagram`, `KonteksHidup`), `chat.css`, test `app/tests/chat/diagram-mermaid.test.ts`, dependensi `mermaid@11`, mockup `design/acuan/Fungu Format Jawaban.html`.

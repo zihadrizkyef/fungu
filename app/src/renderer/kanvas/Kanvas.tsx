@@ -19,7 +19,7 @@ import type {
 import { campurKamera, DURASI_MS, easeInOut, kemajuan, samaKamera } from './animasi'
 import { GarisSambung } from './GarisSambung'
 import { geser, terapkanRoda, type Kamera } from './gestur'
-import { ChipKuota } from './ChipKuota'
+import { BarAtas } from './BarAtas'
 import { PaletCari } from './PaletCari'
 import { DialogFolder, DialogHapus, DialogPindah } from './DialogKelola'
 import { KartuNode, type KelolaKartu } from './KartuNode'
@@ -37,8 +37,7 @@ import { PanelDaftarChat } from './PanelDaftarChat'
 import { PanelChat } from '../chat/PanelChat'
 import { namaFolder } from '../chat/komposer'
 import { PanelPengaturan } from '../pengaturan/PanelPengaturan'
-import { SARINGAN_AWAL, SaringanKanvas, type Saringan } from './SaringanKanvas'
-import { TombolTema } from '../tema/TombolTema'
+import { SARINGAN_AWAL, type Saringan } from './saringan'
 import { terapkanAturanTampil } from './aturan-tampil'
 import {
   bangunPohon,
@@ -77,6 +76,18 @@ function pasLayar(tata: TataLetak | null, W: number, H: number): Kamera {
 }
 
 /** Kanvas node tree: memuat pohon & sesi dari DB lewat `window.fungu`, lalu menggambarnya. */
+/** Titik latar: saat zoom-out jarak digandakan agar tidak mepet, dan titiknya ikut mengecil. */
+function gayaTitik(kamera: { x: number; y: number; k: number }): React.CSSProperties {
+  let jarak = 22 * kamera.k
+  while (jarak < 16) jarak *= 2
+  const jari = Math.min(1.1, Math.max(0.5, 1.1 * Math.sqrt(kamera.k)))
+  return {
+    backgroundImage: `radial-gradient(var(--dot) ${jari}px, transparent ${jari}px)`,
+    backgroundSize: `${jarak}px ${jarak}px`,
+    backgroundPosition: `${kamera.x}px ${kamera.y}px`
+  }
+}
+
 export default function Kanvas(): JSX.Element {
   const [nodeSemua, setNodeSemua] = useState<Node[] | null>(null)
   const [sesiSemua, setSesiSemua] = useState<Sesi[]>([])
@@ -754,11 +765,7 @@ export default function Kanvas(): JSX.Element {
   const saatTekan = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0 && e.button !== 1) return
     const sasaran = e.target as HTMLElement
-    if (
-      sasaran.closest(
-        '.kan-legend, .kan-crumbs, .kan-saringan, .kan-alat, .kan-tools, .kan-more, .kan-edit, .kan-mulai'
-      )
-    )
+    if (sasaran.closest('.kan-legend, .kan-ctl, .kan-tools, .kan-more, .kan-edit, .kan-mulai'))
       return
     const elNode = sasaran.closest<HTMLElement>('.kan-node')
     if (elNode) {
@@ -847,7 +854,7 @@ export default function Kanvas(): JSX.Element {
    */
   const saatKlikDua = (e: MouseEvent<HTMLDivElement>): void => {
     const t = e.target as HTMLElement
-    if (t.closest('.kan-legend, .kan-crumbs, .kan-saringan, .kan-alat, .kan-kosong-isi')) return
+    if (t.closest('.kan-legend, .kan-ctl, .kan-kosong-isi')) return
     const el = t.closest<HTMLElement>('.kan-node.kan-grup')
     if (el) {
       if (t.closest('.kan-tog, .kan-chip-beres, .kan-tools, .kan-more, .kan-mini')) return
@@ -994,8 +1001,7 @@ export default function Kanvas(): JSX.Element {
         onClick={saatKlik}
         onDoubleClick={saatKlikDua}
         style={{
-          backgroundSize: `${22 * kamera.k}px ${22 * kamera.k}px`,
-          backgroundPosition: `${kamera.x}px ${kamera.y}px`
+          ...gayaTitik(kamera)
         }}
       >
         {nodeSemua === null ? null : kosong ? (
@@ -1039,29 +1045,6 @@ export default function Kanvas(): JSX.Element {
               >
                 {isiDunia}
               </div>
-              <nav className="kan-crumbs" aria-label="Lokasi">
-                <button type="button" onClick={() => masukGrup(null)}>
-                  🍄 Semua
-                </button>
-                {jejak.map((n, i) => (
-                  <span key={n.id}>
-                    <span className="kan-crumb-pisah">›</span>
-                    <button
-                      type="button"
-                      disabled={i === jejak.length - 1}
-                      onClick={() => masukGrup(n.id)}
-                    >
-                      {n.ikon ?? '📁'} {n.nama}
-                    </button>
-                  </span>
-                ))}
-              </nav>
-              <SaringanKanvas
-                nilai={saring}
-                butuhKamu={butuhKamu}
-                onUbah={setSaring}
-                onCari={() => setCariBuka(true)}
-              />
               <div className="kan-legend">
                 {URUTAN_LEGEND.map((s) => (
                   <span key={s}>
@@ -1073,32 +1056,19 @@ export default function Kanvas(): JSX.Element {
             </>
           )
         )}
-        {/* Alat kanan atas: selalu ada, termasuk saat kanvas masih kosong (T-040). */}
-        <div className="kan-alat">
-          <button
-            type="button"
-            className="kan-alat-tombol"
-            disabled={!adaGeser}
-            title={
-              adaGeser
-                ? 'Kembalikan semua node yang digeser ke posisi tata letak'
-                : 'Belum ada node yang digeser'
-            }
-            onClick={() => void rapikanSemua()}
-          >
-            ⭯ Rapikan posisi
-          </button>
-          <ChipKuota ringkas={pemakaian} />
-          <TombolTema />
-          <button
-            type="button"
-            className="kan-alat-tombol"
-            title="Atur sumber AI: provider, model, dan kunci"
-            onClick={() => setPengaturan(true)}
-          >
-            ⚙️ Sumber AI
-          </button>
-        </div>
+        {/* Bar atas: selalu ada, termasuk saat kanvas masih kosong (T-040, T-089). */}
+        <BarAtas
+          jejak={jejak}
+          onMasuk={masukGrup}
+          saring={saring}
+          onSaring={setSaring}
+          butuhKamu={butuhKamu}
+          onCari={() => setCariBuka(true)}
+          adaGeser={adaGeser}
+          onRapikan={() => void rapikanSemua()}
+          pemakaian={pemakaian}
+          onSumberAi={() => setPengaturan(true)}
+        />
       </div>
       <aside className={`kan-panel${nodeChat || panel?.buka ? ' buka' : ''}`}>
         {nodeChat ? (

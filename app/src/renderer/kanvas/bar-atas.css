@@ -1,0 +1,456 @@
+/* Bar atas kanvas (T-089, mockup design/acuan/Fungu Menu Kanvas.html). */
+.kan-bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.kan-bar > *,
+.kan-penanda {
+  pointer-events: auto;
+  cursor: default;
+}
+
+.kan-bar > * {
+  min-width: 0;
+}
+
+.kan-ikon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kan-crumbs {
+  display: flex;
+  align-items: center;
+  padding: 3px 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.kan-crumbs > span {
+  display: flex;
+  align-items: center;
+}
+
+.kan-crumbs button {
+  padding: 5px 9px;
+  border-radius: 8px;
+  color: var(--soft);
+}
+
+.kan-crumbs button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.kan-crumbs button:disabled {
+  color: var(--ink);
+  font-weight: 700;
+  cursor: default;
+}
+
+.kan-crumb-pisah {
+  color: var(--faint);
+}
+
+.kan-cari-bar {
+  flex: 1 1 auto;
+  max-width: 380px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--soft);
+  text-align: left;
+  transition: border-color 0.2s var(--ease);
+}
+
+.kan-cari-bar:hover {
+  border-color: var(--soft);
+}
+
+.kan-cari-bar span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kan-cari-bar kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--panel2);
+  color: var(--soft);
+  font: 600 11px var(--font);
+}
+
+.kan-kanan {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.kan-ibtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease);
+}
+
+.kan-ibtn:hover:not(:disabled),
+.kan-ibtn[aria-expanded='true'] {
+  background: var(--hover);
+  border-color: var(--soft);
+}
+
+.kan-ibtn.kotak {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
+.kan-ibtn:focus-visible,
+.kan-cari-bar:focus-visible,
+.kan-crumbs button:focus-visible,
+.kan-baris-menu:focus-visible,
+.kan-seg button:focus-visible,
+.kan-tag button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kan-lencana {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Butuh kamu: redup kalau 0, menyala kalau ada, penuh kalau dipakai menyaring. */
+.kan-butuh {
+  color: var(--soft);
+}
+
+.kan-butuh:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.kan-butuh.ada {
+  color: var(--ask);
+  border-color: color-mix(in srgb, var(--ask) 55%, transparent);
+  background: color-mix(in srgb, var(--ask) 12%, var(--panel));
+}
+
+.kan-butuh.ada .kan-lencana {
+  background: var(--ask);
+}
+
+.kan-butuh.aktif {
+  background: var(--ask);
+  border-color: var(--ask);
+  color: #fff;
+}
+
+.kan-butuh.aktif .kan-lencana {
+  background: #fff;
+  color: var(--ask);
+}
+
+/* Popover Tampilan / Pengaturan */
+.kan-dd {
+  position: relative;
+}
+
+.kan-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  width: 292px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(43, 38, 32, 0.16);
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top right;
+  pointer-events: none;
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+.kan-pop.buka {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.kan-pop h4 {
+  margin: 8px 10px 4px;
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kan-baris-menu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  text-align: left;
+}
+
+.kan-baris-menu:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.kan-baris-menu:disabled {
+  opacity: 0.45;
+}
+
+.kan-baris-menu .t {
+  flex: 1;
+  min-width: 0;
+}
+
+.kan-baris-menu small {
+  display: block;
+  color: var(--soft);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.kan-saklar {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--line);
+  transition: background-color 0.2s var(--ease);
+}
+
+.kan-saklar::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s var(--ease);
+}
+
+[aria-checked='true'] > .kan-saklar {
+  background: var(--accent);
+}
+
+[aria-checked='true'] > .kan-saklar::after {
+  transform: translateX(14px);
+}
+
+.kan-pisah {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--line);
+}
+
+.kan-seg {
+  display: flex;
+  margin: 2px 10px 8px;
+  padding: 3px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.kan-seg button {
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.kan-seg button[aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+/* Penanda saringan aktif di bawah bar */
+.kan-penanda {
+  position: absolute;
+  left: 14px;
+  top: 60px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+}
+
+.kan-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  font-size: 12.5px;
+  font-weight: 600;
+  animation: kan-muncul 0.3s var(--ease) both;
+}
+
+.kan-tag button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--soft);
+}
+
+.kan-tag button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* Bar sempit (mis. panel chat terbuka): yang kurang penting jadi ikon saja. */
+@container (max-width: 900px) {
+  .kan-ibtn .lbl,
+  .kuota-bar,
+  .kan-cari-bar kbd {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  .kan-cari-bar {
+    flex: none;
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .kan-cari-bar span,
+  .kan-crumbs .nm {
+    display: none;
+  }
+}
+
+/* Chip kuota di bar: ikon denyut + persen + batang mini (dipakai ChipKuota). */
+.kuota-chip {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.3s;
+}
+
+.kuota-chip b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.kuota-bar {
+  width: 34px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.kuota-bar i {
+  display: block;
+  height: 100%;
+  background: var(--run);
+}
+
+.kuota-chip .kan-ikon {
+  color: var(--run);
+}
+
+.kuota-chip.hati .kan-ikon {
+  color: var(--ask);
+}
+
+.kuota-chip.hati .kuota-bar i {
+  background: var(--ask);
+}
+
+.kuota-chip.habis,
+.kuota-chip.habis b {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.kuota-chip.habis .kan-ikon {
+  color: var(--err);
+}
+
+.kuota-chip.habis .kuota-bar i {
+  background: var(--err);
+}

@@ -13,6 +13,7 @@ design/
 | `acuan/Fungu Kelola Node.html` | ✅ Acuan (T-023) | Tambah chat/grup, ganti nama inline, menu ⋯ / klik kanan, pindahkan ke…, arsipkan + urungkan, hapus selamanya dengan konfirmasi |
 | `acuan/Fungu Kanvas Lanjutan.html` | ✅ Acuan (K-21) | Chip saringan, tombol tema, rapikan posisi, tombol Pulihkan di tab Arsip |
 | `acuan/Fungu Biaya dan Folder.html` | ✅ Acuan (T-051, T-069) | Papan statis: biaya/token di kartu & panel chat, chip kuota + rincian (Monitor); folder kerja dari kartu: chip 3 keadaan, menu ⋯, dialog (Configure) |
+| `acuan/Fungu Menu Kanvas.html` | ✅ Acuan (T-089, K-42) | Rapikan menu kanvas: bar atas satu baris (lokasi · cari · butuh kamu · kuota · Tampilan · Pengaturan), saringan jadi popover "Tampilan" + penanda aktif yang bisa dihapus, tema pindah ke Pengaturan. Tombol "Sekarang/Usulan" untuk membandingkan |
 | `acuan/Fungu Pengaturan Provider.html` | 🗑️ Diganti papan 3 opsi di bawah | Layar "Sumber AI": provider bawaan (CLI), daftar provider custom, tiap provider punya banyak model dengan konteks/keluaran/effort sendiri, kunci API |
 | `acuan/Fungu Sumber AI 3 Opsi.html` | 📝 Menunggu pilihan user (T-040) | **Papan 3 opsi** pengaturan provider: A daftar–detail, B folder/pohon, C kartu bertingkat. Provider bawaan hanya Sambungkan/Putuskan; model per provider dengan konteks/keluaran/daftar effort |
 | `arsip/Fungu Node View.html` | 🗄️ Arsip | Versi node sebelumnya (kanvas kotak bersarang + panel kiri) |
