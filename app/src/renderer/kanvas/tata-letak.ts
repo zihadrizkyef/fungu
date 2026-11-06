@@ -30,11 +30,13 @@ interface Ukuran {
 /** Tinggi tambahan untuk baris chip info (folder kerja, T-069) di bawah judul. */
 const TINGGI_BARIS_INFO = 24
 /** Lebar minimum kartu yang punya baris chip info. */
-const LEBAR_MIN_INFO = 270
+const LEBAR_MIN_INFO = 300
 
-/** Kartu punya baris chip info bila ada folder kerja, peringatan "belum ada folder", atau pemakaian. */
-export const adaBarisInfo = (kartu: Kartu): boolean =>
-  kartu.folder !== null || kartu.perluFolder || kartu.pemakaian !== null
+/**
+ * Setiap kartu grup/chat punya baris bawah: chip folder/pemakaian di kiri, ikon aksi di kanan
+ * (T-090, opsi B). Kartu "+N chat lainnya" tidak.
+ */
+export const adaBarisInfo = (kartu: Kartu): boolean => kartu.lainnya === null
 
 /** Ukuran kartu mengikuti mockup: chat lebih tinggi, grup lebar mengikuti nama. */
 export function ukuranKartu(kartu: Kartu): Ukuran {

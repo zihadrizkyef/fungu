@@ -26,6 +26,10 @@ export function daftarkanIpcNode(): void {
       warna: typeof d.warna === 'string' ? d.warna : null,
       folder_kerja: typeof d.folder_kerja === 'string' ? d.folder_kerja : null
     }
+    // Chat wajib punya induk (T-090): tidak boleh lahir sendirian di akar kanvas.
+    if (baru.jenis === 'chat' && baru.parent_id === null) {
+      throw new Error('Chat harus dibuat di dalam sebuah node.')
+    }
     return repo.buatNode(baru)
   })
 

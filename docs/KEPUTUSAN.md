@@ -375,3 +375,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 
 **Berlaku.** Menu kanvas dikelompokkan menurut jenisnya, bukan ditempel sebagai deretan pil: lokasi (kiri), cari (tengah), lalu status/tindakan (kanan). Hanya "Butuh kamu" yang meminta perhatian (menyala saat ada). Saringan (Fokus hari ini, Yang sudah beres) dan Rapikan posisi masuk popover **Tampilan**; yang aktif ditampilkan sebagai penanda yang bisa dihapus supaya jelas kenapa node pudar. Tema dan Sumber AI masuk popover **Pengaturan**.
 **Alasan:** sembilan pil setara di dua baris membuat tidak ada yang menonjol, dan saringan aktif tidak kelihatan. Acuan: `design/acuan/Fungu Menu Kanvas.html`.
+
+## K-43 · Alur bikin node/chat: klik 2× = node atau chat, popup folder wajib, ikon di kartu, multi-select (T-090)
+
+**Berlaku.** Menggantikan sebagian K-29 dan K-21.
+- **Klik 2×:** di latar kosong → node (grup) baru di titik klik (tetap, K-29); di kartu **grup** → chat baru di dalamnya; di kartu chat → tidak ada. Masuk ke grup pindah dari klik 2× ke **ikon fokus**.
+- **Chat wajib punya induk:** tidak ada lagi "Jadikan chat" (tombol/menu dihapus dari UI; kanal `node:jadikan-chat` dibiarkan). `node:buat` menolak `jenis: chat` tanpa `parent_id`.
+- **Node (grup) wajib punya folder kerja:** setelah nama diisi, popup selalu muncul (nama masih bisa diganti, "Folder induk" bila ada, atau "Pilih folder…"). Batal = node dibuang. Chat tidak ditanya: ikut folder induk (`node_folder`), bisa diganti lewat ikon folder.
+- **Kartu:** setiap kartu punya baris bawah: chip folder (dipotong **di tengah**, mis. `olsera…rvice`) + ikon aksi yang selalu terlihat tapi redup (opsi B, pilihan user; opsi di dalam kartu yang menghilangkan chip saat hover ditolak karena kartu berubah-ubah). Grup: bikin chat, bikin node, working directory, fokus. Chat: beres (hanya jika sudah punya sesi), hapus. Nama lengkap dan path penuh muncul di tooltip.
+- **Multi-select:** Ctrl/Cmd+klik menambah/melepas; dengan 2+ node muncul kotak putus-putus dengan bilah aksi di pojok kanan atas (beres, bintang, pindah, working directory, lipat, arsip, hapus, lepas pilihan). Node yang induknya ikut terpilih tidak diproses sendiri.
+**Alasan:** alur lama butuh banyak klik dan tombol bertuliskan; ikon yang muncul di luar kartu saat hover sering meleset. Acuan: `design/acuan/Fungu Alur Bikin Node.html`, `Fungu Ikon Hover 3 Opsi v2.html`, `Fungu Teks Panjang.html`.

@@ -8,6 +8,7 @@ import {
   idTurunan,
   namaBawaan,
   namaValid,
+  potongTengah,
   tanpaTurunan
 } from '../../src/renderer/kanvas/kelola-node'
 
@@ -111,5 +112,18 @@ describe('bisaJadiChat (T-073)', () => {
 describe('tanpaTurunan', () => {
   it('membuang node dan turunannya', () => {
     expect(tanpaTurunan(semua, 2).map((x) => x.id)).toEqual([1, 3, 7, 8])
+  })
+})
+
+describe('potongTengah (T-090)', () => {
+  it('teks yang muat dikembalikan apa adanya', () => {
+    expect(potongTengah('olsera', 12)).toBe('olsera')
+  })
+  it('memotong di tengah dan menjaga awal serta akhir', () => {
+    expect(potongTengah('olsera-pos-backend-service', 12)).toBe('olsera…rvice')
+    expect(potongTengah('olsera-pos-frontend', 12)).toBe('olsera…ntend')
+  })
+  it('hasilnya tidak lebih panjang dari batas', () => {
+    expect(potongTengah('abcdefghijklmnop', 9)).toHaveLength(9)
   })
 })

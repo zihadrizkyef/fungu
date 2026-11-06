@@ -9,7 +9,7 @@ import {
 } from 'react'
 import type { Node } from '@shared/tipe'
 import { namaFolder } from '../chat/komposer'
-import { daftarTujuan, hitungIsi } from './kelola-node'
+import { daftarTujuan, hitungIsi, namaValid } from './kelola-node'
 
 /** Kerangka dialog: tirai gelap, Esc / klik di luar menutup. */
 function Kerangka({
@@ -44,14 +44,16 @@ function Kerangka({
 
 interface PropsPindah {
   node: Node
+  /** Pindah beberapa node sekaligus (multi-select); `node` dipakai untuk judul dan induk awal. */
+  ids?: readonly number[]
   semua: readonly Node[]
   onPindah: (tujuanId: number) => void
   onTutup: () => void
 }
 
 /** Pilih grup tujuan. Node sendiri dan turunannya dinonaktifkan supaya tidak jadi induk sendiri. */
-export function DialogPindah({ node, semua, onPindah, onTutup }: PropsPindah): JSX.Element {
-  const baris = useMemo(() => daftarTujuan(semua, node.id), [semua, node.id])
+export function DialogPindah({ node, ids, semua, onPindah, onTutup }: PropsPindah): JSX.Element {
+  const baris = useMemo(() => daftarTujuan(semua, ids ?? node.id), [semua, ids, node.id])
   const [tujuan, setTujuan] = useState<number | null>(node.parent_id)
   const pertama = useRef<HTMLButtonElement>(null)
   useEffect(() => pertama.current?.focus(), [])
@@ -60,7 +62,7 @@ export function DialogPindah({ node, semua, onPindah, onTutup }: PropsPindah): J
 
   return (
     <Kerangka judul={`Pindahkan ${node.nama}`} onTutup={onTutup} peran="dialog">
-      <h3>Pindahkan “{node.nama}”</h3>
+      <h3>{ids && ids.length > 1 ? `Pindahkan ${ids.length} node` : `Pindahkan “${node.nama}”`}</h3>
       <p>Pilih grup tujuan. Isinya ikut pindah.</p>
       <div className="kan-pohon-tujuan">
         {baris.map((b) => (
@@ -102,6 +104,8 @@ export function DialogPindah({ node, semua, onPindah, onTutup }: PropsPindah): J
 
 interface PropsHapus {
   node: Node
+  /** Hapus beberapa node sekaligus (multi-select): jumlah node dan chat yang ikut hilang. */
+  banyak?: { jumlah: number; chat: number }
   semua: readonly Node[]
   onHapus: () => void
   onArsipSaja: () => void
@@ -111,6 +115,7 @@ interface PropsHapus {
 /** Hapus permanen tidak bisa diurungkan, jadi ada konfirmasi dan tawaran "Arsipkan saja". */
 export function DialogHapus({
   node,
+  banyak,
   semua,
   onHapus,
   onArsipSaja,
@@ -119,14 +124,17 @@ export function DialogHapus({
   const isi = useMemo(() => hitungIsi(semua, node.id), [semua, node.id])
   const batal = useRef<HTMLButtonElement>(null)
   useEffect(() => batal.current?.focus(), [])
-  const apa =
-    node.jenis === 'grup'
+  const apa = banyak
+    ? `${banyak.jumlah} node terpilih dan ${banyak.chat.toLocaleString('id-ID')} chat di dalamnya `
+    : node.jenis === 'grup'
       ? `Grup ini dan ${isi.chat.toLocaleString('id-ID')} chat di dalamnya `
       : 'Chat ini beserta seluruh riwayatnya '
 
   return (
     <Kerangka judul={`Hapus ${node.nama}`} onTutup={onTutup} peran="alertdialog">
-      <h3>Hapus “{node.nama}” selamanya?</h3>
+      <h3>
+        {banyak ? `Hapus ${banyak.jumlah} node selamanya?` : `Hapus “${node.nama}” selamanya?`}
+      </h3>
       <p>
         {apa}akan hilang dan <b>tidak bisa dikembalikan</b>. Kalau ragu, pakai <b>Arsipkan</b>.
       </p>
@@ -155,6 +163,11 @@ interface PropsFolder {
   /** `null` = hapus pengaturan folder node ini. */
   onSimpan: (path: string | null) => void
   onTutup: () => void
+  /**
+   * Node yang baru dibuat (T-090): nama bisa diganti di sini, folder wajib dipilih (atau ikut induk),
+   * dan Batal berarti node tidak jadi dibuat. `nama` = nama yang sudah dirapikan.
+   */
+  baru?: { onSimpan: (nama: string, path: string | null) => void; onBatal: () => void }
 }
 
 /** Atur folder kerja satu node: ikut grup di atasnya, atau folder sendiri lewat dialog Windows (T-069). */
@@ -164,8 +177,10 @@ export function DialogFolder({
   warisan,
   hilang,
   onSimpan,
-  onTutup
+  onTutup,
+  baru
 }: PropsFolder): JSX.Element {
+  if (baru) return <DialogFolderBaru node={node} warisan={warisan} baru={baru} />
   const awal = node.folder_kerja
   const [mode, setMode] = useState<'ikut' | 'khusus'>(awal ? 'khusus' : 'ikut')
   const [jalur, setJalur] = useState<string | null>(awal)
@@ -267,6 +282,83 @@ export function DialogFolder({
           disabled={!bolehSimpan}
           onClick={() => jalur !== null && onSimpan(jalur)}
         >
+          Simpan
+        </button>
+      </div>
+    </Kerangka>
+  )
+}
+
+/** Popup node baru: ganti nama, lalu pilih folder kerja (atau ikut induk). Batal = node dibuang (T-090). */
+function DialogFolderBaru({
+  node,
+  warisan,
+  baru
+}: {
+  node: Node
+  warisan: { path: string; nama: string } | null
+  baru: NonNullable<PropsFolder['baru']>
+}): JSX.Element {
+  const [nama, setNama] = useState(node.nama)
+  const [mode, setMode] = useState<'ikut' | 'khusus'>(warisan ? 'ikut' : 'khusus')
+  const [jalur, setJalur] = useState<string | null>(null)
+  const elNama = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    elNama.current?.focus()
+    elNama.current?.select()
+  }, [])
+
+  const pilih = async (): Promise<void> => {
+    try {
+      const path = await window.fungu.folder.pilih()
+      if (path === null) return
+      setJalur(path)
+      setMode('khusus')
+    } catch (err) {
+      console.error('Gagal memilih folder', err)
+    }
+  }
+  const namaBersih = namaValid(nama)
+  const bolehSimpan = namaBersih !== null && (mode === 'ikut' || jalur !== null)
+  const simpan = (): void => {
+    if (namaBersih === null || !bolehSimpan) return
+    baru.onSimpan(namaBersih, mode === 'ikut' ? null : jalur)
+  }
+
+  return (
+    <Kerangka judul="Node baru" onTutup={baru.onBatal} peran="dialog">
+      <input
+        ref={elNama}
+        className="kan-edit kan-nama-dialog"
+        value={nama}
+        maxLength={200}
+        aria-label="Nama node"
+        onChange={(e) => setNama(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && simpan()}
+      />
+      {warisan && (
+        <button
+          type="button"
+          className={`kan-opsi-folder${mode === 'ikut' ? ' pilih' : ''}`}
+          onClick={() => setMode('ikut')}
+        >
+          <b>Folder induk</b>
+          <small title={warisan.path}>{warisan.path}</small>
+        </button>
+      )}
+      <button
+        type="button"
+        className={`kan-opsi-folder${mode === 'khusus' ? ' pilih' : ''}`}
+        onClick={() => void pilih()}
+      >
+        <b>{jalur ? namaFolder(jalur) : 'Pilih folder…'}</b>
+        {jalur && <small title={jalur}>{jalur}</small>}
+      </button>
+      <div className="kan-aksi">
+        <button type="button" onClick={baru.onBatal}>
+          Batal
+        </button>
+        <button type="button" className="utama" disabled={!bolehSimpan} onClick={simpan}>
           Simpan
         </button>
       </div>

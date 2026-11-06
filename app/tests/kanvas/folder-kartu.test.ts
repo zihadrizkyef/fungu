@@ -116,11 +116,11 @@ describe('bangunPohon: folder dan peringatan', () => {
 describe('tinggi kartu dengan baris info', () => {
   const jenis = new Map<number, JenisProvider>([[2, 'openai_compat']])
 
-  it('tanpa folder dan tanpa peringatan, ukuran lama tidak berubah', () => {
+  it('tanpa folder dan tanpa peringatan, kartu tetap punya baris bawah untuk ikon aksi', () => {
     const chat = node({ nama: 'Chat', jenis: 'chat' })
     const k = bangunPohon([chat], [], jenis)[0]
-    expect(adaBarisInfo(k)).toBe(false)
-    expect(ukuranKartu(k)).toEqual({ w: 270, h: 74 })
+    expect(adaBarisInfo(k)).toBe(true)
+    expect(ukuranKartu(k)).toEqual({ w: 300, h: 98 })
   })
 
   it('chat dengan folder lebih tinggi 24 px', () => {
@@ -139,14 +139,14 @@ describe('tinggi kartu dengan baris info', () => {
 })
 
 describe('lebar kartu dengan baris info', () => {
-  it('grup yang punya folder minimal selebar kartu chat, grup biasa tetap sempit', () => {
+  it('setiap grup minimal selebar 300 karena baris bawah memuat ikon aksi', () => {
     const akar = node({ nama: 'Akar' })
     const biasa = node({ nama: 'Kecil', parent_id: akar.id })
     const berfolder = node({ nama: 'Kecil', parent_id: akar.id, folder_kerja: 'D:/kerja' })
     const kartu = ratakanKartu(bangunPohon([akar, biasa, berfolder], []))
     const per = new Map(kartu.map((k) => [k.node.id, k]))
-    expect(ukuranKartu(per.get(biasa.id)!).w).toBe(170 + 5 * 8.5)
-    expect(ukuranKartu(per.get(berfolder.id)!).w).toBe(270)
+    expect(ukuranKartu(per.get(biasa.id)!).w).toBe(300)
+    expect(ukuranKartu(per.get(berfolder.id)!).w).toBe(300)
   })
 
   it('grup yang sudah lebih lebar dari 270 tidak dikecilkan', () => {

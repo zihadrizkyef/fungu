@@ -111,14 +111,14 @@ describe('ratakanKartu', () => {
 describe('ukuranKartu', () => {
   it('chat berukuran tetap, grup lebarnya mengikuti nama', () => {
     const chat = buatNode({ jenis: 'chat', nama: 'apa saja' })
-    expect(ukuranKartu(bangunPohon([chat], [])[0])).toEqual({ w: 270, h: 74 })
+    expect(ukuranKartu(bangunPohon([chat], [])[0])).toEqual({ w: 300, h: 98 })
 
     const pendek = buatNode({ nama: 'ab' })
     const panjang = buatNode({ nama: 'x'.repeat(40) })
     const hutan = bangunPohon([pendek, panjang], [])
-    expect(ukuranKartu(hutan[0]).w).toBe(200)
+    expect(ukuranKartu(hutan[0]).w).toBe(300)
     expect(ukuranKartu(hutan[1]).w).toBe(170 + 40 * 8.5)
-    expect(ukuranKartu(hutan[0]).h).toBe(48)
+    expect(ukuranKartu(hutan[0]).h).toBe(72)
   })
 })
 
@@ -134,7 +134,7 @@ describe('susunTataLetak', () => {
     const anak2 = tata.kotak.get(c2.id)!
     expect(anak1.x).toBe(induk.x + induk.w + 80)
     expect(anak2.x).toBe(anak1.x)
-    expect(anak2.y).toBe(anak1.y + 74 + 18)
+    expect(anak2.y).toBe(anak1.y + 98 + 18)
     const tengahInduk = induk.y + induk.h / 2
     const tengahAnak = (anak1.y + anak1.h / 2 + anak2.y + anak2.h / 2) / 2
     expect(tengahInduk).toBeCloseTo(tengahAnak)

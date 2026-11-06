@@ -161,12 +161,12 @@ describe('bangunPohon: pemakaian di kartu', () => {
     expect(per.get(akar.id)?.pemakaian).toEqual({ biaya: 3, token: 350, biayaHariIni: 0.5 })
   })
 
-  it('grup tanpa pemakaian apa pun tidak punya baris info', () => {
+  it('grup tanpa pemakaian tetap punya baris bawah (ikon aksi)', () => {
     const akar = node({ nama: 'Akar' })
     const a = node({ nama: 'A', jenis: 'chat', parent_id: akar.id })
     const kartu = bangunPohon([akar, a], [])[0]
     expect(kartu.pemakaian).toBeNull()
-    expect(adaBarisInfo(kartu)).toBe(false)
+    expect(adaBarisInfo(kartu)).toBe(true)
   })
 
   it('pemakaian saja sudah memunculkan baris info dan menambah tinggi kartu 24 px', () => {

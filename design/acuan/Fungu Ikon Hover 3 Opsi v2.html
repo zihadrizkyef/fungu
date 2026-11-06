@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Ikon Hover 3 Opsi v2</title>
+<style>
+/* Mockup T-090: 3 cara supaya ikon aksi kartu tidak sulit diakses. Coba arahkan mouse ke tiap kartu. */
+:root[data-theme="light"] { --bg:#faf7f2; --dot:#e3dbcd; --panel:#fff; --panel2:#fbf8f3; --line:#ebe4d8; --ink:#2b2620; --soft:#7a7064; --node:#fff; --shadow:0 8px 24px rgba(43,38,32,.14); }
+:root[data-theme="dark"]  { --bg:#1e1e1e; --dot:#303030; --panel:#262626; --panel2:#2c2c2c; --line:#3a3a3a; --ink:#e2e0dc; --soft:#a19d96; --node:#2a2a2d; --shadow:0 8px 24px rgba(0,0,0,.45); }
+:root { --accent:#7c6cf0; --grp:#9a8f7e; --err:#e2615a; }
+* { box-sizing:border-box; }
+html,body { margin:0; min-height:100%; }
+body { font:14px/1.45 system-ui,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); background-image:radial-gradient(var(--dot) 1.1px,transparent 1.1px); background-size:22px 22px; }
+button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; }
+.top { display:flex; align-items:center; gap:12px; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--line); }
+.top b { font-size:15px; } .top span { color:var(--soft); font-size:12.5px; flex:1; }
+.top button { padding:4px 10px; border:1px solid var(--line); border-radius:99px; background:var(--panel2); font-size:12px; font-weight:600; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; padding:22px 18px; }
+@media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+.opsi { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; min-height:300px; display:flex; flex-direction:column; }
+.opsi h2 { margin:0; font-size:15px; } .opsi h2 small { color:var(--accent); font-weight:700; margin-left:6px; }
+.opsi p { margin:4px 0 0; font-size:12.5px; color:var(--soft); }
+.opsi ul { margin:8px 0 0; padding-left:16px; font-size:12px; color:var(--soft); }
+.area { flex:1; display:grid; place-items:center; min-height:150px; }
+.hasil { font-size:12px; color:var(--soft); min-height:18px; }
+
+.node { position:relative; width:200px; padding:9px 12px; border:2px solid var(--grp); border-radius:10px; background:color-mix(in srgb,var(--grp) 10%,var(--node)); cursor:pointer; user-select:none; }
+.node .nm { display:block; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chip { display:inline-block; margin-top:5px; padding:1px 8px; border-radius:99px; background:color-mix(in srgb,var(--ink) 7%,transparent); font-size:11px; color:var(--soft); }
+.tb { display:flex; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); padding:2px; }
+.ib { width:30px; height:30px; display:grid; place-items:center; border-radius:7px; font-size:15px; position:relative; }
+.ib:hover { background:color-mix(in srgb,var(--accent) 16%,transparent); }
+.ib:hover::after { content:attr(data-tip); position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); white-space:nowrap; font-size:11px; font-weight:600; background:var(--ink); color:var(--bg); padding:3px 8px; border-radius:6px; pointer-events:none; z-index:5; }
+
+/* Ikon SVG garis tipis; kartu tidak berubah isi/ukuran saat hover. */
+.ib { color:var(--soft); width:26px; height:26px; }
+.ib svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.ib:hover { color:var(--ink); }
+.ib:hover::after { top:auto; bottom:calc(100% + 6px); }
+.tb { background:none; border:0; box-shadow:none; padding:0; }
+
+/* A · chip tetap (dipendekkan), ikon di sisi kanan baris yang sama */
+.oa .baris { display:flex; align-items:center; justify-content:space-between; margin-top:5px; height:26px; }
+.oa .chip { margin:0; max-width:78px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.oa .tb { display:flex; opacity:0; transition:opacity .15s; }
+.oa .node:hover .tb { opacity:1; }
+
+/* B · ikon selalu terlihat, redup; menguat saat hover */
+.ob .baris { display:flex; align-items:center; justify-content:space-between; margin-top:5px; height:26px; }
+.ob .chip { margin:0; max-width:78px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ob .tb { display:flex; opacity:.35; transition:opacity .15s; }
+.ob .node:hover .tb { opacity:1; }
+
+/* C · pita menempel di bawah kartu, tanpa celah */
+.oc .baris { margin-top:5px; }
+.oc .chip { margin:0; }
+.oc .tb { position:absolute; right:10px; top:calc(100% - 2px); display:flex; padding:2px 4px 3px; gap:0; background:var(--panel); border:2px solid var(--grp); border-top:0; border-radius:0 0 10px 10px;
+  opacity:0; visibility:hidden; transition:opacity .15s .3s, visibility 0s .45s; }
+.oc .node:hover .tb, .oc .tb:hover { opacity:1; visibility:visible; transition-delay:0s; }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Fungu · Ikon aksi kartu (v2)</b>
+  <span>Arahkan mouse ke tiap kartu. Mana yang paling nyaman?</span>
+  <button id="tema">Tema: Terang</button>
+</div>
+<div class="grid">
+  <section class="opsi oa">
+    <h2>A · Chip tetap, ikon di kanan <small>usulan</small></h2>
+    <p>Satu baris: chip folder (dipendekkan) di kiri, ikon muncul di kanan.</p>
+    <div class="area"><div class="node">
+      <span class="nm">Olsera POS</span>
+      <div class="baris"><span class="chip">Olsera</span><div class="tb"><button class="ib" data-tip="Bikin chat" data-a="Bikin chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button><button class="ib" data-tip="Bikin node" data-a="Bikin node"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v5a3 3 0 0 0 3 3h3"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button><button class="ib" data-tip="Working directory" data-a="Atur working directory"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ib" data-tip="Fokus ke grup" data-a="Fokus ke grup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button></div></div>
+    </div></div>
+    <ul><li>Ukuran dan isi kartu tidak berubah</li><li>Nama folder panjang jadi “Olse…”</li></ul>
+    <div class="hasil"></div>
+  </section>
+  <section class="opsi ob">
+    <h2>B · Ikon selalu terlihat, redup</h2>
+    <p>Baris ikon permanen, pudar; menguat saat hover.</p>
+    <div class="area"><div class="node">
+      <span class="nm">Olsera POS</span>
+      <div class="baris"><span class="chip">Olsera</span><div class="tb"><button class="ib" data-tip="Bikin chat" data-a="Bikin chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button><button class="ib" data-tip="Bikin node" data-a="Bikin node"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v5a3 3 0 0 0 3 3h3"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button><button class="ib" data-tip="Working directory" data-a="Atur working directory"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ib" data-tip="Fokus ke grup" data-a="Fokus ke grup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button></div></div>
+    </div></div>
+    <ul><li>Tidak ada kejutan, ikon selalu bisa ditemukan</li><li>Kartu lebih ramai saat banyak node</li></ul>
+    <div class="hasil"></div>
+  </section>
+  <section class="opsi oc">
+    <h2>C · Pita di bawah kartu</h2>
+    <p>Kartu tidak berubah. Pita kecil menyambung ke tepi bawah saat hover.</p>
+    <div class="area"><div class="node">
+      <span class="nm">Olsera POS</span>
+      <div class="baris"><span class="chip">Olsera</span><div class="tb"><button class="ib" data-tip="Bikin chat" data-a="Bikin chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button><button class="ib" data-tip="Bikin node" data-a="Bikin node"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v5a3 3 0 0 0 3 3h3"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button><button class="ib" data-tip="Working directory" data-a="Atur working directory"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button class="ib" data-tip="Fokus ke grup" data-a="Fokus ke grup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button></div></div>
+    </div></div>
+    <ul><li>Kartu tetap bersih</li><li>Pita bisa menutupi garis/kartu di bawahnya</li></ul>
+    <div class="hasil"></div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.ib').forEach(b => b.addEventListener('click', (e) => {
+  e.stopPropagation();
+  b.closest('.opsi').querySelector('.hasil').textContent = '✓ ' + b.dataset.a;
+}));
+document.getElementById('tema').onclick = (e) => {
+  const d = document.documentElement, gelap = d.dataset.theme === 'dark';
+  d.dataset.theme = gelap ? 'light' : 'dark'; e.target.textContent = 'Tema: ' + (gelap ? 'Terang' : 'Gelap');
+};
+</script>
+</body>
+</html>

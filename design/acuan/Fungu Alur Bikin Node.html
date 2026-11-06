@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Alur Bikin Node</title>
+<style>
+/* Mockup T-090: alur bikin node/chat yang diringkas.
+   Coba: klik 2× di kosong · hover node · Ctrl+klik beberapa node · ikon di pojok kotak pilihan. */
+:root[data-theme="light"] { --bg:#faf7f2; --dot:#e3dbcd; --panel:#fff; --panel2:#fbf8f3; --line:#ebe4d8; --ink:#2b2620; --soft:#7a7064; --node:#fff; --edge:#b8ad9d; --shadow:0 12px 32px rgba(43,38,32,.14); }
+:root[data-theme="dark"]  { --bg:#1e1e1e; --dot:#303030; --panel:#262626; --panel2:#2c2c2c; --line:#3a3a3a; --ink:#e2e0dc; --soft:#a19d96; --node:#2a2a2d; --edge:#8a8782; --shadow:0 12px 32px rgba(0,0,0,.45); }
+:root { --run:#34b27b; --ask:#e59a2e; --idle:#9a948b; --done:#5b9be0; --err:#e2615a; --accent:#7c6cf0; --grp:#9a8f7e; --dur:.4s; --ease:cubic-bezier(.65,0,.35,1); }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { font:14px/1.45 system-ui,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); overflow:hidden; }
+button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; }
+button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.app { display:grid; grid-template-rows:48px 1fr; height:100vh; }
+.top { display:flex; align-items:center; gap:14px; padding:0 14px; background:var(--panel); border-bottom:1px solid var(--line); font-size:12.5px; color:var(--soft); }
+.top b { color:var(--ink); font-size:15px; }
+.top .tema { margin-left:auto; padding:4px 10px; border:1px solid var(--line); border-radius:99px; background:var(--panel2); font-weight:600; }
+.canvas { position:relative; overflow:hidden; background-color:var(--bg); background-image:radial-gradient(var(--dot) 1.1px,transparent 1.1px); background-size:22px 22px; user-select:none; }
+svg.edges { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+svg.edges path { fill:none; stroke:var(--edge); stroke-width:1.6; }
+
+.node { position:absolute; width:210px; min-height:58px; padding:8px 12px; border:2px solid var(--c); border-radius:10px; cursor:pointer;
+  background:color-mix(in srgb,var(--c) 10%,var(--node)); transition:box-shadow .25s; }
+.node.baru { animation:muncul var(--dur) var(--ease) both; }
+@keyframes muncul { from { opacity:0; transform:scale(.92); } }
+.node.grup { --c:var(--grp); }
+.node.baru { border-style:dashed; }
+.node.pilih { box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent); }
+.t { display:flex; align-items:center; gap:6px; font-weight:700; }
+.t .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pill { font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:99px; color:#fff; background:var(--c); }
+.sub { margin-top:3px; font-size:11.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chip { display:inline-block; margin-top:5px; padding:1px 8px; border-radius:99px; background:color-mix(in srgb,var(--ink) 7%,transparent); font-size:11px; color:var(--soft); }
+.tip { position:absolute; left:0; top:calc(100% + 8px); width:max-content; max-width:300px; padding:8px 10px; background:var(--ink); color:var(--bg); border-radius:8px; box-shadow:var(--shadow); font-size:12px; line-height:1.4; opacity:0; visibility:hidden; transition:opacity .15s .25s, visibility 0s .4s; z-index:5; word-break:break-all; pointer-events:none; }
+.tip b { display:block; font-size:12.5px; word-break:normal; overflow-wrap:anywhere; }
+.tip span { opacity:.75; font-family:ui-monospace,Consolas,monospace; font-size:11px; }
+.node:hover .tip { opacity:1; visibility:visible; }
+.node.mengedit .tip { display:none; }
+.chip.warn { color:var(--ask); background:color-mix(in srgb,var(--ask) 14%,transparent); }
+.edit { width:100%; font:inherit; font-weight:700; color:inherit; background:var(--panel); border:1.5px solid var(--accent); border-radius:6px; padding:2px 6px; }
+.hint { font-size:11px; color:var(--soft); margin-top:4px; }
+kbd { font:600 10.5px ui-monospace,monospace; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; background:var(--panel2); }
+
+/* Ikon aksi di DALAM kartu (baris bawah, kanan; selalu terlihat redup): pointer tidak keluar kartu, jadi tidak meleset. */
+.ikon3 { position:absolute; right:6px; bottom:5px; display:flex; gap:0; opacity:.35; transition:opacity .15s; }
+.node:hover .ikon3, .node.pilih .ikon3 { opacity:1; }
+/* Opsi B: ikon selalu terlihat (redup), menguat saat hover. Chip dipendekkan supaya muat satu baris. */
+.node.grup .chip { max-width:78px; } .node.chat .chip { max-width:130px; }
+.chip { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; }
+.node.mengedit .ikon3 { display:none; }
+.ib { width:26px; height:26px; border-radius:7px; display:grid; place-items:center; font-size:15px; position:relative; color:var(--soft); }
+.ib svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.ib:hover { color:var(--ink); background:color-mix(in srgb,var(--accent) 16%,transparent); }
+.ib:hover::before { content:attr(data-tip); position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); white-space:nowrap; font-size:11px; font-weight:600;
+  background:var(--ink); color:var(--bg); padding:3px 8px; border-radius:6px; pointer-events:none; z-index:6; }
+.ib.bahaya:hover { background:color-mix(in srgb,var(--err) 18%,transparent); color:var(--err); }
+.krum { position:absolute; left:14px; top:12px; display:flex; gap:6px; align-items:center; font-size:12.5px; z-index:4; }
+.krum button { padding:3px 10px; border:1px solid var(--line); border-radius:99px; background:var(--panel); font-weight:600; }
+.krum span { color:var(--soft); }
+
+/* Kotak multi-select */
+.kotak-pilih { position:absolute; border:1.5px dashed var(--accent); border-radius:14px; background:color-mix(in srgb,var(--accent) 7%,transparent); pointer-events:none; transition:all .3s var(--ease); }
+.aksi-pilih { position:absolute; display:flex; align-items:center; gap:2px; padding:3px; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); transition:all .3s var(--ease); }
+.aksi-pilih .jml { font-size:12px; font-weight:700; padding:0 8px; color:var(--accent); }
+.aksi-pilih .sep { width:1px; height:18px; background:var(--line); margin:0 3px; }
+
+/* Dialog folder (selalu muncul untuk node baru) */
+.tirai { position:absolute; inset:0; background:rgba(0,0,0,.28); display:none; place-items:center; z-index:20; }
+.tirai.buka { display:grid; }
+.dlg { width:340px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; box-shadow:var(--shadow); animation:muncul .25s var(--ease) both; }
+/* Popup: satu garis saja per elemen. Fokus hanya mengganti warna garis, tanpa outline tambahan. */
+.dlg .nama-dlg { font-size:15px; padding:9px 12px; margin-bottom:8px; border:1.5px solid var(--line); background:var(--panel2); outline:0; border-radius:8px; }
+.dlg .nama-dlg:focus { border-color:var(--accent); }
+.dlg .pil { border:1.5px solid var(--line); }
+.dlg .pil:focus-visible { outline:0; border-color:var(--accent); }
+.dlg .pil.on { border-color:var(--accent); }
+.pil { display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; padding:9px 11px; margin-bottom:6px; border:1.5px solid var(--line); border-radius:10px; background:var(--panel2); }
+.pil:hover,.pil.on { border-color:var(--accent); }
+.pil small { display:block; color:var(--soft); font-size:11.5px; }
+.dlg .bt { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+.btn { padding:6px 14px; border-radius:8px; border:1px solid var(--line); font-weight:600; background:var(--panel2); }
+.btn.utama { background:var(--accent); color:#fff; border-color:var(--accent); }
+.toast { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); padding:8px 16px; border-radius:99px; background:var(--ink); color:var(--bg); font-size:12.5px; font-weight:600; opacity:0; transition:opacity .25s; pointer-events:none; z-index:30; }
+.toast.on { opacity:1; }
+
+/* Panel aturan di kiri bawah */
+.aturan { position:absolute; left:14px; bottom:14px; width:292px; padding:12px 14px; background:var(--panel); border:1px solid var(--line); border-radius:12px; font-size:12px; color:var(--soft); }
+.aturan b { color:var(--ink); }
+.aturan ul { margin:6px 0 0; padding-left:16px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <b>🍄 Fungu · Alur bikin node</b>
+    <span><kbd>klik 2×</kbd> di kosong = node baru · <kbd>klik 2×</kbd> di node = chat baru · ikon aksi di tiap kartu · <kbd>Ctrl</kbd>+klik = pilih banyak</span>
+    <button class="tema" id="tema">Tema: Terang</button>
+  </div>
+  <div class="canvas" id="kanvas">
+    <svg class="edges" id="garis"></svg>
+    <div id="dunia"></div>
+    <div class="aturan">
+      <b>Aturan</b>
+      <ul>
+        <li>Node baru <b>selalu</b> minta pilih folder kerja.</li>
+        <li>Chat <b>wajib punya induk</b>: dibuat lewat klik 2× atau ikon chat di node.</li>
+        <li>Chat memakai folder induknya (bisa diganti lewat ikon folder).</li>
+        <li>Klik 2× di node = bikin chat di dalamnya.</li><li>Ikon fokus = masuk ke grup (breadcrumb di kiri atas).</li>
+      </ul>
+    </div>
+    <div class="tirai" id="tirai">
+      <div class="dlg" role="dialog" aria-label="Folder kerja">
+        <input class="edit nama-dlg" id="dlgNama" aria-label="Nama node" maxlength="200">
+        <button class="pil" id="pilWaris" type="button"><span><b>Folder induk</b><small id="pilWarisPath"></small></span></button>
+        <button class="pil on" id="pilBaru" type="button"><span><b>Pilih folder…</b></span></button>
+        <div class="bt"><button class="btn" id="dlgBatal" type="button">Batal</button><button class="btn utama" id="dlgOk" type="button">Simpan</button></div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const dunia = $('#dunia'), garis = $('#garis'), kanvas = $('#kanvas');
+let id = 10;
+const W = 210, H = 70;
+const nodes = [
+  { id:1, p:null, j:'grup', nama:'Second Brain', x:60,  y:90,  dir:'D:\\Dev\\Brain' },
+  { id:2, p:1,   j:'grup', nama:'Olsera POS',  x:360, y:40,  dir:'D:\\Dev\\Olsera' },
+  { id:3, p:2,   j:'chat', nama:'Perbaiki struk', x:660, y:70,  dir:null, st:['jalan','Lagi jalan'] },
+  { id:4, p:2,   j:'chat', nama:'Review PR 482',  x:660, y:170, dir:null, st:['butuh','Butuh kamu'] },
+  { id:5, p:1,   j:'chat', nama:'Catatan harian', x:360, y:200, dir:null, st:['nunggu','Nunggu'] },
+];
+const WARNA = { jalan:'var(--run)', butuh:'var(--ask)', nunggu:'var(--idle)' };
+const IK = {
+  chat:  '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  node:  '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v5a3 3 0 0 0 3 3h3"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+  dir:   '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  fokus: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
+  beres: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  hapus: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+};
+const pilih = new Set();
+let fokusId = null;
+let edit = null, antreSimpan = null;
+
+const dir = (n) => n.dir ?? (n.p ? dir(nodes.find(x => x.id === n.p)) : null);
+const nama = (p) => p ? p.split('\\').pop() : '';
+
+const turunan = (id, a) => a.p === id || (a.p !== null && turunan(id, nodes.find(x => x.id === a.p)));
+const terlihat = (n) => fokusId === null || n.id === fokusId || turunan(fokusId, n);
+function krum() {
+  document.querySelectorAll('.krum').forEach(e => e.remove());
+  if (fokusId === null) return;
+  const f = nodes.find(x => x.id === fokusId);
+  const k = document.createElement('div'); k.className = 'krum';
+  k.innerHTML = `<button data-m="semua">Semua</button><span>›</span><b>${f.nama}</b>`;
+  kanvas.appendChild(k);
+}
+function gambar() {
+  dunia.innerHTML = '';
+  garis.innerHTML = '';
+  for (const n of nodes) {
+    if (!terlihat(n)) continue;
+    if (n.p && terlihat(nodes.find(x => x.id === n.p))) {
+      const a = nodes.find(x => x.id === n.p);
+      const x1 = a.x + W, y1 = a.y + 30, x2 = n.x, y2 = n.y + 30, m = (x1 + x2) / 2;
+      garis.insertAdjacentHTML('beforeend', `<path d="M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}"/>`);
+    }
+    const d = dir(n), el = document.createElement('div');
+    el.className = `node ${n.j}${pilih.has(n.id) ? ' pilih' : ''}${n.baru ? ' baru' : ''}${edit === n.id ? ' mengedit' : ''}`;
+    el.dataset.id = n.id;
+    el.style.cssText = `left:${n.x}px;top:${n.y}px;--c:${n.j === 'chat' ? WARNA[n.st[0]] : 'var(--grp)'}`;
+    const judul = edit === n.id
+      ? `<input class="edit" value="${n.nama}" aria-label="Nama node"><div class="hint"><kbd>Enter</kbd> lanjut · <kbd>Esc</kbd> batal</div>`
+      : `<div class="t"><span class="nm">${n.nama}</span>${n.j === 'chat' ? `<span class="pill">${n.st[1]}</span>` : ''}</div>`;
+    const info = edit === n.id ? '' : (d
+      ? `<span class="chip">${tengah(nama(d), n.j === 'grup' ? 10 : 16)}</span>`
+      : `<span class="chip warn">Belum ada folder</span>`);
+    // Ikon hover (di dalam kartu). Grup: chat, node baru, folder kerja, fokus. Chat: beres, hapus.
+    const ikon = n.j === 'grup'
+      ? `<button class="ib" data-aksi="chat" data-tip="Bikin chat">${IK.chat}</button><button class="ib" data-aksi="grup" data-tip="Bikin node di dalam">${IK.node}</button><button class="ib" data-aksi="folder" data-tip="Working directory">${IK.dir}</button><button class="ib" data-aksi="fokus" data-tip="Fokus ke grup ini">${IK.fokus}</button>`
+      : `<button class="ib" data-aksi="beres" data-tip="Tandai beres">${IK.beres}</button><button class="ib bahaya" data-aksi="hapus" data-tip="Hapus">${IK.hapus}</button>`;
+    const tip = edit === n.id ? '' : `<div class="tip"><b>${n.nama}</b>${d ? `<span>${d}${n.dir ? '' : '<br>dari induk'}</span>` : ''}</div>`;
+    el.innerHTML = `<div class="ikon3">${ikon}</div>${judul}${info}${tip}`;
+    dunia.appendChild(el);
+  }
+  kotakPilih(); krum();
+  const inp = dunia.querySelector('.edit');
+  if (inp) { inp.focus(); inp.select(); }
+}
+
+/* ---- Multi-select: kotak melingkupi semua node terpilih, aksi di pojok kanan atas ---- */
+function kotakPilih() {
+  document.querySelectorAll('.kotak-pilih,.aksi-pilih').forEach(e => e.remove());
+  const dipilih = nodes.filter(n => pilih.has(n.id));
+  if (dipilih.length < 2) return;
+  const pad = 14;
+  const x1 = Math.min(...dipilih.map(n => n.x)) - pad, y1 = Math.min(...dipilih.map(n => n.y)) - pad;
+  const x2 = Math.max(...dipilih.map(n => n.x + W)) + pad, y2 = Math.max(...dipilih.map(n => n.y + H)) + pad;
+  const k = document.createElement('div');
+  k.className = 'kotak-pilih'; k.style.cssText = `left:${x1}px;top:${y1}px;width:${x2 - x1}px;height:${y2 - y1}px`;
+  const adaGrup = dipilih.some(n => n.j === 'grup');
+  const a = document.createElement('div');
+  a.className = 'aksi-pilih';
+  a.style.cssText = `right:${kanvas.clientWidth - x2}px;top:${Math.max(6, y1 - 44)}px`;
+  a.innerHTML = `<span class="jml">${dipilih.length} dipilih</span><span class="sep"></span>
+    <button class="ib" data-m="beres" data-tip="Tandai beres">${IK.beres}</button>
+    <button class="ib" data-m="bintang" data-tip="Bintangi (fokus hari ini)">★</button>
+    <button class="ib" data-m="pindah" data-tip="Pindahkan ke…">↪</button>
+    <button class="ib" data-m="folder" data-tip="Working directory">${IK.dir}</button>
+    ${adaGrup ? '<button class="ib" data-m="lipat" data-tip="Lipat grup">▾</button>' : ''}
+    <button class="ib" data-m="arsip" data-tip="Arsipkan">🗄</button>
+    <span class="sep"></span>
+    <button class="ib bahaya" data-m="hapus" data-tip="Hapus">${IK.hapus}</button>
+    <button class="ib" data-m="batal" data-tip="Lepas pilihan (Esc)">✕</button>`;
+  kanvas.append(k, a);
+}
+
+function kabar(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2200); }
+
+/* ---- Bikin node: nama dulu → lalu folder wajib ---- */
+function bikin(p, j, x, y) {
+  const n = { id: ++id, p, j, nama: j === 'chat' ? 'Chat baru' : 'Node baru', x, y, dir: null, baru: true };
+  if (j === 'chat') n.st = ['nunggu', 'Nunggu'];
+  nodes.push(n); edit = n.id; gambar();
+}
+function selesaiNama(n, teks) {
+  edit = null;
+  const t = (teks ?? '').trim();
+  if (!t) { nodes.splice(nodes.indexOf(n), 1); gambar(); return; }
+  n.nama = t;
+  // Chat mewarisi folder induk, jadi tidak ditanya lagi. Node (grup) selalu ditanya.
+  if (n.j === 'chat') { delete n.baru; gambar(); kabar(`💬 “${t}” dibuat · folder dari induk`); return; }
+  gambar(); bukaFolder(n, true);
+}
+let sasaran = null, sasaranBaru = false;
+function bukaFolder(n, baru) {
+  sasaran = n; sasaranBaru = baru;
+  const induk = n.p ? dir(nodes.find(x => x.id === n.p)) : null;
+  $('#dlgNama').value = n.nama;
+  $('#pilWaris').style.display = induk ? '' : 'none';
+  $('#pilWarisPath').textContent = induk || '';
+  $('#pilBaru').classList.add('on'); $('#pilWaris').classList.remove('on');
+  $('#tirai').classList.add('buka');
+  $('#dlgNama').focus(); $('#dlgNama').select();
+}
+function tutupFolder(simpan) {
+  $('#tirai').classList.remove('buka');
+  const n = sasaran; sasaran = null; if (!n) return;
+  if (!simpan) { if (sasaranBaru) { nodes.splice(nodes.indexOf(n), 1); kabar('Node dibatalkan karena belum punya folder'); } gambar(); return; }
+  const baruNama = $('#dlgNama').value.trim();
+  if (baruNama) n.nama = baruNama;
+  const waris = $('#pilWaris').classList.contains('on');
+  n.dir = waris ? null : 'D:\\Dev\\Proyek-' + n.id;
+  delete n.baru; gambar();
+  kabar(`📂 Folder kerja “${n.nama}” disimpan`);
+}
+$('#pilWaris').onclick = () => { $('#pilWaris').classList.add('on'); $('#pilBaru').classList.remove('on'); };
+$('#pilBaru').onclick = () => { $('#pilBaru').classList.add('on'); $('#pilWaris').classList.remove('on'); };
+$('#dlgOk').onclick = () => tutupFolder(true);
+$('#dlgBatal').onclick = () => tutupFolder(false);
+
+/* ---- Interaksi ---- */
+kanvas.addEventListener('dblclick', (e) => {
+  if (e.target.closest('.node,.aksi-pilih,.tirai,.aturan')) return;
+  const r = kanvas.getBoundingClientRect();
+  // Di dalam kotak grup (di sini: dekat grup mana pun dalam 260px) = anak; selain itu akar baru.
+  const x = e.clientX - r.left - W / 2, y = e.clientY - r.top - 29;
+  bikin(null, 'grup', x, y);
+});
+dunia.addEventListener('click', (e) => {
+  const ib = e.target.closest('.ib');
+  const el = e.target.closest('.node'); if (!el) return;
+  const n = nodes.find(x => x.id == el.dataset.id);
+  if (ib) {
+    e.stopPropagation();
+    const a = ib.dataset.aksi;
+    if (a === 'chat') bikin(n.id, 'chat', n.x + 300, n.y + 110 * nodes.filter(x => x.p === n.id).length);
+    if (a === 'grup') bikin(n.id, 'grup', n.x + 300, n.y + 110 * nodes.filter(x => x.p === n.id).length);
+    if (a === 'folder') bukaFolder(n, false);
+    if (a === 'fokus') { fokusId = n.id; pilih.clear(); gambar(); kabar('Fokus ke “' + n.nama + '” · klik Semua untuk kembali'); }
+    if (a === 'beres') { n.st = ['nunggu', 'Beres']; kabar('✓ Ditandai beres'); gambar(); }
+    if (a === 'hapus') { nodes.splice(nodes.indexOf(n), 1); gambar(); kabar('🗑 Dihapus'); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey) { pilih.has(n.id) ? pilih.delete(n.id) : pilih.add(n.id); gambar(); return; }
+  pilih.clear(); gambar();
+  if (n.j === 'chat') kabar('Klik chat → panel chat terbuka');
+});
+dunia.addEventListener('dblclick', (e) => {
+  const el = e.target.closest('.node'); if (!el || e.target.closest('.ib,.edit')) return;
+  const n = nodes.find(x => x.id == el.dataset.id);
+  if (n.j !== 'grup') return;
+  bikin(n.id, 'chat', n.x + 300, n.y + 110 * nodes.filter(x => x.p === n.id).length);
+});
+dunia.addEventListener('keydown', (e) => {
+  if (!e.target.classList.contains('edit')) return;
+  const n = nodes.find(x => x.id === edit);
+  if (e.key === 'Enter') selesaiNama(n, e.target.value);
+  if (e.key === 'Escape') selesaiNama(n, '');
+});
+kanvas.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-m]');
+  if (b && b.dataset.m === 'semua') { fokusId = null; gambar(); return; }
+  if (b) {
+    const m = b.dataset.m, ids = [...pilih];
+    if (m === 'hapus') { for (const i of ids) nodes.splice(nodes.findIndex(x => x.id === i), 1); kabar(`🗑 ${ids.length} node dihapus (anak ikut)`); }
+    else if (m === 'beres') { nodes.filter(n => pilih.has(n.id) && n.j === 'chat').forEach(n => n.st = ['nunggu', 'Beres']); kabar('✓ Chat terpilih ditandai beres'); }
+    else if (m === 'folder') kabar('📂 Dialog folder: satu pilihan untuk semua node terpilih');
+    else if (m === 'pindah') kabar('↪ Pilih induk baru (chat tidak bisa dipindah ke akar)');
+    else if (m === 'bintang') kabar('★ Ditandai fokus hari ini');
+    else if (m === 'lipat') kabar('▾ Grup terpilih dilipat');
+    else if (m === 'arsip') kabar('🗄 Diarsipkan · bisa diurungkan');
+    if (['hapus', 'batal', 'arsip'].includes(m)) pilih.clear();
+    gambar(); return;
+  }
+  if (!e.target.closest('.node,.aksi-pilih') && !e.ctrlKey && pilih.size) { pilih.clear(); gambar(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pilih.size && edit === null) { pilih.clear(); gambar(); } });
+$('#tema').onclick = () => {
+  const d = document.documentElement, gelap = d.dataset.theme === 'dark';
+  d.dataset.theme = gelap ? 'light' : 'dark'; $('#tema').textContent = 'Tema: ' + (gelap ? 'Terang' : 'Gelap');
+};
+gambar();
+</script>
+</body>
+</html>

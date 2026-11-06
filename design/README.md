@@ -14,6 +14,10 @@ design/
 | `acuan/Fungu Kanvas Lanjutan.html` | ✅ Acuan (K-21) | Chip saringan, tombol tema, rapikan posisi, tombol Pulihkan di tab Arsip |
 | `acuan/Fungu Biaya dan Folder.html` | ✅ Acuan (T-051, T-069) | Papan statis: biaya/token di kartu & panel chat, chip kuota + rincian (Monitor); folder kerja dari kartu: chip 3 keadaan, menu ⋯, dialog (Configure) |
 | `acuan/Fungu Menu Kanvas.html` | ✅ Acuan (T-089, K-42) | Rapikan menu kanvas: bar atas satu baris (lokasi · cari · butuh kamu · kuota · Tampilan · Pengaturan), saringan jadi popover "Tampilan" + penanda aktif yang bisa dihapus, tema pindah ke Pengaturan. Tombol "Sekarang/Usulan" untuk membandingkan |
+| `acuan/Fungu Alur Bikin Node.html` | ✅ Acuan (T-090, K-43) | Alur bikin node/chat yang diringkas: klik 2× → nama → folder wajib; ikon hover 💬 📁 📂; chat wajib punya induk; multi-select Ctrl+klik dengan kotak aksi |
+| `acuan/Fungu Ikon Hover 3 Opsi.html` | 🗑️ Putaran 1, diganti v2 (T-090) | Papan 3 opsi ikon aksi kartu yang mudah dijangkau: di dalam kartu, menempel di tepi, klik dulu |
+| `acuan/Fungu Ikon Hover 3 Opsi v2.html` | ✅ Dipilih: opsi B (T-090, K-43) | Putaran 2: ikon aksi tanpa kartu yang berubah: A chip tetap + ikon kanan, B ikon selalu terlihat redup, C pita di bawah kartu |
+| `acuan/Fungu Teks Panjang.html` | ✅ Acuan (T-090, K-43) | Nama node / nama folder panjang: sekarang (potong di ujung) vs usulan (potong tengah + tooltip nama lengkap & path) |
 | `acuan/Fungu Pengaturan Provider.html` | 🗑️ Diganti papan 3 opsi di bawah | Layar "Sumber AI": provider bawaan (CLI), daftar provider custom, tiap provider punya banyak model dengan konteks/keluaran/effort sendiri, kunci API |
 | `acuan/Fungu Sumber AI 3 Opsi.html` | 📝 Menunggu pilihan user (T-040) | **Papan 3 opsi** pengaturan provider: A daftar–detail, B folder/pohon, C kartu bertingkat. Provider bawaan hanya Sambungkan/Putuskan; model per provider dengan konteks/keluaran/daftar effort |
 | `arsip/Fungu Node View.html` | 🗄️ Arsip | Versi node sebelumnya (kanvas kotak bersarang + panel kiri) |

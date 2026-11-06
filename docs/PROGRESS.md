@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-flowchat
+**Task:** T-090 (done)
+**Yang dikerjakan:** alur bikin node/chat diringkas. Mockup: `design/acuan/Fungu Alur Bikin Node.html`, `Fungu Ikon Hover 3 Opsi.html` + `v2`, `Fungu Teks Panjang.html`. Kode: `kanvas/KartuNode.tsx` (baris bawah chip + ikon aksi, tooltip), `ikon-kartu.tsx`, `KotakPilih.tsx` (baru), `Kanvas.tsx` (klik 2× kartu grup = chat, popup node baru, multi-select, aksi massal), `DialogKelola.tsx` (`DialogFolderBaru`, pindah/hapus banyak), `MenuNode.tsx` (buang "Jadikan chat"), `kelola-node.ts` (`potongTengah`, `daftarTujuan` banyak, `hitungIsiChat`), `tata-letak.ts` (semua kartu punya baris bawah, lebar min 300), `kanvas.css`, `main/ipc/node.ts` (tolak chat tanpa induk). Test lama disesuaikan, 592 lulus.
+**Keputusan baru:** K-43.
+**Belum selesai / lanjut dari:** dialog folder Windows asli belum diklik sampai Simpan (tidak bisa diotomatisasi); pindah/hapus/arsip massal belum dicoba dengan data nyata; ikon "beres" di kartu chat hanya muncul bila chat sudah punya sesi.
+**Catatan untuk sesi berikutnya:** `PanelChat.tsx`, `TautanBerkas.tsx`, `ipc/berkas.ts` punya perubahan belum di-commit dari sesi lain; tidak ikut commit T-090. Kanal `node:jadikan-chat` sudah tak dipakai UI, boleh dibuang.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-sumberinduk
 **Task:** T-091 (done)
 **Yang dikerjakan:** pilihan provider/model/effort terakhir disimpan di grup induk. Skema v7 (`node.sumber_*`, `schema.sql`, `migrasi/index.ts`), `node-repo.ts` (`ambilSumberTerakhir`, `simpanSumberTerakhir`), kanal `node:sumber-terakhir` (`shared/ipc.ts`, preload, `ipc/node.ts`), `ipc/sesi.ts` mencatat saat kirim, `komposer.ts` `sumberAwal(…, induk)`, `PanelChat.tsx` memuatnya. Test di `node-repo.test.ts`, `komposer.test.ts`, `migrasi.test.ts`.

@@ -96,6 +96,8 @@
 
 .kan-node:hover {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
+  /* Tooltip dan label ikon harus di atas kartu tetangga. */
+  z-index: 4;
 }
 
 .kan-judul {
@@ -617,64 +619,155 @@
   color: var(--ink);
 }
 
-.kan-tools {
-  position: absolute;
-  right: -2px;
-  top: -30px;
+/* Ikon aksi di baris bawah kartu (T-090, opsi B): selalu terlihat tapi redup, menguat saat hover. */
+.kan-ikon {
   display: flex;
-  gap: 4px;
-  opacity: 0;
-  transform: translateY(4px);
-  pointer-events: none;
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
+  margin-left: auto;
+  flex: none;
+  opacity: 0.35;
+  transition: opacity 0.15s;
 }
 
-/* Jembatan tak terlihat ke kartu: tanpa ini ada celah 6 px yang membuat hover lepas
-   (dan tombol hilang) sebelum mouse sampai ke tombol. */
-.kan-tools::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 12px;
-}
-
-.kan-node:hover .kan-tools,
-.kan-node.terpilih .kan-tools {
+.kan-node:hover .kan-ikon,
+.kan-node.terpilih .kan-ikon,
+.kan-ikon:focus-within {
   opacity: 1;
-  transform: none;
-  pointer-events: auto;
 }
 
-.kan-tools button {
-  padding: 2px 8px;
-  border: 1px solid var(--line);
+.kan-node.mengedit .kan-ikon {
+  display: none;
+}
+
+.kan-ib {
+  position: relative;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 0;
   border-radius: 7px;
-  background: var(--panel);
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
+  background: transparent;
+  color: var(--soft);
+  display: grid;
+  place-items: center;
   cursor: pointer;
 }
 
-.kan-tools button:hover {
-  border-color: var(--soft);
+.kan-ib:hover,
+.kan-ib:focus-visible {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--ink);
 }
 
-/* Node kosong: "Jadikan chat" jadi aksi utama, dibedakan halus (T-073). */
-.kan-tools button.utama {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+.kan-ib.bahaya:hover {
+  background: color-mix(in srgb, var(--err) 18%, transparent);
+  color: var(--err);
+}
+
+.kan-ib:hover::before {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* Tooltip nama lengkap + path penuh, muncul setelah jeda kecil supaya tidak berkedip. */
+.kan-tip {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  width: max-content;
+  max-width: 320px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+  transition:
+    opacity 0.15s 0.4s,
+    visibility 0s 0.55s;
+  z-index: 5;
+}
+
+.kan-tip b {
+  display: block;
+  font-size: 12.5px;
+}
+
+.kan-tip span {
+  display: block;
+  opacity: 0.75;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+}
+
+.kan-node:hover .kan-tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+.kan-akhir.menyeret-node .kan-tip {
+  display: none;
+}
+
+/* Kotak multi-select: melingkupi node terpilih, bilah aksi di pojok kanan atas. */
+.kan-kotak-pilih {
+  position: absolute;
+  border: 1.5px dashed var(--accent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  pointer-events: none;
+}
+
+.kan-aksi-pilih {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.18));
+  white-space: nowrap;
+}
+
+.kan-aksi-pilih .jml {
+  padding: 0 8px;
   color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.kan-tools button.utama:hover {
-  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
-  border-color: var(--accent);
+.kan-aksi-pilih .sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--line);
+}
+
+.kan-aksi-pilih .kan-ib {
+  width: 28px;
+  height: 28px;
+}
+
+.kan-aksi-pilih .kan-ib:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .kan-edit {
@@ -1285,5 +1378,55 @@
 
 .kan-info button.kan-mini {
   flex: 0 1 auto;
-  min-width: 72px;
+  min-width: 40px;
+}
+
+/* Popup node baru (T-090): satu garis per elemen, fokus hanya mengganti warna garis. */
+.kan-nama-dialog {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  outline: 0;
+}
+
+.kan-nama-dialog:focus {
+  border-color: var(--accent);
+}
+
+.kan-opsi-folder {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kan-opsi-folder small {
+  display: block;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kan-opsi-folder:hover,
+.kan-opsi-folder:focus-visible,
+.kan-opsi-folder.pilih {
+  border-color: var(--accent);
+  outline: 0;
 }

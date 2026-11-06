@@ -13,6 +13,17 @@ export const namaBawaan = (jenis: JenisNode): string =>
 export const NAMA_NODE_BARU = 'Node baru'
 
 /**
+ * Potong teks panjang di tengah ("olsera-p…service") supaya awal dan akhir nama tetap terbaca (T-090).
+ * Teks yang muat dikembalikan apa adanya.
+ */
+export function potongTengah(teks: string, maks: number): string {
+  if (maks < 3 || teks.length <= maks) return teks
+  const depan = Math.ceil((maks - 1) / 2)
+  const belakang = Math.floor((maks - 1) / 2)
+  return `${teks.slice(0, depan)}…${teks.slice(teks.length - belakang)}`
+}
+
+/**
  * Node ini boleh dijadikan chat? Hanya grup yang belum punya isi. Isi yang diarsipkan tidak
  * ikut terlihat di kanvas, tapi tetap dihitung di main (`jadikanChat`), jadi di sana tetap ditolak.
  */
@@ -71,9 +82,15 @@ export interface BarisTujuan {
 }
 
 /** Pohon grup untuk dialog "Pindahkan ke…", urut depth-first. Chat tidak bisa jadi tujuan. */
-export function daftarTujuan(semua: readonly Node[], id: number): BarisTujuan[] {
-  const asal = semua.find((n) => n.id === id)
-  const terlarang = idTurunan(semua, id)
+export function daftarTujuan(
+  semua: readonly Node[],
+  id: number | readonly number[]
+): BarisTujuan[] {
+  const ids = typeof id === 'number' ? [id] : id
+  const asal = semua.find((n) => n.id === ids[0])
+  // Beberapa node sekaligus: tidak ada yang boleh jadi induk dirinya atau turunannya.
+  const terlarang = new Set<number>()
+  for (const i of ids) for (const t of idTurunan(semua, i)) terlarang.add(t)
   const grup = semua.filter((n) => n.jenis === 'grup')
   const urut = (a: Node, b: Node): number => a.urutan - b.urutan || a.id - b.id
   const hasil: BarisTujuan[] = []
@@ -96,4 +113,10 @@ export function daftarTujuan(semua: readonly Node[], id: number): BarisTujuan[] 
 export function tanpaTurunan(semua: readonly Node[], id: number): Node[] {
   const buang = idTurunan(semua, id)
   return semua.filter((n) => !buang.has(n.id))
+}
+
+/** Jumlah chat di dalam node, termasuk node itu sendiri bila ia chat (untuk konfirmasi hapus banyak). */
+export function hitungIsiChat(semua: readonly Node[], id: number): number {
+  const turunan = idTurunan(semua, id)
+  return semua.filter((n) => turunan.has(n.id) && n.jenis === 'chat').length
 }

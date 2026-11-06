@@ -9,24 +9,29 @@ import {
 } from 'react'
 import type { TabDaftarChat } from '@shared/tipe'
 import { namaFolder } from '../chat/komposer'
-import { namaValid, type JenisNode } from './kelola-node'
+import { IkonKartu, type NamaIkonKartu } from './ikon-kartu'
+import { namaValid, potongTengah, type JenisNode } from './kelola-node'
 import { PratinjauMini } from './PratinjauMini'
 import { LABEL_STATUS, URUTAN_HITUNG, WARNA_STATUS, type Kartu } from './pohon'
 import { formatToken, formatUsd } from './pemakaian'
 import { adaBarisInfo, type Kotak } from './tata-letak'
 
-/** Yang diperlukan kartu untuk mengelola node (T-023). */
+/** Yang diperlukan kartu untuk mengelola node (T-023, T-090). */
 export interface KelolaKartu {
   terpilihId: number | null
+  /** Node yang ikut terpilih lewat Ctrl+klik (multi-select, T-090). */
+  dipilih: ReadonlySet<number>
   /** Kartu yang namanya sedang diisi; `baru` = node yang baru dibuat. */
   edit: { id: number; baru: boolean } | null
-  onPilih: (id: number) => void
+  /** `tambah` = Ctrl/Cmd ditekan: ikut/lepas dari pilihan banyak. */
+  onPilih: (id: number, tambah: boolean) => void
   onMenu: (id: number, x: number, y: number) => void
   onTambah: (indukId: number, jenis: JenisNode) => void
-  /** Jadikan node kosong ini chat (T-073); tidak ada jalan balik. */
-  onJadikanChat: (id: number) => void
-  /** Id node yang boleh dijadikan chat: grup tanpa isi. */
-  bisaJadiChat: ReadonlySet<number>
+  /** Ikon fokus: masuk ke grup itu (menggantikan klik 2× lama). */
+  onFokus: (id: number) => void
+  /** Tandai chat beres (hanya chat yang sudah punya sesi). */
+  onBeres: (id: number) => void
+  onHapus: (id: number) => void
   /** `teks` null = nama tidak berubah. */
   onSimpanNama: (id: number, teks: string | null) => void
   /** Esc: node baru dibuang, nama lama dikembalikan. */
@@ -151,7 +156,11 @@ function ChipPemakaian({ kartu }: { kartu: Kartu }): JSX.Element | null {
   )
 }
 
-/** Chip folder kerja: sendiri / dari grup / hilang, atau peringatan belum ada (T-069). */
+/** Batas huruf nama folder di chip: grup lebih sempit karena ikonnya lebih banyak. */
+const MAKS_CHIP_GRUP = 12
+const MAKS_CHIP_CHAT = 18
+
+/** Chip folder kerja: sendiri / dari induk / hilang, atau peringatan belum ada (T-069). */
 function ChipFolder({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JSX.Element | null {
   const { folder } = kartu
   const buka = (e: MouseEvent): void => {
@@ -164,45 +173,95 @@ function ChipFolder({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): J
       <button
         type="button"
         className="kan-mini kosong"
-        title="Chat ini belum punya folder kerja. Alat tulis dan jalankan perintah butuh folder. Klik untuk mengatur."
+        title="Belum punya folder kerja. Alat tulis dan jalankan perintah butuh folder. Klik untuk mengatur."
         onClick={buka}
       >
-        ⚠ Belum ada folder
+        Belum ada folder
       </button>
     )
   }
   const hilang = kelola.folderHilang.has(folder.path)
   const warisan = folder.asal === 'warisan'
-  const teks = hilang
-    ? 'Folder tidak ditemukan'
-    : warisan
-      ? `${namaFolder(folder.path)} · dari grup`
-      : kartu.node.jenis === 'grup'
-        ? folder.path
-        : namaFolder(folder.path)
+  const maks = kartu.node.jenis === 'grup' ? MAKS_CHIP_GRUP : MAKS_CHIP_CHAT
+  const teks = hilang ? 'Folder tidak ditemukan' : potongTengah(namaFolder(folder.path), maks)
   return (
     <button
       type="button"
       className={`kan-mini${warisan ? ' warisan' : ''}${hilang ? ' hilang' : ''}`}
-      title={
-        (warisan ? `Folder kerja dari grup “${folder.asalNama}”: ` : 'Folder kerja: ') +
-        folder.path +
-        ' (klik untuk mengatur)'
-      }
       onClick={buka}
     >
-      {hilang ? '⚠' : '📂'} {teks}
+      {teks}
     </button>
   )
 }
 
-/** Baris chip info di bawah judul kartu: pemakaian (T-051) lalu folder kerja (T-069). */
+/** Ikon aksi di kanan baris bawah: selalu terlihat tapi redup, menguat saat kartu di-hover (T-090, opsi B). */
+function IkonAksi({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JSX.Element {
+  const id = kartu.node.id
+  const tombol = (
+    nama: NamaIkonKartu,
+    tip: string,
+    aksi: () => void,
+    bahaya = false
+  ): JSX.Element => (
+    <button
+      type="button"
+      className={`kan-ib${bahaya ? ' bahaya' : ''}`}
+      data-tip={tip}
+      aria-label={tip}
+      onClick={(e) => {
+        e.stopPropagation()
+        aksi()
+      }}
+    >
+      <IkonKartu nama={nama} />
+    </button>
+  )
+  return (
+    <div className="kan-ikon">
+      {kartu.node.jenis === 'grup' ? (
+        <>
+          {tombol('chat', 'Bikin chat', () => kelola.onTambah(id, 'chat'))}
+          {tombol('node', 'Bikin node di dalam', () => kelola.onTambah(id, 'grup'))}
+          {tombol('folder', 'Working directory', () => kelola.onFolder(id))}
+          {tombol('fokus', 'Fokus ke grup ini', () => kelola.onFokus(id))}
+        </>
+      ) : (
+        <>
+          {kartu.status !== null &&
+            kartu.status !== 'beres' &&
+            tombol('beres', 'Tandai beres', () => kelola.onBeres(id))}
+          {tombol('hapus', 'Hapus…', () => kelola.onHapus(id), true)}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Baris bawah kartu: chip pemakaian (T-051) dan folder kerja (T-069) di kiri, ikon aksi di kanan. */
 function BarisInfo({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JSX.Element | null {
   if (!adaBarisInfo(kartu)) return null
   return (
     <div className="kan-info">
       <ChipPemakaian kartu={kartu} />
       <ChipFolder kartu={kartu} kelola={kelola} />
+      <IkonAksi kartu={kartu} kelola={kelola} />
+    </div>
+  )
+}
+
+/** Nama lengkap dan path penuh, muncul di bawah kartu saat hover (nama dan chip bisa terpotong). */
+function Tooltip({ kartu }: { kartu: Kartu }): JSX.Element {
+  const { folder, node } = kartu
+  return (
+    <div className="kan-tip" role="tooltip">
+      <b>{node.nama}</b>
+      {folder && (
+        <span>
+          {folder.path}
+          {folder.asal === 'warisan' ? ` · dari ${folder.asalNama ?? 'induk'}` : ''}
+        </span>
+      )}
     </div>
   )
 }
@@ -220,7 +279,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
   } as CSSProperties
 
   const mengedit = kelola.edit?.id === node.id ? kelola.edit : null
-  const terpilih = kelola.terpilihId === node.id
+  const terpilih = kelola.terpilihId === node.id || kelola.dipilih.has(node.id)
   const kelasPilih = terpilih ? ' terpilih' : ''
   const namaEl = mengedit ? (
     <IsianNama
@@ -277,17 +336,17 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
         className={`kan-node kan-chat ${status}${kelasPilih}${mengedit ? ' mengedit' : ''}`}
         style={gaya}
         data-node-id={node.id}
-        onClick={() => kelola.onPilih(node.id)}
+        onClick={(e) => kelola.onPilih(node.id, e.ctrlKey || e.metaKey)}
         onContextMenu={saatMenuKanan}
       >
         <div className="kan-judul">
-          <span>💬</span>
           {namaEl}
           {!mengedit && <span className="kan-pill">{LABEL_STATUS[status]}</span>}
           {tombolLebih}
         </div>
         <div className="kan-akhir-chat">{kartu.ringkasan ?? 'Belum ada pesan.'}</div>
         <BarisInfo kartu={kartu} kelola={kelola} />
+        {!mengedit && <Tooltip kartu={kartu} />}
       </div>
     )
   }
@@ -300,32 +359,11 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
       className={`kan-node kan-grup${kelasPilih}${mengedit ? ' mengedit' : ''}`}
       style={gaya}
       data-node-id={node.id}
-      onClick={() => kelola.onPilih(node.id)}
+      onClick={(e) => kelola.onPilih(node.id, e.ctrlKey || e.metaKey)}
       onContextMenu={saatMenuKanan}
     >
-      {!mengedit && (
-        <div className="kan-tools">
-          {kelola.bisaJadiChat.has(node.id) ? (
-            <button
-              type="button"
-              className="utama"
-              title="Node kosong ini bisa dipakai ngobrol. Setelah jadi chat, tidak bisa kembali jadi grup."
-              onClick={() => kelola.onJadikanChat(node.id)}
-            >
-              💬 Jadikan chat
-            </button>
-          ) : (
-            <button type="button" onClick={() => kelola.onTambah(node.id, 'chat')}>
-              ＋ 💬 Chat
-            </button>
-          )}
-          <button type="button" onClick={() => kelola.onTambah(node.id, 'grup')}>
-            ＋ 📁 Grup
-          </button>
-        </div>
-      )}
       <div className="kan-judul">
-        <span>{node.ikon ?? '📁'}</span>
+        {node.ikon && <span>{node.ikon}</span>}
         {namaEl}
         <span className="kan-hitung">
           {URUTAN_HITUNG.filter((s) => kartu.hitung[s]).map((s) => (
@@ -363,13 +401,14 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
         {tombolLebih}
       </div>
       <BarisInfo kartu={kartu} kelola={kelola} />
+      {!mengedit && <Tooltip kartu={kartu} />}
       {kartu.dilipat && (
         <>
           <div className="kan-embed">
             <PratinjauMini kartu={kartu} />
           </div>
           <div className="kan-embed-cap">
-            {kartu.jumlahChat.toLocaleString('id-ID')} chat di dalam · klik 2× untuk masuk
+            {kartu.jumlahChat.toLocaleString('id-ID')} chat di dalam
           </div>
         </>
       )}

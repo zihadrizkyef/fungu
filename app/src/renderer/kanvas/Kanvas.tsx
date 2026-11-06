@@ -23,10 +23,11 @@ import { BarAtas } from './BarAtas'
 import { PaletCari } from './PaletCari'
 import { DialogFolder, DialogHapus, DialogPindah } from './DialogKelola'
 import { KartuNode, type KelolaKartu } from './KartuNode'
+import { KotakPilih, type AksiPilih } from './KotakPilih'
 import { MenuNode, type AksiMenu } from './MenuNode'
 import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
 import {
-  bisaJadiChat,
+  hitungIsiChat,
   idTurunan,
   NAMA_NODE_BARU,
   namaBawaan,
@@ -127,9 +128,17 @@ export default function Kanvas(): JSX.Element {
   const [terpilihId, setTerpilihId] = useState<number | null>(null)
   const [edit, setEdit] = useState<{ id: number; baru: boolean } | null>(null)
   const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null)
-  const [dialog, setDialog] = useState<{ jenis: 'pindah' | 'hapus' | 'folder'; id: number } | null>(
-    null
-  )
+  /** `ids` = aksi untuk banyak node (multi-select); `baru` = popup folder untuk node yang baru dibuat. */
+  const [dialog, setDialog] = useState<{
+    jenis: 'pindah' | 'hapus' | 'folder'
+    id: number
+    ids?: readonly number[]
+    baru?: boolean
+  } | null>(null)
+  /** Chat arsip yang dibuka di panel kanan (tidak ada di pohon). */
+  const [chatLuar, setChatLuar] = useState<Node | null>(null)
+  /** Node yang ikut terpilih lewat Ctrl+klik (T-090); kotak aksi muncul bila ada 2 atau lebih. */
+  const [dipilih, setDipilih] = useState<ReadonlySet<number>>(new Set())
   /** Jenis provider per id: chat openai_compat tanpa folder diberi peringatan (T-069). */
   const [jenisProvider, setJenisProvider] = useState<ReadonlyMap<number, JenisProvider>>(new Map())
   /** Palet pencarian Ctrl K terbuka? (T-052) */
@@ -267,15 +276,22 @@ export default function Kanvas(): JSX.Element {
 
   const simpanNama = useCallback(
     async (id: number, teks: string | null): Promise<void> => {
+      const baru = edit?.id === id && edit.baru
       setEdit(null)
-      if (teks === null) return
-      try {
-        gantiNode(await window.fungu.node.ubah(id, { nama: teks }))
-      } catch (err) {
-        galat('Gagal mengganti nama', err)
+      let node = semuaRef.current.find((n) => n.id === id)
+      if (teks !== null) {
+        try {
+          node = await window.fungu.node.ubah(id, { nama: teks })
+          gantiNode(node)
+        } catch (err) {
+          galat('Gagal mengganti nama', err)
+          return
+        }
       }
+      // Grup baru wajib punya folder kerja: tanya sekarang (chat baru ikut folder induknya).
+      if (baru && node?.jenis === 'grup') setDialog({ jenis: 'folder', id, baru: true })
     },
-    [gantiNode, galat]
+    [edit, gantiNode, galat]
   )
 
   const batalNama = useCallback(
@@ -426,17 +442,67 @@ export default function Kanvas(): JSX.Element {
     }
   }, [])
 
-  /** Simpan folder kerja satu node; `null` menghapus pengaturannya (T-069). */
+  /** Simpan folder kerja satu atau banyak node; `null` menghapus pengaturannya (T-069). */
   const simpanFolder = useCallback(
-    async (id: number, path: string | null): Promise<void> => {
+    async (ids: readonly number[], path: string | null): Promise<void> => {
       setDialog(null)
       try {
-        gantiNode(await window.fungu.node.ubah(id, { folder_kerja: path }))
+        const baru = await Promise.all(
+          ids.map((id) => window.fungu.node.ubah(id, { folder_kerja: path }))
+        )
+        const per = new Map(baru.map((n) => [n.id, n]))
+        setNodeSemua((lama) => lama && lama.map((n) => per.get(n.id) ?? n))
       } catch (err) {
         galat('Gagal menyimpan folder kerja', err)
       }
     },
+    [galat]
+  )
+
+  /** Popup node baru disimpan: nama (boleh diganti) + folder, atau ikut induk bila `path` null. */
+  const simpanNodeBaru = useCallback(
+    async (node: Node, nama: string, path: string | null): Promise<void> => {
+      setDialog(null)
+      try {
+        gantiNode(await window.fungu.node.ubah(node.id, { nama, folder_kerja: path }))
+        setTerpilihId(node.id)
+      } catch (err) {
+        galat('Gagal menyimpan node baru', err)
+      }
+    },
     [gantiNode, galat]
+  )
+
+  /** Batal di popup node baru: node yang baru dibuat dibuang lagi. */
+  const batalkanNodeBaru = useCallback(
+    async (id: number): Promise<void> => {
+      setDialog(null)
+      setPosisiBaru((p) => (p?.id === id ? null : p))
+      try {
+        await window.fungu.node.hapus(id)
+        setNodeSemua((lama) => lama && lama.filter((n) => n.id !== id))
+        setTerpilihId(null)
+      } catch (err) {
+        galat('Gagal membatalkan node baru', err)
+      }
+    },
+    [galat]
+  )
+
+  const pindahkanBanyak = useCallback(
+    async (ids: readonly number[], tujuanId: number): Promise<void> => {
+      for (const id of ids) await pindahkanNode(id, tujuanId)
+      setDipilih(new Set())
+    },
+    [pindahkanNode]
+  )
+
+  const hapusBanyak = useCallback(
+    async (ids: readonly number[]): Promise<void> => {
+      for (const id of ids) await hapusNode(id)
+      setDipilih(new Set())
+    },
+    [hapusNode]
   )
 
   /** Cek folder kerja yang dipakai: yang sudah hilang dari disk ditandai di kartu. */
@@ -467,29 +533,93 @@ export default function Kanvas(): JSX.Element {
     }
   }, [daftarFolder])
 
-  /** Grup kosong → chat (T-073). Sekali jalan; panel chat langsung terbuka karena node terpilih. */
-  const jadikanChat = useCallback(
-    async (id: number): Promise<void> => {
+  /** Tandai chat beres. Hanya chat yang sudah punya sesi (sudah pernah dipakai) yang bisa. */
+  const tandaiBeres = useCallback(
+    async (ids: readonly number[]): Promise<void> => {
+      const punya = new Set(sesiSemua.map((x) => x.node_id))
+      const sasaran = ids.filter(
+        (id) => punya.has(id) && semuaRef.current.find((n) => n.id === id)?.jenis === 'chat'
+      )
+      if (sasaran.length === 0)
+        return setToast({ teks: 'Belum ada chat yang bisa ditandai beres.' })
       try {
-        gantiNode(await window.fungu.node.jadikanChat(id))
-        setTerpilihId(id)
+        const baru = await Promise.all(
+          sasaran.map((id) => window.fungu.sesi.ubah(id, { status: 'beres' }))
+        )
+        const per = new Map(baru.map((x) => [x.node_id, x]))
+        setSesiSemua((lama) => lama.map((x) => per.get(x.node_id) ?? x))
+        setToast({ teks: `${sasaran.length} chat ditandai beres` })
       } catch (err) {
-        const pesan = err instanceof Error ? err.message : ''
-        // Isi yang tidak terlihat di kanvas (arsip) tetap dihitung main.
-        if (/masih berisi/i.test(pesan)) {
-          setToast({ teks: 'Node ini masih punya isi, jadi belum bisa dijadikan chat.' })
-        } else galat('Gagal menjadikan chat', err)
+        galat('Gagal menandai beres', err)
       }
     },
-    [gantiNode, galat]
+    [sesiSemua, galat]
+  )
+
+  /** Aksi dari kotak multi-select (T-090). */
+  const aksiPilihan = useCallback(
+    async (aksi: AksiPilih): Promise<void> => {
+      const semua = semuaRef.current
+      const ids = [...dipilih].filter((id) => semua.some((n) => n.id === id))
+      if (aksi === 'batal') return setDipilih(new Set())
+      if (ids.length === 0) return
+      // Node yang induknya ikut terpilih tidak diproses sendiri: ia ikut induknya.
+      const puncak = ids.filter((id) => {
+        let p = semua.find((n) => n.id === id)?.parent_id ?? null
+        while (p !== null) {
+          if (ids.includes(p)) return false
+          p = semua.find((n) => n.id === p)?.parent_id ?? null
+        }
+        return true
+      })
+      const grup = ids.filter((id) => semua.find((n) => n.id === id)?.jenis === 'grup')
+      const ganti = (baru: Node[]): void => {
+        const per = new Map(baru.map((n) => [n.id, n]))
+        setNodeSemua((lama) => lama && lama.map((n) => per.get(n.id) ?? n))
+      }
+      try {
+        if (aksi === 'beres') return await tandaiBeres(ids)
+        if (aksi === 'bintang') {
+          const semuaBerbintang = ids.every((id) => semua.find((n) => n.id === id)?.bintang)
+          ganti(
+            await Promise.all(
+              ids.map((id) => window.fungu.node.ubah(id, { bintang: semuaBerbintang ? 0 : 1 }))
+            )
+          )
+        } else if (aksi === 'lipat') {
+          ganti(await Promise.all(grup.map((id) => window.fungu.node.ubah(id, { dilipat: 1 }))))
+        } else if (aksi === 'pindah') setDialog({ jenis: 'pindah', id: puncak[0], ids: puncak })
+        else if (aksi === 'folder' && grup.length > 0)
+          setDialog({ jenis: 'folder', id: grup[0], ids: grup })
+        else if (aksi === 'hapus') setDialog({ jenis: 'hapus', id: puncak[0], ids: puncak })
+        else if (aksi === 'arsip') {
+          const lepas = semua.filter((n) => puncak.some((p) => idTurunan(semua, p).has(n.id)))
+          await Promise.all(puncak.map((id) => window.fungu.node.arsip(id, true)))
+          setNodeSemua((lama) => lama && lama.filter((n) => !lepas.some((l) => l.id === n.id)))
+          setDipilih(new Set())
+          setToast({
+            teks: `${puncak.length} node diarsipkan`,
+            urungkan: () => {
+              Promise.all(puncak.map((id) => window.fungu.node.arsip(id, false)))
+                .then((pulih) => {
+                  const per = new Map(pulih.map((n) => [n.id, n]))
+                  setNodeSemua((lama) => lama && [...lama, ...lepas.map((n) => per.get(n.id) ?? n)])
+                })
+                .catch((err) => galat('Gagal mengurungkan arsip', err))
+            }
+          })
+        }
+      } catch (err) {
+        galat('Aksi untuk node terpilih gagal', err)
+      }
+    },
+    [dipilih, tandaiBeres, galat]
   )
 
   const jalankanAksi = (id: number, aksi: AksiMenu): void => {
     setMenu(null)
     setTerpilihId(id)
     switch (aksi) {
-      case 'jadikan-chat':
-        return void jadikanChat(id)
       case 'reset-posisi':
         return void resetPosisi(id)
       case 'tambah-chat':
@@ -517,7 +647,15 @@ export default function Kanvas(): JSX.Element {
       if (edit || menu || dialog || cariBuka) return
       const sasaran = e.target as HTMLElement
       if (sasaran.closest('input, textarea, [contenteditable]')) return
-      if (e.key === 'Escape') setTerpilihId(null)
+      if (e.key === 'Escape') {
+        setTerpilihId(null)
+        setDipilih(new Set())
+      }
+      if (dipilih.size >= 2 && e.key === 'Delete') {
+        e.preventDefault()
+        void aksiPilihan('arsip')
+        return
+      }
       if (terpilihId === null) return
       if (e.key === 'F2') {
         e.preventDefault()
@@ -529,7 +667,7 @@ export default function Kanvas(): JSX.Element {
     }
     window.addEventListener('keydown', saatKunci)
     return () => window.removeEventListener('keydown', saatKunci)
-  }, [edit, menu, dialog, cariBuka, terpilihId, arsipkanNode])
+  }, [edit, menu, dialog, cariBuka, terpilihId, arsipkanNode, dipilih, aksiPilihan])
 
   // Ctrl K membuka atau menutup pencarian cepat, di mana pun fokusnya (T-052).
   useEffect(() => {
@@ -543,34 +681,6 @@ export default function Kanvas(): JSX.Element {
     return () => window.removeEventListener('keydown', saatKunci)
   }, [])
 
-  /** Node yang boleh dijadikan chat (grup tanpa isi): tombol di kartu & butir menu (T-073). */
-  const bolehJadiChat = useMemo(() => {
-    const semua = nodeSemua ?? []
-    return new Set(semua.filter((n) => bisaJadiChat(semua, n.id)).map((n) => n.id))
-  }, [nodeSemua])
-
-  const kelola: KelolaKartu = useMemo(
-    () => ({
-      terpilihId,
-      edit,
-      onPilih: setTerpilihId,
-      onMenu: (id, x, y) => {
-        setTerpilihId(id)
-        setMenu({ id, x, y })
-      },
-      onTambah: (indukId, jenis) => void tambahNode(indukId, jenis),
-      onJadikanChat: (id) => void jadikanChat(id),
-      bisaJadiChat: bolehJadiChat,
-      onSimpanNama: (id, teks) => void simpanNama(id, teks),
-      onBatalNama: (id) => void batalNama(id),
-      folderHilang,
-      onFolder: (id) => {
-        setTerpilihId(id)
-        setDialog({ jenis: 'folder', id })
-      }
-    }),
-    [terpilihId, edit, tambahNode, jadikanChat, bolehJadiChat, simpanNama, batalNama, folderHilang]
-  )
   const tutupMenu = useCallback((): void => setMenu(null), [])
   const tutupToast = useCallback((): void => setToast(null), [])
   const nodeMenu = menu ? nodeSemua?.find((n) => n.id === menu.id) : undefined
@@ -765,7 +875,11 @@ export default function Kanvas(): JSX.Element {
   const saatTekan = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0 && e.button !== 1) return
     const sasaran = e.target as HTMLElement
-    if (sasaran.closest('.kan-legend, .kan-ctl, .kan-tools, .kan-more, .kan-edit, .kan-mulai'))
+    if (
+      sasaran.closest(
+        '.kan-legend, .kan-ctl, .kan-ikon, .kan-aksi-pilih, .kan-more, .kan-edit, .kan-mulai'
+      )
+    )
       return
     const elNode = sasaran.closest<HTMLElement>('.kan-node')
     if (elNode) {
@@ -849,20 +963,20 @@ export default function Kanvas(): JSX.Element {
     setMenyeret(false)
   }
   /**
-   * Klik 2× pada kartu grup: masuk ke grup itu. Klik 2× di latar kosong: bikin node baru
-   * tepat di titik klik (T-073), jadi node tidak harus punya induk.
+   * Klik 2× pada kartu grup: bikin chat di dalamnya (T-090; masuk ke grup pindah ke ikon fokus).
+   * Klik 2× di latar kosong: bikin node baru tepat di titik klik (T-073). Chat tidak bisa
+   * lahir tanpa induk, jadi klik 2× di atas kartu chat tidak melakukan apa-apa.
    */
   const saatKlikDua = (e: MouseEvent<HTMLDivElement>): void => {
     const t = e.target as HTMLElement
-    if (t.closest('.kan-legend, .kan-ctl, .kan-kosong-isi')) return
+    if (t.closest('.kan-legend, .kan-ctl, .kan-kosong-isi, .kan-aksi-pilih')) return
     const el = t.closest<HTMLElement>('.kan-node.kan-grup')
     if (el) {
-      if (t.closest('.kan-tog, .kan-chip-beres, .kan-tools, .kan-more, .kan-mini')) return
+      if (t.closest('.kan-tog, .kan-chip-beres, .kan-ikon, .kan-more, .kan-mini, .kan-edit')) return
       const id = Number(el.dataset.nodeId)
-      if (Number.isFinite(id) && id !== kartuTampil?.node.id) masukGrup(id)
+      if (Number.isFinite(id)) void tambahNode(id, 'chat')
       return
     }
-    // Klik 2× di atas kartu chat atau elemen lain di dalam kanvas: bukan tempat bikin node.
     if (t.closest('.kan-node, .kan-edit, .kan-petunjuk')) return
     const r = elLayar.current?.getBoundingClientRect()
     if (!r) return
@@ -876,7 +990,10 @@ export default function Kanvas(): JSX.Element {
   /** Klik di latar kosong melepas pilihan. */
   const saatKlik = (e: MouseEvent<HTMLDivElement>): void => {
     const t = e.target as HTMLElement
-    if (t === e.currentTarget || t.classList.contains('kan-dunia')) setTerpilihId(null)
+    if (t === e.currentTarget || t.classList.contains('kan-dunia')) {
+      setTerpilihId(null)
+      if (!e.ctrlKey && !e.metaKey) setDipilih(new Set())
+    }
   }
   /** Klik yang menyusul seret node tidak boleh membuka panel dsb. */
   const telanKlikSetelahSeret = (e: MouseEvent<HTMLDivElement>): void => {
@@ -885,6 +1002,59 @@ export default function Kanvas(): JSX.Element {
     e.stopPropagation()
   }
 
+  const kelola: KelolaKartu = useMemo(
+    () => ({
+      terpilihId,
+      dipilih,
+      edit,
+      onPilih: (id, tambah) => {
+        if (!tambah) {
+          setDipilih(new Set())
+          setTerpilihId(id)
+          return
+        }
+        // Ctrl+klik: pilih banyak. Chat yang sedang terbuka ikut dihitung lalu panelnya ditutup.
+        setDipilih((lama) => {
+          const baru = new Set(lama)
+          if (terpilihId !== null) baru.add(terpilihId)
+          if (baru.has(id)) baru.delete(id)
+          else baru.add(id)
+          return baru
+        })
+        setTerpilihId(null)
+        setChatLuar(null)
+      },
+      onMenu: (id, x, y) => {
+        setTerpilihId(id)
+        setMenu({ id, x, y })
+      },
+      onTambah: (indukId, jenis) => void tambahNode(indukId, jenis),
+      onFokus: (id) => masukGrup(id),
+      onBeres: (id) => void tandaiBeres([id]),
+      onHapus: (id) => {
+        setTerpilihId(id)
+        setDialog({ jenis: 'hapus', id })
+      },
+      onSimpanNama: (id, teks) => void simpanNama(id, teks),
+      onBatalNama: (id) => void batalNama(id),
+      folderHilang,
+      onFolder: (id) => {
+        setTerpilihId(id)
+        setDialog({ jenis: 'folder', id })
+      }
+    }),
+    [
+      terpilihId,
+      dipilih,
+      edit,
+      tambahNode,
+      simpanNama,
+      batalNama,
+      folderHilang,
+      tandaiBeres,
+      masukGrup
+    ]
+  )
   // Isi dunia tidak ikut dirender ulang saat kamera bergerak, hanya transform-nya.
   const isiDunia = useMemo(
     () =>
@@ -935,8 +1105,6 @@ export default function Kanvas(): JSX.Element {
     return nama.join(' › ')
   }
 
-  /** Chat yang sedang dibuka di panel kanan (klik kartu chat = buka). */
-  const [chatLuar, setChatLuar] = useState<Node | null>(null)
   /** Buka chat dari baris panel daftar; chat arsip tidak ada di pohon, jadi diambil dari DB (T-062). */
   const bukaChat = useCallback(
     async (nodeId: number): Promise<void> => {
@@ -1045,6 +1213,20 @@ export default function Kanvas(): JSX.Element {
               >
                 {isiDunia}
               </div>
+              {dipilih.size >= 2 && (
+                <KotakPilih
+                  kamera={kamera}
+                  kotak={[...dipilih].flatMap((id) => tata.kotak.get(id) ?? [])}
+                  jumlah={dipilih.size}
+                  adaGrup={[...dipilih].some((id) => kartuPerId.get(id)?.node.jenis === 'grup')}
+                  adaChatBisaBeres={[...dipilih].some(
+                    (id) =>
+                      kartuPerId.get(id)?.node.jenis === 'chat' &&
+                      sesiSemua.some((x) => x.node_id === id)
+                  )}
+                  onAksi={(a) => void aksiPilihan(a)}
+                />
+              )}
               <div className="kan-legend">
                 {URUTAN_LEGEND.map((s) => (
                   <span key={s}>
@@ -1100,7 +1282,6 @@ export default function Kanvas(): JSX.Element {
           node={nodeMenu}
           x={menu.x}
           y={menu.y}
-          bisaJadiChat={bolehJadiChat.has(nodeMenu.id)}
           folderSekarang={
             nodeSemua
               ? (() => {
@@ -1116,8 +1297,9 @@ export default function Kanvas(): JSX.Element {
       {dialog?.jenis === 'pindah' && nodeDialog && (
         <DialogPindah
           node={nodeDialog}
+          ids={dialog.ids}
           semua={nodeSemua ?? []}
-          onPindah={(tujuan) => void pindahkanNode(nodeDialog.id, tujuan)}
+          onPindah={(tujuan) => void pindahkanBanyak(dialog.ids ?? [nodeDialog.id], tujuan)}
           onTutup={() => setDialog(null)}
         />
       )}
@@ -1133,18 +1315,36 @@ export default function Kanvas(): JSX.Element {
             return f ? { path: f.path, nama: f.asalNama ?? '' } : null
           })()}
           hilang={!!nodeDialog.folder_kerja && folderHilang.has(nodeDialog.folder_kerja)}
-          onSimpan={(path) => void simpanFolder(nodeDialog.id, path)}
+          onSimpan={(path) => void simpanFolder(dialog.ids ?? [nodeDialog.id], path)}
           onTutup={() => setDialog(null)}
+          baru={
+            dialog.baru
+              ? {
+                  onSimpan: (nama, path) => void simpanNodeBaru(nodeDialog, nama, path),
+                  onBatal: () => void batalkanNodeBaru(nodeDialog.id)
+                }
+              : undefined
+          }
         />
       )}
       {dialog?.jenis === 'hapus' && nodeDialog && (
         <DialogHapus
           node={nodeDialog}
+          banyak={
+            dialog.ids && dialog.ids.length > 1
+              ? {
+                  jumlah: dialog.ids.length,
+                  chat: dialog.ids.reduce((j, id) => j + hitungIsiChat(nodeSemua ?? [], id), 0)
+                }
+              : undefined
+          }
           semua={nodeSemua ?? []}
-          onHapus={() => void hapusNode(nodeDialog.id)}
+          onHapus={() => void hapusBanyak(dialog.ids ?? [nodeDialog.id])}
           onArsipSaja={() => {
             setDialog(null)
-            void arsipkanNode(nodeDialog.id)
+            if (dialog.ids && dialog.ids.length > 1) {
+              void aksiPilihan('arsip')
+            } else void arsipkanNode(nodeDialog.id)
           }}
           onTutup={() => setDialog(null)}
         />

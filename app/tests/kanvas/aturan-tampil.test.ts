@@ -220,9 +220,9 @@ describe('grup dilipat (T-024)', () => {
     expect(hasil.anak[0].dilipat).toBe(false)
   })
 
-  it('grup dilipat berukuran 136 tinggi dan tidak punya garis ke anak', () => {
+  it('grup dilipat berukuran 160 tinggi (136 + baris aksi) dan tidak punya garis ke anak', () => {
     const { akar, grup } = pohonLipat(1)
-    expect(ukuranKartu(grup).h).toBe(136)
+    expect(ukuranKartu(grup).h).toBe(160)
     expect(ukuranKartu(grup).w).toBeGreaterThanOrEqual(250)
     const tata = susunTataLetak([akar])
     expect(tata.kotak.size).toBe(2)
