@@ -877,7 +877,7 @@ export default function Kanvas(): JSX.Element {
     const sasaran = e.target as HTMLElement
     if (
       sasaran.closest(
-        '.kan-legend, .kan-ctl, .kan-ikon, .kan-aksi-pilih, .kan-more, .kan-edit, .kan-mulai'
+        '.kan-legend, .kan-ctl, .kan-aksi-kartu, .kan-aksi-pilih, .kan-more, .kan-edit, .kan-mulai'
       )
     )
       return
@@ -972,7 +972,8 @@ export default function Kanvas(): JSX.Element {
     if (t.closest('.kan-legend, .kan-ctl, .kan-kosong-isi, .kan-aksi-pilih')) return
     const el = t.closest<HTMLElement>('.kan-node.kan-grup')
     if (el) {
-      if (t.closest('.kan-tog, .kan-chip-beres, .kan-ikon, .kan-more, .kan-mini, .kan-edit')) return
+      if (t.closest('.kan-tog, .kan-chip-beres, .kan-aksi-kartu, .kan-more, .kan-mini, .kan-edit'))
+        return
       const id = Number(el.dataset.nodeId)
       if (Number.isFinite(id)) void tambahNode(id, 'chat')
       return

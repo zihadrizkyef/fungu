@@ -149,6 +149,7 @@ const pilih = new Set();
 let fokusId = null;
 let edit = null, antreSimpan = null;
 
+const tengah = (t, n) => t.length <= n ? t : t.slice(0, Math.ceil((n - 1) / 2)) + '…' + t.slice(-Math.floor((n - 1) / 2));
 const dir = (n) => n.dir ?? (n.p ? dir(nodes.find(x => x.id === n.p)) : null);
 const nama = (p) => p ? p.split('\\').pop() : '';
 

@@ -173,6 +173,6 @@ describe('bangunPohon: pemakaian di kartu', () => {
     const chat = node({ nama: 'C', jenis: 'chat' })
     const kartu = bangunPohon([chat], [], new Map(), { [chat.id]: pakai(0.4, 10) })[0]
     expect(adaBarisInfo(kartu)).toBe(true)
-    expect(ukuranKartu(kartu).h).toBe(74 + 24)
+    expect(ukuranKartu(kartu).h).toBe(50 + 24)
   })
 })

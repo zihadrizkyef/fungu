@@ -120,12 +120,12 @@ describe('tinggi kartu dengan baris info', () => {
     const chat = node({ nama: 'Chat', jenis: 'chat' })
     const k = bangunPohon([chat], [], jenis)[0]
     expect(adaBarisInfo(k)).toBe(true)
-    expect(ukuranKartu(k)).toEqual({ w: 300, h: 98 })
+    expect(ukuranKartu(k)).toEqual({ w: 300, h: 74 })
   })
 
-  it('chat dengan folder lebih tinggi 24 px', () => {
+  it('chat tanpa ringkasan: 50 + baris bawah 24 px', () => {
     const chat = node({ nama: 'Chat', jenis: 'chat', folder_kerja: 'D:/kerja' })
-    expect(ukuranKartu(bangunPohon([chat], [], jenis)[0]).h).toBe(74 + 24)
+    expect(ukuranKartu(bangunPohon([chat], [], jenis)[0]).h).toBe(50 + 24)
   })
 
   it('grup dengan folder lebih tinggi 24 px, juga saat dilipat', () => {

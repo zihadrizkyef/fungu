@@ -620,7 +620,7 @@
 }
 
 /* Ikon aksi di baris bawah kartu (T-090, opsi B): selalu terlihat tapi redup, menguat saat hover. */
-.kan-ikon {
+.kan-aksi-kartu {
   display: flex;
   margin-left: auto;
   flex: none;
@@ -628,20 +628,21 @@
   transition: opacity 0.15s;
 }
 
-.kan-node:hover .kan-ikon,
-.kan-node.terpilih .kan-ikon,
-.kan-ikon:focus-within {
+.kan-node:hover .kan-aksi-kartu,
+.kan-node.terpilih .kan-aksi-kartu,
+.kan-aksi-kartu:focus-within {
   opacity: 1;
 }
 
-.kan-node.mengedit .kan-ikon {
+.kan-node.mengedit .kan-aksi-kartu {
   display: none;
 }
 
 .kan-ib {
   position: relative;
+  flex: none;
   width: 26px;
-  height: 22px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 7px;
@@ -1059,9 +1060,9 @@
   min-width: 0;
   max-width: 100%;
   padding: 1px 8px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 99px;
-  background: var(--panel2);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--soft);
   font: inherit;
   font-size: 11px;
@@ -1077,25 +1078,17 @@
 }
 
 .kan-mini:hover {
-  border-color: var(--soft);
-}
-
-.kan-mini.warisan {
-  border-style: dashed;
-  font-style: italic;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .kan-mini.kosong {
-  border-color: color-mix(in srgb, var(--ask) 55%, transparent);
-  background: color-mix(in srgb, var(--ask) 12%, transparent);
+  background: color-mix(in srgb, var(--ask) 14%, transparent);
   color: var(--ask);
 }
 
 .kan-mini.hilang {
-  border-color: color-mix(in srgb, var(--err) 55%, transparent);
-  background: color-mix(in srgb, var(--err) 12%, transparent);
+  background: color-mix(in srgb, var(--err) 14%, transparent);
   color: var(--err);
-  font-style: normal;
 }
 
 .kan-menu .catatan {
@@ -1379,6 +1372,7 @@
 .kan-info button.kan-mini {
   flex: 0 1 auto;
   min-width: 40px;
+  height: 20px;
 }
 
 /* Popup node baru (T-090): satu garis per elemen, fokus hanya mengganti warna garis. */

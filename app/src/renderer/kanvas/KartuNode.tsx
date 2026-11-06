@@ -218,7 +218,7 @@ function IkonAksi({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JSX
     </button>
   )
   return (
-    <div className="kan-ikon">
+    <div className="kan-aksi-kartu">
       {kartu.node.jenis === 'grup' ? (
         <>
           {tombol('chat', 'Bikin chat', () => kelola.onTambah(id, 'chat'))}
@@ -228,9 +228,7 @@ function IkonAksi({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JSX
         </>
       ) : (
         <>
-          {kartu.status !== null &&
-            kartu.status !== 'beres' &&
-            tombol('beres', 'Tandai beres', () => kelola.onBeres(id))}
+          {tombol('beres', 'Tandai beres', () => kelola.onBeres(id))}
           {tombol('hapus', 'Hapus…', () => kelola.onHapus(id), true)}
         </>
       )}
@@ -344,7 +342,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
           {!mengedit && <span className="kan-pill">{LABEL_STATUS[status]}</span>}
           {tombolLebih}
         </div>
-        <div className="kan-akhir-chat">{kartu.ringkasan ?? 'Belum ada pesan.'}</div>
+        {kartu.ringkasan && <div className="kan-akhir-chat">{kartu.ringkasan}</div>}
         <BarisInfo kartu={kartu} kelola={kelola} />
         {!mengedit && <Tooltip kartu={kartu} />}
       </div>

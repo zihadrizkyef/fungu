@@ -48,7 +48,8 @@ export function ukuranKartu(kartu: Kartu): Ukuran {
 
 function ukuranDasar(kartu: Kartu): Ukuran {
   if (kartu.lainnya !== null) return { w: 270, h: 44 }
-  if (kartu.node.jenis === 'chat') return { w: 270, h: 74 }
+  // Tanpa baris ringkasan pesan terakhir, kartu chat lebih pendek (baris bawah ditambah di `ukuranKartu`).
+  if (kartu.node.jenis === 'chat') return { w: 270, h: kartu.ringkasan ? 74 : 50 }
   // Chip `✓ N` butuh ruang ekstra di kartu grup.
   const ruangChip = kartu.beres ? 50 : 0
   const lebar = Math.max(200, 170 + kartu.node.nama.length * 8.5 + ruangChip)
