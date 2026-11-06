@@ -1352,11 +1352,11 @@
 .chat-berkas-baris {
   color: var(--soft);
 }
-/* Path di luar folder kerja chat: ditandai merah, kliknya ditolak. */
+/* Path di luar folder kerja chat: putus-putus netral (bukan galat), kliknya ditolak. */
 .chat-berkas.luar .chat-berkas-chip {
   border-style: dashed;
-  border-color: var(--err);
-  color: var(--err);
+  border-color: var(--faint);
+  color: var(--soft);
 }
 .chat-berkas-ubah {
   padding: 0 3px;
@@ -1452,4 +1452,40 @@
   .chat-berkas-chip {
     transition: none;
   }
+}
+
+/* Kartu gambar di luar folder kerja (T-087, opsi C): netral, bukan galat. */
+.chat-kartu-luar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--kode);
+  line-height: 1.35;
+}
+.chat-kartu-luar-ikon {
+  font-size: 22px;
+}
+.chat-kartu-luar-isi {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.chat-kartu-luar-isi b {
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.chat-kartu-luar-petunjuk {
+  color: var(--faint);
+}
+.chat-kartu-luar-galat {
+  color: var(--err);
 }

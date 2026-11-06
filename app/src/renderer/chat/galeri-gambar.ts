@@ -361,7 +361,7 @@ function teksSimpul(n: Element): string {
 }
 
 /** Nama berkas terakhir dari sebuah path (pemisah `/` atau `\`). */
-function namaDariJalur(jalur: string): string {
+export function namaDariJalur(jalur: string): string {
   const bagian = jalur.split(/[\\/]/)
   return bagian[bagian.length - 1] ?? jalur
 }
@@ -402,4 +402,65 @@ export function gambarDariJalurDalamBlok(
   }
   lihat(node)
   return hasil
+}
+
+/** Path gambar lengkap (drive Windows atau `/…`)? Relatif tidak pernah dianggap di luar folder. */
+function jalurLengkap(jalur: string): boolean {
+  return DRIVE.test(jalur) || jalur.startsWith('/') || jalur.startsWith('\\')
+}
+
+/**
+ * Path gambar lengkap yang disebut di paragraf (tautan atau kode sebaris) tetapi berada
+ * **di luar** folder kerja chat, mis. scratchpad agent (T-087). Hanya kandidat: UI memeriksa
+ * dulu apakah berkasnya ada, lalu menawarkan kartu "Izinkan" (bukan menampilkannya langsung).
+ */
+export function jalurGambarDiLuarFolder(
+  node: Element,
+  folderKerja: string | null | undefined
+): string[] {
+  const hasil: string[] = []
+  const lihat = (n: Element): void => {
+    for (const c of n.children) {
+      if (c.type !== 'element') continue
+      if (c.tagName === 'img' || c.tagName === 'pre') continue
+      let calon: string | null = null
+      if (c.tagName === 'code') {
+        calon = bacaTautanBerkas(teksSimpul(c), { ketat: true })?.path ?? null
+      } else if (c.tagName === 'a') {
+        calon = bacaTautanBerkas(propertiTeks(c.properties?.['href']))?.path ?? null
+      }
+      if (calon !== null) {
+        const luar =
+          ekstensiGambarDariJalur(calon) !== null &&
+          jalurLengkap(calon) &&
+          (!folderKerja || !diDalamFolderChat(folderKerja, calon))
+        const dobel = hasil.some((h) => h.toLowerCase() === calon.toLowerCase())
+        if (luar && !dobel) hasil.push(calon)
+        if (hasil.length >= BATAS_GAMBAR_JALUR) return
+        continue
+      }
+      lihat(c)
+      if (hasil.length >= BATAS_GAMBAR_JALUR) return
+    }
+  }
+  lihat(node)
+  return hasil
+}
+
+/** Gambar di luar folder kerja yang sudah diizinkan user lewat kartu (T-087). */
+export function gambarLuarDiizinkan(jalur: string): GambarJawaban {
+  return {
+    sumber: jalur,
+    tampil: urlDariJalur(jalur),
+    jenis: 'berkas',
+    alt: namaDariJalur(jalur),
+    judul: null,
+    alasan: null
+  }
+}
+
+/** Folder tempat sebuah path berada (untuk keterangan kartu). */
+export function folderDariJalur(jalur: string): string {
+  const i = Math.max(jalur.lastIndexOf('/'), jalur.lastIndexOf('\\'))
+  return i <= 0 ? '' : jalur.slice(0, i)
 }

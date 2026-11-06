@@ -29,6 +29,14 @@ const TOKEN_AMAN = /^[^\s"'`$;&|<>()^*?%!~]+$/
 export interface DepBerkas {
   statFn?: (p: string) => { isFile(): boolean } | null
   realpathFn?: (p: string) => string | null
+  /** Path nyata di luar folder kerja yang sudah diizinkan user (kunci dari `kunciJalur`). */
+  izin?: ReadonlySet<string>
+}
+
+/** Kunci perbandingan path izin: `/` dan, di Windows, huruf kecil. */
+export function kunciJalur(jalur: string): string {
+  const seragam = jalur.replace(/\\/g, '/')
+  return process.platform === 'win32' ? seragam.toLowerCase() : seragam
 }
 
 const statAsli = (p: string): { isFile(): boolean } | null => {
@@ -136,6 +144,16 @@ export function selesaikanBerkas(
   baris: number | null = null,
   dep: DepBerkas = {}
 ): { path: string; baris: number | null } {
+  // Berkas di luar folder yang sudah diizinkan user lewat kartu "Izinkan" (T-087): hanya
+  // path absolut yang persis sama (setelah symlink diselesaikan).
+  if (dep.izin !== undefined && dep.izin.size > 0 && path.isAbsolute(jalur.trim())) {
+    const luar = path.resolve(jalur.trim())
+    const nyata = (dep.realpathFn ?? realpathAsli)(luar)
+    const stat = (dep.statFn ?? statAsli)(luar)
+    if (nyata !== null && stat?.isFile() && dep.izin.has(kunciJalur(nyata))) {
+      return { path: nyata, baris }
+    }
+  }
   if (!folderKerja) {
     throw new BerkasError(
       'folder',

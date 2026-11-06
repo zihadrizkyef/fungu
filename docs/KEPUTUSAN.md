@@ -345,3 +345,11 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Masalah:** dropdown hanya punya alias `opus/sonnet/haiku` tanpa versi, dan aturan "Haiku tidak punya effort" sudah salah untuk Haiku 5.5. Menulis daftar versi di kode akan basi setiap ada model baru.
 - **Keputusan:** main menanyakan daftar ke binary `claude` milik user lewat permintaan kontrol `initialize` (mode `-p --input-format stream-json`). Balasannya memuat `models` dengan `value`, `displayName`, dan `supportedEffortLevels`: data yang sama dengan `/model`. `/model` sendiri pemilih interaktif, jadi tidak dipanggil.
 - **Aturan:** hasil di-cache selama aplikasi hidup (gagal tidak di-cache). Level effort per model mengikuti CLI (mis. Haiku 4.5 tanpa effort, Opus 4.6 tanpa `xhigh`). Kalau CLI tidak menjawab (30 dtk), UI memakai 4 alias lama dan 5 level effort. Sesuai K-03, tidak ada token/login yang disentuh.
+
+<a id="k-39"></a>
+## K-39 · Gambar di luar folder kerja: kartu "Izinkan" per berkas (T-087)
+
+- **Masalah:** agent sering menyimpan gambar di scratchpad (di luar folder kerja). Aturan K-37 menolaknya, dan chip merah putus-putus terasa seperti galat.
+- **Keputusan:** opsi C dari mockup `design/acuan/Fungu Gambar Aksi dan Scratchpad.html`. Path gambar lengkap di luar folder kerja yang **ada di disk** tampil sebagai kartu netral dengan tombol **Izinkan**. Tanpa klik user, gambar tidak pernah dimuat ke tampilan.
+- **Penegakan di main:** kanal `berkas:izinkan` (`node_id`, `path`) hanya menerima path absolut, berkas ada, berekstensi gambar, di bawah 32 MB. Yang dicatat path nyata (symlink diselesaikan) di memori main per chat (`main/ipc/izin-luar.ts`), jadi teks jawaban agent tidak bisa memberi izin sendiri. `selesaikanBerkas` dan `siapkanGambar` menerima himpunan izin itu untuk `berkas:buka` dan `berkas:unduh-gambar`. Izin hanya untuk berkas itu (bukan foldernya) dan hilang saat Fungu ditutup.
+- **Tampilan:** chip path di luar folder kerja jadi putus-putus netral (bukan merah). Setelah diizinkan, gambar tampil seperti gambar biasa dengan ikon Unduh/Explorer (T-086).
