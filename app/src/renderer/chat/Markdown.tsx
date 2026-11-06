@@ -1,5 +1,5 @@
 import { createContext, isValidElement, useContext, useEffect, useRef, useState } from 'react'
-import type { JSX, ReactNode } from 'react'
+import type { JSX, PointerEvent as PeristiwaPointer, ReactNode } from 'react'
 import type { Element } from 'hast'
 import type { Components } from 'react-markdown'
 import ReactMarkdown from 'react-markdown'
@@ -10,6 +10,25 @@ import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
 import { bacaTautanBerkas } from '@shared/berkas'
 import type { InfoBerkasChat } from './berkas-chat'
+import { pesanGalatBerkas } from './berkas-chat'
+import type { GambarJawaban } from './galeri-gambar'
+import {
+  AMBANG_RODA,
+  ZOOM_MAKS,
+  ZOOM_MIN,
+  batasiZoom,
+  gambarDalamBlok,
+  gambarDariNode,
+  gambarDariSumber,
+  indeksBerikut,
+  keteranganGambar,
+  labelGaleri,
+  namaBerkasGambar,
+  persenZoom,
+  rapatkanGambarBerurutan,
+  zoomBerikut,
+  zoomDariRoda
+} from './galeri-gambar'
 import { TautanBerkas } from './TautanBerkas'
 import { rapikanMathBlok, rapikanSetengahJadi } from './markdown-rapi'
 import { bacaTabel, csvDariTabel, markdownDariTabel, namaBerkasCsv } from './tabel-rapi'
@@ -271,6 +290,442 @@ function Tabel({
   )
 }
 
+/* ------------------------------------------------------------------------- *
+ * Gambar di jawaban agent (T-081)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Kotak pengganti saat gambar tidak bisa dimuat. Sejak sekarang CSP `img-src 'self' data:`,
+ * jadi gambar `https://…` memang tidak tampil — kotak ini menjelaskan alasannya, bukan
+ * diam-diam kosong (K-37).
+ */
+function KotakGambar({ gambar }: { gambar: GambarJawaban }): JSX.Element {
+  const ket = keteranganGambar(gambar)
+  return (
+    <div className="chat-gambar-blok">
+      <span className="chat-gambar-blok-tanda" aria-hidden="true">
+        🖼
+      </span>
+      <span className="chat-gambar-blok-isi">
+        <b>Gambar tidak bisa dimuat.</b>{' '}
+        {gambar.alasan ?? 'Berkasnya tidak terbaca (mungkin sudah dipindah atau diblokir).'}
+        {ket !== '' && <span className="chat-gambar-blok-ket"> — {ket}</span>}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Pratinjau gambar: dialog di dalam panel chat, pola yang sama dengan `PratinjauTabel`.
+ * Zoom lewat tombol −/＋ dan roda mouse, geser dengan drag saat sudah diperbesar,
+ * tombol unduh (kanal `berkas:unduh-gambar`, tanpa `fetch` di renderer), dan `n / N`
+ * untuk pindah gambar di galeri. Esc dan klik latar menutup.
+ */
+function PratinjauGambar({
+  daftar,
+  awal,
+  onTutup
+}: {
+  daftar: GambarJawaban[]
+  awal: number
+  onTutup: () => void
+}): JSX.Element {
+  const [indeks, setIndeks] = useState(() =>
+    Math.min(Math.max(0, awal), Math.max(0, daftar.length - 1))
+  )
+  const [zoom, setZoom] = useState(1)
+  const [geser, setGeser] = useState({ x: 0, y: 0 })
+  const [menyeret, setMenyeret] = useState(false)
+  /** Animasi transform dimatikan sebentar saat roda/drag, supaya mengikuti mouse (K-09). */
+  const [diam, setDiam] = useState(false)
+  const [sibuk, setSibuk] = useState(false)
+  const [catatan, setCatatan] = useState<string | null>(null)
+  const [galat, setGalat] = useState<string | null>(null)
+  const tutup = useRef<HTMLButtonElement | null>(null)
+  const panggung = useRef<HTMLDivElement | null>(null)
+  const gambarEl = useRef<HTMLImageElement | null>(null)
+  /** Ukuran gambar saat zoom 1; `offsetWidth` tidak ikut terpengaruh `transform: scale`. */
+  const dasar = useRef({ w: 0, h: 0 })
+  const seret = useRef<{ x: number; y: number; gx: number; gy: number } | null>(null)
+  const sisaRoda = useRef(0)
+  const jamDiam = useRef<number | null>(null)
+  const zoomRef = useRef(1)
+
+  const berkas = useContext(KonteksBerkas)
+  const gambar = daftar[indeks]
+  const banyak = daftar.length > 1
+  const ket = gambar === undefined ? '' : keteranganGambar(gambar)
+
+  /** Tahan geseran supaya gambar tidak bisa ditarik keluar dari panggung. */
+  const batasiGeser = (x: number, y: number, z: number): { x: number; y: number } => {
+    const p = panggung.current
+    const d = dasar.current
+    if (p === null || d.w === 0) return { x: 0, y: 0 }
+    const bx = Math.max(0, (d.w * z - p.clientWidth) / 2)
+    const by = Math.max(0, (d.h * z - p.clientHeight) / 2)
+    return { x: Math.min(bx, Math.max(-bx, x)), y: Math.min(by, Math.max(-by, y)) }
+  }
+
+  const ubahZoom = (nilai: number): void => {
+    const z = batasiZoom(nilai)
+    zoomRef.current = z
+    setZoom(z)
+    setGeser((s) => batasiGeser(s.x, s.y, z))
+  }
+
+  const kehendakiDiam = (): void => {
+    setDiam(true)
+    if (jamDiam.current !== null) window.clearTimeout(jamDiam.current)
+    jamDiam.current = window.setTimeout(() => setDiam(false), 200)
+  }
+
+  /** Ukuran gambar pada zoom 1 berubah setelah gambar selesai dimuat atau panel diubah. */
+  const ukur = (): void => {
+    const g = gambarEl.current
+    if (g === null) return
+    dasar.current = { w: g.offsetWidth, h: g.offsetHeight }
+    setGeser((s) => batasiGeser(s.x, s.y, zoomRef.current))
+  }
+
+  const pindah = (arah: 1 | -1): void => {
+    setIndeks((i) => indeksBerikut(i, daftar.length, arah))
+    dasar.current = { w: 0, h: 0 }
+    setGeser({ x: 0, y: 0 })
+    setCatatan(null)
+    setGalat(null)
+  }
+
+  const unduh = (): void => {
+    if (gambar === undefined || berkas === undefined) return
+    setSibuk(true)
+    setGalat(null)
+    setCatatan(null)
+    void window.fungu.berkas
+      .unduhGambar({
+        node_id: berkas.nodeId,
+        sumber: gambar.sumber,
+        nama: namaBerkasGambar(gambar, new Date(), banyak ? indeks + 1 : 1)
+      })
+      .then((hasil) => {
+        if (hasil.cara === 'tersimpan') setCatatan('✓ Tersimpan')
+        else if (hasil.cara === 'gagal') setGalat(hasil.pesan)
+      })
+      .catch((err: unknown) => setGalat(pesanGalatBerkas(err)))
+      .finally(() => setSibuk(false))
+  }
+
+  useEffect(() => {
+    tutup.current?.focus({ preventScroll: true })
+    // Fase capture, sama seperti pratinjau tabel: Esc hanya menutup dialog ini, panel
+    // chat di belakangnya tidak ikut tertutup.
+    const saatKunci = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      onTutup()
+    }
+    window.addEventListener('keydown', saatKunci, true)
+    return () => window.removeEventListener('keydown', saatKunci, true)
+  }, [onTutup])
+
+  // Roda mouse: `onWheel` React dipasang pasif, jadi `preventDefault` harus lewat
+  // pendengar sendiri. Delta kecil dari trackpad diakumulasi supaya tidak melompat.
+  useEffect(() => {
+    const p = panggung.current
+    if (p === null) return
+    const saatRoda = (e: WheelEvent): void => {
+      e.preventDefault()
+      sisaRoda.current += e.deltaY
+      if (Math.abs(sisaRoda.current) < AMBANG_RODA) return
+      const nilai = sisaRoda.current
+      sisaRoda.current = 0
+      kehendakiDiam()
+      ubahZoom(zoomDariRoda(zoomRef.current, nilai))
+    }
+    p.addEventListener('wheel', saatRoda, { passive: false })
+    return () => p.removeEventListener('wheel', saatRoda)
+    // Sekali pasang: semua nilainya dibaca dari ref/state fungsional.
+  }, [])
+
+  // Panel chat bisa ditarik lebarnya: ukur ulang dan rapikan geseran.
+  useEffect(() => {
+    const p = panggung.current
+    if (p === null || typeof ResizeObserver === 'undefined') return
+    const pengamat = new ResizeObserver(() => ukur())
+    pengamat.observe(p)
+    return () => pengamat.disconnect()
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (jamDiam.current !== null) window.clearTimeout(jamDiam.current)
+    },
+    []
+  )
+
+  const mulaiSeret = (e: PeristiwaPointer<HTMLDivElement>): void => {
+    if (e.button !== 0 || zoomRef.current <= ZOOM_MIN) return
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    seret.current = { x: e.clientX, y: e.clientY, gx: geser.x, gy: geser.y }
+    setMenyeret(true)
+  }
+
+  const lanjutSeret = (e: PeristiwaPointer<HTMLDivElement>): void => {
+    const s = seret.current
+    if (s === null) return
+    setGeser(batasiGeser(s.gx + (e.clientX - s.x), s.gy + (e.clientY - s.y), zoomRef.current))
+  }
+
+  const akhirSeret = (e: PeristiwaPointer<HTMLDivElement>): void => {
+    if (seret.current === null) return
+    seret.current = null
+    setMenyeret(false)
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+  }
+
+  if (gambar === undefined) return <></>
+
+  return (
+    <div
+      className="chat-md-pratinjau"
+      role="dialog"
+      aria-label={banyak ? `Pratinjau gambar ${indeks + 1} dari ${daftar.length}` : 'Pratinjau gambar'}
+      onPointerDown={(e) => e.target === e.currentTarget && onTutup()}
+    >
+      <div className="chat-md-pratinjau-kotak">
+        <div className="chat-md-pratinjau-atas">
+          <b>Gambar</b>
+          {ket !== '' && <span className="chat-md-gambar-ket">{ket}</span>}
+          <span className="chat-md-gambar-jarak" />
+          {banyak && (
+            <>
+              <button
+                type="button"
+                className="chat-md-tombol"
+                title="Gambar sebelumnya"
+                aria-label="Gambar sebelumnya"
+                onClick={() => pindah(-1)}
+              >
+                ‹
+              </button>
+              <span className="chat-md-gambar-hitung">
+                {indeks + 1} / {daftar.length}
+              </span>
+              <button
+                type="button"
+                className="chat-md-tombol"
+                title="Gambar berikutnya"
+                aria-label="Gambar berikutnya"
+                onClick={() => pindah(1)}
+              >
+                ›
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className="chat-md-tombol"
+            title="Perkecil"
+            aria-label="Perkecil"
+            disabled={zoom <= ZOOM_MIN}
+            onClick={() => ubahZoom(zoomBerikut(zoom, -1))}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            className="chat-md-tombol chat-md-gambar-zoom"
+            title="Kembalikan ke pas layar"
+            onClick={() => ubahZoom(ZOOM_MIN)}
+          >
+            {persenZoom(zoom)}
+          </button>
+          <button
+            type="button"
+            className="chat-md-tombol"
+            title="Perbesar"
+            aria-label="Perbesar"
+            disabled={zoom >= ZOOM_MAKS}
+            onClick={() => ubahZoom(zoomBerikut(zoom, 1))}
+          >
+            ＋
+          </button>
+          <button
+            type="button"
+            className="chat-md-tombol"
+            title="Simpan gambar ke komputer"
+            disabled={sibuk || berkas === undefined}
+            onClick={unduh}
+          >
+            {sibuk ? 'Menyimpan…' : (catatan ?? 'Unduh')}
+          </button>
+          <button
+            type="button"
+            ref={tutup}
+            className="chat-md-tombol"
+            onClick={onTutup}
+            title="Tutup pratinjau"
+          >
+            ✕ Tutup
+          </button>
+        </div>
+        {galat !== null && <div className="chat-gambar-galat">⚠️ {galat}</div>}
+        <div
+          ref={panggung}
+          className={`chat-md-gambar-panggung${zoom > ZOOM_MIN ? ' bisa-geser' : ''}${
+            menyeret ? ' seret' : ''
+          }${diam ? ' diam' : ''}`}
+          onPointerDown={mulaiSeret}
+          onPointerMove={lanjutSeret}
+          onPointerUp={akhirSeret}
+          onPointerCancel={akhirSeret}
+          onPointerLeave={akhirSeret}
+        >
+          <img
+            ref={gambarEl}
+            src={gambar.tampil ?? gambar.sumber}
+            alt={gambar.alt}
+            draggable={false}
+            onLoad={ukur}
+            style={{ transform: `translate(${geser.x}px, ${geser.y}px) scale(${zoom})` }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Satu gambar berdiri sendiri: tampil biasa, tapi bisa diklik untuk pratinjau besar. */
+function GambarSatu({ gambar }: { gambar: GambarJawaban }): JSX.Element {
+  const [buka, setBuka] = useState(false)
+  const [gagal, setGagal] = useState(false)
+  const ket = keteranganGambar(gambar)
+
+  if (gambar.tampil === null || gagal) return <KotakGambar gambar={gambar} />
+
+  return (
+    <>
+      <button
+        type="button"
+        className="chat-gambar-satu"
+        title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
+        aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
+        onClick={() => setBuka(true)}
+      >
+        <img
+          src={gambar.tampil}
+          alt={gambar.alt}
+          loading="lazy"
+          draggable={false}
+          onError={() => setGagal(true)}
+        />
+      </button>
+      {ket !== '' && <div className="chat-gambar-ket">{ket}</div>}
+      {buka && <PratinjauGambar daftar={[gambar]} awal={0} onTutup={() => setBuka(false)} />}
+    </>
+  )
+}
+
+/** Satu ubin galeri; klik = buka pratinjau pada gambar itu. */
+function UbinGambar({ gambar, onBuka }: { gambar: GambarJawaban; onBuka: () => void }): JSX.Element {
+  const [gagal, setGagal] = useState(false)
+  const ket = keteranganGambar(gambar)
+
+  if (gambar.tampil === null || gagal) {
+    return (
+      <div className="chat-galeri-ubin gagal" title={gambar.alasan ?? ket}>
+        <span className="chat-galeri-ubin-tanda" aria-hidden="true">
+          🖼
+        </span>
+        <span className="chat-galeri-ubin-teks">Tidak bisa dimuat</span>
+      </div>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      className="chat-galeri-ubin"
+      title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
+      aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
+      onClick={onBuka}
+    >
+      <img
+        src={gambar.tampil}
+        alt={gambar.alt}
+        loading="lazy"
+        draggable={false}
+        onError={() => setGagal(true)}
+      />
+    </button>
+  )
+}
+
+/**
+ * Dua gambar berurutan atau lebih dalam satu balon → satu galeri (grid). Klik ubin
+ * membuka pratinjau yang sama dengan gambar tunggal, jadi tidak ada dua cara melihat.
+ */
+function GaleriGambar({ daftar }: { daftar: GambarJawaban[] }): JSX.Element {
+  const [buka, setBuka] = useState<number | null>(null)
+
+  return (
+    <>
+      <div className="chat-galeri">
+        <div className="chat-galeri-atas">
+          <span className="chat-galeri-label">{labelGaleri(daftar.length)}</span>
+          <span className="chat-galeri-petunjuk">klik untuk memperbesar</span>
+        </div>
+        <div className="chat-galeri-isi">
+          {daftar.map((g, i) => (
+            <UbinGambar key={i} gambar={g} onBuka={() => setBuka(i)} />
+          ))}
+        </div>
+      </div>
+      {buka !== null && (
+        <PratinjauGambar daftar={daftar} awal={buka} onTutup={() => setBuka(null)} />
+      )}
+    </>
+  )
+}
+
+/**
+ * Paragraf: kalau isinya hanya gambar (boleh dipisah spasi/`<br>`), digambar sebagai
+ * gambar tunggal atau galeri. Paragraf bercampur teks tetap paragraf biasa supaya
+ * kalimatnya tidak hilang.
+ */
+function Paragraf({ node, children }: { node?: Element; children?: ReactNode }): JSX.Element {
+  const berkas = useContext(KonteksBerkas)
+  const gambar = node === undefined ? null : gambarDalamBlok(node, berkas?.folderKerja)
+  if (gambar === null) return <p>{children}</p>
+  const pertama = gambar[0]
+  if (pertama === undefined) return <p>{children}</p>
+  if (gambar.length === 1) return <GambarSatu gambar={pertama} />
+  return <GaleriGambar daftar={gambar} />
+}
+
+/** Gambar di dalam teks bercampur (mis. di dalam butir daftar): tetap bisa diklik. */
+function Gambar({
+  node,
+  src,
+  alt,
+  title
+}: {
+  node?: Element
+  src?: string
+  alt?: string
+  title?: string
+}): JSX.Element {
+  const berkas = useContext(KonteksBerkas)
+  const gambar =
+    node !== undefined
+      ? gambarDariNode(node, berkas?.folderKerja)
+      : gambarDariSumber(src ?? '', alt ?? '', title ?? '', berkas?.folderKerja)
+  if (gambar === null) return <></>
+  return <GambarSatu gambar={gambar} />
+}
+
 /**
  * Tautan di jawaban: path berkas jadi chip yang bisa diklik (T-082), tautan lain tetap
  * dibuka browser lewat `target="_blank"` (`setWindowOpenHandler` di main).
@@ -284,6 +739,9 @@ function TautanA({ href, children }: { href?: string; children?: ReactNode }): J
         {children}
       </TautanBerkas>
     )
+  // `[![gambar](a.png)](https://…)`: gambarnya sendiri yang bisa diklik, jangan ditumpuk
+  // dalam tautan — tombol di dalam `<a>` bukan susunan yang sah.
+  if (isValidElement(children) && children.type === Gambar) return <>{children}</>
   return (
     <a href={href} target="_blank" rel="noreferrer">
       {children}
@@ -314,7 +772,9 @@ function Kode({ className, children }: { className?: string; children?: ReactNod
  *   jadi klik tautan tidak mengalihkan jendela aplikasi; path berkas jadi chip (T-082);
  * - blok kode diberi label bahasa, tombol bungkus baris, dan tombol salin;
  * - tabel dapat kepala bertombol (salin Markdown, unduh CSV, pratinjau besar) dan
- *   bisa digeser dua arah dengan kepala tabel yang lengket.
+ *   bisa digeser dua arah dengan kepala tabel yang lengket;
+ * - gambar bisa diklik untuk pratinjau; paragraf yang isinya hanya gambar berurutan
+ *   jadi satu galeri (T-081).
  *
  * Sisanya diatur lewat CSS `.chat-md …` di `chat.css`. HTML mentah tidak dirender
  * (tanpa `rehype-raw`), jadi jawaban agent tidak bisa menyisipkan elemen ke panel.
@@ -323,7 +783,11 @@ const BAGIAN: Components = {
   a: TautanA,
   code: Kode,
   pre: ({ children }) => <BlokKode>{children}</BlokKode>,
-  table: ({ node, children }) => <Tabel node={node}>{children}</Tabel>
+  table: ({ node, children }) => <Tabel node={node}>{children}</Tabel>,
+  p: ({ node, children }) => <Paragraf node={node}>{children}</Paragraf>,
+  img: ({ node, src, alt, title }) => (
+    <Gambar node={node} src={src} alt={alt} title={title} />
+  )
 }
 
 /**
@@ -342,10 +806,12 @@ export function IsiMarkdown({
 }: {
   teks: string
   hidup?: boolean
-  /** Chat pemilik balon: path di luar folder kerjanya ditandai dan ditolak (T-082). */
+  /** Chat pemilik balon: folder kerjanya membatasi gambar & tautan berkas (T-081, T-082). */
   berkas?: InfoBerkasChat
 }): JSX.Element {
-  const isi = rapikanMathBlok(teks)
+  // Gambar yang dipisah baris kosong tetap terasa "berurutan" bagi pembaca, jadi
+  // barisnya dirapatkan dulu supaya jadi satu galeri (T-081).
+  const isi = rapatkanGambarBerurutan(rapikanMathBlok(teks))
   return (
     <KonteksBerkas.Provider value={berkas}>
       <div className="chat-md">

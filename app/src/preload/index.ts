@@ -48,7 +48,8 @@ const api: ApiFungu = {
   },
 
   berkas: {
-    buka: (minta) => ipcRenderer.invoke(KANAL.berkasBuka, minta)
+    buka: (minta) => ipcRenderer.invoke(KANAL.berkasBuka, minta),
+    unduhGambar: (minta) => ipcRenderer.invoke(KANAL.berkasUnduhGambar, minta)
   },
 
   event: {

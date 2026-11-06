@@ -434,6 +434,218 @@
   margin: 0;
 }
 
+/* Gambar di jawaban AI (T-081): gambar tunggal yang bisa diklik, galeri untuk gambar
+   berurutan, kotak penjelasan kalau sumbernya diblokir, dan pratinjau dengan zoom. */
+.chat-gambar-satu {
+  display: block;
+  /* Bingkai mengikuti lebar gambarnya, bukan selebar balon, lalu dipusatkan: gambar
+     pendek tidak menyisakan bingkai kosong panjang di kanan. */
+  width: fit-content;
+  max-width: 100%;
+  margin: 9px auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--kode);
+  overflow: hidden;
+  line-height: 0;
+  cursor: zoom-in;
+  transition: border-color var(--dur) var(--ease);
+}
+.chat-gambar-satu img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 360px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+.chat-gambar-satu:hover,
+.chat-gambar-satu:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.chat-gambar-ket {
+  margin: -3px 2px 9px;
+  font-size: 11.5px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+/* Sumber yang tidak bisa dimuat (mis. gambar `https://…` yang diblokir CSP, K-37). */
+.chat-gambar-blok {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 9px 0;
+  padding: 9px 11px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--kode);
+  font-size: 12px;
+  color: var(--soft);
+}
+.chat-gambar-blok-tanda {
+  font-size: 14px;
+  line-height: 1.25;
+  opacity: 0.7;
+}
+.chat-gambar-blok-isi {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chat-gambar-blok-ket {
+  color: var(--faint);
+}
+/* Galeri gambar berurutan: satu bingkai berkepala, isinya grid ubin. */
+.chat-galeri {
+  margin: 9px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+.chat-galeri-atas {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 6px 4px 11px;
+  border-bottom: 1px solid var(--line);
+}
+.chat-galeri-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 11px/1.4 var(--font-mono);
+  color: var(--soft);
+}
+.chat-galeri-petunjuk {
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.chat-galeri-isi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 6px;
+  padding: 8px;
+}
+.chat-galeri-ubin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--kode);
+  overflow: hidden;
+  cursor: zoom-in;
+  transition:
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+.chat-galeri-ubin img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chat-galeri-ubin:hover,
+.chat-galeri-ubin:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  outline: none;
+}
+.chat-galeri-ubin.gagal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  color: var(--soft);
+  cursor: default;
+}
+.chat-galeri-ubin-tanda {
+  font-size: 15px;
+  opacity: 0.7;
+}
+.chat-galeri-ubin-teks {
+  font-size: 10.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+/* Kepala pratinjau gambar: keterangan (kalau ada), penghitung, zoom, unduh. */
+.chat-md-gambar-ket {
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--soft);
+}
+.chat-md-gambar-jarak {
+  flex: 1;
+}
+.chat-md-gambar-hitung {
+  font: 11px/1.4 var(--font-mono);
+  color: var(--soft);
+  white-space: nowrap;
+}
+.chat-md-gambar-zoom {
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+}
+.chat-md-tombol:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.chat-md-tombol:disabled:hover {
+  background: none;
+  color: var(--soft);
+}
+.chat-md-gambar-galat {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--err);
+}
+/* Panggung gambar: gambar dipas di tengah (zoom 1), drag menggeser saat diperbesar. */
+.chat-md-gambar-panggung {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
+  background: var(--kode);
+  touch-action: none;
+}
+.chat-md-gambar-panggung img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  transition: transform var(--dur) var(--ease);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.chat-md-gambar-panggung.bisa-geser {
+  cursor: grab;
+}
+.chat-md-gambar-panggung.seret {
+  cursor: grabbing;
+}
+/* Drag dan zoom roda harus mengikuti mouse tanpa animasi (K-09). */
+.chat-md-gambar-panggung.seret img,
+.chat-md-gambar-panggung.diam img {
+  transition: none;
+}
+
 @keyframes chat-md-tirai {
   from {
     opacity: 0;
@@ -931,6 +1143,12 @@
   .chat-md-pratinjau,
   .chat-md-pratinjau-kotak {
     animation: none;
+  }
+
+  .chat-gambar-satu,
+  .chat-galeri-ubin,
+  .chat-md-gambar-panggung img {
+    transition: none;
   }
 }
 

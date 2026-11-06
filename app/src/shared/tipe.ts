@@ -342,3 +342,22 @@ export interface HasilBukaBerkas {
   /** Path lengkap yang benar-benar dibuka. */
   path: string
 }
+
+/** Permintaan menyimpan satu gambar jawaban agent ke disk (T-081). */
+export interface PermintaanUnduhGambar {
+  /** Chat pemilik jawaban; folder kerjanya jadi batas untuk gambar berupa berkas lokal. */
+  node_id: number
+  /** `src` mentah gambar: `data:image/…` atau path (boleh `file://`) di dalam folder kerja. */
+  sumber: string
+  /** Nama berkas usulan (tanpa folder); kosong = nama cadangan. */
+  nama?: string | null
+}
+
+/**
+ * Hasil menyimpan gambar. `batal` = user menutup dialog simpan, `gagal` membawa pesan
+ * yang siap ditampilkan tanpa membongkar bungkus galat IPC.
+ */
+export type HasilUnduhGambar =
+  | { cara: 'batal' }
+  | { cara: 'tersimpan'; path: string }
+  | { cara: 'gagal'; pesan: string }

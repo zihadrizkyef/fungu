@@ -560,6 +560,205 @@
         font-size: 12.5px;
         color: var(--soft);
       }
+
+      /* Gambar di jawaban AI (T-081): gambar tunggal yang bisa diklik, galeri untuk
+   gambar berurutan, kotak penjelasan kalau sumbernya diblokir, dan pratinjau dengan
+   zoom. Nama kelasnya mengikuti .chat-gambar-* di chat.css. */
+      .gambar-satu {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        margin: 9px auto;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--kode);
+        overflow: hidden;
+        line-height: 0;
+        cursor: zoom-in;
+      }
+      .gambar-satu img {
+        display: block;
+        max-width: 100%;
+        max-height: 300px;
+        margin: 0 auto;
+        object-fit: contain;
+      }
+      .gambar-satu:hover,
+      .gambar-satu:focus-visible {
+        border-color: var(--accent);
+        outline: none;
+      }
+      .gambar-ket {
+        margin: -3px 2px 9px;
+        font-size: 11.5px;
+        color: var(--soft);
+      }
+      .gambar-blok {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        margin: 9px 0;
+        padding: 9px 11px;
+        border: 1px dashed var(--line);
+        border-radius: 10px;
+        background: var(--kode);
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .gambar-blok .tanda {
+        font-size: 14px;
+        line-height: 1.25;
+        opacity: 0.7;
+      }
+      .gambar-blok .ket {
+        color: var(--faint);
+      }
+      .galeri {
+        margin: 9px 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel2);
+        overflow: hidden;
+      }
+      .galeri-atas {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 4px 6px 4px 11px;
+        border-bottom: 1px solid var(--line);
+      }
+      .galeri-label {
+        flex: 1;
+        min-width: 0;
+        font: 11px/1.4 var(--font-mono);
+        color: var(--soft);
+      }
+      .galeri-petunjuk {
+        font-size: 11px;
+        color: var(--faint);
+        white-space: nowrap;
+      }
+      .galeri-isi {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+        gap: 6px;
+        padding: 8px;
+      }
+      .galeri-ubin {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 4 / 3;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--kode);
+        overflow: hidden;
+        cursor: zoom-in;
+        transition:
+          border-color var(--dur) var(--ease),
+          transform var(--dur) var(--ease);
+      }
+      .galeri-ubin img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .galeri-ubin:hover,
+      .galeri-ubin:focus-visible {
+        border-color: var(--accent);
+        transform: translateY(-1px);
+        outline: none;
+      }
+      .galeri-ubin.gagal {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px;
+        color: var(--soft);
+        cursor: default;
+      }
+      .galeri-ubin .tanda {
+        font-size: 15px;
+        opacity: 0.7;
+      }
+      .galeri-ubin .teks {
+        font-size: 10.5px;
+        line-height: 1.25;
+        text-align: center;
+      }
+      /* Pratinjau gambar: kepala bertombol (penghitung, zoom, unduh), panggung gelap. */
+      .pratinjau-gambar {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        display: flex;
+        background: rgba(0, 0, 0, 0.34);
+      }
+      .pratinjau-gambar[hidden] {
+        display: none;
+      }
+      .pg-kotak {
+        position: absolute;
+        inset: 12px;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .pg-atas {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px 6px 12px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel2);
+      }
+      .pg-atas b {
+        font-size: 12px;
+      }
+      .pg-ket {
+        max-width: 40%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 11.5px;
+        color: var(--soft);
+      }
+      .pg-jarak {
+        flex: 1;
+      }
+      .pg-hitung {
+        font: 11px/1.4 var(--font-mono);
+        color: var(--soft);
+        white-space: nowrap;
+      }
+      .pg-zoom {
+        min-width: 48px;
+        font-variant-numeric: tabular-nums;
+      }
+      .pg-panggung {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        overflow: hidden;
+        background: var(--kode);
+      }
+      .pg-panggung img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        transform: scale(var(--zoom, 1));
+        transition: transform var(--dur) var(--ease);
+      }
+
       .penjelasan b {
         color: var(--ink);
       }
@@ -744,6 +943,41 @@
               </div>
             </div>
 
+
+            <p>Ini tangkapan layar hasil build, saya lampirkan apa adanya:</p>
+            <button type="button" class="gambar-satu" title="Tangkapan layar halaman daftar pesanan&#10;Klik untuk memperbesar" onclick="pratinjauGambar(true, 0)">
+              <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MDAiIGhlaWdodD0iNjIwIiB2aWV3Qm94PSIwIDAgOTAwIDYyMCI+PHJlY3Qgd2lkdGg9IjkwMCIgaGVpZ2h0PSI2MjAiIGZpbGw9IiNmNmYxZTgiLz48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iOTAwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMjgiIHk9IjIyIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE2IiByeD0iOCIgZmlsbD0iI2Q5Y2ZiZSIvPjxyZWN0IHg9Ijc0MCIgeT0iMTgiIHdpZHRoPSIxMzAiIGhlaWdodD0iMjQiIHJ4PSIxMiIgZmlsbD0iIzdjNmNmMCIvPjxyZWN0IHg9IjI4IiB5PSI5NiIgd2lkdGg9IjI4MCIgaGVpZ2h0PSI1MDAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjUyIiB5PSIxMjQiIHdpZHRoPSIxNTAiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjY2JiZmFlIi8+PHJlY3QgeD0iNTIiIHk9IjE1NiIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1MiIgeT0iMTgwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjUyIiB5PSIyMDQiIHdpZHRoPSIyMTAiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjZTNkYmNkIi8+PHJlY3QgeD0iMzM2IiB5PSI5NiIgd2lkdGg9IjUzNiIgaGVpZ2h0PSIxOTAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjM2MCIgeT0iMTIwIiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSI0MCIgZmlsbD0iI2U5ZTBkMSIvPjxyZWN0IHg9IjQ2MCIgeT0iMTMyIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iI2NiYmZhZSIvPjxyZWN0IHg9IjQ2MCIgeT0iMTYwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjM2MCIgeT0iMjI0IiB3aWR0aD0iNDgwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjMyMCIgeT0iMzA4IiB3aWR0aD0iNTYwIiBoZWlnaHQ9IjI4OCIgcng9IjE0IiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzQ0IiB5PSIzMzIiIHdpZHRoPSI1MTIiIGhlaWdodD0iMTQiIHJ4PSI3IiBmaWxsPSIjY2JiZmFlIi8+PHJlY3QgeD0iMzQ0IiB5PSIzNjgiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiByeD0iMTIiIGZpbGw9IiNlZmU3ZDkiLz48cmVjdCB4PSI1NjAiIHk9IjM2OCIgd2lkdGg9IjI5NiIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1NjAiIHk9IjM5MiIgd2lkdGg9IjI1MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1NjAiIHk9IjQxNiIgd2lkdGg9IjI3MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48L3N2Zz4K" alt="Tangkapan layar halaman daftar pesanan" />
+            </button>
+            <div class="gambar-ket">Tangkapan layar: halaman daftar pesanan (data contoh)</div>
+
+            <p>Tiga gambar lain dari sesi yang sama:</p>
+            <div class="galeri">
+              <div class="galeri-atas">
+                <span class="galeri-label">Galeri · 3 gambar</span>
+                <span class="galeri-petunjuk">klik untuk memperbesar</span>
+              </div>
+              <div class="galeri-isi">
+                <button type="button" class="galeri-ubin" title="Papan kontrol dengan panel log&#10;Klik untuk memperbesar" aria-label="Perbesar gambar: papan kontrol" onclick="pratinjauGambar(true, 1)">
+                  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNjAwIiB2aWV3Qm94PSIwIDAgOTYwIDYwMCI+PHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI2MDAiIGZpbGw9IiMxYjI0MzAiLz48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjQ0IiBmaWxsPSIjMjQzMDQwIi8+PGNpcmNsZSBjeD0iMjgiIGN5PSIyMiIgcj0iNyIgZmlsbD0iI2UyNjE1YSIvPjxjaXJjbGUgY3g9IjUyIiBjeT0iMjIiIHI9IjciIGZpbGw9IiNlNTlhMmUiLz48Y2lyY2xlIGN4PSI3NiIgY3k9IjIyIiByPSI3IiBmaWxsPSIjMzRiMjdiIi8+PHJlY3QgeD0iMTIwIiB5PSIxNCIgd2lkdGg9IjMwMCIgaGVpZ2h0PSIxNiIgcng9IjgiIGZpbGw9IiMzMzQ0NWEiLz48cmVjdCB4PSI0MCIgeT0iODAiIHdpZHRoPSI0MjAiIGhlaWdodD0iMjQwIiByeD0iMTIiIGZpbGw9IiMyYTNhNGMiLz48cmVjdCB4PSI2MCIgeT0iMTA0IiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iIzViOWJlMCIvPjxyZWN0IHg9IjYwIiB5PSIxMzQiIHdpZHRoPSIzMzAiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjNDE1NDZiIi8+PHJlY3QgeD0iNjAiIHk9IjE1NiIgd2lkdGg9IjI5MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiM0MTU0NmIiLz48cmVjdCB4PSI2MCIgeT0iMTc4IiB3aWR0aD0iMzEwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzQxNTQ2YiIvPjxyZWN0IHg9IjYwIiB5PSIyMTIiIHdpZHRoPSIxNTAiIGhlaWdodD0iMjgiIHJ4PSIxNCIgZmlsbD0iIzM0YjI3YiIvPjxyZWN0IHg9IjUwMCIgeT0iODAiIHdpZHRoPSI0MjAiIGhlaWdodD0iMTEwIiByeD0iMTIiIGZpbGw9IiMyYTNhNGMiLz48cmVjdCB4PSI1MjQiIHk9IjEwNCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMiIgcng9IjYiIGZpbGw9IiM3YzZjZjAiLz48cmVjdCB4PSI1MjQiIHk9IjEzMiIgd2lkdGg9IjM0MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiM0MTU0NmIiLz48cmVjdCB4PSI1MjQiIHk9IjE1NCIgd2lkdGg9IjI4MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiM0MTU0NmIiLz48cmVjdCB4PSI1MDAiIHk9IjIxMiIgd2lkdGg9IjQyMCIgaGVpZ2h0PSIyNTIiIHJ4PSIxMiIgZmlsbD0iIzJhM2E0YyIvPjxyZWN0IHg9IjUyNCIgeT0iMjM2IiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIxMCIgZmlsbD0iIzNhNGQ2MyIvPjxyZWN0IHg9IjYzMCIgeT0iMjM2IiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIxMCIgZmlsbD0iIzNhNGQ2MyIvPjxyZWN0IHg9IjczNiIgeT0iMjM2IiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIxMCIgZmlsbD0iIzNhNGQ2MyIvPjxyZWN0IHg9IjUyNCIgeT0iMzQ2IiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzQxNTQ2YiIvPjxyZWN0IHg9IjUyNCIgeT0iMzY4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzQxNTQ2YiIvPjxyZWN0IHg9IjUyNCIgeT0iNDA0IiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjMwIiByeD0iMTUiIGZpbGw9IiM1YjliZTAiLz48L3N2Zz4K" alt="Papan kontrol dengan panel log" />
+                </button>
+                <button type="button" class="galeri-ubin" title="Lingkaran progres build&#10;Klik untuk memperbesar" aria-label="Perbesar gambar: progres build" onclick="pratinjauGambar(true, 2)">
+                  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iODAwIiB2aWV3Qm94PSIwIDAgODAwIDgwMCI+PHJlY3Qgd2lkdGg9IjgwMCIgaGVpZ2h0PSI4MDAiIGZpbGw9IiMxMDE0MTgiLz48ZyBzdHJva2U9IiMyYjNhNDgiIHN0cm9rZS13aWR0aD0iMSI+PHBhdGggZD0iTTAgMjAwSDgwME0wIDQwMEg4MDBNMCA2MDBIODAwTTIwMCAwVjgwME00MDAgMFY4MDBNNjAwIDBWODAwIi8+PC9nPjxjaXJjbGUgY3g9IjQwMCIgY3k9IjQwMCIgcj0iMTUwIiBmaWxsPSJub25lIiBzdHJva2U9IiM1YjliZTAiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZS1kYXNoYXJyYXk9IjcwMCAyNDAiLz48Y2lyY2xlIGN4PSI0MDAiIGN5PSI0MDAiIHI9Ijk2IiBmaWxsPSJub25lIiBzdHJva2U9IiMzNGIyN2IiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZS1kYXNoYXJyYXk9IjQyMCAxODAiLz48Y2lyY2xlIGN4PSI0MDAiIGN5PSI0MDAiIHI9IjQyIiBmaWxsPSIjN2M2Y2YwIi8+PHJlY3QgeD0iNzAiIHk9IjcwIiB3aWR0aD0iMjIwIiBoZWlnaHQ9IjIyIiByeD0iMTEiIGZpbGw9IiMyYjNhNDgiLz48cmVjdCB4PSI3MCIgeT0iMTA4IiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iIzIyMzAzYyIvPjxyZWN0IHg9IjcwIiB5PSI3MDAiIHdpZHRoPSIxODAiIGhlaWdodD0iMTQiIHJ4PSI3IiBmaWxsPSIjMjIzMDNjIi8+PHJlY3QgeD0iNzAiIHk9IjcyNiIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIxNCIgcng9IjciIGZpbGw9IiMyMjMwM2MiLz48L3N2Zz4K" alt="Lingkaran progres build" />
+                </button>
+                <div class="galeri-ubin gagal" title="Gambar ini ada di luar folder kerja chat, jadi tidak ditampilkan.">
+                  <span class="tanda" aria-hidden="true">🖼</span>
+                  <span class="teks">Tidak bisa dimuat</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="gambar-blok">
+              <span class="tanda" aria-hidden="true">🖼</span>
+              <span>
+                <b>Gambar tidak bisa dimuat.</b> Gambar dari internet tidak ditampilkan: Fungu hanya memuat gambar yang ikut di jawaban atau berkas di folder kerja chat.
+                <span class="ket"> — Diagram alur build</span>
+              </span>
+            </div>
+
             <blockquote>
               Tidak ada folder <code>res/</code> di level teratas — biasanya ada
               di dalam <code>app/src/main/</code>.
@@ -791,6 +1025,26 @@
             <div class="pratinjau-gulir" id="pratinjau-gulir"></div>
           </div>
         </div>
+
+        <!-- Pratinjau gambar: dialog di dalam panel chat, sama seperti pratinjau tabel. -->
+        <div class="pratinjau-gambar" id="pratinjau-gambar" role="dialog" aria-label="Pratinjau gambar 1 dari 3" hidden onclick="if (event.target === this) pratinjauGambar(false)">
+          <div class="pg-kotak">
+            <div class="pg-atas">
+              <b>Gambar</b>
+              <span class="pg-ket" id="pg-ket">Papan kontrol dengan panel log</span>
+              <span class="pg-jarak"></span>
+              <button type="button" class="tombol" title="Gambar sebelumnya" aria-label="Gambar sebelumnya" onclick="geserGambar(-1)">‹</button>
+              <span class="pg-hitung" id="pg-hitung">1 / 3</span>
+              <button type="button" class="tombol" title="Gambar berikutnya" aria-label="Gambar berikutnya" onclick="geserGambar(1)">›</button>
+              <button type="button" class="tombol" title="Perkecil" aria-label="Perkecil" onclick="zoomGambar(-1)">−</button>
+              <button type="button" class="tombol pg-zoom" id="pg-zoom" title="Kembalikan ke pas layar" onclick="setZoom(1)">100%</button>
+              <button type="button" class="tombol" title="Perbesar" aria-label="Perbesar" onclick="zoomGambar(1)">＋</button>
+              <button type="button" class="tombol" id="pg-unduh" title="Simpan gambar ke komputer" onclick="unduhGambar()">Unduh</button>
+              <button type="button" class="tombol" title="Tutup pratinjau" onclick="pratinjauGambar(false)">✕ Tutup</button>
+            </div>
+            <div class="pg-panggung" id="pg-panggung"></div>
+          </div>
+        </div>
       </div>
 
       <div class="penjelasan">
@@ -805,6 +1059,14 @@
         utuh), <b>Unduh CSV</b>, dan <b>⤢</b> untuk pratinjau besar di dalam
         panel — tabel panjang digeser dua arah dan kepala tabelnya menempel di
         atas. Pratinjau ditutup dengan Esc, ✕ Tutup, atau klik latar.
+        <br />
+        <b>Gambar (T-081):</b> gambar yang berdiri sendiri bisa diklik untuk
+        pratinjau besar; beberapa gambar berurutan (walau dipisah baris kosong)
+        menyatu jadi satu <b>galeri</b> bersudut 4:3 dengan penghitung. Pratinjau
+        punya tombol <b>− / ＋</b>, roda mouse, <b>geser</b> saat diperbesar,
+        <b>Unduh</b> (dialog simpan Windows), dan <b>‹ ›</b> untuk pindah gambar.
+        Gambar dari internet tidak ditampilkan — kotak putus-putus menjelaskan
+        alasannya (K-37).
       </div>
     </div>
 
@@ -864,8 +1126,60 @@ Mau saya cek isi \`app/\` untuk lihat struktur source-code-nya (misalnya \`src/m
         kotak.hidden = !buka;
       }
 
+
+      /** Pratinjau gambar: satu panggung, daftar gambar galeri bisa digeser. */
+      const GAMBAR = [
+        { src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MDAiIGhlaWdodD0iNjIwIiB2aWV3Qm94PSIwIDAgOTAwIDYyMCI+PHJlY3Qgd2lkdGg9IjkwMCIgaGVpZ2h0PSI2MjAiIGZpbGw9IiNmNmYxZTgiLz48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iOTAwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMjgiIHk9IjIyIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE2IiByeD0iOCIgZmlsbD0iI2Q5Y2ZiZSIvPjxyZWN0IHg9Ijc0MCIgeT0iMTgiIHdpZHRoPSIxMzAiIGhlaWdodD0iMjQiIHJ4PSIxMiIgZmlsbD0iIzdjNmNmMCIvPjxyZWN0IHg9IjI4IiB5PSI5NiIgd2lkdGg9IjI4MCIgaGVpZ2h0PSI1MDAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjUyIiB5PSIxMjQiIHdpZHRoPSIxNTAiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjY2JiZmFlIi8+PHJlY3QgeD0iNTIiIHk9IjE1NiIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1MiIgeT0iMTgwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjUyIiB5PSIyMDQiIHdpZHRoPSIyMTAiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjZTNkYmNkIi8+PHJlY3QgeD0iMzM2IiB5PSI5NiIgd2lkdGg9IjUzNiIgaGVpZ2h0PSIxOTAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjM2MCIgeT0iMTIwIiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSI0MCIgZmlsbD0iI2U5ZTBkMSIvPjxyZWN0IHg9IjQ2MCIgeT0iMTMyIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iI2NiYmZhZSIvPjxyZWN0IHg9IjQ2MCIgeT0iMTYwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjM2MCIgeT0iMjI0IiB3aWR0aD0iNDgwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2UzZGJjZCIvPjxyZWN0IHg9IjMyMCIgeT0iMzA4IiB3aWR0aD0iNTYwIiBoZWlnaHQ9IjI4OCIgcng9IjE0IiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzQ0IiB5PSIzMzIiIHdpZHRoPSI1MTIiIGhlaWdodD0iMTQiIHJ4PSI3IiBmaWxsPSIjY2JiZmFlIi8+PHJlY3QgeD0iMzQ0IiB5PSIzNjgiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiByeD0iMTIiIGZpbGw9IiNlZmU3ZDkiLz48cmVjdCB4PSI1NjAiIHk9IjM2OCIgd2lkdGg9IjI5NiIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1NjAiIHk9IjM5MiIgd2lkdGg9IjI1MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48cmVjdCB4PSI1NjAiIHk9IjQxNiIgd2lkdGg9IjI3MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiNlM2RiY2QiLz48L3N2Zz4K", alt: "Tangkapan layar halaman daftar pesanan", ket: "Tangkapan layar: halaman daftar pesanan (data contoh)" },
+        { src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNjAwIiB2aWV3Qm94PSIwIDAgOTYwIDYwMCI+PHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI2MDAiIGZpbGw9IiMxYjI0MzAiLz48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjQ0IiBmaWxsPSIjMjQzMDQwIi8+PGNpcmNsZSBjeD0iMjgiIGN5PSIyMiIgcj0iNyIgZmlsbD0iI2UyNjE1YSIvPjxjaXJjbGUgY3g9IjUyIiBjeT0iMjIiIHI9IjciIGZpbGw9IiNlNTlhMmUiLz48Y2lyY2xlIGN4PSI3NiIgY3k9IjIyIiByPSI3IiBmaWxsPSIjMzRiMjdiIi8+PHJlY3QgeD0iMTIwIiB5PSIxNCIgd2lkdGg9IjMwMCIgaGVpZ2h0PSIxNiIgcng9IjgiIGZpbGw9IiMzMzQ0NWEiLz48cmVjdCB4PSI0MCIgeT0iODAiIHdpZHRoPSI0MjAiIGhlaWdodD0iMjQwIiByeD0iMTIiIGZpbGw9IiMyYTNhNGMiLz48cmVjdCB4PSI2MCIgeT0iMTA0IiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iIzViOWJlMCIvPjxyZWN0IHg9IjYwIiB5PSIxMzQiIHdpZHRoPSIzMzAiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjNDE1NDZiIi8+PHJlY3QgeD0iNjAiIHk9IjE1NiIgd2lkdGg9IjI5MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiM0MTU0NmIiLz48cmVjdCB4PSI2MCIgeT0iMTc4IiB3aWR0aD0iMzEwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzQxNTQ2YiIvPjxyZWN0IHg9IjYwIiB5PSIyMTIiIHdpZHRoPSIxNTAiIGhlaWdodD0iMjgiIHJ4PSIxNCIgZmlsbD0iIzM0YjI3YiIvPjxyZWN0IHg9IjUwMCIgeT0iODAiIHdpZHRoPSI0MjAiIGhlaWdodD0iMTEwIiByeD0iMTIiIGZpbGw9IiMyYTNhNGMiLz48cmVjdCB4PSI1MjQiIHk9IjEwNCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMiIgcng9IjYiIGZpbGw9IiM3YzZjZjAiLz48cmVjdCB4PSI1MjQiIHk9IjEzMiIgd2lkdGg9IjM0MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiM0MTU0NmIiLz48cmVjdCB4PSI1MjQiIHk9IjE1NCIgd2lkdGg9IjI4MCIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiM0MTU0NmIiLz48cmVjdCB4PSI1MDAiIHk9IjIxMiIgd2lkdGg9IjQyMCIgaGVpZ2h0PSIyNTIiIHJ4PSIxMiIgZmlsbD0iIzJhM2E0YyIvPjxyZWN0IHg9IjUyNCIgeT0iMjM2IiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIxMCIgZmlsbD0iIzNhNGQ2MyIvPjxyZWN0IHg9IjYzMCIgeT0iMjM2IiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIxMCIgZmlsbD0iIzNhNGQ2MyIvPjxyZWN0IHg9IjczNiIgeT0iMjM2IiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIxMCIgZmlsbD0iIzNhNGQ2MyIvPjxyZWN0IHg9IjUyNCIgeT0iMzQ2IiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzQxNTQ2YiIvPjxyZWN0IHg9IjUyNCIgeT0iMzY4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzQxNTQ2YiIvPjxyZWN0IHg9IjUyNCIgeT0iNDA0IiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjMwIiByeD0iMTUiIGZpbGw9IiM1YjliZTAiLz48L3N2Zz4K", alt: "Papan kontrol dengan panel log", ket: "Papan kontrol dengan panel log" },
+        { src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iODAwIiB2aWV3Qm94PSIwIDAgODAwIDgwMCI+PHJlY3Qgd2lkdGg9IjgwMCIgaGVpZ2h0PSI4MDAiIGZpbGw9IiMxMDE0MTgiLz48ZyBzdHJva2U9IiMyYjNhNDgiIHN0cm9rZS13aWR0aD0iMSI+PHBhdGggZD0iTTAgMjAwSDgwME0wIDQwMEg4MDBNMCA2MDBIODAwTTIwMCAwVjgwME00MDAgMFY4MDBNNjAwIDBWODAwIi8+PC9nPjxjaXJjbGUgY3g9IjQwMCIgY3k9IjQwMCIgcj0iMTUwIiBmaWxsPSJub25lIiBzdHJva2U9IiM1YjliZTAiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZS1kYXNoYXJyYXk9IjcwMCAyNDAiLz48Y2lyY2xlIGN4PSI0MDAiIGN5PSI0MDAiIHI9Ijk2IiBmaWxsPSJub25lIiBzdHJva2U9IiMzNGIyN2IiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZS1kYXNoYXJyYXk9IjQyMCAxODAiLz48Y2lyY2xlIGN4PSI0MDAiIGN5PSI0MDAiIHI9IjQyIiBmaWxsPSIjN2M2Y2YwIi8+PHJlY3QgeD0iNzAiIHk9IjcwIiB3aWR0aD0iMjIwIiBoZWlnaHQ9IjIyIiByeD0iMTEiIGZpbGw9IiMyYjNhNDgiLz48cmVjdCB4PSI3MCIgeT0iMTA4IiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iIzIyMzAzYyIvPjxyZWN0IHg9IjcwIiB5PSI3MDAiIHdpZHRoPSIxODAiIGhlaWdodD0iMTQiIHJ4PSI3IiBmaWxsPSIjMjIzMDNjIi8+PHJlY3QgeD0iNzAiIHk9IjcyNiIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIxNCIgcng9IjciIGZpbGw9IiMyMjMwM2MiLz48L3N2Zz4K", alt: "Lingkaran progres build", ket: "Lingkaran progres build" }
+      ];
+      let indeksGambar = 1;
+      let zoomSekarang = 1;
+
+      function gambarTampil() {
+        const g = GAMBAR[indeksGambar];
+        const panggung = document.getElementById("pg-panggung");
+        panggung.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = g.src;
+        img.alt = g.alt;
+        img.style.setProperty("--zoom", zoomSekarang);
+        panggung.appendChild(img);
+        document.getElementById("pg-ket").textContent = g.ket;
+        document.getElementById("pg-hitung").textContent = `${indeksGambar + 1} / ${GAMBAR.length}`;
+        document.getElementById("pg-zoom").textContent = `${Math.round(zoomSekarang * 100)}%`;
+        document
+          .querySelector(".pratinjau-gambar")
+          .setAttribute("aria-label", `Pratinjau gambar ${indeksGambar + 1} dari ${GAMBAR.length}`);
+      }
+
+      function setZoom(nilai) {
+        zoomSekarang = Math.min(8, Math.max(1, Math.round(nilai * 100) / 100));
+        gambarTampil();
+      }
+      function zoomGambar(arah) {
+        setZoom(arah > 0 ? zoomSekarang * 1.25 : zoomSekarang / 1.25);
+      }
+      function geserGambar(arah) {
+        indeksGambar = (indeksGambar + arah + GAMBAR.length) % GAMBAR.length;
+        setZoom(1);
+      }
+      function unduhGambar() {
+        const tombol = document.getElementById("pg-unduh");
+        tombol.textContent = "✓ Tersimpan";
+        setTimeout(() => (tombol.textContent = "Unduh"), 1400);
+      }
+      function pratinjauGambar(buka, i) {
+        if (typeof i === "number") indeksGambar = i;
+        if (buka) setZoom(1);
+        document.getElementById("pratinjau-gambar").hidden = !buka;
+      }
+
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") pratinjau(false);
+        if (e.key === "Escape") {
+          pratinjau(false);
+          pratinjauGambar(false);
+        }
       });
     </script>
   </body>

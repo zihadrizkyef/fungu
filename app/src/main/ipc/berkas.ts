@@ -1,7 +1,10 @@
 import { spawn } from 'node:child_process'
-import { shell, ipcMain } from 'electron'
+import fs from 'node:fs'
+import { BrowserWindow, dialog, shell, ipcMain } from 'electron'
+import type { SaveDialogOptions } from 'electron'
 import { KANAL } from '@shared/ipc'
-import type { HasilBukaBerkas } from '@shared/tipe'
+import { BATAS_SUMBER_GAMBAR, rapikanNamaGambar } from '@shared/gambar'
+import type { HasilBukaBerkas, HasilUnduhGambar } from '@shared/tipe'
 import { folderEfektif } from '../db/node-repo'
 import {
   argumenBerkas,
@@ -11,6 +14,7 @@ import {
   pecahPerintahEditor,
   selesaikanBerkas
 } from './berkas-aturan'
+import { GambarError, labelJenisGambar, siapkanGambar } from './gambar-aturan'
 import { bolehSalahSatu, idValid, nomorBaris, objekValid, teksValid } from './validasi'
 
 const MODE = ['editor', 'explorer'] as const
@@ -64,4 +68,48 @@ export function daftarkanIpcBerkas(): void {
     }
     return bukaDiEditor(siap.path, siap.baris, m.editor)
   })
+
+  ipcMain.handle(
+    KANAL.berkasUnduhGambar,
+    async (e, minta: unknown): Promise<HasilUnduhGambar> => {
+      const m = objekValid(minta, 'permintaan')
+      const nodeId = idValid(m.node_id, 'node_id')
+      // Data URL base64 panjang; batasnya sudah memperhitungkan 32 MB isi gambar.
+      const sumber = teksValid(m.sumber, 'sumber', BATAS_SUMBER_GAMBAR)
+
+      let siap: { isi: Buffer; ekstensi: string }
+      try {
+        // Sumber `http(s)` ditolak di sini, bukan diunduh: tidak ada `fetch` sama sekali.
+        siap = siapkanGambar(sumber, folderEfektif(nodeId))
+      } catch (err) {
+        if (err instanceof GambarError) return { cara: 'gagal', pesan: err.message }
+        throw err
+      }
+
+      const nama = rapikanNamaGambar(m.nama, siap.ekstensi)
+      const opsi: SaveDialogOptions = {
+        title: 'Simpan gambar dari jawaban',
+        buttonLabel: 'Simpan',
+        defaultPath: nama,
+        filters: [
+          { name: labelJenisGambar(siap.ekstensi), extensions: [siap.ekstensi] },
+          { name: 'Semua berkas', extensions: ['*'] }
+        ],
+        properties: ['createDirectory', 'showOverwriteConfirmation']
+      }
+      const jendela = BrowserWindow.fromWebContents(e.sender)
+      const hasil = jendela
+        ? await dialog.showSaveDialog(jendela, opsi)
+        : await dialog.showSaveDialog(opsi)
+      if (hasil.canceled || !hasil.filePath) return { cara: 'batal' }
+
+      try {
+        await fs.promises.writeFile(hasil.filePath, siap.isi)
+      } catch (err) {
+        const pesan = err instanceof Error ? err.message : String(err)
+        return { cara: 'gagal', pesan: `Gambar gagal disimpan: ${pesan}` }
+      }
+      return { cara: 'tersimpan', path: hasil.filePath }
+    }
+  )
 }

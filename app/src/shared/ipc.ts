@@ -3,6 +3,7 @@ import type {
   EventChat,
   HalamanDaftarChat,
   HasilBukaBerkas,
+  HasilUnduhGambar,
   HasilUjiProvider,
   JawabanCari,
   Node,
@@ -13,6 +14,7 @@ import type {
   PermintaanDaftarChat,
   PermintaanEvent,
   PermintaanKirim,
+  PermintaanUnduhGambar,
   ProviderBaru,
   ProviderTampil,
   ProviderUbah,
@@ -54,6 +56,8 @@ export const KANAL = {
   folderAda: 'folder:ada',
   /** renderer → main: buka berkas dari jawaban agent di editor atau Explorer (T-082). */
   berkasBuka: 'berkas:buka',
+  /** renderer → main: simpan gambar jawaban agent lewat dialog simpan (T-081). */
+  berkasUnduhGambar: 'berkas:unduh-gambar',
   eventDaftar: 'event:daftar',
   /** main → renderer: satu event baru untuk panel chat. */
   eventBaru: 'event:baru',
@@ -114,6 +118,12 @@ export interface ApiFungu {
      * kerja chat, path yang tidak ada, dan chat yang belum punya folder kerja.
      */
     buka(minta: PermintaanBukaBerkas): Promise<HasilBukaBerkas>
+    /**
+     * Simpan gambar jawaban agent ke disk (T-081). Main memeriksa sumbernya
+     * (`data:image/…` atau berkas gambar di dalam folder kerja), batas 32 MB, lalu
+     * membuka dialog simpan. Tidak ada gambar yang diunduh dari internet.
+     */
+    unduhGambar(minta: PermintaanUnduhGambar): Promise<HasilUnduhGambar>
   }
   event: {
     daftar(minta: PermintaanEvent): Promise<EventChat[]>
