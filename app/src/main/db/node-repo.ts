@@ -14,7 +14,7 @@ import { barisBanyak, barisSatu, jalankan, transaksi } from './koneksi'
 
 const KOLOM = `
   id, parent_id, jenis, nama, ikon, warna, folder_kerja,
-  bintang, dilipat, urutan, geser_x, geser_y, dibuat, diarsip
+  bintang, dilipat, urutan, geser_x, geser_y, lebar, tinggi, dibuat, diarsip
 `
 
 export function ambilNode(id: number): Node | undefined {

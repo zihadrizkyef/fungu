@@ -19,6 +19,8 @@ function node(parsial: Partial<Node> & Pick<Node, 'nama'>): Node {
     urutan: 0,
     geser_x: 0,
     geser_y: 0,
+    lebar: null,
+    tinggi: null,
     dibuat: '2026-11-05',
     diarsip: null,
     ...parsial
@@ -120,12 +122,12 @@ describe('tinggi kartu dengan baris info', () => {
     const chat = node({ nama: 'Chat', jenis: 'chat' })
     const k = bangunPohon([chat], [], jenis)[0]
     expect(adaBarisInfo(k)).toBe(true)
-    expect(ukuranKartu(k)).toEqual({ w: 300, h: 74 })
+    expect(ukuranKartu(k)).toEqual({ w: 300, h: 72 })
   })
 
-  it('chat tanpa ringkasan: 50 + baris bawah 24 px', () => {
+  it('chat satu baris nama tanpa ringkasan: 72 px', () => {
     const chat = node({ nama: 'Chat', jenis: 'chat', folder_kerja: 'D:/kerja' })
-    expect(ukuranKartu(bangunPohon([chat], [], jenis)[0]).h).toBe(50 + 24)
+    expect(ukuranKartu(bangunPohon([chat], [], jenis)[0]).h).toBe(72)
   })
 
   it('grup dengan folder lebih tinggi 24 px, juga saat dilipat', () => {

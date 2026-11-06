@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
-import { BATAS_GESER } from '@shared/konstanta'
+import { BATAS_GESER, BATAS_UKURAN } from '@shared/konstanta'
 import { TAB_DAFTAR_CHAT, type NodeBaru, type NodeUbah } from '@shared/tipe'
 import { cariNode } from '../db/cari-repo'
 import * as repo from '../db/node-repo'
@@ -105,6 +105,23 @@ function ubahNode(d: Record<string, unknown>): NodeUbah {
       throw new Error(`${kunci} harus angka antara -${BATAS_GESER} dan ${BATAS_GESER}`)
     }
     hasil[kunci] = nilai
+  }
+  // Ukuran kartu (T-092): bilangan bulat dalam batas wajar, atau null = kembali ke bawaan.
+  for (const [kunci, min] of [
+    ['lebar', 160],
+    ['tinggi', 40]
+  ] as const) {
+    const nilai = d[kunci]
+    if (nilai === undefined) continue
+    if (nilai === null) hasil[kunci] = null
+    else if (
+      typeof nilai !== 'number' ||
+      !Number.isInteger(nilai) ||
+      nilai < min ||
+      nilai > BATAS_UKURAN
+    ) {
+      throw new Error(`${kunci} harus bilangan bulat antara ${min} dan ${BATAS_UKURAN}`)
+    } else hasil[kunci] = nilai
   }
   if (typeof d.diarsip === 'string' || d.diarsip === null) hasil.diarsip = d.diarsip
   return hasil

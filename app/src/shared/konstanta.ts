@@ -16,6 +16,12 @@ export const JEDA_ARSIP_OTOMATIS_MS = 60 * 60 * 1000
 /** Batas mutlak offset seret node (`geser_x`/`geser_y`), px dunia. Ditolak di main kalau lebih. */
 export const BATAS_GESER = 100_000
 
+/** Ukuran kartu node (T-092): bawaan, batas bawah saat diatur dengan mouse, dan batas atas di main. */
+export const LEBAR_KARTU_BAWAAN = 300
+export const LEBAR_KARTU_MIN = 190
+export const TINGGI_KARTU_MIN = 70
+export const BATAS_UKURAN = 4000
+
 /** Warna latar hangat, supaya jendela tidak berkedip putih saat dibuka. */
 export const WARNA_LATAR = '#faf7f2'
 

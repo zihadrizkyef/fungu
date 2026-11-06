@@ -20,6 +20,8 @@ function buatNode(parsial: Partial<Node> & Pick<Node, 'nama'>): Node {
     urutan: 0,
     geser_x: 0,
     geser_y: 0,
+    lebar: null,
+    tinggi: null,
     dibuat: '2026-11-04',
     diarsip: null,
     ...parsial
@@ -165,10 +167,10 @@ describe('tata letak dengan kartu lainnya & chip', () => {
     expect(tata.sambungan).toContainEqual([g.node.id, lain.node.id])
   })
 
-  it('grup dengan chip beres 50px lebih lebar', () => {
+  it('chip beres tidak mengubah lebar kartu (lebar tidak mengikuti isi lagi, T-092)', () => {
     const tanpa = grupDengan([['jalan']])
     const dengan = grupDengan([['jalan'], ['beres']])
-    expect(ukuranKartu(dengan).w - ukuranKartu(tanpa).w).toBe(50)
+    expect(ukuranKartu(dengan).w - ukuranKartu(tanpa).w).toBe(0)
   })
 })
 

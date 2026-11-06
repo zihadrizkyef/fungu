@@ -29,6 +29,8 @@ function node(parsial: Partial<Node> & Pick<Node, 'nama'>): Node {
     urutan: 0,
     geser_x: 0,
     geser_y: 0,
+    lebar: null,
+    tinggi: null,
     dibuat: '2026-11-05',
     diarsip: null,
     ...parsial
@@ -173,6 +175,6 @@ describe('bangunPohon: pemakaian di kartu', () => {
     const chat = node({ nama: 'C', jenis: 'chat' })
     const kartu = bangunPohon([chat], [], new Map(), { [chat.id]: pakai(0.4, 10) })[0]
     expect(adaBarisInfo(kartu)).toBe(true)
-    expect(ukuranKartu(kartu).h).toBe(50 + 24)
+    expect(ukuranKartu(kartu).h).toBe(72)
   })
 })

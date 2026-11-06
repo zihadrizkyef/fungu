@@ -10,6 +10,7 @@ import {
 import type { TabDaftarChat } from '@shared/tipe'
 import { namaFolder } from '../chat/komposer'
 import { IkonKartu, type NamaIkonKartu } from './ikon-kartu'
+import { SISI_UKURAN } from './ukuran-node'
 import { namaValid, potongTengah, type JenisNode } from './kelola-node'
 import { PratinjauMini } from './PratinjauMini'
 import { LABEL_STATUS, URUTAN_HITUNG, WARNA_STATUS, type Kartu } from './pohon'
@@ -254,6 +255,17 @@ function BarisInfo({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): JS
   )
 }
 
+/** Delapan pegangan ubah ukuran (tepi + pojok). Tidak terlihat: hanya kursor yang berubah (T-092). */
+function PeganganUkuran(): JSX.Element {
+  return (
+    <>
+      {SISI_UKURAN.map((sisi) => (
+        <span key={sisi} className="kan-rz" data-sisi={sisi} />
+      ))}
+    </>
+  )
+}
+
 /** Satu kotak node di kanvas: grup (berisi judul + badge status) atau chat (judul + baris terakhir). */
 export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props): JSX.Element {
   const { node } = kartu
@@ -262,7 +274,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
     left: kotak.x,
     top: kotak.y,
     width: kotak.w,
-    height: kotak.h,
+    minHeight: kotak.h,
     '--c': warna
   } as CSSProperties
 
@@ -334,6 +346,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
         </div>
         {kartu.ringkasan && <div className="kan-akhir-chat">{kartu.ringkasan}</div>}
         <BarisInfo kartu={kartu} kelola={kelola} />
+        {!mengedit && <PeganganUkuran />}
       </div>
     )
   }
@@ -388,6 +401,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
         {tombolLebih}
       </div>
       <BarisInfo kartu={kartu} kelola={kelola} />
+      {!mengedit && <PeganganUkuran />}
       {kartu.dilipat && (
         <>
           <div className="kan-embed">

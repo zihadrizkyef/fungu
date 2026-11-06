@@ -12,6 +12,14 @@ beforeEach(() => {
 afterEach(() => tutupDb())
 
 describe('node-repo', () => {
+  it('ukuran kartu tersimpan dan bisa dikembalikan ke bawaan (T-092)', () => {
+    expect(repo.ambilNode(akar)).toMatchObject({ lebar: null, tinggi: null })
+    repo.ubahNode(akar, { lebar: 420, tinggi: 150 })
+    expect(repo.ambilNode(akar)).toMatchObject({ lebar: 420, tinggi: 150 })
+    repo.ubahNode(akar, { lebar: null, tinggi: null })
+    expect(repo.ambilNode(akar)).toMatchObject({ lebar: null, tinggi: null })
+  })
+
   it('sumber AI terakhir dicatat di grup induk dan diwarisi chat baru (T-091)', () => {
     const grup = repo.buatNode({ jenis: 'grup', nama: 'Kerjaan', parent_id: akar })
     const dalam = repo.buatNode({ jenis: 'grup', nama: 'Dalam', parent_id: grup.id })

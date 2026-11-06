@@ -6,7 +6,7 @@
 <title>Fungu · Ukuran Node</title>
 <style>
 /* Mockup T-092: node bisa diubah ukurannya dengan mouse. Teks turun ke baris baru saat menyempit.
-   Tarik tepi kanan, tepi bawah, atau pojok kanan bawah. Klik 2× pegangan = kembali ke ukuran awal. */
+   Tarik tepi atau pojok mana pun. Klik 2× pojok kanan bawah = kembali ke ukuran awal. */
 :root[data-theme="light"] { --bg:#faf7f2; --dot:#e3dbcd; --panel:#fff; --panel2:#fbf8f3; --line:#ebe4d8; --ink:#2b2620; --soft:#7a7064; --node:#fff; --edge:#b8ad9d; --shadow:0 8px 24px rgba(43,38,32,.16); }
 :root[data-theme="dark"]  { --bg:#1e1e1e; --dot:#303030; --panel:#262626; --panel2:#2c2c2c; --line:#3a3a3a; --ink:#e2e0dc; --soft:#a19d96; --node:#2a2a2d; --edge:#8a8782; --shadow:0 8px 24px rgba(0,0,0,.45); }
 :root { --accent:#7c6cf0; --grp:#9a8f7e; --run:#34b27b; --ask:#e59a2e; }
@@ -33,15 +33,20 @@ svg.garis path { fill:none; stroke:var(--edge); stroke-width:1.6; }
 .node:hover .ikon { opacity:1; }
 .ikon i { width:26px; height:24px; display:grid; place-items:center; font-style:normal; font-size:12px; }
 
-/* Pegangan ubah ukuran tidak terlihat: hanya kursor yang berubah (tanpa garis, label ukuran, atau ikon tambahan). */
+/* Pegangan ubah ukuran (4 tepi + 4 pojok) tidak terlihat: hanya kursor yang berubah (tanpa garis, label ukuran, atau ikon tambahan). */
 .rz { position:absolute; z-index:2; }
-.rz.k { right:-5px; top:10px; bottom:10px; width:10px; cursor:ew-resize; }
-.rz.b { bottom:-5px; left:10px; right:10px; height:10px; cursor:ns-resize; }
-.rz.s { right:-6px; bottom:-6px; width:16px; height:16px; cursor:nwse-resize; }
+.rz.e  { right:-5px; top:10px; bottom:10px; width:10px; cursor:ew-resize; }
+.rz.w  { left:-5px;  top:10px; bottom:10px; width:10px; cursor:ew-resize; }
+.rz.s  { bottom:-5px; left:10px; right:10px; height:10px; cursor:ns-resize; }
+.rz.n  { top:-5px;    left:10px; right:10px; height:10px; cursor:ns-resize; }
+.rz.se { right:-6px; bottom:-6px; width:16px; height:16px; cursor:nwse-resize; }
+.rz.nw { left:-6px;  top:-6px;    width:16px; height:16px; cursor:nwse-resize; }
+.rz.ne { right:-6px; top:-6px;    width:16px; height:16px; cursor:nesw-resize; }
+.rz.sw { left:-6px;  bottom:-6px; width:16px; height:16px; cursor:nesw-resize; }
 </style>
 </head>
 <body>
-<div class="top"><b>Fungu · Ukuran node</b><span>Tarik tepi kanan, bawah, atau pojok kartu (kursor berubah). Klik 2× pojok = ukuran awal.</span><button class="tema" id="tema">Tema: Terang</button></div>
+<div class="top"><b>Fungu · Ukuran node</b><span>Tarik tepi atau pojok mana pun (kursor berubah). Klik 2× pojok kanan bawah = ukuran awal.</span><button class="tema" id="tema">Tema: Terang</button></div>
 <svg class="garis" id="garis"></svg>
 <div id="dunia"></div>
 <script>
@@ -64,7 +69,7 @@ function gambar() {
     el.style.cssText = `left:${n.x}px;top:${n.y + 48}px;width:${n.w}px;${n.h ? `min-height:${n.h}px;` : ''}`;
     el.innerHTML = `<div class="t"><span class="nm">${n.nama}</span>${n.chat ? `<span class="pill">${n.st[1]}</span>` : ''}</div>
       <div class="bawah"><span class="chip">${n.chip}</span><div class="ikon">${n.ik.map(i => `<i>${i}</i>`).join('')}</div></div>
-      <span class="rz k"></span><span class="rz b"></span><span class="rz s"></span>`;
+      ${['n','s','e','w','ne','nw','se','sw'].map(j => `<span class="rz ${j}"></span>`).join('')}`;
     dunia.appendChild(el);
   });
   sambung();
@@ -82,21 +87,27 @@ let tarik = null;
 dunia.addEventListener('pointerdown', (e) => {
   const rz = e.target.closest('.rz'); if (!rz) return;
   const el = rz.closest('.node'), n = data.find(x => x.id == el.dataset.id);
-  tarik = { n, el, jenis: rz.classList[1], x: e.clientX, y: e.clientY, w: el.offsetWidth, h: el.offsetHeight };
-  el.classList.add('tarik'); rz.setPointerCapture(e.pointerId); e.preventDefault();
+  tarik = { n, el, j: rz.classList[1], px: e.clientX, py: e.clientY, x: n.x, y: n.y, w: el.offsetWidth, h: el.offsetHeight };
+  rz.setPointerCapture(e.pointerId); e.preventDefault();
 });
 dunia.addEventListener('pointermove', (e) => {
   if (!tarik) return;
-  const { n, el, jenis } = tarik;
-  if (jenis !== 'b') n.w = Math.max(MIN_W, Math.round(tarik.w + e.clientX - tarik.x));
-  el.style.width = n.w + 'px';
-  if (jenis !== 'k') { n.h = Math.max(MIN_H, Math.round(tarik.h + e.clientY - tarik.y)); el.style.minHeight = n.h + 'px'; }
-  // Tinggi tidak bisa lebih kecil dari isi: ambil yang terbesar.
+  const { n, el, j } = tarik, dx = e.clientX - tarik.px, dy = e.clientY - tarik.py;
+  // Tepi kanan/bawah: sisi lawan (kiri/atas) diam. Tepi kiri/atas: sisi lawan (kanan/bawah) diam, jadi posisi ikut bergeser.
+  if (j.includes('e')) n.w = Math.max(MIN_W, Math.round(tarik.w + dx));
+  if (j.includes('w')) { n.w = Math.max(MIN_W, Math.round(tarik.w - dx)); n.x = tarik.x + (tarik.w - n.w); }
+  if (j.includes('s')) n.h = Math.max(MIN_H, Math.round(tarik.h + dy));
+  if (j.includes('n')) n.h = Math.max(MIN_H, Math.round(tarik.h - dy));
+  el.style.width = n.w + 'px'; el.style.left = n.x + 'px';
+  if (n.h) el.style.minHeight = n.h + 'px';
+  // Tinggi nyata bisa lebih besar dari yang diminta (isi tidak boleh terpotong): sisi bawah tetap diam.
+  if (j.includes('n')) n.y = tarik.y + tarik.h - el.offsetHeight;
+  el.style.top = (n.y + 48) + 'px';
   sambung();
 });
-dunia.addEventListener('pointerup', () => { if (!tarik) return; tarik.el.classList.remove('tarik'); tarik = null; });
+dunia.addEventListener('pointerup', () => { tarik = null; });
 dunia.addEventListener('dblclick', (e) => {
-  const rz = e.target.closest('.rz.s'); if (!rz) return;
+  const rz = e.target.closest('.rz.se'); if (!rz) return;
   const n = data.find(x => x.id == rz.closest('.node').dataset.id); n.w = AWAL_W; n.h = null; gambar();
 });
 document.getElementById('tema').onclick = (e) => {

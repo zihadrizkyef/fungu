@@ -41,6 +41,8 @@ CREATE TABLE node (
   urutan        INTEGER NOT NULL DEFAULT 0,
   geser_x       REAL NOT NULL DEFAULT 0,             -- posisi hasil diseret user, relatif ke tata letak otomatis
   geser_y       REAL NOT NULL DEFAULT 0,
+  lebar         INTEGER,                             -- ukuran kartu hasil diatur user (T-092); NULL = bawaan (300)
+  tinggi        INTEGER,                             -- tinggi minimum kartu; NULL = mengikuti isi
   sumber_provider_id INTEGER,                        -- grup: sumber AI terakhir dipakai chat di bawahnya (T-091)
   sumber_model       TEXT,
   sumber_effort      TEXT,

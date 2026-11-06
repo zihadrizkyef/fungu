@@ -1,5 +1,7 @@
 /** Tata letak pohon kiri → kanan, diporting dari design/acuan/Fungu Node Tree.html. */
-import type { Kartu } from './pohon'
+import { LEBAR_KARTU_BAWAAN } from '@shared/konstanta'
+import { LABEL_STATUS, type Kartu } from './pohon'
+import { hitungBaris, lebarJudul } from './ukur-teks'
 
 export interface Kotak {
   x: number
@@ -27,35 +29,60 @@ interface Ukuran {
   h: number
 }
 
-/** Tinggi tambahan untuk baris chip info (folder kerja, T-069) di bawah judul. */
-const TINGGI_BARIS_INFO = 24
-/** Lebar minimum kartu yang punya baris chip info. */
-const LEBAR_MIN_INFO = 300
-
-/**
- * Setiap kartu grup/chat punya baris bawah: chip folder/pemakaian di kiri, ikon aksi di kanan
- * (T-090, opsi B). Kartu "+N chat lainnya" tidak.
- */
+/** Setiap kartu grup/chat punya baris bawah: chip folder/pemakaian di kiri, ikon aksi di kanan (T-090). */
 export const adaBarisInfo = (kartu: Kartu): boolean => kartu.lainnya === null
 
-/** Ukuran kartu mengikuti mockup: chat lebih tinggi, grup lebar mengikuti nama. */
-export function ukuranKartu(kartu: Kartu): Ukuran {
-  const { w, h } = ukuranDasar(kartu)
-  if (kartu.lainnya !== null || !adaBarisInfo(kartu)) return { w, h }
-  // Baris chip butuh lebar kartu chat supaya biaya, token, dan folder tidak saling menjepit.
-  return { w: Math.max(w, LEBAR_MIN_INFO), h: h + TINGGI_BARIS_INFO }
+/** Perkiraan tinggi bagian-bagian kartu (px). Nama yang panjang turun ke baris baru (T-092). */
+const TINGGI_BINGKAI = 20 // padding 2×8 + border 2×2
+const TINGGI_BARIS_NAMA = 19
+const TINGGI_BARIS_BAWAH = 33 // jarak + baris chip/ikon
+const TINGGI_RINGKASAN = 34 // dua baris ringkasan pesan terakhir
+const TINGGI_DILIPAT = 160 // grup dilipat memuat pratinjau mini
+const LEBAR_HURUF = 8.2 // rata-rata satu huruf tebal 14 px
+/** Lebar yang dipakai pill, tombol, dan lencana di baris judul, di samping nama (px). */
+export function ruangJudul(kartu: Kartu): number {
+  const menu = 24 + 8 // tombol ⋯ (ruangnya selalu disisakan) + celah
+  if (kartu.node.jenis === 'chat') {
+    const pill = (LABEL_STATUS[kartu.status ?? 'nunggu'] ?? '').length * 6.3 + 16
+    return pill + 8 + menu
+  }
+  const lencana = Object.values(kartu.hitung).filter(Boolean).length * 24
+  const lipat = kartu.node.parent_id !== null && (kartu.dilipat || kartu.anak.length > 0) ? 32 : 0
+  return menu + lencana + lipat + (kartu.beres > 0 ? 54 : 0)
 }
 
-function ukuranDasar(kartu: Kartu): Ukuran {
+/** Jumlah baris yang dibutuhkan nama di lebar kartu `w`. */
+export function barisNama(kartu: Kartu, w: number): number {
+  const ruang = w - 28 - ruangJudul(kartu)
+  const nama = kartu.node.nama
+  if (lebarJudul(nama) !== null) {
+    return hitungBaris(nama, Math.max(40, ruang), (t) => lebarJudul(t) ?? 0)
+  }
+  // Tanpa pengukur (test): perkiraan per huruf, dilebihkan 10 % untuk pemotongan di batas kata.
+  const perBaris = Math.max(4, Math.floor(ruang / LEBAR_HURUF))
+  return Math.max(1, Math.ceil((nama.length * 1.1) / perBaris))
+}
+
+/** Tinggi paling kecil yang masih memuat seluruh isi kartu pada lebar `w`. */
+export function tinggiIsi(kartu: Kartu, w: number): number {
+  if (kartu.lainnya !== null) return 44
+  if (kartu.node.jenis === 'grup' && kartu.dilipat) return TINGGI_DILIPAT
+  return (
+    TINGGI_BINGKAI +
+    barisNama(kartu, w) * TINGGI_BARIS_NAMA +
+    TINGGI_BARIS_BAWAH +
+    (kartu.node.jenis === 'chat' && kartu.ringkasan ? TINGGI_RINGKASAN : 0)
+  )
+}
+
+/**
+ * Ukuran kartu: lebar dari pengaturan user (bawaan 300), tinggi paling sedikit setinggi isinya
+ * atau setinggi yang diatur user (T-092).
+ */
+export function ukuranKartu(kartu: Kartu): Ukuran {
   if (kartu.lainnya !== null) return { w: 270, h: 44 }
-  // Tanpa baris ringkasan pesan terakhir, kartu chat lebih pendek (baris bawah ditambah di `ukuranKartu`).
-  if (kartu.node.jenis === 'chat') return { w: 270, h: kartu.ringkasan ? 74 : 50 }
-  // Chip `✓ N` butuh ruang ekstra di kartu grup.
-  const ruangChip = kartu.beres ? 50 : 0
-  const lebar = Math.max(200, 170 + kartu.node.nama.length * 8.5 + ruangChip)
-  // Grup yang dilipat memuat pratinjau mini, jadi lebih tinggi (mockup).
-  if (kartu.dilipat) return { w: Math.max(250, lebar), h: 136 }
-  return { w: lebar, h: 48 }
+  const w = kartu.node.lebar ?? LEBAR_KARTU_BAWAAN
+  return { w, h: Math.max(kartu.node.tinggi ?? 0, tinggiIsi(kartu, w)) }
 }
 
 /**

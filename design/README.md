@@ -18,7 +18,7 @@ design/
 | `acuan/Fungu Ikon Hover 3 Opsi.html` | 🗑️ Putaran 1, diganti v2 (T-090) | Papan 3 opsi ikon aksi kartu yang mudah dijangkau: di dalam kartu, menempel di tepi, klik dulu |
 | `acuan/Fungu Ikon Hover 3 Opsi v2.html` | ✅ Dipilih: opsi B (T-090, K-43) | Putaran 2: ikon aksi tanpa kartu yang berubah: A chip tetap + ikon kanan, B ikon selalu terlihat redup, C pita di bawah kartu |
 | `acuan/Fungu Teks Panjang.html` | ✅ Acuan (T-090, K-43) | Nama node / nama folder panjang: sekarang (potong di ujung) vs usulan (potong tengah + tooltip nama lengkap & path) |
-| `acuan/Fungu Ukuran Node.html` | 📝 Menunggu persetujuan user (T-092) | Ukuran node diatur dengan mouse (tepi kanan, bawah, pojok); nama turun ke baris baru saat menyempit, tinggi tidak bisa lebih kecil dari isi; klik 2× pojok = ukuran awal |
+| `acuan/Fungu Ukuran Node.html` | ✅ Acuan (T-092, K-44) | Ukuran node diatur dengan mouse (tepi kanan, bawah, pojok); nama turun ke baris baru saat menyempit, tinggi tidak bisa lebih kecil dari isi; klik 2× pojok = ukuran awal |
 | `acuan/Fungu Pengaturan Provider.html` | 🗑️ Diganti papan 3 opsi di bawah | Layar "Sumber AI": provider bawaan (CLI), daftar provider custom, tiap provider punya banyak model dengan konteks/keluaran/effort sendiri, kunci API |
 | `acuan/Fungu Sumber AI 3 Opsi.html` | 📝 Menunggu pilihan user (T-040) | **Papan 3 opsi** pengaturan provider: A daftar–detail, B folder/pohon, C kartu bertingkat. Provider bawaan hanya Sambungkan/Putuskan; model per provider dengan konteks/keluaran/daftar effort |
 | `arsip/Fungu Node View.html` | 🗄️ Arsip | Versi node sebelumnya (kanvas kotak bersarang + panel kiri) |

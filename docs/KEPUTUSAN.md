@@ -385,3 +385,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Kartu:** setiap kartu punya baris bawah: chip folder (dipotong **di tengah**, mis. `olsera…rvice`) + ikon aksi yang selalu terlihat tapi redup (opsi B, pilihan user; opsi di dalam kartu yang menghilangkan chip saat hover ditolak karena kartu berubah-ubah). Grup: bikin chat, bikin node, working directory, fokus. Chat: beres (hanya jika sudah punya sesi), hapus. Tooltip hanya muncul saat chip folder di-hover dan hanya berisi path folder (bukan nama node, tidak muncul saat kartu di-hover).
 - **Multi-select:** Ctrl/Cmd+klik menambah/melepas; dengan 2+ node muncul kotak putus-putus dengan bilah aksi di pojok kanan atas (beres, bintang, pindah, working directory, lipat, arsip, hapus, lepas pilihan). Node yang induknya ikut terpilih tidak diproses sendiri.
 **Alasan:** alur lama butuh banyak klik dan tombol bertuliskan; ikon yang muncul di luar kartu saat hover sering meleset. Acuan: `design/acuan/Fungu Alur Bikin Node.html`, `Fungu Ikon Hover 3 Opsi v2.html`, `Fungu Teks Panjang.html`.
+
+## K-44 · Ukuran kartu node diatur dengan mouse, nama turun ke baris baru (T-092)
+
+**Berlaku.** Menggantikan aturan lama "lebar grup mengikuti panjang nama".
+- Semua kartu mulai **300 px**. Tarik tepi atau pojok mana pun (8 pegangan, tidak terlihat, hanya kursor berubah) untuk mengubah **lebar dan tinggi** per node; hasilnya tersimpan di `node.lebar` / `node.tinggi` (skema v8, NULL = bawaan). Klik 2× cepat di pojok kanan bawah mengembalikan ukuran awal.
+- **Nama tidak dipotong**: turun ke baris baru saat kartu menyempit. Tinggi tidak bisa lebih kecil dari isi; lebar minimum 190 px (muat empat ikon aksi). Tarik dari kiri/atas menggeser posisi (sisi lawan diam), jadi `geser_x/y` ikut berubah lewat mekanisme penempatan node baru (T-073).
+- Tata letak pohon memperkirakan tinggi isi dengan mengukur teks sungguhan (`ukur-teks.ts`, kanvas 2D); di test dipakai perkiraan per huruf. Kartu memakai `min-height`, jadi isi tidak pernah terpotong walau perkiraan meleset.
+- Chip folder tetap dipotong di tengah; tooltip hanya di chip folder (K-43).
+**Alasan:** nama panjang melebarkan kartu dan merusak keselarasan pohon; user ingin mengaturnya sendiri. Acuan: `design/acuan/Fungu Ukuran Node.html`.

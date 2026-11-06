@@ -26,6 +26,9 @@ export interface Node {
   urutan: number
   geser_x: number
   geser_y: number
+  /** Ukuran kartu hasil diatur user (T-092); null = bawaan. */
+  lebar: number | null
+  tinggi: number | null
   dibuat: string
   diarsip: string | null
 }
@@ -53,6 +56,8 @@ export interface NodeUbah {
   urutan?: number
   geser_x?: number
   geser_y?: number
+  lebar?: number | null
+  tinggi?: number | null
   diarsip?: string | null
 }
 

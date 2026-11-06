@@ -70,8 +70,8 @@ describe('migrasi skema', () => {
     const jalur = dbV5()
     const db = bukaDb(jalur)
 
-    expect(VERSI_SKEMA).toBe(7)
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 7 })
+    expect(VERSI_SKEMA).toBe(8)
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 8 })
 
     const provider = db.prepare('SELECT * FROM provider WHERE id = 1').get()
     expect(provider).toMatchObject({

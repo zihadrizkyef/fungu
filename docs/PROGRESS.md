@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-ukurannode
+**Task:** T-092 (done)
+**Yang dikerjakan:** ukuran kartu diatur dengan mouse. Mockup `design/acuan/Fungu Ukuran Node.html`. DB: `schema.sql` + migrasi v8 (`node.lebar/tinggi`), `node-repo.ts`, `ipc/node.ts` (validasi), `shared/tipe.ts`, `shared/konstanta.ts`. Renderer: `kanvas/ukuran-node.ts` (murni), `ukur-teks.ts` (ukur teks nyata + `hitungBaris`), `tata-letak.ts` (lebar 300, `tinggiIsi`, `ruangJudul`), `KartuNode.tsx` (8 pegangan, `min-height`), `Kanvas.tsx` (tarik, simpan, reset), `kanvas.css` (nama turun baris, pegangan, `margin-top:auto` baris bawah). Test: `ukuran-node.test.ts`, repo, tata letak disesuaikan (601).
+**Keputusan baru:** K-44.
+**Belum selesai / lanjut dari:** anak-anak baru bergeser setelah tarikan dilepas (selama menarik hanya kartu itu yang berubah); belum dicoba di tema gelap setelah resize dan pada grup dilipat.
+**Catatan untuk sesi berikutnya:** `dblclick` tidak bisa dipakai di pegangan karena pointer ditangkap kanvas; reset memakai deteksi tekan ganda 400 ms. `PanelChat.tsx`, `TautanBerkas.tsx`, `ipc/berkas.ts` masih punya perubahan sesi lain yang tidak ikut commit.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-flowchat
 **Task:** T-090 (done)
 **Yang dikerjakan:** alur bikin node/chat diringkas. Mockup: `design/acuan/Fungu Alur Bikin Node.html`, `Fungu Ikon Hover 3 Opsi.html` + `v2`, `Fungu Teks Panjang.html`. Kode: `kanvas/KartuNode.tsx` (baris bawah chip + ikon aksi, tooltip), `ikon-kartu.tsx`, `KotakPilih.tsx` (baru), `Kanvas.tsx` (klik 2× kartu grup = chat, popup node baru, multi-select, aksi massal), `DialogKelola.tsx` (`DialogFolderBaru`, pindah/hapus banyak), `MenuNode.tsx` (buang "Jadikan chat"), `kelola-node.ts` (`potongTengah`, `daftarTujuan` banyak, `hitungIsiChat`), `tata-letak.ts` (semua kartu punya baris bawah, lebar min 300), `kanvas.css`, `main/ipc/node.ts` (tolak chat tanpa induk). Test lama disesuaikan, 592 lulus.

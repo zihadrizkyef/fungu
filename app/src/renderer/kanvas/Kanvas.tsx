@@ -56,7 +56,8 @@ import {
   yangDigeser,
   type Geser
 } from './seret-node'
-import { susunTataLetak, type TataLetak } from './tata-letak'
+import { susunTataLetak, tinggiIsi, type Kotak, type TataLetak } from './tata-letak'
+import { adalahSisi, ubahUkuran, type HasilUkuran, type SisiUkuran } from './ukuran-node'
 import { offsetKeTitik, titikDunia } from './titik-node'
 import './kanvas.css'
 
@@ -108,6 +109,23 @@ export default function Kanvas(): JSX.Element {
     awal: Geser
     bergerak: boolean
   } | null>(null)
+  /** Ubah ukuran kartu dengan mouse (T-092): sisi yang ditarik, kotak awal, dan hasil terakhir. */
+  const ubahUkuranRef = useRef<{
+    pointer: number
+    id: number
+    sisi: SisiUkuran
+    x: number
+    y: number
+    awal: Kotak
+    tinggiAtur: number | null
+    hasil: HasilUkuran | null
+  } | null>(null)
+  /** Tekan terakhir di pojok kanan bawah (untuk deteksi tekan ganda = reset ukuran). */
+  const tekanPojok = useRef<{ id: number; waktu: number } | null>(null)
+  /** Kotak kartu yang sedang diubah ukurannya (belum disimpan); menimpa tata letak. */
+  const [ukuranLokal, setUkuranLokal] = useState<{ id: number; kotak: Kotak } | null>(null)
+  /** Kursor selama menarik pegangan, supaya tidak berubah jadi tangan menggenggam. */
+  const [kursorUkuran, setKursorUkuran] = useState<string | null>(null)
   /** Offset yang sedang diseret (belum disimpan); menimpa `geser_x/y` dari DB. */
   const [geserLokal, setGeserLokal] = useState<ReadonlyMap<number, Geser>>(new Map())
   const [menyeretNode, setMenyeretNode] = useState(false)
@@ -782,6 +800,12 @@ export default function Kanvas(): JSX.Element {
     }
     for (const [id, g] of geserLokal) offset.set(id, g)
     const hasil = terapkanGeser(tataDasar, offset)
+    // Kartu yang sedang ditarik ukurannya mengikuti mouse; anak-anaknya baru bergeser setelah disimpan.
+    if (ukuranLokal) {
+      const kotak = new Map(hasil.kotak)
+      kotak.set(ukuranLokal.id, ukuranLokal.kotak)
+      return { ...hasil, kotak }
+    }
     // Node dari klik 2× tampil di titik klik sejak frame pertama, sebelum offsetnya tersimpan.
     const kotakBaru = posisiBaru ? hasil.kotak.get(posisiBaru.id) : undefined
     if (!posisiBaru || !kotakBaru) return hasil
@@ -792,7 +816,7 @@ export default function Kanvas(): JSX.Element {
       y: posisiBaru.y - kotakBaru.h / 2
     })
     return { ...hasil, kotak }
-  }, [tataDasar, kartuPerId, geserLokal, posisiBaru])
+  }, [tataDasar, kartuPerId, geserLokal, posisiBaru, ukuranLokal])
   const kosong = nodeSemua !== null && tata !== null && tata.kotak.size === 0
   /** Ada saringan aktif (T-026), supaya keadaan kosong bisa membedakan sebabnya. */
   const adaSaringan = saring.fokus || saring.beres || saring.perlu
@@ -881,6 +905,40 @@ export default function Kanvas(): JSX.Element {
       )
     )
       return
+    const rz = sasaran.closest<HTMLElement>('.kan-rz')
+    if (rz && e.button === 0) {
+      const id = Number(rz.closest<HTMLElement>('.kan-node')?.dataset.nodeId)
+      const sisi = rz.dataset.sisi
+      const kotak = tata?.kotak.get(id)
+      const kartu = kartuPerId.get(id)
+      if (!Number.isFinite(id) || !adalahSisi(sisi) || !kotak || !kartu) return
+      // Tekan dua kali cepat di pojok kanan bawah = ukuran awal. `dblclick` tidak bisa dipakai karena
+      // pointer sudah ditangkap kanvas (targetnya bukan pegangan lagi).
+      const sekarang = performance.now()
+      const lalu = tekanPojok.current
+      tekanPojok.current = sisi === 'se' ? { id, waktu: sekarang } : null
+      if (sisi === 'se' && lalu && lalu.id === id && sekarang - lalu.waktu < 400) {
+        tekanPojok.current = null
+        void resetUkuran(id)
+        return
+      }
+      batalkanTween()
+      ubahUkuranRef.current = {
+        pointer: e.pointerId,
+        id,
+        sisi,
+        x: e.clientX,
+        y: e.clientY,
+        awal: kotak,
+        tinggiAtur: kartu.node.tinggi,
+        hasil: null
+      }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      setMenyeretNode(true) // matikan transisi selama menarik
+      setKursorUkuran(getComputedStyle(rz).cursor)
+      e.preventDefault()
+      return
+    }
     const elNode = sasaran.closest<HTMLElement>('.kan-node')
     if (elNode) {
       // Hanya kartu grup/chat yang bisa diseret; kartu "+N" dan chip `✓ N` tetap klik biasa.
@@ -914,6 +972,23 @@ export default function Kanvas(): JSX.Element {
     setMenyeret(true)
   }
   const saatGerak = (e: PointerEvent<HTMLDivElement>): void => {
+    const u = ubahUkuranRef.current
+    if (u && u.pointer === e.pointerId) {
+      const kartu = kartuPerId.get(u.id)
+      if (!kartu) return
+      const k = kameraRef.current.k
+      const hasil = ubahUkuran(
+        u.awal,
+        u.sisi,
+        (e.clientX - u.x) / k,
+        (e.clientY - u.y) / k,
+        u.tinggiAtur,
+        (w) => tinggiIsi(kartu, w)
+      )
+      u.hasil = hasil
+      setUkuranLokal({ id: u.id, kotak: hasil.kotak })
+      return
+    }
     const n = seretNode.current
     if (n && n.pointer === e.pointerId) {
       const dx = e.clientX - n.x
@@ -944,7 +1019,39 @@ export default function Kanvas(): JSX.Element {
       setGeserLokal(new Map())
     }
   }
+  /** Simpan ukuran kartu; posisi kiri-atas dijaga lewat mekanisme penempatan node baru (T-073). */
+  const simpanUkuran = async (id: number, hasil: HasilUkuran): Promise<void> => {
+    const { kotak } = hasil
+    try {
+      const baru = await window.fungu.node.ubah(id, { lebar: kotak.w, tinggi: hasil.tinggi })
+      lewatiPas.current = true
+      gantiNode(baru)
+      setPosisiBaru({ id, x: kotak.x + kotak.w / 2, y: kotak.y + kotak.h / 2 })
+    } catch (err) {
+      galat('Gagal menyimpan ukuran node', err)
+    } finally {
+      setUkuranLokal(null)
+    }
+  }
+  /** Klik 2× pojok kanan bawah: kembali ke ukuran awal. */
+  const resetUkuran = async (id: number): Promise<void> => {
+    try {
+      gantiNode(await window.fungu.node.ubah(id, { lebar: null, tinggi: null }))
+    } catch (err) {
+      galat('Gagal mengembalikan ukuran', err)
+    }
+  }
   const saatLepas = (e: PointerEvent<HTMLDivElement>): void => {
+    const u = ubahUkuranRef.current
+    if (u && u.pointer === e.pointerId) {
+      ubahUkuranRef.current = null
+      setMenyeretNode(false)
+      setKursorUkuran(null)
+      if (e.type === 'pointercancel' || !u.hasil) return setUkuranLokal(null)
+      baruSeretNode.current = true // klik susulan jangan melepas pilihan
+      void simpanUkuran(u.id, u.hasil)
+      return
+    }
     const n = seretNode.current
     if (n && n.pointer === e.pointerId) {
       seretNode.current = null
@@ -970,6 +1077,7 @@ export default function Kanvas(): JSX.Element {
   const saatKlikDua = (e: MouseEvent<HTMLDivElement>): void => {
     const t = e.target as HTMLElement
     if (t.closest('.kan-legend, .kan-ctl, .kan-kosong-isi, .kan-aksi-pilih')) return
+    if (t.closest('.kan-rz')) return
     const el = t.closest<HTMLElement>('.kan-node.kan-grup')
     if (el) {
       if (t.closest('.kan-tog, .kan-chip-beres, .kan-aksi-kartu, .kan-more, .kan-mini, .kan-edit'))
@@ -1170,7 +1278,8 @@ export default function Kanvas(): JSX.Element {
         onClick={saatKlik}
         onDoubleClick={saatKlikDua}
         style={{
-          ...gayaTitik(kamera)
+          ...gayaTitik(kamera),
+          ...(kursorUkuran ? { cursor: kursorUkuran } : null)
         }}
       >
         {nodeSemua === null ? null : kosong ? (

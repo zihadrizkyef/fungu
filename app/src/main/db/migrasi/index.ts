@@ -112,5 +112,13 @@ export const MIGRASI: Migrasi[] = [
       ALTER TABLE node ADD COLUMN sumber_model TEXT;
       ALTER TABLE node ADD COLUMN sumber_effort TEXT;
     `
+  },
+  {
+    versi: 8,
+    nama: 'ukuran kartu per node',
+    sql: `
+      ALTER TABLE node ADD COLUMN lebar INTEGER;
+      ALTER TABLE node ADD COLUMN tinggi INTEGER;
+    `
   }
 ]

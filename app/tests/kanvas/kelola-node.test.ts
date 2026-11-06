@@ -26,6 +26,8 @@ function n(id: number, parent_id: number | null, jenis: Node['jenis'], urutan = 
     urutan,
     geser_x: 0,
     geser_y: 0,
+    lebar: null,
+    tinggi: null,
     dibuat: '2026-11-04',
     diarsip: null
   }

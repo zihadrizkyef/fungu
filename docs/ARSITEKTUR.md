@@ -151,6 +151,7 @@ Sumber kebenaran: [`app/src/main/db/schema.sql`](../app/src/main/db/schema.sql).
   - tampilan: `ikon`, `warna`;
   - folder kerja: `folder_kerja`, diturunkan dari induk lewat view `node_folder`;
   - status kanvas: `bintang`, `dilipat`, `geser_x/y` (posisi hasil diseret, relatif ke tata letak otomatis);
+  - ukuran kartu (T-092): `lebar`, `tinggi` (px, NULL = bawaan 300 × mengikuti isi); tinggi dipakai sebagai minimum.
   - `sumber_provider_id/model/effort` (grup): sumber AI terakhir yang dipakai kirim pesan di bawahnya, jadi bawaan chat baru (T-091, skema v7);
   - arsip: `diarsip`. Chat `beres` lebih dari 7 hari diarsip otomatis saat aplikasi mulai dan tiap jam (`db/arsip-otomatis.ts`); waktu beres = `sesi.aktif_terakhir`, yang diisi ulang tiap ganti status. `node:pulihkan` mengosongkan `diarsip` dan mengubah `beres` jadi `nunggu` (K-18).
 - **`sesi`**: satu baris per node chat. Isinya `provider_id`, `model`, `status`, `mode_izin`, `engine_session_id`, `worktree`, `ringkasan` (baris terakhir di kartu), dan `biaya_usd`.
