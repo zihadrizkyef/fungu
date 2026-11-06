@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-zcode-mdgambar (lanjutan)
+**Task:** T-084 (done)
+
+**Yang dikerjakan:** temuan dari uji user: agent diminta menampilkan gambar, tapi hanya menulis path dan membaca gambar lewat tool Read, jadi tidak ada `![]()`. Dibandingkan dengan ZCode (`docs/ui/shared-image-preview-dialog.md`, `assistant-preview-cards.md`), lalu dikerjakan **C** (gambar hasil tool jadi thumbnail di kartu tool: `pesan.ts` `gambarDariHasilAlat`, `Markdown.tsx` `GambarHasilAlat`, `Gelembung.tsx`) dan **A** (path gambar dalam folder kerja jadi thumbnail: `galeri-gambar.ts` `gambarDariJalurDalamBlok`, `Markdown.tsx` `GaleriJalur`). 566 test; uji Electron nyata lulus.
+
+**Keputusan baru:** – (tambahan di K-37)
+**Belum selesai / lanjut dari:** B (petunjuk ke agent) tidak dikerjakan. Dialog simpan asli belum dicoba.
+**Catatan untuk sesi berikutnya:** path absolut di luar folder kerja tetap tidak tampil (beda dengan ZCode); kalau user ingin itu, butuh kanal main yang membaca berkas lalu mengirim `data:` dengan izin per berkas, bukan melonggarkan CSP. Jebakan: heredoc/Python di Windows menelan backslash; tulis path Windows di test dengan `String.raw`, dan skrip bantu lewat file.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-zcode-mdgambar
 **Task:** T-081 (done)
 
