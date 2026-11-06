@@ -103,5 +103,14 @@ export const MIGRASI: Migrasi[] = [
       DROP TABLE provider;
       ALTER TABLE provider_v6 RENAME TO provider;
     `
+  },
+  {
+    versi: 7,
+    nama: 'sumber AI terakhir per grup',
+    sql: `
+      ALTER TABLE node ADD COLUMN sumber_provider_id INTEGER;
+      ALTER TABLE node ADD COLUMN sumber_model TEXT;
+      ALTER TABLE node ADD COLUMN sumber_effort TEXT;
+    `
   }
 ]

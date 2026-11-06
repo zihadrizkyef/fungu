@@ -41,6 +41,9 @@ CREATE TABLE node (
   urutan        INTEGER NOT NULL DEFAULT 0,
   geser_x       REAL NOT NULL DEFAULT 0,             -- posisi hasil diseret user, relatif ke tata letak otomatis
   geser_y       REAL NOT NULL DEFAULT 0,
+  sumber_provider_id INTEGER,                        -- grup: sumber AI terakhir dipakai chat di bawahnya (T-091)
+  sumber_model       TEXT,
+  sumber_effort      TEXT,
   dibuat        TEXT NOT NULL DEFAULT (datetime('now')),
   diarsip       TEXT                                 -- isi = disembunyikan, tidak dihapus
 );

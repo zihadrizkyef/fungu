@@ -24,7 +24,8 @@ import type {
   RingkasPemakaian,
   Sesi,
   SesiUbah,
-  StatusChat
+  StatusChat,
+  SumberTerakhir
 } from './tipe'
 
 /** Nama kanal IPC. Satu tempat, dipakai main dan preload. */
@@ -35,6 +36,7 @@ export const KANAL = {
   nodeUbah: 'node:ubah',
   /** renderer → main: node grup kosong dijadikan chat (sekali jalan, T-073). */
   nodeJadikanChat: 'node:jadikan-chat',
+  nodeSumberTerakhir: 'node:sumber-terakhir',
   nodePindah: 'node:pindah',
   nodeArsip: 'node:arsip',
   nodePulihkan: 'node:pulihkan',
@@ -93,6 +95,8 @@ export interface ApiFungu {
     buat(data: NodeBaru): Promise<Node>
     ubah(id: number, ubah: NodeUbah): Promise<Node>
     jadikanChat(id: number): Promise<Node>
+    /** Sumber AI terakhir dipakai di grup induk chat ini (atau leluhur terdekat); null = belum ada. */
+    sumberTerakhir(id: number): Promise<SumberTerakhir | null>
     pindah(id: number, parentId: number | null): Promise<Node>
     arsip(id: number, diarsip?: boolean): Promise<Node>
     pulihkan(id: number): Promise<Node>

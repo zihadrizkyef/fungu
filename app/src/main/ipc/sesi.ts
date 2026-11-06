@@ -6,7 +6,7 @@ import type { Provider, SesiUbah } from '@shared/tipe'
 import { GiliranBerjalanError } from '../agent/pengelola-sesi'
 import { pengelolaSesi } from '../agent/pengelola-tunggal'
 import { daftarModel } from '../db/model-repo'
-import { folderEfektif } from '../db/node-repo'
+import { folderEfektif, simpanSumberTerakhir } from '../db/node-repo'
 import { ambilProvider, daftarProvider } from '../db/provider-repo'
 import * as repo from '../db/sesi-repo'
 import { idValid, objekValid, teksValid } from './validasi'
@@ -79,6 +79,9 @@ async function kirim(d: Record<string, unknown>): Promise<void> {
       if (pengelolaSesi.sedangJalan(nodeId)) await pengelolaSesi.hentikan(nodeId)
     }
   }
+
+  // Pilihan ini jadi bawaan chat baru di grup yang sama.
+  simpanSumberTerakhir(nodeId, { provider_id: provider.id, model: tersambung, effort })
 
   try {
     if (folderEfektif(nodeId) === null) {

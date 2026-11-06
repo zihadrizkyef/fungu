@@ -56,6 +56,13 @@ export interface NodeUbah {
   diarsip?: string | null
 }
 
+/** Sumber AI terakhir dipakai di satu grup; chat baru di bawahnya langsung memakainya (T-091). */
+export interface SumberTerakhir {
+  provider_id: number
+  model: string | null
+  effort: string | null
+}
+
 /** Data jalannya agent untuk satu node chat. */
 export interface Sesi {
   node_id: number

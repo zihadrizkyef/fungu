@@ -7,6 +7,7 @@ import type {
   NodeUbah,
   PermintaanDaftarChat,
   StatusChat,
+  SumberTerakhir,
   TabDaftarChat
 } from '@shared/tipe'
 import { barisBanyak, barisSatu, jalankan, transaksi } from './koneksi'
@@ -76,6 +77,48 @@ export function ubahNode(id: number, ubah: NodeUbah): Node {
   const nilai = kolom.map((k) => ubah[k] ?? null)
   jalankan(`UPDATE node SET ${set} WHERE id = ?`, ...nilai, id)
   return ambilNode(id)!
+}
+
+/**
+ * Sumber AI terakhir yang dipakai di bawah grup induk node ini. Kalau induk langsung belum
+ * punya catatan, ikut leluhur terdekat yang punya. null = belum pernah ada yang memilih.
+ */
+export function ambilSumberTerakhir(nodeId: number): SumberTerakhir | null {
+  let id = ambilNode(nodeId)?.parent_id ?? null
+  while (id !== null) {
+    const baris = barisSatu<{
+      parent_id: number | null
+      sumber_provider_id: number | null
+      sumber_model: string | null
+      sumber_effort: string | null
+    }>(
+      'SELECT parent_id, sumber_provider_id, sumber_model, sumber_effort FROM node WHERE id = ?',
+      id
+    )
+    if (!baris) return null
+    if (baris.sumber_provider_id !== null) {
+      return {
+        provider_id: baris.sumber_provider_id,
+        model: baris.sumber_model,
+        effort: baris.sumber_effort
+      }
+    }
+    id = baris.parent_id
+  }
+  return null
+}
+
+/** Catat pilihan terakhir di grup induk langsung; chat tanpa induk (akar) tidak mencatat apa-apa. */
+export function simpanSumberTerakhir(nodeId: number, sumber: SumberTerakhir): void {
+  const induk = ambilNode(nodeId)?.parent_id ?? null
+  if (induk === null) return
+  jalankan(
+    'UPDATE node SET sumber_provider_id = ?, sumber_model = ?, sumber_effort = ? WHERE id = ?',
+    sumber.provider_id,
+    sumber.model,
+    sumber.effort,
+    induk
+  )
 }
 
 /**

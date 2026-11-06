@@ -2,7 +2,7 @@
  * Logika murni komposer panel chat (T-068): sumber AI mana yang dipakai dan kapan
  * pesan boleh dikirim. Tidak menyentuh React atau IPC.
  */
-import type { ModelClaude, ProviderTampil, Sesi } from '@shared/tipe'
+import type { ModelClaude, ProviderTampil, Sesi, SumberTerakhir } from '@shared/tipe'
 import { LEVEL_EFFORT_CLI } from '@shared/konstanta'
 
 /** Pilihan sumber AI untuk satu chat. `model` null = provider belum bisa dipakai. */
@@ -155,9 +155,22 @@ export function sumberUntukProvider(p: ProviderTampil | undefined): Sumber {
  * Sumber awal panel: ikut sesi bila provider-nya masih tersambung, selain itu provider
  * tersambung pertama. Chat baru (belum punya sesi) langsung dapat pilihan pertama.
  */
-export function sumberAwal(daftar: ProviderTampil[], sesi: Sesi | null): Sumber {
+export function sumberAwal(
+  daftar: ProviderTampil[],
+  sesi: Sesi | null,
+  /** Pilihan terakhir di grup induk; hanya dipakai chat yang belum punya sesi (T-091). */
+  induk: SumberTerakhir | null = null
+): Sumber {
   const siap = providerTersambung(daftar)
   const milikSesi = siap.find((p) => p.id === sesi?.provider_id)
+  if (!sesi && induk) {
+    const pInduk = siap.find((p) => p.id === induk.provider_id)
+    if (pInduk) {
+      const model = rapikanModel(pInduk, induk.model)
+      const effort = rapikanEffort(pInduk, model, induk.effort) ?? effortBawaan(pInduk, model)
+      return { provider_id: pInduk.id, model, effort }
+    }
+  }
   const p = milikSesi ?? siap[0]
   if (!p) return { provider_id: null, model: null, effort: null }
   const model = rapikanModel(p, milikSesi ? (sesi?.model ?? null) : null)

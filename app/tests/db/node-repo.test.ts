@@ -12,6 +12,31 @@ beforeEach(() => {
 afterEach(() => tutupDb())
 
 describe('node-repo', () => {
+  it('sumber AI terakhir dicatat di grup induk dan diwarisi chat baru (T-091)', () => {
+    const grup = repo.buatNode({ jenis: 'grup', nama: 'Kerjaan', parent_id: akar })
+    const dalam = repo.buatNode({ jenis: 'grup', nama: 'Dalam', parent_id: grup.id })
+    const chat1 = repo.buatNode({ jenis: 'chat', nama: 'A', parent_id: grup.id })
+    const chat2 = repo.buatNode({ jenis: 'chat', nama: 'B', parent_id: grup.id })
+    const chatDalam = repo.buatNode({ jenis: 'chat', nama: 'C', parent_id: dalam.id })
+    expect(repo.ambilSumberTerakhir(chat2.id)).toBeNull()
+
+    repo.simpanSumberTerakhir(chat1.id, { provider_id: 3, model: 'opus', effort: 'high' })
+    expect(repo.ambilSumberTerakhir(chat2.id)).toEqual({
+      provider_id: 3,
+      model: 'opus',
+      effort: 'high'
+    })
+    // Grup dalam belum punya catatan: ikut leluhur terdekat yang punya.
+    expect(repo.ambilSumberTerakhir(chatDalam.id)?.provider_id).toBe(3)
+    // Pilihan baru menimpa yang lama; chat di akar tidak mencatat apa-apa.
+    repo.simpanSumberTerakhir(chatDalam.id, { provider_id: 4, model: null, effort: null })
+    expect(repo.ambilSumberTerakhir(chatDalam.id)?.provider_id).toBe(4)
+    expect(repo.ambilSumberTerakhir(chat2.id)?.provider_id).toBe(3)
+    const chatAkar = repo.buatNode({ jenis: 'chat', nama: 'Z' })
+    repo.simpanSumberTerakhir(chatAkar.id, { provider_id: 9, model: null, effort: null })
+    expect(repo.ambilSumberTerakhir(chatAkar.id)).toBeNull()
+  })
+
   it('membuat pohon dan menghitung urutan per induk', () => {
     const a = repo.buatNode({ jenis: 'grup', nama: 'Kerjaan', parent_id: akar })
     const b = repo.buatNode({ jenis: 'chat', nama: 'Diskon', parent_id: akar })

@@ -36,6 +36,10 @@ export function daftarkanIpcNode(): void {
   /** Node kosong → chat (T-073). Arah baliknya memang tidak ada. */
   ipcMain.handle(KANAL.nodeJadikanChat, (_e, id: unknown) => repo.jadikanChat(idValid(id)))
 
+  ipcMain.handle(KANAL.nodeSumberTerakhir, (_e, id: unknown) =>
+    repo.ambilSumberTerakhir(idValid(id))
+  )
+
   ipcMain.handle(KANAL.nodePindah, (_e, id: unknown, parentId: unknown) =>
     repo.pindahNode(idValid(id), idAtauNull(parentId, 'parent_id'))
   )

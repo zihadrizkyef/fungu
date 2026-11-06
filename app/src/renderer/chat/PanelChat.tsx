@@ -161,14 +161,15 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
         const [riwayat, dataSesi, providers] = await Promise.all([
           window.fungu.event.daftar({ node_id: node.id }),
           window.fungu.sesi.ambil(node.id),
-          window.fungu.provider.daftar()
+          window.fungu.provider.daftar(),
+          window.fungu.node.sumberTerakhir(node.id)
         ])
         if (!hidup) return
         setEvents(riwayat)
         setSesi(dataSesi)
         setJalan(dataSesi?.status === 'jalan')
         setDaftarProvider(providers)
-        setSumber(sumberAwal(providers, dataSesi))
+        setSumber(sumberAwal(providers, dataSesi, induk))
       } catch (galat) {
         console.error('Gagal memuat chat', galat)
       } finally {

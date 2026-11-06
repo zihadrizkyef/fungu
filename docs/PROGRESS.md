@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-06 · S-2026-11-06-claude-sumberinduk
+**Task:** T-091 (done)
+**Yang dikerjakan:** pilihan provider/model/effort terakhir disimpan di grup induk. Skema v7 (`node.sumber_*`, `schema.sql`, `migrasi/index.ts`), `node-repo.ts` (`ambilSumberTerakhir`, `simpanSumberTerakhir`), kanal `node:sumber-terakhir` (`shared/ipc.ts`, preload, `ipc/node.ts`), `ipc/sesi.ts` mencatat saat kirim, `komposer.ts` `sumberAwal(…, induk)`, `PanelChat.tsx` memuatnya. Test di `node-repo.test.ts`, `komposer.test.ts`, `migrasi.test.ts`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** pilihan baru tercatat saat pesan dikirim, bukan saat dropdown diganti.
+**Catatan untuk sesi berikutnya:** `PanelChat.tsx` juga punya perubahan belum di-commit dari sesi lain (chip folder warisan); hanya bagian sumber yang ikut commit T-091.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-menukanvas
 **Task:** T-089 (done)
 **Yang dikerjakan:** menu kanvas dirapikan. Mockup `design/acuan/Fungu Menu Kanvas.html` (disetujui). Baru: `kanvas/BarAtas.tsx`, `bar-atas.css`, `ikon.tsx`, `saringan.ts` (+ `jumlahAktif`, test `app/tests/kanvas/saringan.test.ts`). Diubah: `Kanvas.tsx` (pasang `BarAtas`, daftar `closest` jadi `.kan-ctl`), `ChipKuota.tsx` (ikon + persen + batang mini), `kanvas.css` (buang crumbs/chip/alat lama, legenda tanpa kotak). Dihapus: `SaringanKanvas.tsx`, `tema/TombolTema.tsx`.

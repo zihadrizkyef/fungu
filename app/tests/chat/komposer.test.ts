@@ -148,6 +148,23 @@ describe('komposer', () => {
     ).toEqual({ provider_id: 2, model: 'claude-sonnet-5-5', effort: 'high' })
   })
 
+  it('chat baru memakai pilihan terakhir grup induk, tapi chat bersesi tetap ikut sesinya', () => {
+    const induk = { provider_id: 2, model: 'opus', effort: 'max' }
+    expect(sumberAwal([gw, claude], null, induk)).toEqual({
+      provider_id: 2,
+      model: 'opus',
+      effort: 'max'
+    })
+    // Provider induk sudah putus: kembali ke provider tersambung pertama.
+    expect(
+      sumberAwal([putus, gw], null, { provider_id: putus.id, model: 'x', effort: null })
+    ).toEqual({
+      provider_id: 1,
+      model: 'glm-4.6',
+      effort: null
+    })
+  })
+
   it('sumber awal jatuh ke provider tersambung pertama, termasuk modelnya', () => {
     expect(sumberAwal([putus, gw], null)).toEqual({
       provider_id: 1,
