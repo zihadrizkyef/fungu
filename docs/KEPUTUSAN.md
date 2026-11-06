@@ -346,11 +346,18 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Keputusan:** main menanyakan daftar ke binary `claude` milik user lewat permintaan kontrol `initialize` (mode `-p --input-format stream-json`). Balasannya memuat `models` dengan `value`, `displayName`, dan `supportedEffortLevels`: data yang sama dengan `/model`. `/model` sendiri pemilih interaktif, jadi tidak dipanggil.
 - **Aturan:** hasil di-cache selama aplikasi hidup (gagal tidak di-cache). Level effort per model mengikuti CLI (mis. Haiku 4.5 tanpa effort, Opus 4.6 tanpa `xhigh`). Kalau CLI tidak menjawab (30 dtk), UI memakai 4 alias lama dan 5 level effort. Sesuai K-03, tidak ada token/login yang disentuh.
 
-<a id="k-39"></a>
-## K-39 · Kirim saat agent bekerja: antre di Fungu, sisipkan lewat stdin (T-086)
+<a id="k-40"></a>
+## K-40 · Kirim saat agent bekerja: antre di Fungu, sisipkan lewat stdin (T-088)
 
 - **Diuji dengan CLI Claude asli** (`-p --input-format stream-json`, pesan kedua ditulis 5 dtk setelah pesan pertama yang sedang menjalankan tool): tanpa `priority` pesan **disisipkan** ke giliran yang berjalan setelah tool selesai (satu `result`); `priority: "later"` membuat giliran kedua sendiri. Jadi `kirimPesan` yang sudah ada = sisipkan; tidak ada perubahan di main.
 - **Keputusan:** Enter = **antre** (ditahan di renderer, bisa diubah/dibatalkan, terkirim otomatis satu per satu setelah event `hasil`); Ctrl+Enter = **sisipkan** (langsung ke stdin proses hidup). Hanya `cli_claude` dan `cli_claude_custom` yang bisa menyisipkan (`bisaSisip`); opencode/commandcode/openai satu proses per giliran, jadi hanya antre dan hint menjelaskannya.
 - **Aturan:** Hentikan atau galat **menahan** antrean (tidak terkirim sendiri; tombol "Kirim sekarang"). Antrean hanya di memori panel: hilang bila panel ditutup, ganti chat, atau app restart. Alasan antrean tidak memakai `priority: "later"`: pesan tak bisa diedit/dibatalkan setelah masuk stdin.
 - Tombol kirim/hentikan kini bulat di dalam kotak tulis bersama chip folder/model/effort (mockup `Fungu Komposer Antrean.html`).
 
+
+## K-39 · Gambar di luar folder kerja: kartu "Izinkan" per berkas (T-087)
+
+- **Masalah:** agent sering menyimpan gambar di scratchpad (di luar folder kerja). Aturan K-37 menolaknya, dan chip merah putus-putus terasa seperti galat.
+- **Keputusan:** opsi C dari mockup `design/acuan/Fungu Gambar Aksi dan Scratchpad.html`. Path gambar lengkap di luar folder kerja yang **ada di disk** tampil sebagai kartu netral dengan tombol **Izinkan**. Tanpa klik user, gambar tidak pernah dimuat ke tampilan.
+- **Penegakan di main:** kanal `berkas:izinkan` (`node_id`, `path`) hanya menerima path absolut, berkas ada, berekstensi gambar, di bawah 32 MB. Yang dicatat path nyata (symlink diselesaikan) di memori main per chat (`main/ipc/izin-luar.ts`), jadi teks jawaban agent tidak bisa memberi izin sendiri. `selesaikanBerkas` dan `siapkanGambar` menerima himpunan izin itu untuk `berkas:buka` dan `berkas:unduh-gambar`. Izin hanya untuk berkas itu (bukan foldernya) dan hilang saat Fungu ditutup.
+- **Tampilan:** chip path di luar folder kerja jadi putus-putus netral (bukan merah). Setelah diizinkan, gambar tampil seperti gambar biasa dengan ikon Unduh/Explorer (T-086).

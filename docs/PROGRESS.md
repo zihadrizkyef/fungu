@@ -16,13 +16,24 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-antrean
-**Task:** T-086 (done)
+**Task:** T-088 (done; sempat bernomor T-086, bentrok dengan sesi aksigambar)
 
-**Yang dikerjakan:** komposer panel chat. Mockup `design/acuan/Fungu Komposer Antrean.html` (disetujui). `PanelChat.tsx`: tombol bulat Kirim/Hentikan + chip di dalam satu bingkai kotak, daftar antrean di atas kotak (ubah/batal/sisipkan), hint tombol; `komposer.ts`: `aksiEnter`, `bisaSisip`, `tambahAntre/ubahAntre/buangAntre`, `saatnyaKirimAntre`; `chat.css` hanya blok komposer. Diuji CLI Claude asli lebih dulu (lihat K-39), lalu app Electron nyata lewat CDP: antre 2 pesan terkirim berurutan, Ctrl+Enter menulis ke proses hidup.
+**Yang dikerjakan:** komposer panel chat. Mockup `design/acuan/Fungu Komposer Antrean.html` (disetujui). `PanelChat.tsx`: tombol bulat Kirim/Hentikan + chip di dalam satu bingkai kotak, daftar antrean di atas kotak (ubah/batal/sisipkan), hint tombol; `komposer.ts`: `aksiEnter`, `bisaSisip`, `tambahAntre/ubahAntre/buangAntre`, `saatnyaKirimAntre`; `chat.css` hanya blok komposer. Diuji CLI Claude asli lebih dulu (lihat K-40), lalu app Electron nyata lewat CDP: antre 2 pesan terkirim berurutan, Ctrl+Enter menulis ke proses hidup.
 
-**Keputusan baru:** K-39
+**Keputusan baru:** K-40
 **Belum selesai / lanjut dari:** antrean hanya di memori panel (hilang bila panel ditutup); kalau perlu bertahan, pindahkan ke main. Opencode/commandcode hanya antre. Penyisipan di tengah tool belum dilihat dengan mata (hanya tanpa tool).
-**Catatan untuk sesi berikutnya:** worktree butuh `npm ci` + `node node_modules/electron/install.js` (skrip pasang diblokir). `src/main/ipc/berkas.ts` gagal `prettier --check` sejak sebelum sesi ini (bukan dari T-086).
+**Catatan untuk sesi berikutnya:** worktree butuh `npm ci` + `node node_modules/electron/install.js` (skrip pasang diblokir). `src/main/ipc/berkas.ts` gagal `prettier --check` sejak sebelum sesi ini (bukan dari T-088).
+
+---
+
+## 2026-11-06 · S-2026-11-06-claude-aksigambar
+**Task:** T-086 (done), T-087 (done)
+
+**Yang dikerjakan:** ikon Unduh + Explorer di pojok gambar (`chat/AksiGambar.tsx`, `Markdown.tsx`, `chat.css`). Mockup 4 opsi gambar scratchpad: `design/acuan/Fungu Gambar Aksi dan Scratchpad.html`; user memilih C → kartu Izinkan (T-087, K-39): `main/ipc/izin-luar.ts`, kanal `berkas:izinkan`, `GaleriLuar`/`KartuGambarLuar` di `Markdown.tsx`.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** dialog simpan asli dan klik Explorer belum dicoba sungguhan. Izin hilang saat Fungu ditutup (sengaja); kalau ingin permanen, simpan di DB lewat main.
+**Catatan untuk sesi berikutnya:** sesi lain mengerjakan komposer panel chat (antrean/steer, tombol kirim di dalam kotak); jangan bentrok di `chat.css`.
 
 ---
 

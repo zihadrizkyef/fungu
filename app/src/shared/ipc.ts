@@ -3,6 +3,7 @@ import type {
   EventChat,
   HalamanDaftarChat,
   HasilBukaBerkas,
+  HasilIzinkanBerkas,
   HasilUnduhGambar,
   HasilUjiProvider,
   JawabanCari,
@@ -15,6 +16,7 @@ import type {
   PermintaanDaftarChat,
   PermintaanEvent,
   PermintaanKirim,
+  PermintaanIzinkanBerkas,
   PermintaanUnduhGambar,
   ProviderBaru,
   ProviderTampil,
@@ -59,6 +61,8 @@ export const KANAL = {
   berkasBuka: 'berkas:buka',
   /** renderer → main: simpan gambar jawaban agent lewat dialog simpan (T-081). */
   berkasUnduhGambar: 'berkas:unduh-gambar',
+  /** renderer → main: izinkan satu gambar di luar folder kerja untuk chat ini (T-087). */
+  berkasIzinkan: 'berkas:izinkan',
   eventDaftar: 'event:daftar',
   /** main → renderer: satu event baru untuk panel chat. */
   eventBaru: 'event:baru',
@@ -127,6 +131,11 @@ export interface ApiFungu {
      * membuka dialog simpan. Tidak ada gambar yang diunduh dari internet.
      */
     unduhGambar(minta: PermintaanUnduhGambar): Promise<HasilUnduhGambar>
+    /**
+     * Izinkan satu berkas gambar di luar folder kerja (kartu "Izinkan", T-087). Hanya path
+     * absolut yang ada dan berekstensi gambar; izin hidup di memori main selama Fungu terbuka.
+     */
+    izinkan(minta: PermintaanIzinkanBerkas): Promise<HasilIzinkanBerkas>
   }
   event: {
     daftar(minta: PermintaanEvent): Promise<EventChat[]>

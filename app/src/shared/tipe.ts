@@ -354,6 +354,18 @@ export interface HasilBukaBerkas {
   path: string
 }
 
+/** Permintaan mengizinkan satu gambar di luar folder kerja chat (T-087). */
+export interface PermintaanIzinkanBerkas {
+  node_id: number
+  /** Path lengkap gambar, persis seperti di jawaban agent. */
+  path: string
+}
+
+/** Izin tercatat; `path` = path nyata yang diizinkan. */
+export interface HasilIzinkanBerkas {
+  path: string
+}
+
 /** Permintaan menyimpan satu gambar jawaban agent ke disk (T-081). */
 export interface PermintaanUnduhGambar {
   /** Chat pemilik jawaban; folder kerjanya jadi batas untuk gambar berupa berkas lokal. */

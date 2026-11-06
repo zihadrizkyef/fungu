@@ -14,6 +14,7 @@ import {
   gambarDariNode,
   gambarDariSumber,
   indeksBerikut,
+  jalurGambarDiLuarFolder,
   keteranganGambar,
   labelGaleri,
   namaBerkasGambar,
@@ -331,5 +332,25 @@ describe('gambarDariJalurDalamBlok', () => {
   it('tidak mengulang path yang sama dan tidak masuk ke <pre>', () => {
     const p = el('p', [kode('hasil/a.png'), kode('HASIL/A.PNG'), el('pre', [kode('hasil/b.png')])])
     expect(gambarDariJalurDalamBlok(p, FOLDER).map((g) => g.sumber)).toEqual(['hasil/a.png'])
+  })
+})
+
+describe('jalurGambarDiLuarFolder', () => {
+  const kode = (isi: string): Element => el('code', [teks(isi)])
+  const SCRATCH = String.raw`C:\Temp\scratchpad\a.png`
+
+  it('mengambil path gambar lengkap di luar folder kerja saja', () => {
+    const p = el('p', [
+      kode(SCRATCH),
+      kode(String.raw`C:\Proyek\Chat\hasil\b.png`),
+      kode('hasil/c.png'),
+      kode(String.raw`C:\Temp\catatan.txt`)
+    ])
+    expect(jalurGambarDiLuarFolder(p, FOLDER)).toEqual([SCRATCH])
+  })
+
+  it('chat tanpa folder kerja: path lengkap tetap kandidat, relatif tidak', () => {
+    const p = el('p', [kode(SCRATCH), kode('hasil/c.png')])
+    expect(jalurGambarDiLuarFolder(p, null)).toEqual([SCRATCH])
   })
 })

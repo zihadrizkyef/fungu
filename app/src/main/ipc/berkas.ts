@@ -4,7 +4,8 @@ import { BrowserWindow, dialog, shell, ipcMain } from 'electron'
 import type { SaveDialogOptions } from 'electron'
 import { KANAL } from '@shared/ipc'
 import { BATAS_SUMBER_GAMBAR, rapikanNamaGambar } from '@shared/gambar'
-import type { HasilBukaBerkas, HasilUnduhGambar } from '@shared/tipe'
+import type { HasilBukaBerkas, HasilIzinkanBerkas, HasilUnduhGambar } from '@shared/tipe'
+import { izinChat, izinkanBerkasLuar } from './izin-luar'
 import { folderEfektif } from '../db/node-repo'
 import {
   argumenBerkas,
@@ -61,7 +62,9 @@ export function daftarkanIpcBerkas(): void {
     const mode = m.mode === undefined ? 'editor' : bolehSalahSatu(m.mode, MODE, 'mode')
     const jalur = teksValid(m.path, 'path', 1000)
     // Folder kerja dicek di dalam `selesaikanBerkas`: tanpa folder, tidak ada yang dibuka.
-    const siap = selesaikanBerkas(folderEfektif(nodeId), jalur, nomorBaris(m.baris))
+    const siap = selesaikanBerkas(folderEfektif(nodeId), jalur, nomorBaris(m.baris), {
+      izin: izinChat(nodeId)
+    })
     if (mode === 'explorer') {
       shell.showItemInFolder(siap.path)
       return { cara: 'explorer', path: siap.path }
@@ -69,47 +72,52 @@ export function daftarkanIpcBerkas(): void {
     return bukaDiEditor(siap.path, siap.baris, m.editor)
   })
 
-  ipcMain.handle(
-    KANAL.berkasUnduhGambar,
-    async (e, minta: unknown): Promise<HasilUnduhGambar> => {
-      const m = objekValid(minta, 'permintaan')
-      const nodeId = idValid(m.node_id, 'node_id')
-      // Data URL base64 panjang; batasnya sudah memperhitungkan 32 MB isi gambar.
-      const sumber = teksValid(m.sumber, 'sumber', BATAS_SUMBER_GAMBAR)
+  // Klik "Izinkan" di kartu berkas luar folder kerja (T-087). Izin hanya hidup di memori main.
+  ipcMain.handle(KANAL.berkasIzinkan, (_e, minta: unknown): HasilIzinkanBerkas => {
+    const m = objekValid(minta, 'permintaan')
+    const nodeId = idValid(m.node_id, 'node_id')
+    const jalur = teksValid(m.path, 'path', 1000)
+    return { path: izinkanBerkasLuar(nodeId, jalur).path }
+  })
 
-      let siap: { isi: Buffer; ekstensi: string }
-      try {
-        // Sumber `http(s)` ditolak di sini, bukan diunduh: tidak ada `fetch` sama sekali.
-        siap = siapkanGambar(sumber, folderEfektif(nodeId))
-      } catch (err) {
-        if (err instanceof GambarError) return { cara: 'gagal', pesan: err.message }
-        throw err
-      }
+  ipcMain.handle(KANAL.berkasUnduhGambar, async (e, minta: unknown): Promise<HasilUnduhGambar> => {
+    const m = objekValid(minta, 'permintaan')
+    const nodeId = idValid(m.node_id, 'node_id')
+    // Data URL base64 panjang; batasnya sudah memperhitungkan 32 MB isi gambar.
+    const sumber = teksValid(m.sumber, 'sumber', BATAS_SUMBER_GAMBAR)
 
-      const nama = rapikanNamaGambar(m.nama, siap.ekstensi)
-      const opsi: SaveDialogOptions = {
-        title: 'Simpan gambar dari jawaban',
-        buttonLabel: 'Simpan',
-        defaultPath: nama,
-        filters: [
-          { name: labelJenisGambar(siap.ekstensi), extensions: [siap.ekstensi] },
-          { name: 'Semua berkas', extensions: ['*'] }
-        ],
-        properties: ['createDirectory', 'showOverwriteConfirmation']
-      }
-      const jendela = BrowserWindow.fromWebContents(e.sender)
-      const hasil = jendela
-        ? await dialog.showSaveDialog(jendela, opsi)
-        : await dialog.showSaveDialog(opsi)
-      if (hasil.canceled || !hasil.filePath) return { cara: 'batal' }
-
-      try {
-        await fs.promises.writeFile(hasil.filePath, siap.isi)
-      } catch (err) {
-        const pesan = err instanceof Error ? err.message : String(err)
-        return { cara: 'gagal', pesan: `Gambar gagal disimpan: ${pesan}` }
-      }
-      return { cara: 'tersimpan', path: hasil.filePath }
+    let siap: { isi: Buffer; ekstensi: string }
+    try {
+      // Sumber `http(s)` ditolak di sini, bukan diunduh: tidak ada `fetch` sama sekali.
+      siap = siapkanGambar(sumber, folderEfektif(nodeId), { izin: izinChat(nodeId) })
+    } catch (err) {
+      if (err instanceof GambarError) return { cara: 'gagal', pesan: err.message }
+      throw err
     }
-  )
+
+    const nama = rapikanNamaGambar(m.nama, siap.ekstensi)
+    const opsi: SaveDialogOptions = {
+      title: 'Simpan gambar dari jawaban',
+      buttonLabel: 'Simpan',
+      defaultPath: nama,
+      filters: [
+        { name: labelJenisGambar(siap.ekstensi), extensions: [siap.ekstensi] },
+        { name: 'Semua berkas', extensions: ['*'] }
+      ],
+      properties: ['createDirectory', 'showOverwriteConfirmation']
+    }
+    const jendela = BrowserWindow.fromWebContents(e.sender)
+    const hasil = jendela
+      ? await dialog.showSaveDialog(jendela, opsi)
+      : await dialog.showSaveDialog(opsi)
+    if (hasil.canceled || !hasil.filePath) return { cara: 'batal' }
+
+    try {
+      await fs.promises.writeFile(hasil.filePath, siap.isi)
+    } catch (err) {
+      const pesan = err instanceof Error ? err.message : String(err)
+      return { cara: 'gagal', pesan: `Gambar gagal disimpan: ${pesan}` }
+    }
+    return { cara: 'tersimpan', path: hasil.filePath }
+  })
 }

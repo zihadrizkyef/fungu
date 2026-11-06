@@ -38,6 +38,8 @@ export interface GambarSiapUnduh {
 export interface DepGambar {
   bacaBerkas?: (p: string) => Buffer | null
   ukuranBerkas?: (p: string) => number | null
+  /** Berkas di luar folder kerja yang sudah diizinkan user (T-087). */
+  izin?: ReadonlySet<string>
 }
 
 const bacaAsli = (p: string): Buffer | null => {
@@ -104,7 +106,7 @@ export function siapkanGambar(
   // Folder kerja + path diperiksa di sini; pesan galatnya sudah ramah untuk user.
   let siap: { path: string }
   try {
-    siap = selesaikanBerkas(folderKerja, jalur)
+    siap = selesaikanBerkas(folderKerja, jalur, null, dep.izin ? { izin: dep.izin } : {})
   } catch (e) {
     throw new GambarError('sumber', e instanceof Error ? e.message : String(e))
   }

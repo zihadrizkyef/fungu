@@ -22,6 +22,11 @@ import {
   gambarDariJalurDalamBlok,
   gambarDariNode,
   gambarDariSumber,
+  gambarLuarDiizinkan,
+  folderDariJalur,
+  jalurGambarDiLuarFolder,
+  namaDariJalur,
+  urlDariJalur,
   indeksBerikut,
   keteranganGambar,
   labelGaleri,
@@ -32,6 +37,7 @@ import {
   zoomDariRoda
 } from './galeri-gambar'
 import { TautanBerkas } from './TautanBerkas'
+import { AksiGambar } from './AksiGambar'
 import { rapikanMathBlok, rapikanSetengahJadi } from './markdown-rapi'
 import { bacaTabel, csvDariTabel, markdownDariTabel, namaBerkasCsv } from './tabel-rapi'
 
@@ -609,27 +615,32 @@ function PratinjauGambar({
 function GambarSatu({ gambar }: { gambar: GambarJawaban }): JSX.Element {
   const [buka, setBuka] = useState(false)
   const [gagal, setGagal] = useState(false)
+  const berkas = useContext(KonteksBerkas)
   const ket = keteranganGambar(gambar)
 
   if (gambar.tampil === null || gagal) return <KotakGambar gambar={gambar} />
 
   return (
     <>
-      <button
-        type="button"
-        className="chat-gambar-satu"
-        title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
-        aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
-        onClick={() => setBuka(true)}
-      >
-        <img
-          src={gambar.tampil}
-          alt={gambar.alt}
-          loading="lazy"
-          draggable={false}
-          onError={() => setGagal(true)}
-        />
-      </button>
+      {/* Ikon aksi saudara dari tombol gambar (bukan anaknya): tombol tidak boleh bersarang. */}
+      <div className="chat-gambar-bungkus">
+        <button
+          type="button"
+          className="chat-gambar-satu"
+          title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
+          aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
+          onClick={() => setBuka(true)}
+        >
+          <img
+            src={gambar.tampil}
+            alt={gambar.alt}
+            loading="lazy"
+            draggable={false}
+            onError={() => setGagal(true)}
+          />
+        </button>
+        <AksiGambar gambar={gambar} berkas={berkas} />
+      </div>
       {ket !== '' && <div className="chat-gambar-ket">{ket}</div>}
       {buka && <PratinjauGambar daftar={[gambar]} awal={0} onTutup={() => setBuka(false)} />}
     </>
@@ -639,12 +650,15 @@ function GambarSatu({ gambar }: { gambar: GambarJawaban }): JSX.Element {
 /** Satu ubin galeri; klik = buka pratinjau pada gambar itu. */
 function UbinGambar({
   gambar,
+  nomor,
   onBuka
 }: {
   gambar: GambarJawaban
+  nomor: number
   onBuka: () => void
 }): JSX.Element {
   const [gagal, setGagal] = useState(false)
+  const berkas = useContext(KonteksBerkas)
   const ket = keteranganGambar(gambar)
 
   if (gambar.tampil === null || gagal) {
@@ -659,21 +673,24 @@ function UbinGambar({
   }
 
   return (
-    <button
-      type="button"
-      className="chat-galeri-ubin"
-      title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
-      aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
-      onClick={onBuka}
-    >
-      <img
-        src={gambar.tampil}
-        alt={gambar.alt}
-        loading="lazy"
-        draggable={false}
-        onError={() => setGagal(true)}
-      />
-    </button>
+    <div className="chat-galeri-sel">
+      <button
+        type="button"
+        className="chat-galeri-ubin"
+        title={ket === '' ? 'Perbesar gambar' : `${ket}\nKlik untuk memperbesar`}
+        aria-label={ket === '' ? 'Perbesar gambar' : `Perbesar gambar: ${ket}`}
+        onClick={onBuka}
+      >
+        <img
+          src={gambar.tampil}
+          alt={gambar.alt}
+          loading="lazy"
+          draggable={false}
+          onError={() => setGagal(true)}
+        />
+      </button>
+      <AksiGambar gambar={gambar} nomor={nomor} berkas={berkas} kecil />
+    </div>
   )
 }
 
@@ -693,7 +710,7 @@ function GaleriGambar({ daftar }: { daftar: GambarJawaban[] }): JSX.Element {
         </div>
         <div className="chat-galeri-isi">
           {daftar.map((g, i) => (
-            <UbinGambar key={i} gambar={g} onBuka={() => setBuka(i)} />
+            <UbinGambar key={i} gambar={g} nomor={i + 1} onBuka={() => setBuka(i)} />
           ))}
         </div>
       </div>
@@ -716,11 +733,14 @@ function Paragraf({ node, children }: { node?: Element; children?: ReactNode }):
     // Paragraf biasa; path gambar di folder kerja yang disebut di dalamnya ikut tampil
     // sebagai thumbnail di bawahnya (T-084), bila berkasnya memang ada.
     const dariJalur = node === undefined ? [] : gambarDariJalurDalamBlok(node, berkas?.folderKerja)
-    if (dariJalur.length === 0) return <p>{children}</p>
+    // Gambar di luar folder kerja (mis. scratchpad): kartu "Izinkan", bukan galat (T-087).
+    const luar = node === undefined ? [] : jalurGambarDiLuarFolder(node, berkas?.folderKerja)
+    if (dariJalur.length === 0 && luar.length === 0) return <p>{children}</p>
     return (
       <>
         <p>{children}</p>
-        <GaleriJalur daftar={dariJalur} />
+        {dariJalur.length > 0 && <GaleriJalur daftar={dariJalur} />}
+        {luar.length > 0 && <GaleriLuar daftar={luar} />}
       </>
     )
   }
@@ -760,6 +780,96 @@ function GaleriJalur({ daftar }: { daftar: GambarJawaban[] }): JSX.Element {
   const pertama = tampil[0]
   if (tampil.length === 1 && pertama !== undefined) return <GambarSatu gambar={pertama} />
   return <GaleriGambar daftar={tampil} />
+}
+
+/** Path (per chat) yang sudah diizinkan user; sama dengan izin di main, hilang saat app ditutup. */
+const SUDAH_DIIZINKAN = new Set<string>()
+const kunciIzinLokal = (nodeId: number, jalur: string): string =>
+  `${nodeId}|${jalur.replace(/\\/g, '/').toLowerCase()}`
+
+/** Kartu satu gambar di luar folder kerja: tombol Izinkan, lalu gambarnya tampil biasa. */
+function KartuGambarLuar({
+  jalur,
+  berkas
+}: {
+  jalur: string
+  berkas: InfoBerkasChat
+}): JSX.Element {
+  const [izin, setIzin] = useState(() => SUDAH_DIIZINKAN.has(kunciIzinLokal(berkas.nodeId, jalur)))
+  const [sibuk, setSibuk] = useState(false)
+  const [galat, setGalat] = useState<string | null>(null)
+
+  if (izin) return <GambarSatu gambar={gambarLuarDiizinkan(jalur)} />
+
+  const izinkan = (): void => {
+    setSibuk(true)
+    setGalat(null)
+    void window.fungu.berkas
+      .izinkan({ node_id: berkas.nodeId, path: jalur })
+      .then(() => {
+        SUDAH_DIIZINKAN.add(kunciIzinLokal(berkas.nodeId, jalur))
+        setIzin(true)
+      })
+      .catch((err: unknown) => setGalat(pesanGalatBerkas(err)))
+      .finally(() => setSibuk(false))
+  }
+
+  const folder = folderDariJalur(jalur)
+  return (
+    <div className="chat-kartu-luar">
+      <span className="chat-kartu-luar-ikon" aria-hidden="true">
+        🖼
+      </span>
+      <span className="chat-kartu-luar-isi">
+        <b>{namaDariJalur(jalur)}</b>
+        <span title={jalur}>Di luar folder kerja{folder === '' ? '' : ` · ${folder}`}</span>
+        {galat !== null && <span className="chat-kartu-luar-galat">⚠️ {galat}</span>}
+        <span className="chat-kartu-luar-petunjuk">
+          Klik Izinkan untuk menampilkan gambar dan membuka foldernya. Berlaku untuk chat ini selama
+          Fungu terbuka.
+        </span>
+      </span>
+      <button type="button" className="chat-md-tombol utama" disabled={sibuk} onClick={izinkan}>
+        {sibuk ? 'Memeriksa…' : 'Izinkan'}
+      </button>
+    </div>
+  )
+}
+
+/**
+ * Gambar yang disebut di jawaban tapi ada di luar folder kerja (T-087, opsi C). Berkasnya
+ * diperiksa dulu di latar (yang tidak ada dibuang diam-diam, seperti `GaleriJalur`); yang
+ * ada jadi kartu dengan tombol Izinkan. Tanpa klik user, gambarnya tidak pernah tampil.
+ */
+function GaleriLuar({ daftar }: { daftar: string[] }): JSX.Element {
+  const berkas = useContext(KonteksBerkas)
+  const [ada, setAda] = useState<string[]>([])
+  const kunci = daftar.join('|')
+  useEffect(() => {
+    let batal = false
+    setAda([])
+    for (const jalur of daftar) {
+      const img = new Image()
+      img.onload = (): void => {
+        if (!batal) setAda((a) => (a.includes(jalur) ? a : [...a, jalur]))
+      }
+      img.src = urlDariJalur(jalur)
+    }
+    return () => {
+      batal = true
+    }
+    // `kunci` mewakili isi `daftar`.
+  }, [kunci])
+  if (berkas === undefined) return <></>
+  return (
+    <>
+      {daftar
+        .filter((j) => ada.includes(j))
+        .map((j) => (
+          <KartuGambarLuar key={j} jalur={j} berkas={berkas} />
+        ))}
+    </>
+  )
 }
 
 /**
