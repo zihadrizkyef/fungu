@@ -77,6 +77,47 @@
   color: var(--soft);
 }
 
+/* Chip ID chat di kepala panel (T-096): netral seperti chip folder, hijau sebentar setelah disalin. */
+.chat-idchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--panel2);
+  color: var(--soft);
+  font:
+    500 11.5px 'JetBrains Mono',
+    ui-monospace,
+    monospace;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.chat-idchip:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.chat-idchip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.chat-idchip.ok {
+  background: color-mix(in srgb, var(--run) 14%, var(--panel2));
+  color: var(--run);
+}
+
+.chat-idchip svg {
+  width: 12px;
+  height: 12px;
+}
+
 .chat-tutup {
   width: 28px;
   height: 28px;

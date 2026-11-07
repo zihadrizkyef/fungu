@@ -37,6 +37,8 @@ import {
 import { PanelDaftarChat } from './PanelDaftarChat'
 import { PanelChat } from '../chat/PanelChat'
 import { namaFolder } from '../chat/komposer'
+import { labelIdChat, teksIdChat, teksUntukAgent } from '../chat/id-chat'
+import { salinTeks } from '../chat/salin'
 import { PanelPengaturan } from '../pengaturan/PanelPengaturan'
 import { SARINGAN_AWAL, type Saringan } from './saringan'
 import { terapkanAturanTampil } from './aturan-tampil'
@@ -663,11 +665,30 @@ export default function Kanvas(): JSX.Element {
         return setDialog({ jenis: 'folder', id })
       case 'bintang':
         return void bintangiNode(id)
+      case 'salin-id':
+        return void salinIdChat(id, false)
+      case 'salin-agent':
+        return void salinIdChat(id, true)
       case 'arsip':
         return void arsipkanNode(id)
       case 'hapus':
         return setDialog({ jenis: 'hapus', id })
     }
+  }
+
+  /** Salin ID chat (atau kalimat siap tempel untuk agent) ke clipboard dan beri kabar (T-096). */
+  const salinIdChat = async (id: number, untukAgent: boolean): Promise<void> => {
+    const n = nodeSemua?.find((x) => x.id === id)
+    if (!n) return
+    const teks = untukAgent ? teksUntukAgent(n.id, n.nama) : teksIdChat(n.id)
+    const berhasil = await salinTeks(teks)
+    setToast({
+      teks: !berhasil
+        ? 'Tidak bisa menyalin ke clipboard.'
+        : untukAgent
+          ? `Tersalin untuk agent: ${teks}`
+          : `ID chat ${labelIdChat(n.id)} tersalin`
+    })
   }
 
   // Pintasan keyboard: F2 ganti nama, Del arsipkan, Esc lepas pilihan.

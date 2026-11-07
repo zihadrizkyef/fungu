@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react'
 import type { Node } from '@shared/tipe'
+import { labelIdChat } from '../chat/id-chat'
 
 export type AksiMenu =
   | 'tambah-chat'
@@ -9,6 +10,8 @@ export type AksiMenu =
   | 'atur-folder'
   | 'bintang'
   | 'reset-posisi'
+  | 'salin-id'
+  | 'salin-agent'
   | 'arsip'
   | 'hapus'
 
@@ -112,6 +115,13 @@ export function MenuNode({ node, x, y, folderSekarang, onPilih, onTutup }: Props
         undefined,
         false,
         !node.geser_x && !node.geser_y
+      )}
+      {!grup && (
+        <>
+          <hr />
+          {butir('salin-id', '#', 'Salin ID chat', undefined, false, false, labelIdChat(node.id))}
+          {butir('salin-agent', '⧉', 'Salin untuk agent')}
+        </>
       )}
       <hr />
       {butir('arsip', '🗄', 'Arsipkan', 'Del')}

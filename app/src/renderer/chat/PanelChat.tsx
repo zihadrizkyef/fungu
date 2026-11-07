@@ -12,6 +12,7 @@ import { formatToken, formatUsd } from '../kanvas/pemakaian'
 import { Gelembung } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
 import { PilihChip } from './PilihChip'
+import { ChipIdChat } from './ChipIdChat'
 import {
   aksiEnter,
   bisaSisip,
@@ -405,6 +406,7 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
           </button>
         </div>
         {jalur !== '' && <div className="chat-jalur">{jalur}</div>}
+        <ChipIdChat id={node.id} />
         {pemakaian !== null && (
           <div className="chat-ringkas">
             {pemakaian.biaya > 0 && (

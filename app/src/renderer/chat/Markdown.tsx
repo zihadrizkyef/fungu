@@ -41,6 +41,7 @@ import { AksiGambar } from './AksiGambar'
 import { adalahMermaid } from './diagram-mermaid'
 import { DiagramMermaid } from './DiagramMermaid'
 import { rapikanMathBlok, rapikanSetengahJadi } from './markdown-rapi'
+import { salinTeks } from './salin'
 import { bacaTabel, csvDariTabel, markdownDariTabel, namaBerkasCsv } from './tabel-rapi'
 
 /** Chat pemilik jawaban (id + folder kerja) untuk tautan berkas di balon ini. */
@@ -62,33 +63,6 @@ function bahasaDari(anak: ReactNode): string | null {
   const kelas = anak.props.className ?? ''
   const cocok = /language-([\w+-]+)/.exec(kelas)
   return cocok ? cocok[1]! : null
-}
-
-/**
- * Salin teks ke clipboard; `navigator.clipboard` bisa tak tersedia di halaman `file://`,
- * jadi ada cadangan `execCommand`. Tidak pernah melempar: gagal salin cukup `false`,
- * supaya UI tidak menampilkan error hanya karena clipboard diblokir.
- */
-async function salinTeks(teks: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(teks)
-    return true
-  } catch {
-    // Lanjut ke cara lama di bawah.
-  }
-  try {
-    const kotak = document.createElement('textarea')
-    kotak.value = teks
-    kotak.style.position = 'fixed'
-    kotak.style.opacity = '0'
-    document.body.append(kotak)
-    kotak.select()
-    const berhasil = document.execCommand('copy')
-    kotak.remove()
-    return berhasil
-  } catch {
-    return false
-  }
 }
 
 /** Tombol kecil dengan tanda "Tersalin" singkat. Dipakai kepala blok kode dan kepala tabel. */

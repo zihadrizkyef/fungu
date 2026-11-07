@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-07 · S-2026-11-07-claude-idchat
+**Task:** T-096 (done)
+**Yang dikerjakan:** UI untuk menyalin ID chat agar bisa ditempel ke agent (pasangan `scripts/bedah-chat.js`, T-095). Mockup `design/acuan/Fungu ID Chat.html` disetujui user. Baru: `renderer/chat/id-chat.ts` (teks murni), `chat/salin.ts` (`salinTeks` dipindah dari `Markdown.tsx`), `chat/ChipIdChat.tsx`, `tests/chat/id-chat.test.ts`. Diubah: `kanvas/MenuNode.tsx` (aksi `salin-id`, `salin-agent` hanya untuk chat), `kanvas/Kanvas.tsx` (`salinIdChat` + toast), `chat/PanelChat.tsx` (chip), `chat/chat.css`, `chat/Markdown.tsx`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (hanya typecheck, lint, 616 test). Panel chat tidak punya toast, jadi tanda salin hanya perubahan chip (mockup juga menampilkan toast). T-097 (log file proses utama) masih todo.
+**Catatan untuk sesi berikutnya:** `design/README.md` punya tiga baris mockup dari sesi lain yang belum di-commit; hanya baris `Fungu ID Chat.html` yang ikut commit T-096.
+
+---
+
 ## 2026-11-07 · S-2026-11-07-claude-bedahchat
 **Task:** T-095 (done); T-096, T-097 ditambah (todo)
 **Yang dikerjakan:** mekanisme agar agent bisa memeriksa chat Fungu user secara internal. Baru: `scripts/bedah-chat.js` (salin DB + wal/shm ke folder sementara, baca read-only, cetak info chat, event `error`, dan N event terakhir diringkas). Diubah: `scripts/README.md`, `AGENTS.md` (aturan "Debug chat di Fungu"), `docs/TASKS.md`.
