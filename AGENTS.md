@@ -101,6 +101,7 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
   - API key disimpan di Windows Credential Manager. Database hanya menyimpan `ref_kunci`.
   - Jangan pernah menulis kunci asli ke file, log, atau chat.
   - Jangan pernah meminta user menempel credential di chat.
+- **Debug chat di Fungu:** kalau user melaporkan chat bermasalah dan menyebut id atau namanya, jalankan `node scripts/bedah-chat.js <id|nama>` (`--daftar` untuk melihat id). Skrip hanya membaca salinan DB, jadi aman saat aplikasi jalan. Isi chat bisa sensitif: rangkum temuannya, jangan menyalin isi mentah ke dokumen atau commit.
 - **Langganan Claude:** hanya boleh lewat binary `claude` resmi milik user sendiri. Jangan pernah:
   - mengambil token login;
   - membuat alur login sendiri;

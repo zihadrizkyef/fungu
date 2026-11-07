@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-07 · S-2026-11-07-claude-bedahchat
+**Task:** T-095 (done); T-096, T-097 ditambah (todo)
+**Yang dikerjakan:** mekanisme agar agent bisa memeriksa chat Fungu user secara internal. Baru: `scripts/bedah-chat.js` (salin DB + wal/shm ke folder sementara, baca read-only, cetak info chat, event `error`, dan N event terakhir diringkas). Diubah: `scripts/README.md`, `AGENTS.md` (aturan "Debug chat di Fungu"), `docs/TASKS.md`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** user belum punya cara melihat/menyalin id chat di UI (T-096, butuh mockup); belum ada log file proses utama (T-097). Ringkasan event `thinking` kadang jatuh ke JSON mentah.
+**Catatan untuk sesi berikutnya:** saat uji, chat #3 ("Viewport node tidak geser saat panel chat dibuka") berakhir dengan "izin tulis ke gestur.ts ditolak". Kemungkinan masalah alur izin/mode_izin; belum diselidiki. Satu folder `fungu-bedah-*` sisa uji gagal mungkin masih ada di folder temp, aman dihapus.
+
+---
+
 ## 2026-11-06 · S-2026-11-06-claude-judulchat
 **Task:** T-094 (done)
 **Yang dikerjakan:** judul chat otomatis. Baru: `main/agent/claude/judul.ts` (prompt, pembersih, panggilan CLI), `main/agent/judul-otomatis.ts` (pendengar event `hasil`). Diubah: `main/index.ts` (pasang + siaran), `shared/ipc.ts` + `preload/index.ts` (`node:berubah`, `node.dengarkanBerubah`), `renderer/kanvas/Kanvas.tsx` (perbarui nama). Test `tests/agent/judul.test.ts` (613 total).
