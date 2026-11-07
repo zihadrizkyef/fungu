@@ -45,6 +45,28 @@ describe('node-repo', () => {
     expect(repo.ambilSumberTerakhir(chatAkar.id)).toBeNull()
   })
 
+  it('mode izin terakhir dicatat di grup induk dan diwarisi chat baru (T-104)', () => {
+    const grup = repo.buatNode({ jenis: 'grup', nama: 'Kerjaan', parent_id: akar })
+    const dalam = repo.buatNode({ jenis: 'grup', nama: 'Dalam', parent_id: grup.id })
+    const chat1 = repo.buatNode({ jenis: 'chat', nama: 'A', parent_id: grup.id })
+    const chat2 = repo.buatNode({ jenis: 'chat', nama: 'B', parent_id: grup.id })
+    const chatDalam = repo.buatNode({ jenis: 'chat', nama: 'C', parent_id: dalam.id })
+    expect(repo.ambilModeIzinTerakhir(chat2.id)).toBeNull()
+
+    repo.simpanModeIzinTerakhir(chat1.id, 'terima_edit')
+    expect(repo.ambilModeIzinTerakhir(chat2.id)).toBe('terima_edit')
+    // Grup dalam belum punya catatan sendiri: ikut leluhur terdekat.
+    expect(repo.ambilModeIzinTerakhir(chatDalam.id)).toBe('terima_edit')
+    // Catatan di grup dalam menimpa warisan dari atas, untuk cabangnya sendiri.
+    repo.simpanModeIzinTerakhir(chatDalam.id, 'bypass')
+    expect(repo.ambilModeIzinTerakhir(chatDalam.id)).toBe('bypass')
+    expect(repo.ambilModeIzinTerakhir(chat2.id)).toBe('terima_edit')
+    // Chat di akar tidak punya induk: tidak mencatat apa-apa.
+    const chatAkar = repo.buatNode({ jenis: 'chat', nama: 'Z' })
+    repo.simpanModeIzinTerakhir(chatAkar.id, 'bypass')
+    expect(repo.ambilModeIzinTerakhir(chatAkar.id)).toBeNull()
+  })
+
   it('membuat pohon dan menghitung urutan per induk', () => {
     const a = repo.buatNode({ jenis: 'grup', nama: 'Kerjaan', parent_id: akar })
     const b = repo.buatNode({ jenis: 'chat', nama: 'Diskon', parent_id: akar })

@@ -157,6 +157,42 @@ describe('AdapterClaude', () => {
     expect(daftarEvent(node).map((e) => e.jenis)).toEqual(['pesan_user'])
   })
 
+  it('gambar lampiran dikirim sebagai blok image, riwayat hanya menyimpan keterangannya', () => {
+    const a = buat()
+    a.kirimPesan('lihat ini', {
+      gambar: [{ mime: 'image/png', data: 'AAA' }],
+      lampiran: [
+        {
+          nama: 'a.png',
+          mime: 'image/png',
+          ukuran: 3,
+          jalur: 'C:/data/lampiran/1/a.png',
+          gambar: true,
+          thumb: 'data:image/jpeg;base64,AA'
+        }
+      ]
+    })
+
+    expect(JSON.parse(palsu.ditulis)).toEqual({
+      type: 'user',
+      message: {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'lihat ini' },
+          { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAA' } }
+        ]
+      }
+    })
+    const tersimpan = JSON.parse(daftarEvent(node)[0]!.isi)
+    expect(tersimpan).toMatchObject({
+      type: 'user',
+      message: { role: 'user', content: 'lihat ini' },
+      lampiran: [{ nama: 'a.png', gambar: true }]
+    })
+    // Base64 gambar tidak ikut tersimpan di database.
+    expect(daftarEvent(node)[0]!.isi).not.toContain('AAA')
+  })
+
   it('keluar tidak normal menyimpan event error berisi kode dan stderr', async () => {
     const keluar: unknown[] = []
     const a = buat({ onKeluar: (i) => keluar.push(i) })

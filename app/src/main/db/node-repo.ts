@@ -122,6 +122,31 @@ export function simpanSumberTerakhir(nodeId: number, sumber: SumberTerakhir): vo
 }
 
 /**
+ * Mode izin yang diwarisi chat ini dari grup di atasnya (T-104). Dicari dari induk langsung ke
+ * atas sampai ada yang menyimpan; `null` = belum pernah ada yang memilih.
+ */
+export function ambilModeIzinTerakhir(nodeId: number): string | null {
+  let id = ambilNode(nodeId)?.parent_id ?? null
+  while (id !== null) {
+    const baris = barisSatu<{ parent_id: number | null; mode_izin: string | null }>(
+      'SELECT parent_id, mode_izin FROM node WHERE id = ?',
+      id
+    )
+    if (!baris) return null
+    if (baris.mode_izin !== null) return baris.mode_izin
+    id = baris.parent_id
+  }
+  return null
+}
+
+/** Simpan mode izin sebagai bawaan grup induk chat ini; tanpa induk tidak mencatat apa-apa. */
+export function simpanModeIzinTerakhir(nodeId: number, mode: string): void {
+  const induk = ambilNode(nodeId)?.parent_id ?? null
+  if (induk === null) return
+  jalankan('UPDATE node SET mode_izin = ? WHERE id = ?', mode, induk)
+}
+
+/**
  * Jadikan node grup yang masih kosong sebagai chat (T-073). Sekali jalan: tidak ada jalan
  * balik ke grup. Node yang masih berisi (termasuk isi yang diarsipkan) ditolak, sama seperti
  * trigger `node_grup_berisi_tetap_grup`.

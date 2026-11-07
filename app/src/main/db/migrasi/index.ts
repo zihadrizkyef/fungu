@@ -120,5 +120,10 @@ export const MIGRASI: Migrasi[] = [
       ALTER TABLE node ADD COLUMN lebar INTEGER;
       ALTER TABLE node ADD COLUMN tinggi INTEGER;
     `
+  },
+  {
+    versi: 9,
+    nama: 'mode izin per grup',
+    sql: `ALTER TABLE node ADD COLUMN mode_izin TEXT;`
   }
 ]

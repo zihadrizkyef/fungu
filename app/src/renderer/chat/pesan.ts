@@ -11,8 +11,17 @@ export interface BarisDiff {
   teks: string
 }
 
+/** Lampiran yang tampil di balon pesan user (T-103); isi berkasnya tidak disimpan di event. */
+export interface LampiranTampil {
+  nama: string
+  ukuran: number
+  gambar: boolean
+  thumb: string | null
+  jalur: string | null
+}
+
 export type ItemChat =
-  | { jenis: 'user'; id: string; teks: string }
+  | { jenis: 'user'; id: string; teks: string; lampiran: LampiranTampil[] }
   | { jenis: 'teks'; id: string; teks: string; dariSubagent: boolean }
   | { jenis: 'thinking'; id: string; teks: string }
   | {
@@ -216,6 +225,23 @@ function pilihanIzin(v: unknown): { label: string; keterangan: string } | null {
   return { label: v.label, keterangan: typeof v.keterangan === 'string' ? v.keterangan : '' }
 }
 
+/** Keterangan lampiran yang tersimpan di event `pesan_user` (T-103). */
+export function lampiranDariEvent(nilai: unknown): LampiranTampil[] {
+  if (!Array.isArray(nilai)) return []
+  const hasil: LampiranTampil[] = []
+  for (const b of nilai) {
+    if (!adalahObjek(b)) continue
+    hasil.push({
+      nama: typeof b.nama === 'string' && b.nama !== '' ? b.nama : 'lampiran',
+      ukuran: typeof b.ukuran === 'number' ? b.ukuran : 0,
+      gambar: b.gambar === true,
+      thumb: typeof b.thumb === 'string' ? b.thumb : null,
+      jalur: typeof b.jalur === 'string' ? b.jalur : null
+    })
+  }
+  return hasil
+}
+
 /** Satu event tersimpan → satu atau beberapa item chat. */
 export function uraiEvent(e: EventChat): ItemChat[] {
   let mentah: unknown
@@ -230,10 +256,12 @@ export function uraiEvent(e: EventChat): ItemChat[] {
   const blok = blokPesan(mentah)
   const dariSubagent = e.parent_tool_id !== null && e.parent_tool_id !== ''
 
-  // Pesan user biasa (bukan hasil tool) langsung jadi balon kanan.
+  // Pesan user biasa (bukan hasil tool) langsung jadi balon kanan. Lampiran ikut ditampilkan.
   if (e.jenis === 'pesan_user') {
     const teks = teksDari(adalahObjek(mentah.message) ? mentah.message.content : mentah.content)
-    return teks.trim() === '' ? [] : [{ jenis: 'user', id, teks }]
+    const lampiran = lampiranDariEvent(mentah.lampiran)
+    if (teks.trim() === '' && lampiran.length === 0) return []
+    return [{ jenis: 'user', id, teks, lampiran }]
   }
 
   // Permintaan izin: satu kartu dengan tombol jawab (T-033).

@@ -4,10 +4,16 @@ import { app, ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
 import type { Provider, SesiUbah } from '@shared/tipe'
 import { MODE_IZIN_SESI, type ModeIzinSesi } from '../agent/claude/izin-claude'
+import { bacaDaftarLampiran, simpanLampiran, susunPesanLampiran } from '../agent/lampiran'
 import { GiliranBerjalanError } from '../agent/pengelola-sesi'
 import { pengelolaSesi } from '../agent/pengelola-tunggal'
 import { daftarModel } from '../db/model-repo'
-import { folderEfektif, simpanSumberTerakhir } from '../db/node-repo'
+import {
+  ambilModeIzinTerakhir,
+  folderEfektif,
+  simpanModeIzinTerakhir,
+  simpanSumberTerakhir
+} from '../db/node-repo'
 import { ambilProvider, daftarProvider } from '../db/provider-repo'
 import * as repo from '../db/sesi-repo'
 import { idValid, objekValid, teksValid } from './validasi'
@@ -38,7 +44,9 @@ export function daftarkanIpcSesi(): void {
  */
 async function kirim(d: Record<string, unknown>): Promise<void> {
   const nodeId = idValid(d.node_id, 'node_id')
-  const teks = teksValid(d.teks, 'pesan', BATAS_PESAN)
+  // Lampiran diperiksa dulu: bentuk, jumlah, dan ukuran sebelum ada yang ditulis ke disk.
+  const lampiran = bacaDaftarLampiran(d.lampiran)
+  const teks = teksPesan(d.teks, lampiran.length > 0)
   const providerId = d.provider_id === undefined ? undefined : idValid(d.provider_id, 'provider_id')
   const model =
     typeof d.model === 'string' && d.model.trim() !== '' ? teksValid(d.model, 'model', 120) : null
@@ -58,7 +66,14 @@ async function kirim(d: Record<string, unknown>): Promise<void> {
   const effort = effortDiminta === undefined ? (ada?.effort ?? null) : effortDiminta
 
   if (!ada) {
-    repo.buatSesi({ node_id: nodeId, provider_id: provider.id, model: tersambung, effort })
+    // Chat baru mewarisi mode izin yang terakhir dipakai di grup induknya (T-104).
+    repo.buatSesi({
+      node_id: nodeId,
+      provider_id: provider.id,
+      model: tersambung,
+      effort,
+      mode_izin: ambilModeIzinTerakhir(nodeId) ?? 'tanya_dulu'
+    })
   } else {
     const providerBerubah = ada.provider_id !== provider.id
     const modelBerubah = (ada.model ?? null) !== tersambung
@@ -84,21 +99,43 @@ async function kirim(d: Record<string, unknown>): Promise<void> {
   // Pilihan ini jadi bawaan chat baru di grup yang sama.
   simpanSumberTerakhir(nodeId, { provider_id: provider.id, model: tersambung, effort })
 
+  // Lampiran disimpan di folder data Fungu (bukan folder kerja user), lalu ikut ke pesan.
+  const siap = lampiran.length > 0 ? simpanLampiran(folderLampiran(nodeId), lampiran) : []
+  const lewatCliClaude = provider.jenis === 'cli_claude' || provider.jenis === 'cli_claude_custom'
+  const pesan = susunPesanLampiran(teks, siap, { kirimGambar: lewatCliClaude })
+  const sisa = {
+    gambar: pesan.gambar,
+    lampiran: siap.map((s) => s.meta),
+    teksTampil: teks
+  }
+
   try {
     if (folderEfektif(nodeId) === null) {
       // Tanpa folder kerja: loop `openai_compat` menolak alat (K-20); agent CLI diobrolkan di folder netral.
       await pengelolaSesi.kirim(
         nodeId,
-        teks,
-        provider.jenis === 'openai_compat' ? {} : { folderKerja: folderNgobrol() }
+        pesan.teks,
+        provider.jenis === 'openai_compat' ? sisa : { ...sisa, folderKerja: folderNgobrol() }
       )
     } else {
-      await pengelolaSesi.kirimDiFolderKerja(nodeId, teks)
+      await pengelolaSesi.kirimDiFolderKerja(nodeId, pesan.teks, sisa)
     }
   } catch (galat) {
     if (galat instanceof GiliranBerjalanError) throw new Error(galat.message, { cause: galat })
     throw galat
   }
+}
+
+/** Folder tempat lampiran chat ini disimpan, di data Fungu (T-103). */
+function folderLampiran(nodeId: number): string {
+  return path.join(app.getPath('userData'), 'lampiran', String(nodeId))
+}
+
+/** Teks pesan: boleh kosong asal ada lampiran yang ikut terkirim. */
+function teksPesan(nilai: unknown, adaLampiran: boolean): string {
+  if (adaLampiran && (nilai === undefined || nilai === null)) return ''
+  if (adaLampiran && typeof nilai === 'string' && nilai.trim() === '') return ''
+  return teksValid(nilai, 'pesan', BATAS_PESAN)
 }
 
 /** Folder netral untuk chat tanpa folder kerja, supaya agent tidak berjalan di folder instalasi Fungu. */
@@ -146,6 +183,8 @@ function ubahSesiIpc(nodeId: number, ubah: SesiUbah): ReturnType<typeof repo.uba
   const hasil = repo.ubahSesi(nodeId, ubah)
   if (ubah.mode_izin !== undefined) {
     pengelolaSesi.ubahModeIzin(nodeId, ubah.mode_izin as ModeIzinSesi)
+    // Jadi bawaan chat baru di grup induknya (T-104). Chat lama tidak berubah.
+    simpanModeIzinTerakhir(nodeId, ubah.mode_izin)
   }
   return hasil
 }

@@ -5,7 +5,7 @@ import skemaAwal from './schema.sql?raw'
 import { MIGRASI } from './migrasi'
 
 /** Versi skema terbaru. Naikkan tiap kali `schema.sql` berubah + tambah migrasi. */
-export const VERSI_SKEMA = 8
+export const VERSI_SKEMA = 9
 
 let dbAktif: DatabaseSync | null = null
 

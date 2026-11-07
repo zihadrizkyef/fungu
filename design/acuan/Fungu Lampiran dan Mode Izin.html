@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Lampiran &amp; Mode Izin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Mockup T-103 + T-104.
+   T-103: lampiran pesan di panel chat — tempel gambar (Ctrl+V), unggah berkas (📎 / seret),
+          chip lampiran di atas kotak tulis, dan lampiran tampil di balon pesan user.
+   T-104: mode izin disimpan di level node (grup); chat baru di bawahnya mewarisinya otomatis.
+   Token dan pola sama dengan "Fungu ID Chat.html" / "Fungu Pilihan Izin.html". */
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a; --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65;
+  --node: #2a2a2d; --edge: #8a8782; --hover: #333; --shadow: 0 12px 32px rgba(0,0,0,.45);
+}
+:root[data-theme="light"] {
+  --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8; --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b;
+  --node: #ffffff; --edge: #b8ad9d; --hover: #f4efe6; --shadow: 0 12px 32px rgba(43,38,32,.14);
+}
+:root { --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --done: #5b9be0; --err: #e2615a; --accent: #7c6cf0;
+  --dur: .4s; --ease: cubic-bezier(.65,0,.35,1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+.app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; }
+.top { display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top b { font-weight: 800; font-size: 15px; }
+.top .tip { color: var(--soft); font-size: 12.5px; flex: 1; }
+.main { display: flex; min-height: 0; }
+
+/* ---------- kanvas contoh (statis) ---------- */
+.canvas { position: relative; flex: 1; overflow: hidden; background-color: var(--bg); background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px); background-size: 22px 22px; padding: 26px; }
+.catatan { max-width: 420px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.catatan h3 { margin: 0 0 8px; font-size: 13.5px; }
+.catatan p { margin: 0 0 10px; color: var(--soft); font-size: 12.5px; }
+.catatan ul { margin: 0; padding-left: 18px; color: var(--soft); font-size: 12.5px; }
+.catatan li { margin-bottom: 5px; }
+.catatan b { color: var(--ink); }
+
+/* kartu grup dengan chip mode izin warisan (T-104) */
+.node { position: absolute; width: 320px; padding: 10px 12px; border: 2px solid var(--c); border-radius: 10px; background: color-mix(in srgb, var(--c) 10%, var(--node)); }
+.node .t { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.node .t .nm { flex: 1; }
+.node .baris { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11.5px; color: var(--soft); }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 99px; background: var(--panel2); color: var(--soft); font-size: 11.5px; white-space: nowrap; }
+.chip b { color: var(--ink); font-weight: 600; }
+.chip.waris { background: color-mix(in srgb, var(--accent) 12%, var(--panel2)); color: var(--ink); }
+.chip.naik { animation: naik-chip .5s var(--ease) both; }
+@keyframes naik-chip { from { transform: translateY(4px); opacity: .4; } }
+
+/* ---------- panel chat ---------- */
+.chat { width: 470px; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
+.ch { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.r1 { display: flex; align-items: center; gap: 8px; }
+.r1 b { font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pil { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: #fff; background: var(--idle); }
+.jalur { margin-top: 4px; font-size: 12px; color: var(--soft); }
+
+.aliran { flex: 1; min-height: 0; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.b { max-width: 90%; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; }
+.b.u { align-self: flex-end; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); display: flex; flex-direction: column; gap: 8px; }
+.b.u .teks { white-space: pre-wrap; }
+.b.a { background: var(--panel2); border: 1px solid var(--line); }
+
+/* gambar di balon: ubin sudut membulat */
+.kotak-gambar { display: flex; flex-wrap: wrap; gap: 6px; }
+.kotak-gambar img, .kotak-gambar .ph { width: 148px; height: 96px; object-fit: cover; border-radius: 9px; border: 1px solid var(--line); display: block; }
+.kotak-gambar .ph { display: grid; place-items: center; color: var(--faint); font-size: 22px; background: var(--panel2); }
+
+/* berkas di balon: chip nama (bukan gambar) */
+.chip-berkas { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 4px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 12px; }
+.chip-berkas .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-berkas .uk { color: var(--soft); font-size: 11px; flex: none; }
+
+/* ---------- komposer ---------- */
+.tulis { padding: 12px 14px 10px; border-top: 1px solid var(--line); }
+.lampiran-baris { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.lampiran { position: relative; display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 9px 5px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); font-size: 12px; animation: masuk .22s var(--ease) both; }
+@keyframes masuk { from { opacity: 0; transform: scale(.94); } }
+.lampiran img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; display: block; }
+.lampiran .ikon { width: 30px; height: 34px; display: grid; place-items: center; font-size: 17px; color: var(--soft); }
+.lampiran .isi { display: flex; flex-direction: column; min-width: 0; }
+.lampiran .isi b { font-size: 12px; font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lampiran .isi small { color: var(--soft); font-size: 10.5px; }
+.lampiran .buang { width: 20px; height: 20px; border-radius: 6px; color: var(--faint); font-size: 12px; line-height: 1; }
+.lampiran .buang:hover { background: var(--hover); color: var(--ink); }
+
+.bungkus { border: 1px solid var(--line); border-radius: 14px; background: var(--panel2); padding: 9px 10px 7px; }
+.bungkus.seret { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+textarea { width: 100%; resize: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; outline: none; padding: 2px 4px; }
+textarea::placeholder { color: var(--faint); }
+.bawah { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.lebih { flex: 1; display: flex; gap: 6px; flex-wrap: wrap; }
+.mini { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--soft); font-size: 15px; }
+.mini:hover { background: var(--hover); color: var(--ink); }
+.chip-izin { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-size: 11.5px; }
+.chip-izin small { color: var(--soft); font-size: 10.5px; }
+.kirim { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 14px; }
+.hint { margin: 7px 2px 0; color: var(--faint); font-size: 11.5px; display: flex; gap: 14px; flex-wrap: wrap; }
+kbd { font: 500 10.5px "JetBrains Mono", monospace; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--soft); }
+
+/* papan keterangan melayang */
+.ket { position: fixed; left: 26px; bottom: 22px; width: 400px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); font-size: 12px; color: var(--soft); }
+.ket b { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <b>🍄 Fungu</b>
+    <span class="tip">Mockup lampiran pesan (T-103) + mode izin di level node (T-104) · tema ikut sistem</span>
+  </div>
+  <div class="main">
+    <div class="canvas">
+      <div class="catatan">
+        <h3>Kanvas · grup menyimpan mode izin</h3>
+        <p>Mode izin terakhir yang dipilih di salah satu chat dicatat di <b>grup induknya</b>. Setiap chat baru di bawah grup itu langsung memakai mode tersebut.</p>
+        <ul>
+          <li>Chat lama tidak berubah; hanya chat baru yang mewarisi.</li>
+          <li>Kalau induk belum pernah memilih, ikut grup di atasnya (sedalam apa pun).</li>
+          <li>Kalau tidak ada catatan sama sekali, kembali ke <b>Manual</b> (tanya dulu).</li>
+        </ul>
+      </div>
+      <div class="node" style="--c:#7c6cf0; left: 40px; bottom: 40px;">
+        <div class="t"><span>🧠</span><span class="nm">Second Brain</span></div>
+        <div class="baris">
+          <span class="chip waris">🙋 Mode chat baru: <b>Manual</b></span>
+          <span class="chip">4 chat</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="chat">
+      <div class="ch">
+        <div class="r1"><span>💬</span><b>Perbaiki tampilan kartu chat</b><span class="pil" style="background:var(--run)">Lagi jalan</span><span style="color:var(--soft)">✕</span></div>
+        <div class="jalur">🧠 Second Brain › 🏢 Kerjaan Kantor</div>
+      </div>
+
+      <div class="aliran">
+        <div class="b u">
+          <span class="teks">Tolong bandingkan dengan desain ini, lalu rapikan jarak ikon di kartu.</span>
+          <div class="kotak-gambar">
+            <div class="ph">🖼️</div>
+            <div class="ph">🖼️</div>
+          </div>
+          <span class="chip-berkas"><span>📄</span><span class="nm">catatan-revisi.txt</span><span class="uk">3 KB</span></span>
+        </div>
+        <div class="b a">Siap. Saya lihat dua tangkapan layar dan catatan revisinya. Jarak ikon di kartu saya rapatkan dari 10 px ke 6 px, dan tooltip nama folder ikut saya perbaiki.</div>
+        <div class="b u"><span class="teks">Ini hasil akhirnya, cek.</span><div class="kotak-gambar"><div class="ph">🖼️</div></div></div>
+      </div>
+
+      <div class="tulis">
+        <div class="lampiran-baris">
+          <div class="lampiran">
+            <div class="ph" style="width:34px;height:34px;display:grid;place-items:center;background:var(--hover);border-radius:6px;color:var(--faint)">🖼️</div>
+            <div class="isi"><b>tangkapan.png</b><small>tempel dari papan klip</small></div>
+            <button class="buang" title="Buang lampiran">✕</button>
+          </div>
+          <div class="lampiran">
+            <span class="ikon">📄</span>
+            <div class="isi"><b>log-aplikasi.txt</b><small>12 KB · berkas</small></div>
+            <button class="buang" title="Buang lampiran">✕</button>
+          </div>
+        </div>
+
+        <div class="bungkus" id="bungkus">
+          <textarea rows="2" placeholder="Tulis pesan ...">Lihat tangkapan dan log ini, kenapa ikon berkedip?</textarea>
+          <div class="bawah">
+            <div class="lebih">
+              <button class="mini" title="Unggah berkas">📎</button>
+              <span class="chip-izin" title="Mode izin chat ini, diwarisi dari grup">🙋 Manual <small>· dari grup</small></span>
+            </div>
+            <button class="kirim" title="Kirim (Enter)">↑</button>
+          </div>
+        </div>
+        <p class="hint">
+          <span><kbd>Ctrl</kbd>+<kbd>V</kbd> tempel gambar</span>
+          <span>seret berkas ke kotak</span>
+          <span><kbd>Enter</kbd> kirim</span>
+        </p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="ket">
+  <b>Yang perlu dikonfirmasi:</b>
+  <div>1. Lampiran disimpan ke <span class="mono">.fungu/lampiran/</span> di folder kerja chat (bukan temp), supaya agent bisa membacanya lagi &amp; tautan berkas tetap jalan.</div>
+  <div>2. Gambar juga dikirim langsung ke agent sebagai gambar (bukan cuma path); berkas non-gambar dikirim sebagai path.</div>
+  <div>3. Chip mode izin menampilkan “· dari grup” selama chat belum punya sesi sendiri.</div>
+</div>
+
+<script>
+/* tema mengikuti sistem operasi (K-45) */
+const mq = matchMedia("(prefers-color-scheme: dark)");
+const pasangTema = () => document.documentElement.dataset.theme = mq.matches ? "dark" : "light";
+pasangTema(); mq.addEventListener("change", pasangTema);
+
+/* contoh isyarat seret berkas: bingkai menyala */
+const bungkus = document.getElementById("bungkus");
+document.addEventListener("dragover", (e) => { e.preventDefault(); bungkus.classList.add("seret"); });
+document.addEventListener("dragleave", () => bungkus.classList.remove("seret"));
+document.addEventListener("drop", (e) => { e.preventDefault(); bungkus.classList.remove("seret"); });
+</script>
+</body>
+</html>

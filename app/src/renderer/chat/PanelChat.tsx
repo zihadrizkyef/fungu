@@ -17,10 +17,21 @@ import { PilihChip } from './PilihChip'
 import { bacaModeIzin, DAFTAR_MODE_IZIN, MODE_IZIN, type ModeIzin } from './mode-izin'
 import { ChipIdChat } from './ChipIdChat'
 import {
+  bacaBerkasJadiLampiran,
+  berkasDariPapanKlip,
+  keLampiranUi,
+  labelUkuran,
+  lampiranMasuk,
+  metaLampiran,
+  tolakLampiran,
+  type LampiranUi
+} from './lampiran-ui'
+import {
   aksiEnter,
   bisaSisip,
   buangAntre,
   effortBawaan,
+  labelAntre,
   labelEffort,
   labelModel,
   namaFolder,
@@ -33,6 +44,7 @@ import {
   sumberUntukProvider,
   tambahAntre,
   ubahAntre,
+  type PesanAntre,
   type Sumber
 } from './komposer'
 import { susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
@@ -100,12 +112,19 @@ export function PanelChat({
   /** Folder yang ditampilkan: milik chat sendiri, kalau tidak ada ikut warisan grup. */
   const folderTampil = folder ?? folderKerja
   /** Pesan yang mengantre, dikirim otomatis setelah giliran selesai (T-086). */
-  const [antre, setAntre] = useState<string[]>([])
+  const [antre, setAntre] = useState<PesanAntre[]>([])
   /** Antrean ditahan setelah Hentikan atau galat: tidak terkirim sendiri, user yang memutuskan. */
   const [ditahan, setDitahan] = useState(false)
   const [ubahIdx, setUbahIdx] = useState<number | null>(null)
   const [ubahTeks, setUbahTeks] = useState('')
   const aliran = useRef<HTMLDivElement | null>(null)
+  /** Lampiran yang menunggu ikut terkirim bersama pesan berikutnya (T-103). */
+  const [lampiran, setLampiran] = useState<LampiranUi[]>([])
+  /** Ada berkas yang sedang diseret di atas kotak tulis. */
+  const [seretBerkas, setSeretBerkas] = useState(false)
+  const inputBerkas = useRef<HTMLInputElement | null>(null)
+  /** Mode izin warisan grup sebelum chat ini punya sesi sendiri (T-104). */
+  const [modeWarisan, setModeWarisan] = useState<string | null>(null)
 
   /** Lebar panel (T-074): ditarik di tepi kiri panel, diingat antar sesi. */
   const [lebar, setLebar] = useState(() => lebarTersimpan(bacaLebarTersimpan(), window.innerWidth))
@@ -176,13 +195,16 @@ export function PanelChat({
     setDitahan(false)
     setUbahIdx(null)
     setGalatKirim(null)
+    setLampiran([])
+    setSeretBerkas(false)
     void (async () => {
       try {
-        const [riwayat, dataSesi, providers, induk] = await Promise.all([
+        const [riwayat, dataSesi, providers, induk, modeGrup] = await Promise.all([
           window.fungu.event.daftar({ node_id: node.id }),
           window.fungu.sesi.ambil(node.id),
           window.fungu.provider.daftar(),
-          window.fungu.node.sumberTerakhir(node.id)
+          window.fungu.node.sumberTerakhir(node.id),
+          window.fungu.node.modeIzin(node.id)
         ])
         if (!hidup) return
         setEvents(riwayat)
@@ -190,6 +212,7 @@ export function PanelChat({
         setJalan(dataSesi?.status === 'jalan')
         setDaftarProvider(providers)
         setSumber(sumberAwal(providers, dataSesi, induk))
+        setModeWarisan(modeGrup)
       } catch (galat) {
         console.error('Gagal memuat chat', galat)
       } finally {
@@ -299,9 +322,10 @@ export function PanelChat({
    * Mengembalikan false bila gagal (galat sudah ditampilkan).
    */
   const kirimTeks = useCallback(
-    async (isi: string): Promise<boolean> => {
+    async (isi: string, lampiranKirim: readonly LampiranUi[] = []): Promise<boolean> => {
       setGalatKirim(null)
       setMengirim(true)
+      const meta = metaLampiran(lampiranKirim)
       // Tampilkan dulu: event dari main bisa datang sebelum IPC selesai.
       setEvents((lama) => [
         ...lama,
@@ -309,7 +333,11 @@ export function PanelChat({
           id: -Date.now(),
           node_id: node.id,
           jenis: 'pesan_user',
-          isi: JSON.stringify({ type: 'user', message: { role: 'user', content: isi } }),
+          isi: JSON.stringify({
+            type: 'user',
+            message: { role: 'user', content: isi },
+            ...(meta.length > 0 ? { lampiran: meta } : {})
+          }),
           parent_tool_id: null,
           waktu: ''
         }
@@ -321,7 +349,8 @@ export function PanelChat({
           teks: isi,
           provider_id: sumber.provider_id ?? undefined,
           model: sumber.model,
-          effort: sumber.effort
+          effort: sumber.effort,
+          ...(lampiranKirim.length > 0 ? { lampiran: lampiranMasuk(lampiranKirim) } : {})
         })
         return true
       } catch (err) {
@@ -340,41 +369,91 @@ export function PanelChat({
     [sumber, node.id]
   )
 
+  /** Ada isi yang layak dikirim: teks atau setidaknya satu lampiran. */
+  const adaIsi = teks.trim() !== '' || lampiran.length > 0
+
   const sisipBisa = bisaSisip(providerSekarang)
+
+  /** Tambah berkas jadi lampiran. Yang kebesaran/kelewat batas dilaporkan, bukan dibuang diam-diam. */
+  const tambahBerkas = useCallback(
+    async (berkas: File[]): Promise<void> => {
+      if (berkas.length === 0) return
+      const galat: string[] = []
+      const baru: LampiranUi[] = []
+      let jumlah = lampiran.length
+      for (const b of berkas) {
+        const tolak = tolakLampiran(jumlah, b.size)
+        if (tolak !== null) {
+          galat.push(`“${b.name || 'lampiran'}”: ${tolak}`)
+          continue
+        }
+        try {
+          baru.push(await bacaBerkasJadiLampiran(b))
+          jumlah++
+        } catch (err) {
+          galat.push(
+            `“${b.name || 'lampiran'}” tidak bisa dibaca${err instanceof Error ? `: ${err.message}` : ''}`
+          )
+        }
+      }
+      if (baru.length > 0) setLampiran((l) => [...l, ...baru])
+      setGalatKirim(galat.length > 0 ? galat.join(' ') : null)
+    },
+    [lampiran.length]
+  )
 
   /** Enter / tombol kirim: kirim biasa saat diam, mengantre saat agent jalan. */
   const kirimAtauAntre = useCallback(async (): Promise<void> => {
     const isi = teks.trim()
-    if (isi === '' || mengirim) return
+    if ((isi === '' && lampiran.length === 0) || mengirim) return
+    const siap = lampiran
     setTeks('')
+    setLampiran([])
     if (jalan) {
-      setAntre((a) => tambahAntre(a, isi))
+      setAntre((a) => tambahAntre(a, isi, lampiranMasuk(siap)))
       return
     }
     setDitahan(false)
-    if (!(await kirimTeks(isi))) setTeks(isi)
-  }, [teks, jalan, mengirim, kirimTeks])
+    if (!(await kirimTeks(isi, siap))) {
+      setTeks(isi)
+      setLampiran(siap)
+    }
+  }, [teks, lampiran, jalan, mengirim, kirimTeks])
 
   /** Ctrl+Enter: sisipkan ke giliran yang sedang jalan. */
   const sisipkan = useCallback(
     async (isi: string, dariAntre: number | null): Promise<void> => {
-      if (isi.trim() === '' || mengirim || !jalan || !sisipBisa) return
-      if (dariAntre === null) setTeks('')
-      else setAntre((a) => buangAntre(a, dariAntre))
-      if (!(await kirimTeks(isi.trim()))) {
-        if (dariAntre === null) setTeks(isi)
-        else setAntre((a) => [isi, ...a])
+      const dariAntreIsi = dariAntre === null ? null : antre[dariAntre]
+      const siap =
+        dariAntreIsi === null
+          ? lampiran
+          : dariAntreIsi.lampiran.length > 0
+            ? keLampiranUi(dariAntreIsi.lampiran)
+            : []
+      if ((isi.trim() === '' && siap.length === 0) || mengirim || !jalan || !sisipBisa) return
+      if (dariAntre === null) {
+        setTeks('')
+        setLampiran([])
+      } else setAntre((a) => buangAntre(a, dariAntre))
+      if (!(await kirimTeks(isi.trim(), siap))) {
+        if (dariAntre === null) {
+          setTeks(isi)
+          setLampiran(siap)
+        } else if (dariAntreIsi !== null) {
+          setAntre((a) => [dariAntreIsi, ...a])
+        }
       }
     },
-    [mengirim, jalan, sisipBisa, kirimTeks]
+    [lampiran, antre, mengirim, jalan, sisipBisa, kirimTeks]
   )
 
   // Agent selesai satu giliran: pesan antre berikutnya terkirim otomatis.
   useEffect(() => {
     if (!saatnyaKirimAntre({ jalan, mengirim, ditahan, jumlah: antre.length })) return
     const [depan, ...sisa] = antre
+    if (!depan) return
     setAntre(sisa)
-    void kirimTeks(depan).then((ok) => {
+    void kirimTeks(depan.teks, keLampiranUi(depan.lampiran)).then((ok) => {
       if (!ok) {
         setAntre((a) => [depan, ...a])
         setDitahan(true)
@@ -392,17 +471,24 @@ export function PanelChat({
     }
   }, [node.id])
 
-  const modeIzin: ModeIzin = bacaModeIzin(sesi?.mode_izin)
-  /** Ganti mode izin chat ini; proses yang sedang jalan ikut diganti oleh main (T-102). */
+  /** Mode izin chat ini; sebelum ada sesi, tampilkan warisan grup (T-104). */
+  const modeIzin: ModeIzin = bacaModeIzin(sesi?.mode_izin ?? modeWarisan)
+  const modeDariGrup = sesi === null && modeWarisan !== null
+  /** Ganti mode izin; main meneruskannya ke proses hidup dan mencatatnya di grup (T-102, T-104). */
   const gantiModeIzin = useCallback(
     async (mode: ModeIzin): Promise<void> => {
       try {
+        if (sesi === null) {
+          await window.fungu.node.simpanModeIzin(node.id, mode)
+          setModeWarisan(mode)
+          return
+        }
         setSesi(await window.fungu.sesi.ubah(node.id, { mode_izin: mode }))
       } catch (err) {
         setGalatKirim(err instanceof Error ? err.message : String(err))
       }
     },
-    [node.id]
+    [node.id, sesi]
   )
 
   /** Jawab permintaan izin dari agent (T-033). */
@@ -534,9 +620,9 @@ export function PanelChat({
                   </div>
                 </div>
               ) : (
-                <div className="chat-antri" key={`${i}-${t}`}>
+                <div className="chat-antri" key={`${i}-${t.teks}`}>
                   <span className="chat-antri-no">{i + 1}</span>
-                  <span className="chat-antri-isi">{t}</span>
+                  <span className="chat-antri-isi">{labelAntre(t)}</span>
                   <span className="chat-antri-aksi">
                     <button
                       type="button"
@@ -547,7 +633,7 @@ export function PanelChat({
                           ? 'Sisipkan sekarang ke giliran yang berjalan'
                           : 'Sumber AI ini belum bisa menyisipkan pesan di tengah giliran'
                       }
-                      onClick={() => void sisipkan(t, i)}
+                      onClick={() => void sisipkan(t.teks, i)}
                     >
                       ⤵
                     </button>
@@ -557,7 +643,7 @@ export function PanelChat({
                       title="Ubah"
                       onClick={() => {
                         setUbahIdx(i)
-                        setUbahTeks(t)
+                        setUbahTeks(t.teks)
                       }}
                     >
                       ✎
@@ -576,7 +662,59 @@ export function PanelChat({
             )}
           </section>
         )}
-        <div className="chat-bungkus">
+        {lampiran.length > 0 && (
+          <div className="chat-lampiran" aria-label="Lampiran yang akan dikirim">
+            {lampiran.map((l) => (
+              <div className="chat-lampiran-satu" key={l.id}>
+                {l.thumb !== null ? (
+                  <img src={l.thumb} alt={l.nama} title={l.nama} />
+                ) : (
+                  <span className="chat-lampiran-ikon" aria-hidden="true">
+                    📄
+                  </span>
+                )}
+                <span className="chat-lampiran-isi">
+                  <b title={l.nama}>{l.nama}</b>
+                  <small>{labelUkuran(l.ukuran)}</small>
+                </span>
+                <button
+                  type="button"
+                  className="chat-lampiran-buang"
+                  title="Buang lampiran"
+                  onClick={() => setLampiran((d) => d.filter((x) => x.id !== l.id))}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div
+          className={`chat-bungkus${seretBerkas ? ' seret' : ''}`}
+          onDragOver={(e) => {
+            if (!Array.from(e.dataTransfer.types).includes('Files')) return
+            e.preventDefault()
+            setSeretBerkas(true)
+          }}
+          onDragLeave={() => setSeretBerkas(false)}
+          onDrop={(e) => {
+            if (!Array.from(e.dataTransfer.types).includes('Files')) return
+            e.preventDefault()
+            setSeretBerkas(false)
+            void tambahBerkas(Array.from(e.dataTransfer.files))
+          }}
+        >
+          <input
+            ref={inputBerkas}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              const berkas = Array.from(e.currentTarget.files ?? [])
+              e.currentTarget.value = ''
+              void tambahBerkas(berkas)
+            }}
+          />
           <textarea
             className="chat-kotak"
             placeholder="Tulis pesan ..."
@@ -584,6 +722,13 @@ export function PanelChat({
             value={teks}
             rows={2}
             onChange={(e) => setTeks(e.target.value)}
+            onPaste={(e) => {
+              // Gambar dari papan klip (tangkapan layar) jadi lampiran; teks tetap ditempel biasa.
+              const berkas = berkasDariPapanKlip(e.clipboardData)
+              if (berkas.length === 0) return
+              e.preventDefault()
+              void tambahBerkas(berkas)
+            }}
             onKeyDown={(e) => {
               if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
               const aksi = aksiEnter(
@@ -599,6 +744,25 @@ export function PanelChat({
           />
           <div className="chat-tulis-bawah">
             <div className="chat-tulis-chip">
+              <button
+                type="button"
+                className="chat-ib chat-lampir-tombol"
+                title="Unggah berkas (bisa juga tempel gambar dengan Ctrl+V atau seret berkas ke kotak)"
+                aria-label="Unggah berkas"
+                onClick={() => inputBerkas.current?.click()}
+              >
+                {/* Klip kertas: ikon SVG supaya bahasa visualnya sama dengan aksi gambar (K-50). */}
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                  <path
+                    d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.9 1.9 0 0 1-2.6-2.6l7.8-7.8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
               <button
                 type="button"
                 className="chat-chip chat-folder"
@@ -641,8 +805,12 @@ export function PanelChat({
               {(providerSekarang?.jenis === 'cli_claude' ||
                 providerSekarang?.jenis === 'cli_claude_custom') && (
                 <PilihChip
-                  judul="Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah"
-                  label={MODE_IZIN[modeIzin].nama}
+                  judul={
+                    modeDariGrup
+                      ? 'Mode izin chat ini, diwarisi dari grup. Pilihan di sini jadi bawaan chat baru di grup itu.'
+                      : 'Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah. Pilihan ini jadi bawaan chat baru di grup ini.'
+                  }
+                  label={`${MODE_IZIN[modeIzin].nama}${modeDariGrup ? ' · grup' : ''}`}
                   nilai={modeIzin}
                   opsi={DAFTAR_MODE_IZIN.map((m) => ({ nilai: m, label: MODE_IZIN[m].nama }))}
                   onPilih={(m) => void gantiModeIzin(m as ModeIzin)}
@@ -659,7 +827,7 @@ export function PanelChat({
               )}
             </div>
             <div className="chat-tombol">
-              {jalan && sisipBisa && teks.trim() !== '' && (
+              {jalan && sisipBisa && adaIsi && (
                 <button
                   type="button"
                   className="chat-sisipkan"
@@ -685,7 +853,7 @@ export function PanelChat({
                 className="chat-bulat"
                 aria-label={jalan ? 'Antre' : 'Kirim'}
                 title={jalan ? 'Antre, terkirim setelah giliran selesai (Enter)' : 'Kirim (Enter)'}
-                disabled={teks.trim() === '' || mengirim}
+                disabled={!adaIsi || mengirim}
                 onClick={() => void kirimAtauAntre()}
               >
                 ↑
@@ -702,6 +870,9 @@ export function PanelChat({
               </span>
               <span>
                 <kbd>Shift</kbd>+<kbd>Enter</kbd> baris baru
+              </span>
+              <span>
+                <kbd>Ctrl</kbd>+<kbd>V</kbd> tempel gambar
               </span>
             </>
           ) : (

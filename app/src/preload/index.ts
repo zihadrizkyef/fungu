@@ -21,6 +21,9 @@ const api: ApiFungu = {
     ubah: (id: number, ubah: NodeUbah) => ipcRenderer.invoke(KANAL.nodeUbah, id, ubah),
     jadikanChat: (id: number) => ipcRenderer.invoke(KANAL.nodeJadikanChat, id),
     sumberTerakhir: (id: number) => ipcRenderer.invoke(KANAL.nodeSumberTerakhir, id),
+    modeIzin: (id: number) => ipcRenderer.invoke(KANAL.nodeModeIzin, id),
+    simpanModeIzin: (id: number, mode: string) =>
+      ipcRenderer.invoke(KANAL.nodeModeIzinSimpan, id, mode),
     pindah: (id: number, parentId: number | null) =>
       ipcRenderer.invoke(KANAL.nodePindah, id, parentId),
     arsip: (id: number, diarsip?: boolean) => ipcRenderer.invoke(KANAL.nodeArsip, id, diarsip),

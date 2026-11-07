@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
 import { BATAS_GESER, BATAS_UKURAN } from '@shared/konstanta'
 import { TAB_DAFTAR_CHAT, type NodeBaru, type NodeUbah } from '@shared/tipe'
+import { MODE_IZIN_SESI } from '../agent/claude/izin-claude'
 import { cariNode } from '../db/cari-repo'
 import * as repo from '../db/node-repo'
 import { idAtauNull, idValid, bolehSalahSatu, objekValid, teksValid } from './validasi'
@@ -43,6 +44,19 @@ export function daftarkanIpcNode(): void {
   ipcMain.handle(KANAL.nodeSumberTerakhir, (_e, id: unknown) =>
     repo.ambilSumberTerakhir(idValid(id))
   )
+
+  /** Mode izin yang diwarisi dari grup di atasnya (T-104). */
+  ipcMain.handle(KANAL.nodeModeIzin, (_e, id: unknown) => repo.ambilModeIzinTerakhir(idValid(id)))
+
+  /** Simpan mode izin sebagai bawaan grup induk, supaya chat baru di bawahnya ikut (T-104). */
+  ipcMain.handle(KANAL.nodeModeIzinSimpan, (_e, id: unknown, mode: unknown) => {
+    const nilai = teksValid(mode, 'mode izin', 32)
+    if (!(MODE_IZIN_SESI as readonly string[]).includes(nilai)) {
+      throw new Error(`Mode izin “${nilai}” tidak dikenal.`)
+    }
+    repo.simpanModeIzinTerakhir(idValid(id), nilai)
+    return null
+  })
 
   ipcMain.handle(KANAL.nodePindah, (_e, id: unknown, parentId: unknown) =>
     repo.pindahNode(idValid(id), idAtauNull(parentId, 'parent_id'))

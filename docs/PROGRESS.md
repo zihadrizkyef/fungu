@@ -15,6 +15,16 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-zcode-lampiran-izin
+**Task:** T-103 (done), T-104 (done)
+**Yang dikerjakan:** dua permintaan user di panel chat.
+- **Lampiran (T-103).** Mockup `design/acuan/Fungu Lampiran dan Mode Izin.html`; user memilih simpan di folder data Fungu. Baru: `shared/lampiran.ts`, `main/agent/lampiran.ts`, `renderer/chat/lampiran-ui.ts`, `tests/shared/lampiran.test.ts`, `tests/agent/lampiran.test.ts`. Diubah: `ipc/sesi.ts` (kirim lampiran + sesi baru mewarisi mode izin), `agent/pengelola-sesi.ts` + `agent/claude/adapter.ts` (blok `image` di stdin, event `pesan_user` hanya berisi keterangan + thumbnail), `shared/tipe.ts`, `renderer/chat/PanelChat.tsx` (tempel Ctrl+V, tombol klip kertas, seret berkas, chip lampiran, antrean menyimpan lampiran), `komposer.ts`, `pesan.ts`, `Gelembung.tsx`, `chat.css`.
+- **Mode izin di node (T-104).** Skema v9 (`node.mode_izin`, `db/schema.sql`, `db/migrasi`, `VERSI_SKEMA` 9), `db/node-repo.ts`, kanal `node:mode-izin`/`node:mode-izin-simpan`, preload, `ipc/node.ts`, `ipc/sesi.ts`, chip panel chat.
+- 685 test lulus + 5 dilewati (sebelum sesi ini 666 lulus). Typecheck, lint, prettier, build bersih. Uji CLI asli: `claude -p --input-format stream-json` menerima blok `image` (jawaban "ok", biaya $0,0066). Uji asap Electron dengan `--user-data-dir` sementara: DB v9 terbentuk, log tanpa galat.
+**Keputusan baru:** K-51 (lampiran), K-52 (mode izin di grup).
+**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata untuk tempel/seret/unggah (hanya uji unit + CLI asli). Untuk provider non-Claude, gambar hanya disebut path-nya (belum dikirim sebagai `image_url`). Thumbnail lampiran tidak bisa diklik untuk pratinjau besar; berkas di balon juga belum bisa dibuka dari nama.
+**Catatan untuk sesi berikutnya:** lampiran ditulis ke `%APPDATA%/fungu/lampiran/<node_id>/` dengan awalan cap waktu; keterangan di event `pesan_user` memakai `lampiran: [{nama, mime, ukuran, jalur, gambar, thumb}]` dan `message.content` tetap teks asli ketikan user. Jangan kirim base64 penuh ke database. Sesi lain (`ikon-komposer`) sempat commit T-105 (chip tanpa emoji) saat sesi ini berjalan; komponen yang disentuh sesi ini sudah mengikuti K-50 (klip kertas memakai SVG).
+
 ## 2026-11-08 · S-2026-11-08-zcode-ikon-komposer
 **Task:** T-105 (done)
 **Yang dikerjakan:** user menilai chip komposer "terlalu banyak ikon". Audit `claude-design` menunjukkan masalahnya bukan jumlah, tapi tiga bahasa ikon bercampur (emoji berwarna, glyph teks, SVG asli). Sesuai pilihan user ("buang semua ikon chip"): `PilihChip.tsx` kehilangan prop `ikon`; `PanelChat.tsx` tidak lagi memasang `🤖` / `🧠` / ikon mode izin, dan membuang `💬` (kepala panel), `📁` (chip folder), `⚠️` (galat kirim); `mode-izin.ts` tidak lagi menyimpan `ikon`; `tests/chat/mode-izin.test.ts` disesuaikan. Mockup `design/acuan/Fungu Komposer Antrean.html` diperbarui lebih dulu, diperiksa lewat Chrome headless (terang, konsol bersih).

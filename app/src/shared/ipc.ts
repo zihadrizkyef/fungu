@@ -37,6 +37,10 @@ export const KANAL = {
   /** renderer → main: node grup kosong dijadikan chat (sekali jalan, T-073). */
   nodeJadikanChat: 'node:jadikan-chat',
   nodeSumberTerakhir: 'node:sumber-terakhir',
+  /** renderer → main: mode izin yang diwarisi chat ini dari grup di atasnya (T-104). */
+  nodeModeIzin: 'node:mode-izin',
+  /** renderer → main: simpan mode izin sebagai bawaan grup induk (T-104). */
+  nodeModeIzinSimpan: 'node:mode-izin-simpan',
   nodePindah: 'node:pindah',
   nodeArsip: 'node:arsip',
   nodePulihkan: 'node:pulihkan',
@@ -99,6 +103,10 @@ export interface ApiFungu {
     jadikanChat(id: number): Promise<Node>
     /** Sumber AI terakhir dipakai di grup induk chat ini (atau leluhur terdekat); null = belum ada. */
     sumberTerakhir(id: number): Promise<SumberTerakhir | null>
+    /** Mode izin yang diwarisi dari grup di atasnya; null = belum pernah ada yang memilih (T-104). */
+    modeIzin(id: number): Promise<string | null>
+    /** Simpan mode izin sebagai bawaan grup induk chat ini (T-104). */
+    simpanModeIzin(id: number, mode: string): Promise<null>
     pindah(id: number, parentId: number | null): Promise<Node>
     arsip(id: number, diarsip?: boolean): Promise<Node>
     pulihkan(id: number): Promise<Node>

@@ -1,3 +1,4 @@
+import type { GambarPesan, LampiranMeta, SisaPesan } from '@shared/lampiran'
 import type { EventChat, JenisProvider, Provider } from '@shared/tipe'
 import { LEVEL_EFFORT_CLI } from '@shared/konstanta'
 import { tambahEvent } from '../db/event-repo'
@@ -24,6 +25,17 @@ export type OpsiMulai = Pick<
   onEvent?: (event: EventClaude, tersimpan: EventChat | null) => void
   /** Pengganti `fetch` untuk loop `openai_compat` (dipakai test). */
   fetchFn?: typeof fetch
+  /** Gambar lampiran pesan ini (T-103); hanya adapter yang bisa mengirim gambar yang memakainya. */
+  gambar?: GambarPesan[]
+  /** Keterangan lampiran untuk dicatat di event `pesan_user`. */
+  lampiran?: LampiranMeta[]
+  /** Teks asli ketikan user, untuk balon panel chat. */
+  teksTampil?: string
+}
+
+/** Bagian opsi yang ikut ke pesan, bukan ke proses. */
+export function sisaPesan(opsi: OpsiMulai): SisaPesan {
+  return { gambar: opsi.gambar, lampiran: opsi.lampiran, teksTampil: opsi.teksTampil }
 }
 
 /** Bagian adapter yang dipakai pengelola; sama untuk semua provider. */
@@ -36,7 +48,7 @@ export interface AdapterAgent {
    * Kirim pesan ke proses yang sedang hidup. Hanya ada pada adapter yang menjaga satu proses
    * untuk seluruh percakapan (Claude); adapter satu-proses-per-giliran tidak punya.
    */
-  kirimPesan?(isi: string): void
+  kirimPesan?(isi: string, sisa?: SisaPesan): void
   /** Ganti mode izin proses yang hidup (hanya Claude; T-102). */
   aturModeIzin?(mode: ModeIzinSesi): void
 }
@@ -89,7 +101,7 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
       model,
       effort
     })
-    adapter.kirimPesan(pesan)
+    adapter.kirimPesan(pesan, sisaPesan(opsi))
     return adapter
   },
   /**
@@ -130,7 +142,7 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
         konteks: daftarModel(provider.id).find((m) => m.nama === dipakai)?.konteks ?? null
       })
     })
-    adapter.kirimPesan(pesan)
+    adapter.kirimPesan(pesan, sisaPesan(opsi))
     return adapter
   },
   cli_opencode: ({ nodeId, pesan, lanjutDari, model, opsi }) =>
@@ -231,7 +243,7 @@ export class PengelolaSesi {
     const ada = this.aktif.get(nodeId)
     if (ada?.hidup) {
       if (!ada.kirimPesan) throw new GiliranBerjalanError()
-      ada.kirimPesan(isi)
+      ada.kirimPesan(isi, sisaPesan(opsi))
       return ada
     }
     const sesi = ambilSesi(nodeId)
@@ -292,7 +304,11 @@ export class PengelolaSesi {
     tambahEvent({
       node_id: nodeId,
       jenis: 'pesan_user',
-      isi: JSON.stringify({ type: 'user', text: isi })
+      isi: JSON.stringify({
+        type: 'user',
+        message: { role: 'user', content: opsi.teksTampil ?? isi },
+        ...(opsi.lampiran && opsi.lampiran.length > 0 ? { lampiran: opsi.lampiran } : {})
+      })
     })
     tambahEvent({
       node_id: nodeId,

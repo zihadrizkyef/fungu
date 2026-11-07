@@ -445,3 +445,21 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - Emoji di **gelembung percakapan** (`📝`, `🔧`, `🙋`, `💭`, `📄`, `🖼` di `Gelembung.tsx`, `TautanBerkas.tsx`, `Markdown.tsx`) tidak disentuh: di percakapan panjang emoji itu penanda jenis baris, bukan dekorasi. Kandidat task lanjutan bila user ingin disamakan.
 - Penanda ikon node di breadcrumb (`jalur`) tetap dari `node.ikon` (K-43), bukan bagian komposer.
 **Alasan:** di satu kotak 60 px ada tiga bahasa ikon bercampur — emoji berwarna (4 macam warna), glyph teks, dan SVG asli — sehingga baris komposer terbaca ramai tanpa menambah arti. Mengikuti audit `claude-design`: emoji/ikon yang tidak memperbaiki scanning dihapus, hierarki dibawa oleh teks dan jarak. Teks juga lebih ringan: lima chip tanpa emoji lebih sering muat satu baris di panel 440 px.
+
+## K-51 · Lampiran pesan: tempel gambar & unggah berkas (T-103)
+
+**Berlaku.** Mockup `design/acuan/Fungu Lampiran dan Mode Izin.html`, user memilih lampiran disimpan di **folder data Fungu**.
+- Panel chat menerima lampiran lewat tiga jalan: tempel gambar (`Ctrl+V`), tombol klip kertas (pilih berkas), dan seret berkas ke kotak tulis. Lampiran tampil sebagai chip di atas kotak tulis (thumbnail 34 px untuk gambar, nama + ukuran untuk berkas), bisa dibuang satu per satu, dan ikut terkirim bersama pesan berikutnya — termasuk saat pesan itu mengantre.
+- Batas: 10 lampiran per pesan, 12 MB per berkas. Berkas yang kelewat batas dilaporkan sebagai galat, tidak dibuang diam-diam.
+- Berkas disimpan di `%APPDATA%/fungu/lampiran/<node_id>/` dengan nama yang dibersihkan (tanpa folder, tanpa karakter terlarang Windows, maks 80 huruf, selalu berekstensi). Folder kerja user tidak disentuh.
+- Isi berkas **teks** sampai 32 KB ditempel ke pesan untuk agent (dengan penanda `--- lampiran: nama ---`); berkas biner/besar cukup disebut path-nya. **Gambar** dikirim sebagai blok `image` (base64) untuk provider Claude (`cli_claude`, `cli_claude_custom`) — terbukti diterima `claude` 2.1.306 asli — dan hanya disebut path-nya untuk provider lain.
+- Riwayat hanya menyimpan keterangan lampiran + thumbnail kecil (data URL) di JSON event `pesan_user`, bukan base64 penuh, supaya database tidak membengkak. Balon user menampilkan thumbnail gambar dan chip nama berkas.
+**Alasan:** nama berkas dari renderer tidak boleh dipercaya, dan folder kerja user sebaiknya tidak kotor oleh unggahan chat. Menyimpan di data Fungu juga membuat lampiran tetap ada saat riwayat dibuka lagi, tanpa menambah tabel atau kolom baru.
+
+## K-52 · Mode izin disimpan di level node (grup), diwariskan ke chat baru (T-104)
+
+**Berlaku.** Melanjutkan K-49.
+- `node.mode_izin` (skema v9) menyimpan mode izin terakhir yang dipakai chat di bawah grup itu. Pencarian warisan berjalan dari induk terdekat ke atas, sama seperti `sumber_*` (T-091). Belum ada catatan sama sekali = `tanya_dulu` (Manual).
+- Mengubah mode di satu chat tetap menulis `sesi.mode_izin` chat itu **dan** mencatatnya di grup induk. Chat lama tidak ikut berubah; chat baru di bawah grup itu langsung memakai mode tersebut saat sesi pertamanya dibuat.
+- Sebelum chat punya sesi, chip mode izin menampilkan warisan grup dengan penanda `· grup`; mengubahnya saat itu menulis langsung ke grup.
+**Alasan:** user ingin mode izin ikut node tempat chat dibuat, bukan diatur ulang tiap chat. Memakai pola `sumber_*` yang sudah ada berarti tidak ada dialog baru dan tidak ada tabel baru.

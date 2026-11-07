@@ -28,7 +28,63 @@ const asisten = (...content: unknown[]) => ({
 describe('uraiEvent', () => {
   it('pesan user biasa jadi satu balon', () => {
     const item = uraiEvent(ev(1, 'pesan_user', user('halo')))
-    expect(item).toEqual([{ jenis: 'user', id: 'e1', teks: 'halo' }])
+    expect(item).toEqual([{ jenis: 'user', id: 'e1', teks: 'halo', lampiran: [] }])
+  })
+
+  it('lampiran pesan user ikut jadi isi balon: gambar bertanda, berkas lainnya chip', () => {
+    const item = uraiEvent(
+      ev(2, 'pesan_user', {
+        type: 'user',
+        message: { role: 'user', content: 'cek ini' },
+        lampiran: [
+          {
+            nama: 'tangkapan.png',
+            mime: 'image/png',
+            ukuran: 2048,
+            jalur: 'C:/data/lampiran/1/tangkapan.png',
+            gambar: true,
+            thumb: 'data:image/jpeg;base64,AAA'
+          },
+          {
+            nama: 'log.txt',
+            mime: 'text/plain',
+            ukuran: 12,
+            jalur: null,
+            gambar: false,
+            thumb: null
+          }
+        ]
+      })
+    )
+    expect(item).toEqual([
+      {
+        jenis: 'user',
+        id: 'e2',
+        teks: 'cek ini',
+        lampiran: [
+          {
+            nama: 'tangkapan.png',
+            ukuran: 2048,
+            gambar: true,
+            thumb: 'data:image/jpeg;base64,AAA',
+            jalur: 'C:/data/lampiran/1/tangkapan.png'
+          },
+          { nama: 'log.txt', ukuran: 12, gambar: false, thumb: null, jalur: null }
+        ]
+      }
+    ])
+  })
+
+  it('pesan user yang hanya berisi lampiran tetap tampil', () => {
+    const item = uraiEvent(
+      ev(3, 'pesan_user', {
+        type: 'user',
+        message: { role: 'user', content: '' },
+        lampiran: [{ nama: 'a.png', mime: 'image/png', ukuran: 10, gambar: true }]
+      })
+    )
+    expect(item.map((i) => i.jenis)).toEqual(['user'])
+    expect(item[0] && 'lampiran' in item[0] ? item[0].lampiran.length : 0).toBe(1)
   })
 
   it('teks dan thinking di satu baris jadi dua item, urut sesuai blok', () => {

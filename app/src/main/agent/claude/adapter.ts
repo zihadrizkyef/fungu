@@ -1,5 +1,6 @@
 import { execFile, spawn } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
+import type { GambarPesan, LampiranMeta, SisaPesan } from '@shared/lampiran'
 import type { EventChat, JenisProvider } from '@shared/tipe'
 import { tambahEvent } from '../../db/event-repo'
 import { catatPemakaian } from '../../db/pemakaian-repo'
@@ -130,9 +131,34 @@ export function susunArgumen(
   return args
 }
 
-/** Satu pesan user = satu baris JSON di stdin. */
-export function barisPesanUser(isi: string): string {
-  return JSON.stringify({ type: 'user', message: { role: 'user', content: isi } })
+/**
+ * Satu pesan user = satu baris JSON di stdin. Gambar lampiran ikut sebagai blok `image`
+ * (base64), jadi model bisa melihat tangkapan layar tanpa membuka berkas (T-103).
+ */
+export function barisPesanUser(isi: string, gambar: readonly GambarPesan[] = []): string {
+  const content =
+    gambar.length === 0
+      ? isi
+      : [
+          ...(isi.trim() === '' ? [] : [{ type: 'text', text: isi }]),
+          ...gambar.map((g) => ({
+            type: 'image',
+            source: { type: 'base64', media_type: g.mime, data: g.data }
+          }))
+        ]
+  return JSON.stringify({ type: 'user', message: { role: 'user', content } })
+}
+
+/**
+ * Isi event `pesan_user` yang disimpan: teks ketikan user apa adanya + keterangan lampiran
+ * (tanpa base64 gambar, supaya database tidak membengkak). Dipakai panel chat untuk balon.
+ */
+export function isiEventPesanUser(isi: string, lampiran: readonly LampiranMeta[] = []): string {
+  return JSON.stringify({
+    type: 'user',
+    message: { role: 'user', content: isi },
+    ...(lampiran.length > 0 ? { lampiran } : {})
+  })
 }
 
 const potong = (s: string): string => (s.length > BATAS_TEKS ? `${s.slice(0, BATAS_TEKS)}…` : s)
@@ -194,9 +220,10 @@ export class AdapterClaude {
   }
 
   /** Kirim pesan user ke CLI dan simpan sebagai event `pesan_user`. */
-  kirimPesan(isi: string): void {
-    const baris = barisPesanUser(isi)
-    this.simpan('pesan_user', baris, null)
+  kirimPesan(isi: string, sisa: SisaPesan = {}): void {
+    const baris = barisPesanUser(isi, sisa.gambar ?? [])
+    // Yang ditampilkan di balon = ketikan user; isi berkas lampiran tidak ikut ditampilkan.
+    this.simpan('pesan_user', isiEventPesanUser(sisa.teksTampil ?? isi, sisa.lampiran ?? []), null)
     terapkanStatus(this.opsi.nodeId, { tipe: 'pesan_user' })
     this.proses.stdin.write(`${baris}\n`)
   }

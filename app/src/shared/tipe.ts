@@ -1,4 +1,5 @@
 /** Tipe data inti Fungu, dipakai main dan renderer. */
+import type { LampiranMasuk } from './lampiran'
 
 export type JenisNode = 'grup' | 'chat'
 
@@ -255,6 +256,8 @@ export interface PermintaanKirim {
   model?: string | null
   /** Level effort yang dipilih; kosong = bawaan model. */
   effort?: string | null
+  /** Lampiran pesan ini (gambar/berkas), isi base64 (T-103). */
+  lampiran?: LampiranMasuk[]
 }
 
 /** Permintaan riwayat satu chat untuk panel chat. */ export interface PermintaanEvent {

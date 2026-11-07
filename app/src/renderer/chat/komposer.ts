@@ -2,6 +2,7 @@
  * Logika murni komposer panel chat (T-068): sumber AI mana yang dipakai dan kapan
  * pesan boleh dikirim. Tidak menyentuh React atau IPC.
  */
+import type { LampiranMasuk } from '@shared/lampiran'
 import type { ModelClaude, ProviderTampil, Sesi, SumberTerakhir } from '@shared/tipe'
 import { LEVEL_EFFORT_CLI } from '@shared/konstanta'
 
@@ -204,6 +205,12 @@ export function bolehKirim(teks: string, jalan: boolean): boolean {
   return !jalan && teks.trim() !== ''
 }
 
+/** Satu pesan yang mengantre: teksnya dan lampiran yang ikut terkirim bersama pesan itu (T-103). */
+export interface PesanAntre {
+  teks: string
+  lampiran: LampiranMasuk[]
+}
+
 /** Provider yang menjaga satu proses hidup: pesan baru bisa ditulis ke giliran yang berjalan (T-086). */
 export function bisaSisip(provider: Pick<ProviderTampil, 'jenis'> | undefined): boolean {
   return provider?.jenis === 'cli_claude' || provider?.jenis === 'cli_claude_custom'
@@ -226,21 +233,32 @@ export function aksiEnter(
   return tombol.ctrl && sisipBisa ? 'sisip' : 'antre'
 }
 
-/** Pesan yang mengantre: ditambah di belakang; isi kosong diabaikan. */
-export function tambahAntre(antre: readonly string[], teks: string): string[] {
+/** Pesan yang mengantre: ditambah di belakang; isi kosong dan tanpa lampiran diabaikan. */
+export function tambahAntre(
+  antre: readonly PesanAntre[],
+  teks: string,
+  lampiran: LampiranMasuk[] = []
+): PesanAntre[] {
   const isi = teks.trim()
-  return isi === '' ? [...antre] : [...antre, isi]
+  if (isi === '' && lampiran.length === 0) return [...antre]
+  return [...antre, { teks: isi, lampiran }]
 }
 
-/** Ubah isi satu pesan antre; isi kosong = tidak berubah. */
-export function ubahAntre(antre: readonly string[], i: number, teks: string): string[] {
+/** Ubah isi satu pesan antre; isi kosong = tidak berubah (lampirannya tetap). */
+export function ubahAntre(antre: readonly PesanAntre[], i: number, teks: string): PesanAntre[] {
   const isi = teks.trim()
-  return antre.map((t, n) => (n === i && isi !== '' ? isi : t))
+  return antre.map((t, n) => (n === i && isi !== '' ? { ...t, teks: isi } : t))
 }
 
 /** Buang satu pesan dari antre. */
-export function buangAntre(antre: readonly string[], i: number): string[] {
+export function buangAntre(antre: readonly PesanAntre[], i: number): PesanAntre[] {
   return antre.filter((_, n) => n !== i)
+}
+
+/** Teks yang tampil di daftar antrean: kalau hanya lampiran, sebut jumlahnya. */
+export function labelAntre(p: PesanAntre): string {
+  if (p.teks !== '') return p.teks
+  return `${p.lampiran.length} lampiran`
 }
 
 /**

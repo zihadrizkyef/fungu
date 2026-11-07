@@ -3,6 +3,7 @@ import type { BarisDiff, ItemChat } from './pesan'
 import { ID_HIDUP } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
 import { GambarHasilAlat, IsiMarkdown } from './Markdown'
+import { labelUkuran } from './lampiran-ui'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
 const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
@@ -118,6 +119,39 @@ function KartuIzin({
   )
 }
 
+/** Balon pesan user: teks + lampiran (thumbnail gambar, chip nama berkas) — T-103. */
+function GelembungUser({ item }: { item: Extract<ItemChat, { jenis: 'user' }> }): JSX.Element {
+  const gambar = item.lampiran.filter((l) => l.gambar && l.thumb !== null)
+  const berkas = item.lampiran.filter((l) => !(l.gambar && l.thumb !== null))
+  return (
+    <div className="chat-saya">
+      {item.teks !== '' && <span className="chat-saya-teks">{item.teks}</span>}
+      {gambar.length > 0 && (
+        <div className="chat-saya-gambar">
+          {gambar.map((g, i) => (
+            <img key={`${g.nama}-${i}`} src={g.thumb ?? ''} alt={g.nama} title={g.nama} />
+          ))}
+        </div>
+      )}
+      {berkas.length > 0 && (
+        <div className="chat-saya-berkas">
+          {berkas.map((b, i) => (
+            <span
+              className="chat-saya-berkas-satu"
+              key={`${b.nama}-${i}`}
+              title={b.jalur ?? b.nama}
+            >
+              <span aria-hidden="true">📄</span>
+              <span className="nm">{b.nama}</span>
+              {b.ukuran > 0 && <span className="uk">{labelUkuran(b.ukuran)}</span>}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Satu item chat → tampilan. Tampilan mengikuti design/acuan/Fungu Node Tree.html. */
 export function Gelembung({
   item,
@@ -131,7 +165,7 @@ export function Gelembung({
 }): JSX.Element {
   switch (item.jenis) {
     case 'user':
-      return <div className="chat-saya">{item.teks}</div>
+      return <GelembungUser item={item} />
     case 'teks':
       return (
         <div className="chat-bot">

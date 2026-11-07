@@ -10,6 +10,7 @@ import {
   ubahAntre,
   bolehKirim,
   effortBawaan,
+  labelAntre,
   labelEffort,
   labelModel,
   modelBawaan,
@@ -320,14 +321,30 @@ describe('antrean komposer (T-086)', () => {
   })
 
   it('tambah, ubah, buang antrean tanpa mengubah aslinya', () => {
-    const a = ['satu']
+    const a = [{ teks: 'satu', lampiran: [] }]
     const b = tambahAntre(a, '  dua  ')
-    expect(b).toEqual(['satu', 'dua'])
-    expect(a).toEqual(['satu'])
-    expect(tambahAntre(b, '   ')).toEqual(['satu', 'dua'])
-    expect(ubahAntre(b, 1, ' tiga ')).toEqual(['satu', 'tiga'])
-    expect(ubahAntre(b, 1, '  ')).toEqual(['satu', 'dua'])
-    expect(buangAntre(b, 0)).toEqual(['dua'])
+    expect(b).toEqual([
+      { teks: 'satu', lampiran: [] },
+      { teks: 'dua', lampiran: [] }
+    ])
+    expect(a).toEqual([{ teks: 'satu', lampiran: [] }])
+    expect(tambahAntre(b, '   ')).toEqual(b)
+    expect(ubahAntre(b, 1, ' tiga ')).toEqual([
+      { teks: 'satu', lampiran: [] },
+      { teks: 'tiga', lampiran: [] }
+    ])
+    expect(ubahAntre(b, 1, '  ')).toEqual(b)
+    expect(buangAntre(b, 0)).toEqual([{ teks: 'dua', lampiran: [] }])
+  })
+
+  it('antrean menyimpan lampiran pesan itu dan pesan berlampiran saja tetap masuk', () => {
+    const lampiran = [{ nama: 'a.png', mime: 'image/png', data: 'AAA' }]
+    const a = tambahAntre([], '   ', lampiran)
+    expect(a).toEqual([{ teks: '', lampiran }])
+    expect(tambahAntre(a, '', [])).toEqual(a)
+    expect(ubahAntre(a, 0, 'cek')).toEqual([{ teks: 'cek', lampiran }])
+    expect(labelAntre(a[0]!)).toBe('1 lampiran')
+    expect(labelAntre({ teks: 'halo', lampiran })).toBe('halo')
   })
 
   it('antrean terkirim hanya saat diam, tidak ditahan, dan ada isi', () => {

@@ -153,8 +153,10 @@ Sumber kebenaran: [`app/src/main/db/schema.sql`](../app/src/main/db/schema.sql).
   - status kanvas: `bintang`, `dilipat`, `geser_x/y` (posisi hasil diseret, relatif ke tata letak otomatis);
   - ukuran kartu (T-092): `lebar`, `tinggi` (px, NULL = bawaan 300 × mengikuti isi); tinggi dipakai sebagai minimum.
   - `sumber_provider_id/model/effort` (grup): sumber AI terakhir yang dipakai kirim pesan di bawahnya, jadi bawaan chat baru (T-091, skema v7);
+  - `mode_izin` (grup): mode izin terakhir yang dipakai chat di bawahnya. Dicari dari induk terdekat ke atas; chat baru memakainya saat `sesi` pertamanya dibuat (T-104, skema v9);
   - arsip: `diarsip`. Chat `beres` lebih dari 7 hari diarsip otomatis saat aplikasi mulai dan tiap jam (`db/arsip-otomatis.ts`); waktu beres = `sesi.aktif_terakhir`, yang diisi ulang tiap ganti status. `node:pulihkan` mengosongkan `diarsip` dan mengubah `beres` jadi `nunggu` (K-18).
-- **`sesi`**: satu baris per node chat. Isinya `provider_id`, `model`, `status`, `mode_izin`, `engine_session_id`, `worktree`, `ringkasan` (baris terakhir di kartu), dan `biaya_usd`.
+- **`sesi`**: satu baris per node chat. Isinya `provider_id`, `model`, `status`, `mode_izin`, `engine_session_id`, `worktree`, `ringkasan` (baris terakhir di kartu), dan `biaya_usd`. `mode_izin` milik chat itu sendiri; chat baru memulainya dari `node.mode_izin` grup induk (T-104), dan setiap perubahan mode ikut mencatat bawaan baru di grup.
+- **Lampiran pesan** (T-103) tidak punya tabel: berkasnya ditulis ke `%APPDATA%/fungu/lampiran/<node_id>/`, sedangkan keterangannya (nama, ukuran, jalur, jenis, thumbnail kecil) disimpan di JSON event `pesan_user` — isi base64 gambar besar tidak masuk database.
 - **`event`**: semua kejadian di satu chat. Kolomnya `jenis`, `isi` (JSON mentah), dan `parent_tool_id` (untuk subagent).
 - **`provider`**: kolomnya `jenis`, `base_url`, `model_default`, dan `ref_kunci`.
 - **`pemakaian`** (skema v4, K-27): satu baris per giliran agent selesai (opencode: per langkah) berisi `node_id`, `sumber` (jenis provider), `biaya_usd`, `token`, dan `waktu`. Sumber angka kartu, kepala panel chat, dan chip kuota. `sesi.biaya_usd` tetap jadi total biaya per chat. Kuota tidak punya tabel: dibaca dari event `kuota` terbaru.
@@ -325,7 +327,9 @@ Event (`event.type`) yang ada, dari kode `cli.mjs` v1.47.0:
 
 `app/src/renderer/chat/` (T-032, K-22):
 - `pesan.ts`: fungsi murni. `uraiEvent` mengubah satu baris `event` jadi balon user/teks/thinking, kartu tool, kartu diff, atau kotak galat. `susunPesan` menyusun riwayat dan menempelkan `tool_result` ke kartu tool lewat `tool_use_id`. `diffBaris` menghitung diff baris dengan LCS sederhana (dipakai `Edit`/`MultiEdit`). `uraiDelta`/`tambahDelta` menumbuhkan balon dari `stream_event`/`text_delta`.
-- `PanelChat.tsx`: memuat riwayat lewat `event:daftar`, berlangganan `event:baru`, menggambar aliran pesan + indikator "sedang mengerjakan…". Kotak tulis masih mati sampai provider bisa dipilih (T-040 → T-068).
+- `PanelChat.tsx`: memuat riwayat lewat `event:daftar`, berlangganan `event:baru`, menggambar aliran pesan + indikator "sedang mengerjakan…", komposer dengan chip sumber AI/model/effort/mode izin, antrean pesan, dan lampiran (T-103: tempel gambar Ctrl+V, unggah/seret berkas).
+- Lampiran (T-103): renderer membaca berkas + membuat thumbnail kecil (`chat/lampiran-ui.ts`), main memeriksa bentuk/ukuran lalu menulisnya ke folder data Fungu (`agent/lampiran.ts`). Isi berkas teks pendek ditempel ke pesan; gambar dikirim sebagai blok `image` (base64) untuk provider Claude dan hanya disebut path-nya untuk provider lain. Keterangan lampiran dicatat di event `pesan_user` dan ditampilkan di balon user.
+- Chip mode izin membaca `sesi.mode_izin`; sebelum chat punya sesi, nilainya datang dari `node:mode-izin` (warisan grup, T-104).
 - Panel ini menumpang aside kanan di `Kanvas.tsx`, bergantian dengan panel daftar chat (T-059): yang tampil adalah panel chat bila ada chat terpilih.
 - Main menyiarkan event lewat bus `agent/arus-event.ts`; ketiga adapter memanggil `umumkanEvent` saat menyimpan event, dan adapter Claude juga menyiarkan delta `stream` yang tidak disimpan.
 

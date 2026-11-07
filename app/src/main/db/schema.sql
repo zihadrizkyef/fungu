@@ -46,6 +46,7 @@ CREATE TABLE node (
   sumber_provider_id INTEGER,                        -- grup: sumber AI terakhir dipakai chat di bawahnya (T-091)
   sumber_model       TEXT,
   sumber_effort      TEXT,
+  mode_izin          TEXT,                           -- grup: mode izin dipakai chat di bawahnya; chat baru mewarisinya (T-104)
   dibuat        TEXT NOT NULL DEFAULT (datetime('now')),
   diarsip       TEXT                                 -- isi = disembunyikan, tidak dihapus
 );
