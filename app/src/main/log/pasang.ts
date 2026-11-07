@@ -57,6 +57,15 @@ export function pasangLogJendela(jendela: BrowserWindow): void {
     catat('ERROR', 'renderer', `Proses render mati: ${rinci.reason} (kode ${rinci.exitCode})`)
   })
   wc.on('did-fail-load', (_e, kode, deskripsi, url) => {
+    if (!gagalMuatPerluDicatat(kode)) return
     catat('ERROR', 'renderer', `Gagal memuat ${url}: ${deskripsi} (${kode})`)
   })
+}
+
+/**
+ * Kode -3 (ERR_ABORTED) = navigasi dibatalkan sebelum selesai (reload/pindah halaman saat masih memuat).
+ * Itu kejadian biasa, bukan galat; mencatatnya sebagai ERROR hanya jadi derau di log.
+ */
+export function gagalMuatPerluDicatat(kode: number): boolean {
+  return kode !== -3
 }

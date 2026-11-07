@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-07 · S-2026-11-07-claude-pasangcoba
+**Task:** T-097, T-099 (uji nyata + dua perbaikan kecil; keduanya tetap done)
+**Yang dikerjakan:** `npm run pasang` (installer `app/release/Fungu-Setup-0.1.0.exe`) lalu dipasang diam-diam (`/S`) ke `%LOCALAPPDATA%\Programsungu` setelah Fungu yang berjalan ditutup (tak ada chat yang sedang jalan). Diuji dengan instance terpisah (`--user-data-dir` sementara + `--remote-debugging-port`, skrip CDP di scratchpad): chat dibuat lewat API, kartu dan tombol diklik lewat DOM, layar ditangkap. Hasil: kartu izin Write muncul (status `butuh_kamu`, chip `#id` tampil), Boleh → `halo.txt` berisi `halo`, Jangan dulu → `tidak.txt` tidak dibuat; log berisi `Fungu 0.1.0 mulai (terpasang)`. Diubah: `main/log/pasang.ts` (`gagalMuatPerluDicatat`: ERR_ABORTED -3 bukan galat), `renderer/chat/chat.css` (path panjang di kartu izin turun baris), `tests/log/log.test.ts`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** Fungu yang terpasang dibangun SEBELUM dua perbaikan kecil di atas; `npm run pasang` berikutnya membawanya. Kartu izin memakai satu kartu per permintaan; `permission_suggestions` ("izinkan semua edit di sesi ini") belum dipakai. Pengendali uji ada di scratchpad sesi, bukan di repo.
+**Catatan untuk sesi berikutnya:** `--user-data-dir` terpisah aman dipakai untuk uji nyata tanpa menyentuh `%APPDATA%ungu`. Pasang tanpa dialog: tutup Fungu, jalankan installer dengan `/S`.
+
+---
+
 ## 2026-11-07 · S-2026-11-07-claude-izinclaude
 **Task:** T-099 (done)
 **Yang dikerjakan:** jembatan izin untuk chat Claude (penyebab chat #3 tak bisa menulis kode). Baru: `main/agent/claude/izin-claude.ts`, `tests/agent/claude/izin.test.ts` (17 test), `tests/agent/claude/izin-asli.test.ts` (uji CLI asli, hanya jalan dengan `FUNGU_UJI_CLI_ASLI=1`). Diubah: `claude/adapter.ts` (`--permission-prompt-tool stdio`, `tanganiKontrol`, `tanyaIzinUser`, batalkan saat keluar/dihentikan), `izin/index.ts` (`id` opsional, `batalkanIzinPermintaan`), `docs/ARSITEKTUR.md`.

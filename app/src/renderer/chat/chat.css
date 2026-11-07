@@ -1522,6 +1522,12 @@
   font-size: 13px;
 }
 
+/* Path panjang tanpa spasi (mis. berkas di folder dalam) turun baris, bukan melebarkan panel. */
+.chat-izin-atas b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .chat-izin-detail {
   margin: 8px 0 0;
   padding: 8px 10px;

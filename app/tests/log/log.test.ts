@@ -12,7 +12,7 @@ import {
   tanggalDariNama
 } from '../../src/main/log/format'
 import { catat, hentikanLog, mulaiLog } from '../../src/main/log/log'
-import { JENIS_EVENT_KENDALA, teksGalat } from '../../src/main/log/pasang'
+import { JENIS_EVENT_KENDALA, gagalMuatPerluDicatat, teksGalat } from '../../src/main/log/pasang'
 import { samarkanRahasia } from '../../src/main/log/redaksi'
 
 describe('samarkanRahasia', () => {
@@ -133,6 +133,12 @@ describe('pasang', () => {
   it('teksGalat memakai stack untuk Error dan teks apa adanya untuk string', () => {
     expect(teksGalat(new Error('boom'))).toContain('boom')
     expect(teksGalat('teks')).toBe('teks')
+  })
+
+  it('gagal muat karena navigasi dibatalkan (-3, ERR_ABORTED) bukan galat; kode lain dicatat', () => {
+    expect(gagalMuatPerluDicatat(-3)).toBe(false)
+    expect(gagalMuatPerluDicatat(-6)).toBe(true) // ERR_FILE_NOT_FOUND
+    expect(gagalMuatPerluDicatat(-105)).toBe(true) // ERR_NAME_NOT_RESOLVED
   })
 
   it('event kendala yang dicatat: error dan belum_login saja', () => {
