@@ -71,7 +71,7 @@ Claude dijalankan headless, satu proses per giliran atau dibiarkan hidup dengan 
 claude -p --output-format stream-json --input-format stream-json --verbose
        --include-partial-messages --forward-subagent-text
        [--resume <engine_session_id>] [--permission-mode <mode>] [--model <alias>] [--effort <level>]
-       [--permission-prompt-tool <tool MCP milik Fungu>]
+       --permission-prompt-tool stdio
 ```
 
 Satu pesan user = satu baris di stdin:
@@ -116,7 +116,7 @@ Event mentah disimpan apa adanya di `event.isi` (JSON), supaya tampilan baru bis
 
 ### Izin
 
-Permintaan izin dari CLI diteruskan ke Fungu lewat `--permission-prompt-tool` (tool MCP) atau hook `PermissionRequest`. Keduanya tersedia di 2.1.314. Alurnya:
+Permintaan izin dari CLI diteruskan ke Fungu lewat `--permission-prompt-tool stdio` (K-48): CLI mengirim `control_request` (`can_use_tool`) di stdout dan menunggu `control_response` di stdin. Alurnya:
 1. Fungu menyimpan event `izin`.
 2. Status chat berubah jadi `butuh_kamu`.
 3. Kartu "Boleh / Jangan dulu" muncul di panel chat.

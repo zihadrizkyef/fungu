@@ -417,3 +417,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - Selama nama masih bawaan, nama tampil redup dan miring di kartu dan kepala panel (tanda judul menyusul). Begitu judul Claude datang (K-46), nama masuk dengan animasi ±0,6 detik dan muncul kabar "Judul dari Claude: … · Ganti nama".
 - Ganti nama kapan saja: klik 2× nama di kartu atau kepala panel, F2, atau menu. Nama yang diketik user tidak pernah ditimpa (K-46).
 **Alasan:** dulu user ditanya nama, lalu jawabannya (biasanya "Chat baru" yang tinggal di-Enter) diganti judul Claude, terasa seperti pertanyaan yang diabaikan. User memilih opsi A dari `design/acuan/Fungu Nama Chat Baru 3 Opsi.html`.
+
+## K-48 · Izin alat Claude lewat `--permission-prompt-tool stdio` (T-099)
+
+**Berlaku.** Mengganti rencana lama di ARSITEKTUR.md (tool MCP atau hook `PermissionRequest`).
+- Tanpa jembatan, `claude -p` menolak otomatis setiap alat yang butuh izin (Write/Edit/Bash) dengan pesan "requested permissions … but you haven't granted it yet", dan tidak ada yang sampai ke UI. Ini penyebab chat Claude di Fungu praktis hanya bisa membaca.
+- `AdapterClaude` memakai `--permission-prompt-tool stdio` (cara Agent SDK). CLI mengirim `control_request` `can_use_tool` ke stdout; Fungu menyimpannya sebagai event `izin` (id = `request_id` dari CLI), status `butuh_kamu`, kartu Boleh / Jangan dulu, lalu menulis `control_response` (`allow` + `updatedInput`, atau `deny` + pesan) ke stdin. Diverifikasi dengan `claude` 2.1.306 asli untuk izinkan dan tolak.
+- `control_cancel_request` dari CLI menutup kartu tanpa menulis jawaban. `control_request` selain `can_use_tool` dijawab galat supaya CLI tidak menggantung. Proses keluar atau dihentikan membatalkan semua kartu yang menunggu.
+- Bentuk jawaban `allow` selalu per satu permintaan. `permission_suggestions` dari CLI (mis. "izinkan semua edit di sesi ini") belum dipakai.
+**Alasan:** satu jalur tanpa server MCP atau skrip hook, memakai modul izin yang sama dengan adapter `openai`, dan sudah terbukti lewat uji CLI asli (`tests/agent/claude/izin-asli.test.ts`, jalan dengan `FUNGU_UJI_CLI_ASLI=1`).
+

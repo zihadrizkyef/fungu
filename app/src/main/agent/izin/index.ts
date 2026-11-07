@@ -43,9 +43,10 @@ function simpan(nodeId: number, jenis: string, isi: Record<string, unknown>): vo
  */
 export function mintaIzin(
   nodeId: number,
-  minta: { alat: string; ringkas: string; detail?: string | null }
+  minta: { id?: string; alat: string; ringkas: string; detail?: string | null }
 ): Promise<boolean> {
-  const id = randomUUID()
+  // `id` boleh diisi pemanggil (mis. request_id dari CLI Claude) supaya jawaban dan pembatalan bisa dicocokkan.
+  const id = minta.id ?? randomUUID()
   const detail =
     minta.detail == null || minta.detail === '' ? null : minta.detail.slice(0, BATAS_DETAIL)
   const permintaan: PermintaanIzin = {
@@ -86,6 +87,17 @@ export function jawabIzin(id: string, boleh: boolean): boolean {
   simpan(tunggu.permintaan.nodeId, 'izin_jawab', { id, boleh })
   terapkanStatus(tunggu.permintaan.nodeId, { tipe: 'izin_dijawab' })
   tunggu.selesai(boleh)
+  return true
+}
+
+/** Batalkan satu permintaan (mis. CLI membatalkannya sendiri). Dianggap "jangan"; `false` bila tak menunggu. */
+export function batalkanIzinPermintaan(id: string): boolean {
+  const tunggu = menunggu.get(id)
+  if (!tunggu) return false
+  menunggu.delete(id)
+  simpan(tunggu.permintaan.nodeId, 'izin_jawab', { id, boleh: false, batal: true })
+  terapkanStatus(tunggu.permintaan.nodeId, { tipe: 'izin_dijawab' })
+  tunggu.selesai(false)
   return true
 }
 

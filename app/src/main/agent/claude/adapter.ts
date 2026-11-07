@@ -6,7 +6,17 @@ import { catatPemakaian } from '../../db/pemakaian-repo'
 import { ubahSesi } from '../../db/sesi-repo'
 import { umumkanEvent } from '../arus-event'
 import { pemakaianClaude } from '../pemakaian'
+import { batalkanIzin, batalkanIzinPermintaan, mintaIzin } from '../izin'
 import { terapkanStatus } from '../perubahan-status'
+import {
+  barisGalatKontrol,
+  barisJawabIzin,
+  bacaPesanKontrol,
+  detailIzinClaude,
+  ringkasIzinClaude,
+  type PermintaanIzinClaude,
+  type PesanKontrol
+} from './izin-claude'
 import { PemecahBaris, parseBaris, type EventClaude } from './parser'
 
 /** Bagian proses anak yang dipakai adapter. Test memberi versi palsu. */
@@ -103,7 +113,10 @@ export function susunArgumen(
     'stream-json',
     '--verbose',
     '--include-partial-messages',
-    '--forward-subagent-text'
+    '--forward-subagent-text',
+    // Izin alat (Write/Edit/Bash) ditanyakan ke Fungu lewat control_request, bukan ditolak otomatis (T-099).
+    '--permission-prompt-tool',
+    'stdio'
   ]
   if (opsi.lanjutDari) args.push('--resume', opsi.lanjutDari)
   if (opsi.modeIzin) args.push('--permission-mode', opsi.modeIzin)
@@ -132,6 +145,8 @@ export class AdapterClaude {
   private biayaKumulatif = 0
   private selesai = false
   private dihentikan = false
+  /** `request_id` izin yang dibatalkan CLI sendiri; jawabannya tidak boleh ditulis ke stdin. */
+  private readonly dibatalkanCli = new Set<string>()
   /** Terpenuhi saat proses keluar. */
   readonly tamat: Promise<void>
 
@@ -200,6 +215,7 @@ export class AdapterClaude {
     if (!this.dihentikan) {
       this.dihentikan = true
       this.simpan('sistem', JSON.stringify({ subtype: 'dihentikan_user' }), null)
+      batalkanIzin(this.opsi.nodeId)
       this.proses.stdin.end()
       ;(this.opsi.bunuhFn ?? bunuhPohonAsli)(this.proses)
     }
@@ -213,6 +229,12 @@ export class AdapterClaude {
       return
     }
     const { event } = hasil
+    // Pesan kontrol (izin alat) bukan event percakapan: jangan disimpan sebagai `lain`, tapi dijawab.
+    const kontrol = bacaPesanKontrol(event.mentah)
+    if (kontrol) {
+      this.tanganiKontrol(kontrol)
+      return
+    }
     const tersimpan =
       event.jenis === 'stream' && !this.opsi.simpanStream
         ? null
@@ -248,6 +270,49 @@ export class AdapterClaude {
     this.opsi.onEvent?.(event, tersimpan)
   }
 
+  private tanganiKontrol(kontrol: PesanKontrol): void {
+    switch (kontrol.jenis) {
+      case 'izin':
+        void this.tanyaIzinUser(kontrol.permintaan)
+        return
+      case 'batal':
+        // CLI sudah tidak menunggu id ini: tutup kartunya, tapi jangan menulis jawaban apa pun.
+        this.dibatalkanCli.add(kontrol.requestId)
+        batalkanIzinPermintaan(kontrol.requestId)
+        return
+      case 'tak_didukung':
+        this.simpanError({ kontrol_tak_didukung: kontrol.subtype })
+        this.tulisKontrol(
+          barisGalatKontrol(
+            kontrol.requestId,
+            `Fungu belum mendukung permintaan kontrol "${kontrol.subtype}".`
+          )
+        )
+    }
+  }
+
+  /** Tampilkan kartu izin ke user (status `butuh_kamu`), lalu teruskan jawabannya ke CLI. */
+  private async tanyaIzinUser(p: PermintaanIzinClaude): Promise<void> {
+    const boleh = await mintaIzin(this.opsi.nodeId, {
+      id: p.requestId,
+      alat: p.alat,
+      ringkas: ringkasIzinClaude(p.alat, p.masukan),
+      detail: detailIzinClaude(p.alat, p.masukan)
+    })
+    if (this.dibatalkanCli.delete(p.requestId)) return
+    this.tulisKontrol(barisJawabIzin(p.requestId, boleh && !this.dihentikan, p.masukan))
+  }
+
+  /** Tulis satu baris kontrol ke stdin CLI; diam kalau proses sudah selesai atau sedang dihentikan. */
+  private tulisKontrol(baris: string): void {
+    if (this.selesai || this.dihentikan) return
+    try {
+      this.proses.stdin.write(baris)
+    } catch {
+      // stdin sudah tertutup; proses akan keluar sendiri
+    }
+  }
+
   private simpan(jenis: string, isi: string, parentToolId: string | null): EventChat {
     const tersimpan = tambahEvent({
       node_id: this.opsi.nodeId,
@@ -266,6 +331,8 @@ export class AdapterClaude {
   private akhiri(kode: number | null, sinyal: string | null, galat: string | null): void {
     if (this.selesai) return
     this.selesai = true
+    // Permintaan izin yang masih menunggu tidak akan pernah dijawab CLI lagi: tutup kartunya.
+    batalkanIzin(this.opsi.nodeId)
     terapkanStatus(this.opsi.nodeId, { tipe: 'keluar', kode, galat })
     this.opsi.onKeluar?.({ kode, sinyal, galat })
   }

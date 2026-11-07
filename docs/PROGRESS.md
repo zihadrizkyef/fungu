@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-07 · S-2026-11-07-claude-izinclaude
+**Task:** T-099 (done)
+**Yang dikerjakan:** jembatan izin untuk chat Claude (penyebab chat #3 tak bisa menulis kode). Baru: `main/agent/claude/izin-claude.ts`, `tests/agent/claude/izin.test.ts` (17 test), `tests/agent/claude/izin-asli.test.ts` (uji CLI asli, hanya jalan dengan `FUNGU_UJI_CLI_ASLI=1`). Diubah: `claude/adapter.ts` (`--permission-prompt-tool stdio`, `tanganiKontrol`, `tanyaIzinUser`, batalkan saat keluar/dihentikan), `izin/index.ts` (`id` opsional, `batalkanIzinPermintaan`), `docs/ARSITEKTUR.md`.
+**Keputusan baru:** K-48.
+**Belum selesai / lanjut dari:** kartu izin belum dilihat di jendela Electron nyata (alur sampai `izin_jawab` terbukti dengan CLI asli; tampilan kartunya dari T-033). `permission_suggestions` ("izinkan semua edit di sesi ini") belum dipakai: tiap Write/Edit/Bash akan bertanya satu per satu, bisa terasa cerewet.
+**Catatan untuk sesi berikutnya:** setelah `npm run pasang`, minta agent menulis berkas di chat Claude: kartu "Boleh / Jangan dulu" harus muncul. Kalau chat lama masih membuka proses `claude` lama (tanpa flag baru), kirim pesan baru setelah memulai ulang aplikasi. Bug bawaan T-033: ditandai `done` padahal hanya terpasang di adapter `openai`.
+
+---
+
 ## 2026-11-07 · S-2026-11-07-claude-namachat
 **Task:** T-098 (done)
 **Yang dikerjakan:** alur chat baru tanpa isian nama (opsi A dari mockup `design/acuan/Fungu Nama Chat Baru 3 Opsi.html`). Baru: `renderer/kanvas/judul-masuk.ts` (`judulBaruDatang`, `useJudulMasuk`), `tests/kanvas/judul-masuk.test.ts`. Diubah: `kanvas/Kanvas.tsx` (chat baru → fokus kotak pesan, kabar judul + "Ganti nama", klik 2× nama chat), `KartuNode.tsx` + `kanvas.css` (nama bawaan redup, animasi judul), `ToastUrungkan.tsx` (tombol aksi), `chat/PanelChat.tsx` + `chat.css` (`fokusAwal`, `onGantiNama`, nama redup), `shared/konstanta.ts` + `main/agent/claude/judul.ts` (nama bawaan dipakai bersama).
