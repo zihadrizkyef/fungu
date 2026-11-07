@@ -69,7 +69,20 @@ export function PilihChip({ judul, label, opsi, nilai, onPilih }: Props): JSX.El
         onClick={alihkan}
       >
         <span className="chat-pilih-label">{label}</span>
-        <span className="chat-pilih-panah">▾</span>
+        <svg
+          className="chat-pilih-panah"
+          width="10"
+          height="10"
+          viewBox="0 0 10 10"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M2 3.5 5 6.5 8 3.5" />
+        </svg>
       </button>
       {buka && (
         <div className="chat-pilih-daftar" role="listbox" aria-label={judul}>

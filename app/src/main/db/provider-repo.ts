@@ -51,8 +51,12 @@ export function hapusProvider(id: number): void {
 
 /** Aplikasi baru: satu provider Claude supaya chat bisa langsung jalan tanpa pengaturan dulu. */
 export function pastikanProviderBawaan(): void {
+  // Nama lama bawaan "Claude (langganan)" dipendekkan jadi "Claude"; user yang sudah mengganti nama tidak disentuh.
+  jalankan(
+    "UPDATE provider SET nama = 'Claude' WHERE nama = 'Claude (langganan)' AND jenis = 'cli_claude'"
+  )
   if (daftarProvider().length > 0) return
-  buatProvider({ nama: 'Claude (langganan)', jenis: 'cli_claude' }, null)
+  buatProvider({ nama: 'Claude', jenis: 'cli_claude' }, null)
 }
 
 /** Provider pertama dengan jenis tertentu, dipakai saat menyiapkan aplikasi baru. */

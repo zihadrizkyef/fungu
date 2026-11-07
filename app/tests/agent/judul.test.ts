@@ -150,6 +150,8 @@ describe('pasangJudulOtomatis', () => {
       parentToolId: null,
       tersimpan: null
     })
+  const kerja = (jenis = 'teks'): void =>
+    umumkanEvent({ nodeId: chat, jenis, isi: '{}', parentToolId: null, tersimpan: null })
   const tunggu = (): Promise<void> => new Promise((r) => setTimeout(r, 20))
 
   beforeEach(() => {
@@ -183,5 +185,36 @@ describe('pasangJudulOtomatis', () => {
     hasil()
     await tunggu()
     expect(nodeRepo.ambilNode(chat)!.nama).toBe('Chat baru')
+  })
+
+  it('judul dibuat begitu agent mulai bekerja, tanpa menunggu hasil', async () => {
+    mulai('Skrip bilangan prima')
+    kerja('thinking')
+    await tunggu()
+    expect(nodeRepo.ambilNode(chat)!.nama).toBe('Skrip bilangan prima')
+    expect(diubah).toHaveLength(1)
+  })
+
+  it('event kerja berikutnya dalam satu giliran tidak memanggil CLI lagi', async () => {
+    let panggilan = 0
+    mulai(null)
+    berhenti()
+    berhenti = pasangJudulOtomatis({
+      padaBerubah: (n) => diubah.push(n),
+      buat: () => {
+        panggilan++
+        return Promise.resolve(null)
+      }
+    })
+    kerja('thinking')
+    await tunggu()
+    kerja('tool_use')
+    kerja('teks')
+    hasil()
+    await tunggu()
+    expect(panggilan).toBe(1)
+    kerja('thinking') // giliran berikutnya: dicoba lagi
+    await tunggu()
+    expect(panggilan).toBe(2)
   })
 })

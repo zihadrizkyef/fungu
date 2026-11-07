@@ -16,7 +16,7 @@ import { SISI_UKURAN } from './ukuran-node'
 import { namaValid, potongTengah, type JenisNode } from './kelola-node'
 import { PratinjauMini } from './PratinjauMini'
 import { LABEL_STATUS, URUTAN_HITUNG, WARNA_STATUS, type Kartu } from './pohon'
-import { formatToken, formatUsd } from './pemakaian'
+import { formatToken } from './pemakaian'
 import { adaBarisInfo, type Kotak } from './tata-letak'
 
 /** Yang diperlukan kartu untuk mengelola node (T-023, T-090). */
@@ -120,43 +120,11 @@ function IsianNama({
   )
 }
 
-/** Chip biaya dan token di kartu (T-051). Grup menampilkan jumlah seluruh cabangnya (Σ). */
+/** Chip token di kartu chat (T-051). Biaya tidak ditampilkan; grup tidak punya chip pemakaian. */
 function ChipPemakaian({ kartu }: { kartu: Kartu }): JSX.Element | null {
   const p = kartu.pemakaian
-  if (p === null) return null
-  const grup = kartu.node.jenis === 'grup'
-  const token = `${formatToken(p.token)} token`
-  return (
-    <>
-      {p.biaya > 0 ? (
-        <span
-          className="kan-mini uang"
-          title={grup ? 'Biaya seluruh chat di grup ini' : 'Biaya chat ini'}
-        >
-          {grup ? 'Σ ' : ''}
-          {formatUsd(p.biaya)}
-        </span>
-      ) : null}
-      {grup ? (
-        p.biayaHariIni > 0 ? (
-          <span className="kan-mini uang" title="Biaya hari ini">
-            hari ini {formatUsd(p.biayaHariIni)}
-          </span>
-        ) : p.biaya === 0 ? (
-          <span className="kan-mini uang">Σ {token}</span>
-        ) : null
-      ) : (
-        <>
-          <span className="kan-mini uang">{token}</span>
-          {p.biaya === 0 ? (
-            <span className="kan-mini" title="Provider ini tidak melaporkan harga">
-              tanpa biaya
-            </span>
-          ) : null}
-        </>
-      )}
-    </>
-  )
+  if (p === null || kartu.node.jenis === 'grup') return null
+  return <span className="kan-mini uang">{formatToken(p.token)} token</span>
 }
 
 /** Batas huruf nama folder di chip: grup lebih sempit karena ikonnya lebih banyak. */

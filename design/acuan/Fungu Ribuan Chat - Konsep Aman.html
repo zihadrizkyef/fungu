@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Ribuan Chat · Konsep Aman</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a; --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65;
+  --node: #2a2a2d; --edge: #8a8782; --hover: #333; --sel: #3b3550; --code: #1f1f1f;
+}
+:root[data-theme="light"] {
+  --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8; --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b;
+  --node: #ffffff; --edge: #b8ad9d; --hover: #f4efe6; --sel: #efeafd; --code: #fbf9f5;
+}
+:root { --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --done: #5b9be0; --err: #e2615a; --accent: #7c6cf0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+.app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; }
+
+/* ---- bar atas ---- */
+.top { display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.logo { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; margin-right: 6px; }
+.logo i { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, #ffb26b, #ff7c8e); }
+.spacer { flex: 1; }
+.chip { padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip.need { color: var(--ask); border-color: color-mix(in srgb, var(--ask) 50%, transparent); background: color-mix(in srgb, var(--ask) 12%, transparent); }
+
+/* ---- pencarian (Ctrl+K) ---- */
+.srch { position: relative; }
+.srch .mag { position: absolute; left: 11px; top: 50%; translate: 0 -50%; font-size: 12px; opacity: .55; pointer-events: none; }
+.srch input { width: 200px; padding: 6px 10px 6px 30px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font: inherit; font-size: 12.5px; outline: none; transition: border-color .2s, box-shadow .2s; }
+.srch input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.res { position: absolute; top: calc(100% + 8px); right: 0; width: 360px; max-height: 340px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 36px rgba(0,0,0,.28); padding: 4px; display: none; z-index: 30; }
+.res.on { display: block; animation: fadeIn .18s both; }
+.res .it { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px; cursor: pointer; }
+.res .it:hover, .res .it.on { background: var(--hover); }
+.res .it .col { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.res .it b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res .it .p { font-size: 11px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res .none { padding: 12px; color: var(--soft); font-size: 12.5px; text-align: center; }
+
+.main { display: grid; grid-template-columns: 1fr auto; min-height: 0; }
+.sd { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+.cnt { display: inline-flex; gap: 3px; }
+.cnt b { font-size: 10.5px; min-width: 17px; text-align: center; padding: 0 5px; border-radius: 99px; font-weight: 700; color: #fff; }
+
+/* ---- kanvas ---- */
+.canvas { position: relative; overflow: hidden; cursor: grab; background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px); }
+.canvas.panning { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.edges path { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+
+.flc { position: absolute; left: 14px; top: 14px; z-index: 10; display: flex; align-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; max-width: calc(100% - 90px); overflow: hidden; }
+.flc button { padding: 3px 7px; border-radius: 7px; white-space: nowrap; color: var(--soft); font-size: 13px; font-weight: 600; }
+.flc button:hover { background: var(--hover); }
+.flc button:last-child { color: var(--ink); }
+.flc span { color: var(--faint); }
+.info { position: absolute; left: 14px; top: 58px; z-index: 10; width: 350px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.info b { cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.info b i { font-style: normal; color: var(--faint); font-size: 10px; transition: rotate .25s; }
+.info.min b i { rotate: -90deg; }
+.info p { margin: 6px 0 0; color: var(--ink); opacity: .85; }
+.info ul { margin: 7px 0 0; padding-left: 16px; color: var(--soft); }
+.info.min p, .info.min ul { display: none; }
+
+.node { position: absolute; border-radius: 10px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--node)); cursor: pointer; user-select: none; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px; transition: box-shadow .15s; }
+.node:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+.node.sel { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+.node .t { display: flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
+.node .t .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.node.root { padding: 10px 16px; }
+.node.root .t { font-size: 20px; font-weight: 800; }
+.node { transition: box-shadow .25s, background-color .3s, border-color .3s; }
+.node .tog { width: 22px; height: 22px; border-radius: 6px; color: var(--soft); flex: 0 0 22px; }
+.node .tog:hover { background: var(--hover); color: var(--ink); }
+.node.c { justify-content: flex-start; border-width: 2px; }
+.node.c .last { color: var(--soft); font-size: 12px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.node.c.done > * { opacity: .6; }
+.node.c.ask { animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ask) 25%, transparent); } }
+.pill { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; white-space: nowrap; color: #fff; }
+.embed { margin-top: 8px; flex: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); display: grid; place-items: center; overflow: hidden; }
+.embed-cap { font-size: 11.5px; color: var(--soft); margin-top: 6px; }
+.embed, .embed-cap { animation: fadeIn .4s .1s both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } }
+.bigb { margin-top: 8px; flex: 1; border: 1px dashed var(--line); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.bigb b { font-size: 20px; }
+.bigb .cl { font-size: 11px; color: var(--soft); }
+
+/* mode zoom (LOD): 2 = penuh, 1 = ramping, 0 = klaster */
+.node.bar { justify-content: center; padding: 0 10px; border-radius: 7px; }
+.node.bar .t { gap: 7px; font-size: 11.5px; font-weight: 600; }
+.node.bar .cnt b { min-width: 14px; font-size: 9px; padding: 0 4px; }
+.node.bar .t .sd { flex: 0 0 7px; width: 7px; height: 7px; }
+.world[data-lod="1"] .node.root { padding: 6px 12px; }
+.world[data-lod="1"] .node.root .t { font-size: 15px; }
+.world[data-lod="1"] .pill { font-size: 9.5px; padding: 0 7px; }
+.world[data-lod="1"] .embed-cap { font-size: 10.5px; margin-top: 4px; }
+.world[data-lod="0"] .node.root .t { font-size: 12.5px; }
+.node.kla { align-items: flex-start; padding: 8px 12px; }
+.node.kla .cl { font-size: 11px; color: var(--soft); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* bar diam untuk grup tanpa chat hidup */
+.flbad { position: absolute; top: -9px; right: 10px; display: flex; gap: 4px; }
+.flbad b { font-size: 10px; font-weight: 700; color: #fff; padding: 1px 7px; border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.node.g.hot { animation: hotpulse 2.2s infinite; }
+@keyframes hotpulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ask) 20%, transparent); } }
+.node.q { border-style: dashed; background: color-mix(in srgb, var(--c) 6%, var(--node)); color: var(--soft); }
+.node.q > * { opacity: .8; }
+.node.q .diam { font-weight: 600; font-size: 11.5px; }
+.node.flash { animation: flashring 1.5s; }
+@keyframes flashring { 0%, 55% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 60%, transparent); } 30% { box-shadow: 0 0 0 13px color-mix(in srgb, var(--accent) 26%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.ctrl { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px; z-index: 10; }
+.ctrl button { width: 30px; height: 30px; border-radius: 7px; color: var(--soft); font-size: 15px; }
+.ctrl button:hover { background: var(--hover); color: var(--ink); }
+.hint { position: absolute; right: 14px; bottom: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-size: 12px; color: var(--soft); white-space: nowrap; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; }
+.main:has(.chat.open) .hint { opacity: 0; pointer-events: none; }
+.legend { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-size: 12px; color: var(--soft); z-index: 10; }
+.legend span { display: flex; align-items: center; gap: 5px; }
+.legend .stat b, .legend .tmt b { color: var(--ink); }
+.legend .tmt { font-family: "JetBrains Mono", monospace; font-size: 11px; }
+
+/* panel kanan: chat & arsip */
+.chat { width: 0; overflow: hidden; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; transition: width .42s cubic-bezier(.65,0,.35,1); }
+.chat.open { width: 440px; }
+.chat > * { min-width: 440px; }
+.chat.fresh > * { animation: fadeIn .35s both; }
+.chat .ch { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.chat .ch .r1 { display: flex; align-items: center; gap: 8px; }
+.chat .ch .r1 b { font-size: 15px; flex: 1; }
+.chat .ch .path { font-size: 12px; color: var(--soft); margin-top: 4px; }
+.chat .ch .path code { font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
+.x { width: 28px; height: 28px; border-radius: 8px; color: var(--soft); }
+.x:hover { background: var(--hover); }
+.stream { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.stream > * { flex-shrink: 0; }
+.me { align-self: flex-end; background: var(--accent); color: #fff; padding: 8px 12px; border-radius: 14px 14px 4px 14px; max-width: 80%; }
+.bot { align-self: flex-start; background: var(--panel2); border: 1px solid var(--line); padding: 8px 12px; border-radius: 14px 14px 14px 4px; max-width: 88%; }
+.typing { color: var(--soft); font-size: 13px; }
+.comp { border-top: 1px solid var(--line); padding: 10px 12px; }
+.comp textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; color: inherit; resize: none; height: 56px; background: var(--bg); }
+.comp .r { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.comp .r .chip { padding: 3px 9px; font-size: 11.5px; }
+.comp .r .btn { margin-left: auto; }
+.btn { padding: 7px 13px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); font-weight: 600; }
+.btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+.leafnote { font-size: 12px; color: var(--soft); background: var(--panel2); border-radius: 9px; padding: 7px 10px; }
+
+/* daftar arsip (virtual) */
+.afil { display: flex; gap: 4px; padding: 10px 12px 6px; flex-wrap: wrap; align-items: center; }
+.afil .chip { padding: 3px 9px; font-size: 11.5px; }
+.afil input { flex: 1; min-width: 90px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font: inherit; font-size: 12px; outline: none; }
+.alist { flex: 1; overflow: auto; position: relative; }
+.alist .sp { position: relative; }
+.arow { position: absolute; left: 0; right: 0; height: 46px; display: flex; align-items: center; gap: 9px; padding: 0 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
+.arow:hover { background: var(--hover); }
+.arow .col { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.arow b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arow .p { font-size: 10.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arow .age { font-size: 10.5px; color: var(--faint); font-family: "JetBrains Mono", monospace; flex: 0 0 auto; }
+.acount { padding: 8px 14px; font-size: 11.5px; color: var(--soft); border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="logo"><i></i>Fungu</div>
+    <div class="spacer"></div>
+    <div class="srch">
+      <span class="mag">🔍</span>
+      <input id="q" placeholder="Cari chat… (Ctrl+K)" autocomplete="off" spellcheck="false">
+      <div class="res" id="qr"></div>
+    </div>
+    <button class="chip" id="arsipBtn"></button>
+    <button class="chip" id="chipIdle"></button>
+    <button class="chip" id="chipDone"></button>
+    <button class="chip need" id="needBtn"></button>
+    <button class="chip" id="themeBtn">☀️ Terang</button>
+  </div>
+  <div class="main">
+    <section class="canvas" id="canvas">
+      <div class="world" id="world" data-lod="2"></div>
+      <div class="flc" id="crumbs"></div>
+      <div class="info" id="info"></div>
+      <div class="ctrl">
+        <button id="zin" title="Perbesar">＋</button>
+        <button id="zfit" title="Pas di layar">⛶</button>
+        <button id="zout" title="Perkecil">－</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="hint" id="hint"></div>
+    </section>
+    <aside class="chat" id="chat"></aside>
+  </div>
+</div>
+
+<script>
+const ST = {
+  run:  { l: "Lagi jalan",  c: "var(--run)" },
+  ask:  { l: "Butuh kamu",  c: "var(--ask)" },
+  idle: { l: "Nunggu",      c: "var(--idle)" },
+  done: { l: "Beres",       c: "var(--done)" },
+  err:  { l: "Ada kendala", c: "var(--err)" },
+};
+const ORDER = ["ask", "err", "run", "idle", "done"];
+
+const g = (name, icon, color, kids, extra) => ({ kind: "g", name, icon, color, kids, ...extra });
+const c = (name, st, last) => ({ kind: "c", name, st, last, msgs: [] });
+
+/* ---------- data ±3.000 chat (PRNG berbibit → deterministik) ---------- */
+function mulberry32(a) { return function() { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rng = mulberry32(20261104);
+const pilih = a => a[Math.floor(rng() * a.length)];
+const BASE = ["Rapikan", "Perbaiki", "Tambah", "Optimasi", "Refactor", "Tulis tes untuk", "Upgrade", "Desain ulang", "Migrasi", "Percepat", "Audit", "Bersihkan", "Perbarui", "Gabungkan"];
+const OBJ = ["kasir", "laporan", "stok", "login", "dashboard", "export Excel", "notifikasi", "keranjang", "invoice", "absensi", "payroll", "check-in", "backup", "printer", "barcode", "QRIS", "webhook", "cron", "cache", "filter", "form", "PDF", "email", "API menu", "sinkron", "tema gelap", "validasi", "drag-drop", "pencarian", "riwayat", "undo", "shortcut", "wizard", "konfigurasi"];
+const SFX = ["", "", " · v2", " (lanjutan)", " — batch 2", " — batch 3", " · urgent", " · cepat", " (riset)", " · polish", " + tes", " (bug lama)"];
+const LAST = {
+  run: ["Lagi mengerjakan…", "Menulis kode…", "Menjalankan tes…", "Membaca struktur file…", "Menyusun patch…"],
+  ask: ["Boleh aku jalankan migrasinya?", "Perlu izin push ke staging?", "Hapus file lamanya, boleh?", "Pakai skema A atau B?"],
+  idle: ["Menunggu keputusanmu.", "Menunggu jawaban.", "Sudah siap, tinggal perintah.", "Menunggu data dari modul lain."],
+  done: ["Selesai ✓", "Sudah beres.", "Diterapkan.", "Terpasang dan dites."],
+  err: ["Gagal: kuota habis.", "Error 500 di staging.", "Timeout saat deploy.", "Gagal: konflik dependensi."],
+};
+const STRUK = [
+  ["Kerjaan Kantor", "🏢", "#c9b84a", [
+    ["Olsera POS", "🛒", "#7c6cf0", ["Modul Kasir", "Laporan", "Inventori", "Integrasi", "Bug & Perbaikan", "Member", "Struk & Printer"]],
+    ["Sera-App", "📋", "#7c6cf0", ["Modul HR", "Payroll", "Absensi", "Infra & Deploy", "Backup & Keamanan"]],
+    ["Website Kantor", "🌐", "#c9b84a", ["Halaman Utama", "Karier", "SEO & Konten"]],
+    ["Tools Internal", "🔧", "#7c6cf0", ["Slack Bot", "Generator Laporan", "Scraper Data"]],
+  ]],
+  ["Kerjaan Rumah", "🏠", "#5fb37a", [
+    ["Blog", "✍️", "#5fb37a", ["Artikel", "Tema & Tampilan", "SEO"]],
+    ["Smart home", "💡", "#5fb37a", ["Lampu & Teras", "Sensor", "Automasi", "Dashboard"]],
+    ["Keuangan", "💰", "#5fb37a", ["Budget", "Investasi", "Pajak"]],
+  ]],
+  ["Side project", "🧪", "#d6457a", [
+    ["Fungu", "🍄", "#d6457a", ["Kanvas", "Agent", "Database", "IPC", "Mockup", "Riset"]],
+    ["Scraper", "🕸️", "#d6457a", ["Proxy Pool", "Parser", "Alert Harga"]],
+    ["Bot Telegram", "🤖", "#d6457a", ["Reminder", "Transfer File", "Pesan Suara"]],
+  ]],
+];
+const ROOT = g("Second Brain", "🧠", "#d39b4a", []);
+let seq = 0;
+function statusAcak() { const r = rng(); return r < .015 ? "ask" : r < .035 ? "err" : r < .09 ? "run" : r < .21 ? "idle" : "done"; }
+for (const [nb, ib, cb, proyek] of STRUK) {
+  const br = g(nb, ib, cb, []); ROOT.kids.push(br);
+  for (const [np, ip, cp, subs] of proyek) {
+    const pr = g(np, ip, cp, []); br.kids.push(pr);
+    for (const ns of subs) {
+      const sg = g(ns, ip, cp, []); pr.kids.push(sg);
+      const jumlah = 55 + Math.floor(rng() * 60);
+      for (let i = 0; i < jumlah; i++) {
+        const st = statusAcak();
+        const ch = c(`${pilih(BASE)} ${pilih(OBJ)}${pilih(SFX)}`, st, pilih(LAST[st]));
+        if (st === "done") ch.umur = 1 + Math.floor(rng() * 90); // hr lalu
+        sg.kids.push(ch);
+      }
+    }
+  }
+}
+const byId = {};
+(function link(n, p) { n.id = "n" + seq++; n.p = p; byId[n.id] = n; (n.kids || []).forEach(k => link(k, n)); })(ROOT, null);
+
+// agregat per node (dihitung sekali per render, tidak per node per frame)
+let R = {};
+function hitungR() {
+  R = {};
+  (function walk(n) {
+    const r = R[n.id] = { ask: 0, err: 0, run: 0, idle: 0, done: 0 };
+    if (n.kind === "c") { r[n.st] = 1; return r; }
+    for (const k of n.kids || []) { const s = walk(k); for (const t in s) r[t] += s[t]; }
+    return r;
+  })(ROOT);
+}
+hitungR();
+
+/* ---------- status ---------- */
+let view = ROOT, sel = null, openChat = null;
+let showIdle = false, showDone = false, panelMode = null, infoMin = false;
+let revealGrup = new Set();
+let collapsed = new Set();
+let cam = { x: 0, y: 0, k: 1 };
+
+const chats = n => n.kind === "c" ? [n] : (n.kids || []).flatMap(chats);
+const groups = n => n.kind === "g" ? [n, ...(n.kids || []).flatMap(groups)] : [];
+const path = n => { const a = []; for (; n; n = n.p) a.unshift(n); return a; };
+const folderOf = n => { for (; n; n = n.p) if (n.folder) return n.folder; return null; };
+const dibuka = n => { for (let a = n; a; a = a.p) if (revealGrup.has(a.id)) return true; return false; };
+const terlihat = k => k.st === "ask" || k.st === "err" || k.st === "run" || (k.st === "idle" && showIdle) || (k.st === "done" && showDone) || dibuka(k);
+
+/* node semu: bar diam untuk grup tanpa chat hidup */
+const pse = {};
+const quietNode = pid => { const qn = pse["q" + pid] ??= { kind: "q", id: "q" + pid, p: byId[pid], color: byId[pid].color }; qn.count = chats(byId[pid]).length; return byId[qn.id] = qn; };
+function filterKids(n) {
+  let kids = (n.kids || []).filter(k => k.kind === "c" ? terlihat(k) : true);
+  kids = kids.map(k => (k.kind === "g" && k !== view && k.kids.length && !chats(k).some(terlihat)) ? quietNode(k.id) : k);
+  return kids;
+}
+
+/* ---------- mode zoom: 2 penuh, 1 ramping, 0 klaster ---------- */
+let lod = 2;
+const modeOf = k => k >= .75 ? 2 : k >= .42 ? 1 : 0;
+const LODX = { 2: [80, 18, 24], 1: [64, 12, 16], 0: [70, 30, 26] };
+
+function layout(root, isColl) {
+  const [GX, GY, GAP] = LODX[lod];
+  const pos = {}; let y = 0;
+  const gw = n => Math.max(200, 150 + n.name.length * 8.5);
+  const size = n => {
+    if (lod === 0) return n === root ? { w: 240, h: 58 } : { w: 280, h: 66 }; // kartu klaster
+    if (n === root) return lod === 2 ? { w: Math.max(240, 150 + n.name.length * 13), h: 58 } : { w: 220, h: 44 };
+    if (n.kind === "c") return lod === 2 ? { w: 270, h: 74 } : { w: 240, h: 42 };
+    if (n.kind === "q") return lod === 2 ? { w: 240, h: 44 } : { w: 240, h: 42 };
+    if (isColl(n)) return lod === 2 ? { w: Math.max(250, gw(n)), h: 136 } : { w: Math.max(230, gw(n)), h: 104 };
+    return lod === 2 ? { w: gw(n), h: 48 } : { w: gw(n), h: 40 };
+  };
+  const kidsOf = n => {
+    if (n.kind !== "g") return [];
+    if (lod === 0 && n !== root) return []; // klaster: cukup cabang teratas
+    if (n !== root && isColl(n)) return [];
+    return filterKids(n);
+  };
+  (function place(n, x, depth) {
+    const s = size(n), kids = kidsOf(n);
+    if (!kids.length) { pos[n.id] = { x, y, ...s }; y += s.h + GY; return; }
+    kids.forEach(k => place(k, x + s.w + GX, depth + 1));
+    const a = pos[kids[0].id], b = pos[kids[kids.length - 1].id];
+    pos[n.id] = { x, y: (a.y + a.h / 2 + b.y + b.h / 2) / 2 - s.h / 2, ...s, kids };
+    if (depth === 1) y += GAP;
+  })(root, 0, 0);
+  return pos;
+}
+const curve = (a, b) => {
+  const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x - 6, y2 = b.y + b.h / 2, m = (x2 - x1) / 2;
+  return `M${x1},${y1} C${x1 + m},${y1} ${x2 - m},${y2} ${x2},${y2}`;
+};
+function preview(n, box) {
+  const [BW, BH] = box;
+  const pos = layout(n, () => false), v = Object.values(pos);
+  const W = Math.max(...v.map(p => p.x + p.w)), H = Math.max(...v.map(p => p.y + p.h));
+  const s = Math.min(BW / W, BH / H);
+  let out = "";
+  v.forEach(p => (p.kids || []).forEach(k => out += `<path d="${curve(p, pos[k.id])}" stroke="var(--edge)" stroke-width="${1 / s}" fill="none"/>`));
+  Object.entries(pos).forEach(([id, p]) => {
+    const m = byId[id], col = m.kind === "c" ? ST[m.st].c : m.color;
+    out += `<rect x="${p.x}" y="${p.y + p.h * .3}" width="${p.w}" height="${p.h * .4}" rx="${p.h * .2}" fill="${col}"/>`;
+  });
+  return `<svg width="${W * s}" height="${H * s}" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+}
+
+/* ---------- animasi ---------- */
+let DUR = 420;
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) DUR = 0;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const mix = (a, b, t) => { const r = {}; for (const k in b) r[k] = a[k] + (b[k] - a[k]) * t; return r; };
+function tween(step, done) {
+  const t0 = performance.now(); let id;
+  const f = now => { const t = Math.min(1, (now - t0) / DUR); step(ease(t)); if (t < 1) id = requestAnimationFrame(f); else done && done(); };
+  id = requestAnimationFrame(f);
+  return () => cancelAnimationFrame(id);
+}
+
+/* ---------- gambar kanvas + culling viewport ---------- */
+world.innerHTML = `<svg class="edges" width="1" height="1"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--edge)" stroke="none"/></marker></defs><g id="edgeG"></g></svg>`;
+let lastPos = {}, shown = {}, els = {}, inner = {}, edgeList = [], stopNodes = () => {}, stopCam = () => {};
+
+function nodeView(n) {
+  const id = n.id;
+  if (n.kind === "q") return { cls: `node q bar ${sel === n ? "sel" : ""}`, c: n.color,
+    html: `<div class="t"><span>📁</span><span class="nm">${n.p.name}</span><span class="diam">${n.count} diam · klik untuk lihat</span></div>` };
+  const hot = n.kind === "g" && R[id].ask > 0;
+  if (n.kind === "c") {
+    if (lod === 0) return { cls: `node c bar ${n.st} ${sel === n ? "sel" : ""}`, c: ST[n.st].c,
+      html: `<div class="t"><i class="sd" style="background:${ST[n.st].c}"></i><span class="nm">${n.name}</span></div>` };
+    if (lod === 1) return { cls: `node c ${n.st} ${sel === n ? "sel" : ""}`, c: ST[n.st].c,
+      html: `<div class="t"><span>💬</span><span class="nm">${n.name}</span>${pill(n.st)}</div>` };
+    return { cls: `node c ${n.st} ${sel === n ? "sel" : ""}`, c: ST[n.st].c,
+      html: `<div class="t"><span>💬</span><span class="nm">${n.name}</span>${pill(n.st)}</div><div class="last">${n.last}</div>` };
+  }
+  const coll = n !== view && collapsed.has(id);
+  if (lod === 0) { // kartu klaster: ringkasan angka satu cabang
+    const r = R[id], tot = r.ask + r.err + r.run + r.idle + r.done;
+    return { cls: `node kla ${n === view ? "root" : ""} ${hot ? "hot" : ""} ${sel === n ? "sel" : ""}`, c: n.color,
+      html: `<div class="t"><span>${n.icon}</span><span class="nm">${n.name}</span></div>
+        <div class="cl">${tot} chat · 🙋 ${r.ask} · ✕ ${r.err} · ▶ ${r.run} · 💤 ${r.idle} · ✓ ${r.done}</div>` };
+  }
+  const tog = n !== view && n.kids.length ? `<button class="tog" data-tog="${id}" title="${coll ? "Buka" : "Lipat"}">${coll ? "▸" : "▾"}</button>` : "";
+  const r = R[id];
+  const total = r.ask + r.err + r.run + r.idle + r.done;
+  const badge = coll && (r.ask || r.err)
+    ? `<div class="flbad">${r.ask ? `<b style="background:var(--ask)">🙋 ${r.ask}</b>` : ""}${r.err ? `<b style="background:var(--err)">✕ ${r.err}</b>` : ""}</div>` : "";
+  const isi = coll
+    ? total > 80 // terlalu besar untuk pratinjau per-node: cukup angka
+      ? `<div class="bigb"><b>${total}</b><div class="cl">chat di dalam · 🙋 ${r.ask} · ✕ ${r.err} · ▶ ${r.run}</div></div><div class="embed-cap">klik 2× untuk masuk</div>`
+      : `<div class="embed">${preview(n, lod === 2 ? [212, 70] : [190, 52])}</div><div class="embed-cap">${total} chat di dalam · klik 2× untuk masuk</div>`
+    : "";
+  return {
+    cls: `node g ${n === view ? "root" : ""} ${hot && coll ? "hot" : ""} ${sel === n ? "sel" : ""}`, c: n.color,
+    html: `<div class="t"><span>${n.icon}</span><span class="nm">${n.name}</span>${counts(id)}${tog}</div>${badge}${isi}`,
+  };
+}
+const counts = id => {
+  const r = R[id];
+  return `<span class="cnt">${["ask", "err", "run"].filter(k => r[k]).map(k =>
+    `<b style="background:${ST[k].c}" title="${ST[k].l}">${r[k]}</b>`).join("")}</span>`;
+};
+const pill = st => `<span class="pill" style="background:${ST[st].c}">${ST[st].l}</span>`;
+function paint() {
+  const W = viewW(), H = canvas.clientHeight;
+  const L = -cam.x / cam.k - 60, T = -cam.y / cam.k - 60, Rt = (W - cam.x) / cam.k + 60, B = (H - cam.y) / cam.k + 60;
+  let digambar = 0;
+  for (const id in els) {
+    const s = shown[id], st = els[id].style;
+    if (s.x > Rt || s.x + s.w < L || s.y > B || s.y + s.h < T) { // di luar viewport: tidak dirender
+      if (st.display !== "none") st.display = "none";
+      continue;
+    }
+    if (st.display === "none") st.display = "";
+    digambar++;
+    st.left = s.x + "px"; st.top = s.y + "px"; st.width = s.w + "px"; st.height = s.h + "px"; st.opacity = s.o;
+  }
+  const sw = lod === 0 ? 1.3 : lod === 1 ? 1.4 : 1.6;
+  edgeG.innerHTML = edgeList.map(([a, b]) =>
+    `<path d="${curve(shown[a], shown[b])}" marker-end="url(#arr)" stroke-width="${sw}" opacity="${Math.min(shown[a].o, shown[b].o)}"/>`).join("");
+  const tot = Object.keys(shown).length;
+  tmt.innerHTML = `<b>${digambar}</b>/${tot} digambar`;
+}
+function renderWorld(instant) {
+  const isColl = n => collapsed.has(n.id);
+  const pos = layout(view, isColl);
+  for (const id in pos) { const n = byId[id]; pos[id].x += n.dx || 0; pos[id].y += n.dy || 0; }
+  lastPos = pos;
+  const anchor = (n, map) => { for (let a = n.p; a; a = a.p) if (map[a.id]) return map[a.id]; return null; };
+  const to = {};
+  Object.keys(pos).reverse().forEach(id => {
+    const n = byId[id], p = pos[id], v = nodeView(n);
+    if (!els[id]) {
+      const el = els[id] = document.createElement("div");
+      el.dataset.node = id; world.appendChild(el);
+      const a = anchor(n, shown);
+      shown[id] = a ? { x: a.x + 20, y: a.y + a.h / 2 - p.h / 2, w: p.w, h: p.h, o: 0 } : { x: p.x, y: p.y, w: p.w, h: p.h, o: 0 };
+    }
+    const el = els[id];
+    el.className = v.cls; el.style.setProperty("--c", v.c); el.style.pointerEvents = "";
+    if (inner[id] !== v.html) { el.innerHTML = v.html; inner[id] = v.html; }
+    to[id] = { x: p.x, y: p.y, w: p.w, h: p.h, o: 1 };
+  });
+  for (const id in els) if (!pos[id]) {
+    const s = shown[id], a = anchor(byId[id], pos);
+    els[id].style.pointerEvents = "none";
+    to[id] = a ? { x: a.x + 20, y: a.y + a.h / 2 - s.h / 2, w: s.w, h: s.h, o: 0 } : { ...s, o: 0 };
+  }
+  edgeList = Object.keys(to).filter(id => byId[id].p && to[byId[id].p.id]).map(id => [byId[id].p.id, id]);
+  const from = {}; for (const id in to) from[id] = { ...shown[id] };
+  const cleanup = () => { for (const id in els) if (!lastPos[id]) { els[id].remove(); delete els[id]; delete shown[id]; delete inner[id]; } edgeList = edgeList.filter(([a, b]) => els[a] && els[b]); paint(); };
+  stopNodes();
+  if (instant) { for (const id in to) shown[id] = to[id]; cleanup(); return; }
+  paint();
+  stopNodes = tween(t => { for (const id in to) shown[id] = mix(from[id], to[id], t); paint(); }, cleanup);
+}
+function applyCam() {
+  world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
+  canvas.style.backgroundSize = `${22 * cam.k}px ${22 * cam.k}px`;
+  canvas.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
+  const m = modeOf(cam.k);
+  if (m !== lod) { lod = m; world.dataset.lod = lod; renderWorld(true); syncHint(); }
+  else paint();
+}
+function camTo(target, instant) {
+  stopCam();
+  if (instant) { cam = target; return applyCam(); }
+  const from = { ...cam };
+  stopCam = tween(t => { cam = mix(from, target, t); applyCam(); });
+}
+const viewW = () => document.querySelector(".main").clientWidth - (panelMode ? 440 : 0);
+const CLAMP = { 2: k => Math.max(k, .76), 1: k => Math.min(.74, Math.max(.43, k)), 0: k => Math.min(k, .41) };
+function fit(instant) {
+  const W = viewW(), H = canvas.clientHeight;
+  const isColl = n => collapsed.has(n.id);
+  let best = null;
+  for (let m = 2; m >= 0; m--) {
+    lod = m;
+    const v = Object.values(layout(view, isColl));
+    if (!v.length) continue;
+    const x0 = Math.min(...v.map(p => p.x)), y0 = Math.min(...v.map(p => p.y));
+    const x1 = Math.max(...v.map(p => p.x + p.w)), y1 = Math.max(...v.map(p => p.y + p.h));
+    const k = Math.min(1.1, (W - 100) / (x1 - x0), (H - 120) / (y1 - y0));
+    best = { m, k, x0, y0, x1, y1 };
+    if (modeOf(Math.max(.14, k)) === m) break;
+  }
+  lod = best.m;
+  const k = Math.max(.14, CLAMP[lod](best.k));
+  if (world.dataset.lod !== String(lod)) { world.dataset.lod = String(lod); renderWorld(true); syncHint(); }
+  camTo({ x: (W - (best.x1 - best.x0) * k) / 2 - best.x0 * k, y: (H - (best.y1 - best.y0) * k) / 2 - best.y0 * k - 10, k }, instant);
+}
+// tampilan awal: panggung aktif terbaca (penuh) — ⛶ untuk melihat klaster seluruh cabang
+function beranda(instant) {
+  lod = 2;
+  if (world.dataset.lod !== "2") { world.dataset.lod = "2"; syncHint(); }
+  renderWorld(true);
+  const v = Object.values(lastPos); if (!v.length) return;
+  const x1 = Math.max(...v.map(p => p.x + p.w));
+  const k = Math.max(.76, Math.min(.85, (viewW() - 60) / x1));
+  camTo({ x: 30, y: 40, k }, instant);
+}
+function zoomAt(mx, my, f, instant) {
+  const k = Math.max(.14, Math.min(2.5, cam.k * f));
+  camTo({ x: mx - (mx - cam.x) * k / cam.k, y: my - (my - cam.y) * k / cam.k, k }, instant);
+}
+function centerOn(n) {
+  const p = lastPos[n.id]; if (!p) return;
+  camTo({ x: viewW() / 2 - (p.x + p.w / 2) * cam.k, y: canvas.clientHeight / 2 - (p.y + p.h / 2) * cam.k, k: cam.k });
+}
+function flash(n) {
+  const el = els[n.id]; if (!el) return;
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  setTimeout(() => el.classList.remove("flash"), 1600);
+}
+
+/* ---------- penjelas konsep, breadcrumb, legenda ---------- */
+const HINTS = {
+  2: "Seret kanvas untuk geser · scroll untuk zoom · klik 2× grup untuk masuk · Ctrl+K cari di ribuan chat",
+  1: "Mode ramping: zoom masuk untuk detail, zoom keluar untuk klaster",
+  0: "Mode klaster: tiap cabang jadi satu kartu angka — ribuan chat tidak pernah digambar sekaligus",
+};
+function syncHint() { hint.textContent = HINTS[lod]; }
+function renderTop() {
+  crumbs.innerHTML = path(view).map(n => `<button data-view="${n.id}">${n.icon} ${n.name}</button>`).join("<span>›</span>");
+  const r = R[ROOT.id], tot = r.ask + r.err + r.run + r.idle + r.done;
+  needBtn.textContent = `🙋 ${r.ask} butuh kamu`; needBtn.style.display = r.ask ? "" : "none";
+  arsipBtn.textContent = `🗄️ Arsip (${r.done})`; arsipBtn.classList.toggle("on", panelMode === "arsip");
+  chipIdle.textContent = `👁 Nunggu (${r.idle})`; chipIdle.classList.toggle("on", showIdle);
+  chipDone.textContent = `👁 Beres (${r.done})`; chipDone.classList.toggle("on", showDone);
+  const aktif = r.ask + r.err + r.run;
+  legend.innerHTML = `<span class="stat"><b>${tot}</b> chat · <b>${aktif}</b> aktif · <b>${groups(ROOT).length - 1}</b> grup</span>` +
+    ORDER.map(k => `<span><i class="sd" style="background:${ST[k].c}"></i>${ST[k].l}</span>`).join("") +
+    `<span class="tmt" id="tmt"></span>`;
+}
+function ev(e, i) {
+  if (e.t === "me") return `<div class="me">${e.x}</div>`;
+  if (e.t === "bot") return `<div class="bot">${e.x}</div>`;
+  if (e.t === "ask") return `<div class="askc"><p>🙋 ${e.x}</p><code>${e.cmd}</code>
+    <div style="display:flex;gap:8px"><button class="btn pri" data-ans="y" data-i="${i}">Boleh</button>
+    <button class="btn" data-ans="n" data-i="${i}">Jangan dulu</button></div></div>`;
+  return "";
+}
+function renderChat() {
+  chat.classList.toggle("open", !!panelMode);
+  if (!panelMode) { setTimeout(() => { if (!panelMode) chat.innerHTML = ""; }, 360); return; }
+  if (panelMode === "arsip") return renderArsip();
+  if (!openChat) return;
+  const n = openChat, p = path(n).slice(1, -1);
+  chat.innerHTML = `
+    <div class="ch">
+      <div class="r1"><span>💬</span><b>${n.name}</b>${pill(n.st)}<button class="x" data-close>✕</button></div>
+      <div class="path">${p.map(x => x.icon + " " + x.name).join(" › ")}${folderOf(n) ? ` · <code>${folderOf(n)}</code>` : ""}</div>
+    </div>
+    <div class="stream">
+      ${n.msgs.length ? n.msgs.map(ev).join("") : `<div class="bot">${n.last}</div>`}
+      <div class="leafnote">💡 Chat adalah ujung node. Kalau mau memecah pekerjaan, bikin grup baru di atasnya.</div>
+    </div>
+    <div class="comp">
+      <textarea id="msg" placeholder="Tulis pesan ke agent…"></textarea>
+      <div class="r"><span class="chip">🤖 Claude (langganan)</span><span class="chip">Opus</span><span class="chip">🔒 Tanya dulu</span>
+        <button class="btn pri" data-send>Kirim</button></div>
+    </div>`;
+  const s = chat.querySelector(".stream"); s.scrollTop = s.scrollHeight;
+}
+function render(instant) { hitungR(); renderTop(); renderWorld(instant); renderChat(); }
+
+function pick(n) {
+  sel = n; panelMode = n.kind === "c" ? "chat" : null; openChat = n.kind === "c" ? n : null;
+  path(n).forEach(x => { if (x !== n) collapsed.delete(x.id); });
+  if (!path(n).includes(view)) view = ROOT;
+  render(); centerOn(n);
+}
+function enter(n) { view = n; sel = null; openChat = null; collapsed.delete(n.id); render(); fit(); }
+
+/* ---------- daftar arsip virtual (ribuan baris, digambar seperlunya) ---------- */
+const AR = { urut: [], tampil: [], cab: "", q: "", tinggi: 46 };
+function isiArsip() {
+  AR.urut = chats(ROOT).filter(x => x.st === "done").sort((a, b) => (a.umur || 0) - (b.umur || 0));
+  for (const x of AR.urut) x._pth ??= path(x).slice(1, -1).map(y => y.icon + " " + y.name).join(" › ");
+}
+function renderArsip() {
+  const cabang = ROOT.kids.map(k => `<button class="chip ${AR.cab === k.name ? "on" : ""}" data-cab="${k.name}">${k.icon} ${k.name}</button>`).join("");
+  chat.innerHTML = `
+    <div class="ch"><div class="r1"><span>🗄️</span><b>Arsip</b><button class="x" data-close>✕</button></div>
+      <div class="path">Riwayat chat beres — digambar seperlunya (virtual scroll), struktur asalnya jadi filter</div></div>
+    <div class="afil">${cabang}<input id="aq" placeholder="Saring nama…" value="${AR.q}"></div>
+    <div class="alist" id="alist"><div class="sp" id="asp"></div></div>
+    <div class="acount" id="acount"></div>`;
+  const list = chat.querySelector("#alist");
+  const gambar = () => {
+    const H = list.clientHeight, mulai = Math.max(0, Math.floor(list.scrollTop / AR.tinggi) - 3);
+    const akhir = Math.min(AR.tampil.length, mulai + Math.ceil(H / AR.tinggi) + 6);
+    const sp = chat.querySelector("#asp"); sp.style.height = AR.tampil.length * AR.tinggi + "px";
+    sp.innerHTML = AR.tampil.slice(mulai, akhir).map((n, i) => {
+      const idx = mulai + i;
+      return `<div class="arow" data-open="${n.id}" style="top:${idx * AR.tinggi}px">
+        <i class="sd" style="background:${ST[n.st].c}"></i>
+        <div class="col"><b>${n.name}</b><span class="p">${n._pth}</span></div>
+        <span class="age">${n.umur} hr</span></div>`;
+    }).join("");
+    chat.querySelector("#acount").textContent = `${AR.tampil.length} chat · menampilkan ${akhir - mulai} baris (sisanya menyusul saat digulir)`;
+  };
+  gambar();
+  list.onscroll = () => requestAnimationFrame(gambar);
+  chat.querySelector("#asp").addEventListener("mousedown", e => {
+    const it = e.target.closest("[data-open]");
+    if (it) { openChat = byId[it.dataset.open]; panelMode = "chat"; renderChat(); }
+  });
+  chat.querySelector("#aq").oninput = e => { AR.q = e.target.value; terapFilter(); gambar(); };
+}
+function terapFilter() {
+  const s = AR.q.trim().toLowerCase();
+  AR.tampil = AR.urut.filter(x => (!AR.cab || path(x)[1].name === AR.cab) && (!s || x.name.toLowerCase().includes(s)));
+}
+
+/* ---------- pencarian (Ctrl+K) ---------- */
+const q = document.getElementById("q"), qr = document.getElementById("qr");
+let qHits = [], qSel = -1;
+function renderQ() {
+  const s = q.value.trim().toLowerCase();
+  if (!s) { qr.classList.remove("on"); qr.innerHTML = ""; return; }
+  qHits = chats(ROOT).filter(x => x.name.toLowerCase().includes(s)).slice(0, 8);
+  qSel = -1;
+  qr.innerHTML = qHits.length
+    ? qHits.map(n => {
+        const ket = ST[n.st].l + (n.st === "done" ? " · di arsip" : "");
+        return `<div class="it" data-jump="${n.id}">
+        <i class="sd" style="background:${ST[n.st].c}"></i>
+        <div class="col"><b>${n.name}</b><span class="p">${path(n).slice(1, -1).map(x => x.icon + " " + x.name).join(" › ") || "Akar"} · ${ket}</span></div>
+      </div>`;
+      }).join("")
+    : `<div class="none">Tidak ada chat yang cocok 😔</div>`;
+  qr.classList.add("on");
+}
+function jump(n) {
+  qr.classList.remove("on"); q.value = "";
+  if (diam2(n)) path(n).forEach(x => { if (x.kind === "g") revealGrup.add(x.id); });
+  path(n).forEach(x => collapsed.delete(x.id));
+  view = ROOT; sel = n;
+  panelMode = "chat"; openChat = n;
+  render();
+  setTimeout(() => { if (lastPos[n.id]) { centerOn(n); flash(n); } }, 480); // chat arsip tidak di kanvas — cukup panelnya
+}
+const diam2 = k => k.st === "idle" || k.st === "done";
+q.addEventListener("input", renderQ);
+q.addEventListener("blur", () => setTimeout(() => qr.classList.remove("on"), 150));
+q.addEventListener("keydown", e => {
+  if (e.key === "Escape") { q.value = ""; renderQ(); q.blur(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (!qHits.length) return;
+    qSel = (qSel + (e.key === "ArrowDown" ? 1 : -1) + qHits.length) % qHits.length;
+    [...qr.querySelectorAll(".it")].forEach((el, i) => el.classList.toggle("on", i === qSel));
+  } else if (e.key === "Enter" && qHits.length) jump(qHits[Math.max(0, qSel)]);
+});
+qr.addEventListener("mousedown", e => {
+  const it = e.target.closest("[data-jump]");
+  if (it) { e.preventDefault(); jump(byId[it.dataset.jump]); }
+});
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); q.focus(); q.select(); }
+});
+
+/* ---------- interaksi kanvas ---------- */
+let drag = null, lastClick = { id: null, t: 0 };
+canvas.addEventListener("mousedown", e => {
+  if (e.button !== 0 || e.target.closest("button,.ctrl,.hint,.legend,.flc,.info")) return;
+  const el = e.target.closest("[data-node]");
+  if (el) { const n = byId[el.dataset.node]; drag = { n, sx: e.clientX, sy: e.clientY, dx: n.dx || 0, dy: n.dy || 0, moved: false }; }
+  else { stopCam(); drag = { pan: 1, sx: e.clientX, sy: e.clientY, x: cam.x, y: cam.y, moved: false }; canvas.classList.add("panning"); }
+});
+document.addEventListener("mousemove", e => {
+  if (!drag) return;
+  const mx = e.clientX - drag.sx, my = e.clientY - drag.sy;
+  if (Math.hypot(mx, my) > 3) drag.moved = true;
+  if (!drag.moved) return;
+  if (drag.pan) { cam.x = drag.x + mx; cam.y = drag.y + my; applyCam(); }
+  else { drag.n.dx = drag.dx + mx / cam.k; drag.n.dy = drag.dy + my / cam.k; renderWorld(true); }
+});
+document.addEventListener("mouseup", () => {
+  if (!drag) return;
+  const d = drag; drag = null; canvas.classList.remove("panning");
+  if (d.moved) return;
+  if (d.pan) { if (sel || panelMode === "chat") { sel = null; panelMode = null; openChat = null; render(); } return; }
+  if (d.n.kind === "q") { revealGrup.has(d.n.ref) ? revealGrup.delete(d.n.ref) : revealGrup.add(d.n.ref); return renderWorld(); }
+  const now = Date.now();
+  if (d.n.kind === "g" && lastClick.id === d.n.id && now - lastClick.t < 380 && d.n !== view) { lastClick = {}; return enter(d.n); }
+  lastClick = { id: d.n.id, t: now };
+  const wasOpen = panelMode === "chat";
+  sel = d.n; panelMode = d.n.kind === "c" ? "chat" : null; openChat = d.n.kind === "c" ? d.n : null; render();
+  if (panelMode === "chat" && !wasOpen) centerOn(d.n);
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .0015), true);
+}, { passive: false });
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tog],[data-view],[data-close],[data-ans],[data-send],[data-cab]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.tog) { collapsed.has(d.tog) ? collapsed.delete(d.tog) : collapsed.add(d.tog); return renderWorld(); }
+  if (d.view) return enter(byId[d.view]);
+  if (d.cab) { AR.cab = AR.cab === d.cab ? "" : d.cab; terapFilter(); return renderArsip(); }
+  if (d.close !== undefined) { panelMode = null; sel = null; openChat = null; return render(); }
+  if (d.ans) {
+    const m = openChat.msgs[+d.i]; m.ans = d.ans;
+    openChat.st = d.ans === "y" ? "run" : "idle";
+    openChat.last = d.ans === "y" ? "Menjalankan…" : "Menunggu instruksi berikutnya.";
+    return render();
+  }
+  if (d.send !== undefined) {
+    const v = msg.value.trim(); if (!v) return;
+    openChat.msgs.push({ t: "me", x: v }); openChat.st = "run"; openChat.last = v;
+    return render();
+  }
+});
+zin.onclick = () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1.2);
+zout.onclick = () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1 / 1.2);
+zfit.onclick = () => fit();
+let needIx = -1;
+needBtn.onclick = () => {
+  const list = chats(ROOT).filter(x => x.st === "ask");
+  if (!list.length) return;
+  needIx = (needIx + 1) % list.length;
+  jump(list[needIx]);
+};
+chipIdle.onclick = () => { showIdle = !showIdle; render(); fit(); };
+chipDone.onclick = () => { showDone = !showDone; render(); fit(); };
+arsipBtn.onclick = () => { panelMode = panelMode === "arsip" ? null : "arsip"; if (panelMode === "arsip") { openChat = null; isiArsip(); terapFilter(); } render(); };
+themeBtn.onclick = () => {
+  const dark = document.documentElement.dataset.theme === "dark";
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  themeBtn.textContent = dark ? "🌙 Gelap" : "☀️ Terang";
+};
+info.addEventListener("click", e => { if (e.target.closest("b")) { infoMin = !infoMin; info.classList.toggle("min", infoMin); } });
+
+/* ---------- mulai ---------- */
+renderTop();
+
+/* penjelas konsep (isi infokartu) */
+info.innerHTML = `<b>🍄 Konsep aman untuk ribuan chat <i>▼</i></b>
+<p>Empat aturan yang membuat kanvas tetap sehat di 3.000+ chat — data di mockup ini ±3.000 chat asli (yang aktif saja sudah ratusan):</p>
+<ul>
+<li><b>Panggung aktif.</b> Kanvas hanya berisi chat yang minta perhatian (butuh kamu, kendala, jalan). Nunggu & beres disembunyikan; grup kosong jadi bar redup.</li>
+<li><b>Arsip = daftar virtual, bukan pohon.</b> Ribuan riwayat tidak pernah digambar sebagai node kanvas — dibuka sebagai daftar yang digambar seperlunya, dengan struktur asal sebagai filter.</li>
+<li><b>Zoom berjenjang sampai klaster.</b> Penuh → ramping → klaster: paling jauh, tiap cabang jadi satu kartu angka. Ribuan titik tidak pernah digambar sekaligus.</li>
+<li><b>Digambar seperlunya.</b> Node di luar layar dirender-off (culling) — lihat angka "digambar/total" di kanan bawah.</li>
+</ul>`;
+render(true); beranda(true); syncHint();
+const h = location.hash;
+if (h === "#arsip") { panelMode = "arsip"; isiArsip(); terapFilter(); render(); }
+if (h === "#beres") { showDone = true; render(); fit(true); }
+if (h === "#klaster") { lod = 0; world.dataset.lod = "0"; renderWorld(true); fit(true); syncHint(); }
+</script>
+</body>
+</html>

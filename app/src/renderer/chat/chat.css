@@ -1578,8 +1578,7 @@
 
 .chat-pilih-panah {
   flex: 0 0 auto;
-  font-size: 8px;
-  color: var(--faint);
+  color: var(--soft);
   transition: transform 140ms var(--ease);
 }
 

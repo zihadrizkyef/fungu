@@ -9,7 +9,7 @@ import type {
   Sesi
 } from '@shared/tipe'
 import { namaMasihBawaan } from '@shared/konstanta'
-import { formatToken, formatUsd } from '../kanvas/pemakaian'
+import { formatToken } from '../kanvas/pemakaian'
 import { useJudulMasuk } from '../kanvas/judul-masuk'
 import { Gelembung } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
@@ -535,22 +535,7 @@ export function PanelChat({
         <ChipIdChat id={node.id} />
         {pemakaian !== null && (
           <div className="chat-ringkas">
-            {pemakaian.biaya > 0 && (
-              <span className="chat-chip" title="Biaya chat ini">
-                {formatUsd(pemakaian.biaya)}
-              </span>
-            )}
             <span className="chat-chip">{formatToken(pemakaian.token)} token</span>
-            {pemakaian.biaya > 0 && pemakaian.biayaTerakhir > 0 && (
-              <span className="chat-chip" title="Biaya giliran terakhir">
-                terakhir {formatUsd(pemakaian.biayaTerakhir)}
-              </span>
-            )}
-            {pemakaian.biaya === 0 && (
-              <span className="chat-chip" title="Provider ini tidak melaporkan harga">
-                tanpa biaya
-              </span>
-            )}
           </div>
         )}
       </header>
@@ -810,7 +795,7 @@ export function PanelChat({
                       ? 'Mode izin chat ini, diwarisi dari grup. Pilihan di sini jadi bawaan chat baru di grup itu.'
                       : 'Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah. Pilihan ini jadi bawaan chat baru di grup ini.'
                   }
-                  label={`${MODE_IZIN[modeIzin].nama}${modeDariGrup ? ' · grup' : ''}`}
+                  label={MODE_IZIN[modeIzin].nama}
                   nilai={modeIzin}
                   opsi={DAFTAR_MODE_IZIN.map((m) => ({ nilai: m, label: MODE_IZIN[m].nama }))}
                   onPilih={(m) => void gantiModeIzin(m as ModeIzin)}

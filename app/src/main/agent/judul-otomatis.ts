@@ -40,15 +40,21 @@ export function teksHasil(isi: string): string | null {
   return typeof d.result === 'string' ? d.result : ''
 }
 
+/** Event pertama yang menandai agent sudah mulai bekerja (jawaban belum tentu selesai). */
+const JENIS_MULAI_KERJA = new Set(['teks', 'thinking', 'tool_use'])
+
 /**
- * Beri judul otomatis pada chat Claude yang namanya masih bawaan, begitu giliran pertamanya
- * selesai (T-094). Nama yang sudah diketik user tidak pernah diganti. Gagal membuat judul
- * dibiarkan diam: nama lama tetap, dan dicoba lagi di giliran berikutnya.
+ * Beri judul otomatis pada chat Claude yang namanya masih bawaan, begitu agent mulai bekerja
+ * di giliran pertamanya (T-094, T-106), seperti Claude CLI interaktif: tidak menunggu jawaban
+ * selesai. Judul dibuat dari pesan user; kalau giliran sudah selesai, jawabannya ikut dipakai.
+ * Nama yang sudah diketik user tidak pernah diganti. Gagal membuat judul dibiarkan diam: nama
+ * lama tetap, dan dicoba lagi sekali di giliran berikutnya (bukan di tiap event).
  * Mengembalikan fungsi berhenti.
  */
 export function pasangJudulOtomatis(opsi: OpsiJudulOtomatis): () => void {
   const buat = opsi.buat ?? ((p, j) => buatJudulClaude(p, j))
   const berjalan = new Set<number>()
+  const sudahDicoba = new Set<number>()
 
   const tangani = async (e: EventLive): Promise<void> => {
     const node = ambilNode(e.nodeId)
@@ -56,8 +62,8 @@ export function pasangJudulOtomatis(opsi: OpsiJudulOtomatis): () => void {
     const sesi = ambilSesi(e.nodeId)
     const jenis = sesi ? ambilProvider(sesi.provider_id)?.jenis : undefined
     if (jenis !== 'cli_claude') return
-    const jawaban = teksHasil(e.isi)
-    if (jawaban === null) return
+    const jawaban = e.jenis === 'hasil' ? teksHasil(e.isi) : null
+    if (e.jenis === 'hasil' && jawaban === null) return
 
     const pesan = daftarEvent(e.nodeId, { batas: 50 })
       .filter((x) => x.jenis === 'pesan_user')
@@ -74,7 +80,15 @@ export function pasangJudulOtomatis(opsi: OpsiJudulOtomatis): () => void {
   }
 
   return padaEventBaru((e) => {
-    if (e.jenis !== 'hasil' || berjalan.has(e.nodeId)) return
+    const akhirGiliran = e.jenis === 'hasil'
+    if (!akhirGiliran && !JENIS_MULAI_KERJA.has(e.jenis)) return
+    if (berjalan.has(e.nodeId)) return
+    // Satu percobaan per giliran: event kerja berikutnya tidak memanggil CLI lagi.
+    if (sudahDicoba.has(e.nodeId)) {
+      if (akhirGiliran) sudahDicoba.delete(e.nodeId)
+      return
+    }
+    if (!akhirGiliran) sudahDicoba.add(e.nodeId)
     berjalan.add(e.nodeId)
     void tangani(e)
       .catch(() => undefined)

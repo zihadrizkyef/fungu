@@ -671,7 +671,7 @@
 .kan-ib {
   position: relative;
   flex: none;
-  width: 26px;
+  width: 22px;
   height: 24px;
   padding: 0;
   border: 0;
@@ -716,7 +716,7 @@
   position: relative;
   display: flex;
   flex: 0 1 auto;
-  min-width: 40px;
+  min-width: 24px;
 }
 
 .kan-chip-bungkus .kan-mini {
@@ -1080,7 +1080,7 @@
 /* ---------- Folder kerja di kartu, menu, dan dialog (T-069) ---------- */
 .kan-info {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
   margin-top: auto;
   padding-top: 6px;
