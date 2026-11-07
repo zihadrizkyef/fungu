@@ -18,7 +18,7 @@ import type {
 } from '@shared/tipe'
 import { campurKamera, DURASI_MS, easeInOut, kemajuan, samaKamera } from './animasi'
 import { GarisSambung } from './GarisSambung'
-import { geser, terapkanRoda, type Kamera } from './gestur'
+import { geser, sesuaikanUkuran, terapkanRoda, type Kamera } from './gestur'
 import { BarAtas } from './BarAtas'
 import { PaletCari } from './PaletCari'
 import { DialogFolder, DialogHapus, DialogPindah } from './DialogKelola'
@@ -918,6 +918,25 @@ export default function Kanvas(): JSX.Element {
       batal = true
     }
   }, [posisiBaru, tataDasar, gantiNode, galat])
+
+  // Panel chat membuka/ditarik atau jendela berubah ukuran: layar kanvas ikut menyempit, jadi
+  // kamera digeser supaya titik tengah layar tetap sama dan isi tidak tertutup panel (T-100).
+  // Langsung per frame tanpa tween: lebar panel sudah dianimasikan CSS, ditarik = ikut mouse (K-09).
+  useEffect(() => {
+    const el = elLayar.current
+    if (!el) return
+    let lama = { w: el.clientWidth, h: el.clientHeight }
+    const pengamat = new ResizeObserver(() => {
+      const baru = { w: el.clientWidth, h: el.clientHeight }
+      if (baru.w === lama.w && baru.h === lama.h) return
+      const kam = sesuaikanUkuran(kameraRef.current, lama, baru)
+      lama = baru
+      kameraRef.current = kam
+      setKamera(kam)
+    })
+    pengamat.observe(el)
+    return () => pengamat.disconnect()
+  }, [])
 
   // Roda/trackpad: harus non-pasif supaya preventDefault menahan zoom halaman Electron.
   useEffect(() => {

@@ -52,6 +52,18 @@ export function geser(kam: Kamera, dx: number, dy: number): Kamera {
 }
 
 /**
+ * Kamera setelah layar kanvas berubah ukuran (mis. panel chat dibuka atau ditarik lebarnya):
+ * titik dunia di tengah layar tetap di tengah, jadi isi kanvas bergeser setengah selisihnya.
+ */
+export function sesuaikanUkuran(
+  kam: Kamera,
+  dari: { w: number; h: number },
+  ke: { w: number; h: number }
+): Kamera {
+  return geser(kam, (ke.w - dari.w) / 2, (ke.h - dari.h) / 2)
+}
+
+/**
  * Terapkan satu event roda ke kamera:
  * - Ctrl (juga pinch trackpad, yang dilaporkan Chromium sebagai Ctrl+roda) → zoom;
  * - mouse: roda = atas/bawah, Shift+roda = kiri/kanan;

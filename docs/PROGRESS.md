@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-07-claude-kamerapanel
+**Task:** T-100 (done)
+**Yang dikerjakan:** kamera kanvas ikut bergeser saat panel chat dibuka, ditutup, atau ditarik lebarnya. `kanvas/gestur.ts` (`sesuaikanUkuran`, murni), `kanvas/Kanvas.tsx` (`ResizeObserver` pada `elLayar`), test di `tests/kanvas/gestur.test.ts`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata. Kalau tween kamera (pas-layar) sedang berjalan persis saat panel membuka, pergeseran dari panel tertimpa tween itu; belum dihandel.
+**Catatan untuk sesi berikutnya:** pergeseran memakai setengah selisih lebar (titik tengah layar tetap). Kalau user ingin isi bergeser penuh sebesar lebar panel (tepi kanan tetap terlihat), ganti `/ 2` di `sesuaikanUkuran`. Ada juga opsi memastikan chat yang dibuka tetap terlihat.
+
+---
+
 ## 2026-11-08 · S-2026-11-08-claude-izinpilihan-menu
 **Task:** lanjutan T-102 (selesai)
 **Yang dikerjakan:** daftar mode izin disamakan dengan menu Claude (Auto, Manual, Accept edits, Plan, Bypass); izin-claude.ts, adapter.ts, mode-izin.ts, tes.

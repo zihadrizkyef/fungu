@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   rodaMouse,
+  sesuaikanUkuran,
   terapkanRoda,
   ZOOM_MAX,
   ZOOM_MIN,
@@ -24,6 +25,26 @@ function roda(parsial: Partial<InputRoda>): InputRoda {
     ...parsial
   }
 }
+
+describe('sesuaikanUkuran', () => {
+  it('layar menyempit: isi bergeser ke kiri setengah selisih lebar', () => {
+    const baru = sesuaikanUkuran(kam, { w: 1000, h: 700 }, { w: 560, h: 700 })
+    expect(baru).toEqual({ x: -120, y: 50, k: 1 })
+  })
+  it('layar melebar lagi: isi kembali ke tempat semula', () => {
+    const sempit = sesuaikanUkuran(kam, { w: 1000, h: 700 }, { w: 560, h: 700 })
+    expect(sesuaikanUkuran(sempit, { w: 560, h: 700 }, { w: 1000, h: 700 })).toEqual(kam)
+  })
+  it('titik dunia di tengah layar tetap di tengah, zoom tidak berubah', () => {
+    const k2: Kamera = { x: 40, y: 10, k: 0.5 }
+    const baru = sesuaikanUkuran(k2, { w: 900, h: 600 }, { w: 500, h: 400 })
+    const tengahDulu = (900 / 2 - k2.x) / k2.k
+    const tengahKini = (500 / 2 - baru.x) / baru.k
+    expect(tengahKini).toBeCloseTo(tengahDulu)
+    expect((400 / 2 - baru.y) / baru.k).toBeCloseTo((600 / 2 - k2.y) / k2.k)
+    expect(baru.k).toBe(0.5)
+  })
+})
 
 describe('rodaMouse', () => {
   it('kelipatan besar bulat tanpa deltaX = mouse', () => {
