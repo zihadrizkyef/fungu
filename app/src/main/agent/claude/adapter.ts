@@ -119,7 +119,9 @@ export function susunArgumen(
     '--forward-subagent-text',
     // Izin alat (Write/Edit/Bash) ditanyakan ke Fungu lewat control_request, bukan ditolak otomatis (T-099).
     '--permission-prompt-tool',
-    'stdio'
+    'stdio',
+    // Hanya menyediakan mode Bypass sebagai pilihan (bisa dipilih saat proses hidup); tidak mengaktifkannya.
+    '--allow-dangerously-skip-permissions'
   ]
   if (opsi.lanjutDari) args.push('--resume', opsi.lanjutDari)
   if (opsi.modeIzin) args.push('--permission-mode', opsi.modeIzin)

@@ -34,20 +34,30 @@ export interface SaranIzin {
 }
 
 /** Mode izin per chat yang disimpan di `sesi.mode_izin`. */
-export type ModeIzinSesi = 'tanya_dulu' | 'terima_edit' | 'rencana'
+export type ModeIzinSesi = 'auto' | 'tanya_dulu' | 'terima_edit' | 'rencana' | 'bypass'
 
-export const MODE_IZIN_SESI: readonly ModeIzinSesi[] = ['tanya_dulu', 'terima_edit', 'rencana']
+export const MODE_IZIN_SESI: readonly ModeIzinSesi[] = [
+  'auto',
+  'tanya_dulu',
+  'terima_edit',
+  'rencana',
+  'bypass'
+]
 
 /** Nama mode untuk `--permission-mode` / `set_permission_mode` CLI. */
 export const MODE_CLI: Record<ModeIzinSesi, string> = {
+  auto: 'auto',
   tanya_dulu: 'default',
   terima_edit: 'acceptEdits',
-  rencana: 'plan'
+  rencana: 'plan',
+  bypass: 'bypassPermissions'
 }
 
 /** Mode awal proses baru: `default` tidak perlu dikirim, nilai tak dikenal diabaikan. */
 export function modeCliAwal(modeSesi: string | null | undefined): string | undefined {
-  return modeSesi === 'terima_edit' || modeSesi === 'rencana' ? MODE_CLI[modeSesi] : undefined
+  return (MODE_IZIN_SESI as readonly string[]).includes(modeSesi ?? '') && modeSesi !== 'tanya_dulu'
+    ? MODE_CLI[modeSesi as ModeIzinSesi]
+    : undefined
 }
 
 /**

@@ -172,6 +172,8 @@ describe('saran izin dan mode', () => {
     })
     expect(modeCliAwal('terima_edit')).toBe('acceptEdits')
     expect(modeCliAwal('rencana')).toBe('plan')
+    expect(modeCliAwal('auto')).toBe('auto')
+    expect(modeCliAwal('bypass')).toBe('bypassPermissions')
     expect(modeCliAwal('tanya_dulu')).toBeUndefined()
     expect(modeCliAwal('aneh')).toBeUndefined()
   })

@@ -5,6 +5,8 @@ describe('bacaModeIzin', () => {
   it('mode dikenal dipertahankan, selain itu "Tanya dulu"', () => {
     expect(bacaModeIzin('terima_edit')).toBe('terima_edit')
     expect(bacaModeIzin('rencana')).toBe('rencana')
+    expect(bacaModeIzin('auto')).toBe('auto')
+    expect(bacaModeIzin('bypass')).toBe('bypass')
     expect(bacaModeIzin('standard')).toBe('tanya_dulu')
     expect(bacaModeIzin(null)).toBe('tanya_dulu')
   })
