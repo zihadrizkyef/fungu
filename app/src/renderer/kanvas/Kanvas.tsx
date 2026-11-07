@@ -1483,6 +1483,12 @@ export default function Kanvas(): JSX.Element {
                 })()
               : null
           }
+          folderKunci={
+            nodeMenu.jenis === 'chat' &&
+            sesiSemua.some((s) => s.node_id === nodeMenu.id) &&
+            !!nodeSemua &&
+            cariFolder(nodeMenu, new Map(nodeSemua.map((n) => [n.id, n]))) !== null
+          }
           onPilih={(aksi) => jalankanAksi(menu.id, aksi)}
           onTutup={tutupMenu}
         />

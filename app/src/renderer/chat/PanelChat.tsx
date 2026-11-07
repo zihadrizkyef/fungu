@@ -108,9 +108,8 @@ export function PanelChat({
   const [teks, setTeks] = useState('')
   const [galatKirim, setGalatKirim] = useState<string | null>(null)
   const [mengirim, setMengirim] = useState(false)
-  const [folder, setFolder] = useState<string | null>(node.folder_kerja)
   /** Folder yang ditampilkan: milik chat sendiri, kalau tidak ada ikut warisan grup. */
-  const folderTampil = folder ?? folderKerja
+  const folderTampil = node.folder_kerja ?? folderKerja
   /** Pesan yang mengantre, dikirim otomatis setelah giliran selesai (T-086). */
   const [antre, setAntre] = useState<PesanAntre[]>([])
   /** Antrean ditahan setelah Hentikan atau galat: tidak terkirim sendiri, user yang memutuskan. */
@@ -189,7 +188,6 @@ export function PanelChat({
     setDelta([])
     setJalan(false)
     setMemuat(true)
-    setFolder(node.folder_kerja)
     setTeks('')
     setAntre([])
     setDitahan(false)
@@ -302,19 +300,6 @@ export function PanelChat({
   const labelModelSekarang =
     modelPilihan.find((m) => m.nilai === sumber.model)?.label ??
     (sumber.model === null ? 'Pilih model' : labelModel(sumber.model))
-
-  /** Pilih folder kerja chat ini; alat baca/tulis/jalankan hanya jalan di dalamnya (K-20). */
-  const pilihFolder = useCallback(async (): Promise<void> => {
-    try {
-      const path = await window.fungu.folder.pilih()
-      if (!path) return
-      await window.fungu.node.ubah(node.id, { folder_kerja: path })
-      setFolder(path)
-      setGalatKirim(null)
-    } catch (err) {
-      setGalatKirim(err instanceof Error ? err.message : String(err))
-    }
-  }, [node.id])
 
   /**
    * Kirim satu pesan ke agent: balon user langsung tampil, sisanya datang lewat `event:baru`.
@@ -748,18 +733,16 @@ export function PanelChat({
                   />
                 </svg>
               </button>
-              <button
-                type="button"
+              <span
                 className="chat-chip chat-folder"
                 title={
                   folderTampil === null
-                    ? 'Chat ini belum punya folder kerja. Alat tulis/jalankan perintah butuh folder.'
-                    : `Folder kerja${folder === null ? ' (dari grup)' : ''}: ${folderTampil} (klik untuk ganti)`
+                    ? 'Chat ini belum punya folder kerja. Atur dari grupnya di kanvas; alat tulis/jalankan perintah butuh folder.'
+                    : `Folder kerja${node.folder_kerja === null ? ' (dari grup)' : ''}: ${folderTampil}. Dikunci begitu chat berjalan.`
                 }
-                onClick={() => void pilihFolder()}
               >
-                {folderTampil === null ? 'Atur folder' : namaFolder(folderTampil)}
-              </button>
+                {folderTampil === null ? 'Belum ada folder' : namaFolder(folderTampil)}
+              </span>
               <PilihChip
                 judul="Sumber AI untuk chat ini"
                 label={providerSekarang?.nama ?? 'Belum ada sumber AI'}

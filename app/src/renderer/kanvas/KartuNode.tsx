@@ -155,15 +155,16 @@ function ChipFolder({ kartu, kelola }: { kartu: Kartu; kelola: KelolaKartu }): J
   const warisan = folder.asal === 'warisan'
   const maks = kartu.node.jenis === 'grup' ? MAKS_CHIP_GRUP : MAKS_CHIP_CHAT
   const teks = hilang ? 'Folder tidak ditemukan' : potongTengah(namaFolder(folder.path), maks)
+  const kelas = `kan-mini${warisan ? ' warisan' : ''}${hilang ? ' hilang' : ''}`
   return (
     <span className="kan-chip-bungkus">
-      <button
-        type="button"
-        className={`kan-mini${warisan ? ' warisan' : ''}${hilang ? ' hilang' : ''}`}
-        onClick={buka}
-      >
-        {teks}
-      </button>
+      {kartu.folderKunci ? (
+        <span className={`${kelas} kunci`}>{teks}</span>
+      ) : (
+        <button type="button" className={kelas} onClick={buka}>
+          {teks}
+        </button>
+      )}
       {/* Hanya path folder, dan hanya saat chip ini yang di-hover. */}
       <span className="kan-tip" role="tooltip">
         {folder.path}

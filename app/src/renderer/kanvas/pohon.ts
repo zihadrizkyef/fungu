@@ -39,6 +39,8 @@ export interface Kartu {
   folder: FolderKartu | null
   /** Chat `openai_compat` tanpa folder: alat baca/tulis/jalankan tidak bisa jalan (K-20). */
   perluFolder: boolean
+  /** Chat yang sudah punya sesi dan folder kerja: folder dikunci dan tidak bisa diganti (K-53). */
+  folderKunci: boolean
   /** Biaya dan token: milik sendiri (chat) atau jumlah cabang (grup); null bila belum ada (T-051). */
   pemakaian: PemakaianKartu | null
 }
@@ -133,6 +135,7 @@ export function bangunPohon(
         sesiIni !== null &&
         folder === null &&
         jenisProvider.get(sesiIni.provider_id) === 'openai_compat',
+      folderKunci: sesiIni !== null && folder !== null,
       pemakaian:
         n.jenis === 'chat'
           ? pemakaianKartu(pemakaianNode[n.id])

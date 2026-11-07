@@ -1536,7 +1536,7 @@
 
 .chat-folder {
   background: transparent;
-  cursor: pointer;
+  cursor: default;
   font: inherit;
   font-size: 11.5px;
   max-width: 140px;

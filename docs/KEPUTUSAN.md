@@ -463,3 +463,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - Mengubah mode di satu chat tetap menulis `sesi.mode_izin` chat itu **dan** mencatatnya di grup induk. Chat lama tidak ikut berubah; chat baru di bawah grup itu langsung memakai mode tersebut saat sesi pertamanya dibuat.
 - Sebelum chat punya sesi, chip mode izin menampilkan warisan grup dengan penanda `· grup`; mengubahnya saat itu menulis langsung ke grup.
 **Alasan:** user ingin mode izin ikut node tempat chat dibuat, bukan diatur ulang tiap chat. Memakai pola `sumber_*` yang sudah ada berarti tidak ada dialog baru dan tidak ada tabel baru.
+
+## K-53 · Folder kerja chat dikunci begitu chat berjalan (T-107)
+
+**Berlaku.**
+- **Kunci:** chat yang sudah punya sesi **dan** folder kerja tidak bisa pindah folder. Ikon/chip folder di kartu jadi teks biasa, butir menu "Working directory…" nonaktif (catatan "Terkunci"), dan chip folder di panel chat hanya menampilkan folder (tidak bisa diklik). `node:ubah` menolak perubahan `folder_kerja` untuk chat seperti itu (nilai yang sama lolos). Chat yang sudah berjalan tanpa folder sama sekali masih boleh diberi folder pertama kali.
+- **Snapshot:** saat pesan dikirim (`sesi:kirim`), folder efektif warisan grup disalin ke `node.folder_kerja` chat bila chat belum punya folder sendiri. Mengganti folder grup sesudahnya tidak memindahkan chat yang sudah berjalan. Chat lama ikut ter-snapshot pada pesan berikutnya. Tanpa migrasi skema.
+- **Dihapus:** ganti folder dari panel chat (`pilihFolder`). Folder diatur dari kartu grup di kanvas; chat baru ikut folder grupnya.
+- **Belum ada:** "lanjutkan di folder lain" (fork chat ke folder berbeda). Kalau dibutuhkan, jadikan task baru.
+**Alasan:** Claude CLI menyimpan riwayat sesi per `cwd`, jadi pindah folder di tengah jalan merusak `--resume`. Chip berkas/gambar (K-36, K-37, K-39) dan izin dihitung terhadap folder kerja, dan folder grup yang diwariskan bisa memindahkan chat yang sedang berjalan tanpa disadari.

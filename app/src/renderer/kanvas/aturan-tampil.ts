@@ -48,6 +48,7 @@ function kartuLainnya(grup: Kartu, jumlah: number): Kartu {
     jumlahChat: 0,
     folder: null,
     perluFolder: false,
+    folderKunci: false,
     pemakaian: null
   }
 }

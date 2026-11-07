@@ -10,9 +10,11 @@ import { pengelolaSesi } from '../agent/pengelola-tunggal'
 import { daftarModel } from '../db/model-repo'
 import {
   ambilModeIzinTerakhir,
+  ambilNode,
   folderEfektif,
   simpanModeIzinTerakhir,
-  simpanSumberTerakhir
+  simpanSumberTerakhir,
+  ubahNode
 } from '../db/node-repo'
 import { ambilProvider, daftarProvider } from '../db/provider-repo'
 import * as repo from '../db/sesi-repo'
@@ -60,6 +62,12 @@ async function kirim(d: Record<string, unknown>): Promise<void> {
 
   const provider = pilihProvider(nodeId, providerId)
   const ada = repo.ambilSesi(nodeId)
+  // Folder kerja dikunci begitu chat berjalan (K-53): warisan grup disalin jadi milik chat,
+  // jadi mengubah folder grup tidak memindahkan chat yang sudah punya sesi.
+  const folderChat = folderEfektif(nodeId)
+  if (folderChat !== null && ambilNode(nodeId)?.folder_kerja == null) {
+    ubahNode(nodeId, { folder_kerja: folderChat })
+  }
   // Model kosong pada chat yang sudah punya sesi di provider sama = tidak ganti (CLI mencatat model aslinya).
   const tersambung =
     model ?? (ada?.provider_id === provider.id ? ada.model : pilihModel(provider, null))

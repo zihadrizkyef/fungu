@@ -113,6 +113,21 @@ describe('bangunPohon: folder dan peringatan', () => {
     const chat = node({ nama: 'Baru', jenis: 'chat' })
     expect(bangunPohon([chat], [], jenis)[0].perluFolder).toBe(false)
   })
+
+  it('folder terkunci hanya untuk chat yang sudah punya sesi dan folder (K-53)', () => {
+    const grup = node({ nama: 'G', folder_kerja: 'D:/kerja' })
+    const jalan = node({ nama: 'Jalan', jenis: 'chat', parent_id: grup.id })
+    const baru = node({ nama: 'Baru', jenis: 'chat', parent_id: grup.id })
+    const tanpa = node({ nama: 'Tanpa', jenis: 'chat' })
+    const kartu = ratakanKartu(
+      bangunPohon([grup, jalan, baru, tanpa], [sesi(jalan.id, 1), sesi(tanpa.id, 2)], jenis)
+    )
+    const per = new Map(kartu.map((k) => [k.node.id, k]))
+    expect(per.get(jalan.id)?.folderKunci).toBe(true)
+    expect(per.get(baru.id)?.folderKunci).toBe(false)
+    expect(per.get(tanpa.id)?.folderKunci).toBe(false)
+    expect(per.get(grup.id)?.folderKunci).toBe(false)
+  })
 })
 
 describe('tinggi kartu dengan baris info', () => {

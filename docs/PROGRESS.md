@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-claude-kuncifolder
+**Task:** T-107 (done)
+**Yang dikerjakan:** folder kerja chat dikunci setelah chat berjalan; ganti folder dari panel chat dihapus.
+- `main/ipc/sesi.ts`: tiap `sesi:kirim` menyalin folder efektif (warisan grup) ke `node.folder_kerja` chat bila kosong (snapshot).
+- `main/ipc/node.ts`: `pastikanFolderBolehDiubah` menolak `folder_kerja` baru untuk chat yang punya sesi dan folder.
+- `renderer/chat/PanelChat.tsx` + `chat.css`: chip folder jadi teks, `pilihFolder` dan state `folder` dibuang. Hanya bagian folder yang disentuh; file ini punya perubahan sesi lain yang belum di-commit.
+- `renderer/kanvas/`: `Kartu.folderKunci` (`pohon.ts`, `aturan-tampil.ts`), `KartuNode.tsx` (chip bukan tombol), `MenuNode.tsx` + `Kanvas.tsx` (butir menu nonaktif "Terkunci"), `kanvas.css`.
+- Typecheck, lint, 691 test bersih (1 test baru di `folder-kartu.test.ts`).
+**Keputusan baru:** K-53.
+**Belum selesai / lanjut dari:** belum dilihat di jendela nyata; guard `node:ubah` belum punya test (handler terikat `ipcMain`). "Lanjutkan di folder lain" (fork chat) belum dibuat; jadikan task baru bila user mau. Exe terpasang perlu `npm run pasang`.
+**Catatan untuk sesi berikutnya:** chat lama baru ter-snapshot pada pesan berikutnya, jadi sebelum itu folder grup masih memengaruhinya. Mockup tidak dibuat karena ini penghapusan kontrol, bukan tampilan baru.
+
 ## 2026-11-08 · S-2026-11-08-zcode-lampiran-izin
 **Task:** T-103 (done), T-104 (done)
 **Yang dikerjakan:** dua permintaan user di panel chat.

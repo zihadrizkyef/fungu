@@ -22,12 +22,22 @@ interface Props {
   y: number
   /** Nama folder kerja yang berlaku sekarang (teks kecil di menu); kosong = belum ada. */
   folderSekarang?: string | null
+  /** Chat yang sudah berjalan: folder kerja dikunci, butir menu nonaktif (K-53). */
+  folderKunci?: boolean
   onPilih: (aksi: AksiMenu) => void
   onTutup: () => void
 }
 
 /** Menu aksi satu node: dibuka dari tombol ⋯ atau klik kanan, bisa dioperasikan dengan panah. */
-export function MenuNode({ node, x, y, folderSekarang, onPilih, onTutup }: Props): JSX.Element {
+export function MenuNode({
+  node,
+  x,
+  y,
+  folderSekarang,
+  folderKunci = false,
+  onPilih,
+  onTutup
+}: Props): JSX.Element {
   const el = useRef<HTMLDivElement>(null)
   const [posisi, setPosisi] = useState({ x, y })
   const grup = node.jenis === 'grup'
@@ -105,7 +115,15 @@ export function MenuNode({ node, x, y, folderSekarang, onPilih, onTutup }: Props
         </>
       )}
       {butir('ganti-nama', '✎', 'Ganti nama', 'F2')}
-      {butir('atur-folder', '📂', 'Working directory…', undefined, false, false, folderSekarang)}
+      {butir(
+        'atur-folder',
+        '📂',
+        'Working directory…',
+        undefined,
+        false,
+        folderKunci,
+        folderKunci ? 'Terkunci' : folderSekarang
+      )}
       {butir('pindah', '↪', 'Pindahkan ke…')}
       {butir('bintang', '★', node.bintang ? 'Lepas bintang' : 'Bintangi (fokus hari ini)')}
       {butir(

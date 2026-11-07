@@ -5,6 +5,7 @@ import { TAB_DAFTAR_CHAT, type NodeBaru, type NodeUbah } from '@shared/tipe'
 import { MODE_IZIN_SESI } from '../agent/claude/izin-claude'
 import { cariNode } from '../db/cari-repo'
 import * as repo from '../db/node-repo'
+import { ambilSesi } from '../db/sesi-repo'
 import { idAtauNull, idValid, bolehSalahSatu, objekValid, teksValid } from './validasi'
 
 const JENIS = ['grup', 'chat'] as const
@@ -34,9 +35,12 @@ export function daftarkanIpcNode(): void {
     return repo.buatNode(baru)
   })
 
-  ipcMain.handle(KANAL.nodeUbah, (_e, id: unknown, ubah: unknown) =>
-    repo.ubahNode(idValid(id), ubahNode(objekValid(ubah, 'ubah')))
-  )
+  ipcMain.handle(KANAL.nodeUbah, (_e, id: unknown, ubah: unknown) => {
+    const nodeId = idValid(id)
+    const perubahan = ubahNode(objekValid(ubah, 'ubah'))
+    if (perubahan.folder_kerja !== undefined) pastikanFolderBolehDiubah(nodeId, perubahan)
+    return repo.ubahNode(nodeId, perubahan)
+  })
 
   /** Node kosong → chat (T-073). Arah baliknya memang tidak ada. */
   ipcMain.handle(KANAL.nodeJadikanChat, (_e, id: unknown) => repo.jadikanChat(idValid(id)))
@@ -94,6 +98,16 @@ export function daftarkanIpcNode(): void {
       halaman
     })
   })
+}
+
+/** Chat yang sudah punya sesi tidak boleh pindah folder kerja (K-53); nilai yang sama tidak dihitung. */
+function pastikanFolderBolehDiubah(id: number, ubah: NodeUbah): void {
+  const node = repo.ambilNode(id)
+  if (node?.jenis !== 'chat' || node.folder_kerja === ubah.folder_kerja) return
+  // Chat yang berjalan tanpa folder boleh diberi folder pertama kali; yang sudah punya, terkunci.
+  if (ambilSesi(id) && repo.folderEfektif(id) !== null) {
+    throw new Error('Folder kerja chat ini dikunci karena chat sudah berjalan.')
+  }
 }
 
 /** Ambil hanya kolom yang boleh diubah; nilai asing dibuang. */

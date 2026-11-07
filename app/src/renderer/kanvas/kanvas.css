@@ -1112,6 +1112,15 @@
   background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
+/* Folder chat yang sudah berjalan: dikunci, jadi bukan tombol (K-53). */
+.kan-mini.kunci {
+  cursor: default;
+}
+
+.kan-mini.kunci:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
 .kan-mini.kosong {
   background: color-mix(in srgb, var(--ask) 14%, transparent);
   color: var(--ask);
