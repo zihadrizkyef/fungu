@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-07 · S-2026-11-07-claude-logproses
+**Task:** T-097 (done)
+**Yang dikerjakan:** log diagnostik proses utama ke berkas. Baru: `main/log/` (`redaksi.ts`, `format.ts`, `log.ts`, `pasang.ts`), `tests/log/` (15 test). Diubah: `main/index.ts` (`mulaiLog` + `pasangLogProses` paling awal, `pasangLogJendela` per jendela), `app/README.md` (folder `log/` terdaftar), `scripts/bedah-chat.js` (`--log [N]`, entri log chat di laporan), `scripts/README.md`, `AGENTS.md`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (hook console/proses hanya diuji dengan test + event palsu). `console.log` dan stdout agent sengaja tidak dicatat. Penyamaran rahasia berbasis pola, bukan jaminan mutlak.
+**Catatan untuk sesi berikutnya:** setelah `npm run pasang`, buka aplikasi lalu `node scripts/bedah-chat.js --log 5` harus menampilkan baris `Fungu … mulai`. Sesi `namachat` punya perubahan belum di-commit di `KartuNode.tsx`, `kanvas.css`, `chat.css`, `judul.ts`, `konstanta.ts`; tidak ikut commit T-097.
+
+---
+
 ## 2026-11-07 · S-2026-11-07-claude-idchat
 **Task:** T-096 (done)
 **Yang dikerjakan:** UI untuk menyalin ID chat agar bisa ditempel ke agent (pasangan `scripts/bedah-chat.js`, T-095). Mockup `design/acuan/Fungu ID Chat.html` disetujui user. Baru: `renderer/chat/id-chat.ts` (teks murni), `chat/salin.ts` (`salinTeks` dipindah dari `Markdown.tsx`), `chat/ChipIdChat.tsx`, `tests/chat/id-chat.test.ts`. Diubah: `kanvas/MenuNode.tsx` (aksi `salin-id`, `salin-agent` hanya untuk chat), `kanvas/Kanvas.tsx` (`salinIdChat` + toast), `chat/PanelChat.tsx` (chip), `chat/chat.css`, `chat/Markdown.tsx`.

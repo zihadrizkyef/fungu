@@ -6,6 +6,7 @@
 //   node scripts/bedah-chat.js "judul chat"       cari berdasarkan potongan nama (kalau cocok banyak, ditampilkan daftarnya)
 //   node scripts/bedah-chat.js --terakhir         chat yang paling baru aktif
 //   node scripts/bedah-chat.js --daftar [N]       N chat terakhir aktif (bawaan 15) beserta id-nya
+//   node scripts/bedah-chat.js --log [N]          N entri log proses utama terakhir (bawaan 80), dari %APPDATA%\fungu\logs
 // Opsi:
 //   --akhir N     tampilkan N event terakhir (bawaan 60)
 //   --semua       tampilkan semua event
@@ -42,7 +43,39 @@ const semua = bendera('--semua')
 const mentah = bendera('--mentah')
 const terakhir = bendera('--terakhir')
 const daftar = bendera('--daftar')
+const modeLog = bendera('--log')
 const cari = args[0]
+
+// Log proses utama (T-097): satu berkas per hari di folder `logs` sebelah fungu.db. Satu entri = baris berawalan
+// waktu ISO + baris lanjutan berindentasi. Rahasia sudah disamarkan saat penulisan.
+const folderLog = path.join(path.dirname(jalurDb), 'logs')
+function entriLog() {
+  if (!fs.existsSync(folderLog)) return []
+  const entri = []
+  const berkas = fs.readdirSync(folderLog).filter((n) => /^fungu-\d{4}-\d{2}-\d{2}\.log$/.test(n)).sort()
+  for (const nama of berkas) {
+    for (const baris of fs.readFileSync(path.join(folderLog, nama), 'utf8').split('\n')) {
+      if (/^\d{4}-\d{2}-\d{2}T/.test(baris)) entri.push(baris)
+      else if (baris && entri.length) entri[entri.length - 1] += `\n${baris}`
+    }
+  }
+  return entri
+}
+
+if (modeLog) {
+  const n = Number(args[0]) || 80
+  const semuaEntri = entriLog()
+  if (!semuaEntri.length) {
+    console.log(`Belum ada log di ${folderLog}`)
+  } else {
+    console.log(`${Math.min(n, semuaEntri.length)} dari ${semuaEntri.length} entri log terakhir (${folderLog}):\n`)
+    for (const e of semuaEntri.slice(-n)) console.log(potongLog(e))
+  }
+  process.exit(0)
+}
+function potongLog(e) {
+  return e.length > panjang * 3 ? `${e.slice(0, panjang * 3)}… [+${e.length - panjang * 3}]` : e
+}
 
 if (!fs.existsSync(jalurDb)) {
   console.error(`DB tidak ditemukan: ${jalurDb}`)
@@ -165,6 +198,12 @@ const galat = db.prepare("SELECT id, waktu, isi FROM event WHERE node_id = ? AND
 if (galat.length) {
   console.log(`\n--- ${galat.length} event error ---`)
   for (const g of galat) console.log(`#${g.id} ${g.waktu}  ${potong(g.isi, 1200)}`)
+}
+
+const entriChat = entriLog().filter((e) => e.includes(`chat #${node.id} `) || e.includes(`chat #${node.id}\n`))
+if (entriChat.length) {
+  console.log(`\n--- ${entriChat.length} entri log proses utama untuk chat ini (10 terakhir) ---`)
+  for (const e of entriChat.slice(-10)) console.log(potongLog(e))
 }
 
 const total = db.prepare('SELECT COUNT(*) AS n FROM event WHERE node_id = ?').get(node.id).n

@@ -8,6 +8,8 @@ import { mulaiArsipOtomatis } from './db/arsip-otomatis'
 import { bukaDb, tutupDb } from './db/koneksi'
 import { pastikanProviderBawaan } from './db/provider-repo'
 import { daftarkanIpc } from './ipc'
+import { catat, mulaiLog } from './log/log'
+import { pasangLogJendela, pasangLogProses } from './log/pasang'
 import { pasangSiaranEvent } from './ipc/event'
 import { pasangNotifikasi } from './notif'
 
@@ -38,6 +40,8 @@ function buatJendela(): void {
       sandbox: true
     }
   })
+
+  pasangLogJendela(jendelaUtama)
 
   // Jangan tampilkan jendela putih kosong: tunggu halaman siap.
   jendelaUtama.once('ready-to-show', () => {
@@ -71,6 +75,11 @@ if (!app.requestSingleInstanceLock()) {
     if (jendelaUtama.isMinimized()) jendelaUtama.restore()
     jendelaUtama.focus()
   })
+
+  // Log ke berkas dipasang paling awal supaya galat saat start pun tercatat (T-097).
+  mulaiLog(join(app.getPath('userData'), 'logs'))
+  pasangLogProses()
+  catat('INFO', 'app', `Fungu ${app.getVersion()} mulai (${app.isPackaged ? 'terpasang' : 'dev'})`)
 
   void app.whenReady().then(() => {
     app.setAppUserModelId('com.zihad.fungu.desktop')

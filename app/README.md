@@ -26,6 +26,7 @@ app/
 │   │   │   ├── commandcode/
 │   │   │   └── izin/         jembatan permintaan izin ke UI
 │   │   ├── ipc/              handler IPC, dikelompokkan per domain (node, sesi, provider)
+│   │   ├── log/              log diagnostik ke berkas harian di userData/logs (T-097), rahasia disamarkan
 │   │   ├── rahasia/          simpanan kunci API (safeStorage/DPAPI, K-24)
 │   │   └── notif/            notifikasi Windows
 │   ├── preload/              jembatan aman (contextBridge). Hanya fungsi yang benar-benar dipakai UI
