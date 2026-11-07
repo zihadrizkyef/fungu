@@ -23,6 +23,8 @@ design/
 | `acuan/Fungu Sumber AI 3 Opsi.html` | 📝 Menunggu pilihan user (T-040) | **Papan 3 opsi** pengaturan provider: A daftar–detail, B folder/pohon, C kartu bertingkat. Provider bawaan hanya Sambungkan/Putuskan; model per provider dengan konteks/keluaran/daftar effort |
 | `acuan/Fungu Nama Chat Baru 3 Opsi.html` | ✅ Acuan (T-098, user memilih A, K-47) | 3 alur nama chat baru: A tanpa isian nama langsung ke kotak pesan (dipakai), B nama opsional dengan ✨, C prompt pertama di kartu |
 | `acuan/Fungu ID Chat.html` | ✅ Acuan (T-096, disetujui user) | Menampilkan/menyalin ID chat untuk debugging bersama agent: menu ⋯ kartu chat (Salin ID chat, Salin untuk agent), chip `#ID` di kepala panel chat, kabar tersalin |
+| `acuan/Fungu Pilihan Izin 3 Opsi.html` | ✅ Acuan: opsi A dipilih (T-102, K-49) | Papan 3 cara menyajikan pilihan izin: A tombol bertingkat (dipakai), B tombol terbelah, C kotak ingat + lencana |
+| `acuan/Fungu Pilihan Izin.html` | ✅ Acuan (T-102, K-49) | Kartu izin opsi A + chip mode izin per chat (Tanya dulu / Auto-terima edit / Rencana), skenario Edit paralel dan shell |
 | `arsip/Fungu Node View.html` | 🗄️ Arsip | Versi node sebelumnya (kanvas kotak bersarang + panel kiri) |
 | `arsip/Fungu Friendly Options.html` | 🗄️ Arsip | 5 opsi gaya ramah: papan, agenda, obrolan, meja, linimasa |
 | `arsip/Fungu Main Screen.html` | 🗄️ Arsip | Mockup pertama, gaya teknis 3 kolom |

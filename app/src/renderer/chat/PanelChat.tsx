@@ -14,6 +14,7 @@ import { useJudulMasuk } from '../kanvas/judul-masuk'
 import { Gelembung } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
 import { PilihChip } from './PilihChip'
+import { bacaModeIzin, DAFTAR_MODE_IZIN, MODE_IZIN, type ModeIzin } from './mode-izin'
 import { ChipIdChat } from './ChipIdChat'
 import {
   aksiEnter,
@@ -391,9 +392,22 @@ export function PanelChat({
     }
   }, [node.id])
 
+  const modeIzin: ModeIzin = bacaModeIzin(sesi?.mode_izin)
+  /** Ganti mode izin chat ini; proses yang sedang jalan ikut diganti oleh main (T-102). */
+  const gantiModeIzin = useCallback(
+    async (mode: ModeIzin): Promise<void> => {
+      try {
+        setSesi(await window.fungu.sesi.ubah(node.id, { mode_izin: mode }))
+      } catch (err) {
+        setGalatKirim(err instanceof Error ? err.message : String(err))
+      }
+    },
+    [node.id]
+  )
+
   /** Jawab permintaan izin dari agent (T-033). */
-  const jawab = useCallback((kode: string, boleh: boolean): void => {
-    void window.fungu.izin.jawab(kode, boleh).catch((err: unknown) => {
+  const jawab = useCallback((kode: string, boleh: boolean, terus?: boolean): void => {
+    void window.fungu.izin.jawab(kode, boleh, terus).catch((err: unknown) => {
       setGalatKirim(err instanceof Error ? err.message : String(err))
     })
   }, [])
@@ -624,6 +638,17 @@ export function PanelChat({
                         effortBawaan(providerSekarang, model, modelClaude)
                     }))
                   }
+                />
+              )}
+              {(providerSekarang?.jenis === 'cli_claude' ||
+                providerSekarang?.jenis === 'cli_claude_custom') && (
+                <PilihChip
+                  ikon={MODE_IZIN[modeIzin].ikon}
+                  judul="Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah"
+                  label={MODE_IZIN[modeIzin].nama}
+                  nilai={modeIzin}
+                  opsi={DAFTAR_MODE_IZIN.map((m) => ({ nilai: m, label: MODE_IZIN[m].nama }))}
+                  onPilih={(m) => void gantiModeIzin(m as ModeIzin)}
                 />
               )}
               {effortPilihan.length > 0 && (

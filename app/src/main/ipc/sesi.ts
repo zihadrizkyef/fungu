@@ -3,6 +3,7 @@ import path from 'node:path'
 import { app, ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
 import type { Provider, SesiUbah } from '@shared/tipe'
+import { MODE_IZIN_SESI, type ModeIzinSesi } from '../agent/claude/izin-claude'
 import { GiliranBerjalanError } from '../agent/pengelola-sesi'
 import { pengelolaSesi } from '../agent/pengelola-tunggal'
 import { daftarModel } from '../db/model-repo'
@@ -23,7 +24,7 @@ export function daftarkanIpcSesi(): void {
   )
   ipcMain.handle(KANAL.sesiDaftar, () => repo.daftarSesi())
   ipcMain.handle(KANAL.sesiUbah, (_e, nodeId: unknown, ubah: unknown) =>
-    repo.ubahSesi(idValid(nodeId, 'node_id'), ubahSesi(objekValid(ubah, 'ubah')))
+    ubahSesiIpc(idValid(nodeId, 'node_id'), ubahSesi(objekValid(ubah, 'ubah')))
   )
   ipcMain.handle(KANAL.sesiKirim, (_e, minta: unknown) => kirim(objekValid(minta, 'pesan')))
   ipcMain.handle(KANAL.sesiHentikan, (_e, nodeId: unknown) =>
@@ -140,6 +141,15 @@ function pilihModel(provider: Provider, diminta: string | null): string | null {
   return null
 }
 
+/** Simpan perubahan sesi; mode izin baru juga diteruskan ke proses Claude yang sedang hidup (T-102). */
+function ubahSesiIpc(nodeId: number, ubah: SesiUbah): ReturnType<typeof repo.ubahSesi> {
+  const hasil = repo.ubahSesi(nodeId, ubah)
+  if (ubah.mode_izin !== undefined) {
+    pengelolaSesi.ubahModeIzin(nodeId, ubah.mode_izin as ModeIzinSesi)
+  }
+  return hasil
+}
+
 /**
  * Kolom sesi yang boleh diubah UI. Ganti provider lewat sini juga mengosongkan
  * `engine_session_id`: percakapan engine lama tidak bisa dilanjutkan di engine baru.
@@ -152,6 +162,12 @@ function ubahSesi(d: Record<string, unknown>): SesiUbah {
   if (typeof d.ringkasan === 'string' || d.ringkasan === null) hasil.ringkasan = d.ringkasan
   if (typeof d.model === 'string' || d.model === null) hasil.model = d.model
   if (typeof d.effort === 'string' || d.effort === null) hasil.effort = d.effort
+  if (
+    typeof d.mode_izin === 'string' &&
+    (MODE_IZIN_SESI as readonly string[]).includes(d.mode_izin)
+  ) {
+    hasil.mode_izin = d.mode_izin
+  }
   if (d.provider_id !== undefined) {
     hasil.provider_id = idValid(d.provider_id, 'provider_id')
     hasil.engine_session_id = null

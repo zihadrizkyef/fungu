@@ -13,11 +13,25 @@ export interface PermintaanIzin {
   ringkas: string
   /** Isi lengkap (mis. perintah shell atau potongan isi berkas), boleh null. */
   detail: string | null
+  /** Pilihan "jangan tanya lagi" (dari saran CLI), `null` bila tidak ada (T-102). */
+  pilihan: PilihanIzin | null
+}
+
+/** Pilihan tambahan di kartu izin: tombol "Boleh, dan <label>" dengan keterangan kecil. */
+export interface PilihanIzin {
+  label: string
+  keterangan: string
+}
+
+/** Jawaban user: `terus` = pilih "jangan tanya lagi" (hanya berarti bila `boleh`). */
+export interface JawabanIzin {
+  boleh: boolean
+  terus: boolean
 }
 
 interface Tunggu {
   permintaan: PermintaanIzin
-  selesai: (boleh: boolean) => void
+  selesai: (jawaban: JawabanIzin) => void
 }
 
 /** Permintaan yang belum dijawab, per id. */
@@ -45,6 +59,20 @@ export function mintaIzin(
   nodeId: number,
   minta: { id?: string; alat: string; ringkas: string; detail?: string | null }
 ): Promise<boolean> {
+  return mintaIzinPilihan(nodeId, minta).then((j) => j.boleh)
+}
+
+/** Seperti `mintaIzin`, tapi kartunya boleh membawa pilihan "jangan tanya lagi" dan jawabannya lengkap. */
+export function mintaIzinPilihan(
+  nodeId: number,
+  minta: {
+    id?: string
+    alat: string
+    ringkas: string
+    detail?: string | null
+    pilihan?: PilihanIzin | null
+  }
+): Promise<JawabanIzin> {
   // `id` boleh diisi pemanggil (mis. request_id dari CLI Claude) supaya jawaban dan pembatalan bisa dicocokkan.
   const id = minta.id ?? randomUUID()
   const detail =
@@ -54,16 +82,18 @@ export function mintaIzin(
     nodeId,
     alat: minta.alat,
     ringkas: minta.ringkas,
-    detail
+    detail,
+    pilihan: minta.pilihan ?? null
   }
 
-  return new Promise<boolean>((selesai) => {
+  return new Promise<JawabanIzin>((selesai) => {
     menunggu.set(id, { permintaan, selesai })
     simpan(nodeId, 'izin', {
       id,
       alat: permintaan.alat,
       ringkas: permintaan.ringkas,
-      detail: permintaan.detail
+      detail: permintaan.detail,
+      pilihan: permintaan.pilihan
     })
     terapkanStatus(nodeId, { tipe: 'izin_diminta' })
   })
@@ -80,13 +110,19 @@ export function permintaanMenunggu(nodeId?: number): PermintaanIzin[] {
  * Jawab satu permintaan izin. `false` dikembalikan bila id itu tidak (lagi) menunggu,
  * mis. sudah dijawab atau agent sudah dihentikan.
  */
-export function jawabIzin(id: string, boleh: boolean): boolean {
+export function jawabIzin(id: string, boleh: boolean, terus = false): boolean {
   const tunggu = menunggu.get(id)
   if (!tunggu) return false
   menunggu.delete(id)
-  simpan(tunggu.permintaan.nodeId, 'izin_jawab', { id, boleh })
+  // "Jangan tanya lagi" hanya sah bila kartunya memang menawarkannya.
+  const lanjut = boleh && terus && tunggu.permintaan.pilihan !== null
+  simpan(
+    tunggu.permintaan.nodeId,
+    'izin_jawab',
+    lanjut ? { id, boleh, terus: true } : { id, boleh }
+  )
   terapkanStatus(tunggu.permintaan.nodeId, { tipe: 'izin_dijawab' })
-  tunggu.selesai(boleh)
+  tunggu.selesai({ boleh, terus: lanjut })
   return true
 }
 
@@ -97,7 +133,7 @@ export function batalkanIzinPermintaan(id: string): boolean {
   menunggu.delete(id)
   simpan(tunggu.permintaan.nodeId, 'izin_jawab', { id, boleh: false, batal: true })
   terapkanStatus(tunggu.permintaan.nodeId, { tipe: 'izin_dijawab' })
-  tunggu.selesai(false)
+  tunggu.selesai({ boleh: false, terus: false })
   return true
 }
 
@@ -107,6 +143,6 @@ export function batalkanIzin(nodeId: number): void {
     if (tunggu.permintaan.nodeId !== nodeId) continue
     menunggu.delete(id)
     simpan(nodeId, 'izin_jawab', { id, boleh: false, batal: true })
-    tunggu.selesai(false)
+    tunggu.selesai({ boleh: false, terus: false })
   }
 }

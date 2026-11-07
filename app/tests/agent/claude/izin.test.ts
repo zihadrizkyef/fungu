@@ -11,7 +11,10 @@ import {
 import {
   PESAN_TOLAK,
   bacaPesanKontrol,
+  barisGantiMode,
   barisJawabIzin,
+  modeCliAwal,
+  pilihanDariSaran,
   detailIzinClaude,
   ringkasIzinClaude
 } from '../../../src/main/agent/claude/izin-claude'
@@ -44,9 +47,21 @@ describe('bacaPesanKontrol', () => {
         requestId: 'req-1',
         alat: 'Write',
         masukan: { file_path: 'C:\\proyek\\tes.txt', content: 'halo' },
-        deskripsi: 'tes.txt'
+        deskripsi: 'tes.txt',
+        saran: {
+          permisi: { type: 'setMode', mode: 'acceptEdits', destination: 'session' },
+          label: 'terima semua edit di chat ini',
+          keterangan: expect.any(String),
+          modeSesi: 'terima_edit'
+        }
       }
     })
+  })
+
+  it('jawaban CLI atas permintaan kontrol Fungu dikenali (bukan event lain)', () => {
+    expect(
+      bacaPesanKontrol({ type: 'control_response', response: { subtype: 'success' } })
+    ).toEqual({ jenis: 'respons' })
   })
 
   it('control_request selain can_use_tool ditandai tak didukung (tetap harus dijawab)', () => {
@@ -104,6 +119,61 @@ describe('barisJawabIzin', () => {
   it('tolak: behavior deny + pesan untuk agent', () => {
     const j = JSON.parse(barisJawabIzin('req-1', false, {}))
     expect(j.response.response).toEqual({ behavior: 'deny', message: PESAN_TOLAK })
+  })
+})
+
+describe('saran izin dan mode', () => {
+  it('acceptEdits dikenali; tujuan selain session dipaksa session', () => {
+    expect(
+      pilihanDariSaran([{ type: 'setMode', mode: 'acceptEdits', destination: 'userSettings' }])
+    ).toMatchObject({ permisi: { destination: 'session' }, modeSesi: 'terima_edit' })
+  })
+
+  it('aturan (addRules) jadi "jangan tanya lagi untuk ..." dan tidak mengganti mode', () => {
+    const s = pilihanDariSaran([
+      {
+        type: 'addRules',
+        rules: [{ toolName: 'Bash', ruleContent: 'git status:*' }],
+        behavior: 'allow',
+        destination: 'localSettings'
+      }
+    ])
+    expect(s).toMatchObject({
+      label: 'jangan tanya lagi untuk Bash(git status:*)',
+      modeSesi: null,
+      permisi: { destination: 'session' }
+    })
+  })
+
+  it('saran tak dikenal atau bukan larik diabaikan', () => {
+    expect(pilihanDariSaran(undefined)).toBeNull()
+    expect(pilihanDariSaran([{ type: 'setMode', mode: 'bypassPermissions' }])).toBeNull()
+    expect(pilihanDariSaran([{ type: 'addRules', rules: [] }])).toBeNull()
+  })
+
+  it('jawaban allow membawa updatedPermissions hanya bila ada', () => {
+    const permisi = { type: 'setMode', mode: 'acceptEdits', destination: 'session' }
+    const dengan = JSON.parse(barisJawabIzin('r', true, {}, permisi)).response.response
+    expect(dengan).toEqual({ behavior: 'allow', updatedInput: {}, updatedPermissions: [permisi] })
+    const tanpa = JSON.parse(barisJawabIzin('r', true, {})).response.response
+    expect(tanpa).not.toHaveProperty('updatedPermissions')
+    // Menolak tidak pernah membawa izin tambahan.
+    expect(JSON.parse(barisJawabIzin('r', false, {}, permisi)).response.response).toEqual({
+      behavior: 'deny',
+      message: PESAN_TOLAK
+    })
+  })
+
+  it('mode: pesan ganti mode dan mode awal proses', () => {
+    expect(JSON.parse(barisGantiMode('m1', 'rencana'))).toEqual({
+      type: 'control_request',
+      request_id: 'm1',
+      request: { subtype: 'set_permission_mode', mode: 'plan' }
+    })
+    expect(modeCliAwal('terima_edit')).toBe('acceptEdits')
+    expect(modeCliAwal('rencana')).toBe('plan')
+    expect(modeCliAwal('tanya_dulu')).toBeUndefined()
+    expect(modeCliAwal('aneh')).toBeUndefined()
   })
 })
 
@@ -198,6 +268,61 @@ describe('AdapterClaude: izin alat', () => {
     expect(sesiRepo.ambilSesi(node)?.status).toBe('jalan')
     expect(jenisEvent()).toEqual(['izin', 'izin_jawab'])
 
+    palsu.tutup()
+    await a.tamat
+  })
+
+  it('kartu membawa pilihan; "Boleh, dan jangan tanya lagi" mengirim saran CLI dan mengubah mode chat', async () => {
+    const a = new AdapterClaude({ nodeId: node, spawnFn: spawnPalsu })
+    await kirimCli(PERMINTAAN_WRITE)
+    const kartu = JSON.parse(daftarEvent(node)[0]!.isi)
+    expect(kartu.pilihan).toMatchObject({ label: 'terima semua edit di chat ini' })
+
+    expect(jawabIzin('req-1', true, true)).toBe(true)
+    await giliran()
+    expect(jawabanKeCli()[0]!.response).toMatchObject({
+      behavior: 'allow',
+      updatedPermissions: [{ type: 'setMode', mode: 'acceptEdits', destination: 'session' }]
+    })
+    expect(JSON.parse(daftarEvent(node)[1]!.isi)).toMatchObject({ boleh: true, terus: true })
+    expect(sesiRepo.ambilSesi(node)?.mode_izin).toBe('terima_edit')
+
+    palsu.tutup()
+    await a.tamat
+  })
+
+  it('"jangan tanya lagi" ditolak kalau kartu tak menawarkan; menolak tak membawa saran', async () => {
+    const a = new AdapterClaude({ nodeId: node, spawnFn: spawnPalsu })
+    const tanpaSaran = structuredClone(PERMINTAAN_WRITE)
+    delete (tanpaSaran.request as Record<string, unknown>).permission_suggestions
+    await kirimCli(tanpaSaran)
+    expect(jawabIzin('req-1', true, true)).toBe(true)
+    await giliran()
+    expect(jawabanKeCli()[0]!.response).not.toHaveProperty('updatedPermissions')
+    expect(sesiRepo.ambilSesi(node)?.mode_izin).toBe('tanya_dulu')
+
+    await kirimCli({ ...PERMINTAAN_WRITE, request_id: 'req-2' })
+    expect(jawabIzin('req-2', false, true)).toBe(true)
+    await giliran()
+    expect(jawabanKeCli()[1]!.response).toEqual({ behavior: 'deny', message: PESAN_TOLAK })
+    expect(sesiRepo.ambilSesi(node)?.mode_izin).toBe('tanya_dulu')
+
+    palsu.tutup()
+    await a.tamat
+  })
+
+  it('aturModeIzin menulis control_request ganti mode ke CLI', async () => {
+    const a = new AdapterClaude({ nodeId: node, spawnFn: spawnPalsu })
+    a.aturModeIzin('terima_edit')
+    await giliran()
+    const baris = palsu.ditulis
+      .split('\n')
+      .filter(Boolean)
+      .map((b) => JSON.parse(b))
+    expect(baris[0]).toMatchObject({
+      type: 'control_request',
+      request: { subtype: 'set_permission_mode', mode: 'acceptEdits' }
+    })
     palsu.tutup()
     await a.tamat
   })

@@ -6,10 +6,13 @@ import { catatPemakaian } from '../../db/pemakaian-repo'
 import { ubahSesi } from '../../db/sesi-repo'
 import { umumkanEvent } from '../arus-event'
 import { pemakaianClaude } from '../pemakaian'
-import { batalkanIzin, batalkanIzinPermintaan, mintaIzin } from '../izin'
+import { randomUUID } from 'node:crypto'
+import { batalkanIzin, batalkanIzinPermintaan, mintaIzinPilihan } from '../izin'
 import { terapkanStatus } from '../perubahan-status'
 import {
   barisGalatKontrol,
+  barisGantiMode,
+  type ModeIzinSesi,
   barisJawabIzin,
   bacaPesanKontrol,
   detailIzinClaude,
@@ -280,6 +283,8 @@ export class AdapterClaude {
         this.dibatalkanCli.add(kontrol.requestId)
         batalkanIzinPermintaan(kontrol.requestId)
         return
+      case 'respons':
+        return
       case 'tak_didukung':
         this.simpanError({ kontrol_tak_didukung: kontrol.subtype })
         this.tulisKontrol(
@@ -293,14 +298,24 @@ export class AdapterClaude {
 
   /** Tampilkan kartu izin ke user (status `butuh_kamu`), lalu teruskan jawabannya ke CLI. */
   private async tanyaIzinUser(p: PermintaanIzinClaude): Promise<void> {
-    const boleh = await mintaIzin(this.opsi.nodeId, {
+    const jawaban = await mintaIzinPilihan(this.opsi.nodeId, {
       id: p.requestId,
       alat: p.alat,
       ringkas: ringkasIzinClaude(p.alat, p.masukan),
-      detail: detailIzinClaude(p.alat, p.masukan)
+      detail: detailIzinClaude(p.alat, p.masukan),
+      pilihan: p.saran ? { label: p.saran.label, keterangan: p.saran.keterangan } : null
     })
     if (this.dibatalkanCli.delete(p.requestId)) return
-    this.tulisKontrol(barisJawabIzin(p.requestId, boleh && !this.dihentikan, p.masukan))
+    const boleh = jawaban.boleh && !this.dihentikan
+    // "Jangan tanya lagi": saran CLI dikirim balik; kalau mengganti mode, chat ikut mengingatnya.
+    const saran = boleh && jawaban.terus ? p.saran : null
+    if (saran?.modeSesi) ubahSesi(this.opsi.nodeId, { mode_izin: saran.modeSesi })
+    this.tulisKontrol(barisJawabIzin(p.requestId, boleh, p.masukan, saran?.permisi))
+  }
+
+  /** Ganti mode izin proses yang sedang hidup (chip mode di panel chat). */
+  aturModeIzin(mode: ModeIzinSesi): void {
+    this.tulisKontrol(barisGantiMode(randomUUID(), mode))
   }
 
   /** Tulis satu baris kontrol ke stdin CLI; diam kalau proses sudah selesai atau sedang dihentikan. */

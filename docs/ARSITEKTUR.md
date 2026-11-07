@@ -116,7 +116,7 @@ Event mentah disimpan apa adanya di `event.isi` (JSON), supaya tampilan baru bis
 
 ### Izin
 
-Permintaan izin dari CLI diteruskan ke Fungu lewat `--permission-prompt-tool stdio` (K-48): CLI mengirim `control_request` (`can_use_tool`) di stdout dan menunggu `control_response` di stdin. Alurnya:
+Permintaan izin dari CLI diteruskan ke Fungu lewat `--permission-prompt-tool stdio` (K-48): CLI mengirim `control_request` (`can_use_tool`) di stdout dan menunggu `control_response` di stdin. Alurnya: Kartu izin boleh membawa pilihan "jangan tanya lagi" dari `permission_suggestions` (dikirim balik sebagai `updatedPermissions`), dan mode izin per chat (`sesi.mode_izin`) diteruskan lewat `--permission-mode` atau `set_permission_mode` (K-49).
 1. Fungu menyimpan event `izin`.
 2. Status chat berubah jadi `butuh_kamu`.
 3. Kartu "Boleh / Jangan dulu" muncul di panel chat.

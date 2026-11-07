@@ -89,4 +89,41 @@ describe.skipIf(!jalan)('AdapterClaude dengan CLI asli: izin Write', () => {
     expect(existsSync(join(folder, 'b.txt'))).toBe(false)
     await adapter.hentikan()
   }, 120_000)
+  it('"Boleh, dan terima semua edit": Write + Edit berikutnya tidak bertanya lagi (T-102)', async () => {
+    const adapter = new AdapterClaude({ nodeId: node, folderKerja: folder, model: 'haiku' })
+    adapter.kirimPesan('Buat a.txt berisi A dengan Write. Jangan lakukan hal lain.')
+    const batas = Date.now() + 90_000
+    const tunggu = async (kondisi: () => boolean): Promise<void> => {
+      while (!kondisi() && Date.now() < batas) await new Promise((r) => setTimeout(r, 200))
+    }
+    await tunggu(() => permintaanMenunggu(node).length > 0)
+    const kartu = permintaanMenunggu(node)[0]!
+    expect(kartu.pilihan?.label).toBe('terima semua edit di chat ini')
+    expect(jawabIzin(kartu.id, true, true)).toBe(true)
+    await tunggu(() => daftarEvent(node).filter((e) => e.jenis === 'hasil').length >= 1)
+
+    adapter.kirimPesan('Buat c.txt berisi C dengan Write, lalu ubah a.txt jadi AA dengan Edit.')
+    await tunggu(() => daftarEvent(node).filter((e) => e.jenis === 'hasil').length >= 2)
+    expect(daftarEvent(node).filter((e) => e.jenis === 'izin')).toHaveLength(1)
+    expect(readFileSync(join(folder, 'c.txt'), 'utf8').trim()).toBe('C')
+    expect(readFileSync(join(folder, 'a.txt'), 'utf8').trim()).toBe('AA')
+    expect(sesiRepo.ambilSesi(node)?.mode_izin).toBe('terima_edit')
+    adapter.tutupInput()
+    await adapter.tamat
+  }, 150_000)
+
+  it('mode diganti saat proses hidup (aturModeIzin): Write langsung jalan tanpa kartu (T-102)', async () => {
+    const adapter = new AdapterClaude({ nodeId: node, folderKerja: folder, model: 'haiku' })
+    adapter.aturModeIzin('terima_edit')
+    adapter.kirimPesan('Buat d.txt berisi D dengan Write. Jangan lakukan hal lain.')
+    const batas = Date.now() + 90_000
+    while (!daftarEvent(node).some((e) => e.jenis === 'hasil') && Date.now() < batas) {
+      await new Promise((r) => setTimeout(r, 200))
+    }
+    expect(daftarEvent(node).some((e) => e.jenis === 'izin')).toBe(false)
+    expect(daftarEvent(node).some((e) => e.jenis === 'lain')).toBe(false)
+    expect(existsSync(join(folder, 'd.txt'))).toBe(true)
+    adapter.tutupInput()
+    await adapter.tamat
+  }, 120_000)
 })

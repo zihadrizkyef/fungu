@@ -424,6 +424,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - Tanpa jembatan, `claude -p` menolak otomatis setiap alat yang butuh izin (Write/Edit/Bash) dengan pesan "requested permissions … but you haven't granted it yet", dan tidak ada yang sampai ke UI. Ini penyebab chat Claude di Fungu praktis hanya bisa membaca.
 - `AdapterClaude` memakai `--permission-prompt-tool stdio` (cara Agent SDK). CLI mengirim `control_request` `can_use_tool` ke stdout; Fungu menyimpannya sebagai event `izin` (id = `request_id` dari CLI), status `butuh_kamu`, kartu Boleh / Jangan dulu, lalu menulis `control_response` (`allow` + `updatedInput`, atau `deny` + pesan) ke stdin. Diverifikasi dengan `claude` 2.1.306 asli untuk izinkan dan tolak.
 - `control_cancel_request` dari CLI menutup kartu tanpa menulis jawaban. `control_request` selain `can_use_tool` dijawab galat supaya CLI tidak menggantung. Proses keluar atau dihentikan membatalkan semua kartu yang menunggu.
-- Bentuk jawaban `allow` selalu per satu permintaan. `permission_suggestions` dari CLI (mis. "izinkan semua edit di sesi ini") belum dipakai.
+- Bentuk jawaban `allow` per satu permintaan; "jangan tanya lagi" ditambahkan lewat `updatedPermissions` (K-49).
 **Alasan:** satu jalur tanpa server MCP atau skrip hook, memakai modul izin yang sama dengan adapter `openai`, dan sudah terbukti lewat uji CLI asli (`tests/agent/claude/izin-asli.test.ts`, jalan dengan `FUNGU_UJI_CLI_ASLI=1`).
 
+## K-49 · Pilihan izin di kartu dan mode izin per chat (T-102)
+
+**Berlaku.** Mockup `design/acuan/Fungu Pilihan Izin 3 Opsi.html`, user memilih opsi A (tombol bertingkat).
+- Kartu izin: *Boleh*, satu pilihan "Boleh, dan <saran CLI>" yang HANYA muncul bila CLI mengirim `permission_suggestions` yang kita kenal, dan *Jangan dulu*. Dikenal: `setMode acceptEdits` ("terima semua edit di chat ini") dan `addRules` ("jangan tanya lagi untuk Bash(git status:*)"). Saran dikirim balik apa adanya sebagai `updatedPermissions` di jawaban `allow`; tujuan SELALU dipaksa `session`, jadi Fungu tidak pernah menulis aturan ke berkas pengaturan user. Bentuk jawaban diverifikasi dengan `claude` 2.1.306 asli: setelah satu kartu, Write dan Edit berikutnya tidak bertanya lagi.
+- Mode izin per chat di `sesi.mode_izin`: `tanya_dulu` (bawaan, `default`), `terima_edit` (`acceptEdits`), `rencana` (`plan`). Chip di bawah kotak pesan (hanya chat Claude). Proses baru memakai `--permission-mode`; proses yang sedang hidup diganti lewat `control_request` `set_permission_mode` (terbukti dengan CLI asli). Memilih "terima semua edit" di kartu ikut menyetel `terima_edit`, jadi chip dan proses sama.
+- Sengaja tidak ada mode "Bebas" (`bypassPermissions`): berbahaya dan jarang perlu. Kalau nanti dibutuhkan, tambahkan dengan konfirmasi.
+- Pilihan hanya berlaku untuk chat itu; chat baru mulai dari "Tanya dulu".
+**Alasan:** memakai mekanisme resmi CLI (tanpa aturan buatan Fungu), tidak ada izin yang bocor ke luar chat, dan user tidak ditanya terus untuk edit beruntun.

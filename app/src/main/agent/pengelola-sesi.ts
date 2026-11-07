@@ -7,6 +7,7 @@ import { folderEfektif } from '../db/node-repo'
 import { ambilSesi } from '../db/sesi-repo'
 import { AdapterClaude, type OpsiAdapter } from './claude/adapter'
 import { envProviderCustom } from './claude/env-custom'
+import { modeCliAwal, type ModeIzinSesi } from './claude/izin-claude'
 import type { EventClaude } from './claude/parser'
 import { AdapterCommandcode, type ModeIzinCommandcode } from './commandcode/adapter'
 import { FolderKerjaError, siapkanFolderKerja, type OpsiSiapkan } from './folder-kerja'
@@ -36,6 +37,8 @@ export interface AdapterAgent {
    * untuk seluruh percakapan (Claude); adapter satu-proses-per-giliran tidak punya.
    */
   kirimPesan?(isi: string): void
+  /** Ganti mode izin proses yang hidup (hanya Claude; T-102). */
+  aturModeIzin?(mode: ModeIzinSesi): void
 }
 
 /** Bahan untuk membuat adapter baru. Pabrik wajib mengirim `pesan` (lewat argumen, stdin, atau `kirimPesan`). */
@@ -78,7 +81,14 @@ export function pasangPembacaKunci(fn: (ref: string) => string | null): void {
 /** Pabrik bawaan tiap jenis provider. `openai_compat` belum punya adapter (T-041). */
 export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
   cli_claude: ({ nodeId, pesan, lanjutDari, model, effort, opsi }) => {
-    const adapter = new AdapterClaude({ ...opsi, nodeId, lanjutDari, model, effort })
+    const adapter = new AdapterClaude({
+      ...opsi,
+      modeIzin: opsi.modeIzin ?? modeCliAwal(ambilSesi(nodeId)?.mode_izin),
+      nodeId,
+      lanjutDari,
+      model,
+      effort
+    })
     adapter.kirimPesan(pesan)
     return adapter
   },
@@ -107,6 +117,7 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
     }
     const adapter = new AdapterClaude({
       ...opsi,
+      modeIzin: opsi.modeIzin ?? modeCliAwal(ambilSesi(nodeId)?.mode_izin),
       nodeId,
       lanjutDari,
       model: dipakai,
@@ -314,6 +325,14 @@ export class PengelolaSesi {
       )
     }
     return this.kirim(nodeId, isi, { ...sisa, folderKerja })
+  }
+
+  /** Teruskan mode izin baru ke proses yang sedang hidup; `false` bila tak ada atau tak mendukung. */
+  ubahModeIzin(nodeId: number, mode: ModeIzinSesi): boolean {
+    const adapter = this.aktif.get(nodeId)
+    if (!adapter?.hidup || !adapter.aturModeIzin) return false
+    adapter.aturModeIzin(mode)
+    return true
   }
 
   /** Hentikan agent chat ini. `false` bila tidak ada proses aktif. */

@@ -102,6 +102,26 @@ describe('uraiEvent', () => {
     expect(keadaanDiff([edit('t1'), hasilAlat('t1', true)])).toBe('gagal')
   })
 
+  it('kartu izin membawa pilihan dan jawaban "terus" (T-102)', () => {
+    const items = susunPesan([
+      ev(1, 'izin', {
+        id: 'r1',
+        alat: 'Edit',
+        ringkas: 'Mengubah a.ts',
+        detail: null,
+        pilihan: { label: 'terima semua edit di chat ini', keterangan: 'ket' }
+      }),
+      ev(2, 'izin_jawab', { id: 'r1', boleh: true, terus: true })
+    ])
+    expect(items[0]).toMatchObject({
+      jenis: 'izin',
+      pilihan: { label: 'terima semua edit di chat ini', keterangan: 'ket' },
+      jawab: 'terus'
+    })
+    const tanpa = susunPesan([ev(3, 'izin', { id: 'r2', alat: 'Bash', ringkas: 'x' })])
+    expect(tanpa[0]).toMatchObject({ pilihan: null, jawab: null })
+  })
+
   it('event rusak atau bukan objek diabaikan', () => {
     expect(uraiEvent({ ...ev(6, 'teks', {}), isi: 'bukan json' })).toEqual([])
   })
@@ -311,6 +331,7 @@ describe('kartu izin', () => {
       alat: 'tulis_berkas',
       ringkas: 'Tulis a.ts',
       detail: 'isi',
+      pilihan: null,
       jawab: null
     })
   })

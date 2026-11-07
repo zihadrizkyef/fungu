@@ -45,8 +45,10 @@ export type ItemChat =
       alat: string
       ringkas: string
       detail: string | null
-      /** `null` = belum dijawab, jadi tombol Boleh / Jangan dulu masih tampil. */
-      jawab: 'boleh' | 'jangan' | null
+      /** Pilihan "jangan tanya lagi" dari CLI (T-102); `null` = hanya Boleh / Jangan dulu. */
+      pilihan: { label: string; keterangan: string } | null
+      /** `null` = belum dijawab; `terus` = Boleh + jangan tanya lagi. */
+      jawab: 'boleh' | 'terus' | 'jangan' | null
     }
 
 type Objek = Record<string, unknown>
@@ -209,6 +211,11 @@ export function diffDariTool(
   }
 }
 
+function pilihanIzin(v: unknown): { label: string; keterangan: string } | null {
+  if (!adalahObjek(v) || typeof v.label !== 'string' || v.label === '') return null
+  return { label: v.label, keterangan: typeof v.keterangan === 'string' ? v.keterangan : '' }
+}
+
 /** Satu event tersimpan → satu atau beberapa item chat. */
 export function uraiEvent(e: EventChat): ItemChat[] {
   let mentah: unknown
@@ -239,6 +246,7 @@ export function uraiEvent(e: EventChat): ItemChat[] {
         alat: typeof mentah.alat === 'string' ? mentah.alat : 'Alat',
         ringkas: typeof mentah.ringkas === 'string' ? mentah.ringkas : 'Minta izin',
         detail: typeof mentah.detail === 'string' ? mentah.detail : null,
+        pilihan: pilihanIzin(mentah.pilihan),
         jawab: null
       }
     ]
@@ -331,7 +339,8 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
       const posisi = hasil.findIndex((h) => h.jenis === 'izin' && h.kode === mentah.id)
       const kartu = hasil[posisi]
       if (kartu && kartu.jenis === 'izin') {
-        hasil[posisi] = { ...kartu, jawab: mentah.boleh === true ? 'boleh' : 'jangan' }
+        const jawab = mentah.boleh !== true ? 'jangan' : mentah.terus === true ? 'terus' : 'boleh'
+        hasil[posisi] = { ...kartu, jawab }
       }
       continue
     }

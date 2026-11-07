@@ -16,11 +16,12 @@ Format tiap entri:
 ---
 
 ## 2026-11-07 · S-2026-11-07-claude-izinpilihan
-**Task:** T-101 (done), T-102 (doing, menunggu persetujuan mockup)
+**Task:** T-101 (done), T-102 (done)
 **Yang dikerjakan:** laporan "agent mengedit padahal kartu izin belum diklik" (chat #3) ternyata salah baca tampilan, bukan alat yang lolos. Bukti: disk tidak berubah saat kartu terbuka; CLI asli memproses Write/Edit paralel satu per satu dan hanya bertanya untuk yang terdepan. Aturan allow user (~/.claude/settings.json) tidak ada hubungannya. Perbaikan: item diff di `renderer/chat/pesan.ts` punya `keadaan`, `Gelembung.tsx` + `chat.css` menampilkannya redup dengan label "belum diterapkan" sampai `tool_result` datang. Tes baru di `tests/chat/pesan.test.ts` dan uji CLI asli di `tests/agent/claude/izin-asli.test.ts`.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** T-102 (pilihan izin seperti Claude CLI): mockup di `design/acuan/`, harus disetujui user sebelum kode.
-**Catatan untuk sesi berikutnya:** perbaikan T-101 belum terpasang di Fungu user (butuh `npm run pasang`, jangan saat ada chat jalan). Karena Edit paralel bertanya satu per satu, user melihat kartu muncul bergantian.
+**T-102 (pilihan izin, opsi A):** baru `renderer/chat/mode-izin.ts`, `tests/chat/mode-izin.test.ts`. Diubah: `claude/izin-claude.ts` (`pilihanDariSaran`, `barisJawabIzin` + `updatedPermissions`, `barisGantiMode`, `modeCliAwal`), `claude/adapter.ts` (`mintaIzinPilihan`, `aturModeIzin`), `izin/index.ts` (`pilihan`, `terus`), `pengelola-sesi.ts` (mode awal, `ubahModeIzin`), `ipc/sesi.ts` + `ipc/izin.ts` + preload, `chat/pesan.ts`, `Gelembung.tsx`, `PanelChat.tsx` (chip mode), `chat.css`.
+**Keputusan baru:** K-49
+**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (alur dibuktikan dengan CLI asli + test). Mode "Bebas" sengaja tidak ada. Saran `addRules` untuk Bash belum pernah teramati dari CLI asli (`git status` tidak minta izin); jalurnya hanya diuji dengan data buatan.
+**Catatan untuk sesi berikutnya:** perbaikan T-101 dan T-102 belum terpasang di Fungu user (butuh `npm run pasang`, jangan saat ada chat jalan). Karena Edit paralel bertanya satu per satu, user melihat kartu muncul bergantian.
 
 ---
 

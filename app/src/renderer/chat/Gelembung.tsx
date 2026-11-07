@@ -68,7 +68,7 @@ function KartuIzin({
   onJawab
 }: {
   item: Extract<ItemChat, { jenis: 'izin' }>
-  onJawab: (kode: string, boleh: boolean) => void
+  onJawab: (kode: string, boleh: boolean, terus?: boolean) => void
 }): JSX.Element {
   const putus = item.jawab !== null
   return (
@@ -80,10 +80,14 @@ function KartuIzin({
       {item.detail !== null && <pre className="chat-izin-detail">{item.detail}</pre>}
       {putus ? (
         <div className="chat-izin-jawab">
-          {item.jawab === 'boleh' ? '✓ Boleh, sudah dijalankan' : '✕ Jangan dulu'}
+          {item.jawab === 'jangan'
+            ? '✕ Jangan dulu'
+            : item.jawab === 'terus'
+              ? `✓ Boleh, dan ${item.pilihan?.label ?? 'jangan tanya lagi'}`
+              : '✓ Boleh, sudah dijalankan'}
         </div>
       ) : (
-        <div className="chat-izin-tombol">
+        <div className="chat-izin-opsi">
           <button
             type="button"
             className="chat-izin-boleh"
@@ -91,6 +95,16 @@ function KartuIzin({
           >
             Boleh
           </button>
+          {item.pilihan !== null && (
+            <button
+              type="button"
+              className="chat-izin-terus"
+              onClick={() => onJawab(item.kode, true, true)}
+            >
+              Boleh, dan {item.pilihan.label}
+              {item.pilihan.keterangan !== '' && <small>{item.pilihan.keterangan}</small>}
+            </button>
+          )}
           <button
             type="button"
             className="chat-izin-jangan"
@@ -111,7 +125,7 @@ export function Gelembung({
   berkas
 }: {
   item: ItemChat
-  onJawab: (kode: string, boleh: boolean) => void
+  onJawab: (kode: string, boleh: boolean, terus?: boolean) => void
   /** Chat pemilik jawaban, dipakai tautan berkas di balon teks (T-082). */
   berkas?: InfoBerkasChat
 }): JSX.Element {

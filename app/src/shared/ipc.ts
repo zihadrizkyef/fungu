@@ -118,8 +118,8 @@ export interface ApiFungu {
     hentikan(nodeId: number): Promise<boolean>
   }
   izin: {
-    /** Jawab permintaan izin: `true` = boleh, `false` = jangan dulu. `false` bila sudah tidak menunggu. */
-    jawab(id: string, boleh: boolean): Promise<boolean>
+    /** Jawab permintaan izin: `true` = boleh, `false` = jangan dulu. `false` bila sudah tidak menunggu. `terus` = "jangan tanya lagi" (T-102). */
+    jawab(id: string, boleh: boolean, terus?: boolean): Promise<boolean>
   }
   folder: {
     /** Buka dialog Windows; `null` bila user membatalkan. */

@@ -1576,6 +1576,52 @@
   color: var(--soft);
 }
 
+/* Opsi A (T-102): tombol bersusun, pilihan "jangan tanya lagi" punya keterangan kecil. */
+.chat-izin-opsi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chat-izin-opsi button {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.chat-izin-opsi button:hover {
+  border-color: var(--accent);
+}
+
+.chat-izin-opsi .chat-izin-boleh {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.chat-izin-terus {
+  font-weight: 600;
+}
+
+.chat-izin-terus small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.chat-izin-opsi .chat-izin-jangan {
+  color: var(--soft);
+}
+
 .chat-izin-jawab {
   margin-top: 7px;
   font-size: 12px;
