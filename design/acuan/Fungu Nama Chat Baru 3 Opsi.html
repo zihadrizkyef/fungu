@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Nama Chat Baru</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Mockup T-098: alur nama chat baru vs judul otomatis Claude (K-46).
+   Masalah sekarang: klik 2× grup → kartu chat langsung minta nama ("Chat baru"), lalu setelah prompt pertama
+   nama itu ditimpa judul Claude. User ditanya sesuatu yang kemudian diabaikan.
+   Tiga opsi, masing-masing bisa diputar langkah demi langkah. Token sama dengan mockup acuan lain. */
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a; --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65;
+  --node: #2a2a2d; --edge: #8a8782; --hover: #333; --shadow: 0 12px 32px rgba(0,0,0,.45);
+}
+:root[data-theme="light"] {
+  --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8; --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b;
+  --node: #ffffff; --edge: #b8ad9d; --hover: #f4efe6; --shadow: 0 12px 32px rgba(43,38,32,.14);
+}
+:root { --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --done: #5b9be0; --err: #e2615a; --accent: #7c6cf0;
+  --dur: .4s; --ease: cubic-bezier(.65,0,.35,1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+.top { display: flex; align-items: center; gap: 14px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top b { font-weight: 800; font-size: 15px; }
+.tabs { display: flex; gap: 4px; padding: 3px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; }
+.tabs button { padding: 5px 12px; border-radius: 7px; font-weight: 600; font-size: 13px; color: var(--soft); transition: background .2s, color .2s; }
+.tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.top .sp { flex: 1; }
+.top .hint { font-size: 12.5px; color: var(--soft); }
+
+.main { display: grid; grid-template-columns: 330px 1fr; min-height: 0; }
+
+/* kolom penjelasan */
+.info { padding: 18px 18px 14px; border-right: 1px solid var(--line); background: var(--panel); overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.info h1 { font-size: 18px; margin: 0; line-height: 1.25; }
+.info .ide { color: var(--soft); margin: 0; font-size: 13.5px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: s; }
+.steps li { counter-increment: s; display: flex; gap: 10px; padding: 7px 9px; border-radius: 9px; font-size: 13px; color: var(--soft); cursor: pointer; transition: background .2s, color .2s; }
+.steps li::before { content: counter(s); flex: none; width: 20px; height: 20px; border-radius: 99px; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--panel2); border: 1px solid var(--line); }
+.steps li:hover { background: var(--hover); }
+.steps li.now { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); color: var(--ink); }
+.steps li.now::before { background: var(--accent); border-color: var(--accent); color: #fff; }
+.steps li.lewat { color: var(--ink); }
+.nav { display: flex; gap: 8px; }
+.btn { padding: 7px 14px; border-radius: 9px; font-weight: 600; font-size: 13px; border: 1px solid var(--line); background: var(--panel2); }
+.btn:hover { background: var(--hover); }
+.btn.utama { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.utama:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btn:disabled { opacity: .4; cursor: default; }
+.timbang { display: grid; gap: 6px; font-size: 12.5px; }
+.timbang div { display: flex; gap: 8px; }
+.timbang .tanda { flex: none; width: 16px; font-weight: 800; }
+.timbang .plus .tanda { color: var(--run); }
+.timbang .min .tanda { color: var(--err); }
+.label { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
+
+/* panggung: kanvas + panel chat */
+.stage { display: flex; min-width: 0; min-height: 0; }
+.canvas { position: relative; flex: 1; overflow: hidden; background-color: var(--bg); background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px); background-size: 22px 22px; }
+.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.edges path { fill: none; stroke: var(--edge); stroke-width: 1.6; transition: d var(--dur) var(--ease), opacity .3s; }
+.node { position: absolute; width: 300px; padding: 10px 12px; border: 2px solid var(--c); border-radius: 10px; background: color-mix(in srgb, var(--c) 10%, var(--node));
+  transition: top var(--dur) var(--ease), left var(--dur) var(--ease), width var(--dur) var(--ease), border-color var(--dur), background var(--dur), box-shadow .25s; }
+.node.sel { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 40%, transparent); }
+.node.lahir { animation: lahir var(--dur) var(--ease) both; }
+@keyframes lahir { from { opacity: 0; transform: scale(.9) translateX(-20px); } }
+.t { display: flex; align-items: center; gap: 8px; font-weight: 700; min-height: 24px; }
+.t .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm.redup { color: var(--faint); font-weight: 600; }
+.nm.miring { font-style: italic; }
+.nm.ganti { animation: ganti .6s var(--ease) both; }
+@keyframes ganti { 0% { opacity: 0; filter: blur(4px); transform: translateY(4px); } 100% { opacity: 1; filter: none; transform: none; } }
+.pill { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: #fff; background: var(--c); white-space: nowrap; }
+.last { color: var(--soft); font-size: 12px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bawah { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11.5px; color: var(--soft); }
+.chip { padding: 1px 8px; border-radius: 99px; background: var(--panel2); font-family: "JetBrains Mono", monospace; font-size: 11px; }
+.oto { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.oto svg { width: 12px; height: 12px; }
+
+/* input di kartu */
+.isian { flex: 1; min-width: 0; padding: 3px 8px; border: 1.5px solid var(--accent); border-radius: 7px; background: var(--node); font: 600 14px "Plus Jakarta Sans", sans-serif; color: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); white-space: nowrap; overflow: hidden; }
+.isian .ph { color: var(--faint); font-weight: 500; }
+.isian .sel-teks { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.kursor { display: inline-block; width: 1.5px; height: 1.05em; background: var(--ink); vertical-align: -2px; animation: kedip 1s steps(1) infinite; margin-left: 1px; }
+@keyframes kedip { 50% { opacity: 0; } }
+.petunjuk { margin-top: 6px; font-size: 11.5px; color: var(--soft); }
+.petunjuk kbd { font: 600 10.5px "JetBrains Mono", monospace; padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); }
+
+/* opsi C: kartu jadi kotak tulis */
+.tulis { margin-top: 6px; padding: 8px 10px; min-height: 64px; border: 1.5px solid var(--accent); border-radius: 9px; background: var(--node); font-size: 13px; line-height: 1.45;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.tulis .ph { color: var(--faint); }
+.tulis-bar { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 11.5px; color: var(--soft); }
+.tulis-bar .sp { flex: 1; }
+.kirim { width: 26px; height: 26px; border-radius: 99px; background: var(--accent); color: #fff; display: grid; place-items: center; }
+.kirim svg { width: 13px; height: 13px; }
+
+/* panel chat */
+.chat { width: 0; display: flex; flex-direction: column; background: var(--panel); border-left: 0 solid var(--line); overflow: hidden; transition: width .42s var(--ease); }
+.chat.buka { width: 400px; border-left-width: 1px; }
+.chat > * { min-width: 400px; }
+.ch { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.ch .nm { flex: 1; font-size: 15px; font-weight: 700; }
+.stream { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.kosong { margin: auto; text-align: center; color: var(--faint); font-size: 13px; max-width: 240px; }
+.b { max-width: 88%; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; animation: lahir .3s var(--ease) both; }
+.b.u { align-self: flex-end; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.b.a { background: var(--panel2); border: 1px solid var(--line); }
+.b.a.ngetik { color: var(--soft); }
+.titik { display: inline-flex; gap: 3px; }
+.titik i { width: 5px; height: 5px; border-radius: 99px; background: var(--soft); animation: lompat 1s infinite; }
+.titik i:nth-child(2) { animation-delay: .15s; } .titik i:nth-child(3) { animation-delay: .3s; }
+@keyframes lompat { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+.comp { margin: 10px 12px 12px; padding: 10px 12px; min-height: 64px; border: 1px solid var(--line); border-radius: 12px; font-size: 13.5px; background: var(--panel2); display: flex; gap: 8px; align-items: flex-end; transition: border-color .25s, box-shadow .25s; }
+.comp .isi { flex: 1; }
+.comp .ph { color: var(--faint); }
+.comp.fokus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* kabar singkat */
+.toast { position: absolute; left: 50%; bottom: 20px; z-index: 50; display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 16px; background: var(--ink); color: var(--bg); border-radius: 11px; box-shadow: var(--shadow); transform: translateX(-50%); animation: naik .3s var(--ease) both; white-space: nowrap; font-size: 13px; }
+.toast button { color: var(--bg); font-weight: 700; padding: 3px 8px; border-radius: 7px; }
+.toast button:hover { background: color-mix(in srgb, var(--bg) 16%, transparent); }
+@keyframes naik { from { opacity: 0; transform: translate(-50%, 10px); } }
+.sorot { position: absolute; z-index: 40; padding: 5px 10px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; box-shadow: var(--shadow); animation: lahir .3s var(--ease) both; white-space: nowrap; }
+.sorot::after { content: ""; position: absolute; left: 18px; top: -5px; width: 10px; height: 10px; background: var(--accent); transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <b>🍄 Fungu</b>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <span class="sp"></span>
+    <span class="hint">Mockup T-098 · klik langkah atau tekan → / ←</span>
+  </div>
+  <div class="main">
+    <aside class="info" id="info"></aside>
+    <div class="stage">
+      <div class="canvas" id="kanvas"><svg class="edges" id="garis" aria-hidden="true"></svg></div>
+      <aside class="chat" id="panel" aria-label="Panel chat"></aside>
+    </div>
+  </div>
+</div>
+
+<script>
+/* tema mengikuti sistem operasi (K-45) */
+const mq = matchMedia("(prefers-color-scheme: dark)");
+const pasangTema = () => document.documentElement.dataset.theme = mq.matches ? "dark" : "light";
+pasangTema(); mq.addEventListener("change", pasangTema);
+
+const PROMPT = "Tolong cek kenapa viewport kanvas tidak geser saat panel chat dibuka";
+const SEMENTARA = "Tolong cek kenapa viewport kanvas tidak geser…";
+const JUDUL = "Viewport kanvas tak geser saat panel dibuka";
+const JAWAB = "Ketemu: kamera dihitung sebelum lebar panel berubah. Sudah kuperbaiki di gestur.ts.";
+const IKON_OTO = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"/></svg>`;
+const IKON_KIRIM = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>`;
+const ST = { jalan: ["Lagi jalan", "--run"], nunggu: ["Nunggu", "--idle"] };
+
+/* Tiap langkah: keadaan panggung. kartu.nama = {jenis, teks}; jenis: input | redup | sementara | judul | tulis */
+const OPSI = {
+  a: {
+    tab: "A · Langsung ngobrol",
+    judul: "A · Tanpa input nama, langsung ke kotak pesan",
+    ide: "Chat baru tidak ditanya nama sama sekali. Panel chat langsung terbuka dan kursor ada di kotak pesan. Judul muncul sendiri dari Claude; ganti nama tetap bisa kapan saja.",
+    plus: ["Tidak ada pertanyaan yang nanti diabaikan", "Satu langkah lebih cepat: klik 2× → langsung ketik", "Paling dekat dengan cara kerja Claude CLI"],
+    min: ["User yang suka memberi nama harus klik 2× nama dulu", "Provider tanpa judul otomatis tetap \"Chat baru\" sampai diganti"],
+    langkah: [
+      { cap: "Klik 2× kartu grup untuk bikin chat", s: {} },
+      { cap: "Kartu chat muncul tanpa input nama; panel terbuka, kursor di kotak pesan",
+        s: { kartu: { nama: { jenis: "redup", teks: "Chat baru" }, lahir: 1, sel: 1 }, panel: { fokus: 1 } } },
+      { cap: "User langsung mengetik prompt pertama",
+        s: { kartu: { nama: { jenis: "redup", teks: "Chat baru" }, sel: 1 }, panel: { fokus: 1, ketik: PROMPT } } },
+      { cap: "Terkirim: kartu sementara memakai potongan prompt (redup)",
+        s: { kartu: { nama: { jenis: "sementara", teks: SEMENTARA, anim: 1 }, sel: 1, st: "jalan" }, panel: { pesan: 1, ngetik: 1 } } },
+      { cap: "Jawaban selesai: judul Claude masuk dengan halus, ada \"Urungkan\" sebentar",
+        s: { kartu: { nama: { jenis: "judul", teks: JUDUL, anim: 1 }, sel: 1, st: "nunggu", last: JAWAB }, panel: { pesan: 1, jawab: 1 },
+             toast: "Judul dibuat Claude" } },
+      { cap: "Mau nama sendiri? Klik 2× nama di kartu atau kepala panel. Setelah diganti, tidak akan ditimpa",
+        s: { kartu: { nama: { jenis: "input", teks: JUDUL, pilih: 1 }, sel: 1, st: "nunggu", last: JAWAB }, panel: { pesan: 1, jawab: 1 },
+             sorot: "Klik 2× nama untuk mengganti" } },
+    ],
+  },
+  b: {
+    tab: "B · Nama opsional",
+    judul: "B · Input nama tetap ada, tapi kosong dan jujur",
+    ide: "Input nama tetap muncul, tapi kosong dengan petunjuk jelas: kosongkan = Claude yang kasih judul, isi = nama itu dipakai dan tidak pernah diganti. Tanda ✨ menunjukkan judul otomatis.",
+    plus: ["Perubahan paling kecil dari alur sekarang", "Aturannya terlihat sebelum terjadi, jadi tidak mengejutkan", "User yang suka memberi nama tetap terlayani"],
+    min: ["Masih satu langkah ekstra (Enter) sebelum bisa ngetik prompt", "Ada satu ikon kecil baru di kartu"],
+    langkah: [
+      { cap: "Klik 2× kartu grup untuk bikin chat", s: {} },
+      { cap: "Input nama kosong dengan petunjuk: Enter kosong = judul dari Claude",
+        s: { kartu: { nama: { jenis: "input", teks: "", ph: "Nama chat (opsional)" }, lahir: 1, sel: 1, petunjuk: 1 } } },
+      { cap: "Enter tanpa nama: kartu menandai ✨ \"judul menyusul\", panel terbuka",
+        s: { kartu: { nama: { jenis: "redup", teks: "Judul menyusul…", miring: 1 }, sel: 1, oto: 1 }, panel: { fokus: 1, ketik: PROMPT } } },
+      { cap: "Prompt terkirim, Claude bekerja",
+        s: { kartu: { nama: { jenis: "redup", teks: "Judul menyusul…", miring: 1 }, sel: 1, oto: 1, st: "jalan" }, panel: { pesan: 1, ngetik: 1 } } },
+      { cap: "Judul Claude masuk; ✨ tetap ada sebagai tanda judul otomatis",
+        s: { kartu: { nama: { jenis: "judul", teks: JUDUL, anim: 1 }, sel: 1, oto: 1, st: "nunggu", last: JAWAB }, panel: { pesan: 1, jawab: 1 } } },
+      { cap: "Kalau sejak awal user mengetik nama, nama itu dipakai dan tidak diganti (tanpa ✨)",
+        s: { kartu: { nama: { jenis: "judul", teks: "Bug viewport", anim: 1 }, sel: 1, st: "nunggu", last: JAWAB }, panel: { pesan: 1, jawab: 1, nama: "Bug viewport" },
+             sorot: "Nama ketikanmu: dikunci" } },
+    ],
+  },
+  c: {
+    tab: "C · Prompt di kartu",
+    judul: "C · Kartu baru langsung jadi kotak tulis prompt",
+    ide: "Yang ditanya di kartu bukan nama, tapi \"Mau minta apa?\". Enter mengirim prompt pertama, kartu mengecil jadi kartu chat biasa, dan judul dibuat Claude dari situ.",
+    plus: ["Paling cepat: bikin chat dan kirim tugas di satu tempat", "Cocok untuk melempar banyak tugas ke banyak chat tanpa membuka panel", "Tidak ada konsep \"nama\" di awal sama sekali"],
+    min: ["Kartu berubah ukuran (lebih besar, lalu mengecil)", "Pilihan model/effort tidak terlihat di kartu, hanya ringkasan kecil; mengikuti sumber AI terakhir grup (T-091)", "Paling banyak kode baru"],
+    langkah: [
+      { cap: "Klik 2× kartu grup untuk bikin chat", s: {} },
+      { cap: "Kartu baru langsung berisi kotak \"Mau minta apa?\"",
+        s: { kartu: { nama: { jenis: "redup", teks: "Chat baru" }, lahir: 1, sel: 1, tulis: "" } } },
+      { cap: "User mengetik prompt di kartu, panel tidak perlu dibuka",
+        s: { kartu: { nama: { jenis: "redup", teks: "Chat baru" }, sel: 1, tulis: PROMPT } } },
+      { cap: "Enter: kartu mengecil, nama sementara dari prompt, agent mulai jalan",
+        s: { kartu: { nama: { jenis: "sementara", teks: SEMENTARA, anim: 1 }, sel: 1, st: "jalan", last: "Membaca gestur.ts…" } } },
+      { cap: "Judul Claude masuk; buka panel kalau mau lihat detail",
+        s: { kartu: { nama: { jenis: "judul", teks: JUDUL, anim: 1 }, sel: 1, st: "nunggu", last: JAWAB }, panel: { pesan: 1, jawab: 1 } } },
+    ],
+  },
+};
+
+const el = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
+const kanvas = document.getElementById("kanvas"), garis = document.getElementById("garis"), panel = document.getElementById("panel"), info = document.getElementById("info");
+const GRUP = { x: 40, y: 170 }, KARTU = { x: 420, y: 150 };
+let opsi = (location.hash.slice(1) in OPSI) ? location.hash.slice(1) : "a", langkah = 0;
+
+function tabs() {
+  const t = document.getElementById("tabs"); t.innerHTML = "";
+  for (const [k, o] of Object.entries(OPSI)) {
+    const b = el(`<button role="tab" aria-selected="${k === opsi}">${o.tab}</button>`);
+    b.onclick = () => { opsi = k; langkah = 0; history.replaceState(null, "", "#" + k); tabs(); gambar(); };
+    t.appendChild(b);
+  }
+}
+
+function namaHtml(n, kartu) {
+  if (n.jenis === "input") {
+    const isi = n.teks ? (n.pilih ? `<span class="sel-teks">${n.teks}</span>` : n.teks) : `<span class="ph">${n.ph}</span>`;
+    return `<span class="isian">${n.teks && !n.pilih ? isi + '<span class="kursor"></span>' : '<span class="kursor"></span>' + isi}</span>`;
+  }
+  const kls = ["nm", n.jenis !== "judul" ? "redup" : "", n.miring || n.jenis === "redup" && kartu.oto ? "miring" : "", n.anim ? "ganti" : ""].join(" ");
+  return `<span class="${kls}">${n.teks}</span>`;
+}
+
+function gambar() {
+  const o = OPSI[opsi], s = o.langkah[langkah].s;
+  /* kolom kiri */
+  info.innerHTML = `<h1>${o.judul}</h1><p class="ide">${o.ide}</p>
+    <div class="label">Alurnya</div>
+    <ol class="steps">${o.langkah.map((l, i) => `<li class="${i === langkah ? "now" : i < langkah ? "lewat" : ""}" data-i="${i}">${l.cap}</li>`).join("")}</ol>
+    <div class="nav"><button class="btn" id="mundur" ${langkah === 0 ? "disabled" : ""}>← Mundur</button>
+      <button class="btn utama" id="maju">${langkah === o.langkah.length - 1 ? "Ulangi" : "Lanjut →"}</button></div>
+    <div class="label">Timbangan</div>
+    <div class="timbang">${o.plus.map(p => `<div class="plus"><span class="tanda">+</span>${p}</div>`).join("")}${o.min.map(p => `<div class="min"><span class="tanda">–</span>${p}</div>`).join("")}</div>`;
+  info.querySelectorAll(".steps li").forEach(li => li.onclick = () => { langkah = +li.dataset.i; gambar(); });
+  info.querySelector("#mundur").onclick = () => { langkah--; gambar(); };
+  info.querySelector("#maju").onclick = () => { langkah = langkah === o.langkah.length - 1 ? 0 : langkah + 1; gambar(); };
+
+  /* kanvas */
+  kanvas.querySelectorAll(".node,.toast,.sorot").forEach(n => n.remove());
+  kanvas.appendChild(el(`<div class="node ${s.kartu ? "" : "sel"}" style="--c:#7c6cf0;left:${GRUP.x}px;top:${GRUP.y}px">
+    <div class="t"><span>📁</span><span class="nm">Fungu</span></div><div class="last">${s.kartu ? 3 : 2} chat</div>
+    <div class="bawah"><span class="chip">C:\\…\\Fungu</span></div></div>`));
+  let jalur = "";
+  if (s.kartu) {
+    const k = s.kartu, [lb, v] = k.st ? ST[k.st] : ["Baru", "--idle"];
+    const lebar = k.tulis !== undefined ? 340 : 300;
+    const n = el(`<div class="node ${k.sel ? "sel" : ""} ${k.lahir ? "lahir" : ""}" style="--c:var(${v});left:${KARTU.x}px;top:${KARTU.y}px;width:${lebar}px">
+      <div class="t"><span>💬</span>${namaHtml(k.nama, k)}${k.oto && k.nama.jenis !== "input" ? `<span class="oto" title="Judul otomatis dari Claude">${IKON_OTO}</span>` : ""}${k.st ? `<span class="pill">${lb}</span>` : ""}</div>
+      ${k.petunjuk ? `<div class="petunjuk"><kbd>Enter</kbd> kosong = judul dari Claude · ketik nama = dipakai tetap</div>` : ""}
+      ${k.tulis !== undefined ? `<div class="tulis">${k.tulis ? k.tulis + '<span class="kursor"></span>' : '<span class="kursor"></span><span class="ph">Mau minta apa?</span>'}</div>
+        <div class="tulis-bar"><span><kbd style="font:600 10.5px JetBrains Mono,monospace">Enter</kbd> kirim · <kbd style="font:600 10.5px JetBrains Mono,monospace">Esc</kbd> batal</span><span class="sp"></span><span>Sonnet · sedang</span><span class="kirim">${IKON_KIRIM}</span></div>` : ""}
+      ${k.last ? `<div class="last">${k.last}</div>` : ""}
+      <div class="bawah"><span class="chip">C:\\…\\Fungu</span></div></div>`);
+    kanvas.appendChild(n);
+    jalur = `<path d="M${GRUP.x + 300},${GRUP.y + 30} C${GRUP.x + 360},${GRUP.y + 30} ${KARTU.x - 60},${KARTU.y + 30} ${KARTU.x},${KARTU.y + 30}"/>`;
+  }
+  garis.innerHTML = jalur;
+  if (s.toast) kanvas.appendChild(el(`<div class="toast" role="status">${IKON_OTO.replace('aria-hidden', 'width="13" height="13" aria-hidden')} ${s.toast}<button>Urungkan</button><button>Ganti nama</button></div>`));
+  if (s.sorot) kanvas.appendChild(el(`<div class="sorot" style="left:${KARTU.x + 30}px;top:${KARTU.y + 52}px">${s.sorot}</div>`));
+
+  /* panel chat */
+  const p = s.panel;
+  panel.classList.toggle("buka", !!p);
+  if (p) {
+    const k = s.kartu, nmPanel = p.nama || (k.nama.jenis === "input" ? k.nama.teks || "Chat baru" : k.nama.teks);
+    const redup = !p.nama && k.nama.jenis !== "judul" && k.nama.jenis !== "input";
+    panel.innerHTML = `<div class="ch"><span class="nm ${redup ? "redup" : ""} ${k.nama.anim ? "ganti" : ""}">${nmPanel}</span>
+        ${k.oto && !p.nama ? `<span class="oto">${IKON_OTO} judul otomatis</span>` : ""}<button class="btn" style="padding:3px 9px">✕</button></div>
+      <div class="stream">${p.pesan ? `<div class="b u">${PROMPT}</div>` : `<div class="kosong">Mulai dengan menulis tugas untuk Claude. Judul chat akan dibuat otomatis.</div>`}
+        ${p.ngetik ? `<div class="b a ngetik"><span class="titik"><i></i><i></i><i></i></span></div>` : ""}${p.jawab ? `<div class="b a">${JAWAB}</div>` : ""}</div>
+      <div class="comp ${p.fokus ? "fokus" : ""}"><div class="isi">${p.ketik ? p.ketik + (p.fokus ? '<span class="kursor"></span>' : "") : (p.fokus ? '<span class="kursor"></span>' : "") + '<span class="ph">Tulis pesan…</span>'}</div><span class="kirim">${IKON_KIRIM}</span></div>`;
+  }
+}
+
+addEventListener("keydown", (e) => {
+  const n = OPSI[opsi].langkah.length;
+  if (e.key === "ArrowRight") { langkah = Math.min(n - 1, langkah + 1); gambar(); }
+  if (e.key === "ArrowLeft") { langkah = Math.max(0, langkah - 1); gambar(); }
+});
+addEventListener("hashchange", () => { if (location.hash.slice(1) in OPSI) { opsi = location.hash.slice(1); langkah = 0; tabs(); gambar(); } });
+tabs(); gambar();
+</script>
+</body>
+</html>

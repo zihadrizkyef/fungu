@@ -7,6 +7,8 @@ import {
   type KeyboardEvent,
   type MouseEvent
 } from 'react'
+import { namaMasihBawaan } from '@shared/konstanta'
+import { useJudulMasuk } from './judul-masuk'
 import type { TabDaftarChat } from '@shared/tipe'
 import { namaFolder } from '../chat/komposer'
 import { IkonKartu, type NamaIkonKartu } from './ikon-kartu'
@@ -278,6 +280,10 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
     '--c': warna
   } as CSSProperties
 
+  // Chat yang belum berjudul tampil redup; judul yang baru datang masuk dengan halus (T-098).
+  const bawaan = node.jenis === 'chat' && namaMasihBawaan(node.nama)
+  const judulMasuk = useJudulMasuk(node.jenis === 'chat' ? node.nama : null)
+
   const mengedit = kelola.edit?.id === node.id ? kelola.edit : null
   const terpilih = kelola.terpilihId === node.id || kelola.dipilih.has(node.id)
   const kelasPilih = terpilih ? ' terpilih' : ''
@@ -289,7 +295,11 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
       onBatal={() => kelola.onBatalNama(node.id)}
     />
   ) : (
-    <span className="kan-nama">
+    <span
+      key={judulMasuk ? `j-${node.nama}` : undefined}
+      className={`kan-nama${bawaan ? ' bawaan' : ''}${judulMasuk ? ' judul-masuk' : ''}`}
+      title={node.jenis === 'chat' ? 'Klik 2× untuk ganti nama' : undefined}
+    >
       {node.nama}
       {node.bintang ? <span className="kan-bintang"> ★</span> : null}
     </span>

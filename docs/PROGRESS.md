@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-07 · S-2026-11-07-claude-namachat
+**Task:** T-098 (done)
+**Yang dikerjakan:** alur chat baru tanpa isian nama (opsi A dari mockup `design/acuan/Fungu Nama Chat Baru 3 Opsi.html`). Baru: `renderer/kanvas/judul-masuk.ts` (`judulBaruDatang`, `useJudulMasuk`), `tests/kanvas/judul-masuk.test.ts`. Diubah: `kanvas/Kanvas.tsx` (chat baru → fokus kotak pesan, kabar judul + "Ganti nama", klik 2× nama chat), `KartuNode.tsx` + `kanvas.css` (nama bawaan redup, animasi judul), `ToastUrungkan.tsx` (tombol aksi), `chat/PanelChat.tsx` + `chat.css` (`fokusAwal`, `onGantiNama`, nama redup), `shared/konstanta.ts` + `main/agent/claude/judul.ts` (nama bawaan dipakai bersama).
+**Keputusan baru:** K-47.
+**Belum selesai / lanjut dari:** nama sementara dari potongan prompt (ada di mockup) tidak dibuat; tombol "Urungkan" di kabar judul dibuang karena maknanya tidak jelas.
+**Catatan untuk sesi berikutnya:** diuji di app nyata dengan `electron . --user-data-dir=<temp> --remote-debugging-port` (DB user tidak tersentuh); judul dari CLI asli datang ±10 detik setelah jawaban. Folder data uji ada di scratchpad sesi, aman dihapus.
+
+---
+
 ## 2026-11-07 · S-2026-11-07-claude-logproses
 **Task:** T-097 (done)
 **Yang dikerjakan:** log diagnostik proses utama ke berkas. Baru: `main/log/` (`redaksi.ts`, `format.ts`, `log.ts`, `pasang.ts`), `tests/log/` (15 test). Diubah: `main/index.ts` (`mulaiLog` + `pasangLogProses` paling awal, `pasangLogJendela` per jendela), `app/README.md` (folder `log/` terdaftar), `scripts/bedah-chat.js` (`--log [N]`, entri log chat di laporan), `scripts/README.md`, `AGENTS.md`.

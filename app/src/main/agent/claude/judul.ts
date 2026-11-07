@@ -9,8 +9,8 @@ import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { bunuhPohonAsli, type ProsesAnak } from './adapter'
 
-/** Nama chat yang belum diberi judul oleh user; hanya nama seperti ini yang boleh diganti otomatis. */
-export const NAMA_CHAT_BAWAAN = ['Chat baru', 'Node baru'] as const
+// Nama bawaan dipakai bersama renderer (tampil redup sampai judul datang, T-098).
+export { NAMA_CHAT_BAWAAN, namaMasihBawaan } from '@shared/konstanta'
 
 /** Batas waktu menunggu CLI membuat judul (ms). */
 export const BATAS_JUDUL_MS = 45_000
@@ -21,10 +21,6 @@ export const JUDUL_MAKS = 60
 const POTONG_MASUKAN = 600
 
 const potong = (s: string, maks: number): string => (s.length > maks ? `${s.slice(0, maks)}…` : s)
-
-/** Nama ini masih bawaan (user belum menamai sendiri). */
-export const namaMasihBawaan = (nama: string): boolean =>
-  (NAMA_CHAT_BAWAAN as readonly string[]).includes(nama.trim())
 
 /** Perintah ke CLI: balas hanya dengan judul. Pesan user dan jawaban dipotong supaya murah. */
 export function susunPromptJudul(pesanUser: string, jawaban: string | null): string {

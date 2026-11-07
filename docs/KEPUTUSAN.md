@@ -409,3 +409,11 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - Dijalankan sekali setelah giliran pertama selesai, hanya untuk chat provider `cli_claude` yang namanya masih bawaan ("Chat baru"/"Node baru"). Nama yang diketik user tidak pernah ditimpa; gagal = nama tetap dan dicoba lagi di giliran berikutnya.
 - Provider lain (opencode, commandcode, custom) belum dapat judul otomatis.
 **Alasan:** user ingin judul chat mengikuti judul di Claude CLI, bukan "Chat baru" terus.
+
+## K-47 · Chat baru tidak ditanya nama; judul dari Claude (T-098)
+
+**Berlaku.** Memperbarui K-43 (isian nama untuk chat baru) dan K-46.
+- Klik 2× grup (atau ikon/menu "bikin chat") membuat chat bernama bawaan "Chat baru" tanpa isian nama: panel chat terbuka dan kursor langsung di kotak pesan. Grup baru tetap memakai isian nama + popup folder (K-43).
+- Selama nama masih bawaan, nama tampil redup dan miring di kartu dan kepala panel (tanda judul menyusul). Begitu judul Claude datang (K-46), nama masuk dengan animasi ±0,6 detik dan muncul kabar "Judul dari Claude: … · Ganti nama".
+- Ganti nama kapan saja: klik 2× nama di kartu atau kepala panel, F2, atau menu. Nama yang diketik user tidak pernah ditimpa (K-46).
+**Alasan:** dulu user ditanya nama, lalu jawabannya (biasanya "Chat baru" yang tinggal di-Enter) diganti judul Claude, terasa seperti pertanyaan yang diabaikan. User memilih opsi A dari `design/acuan/Fungu Nama Chat Baru 3 Opsi.html`.

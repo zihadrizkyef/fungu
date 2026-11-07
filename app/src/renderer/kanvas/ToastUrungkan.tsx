@@ -4,6 +4,8 @@ export interface IsiToast {
   teks: string
   /** Kalau ada, tombol "Urungkan" muncul dan menjalankan ini saat diklik. */
   urungkan?: () => void
+  /** Tombol aksi lain, mis. "Ganti nama" setelah judul otomatis datang (T-098). */
+  aksi?: { label: string; jalankan: () => void }
 }
 
 const DURASI_MS = 6000
@@ -33,6 +35,17 @@ export function ToastUrungkan({
           }}
         >
           Urungkan
+        </button>
+      )}
+      {isi.aksi && (
+        <button
+          type="button"
+          onClick={() => {
+            isi.aksi?.jalankan()
+            onTutup()
+          }}
+        >
+          {isi.aksi.label}
         </button>
       )}
     </div>

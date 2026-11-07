@@ -4,6 +4,15 @@ export const NAMA_APP = 'Fungu'
 /** Ukuran awal jendela utama. */
 export const UKURAN_JENDELA = { lebar: 1280, tinggi: 800, minimumLebar: 900, minimumTinggi: 600 }
 
+/**
+ * Nama chat yang belum diberi judul (K-46, T-098). Hanya nama seperti ini yang boleh diganti judul
+ * otomatis, dan renderer menampilkannya redup sebagai tanda "judul menyusul".
+ */
+export const NAMA_CHAT_BAWAAN: readonly string[] = ['Chat baru', 'Node baru']
+
+/** Nama ini masih bawaan (user belum menamai sendiri). */
+export const namaMasihBawaan = (nama: string): boolean => NAMA_CHAT_BAWAAN.includes(nama.trim())
+
 /** Jumlah baris per halaman di panel "Semua chat di grup" (K-16). */
 export const CHAT_PER_HALAMAN = 30
 

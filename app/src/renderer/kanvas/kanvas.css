@@ -115,6 +115,36 @@
   overflow-wrap: anywhere;
 }
 
+/* Chat yang belum berjudul: redup dan miring, tanda judul menyusul dari Claude (T-098). */
+.kan-nama.bawaan {
+  color: var(--soft);
+  font-style: italic;
+  font-weight: 600;
+}
+
+.kan-chat .kan-nama {
+  cursor: text;
+}
+
+/* Judul baru masuk dengan halus, tidak meloncat. */
+.kan-nama.judul-masuk {
+  animation: judul-masuk 0.6s var(--ease) both;
+}
+
+@keyframes judul-masuk {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kan-nama.judul-masuk {
+    animation: none;
+  }
+}
+
 .kan-chat {
   justify-content: flex-start;
 }

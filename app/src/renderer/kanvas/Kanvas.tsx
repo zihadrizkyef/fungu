@@ -26,6 +26,7 @@ import { KartuNode, type KelolaKartu } from './KartuNode'
 import { KotakPilih, type AksiPilih } from './KotakPilih'
 import { MenuNode, type AksiMenu } from './MenuNode'
 import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
+import { judulBaruDatang } from './judul-masuk'
 import {
   hitungIsiChat,
   idTurunan,
@@ -168,6 +169,8 @@ export default function Kanvas(): JSX.Element {
   /** Folder kerja yang sudah tidak ada di disk (T-069). */
   const [folderHilang, setFolderHilang] = useState<ReadonlySet<string>>(new Set())
   const [toast, setToast] = useState<IsiToast | null>(null)
+  /** Chat yang baru dibuat dari kanvas: kotak pesannya langsung difokus (T-098). */
+  const [chatBaruId, setChatBaruId] = useState<number | null>(null)
 
   /**
    * Node baru dari klik 2× yang belum ditempatkan: pusatnya harus jatuh di titik ini
@@ -281,7 +284,10 @@ export default function Kanvas(): JSX.Element {
         })
         setNodeSemua((lama) => lama && [...lama, baru])
         setTerpilihId(baru.id)
-        setEdit({ id: baru.id, baru: true })
+        // Chat baru tidak ditanya nama: panelnya terbuka dan kursor langsung di kotak pesan.
+        // Judul datang dari Claude setelah jawaban pertama (K-46, T-098).
+        if (jenis === 'chat') setChatBaruId(baru.id)
+        else setEdit({ id: baru.id, baru: true })
         if (titik) {
           // Kamera jangan pas-layar ulang: titik klik harus tetap di bawah kursor.
           lewatiPas.current = true
@@ -465,11 +471,25 @@ export default function Kanvas(): JSX.Element {
   /** Judul chat otomatis dari main (T-094): hanya nama yang diambil, kolom lain tetap milik renderer. */
   useEffect(
     () =>
-      window.fungu.node.dengarkanBerubah((baru) =>
+      window.fungu.node.dengarkanBerubah((baru) => {
+        const sebelum = semuaRef.current.find((n) => n.id === baru.id)
         setNodeSemua(
           (lama) => lama && lama.map((n) => (n.id === baru.id ? { ...n, nama: baru.nama } : n))
         )
-      ),
+        // Kabari judul baru dan beri jalan pintas menggantinya (T-098).
+        if (sebelum?.jenis === 'chat' && judulBaruDatang(sebelum.nama, baru.nama)) {
+          setToast({
+            teks: `Judul dari Claude: ${baru.nama}`,
+            aksi: {
+              label: 'Ganti nama',
+              jalankan: () => {
+                setTerpilihId(baru.id)
+                setEdit({ id: baru.id, baru: false })
+              }
+            }
+          })
+        }
+      }),
     []
   )
 
@@ -1118,6 +1138,16 @@ export default function Kanvas(): JSX.Element {
       if (Number.isFinite(id)) void tambahNode(id, 'chat')
       return
     }
+    // Klik 2× nama chat: ganti nama di kartu (T-098).
+    const namaChat = t.closest<HTMLElement>('.kan-node.kan-chat')
+    if (namaChat && t.closest('.kan-nama')) {
+      const id = Number(namaChat.dataset.nodeId)
+      if (Number.isFinite(id)) {
+        setTerpilihId(id)
+        setEdit({ id, baru: false })
+      }
+      return
+    }
     if (t.closest('.kan-node, .kan-edit, .kan-petunjuk')) return
     const r = elLayar.current?.getBoundingClientRect()
     if (!r) return
@@ -1403,6 +1433,8 @@ export default function Kanvas(): JSX.Element {
             folderKerja={folderKerjaChat}
             pemakaian={pemakaian?.perNode[nodeChat.id] ?? null}
             onTutup={tutupChat}
+            fokusAwal={chatBaruId === nodeChat.id}
+            onGantiNama={() => setEdit({ id: nodeChat.id, baru: false })}
           />
         ) : (
           panel &&

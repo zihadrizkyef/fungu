@@ -8,7 +8,9 @@ import type {
   ProviderTampil,
   Sesi
 } from '@shared/tipe'
+import { namaMasihBawaan } from '@shared/konstanta'
 import { formatToken, formatUsd } from '../kanvas/pemakaian'
+import { useJudulMasuk } from '../kanvas/judul-masuk'
 import { Gelembung } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
 import { PilihChip } from './PilihChip'
@@ -45,6 +47,10 @@ interface Props {
   /** Biaya dan token chat ini (T-051); null bila belum ada pemakaian. */
   pemakaian: PemakaianNode | null
   onTutup: () => void
+  /** Chat baru dari kanvas: kursor langsung di kotak pesan, tanpa ditanya nama dulu (T-098). */
+  fokusAwal?: boolean
+  /** Klik 2× nama di kepala panel: ganti nama lewat isian di kartu kanvas. */
+  onGantiNama?: () => void
 }
 
 const LABEL_STATUS: Record<Sesi['status'], string> = {
@@ -65,7 +71,17 @@ function bacaLebarTersimpan(): string | null {
 }
 
 /** Panel chat satu node: riwayat pesan, cara mikir, kartu tool, diff, dan teks bertahap. */
-export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Props): JSX.Element {
+export function PanelChat({
+  node,
+  jalur,
+  folderKerja,
+  pemakaian,
+  onTutup,
+  fokusAwal = false,
+  onGantiNama
+}: Props): JSX.Element {
+  const namaBawaan = namaMasihBawaan(node.nama)
+  const judulMasuk = useJudulMasuk(node.nama)
   const [events, setEvents] = useState<EventChat[]>([])
   const [delta, setDelta] = useState<ItemChat[]>([])
   const [sesi, setSesi] = useState<Sesi | null>(null)
@@ -397,7 +413,18 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
       <header className="chat-kepala">
         <div className="chat-kepala-atas">
           <span>💬</span>
-          <b>{node.nama}</b>
+          <b
+            key={judulMasuk ? `j-${node.nama}` : undefined}
+            className={`${namaBawaan ? 'bawaan' : ''}${judulMasuk ? ' judul-masuk' : ''}`}
+            title={
+              namaBawaan
+                ? 'Judul dibuat Claude setelah jawaban pertama. Klik 2× untuk ganti nama'
+                : 'Klik 2× untuk ganti nama'
+            }
+            onDoubleClick={onGantiNama}
+          >
+            {node.nama}
+          </b>
           {sesi && (
             <span className={`chat-pil chat-pil-${sesi.status}`}>{LABEL_STATUS[sesi.status]}</span>
           )}
@@ -540,6 +567,7 @@ export function PanelChat({ node, jalur, folderKerja, pemakaian, onTutup }: Prop
           <textarea
             className="chat-kotak"
             placeholder="Tulis pesan ..."
+            autoFocus={fokusAwal}
             value={teks}
             rows={2}
             onChange={(e) => setTeks(e.target.value)}
