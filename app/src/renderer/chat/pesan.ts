@@ -33,6 +33,8 @@ export type ItemChat =
       baris: BarisDiff[]
       ditambah: number
       dibuang: number
+      /** Usulan agent: 'jalan' = belum diterapkan (menunggu izin/hasil), 'ok' = berkas sudah berubah (T-101). */
+      keadaan: 'jalan' | 'ok' | 'gagal'
     }
   | { jenis: 'galat'; id: string; teks: string }
   | {
@@ -270,7 +272,7 @@ export function uraiEvent(e: EventChat): ItemChat[] {
         keadaan: 'jalan'
       })
       const diff = diffDariTool(nama, masukan)
-      if (diff) hasil.push({ jenis: 'diff', id: `${kunci}d`, ...diff })
+      if (diff) hasil.push({ jenis: 'diff', id: `${kunci}d`, ...diff, keadaan: 'jalan' })
     }
   })
 
@@ -350,6 +352,11 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
           keluaran.length > BATAS_KELUARAN ? `${keluaran.slice(0, BATAS_KELUARAN)}\n…` : keluaran,
         gambar: gambarDariHasilAlat(b.content),
         keadaan: b.is_error === true ? 'gagal' : 'ok'
+      }
+      // Diff-nya baru dianggap terapan setelah hasil alat datang (bukan saat usulan muncul).
+      const sesudah = hasil[posisi + 1]
+      if (sesudah && sesudah.jenis === 'diff' && sesudah.id === `${kartu.id}d`) {
+        hasil[posisi + 1] = { ...sesudah, keadaan: b.is_error === true ? 'gagal' : 'ok' }
       }
     }
 

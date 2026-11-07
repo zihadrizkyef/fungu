@@ -73,4 +73,20 @@ describe.skipIf(!jalan)('AdapterClaude dengan CLI asli: izin Write', () => {
     expect(jenis).toContain('izin_jawab')
     expect(existsSync(join(folder, 'tes.txt'))).toBe(false)
   }, 120_000)
+  it('dua Write paralel: hanya satu kartu pada satu waktu dan tidak ada berkas sebelum dijawab (T-101)', async () => {
+    const adapter = new AdapterClaude({ nodeId: node, folderKerja: folder, model: 'haiku' })
+    adapter.kirimPesan(
+      'Buat DUA file sekaligus dalam satu pesan (dua panggilan Write paralel): a.txt berisi A dan b.txt berisi B. Jangan lakukan hal lain.'
+    )
+    const batas = Date.now() + 90_000
+    while (permintaanMenunggu(node).length === 0 && Date.now() < batas) {
+      await new Promise((r) => setTimeout(r, 200))
+    }
+    // Beri waktu: kalau CLI mau menjalankan yang kedua tanpa bertanya, di sini kelihatan.
+    await new Promise((r) => setTimeout(r, 8_000))
+    expect(permintaanMenunggu(node)).toHaveLength(1)
+    expect(existsSync(join(folder, 'a.txt'))).toBe(false)
+    expect(existsSync(join(folder, 'b.txt'))).toBe(false)
+    await adapter.hentikan()
+  }, 120_000)
 })

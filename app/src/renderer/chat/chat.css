@@ -1010,6 +1010,17 @@
   font-size: 11.5px;
 }
 
+/* Usulan yang belum dijalankan (menunggu izin) tampil redup supaya tidak dikira sudah berubah (T-101). */
+.chat-diff-jalan .chat-diff-angka,
+.chat-diff-gagal .chat-diff-angka {
+  opacity: 0.5;
+}
+.chat-diff-catatan {
+  font-size: 11px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
 .chat-diff-isi {
   font: 12px/1.5 var(--font-mono);
   background: var(--bg);

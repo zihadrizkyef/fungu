@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-07 · S-2026-11-07-claude-izinpilihan
+**Task:** T-101 (done), T-102 (doing, menunggu persetujuan mockup)
+**Yang dikerjakan:** laporan "agent mengedit padahal kartu izin belum diklik" (chat #3) ternyata salah baca tampilan, bukan alat yang lolos. Bukti: disk tidak berubah saat kartu terbuka; CLI asli memproses Write/Edit paralel satu per satu dan hanya bertanya untuk yang terdepan. Aturan allow user (~/.claude/settings.json) tidak ada hubungannya. Perbaikan: item diff di `renderer/chat/pesan.ts` punya `keadaan`, `Gelembung.tsx` + `chat.css` menampilkannya redup dengan label "belum diterapkan" sampai `tool_result` datang. Tes baru di `tests/chat/pesan.test.ts` dan uji CLI asli di `tests/agent/claude/izin-asli.test.ts`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** T-102 (pilihan izin seperti Claude CLI): mockup di `design/acuan/`, harus disetujui user sebelum kode.
+**Catatan untuk sesi berikutnya:** perbaikan T-101 belum terpasang di Fungu user (butuh `npm run pasang`, jangan saat ada chat jalan). Karena Edit paralel bertanya satu per satu, user melihat kartu muncul bergantian.
+
+---
+
 ## 2026-11-07 · S-2026-11-07-claude-pasangcoba
 **Task:** T-097, T-099 (uji nyata + dua perbaikan kecil; keduanya tetap done)
 **Yang dikerjakan:** `npm run pasang` (installer `app/release/Fungu-Setup-0.1.0.exe`) lalu dipasang diam-diam (`/S`) ke `%LOCALAPPDATA%\Programs\fungu` setelah Fungu yang berjalan ditutup (tak ada chat yang sedang jalan). Diuji dengan instance terpisah (`--user-data-dir` sementara + `--remote-debugging-port`, skrip CDP di scratchpad): chat dibuat lewat API, kartu dan tombol diklik lewat DOM, layar ditangkap. Hasil: kartu izin Write muncul (status `butuh_kamu`, chip `#id` tampil), Boleh → `halo.txt` berisi `halo`, Jangan dulu → `tidak.txt` tidak dibuat; log berisi `Fungu 0.1.0 mulai (terpasang)`. Diubah: `main/log/pasang.ts` (`gagalMuatPerluDicatat`: ERR_ABORTED -3 bukan galat), `renderer/chat/chat.css` (path panjang di kartu izin turun baris), `tests/log/log.test.ts`.

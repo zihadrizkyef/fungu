@@ -75,6 +75,33 @@ describe('uraiEvent', () => {
     expect(diff).toMatchObject({ berkas: 'src/a.ts', ditambah: 1, dibuang: 1 })
   })
 
+  it('diff Edit belum dianggap terapan sebelum hasil alat datang (T-101)', () => {
+    const edit = (id: string): EventChat =>
+      ev(
+        1,
+        'tool_use',
+        asisten({
+          type: 'tool_use',
+          id,
+          name: 'Edit',
+          input: { file_path: 'src/a.ts', old_string: 'satu', new_string: 'dua' }
+        })
+      )
+    const hasilAlat = (id: string, galat: boolean): EventChat =>
+      ev(2, 'tool_result', {
+        type: 'user',
+        message: {
+          role: 'user',
+          content: [{ type: 'tool_result', tool_use_id: id, content: 'x', is_error: galat }]
+        }
+      })
+    const keadaanDiff = (daftar: EventChat[]): unknown =>
+      (susunPesan(daftar).find((i) => i.jenis === 'diff') as { keadaan: string }).keadaan
+    expect(keadaanDiff([edit('t1')])).toBe('jalan')
+    expect(keadaanDiff([edit('t1'), hasilAlat('t1', false)])).toBe('ok')
+    expect(keadaanDiff([edit('t1'), hasilAlat('t1', true)])).toBe('gagal')
+  })
+
   it('event rusak atau bukan objek diabaikan', () => {
     expect(uraiEvent({ ...ev(6, 'teks', {}), isi: 'bukan json' })).toEqual([])
   })

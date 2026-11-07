@@ -13,13 +13,15 @@ const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
 
 function KartuDiff({ item }: { item: Extract<ItemChat, { jenis: 'diff' }> }): JSX.Element {
   return (
-    <details className="chat-lipat chat-diff">
+    <details className={`chat-lipat chat-diff chat-diff-${item.keadaan}`}>
       <summary>
         <span className="chat-diff-angka">
           <b className="chat-tambah">+{item.ditambah}</b>{' '}
           <b className="chat-buang">−{item.dibuang}</b>
         </span>
         <span className="chat-lipat-label">📝 {item.berkas}</span>
+        {item.keadaan === 'jalan' && <span className="chat-diff-catatan">belum diterapkan</span>}
+        {item.keadaan === 'gagal' && <span className="chat-diff-catatan">tidak jadi</span>}
       </summary>
       <div className="chat-diff-isi">
         {item.baris.map((b, i) => (
