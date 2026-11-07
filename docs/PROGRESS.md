@@ -5,13 +5,6 @@ Ini catatan serah-terima antar sesi. **Entri terbaru selalu di paling atas.** Di
 Format tiap entri:
 
 ```
-## 2026-11-08 · S-2026-11-08-claude-izinpilihan-menu
-**Task:** lanjutan T-102 (selesai)
-**Yang dikerjakan:** daftar mode izin disamakan dengan menu Claude (Auto, Manual, Accept edits, Plan, Bypass); izin-claude.ts, adapter.ts, mode-izin.ts, tes.
-**Keputusan baru:** K-49 diperbarui (mode Bypass kini ada).
-**Belum selesai / lanjut dari:** –
-**Catatan untuk sesi berikutnya:** mode Auto bergantung pada ketersediaan di CLI user; Bypass tanpa tanya sama sekali.
-
 ## <tanggal> · S-<tanggal>-<agent>-<topik>
 **Task:** T-xxx, T-yyy (status akhirnya)
 **Yang dikerjakan:** poin singkat, sebutkan file yang berubah
@@ -21,6 +14,13 @@ Format tiap entri:
 ```
 
 ---
+
+## 2026-11-08 · S-2026-11-08-claude-izinpilihan-menu
+**Task:** lanjutan T-102 (selesai)
+**Yang dikerjakan:** daftar mode izin disamakan dengan menu Claude (Auto, Manual, Accept edits, Plan, Bypass); izin-claude.ts, adapter.ts, mode-izin.ts, tes.
+**Keputusan baru:** K-49 diperbarui (mode Bypass kini ada).
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** mode Auto bergantung pada ketersediaan di CLI user; Bypass tanpa tanya sama sekali.
 
 ## 2026-11-07 · S-2026-11-07-claude-izinpilihan
 **Task:** T-101 (done), T-102 (done)
