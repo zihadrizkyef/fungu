@@ -426,7 +426,6 @@ export function PanelChat({
       />
       <header className="chat-kepala">
         <div className="chat-kepala-atas">
-          <span>💬</span>
           <b
             key={judulMasuk ? `j-${node.nama}` : undefined}
             className={`${namaBawaan ? 'bawaan' : ''}${judulMasuk ? ' judul-masuk' : ''}`}
@@ -610,10 +609,9 @@ export function PanelChat({
                 }
                 onClick={() => void pilihFolder()}
               >
-                📁 {folderTampil === null ? 'Atur folder' : namaFolder(folderTampil)}
+                {folderTampil === null ? 'Atur folder' : namaFolder(folderTampil)}
               </button>
               <PilihChip
-                ikon="🤖"
                 judul="Sumber AI untuk chat ini"
                 label={providerSekarang?.nama ?? 'Belum ada sumber AI'}
                 nilai={sumber.provider_id === null ? '' : String(sumber.provider_id)}
@@ -643,7 +641,6 @@ export function PanelChat({
               {(providerSekarang?.jenis === 'cli_claude' ||
                 providerSekarang?.jenis === 'cli_claude_custom') && (
                 <PilihChip
-                  ikon={MODE_IZIN[modeIzin].ikon}
                   judul="Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah"
                   label={MODE_IZIN[modeIzin].nama}
                   nilai={modeIzin}
@@ -653,7 +650,6 @@ export function PanelChat({
               )}
               {effortPilihan.length > 0 && (
                 <PilihChip
-                  ikon="🧠"
                   judul="Effort: seberapa dalam agent berpikir"
                   label={sumber.effort === null ? 'Pilih effort' : labelEffort(sumber.effort)}
                   nilai={sumber.effort ?? ''}
@@ -697,7 +693,7 @@ export function PanelChat({
             </div>
           </div>
         </div>
-        {galatKirim && <p className="chat-galat chat-galat-kirim">⚠️ {galatKirim}</p>}
+        {galatKirim && <p className="chat-galat chat-galat-kirim">{galatKirim}</p>}
         <p className="chat-hint">
           {!jalan ? (
             <>

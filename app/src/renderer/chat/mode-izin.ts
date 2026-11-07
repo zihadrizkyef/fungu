@@ -10,12 +10,12 @@ export const DAFTAR_MODE_IZIN: readonly ModeIzin[] = [
   'bypass'
 ]
 
-export const MODE_IZIN: Record<ModeIzin, { ikon: string; nama: string }> = {
-  auto: { ikon: '✨', nama: 'Auto' },
-  tanya_dulu: { ikon: '🙋', nama: 'Manual' },
-  terima_edit: { ikon: '✏️', nama: 'Accept edits' },
-  rencana: { ikon: '🗺️', nama: 'Plan' },
-  bypass: { ikon: '⚡', nama: 'Bypass permissions' }
+export const MODE_IZIN: Record<ModeIzin, { nama: string }> = {
+  auto: { nama: 'Auto' },
+  tanya_dulu: { nama: 'Manual' },
+  terima_edit: { nama: 'Accept edits' },
+  rencana: { nama: 'Plan' },
+  bypass: { nama: 'Bypass permissions' }
 }
 
 /** Nilai tak dikenal (mis. data lama) dianggap "Tanya dulu", sama seperti yang dilakukan main. */

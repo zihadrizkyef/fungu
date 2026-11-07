@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-zcode-ikon-komposer
+**Task:** T-105 (done)
+**Yang dikerjakan:** user menilai chip komposer "terlalu banyak ikon". Audit `claude-design` menunjukkan masalahnya bukan jumlah, tapi tiga bahasa ikon bercampur (emoji berwarna, glyph teks, SVG asli). Sesuai pilihan user ("buang semua ikon chip"): `PilihChip.tsx` kehilangan prop `ikon`; `PanelChat.tsx` tidak lagi memasang `🤖` / `🧠` / ikon mode izin, dan membuang `💬` (kepala panel), `📁` (chip folder), `⚠️` (galat kirim); `mode-izin.ts` tidak lagi menyimpan `ikon`; `tests/chat/mode-izin.test.ts` disesuaikan. Mockup `design/acuan/Fungu Komposer Antrean.html` diperbarui lebih dulu, diperiksa lewat Chrome headless (terang, konsol bersih).
+**Keputusan baru:** K-50
+**Belum selesai / lanjut dari:** tema gelap mockup belum ditangkap (Chrome headless selalu terang tanpa klik tombol tema); perubahan hanya membuang emoji, warna chip tidak berubah. Emoji di gelembung percakapan (`Gelembung`, `TautanBerkas`, `Markdown`) sengaja dibiarkan.
+**Catatan untuk sesi berikutnya:** `npm test` di sesi ini gagal 1: `tests/db/migrasi.test.ts` ("expected 9 to be 8") karena sesi `S-2026-11-08-zcode-lampiran-izin` menambah migrasi v9 `mode_izin` di `src/main/db/` yang belum di-commit dan test-nya belum diperbarui. Bukan dari T-105; jangan ikut di-commit dari sesi ini.
+
+---
+
 ## 2026-11-08 · S-2026-11-07-claude-kamerapanel
 **Task:** T-100 (done)
 **Yang dikerjakan:** kamera kanvas ikut bergeser saat panel chat dibuka, ditutup, atau ditarik lebarnya. `kanvas/gestur.ts` (`sesuaikanUkuran`, murni), `kanvas/Kanvas.tsx` (`ResizeObserver` pada `elLayar`), test di `tests/kanvas/gestur.test.ts`.

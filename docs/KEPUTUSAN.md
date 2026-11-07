@@ -435,3 +435,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Diperbarui (user minta ikut menu Claude):** daftar jadi Auto (`auto`), Manual (`tanya_dulu`, `default`), Accept edits, Plan, Bypass permissions (`bypass`, `bypassPermissions`), urutan dan nama sama dengan Claude. Keenam nilai CLI dicoba langsung dan diterima saat proses hidup. Argumen `--allow-dangerously-skip-permissions` selalu dipasang agar Bypass bisa dipilih di tengah sesi (hanya menyediakan pilihan, tidak mengaktifkannya). Bawaan chat baru tetap Manual.
 - Pilihan hanya berlaku untuk chat itu; chat baru mulai dari "Tanya dulu".
 **Alasan:** memakai mekanisme resmi CLI (tanpa aturan buatan Fungu), tidak ada izin yang bocor ke luar chat, dan user tidak ditanya terus untuk edit beruntun.
+
+## K-50 · Chip komposer dan kepala panel tanpa emoji (T-105)
+
+**Berlaku.** Mockup `design/acuan/Fungu Komposer Antrean.html` diperbarui, user memilih "buang semua ikon chip".
+- Chip di bawah kotak pesan (folder, sumber AI, model, mode izin, effort) hanya berisi **teks + `▾`**. Tidak ada emoji maupun ikon di depan label. Nama pilihan tetap nama tegas (K-49/T-074), dan tooltip + daftar pilihannya yang menjelaskan arti.
+- Emoji dekoratif di kepala panel dibuang: `💬` di depan judul chat dan `📁` di chip folder. `⚠️` di galat kirim juga dibuang; `.chat-galat` sudah memberi warna peringatan.
+- Glyph yang **tetap** hanya yang punya tugas: `✕` tutup, `▾` panah daftar, `✓` tanda pilihan aktif, `↑` kirim, `■` hentikan. Ikon SVG asli tetap dipakai di chip `#ID` (salin ID) dan aksi gambar.
+- Emoji di **gelembung percakapan** (`📝`, `🔧`, `🙋`, `💭`, `📄`, `🖼` di `Gelembung.tsx`, `TautanBerkas.tsx`, `Markdown.tsx`) tidak disentuh: di percakapan panjang emoji itu penanda jenis baris, bukan dekorasi. Kandidat task lanjutan bila user ingin disamakan.
+- Penanda ikon node di breadcrumb (`jalur`) tetap dari `node.ikon` (K-43), bukan bagian komposer.
+**Alasan:** di satu kotak 60 px ada tiga bahasa ikon bercampur — emoji berwarna (4 macam warna), glyph teks, dan SVG asli — sehingga baris komposer terbaca ramai tanpa menambah arti. Mengikuti audit `claude-design`: emoji/ikon yang tidak memperbaiki scanning dihapus, hierarki dibawa oleh teks dan jarak. Teks juga lebih ringan: lima chip tanpa emoji lebih sering muat satu baris di panel 440 px.

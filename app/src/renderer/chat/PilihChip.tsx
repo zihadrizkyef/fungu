@@ -7,8 +7,6 @@ export interface OpsiPilih {
 }
 
 interface Props {
-  /** Emoji kecil di depan chip, mis. 🤖 atau 🧠. */
-  ikon?: string
   /** Tooltip chip. */
   judul: string
   /** Nama pilihan yang sedang aktif — selalu nama tegas, bukan "bawaan" (T-074). */
@@ -21,8 +19,11 @@ interface Props {
 /**
  * Chip yang membuka daftar pilihan kecil di atasnya. Menggantikan `<select>` bawaan
  * Windows yang daftarnya tidak ikut tema (T-074).
+ *
+ * Tanpa ikon di depan label (T-105): nama pilihan sudah tegas (T-074), dan emoji berwarna
+ * per chip membuat baris komposer ramai tanpa menambah arti.
  */
-export function PilihChip({ ikon, judul, label, opsi, nilai, onPilih }: Props): JSX.Element {
+export function PilihChip({ judul, label, opsi, nilai, onPilih }: Props): JSX.Element {
   const [buka, setBuka] = useState(false)
   /** Daftar dibuka rapat ke kanan bila chip sudah mepet tepi jendela. */
   const [rapatKanan, setRapatKanan] = useState(false)
@@ -67,7 +68,6 @@ export function PilihChip({ ikon, judul, label, opsi, nilai, onPilih }: Props): 
         aria-expanded={buka}
         onClick={alihkan}
       >
-        {ikon !== undefined && <span className="chat-pilih-ikon">{ikon}</span>}
         <span className="chat-pilih-label">{label}</span>
         <span className="chat-pilih-panah">▾</span>
       </button>

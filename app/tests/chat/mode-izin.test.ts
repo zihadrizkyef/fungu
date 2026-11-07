@@ -11,7 +11,7 @@ describe('bacaModeIzin', () => {
     expect(bacaModeIzin(null)).toBe('tanya_dulu')
   })
 
-  it('tiap mode punya nama dan ikon', () => {
+  it('tiap mode punya nama yang enak dibaca', () => {
     for (const m of DAFTAR_MODE_IZIN) expect(MODE_IZIN[m].nama).not.toBe('')
   })
 })
