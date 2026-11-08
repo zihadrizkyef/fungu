@@ -50,8 +50,8 @@ const api: ApiFungu = {
   },
 
   izin: {
-    jawab: (id: string, boleh: boolean, terus?: boolean) =>
-      ipcRenderer.invoke(KANAL.izinJawab, id, boleh, terus === true)
+    jawab: (id: string, boleh: boolean, terus?: boolean, jawaban?: Record<string, string>) =>
+      ipcRenderer.invoke(KANAL.izinJawab, id, boleh, terus === true, jawaban)
   },
 
   folder: {

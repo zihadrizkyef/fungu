@@ -26,7 +26,6 @@ import { KartuNode, type KelolaKartu } from './KartuNode'
 import { KotakPilih, type AksiPilih } from './KotakPilih'
 import { MenuNode, type AksiMenu } from './MenuNode'
 import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
-import { judulBaruDatang } from './judul-masuk'
 import {
   hitungIsiChat,
   idTurunan,
@@ -468,27 +467,34 @@ export default function Kanvas(): JSX.Element {
     }
   }, [])
 
+  /** Status kartu ikut berubah: tiap event utuh dari agent, baca ulang daftar sesi (ditahan sebentar). */
+  useEffect(() => {
+    let batal = false
+    let tunggu: ReturnType<typeof setTimeout> | undefined
+    const berhenti = window.fungu.event.dengarkan((e) => {
+      if (e.id === null) return
+      clearTimeout(tunggu)
+      tunggu = setTimeout(() => {
+        window.fungu.sesi
+          .daftar()
+          .then((sesi) => !batal && setSesiSemua(sesi))
+          .catch((err) => console.error('Gagal memuat status chat', err))
+      }, 300)
+    })
+    return () => {
+      batal = true
+      clearTimeout(tunggu)
+      berhenti()
+    }
+  }, [])
+
   /** Judul chat otomatis dari main (T-094): hanya nama yang diambil, kolom lain tetap milik renderer. */
   useEffect(
     () =>
       window.fungu.node.dengarkanBerubah((baru) => {
-        const sebelum = semuaRef.current.find((n) => n.id === baru.id)
         setNodeSemua(
           (lama) => lama && lama.map((n) => (n.id === baru.id ? { ...n, nama: baru.nama } : n))
         )
-        // Kabari judul baru dan beri jalan pintas menggantinya (T-098).
-        if (sebelum?.jenis === 'chat' && judulBaruDatang(sebelum.nama, baru.nama)) {
-          setToast({
-            teks: `Judul dari Claude: ${baru.nama}`,
-            aksi: {
-              label: 'Ganti nama',
-              jalankan: () => {
-                setTerpilihId(baru.id)
-                setEdit({ id: baru.id, baru: false })
-              }
-            }
-          })
-        }
       }),
     []
   )

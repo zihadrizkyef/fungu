@@ -1,5 +1,5 @@
-import type { JSX } from 'react'
-import type { BarisDiff, ItemChat } from './pesan'
+import { useState, type JSX } from 'react'
+import type { BarisDiff, ItemChat, PertanyaanTampil } from './pesan'
 import { ID_HIDUP } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
 import { GambarHasilAlat, IsiMarkdown } from './Markdown'
@@ -64,6 +64,98 @@ function KartuTool({
   )
 }
 
+/** Kartu pertanyaan dari agent (`AskUserQuestion`): pilih jawaban, lalu kirim ke CLI. */
+function KartuPertanyaan({
+  item,
+  pertanyaan
+}: {
+  item: Extract<ItemChat, { jenis: 'izin' }>
+  pertanyaan: PertanyaanTampil[]
+}): JSX.Element {
+  // Pilihan sementara per pertanyaan (teks pertanyaan → label yang dicentang).
+  const [dipilih, setDipilih] = useState<Record<string, string[]>>({})
+  const [galat, setGalat] = useState<string | null>(null)
+  const putus = item.jawab !== null
+  const lengkap = pertanyaan.every((q) => (dipilih[q.pertanyaan]?.length ?? 0) > 0)
+
+  const pilih = (q: PertanyaanTampil, label: string): void => {
+    setDipilih((lama) => {
+      const kini = lama[q.pertanyaan] ?? []
+      const baru = !q.banyak
+        ? [label]
+        : kini.includes(label)
+          ? kini.filter((l) => l !== label)
+          : [...kini, label]
+      return { ...lama, [q.pertanyaan]: baru }
+    })
+  }
+
+  const kirim = (boleh: boolean): void => {
+    const jawaban = boleh
+      ? Object.fromEntries(
+          pertanyaan.map((q) => [q.pertanyaan, (dipilih[q.pertanyaan] ?? []).join(', ')])
+        )
+      : undefined
+    window.fungu.izin.jawab(item.kode, boleh, false, jawaban).catch((err: unknown) => {
+      setGalat(err instanceof Error ? err.message : String(err))
+    })
+  }
+
+  return (
+    <div className={`chat-izin chat-tanya${putus ? ' sudah' : ''}`}>
+      {pertanyaan.map((q) => {
+        const terpilih = putus
+          ? (item.jawaban?.[q.pertanyaan]?.split(', ') ?? [])
+          : (dipilih[q.pertanyaan] ?? [])
+        return (
+          <div key={q.pertanyaan} className="chat-tanya-satu">
+            <div className="chat-izin-atas">
+              <span>🙋</span>
+              {q.judul !== '' && <small className="chat-tanya-judul">{q.judul}</small>}
+              <b>{q.pertanyaan}</b>
+            </div>
+            <div className="chat-izin-opsi">
+              {q.pilihan.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  className={`chat-izin-terus${terpilih.includes(p.label) ? ' dipilih' : ''}`}
+                  disabled={putus}
+                  aria-pressed={terpilih.includes(p.label)}
+                  onClick={() => pilih(q, p.label)}
+                >
+                  {p.label}
+                  {p.keterangan !== '' && <small>{p.keterangan}</small>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+      {putus ? (
+        <div className="chat-izin-jawab">
+          {item.jawab === 'jangan' ? '✕ Dilewati' : '✓ Sudah dijawab'}
+        </div>
+      ) : (
+        <div className="chat-izin-opsi">
+          <button
+            type="button"
+            className="chat-izin-boleh"
+            disabled={!lengkap}
+            onClick={() => kirim(true)}
+          >
+            Kirim jawaban
+          </button>
+          <button type="button" className="chat-izin-jangan" onClick={() => kirim(false)}>
+            Lewati
+          </button>
+        </div>
+      )}
+      {galat !== null && <div className="chat-izin-jawab">{galat}</div>}
+    </div>
+  )
+}
+
 function KartuIzin({
   item,
   onJawab
@@ -72,6 +164,7 @@ function KartuIzin({
   onJawab: (kode: string, boleh: boolean, terus?: boolean) => void
 }): JSX.Element {
   const putus = item.jawab !== null
+  if (item.pertanyaan !== null) return <KartuPertanyaan item={item} pertanyaan={item.pertanyaan} />
   return (
     <div className={`chat-izin${putus ? ' sudah' : ''}`}>
       <div className="chat-izin-atas">

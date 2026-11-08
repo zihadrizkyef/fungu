@@ -95,6 +95,7 @@
         resize: none; padding: 10px 12px 4px; outline: none; }
       .bawah { display: flex; align-items: center; gap: 6px; padding: 4px 8px 8px 10px; }
       .chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+      .jarak { width: 14px; flex: none; }
       .chip { padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px; color: var(--soft); }
       .tombol { flex: none; display: flex; align-items: center; gap: 6px; }
       .bulat { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800;
@@ -147,8 +148,8 @@
           <textarea id="teks" rows="2" placeholder="Tulis pesan ..."></textarea>
           <div class="bawah">
             <div class="chips">
-              <span class="chip">fungu</span><span class="chip">Claude ▾</span>
-              <span class="chip">Sonnet 5.5 ▾</span><span class="chip">Manual ▾</span><span class="chip">High ▾</span>
+              <span class="chip">fungu</span><span class="chip">Manual ▾</span><span class="jarak"></span>
+              <span class="chip">Claude ▾</span><span class="chip">Sonnet 5.5 ▾</span><span class="chip">High ▾</span>
             </div>
             <div class="tombol">
               <button class="sisipkan" id="sisipkan" hidden title="Masuk ke giliran yang sedang jalan (Ctrl+Enter)">⤵ Sisipkan</button>

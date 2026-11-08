@@ -5,6 +5,8 @@
  * setiap alat yang butuh izin (Write/Edit/Bash) ditolak otomatis dan tidak pernah sampai ke UI.
  */
 
+import type { PertanyaanAgent } from '../izin'
+
 type Objek = Record<string, unknown>
 
 const adalahObjek = (v: unknown): v is Objek =>
@@ -155,13 +157,41 @@ export function ringkasIzinClaude(alat: string, masukan: Objek): string {
         ? `Menjalankan: ${baris.length > 120 ? `${baris.slice(0, 120)}…` : baris}`
         : 'Menjalankan perintah'
     }
+    case 'AskUserQuestion':
+      return 'Agent bertanya'
     default:
       return `Memakai alat ${alat}`
   }
 }
 
+/**
+ * Baca `input.questions` dari alat `AskUserQuestion` jadi pertanyaan berpilihan.
+ * `null` bila bentuknya tak dikenal (kartu jatuh kembali ke Boleh / Jangan dulu).
+ */
+export function pertanyaanDariMasukan(alat: string, masukan: Objek): PertanyaanAgent[] | null {
+  if (alat !== 'AskUserQuestion' || !Array.isArray(masukan.questions)) return null
+  const hasil: PertanyaanAgent[] = []
+  for (const q of masukan.questions) {
+    const teksTanya = adalahObjek(q) ? teks(q.question) : null
+    if (!adalahObjek(q) || teksTanya === null || !Array.isArray(q.options)) continue
+    const pilihan = q.options.filter(adalahObjek).flatMap((o) => {
+      const label = teks(o.label)
+      return label === null ? [] : [{ label, keterangan: teks(o.description) ?? '' }]
+    })
+    if (pilihan.length === 0) continue
+    hasil.push({
+      pertanyaan: teksTanya,
+      judul: teks(q.header) ?? '',
+      banyak: q.multiSelect === true,
+      pilihan
+    })
+  }
+  return hasil.length > 0 ? hasil : null
+}
+
 /** Isi lengkap untuk kartu izin (perintah shell, isi berkas, atau potongan yang diganti). */
 export function detailIzinClaude(alat: string, masukan: Objek): string | null {
+  if (pertanyaanDariMasukan(alat, masukan) !== null) return null
   if (alat === 'Bash' || alat === 'PowerShell') return teks(masukan.command)
   if (alat === 'Write') return teks(masukan.content)
   if (alat === 'Edit') {

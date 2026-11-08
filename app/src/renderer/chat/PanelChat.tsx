@@ -743,6 +743,22 @@ export function PanelChat({
               >
                 {folderTampil === null ? 'Belum ada folder' : namaFolder(folderTampil)}
               </span>
+              {(providerSekarang?.jenis === 'cli_claude' ||
+                providerSekarang?.jenis === 'cli_claude_custom') && (
+                <PilihChip
+                  judul={
+                    modeDariGrup
+                      ? 'Mode izin chat ini, diwarisi dari grup. Pilihan di sini jadi bawaan chat baru di grup itu.'
+                      : 'Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah. Pilihan ini jadi bawaan chat baru di grup ini.'
+                  }
+                  label={MODE_IZIN[modeIzin].nama}
+                  nilai={modeIzin}
+                  opsi={DAFTAR_MODE_IZIN.map((m) => ({ nilai: m, label: MODE_IZIN[m].nama }))}
+                  onPilih={(m) => void gantiModeIzin(m as ModeIzin)}
+                />
+              )}
+              {/* Jarak lebih lebar: memisahkan kelompok "aturan kerja" dari kelompok "sumber AI". */}
+              <span className="chat-chip-jarak" aria-hidden="true" />
               <PilihChip
                 judul="Sumber AI untuk chat ini"
                 label={providerSekarang?.nama ?? 'Belum ada sumber AI'}
@@ -768,20 +784,6 @@ export function PanelChat({
                         effortBawaan(providerSekarang, model, modelClaude)
                     }))
                   }
-                />
-              )}
-              {(providerSekarang?.jenis === 'cli_claude' ||
-                providerSekarang?.jenis === 'cli_claude_custom') && (
-                <PilihChip
-                  judul={
-                    modeDariGrup
-                      ? 'Mode izin chat ini, diwarisi dari grup. Pilihan di sini jadi bawaan chat baru di grup itu.'
-                      : 'Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah. Pilihan ini jadi bawaan chat baru di grup ini.'
-                  }
-                  label={MODE_IZIN[modeIzin].nama}
-                  nilai={modeIzin}
-                  opsi={DAFTAR_MODE_IZIN.map((m) => ({ nilai: m, label: MODE_IZIN[m].nama }))}
-                  onPilih={(m) => void gantiModeIzin(m as ModeIzin)}
                 />
               )}
               {effortPilihan.length > 0 && (

@@ -17,6 +17,7 @@ import {
   barisJawabIzin,
   bacaPesanKontrol,
   detailIzinClaude,
+  pertanyaanDariMasukan,
   ringkasIzinClaude,
   type PermintaanIzinClaude,
   type PesanKontrol
@@ -332,14 +333,17 @@ export class AdapterClaude {
       alat: p.alat,
       ringkas: ringkasIzinClaude(p.alat, p.masukan),
       detail: detailIzinClaude(p.alat, p.masukan),
-      pilihan: p.saran ? { label: p.saran.label, keterangan: p.saran.keterangan } : null
+      pilihan: p.saran ? { label: p.saran.label, keterangan: p.saran.keterangan } : null,
+      pertanyaan: pertanyaanDariMasukan(p.alat, p.masukan)
     })
     if (this.dibatalkanCli.delete(p.requestId)) return
     const boleh = jawaban.boleh && !this.dihentikan
+    // Jawaban pertanyaan kembali ke CLI lewat `updatedInput.answers` (bentuk yang sama dengan SDK).
+    const masukan = jawaban.jawaban ? { ...p.masukan, answers: jawaban.jawaban } : p.masukan
     // "Jangan tanya lagi": saran CLI dikirim balik; kalau mengganti mode, chat ikut mengingatnya.
     const saran = boleh && jawaban.terus ? p.saran : null
     if (saran?.modeSesi) ubahSesi(this.opsi.nodeId, { mode_izin: saran.modeSesi })
-    this.tulisKontrol(barisJawabIzin(p.requestId, boleh, p.masukan, saran?.permisi))
+    this.tulisKontrol(barisJawabIzin(p.requestId, boleh, masukan, saran?.permisi))
   }
 
   /** Ganti mode izin proses yang sedang hidup (chip mode di panel chat). */

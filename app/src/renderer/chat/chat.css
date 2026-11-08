@@ -1303,6 +1303,12 @@
   gap: 5px;
 }
 
+/* Pemisah kosong antara chip aturan kerja (folder, izin) dan chip sumber AI. */
+.chat-chip-jarak {
+  width: 14px;
+  flex: none;
+}
+
 .chat-chip {
   padding: 3px 9px;
   border: 1px solid var(--line);
@@ -1775,6 +1781,39 @@
 
 .chat-izin-opsi .chat-izin-jangan {
   color: var(--soft);
+}
+
+/* Kartu pertanyaan agent (AskUserQuestion): pilihan yang dicentang diberi aksen. */
+.chat-tanya-satu + .chat-tanya-satu {
+  margin-top: 12px;
+}
+
+.chat-tanya-judul {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.chat-izin-opsi .chat-izin-terus.dipilih {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.chat-izin-opsi button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.chat-izin-opsi button:disabled:hover {
+  border-color: var(--line);
+}
+
+.chat-izin-opsi .chat-izin-terus.dipilih:disabled {
+  opacity: 1;
+  border-color: var(--accent);
 }
 
 .chat-izin-jawab {

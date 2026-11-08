@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu · Komposer: / perintah, skill, plugin dan @ berkas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Mockup T-106: menu pemicu di kotak tulis panel chat.
+           /  = perintah, skill, dan perintah plugin (daftar dari Claude CLI)
+           @  = berkas di folder kerja chat
+         Pilih dengan ↑ ↓ lalu Enter atau Tab, Esc menutup, klik juga bisa.
+         Token sama dengan "Fungu Komposer Antrean.html". Tema ikut sistem (K-45). */
+      :root[data-theme="dark"] {
+        --bg: #1e1e1e; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+        --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --hover: #333;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+      :root[data-theme="light"] {
+        --bg: #faf7f2; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+        --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --hover: #f4efe6;
+        --shadow: 0 12px 32px rgba(43, 38, 32, 0.14);
+      }
+      :root {
+        --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --err: #e2615a; --accent: #7c6cf0;
+        --dir: 0.4s; --ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --font: "Plus Jakarta Sans", system-ui, sans-serif;
+        --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body { font: 14px/1.45 var(--font); color: var(--ink); background: var(--bg); overflow: hidden; }
+      button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+      button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      .atas { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel);
+        border-bottom: 1px solid var(--line); flex-wrap: wrap; font-size: 12.5px; }
+      .atas b { font-weight: 800; }
+      .atas .gap { flex: 1; }
+      .atas span.petunjuk { color: var(--soft); }
+      .atas kbd, .hint kbd { font: inherit; font-weight: 700; color: var(--soft); border: 1px solid var(--line);
+        border-radius: 5px; padding: 0 5px; background: var(--panel2); }
+
+      .panel { width: 440px; height: calc(100vh - 86px); margin: 14px auto 0; display: flex; flex-direction: column;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+      .kepala { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+      .kepala .nm { font-weight: 800; flex: 1; }
+      .pil { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; color: #fff; background: var(--idle); }
+
+      .aliran { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px 14px 0 0; }
+      .saya { align-self: flex-end; max-width: 82%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--accent); color: #fff; }
+      .saya code { font: 12px var(--mono); background: rgba(255, 255, 255, 0.2); border-radius: 5px; padding: 0 4px; }
+      .ai { align-self: flex-start; max-width: 90%; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: var(--panel2); border: 1px solid var(--line); }
+
+      /* ===== Kaki: menu pemicu + kotak ===== */
+      .kaki { position: relative; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+
+      /* Menu mengambang tepat di atas kotak, selebar kotak. */
+      .menu { position: absolute; left: 12px; right: 12px; bottom: calc(100% - 6px); z-index: 5; max-height: 320px;
+        display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
+        border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; transform-origin: bottom center;
+        animation: buka var(--dir) var(--ease); }
+      @keyframes buka { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+      .menu-judul { display: flex; align-items: center; gap: 8px; padding: 7px 12px 6px; font-size: 11px; font-weight: 700;
+        color: var(--soft); border-bottom: 1px solid var(--line); }
+      .menu-judul .sp { flex: 1; }
+      .menu-judul .tab { padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); font-size: 10.5px; }
+      .menu-judul .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .daftar { overflow-y: auto; padding: 4px; }
+      .grup { padding: 7px 8px 3px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+      .butir { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; padding: 6px 8px; border-radius: 8px; }
+      .butir[aria-selected="true"] { background: var(--hover); }
+      .butir .nama { flex: none; font: 600 12.5px var(--mono); color: var(--ink); }
+      .butir .nama mark { background: none; color: var(--accent); font-weight: 800; }
+      .butir .ket { flex: 1; min-width: 0; font-size: 12px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .butir .asal { flex: none; font-size: 10.5px; font-weight: 700; color: var(--faint); }
+      .butir .jalur { flex: 1; min-width: 0; font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden;
+        text-overflow: ellipsis; direction: rtl; text-align: left; }
+      .kosong { padding: 14px 12px; font-size: 12.5px; color: var(--soft); }
+      .menu-kaki { display: flex; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--faint); }
+
+      .kotak { border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+        transition: border-color var(--dir) var(--ease), box-shadow var(--dir) var(--ease); }
+      .kotak:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+      .kotak textarea { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit;
+        resize: none; padding: 10px 12px 4px; outline: none; }
+      .bawah { display: flex; align-items: center; gap: 6px; padding: 4px 8px 8px 10px; }
+      .chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+      .chip { padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px; color: var(--soft); }
+      /* Dua tombol pemicu supaya fitur ini ketemu tanpa harus tahu karakternya. */
+      .pemicu { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 700 13px var(--mono);
+        color: var(--soft); border: 1px solid var(--line); }
+      .pemicu:hover { background: var(--hover); color: var(--ink); }
+      .bulat { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800;
+        border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+      .bulat:disabled { border-color: var(--line); background: var(--panel2); color: var(--faint); cursor: default; }
+
+      .hint { margin: 6px 4px 0; font-size: 11px; color: var(--faint); display: flex; gap: 10px; flex-wrap: wrap; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="atas">
+      <b>Komposer · pemicu <kbd>/</kbd> dan <kbd>@</kbd></b>
+      <span class="petunjuk">Coba ketik <kbd>/</kbd> atau <kbd>@</kbd> di kotak pesan, atau klik tombolnya. Ikut tema sistem.</span>
+      <span class="gap"></span>
+    </div>
+
+    <div class="panel">
+      <div class="kepala">
+        <b class="nm">Perbaiki login</b><span class="pil">Nunggu</span>
+      </div>
+      <div class="aliran">
+        <div class="saya">Tolong rapikan <code>@src/login.ts</code> dan tambahkan tes.</div>
+        <div class="ai">Sudah kupecah jadi tiga fungsi kecil dan kutambahkan tes untuk tiap jalurnya.</div>
+      </div>
+
+      <div class="kaki">
+        <div class="menu" id="menu" hidden role="listbox" aria-label="Pilihan"></div>
+        <div class="kotak">
+          <textarea id="tulis" rows="2" placeholder="Tulis pesan ..."></textarea>
+          <div class="bawah">
+            <div class="chips">
+              <span class="chip">Claude</span><span class="chip">Sonnet 5.5</span>
+              <span class="chip">high</span><span class="chip">Tanya dulu</span>
+            </div>
+            <button class="pemicu" id="btn-slash" title="Perintah, skill, plugin ( / )" aria-label="Perintah, skill, plugin">/</button>
+            <button class="pemicu" id="btn-at" title="Sebut berkas ( @ )" aria-label="Sebut berkas">@</button>
+            <button class="bulat" id="kirim" aria-label="Kirim" disabled>↑</button>
+          </div>
+        </div>
+        <div class="hint">
+          <span><kbd>/</kbd> perintah &amp; skill</span>
+          <span><kbd>@</kbd> berkas</span>
+          <span><kbd>Enter</kbd> kirim</span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Tema ikut sistem operasi (K-45): tanpa tombol.
+      const mq = matchMedia("(prefers-color-scheme: dark)");
+      const pasangTema = () => (document.documentElement.dataset.theme = mq.matches ? "dark" : "light");
+      pasangTema();
+      mq.addEventListener("change", pasangTema);
+
+      // Data contoh. Di aplikasi: dari pesan `system/init` Claude CLI (slash_commands, skills, plugins)
+      // dan pemindaian folder kerja chat untuk berkas.
+      const SLASH = [
+        { grup: "Perintah", nama: "/compact", ket: "Ringkas percakapan supaya konteks lega", asal: "bawaan" },
+        { grup: "Perintah", nama: "/clear", ket: "Mulai percakapan kosong", asal: "bawaan" },
+        { grup: "Perintah", nama: "/review", ket: "Tinjau perubahan kode saat ini", asal: "bawaan" },
+        { grup: "Skill", nama: "/claude-design", ket: "Bikin mockup HTML sebelum menulis komponen", asal: "proyek" },
+        { grup: "Skill", nama: "/simplify", ket: "Rapikan kode yang baru diubah", asal: "pengguna" },
+        { grup: "Skill", nama: "/security-review", ket: "Tinjau keamanan perubahan di branch ini", asal: "pengguna" },
+        { grup: "Plugin", nama: "/engineering:debug", ket: "Sesi debug terstruktur", asal: "engineering" },
+        { grup: "Plugin", nama: "/engineering:code-review", ket: "Tinjau PR atau diff", asal: "engineering" },
+        { grup: "Plugin", nama: "/productivity:update", ket: "Sinkronkan tugas dan memori", asal: "productivity" },
+      ];
+      const BERKAS = [
+        "app/src/renderer/chat/PanelChat.tsx", "app/src/renderer/chat/komposer.ts", "app/src/renderer/chat/chat.css",
+        "app/src/renderer/kanvas/Kanvas.tsx", "app/src/main/agent/pengelola-sesi.ts", "app/src/main/agent/claude/adapter.ts",
+        "app/src/main/ipc/sesi.ts", "app/src/shared/ipc.ts", "docs/TASKS.md", "docs/KEPUTUSAN.md", "AGENTS.md",
+      ];
+
+      const tulis = document.getElementById("tulis");
+      const menu = document.getElementById("menu");
+      const kirim = document.getElementById("kirim");
+      let sesi = null; // { jenis: "/" | "@", awal, kueri, pilih, butir[], tab }
+
+      const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+      const sorot = (teks, kueri) => {
+        const i = kueri ? teks.toLowerCase().indexOf(kueri.toLowerCase()) : -1;
+        if (i < 0) return esc(teks);
+        return esc(teks.slice(0, i)) + "<mark>" + esc(teks.slice(i, i + kueri.length)) + "</mark>" + esc(teks.slice(i + kueri.length));
+      };
+
+      // Cari pemicu di kata tempat kursor berada: harus di awal teks atau setelah spasi.
+      function bacaPemicu() {
+        const pos = tulis.selectionStart;
+        const sebelum = tulis.value.slice(0, pos);
+        const m = /(^|\s)([\/@])([^\s]*)$/.exec(sebelum);
+        if (!m) return null;
+        if (m[2] === "/" && sebelum.length - m[0].length + m[1].length !== 0) return null; // "/" hanya di awal pesan
+        return { jenis: m[2], awal: pos - m[3].length - 1, kueri: m[3] };
+      }
+
+      function saring(p) {
+        const q = p.kueri.toLowerCase();
+        if (p.jenis === "@") return BERKAS.filter((b) => b.toLowerCase().includes(q)).slice(0, 30).map((b) => ({ nama: b, berkas: true }));
+        return SLASH.filter((s) => s.nama.toLowerCase().includes(q) || s.ket.toLowerCase().includes(q));
+      }
+
+      function gambar() {
+        if (!sesi) { menu.hidden = true; return; }
+        const { jenis, kueri, butir } = sesi;
+        let html = `<div class="menu-judul"><span>${jenis === "/" ? "Perintah, skill, plugin" : "Berkas di folder kerja"}</span><span class="sp"></span><span>${butir.length} hasil</span></div>`;
+        html += '<div class="daftar">';
+        if (!butir.length) {
+          html += `<div class="kosong">${jenis === "@" ? "Tidak ada berkas yang cocok dengan “" + esc(kueri) + "”." : "Tidak ada yang cocok dengan “" + esc(kueri) + "”."}</div>`;
+        } else {
+          let grupAktif = "";
+          butir.forEach((b, i) => {
+            if (b.grup && b.grup !== grupAktif) { grupAktif = b.grup; html += `<div class="grup">${b.grup}</div>`; }
+            if (b.berkas) {
+              const nama = b.nama.split("/").pop(), dir = b.nama.slice(0, b.nama.length - nama.length);
+              html += `<button class="butir" role="option" data-i="${i}" aria-selected="${i === sesi.pilih}"><span class="nama">${sorot(nama, kueri)}</span><span class="jalur">${esc(dir)}</span></button>`;
+            } else {
+              html += `<button class="butir" role="option" data-i="${i}" aria-selected="${i === sesi.pilih}"><span class="nama">${sorot(b.nama, kueri)}</span><span class="ket">${esc(b.ket)}</span><span class="asal">${esc(b.asal)}</span></button>`;
+            }
+          });
+        }
+        html += "</div>";
+        html += '<div class="menu-kaki"><span>↑ ↓ pilih</span><span>Enter / Tab masukkan</span><span>Esc tutup</span></div>';
+        const bukaBaru = menu.hidden;
+        menu.innerHTML = html;
+        menu.hidden = false;
+        if (!bukaBaru) menu.style.animation = "none";
+        else menu.style.animation = "";
+        menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+      }
+
+      function segarkan() {
+        kirim.disabled = !tulis.value.trim();
+        const p = bacaPemicu();
+        if (!p || (sesi && sesi.ditutup === p.awal)) { sesi = null; return gambar(); }
+        const butir = saring(p);
+        sesi = { ...p, butir, pilih: Math.min(sesi?.pilih ?? 0, Math.max(butir.length - 1, 0)), ditutup: sesi?.ditutup };
+        gambar();
+      }
+
+      function masukkan(i) {
+        const b = sesi?.butir[i];
+        if (!b) return;
+        const akhir = tulis.selectionStart;
+        const sisip = (sesi.jenis === "@" ? "@" + b.nama : b.nama) + " ";
+        tulis.value = tulis.value.slice(0, sesi.awal) + sisip + tulis.value.slice(akhir);
+        const pos = sesi.awal + sisip.length;
+        tulis.setSelectionRange(pos, pos);
+        sesi = null;
+        gambar();
+        tulis.focus();
+        kirim.disabled = !tulis.value.trim();
+      }
+
+      function bukaDengan(karakter) {
+        tulis.focus();
+        const v = tulis.value, pos = tulis.selectionStart;
+        const perluSpasi = pos > 0 && !/\s$/.test(v.slice(0, pos));
+        if (karakter === "/" && v.trim() !== "") return; // "/" hanya di awal pesan
+        const sisip = (karakter === "@" && perluSpasi ? " " : "") + karakter;
+        tulis.value = v.slice(0, pos) + sisip + v.slice(pos);
+        tulis.setSelectionRange(pos + sisip.length, pos + sisip.length);
+        segarkan();
+      }
+
+      tulis.addEventListener("input", () => { if (sesi) sesi.ditutup = undefined; segarkan(); });
+      tulis.addEventListener("click", segarkan);
+      tulis.addEventListener("keyup", (e) => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) segarkan(); });
+      tulis.addEventListener("keydown", (e) => {
+        if (!sesi || menu.hidden) return;
+        const n = sesi.butir.length;
+        if (e.key === "ArrowDown" && n) { e.preventDefault(); sesi.pilih = (sesi.pilih + 1) % n; gambar(); }
+        else if (e.key === "ArrowUp" && n) { e.preventDefault(); sesi.pilih = (sesi.pilih - 1 + n) % n; gambar(); }
+        else if ((e.key === "Enter" || e.key === "Tab") && n && !e.shiftKey) { e.preventDefault(); masukkan(sesi.pilih); }
+        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); const a = sesi.awal; sesi = null; gambar(); sesi = null; tulis.dataset.tutup = a; }
+      });
+      menu.addEventListener("mousedown", (e) => {
+        const t = e.target.closest(".butir");
+        if (t) { e.preventDefault(); masukkan(Number(t.dataset.i)); }
+      });
+      menu.addEventListener("mousemove", (e) => {
+        const t = e.target.closest(".butir");
+        if (t && sesi && sesi.pilih !== Number(t.dataset.i)) { sesi.pilih = Number(t.dataset.i); gambar(); }
+      });
+      document.getElementById("btn-slash").addEventListener("click", () => bukaDengan("/"));
+      document.getElementById("btn-at").addEventListener("click", () => bukaDengan("@"));
+      kirim.addEventListener("click", () => { tulis.value = ""; segarkan(); });
+    </script>
+  </body>
+</html>

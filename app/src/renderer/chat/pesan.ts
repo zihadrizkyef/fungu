@@ -56,9 +56,20 @@ export type ItemChat =
       detail: string | null
       /** Pilihan "jangan tanya lagi" dari CLI (T-102); `null` = hanya Boleh / Jangan dulu. */
       pilihan: { label: string; keterangan: string } | null
+      /** Pertanyaan berpilihan dari agent (`AskUserQuestion`); `null` = kartu izin biasa. */
+      pertanyaan: PertanyaanTampil[] | null
       /** `null` = belum dijawab; `terus` = Boleh + jangan tanya lagi. */
       jawab: 'boleh' | 'terus' | 'jangan' | null
+      /** Jawaban kartu pertanyaan (teks pertanyaan → pilihan), setelah dijawab. */
+      jawaban: Record<string, string> | null
     }
+
+export interface PertanyaanTampil {
+  pertanyaan: string
+  judul: string
+  banyak: boolean
+  pilihan: { label: string; keterangan: string }[]
+}
 
 type Objek = Record<string, unknown>
 
@@ -225,6 +236,30 @@ function pilihanIzin(v: unknown): { label: string; keterangan: string } | null {
   return { label: v.label, keterangan: typeof v.keterangan === 'string' ? v.keterangan : '' }
 }
 
+/** Pertanyaan berpilihan di event `izin`; `null` bila tak ada atau bentuknya rusak. */
+export function pertanyaanDariEvent(v: unknown): PertanyaanTampil[] | null {
+  if (!Array.isArray(v)) return null
+  const hasil: PertanyaanTampil[] = []
+  for (const q of v) {
+    if (!adalahObjek(q) || typeof q.pertanyaan !== 'string' || !Array.isArray(q.pilihan)) continue
+    const pilihan = q.pilihan
+      .filter(adalahObjek)
+      .flatMap((o) =>
+        typeof o.label === 'string' && o.label !== ''
+          ? [{ label: o.label, keterangan: typeof o.keterangan === 'string' ? o.keterangan : '' }]
+          : []
+      )
+    if (pilihan.length === 0) continue
+    hasil.push({
+      pertanyaan: q.pertanyaan,
+      judul: typeof q.judul === 'string' ? q.judul : '',
+      banyak: q.banyak === true,
+      pilihan
+    })
+  }
+  return hasil.length > 0 ? hasil : null
+}
+
 /** Keterangan lampiran yang tersimpan di event `pesan_user` (T-103). */
 export function lampiranDariEvent(nilai: unknown): LampiranTampil[] {
   if (!Array.isArray(nilai)) return []
@@ -275,7 +310,9 @@ export function uraiEvent(e: EventChat): ItemChat[] {
         ringkas: typeof mentah.ringkas === 'string' ? mentah.ringkas : 'Minta izin',
         detail: typeof mentah.detail === 'string' ? mentah.detail : null,
         pilihan: pilihanIzin(mentah.pilihan),
-        jawab: null
+        pertanyaan: pertanyaanDariEvent(mentah.pertanyaan),
+        jawab: null,
+        jawaban: null
       }
     ]
   }
@@ -368,7 +405,14 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
       const kartu = hasil[posisi]
       if (kartu && kartu.jenis === 'izin') {
         const jawab = mentah.boleh !== true ? 'jangan' : mentah.terus === true ? 'terus' : 'boleh'
-        hasil[posisi] = { ...kartu, jawab }
+        const jawaban = adalahObjek(mentah.jawaban)
+          ? Object.fromEntries(
+              Object.entries(mentah.jawaban).filter(
+                (p): p is [string, string] => typeof p[1] === 'string'
+              )
+            )
+          : null
+        hasil[posisi] = { ...kartu, jawab, jawaban }
       }
       continue
     }

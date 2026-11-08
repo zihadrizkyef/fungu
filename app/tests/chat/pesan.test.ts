@@ -388,7 +388,36 @@ describe('kartu izin', () => {
       ringkas: 'Tulis a.ts',
       detail: 'isi',
       pilihan: null,
-      jawab: null
+      pertanyaan: null,
+      jawab: null,
+      jawaban: null
+    })
+  })
+
+  it('AskUserQuestion jadi kartu pertanyaan dan jawabannya menempel ke kartu', () => {
+    const items = susunPesan([
+      ev(1, 'izin', {
+        id: 'q1',
+        alat: 'AskUserQuestion',
+        ringkas: 'Agent bertanya',
+        detail: null,
+        pertanyaan: [
+          { pertanyaan: 'Lanjut?', judul: 'Mockup', banyak: false, pilihan: [{ label: 'Ya' }] }
+        ]
+      }),
+      ev(2, 'izin_jawab', { id: 'q1', boleh: true, jawaban: { 'Lanjut?': 'Ya' } })
+    ])
+    expect(items[0]).toMatchObject({
+      pertanyaan: [
+        {
+          pertanyaan: 'Lanjut?',
+          judul: 'Mockup',
+          banyak: false,
+          pilihan: [{ label: 'Ya', keterangan: '' }]
+        }
+      ],
+      jawab: 'boleh',
+      jawaban: { 'Lanjut?': 'Ya' }
     })
   })
 

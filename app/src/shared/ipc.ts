@@ -127,7 +127,13 @@ export interface ApiFungu {
   }
   izin: {
     /** Jawab permintaan izin: `true` = boleh, `false` = jangan dulu. `false` bila sudah tidak menunggu. `terus` = "jangan tanya lagi" (T-102). */
-    jawab(id: string, boleh: boolean, terus?: boolean): Promise<boolean>
+    jawab(
+      id: string,
+      boleh: boolean,
+      terus?: boolean,
+      /** Jawaban kartu pertanyaan (`AskUserQuestion`): teks pertanyaan → pilihan yang diambil. */
+      jawaban?: Record<string, string>
+    ): Promise<boolean>
   }
   folder: {
     /** Buka dialog Windows; `null` bila user membatalkan. */

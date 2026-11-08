@@ -15,6 +15,16 @@ export interface PermintaanIzin {
   detail: string | null
   /** Pilihan "jangan tanya lagi" (dari saran CLI), `null` bila tidak ada (T-102). */
   pilihan: PilihanIzin | null
+  /** Pertanyaan berpilihan (alat `AskUserQuestion`); bila ada, kartu menampilkan pilihan, bukan Boleh/Jangan. */
+  pertanyaan: PertanyaanAgent[] | null
+}
+
+/** Satu pertanyaan dari agent beserta pilihan jawabannya. */
+export interface PertanyaanAgent {
+  pertanyaan: string
+  judul: string
+  banyak: boolean
+  pilihan: { label: string; keterangan: string }[]
 }
 
 /** Pilihan tambahan di kartu izin: tombol "Boleh, dan <label>" dengan keterangan kecil. */
@@ -27,6 +37,8 @@ export interface PilihanIzin {
 export interface JawabanIzin {
   boleh: boolean
   terus: boolean
+  /** Jawaban kartu pertanyaan: teks pertanyaan → label pilihan (beberapa dipisah koma). */
+  jawaban?: Record<string, string>
 }
 
 interface Tunggu {
@@ -71,6 +83,7 @@ export function mintaIzinPilihan(
     ringkas: string
     detail?: string | null
     pilihan?: PilihanIzin | null
+    pertanyaan?: PertanyaanAgent[] | null
   }
 ): Promise<JawabanIzin> {
   // `id` boleh diisi pemanggil (mis. request_id dari CLI Claude) supaya jawaban dan pembatalan bisa dicocokkan.
@@ -83,7 +96,8 @@ export function mintaIzinPilihan(
     alat: minta.alat,
     ringkas: minta.ringkas,
     detail,
-    pilihan: minta.pilihan ?? null
+    pilihan: minta.pilihan ?? null,
+    pertanyaan: minta.pertanyaan ?? null
   }
 
   return new Promise<JawabanIzin>((selesai) => {
@@ -93,7 +107,8 @@ export function mintaIzinPilihan(
       alat: permintaan.alat,
       ringkas: permintaan.ringkas,
       detail: permintaan.detail,
-      pilihan: permintaan.pilihan
+      pilihan: permintaan.pilihan,
+      pertanyaan: permintaan.pertanyaan
     })
     terapkanStatus(nodeId, { tipe: 'izin_diminta' })
   })
@@ -110,19 +125,27 @@ export function permintaanMenunggu(nodeId?: number): PermintaanIzin[] {
  * Jawab satu permintaan izin. `false` dikembalikan bila id itu tidak (lagi) menunggu,
  * mis. sudah dijawab atau agent sudah dihentikan.
  */
-export function jawabIzin(id: string, boleh: boolean, terus = false): boolean {
+export function jawabIzin(
+  id: string,
+  boleh: boolean,
+  terus = false,
+  jawaban?: Record<string, string>
+): boolean {
   const tunggu = menunggu.get(id)
   if (!tunggu) return false
   menunggu.delete(id)
   // "Jangan tanya lagi" hanya sah bila kartunya memang menawarkannya.
   const lanjut = boleh && terus && tunggu.permintaan.pilihan !== null
-  simpan(
-    tunggu.permintaan.nodeId,
-    'izin_jawab',
-    lanjut ? { id, boleh, terus: true } : { id, boleh }
-  )
+  // Jawaban hanya berarti untuk kartu pertanyaan yang diizinkan.
+  const isiJawaban = boleh && tunggu.permintaan.pertanyaan !== null ? jawaban : undefined
+  simpan(tunggu.permintaan.nodeId, 'izin_jawab', {
+    id,
+    boleh,
+    ...(lanjut ? { terus: true } : {}),
+    ...(isiJawaban ? { jawaban: isiJawaban } : {})
+  })
   terapkanStatus(tunggu.permintaan.nodeId, { tipe: 'izin_dijawab' })
-  tunggu.selesai({ boleh, terus: lanjut })
+  tunggu.selesai({ boleh, terus: lanjut, jawaban: isiJawaban })
   return true
 }
 

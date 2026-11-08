@@ -14,6 +14,7 @@ import {
   barisGantiMode,
   barisJawabIzin,
   modeCliAwal,
+  pertanyaanDariMasukan,
   pilihanDariSaran,
   detailIzinClaude,
   ringkasIzinClaude
@@ -385,5 +386,39 @@ describe('AdapterClaude: izin alat', () => {
 
     palsu.tutup()
     await a.tamat
+  })
+})
+
+describe('pertanyaan AskUserQuestion', () => {
+  const masukan = {
+    questions: [
+      {
+        question: 'Lanjut?',
+        header: 'Mockup',
+        multiSelect: false,
+        options: [{ label: 'Cocok', description: 'Lanjut kode' }, { label: 'Revisi' }]
+      }
+    ]
+  }
+
+  it('dibaca jadi pertanyaan berpilihan dan tanpa detail JSON', () => {
+    expect(pertanyaanDariMasukan('AskUserQuestion', masukan)).toEqual([
+      {
+        pertanyaan: 'Lanjut?',
+        judul: 'Mockup',
+        banyak: false,
+        pilihan: [
+          { label: 'Cocok', keterangan: 'Lanjut kode' },
+          { label: 'Revisi', keterangan: '' }
+        ]
+      }
+    ])
+    expect(detailIzinClaude('AskUserQuestion', masukan)).toBeNull()
+    expect(ringkasIzinClaude('AskUserQuestion', masukan)).toBe('Agent bertanya')
+  })
+
+  it('alat lain atau bentuk rusak = null', () => {
+    expect(pertanyaanDariMasukan('Bash', masukan)).toBeNull()
+    expect(pertanyaanDariMasukan('AskUserQuestion', { questions: [{ question: 'x' }] })).toBeNull()
   })
 })

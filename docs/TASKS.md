@@ -17,6 +17,7 @@
 
 | ID | Task | Status | Area | Dikerjakan | Catatan |
 |---|---|---|---|---|---|
+| T-106 | Komposer: menu `/` (perintah, skill, plugin) dan `@` (berkas) | doing | design/acuan/, app/src/renderer/chat/, app/src/main/ipc/, app/src/shared/ | S-2026-11-08-claude-pemicu-komposer · 2026-11-08 | Mockup `Fungu Komposer Pemicu.html` menunggu persetujuan user; kode belum ditulis |
 
 ---
 
