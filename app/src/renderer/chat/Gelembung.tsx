@@ -1,6 +1,6 @@
 import { useState, type ComponentProps, type JSX } from 'react'
 import type { BarisDiff, ItemChat, PertanyaanTampil } from './pesan'
-import { ID_HIDUP, pecahSaran } from './pesan'
+import { ID_HIDUP, jawabanPertanyaan, pecahSaran, ringkasJawaban } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
 import { GambarHasilAlat, IsiMarkdown } from './Markdown'
 import { labelUkuran } from './lampiran-ui'
@@ -78,11 +78,14 @@ function KartuPertanyaan({
 }): JSX.Element {
   // Pilihan sementara per pertanyaan (teks pertanyaan → label yang dicentang).
   const [dipilih, setDipilih] = useState<Record<string, string[]>>({})
+  // Ketikan sendiri per pertanyaan (teks pertanyaan → isi kotak).
+  const [tulis, setTulis] = useState<Record<string, string>>({})
   const [langkah, setLangkah] = useState(0)
   const [galat, setGalat] = useState<string | null>(null)
   const putus = item.jawab !== null
   const banyakQ = pertanyaan.length > 1
-  const terjawab = (q: PertanyaanTampil): boolean => (dipilih[q.pertanyaan]?.length ?? 0) > 0
+  const terjawab = (q: PertanyaanTampil): boolean =>
+    (dipilih[q.pertanyaan]?.length ?? 0) > 0 || (tulis[q.pertanyaan] ?? '').trim() !== ''
   const jumlahTerjawab = pertanyaan.filter(terjawab).length
   const lengkap = jumlahTerjawab === pertanyaan.length
 
@@ -96,16 +99,26 @@ function KartuPertanyaan({
           : [...kini, label]
       return { ...lama, [q.pertanyaan]: baru }
     })
+    // Pilih satu: pilihan dan ketikan saling menggantikan.
+    if (!q.banyak) setTulis((lama) => ({ ...lama, [q.pertanyaan]: '' }))
     // Pilih satu di pertanyaan yang belum terakhir: lanjut sendiri setelah sekejap.
     if (!q.banyak && nomor < pertanyaan.length - 1) {
       window.setTimeout(() => setLangkah((l) => (l === nomor ? nomor + 1 : l)), 350)
     }
   }
 
+  const ketik = (q: PertanyaanTampil, nilai: string): void => {
+    setTulis((lama) => ({ ...lama, [q.pertanyaan]: nilai }))
+    if (!q.banyak && nilai.trim() !== '') setDipilih((lama) => ({ ...lama, [q.pertanyaan]: [] }))
+  }
+
   const kirim = (boleh: boolean): void => {
     const jawaban = boleh
       ? Object.fromEntries(
-          pertanyaan.map((q) => [q.pertanyaan, (dipilih[q.pertanyaan] ?? []).join(', ')])
+          pertanyaan.map((q) => [
+            q.pertanyaan,
+            jawabanPertanyaan(dipilih[q.pertanyaan] ?? [], tulis[q.pertanyaan] ?? '')
+          ])
         )
       : undefined
     window.fungu.izin.jawab(item.kode, boleh, false, jawaban).catch((err: unknown) => {
@@ -120,16 +133,19 @@ function KartuPertanyaan({
           <span>🙋 Agent mau tanya</span>
         </div>
         <div className="chat-tanya-ringkas">
-          {pertanyaan.map((q, i) => (
-            <div key={q.pertanyaan}>
-              {q.judul !== '' ? q.judul : `Pertanyaan ${i + 1}`} →{' '}
-              <b>
-                {(item.jawaban?.[q.pertanyaan]?.split(', ') ?? [])
-                  .map((l) => pecahSaran(l).teks)
-                  .join(', ') || '–'}
-              </b>
-            </div>
-          ))}
+          {pertanyaan.map((q, i) => {
+            const { pilihan, tulisan } = ringkasJawaban(q, item.jawaban?.[q.pertanyaan])
+            const bagian = [
+              ...pilihan.map((l) => pecahSaran(l).teks),
+              ...(tulisan !== '' ? [`“${tulisan}”`] : [])
+            ]
+            return (
+              <div key={q.pertanyaan}>
+                {q.judul !== '' ? q.judul : `Pertanyaan ${i + 1}`} →{' '}
+                <b>{bagian.join(', ') || '–'}</b>
+              </div>
+            )
+          })}
         </div>
         <div className="chat-tanya-hasil">
           {item.jawab === 'jangan' ? '✕ Dilewati' : '✓ Sudah dijawab'}
@@ -142,6 +158,9 @@ function KartuPertanyaan({
   const q = pertanyaan[nomor]
   const terakhir = nomor === pertanyaan.length - 1
   const terpilih = dipilih[q.pertanyaan] ?? []
+  const isiTulis = tulis[q.pertanyaan] ?? ''
+  const bisaMaju = terakhir ? lengkap : terjawab(q)
+  const maju = (): void => (terakhir ? kirim(true) : setLangkah(nomor + 1))
   return (
     <div className="chat-tanya">
       <div className="chat-tanya-kepala">
@@ -199,6 +218,26 @@ function KartuPertanyaan({
             )
           })}
         </div>
+        {/* Jawaban ketik sendiri: pilihan agent bisa saja tidak cocok. Enter = lanjut/kirim. */}
+        <label className={`chat-tanya-bebas${isiTulis.trim() !== '' ? ' isi' : ''}`}>
+          <span className="pena">✎</span>
+          <textarea
+            rows={1}
+            value={isiTulis}
+            placeholder="Tulis jawabanmu sendiri…"
+            aria-label="Jawaban sendiri"
+            onChange={(e) => {
+              ketik(q, e.target.value)
+              e.target.style.height = 'auto'
+              e.target.style.height = `${e.target.scrollHeight}px`
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              if (bisaMaju) maju()
+            }}
+          />
+        </label>
       </div>
       <div className="chat-tanya-kaki">
         <span className="sisa">
@@ -212,20 +251,9 @@ function KartuPertanyaan({
         <button type="button" className="lewati" onClick={() => kirim(false)}>
           Lewati
         </button>
-        {terakhir ? (
-          <button type="button" className="kirim" disabled={!lengkap} onClick={() => kirim(true)}>
-            Kirim jawaban
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="kirim"
-            disabled={!terjawab(q)}
-            onClick={() => setLangkah(nomor + 1)}
-          >
-            Lanjut ›
-          </button>
-        )}
+        <button type="button" className="kirim" disabled={!bisaMaju} onClick={maju}>
+          {terakhir ? 'Kirim jawaban' : 'Lanjut ›'}
+        </button>
       </div>
       {galat !== null && <div className="chat-tanya-hasil">{galat}</div>}
     </div>

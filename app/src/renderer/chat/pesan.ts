@@ -263,6 +263,32 @@ export function pertanyaanDariEvent(v: unknown): PertanyaanTampil[] | null {
   return hasil.length > 0 ? hasil : null
 }
 
+/** Jawaban satu pertanyaan untuk CLI: pilihan yang dicentang + ketikan sendiri, dipisah koma (T-113). */
+export function jawabanPertanyaan(pilihan: string[], tulisan: string): string {
+  return [...pilihan, tulisan.trim()].filter((t) => t !== '').join(', ')
+}
+
+const escapeRegex = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Pecah jawaban yang sudah terkirim menjadi pilihan yang dikenal + sisanya (ketikan sendiri),
+ * untuk ringkasan kartu pertanyaan (T-113).
+ */
+export function ringkasJawaban(
+  q: PertanyaanTampil,
+  nilai: string | undefined
+): { pilihan: string[]; tulisan: string } {
+  let sisa = nilai ?? ''
+  const pilihan: string[] = []
+  for (const p of q.pilihan) {
+    const pola = new RegExp(`(^|, )${escapeRegex(p.label)}(?=, |$)`)
+    if (!pola.test(sisa)) continue
+    pilihan.push(p.label)
+    sisa = sisa.replace(pola, '')
+  }
+  return { pilihan, tulisan: sisa.replace(/^, /, '').trim() }
+}
+
 /** Pisahkan akhiran "(Recommended)" / "(Disarankan)" dari label pilihan agent (T-110). */
 export function pecahSaran(label: string): { teks: string; saran: boolean } {
   const cocok = /\s*\((?:recommended|disarankan)\)\s*$/i.exec(label)

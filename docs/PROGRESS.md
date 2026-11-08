@@ -15,6 +15,14 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-claude-kartutanya (lanjutan)
+**Task:** T-113 (done)
+**Yang dikerjakan:** kartu pertanyaan agent kini punya kotak "Tulis jawabanmu sendiri…" di bawah pilihan, supaya user bisa menjawab di luar pilihan agent.
+- Berubah: `chat/Gelembung.tsx` (state `tulis`, textarea, Enter = lanjut/kirim), `chat/chat.css` (`.chat-tanya-bebas`), `chat/pesan.ts` (`jawabanPertanyaan`, `ringkasJawaban`), `tests/chat/pesan.test.ts` (+2 test), mockup `Fungu Kartu Pertanyaan.html`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata. Ringkasan setelah dijawab memisahkan ketikan dari pilihan dengan mencocokkan label; ketikan yang kebetulan sama persis dengan sebuah label akan tampil sebagai pilihan.
+**Catatan untuk sesi berikutnya:** jawaban ke CLI tetap satu string per pertanyaan (pilihan + ketikan dipisah koma), tanpa perubahan di main.
+
 ## 2026-11-08 · S-2026-11-08-claude-kartutanya
 **Task:** T-110 (done)
 **Yang dikerjakan:** kartu pertanyaan agent (`AskUserQuestion`) dirapikan sesuai mockup `design/acuan/Fungu Kartu Pertanyaan.html`: satu pertanyaan per layar dengan tab langkah, pilihan bertanda bulat/kotak, lencana "Disarankan", footer satu baris, ringkasan setelah dijawab.

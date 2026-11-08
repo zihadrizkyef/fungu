@@ -2027,6 +2027,67 @@
   background: color-mix(in srgb, var(--run) 14%, transparent);
 }
 
+/* Jawaban ketik sendiri (T-113): selalu di bawah pilihan, tanpa pemisah atau teks bantuan. */
+.chat-tanya-bebas {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  cursor: text;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.chat-tanya-bebas:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.chat-tanya-bebas:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.chat-tanya-bebas.isi {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+
+.chat-tanya-bebas .pena {
+  flex: none;
+  margin-top: 1px;
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.chat-tanya-bebas.isi .pena {
+  color: var(--accent);
+}
+
+.chat-tanya-bebas textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  max-height: 120px;
+  padding: 0;
+}
+
+.chat-tanya-bebas textarea::placeholder {
+  color: var(--faint);
+}
+
 .chat-tanya-kaki {
   display: flex;
   align-items: center;

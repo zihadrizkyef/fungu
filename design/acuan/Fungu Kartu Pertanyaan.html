@@ -74,6 +74,17 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .t-petunjuk { margin: 1px 0 0; font-size: 11.5px; color: var(--faint); }
 
 .t-opsi { display: flex; flex-direction: column; gap: 5px; margin-top: 9px; }
+
+/* Jawaban ketik sendiri: selalu ada di bawah pilihan, supaya user bisa menjawab di luar pilihan yang ada. */
+.t-bebas { margin-top: 8px; display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+  transition: border-color .2s, background .2s; }
+.t-bebas:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.t-bebas:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.t-bebas.isi { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.t-bebas .pena { flex: none; margin-top: 1px; color: var(--faint); font-size: 13px; line-height: 1.5; }
+.t-bebas.isi .pena { color: var(--accent); }
+.t-bebas textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; line-height: 1.5; max-height: 120px; padding: 0; }
+.t-bebas textarea::placeholder { color: var(--faint); }
 .pilih { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); text-align: left;
   transition: border-color .2s, background .2s; }
 .pilih:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--hover); }
@@ -139,10 +150,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       <li><b>Hierarki jelas</b>: judul kecil, pertanyaan (tebal sedang), petunjuk "Pilih satu / Boleh pilih beberapa". Label pilihan tetap tebal, keterangan tipis.</li>
       <li><b>Tanda terpilih</b>: bulatan untuk pilih satu, kotak centang untuk pilih banyak. Pilihan aktif diberi aksen lembut, bukan hanya garis.</li>
       <li><b>Satu pertanyaan per layar</b> kalau pertanyaannya lebih dari satu: tab langkah di atas (nomor + judul, centang hijau kalau sudah dijawab), tombol <i>Lanjut</i> / <i>Kembali</i>, dan pilih-satu otomatis lanjut ke berikutnya. <i>Kirim jawaban</i> baru muncul di pertanyaan terakhir, jadi kartu tidak memanjang ke bawah.</li>
+      <li><b>Kotak "Tulis jawabanmu sendiri"</b> selalu ada di bawah pilihan, tanpa pemisah dan tanpa teks bantuan, karena pilihan agent bisa saja tidak cocok. Pilih satu: mengetik membatalkan pilihan, memilih mengosongkan ketikan. Pilih banyak: ketikan ikut dikirim bersama pilihan. Pertanyaan dianggap terjawab kalau ada pilihan <i>atau</i> ketikan. <i>Enter</i> = Lanjut/Kirim, <i>Shift+Enter</i> = baris baru. Di ringkasan, ketikanmu tampil dalam tanda kutip.</li>
       <li><b>"(Recommended)"</b> dari agent dipindah jadi lencana <i>Disarankan</i> di samping label.</li>
       <li><b>Footer satu baris</b>: "2 belum dijawab" di kiri, <i>Kembali</i>, <i>Lewati</i>, dan <i>Lanjut</i> / <i>Kirim jawaban</i> di kanan. Tombol kirim yang belum bisa dipakai tampil netral, bukan ungu keruh.</li>
       <li><b>Setelah dijawab</b>, kartu mengecil jadi ringkasan: <i>Tampilan → Oke, lanjut dibuat</i>, satu baris per pertanyaan.</li>
-      <li>Logika kirim ke CLI tidak berubah, hanya tampilan.</li>
+      <li>Ke CLI, ketikanmu dikirim sebagai teks jawaban biasa untuk pertanyaan itu (sama seperti pilihan "Other" di CLI asli), jadi sisi main tidak perlu berubah.</li>
     </ul>
     <button class="reset" id="reset">↺ Ulangi skenario</button>
   </div>
@@ -183,7 +195,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   };
 
   var kartu = document.getElementById('kartu'), pill = document.getElementById('pill');
-  var skenario = 'dua', pilihan = {}, selesai = null, langkah = 0;
+  var skenario = 'dua', pilihan = {}, selesai = null, langkah = 0, tulisan = {};
 
   function pecah(label) {
     var m = /\s*\((Recommended|Disarankan)\)\s*$/i.exec(label);
@@ -191,9 +203,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   }
   function el(tag, kelas, teks) { var e = document.createElement(tag); if (kelas) e.className = kelas; if (teks != null) e.textContent = teks; return e; }
 
-  function gambar() {
+  function gambar(fokusTulis) {
     var data = SKENARIO[skenario], sudah = selesai !== null, banyakQ = data.length > 1;
-    var ok = function (i) { return (pilihan[i] || []).length > 0; };
+    var ok = function (i) { return (pilihan[i] || []).length > 0 || (tulisan[i] || '').trim() !== ''; };
     var terjawab = data.filter(function (q, i) { return ok(i); }).length;
     var root = el('div', 'tanya' + (sudah ? ' sudah' : ''));
 
@@ -206,7 +218,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       var ring = el('div', 't-ringkas');
       data.forEach(function (q, i) {
         var d = el('div'); d.append((q.judul || 'Pertanyaan ' + (i + 1)) + ' \u2192 ');
-        d.append(el('b', null, (pilihan[i] || []).map(function (l) { return pecah(l).teks; }).join(', ') || '\u2013'));
+        var jawab = (pilihan[i] || []).map(function (l) { return pecah(l).teks; });
+        if ((tulisan[i] || '').trim()) jawab.push('\u201c' + tulisan[i].trim() + '\u201d');
+        d.append(el('b', null, jawab.join(', ') || '\u2013'));
         ring.append(d);
       });
       root.append(ring, el('div', 't-hasil', selesai === 'lewat' ? '\u2715 Dilewati' : '\u2713 Sudah dijawab'));
@@ -242,6 +256,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       b.onclick = function () {
         var kini = pilihan[i] || [];
         pilihan[i] = !q.banyak ? [p.label] : (kini.indexOf(p.label) >= 0 ? kini.filter(function (l) { return l !== p.label; }) : kini.concat(p.label));
+        if (!q.banyak) tulisan[i] = ''; // pilih satu: pilihan dan ketikan saling menggantikan
         gambar();
         // Pilih satu di pertanyaan yang belum terakhir: lanjut sendiri setelah sekejap.
         if (!q.banyak && banyakQ && i < data.length - 1) {
@@ -250,7 +265,27 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       };
       opsi.append(b);
     });
-    satu.append(opsi); root.append(satu);
+    satu.append(opsi);
+
+    var bebas = el('label', 't-bebas' + ((tulisan[i] || '').trim() ? ' isi' : ''));
+    var area = el('textarea'); area.rows = 1; area.value = tulisan[i] || '';
+    area.placeholder = 'Tulis jawabanmu sendiri…'; area.setAttribute('aria-label', 'Jawaban sendiri');
+    area.oninput = function () {
+      tulisan[i] = area.value;
+      if (!q.banyak && area.value.trim()) pilihan[i] = []; // mengetik membatalkan pilihan di atas
+      gambar(true);
+    };
+    area.onkeydown = function (e) {
+      // Enter = lanjut/kirim (kalau sudah boleh); Shift+Enter = baris baru.
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        var tombol = kartu.querySelector('.kirim'); if (tombol && !tombol.disabled) tombol.click();
+      }
+    };
+    bebas.append(el('span', 'pena', '✎'), area);
+    satu.append(bebas);
+    if (fokusTulis) setTimeout(function () { var a = kartu.querySelector('.t-bebas textarea'); if (a) { a.focus(); a.setSelectionRange(a.value.length, a.value.length); a.style.height = 'auto'; a.style.height = a.scrollHeight + 'px'; } });
+    root.append(satu);
 
     var kaki = el('div', 't-kaki'), terakhir = i === data.length - 1;
     kaki.append(el('span', 'sisa', terjawab === data.length ? 'Siap dikirim' : (data.length - terjawab) + ' belum dijawab'));
@@ -269,7 +304,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     kartu.replaceChildren(root);
   }
 
-  function ulang() { pilihan = {}; selesai = null; langkah = 0; pill.textContent = 'Butuh kamu'; pill.classList.remove('run'); gambar(); }
+  function ulang() { pilihan = {}; tulisan = {}; selesai = null; langkah = 0; pill.textContent = 'Butuh kamu'; pill.classList.remove('run'); gambar(); }
   document.getElementById('reset').onclick = ulang;
   document.querySelectorAll('#skenario button').forEach(function (b) {
     b.onclick = function () {
@@ -277,6 +312,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       skenario = b.dataset.s; ulang();
     };
   });
+  if (location.hash === '#ketik') tulisan[0] = 'Menunya muncul di bawah kotak pesan saja, jangan di atas.';
   gambar();
 })();
 </script>

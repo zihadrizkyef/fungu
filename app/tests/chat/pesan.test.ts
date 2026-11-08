@@ -6,9 +6,11 @@ import {
   diffBaris,
   diffDariTool,
   gambarDariHasilAlat,
+  jawabanPertanyaan,
   masukanTeks,
   pecahSaran,
   pesanBelumTerjawab,
+  ringkasJawaban,
   ringkasAlat,
   susunPesan,
   tambahDelta,
@@ -481,5 +483,36 @@ describe('pecahSaran', () => {
   it('label biasa dibiarkan, kurung di tengah tidak ikut dipotong', () => {
     expect(pecahSaran('Mau diubah')).toEqual({ teks: 'Mau diubah', saran: false })
     expect(pecahSaran('Fitur (skill) lain')).toEqual({ teks: 'Fitur (skill) lain', saran: false })
+  })
+})
+
+describe('jawaban kartu pertanyaan dengan ketikan sendiri', () => {
+  const q = {
+    pertanyaan: 'Pilih?',
+    judul: '',
+    banyak: true,
+    pilihan: [
+      { label: 'Menu / (skill)', keterangan: '' },
+      { label: 'Menu @', keterangan: '' }
+    ]
+  }
+
+  it('jawabanPertanyaan menggabung pilihan dan ketikan, melewatkan yang kosong', () => {
+    expect(jawabanPertanyaan(['A', 'B'], '  lainnya ')).toBe('A, B, lainnya')
+    expect(jawabanPertanyaan([], 'hanya ketikan')).toBe('hanya ketikan')
+    expect(jawabanPertanyaan(['A'], '   ')).toBe('A')
+  })
+
+  it('ringkasJawaban memisahkan pilihan yang dikenal dari ketikan', () => {
+    expect(ringkasJawaban(q, 'Menu / (skill), Menu @, tambah gambar, ya')).toEqual({
+      pilihan: ['Menu / (skill)', 'Menu @'],
+      tulisan: 'tambah gambar, ya'
+    })
+    expect(ringkasJawaban(q, 'terserah kamu')).toEqual({ pilihan: [], tulisan: 'terserah kamu' })
+    expect(ringkasJawaban(q, 'ketikan dulu, Menu @')).toEqual({
+      pilihan: ['Menu @'],
+      tulisan: 'ketikan dulu'
+    })
+    expect(ringkasJawaban(q, undefined)).toEqual({ pilihan: [], tulisan: '' })
   })
 })
