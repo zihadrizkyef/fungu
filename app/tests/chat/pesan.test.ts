@@ -35,6 +35,21 @@ describe('uraiEvent', () => {
     expect(item).toEqual([{ jenis: 'user', id: 'e1', teks: 'halo', lampiran: [] }])
   })
 
+  it('suntikan CLI (isi skill) tidak jadi balon (T-117)', () => {
+    const suntikan = {
+      type: 'user',
+      message: {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Base directory for this skill: C:\\skills\\claude-design' }
+        ]
+      }
+    }
+    expect(uraiEvent(ev(1, 'suntikan', suntikan))).toEqual([])
+    // Data lama: tersimpan sebagai `pesan_user` dengan isi berbentuk blok.
+    expect(uraiEvent(ev(2, 'pesan_user', suntikan))).toEqual([])
+  })
+
   it('lampiran pesan user ikut jadi isi balon: gambar bertanda, berkas lainnya chip', () => {
     const item = uraiEvent(
       ev(2, 'pesan_user', {
@@ -371,6 +386,11 @@ describe('label tool', () => {
   it('memakai nama berkas pendek dan bahasa Indonesia', () => {
     expect(ringkasAlat('Write', { file_path: 'a/b/c.ts' })).toBe('Tulis c.ts')
     expect(ringkasAlat('mystery', {})).toBe('mystery')
+  })
+
+  it('kartu pemanggilan skill menyebut nama skill-nya (T-117)', () => {
+    expect(ringkasAlat('Skill', { skill: 'claude-design' })).toBe('Muat skill claude-design')
+    expect(ringkasAlat('Skill', {})).toBe('Muat skill')
   })
 
   it('perintah shell ditampilkan apa adanya, masukan lain sebagai JSON', () => {

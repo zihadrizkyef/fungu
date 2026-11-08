@@ -15,6 +15,16 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-zcode-suntikanskill
+**Task:** T-117 (done)
+**Yang dikerjakan:** memanggil skill (mis. `claude-design`) tidak lagi memunculkan isi skill sebagai balon pesan user yang panjang di panel chat.
+- Sebab: Claude CLI menyuntikkan isi skill lewat pesan `user` berisi blok teks (`[{type:'text',...}]`). Parser menganggapnya `pesan_user`, jadi tersimpan begitu dan digambar sebagai balon kanan.
+- Berubah: `main/agent/claude/parser.ts` (jenis baru `suntikan` untuk pesan `user` berblok yang bukan `tool_result`), `renderer/chat/pesan.ts` (`uraiEvent` melewati `suntikan` **dan** baris lama `pesan_user` yang isinya berupa blok; `ringkasAlat('Skill')` jadi "Muat skill <nama>").
+- Test: 3 baru (`tests/agent/claude/parser.test.ts`, `tests/chat/pesan.test.ts`); typecheck/lint/prettier bersih.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** isi skill yang terlanjur tersimpan tetap ada di database (jenisnya `pesan_user`), hanya tidak digambar lagi. Kalau mau bersih, perlu skrip pembersih sekali jalan.
+**Catatan untuk sesi berikutnya:** ketikan user selalu disimpan Fungu sendiri (`adapter.kirimPesan` → `pesan_user` dengan content string) dan CLI tidak memantulkan pesan user, jadi aturan "pesan `user` berblok = suntikan CLI" aman. Jangan tampilkan isi skill lagi; kartu tool `Skill` sudah cukup jadi penanda. `judul-otomatis` dan `cari-repo` hanya membaca `pesan_user`, jadi tidak lagi tersentuh isi skill.
+
 ## 2026-11-08 · S-2026-11-08-zcode-jendela
 **Task:** T-116 (done)
 **Yang dikerjakan:** jendela utama kini mengingat posisi, ukuran, dan maksimal antar sesi, jadi Fungu terbuka di tempat yang sama seperti saat terakhir ditutup.

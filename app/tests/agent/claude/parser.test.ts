@@ -34,6 +34,21 @@ describe('parseBaris', () => {
     expect(h.ok && h.event.jenis).toBe('pesan_user')
   })
 
+  it('pesan "user" berblok dari CLI jadi suntikan, bukan pesan_user (T-117)', () => {
+    const h = parseBaris(
+      JSON.stringify({
+        type: 'user',
+        message: {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'Base directory for this skill: C:\\skills\\claude-design' }
+          ]
+        }
+      })
+    )
+    expect(h.ok && h.event.jenis).toBe('suntikan')
+  })
+
   it('tipe tak dikenal jadi "lain" dan isi mentah tetap utuh', () => {
     const h = parseBaris('{"type":"masa_depan","x":1}')
     expect(h.ok && h.event.jenis).toBe('lain')

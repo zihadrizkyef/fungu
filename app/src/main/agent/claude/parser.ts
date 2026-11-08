@@ -12,6 +12,8 @@ export type JenisEvent =
   | 'tool_use'
   | 'tool_result'
   | 'pesan_user'
+  /** Pesan "user" yang disuntikkan CLI sendiri (isi skill yang dipanggil, dsb), bukan ketikan user (T-117). */
+  | 'suntikan'
   | 'hasil'
   | 'kuota'
   | 'error'
@@ -61,8 +63,13 @@ function tentukanJenis(mentah: Objek): JenisEvent {
       if (blok.includes('thinking') || blok.includes('redacted_thinking')) return 'thinking'
       return 'teks'
     }
-    case 'user':
-      return tipeBlok(mentah).includes('tool_result') ? 'tool_result' : 'pesan_user'
+    case 'user': {
+      const blok = tipeBlok(mentah)
+      if (blok.includes('tool_result')) return 'tool_result'
+      // Ketikan user disimpan Fungu sendiri sebagai `pesan_user` (content string). Pesan "user" yang
+      // datang dari aliran CLI berupa blok isi = suntikan CLI, mis. isi skill yang baru dipanggil (T-117).
+      return blok.length > 0 ? 'suntikan' : 'pesan_user'
+    }
     default:
       return 'lain'
   }

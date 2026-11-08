@@ -141,6 +141,11 @@ export function ringkasAlat(nama: string, masukan: Objek): string {
     case 'task':
     case 'agent':
       return 'Jalankan subagent'
+    case 'skill': {
+      // Isi skill tidak ditampilkan (T-117); kartunya cukup menyebut skill yang dimuat.
+      const nama = typeof masukan.skill === 'string' ? masukan.skill.trim() : ''
+      return nama === '' ? 'Muat skill' : `Muat skill ${nama}`
+    }
     default:
       return nama === '' ? 'Pakai tool' : nama
   }
@@ -328,9 +333,16 @@ export function uraiEvent(e: EventChat): ItemChat[] {
   const blok = blokPesan(mentah)
   const dariSubagent = e.parent_tool_id !== null && e.parent_tool_id !== ''
 
+  // Suntikan CLI (isi skill yang dipanggil, dsb) bukan percakapan: jangan digambar (T-117).
+  if (e.jenis === 'suntikan') return []
+
   // Pesan user biasa (bukan hasil tool) langsung jadi balon kanan. Lampiran ikut ditampilkan.
   if (e.jenis === 'pesan_user') {
-    const teks = teksDari(adalahObjek(mentah.message) ? mentah.message.content : mentah.content)
+    const isi = adalahObjek(mentah.message) ? mentah.message.content : mentah.content
+    // Data lama: suntikan CLI sempat tersimpan sebagai `pesan_user` berbentuk blok isi. Ketikan
+    // user selalu berupa teks biasa, jadi yang berbentuk blok dilewati.
+    if (Array.isArray(isi)) return []
+    const teks = teksDari(isi)
     const lampiran = lampiranDariEvent(mentah.lampiran)
     if (teks.trim() === '' && lampiran.length === 0) return []
     return [{ jenis: 'user', id, teks, lampiran }]
