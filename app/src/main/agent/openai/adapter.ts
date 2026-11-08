@@ -8,13 +8,15 @@ import { daftarEventTerakhir, tambahEvent } from '../../db/event-repo'
 import { catatPemakaian } from '../../db/pemakaian-repo'
 import { umumkanEvent } from '../arus-event'
 import { batalkanIzin, mintaIzin } from '../izin'
+import { bacaModeIzinSesi, type ModeIzinSesi } from '../mode-izin'
 import type { EventClaude } from '../claude/parser'
 import { terapkanStatus } from '../perubahan-status'
 import {
   definisiAlat,
   detailPanggilan,
   jalankanAlat,
-  perluIzin,
+  keputusanIzin,
+  PESAN_TOLAK_RENCANA,
   ringkasPanggilan,
   type PanggilanAlat
 } from './alat'
@@ -39,6 +41,11 @@ export interface OpsiOpenai {
   effort?: string
   /** Kunci API; `null` berarti belum diisi. */
   kunci: string | null
+  /**
+   * Mode izin sesi (T-114): kapan alat tulis/jalankan perlu ditanya. Kosong = `tanya_dulu`,
+   * sama seperti perilaku lama.
+   */
+  modeIzin?: string
   folderKerja?: string | null
   /** Peminta izin; bisa diganti test. Bawaan: kartu izin di panel chat (T-033). */
   mintaIzinFn?: (minta: {
@@ -87,9 +94,12 @@ export class AdapterOpenaiCompat {
   private readonly kendali = new AbortController()
   private selesai = false
   private dihentikan = false
+  /** Mode izin yang berlaku sekarang; bisa diganti di tengah giliran lewat chip komposer (T-114). */
+  private modeIzin: ModeIzinSesi
   readonly tamat: Promise<void>
 
   constructor(private readonly opsi: OpsiOpenai) {
+    this.modeIzin = bacaModeIzinSesi(opsi.modeIzin)
     const riwayat = susunRiwayat(daftarEventTerakhir(opsi.nodeId, 300))
     this.pesan = [...riwayat, { role: 'user', content: opsi.pesan }]
 
@@ -100,6 +110,11 @@ export class AdapterOpenaiCompat {
 
   get hidup(): boolean {
     return !this.selesai
+  }
+
+  /** Ganti mode izin proses yang sedang berjalan; alat berikutnya mengikuti mode ini. */
+  aturModeIzin(mode: ModeIzinSesi): void {
+    this.modeIzin = mode
   }
 
   /** Hentikan giliran: batalkan permintaan HTTP dan izin yang menggantung. */
@@ -166,7 +181,7 @@ export class AdapterOpenaiCompat {
     }
   }
 
-  /** Satu alat: tampilkan kartu tool, minta izin bila perlu, jalankan, catat hasilnya. */
+  /** Satu alat: tampilkan kartu tool, jalankan bila mode izin mengizinkan, catat hasilnya. */
   private async jalankanPanggilan(panggilan: PanggilanAlat): Promise<string> {
     this.simpan('tool_use', {
       type: 'assistant',
@@ -178,28 +193,28 @@ export class AdapterOpenaiCompat {
       }
     })
 
+    // Mode izin sesi memutuskan lebih dulu: tanya, langsung boleh, atau tolak (T-114).
+    const keputusan = keputusanIzin(this.modeIzin, panggilan.nama)
     let hasilAlat: { keluaran: string; galat: boolean }
-    let boleh = true
-    if (perluIzin(panggilan.nama)) {
-      const minta = this.opsi.mintaIzinFn ?? ((m) => mintaIzin(this.opsi.nodeId, m))
-      boleh = await minta({
-        alat: panggilan.nama,
-        ringkas: ringkasPanggilan(panggilan.nama, panggilan.masukan),
-        detail: detailPanggilan(panggilan.nama, panggilan.masukan)
-      })
-      if (this.dihentikan) boleh = false
-    }
-    if (boleh) {
-      hasilAlat = await jalankanAlat(
-        panggilan.nama,
-        panggilan.masukan,
-        this.opsi.folderKerja ?? null
-      )
+    if (keputusan === 'tolak') {
+      hasilAlat = { keluaran: PESAN_TOLAK_RENCANA, galat: true }
     } else {
-      hasilAlat = {
-        keluaran: 'User tidak mengizinkan alat ini dijalankan. Jangan ulangi tanpa alasan baru.',
-        galat: true
+      let boleh = true
+      if (keputusan === 'tanya') {
+        const minta = this.opsi.mintaIzinFn ?? ((m) => mintaIzin(this.opsi.nodeId, m))
+        boleh = await minta({
+          alat: panggilan.nama,
+          ringkas: ringkasPanggilan(panggilan.nama, panggilan.masukan),
+          detail: detailPanggilan(panggilan.nama, panggilan.masukan)
+        })
+        if (this.dihentikan) boleh = false
       }
+      hasilAlat = boleh
+        ? await jalankanAlat(panggilan.nama, panggilan.masukan, this.opsi.folderKerja ?? null)
+        : {
+            keluaran: 'User tidak mengizinkan alat ini dijalankan. Jangan ulangi tanpa alasan baru.',
+            galat: true
+          }
     }
     const { keluaran, galat } = hasilAlat
 

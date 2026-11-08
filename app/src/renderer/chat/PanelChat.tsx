@@ -14,7 +14,7 @@ import { useJudulMasuk } from '../kanvas/judul-masuk'
 import { Gelembung } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
 import { PilihChip } from './PilihChip'
-import { bacaModeIzin, DAFTAR_MODE_IZIN, MODE_IZIN, type ModeIzin } from './mode-izin'
+import { bacaModeIzin, daftarModeIzin, MODE_IZIN, type ModeIzin } from './mode-izin'
 import { ChipIdChat } from './ChipIdChat'
 import {
   bacaBerkasJadiLampiran,

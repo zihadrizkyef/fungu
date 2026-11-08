@@ -15,6 +15,16 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-zcode-izinloop
+**Task:** T-115 (done)
+**Yang dikerjakan:** chip mode izin tidak muncul untuk provider `openai_compat` (mis. DataByte), jadi loop Fungu selalu menanya tulis/jalankan tanpa bisa diatur. Kini mode izin per chat juga berlaku di loop Fungu.
+- Baru: `main/agent/mode-izin.ts` (daftar mode sesi netral, dipakai Claude, commandcode, dan loop Fungu), `openai/alat.ts` + `keputusanIzin(mode, alat)`.
+- Berubah: `openai/adapter.ts` (`modeIzin` + `aturModeIzin`, tolak mode Plan dengan `PESAN_TOLAK_RENCANA`), `pengelola-sesi.ts` (meneruskan `sesi.mode_izin`), `claude/izin-claude.ts` (mengekspor ulang dari modul baru), `chat/mode-izin.ts` (`DAFTAR_MODE_IZIN_LOOP`, `daftarModeIzin(jenis)`), `chat/PanelChat.tsx` (chip tampil untuk `openai_compat`, judul menyesuaikan).
+- Test: 9 baru (`tests/agent/openai/alat.test.ts`, `adapter.test.ts`, `tests/chat/mode-izin.test.ts`); 755 lulus, 6 dilewati; typecheck/lint bersih.
+**Keputusan baru:** K-56.
+**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (buka chat DataByte → chip Manual/Auto/Accept edits/Plan muncul dan berlaku). Aplikasi perlu dijalankan ulang (`npm run dev` / shortcut Desktop) supaya chip baru tampil.
+**Catatan untuk sesi berikutnya:** sesi `zcode-gulirchat` (T-114) berjalan bersamaan dan commit `4ed3d0a` ikut membawa setengah perubahan `PanelChat.tsx` milik task ini (referensi `daftarModeIzin` tanpa import, `mode/izin.ts` belum ada) — commit `T-115` ini melengkapinya. Kalau mengerjakan `renderer/chat/` saat ada sesi lain di folder yang sama, commit file secara selektif (`git apply --cached`), jangan `git add` seluruh berkas.
+
 ## 2026-11-08 · S-2026-11-08-zcode-gulirchat
 **Task:** T-114 (done)
 **Yang dikerjakan:** keluhan user "sedang membaca ke atas, layar melompat ke bawah tiap agent memanggil tool atau menjawab" diperbaiki. Penyebabnya satu efek di `PanelChat.tsx` yang selalu menyetel `scrollTop = scrollHeight` begitu `items`, `jalan`, atau `memuat` berubah, jadi tiap delta teks dan kartu tool menyeret layar.

@@ -141,6 +141,79 @@ describe('AdapterOpenaiCompat', () => {
     expect(hasilTool!.isi).toContain('tidak mengizinkan')
   })
 
+  it('mode Auto: alat tulis langsung jalan tanpa kartu izin', async () => {
+    const diminta: string[] = []
+    const adapter = buat(
+      [
+        sse([deltaTool(0, 'c4', 'tulis_berkas', '{"path":"auto.txt","isi":"x"}'), selesai]),
+        sse([deltaTeks('Sudah ditulis.'), selesai])
+      ],
+      {
+        modeIzin: 'auto',
+        mintaIzinFn: async () => {
+          diminta.push('tanya')
+          return false
+        }
+      }
+    )
+    await adapter.tamat
+
+    expect(diminta).toEqual([])
+    expect(existsSync(join(folder, 'auto.txt'))).toBe(true)
+    expect(jenis()).not.toContain('izin')
+  })
+
+  it('mode Plan: tulis berkas ditolak tanpa bertanya, model diminta menulis rencana', async () => {
+    const diminta: string[] = []
+    const adapter = buat(
+      [
+        sse([deltaTool(0, 'c5', 'tulis_berkas', '{"path":"rencana.txt","isi":"x"}'), selesai]),
+        sse([deltaTeks('Ini rencanaku.'), selesai])
+      ],
+      {
+        modeIzin: 'rencana',
+        mintaIzinFn: async () => {
+          diminta.push('tanya')
+          return true
+        }
+      }
+    )
+    await adapter.tamat
+
+    expect(diminta).toEqual([])
+    expect(existsSync(join(folder, 'rencana.txt'))).toBe(false)
+    const hasilTool = daftarEvent(node).find((e) => e.jenis === 'tool_result')
+    expect(hasilTool!.isi).toContain('Mode Plan')
+  })
+
+  it('ganti mode izin di tengah giliran berlaku untuk alat berikutnya', async () => {
+    let tanya = 0
+    const adapter = buat(
+      [
+        sse([
+          deltaTool(0, 'c6', 'tulis_berkas', '{"path":"satu.txt","isi":"x"}'),
+          deltaTool(1, 'c7', 'tulis_berkas', '{"path":"dua.txt","isi":"y"}'),
+          selesai
+        ]),
+        sse([deltaTeks('Dua berkas beres.'), selesai])
+      ],
+      {
+        modeIzin: 'tanya_dulu',
+        mintaIzinFn: async () => {
+          tanya++
+          // Kartu izin pertama dijawab, lalu user pindah chip ke Accept edits.
+          adapter.aturModeIzin('terima_edit')
+          return true
+        }
+      }
+    )
+    await adapter.tamat
+
+    expect(tanya).toBe(1)
+    expect(existsSync(join(folder, 'satu.txt'))).toBe(true)
+    expect(existsSync(join(folder, 'dua.txt'))).toBe(true)
+  })
+
   it('izin dari panel chat: status butuh_kamu selama menunggu, lalu lanjut', async () => {
     const adapter = buat([
       sse([deltaTool(0, 'c3', 'tulis_berkas', '{"path":"c.txt","isi":"halo"}'), selesai]),

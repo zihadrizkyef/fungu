@@ -5,7 +5,12 @@
  * setiap alat yang butuh izin (Write/Edit/Bash) ditolak otomatis dan tidak pernah sampai ke UI.
  */
 
+import { MODE_IZIN_SESI, type ModeIzinSesi } from '../mode-izin'
 import type { PertanyaanAgent } from '../izin'
+
+// Daftar mode izin sesi dipakai banyak provider, jadi tinggal di `agent/mode-izin.ts` (T-114).
+export { MODE_IZIN_SESI }
+export type { ModeIzinSesi }
 
 type Objek = Record<string, unknown>
 
@@ -34,17 +39,6 @@ export interface SaranIzin {
   /** Nilai `sesi.mode_izin` yang berlaku setelah saran ini dipakai, bila ia mengganti mode. */
   modeSesi: ModeIzinSesi | null
 }
-
-/** Mode izin per chat yang disimpan di `sesi.mode_izin`. */
-export type ModeIzinSesi = 'auto' | 'tanya_dulu' | 'terima_edit' | 'rencana' | 'bypass'
-
-export const MODE_IZIN_SESI: readonly ModeIzinSesi[] = [
-  'auto',
-  'tanya_dulu',
-  'terima_edit',
-  'rencana',
-  'bypass'
-]
 
 /** Nama mode untuk `--permission-mode` / `set_permission_mode` CLI. */
 export const MODE_CLI: Record<ModeIzinSesi, string> = {

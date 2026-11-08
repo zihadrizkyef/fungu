@@ -6,10 +6,20 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   detailPanggilan,
   jalankanAlat,
+  keputusanIzin,
   pathAman,
   perluIzin,
   ringkasPanggilan
 } from '../../../src/main/agent/openai/alat'
+import type { ModeIzinSesi } from '../../../src/main/agent/mode-izin'
+
+const DAFTAR_MODE: readonly ModeIzinSesi[] = [
+  'auto',
+  'tanya_dulu',
+  'terima_edit',
+  'rencana',
+  'bypass'
+]
 
 let akar: string
 
@@ -41,6 +51,38 @@ describe('laber & izin', () => {
     )
     expect(detailPanggilan('tulis_berkas', { path: 'a.txt', isi: 'halo' })).toContain('halo')
     expect(detailPanggilan('baca_berkas', { path: 'a.txt' })).toBeNull()
+  })
+})
+
+describe('keputusanIzin (mode izin sesi)', () => {
+  it('membaca selalu boleh di semua mode', () => {
+    for (const mode of DAFTAR_MODE) {
+      expect(keputusanIzin(mode, 'baca_berkas')).toBe('boleh')
+      expect(keputusanIzin(mode, 'daftar_berkas')).toBe('boleh')
+    }
+  })
+
+  it('Manual menanya untuk tulis dan perintah', () => {
+    expect(keputusanIzin('tanya_dulu', 'tulis_berkas')).toBe('tanya')
+    expect(keputusanIzin('tanya_dulu', 'jalankan_perintah')).toBe('tanya')
+  })
+
+  it('Accept edits: tulis langsung jalan, perintah tetap ditanya', () => {
+    expect(keputusanIzin('terima_edit', 'tulis_berkas')).toBe('boleh')
+    expect(keputusanIzin('terima_edit', 'jalankan_perintah')).toBe('tanya')
+  })
+
+  it('Plan menolak tulis dan perintah', () => {
+    expect(keputusanIzin('rencana', 'tulis_berkas')).toBe('tolak')
+    expect(keputusanIzin('rencana', 'jalankan_perintah')).toBe('tolak')
+  })
+
+  it('Auto dan Bypass tidak menanya, mode tak dikenal kembali ke Manual', () => {
+    for (const mode of ['auto', 'bypass'] as const) {
+      expect(keputusanIzin(mode, 'tulis_berkas')).toBe('boleh')
+      expect(keputusanIzin(mode, 'jalankan_perintah')).toBe('boleh')
+    }
+    expect(keputusanIzin('ngawur' as never, 'tulis_berkas')).toBe('tanya')
   })
 })
 

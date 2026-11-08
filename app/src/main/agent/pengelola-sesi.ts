@@ -193,6 +193,8 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
       model,
       effort,
       kunci: provider.ref_kunci ? bacaKunciApi(provider.ref_kunci) : null,
+      // Loop Fungu menegakkan mode izin sesi sendiri (T-114), sama seperti provider CLI.
+      modeIzin: opsi.modeIzin ?? ambilSesi(nodeId)?.mode_izin ?? 'tanya_dulu',
       folderKerja: opsi.folderKerja ?? folderEfektif(nodeId) ?? null,
       fetchFn: opsi.fetchFn,
       onEvent: opsi.onEvent,

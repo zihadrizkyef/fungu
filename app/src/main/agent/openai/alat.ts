@@ -1,11 +1,13 @@
 /**
  * Alat yang diberikan ke model pada provider `openai_compat` (T-041):
  * baca berkas, tulis berkas, daftar folder, jalankan perintah — selalu di dalam folder kerja.
- * Semua yang menulis atau menjalankan perintah minta izin user dulu (T-033).
+ * Alat yang menulis atau menjalankan perintah ditanya dulu ke user (T-033), kecuali mode izin
+ * chat mengizinkannya (T-114, lihat `keputusanIzin`).
  */
 import { exec } from 'node:child_process'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import type { ModeIzinSesi } from '../mode-izin'
 
 /** Nama alat yang dipakai di `tools` dan di kartu tool UI. */
 export const ALAT = ['baca_berkas', 'tulis_berkas', 'daftar_berkas', 'jalankan_perintah'] as const
@@ -122,6 +124,37 @@ export function ringkasPanggilan(nama: string, masukan: Record<string, unknown>)
 export function perluIzin(nama: string): boolean {
   return nama === 'tulis_berkas' || nama === 'jalankan_perintah'
 }
+
+/** Apa yang harus dilakukan loop Fungu untuk satu panggilan alat. */
+export type KeputusanIzin = 'boleh' | 'tanya' | 'tolak'
+
+/**
+ * Kebijakan izin loop Fungu menurut mode izin sesi (T-114). Mode sesi sama dengan yang dipakai
+ * provider CLI Claude, jadi artinya dibuat sebisa mungkin sama:
+ * - `tanya_dulu` (Manual): tulis & perintah ditanya dulu;
+ * - `terima_edit` (Accept edits): tulis langsung jalan, perintah tetap ditanya;
+ * - `rencana` (Plan): hanya membaca, tulis & perintah ditolak;
+ * - `auto` / `bypass`: tanpa tanya. Loop Fungu tidak punya peninjau otomatis, jadi keduanya sama.
+ */
+export function keputusanIzin(mode: ModeIzinSesi, nama: string): KeputusanIzin {
+  if (!perluIzin(nama)) return 'boleh'
+  switch (mode) {
+    case 'auto':
+    case 'bypass':
+      return 'boleh'
+    case 'terima_edit':
+      return nama === 'jalankan_perintah' ? 'tanya' : 'boleh'
+    case 'rencana':
+      return 'tolak'
+    default:
+      return 'tanya'
+  }
+}
+
+/** Jawaban ke model saat mode Plan menolak alat: agent diminta menulis rencana, bukan mengulang. */
+export const PESAN_TOLAK_RENCANA =
+  'Mode Plan aktif: Fungu tidak mengizinkan menulis berkas atau menjalankan perintah. ' +
+  'Jelaskan rencanamu ke user dulu, jangan ulangi alat ini.'
 
 /** Detail yang ditampilkan di kartu izin: isi berkas atau perintahnya. */
 export function detailPanggilan(nama: string, masukan: Record<string, unknown>): string | null {

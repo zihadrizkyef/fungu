@@ -494,3 +494,16 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Galat** dicatat di log dan di `providers.galat.txt` di sebelah berkas (dihapus saat semua beres). Berkas yang bukan JSON valid dibiarkan apa adanya (bisa jadi agent sedang menulis), entri lain yang valid tetap diterapkan.
 **Alasan:** di era agent, user ingin agent bisa mengatur provider/model atas permintaan, sementara menulis langsung ke `fungu.db` berisiko merusak data dan melewati validasi. Rahasia tetap terlindungi karena tidak pernah lewat berkas ini.
 
+## K-56 · Mode izin per chat berlaku juga untuk loop Fungu (`openai_compat`), T-115
+
+**Berlaku.**
+- **Satu daftar mode untuk semua provider:** `auto`, `tanya_dulu`, `terima_edit`, `rencana`, `bypass` (definisi di `agent/mode-izin.ts`, `sesi.mode_izin`). CLI Claude/commandcode menerjemahkannya ke `--permission-mode`; loop Fungu (`openai_compat`, mis. DataByte) menegakkannya sendiri per panggilan alat lewat `keputusanIzin(mode, alat)`.
+- **Arti di loop Fungu:**
+  - `tanya_dulu` (Manual): tulis berkas & jalankan perintah ditanya lewat kartu izin (perilaku lama);
+  - `terima_edit` (Accept edits): tulis berkas langsung jalan, perintah shell tetap ditanya;
+  - `rencana` (Plan): baca/daftar tetap boleh, tulis & perintah **ditolak**; model diberi tahu lewat hasil alat (`PESAN_TOLAK_RENCANA`) supaya menulis rencana, bukan mengulang;
+  - `auto` / `bypass`: tanpa tanya. Keduanya sama karena loop Fungu tidak punya peninjau otomatis seperti mode Auto Claude.
+- **Chip komposer** tampil untuk `openai_compat` dengan empat pilihan (Auto, Manual, Accept edits, Plan). **Bypass tidak ditawarkan** karena artinya sama dengan Auto; kalau warisan grup memakai `bypass`, nilai itu tetap ditampilkan supaya chip tidak menunjuk pilihan yang hilang.
+- **Berlaku langsung:** chip bisa diganti saat agent bekerja; adapter memakai mode terbaru untuk alat berikutnya (`aturModeIzin`). Mode tetap disimpan di `sesi.mode_izin` dan diwariskan ke chat baru lewat grup (K-52).
+**Alasan:** tanpa ini, chat provider gateway selalu ditanya untuk setiap tulis/jalankan — melelahkan untuk pekerjaan yang dipercaya — padahal provider CLI sudah punya pilihan yang sama. Memakai istilah yang sama dengan Claude membuat arti tiap mode seragam di semua sumber AI.
+
