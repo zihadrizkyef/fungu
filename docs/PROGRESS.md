@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-zcode-gulirchat
+**Task:** T-114 (done)
+**Yang dikerjakan:** keluhan user "sedang membaca ke atas, layar melompat ke bawah tiap agent memanggil tool atau menjawab" diperbaiki. Penyebabnya satu efek di `PanelChat.tsx` yang selalu menyetel `scrollTop = scrollHeight` begitu `items`, `jalan`, atau `memuat` berubah, jadi tiap delta teks dan kartu tool menyeret layar.
+- Baru: `chat/gulir.ts` (`diDasar`, toleransi 24 px) + `tests/chat/gulir.test.ts` (4 test).
+- Berubah: `chat/PanelChat.tsx` (`tempelBawah` ref, `onScroll` pada `.chat-aliran`, efek tempel jadi bersyarat, tempel dipaksa saat buka chat lain dan saat kirim pesan).
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (gulir ke atas sambil agent menulis). Tampilan tidak berubah, jadi tidak ada mockup baru.
+**Catatan untuk sesi berikutnya:** perilaku yang disengaja: buka chat lain → langsung di bawah; kirim pesan → langsung di bawah. Selain itu posisi gulir milik user. Area `chat/` juga dipakai T-106 yang masih `doing`; perubahan ini hanya `PanelChat.tsx`, tidak menyentuh komposer.
+
 ## 2026-11-08 · S-2026-11-08-claude-kartutanya (lanjutan)
 **Task:** T-113 (done)
 **Yang dikerjakan:** kartu pertanyaan agent kini punya kotak "Tulis jawabanmu sendiri…" di bawah pilihan, supaya user bisa menjawab di luar pilihan agent.

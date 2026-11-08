@@ -48,6 +48,7 @@ import {
 } from './komposer'
 import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
 import { KUNCI_LEBAR_PANEL, batasiLebar, lebarSaatSeret, lebarTersimpan } from './lebar-panel'
+import { diDasar } from './gulir'
 import './chat.css'
 
 interface Props {
@@ -114,6 +115,8 @@ export function PanelChat({
   const [ubahIdx, setUbahIdx] = useState<number | null>(null)
   const [ubahTeks, setUbahTeks] = useState('')
   const aliran = useRef<HTMLDivElement | null>(null)
+  /** Gulir sedang menempel di dasar: balon baru ikut ke bawah. User yang menggeser ke atas mematikannya. */
+  const tempelBawah = useRef(true)
   /** Lampiran yang menunggu ikut terkirim bersama pesan berikutnya (T-103). */
   const [lampiran, setLampiran] = useState<LampiranUi[]>([])
   /** Ada berkas yang sedang diseret di atas kotak tulis. */
@@ -185,6 +188,8 @@ export function PanelChat({
     setDelta([])
     setJalan(false)
     setMemuat(true)
+    // Chat lain dibuka lagi dari bawah: jangan tertahan di posisi gulir chat sebelumnya.
+    tempelBawah.current = true
     setTeks('')
     setAntre([])
     setDitahan(false)
@@ -284,11 +289,18 @@ export function PanelChat({
     })
   }, [node.id])
 
-  // Selalu tempel ke bawah, seperti percakapan biasa.
+  // Balon baru menempel ke bawah hanya kalau user belum menggeser ke atas (T-114).
   useEffect(() => {
+    if (!tempelBawah.current) return
     const el = aliran.current
     if (el) el.scrollTop = el.scrollHeight
   }, [items, jalan, memuat])
+
+  // User menggulir sendiri: tempel lagi ke bawah begitu dia kembali ke dasar.
+  const saatGulir = useCallback((): void => {
+    const el = aliran.current
+    if (el) tempelBawah.current = diDasar(el.scrollTop, el.scrollHeight, el.clientHeight)
+  }, [])
 
   const providerSekarang = daftarProvider.find((p) => p.id === sumber.provider_id)
   const providerPilihan = providerTersambung(daftarProvider)
@@ -307,6 +319,8 @@ export function PanelChat({
     async (isi: string, lampiranKirim: readonly LampiranUi[] = []): Promise<boolean> => {
       setGalatKirim(null)
       setMengirim(true)
+      // User baru mengirim: dia pasti ingin melihat jawabannya, jadi tempel lagi ke bawah.
+      tempelBawah.current = true
       const meta = metaLampiran(lampiranKirim)
       // Tampilkan dulu: event dari main bisa datang sebelum IPC selesai.
       setEvents((lama) => [
@@ -456,6 +470,8 @@ export function PanelChat({
   /** Mode izin chat ini; sebelum ada sesi, tampilkan warisan grup (T-104). */
   const modeIzin: ModeIzin = bacaModeIzin(sesi?.mode_izin ?? modeWarisan)
   const modeDariGrup = sesi === null && modeWarisan !== null
+  /** Mode yang bisa dipilih untuk provider sekarang; kosong = provider tanpa aturan izin (T-114). */
+  const modeIzinPilihan = daftarModeIzin(providerSekarang?.jenis, modeIzin)
   /** Ganti mode izin; main meneruskannya ke proses hidup dan mencatatnya di grup (T-102, T-104). */
   const gantiModeIzin = useCallback(
     async (mode: ModeIzin): Promise<void> => {
@@ -522,7 +538,7 @@ export function PanelChat({
         )}
       </header>
 
-      <div className="chat-aliran" ref={aliran}>
+      <div className="chat-aliran" ref={aliran} onScroll={saatGulir}>
         {memuat ? (
           <div className="chat-kosong">Memuat percakapan…</div>
         ) : items.length === 0 && !jalan ? (
@@ -745,17 +761,18 @@ export function PanelChat({
                   />
                 </svg>
               </button>
-              {(providerSekarang?.jenis === 'cli_claude' ||
-                providerSekarang?.jenis === 'cli_claude_custom') && (
+              {modeIzinPilihan.length > 0 && (
                 <PilihChip
                   judul={
                     modeDariGrup
                       ? 'Mode izin chat ini, diwarisi dari grup. Pilihan di sini jadi bawaan chat baru di grup itu.'
-                      : 'Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah. Pilihan ini jadi bawaan chat baru di grup ini.'
+                      : providerSekarang?.jenis === 'openai_compat'
+                        ? 'Mode izin: kapan agent boleh mengubah berkas atau menjalankan perintah tanpa bertanya. Di chat ini Fungu sendiri yang menjalankan alatnya.'
+                        : 'Mode izin: kapan agent perlu bertanya sebelum mengubah berkas atau menjalankan perintah. Pilihan ini jadi bawaan chat baru di grup ini.'
                   }
                   label={MODE_IZIN[modeIzin].nama}
                   nilai={modeIzin}
-                  opsi={DAFTAR_MODE_IZIN.map((m) => ({ nilai: m, label: MODE_IZIN[m].nama }))}
+                  opsi={modeIzinPilihan.map((m) => ({ nilai: m, label: MODE_IZIN[m].nama }))}
                   onPilih={(m) => void gantiModeIzin(m as ModeIzin)}
                 />
               )}
