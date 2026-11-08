@@ -183,7 +183,7 @@ Aturan pohon dijaga oleh trigger SQLite (sudah dites):
 - **opencode:** CLI-nya punya output JSON (NDJSON). Rinciannya di [opencode](#opencode).
 - **commandcode:** CLI-nya punya output JSON (NDJSON + baris hasil akhir). Rinciannya di [commandcode](#commandcode).
 - **openai_compat:** loop agent bawaan Fungu.
-  - Memanggil `POST {base_url}/chat/completions` dengan `stream: true` dan tool sederhana: `baca_berkas`, `tulis_berkas`, `daftar_berkas`, `jalankan_perintah` — semuanya di dalam folder kerja. Menulis dan menjalankan perintah selalu lewat izin.
+  - Memanggil `POST {base_url}/chat/completions` dengan `stream: true` dan tool sederhana: `baca_berkas`, `tulis_berkas`, `daftar_berkas`, `jalankan_perintah` — semuanya di dalam folder kerja. Menulis dan menjalankan perintah mengikuti mode izin chat (`sesi.mode_izin`): Manual menanya, Accept edits hanya menanya untuk perintah shell, Plan menolak keduanya, Auto tanpa tanya (`keputusanIzin`, K-56).
   - Kunci diambil dari simpanan terenkripsi (`rahasia.bin`, K-24) berdasarkan `ref_kunci`.
   - Kode di `app/src/main/agent/openai/`: `parser.ts` (SSE + delta), `alat.ts` (definisi + eksekutor, path dijaga), `riwayat.ts` (percakapan disusun ulang dari tabel `event`), `adapter.ts` (loop API → alat → API, maks 24 langkah, bisa dihentikan).
   - Event yang disimpan berbentuk sama dengan Claude (`teks`, `thinking`, `tool_use`, `tool_result`, `hasil`, `error`, `izin`), jadi panel chat dan pemetaan status dipakai bersama.
