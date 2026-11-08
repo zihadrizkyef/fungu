@@ -127,3 +127,47 @@ describe.skipIf(!jalan)('AdapterClaude dengan CLI asli: izin Write', () => {
     await adapter.tamat
   }, 120_000)
 })
+
+describe.skipIf(!jalan)('AdapterClaude dengan CLI asli: AskUserQuestion', () => {
+  let node: number
+  let folder: string
+
+  beforeEach(() => {
+    const db = bukaDb(':memory:')
+    db.prepare("INSERT INTO provider (nama, jenis) VALUES ('Claude', 'cli_claude')").run()
+    node = nodeRepo.buatNode({ jenis: 'chat', nama: 'uji tanya' }).id
+    sesiRepo.buatSesi({ node_id: node, provider_id: 1 })
+    folder = realpathSync(mkdtempSync(join(tmpdir(), 'fungu-tanya-asli-')))
+  })
+  afterEach(() => {
+    tutupDb()
+    rmSync(folder, { recursive: true, force: true })
+  })
+
+  it('jawaban kartu pertanyaan sampai ke agent lewat updatedInput.answers', async () => {
+    const adapter = new AdapterClaude({ nodeId: node, folderKerja: folder, model: 'haiku' })
+    adapter.kirimPesan(
+      'Pakai tool AskUserQuestion untuk bertanya satu hal: "Warna favorit?" dengan opsi Merah dan Biru. Setelah dijawab, balas satu kalimat berisi warna pilihan user. Jangan lakukan hal lain.'
+    )
+    const batas = Date.now() + 90_000
+    while (permintaanMenunggu(node).length === 0 && Date.now() < batas) {
+      await new Promise((r) => setTimeout(r, 200))
+    }
+    const menunggu = permintaanMenunggu(node)
+    expect(menunggu).toHaveLength(1)
+    expect(menunggu[0]!.alat).toBe('AskUserQuestion')
+    const tanya = menunggu[0]!.pertanyaan
+    expect(tanya).not.toBeNull()
+    const teksTanya = tanya![0]!.pertanyaan
+    expect(jawabIzin(menunggu[0]!.id, true, false, { [teksTanya]: 'Biru' })).toBe(true)
+
+    while (!daftarEvent(node).some((e) => e.jenis === 'hasil') && Date.now() < batas) {
+      await new Promise((r) => setTimeout(r, 200))
+    }
+    adapter.tutupInput()
+    await adapter.tamat
+    const hasil = daftarEvent(node).find((e) => e.jenis === 'hasil')
+    expect(hasil?.isi).toMatch(/Biru/i)
+    expect(hasil?.isi).not.toMatch(/Merah/)
+  }, 120_000)
+})
