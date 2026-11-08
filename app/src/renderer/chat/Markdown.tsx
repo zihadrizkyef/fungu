@@ -315,15 +315,25 @@ function KotakGambar({ gambar }: { gambar: GambarJawaban }): JSX.Element {
  * Zoom lewat tombol −/＋ dan roda mouse, geser dengan drag saat sudah diperbesar,
  * tombol unduh (kanal `berkas:unduh-gambar`, tanpa `fetch` di renderer), dan `n / N`
  * untuk pindah gambar di galeri. Esc dan klik latar menutup.
+ *
+ * Dipakai juga oleh lampiran pesan user (T-118): `berkas` bisa diberikan langsung (di luar
+ * konteks balon), dan `bolehUnduh = false` untuk gambar yang tidak bisa disimpan lewat kanal
+ * unduh — mis. lampiran yang berkasnya ada di folder data Fungu, bukan folder kerja chat.
  */
-function PratinjauGambar({
+export function PratinjauGambar({
   daftar,
   awal,
-  onTutup
+  onTutup,
+  berkas: berkasProp,
+  bolehUnduh = true
 }: {
   daftar: GambarJawaban[]
   awal: number
   onTutup: () => void
+  /** Chat pemilik gambar; kalau kosong, konteks balon yang dipakai. */
+  berkas?: InfoBerkasChat
+  /** `false` = tombol Unduh disembunyikan (sumbernya tidak bisa disimpan kanal unduh). */
+  bolehUnduh?: boolean
 }): JSX.Element {
   const [indeks, setIndeks] = useState(() =>
     Math.min(Math.max(0, awal), Math.max(0, daftar.length - 1))
@@ -346,7 +356,7 @@ function PratinjauGambar({
   const jamDiam = useRef<number | null>(null)
   const zoomRef = useRef(1)
 
-  const berkas = useContext(KonteksBerkas)
+  const berkas = berkasProp ?? useContext(KonteksBerkas)
   const gambar = daftar[indeks]
   const banyak = daftar.length > 1
   const ket = gambar === undefined ? '' : keteranganGambar(gambar)
@@ -551,15 +561,17 @@ function PratinjauGambar({
               ＋
             </button>
           </div>
-          <button
-            type="button"
-            className="chat-md-tombol utama"
-            title="Simpan gambar ke komputer"
-            disabled={sibuk || berkas === undefined}
-            onClick={unduh}
-          >
-            {sibuk ? 'Menyimpan…' : (catatan ?? 'Unduh')}
-          </button>
+          {bolehUnduh && (
+            <button
+              type="button"
+              className="chat-md-tombol utama"
+              title="Simpan gambar ke komputer"
+              disabled={sibuk || berkas === undefined}
+              onClick={unduh}
+            >
+              {sibuk ? 'Menyimpan…' : (catatan ?? 'Unduh')}
+            </button>
+          )}
           <button
             type="button"
             ref={tutup}

@@ -10,6 +10,8 @@ import {
   type LampiranMasuk,
   type LampiranMeta
 } from '@shared/lampiran'
+import { urlDariJalur, type GambarJawaban } from './galeri-gambar'
+import type { LampiranTampil } from './pesan'
 
 /** Satu lampiran yang sedang menunggu dikirim, di memori renderer. */
 export interface LampiranUi {
@@ -159,4 +161,57 @@ export function berkasDariPapanKlip(papan: DataTransfer): File[] {
     )
   }
   return hasil
+}
+
+/* ------------------------------------------------------------------------- *
+ * Pratinjau gambar lampiran (T-118)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * `GambarJawaban` untuk lampiran yang **belum dikirim**. Isi penuhnya masih ada di memori
+ * renderer, jadi yang dipakai data URL asli — bukan thumbnail 320 px yang pecah saat diperbesar.
+ * `null` kalau lampirannya bukan gambar yang bisa dilihat model.
+ */
+export function gambarPratinjauLampiran(l: LampiranUi): GambarJawaban | null {
+  if (!gambarKeModel(l.mime) || l.data === '') return null
+  const url = `data:${l.mime};base64,${l.data}`
+  return { sumber: url, tampil: url, jenis: 'data', alt: l.nama, judul: l.nama, alasan: null }
+}
+
+/**
+ * `GambarJawaban` untuk lampiran yang **sudah terkirim**. Berkas aslinya ada di folder data
+ * Fungu (`jalur`), jadi pratinjau memakai berkas itu; kalau penyimpanan gagal, thumbnail
+ * (kalau ada) jadi pilihan terakhir supaya gambarnya tetap bisa dilihat.
+ */
+export function gambarPratinjauTersimpan(l: LampiranTampil): GambarJawaban | null {
+  if (!l.gambar) return null
+  const dasar = { alt: l.nama, judul: l.nama, alasan: null }
+  if (l.jalur !== null && l.jalur.trim() !== '') {
+    const url = urlDariJalur(l.jalur)
+    return { ...dasar, sumber: l.jalur, tampil: url, jenis: 'berkas' }
+  }
+  if (l.thumb !== null) {
+    return { ...dasar, sumber: l.thumb, tampil: l.thumb, jenis: 'data' }
+  }
+  return null
+}
+
+/**
+ * Daftar gambar yang bisa dibuka di pratinjau, urut seperti di layar. `awal` = indeks gambar
+ * yang diklik di dalam `daftar`; `-1` kalau tidak ada yang cocok.
+ */
+export function daftarPratinjau<T>(
+  daftar: readonly T[],
+  gambarDari: (butir: T) => GambarJawaban | null,
+  diklik: number
+): { daftar: GambarJawaban[]; awal: number } {
+  const hasil: GambarJawaban[] = []
+  let awal = -1
+  daftar.forEach((butir, i) => {
+    const g = gambarDari(butir)
+    if (g === null) return
+    if (i === diklik) awal = hasil.length
+    hasil.push(g)
+  })
+  return { daftar: hasil, awal: Math.max(0, awal) }
 }

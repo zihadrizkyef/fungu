@@ -19,6 +19,8 @@ import { ChipIdChat } from './ChipIdChat'
 import {
   bacaBerkasJadiLampiran,
   berkasDariPapanKlip,
+  daftarPratinjau,
+  gambarPratinjauLampiran,
   keLampiranUi,
   labelUkuran,
   lampiranMasuk,
@@ -26,6 +28,8 @@ import {
   tolakLampiran,
   type LampiranUi
 } from './lampiran-ui'
+import { PratinjauGambar } from './Markdown'
+import type { GambarJawaban } from './galeri-gambar'
 import {
   aksiEnter,
   bisaSisip,
@@ -121,6 +125,11 @@ export function PanelChat({
   const tempelBawah = useRef(true)
   /** Lampiran yang menunggu ikut terkirim bersama pesan berikutnya (T-103). */
   const [lampiran, setLampiran] = useState<LampiranUi[]>([])
+  /** Pratinjau gambar lampiran yang sedang dibuka (T-118). */
+  const [pratinjauLampiran, setPratinjauLampiran] = useState<{
+    daftar: GambarJawaban[]
+    awal: number
+  } | null>(null)
   /** Ada berkas yang sedang diseret di atas kotak tulis. */
   const [seretBerkas, setSeretBerkas] = useState(false)
   const inputBerkas = useRef<HTMLInputElement | null>(null)
@@ -676,10 +685,20 @@ export function PanelChat({
         )}
         {lampiran.length > 0 && (
           <div className="chat-lampiran" aria-label="Lampiran yang akan dikirim">
-            {lampiran.map((l) => (
+            {lampiran.map((l, i) => (
               <div className="chat-lampiran-satu" key={l.id}>
                 {l.thumb !== null ? (
-                  <img src={l.thumb} alt={l.nama} title={l.nama} />
+                  <button
+                    type="button"
+                    className="chat-lampiran-gambar"
+                    title={`${l.nama}\nKlik untuk memperbesar`}
+                    aria-label={`Perbesar gambar: ${l.nama}`}
+                    onClick={() =>
+                      setPratinjauLampiran(daftarPratinjau(lampiran, gambarPratinjauLampiran, i))
+                    }
+                  >
+                    <img src={l.thumb} alt={l.nama} />
+                  </button>
                 ) : (
                   <span className="chat-lampiran-ikon" aria-hidden="true">
                     📄
@@ -915,6 +934,14 @@ export function PanelChat({
           )}
         </p>
       </footer>
+      {pratinjauLampiran !== null && pratinjauLampiran.daftar.length > 0 && (
+        <PratinjauGambar
+          daftar={pratinjauLampiran.daftar}
+          awal={pratinjauLampiran.awal}
+          onTutup={() => setPratinjauLampiran(null)}
+          berkas={berkasChat}
+        />
+      )}
     </div>
   )
 }

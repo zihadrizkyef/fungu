@@ -92,6 +92,28 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
 .lampiran .buang { width: 20px; height: 20px; border-radius: 6px; color: var(--faint); font-size: 12px; line-height: 1; }
 .lampiran .buang:hover { background: var(--hover); color: var(--ink); }
 
+/* T-118: gambar lampiran bisa diklik untuk dilihat besar */
+.lampiran .gambar { padding: 0; border-radius: 6px; line-height: 0; cursor: zoom-in; }
+.lampiran .gambar:hover img { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; }
+.kotak-gambar button { padding: 0; line-height: 0; cursor: zoom-in; border-radius: 9px; }
+.kotak-gambar button:hover img { border-color: var(--accent); }
+
+/* pratinjau gambar di dalam panel chat (pola yang sama dengan jawaban agent) */
+.chat { position: relative; }
+.pratinjau { position: absolute; inset: 0; z-index: 30; display: none; place-items: center; padding: 12px; background: color-mix(in srgb, #000 35%, transparent); animation: tirai .2s both; }
+.pratinjau.buka { display: grid; }
+@keyframes tirai { from { opacity: 0; } }
+.pratinjau-kotak { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; animation: muncul .25s var(--ease) both; }
+@keyframes muncul { from { opacity: 0; transform: scale(.97); } }
+.pratinjau-atas { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.pratinjau-atas .jarak { flex: 1; }
+.pratinjau-atas .nama { color: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.tb { padding: 2px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel2); font-size: 12px; }
+.tb:hover { background: var(--hover); }
+.tb.utama { background: var(--accent); border-color: transparent; color: #fff; }
+.pratinjau-isi { flex: 1; min-height: 0; display: grid; place-items: center; padding: 14px; background: var(--panel2); }
+.pratinjau-isi .ph { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 12px; background: var(--hover); color: var(--faint); font-size: 42px; }
+
 .bungkus { border: 1px solid var(--line); border-radius: 14px; background: var(--panel2); padding: 9px 10px 7px; }
 .bungkus.seret { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 textarea { width: 100%; resize: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; outline: none; padding: 2px 4px; }
@@ -148,20 +170,20 @@ kbd { font: 500 10.5px "JetBrains Mono", monospace; padding: 1px 5px; border: 1p
         <div class="b u">
           <span class="teks">Tolong bandingkan dengan desain ini, lalu rapikan jarak ikon di kartu.</span>
           <div class="kotak-gambar">
-            <div class="ph">🖼️</div>
-            <div class="ph">🖼️</div>
+            <button type="button" class="lihat" data-nama="tangkapan-1.png" title="Klik untuk memperbesar"><span class="ph">🖼️</span></button>
+            <button type="button" class="lihat" data-nama="tangkapan-2.png" title="Klik untuk memperbesar"><span class="ph">🖼️</span></button>
           </div>
           <span class="chip-berkas"><span>📄</span><span class="nm">catatan-revisi.txt</span><span class="uk">3 KB</span></span>
         </div>
         <div class="b a">Siap. Saya lihat dua tangkapan layar dan catatan revisinya. Jarak ikon di kartu saya rapatkan dari 10 px ke 6 px, dan tooltip nama folder ikut saya perbaiki.</div>
-        <div class="b u"><span class="teks">Ini hasil akhirnya, cek.</span><div class="kotak-gambar"><div class="ph">🖼️</div></div></div>
+        <div class="b u"><span class="teks">Ini hasil akhirnya, cek.</span><div class="kotak-gambar"><button type="button" class="lihat" data-nama="hasil-akhir.png" title="Klik untuk memperbesar"><span class="ph">🖼️</span></button></div></div>
       </div>
 
       <div class="tulis">
         <div class="lampiran-baris">
           <div class="lampiran">
-            <div class="ph" style="width:34px;height:34px;display:grid;place-items:center;background:var(--hover);border-radius:6px;color:var(--faint)">🖼️</div>
-            <div class="isi"><b>tangkapan.png</b><small>tempel dari papan klip</small></div>
+            <button type="button" class="gambar lihat" data-nama="tangkapan.png" title="Klik untuk memperbesar"><span class="ph" style="width:34px;height:34px;display:grid;place-items:center;background:var(--hover);border-radius:6px;color:var(--faint)">🖼️</span></button>
+            <div class="isi"><b>tangkapan.png</b><small>tempel dari papan klip · klik untuk lihat</small></div>
             <button class="buang" title="Buang lampiran">✕</button>
           </div>
           <div class="lampiran">
@@ -184,8 +206,25 @@ kbd { font: 500 10.5px "JetBrains Mono", monospace; padding: 1px 5px; border: 1p
         <p class="hint">
           <span><kbd>Ctrl</kbd>+<kbd>V</kbd> tempel gambar</span>
           <span>seret berkas ke kotak</span>
+          <span>klik gambar untuk lihat besar</span>
           <span><kbd>Enter</kbd> kirim</span>
         </p>
+      </div>
+
+      <div class="pratinjau" id="pratinjau" role="dialog" aria-label="Pratinjau gambar">
+        <div class="pratinjau-kotak">
+          <div class="pratinjau-atas">
+            <b>Gambar</b>
+            <span class="nama" id="pratinjau-nama">tangkapan.png</span>
+            <span class="jarak"></span>
+            <button class="tb" title="Perkecil" disabled>−</button>
+            <button class="tb" title="Kembalikan ke pas layar">100%</button>
+            <button class="tb" title="Perbesar">＋</button>
+            <button class="tb utama" title="Simpan gambar ke komputer">Unduh</button>
+            <button class="tb" id="pratinjau-tutup" title="Tutup pratinjau (Esc)">✕</button>
+          </div>
+          <div class="pratinjau-isi"><div class="ph">🖼️</div></div>
+        </div>
       </div>
     </aside>
   </div>
@@ -196,6 +235,7 @@ kbd { font: 500 10.5px "JetBrains Mono", monospace; padding: 1px 5px; border: 1p
   <div>1. Lampiran disimpan ke <span class="mono">.fungu/lampiran/</span> di folder kerja chat (bukan temp), supaya agent bisa membacanya lagi &amp; tautan berkas tetap jalan.</div>
   <div>2. Gambar juga dikirim langsung ke agent sebagai gambar (bukan cuma path); berkas non-gambar dikirim sebagai path.</div>
   <div>3. Chip mode izin menampilkan “· dari grup” selama chat belum punya sesi sendiri.</div>
+  <div>4. <b>Baru (T-118):</b> gambar lampiran — di chip komposer maupun di balon pesan — bisa diklik untuk melihat versi besarnya (pratinjau yang sama dengan gambar jawaban agent: zoom, Unduh, Esc menutup).</div>
 </div>
 
 <script>
@@ -209,6 +249,21 @@ const bungkus = document.getElementById("bungkus");
 document.addEventListener("dragover", (e) => { e.preventDefault(); bungkus.classList.add("seret"); });
 document.addEventListener("dragleave", () => bungkus.classList.remove("seret"));
 document.addEventListener("drop", (e) => { e.preventDefault(); bungkus.classList.remove("seret"); });
+
+/* T-118: klik gambar lampiran → pratinjau besar di dalam panel */
+const pratinjau = document.getElementById("pratinjau");
+const namaPratinjau = document.getElementById("pratinjau-nama");
+const tutupPratinjau = () => pratinjau.classList.remove("buka");
+document.querySelectorAll(".lihat").forEach((el) => {
+  el.addEventListener("click", () => {
+    namaPratinjau.textContent = el.dataset.nama || "gambar";
+    pratinjau.classList.add("buka");
+    document.getElementById("pratinjau-tutup").focus({ preventScroll: true });
+  });
+});
+document.getElementById("pratinjau-tutup").addEventListener("click", tutupPratinjau);
+pratinjau.addEventListener("click", (e) => { if (e.target === pratinjau) tutupPratinjau(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pratinjau.classList.contains("buka")) { e.preventDefault(); tutupPratinjau(); } });
 </script>
 </body>
 </html>

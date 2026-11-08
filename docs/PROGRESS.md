@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-zcode-pratinjaulampiran
+**Task:** T-118 (done)
+**Yang dikerjakan:** gambar yang ditempel/diunggah di panel chat sekarang bisa diklik untuk dilihat besar.
+- `renderer/chat/lampiran-ui.ts`: helper murni `gambarPratinjauLampiran` (isi penuh `data:` dari memori), `gambarPratinjauTersimpan` (berkas asli di folder data Fungu lewat `urlDariJalur`, thumbnail sebagai cadangan), dan `daftarPratinjau` (menyusun daftar + indeks gambar yang diklik).
+- `renderer/chat/Markdown.tsx`: `PratinjauGambar` diekspor, ditambah prop `berkas` (dipakai di luar konteks balon) dan `bolehUnduh` (tombol Unduh disembunyikan untuk lampiran tersimpan).
+- `renderer/chat/Gelembung.tsx`: thumbnail di balon user jadi `<button>`; membuka pratinjau dengan `bolehUnduh={false}`.
+- `renderer/chat/PanelChat.tsx`: thumbnail di chip komposer jadi `<button>`; pratinjau memakai `berkasChat` sehingga Unduh jalan lewat `data:`.
+- `renderer/chat/chat.css`: `.chat-lampiran-gambar`, `.chat-saya-gambar-satu` (kursor `zoom-in`, sorotan saat hover/fokus).
+- `design/acuan/Fungu Lampiran dan Mode Izin.html`: gambar contoh bisa diklik, dialog pratinjau + petunjuk "klik gambar untuk lihat besar".
+- Test: `tests/chat/lampiran-ui.test.ts` (8 test); 790 test total, typecheck/lint/prettier/build bersih.
+**Keputusan baru:** K-51 (tambahan: pratinjau lampiran, tanpa Unduh untuk lampiran tersimpan).
+**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (tempel gambar → klik thumbnail → zoom/Esc, lalu kirim dan klik gambar di balon). Perlu dipastikan `file://` ke folder `%APPDATA%/fungu/lampiran` benar-benar dimuat CSP produksi saat aplikasi dijalankan.
+**Catatan untuk sesi berikutnya:** pratinjau lampiran tersimpan sengaja tanpa tombol Unduh: berkasnya di luar folder kerja chat, dan kanal `berkas:unduh-gambar` di main menolak path di luar folder kerja. Kalau nanti user minta Unduh di situ, tambahkan izin baca untuk folder `lampiran` di main (jangan longgarkan aturan folder kerja). Di mode `dev` (http://localhost) gambar `file:` diblokir CSP — sama seperti gambar jawaban agent; uji tampilan gambar harus lewat build produksi.
+
 ## 2026-11-08 · S-2026-11-08-zcode-suntikanskill
 **Task:** T-117 (done)
 **Yang dikerjakan:** memanggil skill (mis. `claude-design`) tidak lagi memunculkan isi skill sebagai balon pesan user yang panjang di panel chat.

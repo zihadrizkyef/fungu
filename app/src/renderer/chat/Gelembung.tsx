@@ -2,8 +2,9 @@ import { useState, type ComponentProps, type JSX } from 'react'
 import type { BarisDiff, ItemChat, PertanyaanTampil } from './pesan'
 import { ID_HIDUP, jawabanPertanyaan, pecahSaran, ringkasJawaban } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
-import { GambarHasilAlat, IsiMarkdown } from './Markdown'
-import { labelUkuran } from './lampiran-ui'
+import type { GambarJawaban } from './galeri-gambar'
+import { GambarHasilAlat, IsiMarkdown, PratinjauGambar } from './Markdown'
+import { daftarPratinjau, gambarPratinjauTersimpan, labelUkuran } from './lampiran-ui'
 import { KartuLoginClaude } from './KartuLoginClaude'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
@@ -316,23 +317,48 @@ function KartuIzin({
   )
 }
 
-/** Balon pesan user: teks + lampiran (thumbnail gambar, chip nama berkas) — T-103. */
-function GelembungUser({ item }: { item: Extract<ItemChat, { jenis: 'user' }> }): JSX.Element {
+/**
+ * Balon pesan user: teks + lampiran (thumbnail gambar, chip nama berkas) — T-103.
+ * Thumbnail gambar bisa diklik untuk dilihat besar (T-118); berkasnya ada di folder data
+ * Fungu, jadi pratinjaunya tanpa tombol Unduh.
+ */
+function GelembungUser({
+  item,
+  berkas
+}: {
+  item: Extract<ItemChat, { jenis: 'user' }>
+  berkas?: InfoBerkasChat
+}): JSX.Element {
+  const [pratinjau, setPratinjau] = useState<{ daftar: GambarJawaban[]; awal: number } | null>(null)
   const gambar = item.lampiran.filter((l) => l.gambar && l.thumb !== null)
-  const berkas = item.lampiran.filter((l) => !(l.gambar && l.thumb !== null))
+  const berkasLain = item.lampiran.filter((l) => !(l.gambar && l.thumb !== null))
   return (
     <div className="chat-saya">
       {item.teks !== '' && <span className="chat-saya-teks">{item.teks}</span>}
       {gambar.length > 0 && (
         <div className="chat-saya-gambar">
-          {gambar.map((g, i) => (
-            <img key={`${g.nama}-${i}`} src={g.thumb ?? ''} alt={g.nama} title={g.nama} />
-          ))}
+          {gambar.map((g, i) => {
+            const asal = item.lampiran.indexOf(g)
+            return (
+              <button
+                type="button"
+                className="chat-saya-gambar-satu"
+                key={`${g.nama}-${i}`}
+                title={`${g.nama}\nKlik untuk memperbesar`}
+                aria-label={`Perbesar gambar: ${g.nama}`}
+                onClick={() =>
+                  setPratinjau(daftarPratinjau(item.lampiran, gambarPratinjauTersimpan, asal))
+                }
+              >
+                <img src={g.thumb ?? ''} alt={g.nama} />
+              </button>
+            )
+          })}
         </div>
       )}
-      {berkas.length > 0 && (
+      {berkasLain.length > 0 && (
         <div className="chat-saya-berkas">
-          {berkas.map((b, i) => (
+          {berkasLain.map((b, i) => (
             <span
               className="chat-saya-berkas-satu"
               key={`${b.nama}-${i}`}
@@ -344,6 +370,15 @@ function GelembungUser({ item }: { item: Extract<ItemChat, { jenis: 'user' }> })
             </span>
           ))}
         </div>
+      )}
+      {pratinjau !== null && pratinjau.daftar.length > 0 && (
+        <PratinjauGambar
+          daftar={pratinjau.daftar}
+          awal={pratinjau.awal}
+          onTutup={() => setPratinjau(null)}
+          berkas={berkas}
+          bolehUnduh={false}
+        />
       )}
     </div>
   )
@@ -365,7 +400,7 @@ export function Gelembung({
 }): JSX.Element {
   switch (item.jenis) {
     case 'user':
-      return <GelembungUser item={item} />
+      return <GelembungUser item={item} berkas={berkas} />
     case 'teks':
       return (
         <div className="chat-bot">
