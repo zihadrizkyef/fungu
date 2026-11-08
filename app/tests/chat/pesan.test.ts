@@ -7,6 +7,7 @@ import {
   diffDariTool,
   gambarDariHasilAlat,
   masukanTeks,
+  pecahSaran,
   pesanBelumTerjawab,
   ringkasAlat,
   susunPesan,
@@ -465,5 +466,20 @@ describe('galat login Claude (T-108)', () => {
     expect(items.map((i) => i.jenis)).toEqual(['user', 'login'])
     expect(pesanBelumTerjawab(items, 1)).toBe('singkat aja')
     expect(pesanBelumTerjawab(items, 0)).toBeNull()
+  })
+})
+
+describe('pecahSaran', () => {
+  it('memisahkan akhiran (Recommended) dari label', () => {
+    expect(pecahSaran('Menu / tidak muncul (Recommended)')).toEqual({
+      teks: 'Menu / tidak muncul',
+      saran: true
+    })
+    expect(pecahSaran('Oke (disarankan) ')).toEqual({ teks: 'Oke', saran: true })
+  })
+
+  it('label biasa dibiarkan, kurung di tengah tidak ikut dipotong', () => {
+    expect(pecahSaran('Mau diubah')).toEqual({ teks: 'Mau diubah', saran: false })
+    expect(pecahSaran('Fitur (skill) lain')).toEqual({ teks: 'Fitur (skill) lain', saran: false })
   })
 })

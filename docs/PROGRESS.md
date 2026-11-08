@@ -15,6 +15,14 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-claude-kartutanya
+**Task:** T-110 (done)
+**Yang dikerjakan:** kartu pertanyaan agent (`AskUserQuestion`) dirapikan sesuai mockup `design/acuan/Fungu Kartu Pertanyaan.html`: satu pertanyaan per layar dengan tab langkah, pilihan bertanda bulat/kotak, lencana "Disarankan", footer satu baris, ringkasan setelah dijawab.
+- Berubah: `chat/Gelembung.tsx` (`KartuPertanyaan`), `chat/chat.css` (blok `.chat-tanya*` diganti), `chat/pesan.ts` (`pecahSaran`), `tests/chat/pesan.test.ts` (2 test).
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (terang & gelap, auto-lanjut, pilih banyak). Pilihan "Other" (teks bebas) dari CLI belum ada di kartu; keterangan lama yang menyebut "lewat Other" masih bergantung pada agent.
+**Catatan untuk sesi berikutnya:** jawaban ke CLI tetap memakai label asli (termasuk akhiran "(Recommended)"); hanya tampilan yang memisahkannya. Area `chat/` juga dipakai T-106 (menu `/` dan `@`), bagian yang disentuh berbeda.
+
 ## 2026-11-08 · S-2026-11-08-claude-jejakui
 **Task:** T-111 (done)
 **Yang dikerjakan:** laporan "toast muncul saat klik beres di chat #11" tidak bisa dilacak karena kejadian UI tidak terekam. Kini renderer mencatat jejak UI ke log harian yang sama.

@@ -1772,23 +1772,344 @@
   color: var(--soft);
 }
 
-/* Kartu pertanyaan agent (AskUserQuestion): pilihan yang dicentang diberi aksen. */
-.chat-tanya-satu + .chat-tanya-satu {
-  margin-top: 12px;
+/* Kartu pertanyaan agent (AskUserQuestion, T-110): satu pertanyaan per layar, tab langkah di atas. */
+.chat-tanya {
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: var(--panel2);
+  overflow: hidden;
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+.chat-tanya.sudah {
+  border-color: var(--line);
+  background: transparent;
+}
+
+.chat-tanya-kepala {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--soft);
+}
+
+.chat-tanya-hitung {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-tanya-langkah {
+  display: flex;
+  gap: 6px;
+  padding: 9px 14px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chat-tanya-langkah::-webkit-scrollbar {
+  display: none;
+}
+
+.chat-tanya-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 150px;
+  padding: 2px 10px 2px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.chat-tanya-tab:hover {
+  background: var(--hover);
+}
+
+.chat-tanya-tab .no {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-tanya-tab .nama {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-tanya-tab.ok .no {
+  background: var(--run);
+  border-color: var(--run);
+  color: #fff;
+}
+
+.chat-tanya-tab.aktif {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 11%, var(--panel));
+}
+
+.chat-tanya-tab.aktif .no {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.chat-tanya-satu {
+  padding: 10px 14px 12px;
+  animation: chat-tanya-geser 0.25s var(--ease);
+}
+
+@keyframes chat-tanya-geser {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
 }
 
 .chat-tanya-judul {
-  padding: 1px 7px;
+  display: inline-block;
+  padding: 1px 8px;
   border-radius: 999px;
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--soft);
   font-size: 11px;
+  font-weight: 600;
 }
 
-.chat-izin-opsi .chat-izin-terus.dipilih {
+.chat-tanya-teks {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.chat-tanya-petunjuk {
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+.chat-tanya-opsi {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.chat-tanya-pilih {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.chat-tanya-pilih:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--hover);
+}
+
+.chat-tanya-pilih .tanda {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1.5px solid var(--faint);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.chat-tanya-pilih[role='checkbox'] .tanda {
+  border-radius: 5px;
+}
+
+.chat-tanya-pilih .tanda::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  transform: scale(0);
+  transition: transform 0.2s var(--ease);
+}
+
+.chat-tanya-pilih[role='checkbox'] .tanda::after {
+  content: '✓';
+  width: auto;
+  height: auto;
+  background: none;
+  font-weight: 800;
+}
+
+.chat-tanya-pilih[aria-checked='true'] {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--panel));
+}
+
+.chat-tanya-pilih[aria-checked='true'] .tanda {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.chat-tanya-pilih[aria-checked='true'] .tanda::after {
+  transform: scale(1);
+}
+
+.chat-tanya-pilih .teks {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-tanya-pilih .label {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chat-tanya-pilih .ket {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--soft);
+  line-height: 1.4;
+}
+
+.chat-tanya-pilih .saran {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 0 7px;
+  border-radius: 999px;
+  color: var(--run);
+  background: color-mix(in srgb, var(--run) 14%, transparent);
+}
+
+.chat-tanya-kaki {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.chat-tanya-kaki .sisa {
+  flex: 1;
+  font-size: 12px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-tanya-kaki button {
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chat-tanya-kaki .kembali {
+  color: var(--soft);
+}
+
+.chat-tanya-kaki .kembali:hover {
+  color: var(--ink);
+}
+
+.chat-tanya-kaki .lewati {
+  color: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.chat-tanya-kaki .lewati:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.chat-tanya-kaki .kirim {
+  background: var(--accent);
+  color: #fff;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.chat-tanya-kaki .kirim:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.chat-tanya-kaki .kirim:disabled {
+  background: var(--panel2);
+  color: var(--faint);
+  border: 1px solid var(--line);
+  cursor: not-allowed;
+}
+
+.chat-tanya-ringkas {
+  padding: 8px 14px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-tanya-ringkas div {
+  font-size: 12.5px;
+  color: var(--soft);
+}
+
+.chat-tanya-ringkas b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.chat-tanya-hasil {
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--soft);
 }
 
 .chat-izin-opsi button:disabled {
@@ -1800,11 +2121,6 @@
   border-color: var(--line);
 }
 
-.chat-izin-opsi .chat-izin-terus.dipilih:disabled {
-  opacity: 1;
-  border-color: var(--accent);
-}
-
 .chat-izin-jawab {
   margin-top: 7px;
   font-size: 12px;
@@ -1814,6 +2130,14 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-ngetik i {
     animation: none;
+  }
+
+  .chat-tanya-satu {
+    animation: none;
+  }
+
+  .chat-tanya-pilih .tanda::after {
+    transition: none;
   }
 
   .chat-pilih-daftar {

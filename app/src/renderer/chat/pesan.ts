@@ -263,6 +263,14 @@ export function pertanyaanDariEvent(v: unknown): PertanyaanTampil[] | null {
   return hasil.length > 0 ? hasil : null
 }
 
+/** Pisahkan akhiran "(Recommended)" / "(Disarankan)" dari label pilihan agent (T-110). */
+export function pecahSaran(label: string): { teks: string; saran: boolean } {
+  const cocok = /\s*\((?:recommended|disarankan)\)\s*$/i.exec(label)
+  return cocok === null
+    ? { teks: label, saran: false }
+    : { teks: label.slice(0, cocok.index), saran: true }
+}
+
 /** Keterangan lampiran yang tersimpan di event `pesan_user` (T-103). */
 export function lampiranDariEvent(nilai: unknown): LampiranTampil[] {
   if (!Array.isArray(nilai)) return []

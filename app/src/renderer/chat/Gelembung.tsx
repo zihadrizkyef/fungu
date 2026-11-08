@@ -1,6 +1,6 @@
 import { useState, type ComponentProps, type JSX } from 'react'
 import type { BarisDiff, ItemChat, PertanyaanTampil } from './pesan'
-import { ID_HIDUP } from './pesan'
+import { ID_HIDUP, pecahSaran } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
 import { GambarHasilAlat, IsiMarkdown } from './Markdown'
 import { labelUkuran } from './lampiran-ui'
@@ -65,7 +65,10 @@ function KartuTool({
   )
 }
 
-/** Kartu pertanyaan dari agent (`AskUserQuestion`): pilih jawaban, lalu kirim ke CLI. */
+/**
+ * Kartu pertanyaan dari agent (`AskUserQuestion`): pilih jawaban, lalu kirim ke CLI (T-110).
+ * Pertanyaan banyak ditampilkan satu per layar (tab langkah), supaya kartu tidak memanjang.
+ */
 function KartuPertanyaan({
   item,
   pertanyaan
@@ -75,11 +78,15 @@ function KartuPertanyaan({
 }): JSX.Element {
   // Pilihan sementara per pertanyaan (teks pertanyaan → label yang dicentang).
   const [dipilih, setDipilih] = useState<Record<string, string[]>>({})
+  const [langkah, setLangkah] = useState(0)
   const [galat, setGalat] = useState<string | null>(null)
   const putus = item.jawab !== null
-  const lengkap = pertanyaan.every((q) => (dipilih[q.pertanyaan]?.length ?? 0) > 0)
+  const banyakQ = pertanyaan.length > 1
+  const terjawab = (q: PertanyaanTampil): boolean => (dipilih[q.pertanyaan]?.length ?? 0) > 0
+  const jumlahTerjawab = pertanyaan.filter(terjawab).length
+  const lengkap = jumlahTerjawab === pertanyaan.length
 
-  const pilih = (q: PertanyaanTampil, label: string): void => {
+  const pilih = (q: PertanyaanTampil, label: string, nomor: number): void => {
     setDipilih((lama) => {
       const kini = lama[q.pertanyaan] ?? []
       const baru = !q.banyak
@@ -89,6 +96,10 @@ function KartuPertanyaan({
           : [...kini, label]
       return { ...lama, [q.pertanyaan]: baru }
     })
+    // Pilih satu di pertanyaan yang belum terakhir: lanjut sendiri setelah sekejap.
+    if (!q.banyak && nomor < pertanyaan.length - 1) {
+      window.setTimeout(() => setLangkah((l) => (l === nomor ? nomor + 1 : l)), 350)
+    }
   }
 
   const kirim = (boleh: boolean): void => {
@@ -102,57 +113,121 @@ function KartuPertanyaan({
     })
   }
 
-  return (
-    <div className={`chat-izin chat-tanya${putus ? ' sudah' : ''}`}>
-      {pertanyaan.map((q) => {
-        const terpilih = putus
-          ? (item.jawaban?.[q.pertanyaan]?.split(', ') ?? [])
-          : (dipilih[q.pertanyaan] ?? [])
-        return (
-          <div key={q.pertanyaan} className="chat-tanya-satu">
-            <div className="chat-izin-atas">
-              <span>🙋</span>
-              {q.judul !== '' && <small className="chat-tanya-judul">{q.judul}</small>}
-              <b>{q.pertanyaan}</b>
+  if (putus) {
+    return (
+      <div className="chat-tanya sudah">
+        <div className="chat-tanya-kepala">
+          <span>🙋 Agent mau tanya</span>
+        </div>
+        <div className="chat-tanya-ringkas">
+          {pertanyaan.map((q, i) => (
+            <div key={q.pertanyaan}>
+              {q.judul !== '' ? q.judul : `Pertanyaan ${i + 1}`} →{' '}
+              <b>
+                {(item.jawaban?.[q.pertanyaan]?.split(', ') ?? [])
+                  .map((l) => pecahSaran(l).teks)
+                  .join(', ') || '–'}
+              </b>
             </div>
-            <div className="chat-izin-opsi">
-              {q.pilihan.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  className={`chat-izin-terus${terpilih.includes(p.label) ? ' dipilih' : ''}`}
-                  disabled={putus}
-                  aria-pressed={terpilih.includes(p.label)}
-                  onClick={() => pilih(q, p.label)}
-                >
-                  {p.label}
-                  {p.keterangan !== '' && <small>{p.keterangan}</small>}
-                </button>
-              ))}
-            </div>
-          </div>
-        )
-      })}
-      {putus ? (
-        <div className="chat-izin-jawab">
+          ))}
+        </div>
+        <div className="chat-tanya-hasil">
           {item.jawab === 'jangan' ? '✕ Dilewati' : '✓ Sudah dijawab'}
         </div>
-      ) : (
-        <div className="chat-izin-opsi">
-          <button
-            type="button"
-            className="chat-izin-boleh"
-            disabled={!lengkap}
-            onClick={() => kirim(true)}
-          >
-            Kirim jawaban
-          </button>
-          <button type="button" className="chat-izin-jangan" onClick={() => kirim(false)}>
-            Lewati
-          </button>
+      </div>
+    )
+  }
+
+  const nomor = Math.min(langkah, pertanyaan.length - 1)
+  const q = pertanyaan[nomor]
+  const terakhir = nomor === pertanyaan.length - 1
+  const terpilih = dipilih[q.pertanyaan] ?? []
+  return (
+    <div className="chat-tanya">
+      <div className="chat-tanya-kepala">
+        <span>🙋 Agent mau tanya</span>
+        {banyakQ && (
+          <span className="chat-tanya-hitung">
+            Pertanyaan {nomor + 1} dari {pertanyaan.length}
+          </span>
+        )}
+      </div>
+      {banyakQ && (
+        <div className="chat-tanya-langkah" role="tablist">
+          {pertanyaan.map((t, i) => (
+            <button
+              key={t.pertanyaan}
+              type="button"
+              role="tab"
+              aria-selected={i === nomor}
+              className={`chat-tanya-tab${i === nomor ? ' aktif' : ''}${terjawab(t) ? ' ok' : ''}`}
+              onClick={() => setLangkah(i)}
+            >
+              <span className="no">{terjawab(t) ? '✓' : i + 1}</span>
+              <span className="nama">{t.judul !== '' ? t.judul : `Pertanyaan ${i + 1}`}</span>
+            </button>
+          ))}
         </div>
       )}
-      {galat !== null && <div className="chat-izin-jawab">{galat}</div>}
+      {/* key = nomor: animasi geser ulang tiap pindah pertanyaan */}
+      <div className="chat-tanya-satu" key={nomor}>
+        {!banyakQ && q.judul !== '' && <span className="chat-tanya-judul">{q.judul}</span>}
+        <p className="chat-tanya-teks">{q.pertanyaan}</p>
+        <p className="chat-tanya-petunjuk">{q.banyak ? 'Boleh pilih beberapa' : 'Pilih satu'}</p>
+        <div className="chat-tanya-opsi" role={q.banyak ? 'group' : 'radiogroup'}>
+          {q.pilihan.map((p) => {
+            const info = pecahSaran(p.label)
+            const aktif = terpilih.includes(p.label)
+            return (
+              <button
+                key={p.label}
+                type="button"
+                role={q.banyak ? 'checkbox' : 'radio'}
+                aria-checked={aktif}
+                className="chat-tanya-pilih"
+                onClick={() => pilih(q, p.label, nomor)}
+              >
+                <span className="tanda" />
+                <span className="teks">
+                  <span className="label">
+                    {info.teks}
+                    {info.saran && <span className="saran">Disarankan</span>}
+                  </span>
+                  {p.keterangan !== '' && <span className="ket">{p.keterangan}</span>}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <div className="chat-tanya-kaki">
+        <span className="sisa">
+          {lengkap ? 'Siap dikirim' : `${pertanyaan.length - jumlahTerjawab} belum dijawab`}
+        </span>
+        {nomor > 0 && (
+          <button type="button" className="kembali" onClick={() => setLangkah(nomor - 1)}>
+            ‹ Kembali
+          </button>
+        )}
+        <button type="button" className="lewati" onClick={() => kirim(false)}>
+          Lewati
+        </button>
+        {terakhir ? (
+          <button type="button" className="kirim" disabled={!lengkap} onClick={() => kirim(true)}>
+            Kirim jawaban
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="kirim"
+            disabled={!terjawab(q)}
+            onClick={() => setLangkah(nomor + 1)}
+          >
+            Lanjut ›
+          </button>
+        )}
+      </div>
+      {galat !== null && <div className="chat-tanya-hasil">{galat}</div>}
     </div>
   )
 }
