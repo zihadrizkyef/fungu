@@ -80,8 +80,14 @@ export interface OpsiDaftarModel {
   bukaFn?: BukaProses
 }
 
-/** Tanya CLI. Gagal atau lewat batas waktu: `null` (UI memakai daftar cadangan). */
-export function ambilDaftarModelClaude(opsi: OpsiDaftarModel = {}): Promise<ModelClaude[] | null> {
+/**
+ * Kirim permintaan `initialize` ke CLI dan ambil balasan yang dikenali `urai`. Gagal atau lewat
+ * batas waktu: `null`. Dipakai daftar model dan daftar perintah (T-106).
+ */
+export function tanyaInisialisasi<T>(
+  urai: (baris: string) => T | null,
+  opsi: OpsiDaftarModel & { cwd?: string } = {}
+): Promise<T | null> {
   const buka = opsi.bukaFn ?? bukaAsli
   return new Promise((selesai) => {
     let proses: ProsesAnak
@@ -89,7 +95,7 @@ export function ambilDaftarModelClaude(opsi: OpsiDaftarModel = {}): Promise<Mode
       proses = buka(
         opsi.perintah ?? 'claude',
         ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'],
-        tmpdir()
+        opsi.cwd ?? tmpdir()
       )
     } catch {
       selesai(null)
@@ -97,7 +103,7 @@ export function ambilDaftarModelClaude(opsi: OpsiDaftarModel = {}): Promise<Mode
     }
     let sisa = ''
     let tuntas = false
-    const akhiri = (hasil: ModelClaude[] | null): void => {
+    const akhiri = (hasil: T | null): void => {
       if (tuntas) return
       tuntas = true
       clearTimeout(pewaktu)
@@ -111,7 +117,7 @@ export function ambilDaftarModelClaude(opsi: OpsiDaftarModel = {}): Promise<Mode
       const baris = sisa.split('\n')
       sisa = baris.pop() ?? ''
       for (const b of baris) {
-        const hasil = uraiBarisModel(b)
+        const hasil = urai(b)
         if (hasil) {
           akhiri(hasil)
           return
@@ -123,6 +129,11 @@ export function ambilDaftarModelClaude(opsi: OpsiDaftarModel = {}): Promise<Mode
     proses.stdin?.on('error', () => undefined)
     proses.stdin?.write(barisInisialisasi())
   })
+}
+
+/** Tanya CLI. Gagal atau lewat batas waktu: `null` (UI memakai daftar cadangan). */
+export function ambilDaftarModelClaude(opsi: OpsiDaftarModel = {}): Promise<ModelClaude[] | null> {
+  return tanyaInisialisasi(uraiBarisModel, opsi)
 }
 
 let simpanan: Promise<ModelClaude[] | null> | null = null

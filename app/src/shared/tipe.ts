@@ -200,6 +200,18 @@ export interface ModelClaude {
   effort: string[]
 }
 
+/** Satu entri menu `/` di komposer: perintah bawaan, skill, atau perintah plugin (T-106). */
+export interface PerintahClaude {
+  /** Tanpa garis miring depan, mis. `compact` atau `engineering:debug`. */
+  nama: string
+  deskripsi: string
+  /** Petunjuk argumen dari CLI, mis. `[name]`; kosong bila tidak ada. */
+  petunjuk: string
+  grup: 'perintah' | 'skill' | 'plugin'
+  /** `bawaan` untuk perintah CLI, selain itu nama plugin; kosong untuk skill biasa. */
+  asal: string
+}
+
 /** Hasil tombol "Tes" pada provider custom lewat Claude CLI (T-076, K-31). */
 export interface HasilUjiProvider {
   /** `siap` = alat diteruskan, `alat_dibuang` = gateway membuang `tools`, `gagal` = CLI bermasalah. */

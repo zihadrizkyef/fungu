@@ -6,6 +6,7 @@ import { daftarkanIpcIzin } from './izin'
 import { daftarkanIpcLogin } from './login'
 import { daftarkanIpcNode } from './node'
 import { daftarkanIpcPemakaian } from './pemakaian'
+import { daftarkanIpcPemicu } from './pemicu'
 import { daftarkanIpcProvider } from './provider'
 import { daftarkanIpcSesi } from './sesi'
 
@@ -21,4 +22,5 @@ export function daftarkanIpc(): void {
   daftarkanIpcFolder()
   daftarkanIpcBerkas()
   daftarkanIpcPemakaian()
+  daftarkanIpcPemicu()
 }

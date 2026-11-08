@@ -8,6 +8,7 @@ import type {
   HasilUjiProvider,
   JawabanCari,
   ModelClaude,
+  PerintahClaude,
   Node,
   NodeBaru,
   NodeUbah,
@@ -87,6 +88,10 @@ export const KANAL = {
   providerTes: 'provider:tes',
   /** renderer → main: daftar model Claude dari CLI (cache; null = CLI tidak menjawab). */
   providerModelClaude: 'provider:model-claude',
+  /** renderer → main: perintah, skill, dan plugin Claude untuk menu `/` (T-106). */
+  pemicuPerintah: 'pemicu:perintah',
+  /** renderer → main: cari berkas di folder kerja chat untuk menu `@` (T-106). */
+  pemicuBerkas: 'pemicu:berkas',
   /** renderer → main: jalankan `claude auth login` resmi; selesai saat login tuntas/gagal/batal (T-108). */
   loginClaudeMulai: 'login-claude:mulai',
   /** renderer → main: batalkan login yang sedang menunggu. */
@@ -179,6 +184,12 @@ export interface ApiFungu {
   }
   pemakaian: {
     ringkas(): Promise<RingkasPemakaian>
+  }
+  pemicu: {
+    /** Perintah, skill, dan plugin yang dikenal Claude CLI di folder kerja chat; kosong bila CLI tidak menjawab. */
+    perintah(nodeId: number): Promise<PerintahClaude[]>
+    /** Jalur berkas (relatif, tanda `/`) di folder kerja chat yang cocok dengan `kueri`. */
+    berkas(nodeId: number, kueri: string): Promise<string[]>
   }
   provider: {
     daftar(): Promise<ProviderTampil[]>

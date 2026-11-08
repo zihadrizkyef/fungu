@@ -15,6 +15,16 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-claude-pemicu-komposer
+**Task:** T-106 (done)
+**Yang dikerjakan:** menu `/` (perintah, skill, plugin) dan `@` (berkas) di kotak tulis panel chat, sesuai mockup `design/acuan/Fungu Komposer Pemicu.html`. Riset ZCode: yang terbaca hanya dokumentasi CLI-nya (skill dari `.agents/skills`, perintah plugin `/nama`), UI komposernya tidak terdokumentasi, jadi bentuk menu mengikuti Claude Code.
+- Baru: `main/agent/claude/daftar-perintah.ts`, `main/ipc/pemicu.ts`, `main/ipc/pemicu-aturan.ts`, `renderer/chat/pemicu.ts`, `usePemicu.ts`, `MenuPemicu.tsx`.
+- Berubah: `claude/daftar-model.ts` (`tanyaInisialisasi` umum), `shared/ipc.ts`, `shared/tipe.ts` (`PerintahClaude`), `preload/index.ts`, `ipc/index.ts`, `PanelChat.tsx` (+ ~30 baris), `chat.css`.
+- Test: 24 baru (`tests/chat/pemicu.test.ts`, `tests/ipc/pemicu-aturan.test.ts`, `tests/agent/claude/daftar-perintah.test.ts`); 779 lulus, 6 dilewati; typecheck/lint bersih.
+**Keputusan baru:** K-57.
+**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (ketik `/` dan `@` di chat Claude; jalankan ulang aplikasi). Bentuk balasan `initialize` sudah dicek dengan `claude` asli (128 entri `commands`: `name`, `description`, `argumentHint`, `builtin`). `petunjuk` argumen belum ditampilkan di menu.
+**Catatan untuk sesi berikutnya:** working tree dipakai banyak sesi sekaligus; hanya hunk T-106 yang di-commit, hunk T-115 di `PanelChat.tsx` (import `daftarModeIzin`) dibiarkan untuk sesinya.
+
 ## 2026-11-08 · S-2026-11-08-zcode-izinloop
 **Task:** T-115 (done)
 **Yang dikerjakan:** chip mode izin tidak muncul untuk provider `openai_compat` (mis. DataByte), jadi loop Fungu selalu menanya tulis/jalankan tanpa bisa diatur. Kini mode izin per chat juga berlaku di loop Fungu.

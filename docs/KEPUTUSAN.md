@@ -507,3 +507,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Berlaku langsung:** chip bisa diganti saat agent bekerja; adapter memakai mode terbaru untuk alat berikutnya (`aturModeIzin`). Mode tetap disimpan di `sesi.mode_izin` dan diwariskan ke chat baru lewat grup (K-52).
 **Alasan:** tanpa ini, chat provider gateway selalu ditanya untuk setiap tulis/jalankan — melelahkan untuk pekerjaan yang dipercaya — padahal provider CLI sudah punya pilihan yang sama. Memakai istilah yang sama dengan Claude membuat arti tiap mode seragam di semua sumber AI.
 
+
+## K-57 · Menu `/` dan `@` di komposer: daftar dari Claude CLI, berkas dari folder kerja (T-106)
+
+**Berlaku.**
+- **`/` hanya di awal pesan**, `@` di awal atau setelah spasi (jalur seperti `src/a` dan `1/2` tidak memicu). Tidak ada tombol `/` `@` di kotak (pilihan user): menunya ditemukan lewat mengetik.
+- **Daftar `/` tidak dipindai sendiri.** Fungu meminta `initialize` ke `claude` (mode stream-json) di folder kerja chat dan memakai `commands`: perintah bawaan, skill pengguna/proyek, dan perintah plugin (`plugin:nama`) sudah tergabung. Hasilnya di-cache per folder selama aplikasi hidup.
+- **Perintah bawaan dibatasi** ke `compact`, `context`, `cost`, `init`, `review`, `security-review`: sisanya (`/clear`, `/model`, `/login`, ...) butuh layar interaktif atau bentrok dengan kendali Fungu (model, sesi, login punya UI sendiri).
+- **Provider non-Claude:** `/` tidak membuka menu (skill dan plugin hanya dikenal Claude CLI; `cli_claude_custom` ikut karena tetap Claude CLI). `@` jalan di semua provider karena hanya menyisipkan jalur ke teks.
+- **`@` memindai di main**, hanya membaca nama: lewati `.git`, `node_modules`, `dist`, `build`, `out`, `release`, dan symlink; maks 8000 berkas, kedalaman 8, hasil 30, cache 10 detik. Berkas bernama spasi disisipkan berkutip.
+**Alasan:** bentuk menu mengikuti Claude Code supaya tidak perlu belajar ulang; memakai `initialize` menjaga Fungu tetap di jalur binary resmi (K-03) dan tidak menebak lokasi plugin.

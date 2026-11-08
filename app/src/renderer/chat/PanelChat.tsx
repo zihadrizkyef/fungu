@@ -49,6 +49,8 @@ import {
 import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
 import { KUNCI_LEBAR_PANEL, batasiLebar, lebarSaatSeret, lebarTersimpan } from './lebar-panel'
 import { diDasar } from './gulir'
+import { MenuPemicu } from './MenuPemicu'
+import { usePemicu } from './usePemicu'
 import './chat.css'
 
 interface Props {
@@ -369,6 +371,18 @@ export function PanelChat({
   const adaIsi = teks.trim() !== '' || lampiran.length > 0
 
   const sisipBisa = bisaSisip(providerSekarang)
+  const kotakTulis = useRef<HTMLTextAreaElement | null>(null)
+  const pemicu = usePemicu({
+    nodeId: node.id,
+    teks,
+    setTeks,
+    kotak: kotakTulis,
+    // `/` (skill, plugin, perintah) hanya dikenal Claude CLI; `@` berkas jalan di semua provider (T-106).
+    claude:
+      providerSekarang === undefined ||
+      providerSekarang.jenis === 'cli_claude' ||
+      providerSekarang.jenis === 'cli_claude_custom'
+  })
 
   /** Tambah berkas jadi lampiran. Yang kebesaran/kelewat batas dilaporkan, bukan dibuang diam-diam. */
   const tambahBerkas = useCallback(
@@ -713,13 +727,31 @@ export function PanelChat({
               void tambahBerkas(berkas)
             }}
           />
+          {pemicu.keadaan !== null && (
+            <MenuPemicu
+              jenis={pemicu.keadaan.pemicu.jenis}
+              kueri={pemicu.keadaan.pemicu.kueri}
+              perintah={pemicu.keadaan.perintah}
+              berkas={pemicu.keadaan.berkas}
+              memuat={pemicu.keadaan.memuat}
+              catatan={pemicu.keadaan.catatan}
+              pilih={pemicu.keadaan.pilih}
+              onPilih={pemicu.masukkan}
+              onSorot={pemicu.sorot}
+            />
+          )}
           <textarea
+            ref={kotakTulis}
             className="chat-kotak"
             placeholder="Tulis pesan ..."
             autoFocus={fokusAwal}
             value={teks}
             rows={2}
-            onChange={(e) => setTeks(e.target.value)}
+            onChange={(e) => {
+              setTeks(e.target.value)
+              pemicu.ikutiKursor()
+            }}
+            onSelect={pemicu.ikutiKursor}
             onPaste={(e) => {
               // Gambar dari papan klip (tangkapan layar) jadi lampiran; teks tetap ditempel biasa.
               const berkas = berkasDariPapanKlip(e.clipboardData)
@@ -728,6 +760,7 @@ export function PanelChat({
               void tambahBerkas(berkas)
             }}
             onKeyDown={(e) => {
+              if (pemicu.tanganiKunci(e)) return
               if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
               const aksi = aksiEnter(
                 { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey },

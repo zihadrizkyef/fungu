@@ -106,7 +106,7 @@
   <body>
     <div class="atas">
       <b>Komposer · pemicu <kbd>/</kbd> dan <kbd>@</kbd></b>
-      <span class="petunjuk">Coba ketik <kbd>/</kbd> atau <kbd>@</kbd> di kotak pesan, atau klik tombolnya. Ikut tema sistem.</span>
+      <span class="petunjuk">Coba ketik <kbd>/</kbd> atau <kbd>@</kbd> di kotak pesan. Ikut tema sistem.</span>
       <span class="gap"></span>
     </div>
 
@@ -128,15 +128,8 @@
               <span class="chip">Claude</span><span class="chip">Sonnet 5.5</span>
               <span class="chip">high</span><span class="chip">Tanya dulu</span>
             </div>
-            <button class="pemicu" id="btn-slash" title="Perintah, skill, plugin ( / )" aria-label="Perintah, skill, plugin">/</button>
-            <button class="pemicu" id="btn-at" title="Sebut berkas ( @ )" aria-label="Sebut berkas">@</button>
             <button class="bulat" id="kirim" aria-label="Kirim" disabled>↑</button>
           </div>
-        </div>
-        <div class="hint">
-          <span><kbd>/</kbd> perintah &amp; skill</span>
-          <span><kbd>@</kbd> berkas</span>
-          <span><kbd>Enter</kbd> kirim</span>
         </div>
       </div>
     </div>
@@ -277,8 +270,6 @@
         const t = e.target.closest(".butir");
         if (t && sesi && sesi.pilih !== Number(t.dataset.i)) { sesi.pilih = Number(t.dataset.i); gambar(); }
       });
-      document.getElementById("btn-slash").addEventListener("click", () => bukaDengan("/"));
-      document.getElementById("btn-at").addEventListener("click", () => bukaDengan("@"));
       kirim.addEventListener("click", () => { tulis.value = ""; segarkan(); });
     </script>
   </body>

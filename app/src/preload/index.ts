@@ -92,6 +92,11 @@ const api: ApiFungu = {
     laporkanTerbuka: (nodeId) => ipcRenderer.send(KANAL.chatDibuka, nodeId)
   },
 
+  pemicu: {
+    perintah: (nodeId) => ipcRenderer.invoke(KANAL.pemicuPerintah, nodeId),
+    berkas: (nodeId, kueri) => ipcRenderer.invoke(KANAL.pemicuBerkas, nodeId, kueri)
+  },
+
   provider: {
     daftar: () => ipcRenderer.invoke(KANAL.providerDaftar),
     buat: (data) => ipcRenderer.invoke(KANAL.providerBuat, data),
