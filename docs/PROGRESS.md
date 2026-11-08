@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-claude-spikesdk
+**Task:** T-119 (done), T-120 (baru, todo)
+**Yang dikerjakan:** spike Claude Agent SDK resmi (`@anthropic-ai/claude-agent-sdk` 0.3.319) sebagai calon pengganti protokol stream-json buatan sendiri di `AdapterClaude`. Latar: user kewalahan mengejar gap Claude CLI ↔ Fungu, sempat menimbang fork ZCode / Hermes Agent.
+- Fork ditolak: ZCode punya runtime agent sendiri (gap pindah tempat, tidak hilang). Hermes Agent mendukung "Claude langganan" dengan meminjam token `~/.claude/.credentials.json` dan login OAuth tiruan Claude Code, jadi melanggar K-03. Integrasi Claude Code-nya cuma skill `claude -p` / tmux.
+- User tidak mau terminal `claude` di node chat; UI sendiri tetap jalan.
+- Uji SDK di scratchpad (tidak di-commit), memakai `pathToClaudeCodeExecutable` ke binary user dan login langganan, tanpa API key. Semua lulus: daftar perintah dan skill, daftar model, info akun, `canUseTool` (dengan `suggestions`), `setPermissionMode` di proses hidup, gambar, `interrupt`, delta stream. Rinciannya ada di kolom Hasil T-119.
+- Hanya `docs/TASKS.md` dan `docs/PROGRESS.md` yang berubah.
+**Keputusan baru:** – (diserahkan ke T-120)
+**Belum selesai / lanjut dari:** T-120: pilih (a) tetap protokol sendiri, (b) pakai tipe `sdk.d.ts` saja sebagai acuan + tampilan cadangan untuk event tak dikenal, atau (c) SDK penuh.
+**Catatan untuk sesi berikutnya:**
+- Aturan Anthropic ([legal-and-compliance](https://code.claude.com/docs/en/legal-and-compliance)) mengarahkan "produk berbasis Agent SDK" ke API key. Pengecualiannya: login langganan sendiri ke binary Claude Code yang tidak dimodifikasi. Pemakaian pribadi tidak disebut, jadi opsi (c) abu-abu. Cara Fungu sekarang (spawn binary langsung) lebih dekat ke pengecualian itu.
+- Kalau agent menjalankan `claude` dari dalam sesi Claude lain, env `CLAUDE*`/`ANTHROPIC*` warisan (mis. `ANTHROPIC_BASE_URL`) membuat login gagal ("OAuth session expired"). Buang dulu variabel itu. Login CLI user juga sempat kedaluwarsa; user login ulang sendiri.
+- Paket SDK menarik binary bawaan 329 MB lewat optionalDependencies. Pakai `--omit=optional` kalau binary user yang dipakai.
+
 ## 2026-11-08 · S-2026-11-08-zcode-pratinjaulampiran
 **Task:** T-118 (done)
 **Yang dikerjakan:** gambar yang ditempel/diunggah di panel chat sekarang bisa diklik untuk dilihat besar.
