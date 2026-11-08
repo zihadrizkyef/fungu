@@ -99,6 +99,11 @@ const api: ApiFungu = {
     hapus: (id) => ipcRenderer.invoke(KANAL.providerHapus, id),
     tes: (id) => ipcRenderer.invoke(KANAL.providerTes, id),
     modelClaude: () => ipcRenderer.invoke(KANAL.providerModelClaude)
+  },
+  loginClaude: {
+    mulai: (nodeId) => ipcRenderer.invoke(KANAL.loginClaudeMulai, nodeId),
+    batal: () => ipcRenderer.invoke(KANAL.loginClaudeBatal),
+    salinTautan: () => ipcRenderer.invoke(KANAL.loginClaudeSalinTautan)
   }
 }
 

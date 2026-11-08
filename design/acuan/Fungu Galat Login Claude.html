@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu · Galat login Claude</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Mockup T-108 (v2, teks seminimal mungkin): galat login Claude di panel chat.
+         Permukaan: Operate. Satu baris, satu tombol utama, tanpa paragraf.
+         Tombol "Login" menjalankan `claude auth login` resmi milik user (K-03): Fungu tidak
+         menyentuh token. Pesan asli CLI ada di "Detail" (tertutup bawaan).
+         Tema ikut sistem operasi (K-45), tanpa tombol tema. Token sama dengan chat.css. */
+      :root[data-theme="dark"] {
+        --bg: #1e1e1e; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+        --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --hover: #333;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+      :root[data-theme="light"] {
+        --bg: #faf7f2; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+        --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --hover: #f4efe6;
+        --shadow: 0 12px 32px rgba(43, 38, 32, 0.14);
+      }
+      :root {
+        --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --err: #e2615a; --accent: #7c6cf0;
+        --dir: 0.4s; --ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --font: "Plus Jakarta Sans", system-ui, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body { font: 14px/1.45 var(--font); color: var(--ink); background: var(--bg); overflow: hidden; }
+      button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+      button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      .atas { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel);
+        border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+      .atas b { font-weight: 800; }
+      .atas .seg { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: var(--panel2); }
+      .atas .seg button { padding: 5px 12px; font-size: 12px; font-weight: 700; color: var(--soft); }
+      .atas .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+      .panel { width: 440px; height: calc(100vh - 86px); margin: 14px auto 0; display: flex; flex-direction: column;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+      .kepala { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+      .kepala .nm { font-weight: 800; flex: 1; }
+      .pil { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; color: #fff; background: var(--idle);
+        transition: background var(--dir) var(--ease); }
+      .pil.kendala { background: var(--err); }
+
+      .aliran { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+      .saya { align-self: flex-end; max-width: 82%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--accent); color: #fff; }
+      .ai { align-self: flex-start; max-width: 90%; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: var(--panel2); border: 1px solid var(--line); }
+
+      /* ===== Kartu login: satu baris ===== */
+      .kartu { border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); padding: 8px 8px 8px 12px;
+        transition: border-color var(--dir) var(--ease); }
+      .kartu[data-k="galat"], .kartu[data-k="gagal"] { border-color: color-mix(in srgb, var(--err) 45%, var(--line)); }
+      .kartu[data-k="berhasil"] { border-color: color-mix(in srgb, var(--run) 45%, var(--line)); }
+      .baris { display: flex; align-items: center; gap: 10px; min-height: 32px; animation: masuk var(--dir) var(--ease); }
+      @keyframes masuk { from { opacity: 0; transform: translateY(6px); } }
+      .titik { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--err); }
+      [data-k="menunggu"] .titik { background: var(--ask); animation: kedip 1.2s infinite; }
+      [data-k="berhasil"] .titik { background: var(--run); }
+      @keyframes kedip { 50% { opacity: 0.25; } }
+      .judul { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; }
+      .aksi { flex: none; display: flex; align-items: center; gap: 4px; }
+      .tb { height: 30px; padding: 0 14px; border-radius: 99px; font-size: 12.5px; font-weight: 700;
+        transition: transform 140ms var(--ease), background var(--dir) var(--ease); }
+      .tb.utama { background: var(--accent); color: #fff; }
+      .tb.utama:hover { transform: translateY(-1px); }
+      .tb.teks { color: var(--soft); padding: 0 10px; font-weight: 600; }
+      .tb.teks:hover { color: var(--ink); background: var(--hover); }
+      .detail { margin: 8px 4px 2px; padding: 6px 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line);
+        color: var(--soft); font: 11.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere;
+        animation: masuk var(--dir) var(--ease); }
+
+      .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 12px); padding: 7px 14px; border-radius: 99px;
+        background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
+        transition: opacity var(--dir) var(--ease), transform var(--dir) var(--ease); }
+      .toast.tampil { opacity: 1; transform: translate(-50%, 0); }
+
+      /* Kaki: komposer apa adanya, hanya konteks. */
+      .kaki { padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+      .kotak { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+      .kotak textarea { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit;
+        resize: none; padding: 10px 12px 4px; outline: none; }
+      .bawah { display: flex; align-items: center; gap: 6px; padding: 4px 8px 8px 10px; }
+      .chips { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; }
+      .chip { padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px; color: var(--soft); }
+      .bulat { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800;
+        border: 1px solid var(--line); background: var(--panel2); color: var(--faint); }
+
+      @media (prefers-reduced-motion: reduce) { .baris, .detail, .titik { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="atas">
+      <b>Galat login Claude</b>
+      <div class="seg" role="group" aria-label="Keadaan kartu">
+        <button data-k="galat" aria-pressed="true">1 · Galat</button>
+        <button data-k="menunggu" aria-pressed="false">2 · Menunggu</button>
+        <button data-k="berhasil" aria-pressed="false">3 · Berhasil</button>
+        <button data-k="gagal" aria-pressed="false">4 · Gagal</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="kepala">
+        <b class="nm">Fix Claude tool render bug</b><span class="pil kendala" id="pil">Ada kendala</span>
+      </div>
+      <div class="aliran">
+        <div class="ai">Aku sudah ubah <b>izin-claude.ts</b> dan dua test baru. Mau kubuatkan task baru lalu commit dan push?</div>
+        <div class="saya">singkat aja jawabannya</div>
+        <div class="kartu" id="kartu" data-k="galat" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="kaki">
+        <div class="kotak">
+          <textarea rows="2" placeholder="Tulis pesan ..."></textarea>
+          <div class="bawah">
+            <div class="chips">
+              <span class="chip">Fungu</span><span class="chip">Auto ▾</span>
+              <span class="chip">Claude ▾</span><span class="chip">Sonnet ▾</span><span class="chip">Low ▾</span>
+            </div>
+            <span class="bulat" aria-hidden="true">↑</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+
+      // Tema mengikuti sistem operasi (K-45).
+      const mq = matchMedia("(prefers-color-scheme: dark)")
+      const pasangTema = () => (document.documentElement.dataset.theme = mq.matches ? "dark" : "light")
+      pasangTema(); mq.addEventListener("change", pasangTema)
+
+      const ASLI = "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+      let detail = false
+
+      const baris = (judul, aksi) =>
+        `<div class="baris"><i class="titik"></i><span class="judul">${judul}</span><span class="aksi">${aksi}</span></div>`
+
+      const tampilan = {
+        galat: () =>
+          baris("Perlu login Claude", `<button class="tb teks" data-a="detail">Detail</button><button class="tb utama" data-a="login">Login</button>`) +
+          (detail ? `<div class="detail">${ASLI}</div>` : ""),
+        menunggu: () =>
+          baris("Menunggu login di browser", `<button class="tb teks" data-a="salin-tautan">Salin tautan</button><button class="tb teks" data-a="batal">Batal</button>`),
+        berhasil: () =>
+          baris("Sudah login", `<button class="tb teks" data-a="nanti">Tutup</button><button class="tb utama" data-a="kirim-ulang">Kirim ulang</button>`),
+        gagal: () =>
+          baris("Login belum selesai", `<button class="tb utama" data-a="login">Coba lagi</button>`)
+      }
+
+      function set(k) {
+        $("kartu").dataset.k = k
+        $("kartu").innerHTML = tampilan[k]()
+        document.querySelectorAll(".atas .seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k)))
+        const pil = $("pil")
+        pil.className = "pil" + (k === "berhasil" ? "" : " kendala")
+        pil.textContent = k === "berhasil" ? "Nunggu" : "Ada kendala"
+      }
+
+      let tToast
+      function kabar(t) {
+        const el = $("toast"); el.textContent = t; el.classList.add("tampil")
+        clearTimeout(tToast); tToast = setTimeout(() => el.classList.remove("tampil"), 1600)
+      }
+
+      document.querySelector(".atas .seg").addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (b) set(b.dataset.k)
+      })
+      $("kartu").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-a]"); if (!b) return
+        const a = b.dataset.a
+        if (a === "login") set("menunggu")
+        else if (a === "batal") set("galat")
+        else if (a === "detail") { detail = !detail; set("galat") }
+        else if (a === "kirim-ulang") { kabar("Pesan dikirim ulang"); $("kartu").remove() }
+        else if (a === "nanti") $("kartu").remove()
+        else if (a === "salin-tautan") kabar("Tautan tersalin")
+      })
+      set("galat")
+    </script>
+  </body>
+</html>

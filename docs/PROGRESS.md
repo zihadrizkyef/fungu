@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-claude-loginclaude
+**Task:** T-108 (done)
+**Yang dikerjakan:** chat gagal dengan "OAuth token revoked". Penyebabnya login `claude` CLI di mesin ini hilang (`claude auth status` → loggedIn false), bukan bug Fungu. Dibuat kartu login supaya user tidak perlu ke terminal.
+- Mockup `design/acuan/Fungu Galat Login Claude.html`: v1 berparagraf ditolak user ("terlalu banyak teks"), v2 satu baris disetujui.
+- `shared/login-claude.ts` (deteksi + tautan), `main/agent/claude/login.ts`, `main/ipc/login.ts`, kanal di `shared/ipc.ts` + `preload/index.ts` + `ipc/index.ts`.
+- `renderer/chat/`: `KartuLoginClaude.tsx`, `login-claude.css`, `pesan.ts` (`jenis: 'login'`, `pesanBelumTerjawab`), `Gelembung.tsx`, `PanelChat.tsx` (hanya prop kartu).
+- 14 test baru (`tests/agent/claude/login.test.ts`, tambahan `tests/chat/pesan.test.ts`); 704 lulus, typecheck/lint/prettier bersih.
+**Keputusan baru:** K-54.
+**Belum selesai / lanjut dari:** belum diuji dengan login sungguhan di jendela Fungu: exit code 0 dari `claude auth login` dianggap berhasil dan belum terbukti. Exe terpasang perlu `npm run pasang` agar kartunya muncul. Tab terminal "Login Claude" (pembuka sesi ini) mungkin masih menunggu kode: user menyelesaikannya atau Ctrl-C.
+**Catatan untuk sesi berikutnya:** penanda galat auth ada di event `teks` (asisten sintetis), bukan di event `error`; event `hasil` ikut `is_error: true`, `terminal_reason: api_error`. Chat lain yang gagal karena token yang sama tidak ikut disegarkan otomatis (tiap chat punya kartunya sendiri).
+
 ## 2026-11-08 · S-2026-11-08-claude-kuncifolder
 **Task:** T-107 (done)
 **Yang dikerjakan:** folder kerja chat dikunci setelah chat berjalan; ganti folder dari panel chat dihapus.

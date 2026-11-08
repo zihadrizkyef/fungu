@@ -472,3 +472,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Dihapus:** ganti folder dari panel chat (`pilihFolder`). Folder diatur dari kartu grup di kanvas; chat baru ikut folder grupnya.
 - **Belum ada:** "lanjutkan di folder lain" (fork chat ke folder berbeda). Kalau dibutuhkan, jadikan task baru.
 **Alasan:** Claude CLI menyimpan riwayat sesi per `cwd`, jadi pindah folder di tengah jalan merusak `--resume`. Chip berkas/gambar (K-36, K-37, K-39) dan izin dihitung terhadap folder kerja, dan folder grup yang diwariskan bisa memindahkan chat yang sedang berjalan tanpa disadari.
+
+## K-54 · Galat login Claude: kartu satu baris + tombol Login lewat CLI resmi (T-108)
+
+**Berlaku.**
+- **Deteksi:** event `assistant` sintetis dari CLI yang bertanda `error: "authentication_failed"` (atau `is_api_error_message` + `api_error_status: 401`) ditampilkan sebagai kartu "Perlu login Claude", bukan balon teks. Penanda direkam dari `claude` asli saat token dicabut.
+- **Tombol Login** menjalankan `claude auth login` (binary resmi milik user). CLI sendiri yang membuka browser dan menyimpan login. Fungu tidak membaca, menyimpan, atau menempelkan token; satu-satunya yang dibaca dari keluaran CLI adalah tautan sign-in untuk tombol "Salin tautan" (disalin di main, tidak dikirim ke renderer). Sesuai K-03, ini bukan alur login buatan sendiri.
+- **Batas:** 5 menit menunggu; sesudahnya kartu "Login belum selesai" dengan Coba lagi. Satu proses login sekaligus.
+- **Sesudah berhasil:** proses `claude` chat itu dihentikan supaya tidak memegang token lama; pesan berikutnya memakai `--resume`. Tombol "Kirim ulang" mengirim ulang pesan user terakhir (lampiran tidak ikut).
+- **Tampilan:** hanya kartu paling akhir yang bertombol; kartu lama jadi teks redup. Teks sengaja minimal (judul pendek + satu tombol utama, pesan asli CLI di "Detail"), atas permintaan user setelah versi berparagraf dinilai jelek.
+**Alasan:** galat mentah "OAuth token revoked" tidak memberi jalan keluar, dan user harus tahu harus membuka terminal dan mengetik `claude auth login`.
+

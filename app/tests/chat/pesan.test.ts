@@ -7,6 +7,7 @@ import {
   diffDariTool,
   gambarDariHasilAlat,
   masukanTeks,
+  pesanBelumTerjawab,
   ringkasAlat,
   susunPesan,
   tambahDelta,
@@ -433,5 +434,36 @@ describe('kartu izin', () => {
     ])
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({ jenis: 'izin', jawab: 'jangan' })
+  })
+})
+
+describe('galat login Claude (T-108)', () => {
+  const galatAuth = {
+    type: 'assistant',
+    error: 'authentication_failed',
+    is_api_error_message: true,
+    api_error_status: 401,
+    message: {
+      role: 'assistant',
+      content: [{ type: 'text', text: 'Failed to authenticate: OAuth token revoked.' }]
+    }
+  }
+
+  it('teks galat autentikasi jadi kartu login, bukan balon jawaban', () => {
+    expect(uraiEvent(ev(7, 'teks', galatAuth))).toEqual([
+      { jenis: 'login', id: 'e7b0', pesan: 'Failed to authenticate: OAuth token revoked.' }
+    ])
+  })
+
+  it('teks asisten biasa tetap balon jawaban', () => {
+    const [item] = uraiEvent(ev(8, 'teks', asisten({ type: 'text', text: 'Halo' })))
+    expect(item.jenis).toBe('teks')
+  })
+
+  it('pesanBelumTerjawab mengambil pesan user terakhir sebelum kartu', () => {
+    const items = susunPesan([ev(1, 'pesan_user', user('singkat aja')), ev(2, 'teks', galatAuth)])
+    expect(items.map((i) => i.jenis)).toEqual(['user', 'login'])
+    expect(pesanBelumTerjawab(items, 1)).toBe('singkat aja')
+    expect(pesanBelumTerjawab(items, 0)).toBeNull()
   })
 })

@@ -1,9 +1,10 @@
-import { useState, type JSX } from 'react'
+import { useState, type ComponentProps, type JSX } from 'react'
 import type { BarisDiff, ItemChat, PertanyaanTampil } from './pesan'
 import { ID_HIDUP } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
 import { GambarHasilAlat, IsiMarkdown } from './Markdown'
 import { labelUkuran } from './lampiran-ui'
+import { KartuLoginClaude } from './KartuLoginClaude'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
 const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
@@ -249,12 +250,15 @@ function GelembungUser({ item }: { item: Extract<ItemChat, { jenis: 'user' }> })
 export function Gelembung({
   item,
   onJawab,
-  berkas
+  berkas,
+  login
 }: {
   item: ItemChat
   onJawab: (kode: string, boleh: boolean, terus?: boolean) => void
   /** Chat pemilik jawaban, dipakai tautan berkas di balon teks (T-082). */
   berkas?: InfoBerkasChat
+  /** Konteks kartu login Claude (T-108): hanya kartu terbaru yang `aktif`. */
+  login?: Omit<ComponentProps<typeof KartuLoginClaude>, 'pesan'>
 }): JSX.Element {
   switch (item.jenis) {
     case 'user':
@@ -282,6 +286,8 @@ export function Gelembung({
       return <KartuDiff item={item} />
     case 'galat':
       return <div className="chat-galat">⚠️ {item.teks}</div>
+    case 'login':
+      return login ? <KartuLoginClaude {...login} pesan={item.pesan} /> : <></>
     case 'izin':
       return <KartuIzin item={item} onJawab={onJawab} />
   }

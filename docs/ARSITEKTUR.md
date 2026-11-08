@@ -58,6 +58,7 @@ Semua adapter menerjemahkan output-nya ke **satu format event Fungu**, lalu even
 | `chat:buka`, `chat:dibuka` | **main → renderer** buka chat (klik notifikasi); **renderer → main** lapor chat yang sedang terbuka (K-23) |
 | `provider:daftar`, `provider:buat`, `provider:ubah`, `provider:hapus` | kelola sumber AI. Kunci API tidak pernah dikirim ke renderer; UI hanya menerima `ada_kunci` (K-24) |
 | `provider:tes` | uji provider custom lewat Claude CLI: satu permintaan yang wajib memakai alat `Read`, hasilnya `siap` / `alat_dibuang` / `gagal` (T-076) |
+| `login-claude:mulai`, `login-claude:batal`, `login-claude:salin-tautan` | login Claude dari kartu galat: menjalankan `claude auth login` resmi, batal, dan menyalin tautan sign-in (T-108, K-54) |
 
 - **Semua argumen dicek di main** (`app/src/main/ipc/validasi.ts`): renderer dianggap tidak dipercaya. Nilai asing ditolak dengan pesan Bahasa Indonesia, bukan diteruskan ke SQL.
 - Handler hanya membaca kolom yang memang boleh diubah UI; kolom lain diabaikan.

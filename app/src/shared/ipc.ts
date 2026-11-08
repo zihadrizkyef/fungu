@@ -27,6 +27,7 @@ import type {
   StatusChat,
   SumberTerakhir
 } from './tipe'
+import type { HasilLoginClaude } from './login-claude'
 
 /** Nama kanal IPC. Satu tempat, dipakai main dan preload. */
 export const KANAL = {
@@ -86,6 +87,12 @@ export const KANAL = {
   providerTes: 'provider:tes',
   /** renderer → main: daftar model Claude dari CLI (cache; null = CLI tidak menjawab). */
   providerModelClaude: 'provider:model-claude',
+  /** renderer → main: jalankan `claude auth login` resmi; selesai saat login tuntas/gagal/batal (T-108). */
+  loginClaudeMulai: 'login-claude:mulai',
+  /** renderer → main: batalkan login yang sedang menunggu. */
+  loginClaudeBatal: 'login-claude:batal',
+  /** renderer → main: salin tautan sign-in ke clipboard (true = ada tautannya). */
+  loginClaudeSalinTautan: 'login-claude:salin-tautan',
   /** renderer → main: ringkasan biaya, token, dan kuota (T-051). */
   pemakaianRingkas: 'pemakaian:ringkas'
 } as const
@@ -182,5 +189,12 @@ export interface ApiFungu {
     tes(id: number): Promise<HasilUjiProvider>
     /** Model Claude yang ditawarkan CLI beserta level effort-nya; null = pakai daftar cadangan. */
     modelClaude(): Promise<ModelClaude[] | null>
+  }
+  loginClaude: {
+    /** Jalankan `claude auth login` (CLI resmi, K-03). Terpenuhi saat tuntas; chat `nodeId` dimulai ulang bila berhasil. */
+    mulai(nodeId: number): Promise<HasilLoginClaude>
+    batal(): Promise<void>
+    /** Salin tautan sign-in; false bila CLI belum mencetaknya. */
+    salinTautan(): Promise<boolean>
   }
 }

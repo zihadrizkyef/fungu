@@ -47,7 +47,7 @@ import {
   type PesanAntre,
   type Sumber
 } from './komposer'
-import { susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
+import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
 import { KUNCI_LEBAR_PANEL, batasiLebar, lebarSaatSeret, lebarTersimpan } from './lebar-panel'
 import './chat.css'
 
@@ -533,8 +533,23 @@ export function PanelChat({
             Belum ada pesan di chat ini. Begitu agent mulai bekerja, isinya muncul di sini.
           </div>
         ) : (
-          items.map((item) => (
-            <Gelembung key={item.id} item={item} onJawab={jawab} berkas={berkasChat} />
+          items.map((item, i) => (
+            <Gelembung
+              key={item.id}
+              item={item}
+              onJawab={jawab}
+              berkas={berkasChat}
+              login={{
+                nodeId: node.id,
+                // Tombol hanya di kartu paling akhir; pesan sesudahnya berarti urusan login sudah lewat.
+                aktif: i === items.length - 1,
+                pesanTerakhir: pesanBelumTerjawab(items, i),
+                onKirimUlang: (isi) => {
+                  setDitahan(false)
+                  void kirimTeks(isi)
+                }
+              }}
+            />
           ))
         )}
         {jalan && (

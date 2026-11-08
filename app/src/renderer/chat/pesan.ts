@@ -3,6 +3,7 @@
  * di panel chat. Semua fungsi di sini murni: tidak menyentuh React, DOM, atau IPC.
  */
 import { BATAS_SUMBER_GAMBAR, bacaDataUrlGambar } from '@shared/gambar'
+import { galatLoginClaude } from '@shared/login-claude'
 import type { EventChat } from '@shared/tipe'
 
 /** Satu baris pada tampilan diff. `' '` = konteks, `'-'` = dibuang, `'+'` = ditambah. */
@@ -46,6 +47,8 @@ export type ItemChat =
       keadaan: 'jalan' | 'ok' | 'gagal'
     }
   | { jenis: 'galat'; id: string; teks: string }
+  /** CLI menolak token Claude (belum login / dicabut): kartu "Perlu login Claude" (T-108). */
+  | { jenis: 'login'; id: string; pesan: string }
   | {
       jenis: 'izin'
       id: string
@@ -323,7 +326,10 @@ export function uraiEvent(e: EventChat): ItemChat[] {
     const kunci = `${id}b${i}`
     if (jenisBlok === 'text') {
       const teks = teksDari(b.text)
-      if (teks.trim() !== '') hasil.push({ jenis: 'teks', id: kunci, teks, dariSubagent })
+      if (teks.trim() === '') return
+      // Galat autentikasi datang sebagai teks asisten sintetis: jadikan kartu login, bukan balon.
+      if (galatLoginClaude(mentah)) hasil.push({ jenis: 'login', id: kunci, pesan: teks })
+      else hasil.push({ jenis: 'teks', id: kunci, teks, dariSubagent })
       return
     }
     if (jenisBlok === 'thinking' || jenisBlok === 'redacted_thinking') {
@@ -381,6 +387,18 @@ export function gambarDariHasilAlat(content: unknown): string[] {
     if (hasil.length >= BATAS_GAMBAR_ALAT) break
   }
   return hasil
+}
+
+/**
+ * Teks pesan user terakhir sebelum posisi `sebelum` (untuk "Kirim ulang" setelah login, T-108).
+ * `null` bila tidak ada atau hanya lampiran (lampiran tidak ikut dikirim ulang).
+ */
+export function pesanBelumTerjawab(items: readonly ItemChat[], sebelum: number): string | null {
+  for (let i = Math.min(sebelum, items.length) - 1; i >= 0; i--) {
+    const it = items[i]
+    if (it.jenis === 'user') return it.teks.trim() === '' ? null : it.teks
+  }
+  return null
 }
 
 /** Seluruh riwayat satu chat → daftar item, dengan hasil tool ditempel ke kartu tool-nya. */
