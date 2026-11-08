@@ -15,6 +15,16 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-claude-spikesdk (lanjutan)
+**Task:** T-120 (done); T-121, T-122, T-123 (baru, todo)
+**Yang dikerjakan:** keputusan arah adapter Claude dicatat bersama user.
+- `docs/KEPUTUSAN.md`: K-59 baru, plus catatan "diperjelas oleh K-59" di K-01.
+- `docs/VISI.md`: bagian "Untuk siapa" kini menyebut Fungu akan dipublikasikan (tetap satu pengguna per pemasangan, tanpa server).
+- `docs/TASKS.md`: T-120 ditutup; T-121 (tipe SDK + pemetaan pesan), T-122 (kartu cadangan), T-123 (daftar gap) ditambahkan.
+**Keputusan baru:** K-59.
+**Belum selesai / lanjut dari:** kerjakan T-121 dulu; T-122 dan T-123 butuh hasilnya.
+**Catatan untuk sesi berikutnya:** user memutuskan tidak bertanya ke Anthropic soal dukungan langganan sebelum rilis. Jangan jadikan itu task. Tipe SDK hanya untuk waktu pengembangan: jangan impor `@anthropic-ai/claude-agent-sdk` dari kode yang ikut jalan di aplikasi (K-59).
+
 ## 2026-11-09 · S-2026-11-09-claude-spikesdk
 **Task:** T-119 (done), T-120 (baru, todo)
 **Yang dikerjakan:** spike Claude Agent SDK resmi (`@anthropic-ai/claude-agent-sdk` 0.3.319) sebagai calon pengganti protokol stream-json buatan sendiri di `AdapterClaude`. Latar: user kewalahan mengejar gap Claude CLI ↔ Fungu, sempat menimbang fork ZCode / Hermes Agent.

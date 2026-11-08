@@ -10,6 +10,7 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 **Fungu = control tower pribadi untuk agent coding, berbentuk aplikasi desktop** · 2026-11-03 · Berlaku
 - **Kenapa:** Claude Code sudah bagus. Yang kurang adalah gambaran besar banyak pekerjaan sekaligus. Fungu dipakai sendiri, bukan untuk tim.
 - **Akibatnya:** tidak perlu login, multi-user, atau server.
+- **Diperjelas oleh K-59:** Fungu akan dipublikasikan, tapi tiap pemasangan tetap satu pengguna dan tanpa server.
 
 ### K-02
 **Tidak ada sinkron ke Obsidian. Data hanya di SQLite** · 2026-11-03 · Berlaku
@@ -528,3 +529,16 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Dirapikan dulu terhadap `screen.getAllDisplays()`** (`rapikanKeadaan`, murni, diuji): keadaan rusak atau tidak lengkap diabaikan; posisi minimize Windows (`-32000`) dibuang; kalau tidak ada satu pun bagian jendela yang masih menempel di layar (monitor dicabut), kembali ke ukuran bawaan di tengah layar; ukuran dipotong ke area kerja bila resolusi mengecil dan jendela ditarik kembali supaya seluruhnya terlihat; posisi negatif di monitor kiri/atas tetap sah.
 - **Minimize tidak dipulihkan.** Aplikasi yang terbuka langsung dalam keadaan tersembunyi terlihat seperti gagal jalan.
 **Alasan:** user memakai Fungu sebagai jendela kerja harian; membukanya selalu di ukuran bawaan di tengah layar memaksa menata ulang posisi setiap kali. Menyimpannya di berkas kecil di `userData` cukup, tanpa menambah tabel atau migrasi untuk satu preferensi tampilan.
+
+## K-59 · Fungu dipublikasikan; Claude tetap lewat CLI resmi, Agent SDK hanya jadi acuan tipe (T-119, T-120)
+
+**Berlaku.** · 2026-11-09
+- **Fungu akan dipublikasikan.** Tiap pemasangan tetap satu pengguna, lokal, tanpa akun atau server (memperjelas K-01).
+- **Claude tetap dijalankan lewat binary `claude` resmi milik user** (K-03, K-04). User memasang dan login sendiri. Fungu tidak membundel binary `claude`.
+- **Agent SDK (`@anthropic-ai/claude-agent-sdk`) tidak dipakai saat aplikasi berjalan.** Spike T-119 membuktikan SDK jalan dengan binary dan langganan user. Tapi aturan Anthropic ([legal-and-compliance](https://code.claude.com/docs/en/legal-and-compliance)) mengarahkan produk berbasis Agent SDK ke API key dan melarang menyalurkan langganan Pro/Max penggunanya. Pengecualiannya: user login dengan langganannya sendiri ke binary Claude Code yang tidak dimodifikasi, dan itulah cara Fungu.
+- **Tipe SDK (`sdk.d.ts`) dipakai sebagai acuan resmi** jenis pesan dan permintaan kontrol CLI, hanya waktu pengembangan. Pasang tanpa binary bawaan (`--omit=optional`).
+- **Gap Fungu ↔ CLI ditutup bertahap, bukan sekaligus:**
+  - pesan yang belum dikenali tampil sebagai kartu cadangan yang rapi, bukan salah tampil;
+  - fitur CLI didaftar dengan label tampil penuh / cadangan / tidak didukung, lalu dikerjakan mulai dari yang paling sering dipakai.
+- **Ditolak:** fork ZCode (runtime agent sendiri, jadi gapnya pindah tempat saja) dan fork Hermes Agent (meminjam token langganan Claude Code, melanggar K-03). Terminal `claude` di node chat juga ditolak user, karena UI sendiri tetap jadi ciri Fungu.
+**Alasan:** user kewalahan mengejar perilaku CLI. Mengambil daftar pesan resmi dan memberi tampilan cadangan menghentikan perilaku "aneh" tanpa melanggar aturan langganan saat Fungu dibagikan ke orang lain.

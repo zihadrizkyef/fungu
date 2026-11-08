@@ -9,7 +9,7 @@ Claude Code sudah bagus sebagai agent. Masalahnya muncul ketika pekerjaannya ban
 
 ## Untuk siapa
 
-Hanya untuk satu orang, yaitu pemilik proyek. Ini bukan produk tim atau SaaS.
+Awalnya dibuat untuk pemilik proyek, dan **akan dipublikasikan** supaya orang lain bisa memasangnya (K-59). Tiap pemasangan tetap dipakai satu orang di laptopnya sendiri. Ini bukan produk tim atau SaaS: tanpa akun, tanpa server, dan data tetap lokal.
 
 ## Bentuknya
 
