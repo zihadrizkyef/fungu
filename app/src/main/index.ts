@@ -12,6 +12,8 @@ import { catat, mulaiLog } from './log/log'
 import { pasangLogJendela, pasangLogProses } from './log/pasang'
 import { pasangSiaranEvent } from './ipc/event'
 import { pasangNotifikasi } from './notif'
+import { mulaiPantauBerkasProvider } from './provider-berkas/pantau'
+import { buatProvider, daftarTampil, hapusProvider, ubahProvider } from './ipc/provider'
 
 let jendelaUtama: BrowserWindow | null = null
 
@@ -86,6 +88,13 @@ if (!app.requestSingleInstanceLock()) {
     // Database dibuka sebelum jendela: kalau migrasi gagal, lebih baik gagal di sini.
     bukaDb(join(app.getPath('userData'), 'fungu.db'))
     pastikanProviderBawaan()
+    // Config provider & model juga tersedia sebagai berkas teks untuk agent luar (T-109).
+    mulaiPantauBerkasProvider(join(app.getPath('userData'), 'providers.json'), {
+      daftar: daftarTampil,
+      buat: buatProvider,
+      ubah: ubahProvider,
+      hapus: hapusProvider
+    })
     mulaiArsipOtomatis()
     daftarkanIpc()
     pasangSiaranEvent(() => jendelaUtama)

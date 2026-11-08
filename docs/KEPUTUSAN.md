@@ -484,3 +484,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Tampilan:** hanya kartu paling akhir yang bertombol; kartu lama jadi teks redup. Teks sengaja minimal (judul pendek + satu tombol utama, pesan asli CLI di "Detail"), atas permintaan user setelah versi berparagraf dinilai jelek.
 **Alasan:** galat mentah "OAuth token revoked" tidak memberi jalan keluar, dan user harus tahu harus membuka terminal dan mengetik `claude auth login`.
 
+## K-55 · Config provider & model juga tersedia sebagai `providers.json` untuk agent luar (T-109)
+
+**Berlaku.**
+- **Berkas:** `<userData>/providers.json` (di Windows `%APPDATA%\fungu\`). Isinya provider (`nama`, `jenis`, `base_url`, `model_default`, `aktif`) beserta modelnya (`nama`, `konteks`, `keluaran`, `effort`). Agent mana pun (opencode, Cursor, Claude Code, dll.) boleh membaca dan mengeditnya.
+- **Sumber kebenaran tetap DB** (`provider`, `provider_model`); berkas adalah jendela dua arah. Saat mulai dan tiap kali berkas berubah (tunggu 300 ms), isinya divalidasi lalu diterapkan ke DB; setelah itu, dan tiap kali UI mengubah provider, berkas ditulis ulang dari DB.
+- **Aturan sinkron:** provider dikenali dari `nama`. Yang tidak disebut di berkas **tidak disentuh**; menghapus harus eksplisit (`"hapus": true`, ditolak kalau masih dipakai chat). `jenis` tidak bisa diubah. Pemeriksa masukannya sama dengan IPC UI (`ipc/provider-masukan.ts`).
+- **Kunci API tidak pernah masuk berkas** (menegaskan K-24). Berkas hanya memuat `ada_kunci` (tanda, diabaikan saat dibaca). Kalau agent menulis `kunci`/`api_key`/`token`/`ref_kunci`/`password`, entri itu ditolak dan nilainya tidak disimpan; penulisan ulang berkas membuangnya dari teks. Kunci tetap hanya bisa diisi lewat UI Fungu (`rahasia.bin`, DPAPI).
+- **Galat** dicatat di log dan di `providers.galat.txt` di sebelah berkas (dihapus saat semua beres). Berkas yang bukan JSON valid dibiarkan apa adanya (bisa jadi agent sedang menulis), entri lain yang valid tetap diterapkan.
+**Alasan:** di era agent, user ingin agent bisa mengatur provider/model atas permintaan, sementara menulis langsung ke `fungu.db` berisiko merusak data dan melewati validasi. Rahasia tetap terlindungi karena tidak pernah lewat berkas ini.
+

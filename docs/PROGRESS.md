@@ -15,6 +15,16 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-claude-providers-json
+**Task:** T-109 (done), T-112 (todo, baru)
+**Yang dikerjakan:** config provider & model kini juga berupa berkas `providers.json` di folder data Fungu yang bisa diubah agent luar; API key tetap hanya di `rahasia.bin`.
+- Baru: `main/provider-berkas/sinkron.ts` (murni) dan `pantau.ts` (pemantau berkas); `main/ipc/provider-masukan.ts` (validator dipindah dari `ipc/provider.ts`).
+- Berubah: `ipc/provider.ts` (tulis ulang berkas setelah buat/ubah/hapus), `main/index.ts` (mulai pemantau), `app/README.md` (daftar folder).
+- `tests/provider-berkas/sinkron.test.ts`: 13 test baru; 719 lulus, typecheck/lint/prettier bersih.
+**Keputusan baru:** K-55.
+**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (edit berkas saat app jalan). UI Pengaturan belum menyegarkan daftar otomatis saat berkas berubah (T-112). Perlu dokumentasi singkat di ARSITEKTUR.md bagian provider kalau user setuju formatnya.
+**Catatan untuk sesi berikutnya:** `providers.json` baru dibuat saat Fungu dijalankan dengan build ini (`npm run pasang` untuk exe terpasang). Working tree saat sesi ini penuh perubahan sesi lain (T-106 dkk., juga di TASKS/KEPUTUSAN), jadi commit hanya boleh memuat file milik T-109.
+
 ## 2026-11-08 · S-2026-11-08-claude-loginclaude
 **Task:** T-108 (done)
 **Yang dikerjakan:** chat gagal dengan "OAuth token revoked". Penyebabnya login `claude` CLI di mesin ini hilang (`claude auth status` → loggedIn false), bukan bug Fungu. Dibuat kartu login supaya user tidak perlu ke terminal.
