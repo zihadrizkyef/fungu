@@ -3,7 +3,7 @@
  * CLI sendiri yang membuka browser dan menyimpan loginnya. Fungu tidak membaca, menyimpan,
  * atau menempelkan token; yang dibaca hanya tautan sign-in dari keluaran, untuk tombol "Salin tautan".
  */
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { tautanLogin, type HasilLoginClaude } from '@shared/login-claude'
 import { bunuhPohonAsli, type ProsesAnak } from './adapter'
 
@@ -15,8 +15,31 @@ export type BukaLogin = (perintah: string, args: string[]) => ProsesAnak
 const bukaAsli: BukaLogin = (perintah, args) =>
   spawn(perintah, args, { stdio: 'pipe', windowsHide: true })
 
+/** Selang memeriksa status login selama menunggu (ms). */
+export const SELANG_CEK_MS = 2000
+
+/** `claude auth status` → apakah sudah login. Gagal dijalankan = dianggap belum login. */
+const cekLoginAsli = (): Promise<boolean> =>
+  new Promise((selesai) => {
+    execFile(
+      'claude',
+      ['auth', 'status'],
+      { windowsHide: true, timeout: 10_000 },
+      (_galat, keluaran) => {
+        try {
+          selesai((JSON.parse(keluaran) as { loggedIn?: unknown }).loggedIn === true)
+        } catch {
+          selesai(false)
+        }
+      }
+    )
+  })
+
 export interface OpsiLogin {
   perintah?: string
+  /** Periksa status login (bisa diganti di test). */
+  cekFn?: () => Promise<boolean>
+  selangMs?: number
   batasMs?: number
   bukaFn?: BukaLogin
   bunuhFn?: (proses: ProsesAnak) => void
@@ -56,6 +79,7 @@ export function mulaiLoginClaude(opsi: OpsiLogin = {}): Promise<HasilLoginClaude
       if (tuntas) return
       tuntas = true
       clearTimeout(pewaktu)
+      clearInterval(pemeriksa)
       if (sekarang === jalan) sekarang = null
       selesai(hasil)
     }
@@ -63,6 +87,21 @@ export function mulaiLoginClaude(opsi: OpsiLogin = {}): Promise<HasilLoginClaude
       bunuh(proses)
       akhiri('gagal')
     }, opsi.batasMs ?? BATAS_LOGIN_MS)
+
+    // CLI sering tetap menunggu "Paste code here" walau login di browser sudah beres, jadi
+    // kode keluar tidak bisa diandalkan. Begitu `claude auth status` berubah dari belum login
+    // ke sudah login, anggap berhasil dan hentikan proses yang menggantung.
+    const cek = opsi.cekFn ?? cekLoginAsli
+    let belumLoginAwal: boolean | null = null
+    void cek().then((ok) => (belumLoginAwal = !ok))
+    const pemeriksa = setInterval(() => {
+      if (tuntas || belumLoginAwal !== true) return
+      void cek().then((ok) => {
+        if (!ok || tuntas) return
+        bunuh(proses)
+        akhiri('berhasil')
+      })
+    }, opsi.selangMs ?? SELANG_CEK_MS)
 
     const baca = (p: Buffer | string): void => {
       jalan.tautan ??= tautanLogin(p.toString())

@@ -9,6 +9,9 @@ import {
 } from '../../../src/main/agent/claude/login'
 import { galatLoginClaude, tautanLogin } from '../../../src/shared/login-claude'
 
+/** Status login dianggap sudah login sejak awal: pemeriksa berkala tidak aktif (tanpa memanggil `claude` asli). */
+const tetap = { cekFn: () => Promise.resolve(true) }
+
 type ProsesUji = ProsesAnak & EventEmitter & { stdoutPalsu: PassThrough }
 
 function prosesPalsu(): ProsesUji {
@@ -59,7 +62,7 @@ describe('mulaiLoginClaude', () => {
   it('menjalankan `claude auth login` dan berhasil bila keluar dengan kode 0', async () => {
     const proses = prosesPalsu()
     const buka = vi.fn(() => proses)
-    const hasil = mulaiLoginClaude({ bukaFn: buka })
+    const hasil = mulaiLoginClaude({ ...tetap, bukaFn: buka })
     expect(buka).toHaveBeenCalledWith('claude', ['auth', 'login'])
     proses.emit('close', 0, null)
     await expect(hasil).resolves.toBe('berhasil')
@@ -67,14 +70,14 @@ describe('mulaiLoginClaude', () => {
 
   it('kode keluar bukan 0 = gagal', async () => {
     const proses = prosesPalsu()
-    const hasil = mulaiLoginClaude({ bukaFn: () => proses })
+    const hasil = mulaiLoginClaude({ ...tetap, bukaFn: () => proses })
     proses.emit('close', 1, null)
     await expect(hasil).resolves.toBe('gagal')
   })
 
   it('spawn gagal (binary tidak ada) = gagal', async () => {
     const proses = prosesPalsu()
-    const hasil = mulaiLoginClaude({ bukaFn: () => proses })
+    const hasil = mulaiLoginClaude({ ...tetap, bukaFn: () => proses })
     proses.emit('error', new Error('ENOENT'))
     await expect(hasil).resolves.toBe('gagal')
   })
@@ -82,8 +85,8 @@ describe('mulaiLoginClaude', () => {
   it('mencatat tautan dari keluaran, dan tidak membuka proses kedua saat sudah berjalan', async () => {
     const proses = prosesPalsu()
     const buka = vi.fn(() => proses)
-    const a = mulaiLoginClaude({ bukaFn: buka })
-    const b = mulaiLoginClaude({ bukaFn: buka })
+    const a = mulaiLoginClaude({ ...tetap, bukaFn: buka })
+    const b = mulaiLoginClaude({ ...tetap, bukaFn: buka })
     expect(buka).toHaveBeenCalledTimes(1)
     proses.stdoutPalsu.write('visit: https://claude.com/cai/oauth/authorize?x=1\n')
     await new Promise((r) => setTimeout(r, 5))
@@ -96,7 +99,7 @@ describe('mulaiLoginClaude', () => {
   it('batal = batal, bukan gagal', async () => {
     const proses = prosesPalsu()
     const bunuh = vi.fn(() => proses.emit('close', 1, 'SIGKILL'))
-    const hasil = mulaiLoginClaude({ bukaFn: () => proses })
+    const hasil = mulaiLoginClaude({ ...tetap, bukaFn: () => proses })
     batalkanLoginClaude(bunuh)
     expect(bunuh).toHaveBeenCalledOnce()
     await expect(hasil).resolves.toBe('batal')
@@ -107,12 +110,48 @@ describe('mulaiLoginClaude', () => {
     try {
       const proses = prosesPalsu()
       const bunuh = vi.fn()
-      const hasil = mulaiLoginClaude({ bukaFn: () => proses, bunuhFn: bunuh, batasMs: 1000 })
+      const hasil = mulaiLoginClaude({
+        ...tetap,
+        bukaFn: () => proses,
+        bunuhFn: bunuh,
+        batasMs: 1000
+      })
       await vi.advanceTimersByTimeAsync(1001)
       await expect(hasil).resolves.toBe('gagal')
       expect(bunuh).toHaveBeenCalledOnce()
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('login beres di browser tapi CLI menggantung: berhasil lewat status login, proses dibunuh', async () => {
+    const proses = prosesPalsu()
+    const bunuh = vi.fn()
+    let sudah = false
+    const hasil = mulaiLoginClaude({
+      bukaFn: () => proses,
+      bunuhFn: bunuh,
+      selangMs: 5,
+      cekFn: () => Promise.resolve(sudah)
+    })
+    await new Promise((r) => setTimeout(r, 15)) // status awal: belum login
+    sudah = true
+    await expect(hasil).resolves.toBe('berhasil')
+    expect(bunuh).toHaveBeenCalledOnce()
+  })
+
+  it('sudah login sejak awal: status tidak dipakai, menunggu CLI keluar', async () => {
+    const proses = prosesPalsu()
+    const bunuh = vi.fn()
+    const hasil = mulaiLoginClaude({
+      bukaFn: () => proses,
+      bunuhFn: bunuh,
+      selangMs: 5,
+      cekFn: () => Promise.resolve(true)
+    })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(bunuh).not.toHaveBeenCalled()
+    proses.emit('close', 0, null)
+    await expect(hasil).resolves.toBe('berhasil')
   })
 })
