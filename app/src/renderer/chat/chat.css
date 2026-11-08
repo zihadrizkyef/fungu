@@ -1540,17 +1540,6 @@
   color: var(--faint);
 }
 
-.chat-folder {
-  background: transparent;
-  cursor: default;
-  font: inherit;
-  font-size: 11.5px;
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Chip pilihan (sumber AI, model, effort) dengan daftar sendiri, bukan <select> (T-074). */
 .chat-pilih {
   position: relative;

@@ -467,7 +467,7 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 ## K-53 · Folder kerja chat dikunci begitu chat berjalan (T-107)
 
 **Berlaku.**
-- **Kunci:** chat yang sudah punya sesi **dan** folder kerja tidak bisa pindah folder. Ikon/chip folder di kartu jadi teks biasa, butir menu "Working directory…" nonaktif (catatan "Terkunci"), dan chip folder di panel chat hanya menampilkan folder (tidak bisa diklik). `node:ubah` menolak perubahan `folder_kerja` untuk chat seperti itu (nilai yang sama lolos). Chat yang sudah berjalan tanpa folder sama sekali masih boleh diberi folder pertama kali.
+- **Kunci:** chat yang sudah punya sesi **dan** folder kerja tidak bisa pindah folder. Ikon/chip folder di kartu jadi teks biasa, butir menu "Working directory…" nonaktif (catatan "Terkunci"), dan chip folder dihapus dari komposer panel chat (folder hanya terlihat di kartu kanvas). `node:ubah` menolak perubahan `folder_kerja` untuk chat seperti itu (nilai yang sama lolos). Chat yang sudah berjalan tanpa folder sama sekali masih boleh diberi folder pertama kali.
 - **Snapshot:** saat pesan dikirim (`sesi:kirim`), folder efektif warisan grup disalin ke `node.folder_kerja` chat bila chat belum punya folder sendiri. Mengganti folder grup sesudahnya tidak memindahkan chat yang sudah berjalan. Chat lama ikut ter-snapshot pada pesan berikutnya. Tanpa migrasi skema.
 - **Dihapus:** ganti folder dari panel chat (`pilihFolder`). Folder diatur dari kartu grup di kanvas; chat baru ikut folder grupnya.
 - **Belum ada:** "lanjutkan di folder lain" (fork chat ke folder berbeda). Kalau dibutuhkan, jadikan task baru.

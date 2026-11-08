@@ -34,7 +34,6 @@ import {
   labelAntre,
   labelEffort,
   labelModel,
-  namaFolder,
   pilihanEffort,
   pilihanModel,
   providerTersambung,
@@ -108,8 +107,6 @@ export function PanelChat({
   const [teks, setTeks] = useState('')
   const [galatKirim, setGalatKirim] = useState<string | null>(null)
   const [mengirim, setMengirim] = useState(false)
-  /** Folder yang ditampilkan: milik chat sendiri, kalau tidak ada ikut warisan grup. */
-  const folderTampil = node.folder_kerja ?? folderKerja
   /** Pesan yang mengantre, dikirim otomatis setelah giliran selesai (T-086). */
   const [antre, setAntre] = useState<PesanAntre[]>([])
   /** Antrean ditahan setelah Hentikan atau galat: tidak terkirim sendiri, user yang memutuskan. */
@@ -748,16 +745,6 @@ export function PanelChat({
                   />
                 </svg>
               </button>
-              <span
-                className="chat-chip chat-folder"
-                title={
-                  folderTampil === null
-                    ? 'Chat ini belum punya folder kerja. Atur dari grupnya di kanvas; alat tulis/jalankan perintah butuh folder.'
-                    : `Folder kerja${node.folder_kerja === null ? ' (dari grup)' : ''}: ${folderTampil}. Dikunci begitu chat berjalan.`
-                }
-              >
-                {folderTampil === null ? 'Belum ada folder' : namaFolder(folderTampil)}
-              </span>
               {(providerSekarang?.jenis === 'cli_claude' ||
                 providerSekarang?.jenis === 'cli_claude_custom') && (
                 <PilihChip
