@@ -29,6 +29,7 @@ design/
 | `acuan/Fungu Pilihan Izin 3 Opsi.html` | ✅ Acuan: opsi A dipilih (T-102, K-49) | Papan 3 cara menyajikan pilihan izin: A tombol bertingkat (dipakai), B tombol terbelah, C kotak ingat + lencana |
 | `acuan/Fungu Lampiran dan Mode Izin.html` | ✅ Acuan (T-103, T-104; disetujui user) | Lampiran pesan di panel chat (tempel gambar Ctrl+V, unggah/seret berkas, chip lampiran, lampiran di balon user) + mode izin disimpan di grup dan diwariskan ke chat baru |
 | `acuan/Fungu Komposer Pemicu.html` | ✅ Acuan (T-106; disetujui user) | Menu `/` (perintah, skill, plugin) dan `@` (berkas) di kotak tulis panel chat: menyaring saat mengetik, ↑ ↓ Enter Tab Esc. Tanpa tombol pemicu. |
+| `acuan/Fungu Kartu Pesan CLI.html` | 📝 Menunggu persetujuan user (T-122) | Kartu cadangan untuk pesan CLI yang belum dikenali: satu baris redup (judul + jenis), klik membuka JSON mentah + Salin, pesan beruntun digabung "N pesan CLI lain". Terang + gelap |
 | `acuan/Fungu Pilihan Izin.html` | ✅ Acuan (T-102, K-49) | Kartu izin opsi A + chip mode izin per chat (Tanya dulu / Auto-terima edit / Rencana), skenario Edit paralel dan shell |
 | `arsip/Fungu Node View.html` | 🗄️ Arsip | Versi node sebelumnya (kanvas kotak bersarang + panel kiri) |
 | `arsip/Fungu Friendly Options.html` | 🗄️ Arsip | 5 opsi gaya ramah: papan, agenda, obrolan, meja, linimasa |
