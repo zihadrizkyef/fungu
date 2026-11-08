@@ -115,6 +115,30 @@ Diverifikasi di mesin dev: `claude 2.1.314` (Claude Code). Tiga hal yang tadinya
 
 Event mentah disimpan apa adanya di `event.isi` (JSON), supaya tampilan baru bisa dibuat nanti tanpa kehilangan data.
 
+### Peta pesan CLI ↔ Fungu (T-121)
+
+Sumber acuan: tipe `SDKMessage` di `@anthropic-ai/claude-agent-sdk` 0.3.319 (devDependency, hanya `import type`, K-59). Tabelnya di `app/src/main/agent/claude/tipe-sdk.ts`: kalau SDK menambah jenis pesan, `npm run typecheck` gagal di sana. Perbarui tabel itu dan daftar di bawah bersama-sama. Tes `tipe-sdk.test.ts` menjaga agar tidak ada impor runtime SDK.
+
+Cara baca: **tampil** = digambar di panel chat; **dipakai** = dibaca di balik layar (status, biaya, kuota); **belum** = tersimpan sebagai `sistem`/`lain` tapi tidak digambar dan tidak dipakai. Semua `system` selain `init` kini masuk jenis `sistem` dan **tidak digambar** sama sekali.
+
+| Pesan | Pengenalan | Catatan |
+|---|---|---|
+| `assistant` (text, thinking, tool_use) | tampil | |
+| `user` (tool_result) | tampil | `user` berisi blok teks = `suntikan`, sengaja disembunyikan (T-117) |
+| `stream_event` | tampil | delta teks/thinking |
+| `system:init` | dipakai | session_id, model |
+| `result` | dipakai | biaya, status; `error_*` → status `kendala` |
+| `rate_limit_event` | dipakai | kuota |
+| `system:` `compact_boundary`, `status`, `api_retry`, `control_request_progress`, `model_refusal_fallback`, `model_refusal_no_fallback`, `local_command_output`, `plugin_install`, `commands_changed`, `notification`, `informational`, `permission_denied`, `elicitation_complete`, `memory_recall`, `files_persisted`, `thinking_tokens`, `mirror_error`, `session_writes_lost`, `worker_shutting_down` | belum | Tidak ada tampilan. `api_retry` dan `permission_denied` paling berpengaruh ke user |
+| `system:` `hook_started`, `hook_progress`, `hook_response` | belum | Tabel "Event yang dibaca" di atas menyebut hook, tapi belum ada kodenya |
+| `system:` `task_started`, `task_updated`, `task_progress`, `task_notification`, `background_tasks_changed`, `session_state_changed` | belum | Tugas latar belakang / subagent |
+| `tool_progress`, `tool_use_summary` | belum | Progres dan ringkasan tool |
+| `auth_status`, `prompt_suggestion`, `conversation_reset` | belum | |
+
+`control_request` dari CLI ke Fungu (SDK `SDKControlRequestInner`, yang bisa dikirim CLI): hanya `can_use_tool` yang dikenali (`izin-claude.ts` → kartu izin). `hook_callback`, `mcp_message`, `elicitation`, `request_user_dialog` belum dikenali: adapter menjawabnya dengan galat dan menyimpan event `error` `kontrol_tak_didukung`, supaya CLI tidak menunggu selamanya. `control_cancel_request` dan `control_response` sudah ditangani.
+
+Keterbatasan: peta ini membandingkan tipe, bukan perilaku. Perilaku CLI 2.1.318 asli per jenis pesan belum dites satu per satu.
+
 ### Izin
 
 Permintaan izin dari CLI diteruskan ke Fungu lewat `--permission-prompt-tool stdio` (K-48): CLI mengirim `control_request` (`can_use_tool`) di stdout dan menunggu `control_response` di stdin. Alurnya: Kartu izin boleh membawa pilihan "jangan tanya lagi" dari `permission_suggestions` (dikirim balik sebagai `updatedPermissions`), dan mode izin per chat (`sesi.mode_izin`) diteruskan lewat `--permission-mode` atau `set_permission_mode` (K-49).

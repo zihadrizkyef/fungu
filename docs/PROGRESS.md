@@ -15,6 +15,16 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-claude-tipesdk
+**Task:** T-121 (done)
+**Yang dikerjakan:** tipe Agent SDK dipasang sebagai acuan dan dibandingkan dengan parser.
+- `app/package.json` + lock: `@anthropic-ai/claude-agent-sdk` 0.3.319 (devDependency).
+- Baru: `main/agent/claude/tipe-sdk.ts` (hanya `import type`; tabel `Record` lengkap per jenis pesan, gagal typecheck kalau SDK menambah jenis baru) dan `tests/agent/claude/tipe-sdk.test.ts` (termasuk penjaga tanpa impor runtime SDK).
+- `docs/ARSITEKTUR.md`: bagian "Peta pesan CLI ↔ Fungu" berisi daftar yang belum dikenali (33 dari 39 jenis pesan; `control_request` selain `can_use_tool`).
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** T-122 (kartu cadangan, mockup dulu) dan T-123.
+**Catatan untuk sesi berikutnya:** `npm i --omit=optional` membuang SEMUA optional dependency (binding native rolldown ikut hilang, vitest gagal start). Pasang normal, lalu hapus folder `node_modules/@anthropic-ai/claude-agent-sdk-win32-x64` (329 MB); `npm ci` akan memasangnya lagi, hapus lagi. Parser sendiri tidak diubah tipenya: pesan mentah tetap `Record<string, unknown>` karena CLI nyata bisa lebih baru dari tipe SDK.
+
 ## 2026-11-09 · S-2026-11-09-claude-spikesdk (lanjutan)
 **Task:** T-120 (done); T-121, T-122, T-123 (baru, todo)
 **Yang dikerjakan:** keputusan arah adapter Claude dicatat bersama user.
