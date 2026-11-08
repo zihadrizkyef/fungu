@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-claude-jejakui
+**Task:** T-111 (done)
+**Yang dikerjakan:** laporan "toast muncul saat klik beres di chat #11" tidak bisa dilacak karena kejadian UI tidak terekam. Kini renderer mencatat jejak UI ke log harian yang sama.
+- Baru: `shared/jejak-ui.ts` (susun/baca pesan + `jejakUi()`), 2 berkas test.
+- Berubah: `main/log/pasang.ts` (console renderer berawalan `[jejak-ui]` jadi entri INFO `ui chat #id`), `Kanvas.tsx` (catat teks toast dan penolakan `tandaiBeres`), `scripts/bedah-chat.js` (bagian jejak UI per chat + `--ui [N]`), AGENTS.md.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** baru toast kanvas dan `tandaiBeres` yang tercatat. Aksi lain dan panel chat belum. Belum dicoba di jendela Electron nyata. Penyebab asli toast di chat #11 belum terbukti; build ini akan merekamnya kalau terulang.
+**Catatan untuk sesi berikutnya:** untuk laporan UI, jalankan `node scripts/bedah-chat.js <id>` lalu `--ui`. Jejak hanya berisi angka/boolean, jangan memasukkan isi chat. Jejak baru muncul setelah aplikasi di-build ulang (`npm run pasang`).
+
 ## 2026-11-08 · S-2026-11-08-claude-providers-json
 **Task:** T-109 (done), T-112 (todo, baru)
 **Yang dikerjakan:** config provider & model kini juga berupa berkas `providers.json` di folder data Fungu yang bisa diubah agent luar; API key tetap hanya di `rahasia.bin`.

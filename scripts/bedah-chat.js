@@ -7,6 +7,7 @@
 //   node scripts/bedah-chat.js --terakhir         chat yang paling baru aktif
 //   node scripts/bedah-chat.js --daftar [N]       N chat terakhir aktif (bawaan 15) beserta id-nya
 //   node scripts/bedah-chat.js --log [N]          N entri log proses utama terakhir (bawaan 80), dari %APPDATA%\fungu\logs
+//   node scripts/bedah-chat.js --ui [N]           N jejak UI terakhir (toast, klik tombol, aksi ditolak; T-111), bawaan 40
 // Opsi:
 //   --akhir N     tampilkan N event terakhir (bawaan 60)
 //   --semua       tampilkan semua event
@@ -44,6 +45,7 @@ const mentah = bendera('--mentah')
 const terakhir = bendera('--terakhir')
 const daftar = bendera('--daftar')
 const modeLog = bendera('--log')
+const modeUi = bendera('--ui')
 const cari = args[0]
 
 // Log proses utama (T-097): satu berkas per hari di folder `logs` sebelah fungu.db. Satu entri = baris berawalan
@@ -60,6 +62,18 @@ function entriLog() {
     }
   }
   return entri
+}
+
+// Jejak UI (T-111): renderer menulis `[INFO] ui  <aksi> …` atau `[INFO] ui chat #id  <aksi> …` ke log yang sama.
+const jejakUi = (e) => /^\S+ \[INFO\] ui(?: chat #\d+)?  /.test(e)
+
+if (modeUi) {
+  const n = Number(args[0]) || 40
+  const ui = entriLog().filter(jejakUi)
+  console.log(ui.length ? `${Math.min(n, ui.length)} dari ${ui.length} jejak UI terakhir:
+` : `Belum ada jejak UI di ${folderLog}`)
+  for (const e of ui.slice(-n)) console.log(potongLog(e))
+  process.exit(0)
 }
 
 if (modeLog) {
@@ -200,10 +214,21 @@ if (galat.length) {
   for (const g of galat) console.log(`#${g.id} ${g.waktu}  ${potong(g.isi, 1200)}`)
 }
 
-const entriChat = entriLog().filter((e) => e.includes(`chat #${node.id} `) || e.includes(`chat #${node.id}\n`))
+const semuaLog = entriLog()
+const punyaChat = (e) => e.includes(`chat #${node.id} `) || e.includes(`chat #${node.id}\n`)
+const entriChat = semuaLog.filter((e) => punyaChat(e) && !jejakUi(e))
 if (entriChat.length) {
   console.log(`\n--- ${entriChat.length} entri log proses utama untuk chat ini (10 terakhir) ---`)
   for (const e of entriChat.slice(-10)) console.log(potongLog(e))
+}
+
+// Jejak UI: milik chat ini, ditambah jejak tanpa id (mis. toast) supaya urutan kejadiannya utuh.
+const uiChat = semuaLog.filter((e) => jejakUi(e) && (punyaChat(e) || !/ui chat #\d+/.test(e.split('\n')[0])))
+if (uiChat.length) {
+  console.log(`\n--- jejak UI chat ini + toast umum (15 terakhir dari ${uiChat.length}) ---`)
+  for (const e of uiChat.slice(-15)) console.log(potongLog(e))
+} else {
+  console.log('\n--- jejak UI: belum ada (aplikasi belum dijalankan dengan T-111, atau belum ada aksi tercatat) ---')
 }
 
 const total = db.prepare('SELECT COUNT(*) AS n FROM event WHERE node_id = ?').get(node.id).n

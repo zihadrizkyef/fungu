@@ -26,6 +26,7 @@ import { KartuNode, type KelolaKartu } from './KartuNode'
 import { KotakPilih, type AksiPilih } from './KotakPilih'
 import { MenuNode, type AksiMenu } from './MenuNode'
 import { ToastUrungkan, type IsiToast } from './ToastUrungkan'
+import { jejakUi } from '../../shared/jejak-ui'
 import {
   hitungIsiChat,
   idTurunan,
@@ -597,8 +598,17 @@ export default function Kanvas(): JSX.Element {
       const sasaran = ids.filter(
         (id) => punya.has(id) && semuaRef.current.find((n) => n.id === id)?.jenis === 'chat'
       )
-      if (sasaran.length === 0)
+      if (sasaran.length === 0) {
+        // Rinci tiap id yang diminta: ada di daftar sesi? ada di pohon? jenisnya?
+        for (const id of ids)
+          jejakUi('beres-ditolak', id, {
+            adaDiSesi: punya.has(id),
+            jenisNode: semuaRef.current.find((n) => n.id === id)?.jenis ?? null,
+            sesiDimuat: sesiSemua.length,
+            nodeDimuat: semuaRef.current.length
+          })
         return setToast({ teks: 'Belum ada chat yang bisa ditandai beres.' })
+      }
       try {
         const baru = await Promise.all(
           sasaran.map((id) => window.fungu.sesi.ubah(id, { status: 'beres' }))
@@ -759,6 +769,10 @@ export default function Kanvas(): JSX.Element {
 
   const tutupMenu = useCallback((): void => setMenu(null), [])
   const tutupToast = useCallback((): void => setToast(null), [])
+  // Teks toast ikut dicatat supaya laporan "muncul toast …" bisa dilacak dari log (T-111).
+  useEffect(() => {
+    if (toast) jejakUi('toast', null, toast.teks)
+  }, [toast])
   const nodeMenu = menu ? nodeSemua?.find((n) => n.id === menu.id) : undefined
   const nodeDialog = dialog ? nodeSemua?.find((n) => n.id === dialog.id) : undefined
 

@@ -1,6 +1,7 @@
 import { format } from 'node:util'
 import type { BrowserWindow } from 'electron'
 import { padaEventBaru } from '../agent/arus-event'
+import { bacaJejakUi } from '../../shared/jejak-ui'
 import { catat } from './log'
 
 /** Jenis event agent yang menandakan kendala dan layak masuk log (K-19). */
@@ -47,6 +48,13 @@ export function pasangLogJendela(jendela: BrowserWindow): void {
   const wc = jendela.webContents
   wc.on('console-message', (e) => {
     if (e.level !== 'error' && e.level !== 'warning') return
+    const jejak = bacaJejakUi(e.message)
+    if (jejak) {
+      // Label `chat #id` dicari `bedah-chat.js`; spasi ganda dari formatBaris memisahkannya dari isi.
+      const sumber = jejak.chatId === null ? 'ui' : `ui chat #${jejak.chatId}`
+      catat('INFO', sumber, `${jejak.aksi} ${jejak.rinci}`.trimEnd())
+      return
+    }
     catat(
       e.level === 'error' ? 'ERROR' : 'WARN',
       'renderer',
