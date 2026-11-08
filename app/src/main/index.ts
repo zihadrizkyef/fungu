@@ -11,6 +11,7 @@ import { daftarkanIpc } from './ipc'
 import { catat, mulaiLog } from './log/log'
 import { pasangLogJendela, pasangLogProses } from './log/pasang'
 import { pasangSiaranEvent } from './ipc/event'
+import { keadaanAwal, jalurKeadaanJendela, pasangSimpanKeadaan } from './jendela/pasang'
 import { pasangNotifikasi } from './notif'
 import { mulaiPantauBerkasProvider } from './provider-berkas/pantau'
 import { buatProvider, daftarTampil, hapusProvider, ubahProvider } from './ipc/provider'
@@ -25,9 +26,15 @@ function lokasiIkon(): string {
 }
 
 function buatJendela(): void {
+  // Posisi, ukuran, dan maksimal diingat sejak sesi sebelumnya (T-116).
+  const jalurKeadaan = jalurKeadaanJendela()
+  const { batas, maksimal } = keadaanAwal(jalurKeadaan)
+
   jendelaUtama = new BrowserWindow({
-    width: UKURAN_JENDELA.lebar,
-    height: UKURAN_JENDELA.tinggi,
+    width: batas?.lebar ?? UKURAN_JENDELA.lebar,
+    height: batas?.tinggi ?? UKURAN_JENDELA.tinggi,
+    // Tanpa x/y, Electron menengahkan jendela di layar utama.
+    ...(batas ? { x: batas.x, y: batas.y } : {}),
     minWidth: UKURAN_JENDELA.minimumLebar,
     minHeight: UKURAN_JENDELA.minimumTinggi,
     show: false,
@@ -44,10 +51,13 @@ function buatJendela(): void {
   })
 
   pasangLogJendela(jendelaUtama)
+  pasangSimpanKeadaan(jendelaUtama, jalurKeadaan)
 
   // Jangan tampilkan jendela putih kosong: tunggu halaman siap.
   jendelaUtama.once('ready-to-show', () => {
-    jendelaUtama?.show()
+    if (!jendelaUtama) return
+    if (maksimal) jendelaUtama.maximize()
+    jendelaUtama.show()
   })
 
   // Tautan luar dibuka di browser, bukan di dalam aplikasi.

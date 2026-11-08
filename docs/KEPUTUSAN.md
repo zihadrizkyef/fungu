@@ -517,3 +517,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Provider non-Claude:** `/` tidak membuka menu (skill dan plugin hanya dikenal Claude CLI; `cli_claude_custom` ikut karena tetap Claude CLI). `@` jalan di semua provider karena hanya menyisipkan jalur ke teks.
 - **`@` memindai di main**, hanya membaca nama: lewati `.git`, `node_modules`, `dist`, `build`, `out`, `release`, dan symlink; maks 8000 berkas, kedalaman 8, hasil 30, cache 10 detik. Berkas bernama spasi disisipkan berkutip.
 **Alasan:** bentuk menu mengikuti Claude Code supaya tidak perlu belajar ulang; memakai `initialize` menjaga Fungu tetap di jalur binary resmi (K-03) dan tidak menebak lokasi plugin.
+
+## K-58 · Keadaan jendela utama diingat di `jendela.json` (T-116)
+
+**Berlaku.**
+- **Berkas:** `<userData>/jendela.json` (di Windows `%APPDATA%\fungu\`), isinya `{ x, y, lebar, tinggi, maksimal }`. Bukan tabel DB: ini preferensi tampilan per mesin dan tidak perlu migrasi, sama seperti `folder-terakhir.json`.
+- **Kapan ditulis:** saat jendela dipindah, diubah ukurannya, di-maximize / di-unmaximize (ditunda 500 ms supaya tidak menulis berkas terus saat mouse menyeret) dan sekali lagi saat jendela ditutup. Selalu dari `getNormalBounds()`, jadi ukuran sebelum maximize tidak tertimpa ukuran layar penuh.
+- **Kapan dipulihkan:** saat aplikasi dijalankan, sebelum `new BrowserWindow`. `maksimal` dipulihkan lewat `maximize()` sebelum jendela ditampilkan, supaya jendela normal tidak sempat berkedip.
+- **Dirapikan dulu terhadap `screen.getAllDisplays()`** (`rapikanKeadaan`, murni, diuji): keadaan rusak atau tidak lengkap diabaikan; posisi minimize Windows (`-32000`) dibuang; kalau tidak ada satu pun bagian jendela yang masih menempel di layar (monitor dicabut), kembali ke ukuran bawaan di tengah layar; ukuran dipotong ke area kerja bila resolusi mengecil dan jendela ditarik kembali supaya seluruhnya terlihat; posisi negatif di monitor kiri/atas tetap sah.
+- **Minimize tidak dipulihkan.** Aplikasi yang terbuka langsung dalam keadaan tersembunyi terlihat seperti gagal jalan.
+**Alasan:** user memakai Fungu sebagai jendela kerja harian; membukanya selalu di ukuran bawaan di tengah layar memaksa menata ulang posisi setiap kali. Menyimpannya di berkas kecil di `userData` cukup, tanpa menambah tabel atau migrasi untuk satu preferensi tampilan.

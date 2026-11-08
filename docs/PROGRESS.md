@@ -15,6 +15,15 @@ Format tiap entri:
 
 ---
 
+## 2026-11-08 · S-2026-11-08-zcode-jendela
+**Task:** T-116 (done)
+**Yang dikerjakan:** jendela utama kini mengingat posisi, ukuran, dan maksimal antar sesi, jadi Fungu terbuka di tempat yang sama seperti saat terakhir ditutup.
+- Baru: `main/jendela/keadaan.ts` (murni: baca/tulis `jendela.json` + `rapikanKeadaan`), `main/jendela/pasang.ts` (pemasangan ke Electron), `tests/jendela/keadaan.test.ts` (12 test).
+- Berubah: `main/index.ts` (keadaan dibaca sebelum `new BrowserWindow`, penyimpan dipasang, `maximize()` sebelum `show()`), `app/README.md` (folder `jendela/`).
+**Keputusan baru:** K-58.
+**Belum selesai / lanjut dari:** belum dicoba dengan menutup lalu membuka aplikasi sungguhan. `jendela.json` baru muncul setelah jendela dipindah/diubah ukurannya atau ditutup. Exe terpasang perlu `npm run pasang`, atau cukup `npm run dev`.
+**Catatan untuk sesi berikutnya:** minimize sengaja tidak dipulihkan (jendela yang terbuka langsung tersembunyi terlihat seperti gagal jalan); yang diingat hanya posisi, ukuran, dan maksimal. Posisi "minimize" Windows (-32000) dan keadaan yang jatuh di monitor yang sudah dicabut dibuang. Keadaan dicatat dari `getNormalBounds()` supaya ukuran sebelum maximize tidak tertimpa ukuran layar penuh.
+
 ## 2026-11-08 · S-2026-11-08-claude-pemicu-komposer
 **Task:** T-106 (done)
 **Yang dikerjakan:** menu `/` (perintah, skill, plugin) dan `@` (berkas) di kotak tulis panel chat, sesuai mockup `design/acuan/Fungu Komposer Pemicu.html`. Riset ZCode: yang terbaca hanya dokumentasi CLI-nya (skill dari `.agents/skills`, perintah plugin `/nama`), UI komposernya tidak terdokumentasi, jadi bentuk menu mengikuti Claude Code.

@@ -26,6 +26,7 @@ app/
 │   │   │   ├── commandcode/
 │   │   │   └── izin/         jembatan permintaan izin ke UI
 │   │   ├── ipc/              handler IPC, dikelompokkan per domain (node, sesi, provider)
+│   │   ├── jendela/          ingatan posisi, ukuran, dan maksimal jendela utama antar sesi (T-116)
 │   │   ├── log/              log diagnostik ke berkas harian di userData/logs (T-097), rahasia disamarkan
 │   │   ├── provider-berkas/  `providers.json`: config provider & model yang bisa diubah agent luar, disinkronkan ke DB (T-109)
 │   │   ├── rahasia/          simpanan kunci API (safeStorage/DPAPI, K-24)
