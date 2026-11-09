@@ -67,6 +67,10 @@ const api: ApiFungu = {
     izinkan: (minta) => ipcRenderer.invoke(KANAL.berkasIzinkan, minta)
   },
 
+  lampiran: {
+    baca: (jalur: string) => ipcRenderer.invoke(KANAL.lampiranBaca, jalur)
+  },
+
   event: {
     daftar: (minta) => ipcRenderer.invoke(KANAL.eventDaftar, minta),
     dengarkan: (fn) => {

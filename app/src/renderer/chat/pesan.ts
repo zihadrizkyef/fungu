@@ -18,6 +18,8 @@ export interface BarisDiff {
 export interface LampiranTampil {
   nama: string
   ukuran: number
+  /** Jenis MIME dari saat dikirim; `''` untuk data lama sebelum T-162. */
+  mime: string
   gambar: boolean
   thumb: string | null
   jalur: string | null
@@ -315,6 +317,7 @@ export function lampiranDariEvent(nilai: unknown): LampiranTampil[] {
     hasil.push({
       nama: typeof b.nama === 'string' && b.nama !== '' ? b.nama : 'lampiran',
       ukuran: typeof b.ukuran === 'number' ? b.ukuran : 0,
+      mime: typeof b.mime === 'string' ? b.mime : '',
       gambar: b.gambar === true,
       thumb: typeof b.thumb === 'string' ? b.thumb : null,
       jalur: typeof b.jalur === 'string' ? b.jalur : null

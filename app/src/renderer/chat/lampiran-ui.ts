@@ -11,6 +11,7 @@ import {
   type LampiranMeta
 } from '@shared/lampiran'
 import { urlDariJalur, type GambarJawaban } from './galeri-gambar'
+import { jenisPratinjau } from './pratinjau-lampiran'
 import type { LampiranTampil } from './pesan'
 
 /** Satu lampiran yang sedang menunggu dikirim, di memori renderer. */
@@ -196,6 +197,21 @@ export function gambarPratinjauTersimpan(l: LampiranTampil): GambarJawaban | nul
     return { ...dasar, sumber: l.thumb, tampil: l.thumb, jenis: 'data' }
   }
   return null
+}
+
+/**
+ * Lampiran **terkirim** ini bisa dipratinjau (T-162)? Syaratnya: berkasnya masih ada di
+ * folder data Fungu (`jalur`), dan jenisnya didukung pratinjau komposer (PDF, video, teks).
+ * Lampiran gambar punya jalurnya sendiri (T-081), jadi tidak lewat sini.
+ */
+export function bisaPratinjauTersimpan(l: {
+  mime: string
+  nama: string
+  jalur: string | null
+}): boolean {
+  if (l.jalur === null || l.jalur.trim() === '') return false
+  const jenis = jenisPratinjau(l.mime, l.nama)
+  return jenis === 'pdf' || jenis === 'video' || jenis === 'teks'
 }
 
 /**

@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-lampiran-t162
+
+**Task:** T-162 (done)
+**Yang dikerjakan:** pratinjau lampiran non-gambar di balon user terkirim, desain **opsi A** dari mockup `design/acuan/Fungu Lampiran Terkirim.html` (papan 3 opsi, diverifikasi headless Chrome).
+- `chat/Gelembung.tsx`: `GelembungUser` merender chip gaya komposer (kotak jenis PDF/MP4/TXT + nama + ukuran) di dalam balon; klik → `PratinjauLampiran` yang sama persis dengan komposer (dialog lapis terkunci, Esc/✕).
+- `chat/lampiran-ui.ts`: `bisaPratinjauTersimpan()` (murni) — klik hanya bila `jalur` ada dan jenis pdf/video/teks.
+- `chat/pesan.ts`: `LampiranTampil.mime` dari `LampiranMeta` event `pesan_user` supaya chip tetap muncul dari riwayat (data lama tanpa mime dapat `''`).
+- Main: IPC baru `lampiran:baca` (`ipc/sesi.ts`) — baca dari `userData/lampiran`, tolak di luar folder, batas 12 MB; kanal + tipe + preload (`shared/ipc.ts`, `shared/tipe.ts`, `preload/index.ts`).
+- `chat.css`: `.chat-saya-lampiran*` adaptasi di atas latar aksen balon (terang/gelap), jalur gambar T-081 tidak disentuh.
+- Test: +4 (`lampiran-ui.test.ts`, `pesan.test.ts`) → total **927** lulus / 6 skipped; typecheck (node+web) & lint bersih.
+**Keputusan baru:** – (opsi A; user tidak menjawab papan 3 opsi, orkestrator memakai rekomendasi)
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** lampiran tersimpan sebagai `LampiranMeta[]` di event `pesan_user` dengan `jalur` ke `userData/lampiran/<nodeId>/` — isi base64 TIDAK disimpan di event, pratinjau membaca dari disk lewat `lampiran:baca`. Jenis tak didukung (zip/exe) chip tetap tampil tapi klik diam + tooltip. Mockup opsi B/C tetap ada di berkas papan kalau mau ganti gaya.
+
 ## 2026-11-10 · S-2026-11-10-zcode-drafbadge-t161
 
 **Task:** T-161 (done)

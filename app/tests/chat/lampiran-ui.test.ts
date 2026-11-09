@@ -1,6 +1,7 @@
 /** Uji pratinjau gambar lampiran pesan user (T-118). */
 import { describe, expect, it } from 'vitest'
 import {
+  bisaPratinjauTersimpan,
   daftarPratinjau,
   gambarPratinjauLampiran,
   gambarPratinjauTersimpan,
@@ -22,6 +23,7 @@ const lampiranUi = (ubah: Partial<LampiranUi> = {}): LampiranUi => ({
 const lampiranTampil = (ubah: Partial<LampiranTampil> = {}): LampiranTampil => ({
   nama: 'tangkapan.png',
   ukuran: 3,
+  mime: 'image/png',
   gambar: true,
   thumb: 'data:image/jpeg;base64,BBB',
   jalur: 'C:\\data\\fungu\\lampiran\\7\\123-1-tangkapan.png',
@@ -98,5 +100,51 @@ describe('daftarPratinjau', () => {
     const hasil = daftarPratinjau([berkas[1]!], gambarDari, 0)
     expect(hasil.daftar).toEqual([])
     expect(hasil.awal).toBe(0)
+  })
+})
+
+describe('bisaPratinjauTersimpan (T-162)', () => {
+  const luar = lampiranTampil({ gambar: false, thumb: null })
+
+  it('PDF, video, dan teks di folder data Fungu bisa dipratinjau', () => {
+    expect(bisaPratinjauTersimpan({ ...luar, nama: 'laporan.pdf', mime: 'application/pdf' })).toBe(
+      true
+    )
+    expect(
+      bisaPratinjauTersimpan({ ...luar, nama: 'rekaman.mp4', mime: 'video/mp4' })
+    ).toBe(true)
+    expect(bisaPratinjauTersimpan({ ...luar, nama: 'log.txt', mime: 'text/plain' })).toBe(true)
+    // MIME kacau tapi ekstensinya jelas: ikut didukung, sama seperti komposer.
+    expect(
+      bisaPratinjauTersimpan({
+        ...luar,
+        nama: 'laporan.pdf',
+        mime: 'application/octet-stream'
+      })
+    ).toBe(true)
+  })
+
+  it('jenis yang belum didukung tetap jadi chip, tapi tidak bisa diklik', () => {
+    expect(
+      bisaPratinjauTersimpan({ ...luar, nama: 'arsip.zip', mime: 'application/zip' })
+    ).toBe(false)
+    expect(
+      bisaPratinjauTersimpan({
+        ...luar,
+        nama: 'program.exe',
+        mime: 'application/octet-stream'
+      })
+    ).toBe(false)
+  })
+
+  it('tanpa jalur (penyimpanan dulu gagal) tidak bisa dipratinjau', () => {
+    expect(
+      bisaPratinjauTersimpan({
+        nama: 'laporan.pdf',
+        mime: 'application/pdf',
+        jalur: null
+      })
+    ).toBe(false)
+    expect(bisaPratinjauTersimpan({ ...luar, jalur: '   ' })).toBe(false)
   })
 })

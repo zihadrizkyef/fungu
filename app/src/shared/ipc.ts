@@ -4,6 +4,7 @@ import type {
   EventBaru,
   EventChat,
   HalamanDaftarChat,
+  HasilBacaLampiran,
   HasilBukaBerkas,
   HasilIzinkanBerkas,
   HasilUnduhGambar,
@@ -107,6 +108,8 @@ export const KANAL = {
   loginClaudeBatal: 'login-claude:batal',
   /** renderer → main: salin tautan sign-in ke clipboard (true = ada tautannya). */
   loginClaudeSalinTautan: 'login-claude:salin-tautan',
+  /** renderer → main: baca isi lampiran terkirim dari folder data Fungu (T-162). */
+  lampiranBaca: 'lampiran:baca',
   /** renderer → main: ringkasan biaya, token, dan kuota (T-051). */
   pemakaianRingkas: 'pemakaian:ringkas'
 } as const
@@ -184,6 +187,13 @@ export interface ApiFungu {
      * absolut yang ada dan berekstensi gambar; izin hidup di memori main selama Fungu terbuka.
      */
     izinkan(minta: PermintaanIzinkanBerkas): Promise<HasilIzinkanBerkas>
+  }
+  lampiran: {
+    /**
+     * Baca isi lampiran yang sudah terkirim (T-162). Main hanya melayani berkas di dalam
+     * folder `lampiran` milik data Fungu; path lain ditolak.
+     */
+    baca(jalur: string): Promise<HasilBacaLampiran>
   }
   event: {
     daftar(minta: PermintaanEvent): Promise<EventChat[]>

@@ -442,3 +442,11 @@ export interface PermintaanUnduhGambar {
  */
 export type HasilUnduhGambar =
   { cara: 'batal' } | { cara: 'tersimpan'; path: string } | { cara: 'gagal'; pesan: string }
+
+/** Isi satu lampiran terkirim, dibaca dari folder data Fungu untuk pratinjau (T-162). */
+export interface HasilBacaLampiran {
+  /** Isi berkas sebagai base64 (tanpa awalan `data:`), sama bentuk dengan lampiran komposer. */
+  data: string
+  /** Ukuran berkas dalam byte. */
+  ukuran: number
+}

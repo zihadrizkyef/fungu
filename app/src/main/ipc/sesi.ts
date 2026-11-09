@@ -2,9 +2,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app, ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
-import type { EventChat, Provider, SesiUbah } from '@shared/tipe'
+import type { EventChat, HasilBacaLampiran, Provider, SesiUbah } from '@shared/tipe'
+import { BATAS_LAMPIRAN_BYTES } from '@shared/lampiran'
 import { MODE_IZIN_SESI, type ModeIzinSesi } from '../agent/claude/izin-claude'
-import { bacaDaftarLampiran, simpanLampiran, susunPesanLampiran } from '../agent/lampiran'
+import {
+  bacaDaftarLampiran,
+  LampiranError,
+  simpanLampiran,
+  susunPesanLampiran
+} from '../agent/lampiran'
 import { GiliranBerjalanError } from '../agent/pengelola-sesi'
 import { pengelolaSesi } from '../agent/pengelola-tunggal'
 import { daftarModel } from '../db/model-repo'
@@ -42,6 +48,35 @@ export function daftarkanIpcSesi(): void {
   ipcMain.handle(KANAL.sesiCatat, (_e, nodeId: unknown, catatan: unknown) =>
     catatSesi(idValid(nodeId, 'node_id'), objekValid(catatan, 'catatan'))
   )
+  // Pratinjau lampiran terkirim di balon user (T-162). Hanya berkas di folder lampiran
+  // milik data Fungu yang boleh dibaca; path lain ditolak supaya renderer tidak bisa
+  // memakai jalur ini untuk mengintip berkas sembarangan.
+  ipcMain.handle(KANAL.lampiranBaca, (_e, jalur: unknown) => bacaLampiranTersimpan(jalur))
+}
+
+/** Batas ukuran berkas lampiran yang mau dibaca untuk pratinjau; sama seperti saat dikirim. */
+const BATAS_BACA_LAMPIRAN = BATAS_LAMPIRAN_BYTES
+
+/** Baca isi satu lampiran terkirim sebagai base64; galatnya ramah untuk panel chat. */
+function bacaLampiranTersimpan(nilai: unknown): HasilBacaLampiran {
+  if (typeof nilai !== 'string' || nilai.trim() === '') {
+    throw new LampiranError('Jalur lampirannya kosong.')
+  }
+  const target = path.resolve(nilai.trim())
+  const akar = path.resolve(app.getPath('userData'), 'lampiran') + path.sep
+  if (!target.startsWith(akar)) {
+    throw new LampiranError('Lampiran ini tidak ada di folder data Fungu, jadi tidak dibaca.')
+  }
+  let isi: Buffer
+  try {
+    isi = fs.readFileSync(target)
+  } catch {
+    throw new LampiranError('Berkas lampirannya tidak ditemukan.')
+  }
+  if (isi.length > BATAS_BACA_LAMPIRAN) {
+    throw new LampiranError('Berkas lampirannya terlalu besar untuk dipratinjau.')
+  }
+  return { data: isi.toString('base64'), ukuran: isi.length }
 }
 
 /**

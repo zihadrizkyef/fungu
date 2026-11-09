@@ -107,14 +107,27 @@ describe('uraiEvent', () => {
           {
             nama: 'tangkapan.png',
             ukuran: 2048,
+            mime: 'image/png',
             gambar: true,
             thumb: 'data:image/jpeg;base64,AAA',
             jalur: 'C:/data/lampiran/1/tangkapan.png'
           },
-          { nama: 'log.txt', ukuran: 12, gambar: false, thumb: null, jalur: null }
+          { nama: 'log.txt', ukuran: 12, mime: 'text/plain', gambar: false, thumb: null, jalur: null }
         ]
       }
     ])
+  })
+
+  it('lampiran tanpa mime (data lama) tetap tampil dengan mime kosong', () => {
+    const item = uraiEvent(
+      ev(4, 'pesan_user', {
+        type: 'user',
+        message: { role: 'user', content: 'ini lampiran lama' },
+        lampiran: [{ nama: 'catatan.txt', ukuran: 9, gambar: false, thumb: null, jalur: null }]
+      })
+    )
+    const lampiran = item[0] && 'lampiran' in item[0] ? item[0].lampiran : []
+    expect(lampiran[0]?.mime).toBe('')
   })
 
   it('pesan user yang hanya berisi lampiran tetap tampil', () => {

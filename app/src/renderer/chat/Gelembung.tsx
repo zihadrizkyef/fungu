@@ -1,10 +1,17 @@
 import { useState, type ComponentProps, type JSX } from 'react'
-import type { BarisDiff, ItemChat, PertanyaanTampil } from './pesan'
+import type { BarisDiff, ItemChat, LampiranTampil, PertanyaanTampil } from './pesan'
 import { ID_HIDUP, jawabanPertanyaan, pecahSaran, ringkasJawaban } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
 import type { GambarJawaban } from './galeri-gambar'
 import { GambarHasilAlat, IsiMarkdown, PratinjauGambar } from './Markdown'
-import { daftarPratinjau, gambarPratinjauTersimpan, labelUkuran } from './lampiran-ui'
+import {
+  bisaPratinjauTersimpan,
+  daftarPratinjau,
+  gambarPratinjauTersimpan,
+  labelUkuran
+} from './lampiran-ui'
+import { labelJenisBerkas } from './pratinjau-lampiran'
+import { PratinjauLampiran, type BerkasPratinjau } from './PratinjauLampiran'
 import { jamCatatan } from './konteks'
 import { KartuLoginClaude } from './KartuLoginClaude'
 
@@ -319,9 +326,10 @@ function KartuIzin({
 }
 
 /**
- * Balon pesan user: teks + lampiran (thumbnail gambar, chip nama berkas) — T-103.
+ * Balon pesan user: teks + lampiran (thumbnail gambar, chip berkas) — T-103.
  * Thumbnail gambar bisa diklik untuk dilihat besar (T-118); berkasnya ada di folder data
- * Fungu, jadi pratinjaunya tanpa tombol Unduh.
+ * Fungu, jadi pratinjaunya tanpa tombol Unduh. Chip berkas non-gambar (T-162) meniru chip
+ * komposer (A23): klik chip PDF/video/teks membuka pratinjau yang sama dengan komposer.
  */
 function GelembungUser({
   item,
@@ -331,8 +339,24 @@ function GelembungUser({
   berkas?: InfoBerkasChat
 }): JSX.Element {
   const [pratinjau, setPratinjau] = useState<{ daftar: GambarJawaban[]; awal: number } | null>(null)
+  /** Lampiran non-gambar yang pratinjaunya sedang terbuka (isi sudah dibaca dari disk). */
+  const [berkasPratinjau, setBerkasPratinjau] = useState<BerkasPratinjau | null>(null)
   const gambar = item.lampiran.filter((l) => l.gambar && l.thumb !== null)
   const berkasLain = item.lampiran.filter((l) => !(l.gambar && l.thumb !== null))
+
+  /** Klik chip lampiran terkirim: baca isinya dari folder data Fungu, lalu pratinjau. */
+  const bukaBerkas = (b: LampiranTampil): void => {
+    if (!bisaPratinjauTersimpan(b)) return
+    window.fungu.lampiran
+      .baca(b.jalur ?? '')
+      .then((hasil) =>
+        setBerkasPratinjau({ nama: b.nama, mime: b.mime, data: hasil.data, ukuran: hasil.ukuran })
+      )
+      .catch(() => {
+        // Berkasnya hilang atau tidak terbaca: chip dibiarkan diam saja.
+      })
+  }
+
   return (
     <div className="chat-saya">
       {item.teks !== '' && <span className="chat-saya-teks">{item.teks}</span>}
@@ -358,18 +382,33 @@ function GelembungUser({
         </div>
       )}
       {berkasLain.length > 0 && (
-        <div className="chat-saya-berkas">
-          {berkasLain.map((b, i) => (
-            <span
-              className="chat-saya-berkas-satu"
-              key={`${b.nama}-${i}`}
-              title={b.jalur ?? b.nama}
-            >
-              <span aria-hidden="true">📄</span>
-              <span className="nm">{b.nama}</span>
-              {b.ukuran > 0 && <span className="uk">{labelUkuran(b.ukuran)}</span>}
-            </span>
-          ))}
+        <div className="chat-saya-lampiran">
+          {berkasLain.map((b, i) => {
+            const bisa = bisaPratinjauTersimpan(b)
+            const jenis = labelJenisBerkas(b.mime, b.nama)
+            return (
+              <button
+                type="button"
+                className="chat-saya-lampiran-satu"
+                key={`${b.nama}-${i}`}
+                title={
+                  bisa
+                    ? `${b.nama}\nKlik untuk melihat isinya`
+                    : `${b.nama} — jenis ini belum bisa dipratinjau`
+                }
+                aria-label={bisa ? `Pratinjau lampiran: ${b.nama}` : `Lampiran: ${b.nama}`}
+                onClick={() => bukaBerkas(b)}
+              >
+                <span className="jenis" aria-hidden="true">
+                  {jenis}
+                </span>
+                <span className="isi">
+                  <b>{b.nama}</b>
+                  {b.ukuran > 0 && <small>{labelUkuran(b.ukuran)}</small>}
+                </span>
+              </button>
+            )
+          })}
         </div>
       )}
       {pratinjau !== null && pratinjau.daftar.length > 0 && (
@@ -380,6 +419,9 @@ function GelembungUser({
           berkas={berkas}
           bolehUnduh={false}
         />
+      )}
+      {berkasPratinjau !== null && (
+        <PratinjauLampiran berkas={berkasPratinjau} onTutup={() => setBerkasPratinjau(null)} />
       )}
     </div>
   )
