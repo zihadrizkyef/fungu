@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 import type { PerintahClaude } from '@shared/tipe'
 import { bacaPemicu, saringPerintah, sisipkanPilihan, type Pemicu } from './pemicu'
@@ -35,6 +35,7 @@ export function usePemicu({ nodeId, teks, setTeks, kotak, claude }: Opsi): {
   tanganiKunci: (e: KeyboardEvent<HTMLTextAreaElement>) => boolean
   masukkan: (i: number) => void
   sorot: (i: number) => void
+  tutup: () => void
 } {
   const [kursor, setKursor] = useState(0)
   const [ditutupDi, setDitutupDi] = useState<number | null>(null)
@@ -110,6 +111,14 @@ export function usePemicu({ nodeId, teks, setTeks, kotak, claude }: Opsi): {
     if (ditutupDi !== null && pemicu?.awal !== ditutupDi) setDitutupDi(null)
   }, [pemicu, ditutupDi])
 
+  // Ditutup dari luar kotak tulis (Esc di panel chat, A04): sama seperti Esc di kotak.
+  const pemicuKini = useRef<Pemicu | null>(pemicu)
+  pemicuKini.current = pemicu
+  const tutup = useCallback((): void => {
+    const p = pemicuKini.current
+    if (p !== null) setDitutupDi(p.awal)
+  }, [])
+
   const masukkan = useCallback(
     (i: number): void => {
       if (keadaan === null) return
@@ -157,5 +166,5 @@ export function usePemicu({ nodeId, teks, setTeks, kotak, claude }: Opsi): {
     [keadaan, jumlah, pilih, masukkan]
   )
 
-  return { keadaan, ikutiKursor, tanganiKunci, masukkan, sorot: setPilih }
+  return { keadaan, ikutiKursor, tanganiKunci, masukkan, sorot: setPilih, tutup }
 }

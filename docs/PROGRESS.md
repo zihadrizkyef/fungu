@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-zcode-komposer-t127
+**Task:** T-127 (done)
+**Yang dikerjakan:** GAP-FITUR A01–A04 di komposer, mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
+- `app/src/renderer/chat/komposer.ts`: helper murni baru — `kunciDraf`/`kunciRiwayat`, `drafUntukDisimpan`, `bacaDraf` (kedaluwarsa 30 hari), `bacaRiwayat`/`tambahRiwayat` (30 terakhir, teks sama dipindah), `drafTerlama` (buang draf terlama saat kuota penuh), `labelWaktu`, `bolehAmbilRiwayat`, `pindahRiwayat`, `sasaranEsc`.
+- `app/src/renderer/chat/PanelChat.tsx`: draf per chat di `localStorage` (simpan ber-debounce 400 ms, dibuang saat terkirim/kotak dikosongkan, tahan kuota) + penanda `Draf tersimpan · waktu · Buang draf`; riwayat prompt per chat (dicatat setelah `sesi:kirim` sukses); fokus otomatis saat chat dibuka dengan caret di akhir draf (tidak mencuri fokus bila jendela tidak aktif, ada lapisan terbuka, ada teks terpilih, atau user di isian lain); Esc berlapis (pemicu → riwayat → dialog/pratinjau → hentikan agent → diam) dan petunjuk `Esc hentikan` hanya saat agent jalan.
+- `app/src/renderer/chat/RiwayatPrompt.tsx` (baru): popup riwayat di atas kotak tulis, waktu relatif, kaki `↑ ↓ pilih · Enter masukkan · Esc tutup · disimpan per chat`.
+- `app/src/renderer/chat/usePemicu.ts`: ekspos `tutup()` supaya Esc panel bisa menutup menu `/` `@`. `chat.css`: gaya `.chat-riwayat*` dan `.chat-draf*`.
+- Test: `app/tests/chat/draf-riwayat.test.ts` (12 test). Total 817 lulus, 6 dilewati; `typecheck`, `lint`, `build` bersih.
+**Keputusan baru:** K-61.
+**Belum selesai / lanjut dari:** penanda `Draf` di kartu kanvas (bagian mockup A01) belum dibuat — area `kanvas/` di luar T-127. Jalur "Esc menghentikan agent" belum dicoba dengan agent yang benar-benar jalan (urutan prioritasnya ada di `sasaranEsc` + unit test; handler memanggil `hentikan()` yang sama dengan tombol ■).
+**Catatan untuk sesi berikutnya:** uji jendela Electron nyata sudah jalan (build produksi, `--user-data-dir` sementara, CDP): draf tersimpan/pulih/terhapus, riwayat ↑↓/Enter/Esc, fokus otomatis + cincin fokus, tanpa galat runtime. Jebakan yang ditemukan saat uji: popover kanvas tertutup tetap ada di DOM (`role="menu"` + `inert` + `aria-hidden`), jadi deteksi "lapisan terbuka" (`adaLapisanTerbuka` di `PanelChat.tsx`) wajib menyaring `inert`/`aria-hidden`/tanpa kotak — kalau tidak, fokus otomatis dan Esc-agent ikut mati. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts` dan `src/main/ipc/folder.ts` (bukan dari task ini, sengaja tidak dirapikan) plus derau `release/`. Draf/riwayat memakai `localStorage`, jadi tidak ikut backup DB dan hilang kalau cache Electron dibersihkan.
+
 ## 2026-11-09 · S-2026-11-09-claude-tray
 **Task:** T-126 (done)
 **Yang dikerjakan:** tray untuk Fungu, gap H18 di `docs/GAP-FITUR.md`. Mockup `design/acuan/Fungu Tray.html` menawarkan dua perilaku tombol X; user memilih **B** (X tetap menutup Fungu) plus "tanya sekali" saat keluar. Kode: `app/src/main/tray/index.ts` (ikon tray, klik kiri buka jendela, menu Buka Fungu / status / Keluar Fungu), `tray/ringkas.ts` (teks murni: tooltip, baris status, pesan keluar), `app/src/main/keluar.ts` (satu jalur keluar untuk X dan menu tray, `close` ditahan lalu `dialog.showMessageBox`), `db/sesi-repo.hitungStatusChat()` (chat diarsip tidak dihitung), dan `index.ts` (pasang tray, segarkan saat status berubah, `second-instance` memakai `tampilkanJendela()`).

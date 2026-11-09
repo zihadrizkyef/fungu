@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Komposer: galeri keadaan (A01–A45)</title>
+<style>
+/* Mockup T-127..T-131 — galeri keadaan komposer.
+   Tiap kartu = satu butir gap di docs/GAP-FITUR.md, bernomor A01…A45.
+   Token warna, radius, dan bentuk komponen sama dengan
+   "Fungu Komposer Antrean.html", "Fungu Komposer Pemicu.html",
+   "Fungu Lampiran dan Mode Izin.html". Tema ikut sistem (K-45), tanpa tombol tema.
+   Tanpa aset luar: font memakai yang terpasang di komputer. Tanpa emoji (K-50). */
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+  --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --hover: #333;
+  --kode: #232323; --kertas: #f4f1ea;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-kecil: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="light"] {
+  --bg: #faf7f2; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+  --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --hover: #f4efe6;
+  --kode: #f6f2ea; --kertas: #ffffff;
+  --shadow: 0 12px 32px rgba(43, 38, 32, 0.14);
+  --shadow-kecil: 0 1px 3px rgba(43, 38, 32, 0.09);
+}
+:root {
+  --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --err: #e2615a; --accent: #7c6cf0;
+  --dir: 0.4s; --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --font: "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 14px/1.45 var(--font); color: var(--ink); background: var(--bg);
+  -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+textarea, input { font: inherit; color: inherit; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+kbd { font: 600 10px var(--mono); color: var(--soft); border: 1px solid var(--line);
+  border-radius: 5px; padding: 0 4px; background: var(--panel2); line-height: 1.6; }
+
+/* ===== Kepala halaman ===== */
+.atas { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 16px;
+  flex-wrap: wrap; padding: 10px 22px; background: color-mix(in srgb, var(--panel) 94%, transparent);
+  border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+.atas b { font-size: 14.5px; font-weight: 800; }
+.atas .sub { display: block; font-size: 11.5px; color: var(--soft); font-weight: 500; }
+.atas .sp { flex: 1; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.nav a { font-size: 11.5px; color: var(--soft); text-decoration: none; padding: 3px 9px;
+  border: 1px solid var(--line); border-radius: 99px; background: var(--panel2);
+  transition: color var(--dir) var(--ease), border-color var(--dir) var(--ease); }
+.nav a:hover { color: var(--ink); border-color: var(--accent); }
+
+/* ===== Galeri ===== */
+.galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 18px; max-width: 1480px; margin: 0 auto; padding: 18px 20px 60px; align-items: stretch; }
+.grup-judul { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px;
+  margin: 16px 2px -4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.grup-judul h2 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+.grup-judul span { font-size: 11.5px; color: var(--soft); }
+
+.spec { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 16px; box-shadow: var(--shadow-kecil); overflow: hidden; }
+.kepala-spec { padding: 11px 14px 10px; }
+.baris1 { display: flex; align-items: center; gap: 8px; }
+.kode { flex: none; font: 800 10.5px var(--mono); letter-spacing: 0.02em; color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 6px;
+  padding: 1px 6px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.kepala-spec h3 { margin: 0; font-size: 13.5px; font-weight: 800; }
+.kepala-spec .cat { margin: 5px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--soft);
+  text-wrap: pretty; }
+.coba { margin-left: auto; flex: none; font-size: 10.5px; font-weight: 700; color: var(--soft);
+  border: 1px solid var(--line); border-radius: 7px; padding: 1px 7px; background: var(--panel2);
+  transition: color var(--dir) var(--ease), border-color var(--dir) var(--ease); }
+.coba:hover { color: var(--ink); border-color: var(--accent); }
+
+.panggung { position: relative; flex: 1; min-height: var(--h, 200px); display: flex; flex-direction: column;
+  gap: 9px; padding: 12px; background: var(--panel2); border-top: 1px solid var(--line); overflow: hidden; }
+.panggung.tengah { justify-content: center; }
+.panggung.tengah .wadah-komposer { margin-top: 0; }
+.kecil { margin: 0; font-size: 10.5px; color: var(--faint); }
+.catatan-kotak { padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px;
+  background: var(--panel); font-size: 11px; line-height: 1.5; color: var(--soft); }
+.catatan-kotak b { color: var(--ink); }
+.kecil b { color: var(--soft); font-weight: 700; }
+.tautan { color: var(--accent); font-weight: 700; }
+.mono { font-family: var(--mono); }
+
+/* ===== Komposer (bentuk sama dengan mockup sebelumnya) ===== */
+.wadah-komposer { position: relative; margin-top: auto; }
+.kotak { border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+  transition: border-color var(--dir) var(--ease), box-shadow var(--dir) var(--ease); }
+.kotak:focus-within { border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.kotak textarea { display: block; width: 100%; border: 0; background: transparent; resize: none;
+  padding: 10px 12px 4px; font-size: 13.5px; outline: none; }
+.kotak textarea::placeholder { color: var(--faint); }
+.bawah { display: flex; align-items: center; gap: 6px; padding: 4px 8px 8px 10px; }
+.chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.chip { padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px;
+  color: var(--soft); background: transparent; white-space: nowrap; }
+.chip-pilih:hover { border-color: var(--accent); color: var(--ink); }
+.chip .panah { font-size: 9px; opacity: 0.8; margin-left: 2px; }
+.chip.aktif { border-color: var(--accent); color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.aksi-kirim { flex: none; display: flex; align-items: center; gap: 6px; }
+.bulat { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 15px; font-weight: 800; border: 1px solid var(--accent); background: var(--accent);
+  color: #fff; transition: transform 140ms var(--ease), background var(--dir) var(--ease); }
+.bulat:hover:not(:disabled) { transform: translateY(-1px); }
+.bulat:disabled { border-color: var(--line); background: var(--panel2); color: var(--faint); cursor: default; }
+.bulat.stop { border-color: var(--line); background: var(--panel2); color: var(--ink); font-size: 12px; }
+.bulat.stop:hover { border-color: var(--err); color: var(--err); }
+.hint { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10.5px; color: var(--faint); }
+.hint .tolak { color: var(--ask); }
+
+/* Kolom tulis palsu (untuk menunjukkan kursor) */
+.tulis-palsu { display: flex; align-items: center; gap: 1px; padding: 11px 12px 6px; min-height: 40px;
+  font-size: 13.5px; }
+.tulis-palsu .pl { color: var(--faint); }
+.kursor { width: 1.5px; height: 15px; background: var(--accent); border-radius: 1px;
+  animation: kedip 1.1s steps(1) infinite; }
+@keyframes kedip { 50% { opacity: 0; } }
+
+/* ===== Penanda draf per chat (A01) ===== */
+.simpul-baris { display: flex; flex-wrap: wrap; gap: 7px; }
+.simpul { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 9px;
+  border: 1.5px solid var(--line); background: var(--bg); font-size: 12px; }
+.simpul.ini { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
+.simpul .nm { font-weight: 700; }
+.simpul .tanda { font-size: 10px; font-weight: 800; padding: 0 6px; border-radius: 99px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.simpul .tanda.tipis { color: var(--soft); background: var(--hover); font-weight: 700; }
+.simpul .waktu { font-size: 10px; color: var(--faint); }
+.petunjuk-tunjuk { position: absolute; font-size: 10.5px; color: var(--soft); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; box-shadow: var(--shadow-kecil); }
+
+/* ===== Antrean (A14, A15) ===== */
+.antrean { display: grid; gap: 6px; }
+.antrean-judul { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--soft); }
+.antrean-judul .sp { flex: 1; }
+.antri { display: flex; align-items: flex-start; gap: 5px; padding: 5px 6px 5px 3px;
+  border: 1px dashed var(--line); border-radius: 10px; background: var(--bg); }
+.antri .no { flex: none; width: 13px; padding-top: 4px; text-align: center; font-size: 10px;
+  font-weight: 800; color: var(--accent); }
+.antri .isi { flex: 1; min-width: 0; font-size: 12px; padding-top: 2px; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.antri .aksi { flex: none; display: flex; gap: 1px; }
+.ib { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
+  font-size: 11px; color: var(--soft); }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib.batal:hover { color: var(--err); }
+.pegangan { flex: none; width: 17px; height: 24px; display: grid; place-items: center;
+  border-radius: 5px; color: var(--faint); cursor: grab; }
+.pegangan:hover { background: var(--hover); color: var(--ink); }
+.pegangan svg { display: block; }
+.antri.diseret { border-style: solid; border-color: var(--accent); background: var(--panel);
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.55); transform: scale(1.012);
+  transition: transform var(--dir) var(--ease), box-shadow var(--dir) var(--ease); }
+.jatuh { height: 2px; margin: 1px 8px; border-radius: 2px; background: var(--accent); position: relative; }
+.jatuh::before { content: ""; position: absolute; left: -3px; top: -2px; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--accent); }
+.catatan-hapus { font-size: 10.5px; color: var(--soft); }
+
+/* ===== Segmented kecil (A16) ===== */
+.seg-baris { display: inline-flex; align-items: center; gap: 5px; }
+.seg-label { font-size: 10.5px; color: var(--faint); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden;
+  background: var(--panel); }
+.seg button { padding: 1px 9px; font-size: 10.5px; font-weight: 700; color: var(--soft); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+/* ===== Banner pesan gagal (A18) ===== */
+.gagal { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+  padding: 8px 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--err) 45%, var(--line));
+  background: color-mix(in srgb, var(--err) 9%, var(--panel)); }
+.gagal b { display: block; font-size: 12px; }
+.gagal small { display: block; font-size: 10.5px; color: var(--soft); margin-top: 1px; }
+.gagal .cuplik { margin-top: 4px; font-size: 11px; color: var(--soft); padding-left: 7px;
+  border-left: 2px solid color-mix(in srgb, var(--err) 50%, var(--line));
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gagal-aksi { display: flex; gap: 5px; }
+.tb { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--panel); white-space: nowrap;
+  transition: background var(--dir) var(--ease), color var(--dir) var(--ease); }
+.tb:hover { background: var(--hover); }
+.tb.utama { background: var(--accent); border-color: transparent; color: #fff; }
+.tb.bahaya { background: var(--err); border-color: transparent; color: #fff; }
+
+/* ===== Kartu saran chat kosong (A08) ===== */
+.kosong-kepala { text-align: center; padding: 8px 6px 0; }
+.kosong-kepala b { display: block; font-size: 13px; }
+.kosong-kepala span { font-size: 11.5px; color: var(--soft); }
+.saran { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.saran button { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 9px 10px;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--panel); font-size: 12px;
+  transition: border-color var(--dir) var(--ease), transform 140ms var(--ease); }
+.saran button:hover { border-color: var(--accent); transform: translateY(-1px); }
+.saran b { font-size: 11.5px; font-weight: 700; }
+.saran small { font-size: 10.5px; color: var(--soft); }
+
+/* ===== Lampiran (A23, A24) ===== */
+.lampiran-baris { display: flex; flex-wrap: wrap; gap: 7px; }
+.lampiran { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 6px 4px 5px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 12px;
+  transition: border-color var(--dir) var(--ease); }
+.lampiran.pilih { border-color: var(--accent); }
+.lampiran .jenis { flex: none; width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 6px; background: var(--kode); color: var(--soft);
+  font: 800 9px var(--mono); letter-spacing: 0.04em; }
+.lampiran .isi { display: flex; flex-direction: column; min-width: 0; }
+.lampiran .isi b { font-size: 11.5px; font-weight: 700; max-width: 175px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.lampiran .isi small { font-size: 10px; color: var(--soft); }
+.lampiran .buang { flex: none; width: 20px; height: 20px; border-radius: 6px; color: var(--faint);
+  font-size: 11px; }
+.lampiran .buang:hover { background: var(--hover); color: var(--ink); }
+
+/* ===== Pratinjau lampiran (A23) ===== */
+.lapis { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: 10px;
+  background: color-mix(in srgb, #000 34%, transparent); animation: tirai 0.25s var(--ease) both; }
+@keyframes tirai { from { opacity: 0; } }
+.lapis-kotak { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  box-shadow: var(--shadow); animation: muncul 0.3s var(--ease) both; }
+@keyframes muncul { from { opacity: 0; transform: scale(0.98); } }
+.lapis-atas { display: flex; align-items: center; gap: 6px; padding: 7px 9px;
+  border-bottom: 1px solid var(--line); font-size: 12px; }
+.lapis-atas b { font-size: 12px; }
+.lapis-atas .nm { font-size: 11px; color: var(--soft); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 130px; }
+.lapis-atas .sp { flex: 1; }
+.lapis-isi { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px;
+  background: var(--panel2); overflow: hidden; }
+
+.lembar { background: var(--kertas); color: #3a3a3a; border-radius: 6px; padding: 12px 14px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.14); flex: 1; min-height: 0; overflow: hidden; }
+.lembar .judul-ln { height: 8px; width: 62%; border-radius: 3px; background: #cfcfcf; margin-bottom: 9px; }
+.lembar .ln { height: 5px; border-radius: 3px; background: #e2e2e2; margin-bottom: 6px; }
+.lembar .ln.pendek { width: 46%; }
+.bingkai-video { position: relative; flex: 1; min-height: 0; display: grid; place-items: center;
+  border-radius: 8px; background: radial-gradient(circle at 50% 45%, #2b2a26, #131210 78%); }
+.putar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in srgb, #fff 88%, transparent); color: #1b1b1b; font-size: 15px;
+  padding-left: 2px; }
+.video-kontrol { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex;
+  align-items: center; gap: 7px; font: 500 10px var(--mono); color: #d9d5cc; }
+.bilah { flex: 1; height: 3px; border-radius: 2px; background: color-mix(in srgb, #fff 28%, transparent);
+  position: relative; }
+.bilah i { position: absolute; left: 0; top: 0; bottom: 0; width: 28%; border-radius: 2px; background: #fff; }
+.teks-pratinjau { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 9px 10px;
+  border-radius: 8px; background: var(--kode); border: 1px solid var(--line);
+  font: 11px/1.65 var(--mono); color: var(--soft); white-space: pre; }
+.teks-pratinjau b { color: var(--ink); font-weight: 600; }
+
+/* ===== Kutipan (A29) ===== */
+.balon { position: relative; max-width: 100%; padding: 8px 11px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line); font-size: 12.5px; }
+.balon .pilih { background: color-mix(in srgb, var(--accent) 24%, transparent); border-radius: 3px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.popover { position: absolute; z-index: 7; display: flex; flex-direction: column; gap: 1px;
+  padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: var(--shadow); animation: buka 0.3s var(--ease) both; }
+.popover button { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 7px;
+  font-size: 11.5px; white-space: nowrap; }
+.popover button:hover { background: var(--hover); }
+.kutip-baris { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.kutip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 3px 3px 8px;
+  border-left: 2px solid var(--accent); border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel)); font-size: 11.5px; }
+.kutip .isi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.kutip .dari { font-size: 10px; color: var(--faint); }
+.kutip .buang { flex: none; width: 18px; height: 18px; border-radius: 5px; color: var(--faint);
+  font-size: 10px; }
+.kutip .buang:hover { background: var(--hover); color: var(--ink); }
+.kutip-hitung { font-size: 10.5px; color: var(--faint); }
+
+/* ===== Menu di atas kotak tulis (A02, A27, A28, A42, A45) ===== */
+.pop { position: absolute; left: 0; right: 0; bottom: calc(100% - 4px); z-index: 6;
+  display: flex; flex-direction: column; max-height: 292px; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); transform-origin: bottom center;
+  animation: buka var(--dir) var(--ease) both; }
+@keyframes buka { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+.pop-kepala { display: flex; align-items: center; gap: 8px; padding: 7px 12px 6px;
+  border-bottom: 1px solid var(--line); font-size: 11px; color: var(--soft); }
+.pop-kepala b { font-size: 11.5px; font-weight: 800; color: var(--ink); }
+.pop-kepala .sp { flex: 1; }
+.pop-kaki { display: flex; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--line);
+  font-size: 10.5px; color: var(--faint); }
+.daftar { overflow-y: auto; padding: 4px; }
+.grup-nama { padding: 7px 8px 2px; font: 800 9.5px var(--font); letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--faint); }
+.butir { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left;
+  padding: 5px 8px; border-radius: 8px; }
+.butir[aria-selected="true"] { background: var(--hover); }
+.butir .nama { flex: none; font: 600 12.5px var(--mono); }
+.butir .nama-teks { flex: none; font-size: 12.5px; font-weight: 700; }
+.butir .ket { flex: 1; min-width: 0; font-size: 11.5px; color: var(--soft); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.butir .asal { flex: none; font-size: 9.5px; font-weight: 800; letter-spacing: 0.03em; color: var(--faint);
+  text-transform: uppercase; }
+.butir .cek { flex: none; width: 11px; font-size: 11px; color: var(--accent); }
+mark { background: none; color: var(--accent); font-weight: 800; }
+.riwayat-butir { align-items: center; }
+.riwayat-butir .teks { flex: 1; min-width: 0; font-size: 12px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.riwayat-butir .waktu { flex: none; font: 500 10px var(--mono); color: var(--faint); }
+.riwayat-butir[aria-selected="true"] .teks { color: var(--accent); font-weight: 700; }
+.cari-baris { display: flex; align-items: center; gap: 6px; padding: 6px 9px;
+  border-bottom: 1px solid var(--line); }
+.cari-baris input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 12.5px;
+  outline: none; }
+.cari-baris .ikon-cari { flex: none; color: var(--faint); font-size: 11px; }
+.kosong-hasil { padding: 12px; font-size: 11.5px; color: var(--soft); }
+
+/* ===== Baris sistem & konteks (A43, A44, A45) ===== */
+.sistem { align-self: center; display: flex; align-items: center; gap: 7px; padding: 3px 10px;
+  border: 1px dashed var(--line); border-radius: 99px; background: var(--panel);
+  font-size: 10.5px; color: var(--soft); }
+.sistem .titik { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex: none; }
+.sistem .waktu { color: var(--faint); font-family: var(--mono); }
+.obrolan { display: flex; flex-direction: column; gap: 8px; }
+.saya { align-self: flex-end; max-width: 84%; padding: 7px 11px; border-radius: 13px 13px 4px 13px;
+  background: var(--accent); color: #fff; font-size: 12.5px; }
+.ai { align-self: flex-start; max-width: 90%; padding: 7px 11px; border-radius: 13px 13px 13px 4px;
+  background: var(--panel); border: 1px solid var(--line); font-size: 12.5px; }
+
+.konteks-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
+  border: 1px solid var(--line); border-radius: 99px; font-size: 11px; color: var(--soft);
+  font-variant-numeric: tabular-nums; }
+.konteks-chip:hover { border-color: var(--accent); color: var(--ink); }
+.bilah-kecil { width: 30px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden;
+  position: relative; flex: none; }
+.bilah-kecil i { position: absolute; inset: 0 auto 0 0; width: var(--p, 42%); border-radius: 2px;
+  background: var(--accent); }
+.bilah-kecil.penuh i { background: var(--err); }
+.pop.kanan { left: auto; right: 0; width: 250px; }
+.rincian { padding: 9px 11px; display: grid; gap: 5px; font-size: 11.5px; }
+.rincian .baris { display: flex; justify-content: space-between; gap: 10px; color: var(--soft); }
+.rincian .baris b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.rincian .bilah-besar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden;
+  margin: 2px 0 4px; }
+.rincian .bilah-besar i { display: block; height: 100%; width: var(--p, 42%);
+  background: var(--accent); border-radius: 3px; }
+
+/* ===== Dialog (A15, A44) ===== */
+.dialog { width: 100%; max-width: 320px; padding: 13px 14px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  animation: muncul 0.3s var(--ease) both; }
+.dialog h4 { margin: 0 0 5px; font-size: 13px; font-weight: 800; }
+.dialog p { margin: 0 0 9px; font-size: 11.5px; color: var(--soft); line-height: 1.5; }
+.dialog .angka { font-family: var(--mono); color: var(--ink); font-weight: 700; }
+.dialog .saran-kotak { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px;
+  border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); margin-bottom: 10px;
+  font-size: 11px; color: var(--soft); }
+.dialog .saran-kotak b { display: block; color: var(--ink); font-family: var(--mono); font-size: 11.5px; }
+.dialog-aksi { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* ===== Penutup: perlu keputusan ===== */
+.putus { grid-column: 1 / -1; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 16px; }
+.putus h2 { margin: 0 0 4px; font-size: 13.5px; }
+.putus .cat { margin: 0 0 10px; font-size: 11.5px; color: var(--soft); }
+.putus ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12px; color: var(--soft); }
+.putus b { color: var(--ink); }
+
+@media (max-width: 720px) {
+  .galeri { grid-template-columns: 1fr; padding: 12px 12px 48px; }
+  .atas { padding: 8px 12px; }
+  .saran { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="atas">
+  <div>
+    <b>Komposer · galeri keadaan</b>
+    <span class="sub">T-127 s.d. T-131 · 19 keadaan · nomor mengikuti docs/GAP-FITUR.md · tema ikut sistem</span>
+  </div>
+  <span class="sp"></span>
+  <nav class="nav">
+    <a href="#tulis">Menulis &amp; draf</a>
+    <a href="#antre">Antrean &amp; kirim</a>
+    <a href="#lampiran">Lampiran &amp; kutipan</a>
+    <a href="#menu">Menu pemicu</a>
+    <a href="#model">Model &amp; konteks</a>
+    <a href="#putus">Perlu keputusan</a>
+  </nav>
+</header>
+
+<main class="galeri">
+<div class="grup-judul" id="tulis">
+  <h2>Menulis, draf &amp; chat kosong</h2>
+  <span>A01–A04 · A08</span>
+</div>
+
+<!-- A01 — draf tersimpan per chat -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A01</span><h3>Draf tersimpan per chat</h3></div>
+    <p class="cat">Tulisan yang belum dikirim disimpan per chat. Pindah chat lalu kembali, drafnya masih ada. Penanda kecil muncul di node chat supaya kelihatan chat mana yang punya tulisan menggantung.</p>
+  </div>
+  <div class="panggung" style="--h:250px">
+    <div class="simpul-baris">
+      <span class="simpul ini"><span class="nm">Perbaiki login</span><span class="tanda">Draf tersimpan</span></span>
+      <span class="simpul"><span class="nm">Rapikan kartu chat</span><span class="tanda tipis">Draf</span></span>
+      <span class="simpul"><span class="nm">Cari penyebab galat</span><span class="waktu">10 mnt lalu</span></span>
+    </div>
+    <div class="catatan-kotak"><b>Kenapa perlu:</b> sekarang draf hilang begitu kamu pindah chat. Dengan ini, tulisan yang belum terkirim ikut tersimpan dan muncul lagi saat chat itu dibuka.</div>
+    <div class="wadah-komposer">
+      <div class="kotak">
+        <textarea rows="2">Cek lagi bagian izin dulu sebelum kita lanjut ke kartu pertanyaan.</textarea>
+        <div class="bawah">
+          <div class="chips">
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+            <span class="chip">Manual <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)">↑</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="kecil"><b>Draf tersimpan</b> · baru saja · <span class="tautan">Buang draf</span> · ikut terhapus setelah pesan terkirim</p>
+  </div>
+</article>
+
+<!-- A02 — riwayat prompt -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A02</span><h3>Riwayat prompt (panah atas)</h3>
+      <button class="coba" type="button" data-coba="popRiwayat" hidden>Buka riwayat</button></div>
+    <p class="cat">Saat kotak tulis masih kosong, tekan <kbd>↑</kbd> untuk memanggil 30 prompt terakhir di chat ini. Pilih dengan <kbd>↑</kbd> <kbd>↓</kbd>, masukkan dengan <kbd>Enter</kbd>.</p>
+  </div>
+  <div class="panggung" style="--h:404px">
+    <div class="wadah-komposer">
+      <div class="pop" id="popRiwayat" data-lapis>
+        <div class="pop-kepala"><b>Riwayat prompt</b><span class="sp"></span><span>30 terakhir</span></div>
+        <div class="daftar">
+          <button class="butir riwayat-butir" type="button" aria-selected="true"><span class="teks">Cek lagi bagian izin dulu sebelum kita lanjut…</span><span class="waktu">10:42</span></button>
+          <button class="butir riwayat-butir" type="button"><span class="teks">Tolong rapikan fungsi login dan tambahkan tes.</span><span class="waktu">10:18</span></button>
+          <button class="butir riwayat-butir" type="button"><span class="teks">Kenapa kartu chat berkedip saat agent jalan?</span><span class="waktu">09:57</span></button>
+          <button class="butir riwayat-butir" type="button"><span class="teks">Jalankan tes lalu ringkas yang gagal.</span><span class="waktu">09:40</span></button>
+          <button class="butir riwayat-butir" type="button"><span class="teks">Buat mockup dulu, jangan sentuh kode dulu.</span><span class="waktu">09:12</span></button>
+          <button class="butir riwayat-butir" type="button"><span class="teks">Pindahkan pengaturan model ke pita atas.</span><span class="waktu">kemarin</span></button>
+          <button class="butir riwayat-butir" type="button"><span class="teks">Cari semua tempat yang memakai ambang 12 MB.</span><span class="waktu">kemarin</span></button>
+          <button class="butir riwayat-butir" type="button"><span class="teks">Tulis catatan rilis versi 0.7 singkat saja.</span><span class="waktu">kemarin</span></button>
+        </div>
+        <div class="pop-kaki"><span><kbd>↑</kbd> <kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> masukkan</span><span><kbd>Esc</kbd> tutup</span><span style="margin-left:auto">disimpan per chat</span></div>
+      </div>
+      <div class="kotak">
+        <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+        <div class="bawah">
+          <div class="chips">
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+            <span class="chip">Manual <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A03 — fokus otomatis -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A03</span><h3>Fokus otomatis saat chat dibuka</h3></div>
+    <p class="cat">Begitu chat dibuka, kursor sudah berkedip di kotak tulis — tinggal mengetik. Kecuali kalau kamu baru memilih teks di balon atau sedang membuka menu lain.</p>
+  </div>
+  <div class="panggung tengah" style="--h:190px">
+    <div class="wadah-komposer">
+      <div class="kotak">
+        <div class="tulis-palsu"><span class="kursor"></span><span class="pl">Tulis pesan ...</span></div>
+        <div class="bawah">
+          <div class="chips">
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+            <span class="chip">Manual <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="kecil">Kotak langsung menyala (cincin ungu) karena sudah fokus. Kalau isi draf belum kosong, kursor ditaruh di akhir teks.</p>
+  </div>
+</article>
+
+<!-- A04 — Esc menghentikan -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A04</span><h3>Esc menghentikan agent</h3></div>
+    <p class="cat">Petunjuk <kbd>Esc</kbd> cuma ikut tampil selama agent benar-benar jalan, jadi tidak menambah keramaian saat menganggur.</p>
+  </div>
+  <div class="panggung" style="--h:230px">
+    <p class="kecil"><b>Agent jalan</b> · tombol ■ dan petunjuk Esc tampil</p>
+    <div class="kotak">
+      <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+      <div class="bawah">
+        <div class="chips">
+          <span class="chip">Claude <span class="panah">▾</span></span>
+          <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+          <span class="chip">High <span class="panah">▾</span></span>
+        </div>
+        <div class="aksi-kirim">
+          <span class="kecil"><kbd>Esc</kbd> hentikan</span>
+          <button class="bulat stop" type="button" title="Hentikan agent" aria-label="Hentikan">■</button>
+          <button class="bulat" type="button" title="Antre (Enter)" disabled>↑</button>
+        </div>
+      </div>
+    </div>
+    <p class="kecil"><b>Agent diam</b> · ■ dan petunjuk Esc disembunyikan, tinggal tombol kirim</p>
+    <div class="kotak">
+      <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+      <div class="bawah">
+        <div class="chips">
+          <span class="chip">Claude <span class="panah">▾</span></span>
+          <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+          <span class="chip">High <span class="panah">▾</span></span>
+        </div>
+        <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A08 — kartu saran prompt -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A08</span><h3>Kartu saran di chat kosong</h3></div>
+    <p class="cat">Chat yang belum punya pesan menampilkan beberapa titik mulai. Klik satu kartu, kalimatnya masuk ke kotak tulis — masih bisa diubah sebelum dikirim.</p>
+  </div>
+  <div class="panggung" style="--h:330px">
+    <div class="kosong-kepala">
+      <b>Belum ada pesan</b>
+      <span>Mulai dari salah satu ini, atau tulis sendiri di bawah.</span>
+    </div>
+    <div class="saran">
+      <button type="button" data-saran="Jelaskan isi proyek ini: struktur folder, bagian inti, dan di mana paling sering ada perubahan."><b>Jelaskan isi proyek ini</b><small>struktur, bagian inti, titik yang sering berubah</small></button>
+      <button type="button" data-saran="Tinjau perubahan terakhir, lalu usulkan perbaikan kecil yang aman."><b>Tinjau perubahan terakhir</b><small>lihat diff, usulkan perbaikan kecil</small></button>
+      <button type="button" data-saran="Cari fungsi yang belum punya tes, lalu tulis tesnya satu per satu."><b>Buat tes yang belum ada</b><small>cari fungsi tanpa tes, tulis tesnya</small></button>
+      <button type="button" data-saran="Baca log terakhir, temukan penyebab galatnya, lalu jelaskan singkat."><b>Lacak galat dari log</b><small>baca log terbaru, cari penyebabnya</small></button>
+    </div>
+    <div class="wadah-komposer">
+      <div class="kotak">
+        <textarea rows="1" id="isiSaran" placeholder="Tulis pesan ..."></textarea>
+        <div class="bawah">
+          <div class="chips">
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+            <span class="chip">Manual <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<div class="grup-judul" id="antre">
+  <h2>Antrean &amp; kirim</h2>
+  <span>A14 · A15 · A16 · A18</span>
+</div>
+
+<!-- A14 — seret item antrean -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A14</span><h3>Seret item antrean</h3></div>
+    <p class="cat">Tiap item punya pegangan seret di kiri. Tarik ke atas atau ke bawah, garis ungu menandai tempat jatuhnya, nomor urut menyesuaikan sendiri.</p>
+  </div>
+  <div class="panggung" style="--h:270px">
+    <div class="antrean">
+      <div class="antrean-judul"><span>Antre (3)</span><span class="sp"></span><span class="tautan">Kosongkan</span></div>
+      <div class="antri">
+        <span class="pegangan" title="Seret untuk mengubah urutan"><svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></g></svg></span>
+        <span class="no">1</span>
+        <span class="isi">Sekalian cek juga halaman daftar akun.</span>
+        <span class="aksi"><button class="ib" type="button" title="Ubah">✎</button><button class="ib batal" type="button" title="Batalkan">✕</button></span>
+      </div>
+      <div class="jatuh"></div>
+      <div class="antri diseret">
+        <span class="pegangan" title="Sedang diseret"><svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></g></svg></span>
+        <span class="no">2</span>
+        <span class="isi">Jangan lupa jalankan lint di akhir.</span>
+        <span class="aksi"><button class="ib" type="button" title="Ubah">✎</button><button class="ib batal" type="button" title="Batalkan">✕</button></span>
+      </div>
+      <div class="antri">
+        <span class="pegangan" title="Seret untuk mengubah urutan"><svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></g></svg></span>
+        <span class="no">3</span>
+        <span class="isi">Ringkas hasilnya jadi tiga poin.</span>
+        <span class="aksi"><button class="ib" type="button" title="Ubah">✎</button><button class="ib batal" type="button" title="Batalkan">✕</button></span>
+      </div>
+    </div>
+    <p class="kecil">Item yang sedang diseret: bingkai penuh, terangkat sedikit. Urutan tetap di memori seperti antrean biasa (K-40), bukan disimpan ke database.</p>
+  </div>
+</article>
+
+<!-- A15 — konfirmasi hapus antrean -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A15</span><h3>Konfirmasi hapus antrean</h3>
+      <button class="coba" type="button" data-coba="dialogAntre" hidden>Buka dialog</button></div>
+    <p class="cat">Muncul saat kamu mengirim pesan biasa padahal masih ada yang mengantre, supaya antrean tidak terbuang tanpa sadar.</p>
+  </div>
+  <div class="panggung" style="--h:250px">
+    <div class="antrean" id="antre15">
+      <div class="antrean-judul"><span>Antre (3)</span><span class="sp"></span><span class="tautan">Kosongkan</span></div>
+      <div class="antri"><span class="pegangan"><svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></g></svg></span><span class="no">1</span><span class="isi">Sekalian cek juga halaman daftar akun.</span></div>
+      <div class="antri"><span class="pegangan"><svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></g></svg></span><span class="no">2</span><span class="isi">Jangan lupa jalankan lint di akhir.</span></div>
+      <div class="antri"><span class="pegangan"><svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="3" cy="7" r="1.1"/><circle cx="7" cy="7" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></g></svg></span><span class="no">3</span><span class="isi">Ringkas hasilnya jadi tiga poin.</span></div>
+    </div>
+    <div class="kotak">
+      <textarea rows="1">Tunggu dulu, aku mau ganti arah.</textarea>
+      <div class="bawah">
+        <div class="chips"><span class="chip">Claude <span class="panah">▾</span></span><span class="chip">Sonnet 5.5 <span class="panah">▾</span></span></div>
+        <div class="aksi-kirim"><button class="bulat" type="button">↑</button></div>
+      </div>
+    </div>
+    <div class="lapis" id="dialogAntre" data-lapis>
+      <div class="dialog" role="dialog" aria-label="Hapus antrean">
+        <h4>Hapus <span class="angka" id="jmlAntre">3</span> pesan antrean?</h4>
+        <p>Pesan yang antre akan dibuang. Pesan di kotak tulis tetap, jadi kamu bisa mengirimnya seperti biasa.</p>
+        <div class="dialog-aksi">
+          <button class="tb" type="button" data-tutup="dialogAntre">Batal</button>
+          <button class="tb bahaya" type="button" data-tutup="dialogAntre" id="yaHapus">Hapus antrean</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A16 — mode tindak lanjut bawaan -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A16</span><h3>Mode tindak lanjut bawaan</h3></div>
+    <p class="cat">Pilih Enter mau mengantre atau menyisip. Pilihannya menempel di baris pengaturan komposer, bukan di halaman terpisah.</p>
+  </div>
+  <div class="panggung tengah" style="--h:200px">
+    <div class="kotak">
+      <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+      <div class="bawah">
+        <div class="chips">
+          <span class="chip">Claude <span class="panah">▾</span></span>
+          <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+          <span class="seg-baris"><span class="seg-label">Enter</span>
+            <span class="seg" role="group" aria-label="Mode tindak lanjut bawaan">
+              <button type="button" data-mode="antre" aria-pressed="true">Antre</button>
+              <button type="button" data-mode="sisip" aria-pressed="false">Sisip</button>
+            </span>
+          </span>
+        </div>
+        <div class="aksi-kirim">
+          <button class="bulat stop" type="button" title="Hentikan agent">■</button>
+          <button class="bulat" type="button" disabled>↑</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint" id="hint16"><span><kbd>Enter</kbd> antre, terkirim setelah giliran selesai</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> sisipkan ke giliran ini</span></p>
+    <p class="kecil">Coba klik Antre / Sisip untuk melihat petunjuknya berganti.</p>
+  </div>
+</article>
+
+<!-- A18 — banner pesan gagal -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A18</span><h3>Banner pesan gagal terkirim</h3></div>
+    <p class="cat">Banner menempel di atas kotak tulis sampai pesan berhasil terkirim atau kamu membuangnya. Isi pesan tidak hilang.</p>
+  </div>
+  <div class="panggung" style="--h:210px">
+    <div class="gagal">
+      <div>
+        <b>Pesan gagal terkirim</b>
+        <small>Koneksi ke agent terputus tepat saat mengirim.</small>
+        <div class="cuplik">Tolong rapikan juga bagian daftar akun…</div>
+      </div>
+      <div class="gagal-aksi">
+        <button class="tb utama" type="button">Kirim ulang</button>
+        <button class="tb" type="button" data-salin>Salin</button>
+        <button class="tb" type="button" title="Buang banner" aria-label="Buang banner">✕</button>
+      </div>
+    </div>
+    <div class="kotak">
+      <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+      <div class="bawah">
+        <div class="chips">
+          <span class="chip">Claude <span class="panah">▾</span></span>
+          <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+          <span class="chip">High <span class="panah">▾</span></span>
+          <span class="chip">Manual <span class="panah">▾</span></span>
+        </div>
+        <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)">↑</button></div>
+      </div>
+    </div>
+    <p class="kecil">“Kirim ulang” mencoba lagi dengan isi yang sama; kalau masih gagal, banner tetap tinggal.</p>
+  </div>
+</article>
+
+<div class="grup-judul" id="lampiran">
+  <h2>Lampiran &amp; kutipan</h2>
+  <span>A23 · A24 · A29</span>
+</div>
+
+<!-- A23 — pratinjau lampiran PDF, video, teks -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A23</span><h3>Pratinjau lampiran PDF, video, teks</h3>
+      <button class="coba" type="button" data-coba="pratinjau23" hidden>Buka pratinjau</button></div>
+    <p class="cat">Klik chip lampiran untuk melihat isinya sebelum dikirim. PDF tampil per halaman, video bisa diputar, teks panjang bergulir. Gambar sudah bisa dipratinjau sejak T-118.</p>
+  </div>
+  <div class="panggung" style="--h:420px">
+    <div class="lampiran-baris">
+      <button class="lampiran pilih" type="button" data-pratinjau="pdf" data-nama="rencana-rilis.pdf">
+        <span class="jenis">PDF</span>
+        <span class="isi"><b>rencana-rilis.pdf</b><small>240 KB · 12 halaman</small></span>
+      </button>
+      <button class="lampiran" type="button" data-pratinjau="video" data-nama="rekaman-kanvas.mp4">
+        <span class="jenis">MP4</span>
+        <span class="isi"><b>rekaman-kanvas.mp4</b><small>4,2 MB · 01:04</small></span>
+      </button>
+      <button class="lampiran" type="button" data-pratinjau="teks" data-nama="log-agent.txt">
+        <span class="jenis">TXT</span>
+        <span class="isi"><b>log-agent.txt</b><small>18 KB · 240 baris</small></span>
+      </button>
+    </div>
+    <div class="kotak">
+      <textarea rows="1">Cocokkan rencana rilis ini dengan hasil rekaman, lalu cek log-nya di akhir.</textarea>
+      <div class="bawah">
+        <div class="chips">
+          <span class="chip">Claude <span class="panah">▾</span></span>
+          <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+          <span class="chip">High <span class="panah">▾</span></span>
+          <span class="chip">Manual <span class="panah">▾</span></span>
+        </div>
+        <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)">↑</button></div>
+      </div>
+    </div>
+
+    <div class="lapis" id="pratinjau23" data-lapis>
+      <div class="lapis-kotak" role="dialog" aria-label="Pratinjau lampiran">
+        <div class="lapis-atas">
+          <b>Pratinjau</b>
+          <span class="nm" id="namaPratinjau23">rencana-rilis.pdf</span>
+          <span class="sp"></span>
+          <button class="tb" type="button" title="Tutup pratinjau (Esc)" data-tutup="pratinjau23">✕</button>
+        </div>
+        <div class="lapis-isi">
+          <div data-isi-pratinjau="pdf" style="display:flex;flex-direction:column;flex:1;min-height:0">
+            <div class="lembar">
+              <div class="judul-ln"></div>
+              <div class="ln" style="width:96%"></div>
+              <div class="ln" style="width:88%"></div>
+              <div class="ln pendek"></div>
+              <div class="ln" style="width:92%"></div>
+              <div class="ln" style="width:74%"></div>
+              <div class="ln" style="width:90%"></div>
+              <div class="ln pendek"></div>
+              <div class="ln" style="width:82%"></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
+              <button class="tb" type="button" title="Halaman sebelumnya">‹</button>
+              <span class="kecil">Halaman <b>1</b> dari 12</span>
+              <button class="tb" type="button" title="Halaman berikutnya">›</button>
+              <span class="sp" style="flex:1"></span>
+              <span class="kecil">Esc menutup · tutup dulu untuk mencoba chip lain</span>
+            </div>
+          </div>
+          <div data-isi-pratinjau="video" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+            <div class="bingkai-video">
+              <button class="putar" type="button" title="Putar" aria-label="Putar">▶</button>
+              <div class="video-kontrol">
+                <span>00:18</span>
+                <span class="bilah"><i></i></span>
+                <span>01:04</span>
+                <span title="Suara">Suara</span>
+              </div>
+            </div>
+            <p class="kecil" style="margin-top:8px">Video lokal diputar di dalam jendela pratinjau, tidak membuka pemutar luar.</p>
+          </div>
+          <div data-isi-pratinjau="teks" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+            <pre class="teks-pratinjau"><b>[10:42:03]</b> sesi mulai · folder kerja D:/Dev/Claude/Projects/Fungu
+<b>[10:42:04]</b> sumber Claude · model sonnet-5.5 · mode manual
+<b>[10:42:11]</b> baca src/renderer/chat/PanelChat.tsx (1.284 baris)
+<b>[10:42:12]</b> baca src/renderer/chat/komposer.ts (312 baris)
+<b>[10:43:02]</b> tool Read selesai · 412 ms
+<b>[10:43:05]</b> tool Edit diajukan · src/renderer/chat/chat.css
+<b>[10:43:06]</b> izin diminta · menunggu jawaban
+<b>[10:43:31]</b> izin diizinkan (sekali ini)
+<b>[10:43:33]</b> tool Edit selesai · +14 −6
+<b>[10:44:00]</b> giliran selesai · 1 mnt 57 dtk</pre>
+            <p class="kecil" style="margin-top:8px">Teks bergulir di dalam kotak; tidak ada tombol sunting.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A24 — teks tempelan -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A24</span><h3>Teks panjang jadi “Teks tempelan”</h3></div>
+    <p class="cat">Menempel teks panjang tidak membanjiri kotak tulis. Isinya jadi lampiran bernama, dan kotak tulis tetap lega untuk kalimatmu sendiri.</p>
+  </div>
+  <div class="panggung" style="--h:250px">
+    <div class="lampiran-baris">
+      <span class="lampiran">
+        <span class="jenis">TXT</span>
+        <span class="isi"><b>Teks tempelan</b><small>64 baris · 8.412 karakter · dari papan klip</small></span>
+        <button class="buang" type="button" title="Buang lampiran">✕</button>
+      </span>
+    </div>
+    <div class="kotak">
+      <textarea rows="2">Ini jejak galat tadi. Tolong cari bagian mana yang bikin aplikasi menutup sendiri.</textarea>
+      <div class="bawah">
+        <div class="chips">
+          <span class="chip">Claude <span class="panah">▾</span></span>
+          <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+          <span class="chip">High <span class="panah">▾</span></span>
+          <span class="chip">Manual <span class="panah">▾</span></span>
+        </div>
+        <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)">↑</button></div>
+      </div>
+    </div>
+    <p class="kecil">Usulan ambang: lebih dari <b>1.200 karakter</b> atau <b>30 baris</b>. Klik chip untuk membaca isinya (pratinjau A23). Teks pendek tetap masuk kotak tulis seperti biasa.</p>
+  </div>
+</article>
+
+<!-- A29 — kutipan -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A29</span><h3>Kutip potongan percakapan</h3></div>
+    <p class="cat">Pilih teks di balon, muncul tawaran “Tambah ke komposer”. Kutipan menempel di atas kotak tulis dan bisa dibuang satu per satu.</p>
+  </div>
+  <div class="panggung" style="--h:330px">
+    <div class="balon">
+      Aku simpan urutannya di memori. <span class="pilih">Jadi urutan simpan tidak boleh berubah</span> kalau aplikasi ditutup.
+      <div class="popover" style="left:14px;top:calc(100% + 6px)">
+        <button type="button" id="tambahKutip">Tambah ke komposer</button>
+        <button type="button">Salin</button>
+      </div>
+    </div>
+    <div class="kutip-baris" id="kutipBari" style="margin-top:60px">
+      <span class="kutip"><span class="isi">urutan antrean hanya di memori</span><span class="dari">jawaban agent</span><button class="buang" type="button" title="Buang kutipan">✕</button></span>
+      <span class="kutip"><span class="isi">antrean tidak bertahan setelah restart</span><span class="dari">jawaban agent</span><button class="buang" type="button" title="Buang kutipan">✕</button></span>
+      <span class="kutip-hitung" id="hitungKutip">2 dari 8</span>
+    </div>
+    <div class="wadah-komposer">
+      <div class="kotak">
+        <textarea rows="2" placeholder="Tulis pesan ...">Jadi kalau Fungu ditutup, pesan yang mengantre hilang, ya? Betulkan kalau salah.</textarea>
+        <div class="bawah">
+          <div class="chips">
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+            <span class="chip">Manual <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)">↑</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<div class="grup-judul" id="menu">
+  <h2>Menu pemicu</h2>
+  <span>A27 · A28</span>
+</div>
+
+<!-- A27 — menu # chat lain -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A27</span><h3>Menu <span class="mono">#</span> · sisip chat lain</h3>
+      <button class="coba" type="button" data-coba="menu27" hidden>Buka menu</button></div>
+    <p class="cat">Mengetik <kbd>#</kbd> membuka daftar chat lain beserta grupnya. Pilih satu, nama chat-nya masuk pesan sebagai konteks percakapan ini. Bentuk menu sama dengan <kbd>/</kbd> dan <kbd>@</kbd> yang sudah ada.</p>
+  </div>
+  <div class="panggung" style="--h:404px">
+    <div class="wadah-komposer">
+      <div class="pop" id="menu27" data-lapis>
+        <div class="pop-kepala"><b>Chat lain</b><span class="sp"></span><span>5 chat · sisip sebagai konteks</span></div>
+        <div class="daftar">
+          <div class="grup-nama">Kerjaan Kantor</div>
+          <button class="butir" type="button" aria-selected="true"><span class="nama-teks">Perbaiki login</span><span class="ket">Olsera POS</span><span class="asal">jalan</span></button>
+          <button class="butir" type="button"><span class="nama-teks">Rapikan kartu chat</span><span class="ket">Olsera POS</span><span class="asal">beres</span></button>
+          <div class="grup-nama">Second Brain</div>
+          <button class="butir" type="button"><span class="nama-teks">Cari penyebab galat</span><span class="ket">dari kanvas</span><span class="asal">butuh kamu</span></button>
+          <button class="butir" type="button"><span class="nama-teks">Rancang ulang tray</span><span class="ket">dari kanvas</span><span class="asal">beres</span></button>
+          <div class="grup-nama">Pribadi</div>
+          <button class="butir" type="button"><span class="nama-teks">Catatan rilis 0.7</span><span class="ket">tanpa grup</span><span class="asal">nunggu</span></button>
+        </div>
+        <div class="pop-kaki"><span><kbd>↑</kbd> <kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> masukkan</span><span><kbd>Esc</kbd> tutup</span><span style="margin-left:auto">ketik untuk menyaring</span></div>
+      </div>
+      <div class="kotak">
+        <textarea rows="1">#</textarea>
+        <div class="bawah">
+          <div class="chips">
+            <button class="chip" type="button" title="Sisip chat lain">#</button>
+            <button class="chip" type="button" title="Sisip skill">$</button>
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A28 — menu $ skill -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A28</span><h3>Menu <span class="mono">$</span> · skill saja</h3>
+      <button class="coba" type="button" data-coba="menu28" hidden>Buka menu</button></div>
+    <p class="cat"><kbd>/</kbd> memuat semua perintah dan plugin. <kbd>$</kbd> menyaring khusus skill, jadi daftarnya lebih pendek saat kamu cuma mencari keahlian.</p>
+  </div>
+  <div class="panggung" style="--h:340px">
+    <div class="wadah-komposer">
+      <div class="pop" id="menu28" data-lapis>
+        <div class="pop-kepala"><b>Skill</b><span class="sp"></span><span>5 skill di proyek ini</span></div>
+        <div class="daftar">
+          <button class="butir" type="button" aria-selected="true"><span class="nama">/claude-design</span><span class="ket">Mockup HTML dulu sebelum menulis komponen</span><span class="asal">proyek</span></button>
+          <button class="butir" type="button"><span class="nama">/simplify</span><span class="ket">Rapikan kode yang baru diubah</span><span class="asal">pengguna</span></button>
+          <button class="butir" type="button"><span class="nama">/security-review</span><span class="ket">Tinjau keamanan perubahan di branch ini</span><span class="asal">pengguna</span></button>
+          <button class="butir" type="button"><span class="nama">/commits</span><span class="ket">Susun pesan commit dari diff yang ada</span><span class="asal">proyek</span></button>
+          <button class="butir" type="button"><span class="nama">/tests</span><span class="ket">Jalankan tes yang terkait perubahan</span><span class="asal">proyek</span></button>
+        </div>
+        <div class="pop-kaki"><span><kbd>↑</kbd> <kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> masukkan</span><span><kbd>Esc</kbd> tutup</span></div>
+      </div>
+      <div class="kotak">
+        <textarea rows="1">Bikin mockup dulu untuk panel kanan, lalu $</textarea>
+        <div class="bawah">
+          <div class="chips">
+            <button class="chip" type="button" title="Sisip chat lain">#</button>
+            <button class="chip" type="button" title="Sisip skill">$</button>
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)">↑</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A28 — mention dengan grup subagent & plugin -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A28</span><h3>Mention dengan grup Subagent &amp; Plugin</h3>
+      <button class="coba" type="button" data-coba="menu28b" hidden>Buka menu</button></div>
+    <p class="cat">Menu <kbd>@</kbd> tetap satu pintu, tapi isinya dipecah per jenis: berkas, subagent, dan plugin. Tidak perlu hafal awalan <span class="mono">/plugin:nama</span> lagi.</p>
+  </div>
+  <div class="panggung" style="--h:404px">
+    <div class="wadah-komposer">
+      <div class="pop" id="menu28b" data-lapis>
+        <div class="pop-kepala"><b>Sisipkan</b><span class="sp"></span><span>6 hasil</span></div>
+        <div class="daftar">
+          <div class="grup-nama">Berkas di folder kerja</div>
+          <button class="butir" type="button" aria-selected="true"><span class="nama">PanelChat.tsx</span><span class="jalur ket">app/src/renderer/chat/</span></button>
+          <div class="grup-nama">Subagent</div>
+          <button class="butir" type="button"><span class="nama">code-reviewer</span><span class="ket">Tinjau diff sebelum commit</span><span class="asal">proyek</span></button>
+          <button class="butir" type="button"><span class="nama">test-runner</span><span class="ket">Jalankan tes yang terkait</span><span class="asal">pengguna</span></button>
+          <div class="grup-nama">Plugin</div>
+          <button class="butir" type="button"><span class="nama">engineering:debug</span><span class="ket">Sesi debug terstruktur</span><span class="asal">engineering</span></button>
+          <button class="butir" type="button"><span class="nama">productivity:update</span><span class="ket">Sinkronkan tugas dan memori</span><span class="asal">productivity</span></button>
+        </div>
+        <div class="pop-kaki"><span><kbd>↑</kbd> <kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> masukkan</span><span><kbd>Esc</kbd> tutup</span></div>
+      </div>
+      <div class="kotak">
+        <textarea rows="1">Minta @code-reviewer lihat dulu, lalu @PanelChat</textarea>
+        <div class="bawah">
+          <div class="chips">
+            <button class="chip" type="button" title="Sisip chat lain">#</button>
+            <button class="chip" type="button" title="Sisip skill">$</button>
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)">↑</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<div class="grup-judul" id="model">
+  <h2>Model &amp; konteks</h2>
+  <span>A42 · A43 · A44 · A45</span>
+</div>
+
+<!-- A42 — cari model -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A42</span><h3>Cari model di dalam daftar</h3>
+      <button class="coba" type="button" data-coba="popModel" hidden>Buka daftar</button></div>
+    <p class="cat">Kolom cari di atas daftar model. Cukup ketik “opus” atau “haiku”, daftar langsung menyempit. Coba ketik di kolom cari.</p>
+  </div>
+  <div class="panggung" style="--h:364px">
+    <div class="wadah-komposer">
+      <div class="pop" id="popModel" data-lapis>
+        <div class="cari-baris">
+          <span class="ikon-cari" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="5" r="3.4"/><path d="M7.6 7.6 L10.5 10.5" stroke-linecap="round"/></svg></span>
+          <input id="cariModel" type="text" placeholder="Cari model ..." aria-label="Cari model">
+          <span class="kecil">6 model</span>
+        </div>
+        <div class="daftar">
+          <button class="butir" type="button" data-model="Opus 5" aria-selected="false"><span class="cek"></span><span class="nama-teks">Opus 5</span><span class="ket">paling kuat, paling lambat</span></button>
+          <button class="butir" type="button" data-model="Sonnet 5.5" aria-selected="true"><span class="cek">✓</span><span class="nama-teks">Sonnet 5.5</span><span class="ket">seimbang untuk kerja harian</span></button>
+          <button class="butir" type="button" data-model="Haiku 4.5" aria-selected="false"><span class="cek"></span><span class="nama-teks">Haiku 4.5</span><span class="ket">paling cepat, tugas ringan</span></button>
+          <button class="butir" type="button" data-model="Opus 4.1" aria-selected="false"><span class="cek"></span><span class="nama-teks">Opus 4.1</span><span class="ket">generasi sebelumnya</span></button>
+          <button class="butir" type="button" data-model="Sonnet 4.5" aria-selected="false"><span class="cek"></span><span class="nama-teks">Sonnet 4.5</span><span class="ket">generasi sebelumnya</span></button>
+          <button class="butir" type="button" data-model="Haiku 3.5" aria-selected="false"><span class="cek"></span><span class="nama-teks">Haiku 3.5</span><span class="ket">murah, untuk percobaan</span></button>
+          <p class="kosong-hasil" id="modelKosong" hidden>Tidak ada model yang cocok. Coba kata lain.</p>
+        </div>
+        <div class="pop-kaki"><span><kbd>↑</kbd> <kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> pakai</span><span><kbd>Esc</kbd> tutup</span></div>
+      </div>
+      <div class="kotak">
+        <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+        <div class="bawah">
+          <div class="chips">
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <button class="chip chip-pilih aktif" type="button">Sonnet 5.5 <span class="panah">▾</span></button>
+            <span class="chip">High <span class="panah">▾</span></span>
+            <span class="chip">Manual <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A43 — catatan ganti model -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A43</span><h3>Catatan ganti model di percakapan</h3></div>
+    <p class="cat">Setiap pergantian model meninggalkan satu baris tipis di tengah percakapan, supaya nanti jelas jawaban mana yang lahir dari model apa.</p>
+  </div>
+  <div class="panggung" style="--h:270px">
+    <div class="obrolan">
+      <div class="saya">Kartu chat masih berkedip waktu agent jalan.</div>
+      <div class="ai">Aku lihat animasinya dipasang ulang tiap giliran. Sudah kuganti supaya cuma jalan sekali.</div>
+      <div class="sistem"><span class="titik"></span>Model diganti dari <b style="color:var(--ink);font-weight:700">Sonnet 5.5</b> ke <b style="color:var(--ink);font-weight:700">Opus 5</b><span class="waktu">10:58</span></div>
+      <div class="saya">Lanjut rapikan bagian animasi simpan.</div>
+    </div>
+    <div class="wadah-komposer">
+      <div class="kotak">
+        <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+        <div class="bawah">
+          <div class="chips">
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip chip-pilih aktif">Opus 5 <span class="panah">▾</span></span>
+            <span class="chip">High <span class="panah">▾</span></span>
+            <span class="chip">Manual <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A44 — pengaman konteks penuh -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A44</span><h3>Pengaman ganti model saat konteks penuh</h3>
+      <button class="coba" type="button" data-coba="dialogKonteks" hidden>Buka dialog</button></div>
+    <p class="cat">Kalau jendela konteks sudah hampir habis, mengganti model bisa memotong percakapan tanpa kamu sadari. Dialog ini menahan sebentar dan menawarkan ringkas dulu.</p>
+  </div>
+  <div class="panggung" style="--h:300px">
+    <div class="kotak">
+      <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+      <div class="bawah">
+        <div class="chips">
+          <span class="chip">Claude <span class="panah">▾</span></span>
+          <span class="chip chip-pilih aktif">Opus 5 <span class="panah">▾</span></span>
+          <span class="konteks-chip" title="Jendela konteks 86%"><span class="bilah-kecil penuh" style="--p:86%"><i></i></span>86%</span>
+          <span class="chip">High <span class="panah">▾</span></span>
+        </div>
+        <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+      </div>
+    </div>
+    <div class="lapis" id="dialogKonteks" data-lapis>
+      <div class="dialog" role="dialog" aria-label="Konteks hampir penuh">
+        <h4>Konteks hampir penuh (86%)</h4>
+        <p>Lanjutkan dengan model ini? Sisa ruang bisa habis di tengah giliran.</p>
+        <div class="saran-kotak">
+          <div>
+            <b>/compact</b>
+            Ringkas percakapan dulu, biasanya sisa ruang balik lega.
+          </div>
+        </div>
+        <div class="dialog-aksi">
+          <button class="tb" type="button" data-tutup="dialogKonteks">Batal</button>
+          <button class="tb" type="button" data-tutup="dialogKonteks">Jalankan /compact</button>
+          <button class="tb utama" type="button" data-tutup="dialogKonteks">Tetap ganti</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- A45 — indikator konteks -->
+<article class="spec">
+  <div class="kepala-spec">
+    <div class="baris1"><span class="kode">A45</span><h3>Indikator jendela konteks</h3></div>
+    <p class="cat">Chip persen kecil di sebelah pemilih model. Klik untuk melihat rincian token terpakai dan sisa ruang. Warna berubah jadi merah kalau sudah lewat 80%.</p>
+  </div>
+  <div class="panggung" style="--h:300px">
+    <div class="wadah-komposer">
+      <div class="pop kanan" id="detailKonteks" data-lapis>
+        <div class="pop-kepala"><b>Jendela konteks</b><span class="sp"></span><span>Sonnet 5.5</span></div>
+        <div class="rincian">
+          <div class="baris"><span>Terpakai</span><b>84.210 token</b></div>
+          <div class="bilah-besar" style="--p:42%"><i></i></div>
+          <div class="baris"><span>Total jendela</span><b>200.000 token</b></div>
+          <div class="baris"><span>Sisa</span><b>± 115.790 token</b></div>
+          <div class="baris"><span>Persen</span><b>42%</b></div>
+        </div>
+        <div class="pop-kaki">Diperbarui tiap giliran selesai</div>
+      </div>
+      <div class="kotak">
+        <textarea rows="1" placeholder="Tulis pesan ..."></textarea>
+        <div class="bawah">
+          <div class="chips">
+            <span class="chip">Claude <span class="panah">▾</span></span>
+            <span class="chip chip-pilih aktif">Sonnet 5.5 <span class="panah">▾</span></span>
+            <button class="konteks-chip" type="button" id="chipKonteks" title="Klik untuk rincian"><span class="bilah-kecil" style="--p:42%"><i></i></span>42%</button>
+            <span class="chip">High <span class="panah">▾</span></span>
+            <span class="chip">Manual <span class="panah">▾</span></span>
+          </div>
+          <div class="aksi-kirim"><button class="bulat" type="button" title="Kirim (Enter)" disabled>↑</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="kecil">Chip yang sama dipakai untuk peringatan: 86% tampil merah dan menghidupkan pengaman A44.</p>
+  </div>
+</article>
+
+<section class="putus" id="putus">
+  <h2>Perlu keputusan kamu</h2>
+  <p class="cat">Beberapa angka dan perilaku belum ada di dokumen mana pun, jadi saya tulis usulan di atas. Kalau setuju, tinggal dikunci di KEPUTUSAN.md sebelum kode ditulis.</p>
+  <ol>
+    <li><b>A01 draf</b> — disimpan per chat di database, dibuang setelah pesan terkirim. Berapa lama draf kosong bertahan sebelum dibuang sendiri (usulan: 30 hari)?</li>
+    <li><b>A02 riwayat</b> — 30 prompt terakhir <em>per chat</em> atau lintas chat? Usulan: per chat, ikut terhapus kalau chat dihapus.</li>
+    <li><b>A03 fokus</b> — tetap fokus otomatis saat chat dibuka dari notifikasi atau Ctrl K, atau tidak?</li>
+    <li><b>A16 mode bawaan</b> — berlaku per chat atau global? Usulan: global, disimpan di pengaturan.</li>
+    <li><b>A24 ambang teks tempelan</b> — 1.200 karakter atau 30 baris, mana yang dicek lebih dulu? Apakah nama chip bisa diubah?</li>
+    <li><b>A27 sisip chat lain</b> — yang dikirim cuma judul chat, atau ringkasan isinya juga? Ini menyangkut isi percakapan lain ikut terbaca agent.</li>
+    <li><b>A44 pengaman konteks</b> — mulai tanya di 80% atau 85%? “Tetap ganti” boleh selalu, atau diblokir total di atas 95%?</li>
+    <li><b>A45 indikator</b> — persen saja, atau tampilkan juga sisa token di chip saat sempit (&lt; 10%)?</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+/* Tema mengikuti sistem operasi (K-45), tanpa tombol ganti tema. */
+const mq = matchMedia("(prefers-color-scheme: dark)");
+const pasangTema = () => { document.documentElement.dataset.theme = mq.matches ? "dark" : "light"; };
+pasangTema();
+mq.addEventListener("change", pasangTema);
+
+const semua = (sel, akar = document) => Array.from(akar.querySelectorAll(sel));
+
+/* Satu jalur untuk membuka/menutup lapisan (popup, menu, dialog, pratinjau).
+   Tombol kecil "buka ..." di kepala kartu muncul lagi setelah lapisan ditutup. */
+function lapis(id, buka) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.hidden = !buka;
+  semua('[data-coba="' + id + '"]').forEach((b) => { b.hidden = buka; });
+}
+
+document.addEventListener("click", (e) => {
+  const coba = e.target.closest("[data-coba]");
+  if (coba) { lapisPilihan = coba.dataset.coba; lapis(coba.dataset.coba, true); return; }
+  const tutup = e.target.closest("[data-tutup]");
+  if (tutup) { lapis(tutup.dataset.tutup, false); return; }
+  if (e.target.classList.contains("lapis")) { e.target.hidden = true;
+    semua('[data-coba="' + e.target.id + '"]').forEach((b) => { b.hidden = false; }); }
+});
+
+/* Esc menutup lapisan yang terakhir kamu sentuh (bukan sembarang lapisan di halaman). */
+let lapisPilihan = null;
+document.addEventListener("click", (e) => {
+  const kartu = e.target.closest(".spec");
+  if (!kartu) return;
+  const terbuka = semua("[data-lapis]", kartu).filter((el) => !el.hidden);
+  if (terbuka.length) lapisPilihan = terbuka[terbuka.length - 1].id;
+}, true);
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const terbuka = semua("[data-lapis]").filter((el) => !el.hidden);
+  if (!terbuka.length) return;
+  const akhir = terbuka.find((el) => el.id === lapisPilihan) || terbuka[terbuka.length - 1];
+  e.preventDefault();
+  akhir.hidden = true;
+  semua('[data-coba="' + akhir.id + '"]').forEach((b) => { b.hidden = false; });
+});
+
+/* A16 — mode tindak lanjut bawaan mengubah petunjuk di bawah kotak. */
+semua("[data-mode]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const wadah = b.closest(".seg");
+    semua("[data-mode]", wadah).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const hint = document.getElementById("hint16");
+    if (!hint) return;
+    hint.innerHTML = b.dataset.mode === "sisip"
+      ? '<span><kbd>Enter</kbd> sisipkan ke giliran ini</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> antre</span><span class="tolak">Sumber lain selain Claude tetap mengantre.</span>'
+      : '<span><kbd>Enter</kbd> antre, terkirim setelah giliran selesai</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> sisipkan ke giliran ini</span>';
+  });
+});
+
+/* A18 — tombol Salin memberi umpan balik singkat. */
+semua("[data-salin]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const asli = b.textContent;
+    b.textContent = "Tersalin";
+    b.disabled = true;
+    setTimeout(() => { b.textContent = asli; b.disabled = false; }, 1400);
+  });
+});
+
+/* A08 — klik kartu saran mengisi kotak tulis. */
+semua("[data-saran]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const isi = document.getElementById("isiSaran");
+    if (isi) { isi.value = b.dataset.saran; isi.focus(); }
+  });
+});
+
+/* A23 — pratinjau lampiran, isi berganti sesuai jenis berkas. */
+semua("[data-pratinjau]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const jenis = b.dataset.pratinjau;
+    const pratinjau = document.getElementById("pratinjau23");
+    if (!pratinjau) return;
+    semua("[data-pratinjau]").forEach((x) => x.classList.toggle("pilih", x === b));
+    semua("[data-isi-pratinjau]", pratinjau).forEach((el) => {
+      el.hidden = el.dataset.isiPratinjau !== jenis;
+    });
+    const nama = document.getElementById("namaPratinjau23");
+    if (nama) nama.textContent = b.dataset.nama || "";
+    lapis("pratinjau23", true);
+  });
+});
+
+/* A29 — tambah/buang kutipan. */
+let jumlahKutip = 2;
+const kutipBari = document.getElementById("kutipBari");
+function segarkanKutip() {
+  const hitung = document.getElementById("hitungKutip");
+  const tombol = document.getElementById("tambahKutip");
+  if (hitung) hitung.textContent = jumlahKutip + " dari 8";
+  if (tombol) {
+    tombol.disabled = jumlahKutip >= 8;
+    tombol.textContent = jumlahKutip >= 8 ? "Sudah penuh (8)" : "Tambah ke komposer";
+  }
+}
+const tambah = document.getElementById("tambahKutip");
+if (tambah) {
+  tambah.addEventListener("click", () => {
+    if (jumlahKutip >= 8 || !kutipBari) return;
+    jumlahKutip += 1;
+    const chip = document.createElement("span");
+    chip.className = "kutip";
+    chip.innerHTML = '<span class="isi"></span><span class="dari">jawaban agent</span>' +
+      '<button class="buang" title="Buang kutipan">✕</button>';
+    chip.querySelector(".isi").textContent = "jadi urutan simpan tidak boleh berubah";
+    kutipBari.insertBefore(chip, document.getElementById("hitungKutip"));
+    const buang = chip.querySelector(".buang");
+    buang.addEventListener("click", () => { chip.remove(); jumlahKutip -= 1; segarkanKutip(); });
+    segarkanKutip();
+  });
+}
+segarkanKutip();
+
+/* A15 — jumlah antrean dihitung dari daftar, dan "Hapus antrean" mengosongkannya. */
+const antre15 = document.getElementById("antre15");
+if (antre15) {
+  const hitungAntre = () => semua(".antri", antre15).length;
+  const jml = document.getElementById("jmlAntre");
+  if (jml) jml.textContent = hitungAntre();
+  const ya = document.getElementById("yaHapus");
+  if (ya) {
+    ya.addEventListener("click", () => {
+      semua(".antri", antre15).forEach((el) => el.remove());
+      if (jml) jml.textContent = hitungAntre();
+      lapis("dialogAntre", false);
+    });
+  }
+}
+
+/* A45 — chip persen membuka/menutup rincian token. */
+const chipKonteks = document.getElementById("chipKonteks");
+if (chipKonteks) {
+  chipKonteks.addEventListener("click", () => {
+    const el = document.getElementById("detailKonteks");
+    if (el) lapis("detailKonteks", el.hidden);
+  });
+}
+
+/* A42 — cari model. */
+const cariModel = document.getElementById("cariModel");
+if (cariModel) {
+  cariModel.addEventListener("input", () => {
+    const q = cariModel.value.trim().toLowerCase();
+    let tampil = 0;
+    semua("[data-model]", cariModel.closest(".pop")).forEach((b) => {
+      const cocok = b.dataset.model.toLowerCase().includes(q);
+      b.hidden = !cocok;
+      if (cocok) tampil += 1;
+    });
+    const kosong = document.getElementById("modelKosong");
+    if (kosong) kosong.hidden = tampil > 0;
+  });
+}
+</script>
+</body>
+</html>

@@ -2599,3 +2599,133 @@
   font-size: 11px;
   color: var(--faint);
 }
+
+/* Riwayat prompt: ↑ di kotak tulis membuka 30 prompt terakhir chat ini (A02, T-127). */
+.chat-riwayat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  max-height: 292px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  animation: chat-pemicu-buka 0.4s var(--ease);
+}
+
+.chat-riwayat-kepala {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--soft);
+}
+
+.chat-riwayat-kepala b {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.chat-riwayat-sp {
+  flex: 1;
+}
+
+.chat-riwayat-daftar {
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.chat-riwayat-butir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.chat-riwayat-butir[aria-selected='true'] {
+  background: var(--hover);
+}
+
+.chat-riwayat-teks {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-riwayat-butir[aria-selected='true'] .chat-riwayat-teks {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.chat-riwayat-waktu {
+  flex: none;
+  font:
+    500 10.5px ui-monospace,
+    'Cascadia Code',
+    Consolas,
+    monospace;
+  color: var(--faint);
+}
+
+.chat-riwayat-kaki {
+  display: flex;
+  gap: 10px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.chat-riwayat-kaki kbd {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  color: var(--soft);
+  font: inherit;
+  font-weight: 700;
+}
+
+.chat-riwayat-asal {
+  margin-left: auto;
+}
+
+/* Penanda draf tersimpan di bawah kotak tulis (A01). */
+.chat-draf {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 4px 0;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.chat-draf b {
+  font-weight: 700;
+  color: var(--soft);
+}
+
+.chat-draf-buang {
+  font-size: 11px;
+  color: var(--soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-draf-buang:hover {
+  color: var(--ink);
+}

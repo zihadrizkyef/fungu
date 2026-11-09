@@ -273,3 +273,206 @@ export function saatnyaKirimAntre(s: {
 }): boolean {
   return !s.jalan && !s.mengirim && !s.ditahan && s.jumlah > 0
 }
+
+/* ===== Draf per chat & riwayat prompt (T-127) =====
+ *
+ * Disimpan di `localStorage` (bukan DB): sifatnya sementara, tidak perlu ikut backup atau
+ * dicari, dan polanya sama dengan lebar panel. Semua fungsi di sini murni; pemanggil yang
+ * membaca/menulis penyimpanan.
+ */
+
+/** Awal kunci `localStorage` draf per chat: `fungu:draf:<id>`. */
+export const PREFIKS_DRAF = 'fungu:draf:'
+/** Awal kunci `localStorage` riwayat prompt per chat: `fungu:riwayat:<id>`. */
+export const PREFIKS_RIWAYAT = 'fungu:riwayat:'
+/** Draf yang tidak tersentuh selama ini dibuang saat dibaca. */
+export const UMUR_DRAF_MS = 30 * 24 * 60 * 60 * 1000
+/** Jumlah prompt terakhir yang diingat per chat. */
+export const BATAS_RIWAYAT = 30
+
+/** Draf belum terkirim satu chat: isinya dan kapan terakhir disentuh. */
+export interface DrafTersimpan {
+  teks: string
+  waktu: number
+}
+
+/** Satu prompt yang pernah terkirim di chat ini. */
+export interface EntriRiwayat {
+  teks: string
+  waktu: number
+}
+
+/** Kunci penyimpanan draf satu chat. */
+export function kunciDraf(chatId: number): string {
+  return `${PREFIKS_DRAF}${chatId}`
+}
+
+/** Kunci penyimpanan riwayat prompt satu chat. */
+export function kunciRiwayat(chatId: number): string {
+  return `${PREFIKS_RIWAYAT}${chatId}`
+}
+
+/** Kotak yang hanya berisi spasi dianggap kosong: tidak ada yang perlu disimpan. */
+export function layakSimpanDraf(teks: string): boolean {
+  return teks.trim() !== ''
+}
+
+/**
+ * Isi yang ditulis ke penyimpanan untuk draf ini; null = catatannya dibuang karena kotak
+ * kosong (mis. pesan sudah terkirim).
+ */
+export function drafUntukDisimpan(teks: string, sekarang: number): string | null {
+  if (!layakSimpanDraf(teks)) return null
+  const draf: DrafTersimpan = { teks, waktu: sekarang }
+  return JSON.stringify(draf)
+}
+
+/**
+ * Draf dari nilai tersimpan. Rusak, kosong, atau lebih tua dari 30 hari dianggap tidak ada —
+ * jadi draf yang lama ditinggal hilang sendiri, tanpa perlu pembersihan berkala.
+ */
+export function bacaDraf(mentah: string | null, sekarang: number): DrafTersimpan | null {
+  if (mentah === null || mentah.trim() === '') return null
+  let isi: unknown
+  try {
+    isi = JSON.parse(mentah)
+  } catch {
+    return null
+  }
+  if (typeof isi !== 'object' || isi === null) return null
+  const { teks, waktu } = isi as Partial<DrafTersimpan>
+  if (typeof teks !== 'string' || !layakSimpanDraf(teks)) return null
+  if (typeof waktu !== 'number' || !Number.isFinite(waktu)) return null
+  if (sekarang - waktu > UMUR_DRAF_MS) return null
+  return { teks, waktu }
+}
+
+/** Riwayat prompt dari nilai tersimpan; rusak atau kosong = daftar kosong. */
+export function bacaRiwayat(mentah: string | null): EntriRiwayat[] {
+  if (mentah === null || mentah.trim() === '') return []
+  let isi: unknown
+  try {
+    isi = JSON.parse(mentah)
+  } catch {
+    return []
+  }
+  if (!Array.isArray(isi)) return []
+  const hasil: EntriRiwayat[] = []
+  for (const x of isi) {
+    if (typeof x !== 'object' || x === null) continue
+    const { teks, waktu } = x as Partial<EntriRiwayat>
+    if (typeof teks !== 'string' || teks.trim() === '') continue
+    if (typeof waktu !== 'number' || !Number.isFinite(waktu)) continue
+    hasil.push({ teks, waktu })
+  }
+  return hasil.slice(0, BATAS_RIWAYAT)
+}
+
+/**
+ * Prompt yang baru terkirim masuk ke depan; teks yang sama dipindah, bukan digandakan, jadi
+ * riwayat 30 baris tetap berisi 30 prompt berbeda. Yang lama dibuang dari belakang.
+ */
+export function tambahRiwayat(
+  daftar: readonly EntriRiwayat[],
+  teks: string,
+  sekarang: number,
+  batas: number = BATAS_RIWAYAT
+): EntriRiwayat[] {
+  const isi = teks.trim()
+  if (isi === '') return [...daftar]
+  return [{ teks: isi, waktu: sekarang }, ...daftar.filter((x) => x.teks !== isi)].slice(
+    0,
+    Math.max(1, batas)
+  )
+}
+
+/** Kunci draf yang dibuang lebih dulu saat penyimpanan penuh: yang paling lama, urut naik. */
+export function drafTerlama(entri: readonly { kunci: string; waktu: number }[]): string[] {
+  return [...entri].sort((a, b) => a.waktu - b.waktu).map((x) => x.kunci)
+}
+
+const BULAN_PENDEK = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des'
+]
+
+const duaAngka = (n: number): string => String(n).padStart(2, '0')
+
+const awalHari = (ms: number): number => {
+  const d = new Date(ms)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+/**
+ * Waktu ringkas untuk riwayat prompt dan penanda draf: "baru saja", "5 mnt lalu", jam hari
+ * ini, "kemarin", "3 hari lalu", lalu tanggal.
+ */
+export function labelWaktu(waktu: number, sekarang: number): string {
+  const selisih = Math.max(0, sekarang - waktu)
+  if (selisih < 60_000) return 'baru saja'
+  if (selisih < 3_600_000) return `${Math.floor(selisih / 60_000)} mnt lalu`
+  const t = new Date(waktu)
+  const hari = Math.round((awalHari(sekarang) - awalHari(waktu)) / 86_400_000)
+  if (hari <= 0) return `${duaAngka(t.getHours())}:${duaAngka(t.getMinutes())}`
+  if (hari === 1) return 'kemarin'
+  if (hari < 7) return `${hari} hari lalu`
+  return `${t.getDate()} ${BULAN_PENDEK[t.getMonth()]}`
+}
+
+/**
+ * Panah ↑ baru mengambil alih untuk riwayat bila caret di awal baris pertama (tanpa pilihan)
+ * dan menu `/` atau `@` sedang tidak terbuka (A02).
+ */
+export function bolehAmbilRiwayat(
+  kursor: number,
+  panjangPilihan: number,
+  pemicuTerbuka: boolean
+): boolean {
+  return !pemicuTerbuka && kursor === 0 && panjangPilihan === 0
+}
+
+/**
+ * Perpindahan pilihan di daftar riwayat. `null` = kembali ke kotak tulis (draf).
+ * ↑ dari kotak memilih prompt terbaru lalu naik ke yang lebih lama; ↓ turun dan dari prompt
+ * terbaru kembali ke draf; ↓ sekali lagi menutup daftar (`'tutup'`).
+ */
+export function pindahRiwayat(
+  pilih: number | null,
+  langkah: 1 | -1,
+  jumlah: number
+): number | null | 'tutup' {
+  if (jumlah <= 0) return null
+  if (langkah === 1) return pilih === null ? 0 : Math.min(pilih + 1, jumlah - 1)
+  if (pilih === null) return 'tutup'
+  return pilih === 0 ? null : pilih - 1
+}
+
+/** Apa yang dilakukan satu penekanan Esc di panel chat. */
+export type SasaranEsc = 'pemicu' | 'riwayat' | 'dialog' | 'hentikan' | 'abaikan'
+
+/**
+ * Urutan Esc (A04): lapisan yang terbuka ditutup dulu (menu pemicu, daftar riwayat, dialog atau
+ * pratinjau). Baru setelah tidak ada lapisan, agent yang sedang jalan dihentikan.
+ */
+export function sasaranEsc(s: {
+  pemicu: boolean
+  riwayat: boolean
+  dialog: boolean
+  jalan: boolean
+}): SasaranEsc {
+  if (s.pemicu) return 'pemicu'
+  if (s.riwayat) return 'riwayat'
+  if (s.dialog) return 'dialog'
+  return s.jalan ? 'hentikan' : 'abaikan'
+}
