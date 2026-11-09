@@ -33,7 +33,7 @@ Format tiap entri:
 **Task:** T-124 (done)
 **Yang dikerjakan:** inventaris fitur repo ZCode v3.17.2 (di-clone ke folder sementara di luar repo, tidak di-commit) lewat 5 subagent per area: komposer, sesi/workspace, izin/tool, panel samping, pengaturan/desktop. Hasilnya dicocokkan dengan kode dan keputusan Fungu, ditulis di `docs/GAP-FITUR.md`: 221 fitur, 40 ada, 28 sebagian, 136 belum, 17 sengaja-tidak. Beberapa label saya cek ulang lewat grep (tray, jaga-bangun, auto-update, Esc stop, ingat chat terakhir: memang tidak ada).
 **Keputusan baru:** –
-**Belum selesai / lanjut dari:** user memilih fitur lewat kolom `Mau` di GAP-FITUR.md; setelah itu baru dibuat task per fitur (UI baru wajib mockup dulu).
+**Belum selesai / lanjut dari:** pilihan dibalik atas permintaan user (semua belum/sebagian dikerjakan, user hanya mencoret yang tidak mau: A05, A06, A07, A09, B11; "anggap acc semuanya"). Tray (H18) sudah T-126. Sisanya dikelompokkan jadi 34 task T-127..T-160 (todo) di TASKS.md, tiap task menyebut ID GAP-FITUR-nya. UI baru wajib mockup dulu; area panel samping (T-143..T-149) butuh keputusan tata letak K-08/K-21.
 **Catatan untuk sesi berikutnya:** label dari baca kode, belum dicoba di app; ragu-ragu: A03 fokus otomatis, A42 cari model, E09 MCP browser lewat CLI. Terminal biasa belum pernah diputuskan (K-59 hanya menolak terminal `claude`). Pane samping (area E) butuh keputusan tata letak dulu (K-08, K-21).
 
 ## 2026-11-09 · S-2026-11-09-claude-revert-sdk
