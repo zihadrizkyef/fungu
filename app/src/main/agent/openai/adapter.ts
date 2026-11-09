@@ -212,7 +212,8 @@ export class AdapterOpenaiCompat {
       hasilAlat = boleh
         ? await jalankanAlat(panggilan.nama, panggilan.masukan, this.opsi.folderKerja ?? null)
         : {
-            keluaran: 'User tidak mengizinkan alat ini dijalankan. Jangan ulangi tanpa alasan baru.',
+            keluaran:
+              'User tidak mengizinkan alat ini dijalankan. Jangan ulangi tanpa alasan baru.',
             galat: true
           }
     }

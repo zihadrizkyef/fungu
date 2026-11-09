@@ -15,6 +15,14 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-format-t163
+
+**Task:** T-163 (done)
+**Yang dikerjakan:** `prettier --write` pada `app/src/main/agent/openai/adapter.ts` (1 hunk, +1/−1) dan `app/src/main/ipc/folder.ts` (2 hunk, +6/−2). Tanpa perubahan logika.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** `npm run format:check` kini hanya menandai derau `release/win-unpacked/` (berkas build, tidak untuk dirapikan); jika ingin benar-benar hijau total, tambahkan `release/` ke `.prettierignore`.
+
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t131
 
 **Task:** T-131 (done)

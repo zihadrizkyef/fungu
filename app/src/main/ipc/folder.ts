@@ -9,7 +9,9 @@ const berkasFolderTerakhir = (): string => join(app.getPath('userData'), 'folder
 
 function bacaFolderTerakhir(): string | undefined {
   try {
-    const { folder } = JSON.parse(readFileSync(berkasFolderTerakhir(), 'utf8')) as { folder?: unknown }
+    const { folder } = JSON.parse(readFileSync(berkasFolderTerakhir(), 'utf8')) as {
+      folder?: unknown
+    }
     return typeof folder === 'string' && existsSync(folder) ? folder : undefined
   } catch {
     return undefined
@@ -39,7 +41,9 @@ export function daftarkanIpcFolder(): void {
       defaultPath: bacaFolderTerakhir(),
       properties: ['openDirectory', 'createDirectory']
     }
-    const hasil = jendela ? await dialog.showOpenDialog(jendela, opsi) : await dialog.showOpenDialog(opsi)
+    const hasil = jendela
+      ? await dialog.showOpenDialog(jendela, opsi)
+      : await dialog.showOpenDialog(opsi)
     const pertama = hasil.filePaths[0]
     if (hasil.canceled || !pertama) return null
     simpanFolderTerakhir(pertama)
