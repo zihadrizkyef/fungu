@@ -1,33 +1,39 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
-import type { PerintahClaude } from '@shared/tipe'
-import { bacaPemicu, saringPerintah, sisipkanPilihan, type Pemicu } from './pemicu'
+import type { ChatRujukan, PerintahClaude, SubagentClaude } from '@shared/tipe'
+import {
+  bacaPemicu,
+  entriChat,
+  entriPerintah,
+  entriSkill,
+  sisipkanKata,
+  susunMention,
+  type EntriMenu,
+  type Pemicu
+} from './pemicu'
 
 interface Opsi {
   nodeId: number
   teks: string
   setTeks: (teks: string) => void
   kotak: RefObject<HTMLTextAreaElement | null>
-  /** Chat ini dijalankan lewat Claude CLI: hanya itu yang kenal skill, plugin, dan `/perintah`. */
+  /** Chat ini dijalankan lewat Claude CLI: hanya itu yang kenal skill, plugin, subagent, dan `/perintah`. */
   claude: boolean
 }
 
 export interface KeadaanPemicu {
   pemicu: Pemicu
-  perintah: PerintahClaude[]
-  berkas: string[]
+  entri: EntriMenu[]
   memuat: boolean
   catatan: string | null
   pilih: number
 }
 
-/** Berkas bernama dengan spasi ditulis berkutip supaya tetap satu sebutan `@`. */
-const sebutBerkas = (jalur: string): string => (/\s/.test(jalur) ? `"${jalur}"` : jalur)
-
 /**
- * Menu `/` dan `@` di kotak tulis (T-106). Tidak menyentuh isi pesan sampai user memilih;
- * `siapkanKunci` dipasang di `onKeyDown` kotak dan mengembalikan `true` bila tombolnya terpakai
- * oleh menu (panah, Enter/Tab, Esc).
+ * Menu pemicu di kotak tulis: `/` perintah/skill/plugin, `$` skill saja, `@` berkas + subagent +
+ * plugin, `#` chat lain (T-106, T-130). Tidak menyentuh isi pesan sampai user memilih;
+ * `tanganiKunci` dipasang di `onKeyDown` kotak dan mengembalikan `true` bila tombolnya terpakai oleh
+ * menu (panah, Enter/Tab, Esc).
  */
 export function usePemicu({ nodeId, teks, setTeks, kotak, claude }: Opsi): {
   keadaan: KeadaanPemicu | null
@@ -40,18 +46,33 @@ export function usePemicu({ nodeId, teks, setTeks, kotak, claude }: Opsi): {
   const [kursor, setKursor] = useState(0)
   const [ditutupDi, setDitutupDi] = useState<number | null>(null)
   const [semuaPerintah, setSemuaPerintah] = useState<PerintahClaude[] | null>(null)
+  const [subagent, setSubagent] = useState<SubagentClaude[] | null>(null)
+  const [chats, setChats] = useState<ChatRujukan[] | null>(null)
   const [berkas, setBerkas] = useState<{ kueri: string; daftar: string[] } | null>(null)
   const [pilihMentah, setPilih] = useState(0)
 
   const pemicu = useMemo(() => bacaPemicu(teks, kursor), [teks, kursor])
-  const terbuka = pemicu !== null && pemicu.awal !== ditutupDi && (pemicu.jenis === '@' || claude)
-  const jenis = terbuka ? pemicu.jenis : null
-  const kueri = terbuka ? pemicu.kueri : ''
-
-  useEffect(() => setSemuaPerintah(null), [nodeId])
+  // `/` dan `$` hanya dikenal Claude CLI; `@` (berkas) dan `#` (rujukan chat) jalan di semua provider (T-106, T-130).
+  const boleh =
+    pemicu !== null &&
+    (pemicu.jenis === '@' ||
+      pemicu.jenis === '#' ||
+      ((pemicu.jenis === '/' || pemicu.jenis === '$') && claude))
+  const terbuka = boleh && pemicu !== null && pemicu.awal !== ditutupDi
+  const jenis = terbuka && pemicu !== null ? pemicu.jenis : null
+  const kueri = terbuka && pemicu !== null ? pemicu.kueri : ''
 
   useEffect(() => {
-    if (jenis !== '/' || semuaPerintah !== null) return
+    setSemuaPerintah(null)
+    setSubagent(null)
+    setChats(null)
+    setBerkas(null)
+  }, [nodeId])
+
+  // Perintah, skill, dan plugin datang dari satu balasan CLI yang sama; `@` juga butuh daftarnya.
+  const butuhPerintah = jenis === '/' || jenis === '$' || (jenis === '@' && claude)
+  useEffect(() => {
+    if (!butuhPerintah || semuaPerintah !== null) return
     let batal = false
     void window.fungu.pemicu
       .perintah(nodeId)
@@ -60,7 +81,31 @@ export function usePemicu({ nodeId, teks, setTeks, kotak, claude }: Opsi): {
     return () => {
       batal = true
     }
-  }, [jenis, nodeId, semuaPerintah])
+  }, [butuhPerintah, nodeId, semuaPerintah])
+
+  useEffect(() => {
+    if (jenis !== '@' || !claude) return
+    let batal = false
+    void window.fungu.pemicu
+      .subagent(nodeId)
+      .then((d) => !batal && setSubagent(d))
+      .catch(() => !batal && setSubagent([]))
+    return () => {
+      batal = true
+    }
+  }, [jenis, nodeId, claude])
+
+  useEffect(() => {
+    if (jenis !== '#') return
+    let batal = false
+    void window.fungu.pemicu
+      .chat(nodeId)
+      .then((d) => !batal && setChats(d))
+      .catch(() => !batal && setChats([]))
+    return () => {
+      batal = true
+    }
+  }, [jenis, nodeId])
 
   useEffect(() => {
     if (jenis !== '@') return
@@ -77,30 +122,49 @@ export function usePemicu({ nodeId, teks, setTeks, kotak, claude }: Opsi): {
   // Mengetik lagi di kata yang sama mengembalikan pilihan ke baris pertama.
   useEffect(() => setPilih(0), [jenis, kueri])
 
-  const perintah = useMemo(
-    () => (jenis === '/' ? saringPerintah(semuaPerintah ?? [], kueri) : []),
-    [jenis, semuaPerintah, kueri]
-  )
   const daftarBerkas = jenis === '@' && berkas !== null ? berkas.daftar : []
-  const jumlah = jenis === '/' ? perintah.length : daftarBerkas.length
+  const entri = useMemo((): EntriMenu[] => {
+    if (jenis === '/') return entriPerintah(semuaPerintah ?? [], kueri)
+    if (jenis === '$') return entriSkill(semuaPerintah ?? [], kueri)
+    if (jenis === '#') return entriChat(chats ?? [], kueri)
+    if (jenis === '@')
+      return susunMention(
+        {
+          berkas: daftarBerkas,
+          subagent: subagent ?? [],
+          plugin: (semuaPerintah ?? []).filter((p) => p.grup === 'plugin'),
+          claude
+        },
+        kueri
+      )
+    return []
+  }, [jenis, semuaPerintah, chats, kueri, daftarBerkas, subagent, claude])
+
+  const jumlah = entri.length
   const pilih = Math.min(pilihMentah, Math.max(jumlah - 1, 0))
 
+  const memuat =
+    jenis === '#'
+      ? chats === null
+      : jenis === '@'
+        ? berkas === null || (claude && subagent === null)
+        : semuaPerintah === null
+
+  const catatan =
+    kueri !== ''
+      ? null
+      : jenis === '#'
+        ? 'Belum ada chat lain yang bisa dirujuk.'
+        : jenis === '@'
+          ? 'Chat ini belum punya folder kerja, atau foldernya kosong.'
+          : jenis === '/'
+            ? 'Claude CLI belum menjawab daftar perintah.'
+            : jenis === '$'
+              ? 'Claude CLI belum menjawab daftar skill.'
+              : null
+
   const keadaan: KeadaanPemicu | null =
-    terbuka && pemicu !== null
-      ? {
-          pemicu,
-          perintah,
-          berkas: daftarBerkas,
-          memuat: jenis === '/' ? semuaPerintah === null : berkas === null,
-          catatan:
-            jenis === '@' && kueri === ''
-              ? 'Chat ini belum punya folder kerja, atau foldernya kosong.'
-              : jenis === '/' && kueri === ''
-                ? 'Claude CLI belum menjawab daftar perintah.'
-                : null,
-          pilih
-        }
-      : null
+    terbuka && pemicu !== null ? { pemicu, entri, memuat, catatan, pilih } : null
 
   const ikutiKursor = useCallback((): void => {
     setKursor(kotak.current?.selectionStart ?? 0)
@@ -122,14 +186,9 @@ export function usePemicu({ nodeId, teks, setTeks, kotak, claude }: Opsi): {
   const masukkan = useCallback(
     (i: number): void => {
       if (keadaan === null) return
-      const nama = keadaan.pemicu.jenis === '/' ? keadaan.perintah[i]?.nama : keadaan.berkas[i]
-      if (nama === undefined) return
-      const hasil = sisipkanPilihan(
-        teks,
-        keadaan.pemicu,
-        kotak.current?.selectionStart ?? kursor,
-        keadaan.pemicu.jenis === '@' ? sebutBerkas(nama) : nama
-      )
+      const isi = keadaan.entri[i]?.sisip
+      if (isi === undefined) return
+      const hasil = sisipkanKata(teks, keadaan.pemicu, kotak.current?.selectionStart ?? kursor, isi)
       setTeks(hasil.teks)
       setKursor(hasil.kursor)
       requestAnimationFrame(() => {

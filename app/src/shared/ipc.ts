@@ -1,4 +1,5 @@
 import type {
+  ChatRujukan,
   EventBaru,
   EventChat,
   HalamanDaftarChat,
@@ -26,6 +27,7 @@ import type {
   Sesi,
   SesiUbah,
   StatusChat,
+  SubagentClaude,
   SumberTerakhir
 } from './tipe'
 import type { HasilLoginClaude } from './login-claude'
@@ -92,6 +94,10 @@ export const KANAL = {
   pemicuPerintah: 'pemicu:perintah',
   /** renderer → main: cari berkas di folder kerja chat untuk menu `@` (T-106). */
   pemicuBerkas: 'pemicu:berkas',
+  /** renderer → main: chat lain yang bisa dirujuk dari menu `#` (T-130). */
+  pemicuChat: 'pemicu:chat',
+  /** renderer → main: subagent yang dikenal Claude CLI di folder kerja chat, untuk menu `@` (T-130). */
+  pemicuSubagent: 'pemicu:subagent',
   /** renderer → main: jalankan `claude auth login` resmi; selesai saat login tuntas/gagal/batal (T-108). */
   loginClaudeMulai: 'login-claude:mulai',
   /** renderer → main: batalkan login yang sedang menunggu. */
@@ -190,6 +196,10 @@ export interface ApiFungu {
     perintah(nodeId: number): Promise<PerintahClaude[]>
     /** Jalur berkas (relatif, tanda `/`) di folder kerja chat yang cocok dengan `kueri`. */
     berkas(nodeId: number, kueri: string): Promise<string[]>
+    /** Chat lain (belum diarsip, tanpa chat ini sendiri) untuk menu `#`; max 300, terbaru dulu. */
+    chat(nodeId: number): Promise<ChatRujukan[]>
+    /** Subagent yang dikenal Claude CLI di folder kerja chat; kosong bila CLI tidak menjawab. */
+    subagent(nodeId: number): Promise<SubagentClaude[]>
   }
   provider: {
     daftar(): Promise<ProviderTampil[]>

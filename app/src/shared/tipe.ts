@@ -212,6 +212,23 @@ export interface PerintahClaude {
   asal: string
 }
 
+/** Satu subagent yang dikenal Claude CLI di folder kerja chat, untuk grup Subagent di menu `@` (T-130). */
+export interface SubagentClaude {
+  nama: string
+  deskripsi: string
+  /** Nilai `model` dari CLI (`inherit`, `sonnet`, …); kosong bila CLI tidak menyebut. */
+  model: string
+}
+
+/** Satu chat lain untuk menu `#`: rujukan judul + id, isi percakapannya tidak ikut (T-130). */
+export interface ChatRujukan {
+  id: number
+  nama: string
+  /** Jalur nama grup di atasnya, dipisah " › "; kosong bila chat ada di akar. */
+  grup: string
+  status: StatusChat
+}
+
 /** Hasil tombol "Tes" pada provider custom lewat Claude CLI (T-076, K-31). */
 export interface HasilUjiProvider {
   /** `siap` = alat diteruskan, `alat_dibuang` = gateway membuang `tools`, `gagal` = CLI bermasalah. */

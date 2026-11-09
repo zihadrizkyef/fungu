@@ -1,9 +1,16 @@
-/** Uji pengurai daftar perintah dari balasan `initialize` CLI (T-106). */
+/** Uji pengurai daftar perintah dari balasan `initialize` CLI (T-106) dan subagent-nya (T-130). */
 import { describe, expect, it } from 'vitest'
-import { uraiBarisPerintah } from '../../../src/main/agent/claude/daftar-perintah'
+import {
+  uraiBarisPemicu,
+  uraiBarisPerintah,
+  uraiBarisSubagent
+} from '../../../src/main/agent/claude/daftar-perintah'
 
 const balasan = (commands: unknown): string =>
   JSON.stringify({ type: 'control_response', response: { response: { commands } } })
+
+const balasanIsi = (isi: Record<string, unknown>): string =>
+  JSON.stringify({ type: 'control_response', response: { response: isi } })
 
 describe('uraiBarisPerintah', () => {
   it('mengelompokkan: bawaan → perintah, ada titik dua → plugin, sisanya skill', () => {
@@ -55,5 +62,50 @@ describe('uraiBarisPerintah', () => {
     expect(
       uraiBarisPerintah(JSON.stringify({ type: 'control_response', response: { response: {} } }))
     ).toBeNull()
+  })
+})
+
+describe('uraiBarisSubagent', () => {
+  it('membaca name, description, dan model dari `agents`', () => {
+    expect(
+      uraiBarisSubagent(
+        balasanIsi({
+          agents: [
+            { name: 'code-reviewer', description: 'Tinjau diff', model: 'inherit' },
+            { name: 'test-runner', description: 'Jalankan tes' }
+          ]
+        })
+      )
+    ).toEqual([
+      { nama: 'code-reviewer', deskripsi: 'Tinjau diff', model: 'inherit' },
+      { nama: 'test-runner', deskripsi: 'Jalankan tes', model: '' }
+    ])
+  })
+
+  it('nama ganda hanya sekali; tanpa `agents` atau baris lain: null', () => {
+    expect(uraiBarisSubagent(balasanIsi({ agents: [{ name: 'a' }, { name: 'a' }] }))).toHaveLength(
+      1
+    )
+    expect(uraiBarisSubagent(balasanIsi({ commands: [] }))).toBeNull()
+    expect(uraiBarisSubagent('bukan json')).toBeNull()
+  })
+})
+
+describe('uraiBarisPemicu', () => {
+  it('membaca perintah dan subagent dari balasan yang sama', () => {
+    const hasil = uraiBarisPemicu(
+      balasanIsi({
+        commands: [{ name: 'claude-design', description: 'Mockup' }],
+        agents: [{ name: 'Explore', description: 'Cari kode' }]
+      })
+    )
+    expect(hasil?.perintah?.map((p) => p.grup)).toEqual(['skill'])
+    expect(hasil?.subagent?.map((a) => a.nama)).toEqual(['Explore'])
+  })
+
+  it('hanya salah satu ada tetap dibaca; tanpa keduanya: null', () => {
+    expect(uraiBarisPemicu(balasanIsi({ agents: [{ name: 'Plan' }] }))?.perintah).toBeNull()
+    expect(uraiBarisPemicu(balasanIsi({ commands: [{ name: 'x' }] }))?.subagent).toBeNull()
+    expect(uraiBarisPemicu(balasanIsi({}))).toBeNull()
   })
 })

@@ -1571,8 +1571,7 @@ export function PanelChat({
             <MenuPemicu
               jenis={pemicu.keadaan.pemicu.jenis}
               kueri={pemicu.keadaan.pemicu.kueri}
-              perintah={pemicu.keadaan.perintah}
-              berkas={pemicu.keadaan.berkas}
+              entri={pemicu.keadaan.entri}
               memuat={pemicu.keadaan.memuat}
               catatan={pemicu.keadaan.catatan}
               pilih={pemicu.keadaan.pilih}

@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-zcode-komposer-t130
+**Task:** T-130 (done)
+**Yang dikerjakan:** GAP-FITUR A27 (`#` sisip chat lain, `$` skill) dan A28 (mention bergrup Berkas · Subagent · Plugin), mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
+- `app/src/renderer/chat/pemicu.ts`: `JenisPemicu` jadi `'/' | '@' | '#' | '$'`; `bacaPemicu` mengenali `#`/`$` di awal kata dan **tidak** memicu bila langsung diikuti angka (`#1`, `$5`); `sisipkanKata` (mengganti kata pemicu dengan teks apa pun) jadi dasar `sisipkanPilihan`; `saringSkill`, `saringSubagent`, `saringChat`, `teksRujukanChat` (`rujukan chat “Nama” (#12)`), `entriPerintah`/`entriSkill`/`entriChat`/`susunMention` (semua menghasilkan `EntriMenu` bergrup), `LABEL_STATUS`, `cuplik`.
+- `app/src/renderer/chat/usePemicu.ts`: satu jalur data per jenis (`perintah` untuk `/` `$` dan `@`-plugin, `subagent`, `chat`, `berkas`), `keadaan.entri` menggantikan `perintah`/`berkas`; `masukkan` memakai `entri[i].sisip`.
+- `app/src/renderer/chat/MenuPemicu.tsx`: satu daftar generik bergrup, judul per jenis (Perintah, Skill, Chat lain, Sisipkan); `app/src/renderer/chat/PanelChat.tsx` hanya meneruskan `entri`.
+- `app/src/main/db/node-repo.ts`: `daftarChatRujukan(kecualiId, batas)` (CTE jalur grup, chat tidak diarsip, tanpa chat ini, status dari `sesi`). `app/src/main/ipc/pemicu.ts`: kanal `pemicu:chat` dan `pemicu:subagent`. `app/src/shared/{tipe,ipc}.ts` + `app/src/preload/index.ts`: tipe `ChatRujukan`/`SubagentClaude` dan dua kanal baru.
+- `app/src/main/agent/claude/daftar-perintah.ts`: `uraiBarisSubagent` dari `agents`, `uraiBarisPemicu` (perintah + subagent sekali baca), cache bersama supaya `/`, `$`, dan `@` tidak menjalankan CLI berkali-kali.
+- `design/acuan/Fungu Komposer Gap.html`: keterangan A27/A28 diperbarui (bentuk sisipan, isi rujukan, batasan CLI), chip `#`/`$` di kotak tulis dibuang, pertanyaan A27 di bagian "Perlu keputusan" ditandai sudah diputuskan.
+- Test: `app/tests/chat/pemicu-ujung.test.ts` (18), `app/tests/db/chat-rujukan.test.ts` (3), `tests/agent/claude/daftar-perintah.test.ts` +4. Total 886 lulus, 6 dilewati; typecheck/lint/build bersih.
+**Keputusan baru:** K-64.
+**Belum selesai / lanjut dari:** tidak ada yang tertinggal dari lingkup task. Yang sengaja tidak dikerjakan: tombol `#`/`$` di kotak tulis (K-57); ringkasan isi chat lain di rujukan (user memilih judul + id saja); menyaring plugin atau subagent untuk provider non-Claude (datanya memang tidak ada).
+**Catatan untuk sesi berikutnya:** uji jendela Electron nyata jalan (build produksi, `--user-data-dir` sementara, CDP). `#`: 2 chat contoh → kepala grup `Pribadi`/`Kerjaan Kantor`, status `Nunggu`, Enter/↓+Enter memilih chat kedua, teks jadi `rujukan chat “Rapikan kartu chat” (#4) `, Esc menutup menu tanpa menghentikan agent, `prioritas #1 dan harga $5` tidak memicu menu. `$`: 30 skill asli dari `claude` 2.1.318 (`claude-design`, `create-icon`, `graphify`, …), pilih → `… lalu /claude-design `. `@`: 18 hasil bergrup (berkas dari worktree + subagent `claude`/`Explore`/`general-purpose`/… + plugin `engineering:*`), ketik `@engineering` → 8 plugin, pilih → `/engineering:architecture `. Temuan uji: daftar berkas di repo yang punya `.claude/worktrees` memenuhi menu, jadi tanpa ketikan berkas dibatasi 4 baris; deskripsi subagent dari CLI panjang, dipotong 120 karakter. **Batas yang perlu diingat:** `/nama` hanya dijalankan CLI kalau ia seluruh isi pesan (dibuktikan: `claude -p "/context"` menjalankan, `tolong /context` tidak) — di tengah kalimat skill/plugin hanya jadi teks yang menyebut namanya. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
+
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t129
 **Task:** T-129 (done)
 **Yang dikerjakan:** GAP-FITUR A23 (pratinjau lampiran PDF/video/teks), A24 (teks tempelan), A29 (kutip potongan percakapan), mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.

@@ -94,7 +94,9 @@ const api: ApiFungu = {
 
   pemicu: {
     perintah: (nodeId) => ipcRenderer.invoke(KANAL.pemicuPerintah, nodeId),
-    berkas: (nodeId, kueri) => ipcRenderer.invoke(KANAL.pemicuBerkas, nodeId, kueri)
+    berkas: (nodeId, kueri) => ipcRenderer.invoke(KANAL.pemicuBerkas, nodeId, kueri),
+    chat: (nodeId) => ipcRenderer.invoke(KANAL.pemicuChat, nodeId),
+    subagent: (nodeId) => ipcRenderer.invoke(KANAL.pemicuSubagent, nodeId)
   },
 
   provider: {

@@ -1,6 +1,7 @@
 import { CHAT_PER_HALAMAN, HARI_ARSIP_OTOMATIS } from '@shared/konstanta'
 import type {
   BarisDaftarChat,
+  ChatRujukan,
   HalamanDaftarChat,
   Node,
   NodeBaru,
@@ -227,6 +228,38 @@ export function pulihkanDariArsip(id: number): Node {
 
 export function hapusNode(id: number): void {
   jalankan('DELETE FROM node WHERE id = ?', id)
+}
+
+/** Batas chat yang dikirim ke menu `#`; sisanya disaring user lewat ketikan. */
+export const BATAS_CHAT_RUJUKAN = 300
+
+/**
+ * Chat lain yang bisa dirujuk dari menu `#` komposer (T-130): nama, jalur grup, dan status.
+ * Chat yang diarsip dan chat itu sendiri tidak ikut. Isi percakapan tidak dibaca di sini — menu
+ * hanya butuh judul dan id.
+ */
+export function daftarChatRujukan(kecualiId: number, batas = BATAS_CHAT_RUJUKAN): ChatRujukan[] {
+  return barisBanyak<ChatRujukan>(
+    `WITH RECURSIVE turun(id, jenis, nama, jalur) AS (
+       SELECT id, jenis, nama, '' FROM node WHERE parent_id IS NULL
+       UNION ALL
+       SELECT n.id, n.jenis, n.nama,
+              CASE WHEN turun.jalur = '' THEN turun.nama
+                   ELSE turun.jalur || ' › ' || turun.nama END
+       FROM node n JOIN turun ON n.parent_id = turun.id
+       WHERE turun.jenis = 'grup'
+     )
+     SELECT n.id AS id, n.nama AS nama, t.jalur AS grup,
+            COALESCE(s.status, 'nunggu') AS status
+     FROM node n
+     JOIN turun t ON t.id = n.id
+     LEFT JOIN sesi s ON s.node_id = n.id
+     WHERE n.jenis = 'chat' AND n.diarsip IS NULL AND n.id <> ?
+     ORDER BY COALESCE(s.aktif_terakhir, '') DESC, n.id DESC
+     LIMIT ?`,
+    kecualiId,
+    batas
+  )
 }
 
 /** Folder kerja efektif: milik node sendiri atau warisan induk terdekat (view `node_folder`). */

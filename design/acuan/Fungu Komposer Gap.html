@@ -885,7 +885,7 @@ mark { background: none; color: var(--accent); font-weight: 800; }
   <div class="kepala-spec">
     <div class="baris1"><span class="kode">A27</span><h3>Menu <span class="mono">#</span> · sisip chat lain</h3>
       <button class="coba" type="button" data-coba="menu27" hidden>Buka menu</button></div>
-    <p class="cat">Mengetik <kbd>#</kbd> membuka daftar chat lain beserta grupnya. Pilih satu, nama chat-nya masuk pesan sebagai konteks percakapan ini. Bentuk menu sama dengan <kbd>/</kbd> dan <kbd>@</kbd> yang sudah ada.</p>
+    <p class="cat">Mengetik <kbd>#</kbd> membuka daftar chat lain beserta grupnya. Pilih satu, rujukannya masuk pesan sebagai konteks percakapan ini: judul + id saja, mis. <span class="mono">rujukan chat “Perbaiki login” (#12)</span>. Isi percakapan chat itu tidak ikut terbaca. Bentuk menu sama dengan <kbd>/</kbd> dan <kbd>@</kbd> yang sudah ada, tanpa tombol tambahan di kotak tulis (K-57).</p>
   </div>
   <div class="panggung" style="--h:404px">
     <div class="wadah-komposer">
@@ -907,8 +907,6 @@ mark { background: none; color: var(--accent); font-weight: 800; }
         <textarea rows="1">#</textarea>
         <div class="bawah">
           <div class="chips">
-            <button class="chip" type="button" title="Sisip chat lain">#</button>
-            <button class="chip" type="button" title="Sisip skill">$</button>
             <span class="chip">Claude <span class="panah">▾</span></span>
             <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
             <span class="chip">High <span class="panah">▾</span></span>
@@ -925,7 +923,7 @@ mark { background: none; color: var(--accent); font-weight: 800; }
   <div class="kepala-spec">
     <div class="baris1"><span class="kode">A28</span><h3>Menu <span class="mono">$</span> · skill saja</h3>
       <button class="coba" type="button" data-coba="menu28" hidden>Buka menu</button></div>
-    <p class="cat"><kbd>/</kbd> memuat semua perintah dan plugin. <kbd>$</kbd> menyaring khusus skill, jadi daftarnya lebih pendek saat kamu cuma mencari keahlian.</p>
+    <p class="cat"><kbd>/</kbd> memuat semua perintah dan plugin. <kbd>$</kbd> menyaring khusus skill, jadi daftarnya lebih pendek saat kamu cuma mencari keahlian. Yang disisipkan bentuk yang dikenal CLI: <span class="mono">/nama-skill</span>.</p>
   </div>
   <div class="panggung" style="--h:340px">
     <div class="wadah-komposer">
@@ -944,8 +942,6 @@ mark { background: none; color: var(--accent); font-weight: 800; }
         <textarea rows="1">Bikin mockup dulu untuk panel kanan, lalu $</textarea>
         <div class="bawah">
           <div class="chips">
-            <button class="chip" type="button" title="Sisip chat lain">#</button>
-            <button class="chip" type="button" title="Sisip skill">$</button>
             <span class="chip">Claude <span class="panah">▾</span></span>
             <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
             <span class="chip">High <span class="panah">▾</span></span>
@@ -962,7 +958,7 @@ mark { background: none; color: var(--accent); font-weight: 800; }
   <div class="kepala-spec">
     <div class="baris1"><span class="kode">A28</span><h3>Mention dengan grup Subagent &amp; Plugin</h3>
       <button class="coba" type="button" data-coba="menu28b" hidden>Buka menu</button></div>
-    <p class="cat">Menu <kbd>@</kbd> tetap satu pintu, tapi isinya dipecah per jenis: berkas, subagent, dan plugin. Tidak perlu hafal awalan <span class="mono">/plugin:nama</span> lagi.</p>
+    <p class="cat">Menu <kbd>@</kbd> tetap satu pintu, tapi isinya dipecah per jenis: berkas, subagent, dan plugin. Tidak perlu hafal awalan <span class="mono">/plugin:nama</span> lagi. Subagent dan plugin hanya muncul untuk chat lewat Claude CLI, karena datanya dari CLI itu.</p>
   </div>
   <div class="panggung" style="--h:404px">
     <div class="wadah-komposer">
@@ -984,8 +980,6 @@ mark { background: none; color: var(--accent); font-weight: 800; }
         <textarea rows="1">Minta @code-reviewer lihat dulu, lalu @PanelChat</textarea>
         <div class="bawah">
           <div class="chips">
-            <button class="chip" type="button" title="Sisip chat lain">#</button>
-            <button class="chip" type="button" title="Sisip skill">$</button>
             <span class="chip">Claude <span class="panah">▾</span></span>
             <span class="chip">Sonnet 5.5 <span class="panah">▾</span></span>
             <span class="chip">High <span class="panah">▾</span></span>
@@ -1160,7 +1154,7 @@ mark { background: none; color: var(--accent); font-weight: 800; }
     <li><b>A03 fokus</b> — tetap fokus otomatis saat chat dibuka dari notifikasi atau Ctrl K, atau tidak?</li>
     <li><b>A16 mode bawaan</b> — berlaku per chat atau global? Usulan: global, disimpan di pengaturan.</li>
     <li><b>A24 ambang teks tempelan</b> — 1.200 karakter atau 30 baris, mana yang dicek lebih dulu? Apakah nama chip bisa diubah?</li>
-    <li><b>A27 sisip chat lain</b> — yang dikirim cuma judul chat, atau ringkasan isinya juga? Ini menyangkut isi percakapan lain ikut terbaca agent.</li>
+    <li><b>A27 sisip chat lain</b> — <em>diputuskan:</em> yang dikirim cuma judul + id chat (<span class="mono">rujukan chat “Nama” (#12)</span>). Isi percakapan chat lain tidak ikut terbaca agent (K-64).</li>
     <li><b>A44 pengaman konteks</b> — mulai tanya di 80% atau 85%? “Tetap ganti” boleh selalu, atau diblokir total di atas 95%?</li>
     <li><b>A45 indikator</b> — persen saja, atau tampilkan juga sisa token di chip saat sempit (&lt; 10%)?</li>
   </ol>

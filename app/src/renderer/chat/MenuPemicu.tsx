@@ -1,13 +1,11 @@
 import { useEffect, useRef } from 'react'
 import type { JSX } from 'react'
-import type { PerintahClaude } from '@shared/tipe'
-import { LABEL_GRUP, pecahJalur, sorotKueri, type JenisPemicu } from './pemicu'
+import { sorotKueri, type EntriMenu, type JenisPemicu } from './pemicu'
 
 interface Props {
   jenis: JenisPemicu
   kueri: string
-  perintah: PerintahClaude[]
-  berkas: string[]
+  entri: EntriMenu[]
   /** Daftar sedang diminta ke main (belum ada jawaban pertama). */
   memuat: boolean
   /** Alasan menu kosong yang bukan "tidak cocok", mis. chat belum punya folder kerja. */
@@ -15,6 +13,14 @@ interface Props {
   pilih: number
   onPilih: (i: number) => void
   onSorot: (i: number) => void
+}
+
+/** Judul tiap menu; `#` dan `$` punya daftar sendiri, `@` sekarang satu pintu tiga grup (A28). */
+const JUDUL: Record<JenisPemicu, string> = {
+  '/': 'Perintah, skill, plugin',
+  $: 'Skill',
+  '#': 'Chat lain',
+  '@': 'Sisipkan'
 }
 
 function Sorot({ teks, kueri }: { teks: string; kueri: string }): JSX.Element {
@@ -28,19 +34,21 @@ function Sorot({ teks, kueri }: { teks: string; kueri: string }): JSX.Element {
   )
 }
 
-/** Menu mengambang di atas kotak tulis untuk `/` (perintah, skill, plugin) dan `@` (berkas). */
+/**
+ * Menu mengambang di atas kotak tulis: `/` perintah/skill/plugin, `$` skill, `@` berkas + subagent +
+ * plugin, `#` chat lain. Semua memakai satu daftar bergrup (`EntriMenu`).
+ */
 export function MenuPemicu({
   jenis,
   kueri,
-  perintah,
-  berkas,
+  entri,
   memuat,
   catatan,
   pilih,
   onPilih,
   onSorot
 }: Props): JSX.Element {
-  const jumlah = jenis === '/' ? perintah.length : berkas.length
+  const jumlah = entri.length
   const terpilih = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
     terpilih.current?.scrollIntoView({ block: 'nearest' })
@@ -48,11 +56,16 @@ export function MenuPemicu({
 
   let grupAktif = ''
   return (
-    <div className="chat-pemicu" role="listbox" aria-label={jenis === '/' ? 'Perintah' : 'Berkas'}>
+    <div className="chat-pemicu" role="listbox" aria-label={JUDUL[jenis]}>
       <div className="chat-pemicu-judul">
-        <span>{jenis === '/' ? 'Perintah, skill, plugin' : 'Berkas di folder kerja'}</span>
+        <span>{JUDUL[jenis]}</span>
         <span className="chat-pemicu-sp" />
-        {jumlah > 0 && <span>{jumlah} hasil</span>}
+        {jumlah > 0 && (
+          <span>
+            {jumlah} hasil
+            {jenis === '#' ? ' · sisip sebagai rujukan' : ''}
+          </span>
+        )}
       </div>
       <div className="chat-pemicu-daftar">
         {jumlah === 0 && (
@@ -65,58 +78,33 @@ export function MenuPemicu({
                   : `Tidak ada yang cocok dengan “${kueri}”.`))}
           </div>
         )}
-        {jenis === '/' &&
-          perintah.map((p, i) => {
-            const kepala = p.grup !== grupAktif
-            grupAktif = p.grup
-            return (
-              <div key={p.nama}>
-                {kepala && <div className="chat-pemicu-grup">{LABEL_GRUP[p.grup]}</div>}
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={i === pilih}
-                  ref={i === pilih ? terpilih : undefined}
-                  className="chat-pemicu-butir"
-                  onMouseDown={(e) => {
-                    e.preventDefault()
-                    onPilih(i)
-                  }}
-                  onMouseMove={() => i !== pilih && onSorot(i)}
-                >
-                  <span className="chat-pemicu-nama">
-                    /<Sorot teks={p.nama} kueri={kueri} />
-                  </span>
-                  <span className="chat-pemicu-ket">{p.deskripsi}</span>
-                  {p.asal !== '' && <span className="chat-pemicu-asal">{p.asal}</span>}
-                </button>
-              </div>
-            )
-          })}
-        {jenis === '@' &&
-          berkas.map((jalur, i) => {
-            const { nama, folder } = pecahJalur(jalur)
-            return (
+        {entri.map((e, i) => {
+          const kepala = e.grup !== '' && e.grup !== grupAktif
+          if (e.grup !== '') grupAktif = e.grup
+          return (
+            <div key={`${e.grup}/${e.nama}`}>
+              {kepala && <div className="chat-pemicu-grup">{e.grup}</div>}
               <button
-                key={jalur}
                 type="button"
                 role="option"
                 aria-selected={i === pilih}
                 ref={i === pilih ? terpilih : undefined}
                 className="chat-pemicu-butir"
-                onMouseDown={(e) => {
-                  e.preventDefault()
+                onMouseDown={(ev) => {
+                  ev.preventDefault()
                   onPilih(i)
                 }}
                 onMouseMove={() => i !== pilih && onSorot(i)}
               >
                 <span className="chat-pemicu-nama">
-                  <Sorot teks={nama} kueri={kueri} />
+                  <Sorot teks={e.nama} kueri={kueri} />
                 </span>
-                <span className="chat-pemicu-jalur">{folder}</span>
+                {e.ket !== '' && <span className="chat-pemicu-ket">{e.ket}</span>}
+                {e.asal !== '' && <span className="chat-pemicu-asal">{e.asal}</span>}
               </button>
-            )
-          })}
+            </div>
+          )
+        })}
       </div>
       <div className="chat-pemicu-kaki">
         <span>↑ ↓ pilih</span>
