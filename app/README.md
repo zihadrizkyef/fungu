@@ -30,6 +30,7 @@ app/
 │   │   ├── log/              log diagnostik ke berkas harian di userData/logs (T-097), rahasia disamarkan
 │   │   ├── provider-berkas/  `providers.json`: config provider & model yang bisa diubah agent luar, disinkronkan ke DB (T-109)
 │   │   ├── rahasia/          simpanan kunci API (safeStorage/DPAPI, K-24)
+│   │   ├── tray/             ikon tray: buka jendela, ringkasan status, keluar (T-126); teks murni di `ringkas.ts`
 │   │   └── notif/            notifikasi Windows
 │   ├── preload/              jembatan aman (contextBridge). Hanya fungsi yang benar-benar dipakai UI
 │   ├── renderer/             UI React, tidak boleh akses Node/fs langsung

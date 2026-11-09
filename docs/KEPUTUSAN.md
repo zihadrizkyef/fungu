@@ -542,3 +542,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   - fitur CLI didaftar dengan label tampil penuh / cadangan / tidak didukung, lalu dikerjakan mulai dari yang paling sering dipakai.
 - **Ditolak:** fork ZCode (runtime agent sendiri, jadi gapnya pindah tempat saja) dan fork Hermes Agent (meminjam token langganan Claude Code, melanggar K-03). Terminal `claude` di node chat juga ditolak user, karena UI sendiri tetap jadi ciri Fungu.
 **Alasan:** user kewalahan mengejar perilaku CLI. Mengambil daftar pesan resmi dan memberi tampilan cadangan menghentikan perilaku "aneh" tanpa melanggar aturan langganan saat Fungu dibagikan ke orang lain.
+
+## K-60 · Tray = jalan pintas; tombol X tetap menutup Fungu, dengan pertanyaan sekali (T-126)
+
+**Berlaku.** · 2026-11-09
+- **Ikon tray selalu ada selama Fungu jalan** (menu Windows bawaan Electron): klik kiri membuka/memfokuskan jendela, klik kanan membuka menu **Buka Fungu · status ringkas · Keluar Fungu**.
+- **Tombol X tetap menutup Fungu** dan menghentikan agent seperti sebelumnya. User menolak opsi "X menyembunyikan ke tray", jadi tray bukan tempat pekerjaan berlanjut tanpa jendela.
+- **Sebelum keluar, Fungu bertanya sekali** kalau masih ada chat berstatus `jalan`: "N chat masih bekerja. Kalau keluar sekarang, pekerjaannya terhenti." dengan tombol **Keluar / Batal** (Batal jadi bawaan). Berlaku untuk X maupun menu tray, lewat `main/keluar.ts`.
+- **Tooltip tray mendahulukan yang mendesak:** `butuh kamu` → `ada kendala` → `chat jalan`; angkanya dari `sesi-repo.hitungStatusChat()` (chat yang diarsip tidak dihitung).
+**Alasan:** permintaan user adalah "tray kalau Fungu bisa jalan di background", tapi ia memilih X tetap menutup aplikasi. Yang tetap dibutuhkan: jalan pintas membuka jendela, status sekilas, dan perlindungan agar kerja agent tidak terhenti karena kebiasaan menutup jendela.

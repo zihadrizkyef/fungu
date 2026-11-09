@@ -15,8 +15,12 @@ import { keadaanAwal, jalurKeadaanJendela, pasangSimpanKeadaan } from './jendela
 import { pasangNotifikasi } from './notif'
 import { mulaiPantauBerkasProvider } from './provider-berkas/pantau'
 import { buatProvider, daftarTampil, hapusProvider, ubahProvider } from './ipc/provider'
+import { sedangKeluarSekarang, mintaKeluar, ringkasSekarang } from './keluar'
+import { padaStatusBerubah } from './agent/perubahan-status'
+import { pasangTray, type PengendaliTray } from './tray'
 
 let jendelaUtama: BrowserWindow | null = null
+let pengendaliTray: PengendaliTray | null = null
 
 // Ikon jendela/taskbar: di build terpasang ada di resources/, di mode dev ada di app/build/.
 function lokasiIkon(): string {
@@ -66,6 +70,14 @@ function buatJendela(): void {
     return { action: 'deny' }
   })
 
+  // Tombol X tetap menutup Fungu, tapi tidak boleh menghentikan chat tanpa tanya (T-126).
+  jendelaUtama.on('close', (e) => {
+    if (sedangKeluarSekarang()) return
+    if (ringkasSekarang().jalan === 0) return
+    e.preventDefault()
+    void mintaKeluar(jendelaUtama)
+  })
+
   jendelaUtama.on('closed', () => {
     jendelaUtama = null
   })
@@ -78,14 +90,23 @@ function buatJendela(): void {
   }
 }
 
+/** Buka jendela utama dari tray atau saat Fungu dibuka dua kali (T-126). */
+function tampilkanJendela(): void {
+  if (!jendelaUtama || jendelaUtama.isDestroyed()) {
+    buatJendela()
+    return
+  }
+  if (jendelaUtama.isMinimized()) jendelaUtama.restore()
+  jendelaUtama.show()
+  jendelaUtama.focus()
+}
+
 // Satu instance saja: membuka aplikasi dua kali akan memfokuskan jendela yang ada.
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    if (!jendelaUtama) return
-    if (jendelaUtama.isMinimized()) jendelaUtama.restore()
-    jendelaUtama.focus()
+    tampilkanJendela()
   })
 
   // Log ke berkas dipasang paling awal supaya galat saat start pun tercatat (T-097).
@@ -118,6 +139,15 @@ if (!app.requestSingleInstanceLock()) {
     })
     buatJendela()
 
+    // Tray: jalan pintas buka jendela, ringkasan status, dan keluar (T-126).
+    pengendaliTray = pasangTray({
+      bukaJendela: tampilkanJendela,
+      ringkas: ringkasSekarang,
+      padaKeluar: () => void mintaKeluar(jendelaUtama)
+    })
+    // Angka di tray ikut berubah begitu status chat berubah (jalan / butuh kamu / kendala).
+    padaStatusBerubah(() => pengendaliTray?.segarkan())
+
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) buatJendela()
     })
@@ -130,6 +160,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on('will-quit', () => {
     // Hentikan semua agent yang masih hidup supaya tidak ada proses yang tertinggal.
     void pengelolaSesi.hentikanSemua()
+    pengendaliTray?.lepas()
+    pengendaliTray = null
     tutupDb()
   })
 }

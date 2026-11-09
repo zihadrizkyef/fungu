@@ -15,6 +15,13 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-claude-tray
+**Task:** T-126 (done)
+**Yang dikerjakan:** tray untuk Fungu, gap H18 di `docs/GAP-FITUR.md`. Mockup `design/acuan/Fungu Tray.html` menawarkan dua perilaku tombol X; user memilih **B** (X tetap menutup Fungu) plus "tanya sekali" saat keluar. Kode: `app/src/main/tray/index.ts` (ikon tray, klik kiri buka jendela, menu Buka Fungu / status / Keluar Fungu), `tray/ringkas.ts` (teks murni: tooltip, baris status, pesan keluar), `app/src/main/keluar.ts` (satu jalur keluar untuk X dan menu tray, `close` ditahan lalu `dialog.showMessageBox`), `db/sesi-repo.hitungStatusChat()` (chat diarsip tidak dihitung), dan `index.ts` (pasang tray, segarkan saat status berubah, `second-instance` memakai `tampilkanJendela()`).
+**Keputusan baru:** K-60.
+**Belum selesai / lanjut dari:** tidak ada yang tertinggal di task ini. Belum ditelusuri: kenapa versi terpasang bisa meninggalkan proses tanpa jendela (kandidat bug, belum jadi task).
+**Catatan untuk sesi berikutnya:** uji nyata memakai salinan DB di folder data sementara (`--user-data-dir`) dengan satu chat ditandai `jalan`; dialog terverifikasi lewat `PrintWindow` dan penutupan lewat `BM_CLICK` pada tombol Keluar. Jebakan: chat contoh di DB asli semuanya `diarsip`, jadi `hitungStatusChat()` bernilai 0 dan dialog keluar tidak muncul — bukan bug. Tray memakai `resources/icon.ico` di build terpasang, jadi kalau ikon tray terlihat buram, tambahkan PNG 32 px ke `extraResources`.
+
 ## 2026-11-09 · S-2026-11-09-claude-shortcutnpm
 **Task:** T-125 (done)
 **Yang dikerjakan:** shortcut Desktop "Fungu (npm)" untuk membuka Fungu versi sumber tanpa jendela terminal. `scripts/jalankan-fungu.vbs` dipanggil `wscript.exe` dari shortcut, menjalankan `cmd /c cd app && npm run dev` dengan window style 0 dan menulis log ke `%TEMP%\fungu-npm-dev.log`; ada penjaga yang menampilkan pesan kalau `Fungu.exe` (versi terpasang) sedang jalan. Ikon shortcut memakai `app/build/icon.ico`.

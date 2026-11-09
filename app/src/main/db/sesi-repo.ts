@@ -53,6 +53,22 @@ export function ubahStatus(nodeId: number, status: StatusChat): Sesi {
   return ubahSesi(nodeId, { status, aktif_terakhir: new Date().toISOString() })
 }
 
+/**
+ * Jumlah chat per status yang belum diarsip (T-126): dipakai tray dan konfirmasi keluar.
+ * Chat yang diarsip tidak dihitung karena sudah tidak terlihat di kanvas.
+ */
+export function hitungStatusChat(): Partial<Record<StatusChat, number>> {
+  const baris = barisBanyak<{ status: StatusChat; jumlah: number }>(
+    `SELECT s.status AS status, COUNT(*) AS jumlah
+       FROM sesi s JOIN node n ON n.id = s.node_id
+      WHERE n.diarsip IS NULL
+      GROUP BY s.status`
+  )
+  const hasil: Partial<Record<StatusChat, number>> = {}
+  for (const b of baris) hasil[b.status] = b.jumlah
+  return hasil
+}
+
 /** Tambah biaya giliran ini ke total chat. */
 export function tambahBiaya(nodeId: number, usd: number): Sesi {
   jalankan(
