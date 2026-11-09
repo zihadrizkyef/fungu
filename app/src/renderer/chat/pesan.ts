@@ -9,6 +9,12 @@ import { catatanDariSistem, ringkasCompact } from './konteks'
 import { idEventDariItem, waktuEventKeMs } from './kutipan'
 import { durasiBerpikir } from './berpikir'
 import { bacaMasukan, ringkasKartu } from './kartu-alat'
+import {
+  kumpulanBaru,
+  langkahDariBlok,
+  tambahLangkah,
+  type LangkahSubagent
+} from './subagent'
 
 /** Satu baris pada tampilan diff. `' '` = konteks, `'-'` = dibuang, `'+'` = ditambah. */
 export interface BarisDiff {
@@ -47,6 +53,11 @@ export type ItemChat =
       /** Gambar yang dikembalikan tool (Read gambar, screenshot) sebagai `data:` URL (T-084). */
       gambar: string[]
       keadaan: 'jalan' | 'ok' | 'gagal'
+      /**
+       * Langkah kerja subagent di dalam tool ini (C18): hanya kartu `Task`/`Agent` yang
+       * punya, dirangkai dari event dengan `parent_tool_id` yang cocok.
+       */
+      sublangkah?: LangkahSubagent[]
     }
   | {
       jenis: 'diff'
@@ -508,6 +519,11 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
   const hasil: ItemChat[] = []
   /** id tool dari provider → posisi kartu tool di `hasil`. */
   const petaTool = new Map<string, number>()
+  /**
+   * Langkah subagent (C18): kunci = id tool_use `Task` di giliran utama. Event subagent
+   * tidak jadi balon mandiri — isinya dilipat ke kartu Task induknya di akhir penyusunan.
+   */
+  const petaSub = new Map<string, ReturnType<typeof kumpulanBaru>>()
 
   for (const e of events) {
     const items = uraiEvent(e)
@@ -517,6 +533,15 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
       mentah = adalahObjek(nilai) ? nilai : null
     } catch {
       mentah = null
+    }
+
+    // Event dari subagent (C18): jangan digambar sendiri, rangkai jadi langkah kartu induk.
+    if (e.parent_tool_id !== null && e.parent_tool_id !== '') {
+      if (mentah === null) continue
+      const kumpulan = petaSub.get(e.parent_tool_id) ?? kumpulanBaru()
+      tambahLangkah(kumpulan, langkahDariBlok(blokPesan(mentah), ringkasAlat))
+      petaSub.set(e.parent_tool_id, kumpulan)
+      continue
     }
 
     // Jawaban izin menandai kartu izin yang bersangkutan, bukan jadi balon baru.
@@ -588,6 +613,14 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
         urutan++
       }
     }
+  }
+  // Tempelkan langkah subagent (C18) ke kartu Task induknya, kalau kartunya termuat.
+  for (const [idInduk, kumpulan] of petaSub) {
+    if (kumpulan.langkah.length === 0) continue
+    const posisi = petaTool.get(idInduk)
+    if (posisi === undefined) continue
+    const kartu = hasil[posisi]
+    if (kartu && kartu.jenis === 'tool') hasil[posisi] = { ...kartu, sublangkah: kumpulan.langkah }
   }
   // Lama berpikir (B15): tempelkan durasi ke tiap balon thinking dari timestamp event-nya.
   return hasil.map((it) =>

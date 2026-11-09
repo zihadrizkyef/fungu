@@ -108,6 +108,12 @@ import {
 } from './komposer'
 import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
 import { teksProgres, todosTerakhir } from './todo'
+import {
+  jumlahJalanTugas,
+  labelDurasiTugas,
+  tugasDariItems,
+  teksChipTugas
+} from './subagent'
 import { galatTerakhir } from './banner-galat'
 import { BannerGalat } from './BannerGalat'
 import { ringkasanPerGiliran } from './checkpoint'
@@ -294,6 +300,8 @@ export function PanelChat({
   const [cariTeks, setCariTeks] = useState('')
   // Panel todo agent (T-138, C12): terbuka bawaan, bisa ditutup lewat chip atau tombol ✕.
   const [todoBuka, setTodoBuka] = useState(true)
+  // Panel subagent & tugas latar (T-139, C19/C20): tertutup bawaan, dibuka lewat chip.
+  const [tugasBuka, setTugasBuka] = useState(false)
   const [cariIdx, setCariIdx] = useState(0)
   const kotakCari = useRef<HTMLInputElement | null>(null)
   /** Titik rail peta giliran yang sedang di-hover, untuk pratinjau potongannya (B07). */
@@ -470,6 +478,14 @@ export function PanelChat({
     return peta
   }, [events])
 
+  /**
+   * Subagent & tugas latar (T-139, C19/C20): cermin kartu `Task` dan `Bash` latar di
+   * riwayat yang sudah dimuat. Panelnya hanya daftar — CLI tidak punya kanal hentikan
+   * per tugas, jadi tidak ada tombol stop per baris (hentikan agent tetap di bawah).
+   */
+  const tugas = useMemo(() => tugasDariItems(items, waktuPeta), [items, waktuPeta])
+  const jalanTugas = jumlahJalanTugas(tugas)
+
   /** Waktu pesan sumber satu item chat; `null` untuk balon yang masih bertumbuh. */
   const waktuItem = useCallback(
     (id: string): number | null => {
@@ -612,6 +628,7 @@ export function PanelChat({
     setDialogKonteks(null)
     setLampiran([])
     setSeretBerkas(false)
+    setTugasBuka(false)
     // Lampiran pratinjau, ganti nama, dan kutipan milik chat sebelumnya: jangan dibawa (A29).
     setPratinjauBerkas(null)
     setGantiNama(null)
@@ -1660,6 +1677,18 @@ export function PanelChat({
               📋 <span>{progresTodo}</span>
             </button>
           )}
+          {/* Chip subagent & tugas latar (T-139, C19/C20): hanya saat ada tugas di riwayat. */}
+          {tugas.length > 0 && (
+            <button
+              type="button"
+              className={`chat-chip-tugas${tugasBuka ? ' buka' : ''}`}
+              onClick={() => setTugasBuka(!tugasBuka)}
+              title="Subagent & tugas latar"
+            >
+              🤖 <span>{teksChipTugas(tugas)}</span>
+              {jalanTugas > 0 && <i className="titik" aria-hidden="true" />}
+            </button>
+          )}
           <button
             type="button"
             className={`chat-ib${cariBuka ? ' aktif' : ''}`}
@@ -1956,6 +1985,56 @@ export function PanelChat({
                   <span className="chat-todo-konten">{t.konten}</span>
                 </div>
               ))}
+            </div>
+          </aside>
+        )}
+        {/* Panel subagent & tugas latar (T-139, C19/C20): cermin kartu Task / Bash latar. */}
+        {tugas.length > 0 && (
+          <aside
+            className={`chat-tugas${tugasBuka ? '' : ' tutup'}`}
+            aria-label="Subagent dan tugas latar"
+          >
+            <div className="chat-tugas-kepala">
+              <span>🤖</span>
+              <span className="chat-tugas-judul">Subagent &amp; tugas latar</span>
+              <span className="chat-tugas-hitung">
+                {jalanTugas > 0 ? `${jalanTugas}/${tugas.length} jalan` : `${tugas.length} beres`}
+              </span>
+              <button
+                type="button"
+                className="chat-tugas-tutup"
+                onClick={() => setTugasBuka(false)}
+                title="Sembunyikan"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="chat-tugas-daftar">
+              {tugas.map((t) => (
+                <div key={t.id} className={`chat-tugas-item ${t.status}`}>
+                  <div className="chat-tugas-baris">
+                    <span className="chat-tugas-ikon" aria-hidden="true">
+                      {t.jenis === 'subagent' ? '🤖' : '$'}
+                    </span>
+                    <span className="chat-tugas-nama" title={t.nama}>
+                      {t.nama}
+                    </span>
+                    <span className="chat-tugas-durasi">
+                      {labelDurasiTugas(t, Date.now()) ?? '–'}
+                    </span>
+                    <span className="chat-tugas-st">{t.status}</span>
+                  </div>
+                  {t.hasil !== null && <div className="chat-tugas-hasil">{t.hasil}</div>}
+                </div>
+              ))}
+            </div>
+            <div className="chat-tugas-kaki">
+              <span>CLI belum bisa menghentikan satu tugas —</span>
+              {jalan && (
+                <button type="button" onClick={() => void hentikan()} title="Esc / tombol ■ juga bisa">
+                  ■ Hentikan agent
+                </button>
+              )}
             </div>
           </aside>
         )}

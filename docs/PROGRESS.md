@@ -15,6 +15,19 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-subagent-t139
+
+**Task:** T-139 (done)
+**Yang dikerjakan:** subagent & tugas latar C18/C19/C20, desain dari mockup `design/acuan/Fungu Subagent.html`.
+- Temuan CLI: tidak ada event subagent khusus — teks/thinking/tool subagent keluar sebagai `assistant`/`user` biasa dengan `parent_tool_use_id` terisi; induk = tool_use `Task`/`Agent`. Tidak ada event tugas latar (`task_*` tidak ada di stream 2.1.x).
+- C18: `pesan.ts` merangkai event `parent_tool_id` jadi `sublangkah` kartu induk (bukan lagi balon "dari subagent" mandiri — label C17 tergantikan lipatan C18); `Gelembung.tsx` KartuTool: spinner "N langkah" saat jalan + blok sub-langkah teks/mikro/tool.
+- C19/C20: `chat/subagent.ts` (murni: `langkahDariBlok`, `tambahLangkah`, `tugasDariItems`, `ringkasHasilTugas`, durasi, teks chip); PanelChat: chip 🤖 jalan/total + panel mengambang (nama, status, durasi, hasil ringkas). Task/Agent → subagent, Bash `run_in_background: true` → tugas latar.
+- Hentikan per tugas tidak mungkin (CLI tak punya kanalnya) → tombol "■ Hentikan agent" global + catatan jujur di kaki panel.
+- Test: 14 baru → **1060** lulus / 6 skipped; typecheck/lint hijau.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** C21 (workflow dinamis) tidak ada padanannya di CLI Claude — sengaja tidak dibuat, bukan tertunda. Panel tugas hanya mencerminkan event yang sudah dimuat (batas 50/halaman dari B09). Kalau CLI keluar versi dengan event `task_*`, `tugasDariItems` perlu diperbarui.
+
 ## 2026-11-10 · S-2026-11-10-zcode-todorencana-t138
 
 **Task:** T-138 (done, sisa jadi T-165)

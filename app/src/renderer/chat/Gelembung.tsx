@@ -92,6 +92,14 @@ function KartuTool({
   const param = hidup && masukanObj !== null ? paramBertahap(item.masukan) : null
   const kueri = web === 'halaman' && masukanObj !== null ? kueriFetch(masukanObj) : null
 
+  // Subagent (C18): kartu Task yang punya langkah subagent menampilkan jumlahnya di kepala
+  // (dengan spinner selama jalan) dan isi terlipat berupa langkah-langkahnya.
+  const sub = item.sublangkah ?? []
+  const statusTeks =
+    kategori === 'task' && sub.length > 0 && item.keadaan === 'jalan'
+      ? `${sub.length} langkah`
+      : tanda
+
   return (
     <details
       className={`chat-lipat chat-alat chat-alat-${kategori}`}
@@ -113,9 +121,31 @@ function KartuTool({
             item.keadaan === 'gagal' ? 'gagal' : item.keadaan === 'ok' ? 'ok' : 'jalan'
           }`}
         >
-          {tanda}
+          {statusTeks}
         </span>
       </summary>
+      {sub.length > 0 && (
+        <div className="chat-sublangkah">
+          <div className="chat-sublangkah-kepala">Subagent</div>
+          {sub.map((l, i) =>
+            l.jenis === 'tool' ? (
+              <div key={i} className={`chat-sublangkah-tool ${l.keadaan}`}>
+                <span className="tanda" aria-hidden="true">
+                  {l.keadaan === 'jalan' ? '◍' : l.keadaan === 'gagal' ? '✕' : '✓'}
+                </span>
+                <span className="teks">{l.teks}</span>
+              </div>
+            ) : (
+              <div key={i} className={`chat-sublangkah-teks${l.mikir ? ' mikir' : ''}`}>
+                {l.teks}
+              </div>
+            )
+          )}
+          {item.keadaan === 'jalan' && (
+            <div className="chat-sublangkah-sisa">… masih berjalan</div>
+          )}
+        </div>
+      )}
       {param !== null && param.length > 0 && (
         <div className="chat-alat-param">
           {param.map((p) => (
