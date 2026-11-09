@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { EventChat } from '@shared/tipe'
 import {
   BATAS_GAMBAR_ALAT,
+  ID_ALAT_HIDUP,
   ID_HIDUP,
   diffBaris,
   diffDariTool,
@@ -112,7 +113,14 @@ describe('uraiEvent', () => {
             thumb: 'data:image/jpeg;base64,AAA',
             jalur: 'C:/data/lampiran/1/tangkapan.png'
           },
-          { nama: 'log.txt', ukuran: 12, mime: 'text/plain', gambar: false, thumb: null, jalur: null }
+          {
+            nama: 'log.txt',
+            ukuran: 12,
+            mime: 'text/plain',
+            gambar: false,
+            thumb: null,
+            jalur: null
+          }
         ]
       }
     ])
@@ -166,7 +174,7 @@ describe('uraiEvent', () => {
       )
     )
     expect(item).toHaveLength(1)
-    expect(item[0]).toMatchObject({ jenis: 'tool', ringkas: 'Baca a.ts', keadaan: 'jalan' })
+    expect(item[0]).toMatchObject({ jenis: 'tool', ringkas: 'a.ts', keadaan: 'jalan' })
   })
 
   it('tool ubah berkas menambah kartu diff', () => {
@@ -300,7 +308,7 @@ describe('susunPesan', () => {
       })
     ])
     const tool = items.find((i) => i.jenis === 'tool')
-    expect(tool).toMatchObject({ ringkas: 'Jalankan perintah', keluaran: 'a.ts', keadaan: 'ok' })
+    expect(tool).toMatchObject({ ringkas: 'ls', keluaran: 'a.ts', keadaan: 'ok' })
   })
 
   it('is_error membuat kartu jadi gagal', () => {
@@ -399,13 +407,14 @@ describe('teks bertahap', () => {
     expect(uraiDelta(pikir)).toEqual({ jenis: 'thinking', teks: 'hm' })
   })
 
-  it('delta lain diabaikan', () => {
+  it('delta lain diabaikan, potongan JSON tool jadi delta alat (B19)', () => {
     expect(
       uraiDelta({
         type: 'stream_event',
-        event: { delta: { type: 'input_json_delta', partial_json: '{}' } }
+        event: { delta: { type: 'input_json_delta', partial_json: '{"command":' } }
       })
-    ).toBeNull()
+    ).toEqual({ jenis: 'alat', alat: null, potonganJson: '{"command":' })
+    expect(uraiDelta({ type: 'stream_event', event: { delta: { type: 'bukan' } } })).toBeNull()
     expect(uraiDelta('bukan objek')).toBeNull()
   })
 
@@ -416,11 +425,37 @@ describe('teks bertahap', () => {
     const tiga = tambahDelta(dua, { jenis: 'thinking', teks: 'hm' })
     expect(tiga.map((i) => i.jenis)).toEqual(['teks', 'thinking'])
   })
+
+  it('delta alat (B19): kartu tumbuh progresif, nama & ringkasan ikut terisi', () => {
+    // Potongan JSON datang sebelum nama tool diketahui.
+    const mulai = tambahDelta([], { jenis: 'alat', alat: null, potonganJson: '{"command":"' })
+    expect(mulai).toHaveLength(1)
+    expect(mulai[0]).toMatchObject({ jenis: 'tool', id: ID_ALAT_HIDUP, alat: '' })
+    // Nama tool diketahui + parameter bertambah.
+    const bernama = tambahDelta(mulai, { jenis: 'alat', alat: 'Bash', potonganJson: '' })
+    const isi = tambahDelta(bernama, { jenis: 'alat', alat: null, potonganJson: 'npm test"}' })
+    expect(isi[0]).toMatchObject({
+      alat: 'Bash',
+      ringkas: 'npm test',
+      masukan: '{"command":"npm test"}'
+    })
+    // Balon teks berikutnya tidak menempel ke kartu alat.
+    const teks = tambahDelta(isi, { jenis: 'teks', teks: 'ha' })
+    expect(teks.map((i) => i.jenis)).toEqual(['tool', 'teks'])
+  })
+
+  it('delta alat tidak menimpa balon teks hidup yang sudah ada di depan', () => {
+    const teks = tambahDelta([], { jenis: 'teks', teks: 'ha' })
+    const kartu = tambahDelta(teks, { jenis: 'alat', alat: 'Read', potonganJson: '' })
+    expect(kartu.map((i) => i.jenis)).toEqual(['teks', 'tool'])
+    expect(kartu[1]).toMatchObject({ id: ID_ALAT_HIDUP, alat: 'Read' })
+  })
 })
 
 describe('label tool', () => {
   it('memakai nama berkas pendek dan bahasa Indonesia', () => {
-    expect(ringkasAlat('Write', { file_path: 'a/b/c.ts' })).toBe('Tulis c.ts')
+    // Sejak B17: nama tool sudah di kepala kartu, ringkasannya hanya isi penting.
+    expect(ringkasAlat('Write', { file_path: 'a/b/c.ts' })).toBe('c.ts')
     expect(ringkasAlat('mystery', {})).toBe('mystery')
   })
 

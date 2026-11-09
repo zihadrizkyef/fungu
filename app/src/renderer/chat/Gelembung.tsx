@@ -1,6 +1,6 @@
 import { useState, type ComponentProps, type JSX } from 'react'
 import type { BarisDiff, ItemChat, LampiranTampil, PertanyaanTampil } from './pesan'
-import { ID_HIDUP, jawabanPertanyaan, pecahSaran, ringkasJawaban } from './pesan'
+import { ID_ALAT_HIDUP, ID_HIDUP, jawabanPertanyaan, pecahSaran, ringkasJawaban } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
 import type { GambarJawaban } from './galeri-gambar'
 import { GambarHasilAlat, IsiMarkdown, PratinjauGambar } from './Markdown'
@@ -15,6 +15,9 @@ import { PratinjauLampiran, type BerkasPratinjau } from './PratinjauLampiran'
 import { jamCatatan } from './konteks'
 import { KartuLoginClaude } from './KartuLoginClaude'
 import { keteranganAksi, type AksiPesan } from './aksi-pesan'
+import { bacaMasukan, ikonAlat, jumlahHasilCari, kategoriAlat, paramBertahap } from './kartu-alat'
+import { domainDari, kueriFetch, uraiHalaman, uraiHasilCarian, type HasilWeb } from './hasil-web'
+import { teksLama } from './berpikir'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
 const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
@@ -50,6 +53,12 @@ function KartuDiff({ item }: { item: Extract<ItemChat, { jenis: 'diff' }> }): JS
   )
 }
 
+/**
+ * Kartu tool (B17, opsi A mockup "Fungu Kartu Tool.html"): kartu seragam dengan ikon
+ * beraksen per tool + ringkasan 1 baris. WebSearch/WebFetch (B18) dapat isi terformat;
+ * kartu yang masih menyusun panggilan (B19) menampilkan parameter secara progresif.
+ * Isi mentah (input + hasil) tetap bisa dibuka lewat lipatan.
+ */
 function KartuTool({
   item,
   berkas
@@ -57,14 +66,93 @@ function KartuTool({
   item: Extract<ItemChat, { jenis: 'tool' }>
   berkas?: InfoBerkasChat
 }): JSX.Element {
+  const nama = item.alat.toLowerCase()
+  const kategori = kategoriAlat(item.alat)
+  const ikon = ikonAlat(item.alat)
+  const hidup = item.id === ID_ALAT_HIDUP
   const tanda = item.keadaan === 'ok' ? '✓' : item.keadaan === 'gagal' ? '✕' : '⏳'
+
+  // Jumlah hasil cari (Grep/Glob) dari keluaran CLI, kalau terbaca.
+  const jumlah =
+    kategori === 'eksplorasi' && item.keadaan === 'ok' ? jumlahHasilCari(item.keluaran) : null
+
+  // Kartu web (B18): hasil diurai jadi daftar poin / kutipan; mentah tetap di lipatan.
+  const web = nama === 'websearch' ? 'carian' : nama === 'webfetch' ? 'halaman' : null
+  const hasilWeb =
+    web !== null && item.keluaran !== null && item.keluaran.trim() !== ''
+      ? web === 'carian'
+        ? uraiHasilCarian(item.keluaran)
+        : uraiHalaman(item.keluaran)
+      : null
+
+  // Parameter yang sedang bertumbuh (B19): tampil per kunci, bukan JSON utuh.
+  const masukanObj = bacaMasukan(item.masukan)
+  const param = hidup && masukanObj !== null ? paramBertahap(item.masukan) : null
+  const kueri = web === 'halaman' && masukanObj !== null ? kueriFetch(masukanObj) : null
+
   return (
-    <details className="chat-lipat" open={item.keadaan === 'gagal'}>
+    <details
+      className={`chat-lipat chat-alat chat-alat-${kategori}`}
+      open={item.keadaan === 'gagal'}
+    >
       <summary>
-        <span className={`chat-${item.keadaan === 'gagal' ? 'buang' : 'ok'}`}>{tanda}</span>
-        <span className="chat-lipat-label">🔧 {item.ringkas}</span>
+        <span className="chat-alat-ikon" aria-hidden="true">
+          {ikon}
+        </span>
+        <span className="chat-lipat-label">
+          <b className="chat-alat-nama">{item.alat === '' ? 'Tool' : item.alat}</b>
+          <span className="chat-alat-ringkas">
+            {item.ringkas}
+            {jumlah !== null && ` · ${jumlah} hasil`}
+          </span>
+        </span>
+        <span
+          className={`chat-alat-status ${
+            item.keadaan === 'gagal' ? 'gagal' : item.keadaan === 'ok' ? 'ok' : 'jalan'
+          }`}
+        >
+          {tanda}
+        </span>
       </summary>
-      {item.masukan !== '' && <pre>{item.masukan}</pre>}
+      {param !== null && param.length > 0 && (
+        <div className="chat-alat-param">
+          {param.map((p) => (
+            <div key={p.kunci} className="chat-alat-param-baris">
+              <span className="kunci">{p.kunci}</span>
+              <span className="nilai">
+                {p.nilai}
+                {/* Nilai terakhir masih tumbuh: kursor kedip di ujungnya. */}
+                {p === param[param.length - 1] && <span className="chat-kursor" />}
+              </span>
+            </div>
+          ))}
+          <div className="chat-alat-param-tunggu">… masih menyusun parameter</div>
+        </div>
+      )}
+      {param === null && item.masukan !== '' && <pre>{item.masukan}</pre>}
+      {kueri !== null && (
+        <div className="chat-web-tanya">
+          Pertanyaan: <b>{kueri}</b>
+        </div>
+      )}
+      {hasilWeb !== null && (
+        <div className="chat-web-hasil">
+          {web === 'carian' ? (
+            (hasilWeb as HasilWeb[]).map((h, i) => (
+              <div key={i} className="chat-web-butir">
+                <b>{h.judul}</b>
+                {h.sumber !== '' && <span className="chat-web-url">{domainDari(h.sumber)}</span>}
+                {h.kutipan !== '' && <p>{h.kutipan}</p>}
+              </div>
+            ))
+          ) : (
+            <div className="chat-web-butir">
+              {(hasilWeb as HasilWeb).judul !== '' && <b>{(hasilWeb as HasilWeb).judul}</b>}
+              <p>{(hasilWeb as HasilWeb).kutipan}</p>
+            </div>
+          )}
+        </div>
+      )}
       {item.keluaran !== null && item.keluaran.trim() !== '' && (
         <pre className="chat-keluaran">{item.keluaran}</pre>
       )}
@@ -559,15 +647,28 @@ export function Gelembung({
           {baris}
         </>
       )
-    case 'thinking':
+    case 'thinking': {
+      // B15: saat streaming terbuka (id hidup); selesai otomatis terlipat karena kartu baru
+      // (dari event utuh) default-nya tertutup, dan kepalanya berisi lama berpikir.
+      const lagiMikir = item.id === ID_HIDUP
       return (
-        <details className="chat-lipat chat-mikir">
+        <details className="chat-lipat chat-mikir" open={lagiMikir}>
           <summary>
-            <span className="chat-lipat-label">💭 Lihat cara mikirnya</span>
+            <span className="chat-lipat-label">
+              {lagiMikir
+                ? '💭 Lagi berpikir…'
+                : item.lama !== null
+                  ? '💭 Berpikir'
+                  : '💭 Cara mikirnya'}
+            </span>
+            {item.lama !== null && teksLama(item.lama) !== '' && (
+              <span className="chat-lama">{teksLama(item.lama)}</span>
+            )}
           </summary>
           <div className="chat-mikir-isi">{item.teks}</div>
         </details>
       )
+    }
     case 'tool':
       return <KartuTool item={item} berkas={berkas} />
     case 'diff':

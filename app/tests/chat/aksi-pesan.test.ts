@@ -30,17 +30,11 @@ describe('aksiBalon', () => {
   })
 
   it('jawaban agent: cuma salin dan fork', () => {
-    expect(aksiBalon(agent('jawab'), { ...diam, pesanTerakhir: true })).toEqual([
-      'salin',
-      'fork'
-    ])
+    expect(aksiBalon(agent('jawab'), { ...diam, pesanTerakhir: true })).toEqual(['salin', 'fork'])
   })
 
   it('saat agent jalan: edit dan ulangi disembunyikan', () => {
-    expect(aksiBalon(user('hai'), { pesanTerakhir: true, diam: false })).toEqual([
-      'salin',
-      'fork'
-    ])
+    expect(aksiBalon(user('hai'), { pesanTerakhir: true, diam: false })).toEqual(['salin', 'fork'])
   })
 
   it('balon non-percakapan (tool, galat, dsb.): tanpa aksi', () => {
@@ -76,9 +70,7 @@ describe('teksFork', () => {
   })
 
   it('tanpa percakapan yang layak dibawa: null', () => {
-    const kosong: ItemChat[] = [
-      { jenis: 'thinking', id: 'e1', teks: 'mikir' }
-    ]
+    const kosong: ItemChat[] = [{ jenis: 'thinking', id: 'e1', teks: 'mikir', lama: null }]
     expect(teksFork('chat', kosong, 'e1')).toBeNull()
   })
 

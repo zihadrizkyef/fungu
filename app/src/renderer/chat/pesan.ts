@@ -6,7 +6,9 @@ import { BATAS_SUMBER_GAMBAR, bacaDataUrlGambar } from '@shared/gambar'
 import { galatLoginClaude } from '@shared/login-claude'
 import type { EventChat } from '@shared/tipe'
 import { catatanDariSistem } from './konteks'
-import { waktuEventKeMs } from './kutipan'
+import { idEventDariItem, waktuEventKeMs } from './kutipan'
+import { durasiBerpikir } from './berpikir'
+import { bacaMasukan, ringkasKartu } from './kartu-alat'
 
 /** Satu baris pada tampilan diff. `' '` = konteks, `'-'` = dibuang, `'+'` = ditambah. */
 export interface BarisDiff {
@@ -28,7 +30,13 @@ export interface LampiranTampil {
 export type ItemChat =
   | { jenis: 'user'; id: string; teks: string; lampiran: LampiranTampil[] }
   | { jenis: 'teks'; id: string; teks: string; dariSubagent: boolean }
-  | { jenis: 'thinking'; id: string; teks: string }
+  | {
+      jenis: 'thinking'
+      id: string
+      teks: string
+      /** Lama berpikir (detik) dari timestamp event (B15); `null` = belum diketahui. */ lama:
+        number | null
+    }
   | {
       jenis: 'tool'
       id: string
@@ -80,7 +88,7 @@ export interface PertanyaanTampil {
   pilihan: { label: string; keterangan: string }[]
 }
 
-type Objek = Record<string, unknown>
+export type Objek = Record<string, unknown>
 
 const adalahObjek = (v: unknown): v is Objek =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -122,6 +130,9 @@ function berkasDari(masukan: Objek): string | null {
  * Contoh: `Read` → "Baca berkas", `Bash` → "Jalankan perintah", `Edit` → "Ubah berkas".
  */
 export function ringkasAlat(nama: string, masukan: Objek): string {
+  // Ringkasan khusus per tool (B17) lebih hidup: perintah Bash, berkas + ± baris, pola cari, dll.
+  const khusus = ringkasKartu(nama, masukan)
+  if (khusus !== null) return khusus
   const berkas = berkasDari(masukan)
   const pendek = berkas ? berkas.split(/[\\/]/).pop() : null
   switch (nama.toLowerCase()) {
@@ -416,7 +427,7 @@ export function uraiEvent(e: EventChat): ItemChat[] {
     }
     if (jenisBlok === 'thinking' || jenisBlok === 'redacted_thinking') {
       const teks = teksDari(b.thinking ?? b.data)
-      if (teks.trim() !== '') hasil.push({ jenis: 'thinking', id: kunci, teks })
+      if (teks.trim() !== '') hasil.push({ jenis: 'thinking', id: kunci, teks, lama: null })
       return
     }
     if (jenisBlok === 'tool_use') {
@@ -485,6 +496,7 @@ export function pesanBelumTerjawab(items: readonly ItemChat[], sebelum: number):
 
 /** Seluruh riwayat satu chat → daftar item, dengan hasil tool ditempel ke kartu tool-nya. */
 export function susunPesan(events: EventChat[]): ItemChat[] {
+  const lama = durasiBerpikir(events)
   const hasil: ItemChat[] = []
   /** id tool dari provider → posisi kartu tool di `hasil`. */
   const petaTool = new Map<string, number>()
@@ -555,11 +567,24 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
       }
     }
   }
-  return hasil
+  // Lama berpikir (B15): tempelkan durasi ke tiap balon thinking dari timestamp event-nya.
+  return hasil.map((it) =>
+    it.jenis === 'thinking' ? { ...it, lama: lama.get(idEventDariItem(it.id) ?? -1) ?? null } : it
+  )
 }
 
+/** Satu potongan delta yang disiarkan CLI: teks, thinking, atau potongan input tool (B19). */
+export type DeltaChat =
+  | { jenis: 'teks'; teks: string }
+  | { jenis: 'thinking'; teks: string }
+  | {
+      jenis: 'alat'
+      /** Nama tool; hanya terisi di `content_block_start`, sisanya `null`. */ alat: string | null
+      /** Potongan JSON parameter yang baru masuk. */ potonganJson: string
+    }
+
 /** Teks bertahap dari event delta (`stream_event` Claude atau `text_delta` commandcode). */
-export function uraiDelta(mentah: unknown): { jenis: 'teks' | 'thinking'; teks: string } | null {
+export function uraiDelta(mentah: unknown): DeltaChat | null {
   if (!adalahObjek(mentah)) return null
   const dalam = adalahObjek(mentah.event) ? mentah.event : mentah
   const delta = adalahObjek(dalam.delta) ? dalam.delta : null
@@ -572,6 +597,20 @@ export function uraiDelta(mentah: unknown): { jenis: 'teks' | 'thinking'; teks: 
       const t = teksDari(delta.thinking)
       return t === '' ? null : { jenis: 'thinking', teks: t }
     }
+    // Potongan JSON parameter tool (B19): muncul sebelum blok tool_use yang utuh.
+    if (delta.type === 'input_json_delta' && typeof delta.partial_json === 'string') {
+      return delta.partial_json === ''
+        ? null
+        : { jenis: 'alat', alat: null, potonganJson: delta.partial_json }
+    }
+  }
+  // Awal blok tool (B19): nama tool baru diketahui, kartunya mulai tampil sekarang.
+  if (dalam.type === 'content_block_start' && adalahObjek(dalam.content_block)) {
+    const blok = dalam.content_block
+    if (blok.type === 'tool_use' && typeof blok.name === 'string') {
+      return { jenis: 'alat', alat: blok.name, potonganJson: '' }
+    }
+    return null
   }
   if (dalam.type === 'text_delta') {
     const t = teksDari(dalam.delta)
@@ -583,16 +622,50 @@ export function uraiDelta(mentah: unknown): { jenis: 'teks' | 'thinking'; teks: 
 /** Id tetap untuk balon yang sedang tumbuh; diganti `uraiEvent` saat pesannya sudah utuh. */
 export const ID_HIDUP = 'hidup'
 
+/** Id tetap kartu tool yang masih menyusun panggilan (B19). */
+export const ID_ALAT_HIDUP = 'alat-hidup'
+
+/** Ringkasan kartu tool yang masih bertumbuh: dari parameter yang sudah masuk, kalau bisa. */
+function ringkasHidup(alat: string, masukanMentah: string): string {
+  if (alat === '') return 'Menyusun panggilan…'
+  return ringkasAlat(alat, bacaMasukan(masukanMentah) ?? {})
+}
+
 /** Tempelkan delta ke balon terakhir yang sejenis (atau mulai balon baru). */
-export function tambahDelta(
-  items: ItemChat[],
-  delta: { jenis: 'teks' | 'thinking'; teks: string }
-): ItemChat[] {
+export function tambahDelta(items: ItemChat[], delta: DeltaChat): ItemChat[] {
+  if (delta.jenis === 'alat') {
+    const akhir = items[items.length - 1]
+    if (akhir && akhir.jenis === 'tool' && akhir.id === ID_ALAT_HIDUP) {
+      const alat = delta.alat ?? akhir.alat
+      const masukan = akhir.masukan + delta.potonganJson
+      return [
+        ...items.slice(0, -1),
+        { ...akhir, alat, ringkas: ringkasHidup(alat, masukan), masukan }
+      ]
+    }
+    // Kartu baru mulai tumbuh walaupun namanya belum ada (delta JSON datang duluan).
+    if (akhir && akhir.jenis === 'tool' && akhir.id === ID_HIDUP) return items
+    const alat = delta.alat ?? ''
+    const masukan = delta.potonganJson
+    return [
+      ...items,
+      {
+        jenis: 'tool',
+        id: ID_ALAT_HIDUP,
+        alat,
+        ringkas: ringkasHidup(alat, masukan),
+        masukan,
+        keluaran: null,
+        gambar: [],
+        keadaan: 'jalan'
+      }
+    ]
+  }
   const akhir = items[items.length - 1]
   if (akhir && akhir.id === ID_HIDUP && akhir.jenis === delta.jenis) {
     return [...items.slice(0, -1), { ...akhir, teks: akhir.teks + delta.teks }]
   }
   return delta.jenis === 'teks'
     ? [...items, { jenis: 'teks', id: ID_HIDUP, teks: delta.teks, dariSubagent: false }]
-    : [...items, { jenis: 'thinking', id: ID_HIDUP, teks: delta.teks }]
+    : [...items, { jenis: 'thinking', id: ID_HIDUP, teks: delta.teks, lama: null }]
 }

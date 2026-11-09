@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-tampilan-t134
+
+**Task:** T-134 (done)
+**Yang dikerjakan:** tampilan pesan B15/B17/B18/B19, desain opsi A dari mockup `design/acuan/Fungu Kartu Tool.html` (3 opsi, verifikasi headless Chrome dua tema, 0 galat konsol).
+- B15 thinking: lama berpikir dari timestamp event (pertama → berikutnya non-thinking); streaming terbuka "💭 Lagi berpikir…", selesai otomatis terlipat dengan chip lama. B17: kartu khusus Bash, Edit/Write/MultiEdit/NotebookEdit (`+N −M`), Read, Grep/Glob (pola + N hasil dari keluaran), Task/Agent; Skill tetap; lainnya generik 🔧. B18: WebSearch → poin (judul+domain+snippet), WebFetch → kutipan + baris "Pertanyaan:"; isi mentah tetap di lipatan. B19: delta input tool progresif — `pesan.ts` `DeltaChat` baru + `uraiDelta`/`tambahDelta` untuk delta `alat`.
+- File: murni `chat/berpikir.ts`, `chat/kartu-alat.ts`, `chat/hasil-web.ts`; `pesan.ts` (item thinking `lama`, `ringkasAlat` delegasi ke `ringkasKartu`, delta alat), `Gelembung.tsx` (KartuTool + thinking baru), `chat.css`.
+- Test: +68 → **979** lulus / 6 skipped; typecheck (node+web) & lint hijau.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** `ringkasAlat` kini delegasi ke `ringkasKartu` di `kartu-alat.ts` — ringkasan beberapa test lama berubah ekspektasinya. Mockup opsi B (kartu berwarna per kategori) & C (baris tipis) masih di berkas papan.
+
 ## 2026-11-10 · S-2026-11-10-zcode-navchat-t133
 
 **Task:** T-133 (done)
