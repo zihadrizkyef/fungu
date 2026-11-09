@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-aksipesan-t132
+
+**Task:** T-132 (done)
+**Yang dikerjakan:** aksi pesan B01/B02/B03/B05, desain opsi A dari mockup `design/acuan/Fungu Aksi Pesan.html` (3 opsi penempatan, verifikasi headless Chrome).
+- Baris ikon hover di bawah balon: **Salin** (markdown mentah, pola A18 ✓ hijau 1,4 dtk), **Edit** (hanya pesan user → kirim pesan baru, CLI `--resume` tak bisa menulis ulang riwayat), **Ulangi** (hanya pesan user terakhir → giliran baru), **Fork** (semua balon percakapan). Aksi edit/ulangi mati saat agent jalan; balon tool/diff/izin tanpa aksi.
+- Fork: node chat **sebaya** di grup sama (fallback parent = chat asli), potongan percakapan ≤6.000 kar (dipangkas dari depan) disisipkan sebagai pesan user pertama `[Pesan otomatis Fungu] Dilanjutkan dari chat "X" — jangan dibalas dulu`. Alasan: `claude --resume <sid>` melanjutkan seluruh sesi, tidak bisa dipotong.
+- File: `chat/aksi-pesan.ts` (murni), `chat/DialogFork.tsx`, `Gelembung.tsx` (BarisAksi + EditInline + `data-chat-item`), `PanelChat.tsx` (jalankanAksi/simpanEdit/buatFork), `chat.css`. Efek samping: pemetaan popover kutipan A29 pindah dari indeks anak ke `data-chat-item`.
+- Test: 8 baru → **935** lulus / 6 skipped; typecheck/lint hijau.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** Edit tidak menghapus pesan lama — riwayat memang tidak bisa ditulis ulang lewat CLI. Kalau user ingin "edit sejati", itu perlu riset resume-with-truncation CLI. Mockup opsi B (⋯ menu) & C (klik kanan) masih di berkas papan.
+
 ## 2026-11-10 · S-2026-11-10-zcode-lampiran-t162
 
 **Task:** T-162 (done)

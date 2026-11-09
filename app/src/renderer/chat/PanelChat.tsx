@@ -107,6 +107,8 @@ import {
   type Sumber
 } from './komposer'
 import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
+import { aksiBalon, teksFork, type AksiPesan } from './aksi-pesan'
+import { DialogFork } from './DialogFork'
 import { KUNCI_LEBAR_PANEL, batasiLebar, lebarSaatSeret, lebarTersimpan } from './lebar-panel'
 import { diDasar } from './gulir'
 import { MenuPemicu } from './MenuPemicu'
@@ -314,6 +316,15 @@ export function PanelChat({
   } | null>(null)
   /** Tombol Salin di banner sedang menunjukkan "Tersalin". */
   const [tersalinGagal, setTersalinGagal] = useState(false)
+  /**
+   * Aksi pesan (T-132): balon yang tombol Salinnya baru menunjukkan "✓", pesan user yang
+   * sedang diedit inline (B01), dan pesan sumber dialog fork (B03).
+   */
+  const [aksiTersalin, setAksiTersalin] = useState<string | null>(null)
+  const [editId, setEditId] = useState<string | null>(null)
+  const [editTeks, setEditTeks] = useState('')
+  const [forkSumber, setForkSumber] = useState<{ id: string } | null>(null)
+  const [membuatFork, setMembuatFork] = useState(false)
   /** Enter chat ini mengantre atau menyisip (A16); disimpan per chat di `localStorage`. */
   const [tindakLanjut, setTindakLanjut] = useState<ModeTindakLanjut>(TINDAK_LANJUT_BAWAAN)
   /**
@@ -474,6 +485,11 @@ export function PanelChat({
     setGantiNama(null)
     setKutipan([])
     setPilihKutip(null)
+    // Aksi pesan (T-132) milik chat sebelumnya: jangan dibawa.
+    setAksiTersalin(null)
+    setEditId(null)
+    setForkSumber(null)
+    setMembuatFork(false)
     // Mode Enter milik chat ini dipulihkan; chat baru mulai dari antre (A16).
     setTindakLanjut(bacaTindakLanjut(bacaSimpanan(kunciTindakLanjut(node.id))))
     void (async () => {
@@ -640,9 +656,10 @@ export function PanelChat({
         setPilihKutip(null)
         return
       }
-      // Item chat sejajar dengan anak `.chat-aliran`; balon selalu anak langsung.
-      const indeks = Array.from(aliranEl.children).indexOf(balon)
-      const item = indeks < 0 ? undefined : items[indeks]
+      // Item chat dicari lewat `data-chat-item`, bukan indeks anak: baris aksi di bawah balon
+      // (T-132) juga jadi anak `.chat-aliran`, jadi hitungan indeks bisa meleset.
+      const idItem = balon.dataset.chatItem
+      const item = idItem === undefined ? undefined : items.find((x) => x.id === idItem)
       const kotak = pilihan.getRangeAt(0).getBoundingClientRect()
       setPilihKutip({
         x: Math.max(6, Math.min(kotak.left - dasar.left, dasar.width - 206)),
@@ -953,6 +970,92 @@ export function PanelChat({
       window.setTimeout(() => setTersalinGagal(false), 1400)
     })
   }, [gagal])
+
+  /** Posisi pesan user terakhir di `items` (syarat aksi "ulangi giliran"); -1 bila tidak ada. */
+  const indeksUserTerakhir = useMemo(() => {
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (items[i]?.jenis === 'user') return i
+    }
+    return -1
+  }, [items])
+  /** Edit dan ulangi hanya ditawarkan saat agent diam; salin dan fork boleh kapan pun. */
+  const diamAksi = !jalan && !mengirim
+
+  /** Jalankan aksi satu balon (T-132). Salin memakai pola banner A18; sisanya kirim pesan. */
+  const jalankanAksi = useCallback(
+    (item: ItemChat, aksi: AksiPesan): void => {
+      if (aksi === 'salin') {
+        const teks = item.jenis === 'user' || item.jenis === 'teks' ? item.teks : ''
+        void salinTeks(teks).then((ok) => {
+          if (!ok) return
+          setAksiTersalin(item.id)
+          window.setTimeout(() => setAksiTersalin((s) => (s === item.id ? null : s)), 1400)
+        })
+        return
+      }
+      if (item.jenis !== 'user' && item.jenis !== 'teks') return
+      if (aksi === 'edit') {
+        // Hanya pesan user yang bisa diedit; teks agent tidak ada gunanya dikirim ulang.
+        if (item.jenis !== 'user') return
+        setEditId(item.id)
+        setEditTeks(item.teks)
+        return
+      }
+      if (aksi === 'ulangi') {
+        // Ulangi giliran (B02): kirim ulang teksnya sebagai giliran baru.
+        void kirimTeks(item.teks).then((hasil) => {
+          if (!hasil.ok) setGagal({ teks: item.teks, lampiran: [], alasan: hasil.alasan })
+        })
+        return
+      }
+      setForkSumber({ id: item.id })
+    },
+    [kirimTeks]
+  )
+
+  /** Simpan edit (B01): kirim hasil edit sebagai pesan baru; riwayat lama tidak ditulis ulang. */
+  const simpanEdit = useCallback((): void => {
+    if (editId === null) return
+    const teksBaru = editTeks.trim()
+    setEditId(null)
+    if (teksBaru === '') return
+    void kirimTeks(teksBaru).then((hasil) => {
+      if (!hasil.ok) setGagal({ teks: teksBaru, lampiran: [], alasan: hasil.alasan })
+    })
+  }, [editId, editTeks, kirimTeks])
+
+  /**
+   * Fork dari pesan (B03): buat node chat baru di bawah chat ini (sebaya; jatuh otomatis di
+   * bawah asli karena tata letak kanvas mengikuti urutan), lalu sisipkan potongan percakapan
+   * sampai titik fork sebagai konteks pertamanya. CLI `--resume` melanjutkan seluruh sesi
+   * (tidak bisa dipotong di pesan tertentu), jadi inilah jalan yang jujur dan sederhana.
+   */
+  const buatFork = useCallback(async (): Promise<void> => {
+    if (forkSumber === null || membuatFork) return
+    setMembuatFork(true)
+    try {
+      const ringkasan = teksFork(node.nama, items, forkSumber.id)
+      const baru = await window.fungu.node.buat({
+        parent_id: node.parent_id ?? node.id,
+        jenis: 'chat',
+        nama: `${node.nama} (fork)`
+      })
+      if (ringkasan !== null) {
+        await window.fungu.sesi.kirim({
+          node_id: baru.id,
+          teks: ringkasan,
+          provider_id: sumber.provider_id ?? undefined,
+          model: sumber.model,
+          effort: sumber.effort
+        })
+      }
+      setForkSumber(null)
+    } catch (err) {
+      setGalatKirim(err instanceof Error ? err.message : String(err))
+    } finally {
+      setMembuatFork(false)
+    }
+  }, [forkSumber, membuatFork, items, node, sumber])
 
   // Chat dibuka: kursor langsung siap di kotak tulis, di akhir draf yang dipulihkan (A03).
   useEffect(() => {
@@ -1361,12 +1464,36 @@ export function PanelChat({
             )}
           </div>
         ) : (
-          items.map((item, i) => (
+          items.map((item, i) => {
+            const daftarAksi = aksiBalon(item, {
+              pesanTerakhir: i === indeksUserTerakhir,
+              diam: diamAksi
+            })
+            return (
             <Gelembung
               key={item.id}
               item={item}
               onJawab={jawab}
               berkas={berkasChat}
+              aksi={
+                daftarAksi.length > 0
+                  ? {
+                      daftar: daftarAksi,
+                      tersalin: aksiTersalin === item.id,
+                      onAksi: (a) => jalankanAksi(item, a)
+                    }
+                  : undefined
+              }
+              edit={
+                editId === item.id
+                  ? {
+                      teks: editTeks,
+                      onChange: setEditTeks,
+                      onSimpan: simpanEdit,
+                      onBatal: () => setEditId(null)
+                    }
+                  : undefined
+              }
               login={{
                 nodeId: node.id,
                 // Tombol hanya di kartu paling akhir; pesan sesudahnya berarti urusan login sudah lewat.
@@ -1380,7 +1507,8 @@ export function PanelChat({
                 }
               }}
             />
-          ))
+            )
+          })
         )}
         {jalan && (
           <div className="chat-ngetik">
@@ -1966,6 +2094,14 @@ export function PanelChat({
           cara={dialogAntre}
           onBatal={() => jawabDialogAntre(false)}
           onHapus={() => jawabDialogAntre(true)}
+        />
+      )}
+      {forkSumber !== null && (
+        <DialogFork
+          namaSumber={node.nama}
+          sibuk={membuatFork}
+          onBatal={() => setForkSumber(null)}
+          onBuat={() => void buatFork()}
         />
       )}
       {dialogKonteks !== null && konteks?.persen != null && (

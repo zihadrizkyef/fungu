@@ -3688,3 +3688,140 @@
 .chat-aliran .chat-md-gambar-panggung img {
   user-select: none;
 }
+
+/* ===== Aksi pesan di bawah balon (T-132: salin, edit, ulangi, fork) ===== */
+
+/* Baris ikon kecil muncul saat balon di-hover atau difokus (opsi A di mockup).
+   Munculnya pakai opacity + translateY, jadi tidak menggeser layout. */
+.chat-aksi {
+  display: flex;
+  gap: 2px;
+  margin-top: -4px;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.18s var(--ease),
+    transform 0.18s var(--ease);
+}
+
+/* Balon user dan baris aksinya nempel ke kanan; balon agent ke kiri. */
+.chat-aliran > .chat-aksi {
+  align-self: flex-end;
+  margin-right: 6px;
+}
+.chat-aliran > .chat-aksi + .chat-bot,
+.chat-aliran > .chat-bot + .chat-aksi {
+  align-self: flex-start;
+  margin-right: 0;
+  margin-left: 6px;
+}
+
+.chat-aliran > .chat-saya:hover + .chat-aksi,
+.chat-aliran > .chat-bot:hover + .chat-aksi,
+.chat-aliran > .chat-aksi:hover,
+.chat-aliran > .chat-aksi:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+.chat-aksi-ib {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--soft);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease);
+}
+
+.chat-aksi-ib:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.chat-aksi-ib.ok {
+  color: var(--run);
+}
+
+/* Edit inline (B01): textarea menggantikan balon user sampai disimpan atau dibatalkan. */
+.chat-edit {
+  align-self: flex-end;
+  width: min(430px, 92%);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1.5px solid var(--accent);
+  border-radius: 14px 14px 4px 14px;
+  background: var(--panel);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  animation: chat-kutip-masuk 0.22s var(--ease) both;
+}
+
+.chat-edit textarea {
+  width: 100%;
+  resize: vertical;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: 500 13px/1.5 var(--font);
+}
+
+.chat-edit textarea:focus {
+  outline: none;
+}
+
+.chat-edit-kaki {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.chat-edit-kaki button {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.chat-edit-kaki button:hover {
+  background: var(--hover);
+}
+
+.chat-edit-kaki button.utama {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.chat-edit-kaki button.utama:hover {
+  background: color-mix(in srgb, var(--accent) 86%, #000);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-aksi,
+  .chat-edit {
+    transition: none;
+    animation: none;
+  }
+
+  .chat-aksi {
+    /* Tanpa gerak, barisnya tetap muncul saat hover — hanya tanpa animasi. */
+    opacity: 1;
+    transform: none;
+  }
+}

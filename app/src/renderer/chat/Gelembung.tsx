@@ -14,6 +14,7 @@ import { labelJenisBerkas } from './pratinjau-lampiran'
 import { PratinjauLampiran, type BerkasPratinjau } from './PratinjauLampiran'
 import { jamCatatan } from './konteks'
 import { KartuLoginClaude } from './KartuLoginClaude'
+import { keteranganAksi, type AksiPesan } from './aksi-pesan'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
 const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
@@ -325,6 +326,79 @@ function KartuIzin({
   )
 }
 
+/** Baris ikon aksi di bawah balon, muncul saat balon di-hover (T-132, opsi A). */
+function BarisAksi({
+  daftar,
+  tersalin,
+  onAksi
+}: {
+  daftar: AksiPesan[]
+  tersalin: boolean
+  onAksi: (a: AksiPesan) => void
+}): JSX.Element {
+  const glyph: Record<AksiPesan, string> = { salin: '⧉', edit: '✎', ulangi: '⟳', fork: '⑂' }
+  return (
+    <div className="chat-aksi" role="toolbar" aria-label="Aksi pesan">
+      {daftar.map((a) => (
+        <button
+          key={a}
+          type="button"
+          className={`chat-aksi-ib${a === 'salin' && tersalin ? ' ok' : ''}`}
+          title={a === 'salin' && tersalin ? 'Tersalin' : keteranganAksi(a)}
+          aria-label={keteranganAksi(a)}
+          onClick={() => onAksi(a)}
+        >
+          {a === 'salin' && tersalin ? '✓' : glyph[a]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Edit inline pesan user (T-132, B01): textarea menggantikan balon sampai disimpan/batal. */
+function EditInline({
+  teks,
+  onChange,
+  onSimpan,
+  onBatal
+}: {
+  teks: string
+  onChange: (v: string) => void
+  onSimpan: () => void
+  onBatal: () => void
+}): JSX.Element {
+  return (
+    <div className="chat-edit">
+      <textarea
+        rows={3}
+        value={teks}
+        autoFocus
+        aria-label="Edit pesan"
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            // Esc di sini hanya membatalkan edit, bukan menghentikan agent (A04).
+            e.preventDefault()
+            e.stopPropagation()
+            onBatal()
+          } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault()
+            onSimpan()
+          }
+        }}
+      />
+      <div className="chat-edit-kaki">
+        <button type="button" onClick={onBatal}>
+          Batal
+        </button>
+        <button type="button" className="utama" onClick={onSimpan}>
+          Kirim ulang dengan teks ini
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /**
  * Balon pesan user: teks + lampiran (thumbnail gambar, chip berkas) — T-103.
  * Thumbnail gambar bisa diklik untuk dilihat besar (T-118); berkasnya ada di folder data
@@ -333,10 +407,13 @@ function KartuIzin({
  */
 function GelembungUser({
   item,
-  berkas
+  berkas,
+  edit
 }: {
   item: Extract<ItemChat, { jenis: 'user' }>
   berkas?: InfoBerkasChat
+  /** Sedang diedit (T-132, B01): textarea menggantikan isi balon. */
+  edit?: { teks: string; onChange: (v: string) => void; onSimpan: () => void; onBatal: () => void }
 }): JSX.Element {
   const [pratinjau, setPratinjau] = useState<{ daftar: GambarJawaban[]; awal: number } | null>(null)
   /** Lampiran non-gambar yang pratinjaunya sedang terbuka (isi sudah dibaca dari disk). */
@@ -357,8 +434,20 @@ function GelembungUser({
       })
   }
 
+  // Sedang diedit (T-132, B01): textarea menggantikan seluruh balon, bukan menempel di dalamnya.
+  if (edit) {
+    return (
+      <EditInline
+        teks={edit.teks}
+        onChange={edit.onChange}
+        onSimpan={edit.onSimpan}
+        onBatal={edit.onBatal}
+      />
+    )
+  }
+
   return (
-    <div className="chat-saya">
+    <div className="chat-saya" data-chat-item={item.id}>
       {item.teks !== '' && <span className="chat-saya-teks">{item.teks}</span>}
       {gambar.length > 0 && (
         <div className="chat-saya-gambar">
@@ -432,7 +521,9 @@ export function Gelembung({
   item,
   onJawab,
   berkas,
-  login
+  login,
+  aksi,
+  edit
 }: {
   item: ItemChat
   onJawab: (kode: string, boleh: boolean, terus?: boolean) => void
@@ -440,17 +531,33 @@ export function Gelembung({
   berkas?: InfoBerkasChat
   /** Konteks kartu login Claude (T-108): hanya kartu terbaru yang `aktif`. */
   login?: Omit<ComponentProps<typeof KartuLoginClaude>, 'pesan'>
+  /** Aksi pesan di bawah balon (T-132): hanya balon percakapan yang punya. */
+  aksi?: { daftar: AksiPesan[]; tersalin: boolean; onAksi: (a: AksiPesan) => void }
+  /** Edit inline balon user (T-132, B01). */
+  edit?: { teks: string; onChange: (v: string) => void; onSimpan: () => void; onBatal: () => void }
 }): JSX.Element {
+  const baris =
+    aksi && aksi.daftar.length > 0 ? (
+      <BarisAksi daftar={aksi.daftar} tersalin={aksi.tersalin} onAksi={aksi.onAksi} />
+    ) : null
   switch (item.jenis) {
     case 'user':
-      return <GelembungUser item={item} berkas={berkas} />
+      return (
+        <>
+          <GelembungUser item={item} berkas={berkas} edit={edit} />
+          {baris}
+        </>
+      )
     case 'teks':
       return (
-        <div className="chat-bot">
-          {item.dariSubagent && <span className="chat-subagent">dari subagent</span>}
-          {/* Balon `ID_HIDUP` masih bertumbuh: tanda markdown yang belum selesai dirapikan. */}
-          <IsiMarkdown teks={item.teks} hidup={item.id === ID_HIDUP} berkas={berkas} />
-        </div>
+        <>
+          <div className="chat-bot" data-chat-item={item.id}>
+            {item.dariSubagent && <span className="chat-subagent">dari subagent</span>}
+            {/* Balon `ID_HIDUP` masih bertumbuh: tanda markdown yang belum selesai dirapikan. */}
+            <IsiMarkdown teks={item.teks} hidup={item.id === ID_HIDUP} berkas={berkas} />
+          </div>
+          {baris}
+        </>
       )
     case 'thinking':
       return (
