@@ -2729,3 +2729,342 @@
 .chat-draf-buang:hover {
   color: var(--ink);
 }
+
+/* ---------- Antrean: urut dengan seret & papan ketik (A14) ---------- */
+
+/* Wadah antre jadi acuan garis jatuh; garisnya absolut supaya tidak menggeser item lain. */
+.chat-antrean {
+  position: relative;
+}
+
+.chat-pegangan-antre {
+  flex: none;
+  width: 17px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  border-radius: 5px;
+  color: var(--faint);
+  cursor: grab;
+  touch-action: none;
+}
+
+.chat-pegangan-antre:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.chat-pegangan-antre:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  color: var(--ink);
+}
+
+.chat-pegangan-antre svg {
+  display: block;
+}
+
+/* Item yang sedang diseret: bingkai penuh dan terangkat sedikit, tanpa jeda (K-09). */
+.chat-antri.diseret {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--panel);
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.45);
+}
+
+.chat-antre-jatuh {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.chat-antre-jatuh::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ---------- Mode tindak lanjut bawaan per chat (A16) ---------- */
+
+.chat-seg-baris {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chat-seg-label {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+.chat-seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--panel2);
+}
+
+.chat-seg button {
+  padding: 1px 9px;
+  color: var(--soft);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.chat-seg button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.chat-seg button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.chat-seg button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- Banner pesan gagal terkirim (A18) ---------- */
+
+.chat-gagal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--err) 45%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--err) 9%, var(--panel));
+  animation: chat-antri-masuk 0.3s var(--ease);
+}
+
+.chat-gagal-isi {
+  min-width: 0;
+}
+
+.chat-gagal b {
+  display: block;
+  font-size: 12px;
+}
+
+.chat-gagal small {
+  display: block;
+  margin-top: 1px;
+  color: var(--soft);
+  font-size: 10.5px;
+}
+
+.chat-gagal-cuplik {
+  margin-top: 4px;
+  padding-left: 7px;
+  border-left: 2px solid color-mix(in srgb, var(--err) 50%, var(--line));
+  color: var(--soft);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-gagal-lampiran {
+  color: var(--faint);
+}
+
+.chat-gagal-aksi {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+
+.chat-gagal-aksi button {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.chat-gagal-aksi button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.chat-gagal-aksi button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chat-gagal-aksi .utama {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.chat-gagal-aksi .buang {
+  padding: 3px 7px;
+  color: var(--soft);
+}
+
+/* ---------- Kartu saran prompt di chat kosong (A08) ---------- */
+
+.chat-mulai {
+  display: grid;
+  gap: 10px;
+  padding: 8px 2px 0;
+}
+
+.chat-mulai-kepala {
+  text-align: center;
+}
+
+.chat-mulai-kepala b {
+  display: block;
+  font-size: 13px;
+}
+
+.chat-mulai-kepala span {
+  color: var(--soft);
+  font-size: 11.5px;
+}
+
+.chat-saran {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.chat-saran-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel2);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease),
+    transform 0.14s var(--ease);
+}
+
+.chat-saran-kartu:hover,
+.chat-saran-kartu:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.chat-saran-kartu b {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.chat-saran-kartu small {
+  color: var(--soft);
+  font-size: 10.5px;
+}
+
+@media (max-width: 520px) {
+  .chat-saran {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-gagal,
+  .chat-saran-kartu {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- Dialog hapus antrean (A15) ---------- */
+
+.chat-lapis {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: color-mix(in srgb, #000 32%, transparent);
+  animation: chat-md-tirai 0.2s both;
+}
+
+.chat-dialog {
+  width: 100%;
+  max-width: 320px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 14px 36px rgba(43, 38, 32, 0.24);
+  animation: chat-md-muncul 0.25s var(--ease) both;
+}
+
+.chat-dialog h4 {
+  margin: 0 0 5px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chat-dialog p {
+  margin: 0 0 9px;
+  color: var(--soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.chat-dialog-aksi {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.chat-dialog-aksi button {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.chat-dialog-aksi button:hover {
+  background: var(--hover);
+}
+
+.chat-dialog-aksi .bahaya {
+  border-color: transparent;
+  background: var(--err);
+  color: #fff;
+}

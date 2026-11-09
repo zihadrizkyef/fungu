@@ -220,17 +220,21 @@ export function bisaSisip(provider: Pick<ProviderTampil, 'jenis'> | undefined): 
 export type AksiEnter = 'kirim' | 'antre' | 'sisip' | 'baris' | 'abaikan'
 
 /**
- * Enter kirim, Shift+Enter baris baru. Saat agent jalan: Enter antre, Ctrl+Enter sisipkan
- * (kalau provider tidak bisa menyisipkan, Ctrl+Enter ikut mengantre).
+ * Enter kirim, Shift+Enter baris baru. Saat agent jalan: Enter mengikuti mode tindak lanjut
+ * bawaan chat ini (antre atau sisip, A16), Ctrl+Enter melakukan kebalikannya. Provider yang
+ * tidak bisa menyisipkan selalu mengantre.
  */
 export function aksiEnter(
   tombol: { shift: boolean; ctrl: boolean },
   jalan: boolean,
-  sisipBisa: boolean
+  sisipBisa: boolean,
+  mode: ModeTindakLanjut = TINDAK_LANJUT_BAWAAN
 ): AksiEnter {
   if (tombol.shift) return 'baris'
   if (!jalan) return 'kirim'
-  return tombol.ctrl && sisipBisa ? 'sisip' : 'antre'
+  const dasar = modeTindakLanjut(mode, sisipBisa)
+  const mau = tombol.ctrl ? (dasar === 'sisip' ? 'antre' : 'sisip') : dasar
+  return mau === 'sisip' && sisipBisa ? 'sisip' : 'antre'
 }
 
 /** Pesan yang mengantre: ditambah di belakang; isi kosong dan tanpa lampiran diabaikan. */
@@ -272,6 +276,171 @@ export function saatnyaKirimAntre(s: {
   jumlah: number
 }): boolean {
   return !s.jalan && !s.mengirim && !s.ditahan && s.jumlah > 0
+}
+
+/* ===== Urut antrean (A14) =====
+ *
+ * Antrean hanya di memori (K-40), jadi urutannya pun tidak disimpan ke database. Seret dan
+ * papan ketik sama-sama memakai `pindahAntre`; hasilnya langsung dipakai saat antrean dikirim
+ * berurutan.
+ */
+
+/**
+ * Pindahkan satu pesan antre ke tempat lain. `ke` = indeks jatuh pada daftar **asli** (0…n):
+ * jatuh sebelum item ke-`ke`. Indeks di luar batas dijepit, dan jatuh di tempat sendiri
+ * mengembalikan salinan apa adanya.
+ */
+export function pindahAntre(antre: readonly PesanAntre[], dari: number, ke: number): PesanAntre[] {
+  const jumlah = antre.length
+  if (dari < 0 || dari >= jumlah) return [...antre]
+  const tujuan = Math.max(0, Math.min(jumlah, Math.trunc(ke)))
+  if (tujuan === dari || tujuan === dari + 1) return [...antre]
+  const salin = [...antre]
+  const [satu] = salin.splice(dari, 1)
+  if (satu === undefined) return [...antre]
+  salin.splice(tujuan > dari ? tujuan - 1 : tujuan, 0, satu)
+  return salin
+}
+
+/**
+ * Indeks jatuh dari posisi pointer: berapa titik tengah item yang sudah dilewati. `tengah`
+ * berisi titik tengah tiap item, urut atas ke bawah.
+ */
+export function indeksJatuh(titikY: number, tengah: readonly number[]): number {
+  let i = 0
+  while (i < tengah.length && titikY > (tengah[i] ?? Number.POSITIVE_INFINITY)) i++
+  return i
+}
+
+/** Pindah satu item antre dengan papan ketik (Alt+↑/↓): hasilnya daftar dan indeks barunya. */
+export function geserAntre(
+  antre: readonly PesanAntre[],
+  dari: number,
+  arah: 1 | -1
+): { daftar: PesanAntre[]; indeks: number } {
+  const ke = arah === -1 ? dari - 1 : dari + 2
+  const daftar = pindahAntre(antre, dari, ke)
+  const indeks = Math.max(0, Math.min(daftar.length - 1, dari + arah))
+  return { daftar, indeks }
+}
+
+/* ===== Mode tindak lanjut bawaan per chat (A16) ===== */
+
+/** Awal kunci `localStorage` mode tindak lanjut per chat: `fungu:tindaklanjut:<id>`. */
+export const PREFIKS_TINDAKLANJUT = 'fungu:tindaklanjut:'
+
+/** Enter mengantre (bawaan) atau menyisip ke giliran yang berjalan. */
+export type ModeTindakLanjut = 'antre' | 'sisip'
+
+/** Mode bawaan chat baru: antre, sama dengan perilaku lama (K-40). */
+export const TINDAK_LANJUT_BAWAAN: ModeTindakLanjut = 'antre'
+
+/** Kunci penyimpanan mode tindak lanjut satu chat. */
+export function kunciTindakLanjut(chatId: number): string {
+  return `${PREFIKS_TINDAKLANJUT}${chatId}`
+}
+
+/** Mode dari nilai tersimpan; apa pun selain `sisip` dianggap antre. */
+export function bacaTindakLanjut(mentah: string | null): ModeTindakLanjut {
+  return mentah === 'sisip' ? 'sisip' : TINDAK_LANJUT_BAWAAN
+}
+
+/**
+ * Mode yang benar-benar dipakai. Sisip hanya untuk provider yang bisa menyisipkan (Claude CLI,
+ * K-40); provider lain tetap mengantre walau mode tersimpan `sisip`, supaya UI tidak menipu.
+ */
+export function modeTindakLanjut(mode: ModeTindakLanjut, sisipBisa: boolean): ModeTindakLanjut {
+  return mode === 'sisip' && sisipBisa ? 'sisip' : 'antre'
+}
+
+/* ===== Banner pesan gagal terkirim (A18) ===== */
+
+/**
+ * Alasan galat kirim yang enak dibaca: buang bungkus IPC Electron dan awalan `Error:` dari main.
+ */
+export function alasanGalat(err: unknown): string {
+  return (err instanceof Error ? err.message : String(err))
+    .replace(/^Error invoking remote method '[^']+':\s*/i, '')
+    .replace(/^Error:\s*/i, '')
+    .trim()
+}
+
+/** Satu baris ringkas isi pesan yang gagal, untuk cuplikan di banner. */
+export function cuplikGagal(teks: string, maks = 90): string {
+  const satu = teks.replace(/\s+/g, ' ').trim()
+  if (satu.length <= maks) return satu
+  return `${satu.slice(0, Math.max(1, maks - 1))}…`
+}
+
+/** Judul dialog konfirmasi hapus antrean (A15). */
+export function judulHapusAntre(jumlah: number): string {
+  return `Hapus ${jumlah.toLocaleString('id-ID')} pesan antrean?`
+}
+
+/* ===== Kartu saran prompt di chat kosong (A08) ===== */
+
+/** Satu kartu titik mulai di chat yang belum punya pesan. */
+export interface SaranPrompt {
+  /** Judul kartu, mis. "Jelaskan isi proyek ini". */
+  judul: string
+  /** Keterangan satu baris di bawah judul. */
+  ket: string
+  /** Kalimat yang diisikan ke kotak tulis saat kartu diklik. */
+  teks: string
+}
+
+/**
+ * Titik mulai chat kosong. Saran yang menyebut folder kerja hanya muncul kalau chat memang
+ * punya folder; tanpa folder, agent tidak bisa membaca proyek, jadi tawarannya diganti saran
+ * yang tidak butuh berkas.
+ */
+export function saranPrompt(adaFolder: boolean): SaranPrompt[] {
+  if (!adaFolder) {
+    return [
+      {
+        judul: 'Bantu susun rencana',
+        ket: 'pecah tugas besar jadi langkah kecil',
+        teks: 'Bantu aku memecah tugas ini jadi langkah kecil yang bisa dikerjakan satu per satu: '
+      },
+      {
+        judul: 'Bandingkan dua pilihan',
+        ket: 'kelebihan, kekurangan, lalu saran',
+        teks: 'Bandingkan dua pilihan ini dari kelebihan, kekurangan, dan mana yang kamu sarankan.\nA) \nB) '
+      },
+      {
+        judul: 'Rapikan tulisanku',
+        ket: 'lebih jelas dan singkat, maksud tetap',
+        teks: 'Tolong rapikan draf berikut supaya lebih jelas dan singkat, tanpa mengubah maksudnya:\n\n'
+      },
+      {
+        judul: 'Cari kemungkinan masalah',
+        ket: 'apa yang bisa gagal dan cara mencegahnya',
+        teks: 'Menurutmu apa yang paling mungkin gagal dari rencana ini, dan bagaimana cara mencegahnya? '
+      }
+    ]
+  }
+  return [
+    {
+      judul: 'Jelaskan isi proyek ini',
+      ket: 'struktur, bagian inti, titik yang sering berubah',
+      teks: 'Jelaskan isi proyek ini: struktur folder, bagian inti, dan di mana paling sering ada perubahan.'
+    },
+    {
+      judul: 'Tinjau perubahan terakhir',
+      ket: 'lihat diff, usulkan perbaikan kecil',
+      teks: 'Tinjau perubahan terakhir di folder kerja, lalu usulkan perbaikan kecil yang aman.'
+    },
+    {
+      judul: 'Buat tes yang belum ada',
+      ket: 'cari fungsi tanpa tes, tulis tesnya',
+      teks: 'Cari fungsi yang belum punya tes, lalu tulis tesnya satu per satu.'
+    },
+    {
+      judul: 'Lacak galat dari log',
+      ket: 'baca log terbaru, cari penyebabnya',
+      teks: 'Baca log terakhir di folder kerja, temukan penyebab galatnya, lalu jelaskan singkat.'
+    }
+  ]
 }
 
 /* ===== Draf per chat & riwayat prompt (T-127) =====

@@ -32,34 +32,46 @@ import { PratinjauGambar } from './Markdown'
 import type { GambarJawaban } from './galeri-gambar'
 import {
   aksiEnter,
+  alasanGalat,
   bacaDraf,
   bacaRiwayat,
+  bacaTindakLanjut,
   bisaSisip,
   bolehAmbilRiwayat,
   buangAntre,
+  cuplikGagal,
   drafTerlama,
   drafUntukDisimpan,
   effortBawaan,
+  geserAntre,
+  indeksJatuh,
+  judulHapusAntre,
   kunciDraf,
   kunciRiwayat,
+  kunciTindakLanjut,
   labelAntre,
   labelEffort,
   labelModel,
   labelWaktu,
+  modeTindakLanjut,
   pilihanEffort,
   pilihanModel,
+  pindahAntre,
   PREFIKS_DRAF,
   pindahRiwayat,
   providerTersambung,
   rapikanEffort,
+  saranPrompt,
   sasaranEsc,
   saatnyaKirimAntre,
   sumberAwal,
   sumberUntukProvider,
   tambahAntre,
   tambahRiwayat,
+  TINDAK_LANJUT_BAWAAN,
   ubahAntre,
   type EntriRiwayat,
+  type ModeTindakLanjut,
   type PesanAntre,
   type Sumber
 } from './komposer'
@@ -68,6 +80,8 @@ import { KUNCI_LEBAR_PANEL, batasiLebar, lebarSaatSeret, lebarTersimpan } from '
 import { diDasar } from './gulir'
 import { MenuPemicu } from './MenuPemicu'
 import { RiwayatPrompt } from './RiwayatPrompt'
+import { DialogAntre } from './DialogAntre'
+import { salinTeks } from './salin'
 import { usePemicu } from './usePemicu'
 import './chat.css'
 
@@ -93,6 +107,9 @@ const LABEL_STATUS: Record<Sesi['status'], string> = {
   beres: 'Beres',
   kendala: 'Ada kendala'
 }
+
+/** Hasil satu percobaan kirim: berhasil, atau gagal dengan alasan siap tampil (A18). */
+type HasilKirim = { ok: true } | { ok: false; alasan: string }
 
 /** Lebar panel tersimpan (T-074); penyimpanan diblokir/rusak dianggap belum pernah diatur. */
 function bacaLebarTersimpan(): string | null {
@@ -234,6 +251,30 @@ export function PanelChat({
   const [riwayatBuka, setRiwayatBuka] = useState(false)
   /** Baris riwayat yang disorot; null = kotak tulis (draf). */
   const [riwayatPilih, setRiwayatPilih] = useState<number | null>(null)
+  /** Pesan terakhir yang gagal terkirim; banner menahannya sampai berhasil atau dibuang (A18). */
+  const [gagal, setGagal] = useState<{
+    teks: string
+    lampiran: LampiranUi[]
+    alasan: string
+  } | null>(null)
+  /** Tombol Salin di banner sedang menunjukkan "Tersalin". */
+  const [tersalinGagal, setTersalinGagal] = useState(false)
+  /** Enter chat ini mengantre atau menyisip (A16); disimpan per chat di `localStorage`. */
+  const [tindakLanjut, setTindakLanjut] = useState<ModeTindakLanjut>(TINDAK_LANJUT_BAWAAN)
+  /**
+   * Dialog "Hapus N pesan antrean?" (A15). `kosongkan` = tombol Kosongkan, `kirim` = user
+   * mengirim pesan biasa padahal masih ada antrean.
+   */
+  const [dialogAntre, setDialogAntre] = useState<'kosongkan' | 'kirim' | null>(null)
+  /** Item antre yang sedang diseret, indeks jatuhnya, dan posisi garis penanda (A14). */
+  const [seretAntre, setSeretAntre] = useState<{
+    dari: number
+    ke: number
+    y: number
+  } | null>(null)
+  /** Pegangan antre yang difokuskan lagi setelah dipindah dengan Alt+↑/↓ (A14). */
+  const [fokusAntre, setFokusAntre] = useState<number | null>(null)
+  const wadahAntre = useRef<HTMLElement | null>(null)
 
   /** Lebar panel (T-074): ditarik di tepi kiri panel, diingat antar sesi. */
   const [lebar, setLebar] = useState(() => lebarTersimpan(bacaLebarTersimpan(), window.innerWidth))
@@ -331,8 +372,15 @@ export function PanelChat({
     setDitahan(false)
     setUbahIdx(null)
     setGalatKirim(null)
+    setGagal(null)
+    setTersalinGagal(false)
+    setDialogAntre(null)
+    setSeretAntre(null)
+    setFokusAntre(null)
     setLampiran([])
     setSeretBerkas(false)
+    // Mode Enter milik chat ini dipulihkan; chat baru mulai dari antre (A16).
+    setTindakLanjut(bacaTindakLanjut(bacaSimpanan(kunciTindakLanjut(node.id))))
     void (async () => {
       try {
         const [riwayatEvent, dataSesi, providers, induk, modeGrup] = await Promise.all([
@@ -469,10 +517,10 @@ export function PanelChat({
   /**
    * Kirim satu pesan ke agent: balon user langsung tampil, sisanya datang lewat `event:baru`.
    * Saat agent sedang jalan, pesan ini menyisip ke giliran berjalan (provider Claude).
-   * Mengembalikan false bila gagal (galat sudah ditampilkan).
+   * Gagal = `{ ok: false, alasan }`; pemanggil yang memutuskan mau menaruhnya di mana (banner A18).
    */
   const kirimTeks = useCallback(
-    async (isi: string, lampiranKirim: readonly LampiranUi[] = []): Promise<boolean> => {
+    async (isi: string, lampiranKirim: readonly LampiranUi[] = []): Promise<HasilKirim> => {
       setGalatKirim(null)
       setMengirim(true)
       // User baru mengirim: dia pasti ingin melihat jawabannya, jadi tempel lagi ke bawah.
@@ -506,16 +554,11 @@ export function PanelChat({
         })
         // Baru setelah main menerimanya: prompt masuk riwayat ↑ (A02).
         simpanPrompt(isi)
-        return true
+        return { ok: true }
       } catch (err) {
-        setGalatKirim(
-          (err instanceof Error ? err.message : String(err))
-            .replace(/^Error invoking remote method '[^']+':\s*/i, '')
-            .replace(/^Error:\s*/i, '')
-        )
         setJalan(false)
         setEvents((lama) => lama.filter((x) => x.id > 0))
-        return false
+        return { ok: false, alasan: alasanGalat(err) }
       } finally {
         setMengirim(false)
       }
@@ -543,6 +586,125 @@ export function PanelChat({
   const pemicuTerbuka = pemicu.keadaan !== null
   /** Penutup menu pemicu, dipakai Esc panel (A04). */
   const tutupPemicu = pemicu.tutup
+
+  /** Mode Enter yang benar-benar berlaku: sisip hanya untuk provider yang bisa (A16). */
+  const modeEnter = modeTindakLanjut(tindakLanjut, sisipBisa)
+
+  /** Ganti mode Enter chat ini lalu simpan per chat, pola sama dengan draf (K-61). */
+  const gantiTindakLanjut = useCallback(
+    (mode: ModeTindakLanjut): void => {
+      setTindakLanjut(mode)
+      try {
+        window.localStorage.setItem(kunciTindakLanjut(node.id), mode)
+      } catch {
+        // Penyimpanan penuh/diblokir: pilihannya tetap berlaku untuk sesi ini.
+      }
+    },
+    [node.id]
+  )
+
+  /** Titik tengah dan tepi tiap item antre di layar, untuk menghitung tempat jatuh (A14). */
+  const ukurAntre = useCallback((): {
+    tengah: number[]
+    atas: number[]
+    bawah: number[]
+    wadahAtas: number
+  } | null => {
+    const wadah = wadahAntre.current
+    if (wadah === null) return null
+    const kotak = Array.from(wadah.querySelectorAll<HTMLElement>('[data-antre]')).map((el) =>
+      el.getBoundingClientRect()
+    )
+    if (kotak.length === 0) return null
+    return {
+      tengah: kotak.map((r) => r.top + r.height / 2),
+      atas: kotak.map((r) => r.top),
+      bawah: kotak.map((r) => r.bottom),
+      wadahAtas: wadah.getBoundingClientRect().top
+    }
+  }, [])
+
+  /**
+   * Seret pegangan: item tidak dipindah selagi diseret, hanya garis penanda yang ikut pointer,
+   * jadi tidak ada jeda animasi (K-09). Urutan berubah saat pointer dilepas.
+   */
+  const mulaiSeretAntre = (e: PointerEvent<HTMLButtonElement>, i: number): void => {
+    if (e.button !== 0) return
+    const ukuran = ukurAntre()
+    if (ukuran === null) return
+    // Jangan sampai seret ikut memilih teks di sekitar pegangan.
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setSeretAntre({ dari: i, ke: i, y: (ukuran.bawah[i] ?? 0) - ukuran.wadahAtas })
+  }
+
+  const gerakSeretAntre = (e: PointerEvent<HTMLButtonElement>): void => {
+    const ukuran = ukurAntre()
+    if (ukuran === null) return
+    setSeretAntre((s) => {
+      if (s === null) return s
+      const ke = indeksJatuh(e.clientY, ukuran.tengah)
+      const akhir = ukuran.bawah.length - 1
+      const garis =
+        ke <= 0
+          ? (ukuran.atas[0] ?? 0)
+          : ke > akhir
+            ? (ukuran.bawah[akhir] ?? 0)
+            : ((ukuran.bawah[ke - 1] ?? 0) + (ukuran.atas[ke] ?? 0)) / 2
+      return { dari: s.dari, ke, y: garis - ukuran.wadahAtas }
+    })
+  }
+
+  const lepasSeretAntre = (e: PointerEvent<HTMLButtonElement>, terapkan: boolean): void => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+    const s = seretAntre
+    setSeretAntre(null)
+    if (!terapkan || s === null) return
+    setAntre((a) => pindahAntre(a, s.dari, s.ke))
+    setFokusAntre(Math.max(0, Math.min(s.ke > s.dari ? s.ke - 1 : s.ke, antre.length - 1)))
+  }
+
+  /** Alt+↑/↓ pada pegangan: jalur papan ketik untuk mengubah urutan (A14). */
+  const geserAntreKunci = (e: KunciReact<HTMLButtonElement>, i: number): void => {
+    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+    e.preventDefault()
+    const hasil = geserAntre(antre, i, e.key === 'ArrowUp' ? -1 : 1)
+    setAntre(hasil.daftar)
+    setFokusAntre(hasil.indeks)
+  }
+
+  // Setelah dipindah dengan papan ketik, fokus kembali ke pegangan item yang sama.
+  useEffect(() => {
+    if (fokusAntre === null) return
+    const pegangan = wadahAntre.current?.querySelectorAll<HTMLElement>('.chat-pegangan-antre')
+    pegangan?.[fokusAntre]?.focus()
+    setFokusAntre(null)
+  }, [fokusAntre, antre])
+
+  /** Kirim ulang isi yang gagal; berhasil = banner hilang (A18). */
+  const kirimUlangGagal = useCallback(async (): Promise<void> => {
+    if (gagal === null || mengirim) return
+    const g = gagal
+    const hasil = await kirimTeks(g.teks, g.lampiran)
+    if (hasil.ok) {
+      setGagal(null)
+      setTersalinGagal(false)
+      return
+    }
+    setGagal({ ...g, alasan: hasil.alasan })
+  }, [gagal, mengirim, kirimTeks])
+
+  /** Salin isi pesan yang gagal, untuk ditempel sendiri kalau mau diubah dulu. */
+  const salinGagal = useCallback((): void => {
+    if (gagal === null) return
+    void salinTeks(gagal.teks).then((ok) => {
+      if (!ok) return
+      setTersalinGagal(true)
+      window.setTimeout(() => setTersalinGagal(false), 1400)
+    })
+  }, [gagal])
 
   // Chat dibuka: kursor langsung siap di kotak tulis, di akhir draf yang dipulihkan (A03).
   useEffect(() => {
@@ -572,8 +734,8 @@ export function PanelChat({
     return () => window.cancelAnimationFrame(bingkai)
   }, [node.id, memuat])
 
-  /** Ambil satu prompt riwayat ke kotak tulis, kursor di ujung teksnya (A02). */
-  const pakaiRiwayat = useCallback((isi: string): void => {
+  /** Isi kotak tulis lalu fokuskan, kursor di ujung teks (A02, A08). */
+  const isikanKotak = useCallback((isi: string): void => {
     setTeks(isi)
     setRiwayatBuka(false)
     setRiwayatPilih(null)
@@ -620,12 +782,12 @@ export function PanelChat({
         const entri = riwayatPilih === null ? undefined : riwayat[riwayatPilih]
         if (entri === undefined) return false
         e.preventDefault()
-        pakaiRiwayat(entri.teks)
+        isikanKotak(entri.teks)
         return true
       }
       return false
     },
-    [riwayatBuka, riwayat, riwayatPilih, pemicuTerbuka, pakaiRiwayat]
+    [riwayatBuka, riwayat, riwayatPilih, pemicuTerbuka, isikanKotak]
   )
 
   /** Tambah berkas jadi lampiran. Yang kebesaran/kelewat batas dilaporkan, bukan dibuang diam-diam. */
@@ -656,23 +818,51 @@ export function PanelChat({
     [lampiran.length]
   )
 
+  /**
+   * Kirim sekarang: langsung ke agent saat diam, atau masuk antrean saat agent jalan.
+   * Gagal = isinya ditahan banner "Pesan gagal terkirim" (A18), bukan hilang.
+   */
+  const kirimSekarang = useCallback(
+    async (isi: string, siap: readonly LampiranUi[]): Promise<void> => {
+      setTeks('')
+      setLampiran([])
+      if (jalan) {
+        setAntre((a) => tambahAntre(a, isi, lampiranMasuk(siap)))
+        return
+      }
+      setDitahan(false)
+      const hasil = await kirimTeks(isi, siap)
+      if (!hasil.ok) {
+        setGagal({ teks: isi, lampiran: [...siap], alasan: hasil.alasan })
+        setTersalinGagal(false)
+      }
+    },
+    [jalan, kirimTeks]
+  )
+
   /** Enter / tombol kirim: kirim biasa saat diam, mengantre saat agent jalan. */
   const kirimAtauAntre = useCallback(async (): Promise<void> => {
     const isi = teks.trim()
     if ((isi === '' && lampiran.length === 0) || mengirim) return
-    const siap = lampiran
-    setTeks('')
-    setLampiran([])
-    if (jalan) {
-      setAntre((a) => tambahAntre(a, isi, lampiranMasuk(siap)))
+    // Ada antrean yang belum terkirim: kirim biasa bisa membuangnya, jadi tanya dulu (A15).
+    if (!jalan && antre.length > 0) {
+      setDialogAntre('kirim')
       return
     }
-    setDitahan(false)
-    if (!(await kirimTeks(isi, siap))) {
-      setTeks(isi)
-      setLampiran(siap)
-    }
-  }, [teks, lampiran, jalan, mengirim, kirimTeks])
+    await kirimSekarang(isi, lampiran)
+  }, [teks, lampiran, mengirim, jalan, antre.length, kirimSekarang])
+
+  /** Jawaban dialog hapus antrean (A15). Batal = tidak ada yang berubah. */
+  const jawabDialogAntre = useCallback(
+    (hapus: boolean): void => {
+      const cara = dialogAntre
+      setDialogAntre(null)
+      if (!hapus) return
+      setAntre([])
+      if (cara === 'kirim') void kirimSekarang(teks.trim(), lampiran)
+    },
+    [dialogAntre, teks, lampiran, kirimSekarang]
+  )
 
   /** Ctrl+Enter: sisipkan ke giliran yang sedang jalan. */
   const sisipkan = useCallback(
@@ -689,13 +879,15 @@ export function PanelChat({
         setTeks('')
         setLampiran([])
       } else setAntre((a) => buangAntre(a, dariAntre))
-      if (!(await kirimTeks(isi.trim(), siap))) {
-        if (dariAntre === null) {
-          setTeks(isi)
-          setLampiran(siap)
-        } else if (dariAntreIsi !== null) {
-          setAntre((a) => [dariAntreIsi, ...a])
-        }
+      const hasil = await kirimTeks(isi.trim(), siap)
+      if (hasil.ok) return
+      // Sisip yang gagal mengembalikan isinya ke tempat asalnya, jadi tidak ada yang hilang.
+      setGalatKirim(hasil.alasan)
+      if (dariAntre === null) {
+        setTeks(isi)
+        setLampiran(siap)
+      } else if (dariAntreIsi !== null) {
+        setAntre((a) => [dariAntreIsi, ...a])
       }
     },
     [lampiran, antre, mengirim, jalan, sisipBisa, kirimTeks]
@@ -707,11 +899,17 @@ export function PanelChat({
     const [depan, ...sisa] = antre
     if (!depan) return
     setAntre(sisa)
-    void kirimTeks(depan.teks, keLampiranUi(depan.lampiran)).then((ok) => {
-      if (!ok) {
-        setAntre((a) => [depan, ...a])
-        setDitahan(true)
-      }
+    void kirimTeks(depan.teks, keLampiranUi(depan.lampiran)).then((hasil) => {
+      if (hasil.ok) return
+      // Gagal: antrean ditahan dan pesannya pindah ke banner kirim ulang, tidak dikirim
+      // sendiri-sendiri (A18). Sisa antrean tetap menunggu.
+      setDitahan(true)
+      setGagal({
+        teks: depan.teks,
+        lampiran: keLampiranUi(depan.lampiran),
+        alasan: hasil.alasan
+      })
+      setTersalinGagal(false)
     })
   }, [jalan, mengirim, ditahan, antre, kirimTeks])
 
@@ -834,8 +1032,27 @@ export function PanelChat({
         {memuat ? (
           <div className="chat-kosong">Memuat percakapan…</div>
         ) : items.length === 0 && !jalan ? (
-          <div className="chat-bot">
-            Belum ada pesan di chat ini. Begitu agent mulai bekerja, isinya muncul di sini.
+          <div className="chat-mulai">
+            <div className="chat-mulai-kepala">
+              <b>Belum ada pesan</b>
+              <span>Mulai dari salah satu ini, atau tulis sendiri di bawah.</span>
+            </div>
+            {/* Kartu saran hanya saat kotak tulis kosong, supaya draf tidak tertimpa (A08). */}
+            {!adaIsi && (
+              <div className="chat-saran">
+                {saranPrompt(folderKerja !== null).map((s) => (
+                  <button
+                    key={s.judul}
+                    type="button"
+                    className="chat-saran-kartu"
+                    onClick={() => isikanKotak(s.teks)}
+                  >
+                    <b>{s.judul}</b>
+                    <small>{s.ket}</small>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           items.map((item, i) => (
@@ -851,7 +1068,9 @@ export function PanelChat({
                 pesanTerakhir: pesanBelumTerjawab(items, i),
                 onKirimUlang: (isi) => {
                   setDitahan(false)
-                  void kirimTeks(isi)
+                  void kirimTeks(isi).then((hasil) => {
+                    if (!hasil.ok) setGagal({ teks: isi, lampiran: [], alasan: hasil.alasan })
+                  })
                 }
               }}
             />
@@ -869,17 +1088,17 @@ export function PanelChat({
 
       <footer className="chat-tulis">
         {antre.length > 0 && (
-          <section className="chat-antrean" aria-label="Pesan yang mengantre">
+          <section className="chat-antrean" aria-label="Pesan yang mengantre" ref={wadahAntre}>
             <div className="chat-antrean-judul">
               <span>
-                ⏳ Antre ({antre.length}){ditahan ? ' · ditahan' : ''}
+                Antre ({antre.length}){ditahan ? ' · ditahan' : ''}
               </span>
               {ditahan && !jalan && (
                 <button type="button" onClick={() => setDitahan(false)}>
                   Kirim sekarang
                 </button>
               )}
-              <button type="button" onClick={() => setAntre([])}>
+              <button type="button" onClick={() => setDialogAntre('kosongkan')}>
                 Kosongkan
               </button>
             </div>
@@ -910,7 +1129,34 @@ export function PanelChat({
                   </div>
                 </div>
               ) : (
-                <div className="chat-antri" key={`${i}-${t.teks}`}>
+                <div
+                  className={`chat-antri${seretAntre?.dari === i ? ' diseret' : ''}`}
+                  key={`${i}-${t.teks}`}
+                  data-antre={i}
+                >
+                  <button
+                    type="button"
+                    className="chat-pegangan-antre"
+                    title="Seret untuk mengubah urutan · Alt+↑/↓ juga bisa"
+                    aria-label={`Urutkan pesan antre nomor ${i + 1}. Seret, atau Alt+↑/↓ untuk memindahkan`}
+                    onPointerDown={(e) => mulaiSeretAntre(e, i)}
+                    onPointerMove={gerakSeretAntre}
+                    onPointerUp={(e) => lepasSeretAntre(e, true)}
+                    onPointerCancel={(e) => lepasSeretAntre(e, false)}
+                    onKeyDown={(e) => geserAntreKunci(e, i)}
+                  >
+                    {/* Glyph 6 titik, bukan emoji (K-50). */}
+                    <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true">
+                      <g fill="currentColor">
+                        <circle cx="3" cy="2" r="1.1" />
+                        <circle cx="7" cy="2" r="1.1" />
+                        <circle cx="3" cy="7" r="1.1" />
+                        <circle cx="7" cy="7" r="1.1" />
+                        <circle cx="3" cy="12" r="1.1" />
+                        <circle cx="7" cy="12" r="1.1" />
+                      </g>
+                    </svg>
+                  </button>
                   <span className="chat-antri-no">{i + 1}</span>
                   <span className="chat-antri-isi">{labelAntre(t)}</span>
                   <span className="chat-antri-aksi">
@@ -950,6 +1196,9 @@ export function PanelChat({
                 </div>
               )
             )}
+            {seretAntre !== null && (
+              <div className="chat-antre-jatuh" style={{ top: seretAntre.y }} aria-hidden="true" />
+            )}
           </section>
         )}
         {lampiran.length > 0 && (
@@ -987,6 +1236,45 @@ export function PanelChat({
                 </button>
               </div>
             ))}
+          </div>
+        )}
+        {gagal !== null && (
+          <div className="chat-gagal" role="alert">
+            <div className="chat-gagal-isi">
+              <b>Pesan gagal terkirim</b>
+              <small>{gagal.alasan}</small>
+              <div className="chat-gagal-cuplik" title={gagal.teks}>
+                {cuplikGagal(gagal.teks)}
+                {gagal.lampiran.length > 0 && (
+                  <span className="chat-gagal-lampiran">
+                    {' '}
+                    · {gagal.lampiran.length} lampiran ikut
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="chat-gagal-aksi">
+              <button
+                type="button"
+                className="utama"
+                disabled={mengirim}
+                onClick={() => void kirimUlangGagal()}
+              >
+                Kirim ulang
+              </button>
+              <button type="button" onClick={salinGagal}>
+                {tersalinGagal ? 'Tersalin' : 'Salin'}
+              </button>
+              <button
+                type="button"
+                className="buang"
+                title="Buang banner"
+                aria-label="Buang banner"
+                onClick={() => setGagal(null)}
+              >
+                ✕
+              </button>
+            </div>
           </div>
         )}
         <div
@@ -1032,7 +1320,7 @@ export function PanelChat({
             <RiwayatPrompt
               daftar={riwayat}
               pilih={riwayatPilih}
-              onPilih={pakaiRiwayat}
+              onPilih={isikanKotak}
               onSorot={setRiwayatPilih}
             />
           )}
@@ -1067,7 +1355,8 @@ export function PanelChat({
               const aksi = aksiEnter(
                 { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey },
                 jalan,
-                sisipBisa
+                sisipBisa,
+                tindakLanjut
               )
               if (aksi === 'baris') return
               e.preventDefault()
@@ -1149,6 +1438,33 @@ export function PanelChat({
                   onPilih={(effort) => setSumber((s) => ({ ...s, effort }))}
                 />
               )}
+              {/* Mode Enter chat ini (A16): antre atau sisip. Sisip hanya untuk Claude CLI. */}
+              <span className="chat-seg-baris">
+                <span className="chat-seg-label">Enter</span>
+                <span className="chat-seg" role="group" aria-label="Mode tindak lanjut bawaan">
+                  <button
+                    type="button"
+                    aria-pressed={modeEnter === 'antre'}
+                    title="Enter mengantre; pesannya terkirim setelah giliran selesai"
+                    onClick={() => gantiTindakLanjut('antre')}
+                  >
+                    Antre
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={modeEnter === 'sisip'}
+                    disabled={!sisipBisa}
+                    title={
+                      sisipBisa
+                        ? 'Enter menyisip ke giliran yang sedang berjalan'
+                        : 'Sumber AI ini belum bisa menyisipkan pesan di tengah giliran'
+                    }
+                    onClick={() => gantiTindakLanjut('sisip')}
+                  >
+                    Sisip
+                  </button>
+                </span>
+              </span>
             </div>
             <div className="chat-tombol">
               {jalan && sisipBisa && adaIsi && (
@@ -1219,11 +1535,15 @@ export function PanelChat({
           ) : (
             <>
               <span>
-                <kbd>Enter</kbd> antre, terkirim setelah giliran selesai
+                <kbd>Enter</kbd>{' '}
+                {modeEnter === 'sisip'
+                  ? 'sisipkan ke giliran ini'
+                  : 'antre, terkirim setelah giliran selesai'}
               </span>
               {sisipBisa ? (
                 <span>
-                  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> sisipkan ke giliran ini
+                  <kbd>Ctrl</kbd>+<kbd>Enter</kbd>{' '}
+                  {modeEnter === 'sisip' ? 'antre' : 'sisipkan ke giliran ini'}
                 </span>
               ) : (
                 <span className="peringatan">
@@ -1237,6 +1557,14 @@ export function PanelChat({
           )}
         </p>
       </footer>
+      {dialogAntre !== null && (
+        <DialogAntre
+          judul={judulHapusAntre(antre.length)}
+          cara={dialogAntre}
+          onBatal={() => jawabDialogAntre(false)}
+          onHapus={() => jawabDialogAntre(true)}
+        />
+      )}
       {pratinjauLampiran !== null && pratinjauLampiran.daftar.length > 0 && (
         <PratinjauGambar
           daftar={pratinjauLampiran.daftar}

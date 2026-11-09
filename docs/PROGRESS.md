@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-zcode-komposer-t128
+**Task:** T-128 (done)
+**Yang dikerjakan:** GAP-FITUR A08, A14–A16, A18 di komposer, mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
+- `app/src/renderer/chat/komposer.ts`: helper murni baru — `pindahAntre`/`indeksJatuh`/`geserAntre` (urut antrean), `PREFIKS_TINDAKLANJUT`/`kunciTindakLanjut`/`bacaTindakLanjut`/`modeTindakLanjut` (mode Enter per chat), `alasanGalat`/`cuplikGagal`/`judulHapusAntre` (banner gagal), `saranPrompt` (kartu saran). `aksiEnter` dapat parameter mode keempat (bawaan `antre`, jadi pemanggil lama tidak berubah).
+- `app/src/renderer/chat/PanelChat.tsx`: pegangan seret 6 titik per item antre + garis jatuh absolut yang mengikuti pointer (urutan baru dipakai saat dilepas, K-09) dan jalur papan ketik Alt+↑/↓ dengan fokus ikut item; dialog konfirmasi hapus antrean (tombol Kosongkan, dan kirim biasa saat masih ada antrean); segmented `Enter: Antre/Sisip` tersimpan per chat; banner "Pesan gagal terkirim" (Kirim ulang / Salin / ✕) menggantikan galat satu baris; kartu saran di chat kosong (4 kartu, isi berbeda bila chat punya folder kerja) yang mengisi kotak tulis + fokus tanpa mengirim. `kirimTeks` sekarang mengembalikan `{ ok, alasan }` supaya pemanggil yang menentukan isi banner.
+- `app/src/renderer/chat/DialogAntre.tsx` (baru): dialog ringkas "Hapus N pesan antrean?" mengikuti bentuk `DialogHapus` kanvas (tirai, Esc/klik luar, Batal fokus). `chat.css`: +339 baris untuk pegangan/garis jatuh, segmented, banner, kartu saran, dialog.
+- Test: `app/tests/chat/antrean-tindaklanjut.test.ts` (13 test). Total 830 lulus, 6 dilewati; typecheck/lint/build bersih; `prettier --check` bersih untuk file yang disentuh.
+**Keputusan baru:** K-62.
+**Belum selesai / lanjut dari:** tidak ada yang tertinggal. Yang sengaja tidak dikerjakan: galat dari agent sendiri (event `error`, mis. kunci API kosong) tetap tampil sebagai kartu galat di percakapan, bukan banner A18 — itu bagian T-136. Banner dan antrean sama-sama hidup di memori, jadi hilang kalau panel ditutup (hanya "Salin" yang menyelamatkan isinya).
+**Catatan untuk sesi berikutnya:** uji jendela Electron nyata sudah jalan (build produksi, `--user-data-dir` sementara, CDP): A08 4 kartu → klik mengisi kotak + fokus, A18 banner muncul saat `sesi:kirim` menolak (dipicu pesan 21.000 karakter), A16 menyimpan `fungu:tindaklanjut:<id>` dan tombol Sisip mati untuk provider `openai_compat`, A14 seret mengubah urutan (`satu,dua,tiga` → `dua,tiga,satu`, garis jatuh ungu 2 px) dan Alt+↓ memindah + memindahkan fokus, A15 dialog muncul dengan fokus di Batal, Esc membatalkan, "Hapus antrean" mengosongkan. Jebakan saat uji: mengisi kotak tulis lewat CDP `Input.insertText` untuk teks sangat panjang tidak selalu sampai ke state React — pakai setter `HTMLTextAreaElement.prototype.value` + event `input`. Jebakan lain: memanggil `window.fungu.sesi.kirim` langsung dari CDP ikut menjalankan agent sungguhan, jadi status chat berubah `jalan` dan pesan berikutnya masuk antrean. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
+
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t127
 **Task:** T-127 (done)
 **Yang dikerjakan:** GAP-FITUR A01–A04 di komposer, mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
