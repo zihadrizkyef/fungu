@@ -49,9 +49,9 @@ describe('parseBaris', () => {
     expect(h.ok && h.event.jenis).toBe('suntikan')
   })
 
-  it('tipe tak dikenal jadi "cli_lain" dan isi mentah tetap utuh', () => {
+  it('tipe tak dikenal jadi "lain" dan isi mentah tetap utuh', () => {
     const h = parseBaris('{"type":"masa_depan","x":1}')
-    expect(h.ok && h.event.jenis).toBe('cli_lain')
+    expect(h.ok && h.event.jenis).toBe('lain')
     expect(h.ok && h.event.mentah).toEqual({ type: 'masa_depan', x: 1 })
   })
 
@@ -87,23 +87,5 @@ describe('PemecahBaris', () => {
     p.masuk('x\ny')
     expect(p.sisa()).toBe('y')
     expect(p.sisa()).toBeNull()
-  })
-})
-
-describe('pesan CLI yang belum dikenali (T-122)', () => {
-  const jenisDari = (o: object) => {
-    const h = parseBaris(JSON.stringify(o))
-    if (!h.ok) throw new Error('harus ok')
-    return h.event.jenis
-  }
-  it('subtype system selain init dan tipe asing jadi cli_lain', () => {
-    expect(jenisDari({ type: 'system', subtype: 'hook_started' })).toBe('cli_lain')
-    expect(jenisDari({ type: 'system', subtype: 'subtype_masa_depan' })).toBe('cli_lain')
-    expect(jenisDari({ type: 'tool_progress' })).toBe('cli_lain')
-    expect(jenisDari({ type: 'jenis_masa_depan' })).toBe('cli_lain')
-  })
-  it('tanpa type tetap lain, init tetap sistem', () => {
-    expect(jenisDari({ foo: 1 })).toBe('lain')
-    expect(jenisDari({ type: 'system', subtype: 'init' })).toBe('sistem')
   })
 })

@@ -15,32 +15,12 @@ Format tiap entri:
 
 ---
 
-## 2026-11-09 · S-2026-11-09-claude-tipesdk (T-123)
-**Task:** T-123 (done); T-124..T-130 (baru, todo)
-**Yang dikerjakan:** `docs/GAP-CLI.md`: daftar gap fitur CLI ↔ Fungu dengan label penuh / cadangan / tidak didukung / belum dites. Celah jadi tujuh task baru di papan.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** T-124 (elicitation) paling berdampak; T-129 (uji CLI asli) memastikan label "belum dites".
-**Catatan untuk sesi berikutnya:** urutan memakai perkiraan dampak karena user tidak bisa menyebut fitur favoritnya. Label "cadangan" berasal dari tipe SDK + kode, bukan dari pengamatan CLI asli.
-
-## 2026-11-09 · S-2026-11-09-claude-tipesdk (T-122)
-**Task:** T-122 (done)
-**Yang dikerjakan:** kartu cadangan untuk pesan CLI yang belum dikenali, sesuai mockup `design/acuan/Fungu Kartu Pesan CLI.html` (disetujui user).
-- `main/agent/claude/parser.ts`: jenis baru `cli_lain` (pakai `pengenalanPesan` dari `tipe-sdk.ts`). `PanelChat.tsx`: `cli_lain` tidak menyalakan indikator "jalan".
-- `renderer/chat/pesan.ts` (`ItemCli`, `judulCli`, `kodeCli`, `gabungkanCli`), `Gelembung.tsx` (`KartuCli`), `chat.css`.
-- Test: 8 baru; 798 lulus, typecheck/lint bersih. App dibangun dan dijalankan (data asli user).
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** belum dilihat dengan pesan CLI nyata di jendela (perlu pemicu hook/retry). Event lama tidak ditampilkan ulang. T-123 berikutnya.
-**Catatan untuk sesi berikutnya:** user tidak bisa menyebut fitur CLI favoritnya; urutan di T-123 memakai perkiraan dampak, bukan data pemakaian.
-
-## 2026-11-09 · S-2026-11-09-claude-tipesdk
-**Task:** T-121 (done)
-**Yang dikerjakan:** tipe Agent SDK dipasang sebagai acuan dan dibandingkan dengan parser.
-- `app/package.json` + lock: `@anthropic-ai/claude-agent-sdk` 0.3.319 (devDependency).
-- Baru: `main/agent/claude/tipe-sdk.ts` (hanya `import type`; tabel `Record` lengkap per jenis pesan, gagal typecheck kalau SDK menambah jenis baru) dan `tests/agent/claude/tipe-sdk.test.ts` (termasuk penjaga tanpa impor runtime SDK).
-- `docs/ARSITEKTUR.md`: bagian "Peta pesan CLI ↔ Fungu" berisi daftar yang belum dikenali (33 dari 39 jenis pesan; `control_request` selain `can_use_tool`).
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** T-122 (kartu cadangan, mockup dulu) dan T-123.
-**Catatan untuk sesi berikutnya:** `npm i --omit=optional` membuang SEMUA optional dependency (binding native rolldown ikut hilang, vitest gagal start). Pasang normal, lalu hapus folder `node_modules/@anthropic-ai/claude-agent-sdk-win32-x64` (329 MB); `npm ci` akan memasangnya lagi, hapus lagi. Parser sendiri tidak diubah tipenya: pesan mentah tetap `Record<string, unknown>` karena CLI nyata bisa lebih baru dari tipe SDK.
+## 2026-11-09 · S-2026-11-09-claude-revert-sdk
+**Task:** T-121, T-122, T-123 (batal, dikembalikan)
+**Yang dikerjakan:** user memutuskan daftar gap berbasis tipe Agent SDK terlalu sempit (hanya pesan protokol CLI, tidak mencakup fitur produk seperti edit pesan, draf tersimpan, browser internal). Empat commit dibalik dengan `git revert` (tanpa menulis ulang riwayat): tipe SDK + `tipe-sdk.ts`, mockup dan kartu cadangan `cli_lain`, `docs/GAP-CLI.md`.
+**Keputusan baru:** – (K-59 tetap berlaku; T-119/T-120 tidak disentuh)
+**Belum selesai / lanjut dari:** gap dicari lewat inventaris fitur repo ZCode (github.com/zai-org/ZCode), dicocokkan dengan Fungu. Tiru fiturnya, jangan salin kodenya.
+**Catatan untuk sesi berikutnya:** `node_modules` lokal mungkin masih berisi `@anthropic-ai/claude-agent-sdk`; `npm install` membersihkannya. Isi `GAP-CLI.md` masih bisa dibaca di commit 07ddd2a kalau butuh daftar pesan protokolnya.
 
 ## 2026-11-09 · S-2026-11-09-claude-spikesdk (lanjutan)
 **Task:** T-120 (done); T-121, T-122, T-123 (baru, todo)
