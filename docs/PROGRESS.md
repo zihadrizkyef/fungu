@@ -15,6 +15,13 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-claude-gapzcode
+**Task:** T-124 (done)
+**Yang dikerjakan:** inventaris fitur repo ZCode v3.17.2 (di-clone ke folder sementara di luar repo, tidak di-commit) lewat 5 subagent per area: komposer, sesi/workspace, izin/tool, panel samping, pengaturan/desktop. Hasilnya dicocokkan dengan kode dan keputusan Fungu, ditulis di `docs/GAP-FITUR.md`: 221 fitur, 40 ada, 28 sebagian, 136 belum, 17 sengaja-tidak. Beberapa label saya cek ulang lewat grep (tray, jaga-bangun, auto-update, Esc stop, ingat chat terakhir: memang tidak ada).
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** user memilih fitur lewat kolom `Mau` di GAP-FITUR.md; setelah itu baru dibuat task per fitur (UI baru wajib mockup dulu).
+**Catatan untuk sesi berikutnya:** label dari baca kode, belum dicoba di app; ragu-ragu: A03 fokus otomatis, A42 cari model, E09 MCP browser lewat CLI. Terminal biasa belum pernah diputuskan (K-59 hanya menolak terminal `claude`). Pane samping (area E) butuh keputusan tata letak dulu (K-08, K-21).
+
 ## 2026-11-09 · S-2026-11-09-claude-revert-sdk
 **Task:** T-121, T-122, T-123 (batal, dikembalikan)
 **Yang dikerjakan:** user memutuskan daftar gap berbasis tipe Agent SDK terlalu sempit (hanya pesan protokol CLI, tidak mencakup fitur produk seperti edit pesan, draf tersimpan, browser internal). Empat commit dibalik dengan `git revert` (tanpa menulis ulang riwayat): tipe SDK + `tipe-sdk.ts`, mockup dan kartu cadangan `cli_lain`, `docs/GAP-CLI.md`.
