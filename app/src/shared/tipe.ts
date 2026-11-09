@@ -239,6 +239,13 @@ export interface HasilUjiProvider {
   jawaban: string | null
 }
 
+/** Hasil urungkan giliran (B22): berkas yang dikembalikan dari checkpoint. */
+export interface HasilUrungkan {
+  jumlah: number
+  /** Jalur relatif (pemisah `/`) yang benar-benar dipulihkan. */
+  berkas: string[]
+}
+
 /** Tab panel "Semua chat di grup" (K-16). */
 export type TabDaftarChat = 'aktif' | 'beres' | 'arsip'
 

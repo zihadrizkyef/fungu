@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-checkpoint-t135
+
+**Task:** T-135 (done)
+**Yang dikerjakan:** checkpoint berkas B21/B22, desain opsi A dari mockup `design/acuan/Fungu Checkpoint Berkas.html`.
+- B21: kartu ringkasan per giliran dari item tool berkas yang `ok` (Edit/Write/MultiEdit), diffstat perkiraan dari old/new string, status M/A.
+- B22: snapshot in-memory folder kerja saat giliran mulai (`main/agent/checkpoint.ts`: pindai node_modules/.git, batas 2 MB/berkas, 64 MB, 2000 berkas; fire-and-forget, galat pindai = giliran tanpa checkpoint); urungkan via IPC `sesi:urungkan` — hanya giliran terakhir, sekali, tolak saat agent jalan, catatan sistem `urungkan_giliran`. Alasan bukan git checkout: bisa membuang perubahan user sendiri.
+- File: murni `chat/checkpoint.ts` + `main/agent/checkpoint.ts`, `chat/KartuCheckpoint.tsx`, `PanelChat.tsx`, `pengelola-sesi.ts` (`pasangPengamatAwalGiliran`), `pengelola-tunggal.ts`, `ipc/sesi.ts`, `shared/ipc.ts`, `shared/tipe.ts`, `preload`, `konteks.ts`, `chat.css`.
+- Test: 20 baru → **999** lulus / 6 skipped; typecheck/lint hijau.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** keterbatasan disengaja — perubahan via Bash/git apply tidak dilacak; NotebookEdit tidak masuk diff; status `A` tebakan. Kalau nanti butuh checkpoint lintas giliran, snapshot in-memory harus naik ke disk (`userData/checkpoint/`). Mockup opsi B (chip kepala balon) & C (titik di rail) masih di berkas papan.
+
 ## 2026-11-10 · S-2026-11-10-zcode-tampilan-t134
 
 **Task:** T-134 (done)

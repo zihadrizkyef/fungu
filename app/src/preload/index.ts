@@ -47,6 +47,7 @@ const api: ApiFungu = {
     ubah: (nodeId: number, ubah: SesiUbah) => ipcRenderer.invoke(KANAL.sesiUbah, nodeId, ubah),
     kirim: (minta) => ipcRenderer.invoke(KANAL.sesiKirim, minta),
     hentikan: (nodeId: number) => ipcRenderer.invoke(KANAL.sesiHentikan, nodeId),
+    urungkan: (nodeId: number) => ipcRenderer.invoke(KANAL.sesiUrungkan, nodeId),
     catat: (nodeId: number, catatan: CatatanSesi) =>
       ipcRenderer.invoke(KANAL.sesiCatat, nodeId, catatan)
   },

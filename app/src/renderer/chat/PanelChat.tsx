@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { JSX, KeyboardEvent as KunciReact, PointerEvent } from 'react'
 import type {
   EventChat,
@@ -107,6 +107,8 @@ import {
   type Sumber
 } from './komposer'
 import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
+import { ringkasanPerGiliran } from './checkpoint'
+import { KartuCheckpoint } from './KartuCheckpoint'
 import { aksiBalon, teksFork, type AksiPesan } from './aksi-pesan'
 import { DialogFork } from './DialogFork'
 import { KUNCI_LEBAR_PANEL, batasiLebar, lebarSaatSeret, lebarTersimpan } from './lebar-panel'
@@ -412,6 +414,17 @@ export function PanelChat({
     const dasar = susunPesan(events)
     return delta.length > 0 ? [...dasar, ...delta] : dasar
   }, [events, delta])
+
+  /**
+   * Checkpoint berkas (B21/B22): ringkasan berkas berubah per giliran dari kartu diff tool
+   * yang berhasil. Kuncinya id pesan user penutup giliran, `null` = giliran terakhir.
+   */
+  const checkpoint = useMemo(() => ringkasanPerGiliran(items), [items])
+
+  /** Urungkan giliran terakhir (B22): pulihkan isi berkas dari checkpoint di main. */
+  const urungkanGiliran = useCallback(async (): Promise<void> => {
+    await window.fungu.sesi.urungkan(node.id)
+  }, [node.id])
 
   /**
    * Pemakaian jendela konteks dari riwayat (A45). Angkanya nyata: token prompt giliran terakhir
@@ -1736,47 +1749,70 @@ export function PanelChat({
               pesanTerakhir: i === indeksUserTerakhir,
               diam: diamAksi
             })
+            // Kartu checkpoint (B21/B22): ringkasan berkas giliran yang ditutup pesan user ini.
+            const ringkasan = item.jenis === 'user' ? checkpoint.get(item.id) : undefined
             return (
-            <Gelembung
-              key={item.id}
-              item={item}
-              onJawab={jawab}
-              berkas={berkasChat}
-              aksi={
-                daftarAksi.length > 0
-                  ? {
-                      daftar: daftarAksi,
-                      tersalin: aksiTersalin === item.id,
-                      onAksi: (a) => jalankanAksi(item, a)
-                    }
-                  : undefined
-              }
-              edit={
-                editId === item.id
-                  ? {
-                      teks: editTeks,
-                      onChange: setEditTeks,
-                      onSimpan: simpanEdit,
-                      onBatal: () => setEditId(null)
-                    }
-                  : undefined
-              }
-              login={{
-                nodeId: node.id,
-                // Tombol hanya di kartu paling akhir; pesan sesudahnya berarti urusan login sudah lewat.
-                aktif: i === items.length - 1,
-                pesanTerakhir: pesanBelumTerjawab(items, i),
-                onKirimUlang: (isi) => {
-                  setDitahan(false)
-                  void kirimTeks(isi).then((hasil) => {
-                    if (!hasil.ok) setGagal({ teks: isi, lampiran: [], alasan: hasil.alasan })
-                  })
+            <Fragment key={item.id}>
+              {ringkasan !== undefined && (
+                <KartuCheckpoint
+                  ringkasan={ringkasan}
+                  bisaUrungkan={false}
+                  sedangJalan={jalan}
+                  onUrungkan={urungkanGiliran}
+                />
+              )}
+              <Gelembung
+                item={item}
+                onJawab={jawab}
+                berkas={berkasChat}
+                aksi={
+                  daftarAksi.length > 0
+                    ? {
+                        daftar: daftarAksi,
+                        tersalin: aksiTersalin === item.id,
+                        onAksi: (a) => jalankanAksi(item, a)
+                      }
+                    : undefined
                 }
-              }}
-            />
+                edit={
+                  editId === item.id
+                    ? {
+                        teks: editTeks,
+                        onChange: setEditTeks,
+                        onSimpan: simpanEdit,
+                        onBatal: () => setEditId(null)
+                      }
+                    : undefined
+                }
+                login={{
+                  nodeId: node.id,
+                  // Tombol hanya di kartu paling akhir; pesan sesudahnya berarti urusan login sudah lewat.
+                  aktif: i === items.length - 1,
+                  pesanTerakhir: pesanBelumTerjawab(items, i),
+                  onKirimUlang: (isi) => {
+                    setDitahan(false)
+                    void kirimTeks(isi).then((hasil) => {
+                      if (!hasil.ok) setGagal({ teks: isi, lampiran: [], alasan: hasil.alasan })
+                    })
+                  }
+                }}
+              />
+            </Fragment>
             )
           })
         )}
+        {/* Giliran terakhir (belum ditutup pesan user): kartu checkpoint-nya di ujung, bisa diurungkan. */}
+        {(() => {
+          const terakhir = checkpoint.get(null)
+          return terakhir !== undefined ? (
+            <KartuCheckpoint
+              ringkasan={terakhir}
+              bisaUrungkan
+              sedangJalan={jalan}
+              onUrungkan={urungkanGiliran}
+            />
+          ) : null
+        })()}
         {jalan && (
           <div className="chat-ngetik">
             <i />

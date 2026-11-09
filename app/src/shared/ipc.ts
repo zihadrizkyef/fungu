@@ -9,6 +9,7 @@ import type {
   HasilIzinkanBerkas,
   HasilUnduhGambar,
   HasilUjiProvider,
+  HasilUrungkan,
   JawabanCari,
   ModelClaude,
   PerintahClaude,
@@ -63,6 +64,8 @@ export const KANAL = {
   sesiKirim: 'sesi:kirim',
   /** renderer → main: hentikan agent chat ini. */
   sesiHentikan: 'sesi:hentikan',
+  /** renderer → main: urungkan perubahan berkas giliran terakhir dari checkpoint (B22). */
+  sesiUrungkan: 'sesi:urungkan',
   /** renderer → main: catatan Fungu sendiri di riwayat, mis. pergantian model (T-131). */
   sesiCatat: 'sesi:catat',
   /** renderer → main: jawab permintaan izin (T-033). */
@@ -148,6 +151,11 @@ export interface ApiFungu {
     /** Kirim pesan user. `provider_id`/`model` dipakai bila chat belum punya sesi atau user ganti sumber. */
     kirim(minta: PermintaanKirim): Promise<void>
     hentikan(nodeId: number): Promise<boolean>
+    /**
+     * Urungkan perubahan berkas giliran terakhir dari checkpoint (B22). Melempar galat
+     * ramah bila agent masih jalan atau tidak ada checkpoint untuk chat ini.
+     */
+    urungkan(nodeId: number): Promise<HasilUrungkan>
     /**
      * Tulis satu catatan Fungu sendiri ke riwayat chat, mis. "model diganti" (T-131, A43).
      * Null bila chat belum punya sesi (belum ada percakapan yang perlu dicatat).

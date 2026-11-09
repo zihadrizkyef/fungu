@@ -90,6 +90,17 @@ export function pasangPembacaKunci(fn: (ref: string) => string | null): void {
   bacaKunciApi = fn
 }
 
+/**
+ * Pengamat awal giliran (checkpoint B22): dipanggil tiap pesan user dikirim dengan folder
+ * kerja yang jelas, sebelum proses agent dibuat. Pemindaiannya async sendiri — pengelola
+ * tidak menunggu, supaya giliran tidak makin lambat.
+ */
+let pengamatAwalGiliran: ((nodeId: number, folderKerja: string) => void) | null = null
+
+export function pasangPengamatAwalGiliran(fn: (nodeId: number, folderKerja: string) => void): void {
+  pengamatAwalGiliran = fn
+}
+
 /** Pabrik bawaan tiap jenis provider. `openai_compat` belum punya adapter (T-041). */
 export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
   cli_claude: ({ nodeId, pesan, lanjutDari, model, effort, opsi }) => {
@@ -242,6 +253,8 @@ export class PengelolaSesi {
 
   /** Kirim pesan user ke chat, menjalankan atau melanjutkan proses bila perlu. */
   kirim(nodeId: number, isi: string, opsi: OpsiMulai = {}): AdapterAgent {
+    // Awal giliran (B22): beri tahu checkpoint bahwa folder kerja ini mulai dipegang agent.
+    if (opsi.folderKerja) pengamatAwalGiliran?.(nodeId, opsi.folderKerja)
     const ada = this.aktif.get(nodeId)
     if (ada?.hidup) {
       if (!ada.kirimPesan) throw new GiliranBerjalanError()

@@ -2,7 +2,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app, ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
-import type { EventChat, HasilBacaLampiran, Provider, SesiUbah } from '@shared/tipe'
+import type {
+  EventChat,
+  HasilBacaLampiran,
+  HasilUrungkan,
+  Provider,
+  SesiUbah
+} from '@shared/tipe'
 import { BATAS_LAMPIRAN_BYTES } from '@shared/lampiran'
 import { MODE_IZIN_SESI, type ModeIzinSesi } from '../agent/claude/izin-claude'
 import {
@@ -12,7 +18,8 @@ import {
   susunPesanLampiran
 } from '../agent/lampiran'
 import { GiliranBerjalanError } from '../agent/pengelola-sesi'
-import { pengelolaSesi } from '../agent/pengelola-tunggal'
+import { pulihkanBerkas } from '../agent/checkpoint'
+import { checkpointSesi, pengelolaSesi } from '../agent/pengelola-tunggal'
 import { daftarModel } from '../db/model-repo'
 import { tambahEvent } from '../db/event-repo'
 import {
@@ -44,6 +51,10 @@ export function daftarkanIpcSesi(): void {
   ipcMain.handle(KANAL.sesiKirim, (_e, minta: unknown) => kirim(objekValid(minta, 'pesan')))
   ipcMain.handle(KANAL.sesiHentikan, (_e, nodeId: unknown) =>
     pengelolaSesi.hentikan(idValid(nodeId, 'node_id'))
+  )
+  // Urungkan giliran (B22): pulihkan isi berkas dari checkpoint saat giliran itu mulai.
+  ipcMain.handle(KANAL.sesiUrungkan, (_e, nodeId: unknown) =>
+    urungkanGiliran(idValid(nodeId, 'node_id'))
   )
   ipcMain.handle(KANAL.sesiCatat, (_e, nodeId: unknown, catatan: unknown) =>
     catatSesi(idValid(nodeId, 'node_id'), objekValid(catatan, 'catatan'))
@@ -206,6 +217,36 @@ async function kirim(d: Record<string, unknown>): Promise<void> {
 /** Folder tempat lampiran chat ini disimpan, di data Fungu (T-103). */
 function folderLampiran(nodeId: number): string {
   return path.join(app.getPath('userData'), 'lampiran', String(nodeId))
+}
+
+/**
+ * Urungkan perubahan berkas giliran terakhir (B22): tulis ulang isi berkas dari snapshot
+ * yang diambil saat giliran mulai. Aturan aman:
+ * - agent yang masih jalan menolak diurungkan (berkasnya bisa berubah lagi di tengah jalan);
+ * - hanya berkas yang ada di snapshot yang dipulihkan — berkas baru buatan agent dibiarkan;
+ * - snapshot habis dipakai, jadi satu giliran hanya bisa diurungkan sekali.
+ * Catatan "urungkan" ditulis ke riwayat supaya kejadian ini ikut terbaca lagi.
+ */
+async function urungkanGiliran(nodeId: number): Promise<HasilUrungkan> {
+  if (pengelolaSesi.sedangJalan(nodeId)) {
+    throw new Error('Agent masih menjawab. Tunggu giliran ini selesai dulu, ya.')
+  }
+  const cp = checkpointSesi.ambil(nodeId)
+  if (!cp) {
+    throw new Error(
+      'Tidak ada checkpoint untuk giliran ini. Urungkan hanya tersedia untuk giliran terakhir yang punya folder kerja.'
+    )
+  }
+  const dipulihkan = await pulihkanBerkas(cp.folderKerja, cp.berkas)
+  checkpointSesi.hapus(nodeId)
+  if (dipulihkan.length > 0) {
+    tambahEvent({
+      node_id: nodeId,
+      jenis: 'sistem',
+      isi: JSON.stringify({ subtype: 'urungkan_giliran', jumlah: dipulihkan.length })
+    })
+  }
+  return { jumlah: dipulihkan.length, berkas: dipulihkan }
 }
 
 /** Teks pesan: boleh kosong asal ada lampiran yang ikut terkirim. */

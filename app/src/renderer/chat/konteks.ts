@@ -239,13 +239,22 @@ export interface CatatanSistem {
 }
 
 /**
- * Baca event berjenis `sistem` yang ditulis Fungu sendiri (bukan dari agent). Selain catatan
- * ganti model (mis. `dihentikan_user`) menghasilkan null: jangan digambar sebagai percakapan.
+ * Baca event berjenis `sistem` yang ditulis Fungu sendiri (bukan dari agent): catatan ganti
+ * model dan catatan urungkan giliran (B22). Selain itu menghasilkan null: jangan digambar
+ * sebagai percakapan.
  */
 export function catatanDariSistem(
   mentah: Objek,
   waktu: number | null = null
 ): CatatanSistem | null {
+  // Catatan urungkan giliran (B22): tulisan Fungu sendiri, bukan ucapan agent.
+  if (mentah.subtype === 'urungkan_giliran') {
+    const jumlah = typeof mentah.jumlah === 'number' && mentah.jumlah > 0 ? mentah.jumlah : 0
+    return {
+      teks: `↩ Perubahan giliran terakhir diurungkan — ${jumlah} berkas dikembalikan dari checkpoint.`,
+      waktu
+    }
+  }
   if (mentah.subtype !== 'ganti_model') return null
   const label = (v: unknown): string => (typeof v === 'string' ? v : '')
   const dari = label(mentah.dari) === '' ? null : label(mentah.dari)

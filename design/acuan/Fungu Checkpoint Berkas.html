@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu · Checkpoint Berkas — 3 Opsi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Mockup: ringkasan berkas berubah per giliran + tombol urungkan (GAP-FITUR B21/B22).
+   Papan 3 opsi:
+   A. Kartu ringkasan di ujung giliran, daftar berkas bisa dibuka + tombol ↩ Urungkan (rekomendasi).
+   B. Chip kecil di kepala balon AI, daftar muncul sebagai popover.
+   C. Tab/checkpoint di rail navigasi kanan, daftar berkas muncul di popover rail.
+   Token & gaya sama dengan "Fungu Format Jawaban.html" + "Fungu Komposer Gap.html". */
+      :root[data-theme="dark"] {
+        --bg: #1e1e1e;
+        --panel: #262626;
+        --panel2: #2c2c2c;
+        --line: #3a3a3a;
+        --ink: #e2e0dc;
+        --soft: #a19d96;
+        --faint: #6d6a65;
+        --kode: #1f1f1f;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+      :root[data-theme="light"] {
+        --bg: #faf7f2;
+        --panel: #ffffff;
+        --panel2: #fbf8f3;
+        --line: #ebe4d8;
+        --ink: #2b2620;
+        --soft: #7a7064;
+        --faint: #b3a99b;
+        --kode: #f4efe6;
+        --shadow: 0 12px 32px rgba(43, 38, 32, 0.14);
+      }
+      :root {
+        --run: #34b27b;
+        --ask: #e59a2e;
+        --idle: #9a948b;
+        --done: #5b9be0;
+        --err: #e2615a;
+        --accent: #7c6cf0;
+        --dir: 0.4s;
+        --ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --font: "Plus Jakarta Sans", system-ui, sans-serif;
+        --font-mono: "Cascadia Mono", ui-monospace, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        font: 14px/1.45 var(--font);
+        color: var(--ink);
+        background: var(--bg);
+        transition: background var(--dir) var(--ease), color var(--dir) var(--ease);
+      }
+      button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+      button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      .app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+      .top {
+        display: flex; align-items: center; gap: 12px; padding: 0 14px;
+        background: var(--panel); border-bottom: 1px solid var(--line);
+      }
+      .top b { font-weight: 800; font-size: 15px; }
+      .top .tip { color: var(--soft); font-size: 12.5px; flex: 1; }
+      .switch {
+        display: flex; border: 1px solid var(--line); border-radius: 99px;
+        overflow: hidden; background: var(--panel2);
+      }
+      .switch button { padding: 5px 12px; font-size: 12px; font-weight: 700; color: var(--soft); }
+      .switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+      .tema {
+        padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px;
+        font-size: 12px; font-weight: 600; background: var(--panel2);
+      }
+
+      .papan {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+        padding: 18px; overflow: auto; align-items: start;
+      }
+      .opsi {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); overflow: hidden; min-width: 0;
+      }
+      .opsi .kepala {
+        display: flex; align-items: baseline; gap: 8px;
+        padding: 10px 14px; border-bottom: 1px solid var(--line);
+      }
+      .opsi .kepala .huruf {
+        font-weight: 800; font-size: 13px; color: #fff;
+        background: var(--accent); border-radius: 7px; padding: 1px 8px;
+      }
+      .opsi .kepala h2 { font-size: 13.5px; font-weight: 800; margin: 0; }
+      .opsi .kepala p { margin: 0; font-size: 11px; color: var(--soft); }
+      .isi { padding: 14px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+
+      /* Balon kecil sebagai konteks percakapan. */
+      .bot {
+        background: var(--panel2); border: 1px solid var(--line);
+        border-radius: 4px 14px 14px 14px; padding: 8px 12px; width: fit-content;
+        max-width: 92%; font-size: 13px;
+      }
+      .user {
+        background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+        border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+        border-radius: 14px 4px 14px 14px; padding: 8px 12px; width: fit-content;
+        max-width: 92%; font-size: 13px; align-self: flex-end;
+      }
+
+      /* Diffstat kecil: + hijau − merah, dipakai semua opsi. */
+      .diffstat { font: 700 11px var(--font-mono); white-space: nowrap; }
+      .diffstat .t { color: var(--run); }
+      .diffstat .b { color: var(--err); }
+
+      /* ============ KOMPONEN BERSAMA: daftar berkas ============ */
+      .berkas-daftar { display: flex; flex-direction: column; }
+      .berkas {
+        display: flex; align-items: center; gap: 8px; padding: 6px 11px;
+        font: 12px/1.3 var(--font-mono); color: var(--soft);
+      }
+      .berkas + .berkas { border-top: 1px solid var(--line); }
+      .berkas:hover { background: var(--panel2); }
+      .berkas .lencana {
+        flex: none; width: 18px; height: 18px; border-radius: 6px; font-size: 10px;
+        font-weight: 800; display: grid; place-items: center; font-family: var(--font);
+      }
+      .berkas .lencana.M { color: var(--ask); background: color-mix(in srgb, var(--ask) 16%, transparent); }
+      .berkas .lencana.A { color: var(--run); background: color-mix(in srgb, var(--run) 16%, transparent); }
+      .berkas .lencana.D { color: var(--err); background: color-mix(in srgb, var(--err) 16%, transparent); }
+      .berkas .jalur {
+        flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .berkas .jalur .redup { color: var(--faint); }
+
+      /* ============ OPSI A: kartu ringkasan di ujung giliran ============ */
+      .kartu-cp {
+        border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+        align-self: stretch; background: var(--panel2);
+        transition: border-color var(--dir) var(--ease);
+      }
+      .kartu-cp summary {
+        display: flex; align-items: center; gap: 8px; padding: 7px 11px;
+        cursor: pointer; list-style: none; user-select: none;
+      }
+      .kartu-cp summary::-webkit-details-marker { display: none; }
+      .kartu-cp[open] summary { border-bottom: 1px solid var(--line); }
+      .kartu-cp .chev { font-size: 10px; color: var(--faint); transition: transform var(--dir) var(--ease); }
+      .kartu-cp[open] .chev { transform: rotate(90deg); }
+      .kartu-cp .ikon {
+        flex: none; width: 22px; height: 22px; border-radius: 7px; font-size: 12px;
+        display: grid; place-items: center;
+        background: color-mix(in srgb, var(--done) 16%, var(--panel2));
+        border: 1px solid color-mix(in srgb, var(--done) 45%, var(--line));
+      }
+      .kartu-cp .judul { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+      .kartu-cp .judul small { display: block; font-weight: 500; font-size: 11px; color: var(--soft); }
+      .kartu-cp .isi-daftar { background: var(--bg); }
+
+      /* Tombol urungkan + dialog konfirmasi. */
+      .urungkan-baris {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 8px 11px; border-top: 1px solid var(--line);
+      }
+      .urungkan-baris .ket { font-size: 11px; color: var(--faint); }
+      .tombol-urungkan {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 5px 12px; border-radius: 9px; font-size: 12px; font-weight: 700;
+        color: var(--err); border: 1px solid color-mix(in srgb, var(--err) 45%, var(--line));
+        background: color-mix(in srgb, var(--err) 10%, transparent);
+        transition: background var(--dir) var(--ease), transform var(--dir) var(--ease);
+      }
+      .tombol-urungkan:hover { background: color-mix(in srgb, var(--err) 20%, transparent); }
+      .tombol-urungkan:active { transform: scale(0.97); }
+      .tombol-urungkan:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+      /* Dialog konfirmasi (lapisan di atas kolom). */
+      .lapis {
+        position: absolute; inset: 0; z-index: 5; display: none;
+        align-items: center; justify-content: center; padding: 14px;
+        background: color-mix(in srgb, var(--bg) 70%, transparent);
+      }
+      .lapis.terbuka { display: flex; }
+      .dialog {
+        width: 100%; max-width: 340px; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+        padding: 14px; display: flex; flex-direction: column; gap: 10px;
+        animation: muncul var(--dir) var(--ease);
+      }
+      @keyframes muncul { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+      .dialog h3 { margin: 0; font-size: 13.5px; }
+      .dialog p { margin: 0; font-size: 12.5px; color: var(--soft); }
+      .dialog .rincian {
+        font: 11.5px/1.6 var(--font-mono); background: var(--bg);
+        border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+        max-height: 120px; overflow: auto; color: var(--soft);
+      }
+      .dialog .tombol { display: flex; justify-content: flex-end; gap: 8px; }
+      .dialog .tombol .batal { padding: 5px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--soft); border: 1px solid var(--line); }
+      .dialog .tombol .yakin { padding: 5px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #fff; background: var(--err); }
+
+      /* ============ OPSI B: chip kecil di kepala balon AI ============ */
+      .balon-ai { position: relative; align-self: flex-start; }
+      .chip-cp {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 4px;
+        padding: 3px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+        color: var(--soft); border: 1px solid var(--line); background: var(--panel2);
+        transition: border-color var(--dir) var(--ease), color var(--dir) var(--ease);
+      }
+      .chip-cp:hover { border-color: var(--done); color: var(--ink); }
+      .chip-cp .titik-done { width: 7px; height: 7px; border-radius: 99px; background: var(--done); }
+      .chip-cp .urungkan { color: var(--err); font-weight: 800; padding: 0 2px; }
+      .popover {
+        position: absolute; top: calc(100% + 6px); left: 0; z-index: 4; display: none;
+        width: min(360px, 100%); background: var(--panel); border: 1px solid var(--line);
+        border-radius: 12px; box-shadow: var(--shadow); overflow: hidden;
+        animation: muncul var(--dir) var(--ease);
+      }
+      .popover.terbuka { display: block; }
+      .popover .kepala-pop {
+        padding: 8px 11px; font-size: 11px; font-weight: 700; color: var(--soft);
+        border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: 0.4px;
+      }
+
+      /* ============ OPSI C: checkpoint di rail navigasi ============ */
+      .dengan-rail { display: grid; grid-template-columns: 1fr 40px; gap: 8px; }
+      .rail {
+        display: flex; flex-direction: column; gap: 6px; align-items: center;
+        padding: 8px 0; border-left: 1px solid var(--line);
+      }
+      .rail .titik {
+        width: 10px; height: 10px; border-radius: 99px; background: var(--idle);
+        transition: background var(--dir) var(--ease), transform var(--dir) var(--ease);
+      }
+      .rail .titik:hover { transform: scale(1.3); }
+      .rail .titik.berubah { background: var(--done); box-shadow: 0 0 0 3px color-mix(in srgb, var(--done) 25%, transparent); }
+      .rail .titik.aktif { background: var(--accent); transform: scale(1.3); }
+      .rail-pop {
+        position: relative;
+      }
+      .rail-pop .popover { left: calc(100% + 8px); top: -40px; width: 300px; }
+
+      .catatan { font-size: 11px; color: var(--faint); padding: 10px 14px; border-top: 1px solid var(--line); }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; animation: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <b>🍄 Fungu</b>
+        <span class="tip">Checkpoint berkas — <b>B21 ringkasan berubah per giliran · B22 urungkan satu giliran</b></span>
+        <div class="switch" role="group" aria-label="Pilih opsi">
+          <button type="button" data-opsi="semua" aria-pressed="true">Semua</button>
+          <button type="button" data-opsi="A" aria-pressed="false">A</button>
+          <button type="button" data-opsi="B" aria-pressed="false">B</button>
+          <button type="button" data-opsi="C" aria-pressed="false">C</button>
+        </div>
+        <button type="button" class="tema" id="tombol-tema" title="Ganti tema">🌗 Tema</button>
+      </header>
+
+      <main class="papan" id="papan">
+        <!-- ================= OPSI A ================= -->
+        <section class="opsi" data-opsi="A">
+          <div class="kepala">
+            <span class="huruf">A</span>
+            <div>
+              <h2>Kartu ringkasan di ujung giliran</h2>
+              <p>Rekomendasi — jelas, ada tombol urungkan di tempatnya</p>
+            </div>
+          </div>
+          <div class="isi" style="position: relative">
+            <div class="user">Perbaiki tombol simpan di panel chat dong</div>
+            <div class="bot">Siap, saya ubah ChatPanel lalu cek typecheck-nya.</div>
+
+            <details class="kartu-cp" open>
+              <summary>
+                <span class="chev">▶</span>
+                <span class="ikon">🗂</span>
+                <span class="judul">
+                  3 berkas berubah · <span class="diffstat"><span class="t">+42</span> <span class="b">−7</span></span>
+                  <small>Giliran terakhir — bisa diurungkan</small>
+                </span>
+              </summary>
+              <div class="isi-daftar berkas-daftar">
+                <div class="berkas">
+                  <span class="lencana M">M</span>
+                  <span class="jalur">app/src/renderer/chat/<b>ChatPanel.tsx</b></span>
+                  <span class="diffstat"><span class="t">+28</span> <span class="b">−5</span></span>
+                </div>
+                <div class="berkas">
+                  <span class="lencana M">M</span>
+                  <span class="jalur">app/src/renderer/chat/<b>chat.css</b></span>
+                  <span class="diffstat"><span class="t">+11</span> <span class="b">−2</span></span>
+                </div>
+                <div class="berkas">
+                  <span class="lencana A">A</span>
+                  <span class="jalur">app/src/renderer/chat/<b>tombol-simpan.ts</b></span>
+                  <span class="diffstat"><span class="t">+3</span></span>
+                </div>
+              </div>
+              <div class="urungkan-baris">
+                <span class="ket">Kembalikan isi berkas seperti sebelum giliran ini.</span>
+                <button type="button" class="tombol-urungkan" data-buka-dialog>↩ Urungkan giliran ini</button>
+              </div>
+            </details>
+
+            <!-- Dialog konfirmasi -->
+            <div class="lapis" data-dialog>
+              <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="judul-dialog">
+                <h3 id="judul-dialog">Urungkan giliran ini?</h3>
+                <p>Isi 3 berkas di bawah dikembalikan seperti sebelum giliran dimulai. Perubahan agent lain di giliran sebelumnya tidak tersentuh.</p>
+                <div class="rincian">
+                  M app/src/renderer/chat/ChatPanel.tsx<br />
+                  M app/src/renderer/chat/chat.css<br />
+                  M app/src/renderer/chat/tombol-simpan.ts
+                </div>
+                <p style="font-size: 11px; color: var(--faint)">Catatan: berkas baru buatan agent tidak dihapus, dan perubahan lewat perintah shell tidak dilacak.</p>
+                <div class="tombol">
+                  <button type="button" class="batal" data-tutup-dialog>Batal</button>
+                  <button type="button" class="yakin" data-tutup-dialog>Ya, urungkan</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="user">Mantap, lanjut ke bagian tabel ya</div>
+          </div>
+          <div class="catatan">Ringkasan tampil tepat setelah giliran AI selesai; diffstat ±baris adalah perkiraan dari isi tool Edit/Write, bukan diff asli. Tombol urungkan hanya aktif di giliran terakhir dan saat agent tidak sedang jalan.</div>
+        </section>
+
+        <!-- ================= OPSI B ================= -->
+        <section class="opsi" data-opsi="B">
+          <div class="kepala">
+            <span class="huruf">B</span>
+            <div>
+              <h2>Chip kecil di kepala balon AI</h2>
+              <p>Hemat ruang; daftar muncul sebagai popover</p>
+            </div>
+          </div>
+          <div class="isi">
+            <div class="user">Perbaiki tombol simpan di panel chat dong</div>
+            <div class="balon-ai">
+              <div class="bot">Siap, saya ubah ChatPanel lalu cek typecheck-nya.</div>
+              <button type="button" class="chip-cp" data-buka-pop>
+                <span class="titik-done" aria-hidden="true"></span>
+                3 berkas · <span class="diffstat"><span class="t">+42</span> <span class="b">−7</span></span>
+                · <span class="urungkan" title="Urungkan giliran ini">↩</span>
+              </button>
+              <div class="popover" data-pop>
+                <div class="kepala-pop">Berkas berubah di giliran ini</div>
+                <div class="berkas-daftar">
+                  <div class="berkas">
+                    <span class="lencana M">M</span>
+                    <span class="jalur">app/src/renderer/chat/<b>ChatPanel.tsx</b></span>
+                    <span class="diffstat"><span class="t">+28</span> <span class="b">−5</span></span>
+                  </div>
+                  <div class="berkas">
+                    <span class="lencana M">M</span>
+                    <span class="jalur">app/src/renderer/chat/<b>chat.css</b></span>
+                    <span class="diffstat"><span class="t">+11</span> <span class="b">−2</span></span>
+                  </div>
+                  <div class="berkas">
+                    <span class="lencana A">A</span>
+                    <span class="jalur">app/src/renderer/chat/<b>tombol-simpan.ts</b></span>
+                    <span class="diffstat"><span class="t">+3</span></span>
+                  </div>
+                </div>
+                <div class="urungkan-baris">
+                  <span class="ket">Urungkan isi 3 berkas.</span>
+                  <button type="button" class="tombol-urungkan">↩ Urungkan</button>
+                </div>
+              </div>
+            </div>
+            <div class="user">Mantap, lanjut ke bagian tabel ya</div>
+          </div>
+          <div class="catatan">Paling hemat ruang dan terasa bagian dari balon AI, tapi mudah terlewat dan popover di panel sempit sering kepotong.</div>
+        </section>
+
+        <!-- ================= OPSI C ================= -->
+        <section class="opsi" data-opsi="C">
+          <div class="kepala">
+            <span class="huruf">C</span>
+            <div>
+              <h2>Checkpoint di rail navigasi</h2>
+              <p>Titik giliran yang berubah berkas diberi warna</p>
+            </div>
+          </div>
+          <div class="isi dengan-rail">
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div class="user">Perbaiki tombol simpan di panel chat dong</div>
+              <div class="bot">Siap, saya ubah ChatPanel lalu cek typecheck-nya.</div>
+              <div class="user">Mantap, lanjut ke bagian tabel ya</div>
+            </div>
+            <div class="rail" aria-label="Peta giliran">
+              <button type="button" class="titik" title="Giliran 1"></button>
+              <div class="rail-pop">
+                <button type="button" class="titik berubah aktif" data-buka-pop title="Giliran 2 · 3 berkas berubah"></button>
+                <div class="popover" data-pop>
+                  <div class="kepala-pop">Giliran 2 · 3 berkas · +42 −7</div>
+                  <div class="berkas-daftar">
+                    <div class="berkas">
+                      <span class="lencana M">M</span>
+                      <span class="jalur">chat/<b>ChatPanel.tsx</b></span>
+                      <span class="diffstat"><span class="t">+28</span> <span class="b">−5</span></span>
+                    </div>
+                    <div class="berkas">
+                      <span class="lencana M">M</span>
+                      <span class="jalur">chat/<b>chat.css</b></span>
+                      <span class="diffstat"><span class="t">+11</span> <span class="b">−2</span></span>
+                    </div>
+                    <div class="berkas">
+                      <span class="lencana A">A</span>
+                      <span class="jalur">chat/<b>tombol-simpan.ts</b></span>
+                      <span class="diffstat"><span class="t">+3</span></span>
+                    </div>
+                  </div>
+                  <div class="urungkan-baris">
+                    <button type="button" class="tombol-urungkan">↩ Urungkan</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="titik" title="Giliran 3"></button>
+            </div>
+          </div>
+          <div class="catatan">Menyatu dengan rail giliran (B07) dan tidak mengganggu aliran chat, tapi butuh klik ekstra dan hubungannya dengan balon kurang terasa.</div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      // Tema ikut sistem (K-45) + toggle manual.
+      const root = document.documentElement
+      const mq = matchMedia('(prefers-color-scheme: dark)')
+      const terapkan = () => { root.dataset.theme = mq.matches ? 'dark' : 'light' }
+      mq.addEventListener('change', terapkan)
+      terapkan()
+      document.getElementById('tombol-tema').addEventListener('click', () => {
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+      })
+      // Saring tampilan per opsi.
+      const tombol = [...document.querySelectorAll('.switch button')]
+      tombol.forEach((b) =>
+        b.addEventListener('click', () => {
+          tombol.forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+          const pilih = b.dataset.opsi
+          document.querySelectorAll('.opsi').forEach((o) => {
+            o.style.display = pilih === 'semua' || o.dataset.opsi === pilih ? '' : 'none'
+          })
+          const papan = document.getElementById('papan')
+          papan.style.gridTemplateColumns = pilih === 'semua' ? 'repeat(3, 1fr)' : '1fr'
+          papan.style.maxWidth = pilih === 'semua' ? '' : '520px'
+          papan.style.margin = pilih === 'semua' ? '' : '0 auto'
+        })
+      )
+      // Dialog konfirmasi (opsi A).
+      const lapis = document.querySelector('[data-dialog]')
+      document.querySelectorAll('[data-buka-dialog]').forEach((b) =>
+        b.addEventListener('click', () => lapis.classList.add('terbuka'))
+      )
+      lapis.addEventListener('click', (e) => {
+        if (e.target === lapis || e.target.closest('[data-tutup-dialog]')) lapis.classList.remove('terbuka')
+      })
+      // Popover (opsi B & C).
+      document.querySelectorAll('[data-buka-pop]').forEach((b) => {
+        const pop = b.parentElement.querySelector('[data-pop]')
+        b.addEventListener('click', (e) => {
+          e.stopPropagation()
+          pop.classList.toggle('terbuka')
+        })
+      })
+      document.addEventListener('click', () =>
+        document.querySelectorAll('[data-pop].terbuka').forEach((p) => p.classList.remove('terbuka'))
+      )
+    </script>
+  </body>
+</html>

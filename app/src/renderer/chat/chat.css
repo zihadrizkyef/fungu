@@ -4212,3 +4212,234 @@
     animation: none;
   }
 }
+
+/* ===== Checkpoint berkas (B21/B22): kartu ringkasan di ujung giliran ===== */
+.chat-cp {
+  align-self: stretch;
+}
+.chat-cp-kartu {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--panel);
+  transition: border-color var(--dur) var(--ease);
+}
+.chat-cp-kartu > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  color: var(--soft);
+}
+.chat-cp-kartu > summary::-webkit-details-marker {
+  display: none;
+}
+.chat-cp-kartu[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.chat-cp-kartu .chev {
+  font-size: 10px;
+  color: var(--faint);
+  transition: transform var(--dur) var(--ease);
+}
+.chat-cp-kartu[open] .chev {
+  transform: rotate(90deg);
+}
+.chat-cp-ikon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--run) 14%, var(--panel2));
+  border: 1px solid color-mix(in srgb, var(--run) 40%, var(--line));
+}
+.chat-cp-judul {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.chat-cp-judul small {
+  display: block;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--soft);
+}
+.chat-cp-daftar {
+  background: var(--bg);
+}
+.chat-cp-berkas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--soft);
+}
+.chat-cp-berkas + .chat-cp-berkas {
+  border-top: 1px solid var(--line);
+}
+.chat-cp-lencana {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  font: 800 10px var(--font);
+  display: grid;
+  place-items: center;
+}
+.chat-cp-lencana.M {
+  color: var(--ask);
+  background: color-mix(in srgb, var(--ask) 16%, transparent);
+}
+.chat-cp-lencana.A {
+  color: var(--run);
+  background: color-mix(in srgb, var(--run) 16%, transparent);
+}
+.chat-cp-jalur {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-cp-jalur .redup {
+  color: var(--faint);
+}
+.chat-cp-stat {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chat-cp-aksi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-top: 1px solid var(--line);
+}
+.chat-cp-ket {
+  font-size: 11px;
+  color: var(--faint);
+}
+.chat-cp-urungkan {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--err);
+  border: 1px solid color-mix(in srgb, var(--err) 45%, var(--line));
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+  transition:
+    background 0.4s var(--ease),
+    transform 0.4s var(--ease);
+}
+.chat-cp-urungkan:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--err) 20%, transparent);
+}
+.chat-cp-urungkan:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.chat-cp-urungkan:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.chat-cp-galat {
+  padding: 8px 11px;
+  font-size: 12px;
+  color: var(--err);
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--err) 8%, transparent);
+}
+/* Dialog konfirmasi urungkan. */
+.chat-cp-lapis {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  animation: chat-md-muncul 0.25s var(--ease);
+}
+.chat-cp-dialog {
+  width: 100%;
+  max-width: 380px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chat-cp-dialog h3 {
+  margin: 0;
+  font-size: 13.5px;
+}
+.chat-cp-dialog p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--soft);
+}
+.chat-cp-dialog-daftar {
+  font: 11.5px/1.6 var(--font-mono);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  max-height: 140px;
+  overflow: auto;
+  color: var(--soft);
+  word-break: break-all;
+}
+.chat-cp-dialog-catat {
+  font-size: 11px;
+  color: var(--faint);
+}
+.chat-cp-dialog-tombol {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.chat-cp-dialog-tombol button {
+  padding: 5px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--soft);
+  border: 1px solid var(--line);
+  transition: background 0.4s var(--ease);
+}
+.chat-cp-dialog-tombol .yakin {
+  color: #fff;
+  background: var(--err);
+  border-color: var(--err);
+}
+.chat-cp-dialog-tombol .yakin:hover {
+  background: color-mix(in srgb, var(--err) 85%, #000);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-cp-kartu,
+  .chat-cp-kartu .chev,
+  .chat-cp-urungkan,
+  .chat-cp-lapis {
+    transition: none;
+    animation: none;
+  }
+}
