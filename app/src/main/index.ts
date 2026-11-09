@@ -50,7 +50,10 @@ function buatJendela(): void {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      // Penampil PDF bawaan Chromium untuk pratinjau lampiran (T-129). Satu-satunya plugin
+      // yang tersisa di Chromium adalah penampil PDF; tanpa ini iframe ke berkas PDF kosong.
+      plugins: true
     }
   })
 

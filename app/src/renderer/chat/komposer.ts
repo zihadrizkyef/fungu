@@ -628,20 +628,24 @@ export function pindahRiwayat(
 }
 
 /** Apa yang dilakukan satu penekanan Esc di panel chat. */
-export type SasaranEsc = 'pemicu' | 'riwayat' | 'dialog' | 'hentikan' | 'abaikan'
+export type SasaranEsc = 'pemicu' | 'riwayat' | 'kutipan' | 'dialog' | 'hentikan' | 'abaikan'
 
 /**
- * Urutan Esc (A04): lapisan yang terbuka ditutup dulu (menu pemicu, daftar riwayat, dialog atau
- * pratinjau). Baru setelah tidak ada lapisan, agent yang sedang jalan dihentikan.
+ * Urutan Esc (A04): lapisan yang terbuka ditutup dulu (menu pemicu, daftar riwayat, popover
+ * kutipan A29, dialog atau pratinjau). Baru setelah tidak ada lapisan, agent yang sedang jalan
+ * dihentikan.
  */
 export function sasaranEsc(s: {
   pemicu: boolean
   riwayat: boolean
+  /** Popover "Tambah ke komposer" di balon pesan sedang terbuka (A29). */
+  kutipan?: boolean
   dialog: boolean
   jalan: boolean
 }): SasaranEsc {
   if (s.pemicu) return 'pemicu'
   if (s.riwayat) return 'riwayat'
+  if (s.kutipan === true) return 'kutipan'
   if (s.dialog) return 'dialog'
   return s.jalan ? 'hentikan' : 'abaikan'
 }

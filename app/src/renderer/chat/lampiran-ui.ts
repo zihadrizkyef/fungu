@@ -24,6 +24,8 @@ export interface LampiranUi {
   data: string
   /** Data URL thumbnail (hanya gambar); `null` kalau tidak bisa dibuat. */
   thumb: string | null
+  /** Keterangan tambahan di bawah nama chip, mis. "64 baris · 8.412 karakter" (A24). */
+  catatan?: string
 }
 
 /** Ukuran berkas yang enak dibaca: `12 KB`, `1,4 MB`. */

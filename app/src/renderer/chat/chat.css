@@ -3068,3 +3068,279 @@
   background: var(--err);
   color: #fff;
 }
+
+/* ===== Pratinjau lampiran non-gambar (T-129, A23) ===== */
+
+/* Jenis berkas di chip lampiran: kotak kecil bertulisan PDF / MP4 / TXT. */
+.chat-lampiran-jenis {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--kode);
+  color: var(--soft);
+  font: 800 9px var(--font-mono);
+  letter-spacing: 0.04em;
+  cursor: zoom-in;
+  transition: color 0.2s var(--ease);
+}
+
+.chat-lampiran-jenis:hover,
+.chat-lampiran-jenis:focus-visible {
+  color: var(--accent);
+}
+
+/* Nama lampiran = tombol: klik untuk melihat isi, atau ganti nama kalau berkas teks. */
+.chat-lampiran-nama {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.chat-lampiran-nama:not(.ubah):hover,
+.chat-lampiran-nama:not(.ubah):focus-visible {
+  color: var(--accent);
+}
+
+.chat-lampiran-nama.ubah:hover,
+.chat-lampiran-nama.ubah:focus-visible {
+  text-decoration: underline dotted;
+}
+
+/* Isian sebaris saat nama lampiran teks diganti (A24). */
+.chat-lampiran-ganti {
+  width: 170px;
+  max-width: 100%;
+  padding: 1px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chat-pratinjau-nama {
+  min-width: 0;
+  max-width: 40%;
+  font-size: 11px;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-pratinjau-sp {
+  flex: 1;
+}
+
+.chat-pratinjau-ket {
+  font: 500 10.5px var(--font-mono);
+  color: var(--faint);
+}
+
+.chat-pratinjau-isi {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+
+/* PDF: penampil bawaan Chromium di dalam iframe (bergulir + nomor halaman sendiri). */
+.chat-pratinjau-pdf {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.chat-pratinjau-video {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 8px;
+  background: #131210;
+}
+
+.chat-pratinjau-teks {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--kode);
+  color: var(--soft);
+  font: 11px/1.65 var(--font-mono);
+  white-space: pre;
+  overflow: auto;
+}
+
+.chat-pratinjau-pesan {
+  margin: 0;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* ===== Kutipan percakapan (T-129, A29) ===== */
+
+.chat-kutip-baris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chat-kutip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 3px 3px 8px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  font-size: 11.5px;
+  animation: chat-kutip-masuk 0.28s var(--ease) both;
+}
+
+@keyframes chat-kutip-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.97);
+  }
+}
+
+.chat-kutip-isi {
+  min-width: 0;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-kutip-dari {
+  flex: none;
+  font-size: 10px;
+  color: var(--faint);
+}
+
+.chat-kutip-buang {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  color: var(--faint);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.chat-kutip-buang:hover,
+.chat-kutip-buang:focus-visible {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.chat-kutip-hitung {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+/* Popover kecil di bawah teks balon yang dipilih. */
+.chat-kutip-pop {
+  position: absolute;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 176px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(43, 38, 32, 0.22);
+  animation: chat-kutip-pop-buka 0.22s var(--ease) both;
+}
+
+@keyframes chat-kutip-pop-buka {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.chat-kutip-pop > button {
+  display: flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 11.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat-kutip-pop > button:hover,
+.chat-kutip-pop > button:focus-visible {
+  background: var(--hover);
+}
+
+.chat-kutip-pop-pesan {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.chat-kutip-pop-tutup {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: 5px;
+  color: var(--faint);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.chat-kutip-pop-tutup:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* ===== Teks percakapan bisa dipilih (T-129, A29) ===== */
+/* `body` sengaja `user-select: none` supaya kanvas tidak ikut terpilih. Balon percakapan
+   adalah tempat user perlu memilih teks untuk dikutip, jadi di sini pilihannya dibuka lagi. */
+.chat-aliran .chat-bot,
+.chat-aliran .chat-saya,
+.chat-aliran .chat-mikir-isi,
+.chat-aliran pre {
+  user-select: text;
+}
+
+.chat-aliran .chat-md-gambar-panggung img {
+  user-select: none;
+}

@@ -29,6 +29,28 @@ import {
   type LampiranUi
 } from './lampiran-ui'
 import { PratinjauGambar } from './Markdown'
+import { PratinjauLampiran, type BerkasPratinjau } from './PratinjauLampiran'
+import { BarisKutipan, PopoverKutip } from './KutipanKomposer'
+import {
+  adaIsiKirim,
+  buangKutipan,
+  gabungKutipan,
+  idEventDariItem,
+  rapikanKutipan,
+  tambahKutipan,
+  waktuEventKeMs,
+  type Kutipan,
+  type PeranKutip
+} from './kutipan'
+import {
+  MIME_TEMPELAN,
+  NAMA_TEMPELAN,
+  catatanTempelan,
+  jenisPratinjau,
+  kenaTeksTempelan,
+  labelJenisBerkas
+} from './pratinjau-lampiran'
+import { namaLampiranAman } from '@shared/lampiran'
 import type { GambarJawaban } from './galeri-gambar'
 import {
   aksiEnter,
@@ -239,6 +261,21 @@ export function PanelChat({
   } | null>(null)
   /** Ada berkas yang sedang diseret di atas kotak tulis. */
   const [seretBerkas, setSeretBerkas] = useState(false)
+  /** Lampiran non-gambar yang sedang dipratinjau (A23): PDF, video, atau teks. */
+  const [pratinjauBerkas, setPratinjauBerkas] = useState<BerkasPratinjau | null>(null)
+  /** Chip lampiran teks yang namanya sedang diganti (A24). */
+  const [gantiNama, setGantiNama] = useState<{ id: string; nilai: string } | null>(null)
+  /** Kutipan percakapan yang menunggu ikut terkirim (A29). */
+  const [kutipan, setKutipan] = useState<Kutipan[]>([])
+  /** Popover "Tambah ke komposer" di balon; posisinya relatif terhadap panel. */
+  const [pilihKutip, setPilihKutip] = useState<{
+    x: number
+    y: number
+    teks: string
+    peran: PeranKutip
+    waktu: number | null
+    pesan: string | null
+  } | null>(null)
   const inputBerkas = useRef<HTMLInputElement | null>(null)
   /** Mode izin warisan grup sebelum chat ini punya sesi sendiri (T-104). */
   const [modeWarisan, setModeWarisan] = useState<string | null>(null)
@@ -326,6 +363,25 @@ export function PanelChat({
     return delta.length > 0 ? [...dasar, ...delta] : dasar
   }, [events, delta])
 
+  /** Waktu tiap event tersimpan (id event → ms), untuk label sumber kutipan `Kamu · 14.02` (A29). */
+  const waktuPeta = useMemo(() => {
+    const peta = new Map<number, number>()
+    for (const e of events) {
+      const ms = waktuEventKeMs(e.waktu)
+      if (ms !== null) peta.set(e.id, ms)
+    }
+    return peta
+  }, [events])
+
+  /** Waktu pesan sumber satu item chat; `null` untuk balon yang masih bertumbuh. */
+  const waktuItem = useCallback(
+    (id: string): number | null => {
+      const nomor = idEventDariItem(id)
+      return nomor === null ? null : (waktuPeta.get(nomor) ?? null)
+    },
+    [waktuPeta]
+  )
+
   /** Chat + folder kerja efektif: batas tautan berkas di jawaban agent (T-082). */
   const berkasChat = useMemo<InfoBerkasChat>(
     () => ({ nodeId: node.id, folderKerja }),
@@ -379,6 +435,11 @@ export function PanelChat({
     setFokusAntre(null)
     setLampiran([])
     setSeretBerkas(false)
+    // Lampiran pratinjau, ganti nama, dan kutipan milik chat sebelumnya: jangan dibawa (A29).
+    setPratinjauBerkas(null)
+    setGantiNama(null)
+    setKutipan([])
+    setPilihKutip(null)
     // Mode Enter milik chat ini dipulihkan; chat baru mulai dari antre (A16).
     setTindakLanjut(bacaTindakLanjut(bacaSimpanan(kunciTindakLanjut(node.id))))
     void (async () => {
@@ -504,7 +565,88 @@ export function PanelChat({
   const saatGulir = useCallback((): void => {
     const el = aliran.current
     if (el) tempelBawah.current = diDasar(el.scrollTop, el.scrollHeight, el.clientHeight)
+    // Popover kutipan menempel di posisi layar; setelah digulir tempatnya tidak lagi benar.
+    setPilihKutip(null)
   }, [])
+
+  /** Balon percakapan (bukan kartu tool) yang memuat titik DOM ini. */
+  const balonDari = useCallback((titik: globalThis.Node | null): HTMLElement | null => {
+    const el =
+      titik instanceof Element ? titik : ((titik as globalThis.Node | null)?.parentElement ?? null)
+    const balon = el?.closest<HTMLElement>('.chat-bot, .chat-saya') ?? null
+    if (balon === null) return null
+    if (balon.closest('.chat-md-pratinjau') !== null) return null
+    return balon
+  }, [])
+
+  /**
+   * Selesai menyeret pilihan di balon: munculkan popover "Tambah ke komposer" (A29).
+   * Pilihan baru rapi setelah mouseup, jadi pembacaan ditunda satu tick.
+   */
+  const saatPilihTeks = useCallback((): void => {
+    window.setTimeout(() => {
+      const pilihan = window.getSelection()
+      if (pilihan === null || pilihan.isCollapsed || pilihan.rangeCount === 0) {
+        setPilihKutip(null)
+        return
+      }
+      const teks = rapikanKutipan(pilihan.toString())
+      const balon = balonDari(pilihan.anchorNode)
+      if (teks === '' || balon === null) {
+        setPilihKutip(null)
+        return
+      }
+      const aliranEl = aliran.current
+      const dasar = akar.current?.getBoundingClientRect()
+      if (aliranEl === null || dasar === undefined || !aliranEl.contains(balon)) {
+        setPilihKutip(null)
+        return
+      }
+      // Item chat sejajar dengan anak `.chat-aliran`; balon selalu anak langsung.
+      const indeks = Array.from(aliranEl.children).indexOf(balon)
+      const item = indeks < 0 ? undefined : items[indeks]
+      const kotak = pilihan.getRangeAt(0).getBoundingClientRect()
+      setPilihKutip({
+        x: Math.max(6, Math.min(kotak.left - dasar.left, dasar.width - 206)),
+        y: Math.min(kotak.bottom - dasar.top + 6, dasar.height - 104),
+        teks,
+        peran: balon.classList.contains('chat-saya') ? 'kamu' : 'agent',
+        waktu: item === undefined ? null : waktuItem(item.id),
+        pesan: null
+      })
+    }, 0)
+  }, [balonDari, items, waktuItem])
+
+  /** Tutup popover kutipan saat user menekan di luar popover. */
+  useEffect(() => {
+    if (pilihKutip === null) return
+    const tutup = (e: globalThis.PointerEvent): void => {
+      const t = e.target
+      if (t instanceof Element && t.closest('.chat-kutip-pop') !== null) return
+      setPilihKutip(null)
+    }
+    window.addEventListener('pointerdown', tutup)
+    return () => window.removeEventListener('pointerdown', tutup)
+  }, [pilihKutip])
+
+  /** "Tambah ke komposer": potongan pilihan jadi chip kutipan (maks 8). */
+  const tambahKutip = useCallback((): void => {
+    const p = pilihKutip
+    if (p === null) return
+    const hasil = tambahKutipan(kutipan, {
+      id: `k${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      teks: p.teks,
+      peran: p.peran,
+      waktu: p.waktu
+    })
+    setKutipan(hasil.daftar)
+    if (hasil.pesan !== null) {
+      setPilihKutip({ ...p, pesan: hasil.pesan })
+      return
+    }
+    window.getSelection()?.removeAllRanges()
+    setPilihKutip(null)
+  }, [pilihKutip, kutipan])
 
   const providerSekarang = daftarProvider.find((p) => p.id === sumber.provider_id)
   const providerPilihan = providerTersambung(daftarProvider)
@@ -566,8 +708,8 @@ export function PanelChat({
     [sumber, node.id, simpanPrompt]
   )
 
-  /** Ada isi yang layak dikirim: teks atau setidaknya satu lampiran. */
-  const adaIsi = teks.trim() !== '' || lampiran.length > 0
+  /** Ada isi yang layak dikirim: ketikan, lampiran, atau kutipan percakapan (A29). */
+  const adaIsi = adaIsiKirim(teks, lampiran.length, kutipan.length)
 
   const sisipBisa = bisaSisip(providerSekarang)
   const kotakTulis = useRef<HTMLTextAreaElement | null>(null)
@@ -819,6 +961,32 @@ export function PanelChat({
   )
 
   /**
+   * Teks panjang yang ditempel jadi lampiran "Teks tempelan" (A24), bukan mengisi kotak tulis.
+   * Jalur penyimpanannya sama dengan lampiran berkas lain (T-103) — tidak ada sistem kedua.
+   */
+  const tambahTempelan = useCallback(
+    async (teks: string): Promise<void> => {
+      const isi = teks.replace(/\r\n?/g, '\n')
+      const berkas = new File([isi], NAMA_TEMPELAN, { type: MIME_TEMPELAN })
+      const tolak = tolakLampiran(lampiran.length, berkas.size)
+      if (tolak !== null) {
+        setGalatKirim(`Teks tempelan tidak bisa ditambahkan: ${tolak}`)
+        return
+      }
+      try {
+        const l = await bacaBerkasJadiLampiran(berkas)
+        setLampiran((d) => [...d, { ...l, catatan: catatanTempelan(isi) }])
+        setGalatKirim(null)
+      } catch (err) {
+        setGalatKirim(
+          `Teks tempelan tidak bisa dibaca${err instanceof Error ? `: ${err.message}` : ''}`
+        )
+      }
+    },
+    [lampiran.length]
+  )
+
+  /**
    * Kirim sekarang: langsung ke agent saat diam, atau masuk antrean saat agent jalan.
    * Gagal = isinya ditahan banner "Pesan gagal terkirim" (A18), bukan hilang.
    */
@@ -843,14 +1011,17 @@ export function PanelChat({
   /** Enter / tombol kirim: kirim biasa saat diam, mengantre saat agent jalan. */
   const kirimAtauAntre = useCallback(async (): Promise<void> => {
     const isi = teks.trim()
-    if ((isi === '' && lampiran.length === 0) || mengirim) return
+    if (!adaIsiKirim(isi, lampiran.length, kutipan.length) || mengirim) return
     // Ada antrean yang belum terkirim: kirim biasa bisa membuangnya, jadi tanya dulu (A15).
     if (!jalan && antre.length > 0) {
       setDialogAntre('kirim')
       return
     }
-    await kirimSekarang(isi, lampiran)
-  }, [teks, lampiran, mengirim, jalan, antre.length, kirimSekarang])
+    // Kutipan disisipkan sebagai blok Markdown di atas pesan, lalu chipnya dibersihkan (A29).
+    const gabung = gabungKutipan(isi, kutipan)
+    setKutipan([])
+    await kirimSekarang(gabung, lampiran)
+  }, [teks, lampiran, kutipan, mengirim, jalan, antre.length, kirimSekarang])
 
   /** Jawaban dialog hapus antrean (A15). Batal = tidak ada yang berubah. */
   const jawabDialogAntre = useCallback(
@@ -859,15 +1030,20 @@ export function PanelChat({
       setDialogAntre(null)
       if (!hapus) return
       setAntre([])
-      if (cara === 'kirim') void kirimSekarang(teks.trim(), lampiran)
+      if (cara === 'kirim') {
+        const gabung = gabungKutipan(teks.trim(), kutipan)
+        setKutipan([])
+        void kirimSekarang(gabung, lampiran)
+      }
     },
-    [dialogAntre, teks, lampiran, kirimSekarang]
+    [dialogAntre, teks, lampiran, kutipan, kirimSekarang]
   )
 
-  /** Ctrl+Enter: sisipkan ke giliran yang sedang jalan. */
+  /** Ctrl+Enter: sisipkan ke giliran yang sedang jalan (dari komposer atau item antrean). */
   const sisipkan = useCallback(
-    async (isi: string, dariAntre: number | null): Promise<void> => {
+    async (dariAntre: number | null): Promise<void> => {
       const dariAntreIsi = dariAntre === null ? null : antre[dariAntre]
+      const isi = dariAntreIsi === null ? gabungKutipan(teks.trim(), kutipan) : dariAntreIsi.teks
       const siap =
         dariAntreIsi === null
           ? lampiran
@@ -875,22 +1051,25 @@ export function PanelChat({
             ? keLampiranUi(dariAntreIsi.lampiran)
             : []
       if ((isi.trim() === '' && siap.length === 0) || mengirim || !jalan || !sisipBisa) return
+      const sebelumKutipan = kutipan
       if (dariAntre === null) {
         setTeks('')
         setLampiran([])
+        setKutipan([])
       } else setAntre((a) => buangAntre(a, dariAntre))
-      const hasil = await kirimTeks(isi.trim(), siap)
+      const hasil = await kirimTeks(isi, siap)
       if (hasil.ok) return
       // Sisip yang gagal mengembalikan isinya ke tempat asalnya, jadi tidak ada yang hilang.
       setGalatKirim(hasil.alasan)
       if (dariAntre === null) {
-        setTeks(isi)
-        setLampiran(siap)
+        setTeks(teks)
+        setLampiran(lampiran)
+        setKutipan(sebelumKutipan)
       } else if (dariAntreIsi !== null) {
         setAntre((a) => [dariAntreIsi, ...a])
       }
     },
-    [lampiran, antre, mengirim, jalan, sisipBisa, kirimTeks]
+    [lampiran, antre, mengirim, jalan, sisipBisa, kirimTeks, teks, kutipan]
   )
 
   // Agent selesai satu giliran: pesan antre berikutnya terkirim otomatis.
@@ -924,6 +1103,9 @@ export function PanelChat({
   }, [node.id])
 
   // Esc: tutup lapisan yang terbuka dulu, baru hentikan agent yang sedang jalan (A04).
+  // Dipasang di fase capture supaya lapisan panel ditutup **sebelum** pendengar Esc kanvas
+  // (yang melepas pilihan node dan bisa menutup panel). Selama ada lapisan, Esc tidak
+  // diteruskan; Esc saat diam tanpa lapisan dibiarkan lewat apa adanya.
   useEffect(() => {
     const saatKunci = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
@@ -939,23 +1121,30 @@ export function PanelChat({
       const aksi = sasaranEsc({
         pemicu: pemicuTerbuka,
         riwayat: riwayatBuka,
+        kutipan: pilihKutip !== null,
         // Dialog, pratinjau, menu, dan daftar pilihan menutup dirinya sendiri.
         dialog: adaLapisanTerbuka(),
         jalan
       })
+      if (aksi === 'pemicu' || aksi === 'riwayat' || aksi === 'kutipan') {
+        e.preventDefault()
+        e.stopPropagation()
+      }
       if (aksi === 'pemicu') tutupPemicu()
       else if (aksi === 'riwayat') {
         setRiwayatBuka(false)
         setRiwayatPilih(null)
+      } else if (aksi === 'kutipan') {
+        setPilihKutip(null)
       } else if (aksi === 'hentikan') {
         e.preventDefault()
         e.stopPropagation()
         void hentikan()
       }
     }
-    window.addEventListener('keydown', saatKunci)
-    return () => window.removeEventListener('keydown', saatKunci)
-  }, [tutupPemicu, pemicuTerbuka, riwayatBuka, jalan, hentikan])
+    window.addEventListener('keydown', saatKunci, true)
+    return () => window.removeEventListener('keydown', saatKunci, true)
+  }, [tutupPemicu, pemicuTerbuka, riwayatBuka, pilihKutip, jalan, hentikan])
 
   /** Mode izin chat ini; sebelum ada sesi, tampilkan warisan grup (T-104). */
   const modeIzin: ModeIzin = bacaModeIzin(sesi?.mode_izin ?? modeWarisan)
@@ -1028,7 +1217,7 @@ export function PanelChat({
         )}
       </header>
 
-      <div className="chat-aliran" ref={aliran} onScroll={saatGulir}>
+      <div className="chat-aliran" ref={aliran} onScroll={saatGulir} onMouseUp={saatPilihTeks}>
         {memuat ? (
           <div className="chat-kosong">Memuat percakapan…</div>
         ) : items.length === 0 && !jalan ? (
@@ -1169,7 +1358,7 @@ export function PanelChat({
                           ? 'Sisipkan sekarang ke giliran yang berjalan'
                           : 'Sumber AI ini belum bisa menyisipkan pesan di tengah giliran'
                       }
-                      onClick={() => void sisipkan(t.teks, i)}
+                      onClick={() => void sisipkan(i)}
                     >
                       ⤵
                     </button>
@@ -1203,39 +1392,107 @@ export function PanelChat({
         )}
         {lampiran.length > 0 && (
           <div className="chat-lampiran" aria-label="Lampiran yang akan dikirim">
-            {lampiran.map((l, i) => (
-              <div className="chat-lampiran-satu" key={l.id}>
-                {l.thumb !== null ? (
+            {lampiran.map((l, i) => {
+              const jenis = jenisPratinjau(l.mime, l.nama)
+              const bukaPratinjau = (): void =>
+                setPratinjauBerkas({
+                  nama: l.nama,
+                  mime: l.mime,
+                  data: l.data,
+                  ukuran: l.ukuran
+                })
+              return (
+                <div className="chat-lampiran-satu" key={l.id}>
+                  {l.thumb !== null && jenis === 'gambar' ? (
+                    <button
+                      type="button"
+                      className="chat-lampiran-gambar"
+                      title={`${l.nama}\nKlik untuk memperbesar`}
+                      aria-label={`Perbesar gambar: ${l.nama}`}
+                      onClick={() =>
+                        setPratinjauLampiran(daftarPratinjau(lampiran, gambarPratinjauLampiran, i))
+                      }
+                    >
+                      <img src={l.thumb} alt={l.nama} />
+                    </button>
+                  ) : (
+                    // Jenis berkas sebagai tombol pratinjau (A23): PDF, MP4, TXT, …
+                    <button
+                      type="button"
+                      className="chat-lampiran-jenis"
+                      title={`Lihat isi ${l.nama}`}
+                      aria-label={`Pratinjau lampiran: ${l.nama}`}
+                      onClick={bukaPratinjau}
+                    >
+                      {labelJenisBerkas(l.mime, l.nama)}
+                    </button>
+                  )}
+                  <span className="chat-lampiran-isi">
+                    {gantiNama?.id === l.id ? (
+                      <input
+                        className="chat-lampiran-ganti"
+                        value={gantiNama.nilai}
+                        autoFocus
+                        aria-label="Nama lampiran"
+                        onChange={(e) => setGantiNama({ id: l.id, nilai: e.target.value })}
+                        onBlur={() => {
+                          setLampiran((d) =>
+                            d.map((x) =>
+                              x.id === l.id
+                                ? { ...x, nama: namaLampiranAman(gantiNama.nilai, x.mime) }
+                                : x
+                            )
+                          )
+                          setGantiNama(null)
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            e.currentTarget.blur()
+                          } else if (e.key === 'Escape') {
+                            // Esc di sini hanya membatalkan ganti nama, bukan menghentikan agent.
+                            // Nama dikembalikan dulu, baru isiannya dilepas.
+                            e.preventDefault()
+                            e.stopPropagation()
+                            const isian = e.currentTarget
+                            setGantiNama({ id: l.id, nilai: l.nama })
+                            window.setTimeout(() => isian.blur(), 0)
+                          }
+                        }}
+                      />
+                    ) : jenis === 'teks' ? (
+                      // Nama lampiran teks bisa diganti (A24); klik jenisnya untuk membaca isi.
+                      <button
+                        type="button"
+                        className="chat-lampiran-nama ubah"
+                        title={`${l.nama}\nKlik untuk ganti nama`}
+                        onClick={() => setGantiNama({ id: l.id, nilai: l.nama })}
+                      >
+                        {l.nama}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="chat-lampiran-nama"
+                        title={`${l.nama}\nKlik untuk melihat isinya`}
+                        onClick={bukaPratinjau}
+                      >
+                        {l.nama}
+                      </button>
+                    )}
+                    <small>{l.catatan ?? labelUkuran(l.ukuran)}</small>
+                  </span>
                   <button
                     type="button"
-                    className="chat-lampiran-gambar"
-                    title={`${l.nama}\nKlik untuk memperbesar`}
-                    aria-label={`Perbesar gambar: ${l.nama}`}
-                    onClick={() =>
-                      setPratinjauLampiran(daftarPratinjau(lampiran, gambarPratinjauLampiran, i))
-                    }
+                    className="chat-lampiran-buang"
+                    title="Buang lampiran"
+                    onClick={() => setLampiran((d) => d.filter((x) => x.id !== l.id))}
                   >
-                    <img src={l.thumb} alt={l.nama} />
+                    ✕
                   </button>
-                ) : (
-                  <span className="chat-lampiran-ikon" aria-hidden="true">
-                    📄
-                  </span>
-                )}
-                <span className="chat-lampiran-isi">
-                  <b title={l.nama}>{l.nama}</b>
-                  <small>{labelUkuran(l.ukuran)}</small>
-                </span>
-                <button
-                  type="button"
-                  className="chat-lampiran-buang"
-                  title="Buang lampiran"
-                  onClick={() => setLampiran((d) => d.filter((x) => x.id !== l.id))}
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
+                </div>
+              )
+            })}
           </div>
         )}
         {gagal !== null && (
@@ -1276,6 +1533,13 @@ export function PanelChat({
               </button>
             </div>
           </div>
+        )}
+        {kutipan.length > 0 && (
+          <BarisKutipan
+            daftar={kutipan}
+            sekarang={Date.now()}
+            onBuang={(id) => setKutipan((d) => buangKutipan(d, id))}
+          />
         )}
         <div
           className={`chat-bungkus${seretBerkas ? ' seret' : ''}`}
@@ -1342,11 +1606,18 @@ export function PanelChat({
             }}
             onSelect={pemicu.ikutiKursor}
             onPaste={(e) => {
-              // Gambar dari papan klip (tangkapan layar) jadi lampiran; teks tetap ditempel biasa.
+              // Gambar dari papan klip (tangkapan layar) jadi lampiran.
               const berkas = berkasDariPapanKlip(e.clipboardData)
-              if (berkas.length === 0) return
+              if (berkas.length > 0) {
+                e.preventDefault()
+                void tambahBerkas(berkas)
+                return
+              }
+              // Teks panjang jadi lampiran "Teks tempelan", bukan membanjiri kotak tulis (A24).
+              const tempel = e.clipboardData.getData('text/plain')
+              if (!kenaTeksTempelan(tempel)) return
               e.preventDefault()
-              void tambahBerkas(berkas)
+              void tambahTempelan(tempel)
             }}
             onKeyDown={(e) => {
               if (pemicu.tanganiKunci(e)) return
@@ -1360,7 +1631,7 @@ export function PanelChat({
               )
               if (aksi === 'baris') return
               e.preventDefault()
-              if (aksi === 'sisip') void sisipkan(teks, null)
+              if (aksi === 'sisip') void sisipkan(null)
               else void kirimAtauAntre()
             }}
           />
@@ -1472,7 +1743,7 @@ export function PanelChat({
                   type="button"
                   className="chat-sisipkan"
                   title="Masuk ke giliran yang sedang jalan (Ctrl+Enter)"
-                  onClick={() => void sisipkan(teks, null)}
+                  onClick={() => void sisipkan(null)}
                 >
                   ⤵ Sisipkan
                 </button>
@@ -1511,6 +1782,8 @@ export function PanelChat({
               onClick={() => {
                 setTeks('')
                 setWaktuDraf(null)
+                // Kutipan yang belum terkirim ikut hilang bersama drafnya (K-61, A29).
+                setKutipan([])
                 buangSimpanan(kunciDraf(node.id))
               }}
             >
@@ -1529,7 +1802,7 @@ export function PanelChat({
                 <kbd>Shift</kbd>+<kbd>Enter</kbd> baris baru
               </span>
               <span>
-                <kbd>Ctrl</kbd>+<kbd>V</kbd> tempel gambar
+                <kbd>Ctrl</kbd>+<kbd>V</kbd> tempel gambar atau teks panjang
               </span>
             </>
           ) : (
@@ -1557,6 +1830,16 @@ export function PanelChat({
           )}
         </p>
       </footer>
+      {pilihKutip !== null && (
+        <PopoverKutip
+          x={pilihKutip.x}
+          y={pilihKutip.y}
+          teks={pilihKutip.teks}
+          pesan={pilihKutip.pesan}
+          onTambah={tambahKutip}
+          onTutup={() => setPilihKutip(null)}
+        />
+      )}
       {dialogAntre !== null && (
         <DialogAntre
           judul={judulHapusAntre(antre.length)}
@@ -1564,6 +1847,9 @@ export function PanelChat({
           onBatal={() => jawabDialogAntre(false)}
           onHapus={() => jawabDialogAntre(true)}
         />
+      )}
+      {pratinjauBerkas !== null && (
+        <PratinjauLampiran berkas={pratinjauBerkas} onTutup={() => setPratinjauBerkas(null)} />
       )}
       {pratinjauLampiran !== null && pratinjauLampiran.daftar.length > 0 && (
         <PratinjauGambar
