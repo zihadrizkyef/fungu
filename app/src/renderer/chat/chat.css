@@ -4849,3 +4849,329 @@
     animation: none;
   }
 }
+
+/* ---------- todo agent & persetujuan rencana (T-138, C12/C13/C15) ---------- */
+
+/* Chip kecil di kepala panel: hanya tampil bila ada todo aktif. */
+.chat-chip-todo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--soft);
+  cursor: pointer;
+  transition:
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.chat-chip-todo:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+.chat-chip-todo.buka {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+}
+.chat-chip-todo span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panel todo mengambang di kanan-bawah aliran. */
+.chat-todo {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 290px;
+  max-width: calc(100% - 28px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  z-index: 4;
+  animation: chat-todo-muncul var(--dur) var(--ease);
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+@keyframes chat-todo-muncul {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.chat-todo.tutup {
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  pointer-events: none;
+}
+.chat-todo-kepala {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.chat-todo-judul {
+  flex: 1;
+}
+.chat-todo-hitung {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.chat-todo-tutup {
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.chat-todo-tutup:hover {
+  color: var(--ink);
+}
+.chat-todo-bar {
+  height: 3px;
+  background: var(--panel2);
+}
+.chat-todo-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--run);
+  transition: width var(--dur) var(--ease);
+}
+.chat-todo-daftar {
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow: auto;
+}
+.chat-todo-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--soft);
+  transition: color var(--dur) var(--ease);
+}
+.chat-todo-item .chat-todo-mark {
+  flex: none;
+}
+.chat-todo-item.berjalan {
+  color: var(--ink);
+  font-weight: 600;
+}
+.chat-todo-item.selesai {
+  color: var(--faint);
+  text-decoration: line-through;
+  text-decoration-color: var(--faint);
+}
+
+/* Kartu persetujuan rencana (ExitPlanMode, C13). */
+.chat-rencana {
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--panel2);
+  overflow: hidden;
+  animation: chat-todo-muncul var(--dur) var(--ease);
+}
+.chat-rencana.sudah {
+  border-color: var(--line);
+  background: transparent;
+}
+.chat-rencana-atas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 0;
+  font-size: 13px;
+}
+.chat-rencana-atas b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chat-rencana-lencana {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+}
+.chat-rencana-sub {
+  padding: 2px 12px 0;
+  font-size: 11.5px;
+  color: var(--soft);
+}
+.chat-rencana-pratinjau {
+  margin: 9px 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 150px;
+  overflow: auto;
+  margin-bottom: 0;
+}
+.chat-rencana-opsi {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 12px 12px;
+}
+.chat-rencana-ruang {
+  flex: 1;
+}
+.chat-rencana-opsi button {
+  padding: 6px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s;
+}
+.chat-rencana-opsi button:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+.chat-rencana-setuju {
+  background: var(--run) !important;
+  border-color: var(--run) !important;
+  color: #fff !important;
+}
+.chat-rencana-setuju:hover {
+  background: color-mix(in srgb, var(--run) 85%, #000) !important;
+  color: #fff !important;
+}
+.chat-rencana-tolak:hover {
+  border-color: var(--err) !important;
+  color: var(--err) !important;
+}
+.chat-rencana-jawab {
+  padding: 0 12px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.chat-rencana-jawab.ok {
+  color: var(--run);
+}
+.chat-rencana-jawab.no {
+  color: var(--alert, #e59a2e);
+}
+
+/* Dialog "lihat rencana lengkap" (C15): tirai penuh + konten tergulir + salin. */
+.chat-rencana-lapis {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.42);
+  display: grid;
+  place-items: center;
+  animation: chat-todo-muncul 0.25s var(--ease);
+}
+.chat-rencana-dialog {
+  width: min(720px, 92vw);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  animation: chat-todo-muncul var(--dur) var(--ease);
+}
+.chat-rencana-dialog-kepala {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.chat-rencana-dialog-kepala b {
+  flex: 1;
+}
+.chat-rencana-salin {
+  padding: 5px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chat-rencana-salin:hover {
+  color: var(--ink);
+  background: var(--panel);
+}
+.chat-rencana-dialog-isi {
+  padding: 14px 18px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-rencana-dialog-kaki {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 11px 16px;
+  border-top: 1px solid var(--line);
+}
+.chat-rencana-dialog-kaki button {
+  padding: 6px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.chat-rencana-dialog-kaki button:hover {
+  color: var(--ink);
+  background: var(--panel2);
+}
+
+/* Hormati pengaturan sistem: kurangi gerak. */
+@media (prefers-reduced-motion: reduce) {
+  .chat-todo,
+  .chat-rencana,
+  .chat-rencana-lapis,
+  .chat-rencana-dialog {
+    transition: none;
+    animation: none;
+  }
+}

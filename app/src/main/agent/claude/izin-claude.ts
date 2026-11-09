@@ -153,6 +153,9 @@ export function ringkasIzinClaude(alat: string, masukan: Objek): string {
     }
     case 'AskUserQuestion':
       return 'Agent bertanya'
+    // Mode rencana (T-138, C13): ExitPlanMode minta persetujuan user sebelum eksekusi.
+    case 'ExitPlanMode':
+      return 'Rencana siap dieksekusi'
     default:
       return `Memakai alat ${alat}`
   }
@@ -186,6 +189,11 @@ export function pertanyaanDariMasukan(alat: string, masukan: Objek): PertanyaanA
 /** Isi lengkap untuk kartu izin (perintah shell, isi berkas, atau potongan yang diganti). */
 export function detailIzinClaude(alat: string, masukan: Objek): string | null {
   if (pertanyaanDariMasukan(alat, masukan) !== null) return null
+  // Rencana (T-138, C13): isi `plan` apa adanya, jadi kartu rencana bisa menampilkan pratinjau
+  // dan dialog "lihat rencana lengkap". JSON fallback bila bentuknya tak dikenal.
+  if (alat.toLowerCase() === 'exitplanmode' && teks(masukan.plan) !== null) {
+    return teks(masukan.plan)
+  }
   if (alat === 'Bash' || alat === 'PowerShell') return teks(masukan.command)
   if (alat === 'Write') return teks(masukan.content)
   if (alat === 'Edit') {

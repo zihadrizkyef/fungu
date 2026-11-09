@@ -92,12 +92,18 @@ describe('ringkas dan detail izin', () => {
     expect(ringkasIzinClaude('Bash', { command: 'npm test\nlagi' })).toBe('Menjalankan: npm test')
     expect(ringkasIzinClaude('Bash', { command: 'x'.repeat(300) }).length).toBeLessThan(140)
     expect(ringkasIzinClaude('WebSearch', {})).toBe('Memakai alat WebSearch')
+    // Mode rencana (T-138, C13): ExitPlanMode punya ringkasan khusus.
+    expect(ringkasIzinClaude('ExitPlanMode', { plan: '...' })).toBe('Rencana siap dieksekusi')
   })
 
   it('detail: perintah, isi berkas, perbedaan Edit, atau JSON masukan', () => {
     expect(detailIzinClaude('Bash', { command: 'ls' })).toBe('ls')
     expect(detailIzinClaude('Write', { content: 'isi' })).toBe('isi')
     expect(detailIzinClaude('Edit', { old_string: 'a\nb', new_string: 'c' })).toBe('- a\n- b\n+ c')
+    // Rencana (T-138, C13): isi plan apa adanya, bukan JSON.
+    expect(detailIzinClaude('ExitPlanMode', { plan: '## Rencana\n- langkah 1' })).toBe(
+      '## Rencana\n- langkah 1'
+    )
     expect(detailIzinClaude('Lain', { x: 1 })).toContain('"x": 1')
     expect(detailIzinClaude('Lain', {})).toBeNull()
   })

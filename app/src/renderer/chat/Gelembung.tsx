@@ -368,6 +368,110 @@ export interface IzinProyek {
 }
 
 /**
+ * Kartu persetujuan rencana (T-138, C13): permintaan izin dari alat `ExitPlanMode`.
+ * Tampilannya khusus — pratinjau rencana terlipat, tombol "Lihat rencana lengkap"
+ * (C15, dialog penuh + salin), lalu Setujui/Tolak yang menjawab lewat alur izin biasa.
+ * Status chat sudah jadi `butuh_kamu` dari alur izin, jadi di sini cukup UI-nya.
+ */
+function KartuRencana({
+  item,
+  onJawab
+}: {
+  item: Extract<ItemChat, { jenis: 'izin' }>
+  onJawab: (kode: string, boleh: boolean) => void
+}): JSX.Element {
+  const putus = item.jawab !== null
+  const [bukaDialog, setBukaDialog] = useState(false)
+  const [tersalin, setTersalin] = useState(false)
+  const rencana = item.detail ?? ''
+  // Pratinjau memakai <details> bawaan supaya rencana panjang tetap terlipat rapi.
+  const baris = rencana.split('\n')
+  const pratinjau = baris.length > 14 ? `${baris.slice(0, 14).join('\n')}\n…` : rencana
+
+  const salin = (): void => {
+    navigator.clipboard
+      .writeText(rencana)
+      .then(() => {
+        setTersalin(true)
+        setTimeout(() => setTersalin(false), 1500)
+      })
+      .catch(() => {})
+  }
+
+  return (
+    <div className={`chat-rencana${putus ? ' sudah' : ''}`}>
+      <div className="chat-rencana-atas">
+        <span>🗺️</span>
+        <b>Rencana siap</b>
+        <span className="chat-rencana-lencana">Plan</span>
+      </div>
+      <div className="chat-rencana-sub">
+        Agent minta persetujuan sebelum keluar dari mode rencana dan mulai eksekusi.
+      </div>
+      {rencana !== '' && <pre className="chat-rencana-pratinjau">{pratinjau}</pre>}
+      {putus ? (
+        <div className={`chat-rencana-jawab ${item.jawab === 'boleh' ? 'ok' : 'no'}`}>
+          {item.jawab === 'boleh'
+            ? '✓ Disetujui — agent lanjut eksekusi'
+            : '✕ Ditolak — agent tetap di mode rencana'}
+        </div>
+      ) : (
+        <div className="chat-rencana-opsi">
+          {rencana !== '' && (
+            <button
+              type="button"
+              className="chat-rencana-lihat"
+              onClick={() => setBukaDialog(true)}
+            >
+              📄 Lihat rencana lengkap
+            </button>
+          )}
+          <span className="chat-rencana-ruang" />
+          <button
+            type="button"
+            className="chat-rencana-tolak"
+            onClick={() => onJawab(item.kode, false)}
+          >
+            Tolak
+          </button>
+          <button
+            type="button"
+            className="chat-rencana-setuju"
+            onClick={() => onJawab(item.kode, true)}
+          >
+            ✓ Setujui
+          </button>
+        </div>
+      )}
+      {bukaDialog && (
+        <div
+          className="chat-rencana-lapis"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setBukaDialog(false)
+          }}
+        >
+          <div className="chat-rencana-dialog" role="dialog" aria-modal="true" aria-label="Rencana lengkap">
+            <div className="chat-rencana-dialog-kepala">
+              <span>🗺️</span>
+              <b>Rencana lengkap</b>
+              <button type="button" className="chat-rencana-salin" onClick={salin}>
+                {tersalin ? '✓ Tersalin' : '📋 Salin'}
+              </button>
+            </div>
+            <div className="chat-rencana-dialog-isi">{rencana}</div>
+            <div className="chat-rencana-dialog-kaki">
+              <button type="button" onClick={() => setBukaDialog(false)}>
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
  * Kartu permintaan izin (T-033), diperluas T-137: opsi "Selalu izinkan (chat ini)" (C10),
  * "Selalu izinkan untuk proyek ini" yang menulis aturan (C03), dan tanda perintah
  * berbahaya dengan tombol "Tetap bolehkan" (C04). Permintaan yang dijawab otomatis tidak
@@ -386,6 +490,10 @@ function KartuIzin({
   const putus = item.jawab !== null
   const [bukaAturan, setBukaAturan] = useState(false)
   const [galat, setGalat] = useState<string | null>(null)
+  // Rencana (T-138, C13): kartu khusus, bukan kartu izin generik.
+  if (item.alat.toLowerCase() === 'exitplanmode') {
+    return <KartuRencana item={item} onJawab={onJawab} />
+  }
   if (item.pertanyaan !== null) return <KartuPertanyaan item={item} pertanyaan={item.pertanyaan} />
 
   const berbahaya = putus ? null : tandaBerbahaya(item.detail)

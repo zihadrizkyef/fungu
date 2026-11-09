@@ -15,6 +15,19 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-todorencana-t138
+
+**Task:** T-138 (done, sisa jadi T-165)
+**Yang dikerjakan:** todo & rencana C12/C13/C15, desain dari mockup `design/acuan/Fungu Todo Rencana.html`.
+- Temuan CLI: `TodoWrite` datang sebagai `tool_use` biasa (input `todos` {content,status,activeForm}, status pending/in_progress/completed); `ExitPlanMode` lewat alur izin `control_request can_use_tool` dengan `input.plan` — jadi C13 memakai `izin:jawab` yang sudah ada, `butuh_kamu` otomatis.
+- C12: `chat/todo.ts` (murni: `todosDariMasukan`, `todosTerakhir`, `progresTodo`, `teksProgres`); PanelChat: chip "📋 2/5" kepala panel + panel mengambang di `.chat-aliran-wadah`; riwayat tetap kartu tool biasa.
+- C13: `Gelembung.tsx` `KartuRencana` khusus ExitPlanMode (pratinjau terlipat + Setujui/Tolak); `izin-claude.ts`: ringkasan & `detail` kini berisi teks plan apa adanya.
+- C15: dialog rencana lengkap (gulir + salin).
+- Test: 12 baru → **1046** lulus / 6 skipped; typecheck/lint hijau.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** elicitation MCP (C16) & panel status chat (E32) ditunda → **T-165**; elicitation saat ini dijawab galat agar CLI tidak menggantung.
+**Catatan untuk sesi berikutnya:** panel todo dibaca dari riwayat kartu tool — kalau nanti kartu tool berubah bentuk, `todosDariMasukan` ikut. Rencana bisa panjang & sensitif; tidak disalin ke commit.
+
 ## 2026-11-10 · S-2026-11-10-zcode-izin-t137
 
 **Task:** T-137 (done, sisa jadi T-164)

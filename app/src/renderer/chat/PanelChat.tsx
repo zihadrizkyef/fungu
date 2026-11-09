@@ -107,6 +107,7 @@ import {
   type Sumber
 } from './komposer'
 import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
+import { teksProgres, todosTerakhir } from './todo'
 import { galatTerakhir } from './banner-galat'
 import { BannerGalat } from './BannerGalat'
 import { ringkasanPerGiliran } from './checkpoint'
@@ -291,6 +292,8 @@ export function PanelChat({
   /** Bilah cari di kepala panel (B08). */
   const [cariBuka, setCariBuka] = useState(false)
   const [cariTeks, setCariTeks] = useState('')
+  // Panel todo agent (T-138, C12): terbuka bawaan, bisa ditutup lewat chip atau tombol ✕.
+  const [todoBuka, setTodoBuka] = useState(true)
   const [cariIdx, setCariIdx] = useState(0)
   const kotakCari = useRef<HTMLInputElement | null>(null)
   /** Titik rail peta giliran yang sedang di-hover, untuk pratinjau potongannya (B07). */
@@ -422,6 +425,13 @@ export function PanelChat({
    * yang berhasil. Kuncinya id pesan user penutup giliran, `null` = giliran terakhir.
    */
   const checkpoint = useMemo(() => ringkasanPerGiliran(items), [items])
+
+  /**
+   * Todo agent (T-138, C12): cermin tool `TodoWrite` terakhir di riwayat. `null` = belum ada
+   * todo, chip & panelnya tidak tampil. Riwayat tetap menyimpan kartu tool biasa.
+   */
+  const todo = useMemo(() => todosTerakhir(items), [items])
+  const progresTodo = todo === null ? null : teksProgres(todo)
 
   /**
    * Banner galat di ujung aliran (B23/B24): event `error` terakhir yang belum ditutup `result`
@@ -1639,6 +1649,17 @@ export function PanelChat({
           {sesi && (
             <span className={`chat-pil chat-pil-${sesi.status}`}>{LABEL_STATUS[sesi.status]}</span>
           )}
+          {/* Chip todo (T-138, C12): hanya saat agent punya daftar todo aktif. */}
+          {todo !== null && (
+            <button
+              type="button"
+              className={`chat-chip-todo${todoBuka ? ' buka' : ''}`}
+              onClick={() => setTodoBuka(!todoBuka)}
+              title="Tampilkan/sembunyikan todo agent"
+            >
+              📋 <span>{progresTodo}</span>
+            </button>
+          )}
           <button
             type="button"
             className={`chat-ib${cariBuka ? ' aktif' : ''}`}
@@ -1889,6 +1910,54 @@ export function PanelChat({
               </button>
             ))}
           </div>
+        )}
+        {/* Panel todo mengambang (T-138, C12): cermin tool TodoWrite terakhir. */}
+        {todo !== null && (
+          <aside className={`chat-todo${todoBuka ? '' : ' tutup'}`} aria-label="Todo agent">
+            <div className="chat-todo-kepala">
+              <span>📋</span>
+              <span className="chat-todo-judul">Todo agent</span>
+              <span className="chat-todo-hitung">{progresTodo}</span>
+              <button
+                type="button"
+                className="chat-todo-tutup"
+                onClick={() => setTodoBuka(false)}
+                title="Sembunyikan"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="chat-todo-bar" aria-hidden="true">
+              <i
+                style={{
+                  width: `${
+                    todo.length === 0
+                      ? 0
+                      : (todo.filter((t) => t.status === 'completed').length / todo.length) * 100
+                  }%`
+                }}
+              />
+            </div>
+            <div className="chat-todo-daftar">
+              {todo.map((t, i) => (
+                <div
+                  key={i}
+                  className={`chat-todo-item ${
+                    t.status === 'in_progress'
+                      ? 'berjalan'
+                      : t.status === 'completed'
+                        ? 'selesai'
+                        : ''
+                  }`}
+                >
+                  <span className="chat-todo-mark" aria-hidden="true">
+                    {t.status === 'completed' ? '✅' : t.status === 'in_progress' ? '🔄' : '⬜'}
+                  </span>
+                  <span className="chat-todo-konten">{t.konten}</span>
+                </div>
+              ))}
+            </div>
+          </aside>
         )}
       </div>
 

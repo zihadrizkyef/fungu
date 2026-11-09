@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Todo &amp; Rencana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Mockup T-138: panel todo agent (C12), kartu persetujuan rencana (C13),
+   dan dialog "lihat rencana lengkap" (C15).
+   Vocab token dari "Fungu Komposer Gap.html" + "Fungu Format Jawaban.html":
+   panel todo mengambang di kanan-bawah aliran chat, chip kecil di kepala panel
+   saat todo aktif, kartu rencana dengan pratinjau terlipat + Setujui/Tolak.
+   Tema mengikuti sistem operasi (K-45) + toggle manual. Animasi 0,4 dtk (K-09). */
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a; --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65;
+  --hover: #333; --shadow: 0 12px 32px rgba(0,0,0,.45);
+}
+:root[data-theme="light"] {
+  --bg: #faf7f2; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8; --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b;
+  --hover: #f4efe6; --shadow: 0 12px 32px rgba(43,38,32,.14);
+}
+:root { --run: #34b27b; --ask: #e59a2e; --accent: #7c6cf0; --dur: .4s; --ease: cubic-bezier(.65,0,.35,1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font: 14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+.top { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.top b { font-weight: 800; font-size: 15px; }
+.top .tip { color: var(--soft); font-size: 12.5px; flex: 1; min-width: 240px; }
+.top .ganti { padding: 4px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--soft); background: var(--panel2); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.top .ganti:hover { background: var(--hover); color: var(--ink); }
+
+.wrap { display: flex; gap: 28px; padding: 22px 18px 40px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+.chat { width: 480px; max-width: 100%; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
+.ch { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.ch b { flex: 1; font-size: 15px; }
+.pill { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: #fff; background: var(--ask); transition: background var(--dur) var(--ease); }
+.pill.run { background: var(--run); }
+
+/* chip todo di kepala panel (C12) */
+.chip-todo { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); font-size: 11px; font-weight: 700; color: var(--soft); transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.chip-todo:hover { background: var(--hover); color: var(--ink); }
+.chip-todo.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
+
+.aliran { position: relative; padding: 14px; display: flex; flex-direction: column; gap: 9px; min-height: 430px; }
+.masuk { align-self: flex-end; max-width: 82%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); font-size: 13px; }
+.balok { align-self: flex-start; max-width: 88%; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: var(--panel2); border: 1px solid var(--line); font-size: 13px; }
+.tool { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; color: var(--soft); }
+.tool .k { margin-left: auto; font-size: 11px; }
+
+/* ===== panel todo mengambang (C12) ===== */
+.todo { position: absolute; right: 12px; bottom: 12px; width: 300px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden;
+  animation: muncul var(--dur) var(--ease); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.todo.tutup { opacity: 0; transform: translateY(10px) scale(.97); pointer-events: none; }
+@keyframes muncul { from { opacity: 0; transform: translateY(6px); } }
+.todo-kepala { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 800; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; }
+.todo-kepala .hitung { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--accent); }
+.todo-kepala .tutup { color: var(--faint); font-size: 13px; padding: 0 2px; }
+.todo-kepala .tutup:hover { color: var(--ink); }
+.todo-bar { height: 3px; background: var(--panel2); }
+.todo-bar i { display: block; height: 100%; background: var(--run); border-radius: 99px; transition: width var(--dur) var(--ease); }
+.todo-daftar { padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }
+.todo-item { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.4; color: var(--soft); transition: color var(--dur) var(--ease); }
+.todo-item .mark { flex: none; width: 16px; text-align: center; }
+.todo-item.berjalan { color: var(--ink); font-weight: 600; }
+.todo-item.berjalan .mark { animation: putar 1.1s linear infinite; display: inline-block; }
+@keyframes putar { to { transform: rotate(360deg); } }
+.todo-item.selesai { text-decoration: line-through; text-decoration-color: var(--faint); }
+.todo-kaki { padding: 6px 12px 9px; font-size: 11px; color: var(--faint); }
+
+/* ===== kartu persetujuan rencana (C13) ===== */
+.rencana { border: 1px solid var(--accent); border-radius: 14px; background: var(--panel2); overflow: hidden; animation: muncul var(--dur) var(--ease); }
+.rencana.sudah { border-color: var(--line); background: transparent; }
+.r-kepala { display: flex; align-items: center; gap: 8px; padding: 10px 14px 0; font-size: 13px; font-weight: 800; }
+.r-kepala .lencana { font-size: 10px; font-weight: 800; padding: 1px 8px; border-radius: 99px; background: var(--accent); color: #fff; text-transform: uppercase; letter-spacing: .05em; }
+.r-sub { padding: 2px 14px 0; font-size: 11.5px; color: var(--soft); }
+.r-pratinjau { margin: 9px 14px 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font: 11.5px/1.55 "JetBrains Mono", monospace; color: var(--soft); white-space: pre-wrap; overflow: hidden; max-height: 96px; position: relative; }
+.r-pratinjau.lipat::after { content: ''; position: absolute; inset: auto 0 0; height: 44px; background: linear-gradient(transparent, var(--panel)); }
+.r-opsi { display: flex; gap: 8px; padding: 11px 14px 13px; align-items: center; flex-wrap: wrap; }
+.btn { padding: 7px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--line); background: var(--panel); color: var(--soft); transition: background .2s, border-color .2s, color .2s, box-shadow .2s; }
+.btn:hover { background: var(--hover); color: var(--ink); }
+.btn.setuju { background: var(--run); border-color: var(--run); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--run) 35%, transparent); }
+.btn.setuju:hover { background: color-mix(in srgb, var(--run) 88%, #000); }
+.btn.tolak:hover { border-color: #d06a5a; color: #d06a5a; }
+.r-jawab { padding: 0 14px 12px; font-size: 12.5px; color: var(--soft); display: flex; gap: 6px; align-items: center; }
+.r-jawab.ok { color: var(--run); font-weight: 600; }
+.r-jawab.no { color: var(--ask); font-weight: 600; }
+
+/* ===== dialog rencana lengkap (C15) ===== */
+.lapis[hidden] { display: none; }
+.lapis { position: fixed; inset: 0; background: rgba(0,0,0,.42); display: grid; place-items: center; z-index: 50; animation: muncul .25s var(--ease); }
+.dialog { width: min(720px, 92vw); max-height: 84vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; animation: muncul var(--dur) var(--ease); }
+.d-kepala { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+.d-kepala b { font-size: 14px; flex: 1; }
+.d-isi { padding: 14px 18px; overflow: auto; font: 12.5px/1.65 "JetBrains Mono", monospace; white-space: pre-wrap; color: var(--ink); }
+.d-kaki { display: flex; gap: 8px; justify-content: flex-end; padding: 11px 16px; border-top: 1px solid var(--line); }
+
+.ket { max-width: 420px; color: var(--soft); font-size: 12.5px; line-height: 1.6; }
+.ket h3 { margin: 0 0 6px; font-size: 13px; color: var(--ink); }
+.ket ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <b>🗒️ Todo &amp; Rencana (T-138)</b>
+  <span class="tip">Panel todo mengambang · chip kepala panel · kartu persetujuan rencana · dialog rencana lengkap</span>
+  <button class="ganti" id="gantiTema" type="button">🌗 Ganti tema</button>
+</div>
+
+<div class="wrap">
+
+  <div class="chat">
+    <div class="ch">
+      <span>🤖</span><b>Refactor auth</b>
+      <button class="chip-todo on" id="chipTodo" type="button" title="Tampilkan/sembunyikan todo agent">📋 <span>2/5</span></button>
+      <span class="pill run">Lagi jalan</span>
+    </div>
+    <div class="aliran" id="aliran">
+      <div class="masuk">Rapikan modul auth ya, pisahkan logika sesinya.</div>
+      <div class="tool"><span>$</span> grep -rn "session" src/auth <span class="k">ok</span></div>
+      <div class="balok">Oke, aku susun rencananya dulu. Ada 5 langkah:</div>
+      <div class="tool"><span>📋</span> TodoWrite · 5 tugas <span class="k">ok</span></div>
+      <div class="tool"><span>✏</span> src/auth/sesi.ts <span class="k">ok</span></div>
+      <div class="tool"><span>✏</span> src/auth/token.ts <span class="k">jalan</span></div>
+
+      <div class="todo" id="panelTodo">
+        <div class="todo-kepala"><span>📋</span> Todo agent <span class="hitung">2/5</span>
+          <button class="tutup" id="tutupTodo" type="button" title="Sembunyikan">✕</button></div>
+        <div class="todo-bar"><i style="width:40%"></i></div>
+        <div class="todo-daftar" id="daftarTodo"></div>
+        <div class="todo-kaki">Diperbarui dari tool TodoWrite terakhir</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat">
+    <div class="ch">
+      <span>🤖</span><b>Refactor auth</b>
+      <span class="pill" id="pillRencana">Butuh kamu</span>
+    </div>
+    <div class="aliran">
+      <div class="masuk">Rapikan modul auth ya, pisahkan logika sesinya.</div>
+      <div class="balok">Aku sudah menyusun rencananya. Cek dulu sebelum aku eksekusi:</div>
+
+      <div class="rencana" id="kartuRencana">
+        <div class="r-kepala"><span>🗺️</span> Rencana siap <span class="lencana">Plan</span></div>
+        <div class="r-sub">Agent minta persetujuan sebelum keluar dari mode rencana.</div>
+        <div class="r-pratinjau lipat" id="pratinjau"></div>
+        <div class="r-opsi">
+          <button class="btn" id="lihatLengkap" type="button">📄 Lihat rencana lengkap</button>
+          <span style="flex:1"></span>
+          <button class="btn tolak" id="tolak" type="button">Tolak</button>
+          <button class="btn setuju" id="setuju" type="button">✓ Setujui</button>
+        </div>
+      </div>
+
+      <div class="rencana sudah" id="kartuSelesai" hidden>
+        <div class="r-kepala"><span>🗺️</span> Rencana siap</div>
+        <div class="r-jawab ok" id="teksJawab">✓ Disetujui — agent lanjut eksekusi</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ket">
+    <h3>Catatan desain</h3>
+    <ul>
+      <li><b>C12</b> — panel todo mengambang di kanan-bawah aliran; isi mengikuti tool_use <code>TodoWrite</code> terakhir. Riwayat tetap menyimpan kartu tool biasa.</li>
+      <li><b>Chip kepala</b> — muncul hanya saat ada todo aktif; klik untuk membuka/menutup panel.</li>
+      <li><b>C13</b> — permintaan <code>ExitPlanMode</code> lewat alur izin: status jadi <i>Butuh kamu</i>, Setujui mengirim jawaban positif, Tolak menolak dan agent tetap di mode plan.</li>
+      <li><b>C15</b> — rencana panjang dibuka di dialog penuh dengan gulir + tombol salin.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- dialog rencana lengkap (C15) -->
+<div class="lapis" id="lapis" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="Rencana lengkap">
+    <div class="d-kepala"><span>🗺️</span><b>Rencana lengkap</b>
+      <button class="btn" id="salin" type="button">📋 Salin</button></div>
+    <div class="d-isi" id="isiLengkap"></div>
+    <div class="d-kaki">
+      <button class="btn" id="tutupDialog" type="button">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Tema ikut OS (K-45) + toggle manual.
+  var tema = matchMedia('(prefers-color-scheme: dark)');
+  function pasang() { document.documentElement.dataset.theme = tema.matches ? 'dark' : 'light'; }
+  pasang(); tema.addEventListener('change', pasang);
+  document.getElementById('gantiTema').onclick = function () {
+    document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  };
+
+  // Isi contoh (bentuk input TodoWrite dari CLI).
+  var TODOS = [
+    { konten: 'Petakan struktur modul auth', status: 'completed' },
+    { konten: 'Pisahkan logika sesi ke sesi.ts', status: 'completed' },
+    { konten: 'Refactor pemeriksaan token ke token.ts', status: 'in_progress' },
+    { konten: 'Perbarui import di modul pemakai', status: 'pending' },
+    { konten: 'Jalankan test suite auth', status: 'pending' }
+  ];
+  var IKON = { pending: '⬜', in_progress: '🔄', completed: '✅' };
+
+  function el(t, k, isi) { var x = document.createElement(t); if (k) x.className = k; if (isi !== undefined) x.textContent = isi; return x; }
+
+  var daftar = document.getElementById('daftarTodo');
+  daftar.replaceChildren.apply(daftar, TODOS.map(function (t) {
+    var baris = el('div', 'todo-item' + (t.status === 'in_progress' ? ' berjalan' : t.status === 'completed' ? ' selesai' : ''));
+    baris.append(el('span', 'mark', IKON[t.status] ?? '⬜'), el('span', '', t.konten));
+    return baris;
+  }));
+
+  // Chip toggle panel todo.
+  var panel = document.getElementById('panelTodo'), chip = document.getElementById('chipTodo');
+  function setPanel(buka) { panel.classList.toggle('tutup', !buka); chip.classList.toggle('on', buka); }
+  chip.onclick = function () { setPanel(panel.classList.contains('tutup')); };
+  document.getElementById('tutupTodo').onclick = function () { setPanel(false); };
+
+  // Rencana contoh (bentuk input ExitPlanMode: { plan: "..." }).
+  var RENCANA = [
+    '## Rencana refactor modul auth',
+    '',
+    '### Langkah 1 — Petakan kode lama',
+    'Baca semua berkas di src/auth dan catat pemakaiannya.',
+    '',
+    '### Langkah 2 — Ekstrak logika sesi',
+    'Pindahkan createSession, validasi, dan kedaluwarsa ke src/auth/sesi.ts.',
+    'Jangan ubah perilaku eksternal; API tetap sama.',
+    '',
+    '### Langkah 3 — Ekstrak logika token',
+    'Pisahkan sign/verify token ke src/auth/token.ts dengan antarmuka kecil.',
+    '',
+    '### Langkah 4 — Perbarui pemakai',
+    'Ubah import di modul yang memakai fungsi lama, jalankan typecheck.',
+    '',
+    '### Langkah 5 — Uji',
+    'Jalankan test suite auth, tambahkan test untuk token kedaluwarsa.'
+  ].join('\n');
+  document.getElementById('pratinjau').textContent = RENCANA;
+  document.getElementById('isiLengkap').textContent = RENCANA;
+
+  // Dialog rencana lengkap.
+  var lapis = document.getElementById('lapis');
+  document.getElementById('lihatLengkap').onclick = function () { lapis.hidden = false; };
+  document.getElementById('tutupDialog').onclick = function () { lapis.hidden = true; };
+  lapis.onclick = function (e) { if (e.target === lapis) lapis.hidden = true; };
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') lapis.hidden = true; });
+  document.getElementById('salin').onclick = function () {
+    navigator.clipboard.writeText(RENCANA).then(function () {
+      var b = document.getElementById('salin'); b.textContent = '✓ Tersalin';
+      setTimeout(function () { b.textContent = '📋 Salin'; }, 1500);
+    });
+  };
+
+  // Setujui / Tolak: kartu berubah jadi status jawaban, pill kembali "Lagi jalan".
+  var pill = document.getElementById('pillRencana');
+  function jawab(setuju) {
+    document.getElementById('kartuRencana').hidden = true;
+    document.getElementById('kartuSelesai').hidden = false;
+    document.getElementById('teksJawab').textContent = setuju
+      ? '✓ Disetujui — agent lanjut eksekusi'
+      : '✕ Ditolak — agent tetap di mode rencana, coba revisi';
+    document.getElementById('teksJawab').className = 'r-jawab ' + (setuju ? 'ok' : 'no');
+    pill.textContent = 'Lagi jalan'; pill.classList.add('run');
+  }
+  document.getElementById('setuju').onclick = function () { jawab(true); };
+  document.getElementById('tolak').onclick = function () { jawab(false); };
+})();
+</script>
+</body>
+</html>
