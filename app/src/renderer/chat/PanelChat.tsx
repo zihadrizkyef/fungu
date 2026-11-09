@@ -286,7 +286,12 @@ export function PanelChat({
       })
       if (baru.jenis === 'error') setDitahan(true)
       if (baru.jenis === 'hasil' || baru.jenis === 'error') setJalan(false)
-      else if (baru.jenis !== 'sistem' && baru.jenis !== 'kuota' && baru.jenis !== 'lain')
+      else if (
+        baru.jenis !== 'sistem' &&
+        baru.jenis !== 'kuota' &&
+        baru.jenis !== 'lain' &&
+        baru.jenis !== 'cli_lain'
+      )
         setJalan(true)
       // Pesan utuh sudah datang: balon sementara dari delta dibuang.
       if (

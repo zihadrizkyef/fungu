@@ -15,6 +15,16 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-claude-tipesdk (T-122)
+**Task:** T-122 (done)
+**Yang dikerjakan:** kartu cadangan untuk pesan CLI yang belum dikenali, sesuai mockup `design/acuan/Fungu Kartu Pesan CLI.html` (disetujui user).
+- `main/agent/claude/parser.ts`: jenis baru `cli_lain` (pakai `pengenalanPesan` dari `tipe-sdk.ts`). `PanelChat.tsx`: `cli_lain` tidak menyalakan indikator "jalan".
+- `renderer/chat/pesan.ts` (`ItemCli`, `judulCli`, `kodeCli`, `gabungkanCli`), `Gelembung.tsx` (`KartuCli`), `chat.css`.
+- Test: 8 baru; 798 lulus, typecheck/lint bersih. App dibangun dan dijalankan (data asli user).
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum dilihat dengan pesan CLI nyata di jendela (perlu pemicu hook/retry). Event lama tidak ditampilkan ulang. T-123 berikutnya.
+**Catatan untuk sesi berikutnya:** user tidak bisa menyebut fitur CLI favoritnya; urutan di T-123 memakai perkiraan dampak, bukan data pemakaian.
+
 ## 2026-11-09 · S-2026-11-09-claude-tipesdk
 **Task:** T-121 (done)
 **Yang dikerjakan:** tipe Agent SDK dipasang sebagai acuan dan dibandingkan dengan parser.

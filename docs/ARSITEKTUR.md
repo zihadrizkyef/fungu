@@ -137,6 +137,8 @@ Cara baca: **tampil** = digambar di panel chat; **dipakai** = dibaca di balik la
 
 `control_request` dari CLI ke Fungu (SDK `SDKControlRequestInner`, yang bisa dikirim CLI): hanya `can_use_tool` yang dikenali (`izin-claude.ts` → kartu izin). `hook_callback`, `mcp_message`, `elicitation`, `request_user_dialog` belum dikenali: adapter menjawabnya dengan galat dan menyimpan event `error` `kontrol_tak_didukung`, supaya CLI tidak menunggu selamanya. `control_cancel_request` dan `control_response` sudah ditangani.
 
+Pesan yang **belum** dikenali kini tersimpan sebagai event `cli_lain` dan tampil sebagai kartu cadangan satu baris (klik = JSON mentah, T-122). Event lama bertipe `sistem`/`lain` tidak ikut tampil.
+
 Keterbatasan: peta ini membandingkan tipe, bukan perilaku. Perilaku CLI 2.1.318 asli per jenis pesan belum dites satu per satu.
 
 ### Izin

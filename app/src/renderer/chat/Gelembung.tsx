@@ -1,11 +1,12 @@
 import { useState, type ComponentProps, type JSX } from 'react'
-import type { BarisDiff, ItemChat, PertanyaanTampil } from './pesan'
+import type { BarisDiff, ItemChat, ItemCli, PertanyaanTampil } from './pesan'
 import { ID_HIDUP, jawabanPertanyaan, pecahSaran, ringkasJawaban } from './pesan'
 import type { InfoBerkasChat } from './berkas-chat'
 import type { GambarJawaban } from './galeri-gambar'
 import { GambarHasilAlat, IsiMarkdown, PratinjauGambar } from './Markdown'
 import { daftarPratinjau, gambarPratinjauTersimpan, labelUkuran } from './lampiran-ui'
 import { KartuLoginClaude } from './KartuLoginClaude'
+import { salinTeks } from './salin'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
 const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
@@ -385,6 +386,54 @@ function GelembungUser({
 }
 
 /** Satu item chat → tampilan. Tampilan mengikuti design/acuan/Fungu Node Tree.html. */
+/** Kartu cadangan pesan CLI yang belum dikenali (T-122): judul satu baris, klik membuka JSON mentah. */
+function KartuCli({ item, anak = false }: { item: ItemCli; anak?: boolean }): JSX.Element {
+  const [buka, setBuka] = useState(false)
+  const [tersalin, setTersalin] = useState(false)
+  const grup = item.anak.length > 0
+  return (
+    <div
+      className={`chat-cli${grup ? ' grup' : ''}${anak ? ' anak' : ''}`}
+      data-buka={buka ? '1' : '0'}
+    >
+      <button className="chat-cli-baris" aria-expanded={buka} onClick={() => setBuka(!buka)}>
+        <i className="chat-cli-titik" />
+        <span className="chat-cli-judul">{item.judul}</span>
+        {item.kode !== '' && <span className="chat-cli-kode">{item.kode}</span>}
+        <span className="chat-cli-panah" aria-hidden="true">
+          ›
+        </span>
+      </button>
+      <div className="chat-cli-isi">
+        <div>
+          {grup ? (
+            <div className="chat-cli-anak">
+              {item.anak.map((a) => (
+                <KartuCli key={a.id} item={a} anak />
+              ))}
+            </div>
+          ) : (
+            <pre className="chat-cli-mentah">
+              <button
+                className="chat-cli-salin"
+                onClick={() => {
+                  void salinTeks(item.mentah).then((ok) => {
+                    setTersalin(ok)
+                    setTimeout(() => setTersalin(false), 1400)
+                  })
+                }}
+              >
+                {tersalin ? 'Tersalin' : 'Salin'}
+              </button>
+              {item.mentah}
+            </pre>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function Gelembung({
   item,
   onJawab,
@@ -428,5 +477,7 @@ export function Gelembung({
       return login ? <KartuLoginClaude {...login} pesan={item.pesan} /> : <></>
     case 'izin':
       return <KartuIzin item={item} onJawab={onJawab} />
+    case 'cli':
+      return <KartuCli item={item} />
   }
 }

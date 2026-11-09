@@ -5,7 +5,9 @@ import {
   ID_HIDUP,
   diffBaris,
   diffDariTool,
+  gabungkanCli,
   gambarDariHasilAlat,
+  judulCli,
   jawabanPertanyaan,
   masukanTeks,
   pecahSaran,
@@ -534,5 +536,61 @@ describe('jawaban kartu pertanyaan dengan ketikan sendiri', () => {
       tulisan: 'ketikan dulu'
     })
     expect(ringkasJawaban(q, undefined)).toEqual({ pilihan: [], tulisan: '' })
+  })
+})
+
+describe('kartu cadangan pesan CLI (T-122)', () => {
+  const hook = (id: number, sub: string) =>
+    ev(id, 'cli_lain', {
+      type: 'system',
+      subtype: sub,
+      hook_name: 'PreToolUse:Bash',
+      outcome: 'success'
+    })
+
+  it('pesan cli_lain jadi satu kartu dengan judul dan JSON mentah', () => {
+    const [k] = uraiEvent(
+      ev(1, 'cli_lain', { type: 'system', subtype: 'api_retry', attempt: 2, max_retries: 5 })
+    )
+    expect(k).toMatchObject({
+      jenis: 'cli',
+      judul: 'Mencoba lagi (2 dari 5)',
+      kode: 'api_retry',
+      anak: []
+    })
+    expect(k.jenis === 'cli' && JSON.parse(k.mentah).attempt).toBe(2)
+  })
+
+  it('judul cadangan memakai subtype atau tipe', () => {
+    expect(judulCli({ type: 'system', subtype: 'status' })).toBe('Pesan CLI: status')
+    expect(judulCli({ type: 'tool_progress' })).toBe('Pesan CLI: tool_progress')
+    expect(judulCli({ type: 'system', subtype: 'hook_started', hook_name: 'X' })).toBe(
+      'Hook X jalan'
+    )
+  })
+
+  it('pesan beruntun digabung, satu pesan tidak', () => {
+    const satu = susunPesan([hook(1, 'hook_started')])
+    expect(satu).toHaveLength(1)
+    expect(satu[0]).toMatchObject({ jenis: 'cli', anak: [] })
+
+    const dua = susunPesan([
+      hook(1, 'hook_started'),
+      hook(2, 'hook_response'),
+      ev(3, 'teks', asisten({ type: 'text', text: 'ok' }))
+    ])
+    expect(dua).toHaveLength(2)
+    expect(dua[0]).toMatchObject({ jenis: 'cli', judul: '2 pesan CLI lain', kode: 'hook' })
+    expect(dua[0].jenis === 'cli' && dua[0].anak).toHaveLength(2)
+  })
+
+  it('gabungan beda kategori tidak punya kode', () => {
+    const g = gabungkanCli(
+      susunPesan([
+        hook(1, 'hook_started'),
+        ev(2, 'cli_lain', { type: 'system', subtype: 'status' })
+      ])
+    )
+    expect(g[0]).toMatchObject({ kode: '' })
   })
 })

@@ -3,6 +3,8 @@
  * Tidak menyentuh proses atau database, jadi gampang dites dengan fixture.
  */
 
+import { pengenalanPesan } from './tipe-sdk'
+
 /** Jenis event Fungu (kolom `event.jenis`). */
 export type JenisEvent =
   | 'sistem'
@@ -17,6 +19,8 @@ export type JenisEvent =
   | 'hasil'
   | 'kuota'
   | 'error'
+  /** Pesan CLI yang belum dikenali Fungu: tampil sebagai kartu cadangan (T-122). */
+  | 'cli_lain'
   | 'lain'
 
 export interface EventClaude {
@@ -49,7 +53,8 @@ function tipeBlok(mentah: Objek): string[] {
 function tentukanJenis(mentah: Objek): JenisEvent {
   switch (mentah.type) {
     case 'system':
-      return 'sistem'
+      // `init` dipakai di balik layar; subtype lain tak ada tampilannya, jadi jadi kartu cadangan.
+      return pengenalanPesan(mentah) === 'belum' ? 'cli_lain' : 'sistem'
     case 'stream_event':
       return 'stream'
     case 'result':
@@ -71,7 +76,9 @@ function tentukanJenis(mentah: Objek): JenisEvent {
       return blok.length > 0 ? 'suntikan' : 'pesan_user'
     }
     default:
-      return 'lain'
+      return typeof mentah.type === 'string' && pengenalanPesan(mentah) === 'belum'
+        ? 'cli_lain'
+        : 'lain'
   }
 }
 

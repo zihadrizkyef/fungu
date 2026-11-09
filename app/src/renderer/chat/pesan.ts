@@ -21,7 +21,20 @@ export interface LampiranTampil {
   jalur: string | null
 }
 
+/** Kartu cadangan pesan CLI yang belum dikenali (T-122). `anak` terisi kalau beberapa pesan digabung. */
+export interface ItemCli {
+  jenis: 'cli'
+  id: string
+  judul: string
+  /** Kategori singkat (mis. `hook`, `api_retry`); kosong kalau gabungan beda kategori. */
+  kode: string
+  /** JSON mentah dari CLI, sudah dirapikan untuk dibaca. */
+  mentah: string
+  anak: ItemCli[]
+}
+
 export type ItemChat =
+  | ItemCli
   | { jenis: 'user'; id: string; teks: string; lampiran: LampiranTampil[] }
   | { jenis: 'teks'; id: string; teks: string; dariSubagent: boolean }
   | { jenis: 'thinking'; id: string; teks: string }
@@ -401,10 +414,103 @@ export function uraiEvent(e: EventChat): ItemChat[] {
     }
   })
 
+  if (e.jenis === 'cli_lain') {
+    const rapi = JSON.stringify(mentah, null, 2)
+    hasil.push({
+      jenis: 'cli',
+      id,
+      judul: judulCli(mentah),
+      kode: kodeCli(mentah),
+      mentah:
+        rapi.length > BATAS_MENTAH
+          ? `${rapi.slice(0, BATAS_MENTAH)}
+…`
+          : rapi,
+      anak: []
+    })
+  }
+
   if (e.jenis === 'error') {
     const pesan = teksDari(mentah.pesan ?? mentah.message ?? mentah.error) || 'Ada kendala.'
     hasil.push({ jenis: 'galat', id, teks: pesan })
   }
+  return hasil
+}
+
+const BATAS_MENTAH = 8000
+
+const teksAtauKosong = (v: unknown): string => (typeof v === 'string' ? v : '')
+
+/** Kategori singkat sebuah pesan CLI: `hook`, `tugas`, atau subtype/tipenya. */
+export function kodeCli(mentah: Objek): string {
+  const sub = teksAtauKosong(mentah.subtype)
+  const dasar = sub !== '' ? sub : teksAtauKosong(mentah.type)
+  if (dasar.startsWith('hook_')) return 'hook'
+  if (dasar.startsWith('task_') || dasar === 'background_tasks_changed') return 'tugas'
+  return dasar
+}
+
+/** Judul satu baris untuk pesan CLI yang belum dikenali. */
+export function judulCli(mentah: Objek): string {
+  const sub = teksAtauKosong(mentah.subtype)
+  const nama = teksAtauKosong(mentah.hook_name)
+  switch (sub) {
+    case 'hook_started':
+      return nama ? `Hook ${nama} jalan` : 'Hook jalan'
+    case 'hook_response': {
+      const akhir = mentah.outcome === 'error' ? 'gagal' : 'selesai'
+      return nama ? `Hook ${nama} ${akhir}` : `Hook ${akhir}`
+    }
+    case 'api_retry':
+      return typeof mentah.attempt === 'number' && typeof mentah.max_retries === 'number'
+        ? `Mencoba lagi (${mentah.attempt} dari ${mentah.max_retries})`
+        : 'Mencoba lagi'
+    case 'task_started':
+      return `Tugas mulai${teksAtauKosong(mentah.description) ? `: ${teksAtauKosong(mentah.description)}` : ''}`
+    case 'task_notification':
+      return `Tugas ${mentah.status === 'completed' ? 'selesai' : mentah.status === 'failed' ? 'gagal' : 'berhenti'}`
+    case 'permission_denied':
+      return `Izin ditolak${teksAtauKosong(mentah.tool_name) ? `: ${teksAtauKosong(mentah.tool_name)}` : ''}`
+    case 'notification':
+    case 'informational':
+    case 'local_command_output': {
+      const isi = (teksAtauKosong(mentah.text) || teksAtauKosong(mentah.content))
+        .split('\n')[0]
+        .trim()
+      if (isi !== '') return isi.length > 80 ? `${isi.slice(0, 80)}…` : isi
+    }
+  }
+  const dasar = sub !== '' ? sub : teksAtauKosong(mentah.type)
+  return `Pesan CLI: ${dasar || 'tanpa nama'}`
+}
+
+/** Gabungkan kartu CLI yang berurutan jadi satu kartu bergrup ("N pesan CLI lain"). */
+export function gabungkanCli(items: ItemChat[]): ItemChat[] {
+  const hasil: ItemChat[] = []
+  let antre: ItemCli[] = []
+  const tuang = (): void => {
+    if (antre.length === 1) hasil.push(antre[0])
+    else if (antre.length > 1) {
+      const kode = new Set(antre.map((a) => a.kode))
+      hasil.push({
+        jenis: 'cli',
+        id: `${antre[0].id}g`,
+        judul: `${antre.length} pesan CLI lain`,
+        kode: kode.size === 1 ? antre[0].kode : '',
+        mentah: '',
+        anak: antre
+      })
+    }
+    antre = []
+  }
+  for (const it of items) {
+    if (it.jenis === 'cli') antre.push(it)
+    else {
+      tuang()
+      hasil.push(it)
+    }
+  }
+  tuang()
   return hasil
 }
 
@@ -519,7 +625,7 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
       }
     }
   }
-  return hasil
+  return gabungkanCli(hasil)
 }
 
 /** Teks bertahap dari event delta (`stream_event` Claude atau `text_delta` commandcode). */
