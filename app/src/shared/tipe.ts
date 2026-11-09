@@ -309,6 +309,10 @@ export interface CatatanSesi {
   node_id: number
   /** Hanya event dengan id lebih besar dari ini (untuk menyusul). */
   setelah?: number
+  /** Hanya event dengan id lebih kecil dari ini: batch sebelumnya untuk muat bertahap (B09, T-133). */
+  sebelum?: number
+  /** Ambil N event terakhir (urut lama → baru) alih-alih dari awal (B09, T-133). */
+  akhir?: boolean
   batas?: number
 }
 

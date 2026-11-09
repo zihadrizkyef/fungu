@@ -3825,3 +3825,228 @@
     transform: none;
   }
 }
+
+/* ---------- navigasi percakapan (T-133, B06–B10) ---------- */
+
+/* Aliran dibungkus wadah relatif supaya rail peta giliran bisa menempel di tepi kanan
+   tanpa ikut tergulir. */
+.chat-aliran-wadah {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* B06 — chip waktu mulai + durasi kerja di kepala panel. */
+.chat-chip-waktu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--soft);
+}
+.chat-chip-waktu .titik {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.chat-chip-waktu b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.chat-chip-waktu .pisah {
+  opacity: 0.5;
+  margin: 0 2px;
+}
+
+/* B08 — bilah cari di kepala panel. */
+.chat-cari {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  animation: cari-muncul 0.24s var(--ease);
+}
+@keyframes cari-muncul {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+.chat-cari input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--kode, rgba(127, 127, 127, 0.08));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 10px;
+  outline: none;
+  transition: border-color 0.4s var(--ease);
+}
+.chat-cari input:focus {
+  border-color: var(--accent);
+}
+.chat-cari-hitung {
+  font-family: var(--mono, monospace);
+  font-size: 11.5px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.chat-cari-nav {
+  border: 0;
+  background: none;
+  color: var(--soft);
+  border-radius: 7px;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  transition: color 0.4s var(--ease), background 0.4s var(--ease);
+}
+.chat-cari-nav:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--hover);
+}
+.chat-cari-nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.chat-cari-ket {
+  font-size: 10.5px;
+  color: var(--soft);
+  margin-top: 4px;
+  min-height: 13px;
+}
+/* Balon yang memuat hasil cari (garis kiri) dan balon hasil aktif (outline). */
+.chat-aliran [data-chat-item].chat-cari-kena {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* B09 — tombol muat pesan lama di ujung atas aliran. */
+.chat-muat-lama {
+  align-self: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: background 0.4s var(--ease), transform 0.4s var(--ease);
+}
+.chat-muat-lama:hover {
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+  transform: translateY(-1px);
+}
+
+/* B07 — rail peta giliran di tepi kanan aliran. */
+.chat-rail {
+  position: absolute;
+  right: 5px;
+  top: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  animation: rail-muncul 0.4s var(--ease);
+}
+@keyframes rail-muncul {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}
+.chat-rail::-webkit-scrollbar {
+  display: none;
+}
+.chat-rail-titik {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: var(--soft);
+  opacity: 0.55;
+  transition: transform 0.4s var(--ease), opacity 0.4s var(--ease),
+    background 0.4s var(--ease);
+}
+.chat-rail-titik:hover,
+.chat-rail-titik:focus-visible {
+  transform: scale(1.45);
+  opacity: 1;
+  background: var(--accent);
+}
+/* Giliran sangat banyak: titik jadi segmen pipih (B07). */
+.chat-rail.pipih .chat-rail-titik {
+  width: 4px;
+  height: 11px;
+  border-radius: 2px;
+}
+.chat-rail-pratinjau {
+  position: absolute;
+  right: 22px;
+  top: -10px;
+  width: 230px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  z-index: 6;
+  animation: pratinjau-muncul 0.18s var(--ease);
+}
+@keyframes pratinjau-muncul {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}
+.chat-rail-pratinjau b {
+  display: block;
+  font-size: 10.5px;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.chat-rail-pratinjau > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-cari,
+  .chat-rail,
+  .chat-rail-pratinjau,
+  .chat-muat-lama,
+  .chat-rail-titik {
+    transition: none;
+    animation: none;
+  }
+}

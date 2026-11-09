@@ -44,3 +44,28 @@ describe('event-repo', () => {
     expect(eventRepo.daftarEvent(chat, { setelah: pertama.id })).toHaveLength(1)
   })
 })
+
+describe('muat bertahap event-repo (B09, T-133)', () => {
+  it('daftarEventSebelum mengambil batch sebelum id tertentu, terlama dulu', () => {
+    sesiRepo.buatSesi({ node_id: chat, provider_id: 1 })
+    const a = eventRepo.tambahEvent({ node_id: chat, jenis: 'teks', isi: 'a' })
+    const b = eventRepo.tambahEvent({ node_id: chat, jenis: 'teks', isi: 'b' })
+    const c = eventRepo.tambahEvent({ node_id: chat, jenis: 'teks', isi: 'c' })
+    // Batch sebelum c: dua event, urut lama → baru.
+    const batch = eventRepo.daftarEventSebelum(chat, c.id, 2)
+    expect(batch.map((e) => e.id)).toEqual([a.id, b.id])
+    // Batas 1: cuma yang paling baru sebelum c.
+    expect(eventRepo.daftarEventSebelum(chat, c.id, 1).map((e) => e.id)).toEqual([b.id])
+    // Sebelum event pertama: kosong.
+    expect(eventRepo.daftarEventSebelum(chat, a.id, 5)).toEqual([])
+  })
+
+  it('daftarEventTerakhir untuk muat N terakhir urut lama → baru', () => {
+    sesiRepo.buatSesi({ node_id: chat, provider_id: 1 })
+    for (const isi of ['a', 'b', 'c', 'd']) {
+      eventRepo.tambahEvent({ node_id: chat, jenis: 'teks', isi })
+    }
+    const terakhir = eventRepo.daftarEventTerakhir(chat, 2)
+    expect(terakhir.map((e) => e.isi)).toEqual(['c', 'd'])
+  })
+})

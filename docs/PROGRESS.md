@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-navchat-t133
+
+**Task:** T-133 (done)
+**Yang dikerjakan:** navigasi percakapan B06–B10, desain opsi A dari mockup `design/acuan/Fungu Navigasi Chat.html`.
+- B06 chip `waktu-chat.ts` (durasi per giliran, jeda antar giliran tidak dihitung). B07 rail `peta-giliran.ts` (1 titik = 1 pesan user, pratinjau ≤120 kar, >30 giliran jadi segmen pipih). B08 `cari-chat.ts` (tidak peka huruf, hitungan "3/17", ↑↓/Enter/Esc, sorot = outline balon via kelas DOM, TIDAK `<mark>` supaya markdown aman). B10 `gulir-simpan.ts` (`fungu:gulir:<id>`).
+- B09: `event-repo.daftarEventSebelum` + `event:daftar` kini mendukung `sebelum` (batch sebelum id) & `akhir` (N terakhir) di `shared/tipe.ts`; buka chat = 50 event terakhir, tombol "Muat pesan sebelumnya" menjaga posisi gulir (scrollTop = scrollHeight − tinggi awal).
+- File: `db/event-repo.ts`, `ipc/event.ts`, `shared/tipe.ts`, `chat/PanelChat.tsx` (aliran pindah ke `.chat-aliran-wadah`), `chat.css`, modul murni di `chat/`.
+- Test: 19 baru → **954** lulus / 6 skipped; typecheck/lint hijau.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** pencarian hanya pada pesan yang sudah dimuat (disebut di UI); durasi/waktu dihitung dari event yang dimuat — chat dengan event tidak lengkap tidak menampilkan chip. Mockup opsi B (popover) & C (toolbar tunggal) masih di berkas papan.
+
 ## 2026-11-10 · S-2026-11-10-zcode-aksipesan-t132
 
 **Task:** T-132 (done)

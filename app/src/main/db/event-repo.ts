@@ -35,6 +35,21 @@ export function daftarEvent(
   )
 }
 
+/**
+ * Sekumpulan event **sebelum** id tertentu, terlama dulu. Untuk muat bertahap (B09, T-133):
+ * panel memuat N event terakhir dulu, lalu memanggil ini dengan `sebelum` = id termua
+ * yang sudah dipegang untuk mengambil batch sebelumnya.
+ */
+export function daftarEventSebelum(nodeId: number, sebelum: number, batas = 50): EventChat[] {
+  const baris = barisBanyak<EventChat>(
+    `SELECT ${KOLOM} FROM event WHERE node_id = ? AND id < ? ORDER BY id DESC LIMIT ?`,
+    nodeId,
+    sebelum,
+    batas
+  )
+  return baris.reverse()
+}
+
 /** Riwayat terbaru satu chat, dibalik ke urutan lama → baru. Untuk menyusun ulang percakapan. */
 export function daftarEventTerakhir(nodeId: number, batas = 500): EventChat[] {
   const baris = barisBanyak<EventChat>(

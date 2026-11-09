@@ -110,7 +110,11 @@ import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat }
 import { aksiBalon, teksFork, type AksiPesan } from './aksi-pesan'
 import { DialogFork } from './DialogFork'
 import { KUNCI_LEBAR_PANEL, batasiLebar, lebarSaatSeret, lebarTersimpan } from './lebar-panel'
-import { diDasar } from './gulir'
+import { diDasar, TOLERANSI_DASAR } from './gulir'
+import { labelDurasi, labelJam, waktuKerjaChat } from './waktu-chat'
+import { BATAS_RAIL_PBIH, petaGiliran } from './peta-giliran'
+import { cariDiChat, geserIndeksCari } from './cari-chat'
+import { kunciGulir, posisiTersimpan } from './gulir-simpan'
 import { MenuPemicu } from './MenuPemicu'
 import { RiwayatPrompt } from './RiwayatPrompt'
 import { DialogAntre } from './DialogAntre'
@@ -272,6 +276,21 @@ export function PanelChat({
   const aliran = useRef<HTMLDivElement | null>(null)
   /** Gulir sedang menempel di dasar: balon baru ikut ke bawah. User yang menggeser ke atas mematikannya. */
   const tempelBawah = useRef(true)
+
+  // — Navigasi percakapan (T-133, B06–B10) —
+  /** Jumlah event yang dimuat sekali buka, dan per batch "Muat pesan sebelumnya" (B09). */
+  const BATAS_MUAT_EVENT = 50
+  /** Masih ada event lama yang belum dimuat: tampilkan tombol "Muat pesan sebelumnya" (B09). */
+  const [adaLama, setAdaLama] = useState(false)
+  /** Tinggi aliran sebelum batch lama masuk, dipakai menjaga posisi gulir (B09). */
+  const tinggiSebelumMuat = useRef<number | null>(null)
+  /** Bilah cari di kepala panel (B08). */
+  const [cariBuka, setCariBuka] = useState(false)
+  const [cariTeks, setCariTeks] = useState('')
+  const [cariIdx, setCariIdx] = useState(0)
+  const kotakCari = useRef<HTMLInputElement | null>(null)
+  /** Titik rail peta giliran yang sedang di-hover, untuk pratinjau potongannya (B07). */
+  const [titikHov, setTitikHov] = useState<number | null>(null)
   /** Lampiran yang menunggu ikut terkirim bersama pesan berikutnya (T-103). */
   const [lampiran, setLampiran] = useState<LampiranUi[]>([])
   /** Pratinjau gambar lampiran yang sedang dibuka (T-118). */
@@ -429,6 +448,76 @@ export function PanelChat({
     [node.id, folderKerja]
   )
 
+  // — Navigasi percakapan (T-133, B06–B08) —
+  /** Waktu mulai & durasi kerja dari event yang dimuat (B06). */
+  const waktu = useMemo(() => waktuKerjaChat(events), [events])
+
+  /** Titik rail peta giliran: satu titik per pesan user (B07). */
+  const titikGiliran = useMemo(() => petaGiliran(items), [items])
+
+  /** Hasil cari di pesan yang dimuat (B08). Kueri kosong → kosong juga. */
+  const hasilCari = useMemo(() => cariDiChat(items, cariTeks), [items, cariTeks])
+
+  /** Gulir halus ke balon dengan `data-chat-item` tertentu; hormati prefers-reduced-motion. */
+  const gulirKeItem = useCallback((idItem: string, tengah = false): void => {
+    const el = aliran.current
+    if (!el) return
+    const balon = el.querySelector<HTMLElement>(`[data-chat-item="${CSS.escape(idItem)}"]`)
+    if (!balon) return
+    balon.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+      block: tengah ? 'center' : 'start'
+    })
+  }, [])
+
+  /** Lompat ke titik giliran ke-N di rail (B07). */
+  const lompatGiliran = useCallback(
+    (urutan: number): void => {
+      const titik = titikGiliran[urutan]
+      if (titik) gulirKeItem(titik.id)
+    },
+    [titikGiliran, gulirKeItem]
+  )
+
+  /** Buka/tutup bilah cari (B08); saat membuka, kotaknya langsung fokus. */
+  const setelCariBuka = useCallback((buka: boolean): void => {
+    setCariBuka(buka)
+    setCariIdx(0)
+    if (buka) window.setTimeout(() => kotakCari.current?.focus(), 0)
+  }, [])
+
+  /** Pindah hasil cari: ↑/↓ atau tombol; melingkar, lalu balon yang cocok ikut digulir. */
+  const geserCari = useCallback(
+    (arah: 1 | -1): void => {
+      setCariIdx((lama) => geserIndeksCari(lama, hasilCari.length, arah))
+    },
+    [hasilCari.length]
+  )
+
+  // Sorot & gulir balon hasil cari yang aktif (B08). Kelas dipasang lewat DOM supaya
+  // render markdown di balon tidak perlu diubah — outline, bukan `<mark>` di dalam teks.
+  useEffect(() => {
+    const wadah = aliran.current
+    if (!wadah) return
+    wadah.querySelectorAll('.chat-cari-kena').forEach((el) => el.classList.remove('chat-cari-kena'))
+    if (!cariBuka || hasilCari.length === 0) return
+    const aman = Math.min(cariIdx, hasilCari.length - 1)
+    const idItem = hasilCari[aman]?.idItem
+    if (idItem === undefined) return
+    const balon = wadah.querySelector<HTMLElement>(`[data-chat-item="${CSS.escape(idItem)}"]`)
+    if (balon) {
+      balon.classList.add('chat-cari-kena')
+      balon.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth',
+        block: 'center'
+      })
+    }
+  }, [cariBuka, cariIdx, hasilCari])
+
   /** Prompt yang berhasil terkirim masuk ke riwayat chat ini lalu disimpan (A02). */
   const simpanPrompt = useCallback(
     (isi: string): void => {
@@ -490,12 +579,24 @@ export function PanelChat({
     setEditId(null)
     setForkSumber(null)
     setMembuatFork(false)
+    // Navigasi percakapan (T-133) milik chat sebelumnya: jangan dibawa.
+    setAdaLama(false)
+    setCariBuka(false)
+    setCariTeks('')
+    setCariIdx(0)
+    setTitikHov(null)
     // Mode Enter milik chat ini dipulihkan; chat baru mulai dari antre (A16).
     setTindakLanjut(bacaTindakLanjut(bacaSimpanan(kunciTindakLanjut(node.id))))
     void (async () => {
       try {
         const [riwayatEvent, dataSesi, providers, induk, modeGrup] = await Promise.all([
-          window.fungu.event.daftar({ node_id: node.id }),
+          // Muat bertahap (B09, T-133): cukup N event terakhir saat buka, sisanya menyusul
+          // kalau user minta lewat tombol "Muat pesan sebelumnya".
+          window.fungu.event.daftar({
+            node_id: node.id,
+            akhir: true,
+            batas: BATAS_MUAT_EVENT
+          }),
           window.fungu.sesi.ambil(node.id),
           window.fungu.provider.daftar(),
           window.fungu.node.sumberTerakhir(node.id),
@@ -503,6 +604,8 @@ export function PanelChat({
         ])
         if (!hidup) return
         setEvents(riwayatEvent)
+        // Batch kurang dari batas berarti semuanya sudah termuat.
+        setAdaLama(riwayatEvent.length === BATAS_MUAT_EVENT)
         setSesi(dataSesi)
         setJalan(dataSesi?.status === 'jalan')
         setDaftarProvider(providers)
@@ -618,10 +721,67 @@ export function PanelChat({
   // User menggulir sendiri: tempel lagi ke bawah begitu dia kembali ke dasar.
   const saatGulir = useCallback((): void => {
     const el = aliran.current
-    if (el) tempelBawah.current = diDasar(el.scrollTop, el.scrollHeight, el.clientHeight)
+    if (el) {
+      tempelBawah.current = diDasar(el.scrollTop, el.scrollHeight, el.clientHeight)
+      // Ingat posisi gulir chat ini (B10, T-133); dibaca lagi saat chat dibuka.
+      try {
+        window.localStorage.setItem(kunciGulir(node.id), String(Math.round(el.scrollTop)))
+      } catch {
+        // Penyimpanan penuh/diblokir: posisi tetap jalan untuk sesi ini, cuma tidak diingat.
+      }
+    }
     // Popover kutipan menempel di posisi layar; setelah digulir tempatnya tidak lagi benar.
     setPilihKutip(null)
-  }, [])
+  }, [node.id])
+
+  // Pulihkan posisi gulir chat ini (B10, T-133). Jalan setelah pemuatan selesai, dan dipasang
+  // SETELAH efek tempel-bawah di atas supaya posisi tersimpan menang bila tidak di dasar.
+  useEffect(() => {
+    if (memuat) return
+    const el = aliran.current
+    if (!el) return
+    const y = posisiTersimpan(bacaSimpanan(kunciGulir(node.id)))
+    if (y !== null && y < el.scrollHeight - el.clientHeight - TOLERANSI_DASAR) {
+      el.scrollTop = y
+      tempelBawah.current = false
+    }
+  }, [memuat, node.id])
+
+  /**
+   * Muat batch event sebelumnya (B09, T-133). Posisi gulir dijaga: tinggi aliran dicatat
+   * sebelum menambah event, lalu scrollTop digeser sebesar selisihnya supaya layar
+   * tidak melompat.
+   */
+  const muatSebelumnya = useCallback(async (): Promise<void> => {
+    const termua = events[0]
+    if (termua === undefined) return
+    setAdaLama(false)
+    try {
+      const batch = await window.fungu.event.daftar({
+        node_id: node.id,
+        sebelum: termua.id,
+        batas: BATAS_MUAT_EVENT
+      })
+      if (batch.length === 0) return
+      const el = aliran.current
+      tinggiSebelumMuat.current = el ? el.scrollHeight - el.scrollTop : null
+      tempelBawah.current = false
+      setEvents((lama) => [...batch, ...lama.filter((x) => x.id < batch[0]!.id)])
+      setAdaLama(batch.length === BATAS_MUAT_EVENT)
+    } catch (galat) {
+      console.error('Gagal memuat pesan lama', galat)
+      setAdaLama(true)
+    }
+  }, [events, node.id])
+
+  // Batch lama sudah masuk: kembalikan jendela pandangan ke tempat yang tadinya dilihat user.
+  useEffect(() => {
+    const selisih = tinggiSebelumMuat.current
+    if (selisih === null) return
+    tinggiSebelumMuat.current = null
+    const el = aliran.current
+    if (el) el.scrollTop = Math.max(0, el.scrollHeight - selisih)
+  }, [events])
 
   /** Balon percakapan (bukan kartu tool) yang memuat titik DOM ini. */
   const balonDari = useCallback((titik: globalThis.Node | null): HTMLElement | null => {
@@ -1333,7 +1493,24 @@ export function PanelChat({
   // diteruskan; Esc saat diam tanpa lapisan dibiarkan lewat apa adanya.
   useEffect(() => {
     const saatKunci = (e: KeyboardEvent): void => {
+      // Ctrl+F / ⌘F saat fokus ada di panel chat: buka bilah cari (B08, T-133).
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && !e.defaultPrevented) {
+        const fokus = document.activeElement
+        if (fokus instanceof Node && akar.current?.contains(fokus)) {
+          e.preventDefault()
+          e.stopPropagation()
+          setelCariBuka(true)
+          return
+        }
+      }
       if (e.key !== 'Escape' || e.defaultPrevented) return
+      // Bilah cari paling atas: ditutup duluan sebelum lapisan lain (B08).
+      if (cariBuka) {
+        e.preventDefault()
+        e.stopPropagation()
+        setelCariBuka(false)
+        return
+      }
       const sasaran = e.target instanceof HTMLElement ? e.target : null
       // Isian lain (ganti nama, ubah antrean) mengurus Esc sendiri.
       if (
@@ -1369,7 +1546,7 @@ export function PanelChat({
     }
     window.addEventListener('keydown', saatKunci, true)
     return () => window.removeEventListener('keydown', saatKunci, true)
-  }, [tutupPemicu, pemicuTerbuka, riwayatBuka, pilihKutip, jalan, hentikan])
+  }, [tutupPemicu, pemicuTerbuka, riwayatBuka, pilihKutip, jalan, hentikan, cariBuka, setelCariBuka])
 
   /** Mode izin chat ini; sebelum ada sesi, tampilkan warisan grup (T-104). */
   const modeIzin: ModeIzin = bacaModeIzin(sesi?.mode_izin ?? modeWarisan)
@@ -1429,16 +1606,106 @@ export function PanelChat({
           {sesi && (
             <span className={`chat-pil chat-pil-${sesi.status}`}>{LABEL_STATUS[sesi.status]}</span>
           )}
+          <button
+            type="button"
+            className={`chat-ib${cariBuka ? ' aktif' : ''}`}
+            onClick={() => setelCariBuka(!cariBuka)}
+            title="Cari di pesan yang dimuat (Ctrl+F)"
+          >
+            🔍
+          </button>
           <button type="button" className="chat-tutup" onClick={onTutup} title="Tutup panel">
             ✕
           </button>
         </div>
         {jalur !== '' && <div className="chat-jalur">{jalur}</div>}
         <ChipIdChat id={node.id} />
+        {/* Chip waktu & durasi kerja (B06, T-133) — dari event yang dimuat. */}
+        {waktu.mulai !== null && (
+          <div className="chat-chip-waktu">
+            <i className="titik" aria-hidden="true" />
+            <span>
+              Mulai <b>{labelJam(waktu.mulai)}</b>
+              {waktu.durasi !== null && (
+                <>
+                  <span className="pisah">·</span> bekerja <b>{labelDurasi(waktu.durasi)}</b>
+                </>
+              )}
+            </span>
+          </div>
+        )}
+        {/* Bilah cari di kepala panel (B08, T-133). */}
+        {cariBuka && (
+          <div className="chat-cari">
+            <input
+              ref={kotakCari}
+              value={cariTeks}
+              placeholder="Cari di pesan yang dimuat…"
+              onChange={(e) => {
+                setCariTeks(e.target.value)
+                setCariIdx(0)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' || e.key === 'Enter') {
+                  e.preventDefault()
+                  geserCari(1)
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  geserCari(-1)
+                }
+              }}
+              aria-label="Cari di pesan yang dimuat"
+            />
+            {cariTeks.trim() !== '' && (
+              <span className="chat-cari-hitung">
+                {hasilCari.length === 0 ? '0/0' : `${cariIdx + 1}/${hasilCari.length}`}
+              </span>
+            )}
+            <button
+              type="button"
+              className="chat-cari-nav"
+              disabled={hasilCari.length === 0}
+              onClick={() => geserCari(-1)}
+              title="Hasil sebelumnya (Shift+Enter)"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="chat-cari-nav"
+              disabled={hasilCari.length === 0}
+              onClick={() => geserCari(1)}
+              title="Hasil berikutnya (Enter)"
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              className="chat-cari-nav tutup"
+              onClick={() => setelCariBuka(false)}
+              title="Tutup cari (Esc)"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        {cariBuka && (
+          <div className="chat-cari-ket">
+            {cariTeks.trim() === '' ? 'Cari hanya pada pesan yang sudah dimuat.' : undefined}
+            {cariTeks.trim() !== '' &&
+              (hasilCari.length === 0 ? 'Tidak ada hasil di pesan yang dimuat.' : undefined)}
+          </div>
+        )}
       </header>
 
-      <div className="chat-aliran" ref={aliran} onScroll={saatGulir} onMouseUp={saatPilihTeks}>
-        {memuat ? (
+      <div className="chat-aliran-wadah">
+        <div className="chat-aliran" ref={aliran} onScroll={saatGulir} onMouseUp={saatPilihTeks}>
+          {adaLama && !memuat && items.length > 0 && (
+            <button type="button" className="chat-muat-lama" onClick={() => void muatSebelumnya()}>
+              Muat pesan sebelumnya
+            </button>
+          )}
+          {memuat ? (
           <div className="chat-kosong">Memuat percakapan…</div>
         ) : items.length === 0 && !jalan ? (
           <div className="chat-mulai">
@@ -1516,6 +1783,36 @@ export function PanelChat({
             <i />
             <i />
             sedang mengerjakan…
+          </div>
+        )}
+      </div>
+        {titikGiliran.length > 0 && !memuat && (
+          <div
+            className={`chat-rail${titikGiliran.length > BATAS_RAIL_PBIH ? ' pipih' : ''}`}
+            role="navigation"
+            aria-label="Peta giliran percakapan"
+          >
+            {titikGiliran.map((t, i) => (
+              <button
+                key={t.id}
+                type="button"
+                className="chat-rail-titik"
+                aria-label={`Giliran ${i + 1}: ${t.potongan}`}
+                onMouseEnter={() => setTitikHov(i)}
+                onMouseLeave={() => setTitikHov((lama) => (lama === i ? null : lama))}
+                onFocus={() => setTitikHov(i)}
+                onBlur={() => setTitikHov((lama) => (lama === i ? null : lama))}
+                onClick={() => lompatGiliran(i)}
+              >
+                {/* Pratinjau potongan pesan user saat hover/fokus (B07, T-133). */}
+                {titikHov === i && (
+                  <span className="chat-rail-pratinjau">
+                    <b>Kamu · giliran {i + 1}</b>
+                    <span>{t.potongan}</span>
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
         )}
       </div>
