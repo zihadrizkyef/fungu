@@ -15,6 +15,19 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-galat-t136
+
+**Task:** T-136 (done)
+**Yang dikerjakan:** galat & status agent B23–B25, desain opsi A dari mockup `design/acuan/Fungu Banner Galat.html`.
+- B23: banner galat di ujung aliran — klasifikasi 6 kategori (`kredensial`, `kuota`, `jaringan`, `perintah`, `cli`, `lain`), pesan asli + detail lipat + Salin detail + Hentikan (bila proses hidup); balon galat mentah TERBARU disembunyikan (cocokkan id `e<id>`), galat lama tetap balon kecil.
+- B24: banner amber "Proses agent terputus" saat event `error` berbentuk `{kode, sinyal, stderr}` (keluar tanpa `result`); ↻ Coba lagi = kirim ulang pesan user belum terjawab (`pesanBelumTerjawab`); tanpa pesan belum terjawab → ket "Kirim pesan lagi untuk melanjutkan" karena CLI `--resume` wajib pesan. Banner hilang saat `result` datang / pesan user baru.
+- B25: baris "✂ Konteks diringkas · 97rb → 9rb" di titik `compact_boundary` (angka pre/post_tokens, fallback label saja) — item baru `'ringkas'` di `pesan.ts`.
+- File: murni `chat/banner-galat.ts` + `chat/BannerGalat.tsx`; `konteks.ts` (`ringkasCompact`, `teksPenandaRingkas`, `tokenPendek`), `pesan.ts`, `Gelembung.tsx`, `PanelChat.tsx`, `chat.css`.
+- Test: 19 baru → **1018** lulus / 6 skipped; typecheck/lint hijau.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** banner hanya menangkap galat lewat event `error`; galat `result` bertipe `error_*` tetap jalur status `kendala` T-031. Resume-tanpa-pesan sengaja tidak diwujudkan — kalau mau, perlu kanal kirim khusus. Belum diuji di jendela Electron nyata. Mockup opsi B (banner di atas komposer) & C (inline balon) masih di berkas papan.
+
 ## 2026-11-10 · S-2026-11-10-zcode-checkpoint-t135
 
 **Task:** T-135 (done)

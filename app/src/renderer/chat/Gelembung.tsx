@@ -12,7 +12,7 @@ import {
 } from './lampiran-ui'
 import { labelJenisBerkas } from './pratinjau-lampiran'
 import { PratinjauLampiran, type BerkasPratinjau } from './PratinjauLampiran'
-import { jamCatatan } from './konteks'
+import { jamCatatan, teksPenandaRingkas } from './konteks'
 import { KartuLoginClaude } from './KartuLoginClaude'
 import { keteranganAksi, type AksiPesan } from './aksi-pesan'
 import { bacaMasukan, ikonAlat, jumlahHasilCari, kategoriAlat, paramBertahap } from './kartu-alat'
@@ -675,6 +675,13 @@ export function Gelembung({
       return <KartuDiff item={item} />
     case 'galat':
       return <div className="chat-galat">⚠️ {item.teks}</div>
+    case 'ringkas':
+      // Penanda konteks diringkas (B25): baris kecil di tengah aliran, bukan banner.
+      return (
+        <p className="chat-ringkas">
+          <span>{teksPenandaRingkas(item.pre, item.post)}</span>
+        </p>
+      )
     case 'catatan': {
       const jam = jamCatatan(item.waktu)
       return (

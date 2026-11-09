@@ -107,6 +107,8 @@ import {
   type Sumber
 } from './komposer'
 import { pesanBelumTerjawab, susunPesan, tambahDelta, uraiDelta, type ItemChat } from './pesan'
+import { galatTerakhir } from './banner-galat'
+import { BannerGalat } from './BannerGalat'
 import { ringkasanPerGiliran } from './checkpoint'
 import { KartuCheckpoint } from './KartuCheckpoint'
 import { aksiBalon, teksFork, type AksiPesan } from './aksi-pesan'
@@ -420,6 +422,18 @@ export function PanelChat({
    * yang berhasil. Kuncinya id pesan user penutup giliran, `null` = giliran terakhir.
    */
   const checkpoint = useMemo(() => ringkasanPerGiliran(items), [items])
+
+  /**
+   * Banner galat di ujung aliran (B23/B24): event `error` terakhir yang belum ditutup `result`
+   * atau pesan user baru. Balon galat mentah yang digantikan banner disembunyikan lewat id-nya.
+   */
+  const bannerGalat = useMemo(() => galatTerakhir(events), [events])
+  const idBalonGalat = bannerGalat === null ? null : `e${bannerGalat.id}`
+  /** Pesan user terakhir yang belum terjawab: isi tombol ↻ Coba lagi (B24). */
+  const pesanUlang = useMemo(
+    () => (bannerGalat?.terputus ? pesanBelumTerjawab(items, items.length) : null),
+    [bannerGalat, items]
+  )
 
   /** Urungkan giliran terakhir (B22): pulihkan isi berkas dari checkpoint di main. */
   const urungkanGiliran = useCallback(async (): Promise<void> => {
@@ -1745,6 +1759,8 @@ export function PanelChat({
           </div>
         ) : (
           items.map((item, i) => {
+            // Galat terbaru digantikan banner di ujung aliran (B23); galat lama tetap balon kecil.
+            if (item.id === idBalonGalat) return null
             const daftarAksi = aksiBalon(item, {
               pesanTerakhir: i === indeksUserTerakhir,
               diam: diamAksi
@@ -1800,6 +1816,22 @@ export function PanelChat({
             </Fragment>
             )
           })
+        )}
+        {/* Banner galat kaya / proses terputus (B23/B24): ujung aliran, sesudah balon terakhir. */}
+        {bannerGalat !== null && (
+          <BannerGalat
+            info={bannerGalat}
+            adaPesanUlang={pesanUlang !== null}
+            prosesHidup={jalan}
+            onCobaLagi={() => {
+              if (pesanUlang === null) return
+              setDitahan(false)
+              void kirimTeks(pesanUlang).then((hasil) => {
+                if (!hasil.ok) setGagal({ teks: pesanUlang, lampiran: [], alasan: hasil.alasan })
+              })
+            }}
+            onHentikan={() => void hentikan()}
+          />
         )}
         {/* Giliran terakhir (belum ditutup pesan user): kartu checkpoint-nya di ujung, bisa diurungkan. */}
         {(() => {

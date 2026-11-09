@@ -5,7 +5,7 @@
 import { BATAS_SUMBER_GAMBAR, bacaDataUrlGambar } from '@shared/gambar'
 import { galatLoginClaude } from '@shared/login-claude'
 import type { EventChat } from '@shared/tipe'
-import { catatanDariSistem } from './konteks'
+import { catatanDariSistem, ringkasCompact } from './konteks'
 import { idEventDariItem, waktuEventKeMs } from './kutipan'
 import { durasiBerpikir } from './berpikir'
 import { bacaMasukan, ringkasKartu } from './kartu-alat'
@@ -59,6 +59,11 @@ export type ItemChat =
       keadaan: 'jalan' | 'ok' | 'gagal'
     }
   | { jenis: 'galat'; id: string; teks: string }
+  /**
+   * Penanda kecil "✂ Konteks diringkas · 97rb → 9rb" di titik `/compact` (T-136, B25).
+   * Angka dari `compact_boundary`; null = CLI tidak melaporkannya, tampil label saja.
+   */
+  | { jenis: 'ringkas'; id: string; pre: number | null; post: number | null }
   /** Baris catatan Fungu sendiri di tengah percakapan, mis. model diganti (T-131, A43). */
   | { jenis: 'catatan'; id: string; teks: string; waktu: number | null }
   /** CLI menolak token Claude (belum login / dicabut): kartu "Perlu login Claude" (T-108). */
@@ -405,9 +410,12 @@ export function uraiEvent(e: EventChat): ItemChat[] {
   }
   if (e.jenis === 'izin_jawab') return []
 
-  // Catatan Fungu sendiri di riwayat: sekarang hanya pergantian model (T-131, A43).
-  // Event `sistem` lain (mis. `dihentikan_user`) tetap tidak digambar.
+  // Penanda konteks diringkas (B25): satu baris kecil di titik /compact, bukan banner.
   if (e.jenis === 'sistem') {
+    const batas = ringkasCompact(e.isi)
+    if (batas !== null) {
+      return [{ jenis: 'ringkas', id, pre: batas.pre, post: batas.post }]
+    }
     const catatan = catatanDariSistem(mentah, waktuEventKeMs(e.waktu))
     return catatan === null
       ? []

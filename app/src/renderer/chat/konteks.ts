@@ -115,6 +115,42 @@ export function tokenPascaCompact(isi: string): number | null {
   return pasca > 0 ? Math.round(pasca) : null
 }
 
+/** Angka token bentuk pendek untuk penanda ringkasan: 97432 → "97rb", 950 → "950". */
+export function tokenPendek(n: number): string {
+  if (n < 1000) return String(n)
+  const ribu = Math.round(n / 1000)
+  return `${ribu}rb`
+}
+
+/**
+ * Penanda konteks diringkas (B25): angka sebelum → sesudah `/compact` dari event
+ * `compact_boundary`. `pre_tokens` bisa tidak ada di CLI lama; keduanya boleh null,
+ * penandanya tetap tampil cuma tanpa angka.
+ */
+export function ringkasCompact(isi: string): { pre: number | null; post: number | null } | null {
+  let mentah: unknown
+  try {
+    mentah = JSON.parse(isi)
+  } catch {
+    return null
+  }
+  if (!adalahObjek(mentah) || mentah.subtype !== 'compact_boundary') return null
+  // CLI lama bisa tanpa metadata: angkanya tidak diketahui, penandanya tetap tampil.
+  if (!adalahObjek(mentah.compact_metadata)) return { pre: null, post: null }
+  const m = mentah.compact_metadata
+  const pre = angka(m.pre_tokens)
+  const post = angka(m.post_tokens)
+  return { pre: pre > 0 ? Math.round(pre) : null, post: post > 0 ? Math.round(post) : null }
+}
+
+/** Teks penanda kecil di titik `/compact`: dengan angka bila diketahui, tanpa bila tidak. */
+export function teksPenandaRingkas(pre: number | null, post: number | null): string {
+  if (pre !== null && post !== null) {
+    return `✂ Konteks diringkas · ${tokenPendek(pre)} → ${tokenPendek(post)}`
+  }
+  return '✂ Konteks diringkas'
+}
+
 /**
  * Jendela konteks dari riwayat terakhir ke belakang (A45). Dipakai karena `result` terakhir
  * belum tentu membawa angka: giliran `/compact` selesai tanpa `usage`, dan angka sesudah
