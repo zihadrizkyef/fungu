@@ -16,8 +16,10 @@ Format tiap entri:
 ---
 
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t131
+
 **Task:** T-131 (done)
 **Yang dikerjakan:** GAP-FITUR A42–A45 (model & konteks di komposer), mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
+
 - `app/src/renderer/chat/konteks.ts` (baru, murni): `konteksDariHasil` (token prompt `usage` + `modelUsage[].contextWindow`), `konteksDariRiwayat` (melewati hasil subagent; sesudah `/compact` memakai `compact_boundary.post_tokens`), `tokenPascaCompact`, `hitungKonteks`, ambang `AMBANG_PERINGATAN` 80 / `AMBANG_BLOKIR` 95 (`perluPengaman`, `bolehTetapGanti`, `tingkatKonteks`), teks chip/judul/rincian, `teksCatatanModel`, `catatanDariSistem`, `jamCatatan`.
 - `app/src/renderer/chat/pilih-cari.ts` (baru, murni): `saringOpsi` (semua kata cocok di nama/keterangan/nilai), `indeksPilih`, `geserPilih` (berputar), `teksJumlah`.
 - `app/src/renderer/chat/PilihChip.tsx`: kolom cari + kepala jumlah + kaki pintasan, sorotan ↑↓ dengan `scrollIntoView`, Enter memakai, Esc menutup (stopPropagation supaya agent tidak ikut berhenti), pencarian dikosongkan saat ditutup. Prop baru `satuan`, `cari`, `ket` di `OpsiPilih`.
@@ -27,13 +29,16 @@ Format tiap entri:
 - `app/src/renderer/chat/pesan.ts`: `ItemChat` jenis `catatan` (teks + waktu), event `sistem` `ganti_model` → baris catatan, `suntikanCli` menyaring ringkasan `/compact` & `<local-command-*>` (lanjutan T-117). `Gelembung.tsx`: menggambar `chat-catatan` + jam. `komposer.ts`: `PilihanModel.ket` (deskripsi CLI / batas konteks model custom). `chat.css`: +190 baris (kolom cari, kaki, kosong, chip konteks + popover, baris catatan, saran dialog).
 - Main/preload/shared: kanal `sesi:catat` (`shared/ipc.ts`, `preload/index.ts`, `main/ipc/sesi.ts` → `catatSesi` + `tambahEvent`, jenis `sistem`, ditolak bila chat belum punya sesi), tipe `CatatanSesi` (`shared/tipe.ts`). `schema.sql` **tidak** diubah.
 - Test: `tests/chat/konteks.test.ts` (21), `tests/chat/pilih-cari.test.ts` (10), `tests/chat/pesan.test.ts` +1, `tests/chat/komposer.test.ts` +`ket`. Total **917** lulus, 6 dilewati; typecheck/lint/build bersih.
-**Keputusan baru:** K-65.
-**Belum selesai / lanjut dari:** tidak ada yang tertinggal dari lingkup task. Yang sengaja tidak dikerjakan: kolom cari di dropdown mode izin (4 pilihan tetap); indikator untuk provider tanpa angka (mis. `openai_compat`) — chip memang tidak muncul supaya tidak menebak; membatalkan otomatis antrean saat model diganti.
-**Catatan untuk sesi berikutnya:** uji Electron nyata jalan (build produksi, `--user-data-dir` sementara berisi salinan `fungu.db`, CDP). Bukti yang terlihat: chip `12%` dari hasil CLI asli (Haiku, 116.892/1.000.000), rincian `Terpakai 116.892 · Total 1.000.000 · Sisa ±883.108 · 12%`; cari "opus" 12 → 5 model; ↑↓ dua kali → Opus 4.8, Enter memilih, muncul `Model diganti dari Haiku 5.5 ke Opus 4.8 · 18.42` dan tetap ada setelah panel ditutup-dibuka (event `sistem` id 256 di DB); dialog `Konteks hampir penuh (86%)` dengan 3 tombol, Esc/Batal tidak mengubah model, `Tetap ganti` mengubah + mencatat; pada 97% tombol `Tetap ganti` hilang; `Jalankan /compact` benar-benar menjalankan perintah di CLI (`status: compacting` → `compact_result: success`, `pre_tokens 42.992 → post_tokens 9.765`) dan chip turun jadi 5%. Cara mensimulasikan konteks tinggi: hentikan app, sisipkan event `hasil` buatan (usage ≈ 86% / 97% dari `contextWindow`) ke salinan DB, jalankan lagi — angkanya dibaca renderer dari baris `result`. **Jebakan:** `node.diarsip` harus NULL (bukan `'0'`) untuk memunculkan chat arsip di kanvas; `result` sesudah `/compact` tidak membawa `usage` (angka aslinya di `compact_boundary`), dan `/compact` menyuntik ringkasan sebagai pesan `user` biasa. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
+  **Keputusan baru:** K-65.
+  **Susulan sesi orkestrator:** label `docs/GAP-FITUR.md` A01–A04, A08, A14–A16, A18, A23, A24, A27–A29, A42–A45 diperbarui jadi `ada` beserta catatan sisanya; lanjutan kecil dicatat sebagai T-161 (badge draf di kanvas), T-162 (pratinjau lampiran terkirim), T-163 (format dua berkas main).
+  **Belum selesai / lanjut dari:** tidak ada yang tertinggal dari lingkup task. Yang sengaja tidak dikerjakan: kolom cari di dropdown mode izin (4 pilihan tetap); indikator untuk provider tanpa angka (mis. `openai_compat`) — chip memang tidak muncul supaya tidak menebak; membatalkan otomatis antrean saat model diganti.
+  **Catatan untuk sesi berikutnya:** uji Electron nyata jalan (build produksi, `--user-data-dir` sementara berisi salinan `fungu.db`, CDP). Bukti yang terlihat: chip `12%` dari hasil CLI asli (Haiku, 116.892/1.000.000), rincian `Terpakai 116.892 · Total 1.000.000 · Sisa ±883.108 · 12%`; cari "opus" 12 → 5 model; ↑↓ dua kali → Opus 4.8, Enter memilih, muncul `Model diganti dari Haiku 5.5 ke Opus 4.8 · 18.42` dan tetap ada setelah panel ditutup-dibuka (event `sistem` id 256 di DB); dialog `Konteks hampir penuh (86%)` dengan 3 tombol, Esc/Batal tidak mengubah model, `Tetap ganti` mengubah + mencatat; pada 97% tombol `Tetap ganti` hilang; `Jalankan /compact` benar-benar menjalankan perintah di CLI (`status: compacting` → `compact_result: success`, `pre_tokens 42.992 → post_tokens 9.765`) dan chip turun jadi 5%. Cara mensimulasikan konteks tinggi: hentikan app, sisipkan event `hasil` buatan (usage ≈ 86% / 97% dari `contextWindow`) ke salinan DB, jalankan lagi — angkanya dibaca renderer dari baris `result`. **Jebakan:** `node.diarsip` harus NULL (bukan `'0'`) untuk memunculkan chat arsip di kanvas; `result` sesudah `/compact` tidak membawa `usage` (angka aslinya di `compact_boundary`), dan `/compact` menyuntik ringkasan sebagai pesan `user` biasa. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
 
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t130
+
 **Task:** T-130 (done)
 **Yang dikerjakan:** GAP-FITUR A27 (`#` sisip chat lain, `$` skill) dan A28 (mention bergrup Berkas · Subagent · Plugin), mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
+
 - `app/src/renderer/chat/pemicu.ts`: `JenisPemicu` jadi `'/' | '@' | '#' | '$'`; `bacaPemicu` mengenali `#`/`$` di awal kata dan **tidak** memicu bila langsung diikuti angka (`#1`, `$5`); `sisipkanKata` (mengganti kata pemicu dengan teks apa pun) jadi dasar `sisipkanPilihan`; `saringSkill`, `saringSubagent`, `saringChat`, `teksRujukanChat` (`rujukan chat “Nama” (#12)`), `entriPerintah`/`entriSkill`/`entriChat`/`susunMention` (semua menghasilkan `EntriMenu` bergrup), `LABEL_STATUS`, `cuplik`.
 - `app/src/renderer/chat/usePemicu.ts`: satu jalur data per jenis (`perintah` untuk `/` `$` dan `@`-plugin, `subagent`, `chat`, `berkas`), `keadaan.entri` menggantikan `perintah`/`berkas`; `masukkan` memakai `entri[i].sisip`.
 - `app/src/renderer/chat/MenuPemicu.tsx`: satu daftar generik bergrup, judul per jenis (Perintah, Skill, Chat lain, Sisipkan); `app/src/renderer/chat/PanelChat.tsx` hanya meneruskan `entri`.
@@ -41,13 +46,15 @@ Format tiap entri:
 - `app/src/main/agent/claude/daftar-perintah.ts`: `uraiBarisSubagent` dari `agents`, `uraiBarisPemicu` (perintah + subagent sekali baca), cache bersama supaya `/`, `$`, dan `@` tidak menjalankan CLI berkali-kali.
 - `design/acuan/Fungu Komposer Gap.html`: keterangan A27/A28 diperbarui (bentuk sisipan, isi rujukan, batasan CLI), chip `#`/`$` di kotak tulis dibuang, pertanyaan A27 di bagian "Perlu keputusan" ditandai sudah diputuskan.
 - Test: `app/tests/chat/pemicu-ujung.test.ts` (18), `app/tests/db/chat-rujukan.test.ts` (3), `tests/agent/claude/daftar-perintah.test.ts` +4. Total 886 lulus, 6 dilewati; typecheck/lint/build bersih.
-**Keputusan baru:** K-64.
-**Belum selesai / lanjut dari:** tidak ada yang tertinggal dari lingkup task. Yang sengaja tidak dikerjakan: tombol `#`/`$` di kotak tulis (K-57); ringkasan isi chat lain di rujukan (user memilih judul + id saja); menyaring plugin atau subagent untuk provider non-Claude (datanya memang tidak ada).
-**Catatan untuk sesi berikutnya:** uji jendela Electron nyata jalan (build produksi, `--user-data-dir` sementara, CDP). `#`: 2 chat contoh → kepala grup `Pribadi`/`Kerjaan Kantor`, status `Nunggu`, Enter/↓+Enter memilih chat kedua, teks jadi `rujukan chat “Rapikan kartu chat” (#4) `, Esc menutup menu tanpa menghentikan agent, `prioritas #1 dan harga $5` tidak memicu menu. `$`: 30 skill asli dari `claude` 2.1.318 (`claude-design`, `create-icon`, `graphify`, …), pilih → `… lalu /claude-design `. `@`: 18 hasil bergrup (berkas dari worktree + subagent `claude`/`Explore`/`general-purpose`/… + plugin `engineering:*`), ketik `@engineering` → 8 plugin, pilih → `/engineering:architecture `. Temuan uji: daftar berkas di repo yang punya `.claude/worktrees` memenuhi menu, jadi tanpa ketikan berkas dibatasi 4 baris; deskripsi subagent dari CLI panjang, dipotong 120 karakter. **Batas yang perlu diingat:** `/nama` hanya dijalankan CLI kalau ia seluruh isi pesan (dibuktikan: `claude -p "/context"` menjalankan, `tolong /context` tidak) — di tengah kalimat skill/plugin hanya jadi teks yang menyebut namanya. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
+  **Keputusan baru:** K-64.
+  **Belum selesai / lanjut dari:** tidak ada yang tertinggal dari lingkup task. Yang sengaja tidak dikerjakan: tombol `#`/`$` di kotak tulis (K-57); ringkasan isi chat lain di rujukan (user memilih judul + id saja); menyaring plugin atau subagent untuk provider non-Claude (datanya memang tidak ada).
+  **Catatan untuk sesi berikutnya:** uji jendela Electron nyata jalan (build produksi, `--user-data-dir` sementara, CDP). `#`: 2 chat contoh → kepala grup `Pribadi`/`Kerjaan Kantor`, status `Nunggu`, Enter/↓+Enter memilih chat kedua, teks jadi `rujukan chat “Rapikan kartu chat” (#4) `, Esc menutup menu tanpa menghentikan agent, `prioritas #1 dan harga $5` tidak memicu menu. `$`: 30 skill asli dari `claude` 2.1.318 (`claude-design`, `create-icon`, `graphify`, …), pilih → `… lalu /claude-design `. `@`: 18 hasil bergrup (berkas dari worktree + subagent `claude`/`Explore`/`general-purpose`/… + plugin `engineering:*`), ketik `@engineering` → 8 plugin, pilih → `/engineering:architecture `. Temuan uji: daftar berkas di repo yang punya `.claude/worktrees` memenuhi menu, jadi tanpa ketikan berkas dibatasi 4 baris; deskripsi subagent dari CLI panjang, dipotong 120 karakter. **Batas yang perlu diingat:** `/nama` hanya dijalankan CLI kalau ia seluruh isi pesan (dibuktikan: `claude -p "/context"` menjalankan, `tolong /context` tidak) — di tengah kalimat skill/plugin hanya jadi teks yang menyebut namanya. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
 
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t129
+
 **Task:** T-129 (done)
 **Yang dikerjakan:** GAP-FITUR A23 (pratinjau lampiran PDF/video/teks), A24 (teks tempelan), A29 (kutip potongan percakapan), mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
+
 - `app/src/renderer/chat/pratinjau-lampiran.ts` (baru, murni): `jenisPratinjau` (gambar/pdf/video/teks/lain, MIME dulu lalu ekstensi), `labelJenisBerkas` (`PDF`/`MP4`/`TXT`), `byteDariBase64`, `isiTeksLampiran` (batas 1 MB, byte nol/UTF-8 tak sah = biner), `kenaTeksTempelan` (>1.200 karakter atau >30 baris), `catatanTempelan`.
 - `app/src/renderer/chat/kutipan.ts` (baru, murni): `BATAS_KUTIPAN = 8`, `rapikanKutipan` (potong 2.000 karakter), `tambahKutipan` (kembar & batas ditolak dengan pesan), `buangKutipan`, `labelSumber` (`Kamu · 14.02`), `idEventDariItem`/`waktuEventKeMs` (waktu SQLite UTC → jam lokal), `susunKutipanMarkdown`/`gabungKutipan` (blok `> **sumber**` di atas pesan), `adaIsiKirim`.
 - `app/src/renderer/chat/PratinjauLampiran.tsx` (baru): dialog di dalam panel (pola `PratinjauGambar`), Esc capture + klik latar menutup. PDF `<iframe>` ke `blob:` (penampil bawaan Chromium), video `<video controls>` dari `blob:`, teks `<pre>` monospace bergulir, jenis lain/`kebesaran`/`biner` diberi pesan.
@@ -56,34 +63,39 @@ Format tiap entri:
 - `app/src/renderer/chat/lampiran-ui.ts` (field `catatan`), `chat/komposer.ts` (`sasaranEsc` dapat `kutipan`), `chat/chat.css` (+296 baris: chip jenis/nama/isian, pratinjau, kutipan, popover) dan `user-select: text` untuk balon percakapan (body aplikasi `user-select: none`).
 - `app/src/main/index.ts`: `webPreferences.plugins: true` supaya penampil PDF bawaan Chromium hidup. `app/electron.vite.config.ts`: CSP dev & produksi ditambah `media-src 'self' blob:; frame-src 'self' blob:` (tidak ada direktif lain yang dilonggarkan).
 - Test: `app/tests/chat/pratinjau-lampiran.test.ts` (13) + `app/tests/chat/kutipan.test.ts` (18, termasuk urutan Esc). Total 861 lulus, 6 dilewati; typecheck/lint/build bersih; `prettier --check` bersih untuk semua file yang disentuh.
-**Keputusan baru:** K-63.
-**Belum selesai / lanjut dari:** tidak ada yang tertinggal dari lingkup task. Yang sengaja tidak dikerjakan: pratinjau non-gambar untuk lampiran yang **sudah terkirim** (balon user masih chip nama + 📄); pratinjau jenis lain (zip, exe) hanya diberi pesan; kutipan hanya dari pilihan dengan mouse (bukan Shift+panah).
-**Catatan untuk sesi berikutnya:** uji Electron nyata jalan (build produksi, `--user-data-dir` sementara, CDP): chip `PDF`/`MP4`/`TXT`, pratinjau PDF 2 halaman bergulir (penampil Chromium + nomor halaman), video 30 dtk 1920 px `readyState 4` tanpa galat, teks 240 baris bergulir & monospace, Esc hanya menutup pratinjau (panel & lampiran tetap), klik latar menutup. A24: `ClipboardEvent` dengan `DataTransfer` (paste disimulasikan) → chip `Teks tempelan.txt` + `64 baris · 3.254 karakter · dari papan klip`, kotak tulis tetap kosong, ganti nama → `galat-aplikasi.txt`, Esc batal (nama tidak berubah, agent tidak berhenti), pratinjau 64 baris. A29: pilih teks → popover, chip `Agent · 17.37` / `Kamu · 17.37`, `2 dari 8`, buang satu, pesan kembar/8 tampil di popover, Esc hanya menutup popover, lalu kirim → balon berisi `> **Kamu · 17.37**` + teks pesan dan chip 0. Tanpa galat konsol/CSP. Jebakan: `body` aplikasi `user-select: none`, jadi tanpa `.chat-aliran .chat-bot/.chat-saya { user-select: text }` pilihan teks tidak pernah jadi dan A29 tidak mungkin dipakai. Jebakan kedua: Esc lapisan dulu tidak memakai `stopPropagation`, jadi pendengar Esc kanvas ikut melepas pilihan dan menutup panel — sekarang capture + stop. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
+  **Keputusan baru:** K-63.
+  **Belum selesai / lanjut dari:** tidak ada yang tertinggal dari lingkup task. Yang sengaja tidak dikerjakan: pratinjau non-gambar untuk lampiran yang **sudah terkirim** (balon user masih chip nama + 📄); pratinjau jenis lain (zip, exe) hanya diberi pesan; kutipan hanya dari pilihan dengan mouse (bukan Shift+panah).
+  **Catatan untuk sesi berikutnya:** uji Electron nyata jalan (build produksi, `--user-data-dir` sementara, CDP): chip `PDF`/`MP4`/`TXT`, pratinjau PDF 2 halaman bergulir (penampil Chromium + nomor halaman), video 30 dtk 1920 px `readyState 4` tanpa galat, teks 240 baris bergulir & monospace, Esc hanya menutup pratinjau (panel & lampiran tetap), klik latar menutup. A24: `ClipboardEvent` dengan `DataTransfer` (paste disimulasikan) → chip `Teks tempelan.txt` + `64 baris · 3.254 karakter · dari papan klip`, kotak tulis tetap kosong, ganti nama → `galat-aplikasi.txt`, Esc batal (nama tidak berubah, agent tidak berhenti), pratinjau 64 baris. A29: pilih teks → popover, chip `Agent · 17.37` / `Kamu · 17.37`, `2 dari 8`, buang satu, pesan kembar/8 tampil di popover, Esc hanya menutup popover, lalu kirim → balon berisi `> **Kamu · 17.37**` + teks pesan dan chip 0. Tanpa galat konsol/CSP. Jebakan: `body` aplikasi `user-select: none`, jadi tanpa `.chat-aliran .chat-bot/.chat-saya { user-select: text }` pilihan teks tidak pernah jadi dan A29 tidak mungkin dipakai. Jebakan kedua: Esc lapisan dulu tidak memakai `stopPropagation`, jadi pendengar Esc kanvas ikut melepas pilihan dan menutup panel — sekarang capture + stop. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
 
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t128
+
 **Task:** T-128 (done)
 **Yang dikerjakan:** GAP-FITUR A08, A14–A16, A18 di komposer, mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
+
 - `app/src/renderer/chat/komposer.ts`: helper murni baru — `pindahAntre`/`indeksJatuh`/`geserAntre` (urut antrean), `PREFIKS_TINDAKLANJUT`/`kunciTindakLanjut`/`bacaTindakLanjut`/`modeTindakLanjut` (mode Enter per chat), `alasanGalat`/`cuplikGagal`/`judulHapusAntre` (banner gagal), `saranPrompt` (kartu saran). `aksiEnter` dapat parameter mode keempat (bawaan `antre`, jadi pemanggil lama tidak berubah).
 - `app/src/renderer/chat/PanelChat.tsx`: pegangan seret 6 titik per item antre + garis jatuh absolut yang mengikuti pointer (urutan baru dipakai saat dilepas, K-09) dan jalur papan ketik Alt+↑/↓ dengan fokus ikut item; dialog konfirmasi hapus antrean (tombol Kosongkan, dan kirim biasa saat masih ada antrean); segmented `Enter: Antre/Sisip` tersimpan per chat; banner "Pesan gagal terkirim" (Kirim ulang / Salin / ✕) menggantikan galat satu baris; kartu saran di chat kosong (4 kartu, isi berbeda bila chat punya folder kerja) yang mengisi kotak tulis + fokus tanpa mengirim. `kirimTeks` sekarang mengembalikan `{ ok, alasan }` supaya pemanggil yang menentukan isi banner.
 - `app/src/renderer/chat/DialogAntre.tsx` (baru): dialog ringkas "Hapus N pesan antrean?" mengikuti bentuk `DialogHapus` kanvas (tirai, Esc/klik luar, Batal fokus). `chat.css`: +339 baris untuk pegangan/garis jatuh, segmented, banner, kartu saran, dialog.
 - Test: `app/tests/chat/antrean-tindaklanjut.test.ts` (13 test). Total 830 lulus, 6 dilewati; typecheck/lint/build bersih; `prettier --check` bersih untuk file yang disentuh.
-**Keputusan baru:** K-62.
-**Belum selesai / lanjut dari:** tidak ada yang tertinggal. Yang sengaja tidak dikerjakan: galat dari agent sendiri (event `error`, mis. kunci API kosong) tetap tampil sebagai kartu galat di percakapan, bukan banner A18 — itu bagian T-136. Banner dan antrean sama-sama hidup di memori, jadi hilang kalau panel ditutup (hanya "Salin" yang menyelamatkan isinya).
-**Catatan untuk sesi berikutnya:** uji jendela Electron nyata sudah jalan (build produksi, `--user-data-dir` sementara, CDP): A08 4 kartu → klik mengisi kotak + fokus, A18 banner muncul saat `sesi:kirim` menolak (dipicu pesan 21.000 karakter), A16 menyimpan `fungu:tindaklanjut:<id>` dan tombol Sisip mati untuk provider `openai_compat`, A14 seret mengubah urutan (`satu,dua,tiga` → `dua,tiga,satu`, garis jatuh ungu 2 px) dan Alt+↓ memindah + memindahkan fokus, A15 dialog muncul dengan fokus di Batal, Esc membatalkan, "Hapus antrean" mengosongkan. Jebakan saat uji: mengisi kotak tulis lewat CDP `Input.insertText` untuk teks sangat panjang tidak selalu sampai ke state React — pakai setter `HTMLTextAreaElement.prototype.value` + event `input`. Jebakan lain: memanggil `window.fungu.sesi.kirim` langsung dari CDP ikut menjalankan agent sungguhan, jadi status chat berubah `jalan` dan pesan berikutnya masuk antrean. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
+  **Keputusan baru:** K-62.
+  **Belum selesai / lanjut dari:** tidak ada yang tertinggal. Yang sengaja tidak dikerjakan: galat dari agent sendiri (event `error`, mis. kunci API kosong) tetap tampil sebagai kartu galat di percakapan, bukan banner A18 — itu bagian T-136. Banner dan antrean sama-sama hidup di memori, jadi hilang kalau panel ditutup (hanya "Salin" yang menyelamatkan isinya).
+  **Catatan untuk sesi berikutnya:** uji jendela Electron nyata sudah jalan (build produksi, `--user-data-dir` sementara, CDP): A08 4 kartu → klik mengisi kotak + fokus, A18 banner muncul saat `sesi:kirim` menolak (dipicu pesan 21.000 karakter), A16 menyimpan `fungu:tindaklanjut:<id>` dan tombol Sisip mati untuk provider `openai_compat`, A14 seret mengubah urutan (`satu,dua,tiga` → `dua,tiga,satu`, garis jatuh ungu 2 px) dan Alt+↓ memindah + memindahkan fokus, A15 dialog muncul dengan fokus di Batal, Esc membatalkan, "Hapus antrean" mengosongkan. Jebakan saat uji: mengisi kotak tulis lewat CDP `Input.insertText` untuk teks sangat panjang tidak selalu sampai ke state React — pakai setter `HTMLTextAreaElement.prototype.value` + event `input`. Jebakan lain: memanggil `window.fungu.sesi.kirim` langsung dari CDP ikut menjalankan agent sungguhan, jadi status chat berubah `jalan` dan pesan berikutnya masuk antrean. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts`, `src/main/ipc/folder.ts`, dan derau `release/` (bukan dari task ini).
 
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t127
+
 **Task:** T-127 (done)
 **Yang dikerjakan:** GAP-FITUR A01–A04 di komposer, mengikuti mockup `design/acuan/Fungu Komposer Gap.html` yang sudah disetujui user.
+
 - `app/src/renderer/chat/komposer.ts`: helper murni baru — `kunciDraf`/`kunciRiwayat`, `drafUntukDisimpan`, `bacaDraf` (kedaluwarsa 30 hari), `bacaRiwayat`/`tambahRiwayat` (30 terakhir, teks sama dipindah), `drafTerlama` (buang draf terlama saat kuota penuh), `labelWaktu`, `bolehAmbilRiwayat`, `pindahRiwayat`, `sasaranEsc`.
 - `app/src/renderer/chat/PanelChat.tsx`: draf per chat di `localStorage` (simpan ber-debounce 400 ms, dibuang saat terkirim/kotak dikosongkan, tahan kuota) + penanda `Draf tersimpan · waktu · Buang draf`; riwayat prompt per chat (dicatat setelah `sesi:kirim` sukses); fokus otomatis saat chat dibuka dengan caret di akhir draf (tidak mencuri fokus bila jendela tidak aktif, ada lapisan terbuka, ada teks terpilih, atau user di isian lain); Esc berlapis (pemicu → riwayat → dialog/pratinjau → hentikan agent → diam) dan petunjuk `Esc hentikan` hanya saat agent jalan.
 - `app/src/renderer/chat/RiwayatPrompt.tsx` (baru): popup riwayat di atas kotak tulis, waktu relatif, kaki `↑ ↓ pilih · Enter masukkan · Esc tutup · disimpan per chat`.
 - `app/src/renderer/chat/usePemicu.ts`: ekspos `tutup()` supaya Esc panel bisa menutup menu `/` `@`. `chat.css`: gaya `.chat-riwayat*` dan `.chat-draf*`.
 - Test: `app/tests/chat/draf-riwayat.test.ts` (12 test). Total 817 lulus, 6 dilewati; `typecheck`, `lint`, `build` bersih.
-**Keputusan baru:** K-61.
-**Belum selesai / lanjut dari:** penanda `Draf` di kartu kanvas (bagian mockup A01) belum dibuat — area `kanvas/` di luar T-127. Jalur "Esc menghentikan agent" belum dicoba dengan agent yang benar-benar jalan (urutan prioritasnya ada di `sasaranEsc` + unit test; handler memanggil `hentikan()` yang sama dengan tombol ■).
-**Catatan untuk sesi berikutnya:** uji jendela Electron nyata sudah jalan (build produksi, `--user-data-dir` sementara, CDP): draf tersimpan/pulih/terhapus, riwayat ↑↓/Enter/Esc, fokus otomatis + cincin fokus, tanpa galat runtime. Jebakan yang ditemukan saat uji: popover kanvas tertutup tetap ada di DOM (`role="menu"` + `inert` + `aria-hidden`), jadi deteksi "lapisan terbuka" (`adaLapisanTerbuka` di `PanelChat.tsx`) wajib menyaring `inert`/`aria-hidden`/tanpa kotak — kalau tidak, fokus otomatis dan Esc-agent ikut mati. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts` dan `src/main/ipc/folder.ts` (bukan dari task ini, sengaja tidak dirapikan) plus derau `release/`. Draf/riwayat memakai `localStorage`, jadi tidak ikut backup DB dan hilang kalau cache Electron dibersihkan.
+  **Keputusan baru:** K-61.
+  **Belum selesai / lanjut dari:** penanda `Draf` di kartu kanvas (bagian mockup A01) belum dibuat — area `kanvas/` di luar T-127. Jalur "Esc menghentikan agent" belum dicoba dengan agent yang benar-benar jalan (urutan prioritasnya ada di `sasaranEsc` + unit test; handler memanggil `hentikan()` yang sama dengan tombol ■).
+  **Catatan untuk sesi berikutnya:** uji jendela Electron nyata sudah jalan (build produksi, `--user-data-dir` sementara, CDP): draf tersimpan/pulih/terhapus, riwayat ↑↓/Enter/Esc, fokus otomatis + cincin fokus, tanpa galat runtime. Jebakan yang ditemukan saat uji: popover kanvas tertutup tetap ada di DOM (`role="menu"` + `inert` + `aria-hidden`), jadi deteksi "lapisan terbuka" (`adaLapisanTerbuka` di `PanelChat.tsx`) wajib menyaring `inert`/`aria-hidden`/tanpa kotak — kalau tidak, fokus otomatis dan Esc-agent ikut mati. `npm run format:check` masih gagal karena `src/main/agent/openai/adapter.ts` dan `src/main/ipc/folder.ts` (bukan dari task ini, sengaja tidak dirapikan) plus derau `release/`. Draf/riwayat memakai `localStorage`, jadi tidak ikut backup DB dan hilang kalau cache Electron dibersihkan.
 
 ## 2026-11-09 · S-2026-11-09-claude-tray
+
 **Task:** T-126 (done)
 **Yang dikerjakan:** tray untuk Fungu, gap H18 di `docs/GAP-FITUR.md`. Mockup `design/acuan/Fungu Tray.html` menawarkan dua perilaku tombol X; user memilih **B** (X tetap menutup Fungu) plus "tanya sekali" saat keluar. Kode: `app/src/main/tray/index.ts` (ikon tray, klik kiri buka jendela, menu Buka Fungu / status / Keluar Fungu), `tray/ringkas.ts` (teks murni: tooltip, baris status, pesan keluar), `app/src/main/keluar.ts` (satu jalur keluar untuk X dan menu tray, `close` ditahan lalu `dialog.showMessageBox`), `db/sesi-repo.hitungStatusChat()` (chat diarsip tidak dihitung), dan `index.ts` (pasang tray, segarkan saat status berubah, `second-instance` memakai `tampilkanJendela()`).
 **Keputusan baru:** K-60.
@@ -91,6 +103,7 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** uji nyata memakai salinan DB di folder data sementara (`--user-data-dir`) dengan satu chat ditandai `jalan`; dialog terverifikasi lewat `PrintWindow` dan penutupan lewat `BM_CLICK` pada tombol Keluar. Jebakan: chat contoh di DB asli semuanya `diarsip`, jadi `hitungStatusChat()` bernilai 0 dan dialog keluar tidak muncul — bukan bug. Tray memakai `resources/icon.ico` di build terpasang, jadi kalau ikon tray terlihat buram, tambahkan PNG 32 px ke `extraResources`.
 
 ## 2026-11-09 · S-2026-11-09-claude-shortcutnpm
+
 **Task:** T-125 (done)
 **Yang dikerjakan:** shortcut Desktop "Fungu (npm)" untuk membuka Fungu versi sumber tanpa jendela terminal. `scripts/jalankan-fungu.vbs` dipanggil `wscript.exe` dari shortcut, menjalankan `cmd /c cd app && npm run dev` dengan window style 0 dan menulis log ke `%TEMP%\fungu-npm-dev.log`; ada penjaga yang menampilkan pesan kalau `Fungu.exe` (versi terpasang) sedang jalan. Ikon shortcut memakai `app/build/icon.ico`.
 **Keputusan baru:** –
@@ -98,6 +111,7 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** penjaga versi pertama salah: hanya memberi pesan "tutup dulu" dan memblokir, padahal versi terpasang bisa tertinggal **tanpa jendela** (3 proses `Fungu.exe` sejak 09:57, tak terlihat user) — kini ditawari Ya/Tidak untuk menutupnya lewat WMI `Terminate`. Uji akhir: shortcut Desktop diklik → jendela "Fungu" terbuka tanpa terminal, data asli. Uji lain memakai `electron.exe . --user-data-dir=…` sementara (jendela "Fungu" tampil, log `mulai (dev)` tertulis, proses dibersihkan lagi). Folder `D:\Dev\Claude\Projects\Fungu` jangan di-rename: path-nya tertanam di `.vbs` dan shortcut `.lnk`. Belum ditelusuri: kenapa versi terpasang meninggalkan proses tanpa jendela (kandidat bug, belum jadi task).
 
 ## 2026-11-09 · S-2026-11-09-claude-gapzcode
+
 **Task:** T-124 (done)
 **Yang dikerjakan:** inventaris fitur repo ZCode v3.17.2 (di-clone ke folder sementara di luar repo, tidak di-commit) lewat 5 subagent per area: komposer, sesi/workspace, izin/tool, panel samping, pengaturan/desktop. Hasilnya dicocokkan dengan kode dan keputusan Fungu, ditulis di `docs/GAP-FITUR.md`: 221 fitur, 40 ada, 28 sebagian, 136 belum, 17 sengaja-tidak. Beberapa label saya cek ulang lewat grep (tray, jaga-bangun, auto-update, Esc stop, ingat chat terakhir: memang tidak ada).
 **Keputusan baru:** –
@@ -105,6 +119,7 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** label dari baca kode, belum dicoba di app; ragu-ragu: A03 fokus otomatis, A42 cari model, E09 MCP browser lewat CLI. Terminal biasa belum pernah diputuskan (K-59 hanya menolak terminal `claude`). Pane samping (area E) butuh keputusan tata letak dulu (K-08, K-21).
 
 ## 2026-11-09 · S-2026-11-09-claude-revert-sdk
+
 **Task:** T-121, T-122, T-123 (batal, dikembalikan)
 **Yang dikerjakan:** user memutuskan daftar gap berbasis tipe Agent SDK terlalu sempit (hanya pesan protokol CLI, tidak mencakup fitur produk seperti edit pesan, draf tersimpan, browser internal). Empat commit dibalik dengan `git revert` (tanpa menulis ulang riwayat): tipe SDK + `tipe-sdk.ts`, mockup dan kartu cadangan `cli_lain`, `docs/GAP-CLI.md`.
 **Keputusan baru:** – (K-59 tetap berlaku; T-119/T-120 tidak disentuh)
@@ -112,32 +127,38 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** `node_modules` lokal mungkin masih berisi `@anthropic-ai/claude-agent-sdk`; `npm install` membersihkannya. Isi `GAP-CLI.md` masih bisa dibaca di commit 07ddd2a kalau butuh daftar pesan protokolnya.
 
 ## 2026-11-09 · S-2026-11-09-claude-spikesdk (lanjutan)
+
 **Task:** T-120 (done); T-121, T-122, T-123 (baru, todo)
 **Yang dikerjakan:** keputusan arah adapter Claude dicatat bersama user.
+
 - `docs/KEPUTUSAN.md`: K-59 baru, plus catatan "diperjelas oleh K-59" di K-01.
 - `docs/VISI.md`: bagian "Untuk siapa" kini menyebut Fungu akan dipublikasikan (tetap satu pengguna per pemasangan, tanpa server).
 - `docs/TASKS.md`: T-120 ditutup; T-121 (tipe SDK + pemetaan pesan), T-122 (kartu cadangan), T-123 (daftar gap) ditambahkan.
-**Keputusan baru:** K-59.
-**Belum selesai / lanjut dari:** kerjakan T-121 dulu; T-122 dan T-123 butuh hasilnya.
-**Catatan untuk sesi berikutnya:** user memutuskan tidak bertanya ke Anthropic soal dukungan langganan sebelum rilis. Jangan jadikan itu task. Tipe SDK hanya untuk waktu pengembangan: jangan impor `@anthropic-ai/claude-agent-sdk` dari kode yang ikut jalan di aplikasi (K-59).
+  **Keputusan baru:** K-59.
+  **Belum selesai / lanjut dari:** kerjakan T-121 dulu; T-122 dan T-123 butuh hasilnya.
+  **Catatan untuk sesi berikutnya:** user memutuskan tidak bertanya ke Anthropic soal dukungan langganan sebelum rilis. Jangan jadikan itu task. Tipe SDK hanya untuk waktu pengembangan: jangan impor `@anthropic-ai/claude-agent-sdk` dari kode yang ikut jalan di aplikasi (K-59).
 
 ## 2026-11-09 · S-2026-11-09-claude-spikesdk
+
 **Task:** T-119 (done), T-120 (baru, todo)
 **Yang dikerjakan:** spike Claude Agent SDK resmi (`@anthropic-ai/claude-agent-sdk` 0.3.319) sebagai calon pengganti protokol stream-json buatan sendiri di `AdapterClaude`. Latar: user kewalahan mengejar gap Claude CLI ↔ Fungu, sempat menimbang fork ZCode / Hermes Agent.
+
 - Fork ditolak: ZCode punya runtime agent sendiri (gap pindah tempat, tidak hilang). Hermes Agent mendukung "Claude langganan" dengan meminjam token `~/.claude/.credentials.json` dan login OAuth tiruan Claude Code, jadi melanggar K-03. Integrasi Claude Code-nya cuma skill `claude -p` / tmux.
 - User tidak mau terminal `claude` di node chat; UI sendiri tetap jalan.
 - Uji SDK di scratchpad (tidak di-commit), memakai `pathToClaudeCodeExecutable` ke binary user dan login langganan, tanpa API key. Semua lulus: daftar perintah dan skill, daftar model, info akun, `canUseTool` (dengan `suggestions`), `setPermissionMode` di proses hidup, gambar, `interrupt`, delta stream. Rinciannya ada di kolom Hasil T-119.
 - Hanya `docs/TASKS.md` dan `docs/PROGRESS.md` yang berubah.
-**Keputusan baru:** – (diserahkan ke T-120)
-**Belum selesai / lanjut dari:** T-120: pilih (a) tetap protokol sendiri, (b) pakai tipe `sdk.d.ts` saja sebagai acuan + tampilan cadangan untuk event tak dikenal, atau (c) SDK penuh.
-**Catatan untuk sesi berikutnya:**
+  **Keputusan baru:** – (diserahkan ke T-120)
+  **Belum selesai / lanjut dari:** T-120: pilih (a) tetap protokol sendiri, (b) pakai tipe `sdk.d.ts` saja sebagai acuan + tampilan cadangan untuk event tak dikenal, atau (c) SDK penuh.
+  **Catatan untuk sesi berikutnya:**
 - Aturan Anthropic ([legal-and-compliance](https://code.claude.com/docs/en/legal-and-compliance)) mengarahkan "produk berbasis Agent SDK" ke API key. Pengecualiannya: login langganan sendiri ke binary Claude Code yang tidak dimodifikasi. Pemakaian pribadi tidak disebut, jadi opsi (c) abu-abu. Cara Fungu sekarang (spawn binary langsung) lebih dekat ke pengecualian itu.
 - Kalau agent menjalankan `claude` dari dalam sesi Claude lain, env `CLAUDE*`/`ANTHROPIC*` warisan (mis. `ANTHROPIC_BASE_URL`) membuat login gagal ("OAuth session expired"). Buang dulu variabel itu. Login CLI user juga sempat kedaluwarsa; user login ulang sendiri.
 - Paket SDK menarik binary bawaan 329 MB lewat optionalDependencies. Pakai `--omit=optional` kalau binary user yang dipakai.
 
 ## 2026-11-08 · S-2026-11-08-zcode-pratinjaulampiran
+
 **Task:** T-118 (done)
 **Yang dikerjakan:** gambar yang ditempel/diunggah di panel chat sekarang bisa diklik untuk dilihat besar.
+
 - `renderer/chat/lampiran-ui.ts`: helper murni `gambarPratinjauLampiran` (isi penuh `data:` dari memori), `gambarPratinjauTersimpan` (berkas asli di folder data Fungu lewat `urlDariJalur`, thumbnail sebagai cadangan), dan `daftarPratinjau` (menyusun daftar + indeks gambar yang diklik).
 - `renderer/chat/Markdown.tsx`: `PratinjauGambar` diekspor, ditambah prop `berkas` (dipakai di luar konteks balon) dan `bolehUnduh` (tombol Unduh disembunyikan untuk lampiran tersimpan).
 - `renderer/chat/Gelembung.tsx`: thumbnail di balon user jadi `<button>`; membuka pratinjau dengan `bolehUnduh={false}`.
@@ -145,129 +166,154 @@ Format tiap entri:
 - `renderer/chat/chat.css`: `.chat-lampiran-gambar`, `.chat-saya-gambar-satu` (kursor `zoom-in`, sorotan saat hover/fokus).
 - `design/acuan/Fungu Lampiran dan Mode Izin.html`: gambar contoh bisa diklik, dialog pratinjau + petunjuk "klik gambar untuk lihat besar".
 - Test: `tests/chat/lampiran-ui.test.ts` (8 test); 790 test total, typecheck/lint/prettier/build bersih.
-**Keputusan baru:** K-51 (tambahan: pratinjau lampiran, tanpa Unduh untuk lampiran tersimpan).
-**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (tempel gambar → klik thumbnail → zoom/Esc, lalu kirim dan klik gambar di balon). Perlu dipastikan `file://` ke folder `%APPDATA%/fungu/lampiran` benar-benar dimuat CSP produksi saat aplikasi dijalankan.
-**Catatan untuk sesi berikutnya:** pratinjau lampiran tersimpan sengaja tanpa tombol Unduh: berkasnya di luar folder kerja chat, dan kanal `berkas:unduh-gambar` di main menolak path di luar folder kerja. Kalau nanti user minta Unduh di situ, tambahkan izin baca untuk folder `lampiran` di main (jangan longgarkan aturan folder kerja). Di mode `dev` (http://localhost) gambar `file:` diblokir CSP — sama seperti gambar jawaban agent; uji tampilan gambar harus lewat build produksi.
+  **Keputusan baru:** K-51 (tambahan: pratinjau lampiran, tanpa Unduh untuk lampiran tersimpan).
+  **Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (tempel gambar → klik thumbnail → zoom/Esc, lalu kirim dan klik gambar di balon). Perlu dipastikan `file://` ke folder `%APPDATA%/fungu/lampiran` benar-benar dimuat CSP produksi saat aplikasi dijalankan.
+  **Catatan untuk sesi berikutnya:** pratinjau lampiran tersimpan sengaja tanpa tombol Unduh: berkasnya di luar folder kerja chat, dan kanal `berkas:unduh-gambar` di main menolak path di luar folder kerja. Kalau nanti user minta Unduh di situ, tambahkan izin baca untuk folder `lampiran` di main (jangan longgarkan aturan folder kerja). Di mode `dev` (http://localhost) gambar `file:` diblokir CSP — sama seperti gambar jawaban agent; uji tampilan gambar harus lewat build produksi.
 
 ## 2026-11-08 · S-2026-11-08-zcode-suntikanskill
+
 **Task:** T-117 (done)
 **Yang dikerjakan:** memanggil skill (mis. `claude-design`) tidak lagi memunculkan isi skill sebagai balon pesan user yang panjang di panel chat.
+
 - Sebab: Claude CLI menyuntikkan isi skill lewat pesan `user` berisi blok teks (`[{type:'text',...}]`). Parser menganggapnya `pesan_user`, jadi tersimpan begitu dan digambar sebagai balon kanan.
 - Berubah: `main/agent/claude/parser.ts` (jenis baru `suntikan` untuk pesan `user` berblok yang bukan `tool_result`), `renderer/chat/pesan.ts` (`uraiEvent` melewati `suntikan` **dan** baris lama `pesan_user` yang isinya berupa blok; `ringkasAlat('Skill')` jadi "Muat skill <nama>").
 - Test: 3 baru (`tests/agent/claude/parser.test.ts`, `tests/chat/pesan.test.ts`); typecheck/lint/prettier bersih.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** isi skill yang terlanjur tersimpan tetap ada di database (jenisnya `pesan_user`), hanya tidak digambar lagi. Kalau mau bersih, perlu skrip pembersih sekali jalan.
-**Catatan untuk sesi berikutnya:** ketikan user selalu disimpan Fungu sendiri (`adapter.kirimPesan` → `pesan_user` dengan content string) dan CLI tidak memantulkan pesan user, jadi aturan "pesan `user` berblok = suntikan CLI" aman. Jangan tampilkan isi skill lagi; kartu tool `Skill` sudah cukup jadi penanda. `judul-otomatis` dan `cari-repo` hanya membaca `pesan_user`, jadi tidak lagi tersentuh isi skill.
+  **Keputusan baru:** –
+  **Belum selesai / lanjut dari:** isi skill yang terlanjur tersimpan tetap ada di database (jenisnya `pesan_user`), hanya tidak digambar lagi. Kalau mau bersih, perlu skrip pembersih sekali jalan.
+  **Catatan untuk sesi berikutnya:** ketikan user selalu disimpan Fungu sendiri (`adapter.kirimPesan` → `pesan_user` dengan content string) dan CLI tidak memantulkan pesan user, jadi aturan "pesan `user` berblok = suntikan CLI" aman. Jangan tampilkan isi skill lagi; kartu tool `Skill` sudah cukup jadi penanda. `judul-otomatis` dan `cari-repo` hanya membaca `pesan_user`, jadi tidak lagi tersentuh isi skill.
 
 ## 2026-11-08 · S-2026-11-08-zcode-jendela
+
 **Task:** T-116 (done)
 **Yang dikerjakan:** jendela utama kini mengingat posisi, ukuran, dan maksimal antar sesi, jadi Fungu terbuka di tempat yang sama seperti saat terakhir ditutup.
+
 - Baru: `main/jendela/keadaan.ts` (murni: baca/tulis `jendela.json` + `rapikanKeadaan`), `main/jendela/pasang.ts` (pemasangan ke Electron), `tests/jendela/keadaan.test.ts` (12 test).
 - Berubah: `main/index.ts` (keadaan dibaca sebelum `new BrowserWindow`, penyimpan dipasang, `maximize()` sebelum `show()`), `app/README.md` (folder `jendela/`).
-**Keputusan baru:** K-58.
-**Belum selesai / lanjut dari:** belum dicoba dengan menutup lalu membuka aplikasi sungguhan. `jendela.json` baru muncul setelah jendela dipindah/diubah ukurannya atau ditutup. Exe terpasang perlu `npm run pasang`, atau cukup `npm run dev`.
-**Catatan untuk sesi berikutnya:** minimize sengaja tidak dipulihkan (jendela yang terbuka langsung tersembunyi terlihat seperti gagal jalan); yang diingat hanya posisi, ukuran, dan maksimal. Posisi "minimize" Windows (-32000) dan keadaan yang jatuh di monitor yang sudah dicabut dibuang. Keadaan dicatat dari `getNormalBounds()` supaya ukuran sebelum maximize tidak tertimpa ukuran layar penuh.
+  **Keputusan baru:** K-58.
+  **Belum selesai / lanjut dari:** belum dicoba dengan menutup lalu membuka aplikasi sungguhan. `jendela.json` baru muncul setelah jendela dipindah/diubah ukurannya atau ditutup. Exe terpasang perlu `npm run pasang`, atau cukup `npm run dev`.
+  **Catatan untuk sesi berikutnya:** minimize sengaja tidak dipulihkan (jendela yang terbuka langsung tersembunyi terlihat seperti gagal jalan); yang diingat hanya posisi, ukuran, dan maksimal. Posisi "minimize" Windows (-32000) dan keadaan yang jatuh di monitor yang sudah dicabut dibuang. Keadaan dicatat dari `getNormalBounds()` supaya ukuran sebelum maximize tidak tertimpa ukuran layar penuh.
 
 ## 2026-11-08 · S-2026-11-08-claude-pemicu-komposer
+
 **Task:** T-106 (done)
 **Yang dikerjakan:** menu `/` (perintah, skill, plugin) dan `@` (berkas) di kotak tulis panel chat, sesuai mockup `design/acuan/Fungu Komposer Pemicu.html`. Riset ZCode: yang terbaca hanya dokumentasi CLI-nya (skill dari `.agents/skills`, perintah plugin `/nama`), UI komposernya tidak terdokumentasi, jadi bentuk menu mengikuti Claude Code.
+
 - Baru: `main/agent/claude/daftar-perintah.ts`, `main/ipc/pemicu.ts`, `main/ipc/pemicu-aturan.ts`, `renderer/chat/pemicu.ts`, `usePemicu.ts`, `MenuPemicu.tsx`.
 - Berubah: `claude/daftar-model.ts` (`tanyaInisialisasi` umum), `shared/ipc.ts`, `shared/tipe.ts` (`PerintahClaude`), `preload/index.ts`, `ipc/index.ts`, `PanelChat.tsx` (+ ~30 baris), `chat.css`.
 - Test: 24 baru (`tests/chat/pemicu.test.ts`, `tests/ipc/pemicu-aturan.test.ts`, `tests/agent/claude/daftar-perintah.test.ts`); 779 lulus, 6 dilewati; typecheck/lint bersih.
-**Keputusan baru:** K-57.
-**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (ketik `/` dan `@` di chat Claude; jalankan ulang aplikasi). Bentuk balasan `initialize` sudah dicek dengan `claude` asli (128 entri `commands`: `name`, `description`, `argumentHint`, `builtin`). `petunjuk` argumen belum ditampilkan di menu.
-**Catatan untuk sesi berikutnya:** working tree dipakai banyak sesi sekaligus; hanya hunk T-106 yang di-commit, hunk T-115 di `PanelChat.tsx` (import `daftarModeIzin`) dibiarkan untuk sesinya.
+  **Keputusan baru:** K-57.
+  **Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (ketik `/` dan `@` di chat Claude; jalankan ulang aplikasi). Bentuk balasan `initialize` sudah dicek dengan `claude` asli (128 entri `commands`: `name`, `description`, `argumentHint`, `builtin`). `petunjuk` argumen belum ditampilkan di menu.
+  **Catatan untuk sesi berikutnya:** working tree dipakai banyak sesi sekaligus; hanya hunk T-106 yang di-commit, hunk T-115 di `PanelChat.tsx` (import `daftarModeIzin`) dibiarkan untuk sesinya.
 
 ## 2026-11-08 · S-2026-11-08-zcode-izinloop
+
 **Task:** T-115 (done)
 **Yang dikerjakan:** chip mode izin tidak muncul untuk provider `openai_compat` (mis. DataByte), jadi loop Fungu selalu menanya tulis/jalankan tanpa bisa diatur. Kini mode izin per chat juga berlaku di loop Fungu.
+
 - Baru: `main/agent/mode-izin.ts` (daftar mode sesi netral, dipakai Claude, commandcode, dan loop Fungu), `openai/alat.ts` + `keputusanIzin(mode, alat)`.
 - Berubah: `openai/adapter.ts` (`modeIzin` + `aturModeIzin`, tolak mode Plan dengan `PESAN_TOLAK_RENCANA`), `pengelola-sesi.ts` (meneruskan `sesi.mode_izin`), `claude/izin-claude.ts` (mengekspor ulang dari modul baru), `chat/mode-izin.ts` (`DAFTAR_MODE_IZIN_LOOP`, `daftarModeIzin(jenis)`), `chat/PanelChat.tsx` (chip tampil untuk `openai_compat`, judul menyesuaikan).
 - Test: 9 baru (`tests/agent/openai/alat.test.ts`, `adapter.test.ts`, `tests/chat/mode-izin.test.ts`); 755 lulus, 6 dilewati; typecheck/lint bersih.
-**Keputusan baru:** K-56.
-**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (buka chat DataByte → chip Manual/Auto/Accept edits/Plan muncul dan berlaku). Aplikasi perlu dijalankan ulang (`npm run dev` / shortcut Desktop) supaya chip baru tampil.
-**Catatan untuk sesi berikutnya:** sesi `zcode-gulirchat` (T-114) berjalan bersamaan dan commit `4ed3d0a` ikut membawa setengah perubahan `PanelChat.tsx` milik task ini (referensi `daftarModeIzin` tanpa import, `mode/izin.ts` belum ada) — commit `T-115` ini melengkapinya. Kalau mengerjakan `renderer/chat/` saat ada sesi lain di folder yang sama, commit file secara selektif (`git apply --cached`), jangan `git add` seluruh berkas.
+  **Keputusan baru:** K-56.
+  **Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (buka chat DataByte → chip Manual/Auto/Accept edits/Plan muncul dan berlaku). Aplikasi perlu dijalankan ulang (`npm run dev` / shortcut Desktop) supaya chip baru tampil.
+  **Catatan untuk sesi berikutnya:** sesi `zcode-gulirchat` (T-114) berjalan bersamaan dan commit `4ed3d0a` ikut membawa setengah perubahan `PanelChat.tsx` milik task ini (referensi `daftarModeIzin` tanpa import, `mode/izin.ts` belum ada) — commit `T-115` ini melengkapinya. Kalau mengerjakan `renderer/chat/` saat ada sesi lain di folder yang sama, commit file secara selektif (`git apply --cached`), jangan `git add` seluruh berkas.
 
 ## 2026-11-08 · S-2026-11-08-zcode-gulirchat
+
 **Task:** T-114 (done)
 **Yang dikerjakan:** keluhan user "sedang membaca ke atas, layar melompat ke bawah tiap agent memanggil tool atau menjawab" diperbaiki. Penyebabnya satu efek di `PanelChat.tsx` yang selalu menyetel `scrollTop = scrollHeight` begitu `items`, `jalan`, atau `memuat` berubah, jadi tiap delta teks dan kartu tool menyeret layar.
+
 - Baru: `chat/gulir.ts` (`diDasar`, toleransi 24 px) + `tests/chat/gulir.test.ts` (4 test).
 - Berubah: `chat/PanelChat.tsx` (`tempelBawah` ref, `onScroll` pada `.chat-aliran`, efek tempel jadi bersyarat, tempel dipaksa saat buka chat lain dan saat kirim pesan).
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (gulir ke atas sambil agent menulis). Tampilan tidak berubah, jadi tidak ada mockup baru.
-**Catatan untuk sesi berikutnya:** perilaku yang disengaja: buka chat lain → langsung di bawah; kirim pesan → langsung di bawah. Selain itu posisi gulir milik user. Area `chat/` juga dipakai T-106 yang masih `doing`; perubahan ini hanya `PanelChat.tsx`, tidak menyentuh komposer.
+  **Keputusan baru:** –
+  **Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (gulir ke atas sambil agent menulis). Tampilan tidak berubah, jadi tidak ada mockup baru.
+  **Catatan untuk sesi berikutnya:** perilaku yang disengaja: buka chat lain → langsung di bawah; kirim pesan → langsung di bawah. Selain itu posisi gulir milik user. Area `chat/` juga dipakai T-106 yang masih `doing`; perubahan ini hanya `PanelChat.tsx`, tidak menyentuh komposer.
 
 ## 2026-11-08 · S-2026-11-08-claude-kartutanya (lanjutan)
+
 **Task:** T-113 (done)
 **Yang dikerjakan:** kartu pertanyaan agent kini punya kotak "Tulis jawabanmu sendiri…" di bawah pilihan, supaya user bisa menjawab di luar pilihan agent.
+
 - Berubah: `chat/Gelembung.tsx` (state `tulis`, textarea, Enter = lanjut/kirim), `chat/chat.css` (`.chat-tanya-bebas`), `chat/pesan.ts` (`jawabanPertanyaan`, `ringkasJawaban`), `tests/chat/pesan.test.ts` (+2 test), mockup `Fungu Kartu Pertanyaan.html`.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata. Ringkasan setelah dijawab memisahkan ketikan dari pilihan dengan mencocokkan label; ketikan yang kebetulan sama persis dengan sebuah label akan tampil sebagai pilihan.
-**Catatan untuk sesi berikutnya:** jawaban ke CLI tetap satu string per pertanyaan (pilihan + ketikan dipisah koma), tanpa perubahan di main.
+  **Keputusan baru:** –
+  **Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata. Ringkasan setelah dijawab memisahkan ketikan dari pilihan dengan mencocokkan label; ketikan yang kebetulan sama persis dengan sebuah label akan tampil sebagai pilihan.
+  **Catatan untuk sesi berikutnya:** jawaban ke CLI tetap satu string per pertanyaan (pilihan + ketikan dipisah koma), tanpa perubahan di main.
 
 ## 2026-11-08 · S-2026-11-08-claude-kartutanya
+
 **Task:** T-110 (done)
 **Yang dikerjakan:** kartu pertanyaan agent (`AskUserQuestion`) dirapikan sesuai mockup `design/acuan/Fungu Kartu Pertanyaan.html`: satu pertanyaan per layar dengan tab langkah, pilihan bertanda bulat/kotak, lencana "Disarankan", footer satu baris, ringkasan setelah dijawab.
+
 - Berubah: `chat/Gelembung.tsx` (`KartuPertanyaan`), `chat/chat.css` (blok `.chat-tanya*` diganti), `chat/pesan.ts` (`pecahSaran`), `tests/chat/pesan.test.ts` (2 test).
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (terang & gelap, auto-lanjut, pilih banyak). Pilihan "Other" (teks bebas) dari CLI belum ada di kartu; keterangan lama yang menyebut "lewat Other" masih bergantung pada agent.
-**Catatan untuk sesi berikutnya:** jawaban ke CLI tetap memakai label asli (termasuk akhiran "(Recommended)"); hanya tampilan yang memisahkannya. Area `chat/` juga dipakai T-106 (menu `/` dan `@`), bagian yang disentuh berbeda.
+  **Keputusan baru:** –
+  **Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (terang & gelap, auto-lanjut, pilih banyak). Pilihan "Other" (teks bebas) dari CLI belum ada di kartu; keterangan lama yang menyebut "lewat Other" masih bergantung pada agent.
+  **Catatan untuk sesi berikutnya:** jawaban ke CLI tetap memakai label asli (termasuk akhiran "(Recommended)"); hanya tampilan yang memisahkannya. Area `chat/` juga dipakai T-106 (menu `/` dan `@`), bagian yang disentuh berbeda.
 
 ## 2026-11-08 · S-2026-11-08-claude-jejakui
+
 **Task:** T-111 (done)
 **Yang dikerjakan:** laporan "toast muncul saat klik beres di chat #11" tidak bisa dilacak karena kejadian UI tidak terekam. Kini renderer mencatat jejak UI ke log harian yang sama.
+
 - Baru: `shared/jejak-ui.ts` (susun/baca pesan + `jejakUi()`), 2 berkas test.
 - Berubah: `main/log/pasang.ts` (console renderer berawalan `[jejak-ui]` jadi entri INFO `ui chat #id`), `Kanvas.tsx` (catat teks toast dan penolakan `tandaiBeres`), `scripts/bedah-chat.js` (bagian jejak UI per chat + `--ui [N]`), AGENTS.md.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** baru toast kanvas dan `tandaiBeres` yang tercatat. Aksi lain dan panel chat belum. Belum dicoba di jendela Electron nyata. Penyebab asli toast di chat #11 belum terbukti; build ini akan merekamnya kalau terulang.
-**Catatan untuk sesi berikutnya:** untuk laporan UI, jalankan `node scripts/bedah-chat.js <id>` lalu `--ui`. Jejak hanya berisi angka/boolean, jangan memasukkan isi chat. Jejak baru muncul setelah aplikasi di-build ulang (`npm run pasang`).
+  **Keputusan baru:** –
+  **Belum selesai / lanjut dari:** baru toast kanvas dan `tandaiBeres` yang tercatat. Aksi lain dan panel chat belum. Belum dicoba di jendela Electron nyata. Penyebab asli toast di chat #11 belum terbukti; build ini akan merekamnya kalau terulang.
+  **Catatan untuk sesi berikutnya:** untuk laporan UI, jalankan `node scripts/bedah-chat.js <id>` lalu `--ui`. Jejak hanya berisi angka/boolean, jangan memasukkan isi chat. Jejak baru muncul setelah aplikasi di-build ulang (`npm run pasang`).
 
 ## 2026-11-08 · S-2026-11-08-claude-providers-json
+
 **Task:** T-109 (done), T-112 (todo, baru)
 **Yang dikerjakan:** config provider & model kini juga berupa berkas `providers.json` di folder data Fungu yang bisa diubah agent luar; API key tetap hanya di `rahasia.bin`.
+
 - Baru: `main/provider-berkas/sinkron.ts` (murni) dan `pantau.ts` (pemantau berkas); `main/ipc/provider-masukan.ts` (validator dipindah dari `ipc/provider.ts`).
 - Berubah: `ipc/provider.ts` (tulis ulang berkas setelah buat/ubah/hapus), `main/index.ts` (mulai pemantau), `app/README.md` (daftar folder).
 - `tests/provider-berkas/sinkron.test.ts`: 13 test baru; 719 lulus, typecheck/lint/prettier bersih.
-**Keputusan baru:** K-55.
-**Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (edit berkas saat app jalan). UI Pengaturan belum menyegarkan daftar otomatis saat berkas berubah (T-112). Perlu dokumentasi singkat di ARSITEKTUR.md bagian provider kalau user setuju formatnya.
-**Catatan untuk sesi berikutnya:** `providers.json` baru dibuat saat Fungu dijalankan dengan build ini (`npm run pasang` untuk exe terpasang). Working tree saat sesi ini penuh perubahan sesi lain (T-106 dkk., juga di TASKS/KEPUTUSAN), jadi commit hanya boleh memuat file milik T-109.
+  **Keputusan baru:** K-55.
+  **Belum selesai / lanjut dari:** belum dicoba di jendela Electron nyata (edit berkas saat app jalan). UI Pengaturan belum menyegarkan daftar otomatis saat berkas berubah (T-112). Perlu dokumentasi singkat di ARSITEKTUR.md bagian provider kalau user setuju formatnya.
+  **Catatan untuk sesi berikutnya:** `providers.json` baru dibuat saat Fungu dijalankan dengan build ini (`npm run pasang` untuk exe terpasang). Working tree saat sesi ini penuh perubahan sesi lain (T-106 dkk., juga di TASKS/KEPUTUSAN), jadi commit hanya boleh memuat file milik T-109.
 
 ## 2026-11-08 · S-2026-11-08-claude-loginclaude
+
 **Task:** T-108 (done)
 **Yang dikerjakan:** chat gagal dengan "OAuth token revoked". Penyebabnya login `claude` CLI di mesin ini hilang (`claude auth status` → loggedIn false), bukan bug Fungu. Dibuat kartu login supaya user tidak perlu ke terminal.
+
 - Mockup `design/acuan/Fungu Galat Login Claude.html`: v1 berparagraf ditolak user ("terlalu banyak teks"), v2 satu baris disetujui.
 - `shared/login-claude.ts` (deteksi + tautan), `main/agent/claude/login.ts`, `main/ipc/login.ts`, kanal di `shared/ipc.ts` + `preload/index.ts` + `ipc/index.ts`.
 - `renderer/chat/`: `KartuLoginClaude.tsx`, `login-claude.css`, `pesan.ts` (`jenis: 'login'`, `pesanBelumTerjawab`), `Gelembung.tsx`, `PanelChat.tsx` (hanya prop kartu).
 - 14 test baru (`tests/agent/claude/login.test.ts`, tambahan `tests/chat/pesan.test.ts`); 704 lulus, typecheck/lint/prettier bersih.
 - **Susulan (laporan user):** kartu terus "Menunggu login" padahal login beres, karena `claude auth login` tidak keluar (menunggu paste kode). Kini `login.ts` memeriksa `claude auth status` tiap 2 dtk dan menghentikan proses yang menggantung (+2 test, 706 total).
-**Keputusan baru:** K-54.
-**Belum selesai / lanjut dari:** belum diuji dengan login sungguhan di jendela Fungu: exit code 0 dari `claude auth login` dianggap berhasil dan belum terbukti. Exe terpasang perlu `npm run pasang` agar kartunya muncul. Tab terminal "Login Claude" (pembuka sesi ini) mungkin masih menunggu kode: user menyelesaikannya atau Ctrl-C.
-**Catatan untuk sesi berikutnya:** penanda galat auth ada di event `teks` (asisten sintetis), bukan di event `error`; event `hasil` ikut `is_error: true`, `terminal_reason: api_error`. Chat lain yang gagal karena token yang sama tidak ikut disegarkan otomatis (tiap chat punya kartunya sendiri).
+  **Keputusan baru:** K-54.
+  **Belum selesai / lanjut dari:** belum diuji dengan login sungguhan di jendela Fungu: exit code 0 dari `claude auth login` dianggap berhasil dan belum terbukti. Exe terpasang perlu `npm run pasang` agar kartunya muncul. Tab terminal "Login Claude" (pembuka sesi ini) mungkin masih menunggu kode: user menyelesaikannya atau Ctrl-C.
+  **Catatan untuk sesi berikutnya:** penanda galat auth ada di event `teks` (asisten sintetis), bukan di event `error`; event `hasil` ikut `is_error: true`, `terminal_reason: api_error`. Chat lain yang gagal karena token yang sama tidak ikut disegarkan otomatis (tiap chat punya kartunya sendiri).
 
 ## 2026-11-08 · S-2026-11-08-claude-kuncifolder
+
 **Task:** T-107 (done)
 **Yang dikerjakan:** folder kerja chat dikunci setelah chat berjalan; ganti folder dari panel chat dihapus.
+
 - `main/ipc/sesi.ts`: tiap `sesi:kirim` menyalin folder efektif (warisan grup) ke `node.folder_kerja` chat bila kosong (snapshot).
 - `main/ipc/node.ts`: `pastikanFolderBolehDiubah` menolak `folder_kerja` baru untuk chat yang punya sesi dan folder.
 - `renderer/chat/PanelChat.tsx` + `chat.css`: chip folder jadi teks, `pilihFolder` dan state `folder` dibuang. Hanya bagian folder yang disentuh; file ini punya perubahan sesi lain yang belum di-commit.
 - `renderer/kanvas/`: `Kartu.folderKunci` (`pohon.ts`, `aturan-tampil.ts`), `KartuNode.tsx` (chip bukan tombol), `MenuNode.tsx` + `Kanvas.tsx` (butir menu nonaktif "Terkunci"), `kanvas.css`.
 - Typecheck, lint, 691 test bersih (1 test baru di `folder-kartu.test.ts`).
-**Keputusan baru:** K-53.
-**Belum selesai / lanjut dari:** belum dilihat di jendela nyata; guard `node:ubah` belum punya test (handler terikat `ipcMain`). "Lanjutkan di folder lain" (fork chat) belum dibuat; jadikan task baru bila user mau. Exe terpasang perlu `npm run pasang`.
-**Catatan untuk sesi berikutnya:** chat lama baru ter-snapshot pada pesan berikutnya, jadi sebelum itu folder grup masih memengaruhinya. Mockup tidak dibuat karena ini penghapusan kontrol, bukan tampilan baru.
+  **Keputusan baru:** K-53.
+  **Belum selesai / lanjut dari:** belum dilihat di jendela nyata; guard `node:ubah` belum punya test (handler terikat `ipcMain`). "Lanjutkan di folder lain" (fork chat) belum dibuat; jadikan task baru bila user mau. Exe terpasang perlu `npm run pasang`.
+  **Catatan untuk sesi berikutnya:** chat lama baru ter-snapshot pada pesan berikutnya, jadi sebelum itu folder grup masih memengaruhinya. Mockup tidak dibuat karena ini penghapusan kontrol, bukan tampilan baru.
 
 ## 2026-11-08 · S-2026-11-08-zcode-lampiran-izin
+
 **Task:** T-103 (done), T-104 (done)
 **Yang dikerjakan:** dua permintaan user di panel chat.
+
 - **Lampiran (T-103).** Mockup `design/acuan/Fungu Lampiran dan Mode Izin.html`; user memilih simpan di folder data Fungu. Baru: `shared/lampiran.ts`, `main/agent/lampiran.ts`, `renderer/chat/lampiran-ui.ts`, `tests/shared/lampiran.test.ts`, `tests/agent/lampiran.test.ts`. Diubah: `ipc/sesi.ts` (kirim lampiran + sesi baru mewarisi mode izin), `agent/pengelola-sesi.ts` + `agent/claude/adapter.ts` (blok `image` di stdin, event `pesan_user` hanya berisi keterangan + thumbnail), `shared/tipe.ts`, `renderer/chat/PanelChat.tsx` (tempel Ctrl+V, tombol klip kertas, seret berkas, chip lampiran, antrean menyimpan lampiran), `komposer.ts`, `pesan.ts`, `Gelembung.tsx`, `chat.css`.
 - **Mode izin di node (T-104).** Skema v9 (`node.mode_izin`, `db/schema.sql`, `db/migrasi`, `VERSI_SKEMA` 9), `db/node-repo.ts`, kanal `node:mode-izin`/`node:mode-izin-simpan`, preload, `ipc/node.ts`, `ipc/sesi.ts`, chip panel chat.
 - 685 test lulus + 5 dilewati (sebelum sesi ini 666 lulus). Typecheck, lint, prettier, build bersih. Uji CLI asli: `claude -p --input-format stream-json` menerima blok `image` (jawaban "ok", biaya $0,0066). Uji asap Electron dengan `--user-data-dir` sementara: DB v9 terbentuk, log tanpa galat.
-**Keputusan baru:** K-51 (lampiran), K-52 (mode izin di grup).
-**Terpasang:** `npm run pasang` → `app/release/Fungu-Setup-0.1.0.exe`, dipasang diam-diam (`/S`) setelah Fungu yang berjalan ditutup (tidak ada chat `jalan`/`butuh_kamu` saat itu). DB user v8 → v9 sendiri saat aplikasi dibuka; log berisi `Fungu 0.1.0 mulai (terpasang)`.
-**Belum selesai / lanjut dari:** belum dicoba di jendela nyata untuk tempel/seret/unggah (hanya uji unit + CLI asli). Untuk provider non-Claude, gambar hanya disebut path-nya (belum dikirim sebagai `image_url`). Thumbnail lampiran tidak bisa diklik untuk pratinjau besar; berkas di balon juga belum bisa dibuka dari nama.
-**Catatan untuk sesi berikutnya:** lampiran ditulis ke `%APPDATA%/fungu/lampiran/<node_id>/` dengan awalan cap waktu; keterangan di event `pesan_user` memakai `lampiran: [{nama, mime, ukuran, jalur, gambar, thumb}]` dan `message.content` tetap teks asli ketikan user. Jangan kirim base64 penuh ke database. Sesi lain (`ikon-komposer`) sempat commit T-105 (chip tanpa emoji) saat sesi ini berjalan; komponen yang disentuh sesi ini sudah mengikuti K-50 (klip kertas memakai SVG).
+  **Keputusan baru:** K-51 (lampiran), K-52 (mode izin di grup).
+  **Terpasang:** `npm run pasang` → `app/release/Fungu-Setup-0.1.0.exe`, dipasang diam-diam (`/S`) setelah Fungu yang berjalan ditutup (tidak ada chat `jalan`/`butuh_kamu` saat itu). DB user v8 → v9 sendiri saat aplikasi dibuka; log berisi `Fungu 0.1.0 mulai (terpasang)`.
+  **Belum selesai / lanjut dari:** belum dicoba di jendela nyata untuk tempel/seret/unggah (hanya uji unit + CLI asli). Untuk provider non-Claude, gambar hanya disebut path-nya (belum dikirim sebagai `image_url`). Thumbnail lampiran tidak bisa diklik untuk pratinjau besar; berkas di balon juga belum bisa dibuka dari nama.
+  **Catatan untuk sesi berikutnya:** lampiran ditulis ke `%APPDATA%/fungu/lampiran/<node_id>/` dengan awalan cap waktu; keterangan di event `pesan_user` memakai `lampiran: [{nama, mime, ukuran, jalur, gambar, thumb}]` dan `message.content` tetap teks asli ketikan user. Jangan kirim base64 penuh ke database. Sesi lain (`ikon-komposer`) sempat commit T-105 (chip tanpa emoji) saat sesi ini berjalan; komponen yang disentuh sesi ini sudah mengikuti K-50 (klip kertas memakai SVG).
 
 ## 2026-11-08 · S-2026-11-08-zcode-ikon-komposer
+
 **Task:** T-105 (done)
 **Yang dikerjakan:** user menilai chip komposer "terlalu banyak ikon". Audit `claude-design` menunjukkan masalahnya bukan jumlah, tapi tiga bahasa ikon bercampur (emoji berwarna, glyph teks, SVG asli). Sesuai pilihan user ("buang semua ikon chip"): `PilihChip.tsx` kehilangan prop `ikon`; `PanelChat.tsx` tidak lagi memasang `🤖` / `🧠` / ikon mode izin, dan membuang `💬` (kepala panel), `📁` (chip folder), `⚠️` (galat kirim); `mode-izin.ts` tidak lagi menyimpan `ikon`; `tests/chat/mode-izin.test.ts` disesuaikan. Mockup `design/acuan/Fungu Komposer Antrean.html` diperbarui lebih dulu, diperiksa lewat Chrome headless (terang, konsol bersih).
 **Keputusan baru:** K-50
@@ -277,6 +323,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-08 · S-2026-11-07-claude-kamerapanel
+
 **Task:** T-100 (done)
 **Yang dikerjakan:** kamera kanvas ikut bergeser saat panel chat dibuka, ditutup, atau ditarik lebarnya. `kanvas/gestur.ts` (`sesuaikanUkuran`, murni), `kanvas/Kanvas.tsx` (`ResizeObserver` pada `elLayar`), test di `tests/kanvas/gestur.test.ts`.
 **Keputusan baru:** –
@@ -286,6 +333,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-08 · S-2026-11-08-claude-izinpilihan-menu
+
 **Task:** lanjutan T-102 (selesai)
 **Yang dikerjakan:** daftar mode izin disamakan dengan menu Claude (Auto, Manual, Accept edits, Plan, Bypass); izin-claude.ts, adapter.ts, mode-izin.ts, tes.
 **Keputusan baru:** K-49 diperbarui (mode Bypass kini ada).
@@ -293,6 +341,7 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** mode Auto bergantung pada ketersediaan di CLI user; Bypass tanpa tanya sama sekali.
 
 ## 2026-11-07 · S-2026-11-07-claude-izinpilihan
+
 **Task:** T-101 (done), T-102 (done)
 **Yang dikerjakan:** laporan "agent mengedit padahal kartu izin belum diklik" (chat #3) ternyata salah baca tampilan, bukan alat yang lolos. Bukti: disk tidak berubah saat kartu terbuka; CLI asli memproses Write/Edit paralel satu per satu dan hanya bertanya untuk yang terdepan. Aturan allow user (~/.claude/settings.json) tidak ada hubungannya. Perbaikan: item diff di `renderer/chat/pesan.ts` punya `keadaan`, `Gelembung.tsx` + `chat.css` menampilkannya redup dengan label "belum diterapkan" sampai `tool_result` datang. Tes baru di `tests/chat/pesan.test.ts` dan uji CLI asli di `tests/agent/claude/izin-asli.test.ts`.
 **T-102 (pilihan izin, opsi A):** baru `renderer/chat/mode-izin.ts`, `tests/chat/mode-izin.test.ts`. Diubah: `claude/izin-claude.ts` (`pilihanDariSaran`, `barisJawabIzin` + `updatedPermissions`, `barisGantiMode`, `modeCliAwal`), `claude/adapter.ts` (`mintaIzinPilihan`, `aturModeIzin`), `izin/index.ts` (`pilihan`, `terus`), `pengelola-sesi.ts` (mode awal, `ubahModeIzin`), `ipc/sesi.ts` + `ipc/izin.ts` + preload, `chat/pesan.ts`, `Gelembung.tsx`, `PanelChat.tsx` (chip mode), `chat.css`.
@@ -303,6 +352,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-07 · S-2026-11-07-claude-pasangcoba
+
 **Task:** T-097, T-099 (uji nyata + dua perbaikan kecil; keduanya tetap done)
 **Yang dikerjakan:** `npm run pasang` (installer `app/release/Fungu-Setup-0.1.0.exe`) lalu dipasang diam-diam (`/S`) ke `%LOCALAPPDATA%\Programs\fungu` setelah Fungu yang berjalan ditutup (tak ada chat yang sedang jalan). Diuji dengan instance terpisah (`--user-data-dir` sementara + `--remote-debugging-port`, skrip CDP di scratchpad): chat dibuat lewat API, kartu dan tombol diklik lewat DOM, layar ditangkap. Hasil: kartu izin Write muncul (status `butuh_kamu`, chip `#id` tampil), Boleh → `halo.txt` berisi `halo`, Jangan dulu → `tidak.txt` tidak dibuat; log berisi `Fungu 0.1.0 mulai (terpasang)`. Diubah: `main/log/pasang.ts` (`gagalMuatPerluDicatat`: ERR_ABORTED -3 bukan galat), `renderer/chat/chat.css` (path panjang di kartu izin turun baris), `tests/log/log.test.ts`.
 **Keputusan baru:** –
@@ -312,6 +362,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-07 · S-2026-11-07-claude-izinclaude
+
 **Task:** T-099 (done)
 **Yang dikerjakan:** jembatan izin untuk chat Claude (penyebab chat #3 tak bisa menulis kode). Baru: `main/agent/claude/izin-claude.ts`, `tests/agent/claude/izin.test.ts` (17 test), `tests/agent/claude/izin-asli.test.ts` (uji CLI asli, hanya jalan dengan `FUNGU_UJI_CLI_ASLI=1`). Diubah: `claude/adapter.ts` (`--permission-prompt-tool stdio`, `tanganiKontrol`, `tanyaIzinUser`, batalkan saat keluar/dihentikan), `izin/index.ts` (`id` opsional, `batalkanIzinPermintaan`), `docs/ARSITEKTUR.md`.
 **Keputusan baru:** K-48.
@@ -321,6 +372,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-07 · S-2026-11-07-claude-namachat
+
 **Task:** T-098 (done)
 **Yang dikerjakan:** alur chat baru tanpa isian nama (opsi A dari mockup `design/acuan/Fungu Nama Chat Baru 3 Opsi.html`). Baru: `renderer/kanvas/judul-masuk.ts` (`judulBaruDatang`, `useJudulMasuk`), `tests/kanvas/judul-masuk.test.ts`. Diubah: `kanvas/Kanvas.tsx` (chat baru → fokus kotak pesan, kabar judul + "Ganti nama", klik 2× nama chat), `KartuNode.tsx` + `kanvas.css` (nama bawaan redup, animasi judul), `ToastUrungkan.tsx` (tombol aksi), `chat/PanelChat.tsx` + `chat.css` (`fokusAwal`, `onGantiNama`, nama redup), `shared/konstanta.ts` + `main/agent/claude/judul.ts` (nama bawaan dipakai bersama).
 **Keputusan baru:** K-47.
@@ -330,6 +382,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-07 · S-2026-11-07-claude-logproses
+
 **Task:** T-097 (done)
 **Yang dikerjakan:** log diagnostik proses utama ke berkas. Baru: `main/log/` (`redaksi.ts`, `format.ts`, `log.ts`, `pasang.ts`), `tests/log/` (15 test). Diubah: `main/index.ts` (`mulaiLog` + `pasangLogProses` paling awal, `pasangLogJendela` per jendela), `app/README.md` (folder `log/` terdaftar), `scripts/bedah-chat.js` (`--log [N]`, entri log chat di laporan), `scripts/README.md`, `AGENTS.md`.
 **Keputusan baru:** –
@@ -339,6 +392,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-07 · S-2026-11-07-claude-idchat
+
 **Task:** T-096 (done)
 **Yang dikerjakan:** UI untuk menyalin ID chat agar bisa ditempel ke agent (pasangan `scripts/bedah-chat.js`, T-095). Mockup `design/acuan/Fungu ID Chat.html` disetujui user. Baru: `renderer/chat/id-chat.ts` (teks murni), `chat/salin.ts` (`salinTeks` dipindah dari `Markdown.tsx`), `chat/ChipIdChat.tsx`, `tests/chat/id-chat.test.ts`. Diubah: `kanvas/MenuNode.tsx` (aksi `salin-id`, `salin-agent` hanya untuk chat), `kanvas/Kanvas.tsx` (`salinIdChat` + toast), `chat/PanelChat.tsx` (chip), `chat/chat.css`, `chat/Markdown.tsx`.
 **Keputusan baru:** –
@@ -348,6 +402,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-07 · S-2026-11-07-claude-bedahchat
+
 **Task:** T-095 (done); T-096, T-097 ditambah (todo)
 **Yang dikerjakan:** mekanisme agar agent bisa memeriksa chat Fungu user secara internal. Baru: `scripts/bedah-chat.js` (salin DB + wal/shm ke folder sementara, baca read-only, cetak info chat, event `error`, dan N event terakhir diringkas). Diubah: `scripts/README.md`, `AGENTS.md` (aturan "Debug chat di Fungu"), `docs/TASKS.md`.
 **Keputusan baru:** –
@@ -357,6 +412,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-judulchat
+
 **Task:** T-094 (done)
 **Yang dikerjakan:** judul chat otomatis. Baru: `main/agent/claude/judul.ts` (prompt, pembersih, panggilan CLI), `main/agent/judul-otomatis.ts` (pendengar event `hasil`). Diubah: `main/index.ts` (pasang + siaran), `shared/ipc.ts` + `preload/index.ts` (`node:berubah`, `node.dengarkanBerubah`), `renderer/kanvas/Kanvas.tsx` (perbarui nama). Test `tests/agent/judul.test.ts` (613 total).
 **Keputusan baru:** K-46.
@@ -366,6 +422,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-temasistem
+
 **Task:** T-093 (done)
 **Yang dikerjakan:** tema mengikuti sistem. `tema/tema.ts` (`temaSistem`), `tema/pasang-tema.ts` (`bacaTema`, `ikutiTemaSistem`), `main.tsx`, `BarAtas.tsx` (tombol tema dihapus), `main/index.ts` + `shared/konstanta.ts` (`WARNA_LATAR_GELAP`), test `tema.test.ts`. Lima mockup T-090/T-092 diubah ikut sistem; aturan ditambah di `AGENTS.md`.
 **Keputusan baru:** K-45.
@@ -375,6 +432,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-ukurannode
+
 **Task:** T-092 (done)
 **Yang dikerjakan:** ukuran kartu diatur dengan mouse. Mockup `design/acuan/Fungu Ukuran Node.html`. DB: `schema.sql` + migrasi v8 (`node.lebar/tinggi`), `node-repo.ts`, `ipc/node.ts` (validasi), `shared/tipe.ts`, `shared/konstanta.ts`. Renderer: `kanvas/ukuran-node.ts` (murni), `ukur-teks.ts` (ukur teks nyata + `hitungBaris`), `tata-letak.ts` (lebar 300, `tinggiIsi`, `ruangJudul`), `KartuNode.tsx` (8 pegangan, `min-height`), `Kanvas.tsx` (tarik, simpan, reset), `kanvas.css` (nama turun baris, pegangan, `margin-top:auto` baris bawah). Test: `ukuran-node.test.ts`, repo, tata letak disesuaikan (601).
 **Keputusan baru:** K-44.
@@ -384,6 +442,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-flowchat
+
 **Task:** T-090 (done)
 **Yang dikerjakan:** alur bikin node/chat diringkas. Mockup: `design/acuan/Fungu Alur Bikin Node.html`, `Fungu Ikon Hover 3 Opsi.html` + `v2`, `Fungu Teks Panjang.html`. Kode: `kanvas/KartuNode.tsx` (baris bawah chip + ikon aksi, tooltip), `ikon-kartu.tsx`, `KotakPilih.tsx` (baru), `Kanvas.tsx` (klik 2× kartu grup = chat, popup node baru, multi-select, aksi massal), `DialogKelola.tsx` (`DialogFolderBaru`, pindah/hapus banyak), `MenuNode.tsx` (buang "Jadikan chat"), `kelola-node.ts` (`potongTengah`, `daftarTujuan` banyak, `hitungIsiChat`), `tata-letak.ts` (semua kartu punya baris bawah, lebar min 300), `kanvas.css`, `main/ipc/node.ts` (tolak chat tanpa induk). Test lama disesuaikan, 592 lulus.
 **Keputusan baru:** K-43.
@@ -393,6 +452,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-sumberinduk
+
 **Task:** T-091 (done)
 **Yang dikerjakan:** pilihan provider/model/effort terakhir disimpan di grup induk. Skema v7 (`node.sumber_*`, `schema.sql`, `migrasi/index.ts`), `node-repo.ts` (`ambilSumberTerakhir`, `simpanSumberTerakhir`), kanal `node:sumber-terakhir` (`shared/ipc.ts`, preload, `ipc/node.ts`), `ipc/sesi.ts` mencatat saat kirim, `komposer.ts` `sumberAwal(…, induk)`, `PanelChat.tsx` memuatnya. Test di `node-repo.test.ts`, `komposer.test.ts`, `migrasi.test.ts`.
 **Keputusan baru:** –
@@ -402,6 +462,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-menukanvas
+
 **Task:** T-089 (done)
 **Yang dikerjakan:** menu kanvas dirapikan. Mockup `design/acuan/Fungu Menu Kanvas.html` (disetujui). Baru: `kanvas/BarAtas.tsx`, `bar-atas.css`, `ikon.tsx`, `saringan.ts` (+ `jumlahAktif`, test `app/tests/kanvas/saringan.test.ts`). Diubah: `Kanvas.tsx` (pasang `BarAtas`, daftar `closest` jadi `.kan-ctl`), `ChipKuota.tsx` (ikon + persen + batang mini), `kanvas.css` (buang crumbs/chip/alat lama, legenda tanpa kotak). Dihapus: `SaringanKanvas.tsx`, `tema/TombolTema.tsx`.
 **Keputusan baru:** K-42.
@@ -411,6 +472,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-mermaid
+
 **Task:** T-083 (done)
 **Yang dikerjakan:** diagram Mermaid di jawaban AI. `app/src/renderer/chat/DiagramMermaid.tsx`, `diagram-mermaid.ts`, `Markdown.tsx` (`PreAtauDiagram`, `KonteksHidup`), `chat.css`, test `app/tests/chat/diagram-mermaid.test.ts`, dependensi `mermaid@11`, mockup `design/acuan/Fungu Format Jawaban.html`.
 **Keputusan baru:** K-41 (CSP tidak perlu dilonggarkan).
@@ -420,6 +482,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-antrean
+
 **Task:** T-088 (done; sempat bernomor T-086, bentrok dengan sesi aksigambar)
 
 **Yang dikerjakan:** komposer panel chat. Mockup `design/acuan/Fungu Komposer Antrean.html` (disetujui). `PanelChat.tsx`: tombol bulat Kirim/Hentikan + chip di dalam satu bingkai kotak, daftar antrean di atas kotak (ubah/batal/sisipkan), hint tombol; `komposer.ts`: `aksiEnter`, `bisaSisip`, `tambahAntre/ubahAntre/buangAntre`, `saatnyaKirimAntre`; `chat.css` hanya blok komposer. Diuji CLI Claude asli lebih dulu (lihat K-40), lalu app Electron nyata lewat CDP: antre 2 pesan terkirim berurutan, Ctrl+Enter menulis ke proses hidup.
@@ -431,6 +494,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-aksigambar
+
 **Task:** T-086 (done), T-087 (done)
 
 **Yang dikerjakan:** ikon Unduh + Explorer di pojok gambar (`chat/AksiGambar.tsx`, `Markdown.tsx`, `chat.css`). Mockup 4 opsi gambar scratchpad: `design/acuan/Fungu Gambar Aksi dan Scratchpad.html`; user memilih C → kartu Izinkan (T-087, K-39): `main/ipc/izin-luar.ts`, kanal `berkas:izinkan`, `GaleriLuar`/`KartuGambarLuar` di `Markdown.tsx`.
@@ -442,6 +506,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-zcode-mdgambar (tampilan)
+
 **Task:** T-085 (done)
 
 **Yang dikerjakan:** permintaan "perbaiki tampilannya" (semua bagian gambar, validasi terang & gelap). Tangkapan app nyata di dua tema menunjukkan tombol pratinjau dan tombol ▾ chip berlatar putih di tema gelap: `<button>` tanpa reset (mockup punya reset global, app tidak). Perbaikan di `chat.css`: reset tombol, varian `.utama`, `.chat-md-grup`; kepala pratinjau disusun ulang di `Markdown.tsx`; keterangan gambar dipusatkan; label galeri sans; ubin 88px; area gambar hasil tool; keterangan hasil tool = ringkasan tool (`Gelembung.tsx` → `GambarHasilAlat keterangan`). Mockup disinkronkan.
@@ -453,6 +518,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-claude-modelcli
+
 **Task:** T-085 (done)
 
 **Yang dikerjakan:** (1) Haiku tidak menampilkan pilihan effort karena aturan lama di `komposer.ts`; Haiku 5.5 ternyata mendukungnya, aturan dihapus. (2) Dropdown model hanya alias tanpa versi. Sekarang daftar diambil dari CLI: `app/src/main/agent/claude/daftar-model.ts` (permintaan `initialize`, cache), kanal `provider:model-claude` (`shared/ipc.ts`, `preload`, `main/ipc/provider.ts`), tipe `ModelClaude` (`shared/tipe.ts`), `komposer.ts` + `PanelChat.tsx` memakai daftar itu dengan alias lama sebagai cadangan. Tes: `tests/agent/claude/daftar-model.test.ts`, `tests/chat/komposer.test.ts`. Diuji dengan CLI asli: 12 model dalam ±1,5 dtk.
@@ -464,6 +530,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-zcode-mdgambar (lanjutan)
+
 **Task:** T-084 (done)
 
 **Yang dikerjakan:** temuan dari uji user: agent diminta menampilkan gambar, tapi hanya menulis path dan membaca gambar lewat tool Read, jadi tidak ada `![]()`. Dibandingkan dengan ZCode (`docs/ui/shared-image-preview-dialog.md`, `assistant-preview-cards.md`), lalu dikerjakan **C** (gambar hasil tool jadi thumbnail di kartu tool: `pesan.ts` `gambarDariHasilAlat`, `Markdown.tsx` `GambarHasilAlat`, `Gelembung.tsx`) dan **A** (path gambar dalam folder kerja jadi thumbnail: `galeri-gambar.ts` `gambarDariJalurDalamBlok`, `Markdown.tsx` `GaleriJalur`). 566 test; uji Electron nyata lulus.
@@ -475,9 +542,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-06 · S-2026-11-06-zcode-mdgambar
+
 **Task:** T-081 (done)
 
 **Yang dikerjakan:**
+
 - **Murni:** `shared/gambar.ts` (data URL, ekstensi/MIME, nama berkas, batas 32 MB), `main/ipc/gambar-aturan.ts` (`siapkanGambar`, memakai `selesaikanBerkas` dari T-082), `renderer/chat/galeri-gambar.ts` (klasifikasi sumber, perapatan gambar berurutan, zoom, nomor galeri).
 - **Kanal `berkas:unduh-gambar`** (`shared/ipc.ts` → `preload` → `main/ipc/berkas.ts`): dialog simpan, hasil `batal`/`tersimpan`/`gagal`.
 - **UI** di `Markdown.tsx` + `chat.css`: `GaleriGambar`, `GambarSatu`, `PratinjauGambar` (zoom, geser, ‹ ›, Unduh, Esc). Mockup `design/acuan/Fungu Format Jawaban.html` diperbarui.
@@ -490,9 +559,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-05 · S-2026-11-05-zcode-mdberkas
+
 **Task:** T-082 (done)
 
 **Yang dikerjakan:**
+
 - **Kanal baru `berkas:buka`** (`shared/ipc.ts` → `preload` → `main/ipc/berkas.ts`). Payload: `node_id`, `path`, `baris?`, `mode` (`editor` | `explorer`), `editor?` (perintah pilihan user). Balasan `{ cara: 'editor' | 'explorer' | 'sistem', path }`.
 - **`shared/berkas.ts` (murni, dipakai renderer dan main).** `bacaTautanBerkas` mengenali path di `href`: absolut Windows (`C:\…`, `C:/…`), posix (`/…`), atau relatif yang jelas berisi folder (`src/main/index.ts`), boleh berakhiran `:12`, `:12:5`, atau `#L12`; membuka `%20` dan membuang kurung autolink. Ditolak: URL berskema (`http:`, `mailto:`, `fungu:`), jangkar `#…`, nama berkas tanpa folder (`README.md`), path berakhir pemisah, dan karakter `<>"|?*`. Mode `ketat` (untuk kode sebaris) masih minta nama berkasnya ada titik atau nomor baris. `diDalamFolder` membandingkan pemisah yang diseragamkan + drive huruf kecil, tidak peka huruf besar/kecil untuk path Windows, dan tidak tertipu folder tetangga (`/a/proyek-lain` vs `/a/proyek`). `gabungJalur` menyelesaikan `..` tanpa menelan akar.
 - **Validasi di main** (`main/ipc/berkas-aturan.ts`, murni + `selesaikanBerkas`): folder kerja dari view `node_folder` wajib ada dan lolos `validasiFolderKerja` (K-20); path relatif diselesaikan terhadap folder itu, path absolut diterima hanya bila masih di dalamnya; berkas harus ada dan `isFile()`; `realpath` keduanya dicek ulang supaya symlink tidak melarikan diri. Pesan galat menyebut path asli seperti yang ditulis agent (`BerkasError` dengan kode `folder`/`di_luar`/`tidak_ada`/`bukan_berkas`/`jalur`/`gagal`).
@@ -508,9 +579,11 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** (1) `spawn` tanpa shell memang tidak bisa menjalankan `.cmd/.bat` — jangan "diperbaiki" dengan `shell: true`. Kalau suatu editor punya shim dengan nama berbeda dari `.exe`-nya (bukan pola `bin\x.cmd` → `x.exe`), tambahkan ke `exeDariShim`, jangan longgarkan aturannya. (2) Chip hanya muncul untuk path berisi folder; `README.md` sendirian sengaja tidak dijadikan chip. (3) Mockup `design/acuan/Fungu Format Jawaban.html` **tidak** diperbarui (deviasi disetujui di instruksi task: tampilannya cuma chip kecil di dalam teks); kalau nanti chip dirombak, buat mockup dulu.
 
 ## 2026-11-05 · S-2026-11-05-zcode-mdtabel
+
 **Task:** T-080 (done)
 
 **Yang dikerjakan:**
+
 - **Toolbar di kepala tabel** (`chat/Markdown.tsx` → `Tabel`), mengikuti pola `BlokKode`: label `Tabel · N kolom · M baris`, tombol **Salin**, **Unduh CSV**, dan **⤢** pratinjau. Tombol kecilnya dipakai bersama: `.chat-md-blok-tombol` diganti nama jadi **`.chat-md-tombol`** (dipakai juga oleh kepala blok kode), dan komponen `TombolSalin` + `salinTeks` diangkat supaya satu pola "Tersalin" untuk keduanya.
 - **`chat/tabel-rapi.ts` (baru, murni, 14 test).** `bacaTabel(node)` membaca simpul `hast` yang **sudah diberikan `react-markdown`** lewat prop `node` pada komponen `table` — jadi tidak ada parse ulang teks markdown. Baris diambil dari `thead`/`tbody`, tiap sel dari `th`/`td`, teks di dalam `code`/`strong`/`a` ikut, `<br>` jadi spasi, spasi berlebih dirapatkan, baris yang selnya kurang digenapkan. `markdownDariTabel` menulis GFM utuh (kepala + pemisah `| --- |` + semua baris, pipa di dalam sel di-escape `\|`), `csvDariTabel` membungkus **semua** sel dengan kutip ganda, `"` → `""`, akhir baris CRLF + satu CRLF penutup, dan `namaBerkasCsv(saat)` memberi nama `fungu-tabel-YYYYMMDD-HHMM.csv`.
 - **Unduh CSV** lewat Blob + anchor `download` di renderer, tanpa kanal main baru; kegagalan dibungkus `try` supaya tidak melempar ke UI.
@@ -526,10 +599,12 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** uji asap memakai aplikasi hasil build yang dijalankan dengan `--user-data-dir` sementara + jendela disembunyikan (pola lama, skripnya sementara dan tidak masuk repo). Jebakan yang ketemu: (1) di jendela tersembunyi **transisi CSS tidak pernah jalan**, jadi lebar panel tetap 0 dan ukuran ikut 0 — matikan transisi (`transition: none`) saat mengukur; (2) `fetch()` ke URL `blob:` diblokir CSP `connect-src`, jadi isi CSV diperiksa dari objek `Blob` yang ditangkap, bukan lewat fetch; (3) `window.dispatchEvent(new KeyboardEvent('keydown'))` membuat `e.target = window` dan meledak di `e.target.closest(...)` milik kanvas — pakai `document.body`. Kalau nanti ingin uji visual sungguhan, satu-satunya jalan adalah jendela dengan `webPreferences.offscreen` atau jendela yang ditampilkan sesaat.
 
 ## 2026-11-05 · S-2026-11-05-zcode-mdrapi
+
 **Task:** T-079 (done)
 
 **Yang dikerjakan:**
-- **`chat/markdown-rapi.ts` → `rapikanSetengahJadi(teks)`** (murni, idempoten): perapian markdown yang belum selesai saat jawaban mengalir. Menutup pagar blok kode (`` ``` `` / `~~~`) yang belum ditutup, menggenapkan `**` dan `~~` yang jumlahnya ganjil (termasuk yang baru setengah diketik, `**tebal*` → `**tebal**`), melengkapi tabel GFM yang belum punya baris pemisah `| --- |`, dan menggenapkan jumlah sel baris terakhir tabel yang masih setengah. Satu lintasan baris (tanpa pola bersarang, aman dipanggil tiap render), jalur cepat kalau teks tidak punya penanda apa pun, dan tidak pernah menyentuh isi blok kode maupun rumus blok `$$…$$`.
+
+- **`chat/markdown-rapi.ts` → `rapikanSetengahJadi(teks)`** (murni, idempoten): perapian markdown yang belum selesai saat jawaban mengalir. Menutup pagar blok kode (` ``` ` / `~~~`) yang belum ditutup, menggenapkan `**` dan `~~` yang jumlahnya ganjil (termasuk yang baru setengah diketik, `**tebal*` → `**tebal**`), melengkapi tabel GFM yang belum punya baris pemisah `| --- |`, dan menggenapkan jumlah sel baris terakhir tabel yang masih setengah. Satu lintasan baris (tanpa pola bersarang, aman dipanggil tiap render), jalur cepat kalau teks tidak punya penanda apa pun, dan tidak pernah menyentuh isi blok kode maupun rumus blok `$$…$$`.
 - Penutup penekanan ditempel di **baris teks terakhir di luar kode dan rumus**, bukan di ujung teks — kalau ditempel di ujung, `**` bisa masuk ke dalam blok kode atau menempel di pembatas `$$` dan merusaknya.
 - **`Markdown.tsx`**: `IsiMarkdown` dapat prop `hidup` (default `false`); perapian hanya jalan saat `hidup`, setelah `rapikanMathBlok`. **`Gelembung.tsx`**: balon `teks` mengirim `hidup={item.id === ID_HIDUP}` — pesan yang sudah utuh tetap lewat jalur lama, jadi riwayat tidak berubah saat digambar ulang.
 - Penekanan tunggal `*` dan `_` sengaja dilewati (bentrok dengan butir daftar dan `snake_case`).
@@ -542,9 +617,11 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** perapian hanya untuk balon `ID_HIDUP`; kalau nanti ada keadaan "balon lama yang masih tumbuh" (mis. riwayat yang dimuat ulang saat agent masih jalan), penanda `hidup` perlu diturunkan dari sesuatu selain id. Kalau tanda mentah masih muncul, tersangka pertama adalah kasus yang sengaja dilewati: `*miring*` tunggal dan `_miring_`. Urutan lanjutan berikutnya tetap: T-080 (toolbar tabel), T-082 (tautan berkas), T-081 (galeri gambar), T-083 (Mermaid — uji CSP dulu).
 
 ## 2026-11-05 · S-2026-11-05-zcode-markdown
+
 **Task:** T-077 (done), T-078 (done)
 
 **Yang dikerjakan:**
+
 - **T-077 — balon jawaban AI dirender sebagai Markdown.** `chat/Markdown.tsx` (baru): `IsiMarkdown` membungkus `react-markdown` + `remark-gfm`. `Gelembung.tsx` memakai komponen itu untuk `jenis: 'teks'`; balon user, kartu tool, cara mikir, diff, dan izin tidak berubah. HTML mentah tidak dirender (tanpa `rehype-raw`), tautan diberi `target="_blank"` supaya dibuka browser lewat `setWindowOpenHandler` di main. Tabel dibungkus `div.chat-md-tabel` agar bisa digeser ke samping. Gaya di `chat.css` (`.chat-md …`), token `--kode` ditambahkan ke tema terang; `.chat-bot` dari `white-space: pre-wrap` jadi normal.
 - **T-078 — bandingkan dengan ZCode** (`github.com/zai-org/ZCode`): ZCode memakai Streamdown 2.5 + `@streamdown/{code,math,mermaid,cjk}`, komponen sendiri untuk tabel/kutipan/daftar/gambar, ± 20 format. Celah Fungu: sorot kode, rumus, Mermaid, sitasi berkas, galeri gambar, toolbar tabel/kode, perapian streaming. Dikerjakan yang risikonya kecil lebih dulu (K-33).
 - **T-078 — sorot kode**: `rehype-highlight` + warna token sendiri di `chat.css` (memakai token tema, ikut terang/gelap). Kepala blok kode: label bahasa, tombol bungkus baris, tombol **Salin** (clipboard + cadangan `execCommand` karena halaman `file://`).
@@ -558,9 +635,11 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** bundle renderer 1,32 → 2,17 MB (KaTeX font + highlight.js). Urutan lanjutan yang disarankan: (1) perapian markdown saat streaming (tutup pagar/penekanan yang belum selesai) — murni, bisa ditest; (2) toolbar tabel (salin Markdown/CSV) + pratinjau; (3) galeri + pratinjau gambar; (4) Mermaid — **uji CSP dulu**, `script-src 'self'` tanpa `unsafe-eval` bisa menolak; (5) tautan ke berkas workspace (`path:baris`) supaya bisa dibuka di editor. `react-markdown` mem-parse ulang seluruh balon tiap render; kalau streaming terasa berat, bungkus `IsiMarkdown` dengan `memo` atau tunda parse sampai pesan selesai. Dependensi baru ada di `app/package.json` + `package-lock.json` — sesi lain yang menjalankan `npm install` perlu ikut. Sesi paralel T-075/T-076 sempat meng-commit baris klaim T-077 di `docs/TASKS.md` (satu working tree); baris itu tetap dipakai, hanya statusnya yang diubah.
 
 ## 2026-11-05 · S-2026-11-05-zcode-customcli
+
 **Task:** T-075 (done), T-076 (done), T-064 (batal)
 
 **Yang dikerjakan:**
+
 - **Jenis provider baru `cli_claude_custom`**: `shared/tipe.ts`, CHECK di `schema.sql`, dan **migrasi v6**. CHECK tidak bisa diubah di SQLite, jadi v6 membangun ulang tabel `provider`. Migrasi itu wajib jalan dengan `PRAGMA foreign_keys = OFF` (kalau menyala, `DROP TABLE provider` menghapus `provider_model` lewat CASCADE) — `Migrasi` sekarang punya penanda `tanpaFk` dan `koneksi.ts` mematikannya di luar transaksi. `VERSI_SKEMA` = 6.
 - **`agent/claude/env-custom.ts`** (murni, 4 test): `baseUrlCli()` membuang `/` ujung dan `/v1`; `envProviderCustom()` membuang semua `ANTHROPIC_*`/`CLAUDE_CODE_*`/`CLAUDE_*` warisan terminal (kredensial langganan tidak boleh ikut ke gateway, K-03) lalu memasang base URL, kunci, `ANTHROPIC_MODEL`, keempat `ANTHROPIC_DEFAULT_*_MODEL`, `ANTHROPIC_SMALL_FAST_MODEL`, `CLAUDE_CODE_MAX_CONTEXT_TOKENS` (dari kolom konteks model), dan `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`.
 - **`AdapterClaude`** menerima `env` (diteruskan ke `spawn`) dan `sumber` (dicatat di `pemakaian`; `cli_claude` tetap default). Jalur langganan tidak berubah: tanpa `env`, env Fungu diwarisi apa adanya.
@@ -578,9 +657,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-05 · S-2026-11-05-zcode-flownode
+
 **Task:** T-073 (done)
 
 **Yang dikerjakan:**
+
 - **Klik 2× di latar kanvas = node baru tepat di kursor.** `kanvas/titik-node.ts` (murni, 5 test): `titikDunia` (layar → dunia) dan `offsetKeTitik` (offset supaya pusat kotak di titik itu). `Kanvas.tsx`: `saatKlikDua` membuat node `grup` "Node baru" (di dalam grup jadi isi grup itu, di "Semua" jadi akar), langsung mode isi nama; `posisiBaru` menaruh kartu di titik klik sejak frame pertama, lalu `geser_x/y` disimpan; kamera sengaja tidak pas-layar ulang sekali (`lewatiPas`) supaya titik klik tidak bergeser.
 - **Node kosong bisa jadi chat, sekali jalan.** `kelola-node.ts`: `bisaJadiChat` + `NAMA_NODE_BARU`. Kartu grup kosong menampilkan `💬 Jadikan chat` (menggantikan `＋ 💬 Chat`), menu ⋯ menambah butir yang sama dengan catatan "sekali jalan". Kanal baru `node:jadikan-chat` (shared/preload/ipc) → `node-repo.jadikanChat` (tolak grup berisi, termasuk isi terarsip; panggilan ulang aman). Tanpa dialog, sesuai pilihan user; panel chat langsung terbuka. Tidak ada jalan balik chat → grup.
 - Grup berisi tidak punya pilihan chat sama sekali (tombol maupun menu). Klik 2× pada tombol alat/menu tidak lagi memicu "masuk grup".
@@ -595,9 +676,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-05 · S-2026-11-05-claude-komposer
+
 **Task:** T-074 (done)
 
 **Yang dikerjakan:**
+
 - **Lebar panel chat:** hover tepi kiri panel → kursor `col-resize`, tarik untuk mengubah lebar (320 px … 70% jendela, maks 900). `chat/lebar-panel.ts` (murni) + pegangan `chat-pegangan` di `PanelChat.tsx`; lebar dipasang sebagai `--lebar-panel` di `.kan-panel` dan diingat di `localStorage`. Aturan lebar 440 px milik `kanvas.css` ditimpa dari `chat.css` (`.kan-tata > .kan-panel.buka`) supaya **tidak menyentuh `app/src/renderer/kanvas/`** — sesi T-073 sedang memakai folder itu.
 - **Dropdown sumber AI:** `chat/PilihChip.tsx` (chip + daftar sendiri, buka ke atas, rapat ke kanan bila mepet tepi). Menggantikan `<select>` provider/model/effort yang daftarnya tidak ikut tema.
 - **Nama tegas:** "Model bawaan"/"Effort bawaan" dihapus. Claude tanpa pilihan → `sonnet` + `high` (dikirim eksplisit; sudah diuji `claude -p --model sonnet --effort high` → jalan). Gateway → `high` bila modelnya punya level itu. `labelModel` menampilkan nama penuh tercatat sebagai "Sonnet 5.5".
@@ -612,9 +695,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-05 · S-2026-11-05-claude-modeleffort
+
 **Task:** T-072 (done)
 
 **Yang dikerjakan:**
+
 - Bug cwd: `ipc/sesi.ts` memanggil `pengelolaSesi.kirim` tanpa `folderKerja`, jadi `claude` jalan di folder instalasi. Sekarang `kirimDiFolderKerja` (folder chat/grup, divalidasi). Chat tanpa folder: agent CLI jalan di `userData/ngobrol`; `openai_compat` tetap tanpa folder (alat menolak).
 - Model & effort: skema v5 (`sesi.effort`), `susunArgumen` menambah `--model`/`--effort`, `openai_compat` mengirim `reasoning_effort`. Komposer (`chat/komposer.ts`, `PanelChat.tsx`) punya dropdown model dan effort. Adapter tidak menimpa `sesi.model` bila user sudah memilih model.
 - Ganti model/effort saat proses Claude masih hidup: proses dihentikan lalu pesan jalan lewat `--resume` (percakapan terjaga).
@@ -628,9 +713,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-05 · S-2026-11-05-claude-bugkanvas
+
 **Task:** T-071 (done)
 
 **Yang dikerjakan:**
+
 - `kanvas/Kanvas.tsx`: `setPointerCapture` pindah dari `saatTekan` ke `saatGerak` (setelah lewat ambang seret). Sebelumnya klik kartu dialihkan ke kanvas, jadi panel chat tak pernah terbuka.
 - `kanvas/kanvas.css`: `.kan-tools::after` jadi jembatan hover supaya `＋ Chat` / `＋ Grup` tidak hilang saat mouse menuju tombol.
 
@@ -641,9 +728,11 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jangan menangkap pointer saat menekan elemen yang masih butuh `click`.
 
 ## 2026-11-05 · S-2026-11-05-claude-ikon
+
 **Task:** T-070 (done)
 
 **Yang dikerjakan:**
+
 - Ikon: `design/ikon/fungu-ikon.svg` (jamur amber di latar gelap hangat, 3 bintik krem = node tree mini; 3 warna dari palet acuan). Terbaca sampai 16 px.
 - `scripts/bikin-ikon.js`: render SVG → `app/build/icon.ico` (16–256) + `icon.png` + pratinjau di `design/ikon/`.
 - `app/package.json`: devDependency `electron-builder`, skrip `npm run pasang`, blok `build` (NSIS satu-klik, per-user, tanpa admin).
@@ -658,9 +747,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-05 · S-2026-11-05-claude-todo3
+
 **Task:** T-052, T-051, T-069 (ketiganya done)
 
 **Yang dikerjakan:**
+
 - **Mockup:** `design/acuan/Fungu Biaya dan Folder.html` (biaya/kuota = Monitor, folder = Configure), disetujui user. T-052 memakai mockup Ctrl K di `Fungu Chat Menumpuk.html` (K-16).
 - **T-069** `pohon.ts` (`cariFolder`, `Kartu.folder`/`perluFolder`), `KartuNode.tsx` (`ChipFolder`), `MenuNode.tsx` ("Atur folder kerja…"), `DialogKelola.tsx` (`DialogFolder`), kanal `folder:ada` (`folderYangAda` di `agent/folder-kerja.ts`), `tata-letak.ts` (baris info +24 px, lebar min 270).
 - **T-051** skema **v4** (`pemakaian`, `schema.sql` + migrasi), `agent/pemakaian.ts` (pengurai murni), `db/pemakaian-repo.ts` (`catatPemakaian`, `ringkasPemakaian`, `kuotaTerakhir`), hook di 4 adapter, kanal `pemakaian:ringkas`, `kanvas/pemakaian.ts` (pemformat), `ChipKuota.tsx`, chip biaya/token di kartu, ringkasan di kepala `PanelChat`.
@@ -672,10 +763,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** `total_cost_usd` Claude kumulatif per proses, jadi jangan dijumlahkan langsung (K-27). Uji asap nyata (Electron + profil sementara + CDP, data diisi lewat API dan SQLite): kartu `$0,42`/`12,4rb token`, "tanpa biaya" untuk provider tanpa harga, chip folder hilang, chip kuota `86%` dengan rincian, Ctrl K menemukan kata di isi chat lalu Enter membuka panel yang benar, klik chip folder membuka dialog. Jebakan yang tertangkap lewat screenshot (tidak terlihat di tes teks): chip angka ikut menyusut jadi "$…" (sekarang `flex: none`), dan popover kuota tertimpa kartu karena `.kan-alat` tanpa `z-index`. Pemakaian sebelum v4 tidak ada di tabel baru. Belum dicoba: biaya dari model sungguhan lewat UI penuh (adapter dites dengan bentuk event nyata Claude, fixture opencode/commandcode), dan pencarian di database besar.
 
 ---
+
 ## 2026-11-04 · S-2026-11-04-zcode-provider
+
 **Task:** T-068, T-033, T-041 (ketiganya done)
 
 **Yang dikerjakan:**
+
 - **T-068** `sesi:kirim` + `sesi:hentikan` (`ipc/sesi.ts`): sesi dibuat otomatis pada pesan pertama, provider/model dipilih per chat, ganti provider mengosongkan `engine_session_id`. `main/agent/pengelola-tunggal.ts` = satu `PengelolaSesi` untuk seluruh aplikasi (kunci API dibaca dari `rahasia/` lewat `pasangPembacaKunci`, jadi `pengelola-sesi.ts` tetap bisa diimpor test tanpa Electron). Panel chat: kotak tulis hidup (Enter kirim, Shift+Enter baris baru), dropdown sumber AI + model, tombol **Hentikan**, chip folder kerja (`folder:pilih` → dialog Windows → `node:ubah`).
 - **T-033** `agent/izin/`: `mintaIzin` menyimpan event `izin` + status `butuh_kamu`; `jawabIzin` menyimpan `izin_jawab` lalu melanjutkan promise; `batalkanIzin` saat agent dihentikan. Kanal `izin:jawab`, kartu izin di panel chat (Boleh / Jangan dulu, lalu tanda jawabannya).
 - **T-041** `agent/openai/`: `parser.ts` (SSE + delta, murni), `alat.ts` (`baca_berkas`/`tulis_berkas`/`daftar_berkas`/`jalankan_perintah`, path dijaga di dalam folder kerja), `riwayat.ts` (percakapan disusun ulang dari tabel `event`, jadi konteks tidak hilang setelah aplikasi ditutup), `adapter.ts` (loop API → alat → API, maks 24 langkah, `AbortController`). Tulis & jalankan perintah selalu lewat izin; tanpa folder kerja, alat menolak dengan pesan jelas.
@@ -686,10 +780,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** uji asap nyata: Electron + **gateway palsu lokal** (`POST /chat/completions` SSE) → kirim dari UI, teks bertahap, tool `tulis_berkas`, kartu izin (`butuh_kamu`) → Boleh → berkas benar-benar tertulis, status akhir `nunggu`; chip folder tampil "Atur folder". Jebakan: menutup Electron dengan `kill` membuat `Local State` tidak ter-flush, sehingga kunci `safeStorage` yang ditulis di run itu **gagal didekripsi** di run berikutnya — tutup dengan `window.close()` saat uji. Dua giliran pertama uji asap sempat jalan di provider Claude bawaan karena `provider_id` tidak dikirim; `sesi:kirim` sekarang memakai provider tersambung pertama hanya bila user tidak memilih.
 
 ---
+
 ## 2026-11-04 · S-2026-11-04-zcode-m2 (lanjutan: T-040)
+
 **Task:** T-040 (done)
 
 **Yang dikerjakan:**
+
 - **Mockup & keputusan tampilan:** papan `design/acuan/Fungu Sumber AI 3 Opsi.html` (A daftar–detail, B folder, C kartu bertingkat). User memilih **A**.
 - **Skema v3** (`schema.sql` + migrasi `provider aktif + effort berupa daftar`): `provider.aktif`, dan `provider_model.effort` sekarang JSON daftar level (mis. `["low","med","high"]`, `["on","off"]`) — bukan satu nilai. Tabel `provider_model` ikut `VERSI_SKEMA = 3`.
 - **Main:** `db/model-repo.ts` (`uraiLevel`/`tulisLevel`, `gantiModel` transaksi), `db/provider-repo.ts` (`aktif`), `ipc/provider.ts` (validasi nama/base URL/token/level effort, `provider:daftar/buat/ubah/hapus`, kunci tidak pernah dikirim ke renderer), `rahasia/` (`safeStorage` → `rahasia.bin`), provider bawaan otomatis saat aplikasi baru.
@@ -703,9 +800,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-zcode-m2
+
 **Task:** T-062, T-065 (keduanya done)
 
 **Yang dikerjakan:**
+
 - **T-062** baris panel daftar chat membuka panel chat (`kan-baris-buka`, `judulBuka`, `bukaChat` + state `chatLuar` untuk chat arsip lewat `node:ambil`).
 - **T-065** `main/ipc/chat.ts` (kanal `chat:dibuka` & `chat:buka`, satu variabel `chatTerbuka`), `pasangNotifikasi` memakai `chatSedangDibuka` dan klik memanggil `mintaBukaChat`; preload `window.fungu.chat.dengarkanBuka/laporkanTerbuka`; `Kanvas.tsx` berlangganan + melaporkan chat yang terbuka.
 - 265 test lulus; `typecheck`, `lint`, `build`, `format:check` bersih.
@@ -714,10 +813,10 @@ Format tiap entri:
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:** uji asap Electron (DB sementara di temp, jendela disembunyikan) lolos: laporan chat terbuka `null → 3 → null`, `chat:buka` dari main membuka "Chat Aktif 2" di panel. Notifikasi Windows sendiri belum dicoba (masih batasan T-050). Lanjut yang siap: T-040 (pengaturan provider, butuh mockup + persetujuan user), T-033 (alur izin), T-051 (biaya/kuota), T-052 (cari cepat Ctrl K).
 
-
 **Task:** T-032 (done), T-068 (baru, todo)
 
 **Yang dikerjakan:**
+
 - `renderer/chat/pesan.ts` (murni): `uraiEvent` (event mentah → balon user/teks/thinking/kartu tool/diff/galat), `susunPesan` (menempelkan `tool_result` ke kartu tool lewat `tool_use_id`, keluaran dipotong 4000 karakter), `diffBaris` (LCS sederhana, batas 600 baris) + `diffDariTool` untuk `Edit`/`MultiEdit`, `uraiDelta`/`tambahDelta` untuk teks bertahap.
 - `renderer/chat/PanelChat.tsx`, `Gelembung.tsx`, `chat.css`: kepala (nama, status, jalur grup), aliran pesan, lipatan thinking/kartu tool/diff, indikator "sedang mengerjakan…", kotak tulis mati + catatan T-040.
 - IPC: kanal `event:daftar` (`ipc/event.ts`) dan siaran `event:baru` ke jendela; bus baru `agent/arus-event.ts` dipanggil dari ketiga adapter (Claude, opencode, commandcode) — termasuk delta `stream` yang tidak disimpan.
@@ -731,9 +830,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-zcode-m2
+
 **Task:** T-026, T-027, T-066 (done), T-067 (baru, done). T-062 sengaja belum: `buka chat` butuh T-032
 
 **Yang dikerjakan:**
+
 - Mockup baru `design/acuan/Fungu Kanvas Lanjutan.html` (disetujui user): chip saringan di kiri atas, tombol tema + rapikan di kanan atas, tombol `Pulihkan` di tab Arsip.
 - **T-026** `kanvas/SaringanKanvas.tsx` + opsi `fokus`/`hanyaButuhKamu` di `aturan-tampil.ts` lewat fungsi murni `saring()`. Saringan mati bawaan; keadaan kosong membedakan "belum ada node" dan "disembunyikan saringan".
 - **T-027** `tema/tema.ts` (murni), `tema/pasang-tema.ts` (localStorage `fungu-tema`), `tema/TombolTema.tsx`. Palet gelap di `tema/dasar.css`; tema dipasang di `main.tsx` sebelum React menggambar.
@@ -748,9 +849,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-kelola
+
 **Task:** T-023 (done)
 
 **Yang dikerjakan:**
+
 - Mockup `design/acuan/Fungu Kelola Node.html` disetujui user, lalu dikodekan.
 - `kanvas/kelola-node.ts` (murni): `namaValid`, `namaBawaan`, `idTurunan`, `hitungIsi`, `daftarTujuan`, `tanpaTurunan`. Test: `tests/kanvas/kelola-node.test.ts` (8).
 - Komponen baru: `MenuNode.tsx`, `DialogKelola.tsx` (`DialogPindah`, `DialogHapus`), `ToastUrungkan.tsx`. `KartuNode.tsx`: tombol `＋ Chat/Grup`, `⋯`, isian nama (`IsianNama`), klik kanan. `Kanvas.tsx`: tambah, simpan/batal nama, arsip + urungkan, pindah, hapus, bintang, pintasan F2/Del/Esc. Kanvas kosong punya tombol "Grup pertama". CSS di `kanvas.css`.
@@ -764,6 +867,7 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-masuk
+
 **Task:** T-025 (done)
 
 **Yang dikerjakan:** `Kanvas.tsx`: state `tampilId`; klik 2× kartu grup (bukan tombol lipat/chip) memasuki grup, yang jadi akar tampilan (`parent_id` null, `dilipat` 0, warna warisan tetap). Breadcrumb `kan-crumbs` (🍄 Semua › jalur) memakai `masukGrup`. Panel daftar chat ditutup saat pindah. Kamera pas ulang lewat tween. Keterangan "klik 2× untuk masuk" di kartu dilipat. `lint`, `typecheck`, 226 test, `build` bersih.
@@ -775,9 +879,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-lipat
+
 **Task:** T-024 (done)
 
 **Yang dikerjakan:**
+
 - `pohon.ts`: `Kartu` punya `dilipat`, `pratinjau`, `jumlahChat`.
 - `aturan-tampil.ts`: grup berkolom `dilipat` (bukan akar, punya isi) → `anak` kosong, isi masuk `pratinjau`, `jumlahChat` tanpa chat arsip.
 - `tata-letak.ts`: grup dilipat 136 tinggi, lebar min 250. `PratinjauMini.tsx`: SVG pohon mini memakai `susunTataLetak` lagi.
@@ -791,9 +897,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-seret
+
 **Task:** T-061 (done), T-066 (baru, todo)
 
 **Yang dikerjakan:**
+
 - `kanvas/seret-node.ts` (murni): `lewatAmbang` (3 px, seperti mockup), `hitungGeser` (gerak layar ÷ zoom), `bulatkanGeser`, `terapkanGeser` (offset per node ke kotak tata letak).
 - `Kanvas.tsx`: tekan di kartu grup/chat mulai seret node; di latar tetap geser kamera (T-021). Selama menyeret offset ada di state lokal (mengikuti mouse, transisi CSS node/garis dimatikan lewat `.menyeret-node`, K-09); saat lepas disimpan lewat `node:ubah`. Klik susulan ditelan. Kartu "+N" dan chip `✓ N` tidak bisa diseret.
 - Kamera pas-layar kini mengikuti ukuran tata letak **dasar** (tanpa offset), jadi menyeret/menyimpan tidak menarik kamera.
@@ -807,9 +915,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-notif
+
 **Task:** T-050 (done), T-065 (baru, todo)
 
 **Yang dikerjakan:**
+
 - `notif/keputusan.ts`: `putuskanNotifikasi` (murni: hanya `butuh_kamu`/`kendala`, tanpa duplikat, diam bila jendela fokus + chat itu terbuka) dan `susunNotifikasi` (nama chat + alasan umum; isi pesan/galat agent sengaja tidak ikut).
 - `notif/pengelola-notif.ts`: `mulaiNotifikasi` berlangganan `padaStatusBerubah`, mengingat status terakhir per chat; penampil dan pengecek fokus disuntik.
 - `notif/index.ts`: `pasangNotifikasi` memakai Electron `Notification`; klik memfokuskan jendela. Dipasang di `main/index.ts`.
@@ -822,9 +932,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-lintas-provider
+
 **Task:** T-063 (done)
 
 **Yang dikerjakan:**
+
 - `agent/pengelola-sesi.ts`: `PengelolaSesi` membaca `provider.jenis` sesi lalu memilih pabrik adapter (`pabrikBawaan`: Claude, opencode, commandcode; bisa ditimpa lewat konstruktor untuk test). Antarmuka bersama `AdapterAgent`; adapter yang sudah ada tidak diubah.
 - Claude memakai proses hidup via `kirimPesan`; opencode/commandcode satu proses per giliran, jadi pesan saat giliran berjalan melempar `GiliranBerjalanError`.
 - Jenis tanpa adapter (`openai_compat`) atau provider hilang: event `pesan_user` + `error` berpesan jelas, status `kendala`, `onKeluar` dipanggil.
@@ -838,9 +950,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-commandcode
+
 **Task:** T-043 (done), T-064 (baru, todo)
 
 **Yang dikerjakan:**
+
 - `agent/commandcode/parser.ts`: `parseBarisCommandcode` (murni, toleran, hasil `EventClaude`), `pesanGalat`, `galatBelumLogin`. `text_delta` → `stream`, `tool_queued` → `tool_use`, `tool_completed/errored/denied` → `tool_result`, `run_error` → `error`, baris `result` → `hasil`. `run_end` → `sistem` (supaya tidak menimpa `kendala` setelah `run_error`); `nextState` (riwayat pesan) dibuang sebelum disimpan.
 - `agent/commandcode/adapter.ts`: `AdapterCommandcode` (satu proses per giliran, pesan lewat **stdin** karena `-p -- -x` dan `-p -x` gagal di CLI, `--session` untuk lanjut, `--model`, `--permission-mode`, `--trust`, `hentikan()`). Belum login → satu event `error` `{galat:'belum_login', pesan}` + status `kendala`.
 - `agent/commandcode/perintah.ts`: `cariCommandcode` (Windows: shim `commandcode.cmd` → `node` + `dist/index.mjs`, tanpa shell).
@@ -849,6 +963,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** T-064 (verifikasi dengan login asli). Belum dipasang ke pengelola sesi (T-063) dan IPC/UI.
 **Catatan untuk sesi berikutnya:**
+
 - Satu-satunya keluaran asli yang direkam: belum login (`run_start` … `run_error` 401, `run_end`, `result` `subtype:"error"`, kode keluar 3, stderr `Authentication failed. Please run "cmdc login" first.`). Fixture lain di `tests/agent/commandcode/fixture.ts` disusun dari ARSITEKTUR.md dan ditandai belum diverifikasi.
 - Tidak ada login/credential yang dicoba. `--trust` hanya aktif lewat opsi `percaya` (default mati); belum dicek apakah headless menggantung tanpa `--trust` di folder baru.
 - Tidak ada deteksi biaya: usage token ada di `result`/`run_end`, belum ada kolom/rumus biaya.
@@ -856,9 +971,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-opencode
+
 **Task:** T-042 (done)
 
 **Yang dikerjakan:**
+
 - `agent/opencode/parser.ts`: `parseBarisOpencode` (murni, toleran, hasil bentuk `EventClaude`), `biayaLangkah`.
 - `agent/opencode/adapter.ts`: `AdapterOpencode` (satu proses per giliran, `--session` untuk lanjut, `--` sebelum pesan, simpan ke `event`, isi `engine_session_id`/`model`/`biaya_usd`, `hentikan()`), `susunArgumenOpencode`.
 - `agent/opencode/perintah.ts`: `cariOpencode` (Windows: ambil `.exe` dari shim npm `opencode.cmd`, tanpa shell).
@@ -869,6 +986,7 @@ Format tiap entri:
 **Keputusan baru:** – (K-19 diperluas: `error` → `kendala`)
 **Belum selesai / lanjut dari:** belum ada pengelola sesi lintas provider (T-063) dan belum ada IPC/UI. Teks bertahap dan izin interaktif opencode butuh mode `serve` (SSE), belum dikerjakan.
 **Catatan untuk sesi berikutnya:**
+
 - Fixture `step_start`/`text`/`tool_use`/`step_finish` mengikuti ARSITEKTUR.md, bukan rekaman asli; cocokkan saat ada uji asap sungguhan.
 - Alasan `step_finish` selain `tool-calls` dianggap akhir giliran; kalau ada alasan lain yang berarti lanjut, ubah `langkahTerakhir` di parser.
 - `modeIzin` opencode hanya `--auto` (`otomatis`); belum dipetakan dari `sesi.mode_izin`.
@@ -876,9 +994,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-folder
+
 **Task:** T-035 (done)
 
 **Yang dikerjakan:**
+
 - `agent/git.ts`: `JalankanGit` (runner bisa diganti), `lokasiWorktree`, `akarRepo`, `buatWorktree`, `keadaanWorktree`, `bersihkanWorktree` (hasil `dibuang` / `butuh_konfirmasi` / `gagal`).
 - `agent/folder-kerja.ts`: `validasiFolderKerja`, `tentukanFolderKerja` (via `node_folder`), `siapkanFolderKerja` (pakai/buat worktree, simpan ke `sesi.worktree`), `FolderKerjaError`.
 - `pengelola-sesi.ts`: `kirimDiFolderKerja` (menentukan `cwd` lalu `kirim`; `kirim` lama tidak berubah).
@@ -887,6 +1007,7 @@ Format tiap entri:
 **Keputusan baru:** K-20
 **Belum selesai / lanjut dari:** belum ada IPC/UI untuk memilih "pakai worktree" atau menjawab `butuh_konfirmasi` (bagian T-023/T-032). Mengatur `folder_kerja` grup juga belum punya UI.
 **Catatan untuk sesi berikutnya:**
+
 - Pola `--exclude` pada `git rev-list --branches` dicocokkan TANPA awalan `refs/heads/` (sempat salah, tertangkap test repo asli).
 - Pemanggil produksi harus memakai `kirimDiFolderKerja`, bukan `kirim` langsung, supaya validasi berlaku.
 - Menghapus node chat belum membersihkan worktree-nya; panggil `bersihkanWorktree` dulu di alur hapus/arsip.
@@ -894,9 +1015,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-resume
+
 **Task:** T-034 (done)
 
 **Yang dikerjakan:**
+
 - `claude/adapter.ts`: opsi `lanjutDari` (→ `--resume`), `bunuhFn`, `bunuhPohonAsli` (taskkill `/T /F`, cadangan `kill`), `hentikan()`, getter `hidup`. Dihentikan user: tanpa event `error`, keluar dilaporkan `kode: null` → status `nunggu`.
 - `agent/pengelola-sesi.ts`: `PengelolaSesi` (`kirim`, `hentikan`, `hentikanSemua`, `sedangJalan`), satu proses per chat, resume otomatis dari `sesi.engine_session_id`.
 - Test: `tests/agent/claude/resume-hentikan.test.ts` (9 test, proses palsu). `lint`, `typecheck`, `test` (130), `build`, `format:check` bersih.
@@ -905,6 +1028,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** `PengelolaSesi` belum dipasang ke IPC/`index.ts` (satu instance, panggil `hentikanSemua` saat app ditutup). Itu bagian T-032/T-033.
 **Catatan untuk sesi berikutnya:**
+
 - T-033: izin lewat proses yang sama; jika proses dihentikan saat `butuh_kamu`, status jadi `nunggu`.
 - T-035: `folderKerja` diteruskan lewat opsi `kirim`; resume CLI butuh folder kerja yang sama dengan sesi awal.
 - `modeIzin` CLI belum dipetakan dari `sesi.mode_izin` (`tanya_dulu` bukan nilai CLI).
@@ -912,9 +1036,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-status
+
 **Task:** T-031 (done)
 
 **Yang dikerjakan:**
+
 - `agent/status.ts`: `petakanStatus(sekarang, kejadian)` murni, mengembalikan status baru atau `null`. Kejadian: `event`, `pesan_user`, `izin_diminta`, `izin_dijawab`, `keluar`.
 - `agent/perubahan-status.ts`: `terapkanStatus(nodeId, kejadian)` membaca sesi, memetakan, menyimpan lewat `ubahStatus` (mengisi `aktif_terakhir`), lalu mengumumkan. `padaStatusBerubah(fn)` mengembalikan fungsi berhenti.
 - `claude/adapter.ts`: memanggil `terapkanStatus` di `kirimPesan`, tiap event, dan `akhiri` (proses keluar).
@@ -923,6 +1049,7 @@ Format tiap entri:
 **Keputusan baru:** K-19
 **Belum selesai / lanjut dari:** pemancar `padaStatusBerubah` belum dipakai siapa pun; belum ada pengelola sesi yang membuat `AdapterClaude`.
 **Catatan untuk sesi berikutnya:**
+
 - T-050 (notifikasi): `padaStatusBerubah` lalu saring `ke === 'butuh_kamu' | 'kendala'`.
 - T-033 (izin): panggil `terapkanStatus(nodeId, { tipe: 'izin_diminta' })` dan `izin_dijawab`.
 - T-034: bila proses di-kill user, kirim `keluar` dengan kode/galat yang sesuai agar tidak jadi `kendala`.
@@ -931,9 +1058,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-adapter
+
 **Task:** T-030 (done)
 
 **Yang dikerjakan:**
+
 - `agent/claude/parser.ts`: `parseBaris`, `PemecahBaris` (murni, toleran baris rusak/tipe asing).
 - `agent/claude/adapter.ts`: `AdapterClaude` (spawn bisa disuntik untuk test), `susunArgumen`, `barisPesanUser`. Menyimpan event ke tabel `event`, mengisi `engine_session_id` + `model` dari `system/init`.
 - Test: `tests/agent/claude/` (parser, adapter, fixture; 28 test baru). `lint`, `typecheck`, `test` (103), `build`, `format:check` bersih.
@@ -942,6 +1071,7 @@ Format tiap entri:
 **Keputusan baru:** – (catatan desain: delta `stream_event` tidak disimpan ke DB, lihat ARSITEKTUR.md "Adapter `cli_claude`")
 **Belum selesai / lanjut dari:** adapter belum dipasang ke IPC/pengelola sesi (siapa yang membuat instance, mengirim event ke renderer). Itu bisa digabung ke T-031/T-032.
 **Catatan untuk sesi berikutnya:**
+
 - T-031: pakai `onEvent` dengan `event.jenis === 'hasil'` → `nunggu`; `onKeluar` dengan kode ≠ 0 → `kendala`. Pakai `ubahStatus` agar `aktif_terakhir` terisi.
 - Biaya sengaja tidak dihitung: belum jelas apakah `total_cost_usd` kumulatif per proses hidup. Cek sebelum memakai `tambahBiaya` (T-051).
 - T-034: `--resume` perlu parameter baru di `susunArgumen`; `tutupInput()` baru menutup stdin, belum ada kill.
@@ -950,9 +1080,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-arsip
+
 **Task:** T-060 (done)
 
 **Yang dikerjakan:**
+
 - `node-repo.arsipkanBeresLama(sekarang?, hari = 7)`: chat `beres` dengan `aktif_terakhir` lebih tua dari batas diisi `diarsip`. `pulihkanDariArsip(id)`: kosongkan `diarsip`, `beres` jadi `nunggu` + jam baru.
 - `sesi-repo.ubahSesi` kini mengisi `aktif_terakhir` saat `status` berubah (sumber waktu beres).
 - `db/arsip-otomatis.ts` (`mulaiArsipOtomatis`) dipanggil di `main/index.ts`: sekali saat mulai, lalu tiap jam. Konstanta di `shared/konstanta.ts`.
@@ -962,15 +1094,18 @@ Format tiap entri:
 **Keputusan baru:** K-18
 **Belum selesai / lanjut dari:** tombol "Pulihkan ke kanvas" di panel daftar chat tetap di T-062. Kanvas belum memuat ulang otomatis setelah arsip berkala (baru terlihat saat pohon dimuat ulang).
 **Catatan untuk sesi berikutnya:**
+
 - Adapter agent (T-030/T-031) harus memakai `ubahStatus`/`ubahSesi` agar `aktif_terakhir` tetap terisi; chat beres tanpa jam tidak pernah diarsip.
 - Urutan tab Beres/Arsip di `daftarChatGrup` sudah memakai `aktif_terakhir`, cocok dengan K-18.
 
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-panel
+
 **Task:** T-059 (done), T-062 (baru)
 
 **Yang dikerjakan:**
+
 - DB: `node-repo.daftarChatGrup` (CTE rekursif turun dari grup, sedalam apa pun). Tab `aktif` (bukan beres, tidak diarsip), `beres`, `arsip` (`diarsip` terisi). Saringan nama pakai `LIKE ... ESCAPE` (`%`, `_` dianggap huruf biasa). `LIMIT 30 OFFSET`. Mengembalikan `baris`, `total` (ikut saringan), `hitung` per tab (tanpa saringan). Tidak ada perubahan skema.
 - IPC: kanal `node:daftar-chat` (`KANAL.nodeDaftarChat`, `window.fungu.node.daftarChat`), argumen divalidasi di main. Tipe di `shared/tipe.ts`, `CHAT_PER_HALAMAN` di `shared/konstanta.ts`.
 - UI: `kanvas/PanelDaftarChat.tsx` (panel samping, lebar dianimasikan 0,4 dtk, Esc menutup, saringan ditunda 250 ms, "Muat N lagi"), logika murni di `kanvas/daftar-chat.ts`. Chip `✓ N` membuka tab Beres, kartu "+N chat lainnya" membuka tab Aktif. Kanvas dibungkus `.kan-tata` (flex) supaya panel berdampingan.
@@ -979,6 +1114,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** baris belum bisa diklik (panel chat ada di T-032) dan belum ada tombol "Pulihkan ke kanvas" (T-060); dicatat sebagai T-062.
 **Catatan untuk sesi berikutnya:**
+
 - Urutan tab Beres/Arsip memakai `aktif_terakhir` sebagai pengganti "kapan beres"; ganti kalau T-060 menambah kolom waktu beres.
 - Chat yang ada di dalam grup yang diarsip tetap dihitung (hanya bendera `diarsip` milik chat sendiri yang dilihat).
 - Kamera tidak di-fit ulang saat panel menyempitkan kanvas (sengaja, seperti mockup).
@@ -986,9 +1122,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-k16
+
 **Task:** T-058 (done)
 
 **Yang dikerjakan:**
+
 - `kanvas/aturan-tampil.ts` (baru): `terapkanAturanTampil(hutan, {batas, tampilkanBeres})`, fungsi murni. Node diarsip dan chat beres tidak digambar; grup menyimpan `beres` (chip `✓ N`); maksimal 8 chat per grup, urut `butuh_kamu` → `kendala` → `jalan` → `nunggu` lalu `aktif_terakhir` terbaru; sisanya satu kartu "+N chat lainnya" (`Kartu.lainnya`, id node negatif).
 - `pohon.ts`: `Kartu` dapat `aktifTerakhir`, `beres`, `lainnya`. `tata-letak.ts`: kartu lainnya 270×44, grup +50px bila ada chip. `KartuNode.tsx`, `kanvas.css`, `Kanvas.tsx` (memakai aturan) menyesuaikan.
 - Test: `tests/kanvas/aturan-tampil.test.ts` (12). `lint`, `typecheck`, `test` (48), `build`, `format:check` bersih.
@@ -1000,9 +1138,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-animasi
+
 **Task:** T-022 (done)
 
 **Yang dikerjakan:**
+
 - `kanvas/animasi.ts`: easing in-out kubik (sama dengan mockup), `kemajuan`, `campurKamera` (zoom geometris), 400 ms. Test: `tests/kanvas/animasi.test.ts` (7).
 - `Kanvas.tsx`: kamera dianimasikan saat pohon berubah (pas pertama tetap langsung). Gestur roda dan seret latar membatalkan tween lalu mengikuti input langsung (K-09).
 - `kanvas.css`: node bertransisi `left/top/width/height`, node baru muncul memudar; `GarisSambung.tsx` memakai `style.d` supaya bentuk garis ikut bergeser (transisi `d`). `prefers-reduced-motion` mematikan semuanya.
@@ -1011,15 +1151,18 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** belum dilihat di jendela Electron nyata (animasi `d` mengandalkan Chromium).
 **Catatan untuk sesi berikutnya:**
+
 - T-061 (seret node): matikan transisi `left/top` selama drag (mis. kelas `.menyeret-node`), supaya node langsung mengikuti mouse.
 - Tombol "pas layar" nanti cukup memanggil `animasikanKamera`.
 
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-gestur
+
 **Task:** T-021 (done, bagian geser/zoom), T-061 (baru, seret node)
 
 **Yang dikerjakan:**
+
 - `app/src/renderer/kanvas/gestur.ts`: aturan gestur murni (`terapkanRoda`, `zoomDi`, `rodaMouse`).
 - `Kanvas.tsx`: listener roda non-pasif, seret latar (pointer capture), kamera di `ref` dan dipasang ke state sekali per frame, isi dunia di-`useMemo` supaya kartu tidak dirender ulang saat kamera bergerak. Kamera tidak lagi di-reset saat jendela di-resize.
 - `kanvas.css`: `touch-action: none`, kursor `grabbing`, `will-change: transform`.
@@ -1028,15 +1171,18 @@ Format tiap entri:
 **Keputusan baru:** K-17
 **Belum selesai / lanjut dari:** seret node + simpan `geser_x/y` dipecah ke T-061.
 **Catatan untuk sesi berikutnya:**
+
 - Belum diuji di trackpad/mouse sungguhan (tidak ada perangkatnya di sesi ini). Kalau ada yang salah tebak (mouse terbaca trackpad atau sebaliknya), ubah `rodaMouse`.
 - Tombol "pas layar" belum ada; kamera pas-layar hanya saat data dimuat.
 
 ---
 
 ## 2026-11-04 · S-2026-11-04-claude-skala
+
 **Task:** T-057 (done, diambil alih dari S-2026-11-04-zcode-skala atas izin user)
 
 **Yang dikerjakan:**
+
 - Mockup baru `design/acuan/Fungu Chat Menumpuk.html` (turunan dari `Fungu Node Tree.html`, ±1.100 chat contoh):
   - chat beres tidak digambar, dan grup menampilkan chip `✓ N`;
   - batas 8 chat per grup, sisanya jadi kartu "+N chat lainnya" yang membuka panel daftar, bukan memperluas kanvas;
@@ -1049,15 +1195,18 @@ Format tiap entri:
 **Keputusan baru:** K-16 (kanvas hanya menggambar chat yang masih hidup)
 **Belum selesai / lanjut dari:** implementasi di T-058 (aturan tampil), T-059 (panel daftar), dan T-060 (arsip otomatis).
 **Catatan untuk sesi berikutnya:**
+
 - Untuk T-060, `sesi` belum punya waktu kapan chat jadi beres. Pilih antara memakai `aktif_terakhir` atau menambah kolom baru, lalu perbarui `schema.sql` dan ARSITEKTUR.md dalam perubahan yang sama.
 - Hitungan badge grup (`grup_status`) sudah mengabaikan node yang diarsip, jadi sejalan dengan K-16.
 
 ---
 
 ## 2026-11-04 · S-2026-11-04-zcode-kanvas
+
 **Task:** T-020 (done)
 
 **Yang dikerjakan:**
+
 - `app/src/renderer/kanvas/pohon.ts`: `bangunPohon` — model tampilan kartu dari `Node[]` + `Sesi[]`: status & ringkasan chat dari sesi, warna warisan induk terdekat, jumlah chat per status di bawah grup (sedalam apa pun). Anak diurutkan dari `urutan`, `id`.
 - `app/src/renderer/kanvas/tata-letak.ts`: port algoritme tata letak kiri→kanan dari mockup (GX 80, GY 18, ekstra 24 antar cabang paling atas, ukuran kartu chat/grup sama dengan mockup) + `jalurKurva` untuk garis sambungan.
 - Komponen: `Kanvas.tsx` (muat data lewat `window.fungu`, kamera "pas layar" saat muat/resize, legenda status, keadaan kosong), `KartuNode.tsx`, `GarisSambung.tsx` (SVG + mata panah), `kanvas.css` (prefiks `kan-`).
@@ -1069,6 +1218,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - Saat dev lewat binary Electron mentah, `userData` memakai nama "Electron", jadi DB jatuh di `%APPDATA%/Electron/fungu.db`; setelah dipaketkan pindah ke `%APPDATA%/fungu`. `scripts/isi-contoh.js` sudah cek kedua lokasi. Data contoh masih tertinggal di DB dev — hapus dengan `node scripts/isi-contoh.js --bersih`.
 - Kanvas masih baca-saja. `dilipat` sengaja diabaikan dulu (semua grup digambar terbuka) — lipat + pratinjau mini di T-024, geser/zoom/seret di T-021, tween di T-022, klik node di T-025/T-032.
 - Node paling atas (`parent_id` NULL) digambar sebagai hutan tanpa kotak akar virtual — mockup punya kotak "Second Brain" karena datanya statis; di aplikasi, "Second Brain" adalah grup biasa buatan user.
@@ -1077,9 +1227,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-tooling
+
 **Task:** T-014 (done)
 
 **Yang dikerjakan:**
+
 - Dev dependensi baru: `eslint`, `@eslint/js`, `typescript-eslint`, `prettier`, `vitest`.
 - `app/eslint.config.mjs` (flat config, `no-explicit-any` = error), `app/.prettierrc.json` (tanpa titik koma, kutip tunggal, 100 kolom), `app/.prettierignore`.
 - `app/vitest.config.mts`: alias `@shared`, environment `node`, pola `tests/**/*.test.ts`.
@@ -1090,6 +1242,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - Vitest menangani impor `schema.sql?raw` karena lewat Vite; jadi test DB tidak perlu menyalin skema.
 - Setiap test DB wajib `bukaDb(':memory:')` di `beforeEach` dan `tutupDb()` di `afterEach` — cache pernyataan ikut dibersihkan oleh `tutupDb()`.
 - Config vitest harus `.mts` (bukan `.ts`): Vite memperingatkan sintaks ESM di berkas yang dianggap CommonJS.
@@ -1098,9 +1251,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-ipc
+
 **Task:** T-013 (done)
 
 **Yang dikerjakan:**
+
 - `app/src/shared/ipc.ts`: `KANAL` (nama kanal) + `ApiFungu` (bentuk `window.fungu`).
 - `app/src/main/ipc/`: `validasi.ts` (id/teks/objek/pilihan), `node.ts`, `sesi.ts`, `index.ts` (`daftarkanIpc()`).
 - `app/src/preload/index.ts`: `window.fungu` sekarang punya `node.*` dan `sesi.*`; tiap fungsi memanggil satu kanal tetap, jadi renderer tidak bisa memilih kanal.
@@ -1110,6 +1265,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - Kanal baru: tambahkan di `KANAL`, tipe di `ApiFungu`, handler di `main/ipc/`, lalu satu fungsi di preload. Jangan pernah meneruskan nama kanal dari renderer.
 - Galat dari handler muncul di konsol main sebagai "Error occurred in handler for …". Itu normal; pesannya sampai ke renderer lewat reject.
 - Kolom sesi yang boleh diubah UI sekarang baru `status`, `ringkasan`, `model`. Perubahan provider/model penuh menyusul di T-040.
@@ -1118,9 +1274,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-db
+
 **Task:** T-012 (done)
 
 **Yang dikerjakan:**
+
 - `app/src/main/db/koneksi.ts`: buka SQLite (`node:sqlite`), pragma `foreign_keys`/`busy_timeout`/WAL, migrasi lewat `PRAGMA user_version`, pembantu `transaksi`, `barisSatu`, `barisBanyak`, `jalankan` (pernyataan di-cache per SQL).
 - `schema.sql` diimpor sebagai teks (`schema.sql?raw` + `sql-raw.d.ts`), jadi ikut masuk bundel main.
 - `app/src/main/db/migrasi/index.ts`: daftar migrasi bernomor; v1 = `schema.sql`, daftarnya masih kosong.
@@ -1132,6 +1290,7 @@ Format tiap entri:
 **Keputusan baru:** K-15 (`node:sqlite`, bukan `better-sqlite3`)
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - Repo memakai `db()` dari `koneksi.ts`; pemanggil cukup `bukaDb()` sekali (sudah ada di `main/index.ts`).
 - Harness uji masih sementara di folder temp, belum masuk repo. T-014 yang membuat test permanen — pakai `bukaDb(':memory:')`.
 - `event.isi` disimpan sebagai teks JSON apa adanya; parsing ada di adapter provider (T-030), bukan di repo.
@@ -1140,9 +1299,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-riset
+
 **Task:** T-007 (done)
 
 **Yang dikerjakan:**
+
 - User menjawab pertanyaan status: memilih usulan K-11.
 - `docs/KEPUTUSAN.md`: K-11 berubah dari "Usulan" jadi **Berlaku** — agent selesai (`result`) → `nunggu`, `beres` hanya kalau user menandai sendiri, agent tidak menutup chat sendiri.
 - Tabel status di `docs/ARSITEKTUR.md` sudah sesuai, tidak perlu diubah.
@@ -1154,9 +1315,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-riset
+
 **Task:** T-056 (done)
 
 **Yang dikerjakan:**
+
 - `app/src/renderer/index.html`: CSP tidak lagi ditulis langsung, tinggal penanda `%CSP%`.
 - `app/electron.vite.config.ts`: plugin `fungu-csp` mengisi `%CSP%` — versi dev tetap longgar (`'unsafe-inline'` + `ws://localhost` untuk hot reload), versi build produksi ketat:
   `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`
@@ -1166,6 +1329,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - `style-src` sengaja masih `'unsafe-inline'` karena React menulis atribut style langsung. Kalau nanti mau lebih ketat, ganti ke CSS module/kelas lalu buang.
 - `frame-ancestors` tidak dipakai: Chrome mengabaikannya kalau CSP lewat `<meta>` (sempat muncul sebagai error di uji asap, lalu dibuang).
 - Uji asap jendela tersembunyi belum ada file-nya di repo; skripnya masih sementara. Kalau mau dipakai rutin, jadikan task (mis. `app/tests/uji-asap.mjs`).
@@ -1173,9 +1337,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-riset
+
 **Task:** T-009 (done)
 
 **Yang dikerjakan:**
+
 - Cek langsung `claude --help` + satu percobaan jalan dengan `--input-format stream-json` di mesin dev (**claude 2.1.314**).
 - `docs/ARSITEKTUR.md` bagian "Claude lewat CLI resmi": semua tanda ⚠️ dihapus dan diganti hasil verifikasi.
   - `--input-format stream-json` ada, hanya berlaku dengan `--print`; satu pesan user = satu baris JSON di stdin, proses tetap hidup.
@@ -1188,6 +1354,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - Proses yang dibiarkan hidup: pakai `--input-format stream-json`, tulis satu baris per pesan, jangan tutup stdin.
 - `rate_limit_event` bisa dipakai untuk T-051 (tampilan kuota) tanpa hitung sendiri.
 - Izin: pilih **satu** jalur saja — `--permission-prompt-tool` (MCP) atau hook `PermissionRequest`. Hook lebih sederhana karena tidak butuh server MCP, tapi jawabannya harus lewat JSON hook, bukan exit code.
@@ -1195,9 +1362,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-riset
+
 **Task:** T-008 (done)
 
 **Yang dikerjakan:**
+
 - Riset format output CLI **opencode** (v2.0.18, terpasang di mesin) dan **commandcode** (v1.47.0, terpasang).
 - `docs/ARSITEKTUR.md` bagian "Provider lain" sekarang punya subbagian `### opencode` dan `### commandcode`: perintah headless, bentuk baris NDJSON, daftar event, cara izin/hentikan, dan catatan biaya/token.
 - Bukti diambil langsung dari CLI-nya: `opencode run --format json` (sample nyata: `step_start`, `text`, `tool_use`, `step_finish`), `commandcode -p … --output-format json` (sample: `run_start`, `run_error`, `result`), plus daftar event dari kode `dist/cli.mjs` dan binary opencode.
@@ -1205,6 +1374,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - opencode: `run --format json` mengirim teks **utuh per blok**. Kalau butuh teks bertahap, pakai `opencode serve` + SSE `GET /event` (`message.part.updated`, `session.idle`, `permission.asked/replied`).
 - opencode punya `sesi` ID sendiri (`ses_…`) di setiap baris → cocok untuk `sesi.engine_session_id`.
 - commandcode **wajib login** dulu (`cmd login`); tanpa itu langsung `401`. Model defaultnya lewat gateway mereka (`meituan/LongCat-2.0:free` saat dites).
@@ -1213,9 +1383,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-zcode-fondasi
+
 **Task:** T-011 (done), T-056 (task baru)
 
 **Yang dikerjakan:**
+
 - Scaffold di `app/`: electron-vite 6 + Electron 45 + React 19 + TypeScript 5.9. Tidak ada `"type": "module"`; main/preload keluar sebagai CJS di `out/`.
 - Konfigurasi: `app/package.json`, `electron.vite.config.ts` (alias `@shared`, `@renderer`), `tsconfig.json` + `tsconfig.node.json` + `tsconfig.web.json`.
 - Proses main `app/src/main/index.ts`: single instance, jendela 1280×800 (min 900×600), `contextIsolation` + `sandbox` aktif, `nodeIntegration` mati, tautan luar dibuka di browser, jendela baru tampil setelah `ready-to-show`.
@@ -1226,6 +1398,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - Perintah di `app/`: `npm run dev`, `npm run build` (typecheck + build), `npm start` (preview hasil build), `npm run typecheck`.
 - `App.tsx` cuma penanda; akan diganti kanvas di T-020. Token warna sengaja ditaruh di `tema/dasar.css` supaya T-027 tinggal menambah tema gelap.
 - CSP di `index.html` masih longgar (`'unsafe-inline'`, localhost) karena hot reload Vite. T-056 untuk mengeraskannya.
@@ -1234,9 +1407,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-video-demo (lanjutan)
+
 **Task:** T-053 (done, diperbarui)
 
 **Yang dikerjakan:**
+
 - Video demo diganti jadi 30 detik: `media/fungu-demo-30s.mp4` (1920×1080, 30 fps). File 15 detik dihapus.
 - Tiga bagian, ada label di atas dan caption di bawah:
   - **Gambaran besar:** pohon proyek dan status agent.
@@ -1251,9 +1426,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-claude-desain (git)
+
 **Task:** T-010, T-055 (done)
 
 **Yang dikerjakan:**
+
 - `git init` dengan branch `main`.
 - `.gitignore`: node_modules, hasil build `app/out|dist|release`, file database `*.db`/`*.sqlite`, `.env`, log, setelan lokal.
 - `.gitattributes`: teks selalu LF, mp4/png biner.
@@ -1262,15 +1439,18 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - Commit/push tetap hanya kalau user minta (AGENTS.md).
 - Task berikutnya: T-011 scaffold di `app/`.
 
 ---
 
 ## 2026-11-03 · S-2026-11-03-claude-desain (lanjutan)
+
 **Task:** T-054 (done)
 
 **Yang dikerjakan:**
+
 - `AGENTS.md` sekarang jadi panduan utama untuk semua agent. `CLAUDE.md` tinggal `@AGENTS.md` + tambahan khusus Claude.
 - Folder dirapikan:
   - `app/` (ketat, aturannya di `app/README.md`; kerangka folder `src/main`, `src/preload`, `src/renderer`, `tests` sudah dibuat);
@@ -1283,15 +1463,18 @@ Format tiap entri:
 **Keputusan baru:** K-12, K-13
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:**
+
 - Scaffold (T-011) dibuat **di dalam `app/`**, bukan di root. Folder kosong di `app/` ditandai `.gitkeep`; hapus `.gitkeep` kalau foldernya sudah berisi.
 - Nama sesi sekarang menyertakan agent: `S-<tanggal>-<agent>-<topik>`.
 
 ---
 
 ## 2026-11-03 · S-2026-11-03-video-demo
+
 **Task:** T-053 (done)
 
 **Yang dikerjakan:**
+
 - Membuat video demo 15 detik, 1920×1080, 30 fps: `media/fungu-demo-15s.mp4`.
 - Isinya: kartu pembuka, buka grup, "butuh kamu" → izinkan migrasi, Fokus hari ini, masuk grup Olsera POS, ganti tema terang, kartu penutup.
 - Skrip perekamnya: `media/rekam-demo.js` (sekarang `scripts/rekam-demo.js`) (puppeteer-core + Chrome + ffmpeg, memakai jam virtual supaya animasi mulus).
@@ -1303,9 +1486,11 @@ Format tiap entri:
 ---
 
 ## 2026-11-03 · S-2026-11-03-desain
+
 **Task:** T-001 sampai T-006 (done)
 
 **Yang dikerjakan:**
+
 - Riset cara memakai langganan Claude lewat CLI resmi, plus format stream-json. Hasilnya: semua info (thinking, tool, biaya) tetap bisa didapat.
 - Membuat mockup di `design/`:
   - gaya teknis;
@@ -1320,5 +1505,6 @@ Format tiap entri:
 **Belum selesai / lanjut dari:** belum ada kode aplikasi. Folder ini juga belum jadi repo git.
 
 **Catatan untuk sesi berikutnya:**
+
 - Mulai dari T-010 (git init, minta izin user) lalu T-011 (scaffold). T-007 dan T-009 bisa dikerjakan paralel karena tidak menyentuh kode.
 - User berkomunikasi dalam Bahasa Indonesia santai dan suka melihat hasil visual. Setiap perubahan UI perlu ditunjukkan lewat mockup atau preview.

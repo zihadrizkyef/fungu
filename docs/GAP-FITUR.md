@@ -6,71 +6,71 @@ Dibuat 2026-11-09 oleh `S-2026-11-09-claude-gapzcode` (T-124). Sumbernya inventa
 
 **Label:**
 
-* **ada**: Fungu sudah punya padanannya.
-* **sebagian**: ada, tapi lebih sempit dari ZCode (lihat catatan).
-* **belum**: belum ada dan tidak ada keputusan yang melarang.
-* **sengaja-tidak**: bertentangan dengan keputusan yang sudah diambil (K-xx), atau hanya masuk akal untuk layanan ZCode sendiri. Tidak ditawarkan kecuali kamu mau membuka keputusannya lagi.
+- **ada**: Fungu sudah punya padanannya.
+- **sebagian**: ada, tapi lebih sempit dari ZCode (lihat catatan).
+- **belum**: belum ada dan tidak ada keputusan yang melarang.
+- **sengaja-tidak**: bertentangan dengan keputusan yang sudah diambil (K-xx), atau hanya masuk akal untuk layanan ZCode sendiri. Tidak ditawarkan kecuali kamu mau membuka keputusannya lagi.
 
 **Catatan jujur soal akurasi:**
 
-* Label dicek lewat grep dan baca kode, belum dijalankan di aplikasi. Beberapa label "belum" yang saya cek ulang sendiri: tray, jaga-bangun, mulai otomatis, auto-update, cari-dalam-halaman, Esc untuk stop, ingat chat terakhir (semuanya memang tidak ada di `app/src`).
-* Fitur CLI Claude seperti hook, MCP, dan plugin sebenarnya **tetap jalan** karena `claude` yang menjalankannya. Yang belum ada hanya layar untuk melihat dan mengelolanya, jadi saya beri label "belum" untuk UI-nya.
-* Terminal: K-59 hanya menolak terminal `claude` di node chat. Terminal biasa belum pernah diputuskan, jadi ditandai "belum".
-* K-08 (tanpa panel kiri) dan K-21 (satu aside kanan) tidak melarang fitur pane samping secara eksplisit, tapi cara tampilnya perlu dibicarakan dulu (mockup).
+- Label dicek lewat grep dan baca kode, belum dijalankan di aplikasi. Beberapa label "belum" yang saya cek ulang sendiri: tray, jaga-bangun, mulai otomatis, auto-update, cari-dalam-halaman, Esc untuk stop, ingat chat terakhir (semuanya memang tidak ada di `app/src`).
+- Fitur CLI Claude seperti hook, MCP, dan plugin sebenarnya **tetap jalan** karena `claude` yang menjalankannya. Yang belum ada hanya layar untuk melihat dan mengelolanya, jadi saya beri label "belum" untuk UI-nya.
+- Terminal: K-59 hanya menolak terminal `claude` di node chat. Terminal biasa belum pernah diputuskan, jadi ditandai "belum".
+- K-08 (tanpa panel kiri) dan K-21 (satu aside kanan) tidak melarang fitur pane samping secara eksplisit, tapi cara tampilnya perlu dibicarakan dulu (mockup).
 
-***
+---
 
 ## A. Komposer (kotak tulis)
 
-| #   | Fitur                                                          | Label         | Catatan                                                       | Jangan |
-| --- | -------------------------------------------------------------- | ------------- | ------------------------------------------------------------- | ------ |
-| A01 | Draf pesan belum terkirim tersimpan per chat                   | belum         | Sekarang hilang saat pindah chat. Salah satu contoh dari user | \[ ]   |
-| A02 | Riwayat prompt dengan panah atas                               | belum         | ZCode simpan 30 terakhir                                      | \[ ]   |
-| A03 | Fokus otomatis ke kotak tulis saat chat dibuka                 | belum         | Perlu dicek manual di app                                     | \[ ]   |
-| A04 | Esc menghentikan agent                                         | belum         | Tombol ■ sudah ada, pintasan Esc belum                        | \[ ]   |
-| A05 | Pintasan kirim/baris baru bisa diatur                          | belum         | Sekarang tetap: Enter, Shift+Enter, Ctrl+Enter                | \[x]   |
-| A06 | Placeholder berubah sesuai keadaan (baru/lanjut/antre)         | sebagian      | Hanya petunjuk di bawah kotak yang berubah                    | \[x]   |
-| A07 | Enhance prompt (rapikan draf lewat model)                      | belum         | Tombol sebelum kirim                                          | \[x]   |
-| A08 | Kartu saran prompt di chat kosong                              | belum         | Sekarang cuma "Belum ada pesan"                               | \[ ]   |
-| A09 | Input suara                                                    | belum         | Di ZCode pun belum terpasang; nilai rendah                    | \[x]   |
-| A10 | Antre pesan saat agent jalan                                   | ada           | K-40                                                          | –      |
-| A11 | Sisip/steer pesan ke giliran berjalan                          | ada           | Ctrl+Enter, hanya jalur CLI Claude (K-40)                     | –      |
-| A12 | Ubah/hapus item antrean                                        | ada           |                                                               | –      |
-| A13 | Antrean ditahan saat Stop/galat + tombol lanjut                | ada           |                                                               | –      |
-| A14 | Urutkan antrean dengan seret                                   | belum         |                                                               | \[ ]   |
-| A15 | Konfirmasi "hapus antrean?" saat kirim biasa di tengah antrean | belum         |                                                               | \[ ]   |
-| A16 | Pengaturan mode tindak lanjut bawaan (antre vs sisip)          | sebagian      | Enter=antre, Ctrl+Enter=sisip, tetap                          | \[ ]   |
-| A17 | Antrean bertahan setelah restart                               | sengaja-tidak | K-40: antrean hanya di memori                                 | –      |
-| A18 | Banner "pesan gagal terkirim, kirim ulang"                     | belum         | Sekarang galat satu baris                                     | \[ ]   |
+| #   | Fitur                                                          | Label         | Catatan                                                                                                                            | Jangan |
+| --- | -------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| A01 | Draf pesan belum terkirim tersimpan per chat                   | ada           | T-127: draf per chat di `localStorage`, dibuang saat terkirim, kedaluwarsa 30 hari (K-61). Badge draf di kartu kanvas belum dibuat | \[ ]   |
+| A02 | Riwayat prompt dengan panah atas                               | ada           | T-127: 30 prompt terakhir per chat, bertahan setelah restart (K-61)                                                                | \[ ]   |
+| A03 | Fokus otomatis ke kotak tulis saat chat dibuka                 | ada           | T-127: kotak tulis fokus dengan caret di ujung; tidak mencuri fokus bila ada lapisan terbuka                                       | \[ ]   |
+| A04 | Esc menghentikan agent                                         | ada           | T-127: Esc berlapis — lapisan dulu, lalu hentikan agent (K-61)                                                                     | \[ ]   |
+| A05 | Pintasan kirim/baris baru bisa diatur                          | belum         | Sekarang tetap: Enter, Shift+Enter, Ctrl+Enter                                                                                     | \[x]   |
+| A06 | Placeholder berubah sesuai keadaan (baru/lanjut/antre)         | sebagian      | Hanya petunjuk di bawah kotak yang berubah                                                                                         | \[x]   |
+| A07 | Enhance prompt (rapikan draf lewat model)                      | belum         | Tombol sebelum kirim                                                                                                               | \[x]   |
+| A08 | Kartu saran prompt di chat kosong                              | ada           | T-128: 4 kartu saran, versi ada/tanpa folder kerja                                                                                 | \[ ]   |
+| A09 | Input suara                                                    | belum         | Di ZCode pun belum terpasang; nilai rendah                                                                                         | \[x]   |
+| A10 | Antre pesan saat agent jalan                                   | ada           | K-40                                                                                                                               | –      |
+| A11 | Sisip/steer pesan ke giliran berjalan                          | ada           | Ctrl+Enter, hanya jalur CLI Claude (K-40)                                                                                          | –      |
+| A12 | Ubah/hapus item antrean                                        | ada           |                                                                                                                                    | –      |
+| A13 | Antrean ditahan saat Stop/galat + tombol lanjut                | ada           |                                                                                                                                    | –      |
+| A14 | Urutkan antrean dengan seret                                   | ada           | T-128: pegangan seret + Alt+↑/↓ untuk papan ketik                                                                                  | \[ ]   |
+| A15 | Konfirmasi "hapus antrean?" saat kirim biasa di tengah antrean | ada           | T-128: dialog "Hapus N pesan antrean?", juga saat kirim biasa di tengah antrean (K-62)                                             | \[ ]   |
+| A16 | Pengaturan mode tindak lanjut bawaan (antre vs sisip)          | ada           | T-128: chip Enter Antre/Sisip per chat; provider non-Claude: Sisip mati (K-62)                                                     | \[ ]   |
+| A17 | Antrean bertahan setelah restart                               | sengaja-tidak | K-40: antrean hanya di memori                                                                                                      | –      |
+| A18 | Banner "pesan gagal terkirim, kirim ulang"                     | ada           | T-128: banner kirim ulang + salin; galat dari agent sendiri masuk T-136                                                            | \[ ]   |
 
 ### Lampiran dan konteks
 
-| #   | Fitur                                                         | Label    | Catatan                            | Jangan |
-| --- | ------------------------------------------------------------- | -------- | ---------------------------------- | ------ |
-| A20 | Tempel gambar dari papan klip                                 | ada      | K-51                               | –      |
-| A21 | Tombol klip + seret-lepas berkas, batas jelas                 | ada      | 10 berkas, 12 MB                   | –      |
-| A22 | Pratinjau gambar lampiran (zoom)                              | ada      | T-118                              | –      |
-| A23 | Pratinjau lampiran PDF/video/teks                             | belum    | Hanya gambar yang bisa dipratinjau | \[ ]   |
-| A24 | Teks panjang yang ditempel jadi lampiran "Teks tempelan"      | belum    | Sekarang ditempel apa adanya       | \[ ]   |
-| A25 | Mention berkas dengan `@`                                     | ada      | K-57                               | –      |
-| A26 | Menu `/` perintah dan skill                                   | ada      | K-57; hanya jalur Claude           | –      |
-| A27 | Menu `#` sisipkan chat/sesi lain, `$` skill                   | belum    | Fungu cuma `/` dan `@`             | \[ ]   |
-| A28 | Mention subagent/plugin terpisah di menu                      | sebagian | Plugin lewat `/plugin:nama`        | \[ ]   |
-| A29 | Kutip potongan teks percakapan ke komposer ("tambah ke chat") | belum    | Pilih teks, kutip, maks 8 kutipan  | \[ ]   |
-| A30 | Chip konteks dari komentar kode / elemen web                  | belum    | Menunggu fitur sumbernya (D, F)    | \[ ]   |
-| A31 | Seret berkas dari pohon berkas jadi mention                   | belum    | Menunggu pohon berkas (E)          | \[ ]   |
+| #   | Fitur                                                         | Label | Catatan                                                                                                           | Jangan |
+| --- | ------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------- | ------ |
+| A20 | Tempel gambar dari papan klip                                 | ada   | K-51                                                                                                              | –      |
+| A21 | Tombol klip + seret-lepas berkas, batas jelas                 | ada   | 10 berkas, 12 MB                                                                                                  | –      |
+| A22 | Pratinjau gambar lampiran (zoom)                              | ada   | T-118                                                                                                             | –      |
+| A23 | Pratinjau lampiran PDF/video/teks                             | ada   | T-129: PDF (penampil Chromium, `plugins: true`), video, teks. Lampiran yang sudah terkirim belum bisa dipratinjau | \[ ]   |
+| A24 | Teks panjang yang ditempel jadi lampiran "Teks tempelan"      | ada   | T-129: >1.200 karakter atau >30 baris, jadi chip bernama yang bisa diganti (K-63)                                 | \[ ]   |
+| A25 | Mention berkas dengan `@`                                     | ada   | K-57                                                                                                              | –      |
+| A26 | Menu `/` perintah dan skill                                   | ada   | K-57; hanya jalur Claude                                                                                          | –      |
+| A27 | Menu `#` sisipkan chat/sesi lain, `$` skill                   | ada   | T-130: `#` rujukan chat (judul + ID, isi tidak dikirim), `$` skill (K-64)                                         | \[ ]   |
+| A28 | Mention subagent/plugin terpisah di menu                      | ada   | T-130: `@` bergrup Berkas/Subagent/Plugin, dari `initialize` CLI (K-64)                                           | \[ ]   |
+| A29 | Kutip potongan teks percakapan ke komposer ("tambah ke chat") | ada   | T-129: maks 8 kutipan, jadi blok Markdown saat dikirim; belum ada pilih teks lewat papan ketik (K-63)             | \[ ]   |
+| A30 | Chip konteks dari komentar kode / elemen web                  | belum | Menunggu fitur sumbernya (D, F)                                                                                   | \[ ]   |
+| A31 | Seret berkas dari pohon berkas jadi mention                   | belum | Menunggu pohon berkas (E)                                                                                         | \[ ]   |
 
 ### Model, effort, mode, konteks
 
-| #   | Fitur                                                  | Label    | Catatan                                                  | Jangan |
-| --- | ------------------------------------------------------ | -------- | -------------------------------------------------------- | ------ |
-| A40 | Pilih model, sumber AI, effort di komposer             | ada      | K-38, K-50                                               | –      |
-| A41 | Pilih mode izin termasuk Plan di komposer              | ada      | K-49, K-56                                               | –      |
-| A42 | Cari model di dalam daftar                             | belum    | Daftar masih pendek; perlu dicek                         | \[ ]   |
-| A43 | Catatan "model diganti dari X ke Y" di percakapan      | belum    |                                                          | \[ ]   |
-| A44 | Pengaman ganti model saat konteks hampir penuh         | belum    | Menyuruh compact dulu                                    | \[ ]   |
-| A45 | Indikator pemakaian jendela konteks (persen + rincian) | sebagian | Ada chip token dan `/context`, `/compact` lewat menu `/` | \[ ]   |
-| A46 | Kuota paket langganan                                  | ada      | Chip kuota di bar atas (K-27)                            | –      |
+| #   | Fitur                                                  | Label | Catatan                                                                                        | Jangan |
+| --- | ------------------------------------------------------ | ----- | ---------------------------------------------------------------------------------------------- | ------ |
+| A40 | Pilih model, sumber AI, effort di komposer             | ada   | K-38, K-50                                                                                     | –      |
+| A41 | Pilih mode izin termasuk Plan di komposer              | ada   | K-49, K-56                                                                                     | –      |
+| A42 | Cari model di dalam daftar                             | ada   | T-131: kolom cari di dropdown model (K-65)                                                     | \[ ]   |
+| A43 | Catatan "model diganti dari X ke Y" di percakapan      | ada   | T-131: catatan "Model diganti dari X ke Y" sebagai event `sistem`, ikut tersimpan (K-65)       | \[ ]   |
+| A44 | Pengaman ganti model saat konteks hampir penuh         | ada   | T-131: peringatan di 80%, "Tetap ganti" diblokir di atas 95% (K-65)                            | \[ ]   |
+| A45 | Indikator pemakaian jendela konteks (persen + rincian) | ada   | T-131: persen + rincian token dari `usage` CLI; chip token kepala panel dilebur ke sini (K-65) | \[ ]   |
+| A46 | Kuota paket langganan                                  | ada   | Chip kuota di bar atas (K-27)                                                                  | –      |
 
 ## B. Pesan di percakapan
 
@@ -293,7 +293,7 @@ Fungu hanya punya satu aside kanan (panel chat). Semua baris di sini butuh keput
 | H45 | Sinkron data antar perangkat                       | sengaja-tidak | K-02                                                                  | –      |
 | H46 | Pindah endpoint layanan (staging/prod)             | sengaja-tidak | Tidak ada backend (K-01)                                              | –      |
 
-***
+---
 
 ## Ringkasan jumlah
 
@@ -311,8 +311,8 @@ Fungu hanya punya satu aside kanan (panel chat). Semua baris di sini butuh keput
 
 ## Yang bagus dicek bareng user
 
-* **Pane samping (area E)** adalah keluarga fitur terbesar yang belum ada. Browser internal, Git, pratinjau berkas, dan terminal semuanya butuh keputusan tata letak (K-08, K-21), jadi mulai dari mockup.
-* **Fitur penting setelah dipublikasikan (K-59):** H31 auto-update, H33 Tentang, H34 onboarding.
-* **Murah dan terasa:** A01 draf, A02 riwayat prompt, A04 Esc, B05 salin pesan, B06 waktu pesan, H20 jaga-bangun, H18 tray.
-* **Butuh checkpoint berkas dulu:** B22 urungkan perubahan dan B21 ringkasan perubahan berbagi dasar yang sama.
-* Hal yang saya ragukan: fokus otomatis kotak tulis (A03), pencarian di daftar model (A42), dan apakah CLI Claude yang berjalan di Fungu bisa memakai MCP browser (E09). Semuanya perlu dicoba di aplikasi.
+- **Pane samping (area E)** adalah keluarga fitur terbesar yang belum ada. Browser internal, Git, pratinjau berkas, dan terminal semuanya butuh keputusan tata letak (K-08, K-21), jadi mulai dari mockup.
+- **Fitur penting setelah dipublikasikan (K-59):** H31 auto-update, H33 Tentang, H34 onboarding.
+- **Murah dan terasa:** A01 draf, A02 riwayat prompt, A04 Esc, B05 salin pesan, B06 waktu pesan, H20 jaga-bangun, H18 tray.
+- **Butuh checkpoint berkas dulu:** B22 urungkan perubahan dan B21 ringkasan perubahan berbagi dasar yang sama.
+- Hal yang saya ragukan: fokus otomatis kotak tulis (A03), pencarian di daftar model (A42), dan apakah CLI Claude yang berjalan di Fungu bisa memakai MCP browser (E09). Semuanya perlu dicoba di aplikasi.
