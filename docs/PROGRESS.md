@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-drafbadge-t161
+
+**Task:** T-161 (done)
+**Yang dikerjakan:** penanda draf di kanvas, desain **opsi C** dari mockup `design/acuan/Fungu Badge Draf Opsi.html` (dipilih user): baris kecil "✏ Draf tersimpan · N mnt lalu" di bawah kartu chat, caption grup dilipat jadi "… · N punya draf". Mockup papan 3 opsi dibuat dulu dan diverifikasi headless Chrome.
+- `kanvas/draf-kanvas.ts` (baru): fungsi murni (`petaDraf`, `hitungPunyaDraf`, `teksBarisDraf`, `captionGrupDraf`) + hook `useDrafKanvas` — membaca draf `localStorage` `fungu:draf:<id>` (format `{teks, waktu}` dari T-127), segar via siaran DOM `fungu:draf-ubah`, event `storage`, fokus, dan interval 1 menit.
+- `chat/komposer.ts`: `EVENT_DRAF_UBAH`; `PanelChat.tsx`: `umumkanDrafUbah()` di 3 titik (simpan/buang draf, tombol buang, pembersihan kedaluwarsa).
+- `kanvas/KartuNode.tsx` (baris `kan-draf`, juga di kartu "Beres"), `Kanvas.tsx` (memo `hitungPunyaDraf`), `ikon-kartu.tsx` (ikon pensil), `kanvas.css` (`.kan-draf`, 0,4 dtk, hormat reduced-motion).
+- Test: `tests/kanvas/draf-kanvas.test.ts` 7 test → total **923** lulus; typecheck (node+web) & lint bersih.
+**Keputusan baru:** – (desain opsi C dipilih user lewat papan mockup)
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** hitungan grup memakai aturan sama dengan `jumlahChat` (sedalam apa pun, tanpa arsip). Mockup opsi A (`Fungu Badge Draf.html`) tidak dipakai — jangan dihapus dulu tanpa tanya, bisa jadi referensi. `fungu:draf-ubah` adalah event DOM biasa, bukan IPC; kalau nanti draf naik ke main, jalur ini ikut diganti.
+
 ## 2026-11-10 · S-2026-11-10-zcode-format-t163
 
 **Task:** T-163 (done)

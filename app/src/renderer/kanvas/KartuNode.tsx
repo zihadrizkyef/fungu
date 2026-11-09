@@ -15,6 +15,7 @@ import { IkonKartu, type NamaIkonKartu } from './ikon-kartu'
 import { SISI_UKURAN } from './ukuran-node'
 import { namaValid, potongTengah, type JenisNode } from './kelola-node'
 import { PratinjauMini } from './PratinjauMini'
+import { captionGrupDraf, teksBarisDraf } from './draf-kanvas'
 import { LABEL_STATUS, URUTAN_HITUNG, WARNA_STATUS, type Kartu } from './pohon'
 import { formatToken } from './pemakaian'
 import { adaBarisInfo, type Kotak } from './tata-letak'
@@ -48,6 +49,10 @@ export interface KelolaKartu {
 interface Props {
   kartu: Kartu
   kotak: Kotak
+  /** Peta id chat → kapan drafnya terakhir disentuh (T-161). */
+  draf: ReadonlyMap<number, number>
+  /** Jumlah chat yang punya draf di bawah tiap node (T-161). */
+  punyaDraf: ReadonlyMap<number, number>
   /** Buka panel "Semua chat di grup" pada tab tertentu (chip `✓ N` dan kartu "+N"). */
   onBukaDaftar: (grupId: number, tab: TabDaftarChat) => void
   /** Lipat atau buka grup (T-024). */
@@ -238,7 +243,7 @@ function PeganganUkuran(): JSX.Element {
 }
 
 /** Satu kotak node di kanvas: grup (berisi judul + badge status) atau chat (judul + baris terakhir). */
-export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props): JSX.Element {
+export function KartuNode({ kartu, kotak, draf, punyaDraf, onBukaDaftar, onLipat, kelola }: Props): JSX.Element {
   const { node } = kartu
   const warna = node.jenis === 'chat' && kartu.status ? WARNA_STATUS[kartu.status] : kartu.warna
   const gaya = {
@@ -255,6 +260,8 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
 
   const mengedit = kelola.edit?.id === node.id ? kelola.edit : null
   const terpilih = kelola.terpilihId === node.id || kelola.dipilih.has(node.id)
+  // Chat yang punya tulisan belum terkirim di komposernya (T-161); kartu "Beres" tetap ikut.
+  const waktuDraf = node.jenis === 'chat' ? (draf.get(node.id) ?? null) : null
   const kelasPilih = terpilih ? ' terpilih' : ''
   const namaEl = mengedit ? (
     <IsianNama
@@ -325,6 +332,12 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
         </div>
         {kartu.ringkasan && <div className="kan-akhir-chat">{kartu.ringkasan}</div>}
         <BarisInfo kartu={kartu} kelola={kelola} />
+        {waktuDraf !== null && (
+          <div className="kan-draf">
+            <IkonKartu nama="pensil" />
+            <span>{teksBarisDraf(waktuDraf, Date.now())}</span>
+          </div>
+        )}
         {!mengedit && <PeganganUkuran />}
       </div>
     )
@@ -387,7 +400,7 @@ export function KartuNode({ kartu, kotak, onBukaDaftar, onLipat, kelola }: Props
             <PratinjauMini kartu={kartu} />
           </div>
           <div className="kan-embed-cap">
-            {kartu.jumlahChat.toLocaleString('id-ID')} chat di dalam
+            {captionGrupDraf(kartu.jumlahChat, punyaDraf.get(node.id) ?? 0)}
           </div>
         </>
       )}

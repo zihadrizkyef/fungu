@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Badge Draf — 3 Opsi</title>
+<style>
+/* Tema ikut sistem operasi (K-45); ada toggle manual untuk pratinjau cepat */
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+  --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --node: #2a2a2d; --edge: #8a8782; --hover: #333;
+  --accent: #7c6cf0;
+}
+:root[data-theme="light"] {
+  --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+  --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --node: #ffffff; --edge: #b8ad9d; --hover: #f4efe6;
+  --accent: #7c6cf0;
+}
+:root { --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --done: #5b9be0; --err: #e2615a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font: 14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg);
+  transition: background-color .3s, color .3s; }
+
+.canvas { min-height: 100vh; background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px); padding: 20px 24px 28px; }
+
+/* ===== Kartu kanvas (disalin dari Fungu Node Tree) ===== */
+.node { position: relative; border-radius: 10px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--node));
+  user-select: none; padding: 8px 12px; transition: box-shadow .25s, background-color .3s, border-color .3s; }
+.node:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+.node .t { display: flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
+.node .t .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.node.c .last { color: var(--soft); font-size: 12px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pill { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; white-space: nowrap; color: #fff; flex: none; }
+.node.c.done .t, .node.c.done .last { opacity: .6; }
+
+/* ===== Opsi A · Pill "✏ Draf" di baris label ===== */
+.draf {
+  display: inline-flex; align-items: center; gap: 3px; flex: none;
+  font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 99px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  animation: munculDraf .4s both;
+}
+.draf svg { width: 10px; height: 10px; display: block; }
+.draf.ikon-saja { padding: 3px 4px; }
+@keyframes munculDraf { from { opacity: 0; transform: scale(.7); } }
+
+/* ===== Opsi B · Ikon pensil pojok kanan atas ===== */
+.draf-pojok { position: absolute; right: 8px; top: 8px; width: 12px; height: 12px; color: var(--accent);
+  animation: munculDraf .4s both; }
+.draf-pojok svg { width: 12px; height: 12px; display: block; }
+/* Sisakan ruang pojok kanan atas supaya ikon tidak menimpa pill status */
+.kolom.b .node .t { padding-right: 18px; }
+
+/* ===== Opsi C · Baris kecil di bawah kartu ===== */
+.draf-waktu { margin-top: 4px; font-size: 10.5px; color: var(--faint); display: flex; align-items: center; gap: 4px; }
+.draf-waktu svg { width: 10px; height: 10px; flex: none; }
+
+/* ===== Grup dilipat ===== */
+.node.g { border-radius: 10px; }
+.node .tog { width: 22px; height: 22px; border-radius: 6px; color: var(--soft); flex: 0 0 22px; text-align: center; }
+.embed { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  display: grid; place-items: center; overflow: hidden; position: relative; }
+.embed-cap { font-size: 11.5px; color: var(--soft); margin-top: 6px; }
+.draf-di-pratinjau { position: absolute; right: 5px; top: 5px; }
+
+/* ===== Papan perbandingan ===== */
+.atas { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.atas h1 { font-size: 16px; margin: 0; }
+.atas p { margin: 2px 0 0; font-size: 12.5px; color: var(--soft); }
+.toggle { margin-left: auto; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: background-color .3s, border-color .3s; }
+.toggle:hover { background: var(--hover); }
+
+.papan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .papan { grid-template-columns: 1fr; } }
+
+.kolom { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+  transition: background-color .3s, border-color .3s; }
+.kolom h2 { font-size: 13.5px; margin: 0; display: flex; align-items: center; gap: 8px; }
+.kolom h2 .huruf { flex: none; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 800; color: #fff; background: var(--accent); }
+.kolom > p { font-size: 12px; color: var(--soft); margin: 8px 0 14px; min-height: 54px; }
+.contoh { display: grid; gap: 12px; }
+.contoh .label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--faint); margin-top: 2px; }
+
+/* Contoh di kolom B pakai versi ikon-pojok, bukan pill */
+.kolom.b .draf { display: none; }
+/* Contoh di kolom C pakai baris waktu, bukan pill */
+.kolom.c .draf { display: none; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="atas">
+    <div>
+      <h1>Badge draf — 3 opsi</h1>
+      <p>Penanda kecil kalau chat punya tulisan belum terkirim di komposer. Tiap kolom menunjukkan: kartu biasa, kartu sempit, kartu tanpa draf (pembanding), dan grup dilipat.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Ganti tema</button>
+  </div>
+
+  <div class="papan">
+
+    <!-- ===== Opsi A ===== -->
+    <section class="kolom a">
+      <h2><span class="huruf">A</span> Pill "Draf" di baris label</h2>
+      <p>Pill kecil warna aksen setelah pill status. Paling jelas terlihat, tapi baris label jadi ramai kalau statusnya panjang. Kartu sempit memakai varian ikon-saja.</p>
+      <div class="contoh">
+        <div class="label">Kartu biasa</div>
+        <div class="node c" style="--c:var(--idle)">
+          <div class="t"><span>💬</span><span class="nm">Grafik per jam</span>
+            <span class="pill" style="background:var(--idle)">Nunggu</span>
+            <span class="draf" title="Ada draf pesan belum terkirim">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.3 1.3a1.7 1.7 0 0 1 2.4 2.4l-8.5 8.5-3.2 1 1-3.2 8.3-8.7z"/></svg>
+              Draf
+            </span>
+          </div>
+          <div class="last">Menunggu kamu memilih jenis grafik.</div>
+        </div>
+
+        <div class="label">Kartu sempit</div>
+        <div class="node c" style="--c:var(--ask); width:230px">
+          <div class="t"><span>💬</span><span class="nm">Migrasi diskon</span><span class="pill" style="background:var(--ask)">Butuh kamu</span>
+            <span class="draf ikon-saja" title="Ada draf pesan belum terkirim">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.3 1.3a1.7 1.7 0 0 1 2.4 2.4l-8.5 8.5-3.2 1 1-3.2 8.3-8.7z"/></svg>
+            </span>
+          </div>
+          <div class="last">Boleh aku jalankan migrasi tabel discount_tiers?</div>
+        </div>
+
+        <div class="label">Tanpa draf</div>
+        <div class="node c" style="--c:var(--run)">
+          <div class="t"><span>💬</span><span class="nm">Refactor keranjang</span><span class="pill" style="background:var(--run)">Lagi jalan</span></div>
+          <div class="last">Memecah CartService jadi 3 bagian kecil…</div>
+        </div>
+
+        <div class="label">Grup dilipat</div>
+        <div class="node g" style="--c:var(--accent)">
+          <div class="t"><span>📊</span><span class="nm">Laporan</span><span class="tog">▸</span></div>
+          <div class="embed">
+            <svg width="212" height="64" viewBox="0 0 300 90">
+              <path d="M30,45 C90,45 90,20 150,20" stroke="var(--edge)" stroke-width="1.6" fill="none"/>
+              <path d="M30,45 C90,45 90,70 150,70" stroke="var(--edge)" stroke-width="1.6" fill="none"/>
+              <rect x="0" y="31" width="60" height="28" rx="14" fill="#7c6cf0"/>
+              <rect x="150" y="6" width="120" height="28" rx="14" fill="#5b9be0"/>
+              <rect x="150" y="56" width="120" height="28" rx="14" fill="var(--accent)" fill-opacity=".9"/>
+            </svg>
+            <span class="draf ikon-saja draf-di-pratinjau" title="Satu chat di grup ini punya draf pesan belum terkirim">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.3 1.3a1.7 1.7 0 0 1 2.4 2.4l-8.5 8.5-3.2 1 1-3.2 8.3-8.7z"/></svg>
+            </span>
+          </div>
+          <div class="embed-cap">2 chat di dalam · 1 punya draf</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Opsi B ===== -->
+    <section class="kolom b">
+      <h2><span class="huruf">B</span> Ikon pensil di pojok kanan atas</h2>
+      <p>Ikon 12px warna aksen menempel di pojok kartu, dengan tooltip "Ada draf pesan belum terkirim". Paling hemat ruang; baris label tetap bersih.</p>
+      <div class="contoh">
+        <div class="label">Kartu biasa</div>
+        <div class="node c" style="--c:var(--idle)">
+          <span class="draf-pojok" title="Ada draf pesan belum terkirim">
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.3 1.3a1.7 1.7 0 0 1 2.4 2.4l-8.5 8.5-3.2 1 1-3.2 8.3-8.7z"/></svg>
+          </span>
+          <div class="t"><span>💬</span><span class="nm">Grafik per jam</span><span class="pill" style="background:var(--idle)">Nunggu</span></div>
+          <div class="last">Menunggu kamu memilih jenis grafik.</div>
+        </div>
+
+        <div class="label">Kartu sempit</div>
+        <div class="node c" style="--c:var(--ask); width:230px">
+          <span class="draf-pojok" title="Ada draf pesan belum terkirim">
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.3 1.3a1.7 1.7 0 0 1 2.4 2.4l-8.5 8.5-3.2 1 1-3.2 8.3-8.7z"/></svg>
+          </span>
+          <div class="t"><span>💬</span><span class="nm">Migrasi diskon</span><span class="pill" style="background:var(--ask)">Butuh kamu</span></div>
+          <div class="last">Boleh aku jalankan migrasi tabel discount_tiers?</div>
+        </div>
+
+        <div class="label">Tanpa draf</div>
+        <div class="node c" style="--c:var(--run)">
+          <div class="t"><span>💬</span><span class="nm">Refactor keranjang</span><span class="pill" style="background:var(--run)">Lagi jalan</span></div>
+          <div class="last">Memecah CartService jadi 3 bagian kecil…</div>
+        </div>
+
+        <div class="label">Grup dilipat</div>
+        <div class="node g" style="--c:var(--accent)">
+          <div class="t"><span>📊</span><span class="nm">Laporan</span><span class="tog">▸</span></div>
+          <div class="embed">
+            <svg width="212" height="64" viewBox="0 0 300 90">
+              <path d="M30,45 C90,45 90,20 150,20" stroke="var(--edge)" stroke-width="1.6" fill="none"/>
+              <path d="M30,45 C90,45 90,70 150,70" stroke="var(--edge)" stroke-width="1.6" fill="none"/>
+              <rect x="0" y="31" width="60" height="28" rx="14" fill="#7c6cf0"/>
+              <rect x="150" y="6" width="120" height="28" rx="14" fill="#5b9be0"/>
+              <rect x="150" y="56" width="120" height="28" rx="14" fill="var(--accent)" fill-opacity=".9"/>
+            </svg>
+            <span class="draf-pojok draf-di-pratinjau" title="Satu chat di grup ini punya draf pesan belum terkirim">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.3 1.3a1.7 1.7 0 0 1 2.4 2.4l-8.5 8.5-3.2 1 1-3.2 8.3-8.7z"/></svg>
+            </span>
+          </div>
+          <div class="embed-cap">2 chat di dalam</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Opsi C ===== -->
+    <section class="kolom c">
+      <h2><span class="huruf">C</span> Baris kecil di bawah kartu</h2>
+      <p>Teks abu-abu "Draf tersimpan · 5 mnt lalu" di bawah isi kartu, seangkatan gaya waktuRingkas komposer. Paling kalem, plus info kapan disimpan.</p>
+      <div class="contoh">
+        <div class="label">Kartu biasa</div>
+        <div class="node c" style="--c:var(--idle)">
+          <div class="t"><span>💬</span><span class="nm">Grafik per jam</span><span class="pill" style="background:var(--idle)">Nunggu</span></div>
+          <div class="last">Menunggu kamu memilih jenis grafik.</div>
+          <div class="draf-waktu">
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.3 1.3a1.7 1.7 0 0 1 2.4 2.4l-8.5 8.5-3.2 1 1-3.2 8.3-8.7z"/></svg>
+            Draf tersimpan · 5 mnt lalu
+          </div>
+        </div>
+
+        <div class="label">Kartu sempit</div>
+        <div class="node c" style="--c:var(--ask); width:230px">
+          <div class="t"><span>💬</span><span class="nm">Migrasi diskon</span><span class="pill" style="background:var(--ask)">Butuh kamu</span></div>
+          <div class="last">Boleh aku jalankan migrasi tabel discount_tiers?</div>
+          <div class="draf-waktu">
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.3 1.3a1.7 1.7 0 0 1 2.4 2.4l-8.5 8.5-3.2 1 1-3.2 8.3-8.7z"/></svg>
+            Draf tersimpan · 5 mnt lalu
+          </div>
+        </div>
+
+        <div class="label">Tanpa draf</div>
+        <div class="node c" style="--c:var(--run)">
+          <div class="t"><span>💬</span><span class="nm">Refactor keranjang</span><span class="pill" style="background:var(--run)">Lagi jalan</span></div>
+          <div class="last">Memecah CartService jadi 3 bagian kecil…</div>
+        </div>
+
+        <div class="label">Grup dilipat</div>
+        <div class="node g" style="--c:var(--accent)">
+          <div class="t"><span>📊</span><span class="nm">Laporan</span><span class="tog">▸</span></div>
+          <div class="embed">
+            <svg width="212" height="64" viewBox="0 0 300 90">
+              <path d="M30,45 C90,45 90,20 150,20" stroke="var(--edge)" stroke-width="1.6" fill="none"/>
+              <path d="M30,45 C90,45 90,70 150,70" stroke="var(--edge)" stroke-width="1.6" fill="none"/>
+              <rect x="0" y="31" width="60" height="28" rx="14" fill="#7c6cf0"/>
+              <rect x="150" y="6" width="120" height="28" rx="14" fill="#5b9be0"/>
+              <rect x="150" y="56" width="120" height="28" rx="14" fill="var(--accent)" fill-opacity=".9"/>
+            </svg>
+          </div>
+          <div class="embed-cap">2 chat di dalam · 1 punya draf</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+// Tema ikut sistem operasi (K-45); toggle manual hanya untuk pratinjau cepat di mockup ini
+const mq = matchMedia('(prefers-color-scheme: dark)');
+let manual = null;
+const pasang = () => document.documentElement.dataset.theme = manual ?? (mq.matches ? 'dark' : 'light');
+pasang();
+mq.addEventListener('change', () => { manual = null; pasang(); });
+document.getElementById('toggle').addEventListener('click', () => {
+  const kini = document.documentElement.dataset.theme;
+  manual = kini === 'dark' ? 'light' : 'dark';
+  pasang();
+});
+</script>
+</body>
+</html>

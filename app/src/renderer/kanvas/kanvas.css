@@ -163,6 +163,30 @@
   opacity: 0.6;
 }
 
+/* Penanda draf di bawah isi kartu chat (T-161, opsi C): kalem, seangkatan gaya waktuRingkas
+ * komposer. Kartu "Beres" tetap ikut menampilkan baris ini. */
+.kan-draf {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 10.5px;
+  animation: kan-fade 0.4s var(--kan-ease) both;
+}
+
+.kan-draf svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kan-draf {
+    animation: none;
+  }
+}
+
 .kan-chat.butuh_kamu {
   animation:
     kan-muncul var(--kan-durasi) var(--kan-ease) both,

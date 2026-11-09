@@ -70,6 +70,7 @@ import {
   bolehAmbilRiwayat,
   buangAntre,
   cuplikGagal,
+  EVENT_DRAF_UBAH,
   drafTerlama,
   drafUntukDisimpan,
   effortBawaan,
@@ -184,6 +185,15 @@ function buangSimpanan(kunci: string): void {
     window.localStorage.removeItem(kunci)
   } catch {
     // diblokir: tidak ada yang bisa dilakukan.
+  }
+}
+
+/** Beri tahu kanvas bahwa draf satu chat berubah, supaya penanda drafnya ikut segar (T-161). */
+function umumkanDrafUbah(): void {
+  try {
+    window.dispatchEvent(new Event(EVENT_DRAF_UBAH))
+  } catch {
+    // Lingkungan tanpa DOM: tidak ada yang bisa disiarkan.
   }
 }
 
@@ -435,7 +445,10 @@ export function PanelChat({
     // Draf yang belum terkirim dipulihkan; yang sudah lewat 30 hari dibuang saat dibaca (A01).
     const kunciDrafChat = kunciDraf(node.id)
     const draf = bacaDraf(bacaSimpanan(kunciDrafChat), Date.now())
-    if (draf === null && bacaSimpanan(kunciDrafChat) !== null) buangSimpanan(kunciDrafChat)
+    if (draf === null && bacaSimpanan(kunciDrafChat) !== null) {
+      buangSimpanan(kunciDrafChat)
+      umumkanDrafUbah()
+    }
     setTeks(draf?.teks ?? '')
     setWaktuDraf(draf?.waktu ?? null)
     // Riwayat prompt ikut chat, bukan lintas chat (A02).
@@ -498,13 +511,17 @@ export function PanelChat({
       const lama = bacaDraf(bacaSimpanan(kunci), sekarang)
       const isi = drafUntukDisimpan(teks, sekarang)
       if (isi === null) {
-        if (lama !== null) buangSimpanan(kunci)
+        if (lama !== null) {
+          buangSimpanan(kunci)
+          umumkanDrafUbah()
+        }
         setWaktuDraf(null)
         return
       }
       // Isinya sama dengan yang sudah tersimpan: waktunya dibiarkan apa adanya.
       if (lama?.teks === teks) return
       simpanDrafAman(kunci, isi)
+      umumkanDrafUbah()
       setWaktuDraf(sekarang)
     }, 400)
     return () => window.clearTimeout(tunda)
@@ -1887,6 +1904,7 @@ export function PanelChat({
                 // Kutipan yang belum terkirim ikut hilang bersama drafnya (K-61, A29).
                 setKutipan([])
                 buangSimpanan(kunciDraf(node.id))
+                umumkanDrafUbah()
               }}
             >
               Buang draf

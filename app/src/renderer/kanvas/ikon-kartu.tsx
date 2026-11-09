@@ -22,6 +22,7 @@ const BENTUK = {
   bintang: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
   pindah: <path d="M5 12h14M13 6l6 6-6 6" />,
   lipat: <path d="M6 9l6 6 6-6" />,
+  pensil: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />,
   arsip: (
     <>
       <rect x="3" y="4" width="18" height="4" rx="1" />

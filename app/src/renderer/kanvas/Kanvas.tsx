@@ -43,6 +43,7 @@ import { salinTeks } from '../chat/salin'
 import { PanelPengaturan } from '../pengaturan/PanelPengaturan'
 import { SARINGAN_AWAL, type Saringan } from './saringan'
 import { terapkanAturanTampil } from './aturan-tampil'
+import { hitungPunyaDraf, useDrafKanvas } from './draf-kanvas'
 import {
   bangunPohon,
   cariFolder,
@@ -842,6 +843,12 @@ export default function Kanvas(): JSX.Element {
       ratakanKartu(hutanPenuh).filter((k) => !k.node.diarsip && k.status === 'butuh_kamu').length,
     [hutanPenuh]
   )
+  /** Draf belum terkirim per chat (T-161): dibaca dari localStorage yang sama dengan komposer. */
+  const draf = useDrafKanvas()
+  const punyaDraf = useMemo(
+    () => hitungPunyaDraf(nodeSemua ?? [], new Set(draf.keys())),
+    [nodeSemua, draf]
+  )
   /** Ada node yang posisinya pernah digeser? Menyalakan tombol "Rapikan posisi" (T-066). */
   const adaGeser = useMemo(() => yangDigeser(nodeSemua ?? []).length > 0, [nodeSemua])
   /** Jalur dari akar sampai grup yang dimasuki, untuk breadcrumb. */
@@ -1278,6 +1285,8 @@ export default function Kanvas(): JSX.Element {
                 key={id}
                 kartu={kartu}
                 kotak={kotak}
+                draf={draf}
+                punyaDraf={punyaDraf}
                 onBukaDaftar={bukaDaftar}
                 onLipat={lipatGrup}
                 kelola={kelola}
@@ -1286,7 +1295,7 @@ export default function Kanvas(): JSX.Element {
           })}
         </>
       ),
-    [tata, kartuPerId, bukaDaftar, lipatGrup, kelola]
+    [tata, kartuPerId, draf, punyaDraf, bukaDaftar, lipatGrup, kelola]
   )
 
   const grupPanel = panel ? nodeSemua?.find((n) => n.id === panel.grupId) : undefined

@@ -463,6 +463,12 @@ export function saranPrompt(adaFolder: boolean): SaranPrompt[] {
 
 /** Awal kunci `localStorage` draf per chat: `fungu:draf:<id>`. */
 export const PREFIKS_DRAF = 'fungu:draf:'
+/**
+ * Nama event DOM yang disiarkan tiap kali draf satu chat disimpan atau dibuang. Draf hanya di
+ * `localStorage`, dan penulisan di jendela yang sama tidak memicu event `storage`, jadi kanvas
+ * (T-161) perlu disiarkan manual supaya penanda drafnya ikut segar.
+ */
+export const EVENT_DRAF_UBAH = 'fungu:draf-ubah'
 /** Awal kunci `localStorage` riwayat prompt per chat: `fungu:riwayat:<id>`. */
 export const PREFIKS_RIWAYAT = 'fungu:riwayat:'
 /** Draf yang tidak tersentuh selama ini dibuang saat dibaca. */
