@@ -13,6 +13,7 @@ import {
   ringkasJawaban,
   ringkasAlat,
   susunPesan,
+  suntikanCli,
   tambahDelta,
   uraiDelta,
   uraiEvent
@@ -48,6 +49,28 @@ describe('uraiEvent', () => {
     expect(uraiEvent(ev(1, 'suntikan', suntikan))).toEqual([])
     // Data lama: tersimpan sebagai `pesan_user` dengan isi berbentuk blok.
     expect(uraiEvent(ev(2, 'pesan_user', suntikan))).toEqual([])
+  })
+
+  it('suntikan CLI sesudah /compact tidak jadi balon user (A44 lanjutan T-117)', () => {
+    expect(
+      uraiEvent(
+        ev(
+          1,
+          'pesan_user',
+          user(
+            'This session is being continued from a previous conversation that ran out of context.'
+          )
+        )
+      )
+    ).toEqual([])
+    expect(
+      uraiEvent(
+        ev(2, 'pesan_user', user('<local-command-stdout>Compacted </local-command-stdout>'))
+      )
+    ).toEqual([])
+    // Ketikan user yang mirip tetap tampil apa adanya.
+    expect(uraiEvent(ev(3, 'pesan_user', user('tolong ringkas percakapan ini')))).toHaveLength(1)
+    expect(suntikanCli('halo')).toBe(false)
   })
 
   it('lampiran pesan user ikut jadi isi balon: gambar bertanda, berkas lainnya chip', () => {

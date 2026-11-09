@@ -1,4 +1,5 @@
 import type {
+  CatatanSesi,
   ChatRujukan,
   EventBaru,
   EventChat,
@@ -61,6 +62,8 @@ export const KANAL = {
   sesiKirim: 'sesi:kirim',
   /** renderer → main: hentikan agent chat ini. */
   sesiHentikan: 'sesi:hentikan',
+  /** renderer → main: catatan Fungu sendiri di riwayat, mis. pergantian model (T-131). */
+  sesiCatat: 'sesi:catat',
   /** renderer → main: jawab permintaan izin (T-033). */
   izinJawab: 'izin:jawab',
   /** renderer → main: buka dialog pilih folder kerja (T-041). */
@@ -142,6 +145,11 @@ export interface ApiFungu {
     /** Kirim pesan user. `provider_id`/`model` dipakai bila chat belum punya sesi atau user ganti sumber. */
     kirim(minta: PermintaanKirim): Promise<void>
     hentikan(nodeId: number): Promise<boolean>
+    /**
+     * Tulis satu catatan Fungu sendiri ke riwayat chat, mis. "model diganti" (T-131, A43).
+     * Null bila chat belum punya sesi (belum ada percakapan yang perlu dicatat).
+     */
+    catat(nodeId: number, catatan: CatatanSesi): Promise<EventChat | null>
   }
   izin: {
     /** Jawab permintaan izin: `true` = boleh, `false` = jangan dulu. `false` bila sudah tidak menunggu. `terus` = "jangan tanya lagi" (T-102). */

@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { NAMA_APP } from '@shared/konstanta'
 import { KANAL } from '@shared/ipc'
 import type { ApiFungu } from '@shared/ipc'
-import type { EventBaru, Node, NodeBaru, NodeUbah, SesiUbah } from '@shared/tipe'
+import type { CatatanSesi, EventBaru, Node, NodeBaru, NodeUbah, SesiUbah } from '@shared/tipe'
 
 /**
  * Jembatan aman main ↔ renderer.
@@ -46,7 +46,9 @@ const api: ApiFungu = {
     daftar: () => ipcRenderer.invoke(KANAL.sesiDaftar),
     ubah: (nodeId: number, ubah: SesiUbah) => ipcRenderer.invoke(KANAL.sesiUbah, nodeId, ubah),
     kirim: (minta) => ipcRenderer.invoke(KANAL.sesiKirim, minta),
-    hentikan: (nodeId: number) => ipcRenderer.invoke(KANAL.sesiHentikan, nodeId)
+    hentikan: (nodeId: number) => ipcRenderer.invoke(KANAL.sesiHentikan, nodeId),
+    catat: (nodeId: number, catatan: CatatanSesi) =>
+      ipcRenderer.invoke(KANAL.sesiCatat, nodeId, catatan)
   },
 
   izin: {

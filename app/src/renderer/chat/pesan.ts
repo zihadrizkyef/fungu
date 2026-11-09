@@ -5,6 +5,8 @@
 import { BATAS_SUMBER_GAMBAR, bacaDataUrlGambar } from '@shared/gambar'
 import { galatLoginClaude } from '@shared/login-claude'
 import type { EventChat } from '@shared/tipe'
+import { catatanDariSistem } from './konteks'
+import { waktuEventKeMs } from './kutipan'
 
 /** Satu baris pada tampilan diff. `' '` = konteks, `'-'` = dibuang, `'+'` = ditambah. */
 export interface BarisDiff {
@@ -47,6 +49,8 @@ export type ItemChat =
       keadaan: 'jalan' | 'ok' | 'gagal'
     }
   | { jenis: 'galat'; id: string; teks: string }
+  /** Baris catatan Fungu sendiri di tengah percakapan, mis. model diganti (T-131, A43). */
+  | { jenis: 'catatan'; id: string; teks: string; waktu: number | null }
   /** CLI menolak token Claude (belum login / dicabut): kartu "Perlu login Claude" (T-108). */
   | { jenis: 'login'; id: string; pesan: string }
   | {
@@ -319,6 +323,23 @@ export function lampiranDariEvent(nilai: unknown): LampiranTampil[] {
   return hasil
 }
 
+/** Awalan pesan `user` yang datang dari CLI sendiri, bukan dari ketikan user. */
+const AWALAN_SUNTIKAN = [
+  'This session is being continued',
+  '<local-command-stdout>',
+  '<local-command-caveat>',
+  '<local-command-stderr>'
+]
+
+/**
+ * Pesan `user` milik CLI, bukan ketikan user: ringkasan sesudah `/compact` dan keluaran perintah
+ * lokal. Hanya kalimat pembuka yang dikenal CLI, jadi ketikan user yang mirip tetap tampil.
+ */
+export function suntikanCli(teks: string): boolean {
+  const isi = teks.trimStart()
+  return AWALAN_SUNTIKAN.some((a) => isi.startsWith(a))
+}
+
 /** Satu event tersimpan → satu atau beberapa item chat. */
 export function uraiEvent(e: EventChat): ItemChat[] {
   let mentah: unknown
@@ -344,6 +365,9 @@ export function uraiEvent(e: EventChat): ItemChat[] {
     if (Array.isArray(isi)) return []
     const teks = teksDari(isi)
     const lampiran = lampiranDariEvent(mentah.lampiran)
+    // Sesudah `/compact`, CLI menyuntik ringkasan percakapan dan keluaran perintahnya sebagai
+    // pesan `user` biasa. Itu bukan ketikan user, jadi tidak digambar (T-131 lanjutan T-117).
+    if (lampiran.length === 0 && suntikanCli(teks)) return []
     if (teks.trim() === '' && lampiran.length === 0) return []
     return [{ jenis: 'user', id, teks, lampiran }]
   }
@@ -366,6 +390,15 @@ export function uraiEvent(e: EventChat): ItemChat[] {
     ]
   }
   if (e.jenis === 'izin_jawab') return []
+
+  // Catatan Fungu sendiri di riwayat: sekarang hanya pergantian model (T-131, A43).
+  // Event `sistem` lain (mis. `dihentikan_user`) tetap tidak digambar.
+  if (e.jenis === 'sistem') {
+    const catatan = catatanDariSistem(mentah, waktuEventKeMs(e.waktu))
+    return catatan === null
+      ? []
+      : [{ jenis: 'catatan', id, teks: catatan.teks, waktu: catatan.waktu }]
+  }
 
   blok.forEach((b, i) => {
     const jenisBlok = typeof b.type === 'string' ? b.type : ''

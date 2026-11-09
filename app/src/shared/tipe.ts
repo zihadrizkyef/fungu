@@ -289,6 +289,22 @@ export interface PermintaanKirim {
   lampiran?: LampiranMasuk[]
 }
 
+/**
+ * Catatan Fungu sendiri yang ditulis ke riwayat chat (T-131, A43). Bukan pesan dari agent dan
+ * tidak pernah dikirim ke agent: hanya baris penanda di percakapan.
+ */
+export interface CatatanSesi {
+  /** Jenis catatan; sekarang hanya pergantian model. */
+  jenis: 'ganti_model'
+  /** Label model lama (`null` = belum ada model tegas). */
+  dari: string | null
+  /** Label model baru. */
+  ke: string
+  /** Nilai `--model` lama/baru, disimpan sebagai rujukan. */
+  nilai_dari: string | null
+  nilai_ke: string
+}
+
 /** Permintaan riwayat satu chat untuk panel chat. */ export interface PermintaanEvent {
   node_id: number
   /** Hanya event dengan id lebih besar dari ini (untuk menyusul). */

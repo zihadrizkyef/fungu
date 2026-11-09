@@ -2,12 +2,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app, ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
-import type { Provider, SesiUbah } from '@shared/tipe'
+import type { EventChat, Provider, SesiUbah } from '@shared/tipe'
 import { MODE_IZIN_SESI, type ModeIzinSesi } from '../agent/claude/izin-claude'
 import { bacaDaftarLampiran, simpanLampiran, susunPesanLampiran } from '../agent/lampiran'
 import { GiliranBerjalanError } from '../agent/pengelola-sesi'
 import { pengelolaSesi } from '../agent/pengelola-tunggal'
 import { daftarModel } from '../db/model-repo'
+import { tambahEvent } from '../db/event-repo'
 import {
   ambilModeIzinTerakhir,
   ambilNode,
@@ -38,6 +39,39 @@ export function daftarkanIpcSesi(): void {
   ipcMain.handle(KANAL.sesiHentikan, (_e, nodeId: unknown) =>
     pengelolaSesi.hentikan(idValid(nodeId, 'node_id'))
   )
+  ipcMain.handle(KANAL.sesiCatat, (_e, nodeId: unknown, catatan: unknown) =>
+    catatSesi(idValid(nodeId, 'node_id'), objekValid(catatan, 'catatan'))
+  )
+}
+
+/**
+ * Catatan Fungu sendiri di riwayat percakapan, mis. "model diganti dari X ke Y" (T-131, A43).
+ * Ditulis sebagai event `sistem` biasa, jadi ikut terbaca lagi saat chat dibuka. Catatan ini
+ * **tidak pernah** dikirim ke agent: adapter hanya mengirim pesan dari user.
+ */
+function catatSesi(nodeId: number, data: Record<string, unknown>): EventChat | null {
+  if (repo.ambilSesi(nodeId) === null) return null
+  if (data.jenis !== 'ganti_model') throw new Error('Jenis catatan tidak dikenal.')
+  const label = (nilai: unknown): string | null => {
+    if (typeof nilai !== 'string') return null
+    const bersih = nilai.trim()
+    return bersih === '' ? null : bersih.slice(0, 120)
+  }
+  const nilaiDari = label(data.nilai_dari)
+  const nilaiKe = label(data.nilai_ke)
+  const ke = label(data.ke) ?? nilaiKe
+  if (ke === null) throw new Error('Catatan ganti model butuh model tujuan.')
+  return tambahEvent({
+    node_id: nodeId,
+    jenis: 'sistem',
+    isi: JSON.stringify({
+      subtype: 'ganti_model',
+      dari: label(data.dari),
+      ke,
+      nilai_dari: nilaiDari,
+      nilai_ke: nilaiKe
+    })
+  })
 }
 
 /**

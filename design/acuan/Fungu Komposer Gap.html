@@ -1155,8 +1155,8 @@ mark { background: none; color: var(--accent); font-weight: 800; }
     <li><b>A16 mode bawaan</b> — berlaku per chat atau global? Usulan: global, disimpan di pengaturan.</li>
     <li><b>A24 ambang teks tempelan</b> — 1.200 karakter atau 30 baris, mana yang dicek lebih dulu? Apakah nama chip bisa diubah?</li>
     <li><b>A27 sisip chat lain</b> — <em>diputuskan:</em> yang dikirim cuma judul + id chat (<span class="mono">rujukan chat “Nama” (#12)</span>). Isi percakapan chat lain tidak ikut terbaca agent (K-64).</li>
-    <li><b>A44 pengaman konteks</b> — mulai tanya di 80% atau 85%? “Tetap ganti” boleh selalu, atau diblokir total di atas 95%?</li>
-    <li><b>A45 indikator</b> — persen saja, atau tampilkan juga sisa token di chip saat sempit (&lt; 10%)?</li>
+    <li><b>A44 pengaman konteks</b> — <em>diputuskan:</em> dialog mulai di <span class="mono">80%</span>, dan “Tetap ganti” diblokir di atas <span class="mono">95%</span> (hanya Batal atau jalankan <span class="mono">/compact</span>). Diimplementasi di T-131 (K-65).</li>
+    <li><b>A45 indikator</b> — <em>diputuskan:</em> chip menampilkan persen; sisa token ada di rincian saat diklik (<span class="mono">Terpakai · Total jendela · Sisa · Persen</span>). Angkanya dari <span class="mono">result.usage</span> + <span class="mono">modelUsage[].contextWindow</span> CLI (K-65).</li>
   </ol>
 </section>
 

@@ -102,7 +102,10 @@ describe('komposer', () => {
   })
 
   it('provider custom lewat Claude CLI memakai model dan effort miliknya', () => {
-    expect(pilihanModel(lewatCli, null)).toEqual([{ nilai: 'MiniMax-M3', label: 'MiniMax-M3' }])
+    // Batas konteks model ikut jadi keterangan dropdown, supaya bisa dicari (A42).
+    expect(pilihanModel(lewatCli, null)).toEqual([
+      { nilai: 'MiniMax-M3', label: 'MiniMax-M3', ket: '200.000 token konteks' }
+    ])
     // Level yang tidak dikenal `--effort` disaring; CLI akan menolak seluruh perintah karenanya.
     expect(pilihanEffort(lewatCli, 'MiniMax-M3')).toEqual(['low', 'high'])
     expect(rapikanModel(lewatCli, 'model-lain')).toBe('MiniMax-M3')

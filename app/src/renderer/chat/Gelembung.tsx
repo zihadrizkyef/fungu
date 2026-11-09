@@ -5,6 +5,7 @@ import type { InfoBerkasChat } from './berkas-chat'
 import type { GambarJawaban } from './galeri-gambar'
 import { GambarHasilAlat, IsiMarkdown, PratinjauGambar } from './Markdown'
 import { daftarPratinjau, gambarPratinjauTersimpan, labelUkuran } from './lampiran-ui'
+import { jamCatatan } from './konteks'
 import { KartuLoginClaude } from './KartuLoginClaude'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
@@ -424,6 +425,15 @@ export function Gelembung({
       return <KartuDiff item={item} />
     case 'galat':
       return <div className="chat-galat">⚠️ {item.teks}</div>
+    case 'catatan': {
+      const jam = jamCatatan(item.waktu)
+      return (
+        <p className="chat-catatan">
+          <span>{item.teks}</span>
+          {jam !== null && <span className="chat-catatan-waktu">{jam}</span>}
+        </p>
+      )
+    }
     case 'login':
       return login ? <KartuLoginClaude {...login} pesan={item.pesan} /> : <></>
     case 'izin':

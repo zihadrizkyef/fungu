@@ -1617,16 +1617,24 @@
   left: 0;
   bottom: calc(100% + 6px);
   z-index: 30;
-  min-width: 176px;
-  max-width: 260px;
-  max-height: 258px;
-  overflow: auto;
+  min-width: 240px;
+  max-width: 304px;
+  max-height: 320px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 5px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
   box-shadow: 0 14px 32px -14px rgb(0 0 0 / 45%);
   animation: chat-pilih-muncul 140ms var(--ease);
+}
+
+/* Isi daftar bergulir sendiri; kolom cari dan kaki tetap di tempat (A42). */
+.chat-pilih-isi {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .chat-pilih.rapat-kanan .chat-pilih-daftar {
@@ -1655,6 +1663,11 @@
   background: var(--hover);
 }
 
+/* Baris yang disorot panah ↑ ↓ (A42): sama seperti hover, tetap terlihat walau mouse jauh. */
+.chat-pilih-opsi.sorot {
+  background: var(--hover);
+}
+
 .chat-pilih-opsi.aktif {
   color: var(--accent);
   font-weight: 600;
@@ -1667,8 +1680,86 @@
 }
 
 .chat-pilih-teks {
+  flex: 0 0 auto;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Keterangan di kanan nama pilihan (A42); ikut dicari, tidak wajib ada. */
+.chat-pilih-ket {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+/* Kolom cari di atas daftar (A42). */
+.chat-pilih-cari {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 6px 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+
+.chat-pilih-cari-ikon {
+  flex: none;
+  color: var(--faint);
+}
+
+.chat-pilih-cari input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.chat-pilih-cari input::placeholder {
+  color: var(--faint);
+}
+
+.chat-pilih-jumlah {
+  flex: none;
+  color: var(--faint);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-pilih-kosong {
+  margin: 0;
+  padding: 10px 9px;
+  color: var(--soft);
+  font-size: 11.5px;
+}
+
+.chat-pilih-kaki {
+  display: flex;
+  gap: 10px;
+  flex: none;
+  padding: 6px 6px 2px;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.chat-pilih-kaki kbd {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  color: var(--soft);
+  font: inherit;
+  font-weight: 700;
 }
 
 @keyframes chat-pilih-muncul {
@@ -3067,6 +3158,205 @@
   border-color: transparent;
   background: var(--err);
   color: #fff;
+}
+
+/* Saran /compact di dialog pengaman konteks (A44). */
+.chat-dialog-saran {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel2);
+  color: var(--soft);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.chat-dialog-saran b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+.chat-dialog-aksi .utama {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.chat-dialog-aksi .utama:hover {
+  background: color-mix(in srgb, var(--accent) 86%, #000);
+}
+
+/* ===== Baris catatan sistem di percakapan, mis. ganti model (T-131, A43) ===== */
+.chat-catatan {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px auto;
+  padding: 3px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 99px;
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 10.5px;
+}
+
+.chat-catatan::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.chat-catatan b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.chat-catatan-waktu {
+  color: var(--faint);
+  font-family: var(--mono);
+}
+
+/* ===== Indikator jendela konteks di komposer (T-131, A45) ===== */
+.chat-konteks {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.chat-konteks-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.chat-konteks-chip:hover,
+.chat-konteks-chip[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+/* Lewat 80%: chip memerah, sama dengan pengaman A44. */
+.chat-konteks-chip.peringatan,
+.chat-konteks-chip.penuh {
+  border-color: color-mix(in srgb, var(--err) 55%, var(--line));
+  color: var(--err);
+}
+
+.chat-konteks-bilah {
+  flex: none;
+  width: 30px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.chat-konteks-bilah i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 0.4s var(--ease);
+}
+
+.chat-konteks-chip.peringatan .chat-konteks-bilah i,
+.chat-konteks-chip.penuh .chat-konteks-bilah i {
+  background: var(--err);
+}
+
+.chat-konteks-pop {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  width: 250px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 14px 32px -14px rgb(0 0 0 / 45%);
+  animation: chat-pilih-muncul 140ms var(--ease);
+}
+
+.chat-konteks-kepala {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.chat-konteks-kepala b {
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.chat-konteks-sp {
+  flex: 1;
+}
+
+.chat-konteks-rincian {
+  display: grid;
+  gap: 5px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+}
+
+.chat-konteks-baris {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--soft);
+}
+
+.chat-konteks-baris b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-konteks-besar {
+  height: 5px;
+  margin: 2px 0 4px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.chat-konteks-besar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.4s var(--ease);
+}
+
+.chat-konteks-besar i.peringatan,
+.chat-konteks-besar i.penuh {
+  background: var(--err);
+}
+
+.chat-konteks-kaki {
+  padding: 6px 11px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 10.5px;
 }
 
 /* ===== Pratinjau lampiran non-gambar (T-129, A23) ===== */

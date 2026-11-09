@@ -9,11 +9,19 @@ import type {
   Sesi
 } from '@shared/tipe'
 import { namaMasihBawaan } from '@shared/konstanta'
-import { formatToken } from '../kanvas/pemakaian'
 import { useJudulMasuk } from '../kanvas/judul-masuk'
 import { Gelembung } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
 import { PilihChip } from './PilihChip'
+import { IndikatorKonteks } from './IndikatorKonteks'
+import { DialogKonteks } from './DialogKonteks'
+import {
+  bolehTetapGanti,
+  hitungKonteks,
+  konteksDariRiwayat,
+  perluPengaman,
+  type AngkaKonteks
+} from './konteks'
 import { bacaModeIzin, daftarModeIzin, MODE_IZIN, type ModeIzin } from './mode-izin'
 import { ChipIdChat } from './ChipIdChat'
 import {
@@ -312,6 +320,8 @@ export function PanelChat({
   /** Pegangan antre yang difokuskan lagi setelah dipindah dengan Alt+↑/↓ (A14). */
   const [fokusAntre, setFokusAntre] = useState<number | null>(null)
   const wadahAntre = useRef<HTMLElement | null>(null)
+  /** Model yang menunggu jawaban pengaman konteks hampir penuh (A44); null = tidak ada dialog. */
+  const [dialogKonteks, setDialogKonteks] = useState<{ model: string; label: string } | null>(null)
 
   /** Lebar panel (T-074): ditarik di tepi kiri panel, diingat antar sesi. */
   const [lebar, setLebar] = useState(() => lebarTersimpan(bacaLebarTersimpan(), window.innerWidth))
@@ -362,6 +372,16 @@ export function PanelChat({
     const dasar = susunPesan(events)
     return delta.length > 0 ? [...dasar, ...delta] : dasar
   }, [events, delta])
+
+  /**
+   * Pemakaian jendela konteks dari riwayat (A45). Angkanya nyata: token prompt giliran terakhir
+   * dan ukuran jendela yang dilaporkan CLI; sesudah `/compact` angkanya dari `compact_boundary`.
+   * Provider tanpa angka itu → null, dan indikator/pengaman tidak dipaksakan (A44).
+   */
+  const konteks = useMemo<AngkaKonteks | null>(() => {
+    const jendela = konteksDariRiwayat(events)
+    return jendela === null ? null : hitungKonteks(jendela)
+  }, [events])
 
   /** Waktu tiap event tersimpan (id event → ms), untuk label sumber kutipan `Kamu · 14.02` (A29). */
   const waktuPeta = useMemo(() => {
@@ -433,6 +453,7 @@ export function PanelChat({
     setDialogAntre(null)
     setSeretAntre(null)
     setFokusAntre(null)
+    setDialogKonteks(null)
     setLampiran([])
     setSeretBerkas(false)
     // Lampiran pratinjau, ganti nama, dan kutipan milik chat sebelumnya: jangan dibawa (A29).
@@ -655,6 +676,74 @@ export function PanelChat({
   const labelModelSekarang =
     modelPilihan.find((m) => m.nilai === sumber.model)?.label ??
     (sumber.model === null ? 'Pilih model' : labelModel(sumber.model))
+
+  /** Label tampilan satu nilai model dari daftar yang sedang tampil (A43). */
+  const labelModelOpsi = useCallback(
+    (nilai: string): string =>
+      modelPilihan.find((m) => m.nilai === nilai)?.label ?? labelModel(nilai),
+    [modelPilihan]
+  )
+
+  /**
+   * Ganti model sekarang dan tinggalkan satu baris catatan di percakapan (A43). Catatannya
+   * ditulis lewat `event` biasa, jadi ikut terbaca lagi saat chat dibuka, dan tidak pernah ikut
+   * ke pesan yang dikirim ke agent.
+   */
+  const terapkanModel = useCallback(
+    (model: string, label: string): void => {
+      const nilaiLama = sumber.model
+      const labelLama = nilaiLama === null ? null : labelModelOpsi(nilaiLama)
+      setSumber((s) => ({
+        ...s,
+        model,
+        effort:
+          rapikanEffort(providerSekarang, model, s.effort, modelClaude) ??
+          effortBawaan(providerSekarang, model, modelClaude)
+      }))
+      if (sesi === null || nilaiLama === model) return
+      const isi = {
+        subtype: 'ganti_model',
+        dari: labelLama,
+        ke: label,
+        nilai_dari: nilaiLama,
+        nilai_ke: model
+      }
+      // Tampilkan dulu; id sementara ditukar dengan baris `event` asli setelah main menyimpannya.
+      const sementara: EventChat = {
+        id: -Date.now(),
+        node_id: node.id,
+        jenis: 'sistem',
+        isi: JSON.stringify(isi),
+        parent_tool_id: null,
+        waktu: ''
+      }
+      setEvents((lama) => [...lama, sementara])
+      window.fungu.sesi
+        .catat(node.id, { jenis: 'ganti_model', ...isi })
+        .then((asli) => {
+          setEvents((lama) =>
+            asli === null
+              ? lama.filter((x) => x.id !== sementara.id)
+              : lama.map((x) => (x.id === sementara.id ? asli : x))
+          )
+        })
+        .catch(() => setEvents((lama) => lama.filter((x) => x.id !== sementara.id)))
+    },
+    [sumber.model, sesi, node.id, labelModelOpsi, providerSekarang, modelClaude]
+  )
+
+  /** Pilih model dari dropdown: model sama = tidak ada apa-apa, konteks penuh = tanya dulu (A44). */
+  const gantiModel = useCallback(
+    (model: string, label: string): void => {
+      if (model === sumber.model) return
+      if (perluPengaman(konteks?.persen ?? null)) {
+        setDialogKonteks({ model, label })
+        return
+      }
+      terapkanModel(model, label)
+    },
+    [sumber.model, konteks, terapkanModel]
+  )
 
   /**
    * Kirim satu pesan ke agent: balon user langsung tampil, sisanya datang lewat `event:baru`.
@@ -888,6 +977,22 @@ export function PanelChat({
       kotak.setSelectionRange(isi.length, isi.length)
     })
   }, [])
+
+  /**
+   * "Jalankan /compact" dari pengaman konteks (A44): kirim sebagai pesan tersendiri, karena CLI
+   * hanya menjalankan perintah kalau ia seluruh isi pesan. Saat agent masih bekerja, perintahnya
+   * ditaruh di kotak tulis dulu supaya tidak menyisip ke giliran yang sedang jalan.
+   */
+  const jalankanCompact = useCallback((): void => {
+    setDialogKonteks(null)
+    if (jalan) {
+      isikanKotak('/compact')
+      return
+    }
+    void kirimTeks('/compact').then((hasil) => {
+      if (!hasil.ok) setGagal({ teks: '/compact', lampiran: [], alasan: hasil.alasan })
+    })
+  }, [jalan, isikanKotak, kirimTeks])
 
   /** Tombol daftar riwayat di kotak tulis (A02); true = tombolnya sudah terpakai. */
   const riwayatTanganiKunci = useCallback(
@@ -1210,11 +1315,6 @@ export function PanelChat({
         </div>
         {jalur !== '' && <div className="chat-jalur">{jalur}</div>}
         <ChipIdChat id={node.id} />
-        {pemakaian !== null && (
-          <div className="chat-ringkas">
-            <span className="chat-chip">{formatToken(pemakaian.token)} token</span>
-          </div>
-        )}
       </header>
 
       <div className="chat-aliran" ref={aliran} onScroll={saatGulir} onMouseUp={saatPilihTeks}>
@@ -1667,6 +1767,7 @@ export function PanelChat({
                   label={MODE_IZIN[modeIzin].nama}
                   nilai={modeIzin}
                   opsi={modeIzinPilihan.map((m) => ({ nilai: m, label: MODE_IZIN[m].nama }))}
+                  cari={false}
                   onPilih={(m) => void gantiModeIzin(m as ModeIzin)}
                 />
               )}
@@ -1688,15 +1789,16 @@ export function PanelChat({
                   label={labelModelSekarang}
                   nilai={sumber.model ?? ''}
                   opsi={modelPilihan}
-                  onPilih={(model) =>
-                    setSumber((s) => ({
-                      ...s,
-                      model,
-                      effort:
-                        rapikanEffort(providerSekarang, model, s.effort, modelClaude) ??
-                        effortBawaan(providerSekarang, model, modelClaude)
-                    }))
-                  }
+                  satuan="model"
+                  onPilih={(model) => gantiModel(model, labelModelOpsi(model))}
+                />
+              )}
+              {/* Jendela konteks (A45): persen dari `result` giliran terakhir, bukan tebakan. */}
+              {konteks !== null && (
+                <IndikatorKonteks
+                  angka={konteks}
+                  labelModel={labelModelSekarang}
+                  tokenChat={pemakaian?.token ?? null}
                 />
               )}
               {effortPilihan.length > 0 && (
@@ -1705,6 +1807,7 @@ export function PanelChat({
                   label={sumber.effort === null ? 'Pilih effort' : labelEffort(sumber.effort)}
                   nilai={sumber.effort ?? ''}
                   opsi={effortPilihan.map((l) => ({ nilai: l, label: labelEffort(l) }))}
+                  satuan="level"
                   onPilih={(effort) => setSumber((s) => ({ ...s, effort }))}
                 />
               )}
@@ -1845,6 +1948,20 @@ export function PanelChat({
           cara={dialogAntre}
           onBatal={() => jawabDialogAntre(false)}
           onHapus={() => jawabDialogAntre(true)}
+        />
+      )}
+      {dialogKonteks !== null && konteks?.persen != null && (
+        <DialogKonteks
+          persen={konteks.persen}
+          modelKe={dialogKonteks.label}
+          bolehTetap={bolehTetapGanti(konteks.persen)}
+          onBatal={() => setDialogKonteks(null)}
+          onCompact={jalankanCompact}
+          onTetap={() => {
+            const m = dialogKonteks
+            setDialogKonteks(null)
+            terapkanModel(m.model, m.label)
+          }}
         />
       )}
       {pratinjauBerkas !== null && (

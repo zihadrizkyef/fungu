@@ -38,6 +38,8 @@ export interface PilihanModel {
   /** Nilai yang dikirim ke agent (alias atau nama penuh model). */
   nilai: string
   label: string
+  /** Keterangan pendukung dari CLI/provider; ikut dicari di kolom cari model (A42). */
+  ket?: string
 }
 
 /** Nama model yang enak dibaca: `claude-sonnet-5-5` → "Sonnet 5.5", `opus` → "Opus". */
@@ -72,7 +74,11 @@ export function pilihanModel(
   if (!p) return []
   if (p.jenis === 'cli_claude') {
     const daftar: PilihanModel[] = katalog?.length
-      ? katalog.map((m) => ({ nilai: m.nilai, label: m.label }))
+      ? katalog.map((m) =>
+          m.deskripsi === ''
+            ? { nilai: m.nilai, label: m.label }
+            : { nilai: m.nilai, label: m.label, ket: m.deskripsi }
+        )
       : MODEL_CLAUDE.map((m) => ({ nilai: m.nilai, label: m.label }))
     const dipakai = sekarang ?? modelBawaan(p)
     if (dipakai !== null && !daftar.some((m) => m.nilai === dipakai)) {
@@ -80,7 +86,12 @@ export function pilihanModel(
     }
     return daftar
   }
-  return p.model.map((m) => ({ nilai: m.nama, label: m.nama }))
+  // Model provider custom: batas konteksnya (kalau diisi) jadi keterangan yang bisa dicari.
+  return p.model.map((m) =>
+    m.konteks === null
+      ? { nilai: m.nama, label: m.nama }
+      : { nilai: m.nama, label: m.nama, ket: `${m.konteks.toLocaleString('id-ID')} token konteks` }
+  )
 }
 
 /** Level effort yang boleh dipilih untuk model ini; kosong = tidak ada pilihan effort. */
