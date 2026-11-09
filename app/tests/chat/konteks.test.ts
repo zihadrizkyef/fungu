@@ -14,8 +14,11 @@ import {
   rincianKonteks,
   teksCatatanModel,
   teksChipKonteks,
+  ringkasCompact,
+  teksPenandaRingkas,
   tingkatKonteks,
   tokenLengkap,
+  tokenPendek,
   tokenPascaCompact
 } from '../../src/renderer/chat/konteks'
 
@@ -258,5 +261,34 @@ describe('catatan ganti model', () => {
     })
     expect(catatanDariSistem({ subtype: 'dihentikan_user' })).toBeNull()
     expect(catatanDariSistem({ subtype: 'ganti_model', ke: '' })).toBeNull()
+  })
+})
+
+describe('penanda konteks diringkas (T-136, B25)', () => {
+  const batas = JSON.stringify({
+    subtype: 'compact_boundary',
+    compact_metadata: { pre_tokens: 97432, post_tokens: 9123, trigger: 'manual' }
+  })
+
+  it('membaca pre/post tokens dari compact_boundary', () => {
+    expect(ringkasCompact(batas)).toEqual({ pre: 97432, post: 9123 })
+    expect(ringkasCompact(JSON.stringify({ subtype: 'compact_boundary' }))).toEqual({
+      pre: null,
+      post: null
+    })
+    expect(ringkasCompact(JSON.stringify({ subtype: 'init' }))).toBeNull()
+    expect(ringkasCompact('bukan json')).toBeNull()
+  })
+
+  it('menyusun teks penanda: dengan angka bila ada, label saja bila tidak', () => {
+    expect(teksPenandaRingkas(97432, 9123)).toBe('✂ Konteks diringkas · 97rb → 9rb')
+    expect(teksPenandaRingkas(950, 320)).toBe('✂ Konteks diringkas · 950 → 320')
+    expect(teksPenandaRingkas(null, null)).toBe('✂ Konteks diringkas')
+  })
+
+  it('token pendek: ribuan jadi rb, di bawah 1000 apa adanya', () => {
+    expect(tokenPendek(97432)).toBe('97rb')
+    expect(tokenPendek(9123)).toBe('9rb')
+    expect(tokenPendek(999)).toBe('999')
   })
 })

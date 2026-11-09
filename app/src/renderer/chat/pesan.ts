@@ -533,6 +533,20 @@ export function susunPesan(events: EventChat[]): ItemChat[] {
             )
           : null
         hasil[posisi] = { ...kartu, jawab, jawaban }
+        continue
+      }
+      // Diizinkan otomatis tanpa kartu (T-137, C03/C10): aturan proyek atau "Selalu
+      // izinkan (chat ini)". Catatan kecil di tengah aliran, bukan kartu yang menghentikan.
+      if (mentah.boleh === true && typeof mentah.otomatis === 'string') {
+        const asal =
+          mentah.otomatis === 'aturan'
+            ? 'aturan proyek'
+            : 'Selalu izinkan (chat ini)'
+        const teks =
+          typeof mentah.ringkas === 'string' && mentah.ringkas !== ''
+            ? `${asal}: ${mentah.ringkas}`
+            : asal
+        hasil.push({ jenis: 'catatan', id: `iz${mentah.id}`, teks: `Diizinkan otomatis — ${teks}`, waktu: waktuEventKeMs(e.waktu) })
       }
       continue
     }

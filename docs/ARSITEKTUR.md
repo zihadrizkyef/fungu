@@ -162,6 +162,8 @@ Sumber kebenaran: [`app/src/main/db/schema.sql`](../app/src/main/db/schema.sql).
 - **`provider`**: kolomnya `jenis`, `base_url`, `model_default`, dan `ref_kunci`.
 - **`pemakaian`** (skema v4, K-27): satu baris per giliran agent selesai (opencode: per langkah) berisi `node_id`, `sumber` (jenis provider), `biaya_usd`, `token`, dan `waktu`. Sumber angka kartu, kepala panel chat, dan chip kuota. `sesi.biaya_usd` tetap jadi total biaya per chat. Kuota tidak punya tabel: dibaca dari event `kuota` terbaru.
 
+- **`aturan_izin`** (skema v10, T-137): aturan izin proyek untuk jawaban otomatis (GAP-FITUR C03). Kolom: `folder` (folder kerja proyek), `alat` (mis. `Bash`), `pola` (perintah dengan wildcard `*`, mis. `npm test *`; `*` sendirian = boleh selalu untuk alat itu), unik per (folder, alat, pola). Dicocokkan di main oleh `agent/izin/otomatis.ts` sebelum kartu izin ditampilkan; jawabannya dicatat sebagai event `izin_jawab` berisi `otomatis: 'aturan' | 'sesi'` yang tampil sebagai catatan "Diizinkan otomatis" di aliran (C05). "Selalu izinkan (chat ini)" (C10) tidak tersimpan di DB: hanya set di memori main per node, hilang saat agent berhenti/keluar. Perintah berbahaya (C04, daftar di `shared/izin-aturan.ts`) tidak pernah dijawab otomatis dan ditandai merah di kartu izin.
+
 Aturan pohon dijaga oleh trigger SQLite (sudah dites):
 - Induk harus grup.
 - Tidak boleh ada lingkaran.

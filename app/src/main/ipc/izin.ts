@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
-import { jawabIzin } from '../agent/izin'
+import { jawabIzin, aturSelaluIzin } from '../agent/izin'
+import { daftarAturanIzin, hapusAturanIzin, tambahAturanIzin } from '../db/aturan-izin-repo'
 import { teksValid } from './validasi'
 
 /** Jawaban kartu pertanyaan: hanya pasangan teks → teks yang diterima, selain itu diabaikan. */
@@ -22,4 +23,26 @@ export function daftarkanIpcIzin(): void {
       return jawabIzin(teksValid(id, 'id', 100), boleh, terus === true, jawabanValid(jawaban))
     }
   )
+
+  // "Selalu izinkan (chat ini)" (T-137, C10): statusnya hidup di memori main.
+  ipcMain.handle(KANAL.izinSelalu, (_e, nodeId: unknown, aktif: unknown) => {
+    if (typeof nodeId !== 'number') throw new Error('nodeId harus angka')
+    aturSelaluIzin(nodeId, aktif === true)
+  })
+
+  // Aturan izin per folder kerja (T-137, C03): daftar, tambah, hapus dari dialog kelola.
+  ipcMain.handle(KANAL.izinAturanDaftar, (_e, folder: unknown) =>
+    daftarAturanIzin(teksValid(folder, 'folder', 500))
+  )
+  ipcMain.handle(KANAL.izinAturanTambah, (_e, folder: unknown, alat: unknown, pola: unknown) =>
+    tambahAturanIzin(
+      teksValid(folder, 'folder', 500),
+      teksValid(alat, 'alat', 100),
+      teksValid(pola, 'pola', 300)
+    )
+  )
+  ipcMain.handle(KANAL.izinAturanHapus, (_e, id: unknown) => {
+    if (typeof id !== 'number') throw new Error('id harus angka')
+    return hapusAturanIzin(id)
+  })
 }

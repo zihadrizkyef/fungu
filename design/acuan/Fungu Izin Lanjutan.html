@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Izin Lanjutan (T-137)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Mockup T-137: izin lanjutan (GAP-FITUR C03-C05, C07-C10).
+   - C10 "Selalu izinkan (chat ini)": jawab otomatis semua izin chat ini selama sesi hidup.
+   - C03 aturan tersimpan per proyek: "Selalu izinkan untuk proyek ini" menulis aturan (tool+pola)
+     per folder kerja; kelola lewat dialog dari kartu izin (bukan halaman pengaturan).
+   - C04 peringatan perintah berbahaya: kartu ditandai merah, tombol jadi "Tetap bolehkan".
+   - C05 lencana asal izin: catatan kecil di aliran "Diizinkan otomatis · …".
+   Token dan pola sama dengan "Fungu Lampiran dan Mode Izin.html" / "Fungu Komposer Gap.html". */
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a; --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65;
+  --node: #2a2a2d; --hover: #333; --shadow: 0 12px 32px rgba(0,0,0,.45);
+}
+:root[data-theme="light"] {
+  --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8; --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b;
+  --node: #ffffff; --hover: #f4efe6; --shadow: 0 12px 32px rgba(43,38,32,.14);
+}
+:root { --run: #34b27b; --ask: #e59a2e; --done: #5b9be0; --err: #e2615a; --accent: #7c6cf0;
+  --dur: .4s; --ease: cubic-bezier(.65,0,.35,1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; }
+.top { display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top b { font-weight: 800; font-size: 15px; }
+.top .tip { color: var(--soft); font-size: 12.5px; flex: 1; }
+.tb { padding: 2px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel2); font-size: 12px; }
+.tb:hover { background: var(--hover); }
+
+.main { display: flex; min-height: 0; }
+.chat { flex: 1; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.ch { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.r1 { display: flex; align-items: center; gap: 8px; }
+.r1 b { font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pil { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: #fff; background: var(--run); }
+.jalur { margin-top: 4px; font-size: 12px; color: var(--soft); }
+
+.aliran { flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scroll-behavior: smooth; }
+.b { max-width: 92%; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; }
+.b.u { align-self: flex-end; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.b.a { align-self: flex-start; background: var(--panel2); border: 1px solid var(--line); }
+
+/* C05: catatan kecil "diizinkan otomatis" di aliran, bukan kartu yang menghentikan aliran */
+.catatan-izin { align-self: center; display: inline-flex; align-items: center; gap: 6px; max-width: 92%;
+  font-size: 11.5px; color: var(--soft); animation: masuk .3s var(--ease) both; }
+.catatan-izin .lencana { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px;
+  background: color-mix(in srgb, var(--run) 14%, var(--panel2)); color: color-mix(in srgb, var(--run) 75%, var(--ink)); font-weight: 600; font-size: 10.5px; }
+.catatan-izin code { font-size: 11px; color: var(--ink); }
+
+/* kartu izin (bawaan Fungu, diperluas T-137) */
+.chat-izin { max-width: 92%; align-self: flex-start; width: 430px; padding: 10px 12px; border: 1px solid var(--line);
+  border-left: 3px solid var(--ask); border-radius: 12px; background: var(--panel2); animation: masuk .3s var(--ease) both; }
+@keyframes masuk { from { opacity: 0; transform: translateY(6px); } }
+.chat-izin-atas { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.chat-izin-atas b { flex: 1; min-width: 0; }
+.chat-izin-detail { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line);
+  font-size: 12px; overflow-x: auto; max-height: 120px; }
+.chat-izin-opsi { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.chat-izin-boleh, .chat-izin-terus, .chat-izin-jangan { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); font-size: 12.5px; text-align: left; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.chat-izin-boleh:hover { border-color: var(--run); background: color-mix(in srgb, var(--run) 10%, var(--panel)); }
+.chat-izin-terus { display: flex; flex-direction: column; gap: 2px; }
+.chat-izin-terus small { color: var(--soft); font-size: 11px; }
+.chat-izin-terus:hover { border-color: var(--run); }
+.chat-izin-jangan { color: var(--soft); }
+.chat-izin-jangan:hover { color: var(--ink); border-color: var(--soft); }
+
+/* C03/C10: opsi "selalu izinkan" */
+.chat-izin-selalu { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.selalu-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px;
+  border: 1px dashed var(--line); background: transparent; font-size: 11.5px; color: var(--soft);
+  transition: all var(--dur) var(--ease); }
+.selalu-chip:hover { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.chat-izin-kelola { margin-top: 7px; font-size: 11px; color: var(--faint); text-align: right; }
+.chat-izin-kelola button { color: var(--soft); font-size: 11px; text-decoration: underline dotted; }
+.chat-izin-kelola button:hover { color: var(--ink); }
+
+/* C04: perintah berbahaya */
+.chat-izin.berbahaya { border-left-color: var(--err); border-color: color-mix(in srgb, var(--err) 45%, var(--line)); }
+.chat-izin-peringatan { display: flex; gap: 7px; align-items: flex-start; margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+  background: color-mix(in srgb, var(--err) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--err) 40%, transparent);
+  font-size: 12px; color: color-mix(in srgb, var(--err) 80%, var(--ink)); }
+.chat-izin-peringatan b { color: var(--err); }
+.chat-izin-boleh.tetap { border-color: color-mix(in srgb, var(--err) 55%, transparent); color: var(--err); font-weight: 700; }
+.chat-izin-boleh.tetap:hover { background: color-mix(in srgb, var(--err) 12%, var(--panel)); border-color: var(--err); }
+
+/* kartu izin yang sudah dijawab */
+.chat-izin.sudah { border-left-color: var(--done); opacity: .9; }
+.chat-izin-jawab { margin-top: 8px; font-size: 12px; color: var(--soft); }
+.chat-izin-jawab.otomatis b { color: color-mix(in srgb, var(--run) 70%, var(--ink)); }
+
+/* ---------- dialog kelola aturan (C03) ---------- */
+.tirai { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; padding: 20px;
+  background: color-mix(in srgb, #000 35%, transparent); }
+.tirai.buka { display: grid; animation: tirai .2s both; }
+@keyframes tirai { from { opacity: 0; } }
+.dialog { width: 460px; max-width: 100%; max-height: 82vh; display: flex; flex-direction: column; border: 1px solid var(--line);
+  border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; animation: muncul .25s var(--ease) both; }
+@keyframes muncul { from { opacity: 0; transform: scale(.97); } }
+.dialog-atas { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.dialog-atas b { font-size: 14px; flex: 1; }
+.dialog-isi { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.dialog .folder { font-size: 11.5px; color: var(--soft); margin-bottom: 2px; }
+.aturan { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); font-size: 12.5px; animation: masuk .3s var(--ease) both; }
+.aturan .tool { flex: none; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 99px; color: #fff; background: var(--accent); }
+.aturan code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.aturan .asal { font-size: 10.5px; color: var(--faint); flex: none; }
+.aturan .hapus { flex: none; width: 22px; height: 22px; border-radius: 6px; color: var(--faint); font-size: 12px; }
+.aturan .hapus:hover { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
+.dialog-tambah { display: flex; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.dialog-tambah input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--ink); font: inherit; font-size: 12.5px; outline: none; }
+.dialog-tambah input:focus { border-color: var(--accent); }
+.dialog-kaki { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--soft); }
+.dialog-kaki .jarak { flex: 1; }
+.tb.utama { background: var(--accent); border-color: transparent; color: #fff; }
+.tb.utama:hover { background: color-mix(in srgb, var(--accent) 85%, #000); }
+
+/* komposer biar mirip panel asli */
+.tulis { padding: 12px 14px 10px; border-top: 1px solid var(--line); }
+.bungkus { border: 1px solid var(--line); border-radius: 14px; background: var(--panel2); padding: 9px 10px; }
+textarea { width: 100%; resize: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; outline: none; padding: 2px 4px; }
+textarea::placeholder { color: var(--faint); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <b>Fungu · Izin Lanjutan</b>
+    <span class="tip">T-137 — C03 aturan per proyek · C04 peringatan berbahaya · C05 lencana asal · C10 selalu izinkan (sesi ini)</span>
+    <button class="tb" id="tutupTema" type="button">🌙 / ☀️</button>
+  </div>
+  <div class="main">
+    <div class="chat">
+      <div class="ch">
+        <div class="r1"><b>Refactor modul pembayaran</b><span class="pil">Lagi jalan</span></div>
+        <div class="jalur">📂 D:\proyek\olsera-pos</div>
+      </div>
+
+      <div class="aliran" id="aliran">
+        <div class="b u">Jalankan test suite dulu, lalu rapikan util pembayaran.</div>
+        <div class="b a">Oke, saya jalankan testnya dulu untuk lihat kondisi awal.</div>
+
+        <!-- C05: catatan kecil di aliran, tidak menghentikan aliran -->
+        <div class="catatan-izin">
+          <span class="lencana">⚡ Diizinkan otomatis</span>
+          <span>aturan proyek ·</span><code>npm test -- --run</code>
+        </div>
+
+        <!-- kartu izin biasa + opsi selalu izinkan (C03 & C10) -->
+        <div class="chat-izin" id="kartu1">
+          <div class="chat-izin-atas"><span>🙋</span><b>Menjalankan: npx vitest run tests/pembayaran</b></div>
+          <pre class="chat-izin-detail mono">npx vitest run tests/pembayaran --coverage</pre>
+          <div class="chat-izin-selalu">
+            <button class="selalu-chip" id="cobaSesi" type="button">⚡ Selalu izinkan (chat ini)</button>
+            <button class="selalu-chip" id="cobaAturan" type="button">📁 Selalu izinkan untuk proyek ini</button>
+          </div>
+          <div class="chat-izin-opsi">
+            <button class="chat-izin-boleh" type="button">Boleh</button>
+            <button class="chat-izin-jangan" type="button">Jangan dulu</button>
+          </div>
+          <div class="chat-izin-kelola"><button id="bukaKelola" type="button">Kelola aturan izin proyek…</button></div>
+        </div>
+
+        <!-- C04: kartu perintah berbahaya -->
+        <div class="chat-izin berbahaya" id="kartu2">
+          <div class="chat-izin-atas"><span>🙋</span><b>Menjalankan: rm -rf node_modules &amp;&amp; npm ci</b></div>
+          <div class="chat-izin-peringatan">
+            <span>⚠️</span>
+            <span><b>Perintah berbahaya</b> — <code>rm -rf</code> menghapus folder secara permanen tanpa lewat Recycle Bin.</span>
+          </div>
+          <pre class="chat-izin-detail mono">rm -rf node_modules &amp;&amp; npm ci</pre>
+          <div class="chat-izin-opsi">
+            <button class="chat-izin-boleh tetap" type="button">Tetap bolehkan</button>
+            <button class="chat-izin-jangan" type="button">Jangan dulu</button>
+          </div>
+        </div>
+
+        <!-- kartu yang sudah dijawab otomatis (lencana asal di dalam kartu juga) -->
+        <div class="chat-izin sudah">
+          <div class="chat-izin-atas"><span>🙋</span><b>Menjalankan: npm run lint</b></div>
+          <div class="chat-izin-jawab otomatis"><b>⚡ Diizinkan otomatis</b> · aturan proyek <code>Bash npm *</code></div>
+        </div>
+
+        <div class="b a">Semua test hijau. Saya lanjut rapikan utilnya.</div>
+      </div>
+
+      <div class="tulis">
+        <div class="bungkus"><textarea rows="2" placeholder="Tulis pesan…"></textarea></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- dialog kelola aturan izin per proyek (C03) -->
+<div class="tirai" id="tirai">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="Aturan izin proyek">
+    <div class="dialog-atas"><b>Aturan izin proyek</b><button class="tb" id="tutupDialog" type="button">✕</button></div>
+    <div class="dialog-isi">
+      <div class="folder">Berlaku untuk folder kerja: <code>D:\proyek\olsera-pos</code> — cocok berarti tidak ditanya lagi.</div>
+      <div class="aturan">
+        <span class="tool">Bash</span>
+        <code>npm *</code>
+        <span class="asal">dari kartu izin</span>
+        <button class="hapus" type="button" title="Hapus aturan">✕</button>
+      </div>
+      <div class="aturan">
+        <span class="tool">Bash</span>
+        <code>npx vitest *</code>
+        <span class="asal">manual</span>
+        <button class="hapus" type="button" title="Hapus aturan">✕</button>
+      </div>
+      <div class="aturan">
+        <span class="tool">Edit</span>
+        <code>*</code>
+        <span class="asal">manual</span>
+        <button class="hapus" type="button" title="Hapus aturan">✕</button>
+      </div>
+    </div>
+    <div class="dialog-tambah">
+      <input id="alatBaru" type="text" placeholder="Tool, mis. Bash" aria-label="Tool">
+      <input id="polaBaru" type="text" placeholder="Pola perintah, mis. npm test *" aria-label="Pola perintah">
+      <button class="tb utama" type="button">Tambah</button>
+    </div>
+    <div class="dialog-kaki">
+      <span>Pola memakai <code>*</code> sebagai wildcard, tidak peka huruf besar-kecil.</span>
+      <span class="jarak"></span>
+      <button class="tb" id="tutupDialog2" type="button">Selesai</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Tema ikut sistem (K-45) + toggle manual di topbar.
+const akar = document.documentElement
+const media = matchMedia('(prefers-color-scheme: dark)')
+const terapkan = () => { akar.dataset.theme = media.matches ? 'dark' : 'light' }
+terapkan()
+media.addEventListener('change', terapkan)
+document.getElementById('tutupTema').onclick = () => {
+  akar.dataset.theme = akar.dataset.theme === 'dark' ? 'light' : 'dark'
+}
+
+// C10: klik "Selalu izinkan (chat ini)" — kartu langsung terjawab + catatan otomatis muncul.
+const aliran = document.getElementById('aliran')
+function catatanOtomatis(asal, teks) {
+  const el = document.createElement('div')
+  el.className = 'catatan-izin'
+  el.innerHTML = `<span class="lencana">⚡ Diizinkan otomatis</span><span>${asal} ·</span><code></code>`
+  el.querySelector('code').textContent = teks
+  aliran.appendChild(el)
+  el.scrollIntoView({ block: 'nearest' })
+}
+document.getElementById('cobaSesi').onclick = () => {
+  const kartu = document.getElementById('kartu1')
+  kartu.classList.add('sudah')
+  kartu.querySelector('.chat-izin-selalu').remove()
+  kartu.querySelector('.chat-izin-opsi').outerHTML =
+    '<div class="chat-izin-jawab otomatis"><b>⚡ Diizinkan otomatis</b> · selalu izinkan (chat ini)</div>'
+  catatanOtomatis('sesi ini', 'npx vitest run tests/pembayaran --coverage')
+}
+
+// C03: "untuk proyek ini" menulis aturan baru ke daftar dialog.
+document.getElementById('cobaAturan').onclick = () => {
+  tambahAturan('Bash', 'npx *', 'dari kartu izin')
+  const kartu = document.getElementById('kartu1')
+  kartu.classList.add('sudah')
+  kartu.querySelector('.chat-izin-selalu').remove()
+  kartu.querySelector('.chat-izin-opsi').outerHTML =
+    '<div class="chat-izin-jawab otomatis"><b>⚡ Diizinkan otomatis</b> · aturan proyek <code>Bash npx *</code></div>'
+  catatanOtomatis('aturan proyek', 'npx vitest run tests/pembayaran --coverage')
+}
+
+// Dialog kelola aturan.
+const tirai = document.getElementById('tirai')
+const daftarAturan = document.querySelector('.dialog-isi .folder')
+document.getElementById('bukaKelola').onclick = () => tirai.classList.add('buka')
+document.getElementById('tutupDialog').onclick = () => tirai.classList.remove('buka')
+document.getElementById('tutupDialog2').onclick = () => tirai.classList.remove('buka')
+tirai.addEventListener('click', (e) => { if (e.target === tirai) tirai.classList.remove('buka') })
+function tambahAturan(tool, pola, asal) {
+  const baris = document.createElement('div')
+  baris.className = 'aturan'
+  baris.innerHTML = `<span class="tool"></span><code></code><span class="asal"></span>
+    <button class="hapus" type="button" title="Hapus aturan">✕</button>`
+  baris.querySelector('.tool').textContent = tool
+  baris.querySelector('code').textContent = pola
+  baris.querySelector('.asal').textContent = asal
+  baris.querySelector('.hapus').onclick = () => baris.remove()
+  daftarAturan.after(baris)
+}
+document.querySelector('.dialog-tambah .utama').onclick = () => {
+  const tool = document.getElementById('alatBaru').value.trim()
+  const pola = document.getElementById('polaBaru').value.trim()
+  if (tool === '' || pola === '') return
+  tambahAturan(tool, pola, 'manual')
+  document.getElementById('alatBaru').value = ''
+  document.getElementById('polaBaru').value = ''
+}
+// hapus aturan contoh
+document.querySelectorAll('.aturan .hapus').forEach((b) => {
+  b.onclick = () => b.closest('.aturan').remove()
+})
+</script>
+</body>
+</html>

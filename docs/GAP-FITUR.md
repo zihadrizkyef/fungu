@@ -108,15 +108,15 @@ Dibuat 2026-11-09 oleh `S-2026-11-09-claude-gapzcode` (T-124). Sumbernya inventa
 | --- | -------------------------------------------------------------------- | -------- | ------------------------------------------------- | ------ |
 | C01 | Mode izin (Auto, Manual, Terima edit, Plan, Bypass)                  | ada      | K-49, K-52, K-56                                  | –      |
 | C02 | Dialog izin Boleh / Jangan dulu                                      | ada      | K-48                                              | –      |
-| C03 | "Selalu izinkan" dari saran CLI                                      | sebagian | Hanya untuk sesi ini (K-49)                       | \[ ]   |
-| C04 | Aturan izin tersimpan per proyek                                     | belum    | Fungu sengaja tidak menulis settings user         | \[ ]   |
-| C05 | Lihat/kelola daftar aturan izin                                      | belum    |                                                   | \[ ]   |
-| C06 | Izin baca gambar di luar folder kerja                                | ada      | K-39                                              | –      |
-| C07 | Peringatan perintah berbahaya (rm -rf dll)                           | belum    | Bergantung prompt izin CLI                        | \[ ]   |
-| C08 | Lencana asal permintaan izin (subagent vs utama)                     | belum    |                                                   | \[ ]   |
-| C09 | Folder tambahan yang diizinkan (`--add-dir`)                         | belum    | Folder kerja dikunci per chat (K-53)              | \[ ]   |
-| C10 | Sandbox eksekusi tool                                                | belum    |                                                   | \[ ]   |
-| C11 | Panel progres Todo dari agent                                        | belum    | TodoWrite tampil sebagai kartu generik            | \[ ]   |
+| C03 | "Selalu izinkan" dari saran CLI | penuh | K-49; kini juga tombol "Selalu izinkan (chat ini)" di kartu izin (T-137) | [x] |
+| C04 | Aturan izin tersimpan per proyek | penuh | Tabel `aturan_izin` per folder kerja; kelola lewat dialog dari kartu izin (T-137) | [x] |
+| C05 | Lihat/kelola daftar aturan izin | penuh | Dialog "Kelola aturan izin proyek" dari kartu izin (T-137) | [x] |
+| C06 | Izin baca gambar di luar folder kerja | ada | K-39 | – |
+| C07 | Peringatan perintah berbahaya (rm -rf dll) | penuh | Daftar pola di `shared/izin-aturan.ts`; kartu merah + tombol "Tetap bolehkan" (T-137) | [x] |
+| C08 | Lencana asal permintaan izin (subagent vs utama) | sebagian | "Diizinkan otomatis · aturan proyek/sesi" (T-137); asal subagent vs utama belum | [x] |
+| C09 | Folder tambahan yang diizinkan (`--add-dir`) | belum | Folder kerja dikunci per chat (K-53); ditunda dari lingkup T-137 | [ ] |
+| C10 | Sandbox eksekusi tool | belum | Ditunda dari lingkup T-137, jadi task baru | [ ] |
+| C11 | Panel progres Todo dari agent | belum | TodoWrite tampil sebagai kartu generik | [ ] |
 | C12 | Persetujuan rencana (ExitPlanMode) dengan pratinjau + catatan revisi | belum    | Sekarang kartu izin generik                       | \[ ]   |
 | C13 | Lihat rencana lengkap di panel samping                               | belum    |                                                   | \[ ]   |
 | C14 | Pertanyaan berpilihan dari agent (AskUserQuestion)                   | ada      | T-110                                             | –      |

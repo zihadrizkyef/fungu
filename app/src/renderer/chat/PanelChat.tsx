@@ -10,7 +10,7 @@ import type {
 } from '@shared/tipe'
 import { namaMasihBawaan } from '@shared/konstanta'
 import { useJudulMasuk } from '../kanvas/judul-masuk'
-import { Gelembung } from './Gelembung'
+import { Gelembung, type IzinProyek } from './Gelembung'
 import type { InfoBerkasChat } from './berkas-chat'
 import { PilihChip } from './PilihChip'
 import { IndikatorKonteks } from './IndikatorKonteks'
@@ -472,6 +472,12 @@ export function PanelChat({
   /** Chat + folder kerja efektif: batas tautan berkas di jawaban agent (T-082). */
   const berkasChat = useMemo<InfoBerkasChat>(
     () => ({ nodeId: node.id, folderKerja }),
+    [node.id, folderKerja]
+  )
+
+  /** Konteks proyek untuk opsi "Selalu izinkan" di kartu izin (T-137, C03/C10). */
+  const izinProyek = useMemo<IzinProyek>(
+    () => ({ nodeId: node.id, folder: folderKerja }),
     [node.id, folderKerja]
   )
 
@@ -1780,6 +1786,7 @@ export function PanelChat({
               <Gelembung
                 item={item}
                 onJawab={jawab}
+                izinProyek={izinProyek}
                 berkas={berkasChat}
                 aksi={
                   daftarAksi.length > 0

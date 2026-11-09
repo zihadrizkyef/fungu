@@ -18,6 +18,8 @@ import { keteranganAksi, type AksiPesan } from './aksi-pesan'
 import { bacaMasukan, ikonAlat, jumlahHasilCari, kategoriAlat, paramBertahap } from './kartu-alat'
 import { domainDari, kueriFetch, uraiHalaman, uraiHasilCarian, type HasilWeb } from './hasil-web'
 import { teksLama } from './berpikir'
+import { aturanDariPermintaan, tandaBerbahaya } from '@shared/izin-aturan'
+import { DialogAturanIzin } from './DialogAturanIzin'
 
 /** Tanda dan warna untuk tiap jenis baris diff. */
 const TANDA_DIFF: Record<BarisDiff['tanda'], string> = {
@@ -358,21 +360,71 @@ function KartuPertanyaan({
   )
 }
 
+/** Kumpulan data proyek untuk opsi "Selalu izinkan" (T-137): id chat + folder kerjanya. */
+export interface IzinProyek {
+  nodeId: number
+  /** Null = chat belum punya folder kerja: aturan proyek tidak tersedia. */
+  folder: string | null
+}
+
+/**
+ * Kartu permintaan izin (T-033), diperluas T-137: opsi "Selalu izinkan (chat ini)" (C10),
+ * "Selalu izinkan untuk proyek ini" yang menulis aturan (C03), dan tanda perintah
+ * berbahaya dengan tombol "Tetap bolehkan" (C04). Permintaan yang dijawab otomatis tidak
+ * pernah jadi kartu — hanya catatan kecil di aliran (C05).
+ */
 function KartuIzin({
   item,
-  onJawab
+  onJawab,
+  izinProyek
 }: {
   item: Extract<ItemChat, { jenis: 'izin' }>
   onJawab: (kode: string, boleh: boolean, terus?: boolean) => void
+  /** Data proyek; tanpa ini (mis. kartu lama) opsi selalu-izinkan disembunyikan. */
+  izinProyek?: IzinProyek
 }): JSX.Element {
   const putus = item.jawab !== null
+  const [bukaAturan, setBukaAturan] = useState(false)
+  const [galat, setGalat] = useState<string | null>(null)
   if (item.pertanyaan !== null) return <KartuPertanyaan item={item} pertanyaan={item.pertanyaan} />
+
+  const berbahaya = putus ? null : tandaBerbahaya(item.detail)
+
+  const jawabSelaluSesi = (): void => {
+    if (!izinProyek) return
+    void window.fungu.izin
+      .selalu(izinProyek.nodeId, true)
+      .then(() => onJawab(item.kode, true))
+      .catch((err: unknown) => setGalat(err instanceof Error ? err.message : String(err)))
+  }
+
+  /** Tulis aturan dari permintaan ini ke folder kerja, lalu bolehkan kartunya. */
+  const jawabSelaluProyek = (): void => {
+    if (!izinProyek?.folder) return
+    const aturan = aturanDariPermintaan(item.alat, item.detail)
+    void window.fungu.izin
+      .aturanTambah(izinProyek.folder, aturan.alat, aturan.pola)
+      .then(() => onJawab(item.kode, true))
+      .catch((err: unknown) => setGalat(err instanceof Error ? err.message : String(err)))
+  }
+
   return (
-    <div className={`chat-izin${putus ? ' sudah' : ''}`}>
+    <div
+      className={`chat-izin${putus ? ' sudah' : ''}${berbahaya !== null ? ' berbahaya' : ''}`}
+    >
       <div className="chat-izin-atas">
         <span>🙋</span>
         <b>{item.ringkas}</b>
       </div>
+      {berbahaya !== null && (
+        <div className="chat-izin-peringatan">
+          <span>⚠️</span>
+          <span>
+            <b>Perintah berbahaya</b> — terdeteksi <code>{berbahaya}</code>. Periksa dulu sebelum
+            mengizinkan.
+          </span>
+        </div>
+      )}
       {item.detail !== null && <pre className="chat-izin-detail">{item.detail}</pre>}
       {putus ? (
         <div className="chat-izin-jawab">
@@ -383,32 +435,67 @@ function KartuIzin({
               : '✓ Boleh, sudah dijalankan'}
         </div>
       ) : (
-        <div className="chat-izin-opsi">
-          <button
-            type="button"
-            className="chat-izin-boleh"
-            onClick={() => onJawab(item.kode, true)}
-          >
-            Boleh
-          </button>
-          {item.pilihan !== null && (
+        <>
+          <div className="chat-izin-opsi">
             <button
               type="button"
-              className="chat-izin-terus"
-              onClick={() => onJawab(item.kode, true, true)}
+              className={`chat-izin-boleh${berbahaya !== null ? ' tetap' : ''}`}
+              onClick={() => onJawab(item.kode, true)}
             >
-              Boleh, dan {item.pilihan.label}
-              {item.pilihan.keterangan !== '' && <small>{item.pilihan.keterangan}</small>}
+              {berbahaya !== null ? 'Tetap bolehkan' : 'Boleh'}
             </button>
+            {item.pilihan !== null && (
+              <button
+                type="button"
+                className="chat-izin-terus"
+                onClick={() => onJawab(item.kode, true, true)}
+              >
+                Boleh, dan {item.pilihan.label}
+                {item.pilihan.keterangan !== '' && <small>{item.pilihan.keterangan}</small>}
+              </button>
+            )}
+            <button
+              type="button"
+              className="chat-izin-jangan"
+              onClick={() => onJawab(item.kode, false)}
+            >
+              Jangan dulu
+            </button>
+          </div>
+          {izinProyek && (
+            <div className="chat-izin-selalu">
+              <button
+                type="button"
+                className="selalu-chip"
+                title="Semua izin chat ini dijawab otomatis selama sesi agent hidup"
+                onClick={jawabSelaluSesi}
+              >
+                ⚡ Selalu izinkan (chat ini)
+              </button>
+              {izinProyek.folder !== null && (
+                <button
+                  type="button"
+                  className="selalu-chip"
+                  title="Tulis aturan izin untuk folder kerja ini"
+                  onClick={jawabSelaluProyek}
+                >
+                  📁 Selalu izinkan untuk proyek ini
+                </button>
+              )}
+            </div>
           )}
-          <button
-            type="button"
-            className="chat-izin-jangan"
-            onClick={() => onJawab(item.kode, false)}
-          >
-            Jangan dulu
-          </button>
-        </div>
+          {izinProyek?.folder && (
+            <div className="chat-izin-kelola">
+              <button type="button" onClick={() => setBukaAturan(true)}>
+                Kelola aturan izin proyek…
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {galat !== null && <div className="chat-izin-jawab galat">{galat}</div>}
+      {bukaAturan && izinProyek?.folder && (
+        <DialogAturanIzin folder={izinProyek.folder} onTutup={() => setBukaAturan(false)} />
       )}
     </div>
   )
@@ -608,6 +695,7 @@ function GelembungUser({
 export function Gelembung({
   item,
   onJawab,
+  izinProyek,
   berkas,
   login,
   aksi,
@@ -623,6 +711,8 @@ export function Gelembung({
   aksi?: { daftar: AksiPesan[]; tersalin: boolean; onAksi: (a: AksiPesan) => void }
   /** Edit inline balon user (T-132, B01). */
   edit?: { teks: string; onChange: (v: string) => void; onSimpan: () => void; onBatal: () => void }
+  /** Konteks proyek untuk opsi "Selalu izinkan" di kartu izin (T-137). */
+  izinProyek?: IzinProyek
 }): JSX.Element {
   const baris =
     aksi && aksi.daftar.length > 0 ? (
@@ -694,6 +784,6 @@ export function Gelembung({
     case 'login':
       return login ? <KartuLoginClaude {...login} pesan={item.pesan} /> : <></>
     case 'izin':
-      return <KartuIzin item={item} onJawab={onJawab} />
+      return <KartuIzin item={item} onJawab={onJawab} izinProyek={izinProyek} />
   }
 }

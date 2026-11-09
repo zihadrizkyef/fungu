@@ -125,5 +125,22 @@ export const MIGRASI: Migrasi[] = [
     versi: 9,
     nama: 'mode izin per grup',
     sql: `ALTER TABLE node ADD COLUMN mode_izin TEXT;`
+  },
+  {
+    versi: 10,
+    nama: 'aturan izin per folder kerja',
+    // Aturan izin proyek (T-137, C03): folder + alat + pola perintah; permintaan yang
+    // cocok dijawab otomatis dengan catatan "aturan proyek" di aliran chat.
+    sql: `
+      CREATE TABLE IF NOT EXISTS aturan_izin (
+        id       INTEGER PRIMARY KEY,
+        folder   TEXT NOT NULL,
+        alat     TEXT NOT NULL,
+        pola     TEXT NOT NULL,
+        dibuat   TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (folder, alat, pola)
+      );
+      CREATE INDEX IF NOT EXISTS aturan_izin_folder ON aturan_izin(folder);
+    `
   }
 ]

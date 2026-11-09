@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-izin-t137
+
+**Task:** T-137 (done, sisa jadi T-164)
+**Yang dikerjakan:** izin lanjutan C03/C04/C05/C10, desain dari mockup `design/acuan/Fungu Izin Lanjutan.html`.
+- C03: tabel `aturan_izin` (folder, alat, pola wildcard) — skema **v10** + migrasi + repo + dialog kelola (`DialogAturanIzin.tsx`, dibuka dari kartu izin); tombol "Selalu izinkan untuk proyek ini" menulis aturan (shell = 2 kata pertama + ` *`). `ARSITEKTUR.md` bagian model data diperbarui di commit yang sama.
+- C10: "Selalu izinkan (chat ini)" — set in-memory per node di main, semua izin dijawab otomatis selama proses hidup; reset saat `batalkanIzin`.
+- C04: `shared/izin-aturan.ts` — 12 pola berbahaya, multi-baris & `&&`/`;`/`|` dicek per potongan; kartu merah + "Tetap bolehkan"; **tidak pernah dijawab otomatis** walau cocok aturan.
+- C05: jawaban otomatis tidak membuat kartu; event `izin_jawab` berisi `otomatis: 'aturan'|'sesi'` → catatan "Diizinkan otomatis — aturan proyek: …" di aliran.
+- Alur: `pasangPemeriksaOtomatis` di `main/index.ts` → `izin/otomatis.ts`: pertanyaan agent → user dulu, berbahaya → user dulu, selalu-izinkan sesi, lalu aturan folder kerja.
+- Test: 20 baru → **1039** lulus; typecheck/lint hijau.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** folder tambahan (C09) & sandbox (C11) ditunda → **T-164**.
+**Catatan untuk sesi berikutnya:** aturan dijawab otomatis hanya jika folder kerja chat jelas (`folderEfektif`); pola wildcard sederhana (`npm test *`), bukan regex. Skema kini v10 — cek `docs/ARSITEKTUR.md` sebelum migrasi berikutnya.
+
 ## 2026-11-10 · S-2026-11-10-zcode-galat-t136
 
 **Task:** T-136 (done)

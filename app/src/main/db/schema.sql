@@ -120,6 +120,19 @@ CREATE TABLE pemakaian (
 CREATE INDEX pemakaian_node ON pemakaian(node_id, id);
 CREATE INDEX pemakaian_waktu ON pemakaian(waktu);
 
+-- Aturan izin tersimpan per folder kerja (T-137, C03): permintaan izin yang cocok
+-- dijawab otomatis dengan catatan "aturan proyek". `pola` memakai wildcard `*`
+-- (mis. alat `Bash`, pola `npm test *`); unik supaya tidak dobel.
+CREATE TABLE aturan_izin (
+  id       INTEGER PRIMARY KEY,
+  folder   TEXT NOT NULL,
+  alat     TEXT NOT NULL,
+  pola     TEXT NOT NULL,
+  dibuat   TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (folder, alat, pola)
+);
+CREATE INDEX aturan_izin_folder ON aturan_izin(folder);
+
 -- Folder kerja efektif: ambil dari node sendiri, kalau kosong naik ke induk.
 CREATE VIEW node_folder AS
 WITH RECURSIVE naik(asal, id, parent_id, folder_kerja, jarak) AS (

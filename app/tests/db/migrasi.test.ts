@@ -70,8 +70,8 @@ describe('migrasi skema', () => {
     const jalur = dbV5()
     const db = bukaDb(jalur)
 
-    expect(VERSI_SKEMA).toBe(9)
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 })
+    expect(VERSI_SKEMA).toBe(10)
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 10 })
 
     const provider = db.prepare('SELECT * FROM provider WHERE id = 1').get()
     expect(provider).toMatchObject({
@@ -87,6 +87,28 @@ describe('migrasi skema', () => {
     expect(db.prepare('SELECT COUNT(*) AS n FROM sesi').get()).toEqual({ n: 1 })
     // Rujukan antar tabel tetap utuh setelah dibangun ulang.
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+  })
+
+  it('v5 → v10: tabel aturan_izin siap dipakai (T-137)', () => {
+    const db = bukaDb(dbV5())
+    expect(() =>
+      db
+        .prepare(
+          "INSERT INTO aturan_izin (folder, alat, pola) VALUES ('C:\\kerja', 'Bash', 'npm *')"
+        )
+        .run()
+    ).not.toThrow()
+    const baris = db.prepare('SELECT folder, alat, pola FROM aturan_izin').all()
+        expect(baris).toEqual([{ folder: 'C:\\kerja', alat: 'Bash', pola: 'npm *' }])
+    // Pola yang sama tidak dobel.
+    expect(() =>
+      db
+        .prepare(
+          "INSERT OR IGNORE INTO aturan_izin (folder, alat, pola) VALUES ('C:\\kerja', 'Bash', 'npm *')"
+        )
+        .run()
+    ).not.toThrow()
+    expect(db.prepare('SELECT COUNT(*) AS n FROM aturan_izin').get()).toEqual({ n: 1 })
   })
 
   it('jenis cli_claude_custom diterima, jenis karangan tetap ditolak', () => {

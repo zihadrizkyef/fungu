@@ -1,3 +1,4 @@
+import type { AturanIzinTampil } from './izin-aturan'
 import type {
   CatatanSesi,
   ChatRujukan,
@@ -70,6 +71,14 @@ export const KANAL = {
   sesiCatat: 'sesi:catat',
   /** renderer → main: jawab permintaan izin (T-033). */
   izinJawab: 'izin:jawab',
+  /** renderer → main: setel "Selalu izinkan (chat ini)" (T-137, C10). */
+  izinSelalu: 'izin:selalu',
+  /** renderer → main: daftar aturan izin satu folder kerja (T-137, C03). */
+  izinAturanDaftar: 'izin:aturan-daftar',
+  /** renderer → main: tambah aturan izin satu folder kerja. */
+  izinAturanTambah: 'izin:aturan-tambah',
+  /** renderer → main: hapus satu aturan izin. */
+  izinAturanHapus: 'izin:aturan-hapus',
   /** renderer → main: buka dialog pilih folder kerja (T-041). */
   folderPilih: 'folder:pilih',
   /** renderer → main: cek folder mana yang masih ada di disk (T-069). */
@@ -163,6 +172,17 @@ export interface ApiFungu {
     catat(nodeId: number, catatan: CatatanSesi): Promise<EventChat | null>
   }
   izin: {
+    /**
+     * Selalu izinkan semua izin chat ini selama sesi prosesnya hidup (T-137, C10).
+     * Hilang sendiri saat agent dihentikan atau prosesnya keluar.
+     */
+    selalu(nodeId: number, aktif: boolean): Promise<void>
+    /** Aturan izin satu folder kerja (T-137, C03). */
+    aturan(folder: string): Promise<AturanIzinTampil[]>
+    /** Tambah aturan izin; kembalikan baris yang tersimpan (pola sama = abaikan). */
+    aturanTambah(folder: string, alat: string, pola: string): Promise<AturanIzinTampil>
+    /** Hapus satu aturan; `false` bila sudah tidak ada. */
+    aturanHapus(id: number): Promise<boolean>
     /** Jawab permintaan izin: `true` = boleh, `false` = jangan dulu. `false` bila sudah tidak menunggu. `terus` = "jangan tanya lagi" (T-102). */
     jawab(
       id: string,

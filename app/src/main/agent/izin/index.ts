@@ -49,6 +49,30 @@ interface Tunggu {
 /** Permintaan yang belum dijawab, per id. */
 const menunggu = new Map<string, Tunggu>()
 
+/**
+ * Chat dengan "Selalu izinkan (chat ini)" aktif (T-137, C10): semua permintaan izin chat
+ * ini dijawab "boleh" selama sesi proses hidup. Pertanyaan agent dan perintah berbahaya
+ * tetap lewat ke user (cek ada di `otomatis.ts`). Hilang saat agent berhenti atau keluar.
+ */
+const selaluIzin = new Set<number>()
+
+export function aturSelaluIzin(nodeId: number, aktif: boolean): void {
+  if (aktif) selaluIzin.add(nodeId)
+  else selaluIzin.delete(nodeId)
+}
+
+export function selaluIzinAktif(nodeId: number): boolean {
+  return selaluIzin.has(nodeId)
+}
+
+/** Pemeriksa jawaban otomatis (aturan proyek + selalu izinkan); dipasang dari `otomatis.ts`. */
+type PemeriksaOtomatis = (permintaan: PermintaanIzin) => string | null
+let pemeriksaOtomatis: PemeriksaOtomatis | null = null
+
+export function pasangPemeriksaOtomatis(p: PemeriksaOtomatis | null): void {
+  pemeriksaOtomatis = p
+}
+
 /** Maksimum karakter detail yang disimpan. */
 const BATAS_DETAIL = 4000
 
@@ -98,6 +122,22 @@ export function mintaIzinPilihan(
     detail,
     pilihan: minta.pilihan ?? null,
     pertanyaan: minta.pertanyaan ?? null
+  }
+
+  // Jawab otomatis (T-137, C03/C10): permintaan yang cocok aturan proyek atau "Selalu
+  // izinkan (chat ini)" tidak membuat kartu. Catatan kecilnya muncul di aliran lewat
+  // event `izin_jawab` berisi `otomatis` (C05), diparse panel chat.
+  const asal = pemeriksaOtomatis?.(permintaan) ?? null
+  if (asal !== null) {
+    simpan(nodeId, 'izin_jawab', {
+      id,
+      boleh: true,
+      otomatis: asal,
+      alat: permintaan.alat,
+      ringkas: permintaan.ringkas
+    })
+    terapkanStatus(nodeId, { tipe: 'izin_dijawab' })
+    return Promise.resolve({ boleh: true, terus: false })
   }
 
   return new Promise<JawabanIzin>((selesai) => {
@@ -162,6 +202,8 @@ export function batalkanIzinPermintaan(id: string): boolean {
 
 /** Batalkan semua permintaan milik satu chat (agent dihentikan / proses keluar). Dianggap "jangan". */
 export function batalkanIzin(nodeId: number): void {
+  // Sesi prosesnya sudah tidak hidup: "Selalu izinkan (chat ini)" ikut hilang (C10).
+  selaluIzin.delete(nodeId)
   for (const [id, tunggu] of [...menunggu]) {
     if (tunggu.permintaan.nodeId !== nodeId) continue
     menunggu.delete(id)

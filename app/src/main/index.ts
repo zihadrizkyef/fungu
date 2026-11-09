@@ -4,6 +4,8 @@ import { NAMA_APP, UKURAN_JENDELA, WARNA_LATAR, WARNA_LATAR_GELAP } from '@share
 import { KANAL } from '@shared/ipc'
 import { pasangJudulOtomatis } from './agent/judul-otomatis'
 import { pengelolaSesi } from './agent/pengelola-tunggal'
+import { periksaIzinOtomatis } from './agent/izin/otomatis'
+import { pasangPemeriksaOtomatis } from './agent/izin'
 import { mulaiArsipOtomatis } from './db/arsip-otomatis'
 import { bukaDb, tutupDb } from './db/koneksi'
 import { pastikanProviderBawaan } from './db/provider-repo'
@@ -122,6 +124,8 @@ if (!app.requestSingleInstanceLock()) {
     // Database dibuka sebelum jendela: kalau migrasi gagal, lebih baik gagal di sini.
     bukaDb(join(app.getPath('userData'), 'fungu.db'))
     pastikanProviderBawaan()
+    // Jawaban izin otomatis: aturan proyek + "Selalu izinkan (chat ini)" (T-137, C03/C10).
+    pasangPemeriksaOtomatis(periksaIzinOtomatis)
     // Config provider & model juga tersedia sebagai berkas teks untuk agent luar (T-109).
     mulaiPantauBerkasProvider(join(app.getPath('userData'), 'providers.json'), {
       daftar: daftarTampil,

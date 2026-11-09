@@ -4611,3 +4611,241 @@
     animation: none;
   }
 }
+
+/* ——— T-137: izin lanjutan ——— */
+
+/* C04: tanda perintah berbahaya di kartu izin */
+.chat-izin.berbahaya {
+  border-left-color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 45%, var(--line));
+}
+.chat-izin-peringatan {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--err) 40%, transparent);
+  background: color-mix(in srgb, var(--err) 12%, var(--panel));
+  font-size: 12px;
+  color: color-mix(in srgb, var(--err) 80%, var(--ink));
+}
+.chat-izin-peringatan b {
+  color: var(--err);
+}
+.chat-izin-peringatan code {
+  font-size: 11px;
+}
+/* Tombol "Tetap bolehkan" saat perintah berbahaya */
+.chat-izin-opsi .chat-izin-boleh.tetap {
+  border-color: color-mix(in srgb, var(--err) 55%, transparent);
+  background: color-mix(in srgb, var(--err) 10%, var(--panel));
+  color: var(--err);
+  font-weight: 600;
+}
+.chat-izin-opsi .chat-izin-boleh.tetap:hover {
+  background: color-mix(in srgb, var(--err) 18%, var(--panel));
+  border-color: var(--err);
+  color: var(--err);
+}
+
+/* C03/C10: chip "Selalu izinkan …" di bawah tombol utama */
+.chat-izin-selalu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.selalu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--soft);
+  transition:
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.selalu-chip:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.chat-izin-kelola {
+  margin-top: 7px;
+  text-align: right;
+  font-size: 11px;
+}
+.chat-izin-kelola button {
+  color: var(--soft);
+  font-size: 11px;
+  text-decoration: underline dotted;
+}
+.chat-izin-kelola button:hover {
+  color: var(--ink);
+}
+
+/* C05: catatan kecil "diizinkan otomatis" — bagian dari aliran, bukan kartu besar.
+   Pola sama dengan .chat-catatan; teksnya sudah dibungkus renderer. */
+
+/* Dialog kelola aturan izin proyek (C03) */
+.izin-aturan-tirai {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, #000 35%, transparent);
+  animation: chat-md-tirai 0.2s both;
+}
+.izin-aturan-dialog {
+  width: 460px;
+  max-width: 100%;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: chat-md-muncul 0.25s var(--ease) both;
+}
+.izin-aturan-atas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.izin-aturan-atas b {
+  flex: 1;
+  font-size: 14px;
+}
+.izin-aturan-isi {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.izin-aturan-folder {
+  font-size: 11.5px;
+  color: var(--soft);
+}
+.izin-aturan-folder code {
+  font-size: 11px;
+  word-break: break-all;
+}
+.izin-aturan-kosong {
+  font-size: 12px;
+  color: var(--soft);
+  padding: 6px 0;
+}
+.izin-aturan-baris {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel2);
+  font-size: 12.5px;
+  animation: chat-md-muncul 0.25s var(--ease) both;
+}
+.izin-aturan-baris .alat {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 99px;
+  color: #fff;
+  background: var(--accent);
+}
+.izin-aturan-baris code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.izin-aturan-baris .hapus {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1;
+}
+.izin-aturan-baris .hapus:hover {
+  background: color-mix(in srgb, var(--err) 14%, transparent);
+  color: var(--err);
+}
+.izin-aturan-tambah {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+.izin-aturan-tambah input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.izin-aturan-tambah input:focus {
+  border-color: var(--accent);
+}
+.izin-aturan-kaki {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--soft);
+}
+.izin-aturan-kaki code {
+  font-size: 11px;
+}
+.izin-aturan-galat {
+  color: var(--err);
+}
+.izin-aturan-kaki .tb.utama,
+.tb.utama {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+.tb.utama:hover {
+  background: color-mix(in srgb, var(--accent) 85%, #000);
+}
+.tb.utama:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Hormati pengaturan sistem: kurangi gerak (sama dengan blok checkpoint di atas) */
+@media (prefers-reduced-motion: reduce) {
+  .izin-aturan-tirai,
+  .izin-aturan-dialog,
+  .izin-aturan-baris {
+    transition: none;
+    animation: none;
+  }
+}
