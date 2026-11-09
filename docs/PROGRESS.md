@@ -15,6 +15,13 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-claude-tipesdk (T-123)
+**Task:** T-123 (done); T-124..T-130 (baru, todo)
+**Yang dikerjakan:** `docs/GAP-CLI.md`: daftar gap fitur CLI ↔ Fungu dengan label penuh / cadangan / tidak didukung / belum dites. Celah jadi tujuh task baru di papan.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** T-124 (elicitation) paling berdampak; T-129 (uji CLI asli) memastikan label "belum dites".
+**Catatan untuk sesi berikutnya:** urutan memakai perkiraan dampak karena user tidak bisa menyebut fitur favoritnya. Label "cadangan" berasal dari tipe SDK + kode, bukan dari pengamatan CLI asli.
+
 ## 2026-11-09 · S-2026-11-09-claude-tipesdk (T-122)
 **Task:** T-122 (done)
 **Yang dikerjakan:** kartu cadangan untuk pesan CLI yang belum dikenali, sesuai mockup `design/acuan/Fungu Kartu Pesan CLI.html` (disetujui user).
