@@ -15,6 +15,13 @@ Format tiap entri:
 
 ---
 
+## 2026-11-09 · S-2026-11-09-claude-shortcutnpm
+**Task:** T-125 (done)
+**Yang dikerjakan:** shortcut Desktop "Fungu (npm)" untuk membuka Fungu versi sumber tanpa jendela terminal. `scripts/jalankan-fungu.vbs` dipanggil `wscript.exe` dari shortcut, menjalankan `cmd /c cd app && npm run dev` dengan window style 0 dan menulis log ke `%TEMP%\fungu-npm-dev.log`; ada penjaga yang menampilkan pesan kalau `Fungu.exe` (versi terpasang) sedang jalan. Ikon shortcut memakai `app/build/icon.ico`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** versi npm dan versi terpasang memakai folder data sama (`%APPDATA%\fungu`) sehingga tidak bisa jalan bersamaan (kunci satu-instance di `app/src/main/index.ts`); belum diputuskan apakah versi npm kelak diberi folder data sendiri (mis. `fungu-dev`) supaya bisa jalan berdampingan.
+**Catatan untuk sesi berikutnya:** uji dilakukan dengan `electron.exe . --user-data-dir=…` sementara (jendela "Fungu" tampil, log `mulai (dev)` tertulis, proses dibersihkan lagi). Percobaan pertama lewat shortcut diam saja karena Fungu terpasang (mulai 09:57) memegang kunci instance — gejala ini bukan bug launcher. Folder `D:\Dev\Claude\Projects\Fungu` jangan di-rename: path-nya tertanam di `.vbs` dan shortcut `.lnk`.
+
 ## 2026-11-09 · S-2026-11-09-claude-gapzcode
 **Task:** T-124 (done)
 **Yang dikerjakan:** inventaris fitur repo ZCode v3.17.2 (di-clone ke folder sementara di luar repo, tidak di-commit) lewat 5 subagent per area: komposer, sesi/workspace, izin/tool, panel samping, pengaturan/desktop. Hasilnya dicocokkan dengan kode dan keputusan Fungu, ditulis di `docs/GAP-FITUR.md`: 221 fitur, 40 ada, 28 sebagian, 136 belum, 17 sengaja-tidak. Beberapa label saya cek ulang lewat grep (tray, jaga-bangun, auto-update, Esc stop, ingat chat terakhir: memang tidak ada).
