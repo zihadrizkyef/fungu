@@ -99,7 +99,8 @@ const api: ApiFungu = {
     daftar: () => ipcRenderer.invoke(KANAL.mcpDaftar),
     simpan: (masuk) => ipcRenderer.invoke(KANAL.mcpSimpan, masuk),
     hapus: (id: number) => ipcRenderer.invoke(KANAL.mcpHapus, id),
-    uji: (id: number) => ipcRenderer.invoke(KANAL.mcpUji, id)
+    uji: (id: number) => ipcRenderer.invoke(KANAL.mcpUji, id),
+    impor: (nama: string[]) => ipcRenderer.invoke(KANAL.mcpImpor, nama)
   },
 
   chat: {

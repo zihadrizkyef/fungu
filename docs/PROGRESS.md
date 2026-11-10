@@ -15,7 +15,22 @@ Format tiap entri:
 
 ---
 
-## 2026-11-10 · S-2026-11-10-zcode-mcp
+## 2026-11-10 · S-2026-11-10-zcode-mcpcepat
+
+**Task:** T-168 (done). Lanjutan jadi T-169.
+**Yang dikerjakan:** jalur cepat memasang server MCP, desain dari `design/acuan/Fungu Server MCP.html` (dialog + tombol impor ditambahkan ke mockup yang sama).
+
+- **Tempel JSON** — `app/src/renderer/pengaturan/mcp-tempel.ts` (murni, tanpa React): `uraiTempelJson` menerima `{ "mcpServers": {…} }`, objek tunggal `{ "nama": {…} }`, potongan README `"nama": {…}` tanpa kurung kurawal, dan blok JSON yang dikelilingi kalimat dokumentasi. `type: "sse"` → HTTP + catatan; entri tanpa `command`/`url` dilewati dengan catatan; nama ganda dalam satu tempelan jadi `-2`.
+- **Tempel satu baris perintah** — `uraiTempelPerintah`: `npx -y @scope/paket`, `uvx paket`, `node path/berkas.js`, dan `claude mcp add <nama> [-e K=V]… [--transport http|sse] [--] <cmd|url> [args…]` (juga `--env=`, `-H/--header`, `-s/--scope`). Nama diusulkan dari nama paket (`@scope/server-github` → `github`, `mcp-server-git` → `git`, `figma-mcp.js` → `figma`), disanitasi ke `POLA_NAMA_MCP`.
+- **Rahasia otomatis** — heuristik `kunciRahasiaMcp` pindah ke `shared/mcp.ts` (dipakai main juga): kunci yang namanya mengandung TOKEN/KEY/SECRET/PASS/CREDENTIAL/AUTH jadi 🔒; nilainya masuk Credential Manager lewat jalur `simpanMcp` yang sudah ada, database hanya menyimpan `ref`.
+- **Impor dari CLI** — `main/mcp/dari-cli.ts` kini mengembalikan `isian` (perintah, argumen, url, env) di samping ringkasan, dengan **nilai rahasia selalu `null`**; `isianMentahServerCli` (main saja) membaca nilai asli untuk dipindah ke Credential Manager. `main/mcp/impor.ts` menyusun data simpan; kanal baru `mcp:impor` (`ipc/mcp.ts`, preload, `ApiFungu`). Impor = **salinan**: konfigurasi CLI tidak diubah, nama selalu dapat akhiran (`balong` → `balong-2`) karena nama yang sama dengan server CLI memang ditolak (K-66), cakupan global.
+- **UI** — `DialogTempel.tsx` baru (satu dialog, isi dideteksi otomatis; baris hasil dengan centang, jenis, jumlah 🔒, catatan; mode impor tanpa kotak teks), dua tombol `⤓ Tempel JSON`/`⤓ Tempel perintah`, tombol `Impor` per baris + `Impor semua`, gaya di `pengaturan.css`.
+- **Test:** `tests/pengaturan/mcp-tempel.test.ts` (20), `tests/mcp/impor.test.ts` (4), `tests/mcp/dari-cli.test.ts` +3 → **1145 lulus / 6 dilewati**; typecheck/lint/build bersih.
+- **Uji Electron nyata** (build produksi, `--user-data-dir` sementara, CDP, server MCP palsu `mcp-palsu.mjs`): tempelan 2 server → tersimpan dengan `env.nilai = null` + `ada_nilai true`; tes koneksi `ok`, 2 tool, protokol 2025-06-18; env rahasia (`tok-999`) benar-benar sampai ke proses server (file penanda) sementara `grep` di `fungu.db`, `fungu.db-wal`, dan `rahasia.bin` tidak menemukan nilai itu; impor `balong` → `balong-2`; tempelan rusak memunculkan galat dan mematikan tombol; nol galat konsol.
+**Keputusan baru:** K-67.
+**Belum selesai / lanjut dari:** preset/katalog server populer → **T-169**. OAuth MCP tetap T-167, layar hook tetap T-166.
+**Catatan untuk sesi berikutnya:** `McpDariCli.isian` kini wajib — kalau ada kode lain yang menyusun `McpDariCli` manual, tambahkan `isian` atau ambil dari `serverDariCli()`. Tombol Pengaturan di bar atas adalah dropdown: klik `aria-label="Pengaturan"` lalu item `Sumber AI` baru layar terbuka (jebakan yang sama saat menulis skrip CDP). Dialog tempel memakai overlay `.set-lapis` dan Esc fase capture; jangan menambah Esc handler global yang menutup panel di belakangnya.
+
 
 **Task:** T-140 (done). Hook dipisah jadi T-166, OAuth MCP jadi T-167.
 **Yang dikerjakan:** fitur server MCP untuk Fungu, mengikuti mockup `design/acuan/Fungu Server MCP.html`.

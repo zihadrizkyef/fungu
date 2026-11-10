@@ -133,7 +133,7 @@ Dibuat 2026-11-09 oleh `S-2026-11-09-claude-gapzcode` (T-124). Sumbernya inventa
 | #   | Fitur                                                           | Label         | Catatan                                        | Jangan |
 | --- | --------------------------------------------------------------- | ------------- | ---------------------------------------------- | ------ |
 | D01 | Layar kelola hook                                               | belum         | Hook tetap jalan di CLI                        | \[ ]   |
-| D02 | Daftar MCP server: status, nyala/mati, tambah                   | ada           | Layar Server MCP di Pengaturan; disuntik lewat `--mcp-config` (T-140) | \[ ]   |
+| D02 | Daftar MCP server: status, nyala/mati, tambah                   | ada           | Layar Server MCP di Pengaturan; disuntik lewat `--mcp-config` (T-140); jalur cepat tempel JSON/perintah & impor dari CLI (T-168) | \[ ]   |
 | D03 | MCP OAuth, diagnostik koneksi                                   | sebagian      | Tes `initialize` + `tools/list` sudah ada; OAuth belum (T-167) | \[ ]   |
 | D04 | Jelajah/pasang/perbarui plugin dan marketplace                  | belum         | Plugin hanya terlihat lewat menu `/`           | \[ ]   |
 | D05 | Kelola skill (daftar, pasang, impor)                            | sebagian      | Dipakai lewat `/`, belum ada layar kelola      | \[ ]   |

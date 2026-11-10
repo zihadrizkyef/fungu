@@ -3,6 +3,7 @@ import type {
   CatatanSesi,
   ChatRujukan,
   DaftarMcp,
+  HasilImporMcp,
   HasilUjiMcp,
   McpServerMasuk,
   McpServerTampil,
@@ -134,7 +135,9 @@ export const KANAL = {
   mcpSimpan: 'mcp:simpan',
   mcpHapus: 'mcp:hapus',
   /** renderer → main: tes koneksi sungguhan (`initialize` + `tools/list`). */
-  mcpUji: 'mcp:uji'
+  mcpUji: 'mcp:uji',
+  /** renderer → main: salin server dari konfigurasi CLI jadi server Fungu (T-168). */
+  mcpImpor: 'mcp:impor'
 } as const
 
 /** Jembatan `window.fungu` yang dipasang preload. */
@@ -255,6 +258,8 @@ export interface ApiFungu {
     hapus(id: number): Promise<void>
     /** Tes koneksi sungguhan; hasilnya ikut disimpan sebagai status server. */
     uji(id: number): Promise<HasilUjiMcp>
+    /** Salin server CLI (dari grup “Dari CLI”) jadi server Fungu, nama dibuat unik (T-168). */
+    impor(nama: string[]): Promise<HasilImporMcp>
   }
   pemicu: {
     /** Perintah, skill, dan plugin yang dikenal Claude CLI di folder kerja chat; kosong bila CLI tidak menjawab. */

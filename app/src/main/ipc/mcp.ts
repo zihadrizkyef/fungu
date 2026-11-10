@@ -6,17 +6,20 @@
 
 import { ipcMain } from 'electron'
 import { KANAL } from '@shared/ipc'
+import { namaUnikMcp } from '@shared/mcp'
 import type {
   DaftarMcp,
   EnvMcp,
   EnvTampil,
+  HasilImporMcp,
   HasilUjiMcp,
   McpServer,
   McpServerMasuk,
   McpServerTampil
 } from '@shared/tipe'
 import * as repo from '../db/mcp-repo'
-import { serverDariCli } from '../mcp/dari-cli'
+import { isianMentahServerCli, serverDariCli } from '../mcp/dari-cli'
+import { masukDariIsian } from '../mcp/impor'
 import { entriMcp, namaSudahDipakai, pesanNamaMcp } from '../mcp/konfig'
 import { ujiMcp } from '../mcp/uji'
 import { simpananKunci } from '../rahasia'
@@ -179,6 +182,49 @@ export function simpanMcp(masuk: unknown): McpServerTampil {
   )
 }
 
+/**
+ * Salin satu atau banyak server yang sudah ada di konfigurasi CLI jadi server Fungu (T-168).
+ * Nama selalu dibuat unik (akhiran `-2`, …) karena nama yang sama persis dengan server CLI
+ * memang ditolak saat menyimpan (K-66). Nilai env rahasia dibaca di sini, lalu langsung
+ * dipindah ke Credential Manager oleh `simpanMcp`.
+ */
+export function imporMcpDariCli(namaMentah: unknown): HasilImporMcp {
+  const diminta = Array.isArray(namaMentah)
+    ? namaMentah.filter((n): n is string => typeof n === 'string' && n.trim() !== '')
+    : []
+  if (diminta.length === 0) throw new Error('Tidak ada server CLI yang dipilih untuk diimpor.')
+
+  const dipakai = new Set<string>([
+    ...repo.daftarMcp().map((s) => s.nama),
+    ...serverDariCli().map((s) => s.nama)
+  ])
+  const hasil: HasilImporMcp = { dibuat: [], gagal: [] }
+
+  for (const nama of diminta) {
+    const mentah = isianMentahServerCli(nama)
+    if (mentah === null) {
+      hasil.gagal.push({ nama, pesan: 'Server ini sudah tidak ada di konfigurasi CLI.' })
+      continue
+    }
+    const susun = masukDariIsian(namaUnikMcp(mentah.nama, dipakai), mentah)
+    if ('galat' in susun) {
+      hasil.gagal.push({ nama, pesan: susun.galat })
+      continue
+    }
+    try {
+      const server = simpanMcp(susun.masuk)
+      hasil.dibuat.push(server)
+      dipakai.add(server.nama)
+    } catch (err) {
+      hasil.gagal.push({
+        nama,
+        pesan: err instanceof Error ? err.message : 'Gagal menyimpan server hasil impor.'
+      })
+    }
+  }
+  return hasil
+}
+
 export function hapusMcp(idMentah: unknown): void {
   const id = idValid(idMentah)
   const ada = repo.ambilMcp(id)
@@ -220,4 +266,5 @@ export function daftarkanIpcMcp(): void {
   ipcMain.handle(KANAL.mcpSimpan, (_e, masuk: unknown) => simpanMcp(masuk))
   ipcMain.handle(KANAL.mcpHapus, (_e, id: unknown) => hapusMcp(id))
   ipcMain.handle(KANAL.mcpUji, (_e, id: unknown) => ujiMcpServer(id))
+  ipcMain.handle(KANAL.mcpImpor, (_e, nama: unknown) => imporMcpDariCli(nama))
 }

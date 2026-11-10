@@ -6,8 +6,10 @@
  */
 
 import { useCallback, useEffect, useState, type JSX } from 'react'
-import type { DaftarMcp, HasilUjiMcp, McpServerTampil } from '@shared/tipe'
+import type { DaftarMcp, HasilUjiMcp, McpServerMasuk, McpServerTampil } from '@shared/tipe'
 import { pesanGalat } from './aturan'
+import { DialogTempel, type ModeTempel } from './DialogTempel'
+import type { ServerTempel } from './mcp-tempel'
 import {
   drafBaru,
   drafDari,
@@ -93,6 +95,7 @@ export function PanelMcp({ onKabar }: Props): JSX.Element {
   const [pesan, setPesan] = useState<string | null>(null)
   const [galat, setGalat] = useState<string | null>(null)
   const [sibuk, setSibuk] = useState(false)
+  const [dialog, setDialog] = useState<ModeTempel | null>(null)
 
   const muat = useCallback(async (): Promise<DaftarMcp | null> => {
     try {
@@ -198,6 +201,85 @@ export function PanelMcp({ onKabar }: Props): JSX.Element {
     }
   }, [draf, muat])
 
+  /**
+   * Simpan server hasil tempelan (T-168). Nilai yang ditandai `rahasia` dipindah main ke
+   * Credential Manager, jadi token di tempelan tidak pernah masuk database.
+   */
+  const tambahDariTempel = useCallback(
+    async (server: ServerTempel[]): Promise<void> => {
+      setGalat(null)
+      setPesan(null)
+      setSibuk(true)
+      try {
+        const dibuat: McpServerTampil[] = []
+        const gagal: string[] = []
+        for (const s of server) {
+          const masuk: McpServerMasuk = {
+            id: null,
+            nama: s.nama,
+            jenis: s.jenis,
+            perintah: s.jenis === 'stdio' ? s.perintah : null,
+            argumen: s.jenis === 'stdio' ? s.argumen : [],
+            url: s.jenis === 'http' ? s.url : null,
+            env: s.env.map((e) => ({ kunci: e.kunci, nilai: e.nilai, rahasia: e.rahasia })),
+            folder_kerja: null,
+            aktif: true
+          }
+          try {
+            dibuat.push(await window.fungu.mcp.simpan(masuk))
+          } catch (err) {
+            gagal.push(`${s.nama}: ${pesanGalat(err)}`)
+          }
+        }
+        await muat()
+        setDialog(null)
+        if (dibuat.length > 0) {
+          setDraf(drafDari(dibuat[0]))
+          const kabar =
+            dibuat.length === 1
+              ? `Server “${dibuat[0].nama}” ditambahkan.`
+              : `${dibuat.length} server ditambahkan.`
+          setPesan(kabar)
+          onKabar?.(kabar)
+        }
+        if (gagal.length > 0) setGalat(gagal.join(' · '))
+      } catch (err) {
+        setGalat(pesanGalat(err))
+      } finally {
+        setSibuk(false)
+      }
+    },
+    [muat, onKabar]
+  )
+
+  /** Salin server CLI jadi server Fungu; nama bentrok diberi akhiran oleh main (T-168). */
+  const imporDariCli = useCallback(
+    async (nama: string[]): Promise<void> => {
+      setGalat(null)
+      setPesan(null)
+      setSibuk(true)
+      try {
+        const hasil = await window.fungu.mcp.impor(nama)
+        await muat()
+        setDialog(null)
+        if (hasil.dibuat.length > 0) {
+          setDraf(drafDari(hasil.dibuat[0]))
+          const kabar = `Diimpor: ${hasil.dibuat.map((s) => s.nama).join(', ')}.`
+          setPesan(kabar)
+          onKabar?.(kabar)
+        }
+        if (hasil.gagal.length > 0) {
+          setGalat(hasil.gagal.map((g) => `${g.nama}: ${g.pesan}`).join(' · '))
+        }
+      } catch (err) {
+        setGalat(pesanGalat(err))
+      } finally {
+        setSibuk(false)
+      }
+    },
+    [muat, onKabar]
+  )
+
   const uji = useCallback(async (): Promise<void> => {
     if (draf === null) return
     // Tes memakai isian yang sudah tersimpan: simpan dulu kalau ada perubahan.
@@ -269,7 +351,27 @@ export function PanelMcp({ onKabar }: Props): JSX.Element {
           ＋ Tambah server MCP
         </button>
 
-        <div className="set-judul-nav">Dari CLI (ikut apa adanya)</div>
+        <div className="set-cepat">
+          <button type="button" onClick={() => setDialog('json')}>
+            ⤓ Tempel JSON
+          </button>
+          <button type="button" onClick={() => setDialog('perintah')}>
+            ⤓ Tempel perintah
+          </button>
+        </div>
+
+        <div className="set-judul-nav">
+          Dari CLI
+          <button
+            type="button"
+            className="set-kecil"
+            title="Impor semua server CLI jadi server Fungu"
+            disabled={dariCli.every((s) => s.isian.jenis === 'lain')}
+            onClick={() => setDialog('impor')}
+          >
+            Impor semua
+          </button>
+        </div>
         {dariCli.length === 0 && (
           <div className="set-muat">Tidak ada server MCP di konfigurasi CLI.</div>
         )}
@@ -280,6 +382,19 @@ export function PanelMcp({ onKabar }: Props): JSX.Element {
               <span className="set-nama">{s.nama}</span>
               <span className="set-ket">{s.sumber}</span>
             </span>
+            {s.isian.jenis === 'lain' ? (
+              <span className="set-catatan-kunci">tak bisa diimpor</span>
+            ) : (
+              <button
+                type="button"
+                className="set-impor"
+                title="Salin jadi server Fungu"
+                disabled={sibuk}
+                onClick={() => void imporDariCli([s.nama])}
+              >
+                Impor
+              </button>
+            )}
           </div>
         ))}
       </nav>
@@ -290,7 +405,8 @@ export function PanelMcp({ onKabar }: Props): JSX.Element {
         {draf === null ? (
           <div className="set-muat">
             Pilih server di kiri, atau tambah yang baru. Server di grup “Dari CLI” diatur lewat
-            perintah <code>claude mcp</code> dan hanya ditampilkan di sini.
+            perintah <code>claude mcp</code>; tekan <b>Impor</b> untuk menyalinnya jadi server
+            Fungu.
           </div>
         ) : (
           <div className="set-pane">
@@ -521,6 +637,17 @@ export function PanelMcp({ onKabar }: Props): JSX.Element {
           </div>
         )}
       </div>
+
+      {dialog !== null && daftar !== null && (
+        <DialogTempel
+          mode={dialog}
+          daftar={daftar}
+          sibuk={sibuk}
+          onTutup={() => setDialog(null)}
+          onTambah={(server) => void tambahDariTempel(server)}
+          onImpor={(nama) => void imporDariCli(nama)}
+        />
+      )}
     </div>
   )
 }

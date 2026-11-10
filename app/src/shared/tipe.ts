@@ -526,6 +526,24 @@ export interface McpServerMasuk {
   aktif?: boolean
 }
 
+/** Satu env/header server CLI seperti yang boleh dilihat renderer. */
+export interface EnvCliMcp {
+  kunci: string
+  /** Nilai biasa apa adanya; `null` bila kuncinya dianggap rahasia. */
+  nilai: string | null
+  rahasia: boolean
+}
+
+/** Isian satu server CLI (T-168) — dipakai tombol “Impor” dan dialog impor. */
+export interface IsianCliMcp {
+  jenis: 'stdio' | 'http' | 'lain'
+  perintah: string | null
+  argumen: string[]
+  url: string | null
+  /** Env (stdio) atau header (http). Nilai rahasia **tidak pernah** ikut ke sini. */
+  env: EnvCliMcp[]
+}
+
 /** Server MCP yang ditemukan di konfigurasi CLI milik user (tidak bisa diubah dari Fungu). */
 export interface McpDariCli {
   nama: string
@@ -534,6 +552,15 @@ export interface McpDariCli {
   jenis: 'stdio' | 'http' | 'lain'
   /** Perintah atau URL ringkas untuk ditampilkan. */
   ringkas: string
+  /** Isian untuk disalin jadi server Fungu; rahasianya tanpa nilai. */
+  isian: IsianCliMcp
+}
+
+/** Hasil tombol “Impor” server CLI → server Fungu (T-168). */
+export interface HasilImporMcp {
+  dibuat: McpServerTampil[]
+  /** Server yang gagal diimpor, dengan alasan siap tampil. */
+  gagal: { nama: string; pesan: string }[]
 }
 
 /** Jawaban layar MCP: milik Fungu + yang sudah ada di CLI. */

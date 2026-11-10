@@ -589,6 +589,168 @@
         color: var(--soft);
         font-size: 12px;
       }
+
+      /* ---------- jalur cepat: tempel & impor (T-168) ---------- */
+      .cepat-baris {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .cepat-baris button {
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--panel);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--soft);
+      }
+      .cepat-baris button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--sel);
+      }
+      .nav-judul button.kecil {
+        width: auto;
+        padding: 0 7px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .item .impor {
+        padding: 3px 9px;
+        border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+        border-radius: 7px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--accent);
+        flex: 0 0 auto;
+      }
+      .item .impor:hover {
+        background: var(--sel);
+      }
+
+      /* dialog tempel */
+      .lapis {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        display: none;
+        place-items: center;
+        padding: 24px;
+        background: rgb(30 26 22 / 42%);
+      }
+      .lapis.buka {
+        display: grid;
+      }
+      .dialog {
+        width: min(660px, 100%);
+        max-height: 92%;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+        animation: masuk var(--dur) var(--ease);
+      }
+      .dialog-kepala {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 14px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .dialog-kepala h3 {
+        margin: 0;
+        font-size: 14.5px;
+      }
+      .dialog-kepala .x {
+        margin-left: auto;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        color: var(--soft);
+      }
+      .dialog-badan {
+        display: grid;
+        gap: 10px;
+        padding: 12px 14px;
+        overflow: auto;
+      }
+      .dialog-badan .medan textarea {
+        min-height: 132px;
+      }
+      .deteksi {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .deteksi .chip {
+        background: var(--accent);
+      }
+      .hasil {
+        display: grid;
+        gap: 6px;
+      }
+      .hasil-baris {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 9px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--panel2);
+      }
+      .hasil-baris input[type="checkbox"] {
+        accent-color: var(--accent);
+      }
+      .hasil-baris .isi {
+        flex: 1;
+        min-width: 0;
+      }
+      .hasil-baris .nama {
+        font-weight: 600;
+        font-size: 12.5px;
+      }
+      .hasil-baris .ringkas {
+        display: block;
+        font-family: ui-monospace, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+        color: var(--soft);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hasil-baris .tanda {
+        font-size: 11px;
+        color: var(--faint);
+        white-space: nowrap;
+      }
+      .hasil-baris .tanda.bentrok {
+        color: var(--ask);
+      }
+      .dialog-kaki {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-top: 1px solid var(--line);
+        background: var(--panel2);
+      }
+      .dialog-kaki .ket {
+        flex: 1;
+        font-size: 11.5px;
+        color: var(--soft);
+      }
+      .sembunyi {
+        display: none !important;
+      }
     </style>
   </head>
   <body>
@@ -681,23 +843,37 @@
               ＋ Tambah server MCP
             </button>
 
-            <div class="nav-judul">Dari CLI (ikut apa adanya)</div>
-            <button class="item readonly" onclick="pilih(this, 'fs')">
+            <div class="cepat-baris">
+              <button onclick="bukaTempel('json')">⤓ Tempel JSON</button>
+              <button onclick="bukaTempel('perintah')">⤓ Tempel perintah</button>
+            </div>
+
+            <div class="nav-judul">
+              Dari CLI
+              <button
+                class="kecil"
+                title="Impor semua server CLI jadi server Fungu"
+                onclick="bukaTempel('impor')"
+              >
+                Impor semua
+              </button>
+            </div>
+            <div class="item readonly">
               <span class="ikon">📁</span>
               <span class="isi"
                 ><span class="nama">filesystem</span>
                 <span class="ket">.mcp.json proyek · read-only</span></span
               >
-              <i class="dot siap"></i>
-            </button>
-            <button class="item readonly" onclick="pilih(this, 'linear')">
+              <button class="impor" title="Salin jadi server Fungu">Impor</button>
+            </div>
+            <div class="item readonly">
               <span class="ikon">📐</span>
               <span class="isi"
                 ><span class="nama">linear</span>
                 <span class="ket">~/.claude.json · read-only</span></span
               >
-              <i class="dot siap"></i>
-            </button>
+              <button class="impor" title="Salin jadi server Fungu">Impor</button>
+            </div>
           </nav>
 
           <div class="pane">
@@ -843,6 +1019,127 @@
       </div>
     </div>
 
+    <!-- Dialog tempel: satu tempat untuk JSON, perintah, dan "Impor semua" (T-168) -->
+    <div class="lapis" id="lapis-tempel">
+      <div class="dialog" role="dialog" aria-label="Tempel server MCP">
+        <div class="dialog-kepala">
+          <span>⤓</span>
+          <h3 id="judul-tempel">Tempel server MCP</h3>
+          <button class="x" title="Tutup (Esc)" onclick="tutupTempel()">✕</button>
+        </div>
+        <div class="dialog-badan">
+          <div class="medan" id="tempel-medan">
+            <label for="tempel-teks">Tempel blok JSON atau satu baris perintah</label>
+            <textarea id="tempel-teks" spellcheck="false"></textarea>
+          </div>
+          <div class="deteksi">
+            <span class="chip" id="deteksi-jenis">JSON</span>
+            <span id="deteksi-ket"
+              >Ketemu <b>mcpServers</b> berisi 3 server. Semua bisa ditambahkan
+              sekaligus.</span
+            >
+          </div>
+
+          <div class="hasil" id="hasil-json">
+            <div class="hasil-baris">
+              <input type="checkbox" checked />
+              <span class="isi"
+                ><span class="nama">github</span>
+                <span class="ringkas"
+                  >npx -y @modelcontextprotocol/server-github</span
+                ></span
+              >
+              <span class="tanda">1 rahasia 🔒</span>
+            </div>
+            <div class="hasil-baris">
+              <input type="checkbox" checked />
+              <span class="isi"
+                ><span class="nama">postgres-kerja</span>
+                <span class="ringkas">https://mcp.contoh.com/mcp</span></span
+              >
+              <span class="tanda">HTTP · 1 header 🔒</span>
+            </div>
+            <div class="hasil-baris">
+              <input type="checkbox" checked />
+              <span class="isi"
+                ><span class="nama">figma-mirror</span>
+                <span class="ringkas">npx -y figma-mcp</span></span
+              >
+              <span class="tanda bentrok">sudah ada → figma-mirror-2</span>
+            </div>
+            <div class="hasil-baris">
+              <input type="checkbox" checked />
+              <span class="isi"
+                ><span class="nama">linear</span>
+                <span class="ringkas">https://mcp.linear.app/sse</span></span
+              >
+              <span class="tanda">HTTP · type sse</span>
+            </div>
+            <div class="catatan">
+              Kunci env yang namanya mengandung TOKEN, KEY, SECRET, PASSWORD, atau CREDENTIAL
+              otomatis jadi 🔒 — nilainya tidak pernah masuk database. Type
+              <b>sse</b> diperlakukan sebagai HTTP, karena Fungu baru punya dua jenis sambungan.
+            </div>
+          </div>
+
+          <div class="hasil sembunyi" id="hasil-perintah">
+            <div class="hasil-baris">
+              <input type="checkbox" checked />
+              <span class="isi"
+                ><span class="nama">github</span>
+                <span class="ringkas"
+                  >npx -y @modelcontextprotocol/server-github</span
+                ></span
+              >
+              <span class="tanda">nama dari paket</span>
+            </div>
+            <div class="catatan">
+              Nama diambil dari nama paket: <code>@scope/server-github</code> →
+              <code>github</code>. Tidak ada nilai rahasia di baris perintah,
+              jadi env diisi di isian kanan setelah draf terbuka.
+            </div>
+          </div>
+
+          <div class="hasil sembunyi" id="hasil-impor">
+            <div class="hasil-baris">
+              <input type="checkbox" checked />
+              <span class="isi"
+                ><span class="nama">filesystem</span>
+                <span class="ringkas"
+                  >npx -y @modelcontextprotocol/server-filesystem D:\Kerja</span
+                ></span
+              >
+              <span class="tanda">.mcp.json proyek</span>
+            </div>
+            <div class="hasil-baris">
+              <input type="checkbox" checked />
+              <span class="isi"
+                ><span class="nama">linear</span>
+                <span class="ringkas">https://mcp.linear.app/sse</span></span
+              >
+              <span class="tanda bentrok">sudah ada → linear-2</span>
+            </div>
+            <div class="catatan">
+              Env yang di CLI ditulis langsung di berkas dipindah ke Windows
+              Credential Manager saat diimpor. Salinan di CLI tidak diubah —
+              kalau keduanya aktif, agent melihat dua tool dengan awalan
+              berbeda.
+            </div>
+          </div>
+        </div>
+        <div class="dialog-kaki">
+          <span class="ket" id="kaki-tempel"
+            >Nilai rahasia dipindah ke Credential Manager; database hanya
+            menyimpan penunjuknya.</span
+          >
+          <button class="tombol" onclick="tutupTempel()">Batal</button>
+          <button class="tombol utama" id="tombol-tempel">
+            Tambahkan 3 server
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script>
       // Tema mengikuti sistem operasi (K-45), sama seperti mockup lain.
       const gelap = matchMedia("(prefers-color-scheme: dark)");
@@ -871,6 +1168,101 @@
           .forEach((b) => b.classList.remove("aktif"));
         el.classList.add("aktif");
       }
+
+      // Jalur cepat T-168: satu dialog, tiga isi (JSON, perintah, impor dari CLI).
+      const CONTOH_JSON = `{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_…" }
+    },
+    "postgres-kerja": {
+      "type": "http",
+      "url": "https://mcp.contoh.com/mcp",
+      "headers": { "Authorization": "Bearer …" }
+    },
+    "figma-mirror": {
+      "command": "npx",
+      "args": ["-y", "figma-mcp"]
+    },
+    "linear": {
+      "type": "sse",
+      "url": "https://mcp.linear.app/sse"
+    }
+  }
+}`;
+      const CONTOH_PERINTAH = `npx -y @modelcontextprotocol/server-github`;
+
+      const ISI = {
+        json: {
+          judul: "Tempel server MCP",
+          teks: CONTOH_JSON,
+          chip: "JSON",
+          ket: "Ketemu <b>mcpServers</b> berisi 4 server. Semua bisa ditambahkan sekaligus.",
+          tombol: "Tambahkan 4 server",
+          kaki: "Nilai rahasia dipindah ke Credential Manager; database hanya menyimpan penunjuknya."
+        },
+        perintah: {
+          judul: "Tempel server MCP",
+          teks: CONTOH_PERINTAH,
+          chip: "perintah",
+          ket: "Dibaca sebagai <b>npx</b> dengan nama usulan <code>github</code>.",
+          tombol: "Tambahkan server",
+          kaki: "Argumen dipecah otomatis; tanda kutip tetap dihormati."
+        },
+        impor: {
+          judul: "Impor server dari CLI",
+          teks: "",
+          chip: "impor CLI",
+          ket: "2 server dikirim ke Fungu. Konfigurasi CLI tidak diubah.",
+          tombol: "Impor 2 server",
+          kaki: "Nama yang sudah dipakai diberi akhiran -2 supaya tidak bentrok."
+        }
+      };
+
+      let modeTempel = "json";
+      function bukaTempel(mode) {
+        modeTempel = mode;
+        const isi = ISI[mode];
+        const teks = document.getElementById("tempel-teks");
+        teks.value = isi.teks;
+        document.getElementById("judul-tempel").textContent = isi.judul;
+        document
+          .getElementById("tempel-medan")
+          .classList.toggle("sembunyi", mode === "impor");
+        document.getElementById("deteksi-jenis").textContent = isi.chip;
+        document.getElementById("deteksi-ket").innerHTML = isi.ket;
+        document.getElementById("tombol-tempel").textContent = isi.tombol;
+        document.getElementById("kaki-tempel").textContent = isi.kaki;
+        document
+          .getElementById("hasil-json")
+          .classList.toggle("sembunyi", mode !== "json");
+        document
+          .getElementById("hasil-perintah")
+          .classList.toggle("sembunyi", mode !== "perintah");
+        document
+          .getElementById("hasil-impor")
+          .classList.toggle("sembunyi", mode !== "impor");
+        document.getElementById("lapis-tempel").classList.add("buka");
+      }
+      function tutupTempel() {
+        document.getElementById("lapis-tempel").classList.remove("buka");
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") tutupTempel();
+      });
+      document.getElementById("lapis-tempel").addEventListener("click", (e) => {
+        if (e.target.id === "lapis-tempel") tutupTempel();
+      });
+      // Untuk tangkapan layar: `?tempel=json|perintah|impor` membuka dialognya langsung,
+      // `?tema=gelap` memaksa tema gelap.
+      const param = new URLSearchParams(location.search);
+      const temaPaksa = param.get("tema");
+      if (temaPaksa === "gelap") document.documentElement.dataset.theme = "dark";
+      if (temaPaksa === "terang") document.documentElement.dataset.theme = "light";
+      const bukaAwal = param.get("tempel");
+      if (bukaAwal && ISI[bukaAwal]) bukaTempel(bukaAwal);
     </script>
   </body>
 </html>

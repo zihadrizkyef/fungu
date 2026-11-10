@@ -1,6 +1,6 @@
 /** Uji pembacaan server MCP yang sudah dipasang lewat CLI (T-140): read-only, tanpa duplikat. */
 import { describe, expect, it } from 'vitest'
-import { ringkasServerCli, serverDariCli } from '../../src/main/mcp/dari-cli'
+import { ringkasServerCli, isianMentahServerCli, serverDariCli } from '../../src/main/mcp/dari-cli'
 
 const berkas = (isi: unknown): string => JSON.stringify(isi)
 
@@ -60,5 +60,76 @@ describe('serverDariCli', () => {
           : null
     })
     expect(hasil).toHaveLength(1)
+  })
+})
+
+describe('isian server CLI (T-168)', () => {
+  const duaBerkas = (): ((jalur: string) => string | null) => {
+    const isi: Record<string, string> = {
+      'C:/u/.claude.json': berkas({
+        mcpServers: {
+          github: {
+            command: 'npx',
+            args: ['-y', '@modelcontextprotocol/server-github'],
+            env: { GITHUB_TOKEN: 'ghp_rahasia', LOG_LEVEL: 'warn' }
+          },
+          linear: { type: 'http', url: 'https://mcp.linear.app/mcp' }
+        }
+      })
+    }
+    return (jalur) => isi[jalur.replace(/\\/g, '/')] ?? null
+  }
+
+  it('membawa perintah, argumen, url, dan env — nilai rahasia disamarkan', () => {
+    const daftar = serverDariCli({ home: 'C:/u', bacaBerkas: duaBerkas() })
+    const github = daftar.find((s) => s.nama === 'github')
+    expect(github?.isian).toEqual({
+      jenis: 'stdio',
+      perintah: 'npx',
+      argumen: ['-y', '@modelcontextprotocol/server-github'],
+      url: null,
+      env: [
+        { kunci: 'GITHUB_TOKEN', nilai: null, rahasia: true },
+        { kunci: 'LOG_LEVEL', nilai: 'warn', rahasia: false }
+      ]
+    })
+    expect(JSON.stringify(github?.isian)).not.toContain('ghp_rahasia')
+
+    const linear = daftar.find((s) => s.nama === 'linear')
+    expect(linear?.isian).toMatchObject({
+      jenis: 'http',
+      url: 'https://mcp.linear.app/mcp',
+      env: []
+    })
+  })
+
+  it('header http juga ditandai rahasia tanpa nilainya', () => {
+    const hasil = serverDariCli({
+      home: 'C:/u',
+      bacaBerkas: (jalur) =>
+        jalur.replace(/\\/g, '/') === 'C:/u/.claude.json'
+          ? berkas({
+              mcpServers: {
+                jauh: {
+                  type: 'http',
+                  url: 'https://a/mcp',
+                  headers: { Authorization: 'Bearer abc' }
+                }
+              }
+            })
+          : null
+    })
+    expect(hasil[0].isian.env).toEqual([{ kunci: 'Authorization', nilai: null, rahasia: true }])
+    expect(hasil[0].isian).toMatchObject({ jenis: 'http', perintah: null, argumen: [] })
+  })
+
+  it('isianMentahServerCli memberi nilai asli, termasuk rahasia (khusus main)', () => {
+    const mentah = isianMentahServerCli('GitHub', { home: 'C:/u', bacaBerkas: duaBerkas() })
+    expect(mentah).toMatchObject({ nama: 'github', sumber: '~/.claude.json', jenis: 'stdio' })
+    expect(mentah?.env).toEqual([
+      { kunci: 'GITHUB_TOKEN', nilai: 'ghp_rahasia', rahasia: true },
+      { kunci: 'LOG_LEVEL', nilai: 'warn', rahasia: false }
+    ])
+    expect(isianMentahServerCli('tidak-ada', { home: 'C:/u', bacaBerkas: duaBerkas() })).toBeNull()
   })
 })
