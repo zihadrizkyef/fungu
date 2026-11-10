@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type JSX } from 'react'
+import { PanelMcp } from './PanelMcp'
 import type { HasilUjiProvider, JenisProvider, ProviderTampil } from '@shared/tipe'
-import { labelModel, susunModel, tampilLevelEffort, tampilToken } from './aturan'
+import { labelModel, pesanGalat, susunModel, tampilLevelEffort, tampilToken } from './aturan'
 import './pengaturan.css'
 
 const LABEL_JENIS: Record<JenisProvider, string> = {
@@ -108,19 +109,14 @@ const drafKosong = (): DrafProvider => ({
   menguji: false
 })
 
-/** Pesan galat dari main sudah berbahasa Indonesia; buang bungkus IPC-nya. */
-export function pesanGalat(err: unknown): string {
-  return (err instanceof Error ? err.message : String(err))
-    .replace(/^Error invoking remote method '[^']+':\s*/i, '')
-    .replace(/^Error:\s*/i, '')
-}
-
 interface Props {
   onTutup: () => void
 }
 
 /** Layar "Sumber AI" gaya daftar–detail (T-040): provider di kiri, isi satu provider di kanan. */
 export function PanelPengaturan({ onTutup }: Props): JSX.Element {
+  /** Dua tab di layar yang sama: sumber AI dan server MCP (T-140). */
+  const [tab, setTab] = useState<'ai' | 'mcp'>('ai')
   const [daftar, setDaftar] = useState<DrafProvider[] | null>(null)
   const [dipilih, setDipilih] = useState<string | null>(null)
   const [pesan, setPesan] = useState<string | null>(null)
@@ -570,15 +566,37 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
         if (e.target === e.currentTarget) onTutup()
       }}
     >
-      <div className="set-kotak" role="dialog" aria-label="Sumber AI">
+      <div className="set-kotak" role="dialog" aria-label="Pengaturan">
         <div className="set-kepala">
           <span>⚙️</span>
-          <h1>Sumber AI</h1>
+          <h1>Pengaturan</h1>
+          <div className="set-tab" role="tablist" aria-label="Bagian pengaturan">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'ai'}
+              className={tab === 'ai' ? 'on' : ''}
+              onClick={() => setTab('ai')}
+            >
+              Sumber AI
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'mcp'}
+              className={tab === 'mcp' ? 'on' : ''}
+              onClick={() => setTab('mcp')}
+            >
+              Server MCP
+            </button>
+          </div>
           <button type="button" className="set-x" title="Tutup (Esc)" onClick={onTutup}>
             ✕
           </button>
         </div>
-        {daftar === null ? (
+        {tab === 'mcp' ? (
+          <PanelMcp />
+        ) : daftar === null ? (
           <div className="set-muat">Memuat sumber AI…</div>
         ) : (
           <div className="set-badan">
@@ -619,7 +637,9 @@ export function PanelPengaturan({ onTutup }: Props): JSX.Element {
         )}
         <div className="set-kaki">
           <span className="set-keterangan">
-            Provider bawaan mengikuti CLI-nya. Provider custom memakai base URL + kunci dari sini.
+            {tab === 'mcp'
+              ? 'Server MCP memberi agent tool tambahan (GitHub, database, Figma, dst.). Yang diatur di sini diteruskan ke claude sebagai --mcp-config.'
+              : 'Provider bawaan mengikuti CLI-nya. Provider custom memakai base URL + kunci dari sini.'}
           </span>
           <button type="button" className="set-tombol" onClick={onTutup}>
             Tutup

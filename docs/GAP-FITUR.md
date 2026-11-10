@@ -133,8 +133,8 @@ Dibuat 2026-11-09 oleh `S-2026-11-09-claude-gapzcode` (T-124). Sumbernya inventa
 | #   | Fitur                                                           | Label         | Catatan                                        | Jangan |
 | --- | --------------------------------------------------------------- | ------------- | ---------------------------------------------- | ------ |
 | D01 | Layar kelola hook                                               | belum         | Hook tetap jalan di CLI                        | \[ ]   |
-| D02 | Daftar MCP server: status, nyala/mati, tambah                   | belum         | Server tetap jalan kalau diset lewat CLI       | \[ ]   |
-| D03 | MCP OAuth, diagnostik koneksi                                   | belum         |                                                | \[ ]   |
+| D02 | Daftar MCP server: status, nyala/mati, tambah                   | ada           | Layar Server MCP di Pengaturan; disuntik lewat `--mcp-config` (T-140) | \[ ]   |
+| D03 | MCP OAuth, diagnostik koneksi                                   | sebagian      | Tes `initialize` + `tools/list` sudah ada; OAuth belum (T-167) | \[ ]   |
 | D04 | Jelajah/pasang/perbarui plugin dan marketplace                  | belum         | Plugin hanya terlihat lewat menu `/`           | \[ ]   |
 | D05 | Kelola skill (daftar, pasang, impor)                            | sebagian      | Dipakai lewat `/`, belum ada layar kelola      | \[ ]   |
 | D06 | Editor perintah slash kustom                                    | sebagian      | Tampil di menu `/`, tidak bisa disunting di UI | \[ ]   |
@@ -302,12 +302,12 @@ Fungu hanya punya satu aside kanan (panel chat). Semua baris di sini butuh keput
 | A. Komposer (kotak tulis)                        | 12     | 4        | 20      | 1             | 37      |
 | B. Pesan di percakapan                           | 5      | 4        | 15      | 1             | 25      |
 | C. Izin, tool, agent                             | 5      | 1        | 15      | 0             | 21      |
-| D. Ekstensi: hook, MCP, plugin, skill, memori    | 0      | 3        | 10      | 1             | 14      |
+| D. Ekstensi: hook, MCP, plugin, skill, memori    | 1      | 4        | 9       | 1             | 14      |
 | E. Panel samping: browser, berkas, git, terminal | 2      | 4        | 30      | 2             | 38      |
 | F. Sesi, riwayat, proyek                         | 6      | 7        | 14      | 4             | 31      |
 | G. Otomasi, remote, bot                          | 0      | 0        | 5       | 4             | 9       |
 | H. Pengaturan dan aplikasi desktop               | 10     | 5        | 27      | 4             | 46      |
-| **Semua**                                        | **40** | **28**   | **136** | **17**        | **221** |
+| **Semua**                                        | **41** | **29**   | **135** | **17**        | **221** |
 
 ## Yang bagus dicek bareng user
 
@@ -315,4 +315,4 @@ Fungu hanya punya satu aside kanan (panel chat). Semua baris di sini butuh keput
 - **Fitur penting setelah dipublikasikan (K-59):** H31 auto-update, H33 Tentang, H34 onboarding.
 - **Murah dan terasa:** A01 draf, A02 riwayat prompt, A04 Esc, B05 salin pesan, B06 waktu pesan, H20 jaga-bangun, H18 tray.
 - **Butuh checkpoint berkas dulu:** B22 urungkan perubahan dan B21 ringkasan perubahan berbagi dasar yang sama.
-- Hal yang saya ragukan: fokus otomatis kotak tulis (A03), pencarian di daftar model (A42), dan apakah CLI Claude yang berjalan di Fungu bisa memakai MCP browser (E09). Semuanya perlu dicoba di aplikasi.
+- Hal yang saya ragukan: fokus otomatis kotak tulis (A03), pencarian di daftar model (A42), dan apakah CLI Claude yang berjalan di Fungu bisa memakai MCP browser (E09). D09/E09 belum dicoba; yang sudah terbukti hanya server MCP lokal (T-140).

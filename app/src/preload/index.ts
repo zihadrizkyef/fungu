@@ -56,8 +56,7 @@ const api: ApiFungu = {
     jawab: (id: string, boleh: boolean, terus?: boolean, jawaban?: Record<string, string>) =>
       ipcRenderer.invoke(KANAL.izinJawab, id, boleh, terus === true, jawaban),
     // T-137 (C10): selalu izinkan semua izin chat ini selama sesi prosesnya hidup.
-    selalu: (nodeId: number, aktif: boolean) =>
-      ipcRenderer.invoke(KANAL.izinSelalu, nodeId, aktif),
+    selalu: (nodeId: number, aktif: boolean) => ipcRenderer.invoke(KANAL.izinSelalu, nodeId, aktif),
     // T-137 (C03): kelola aturan izin per folder kerja.
     aturan: (folder: string) => ipcRenderer.invoke(KANAL.izinAturanDaftar, folder),
     aturanTambah: (folder: string, alat: string, pola: string) =>
@@ -94,6 +93,13 @@ const api: ApiFungu = {
 
   pemakaian: {
     ringkas: () => ipcRenderer.invoke(KANAL.pemakaianRingkas)
+  },
+
+  mcp: {
+    daftar: () => ipcRenderer.invoke(KANAL.mcpDaftar),
+    simpan: (masuk) => ipcRenderer.invoke(KANAL.mcpSimpan, masuk),
+    hapus: (id: number) => ipcRenderer.invoke(KANAL.mcpHapus, id),
+    uji: (id: number) => ipcRenderer.invoke(KANAL.mcpUji, id)
   },
 
   chat: {

@@ -90,6 +90,11 @@ export interface OpsiAdapter {
   env?: NodeJS.ProcessEnv
   /** Jenis provider yang dicatat di tabel `pemakaian`. Default `cli_claude`. */
   sumber?: JenisProvider
+  /**
+   * JSON `--mcp-config` berisi server MCP milik Fungu yang berlaku untuk chat ini (T-140).
+   * Kosong = tidak dikirim, jadi CLI hanya memakai server milik user sendiri.
+   */
+  mcpConfig?: string | null
   bunuhFn?: FungsiBunuh
   /** Simpan juga event `stream_event` (delta teks/thinking). Default mati: terlalu banyak baris. */
   simpanStream?: boolean
@@ -108,7 +113,7 @@ const BATAS_TEKS = 2000
  * `--verbose` wajib untuk stream-json bersama `--print`.
  */
 export function susunArgumen(
-  opsi: Pick<OpsiAdapter, 'modeIzin' | 'lanjutDari' | 'model' | 'effort'> = {}
+  opsi: Pick<OpsiAdapter, 'modeIzin' | 'lanjutDari' | 'model' | 'effort' | 'mcpConfig'> = {}
 ): string[] {
   const args = [
     '-p',
@@ -129,6 +134,8 @@ export function susunArgumen(
   if (opsi.modeIzin) args.push('--permission-mode', opsi.modeIzin)
   if (opsi.model) args.push('--model', opsi.model)
   if (opsi.effort) args.push('--effort', opsi.effort)
+  // Tanpa `--strict-mcp-config`: server MCP milik user (yang dipasang lewat CLI) tetap jalan.
+  if (opsi.mcpConfig) args.push('--mcp-config', opsi.mcpConfig)
   return args
 }
 

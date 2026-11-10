@@ -133,6 +133,28 @@ CREATE TABLE aturan_izin (
 );
 CREATE INDEX aturan_izin_folder ON aturan_izin(folder);
 
+-- Server MCP milik Fungu (T-140): disuntik ke proses `claude` lewat `--mcp-config`.
+-- `nama` jadi kunci di `mcpServers` sekaligus awalan nama tool (`mcp__<nama>__<tool>`).
+-- `env` = JSON [{ "kunci": "...", "nilai": "..." } | { "kunci": "...", "ref": "..." }];
+-- nilai rahasia hanya menyimpan `ref` ke Windows Credential Manager (K-24).
+-- `folder_kerja` NULL = berlaku untuk semua chat; selain itu hanya chat yang folder kerjanya itu.
+CREATE TABLE mcp_server (
+  id           INTEGER PRIMARY KEY,
+  nama         TEXT NOT NULL UNIQUE,
+  jenis        TEXT NOT NULL CHECK (jenis IN ('stdio', 'http')),
+  perintah     TEXT,                                  -- stdio: executable
+  argumen      TEXT NOT NULL DEFAULT '[]',            -- JSON array string
+  url          TEXT,                                  -- http
+  env          TEXT NOT NULL DEFAULT '[]',            -- JSON array, lihat catatan di atas
+  folder_kerja TEXT,
+  aktif        INTEGER NOT NULL DEFAULT 1,
+  uji          TEXT,                                  -- JSON hasil "Tes koneksi" terakhir
+  dibuat       TEXT NOT NULL DEFAULT (datetime('now')),
+  diubah       TEXT
+);
+CREATE INDEX mcp_server_aktif ON mcp_server(aktif, folder_kerja);
+
+
 -- Folder kerja efektif: ambil dari node sendiri, kalau kosong naik ke induk.
 CREATE VIEW node_folder AS
 WITH RECURSIVE naik(asal, id, parent_id, folder_kerja, jarak) AS (

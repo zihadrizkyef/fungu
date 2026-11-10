@@ -620,3 +620,17 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Kolom cari (A42) selalu ada di dropdown model dan effort**, juga saat daftarnya pendek, dan dikosongkan tiap dropdown ditutup. Dropdown mode izin (4 pilihan tetap) sengaja tanpa kolom cari. Pencarian mencocokkan nama, keterangan (deskripsi model dari CLI / batas konteks model provider custom), dan nilai model.
 - **Suntikan CLI sesudah `/compact` tidak lagi jadi balon user** (lanjutan T-117): pesan `user` berawalan `This session is being continued`, `<local-command-stdout>`, `<local-command-caveat>`, atau `<local-command-stderr>` dilewati.
 **Alasan:** permintaan user lewat GAP-FITUR A42–A45. Dua hal ditemukan saat uji nyata dan menentukan bentuk di atas: (1) `result` sesudah `/compact` tidak membawa `usage` sehingga indikator sempat hilang — angkanya justru ada di `compact_boundary`; (2) `/compact` menyuntik ringkasan percakapan sebagai pesan `user` biasa sehingga tampil sebagai balon ketikan user yang panjang.
+
+## K-66 · Server MCP dikelola Fungu lalu disuntik lewat `--mcp-config` (T-140)
+
+**Berlaku.** · 2026-11-10 · mengikuti mockup `design/acuan/Fungu Server MCP.html`.
+
+- **Bukan "cuma UI", bukan juga server MCP baru.** Server MCP tetap dijalankan `claude`, tapi Fungu punya daftarnya sendiri di database dan menyuntikkannya ke tiap proses lewat `--mcp-config` (JSON sebaris, bukan berkas). Tanpa itu user harus mengedit `~/.claude.json` atau `.mcp.json` proyek, dan tidak ada cara mematikan server per chat.
+- **Tanpa `--strict-mcp-config`:** server yang sudah dipasang user lewat CLI tetap jalan. Fungu hanya menambah. Nama yang sudah dipakai server CLI ditolak saat menyimpan supaya tidak ada dua definisi untuk nama yang sama.
+- **Cakupan:** satu server bisa global (`folder_kerja` NULL) atau khusus satu folder kerja; server khusus folder hanya disuntik ke chat yang folder kerjanya sama persis (perbandingan tanpa peduli slash/huruf besar-kecil di Windows). Tidak ada cakupan per chat: chat mewarisi folder dari grupnya (K-53).
+- **Rahasia tetap di Credential Manager (K-24):** nilai env/header yang ditandai 🔒 disimpan lewat modul `rahasia` dengan ref `fungu/mcp/<id>/<KUNCI>`; database hanya menyimpan `ref`. UI tidak pernah menerima nilainya kembali — hanya tanda "sudah tersimpan".
+- **Status server tidak ditebak.** "Tes koneksi" melakukan `initialize` + `tools/list` sungguhan (stdio: spawn; http: POST, jawaban JSON atau SSE) dan menyimpan hasilnya di `mcp_server.uji`, jadi daftar punya titik status siap/gagal dan jumlah tool.
+- **Perubahan berlaku saat proses agent dimulai.** Config disusun sebelum spawn, jadi chat yang sedang berjalan tetap memakai config lamanya sampai prosesnya dimulai ulang.
+- **Server dari CLI hanya ditampilkan** (grup "Dari CLI", read-only) dari `~/.claude.json` (global + bagian proyek) dan `<folder>/.mcp.json`; tidak disalin ke database.
+- **OAuth server MCP HTTP belum dikerjakan** (T-167). Untuk sekarang autentikasi lewat header manual (mis. `Authorization`).
+**Alasan:** permintaan user ("supaya Fungu bisa install MCP sebagaimana Claude/ZCode"), GAP-FITUR D02–D03. Dua temuan uji nyata menentukan bentuk di atas: (1) tool MCP tidak muncul di baris `init` — CLI baru memuatnya saat model mencari tool, jadi "tersambung" harus dibuktikan dengan tes sendiri; (2) server `--mcp-config` disambungkan asinkron, sehingga di mode sekali-jalan giliran bisa selesai sebelum server siap — di Fungu hal ini tidak terjadi karena satu proses hidup per chat.

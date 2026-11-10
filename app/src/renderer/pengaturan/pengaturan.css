@@ -529,3 +529,281 @@
   color: var(--soft);
   font-size: 11.5px;
 }
+
+/* ---------- tab kepala: Sumber AI · Server MCP (T-140) ---------- */
+.set-tab {
+  display: flex;
+  gap: 3px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel2);
+}
+
+.set-tab button {
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.set-tab button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.set-tab button.on {
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+/* ---------- tab Server MCP ---------- */
+.set-ikon {
+  flex: 0 0 17px;
+  width: 17px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.set-item-cli {
+  opacity: 0.78;
+  cursor: default;
+}
+
+.set-item-cli:hover {
+  background: none;
+}
+
+.set-titik.gagal {
+  background: var(--err);
+}
+
+.set-chip.gagal {
+  background: var(--err);
+}
+
+.set-saklar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+}
+
+.set-saklar .isi {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  font-size: 11.5px;
+  color: var(--soft);
+}
+
+.set-saklar .isi b {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.set-saklar-tombol {
+  position: relative;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 21px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--faint);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+
+.set-saklar-tombol::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 99px;
+  background: #fff;
+  transition: transform var(--dur) var(--ease);
+}
+
+.set-saklar-tombol.hidup {
+  background: var(--run);
+}
+
+.set-saklar-tombol.hidup::after {
+  transform: translateX(17px);
+}
+
+.set-segmen {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel2);
+}
+
+.set-segmen button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.set-segmen button.on {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+.set-medan textarea,
+.set-medan select {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.set-medan textarea:focus,
+.set-medan select:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.set-argumen {
+  min-height: 58px;
+  resize: vertical;
+  font-family: ui-monospace, 'Cascadia Mono', monospace;
+  font-size: 12px;
+}
+
+.set-baris-env {
+  display: grid;
+  grid-template-columns: 1fr 1fr 26px 26px;
+  gap: 6px;
+  align-items: center;
+}
+
+.set-baris-env-kolom {
+  color: var(--faint);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.set-baris-env input {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.set-baris-env input.rahasia {
+  font-family: ui-monospace, 'Cascadia Mono', monospace;
+  letter-spacing: 0.5px;
+}
+
+.set-baris-env .set-x {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.set-baris-env .set-x:hover {
+  background: color-mix(in srgb, var(--err) 12%, transparent);
+  color: var(--err);
+}
+
+.set-cakupan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-cakupan select {
+  flex: 1;
+  min-width: 0;
+}
+
+.set-uji-mcp {
+  display: grid;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+}
+
+.set-uji-mcp-kepala {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-uji-mcp-kepala b {
+  font-size: 12.5px;
+}
+
+.set-uji-mcp-kepala .set-tombol {
+  margin-left: auto;
+}
+
+.set-tool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.set-tool span {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--soft);
+  font-family: ui-monospace, 'Cascadia Mono', monospace;
+  font-size: 11px;
+}
+
+.set-tool span.mcp {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  color: var(--accent);
+}
+
+.set-galat-teks {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--err) 10%, var(--panel));
+  color: var(--err);
+  font-family: ui-monospace, 'Cascadia Mono', monospace;
+  font-size: 11.5px;
+  white-space: pre-wrap;
+}

@@ -1,10 +1,19 @@
-import { PengelolaSesi, pasangPembacaKunci, pasangPengamatAwalGiliran } from './pengelola-sesi'
+import {
+  PengelolaSesi,
+  pasangPembacaKunci,
+  pasangPengamatAwalGiliran,
+  pasangPenyusunMcp
+} from './pengelola-sesi'
 import { CheckpointSesi } from './checkpoint'
 import { simpananKunci } from '../rahasia'
 import { bacaKunci } from '../rahasia/simpanan'
+import { configMcpFolder } from '../mcp/aktif'
 
 // Kunci API dibaca dari simpanan terenkripsi saat giliran dijalankan (K-24).
 pasangPembacaKunci((ref) => bacaKunci(simpananKunci(), ref))
+
+// Server MCP milik Fungu disusun mengikuti folder kerja chat sebelum proses `claude` jalan (T-140).
+pasangPenyusunMcp((folderKerja) => configMcpFolder(folderKerja))
 
 /**
  * Checkpoint berkas untuk tombol urungkan (B22): satu tempat untuk semua chat, dipasang

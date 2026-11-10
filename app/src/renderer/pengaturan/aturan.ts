@@ -91,3 +91,10 @@ export function susunModel(
 export function labelModel(jumlah: number): string {
   return jumlah === 0 ? 'belum ada model' : `${jumlah} model`
 }
+
+/** Pesan galat dari main sudah berbahasa Indonesia; buang bungkus IPC-nya. */
+export function pesanGalat(err: unknown): string {
+  return (err instanceof Error ? err.message : String(err))
+    .replace(/^Error invoking remote method '[^']+':\s*/i, '')
+    .replace(/^Error:\s*/i, '')
+}

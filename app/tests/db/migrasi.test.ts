@@ -70,8 +70,11 @@ describe('migrasi skema', () => {
     const jalur = dbV5()
     const db = bukaDb(jalur)
 
-    expect(VERSI_SKEMA).toBe(10)
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 10 })
+    expect(VERSI_SKEMA).toBe(11)
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 11 })
+    // v10 menambah `aturan_izin`, v11 `mcp_server`; data lama tidak disentuh.
+    expect(db.prepare('SELECT COUNT(*) AS n FROM aturan_izin').get()).toEqual({ n: 0 })
+    expect(db.prepare('SELECT COUNT(*) AS n FROM mcp_server').get()).toEqual({ n: 0 })
 
     const provider = db.prepare('SELECT * FROM provider WHERE id = 1').get()
     expect(provider).toMatchObject({
@@ -99,7 +102,7 @@ describe('migrasi skema', () => {
         .run()
     ).not.toThrow()
     const baris = db.prepare('SELECT folder, alat, pola FROM aturan_izin').all()
-        expect(baris).toEqual([{ folder: 'C:\\kerja', alat: 'Bash', pola: 'npm *' }])
+    expect(baris).toEqual([{ folder: 'C:\\kerja', alat: 'Bash', pola: 'npm *' }])
     // Pola yang sama tidak dobel.
     expect(() =>
       db

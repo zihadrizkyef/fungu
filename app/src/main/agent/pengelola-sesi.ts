@@ -101,6 +101,16 @@ export function pasangPengamatAwalGiliran(fn: (nodeId: number, folderKerja: stri
   pengamatAwalGiliran = fn
 }
 
+/**
+ * Penyusun JSON `--mcp-config` untuk folder kerja chat (T-140). Default: tanpa server MCP.
+ * Dipasang `pengelola-tunggal.ts` supaya modul ini tetap bisa diimpor test tanpa database.
+ */
+let configMcpUntuk: (folderKerja: string | null) => string | null = () => null
+
+export function pasangPenyusunMcp(fn: (folderKerja: string | null) => string | null): void {
+  configMcpUntuk = fn
+}
+
 /** Pabrik bawaan tiap jenis provider. `openai_compat` belum punya adapter (T-041). */
 export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
   cli_claude: ({ nodeId, pesan, lanjutDari, model, effort, opsi }) => {
@@ -110,7 +120,8 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
       nodeId,
       lanjutDari,
       model,
-      effort
+      effort,
+      mcpConfig: configMcpUntuk(opsi.folderKerja ?? null)
     })
     adapter.kirimPesan(pesan, sisaPesan(opsi))
     return adapter
@@ -146,6 +157,7 @@ export const pabrikBawaan: Partial<Record<JenisProvider, PabrikAdapter>> = {
       model: dipakai,
       effort: effortDikenalCli(effort),
       sumber: 'cli_claude_custom',
+      mcpConfig: configMcpUntuk(opsi.folderKerja ?? null),
       env: envProviderCustom({
         baseUrl: provider.base_url,
         kunci,

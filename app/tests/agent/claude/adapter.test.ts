@@ -70,6 +70,16 @@ describe('susunArgumen', () => {
     expect(a2.slice(-4)).toEqual(['--model', 'opus', '--effort', 'high'])
     expect(susunArgumen()).not.toContain('--model')
   })
+
+  it('meneruskan server MCP lewat --mcp-config tanpa --strict-mcp-config (T-140)', () => {
+    const config = '{"mcpServers":{"github":{"command":"npx"}}}'
+    const a = susunArgumen({ mcpConfig: config })
+    expect(a.slice(-2)).toEqual(['--mcp-config', config])
+    // Server milik user sendiri (yang dipasang lewat CLI) harus tetap jalan.
+    expect(a).not.toContain('--strict-mcp-config')
+    expect(susunArgumen({ mcpConfig: null })).not.toContain('--mcp-config')
+    expect(susunArgumen()).not.toContain('--mcp-config')
+  })
 })
 
 describe('AdapterClaude', () => {

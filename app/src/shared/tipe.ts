@@ -461,3 +461,96 @@ export interface HasilBacaLampiran {
   /** Ukuran berkas dalam byte. */
   ukuran: number
 }
+
+/* ---------- Server MCP (T-140) ---------- */
+
+/** Satu variabel lingkungan server MCP. Nilai rahasia tidak pernah ada di database (K-24). */
+export interface EnvMcp {
+  kunci: string
+  /** Nilai biasa; `null` bila variabel ini disimpan sebagai rahasia. */
+  nilai: string | null
+  /** Penunjuk ke simpanan terenkripsi; terisi hanya untuk variabel rahasia. */
+  ref?: string | null
+}
+
+/**
+ * Server MCP yang dipasang lewat Fungu. Disuntik ke proses `claude` sebagai
+ * `--mcp-config`, jadi chat langsung mendapat tool `mcp__<nama>__<tool>`.
+ */
+export interface McpServer {
+  id: number
+  /** Nama di `mcpServers`; huruf kecil, angka, `-`/`_`. Jadi awalan nama tool. */
+  nama: string
+  jenis: 'stdio' | 'http'
+  /** stdio: perintah yang dijalankan (mis. `npx`). */
+  perintah: string | null
+  /** stdio: argumen perintah. */
+  argumen: string[]
+  /** http: alamat server MCP. */
+  url: string | null
+  env: EnvMcp[]
+  /** `null` = berlaku untuk semua chat; selain itu hanya chat dengan folder kerja ini. */
+  folder_kerja: string | null
+  aktif: boolean
+  /** Hasil "Tes koneksi" terakhir; `null` = belum pernah dites. */
+  uji: HasilUjiMcp | null
+  dibuat: string
+  diubah: string | null
+}
+
+/** Server MCP seperti yang dilihat UI: tanpa nilai rahasia, hanya tanda ada/tidaknya. */
+export interface McpServerTampil extends Omit<McpServer, 'env'> {
+  env: EnvTampil[]
+}
+
+export interface EnvTampil {
+  kunci: string
+  /** Nilai biasa apa adanya; `null` bila rahasia tersimpan. */
+  nilai: string | null
+  rahasia: boolean
+  /** Rahasia sudah ada di simpanan (kalau belum, server belum bisa jalan). */
+  ada_nilai: boolean
+}
+
+/** Isian UI saat menyimpan server MCP. `id` null = server baru. */
+export interface McpServerMasuk {
+  id?: number | null
+  nama: string
+  jenis: 'stdio' | 'http'
+  perintah?: string | null
+  argumen?: string[]
+  url?: string | null
+  /** Variabel lingkungan; `nilai` null/'' + `rahasia` true = jangan ubah nilai tersimpan. */
+  env?: { kunci: string; nilai?: string | null; rahasia?: boolean }[]
+  folder_kerja?: string | null
+  aktif?: boolean
+}
+
+/** Server MCP yang ditemukan di konfigurasi CLI milik user (tidak bisa diubah dari Fungu). */
+export interface McpDariCli {
+  nama: string
+  /** Dari mana asalnya: `~/.claude.json` atau `.mcp.json` di folder kerja. */
+  sumber: string
+  jenis: 'stdio' | 'http' | 'lain'
+  /** Perintah atau URL ringkas untuk ditampilkan. */
+  ringkas: string
+}
+
+/** Jawaban layar MCP: milik Fungu + yang sudah ada di CLI. */
+export interface DaftarMcp {
+  server: McpServerTampil[]
+  dari_cli: McpDariCli[]
+}
+
+/** Hasil tombol "Tes koneksi": benar-benar menyambung dan menanyakan daftar tool. */
+export interface HasilUjiMcp {
+  ok: boolean
+  /** Lama sambungan sampai daftar tool diterima (milidetik). */
+  lama_ms: number
+  /** Versi protokol MCP yang dijawab server. */
+  protokol: string | null
+  /** Nama tool seperti yang akan dilihat agent (`mcp__<nama>__<tool>`). */
+  alat: string[]
+  /** Pesan galat yang siap ditampilkan; `null` bila ok. */
+  pesan: string | null
+}

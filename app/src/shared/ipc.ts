@@ -2,6 +2,10 @@ import type { AturanIzinTampil } from './izin-aturan'
 import type {
   CatatanSesi,
   ChatRujukan,
+  DaftarMcp,
+  HasilUjiMcp,
+  McpServerMasuk,
+  McpServerTampil,
   EventBaru,
   EventChat,
   HalamanDaftarChat,
@@ -123,7 +127,14 @@ export const KANAL = {
   /** renderer → main: baca isi lampiran terkirim dari folder data Fungu (T-162). */
   lampiranBaca: 'lampiran:baca',
   /** renderer → main: ringkasan biaya, token, dan kuota (T-051). */
-  pemakaianRingkas: 'pemakaian:ringkas'
+  pemakaianRingkas: 'pemakaian:ringkas',
+  /** renderer → main: server MCP milik Fungu + yang sudah terpasang di CLI (T-140). */
+  mcpDaftar: 'mcp:daftar',
+  /** renderer → main: simpan server MCP (nilai rahasia langsung ke simpanan terenkripsi). */
+  mcpSimpan: 'mcp:simpan',
+  mcpHapus: 'mcp:hapus',
+  /** renderer → main: tes koneksi sungguhan (`initialize` + `tools/list`). */
+  mcpUji: 'mcp:uji'
 } as const
 
 /** Jembatan `window.fungu` yang dipasang preload. */
@@ -236,6 +247,14 @@ export interface ApiFungu {
   }
   pemakaian: {
     ringkas(): Promise<RingkasPemakaian>
+  }
+  mcp: {
+    /** Server yang diatur di Fungu + yang ditemukan di konfigurasi CLI (read-only). */
+    daftar(): Promise<DaftarMcp>
+    simpan(masuk: McpServerMasuk): Promise<McpServerTampil>
+    hapus(id: number): Promise<void>
+    /** Tes koneksi sungguhan; hasilnya ikut disimpan sebagai status server. */
+    uji(id: number): Promise<HasilUjiMcp>
   }
   pemicu: {
     /** Perintah, skill, dan plugin yang dikenal Claude CLI di folder kerja chat; kosong bila CLI tidak menjawab. */

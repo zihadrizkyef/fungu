@@ -81,6 +81,18 @@ export function refProvider(providerId: number): string {
   return `fungu/provider/${providerId}`
 }
 
+/**
+ * Nama entri rahasia satu variabel lingkungan server MCP (T-140). Hanya `ref`-nya yang
+ * masuk database (`mcp_server.env`), nilainya tetap di Credential Manager (K-24).
+ */
+export function refMcp(serverId: number, kunciEnv: string): string {
+  const bersih = kunciEnv
+    .trim()
+    .replace(/[^A-Za-z0-9_.-]/g, '_')
+    .slice(0, 80)
+  return `fungu/mcp/${serverId}/${bersih === '' ? 'nilai' : bersih}`
+}
+
 /** Simpan (atau ganti) satu kunci. Melempar galat jelas kalau enkripsi tidak tersedia. */
 export function simpanKunci(s: SimpananKunci, ref: unknown, nilai: unknown): void {
   const nama = refValid(ref)

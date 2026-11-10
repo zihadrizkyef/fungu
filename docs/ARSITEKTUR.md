@@ -130,6 +130,18 @@ Catatan hasil verifikasi 2.1.314:
 
 Hook lain, seperti `Notification` dan `Stop`, bisa dipakai sebagai sinyal status tambahan.
 
+### Server MCP
+
+`--mcp-config <json>` menerima JSON (boleh juga path berkas) berbentuk `.mcp.json`:
+`{ "mcpServers": { "<nama>": { "command": …, "args": […], "env": {…} } } }` untuk stdio,
+atau `{ "type": "http", "url": …, "headers": {…} }` untuk server jauh.
+
+Yang perlu diingat saat menyambungkan (diverifikasi di CLI 2.1.321):
+- Tanpa `--strict-mcp-config`, server dari `--mcp-config` **digabung** dengan server milik user (`~/.claude.json`, `.mcp.json` proyek), jadi Fungu tidak perlu menyalin apa pun.
+- Server dari `--mcp-config` disambungkan **asinkron**: di mode `-p` sekali jalan, giliran bisa selesai sebelum server siap. Karena Fungu menjaga satu proses per chat, server sempat tersambung sebelum pesan pertama dan tool langsung dipakai; sudah diuji nyata (tool `mcp__…` benar-benar dipanggil dari panel chat).
+- Daftar tool MCP tidak selalu ikut di baris `init`; CLI baru memuatnya saat model mencari tool. Jadi "server tersambung" tidak bisa disimpulkan dari `init` saja — itu sebabnya layar pengaturan punya tes `initialize` + `tools/list` sendiri.
+- `tools/list` wajib menyertakan `inputSchema` tiap tool; server tanpa itu ditolak CLI (galat "Invalid result for tools/list") walau sambungannya sukses.
+
 ## Status chat
 
 | Status | Kapan |
@@ -161,6 +173,11 @@ Sumber kebenaran: [`app/src/main/db/schema.sql`](../app/src/main/db/schema.sql).
 - **`event`**: semua kejadian di satu chat. Kolomnya `jenis`, `isi` (JSON mentah), dan `parent_tool_id` (untuk subagent).
 - **`provider`**: kolomnya `jenis`, `base_url`, `model_default`, dan `ref_kunci`.
 - **`pemakaian`** (skema v4, K-27): satu baris per giliran agent selesai (opencode: per langkah) berisi `node_id`, `sumber` (jenis provider), `biaya_usd`, `token`, dan `waktu`. Sumber angka kartu, kepala panel chat, dan chip kuota. `sesi.biaya_usd` tetap jadi total biaya per chat. Kuota tidak punya tabel: dibaca dari event `kuota` terbaru.
+- **`mcp_server`** (skema v10, T-140): server MCP milik Fungu. Kolomnya `nama` (unik, jadi kunci `mcpServers` sekaligus awalan tool `mcp__<nama>__…`), `jenis` (`stdio` | `http`), `perintah`/`argumen` (stdio), `url` (http), `env` (JSON `[{kunci, nilai|ref}]`; untuk http dipakai sebagai header), `folder_kerja` (NULL = semua chat), `aktif`, dan `uji` (JSON hasil "Tes koneksi" terakhir).
+  - Nilai rahasia env **tidak** masuk database: yang disimpan hanya `ref` ke Credential Manager (`rahasia/simpanan.ts` → `refMcp(serverId, kunci)`), sesuai K-24.
+  - Config disusun murni di `main/mcp/konfig.ts` (cakupan folder + redup rahasia), disambungkan ke repo + simpanan kunci di `main/mcp/aktif.ts`, lalu dikirim `pengelola-sesi.ts` sebagai `--mcp-config`.
+  - Tanpa `--strict-mcp-config`, jadi server yang user pasang sendiri lewat CLI tetap jalan. Server dari `~/.claude.json` dan `<folder>/.mcp.json` hanya **ditampilkan** (read-only) lewat `main/mcp/dari-cli.ts`.
+  - Tes koneksi (`main/mcp/uji.ts`) melakukan `initialize` + `tools/list` sungguhan (stdio via spawn, http via POST, jawaban JSON atau SSE), jadi status di layar bukan tebakan.
 
 - **`aturan_izin`** (skema v10, T-137): aturan izin proyek untuk jawaban otomatis (GAP-FITUR C03). Kolom: `folder` (folder kerja proyek), `alat` (mis. `Bash`), `pola` (perintah dengan wildcard `*`, mis. `npm test *`; `*` sendirian = boleh selalu untuk alat itu), unik per (folder, alat, pola). Dicocokkan di main oleh `agent/izin/otomatis.ts` sebelum kartu izin ditampilkan; jawabannya dicatat sebagai event `izin_jawab` berisi `otomatis: 'aturan' | 'sesi'` yang tampil sebagai catatan "Diizinkan otomatis" di aliran (C05). "Selalu izinkan (chat ini)" (C10) tidak tersimpan di DB: hanya set di memori main per node, hilang saat agent berhenti/keluar. Perintah berbahaya (C04, daftar di `shared/izin-aturan.ts`) tidak pernah dijawab otomatis dan ditandai merah di kartu izin.
 
@@ -178,7 +195,7 @@ Aturan pohon dijaga oleh trigger SQLite (sudah dites):
   - Database lama → migrasi bernomor di `db/migrasi/index.ts` dijalankan berurutan, satu transaksi per langkah.
   - `user_version` lebih besar dari aplikasi → tolak dan minta user memperbarui Fungu.
 - `schema.sql` diimpor sebagai teks (`?raw`), jadi ikut masuk bundel main — tidak perlu menyalin berkas `.sql` saat build.
-- Repo per tabel: `node-repo.ts`, `sesi-repo.ts`, `event-repo.ts`. Query lewat pembantu `barisSatu`/`barisBanyak`/`jalankan` di `koneksi.ts` (pernyataan di-cache per SQL).
+- Repo per tabel: `node-repo.ts`, `sesi-repo.ts`, `event-repo.ts`, `mcp-repo.ts`. Query lewat pembantu `barisSatu`/`barisBanyak`/`jalankan` di `koneksi.ts` (pernyataan di-cache per SQL).
 
 ## Provider lain
 

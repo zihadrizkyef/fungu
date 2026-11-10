@@ -142,5 +142,26 @@ export const MIGRASI: Migrasi[] = [
       );
       CREATE INDEX IF NOT EXISTS aturan_izin_folder ON aturan_izin(folder);
     `
+  },
+  {
+    versi: 11,
+    nama: 'server MCP milik Fungu',
+    sql: `
+      CREATE TABLE IF NOT EXISTS mcp_server (
+        id           INTEGER PRIMARY KEY,
+        nama         TEXT NOT NULL UNIQUE,
+        jenis        TEXT NOT NULL CHECK (jenis IN ('stdio', 'http')),
+        perintah     TEXT,
+        argumen      TEXT NOT NULL DEFAULT '[]',
+        url          TEXT,
+        env          TEXT NOT NULL DEFAULT '[]',
+        folder_kerja TEXT,
+        aktif        INTEGER NOT NULL DEFAULT 1,
+        uji          TEXT,
+        dibuat       TEXT NOT NULL DEFAULT (datetime('now')),
+        diubah       TEXT
+      );
+      CREATE INDEX IF NOT EXISTS mcp_server_aktif ON mcp_server(aktif, folder_kerja);
+    `
   }
 ]

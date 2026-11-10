@@ -15,6 +15,23 @@ Format tiap entri:
 
 ---
 
+## 2026-11-10 · S-2026-11-10-zcode-mcp
+
+**Task:** T-140 (done). Hook dipisah jadi T-166, OAuth MCP jadi T-167.
+**Yang dikerjakan:** fitur server MCP untuk Fungu, mengikuti mockup `design/acuan/Fungu Server MCP.html`.
+
+- **Data:** tabel `mcp_server` di `schema.sql` + migrasi v11 (`VERSI_SKEMA` 9 → 11, v10 sudah dipakai `aturan_izin`): `nama` (unik, jadi kunci `mcpServers` dan awalan `mcp__<nama>__`), `jenis` (`stdio`|`http`), `perintah`/`argumen`, `url`, `env` (JSON), `folder_kerja`, `aktif`, `uji` (JSON hasil tes). Repo baru `app/src/main/db/mcp-repo.ts`.
+- **Penyusunan config:** `app/src/main/mcp/konfig.ts` (murni) — validasi nama, cakupan folder, redup env/header rahasia, `argumenConfigMcp`. `app/src/main/mcp/aktif.ts` menyambungkannya ke repo + simpanan kunci. `app/src/main/agent/claude/adapter.ts`: `OpsiAdapter.mcpConfig` → `--mcp-config <json>` (tanpa `--strict-mcp-config`). `pengelola-sesi.ts`: `pasangPenyusunMcp` (default tanpa MCP) dipakai `pengelola-tunggal.ts` supaya config disusun per folder kerja chat sebelum spawn.
+- **Deteksi server dari CLI:** `app/src/main/mcp/dari-cli.ts` membaca `~/.claude.json` (global + `projects[...]`) dan `<folder>/.mcp.json`, read-only.
+- **Tes koneksi:** `app/src/main/mcp/uji.ts` — `initialize` + `tools/list` sungguhan, stdio (spawn, JSON-RPC baris-per-baris) dan http (POST, jawaban JSON atau SSE, sesi `mcp-session-id` dipakai ulang), pagination `nextCursor`, proses mati/timeout jadi pesan jelas, hasil disimpan ke `mcp_server.uji`.
+- **IPC & preload:** kanal `mcp:daftar`, `mcp:simpan`, `mcp:hapus`, `mcp:uji` (`app/src/main/ipc/mcp.ts`); nilai rahasia langsung dipindah ke Credential Manager (`refMcp` baru di `rahasia/simpanan.ts`), UI hanya melihat `ada_nilai`. `shared/mcp.ts` (baru) menyimpan aturan nama & kunci folder untuk main + renderer.
+- **UI:** layar Pengaturan sekarang bertab **Sumber AI · Server MCP** (`PanelPengaturan.tsx`), tab baru `app/src/renderer/pengaturan/PanelMcp.tsx` + helper murni `mcp-aturan.ts` + gaya di `pengaturan.css` (+230 baris). Isinya: daftar punya Fungu (titik status, ringkasan `stdio · N tool · global`), grup “Dari CLI” read-only, isian nama/jenis/perintah+argumen/URL, env atau header (tombol 🔒), cakupan global atau satu folder (dialog folder bawaan), saklar nyala/mati, kotak hasil tes (jumlah tool + nama tool), Simpan/Tes/Hapus.
+- **Dokumen:** ARSITEKTUR.md (baris `mcp_server` + bagian “Server MCP”), KEPUTUSAN K-66, GAP-FITUR D02 → `ada`, D03 → `sebagian` (+ ringkasan jumlah), TASKS.md (T-140 selesai, T-166/T-167 baru).
+- Test: `tests/mcp/konfig.test.ts` (12), `tests/mcp/uji.test.ts` (10), `tests/mcp/dari-cli.test.ts` (4), `tests/db/mcp-repo.test.ts` (5), `tests/agent/mcp-sesi.test.ts` (3), `tests/pengaturan/mcp-aturan.test.ts` (14), `tests/agent/claude/adapter.test.ts` +1, `tests/db/migrasi.test.ts` disesuaikan ke v11. Setelah penggabungan dengan `main` (T-132–T-139): total **1109** lulus, 6 dilewati; typecheck/lint/build bersih.
+  **Keputusan baru:** K-66.
+  **Belum selesai / lanjut dari:** OAuth server MCP HTTP belum ada (T-167); layar hook belum ada (T-166). Belum dikerjakan juga: tombol "impor server dari CLI ke Fungu", cakupan per chat, dan header khusus per server di luar env.
+  **Catatan untuk sesi berikutnya:** uji Electron nyata jalan (build produksi, `--user-data-dir` sementara, CDP) dengan server MCP palsu (`mcp-palsu.mjs` di folder temp): simpan server + env rahasia → `env` dikembalikan sebagai `{nilai: null, rahasia: true, ada_nilai: true}`, rahasia benar-benar sampai ke server (tool `rahasia_tok-123`), tes koneksi `ok` 2–3 tool/protokol 2025-06-18, nav jadi `stdio · 3 tool · global`, grup “Dari CLI” memuat 7 server asli user (`balong`, `chrome-devtools`, `maestro`, `remora`, `seraapp`, `seraapp-local`, `seraqa-local`). **Chat nyata juga sudah diuji:** chat baru + folder kerja sementara, kirim pesan “panggil tool mcp__palsu__halo” → `tool_use` `mcp__palsu__halo` benar-benar terpanggil tanpa perlu izin khusus. Jebakan CLI 2.1.321: (1) tool MCP **tidak** ada di baris `init` — CLI memuat lewat pencarian tool, jadi jangan simpulkan apa pun dari `init`; (2) server `--mcp-config` disambung asinkron dan di mode `-p` sekali-jalan giliran selesai sebelum server siap (di Fungu aman karena satu proses hidup per chat); (3) server tanpa `inputSchema` per tool ditolak CLI walau `initialize` sukses; (4) `claude mcp list` hanya menampilkan connector claude.ai, server user-scope tetap perlu dibaca dari `~/.claude.json`. `npm run format:check` hanya menyisakan derau `release/win-unpacked/` (T-163 sudah merapikan dua berkas main).
+
 ## 2026-11-10 · S-2026-11-10-zcode-subagent-t139
 
 **Task:** T-139 (done)
@@ -148,6 +165,7 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:** `npm run format:check` kini hanya menandai derau `release/win-unpacked/` (berkas build, tidak untuk dirapikan); jika ingin benar-benar hijau total, tambahkan `release/` ke `.prettierignore`.
+
 
 ## 2026-11-09 · S-2026-11-09-zcode-komposer-t131
 
