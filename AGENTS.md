@@ -16,7 +16,7 @@ Karena itu **dokumen di `docs/` adalah ingatan bersama**, dan tiap agent wajib m
 
 Fungu **bukan lagi aplikasi yang ditulis dari nol.** Sejak K-68 Fungu adalah **fork** dari [zai-org/ZCode](https://github.com/zai-org/ZCode) (Apache-2.0). Yang ditulis sendiri hanya **lapisan navigasi kanvas** (peta proyek); harness — tool, MCP, izin, subagent, todo, hook, skill, plugin, provider, automation — dipakai apa adanya dari upstream.
 
-- **Kode fork tinggal di luar repo ini:** worktree `D:/Dev/Claude/Projects/zcode-fork`, branch `zcode-fork`, remote `upstream` = `zai-org/ZCode`.
+- **`main` hanya berisi dokumen, bukan kode aplikasi.** Kode fork ada di branch `zcode-fork` dengan worktree terpisah (folder beda per mesin, catatannya di FORK.md), remote `upstream` = `zai-org/ZCode`. Ringkasan konsepnya: [docs/FORK.md](docs/FORK.md#konsep-fungu--zcode-yang-diganti-sebagian).
 - **`app/` di repo ini adalah kode lama (legacy).** Perannya sekarang cuma **acuan port** logika kanvas (`pohon`, `tata-letak`, `gestur`, `kamera-simpan`, `animasi`). Jangan menambah fitur baru di sana.
 - Riwayat lama utuh di branch `legacy-fungu`. Jangan digabung ke `main`.
 - **Baca [docs/FORK.md](docs/FORK.md) sebelum menyentuh kode fork.** Di sana ada peta titik potong navigasi, **daftar berkas patch Fungu**, dan aturan sinkron ke upstream.
