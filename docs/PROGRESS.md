@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-11 · S-2026-11-11-zcode-peta (penutup)
+
+**Task:** T-172 (doing — berhenti di tengah, lanjut di sesi baru).
+**Yang dikerjakan:**
+- **`docs/FORK.md` ditulis ulang** supaya konsep fork tidak lagi bikin bingung: Fungu = ZCode yang diganti sebagian; tiga hal yang mudah tertukar (repo `main` = dokumen saja · kode fork = branch `zcode-fork` + worktree · `legacy-fungu` = read-only); alur satu perubahan Fungu; **kenyataan per mesin** + tabel kondisi laptop-1 & laptop-2 + cara menyelaraskan; tabel "Daftar berkas patch Fungu" sudah diisi.
+- Mesin ini: branch `zcode-fork` dibuat dari tag `v3.17.2` (`a9fe401e`), worktree `C:/Users/zihad/Documents/Claude/zcode-fork-site` (masuk `.git/info/exclude`). `pnpm bootstrap` **lulus, exit 0**.
+- Dicatat di FORK.md: `WorkspaceSidebar.tsx` cuma pembungkus 3 baris → ganti isi `ProjectSidebar` cukup, tanpa menyentuh pengimpor.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** `packages/ui/src/project-sidebar/peta/model.ts` sudah ditulis tetapi **belum di-commit dan belum dites**; komponen `PetaProyek.tsx` belum ada. Prompt serah-terima untuk sesi baru sudah diserahkan user.
+**Catatan untuk sesi berikutnya:** laptop-1 punya `zcode-fork` yang belum di-push — selaraskan lewat `origin/zcode-fork` sebelum dua mesin menulis kode peta bersamaan. Jangan `du -sh node_modules` (lambat). Derau CRLF di 14 `.d.ts` `node-repl-host/dist-types` bukan perubahan Fungu.
+
 ## 2026-11-11 · S-2026-11-11-zcode-peta (lanjutan)
 
 **Task:** T-172 (doing).

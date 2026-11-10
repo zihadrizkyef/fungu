@@ -1,6 +1,63 @@
 # Fork: cara Fungu hidup di dalam ZCode
 
-Dokumen ini adalah peta kerja fork (K-68). Isinya fakta kode upstream yang sudah diperiksa, tempat Fungu menempel, dan aturan supaya sinkron ke upstream tetap murah. **Baca ini sebelum menyentuh kode fork.**
+> **Baca ini sebelum menyentuh kode fork.** Dokumen ini menjawab satu pertanyaan yang sudah pernah bikin bingung beberapa kali: *"kode fork Fungu itu di mana, dan dari mana masuknya?"* Kalau ada yang tidak cocok dengan kenyataan di mesinmu, perbaiki dokumen ini dulu, baru kerjakan task.
+
+## Konsep: Fungu = ZCode yang diganti sebagian
+
+Fungu **bukan** aplikasi yang dijalankan di samping ZCode. Fungu **adalah** ZCode, dengan beberapa bagian diganti (K-68).
+
+- Aplikasi yang kamu jalankan sebagai "Fungu" adalah hasil build dari repo `zai-org/ZCode` (Apache-2.0) yang kodenya ada di repo ini.
+- Harness (tool, MCP, izin, subagent, todo, hook, skill, plugin, provider, browser, terminal) datang **utuh** dari upstream. Tidak ditulis ulang.
+- Yang dikerjakan Fungu hanya **bagian yang berbeda**: sekarang itu peta proyek berbentuk kanvas (K-70) yang menggantikan daftar project/task di panel kiri.
+
+## Tiga hal yang mudah tertukar
+
+| Istilah | Yang dimaksud | Di mana |
+| --- | --- | --- |
+| **Repo main** | Dokumen proyek + mockup: `AGENTS.md`, `docs/`, `design/`, `scripts/` | branch `main` di `zihadrizkyef/fungu` — **tidak berisi kode aplikasi** |
+| **Kode fork** | Isi lengkap ZCode, 17 ribu berkas | branch `zcode-fork`, checkout di worktree terpisah |
+| **Fungu lama** | Aplikasi tulis-dari-nol sebelum K-68 (`app/`) | branch `legacy-fungu`, **read-only**, jangan digabung |
+
+Folder `app/` yang masih terlihat di `main` adalah sisa legacy, bukan aplikasi yang dipakai sekarang.
+
+## Alur satu perubahan Fungu
+
+1. Kode ditulis di worktree `zcode-fork` (folder terpisah dari repo ini).
+2. Sentuh **hanya** berkas Fungu, dan catat tiap berkas di [Daftar berkas patch Fungu](#daftar-berkas-patch-fungu).
+3. Commit di `zcode-fork` dengan pesan `… (T-xxx)`.
+4. Catat juga di `docs/TASKS.md`, `docs/PROGRESS.md`, dan `docs/KEPUTUSAN.md` bila ada keputusan baru — di branch `main`.
+5. Push keduanya: `git push origin zcode-fork` dan `git push origin main`.
+6. Setelah deviasi Fungu lulus (T-176), isi fork dipindah jadi `main`.
+
+## Kenyataan per mesin (jangan ditebak)
+
+Satu mesin tidak bisa melihat branch lokal mesin lain **sampai di-push**.
+
+- Kalau sebuah branch diklaim ada tetapi `git ls-remote --heads origin` tidak menunjukkannya, **branch itu belum ada di repo** — apa pun isi laporan dari mesin lain.
+- `docs/` adalah satu-satunya sumber kebenaran bersama. `git pull --ff-only origin main` dulu sebelum memutuskan arah.
+- Folder worktree boleh beda per mesin; yang harus sama adalah commit di `zcode-fork` (pangkal `a9fe401e` = tag `v3.17.2`).
+
+### Kondisi mesin yang tercatat
+
+| Mesin | Worktree | Isi | Status |
+| --- | --- | --- | --- |
+| laptop-1 (2026-11-10) | `D:/Dev/Claude/Projects/zcode-fork` | `zcode-fork` = `v3.17.2`, bootstrap selesai, jendela ZCode pernah terbuka | **Belum pernah di-push.** Kode peta belum ditulis. Dokumen tertinggal 10 commit (belum tahu K-70) |
+| laptop-2 (2026-11-11) | `C:/Users/zihad/Documents/Claude/zcode-fork-site` | `zcode-fork` dari tag yang sama, dibuat `git worktree add` di repo `Fungu`. Bootstrap **lulus (exit 0)** | `peta/model.ts` ditulis, **belum di-commit** |
+
+### Cara menyelaraskan dua mesin
+
+```bash
+# di mesin yang punya kode fork tapi belum di-push
+cd <worktree zcode-fork>
+git push origin zcode-fork
+
+# di mesin lain
+git fetch origin
+git worktree add <folder-baru> zcode-fork
+git pull --ff-only origin main        # dokumen selalu dari main
+```
+
+Kalau dua mesin sama-sama menulis kode peta, hentikan salah satunya sampai commit kedua masuk ke `origin/zcode-fork`. Jangan diselesaikan dengan menyalin berkas manual.
 
 ## Sumber
 
@@ -10,7 +67,7 @@ Dokumen ini adalah peta kerja fork (K-68). Isinya fakta kode upstream yang sudah
 | Rilis yang di-fork | `v3.17.2` (`a9fe401e`) |
 | Riwayat upstream | di-*squash*, hanya 8 commit ("sync ZCode source …") → rebase murah |
 | Remote | `upstream` (baca) · `origin` = `zihadrizkyef/fungu` (tulis) |
-| Branch kerja | `zcode-fork` (tracking `upstream/main`). Worktree **per mesin**: laptop-1 `D:/Dev/Claude/Projects/zcode-fork`, laptop-2 `C:/Users/zihad/Documents/Claude/zcode-fork-site` (`git worktree add <folder> zcode-fork`) |
+| Branch kerja | `zcode-fork`, tracking `upstream/main`. Folder worktree beda per mesin — lihat tabel kondisi mesin di atas |
 | Riwayat Fungu lama | branch `legacy-fungu` (acuan port kanvas, jangan digabung) |
 | Toolchain | Node **24** · pnpm **10.33.2** (`packageManager`) · `pnpm bootstrap` lalu `pnpm dev:desktop` |
 
@@ -28,26 +85,26 @@ Dokumen ini adalah peta kerja fork (K-68). Isinya fakta kode upstream yang sudah
 
 | Peran | Berkas |
 | --- | --- |
-| Shell aplikasi | `packages/ui/src/App.tsx:1178` → `app-shell/WorkspaceShellLayout.tsx:2179`, `:2555` |
-| Sidebar proyek (sumber daftar) | `packages/ui/src/project-sidebar/index.tsx:69` (`ProjectSidebar`), baris `:176` |
-| Data pohon proyek | `project-sidebar/useProjectTree.ts:34` → `project-tree-reader.ts:9` → RPC `"project"` (`packages/shared/src/channels.ts:123`) |
-| Tab workspace yang terbuka | `packages/ui/src/store/tabStore.ts:113`, proyeksi `App.tsx:417` |
-| Buka workspace | `root/useRootWorkspaceActions.ts:643` `handleOpenWorkspace` → `:545` `handleSelectProject` → `platform.activateOrSetWorkspace` (`desktop/src/main/desktopMainIpcPlatform.ts:181`) |
+| Shell aplikasi | `packages/ui/src/App.tsx:1178` → `app-shell/WorkspaceShellLayout.tsx:2179` (`<WorkspaceSidebar …>`) |
+| Kertas pembungkus sidebar | `packages/ui/src/WorkspaceSidebar.tsx` — cuma 3 baris, hanya mengekspor `ProjectSidebar` sebagai `WorkspaceSidebar` |
+| Sidebar proyek (sumber daftar) | `packages/ui/src/project-sidebar/index.tsx:69` (`ProjectSidebar`), render `:176`–`:260` |
+| Data pohon proyek | `useProjectDirectory()` + `project-sidebar/useProjectTree.ts:34` → `project-tree-reader.ts:9` → RPC `"project"` (`packages/shared/src/channels.ts:123`) |
+| Tipe data | `packages/services/src/project-storage/repository-contract.ts:35` (`ProjectTree`, `VirtualProject`, `ProjectTask`) |
+| Buka workspace | `root/useRootWorkspaceActions.ts:643` `handleOpenWorkspace` → `:545` `handleSelectProject` → `platform.activateOrSetWorkspace` |
 | Buka task lama | `app-shell/useWorkspaceTaskNavigation.ts:67` → `taskNavigationWorkspace.ts:6` |
 
-Catatan: "buka workspace" **bukan** jendela baru — `primaryWindowCoordinator.ts:68` selalu memakai ulang jendela yang ada; hasilnya tab + draft chat.
+"Buka workspace" **bukan** jendela baru — `primaryWindowCoordinator.ts:68` memakai ulang jendela yang ada; hasilnya tab + draft chat.
 
-## Titik sisip "Peta Proyek" (pilihan untuk T-172)
+## Titik sisip Peta Proyek (K-70, T-172)
 
-**Yang dipilih: view baru, bukan mengganti sidebar.** Menambah mode utama hanya menyentuh 3–6 berkas; mengganti sidebar merembet ke 93 berkas pengimpor dan 33 berkas `workspaceTabs`.
+**Yang dipilih: ganti isi `ProjectSidebar`, bukan menambah view baru.** `WorkspaceShellLayout.tsx:2179` memanggil `<WorkspaceSidebar …>` yang cuma meneruskan `ProjectSidebar`, jadi berkas pengimpor di luar `project-sidebar/` tidak perlu diubah.
 
-1. `packages/ui/src/app-shell/types.ts:211` — tambah nilai di `WorkspaceMainView` (`"chat" | "automations" | "plugin-store"` → `+ "peta"`).
-2. `packages/ui/src/app-shell/WorkspaceShellLayout.tsx:2778-2864` — cabang render, ikuti pola `workspaceMainView === "automations"`.
-3. `packages/ui/src/App.tsx:864` — pengatur nilai view + tombol pembuka (pola tombol sidebar `:2229`).
-4. Komponen kanvas baru + 2 berkas locale i18n.
-5. Opsional: `packages/ui/src/Root.tsx:1575` (layar saat belum ada workspace) — **hati-hati**, `Root.tsx:1164-1229` otomatis membuat workspace default lewat `ensureConversationWorkspace()`, jadi cabang itu praktis tak pernah tampil kecuali digerbangi.
-
-Jalur mount desktop: `packages/desktop/src/renderer/src/main.tsx:336` (`<Root …>`).
+| Berkas | Perubahan |
+| --- | --- |
+| `packages/ui/src/project-sidebar/peta/model.ts` | **baru**: model murni peta (status task, pohon, tata letak, garis, fit) |
+| `packages/ui/src/project-sidebar/peta/PetaProyek.tsx` | komponen kanvas — **belum ditulis** |
+| `packages/ui/src/project-sidebar/index.tsx` | daftar Projects/Tasks diganti peta; data dari hook yang sama |
+| `packages/ui/src/i18n/locales/*.ts` | teks UI (K-69) |
 
 ## Data status yang sudah tersedia (gratis, tanpa backend baru)
 
@@ -63,7 +120,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 
 | Berkas | Perubahan Fungu |
 | --- | --- |
-| _(kosong — diisi saat T-172)_ | |
+| `packages/ui/src/project-sidebar/peta/model.ts` | **baru** (2026-11-11, T-172): `taskStatusOf`, `mapProjectsFromTree`, `countStatuses`, `sortTasks`, `applyFilters`, `layoutMap`, `wirePath`, `fitTransform`. Belum di-commit, belum dites |
 
 ## Aturan sinkron
 
@@ -107,3 +164,6 @@ Jalan pertama `dev:desktop` makan ~8 menit (build CLI `apps/zcode-cli` lalu tsup
 - `pnpm` global 11.7.0 otomatis memakai 10.33.2 sesuai `packageManager`; jangan mengubah field itu.
 - Dokumen resmi repo berbahasa Mandarin; nama berkasnya tetap bisa dicari dalam bahasa Inggris.
 - `liveStatus` di `controller.ts:105` **belum dikonsumsi** `packages/ui` — UI memakai `activity.phase`. Kalau butuh `liveStatus`, itu perubahan Fungu yang harus dicatat.
+- **Derau build di `git status`.** `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` (14 berkas) tampil termodifikasi karena CRLF setelah bootstrap. Jangan ikut ke-commit ke `zcode-fork`.
+- **`upstream/main` belum ada setelah `git fetch upstream`** kalau riwayat upstream belum ditarik penuh. Di mesin baru, tunjuk manual ke commit tag (`a9fe401e`) supaya `zcode-fork` punya tracking ref.
+- **Worktree di luar repo tidak boleh di-commit.** Masukkan ke `.git/info/exclude` (lokal), bukan `.gitignore`.
