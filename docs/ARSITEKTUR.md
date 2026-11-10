@@ -1,7 +1,75 @@
 # Arsitektur Fungu
 
-> Status: **rancangan**. Belum ada kode aplikasi.
-> Bagian bertanda ⚠️ berasal dari riset dokumentasi dan wajib dicek ulang (misalnya lewat `claude --help`) saat diimplementasikan.
+> **Status sejak 2026-11-10 (K-68):** Fungu adalah **fork ZCode** ([zai-org/ZCode](https://github.com/zai-org/ZCode), Apache-2.0, rilis yang dipakai `v3.17.2`). Kode aplikasi ada di worktree `D:/Dev/Claude/Projects/zcode-fork`, bukan di `app/`.
+> Bagian **pertama** dokumen ini menjelaskan arsitektur yang berlaku sekarang. Bagian **kedua** (mulai "[Arsitektur Fungu lama](#arsitektur-fungu-lama-legacy)") adalah arsip rancangan aplikasi lama di branch `legacy-fungu` — masih berguna sebagai acuan port kanvas, tapi **bukan** arsitektur aplikasi sekarang.
+> Peta titik potong dan aturan sinkron ada di [FORK.md](FORK.md).
+
+## Arsitektur sekarang: fork ZCode
+
+### Stack
+
+| Bagian | Kenyataan | Catatan |
+|---|---|---|
+| Bahasa | TypeScript, monorepo pnpm | `pnpm@10.33.2`, Node 24 |
+| Shell desktop | Electron (`packages/desktop`) | proses utama hanya mengurus jendela & native |
+| UI | React + Tailwind (`@zcode/ui`, dipakai juga oleh `packages/web`) | tanpa router; navigasi lewat `tabStore` + `workspaceMainView` |
+| Transport | `@zcode/rpc` (Channel RPC, MessagePort/WebSocket) | protokol V4: perintah masuk, proyeksi snapshot/delta keluar |
+| Mesin agent | satu proses `zcode-cli` per `workspaceKey` | percakapan yang otoritatif ada di CLI, bukan di renderer |
+| Database | milik upstream | Fungu tidak menambah tabel tanpa alasan kuat |
+
+### Model proses
+
+```
+Electron App
+├─ Main Process                      jendela, dialog native, URL eksternal, supervisi Host
+└─ Workspace Window                  satu per jendela
+   ├─ Renderer (React)               UI, draf, scroll, fokus; bicara lewat service proxy
+   └─ Window Host (satu PID)         satu per jendela, electron utility process
+      ├─ workspaceKey A ── stdio ── zcode-cli A
+      ├─ workspaceKey B ── stdio ── zcode-cli B
+      └─ ControllerProjection        fakta daftar workspace/task
+```
+
+Invarian yang **terbukti di kode** (bukan asumsi):
+
+- **satu jendela = satu Window Host** (`packages/desktop/src/main/index.ts:679`),
+- **satu `workspaceKey` = maksimal satu CLI per Host** (`packages/services/src/zcode-agent/zcodeAgentService.ts:1578`),
+- **satu jendela boleh memegang banyak workspace** (`packages/ui/src/store/tabStore.ts:113` `tabs: WindowTabState[]`; `packages/desktop/src/main/index.ts:676` `windowWorkspaceMap: Map<number, Set<string>>`),
+- `workspaceKey = workspaceIdentity?.trim() || workspacePath`.
+
+### Yang ditambahkan Fungu
+
+Satu lapisan navigasi, bukan pembongkaran:
+
+| Bagian | Isi |
+|---|---|
+| Tampilan baru | nilai baru di `WorkspaceMainView` (`packages/ui/src/app-shell/types.ts:211`) + cabang render di `app-shell/WorkspaceShellLayout.tsx:2778` |
+| Kanvas | komponen baru: peta proyek/chat dari data yang sudah ada, bukan query baru |
+| Sumber data | `project-sidebar/useProjectTree` untuk daftar proyek/task, `v4/windowControllerTaskListRegistry` untuk aktivitas (`activity.phase`, `pendingInteractions`) |
+| Status | diturunkan dari data upstream (`running`/`waiting`/`error`/`completed`); agregat per proyek dihitung Fungu sendiri |
+
+Alasannya ada di [FORK.md](FORK.md): mengganti sidebar menyentuh 93 berkas pengimpor, sedangkan menambah view hanya 3–6 berkas.
+
+### Build & jalankan
+
+```bash
+# sekali saja
+PATH="$SHIM:$PATH" pnpm bootstrap
+# setiap kali kerja
+PATH="$SHIM:$PATH" ZCODE_DATA_BASE_DIR=<folder data dev> pnpm dev:desktop
+```
+
+Detail `$SHIM`, perintah, dan jebakan jaringan: [FORK.md → Perintah harian](FORK.md#perintah-harian-sudah-terbukti-jalan-di-mesin-ini).
+
+### Atribusi
+
+Kode upstream berlisensi Apache-2.0. `LICENSE`, `NOTICE.md`, dan `THIRD-PARTY-NOTICES.md` wajib dipertahankan; Fungu adalah karya turunan dan tidak boleh mengaku disponsori Z.ai.
+
+---
+
+# Arsitektur Fungu lama (legacy)
+
+> Arsip. Menggambarkan aplikasi `app/` di branch `legacy-fungu`. Jangan dijadikan patokan untuk kode baru; dipakai kalau menyalin logika kanvas.
 
 ## Stack
 

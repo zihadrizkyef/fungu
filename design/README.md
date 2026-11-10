@@ -6,6 +6,8 @@ design/
 └── arsip/   mockup lama, hanya referensi
 ```
 
+> **Sejak K-68:** mockup di sini masih dipakai, tapi perannya berubah. Fungu sekarang fork ZCode, jadi mockup **bukan** lagi acuan membangun seluruh aplikasi — hanya acuan **lapisan kanvas/peta proyek** yang ditambahkan ke fork, plus acuan visual (warna hangat, animasi halus) saat menulis komponen baru. Mockup lama yang menggambarkan panel chat, pengaturan, MCP, dan sejenisnya sudah tidak relevan: bagian itu datang dari upstream.
+
 | File | Status | Isi |
 |---|---|---|
 | `acuan/Fungu Node Tree.html` | ✅ Acuan utama | Kanvas node tree ala Obsidian, panel chat, filter, animasi halus, mode gelap/terang |

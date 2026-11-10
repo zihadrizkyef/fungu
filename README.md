@@ -1,17 +1,26 @@
 # Fungu 🍄
 
-Fungu adalah control tower pribadi untuk agent coding. Bentuknya kanvas node tree ala Obsidian Canvas:
-- grup bisa bertingkat bebas;
-- ujung tree selalu chat dengan agent (Claude Code, opencode, commandcode, atau gateway OpenAI-compatible);
-- status tiap pekerjaan terlihat sekilas.
+Control tower pribadi untuk agent coding, berbentuk **kanvas node tree** ala Obsidian Canvas:
+grup bisa bertingkat bebas, ujung tree selalu chat dengan agent, dan status tiap pekerjaan terlihat sekilas.
+
+## Arah proyek (K-68)
+
+Fungu **dibangun sebagai fork** dari [ZCode](https://github.com/zai-org/ZCode) (Apache-2.0), bukan dari nol.
+Harness agent — tool, MCP, izin, subagent, todo, hook, skill, plugin, provider — dipakai dari upstream.
+Yang Fungu tambahkan hanya **lapisan navigasi kanvas**: satu layar untuk melihat dan berpindah antar proyek.
+
+- Kode aplikasi: worktree fork di `D:/Dev/Claude/Projects/zcode-fork` (branch `zcode-fork`).
+- Repo ini: dokumen, mockup, dan kode Fungu lama (`app/`, branch `legacy-fungu`) sebagai acuan port.
+
+## Isi repo
 
 | Folder | Isi | Aturan |
 |---|---|---|
-| `app/` | Kode aplikasi Electron + React + TypeScript | **Ketat**, lihat [app/README.md](app/README.md) |
+| `app/` | Kode Fungu **lama** (Electron + React + TS) — acuan port kanvas | Legacy, lihat [app/README.md](app/README.md) |
 | `design/` | Mockup HTML | Helper |
-| `docs/` | Visi, arsitektur, keputusan, papan tugas, progres | Helper |
+| `docs/` | Visi, arsitektur, keputusan, papan tugas, progres, peta fork | Helper |
 | `scripts/` | Skrip bantu pengembangan | Helper |
 | `media/` | Video/gambar demo | Helper |
 
-Untuk agent: mulai dari [AGENTS.md](AGENTS.md).
+Untuk agent: mulai dari [AGENTS.md](AGENTS.md), lalu [docs/FORK.md](docs/FORK.md).
 Status proyek: lihat [docs/TASKS.md](docs/TASKS.md) dan [docs/PROGRESS.md](docs/PROGRESS.md).

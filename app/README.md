@@ -1,5 +1,7 @@
 # app/: kode aplikasi Fungu
 
+> **LEGACY sejak K-68 (2026-11-10).** Fungu sekarang fork ZCode; kode aplikasi ditulis di worktree `D:/Dev/Claude/Projects/zcode-fork`, bukan di sini. Folder ini dipertahankan sebagai **acuan port**: `src/renderer/kanvas/` (pohon, tata letak, gestur, kamera, animasi, aturan tampil) masih jadi sumber logika kanvas yang dipindah ke fork. Jangan menambah fitur baru di sini; riwayat lengkapnya juga ada di branch `legacy-fungu`.
+
 Folder ini **ketat**:
 
 - Hanya berisi kode, konfigurasi build, dan test aplikasi.

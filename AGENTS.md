@@ -4,7 +4,7 @@
 > `CLAUDE.md` hanya mengimpor file ini dan menambahkan catatan khusus Claude.
 > Aturan bersama ditulis **di sini**, bukan di file khusus satu tool.
 
-Fungu adalah aplikasi desktop pribadi (Electron) untuk mengendalikan banyak agent coding sekaligus.
+Fungu adalah aplikasi desktop pribadi untuk mengendalikan banyak agent coding sekaligus.
 Tampilan utamanya berupa kanvas **node tree** seperti Obsidian Canvas:
 - grup bisa bertingkat sedalam apa pun;
 - node paling ujung selalu **chat** (satu sesi agent).
@@ -12,24 +12,35 @@ Tampilan utamanya berupa kanvas **node tree** seperti Obsidian Canvas:
 Proyek ini dikerjakan di banyak sesi, oleh berbagai agent, kadang bersamaan.
 Karena itu **dokumen di `docs/` adalah ingatan bersama**, dan tiap agent wajib membaca serta memperbaruinya.
 
+## Arah sekarang (K-68, 2026-11-10)
+
+Fungu **bukan lagi aplikasi yang ditulis dari nol.** Sejak K-68 Fungu adalah **fork** dari [zai-org/ZCode](https://github.com/zai-org/ZCode) (Apache-2.0). Yang ditulis sendiri hanya **lapisan navigasi kanvas** (peta proyek); harness — tool, MCP, izin, subagent, todo, hook, skill, plugin, provider, automation — dipakai apa adanya dari upstream.
+
+- **Kode fork tinggal di luar repo ini:** worktree `D:/Dev/Claude/Projects/zcode-fork`, branch `zcode-fork`, remote `upstream` = `zai-org/ZCode`.
+- **`app/` di repo ini adalah kode lama (legacy).** Perannya sekarang cuma **acuan port** logika kanvas (`pohon`, `tata-letak`, `gestur`, `kamera-simpan`, `animasi`). Jangan menambah fitur baru di sana.
+- Riwayat lama utuh di branch `legacy-fungu`. Jangan digabung ke `main`.
+- **Baca [docs/FORK.md](docs/FORK.md) sebelum menyentuh kode fork.** Di sana ada peta titik potong navigasi, **daftar berkas patch Fungu**, dan aturan sinkron ke upstream.
+
 ## Peta folder
 
 ```
-Fungu/
+Fungu/                       ← repo dokumen + kode lama; BUKAN tempat kode aplikasi baru
 ├── AGENTS.md        ← panduan semua agent (file ini)
 ├── CLAUDE.md        ← impor AGENTS.md + catatan khusus Claude
 ├── README.md        ← pengantar singkat untuk manusia
 │
-├── app/             ← APLIKASI. Struktur ketat, lihat app/README.md
+├── app/             ← LEGACY: kode Fungu lama (Electron + React). Acuan port kanvas, bukan tempat kerja
 │   ├── src/main/        proses utama Electron: db/, agent/, ipc/, rahasia/, notif/
 │   ├── src/preload/     jembatan aman main ↔ renderer
 │   ├── src/renderer/    UI React: kanvas/, chat/, pengaturan/, tema/
 │   └── tests/
 │
 ├── design/          ← helper: mockup HTML (acuan/ = dipakai, arsip/ = referensi lama)
-├── docs/            ← helper: visi, arsitektur, keputusan, papan tugas, progres
+├── docs/            ← helper: visi, arsitektur, keputusan, papan tugas, progres, FORK.md
 ├── scripts/         ← helper: skrip bantu pengembangan (bukan bagian aplikasi)
 └── media/           ← helper: video/gambar demo
+
+zcode-fork/          ← DI LUAR repo ini: worktree fork ZCode, tempat kode aplikasi sekarang ditulis
 ```
 
 **Aturan pemisahan:**
@@ -37,6 +48,8 @@ Fungu/
   - Strukturnya mengikuti [app/README.md](app/README.md).
   - Folder baru di `app/` harus didaftarkan dulu di sana.
   - Jangan menaruh catatan, mockup, atau skrip bantu di `app/`.
+  - Sejak K-68 folder ini **legacy**: aturannya tetap berlaku, tapi isinya tidak dikembangkan lagi.
+- **Kode aplikasi sekarang ada di worktree fork** (`D:/Dev/Claude/Projects/zcode-fork`). Aturan strukturnya milik upstream (lihat `architecture-policy.yaml` dan `AGENTS.md` di sana); yang Fungu tambahkan harus tercatat di daftar berkas patch `docs/FORK.md`.
 - **Folder helper** (`design/`, `docs/`, `scripts/`, `media/`) lebih longgar, tapi tetap rapi. Tiap folder punya README atau tujuan yang jelas.
 - **Root hanya berisi file panduan** (AGENTS, CLAUDE, README) dan nanti konfigurasi repo (`.gitignore`, `.editorconfig`).
   - `package.json` dan sejenisnya tinggal di `app/`.
@@ -45,14 +58,15 @@ Fungu/
 ## Wajib dibaca di awal sesi (urut)
 
 1. File ini.
-2. [docs/TASKS.md](docs/TASKS.md): papan tugas, yaitu task apa yang belum, sedang, atau sudah dikerjakan, dan oleh siapa.
+2. [docs/TASKS.md](docs/TASKS.md): papan tugas, yaitu task apa yang belum, sedang, atau sudah dikerjakan, dan oleh siapa. **Task berstatus `batal` jangan diambil.**
 3. [docs/PROGRESS.md](docs/PROGRESS.md): **3 entri teratas** saja, berisi catatan serah-terima dari sesi sebelumnya.
-4. Sesuai kebutuhan task:
+4. [docs/FORK.md](docs/FORK.md): peta fork ZCode — titik potong navigasi, daftar berkas patch Fungu, perintah harian, dan jebakan. Wajib kalau task menyentuh kode aplikasi.
+5. Sesuai kebutuhan task:
    - [docs/VISI.md](docs/VISI.md): masalah yang diselesaikan, untuk siapa, dan batasan produk.
-   - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): stack, cara memanggil Claude CLI, model data, provider.
+   - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): arsitektur fork (bagian atas) dan arsitektur Fungu lama sebagai acuan (bagian bawah).
    - [docs/KEPUTUSAN.md](docs/KEPUTUSAN.md): keputusan yang **sudah diambil** beserta alasannya. Jangan diperdebatkan ulang tanpa alasan baru.
    - [design/README.md](design/README.md): mockup mana yang dipakai.
-   - [app/README.md](app/README.md): aturan struktur kode, wajib kalau menyentuh `app/`.
+   - [app/README.md](app/README.md): aturan struktur kode **lama**; hanya perlu kalau membaca/menyalin dari `app/`.
 
 ## Alur kerja satu sesi
 
@@ -68,6 +82,8 @@ Fungu/
 4. **Kerjakan.**
    - Jangan menyentuh file yang sedang jadi bagian task `doing` milik sesi lain. Kolom "Area" di papan menunjukkan file atau folder yang dipakai tiap task.
    - Kalau terpaksa menyentuhnya, tanya user dulu.
+   - **Kode aplikasi ditulis di worktree fork** (`D:/Dev/Claude/Projects/zcode-fork`), bukan di `app/`. Dokumen tetap di repo ini.
+   - Setiap berkas fork yang diubah **wajib** dicatat di tabel "Daftar berkas patch Fungu" di [docs/FORK.md](docs/FORK.md), dalam perubahan yang sama. Tanpa itu, sinkron ke upstream berikutnya jadi mimpi buruk.
 5. **Kalau berhenti di tengah**, misalnya kehabisan konteks atau user pindah topik:
    - Tetap tulis entri PROGRESS.
    - Biarkan task `doing` dengan catatan "lanjut dari: …".
@@ -77,6 +93,7 @@ Fungu/
    - Kalau ada keputusan desain baru, tambahkan ke KEPUTUSAN.md.
    - Kalau ada pekerjaan lanjutan, tambahkan sebagai task baru di TASKS.md.
    - **Commit lalu push** perubahan task ini (lihat aturan Git di bawah).
+   - Kalau task menyentuh kode fork: commit juga di worktree fork (branch `zcode-fork`), pesan sama-sama menyebut `(T-xxx)`, lalu push `zcode-fork` ke `origin`.
 
 ### Klaim yang basi
 
@@ -91,17 +108,19 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
 - **Bahasa:**
   - Dokumen, label UI, dan komentar kode memakai Bahasa Indonesia yang santai dan ramah.
   - Nama variabel, fungsi, dan tabel boleh campur, ikuti yang sudah ada. Contoh: tabel `node` dan `sesi`, kolom `parent_id`.
-- **Gaya UI:** ramah dan hangat, bukan nuansa "tech CLI". Acuan visual utamanya adalah `design/acuan/Fungu Node Tree.html`.
+  - **Kode di fork ZCode tidak diterjemahkan.** Komentar dan nama upstream dibiarkan apa adanya (Inggris/Mandarin); kode baru Fungu di fork mengikuti gaya berkas sekitarnya. Dokumen tetap Bahasa Indonesia.
+- **Gaya UI:** ramah dan hangat, bukan nuansa "tech CLI". Acuan visualnya `design/acuan/Fungu Node Tree.html`.
   - Setiap perubahan posisi atau bentuk wajib dianimasikan dengan halus, sekitar 0,4 detik dengan easing.
   - Pengecualian: drag dan scroll-zoom harus langsung mengikuti mouse (K-09).
+  - Di dalam fork, komponen yang sudah ada (`@zcode/ui`, Tailwind) dipakai apa adanya; kanvas Fungu menempel sebagai view baru mengikuti token warna upstream supaya tidak terlihat seperti dua aplikasi berbeda.
 - **Perubahan UI:** buat atau perbarui mockup HTML di `design/acuan/` dulu, tunjukkan ke user, baru tulis kode komponen.
   - **Tema mengikuti sistem operasi** (K-45): aplikasi dan mockup memakai `prefers-color-scheme`, tanpa tombol ganti tema. Di mockup, pasang `data-theme` dari `matchMedia('(prefers-color-scheme: dark)')` dan dengarkan perubahannya.
-- **Struktur data:** sumber kebenarannya adalah `app/src/main/db/schema.sql`. Kalau mengubah tabel, perbarui file itu dan bagian model data di ARSITEKTUR.md dalam perubahan yang sama.
+- **Struktur data:** skema database adalah **milik upstream** (di fork). Fungu tidak mengubah tabel upstream tanpa alasan kuat, dan kalau terpaksa, perubahannya masuk daftar berkas patch di FORK.md. Skema Fungu lama (`app/src/main/db/schema.sql`) hanya acuan sejarah di branch `legacy-fungu`.
 - **Rahasia:**
   - API key disimpan di Windows Credential Manager. Database hanya menyimpan `ref_kunci`.
   - Jangan pernah menulis kunci asli ke file, log, atau chat.
   - Jangan pernah meminta user menempel credential di chat.
-- **Debug chat di Fungu:** kalau user melaporkan chat bermasalah dan menyebut id atau namanya, jalankan `node scripts/bedah-chat.js <id|nama>` (`--daftar` untuk melihat id). Skrip hanya membaca salinan DB, jadi aman saat aplikasi jalan. Untuk galat proses utama, stderr CLI, dan galat renderer, baca log dengan `node scripts/bedah-chat.js --log [N]` (berkas harian di `%APPDATA%\fungu\logs`, rahasia sudah disamarkan, T-097). Laporan soal tampilan (toast, tombol tidak bereaksi) dilacak lewat jejak UI: laporan chat otomatis menyertakannya, atau `node scripts/bedah-chat.js --ui [N]` (T-111). Aksi UI baru yang rawan ditolak sebaiknya memanggil `jejakUi()` dari `shared/jejak-ui.ts`, berisi angka/boolean saja. Isi chat bisa sensitif: rangkum temuannya, jangan menyalin isi mentah ke dokumen atau commit.
+- **Debug chat di Fungu lama (legacy — hanya berguna untuk `app/`):** kalau user melaporkan chat bermasalah di **aplikasi versi lama** dan menyebut id atau namanya, jalankan `node scripts/bedah-chat.js <id|nama>` (`--daftar` untuk melihat id). Skrip hanya membaca salinan DB, jadi aman saat aplikasi jalan. Untuk galat proses utama, stderr CLI, dan galat renderer, baca log dengan `node scripts/bedah-chat.js --log [N]` (berkas harian di `%APPDATA%\fungu\logs`, rahasia sudah disamarkan, T-097). Laporan soal tampilan (toast, tombol tidak bereaksi) dilacak lewat jejak UI: laporan chat otomatis menyertakannya, atau `node scripts/bedah-chat.js --ui [N]` (T-111). Aksi UI baru yang rawan ditolak sebaiknya memanggil `jejakUi()` dari `shared/jejak-ui.ts`, berisi angka/boolean saja. Isi chat bisa sensitif: rangkum temuannya, jangan menyalin isi mentah ke dokumen atau commit. Untuk fork, log ada di folder data (`ZCODE_DATA_BASE_DIR` saat dev) dan `packages/desktop/src/renderer` bisa dibuka DevTools-nya.
 - **Langganan Claude:** hanya boleh lewat binary `claude` resmi milik user sendiri. Jangan pernah:
   - mengambil token login;
   - membuat alur login sendiri;
@@ -110,10 +129,13 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
   Lihat [KEPUTUSAN K-03](docs/KEPUTUSAN.md#k-03).
 - **Git:** setiap task yang selesai **wajib di-commit lalu di-push** ke `origin` (K-14), tanpa perlu ditanya lagi.
   - Satu task = satu commit. Pesan: `<ringkasan perubahan> (T-xxx)`.
-  - Ikutkan perubahan dokumen pendamping (`docs/TASKS.md`, `docs/PROGRESS.md`, `docs/KEPUTUSAN.md`) dalam commit yang sama.
+  - Ikutkan perubahan dokumen pendamping (`docs/TASKS.md`, `docs/PROGRESS.md`, `docs/KEPUTUSAN.md`, `docs/FORK.md`) dalam commit yang sama.
   - Push hanya ke branch yang sedang dipakai. Jangan `--force`, jangan menulis ulang riwayat, jangan menyentuh branch lain.
   - Kalau push gagal (tidak ada jaringan, konflik), laporkan ke user: commit tetap ada, push diulang sesi berikutnya.
   - Jangan pernah meng-commit isi `.gitignore` (database, `.env`, kunci, hasil build).
+  - **Arah commit:** dokumen & `app/` di branch `main`; kode fork di branch `zcode-fork` (worktree luar). `legacy-fungu` hanya dibaca.
+  - **Sinkron upstream:** `git fetch upstream && git rebase upstream/main` di worktree fork. Jangan merge dan jangan menulis ulang riwayat upstream. Jangan menyentuh `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, atau mengganti nama paket `@zcode/*`.
+  - **Atribusi:** Fungu adalah karya turunan ZCode (Apache-2.0). Jangan mengaku disponsori Z.ai, dan jangan hapus pemberitahuan lisensinya.
 
 ## Istilah
 

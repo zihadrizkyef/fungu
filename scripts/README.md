@@ -2,6 +2,8 @@
 
 Skrip untuk membantu pengembangan, misalnya seed data contoh, cek link dokumen, atau bersih-bersih. Skrip di sini **bukan bagian aplikasi** dan tidak ikut dikemas.
 
+> **Sejak K-68:** semua skrip di tabel bawah menyasar **Fungu lama** (`app/`, branch `legacy-fungu`) — DB `%APPDATA%\fungu`, `npm run dev`, ikon `app/build/`. Skrip untuk fork ZCode (mis. cek daftar berkas patch dan rebase upstream, T-175) akan ditambahkan dan dicatat di sini.
+
 Setiap skrip diberi komentar singkat di baris atas: apa gunanya dan cara menjalankannya.
 
 ## Daftar skrip

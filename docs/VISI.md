@@ -32,11 +32,16 @@ Aplikasi desktop dengan **satu layar utama: kanvas node tree**.
   - "Fokus hari ini" untuk menampilkan cabang yang diberi bintang saja;
   - "Sembunyikan yang beres";
   - tombol "🙋 N butuh kamu" untuk lompat ke chat yang menunggu.
-- **Provider bebas dipilih per chat:**
-  - langganan Claude lewat CLI resmi;
-  - opencode;
-  - commandcode;
-  - gateway OpenAI-compatible, misalnya agregator dengan model `minimax/minimax-m3`.
+- **Provider bebas dipilih per chat,** mengikuti daftar yang dibawa upstream ZCode (langganan lewat provider resmi, gateway OpenAI-compatible, dan provider custom).
+
+## Cara membangunnya (K-68, 2026-11-10)
+
+Bukan lagi dari nol. Fungu adalah **fork ZCode** (Apache-2.0), aplikasi desktop open source yang sudah punya harness agent lengkap. Pembagiannya tegas:
+
+- **Dari upstream:** percakapan, tool, MCP, izin, subagent, todo, hook, skill, plugin, provider, automation, git pane, dan seluruh mesin agent.
+- **Dari Fungu:** hanya **lapisan navigasi** — kanvas peta proyek yang membuat banyak proyek dan banyak agent terlihat dalam satu layar, plus status yang bisa dibaca sekilas.
+
+**Artinya:** yang dikejar Fungu bukan lagi "selengkap ZCode", melainkan "satu layar yang membuat kerja banyak proyek tidak melelahkan". Fitur harness tidak pernah menjadi tujuan; ia dipinjam.
 
 ## Prinsip
 
@@ -50,4 +55,4 @@ Aplikasi desktop dengan **satu layar utama: kanvas node tree**.
 
 - Sinkron ke Obsidian atau format file teks.
 - Multi-user, cloud, atau akses dari HP.
-- Membuat agent coding dari nol untuk Claude. Untuk Claude cukup memakai CLI resmi. Agent bawaan hanya untuk provider OpenAI-compatible.
+- Menulis harness agent sendiri. Semua itu dipinjam dari upstream (K-68); Fungu tidak bersaing di area itu.

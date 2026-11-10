@@ -1,5 +1,7 @@
 # Daftar gap fitur: ZCode vs Fungu
 
+> **ARSIP — jangan dipakai lagi sejak K-68 (2026-11-10).** Daftar ini membandingkan Fungu lama dengan ZCode untuk **meniru** fiturnya satu per satu. Arah itu dibatalkan: Fungu sekarang **fork** ZCode, jadi gap-nya nol untuk semua fitur harness (lihat [FORK.md](FORK.md)). Semua task yang lahir dari daftar ini sudah ditandai `batal` di [TASKS.md](TASKS.md). Dokumen disimpan hanya sebagai catatan sejarah dan untuk mencari tahu fitur mana yang dulu pernah diputuskan (K-xx).
+
 Dibuat 2026-11-09 oleh `S-2026-11-09-claude-gapzcode` (T-124). Sumbernya inventaris kode dan dokumen repo [ZCode](https://github.com/zai-org/ZCode) v3.17.2, lalu dicocokkan dengan Fungu (kode `app/src`, `docs/KEPUTUSAN.md`, `docs/TASKS.md`). Fitur **ditiru, bukan disalin kodenya** (lisensi).
 
 **Cara pakai (dibalik):** semua fitur berlabel **belum** dan **sebagian** dianggap **dikerjakan**. Kamu cukup mencentang kolom `Jangan` (`[x]`) untuk fitur yang **tidak** kamu mau. Baris berlabel ada/sengaja-tidak diberi `–` karena tidak perlu dipilih. Belum ada task yang dibuat; task dibuat setelah kamu selesai mencoret.
