@@ -15,6 +15,19 @@ Format tiap entri:
 
 ---
 
+## 2026-11-11 · S-2026-11-11-zcode-peta
+
+**Task:** T-172 (doing, tahap 1 selesai: mockup).
+**Yang dikerjakan:** klaim T-172 + **mockup `design/acuan/Fungu Peta Proyek.html`**, menunggu pilihan user.
+- **Isi mockup:** satu kanvas berisi semua workspace (grup = workspace ZCode: 📁 path · ⎇ branch) dengan task sebagai daun (💬 + pill status dari `liveStatus`). Agregat per grup dihitung dari task (`activity.phase`/`pendingInteractions`): lencana `2 1 2` (butuh kamu · kendala · jalan) + bar status. Klik grup = panel workspace (tab Butuh kamu / Semua, tombol Buka workspace, Chat baru); klik task = buka task. Lipat grup = pratinjau mini. Saringan 🙋 Butuh kamu / ⭐ Fokus / sembunyikan yang beres. Sidebar upstream disembunyikan otomatis saat Peta aktif. Animasi 420 ms + easing; tarik & zoom ikut mouse (K-09). Tema ikut sistem (K-45).
+- **Papan 3 varian bar atas** di dalam satu file (pemilih di tengah bawah): **A tab** (paling murah, satu tombol di `tabStore`), **B chip workspace** dengan titik status, **C bar tipis + `Ctrl+Shift+M`** (bar atas tetap milik workspace aktif). Rekomendasi saya: **A** — perubahan paling kecil ke upstream, dan status tetap terlihat di Peta itu sendiri.
+- Diuji di Chrome lewat `python -m http.server` (bukan file://): klik grup → panel, lipat/buka pratinjau, saringan butuh kamu, varian A/B/C, tema gelap & terang (`?theme=light`), nol galat konsol. Server test sudah dimatikan.
+- Nama di kode mockup sudah Bahasa Inggris (`group`, `task`, `layout`, `visibleTasks`), teks UI Indonesia (K-69).
+
+**Keputusan baru:** – (menunggu pilihan varian bar atas user → kemungkinan K-70).
+**Belum selesai / lanjut dari:** **menunggu user memilih varian bar atas + menyetujui mockup.** Setelah itu kode view `"map"` ditulis di worktree fork — **yang sekarang belum ada**: `D:/Dev/Claude/Projects/zcode-fork` tidak ada (drive D: tidak terpasang) dan branch `zcode-fork` tidak ada di `origin`.
+**Catatan untuk sesi berikutnya:** mockup ini sengaja **tidak** memakai tabel `node`/`sesi` Fungu lama — data berasal dari daftar workspace + daftar task upstream. Port modul kanvas (`tree`, `layout`, `gesture`, …) baru di T-173; mockup ini hanya acuan tampilan. Kalau file dibuka langsung dari disk, Remora menolak klik; sajikan lewat `python -m http.server` di folder `design/acuan`.
+
 ## 2026-11-11 · S-2026-11-11-zcode-bahasa
 
 **Task:** – (aturan, bukan task papan)

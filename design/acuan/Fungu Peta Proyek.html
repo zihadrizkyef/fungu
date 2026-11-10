@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Peta Proyek</title>
+<style>
+/* Mockup untuk T-172: layar "Peta" di dalam fork ZCode (K-68, K-69).
+   Isi: kanvas semua workspace + status task, klik membuka workspace.
+   Yang dipamerkan:
+   - 3 varian bar atas (A: tab, B: chip workspace, C: bar tipis + pintasan Ctrl+Shift+M)
+   - sidebar upstream: dipertahankan / disembunyikan otomatis saat peta terbuka
+   - tema ikut sistem (prefers-color-scheme), tanpa tombol ganti tema (K-45)
+   - semua perubahan posisi dianimasikan ~0,4 dtk dengan easing (K-09: tarik & zoom ikut mouse)
+   Teks UI Bahasa Indonesia, nama di kode Bahasa Inggris (K-69). */
+
+  :root {
+    --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --done: #5b9be0; --err: #e2615a; --accent: #7c6cf0;
+    --dur: 420ms; --ease: cubic-bezier(.65, 0, .35, 1);
+    --radius: 12px;
+  }
+  :root[data-theme="light"] {
+    --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+    --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --node: #ffffff; --edge: #b8ad9d;
+    --hover: #f4efe6; --sel: #efeafd; --shadow: 0 14px 40px rgba(43, 38, 32, .18);
+  }
+  :root[data-theme="dark"] {
+    --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+    --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --node: #2a2a2d; --edge: #8a8782;
+    --hover: #333333; --sel: #3b3550; --shadow: 0 14px 40px rgba(0, 0, 0, .4);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink); background: var(--bg); overflow: hidden;
+    transition: background-color .3s, color .3s;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+
+  /* ---------- kerangka: bar atas + isi ---------- */
+  .app { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+  .top {
+    display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 44px;
+    background: var(--panel); border-bottom: 1px solid var(--line); position: relative; z-index: 5;
+    transition: background-color .3s, border-color .3s;
+  }
+  .dotlogo { display: flex; gap: 5px; align-items: center; margin-right: 2px; }
+  .dotlogo i { width: 10px; height: 10px; border-radius: 4px; display: block; }
+  .dotlogo i:nth-child(1) { background: #e2615a; }
+  .dotlogo i:nth-child(2) { background: #e59a2e; }
+  .dotlogo i:nth-child(3) { background: #34b27b; }
+  .appname { font-weight: 700; font-size: 13.5px; margin-right: 6px; white-space: nowrap; }
+  .appname small { color: var(--soft); font-weight: 500; }
+
+  .top .slot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+  .top .right { display: flex; align-items: center; gap: 6px; }
+  .top .iconbtn {
+    width: 30px; height: 30px; border-radius: 8px; color: var(--soft); font-size: 15px;
+    display: grid; place-items: center; transition: background-color .2s, color .2s;
+  }
+  .top .iconbtn:hover { background: var(--hover); color: var(--ink); }
+
+  /* varian A: tab atas */
+  .tabs { display: flex; gap: 2px; align-items: center; min-width: 0; overflow: hidden; }
+  .tab {
+    display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 9px;
+    color: var(--soft); font-weight: 600; font-size: 13px; white-space: nowrap;
+    transition: background-color .25s var(--ease), color .25s var(--ease);
+  }
+  .tab:hover { background: var(--hover); color: var(--ink); }
+  .tab.on { background: var(--panel2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .tab .x { font-size: 11px; color: var(--faint); margin-left: 2px; }
+
+  /* varian B: chip workspace */
+  .chips { display: flex; gap: 6px; align-items: center; overflow: hidden; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--panel2); font-weight: 600; font-size: 12.5px;
+    white-space: nowrap; transition: background-color .2s, border-color .2s, color .2s;
+  }
+  .chip:hover { border-color: var(--soft); }
+  .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chip .sd { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; }
+  .chip.on .sd { box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
+
+  /* varian C: bar tipis */
+  .thin { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--soft); font-size: 13px; }
+  .thin b { color: var(--ink); }
+  .thin kbd {
+    font: 11.5px ui-monospace, "SFMono-Regular", monospace; border: 1px solid var(--line);
+    border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; color: var(--soft); background: var(--panel2);
+  }
+  .mapbtn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 9px;
+    font-weight: 600; font-size: 13px; border: 1px solid var(--line); background: var(--panel2);
+    transition: border-color .2s, background-color .2s;
+  }
+  .mapbtn:hover { border-color: var(--soft); }
+  .mapbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ---------- isi: sidebar + panggung ---------- */
+  .body { display: grid; grid-template-columns: auto 1fr; min-height: 0; }
+  .side {
+    width: 230px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column;
+    overflow: hidden; transition: width var(--dur) var(--ease), opacity var(--dur) var(--ease), border-color .3s;
+  }
+  .side > * { min-width: 230px; }
+  .side.hidden { width: 0; opacity: 0; border-right-color: transparent; pointer-events: none; }
+  .side .head { display: flex; align-items: center; gap: 6px; padding: 12px 12px 8px; }
+  .side .head b { flex: 1; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+  .side .head button { width: 24px; height: 24px; border-radius: 7px; color: var(--soft); }
+  .side .head button:hover { background: var(--hover); color: var(--ink); }
+  .side .tree { flex: 1; overflow: auto; padding: 0 8px 10px; }
+  .side .row {
+    display: flex; align-items: center; gap: 7px; padding: 5px 6px 5px calc(6px + var(--lv, 0) * 14px);
+    border-radius: 8px; font-size: 13px; color: var(--ink); cursor: default;
+  }
+  .side .row:hover { background: var(--hover); }
+  .side .row .caret { width: 12px; color: var(--faint); font-size: 10px; text-align: center; }
+  .side .row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side .row .sd { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; }
+  .side .row.sel { background: var(--sel); }
+  .side .foot { padding: 10px 12px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+  .side .foot button {
+    display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 8px;
+    font-size: 12.5px; color: var(--soft); text-align: left;
+  }
+  .side .foot button:hover { background: var(--hover); color: var(--ink); }
+
+  .stage { position: relative; min-width: 0; display: flex; flex-direction: column; }
+
+  /* ---------- kanvas ---------- */
+  .canvas {
+    position: relative; flex: 1; overflow: hidden; cursor: grab;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px);
+    background-size: 22px 22px;
+    transition: background-color .3s;
+  }
+  .canvas.panning { cursor: grabbing; }
+  .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .edges path { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+
+  .node {
+    position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    padding: 9px 12px; border: 2px solid var(--c); border-radius: var(--radius); cursor: pointer;
+    background: color-mix(in srgb, var(--c) 10%, var(--node)); user-select: none;
+    transition: box-shadow .2s, background-color .3s, border-color .3s;
+  }
+  .node:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+  .node.sel { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .node.dim { opacity: .35; }
+  .node .title { display: flex; align-items: center; gap: 7px; font-weight: 700; min-width: 0; }
+  .node .title .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node .title .ico { flex: 0 0 auto; }
+  .node.root { padding: 10px 15px; }
+  .node.root .title { font-size: 18px; font-weight: 800; }
+  .node .meta { font-size: 11.5px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node .counts { display: inline-flex; gap: 3px; flex: 0 0 auto; }
+  .node .counts b {
+    font-size: 10.5px; min-width: 17px; text-align: center; padding: 0 5px; border-radius: 99px;
+    font-weight: 700; color: #fff;
+  }
+  .node .tog {
+    width: 20px; height: 20px; border-radius: 6px; color: var(--soft); flex: 0 0 20px;
+    font-size: 11px; display: grid; place-items: center;
+  }
+  .node .tog:hover { background: var(--hover); color: var(--ink); }
+  .node .bar { height: 3px; border-radius: 99px; overflow: hidden; display: flex; background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .node .bar i { display: block; height: 100%; }
+  .node .embed {
+    margin-top: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg);
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .node .embed-cap { font-size: 11px; color: var(--soft); margin-top: 5px; }
+  .node .embed, .node .embed-cap { animation: fadeIn .4s .1s both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ask) 24%, transparent); } }
+  .node.attention { animation: pulse 1.8s infinite; }
+  .badge-star { color: var(--ask); font-size: 13px; }
+
+  /* ---------- kontrol kanvas ---------- */
+  .crumbs {
+    position: absolute; left: 14px; top: 12px; display: flex; align-items: center; gap: 2px; z-index: 3;
+    background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(6px);
+    border: 1px solid var(--line); border-radius: 99px; padding: 3px 8px; font-size: 12.5px;
+  }
+  .crumbs button { padding: 3px 7px; border-radius: 7px; color: var(--soft); white-space: nowrap; }
+  .crumbs button:hover { background: var(--hover); color: var(--ink); }
+  .crumbs button:last-child { color: var(--ink); font-weight: 700; }
+  .crumbs span { color: var(--faint); }
+
+  .filters { position: absolute; left: 14px; top: 50px; display: flex; gap: 6px; z-index: 3; flex-wrap: wrap; }
+  .filters .chip kbd { margin-left: 2px; }
+
+  .ctrl {
+    position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 4px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px; z-index: 3;
+  }
+  .ctrl button { width: 30px; height: 30px; border-radius: 7px; color: var(--soft); font-size: 15px; display: grid; place-items: center; }
+  .ctrl button:hover { background: var(--hover); color: var(--ink); }
+
+  .legend {
+    position: absolute; right: 14px; top: 12px; display: flex; gap: 10px; z-index: 3;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
+    font-size: 12px; color: var(--soft);
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend .sd { width: 8px; height: 8px; border-radius: 50%; }
+
+  .hint {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 3;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 13px;
+    font-size: 12px; color: var(--soft); white-space: nowrap; transition: opacity .25s;
+  }
+
+  /* ---------- panel workspace (tab) ---------- */
+  .drawer {
+    position: absolute; right: 10px; bottom: 10px; width: 360px; max-height: calc(100% - 120px);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+    z-index: 4; display: flex; flex-direction: column; overflow: hidden;
+    opacity: 0; transform: translateY(14px) scale(.98); pointer-events: none;
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+  }
+  .drawer.open { opacity: 1; transform: none; pointer-events: auto; }
+  .drawer .dh { display: flex; align-items: center; gap: 8px; padding: 11px 12px 9px; border-bottom: 1px solid var(--line); }
+  .drawer .dh .ttl { flex: 1; min-width: 0; }
+  .drawer .dh b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drawer .dh .path { font: 11.5px ui-monospace, monospace; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drawer .dh .x { width: 26px; height: 26px; border-radius: 8px; color: var(--soft); }
+  .drawer .dh .x:hover { background: var(--hover); }
+  .drawer .tabs { padding: 8px 12px 0; }
+  .dtabs { display: flex; gap: 4px; }
+  .dtab { padding: 5px 11px; border-radius: 9px; font-weight: 600; font-size: 12.5px; color: var(--soft); border: 1px solid transparent; }
+  .dtab.on { background: var(--panel2); color: var(--ink); border-color: var(--line); }
+  .dtab .n { color: var(--faint); }
+  .drawer .list { flex: 0 1 auto; overflow: auto; padding: 6px 8px 10px; display: flex; flex-direction: column; }
+  .trow {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; width: 100%; text-align: left;
+    transition: background-color .2s;
+  }
+  .trow:hover { background: var(--hover); }
+  .trow .sd { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+  .trow .tt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .trow .tn { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow .tm { font-size: 11.5px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow .badge { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
+  .drawer .dfoot { padding: 9px 12px; border-top: 1px solid var(--line); display: flex; gap: 8px; }
+  .btn {
+    padding: 7px 13px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line);
+    font-weight: 600; font-size: 12.5px; transition: border-color .2s, background-color .2s;
+  }
+  .btn:hover { border-color: var(--soft); }
+  .btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.pri:hover { filter: brightness(1.06); }
+  .empty { padding: 18px 12px; font-size: 12.5px; color: var(--soft); text-align: center; }
+
+  /* ---------- pemilih varian (hanya di mockup) ---------- */
+  .picker {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 52px; z-index: 6;
+    display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--panel);
+    border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 12px;
+  }
+  .picker button { padding: 4px 10px; border-radius: 99px; color: var(--soft); font-weight: 600; }
+  .picker button.on { background: var(--ink); color: var(--bg); }
+  .note {
+    position: absolute; left: 14px; bottom: 14px; z-index: 6; max-width: 290px; font-size: 11.5px;
+    line-height: 1.5; color: var(--soft); background: color-mix(in srgb, var(--panel) 88%, transparent);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  }
+  .note b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===================== BAR ATAS ===================== -->
+  <header class="top">
+    <div class="dotlogo"><i></i><i></i><i></i></div>
+    <div class="appname">Fungu <small>· Peta</small></div>
+    <div class="slot">
+      <!-- varian A -->
+      <nav class="tabs" data-variant="a">
+        <button class="tab on">🗺️ Peta</button>
+        <button class="tab">Olsera POS <span class="x">✕</span></button>
+        <button class="tab">Blog <span class="x">✕</span></button>
+        <button class="tab">Fungu <span class="x">✕</span></button>
+        <button class="tab" title="Buka workspace lain">＋</button>
+      </nav>
+      <!-- varian B -->
+      <nav class="chips" data-variant="b" hidden>
+        <button class="chip on">🗺️ Peta</button>
+        <button class="chip"><span class="sd" style="background:var(--run)"></span>Olsera POS</button>
+        <button class="chip"><span class="sd" style="background:var(--ask)"></span>Blog</button>
+        <button class="chip"><span class="sd" style="background:var(--done)"></span>Fungu</button>
+      </nav>
+      <!-- varian C -->
+      <div class="thin" data-variant="c" hidden>
+        <b>Olsera POS</b>
+        <span>main · 3 task</span>
+      </div>
+    </div>
+    <div class="right">
+      <button class="mapbtn on" id="mapBtn" title="Buka Peta Proyek (semua workspace)">🗺️ <span>Peta</span></button>
+      <button class="iconbtn" title="Cari di Peta">🔍</button>
+      <button class="iconbtn" title="Folder sedang tampil">◧</button>
+      <button class="iconbtn" title="Pengaturan">⚙️</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- ===================== SIDEBAR UPSTREAM ===================== -->
+    <aside class="side" id="side">
+      <div class="head">
+        <b>Proyek</b>
+        <button title="Sembunyikan sidebar">◧</button>
+        <button title="Proyek baru">＋</button>
+      </div>
+      <div class="tree">
+        <div class="row" style="--lv:0"><span class="caret">▾</span><span>📁</span><span class="nm">Dev</span></div>
+        <div class="row sel" style="--lv:1"><span class="caret">▾</span><span>🛒</span><span class="nm">Olsera POS</span><span class="sd" style="background:var(--run)"></span></div>
+        <div class="row" style="--lv:2"><span class="caret"></span><span>💬</span><span class="nm">Diskon bertingkat</span><span class="sd" style="background:var(--ask)"></span></div>
+        <div class="row" style="--lv:2"><span class="caret"></span><span>💬</span><span class="nm">Refactor keranjang</span><span class="sd" style="background:var(--run)"></span></div>
+        <div class="row" style="--lv:2"><span class="caret"></span><span>💬</span><span class="nm">Struk thermal 58mm</span><span class="sd" style="background:var(--done)"></span></div>
+        <div class="row" style="--lv:1"><span class="caret">▸</span><span>✍️</span><span class="nm">Blog pribadi</span><span class="sd" style="background:var(--ask)"></span></div>
+        <div class="row" style="--lv:1"><span class="caret">▾</span><span>🍄</span><span class="nm">Fungu</span><span class="sd" style="background:var(--run)"></span></div>
+        <div class="row" style="--lv:2"><span class="caret"></span><span>💬</span><span class="nm">Mockup node tree</span><span class="sd" style="background:var(--run)"></span></div>
+      </div>
+      <div class="foot">
+        <button>⧉ Buka di jendela baru</button>
+        <button>⋯ Pilihan lain</button>
+      </div>
+    </aside>
+
+    <!-- ===================== PANGGUNG ===================== -->
+    <section class="stage">
+      <div class="canvas" id="canvas">
+        <div class="world" id="world">
+          <svg class="edges" width="1" height="1">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)" stroke="none"/>
+              </marker>
+            </defs>
+            <g id="edgeG"></g>
+          </svg>
+        </div>
+
+        <div class="crumbs" id="crumbs"></div>
+        <div class="filters">
+          <button class="chip need on" id="fNeed">🙋 Butuh kamu <b id="needN">0</b></button>
+          <button class="chip" id="fFocus">⭐ Fokus</button>
+          <button class="chip" id="fDone">Sembunyikan yang beres</button>
+        </div>
+
+        <div class="legend">
+          <span><i class="sd" style="background:var(--ask)"></i>Butuh kamu</span>
+          <span><i class="sd" style="background:var(--err)"></i>Ada kendala</span>
+          <span><i class="sd" style="background:var(--run)"></i>Lagi jalan</span>
+          <span><i class="sd" style="background:var(--idle)"></i>Nunggu</span>
+          <span><i class="sd" style="background:var(--done)"></i>Beres</span>
+        </div>
+
+        <div class="ctrl">
+          <button id="zin" title="Perbesar">＋</button>
+          <button id="zfit" title="Pas di layar">⛶</button>
+          <button id="zout" title="Perkecil">－</button>
+        </div>
+
+        <div class="hint" id="hint">Seret untuk geser · scroll untuk zoom · klik grup untuk lihat workspace · klik chat untuk buka</div>
+
+        <!-- panel workspace -->
+        <div class="drawer" id="drawer">
+          <div class="dh">
+            <span id="dIco" style="font-size:18px">🛒</span>
+            <div class="ttl"><b id="dName">—</b><div class="path" id="dPath">—</div></div>
+            <button class="x" id="dClose" title="Tutup">✕</button>
+          </div>
+          <div class="tabs"><div class="dtabs" id="dTabs"></div></div>
+          <div class="list" id="dList"></div>
+          <div class="dfoot">
+            <button class="btn pri" id="dOpen">Buka workspace</button>
+            <button class="btn" id="dNew">💬 Chat baru</button>
+          </div>
+        </div>
+
+        <!-- pemilih varian, hanya di mockup -->
+        <div class="picker">
+          <button data-v="a" class="on">A · tab</button>
+          <button data-v="b">B · chip</button>
+          <button data-v="c">C · bar tipis</button>
+        </div>
+        <div class="note" id="note"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ---------- tema: ikut sistem, tanpa tombol ganti (K-45) ---------- */
+const mq = matchMedia('(prefers-color-scheme: dark)');
+const forced = new URLSearchParams(location.search).get('theme'); // hanya untuk pratinjau
+const applyTheme = () => { document.documentElement.dataset.theme = forced || (mq.matches ? 'dark' : 'light'); };
+applyTheme();
+mq.addEventListener('change', applyTheme);
+
+/* ---------- status ---------- */
+const ST = {
+  ask:  { label: 'Butuh kamu',  color: 'var(--ask)' },
+  err:  { label: 'Ada kendala', color: 'var(--err)' },
+  run:  { label: 'Lagi jalan',  color: 'var(--run)' },
+  idle: { label: 'Nunggu',      color: 'var(--idle)' },
+  done: { label: 'Beres',       color: 'var(--done)' },
+};
+const ORDER = ['ask', 'err', 'run', 'idle', 'done'];
+
+/* ---------- model: mirip ZCode, bukan DB Fungu lama ----------
+   group = workspace ZCode (punya workspacePath), chat = task ZCode (punya liveStatus).
+   Tidak ada tabel node/sesi: semua dihitung dari daftar workspace + daftar task. */
+const g = (name, icon, color, children, extra) => ({ kind: 'group', name, icon, color, children, ...extra });
+const t = (name, status, last) => ({ kind: 'task', name, status, last });
+
+const ROOT = g('Semua proyek', '🗂️', '#7c6cf0', [
+  g('Olsera POS', '🛒', '#7c6cf0', [
+    t('Diskon bertingkat', 'ask', 'Boleh aku jalankan migrasi tabel discount_tiers?'),
+    t('Refactor keranjang', 'run', 'Memecah CartService jadi 3 bagian kecil…'),
+    t('Struk thermal 58mm', 'done', 'Selesai. Lebar struk sudah pas di 58mm.'),
+    t('Export Excel penjualan', 'done', 'Berkas xlsx bisa diunduh dari menu Laporan.'),
+    t('Grafik per jam', 'idle', 'Menunggu kamu memilih jenis grafik.'),
+  ], { path: 'D:\\Dev\\olsera-pos', star: true, branch: 'main' }),
+  g('Sera-App', '📋', '#7c6cf0', [
+    t('Login SSO gagal', 'err', 'Kuota habis. Lanjut lagi jam 14.20.'),
+    t('Rapikan backlog', 'done', '12 task lama sudah diarsipkan.'),
+  ], { path: 'D:\\Dev\\sera-app', branch: 'main' }),
+  g('Blog pribadi', '✍️', '#5fb37a', [
+    t('Tulis ulang halaman About', 'done', 'Sudah, nadanya lebih santai.'),
+    t('Artikel soal Fungu', 'ask', 'Mau pakai judul mana: "Peta" atau "Satu layar"?'),
+  ], { path: 'D:\\Dev\\blog', star: true, branch: 'main' }),
+  g('Smart home', '💡', '#5fb37a', [
+    t('Jadwal lampu teras', 'idle', 'Cron belum dites.'),
+    t('Notif pintu ke HP', 'run', 'Lagi pasang integrasi Telegram…'),
+  ], { path: 'D:\\Dev\\homeassistant', branch: 'main' }),
+  g('Fungu', '🍄', '#d6457a', [
+    t('Mockup node tree', 'run', 'Bikin kanvas seperti Obsidian…'),
+    t('Riset stream-json Claude', 'done', 'Semua event (thinking, tool, hasil) bisa dibaca.'),
+  ], { path: 'D:\\Dev\\Claude\\Projects\\Fungu', star: true, branch: 'zcode-fork' }),
+]);
+
+let seq = 0;
+const byId = {};
+(function link(n, parent) {
+  n.id = 'n' + seq++; n.parent = parent; byId[n.id] = n;
+  (n.children || []).forEach(k => link(k, n));
+})(ROOT, null);
+
+const tasksOf = n => n.kind === 'task' ? [n] : n.children.flatMap(tasksOf);
+const pathOf = n => { const a = []; for (; n; n = n.parent) a.unshift(n); return a; };
+const colorOf = n => { for (; n; n = n.parent) if (n.color) return n.color; return '#999'; };
+const isStarred = n => pathOf(n).some(x => x.star) || (n.kind === 'group' && n.children.some(isStarred));
+
+/* batas per grup: beres paling akhir & dibatasi, sisanya jadi kartu "+N" */
+const LIMIT = 3;
+let focus = false, hideDone = false, onlyNeed = false;
+
+function rollup(n) {
+  const r = {};
+  tasksOf(n).forEach(x => { r[x.status] = (r[x.status] || 0) + 1; });
+  return r;
+}
+function visibleTasks(group) {
+  let list = group.children.slice().filter(x => x.kind === 'task');
+  if (hideDone) list = list.filter(x => x.status !== 'done');
+  const rank = s => ORDER.indexOf(s);
+  list.sort((a, b) => rank(a.status) - rank(b.status));
+  const doneList = list.filter(x => x.status === 'done');
+  const otherList = list.filter(x => x.status !== 'done');
+  return { shown: [...otherList.slice(0, LIMIT), ...doneList.slice(0, LIMIT)], rest: Math.max(0, list.length - otherList.slice(0, LIMIT).length - doneList.slice(0, LIMIT).length) };
+}
+function groupVisible(n) {
+  if (focus && !isStarred(n)) return false;
+  if (onlyNeed && !tasksOf(n).some(x => x.status === 'ask')) return false;
+  return true;
+}
+
+/* ---------- tata letak kiri → kanan (sama seperti mockup Node Tree) ---------- */
+const GAP_X = 76, GAP_Y = 16;
+let collapsed = new Set();
+const compact = () => window.innerWidth < 1100;
+
+function sizeOf(n) {
+  if (n.kind === 'task') return { w: compact() ? 236 : 262, h: 68 };
+  const base = n.parent ? Math.max(190, 150 + n.name.length * 8) : Math.max(220, 140 + n.name.length * 13);
+  const bar = barHtml(n) ? 9 : 0; // baris bar status ikut menambah tinggi
+  if (n.parent && collapsed.has(n.id)) return { w: Math.max(230, base), h: 128 };
+  return { w: base, h: (n.parent ? 56 : 66) + bar };
+}
+function layout(root) {
+  const pos = {}; let y = 0;
+  const kidsOf = n => {
+    if (n.kind !== 'group') return [];
+    if (n.parent && collapsed.has(n.id)) return [];
+    if (n.parent) { const { shown } = visibleTasks(n); return shown; }
+    return n.children.filter(groupVisible);
+  };
+  (function place(n, x) {
+    const s = sizeOf(n), kids = kidsOf(n);
+    if (!kids.length) { pos[n.id] = { x, y, ...s }; y += s.h + GAP_Y; return; }
+    kids.forEach(k => place(k, x + s.w + GAP_X));
+    const a = pos[kids[0].id], b = pos[kids[kids.length - 1].id];
+    pos[n.id] = { x, y: (a.y + a.h / 2 + b.y + b.h / 2) / 2 - s.h / 2, ...s, kids };
+  })(root, 0);
+  return pos;
+}
+const curve = (a, b) => {
+  const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x - 6, y2 = b.y + b.h / 2, m = (x2 - x1) / 2;
+  return `M${x1},${y1} C${x1 + m},${y1} ${x2 - m},${y2} ${x2},${y2}`;
+};
+
+/* ---------- animasi: semua pergeseran ~420ms dengan easing ---------- */
+const DUR = 420;
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const mix = (a, b, p) => { const r = {}; for (const k in b) r[k] = a[k] + (b[k] - a[k]) * p; return r; };
+function tween(step, done) {
+  const t0 = performance.now(); let id;
+  const frame = now => {
+    const p = Math.min(1, (now - t0) / DUR);
+    step(ease(p));
+    if (p < 1) id = requestAnimationFrame(frame); else done && done();
+  };
+  id = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(id);
+}
+
+/* ---------- pratinjau mini untuk grup yang dilipat ---------- */
+function preview(group) {
+  const pos = layout(childLayout(group)), vals = Object.values(pos);
+  if (!vals.length) return '';
+  const W = Math.max(...vals.map(p => p.x + p.w)), H = Math.max(...vals.map(p => p.y + p.h));
+  const s = Math.min(198 / W, 58 / H);
+  let out = '';
+  Object.values(pos).forEach(p => (p.kids || []).forEach(k => { out += `<path d="${curve(p, pos[k.id])}" stroke="var(--edge)" stroke-width="${1 / s}" fill="none"/>`; }));
+  Object.entries(pos).forEach(([id, p]) => {
+    const n = byId[id];
+    const col = n.kind === 'task' ? ST[n.status].color : n.color;
+    out += `<rect x="${p.x}" y="${p.y + p.h * .28}" width="${p.w}" height="${p.h * .44}" rx="${p.h * .22}" fill="${col}"/>`;
+  });
+  return `<svg width="${W * s}" height="${H * s}" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+}
+/* layout kecil untuk pratinjau: grup → task saja */
+function childLayout(group) {
+  const pos = {}; let y = 0;
+  const kids = visibleTasks(group).shown;
+  kids.forEach(k => { pos[k.id] = { x: 240, y, w: 140, h: 26 }; y += 34; });
+  pos[group.id] = { x: 0, y: 0, w: 180, h: 30, kids };
+  return pos;
+}
+
+/* ---------- gambar ---------- */
+const world = document.getElementById('world');
+const edgeG = document.getElementById('edgeG');
+const canvas = document.getElementById('canvas');
+let els = {}, shown = {}, inner = {}, edgeList = [], hidden = new Set(), selected = null, openGroup = null;
+let stopNodes = () => {}, stopCam = () => {};
+let cam = { x: 0, y: 0, k: 1 };
+let lastPos = {};
+
+function countsHtml(n) {
+  const r = rollup(n);
+  return `<span class="counts">${['ask', 'err', 'run'].filter(k => r[k]).map(k =>
+    `<b style="background:${ST[k].color}" title="${ST[k].label}">${r[k]}</b>`).join('')}</span>`;
+}
+function barHtml(n) {
+  const r = rollup(n), total = Object.values(r).reduce((a, b) => a + b, 0);
+  if (!total) return '';
+  return `<div class="bar">${ORDER.filter(k => r[k]).map(k =>
+    `<i style="width:${r[k] / total * 100}%;background:${ST[k].color}" title="${r[k]} ${ST[k].label}"></i>`).join('')}</div>`;
+}
+
+function viewOf(n) {
+  if (n.kind === 'task') {
+    const dim = hidden.has(n.id) ? ' dim' : '';
+    return {
+      cls: `node task${n.status === 'ask' ? ' attention' : ''}${selected === n ? ' sel' : ''}${dim}`,
+      color: ST[n.status].color,
+      html: `<div class="title"><span class="ico">💬</span><span class="nm">${n.name}</span>
+        <span class="counts"><b style="background:${ST[n.status].color}">${ST[n.status].label}</b></span></div>
+        <div class="meta">${n.last}</div>`,
+    };
+  }
+  if (!n.parent) {
+    const r = rollup(n);
+    return {
+      cls: `node group root${selected === n ? ' sel' : ''}`,
+      color: n.color,
+      html: `<div class="title"><span class="ico">${n.icon}</span><span class="nm">${n.name}</span>${countsHtml(n)}</div>
+        <div class="meta">${n.children.length} workspace · ${Object.values(r).reduce((a, b) => a + b, 0)} task</div>`,
+    };
+  }
+  const isColl = collapsed.has(n.id);
+  const total = tasksOf(n).length;
+  return {
+    cls: `node group${selected === n ? ' sel' : ''}${hidden.has(n.id) ? ' dim' : ''}`,
+    color: n.color,
+    html: `<div class="title"><span class="ico">${n.icon}</span><span class="nm">${n.name}</span>
+        ${n.star ? '<span class="badge-star" title="Fokus">⭐</span>' : ''}${countsHtml(n)}
+        <button class="tog" data-tog="${n.id}" title="${isColl ? 'Buka' : 'Lipat'}">${isColl ? '▸' : '▾'}</button></div>
+      ${isColl
+        ? `<div class="embed">${preview(n)}</div><div class="embed-cap">${total} task di dalam · ${n.branch}</div>`
+        : `<div class="meta">⎇ ${n.branch} · ${total} task</div>${barHtml(n)}`}`,
+  };
+}
+
+function paint() {
+  for (const id in els) {
+    const s = shown[id], st = els[id].style;
+    st.left = s.x + 'px'; st.top = s.y + 'px'; st.width = s.w + 'px'; st.height = s.h + 'px'; st.opacity = s.o;
+  }
+  edgeG.innerHTML = edgeList.map(([a, b]) => {
+    if (!shown[a] || !shown[b]) return '';
+    return `<path d="${curve(shown[a], shown[b])}" marker-end="url(#arr)" opacity="${Math.min(shown[a].o, shown[b].o)}"/>`;
+  }).join('');
+}
+
+/* tampilan tiap grup punya baris tugas yang tampil — dipakai menyusun edge */
+function taskEdges(root, pos) {
+  const out = [];
+  Object.values(pos).forEach(p => (p.kids || []).forEach(k => out.push([p.id ? p.id : k.parent.id, k.id])));
+  return out;
+}
+
+function renderWorld(instant) {
+  const pos = layout(ROOT);
+  lastPos = pos;
+  const edges = [];
+  for (const id in pos) {
+    const n = byId[id];
+    if (n.parent && pos[n.parent.id]) edges.push([n.parent.id, id]);
+  }
+  edgeList = edges;
+
+  const anchorOf = (n) => {
+    for (let p = n.parent; p; p = p.parent) if (shown[p.id] && pos[p.id]) return shown[p.id];
+    return null;
+  };
+  const target = {};
+  for (const id in pos) {
+    const n = byId[id], p = pos[id];
+    if (!els[id]) {
+      const el = els[id] = document.createElement('div');
+      el.dataset.node = id; world.appendChild(el);
+      const a = anchorOf(n);
+      shown[id] = a ? { x: a.x + 18, y: a.y + a.h / 2 - p.h / 2, w: p.w, h: p.h, o: 0 } : { x: p.x, y: p.y, w: p.w, h: p.h, o: 0 };
+    }
+    const v = viewOf(n), el = els[id];
+    el.className = v.cls;
+    el.style.setProperty('--c', v.color);
+    el.style.pointerEvents = '';
+    if (inner[id] !== v.html) { el.innerHTML = v.html; inner[id] = v.html; }
+    target[id] = { x: p.x, y: p.y, w: p.w, h: p.h, o: 1 };
+  }
+  for (const id in els) if (!pos[id]) {
+    const s = shown[id], a = anchorOf(byId[id]);
+    els[id].style.pointerEvents = 'none';
+    target[id] = a ? { x: a.x + 18, y: a.y + a.h / 2 - s.h / 2, w: s.w, h: s.h, o: 0 } : { ...s, o: 0 };
+  }
+  const from = {}; for (const id in target) from[id] = { ...shown[id] };
+  const cleanup = () => {
+    for (const id in els) if (!pos[id]) { els[id].remove(); delete els[id]; delete shown[id]; delete inner[id]; }
+    edgeList = edgeList.filter(([a, b]) => els[a] && els[b]);
+    paint();
+  };
+  stopNodes();
+  if (instant) { for (const id in target) shown[id] = target[id]; cleanup(); return; }
+  paint();
+  stopNodes = tween(p => { for (const id in target) shown[id] = mix(from[id], target[id], p); paint(); }, cleanup);
+}
+
+/* ---------- kamera ---------- */
+function applyCam() {
+  world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
+  canvas.style.backgroundSize = `${22 * cam.k}px ${22 * cam.k}px`;
+  canvas.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
+}
+function camTo(to, instant) {
+  stopCam();
+  if (instant) { cam = to; applyCam(); return; }
+  const from = { ...cam };
+  stopCam = tween(p => { cam = mix(from, to, p); applyCam(); });
+}
+const viewSize = () => ({ w: canvas.clientWidth, h: canvas.clientHeight });
+function fit(instant) {
+  const v = Object.values(lastPos); if (!v.length) return;
+  const x0 = Math.min(...v.map(p => p.x)), y0 = Math.min(...v.map(p => p.y));
+  const x1 = Math.max(...v.map(p => p.x + p.w)), y1 = Math.max(...v.map(p => p.y + p.h));
+  const { w: W, h: H } = viewSize();
+  /* ruang di atas untuk chip saringan, di bawah untuk pemilih varian */
+  const padTop = 104, padBottom = 150, padSide = 70;
+  const k = Math.max(.3, Math.min(1.05, (W - padSide * 2) / (x1 - x0), (H - padTop - padBottom) / (y1 - y0)));
+  camTo({
+    x: (W - (x1 - x0) * k) / 2 - x0 * k,
+    y: padTop + (H - padTop - padBottom - (y1 - y0) * k) / 2 - y0 * k,
+    k,
+  }, instant);
+}
+function zoomAt(mx, my, f, instant) {
+  const k = Math.max(.25, Math.min(2.5, cam.k * f));
+  camTo({ x: mx - (mx - cam.x) * k / cam.k, y: my - (my - cam.y) * k / cam.k, k }, instant);
+}
+function centerOn(n) {
+  const p = lastPos[n.id]; if (!p) return;
+  const { w, h } = viewSize();
+  camTo({ x: w / 2 - (p.x + p.w / 2) * cam.k, y: h / 2 - (p.y + p.h / 2) * cam.k, k: cam.k });
+}
+
+/* ---------- panel workspace ---------- */
+const drawer = document.getElementById('drawer');
+let drawerTab = 'butuh';
+function renderDrawer() {
+  if (!openGroup) { drawer.classList.remove('open'); document.getElementById('hint').style.opacity = ''; return; }
+  drawer.classList.add('open');
+  document.getElementById('hint').style.opacity = 0;
+  const gr = openGroup;
+  document.getElementById('dIco').textContent = gr.icon;
+  document.getElementById('dName').textContent = gr.name;
+  document.getElementById('dPath').textContent = `${gr.path} · ⎇ ${gr.branch}`;
+  const tasks = tasksOf(gr);
+  const need = tasks.filter(x => x.status === 'ask').length;
+  document.getElementById('dTabs').innerHTML = `
+    <button class="dtab on">Butuh kamu <span class="n">${need}</span></button>
+    <button class="dtab">Semua <span class="n">${tasks.length}</span></button>`;
+  const list = need ? tasks.filter(x => x.status === 'ask') : tasks.slice(0, 6);
+  document.getElementById('dList').innerHTML = list.length ? list.map(x => `
+    <button class="trow">
+      <span class="sd" style="background:${ST[x.status].color}"></span>
+      <span class="tt"><span class="tn">${x.name}</span><span class="tm">${x.last}</span></span>
+      <span class="badge" style="background:${ST[x.status].color}">${ST[x.status].label}</span>
+    </button>`).join('') : `<div class="empty">Belum ada task yang butuh kamu di workspace ini.</div>`;
+  document.getElementById('dOpen').textContent = `Buka ${gr.name}`;
+}
+
+/* ---------- bar atas ---------- */
+function renderCrumbs() {
+  const parts = [];
+  if (openGroup) parts.push({ label: `🗂️ Semua proyek` }, { label: `${openGroup.icon} ${openGroup.name}`, last: true });
+  else parts.push({ label: '🗺️ Peta Proyek', last: true });
+  document.getElementById('crumbs').innerHTML = parts.map(p => `<button>${p.label}</button>`).join('<span>›</span>');
+}
+function renderTop() {
+  const need = tasksOf(ROOT).filter(x => x.status === 'ask').length;
+  document.getElementById('needN').textContent = need;
+  document.getElementById('fFocus').classList.toggle('on', focus);
+  document.getElementById('fDone').classList.toggle('on', hideDone);
+  document.getElementById('fNeed').classList.toggle('on', onlyNeed);
+}
+
+/* ---------- varian bar atas ---------- */
+const NOTES = {
+  a: '<b>A · tab.</b> Peta jadi satu tab sejajar workspace lain. Cuma menambah satu tombol di atas `tabStore` upstream, perubahan paling kecil — tapi ikut dibatasi lebar tab.',
+  b: '<b>B · chip workspace.</b> Peta jadi chip pertama; tiap chip membawa titik status, jadi "siapa butuh saya" kebaca di bar atas. Perlu satu baris komponen baru di atas tab.',
+  c: '<b>C · bar tipis.</b> Peta bukan tab: dibuka lewat tombol 🗺️ atau <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, bar atas tetap milik workspace yang aktif. Paling tidak mengganggu, tapi status tersembunyi saat peta tertutup.',
+};
+let variant = 'a';
+function setVariant(v) {
+  variant = v;
+  document.querySelectorAll('[data-variant]').forEach(el => { el.hidden = el.dataset.variant !== v; });
+  document.querySelectorAll('.picker button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.getElementById('note').innerHTML = NOTES[v];
+}
+document.querySelectorAll('.picker button').forEach(b => b.onclick = () => setVariant(b.dataset.v));
+
+/* sidebar: tampil/no auto saat peta dibuka */
+let sidebarMode = 'show';
+function setSidebarMode(mode) {
+  sidebarMode = mode;
+  document.getElementById('side').classList.toggle('hidden', mode === 'hide');
+  setTimeout(() => fit(), 60);
+}
+let sidebarToggle = true;
+document.querySelector('.side .head button').onclick = () => { sidebarToggle = false; setSidebarMode('hide'); };
+
+/* ---------- interaksi ---------- */
+let drag = null, lastClick = { id: null, at: 0 };
+canvas.addEventListener('mousedown', e => {
+  if (e.button !== 0 || e.target.closest('button,.ctrl,.legend,.drawer,.filters,.note,.picker,.crumbs')) return;
+  const el = e.target.closest('[data-node]');
+  if (el) drag = { node: byId[el.dataset.node], sx: e.clientX, sy: e.clientY, moved: false };
+  else { stopCam(); drag = { pan: true, sx: e.clientX, sy: e.clientY, x: cam.x, y: cam.y, moved: false }; canvas.classList.add('panning'); }
+});
+addEventListener('mousemove', e => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 3) drag.moved = true;
+  if (!drag.moved || !drag.pan) return;
+  cam.x = drag.x + e.clientX - drag.sx; cam.y = drag.y + e.clientY - drag.sy; applyCam();
+});
+addEventListener('mouseup', e => {
+  if (!drag) return;
+  const d = drag; drag = null; canvas.classList.remove('panning');
+  if (d.moved) return;
+  if (d.pan) { selected = null; openGroup = null; render(); return; }
+  const now = Date.now();
+  if (d.node.kind === 'group' && d.node !== ROOT && lastClick.id === d.node.id && now - lastClick.at < 380) {
+    /* klik 2× grup = buka workspace itu di panel kanan */
+    lastClick = {}; selected = d.node; openGroup = d.node; render(); centerOn(d.node); return;
+  }
+  lastClick = { id: d.node.id, at: now };
+  selected = d.node;
+  /* klik grup (bukan akar) = lihat isinya di panel; klik task = buka task-nya */
+  openGroup = d.node.kind === 'group' && d.node !== ROOT ? d.node : null;
+  render();
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .0015), true);
+}, { passive: false });
+
+document.addEventListener('click', e => {
+  const tog = e.target.closest('[data-tog]');
+  if (tog) {
+    const id = tog.dataset.tog;
+    collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id);
+    renderWorld();
+    return;
+  }
+  const row = e.target.closest('.trow');
+  if (row) row.style.background = 'var(--sel)';
+});
+
+document.getElementById('zin').onclick = () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1.2);
+document.getElementById('zout').onclick = () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1 / 1.2);
+document.getElementById('zfit').onclick = () => fit();
+document.getElementById('fFocus').onclick = () => { focus = !focus; render(); renderWorld(); fit(); };
+document.getElementById('fDone').onclick = () => { hideDone = !hideDone; render(); renderWorld(); fit(); };
+document.getElementById('fNeed').onclick = () => {
+  onlyNeed = !onlyNeed;
+  hidden = new Set();
+  if (onlyNeed) for (const id in byId) { const n = byId[id]; if (n.kind === 'group' && n.parent && !tasksOf(n).some(x => x.status === 'ask')) hidden.add(id); }
+  render(); renderWorld(); fit();
+};
+document.getElementById('dClose').onclick = () => { openGroup = null; selected = null; render(); };
+document.getElementById('dOpen').onclick = () => {
+  openGroup = null; render();
+  setSidebarMode(sidebarMode === 'hide' ? 'show' : 'hide');
+};
+document.getElementById('mapBtn').onclick = () => { setSidebarMode('hide'); openGroup = null; selected = null; render(); fit(); };
+
+/* ---------- render ---------- */
+function render() { renderTop(); renderCrumbs(); renderDrawer(); }
+
+render();
+renderWorld(true);
+fit(true);
+setVariant('a');
+addEventListener('resize', () => { renderWorld(true); fit(true); });
+</script>
+</body>
+</html>
