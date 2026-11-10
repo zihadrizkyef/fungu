@@ -10,7 +10,7 @@ Dokumen ini adalah peta kerja fork (K-68). Isinya fakta kode upstream yang sudah
 | Rilis yang di-fork | `v3.17.2` (`a9fe401e`) |
 | Riwayat upstream | di-*squash*, hanya 8 commit ("sync ZCode source …") → rebase murah |
 | Remote | `upstream` (baca) · `origin` = `zihadrizkyef/fungu` (tulis) |
-| Branch kerja | `zcode-fork` di worktree `D:/Dev/Claude/Projects/zcode-fork` |
+| Branch kerja | `zcode-fork` (tracking `upstream/main`). Worktree **per mesin**: laptop-1 `D:/Dev/Claude/Projects/zcode-fork`, laptop-2 `C:/Users/zihad/Documents/Claude/zcode-fork-site` (`git worktree add <folder> zcode-fork`) |
 | Riwayat Fungu lama | branch `legacy-fungu` (acuan port kanvas, jangan digabung) |
 | Toolchain | Node **24** · pnpm **10.33.2** (`packageManager`) · `pnpm bootstrap` lalu `pnpm dev:desktop` |
 
@@ -77,7 +77,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 ## Perintah harian (sudah terbukti jalan di mesin ini)
 
 ```bash
-cd D:/Dev/Claude/Projects/zcode-fork
+cd <folder worktree zcode-fork di mesin ini>
 SHIM=/c/Users/$USER/AppData/Local/Temp/tarfix        # dibuat sekali, lihat bagian Jebakan
 
 # bootstrap: cukup sekali (butuh ~30-60 menit karena jaringan lambat)
