@@ -105,10 +105,12 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
 
 ## Aturan proyek
 
-- **Bahasa:**
-  - Dokumen, label UI, dan komentar kode memakai Bahasa Indonesia yang santai dan ramah.
-  - Nama variabel, fungsi, dan tabel boleh campur, ikuti yang sudah ada. Contoh: tabel `node` dan `sesi`, kolom `parent_id`.
-  - **Kode di fork ZCode tidak diterjemahkan.** Komentar dan nama upstream dibiarkan apa adanya (Inggris/Mandarin); kode baru Fungu di fork mengikuti gaya berkas sekitarnya. Dokumen tetap Bahasa Indonesia.
+- **Bahasa: label UI Indonesia, kode Inggris** (K-69).
+  - **Teks yang dilihat user → Bahasa Indonesia yang santai dan ramah.** Berlaku untuk label, tombol, menu, judul, placeholder, pesan galat, teks kosong, dan nama berkas locale Fungu. Jangan mengandalkan teks Inggris bawaan upstream untuk bagian Fungu.
+  - **Kode → Bahasa Inggris.** Nama variabel, fungsi, tipe, konstanta, nama berkas, nama tes, dan pesan commit internal ditulis Inggris. Komentar kode juga Inggris, mengikuti surrounding file.
+  - **Dokumen → Bahasa Indonesia**, termasuk `docs/`, `AGENTS.md`, entri PROGRESS, dan pesan commit `(T-xxx)`.
+  - **Kode di fork ZCode tidak diterjemahkan.** Teks upstream yang sudah ada dibiarkan apa adanya; hanya teks yang Fungu tambah atau ubah yang diterjemahkan ke Indonesia. Nama upstream jangan diganti (lihat aturan Git: jangan mengganti nama paket `@zcode/*`).
+  - **Legacy `app/`** dibiarkan seperti apa adanya (campur Indonesia); jangan disapu ulang hanya demi aturan ini.
 - **Gaya UI:** ramah dan hangat, bukan nuansa "tech CLI". Acuan visualnya `design/acuan/Fungu Node Tree.html`.
   - Setiap perubahan posisi atau bentuk wajib dianimasikan dengan halus, sekitar 0,4 detik dengan easing.
   - Pengecualian: drag dan scroll-zoom harus langsung mengikuti mouse (K-09).

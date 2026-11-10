@@ -15,6 +15,17 @@ Format tiap entri:
 
 ---
 
+## 2026-11-11 · S-2026-11-11-zcode-bahasa
+
+**Task:** – (aturan, bukan task papan)
+**Yang dikerjakan:** mencatat aturan bahasa baru, **K-69: label UI Bahasa Indonesia, kode Bahasa Inggris**.
+- `AGENTS.md` bagian **Bahasa**: teks yang dilihat user (label, tombol, menu, galat, placeholder) = Indonesia santai; nama variabel/fungsi/tipe/berkas/tes dan komentar = Inggris; dokumen & pesan commit = Indonesia. Teks upstream yang tidak diubah dan legacy `app/` dibiarkan.
+- `docs/KEPUTUSAN.md` K-69 (alasan + batas). `docs/FORK.md` aturan sinkron butir 6: layar Fungu wajib pakai entry locale Fungu, jangan string di komponen.
+
+**Keputusan baru:** K-69.
+**Belum selesai / lanjut dari:** tidak ada task. Lanjutan kerja tetap **T-172** (view "Peta Proyek"), tapi **worktree fork `D:/Dev/Claude/Projects/zcode-fork` tidak ada di mesin ini** (drive D: tidak terpasang, branch `zcode-fork` juga tidak ada di remote) — harus dibuat ulang + `pnpm bootstrap` sebelum kode fork bisa ditulis.
+**Catatan untuk sesi berikutnya:** di fork, teks Indonesia masuk lewat berkas locale (2 berkas i18n per fitur, lihat FORK.md titik sisip #4), bukan hardcode. Nama identitas di kode tetap Inggris: `peta`, `kanvas`, `node`, `grup` → `map`, `canvas`, `node`, `group`.
+
 ## 2026-11-10 · S-2026-11-10-zcode-fork
 
 **Task:** T-170 (doing). Keputusan arah baru: **K-68**.

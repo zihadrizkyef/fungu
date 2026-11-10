@@ -663,3 +663,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Dibatalkan:** 26 task paritas ZCode (T-112, T-141–T-160, T-164–T-169) ditandai `batal` di TASKS.md karena isinya sudah ada di upstream. Kalau ternyata ada yang belum ada, hidupkan lagi sebagai task baru yang menyebut K-68.
 - **Dokumen ikut dirapikan, bukan cuma ditambah.** `ARSITEKTUR.md` dipecah: bagian atas = arsitektur fork yang berlaku (model proses, RPC, titik sisip, build), bagian bawah = arsip Fungu lama. `GAP-FITUR.md` diarsipkan karena gap-nya sekarang nol untuk seluruh harness. `app/README.md` dan `scripts/README.md` diberi tanda legacy karena semua isinya menyasar aplikasi lama. `README.md`, `AGENTS.md`, `docs/VISI.md`, `design/README.md`, dan `CLAUDE.md` menunjuk worktree fork sebagai tempat kode.
 **Alasan:** user kewalahan — gap terasa tak habis karena Fungu berlomba meniru ZCode dari nol, padahal kebutuhan sebenarnya cuma "satu layar untuk pindah-pindah proyek". Membangun di atas upstream memindahkan beban harness ke proyek yang punya tim dan 8.500 bintang, dan menyisakan satu hal yang benar-benar khas Fungu untuk dikerjakan.
+
+## K-69 · Bahasa: label UI Indonesia, kode Inggris
+
+**Berlaku.** · 2026-11-11 · keputusan user, mengikuti arah fork (K-68).
+
+- **UI tetap Bahasa Indonesia.** Semua teks yang dilihat user — label, tombol, menu, pesan galat, teks kosong — ditulis Bahasa Indonesia yang santai dan ramah, sesuai gaya Fungu (K-05). Ini berlaku juga untuk bagian Fungu di dalam fork: teks bawaan upstream yang Fungu sentuh/pakai untuk layar Fungu diterjemahkan, lewat berkas locale Fungu.
+- **Kode Bahasa Inggris.** Nama variabel, fungsi, tipe, konstanta, nama berkas, nama tes, dan komentar ditulis Inggris, supaya menempel mulus ke basis kode upstream (konflik rebase lebih kecil, sesi agent lain (dan upstream) langsung paham).
+- **Dokumen tetap Bahasa Indonesia**, termasuk `docs/`, `AGENTS.md`, PROGRESS, dan pesan commit.
+- **Batas:** teks dan kode milik upstream yang tidak diubah dibiarkan; legacy `app/` tidak disapu ulang.
+
+**Alasan:** permintaan user — supaya aplikasi tetap terasa Fungu untuk pemakaian sehari-hari, sementara kodenya tidak berbeda bahasa dengan monorepo ZCode yang menjadi tempat kerjanya.
