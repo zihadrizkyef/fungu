@@ -674,3 +674,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Batas:** teks dan kode milik upstream yang tidak diubah dibiarkan; legacy `app/` tidak disapu ulang.
 
 **Alasan:** permintaan user — supaya aplikasi tetap terasa Fungu untuk pemakaian sehari-hari, sementara kodenya tidak berbeda bahasa dengan monorepo ZCode yang menjadi tempat kerjanya.
+
+## K-70 · Peta Proyek menggantikan daftar project/task di panel kiri
+
+**Berlaku.** · 2026-11-11 · dipilih user dari `design/acuan/Fungu Peta Proyek v2.html` (T-172).
+
+- **Bentuk:** panel kiri ZCode (Projects + Tasks) **dihapus**, diganti kanvas node yang selalu tampil. Grup = project (workspace), daun = task (sesi). Klik task → chat + panel kanan terbuka di sebelahnya; peta tetap di tempat.
+- **Komposisi terpilih = A "peta di kiri".** Peta lebar ±336 px, tidak pernah hilang, tidak menutup chat. Tombol ⤢ untuk layar penuh sesaat; tombol ▤ menyembunyikannya jadi rel.
+- **Ditolak:** B (peta layar penuh lalu menutup saat chat dibuka — status hilang saat kerja) dan C (peta mengecil jadi rel — rel terlalu kecil dibaca).
+- **Sumber data:** `useProjectTree` + `activity`/`liveStatus` upstream. Tidak ada tabel atau kolom baru (K-69: kode Inggris, teks UI Indonesia).
+- **Cara pasang (termurah):** ganti isi komponen `ProjectSidebar` (`packages/ui/src/project-sidebar/index.tsx`) dengan komponen peta, tetap memakai data pohon dan `openWorkspace` yang sudah ada. Jangan menambah view baru, jangan menyentuh 93 berkas pengimpor.
+
+**Alasan:** permintaan user — daftar teks kiri-bawah-kanan membuat pindah konteks jadi pain point; peta yang selalu terlihat membuat "siapa butuh saya" dan "di mana saya" terjawab tanpa navigasi.
