@@ -24,7 +24,10 @@ Format tiap entri:
 - Diuji di Chrome lewat `python -m http.server` (bukan file://): klik grup → panel, lipat/buka pratinjau, saringan butuh kamu, varian A/B/C, tema gelap & terang (`?theme=light`), nol galat konsol. Server test sudah dimatikan.
 - Nama di kode mockup sudah Bahasa Inggris (`group`, `task`, `layout`, `visibleTasks`), teks UI Indonesia (K-69).
 
-**Keputusan baru:** – (menunggu pilihan varian bar atas user → kemungkinan K-70).
+- **Koreksi arah dari user (2026-11-11):** Peta **menggantikan sidebar kiri**, bukan panel tengah. Konsepnya: fork ZCode, ubah hanya bagian yang perlu supaya pindah-pindah konteks tidak lagi jadi pain point. Mockup ditulis ulang: kerangka = UI ZCode asli (bar atas tetap, panel tengah tetap chat), sidebar diganti kanvas pohon turun ke bawah ala sidebar. Papan varian bar atas (A/B/C) **dibatalkan** — tidak relevan lagi.
+- **Catatan teknis:** keputusan lama di FORK.md memilih view baru karena "mengganti sidebar merembet ke 93 berkas pengimpor". Itu catatan T-171 yang bisa dilewati: cara paling murah = mengganti isi `ProjectSidebar` (`packages/ui/src/project-sidebar/index.tsx`) untuk menampilkan kanvas, sambil tetap memakai `useProjectTree` + `openWorkspace` yang sama. Daftar importer jadi tidak perlu disentuh.
+
+**Keputusan baru:** – (arah sidebar dari user belum ditulis sebagai K-nomor; perlu K-70 kalau disetujui).
 **Belum selesai / lanjut dari:** **menunggu user memilih varian bar atas + menyetujui mockup.** Setelah itu kode view `"map"` ditulis di worktree fork — **yang sekarang belum ada**: `D:/Dev/Claude/Projects/zcode-fork` tidak ada (drive D: tidak terpasang) dan branch `zcode-fork` tidak ada di `origin`.
 **Catatan untuk sesi berikutnya:** mockup ini sengaja **tidak** memakai tabel `node`/`sesi` Fungu lama — data berasal dari daftar workspace + daftar task upstream. Port modul kanvas (`tree`, `layout`, `gesture`, …) baru di T-173; mockup ini hanya acuan tampilan. Kalau file dibuka langsung dari disk, Remora menolak klik; sajikan lewat `python -m http.server` di folder `design/acuan`.
 
