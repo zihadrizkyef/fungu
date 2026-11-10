@@ -73,9 +73,36 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 4. Nama produk di UI boleh jadi "Fungu", tapi jangan menyentuh nama paket `@zcode/*` di `package.json` workspace — itu memperbesar konflik tanpa manfaat.
 5. `pnpm bootstrap` hanya sekali; setelah itu cukup `pnpm install` bila lockfile berubah.
 
+## Perintah harian (sudah terbukti jalan di mesin ini)
+
+```bash
+cd D:/Dev/Claude/Projects/zcode-fork
+SHIM=/c/Users/$USER/AppData/Local/Temp/tarfix        # dibuat sekali, lihat bagian Jebakan
+
+# bootstrap: cukup sekali (butuh ~30-60 menit karena jaringan lambat)
+PATH="$SHIM:$PATH" pnpm bootstrap
+
+# menjalankan aplikasi; data dipisah supaya tidak bentrok dengan ZCode yang terpasang
+PATH="$SHIM:$PATH" \
+  ZCODE_DATA_BASE_DIR="C:/Users/$USER/AppData/Local/Temp/zcode-dev-home" \
+  pnpm dev:desktop
+```
+
+Jalan pertama `dev:desktop` makan ~8 menit (build CLI `apps/zcode-cli` lalu tsup host/main/preload/scheduler, terlihat dari `.host-build-ready`, `.main-build-ready`, `.preload-build-ready`, `.scheduler-build-ready` di `packages/desktop/out/`). Setelah itu `[vite] ready` + `创建主窗口` menandakan jendela terbuka.
+
 ## Jebakan yang sudah ditemui
 
-- Jaringan npm di mesin ini lambat (~30 KiB/s); `pnpm bootstrap` mengunduh ~2.700 paket. Jangan jalankan `du -sh node_modules` (lebih dari 2 menit).
+- **GNU tar vs bsdtar (mematikan `pnpm bootstrap`).** `prepare:agent-bundle` mengekstrak `npm-12.2.0.tgz` dengan `tar -xzf D:/…`, dan spawn-nya memakai `shell: true`. Kalau `tar` yang kena adalah GNU tar milik Git Bash (`/usr/bin/tar`, versi 1.35), argumen `D:/…` dibaca sebagai **host remote** → `tar (child): Cannot connect to D: resolve failed`. Obatnya: taruh `bsdtar` Windows di depan PATH, jangan mengubah kode upstream.
+  ```bash
+  SHIM=/c/Users/$USER/AppData/Local/Temp/tarfix
+  mkdir -p "$SHIM" && cp /c/Windows/System32/tar.exe "$SHIM/tar.exe"
+  PATH="$SHIM:$PATH" pnpm bootstrap      # pastikan POSIX (/c/...), bukan C:/...
+  ```
+  Verifikasi lewat jalur yang dipakai skrip: `PATH="$SHIM:$PATH" cmd //c "where tar"` harus menunjuk shim lebih dulu.
+- **`ECONNRESET` saat mengunduh npm bawaan.** `packages/desktop/scripts/bundled-npm-assets.mjs:21` mengunduh `https://registry.npmjs.org/npm/-/npm-12.2.0.tgz` dengan sha512 tetap. Jaringan lambat memutusnya. Unduh manual lalu taruh di cache — skrip akan memverifikasi sendiri:
+  `curl -sSL --retry 8 --retry-all-errors -C - -o node_modules/.cache/zcode-bundled-npm/npm-12.2.0.tgz https://registry.npmjs.org/npm/-/npm-12.2.0.tgz`
+- Jaringan npm di mesin ini lambat (~30–45 KiB/s); `pnpm bootstrap` mengunduh ~2.700 paket. Jangan jalankan `du -sh node_modules` (lebih dari 2 menit).
+- `ssh2` / `cpu-features` gagal dibangun di Windows ini ("Could not find any Visual Studio installation to use"). Keduanya opsional dan tidak menghentikan install; hanya perlu Visual Studio Build Tools kalau fitur SSH nanti dipakai.
 - `pnpm` global 11.7.0 otomatis memakai 10.33.2 sesuai `packageManager`; jangan mengubah field itu.
 - Dokumen resmi repo berbahasa Mandarin; nama berkasnya tetap bisa dicari dalam bahasa Inggris.
 - `liveStatus` di `controller.ts:105` **belum dikonsumsi** `packages/ui` — UI memakai `activity.phase`. Kalau butuh `liveStatus`, itu perubahan Fungu yang harus dicatat.

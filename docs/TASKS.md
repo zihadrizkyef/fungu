@@ -18,9 +18,8 @@
 
 ## Sedang dikerjakan
 
-| ID    | Task                                                                                       | Status | Area                                                      | Dikerjakan                           | Catatan                                                        |
-| ----- | ------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------- |
-| T-170 | Bootstrap fork: worktree `zcode-fork` dari upstream, `pnpm bootstrap` + `dev:desktop` jalan | doing  | `D:/Dev/Claude/Projects/zcode-fork` (di luar repo Fungu)  | S-2026-11-10-zcode-fork · 2026-11-10 | Bootstrap belum lulus; jaringan npm lambat (unduhan ~40 KiB/s)  |
+| ID  | Task | Status | Area | Dikerjakan | Catatan |
+| --- | ---- | ------ | ---- | ---------- | ------- |
 
 ---
 
@@ -225,7 +224,7 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task                                                                                                                                                                | Status | Butuh        | Area                                                      | Dikerjakan                           | Hasil |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------ | --------------------------------------------------------- | ------------------------------------ | ----- |
-| T-170 | Bootstrap fork: worktree `zcode-fork` dari upstream `v3.17.2`, `pnpm bootstrap` + `pnpm dev:desktop` jalan di mesin ini tanpa mengubah kode                       | doing  | –            | `D:/Dev/Claude/Projects/zcode-fork`                       | S-2026-11-10-zcode-fork · 2026-11-10 | –     |
+| T-170 | Bootstrap fork: worktree `zcode-fork` dari upstream `v3.17.2`, `pnpm bootstrap` + `pnpm dev:desktop` jalan di mesin ini tanpa mengubah kode                       | done   | –            | `D:/Dev/Claude/Projects/zcode-fork`                       | S-2026-11-10-zcode-fork · 2026-11-10 | Lulus. `pnpm bootstrap` exit 0 (2.688 paket, fase `prepare:agent-bundle` + `build:bootstrap` selesai). `pnpm dev:desktop` membuka jendela **ZCode** (pid terverifikasi lewat `MainWindowTitle`), nol galat di log, lalu ditutup lagi. Dua penghalang nyata dan obatnya dicatat di `docs/FORK.md#jebakan-yang-sudah-ditemui`: GNU tar Git Bash salah membaca `D:/…` (pakai shim `bsdtar`), dan `ECONNRESET` saat unduh npm bawaan (unduh manual ke cache). Tidak ada berkas upstream yang diubah |
 | T-171 | `docs/FORK.md`: peta titik potong — file & fungsi tempat daftar/navigasi workspace hidup, alur buka workspace, bukti apakah satu jendela bisa memegang >1 `workspaceKey`, dan daftar file patch Fungu | done   | T-170        | docs/FORK.md                                              | S-2026-11-10-zcode-fork · 2026-11-10 | `docs/FORK.md`. Temuan: satu jendela **boleh** banyak workspace (`tabStore.tabs`, `windowWorkspaceMap: Map<number, Set<string>>`); tidak ada router, navigasi = `tabStore` + `workspaceMainView`; status per task sudah tersedia (`liveStatus`, `activity.phase`, `pendingInteractions`), agregat per workspace belum ada |
 | T-172 | "Peta Proyek": tambah `WorkspaceMainView = "peta"` dan layar kanvas berisi semua proyek + status task; klik membuka workspace itu. **Jangan** mengganti sidebar (rembet 93 berkas)              | todo   | T-171        | `packages/ui/src/{App.tsx, app-shell/types.ts, app-shell/WorkspaceShellLayout.tsx}`, komponen baru | –                                    | –     |
 | T-173 | Port logika kanvas Fungu ke dalam fork: `pohon`, `tata-letak`, `gestur`, `kamera-simpan`, `animasi`, `aturan-tampil`, `seret-node` beserta tesnya                     | todo   | T-172        | `packages/*` (lihat daftar patch di FORK.md)              | –                                    | –     |
