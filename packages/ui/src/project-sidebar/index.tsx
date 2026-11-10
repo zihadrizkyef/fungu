@@ -1,6 +1,5 @@
 import { SidebarTooltipProvider } from "@/ControlHintTooltip.js";
 export { readProjectSidebarView } from "@/project-sidebar/view-preference.js";
-import { SortableProjects } from "@/project-sidebar/SortableProjects.js";
 export { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
 export { useWebRemoteControlRendererActions } from "@/project-sidebar/useWebRemoteControlRendererActions.js";
 export { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
@@ -19,9 +18,10 @@ import { useProjectPinIntent } from "@/project-sidebar/useProjectPinIntent.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
 import { useWebRemoteControlStatus } from "@/hooks/useWebRemoteControlStatus.js";
 import { useProjectRemoteSync } from "@/project-sidebar/useProjectRemoteSync.js";
-import { useProjectConnectionDiagnostics } from "@/project-sidebar/useProjectConnectionDiagnostics.js";
 import { useWebRemoteControlFeatureEnabled } from "@/WebRemoteControlFeatureProvider.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
+// Fungu (T-172, K-70): the map replaces the Projects/Tasks lists inside this panel.
+import { PetaProyek } from "@/project-sidebar/peta/PetaProyek.js";
 export {
   ProjectDirectoryProvider,
   useOptionalProjectDirectory,
@@ -30,25 +30,10 @@ export {
 export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
-import {
-  selectProjectRows,
-  selectSortedProjects,
-  projectKey,
-  projectHasUnread,
-  projectSourceServerId,
-} from "@/project-sidebar/view.js";
-import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
-import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
-import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
-import {
-  ProjectSidebarNode,
-  runProjectAction as action,
-} from "@/project-sidebar/ProjectSidebarNode.js";
+import { projectKey } from "@/project-sidebar/view.js";
 import { ProjectCreation } from "@/project-sidebar/ProjectCreation.js";
 import { ProjectEditor } from "@/project-sidebar/ProjectEditor.js";
 import { RemoteProjectPicker } from "@/project-sidebar/RemoteProjectPicker.js";
-import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
-import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
 import { ProjectSidebarNavigation } from "@/project-sidebar/ProjectSidebarNavigation.js";
 import { HomeOnlyWorkspaceRows } from "@/project-sidebar/HomeOnlyWorkspaceRows.js";
 import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
@@ -73,26 +58,19 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     service,
     remoteService,
     availability,
-    hostReadErrors,
     refresh,
     error,
     loading,
-    preferences,
-    groups,
-    deviceNames,
   } = useProjectDirectory();
   const { tree, pin } = useProjectPinIntent(authoritativeTree);
   const remoteSync = useProjectRemoteSync(directory);
-  const diagnostics = useProjectConnectionDiagnostics(directory, props, hostReadErrors);
-  const onSelectTask = useProjectTaskNavigation(props, tree, remoteService);
+  // The map opens tasks itself; the outside panes (composer, remote control) still use the same hook.
+  useProjectTaskNavigation(props, tree, remoteService);
   const { intl, localePreference, setLocalePreference } = useZCodeIntl();
   const tabStore = useTabStoreApi();
   const setTheme = useZCodeStore((state) => state.setTheme);
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
-  const { view, setView } = preferences;
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [groupedToolbar, setGroupedToolbar] = useState<HTMLDivElement | null>(null);
-  const [groupedSticky, setGroupedSticky] = useState<HTMLDivElement | null>(null);
   const [editor, setEditor] = useState<{ project: VirtualProject | null } | null>(null);
   const [creating, setCreating] = useState(false);
   // 当前任务只影响远端“创建项目”的默认设备；分组继承在点击时读，
@@ -104,7 +82,10 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     ),
   );
   const [remotePicker, setRemotePicker] = useState<RemoteProjectHost | null>(null);
-  const { openFiles, openTaskFiles } = useProjectFileTree(props, directory, remoteService);
+  // Fungu (T-172): ⤢ full screen and ▤ rail live here, because full screen docks the map
+  // over the chat column and the map cannot move itself out of the sidebar panel.
+  const [mapMode, setMapMode] = useState<"panel" | "full" | "rail">("panel");
+  const { openTaskFiles } = useProjectFileTree(props, directory, remoteService);
   const remoteControlEnabled = useWebRemoteControlFeatureEnabled();
   const mobileStatus = useWebRemoteControlStatus({
     enabled: Boolean(props.isDesktop && remoteControlEnabled),
@@ -130,76 +111,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       pin,
       openTaskFiles,
     ],
-  );
-  const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
-  const start = async (projectId?: string, hostId?: string, taskGroupId?: string | null) => {
-    const activeTaskId = useZCodeSessionStore
-      .getState()
-      .getWorkspaceState(props.workspacePath, props.workspaceIdentity).activeTaskId;
-    const inheritedGroup =
-      view === "grouped" && !projectId && activeTaskId
-        ? (groups.parents.get(
-            taskGroupKey({
-              taskId: activeTaskId,
-              workspacePath: props.workspacePath,
-              workspaceIdentity: props.workspaceIdentity,
-            }),
-          ) ?? null)
-        : view === "grouped" && !projectId
-          ? (useZCodeSessionStore
-              .getState()
-              .getWorkspaceState(props.workspacePath, props.workspaceIdentity).draftTaskGroupId ??
-            null)
-          : null;
-    props.onCreateTask({
-      projectId: projectId ?? null,
-      taskGroupId: taskGroupId === undefined ? inheritedGroup : taskGroupId,
-      ...(hostId ? { hostId } : {}),
-    });
-  };
-  const projects = preferences.sort(selectSortedProjects(tree));
-  const expandableProjects = projects.filter(
-    (project) => availability.get(projectKey(project))?.online !== false,
-  );
-  const hasExpandedProjects = expandableProjects.some(preferences.isExpanded);
-  const reorder = (active: string, over: string) => {
-    const source = projects.find((item) => projectKey(item) === active);
-    const target = projects.find((item) => projectKey(item) === over);
-    if (!source || !target || source.pinned !== target.pinned) return;
-    preferences.reorder(
-      projects.filter((item) => item.pinned === source.pinned),
-      active,
-      over,
-    );
-  };
-  const renderProject = (project: VirtualProject) => (
-    <ProjectSidebarNode
-      key={projectKey(project)}
-      project={project}
-      deviceLabel={deviceNames.get(projectSourceServerId(project) ?? "")}
-      remoteHost={directory.hosts.find((host) => host.id === project.hostId)}
-      diagnostics={diagnostics.get(project.hostId)}
-      expanded={preferences.isExpanded(project)}
-      onExpandedChange={preferences.setExpanded}
-      hasUnread={projectHasUnread(authoritativeTree, project)}
-      availability={availability.get(projectKey(project))}
-      tasks={selectProjectRows(tree, {
-        kind: "project",
-        projectId: project.id,
-        hostId: project.hostId,
-      })}
-      onSelect={onSelectTask}
-      refresh={refresh}
-      service={service}
-      remoteService={remoteService}
-      isDesktop={props.isDesktop}
-      isWebRemoteControl={props.isWebRemoteControl}
-      onCreateTask={props.onCreateTask}
-      onReconnectRemoteWorkspace={props.onReconnectRemoteWorkspace}
-      onEdit={setEditor}
-      onViewFiles={openFiles}
-      remoteActions={remoteSync.actions}
-    />
   );
   const openSettings = useCallback(() => {
     tabStore.getState().openSettingsTab();
@@ -233,102 +144,31 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
             >
               {/* 原因：顶层新建显式传 null 会抹掉当前项目；省略归属，让 Root 与快捷键共用继承路径。 */}
               <ProjectSidebarNavigation props={props} onCreate={() => props.onCreateTask()} />
+              {/* Fungu (K-70): the map owns this region. The phone remote-control shell keeps
+                  the relay workspace list, because it has no project contract to draw. */}
               <div
                 data-testid="sidebar-task-list-region"
-                className="flex min-h-0 flex-1 flex-col border-t border-border/50 pt-3 [anchor-name:--sidebar-task-list-divider]"
+                className="flex min-h-0 flex-1 flex-col [anchor-name:--sidebar-task-list-divider]"
               >
-                <ProjectSidebarListHeader
-                  onOpenCommandCenter={props.onOpenCommandCenter}
-                  view={view}
-                  onViewChange={setView}
-                  groupedActionsRef={setGroupedToolbar}
-                />
-                {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}
-                {/* 原因：项目侧栏迁移后普通滚动容器遗漏边缘渐隐；复用统一 mask，随实际滚动边界更新。 */}
-                <div className="relative flex min-h-0 flex-1 flex-col">
-                  <div ref={setGroupedSticky} />
+                {homeOnlySwitcher ? (
                   <ScrollFadeViewport ref={scrollRef} className="overflow-x-hidden">
-                    <div className="flex flex-col gap-3 pb-3">
-                      {homeOnlySwitcher ? (
-                        <HomeOnlyWorkspaceRows switcher={homeOnlySwitcher} />
-                      ) : view === "projects" ? (
-                        <>
-                          <ProjectTaskRows
-                            kind="pinned"
-                            tasks={selectProjectRows(tree, { kind: "pinned" })}
-                            onSelect={onSelectTask}
-                            refresh={refresh}
-                          />
-                          <SortableProjects
-                            projects={projects.filter((project) => project.pinned)}
-                            renderProject={renderProject}
-                            onReorder={reorder}
-                          />
-                          <ProjectSections
-                            tree={tree}
-                            projects={projects}
-                            directory={directory}
-                            renderProject={renderProject}
-                            onReorder={reorder}
-                            loading={loading}
-                            onSelect={onSelectTask}
-                            refresh={refresh}
-                            onCreate={() => action(() => start())}
-                            onAddProject={() => setCreating(true)}
-                            hasExpandedProjects={hasExpandedProjects}
-                            canToggleProjects={expandableProjects.length > 0}
-                            onToggleProjects={() =>
-                              preferences.setAllExpanded(expandableProjects, !hasExpandedProjects)
-                            }
-                          />
-                        </>
-                      ) : view === "grouped" ? (
-                        <>
-                          <ProjectTaskRows
-                            kind="pinned"
-                            tasks={selectProjectRows(tree, { kind: "pinned" })}
-                            onSelect={onSelectTask}
-                            refresh={refresh}
-                          />
-                          <TaskGroupedView
-                            tasks={tree.tasks}
-                            onSelect={onSelectTask}
-                            refresh={refresh}
-                            scrollRef={scrollRef}
-                            toolbarTarget={groupedToolbar}
-                            stickyTarget={groupedSticky}
-                            workspacePath={props.workspacePath}
-                            workspaceIdentity={props.workspaceIdentity}
-                            onOpenAutomations={props.onOpenAutomations}
-                            onCreate={(groupId) =>
-                              action(() => start(undefined, undefined, groupId))
-                            }
-                          />
-                        </>
-                      ) : (
-                        <ProjectTaskRows
-                          key={view}
-                          kind={view}
-                          tasks={selectProjectRows(view === "unread" ? authoritativeTree : tree, {
-                            kind: view,
-                          })}
-                          onSelect={onSelectTask}
-                          refresh={refresh}
-                        />
-                      )}
-                      {loading && !homeOnlySwitcher ? (
+                    <div className="flex flex-col gap-3 px-2 pb-3">
+                      <HomeOnlyWorkspaceRows switcher={homeOnlySwitcher} />
+                      {loading ? (
                         <p className="px-4 text-ui-sm text-foreground-subtle">
                           {intl.formatMessage({ id: "common.loading" })}
                         </p>
                       ) : null}
-                      {error && !homeOnlySwitcher ? (
+                      {error ? (
                         <p role="alert" className="px-4 text-ui-sm text-destructive">
                           {error}
                         </p>
                       ) : null}
                     </div>
                   </ScrollFadeViewport>
-                </div>
+                ) : (
+                  <PetaProyek props={props} mode={mapMode} onModeChange={setMapMode} />
+                )}
               </div>
               <WorkspaceSidebarFooter
                 className="pr-3"
@@ -396,6 +236,14 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
             />
           ) : null}
           {remoteSync.dialog}
+          {mapMode === "full" && !homeOnlySwitcher ? (
+            <div
+              className="absolute inset-0 z-30 flex flex-col bg-sidebar"
+              data-testid="project-map-fullscreen-layer"
+            >
+              <PetaProyek props={props} mode={mapMode} onModeChange={setMapMode} />
+            </div>
+          ) : null}
         </aside>
       </SidebarTooltipProvider>
     </ProjectTaskListContext.Provider>
