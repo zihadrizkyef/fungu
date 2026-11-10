@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Peta Proyek — 5 opsi alur</title>
+<style>
+/* Papan 5 opsi (T-172).
+   Aturan dari user: daftar Projects/Tasks di panel kiri DIHAPUS, diganti kanvas node.
+   Saat node diklik: chat + panel kanan terbuka. Kanvas bisa jadi layar penuh.
+   Kerangka ZCode sama di semua opsi; yang dibandingkan adalah ALUR-nya. */
+
+  :root {
+    --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --done: #5b9be0; --err: #e2615a; --accent: #7c6cf0;
+    --dur: 420ms; --ease: cubic-bezier(.65, 0, .35, 1);
+  }
+  :root[data-theme="light"] {
+    --bg: #faf7f2; --dot: #e3dbcd; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+    --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --node: #ffffff; --edge: #b8ad9d;
+    --hover: #f4efe6; --sel: #efeafd; --shadow: 0 14px 40px rgba(43,38,32,.16);
+  }
+  :root[data-theme="dark"] {
+    --bg: #1e1e1e; --dot: #303030; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+    --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --node: #2a2a2d; --edge: #8a8782;
+    --hover: #333; --sel: #3b3550; --shadow: 0 14px 40px rgba(0,0,0,.4);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink); background: var(--bg); overflow: hidden;
+    transition: background-color .3s, color .3s;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+
+  .app { display: grid; grid-template-rows: 44px auto 1fr auto; height: 100vh; }
+
+  /* ---------- bar atas ---------- */
+  .top { display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 6; }
+  .top .nav { color: var(--soft); font-size: 16px; width: 26px; height: 26px; border-radius: 7px; }
+  .top .nav:hover { background: var(--hover); }
+  .top .mid { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .top .mid .ttl { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top .mid .soft, .soft { color: var(--soft); }
+  .top .mid .dots { color: var(--soft); }
+  .ico { width: 30px; height: 30px; border-radius: 8px; color: var(--soft); display: grid; place-items: center; font-size: 14px; }
+  .ico:hover { background: var(--hover); color: var(--ink); }
+  .ico.on { background: var(--sel); color: var(--accent); }
+
+  /* ---------- pemilih opsi ---------- */
+  .picker { display: flex; gap: 6px; align-items: center; padding: 8px 12px; background: var(--panel2); border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .picker .lead { color: var(--soft); margin-right: 4px; }
+  .picker button { padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: 12px; }
+  .picker button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .picker .hint { margin-left: auto; color: var(--soft); font-size: 12px; }
+
+  /* ---------- panggung ---------- */
+  .stageWrap { position: relative; padding: 12px; min-height: 0; overflow: hidden; }
+  .frame {
+    position: relative; height: 100%; min-height: 0; border: 1px solid var(--line); border-radius: 12px;
+    overflow: hidden; background: var(--bg);
+  }
+
+  /* kanvas layer: bisa jadi sidebar, bisa menimpa semua */
+  .map {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 380px; z-index: 3;
+    display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line);
+    transition: width var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .map.full { width: 100%; z-index: 9; border-right: 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.2); }
+  .map.hidden { width: 0; opacity: 0; pointer-events: none; border: 0; }
+  .canvas {
+    position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab;
+    background-color: var(--bg); background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px);
+    background-size: 22px 22px;
+  }
+  .mapHead { display: flex; align-items: center; gap: 6px; padding: 8px 10px 6px; }
+  .mapHead b { flex: 1; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+  .mapHead .acts { display: flex; gap: 2px; }
+  .mini { width: 24px; height: 24px; border-radius: 7px; color: var(--soft); font-size: 12px; display: grid; place-items: center; }
+  .mini:hover { background: var(--hover); color: var(--ink); }
+  .chips { display: flex; gap: 5px; padding: 0 8px 7px; border-bottom: 1px solid var(--line); }
+  .chip { padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); font-size: 11.5px; font-weight: 600; }
+  .chip.need { color: var(--ask); border-color: color-mix(in srgb, var(--ask) 50%, transparent); background: color-mix(in srgb, var(--ask) 12%, transparent); }
+
+  .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .edges path { fill: none; stroke: var(--edge); stroke-width: 1.5; opacity: .85; }
+  .node {
+    position: absolute; border: 2px solid var(--c); border-radius: 10px; cursor: pointer;
+    background: color-mix(in srgb, var(--c) 10%, var(--node)); padding: 7px 10px;
+    display: flex; flex-direction: column; justify-content: center; gap: 3px; user-select: none;
+    transition: box-shadow .2s;
+  }
+  .node:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+  .node.sel { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .node .t { display: flex; align-items: center; gap: 6px; font-weight: 700; min-width: 0; }
+  .node .t .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  .node .cnt { display: inline-flex; gap: 3px; }
+  .node .cnt b { font-size: 9.5px; min-width: 15px; text-align: center; padding: 0 4px; border-radius: 99px; color: #fff; font-weight: 700; }
+  .node .pill { font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px; color: #fff; white-space: nowrap; }
+  .node .meta { font-size: 10px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node .bar { height: 3px; border-radius: 99px; display: flex; overflow: hidden; background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .node .bar i { height: 100%; }
+  .node.root .t .nm { font-size: 14px; font-weight: 800; }
+  .ctrl { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px; z-index: 4; }
+  .ctrl button { width: 24px; height: 24px; border-radius: 6px; color: var(--soft); font-size: 12px; display: grid; place-items: center; }
+  .ctrl button:hover { background: var(--hover); color: var(--ink); }
+  .legend { position: absolute; left: 8px; bottom: 8px; z-index: 4; display: flex; gap: 8px; font-size: 10px; color: var(--soft); background: color-mix(in srgb, var(--panel) 85%, transparent); border-radius: 7px; padding: 2px 7px; }
+  .legend span { display: flex; align-items: center; gap: 4px; }
+  .legend i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+
+  /* ---------- panel chat + panel kanan ---------- */
+  .work { position: absolute; left: 380px; right: 0; top: 0; bottom: 0; display: grid; grid-template-columns: 1fr 300px; transition: left var(--dur) var(--ease); }
+  .work.gone { opacity: 0; pointer-events: none; }
+  .chat { min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .chatHead { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .chatHead b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chatBody { flex: 1; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .bubbleMe { align-self: flex-end; background: var(--accent); color: #fff; padding: 7px 11px; border-radius: 13px 13px 4px 13px; max-width: 65%; font-size: 13px; }
+  .para { font-size: 13px; line-height: 1.6; }
+  .fakeLine { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--soft) 22%, transparent); }
+  .chatFoot { border-top: 1px solid var(--line); padding: 9px 12px; background: var(--panel); }
+  .fakeInput { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; color: var(--faint); font-size: 12.5px; background: var(--bg); }
+  .fakeBtns { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+  .tag { border: 1px solid var(--line); background: var(--panel2); border-radius: 8px; padding: 3px 8px; font-size: 11.5px; font-weight: 600; }
+  .tag.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .right { min-width: 0; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
+  .right.gone { display: none; }
+  .tabsR { display: flex; gap: 2px; padding: 6px 8px 0; }
+  .tabR { padding: 5px 9px; border-radius: 8px 8px 0 0; font-size: 12px; color: var(--soft); }
+  .tabR.on { background: var(--bg); color: var(--ink); }
+  .browserBar { display: flex; gap: 5px; align-items: center; padding: 7px 8px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--soft); }
+  .url { flex: 1; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; background: var(--bg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .webPage { flex: 1; margin: 10px; border: 1px dashed var(--line); border-radius: 9px; display: grid; place-items: center; color: var(--faint); font-size: 12px; text-align: center; padding: 10px; }
+
+  /* garis alur (panah) + label: hanya di mockup */
+  .flowStep {
+    position: absolute; z-index: 12; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent);
+    border-radius: 99px; padding: 2px 8px; pointer-events: none;
+  }
+  .emptyState { display: grid; place-items: center; height: 100%; text-align: center; color: var(--soft); font-size: 12.5px; padding: 20px; }
+
+  /* ---------- keterangan ---------- */
+  .desc { display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--line); font-size: 12.5px; }
+  .desc .badge { font-weight: 800; color: #fff; background: var(--accent); border-radius: 8px; padding: 3px 9px; font-size: 12px; white-space: nowrap; }
+  .desc .txt { flex: 1; line-height: 1.55; color: var(--soft); max-width: 640px; }
+  .desc .txt b { color: var(--ink); }
+  .desc .pros { display: flex; gap: 16px; }
+  .desc .pros div { min-width: 190px; }
+  .desc .pros .k { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+  .desc .pros .plus { color: var(--run); }
+  .desc .pros .minus { color: var(--err); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="nav">‹</button><button class="nav">›</button>
+    <div class="mid"><span class="ttl" id="topTitle">Pull changes from remote repository</span><span class="dots">⋯</span></div>
+    <button class="ico" id="btnBrowser">▤</button>
+    <button class="ico" id="btnMap">🗺️</button>
+    <button class="ico">⊞</button>
+    <button class="ico">⚙️</button>
+    <button class="ico">⤢</button>
+  </header>
+
+  <div class="picker">
+    <span class="lead">Daftar kiri diganti kanvas. Alurnya bisa begini:</span>
+    <button data-o="a" class="on">A · peta permanen</button>
+    <button data-o="b">B · peta → chat</button>
+    <button data-o="c">C · kanvas 2 mode</button>
+    <button data-o="d">D · peta menyusut</button>
+    <button data-o="e">E · peta layar penuh</button>
+    <button data-o="f">F · tab &amp; peta</button>
+    <span class="hint" id="hint"></span>
+  </div>
+
+  <div class="stageWrap">
+    <div class="frame" id="frame">
+      <!-- PETA -->
+      <aside class="map" id="map">
+        <div class="mapHead">
+          <b id="mapTitle">Semua proyek</b>
+          <span class="acts">
+            <button class="mini" id="mFull" title="Peta layar penuh">⤢</button>
+            <button class="mini" id="mFit" title="Pas di layar">⛶</button>
+          </span>
+        </div>
+        <div class="chips" id="chips">
+          <button class="chip need">🙋 Butuh kamu 2</button>
+          <button class="chip">⭐ Fokus</button>
+        </div>
+        <div class="canvas" id="canvas">
+          <div class="ctrl"><button>＋</button><button>⛶</button><button>－</button></div>
+          <div class="legend">
+            <span><i style="background:var(--ask)"></i>Butuh kamu</span>
+            <span><i style="background:var(--run)"></i>Jalan</span>
+            <span><i style="background:var(--done)"></i>Beres</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- PANEL KERJA -->
+      <div class="work" id="work">
+        <div class="chat">
+          <div class="chatHead"><span>▤</span><b id="chatTitle">Olsera POS · Diskon bertingkat</b><span class="soft">olsera-pos · main</span></div>
+          <div class="chatBody" id="chatBody">
+            <div class="bubbleMe">ini arena kerja seperti biasa</div>
+            <div class="para">Chat milik node yang diklik di peta. Panel kanan (browser/berkas) tetap seperti sekarang.</div>
+            <div class="fakeLine" style="width:78%"></div>
+            <div class="fakeLine" style="width:64%"></div>
+            <div class="fakeLine" style="width:70%"></div>
+          </div>
+          <div class="chatFoot">
+            <div class="fakeInput">Ask for follow-up changes</div>
+            <div class="fakeBtns"><span class="tag">＋</span><span class="tag">Full access</span><span class="soft" style="font-size:11.5px;margin-left:auto">deepseek-v4.1-flash</span><span class="tag pri">↥</span></div>
+          </div>
+        </div>
+        <div class="right" id="right">
+          <div class="tabsR"><span class="tabR on">Browser</span><span class="tabR">Files</span></div>
+          <div class="browserBar"><span>‹</span><span>›</span><span>↻</span><span class="url">https://localhost:5173</span></div>
+          <div class="webPage" id="rightBody">panel kanan tetap seperti sekarang</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="desc" id="desc"></div>
+</div>
+
+<script>
+const mq = matchMedia('(prefers-color-scheme: dark)');
+const forced = new URLSearchParams(location.search).get('theme');
+const applyTheme = () => { document.documentElement.dataset.theme = forced || (mq.matches ? 'dark' : 'light'); };
+applyTheme(); mq.addEventListener('change', applyTheme);
+
+/* ---------- data contoh ---------- */
+const ST = {
+  ask: { label: 'Butuh kamu', color: 'var(--ask)' },
+  err: { label: 'Kendala', color: 'var(--err)' },
+  run: { label: 'Jalan', color: 'var(--run)' },
+  idle: { label: 'Nunggu', color: 'var(--idle)' },
+  done: { label: 'Beres', color: 'var(--done)' },
+};
+const ORDER = ['ask', 'err', 'run', 'idle', 'done'];
+const g = (name, icon, color, kids, extra) => ({ kind: 'g', name, icon, color, kids, ...extra });
+const t = (name, st) => ({ kind: 't', name, st });
+
+const ROOT = g('Semua proyek', '🗂️', '#7c6cf0', [
+  g('Olsera POS', '🛒', '#7c6cf0', [
+    t('Diskon bertingkat', 'ask'), t('Refactor keranjang', 'run'), t('Struk thermal 58mm', 'done'),
+    t('Export Excel', 'done'), t('Grafik per jam', 'idle'),
+  ], { path: 'olsera-pos' }),
+  g('Sera-App', '📋', '#7c6cf0', [t('Login SSO gagal', 'err'), t('Rapikan backlog', 'done')], { path: 'sera-app' }),
+  g('Blog pribadi', '✍️', '#5fb37a', [t('Halaman About', 'done'), t('Artikel soal Fungu', 'ask')], { path: 'blog' }),
+  g('Smart home', '💡', '#5fb37a', [t('Jadwal lampu teras', 'idle'), t('Notif pintu', 'run')], { path: 'homeassistant' }),
+  g('Fungu', '🍄', '#d6457a', [t('Mockup node tree', 'run'), t('Riset stream-json', 'done')], { path: 'Fungu' }),
+]);
+const tasksOf = n => n.kind === 't' ? [n] : n.kids.flatMap(tasksOf);
+const roll = n => { const r = {}; tasksOf(n).forEach(x => r[x.st] = (r[x.st] || 0) + 1); return r; };
+
+let seq = 0;
+const byId = {};
+(function link(n, p) { n.id = 'n' + seq++; n.parent = p; byId[n.id] = n; (n.kids || []).forEach(k => link(k, n)); })(ROOT, null);
+
+/* ---------- kanvas ---------- */
+function nodeHtml(n) {
+  if (n.kind === 't') return `<div class="t"><span>💬</span><span class="nm">${n.name}</span><span class="pill" style="background:${ST[n.st].color}">${ST[n.st].label}</span></div>`;
+  const r = roll(n), total = tasksOf(n).length;
+  const cnt = ['ask', 'err', 'run'].filter(k => r[k]).map(k => `<b style="background:${ST[k].color}">${r[k]}</b>`).join('');
+  const bar = ORDER.filter(k => r[k]).map(k => `<i style="width:${r[k] / total * 100}%;background:${ST[k].color}"></i>`).join('');
+  return `<div class="t"><span>${n.icon}</span><span class="nm">${n.name}</span><span class="cnt">${cnt}</span></div>
+    <div class="bar">${bar}</div><div class="meta">${total} task · ${n.path || 'main'}</div>`;
+}
+
+/* orient: 'v' pohon ke bawah (sidebar sempit), 'h' pohon ke kanan (layar penuh) */
+function build(host, orient, gap) {
+  const W = host.clientWidth || 560, H = host.clientHeight || 400;
+  const pos = {};
+  const size = n => {
+    if (orient === 'v') return n.kind === 't' ? { w: 200, h: 34 } : { w: 210, h: n.parent ? 54 : 44 };
+    return n.kind === 't' ? { w: 186, h: 44 } : { w: 196, h: 60 };
+  };
+  let y = 8;
+  (function place(n, x) {
+    const s = size(n), kids = n.kids || [];
+    if (!kids.length) { pos[n.id] = { x, y, ...s }; y += s.h + (gap || 8); return; }
+    pos[n.id] = { x, y, ...s, kids };
+    if (orient === 'v') {
+      y += s.h + 5; kids.forEach(k => place(k, x + 12)); y += 4;
+    } else {
+      let yy = y;
+      kids.forEach(k => { const before = y; y = yy; place(k, x + s.w + 46); yy = Math.max(yy, y); });
+      const first = pos[kids[0].id], last = pos[kids[kids.length - 1].id];
+      pos[n.id].y = (first.y + last.y + last.h - s.h) / 2;
+    }
+  })(ROOT, 8);
+
+  const vals = Object.values(pos);
+  const x0 = Math.min(...vals.map(p => p.x)), y0 = Math.min(...vals.map(p => p.y));
+  const x1 = Math.max(...vals.map(p => p.x + p.w)), y1 = Math.max(...vals.map(p => p.y + p.h));
+  const k = orient === 'v'
+    ? Math.max(.6, Math.min(1, (W - 16) / (x1 - x0), (H - 26) / (y1 - y0)))
+    : Math.max(.4, Math.min(1.05, (W - 22) / (x1 - x0), (H - 26) / (y1 - y0)));
+  const world = document.createElement('div');
+  world.className = 'world';
+  /* pohon ke bawah mulai dari tengah atas; pohon ke kanan rata atas */
+  /* rata kiri; pohon sempit di tengah, pohon lebar dari kiri */
+  const cw = Math.max(...vals.map(p => p.x + p.w)) - x0;
+  const ox = (orient === 'v' ? Math.max(6, (W - cw * k) / 2) : 14) - x0 * k;
+  world.style.transform = `translate(${ox}px,${10 - y0 * k}px) scale(${k})`;
+  const curve = (a, b) => orient === 'v'
+    ? `M${a.x + 12},${a.y + a.h} C${a.x + 12},${a.y + a.h + (b.y - a.y - a.h) / 2} ${b.x + 12},${b.y - (b.y - a.y - a.h) / 2} ${b.x + 12},${b.y - 3}`
+    : `M${a.x + a.w},${a.y + a.h / 2} C${a.x + a.w + 23},${a.y + a.h / 2} ${b.x - 23},${b.y + b.h / 2} ${b.x - 3},${b.y + b.h / 2}`;
+  let svg = '<svg class="edges" width="1" height="1">';
+  for (const id in pos) { const n = byId[id]; if (n.parent && pos[n.parent.id]) svg += `<path d="${curve(pos[n.parent.id], pos[id])}"/>`; }
+  svg += '</svg>';
+  world.innerHTML = svg;
+  for (const id in pos) {
+    const n = byId[id], p = pos[id];
+    const el = document.createElement('div');
+    el.className = 'node' + (n.parent ? '' : ' root');
+    el.style.setProperty('--c', n.kind === 't' ? ST[n.st].color : n.color);
+    el.style.cssText += `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
+    el.innerHTML = nodeHtml(n);
+    world.appendChild(el);
+  }
+  host.querySelectorAll('.world').forEach(w => w.remove());
+  host.insertBefore(world, host.firstChild);
+}
+
+/* ---------- opsi ---------- */
+const OPT = {
+  a: {
+    name: 'A · peta permanen',
+    text: '<b>Peta selalu di kiri, menggantikan Projects/Tasks.</b> Klik node → chat + panel kanan untuk node itu. Kembali ke peta cukup klik node lain; peta tidak pernah hilang. Tombol ⤢ hanya untuk sesekali melihat semuanya dari dekat.',
+    plus: 'Peta selalu terlihat; pindah konteks satu klik.',
+    minus: 'Ruang chat berkurang ±380 px; peta ramai kalau proyek banyak.',
+    run() {
+      setMap({ width: 380, full: false, hideWork: false });
+      build(canvas, 'v');
+    },
+  },
+  b: {
+    name: 'B · peta → chat',
+    text: '<b>Peta jadi layar awal.</b> Setelah node diklik, peta menyusut (tidak hilang) supaya chat + panel kanan lega. Tombol 🗺️ atau ‹ kembali melebarkan peta. Ibarat "rumah" dan "kamar kerja".',
+    plus: 'Chat lega; peta tetap bisa dibuka cepat; ruang peta penuh saat memilih.',
+    minus: 'Peta bergeser tiap pindah; perlu satu ketukan ekstra kalau mau lihat peta lagi.',
+    run() {
+      setMap({ width: 112, full: false, hideWork: false });
+      canvas.style.opacity = .25;
+      build(canvas, 'v');
+    },
+  },
+  c: {
+    name: 'C · kanvas 2 mode',
+    text: '<b>Satu kanvas dengan tombol ⤢.</b> Mode sempit (kiri) untuk melihat status sambil kerja; mode penuh (menimpa chat + panel kanan) untuk mengatur atau memandangi seluruh proyek. Chat dan panel kanan tidak pernah disembunyikan, hanya ditimpa saat peta penuh.',
+    plus: 'Ruang lega saat perlu; dua mode jelas.',
+    minus: 'Satu tombol tambahan harus dipelajari.',
+    run() {
+      setMap({ width: 380, full: true, hideWork: false });
+      build(canvas, 'h');
+    },
+  },
+  d: {
+    name: 'D · peta menyusut',
+    text: '<b>Peta full saat belum ada chat dipilih; begitu node diklik, peta menyusut jadi pita tipis di kiri yang tetap memperlihatkan bagian peta.</b> Chat + panel kanan memenuhi sisanya. Klik pita/⊞ untuk melebarkan lagi.',
+    plus: 'Chat lega; peta tetap terasa hadir (seperti thumbnail).',
+    minus: 'Pita tipis sulit dibaca; perlu tombol untuk melebarkan.',
+    run() {
+      setMap({ width: 96, full: false, hideWork: false });
+      build(canvas, 'v');
+    },
+  },
+  e: {
+    name: 'E · peta layar penuh → chat',
+    text: '<b>Peta benar-benar layar penuh: daftar kiri hilang, chat + panel kanan ikut tersembunyi.</b> Begitu node diklik, peta hilang sama sekali dan chat + panel kanan memenuhi layar. Tombol 🗺️ atau Esc mengembalikan peta.',
+    plus: 'Paling fokus; tidak ada panel yang berebut tempat.',
+    minus: 'Tidak ada petunjuk status saat kerja; bolak-balik lewat tombol.',
+    run() {
+      setMap({ width: 380, full: true, hideWork: true });
+      build(canvas, 'h');
+    },
+  },
+  f: {
+    name: 'F · tab & peta',
+    text: '<b>Peta jadi salah satu tab, bukan lagi sidebar.</b> Bar atas menampung tab: 🗺️ Peta, lalu tab chat yang sedang dibuka (seperti sekarang). Pilih proyek di peta = membuka tab chat itu. Daftar Projects/Tasks hilang dari kiri, diganti tab.',
+    plus: 'Peta luas tanpa menimpa apa pun; beberapa chat bisa dibuka berurutan.',
+    minus: 'Bar tab jadi ramai; peta hanya terlihat saat tab Peta aktif.',
+    run() {
+      setMap({ width: 380, full: true, hideWork: false });
+      build(canvas, 'h');
+      document.getElementById('topTitle').innerHTML = '🗺️ Peta Proyek <span class="soft" style="font-size:12px">· tab</span>';
+    },
+  },
+};
+
+const frame = document.getElementById('frame');
+const mapEl = document.getElementById('map');
+const canvas = document.getElementById('canvas');
+const work = document.getElementById('work');
+
+function setMap({ width, full, hideWork }) {
+  mapEl.style.width = width + 'px';
+  mapEl.classList.toggle('full', full);
+  mapEl.classList.toggle('hidden', hideWork);
+  work.style.left = hideWork ? '0px' : (full ? '0px' : width + 'px');
+  work.classList.toggle('gone', hideWork || full);
+  canvas.style.opacity = 1;
+  document.getElementById('topTitle').textContent = 'Pull changes from remote repository';
+  document.getElementById('mFull').classList.toggle('on', full);
+}
+
+function setOption(o) {
+  document.querySelectorAll('.picker button').forEach(b => b.classList.toggle('on', b.dataset.o === o));
+  const d = OPT[o];
+  document.getElementById('hint').textContent = d.name;
+  document.getElementById('desc').innerHTML =
+    `<span class="badge">${d.badge || o.toUpperCase()}</span><div class="txt">${d.text}</div>
+     <div class="pros"><div><div class="k">Plus</div><div class="plus">${d.plus}</div></div>
+     <div><div class="k">Minus</div><div class="minus">${d.minus}</div></div></div>`;
+  requestAnimationFrame(() => requestAnimationFrame(d.run));
+}
+document.querySelectorAll('.picker button').forEach(b => b.onclick = () => setOption(b.dataset.o));
+
+/* kotak kanvas bisa ditukar mode lewat tombol-tombol (demo) */
+document.getElementById('mFull').onclick = () => {
+  const full = !mapEl.classList.contains('full');
+  mapEl.classList.toggle('full', full);
+  work.classList.toggle('gone', full);
+  work.style.left = full ? '0px' : mapEl.style.width;
+  requestAnimationFrame(() => build(canvas, full ? 'h' : 'v'));
+};
+document.getElementById('mFit').onclick = () => build(canvas, mapEl.classList.contains('full') ? 'h' : 'v');
+addEventListener('resize', () => { const el = document.querySelector('.picker button.on'); if (el) setOption(el.dataset.o); });
+
+setOption(new URLSearchParams(location.search).get('o') || 'a');
+</script>
+</body>
+</html>

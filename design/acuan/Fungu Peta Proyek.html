@@ -233,12 +233,52 @@
   .sideBar { display: flex; gap: 5px; flex-wrap: wrap; padding: 0 10px 8px; border-bottom: 1px solid var(--line); }
   .sideBar .chip { padding: 3px 9px; font-size: 11.5px; }
   .side .canvas { flex: 1; min-height: 0; cursor: grab; }
+
+  /* pompa lebar: tahan & geser tepi kanan sidebar (hanya di mockup) */
+  .resize-hint {
+    position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 5;
+  }
+  .resize-hint::after {
+    content: '⇔'; position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; color: var(--faint); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 99px; padding: 1px 3px; pointer-events: none;
+  }
+  .resize-hint:hover { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+
+  /* opsi 2: peta penuh menimpa panel tengah */
+  .fullmap {
+    position: absolute; inset: 0; z-index: 4; background: var(--bg); display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; transition: opacity .42s cubic-bezier(.65,0,.35,1);
+  }
+  .fullmap.on { opacity: 1; pointer-events: auto; }
+  .fullmap .canvas { flex: 1; min-height: 0; }
+  .fullmap .bar {
+    position: absolute; left: 14px; top: 12px; z-index: 3; display: flex; gap: 6px; align-items: center;
+    background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line);
+    border-radius: 99px; padding: 4px 10px; font-size: 12.5px; backdrop-filter: blur(6px);
+  }
+  .fullmap .bar b { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+  .fullmap .ctrl {
+    position: absolute; right: 14px; bottom: 14px; z-index: 3; display: flex; flex-direction: column; gap: 4px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px;
+  }
+  .fullmap .ctrl button { width: 30px; height: 30px; border-radius: 7px; color: var(--soft); }
+  .fullmap .ctrl button:hover { background: var(--hover); color: var(--ink); }
+
+  .picker {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 6;
+    display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--panel);
+    width: max-content; max-width: calc(100% - 16px);
+    border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 11.5px; white-space: nowrap;
+  }
+  .picker button { padding: 3px 9px; flex: 0 0 auto; border-radius: 99px; color: var(--soft); font-weight: 600; }
+  .picker button.on { background: var(--ink); color: var(--bg); }
   .legend { right: 6px; top: auto; bottom: 8px; padding: 4px 8px; font-size: 10.5px; gap: 7px; flex-wrap: wrap; max-width: calc(100% - 12px); }
   .hint2 { position: absolute; left: 10px; bottom: 10px; z-index: 3; font-size: 10.5px; color: var(--faint); }
 
   /* panel tengah: tetap chat seperti aslinya */
-  .stage { border-left: 1px solid var(--line); background: var(--bg); }
-  .chatHead { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .stage { position: relative; border-left: 1px solid var(--line); background: var(--bg); }
+  .chatHead { position: relative; display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
   .chatHead b { flex: 0 1 auto; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chatHead .soft { color: var(--soft); font-size: 12px; }
   .chatHead .headActs { margin-left: auto; display: flex; gap: 2px; }
@@ -278,6 +318,7 @@
         <span class="areaTag2">AREA INI = PETA</span>
         <b>Semua proyek</b>
         <span class="headActs">
+          <button class="mini" id="expand" title="Buka peta penuh">⤢</button>
           <button class="mini" id="zfit" title="Pas di layar">⛶</button>
           <button class="mini" id="zin" title="Perbesar">＋</button>
           <button class="mini" id="zout" title="Perkecil">－</button>
@@ -301,7 +342,6 @@
         </div>
         <div class="legend">
           <span><i class="sd" style="background:var(--ask)"></i>Butuh kamu</span>
-          <span><i class="sd" style="background:var(--err)"></i>Kendala</span>
           <span><i class="sd" style="background:var(--run)"></i>Jalan</span>
           <span><i class="sd" style="background:var(--done)"></i>Beres</span>
         </div>
@@ -312,11 +352,15 @@
     <!-- ===================== PANGGUNG ===================== -->
     <!-- PANEL TENGAH: TIDAK berubah, tetap tab workspace seperti sekarang -->
     <section class="stage">
+      <span class="picker" style="position:absolute;right:14px;top:9px;left:auto;bottom:auto;transform:none;z-index:7">
+        <button data-mode="sidebar" class="on">1 · sidebar</button>
+        <button data-mode="full">2 · peta penuh</button>
+      </span>
       <div class="chatHead">
         <span class="chatIco">▤</span>
         <b>Pull changes from remote repository</b>
         <span class="soft">Fungu · main</span>
-        <span class="headActs"><button class="mini">⋯</button><button class="mini">⋯</button></span>
+        <span class="headActs" style="opacity:0"><button class="mini">⋯</button><button class="mini">⋯</button></span>
       </div>
       <div class="chatBody">
         <div class="msgCard">
@@ -328,9 +372,12 @@
         <div class="fakeMe">ini arena kerja seperti biasa</div>
         <div class="fakeLine" style="width:55%"></div>
       </div>
+      <div class="fullmap" id="fullmap"></div>
       <div class="chatFoot">
         <div class="fakeInput">Ask for follow-up changes</div>
-        <div class="fakeBtns"><span class="btn">＋</span><span class="btn">Full access</span><span class="soft" style="margin-left:auto">deepseek-v4.1-flash</span><span class="btn pri">↥</span></div>
+
+        <div class="fakeBtns"><span class="btn">＋</span><span class="btn">Full access</span><span class="soft">deepseek-v4.1-flash</span><span class="btn pri">↥</span>
+</div>
       </div>
     </section>
   </div>
@@ -618,7 +665,7 @@ function renderWorld(instant) {
   stopNodes();
   if (instant) { for (const id in target) shown[id] = target[id]; cleanup(); return; }
   paint();
-  stopNodes = tween(p => { for (const id in target) shown[id] = mix(from[id], target[id], p); paint(); }, cleanup);
+  stopNodes = tween(p => { for (const id in target) shown[id] = mix(from[id], target[id], p); paint(); paintFull(); }, cleanup);
 }
 
 /* ---------- kamera ---------- */
@@ -644,11 +691,12 @@ function fit(instant) {
   const x0 = Math.min(...v.map(p => p.x)), y0 = Math.min(...v.map(p => p.y));
   const x1 = Math.max(...v.map(p => p.x + p.w)), y1 = Math.max(...v.map(p => p.y + p.h));
   const { w: W, h: H } = viewSize();
-  const k = Math.max(.5, Math.min(1, (W - 20) / (x1 - x0), (H - 36) / (y1 - y0)));
+  const k = Math.max(.62, Math.min(1, (W - 20) / (x1 - x0), (H - 96) / (y1 - y0)));
   camTo({ x: 8 - x0 * k, y: 6 - y0 * k, k }, instant);
 }
 function zoomAt(mx, my, f, instant) {
-  const k = Math.max(.25, Math.min(2.5, cam.k * f));
+  /* dibatasi supaya sidebar tetap terbaca: jangan lebih kecil dari ukuran asli */
+  const k = Math.max(.55, Math.min(1.6, cam.k * f));
   camTo({ x: mx - (mx - cam.x) * k / cam.k, y: my - (my - cam.y) * k / cam.k, k }, instant);
 }
 function centerOn(n) {
@@ -718,6 +766,118 @@ document.getElementById('fNeed').onclick = () => {
   if (onlyNeed) for (const id in byId) { const n = byId[id]; if (n.kind === 'group' && n.parent && !tasksOf(n).some(x => x.status === 'ask')) hidden.add(id); }
   render(); renderWorld(); fit();
 };
+
+/* ---------- opsi 2: peta penuh (klon node milik sidebar) ---------- */
+function makeCanvas(host) {
+  const el = document.createElement('div');
+  el.className = 'canvas';
+  el.innerHTML = `<div class="world"><svg class="edges" width="1" height="1"><g class="edgeG"></g></svg></div>`;
+  host.appendChild(el);
+  return {
+    el,
+    world: el.querySelector('.world'),
+    edgeG: el.querySelector('.edgeG'),
+    els: {}, shown: {}, cam: { x: 0, y: 0, k: 1 },
+  };
+}
+const fullHost = document.getElementById('fullmap');
+const full = makeCanvas(fullHost);
+const fullBar = document.createElement('div');
+fullBar.className = 'bar';
+fullBar.innerHTML = '<b>Semua proyek</b><span class="soft" style="color:var(--soft)">klik proyek untuk membuka</span>';
+fullHost.appendChild(fullBar);
+const fullCtrl = document.createElement('div');
+fullCtrl.className = 'ctrl';
+fullCtrl.innerHTML = '<button data-fz="in">＋</button><button data-fz="fit">⛶</button><button data-fz="out">－</button>';
+fullHost.appendChild(fullCtrl);
+
+function paintCanvas(c, pos) {
+  for (const id in pos) {
+    const n = byId[id], p = pos[id];
+    if (!c.els[id]) {
+      const el = document.createElement('div');
+      el.dataset.node = id;
+      c.world.appendChild(el);
+      c.els[id] = el;
+    }
+    const v = viewOf(n), el = c.els[id];
+    el.className = v.cls;
+    el.style.setProperty('--c', v.color);
+    if (c.inner?.[id] !== v.html) { el.innerHTML = v.html; (c.inner = c.inner || {})[id] = v.html; }
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    el.style.width = p.w + 'px'; el.style.height = p.h + 'px'; el.style.opacity = 1;
+  }
+  for (const id in c.els) if (!pos[id]) { c.els[id].remove(); delete c.els[id]; }
+  c.edgeG.innerHTML = pos && Object.keys(pos).length ? Object.values(pos).map(p => (p.kids || []).map(k => {
+    if (!k.id || !p.id) return '';
+    const a = elBox(c, p.id), b = elBox(c, k.id);
+    return a && b ? `<path d="${curve(a, b)}"/>` : '';
+  }).join('')).join('') : '';
+}
+const elBox = (c, id) => {
+  const el = c.els[id]; if (!el) return null;
+  const pos = lastPos[id]; return pos || null;
+};
+function fitFull(instant) {
+  const v = Object.values(lastPos); if (!v.length) return;
+  const x0 = Math.min(...v.map(p => p.x)), y0 = Math.min(...v.map(p => p.y));
+  const x1 = Math.max(...v.map(p => p.x + p.w)), y1 = Math.max(...v.map(p => p.y + p.h));
+  const W = full.el.clientWidth, H = full.el.clientHeight;
+  const k = Math.max(.4, Math.min(1.1, (W - 120) / (x1 - x0), (H - 140) / (y1 - y0)));
+  full.cam = { x: (W - (x1 - x0) * k) / 2 - x0 * k, y: 60 + (H - 140 - (y1 - y0) * k) / 2 - y0 * k, k };
+  full.world.style.transform = `translate(${full.cam.x}px,${full.cam.y}px) scale(${full.cam.k})`;
+  full.el.style.backgroundSize = `${22 * k}px ${22 * k}px`;
+  full.el.style.backgroundPosition = `${full.cam.x}px ${full.cam.y}px`;
+}
+function paintFull() { if (!lastPos) return; paintCanvas(full, lastPos); fitFullIfNeeded(); }
+let fullFitPending = true;
+function fitFullIfNeeded() { if (fullFitPending) { fullFitPending = false; fitFull(); } }
+
+/* ---------- pilihan: sidebar atau peta penuh ---------- */
+let mode = 'sidebar';
+function setMode(m) {
+  mode = m;
+  document.getElementById('fullmap').classList.toggle('on', m === 'full');
+  document.querySelectorAll('.picker button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  if (m === 'full') { fullFitPending = true; paintFull(); }
+  else { renderWorld(); fit(); }
+}
+document.querySelectorAll('.picker button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.getElementById('expand').onclick = () => setMode('full');
+
+/* tarik lebar sidebar (di fork: lebar bisa disimpan) */
+const sideEl = document.getElementById('side');
+const grip = document.createElement('div');
+grip.className = 'resize-hint';
+sideEl.appendChild(grip);
+grip.addEventListener('mousedown', e => {
+  e.preventDefault(); e.stopPropagation();
+  const startX = e.clientX, startW = sideEl.getBoundingClientRect().width;
+  const move = ev => {
+    sideEl.style.width = Math.max(300, Math.min(900, startW + ev.clientX - startX)) + 'px';
+    renderWorld(true); fit(true);
+  };
+  const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
+  addEventListener('mousemove', move); addEventListener('mouseup', up);
+});
+
+/* klik di peta penuh = sama seperti di sidebar */
+full.el.addEventListener('click', e => {
+  const el = e.target.closest('[data-node]');
+  if (!el) return;
+  selected = byId[el.dataset.node];
+  render();
+  paintFull();
+});
+fullCtrl.addEventListener('click', e => {
+  const b = e.target.closest('[data-fz]'); if (!b) return;
+  if (b.dataset.fz === 'fit') { fullFitPending = true; paintFull(); return; }
+  const f = b.dataset.fz === 'in' ? 1.2 : 1 / 1.2;
+  const k = Math.max(.25, Math.min(2.5, full.cam.k * f));
+  full.cam = { x: 20 - (20 - full.cam.x) * k / full.cam.k, y: 20 - (20 - full.cam.y) * k / full.cam.k, k };
+  full.world.style.transform = `translate(${full.cam.x}px,${full.cam.y}px) scale(${full.cam.k})`;
+});
+
 /* ---------- render ---------- */
 function render() { renderTop(); }
 

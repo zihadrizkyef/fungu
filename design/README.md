@@ -11,7 +11,8 @@ design/
 | File | Status | Isi |
 |---|---|---|
 | `acuan/Fungu Node Tree.html` | ✅ Acuan utama | Kanvas node tree ala Obsidian, panel chat, filter, animasi halus, mode gelap/terang |
-| `acuan/Fungu Peta Proyek.html` | 📝 Menunggu persetujuan user (T-172) | **Peta menggantikan sidebar kiri** (bukan panel tengah, bukan tab baru). Kerangka = UI ZCode asli: bar atas tetap, panel tengah tetap chat, hanya sidebar diganti kanvas. Isi kanvas: proyek = kotak grup (📁 path · ⎇ branch), task = kotak daun (💬 + chip status, dari `liveStatus`). Grup punya lencana `2 1 2` (butuh kamu · kendala · jalan) + bar status; klik grup membuka isinya, lipat grup jadi pratinjau mini. Saringan 🙋 Butuh kamu / ⭐ Fokus / sembunyikan beres, zoom skala 100% dengan `Ctrl+scroll`, sidebar bisa ditarik lebarnya. Tema ikut sistem; `?theme=light` hanya untuk pratinjau |
+| `acuan/Fungu Peta Proyek - 5 Opsi.html` | 📝 **Menunggu pilihan user** (T-172) | Papan alur: daftar Projects/Tasks dihapus, diganti kanvas node. Kerangka ZCode sama; yang dibandingkan alurnya — **A** peta permanen di kiri, **B** peta → chat (menyusut), **C** kanvas 2 mode (⤢), **D** peta menyusut jadi pita, **E** peta layar penuh → chat, **F** peta jadi tab. Klik node → chat + panel kanan. Tema ikut sistem; `?o=a`..`?o=f` untuk membuka opsi tertentu |
+| `acuan/Fungu Peta Proyek.html` | 🧪 Usulan lama (kanvas di sidebar, satu panel tengah) | Eksperimen pertama T-172; disimpan sebagai rujukan gaya kanvas, bukan acuan tata letak |
 | `acuan/Fungu Chat Menumpuk.html` | ✅ Acuan (K-16) | Kanvas saat chat ribuan: beres disembunyikan, arsip otomatis, batas chat per grup, cari cepat Ctrl K |
 | `acuan/Fungu Kelola Node.html` | ✅ Acuan (T-023) | Tambah chat/grup, ganti nama inline, menu ⋯ / klik kanan, pindahkan ke…, arsipkan + urungkan, hapus selamanya dengan konfirmasi |
 | `acuan/Fungu Kanvas Lanjutan.html` | ✅ Acuan (K-21) | Chip saringan, tombol tema, rapikan posisi, tombol Pulihkan di tab Arsip |
@@ -34,6 +35,7 @@ design/
 | `acuan/Fungu Komposer Pemicu.html` | ✅ Acuan (T-106; disetujui user) | Menu `/` (perintah, skill, plugin) dan `@` (berkas) di kotak tulis panel chat: menyaring saat mengetik, ↑ ↓ Enter Tab Esc. Tanpa tombol pemicu. |
 | `acuan/Fungu Server MCP.html` | ✅ Acuan (T-140, K-66; jalur cepat T-168, K-67) | Tab Server MCP di Pengaturan: daftar server punya Fungu + grup "Dari CLI", isian stdio/HTTP, cakupan folder, tes koneksi, tombol ⤓ Tempel JSON / ⤓ Tempel perintah, dialog hasil tempelan, dan tombol Impor per baris + Impor semua |
 | `acuan/Fungu Pilihan Izin.html` | ✅ Acuan (T-102, K-49) | Kartu izin opsi A + chip mode izin per chat (Tanya dulu / Auto-terima edit / Rencana), skenario Edit paralel dan shell |
+| `arsip/Fungu Peta Proyek - 3 Opsi.html` | 🗄️ Arsip | Papan 3 opsi pertama (peta vs panel kanan); diganti papan 5–6 opsi alur |
 | `arsip/Fungu Node View.html` | 🗄️ Arsip | Versi node sebelumnya (kanvas kotak bersarang + panel kiri) |
 | `arsip/Fungu Friendly Options.html` | 🗄️ Arsip | 5 opsi gaya ramah: papan, agenda, obrolan, meja, linimasa |
 | `arsip/Fungu Main Screen.html` | 🗄️ Arsip | Mockup pertama, gaya teknis 3 kolom |
