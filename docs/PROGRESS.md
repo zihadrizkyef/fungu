@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-11 · S-2026-11-11-zcode-peta (lanjutan)
+
+**Task:** T-172 (doing).
+**Yang dikerjakan:** mockup ditulis ulang jadi **`design/acuan/Fungu Peta Proyek v2.html`** memakai skill `claude-design`. Papan 5–6 opsi lama terlalu padat (diarsipkan bersama eksperimen pertama di `design/arsip/`).
+- Aturan dari user: daftar Projects/Tasks di panel kiri **dihapus** dan diganti kanvas node; klik chat membuka chat + panel kanan; peta bisa layar penuh.
+- Isi v2: satu file, 3 komposisi (`?o=a|b|c`, tombol 1–3): **A** peta selalu di kiri · **B** peta layar penuh, menutup saat chat dibuka · **C** peta mengecil jadi rel. Grup = proyek (▫ + jumlah chat + bar status), daun = chat (· + pill status). Warna status satu keluarga; tema ikut sistem (K-45); transisi 420 ms (K-09).
+- Diverifikasi headless Chrome untuk opsi a/b/c: nol galat konsol, tiga tangkapan layar diperiksa.
+
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** menunggu user memilih komposisi (A/B/C). Setelah dipilih: tulis K-70, lalu kode `map` di worktree fork — yang **masih belum ada** (`D:/Dev/Claude/Projects/zcode-fork` tidak ada, `zcode-fork` tidak ada di `origin`).
+**Catatan untuk sesi berikutnya:** cara termurah memasang peta = mengganti isi komponen `ProjectSidebar` (`packages/ui/src/project-sidebar/index.tsx`), bukan menambah view baru — daftar importer tidak perlu disentuh. Ambil data dari `useProjectTree` + `activity` yang sudah ada; jangan bikin tabel baru.
+
 ## 2026-11-11 · S-2026-11-11-zcode-peta
 
 **Task:** T-172 (doing, tahap 1 selesai: mockup).
