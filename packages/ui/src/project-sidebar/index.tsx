@@ -143,7 +143,11 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               className="absolute inset-0 flex min-h-0 flex-col"
             >
               {/* 原因：顶层新建显式传 null 会抹掉当前项目；省略归属，让 Root 与快捷键共用继承路径。 */}
-              <ProjectSidebarNavigation props={props} onCreate={() => props.onCreateTask()} />
+              {/* Fungu (T-177): the rail is 60px wide, so the navigation labels and the
+                  footer would clip. The mockup's rail shows only the map strip. */}
+              {mapMode === "rail" ? null : (
+                <ProjectSidebarNavigation props={props} onCreate={() => props.onCreateTask()} />
+              )}
               {/* Fungu (K-70): the map owns this region. The phone remote-control shell keeps
                   the relay workspace list, because it has no project contract to draw. */}
               <div
@@ -170,25 +174,27 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   <PetaProyek props={props} mode={mapMode} onModeChange={setMapMode} />
                 )}
               </div>
-              <WorkspaceSidebarFooter
-                className="pr-3"
-                theme={props.theme}
-                localeMenuValue={localePreference}
-                onLocaleChange={changeLocale}
-                onThemeChange={changeTheme}
-                onSettingsButtonClick={openSettings}
-                onUsageClick={openSettings}
-                onUpgradeClick={upgrade}
-                onLogin={props.onLogin}
-                onLogout={props.onLogout}
-                user={props.user}
-                workspacePath={props.workspacePath}
-                // 项目侧栏不再从 tab 反推身份；远控入口必须沿用当前 attachment 的精确 scope。
-                workspaceIdentity={props.workspaceIdentity}
-                workspaceRemoteSessionId={props.workspaceRemoteSessionId}
-                isDesktop={props.isDesktop}
-                banner={banner}
-              />
+              {mapMode === "rail" ? null : (
+                <WorkspaceSidebarFooter
+                  className="pr-3"
+                  theme={props.theme}
+                  localeMenuValue={localePreference}
+                  onLocaleChange={changeLocale}
+                  onThemeChange={changeTheme}
+                  onSettingsButtonClick={openSettings}
+                  onUsageClick={openSettings}
+                  onUpgradeClick={upgrade}
+                  onLogin={props.onLogin}
+                  onLogout={props.onLogout}
+                  user={props.user}
+                  workspacePath={props.workspacePath}
+                  // 项目侧栏不再从 tab 反推身份；远控入口必须沿用当前 attachment 的精确 scope。
+                  workspaceIdentity={props.workspaceIdentity}
+                  workspaceRemoteSessionId={props.workspaceRemoteSessionId}
+                  isDesktop={props.isDesktop}
+                  banner={banner}
+                />
+              )}
             </div>
           </div>
           {creating && service && remoteService ? (

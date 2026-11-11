@@ -17,6 +17,7 @@ import {
   Minimize2,
   PanelLeft,
 } from "lucide-react";
+import "@/project-sidebar/peta/peta-rail.css";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
@@ -345,7 +346,13 @@ export const PetaProyek = memo(function PetaProyek({
       .flatMap((project) => project.tasks)
       .filter((task) => task.status === "attention").length;
     return (
-      <div className="flex h-full min-h-0 flex-col border-t border-border/50">
+      <div
+        className="flex h-full min-h-0 cursor-pointer flex-col border-t border-border/50"
+        data-map-rail="true"
+        data-testid="project-map-rail"
+        // The mockup lets the whole rail reopen the map, not only the icon.
+        onClick={() => onModeChange("panel")}
+      >
         <div className="flex flex-1 flex-col items-center gap-3 py-4">
           <ControlHintTooltip title={t("show")}>
             <Button
@@ -367,6 +374,12 @@ export const PetaProyek = memo(function PetaProyek({
               {railAttention}
             </span>
           ) : null}
+          <span
+            aria-hidden="true"
+            className="mt-auto select-none pb-4 text-[10px] uppercase tracking-[0.12em] text-foreground-subtlest [writing-mode:vertical-rl]"
+          >
+            {t("railHint")}
+          </span>
         </div>
       </div>
     );

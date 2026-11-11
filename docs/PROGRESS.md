@@ -15,7 +15,21 @@ Format tiap entri:
 
 ---
 
-## 2026-11-11 · S-2026-11-11-zcode-cek (verifikasi push + sapu dokumen pasca-T-176)
+## 2026-11-11 · S-2026-11-11-zcode-rel (T-177 selesai)
+
+**Task:** T-177 (done). Ditemukan saat uji nyata T-172 di laptop-1.
+**Yang dikerjakan:**
+- **Temuan:** mode rel (▤) hanya mengosongkan isi panel; sidebar tetap 264 px, padahal mockup `Fungu Peta Proyek v2.html` memakai 60 px. Lebar panel diatur `WorkspaceShellLayout` (`--workspace-sidebar-panel-width`), bukan oleh isi sidebar.
+- **Perbaikan tanpa menyentuh berkas upstream:** `peta/peta-rail.css` baru berisi `[data-workspace-shell]:has([data-map-rail]) [data-workspace-sidebar-panel] { width: 60px }` + mematikan drag handle selama rel. `PetaProyek.tsx` diberi `data-map-rail`/`data-testid="project-map-rail"`, seluruh rel bisa diklik untuk membuka peta, dan label tegak `map.railHint` ("Buka peta") di bawah.
+- `project-sidebar/index.tsx`: saat `mapMode === "rail"`, `ProjectSidebarNavigation` dan `WorkspaceSidebarFooter` tidak dirender — label "New task/Automations/Plugin Marketplace" dan footer terpotong di lebar 60 px.
+- `i18n/locales/{en-US,zh-CN}.ts`: +1 entri `map.railHint` (23 `map.*` total).
+- **Verifikasi:** `tsc -b packages/ui` exit 0; `oxlint` 0 warning; `oxfmt --check` bersih; 30 tes model lulus. Uji jendela nyata: panel **60 px** saat rel (sebelumnya 264), nav/footer hilang, klik rel membuka peta lagi → **264 px**, ⤢/Esc tetap jalan. Jendela dev ditutup lagi.
+- **Bootstrap di laptop-1:** kali ini dijalankan di root `Fungu/` (bukan worktree) — `pnpm bootstrap` exit 0 dengan shim `tar.exe`, cache `D:\.pnpm-store` terpakai. `pnpm dev:desktop` berikutnya tidak perlu install ulang.
+**Keputusan baru:** – (mengikuti K-70/K-71).
+**Belum selesai / lanjut dari:** T-173 (port logika kanvas), T-174 (grup bertingkat), T-175 (prosedur sinkron upstream untuk `main` gabungan). Rel belum punya animasi 420 ms seperti mockup — sekarang mengikuti transisi width bawaan shell (200 ms).
+**Catatan untuk sesi berikutnya:** `:has()` dipakai karena panel sidebar milik `WorkspaceShellLayout`; kalau upstream mengganti struktur `[data-workspace-shell]`/`[data-workspace-sidebar-panel]`, aturan di `peta-rail.css` harus ikut disesuaikan. Label `react-scan` yang muncul di mode dev bukan bagian peta.
+
+
 
 **Task:** – (pemeriksaan serah-terima; T-172 dan T-176 `done`).
 **Yang dikerjakan:**

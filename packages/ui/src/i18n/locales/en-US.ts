@@ -8486,6 +8486,7 @@ const enUS: Record<string, string> = {
   "map.restore": "Balik ke sidebar",
   "map.hide": "Sembunyikan peta jadi rel",
   "map.show": "Tampilkan peta",
+  "map.railHint": "Buka peta",
   "map.filter.attention": "Butuh kamu",
   "map.filter.hideDone": "Sembunyikan beres",
   "map.zoomIn": "Perbesar",

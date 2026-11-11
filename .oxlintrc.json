@@ -7,6 +7,15 @@
   },
   "overrides": [
     {
+      // Fungu (T-177): `app/` is the legacy pre-fork app kept read-only for porting
+      // canvas logic; its big files must not fail the upstream push gate while the
+      // folder waits to be removed. Delete this block together with `app/`.
+      "files": ["**/app/**/*.{ts,tsx,js,jsx}"],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    {
       // 本次上游整合保留既有职责完整的实现；这些文件超 800 行只告警，不机械拆分。
       "files": [
         // 插件市场沿用上游存量大文件，只补充目录字段投影；不为行数机械拆分安装流程。
