@@ -15,6 +15,19 @@ Format tiap entri:
 
 ---
 
+## 2026-11-11 · S-2026-11-11-zcode-cek (verifikasi push + sapu dokumen pasca-T-176)
+
+**Task:** – (pemeriksaan serah-terima; T-172 dan T-176 `done`).
+**Yang dikerjakan:**
+- **Cek commit/push:** `origin/main` = `f9fa5450`, `origin/zcode-fork` = `b81de9d1`; worktree fork dan repo main bersih. Isi kode peta di `main` **identik** dengan `zcode-fork` (`git diff main zcode-fork -- packages/ui/src/project-sidebar packages/ui/src/i18n` kosong).
+- **Temuan dari merge agent lain:** `97f0346b` merge `zcode-fork` → `main`; `f9fa5450` menandai T-176 `done`. Tapi (a) tidak ada entri PROGRESS untuk T-176, dan (b) `AGENTS.md`, `README.md`, `CLAUDE.md`, `docs/FORK.md`, banner `docs/TASKS.md` **masih menyatakan "main hanya dokumen, kode di worktree zcode-fork"** — bertentangan dengan keadaan repo.
+- **Disapu:** AGENTS.md (arah, peta folder, tempat menulis kode, alur sesi, arah commit, aturan sinkron), README.md, CLAUDE.md, docs/FORK.md (tabel tiga hal, alur perubahan, kenyataan per mesin, cara menyelaraskan, sumber, aturan sinkron), banner TASKS, dan deskripsi **T-175** (kini: tentukan prosedur sinkron untuk `main` gabungan).
+- **Aturan yang ditegaskan:** kerja kode sekarang di `main` (`apps/`, `packages/`); `zcode-fork` hanya riwayat sampai `b81de9d1`; prosedur sinkron `upstream/main` untuk `main` **belum ditetapkan** → jangan rebase/merge dulu sampai T-175.
+
+**Keputusan baru:** – (T-176 sudah tercatat di papan; aturan sinkron menunggu T-175)
+**Belum selesai / lanjut dari:** T-175 (prosedur sinkron), T-173/T-174 (kanvas lanjutan), penghapusan `app/` legacy (task terpisah yang disebut di baris T-176).
+**Catatan untuk sesi berikutnya:** di mesin lain cukup `git pull --ff-only origin main`; tidak perlu worktree fork. Kalau worktree `zcode-fork` lama masih ada dan punya commit lokal, bandingkan dengan `origin/main` sebelum apa pun — jangan force-push.
+
 ## 2026-11-11 · S-2026-11-11-zcode-peta (T-172 selesai)
 
 **Task:** T-172 (done).

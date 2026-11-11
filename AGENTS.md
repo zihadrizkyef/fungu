@@ -12,35 +12,33 @@ Tampilan utamanya berupa kanvas **node tree** seperti Obsidian Canvas:
 Proyek ini dikerjakan di banyak sesi, oleh berbagai agent, kadang bersamaan.
 Karena itu **dokumen di `docs/` adalah ingatan bersama**, dan tiap agent wajib membaca serta memperbaruinya.
 
-## Arah sekarang (K-68, 2026-11-10)
+## Arah sekarang (K-68 · T-176, 2026-11-11)
 
 Fungu **bukan lagi aplikasi yang ditulis dari nol.** Sejak K-68 Fungu adalah **fork** dari [zai-org/ZCode](https://github.com/zai-org/ZCode) (Apache-2.0). Yang ditulis sendiri hanya **lapisan navigasi kanvas** (peta proyek); harness — tool, MCP, izin, subagent, todo, hook, skill, plugin, provider, automation — dipakai apa adanya dari upstream.
 
-- **`main` hanya berisi dokumen, bukan kode aplikasi.** Kode fork ada di branch `zcode-fork` dengan worktree terpisah (folder beda per mesin, catatannya di FORK.md), remote `upstream` = `zai-org/ZCode`. Ringkasan konsepnya: [docs/FORK.md](docs/FORK.md#konsep-fungu--zcode-yang-diganti-sebagian).
-- **`app/` di repo ini adalah kode lama (legacy).** Perannya sekarang cuma **acuan port** logika kanvas (`pohon`, `tata-letak`, `gestur`, `kamera-simpan`, `animasi`). Jangan menambah fitur baru di sana.
+- **`main` sekarang berisi dokumen Fungu DAN seluruh kode fork** (T-176, merge `zcode-fork` ke `main` pada 2026-11-11). Kode aplikasi ada di `packages/` dan `apps/` di branch `main` — bukan lagi di worktree terpisah. Remote `upstream` = `zai-org/ZCode`. Ringkasan konsepnya: [docs/FORK.md](docs/FORK.md#konsep-fungu--zcode-yang-diganti-sebagian).
+- **`zcode-fork` adalah riwayat, bukan tempat menulis.** Branch itu menyimpan pangkal upstream + patch Fungu sampai merge T-176 (`b81de9d1`). Jangan menambah commit baru di sana kecuali untuk menyelaraskan upstream (dan itu pun prosedurnya menunggu T-175).
+- **`app/` adalah kode lama (legacy).** Perannya cuma **acuan port** logika kanvas (`pohon`, `tata-letak`, `gestur`, `kamera-simpan`, `animasi`). Jangan menambah fitur baru di sana. Rencananya dihapus di task terpisah.
 - Riwayat lama utuh di branch `legacy-fungu`. Jangan digabung ke `main`.
 - **Baca [docs/FORK.md](docs/FORK.md) sebelum menyentuh kode fork.** Di sana ada peta titik potong navigasi, **daftar berkas patch Fungu**, dan aturan sinkron ke upstream.
 
 ## Peta folder
 
 ```
-Fungu/                       ← repo dokumen + kode lama; BUKAN tempat kode aplikasi baru
+Fungu/ (branch main)         ← dokumen Fungu + kode fork ZCode, sejak T-176
 ├── AGENTS.md        ← panduan semua agent (file ini)
 ├── CLAUDE.md        ← impor AGENTS.md + catatan khusus Claude
 ├── README.md        ← pengantar singkat untuk manusia
 │
-├── app/             ← LEGACY: kode Fungu lama (Electron + React). Acuan port kanvas, bukan tempat kerja
-│   ├── src/main/        proses utama Electron: db/, agent/, ipc/, rahasia/, notif/
-│   ├── src/preload/     jembatan aman main ↔ renderer
-│   ├── src/renderer/    UI React: kanvas/, chat/, pengaturan/, tema/
-│   └── tests/
+├── apps/            ← KODE APLIKASI (dari upstream): apps/zcode-cli
+├── packages/        ← KODE APLIKASI (dari upstream): desktop, ui, services, shared, …
+│   └── ui/src/project-sidebar/peta/   ← Peta Proyek milik Fungu (T-172)
 │
+├── app/             ← LEGACY: kode Fungu lama (Electron + React). Acuan port kanvas; akan dihapus
 ├── design/          ← helper: mockup HTML (acuan/ = dipakai, arsip/ = referensi lama)
 ├── docs/            ← helper: visi, arsitektur, keputusan, papan tugas, progres, FORK.md
 ├── scripts/         ← helper: skrip bantu pengembangan (bukan bagian aplikasi)
 └── media/           ← helper: video/gambar demo
-
-zcode-fork/          ← DI LUAR repo ini: worktree fork ZCode, tempat kode aplikasi sekarang ditulis
 ```
 
 **Aturan pemisahan:**
@@ -49,11 +47,9 @@ zcode-fork/          ← DI LUAR repo ini: worktree fork ZCode, tempat kode apli
   - Folder baru di `app/` harus didaftarkan dulu di sana.
   - Jangan menaruh catatan, mockup, atau skrip bantu di `app/`.
   - Sejak K-68 folder ini **legacy**: aturannya tetap berlaku, tapi isinya tidak dikembangkan lagi.
-- **Kode aplikasi sekarang ada di worktree fork** (`D:/Dev/Claude/Projects/zcode-fork`). Aturan strukturnya milik upstream (lihat `architecture-policy.yaml` dan `AGENTS.md` di sana); yang Fungu tambahkan harus tercatat di daftar berkas patch `docs/FORK.md`.
+- **Kode aplikasi ada di `apps/` dan `packages/` di branch `main`.** Aturan strukturnya milik upstream (`architecture-policy.yaml`, `packages/ui/AGENTS.md`); yang Fungu tambahkan harus tercatat di daftar berkas patch `docs/FORK.md`.
 - **Folder helper** (`design/`, `docs/`, `scripts/`, `media/`) lebih longgar, tapi tetap rapi. Tiap folder punya README atau tujuan yang jelas.
-- **Root hanya berisi file panduan** (AGENTS, CLAUDE, README) dan nanti konfigurasi repo (`.gitignore`, `.editorconfig`).
-  - `package.json` dan sejenisnya tinggal di `app/`.
-  - Jangan menambah folder baru di root tanpa persetujuan user.
+- **Root sekarang juga berisi berkas milik upstream** (`package.json`, `pnpm-lock.yaml`, `tsconfig*.json`, `vitest.config.ts`, …) karena repo ini adalah fork penuh. Jangan mengubah nama paket `@zcode/*` atau pindah-pindah berkas upstream tanpa alasan. Jangan menambah folder baru di root tanpa persetujuan user.
 
 ## Wajib dibaca di awal sesi (urut)
 
@@ -82,7 +78,7 @@ zcode-fork/          ← DI LUAR repo ini: worktree fork ZCode, tempat kode apli
 4. **Kerjakan.**
    - Jangan menyentuh file yang sedang jadi bagian task `doing` milik sesi lain. Kolom "Area" di papan menunjukkan file atau folder yang dipakai tiap task.
    - Kalau terpaksa menyentuhnya, tanya user dulu.
-   - **Kode aplikasi ditulis di worktree fork** (`D:/Dev/Claude/Projects/zcode-fork`), bukan di `app/`. Dokumen tetap di repo ini.
+   - **Kode aplikasi ditulis di `packages/` / `apps/` di branch `main`**, bukan di `app/` (legacy) dan bukan di `zcode-fork` (riwayat).
    - Setiap berkas fork yang diubah **wajib** dicatat di tabel "Daftar berkas patch Fungu" di [docs/FORK.md](docs/FORK.md), dalam perubahan yang sama. Tanpa itu, sinkron ke upstream berikutnya jadi mimpi buruk.
 5. **Kalau berhenti di tengah**, misalnya kehabisan konteks atau user pindah topik:
    - Tetap tulis entri PROGRESS.
@@ -92,8 +88,7 @@ zcode-fork/          ← DI LUAR repo ini: worktree fork ZCode, tempat kode apli
    - Tulis entri baru di **paling atas** PROGRESS.md (format ada di file itu).
    - Kalau ada keputusan desain baru, tambahkan ke KEPUTUSAN.md.
    - Kalau ada pekerjaan lanjutan, tambahkan sebagai task baru di TASKS.md.
-   - **Commit lalu push** perubahan task ini (lihat aturan Git di bawah).
-   - Kalau task menyentuh kode fork: commit juga di worktree fork (branch `zcode-fork`), pesan sama-sama menyebut `(T-xxx)`, lalu push `zcode-fork` ke `origin`.
+   - **Commit lalu push** perubahan task ini (kode dan dokumen dalam satu commit di `main`, lihat aturan Git di bawah).
 
 ### Klaim yang basi
 
@@ -135,8 +130,8 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
   - Push hanya ke branch yang sedang dipakai. Jangan `--force`, jangan menulis ulang riwayat, jangan menyentuh branch lain.
   - Kalau push gagal (tidak ada jaringan, konflik), laporkan ke user: commit tetap ada, push diulang sesi berikutnya.
   - Jangan pernah meng-commit isi `.gitignore` (database, `.env`, kunci, hasil build).
-  - **Arah commit:** dokumen & `app/` di branch `main`; kode fork di branch `zcode-fork` (worktree luar). `legacy-fungu` hanya dibaca.
-  - **Sinkron upstream:** `git fetch upstream && git rebase upstream/main` di worktree fork. Jangan merge dan jangan menulis ulang riwayat upstream. Jangan menyentuh `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, atau mengganti nama paket `@zcode/*`.
+  - **Arah commit:** semuanya di branch `main` (dokumen + kode, sejak T-176). `zcode-fork` tidak ditulis lagi; `legacy-fungu` hanya dibaca.
+  - **Sinkron upstream:** prosedur untuk `main` yang sudah berisi kode **belum ditetapkan** (T-175). Sebelum itu, jangan menjalankan rebase/merge `upstream/main` ke `main` tanpa memutuskan dulu, dan jangan menulis ulang riwayat. Jangan menyentuh `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, atau mengganti nama paket `@zcode/*`.
   - **Atribusi:** Fungu adalah karya turunan ZCode (Apache-2.0). Jangan mengaku disponsori Z.ai, dan jangan hapus pemberitahuan lisensinya.
 
 ## Istilah

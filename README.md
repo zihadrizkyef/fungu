@@ -9,8 +9,8 @@ Fungu **dibangun sebagai fork** dari [ZCode](https://github.com/zai-org/ZCode) (
 Harness agent — tool, MCP, izin, subagent, todo, hook, skill, plugin, provider — dipakai dari upstream.
 Yang Fungu tambahkan hanya **lapisan navigasi kanvas**: satu layar untuk melihat dan berpindah antar proyek.
 
-- Kode aplikasi: worktree fork di `D:/Dev/Claude/Projects/zcode-fork` (branch `zcode-fork`).
-- Repo ini: dokumen, mockup, dan kode Fungu lama (`app/`, branch `legacy-fungu`) sebagai acuan port.
+- Kode aplikasi: `apps/` + `packages/` di branch `main` (fork ZCode, sejak T-176). Dulu ada di branch `zcode-fork`; branch itu kini hanya riwayat.
+- Repo ini juga berisi dokumen, mockup, dan kode Fungu lama (`app/`, acuan port; riwayat penuhnya di `legacy-fungu`).
 
 ## Isi repo
 

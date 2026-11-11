@@ -1,6 +1,6 @@
 # Arsitektur Fungu
 
-> **Status sejak 2026-11-10 (K-68):** Fungu adalah **fork ZCode** ([zai-org/ZCode](https://github.com/zai-org/ZCode), Apache-2.0, rilis yang dipakai `v3.17.2`). Kode aplikasi ada di worktree `D:/Dev/Claude/Projects/zcode-fork`, bukan di `app/`.
+> **Status sejak 2026-11-10 (K-68):** Fungu adalah **fork ZCode** ([zai-org/ZCode](https://github.com/zai-org/ZCode), Apache-2.0, rilis yang dipakai `v3.17.2`). Kode aplikasi ada di `apps/` dan `packages/` di branch `main` (sejak T-176), bukan di `app/`.
 > Bagian **pertama** dokumen ini menjelaskan arsitektur yang berlaku sekarang. Bagian **kedua** (mulai "[Arsitektur Fungu lama](#arsitektur-fungu-lama-legacy)") adalah arsip rancangan aplikasi lama di branch `legacy-fungu` — masih berguna sebagai acuan port kanvas, tapi **bukan** arsitektur aplikasi sekarang.
 > Peta titik potong dan aturan sinkron ada di [FORK.md](FORK.md).
 

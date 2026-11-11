@@ -14,20 +14,20 @@ Fungu **bukan** aplikasi yang dijalankan di samping ZCode. Fungu **adalah** ZCod
 
 | Istilah | Yang dimaksud | Di mana |
 | --- | --- | --- |
-| **Repo main** | Dokumen proyek + mockup: `AGENTS.md`, `docs/`, `design/`, `scripts/` | branch `main` di `zihadrizkyef/fungu` — **tidak berisi kode aplikasi** |
-| **Kode fork** | Isi lengkap ZCode, 17 ribu berkas | branch `zcode-fork`, checkout di worktree terpisah |
+| **Repo main** | Dokumen proyek + mockup **dan** kode fork | branch `main` di `zihadrizkyef/fungu` — sejak T-176 berisi `apps/`, `packages/`, dll. |
+| **Kode fork** | Isi lengkap ZCode, 17 ribu berkas | dulu branch `zcode-fork` + worktree terpisah; sejak T-176 sudah di-merge ke `main` |
 | **Fungu lama** | Aplikasi tulis-dari-nol sebelum K-68 (`app/`) | branch `legacy-fungu`, **read-only**, jangan digabung |
 
 Folder `app/` yang masih terlihat di `main` adalah sisa legacy, bukan aplikasi yang dipakai sekarang.
 
-## Alur satu perubahan Fungu
+## Alur satu perubahan Fungu (sejak T-176)
 
-1. Kode ditulis di worktree `zcode-fork` (folder terpisah dari repo ini).
+1. Kode ditulis langsung di repo ini (`apps/`, `packages/`), branch `main`.
 2. Sentuh **hanya** berkas Fungu, dan catat tiap berkas di [Daftar berkas patch Fungu](#daftar-berkas-patch-fungu).
-3. Commit di `zcode-fork` dengan pesan `… (T-xxx)`.
-4. Catat juga di `docs/TASKS.md`, `docs/PROGRESS.md`, dan `docs/KEPUTUSAN.md` bila ada keputusan baru — di branch `main`.
-5. Push keduanya: `git push origin zcode-fork` dan `git push origin main`.
-6. Setelah deviasi Fungu lulus (T-176), isi fork dipindah jadi `main`.
+3. Commit kode + dokumen dalam satu commit di `main`, pesan `… (T-xxx)`.
+4. `git push origin main`.
+5. `zcode-fork` tidak ditulis lagi. Isinya adalah riwayat sampai merge T-176 (`b81de9d1`).
+6. Sinkron upstream untuk `main` yang sudah gabungan **belum ditetapkan** — lihat T-175.
 
 ## Kenyataan per mesin (jangan ditebak)
 
@@ -35,29 +35,29 @@ Satu mesin tidak bisa melihat branch lokal mesin lain **sampai di-push**.
 
 - Kalau sebuah branch diklaim ada tetapi `git ls-remote --heads origin` tidak menunjukkannya, **branch itu belum ada di repo** — apa pun isi laporan dari mesin lain.
 - `docs/` adalah satu-satunya sumber kebenaran bersama. `git pull --ff-only origin main` dulu sebelum memutuskan arah.
-- Folder worktree boleh beda per mesin; yang harus sama adalah commit di `zcode-fork` (pangkal `a9fe401e` = tag `v3.17.2`).
+- **Sejak T-176 cukup satu branch:** `main` berisi kode + dokumen. Tidak perlu worktree terpisah lagi. Kalau mesin lama masih punya worktree `zcode-fork`, itu hanya untuk menyelaraskan riwayat.
+- Commit yang harus disamakan antar mesin adalah `main` (dan opsional `zcode-fork`, yang berakhir di `b81de9d1`).
 
 ### Kondisi mesin yang tercatat
 
 | Mesin | Worktree | Isi | Status |
 | --- | --- | --- | --- |
-| laptop-1 (2026-11-10) | `D:/Dev/Claude/Projects/zcode-fork` | `zcode-fork` = `v3.17.2`, bootstrap selesai, jendela ZCode pernah terbuka | **Belum pernah di-push.** Kode peta belum ditulis. Dokumen tertinggal 10 commit (belum tahu K-70) |
-| laptop-2 (2026-11-11) | `C:/Users/zihad/Documents/Claude/zcode-fork-site` | `zcode-fork` dari tag yang sama, dibuat `git worktree add` di repo `Fungu`. Bootstrap **lulus (exit 0)** | T-172: peta sudah dipasang (model + komponen + i18n + tes), di-commit dan di-push ke `origin/zcode-fork` |
+| laptop-1 (2026-11-10) | `D:/Dev/Claude/Projects/zcode-fork` | `zcode-fork` = `v3.17.2`, bootstrap selesai | Harus pindah ke `main`; pekerjaan lokal yang belum di-push jangan dipaksa masuk — bandingkan dulu |
+| laptop-2 (2026-11-11) | `C:/Users/zihad/Documents/Claude/zcode-fork-site` | `zcode-fork` dari tag yang sama; T-172 + merge T-176 | `main` sudah berisi kode + dokumen (`97f0346b` merge, `f9fa5450` T-176). `zcode-fork` berakhir di `b81de9d1` |
 
 ### Cara menyelaraskan dua mesin
 
 ```bash
-# di mesin yang punya kode fork tapi belum di-push
-cd <worktree zcode-fork>
-git push origin zcode-fork
-
-# di mesin lain
+# mesin baru / mesin lain: cukup clone/pull main
 git fetch origin
-git worktree add <folder-baru> zcode-fork
-git pull --ff-only origin main        # dokumen selalu dari main
+git pull --ff-only origin main        # kode + dokumen ada di sini (sejak T-176)
+
+# kalau masih memakai worktree zcode-fork lama:
+git -C <worktree> fetch origin
+git -C <worktree> log --oneline origin/zcode-fork -1   # harus b81de9d1
 ```
 
-Kalau dua mesin sama-sama menulis kode peta, hentikan salah satunya sampai commit kedua masuk ke `origin/zcode-fork`. Jangan diselesaikan dengan menyalin berkas manual.
+Jangan menyalin berkas manual dan jangan menulis ulang riwayat. Kalau sebuah worktree lama punya commit yang belum di-push, bandingkan dulu dengan `origin/main` sebelum memutuskan apa pun — tanya user.
 
 ## Sumber
 
@@ -67,7 +67,7 @@ Kalau dua mesin sama-sama menulis kode peta, hentikan salah satunya sampai commi
 | Rilis yang di-fork | `v3.17.2` (`a9fe401e`) |
 | Riwayat upstream | di-*squash*, hanya 8 commit ("sync ZCode source …") → rebase murah |
 | Remote | `upstream` (baca) · `origin` = `zihadrizkyef/fungu` (tulis) |
-| Branch kerja | `zcode-fork`, tracking `upstream/main`. Folder worktree beda per mesin — lihat tabel kondisi mesin di atas |
+| Branch kerja | **`main`** (kode + dokumen, sejak T-176). `zcode-fork` = riwayat sampai `b81de9d1` |
 | Riwayat Fungu lama | branch `legacy-fungu` (acuan port kanvas, jangan digabung) |
 | Toolchain | Node **24** · pnpm **10.33.2** (`packageManager`) · `pnpm bootstrap` lalu `pnpm dev:desktop` |
 
@@ -150,7 +150,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 ## Perintah harian (sudah terbukti jalan di mesin ini)
 
 ```bash
-cd <folder worktree zcode-fork di mesin ini>
+cd <repo Fungu di mesin ini>          # sejak T-176 kode ada di main
 SHIM=/c/Users/$USER/AppData/Local/Temp/tarfix        # dibuat sekali, lihat bagian Jebakan
 
 # bootstrap: cukup sekali (butuh ~30-60 menit karena jaringan lambat)
