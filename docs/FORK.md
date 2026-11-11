@@ -142,6 +142,10 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `scripts/engineering-test-files.json` | ditambah (2026-11-11, T-172): `packages/ui/src/project-sidebar/peta/model.test.ts`. **Paket `@zcode/ui` sebelumnya nol tes di daftar ini** — tanpa entri, tes UI tidak pernah jalan lewat `pnpm test:engineering` |
 | `.oxlintrc.json` | ditambah (2026-11-11, T-177): override `max-lines: off` untuk `app/**` (legacy). Sejak `app/` ikut `main` (T-176), empat berkas besarnya menggagalkan `pnpm lint` dan karena itu **memblokir semua push** lewat pre-push hook. Hapus blok ini bersama folder `app/` |
 | `packages/desktop/build/{icon.png,icon_windows.png,icon_installer.png,icon.ico,icon_installer.ico}` + `build/icons/{16…1024}.png` | diganti (2026-11-11, T-178): ikon ZCode diganti ikon Fungu (jamur amber + node tree), dirender 1024 px dari `design/ikon/fungu-ikon.svg` lalu diperkecil Lanczos + ICO multi-ukuran. Dipakai jendela dev Windows (`src/main/index.ts` membaca `build/icon_windows.png`), about/tray, dan build. `icon.icns`/`icon_installer.icns` (macOS) **belum** diganti — Pillow tidak menulis ICNS |
+| `packages/ui/src/assets/fungu-logo.svg` | **baru** (2026-11-11, T-178): logo aplikasi 18×18 (jamur amber di kotak gelap) untuk titlebar & logo mobile. `logo-zai.svg` tidak diubah karena masih dipakai sebagai ikon provider Z.ai (`lib/oauthProviderIcon.tsx`) |
+| `packages/ui/src/App.tsx` | diubah (2026-11-11, T-178): `appLogoUrl` memakai `@/assets/fungu-logo.svg` (baris 53), bukan `logo-zai.svg` |
+| `packages/ui/src/components/mobile-ui/ZCodeAppLogo.tsx` | diubah (2026-11-11, T-178): impor logo Fungu; komentar Cina disesuaikan (Z 字形 → 蘑菇) |
+| `packages/ui/src/root/RootStartupLoading.tsx` | diubah (2026-11-11, T-178): isi `ZCodeStartupLogo` diganti path jamur Fungu (badge startup, onboarding, titlebar) |
 
 ## Aturan sinkron
 

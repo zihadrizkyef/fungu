@@ -22,7 +22,9 @@ Format tiap entri:
 - Ikon fork diganti dari huruf **Z** (ZCode) menjadi **jamur amber + node tree** milik Fungu. Sumbernya SVG yang sudah ada: `design/ikon/fungu-ikon.svg` (1024×1024, 3 warna).
 - Render: headless Chrome (`--headless=new --default-background-color=00000000`) → PNG 1024 transparan; sisanya Pillow (Lanczos) ke 16/24/32/48/64/128/256/512/1024 di `packages/desktop/build/icons/`, plus `icon.png`, `icon_windows.png`, `icon_installer.png`, dan ICO multi-ukuran `icon.ico` + `icon_installer.ico`.
 - Jendela dev Windows membaca `packages/desktop/build/icon_windows.png` (`src/main/index.ts:333`), jadi ikon taskbar berubah tanpa mengubah kode.
-- `icon.icns`/`icon_installer.icns` (macOS) **dibiarkan** — Pillow tidak menulis ICNS. Dicatat di daftar patch FORK.md (baris baru).
+- Logo **di dalam aplikasi** juga diganti, karena titlebar kiri atas memakai `logo-zai.svg` (huruf Z). Aset baru `packages/ui/src/assets/fungu-logo.svg` (18×18, jamur di kotak gelap); `App.tsx` → `appLogoUrl`, `ZCodeAppLogo.tsx` (logo mobile) memakainya; isi `ZCodeStartupLogo` (`root/RootStartupLoading.tsx`, badge startup/onboarding) diganti path jamur. `logo-zai.svg` dibiarkan karena masih dipakai ikon provider Z.ai (`lib/oauthProviderIcon.tsx`).
+- `icon.icns`/`icon_installer.icns` (macOS) **dibiarkan** — Pillow tidak menulis ICNS. Semua berkas dicatat di daftar patch FORK.md.
+- **Verifikasi:** tangkapan jendela dev (`PrintWindow`, pid 6156) sebelum/sesudah HMR — pojok kiri atas berubah dari Z putih ke jamur amber. Jendela dev tetap jalan untuk uji user.
 **Keputusan baru:** – (branding mengikuti K-68/K-69; bukan keputusan produk baru).
 **Belum selesai / lanjut dari:** ikon macOS belum diganti; `app/build/icon.ico` legacy tidak disentuh.
 **Catatan untuk sesi berikutnya:** `pnpm dev:desktop` dijalankan setelah perubahan ini untuk uji user. Kalau Windows masih menampilkan ikon lama di taskbar, itu cache ikon Explorer — tutup jendela lalu jalankan lagi, bukan masalah build.
