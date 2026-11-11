@@ -141,6 +141,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/i18n/locales/zh-CN.ts` | ditambah (2026-11-11, T-172): 22 entri `map.*` yang sama. **T-177:** +1 entri `map.railHint` (23 total) |
 | `scripts/engineering-test-files.json` | ditambah (2026-11-11, T-172): `packages/ui/src/project-sidebar/peta/model.test.ts`. **Paket `@zcode/ui` sebelumnya nol tes di daftar ini** — tanpa entri, tes UI tidak pernah jalan lewat `pnpm test:engineering` |
 | `.oxlintrc.json` | ditambah (2026-11-11, T-177): override `max-lines: off` untuk `app/**` (legacy). Sejak `app/` ikut `main` (T-176), empat berkas besarnya menggagalkan `pnpm lint` dan karena itu **memblokir semua push** lewat pre-push hook. Hapus blok ini bersama folder `app/` |
+| `packages/desktop/build/{icon.png,icon_windows.png,icon_installer.png,icon.ico,icon_installer.ico}` + `build/icons/{16…1024}.png` | diganti (2026-11-11, T-178): ikon ZCode diganti ikon Fungu (jamur amber + node tree), dirender 1024 px dari `design/ikon/fungu-ikon.svg` lalu diperkecil Lanczos + ICO multi-ukuran. Dipakai jendela dev Windows (`src/main/index.ts` membaca `build/icon_windows.png`), about/tray, dan build. `icon.icns`/`icon_installer.icns` (macOS) **belum** diganti — Pillow tidak menulis ICNS |
 
 ## Aturan sinkron
 

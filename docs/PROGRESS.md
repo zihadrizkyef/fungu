@@ -15,6 +15,18 @@ Format tiap entri:
 
 ---
 
+## 2026-11-11 · S-2026-11-11-zcode-ikon (T-178 selesai)
+
+**Task:** T-178 (done). Diminta user saat mau mencoba Fungu: "rubah dulu iconnya supaya aku bisa bedakan mana fungu mana zcode".
+**Yang dikerjakan:**
+- Ikon fork diganti dari huruf **Z** (ZCode) menjadi **jamur amber + node tree** milik Fungu. Sumbernya SVG yang sudah ada: `design/ikon/fungu-ikon.svg` (1024×1024, 3 warna).
+- Render: headless Chrome (`--headless=new --default-background-color=00000000`) → PNG 1024 transparan; sisanya Pillow (Lanczos) ke 16/24/32/48/64/128/256/512/1024 di `packages/desktop/build/icons/`, plus `icon.png`, `icon_windows.png`, `icon_installer.png`, dan ICO multi-ukuran `icon.ico` + `icon_installer.ico`.
+- Jendela dev Windows membaca `packages/desktop/build/icon_windows.png` (`src/main/index.ts:333`), jadi ikon taskbar berubah tanpa mengubah kode.
+- `icon.icns`/`icon_installer.icns` (macOS) **dibiarkan** — Pillow tidak menulis ICNS. Dicatat di daftar patch FORK.md (baris baru).
+**Keputusan baru:** – (branding mengikuti K-68/K-69; bukan keputusan produk baru).
+**Belum selesai / lanjut dari:** ikon macOS belum diganti; `app/build/icon.ico` legacy tidak disentuh.
+**Catatan untuk sesi berikutnya:** `pnpm dev:desktop` dijalankan setelah perubahan ini untuk uji user. Kalau Windows masih menampilkan ikon lama di taskbar, itu cache ikon Explorer — tutup jendela lalu jalankan lagi, bukan masalah build.
+
 ## 2026-11-11 · S-2026-11-11-zcode-rel (T-177 selesai)
 
 **Task:** T-177 (done). Ditemukan saat uji nyata T-172 di laptop-1.
