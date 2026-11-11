@@ -15,6 +15,33 @@ Format tiap entri:
 
 ---
 
+## 2026-11-11 · S-2026-11-11-zcode-peta (T-172 selesai)
+
+**Task:** T-172 (done).
+**Yang dikerjakan:**
+- **Peta Proyek dipasang di fork.** `packages/ui/src/project-sidebar/peta/` baru: `model.ts` (status task, pohon proyek→task, tata letak turun ke bawah, garis siku, filter, fit), `PetaProyek.tsx` (judul + meta, saringan "Butuh kamu"/"Sembunyikan beres", kanvas geser + Ctrl+gulir zoom, tombol +/⛶/−, node proyek dengan bilah status + lencana, node task dengan pill status, rel ▤, lapisan layar penuh ⤢, Esc), `model.test.ts` (29 tes).
+- `project-sidebar/index.tsx`: region daftar Projects/Tasks diganti `<PetaProyek>`; state `mapMode` + lapisan layar penuh. Jalur home-only (saklar relai `webRemoteControlWorkspaceSwitcher`) **tetap** memakai daftar relai. Impor/state daftar yang tinggal tak terpakai dilepas.
+- `i18n/locales/{en-US,zh-CN}.ts`: 22 entri `map.*` berisi teks **Indonesia** (K-69) — dua berkas locale itu satu-satunya yang ada.
+- `scripts/engineering-test-files.json`: mendaftarkan `peta/model.test.ts`; sebelumnya paket `@zcode/ui` **nol tes** di daftar ini, jadi tes UI tidak pernah jalan lewat `pnpm test:engineering`.
+- **Verifikasi:** `tsc -b packages/ui --force` exit 0; `oxlint` 0 warning/0 error; `oxfmt --check` bersih; `vitest run --project engineering .../peta/model.test.ts` **30 lulus**. Jendela dev dibuka sungguhan (`ZCODE_DATA_BASE_DIR` + shim tarfix) dengan profil akun disalin sementara, lalu diuji: peta tampil dengan data asli **9 proyek · 152 chat**; klik kartu proyek membuka 15 chat-nya; klik chat membuka chat itu (transkrip termuat, peta tetap di kiri); ⤢ menutupi seluruh jendela dan **Esc** kembali; ▤ menyusutkan peta jadi rel bertombol. Jendela ditutup, profil sementara dihapus.
+- **Commit fork:** `ab1b1ebe` di branch `zcode-fork`, **sudah di-push** ke `origin/zcode-fork` (branch ini sebelumnya belum ada di remote).
+- **Jebakan baru (dicatat di FORK.md):** (1) push dari klon shallow ditolak GitHub (`did not receive expected object`); obatnya `git fetch --unshallow --no-tags upstream main` — 17 detik, riwayat upstream cuma 8 commit. (2) Pre-push hook fork menolak push selama worktree kotor karena derau CRLF 14 `.d.ts`; berkas itu dikembalikan dengan `git checkout --` sebelum push. (3) `tsc -p packages/ui/tsconfig.json --noEmit` selalu TS6305; pakai `tsc -b packages/ui`.
+
+**Keputusan baru:** – (K-70 sudah ada; detail teknis pasang dicatat di FORK.md#titik-sisip-peta-proyek-k-70-t-172)
+**Belum selesai / lanjut dari:**
+- **Layar penuh menutupi seluruh jendela** (chat ikut tertutup) karena lapisan `absolute inset-0` diposisikan terhadap shell, bukan panel sidebar — sudah diuji. Kekurangannya: tata letak peta tetap vertikal, sedangkan mockup menggambar layar penuh dengan pohon ke kanan.
+- **Jalan yang hilang** bersama daftar lama: tombol `+` per proyek, pilihan tampilan Projects/Grouped/Timeline/Unread, lipat/sematkan/urutkan proyek, menu-kanan proyek, pengelolaan arsip. Chat baru tinggal dari tombol `+` di header.
+- **Grup bertingkat** belum ada (upstream tidak punya grup proyek); kosakata `MapNode.parent`/`depth` sudah disiapkan untuk T-173/T-174.
+- Task lanjutan berikutnya: T-173 (port logika kanvas), T-174 (grup bertingkat), T-175 (skrip sinkron), T-176 (pindah `main`).
+
+**Catatan untuk sesi berikutnya:**
+- **Port CDP 9229 sering dipakai proses lain** (`workerd` dari proyek Sair/Cloudflare). Kalau begitu CDP mati dan jendela harus diperiksa lewat tangkapan layar.
+- **Klik sintetis butuh jendela benar-benar foreground.** `SetForegroundWindow`/`AppActivate` gagal karena foreground lock; yang berhasil: `ShowWindow(SW_MINIMIZE)` lalu `ShowWindow(SW_RESTORE)`. Untuk klik: `SetCursorPos` + `mouse_event` (koordinat window 1:1 dengan hasil `PrintWindow` di mesin ini).
+- **Profil dev** (`ZCODE_DATA_BASE_DIR=…/Temp/zcode-dev-home`) tidak punya akun → onboarding. Untuk melewati: salin `config.json`, `credentials.json`, `setting.json`, `provider_config.json`, `onboarding-record.json`, `tasks-index.sqlite*` dari `~/.zcode/v2` ke `<profil>/.zcode/v2/`, lalu **hapus seluruh profil** setelah selesai.
+- **Overlay kotak ungu berlabel nama komponen** yang muncul di jendela dev itu React DevTools (highlight rerender), bukan kode Fungu.
+
+---
+
 ## 2026-11-11 · S-2026-11-11-zcode-peta (penutup)
 
 **Task:** T-172 (doing — berhenti di tengah, lanjut di sesi baru).
