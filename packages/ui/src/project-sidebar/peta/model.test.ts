@@ -100,8 +100,14 @@ function mapProject(
 }
 
 describe("taskStatusOf", () => {
-  it("treats a task with no activity as a draft", () => {
-    expect(taskStatusOf(task())).toBe("draft");
+  it("falls back to the persisted outcome when there is no activity row", () => {
+    expect(taskStatusOf(task({ status: "completed" }))).toBe("done");
+    expect(taskStatusOf(task({ status: "error" }))).toBe("failed");
+    expect(taskStatusOf(task({ status: undefined }))).toBe("idle");
+  });
+
+  it("does not trust a stale persisted running status", () => {
+    expect(taskStatusOf(task({ status: "running" }))).toBe("idle");
   });
 
   it("puts a pending question above every other state", () => {

@@ -26,6 +26,8 @@ import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import {
   MAP_BADGED_STATUSES,
+  MAP_PAD,
+  MAP_PILLED_STATUSES,
   MAP_TASK_INDENT,
   applyFilters,
   countStatuses,
@@ -60,10 +62,24 @@ const STATUS_VAR: Record<MapTaskStatus, string> = {
   done: "--map-status-done",
 };
 
+/** Status colors borrowed from the mockup (`design/acuan/Fungu Peta Proyek v2.html`). */
+const MAP_STATUS_VARS = {
+  "--map-status-attention": "#d98a2b",
+  "--map-status-running": "#2f9e6e",
+  "--map-status-done": "#5f87b3",
+  "--map-status-idle": "#9c968c",
+  "--map-status-failed": "#cc5a50",
+  "--map-status-waiting": "#7d7ab8",
+  "--map-status-draft": "#8a8782",
+} as CSSProperties;
+
 const WHEEL_ZOOM_SPEED = 0.0015;
 const BUTTON_ZOOM_STEP = 1.2;
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 1.6;
+
+/** Full screen is a temporary "look around" state; rail keeps the map as a thin strip. */
+export type MapMode = "panel" | "full" | "rail";
 
 interface CanvasView {
   scale: number;
@@ -71,15 +87,18 @@ interface CanvasView {
   y: number;
 }
 
-/** Full screen is a temporary "look around" state; rail keeps the map as a thin strip. */
-type MapMode = "panel" | "full" | "rail";
+/**
+ * Expanded project keys, mirrored to localStorage.
+ *
+ * Stored as the expanded set (not the collapsed one) so a project that appears for the
+ * first time starts collapsed: the map opens as an overview of every project instead of
+ * one endless list of chats.
+ */
+const EXPANDED_STORAGE_KEY = "fungu:project-map:expanded";
 
-/** Collapsed project keys, mirrored to localStorage so the map opens the way it was left. */
-const COLLAPSED_STORAGE_KEY = "fungu:project-map:collapsed";
-
-function readCollapsed(): Set<string> {
+function readExpanded(): Set<string> {
   try {
-    const raw = window.localStorage.getItem(COLLAPSED_STORAGE_KEY);
+    const raw = window.localStorage.getItem(EXPANDED_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed)
       ? new Set(parsed.filter((key) => typeof key === "string"))
@@ -89,12 +108,22 @@ function readCollapsed(): Set<string> {
   }
 }
 
-function persistCollapsed(collapsed: ReadonlySet<string>): void {
+function persistExpanded(expanded: ReadonlySet<string>): void {
   try {
-    window.localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify([...collapsed]));
+    window.localStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify([...expanded]));
   } catch {
     // ignore
   }
+}
+
+/** Projects are collapsed unless the user expanded them. */
+function collapsedKeys(
+  projects: readonly MapProject[],
+  expanded: ReadonlySet<string>,
+): Set<string> {
+  return new Set(
+    projects.filter((project) => !expanded.has(project.key)).map((project) => project.key),
+  );
 }
 
 export const PetaProyek = memo(function PetaProyek({
@@ -118,20 +147,23 @@ export const PetaProyek = memo(function PetaProyek({
 
   const projects = useMemo(() => mapProjectsFromTree(tree, availability), [tree, availability]);
   const [filters, setFilters] = useState<MapFilters>({ attentionOnly: false, hideDone: false });
-  const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed);
-  const [view, setView] = useState<CanvasView>({ scale: 1, x: 8, y: 8 });
+  const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
+  const [view, setView] = useState<CanvasView>({ scale: 1, x: MAP_PAD, y: MAP_PAD });
   const [viewport, setViewport] = useState({ w: 0, h: 0 });
   const canvasRef = useRef<HTMLDivElement>(null);
-
-  const visibleProjects = useMemo(() => applyFilters(projects, filters), [projects, filters]);
-  const layout = useMemo(() => layoutMap(visibleProjects, collapsed), [visibleProjects, collapsed]);
-  const nodeByKey = useMemo(() => new Map(layout.nodes.map((node) => [node.key, node])), [layout]);
 
   // Zoom follows the active workspace's task, so the map opens where the user is.
   const workspaceKey = props.workspaceIdentity?.trim() || props.workspacePath;
   const activeTaskId = useZCodeSessionStore(
     (state) => state.workspaces[workspaceKey]?.activeTaskId ?? null,
   );
+
+  const visibleProjects = useMemo(() => applyFilters(projects, filters), [projects, filters]);
+  const layout = useMemo(
+    () => layoutMap(visibleProjects, collapsedKeys(visibleProjects, expanded)),
+    [visibleProjects, expanded],
+  );
+  const nodeByKey = useMemo(() => new Map(layout.nodes.map((node) => [node.key, node])), [layout]);
 
   const totals = useMemo(() => {
     const tasks = projects.flatMap((project) => project.tasks);
@@ -155,27 +187,22 @@ export const PetaProyek = memo(function PetaProyek({
     setView(fitTransform(layout, viewport));
   }, [layout, viewport]);
 
-  const fittedOnce = useRef(false);
-  // First real measurement: fit the map once instead of showing a corner of it.
-  useEffect(() => {
-    if (fittedOnce.current || !viewport.w || !viewport.h || !layout.nodes.length) return;
-    fittedOnce.current = true;
-    setView(fitTransform(layout, viewport));
-  }, [layout, viewport]);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const viewportRef = useRef(viewport);
+  viewportRef.current = viewport;
 
-  const zoomAt = useCallback(
-    (factor: number, cx: number, cy: number) =>
-      setView((current) => {
-        const nextScale = clamp(current.scale * factor, MIN_ZOOM, MAX_ZOOM);
-        const ratio = nextScale / current.scale;
-        return {
-          scale: nextScale,
-          x: cx - (cx - current.x) * ratio,
-          y: cy - (cy - current.y) * ratio,
-        };
-      }),
-    [],
-  );
+  const zoomAt = useCallback((factor: number, cx: number, cy: number) => {
+    setView((current) => {
+      const nextScale = clamp(current.scale * factor, MIN_ZOOM, MAX_ZOOM);
+      const ratio = nextScale / current.scale;
+      return {
+        scale: nextScale,
+        x: cx - (cx - current.x) * ratio,
+        y: cy - (cy - current.y) * ratio,
+      };
+    });
+  }, []);
 
   // Wheel: plain scroll pans, Ctrl/⌘+scroll zooms around the pointer. Native listener so
   // the browser's page zoom never kicks in.
@@ -202,7 +229,7 @@ export const PetaProyek = memo(function PetaProyek({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, [zoomAt, rail]);
+  }, [rail, zoomAt]);
 
   // Drag to pan (mouse and touch), ignoring gestures that start on a node or a button.
   const drag = useRef<{
@@ -244,6 +271,16 @@ export const PetaProyek = memo(function PetaProyek({
     }
   };
 
+  const toggleProject = useCallback((key: string) => {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      persistExpanded(next);
+      return next;
+    });
+  }, []);
+
   const openTask = useCallback(
     (task: MapTask) => {
       props.onSelectTask(task.workspacePath, task.id, task.workspaceIdentity, undefined, undefined);
@@ -253,16 +290,6 @@ export const PetaProyek = memo(function PetaProyek({
     [mode, onModeChange, props],
   );
 
-  const toggleCollapsed = useCallback((key: string) => {
-    setCollapsed((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      persistCollapsed(next);
-      return next;
-    });
-  }, []);
-
   useEffect(() => {
     if (!full && !rail) return;
     const onKey = (event: KeyboardEvent) => {
@@ -271,6 +298,40 @@ export const PetaProyek = memo(function PetaProyek({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [full, onModeChange, rail]);
+
+  // Reveal the active chat: expand its project first, then scroll it into view. The
+  // layout dependency matters — a collapsed project has no task node to scroll to yet.
+  const pendingReveal = useRef<string | null>(null);
+  useEffect(() => {
+    pendingReveal.current = activeTaskId ?? null;
+  }, [activeTaskId]);
+
+  useEffect(() => {
+    const taskId = pendingReveal.current;
+    if (!taskId || !viewport.h) return;
+    const node = layout.nodes.find((item) => item.task?.id === taskId);
+    if (!node) {
+      const owner = projects.find((project) => project.tasks.some((task) => task.id === taskId));
+      if (owner) {
+        setExpanded((current) => {
+          if (current.has(owner.key)) return current;
+          const next = new Set(current).add(owner.key);
+          persistExpanded(next);
+          return next;
+        });
+      }
+      return;
+    }
+    pendingReveal.current = null;
+    setView((current) => {
+      const top = current.y + node.y * current.scale;
+      const bottom = top + node.h * current.scale;
+      if (top >= 0 && bottom <= viewport.h) return current;
+      const target = viewport.h / 3 - node.y * current.scale;
+      const minY = Math.min(MAP_PAD, viewport.h - layout.height * current.scale - MAP_PAD);
+      return { ...current, y: Math.min(MAP_PAD, Math.max(minY, target)) };
+    });
+  }, [expanded, layout, projects, viewport.h]);
 
   const meta = t("meta", {
     projects: totals.projects,
@@ -353,9 +414,7 @@ export const PetaProyek = memo(function PetaProyek({
             className="shrink-0 text-foreground-subtle hover:text-foreground"
             aria-label={t("hide")}
             data-testid="project-map-hide"
-            onClick={() => {
-              onModeChange("rail");
-            }}
+            onClick={() => onModeChange("rail")}
           >
             <PanelLeft className="size-3.5" />
           </Button>
@@ -431,8 +490,8 @@ export const PetaProyek = memo(function PetaProyek({
                 y={node.y}
                 w={node.w}
                 h={node.h}
-                collapsed={collapsed.has(node.project.key)}
-                onToggle={() => toggleCollapsed(node.key)}
+                expanded={expanded.has(node.key)}
+                onToggle={() => toggleProject(node.key)}
               />
             ) : node.task ? (
               <TaskNode
@@ -487,7 +546,7 @@ export const PetaProyek = memo(function PetaProyek({
             −
           </CanvasButton>
         </div>
-        <div className="pointer-events-none absolute bottom-3 left-3 text-[10.5px] text-foreground-subtlest">
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded bg-background/85 px-1.5 py-0.5 text-[10.5px] text-foreground-subtlest">
           {t("hint")}
         </div>
       </div>
@@ -495,24 +554,13 @@ export const PetaProyek = memo(function PetaProyek({
   );
 });
 
-/** Status colors borrowed from the mockup (`design/acuan/Fungu Peta Proyek v2.html`). */
-const MAP_STATUS_VARS = {
-  "--map-status-attention": "#d98a2b",
-  "--map-status-running": "#2f9e6e",
-  "--map-status-done": "#5f87b3",
-  "--map-status-idle": "#9c968c",
-  "--map-status-failed": "#cc5a50",
-  "--map-status-waiting": "#7d7ab8",
-  "--map-status-draft": "#8a8782",
-} as CSSProperties;
-
 const ProjectNode = memo(function ProjectNode({
   project,
   x,
   y,
   w,
   h,
-  collapsed,
+  expanded,
   onToggle,
 }: {
   project: MapProject;
@@ -520,7 +568,7 @@ const ProjectNode = memo(function ProjectNode({
   y: number;
   w: number;
   h: number;
-  collapsed: boolean;
+  expanded: boolean;
   onToggle(): void;
 }) {
   const counts = project.tasks.reduce<Partial<Record<MapTaskStatus, number>>>((acc, task) => {
@@ -534,21 +582,26 @@ const ProjectNode = memo(function ProjectNode({
       data-map-node="true"
       data-kind="project"
       data-testid="project-map-project"
+      role="button"
+      tabIndex={0}
+      aria-expanded={expanded}
+      aria-label={project.name}
       className={cn(
-        "absolute flex flex-col justify-center gap-1 rounded-lg border-2 border-border bg-surface px-2.5 py-1.5 text-left",
+        "absolute flex cursor-pointer flex-col justify-center gap-1 rounded-lg border-2 border-border bg-surface px-2.5 py-1.5 text-left transition-[border-color] hover:border-border-hover",
         !project.online && "opacity-60",
       )}
       style={{ left: x, top: y, width: w, height: h }}
+      onClick={onToggle}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onToggle();
+      }}
     >
       <div className="flex min-w-0 items-center gap-1.5">
-        <button
-          type="button"
-          aria-label={collapsed ? "expand" : "collapse"}
-          className="flex size-4 shrink-0 items-center justify-center rounded text-foreground-subtle hover:bg-hover hover:text-foreground"
-          onClick={onToggle}
-        >
-          {collapsed ? <ChevronRight className="size-3" /> : <ChevronDown className="size-3" />}
-        </button>
+        <span className="flex size-4 shrink-0 items-center justify-center text-foreground-subtle">
+          {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
+        </span>
         <span className="min-w-0 flex-1 truncate text-ui-sm font-semibold text-foreground">
           {project.name}
         </span>
@@ -577,7 +630,7 @@ const ProjectNode = memo(function ProjectNode({
         ))}
       </div>
       <div className="truncate text-[10.5px] tabular-nums text-foreground-subtlest">
-        {project.online ? `${total}` : `${total} · offline`}
+        {project.online ? `${total} chat` : `${total} chat · offline`}
       </div>
     </div>
   );
@@ -625,14 +678,14 @@ const TaskNode = memo(function TaskNode({
       <span className="min-w-0 flex-1 truncate text-ui-sm text-foreground">{task.title}</span>
       {task.status === "running" ? (
         <LoaderCircle className="size-3 shrink-0 animate-spin" style={{ color }} />
-      ) : (
+      ) : MAP_PILLED_STATUSES.includes(task.status) ? (
         <span
           className="shrink-0 rounded-full px-1.5 text-[10px] font-semibold"
           style={{ color, backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)` }}
         >
           {intl.formatMessage({ id: `map.status.${task.status}` })}
         </span>
-      )}
+      ) : null}
     </button>
   );
 });

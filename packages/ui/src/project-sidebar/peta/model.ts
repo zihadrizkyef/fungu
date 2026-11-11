@@ -26,6 +26,19 @@ export type MapTaskStatus =
 /** Statuses worth drawing a badge or pill for, most urgent first. */
 export const MAP_BADGED_STATUSES: readonly MapTaskStatus[] = ["attention", "failed", "running"];
 
+/**
+ * Statuses that get a text pill on the task row.
+ *
+ * Everything else keeps only its colored dot: with 150+ chats in one sidebar a pill
+ * on every row turns the map into noise, and "done"/"idle" need no action anyway.
+ */
+export const MAP_PILLED_STATUSES: readonly MapTaskStatus[] = [
+  "attention",
+  "failed",
+  "running",
+  "waiting",
+];
+
 /** Rendering order inside a project. Drafts sit right under the actionable states. */
 const STATUS_ORDER: readonly MapTaskStatus[] = [
   "attention",
@@ -96,7 +109,7 @@ export interface MapFilters {
   hideDone: boolean;
 }
 
-export const MAP_PROJECT_ROW = { w: 224, h: 48 } as const;
+export const MAP_PROJECT_ROW = { w: 224, h: 58 } as const;
 export const MAP_TASK_ROW = { w: 208, h: 34 } as const;
 export const MAP_TASK_INDENT = 14;
 export const MAP_TASK_GAP = 3;
@@ -117,8 +130,14 @@ export function taskStatusOf(task: ProjectTask): MapTaskStatus {
   if (getTaskListAttention(task)) return "attention";
 
   const activity = getTaskListRowActivity(task);
-  // Drafts have no activity at all: they exist only in memory until the first input.
-  if (!activity) return "draft";
+  // No live activity row: fall back to the persisted outcome of the last turn.
+  // `status === "running"` is deliberately ignored — tasks-index keeps it after a crash
+  // and upstream forbids trusting it ("残留 status=running 不能置顶历史任务").
+  if (!activity) {
+    if (task.status === "error") return "failed";
+    if (task.status === "completed") return "done";
+    return "idle";
+  }
 
   const phase = activity.phase;
   // Upstream only has a phase after the first input; draft is the pre-turn state.
