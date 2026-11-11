@@ -2,6 +2,8 @@
 
 > **Baca ini sebelum menyentuh kode fork.** Dokumen ini menjawab satu pertanyaan yang sudah pernah bikin bingung beberapa kali: *"kode fork Fungu itu di mana, dan dari mana masuknya?"* Kalau ada yang tidak cocok dengan kenyataan di mesinmu, perbaiki dokumen ini dulu, baru kerjakan task.
 
+> **Bentuk repo sejak T-176 dikunci di [K-71](KEPUTUSAN.md#k-71--bentuk-final-repo-main--kode-fork--dokumen-t-176):** `main` = kode + dokumen, `zcode-fork` = riwayat. Bagian "Alur" dan "Kenyataan per mesin" di bawah sudah mengikuti itu.
+
 ## Konsep: Fungu = ZCode yang diganti sebagian
 
 Fungu **bukan** aplikasi yang dijalankan di samping ZCode. Fungu **adalah** ZCode, dengan beberapa bagian diganti (K-68).

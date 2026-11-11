@@ -24,7 +24,7 @@ Format tiap entri:
 - **Disapu:** AGENTS.md (arah, peta folder, tempat menulis kode, alur sesi, arah commit, aturan sinkron), README.md, CLAUDE.md, docs/FORK.md (tabel tiga hal, alur perubahan, kenyataan per mesin, cara menyelaraskan, sumber, aturan sinkron), banner TASKS, dan deskripsi **T-175** (kini: tentukan prosedur sinkron untuk `main` gabungan).
 - **Aturan yang ditegaskan:** kerja kode sekarang di `main` (`apps/`, `packages/`); `zcode-fork` hanya riwayat sampai `b81de9d1`; prosedur sinkron `upstream/main` untuk `main` **belum ditetapkan** → jangan rebase/merge dulu sampai T-175.
 
-**Keputusan baru:** – (T-176 sudah tercatat di papan; aturan sinkron menunggu T-175)
+**Keputusan baru:** **K-71** — bentuk final repo: `main` = kode fork + dokumen; `zcode-fork` hanya riwayat; aturan "main hanya dokumen" adalah aturan transisi yang tidak berlaku lagi. Aturan sinkron upstream tetap menunggu T-175.
 **Belum selesai / lanjut dari:** T-175 (prosedur sinkron), T-173/T-174 (kanvas lanjutan), penghapusan `app/` legacy (task terpisah yang disebut di baris T-176).
 **Catatan untuk sesi berikutnya:** di mesin lain cukup `git pull --ff-only origin main`; tidak perlu worktree fork. Kalau worktree `zcode-fork` lama masih ada dan punya commit lokal, bandingkan dengan `origin/main` sebelum apa pun — jangan force-push.
 

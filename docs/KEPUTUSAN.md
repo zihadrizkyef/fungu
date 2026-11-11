@@ -686,3 +686,17 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Cara pasang (termurah):** ganti isi komponen `ProjectSidebar` (`packages/ui/src/project-sidebar/index.tsx`) dengan komponen peta, tetap memakai data pohon dan `openWorkspace` yang sudah ada. Jangan menambah view baru, jangan menyentuh 93 berkas pengimpor.
 
 **Alasan:** permintaan user — daftar teks kiri-bawah-kanan membuat pindah konteks jadi pain point; peta yang selalu terlihat membuat "siapa butuh saya" dan "di mana saya" terjawab tanpa navigasi.
+
+## K-71 · Bentuk final repo: `main` = kode fork + dokumen (T-176)
+
+**Berlaku.** · 2026-11-11 · dipilih user setelah agent lain mengeksekusi T-176 (merge `zcode-fork` → `main`).
+
+- **`main` adalah repo gabungan.** Sejak T-176 (`97f0346b` merge, `f9fa5450`, sapu dokumen `40cdece4`) branch `main` berisi dokumen Fungu **dan** seluruh kode fork (`apps/`, `packages/`, `app/` legacy). Tidak ada lagi branch kode terpisah untuk kerja harian.
+- **`zcode-fork` = riwayat.** Isinya pangkal upstream + patch Fungu sampai `b81de9d1`. Tidak ditulis lagi.
+- **`legacy-fungu` = read-only**, tidak digabung.
+- **Aturan "main hanya dokumen" adalah aturan masa transisi** (T-170–T-172), bukan tujuan akhir. Jangan dikutip lagi sebagai aturan yang berlaku.
+- **Sinkron `upstream/main` belum ditetapkan** untuk `main` gabungan (merge history + berkas Fungu). Jangan menjalankan rebase/merge upstream ke `main` sebelum T-175 memutuskan prosedurnya.
+
+**Alasan:** satu branch lebih sederhana untuk kerja berpindah mesin (cukup `git pull --ff-only origin main`, tanpa worktree), dan merge ini sudah menjadi langkah yang direncanakan T-176. Alternatif mengembalikan pemisahan ditolak karena butuh commit revert dan mengulang kerumitan dua repo untuk manfaat yang kecil.
+
+**Batasan:** berkas patch Fungu tetap wajib dicatat di `docs/FORK.md`; larangan menyentuh `LICENSE`/`NOTICE.md`/`THIRD-PARTY-NOTICES.md` dan mengganti nama paket `@zcode/*` tetap berlaku.
