@@ -31,6 +31,7 @@ import {
 } from "./model.js";
 import { dotGridStyle, type Camera } from "./gesture.js";
 import { computeOffset, passesThreshold, roundOffset } from "./drag.js";
+import { selectionAfterClick, singleSelection } from "./selection.js";
 import {
   MIN_CARD_WIDTH,
   isResizeSide,
@@ -208,7 +209,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const [filters, setFilters] = useState<MapFilters>({ attentionOnly: false, hideDone: false });
   const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
   const [layoutStore, setLayoutStore] = useState<LayoutStore>(readLayoutStore);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const selectedKey = singleSelection(selectedKeys);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [panning, setPanning] = useState(false);
 
@@ -288,7 +290,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, [contenteditable]")) return;
       if (event.key === "Escape") {
-        setSelectedKey(null);
+        setSelectedKeys(new Set());
         return;
       }
       if (!selectedKey) return;
@@ -505,19 +507,29 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
+    if (target.closest("[data-resize-side]")) return;
     const node = target.closest<HTMLElement>("[data-map-node]");
-    if (node?.dataset.mapKey) {
-      setSelectedKey(node.dataset.mapKey);
+    const key = node?.dataset.mapKey;
+    if (node && key) {
+      const additive = event.ctrlKey || event.metaKey;
+      setSelectedKeys((current) => selectionAfterClick(current, key, additive));
+      // Legacy parity: a plain click on a chat opens it, while a project click only
+      // selects (double-click folds/unfolds). Ctrl/⌘+click never opens anything.
+      if (!additive && node.dataset.kind === "task") {
+        const task = displayNodeByKey.get(key)?.task;
+        if (task) openTask(task);
+      }
       return;
     }
     if (target === event.currentTarget || target.dataset.mapWorld === "true") {
-      setSelectedKey(null);
+      setSelectedKeys(new Set());
     }
   };
 
   const onDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     if (target.closest("[data-resize-side]")) return;
+    if (event.ctrlKey || event.metaKey) return;
     const node = target.closest<HTMLElement>("[data-map-node]");
     const key = node?.dataset.mapKey;
     if (!node || !key) return; // Double-clicking the background is deferred to T-181/T-184.
@@ -687,7 +699,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           </svg>
           {displayLayout.nodes.map((node) => {
             const box = preview?.key === node.key ? preview.box : node;
-            const selected = selectedKey === node.key;
+            const selected = selectedKeys.has(node.key);
             return node.kind === "root" ? (
               <RootNode
                 key={node.key}

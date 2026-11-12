@@ -114,7 +114,7 @@ Commit yang disebut adalah commit di `legacy-fungu`, bukan commit `main`.
 ## 5. Yang sudah ada di peta fork
 
 - Tata letak horizontal akar → proyek → chat (`layoutMap`), garis siku (`wirePath`), fit (`fitTransform`).
-- **Mesin kanvas (T-173):** gestur roda mouse vs trackpad, Ctrl/pinch zoom di bawah kursor, Shift horizontal, seret latar, `adjustForResize` saat ukuran layar berubah; kamera `{x,y,k,w,h}` per tampilan di `fungu:project-map:view` (migrasi bentuk lama), tween 0,4 dtk + `prefers-reduced-motion`; seret node (ambang 3 px) dan ukuran 8 pegangan yang disimpan di `fungu:project-map:layout`; `⭯ Rapikan posisi`; klik pilih + klik 2× buka/fold + Esc; F2/Del disiapkan untuk T-184.
+- **Mesin kanvas (T-173):** gestur roda mouse vs trackpad, Ctrl/pinch zoom di bawah kursor, Shift horizontal, seret latar, `adjustForResize` saat ukuran layar berubah; kamera `{x,y,k,w,h}` per tampilan di `fungu:project-map:view` (migrasi bentuk lama), tween 0,4 dtk + `prefers-reduced-motion`; seret node (ambang 3 px) dan ukuran 8 pegangan yang disimpan di `fungu:project-map:layout`; `⭯ Rapikan posisi`; klik chat membuka chat, klik proyek memilih, klik 2× proyek lipat/buka, Ctrl/⌘+klik multi-select, Esc lepas pilihan; F2/Del disiapkan untuk T-184.
 - Lipat/buka proyek (default terlipat), tersimpan di `fungu:project-map:expanded`.
 - Saringan "Semua", "Butuh kamu", "Sembunyikan beres"; legenda; meta jumlah proyek/chat.
 - Klik task membuka chat; task aktif diberi cincin amber.

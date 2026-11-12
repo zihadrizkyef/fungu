@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-12 · S-2026-11-12-zcode-peta-fungu (T-173 koreksi klik)
+
+**Task:** T-173 (tetap `done`; koreksi paritas klik legacy).
+**Yang dikerjakan:**
+- Klik tunggal kartu **chat** sekarang langsung membuka chat (pindah tampilan, seperti legacy `Kanvas.tsx`/`KartuNode.tsx`), bukan menunggu klik 2×.
+- Klik tunggal kartu **proyek** hanya memilih; klik 2× proyek lipat/buka. Ctrl/⌘+klik menambah/mengurangi pilihan (multi-select untuk T-184) tanpa membuka chat; klik pada pegangan resize tidak memilih/membuka.
+- Seleksi kini berupa himpunan (`selectedKeys`); F2/Del hanya aktif saat tepat satu kartu terpilih. Modul murni baru `selection.ts` (+5 tes) untuk aturan pilih.
+- i18n `map.hint` diperbarui: "Klik chat untuk buka · klik 2× proyek untuk lipat/buka · seret untuk geser · Ctrl+gulir untuk zoom" (en-US + zh-CN).
+- `scripts/engineering-test-files.json`: `selection.test.ts` didaftarkan.
+**Keputusan baru:** – (mengikuti K-74).
+**Verifikasi:**
+- Tes: **115 lulus** (8 berkas); `tsc -b packages/ui --force` exit 0; `oxlint` 0 warning/error; `oxfmt --check` bersih; `architecture:check --changed` 0 violation.
+- **Jendela nyata** (profil sementara + provider dummy): **10/10 cek lulus** — hint benar, proyek klik tunggal = pilih (tidak lipat), klik 2× = buka, Ctrl+klik 2 chat = 2 terpilih tanpa membuka, Esc membersihkan, klik tunggal chat membuka chat (peta unmount), kembali ke peta OK. Tidak ada error/exception konsol. Profil sementara & kunci uji dibersihkan.
+**Belum selesai / lanjut dari:** sama seperti entri T-173 di bawah (reset posisi per node menunggu T-184; kamera per tampilan menunggu T-185).
+**Catatan untuk sesi berikutnya:** perilaku klik sekarang **sama dengan legacy**: chat sekali klik, proyek klik 2× untuk lipat/buka, Ctrl+klik untuk multi-select.
+
 ## 2026-11-12 · S-2026-11-12-zcode-peta-fungu (T-173 mesin kanvas)
 
 **Task:** T-173 (done).
