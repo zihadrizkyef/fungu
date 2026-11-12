@@ -15,6 +15,25 @@ Format tiap entri:
 
 ---
 
+## 2026-11-12 · S-2026-11-12-zcode-peta-fungu
+
+**Task:** T-182 (doing — mockup selesai, menunggu persetujuan user)
+**Yang dikerjakan:**
+- `design/acuan/Fungu Peta Fungu.html` (baru): mockup mandiri tanpa aset jaringan, terang/gelap mengikuti `prefers-color-scheme` lewat `data-theme` dari `matchMedia` (K-45, tanpa tombol tema). Lima keadaan lewat tab: **Peta** (akar, proyek normal/terlipat/offline, chat semua status, `✓ N`, `+N chat lainnya`, pratinjau mini, chip folder/token, badge draf, aksen butuh kamu, cincin chat aktif, bilah atas satu baris), **Menu kartu** (⋯/klik kanan + aksi hover), **Pilih & hapus** (3 chat terpilih, kotak pilihan, bilah aksi, dialog hapus dengan centang konfirmasi), **Ramai** (10 proyek · 101 chat, 52 beres disembunyikan, 2 proyek offline), dan **Komponen** (papan spesimen semua kartu/status/chip/menu/dialog + token).
+- Interaksi dasar ikut hidup: lipat/buka proyek dianimasikan 0,4 dtk, geser latar dan Ctrl+gulir zoom tanpa transisi (K-09), menu, Ctrl+klik multi-select, Esc, dialog, dan toast. Tidak ada galat JS.
+- Token Fungu ditulis sebagai **opsi (b)**: modul managed baru `packages/ui/src/fungu-theme/` (`fungu-theme.css` + `index.ts` + `module.ts` + `contract.ts` + `contract.example.ts` + `CONTRACT.md`), didaftarkan lewat `pnpm run architecture:adopt fungu-theme --root packages/ui/src/fungu-theme --layer ui` ke `architecture-policy.yaml`. **Alasan:** K-73/PETA menyebut token ini akan dipromosikan T-180 ke seluruh aplikasi, jadi menaruhnya di modul sendiri sejak awal menghindari pindah berkas dan menandai kepemilikan; opsi (a) hanya menunda pekerjaan yang sudah pasti.
+- `design/README.md`: baris mockup baru berstatus "menunggu persetujuan user". `docs/FORK.md`: tiga baris daftar patch (CSS token, berkas modul, `architecture-policy.yaml`). `docs/TASKS.md`: T-182 tetap `doing`, catatan "Mockup selesai, menunggu persetujuan user".
+- **Tidak ada komponen peta yang diubah** (`WorkspaceMap.tsx`, `WorkspaceNodes.tsx`, `model.ts` tidak disentuh). Penyambungan token ke komponen tetap T-173/T-183.
+
+**Keputusan baru:** – (K-73 sudah ada; pilihan opsi token dicatat di sini, bukan keputusan produk baru)
+**Belum selesai / lanjut dari:** persetujuan user atas `design/acuan/Fungu Peta Fungu.html`. Setelah disetujui: T-173 mengimpor `@/fungu-theme` dan memakai `var(--fungu-*)`; T-183 memakai kartu/status dari mockup; T-180 memetakan token ke seluruh aplikasi. T-182 **jangan** ditandai `done` sebelum user menyetujui.
+**Catatan untuk sesi berikutnya:**
+- Mockup memakai `:root[data-theme="light|dark"]`; berkas token memakai `:root` (terang) + `:root.dark` (gelap) karena `useTheme.ts` menandai `.dark` dari System/Light/Dark dan OS. Kalau nilai diubah, ubah **mockup dan CSS token dalam perubahan yang sama** supaya artefak persetujuan tidak melenceng.
+- `packages/ui/src/fungu-theme/index.ts` mengimpor CSS token; impor entrypoint itu sekali di renderer peta (T-173). Jangan menyalin hex ke komponen.
+- Verifikasi: `tsc -b packages/ui --force` exit 0; `oxlint` 4 berkas TS baru 0 warning/0 error; `architecture:check --changed` OK (0 violation); headless Chrome 1500×1000 terang + gelap untuk kelima keadaan, tanpa exception/console error. Tangkapan layar ada di `%TEMP%\fungu-mock-check\` (bukan bagian repo).
+
+---
+
 ## 2026-11-12 · S-2026-11-12-zcode-peta-paritas (perencanaan)
 
 **Task:** – (perencanaan; belum ada task yang dikerjakan). T-173, T-174, T-180, T-181 diperbarui; T-182–T-186 ditambahkan.
