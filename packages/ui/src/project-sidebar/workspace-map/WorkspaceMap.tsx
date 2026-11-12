@@ -58,6 +58,7 @@ import { CanvasButton, MoreNode, ProjectNode, RootNode, TaskNode } from "./Works
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
 import { useTaskDrafts } from "./useTaskDrafts.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
+import "./map-theme.css";
 
 /**
  * Peta Proyek (K-72, T-179) with the legacy canvas engine ported in (T-173, K-74).
@@ -591,7 +592,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col bg-background"
+      className="fungu-map flex h-full min-h-0 flex-col"
       data-testid="project-map"
       aria-label={t("title")}
     >
@@ -606,8 +607,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       <div
         ref={canvasRef}
         className={cn(
-          "group relative min-h-0 flex-1 touch-none overflow-hidden",
-          panning || preview ? "cursor-grabbing" : "cursor-grab",
+          "fungu-canvas group relative min-h-0 flex-1 touch-none overflow-hidden",
+          (panning || preview) && "fungu-panning",
         )}
         data-testid="project-map-canvas"
         data-dragging={preview ? "true" : undefined}
@@ -643,10 +644,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 <path
                   key={`${edge.from}>${edge.to}`}
                   d={wirePath(from, to)}
-                  fill="none"
-                  className="stroke-border-hover transition-[d] duration-[400ms] ease-[cubic-bezier(0.65,0,0.35,1)] group-data-[dragging=true]:transition-none motion-reduce:transition-none"
-                  strokeWidth={1.25}
-                  opacity={0.7}
+                  className="fungu-edge"
                 />
               );
             })}
@@ -718,29 +716,26 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
         {!layout.nodes.length && !loading ? (
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
-            <p className="text-ui-sm text-foreground-subtle">
+            <p className="fungu-empty">
               {error ? error : filters.attentionOnly ? t("empty.attention") : t("empty")}
             </p>
           </div>
         ) : null}
         {loading && !layout.nodes.length ? (
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <LoaderCircle className="size-4 animate-spin text-foreground-subtle" />
+            <LoaderCircle className="fungu-faint size-4 animate-spin" />
           </div>
         ) : null}
         {error && layout.nodes.length ? (
           <p
             role="alert"
-            className="absolute inset-x-3 bottom-10 rounded-md bg-surface px-2 py-1 text-ui-xs text-destructive"
+            className="fungu-map-error absolute inset-x-3 bottom-10 px-2 py-1 text-ui-xs"
           >
             {error}
           </p>
         ) : null}
 
-        <div
-          className="absolute bottom-3.5 right-3.5 flex flex-col gap-px rounded-lg border border-border bg-card p-0.5 shadow-sm"
-          data-no-drag="true"
-        >
+        <div className="fungu-controls" data-no-drag="true">
           <CanvasButton label={t("zoomIn")} onClick={() => zoomBy(BUTTON_ZOOM_STEP)}>
             +
           </CanvasButton>
@@ -754,9 +749,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             ⭯
           </CanvasButton>
         </div>
-        <div className="pointer-events-none absolute bottom-3.5 left-3.5 rounded bg-background/82 px-1.5 py-0.5 text-[10.5px] text-foreground-subtlest">
-          {t("hint")}
-        </div>
+        <div className="fungu-hint">{t("hint")}</div>
       </div>
     </div>
   );

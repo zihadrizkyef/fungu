@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Pencil, Star } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
@@ -17,52 +17,36 @@ import { previewLayout } from "./preview.js";
 import { RESIZE_SIDES, type ResizeSide } from "./resize.js";
 
 /**
- * Cards drawn on the project map (K-72, T-179; canvas engine T-173; cards T-183): the
- * root, one card per project, one card per chat, the `+N chat lainnya` card, plus the
- * toolbar chips and canvas controls. Kept in a separate file from the canvas itself so
- * each file stays small.
+ * Cards drawn on the project map (K-72, T-179; canvas engine T-173; cards T-183;
+ * legacy skin T-187): the root, one card per project, one card per chat, the
+ * `+N chat lainnya` card, plus the toolbar chips and canvas controls.
  *
- * Interaction lives on the canvas (event delegation, like the legacy `Kanvas.tsx`):
- * a card only carries `data-map-node` / `data-map-key`, the invisible resize handles
- * carry `data-resize-side`, and the canvas decides between select, drag and resize.
+ * The skin follows the legacy Fungu canvas (K-74): a 2 px status-colored border,
+ * a 10% tint of that color over the node surface, solid status pills and count
+ * badges, and the dashed `+N` card. All visual rules live in `map-theme.css`;
+ * this file only carries the markup and the Fungu palette variables.
+ *
+ * Interaction lives on the canvas (event delegation, like the legacy
+ * `Kanvas.tsx`): a card only carries `data-map-node` / `data-map-key`, the
+ * invisible resize handles carry `data-resize-side`, and the canvas decides
+ * between select, drag and resize. The map theme follows the app `.dark` class.
  */
 
 /**
- * Status colors, all upstream semantic tokens. `trajectory-tool-call` is the only
- * amber in the palette and already flips to #f59e0b in dark mode, which is exactly
- * the accent the mockup uses for "needs me", the open chat and a selected card.
+ * Status colors, from the Fungu palette (same values in light and dark, like the
+ * legacy `WARNA_STATUS`). `--fungu-ask` is the amber for "butuh kamu".
  */
-export const AMBER = "--color-trajectory-tool-call";
+export const AMBER = "--fungu-ask";
 
 export const STATUS_COLOR: Record<MapTaskStatus, string> = {
   attention: `var(${AMBER})`,
-  failed: "var(--color-destructive)",
-  running: "var(--color-success)",
-  waiting: "var(--color-idle-task)",
-  draft: "var(--color-foreground-subtlest)",
-  idle: "var(--color-foreground-subtlest)",
-  done: "var(--color-foreground-subtlest)",
+  failed: "var(--fungu-err)",
+  running: "var(--fungu-run)",
+  waiting: "var(--fungu-idle)",
+  draft: "var(--fungu-idle)",
+  idle: "var(--fungu-idle)",
+  done: "var(--fungu-done)",
 };
-
-/**
- * Layout changes animate over 0.4 s (K-09); dragging and resizing disable the
- * transition through `group-data-[dragging=true]` on the canvas so the card follows
- * the pointer immediately.
- */
-const CARD_TRANSITION =
-  "transition-[left,top,width,height,border-color,box-shadow] duration-[400ms] ease-[cubic-bezier(0.65,0,0.35,1)] group-data-[dragging=true]:transition-none motion-reduce:transition-none";
-
-function selectionShadow(selected: boolean): string | undefined {
-  return selected
-    ? `0 0 0 3px color-mix(in srgb, var(${AMBER}) 22%, transparent), 0 1px 2px rgb(0 0 0 / 0.04)`
-    : undefined;
-}
-
-function attentionShadow(attention: boolean): string | undefined {
-  return attention
-    ? `0 0 0 3px color-mix(in srgb, var(${AMBER}) 13%, transparent), 0 1px 2px rgb(0 0 0 / 0.04)`
-    : undefined;
-}
 
 const HANDLE_BASE = "absolute z-[2]";
 
@@ -115,17 +99,16 @@ export const RootNode = memo(function RootNode({
       data-kind="root"
       data-selected={selected ? "true" : undefined}
       data-testid="project-map-root"
-      className={cn(
-        "absolute flex select-none flex-col justify-center gap-0.5 rounded-[10px] border-[1.5px] border-border bg-card px-3 py-2 shadow-sm",
-        CARD_TRANSITION,
-      )}
-      style={{ left: x, top: y, width: w, height: h, boxShadow: selectionShadow(selected) }}
+      className="fungu-card fungu-card-root select-none"
+      style={{ left: x, top: y, width: w, height: h }}
     >
-      <div className="flex items-center gap-1.5">
+      <div className="fungu-card-title">
         <ZCodeStartupLogoBadge size="titlebar" animated={false} />
-        <b className="text-ui-base font-semibold text-foreground">{title}</b>
+        <b className="fungu-card-name" title={title}>
+          {title}
+        </b>
       </div>
-      <div className="truncate text-[10.5px] tabular-nums text-foreground-subtlest">{summary}</div>
+      <div className="fungu-card-root-summary">{summary}</div>
       <ResizeHandles />
     </div>
   );
@@ -181,25 +164,24 @@ export const ProjectNode = memo(function ProjectNode({
       aria-expanded={expanded}
       aria-label={name}
       className={cn(
-        "absolute flex cursor-pointer select-none flex-col gap-1 rounded-[9px] border border-border bg-card px-2.5 py-1.5 text-left shadow-sm hover:border-border-hover",
-        expanded ? "justify-center" : "justify-start",
-        CARD_TRANSITION,
-        !project.online && "opacity-60",
+        "fungu-card fungu-card-project select-none",
+        !expanded && "fungu-card-collapsed",
+        !project.online && "fungu-card-offline",
       )}
-      style={{ left: x, top: y, width: w, height: h, boxShadow: selectionShadow(selected) }}
+      style={{ left: x, top: y, width: w, height: h }}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         onToggle();
       }}
     >
-      <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+      <div className="fungu-card-title">
         <button
           type="button"
           data-no-drag="true"
           aria-label={toggleLabel}
           aria-expanded={expanded}
-          className="flex size-3 shrink-0 cursor-pointer items-center justify-center text-foreground-subtlest hover:text-foreground"
+          className="fungu-toggle"
           onClick={(event) => {
             event.stopPropagation();
             onToggle();
@@ -207,9 +189,7 @@ export const ProjectNode = memo(function ProjectNode({
         >
           {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
         </button>
-        <span className="min-w-0 flex-1 truncate text-ui-sm font-semibold text-foreground">
-          {name}
-        </span>
+        <span className="fungu-card-name">{name}</span>
         {doneChip ? (
           <button
             type="button"
@@ -223,38 +203,29 @@ export const ProjectNode = memo(function ProjectNode({
               event.stopPropagation();
               onToggleDone();
             }}
-            className="shrink-0 rounded-full border px-1.5 text-[10px] font-semibold tabular-nums"
-            style={{
-              color: "var(--color-success)",
-              borderColor: "color-mix(in srgb, var(--color-success) 45%, transparent)",
-              background: "color-mix(in srgb, var(--color-success) 12%, transparent)",
-            }}
+            className="fungu-done-chip"
           >
             ✓ {project.doneCount}
           </button>
         ) : null}
-        <span className="flex shrink-0 items-center gap-1.5">
+        <span className="fungu-counts">
           {MAP_BADGED_STATUSES.filter((status) => counts[status]).map((status) => (
             <span
               key={status}
-              className="inline-flex items-center gap-0.5 text-[10px] font-semibold tabular-nums"
-              style={{ color: STATUS_COLOR[status] }}
+              className="fungu-count"
+              style={{ background: STATUS_COLOR[status] }}
+              title={intl.formatMessage({ id: `map.status.${status}` })}
             >
-              <span
-                className="size-[5px] rounded-full"
-                style={{ backgroundColor: STATUS_COLOR[status] }}
-                aria-hidden="true"
-              />
               {counts[status]}
             </span>
           ))}
         </span>
       </div>
-      <div className="flex shrink-0 gap-0.5" style={{ height: 2 }}>
+      <div className="fungu-card-bar">
         {bars.map((status) => (
           <span
             key={status}
-            className="h-full rounded-full opacity-90"
+            className="fungu-card-bar-part"
             style={{
               width: `${((counts[status] ?? 0) / total) * 100}%`,
               backgroundColor: STATUS_COLOR[status],
@@ -262,19 +233,17 @@ export const ProjectNode = memo(function ProjectNode({
           />
         ))}
       </div>
-      <div className="flex shrink-0 items-center gap-1 truncate text-[10px] tabular-nums text-foreground-subtlest">
-        <span>{intl.formatMessage({ id: "map.chats" }, { count: project.totalChats })}</span>
+      <div className="fungu-card-sub">
+        <span className="shrink-0">
+          {intl.formatMessage({ id: "map.chats" }, { count: project.totalChats })}
+        </span>
         {folder ? (
           <span className="min-w-0 truncate" title={project.primaryPath}>
             · {folder}
           </span>
         ) : null}
         {project.rootMissing ? (
-          <span
-            className="shrink-0 font-semibold"
-            style={{ color: "var(--color-destructive)" }}
-            title={project.primaryPath}
-          >
+          <span className="fungu-danger min-w-0 shrink-0 truncate" title={project.primaryPath}>
             · {intl.formatMessage({ id: "map.folderMissing" })}
           </span>
         ) : !project.online ? (
@@ -283,7 +252,7 @@ export const ProjectNode = memo(function ProjectNode({
       </div>
       {preview && preview.bars.length ? (
         <>
-          <div className="grid min-h-0 flex-1 place-items-center overflow-hidden rounded-md border border-border bg-background">
+          <div className="fungu-embed">
             <svg
               width={preview.width}
               height={preview.height}
@@ -305,7 +274,7 @@ export const ProjectNode = memo(function ProjectNode({
               ))}
             </svg>
           </div>
-          <div className="shrink-0 text-[10px] text-foreground-subtlest">
+          <div className="fungu-embed-cap">
             {intl.formatMessage({ id: "map.previewCaption" }, { count: project.totalChats })}
           </div>
         </>
@@ -348,13 +317,6 @@ export const TaskNode = memo(function TaskNode({
   const folder = folderChipOf(task, project);
   const pill = MAP_PILLED_STATUSES.includes(task.status);
   const time = task.lastActivityAt > 0 ? formatTaskRelativeTime(task.lastActivityAt, intl) : "";
-  const shadow = selected
-    ? selectionShadow(selected)
-    : attention
-      ? attentionShadow(true)
-      : active
-        ? attentionShadow(true)
-        : undefined;
   return (
     <button
       type="button"
@@ -366,40 +328,30 @@ export const TaskNode = memo(function TaskNode({
       aria-current={active ? "true" : undefined}
       title={task.title}
       className={cn(
-        "absolute flex select-none flex-col justify-center gap-0.5 rounded-[8px] border bg-card px-2.5 py-1.5 text-left shadow-sm",
-        attention || active
-          ? "border-[color:var(--color-trajectory-tool-call)]"
-          : "border-border hover:border-border-hover",
-        CARD_TRANSITION,
+        "fungu-card fungu-card-task select-none",
+        attention && "fungu-attention",
+        active && "fungu-open",
       )}
-      style={{
-        left: x,
-        top: y,
-        width: w,
-        height: h,
-        boxShadow: shadow,
-        ...(attention
-          ? {
-              background:
-                "color-mix(in srgb, var(--color-trajectory-tool-call) 7%, var(--color-card))",
-            }
-          : {}),
-      }}
+      style={
+        {
+          left: x,
+          top: y,
+          width: w,
+          height: h,
+          "--c": color,
+        } as CSSProperties
+      }
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         onOpen(task);
       }}
     >
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className="size-1.5 shrink-0 rounded-full"
-          style={{ backgroundColor: color }}
-          aria-hidden="true"
-        />
-        <span className="min-w-0 flex-1 truncate text-ui-sm text-foreground">{task.title}</span>
+      <span className="fungu-card-title">
+        <span className="fungu-status-dot" style={{ backgroundColor: color }} aria-hidden="true" />
+        <span className="fungu-card-name">{task.title}</span>
         {task.goalTokens !== undefined ? (
-          <span className="shrink-0 rounded-full bg-tag/50 px-1.5 text-[9.5px] tabular-nums text-foreground-subtle">
+          <span className="fungu-mini shrink-0 tabular-nums">
             {intl.formatMessage(
               { id: "map.tokens" },
               { tokens: formatTokenCount(task.goalTokens) },
@@ -408,32 +360,20 @@ export const TaskNode = memo(function TaskNode({
         ) : null}
         {task.pinned ? (
           <Star
-            className="size-2.5 shrink-0 fill-current"
-            style={{ color: `var(${AMBER})` }}
+            className="fungu-star size-2.5 shrink-0 fill-current"
             aria-label={intl.formatMessage({ id: "map.pinned" })}
           />
         ) : null}
         {pill ? (
-          <span
-            className="shrink-0 rounded-full px-1.5 text-[10px] font-semibold"
-            style={{
-              color,
-              backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`,
-            }}
-          >
+          <span className="fungu-pill">
             {intl.formatMessage({ id: `map.status.${task.status}` })}
           </span>
         ) : active ? (
-          <span
-            className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.02em]"
-            style={{ color: `var(${AMBER})` }}
-          >
-            {intl.formatMessage({ id: "map.openTag" })}
-          </span>
+          <span className="fungu-open-tag">{intl.formatMessage({ id: "map.openTag" })}</span>
         ) : null}
       </span>
       {draftAt !== null ? (
-        <span className="flex min-w-0 items-center gap-1 text-[10px] text-foreground-subtlest">
+        <span className="fungu-draft">
           <Pencil className="size-2.5 shrink-0" aria-hidden="true" />
           <span className="truncate">
             {intl.formatMessage(
@@ -443,24 +383,14 @@ export const TaskNode = memo(function TaskNode({
           </span>
         </span>
       ) : detail.kind !== "none" ? (
-        <span
-          className={cn(
-            "truncate text-[10px]",
-            detail.kind === "error"
-              ? "text-[color:var(--color-destructive)]"
-              : "text-foreground-subtle",
-          )}
-        >
+        <span className={cn("fungu-card-detail", detail.kind === "error" && "fungu-danger")}>
           {detail.text}
         </span>
       ) : (
-        <span className="flex min-w-0 items-center gap-1 text-[10px] tabular-nums text-foreground-subtlest">
+        <span className="fungu-card-meta">
           {time ? <span className="shrink-0">{time}</span> : null}
           {folder ? (
-            <span
-              className="min-w-0 truncate rounded-full bg-tag/50 px-1.5"
-              title={task.workspacePath}
-            >
+            <span className="fungu-mini min-w-0 truncate" title={task.workspacePath}>
               {folder}
             </span>
           ) : null}
@@ -496,13 +426,10 @@ export const MoreNode = memo(function MoreNode({
       data-testid="project-map-more"
       role="note"
       title={intl.formatMessage({ id: "map.moreHint" })}
-      className={cn(
-        "absolute flex select-none items-center gap-1.5 rounded-[8px] border border-dashed border-border bg-card/60 px-2.5 text-ui-sm text-foreground-subtle",
-        CARD_TRANSITION,
-      )}
+      className="fungu-card fungu-card-more select-none"
       style={{ left: x, top: y, width: w, height: h }}
     >
-      <span className="shrink-0 text-foreground-subtlest">＋</span>
+      <span className="shrink-0">＋</span>
       <span className="min-w-0 truncate">
         {intl.formatMessage({ id: "map.moreChats" }, { count })}
       </span>
@@ -524,37 +451,21 @@ export function FilterChip({
   onClick(): void;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "flex h-[25px] shrink-0 items-center gap-1.5 rounded-md px-2 text-ui-xs transition-colors",
-        active
-          ? "bg-selected font-semibold text-foreground"
-          : "text-foreground-subtle hover:bg-hover hover:text-foreground",
-      )}
-    >
+    <button type="button" aria-pressed={active} onClick={onClick} className="fungu-chip">
       {dotColor ? (
-        <span
-          className="size-1.5 rounded-full"
-          style={{ backgroundColor: dotColor }}
-          aria-hidden="true"
-        />
+        <span className="fungu-chip-dot" style={{ backgroundColor: dotColor }} aria-hidden="true" />
       ) : null}
       {label}
-      {count ? (
-        <span className="font-medium tabular-nums text-foreground-subtlest">{count}</span>
-      ) : null}
+      {count ? <span className="fungu-chip-count">{count}</span> : null}
     </button>
   );
 }
 
 export function LegendItem({ status, label }: { status: MapTaskStatus; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+    <span className="fungu-legend-item">
       <span
-        className="size-[5px] rounded-full"
+        className="fungu-legend-dot"
         style={{ backgroundColor: STATUS_COLOR[status] }}
         aria-hidden="true"
       />
@@ -580,7 +491,7 @@ export function CanvasButton({
         type="button"
         aria-label={label}
         disabled={disabled}
-        className="flex size-[26px] items-center justify-center rounded-md text-[14px] text-foreground-subtle hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+        className="fungu-control"
         onClick={onClick}
       >
         {children}

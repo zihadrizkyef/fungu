@@ -104,7 +104,9 @@ export function applyWheel(camera: Camera, event: WheelInput): Camera {
 /**
  * Background dot grid that moves and scales with the camera (port of `gayaTitik`
  * from the legacy `Kanvas.tsx`). Spacing doubles while zoomed out so the dots never
- * get closer than 16 px, and the dots themselves shrink a little.
+ * get closer than 16 px, and the dots themselves shrink a little. The color is the
+ * Fungu dot token defined by `map-theme.css` (T-187), so the grid follows the warm
+ * light/dark palette instead of the upstream border token.
  */
 export function dotGridStyle(camera: Camera): {
   backgroundImage: string;
@@ -115,7 +117,7 @@ export function dotGridStyle(camera: Camera): {
   while (spacing < 16) spacing *= 2;
   const dot = Math.min(1.1, Math.max(0.5, 1.1 * Math.sqrt(camera.k)));
   return {
-    backgroundImage: `radial-gradient(var(--color-border) ${dot}px, transparent ${dot}px)`,
+    backgroundImage: `radial-gradient(var(--fungu-dot) ${dot}px, transparent ${dot}px)`,
     backgroundSize: `${spacing}px ${spacing}px`,
     backgroundPosition: `${camera.x}px ${camera.y}px`,
   };

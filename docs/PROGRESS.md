@@ -15,6 +15,30 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-zcode-kulit-peta
+
+**Task:** T-187 (done).
+**Yang dikerjakan:**
+- `workspace-map/map-theme.css` (**baru**): palet Fungu dari `app/src/renderer/tema/dasar.css` (terang + `.dark .fungu-map`) dan anatomi kartu dari `app/src/renderer/kanvas/kanvas.css` — border 2 px `var(--c)`, latar `color-mix(in srgb, var(--c) 10%, var(--fungu-node))`, radius 10, padding 8/12, hover ring 22 %, ring pilih accent 45 %, pill solid, badge hitung solid, chip `✓ N`, pratinjau mini (bingkai `line`, latar `bg`, caption 11,5 px), `+N` dashed, edge 1,6 px, dot grid `--fungu-dot`, toolbar/legenda/petunjuk/tombol panel, pulse `butuh kamu` 1,6 dtk (fallback ring statis saat `prefers-reduced-motion`).
+- `WorkspaceNodes.tsx`: markup kartu memakai kelas `fungu-*`; `STATUS_COLOR` pindah ke token Fungu (`--fungu-run/ask/idle/done/err`); kartu proyek/akar memakai accent; hitungan status proyek jadi badge solid; pill status solid; root 20 px/800; nama root dapat tooltip.
+- `WorkspaceMap.tsx`: root `fungu-map`, kanvas `fungu-canvas` (+`fungu-panning`), garis `fungu-edge`, kontrol `fungu-controls`, petunjuk `fungu-hint`, galat `fungu-map-error`, impor `map-theme.css`.
+- `WorkspaceToolbar.tsx`: bar panel/line/ink dan chip gaya mockup (aktif = tint `--fungu-sel` + border accent); legenda `fungu-legend`.
+- `gesture.ts`: `dotGridStyle` memakai `var(--fungu-dot)`; +1 tes di `gesture.test.ts` (total **144** tes workspace-map).
+- **Temuan:** `styles.css` punya `*:focus { box-shadow: none !important }`, sehingga ring pilih hilang tepat setelah kartu diklik (kartu fokus). Ring pilih karena itu memakai `!important`; tanpa itu `data-selected` benar tetapi `box-shadow` terhitung `none`.
+**Keputusan baru:** – (mengikuti K-74/K-73/K-45/K-69; tidak ada mockup baru).
+**Verifikasi:**
+- Tes: **144 lulus** (11 berkas workspace-map). `tsc -b packages/ui --force` exit 0; `oxlint` 0 warning/error; `oxfmt --check` bersih (6 berkas); `architecture:check --changed` 0 violation.
+- `pnpm test:engineering` penuh: **1066 lulus**, 12 gagal di 6 berkas `packages/desktop/test/*` yang tidak menyentuh UI (`subagentConfigProxy`/`telemetryFieldContract` gagal `git init` karena `\\.\nul`, `e2eReporting*` gagal saat load, `powershell-command`). Bukan regresi dari perubahan ini.
+- **Jendela nyata** (dev app repo, data asli 9 proyek · 162 chat, tema gelap lalu terang lewat kelas `.dark` yang dipulihkan): kartu proyek accent + tint, kartu chat merah `Kendala` dengan pill solid teks putih, badge hitung `1`/`2`, chip `✓ 20/65/42/…`, pratinjau mini + caption, `+N` dashed, hover ring 22 %, ring pilih 45 % meski kartu fokus, Ctrl+klik memilih tanpa membuka chat, klik 2× proyek lipat/buka, Esc membersihkan pilihan, toolbar/legenda/petunjuk/tombol kanvas bergaya panel, dot grid `#303030`/`#e3dbcd`, edge 1,6 px. Nol galat/exception konsol. Nilai transisi/animasi diukur dari computed style (`fungu-muncul 0,4 dtk`, `fungu-nadi 1,6 dtk`) karena jendela dev sedang `data-document-hidden` (upstream mematikan animasi saat dokumen tersembunyi).
+- State uji dipulihkan: kelas tema, `fungu:project-map:expanded` (kembali 1 proyek terbuka), `fungu:project-map:layout` (`{}`), kamera, pilihan, fokus; kartu sintetis `+N` dihapus.
+**Belum selesai / lanjut dari:** T-187 selesai. Task peta berikutnya: T-184 (kelola node), T-185 (cari/saringan), T-186 (skala), T-174 (grup bertingkat); T-180 memakai `map-theme.css` sebagai contoh token Fungu.
+**Catatan untuk sesi berikutnya:**
+- **Jangan menambah kelas visual Tailwind baru di kartu peta.** Semua warna/bentuk ada di `map-theme.css`; Tailwind hanya untuk posisi/ukuran/responsif.
+- Palet gelap sengaja ditulis `.dark .fungu-map` karena upstream men-toggle `.dark` di `<html>` (`packages/ui/src/useTheme.ts`), bukan `prefers-color-scheme` langsung.
+- Ring pilih wajib `!important` selama aturan global `*:focus { box-shadow: none !important }` masih ada. Kalau aturan upstream itu dihapus, `!important` boleh dibuang.
+- Di jendela uji page zoom 110 %, border 2 CSS px dipetakan Chromium ke 1 device px (border snapping), jadi terlihat lebih tipis; itu bukan bug CSS. Cek di zoom 100 % untuk melihat 2 px penuh.
+- Jendela dev yang dipakai untuk uji adalah instance repo yang sudah berjalan (port CDP 9229, Vite 5174); instance kedua kena single-instance lock. Untuk uji tanpa menyentuh data asli, siapkan `ZCODE_DATA_BASE_DIR` + `ZCODE_DESKTOP_USER_DATA_DIR` lalu jalankan instance pertama (port Vite bebas).
+
 ## 2026-11-13 · S-2026-11-13-zcode-peta-kartu
 
 **Task:** T-183 (done).

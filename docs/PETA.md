@@ -5,9 +5,9 @@
 > Fungu lama, bagaimana memetakannya ke data upstream, dan task mana yang mengerjakan bagian mana.
 > Aturan repo tetap di [AGENTS.md](../AGENTS.md); peta titik potong fork tetap di [FORK.md](FORK.md).
 
-**Status:** rencana disetujui user 2026-11-12. **T-173 (mesin kanvas) selesai 2026-11-12**; task paritas lain belum dikerjakan.
+**Status:** rencana disetujui user 2026-11-12. **T-173 (mesin kanvas) selesai 2026-11-12; T-183 (kartu/status) selesai 2026-11-13; T-187 (kulit kanvas legacy) selesai 2026-11-13**; task paritas lain belum dikerjakan.
 **Arah user:** UI harus **milik Fungu sendiri** — warna, tema, gaya, dan komponen Fungu, bukan
-palet ZCode. Peta adalah permukaan pertama yang tampil sepenuhnya Fungu. Lihat **K-73**.
+palet ZCode. Peta adalah permukaan pertama yang tampil sepenuhnya Fungu. Lihat **K-73/K-74**.
 
 ---
 
@@ -113,6 +113,7 @@ Commit yang disebut adalah commit di `legacy-fungu`, bukan commit `main`.
 
 ## 5. Yang sudah ada di peta fork
 
+- **Kulit kanvas legacy (T-187):** palet Fungu terang/gelap dari `tema/dasar.css` di `map-theme.css` — latar hangat + dot grid, kartu border 2 px warna status dengan tint 10 %, pill solid, badge hitung solid, chip `✓ N`, pratinjau mini, `+N` dashed, edge 1,6 px, toolbar/legenda/petunjuk/tombol bergaya panel. Tema gelap lewat `.dark .fungu-map`, tanpa tombol tema (K-45).
 - Tata letak horizontal akar → proyek → chat (`layoutMap`), garis siku (`wirePath`), fit (`fitTransform`).
 - **Mesin kanvas (T-173):** gestur roda mouse vs trackpad, Ctrl/pinch zoom di bawah kursor, Shift horizontal, seret latar, `adjustForResize` saat ukuran layar berubah; kamera `{x,y,k,w,h}` per tampilan di `fungu:project-map:view` (migrasi bentuk lama), tween 0,4 dtk + `prefers-reduced-motion`; seret node (ambang 3 px) dan ukuran 8 pegangan yang disimpan di `fungu:project-map:layout`; `⭯ Rapikan posisi`; klik chat membuka chat, klik proyek memilih, klik 2× proyek lipat/buka, Ctrl/⌘+klik multi-select, Esc lepas pilihan; F2/Del disiapkan untuk T-184.
 - Lipat/buka proyek (default terlipat), tersimpan di `fungu:project-map:expanded`.
@@ -131,6 +132,7 @@ Commit yang disebut adalah commit di `legacy-fungu`, bukan commit `main`.
 | ~~**T-182**~~ | **Dibatalkan (K-74)** — mockup baru ditolak user; visual dari kanvas legacy + mockup lama | – | – |
 | **T-173** | Mesin kanvas: gestur, kamera, animasi, seret, ukuran, rapikan | T-179 ✅ | Peta terasa seperti kanvas, bukan halaman statis |
 | **T-183** | Kartu & status: pratinjau, chip, token, draf, folder, aksen | T-173 | Kartu kaya informasi seperti legacy |
+| **T-187** | Kulit kanvas legacy: palet + anatomi kartu `kanvas.css` | T-183 ✅ | Peta terlihat seperti kanvas Fungu lama, bukan ZCode |
 | **T-181** | Jalan proyek: buat/ubah/hapus proyek dari peta/titlebar | T-179 ✅ | Proyek bisa dikelola tanpa panel kiri |
 | **T-184** | Kelola node: menu, rename, pindah, pin, arsip, multi-select | T-183, T-181 | Peta bisa dipakai kerja penuh |
 | **T-185** | Cari & saringan: bar atas, masuk grup, Ctrl+K, kuota | T-183 | Navigasi cepat |
@@ -290,6 +292,51 @@ asli.
 
 ---
 
+### T-187 · Kulit kanvas legacy untuk Peta Fungu
+
+**Tujuan:** peta memakai palet dan anatomi kartu Fungu lama, bukan token visual ZCode. Visual
+murni — data, `layoutMap`, ukuran kartu, filter, dan perilaku klik tidak berubah.
+
+**Sumber:** `app/src/renderer/tema/dasar.css` (palet), `app/src/renderer/kanvas/kanvas.css`
+(kartu, pill, badge, pratinjau, edge), `KartuNode.tsx`, dan mockup `design/acuan/Fungu Node Tree.html`.
+
+**Yang dipasang (T-187):**
+
+- **Berkas tema baru** `workspace-map/map-theme.css`, diimpor `WorkspaceMap.tsx`. Token
+  `--fungu-bg/dot/panel/panel2/line/ink/soft/faint/node/edge/hover/sel` bernilai persis seperti
+  `dasar.css`; palet gelap ditulis `.dark .fungu-map` karena upstream men-toggle `.dark` di `<html>`
+  (`useTheme.ts`). Tidak ada tombol tema (K-45).
+- **Kartu** (`.fungu-card`): `border: 2px solid var(--c)`, latar
+  `color-mix(in srgb, var(--c) 10%, var(--fungu-node))`, radius 10 px, padding 8 px 12 px,
+  transisi 0,4 dtk untuk posisi/ukuran + 0,25 dtk shadow + 0,3 dtk warna, animasi muncul
+  `scale(0.92)` → 1. Hover ring `0 0 0 4px color-mix(var(--c) 22%)`; terpilih ring accent 45 %
+  (memakai `!important` karena `styles.css` punya `*:focus { box-shadow: none !important }`).
+- **Warna `--c`:** chat = warna status (`--fungu-run/ask/idle/done/err`), proyek & akar = accent
+  `#7c6cf0` (legacy: warna grup default). Status tetap sama di terang/gelap.
+- **Anatomi:** pill status solid (`background: var(--c)`, teks putih, 10,5 px/700, radius 99),
+  badge hitung proyek solid (min-width 17 px), chip `✓ N` tint done, pratinjau mini (bingkai
+  `line`, latar `bg`, caption soft 11,5 px), kartu `+N` dashed, root padding 10×16 dengan judul
+  20 px/800, pulsasi `butuh kamu` 1,6 dtk (ring statis saat `prefers-reduced-motion`).
+- **Kanvas:** dot grid `--fungu-dot` (`gesture.ts`), garis `stroke: var(--fungu-edge)`,
+  `stroke-width: 1.6`; toolbar/legenda/petunjuk/tombol `+ ⛶ − ⭯` bergaya panel legacy; chip
+  toolbar aktif = tint `--fungu-sel` + border accent.
+- **Kelas:** `fungu-map`, `fungu-canvas`, `fungu-card` + varian (`-root/-project/-task/-more`),
+  `fungu-card-title/-name/-bar/-sub/-detail/-meta/-draft`, `fungu-pill`, `fungu-count`,
+  `fungu-done-chip`, `fungu-mini`, `fungu-embed/-cap`, `fungu-chip`, `fungu-legend`,
+  `fungu-controls/-control`, `fungu-hint`. Tailwind tinggal untuk posisi/ukuran/responsif.
+
+**Batas yang dipertahankan:** `layoutMap`, `MAP_*_CARD`, filter, `data-*`, `data-testid`, event
+delegation, kamera, dan penyimpanan layout tidak berubah. `WorkspaceMap.tsx` 756 baris (< 800).
+
+**Verifikasi:** 144 tes workspace-map lulus; `tsc -b packages/ui --force`, oxlint, oxfmt,
+`architecture:check --changed` bersih; uji jendela nyata terang/gelap (9 proyek · 162 chat),
+hover/selected ring, Ctrl+klik, lipat/buka, nol galat konsol. Detail di PROGRESS 2026-11-13.
+
+**Berkas hasil:** `map-theme.css` (baru), `WorkspaceNodes.tsx`, `WorkspaceMap.tsx`,
+`WorkspaceToolbar.tsx`, `gesture.ts`, `gesture.test.ts`, docs.
+
+---
+
 ### T-181 · Jalan proyek dari peta/titlebar
 
 (Task sudah ada di papan.) Buat/ubah/hapus proyek dari peta atau titlebar karena panel kiri sudah
@@ -376,14 +423,16 @@ bertahap adalah token dan permukaan, bukan fitur.
 
 ## 8. Aturan teknis yang berlaku di semua task
 
-1. **Mockup dulu** untuk setiap perubahan UI (AGENTS.md). Perbarui `design/acuan/` lalu tunjukkan
-   ke user.
+1. **Mockup dulu** untuk setiap perubahan UI (AGENTS.md). Untuk peta, acuannya **mockup yang sudah
+   disetujui** + `kanvas.css` legacy; **jangan membuat mockup peta baru** (K-74). Perbarui
+   `design/acuan/` hanya kalau ada permukaan yang benar-benar baru.
 2. **Modul managed.** `architecture:check --changed` menolak berkas baru di luar modul managed.
    Peta ada di modul `project-sidebar`; modul baru wajib lewat `architecture:adopt`. Maks 800
    baris per berkas.
 3. **Bahasa.** Teks UI Indonesia lewat locale `map.*`; kode, nama berkas, dan tes Inggris (K-69).
-4. **Token.** Pakai token Fungu (T-182), bukan warna hex lepas. Kalau memakai token upstream,
-   pastikan nilainya sudah di-override tema Fungu.
+4. **Token.** Pakai token Fungu dari `workspace-map/map-theme.css` (`--fungu-*`, T-187), bukan warna
+   hex lepas. Warnanya sama dengan `app/src/renderer/tema/dasar.css`; kalau perlu token baru,
+   tambahkan di berkas itu dan catat alasannya.
 5. **Tes.** Tambahkan tes murni untuk gestur, kamera, animasi, layout, drag, resize, dan aturan
    tampil. Daftarkan berkas tes baru di `scripts/engineering-test-files.json`.
 6. **Catat patch.** Setiap berkas upstream yang berubah masuk daftar `docs/FORK.md`.

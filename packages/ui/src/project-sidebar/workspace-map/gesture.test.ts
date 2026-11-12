@@ -139,6 +139,9 @@ describe("dotGridStyle", () => {
     expect(style.backgroundPosition).toBe("10px -20px");
     expect(style.backgroundImage).toContain("radial-gradient");
   });
+  it("uses the Fungu dot token, not the upstream border token (T-187)", () => {
+    expect(dotGridStyle({ x: 0, y: 0, k: 1 }).backgroundImage).toContain("var(--fungu-dot)");
+  });
   it("shrinks the dots a little when zoomed out", () => {
     const zoomedOut = dotGridStyle({ x: 0, y: 0, k: 0.2 });
     const zoomedIn = dotGridStyle({ x: 0, y: 0, k: 3 });
