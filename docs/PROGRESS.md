@@ -15,7 +15,28 @@ Format tiap entri:
 
 ---
 
-## 2026-11-12 · S-2026-11-12-zcode-peta-fungu (T-173 koreksi klik)
+## 2026-11-13 · S-2026-11-13-zcode-peta-kartu
+
+**Task:** T-183 (done).
+**Yang dikerjakan:**
+- `workspace-map/model.ts`: `MapTask` membawa `pinned`, `unread`, `lastError`, `goalTitle`, `goalTokens`; `MapProject` membawa `totalChats`, `doneCount`, `primaryPath`, `rootMissing`, `unassigned` (nama diambil dari locale). Filter `hideDone` diganti `showDone` — **chat beres disembunyikan secara default** (K-16) dan dihitung di chip `✓ N`. `layoutMap` membatasi 8 chat per proyek (`MAP_CHAT_LIMIT`) lalu menambah node `more` (`+N chat lainnya`), dan meninggikan proyek terlipat yang punya chat ke 118 px untuk pratinjau mini.
+- Modul murni baru: `cards.ts` (detail kartu: `lastError` → objective goal; chip folder hanya bila beda dari root proyek; format token `12,4rb`), `preview.ts` (geometri pratinjau mini), `drafts.ts` (membaca `zcode-v4-composer-drafts:v1:*`), hook `useTaskDrafts.ts` (muat ulang saat fokus/`storage`/60 dtk).
+- `WorkspaceNodes.tsx`: kartu proyek (counts, bilah, `✓ N`, sub `N chat · folder`/`folder hilang`/`offline`, pratinjau SVG, ikon chevron) dan kartu chat dua baris (pill status Fungu, baris `lastError`/goal/draf/meta, chip token goal, bintang pin, aksen amber butuh kamu, cincin aktif), plus `MoreNode`. Kartu chat kini 52 px; proyek terlipat 118 px.
+- `WorkspaceToolbar.tsx` baru (dipisah dari `WorkspaceMap.tsx` agar < 800 baris): chip **Semua / Butuh kamu / Tampilkan beres** + legenda. `WorkspaceMap.tsx` memakai `useTaskDrafts`, merender `MoreNode`, dan chip `✓` mengaktifkan `showDone`.
+- i18n `map.*` di `en-US.ts` + `zh-CN.ts`: `filter.showDone`, `chats`, `offline`, `folderMissing`, `doneChip*`, `previewCaption`, `moreChats`, `moreHint`, `tokens`, `draftAt`, `pinned`; `map.status.running` menjadi "Lagi jalan" (istilah AGENTS.md).
+- `scripts/engineering-test-files.json`: `cards.test.ts`, `preview.test.ts`, `drafts.test.ts` didaftarkan.
+**Keputusan baru:** – (mengikuti K-16/K-69/K-74; tidak ada mockup baru).
+**Verifikasi:**
+- Tes: **143 lulus** (11 berkas; 115 lama + 28 baru). `tsc -b packages/ui --force` exit 0; oxlint 0 warning/error; oxfmt bersih (dicek per konten; worktree Windows memakai CRLF sehingga `oxfmt --check` mentah selalu "gagal" di semua berkas); `architecture:check --changed` 0 violation.
+- **Jendela nyata** (profil sementara + salinan `tasks-index.sqlite`, `setting.json` minimal, data 9 proyek · 161 chat): 15/17 cek pertama lulus (2 yang "gagal" adalah asumsi tes: tinggi terukur sudah terkena zoom, dan proyek terlipat belum punya chat hidup), lalu 4/4 cek pratinjau terlipat + chip `✓` lulus. Bukti: chip ✓ 41/18/8/65/5, pratinjau mini 1 batang + tinggi 118 px, kartu chat 52 px dengan baris "Kendala/user concurrency limit exceeded", `+N chat lainnya` 36/11/57/5 lalu hilang saat beres disembunyikan, filter Tampilkan beres 4→52 chat, badge "Draf tersimpan · now", klik chat membuka chat dan nav Peta kembali, nol galat konsol. Profil sementara & kunci uji dibersihkan.
+**Belum selesai / lanjut dari:** ikon aksi hover di kartu proyek menunggu T-181/T-184; `+N` dan `✓ N` baru mengubah saringan, belum membuka panel "Semua chat" (T-184); token hanya tersedia untuk sesi `/goal`, biaya tidak ada, dan baris "ringkasan" memakai `lastError`/objective goal karena `lastAssistantPreview` tidak ikut di-join ke tree desktop — batasan dicatat di [PETA.md](PETA.md#t-183--kartu-dan-status-peta-fungu).
+**Catatan untuk sesi berikutnya:**
+- `showDone` sekarang **opt-in**; `MapFilters.hideDone` sudah tidak ada. Kalau ada kode lain yang menyusun `MapFilters`, ganti ke `{ attentionOnly, showDone }`.
+- Tinggi kartu proyek terlipat dihitung `layoutMap` (118 px bila ada chat), jadi `defaultCardSize()` di `WorkspaceMap` tetap 56 px; jangan pakai tinggi hasil `getBoundingClientRect` untuk tes karena kamera bisa zoom.
+- `WorkspaceMap.tsx` mendekati batas 800 baris; tambahan besar berikutnya sebaiknya masuk `WorkspaceToolbar.tsx`/`WorkspaceNodes.tsx`/modul murni baru.
+- Draf dibaca dari `localStorage` renderer; bila kelak ada event upstream saat draf berubah, ganti interval 60 dtk di `useTaskDrafts`.
+
+
 
 **Task:** T-173 (tetap `done`; koreksi paritas klik legacy).
 **Yang dikerjakan:**

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
 import { attachTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 import {
+  MAP_CHAT_LIMIT,
   MAP_COLUMN_GAP,
   MAP_PAD,
   MAP_PROJECT_CARD,
+  MAP_PROJECT_CARD_FOLDED,
   MAP_ROOT_KEY,
   MAP_UNASSIGNED_KEY,
   applyFilters,
@@ -81,6 +83,8 @@ function mapTask(overrides: Partial<MapTask> = {}): MapTask {
     hostId: "local",
     workspacePath: "/w",
     lastActivityAt: 0,
+    pinned: false,
+    unread: false,
     ...overrides,
   };
 }
@@ -97,6 +101,8 @@ function mapProject(
     name: key,
     pinned: false,
     online: true,
+    totalChats: tasks.length,
+    doneCount: tasks.filter((task) => task.status === "done").length,
     tasks,
     ...overrides,
   };
@@ -165,6 +171,60 @@ describe("mapProjectsFromTree", () => {
     const projects = mapProjectsFromTree(tree([orphan]));
     const unassigned = projects.find((item) => item.key === MAP_UNASSIGNED_KEY);
     expect(unassigned?.tasks.map((item) => item.id)).toEqual([orphan.taskId]);
+    expect(unassigned?.unassigned).toBe(true);
+    expect(unassigned?.name).toBe("");
+    expect(unassigned?.totalChats).toBe(1);
+  });
+
+  it("carries the card fields upstream already persists (T-183)", () => {
+    const base = task({
+      projectId: "p1",
+      pinned: true,
+      unreadAt: 1_700,
+      workspacePath: "C:/kerja/olsera",
+      lastError: { message: "CLI berhenti" },
+      target: {
+        sessionID: "s1",
+        targetID: "g1",
+        objective: "Rapikan peta",
+        summaryTitle: null,
+        status: "active",
+        tokenBudget: null,
+        tokensUsed: 12_400,
+        timeUsedSeconds: 30,
+        time: { created: 0, updated: 0 },
+      } as ProjectTask["target"],
+    });
+    const projects = mapProjectsFromTree(
+      tree(
+        [base],
+        [
+          project("p1", {
+            roots: [{ rootPath: "C:/kerja/olsera", position: 0, isPrimary: true }],
+          }),
+        ],
+      ),
+    );
+    expect(projects[0]).toMatchObject({
+      primaryPath: "C:/kerja/olsera",
+      totalChats: 1,
+      doneCount: 1,
+      online: true,
+    });
+    expect(projects[0]?.tasks[0]).toMatchObject({
+      pinned: true,
+      unread: true,
+      lastError: "CLI berhenti",
+      goalTitle: "Rapikan peta",
+      goalTokens: 12_400,
+    });
+  });
+
+  it("marks a project whose primary root disappeared", () => {
+    const projects = mapProjectsFromTree(
+      tree([], [project("p1", { primaryRootStatus: "missing" })]),
+    );
+    expect(projects[0]?.rootMissing).toBe(true);
   });
 
   it("drops deleted projects but keeps their tasks out of the map", () => {
@@ -240,15 +300,30 @@ describe("applyFilters", () => {
     mapProject("c", [mapTask({ id: "c1", status: "done" })]),
   ];
 
-  it("hides finished tasks but keeps the branch placeholder", () => {
-    const filtered = applyFilters(projects, { attentionOnly: false, hideDone: true });
+  it("hides finished tasks by default but keeps the branch placeholder", () => {
+    const filtered = applyFilters(projects, { attentionOnly: false, showDone: false });
     expect(filtered.map((item) => item.key)).toEqual(["a", "b", "c"]);
     expect(filtered.find((item) => item.key === "a")?.tasks.map((item) => item.id)).toEqual(["a1"]);
     expect(filtered.find((item) => item.key === "c")?.tasks).toEqual([]);
   });
 
+  it("shows finished tasks when the user asks for them", () => {
+    const filtered = applyFilters(projects, { attentionOnly: false, showDone: true });
+    expect(filtered.find((item) => item.key === "a")?.tasks.map((item) => item.id)).toEqual([
+      "a1",
+      "a2",
+    ]);
+    expect(filtered.find((item) => item.key === "c")?.tasks.map((item) => item.id)).toEqual(["c1"]);
+  });
+
+  it("keeps the finished count after filtering, for the ✓ N chip", () => {
+    const filtered = applyFilters(projects, { attentionOnly: false, showDone: false });
+    expect(filtered.find((item) => item.key === "a")?.doneCount).toBe(1);
+    expect(filtered.find((item) => item.key === "c")?.doneCount).toBe(1);
+  });
+
   it("drops branches without attention when only attention is asked", () => {
-    const filtered = applyFilters(projects, { attentionOnly: true, hideDone: false });
+    const filtered = applyFilters(projects, { attentionOnly: true, showDone: false });
     expect(filtered.map((item) => item.key)).toEqual(["a"]);
   });
 });
@@ -300,6 +375,35 @@ describe("layoutMap", () => {
     const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
     expect(layout.nodes.map((node) => node.kind)).toEqual(["root", "project"]);
     expect(layout.edges).toEqual([{ from: MAP_ROOT_KEY, to: "a" }]);
+  });
+
+  it("grows a folded project to fit the mini preview, and keeps empty ones compact", () => {
+    const withChat = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
+    expect(withChat.nodes.find((node) => node.key === "a")?.h).toBe(MAP_PROJECT_CARD_FOLDED.h);
+    const empty = layoutMap([mapProject("a", [])], new Set(["a"]));
+    expect(empty.nodes.find((node) => node.key === "a")?.h).toBe(MAP_PROJECT_CARD.h);
+  });
+
+  it("folds chats past the limit into one +N card", () => {
+    const tasks = Array.from({ length: MAP_CHAT_LIMIT + 2 }, (_, index) =>
+      mapTask({ id: `t${index}` }),
+    );
+    const layout = layoutMap([mapProject("a", tasks)], new Set());
+    expect(layout.nodes.filter((node) => node.kind === "task")).toHaveLength(MAP_CHAT_LIMIT);
+    const more = layout.nodes.find((node) => node.kind === "more");
+    expect(more).toMatchObject({ key: "more:a", more: 2, parent: "a" });
+    expect(layout.edges).toContainEqual({ from: "a", to: "more:a" });
+  });
+
+  it("wires every task node to its project even with a +N card (T-183)", () => {
+    const tasks = Array.from({ length: MAP_CHAT_LIMIT + 1 }, (_, index) =>
+      mapTask({ id: `t${index}` }),
+    );
+    const layout = layoutMap([mapProject("a", tasks)], new Set());
+    for (const node of layout.nodes.filter((item) => item.kind === "task")) {
+      expect(node.project?.key).toBe("a");
+      expect(layout.edges).toContainEqual({ from: "a", to: node.key });
+    }
   });
 
   it("reports counts on the root and project cards", () => {

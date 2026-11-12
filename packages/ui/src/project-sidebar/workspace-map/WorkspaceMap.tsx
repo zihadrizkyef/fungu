@@ -14,6 +14,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import {
+  MAP_MORE_CARD,
   MAP_PAD,
   MAP_PROJECT_CARD,
   MAP_ROOT_CARD,
@@ -53,15 +54,9 @@ import {
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
-import {
-  AMBER,
-  CanvasButton,
-  FilterChip,
-  LegendItem,
-  ProjectNode,
-  RootNode,
-  TaskNode,
-} from "./WorkspaceNodes.js";
+import { CanvasButton, MoreNode, ProjectNode, RootNode, TaskNode } from "./WorkspaceNodes.js";
+import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
+import { useTaskDrafts } from "./useTaskDrafts.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
 
 /**
@@ -82,7 +77,6 @@ import { useCanvasCamera } from "./useCanvasCamera.js";
  * React state.
  */
 
-const EMPTY_FILTERS: MapFilters = { attentionOnly: false, hideDone: false };
 const BUTTON_ZOOM_STEP = 1.2;
 const CORNER_RESET_MS = 400;
 /** How long a click after a drag/resize is ignored (ms). */
@@ -137,6 +131,7 @@ function collapsedKeys(
 function defaultCardSize(key: string): { w: number; h: number } {
   if (key === MAP_ROOT_KEY) return MAP_ROOT_CARD;
   if (key.startsWith("task:")) return MAP_TASK_CARD;
+  if (key.startsWith("more:")) return MAP_MORE_CARD;
   return MAP_PROJECT_CARD;
 }
 
@@ -206,7 +201,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   const projects = useMemo(() => mapProjectsFromTree(tree, availability), [tree, availability]);
-  const [filters, setFilters] = useState<MapFilters>({ attentionOnly: false, hideDone: false });
+  const [filters, setFilters] = useState<MapFilters>({ attentionOnly: false, showDone: false });
+  const drafts = useTaskDrafts();
   const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
   const [layoutStore, setLayoutStore] = useState<LayoutStore>(readLayoutStore);
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -591,7 +587,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     attention: totals.counts.attention ?? 0,
   });
   const attentionCount = totals.counts.attention ?? 0;
-  const allActive = !filters.attentionOnly && !filters.hideDone;
   const canReset = hasAnyOffset(layoutStore);
 
   return (
@@ -600,54 +595,13 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       data-testid="project-map"
       aria-label={t("title")}
     >
-      <div
-        className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-border px-4"
-        data-testid="project-map-toolbar"
-      >
-        <div className="grid min-w-0 leading-tight">
-          <b className="truncate text-ui-lg font-semibold text-foreground">{t("title")}</b>
-          <span
-            className="truncate text-ui-xs tabular-nums text-foreground-subtlest"
-            data-testid="project-map-meta"
-          >
-            {meta}
-          </span>
-        </div>
-
-        <div className="ml-1.5 hidden items-center gap-1 min-[520px]:flex">
-          <FilterChip
-            active={allActive}
-            label={t("filter.all")}
-            onClick={() => setFilters(EMPTY_FILTERS)}
-          />
-          <FilterChip
-            active={filters.attentionOnly}
-            label={t("filter.attention")}
-            count={attentionCount}
-            dotColor={`var(${AMBER})`}
-            onClick={() =>
-              setFilters((current) => ({ ...current, attentionOnly: !current.attentionOnly }))
-            }
-          />
-          <FilterChip
-            active={filters.hideDone}
-            label={t("filter.hideDone")}
-            onClick={() => setFilters((current) => ({ ...current, hideDone: !current.hideDone }))}
-          />
-        </div>
-
-        <span className="min-w-0 flex-1" />
-
-        <div
-          className="hidden items-center gap-3 text-[10.5px] text-foreground-subtlest min-[1120px]:flex"
-          aria-hidden="true"
-        >
-          <LegendItem status="attention" label={t("status.attention")} />
-          <LegendItem status="running" label={t("status.running")} />
-          <LegendItem status="waiting" label={t("status.waiting")} />
-          <LegendItem status="done" label={t("status.done")} />
-        </div>
-      </div>
+      <WorkspaceToolbar
+        title={t("title")}
+        meta={meta}
+        filters={filters}
+        attentionCount={attentionCount}
+        onChange={setFilters}
+      />
 
       <div
         ref={canvasRef}
@@ -715,7 +669,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 })}
                 selected={selected}
               />
-            ) : node.project ? (
+            ) : node.kind === "project" && node.project ? (
               <ProjectNode
                 key={node.key}
                 nodeKey={node.key}
@@ -726,14 +680,30 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 h={box.h}
                 expanded={expanded.has(node.key)}
                 selected={selected}
-                toggleLabel={t("toggleProject", { name: node.project.name })}
+                showDone={filters.showDone}
+                toggleLabel={t("toggleProject", {
+                  name: node.project.unassigned ? t("unassigned") : node.project.name,
+                })}
                 onToggle={() => toggleProject(node.key)}
+                onToggleDone={() => setFilters((current) => ({ ...current, showDone: true }))}
+              />
+            ) : node.kind === "more" ? (
+              <MoreNode
+                key={node.key}
+                nodeKey={node.key}
+                x={box.x}
+                y={box.y}
+                w={box.w}
+                h={box.h}
+                count={node.more ?? 0}
               />
             ) : node.task ? (
               <TaskNode
                 key={node.key}
                 nodeKey={node.key}
                 task={node.task}
+                project={node.project ?? null}
+                draftAt={drafts.get(node.task.id) ?? null}
                 x={box.x}
                 y={box.y}
                 w={box.w}

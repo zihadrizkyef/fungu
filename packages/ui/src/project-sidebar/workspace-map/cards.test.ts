@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { basenameOfPath, folderChipOf, formatTokenCount, taskDetailOf } from "./cards.js";
+import type { MapProject, MapTask } from "./model.js";
+
+function task(overrides: Partial<MapTask> = {}): MapTask {
+  return {
+    id: "t",
+    title: "Task",
+    status: "idle",
+    projectKey: "p",
+    hostId: "local",
+    workspacePath: "C:/kerja/proyek",
+    lastActivityAt: 0,
+    pinned: false,
+    unread: false,
+    ...overrides,
+  };
+}
+
+function project(overrides: Partial<MapProject> = {}): MapProject {
+  return {
+    key: "p",
+    id: "p",
+    hostId: "local",
+    name: "Proyek",
+    pinned: false,
+    online: true,
+    totalChats: 1,
+    doneCount: 0,
+    primaryPath: "C:/kerja/proyek",
+    tasks: [],
+    ...overrides,
+  };
+}
+
+describe("taskDetailOf", () => {
+  it("puts a persisted failure above everything else", () => {
+    const failed = task({ lastError: "  CLI berhenti  ", goalTitle: "Rapikan peta" });
+    expect(taskDetailOf(failed)).toEqual({ kind: "error", text: "CLI berhenti" });
+  });
+
+  it("falls back to the goal objective when there is no failure", () => {
+    expect(taskDetailOf(task({ goalTitle: "Rapikan peta" }))).toEqual({
+      kind: "goal",
+      text: "Rapikan peta",
+    });
+  });
+
+  it("has nothing to show for a plain chat", () => {
+    expect(taskDetailOf(task())).toEqual({ kind: "none", text: "" });
+  });
+});
+
+describe("basenameOfPath", () => {
+  it("handles posix and windows separators", () => {
+    expect(basenameOfPath("/home/zihad/Fungu")).toBe("Fungu");
+    expect(basenameOfPath("C:\\Users\\zihad\\Documents\\Fungu")).toBe("Fungu");
+  });
+
+  it("ignores trailing separators", () => {
+    expect(basenameOfPath("C:/kerja/fungu/")).toBe("fungu");
+    expect(basenameOfPath("C:/")).toBe("C:");
+  });
+
+  it("returns an empty string for an empty path", () => {
+    expect(basenameOfPath("")).toBe("");
+    expect(basenameOfPath("   ")).toBe("");
+  });
+});
+
+describe("folderChipOf", () => {
+  it("stays quiet when the chat runs in the project's own folder", () => {
+    expect(folderChipOf(task(), project())).toBeNull();
+  });
+
+  it("treats separators and case as the same folder", () => {
+    expect(folderChipOf(task({ workspacePath: "c:\\kerja\\proyek\\" }), project())).toBeNull();
+  });
+
+  it("shows the folder name when the chat runs elsewhere", () => {
+    expect(folderChipOf(task({ workspacePath: "C:/kerja/lain" }), project())).toBe("lain");
+  });
+
+  it("shows nothing for unassigned chats or a project without a root", () => {
+    expect(
+      folderChipOf(task({ workspacePath: "C:/lain" }), project({ unassigned: true })),
+    ).toBeNull();
+    expect(
+      folderChipOf(task({ workspacePath: "C:/lain" }), project({ primaryPath: undefined })),
+    ).toBeNull();
+    expect(folderChipOf(task(), null)).toBeNull();
+  });
+});
+
+describe("formatTokenCount", () => {
+  it("writes small counts as-is", () => {
+    expect(formatTokenCount(850)).toBe("850");
+    expect(formatTokenCount(0)).toBe("0");
+  });
+
+  it("uses the compact rb/jt suffixes the legacy card used", () => {
+    expect(formatTokenCount(12_400)).toBe("12,4rb");
+    expect(formatTokenCount(124_000)).toBe("124rb");
+    expect(formatTokenCount(1_200_000)).toBe("1,2jt");
+  });
+});

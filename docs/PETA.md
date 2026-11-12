@@ -246,6 +246,48 @@ state. Jangan memakai wheel listener pasif (zoom halaman ikut jalan).
 label; kartu terlipat punya pratinjau; tes model diperbarui; dicoba di jendela nyata dengan data
 asli.
 
+**Hasil (2026-11-13, S-2026-11-13-zcode-peta-kartu):**
+
+- **Status label Fungu** dipakai apa adanya: `attention` → "Butuh kamu", `running` → "Lagi jalan",
+  `failed` → "Kendala", `waiting` → "Nunggu", `draft` → "Draf", `done` → "Beres", `idle` →
+  "Nganggur". `done`/`idle` tetap hanya titik warna (tanpa pill) supaya 150+ kartu tidak jadi derau;
+  status lain memakai pill. `draft` kini ikut `MAP_PILLED_STATUSES`.
+- **Beres disembunyikan default.** `MapFilters` sekarang `{attentionOnly, showDone}`
+  (`hideDone` dihapus). Setiap proyek menyimpan `doneCount` dari daftar sebelum filter; chip `✓ N`
+  menampilkannya dan sekali klik mengaktifkan `showDone` (sementara; T-184 akan menggantinya dengan
+  panel "Semua chat"). Toolbar memakai chip "Tampilkan beres".
+- **Batas 8 + `+N`.** `layoutMap` menggambar maksimal `MAP_CHAT_LIMIT` (8) chat per proyek, sisanya
+  menjadi satu kartu `more` (`+N chat lainnya`, `data-testid="project-map-more"`) di kolom chat.
+  Kartu ini masih **informatif**; membuka daftarnya menunggu T-184.
+- **Pratinjau mini.** Proyek terlipat yang punya chat hidup meninggi ke 118 px dan menampilkan SVG
+  batang status (`project-map-preview`) + caption "N chat di dalam" (jumlah total termasuk beres).
+  Proyek terlipat tanpa chat hidup tetap 56 px.
+- **Data yang benar-benar tersedia di tree desktop** (sudah diverifikasi di kode, bukan tebakan):
+  - `lastError.message`, `target` (`summaryTitle`/`objective`, `tokensUsed`), `pinned`, `unreadAt`,
+    `workspacePath`, `workspaceIdentity`, `status` — semua ada di `ProjectTask`/`meta_json`.
+  - **Draf** ada di `localStorage` renderer: `zcode-v4-composer-drafts:v1:<workspaceKey>` berisi
+    `scopes[sessionId] = { text, updatedAt }` (`v4/composer/composerDraftStore.ts`). Kartu
+    menampilkan "Draf tersimpan · waktu" hanya untuk teks non-kosong; scope `__draft__` (chat baru)
+    diabaikan.
+  - **Token/biaya** per chat **tidak** dipersist upstream: `ZCodeTaskTokenUsageDelta` hanya event
+    streaming, `usage-stats` agregat per model, dan `meta_json` tidak menyimpan pemakaian. Satu-satunya
+    angka per chat adalah `target.tokensUsed` milik sesi `/goal`; kartu menampilkan chip token hanya
+    untuk itu. **Biaya (USD) tidak ditampilkan sama sekali.**
+  - **Ringkasan aktivitas terakhir**: `SessionSummary.lastAssistantPreview` ada di protokol
+    sessions-index, tetapi tidak ikut di-join ke `ProjectTree` desktop (activity dari
+    `WindowHostControllerTaskRow` hanya `phase/lastActivityAt/hasBackgroundWork/...`). Baris kedua
+    karena itu memakai `lastError` lebih dulu, lalu objective goal, lalu waktu relatif + chip folder.
+  - **Chip folder** hanya muncul bila `workspacePath` chat berbeda dari root utama proyek
+    (meniru chip folder legacy yang tidak menampilkan folder warisan). Proyek tanpa root / cabang
+    "Tanpa proyek" tidak menampilkan chip.
+  - **Online/offline** dari `ProjectAvailability` (sudah ada) + `primaryRootStatus === "missing"`
+    ditampilkan sebagai "folder hilang".
+- **Ditunda:** ikon aksi hover di kartu proyek (chat baru, subgrup, folder, fokus) karena
+  handler-nya lahir di T-181/T-184; mengklik `+N`/`✓ N` untuk membuka panel daftar (T-184).
+
+**Berkas hasil:** `model.ts`, `WorkspaceNodes.tsx`, `WorkspaceToolbar.tsx` (baru), `cards.ts`,
+`preview.ts`, `drafts.ts`, `useTaskDrafts.ts`, tes `model/cards/preview/drafts`, locale `map.*`.
+
 ---
 
 ### T-181 · Jalan proyek dari peta/titlebar

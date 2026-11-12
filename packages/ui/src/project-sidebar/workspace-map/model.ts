@@ -32,6 +32,7 @@ export const MAP_PILLED_STATUSES: readonly MapTaskStatus[] = [
   "failed",
   "running",
   "waiting",
+  "draft",
 ];
 
 /** Rendering order inside a project. Drafts sit right under the actionable states. */
@@ -56,6 +57,15 @@ export interface MapTask {
   workspacePath: string;
   workspaceIdentity?: string;
   lastActivityAt: number;
+  pinned: boolean;
+  /** Unread marker from upstream (`unreadAt`), used as a quiet dot on the card. */
+  unread: boolean;
+  /** Persisted reason of the last failed turn (T-183), when upstream has one. */
+  lastError?: string;
+  /** `/goal` objective or its short title; the closest thing to a last-turn summary. */
+  goalTitle?: string;
+  /** Tokens spent by the goal; upstream only persists usage for goal sessions. */
+  goalTokens?: number;
 }
 
 export interface MapProject {
@@ -67,10 +77,20 @@ export interface MapProject {
   pinned: boolean;
   /** False when the owning device is offline or faded out of the project list. */
   online: boolean;
+  /** Every non-archived chat, including ones hidden by filters or the card cap. */
+  totalChats: number;
+  /** Chats that already finished, counted before filters (the `✓ N` chip). */
+  doneCount: number;
+  /** First project root; chats in another folder get a folder chip on their card. */
+  primaryPath?: string;
+  /** Upstream says the primary root is gone from disk (stale project). */
+  rootMissing?: boolean;
+  /** Placeholder branch for chats without a project; the UI supplies its name. */
+  unassigned?: boolean;
   tasks: MapTask[];
 }
 
-export type MapNodeKind = "root" | "project" | "task";
+export type MapNodeKind = "root" | "project" | "task" | "more";
 
 export interface MapNode {
   /** Stable key: `root`, the project key, or `task:<taskId>`. */
@@ -84,6 +104,8 @@ export interface MapNode {
   parent: string | null;
   project?: MapProject;
   task?: MapTask;
+  /** Chats folded into this `+N` card; only set for `kind === "more"`. */
+  more?: number;
   counts: Partial<Record<MapTaskStatus, number>>;
 }
 
@@ -102,14 +124,20 @@ export interface MapLayout {
 export interface MapFilters {
   /** Only tasks that wait for the user (permission or question). */
   attentionOnly: boolean;
-  /** Hide tasks that already finished. */
-  hideDone: boolean;
+  /** Chats that already finished stay off the canvas unless asked for (K-16). */
+  showDone: boolean;
 }
 
 export const MAP_ROOT_KEY = "root";
 export const MAP_ROOT_CARD = { w: 190, h: 64 } as const;
 export const MAP_PROJECT_CARD = { w: 230, h: 56 } as const;
-export const MAP_TASK_CARD = { w: 280, h: 34 } as const;
+/** A folded project grows to fit the mini preview of its chats (like the legacy group card). */
+export const MAP_PROJECT_CARD_FOLDED = { w: 230, h: 118 } as const;
+export const MAP_TASK_CARD = { w: 280, h: 52 } as const;
+/** The `+N chat lainnya` card uses the chat column width. */
+export const MAP_MORE_CARD = { w: 280, h: 34 } as const;
+/** Chats drawn per project before the rest fold into one `+N` card. */
+export const MAP_CHAT_LIMIT = 8;
 /** Horizontal gap between the root, the project column and the chat column. */
 export const MAP_COLUMN_GAP = 42;
 export const MAP_PROJECT_GAP = 14;
@@ -156,6 +184,9 @@ export function taskActivityAt(task: ProjectTask): number {
 }
 
 function toMapTask(task: ProjectTask): MapTask {
+  const goal = task.target;
+  const goalTokens = goal && goal.tokensUsed > 0 ? goal.tokensUsed : undefined;
+  const goalTitle = goal?.summaryTitle?.trim() || goal?.objective?.trim() || undefined;
   return {
     id: task.taskId,
     title: task.title.trim() || "New chat",
@@ -165,6 +196,11 @@ function toMapTask(task: ProjectTask): MapTask {
     workspacePath: task.workspacePath,
     workspaceIdentity: task.workspaceIdentity,
     lastActivityAt: taskActivityAt(task),
+    pinned: task.pinned,
+    unread: typeof task.unreadAt === "number",
+    ...(task.lastError?.message?.trim() ? { lastError: task.lastError.message.trim() } : {}),
+    ...(goalTitle ? { goalTitle } : {}),
+    ...(goalTokens !== undefined ? { goalTokens } : {}),
   };
 }
 
@@ -199,6 +235,9 @@ export function mapProjectsFromTree(
     .map((project) => {
       const key = projectKey(project);
       const list = tasksByProject.get(key) ?? [];
+      const tasks = list.map(toMapTask).sort(compareTasks);
+      const primary =
+        project.roots.find((root) => root.isPrimary)?.rootPath ?? project.roots[0]?.rootPath;
       return {
         key,
         id: project.id,
@@ -206,19 +245,27 @@ export function mapProjectsFromTree(
         name: project.name,
         pinned: project.pinned,
         online: availability?.get(key)?.online !== false,
-        tasks: list.map(toMapTask).sort(compareTasks),
+        totalChats: tasks.length,
+        doneCount: tasks.filter((task) => task.status === "done").length,
+        rootMissing: project.primaryRootStatus === "missing",
+        ...(primary ? { primaryPath: primary } : {}),
+        tasks,
       };
     });
 
   if (unassigned.length) {
+    const tasks = unassigned.map(toMapTask).sort(compareTasks);
     projects.push({
       key: MAP_UNASSIGNED_KEY,
       id: MAP_UNASSIGNED_KEY,
       hostId: unassigned[0]?.hostId ?? "local",
-      name: "Tanpa proyek",
+      name: "",
+      unassigned: true,
       pinned: false,
       online: true,
-      tasks: unassigned.map(toMapTask).sort(compareTasks),
+      totalChats: tasks.length,
+      doneCount: tasks.filter((task) => task.status === "done").length,
+      tasks,
     });
   }
 
@@ -266,7 +313,7 @@ export function applyFilters(projects: readonly MapProject[], filters: MapFilter
     const tasks = sortTasks(
       project.tasks.filter((task) => {
         if (filters.attentionOnly && task.status !== "attention") return false;
-        if (filters.hideDone && task.status === "done") return false;
+        if (!filters.showDone && task.status === "done") return false;
         return true;
       }),
     );
@@ -306,7 +353,16 @@ export function layoutMap(
   let maxX = MAP_PAD + rootSize.w;
 
   for (const project of projects) {
-    const projectSize = sizes?.get(project.key) ?? MAP_PROJECT_CARD;
+    const folded = collapsed.has(project.key);
+    const stored = sizes?.get(project.key);
+    // A folded card carries the mini preview, so it is taller than the plain card; an
+    // explicit size from the layout store can only grow it further. A folded project
+    // with nothing visible (all chats finished, filter on) stays compact.
+    const fallback = folded && project.tasks.length ? MAP_PROJECT_CARD_FOLDED : MAP_PROJECT_CARD;
+    const projectSize = {
+      w: stored?.w ?? fallback.w,
+      h: Math.max(stored?.h ?? 0, fallback.h),
+    };
     nodes.push({
       key: project.key,
       kind: "project",
@@ -321,10 +377,11 @@ export function layoutMap(
     maxX = Math.max(maxX, projectX + projectSize.w);
 
     let columnBottom = cursorY + projectSize.h;
-    if (!collapsed.has(project.key)) {
+    if (!folded) {
       const taskX = projectX + projectSize.w + MAP_COLUMN_GAP;
       let taskY = cursorY;
-      for (const task of project.tasks) {
+      const chats = project.tasks.slice(0, MAP_CHAT_LIMIT);
+      for (const task of chats) {
         const key = taskKey(task.id);
         const taskSize = sizes?.get(key) ?? MAP_TASK_CARD;
         nodes.push({
@@ -335,12 +392,34 @@ export function layoutMap(
           w: taskSize.w,
           h: taskSize.h,
           parent: project.key,
+          // The card borrows the project for its folder chip; the canvas uses `kind`.
+          project,
           task,
           counts: {},
         });
         edges.push({ from: project.key, to: key });
         maxX = Math.max(maxX, taskX + taskSize.w);
         taskY += taskSize.h + MAP_TASK_GAP;
+      }
+      const hidden = project.tasks.length - chats.length;
+      if (hidden > 0) {
+        const key = moreKey(project.key);
+        const moreSize = sizes?.get(key) ?? MAP_MORE_CARD;
+        nodes.push({
+          key,
+          kind: "more",
+          x: taskX,
+          y: taskY,
+          w: moreSize.w,
+          h: moreSize.h,
+          parent: project.key,
+          project,
+          more: hidden,
+          counts: {},
+        });
+        edges.push({ from: project.key, to: key });
+        maxX = Math.max(maxX, taskX + moreSize.w);
+        taskY += moreSize.h + MAP_TASK_GAP;
       }
       if (project.tasks.length) {
         columnBottom = Math.max(columnBottom, taskY - MAP_TASK_GAP);
@@ -382,6 +461,11 @@ export function layoutMap(
 
 export function taskKey(taskId: string): string {
   return `task:${taskId}`;
+}
+
+/** Stable key of the `+N chat lainnya` card that collects chats past the limit. */
+export function moreKey(projectKey: string): string {
+  return `more:${projectKey}`;
 }
 
 /**

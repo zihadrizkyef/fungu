@@ -1,9 +1,10 @@
 import { memo, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, LoaderCircle } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Star } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { ZCodeStartupLogoBadge } from "@/root/RootStartupLoading.js";
+import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
 import {
   MAP_BADGED_STATUSES,
   MAP_PILLED_STATUSES,
@@ -11,12 +12,15 @@ import {
   type MapTask,
   type MapTaskStatus,
 } from "./model.js";
+import { basenameOfPath, folderChipOf, formatTokenCount, taskDetailOf } from "./cards.js";
+import { previewLayout } from "./preview.js";
 import { RESIZE_SIDES, type ResizeSide } from "./resize.js";
 
 /**
- * Cards drawn on the project map (K-72, T-179; canvas engine T-173): the root, one
- * card per project, one card per chat, plus the toolbar chips and the canvas
- * controls. Kept in a separate file from the canvas itself so each file stays small.
+ * Cards drawn on the project map (K-72, T-179; canvas engine T-173; cards T-183): the
+ * root, one card per project, one card per chat, the `+N chat lainnya` card, plus the
+ * toolbar chips and canvas controls. Kept in a separate file from the canvas itself so
+ * each file stays small.
  *
  * Interaction lives on the canvas (event delegation, like the legacy `Kanvas.tsx`):
  * a card only carries `data-map-node` / `data-map-key`, the invisible resize handles
@@ -51,6 +55,12 @@ const CARD_TRANSITION =
 function selectionShadow(selected: boolean): string | undefined {
   return selected
     ? `0 0 0 3px color-mix(in srgb, var(${AMBER}) 22%, transparent), 0 1px 2px rgb(0 0 0 / 0.04)`
+    : undefined;
+}
+
+function attentionShadow(attention: boolean): string | undefined {
+  return attention
+    ? `0 0 0 3px color-mix(in srgb, var(${AMBER}) 13%, transparent), 0 1px 2px rgb(0 0 0 / 0.04)`
     : undefined;
 }
 
@@ -130,8 +140,10 @@ export const ProjectNode = memo(function ProjectNode({
   h,
   expanded,
   selected,
+  showDone,
   toggleLabel,
   onToggle,
+  onToggleDone,
 }: {
   nodeKey: string;
   project: MapProject;
@@ -141,15 +153,22 @@ export const ProjectNode = memo(function ProjectNode({
   h: number;
   expanded: boolean;
   selected: boolean;
+  showDone: boolean;
   toggleLabel: string;
   onToggle(): void;
+  onToggleDone(): void;
 }) {
+  const { intl } = useZCodeIntl();
   const counts = project.tasks.reduce<Partial<Record<MapTaskStatus, number>>>((acc, task) => {
     acc[task.status] = (acc[task.status] ?? 0) + 1;
     return acc;
   }, {});
-  const total = project.tasks.length;
+  const total = Math.max(1, project.tasks.length);
   const bars = (Object.keys(STATUS_COLOR) as MapTaskStatus[]).filter((status) => counts[status]);
+  const name = project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : project.name;
+  const folder = project.primaryPath ? basenameOfPath(project.primaryPath) : "";
+  const preview = expanded ? null : previewLayout(project.tasks, { maxHeight: 42 });
+  const doneChip = project.doneCount > 0 && !showDone;
   return (
     <div
       data-map-node="true"
@@ -160,9 +179,10 @@ export const ProjectNode = memo(function ProjectNode({
       role="button"
       tabIndex={0}
       aria-expanded={expanded}
-      aria-label={project.name}
+      aria-label={name}
       className={cn(
-        "absolute flex cursor-pointer select-none flex-col justify-center gap-1 rounded-[9px] border border-border bg-card px-2.5 py-1.5 text-left shadow-sm hover:border-border-hover",
+        "absolute flex cursor-pointer select-none flex-col gap-1 rounded-[9px] border border-border bg-card px-2.5 py-1.5 text-left shadow-sm hover:border-border-hover",
+        expanded ? "justify-center" : "justify-start",
         CARD_TRANSITION,
         !project.online && "opacity-60",
       )}
@@ -173,7 +193,7 @@ export const ProjectNode = memo(function ProjectNode({
         onToggle();
       }}
     >
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 shrink-0 items-center gap-1.5">
         <button
           type="button"
           data-no-drag="true"
@@ -188,8 +208,31 @@ export const ProjectNode = memo(function ProjectNode({
           {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
         </button>
         <span className="min-w-0 flex-1 truncate text-ui-sm font-semibold text-foreground">
-          {project.name}
+          {name}
         </span>
+        {doneChip ? (
+          <button
+            type="button"
+            data-no-drag="true"
+            title={intl.formatMessage({ id: "map.doneChipHint" })}
+            aria-label={intl.formatMessage(
+              { id: "map.doneChipLabel" },
+              { count: project.doneCount },
+            )}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleDone();
+            }}
+            className="shrink-0 rounded-full border px-1.5 text-[10px] font-semibold tabular-nums"
+            style={{
+              color: "var(--color-success)",
+              borderColor: "color-mix(in srgb, var(--color-success) 45%, transparent)",
+              background: "color-mix(in srgb, var(--color-success) 12%, transparent)",
+            }}
+          >
+            ✓ {project.doneCount}
+          </button>
+        ) : null}
         <span className="flex shrink-0 items-center gap-1.5">
           {MAP_BADGED_STATUSES.filter((status) => counts[status]).map((status) => (
             <span
@@ -207,21 +250,66 @@ export const ProjectNode = memo(function ProjectNode({
           ))}
         </span>
       </div>
-      <div className="flex gap-0.5" style={{ height: 2 }}>
+      <div className="flex shrink-0 gap-0.5" style={{ height: 2 }}>
         {bars.map((status) => (
           <span
             key={status}
             className="h-full rounded-full opacity-90"
             style={{
-              width: `${((counts[status] ?? 0) / Math.max(1, total)) * 100}%`,
+              width: `${((counts[status] ?? 0) / total) * 100}%`,
               backgroundColor: STATUS_COLOR[status],
             }}
           />
         ))}
       </div>
-      <div className="truncate text-[10px] tabular-nums text-foreground-subtlest">
-        {project.online ? `${total} chat` : `${total} chat · offline`}
+      <div className="flex shrink-0 items-center gap-1 truncate text-[10px] tabular-nums text-foreground-subtlest">
+        <span>{intl.formatMessage({ id: "map.chats" }, { count: project.totalChats })}</span>
+        {folder ? (
+          <span className="min-w-0 truncate" title={project.primaryPath}>
+            · {folder}
+          </span>
+        ) : null}
+        {project.rootMissing ? (
+          <span
+            className="shrink-0 font-semibold"
+            style={{ color: "var(--color-destructive)" }}
+            title={project.primaryPath}
+          >
+            · {intl.formatMessage({ id: "map.folderMissing" })}
+          </span>
+        ) : !project.online ? (
+          <span className="shrink-0">· {intl.formatMessage({ id: "map.offline" })}</span>
+        ) : null}
       </div>
+      {preview && preview.bars.length ? (
+        <>
+          <div className="grid min-h-0 flex-1 place-items-center overflow-hidden rounded-md border border-border bg-background">
+            <svg
+              width={preview.width}
+              height={preview.height}
+              viewBox={`0 0 ${preview.width} ${preview.height}`}
+              aria-hidden="true"
+              data-testid="project-map-preview"
+            >
+              {preview.bars.map((bar) => (
+                <rect
+                  key={bar.key}
+                  x={0}
+                  y={bar.y}
+                  width={preview.width}
+                  height={bar.h}
+                  rx={bar.h / 2}
+                  fill={STATUS_COLOR[bar.status]}
+                  opacity={0.85}
+                />
+              ))}
+            </svg>
+          </div>
+          <div className="shrink-0 text-[10px] text-foreground-subtlest">
+            {intl.formatMessage({ id: "map.previewCaption" }, { count: project.totalChats })}
+          </div>
+        </>
+      ) : null}
       <ResizeHandles />
     </div>
   );
@@ -230,6 +318,8 @@ export const ProjectNode = memo(function ProjectNode({
 export const TaskNode = memo(function TaskNode({
   nodeKey,
   task,
+  project,
+  draftAt,
   x,
   y,
   w,
@@ -240,6 +330,9 @@ export const TaskNode = memo(function TaskNode({
 }: {
   nodeKey: string;
   task: MapTask;
+  project: MapProject | null;
+  /** When the unsent composer draft was last touched (T-183); null when there is none. */
+  draftAt: number | null;
   x: number;
   y: number;
   w: number;
@@ -250,9 +343,18 @@ export const TaskNode = memo(function TaskNode({
 }) {
   const { intl } = useZCodeIntl();
   const color = STATUS_COLOR[task.status];
-  const activeShadow = active
-    ? "0 0 0 3px color-mix(in srgb, var(--color-trajectory-tool-call) 13%, transparent), 0 1px 2px rgb(0 0 0 / 0.04)"
-    : undefined;
+  const attention = task.status === "attention";
+  const detail = taskDetailOf(task);
+  const folder = folderChipOf(task, project);
+  const pill = MAP_PILLED_STATUSES.includes(task.status);
+  const time = task.lastActivityAt > 0 ? formatTaskRelativeTime(task.lastActivityAt, intl) : "";
+  const shadow = selected
+    ? selectionShadow(selected)
+    : attention
+      ? attentionShadow(true)
+      : active
+        ? attentionShadow(true)
+        : undefined;
   return (
     <button
       type="button"
@@ -264,8 +366,8 @@ export const TaskNode = memo(function TaskNode({
       aria-current={active ? "true" : undefined}
       title={task.title}
       className={cn(
-        "absolute flex select-none items-center gap-2 rounded-[8px] border bg-card px-2.5 text-left shadow-sm",
-        active
+        "absolute flex select-none flex-col justify-center gap-0.5 rounded-[8px] border bg-card px-2.5 py-1.5 text-left shadow-sm",
+        attention || active
           ? "border-[color:var(--color-trajectory-tool-call)]"
           : "border-border hover:border-border-hover",
         CARD_TRANSITION,
@@ -275,7 +377,13 @@ export const TaskNode = memo(function TaskNode({
         top: y,
         width: w,
         height: h,
-        boxShadow: activeShadow ?? selectionShadow(selected),
+        boxShadow: shadow,
+        ...(attention
+          ? {
+              background:
+                "color-mix(in srgb, var(--color-trajectory-tool-call) 7%, var(--color-card))",
+            }
+          : {}),
       }}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
@@ -283,34 +391,122 @@ export const TaskNode = memo(function TaskNode({
         onOpen(task);
       }}
     >
-      <span
-        className="size-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: color }}
-        aria-hidden="true"
-      />
-      <span className="min-w-0 flex-1 truncate text-ui-sm text-foreground">{task.title}</span>
-      {task.status === "running" ? (
-        <LoaderCircle className="size-3 shrink-0 animate-spin" style={{ color }} />
-      ) : MAP_PILLED_STATUSES.includes(task.status) ? (
+      <span className="flex min-w-0 items-center gap-1.5">
         <span
-          className="shrink-0 rounded-full px-1.5 text-[10px] font-semibold"
-          style={{
-            color,
-            backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`,
-          }}
-        >
-          {intl.formatMessage({ id: `map.status.${task.status}` })}
+          className="size-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: color }}
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1 truncate text-ui-sm text-foreground">{task.title}</span>
+        {task.goalTokens !== undefined ? (
+          <span className="shrink-0 rounded-full bg-tag/50 px-1.5 text-[9.5px] tabular-nums text-foreground-subtle">
+            {intl.formatMessage(
+              { id: "map.tokens" },
+              { tokens: formatTokenCount(task.goalTokens) },
+            )}
+          </span>
+        ) : null}
+        {task.pinned ? (
+          <Star
+            className="size-2.5 shrink-0 fill-current"
+            style={{ color: `var(${AMBER})` }}
+            aria-label={intl.formatMessage({ id: "map.pinned" })}
+          />
+        ) : null}
+        {pill ? (
+          <span
+            className="shrink-0 rounded-full px-1.5 text-[10px] font-semibold"
+            style={{
+              color,
+              backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`,
+            }}
+          >
+            {intl.formatMessage({ id: `map.status.${task.status}` })}
+          </span>
+        ) : active ? (
+          <span
+            className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.02em]"
+            style={{ color: `var(${AMBER})` }}
+          >
+            {intl.formatMessage({ id: "map.openTag" })}
+          </span>
+        ) : null}
+      </span>
+      {draftAt !== null ? (
+        <span className="flex min-w-0 items-center gap-1 text-[10px] text-foreground-subtlest">
+          <Pencil className="size-2.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            {intl.formatMessage(
+              { id: "map.draftAt" },
+              { time: formatTaskRelativeTime(draftAt, intl) },
+            )}
+          </span>
         </span>
-      ) : active ? (
+      ) : detail.kind !== "none" ? (
         <span
-          className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.02em]"
-          style={{ color: `var(${AMBER})` }}
+          className={cn(
+            "truncate text-[10px]",
+            detail.kind === "error"
+              ? "text-[color:var(--color-destructive)]"
+              : "text-foreground-subtle",
+          )}
         >
-          {intl.formatMessage({ id: "map.openTag" })}
+          {detail.text}
         </span>
-      ) : null}
+      ) : (
+        <span className="flex min-w-0 items-center gap-1 text-[10px] tabular-nums text-foreground-subtlest">
+          {time ? <span className="shrink-0">{time}</span> : null}
+          {folder ? (
+            <span
+              className="min-w-0 truncate rounded-full bg-tag/50 px-1.5"
+              title={task.workspacePath}
+            >
+              {folder}
+            </span>
+          ) : null}
+        </span>
+      )}
       <ResizeHandles />
     </button>
+  );
+});
+
+/** Chat-column card that collects everything past `MAP_CHAT_LIMIT` (legacy `+N lainnya`). */
+export const MoreNode = memo(function MoreNode({
+  nodeKey,
+  x,
+  y,
+  w,
+  h,
+  count,
+}: {
+  nodeKey: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  count: number;
+}) {
+  const { intl } = useZCodeIntl();
+  return (
+    <div
+      data-map-node="true"
+      data-map-key={nodeKey}
+      data-kind="more"
+      data-testid="project-map-more"
+      role="note"
+      title={intl.formatMessage({ id: "map.moreHint" })}
+      className={cn(
+        "absolute flex select-none items-center gap-1.5 rounded-[8px] border border-dashed border-border bg-card/60 px-2.5 text-ui-sm text-foreground-subtle",
+        CARD_TRANSITION,
+      )}
+      style={{ left: x, top: y, width: w, height: h }}
+    >
+      <span className="shrink-0 text-foreground-subtlest">＋</span>
+      <span className="min-w-0 truncate">
+        {intl.formatMessage({ id: "map.moreChats" }, { count })}
+      </span>
+    </div>
   );
 });
 
