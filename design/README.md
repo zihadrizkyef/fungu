@@ -10,7 +10,8 @@ design/
 
 | File | Status | Isi |
 |---|---|---|
-| `acuan/Fungu Peta Proyek v2.html` | 📝 **Menunggu pilihan user** (T-172) | Peta Proyek menggantikan daftar Projects/Tasks di panel kiri. Satu file, 3 komposisi (`?o=a` / `b` / `c`, atau tombol 1–3): **A** peta selalu di kiri, **B** peta layar penuh lalu menutup saat chat dibuka, **C** peta mengecil jadi rel. Node grup = proyek (▫, jumlah chat + bar status), node daun = chat (·, pill status dari `liveStatus`). Klik chat membuka chat + panel kanan. Tema ikut sistem |
+| `acuan/Fungu Peta Utama.html` | 📝 **Menunggu persetujuan user** (T-179) | Arah baru: peta jadi **tampilan utama**, bukan isi panel kiri. Sidebar kembali ke daftar proyek/chat upstream; peta mengisi area utama dengan tata letak horizontal (akar → proyek → chat) dan memakai token warna ZCode (amber Fungu hanya untuk chat yang dibuka). Dua keadaan: `?view=map` (default) dan `?view=chat`; tema ikut sistem (`?theme=light|dark` hanya untuk pratinjau) |
+| `acuan/Fungu Peta Proyek v2.html` | ✅ Acuan T-172/T-177, arah diganti T-179 | Peta Proyek menggantikan daftar Projects/Tasks di panel kiri. Satu file, 3 komposisi (`?o=a` / `b` / `c`, atau tombol 1–3): **A** peta selalu di kiri, **B** peta layar penuh lalu menutup saat chat dibuka, **C** peta mengecil jadi rel. Node grup = proyek (▫, jumlah chat + bar status), node daun = chat (·, pill status dari `liveStatus`). Klik chat membuka chat + panel kanan. Tema ikut sistem. **Diganti** oleh `Fungu Peta Utama.html` (T-179) |
 | `acuan/Fungu Node Tree.html` | ✅ Acuan utama | Kanvas node tree ala Obsidian, panel chat, filter, animasi halus, mode gelap/terang |
 | `acuan/Fungu Chat Menumpuk.html` | ✅ Acuan (K-16) | Kanvas saat chat ribuan: beres disembunyikan, arsip otomatis, batas chat per grup, cari cepat Ctrl K |
 | `acuan/Fungu Kelola Node.html` | ✅ Acuan (T-023) | Tambah chat/grup, ganti nama inline, menu ⋯ / klik kanan, pindahkan ke…, arsipkan + urungkan, hapus selamanya dengan konfirmasi |

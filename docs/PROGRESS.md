@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-12 · S-2026-11-12-zcode-peta-utama (T-179 sedang dikerjakan)
+
+**Task:** T-179 (doing). Diminta user setelah mencoba peta di panel kiri: peta terasa sempit/"hancur", dan warna/rasa tidak nyambung dengan ZCode.
+**Yang dikerjakan:**
+- Diagnosis: peta 2D dipasang di slot daftar 264 px; `layoutMap` menyusun satu lajur vertikal dengan node 208–224 px; tombol fit mengecilkan teks sampai tak terbaca. Mode ⤢ (overlay) dan rel 60 px hanya kompromi. Palet mockup lama ditulis mati di `PetaProyek.tsx`, melanggar aturan token upstream (AGENTS.md).
+- User memilih arah **peta jadi tampilan utama**; sidebar kembali daftar proyek/chat upstream. Dicatat sebagai **K-72** (menggantikan komposisi A di K-70).
+- Mockup baru `design/acuan/Fungu Peta Utama.html`: peta di area utama, tree horizontal akar → proyek → chat, token warna ZCode, amber Fungu hanya untuk chat aktif, mode ⤢/rel dihapus. Dua keadaan `?view=map` / `?view=chat`; tema ikut OS (`?theme=light|dark` hanya pratinjau). `design/README.md` diperbarui.
+- Diverifikasi dengan headless Chrome 1440×960 di terang, gelap, peta, dan chat. **Tidak ada kode aplikasi yang disentuh.**
+**Keputusan baru:** **K-72** — peta = tampilan utama, bukan isi sidebar.
+**Belum selesai / lanjut dari:** Implementasi T-179 belum mulai. Titik perubahan: `app-shell/types.ts` (+`"map"`), `WorkspaceShellLayout.tsx` (cabang `chatContent`, header task & terminal), `App.tsx` + `ProjectSidebarNavigation.tsx` (entri nav Peta), `project-sidebar/index.tsx` (kembalikan daftar upstream), `peta/model.ts` (layout horizontal + tes), `PetaProyek.tsx` (buang mode full/rail, token pass), hapus `peta-rail.css`, perbarui daftar patch `docs/FORK.md`.
+**Catatan untuk sesi berikutnya:**
+- Mockup belum disetujui eksplisit; tunjukkan dulu ke user sebelum menulis kode. Buka dengan `?view=map` dan `?view=chat`; tema otomatis ikut OS.
+- Rekomendasi default: tanpa chat aktif tampilkan peta; kalau ada chat terakhir buka chat, dengan nav **Peta proyek** / tombol **← Peta** untuk kembali.
+- Varian mobile cukup memakai chat; peta khusus desktop.
+- Baris T-179 di `TASKS.md` sudah ikut ter-commit di `c4c08963` (commit sesi lain). Jangan menulis ulang commit itu.
+
 ## 2026-11-12 · S-2026-11-12-zcode-skin (T-180 dicatat, belum dikerjakan)
 
 **Task:** T-180 (todo). Diminta user: "redesign ZCode supaya full UI milik Fungu, tapi fiturnya sudah tersedia dari ZCode jadi lebih mudah pasangnya". User lanjut mengerjakan di laptop lain.

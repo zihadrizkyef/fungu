@@ -700,3 +700,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 **Alasan:** satu branch lebih sederhana untuk kerja berpindah mesin (cukup `git pull --ff-only origin main`, tanpa worktree), dan merge ini sudah menjadi langkah yang direncanakan T-176. Alternatif mengembalikan pemisahan ditolak karena butuh commit revert dan mengulang kerumitan dua repo untuk manfaat yang kecil.
 
 **Batasan:** berkas patch Fungu tetap wajib dicatat di `docs/FORK.md`; larangan menyentuh `LICENSE`/`NOTICE.md`/`THIRD-PARTY-NOTICES.md` dan mengganti nama paket `@zcode/*` tetap berlaku.
+
+## K-72 · Peta Proyek adalah tampilan utama, bukan isi sidebar (T-179)
+
+**Berlaku.** · 2026-11-12 · dipilih user setelah T-172/T-177 dicoba di jendela nyata.
+
+- **Bentuk:** peta mengisi **area utama** lewat `WorkspaceMainView = "map"`; sidebar kembali memakai daftar Projects/Tasks upstream. Item nav **Peta proyek** membuka peta; klik chat di peta membuka chat, tombol **← Peta** atau nav yang sama mengembalikan. Kamera dan lipatan proyek tersimpan.
+- **Menggantikan komposisi A di K-70** (peta selalu di panel kiri). Konsepnya tetap: grup = project (workspace), daun = task (sesi), data dari `useProjectTree` tanpa tabel atau kolom baru.
+- **Alasan:** kanvas 2D tidak muat di slot daftar 264 px. Dengan 9 proyek · 152 chat, `layoutMap` hanya menghasilkan satu lajur vertikal; fit mengecilkan teks sampai tak terbaca. ⤢ (overlay yang menutupi chat) dan rel 60 px adalah kompromi, bukan solusi. Palet mockup lama juga tidak mengikuti token upstream.
+- **Tata letak:** horizontal (akar → proyek → chat), proyek terlipat default. Detail visual ada di `design/acuan/Fungu Peta Utama.html` (menunggu persetujuan user sebelum kode).
+- **Warna:** memakai token upstream (`surface`, `border`, `foreground-subtle`, status semantik). Amber Fungu hanya untuk chat aktif dan logo.
+- **Ditolak:** sekadar melebarkan panel (menambal gejala, ruang chat tetap berkurang), rel 60 px, dan lapisan layar penuh yang menutupi chat.
