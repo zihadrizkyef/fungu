@@ -157,5 +157,5 @@
   "packages/zcode-server-cli/test/stageRemoteAssetsCli.test.ts",
   "packages/zcode-server-cli/test/tsupConfig.test.ts",
   "packages/zcode-server-cli/test/verifyRemoteSshTarget.test.ts",
-  "packages/ui/src/project-sidebar/peta/model.test.ts"
+  "packages/ui/src/project-sidebar/workspace-map/model.test.ts"
 ]

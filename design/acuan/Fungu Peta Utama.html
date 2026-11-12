@@ -133,9 +133,7 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
 }
 .titlebar .logo { width: 18px; height: 18px; display: block; }
 .titlebar b { font-size: 12.5px; font-weight: 600; }
-.titlebar .crumb { font-size: 12px; color: var(--fg-2); white-space: nowrap; }
-.titlebar .crumb::before { content: "·"; margin: 0 8px; color: var(--fg-3); }
-.win { margin-left: auto; display: flex; height: 100%; }
+.win { display: flex; height: 100%; }
 .win button { width: 46px; display: grid; place-items: center; color: var(--fg-2); }
 .win button:hover { background: var(--hover); color: var(--fg); }
 .win button.close:hover { background: #dc2626; color: #fff; }
@@ -145,74 +143,32 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
   stroke-linecap: round; stroke-linejoin: round;
 }
 
-.app { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 0; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 
-/* ---------- sidebar (kembali ke bahasa visual upstream) ---------- */
-.side {
-  display: flex; flex-direction: column; min-height: 0;
-  background: var(--shell); border-right: 1px solid var(--border);
+/* ---------- nav di titlebar (panel kiri dihapus) ---------- */
+.topnav { display: flex; align-items: center; gap: 4px; margin-left: 10px; }
+.tn {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px;
+  border-radius: 7px; font-size: 11.5px; color: var(--fg-2);
 }
-.side-top { display: flex; flex-direction: column; gap: 6px; padding: 10px 8px 6px; }
-.new-task {
-  display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 9px;
-  border-radius: 7px; background: var(--primary); color: var(--primary-fg);
-  font-size: 12.5px; font-weight: 600;
+.tn .icon { width: 13px; height: 13px; }
+.tn:hover { background: var(--hover); color: var(--fg); }
+.tn[aria-current="true"] { background: var(--selected); color: var(--fg); font-weight: 600; }
+.tn.primary { background: var(--primary); color: var(--primary-fg); font-weight: 600; }
+.tn.primary:hover { opacity: .9; background: var(--primary); }
+.titlebar .avatar {
+  width: 24px; height: 24px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; margin: 0 6px;
+  background: var(--amber-soft); color: var(--amber);
+  font-size: 11px; font-weight: 700;
 }
-.new-task .icon { width: 15px; height: 15px; }
-.new-task .chev { margin-left: auto; opacity: .65; }
-.nav-item {
-  display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 9px;
-  border-radius: 7px; font-size: 12.5px; color: var(--fg-2); text-align: left;
-}
-.nav-item:hover { background: var(--hover); color: var(--fg); }
-.nav-item[aria-current="true"] { background: var(--selected); color: var(--fg); font-weight: 600; }
-.nav-item .icon { width: 15px; height: 15px; }
 
-.side-scroll { flex: 1; min-height: 0; overflow: hidden; padding: 4px 6px 10px; }
-.side-head {
-  display: flex; align-items: center; gap: 5px; padding: 8px 8px 5px;
-  font-size: 11px; font-weight: 600; color: var(--fg-3);
-  letter-spacing: .04em; text-transform: uppercase;
-}
-.side-head .n { font-weight: 500; letter-spacing: 0; text-transform: none; }
 .icon-btn {
   width: 26px; height: 26px; display: grid; place-items: center;
   border-radius: 6px; color: var(--fg-3);
 }
 .icon-btn:hover { background: var(--hover); color: var(--fg); }
 .icon-btn .icon { width: 14px; height: 14px; }
-
-.proj-row {
-  display: flex; align-items: center; gap: 7px; width: 100%; height: 29px;
-  padding: 0 7px; border-radius: 6px; font-size: 12.5px; text-align: left;
-}
-.proj-row:hover { background: var(--hover); }
-.proj-row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.proj-row .badge { margin-left: auto; font-size: 10.5px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
-.proj-row .chev, .proj-row .folder { color: var(--fg-3); }
-.proj-row .chev { width: 12px; height: 12px; }
-.proj-row .folder { width: 14px; height: 14px; }
-.task-row {
-  display: flex; align-items: center; gap: 7px; width: calc(100% - 16px); height: 28px;
-  margin-left: 16px; padding: 0 7px; border-radius: 6px;
-  font-size: 12px; color: var(--fg-2); text-align: left;
-}
-.task-row:hover { background: var(--hover); color: var(--fg); }
-.task-row[aria-current="true"] { background: var(--selected); color: var(--fg); }
-.task-row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.task-row .time { margin-left: auto; font-size: 10.5px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
-.task-row .dot { margin: 0 2px; }
-.side-foot {
-  display: flex; align-items: center; gap: 9px; padding: 10px 12px;
-  border-top: 1px solid var(--border);
-}
-.avatar {
-  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--amber-soft); color: var(--amber); font-size: 11px; font-weight: 700;
-}
-.who { display: grid; line-height: 1.25; min-width: 0; }
-.who b { font-size: 12px; font-weight: 600; }
-.who span { font-size: 10.5px; color: var(--fg-3); }
 
 /* ---------- status ---------- */
 .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; display: inline-block; }
@@ -494,7 +450,15 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
     <header class="titlebar">
       <svg class="logo"><use href="#i-logo"/></svg>
       <b>Fungu</b>
-      <span class="crumb" id="crumb">Peta proyek</span>
+      <nav class="topnav" aria-label="Navigasi utama">
+        <button class="tn primary"><svg class="icon"><use href="#i-plus"/></svg>Chat baru</button>
+        <button class="tn" id="navMap" aria-current="true"><svg class="icon"><use href="#i-map"/></svg>Peta</button>
+        <button class="tn"><svg class="icon"><use href="#i-calendar"/></svg>Automations</button>
+        <button class="tn"><svg class="icon"><use href="#i-blocks"/></svg>Plugin</button>
+      </nav>
+      <span class="grow"></span>
+      <button class="icon-btn" aria-label="Pengaturan"><svg class="icon"><use href="#i-gear"/></svg></button>
+      <div class="avatar" title="Zihad · Pro">Z</div>
       <div class="win">
         <button aria-label="Minimalkan"><svg><use href="#i-win-min"/></svg></button>
         <button aria-label="Maksimalkan"><svg><use href="#i-win-max"/></svg></button>
@@ -503,95 +467,6 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
     </header>
 
     <div class="app">
-      <aside class="side" aria-label="Proyek dan chat">
-        <div class="side-top">
-          <button class="new-task">
-            <svg class="icon"><use href="#i-plus"/></svg>
-            Chat baru
-            <svg class="icon chev"><use href="#i-chev-down"/></svg>
-          </button>
-          <button class="nav-item" id="navMap" aria-current="true">
-            <svg class="icon"><use href="#i-map"/></svg>
-            Peta proyek
-          </button>
-          <button class="nav-item">
-            <svg class="icon"><use href="#i-calendar"/></svg>
-            Automations
-          </button>
-          <button class="nav-item">
-            <svg class="icon"><use href="#i-blocks"/></svg>
-            Plugin Marketplace
-          </button>
-        </div>
-
-        <div class="side-scroll">
-          <div class="side-head">
-            <span>Proyek</span><span class="n">9</span>
-            <span class="grow"></span>
-            <button class="icon-btn" aria-label="Cari"><svg class="icon"><use href="#i-search"/></svg></button>
-            <button class="icon-btn" aria-label="Urutkan"><svg class="icon"><use href="#i-sliders"/></svg></button>
-          </div>
-
-          <button class="proj-row" aria-expanded="true">
-            <svg class="icon chev"><use href="#i-chev-down"/></svg>
-            <svg class="icon folder"><use href="#i-folder"/></svg>
-            <span class="name">Olsera POS</span>
-            <span class="badge">24</span>
-          </button>
-          <button class="task-row"><span class="dot attention"></span><span class="name">Diskon bertingkat</span><span class="time">2m</span></button>
-          <button class="task-row"><span class="dot running"></span><span class="name">Migrasi stok gudang</span><span class="time">14m</span></button>
-          <button class="task-row"><span class="dot waiting"></span><span class="name">Laporan penjualan</span><span class="time">1j</span></button>
-
-          <button class="proj-row" aria-expanded="true">
-            <svg class="icon chev"><use href="#i-chev-down"/></svg>
-            <svg class="icon folder"><use href="#i-folder"/></svg>
-            <span class="name">Fungu</span>
-            <span class="badge">31</span>
-          </button>
-          <button class="task-row" aria-current="true"><span class="dot running"></span><span class="name">Peta sebagai tampilan utama</span><span class="time">2m</span></button>
-          <button class="task-row"><span class="dot done"></span><span class="name">Ikon aplikasi</span><span class="time">1j</span></button>
-          <button class="task-row"><span class="dot done"></span><span class="name">Rel peta</span><span class="time">3j</span></button>
-
-          <button class="proj-row" aria-expanded="false">
-            <svg class="icon chev"><use href="#i-chev-right"/></svg>
-            <svg class="icon folder"><use href="#i-folder"/></svg>
-            <span class="name">Kerjaan Kantor</span>
-            <span class="badge">18</span>
-          </button>
-          <button class="proj-row" aria-expanded="false">
-            <svg class="icon chev"><use href="#i-chev-right"/></svg>
-            <svg class="icon folder"><use href="#i-folder"/></svg>
-            <span class="name">Second Brain</span>
-            <span class="badge">12</span>
-          </button>
-          <button class="proj-row" aria-expanded="false">
-            <svg class="icon chev"><use href="#i-chev-right"/></svg>
-            <svg class="icon folder"><use href="#i-folder"/></svg>
-            <span class="name">Toko Online</span>
-            <span class="badge">9</span>
-          </button>
-          <button class="proj-row" aria-expanded="false">
-            <svg class="icon chev"><use href="#i-chev-right"/></svg>
-            <svg class="icon folder"><use href="#i-folder"/></svg>
-            <span class="name">Desain</span>
-            <span class="badge">7</span>
-          </button>
-          <button class="proj-row" aria-expanded="false">
-            <svg class="icon chev"><use href="#i-chev-right"/></svg>
-            <svg class="icon folder"><use href="#i-folder"/></svg>
-            <span class="name">Riset</span>
-            <span class="badge">6</span>
-          </button>
-        </div>
-
-        <div class="side-foot">
-          <div class="avatar">Z</div>
-          <div class="who"><b>Zihad</b><span>Pro</span></div>
-          <span class="grow"></span>
-          <button class="icon-btn" aria-label="Pengaturan"><svg class="icon"><use href="#i-gear"/></svg></button>
-        </div>
-      </aside>
-
       <main class="main">
         <!-- ================= PETA ================= -->
         <section class="mapview" id="viewMap" aria-label="Peta proyek">
@@ -783,7 +658,7 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
                   <span class="path">pnpm test:engineering</span>
                   <span class="live"><span class="spinner"></span>jalan</span>
                 </div>
-                <p>Rencananya: <code>WorkspaceMainView</code> dapat nilai <code>map</code>, sidebar kembali memakai daftar proyek upstream, dan semua warna peta memakai token ZCode. Amber Fungu hanya dipakai untuk chat yang sedang dibuka.</p>
+                <p>Rencananya: <code>WorkspaceMainView</code> dapat nilai <code>map</code>, panel kiri dihapus dan navigasi pindah ke titlebar, dan semua warna peta memakai token ZCode. Amber Fungu hanya dipakai untuk chat yang sedang dibuka.</p>
               </div>
               <div class="msg user">
                 Oke. Setelah ini, buat mockupnya dulu sebelum menyentuh komponen.
@@ -814,11 +689,11 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
     </div>
     <div class="good">
       <h3>Yang berubah</h3>
-      <p>Peta pindah ke area utama lewat <b>WorkspaceMainView</b>. Sidebar kembali daftar upstream. Palet memakai token ZCode; ⤢ dan rel 60 px dihapus.</p>
+      <p>Peta pindah ke area utama lewat <b>WorkspaceMainView</b>. <b>Panel kiri dihapus</b> — navigasi pindah ke titlebar (Chat baru, Peta, Automations, Plugin) dan peta selebar jendela. Palet memakai token ZCode; ⤢ dan rel peta 60 px lama dihapus.</p>
     </div>
     <div>
       <h3>Alur</h3>
-      <p>Klik chat di peta → chat terbuka. Tombol <b>← Peta</b> atau nav <b>Peta proyek</b> mengembalikan; kamera dan lipatan proyek tersimpan.</p>
+      <p>Klik chat di peta → chat terbuka. Tombol <b>← Peta</b> atau nav <b>Peta</b> di titlebar mengembalikan; kamera dan lipatan proyek tersimpan.</p>
     </div>
   </footer>
 </div>
@@ -840,7 +715,6 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
   const viewMap = document.getElementById("viewMap");
   const viewChat = document.getElementById("viewChat");
   const navMap = document.getElementById("navMap");
-  const crumb = document.getElementById("crumb");
   const tabs = [...document.querySelectorAll(".seg button")];
 
   function show(view) {
@@ -848,7 +722,6 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
     viewMap.hidden = !map;
     viewChat.hidden = map;
     navMap.setAttribute("aria-current", map ? "true" : "false");
-    crumb.textContent = map ? "Peta proyek" : "Peta sebagai tampilan utama";
     for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.view === view));
     // Animasi masuk singkat; menghormati prefers-reduced-motion lewat CSS.
     const panel = map ? viewMap : viewChat;

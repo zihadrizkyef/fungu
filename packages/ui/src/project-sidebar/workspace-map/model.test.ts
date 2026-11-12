@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
 import { attachTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 import {
-  MAP_TASK_INDENT,
+  MAP_COLUMN_GAP,
+  MAP_PROJECT_CARD,
+  MAP_ROOT_KEY,
   MAP_UNASSIGNED_KEY,
   applyFilters,
   countStatuses,
@@ -14,7 +16,7 @@ import {
   wirePath,
   type MapProject,
   type MapTask,
-} from "@/project-sidebar/peta/model.js";
+} from "./model.js";
 
 let seq = 0;
 
@@ -251,62 +253,89 @@ describe("applyFilters", () => {
 });
 
 describe("layoutMap", () => {
-  it("stacks projects downwards and indents their tasks", () => {
+  it("flows root -> projects -> chats to the right", () => {
     const layout = layoutMap(
       [mapProject("a", [mapTask({ id: "a1" }), mapTask({ id: "a2" })]), mapProject("b", [])],
       new Set(),
     );
-    const [headA, taskA1, taskA2, headB] = layout.nodes;
-    expect(layout.nodes.map((node) => node.key)).toEqual(["a", "task:a1", "task:a2", "b"]);
-    expect(headA?.parent).toBe(null);
-    expect(taskA1?.parent).toBe("a");
-    expect(taskA1?.x).toBe((headA?.x ?? 0) + MAP_TASK_INDENT);
-    expect(taskA1?.y).toBeGreaterThan((headA?.y ?? 0) + (headA?.h ?? 0) - 1);
+    expect(layout.nodes.map((node) => node.key)).toEqual([
+      MAP_ROOT_KEY,
+      "a",
+      "task:a1",
+      "task:a2",
+      "b",
+    ]);
+    const [root, headA, taskA1, taskA2, headB] = layout.nodes;
+    expect(root?.kind).toBe("root");
+    expect(root?.parent).toBe(null);
+    expect(headA?.parent).toBe(MAP_ROOT_KEY);
+    // Projects live in their own column, chats in the next one.
+    expect(headB?.x).toBe(headA?.x);
+    expect(taskA1?.x).toBe((headA?.x ?? 0) + MAP_PROJECT_CARD.w + MAP_COLUMN_GAP);
+    expect(taskA2?.x).toBe(taskA1?.x);
+    // A chat column starts at the project's own top edge and stacks downwards.
+    expect(taskA1?.y).toBe(headA?.y);
     expect(taskA2?.y).toBeGreaterThan(taskA1?.y ?? 0);
+    // The next project starts below the taller of its card and the chat column.
     expect(headB?.y).toBeGreaterThan(taskA2?.y ?? 0);
     expect(layout.edges).toEqual([
+      { from: MAP_ROOT_KEY, to: "a" },
+      { from: MAP_ROOT_KEY, to: "b" },
       { from: "a", to: "task:a1" },
       { from: "a", to: "task:a2" },
     ]);
   });
 
-  it("hides the tasks of a collapsed project", () => {
-    const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
-    expect(layout.nodes.map((node) => node.kind)).toEqual(["project"]);
-    expect(layout.edges).toEqual([]);
+  it("puts the root level with the first project, so wires fan out from the top", () => {
+    const layout = layoutMap([mapProject("a", []), mapProject("b", [])], new Set());
+    const root = layout.nodes[0];
+    const projectA = layout.nodes[1];
+    const rootCentre = (root?.y ?? 0) + (root?.h ?? 0) / 2;
+    const projectCentre = (projectA?.y ?? 0) + (projectA?.h ?? 0) / 2;
+    expect(Math.abs(rootCentre - projectCentre)).toBeLessThanOrEqual(1);
   });
 
-  it("reports counts on the project row", () => {
+  it("hides the chats of a collapsed project", () => {
+    const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
+    expect(layout.nodes.map((node) => node.kind)).toEqual(["root", "project"]);
+    expect(layout.edges).toEqual([{ from: MAP_ROOT_KEY, to: "a" }]);
+  });
+
+  it("reports counts on the root and project cards", () => {
     const layout = layoutMap(
       [mapProject("a", [mapTask({ status: "attention" }), mapTask({ status: "running" })])],
       new Set(),
     );
     expect(layout.nodes[0]?.counts).toEqual({ attention: 1, running: 1 });
+    expect(layout.nodes[1]?.counts).toEqual({ attention: 1, running: 1 });
   });
 
-  it("returns an empty layout for an empty map", () => {
+  it("returns an empty layout without projects or a root card", () => {
     const layout = layoutMap([], new Set());
     expect(layout.nodes).toEqual([]);
+    expect(layout.edges).toEqual([]);
     expect(layout.height).toBeGreaterThan(0);
   });
 });
 
 describe("wirePath", () => {
-  it("draws a straight line when parent and child share the indentation", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: MAP_TASK_INDENT, y: 60 });
-    expect(path.startsWith("M")).toBe(true);
+  it("draws a straight horizontal line when both centres line up", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 260, y: 3, h: 34 });
+    expect(path).toBe("M200,20 L260,20");
   });
 
-  it("draws one rounded elbow across the indent", () => {
-    // Child indented by 10 more than the wire start (14 -> 24), so a corner is needed.
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 10, y: 60 });
-    // start -> corner start -> horizontal -> child y: three straight pieces and one curve.
-    expect(path).toBe("M14,40 L14,55 Q14,60 19,60 L24,60");
+  it("draws one rounded elbow when the child sits lower", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 260, y: 100, h: 34 });
+    // start -> horizontal -> rounded corner -> vertical -> rounded corner -> horizontal.
+    expect(path.startsWith("M200,20 L")).toBe(true);
+    expect(path).toContain("Q");
+    expect(path.endsWith("L260,117")).toBe(true);
   });
 
-  it("never draws upwards", () => {
-    const path = wirePath({ x: 0, y: 100, w: 200, h: 40 }, { x: 20, y: 0 });
+  it("never draws backwards past its own right edge", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 100, y: 60, h: 34 });
     expect(path).not.toContain("Q");
+    expect(path.startsWith("M200,20")).toBe(true);
   });
 });
 
@@ -326,14 +355,14 @@ describe("fitTransform", () => {
     const view = fitTransform({ width: 4000, height: 100 }, { w: 320, h: 400 }, { minScale: 0.5 });
     expect(view.scale).toBe(0.5);
     // The map is wider than the viewport at that scale, so it starts at the padding.
-    expect(view.x).toBe(10);
+    expect(view.x).toBe(24);
   });
 
   it("falls back to the padding when the viewport is not measured yet", () => {
     expect(fitTransform({ width: 300, height: 300 }, { w: 0, h: 0 })).toEqual({
       scale: 1,
-      x: 10,
-      y: 10,
+      x: 24,
+      y: 24,
     });
   });
 });

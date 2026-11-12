@@ -861,7 +861,9 @@ export function App({
     ],
   );
   useTestActions(testActions);
-  const [workspaceMainView, setWorkspaceMainView] = useState<WorkspaceMainView>("chat");
+  // Fungu (T-179, K-72): the project map is the window's main view, so the app opens
+  // on it. Opening or creating a chat switches back to the chat view.
+  const [workspaceMainView, setWorkspaceMainView] = useState<WorkspaceMainView>("map");
   const [openAutomationId, setOpenAutomationId] = useState<string | null>(null);
   const [openAutomationTab, setOpenAutomationTab] = useState<NonNullable<
     AutomationsNavigationTarget["automationTab"]
@@ -870,10 +872,15 @@ export function App({
   const handleNavigateToTaskMain = useCallback(() => {
     setWorkspaceMainView("chat");
   }, []);
+  // Fungu (T-179): closing Settings returns to whatever was behind it. Upstream always
+  // fell back to the chat; now the map is a valid place to come back to.
+  const handleExitWorkspaceSettings = useCallback(() => {
+    setWorkspaceMainView((current) => (current === "map" ? current : "chat"));
+  }, []);
   const { preserveNextSettingsExit } = useWorkspaceMainViewSettingsExit({
     isWorkspaceVisible,
     workspaceMainView,
-    onExitSettings: handleNavigateToTaskMain,
+    onExitSettings: handleExitWorkspaceSettings,
   });
   const handleNavigateToAutomationsMain = useCallback((target: AutomationsNavigationTarget) => {
     setOpenAutomationId(target.automationId ?? null);

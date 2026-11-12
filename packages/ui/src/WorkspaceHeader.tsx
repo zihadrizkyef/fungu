@@ -7,7 +7,7 @@ import type {
   RemoteTarget,
   UserInfo,
 } from "@zcode/shared";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TID_WORKSPACE_HEADER } from "@zcode/shared/test-ids";
 import type { ConversationDropTargetController } from "@/v4/composer/conversationDropTarget.js";
 import { cn } from "@/components/lib/utils.js";
@@ -89,6 +89,9 @@ export function WorkspaceHeader({
   onReloadSession,
   reloadSessionDisabled,
   reloadSessionPending,
+  reserveTopOverlaySpace,
+  showInlineWindowControls,
+  leadingSlot,
 }: {
   variant?: WorkspaceHeaderVariant;
   draftDropTargetController?: ConversationDropTargetController | null;
@@ -144,16 +147,30 @@ export function WorkspaceHeader({
   onCreateTask: () => void;
   onOpenWorkspace: () => void;
   allowOpenWorkspace?: boolean;
+  /**
+   * Fungu (T-179, K-72): the desktop shell draws its own title bar and no longer floats
+   * the sidebar-toggle overlay over this header. `false` drops the padding that reserved
+   * room for that overlay.
+   */
+  reserveTopOverlaySpace?: boolean;
+  /** Fungu (T-179): the title bar owns the window buttons now, so the header must not draw them twice. */
+  showInlineWindowControls?: boolean;
+  /** Extra controls shown before the task title (Fungu uses it for the "back to map" button). */
+  leadingSlot?: ReactNode;
 }) {
   const [selectedEditor, setSelectedEditor] = useState<EditorInfo | null>(null);
   // Linux 与 Windows 共用内联窗控，不再预留旧悬浮窗控的标题栏区域。
-  const usesInlineWindowControls = Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop));
-  const headerWindowControlsPaddingClass = resolveTopOverlayLeadingPaddingClass({
-    isSidebarVisible,
-    isMacDesktop,
-    isMacFullscreen,
-    hasUpdateReady,
-  });
+  const usesInlineWindowControls =
+    showInlineWindowControls ?? Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop));
+  const headerWindowControlsPaddingClass =
+    reserveTopOverlaySpace === false
+      ? false
+      : resolveTopOverlayLeadingPaddingClass({
+          isSidebarVisible,
+          isMacDesktop,
+          isMacFullscreen,
+          hasUpdateReady,
+        });
 
   return (
     <header
@@ -182,6 +199,7 @@ export function WorkspaceHeader({
           headerWindowControlsPaddingClass,
         )}
       >
+        {leadingSlot}
         {variant === "task" || remoteTarget || workspaceIdentity || remoteSessionId ? (
           <WorkspaceHeaderTitleSection
             variant={variant}

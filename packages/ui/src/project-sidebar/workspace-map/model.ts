@@ -3,12 +3,12 @@ import { projectKey } from "@/project-sidebar/view.js";
 import { getTaskListAttention, getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
 /**
- * Layout model for the project map (K-70).
+ * Layout model for the project map (K-72, T-179).
  *
- * The map replaces the Projects/Tasks lists in the left sidebar: one node per
- * project, one node per task, laid out as a tree that flows downwards. Positions
- * are computed once per render from fixed node sizes, so the map can be drawn with
- * plain absolutely-positioned boxes and a single SVG wire layer.
+ * The map is the main view of the window: a root node on the left, one card per
+ * project in the middle column and one card per chat on the right. Positions are
+ * computed once per render from fixed card sizes, so the map is drawn with plain
+ * absolutely-positioned boxes and a single SVG wire layer.
  *
  * Pure module: no React, no DOM. Everything here is unit-tested.
  */
@@ -23,15 +23,10 @@ export type MapTaskStatus =
   | "done"
   | "draft";
 
-/** Statuses worth drawing a badge or pill for, most urgent first. */
+/** Statuses worth drawing a count on the project card, most urgent first. */
 export const MAP_BADGED_STATUSES: readonly MapTaskStatus[] = ["attention", "failed", "running"];
 
-/**
- * Statuses that get a text pill on the task row.
- *
- * Everything else keeps only its colored dot: with 150+ chats in one sidebar a pill
- * on every row turns the map into noise, and "done"/"idle" need no action anyway.
- */
+/** Statuses that get a text pill on the chat card; the rest keep only their dot. */
 export const MAP_PILLED_STATUSES: readonly MapTaskStatus[] = [
   "attention",
   "failed",
@@ -75,15 +70,17 @@ export interface MapProject {
   tasks: MapTask[];
 }
 
+export type MapNodeKind = "root" | "project" | "task";
+
 export interface MapNode {
-  /** Stable key: the project key, or `task:<taskId>`. */
+  /** Stable key: `root`, the project key, or `task:<taskId>`. */
   key: string;
-  kind: "project" | "task";
+  kind: MapNodeKind;
   x: number;
   y: number;
   w: number;
   h: number;
-  /** Parent node key, null for project rows. */
+  /** Parent node key, null for the root node. */
   parent: string | null;
   project?: MapProject;
   task?: MapTask;
@@ -109,12 +106,15 @@ export interface MapFilters {
   hideDone: boolean;
 }
 
-export const MAP_PROJECT_ROW = { w: 224, h: 58 } as const;
-export const MAP_TASK_ROW = { w: 208, h: 34 } as const;
-export const MAP_TASK_INDENT = 14;
-export const MAP_TASK_GAP = 3;
-export const MAP_PROJECT_GAP = 10;
-export const MAP_PAD = 8;
+export const MAP_ROOT_KEY = "root";
+export const MAP_ROOT_CARD = { w: 190, h: 64 } as const;
+export const MAP_PROJECT_CARD = { w: 230, h: 56 } as const;
+export const MAP_TASK_CARD = { w: 280, h: 34 } as const;
+/** Horizontal gap between the root, the project column and the chat column. */
+export const MAP_COLUMN_GAP = 42;
+export const MAP_PROJECT_GAP = 14;
+export const MAP_TASK_GAP = 8;
+export const MAP_PAD = 24;
 
 /** Key used for tasks without a project, so they stay visible instead of vanishing. */
 export const MAP_UNASSIGNED_KEY = "unassigned";
@@ -215,7 +215,7 @@ export function mapProjectsFromTree(
       key: MAP_UNASSIGNED_KEY,
       id: MAP_UNASSIGNED_KEY,
       hostId: unassigned[0]?.hostId ?? "local",
-      name: "No project",
+      name: "Tanpa proyek",
       pinned: false,
       online: true,
       tasks: unassigned.map(toMapTask).sort(compareTasks),
@@ -257,9 +257,9 @@ export function sortTasks(tasks: readonly MapTask[]): MapTask[] {
 /**
  * Apply the toolbar filters.
  *
- * A project with no task left keeps its row as a placeholder rather than dropping
+ * A project with no task left keeps its card as a placeholder rather than dropping
  * out of the map: a branch that jumps between "visible" and "gone" while the agent
- * works is worse than an empty row. Only projects the filters hide on purpose leave.
+ * works is worse than an empty card. Only the "needs me" view hides branches.
  */
 export function applyFilters(projects: readonly MapProject[], filters: MapFilters): MapProject[] {
   const visible = projects.map((project) => {
@@ -283,11 +283,11 @@ export function applyFilters(projects: readonly MapProject[], filters: MapFilter
 }
 
 /**
- * Lay the map out as a downward tree.
+ * Lay the map out as a rightward tree: root -> projects -> chats.
  *
- * Every project is a row; its tasks hang below it, indented. Children always start
- * below their parent, so the wire path is a short vertical elbow that never crosses
- * another node.
+ * Every project is a card in the middle column; its chats hang to the right,
+ * starting at the project's top edge. The next project starts below the taller of
+ * its own card and its chat column, so wires never cross another node.
  */
 export function layoutMap(
   projects: readonly MapProject[],
@@ -295,56 +295,80 @@ export function layoutMap(
 ): MapLayout {
   const nodes: MapNode[] = [];
   const edges: MapEdge[] = [];
+  const projectX = MAP_PAD + MAP_ROOT_CARD.w + MAP_COLUMN_GAP;
+  const taskX = projectX + MAP_PROJECT_CARD.w + MAP_COLUMN_GAP;
   let cursorY = MAP_PAD;
-  let maxWidth = 0;
+  let maxX = MAP_PAD + MAP_ROOT_CARD.w;
 
   for (const project of projects) {
     nodes.push({
       key: project.key,
       kind: "project",
-      x: MAP_PAD,
+      x: projectX,
       y: cursorY,
-      w: MAP_PROJECT_ROW.w,
-      h: MAP_PROJECT_ROW.h,
-      parent: null,
+      w: MAP_PROJECT_CARD.w,
+      h: MAP_PROJECT_CARD.h,
+      parent: MAP_ROOT_KEY,
       project,
       counts: countStatuses(project.tasks),
     });
-    maxWidth = Math.max(maxWidth, MAP_PAD + MAP_PROJECT_ROW.w);
-    cursorY += MAP_PROJECT_ROW.h + MAP_TASK_GAP;
+    maxX = Math.max(maxX, projectX + MAP_PROJECT_CARD.w);
 
+    let columnBottom = cursorY + MAP_PROJECT_CARD.h;
     if (!collapsed.has(project.key)) {
-      const taskX = MAP_PAD + MAP_TASK_INDENT;
+      let taskY = cursorY;
       for (const task of project.tasks) {
         const key = taskKey(task.id);
         nodes.push({
           key,
           kind: "task",
           x: taskX,
-          y: cursorY,
-          w: MAP_TASK_ROW.w,
-          h: MAP_TASK_ROW.h,
+          y: taskY,
+          w: MAP_TASK_CARD.w,
+          h: MAP_TASK_CARD.h,
           parent: project.key,
           task,
           counts: {},
         });
         edges.push({ from: project.key, to: key });
-        maxWidth = Math.max(maxWidth, taskX + MAP_TASK_ROW.w);
-        cursorY += MAP_TASK_ROW.h + MAP_TASK_GAP;
+        maxX = Math.max(maxX, taskX + MAP_TASK_CARD.w);
+        taskY += MAP_TASK_CARD.h + MAP_TASK_GAP;
+      }
+      if (project.tasks.length) {
+        columnBottom = Math.max(columnBottom, taskY - MAP_TASK_GAP);
       }
     }
 
-    cursorY += MAP_PROJECT_GAP;
+    cursorY = columnBottom + MAP_PROJECT_GAP;
+  }
+
+  const height = projects.length
+    ? cursorY - MAP_PROJECT_GAP + MAP_PAD
+    : MAP_PAD * 2 + MAP_ROOT_CARD.h;
+
+  if (projects.length) {
+    // The root sits at the top, its centre on the first project's centre: the wires fan
+    // out from there and the top-left of the canvas is not wasted on empty space.
+    const firstProjectY = nodes[0]?.kind === "project" ? nodes[0].y : MAP_PAD;
+    const rootY = Math.round(firstProjectY + (MAP_PROJECT_CARD.h - MAP_ROOT_CARD.h) / 2);
+    nodes.unshift({
+      key: MAP_ROOT_KEY,
+      kind: "root",
+      x: MAP_PAD,
+      y: rootY,
+      w: MAP_ROOT_CARD.w,
+      h: MAP_ROOT_CARD.h,
+      parent: null,
+      counts: countStatuses(projects.flatMap((project) => project.tasks)),
+    });
+    edges.unshift(...projects.map((project) => ({ from: MAP_ROOT_KEY, to: project.key })));
   }
 
   return {
     nodes,
     edges,
-    width: maxWidth + MAP_PAD,
-    height: Math.max(
-      0,
-      nodes.length ? cursorY - MAP_TASK_GAP - MAP_PROJECT_GAP + MAP_PAD : MAP_PAD * 2,
-    ),
+    width: projects.length ? maxX + MAP_PAD : MAP_PAD * 2 + MAP_ROOT_CARD.w,
+    height,
   };
 }
 
@@ -353,26 +377,32 @@ export function taskKey(taskId: string): string {
 }
 
 /**
- * Elbow wire from a project row down to a task: straight down, one rounded corner
- * across the indentation, then straight down again. Looks like a sidebar tree.
+ * Wire from a card's right edge to the child's left edge, centred on both.
+ *
+ * Straight when both centres line up; otherwise one horizontal run, a vertical
+ * run at the middle and another horizontal run, with rounded corners.
  */
 export function wirePath(
   parent: Pick<MapNode, "x" | "y" | "w" | "h">,
-  child: Pick<MapNode, "x" | "y">,
-  radius = 5,
+  child: Pick<MapNode, "x" | "y" | "h">,
+  radius = 6,
 ): string {
-  const startX = parent.x + MAP_TASK_INDENT;
-  const startY = parent.y + parent.h;
-  const endX = child.x + MAP_TASK_INDENT;
-  const endY = child.y;
-  if (endY <= startY) return `M${startX},${startY} L${endX},${startY}`;
-  if (Math.abs(endX - startX) < 0.5) return `M${startX},${startY} L${endX},${endY}`;
-  const dir = Math.sign(endX - startX);
-  const r = Math.min(radius, Math.abs(endX - startX), (endY - startY) / 2);
+  const startX = parent.x + parent.w;
+  const startY = parent.y + parent.h / 2;
+  const endX = child.x;
+  const endY = child.y + child.h / 2;
+  if (endX <= startX) return `M${startX},${startY} L${startX},${endY}`;
+  if (Math.abs(endY - startY) < 0.5) return `M${startX},${startY} L${endX},${endY}`;
+
+  const midX = Math.round(startX + Math.min(MAP_COLUMN_GAP / 2, (endX - startX) / 2));
+  const dir = Math.sign(endY - startY);
+  const r = Math.min(radius, Math.abs(endY - startY) / 2, Math.abs(midX - startX));
   return [
     `M${startX},${startY}`,
-    `L${startX},${endY - r}`,
-    `Q${startX},${endY} ${startX + dir * r},${endY}`,
+    `L${midX - r},${startY}`,
+    `Q${midX},${startY} ${midX},${startY + dir * r}`,
+    `L${midX},${endY - dir * r}`,
+    `Q${midX},${endY} ${midX + r},${endY}`,
     `L${endX},${endY}`,
   ].join(" ");
 }
@@ -389,7 +419,7 @@ export function fitTransform(
   viewport: { w: number; h: number },
   options: { padding?: number; minScale?: number } = {},
 ): { scale: number; x: number; y: number } {
-  const padding = options.padding ?? 10;
+  const padding = options.padding ?? MAP_PAD;
   const minScale = options.minScale ?? 0.5;
   if (layout.width <= 0 || !viewport.w || !viewport.h) return { scale: 1, x: padding, y: padding };
   const fit = Math.min(
@@ -411,7 +441,8 @@ export function fitTransform(
   };
 }
 
-function clamp(value: number, min: number, max: number): number {
+/** Clamp a number, falling back to `min` for NaN/infinity. */
+export function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.min(Math.max(value, min), max);
 }

@@ -10,7 +10,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import type { PanelImperativeHandle } from "react-resizable-panels";
-import { GripHorizontal, LoaderIcon } from "lucide-react";
+import { ArrowLeftIcon, GripHorizontal, LoaderIcon } from "lucide-react";
 import { TID_APP_HEADER } from "@zcode/shared/test-ids";
 // 保活：workspace tab 真正关闭时，按 workspaceKey 回收 side pane terminal 的常驻 PTY/xterm。
 // 对称下侧 Terminal.tsx 的 openWorkspaceKeys 回收。
@@ -46,8 +46,12 @@ import {
 } from "@/v4/usePaneSessionPersistence.js";
 import { requestV4ComposerDraftWorkspaceTransfer } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
 import { ProjectComposerMenu, ProjectDirectoryProvider } from "@/project-sidebar/index.js";
+import { WorkspaceMap } from "@/project-sidebar/index.js";
 import { DesktopTopOverlay } from "@/DesktopTopOverlay.js";
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
+// Fungu (T-179, K-72): the project map is the window's main view, and the desktop
+// shell draws its own title bar because the left panel is gone.
+import { FunguTitleBar } from "@/fungu-shell/index.js";
 import { WorkspacePluginPreview } from "@/workspace-plugin-preview/index.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { GitBranchSwitcher } from "@/GitBranchSwitcher.js";
@@ -809,7 +813,11 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const fullViewConversationTitle =
     activeTaskTitle?.trim() || intl.formatMessage({ id: "taskList.untitled" });
   // 完整视图保留左侧任务列表与左上角按钮组，侧栏显隐只由用户开关决定。
-  const isSidebarPanelVisible = isSidebarVisible;
+  // Fungu (T-179, K-72): the desktop shell has no left panel at all — the map holds the
+  // projects and chats, and the title bar holds the navigation. The mobile remote-control
+  // shell keeps the upstream sidebar, where the map is the full-screen home.
+  const funguTitleBar = Boolean(isDesktop) && !isWebRemoteControlShell;
+  const isSidebarPanelVisible = isSidebarVisible && !funguTitleBar;
   const {
     panelRef: terminalPanelRef,
     panelElementRef: terminalPanelElementRef,
@@ -1329,6 +1337,18 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     return activeWorkspaceKey === requestWorkspaceKey ? searchResultHighlightRequest : null;
   }, [activeTaskId, searchResultHighlightRequest, workspaceAbsPath, workspaceIdentity]);
   const renderChatFindDialog = () => <TaskFindDialog {...taskFindDialogProps} placement="chat" />;
+  // Fungu (T-179, K-72): the chat header carries the mockup's "back to the map" button.
+  const renderBackToMapButton = () => (
+    <button
+      type="button"
+      data-testid="workspace-header-back-to-map"
+      className="mr-1 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-ui-xs text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground [app-region:no-drag]"
+      onClick={handleOpenMapMainView}
+    >
+      <ArrowLeftIcon className="size-3.5" />
+      {intl.formatMessage({ id: "map.nav.map" })}
+    </button>
+  );
   const gitDirtyFileCount = useMemo(() => {
     // 关键业务逻辑：同一个文件可能同时出现在 staged / unstaged。
     // 这里按 path 去重后再统计，避免入口里“未提交更改文件数”被重复计算。
@@ -1420,6 +1440,13 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const showChatMainView = useCallback(() => {
     onWorkspaceMainViewChange("chat");
   }, [onWorkspaceMainViewChange]);
+  // Fungu (T-179, K-72): "Peta" in the title bar returns to the map.
+  const handleOpenMapMainView = useCallback(() => {
+    onWorkspaceMainViewChange("map");
+  }, [onWorkspaceMainViewChange]);
+  const handleOpenSettingsTab = useCallback(() => {
+    tabStoreApi.getState().openSettingsTab();
+  }, [tabStoreApi]);
   const handleOpenDraftPluginUi = useCallback(
     (request: DraftPluginUiOpenRequest) => {
       if (!isDesktop || workspaceReadOnlyReason || workspaceRemoteSessionId) return;
@@ -1451,7 +1478,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   useEffect(() => {
     if (
       isWebRemoteControlShell &&
-      (workspaceMainView === "automations" || workspaceMainView === "plugin-store")
+      (workspaceMainView === "automations" ||
+        workspaceMainView === "plugin-store" ||
+        workspaceMainView === "map")
     ) {
       // 修复原因：手机远控复用桌面 shell 时可能保留上一次主视图状态；
       // 远控不承载 Automations，必须立即回落到 continuous/replayable 边界之外的聊天页。
@@ -2156,7 +2185,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // 与 Task Header 分叉。桌面端统一复用 WorkspaceHeader，只由 variant 裁剪 task 专属内容；
   // 手机远控无 active task 时仍不渲染桌面 chrome，继续遵守 replayable overlay 边界。
   const shouldRenderMainViewHeader =
-    workspaceMainView !== "automations" && workspaceMainView !== "plugin-store";
+    workspaceMainView !== "automations" &&
+    workspaceMainView !== "plugin-store" &&
+    // Fungu: the map draws its own toolbar; the task header has no task to show.
+    workspaceMainView !== "map";
   const shouldRenderWorkspaceHeader =
     shouldRenderMainViewHeader && (activeTaskId !== null || isDesktop);
   // 修复原因：ErrorBoundary resetKeys 的数组如果每次 render 都重新创建，
@@ -2502,62 +2534,96 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         style={workspaceShellSplitStyle}
         className={cn(
           "relative flex h-full min-h-0 w-full overflow-hidden [anchor-scope:--sidebar-task-list-divider]",
+          // Fungu (T-179, K-72): the title bar spans the window above the shell row, so the
+          // row itself starts one title-bar height lower.
+          funguTitleBar && "pt-11",
           // 修复原因：窗口原生 resize 时，外层 react-resizable-panels 会把每一帧
           // 都写进 layout store，连带侧栏 tooltip/menu 子树反复 commit。这里改成
           // CSS 变量驱动的专用 split，普通窗口 resize 只走浏览器布局，不触发 React 状态。
           isWebRemoteControlShell && "max-md:flex-col",
         )}
       >
-        <div
-          ref={workspaceSidebarPanelElementRef}
-          data-panel=""
-          data-workspace-sidebar-panel="true"
-          id="sidebar"
-          className={cn(
-            "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] flex-none overflow-hidden duration-200 ease-out transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity",
-            // 修复原因：拖动侧栏宽度时如果继续过渡 width，会让指针移动和实际宽度之间产生滞后。
-            // 拖拽 active 通过 DOM 标记切 transition，避免 pointerdown/up 为了切 class 重渲染整棵 workspace。
-            isWebRemoteControlShell &&
-              cn(
-                // Bugfix: Web 远程控制在手机浏览器里仍复用桌面横向 shell，
-                // 264px 侧栏 + 320px 内容区会直接超过视口宽度，导致页面只能横向滚动。
-                // 这里只在远控模式的小屏断点把主布局改为上下堆叠，桌面端仍保持原来的分栏。
-                // 交互修复：远控移动端改为拖动 WorkspaceHeader 下边框的按钮控制顶部高度，
-                // 这里用 CSS 变量同步高度，避免拖动时卸载导航内容或打断任务列表状态。
-                renderWebRemoteNavigationPanel
-                  ? "max-md:!h-[var(--web-remote-navigation-height)] max-md:!min-h-0 max-md:!w-full max-md:!max-w-none max-md:!flex-none max-md:!basis-auto max-md:border-b max-md:border-border max-md:bg-sidebar"
-                  : "max-md:!h-0 max-md:!min-h-0 max-md:!w-full max-md:!max-w-none max-md:!flex-none max-md:!basis-0 max-md:!border-b-0",
-              ),
-            isSidebarPanelVisible ? "opacity-100" : "pointer-events-none opacity-0",
-          )}
-        >
-          {/* Bugfix: 折叠远控顶部导航时保持组件挂载，避免展开后整块 sidebar 重新加载。 */}
-          <aside
-            id={isWebRemoteControlShell ? "web-remote-control-navigation-panel" : undefined}
-            ref={sidebarContainerRef}
+        {/* Fungu (T-179, K-72): one title bar for the whole window. */}
+        {funguTitleBar ? (
+          <FunguTitleBar
+            appLogoUrl={appLogoUrl}
+            isMacDesktop={isMacDesktop}
+            isWindowsDesktop={isWindowsDesktop}
+            isLinuxDesktop={isLinuxDesktop}
+            isMacFullscreen={isMacFullscreen}
+            macWindowControlsLeftPaddingPx={macWindowControlsLeftPaddingPx}
+            user={user}
+            platform={platform}
+            updateReadyVersion={updateReadyVersion}
+            updateState={updateState}
+            workspaceMainView={workspaceMainView}
+            canTaskNavBack={canPrimaryNavigationBack}
+            canTaskNavForward={canTaskNavForward}
+            goBackShortcutLabel={goBackShortcutLabel}
+            goForwardShortcutLabel={goForwardShortcutLabel}
+            newTaskShortcutLabel={newTaskShortcutLabel}
+            newTaskDisabledReason={workspaceReadOnlyReason}
+            onGoBack={primaryNavigationBack}
+            onGoForward={handleTaskNavForward}
+            onCreateTask={() => handleCreateTaskInChat()}
+            onOpenMap={handleOpenMapMainView}
+            onOpenAutomations={() => handleOpenAutomations()}
+            onOpenPluginStore={() => handleOpenPluginStore()}
+            onOpenSettings={handleOpenSettingsTab}
+          />
+        ) : null}
+        {funguTitleBar ? null : (
+          <div
+            ref={workspaceSidebarPanelElementRef}
+            data-panel=""
+            data-workspace-sidebar-panel="true"
+            id="sidebar"
             className={cn(
-              "h-full overflow-hidden select-none",
-              isWebRemoteControlShell && "max-md:min-h-0 max-md:flex-1",
-              !renderWebRemoteNavigationPanel && "max-md:hidden",
+              "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] flex-none overflow-hidden duration-200 ease-out transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity",
+              // 修复原因：拖动侧栏宽度时如果继续过渡 width，会让指针移动和实际宽度之间产生滞后。
+              // 拖拽 active 通过 DOM 标记切 transition，避免 pointerdown/up 为了切 class 重渲染整棵 workspace。
+              isWebRemoteControlShell &&
+                cn(
+                  // Bugfix: Web 远程控制在手机浏览器里仍复用桌面横向 shell，
+                  // 264px 侧栏 + 320px 内容区会直接超过视口宽度，导致页面只能横向滚动。
+                  // 这里只在远控模式的小屏断点把主布局改为上下堆叠，桌面端仍保持原来的分栏。
+                  // 交互修复：远控移动端改为拖动 WorkspaceHeader 下边框的按钮控制顶部高度，
+                  // 这里用 CSS 变量同步高度，避免拖动时卸载导航内容或打断任务列表状态。
+                  renderWebRemoteNavigationPanel
+                    ? "max-md:!h-[var(--web-remote-navigation-height)] max-md:!min-h-0 max-md:!w-full max-md:!max-w-none max-md:!flex-none max-md:!basis-auto max-md:border-b max-md:border-border max-md:bg-sidebar"
+                    : "max-md:!h-0 max-md:!min-h-0 max-md:!w-full max-md:!max-w-none max-md:!flex-none max-md:!basis-0 max-md:!border-b-0",
+                ),
+              isSidebarPanelVisible ? "opacity-100" : "pointer-events-none opacity-0",
             )}
-            aria-hidden={!isSidebarPanelVisible || !renderWebRemoteNavigationPanel}
           >
-            <ScopedErrorBoundary
-              scope="workspace-sidebar"
-              resetKeys={workspaceOnlyResetKeys}
-              variant="panel"
-              className="h-full"
+            {/* Bugfix: 折叠远控顶部导航时保持组件挂载，避免展开后整块 sidebar 重新加载。 */}
+            <aside
+              id={isWebRemoteControlShell ? "web-remote-control-navigation-panel" : undefined}
+              ref={sidebarContainerRef}
+              className={cn(
+                "h-full overflow-hidden select-none",
+                isWebRemoteControlShell && "max-md:min-h-0 max-md:flex-1",
+                !renderWebRemoteNavigationPanel && "max-md:hidden",
+              )}
+              aria-hidden={!isSidebarPanelVisible || !renderWebRemoteNavigationPanel}
             >
-              <V4SplitPaneEntryProvider
-                enabled={!isWebRemoteControlShell && !isWebRemoteControlMobileViewport}
+              <ScopedErrorBoundary
+                scope="workspace-sidebar"
+                resetKeys={workspaceOnlyResetKeys}
+                variant="panel"
+                className="h-full"
               >
-                <WorkflowRunOpenProvider onOpenRun={handleOpenSidebarWorkflowRun}>
-                  {renderWorkspaceSidebar()}
-                </WorkflowRunOpenProvider>
-              </V4SplitPaneEntryProvider>
-            </ScopedErrorBoundary>
-          </aside>
-        </div>
+                <V4SplitPaneEntryProvider
+                  enabled={!isWebRemoteControlShell && !isWebRemoteControlMobileViewport}
+                >
+                  <WorkflowRunOpenProvider onOpenRun={handleOpenSidebarWorkflowRun}>
+                    {renderWorkspaceSidebar()}
+                  </WorkflowRunOpenProvider>
+                </V4SplitPaneEntryProvider>
+              </ScopedErrorBoundary>
+            </aside>
+          </div>
+        )}
 
         {isSidebarPanelVisible && renderWebRemoteNavigationPanel ? (
           <div
@@ -2740,6 +2806,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                             onCreateTask={handleCreateTaskInChat}
                             onOpenWorkspace={onOpenWorkspace}
                             allowOpenWorkspace={allowOpenWorkspace}
+                            reserveTopOverlaySpace={!funguTitleBar}
+                            showInlineWindowControls={!funguTitleBar}
+                            leadingSlot={funguTitleBar ? renderBackToMapButton() : undefined}
                           />
                         </ScopedErrorBoundary>
                       ) : null}
@@ -2776,7 +2845,16 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                         </Button>
                       ) : null}
                       <div className="min-h-0 flex-1 overflow-hidden">
-                        {workspaceMainView === "automations" && !isWebRemoteControlShell ? (
+                        {workspaceMainView === "map" && !isWebRemoteControlShell ? (
+                          // Fungu (T-179, K-72): the map owns the main area on desktop.
+                          <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
+                            <WorkspaceMap
+                              workspacePath={workspaceAbsPath}
+                              workspaceIdentity={workspaceIdentity}
+                              onOpenTask={handleSelectTaskInChat}
+                            />
+                          </main>
+                        ) : workspaceMainView === "automations" && !isWebRemoteControlShell ? (
                           <main
                             id={AUTOMATIONS_TOAST_ANCHOR_ID}
                             className="flex h-full min-h-0 flex-1 flex-col bg-background"
@@ -2947,7 +3025,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                     </section>
                   </ResizablePanel>
                   {isWebRemoteControlShell ||
-                  (workspaceMainView !== "automations" && workspaceMainView !== "plugin-store") ? (
+                  (workspaceMainView !== "automations" &&
+                    workspaceMainView !== "plugin-store" &&
+                    workspaceMainView !== "map") ? (
                     <AnimatedTerminalPanel
                       frameClassName={cn(
                         isSidePaneVisible
@@ -2983,41 +3063,44 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             {sidePanePanel}
           </ResizablePanelGroup>
         </div>
-        <ScopedErrorBoundary
-          scope="desktop-top-overlay"
-          resetKeys={workspaceSidebarVisibilityResetKeys}
-          variant="silent"
-        >
-          <DesktopTopOverlay
-            newTaskDisabledReason={workspaceReadOnlyReason}
-            workspaceAbsPath={workspaceAbsPath}
-            isMacDesktop={isMacDesktop}
-            isMacFullscreen={isMacFullscreen}
-            macWindowControlsLeftPaddingPx={macWindowControlsLeftPaddingPx}
-            windowsWindowControlsRightPaddingPx={windowsWindowControlsRightPaddingPx}
-            isWindowsDesktop={isWindowsDesktop}
-            isDesktop={isDesktop}
-            isSidebarVisible={isSidebarVisible}
-            updateReadyVersion={updateReadyVersion}
-            updateState={updateState}
-            toggleSidebarShortcutLabel={toggleSidebarShortcutLabel}
-            newTaskShortcutLabel={newTaskShortcutLabel}
-            goBackShortcutLabel={goBackShortcutLabel}
-            goForwardShortcutLabel={goForwardShortcutLabel}
-            canTaskNavBack={canPrimaryNavigationBack}
-            canTaskNavForward={canTaskNavForward}
-            canGoBack={canGoBack}
-            canGoForward={canGoForward}
-            showNewTaskButton={showTopOverlayNewTaskButton}
-            appLogoUrl={appLogoUrl}
-            platform={platform}
-            onToggleSidebar={handleToggleSidebar}
-            onCreateTask={handleCreateTaskInChat}
-            onGoBack={primaryNavigationBack}
-            onGoForward={handleTaskNavForward}
-            hideTaskNavigationButtons={simplifyHeaderForNarrowRemote}
-          />
-        </ScopedErrorBoundary>
+        {/* Fungu (T-179): the title bar took over the floating overlay on desktop. */}
+        {funguTitleBar ? null : (
+          <ScopedErrorBoundary
+            scope="desktop-top-overlay"
+            resetKeys={workspaceSidebarVisibilityResetKeys}
+            variant="silent"
+          >
+            <DesktopTopOverlay
+              newTaskDisabledReason={workspaceReadOnlyReason}
+              workspaceAbsPath={workspaceAbsPath}
+              isMacDesktop={isMacDesktop}
+              isMacFullscreen={isMacFullscreen}
+              macWindowControlsLeftPaddingPx={macWindowControlsLeftPaddingPx}
+              windowsWindowControlsRightPaddingPx={windowsWindowControlsRightPaddingPx}
+              isWindowsDesktop={isWindowsDesktop}
+              isDesktop={isDesktop}
+              isSidebarVisible={isSidebarVisible}
+              updateReadyVersion={updateReadyVersion}
+              updateState={updateState}
+              toggleSidebarShortcutLabel={toggleSidebarShortcutLabel}
+              newTaskShortcutLabel={newTaskShortcutLabel}
+              goBackShortcutLabel={goBackShortcutLabel}
+              goForwardShortcutLabel={goForwardShortcutLabel}
+              canTaskNavBack={canPrimaryNavigationBack}
+              canTaskNavForward={canTaskNavForward}
+              canGoBack={canGoBack}
+              canGoForward={canGoForward}
+              showNewTaskButton={showTopOverlayNewTaskButton}
+              appLogoUrl={appLogoUrl}
+              platform={platform}
+              onToggleSidebar={handleToggleSidebar}
+              onCreateTask={handleCreateTaskInChat}
+              onGoBack={primaryNavigationBack}
+              onGoForward={handleTaskNavForward}
+              hideTaskNavigationButtons={simplifyHeaderForNarrowRemote}
+            />
+          </ScopedErrorBoundary>
+        )}
 
         {isWebRemoteControlShell && isWebRemoteControlTaskSwitching ? (
           <div

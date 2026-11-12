@@ -15,6 +15,29 @@ Format tiap entri:
 
 ---
 
+## 2026-11-12 · S-2026-11-12-zcode-peta-c (T-179 selesai)
+
+**Task:** T-179 (done). Lanjutan dari S-2026-11-12-zcode-peta-utama: user sudah memilih **opsi C** (panel kiri dihapus, nav di titlebar), jadi mockup `design/acuan/Fungu Peta Utama.html` langsung dijadikan kode.
+**Yang dikerjakan:**
+- **Peta pindah ke `packages/ui/src/project-sidebar/workspace-map/`** (folder `project-sidebar/peta/` dihapus; tetap di modul `project-sidebar` karena membaca pohon proyeknya): `model.ts` (tata letak **horizontal**: kartu akar → kolom proyek → kolom chat; `wirePath` siku horizontal; `fitTransform` padding 24), `model.test.ts` (31 tes), `WorkspaceMap.tsx` + `WorkspaceNodes.tsx` (peta ukuran penuh: toolbar judul/meta/chip Semua·Butuh kamu·Sembunyikan beres + legenda, kanvas geser/zoom, tombol `+ ⛶ −`, petunjuk). Tanpa mode ⤢/▤; `peta-rail.css` dihapus. **Warna:** semua token upstream (`success`, `destructive`, `idle-task`, `foreground-subtlest`); amber = `--color-trajectory-tool-call` (sudah `#d97706`/`#f59e0b`) untuk cincin chat aktif + tanda `dibuka`.
+- **`WorkspaceMainView` dapat `"map"`** (`app-shell/types.ts`) dan menjadi **tampilan awal** (`App.tsx`). Membuat chat / mengklik chat → `"chat"`; nav **Peta** dan tombol **← Peta** di header chat → `"map"`. Keluar dari Pengaturan kembali ke peta kalau dibuka dari peta (`handleExitWorkspaceSettings`).
+- **Panel kiri dihapus di desktop** (`WorkspaceShellLayout`): blok `[data-workspace-sidebar-panel]` tidak dirender, `DesktopTopOverlay` diganti **`packages/ui/src/fungu-shell/`** (modul managed baru, `FunguTitleBar.tsx`, h-11, `absolute` di atas shell + `pt-11`): logo Fungu, kembali/maju task, nav **Chat baru (primer) / Peta / Automations / Plugin**, tombol update, Pengaturan, avatar, window controls Windows/Linux. Header task & panel terminal disembunyikan di peta. Sidebar upstream hanya tersisa untuk **home remote-control mobile** (di sana peta tampil layar penuh).
+- **`WorkspaceHeader`** dapat prop opsional `reserveTopOverlaySpace`, `showInlineWindowControls`, `leadingSlot` — tanpa prop itu perilaku upstream tidak berubah. `project-sidebar/index.tsx` kini hanya merender `<WorkspaceMap>` (state `mapMode` dan lapisan ⤢ dibuang).
+- **i18n:** `map.fullscreen/restore/hide/show/railHint` dibuang; ditambah `map.nav.*`, `map.filter.all`, `map.root`, `map.rootSummary`, `map.openTag`. Dua berkas locale (`en-US`, `zh-CN`) diisi string Indonesia yang sama (K-69).
+- **Batas modul architecture:** `architecture:check` menolak berkas baru di luar modul managed; peta ditaruh di `project-sidebar/workspace-map/`, titlebar jadi modul `fungu-shell` via `architecture:adopt` (entri di `architecture-policy.yaml`). `WorkspaceNodes.tsx` dipecah supaya tiap berkas < 800 baris.
+- **Kamera & lipatan tersimpan:** lipatan di `localStorage fungu:project-map:expanded` (sudah ada), kamera baru di `fungu:project-map:view` (debounce 300 ms). Peta **tidak** auto-scroll ke chat aktif saat pertama dibuka (dulu langsung melompat); setelah itu reveal tetap jalan.
+- **Verifikasi:** `tsc -b packages/ui --force` exit 0; `oxlint` 0 error (1 warning lama: `handleCreateProjectDraft` di `WorkspaceShellLayout`, bukan dari perubahan ini); `oxfmt --check` bersih; tes model **31 lulus**. **Uji jendela nyata** (`ZCODE_DATA_BASE_DIR` sementara + `tasks-index.sqlite` disalin dari profil asli, profil sementara dihapus setelah selesai): peta tampil **10 proyek · 133 chat**, akar "Semua proyek" + kartu proyek + kolom chat horizontal, tema gelap & terang, klik chat → chat terbuka tanpa panel kiri dengan tombol **← Peta**, klik ← Peta / nav Peta kembali ke peta **dengan kamera & lipatan yang sama**, zoom + `⛶ Pas di layar` bekerja, gear → Pengaturan → "Back to workspace" kembali ke peta. react-scan dev dimatikan lewat `window.reactScan({enabled:false})` supaya tangkapan bersih.
+**Keputusan baru:** – (K-72 sudah ada; bagian "Pelaksanaan (T-179)" ditambahkan di sana).
+**Belum selesai / lanjut dari:**
+- **T-181 (baru, todo):** dialog `ProjectCreation`/`ProjectEditor`/`RemoteProjectPicker` tidak punya jalan buka sejak panel kiri hilang — butuh tombol "proyek baru / ubah proyek" di peta atau titlebar. Sebelum T-179 pun pembukanya sudah hilang (T-172), jadi bukan regresi baru.
+- Group bertingkat tetap T-174; port kanvas penuh T-173; prosedur sinkron upstream T-175.
+- **Ctrl+B (toggle sidebar)** kini tidak mengubah apa pun di desktop. Kalau mengganggu, petakan ulang ke toggle peta di task baru.
+- `DesktopTopOverlay` tidak lagi dipakai di desktop (masih dipakai shell remote mobile).
+**Catatan untuk sesi berikutnya:**
+- `react-scan` menyuntik skrip di dev (`packages/desktop/vite.config.ts`) dan **overlay kotak ungu** itu bukan kode Fungu; matikan lewat `window.reactScan({enabled:false})` di CDP kalau mengganggu tangkapan layar.
+- Port CDP dev = `9229`; periksa DOM lewat `curl http://127.0.0.1:9229/json` + WebSocket global Node (tanpa dependensi).
+- Peta memakai `useProjectDirectory()`; provider-nya ada di `WorkspaceShellLayout` (desktop) dan `Root` (mobile). Jangan pindahkan `WorkspaceMap` ke luar dua provider itu.
+
 ## 2026-11-12 · S-2026-11-12-zcode-peta-utama (T-179 sedang dikerjakan)
 
 **Task:** T-179 (doing). Diminta user setelah mencoba peta di panel kiri: peta terasa sempit/"hancur", dan warna/rasa tidak nyambung dengan ZCode.

@@ -20,13 +20,18 @@ import { useWebRemoteControlStatus } from "@/hooks/useWebRemoteControlStatus.js"
 import { useProjectRemoteSync } from "@/project-sidebar/useProjectRemoteSync.js";
 import { useWebRemoteControlFeatureEnabled } from "@/WebRemoteControlFeatureProvider.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
-// Fungu (T-172, K-70): the map replaces the Projects/Tasks lists inside this panel.
-import { PetaProyek } from "@/project-sidebar/peta/PetaProyek.js";
+// Fungu (T-179, K-72): the map is the main view of the window. The desktop shell no
+// longer mounts this sidebar; the mobile remote-control home still renders it full
+// screen, which is exactly where a map fits.
+import { WorkspaceMap } from "@/project-sidebar/workspace-map/WorkspaceMap.js";
 export {
   ProjectDirectoryProvider,
   useOptionalProjectDirectory,
   useOptionalProjectDirectoryActions,
 } from "@/project-sidebar/ProjectDirectoryProvider.js";
+// Fungu (T-179, K-72): the map is the desktop shell's main view, so it is part of this
+// module's public surface even though it is no longer rendered inside the sidebar.
+export { WorkspaceMap } from "@/project-sidebar/workspace-map/WorkspaceMap.js";
 export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
@@ -82,9 +87,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     ),
   );
   const [remotePicker, setRemotePicker] = useState<RemoteProjectHost | null>(null);
-  // Fungu (T-172): ⤢ full screen and ▤ rail live here, because full screen docks the map
-  // over the chat column and the map cannot move itself out of the sidebar panel.
-  const [mapMode, setMapMode] = useState<"panel" | "full" | "rail">("panel");
   const { openTaskFiles } = useProjectFileTree(props, directory, remoteService);
   const remoteControlEnabled = useWebRemoteControlFeatureEnabled();
   const mobileStatus = useWebRemoteControlStatus({
@@ -143,13 +145,10 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               className="absolute inset-0 flex min-h-0 flex-col"
             >
               {/* 原因：顶层新建显式传 null 会抹掉当前项目；省略归属，让 Root 与快捷键共用继承路径。 */}
-              {/* Fungu (T-177): the rail is 60px wide, so the navigation labels and the
-                  footer would clip. The mockup's rail shows only the map strip. */}
-              {mapMode === "rail" ? null : (
-                <ProjectSidebarNavigation props={props} onCreate={() => props.onCreateTask()} />
-              )}
-              {/* Fungu (K-70): the map owns this region. The phone remote-control shell keeps
-                  the relay workspace list, because it has no project contract to draw. */}
+              <ProjectSidebarNavigation props={props} onCreate={() => props.onCreateTask()} />
+              {/* Fungu (K-72): the phone remote-control home is a full-screen map; the
+                  relay workspace list stays for the home-only shell without a project
+                  contract to draw. */}
               <div
                 data-testid="sidebar-task-list-region"
                 className="flex min-h-0 flex-1 flex-col [anchor-name:--sidebar-task-list-divider]"
@@ -171,30 +170,32 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                     </div>
                   </ScrollFadeViewport>
                 ) : (
-                  <PetaProyek props={props} mode={mapMode} onModeChange={setMapMode} />
+                  <WorkspaceMap
+                    workspacePath={props.workspacePath}
+                    workspaceIdentity={props.workspaceIdentity}
+                    onOpenTask={props.onSelectTask}
+                  />
                 )}
               </div>
-              {mapMode === "rail" ? null : (
-                <WorkspaceSidebarFooter
-                  className="pr-3"
-                  theme={props.theme}
-                  localeMenuValue={localePreference}
-                  onLocaleChange={changeLocale}
-                  onThemeChange={changeTheme}
-                  onSettingsButtonClick={openSettings}
-                  onUsageClick={openSettings}
-                  onUpgradeClick={upgrade}
-                  onLogin={props.onLogin}
-                  onLogout={props.onLogout}
-                  user={props.user}
-                  workspacePath={props.workspacePath}
-                  // 项目侧栏不再从 tab 反推身份；远控入口必须沿用当前 attachment 的精确 scope。
-                  workspaceIdentity={props.workspaceIdentity}
-                  workspaceRemoteSessionId={props.workspaceRemoteSessionId}
-                  isDesktop={props.isDesktop}
-                  banner={banner}
-                />
-              )}
+              <WorkspaceSidebarFooter
+                className="pr-3"
+                theme={props.theme}
+                localeMenuValue={localePreference}
+                onLocaleChange={changeLocale}
+                onThemeChange={changeTheme}
+                onSettingsButtonClick={openSettings}
+                onUsageClick={openSettings}
+                onUpgradeClick={upgrade}
+                onLogin={props.onLogin}
+                onLogout={props.onLogout}
+                user={props.user}
+                workspacePath={props.workspacePath}
+                // 项目侧栏不再从 tab 反推身份；远控入口必须沿用当前 attachment 的精确 scope。
+                workspaceIdentity={props.workspaceIdentity}
+                workspaceRemoteSessionId={props.workspaceRemoteSessionId}
+                isDesktop={props.isDesktop}
+                banner={banner}
+              />
             </div>
           </div>
           {creating && service && remoteService ? (
@@ -242,14 +243,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
             />
           ) : null}
           {remoteSync.dialog}
-          {mapMode === "full" && !homeOnlySwitcher ? (
-            <div
-              className="absolute inset-0 z-30 flex flex-col bg-sidebar"
-              data-testid="project-map-fullscreen-layer"
-            >
-              <PetaProyek props={props} mode={mapMode} onModeChange={setMapMode} />
-            </div>
-          ) : null}
         </aside>
       </SidebarTooltipProvider>
     </ProjectTaskListContext.Provider>
