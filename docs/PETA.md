@@ -131,27 +131,30 @@ folder, token, badge draf, salin ID, panel semua chat, breadcrumb masuk grup, te
 
 | Task | Isi | Butuh | Hasil yang bisa dipakai |
 | --- | --- | --- | --- |
-| **T-182** | Mockup peta Fungu + token visual Fungu | T-179 ✅ | Mockup disetujui + token siap dipakai peta |
-| **T-173** | Mesin kanvas: gestur, kamera, animasi, seret, ukuran, rapikan | T-182 | Peta terasa seperti kanvas, bukan halaman statis |
-| **T-183** | Kartu & status: pratinjau, chip, token, draf, folder, aksen | T-173, T-182 | Kartu kaya informasi seperti legacy |
+| ~~**T-182**~~ | **Dibatalkan (K-74)** — mockup baru ditolak user; visual dari kanvas legacy + mockup lama | – | – |
+| **T-173** | Mesin kanvas: gestur, kamera, animasi, seret, ukuran, rapikan | T-179 ✅ | Peta terasa seperti kanvas, bukan halaman statis |
+| **T-183** | Kartu & status: pratinjau, chip, token, draf, folder, aksen | T-173 | Kartu kaya informasi seperti legacy |
 | **T-181** | Jalan proyek: buat/ubah/hapus proyek dari peta/titlebar | T-179 ✅ | Proyek bisa dikelola tanpa panel kiri |
 | **T-184** | Kelola node: menu, rename, pindah, pin, arsip, multi-select | T-183, T-181 | Peta bisa dipakai kerja penuh |
 | **T-185** | Cari & saringan: bar atas, masuk grup, Ctrl+K, kuota | T-183 | Navigasi cepat |
 | **T-186** | Skala besar: arsip otomatis, sembunyikan beres, culling | T-183, T-185 | Tetap enak dengan ratusan chat |
 | **T-174** | Grup bertingkat + folder per grup | T-183, T-184 | Struktur seperti Fungu lama |
-| **T-180** | Skin Fungu seluruh aplikasi (lapis 1) | T-182 | Wajah Fungu di chat/settings, bukan hanya peta |
+| **T-180** | Skin Fungu seluruh aplikasi (lapis 1) | T-173 | Wajah Fungu di chat/settings, bukan hanya peta |
 
-Urutan itu sengaja: **tema dulu** (supaya tidak menulis ulang komponen), **mesin kanvas** (supaya
-interaksi benar), **kartu** (supaya informasi benar), lalu **kelola/cari/skala**, dan **struktur
-bertingkat** paling akhir karena butuh keputusan model data.
+Urutan itu sengaja: **mesin kanvas dulu** (supaya interaksi benar dan lapisan visual legacy bisa
+dipasang), **kartu** (supaya informasi benar), lalu **kelola/cari/skala**, dan **struktur
+bertingkat** paling akhir karena butuh keputusan model data. T-182 dihapus: **tidak ada mockup
+baru**; acuan visual = `design/acuan/` yang sudah disetujui + `app/src/renderer/kanvas/kanvas.css`.
 
 ---
 
 ## 7. Rincian tiap task
 
-### T-182 · Mockup + token visual Fungu untuk peta
+### T-182 · Dibatalkan (K-74) — mockup + token visual Fungu untuk peta
 
-**Tujuan:** peta punya wajah Fungu sendiri (K-73), disetujui user sebelum kode komponen.
+> **Dibatalkan 2026-11-12.** User menolak mockup baru hasil task ini ("jelek bgt, ga interactive") karena kanvas Fungu lama sudah lengkap dan sudah disetujui. **Jangan membuat mockup peta baru.** Acuan visual peta = `design/acuan/` yang ada + `app/src/renderer/kanvas/kanvas.css`; token diambil dari kanvas legacy. Sisa isi bagian ini disimpan sebagai catatan sejarah dan **tidak dikerjakan**.
+
+**Tujuan (lama):** peta punya wajah Fungu sendiri (K-73), disetujui user sebelum kode komponen.
 
 **Lingkup:**
 1. Buat `design/acuan/Fungu Peta Fungu.html` (satu file, terang + gelap, ikut `prefers-color-scheme`).

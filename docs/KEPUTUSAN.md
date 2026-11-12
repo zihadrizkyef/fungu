@@ -726,3 +726,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Rencana kerja:** pembagian task dan pemetaan data ada di [PETA.md](PETA.md).
 
 **Alasan:** user ingin ZCode "benar-benar punya Fungu" — bukan hanya lapisan navigasi yang ditempel, melainkan aplikasi dengan identitas visual sendiri. Arah ini juga menyelesaikan keluhan lama bahwa peta dan panel chat terasa seperti dua aplikasi berbeda, tanpa harus membangun ulang seluruh renderer.
+
+## K-74 · Peta Fungu = pasang kanvas legacy, bukan desain ulang (T-182 dibatalkan)
+
+**Berlaku.** · 2026-11-12 · koreksi user setelah mockup T-182 ditolak ("jelek bgt, ga interactive").
+
+- **Sumber UI peta adalah kanvas Fungu lama**, bukan mockup baru: `app/src/renderer/kanvas/` (33 berkas, ±5.000 baris) + mockup yang sudah disetujui di `design/acuan/` (`Fungu Node Tree`, `Fungu Chat Menumpuk`, `Fungu Kanvas Lanjutan`, `Fungu Menu Kanvas`, `Fungu Kelola Node`, `Fungu Klik Dua Node`, `Fungu Badge Draf`, `Fungu Biaya dan Folder`, `Fungu ID Chat`, `Fungu Ribuan Chat - Konsep Aman`, dll.).
+- **T-182 dibatalkan.** Mockup `Fungu Peta Fungu.html` dan modul token `fungu-theme` hasilnya di-revert (`aa18970c`, `4c33a05a`). K-73 tetap berlaku (UI milik Fungu), tetapi wajah Fungu itu **sudah ada** di kanvas legacy; tidak perlu dirancang ulang.
+- **Kerja peta = port + sambung data:** pindahkan komponen dan fungsi murni legacy ke `packages/ui/src/project-sidebar/workspace-map/`, ganti lapisan data lama (`window.fungu`, tabel `node`/`sesi`/`event`) dengan store/`useProjectTree` upstream, simpan posisi/ukuran/kamera di penyimpanan Fungu. Perilaku yang sudah selesai di legacy (ramai, hapus/arsip/beres, fokus, lipat, klik 2×, multi-select, cari) **tidak dirancang ulang**.
+- **Alasan:** user sudah menyetujui dan memakai UI itu; membuat mockup baru membuang kerja yang sudah teruji dan memaksa user menilai ulang hal yang sama. Aturan "mockup dulu" (AGENTS) terpenuhi oleh mockup legacy yang sudah ada; mockup baru hanya perlu kalau benar-benar ada permukaan baru.
+- **Batasan:** tetap jangan mengimpor kode legacy apa adanya tanpa mengganti lapisan datanya (IPC `window.fungu` dan tabel `node` tidak ada di fork); yang dipindah adalah komponen + perilaku + fungsi murni, data tetap dari upstream.

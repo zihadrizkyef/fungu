@@ -1196,17 +1196,6 @@ modules:
       - packages/ui/src/fungu-shell/contract.ts
     layers:
       ui: .
-  # fungu-theme：由 architecture:adopt 登记
-  - id: fungu-theme
-    roots:
-      - packages/ui/src/fungu-theme
-    managed: true
-    requires: []
-    publicEntrypoints:
-      - packages/ui/src/fungu-theme/index.ts
-      - packages/ui/src/fungu-theme/contract.ts
-    layers:
-      ui: .
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。
