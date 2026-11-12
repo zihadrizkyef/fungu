@@ -15,6 +15,36 @@ Format tiap entri:
 
 ---
 
+## 2026-11-12 · S-2026-11-12-zcode-peta-fungu (T-173 mesin kanvas)
+
+**Task:** T-173 (done).
+**Yang dikerjakan:**
+- Port mesin kanvas legacy ke modul murni di `packages/ui/src/project-sidebar/workspace-map/`:
+  - `gesture.ts` — `Camera {x,y,k}`, roda mouse vs trackpad (`isMouseWheel`), Ctrl/pinch zoom di titik kursor, Shift+roda horizontal, `adjustForResize`, `cameraFromFit`, `dotGridStyle`. Zoom 0,15–3 (K-17).
+  - `camera.ts` — simpan `{x,y,k,w,h}` di `fungu:project-map:view`, kunci per tampilan (`:g<id>` untuk T-185), migrasi bentuk lama `{scale,x,y}`, `cameraFor` menggeser setengah selisih ukuran layar.
+  - `animation.ts` — tween 0,4 dtk, ease in-out kubik, interpolasi zoom geometris, `prefersReducedMotion`.
+  - `drag.ts` — ambang 3 px, `computeOffset` dibagi zoom, `applyNodeOffsets` (anak tidak ikut).
+  - `resize.ts` — 8 sisi, lebar min 190, tinggi min = isi, `resizeOffset`, reset ukuran lewat klik 2× pojok kanan bawah.
+  - `layout-store.ts` — `fungu:project-map:layout` hanya berisi offset/ukuran per node (bukan data proyek/chat), `clearOffset`/`clearAllOffsets`/`clearSize`.
+  - `useCanvasCamera.ts` — pemilik state kamera: ukur viewport (`useLayoutEffect`, tanpa kedip), restore/fit pertama, refit beranimasi saat tata letak berubah (kecuali setelah resize), listener roda non-pasif, simpan saat unmount.
+- `model.ts`: `layoutMap` menerima ukuran kartu opsional; proyek yang lebih lebar mendorong kolom chat-nya sendiri. Tes lama tetap lulus.
+- `WorkspaceMap.tsx`/`WorkspaceNodes.tsx`: klik = pilih, klik 2× = buka/fold, Esc lepas pilihan, F2/Del disiapkan untuk T-184 (callback opsional), 8 pegangan resize tak terlihat, `⭯ Rapikan posisi`, transisi CSS 0,4 dtk untuk posisi/ukuran (dimatikan saat seret/resize, `motion-reduce`), grid titik ikut kamera. Klik setelah seret ditelan dengan jendela 350 ms dan tidak pernah menelan klik kontrol.
+- i18n: `map.resetPositions`, `map.toggleProject`, hint "klik 2× untuk buka" di `en-US.ts` + `zh-CN.ts`.
+- `scripts/engineering-test-files.json`: 6 berkas tes baru.
+**Keputusan baru:** – (mengikuti K-74/K-09/K-17).
+**Verifikasi:**
+- Tes: **110 lulus** (7 berkas) — 77 tes baru + 33 model.
+- `tsc -b packages/ui --force` exit 0; `oxlint` 0 warning/error; `oxfmt --check` bersih; `architecture:check --changed` 0 violation.
+- **Jendela nyata** (`ZCODE_REACT_SCAN=0`, profil sementara + salinan `tasks-index.sqlite`, provider dummy tanpa kredensial asli): 10 proyek · 136 chat; **17/17 cek lulus** lewat CDP — roda geser, Ctrl+roda zoom menjaga titik kursor, seret menyimpan offset (dibagi zoom), `⭯` membersihkan offset dan mempertahankan ukuran, klik 2× proyek buka/tutup, resize pegangan `se` menyimpan `w/h` dan kartu tergambar sesuai ukuran×zoom, klik pilih + Esc, klik 2× chat membuka chat (peta unmount), kembali ke peta memulihkan kamera (`k` sama). Tidak ada error/exception konsol. Kunci uji (`view`/`layout`/`expanded`) dibersihkan setelah selesai.
+**Belum selesai / lanjut dari:**
+- Reset posisi **satu node** baru tersedia sebagai API (`clearOffset`); tombolnya menunggu menu kartu T-184.
+- Kamera per tampilan sudah berkunci per `viewId`, tetapi hook belum mengganti tampilan (baru dipakai saat "masuk proyek" T-185).
+**Catatan untuk sesi berikutnya:**
+- Peta sekarang **tidak** lagi membuka di pojok kiri-atas: tanpa kamera tersimpan ia langsung `fit` (seperti legacy); perubahan tata letak (lipat/filter/chat baru) refit beranimasi 0,4 dtk.
+- Klik tunggal pada kartu **memilih**, bukan membuka; buka/fold lewat klik 2× (chevron proyek tetap sekali klik). Ini perubahan perilaku dari T-179, sesuai lingkup T-173.
+- `useCanvasCamera.ts` adalah satu-satunya pemilik kamera; jangan menambah state kamera kedua di komponen.
+- Sisa WIP sesi lain (`app/src/renderer/kanvas/kamera-simpan.ts`, tesnya, `chat.css`, `Kanvas.tsx`) tidak disentuh/di-commit.
+
 ## 2026-11-12 · S-2026-11-12-zcode-peta-fungu (koreksi arah)
 
 **Task:** T-182 (batal). T-173 siap dikerjakan sebagai port.

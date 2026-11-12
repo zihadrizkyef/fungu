@@ -5,7 +5,7 @@
 > Fungu lama, bagaimana memetakannya ke data upstream, dan task mana yang mengerjakan bagian mana.
 > Aturan repo tetap di [AGENTS.md](../AGENTS.md); peta titik potong fork tetap di [FORK.md](FORK.md).
 
-**Status:** rencana disetujui user 2026-11-12. Belum ada kode peta yang diubah untuk paritas ini.
+**Status:** rencana disetujui user 2026-11-12. **T-173 (mesin kanvas) selesai 2026-11-12**; task paritas lain belum dikerjakan.
 **Arah user:** UI harus **milik Fungu sendiri** — warna, tema, gaya, dan komponen Fungu, bukan
 palet ZCode. Peta adalah permukaan pertama yang tampil sepenuhnya Fungu. Lihat **K-73**.
 
@@ -114,16 +114,13 @@ Commit yang disebut adalah commit di `legacy-fungu`, bukan commit `main`.
 ## 5. Yang sudah ada di peta fork
 
 - Tata letak horizontal akar → proyek → chat (`layoutMap`), garis siku (`wirePath`), fit (`fitTransform`).
-- Geser latar, roda = geser, Ctrl+roda = zoom, tombol `+`, `⛶`, `−`.
+- **Mesin kanvas (T-173):** gestur roda mouse vs trackpad, Ctrl/pinch zoom di bawah kursor, Shift horizontal, seret latar, `adjustForResize` saat ukuran layar berubah; kamera `{x,y,k,w,h}` per tampilan di `fungu:project-map:view` (migrasi bentuk lama), tween 0,4 dtk + `prefers-reduced-motion`; seret node (ambang 3 px) dan ukuran 8 pegangan yang disimpan di `fungu:project-map:layout`; `⭯ Rapikan posisi`; klik pilih + klik 2× buka/fold + Esc; F2/Del disiapkan untuk T-184.
 - Lipat/buka proyek (default terlipat), tersimpan di `fungu:project-map:expanded`.
-- Kamera tersimpan di `fungu:project-map:view`.
 - Saringan "Semua", "Butuh kamu", "Sembunyikan beres"; legenda; meta jumlah proyek/chat.
 - Klik task membuka chat; task aktif diberi cincin amber.
 - Status task dari aktivitas upstream (`taskStatusOf`), termasuk `attention`, `failed`, `running`, `draft`, `done`.
 
-**Belum ada:** drag/resize node, animasi perubahan tata letak, grup bertingkat, pratinjau mini,
-menu kartu, rename, pindah, pin/bintang, arsip + undo, hapus, multi-select, cari Ctrl+K, chip
-folder, token, badge draf, salin ID, panel semua chat, breadcrumb masuk grup, tema Fungu.
+**Belum ada:** pratinjau mini, grup bertingkat, menu kartu, rename, pindah, pin/bintang, arsip + undo, hapus, multi-select, cari Ctrl+K, chip folder, token, badge draf, salin ID, panel semua chat, breadcrumb masuk grup, tema Fungu.
 
 ---
 

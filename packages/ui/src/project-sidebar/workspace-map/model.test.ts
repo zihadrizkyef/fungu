@@ -3,6 +3,7 @@ import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
 import { attachTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 import {
   MAP_COLUMN_GAP,
+  MAP_PAD,
   MAP_PROJECT_CARD,
   MAP_ROOT_KEY,
   MAP_UNASSIGNED_KEY,
@@ -315,6 +316,28 @@ describe("layoutMap", () => {
     expect(layout.nodes).toEqual([]);
     expect(layout.edges).toEqual([]);
     expect(layout.height).toBeGreaterThan(0);
+  });
+
+  it("uses explicit card sizes and pushes a wider project's chat column right (T-173)", () => {
+    const sizes = new Map([
+      ["a", { w: 320, h: 80 }],
+      ["task:a1", { w: 360, h: 40 }],
+    ]);
+    const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(), sizes);
+    const project = layout.nodes[1];
+    const task = layout.nodes[2];
+    expect(project).toMatchObject({ w: 320, h: 80 });
+    expect(task).toMatchObject({ w: 360, h: 40 });
+    expect(task?.x).toBe((project?.x ?? 0) + 320 + MAP_COLUMN_GAP);
+    expect(layout.width).toBe((task?.x ?? 0) + 360 + MAP_PAD);
+  });
+
+  it("uses an explicit root size", () => {
+    const sizes = new Map([[MAP_ROOT_KEY, { w: 240, h: 100 }]]);
+    const layout = layoutMap([mapProject("a", [])], new Set(), sizes);
+    const root = layout.nodes[0];
+    expect(root).toMatchObject({ w: 240, h: 100 });
+    expect(root?.x).toBe(MAP_PAD);
   });
 });
 

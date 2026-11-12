@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { LoaderCircle } from "lucide-react";
@@ -14,17 +15,43 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import {
   MAP_PAD,
+  MAP_PROJECT_CARD,
+  MAP_ROOT_CARD,
+  MAP_ROOT_KEY,
+  MAP_TASK_CARD,
   applyFilters,
-  clamp,
   countStatuses,
-  fitTransform,
   layoutMap,
   mapProjectsFromTree,
   wirePath,
   type MapFilters,
+  type MapNode,
   type MapProject,
   type MapTask,
 } from "./model.js";
+import { dotGridStyle, type Camera } from "./gesture.js";
+import { computeOffset, passesThreshold, roundOffset } from "./drag.js";
+import {
+  MIN_CARD_WIDTH,
+  isResizeSide,
+  resizeBox,
+  resizeOffset,
+  type Box,
+  type ResizeResult,
+  type ResizeSide,
+} from "./resize.js";
+import {
+  applyStore,
+  clearAllOffsets,
+  clearSize,
+  hasAnyOffset,
+  offsetOf,
+  readLayoutStore,
+  setOffset,
+  setSize,
+  writeLayoutStore,
+  type LayoutStore,
+} from "./layout-store.js";
 import {
   AMBER,
   CanvasButton,
@@ -34,33 +61,37 @@ import {
   RootNode,
   TaskNode,
 } from "./WorkspaceNodes.js";
+import { useCanvasCamera } from "./useCanvasCamera.js";
 
 /**
- * Peta Proyek (K-72, T-179): the main view of the window is a canvas of projects
- * and chats, flowing from the root on the left to the project cards and their
- * chats on the right.
+ * Peta Proyek (K-72, T-179) with the legacy canvas engine ported in (T-173, K-74).
  *
- * Data comes from the upstream `useProjectDirectory()` tree, so nothing new is
- * persisted and task activity keeps flowing through the existing sidecar (see
- * `workspace-map/model.ts`). Colors are upstream tokens; the only Fungu accent is
- * the amber ring on the chat that is currently open.
+ * The main view of the window is a canvas of projects and chats, flowing from the
+ * root on the left to the project cards and their chats on the right. Data comes
+ * from the upstream `useProjectDirectory()` tree; the only state the map owns is
+ * display state, kept in Fungu storage:
+ * - camera (per view) in `fungu:project-map:view` (see `camera.ts`);
+ * - node offsets and card sizes in `fungu:project-map:layout` (see `layout-store.ts`);
+ * - expanded projects in `fungu:project-map:expanded`.
  *
- * Interaction rules (K-09): dragging and wheel-zoom follow the mouse with no
- * easing; every layout change animates over ~0.4s.
+ * Interaction follows the legacy canvas (K-09): a single click selects a card, a
+ * double click opens a chat or folds a project, the background drags, the wheel pans
+ * and Ctrl/pinch zooms under the pointer, and gestures never go through the 0.4 s
+ * tween. The map unmounts while a chat is open, so none of this may live only in
+ * React state.
  */
 
-const WHEEL_ZOOM_SPEED = 0.0015;
-const BUTTON_ZOOM_STEP = 1.2;
-const MIN_ZOOM = 0.4;
-const MAX_ZOOM = 1.6;
-
 const EMPTY_FILTERS: MapFilters = { attentionOnly: false, hideDone: false };
+const BUTTON_ZOOM_STEP = 1.2;
+const CORNER_RESET_MS = 400;
+/** How long a click after a drag/resize is ignored (ms). */
+const CLICK_SUPPRESS_MS = 350;
 
-interface CanvasView {
-  scale: number;
-  x: number;
-  y: number;
-}
+/**
+ * Camera view id. The root view uses the base storage key; T-185 ("enter project")
+ * will pass a project key here so every view remembers its own camera.
+ */
+const VIEW_ID: string | null = null;
 
 /**
  * Expanded project keys, mirrored to localStorage.
@@ -101,40 +132,47 @@ function collapsedKeys(
   );
 }
 
-/**
- * Camera position, mirrored to localStorage.
- *
- * The map unmounts while a chat is open (K-72: "kamera tersimpan"), so the pan/zoom
- * has to survive outside React state. Values are validated on read; a corrupt entry
- * simply falls back to the top-left corner.
- */
-const VIEW_STORAGE_KEY = "fungu:project-map:view";
-
-function readView(): CanvasView {
-  try {
-    const raw = window.localStorage.getItem(VIEW_STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (!parsed || typeof parsed !== "object") return { scale: 1, x: MAP_PAD, y: MAP_PAD };
-    const { scale, x, y } = parsed as Partial<CanvasView>;
-    if (![scale, x, y].every((value) => typeof value === "number" && Number.isFinite(value))) {
-      return { scale: 1, x: MAP_PAD, y: MAP_PAD };
-    }
-    return {
-      scale: clamp(scale as number, MIN_ZOOM, MAX_ZOOM),
-      x: x as number,
-      y: y as number,
-    };
-  } catch {
-    return { scale: 1, x: MAP_PAD, y: MAP_PAD };
-  }
+/** Default card size of a node key, used as the floor when the user resized it. */
+function defaultCardSize(key: string): { w: number; h: number } {
+  if (key === MAP_ROOT_KEY) return MAP_ROOT_CARD;
+  if (key.startsWith("task:")) return MAP_TASK_CARD;
+  return MAP_PROJECT_CARD;
 }
 
-function persistView(view: CanvasView): void {
-  try {
-    window.localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify(view));
-  } catch {
-    // ignore
-  }
+interface PanSession {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  origin: Camera;
+}
+
+interface DragSession {
+  pointerId: number;
+  key: string;
+  startX: number;
+  startY: number;
+  startOffset: { x: number; y: number };
+  base: MapNode;
+  moved: boolean;
+}
+
+interface ResizeSession {
+  pointerId: number;
+  key: string;
+  side: ResizeSide;
+  startX: number;
+  startY: number;
+  /** Box from the base layout (without offsets), so the saved offset stays correct. */
+  base: Box;
+  /** Box currently on screen (base layout plus the stored offset). */
+  startBox: Box;
+  configuredHeight: number | null;
+  last: ResizeResult | null;
+}
+
+interface Preview {
+  key: string;
+  box: Box;
 }
 
 export interface WorkspaceMapProps {
@@ -143,12 +181,20 @@ export interface WorkspaceMapProps {
   workspaceIdentity?: string;
   /** Open a chat from the map; switching the main view stays the caller's job. */
   onOpenTask(workspacePath: string, taskId: string, workspaceIdentity?: string): void;
+  /**
+   * Prepared for T-184 (card menu). The map does not own rename/archive yet, so the
+   * keyboard shortcuts only fire when a caller provides them.
+   */
+  onRenameSelected?(key: string): void;
+  onArchiveSelected?(key: string): void;
 }
 
 export const WorkspaceMap = memo(function WorkspaceMap({
   workspacePath,
   workspaceIdentity,
   onOpenTask,
+  onRenameSelected,
+  onArchiveSelected,
 }: WorkspaceMapProps) {
   const { intl } = useZCodeIntl();
   const { tree, availability, loading, error } = useProjectDirectory();
@@ -161,9 +207,16 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const projects = useMemo(() => mapProjectsFromTree(tree, availability), [tree, availability]);
   const [filters, setFilters] = useState<MapFilters>({ attentionOnly: false, hideDone: false });
   const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
-  const [view, setView] = useState<CanvasView>(readView);
-  const [viewport, setViewport] = useState({ w: 0, h: 0 });
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const [layoutStore, setLayoutStore] = useState<LayoutStore>(readLayoutStore);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [panning, setPanning] = useState(false);
+
+  const panRef = useRef<PanSession | null>(null);
+  const dragRef = useRef<DragSession | null>(null);
+  const resizeRef = useRef<ResizeSession | null>(null);
+  const suppressClickUntilRef = useRef(0);
+  const cornerPressRef = useRef<{ key: string; at: number } | null>(null);
 
   // Zoom follows the active workspace's task, so the map opens where the user is.
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
@@ -172,118 +225,84 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   const visibleProjects = useMemo(() => applyFilters(projects, filters), [projects, filters]);
+
+  /** Explicit card sizes from the layout store, clamped to the card minimums. */
+  const cardSizes = useMemo(() => {
+    const sizes = new Map<string, { w: number; h: number }>();
+    for (const [key, entry] of Object.entries(layoutStore)) {
+      if (entry.w === undefined && entry.h === undefined) continue;
+      const fallback = defaultCardSize(key);
+      sizes.set(key, {
+        w: Math.max(MIN_CARD_WIDTH, entry.w ?? fallback.w),
+        h: Math.max(fallback.h, entry.h ?? fallback.h),
+      });
+    }
+    return sizes;
+  }, [layoutStore]);
+
+  /** Automatic layout (upstream order + Fungu sizes), then the stored offsets. */
   const layout = useMemo(
-    () => layoutMap(visibleProjects, collapsedKeys(visibleProjects, expanded)),
-    [visibleProjects, expanded],
+    () => layoutMap(visibleProjects, collapsedKeys(visibleProjects, expanded), cardSizes),
+    [visibleProjects, expanded, cardSizes],
   );
-  const nodeByKey = useMemo(() => new Map(layout.nodes.map((node) => [node.key, node])), [layout]);
+  const baseNodeByKey = useMemo(
+    () => new Map(layout.nodes.map((node) => [node.key, node])),
+    [layout],
+  );
+  const displayLayout = useMemo(() => applyStore(layout, layoutStore), [layout, layoutStore]);
+  const displayNodeByKey = useMemo(
+    () => new Map(displayLayout.nodes.map((node) => [node.key, node])),
+    [displayLayout],
+  );
+
+  const { camera, viewport, canvasRef, cameraRef, animate, setDirect, fit, zoomBy, skipNextFit } =
+    useCanvasCamera(layout, VIEW_ID);
+
+  /** Boxes for the wires: the previewed card follows the pointer while dragging. */
+  const wireBoxes = useMemo(() => {
+    const previewNode = preview ? displayNodeByKey.get(preview.key) : undefined;
+    if (!preview || !previewNode) return displayNodeByKey;
+    const boxes = new Map(displayNodeByKey);
+    boxes.set(preview.key, { ...previewNode, ...preview.box });
+    return boxes;
+  }, [displayNodeByKey, preview]);
 
   const totals = useMemo(() => {
     const tasks = projects.flatMap((project) => project.tasks);
     return { projects: projects.length, tasks: tasks.length, counts: countStatuses(tasks) };
   }, [projects]);
 
-  // Measure the canvas so the fit button and the first layout have real sizes.
+  // Node offsets and sizes are display state, so they are written as they change.
   useEffect(() => {
-    const element = canvasRef.current;
-    if (!element) return;
-    const observer = new ResizeObserver((entries) => {
-      const rect = entries[0]?.contentRect;
-      if (rect) setViewport({ w: rect.width, h: rect.height });
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
+    writeLayoutStore(layoutStore);
+  }, [layoutStore]);
+
+  const updateLayoutStore = useCallback((updater: (store: LayoutStore) => LayoutStore) => {
+    setLayoutStore((current) => updater(current));
   }, []);
 
-  const fit = useCallback(() => {
-    if (!viewport.w || !viewport.h) return;
-    setView(fitTransform(layout, viewport));
-  }, [layout, viewport]);
-
-  // Save the camera once the gesture settles: panning writes on every pointer move.
+  // Esc clears the selection. F2 (rename) and Delete (archive) are prepared for the
+  // card menu in T-184: they only run when a caller provides the callback.
   useEffect(() => {
-    const timer = window.setTimeout(() => persistView(view), 300);
-    return () => window.clearTimeout(timer);
-  }, [view]);
-
-  const zoomAt = useCallback((factor: number, cx: number, cy: number) => {
-    setView((current) => {
-      const nextScale = clamp(current.scale * factor, MIN_ZOOM, MAX_ZOOM);
-      const ratio = nextScale / current.scale;
-      return {
-        scale: nextScale,
-        x: cx - (cx - current.x) * ratio,
-        y: cy - (cy - current.y) * ratio,
-      };
-    });
-  }, []);
-
-  // Wheel: plain scroll pans, Ctrl/⌘+scroll zooms around the pointer. Native listener so
-  // the browser's page zoom never kicks in.
-  useEffect(() => {
-    const element = canvasRef.current;
-    if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || event.metaKey) {
-        event.preventDefault();
-        const rect = element.getBoundingClientRect();
-        zoomAt(
-          Math.exp(-event.deltaY * WHEEL_ZOOM_SPEED * 4),
-          event.clientX - rect.left,
-          event.clientY - rect.top,
-        );
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      if (event.key === "Escape") {
+        setSelectedKey(null);
         return;
       }
-      event.preventDefault();
-      setView((current) => ({
-        ...current,
-        x: current.x - event.deltaX,
-        y: current.y - event.deltaY,
-      }));
+      if (!selectedKey) return;
+      if (event.key === "F2" && onRenameSelected) {
+        event.preventDefault();
+        onRenameSelected(selectedKey);
+      } else if (event.key === "Delete" && onArchiveSelected) {
+        event.preventDefault();
+        onArchiveSelected(selectedKey);
+      }
     };
-    element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
-
-  // Drag to pan (mouse and touch), ignoring gestures that start on a node or a button.
-  const drag = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
-  const [panning, setPanning] = useState(false);
-  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 && event.pointerType === "mouse") return;
-    if ((event.target as HTMLElement).closest("[data-map-node='true'], button")) return;
-    drag.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: view.x,
-      originY: view.y,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setPanning(true);
-  };
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const session = drag.current;
-    if (!session || session.pointerId !== event.pointerId) return;
-    setView((current) => ({
-      ...current,
-      x: session.originX + (event.clientX - session.startX),
-      y: session.originY + (event.clientY - session.startY),
-    }));
-  };
-  const endPan = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (drag.current?.pointerId !== event.pointerId) return;
-    drag.current = null;
-    setPanning(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedKey, onRenameSelected, onArchiveSelected]);
 
   const toggleProject = useCallback((key: string) => {
     setExpanded((current) => {
@@ -302,10 +321,217 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [onOpenTask],
   );
 
+  /** Reset every drag offset, keep the sizes, then fit again with the tween (T-066). */
+  const resetPositions = useCallback(() => {
+    updateLayoutStore((store) => clearAllOffsets(store));
+    fit();
+  }, [updateLayoutStore, fit]);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 && event.button !== 1) return;
+    // A new gesture starts clean: any pending click suppression is irrelevant now.
+    suppressClickUntilRef.current = 0;
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-no-drag]")) return;
+
+    const handle = target.closest<HTMLElement>("[data-resize-side]");
+    const nodeElement = target.closest<HTMLElement>("[data-map-node]");
+    const key = nodeElement?.dataset.mapKey;
+
+    if (handle && nodeElement && key && event.button === 0) {
+      const side = handle.dataset.resizeSide;
+      const base = baseNodeByKey.get(key);
+      const shown = displayNodeByKey.get(key);
+      if (!base || !shown || !isResizeSide(side)) return;
+      // Double press on the bottom-right corner = initial size. `dblclick` cannot be
+      // used because the pointer is captured by the canvas (legacy T-092).
+      const now = performance.now();
+      const lastPress = cornerPressRef.current;
+      cornerPressRef.current = side === "se" ? { key, at: now } : null;
+      if (
+        side === "se" &&
+        lastPress &&
+        lastPress.key === key &&
+        now - lastPress.at < CORNER_RESET_MS
+      ) {
+        cornerPressRef.current = null;
+        updateLayoutStore((store) => clearSize(store, key));
+        return;
+      }
+      setDirect(cameraRef.current);
+      resizeRef.current = {
+        pointerId: event.pointerId,
+        key,
+        side,
+        startX: event.clientX,
+        startY: event.clientY,
+        base,
+        startBox: shown,
+        configuredHeight: layoutStore[key]?.h ?? null,
+        last: null,
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setPreview({ key, box: shown });
+      event.preventDefault();
+      return;
+    }
+
+    if (nodeElement && key && event.button === 0) {
+      const base = baseNodeByKey.get(key);
+      if (!base) return;
+      setDirect(cameraRef.current);
+      dragRef.current = {
+        pointerId: event.pointerId,
+        key,
+        startX: event.clientX,
+        startY: event.clientY,
+        startOffset: offsetOf(layoutStore, key) ?? { x: 0, y: 0 },
+        base,
+        moved: false,
+      };
+      return;
+    }
+
+    setDirect(cameraRef.current);
+    panRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      origin: cameraRef.current,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setPanning(true);
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const resize = resizeRef.current;
+    if (resize && resize.pointerId === event.pointerId) {
+      const zoom = cameraRef.current.k;
+      const result = resizeBox(
+        resize.startBox,
+        resize.side,
+        (event.clientX - resize.startX) / zoom,
+        (event.clientY - resize.startY) / zoom,
+        resize.configuredHeight,
+        () => defaultCardSize(resize.key).h,
+      );
+      resize.last = result;
+      setPreview({ key: resize.key, box: result.box });
+      return;
+    }
+
+    const drag = dragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (!drag.moved) {
+        if (!passesThreshold(dx, dy)) return;
+        drag.moved = true;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+      // Follow the pointer immediately, no tween (K-09).
+      const offset = computeOffset(drag.startOffset, dx, dy, cameraRef.current.k);
+      setPreview({
+        key: drag.key,
+        box: { ...drag.base, x: drag.base.x + offset.x, y: drag.base.y + offset.y },
+      });
+      return;
+    }
+
+    const pan = panRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    setDirect({
+      ...pan.origin,
+      x: pan.origin.x + (event.clientX - pan.startX),
+      y: pan.origin.y + (event.clientY - pan.startY),
+    });
+  };
+
+  const endPointer = (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const resize = resizeRef.current;
+    if (resize && resize.pointerId === event.pointerId) {
+      resizeRef.current = null;
+      setPreview(null);
+      suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
+      if (!cancelled && resize.last) {
+        const { box, height } = resize.last;
+        const offset = roundOffset(resizeOffset(resize.base, box));
+        updateLayoutStore((store) => {
+          const withOffset = setOffset(store, resize.key, offset);
+          return setSize(withOffset, resize.key, { w: box.w, h: height ?? undefined });
+        });
+        skipNextFit();
+      }
+      return;
+    }
+
+    const drag = dragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      dragRef.current = null;
+      setPreview(null);
+      if (!drag.moved) return;
+      suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
+      if (cancelled) return;
+      const offset = computeOffset(
+        drag.startOffset,
+        event.clientX - drag.startX,
+        event.clientY - drag.startY,
+        cameraRef.current.k,
+      );
+      updateLayoutStore((store) => setOffset(store, drag.key, offset));
+      return;
+    }
+
+    const pan = panRef.current;
+    if (pan && pan.pointerId === event.pointerId) {
+      panRef.current = null;
+      setPanning(false);
+    }
+  };
+
+  /**
+   * The click that follows a drag or resize must not select or open anything. Only a
+   * click within a short window is swallowed, and toolbar controls are never touched:
+   * a boolean flag could otherwise eat the next unrelated click when the browser does
+   * not emit the follow-up click (pointer capture).
+   */
+  const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (performance.now() > suppressClickUntilRef.current) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-no-drag]")) return;
+    suppressClickUntilRef.current = 0;
+    event.stopPropagation();
+  };
+
+  const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const node = target.closest<HTMLElement>("[data-map-node]");
+    if (node?.dataset.mapKey) {
+      setSelectedKey(node.dataset.mapKey);
+      return;
+    }
+    if (target === event.currentTarget || target.dataset.mapWorld === "true") {
+      setSelectedKey(null);
+    }
+  };
+
+  const onDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-resize-side]")) return;
+    const node = target.closest<HTMLElement>("[data-map-node]");
+    const key = node?.dataset.mapKey;
+    if (!node || !key) return; // Double-clicking the background is deferred to T-181/T-184.
+    if (node.dataset.kind === "project") toggleProject(key);
+    else if (node.dataset.kind === "task") {
+      const task = displayNodeByKey.get(key)?.task;
+      if (task) openTask(task);
+    }
+  };
+
   // Reveal the active chat: expand its project first, then pan it into view. The
   // layout dependency matters — a collapsed project has no task node to reveal yet.
-  // The very first run only expands the branch: the map is the main view now, so it
-  // opens at the top (root and first projects) instead of jumping to one chat.
+  // The very first run only expands the branch: the map opens at the top instead of
+  // jumping to one chat.
   const pendingReveal = useRef<string | null>(null);
   const initialRevealDone = useRef(false);
   useEffect(() => {
@@ -317,7 +543,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     if (!taskId || !viewport.w || !viewport.h) return;
     const firstRun = !initialRevealDone.current;
     initialRevealDone.current = true;
-    const node = layout.nodes.find((item) => item.task?.id === taskId);
+    const node = displayLayout.nodes.find((item) => item.task?.id === taskId);
     if (!node) {
       const owner = projects.find((project) => project.tasks.some((task) => task.id === taskId));
       if (owner) {
@@ -332,21 +558,20 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     }
     pendingReveal.current = null;
     if (firstRun) return;
-    setView((current) => {
-      const left = current.x + node.x * current.scale;
-      const top = current.y + node.y * current.scale;
-      const right = left + node.w * current.scale;
-      const bottom = top + node.h * current.scale;
-      if (left >= 0 && top >= 0 && right <= viewport.w && bottom <= viewport.h) return current;
-      const minX = Math.min(MAP_PAD, viewport.w - layout.width * current.scale - MAP_PAD);
-      const minY = Math.min(MAP_PAD, viewport.h - layout.height * current.scale - MAP_PAD);
-      return {
-        ...current,
-        x: Math.min(MAP_PAD, Math.max(minX, viewport.w / 3 - node.x * current.scale)),
-        y: Math.min(MAP_PAD, Math.max(minY, viewport.h / 3 - node.y * current.scale)),
-      };
+    const current = cameraRef.current;
+    const left = current.x + node.x * current.k;
+    const top = current.y + node.y * current.k;
+    const right = left + node.w * current.k;
+    const bottom = top + node.h * current.k;
+    if (left >= 0 && top >= 0 && right <= viewport.w && bottom <= viewport.h) return;
+    const minX = Math.min(MAP_PAD, viewport.w - displayLayout.width * current.k - MAP_PAD);
+    const minY = Math.min(MAP_PAD, viewport.h - displayLayout.height * current.k - MAP_PAD);
+    animate({
+      ...current,
+      x: Math.min(MAP_PAD, Math.max(minX, viewport.w / 3 - node.x * current.k)),
+      y: Math.min(MAP_PAD, Math.max(minY, viewport.h / 3 - node.y * current.k)),
     });
-  }, [expanded, layout, projects, viewport.h, viewport.w]);
+  }, [expanded, displayLayout, projects, viewport.h, viewport.w, animate]);
 
   const meta = t("meta", {
     projects: totals.projects,
@@ -355,6 +580,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   });
   const attentionCount = totals.counts.attention ?? 0;
   const allActive = !filters.attentionOnly && !filters.hideDone;
+  const canReset = hasAnyOffset(layoutStore);
 
   return (
     <div
@@ -414,19 +640,25 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       <div
         ref={canvasRef}
         className={cn(
-          "relative min-h-0 flex-1 overflow-hidden bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] bg-[size:24px_24px]",
-          panning ? "cursor-grabbing" : "cursor-grab",
+          "group relative min-h-0 flex-1 touch-none overflow-hidden",
+          panning || preview ? "cursor-grabbing" : "cursor-grab",
         )}
         data-testid="project-map-canvas"
+        data-dragging={preview ? "true" : undefined}
+        style={dotGridStyle(camera)}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={endPan}
-        onPointerCancel={endPan}
+        onPointerUp={(event) => endPointer(event, false)}
+        onPointerCancel={(event) => endPointer(event, true)}
+        onClickCapture={onClickCapture}
+        onClick={onClick}
+        onDoubleClick={onDoubleClick}
       >
         <div
+          data-map-world="true"
           className="absolute left-0 top-0 origin-top-left will-change-transform"
           style={{
-            transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`,
+            transform: `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.k})`,
             width: layout.width,
             height: layout.height,
           }}
@@ -438,59 +670,68 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             aria-hidden="true"
           >
             {layout.edges.map((edge) => {
-              const from = nodeByKey.get(edge.from);
-              const to = nodeByKey.get(edge.to);
+              const from = wireBoxes.get(edge.from);
+              const to = wireBoxes.get(edge.to);
               if (!from || !to) return null;
               return (
                 <path
                   key={`${edge.from}>${edge.to}`}
                   d={wirePath(from, to)}
                   fill="none"
-                  className="stroke-border-hover"
+                  className="stroke-border-hover transition-[d] duration-[400ms] ease-[cubic-bezier(0.65,0,0.35,1)] group-data-[dragging=true]:transition-none motion-reduce:transition-none"
                   strokeWidth={1.25}
                   opacity={0.7}
                 />
               );
             })}
           </svg>
-          {layout.nodes.map((node) =>
-            node.kind === "root" ? (
+          {displayLayout.nodes.map((node) => {
+            const box = preview?.key === node.key ? preview.box : node;
+            const selected = selectedKey === node.key;
+            return node.kind === "root" ? (
               <RootNode
                 key={node.key}
-                x={node.x}
-                y={node.y}
-                w={node.w}
-                h={node.h}
+                nodeKey={node.key}
+                x={box.x}
+                y={box.y}
+                w={box.w}
+                h={box.h}
                 title={t("root")}
                 summary={t("rootSummary", {
                   projects: totals.projects,
                   tasks: totals.tasks,
                 })}
+                selected={selected}
               />
             ) : node.project ? (
               <ProjectNode
                 key={node.key}
+                nodeKey={node.key}
                 project={node.project}
-                x={node.x}
-                y={node.y}
-                w={node.w}
-                h={node.h}
+                x={box.x}
+                y={box.y}
+                w={box.w}
+                h={box.h}
                 expanded={expanded.has(node.key)}
+                selected={selected}
+                toggleLabel={t("toggleProject", { name: node.project.name })}
                 onToggle={() => toggleProject(node.key)}
               />
             ) : node.task ? (
               <TaskNode
                 key={node.key}
+                nodeKey={node.key}
                 task={node.task}
-                x={node.x}
-                y={node.y}
-                w={node.w}
-                h={node.h}
+                x={box.x}
+                y={box.y}
+                w={box.w}
+                h={box.h}
                 active={activeTaskId === node.task.id}
+                selected={selected}
                 onOpen={openTask}
               />
-            ) : null,
-          )}
+            ) : null;
+          })}
         </div>
 
         {!layout.nodes.length && !loading ? (
@@ -514,21 +755,21 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           </p>
         ) : null}
 
-        <div className="absolute bottom-3.5 right-3.5 flex flex-col gap-px rounded-lg border border-border bg-card p-0.5 shadow-sm">
-          <CanvasButton
-            label={t("zoomIn")}
-            onClick={() => zoomAt(BUTTON_ZOOM_STEP, viewport.w / 2, viewport.h / 2)}
-          >
+        <div
+          className="absolute bottom-3.5 right-3.5 flex flex-col gap-px rounded-lg border border-border bg-card p-0.5 shadow-sm"
+          data-no-drag="true"
+        >
+          <CanvasButton label={t("zoomIn")} onClick={() => zoomBy(BUTTON_ZOOM_STEP)}>
             +
           </CanvasButton>
           <CanvasButton label={t("fit")} onClick={fit}>
             ⛶
           </CanvasButton>
-          <CanvasButton
-            label={t("zoomOut")}
-            onClick={() => zoomAt(1 / BUTTON_ZOOM_STEP, viewport.w / 2, viewport.h / 2)}
-          >
+          <CanvasButton label={t("zoomOut")} onClick={() => zoomBy(1 / BUTTON_ZOOM_STEP)}>
             −
+          </CanvasButton>
+          <CanvasButton label={t("resetPositions")} disabled={!canReset} onClick={resetPositions}>
+            ⭯
           </CanvasButton>
         </div>
         <div className="pointer-events-none absolute bottom-3.5 left-3.5 rounded bg-background/82 px-1.5 py-0.5 text-[10.5px] text-foreground-subtlest">

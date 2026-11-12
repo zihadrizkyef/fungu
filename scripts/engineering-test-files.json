@@ -157,5 +157,11 @@
   "packages/zcode-server-cli/test/stageRemoteAssetsCli.test.ts",
   "packages/zcode-server-cli/test/tsupConfig.test.ts",
   "packages/zcode-server-cli/test/verifyRemoteSshTarget.test.ts",
-  "packages/ui/src/project-sidebar/workspace-map/model.test.ts"
+  "packages/ui/src/project-sidebar/workspace-map/model.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/gesture.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/camera.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/animation.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/drag.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/resize.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/layout-store.test.ts"
 ]

@@ -288,51 +288,59 @@ export function applyFilters(projects: readonly MapProject[], filters: MapFilter
  * Every project is a card in the middle column; its chats hang to the right,
  * starting at the project's top edge. The next project starts below the taller of
  * its own card and its chat column, so wires never cross another node.
+ *
+ * `sizes` carries the explicit card sizes from the Fungu layout store (T-173); a
+ * project that was made wider pushes its own chat column right. Without `sizes`
+ * the fixed defaults below are used, so the map looks exactly like T-179.
  */
 export function layoutMap(
   projects: readonly MapProject[],
   collapsed: ReadonlySet<string>,
+  sizes?: ReadonlyMap<string, { w: number; h: number }>,
 ): MapLayout {
   const nodes: MapNode[] = [];
   const edges: MapEdge[] = [];
-  const projectX = MAP_PAD + MAP_ROOT_CARD.w + MAP_COLUMN_GAP;
-  const taskX = projectX + MAP_PROJECT_CARD.w + MAP_COLUMN_GAP;
+  const rootSize = sizes?.get(MAP_ROOT_KEY) ?? MAP_ROOT_CARD;
+  const projectX = MAP_PAD + rootSize.w + MAP_COLUMN_GAP;
   let cursorY = MAP_PAD;
-  let maxX = MAP_PAD + MAP_ROOT_CARD.w;
+  let maxX = MAP_PAD + rootSize.w;
 
   for (const project of projects) {
+    const projectSize = sizes?.get(project.key) ?? MAP_PROJECT_CARD;
     nodes.push({
       key: project.key,
       kind: "project",
       x: projectX,
       y: cursorY,
-      w: MAP_PROJECT_CARD.w,
-      h: MAP_PROJECT_CARD.h,
+      w: projectSize.w,
+      h: projectSize.h,
       parent: MAP_ROOT_KEY,
       project,
       counts: countStatuses(project.tasks),
     });
-    maxX = Math.max(maxX, projectX + MAP_PROJECT_CARD.w);
+    maxX = Math.max(maxX, projectX + projectSize.w);
 
-    let columnBottom = cursorY + MAP_PROJECT_CARD.h;
+    let columnBottom = cursorY + projectSize.h;
     if (!collapsed.has(project.key)) {
+      const taskX = projectX + projectSize.w + MAP_COLUMN_GAP;
       let taskY = cursorY;
       for (const task of project.tasks) {
         const key = taskKey(task.id);
+        const taskSize = sizes?.get(key) ?? MAP_TASK_CARD;
         nodes.push({
           key,
           kind: "task",
           x: taskX,
           y: taskY,
-          w: MAP_TASK_CARD.w,
-          h: MAP_TASK_CARD.h,
+          w: taskSize.w,
+          h: taskSize.h,
           parent: project.key,
           task,
           counts: {},
         });
         edges.push({ from: project.key, to: key });
-        maxX = Math.max(maxX, taskX + MAP_TASK_CARD.w);
-        taskY += MAP_TASK_CARD.h + MAP_TASK_GAP;
+        maxX = Math.max(maxX, taskX + taskSize.w);
+        taskY += taskSize.h + MAP_TASK_GAP;
       }
       if (project.tasks.length) {
         columnBottom = Math.max(columnBottom, taskY - MAP_TASK_GAP);
@@ -342,22 +350,22 @@ export function layoutMap(
     cursorY = columnBottom + MAP_PROJECT_GAP;
   }
 
-  const height = projects.length
-    ? cursorY - MAP_PROJECT_GAP + MAP_PAD
-    : MAP_PAD * 2 + MAP_ROOT_CARD.h;
+  const height = projects.length ? cursorY - MAP_PROJECT_GAP + MAP_PAD : MAP_PAD * 2 + rootSize.h;
 
   if (projects.length) {
     // The root sits at the top, its centre on the first project's centre: the wires fan
     // out from there and the top-left of the canvas is not wasted on empty space.
-    const firstProjectY = nodes[0]?.kind === "project" ? nodes[0].y : MAP_PAD;
-    const rootY = Math.round(firstProjectY + (MAP_PROJECT_CARD.h - MAP_ROOT_CARD.h) / 2);
+    const firstProject = nodes[0];
+    const firstProjectY = firstProject?.kind === "project" ? firstProject.y : MAP_PAD;
+    const firstProjectH = firstProject?.kind === "project" ? firstProject.h : MAP_PROJECT_CARD.h;
+    const rootY = Math.round(firstProjectY + (firstProjectH - rootSize.h) / 2);
     nodes.unshift({
       key: MAP_ROOT_KEY,
       kind: "root",
       x: MAP_PAD,
       y: rootY,
-      w: MAP_ROOT_CARD.w,
-      h: MAP_ROOT_CARD.h,
+      w: rootSize.w,
+      h: rootSize.h,
       parent: null,
       counts: countStatuses(projects.flatMap((project) => project.tasks)),
     });
@@ -367,7 +375,7 @@ export function layoutMap(
   return {
     nodes,
     edges,
-    width: projects.length ? maxX + MAP_PAD : MAP_PAD * 2 + MAP_ROOT_CARD.w,
+    width: projects.length ? maxX + MAP_PAD : MAP_PAD * 2 + rootSize.w,
     height,
   };
 }
