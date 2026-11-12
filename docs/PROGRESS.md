@@ -15,7 +15,23 @@ Format tiap entri:
 
 ---
 
-## 2026-11-12 · S-2026-11-12-zcode-peta-c (T-179 selesai)
+## 2026-11-12 · S-2026-11-12-zcode-peta-paritas (perencanaan)
+
+**Task:** – (perencanaan; belum ada task yang dikerjakan). T-173, T-174, T-180, T-181 diperbarui; T-182–T-186 ditambahkan.
+**Yang dikerjakan:**
+- Membaca seluruh kanvas Fungu lama (`app/src/renderer/kanvas/`, 33 berkas) dan 38 commit riwayat `legacy-fungu` yang menyentuh kanvas: gestur, animasi, drag/ukuran node, lipat + pratinjau, aturan tampil K-16, panel daftar chat, menu kartu, multi-select, cari Ctrl+K, folder kerja, token/biaya, badge draf, kamera per tampilan.
+- Membandingkan dengan peta fork sekarang (`packages/ui/src/project-sidebar/workspace-map/`): baru ada layout horizontal, geser/zoom, lipat proyek, kamera tersimpan, 3 saringan, legenda.
+- Menyusun pemetaan data lama → upstream (proyek = grup, task = chat; status, pin, arsip, folder; posisi/ukuran/kamera di penyimpanan Fungu) dan menuliskannya di **`docs/PETA.md`**.
+- Memecah pekerjaan menjadi task yang bisa dikerjakan di sesi terpisah: **T-182** (mockup + token visual Fungu), **T-173** (mesin kanvas), **T-183** (kartu/status), **T-181** (buat/ubah proyek), **T-184** (kelola node), **T-185** (cari/saringan), **T-186** (skala), **T-174** (grup bertingkat), **T-180** (skin seluruh aplikasi). Tiap task punya bagian rincian + kriteria selesai di PETA.md.
+- `docs/FORK.md`: menambah ringkasan rencana paritas dan menandai bagian warna T-179 sebagai direvisi K-73.
+**Keputusan baru:** **K-73** — UI milik Fungu sendiri (warna, tema, gaya, komponen), bukan memakai palet ZCode. Peta adalah permukaan pertama; tokennya dipromosikan ke seluruh aplikasi di T-180. K-72 bagian warna direvisi.
+**Belum selesai / lanjut dari:** belum ada kode yang diubah. Langkah berikutnya **T-182**: buat `design/acuan/Fungu Peta Fungu.html`, tunjukkan ke user, lalu tulis token `--fungu-*` untuk peta.
+**Catatan untuk sesi berikutnya:**
+- Jangan menyalin kode legacy apa adanya; kode lama bergantung pada tabel `node`/`sesi`/`event` dan IPC `window.fungu` yang tidak ada di fork. Yang diport adalah perilaku + fungsi murni.
+- `ProjectTree` hanya memuat task non-arsip; panel arsip butuh pembacaan terpisah.
+- Status `running` yang tersimpan di upstream sengaja diabaikan `model.ts` (sisa crash). Jangan "memperbaiki".
+- Working tree saat ini masih kotor oleh WIP sesi lain (`app/src/renderer/kanvas/kamera-simpan.ts`, tesnya, `chat.css`, `Kanvas.tsx`) dan derau CRLF `dist-types`. Jangan ikut di-commit.
+
 
 **Task:** T-179 (done). Lanjutan dari S-2026-11-12-zcode-peta-utama: user sudah memilih **opsi C** (panel kiri dihapus, nav di titlebar), jadi mockup `design/acuan/Fungu Peta Utama.html` langsung dijadikan kode.
 **Yang dikerjakan:**

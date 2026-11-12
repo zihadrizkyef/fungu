@@ -1,0 +1,392 @@
+# Peta Fungu: paritas dengan kanvas lama
+
+> **Baca ini sebelum menyentuh `packages/ui/src/project-sidebar/workspace-map/`.**
+> Dokumen ini menyimpan konteks yang tidak boleh hilang antar sesi: apa yang sudah dibangun di
+> Fungu lama, bagaimana memetakannya ke data upstream, dan task mana yang mengerjakan bagian mana.
+> Aturan repo tetap di [AGENTS.md](../AGENTS.md); peta titik potong fork tetap di [FORK.md](FORK.md).
+
+**Status:** rencana disetujui user 2026-11-12. Belum ada kode peta yang diubah untuk paritas ini.
+**Arah user:** UI harus **milik Fungu sendiri** — warna, tema, gaya, dan komponen Fungu, bukan
+palet ZCode. Peta adalah permukaan pertama yang tampil sepenuhnya Fungu. Lihat **K-73**.
+
+---
+
+## 1. Kenapa dokumen ini ada
+
+Peta di fork sekarang (T-179) adalah peta **minimal**: akar → proyek → chat, geser/zoom, lipat
+proyek, tiga saringan. Kanvas Fungu lama jauh lebih kaya: 38 commit di branch `legacy-fungu`
+membangun drag/ukuran node, pratinjau grup terlipat, menu kartu, multi-select, cari Ctrl+K,
+folder kerja, token, badge draf, arsip, dan lain-lain.
+
+User ingin peta fork **mendapat fitur-fitur itu** tanpa memakai data model Fungu lama. Karena itu
+pekerjaannya dipecah menjadi task-task kecil yang masing-masing bisa dikerjakan di sesi berbeda.
+Dokumen ini adalah "ingatan bersama"-nya.
+
+**Jangan menyalin kode legacy apa adanya.** Kode lama bergantung pada tabel `node`/`sesi`/`event`
+milik Fungu lama dan IPC `window.fungu` yang tidak ada di fork. Yang diport adalah **perilaku dan
+model murninya**; datanya datang dari upstream.
+
+---
+
+## 2. Tiga sumber yang harus dibedakan
+
+| Sumber | Isi | Di mana |
+| --- | --- | --- |
+| **Kanvas lama** | Acuan perilaku: layout, gestur, kartu, menu, saringan | `app/src/renderer/kanvas/` di `main` (sisa legacy); riwayat lengkap di branch `legacy-fungu` |
+| **Peta fork sekarang** | Kode yang berjalan | `packages/ui/src/project-sidebar/workspace-map/` (`model.ts`, `WorkspaceMap.tsx`, `WorkspaceNodes.tsx`, `model.test.ts`) |
+| **Data upstream** | Proyek, task, aktivitas, arsip, grup task | `useProjectDirectory()` → `ProjectTree` (`VirtualProject`, `ProjectTask`); sidecar `v4/taskListRowActivity.ts`; `TaskGroup` di `packages/services/src/task-groups/` |
+
+Peta dipasang sebagai tampilan utama lewat `WorkspaceMainView = "map"`
+(`packages/ui/src/app-shell/types.ts`) dan dirender `WorkspaceShellLayout.tsx:2848`.
+Di mobile remote-control, `project-sidebar/index.tsx` masih merender peta yang sama.
+
+---
+
+## 3. Pemetaan data: lama → fork
+
+| Konsep Fungu lama | Padanan di fork | Status / catatan |
+| --- | --- | --- |
+| **Grup** | `VirtualProject` (proyek) | Nama, pin, folder (`roots`). Proyek = grup folder. |
+| **Chat** | `ProjectTask` (task) | Judul, `workspacePath`, status, arsip. |
+| **Grup bertingkat** | **belum ada** | T-174. Upstream punya `TaskGroup` **datar** (warna, tanpa folder); proyek punya `roots` folder. Perlu keputusan desain. |
+| **Status sesi** (`jalan`/`butuh_kamu`/`nunggu`/`beres`/`kendala`) | `MapTaskStatus` (`attention`/`running`/`waiting`/`done`/`failed`/`draft`/`idle`) | Pemetaan sudah ada di `model.ts:taskStatusOf`. Jangan bikin status baru di upstream. |
+| **Bintang** (`bintang`) | `task.pinned` / `project.pinned` | Pin = bintang. "Fokus hari ini" menyaring yang pinned. |
+| **Arsip** (`diarsip`) | `task.archived` | Pulihkan lewat layanan arsip upstream (`ArchiveManagement`), bukan kanal baru. |
+| **Folder kerja per grup/chat** | `project.roots[].rootPath`, `task.workspacePath` | Di fork setiap task sudah punya folder kerja. Dialog "atur folder" legacy **tidak perlu**; chip folder cukup menampilkan folder proyek/workspace. |
+| **Posisi seret** (`geser_x/y`) | Penyimpanan layout Fungu (localStorage/JSON) | **Jangan** tambah kolom ke tabel upstream. |
+| **Ukuran kartu** (`lebar/tinggi`) | Penyimpanan layout Fungu | Sama seperti posisi. |
+| **Kamera** (`fungu:kamera*`) | `fungu:project-map:view` (sudah ada) | Perlu diperluas jadi per tampilan saat fitur "masuk grup" ada. |
+| **Draf komposer** (`fungu:draf:<id>`) | Draf upstream | **Perlu diverifikasi** di task T-183. `phase: "draft"` upstream adalah task draft, bukan teks komposer yang belum terkirim. |
+| **Token/biaya** (`pemakaian`) | Event `task_token_usage_delta` / `usage_update`, session store | **Perlu diverifikasi** di T-183; kalau hanya tersedia untuk task hidup, tampilkan hanya untuk yang hidup. |
+| **"Tandai beres"** | `task.status === "completed"` atau arsip | Upstream tidak punya aksi manual "beres" terpisah. Keputusan UI: tombol menjadi **Arsipkan** (dengan undo) atau memang tidak ada. |
+| **Cari isi percakapan** | Pencarian upstream | **Perlu diverifikasi** di T-185. Kalau tidak ada API-nya, palet cari hanya judul proyek/task + ringkasan. |
+| **Panel "Semua chat di grup"** | Daftar task proyek + baca arsip | `ProjectTree` hanya memuat task non-arsip; panel arsip perlu pembacaan terpisah. |
+| **ID chat** | `task.taskId` | Sudah berupa id sesi; bisa disalin seperti legacy. |
+
+**Prinsip:** semua state yang **bukan** milik upstream (posisi, ukuran, lipatan, kamera) disimpan
+di penyimpanan Fungu. Semua state yang **sudah** milik upstream (judul, pin, arsip, status,
+folder) dibaca/ditulis lewat API upstream. Jangan mengubah skema database upstream tanpa alasan
+kuat; kalau terpaksa, catat di daftar patch `docs/FORK.md`.
+
+---
+
+## 4. Inventaris kanvas lama (acuan perilaku)
+
+Diambil dari riwayat `git log --oneline legacy-fungu -- app/src/renderer/kanvas` (38 commit).
+Commit yang disebut adalah commit di `legacy-fungu`, bukan commit `main`.
+
+### 4.1 Kanvas dan kamera
+- `5408786b` T-021 — gestur: trackpad 2 jari, roda mouse, Ctrl+roda zoom, Shift+roda horizontal, seret latar (K-17).
+- `89028117` T-022 — animasi 0,4 dtk untuk node/garis/kamera; `prefers-reduced-motion` dihormati (K-09).
+- `49ca3c08` T-061 — seret node, offset disimpan per node.
+- `eac9dc4a` T-066 — `⭯ Kembalikan posisi` per node dan `⭯ Rapikan posisi` massal.
+- `ac4fa264` T-092 — ubah ukuran 8 pegangan, ukuran tersimpan, klik 2× pojok = ukuran awal.
+- `2e052dc9` T-100 — kamera bergeser saat panel chat dibuka/ditarik.
+- `2d5c7735` (bagian T-164) — kamera per tampilan tersimpan di `localStorage`.
+
+### 4.2 Struktur dan skala
+- `2c4b5acf` T-025 — masuk grup (klik 2×) + breadcrumb.
+- `e78f0961` T-024 — lipat/buka grup + pratinjau mini SVG.
+- `cf4578ab` T-058 — aturan K-16: `beres` tidak digambar, chip `✓ N`, batas 8 chat, kartu `+N chat lainnya`.
+- `f9daa38d` T-059 — panel "Semua chat di grup": tab Aktif/Beres/Arsip, cari, 30/halaman.
+- `4e7b1f32` T-062 — baris panel membuka chat; `00aa2959` T-067 — pulihkan dari arsip.
+- `b389c70e` T-073 — klik 2× latar membuat node di titik kursor.
+- `a8f33b20` T-090 — alur bikin node/chat diringkas, klik 2× grup = chat, popup folder wajib, multi-select.
+
+### 4.3 Kartu dan kelola
+- `c608313c` T-023 — tambah, ganti nama inline (F2), pindahkan, arsip + Urungkan, hapus selamanya.
+- `21261b1d` / `2d5c7735` T-090 — kartu dirapikan: ikon aksi hover, chip tanpa garis, potong tengah.
+- `bad3e024` T-051/T-069/T-052 — token & biaya di kartu, folder kerja dari kartu, palet cari Ctrl K.
+- `a614d619` T-096 — salin ID chat dan "salin untuk agent" dari menu kartu.
+- `478a72bd` / `e55481f8` T-094/T-098 — judul otomatis dari Claude, chat baru langsung fokus ke kotak pesan.
+- `8ed09003` T-161 — badge draf tersimpan di kartu dan caption grup terlipat.
+- `8ee910ce` T-107 — folder kerja chat dikunci setelah chat berjalan (K-53).
+- `c9797cc4` T-026 — saringan Fokus hari ini / tampilkan beres / hanya butuh kamu.
+- `35afcd49` T-089 — bar atas satu baris: lokasi · cari · butuh kamu · kuota · Tampilan · Pengaturan.
+
+### 4.4 Yang sengaja **tidak** diport
+- Panel chat legacy (`app/src/renderer/chat/`) — chat di fork sudah lengkap dari upstream.
+- Pengaturan provider/Sumber AI legacy — provider di fork milik upstream.
+- Tray, login Claude, MCP — semua sudah ada di upstream.
+
+---
+
+## 5. Yang sudah ada di peta fork
+
+- Tata letak horizontal akar → proyek → chat (`layoutMap`), garis siku (`wirePath`), fit (`fitTransform`).
+- Geser latar, roda = geser, Ctrl+roda = zoom, tombol `+`, `⛶`, `−`.
+- Lipat/buka proyek (default terlipat), tersimpan di `fungu:project-map:expanded`.
+- Kamera tersimpan di `fungu:project-map:view`.
+- Saringan "Semua", "Butuh kamu", "Sembunyikan beres"; legenda; meta jumlah proyek/chat.
+- Klik task membuka chat; task aktif diberi cincin amber.
+- Status task dari aktivitas upstream (`taskStatusOf`), termasuk `attention`, `failed`, `running`, `draft`, `done`.
+
+**Belum ada:** drag/resize node, animasi perubahan tata letak, grup bertingkat, pratinjau mini,
+menu kartu, rename, pindah, pin/bintang, arsip + undo, hapus, multi-select, cari Ctrl+K, chip
+folder, token, badge draf, salin ID, panel semua chat, breadcrumb masuk grup, tema Fungu.
+
+---
+
+## 6. Urutan task (dan kenapa urutannya begitu)
+
+| Task | Isi | Butuh | Hasil yang bisa dipakai |
+| --- | --- | --- | --- |
+| **T-182** | Mockup peta Fungu + token visual Fungu | T-179 ✅ | Mockup disetujui + token siap dipakai peta |
+| **T-173** | Mesin kanvas: gestur, kamera, animasi, seret, ukuran, rapikan | T-182 | Peta terasa seperti kanvas, bukan halaman statis |
+| **T-183** | Kartu & status: pratinjau, chip, token, draf, folder, aksen | T-173, T-182 | Kartu kaya informasi seperti legacy |
+| **T-181** | Jalan proyek: buat/ubah/hapus proyek dari peta/titlebar | T-179 ✅ | Proyek bisa dikelola tanpa panel kiri |
+| **T-184** | Kelola node: menu, rename, pindah, pin, arsip, multi-select | T-183, T-181 | Peta bisa dipakai kerja penuh |
+| **T-185** | Cari & saringan: bar atas, masuk grup, Ctrl+K, kuota | T-183 | Navigasi cepat |
+| **T-186** | Skala besar: arsip otomatis, sembunyikan beres, culling | T-183, T-185 | Tetap enak dengan ratusan chat |
+| **T-174** | Grup bertingkat + folder per grup | T-183, T-184 | Struktur seperti Fungu lama |
+| **T-180** | Skin Fungu seluruh aplikasi (lapis 1) | T-182 | Wajah Fungu di chat/settings, bukan hanya peta |
+
+Urutan itu sengaja: **tema dulu** (supaya tidak menulis ulang komponen), **mesin kanvas** (supaya
+interaksi benar), **kartu** (supaya informasi benar), lalu **kelola/cari/skala**, dan **struktur
+bertingkat** paling akhir karena butuh keputusan model data.
+
+---
+
+## 7. Rincian tiap task
+
+### T-182 · Mockup + token visual Fungu untuk peta
+
+**Tujuan:** peta punya wajah Fungu sendiri (K-73), disetujui user sebelum kode komponen.
+
+**Lingkup:**
+1. Buat `design/acuan/Fungu Peta Fungu.html` (satu file, terang + gelap, ikut `prefers-color-scheme`).
+   Isi minimal:
+   - kartu akar, kartu proyek (normal, terlipat, online/offline), kartu chat (semua status);
+   - chip `✓ N`, kartu `+N chat lainnya`, pratinjau mini grup terlipat;
+   - chip folder/workspace, token, badge draf, aksen "butuh kamu", cincin chat aktif;
+   - bilah atas satu baris (lokasi/cari/butuh kamu/kuota/Tampilan/Pengaturan) versi Fungu;
+   - menu kartu, kotak multi-select + bilah aksinya, dialog hapus;
+   - contoh kanvas ramai (±10 proyek, ±100 chat) supaya keputusan skala terlihat.
+2. Tentukan token Fungu: palet terang/gelap, tipografi, radius, shadow, spasi, gerak 0,4 dtk,
+   latar titik. Tulis sebagai CSS variable dengan awalan `--fungu-*` di berkas tema peta.
+3. Tunjukkan ke user. **Jangan menulis komponen sebelum mockup disetujui.**
+
+**Berkas:**
+- `design/acuan/Fungu Peta Fungu.html` (baru)
+- `design/README.md` (daftar mockup)
+- Berkas token: pilih salah satu, catat alasannya —
+  (a) `packages/ui/src/project-sidebar/workspace-map/fungu-theme.css` (paling kecil, ikut modul
+  `project-sidebar` yang sudah managed), atau
+  (b) modul managed baru `packages/ui/src/fungu-theme/` lewat `architecture:adopt` (kalau token
+  akan langsung dipakai T-180 di seluruh aplikasi).
+
+**Selesai kalau:** mockup disetujui user; token terdefinisi untuk terang + gelap; `tsc -b packages/ui`
+dan `oxlint` bersih; belum ada komponen peta yang diubah.
+
+**Catatan:** Jangan memakai `text-sm`/`text-xs` mentah; ikuti `DESIGN.md` upstream untuk ukuran
+tipografi, lalu override nilainya dengan token Fungu. Tema tetap mengikuti OS (K-45), tanpa tombol
+ganti tema.
+
+---
+
+### T-173 · Mesin kanvas peta Fungu
+
+**Tujuan:** interaksi kanvas legacy di atas peta fork.
+
+**Lingkup:**
+1. **Gestur** — port aturan `app/src/renderer/kanvas/gestur.ts` (murni): bedakan roda mouse vs
+   trackpad, Ctrl/pinch = zoom di bawah kursor, Shift = horizontal, seret latar = geser,
+   `sesuaikanUkuran` saat layar berubah.
+2. **Kamera** — port `kamera-simpan.ts`: simpan `{x,y,k,w,h}`, pulihkan dengan kompensasi ukuran
+   layar; kunci per tampilan (siap untuk "masuk grup" T-185). Ganti mekanisme sekarang yang hanya
+   satu kunci.
+3. **Animasi** — port `animasi.ts`: tween kamera 0,4 dtk, easing in-out kubik, hormati
+   `prefers-reduced-motion`. Gestur dan seret **tidak** lewat tween (K-09).
+4. **Seret node** — port `seret-node.ts`: ambang 3 px, offset per node, simpan ke penyimpanan layout
+   Fungu (localStorage `fungu:project-map:layout` atau berkas JSON; **bukan** tabel upstream).
+5. **Ubah ukuran node** — port `ukuran-node.ts`: 8 pegangan, lebar minimum, tinggi minimum = isi,
+   klik 2× pojok = ukuran awal. Ukuran disimpan di penyimpanan layout yang sama.
+6. **Rapikan posisi** — reset offset satu node dan semua node, lalu fit ulang dengan animasi.
+7. **Klik 2×** — di latar: buat proyek/chat baru? **Tunda ke T-181/T-184** karena butuh alur
+   pembuatan upstream. Di task ini cukup: klik 2× kartu proyek = buka/tutup, klik 2× kartu chat =
+   buka chat.
+8. **Keyboard** — Esc lepas pilihan, F2 rename (siap untuk T-184), Del arsip (siap untuk T-184).
+
+**Berkas:**
+- `packages/ui/src/project-sidebar/workspace-map/` — pecah menjadi modul kecil yang masing-masing
+  < 800 baris: `gesture.ts`, `camera.ts`, `animation.ts`, `drag.ts`, `resize.ts`, `layout-store.ts`
+  (nama Inggris, sesuai K-69).
+- `WorkspaceMap.tsx` memakai modul-modul itu.
+- Tes murni untuk tiap modul; daftarkan di `scripts/engineering-test-files.json` bila berkas tes baru.
+
+**Selesai kalau:** geser/zoom terasa sama dengan legacy; node bisa diseret dan ukurannya diubah;
+posisi/ukuran bertahan setelah peta ditutup dan dibuka; perubahan tata letak dianimasikan 0,4 dtk;
+`prefers-reduced-motion` dihormati; tes lulus; dicoba di jendela nyata.
+
+**Jebakan:** peta di-unmount saat chat dibuka, jadi state kamera/posisi tidak boleh hanya di React
+state. Jangan memakai wheel listener pasif (zoom halaman ikut jalan).
+
+---
+
+### T-183 · Kartu dan status peta Fungu
+
+**Tujuan:** kartu akar/proyek/chat memuat informasi yang sama dengan legacy, dengan visual Fungu.
+
+**Lingkup:**
+1. **Kartu proyek** — nama, hitungan status, bilah status, lipat + pratinjau mini, chip `✓ N`
+   (task selesai yang disembunyikan), kartu `+N chat lainnya` (batas 8), penanda offline,
+   ikon aksi hover (chat baru, subgrup, folder, fokus).
+2. **Kartu chat** — judul, titik/pill status Fungu (`Butuh kamu`, `Lagi jalan`, `Nunggu`,
+   `Beres`, `Ada kendala`, `Draf`), ringkasan aktivitas terakhir, token (kalau tersedia),
+   badge draf, chip folder/workspace, aksen `butuh kamu`, cincin chat aktif.
+3. **Status & saringan** — pastikan pemetaan `taskStatusOf` menghasilkan label Fungu; sembunyikan
+   `done` secara default dengan chip `✓ N` (mengikuti K-16 versi fork).
+4. **Verifikasi data** — cek ketersediaan token/biaya dan draf di upstream. Kalau tidak tersedia
+   untuk semua task, tampilkan hanya untuk task hidup dan catat batasannya di dokumen ini.
+
+**Berkas:** `WorkspaceNodes.tsx` (pecah bila perlu), `model.ts`, locale `map.*` di
+`packages/ui/src/i18n/locales/{en-US,zh-CN}.ts`.
+
+**Selesai kalau:** kartu menampilkan semua informasi yang datanya tersedia; status tidak salah
+label; kartu terlipat punya pratinjau; tes model diperbarui; dicoba di jendela nyata dengan data
+asli.
+
+---
+
+### T-181 · Jalan proyek dari peta/titlebar
+
+(Task sudah ada di papan.) Buat/ubah/hapus proyek dari peta atau titlebar karena panel kiri sudah
+dihapus. Ini prasyarat T-184.
+
+---
+
+### T-184 · Kelola node di peta
+
+**Tujuan:** peta bisa dipakai kerja penuh, bukan hanya melihat.
+
+**Lingkup:**
+1. Menu kartu (⋯ / klik kanan): tambah chat, tambah subgrup (setelah T-174; sebelum itu nonaktif),
+   ganti nama (F2), pindahkan ke proyek lain, pin/bintang, salin ID task, salin untuk agent,
+   arsipkan + Urungkan, hapus dengan konfirmasi.
+2. Rename inline di kartu (Enter simpan, Esc batal), memakai API rename task/proyek upstream.
+3. Pindahkan task antarproyek (kalau API upstream mendukung; kalau tidak, catat dan tunda).
+4. Multi-select Ctrl+klik: kotak pilihan + bilah aksi (pin, pindah, arsip, hapus, lepas).
+5. Panel "Semua chat di proyek": tab Aktif/Beres/Arsip, cari, muat bertahap, pulihkan arsip.
+6. Toast Urungkan untuk arsip.
+
+**Berkas:** `workspace-map/` + komponen menu/dialog baru; locale `map.*`.
+
+**Selesai kalau:** semua aksi punya jalur nyata ke API upstream (tidak ada tombol mati); arsip
+bisa diurungkan; hapus punya konfirmasi; dicoba di jendela nyata.
+
+---
+
+### T-185 · Cari dan saringan peta
+
+**Tujuan:** navigasi cepat seperti legacy.
+
+**Lingkup:**
+1. Bar atas satu baris: lokasi/breadcrumb (untuk "masuk proyek"), tombol cari, chip **Butuh kamu**
+   dengan jumlah, chip kuota/token, popover **Tampilan** (Fokus hari ini = pinned, tampilkan beres,
+   rapikan posisi), popover **Pengaturan** (jalan ke Pengaturan upstream).
+2. "Masuk proyek": proyek jadi akar tampilan, breadcrumb untuk kembali, kamera per tampilan.
+3. Palet Ctrl+K: cari proyek/task/isi percakapan; ↑↓ Enter Esc; termasuk arsip bila API
+   pencarian upstream mendukung.
+4. Penanda saringan aktif yang bisa dilepas.
+
+**Berkas:** `workspace-map/` + locale.
+
+**Selesai kalau:** Ctrl+K membuka palet dari mana pun; filter mengubah peta tanpa flicker; kamera
+kembali ke tampilan sebelumnya saat keluar dari proyek.
+
+---
+
+### T-186 · Skala besar
+
+**Tujuan:** peta tetap enak dengan ratusan/ribuan chat.
+
+**Lingkup:** sembunyikan `done` (sudah), batas chat per proyek + `+N`, arsip otomatis (pakai
+mekanisme upstream bila ada), culling node di luar viewport, zoom berjenjang/klaster, dan
+telemetri jumlah node digambar vs total bila perlu.
+
+**Selesai kalau:** dengan data asli ratusan chat, peta tetap 60 fps saat geser/zoom dan tidak
+menggambar node di luar layar.
+
+---
+
+### T-174 · Grup bertingkat + folder per grup
+
+**Keputusan yang harus diambil lebih dulu (tulis sebagai K-xx):**
+- Apakah grup bertingkat memakai `TaskGroup` upstream (datar) + `VirtualProject` sebagai folder,
+  atau layout Fungu sendiri (proyek bisa berada di dalam grup sintetis yang disimpan di
+  penyimpanan Fungu)?
+- Apakah grup sintetis boleh berisi chat langsung, atau hanya proyek?
+- Bagaimana folder diwariskan: `project.roots` untuk proyek, `workspacePath` untuk task?
+
+**Jangan** menambah tabel upstream tanpa alasan kuat. Kalau memakai penyimpanan Fungu, catat
+keterbatasannya (tidak ikut tersinkron antar mesin, tidak terlihat oleh fitur upstream lain).
+
+---
+
+### T-180 · Skin Fungu seluruh aplikasi
+
+Task sudah ada. Perbarui arahnya mengikuti K-73: bukan sekadar menimpa `.theme-zai-*` dengan warna
+lain, tetapi **design system Fungu** (token dari T-182) yang dipromosikan ke seluruh permukaan:
+titlebar, chat, settings, dialog, kartu tool. Tulis ulang renderer tetap ditolak; yang diganti
+bertahap adalah token dan permukaan, bukan fitur.
+
+---
+
+## 8. Aturan teknis yang berlaku di semua task
+
+1. **Mockup dulu** untuk setiap perubahan UI (AGENTS.md). Perbarui `design/acuan/` lalu tunjukkan
+   ke user.
+2. **Modul managed.** `architecture:check --changed` menolak berkas baru di luar modul managed.
+   Peta ada di modul `project-sidebar`; modul baru wajib lewat `architecture:adopt`. Maks 800
+   baris per berkas.
+3. **Bahasa.** Teks UI Indonesia lewat locale `map.*`; kode, nama berkas, dan tes Inggris (K-69).
+4. **Token.** Pakai token Fungu (T-182), bukan warna hex lepas. Kalau memakai token upstream,
+   pastikan nilainya sudah di-override tema Fungu.
+5. **Tes.** Tambahkan tes murni untuk gestur, kamera, animasi, layout, drag, resize, dan aturan
+   tampil. Daftarkan berkas tes baru di `scripts/engineering-test-files.json`.
+6. **Catat patch.** Setiap berkas upstream yang berubah masuk daftar `docs/FORK.md`.
+7. **Verifikasi sebelum selesai:**
+   ```bash
+   node_modules/.bin/tsc -b packages/ui --force
+   node_modules/.bin/oxlint
+   node_modules/.bin/oxfmt --check
+   node_modules/.bin/vitest run --project engineering packages/ui/src/project-sidebar/workspace-map/model.test.ts
+   ```
+8. **Uji jendela nyata** dengan data asli (`ZCODE_DATA_BASE_DIR` sementara atau profil asli sesuai
+   instruksi user). Catat hasilnya di PROGRESS.
+9. **Commit + push** satu task satu commit, pesan `<ringkasan> (T-xxx)`.
+
+---
+
+## 9. Jebakan yang sudah ditemui
+
+- **Peta unmount saat chat dibuka.** Kamera, posisi, ukuran, dan lipatan harus hidup di luar React
+  (localStorage/JSON) atau akan hilang.
+- **`ProjectTree` hanya memuat task non-arsip.** Panel arsip butuh pembacaan terpisah
+  (`ArchiveManagement`/layanan arsip).
+- **Status `running` yang tersimpan tidak boleh dipercaya.** Upstream menyimpannya setelah crash;
+  `model.ts` sengaja mengabaikannya. Jangan "memperbaiki" itu.
+- **Proyek remote/offline.** `project.online === false` harus tetap tampil (redup), jangan
+  dihilangkan.
+- **Dua sistem pengelompokan upstream.** `VirtualProject` (folder) dan `TaskGroup` (datar, warna)
+  sama-sama ada. Jangan mencampurnya tanpa keputusan di T-174.
+- **`workspacePath` bukan folder kerja yang bisa diganti.** Di fork, task selalu punya workspace;
+  dialog folder legacy tidak relevan.
+- **Kamera lama hanya satu kunci.** Saat menambah "masuk proyek", buat kunci per tampilan dan
+  migrasikan kunci lama sebagai tampilan akar.
+- **`fungu:project-map:expanded` menyimpan yang terbuka, bukan yang terlipat.** Pertahankan
+  semantik itu agar proyek baru mulai terlipat.
+- **Jangan menyentuh nama paket `@zcode/*`, `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`.**
+- **Derau CRLF** di `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` bukan perubahan;
+  jangan ikut di-commit.
+
+---
+
+## 10. Cara memulai sesi berikutnya
+
+1. Baca `AGENTS.md`, `docs/TASKS.md`, 3 entri teratas `docs/PROGRESS.md`, `docs/FORK.md`, dan
+   dokumen ini.
+2. Pilih task `todo` dengan "Butuh" sudah `done`; klaim di TASKS.md.
+3. Baca bagian task itu di dokumen ini (bagian 7).
+4. Untuk perubahan UI: perbarui mockup dulu, tunjukkan ke user.
+5. Kerjakan, verifikasi, catat di PROGRESS, commit + push.

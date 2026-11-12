@@ -118,7 +118,14 @@ Jangan menyalin berkas manual dan jangan menulis ulang riwayat. Kalau sebuah wor
 - **Proyek terlipat secara default.** Yang disimpan di `localStorage` adalah himpunan proyek yang **dibuka** (`fungu:project-map:expanded`), bukan yang dilipat — supaya proyek baru tidak muncul dengan seluruh chatnya terbuka. Proyek dari chat aktif dibuka otomatis saat peta tampil.
 - **Pill teks hanya untuk status yang perlu ditindak** (`butuh kamu`, `kendala`, `jalan`, `nunggu`). `beres`/`nganggur`/`draf` hanya titik warna: 150+ chat dengan pill di tiap kartu jadi derau.
 - **Status task:** `attention` (ada izin/pertanyaan tertunda) → `failed` (`phase: error`, atau `task.status === "error"`) → `running` (`prewarming`/`running`, atau `hasBackgroundWork`) → `draft` (`phase: "draft"`) → `done` (`completedSuccess`/`completedInterrupted`, atau `task.status === "completed"`) → `idle`. **Kalau tidak ada baris `activity`**, status diambil dari `task.status` yang tersimpan; `status === "running"` yang tersimpan **diabaikan** (upstream: "残留 status=running 不能置顶历史任务"). `waiting` disiapkan untuk pergeseran protokol.
-- **Warna:** semua dari token upstream (`success`, `destructive`, `idle-task`, `foreground-subtlest`). Amber satu-satunya yang dipakai untuk aksen = `--color-trajectory-tool-call` (sudah `#d97706` di terang, `#f59e0b` di gelap). Tidak ada palet tulis mati seperti versi T-172.
+- **Warna:** pada T-179 semua warna diambil dari token upstream (`success`, `destructive`, `idle-task`, `foreground-subtlest`); amber satu-satunya aksen = `--color-trajectory-tool-call`. **Direvisi K-73 (2026-11-12):** peta akan memakai palet/gaya Fungu sendiri (T-182), lalu tema Fungu dipromosikan ke seluruh aplikasi (T-180). Token upstream tetap menjadi pipa tema, bukan wajah akhir.
+
+### Rencana paritas dengan kanvas lama (2026-11-12)
+
+Peta fork sekarang masih minimal. Rencana mengembalikan fitur kanvas Fungu lama — gestur, drag/ukuran node, pratinjau grup terlipat, menu kartu, multi-select, cari Ctrl+K, token, draf, arsip — ada di **[PETA.md](PETA.md)**. Di sana juga ada pemetaan data lama → upstream dan rincian tiap task.
+
+- Urutan: **T-182** (mockup + token Fungu) → **T-173** (mesin kanvas) → **T-183** (kartu/status) → **T-181** (buat/ubah proyek) → **T-184** (kelola node) → **T-185** (cari/saringan) → **T-186** (skala) → **T-174** (grup bertingkat); **T-180** (skin seluruh aplikasi) menyusul T-182.
+- Prinsip: state milik upstream (judul, pin, arsip, status, folder) ditulis lewat API upstream; state tampilan (posisi, ukuran, lipatan, kamera) disimpan di penyimpanan Fungu. **Jangan menambah kolom/tabel upstream** tanpa alasan kuat dan catatan di daftar patch.
 
 ## Data status yang sudah tersedia (gratis, tanpa backend baru)
 
