@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-12 · S-2026-11-12-zcode-skin (T-180 dicatat, belum dikerjakan)
+
+**Task:** T-180 (todo). Diminta user: "redesign ZCode supaya full UI milik Fungu, tapi fiturnya sudah tersedia dari ZCode jadi lebih mudah pasangnya". User lanjut mengerjakan di laptop lain.
+**Yang dikerjakan:** analisis kelayakan, tanpa perubahan kode. Temuan:
+- `@zcode/ui` memang lapisan yang bisa diganti: dipakai desktop **dan** web, `services` + `platform` disuntik lewat props (`App.tsx:96`, `desktop/src/renderer/src/main.tsx:345`), logika di `packages/services` (±258 ribu baris) + `zcode-cli`. Tidak ada router; navigasi = `tabStore` + `workspaceMainView`.
+- Ukuran UI: 1.993 berkas / ±826 ribu baris. Settings 130 berkas (±57 ribu), `v4/` ±60 ribu, `ToolCallBlocks` ±16 ribu. Menulis ulang renderer = mengulang semua permukaan fitur dan mematikan sinkron UI upstream.
+- Tema terpusat dan siap di-override: `DESIGN.md` token, `styles.css:145` (`@theme` + `.dark` + `.theme-zai-light/dark`), diterapkan `useTheme.ts:67`. Pemakaian token semantik ±4.000, warna palet mentah cuma 180.
+- Rekomendasi 3 lapis: (1) skin token global — ±1–2 sesi, patch 1–2 berkas; (2) ambil alih shell per permukaan — beberapa sesi per permukaan, patch puluhan berkas; (3) tulis ulang renderer — ditolak.
+**Keputusan baru:** – (belum jadi K; menunggu mockup Lapis 1 disetujui user).
+**Belum selesai / lanjut dari:** T-180 belum mulai. Langkah pertama: mockup tema Fungu terang + gelap di `design/acuan/`, daftar token yang diganti, tunjukkan ke user, baru sentuh `styles.css`.
+**Catatan untuk sesi berikutnya:**
+- Baca `DESIGN.md` sebelum mengubah token; `text-ui-*` wajib, jangan pakai `text-sm`/`text-xs` atau font-size arbitrer.
+- `System/Light/Dark` dipetakan ke Zai Light/Dark, jadi skin Fungu paling murah = meng-override nilai `.theme-zai-light`/`.theme-zai-dark` (plus fallback `:root`/`.dark`), bukan tema baru dengan nama sendiri.
+- Yang tidak ikut token: teks UI (locale 8.500 baris, baru `map.*` yang Indonesia — K-69) dan Plugin UI/Gen UI di sandbox (tema dari host context, tidak otomatis mewarisi palet Fungu).
+- Tiap permukaan di Lapis 2 tetap wajib mockup `design/acuan/` dulu (aturan UI AGENTS.md); catat tiap berkas di daftar patch `docs/FORK.md`.
+
 ## 2026-11-11 · S-2026-11-11-zcode-ikon (T-178 selesai)
 
 **Task:** T-178 (done). Diminta user saat mau mencoba Fungu: "rubah dulu iconnya supaya aku bisa bedakan mana fungu mana zcode".
