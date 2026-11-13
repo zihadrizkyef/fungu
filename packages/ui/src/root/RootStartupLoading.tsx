@@ -58,13 +58,15 @@ export function ZCodeStartupLogo({
   className?: string;
   animated?: boolean;
 }) {
+  // viewBox is tight to the mushroom box (x 160–864, y 220–830) so the icon renders whole.
+  // The old 256×218 viewBox with scale(0.33) clipped the right side and the bottom.
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="118"
-      height="100"
+      width="704"
+      height="610"
       fill="none"
-      viewBox="0 0 256 218"
+      viewBox="160 220 704 610"
       className={cn("shrink-0 text-current", className)}
       aria-hidden="true"
       focusable="false"
@@ -79,24 +81,22 @@ export function ZCodeStartupLogo({
         />
       ) : null}
       {/* Ikon Fungu: jamur amber dengan node tree di topinya (design/ikon/fungu-ikon.svg). */}
-      <g transform="translate(11.85 8.35) scale(0.33) translate(0 -14)">
-        <path
-          d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z"
-          fill="#faf7f2"
-        />
-        <path
-          d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z"
-          fill="#e59a2e"
-        />
-        <g stroke="#b86f0c" strokeWidth="20" strokeLinecap="round" fill="none">
-          <path d="M512 372L352 492" />
-          <path d="M512 372L690 470" />
-        </g>
-        <g fill="#faf7f2">
-          <circle cx="512" cy="372" r="62" />
-          <circle cx="352" cy="492" r="44" />
-          <circle cx="690" cy="470" r="48" />
-        </g>
+      <path
+        d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z"
+        fill="#faf7f2"
+      />
+      <path
+        d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z"
+        fill="#e59a2e"
+      />
+      <g stroke="#b86f0c" strokeWidth="20" strokeLinecap="round" fill="none">
+        <path d="M512 372L352 492" />
+        <path d="M512 372L690 470" />
+      </g>
+      <g fill="#faf7f2">
+        <circle cx="512" cy="372" r="62" />
+        <circle cx="352" cy="492" r="44" />
+        <circle cx="690" cy="470" r="48" />
       </g>
     </svg>
   );

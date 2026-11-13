@@ -15,6 +15,22 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-zcode-logo-startup
+
+**Task:** T-188 (done).
+**Yang dikerjakan:**
+- `packages/ui/src/root/RootStartupLoading.tsx`: geometri ikon startup diperbaiki. Jamur Fungu berkotak isi x 160–864, y 220–830, tapi digambar dengan `viewBox="0 0 256 218"` + `translate(11.85 8.35) scale(0.33)` — tepi kanannya jatuh di x≈297 dan bawahnya di y≈278, jadi topi kanan dan batang terpotong. Sekarang `viewBox="160 220 704 610"` (ketat ke kotak jamur), `width/height` 704×610, `transform` `scale` dibuang, grup pembungkus dihapus. Berlaku untuk badge startup, onboarding, titlebar, dan logo pojok kiri jendela desktop karena semuanya memakai komponen ini.
+- `packages/desktop/src/renderer/index.html`: bingkai `#loading` (yang tampil sebelum React siap) ternyata masih memuat tiga garis logo ZCode upstream — sisa T-178. Diganti jamur yang sama dengan `viewBox` identik supaya bingkai pertama dan badge React tidak lagi berbeda ikon.
+- `docs/FORK.md`: baris `RootStartupLoading.tsx` diperbarui + baris baru untuk `packages/desktop/src/renderer/index.html`.
+**Keputusan baru:** –
+**Verifikasi:**
+- Render headless Chrome atas markup akhir pada ukuran asli (56 px di kotak 96 px) dan 4× dengan garis tepi SVG: topi, tiga node, dan batang utuh; versi lama dirender berdampingan terlihat jelas terpotong. `tsc -b packages/ui --force` exit 0.
+- Splash sungguhan tidak difoto: hanya muncul ±0,7 dtk saat jendela lahir, dan memicu reload jendela di profil asli untuk mengejarnya terlalu mengganggu. Geometri salah/benar sudah terbukti lewat render markup yang sama persis.
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Logo ZCode **masih ada** di `packages/desktop/src/main/aboutWindow.ts:179` dan `packages/ui/src/components/ui/ZCodeAboutLogo.tsx` (dialog About) — belum bagian T-178 maupun T-188; kalau mau seragam, jadikan task kecil sendiri.
+- Kejadian nyata sesi ini: sesi T-185 yang sedang menutup task menyimpan perubahan kerja saya ke `git stash` ("WIP sesi lain") untuk membersihkan worktree sebelum push, lalu `git stash pop` saya pulihkan setelah commit mereka masuk. Kalau kerja di tree bersama: commit berkas sendiri secepatnya, jangan biarkan perubahan penting menggantung lama.
+
 ## 2026-11-13 · S-2026-11-13-zcode-peta-cari-saringan
 
 **Task:** T-185 (done).

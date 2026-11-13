@@ -188,7 +188,8 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/assets/fungu-logo.svg` | **baru** (2026-11-11, T-178): logo aplikasi 18×18 (jamur amber di kotak gelap) untuk titlebar & logo mobile. `logo-zai.svg` tidak diubah karena masih dipakai sebagai ikon provider Z.ai (`lib/oauthProviderIcon.tsx`) |
 | `packages/ui/src/App.tsx` | diubah (2026-11-11, T-178): `appLogoUrl` memakai `@/assets/fungu-logo.svg` (baris 53), bukan `logo-zai.svg` |
 | `packages/ui/src/components/mobile-ui/ZCodeAppLogo.tsx` | diubah (2026-11-11, T-178): impor logo Fungu; komentar Cina disesuaikan (Z 字形 → 蘑菇) |
-| `packages/ui/src/root/RootStartupLoading.tsx` | diubah (2026-11-11, T-178): isi `ZCodeStartupLogo` diganti path jamur Fungu (badge startup, onboarding, titlebar) |
+| `packages/ui/src/root/RootStartupLoading.tsx` | diubah (2026-11-11, T-178): isi `ZCodeStartupLogo` diganti path jamur Fungu (badge startup, onboarding, titlebar). **T-188:** geometri ikon diperbaiki — `viewBox="160 220 704 610"` (ketat ke kotak jamur), `width/height` 704×610, dan `transform` `scale(0.33)` dibuang; sebelumnya ikon terpotong di sisi kanan dan bawah |
+| `packages/desktop/src/renderer/index.html` | diubah (2026-11-13, T-188): SVG di dalam `.startup-logo-shell` (bingkai `#loading` sebelum React siap) diganti jamur Fungu dengan `viewBox` yang sama seperti badge React. Sebelumnya masih tiga garis logo ZCode upstream, jadi bingkai pertama dan badge React memperlihatkan ikon berbeda |
 
 ## Aturan sinkron
 
