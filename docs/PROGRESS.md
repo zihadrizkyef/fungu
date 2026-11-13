@@ -17,15 +17,16 @@ Format tiap entri:
 
 ## 2026-11-13 · S-2026-11-13-claude-peta-geometri
 
-**Task:** T-192 (done, cek jendela nyata belum).
+**Task:** T-192 (done, dicek di jendela nyata).
 **Yang dikerjakan:**
 - `card-size.ts` (+tes): lebar 300, min 190×70, `cardContentHeight` dari nama terbungkus (pengukur kanvas 2D, perkiraan per huruf di tes) + baris detail/info; kartu `+N` 34.
 - `layoutMap`: induk di tengah rentang anak, jarak chat 18, jarak proyek 24, akar di tengah proyek; `sizes` jadi `{w?,h?}` sehingga ukuran tersimpan tetap dihormati. `fitTransform`: maks 1,1, tengah dua sumbu, margin 100/120.
 - `resizeBox` + `useMapPointer`: tinggi minimum = tinggi isi (lantai 70); pegangan resize chat disembunyikan saat rename. CSS: nama chat/proyek membungkus. `useTaskTokens` kini dipanggil sebelum layout.
 **Keputusan baru:** – (jarak proyek 24 menggantikan 18, bukan ditambahkan).
 **Verifikasi:** `tsc -b packages/ui --force` hijau; 225 tes workspace-map lulus; oxlint 0; oxfmt bersih pada berkas yang diubah.
-**Belum selesai / lanjut dari:** cek jendela nyata (terang/gelap, bandingkan legacy, state T-191 bertahan). Penghalang: instance dev lama (electron + vite, port 5174, preload hilang karena `out/` terhapus) tidak boleh dimatikan sesi ini; `pnpm dev:desktop` baru gagal "Port 5174 is already in use" dan sempat menghapus `packages/desktop/out`.
-**Catatan untuk sesi berikutnya:** matikan instance lama lalu `pnpm dev:desktop`, cek kartu bernama panjang dan tema gelap. Reservasi lebar pill/token di `card-size.ts` mengikuti anatomi sekarang; T-193 harus menyesuaikannya.
+**Jendela nyata** (`pnpm dev:desktop`, profil `ZCode Dev`, 10 proyek · 148 chat, CDP 9229): tema gelap dan terang (terang lewat melepas kelas `.dark` sementara, lalu dipasang lagi); 10 proyek rata dengan jarak 24 dan akar di tengah rentang; proyek "Fungu" dibuka → 8 chat + kartu `+N`, kartu 72 px (nama 2 baris) dan 90 px (3 baris), proyek terpusat di rentang chat; kartu terlipat 132 px; fit scale 0,95 di tengah; tak ada isi kartu yang terpotong (`scrollHeight` > `clientHeight` hanya karena pegangan resize absolut di luar tepi). **State T-191 bertahan**: "Beres ditampilkan" + Fungu terbuka tetap setelah buka chat lalu kembali ke Peta. Ukuran tersimpan user (akar 190, proyek Fungu 227) tetap dihormati. **Belum**: perbandingan berdampingan dengan app legacy (tidak dijalankan), uji drag resize dengan mouse.
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** `pnpm dev:desktop` sempat memakai `out/` yang terhapus oleh `pre-dev`; jangan jalankan dua instance sekaligus. Reservasi lebar pill/token di `card-size.ts` mengikuti anatomi sekarang; T-193 harus menyesuaikannya.
 
 ---
 
