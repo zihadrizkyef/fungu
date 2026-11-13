@@ -301,14 +301,22 @@ describe("applyFilters", () => {
   ];
 
   it("hides finished tasks by default but keeps the branch placeholder", () => {
-    const filtered = applyFilters(projects, { attentionOnly: false, pinnedOnly: false, showDone: false });
+    const filtered = applyFilters(projects, {
+      attentionOnly: false,
+      pinnedOnly: false,
+      showDone: false,
+    });
     expect(filtered.map((item) => item.key)).toEqual(["a", "b", "c"]);
     expect(filtered.find((item) => item.key === "a")?.tasks.map((item) => item.id)).toEqual(["a1"]);
     expect(filtered.find((item) => item.key === "c")?.tasks).toEqual([]);
   });
 
   it("shows finished tasks when the user asks for them", () => {
-    const filtered = applyFilters(projects, { attentionOnly: false, pinnedOnly: false, showDone: true });
+    const filtered = applyFilters(projects, {
+      attentionOnly: false,
+      pinnedOnly: false,
+      showDone: true,
+    });
     expect(filtered.find((item) => item.key === "a")?.tasks.map((item) => item.id)).toEqual([
       "a1",
       "a2",
@@ -317,13 +325,21 @@ describe("applyFilters", () => {
   });
 
   it("keeps the finished count after filtering, for the ✓ N chip", () => {
-    const filtered = applyFilters(projects, { attentionOnly: false, pinnedOnly: false, showDone: false });
+    const filtered = applyFilters(projects, {
+      attentionOnly: false,
+      pinnedOnly: false,
+      showDone: false,
+    });
     expect(filtered.find((item) => item.key === "a")?.doneCount).toBe(1);
     expect(filtered.find((item) => item.key === "c")?.doneCount).toBe(1);
   });
 
   it("drops branches without attention when only attention is asked", () => {
-    const filtered = applyFilters(projects, { attentionOnly: true, pinnedOnly: false, showDone: false });
+    const filtered = applyFilters(projects, {
+      attentionOnly: true,
+      pinnedOnly: false,
+      showDone: false,
+    });
     expect(filtered.map((item) => item.key)).toEqual(["a"]);
   });
 });
@@ -446,23 +462,19 @@ describe("layoutMap", () => {
 });
 
 describe("wirePath", () => {
-  it("draws a straight horizontal line when both centres line up", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 260, y: 3, h: 34 });
-    expect(path).toBe("M200,20 L260,20");
+  it("draws the legacy curve, stopping short of the child for the arrowhead", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 266, y: 100, h: 34 });
+    expect(path).toBe("M200,20 C230,20 230,117 260,117");
   });
 
-  it("draws one rounded elbow when the child sits lower", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 260, y: 100, h: 34 });
-    // start -> horizontal -> rounded corner -> vertical -> rounded corner -> horizontal.
-    expect(path.startsWith("M200,20 L")).toBe(true);
-    expect(path).toContain("Q");
-    expect(path.endsWith("L260,117")).toBe(true);
+  it("leaves and arrives horizontally when both centres line up", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 266, y: 3, h: 34 });
+    expect(path).toBe("M200,20 C230,20 230,20 260,20");
   });
 
-  it("never draws backwards past its own right edge", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 100, y: 60, h: 34 });
-    expect(path).not.toContain("Q");
-    expect(path.startsWith("M200,20")).toBe(true);
+  it("still connects a child that was dragged left of its parent", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 106, y: 60, h: 34 });
+    expect(path).toBe("M200,20 C150,20 150,77 100,77");
   });
 });
 

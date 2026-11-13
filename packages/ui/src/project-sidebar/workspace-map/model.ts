@@ -152,16 +152,16 @@ export interface MapFilters {
 
 export const MAP_ROOT_KEY = "root";
 export const MAP_ROOT_CARD = { w: 190, h: 64 } as const;
-export const MAP_PROJECT_CARD = { w: 230, h: 56 } as const;
+export const MAP_PROJECT_CARD = { w: 230, h: 66 } as const;
 /** A folded project grows to fit the mini preview of its chats (like the legacy group card). */
-export const MAP_PROJECT_CARD_FOLDED = { w: 230, h: 118 } as const;
+export const MAP_PROJECT_CARD_FOLDED = { w: 230, h: 132 } as const;
 export const MAP_TASK_CARD = { w: 280, h: 52 } as const;
 /** The `+N chat lainnya` card uses the chat column width. */
 export const MAP_MORE_CARD = { w: 280, h: 34 } as const;
 /** Chats drawn per project before the rest fold into one `+N` card. */
 export const MAP_CHAT_LIMIT = 8;
 /** Horizontal gap between the root, the project column and the chat column. */
-export const MAP_COLUMN_GAP = 42;
+export const MAP_COLUMN_GAP = 80;
 export const MAP_PROJECT_GAP = 14;
 export const MAP_TASK_GAP = 8;
 export const MAP_PAD = 24;
@@ -531,35 +531,26 @@ export function moreKey(projectKey: string): string {
   return `more:${projectKey}`;
 }
 
+/** Gap left before the child's edge so the arrowhead does not sink into the card. */
+export const MAP_WIRE_ARROW_GAP = 6;
+
 /**
  * Wire from a card's right edge to the child's left edge, centred on both.
  *
- * Straight when both centres line up; otherwise one horizontal run, a vertical
- * run at the middle and another horizontal run, with rounded corners.
+ * Same curve as the legacy canvas (`jalurKurva`, T-189): a cubic Bézier whose
+ * control points sit halfway between the two cards, so the wire leaves and
+ * arrives horizontally however far apart the cards were dragged.
  */
 export function wirePath(
   parent: Pick<MapNode, "x" | "y" | "w" | "h">,
   child: Pick<MapNode, "x" | "y" | "h">,
-  radius = 6,
 ): string {
   const startX = parent.x + parent.w;
   const startY = parent.y + parent.h / 2;
-  const endX = child.x;
+  const endX = child.x - MAP_WIRE_ARROW_GAP;
   const endY = child.y + child.h / 2;
-  if (endX <= startX) return `M${startX},${startY} L${startX},${endY}`;
-  if (Math.abs(endY - startY) < 0.5) return `M${startX},${startY} L${endX},${endY}`;
-
-  const midX = Math.round(startX + Math.min(MAP_COLUMN_GAP / 2, (endX - startX) / 2));
-  const dir = Math.sign(endY - startY);
-  const r = Math.min(radius, Math.abs(endY - startY) / 2, Math.abs(midX - startX));
-  return [
-    `M${startX},${startY}`,
-    `L${midX - r},${startY}`,
-    `Q${midX},${startY} ${midX},${startY + dir * r}`,
-    `L${midX},${endY - dir * r}`,
-    `Q${midX},${endY} ${midX + r},${endY}`,
-    `L${endX},${endY}`,
-  ].join(" ");
+  const half = (endX - startX) / 2;
+  return `M${startX},${startY} C${startX + half},${startY} ${endX - half},${endY} ${endX},${endY}`;
 }
 
 /**

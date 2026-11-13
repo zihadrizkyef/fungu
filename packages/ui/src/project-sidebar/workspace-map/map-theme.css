@@ -35,6 +35,7 @@
   --fungu-done: #5b9be0;
   --fungu-err: #e2615a;
   --fungu-accent: #7c6cf0;
+  --fungu-group: #999999;
 
   --fungu-dur: 0.4s;
   --fungu-ease: cubic-bezier(0.65, 0, 0.35, 1);
@@ -80,6 +81,11 @@
   stroke: var(--fungu-edge);
   stroke-width: 1.6;
   transition: d var(--fungu-dur) var(--fungu-ease);
+}
+
+.fungu-edge-arrow {
+  fill: var(--fungu-edge);
+  stroke: none;
 }
 
 /* Dragging and resizing follow the pointer immediately (K-09). */
@@ -140,9 +146,11 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--fungu-accent) 45%, transparent) !important;
 }
 
+/* Groups are neutral like the legacy canvas (`WARNA_BAKU`): color is reserved for
+   chat status and for the selection ring, so a full map does not turn purple (T-189). */
 .fungu-card-root,
 .fungu-card-project {
-  --c: var(--fungu-accent);
+  --c: var(--fungu-group);
 }
 
 .fungu-card-root {
@@ -152,12 +160,27 @@
 }
 
 .fungu-card-project {
-  justify-content: center;
-  gap: 3px;
+  justify-content: flex-start;
 }
 
-.fungu-card-collapsed {
-  justify-content: flex-start;
+/* Legacy `kan-info`: chips pinned to the bottom of the card. */
+.fungu-card-info {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.fungu-card-collapsed .fungu-card-info {
+  margin-top: 0;
+}
+
+.fungu-mini-missing {
+  background: color-mix(in srgb, var(--fungu-err) 14%, transparent);
+  color: var(--fungu-err);
 }
 
 .fungu-card-offline {
@@ -176,7 +199,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--fungu-ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -184,44 +207,13 @@
 }
 
 .fungu-card-root .fungu-card-name {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font-size: 14px;
 }
 
 .fungu-card-root-summary {
   overflow: hidden;
   color: var(--fungu-soft);
   font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Project status bar: one solid segment per status (legacy group card). */
-.fungu-card-bar {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  height: 2px;
-}
-
-.fungu-card-bar-part {
-  height: 100%;
-  border-radius: 99px;
-  opacity: 0.9;
-}
-
-.fungu-card-sub {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-  color: var(--fungu-faint);
-  font-size: 10px;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -526,15 +518,6 @@
   white-space: nowrap;
 }
 
-.fungu-toolbar-meta {
-  overflow: hidden;
-  color: var(--fungu-faint);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .fungu-chips {
   display: none;
   align-items: center;
@@ -607,18 +590,17 @@
   border-radius: 50%;
 }
 
+/* Bottom-left of the canvas, like the legacy `kan-legend` (T-189). */
 .fungu-legend {
-  display: none;
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  display: flex;
   align-items: center;
   gap: 12px;
   color: var(--fungu-soft);
-  font-size: 11.5px;
-}
-
-@media (min-width: 1120px) {
-  .fungu-legend {
-    display: flex;
-  }
+  font-size: 12px;
+  pointer-events: none;
 }
 
 .fungu-legend-item {
@@ -675,20 +657,6 @@
 .fungu-control:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.fungu-hint {
-  position: absolute;
-  bottom: 14px;
-  left: 14px;
-  padding: 6px 12px;
-  border: 1px solid var(--fungu-line);
-  border-radius: 10px;
-  background: var(--fungu-panel);
-  color: var(--fungu-soft);
-  font-size: 12px;
-  pointer-events: none;
-  white-space: nowrap;
 }
 
 .fungu-empty {

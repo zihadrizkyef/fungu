@@ -15,6 +15,28 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-claude-peta-rupa-legacy
+
+**Task:** T-189 (done).
+**Yang dikerjakan:**
+- Pemicu: user menilai peta fork "jelek" dibanding Fungu legacy. Legacy (`app/`, data asli) dan fork (`pnpm dev:desktop`) dijalankan berdampingan lalu dibandingkan dari tangkapan layar.
+- `workspace-map/model.ts`: `wirePath` sekarang kurva Bézier legacy (`jalurKurva`), berhenti `MAP_WIRE_ARROW_GAP` = 6 px sebelum anak untuk mata panah; `MAP_COLUMN_GAP` 42 → 80; `MAP_PROJECT_CARD.h` 56 → 66, `MAP_PROJECT_CARD_FOLDED.h` 118 → 132. Tes `wirePath` di `model.test.ts` ditulis ulang.
+- `workspace-map/WorkspaceMap.tsx`: marker panah `#fungu-map-arrow` di SVG garis; legenda (Butuh kamu, Kendala, Lagi jalan, Nunggu, Beres) dirender di kiri bawah kanvas menggantikan teks petunjuk.
+- `workspace-map/WorkspaceNodes.tsx`: kartu proyek mengikuti urutan legacy (nama, bintang, badge hitung, `✓ N`, lipat, ⋯) + baris `fungu-card-info` berisi chip folder / "folder hilang" / "offline"; bar status dan baris `N chat · folder` dihapus.
+- `workspace-map/WorkspaceToolbar.tsx`: legenda dan teks meta dibuang dari bar; meta jadi `title` breadcrumb.
+- `workspace-map/map-theme.css`: `--fungu-group: #999999` untuk tepi kartu akar/proyek, `.fungu-edge-arrow`, `.fungu-card-info`, `.fungu-mini-missing`, legenda absolut kiri bawah; gaya `.fungu-hint`, `.fungu-toolbar-meta`, `.fungu-card-bar*`, `.fungu-card-sub` dihapus.
+**Keputusan baru:** K-77 (grup netral, warna hanya untuk status chat dan pilihan; chat tetap layar penuh).
+**Verifikasi:**
+- Tes workspace-map **215 lulus**; oxlint 0; oxfmt bersih. `tsc -b packages/ui --force` hanya melaporkan galat di berkas tak terlacak milik sesi lain (lihat catatan).
+- Jendela nyata (profil `ZCode Dev`, 10 proyek · 148 chat, CDP 9229): tema gelap dan terang (terang lewat melepas kelas `.dark` sementara, lalu dipasang lagi); proyek "Fungu" dibuka dengan "Beres ditampilkan" → kartu chat + pratinjau mini proyek terlipat tampil benar; saringan dikembalikan ke default.
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- **Chat membuka layar penuh itu sengaja** (user, 2026-11-13): supaya panel samping ZCode (browser, file tree) tetap ada. Jangan "memperbaiki" jadi panel kanan seperti legacy.
+- Ada 5 berkas tak terlacak di `workspace-map/` (`display-rules.ts`, `display-rules.test.ts`, `map-cards.css`, `useMapDrafts.ts`, `useTaskTokens.ts`) yang tidak diimpor siapa pun dan gagal `tsc` (merujuk `MapProjectView`, `readV4ComposerDraftIndex`, `MapTask.updatedAt` yang tidak ada). Bukan milik sesi ini; tidak disentuh dan tidak di-commit. Perlu ditanyakan ke user: dihapus atau dilanjutkan.
+- `pnpm dev:desktop` mengubah belasan `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` (hasil build); jangan ikut di-commit.
+- Kunci locale `map.hint` sekarang tidak dipakai. Ikon aksi baris bawah kartu legacy (bikin chat, folder, fokus) belum diport; kartu chat masih memakai titik status + pill hanya untuk status yang perlu ditindak.
+- Kalau user masih merasa "jelek", bandingkan lagi berdampingan: `cd app && npx electron-vite build && ./node_modules/.bin/electron .` untuk legacy.
+
 ## 2026-11-13 · S-2026-11-13-zcode-logo-startup
 
 **Task:** T-188 (done).

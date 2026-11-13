@@ -31,7 +31,14 @@ import {
   type LayoutStore,
 } from "./layout-store.js";
 import { MIN_CARD_WIDTH } from "./resize.js";
-import { CanvasButton, MoreNode, ProjectNode, RootNode, TaskNode } from "./WorkspaceNodes.js";
+import {
+  CanvasButton,
+  LegendItem,
+  MoreNode,
+  ProjectNode,
+  RootNode,
+  TaskNode,
+} from "./WorkspaceNodes.js";
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
 import { useTaskDrafts } from "./useTaskDrafts.js";
 import { useMapProjectDialogs } from "./useMapProjectDialogs.js";
@@ -562,6 +569,19 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             height={1}
             aria-hidden="true"
           >
+            <defs>
+              <marker
+                id="fungu-map-arrow"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path d="M0,0 L10,5 L0,10 z" className="fungu-edge-arrow" />
+              </marker>
+            </defs>
             {layout.edges.map((edge) => {
               const from = wireBoxes.get(edge.from);
               const to = wireBoxes.get(edge.to);
@@ -571,6 +591,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                   key={`${edge.from}>${edge.to}`}
                   d={wirePath(from, to)}
                   className="fungu-edge"
+                  markerEnd="url(#fungu-map-arrow)"
                 />
               );
             })}
@@ -733,7 +754,13 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             ⭯
           </CanvasButton>
         </div>
-        <div className="fungu-hint">{t("hint")}</div>
+        <div className="fungu-legend" aria-hidden="true">
+          <LegendItem status="attention" label={t("status.attention")} />
+          <LegendItem status="failed" label={t("status.failed")} />
+          <LegendItem status="running" label={t("status.running")} />
+          <LegendItem status="waiting" label={t("status.waiting")} />
+          <LegendItem status="done" label={t("status.done")} />
+        </div>
       </div>
 
       {menu ? (

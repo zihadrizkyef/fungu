@@ -10,7 +10,7 @@ import {
   type MapFilterKey,
 } from "./map-filters.js";
 import type { MapFilters } from "./model.js";
-import { AMBER, FilterChip, LegendItem } from "./WorkspaceNodes.js";
+import { AMBER, FilterChip } from "./WorkspaceNodes.js";
 
 /**
  * Top bar of the project map (T-185, split out of `WorkspaceMap.tsx` in T-183).
@@ -72,7 +72,7 @@ export function WorkspaceToolbar({
   return (
     <div className="fungu-toolbar-wrap">
       <div className="fungu-toolbar" data-testid="project-map-toolbar">
-        <nav aria-label={t("crumb.label")} className="fungu-crumb">
+        <nav aria-label={t("crumb.label")} className="fungu-crumb" title={meta}>
           <button
             type="button"
             data-testid="project-map-crumb-root"
@@ -97,10 +97,6 @@ export function WorkspaceToolbar({
             </>
           ) : null}
         </nav>
-
-        <span className="fungu-toolbar-meta" data-testid="project-map-meta">
-          {meta}
-        </span>
 
         <button
           type="button"
@@ -145,13 +141,6 @@ export function WorkspaceToolbar({
         </button>
 
         <span className="min-w-0 flex-1" />
-
-        <div className="fungu-legend" aria-hidden="true">
-          <LegendItem status="attention" label={t("status.attention")} />
-          <LegendItem status="running" label={t("status.running")} />
-          <LegendItem status="waiting" label={t("status.waiting")} />
-          <LegendItem status="done" label={t("status.done")} />
-        </div>
 
         <button
           type="button"

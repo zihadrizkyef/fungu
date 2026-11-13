@@ -758,3 +758,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Panel "Semua chat" memakai data pohon yang sudah ada.** Paging 30 baris dihitung di klien karena `useProjectTree` sudah memuat chat arsip (`includeDeletedTasks`), jadi tidak ada query/IPC baru dan tidak ada tabel Fungu.
 - **`+N`/`✓ N` membuka panel, bukan cuma mengubah saringan.** `+N` membuka tab yang memuat chat terlipat (Beres bila semuanya beres), `✓ N` membuka tab Beres. Chip "Tampilkan beres" di toolbar tetap ada sebagai saringan peta.
 - **Alasan:** ini melanjutkan K-74 (port perilaku legacy, bukan desain baru) dan K-16 (beres disembunyikan default). Semua aksi menulis lewat jalur upstream yang sama dengan daftar tugas, jadi tidak ada fakta ganda antara peta dan chat.
+
+## K-77 · Rupa peta = kanvas legacy; chat tetap layar penuh (T-189)
+
+- **Grup berwarna netral.** Kartu akar dan proyek memakai tepi abu `#999999` (`WARNA_BAKU` legacy). Warna hanya untuk status chat dan cincin pilih, supaya peta penuh proyek tidak berubah ungu semua.
+- **Garis melengkung berpanah**, sama dengan `jalurKurva` legacy; jarak kolom 80 px.
+- **Kartu proyek mengikuti anatomi `kan-judul` + `kan-info`**: chip folder di baris bawah, tanpa bar status dan tanpa teks jumlah chat. Ikon aksi baris bawah tidak diport; aksi tetap lewat menu ⋯ (K-76).
+- **Legenda di kiri bawah kanvas**; teks petunjuk dan meta di bar dibuang (sedikit teks).
+- **Chat tetap membuka layar penuh, bukan panel kanan seperti legacy.** Ini sengaja: chat di fork butuh ruang untuk panel samping ZCode (browser, file tree, dll.).
+- **Alasan:** user menilai legacy "cantik" dan peta fork "jelek" saat keduanya dibandingkan berdampingan (2026-11-13). Ini melanjutkan K-74 (peta = port kanvas legacy).

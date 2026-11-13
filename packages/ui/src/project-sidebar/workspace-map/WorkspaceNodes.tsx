@@ -153,8 +153,6 @@ export const ProjectNode = memo(function ProjectNode({
     acc[task.status] = (acc[task.status] ?? 0) + 1;
     return acc;
   }, {});
-  const total = Math.max(1, project.tasks.length);
-  const bars = (Object.keys(STATUS_COLOR) as MapTaskStatus[]).filter((status) => counts[status]);
   const name = project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : project.name;
   const folder = project.primaryPath ? basenameOfPath(project.primaryPath) : "";
   const preview = expanded ? null : previewLayout(project.tasks, { maxHeight: 42 });
@@ -183,20 +181,25 @@ export const ProjectNode = memo(function ProjectNode({
       }}
     >
       <div className="fungu-card-title">
-        <button
-          type="button"
-          data-no-drag="true"
-          aria-label={toggleLabel}
-          aria-expanded={expanded}
-          className="fungu-toggle"
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggle();
-          }}
-        >
-          {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
-        </button>
         <span className="fungu-card-name">{name}</span>
+        {project.pinned ? (
+          <Star
+            className="fungu-star size-2.5 shrink-0 fill-current"
+            aria-label={intl.formatMessage({ id: "map.pinned" })}
+          />
+        ) : null}
+        <span className="fungu-counts">
+          {MAP_BADGED_STATUSES.filter((status) => counts[status]).map((status) => (
+            <span
+              key={status}
+              className="fungu-count"
+              style={{ background: STATUS_COLOR[status] }}
+              title={intl.formatMessage({ id: `map.status.${status}` })}
+            >
+              {counts[status]}
+            </span>
+          ))}
+        </span>
         {doneChip ? (
           <button
             type="button"
@@ -215,18 +218,19 @@ export const ProjectNode = memo(function ProjectNode({
             ✓ {project.doneCount}
           </button>
         ) : null}
-        <span className="fungu-counts">
-          {MAP_BADGED_STATUSES.filter((status) => counts[status]).map((status) => (
-            <span
-              key={status}
-              className="fungu-count"
-              style={{ background: STATUS_COLOR[status] }}
-              title={intl.formatMessage({ id: `map.status.${status}` })}
-            >
-              {counts[status]}
-            </span>
-          ))}
-        </span>
+        <button
+          type="button"
+          data-no-drag="true"
+          aria-label={toggleLabel}
+          aria-expanded={expanded}
+          className="fungu-toggle"
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggle();
+          }}
+        >
+          {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
+        </button>
         {/* Legacy groups kept their row action here (T-090); T-184 turns it into the
             card menu so "Ubah proyek" and the rest of the management actions share
             one entry point instead of two icons. */}
@@ -249,33 +253,19 @@ export const ProjectNode = memo(function ProjectNode({
           </button>
         </span>
       </div>
-      <div className="fungu-card-bar">
-        {bars.map((status) => (
-          <span
-            key={status}
-            className="fungu-card-bar-part"
-            style={{
-              width: `${((counts[status] ?? 0) / total) * 100}%`,
-              backgroundColor: STATUS_COLOR[status],
-            }}
-          />
-        ))}
-      </div>
-      <div className="fungu-card-sub">
-        <span className="shrink-0">
-          {intl.formatMessage({ id: "map.chats" }, { count: project.totalChats })}
-        </span>
-        {folder ? (
-          <span className="min-w-0 truncate" title={project.primaryPath}>
-            · {folder}
+      {/* Bottom row of the legacy group card (`kan-info`): the working folder as a chip. */}
+      <div className="fungu-card-info">
+        {project.rootMissing ? (
+          <span className="fungu-mini fungu-mini-missing" title={project.primaryPath}>
+            {intl.formatMessage({ id: "map.folderMissing" })}
+          </span>
+        ) : folder ? (
+          <span className="fungu-mini" title={project.primaryPath}>
+            {folder}
           </span>
         ) : null}
-        {project.rootMissing ? (
-          <span className="fungu-danger min-w-0 shrink-0 truncate" title={project.primaryPath}>
-            · {intl.formatMessage({ id: "map.folderMissing" })}
-          </span>
-        ) : !project.online ? (
-          <span className="shrink-0">· {intl.formatMessage({ id: "map.offline" })}</span>
+        {!project.online ? (
+          <span className="fungu-mini">{intl.formatMessage({ id: "map.offline" })}</span>
         ) : null}
       </div>
       {preview && preview.bars.length ? (
