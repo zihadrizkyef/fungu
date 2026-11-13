@@ -19,6 +19,7 @@ import type {
 import { campurKamera, DURASI_MS, easeInOut, kemajuan, samaKamera } from './animasi'
 import { GarisSambung } from './GarisSambung'
 import { geser, sesuaikanUkuran, terapkanRoda, type Kamera } from './gestur'
+import { kameraUntuk, kunciKamera, teksKamera, uraiKamera } from './kamera-simpan'
 import { BarAtas } from './BarAtas'
 import { PaletCari } from './PaletCari'
 import { DialogFolder, DialogHapus, DialogPindah } from './DialogKelola'
@@ -69,6 +70,27 @@ const URUTAN_LEGEND = ['butuh_kamu', 'kendala', 'jalan', 'nunggu', 'beres'] as c
 
 /** True kalau sistem minta gerak dikurangi. */
 const kurangiGerak = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Jeda menulis kamera ke `localStorage` setelah roda/geser berhenti (ms). */
+const JEDA_SIMPAN_KAMERA_MS = 600
+
+/** Bacaan `localStorage` kamera; penyimpanan diblokir = dianggap belum pernah digeser. */
+function bacaKamera(kunci: string): string | null {
+  try {
+    return window.localStorage.getItem(kunci)
+  } catch {
+    return null
+  }
+}
+
+/** Tulis kamera; gagal menyimpan bukan masalah, cukup pakai pas-layar sesi berikutnya. */
+function tulisKamera(kunci: string, isi: string): void {
+  try {
+    window.localStorage.setItem(kunci, isi)
+  } catch {
+    // diblokir: tidak ada yang bisa dilakukan.
+  }
+}
 
 /** Kamera yang pas dengan isi pohon. */
 function pasLayar(tata: TataLetak | null, W: number, H: number): Kamera {
@@ -438,6 +460,8 @@ export default function Kanvas(): JSX.Element {
       const per = new Map(baru.map((n) => [n.id, n]))
       setNodeSemua((lama) => lama && lama.map((n) => per.get(n.id) ?? n))
       setGeserLokal(new Map())
+      // Efek kamera hanya memakai kamera tersimpan saat ganti tampilan, jadi `pasUlang`
+      // tetap memaksa pas-layar lalu menyimpan hasilnya sebagai kamera tampilan ini (T-164).
       setPasUlang((v) => v + 1)
     } catch (err) {
       galat('Gagal merapikan posisi', err)
@@ -907,6 +931,8 @@ export default function Kanvas(): JSX.Element {
   const kunciUkuran = tataDasar
     ? `${tataDasar.lebar}|${tataDasar.tinggi}|${tataDasar.kotak.size}`
     : null
+  /** Tampilan yang kameranya sudah dipulihkan; ganti tampilan = pulihkan kamera tampilan itu. */
+  const tampilKamera = useRef<number | null | undefined>(undefined)
   useEffect(() => {
     const el = elLayar.current
     const dasar = tataDasarRef.current
@@ -916,6 +942,19 @@ export default function Kanvas(): JSX.Element {
       lewatiPas.current = false
       return
     }
+    // Kamera terakhir tampilan ini dipakai lagi saat aplikasi dibuka atau saat masuk/keluar
+    // grup (T-164). Kalau belum pernah digeser, jatuh ke pas-layar seperti biasa.
+    const masukTampilan = tampilKamera.current !== tampilId
+    tampilKamera.current = tampilId
+    if (masukTampilan) {
+      const tersimpan = uraiKamera(bacaKamera(kunciKamera(tampilId)))
+      if (tersimpan) {
+        const kam = kameraUntuk(tersimpan, { w: el.clientWidth, h: el.clientHeight })
+        sudahPas.current = true
+        animasikanKamera(kam)
+        return
+      }
+    }
     const kam = pasLayar(dasar, el.clientWidth, el.clientHeight)
     // Pas pertama langsung; perubahan pohon sesudahnya dianimasikan.
     if (!sudahPas.current && dasar) {
@@ -923,7 +962,25 @@ export default function Kanvas(): JSX.Element {
       kameraRef.current = kam
       setKamera(kam)
     } else animasikanKamera(kam)
-  }, [kunciUkuran, kartuTampil?.node.id, pasUlang])
+  }, [kunciUkuran, kartuTampil?.node.id, pasUlang, tampilId])
+
+  // Simpan kamera setelah gestur berhenti, per tampilan (T-164). Ditunda sebentar supaya
+  // tidak menulis `localStorage` puluhan kali saat roda diputar.
+  useEffect(() => {
+    const el = elLayar.current
+    if (!el) return
+    const kunci = kunciKamera(tampilId)
+    const pewaktu = window.setTimeout(() => {
+      // Sebelum pas-layar pertama selesai, kamera masih bawaan: jangan ikut disimpan.
+      if (!sudahPas.current) return
+      const kam = kameraRef.current
+      tulisKamera(
+        kunci,
+        teksKamera({ x: kam.x, y: kam.y, k: kam.k, w: el.clientWidth, h: el.clientHeight })
+      )
+    }, JEDA_SIMPAN_KAMERA_MS)
+    return () => window.clearTimeout(pewaktu)
+  }, [kamera, tampilId])
 
   /** Simpan offset geser node baru supaya pusatnya tepat di titik klik (T-073). */
   useEffect(() => {

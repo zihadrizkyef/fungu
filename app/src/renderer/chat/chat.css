@@ -3999,14 +3999,21 @@
   color: var(--ink);
 }
 
-/* ===== Teks percakapan bisa dipilih (T-129, A29) ===== */
-/* `body` sengaja `user-select: none` supaya kanvas tidak ikut terpilih. Balon percakapan
-   adalah tempat user perlu memilih teks untuk dikutip, jadi di sini pilihannya dibuka lagi. */
-.chat-aliran .chat-bot,
-.chat-aliran .chat-saya,
-.chat-aliran .chat-mikir-isi,
-.chat-aliran pre {
+/* ===== Teks di panel chat bisa dipilih & disalin (T-129, T-164) ===== */
+/* `body` sengaja `user-select: none` supaya kanvas tidak ikut terpilih. Di panel chat semua
+   teks dibuka lagi: seluruh isi percakapan (balon, catatan, kartu tool, jawaban izin) dan
+   judul/jalur di kepala panel. Kontrol tetap tidak bisa dipilih supaya tidak ikut terseret. */
+.chat-aliran,
+.chat-kepala-atas b,
+.chat-jalur {
   user-select: text;
+}
+
+.chat-aliran button,
+.chat-aliran summary,
+.chat-aliran img,
+.chat-kepala button {
+  user-select: none;
 }
 
 .chat-aliran .chat-md-gambar-panggung img {
