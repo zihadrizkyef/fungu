@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-claude-peta-state
+
+**Task:** T-191 (done).
+**Yang dikerjakan:**
+- `view-state.ts` (+tes) menyimpan filter, proyek yang dimasuki, pilihan kartu, dan panel "Semua chat" beserta tabnya di memori modul selama satu sesi aplikasi; `useViewSlot.ts` = `useState` yang membaca/menulis ke sana. Peta yang di-unmount saat chat dibuka kini kembali dengan state yang sama. Kamera/layout/expanded tidak diubah.
+- `useMapKeyboard.ts`: efek keyboard dipindah dari `WorkspaceMap.tsx` (785 → ±745 baris).
+- `MapChatsPanel` dapat `onTabChange` + sinkron `initialTab`; `key` panel tidak lagi memuat tab. Efek reset `viewProjectKey` menunggu `loading` selesai supaya proyek yang dipulihkan tidak ter-reset sebelum pohon termuat.
+**Keputusan baru:** – (state hanya sesi, tanpa localStorage, mengikuti legacy).
+**Verifikasi:** `tsc -b packages/ui --force` hijau; tes workspace-map 219 lulus; oxlint 0.
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** `WorkspaceMap.tsx` ±745 baris. Tes `useTaskTokens` belum ada.
+
+---
+
 ## 2026-11-13 · S-2026-11-13-claude-peta-draf
 
 **Task:** T-190 (done).

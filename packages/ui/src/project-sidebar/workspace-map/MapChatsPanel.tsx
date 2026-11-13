@@ -32,6 +32,7 @@ export function MapChatsPanel({
   initialTab,
   busyId,
   onOpen,
+  onTabChange,
   onClose,
   onRestore,
 }: {
@@ -44,6 +45,8 @@ export function MapChatsPanel({
   /** Chat currently being restored, so its button can wait. */
   busyId: string | null;
   onOpen(row: MapChatRow): void;
+  /** Lets the owner remember the tab across the map unmounting (T-191). */
+  onTabChange?(tab: MapChatTab): void;
   onClose(): void;
   onRestore(row: MapChatRow): void;
 }) {
@@ -52,6 +55,11 @@ export function MapChatsPanel({
     intl.formatMessage({ id: `map.panel.${id}` }, values);
 
   const [tab, setTab] = useState<MapChatTab>(initialTab ?? "active");
+  // The owner can re-point the panel at another tab (e.g. the "✓ N" chip).
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
+
   const [typed, setTyped] = useState("");
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState(MAP_CHAT_PAGE);
@@ -119,7 +127,10 @@ export function MapChatsPanel({
             aria-selected={tab === value}
             data-testid={`project-map-chats-tab-${value}`}
             className={cn("fungu-panel-tab", tab === value && "fungu-panel-tab-on")}
-            onClick={() => setTab(value)}
+            onClick={() => {
+              setTab(value);
+              onTabChange?.(value);
+            }}
           >
             {t(`tab.${value}`)} · {counts[value]}
           </button>

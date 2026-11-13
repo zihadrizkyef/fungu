@@ -13,11 +13,9 @@ import {
   countStatuses,
   layoutMap,
   mapProjectsFromTree,
-  type MapFilters,
   type MapProject,
   type MapTask,
 } from "./model.js";
-import { EMPTY_MAP_FILTERS } from "./map-filters.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
 import {
@@ -44,6 +42,8 @@ import { useTaskDrafts } from "./useTaskDrafts.js";
 import { useTaskTokens } from "./useTaskTokens.js";
 import { useMapProjectDialogs } from "./useMapProjectDialogs.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
+import { useMapKeyboard } from "./useMapKeyboard.js";
+import { useViewSlot } from "./useViewSlot.js";
 import { defaultCardSize, useMapPointer } from "./useMapPointer.js";
 import { useMapNodeActions } from "./useMapNodeActions.js";
 import { MapNodeMenu } from "./MapNodeMenu.js";
@@ -167,14 +167,15 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     onCreateTask,
     allowDeviceManagement,
   });
-  const [filters, setFilters] = useState<MapFilters>(EMPTY_MAP_FILTERS);
+  // Filters, entered project and selection live in the session store so they survive
+  // the map unmounting while a chat is open (T-191).
+  const [filters, setFilters] = useViewSlot("filters");
   const drafts = useTaskDrafts();
   const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
   const [layoutStore, setLayoutStore] = useState<LayoutStore>(readLayoutStore);
-  const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
-  const selectedKey = selectedKeys.size === 1 ? [...selectedKeys][0]! : null;
+  const [selectedKeys, setSelectedKeys] = useViewSlot("selectedKeys");
   /** Project key of the "entered" view; null = the whole map (T-185). */
-  const [viewProjectKey, setViewProjectKey] = useState<string | null>(null);
+  const [viewProjectKey, setViewProjectKey] = useViewSlot("viewProjectKey");
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   // Zoom follows the active workspace's task, so the map opens where the user is.
@@ -288,8 +289,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   // A project deleted (or filtered out of the directory) while it is the current view
   // sends the map back to the overview instead of leaving a blank canvas.
   useEffect(() => {
-    if (viewProjectKey && !viewProject) setViewProjectKey(null);
-  }, [viewProjectKey, viewProject]);
+    if (viewProjectKey && !viewProject && !loading) setViewProjectKey(null);
+  }, [viewProjectKey, viewProject, loading, setViewProjectKey]);
 
   /** Settings lives in an upstream tab; the map does not own a settings panel. */
   const openSettingsTab = useTabStore((state) => state.openSettingsTab);
@@ -320,6 +321,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     panelRows,
     openPanel,
     closePanel,
+    setPanelTab,
     restoreTask,
     busyKey,
     renamingKey,
@@ -376,70 +378,27 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     return { projects: scopedProjects.length, tasks: tasks.length, counts: countStatuses(tasks) };
   }, [scopedProjects]);
 
-  // Keyboard: Esc clears, F2 renames a chat (or opens the project editor), Del
-  // archives. While a menu, the panel or an inline rename is open, those keys belong
-  // to it instead of the canvas.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      // Ctrl/⌘+K: the map palette. The app-level Command Center does not consume this
-      // key while the map is the main view (App.tsx), so it is free here; if anything
-      // already handled it, leave it alone.
-      if (
-        !event.defaultPrevented &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === "k"
-      ) {
-        event.preventDefault();
-        setPaletteOpen(true);
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, [contenteditable]")) return;
-      if (event.key === "Escape") {
-        if (menu) return closeMenu();
-        if (panel) return closePanel();
-        if (renamingKey) return cancelRename();
-        setSelectedKeys(new Set());
-        return;
-      }
-      if (menu || panel || renamingKey) return;
-      const keys = [...selectedKeys];
-      if (keys.length >= 2 && event.key === "Delete") {
-        event.preventDefault();
-        runSelectionAction("archive", keys, () => setSelectedKeys(new Set()));
-        return;
-      }
-      if (!selectedKey) return;
-      const node = displayNodeByKey.get(selectedKey);
-      if (event.key === "F2") {
-        event.preventDefault();
-        if (node?.task) startRename(selectedKey);
-        else if (node?.project && !node.project.unassigned) openEdit(selectedKey);
-        return;
-      }
-      if (event.key === "Delete") {
-        event.preventDefault();
-        runSelectionAction("archive", [selectedKey], () => setSelectedKeys(new Set()));
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    menu,
-    panel,
+  const clearSelection = useCallback(() => setSelectedKeys(new Set()), [setSelectedKeys]);
+  const archiveKeys = useCallback(
+    (keys: string[]) => runSelectionAction("archive", keys, clearSelection),
+    [runSelectionAction, clearSelection],
+  );
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  useMapKeyboard({
+    menuOpen: Boolean(menu),
+    panelOpen: Boolean(panel),
     renamingKey,
-    selectedKey,
     selectedKeys,
     displayNodeByKey,
+    openPalette,
     closeMenu,
     closePanel,
     cancelRename,
-    runSelectionAction,
+    clearSelection,
+    archive: archiveKeys,
     startRename,
     openEdit,
-  ]);
+  });
 
   /** Reset every drag offset, keep the sizes, then fit again with the tween (T-066). */
   const resetPositions = useCallback(() => {
@@ -683,13 +642,14 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
         {panel ? (
           <MapChatsPanel
-            key={`${panel.key}:${panel.tab}`}
+            key={panel.key}
             title={panelTitle}
             path={panelProject?.primaryPath}
             rows={panelRows}
             initialTab={panel.tab}
             busyId={busyKey}
             onOpen={(row) => onOpenTask(row.workspacePath, row.id, row.workspaceIdentity)}
+            onTabChange={setPanelTab}
             onClose={closePanel}
             onRestore={(row) => void restoreTask(row.id)}
           />

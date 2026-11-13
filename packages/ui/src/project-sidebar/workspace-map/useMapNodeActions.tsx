@@ -27,6 +27,7 @@ import { projectKey } from "@/project-sidebar/view.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type { MapMenuItem } from "./MapNodeMenu.js";
+import { useViewSlot } from "./useViewSlot.js";
 import { taskStatusOf, type MapChatRow, type MapProject } from "./model.js";
 import {
   mapMenuEntries,
@@ -104,7 +105,8 @@ export function useMapNodeActions({
   );
 
   const [menu, setMenu] = useState<MapMenuTarget | null>(null);
-  const [panel, setPanel] = useState<MapPanelTarget | null>(null);
+  // Survives the map unmounting while a chat is open (T-191).
+  const [panel, setPanel] = useViewSlot("panel");
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [move, setMove] = useState<MapMoveRequest | null>(null);
@@ -387,6 +389,9 @@ export function useMapNodeActions({
     setPanel({ key, tab });
   }, []);
   const closePanel = useCallback(() => setPanel(null), []);
+  const setPanelTab = useCallback((tab: MapPanelTarget["tab"]) => {
+    setPanel((current) => (current ? { ...current, tab } : current));
+  }, []);
 
   const runMenuAction = useCallback(
     (action: MapMenuAction) => {
@@ -569,6 +574,7 @@ export function useMapNodeActions({
     panelRows,
     openPanel,
     closePanel,
+    setPanelTab,
     restoreTask,
     busyKey,
     renamingKey,
