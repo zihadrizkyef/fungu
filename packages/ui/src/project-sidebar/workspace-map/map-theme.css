@@ -819,6 +819,78 @@
   font-size: 12px;
 }
 
+/* Empty canvas card (T-195, legacy `kan-kosong`): icon, title, sentence and CTA,
+   faded in over the map motion. */
+.fungu-empty-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 24px;
+  pointer-events: none;
+}
+
+.fungu-empty-card {
+  max-width: 340px;
+  padding: 26px 36px 24px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background: var(--fungu-panel);
+  box-shadow: 0 10px 30px rgb(43 38 32 / 7%);
+  text-align: center;
+  pointer-events: auto;
+  animation: fungu-empty-in var(--fungu-dur) var(--fungu-ease) both;
+}
+
+.fungu-empty-icon {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.fungu-empty-card h2 {
+  margin: 10px 0 6px;
+  color: var(--fungu-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.fungu-empty-card p {
+  margin: 0;
+  color: var(--fungu-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.fungu-empty-cta {
+  margin-top: 16px;
+  padding: 7px 16px;
+  border: 1px solid color-mix(in srgb, var(--fungu-accent) 45%, transparent);
+  border-radius: 99px;
+  background: var(--fungu-sel);
+  color: var(--fungu-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.fungu-empty-cta:hover {
+  background: color-mix(in srgb, var(--fungu-accent) 20%, var(--fungu-panel2));
+}
+
+@keyframes fungu-empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-empty-card {
+    animation: none;
+  }
+}
+
 .fungu-map-error {
   color: var(--fungu-err);
   background: color-mix(in srgb, var(--fungu-err) 10%, var(--fungu-panel));
@@ -1099,29 +1171,44 @@
 
 /* ---------- "Semua chat di proyek" panel (legacy `PanelDaftarChat`) ---------- */
 
-.fungu-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 8;
+/* The column pushes the canvas aside instead of covering it (T-195, legacy
+   `kan-panel`): width 0 while closed, 440 px while open, and the content keeps its
+   own width so rows never reflow mid-animation. */
+.fungu-map-body {
   display: flex;
-  width: 320px;
-  max-width: 82%;
+  min-height: 0;
+  flex: 1;
+}
+
+.fungu-panel-col {
+  flex: none;
+  overflow: hidden;
+  border-left: 1px solid transparent;
+  background: var(--fungu-panel);
+  transition:
+    width var(--fungu-dur) var(--fungu-ease),
+    border-color var(--fungu-dur) var(--fungu-ease);
+}
+
+.fungu-panel-col-open {
+  border-left-color: var(--fungu-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-panel-col {
+    transition: none;
+  }
+}
+
+.fungu-panel {
+  display: flex;
+  width: 440px;
+  height: 100%;
+  flex: none;
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  border-left: 1px solid var(--fungu-line);
   background: var(--fungu-panel);
-  box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
-  animation: fungu-panel-in 0.2s var(--fungu-ease);
-}
-
-@keyframes fungu-panel-in {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
 }
 
 .fungu-panel-head {
@@ -1368,6 +1455,41 @@
   font-size: 12px;
 }
 
+/* Delete confirmation buttons (T-195, legacy `DialogHapus` actions). */
+.fungu-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fungu-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 8px;
+  background: var(--fungu-panel2);
+  color: var(--fungu-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.fungu-btn:hover {
+  background: var(--fungu-hover);
+}
+
+.fungu-btn-danger {
+  border-color: color-mix(in srgb, var(--fungu-err) 45%, transparent);
+  background: color-mix(in srgb, var(--fungu-err) 12%, var(--fungu-panel2));
+  color: var(--fungu-err);
+}
+
+.fungu-btn-danger:hover {
+  background: color-mix(in srgb, var(--fungu-err) 20%, var(--fungu-panel2));
+}
+
 /* ── T-185: bar satu baris, breadcrumb, cari, kuota, saringan aktif ────────── */
 
 .fungu-toolbar-wrap {
@@ -1464,6 +1586,106 @@ button.fungu-crumb-item:hover {
 
 .fungu-chip-quota {
   font-variant-numeric: tabular-nums;
+}
+
+/* Quota chip detail popover (T-195, legacy `kuota-pop`). */
+.fungu-quota {
+  position: relative;
+  flex: none;
+}
+
+.fungu-quota-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background: var(--fungu-panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  animation: fungu-menu-in 0.18s var(--fungu-ease) both;
+}
+
+.fungu-quota-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--fungu-ink);
+  font-size: 12.5px;
+}
+
+.fungu-quota-plan {
+  color: var(--fungu-soft);
+  font-size: 11.5px;
+}
+
+.fungu-quota-meter {
+  display: grid;
+  gap: 4px;
+}
+
+.fungu-quota-line {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fungu-soft);
+  font-size: 12.5px;
+}
+
+.fungu-quota-line b {
+  color: var(--fungu-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fungu-quota-bar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--fungu-line);
+}
+
+.fungu-quota-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--fungu-tone, var(--fungu-run));
+  transition: width var(--fungu-dur) var(--fungu-ease);
+}
+
+.fungu-quota-reset {
+  color: var(--fungu-faint);
+  font-size: 11.5px;
+}
+
+.fungu-quota-empty {
+  margin: 0;
+  color: var(--fungu-faint);
+  font-size: 12px;
+}
+
+.fungu-quota-settings {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 99px;
+  background: var(--fungu-panel2);
+  color: var(--fungu-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.fungu-quota-settings:hover {
+  background: var(--fungu-hover);
+  color: var(--fungu-ink);
 }
 
 .fungu-menu-wrap {

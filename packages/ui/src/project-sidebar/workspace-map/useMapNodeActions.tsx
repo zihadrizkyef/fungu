@@ -116,6 +116,8 @@ export function useMapNodeActions({
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [move, setMove] = useState<MapMoveRequest | null>(null);
+  /** Pending "Hapus selamanya" confirmation, with the legacy "Arsipkan saja" exit. */
+  const [deletePrompt, setDeletePrompt] = useState<{ keys: string[]; count: number } | null>(null);
 
   /** Upstream task of a card key, both archived and visible so the panel can act. */
   const taskByKey = useMemo(() => {
@@ -267,18 +269,10 @@ export function useMapNodeActions({
     [taskByKey, mutate, refreshTree, fail, t],
   );
 
-  const deleteTasks = useCallback(
+  const performDelete = useCallback(
     async (keys: readonly string[]) => {
       const tasks = tasksOf(keys);
       if (!tasks.length) return;
-      const confirmed = await confirm({
-        intent: "project-map-delete-task",
-        title: t("confirm.deleteTitle", { count: tasks.length }),
-        description: t("confirm.deleteDescription"),
-        confirmLabel: t("confirm.delete"),
-        confirmVariant: "destructive",
-      });
-      if (!confirmed) return;
       try {
         for (const task of tasks) {
           await mutate(task, { kind: "delete" });
@@ -290,8 +284,30 @@ export function useMapNodeActions({
         fail("toast.deleteFailed", error, { keys });
       }
     },
-    [tasksOf, confirm, t, mutate, refreshTree, fail],
+    [tasksOf, mutate, refreshTree, fail, t],
   );
+
+  /** Ask first: the map's own dialog also offers "Arsipkan saja" (T-195). */
+  const deleteTasks = useCallback(
+    (keys: readonly string[]) => {
+      const tasks = tasksOf(keys);
+      if (!tasks.length) return;
+      setDeletePrompt({ keys: [...keys], count: tasks.length });
+    },
+    [tasksOf],
+  );
+  const cancelDelete = useCallback(() => setDeletePrompt(null), []);
+  const confirmDelete = useCallback(() => {
+    const request = deletePrompt;
+    setDeletePrompt(null);
+    if (request) void performDelete(request.keys);
+  }, [deletePrompt, performDelete]);
+  /** "Arsipkan saja": the safer path, with the same undo toast as the menu archive. */
+  const archiveInstead = useCallback(() => {
+    const request = deletePrompt;
+    setDeletePrompt(null);
+    if (request) void archiveTasks(request.keys);
+  }, [deletePrompt, archiveTasks]);
 
   /** Move chats to another project; upstream asks for `addMissingRoot` when needed. */
   const moveTasks = useCallback(
@@ -413,7 +429,7 @@ export function useMapNodeActions({
           void archiveTasks([key]);
           return;
         case "delete":
-          void deleteTasks([key]);
+          deleteTasks([key]);
           return;
       }
     },
@@ -483,7 +499,7 @@ export function useMapNodeActions({
           void archiveTasks([target.key]);
           return;
         case "delete":
-          void deleteTasks([target.key]);
+          deleteTasks([target.key]);
           return;
         case "all-chats":
           openPanel(target.key);
@@ -539,7 +555,7 @@ export function useMapNodeActions({
         return;
       }
       if (action === "delete") {
-        void deleteTasks(keys);
+        deleteTasks(keys);
         clearSelection();
         return;
       }
@@ -622,6 +638,11 @@ export function useMapNodeActions({
     moveTargets,
     pickMoveTarget: moveTasks,
     closeMove: useCallback(() => setMove(null), []),
+    /** Pending delete confirmation; a positive count means the dialog is open (T-195). */
+    deletePrompt,
+    cancelDelete,
+    confirmDelete,
+    archiveInstead,
   };
 }
 

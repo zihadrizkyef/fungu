@@ -17,6 +17,28 @@ Format tiap entri:
 
 ## 2026-11-13 · S-2026-11-13-claude-peta-193-186
 
+**Task:** T-195 (done; pengecekan jendela nyata menyusul oleh orkestrator bersama T-193/T-194).
+**Yang dikerjakan:**
+- **Panel "Semua chat" jadi kolom** (`MapChatsColumn.tsx`), bukan overlay: `fungu-map-body` = flex row kanvas + kolom, lebar kolom dianimasikan 0↔440 px lewat `width` inline (`panelColumnWidth`) dengan transisi 0,4 dtk `--fungu-dur`, isi panel tetap selebar 440 px supaya baris tidak ikut menyempit, dan isinya baru dilepas 40 ms setelah transisi tutup. Aturan murni `panel-width.ts` (`MAP_PANEL_WIDTH`, `panelOpening` = pasang di lebar 0 lalu buka, `panelClosing`, `panelReleaseDelay`) + hook `useMapPanelWidth.ts` (dua `requestAnimationFrame`, hormati `prefers-reduced-motion`).
+- **Kamera tidak melompat**: kanvas kini benar-benar menyempit; `ResizeObserver` di `useCanvasCamera` (T-100) menggeser kamera per frame agar titik dunia di tengah layar tetap di tengah. Tidak ada tween tambahan (K-09).
+- **Keadaan kosong** (`MapEmptyState.tsx` + `map-empty.ts` murni): kartu 🍄/🔍 + judul + teks + CTA, fade-in 0,4 dtk. Tiga varian: `focus` (saringan Fokus hari ini → CTA "Matikan Fokus hari ini" hanya melepas `pinnedOnly`), `filtered` (saringan lain → "Tampilkan semua" mengembalikan `EMPTY_MAP_FILTERS`), `first-project` (tanpa proyek → "＋ Proyek pertama" membuka `ProjectCreation` lewat jalur T-181). Galat tetap ditampilkan sebagai teks biasa.
+- **Hapus menawarkan "Arsipkan saja"** (`MapDeleteDialog.tsx`): dialog gaya peta (port `DialogHapus` legacy) dengan Batal / **Arsipkan saja** / Hapus selamanya. `useMapNodeActions` kini menyimpan `deletePrompt` + `cancelDelete`/`confirmDelete`/`archiveInstead`; arsip memakai `archiveTasks` yang sama dengan T-184 (toast Urungkan), bukan dialog `useConfirmDialog` lagi (dialog itu tetap dipakai untuk konfirmasi `addMissingRoot` saat pindah).
+- **Chip kuota punya popover** (`MapQuotaPopover.tsx`): klik chip membuka rincian (bukan langsung Pengaturan), berisi meter per jendela (5 jam, 7 hari, token, kuota alat, lainnya) + persen sisa + waktu reset + tombol "Buka pengaturan pemakaian". `map-quota.ts` dapat `quotaRows` (deteksi jendela dari `type`/`unit`/`number`, buang bucket tanpa angka) dan `quotaTone` (ambang 50/20, token `--fungu-run/ask/err`). Tutup lewat klik luar atau Esc.
+- **`MapWorld.tsx` baru**: lapisan dunia (garis + kartu + `+N`) dipindah dari `WorkspaceMap.tsx` supaya berkas itu tetap **780 baris** (sebelumnya sempat 856 setelah penambahan T-195). Props kartu dan label tetap sama; `WorkspaceMap` hanya meneruskan data + `actions`.
+- Locale `map.emptyState.*`, `map.quota.{heading,kind.*,empty,openSettings}`, `map.confirm.{archiveInstead,cancel}` di `en-US` + `zh-CN`; `map.empty`/`map.empty.attention` dibuang (tidak terpakai lagi).
+- Tes murni baru `panel-width.test.ts` (6) dan `map-empty.test.ts` (6), `map-quota.test.ts` +4 (`quotaTone` 1, `quotaRows` 3); ketiganya didaftarkan di `scripts/engineering-test-files.json`. CSS: `.fungu-map-body`, `.fungu-panel-col(-open)`, `.fungu-panel` 440 px, `.fungu-empty-*`, `.fungu-quota-*`, `.fungu-dialog-actions`/`.fungu-btn*`; `@keyframes fungu-panel-in` dibuang.
+**Keputusan baru:** – (mengikuti legacy; popover kuota memakai gaya yang ada, tanpa mockup baru sesuai K-74).
+**Verifikasi:** `tsc -b packages/ui --force` exit 0; tes workspace-map **270** lulus (22 berkas); `oxlint` 0 error (87 warning lama repo, nol di `workspace-map`); `architecture:check --changed` 0 violation (batas 800 baris lolos setelah `MapWorld.tsx`); oxfmt bersih pada semua berkas T-195 setelah `oxfmt --write` pada berkas itu (CRLF worktree tetap membuat `--check` global merah).
+**Belum selesai / lanjut dari:** – (pengecekan jendela nyata bukan lingkup sesi ini).
+**Catatan untuk sesi berikutnya:**
+- **Pengecekan jendela nyata belum dilakukan** untuk T-193/T-194/T-195; orkestrator melakukannya setelah ketiganya selesai. Fokus untuk T-195: buka panel dari menu/`+N`/`✓ N` → kanvas menyempit 0,4 dtk tanpa lompatan kamera, tutup → kolom menyusut lalu isi hilang; keadaan kosong Fokus hari ini (chip Fokus) menampilkan kartu 🔍 dan CTA melepas saringan; dialog hapus 3 tombol dan "Arsipkan saja" memunculkan toast Urungkan; popover kuota (hanya muncul bila provider punya paket coding — profil uji biasanya tidak).
+- Popover kuota memakai `width: 300px; max-width: calc(100vw - 32px)` dan menempel kanan chip; di jendela sangat sempit ia bisa menutupi sebagian bar. Itu yang perlu dilihat.
+- `.fungu-panel` tetap 440 px di dalam kolom 440 px (border-box): border kiri 1 px memotong 1 px isi, sama seperti legacy (`kan-panel` + `kan-panel-isi`).
+
+---
+
+## 2026-11-13 · S-2026-11-13-claude-peta-193-186
+
 **Task:** T-194 (done; pengecekan jendela nyata menyusul oleh orkestrator bersama T-193/T-195).
 **Yang dikerjakan:**
 - **Klik 2×** dipisah ke `useMapDoubleClick.ts` dengan aturan murni `map-interactions.ts` (`doubleClickIntent`): kartu proyek → bikin chat (`onCreateTask`, sama dengan ikon hover/menu "Tambah chat"), judul chat → rename inline, latar kosong → dialog `ProjectCreation` yang sama dengan chip "Proyek baru" (bukan dialog baru). Klik 2× melipat proyek **dihapus**; lipat hanya lewat chevron.

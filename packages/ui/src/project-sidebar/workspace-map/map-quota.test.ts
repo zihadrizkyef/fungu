@@ -5,6 +5,8 @@ import {
   mapQuotaView,
   primaryQuotaLimit,
   quotaPercentText,
+  quotaRows,
+  quotaTone,
 } from "./map-quota.js";
 
 function limit(overrides: Partial<UsageQuotaLimit> = {}): UsageQuotaLimit {
@@ -74,5 +76,44 @@ describe("mapQuotaView", () => {
   it("drops a blank plan name instead of showing an empty level", () => {
     const view = mapQuotaView(snapshot([limit({ percentage: 0 })], "   "));
     expect(view?.level).toBeNull();
+  });
+});
+
+describe("quotaTone", () => {
+  it("matches the legacy thresholds on the remaining share", () => {
+    expect(quotaTone(100)).toBe("run");
+    expect(quotaTone(50)).toBe("run");
+    expect(quotaTone(49.9)).toBe("ask");
+    expect(quotaTone(20)).toBe("ask");
+    expect(quotaTone(19)).toBe("err");
+    expect(quotaTone(0)).toBe("err");
+  });
+});
+
+describe("quotaRows", () => {
+  it("lists the known windows first, then the remaining buckets", () => {
+    const weekly = limit({ type: "CREDIT_LIMIT", unit: 6, percentage: 30, nextResetTime: 9 });
+    const fiveHour = limit({ type: "TOKENS_LIMIT", unit: 3, number: 5, percentage: 70 });
+    const tools = limit({ type: "TIME_LIMIT", unit: 1, percentage: 10 });
+    const other = limit({ type: "SOMETHING_LIMIT", percentage: 5 });
+    expect(quotaRows(snapshot([weekly, other, tools, fiveHour]))).toEqual([
+      { id: "fiveHour:3", kind: "fiveHour", remainingPercent: 30, resetAt: null },
+      { id: "weekly:0", kind: "weekly", remainingPercent: 70, resetAt: 9 },
+      { id: "tool:2", kind: "tool", remainingPercent: 90, resetAt: null },
+      { id: "other:1", kind: "other", remainingPercent: 95, resetAt: null },
+    ]);
+  });
+
+  it("skips buckets without a usable number and empty snapshots", () => {
+    expect(quotaRows(snapshot([limit()]))).toEqual([]);
+    expect(quotaRows(null)).toEqual([]);
+    expect(quotaRows(snapshot([]))).toEqual([]);
+  });
+
+  it("labels token buckets that are neither the 5-hour nor the weekly window", () => {
+    const monthly = limit({ type: "TOKENS_LIMIT", unit: 30, percentage: 55 });
+    expect(quotaRows(snapshot([monthly]))).toEqual([
+      { id: "token:0", kind: "token", remainingPercent: 45, resetAt: null },
+    ]);
   });
 });

@@ -31,15 +31,8 @@ import {
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
-import {
-  CanvasButton,
-  LegendItem,
-  MapWires,
-  MoreNode,
-  ProjectNode,
-  RootNode,
-  TaskNode,
-} from "./WorkspaceNodes.js";
+import { CanvasButton, LegendItem } from "./WorkspaceNodes.js";
+import { MapWorld } from "./MapWorld.js";
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
 import { useTaskDrafts } from "./useTaskDrafts.js";
 import { useTaskTokens } from "./useTaskTokens.js";
@@ -54,10 +47,17 @@ import { collapsedKeys, foldKeys, persistExpanded, readExpanded } from "./expand
 import { MapNodeMenu } from "./MapNodeMenu.js";
 import { MapSelectionBar } from "./MapSelectionBar.js";
 import { MapChatsPanel } from "./MapChatsPanel.js";
+import { MapChatsColumn } from "./MapChatsColumn.js";
+import { MapEmptyState } from "./MapEmptyState.js";
+import { MapDeleteDialog } from "./MapDeleteDialog.js";
 import { MapMoveDialog } from "./MapMoveDialog.js";
 import { MapPalette } from "./MapPalette.js";
 import { MapQuotaChip } from "./MapQuotaChip.js";
+import { mapEmptyView } from "./map-empty.js";
+import { EMPTY_MAP_FILTERS } from "./map-filters.js";
+import { useMapPanelWidth } from "./useMapPanelWidth.js";
 import { selectionPinState } from "./node-actions.js";
+import type { MapChatTab } from "./chat-list.js";
 import "./map-theme.css";
 
 /**
@@ -331,6 +331,10 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     moveTargets,
     pickMoveTarget,
     closeMove,
+    deletePrompt,
+    cancelDelete,
+    confirmDelete,
+    archiveInstead,
   } = useMapNodeActions({
     openEditProject: openEdit,
     resetPosition: (key: string) => updateLayoutStore((store) => clearOffset(store, key)),
@@ -500,6 +504,60 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     name: panelProject?.unassigned ? t("unassigned") : panelProject?.name || t("unassigned"),
   });
 
+  /**
+   * The panel column closes with the legacy 0.4 s slide, so its content outlives the
+   * `panel` state (T-195): remember the last open panel and drop it only once the
+   * column has finished collapsing.
+   */
+  const panelOpen = Boolean(panel);
+  const panelPresence = useMapPanelWidth(panelOpen);
+  const [panelSnapshot, setPanelSnapshot] = useState<{
+    key: string;
+    tab: MapChatTab;
+    title: string;
+    path?: string;
+    rows: typeof panelRows;
+  } | null>(null);
+  useEffect(() => {
+    if (!panel) return;
+    setPanelSnapshot({
+      key: panel.key,
+      tab: panel.tab,
+      title: panelTitle,
+      ...(panelProject?.primaryPath ? { path: panelProject.primaryPath } : {}),
+      rows: panelRows,
+    });
+  }, [panel, panelTitle, panelProject, panelRows]);
+  useEffect(() => {
+    if (!panelPresence.mounted) setPanelSnapshot(null);
+  }, [panelPresence.mounted]);
+
+  /** Empty-canvas card: which one and what the button does (T-195). */
+  const emptyView = useMemo(
+    () =>
+      mapEmptyView({
+        projects: scopedProjects.length,
+        visible: visibleProjects.length,
+        filters,
+      }),
+    [scopedProjects, visibleProjects, filters],
+  );
+  const runEmptyAction = useCallback(() => {
+    switch (emptyView?.action) {
+      case "disable-focus":
+        setFilters({ ...filters, pinnedOnly: false });
+        return;
+      case "clear-filters":
+        setFilters({ ...EMPTY_MAP_FILTERS });
+        return;
+      case "create-project":
+        openCreate();
+        return;
+      default:
+        return;
+    }
+  }, [emptyView, filters, setFilters, openCreate]);
+
   return (
     <div
       className="fungu-map flex h-full min-h-0 flex-col"
@@ -528,204 +586,145 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         onChange={setFilters}
       />
 
-      <div
-        ref={canvasRef}
-        className={cn(
-          "fungu-canvas group relative min-h-0 flex-1 touch-none overflow-hidden",
-          (panning || preview) && "fungu-panning",
-        )}
-        data-testid="project-map-canvas"
-        data-dragging={preview ? "true" : undefined}
-        style={dotGridStyle(camera)}
-        {...handlers}
-        onDoubleClick={handleDoubleClick}
-      >
+      <div className="fungu-map-body">
         <div
-          data-map-world="true"
-          className="absolute left-0 top-0 origin-top-left will-change-transform"
-          style={{
-            transform: `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.k})`,
-            width: layout.width,
-            height: layout.height,
-          }}
+          ref={canvasRef}
+          className={cn(
+            "fungu-canvas group relative min-h-0 min-w-0 flex-1 touch-none overflow-hidden",
+            (panning || preview) && "fungu-panning",
+          )}
+          data-testid="project-map-canvas"
+          data-dragging={preview ? "true" : undefined}
+          style={dotGridStyle(camera)}
+          {...handlers}
+          onDoubleClick={handleDoubleClick}
         >
-          <MapWires edges={layout.edges} boxes={wireBoxes} />
-          {displayLayout.nodes.map((node) => {
-            const box = preview?.key === node.key ? preview.box : node;
-            const selected = selectedKeys.has(node.key);
-            return node.kind === "root" ? (
-              <RootNode
-                key={node.key}
-                nodeKey={node.key}
-                x={box.x}
-                y={box.y}
-                w={box.w}
-                h={box.h}
-                title={t("root")}
-                summary={t("rootSummary", { projects: totals.projects, tasks: totals.tasks })}
-                selected={selected}
-              />
-            ) : node.kind === "project" && node.project ? (
-              <ProjectNode
-                key={node.key}
-                nodeKey={node.key}
-                project={node.project}
-                draftCount={node.project.tasks.filter((task) => drafts.has(task.id)).length}
-                canCreateChat={Boolean(onCreateTask)}
-                x={box.x}
-                y={box.y}
-                w={box.w}
-                h={box.h}
-                expanded={expanded.has(node.key)}
-                selected={selected}
-                showDone={filters.showDone}
-                toggleLabel={t("toggleProject", {
-                  name: node.project.unassigned ? t("unassigned") : node.project.name,
-                })}
-                menuLabel={t("cardMenu", {
-                  name: node.project.unassigned ? t("unassigned") : node.project.name,
-                })}
-                onToggle={() => toggleProject(node.key)}
-                onDoneChip={() => openPanel(node.key, "done")}
-                onMenu={(x, y) => openMenu({ key: node.key, kind: "project", x, y })}
-                onAddChat={() => runCardAction("add-chat", node.key)}
-                onEnter={() => runCardAction("enter-project", node.key)}
-              />
-            ) : node.kind === "more" ? (
-              <MoreNode
-                key={node.key}
-                nodeKey={node.key}
-                x={box.x}
-                y={box.y}
-                w={box.w}
-                h={box.h}
-                count={node.more ?? 0}
-                hint={t("moreHint")}
-                openLabel={t("moreOpen")}
-                onOpen={() => {
-                  // The folded chats are the ones past the card cap; tasks are sorted with
-                  // finished ones last, so open the tab that actually holds them.
-                  const key = node.key.slice("more:".length);
-                  const project = visibleProjects.find((item) => item.key === key);
-                  const hidden = project?.tasks.slice(MAP_CHAT_LIMIT) ?? [];
-                  openPanel(
-                    key,
-                    hidden.length > 0 && hidden.every((task) => task.status === "done")
-                      ? "done"
-                      : "active",
-                  );
-                }}
-              />
-            ) : node.task ? (
-              <TaskNode
-                key={node.key}
-                nodeKey={node.key}
-                task={node.task}
-                project={node.project ?? null}
-                draftAt={drafts.get(node.task.id) ?? null}
-                tokens={taskTokens.get(node.task.id) ?? node.task.goalTokens}
-                x={box.x}
-                y={box.y}
-                w={box.w}
-                h={box.h}
-                active={activeTaskId === node.task.id}
-                selected={selected}
-                renaming={renamingKey === node.key}
-                menuLabel={t("cardMenu", { name: node.task.title })}
-                onOpen={openTask}
-                onMenu={(x, y) => openMenu({ key: node.key, kind: "task", x, y })}
-                onArchive={() => runCardAction("archive", node.key)}
-                onDelete={() => runCardAction("delete", node.key)}
-                onRename={(title) => void commitRename(node.key, title)}
-                onRenameCancel={cancelRename}
-              />
-            ) : null;
-          })}
-        </div>
-
-        {multiSelected && !preview ? (
-          <MapSelectionBar
+          <MapWorld
             camera={camera}
-            boxes={selectedBoxes}
-            countLabel={t("selectionCount", { count: selectedCards.length })}
-            pinState={selectionPinState(selectedTasks.map((node) => node.task?.pinned ?? false))}
-            hasTasks={selectedTasks.length > 0}
-            hasProjects={selectedCards.some((node) => node.kind === "project")}
-            labels={{
-              fold: t("selectionFold"),
-              pin: t("selectionPin"),
-              move: t("selectionMove"),
-              archive: t("selectionArchive"),
-              delete: t("selectionDelete"),
-              clear: t("selectionClear"),
+            width={layout.width}
+            height={layout.height}
+            edges={layout.edges}
+            nodes={displayLayout.nodes}
+            boxes={wireBoxes}
+            preview={preview}
+            selectedKeys={selectedKeys}
+            expanded={expanded}
+            drafts={drafts}
+            tokens={taskTokens}
+            activeTaskId={activeTaskId}
+            renamingKey={renamingKey}
+            showDone={filters.showDone}
+            canCreateChat={Boolean(onCreateTask)}
+            counts={totals}
+            visibleProjects={visibleProjects}
+            actions={{
+              toggle: toggleProject,
+              doneChip: (key) => openPanel(key, "done"),
+              menu: (key, kind, x, y) => openMenu({ key, kind, x, y }),
+              addChat: (key) => runCardAction("add-chat", key),
+              enter: (key) => runCardAction("enter-project", key),
+              openFolded: openPanel,
+              open: openTask,
+              archive: (key) => runCardAction("archive", key),
+              delete: (key) => runCardAction("delete", key),
+              rename: (key, title) => {
+                void commitRename(key, title);
+              },
+              renameCancel: cancelRename,
             }}
-            onAction={(action) =>
-              runSelectionAction(
-                action,
-                selectedCards.map((node) => node.key),
-                () => setSelectedKeys(new Set()),
-              )
-            }
           />
-        ) : null}
 
-        {panel ? (
-          <MapChatsPanel
-            key={panel.key}
-            title={panelTitle}
-            path={panelProject?.primaryPath}
-            rows={panelRows}
-            initialTab={panel.tab}
-            busyId={busyKey}
-            onOpen={(row) => onOpenTask(row.workspacePath, row.id, row.workspaceIdentity)}
-            onTabChange={setPanelTab}
-            onClose={closePanel}
-            onRestore={(row) => void restoreTask(row.id)}
-          />
-        ) : null}
+          {multiSelected && !preview ? (
+            <MapSelectionBar
+              camera={camera}
+              boxes={selectedBoxes}
+              countLabel={t("selectionCount", { count: selectedCards.length })}
+              pinState={selectionPinState(selectedTasks.map((node) => node.task?.pinned ?? false))}
+              hasTasks={selectedTasks.length > 0}
+              hasProjects={selectedCards.some((node) => node.kind === "project")}
+              labels={{
+                fold: t("selectionFold"),
+                pin: t("selectionPin"),
+                move: t("selectionMove"),
+                archive: t("selectionArchive"),
+                delete: t("selectionDelete"),
+                clear: t("selectionClear"),
+              }}
+              onAction={(action) =>
+                runSelectionAction(
+                  action,
+                  selectedCards.map((node) => node.key),
+                  () => setSelectedKeys(new Set()),
+                )
+              }
+            />
+          ) : null}
 
-        {!layout.nodes.length && !loading ? (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
-            <p className="fungu-empty">
-              {error ? error : filters.attentionOnly ? t("empty.attention") : t("empty")}
+          {emptyView && !loading && !error ? (
+            <MapEmptyState view={emptyView} onAction={runEmptyAction} />
+          ) : null}
+          {!layout.nodes.length && !loading && error ? (
+            <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
+              <p className="fungu-empty">{error}</p>
+            </div>
+          ) : null}
+          {loading && !layout.nodes.length ? (
+            <div className="pointer-events-none absolute inset-0 grid place-items-center">
+              <LoaderCircle className="fungu-faint size-4 animate-spin" />
+            </div>
+          ) : null}
+          {error && layout.nodes.length ? (
+            <p
+              role="alert"
+              className="fungu-map-error absolute inset-x-3 bottom-10 px-2 py-1 text-ui-xs"
+            >
+              {error}
             </p>
-          </div>
-        ) : null}
-        {loading && !layout.nodes.length ? (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <LoaderCircle className="fungu-faint size-4 animate-spin" />
-          </div>
-        ) : null}
-        {error && layout.nodes.length ? (
-          <p
-            role="alert"
-            className="fungu-map-error absolute inset-x-3 bottom-10 px-2 py-1 text-ui-xs"
-          >
-            {error}
-          </p>
-        ) : null}
+          ) : null}
 
-        <div className="fungu-controls" data-no-drag="true">
-          <CanvasButton label={t("zoomIn")} onClick={() => zoomBy(BUTTON_ZOOM_STEP)}>
-            +
-          </CanvasButton>
-          <CanvasButton label={t("fit")} onClick={fit}>
-            ⛶
-          </CanvasButton>
-          <CanvasButton label={t("zoomOut")} onClick={() => zoomBy(1 / BUTTON_ZOOM_STEP)}>
-            −
-          </CanvasButton>
-          <CanvasButton label={t("resetPositions")} disabled={!canReset} onClick={resetPositions}>
-            ⭯
-          </CanvasButton>
+          <div className="fungu-controls" data-no-drag="true">
+            <CanvasButton label={t("zoomIn")} onClick={() => zoomBy(BUTTON_ZOOM_STEP)}>
+              +
+            </CanvasButton>
+            <CanvasButton label={t("fit")} onClick={fit}>
+              ⛶
+            </CanvasButton>
+            <CanvasButton label={t("zoomOut")} onClick={() => zoomBy(1 / BUTTON_ZOOM_STEP)}>
+              −
+            </CanvasButton>
+            <CanvasButton label={t("resetPositions")} disabled={!canReset} onClick={resetPositions}>
+              ⭯
+            </CanvasButton>
+          </div>
+          <div className="fungu-legend" aria-hidden="true">
+            <LegendItem status="attention" label={t("status.attention")} />
+            <LegendItem status="failed" label={t("status.failed")} />
+            <LegendItem status="running" label={t("status.running")} />
+            <LegendItem status="waiting" label={t("status.waiting")} />
+            <LegendItem status="done" label={t("status.done")} />
+          </div>
         </div>
-        <div className="fungu-legend" aria-hidden="true">
-          <LegendItem status="attention" label={t("status.attention")} />
-          <LegendItem status="failed" label={t("status.failed")} />
-          <LegendItem status="running" label={t("status.running")} />
-          <LegendItem status="waiting" label={t("status.waiting")} />
-          <LegendItem status="done" label={t("status.done")} />
-        </div>
+
+        <MapChatsColumn
+          mounted={panelPresence.mounted}
+          expanded={panelPresence.expanded}
+          hidden={!panelOpen}
+        >
+          {panelSnapshot ? (
+            <MapChatsPanel
+              key={panelSnapshot.key}
+              title={panelSnapshot.title}
+              path={panelSnapshot.path}
+              rows={panelSnapshot.rows}
+              initialTab={panelSnapshot.tab}
+              busyId={busyKey}
+              onOpen={(row) => onOpenTask(row.workspacePath, row.id, row.workspaceIdentity)}
+              onTabChange={setPanelTab}
+              onClose={closePanel}
+              onRestore={(row) => void restoreTask(row.id)}
+            />
+          ) : null}
+        </MapChatsColumn>
       </div>
 
       {menu ? (
@@ -743,6 +742,13 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           onClose={closeMenu}
         />
       ) : null}
+
+      <MapDeleteDialog
+        count={deletePrompt?.count ?? 0}
+        onCancel={cancelDelete}
+        onArchive={archiveInstead}
+        onDelete={confirmDelete}
+      />
 
       <MapMoveDialog
         open={Boolean(move)}

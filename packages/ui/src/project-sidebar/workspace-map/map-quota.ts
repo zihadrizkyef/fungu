@@ -90,3 +90,65 @@ export function mapQuotaView(snapshot: UsageQuotaSnapshot | null): MapQuotaView 
 export function quotaPercentText(view: MapQuotaView): string {
   return `${Math.round(view.remainingPercent)}%`;
 }
+
+/** Traffic-light of one quota number; the names match the `--fungu-*` tokens. */
+export type MapQuotaTone = "run" | "ask" | "err";
+
+/** Same thresholds as the legacy chip (`pemakaian.ts`), on the remaining share. */
+export function quotaTone(remainingPercent: number): MapQuotaTone {
+  if (remainingPercent >= 50) return "run";
+  if (remainingPercent >= 20) return "ask";
+  return "err";
+}
+
+/** Buckets the detail popover talks about (legacy "5 jam" / "7 hari" meters). */
+export type MapQuotaRowKind = "fiveHour" | "weekly" | "token" | "tool" | "other";
+
+export interface MapQuotaRow {
+  id: string;
+  kind: MapQuotaRowKind;
+  remainingPercent: number;
+  /** Next reset, epoch ms, when the provider sent one. */
+  resetAt: number | null;
+}
+
+/** Window identity of a token/credit bucket, from the upstream `unit`/`number` pair. */
+function rowKind(limit: UsageQuotaLimit): MapQuotaRowKind {
+  const token = limit.type === "TOKENS_LIMIT" || limit.type === "CREDIT_LIMIT";
+  if (token && limit.unit === 3 && limit.number === 5) return "fiveHour";
+  if (token && limit.unit === 6) return "weekly";
+  if (token) return "token";
+  if (limit.type === "TIME_LIMIT") return "tool";
+  return "other";
+}
+
+/**
+ * Every bucket of the plan that the popover can draw, tightest window first.
+ *
+ * The chip only speaks for one bucket; the popover lists the rest so the user can
+ * see why the chip warns. Buckets without a usable number are skipped (nothing
+ * honest to draw), and the known windows are ordered like the legacy meters.
+ */
+export function quotaRows(snapshot: UsageQuotaSnapshot | null): MapQuotaRow[] {
+  if (!snapshot?.limits.length) return [];
+  const rows: MapQuotaRow[] = [];
+  snapshot.limits.forEach((limit, index) => {
+    const remainingPercent = limitRemainingPercent(limit);
+    if (remainingPercent === null) return;
+    const kind = rowKind(limit);
+    rows.push({
+      id: `${kind}:${index}`,
+      kind,
+      remainingPercent,
+      resetAt: typeof limit.nextResetTime === "number" ? limit.nextResetTime : null,
+    });
+  });
+  const order: Record<MapQuotaRowKind, number> = {
+    fiveHour: 0,
+    weekly: 1,
+    token: 2,
+    tool: 3,
+    other: 4,
+  };
+  return rows.sort((left, right) => order[left.kind] - order[right.kind]);
+}
