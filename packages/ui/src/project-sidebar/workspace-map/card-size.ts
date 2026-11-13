@@ -1,4 +1,18 @@
-import type { MapNodeKind, MapProject, MapTask, MapTaskStatus } from "./model.js";
+// No import from `model.ts`: it imports this file, and the architecture check
+// forbids the cycle. The shapes below are the parts of the model that matter here.
+type CardStatus = "attention" | "running" | "failed" | "waiting" | "idle" | "done" | "draft";
+type CardKind = "root" | "project" | "task" | "more";
+interface CardTask {
+  title: string;
+  status: CardStatus;
+  pinned: boolean;
+}
+interface CardProject {
+  name: string;
+  pinned: boolean;
+  doneCount: number;
+  tasks: readonly { status: CardStatus }[];
+}
 
 /**
  * Card geometry (T-192): default sizes and the content height of a card.
@@ -41,7 +55,7 @@ const LETTER_WIDTH = 7.4;
 const MIN_NAME_SPACE = 40;
 
 /** Rough label length of each status pill, in letters. */
-const PILL_LETTERS: Partial<Record<MapTaskStatus, number>> = {
+const PILL_LETTERS: Partial<Record<CardStatus, number>> = {
   attention: 10,
   failed: 7,
   running: 10,
@@ -103,7 +117,7 @@ export function nameLines(name: string, space: number): number {
 }
 
 /** Width the title row keeps for things next to a chat name (dot, pill, tokens, star, menu). */
-function taskTitleReserve(task: MapTask, hasTokens: boolean): number {
+function taskTitleReserve(task: CardTask, hasTokens: boolean): number {
   const letters = PILL_LETTERS[task.status] ?? 0;
   const pill = letters ? letters * 6.3 + 16 + TITLE_GAP : 0;
   const tokens = hasTokens ? 56 + TITLE_GAP : 0;
@@ -114,7 +128,7 @@ function taskTitleReserve(task: MapTask, hasTokens: boolean): number {
 }
 
 /** Width the title row keeps for a project name's neighbours (badges, chips, toggle, menu). */
-function projectTitleReserve(project: MapProject): number {
+function projectTitleReserve(project: CardProject): number {
   const badges = (["attention", "failed", "running"] as const).filter((status) =>
     project.tasks.some((task) => task.status === status),
   ).length;
@@ -124,9 +138,9 @@ function projectTitleReserve(project: MapProject): number {
 }
 
 export interface CardContent {
-  kind: MapNodeKind;
-  project?: MapProject;
-  task?: MapTask;
+  kind: CardKind;
+  project?: CardProject;
+  task?: CardTask;
   /** Folded project: the mini preview adds height. */
   folded?: boolean;
   /** The token chip is shown next to the chat name and eats title width. */
@@ -158,6 +172,6 @@ export function cardContentHeight(card: CardContent, w: number): number {
 }
 
 /** Floor for resizing a card by hand: thin `+N` cards keep their own low floor. */
-export function cardMinHeight(kind: MapNodeKind): number {
+export function cardMinHeight(kind: CardKind): number {
   return kind === "more" ? MORE_CARD_HEIGHT : MIN_CARD_HEIGHT;
 }
