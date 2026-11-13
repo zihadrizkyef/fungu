@@ -15,6 +15,38 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-zcode-peta-kelola-node
+
+**Task:** T-184 (done).
+**Yang dikerjakan:**
+- `workspace-map/node-actions.ts` (**baru**): modul murni kelola node — `validMapName` (trim, tolak kosong/>200), `mapMenuEntries(kind, opsi)` (isi menu kartu + alasan item nonaktif: `later` untuk subgrup yang menunggu T-174, `unavailable` bila shell tidak memberi handler), `selectionPinState` (satu tombol bintang untuk banyak kartu), `MAP_SELECTION_ACTIONS`, `taskIdText`, `taskForAgentText`. Tes `node-actions.test.ts` (**16 tes**).
+- `workspace-map/chat-list.ts` (**baru**): aturan panel — `chatTabOf` (arsip > beres > aktif), `countChatTabs`, `matchesChatQuery`, `chatsInTab` (terbaru dulu), `pageChats`/`remainingChats`/`mergeChatPage`/`withoutChat`/`decrementArchived`, `MAP_CHAT_PAGE`=30, debounce 250 ms. Tes `chat-list.test.ts` (**13 tes**). Keduanya didaftarkan di `scripts/engineering-test-files.json`.
+- `workspace-map/MapNodeMenu.tsx` (**baru**): menu kartu (port `MenuNode.tsx` legacy) — posisi layar, dijepit ke jendela, ↑/↓ + Esc, klik luar menutup, ikon Lucide, `kbd` untuk F2/Del.
+- `workspace-map/MapSelectionBar.tsx` (**baru**): kotak putus-putus + bilah aksi multi-select (port `KotakPilih.tsx`), digambar di ruang layar supaya tidak ikut mengecil saat zoom-out.
+- `workspace-map/MapChatsPanel.tsx` (**baru**): panel "Semua chat di proyek" (port `PanelDaftarChat.tsx`) — tab Aktif/Beres/Arsip + hitungan, saring nama, 30 baris/halaman, tombol Pulihkan. **Paging lokal**: pohon upstream sudah memuat semua chat (termasuk arsip), jadi tidak ada query baru.
+- `workspace-map/MapMoveDialog.tsx` (**baru**): pemilih proyek tujuan (Radix Dialog), proyek asal & host lain nonaktif, label "sekarang di sini"/"perangkat lain".
+- `workspace-map/useMapNodeActions.tsx` (**baru**): semua aksi ke API upstream — `mutateProjectTask` (rename/pin/archive/delete), `IProjectService.moveTask` (+ `addMissingRoot` lewat konfirmasi), `saveProject` untuk bintang proyek, `navigator.clipboard` untuk salin, `useConfirmDialog` untuk hapus, `toast` untuk hasil + **Urungkan**. Mengembalikan state menu/panel/rename/move + `panelRows` (dari `tree.tasks`, arsip ikut).
+- `workspace-map/useMapPointer.ts` (**baru**): gestur kanvas dipindah dari `WorkspaceMap.tsx` (pointer down/move/up, klik, klik 2×, **klik kanan → menu**), plus `defaultCardSize`. `WorkspaceMap` tetap 661 baris setelah ditambah wiring T-184.
+- `WorkspaceMap.tsx`: memasang `useMapNodeActions` + `useMapPointer`, merender menu/panel/dialog, keyboard F2 (rename chat, atau buka editor untuk proyek), Del (arsip selected), Esc bertingkat (menu → panel → rename → lepas pilihan); `+N` membuka panel di tab yang benar (beres bila semua chat terlipat sudah beres), `✓ N` membuka tab Beres.
+- `WorkspaceNodes.tsx`: kartu chat jadi `div role=button` (boleh berisi tombol ⋯), tombol **⋯** di kartu chat & proyek (`project-map-card-menu`), rename inline (`project-map-rename`, Enter/Esc/blur, `data-no-drag`), `MoreNode` jadi tombol yang membuka panel.
+- `model.ts`: `MapChatRow` + `chatRowsForProject()` (baris panel, termasuk arsip). `map-theme.css`: gaya menu, rename, kotak/bilah pilih, panel, dialog pindah; token `--fungu-*` dipakai bersama `.fungu-dialog-surface` karena dialog hidup di portal Radix (di luar `.fungu-map`).
+- Locale `map.cardMenu/untitled/moreOpen/selection*/menu.*/toast.*/confirm.*/panel.*/move.*` di `en-US.ts` + `zh-CN.ts`.
+**Keputusan baru:** K-76 (kelola node lewat menu kartu; arsip pakai toast `info` agar tombol Urungkan muncul).
+**Verifikasi:**
+- Tes: workspace-map **179 lulus** (150 lama + 29 baru). `tsc -b packages/ui --force` exit 0; `oxlint` 0 warning/error; `oxfmt` bersih (dicek per konten LF karena worktree Windows memakai CRLF); `architecture:check --changed` 0 violation.
+- **Jendela nyata** (profil asli, 10 proyek · 145 chat, tema gelap, CDP 9229): menu proyek (6 item, "Tambah subgrup" nonaktif + catatan "belum bisa", "Kembalikan posisi" nonaktif saat tak ada offset) dan menu chat (8 item + pintasan F2/Del); rename inline prefill + Esc batal + judul tetap; F2 lewat keyboard; salin ID (`sess_…`) dan teks agent ("Chat Fungu “…” · task … · folder …") masuk clipboard; bintang chat & proyek bisa dipasang/dilepas dan kembali seperti semula; **arsip 1 chat → toast "1 chat diarsipkan · Urungkan" → kartu kembali**, arsip massal 3 chat → Urungkan mengembalikan ketiganya; dialog hapus "Hapus 1 chat selamanya?" + Cancel aman; dialog pindah 9 proyek, proyek asal nonaktif "sekarang di sini"; panel tab Aktif 0 / Beres 36 / Arsip 3, "Muat 6 lagi · sisa 6" → 36 baris, saring "peta" → 6 baris, **Pulihkan** mengembalikan chat arsip; `+N` ("28 chat lainnya") membuka panel di tab Beres; multi-select Ctrl+klik → "2 dipilih" + kotak + 5 tombol, Lepas pilihan; klik kanan memilih kartu + membuka menu; Esc menutup menu/panel. Nol exception renderer (dua log `node action failed` = uji clipboard saat jendela tidak fokus, ditangani dengan toast).
+- **Data & state dipulihkan:** Beres 36 · Arsip 3 (chat arsip sama seperti sebelum uji), `fungu:project-map:expanded` = `[]`, layout `{}`, bintang proyek/chat seperti semula, panel & menu tertutup, chip "Tampilkan beres" mati.
+- Catatan uji: input sintetis (`new Event('input')` + setter) **tidak** memicu `onChange` React di app ini; pakai `Input.insertText`/`Input.dispatchKeyEvent` CDP. Klik kartu biasa **membuka chat** (paritas legacy), jadi seleksi untuk uji multi-select harus Ctrl+klik.
+**Belum selesai / lanjut dari:** T-184 selesai; prasyarat T-174 kini lengkap (T-183 + T-181 + T-184). Berikutnya: **T-185** (cari & saringan: breadcrumb "masuk proyek", popover Tampilan/Pengaturan, palet Ctrl+K), T-186 (skala besar), **T-174** (grup bertingkat — "Tambah subgrup" di menu sudah menunggu), lalu T-180.
+**Catatan untuk sesi berikutnya:**
+- "Tambah subgrup" sengaja tetap di menu dengan catatan "belum bisa" supaya T-174 hanya perlu mengganti cabang `add-group` di `useMapNodeActions.runMenuAction` + membuang `disabled: "later"` di `mapMenuEntries`.
+- Ganti nama **proyek** tidak dibuat inline: jalurnya dialog `ProjectEditor` upstream (menu "Ubah proyek"), karena `renameTask` hanya untuk chat.
+- Tombol aksi toast hanya dirender untuk varian `info`/`warning`/`success`/`update`/`source-server-update`; varian `default` hanya mencetak teks. Ini jebakan nyata yang sempat membuat "Urungkan" tidak muncul.
+- `MapChatsPanel` di-`key` dengan `${projectKey}:${tab}` di `WorkspaceMap` supaya membuka tab lain me-remount state lokal (search & halaman).
+- Panel & dialog memakai token `--fungu-*`; dialog dipasang di portal Radix, jadi kelas `fungu-dialog-surface` ikut mendefinisikan token (bukan hanya `.fungu-map`).
+
+---
+
 ## 2026-11-13 · S-2026-11-13-zcode-jalan-proyek
 
 **Task:** T-181 (done).

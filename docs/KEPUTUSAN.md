@@ -746,3 +746,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Titlebar tidak ditambah tombol proyek.** Saat user ada di dalam chat, jalan buat proyek sudah ada di menu workspace komposer (`ProjectComposerMenu` → "Buat proyek", `composer-create-project` + tombol ubah proyek), jadi menambah tombol di titlebar hanya menduplikasi jalur yang sama.
 - **Tidak ada mockup baru:** permukaan barunya hanya satu chip dan satu ikon di kartu yang anatominya sudah disetujui (K-74). Kartu yang disembunyikan untuk cabang "Tanpa proyek" karena tidak punya baris upstream untuk diedit.
 - **Alasan:** dialog `ProjectCreation`/`ProjectEditor` sudah ada dan lengkap (termasuk hapus + konfirmasi); yang hilang sejak panel kiri dihapus (T-179) hanya pembukanya. Menyambung ulang dialog upstream lebih kecil risikonya daripada membuat alur sendiri.
+
+## K-76 · Kelola node lewat menu kartu + toast Urungkan (T-184)
+
+**Berlaku.** · 2026-11-13 · T-184 selesai.
+
+- **Satu pintu per kartu:** tombol **⋯** (dan klik kanan pada kartu) membuka menu aksi. Di kartu proyek, tombol pensil T-181 diganti tombol ini supaya tidak ada dua ikon berdampingan; "Ubah proyek" pindah menjadi butir menu dan tetap membuka dialog upstream.
+- **Tidak ada tombol mati:** setiap butir menu punya jalur upstream (`mutateProjectTask`, `IProjectService.moveTask`, `saveProject`, clipboard, `useConfirmDialog`). Yang belum bisa — **Tambah subgrup** (menunggu T-174) dan **Tambah chat** saat shell tidak memberi `onCreateTask` — tampil **nonaktif dengan alasan**, bukan disembunyikan, supaya rencana fiturnya terbaca.
+- **Rename inline hanya untuk chat** (`renameTask`). Proyek tidak punya API rename; ganti nama proyek lewat `ProjectEditor` di menu.
+- **Arsip memakai toast `variant: "info"`.** Komponen toast upstream hanya menggambar `actionLabel` pada varian `info`/`warning`/`success`/`update`/`source-server-update`; varian `default` mencetak teks saja. Tanpa `info`, tombol "Urungkan" hilang tanpa galat.
+- **Panel "Semua chat" memakai data pohon yang sudah ada.** Paging 30 baris dihitung di klien karena `useProjectTree` sudah memuat chat arsip (`includeDeletedTasks`), jadi tidak ada query/IPC baru dan tidak ada tabel Fungu.
+- **`+N`/`✓ N` membuka panel, bukan cuma mengubah saringan.** `+N` membuka tab yang memuat chat terlipat (Beres bila semuanya beres), `✓ N` membuka tab Beres. Chip "Tampilkan beres" di toolbar tetap ada sebagai saringan peta.
+- **Alasan:** ini melanjutkan K-74 (port perilaku legacy, bukan desain baru) dan K-16 (beres disembunyikan default). Semua aksi menulis lewat jalur upstream yang sama dengan daftar tugas, jadi tidak ada fakta ganda antara peta dan chat.

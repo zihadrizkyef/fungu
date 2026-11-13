@@ -1,13 +1,4 @@
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -15,51 +6,40 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import {
-  MAP_MORE_CARD,
+  MAP_CHAT_LIMIT,
   MAP_PAD,
-  MAP_PROJECT_CARD,
-  MAP_ROOT_CARD,
-  MAP_ROOT_KEY,
-  MAP_TASK_CARD,
   applyFilters,
   countStatuses,
   layoutMap,
   mapProjectsFromTree,
   wirePath,
   type MapFilters,
-  type MapNode,
   type MapProject,
   type MapTask,
 } from "./model.js";
-import { dotGridStyle, type Camera } from "./gesture.js";
-import { computeOffset, passesThreshold, roundOffset } from "./drag.js";
-import { selectionAfterClick, singleSelection } from "./selection.js";
-import {
-  MIN_CARD_WIDTH,
-  isResizeSide,
-  resizeBox,
-  resizeOffset,
-  type Box,
-  type ResizeResult,
-  type ResizeSide,
-} from "./resize.js";
+import { dotGridStyle } from "./gesture.js";
 import {
   applyStore,
   clearAllOffsets,
-  clearSize,
+  clearOffset,
   hasAnyOffset,
-  offsetOf,
   readLayoutStore,
-  setOffset,
-  setSize,
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
+import { MIN_CARD_WIDTH } from "./resize.js";
 import { CanvasButton, MoreNode, ProjectNode, RootNode, TaskNode } from "./WorkspaceNodes.js";
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
 import { useTaskDrafts } from "./useTaskDrafts.js";
 import { useMapProjectDialogs } from "./useMapProjectDialogs.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
+import { defaultCardSize, useMapPointer } from "./useMapPointer.js";
+import { useMapNodeActions } from "./useMapNodeActions.js";
+import { MapNodeMenu } from "./MapNodeMenu.js";
+import { MapSelectionBar } from "./MapSelectionBar.js";
+import { MapChatsPanel } from "./MapChatsPanel.js";
+import { MapMoveDialog } from "./MapMoveDialog.js";
+import { selectionPinState } from "./node-actions.js";
 import "./map-theme.css";
 
 /**
@@ -78,12 +58,13 @@ import "./map-theme.css";
  * and Ctrl/pinch zooms under the pointer, and gestures never go through the 0.4 s
  * tween. The map unmounts while a chat is open, so none of this may live only in
  * React state.
+ *
+ * Managing the nodes (T-184) is a separate hook (`useMapNodeActions`): rename, pin,
+ * move, archive (undoable) and delete (confirmed) all go through upstream services,
+ * and the "Semua chat" panel lists what the canvas folds away or hides.
  */
 
 const BUTTON_ZOOM_STEP = 1.2;
-const CORNER_RESET_MS = 400;
-/** How long a click after a drag/resize is ignored (ms). */
-const CLICK_SUPPRESS_MS = 350;
 
 /**
  * Camera view id. The root view uses the base storage key; T-185 ("enter project")
@@ -130,50 +111,6 @@ function collapsedKeys(
   );
 }
 
-/** Default card size of a node key, used as the floor when the user resized it. */
-function defaultCardSize(key: string): { w: number; h: number } {
-  if (key === MAP_ROOT_KEY) return MAP_ROOT_CARD;
-  if (key.startsWith("task:")) return MAP_TASK_CARD;
-  if (key.startsWith("more:")) return MAP_MORE_CARD;
-  return MAP_PROJECT_CARD;
-}
-
-interface PanSession {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  origin: Camera;
-}
-
-interface DragSession {
-  pointerId: number;
-  key: string;
-  startX: number;
-  startY: number;
-  startOffset: { x: number; y: number };
-  base: MapNode;
-  moved: boolean;
-}
-
-interface ResizeSession {
-  pointerId: number;
-  key: string;
-  side: ResizeSide;
-  startX: number;
-  startY: number;
-  /** Box from the base layout (without offsets), so the saved offset stays correct. */
-  base: Box;
-  /** Box currently on screen (base layout plus the stored offset). */
-  startBox: Box;
-  configuredHeight: number | null;
-  last: ResizeResult | null;
-}
-
-interface Preview {
-  key: string;
-  box: Box;
-}
-
 export interface WorkspaceMapProps {
   /** Workspace whose active chat gets highlighted. */
   workspacePath: string;
@@ -181,14 +118,8 @@ export interface WorkspaceMapProps {
   /** Open a chat from the map; switching the main view stays the caller's job. */
   onOpenTask(workspacePath: string, taskId: string, workspaceIdentity?: string): void;
   /**
-   * Prepared for T-184 (card menu). The map does not own rename/archive yet, so the
-   * keyboard shortcuts only fire when a caller provides them.
-   */
-  onRenameSelected?(key: string): void;
-  onArchiveSelected?(key: string): void;
-  /**
-   * Shell's create-chat handler (T-181): the creation dialog binds the fresh project
-   * to the current draft when one exists. Without it the project is only added.
+   * Shell's create-chat handler. The card menu's "Tambah chat" uses it, exactly like
+   * the upstream project row does (T-181 plumbing, first used by T-184).
    */
   onCreateTask?: ProjectSidebarProps["onCreateTask"];
   /** Desktop only: the creation dialog may offer device management (T-181). */
@@ -199,8 +130,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   workspacePath,
   workspaceIdentity,
   onOpenTask,
-  onRenameSelected,
-  onArchiveSelected,
   onCreateTask,
   allowDeviceManagement,
 }: WorkspaceMapProps) {
@@ -224,15 +153,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
   const [layoutStore, setLayoutStore] = useState<LayoutStore>(readLayoutStore);
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
-  const selectedKey = singleSelection(selectedKeys);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [panning, setPanning] = useState(false);
-
-  const panRef = useRef<PanSession | null>(null);
-  const dragRef = useRef<DragSession | null>(null);
-  const resizeRef = useRef<ResizeSession | null>(null);
-  const suppressClickUntilRef = useRef(0);
-  const cornerPressRef = useRef<{ key: string; at: number } | null>(null);
+  const selectedKey = selectedKeys.size === 1 ? [...selectedKeys][0]! : null;
 
   // Zoom follows the active workspace's task, so the map opens where the user is.
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
@@ -274,20 +195,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const { camera, viewport, canvasRef, cameraRef, animate, setDirect, fit, zoomBy, skipNextFit } =
     useCanvasCamera(layout, VIEW_ID);
 
-  /** Boxes for the wires: the previewed card follows the pointer while dragging. */
-  const wireBoxes = useMemo(() => {
-    const previewNode = preview ? displayNodeByKey.get(preview.key) : undefined;
-    if (!preview || !previewNode) return displayNodeByKey;
-    const boxes = new Map(displayNodeByKey);
-    boxes.set(preview.key, { ...previewNode, ...preview.box });
-    return boxes;
-  }, [displayNodeByKey, preview]);
-
-  const totals = useMemo(() => {
-    const tasks = projects.flatMap((project) => project.tasks);
-    return { projects: projects.length, tasks: tasks.length, counts: countStatuses(tasks) };
-  }, [projects]);
-
   // Node offsets and sizes are display state, so they are written as they change.
   useEffect(() => {
     writeLayoutStore(layoutStore);
@@ -296,29 +203,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const updateLayoutStore = useCallback((updater: (store: LayoutStore) => LayoutStore) => {
     setLayoutStore((current) => updater(current));
   }, []);
-
-  // Esc clears the selection. F2 (rename) and Delete (archive) are prepared for the
-  // card menu in T-184: they only run when a caller provides the callback.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, [contenteditable]")) return;
-      if (event.key === "Escape") {
-        setSelectedKeys(new Set());
-        return;
-      }
-      if (!selectedKey) return;
-      if (event.key === "F2" && onRenameSelected) {
-        event.preventDefault();
-        onRenameSelected(selectedKey);
-      } else if (event.key === "Delete" && onArchiveSelected) {
-        event.preventDefault();
-        onArchiveSelected(selectedKey);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedKey, onRenameSelected, onArchiveSelected]);
 
   const toggleProject = useCallback((key: string) => {
     setExpanded((current) => {
@@ -337,222 +221,129 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [onOpenTask],
   );
 
+  // Management (T-184): rename, pin, move, archive with undo, delete with confirm,
+  // copy, "Tambah chat", plus the chat list panel. All upstream, no Fungu tables.
+  const {
+    menu,
+    menuItems,
+    openMenu,
+    closeMenu,
+    runMenuAction,
+    panel,
+    panelRows,
+    openPanel,
+    closePanel,
+    restoreTask,
+    busyKey,
+    renamingKey,
+    startRename,
+    cancelRename,
+    commitRename,
+    runSelectionAction,
+    move,
+    moveTargets,
+    pickMoveTarget,
+    closeMove,
+  } = useMapNodeActions({
+    openEditProject: openEdit,
+    resetPosition: (key: string) => updateLayoutStore((store) => clearOffset(store, key)),
+    hasOffset: (key: string) => {
+      const entry = layoutStore[key];
+      return Boolean(
+        entry &&
+        (entry.dx !== undefined ||
+          entry.dy !== undefined ||
+          entry.w !== undefined ||
+          entry.h !== undefined),
+      );
+    },
+    onCreateTask,
+  });
+
+  const { preview, panning, handlers } = useMapPointer({
+    cameraRef,
+    layoutStore,
+    baseNodeByKey,
+    displayNodeByKey,
+    setDirect,
+    updateLayoutStore,
+    skipNextFit,
+    setSelectedKeys,
+    openTask,
+    openMenu,
+    toggleProject,
+  });
+
+  /** Boxes for the wires: the previewed card follows the pointer while dragging. */
+  const wireBoxes = useMemo(() => {
+    const previewNode = preview ? displayNodeByKey.get(preview.key) : undefined;
+    if (!preview || !previewNode) return displayNodeByKey;
+    const boxes = new Map(displayNodeByKey);
+    boxes.set(preview.key, { ...previewNode, ...preview.box });
+    return boxes;
+  }, [displayNodeByKey, preview]);
+
+  const totals = useMemo(() => {
+    const tasks = projects.flatMap((project) => project.tasks);
+    return { projects: projects.length, tasks: tasks.length, counts: countStatuses(tasks) };
+  }, [projects]);
+
+  // Keyboard: Esc clears, F2 renames a chat (or opens the project editor), Del
+  // archives. While a menu, the panel or an inline rename is open, those keys belong
+  // to it instead of the canvas.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      if (event.key === "Escape") {
+        if (menu) return closeMenu();
+        if (panel) return closePanel();
+        if (renamingKey) return cancelRename();
+        setSelectedKeys(new Set());
+        return;
+      }
+      if (menu || panel || renamingKey) return;
+      const keys = [...selectedKeys];
+      if (keys.length >= 2 && event.key === "Delete") {
+        event.preventDefault();
+        runSelectionAction("archive", keys, () => setSelectedKeys(new Set()));
+        return;
+      }
+      if (!selectedKey) return;
+      const node = displayNodeByKey.get(selectedKey);
+      if (event.key === "F2") {
+        event.preventDefault();
+        if (node?.task) startRename(selectedKey);
+        else if (node?.project && !node.project.unassigned) openEdit(selectedKey);
+        return;
+      }
+      if (event.key === "Delete") {
+        event.preventDefault();
+        runSelectionAction("archive", [selectedKey], () => setSelectedKeys(new Set()));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    menu,
+    panel,
+    renamingKey,
+    selectedKey,
+    selectedKeys,
+    displayNodeByKey,
+    closeMenu,
+    closePanel,
+    cancelRename,
+    runSelectionAction,
+    startRename,
+    openEdit,
+  ]);
+
   /** Reset every drag offset, keep the sizes, then fit again with the tween (T-066). */
   const resetPositions = useCallback(() => {
     updateLayoutStore((store) => clearAllOffsets(store));
     fit();
   }, [updateLayoutStore, fit]);
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 && event.button !== 1) return;
-    // A new gesture starts clean: any pending click suppression is irrelevant now.
-    suppressClickUntilRef.current = 0;
-    const target = event.target as HTMLElement;
-    if (target.closest("[data-no-drag]")) return;
-
-    const handle = target.closest<HTMLElement>("[data-resize-side]");
-    const nodeElement = target.closest<HTMLElement>("[data-map-node]");
-    const key = nodeElement?.dataset.mapKey;
-
-    if (handle && nodeElement && key && event.button === 0) {
-      const side = handle.dataset.resizeSide;
-      const base = baseNodeByKey.get(key);
-      const shown = displayNodeByKey.get(key);
-      if (!base || !shown || !isResizeSide(side)) return;
-      // Double press on the bottom-right corner = initial size. `dblclick` cannot be
-      // used because the pointer is captured by the canvas (legacy T-092).
-      const now = performance.now();
-      const lastPress = cornerPressRef.current;
-      cornerPressRef.current = side === "se" ? { key, at: now } : null;
-      if (
-        side === "se" &&
-        lastPress &&
-        lastPress.key === key &&
-        now - lastPress.at < CORNER_RESET_MS
-      ) {
-        cornerPressRef.current = null;
-        updateLayoutStore((store) => clearSize(store, key));
-        return;
-      }
-      setDirect(cameraRef.current);
-      resizeRef.current = {
-        pointerId: event.pointerId,
-        key,
-        side,
-        startX: event.clientX,
-        startY: event.clientY,
-        base,
-        startBox: shown,
-        configuredHeight: layoutStore[key]?.h ?? null,
-        last: null,
-      };
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setPreview({ key, box: shown });
-      event.preventDefault();
-      return;
-    }
-
-    if (nodeElement && key && event.button === 0) {
-      const base = baseNodeByKey.get(key);
-      if (!base) return;
-      setDirect(cameraRef.current);
-      dragRef.current = {
-        pointerId: event.pointerId,
-        key,
-        startX: event.clientX,
-        startY: event.clientY,
-        startOffset: offsetOf(layoutStore, key) ?? { x: 0, y: 0 },
-        base,
-        moved: false,
-      };
-      return;
-    }
-
-    setDirect(cameraRef.current);
-    panRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      origin: cameraRef.current,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setPanning(true);
-  };
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const resize = resizeRef.current;
-    if (resize && resize.pointerId === event.pointerId) {
-      const zoom = cameraRef.current.k;
-      const result = resizeBox(
-        resize.startBox,
-        resize.side,
-        (event.clientX - resize.startX) / zoom,
-        (event.clientY - resize.startY) / zoom,
-        resize.configuredHeight,
-        () => defaultCardSize(resize.key).h,
-      );
-      resize.last = result;
-      setPreview({ key: resize.key, box: result.box });
-      return;
-    }
-
-    const drag = dragRef.current;
-    if (drag && drag.pointerId === event.pointerId) {
-      const dx = event.clientX - drag.startX;
-      const dy = event.clientY - drag.startY;
-      if (!drag.moved) {
-        if (!passesThreshold(dx, dy)) return;
-        drag.moved = true;
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }
-      // Follow the pointer immediately, no tween (K-09).
-      const offset = computeOffset(drag.startOffset, dx, dy, cameraRef.current.k);
-      setPreview({
-        key: drag.key,
-        box: { ...drag.base, x: drag.base.x + offset.x, y: drag.base.y + offset.y },
-      });
-      return;
-    }
-
-    const pan = panRef.current;
-    if (!pan || pan.pointerId !== event.pointerId) return;
-    setDirect({
-      ...pan.origin,
-      x: pan.origin.x + (event.clientX - pan.startX),
-      y: pan.origin.y + (event.clientY - pan.startY),
-    });
-  };
-
-  const endPointer = (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    const resize = resizeRef.current;
-    if (resize && resize.pointerId === event.pointerId) {
-      resizeRef.current = null;
-      setPreview(null);
-      suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
-      if (!cancelled && resize.last) {
-        const { box, height } = resize.last;
-        const offset = roundOffset(resizeOffset(resize.base, box));
-        updateLayoutStore((store) => {
-          const withOffset = setOffset(store, resize.key, offset);
-          return setSize(withOffset, resize.key, { w: box.w, h: height ?? undefined });
-        });
-        skipNextFit();
-      }
-      return;
-    }
-
-    const drag = dragRef.current;
-    if (drag && drag.pointerId === event.pointerId) {
-      dragRef.current = null;
-      setPreview(null);
-      if (!drag.moved) return;
-      suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
-      if (cancelled) return;
-      const offset = computeOffset(
-        drag.startOffset,
-        event.clientX - drag.startX,
-        event.clientY - drag.startY,
-        cameraRef.current.k,
-      );
-      updateLayoutStore((store) => setOffset(store, drag.key, offset));
-      return;
-    }
-
-    const pan = panRef.current;
-    if (pan && pan.pointerId === event.pointerId) {
-      panRef.current = null;
-      setPanning(false);
-    }
-  };
-
-  /**
-   * The click that follows a drag or resize must not select or open anything. Only a
-   * click within a short window is swallowed, and toolbar controls are never touched:
-   * a boolean flag could otherwise eat the next unrelated click when the browser does
-   * not emit the follow-up click (pointer capture).
-   */
-  const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (performance.now() > suppressClickUntilRef.current) return;
-    const target = event.target as HTMLElement;
-    if (target.closest("[data-no-drag]")) return;
-    suppressClickUntilRef.current = 0;
-    event.stopPropagation();
-  };
-
-  const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    if (target.closest("[data-resize-side]")) return;
-    const node = target.closest<HTMLElement>("[data-map-node]");
-    const key = node?.dataset.mapKey;
-    if (node && key) {
-      const additive = event.ctrlKey || event.metaKey;
-      setSelectedKeys((current) => selectionAfterClick(current, key, additive));
-      // Legacy parity: a plain click on a chat opens it, while a project click only
-      // selects (double-click folds/unfolds). Ctrl/⌘+click never opens anything.
-      if (!additive && node.dataset.kind === "task") {
-        const task = displayNodeByKey.get(key)?.task;
-        if (task) openTask(task);
-      }
-      return;
-    }
-    if (target === event.currentTarget || target.dataset.mapWorld === "true") {
-      setSelectedKeys(new Set());
-    }
-  };
-
-  const onDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    if (target.closest("[data-resize-side]")) return;
-    if (event.ctrlKey || event.metaKey) return;
-    const node = target.closest<HTMLElement>("[data-map-node]");
-    const key = node?.dataset.mapKey;
-    if (!node || !key) return; // Double-clicking the background is deferred to T-181/T-184.
-    if (node.dataset.kind === "project") toggleProject(key);
-    else if (node.dataset.kind === "task") {
-      const task = displayNodeByKey.get(key)?.task;
-      if (task) openTask(task);
-    }
-  };
 
   // Reveal the active chat: expand its project first, then pan it into view. The
   // layout dependency matters — a collapsed project has no task node to reveal yet.
@@ -597,7 +388,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       x: Math.min(MAP_PAD, Math.max(minX, viewport.w / 3 - node.x * current.k)),
       y: Math.min(MAP_PAD, Math.max(minY, viewport.h / 3 - node.y * current.k)),
     });
-  }, [expanded, displayLayout, projects, viewport.h, viewport.w, animate]);
+  }, [expanded, displayLayout, projects, viewport.h, viewport.w, animate, cameraRef]);
 
   const meta = t("meta", {
     projects: totals.projects,
@@ -606,6 +397,28 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   });
   const attentionCount = totals.counts.attention ?? 0;
   const canReset = hasAnyOffset(layoutStore);
+
+  /** Selection restricted to chat cards: projects cannot be pinned or archived in bulk. */
+  const selectedTasks = useMemo(
+    () =>
+      [...selectedKeys]
+        .map((key) => displayNodeByKey.get(key))
+        .filter((node): node is (typeof displayLayout.nodes)[number] => Boolean(node?.task)),
+    [selectedKeys, displayNodeByKey, displayLayout.nodes],
+  );
+  const multiSelected = selectedTasks.length >= 2;
+  const selectedBoxes = selectedTasks.map((node) => ({
+    x: node.x,
+    y: node.y,
+    w: node.w,
+    h: node.h,
+  }));
+  const panelProject = panel
+    ? (projects.find((project) => project.key === panel.key) ?? null)
+    : null;
+  const panelTitle = t("panel.title", {
+    name: panelProject?.unassigned ? t("unassigned") : panelProject?.name || t("unassigned"),
+  });
 
   return (
     <div
@@ -631,13 +444,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         data-testid="project-map-canvas"
         data-dragging={preview ? "true" : undefined}
         style={dotGridStyle(camera)}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={(event) => endPointer(event, false)}
-        onPointerCancel={(event) => endPointer(event, true)}
-        onClickCapture={onClickCapture}
-        onClick={onClick}
-        onDoubleClick={onDoubleClick}
+        {...handlers}
       >
         <div
           data-map-world="true"
@@ -679,10 +486,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 w={box.w}
                 h={box.h}
                 title={t("root")}
-                summary={t("rootSummary", {
-                  projects: totals.projects,
-                  tasks: totals.tasks,
-                })}
+                summary={t("rootSummary", { projects: totals.projects, tasks: totals.tasks })}
                 selected={selected}
               />
             ) : node.kind === "project" && node.project ? (
@@ -700,9 +504,12 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 toggleLabel={t("toggleProject", {
                   name: node.project.unassigned ? t("unassigned") : node.project.name,
                 })}
+                menuLabel={t("cardMenu", {
+                  name: node.project.unassigned ? t("unassigned") : node.project.name,
+                })}
                 onToggle={() => toggleProject(node.key)}
-                onToggleDone={() => setFilters((current) => ({ ...current, showDone: true }))}
-                onEdit={node.project.unassigned ? undefined : () => openEdit(node.key)}
+                onDoneChip={() => openPanel(node.key, "done")}
+                onMenu={(x, y) => openMenu({ key: node.key, kind: "project", x, y })}
               />
             ) : node.kind === "more" ? (
               <MoreNode
@@ -713,6 +520,21 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 w={box.w}
                 h={box.h}
                 count={node.more ?? 0}
+                hint={t("moreHint")}
+                openLabel={t("moreOpen")}
+                onOpen={() => {
+                  // The folded chats are the ones past the card cap; tasks are sorted with
+                  // finished ones last, so open the tab that actually holds them.
+                  const key = node.key.slice("more:".length);
+                  const project = visibleProjects.find((item) => item.key === key);
+                  const hidden = project?.tasks.slice(MAP_CHAT_LIMIT) ?? [];
+                  openPanel(
+                    key,
+                    hidden.length > 0 && hidden.every((task) => task.status === "done")
+                      ? "done"
+                      : "active",
+                  );
+                }}
               />
             ) : node.task ? (
               <TaskNode
@@ -727,11 +549,53 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 h={box.h}
                 active={activeTaskId === node.task.id}
                 selected={selected}
+                renaming={renamingKey === node.key}
+                menuLabel={t("cardMenu", { name: node.task.title })}
                 onOpen={openTask}
+                onMenu={(x, y) => openMenu({ key: node.key, kind: "task", x, y })}
+                onRename={(title) => void commitRename(node.key, title)}
+                onRenameCancel={cancelRename}
               />
             ) : null;
           })}
         </div>
+
+        {multiSelected && !preview ? (
+          <MapSelectionBar
+            camera={camera}
+            boxes={selectedBoxes}
+            countLabel={t("selectionCount", { count: selectedTasks.length })}
+            pinState={selectionPinState(selectedTasks.map((node) => node.task?.pinned ?? false))}
+            labels={{
+              pin: t("selectionPin"),
+              move: t("selectionMove"),
+              archive: t("selectionArchive"),
+              delete: t("selectionDelete"),
+              clear: t("selectionClear"),
+            }}
+            onAction={(action) =>
+              runSelectionAction(
+                action,
+                selectedTasks.map((node) => node.key),
+                () => setSelectedKeys(new Set()),
+              )
+            }
+          />
+        ) : null}
+
+        {panel ? (
+          <MapChatsPanel
+            key={`${panel.key}:${panel.tab}`}
+            title={panelTitle}
+            path={panelProject?.primaryPath}
+            rows={panelRows}
+            initialTab={panel.tab}
+            busyId={busyKey}
+            onOpen={(row) => onOpenTask(row.workspacePath, row.id, row.workspaceIdentity)}
+            onClose={closePanel}
+            onRestore={(row) => void restoreTask(row.id)}
+          />
+        ) : null}
 
         {!layout.nodes.length && !loading ? (
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
@@ -770,6 +634,36 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         </div>
         <div className="fungu-hint">{t("hint")}</div>
       </div>
+
+      {menu ? (
+        <MapNodeMenu
+          x={menu.x}
+          y={menu.y}
+          title={t("cardMenu", {
+            name:
+              displayNodeByKey.get(menu.key)?.task?.title ??
+              displayNodeByKey.get(menu.key)?.project?.name ??
+              "",
+          })}
+          items={menuItems}
+          onSelect={runMenuAction}
+          onClose={closeMenu}
+        />
+      ) : null}
+
+      <MapMoveDialog
+        open={Boolean(move)}
+        count={move?.keys.length ?? 1}
+        sourceHostId={move?.hostId ?? "local"}
+        currentKey={move?.currentKey ?? null}
+        projects={moveTargets}
+        busy={false}
+        onPick={(project) => {
+          if (move) void pickMoveTarget(move.keys, project);
+        }}
+        onClose={closeMove}
+      />
+
       {/* Upstream project dialogs live above the canvas so Radix owns the focus trap. */}
       {dialogs}
     </div>

@@ -1,5 +1,5 @@
-import { memo, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Pencil, Star } from "lucide-react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, MoreHorizontal, Pencil, Star } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -125,9 +125,10 @@ export const ProjectNode = memo(function ProjectNode({
   selected,
   showDone,
   toggleLabel,
+  menuLabel,
   onToggle,
-  onToggleDone,
-  onEdit,
+  onDoneChip,
+  onMenu,
 }: {
   nodeKey: string;
   project: MapProject;
@@ -139,10 +140,13 @@ export const ProjectNode = memo(function ProjectNode({
   selected: boolean;
   showDone: boolean;
   toggleLabel: string;
+  /** Accessible name of the ⋯ button ("Aksi untuk <nama>"). */
+  menuLabel: string;
   onToggle(): void;
-  onToggleDone(): void;
-  /** Opens the upstream project editor (T-181); hidden for the unassigned branch. */
-  onEdit?(): void;
+  /** The `✓ N` chip opens the panel on the Beres tab (T-184). */
+  onDoneChip(): void;
+  /** Opens the card menu at the button's screen position (T-184). */
+  onMenu(x: number, y: number): void;
 }) {
   const { intl } = useZCodeIntl();
   const counts = project.tasks.reduce<Partial<Record<MapTaskStatus, number>>>((acc, task) => {
@@ -204,7 +208,7 @@ export const ProjectNode = memo(function ProjectNode({
             )}
             onClick={(event) => {
               event.stopPropagation();
-              onToggleDone();
+              onDoneChip();
             }}
             className="fungu-done-chip"
           >
@@ -223,26 +227,27 @@ export const ProjectNode = memo(function ProjectNode({
             </span>
           ))}
         </span>
-        {/* Legacy groups kept their row action here (T-090). T-184 grows this into the
-            card menu; T-181 only needs the way into the project editor. */}
-        {onEdit ? (
-          <span className="fungu-card-actions">
-            <button
-              type="button"
-              data-no-drag="true"
-              data-testid="project-map-edit-project"
-              className="fungu-card-icon"
-              title={intl.formatMessage({ id: "map.editProject" })}
-              aria-label={intl.formatMessage({ id: "map.editProject" })}
-              onClick={(event) => {
-                event.stopPropagation();
-                onEdit();
-              }}
-            >
-              <Pencil className="size-3" />
-            </button>
-          </span>
-        ) : null}
+        {/* Legacy groups kept their row action here (T-090); T-184 turns it into the
+            card menu so "Ubah proyek" and the rest of the management actions share
+            one entry point instead of two icons. */}
+        <span className="fungu-card-actions">
+          <button
+            type="button"
+            data-no-drag="true"
+            data-testid="project-map-card-menu"
+            className="fungu-card-icon"
+            title={menuLabel}
+            aria-label={menuLabel}
+            aria-haspopup="menu"
+            onClick={(event) => {
+              event.stopPropagation();
+              const rect = event.currentTarget.getBoundingClientRect();
+              onMenu(rect.left, rect.bottom + 4);
+            }}
+          >
+            <MoreHorizontal className="size-3.5" />
+          </button>
+        </span>
       </div>
       <div className="fungu-card-bar">
         {bars.map((status) => (
@@ -318,7 +323,12 @@ export const TaskNode = memo(function TaskNode({
   h,
   active,
   selected,
+  renaming,
+  menuLabel,
   onOpen,
+  onMenu,
+  onRename,
+  onRenameCancel,
 }: {
   nodeKey: string;
   task: MapTask;
@@ -331,7 +341,13 @@ export const TaskNode = memo(function TaskNode({
   h: number;
   active: boolean;
   selected: boolean;
+  /** Inline rename in progress (T-184): the title becomes an input. */
+  renaming: boolean;
+  menuLabel: string;
   onOpen(task: MapTask): void;
+  onMenu(x: number, y: number): void;
+  onRename(title: string): void;
+  onRenameCancel(): void;
 }) {
   const { intl } = useZCodeIntl();
   const color = STATUS_COLOR[task.status];
@@ -341,19 +357,21 @@ export const TaskNode = memo(function TaskNode({
   const pill = MAP_PILLED_STATUSES.includes(task.status);
   const time = task.lastActivityAt > 0 ? formatTaskRelativeTime(task.lastActivityAt, intl) : "";
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       data-map-node="true"
       data-map-key={nodeKey}
       data-kind="task"
       data-selected={selected ? "true" : undefined}
       data-testid="project-map-task"
       aria-current={active ? "true" : undefined}
-      title={task.title}
+      title={renaming ? undefined : task.title}
       className={cn(
         "fungu-card fungu-card-task select-none",
         attention && "fungu-attention",
         active && "fungu-open",
+        renaming && "fungu-editing",
       )}
       style={
         {
@@ -372,7 +390,11 @@ export const TaskNode = memo(function TaskNode({
     >
       <span className="fungu-card-title">
         <span className="fungu-status-dot" style={{ backgroundColor: color }} aria-hidden="true" />
-        <span className="fungu-card-name">{task.title}</span>
+        {renaming ? (
+          <RenameField initial={task.title} onCommit={onRename} onCancel={onRenameCancel} />
+        ) : (
+          <span className="fungu-card-name">{task.title}</span>
+        )}
         {task.goalTokens !== undefined ? (
           <span className="fungu-mini shrink-0 tabular-nums">
             {intl.formatMessage(
@@ -394,6 +416,26 @@ export const TaskNode = memo(function TaskNode({
         ) : active ? (
           <span className="fungu-open-tag">{intl.formatMessage({ id: "map.openTag" })}</span>
         ) : null}
+        {renaming ? null : (
+          <span className="fungu-card-actions">
+            <button
+              type="button"
+              data-no-drag="true"
+              data-testid="project-map-card-menu"
+              className="fungu-card-icon"
+              title={menuLabel}
+              aria-label={menuLabel}
+              aria-haspopup="menu"
+              onClick={(event) => {
+                event.stopPropagation();
+                const rect = event.currentTarget.getBoundingClientRect();
+                onMenu(rect.left, rect.bottom + 4);
+              }}
+            >
+              <MoreHorizontal className="size-3.5" />
+            </button>
+          </span>
+        )}
       </span>
       {draftAt !== null ? (
         <span className="fungu-draft">
@@ -420,9 +462,63 @@ export const TaskNode = memo(function TaskNode({
         </span>
       )}
       <ResizeHandles />
-    </button>
+    </div>
   );
 });
+
+/**
+ * Inline title editor (T-184): Enter saves, Esc cancels, blur saves — the legacy
+ * `kan-edit` behaviour. Pointer events stay inside the input so the canvas does not
+ * start a drag or a selection while the user is typing.
+ */
+function RenameField({
+  initial,
+  onCommit,
+  onCancel,
+}: {
+  initial: string;
+  onCommit(title: string): void;
+  onCancel(): void;
+}) {
+  const [text, setText] = useState(initial);
+  const done = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
+  const finish = (commit: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (commit) onCommit(text);
+    else onCancel();
+  };
+  return (
+    <input
+      ref={inputRef}
+      className="fungu-rename"
+      data-testid="project-map-rename"
+      data-no-drag="true"
+      autoComplete="off"
+      value={text}
+      onChange={(event) => setText(event.target.value)}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onBlur={() => finish(true)}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Enter") {
+          event.preventDefault();
+          finish(true);
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          finish(false);
+        }
+      }}
+    />
+  );
+}
 
 /** Chat-column card that collects everything past `MAP_CHAT_LIMIT` (legacy `+N lainnya`). */
 export const MoreNode = memo(function MoreNode({
@@ -432,6 +528,9 @@ export const MoreNode = memo(function MoreNode({
   w,
   h,
   count,
+  hint,
+  openLabel,
+  onOpen,
 }: {
   nodeKey: string;
   x: number;
@@ -439,24 +538,39 @@ export const MoreNode = memo(function MoreNode({
   w: number;
   h: number;
   count: number;
+  hint: string;
+  openLabel: string;
+  /** Opens the project's chat list, where the folded chats live (T-184). */
+  onOpen(): void;
 }) {
   const { intl } = useZCodeIntl();
   return (
-    <div
+    <button
+      type="button"
       data-map-node="true"
       data-map-key={nodeKey}
       data-kind="more"
       data-testid="project-map-more"
-      role="note"
-      title={intl.formatMessage({ id: "map.moreHint" })}
+      aria-label={openLabel}
+      title={`${intl.formatMessage({ id: "map.moreChats" }, { count })} · ${hint}`}
       className="fungu-card fungu-card-more select-none"
       style={{ left: x, top: y, width: w, height: h }}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen();
+      }}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
     >
       <span className="shrink-0">＋</span>
       <span className="min-w-0 truncate">
         {intl.formatMessage({ id: "map.moreChats" }, { count })}
       </span>
-    </div>
+    </button>
   );
 });
 

@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import {
+  MAP_NAME_MAX,
+  MAP_SELECTION_ACTIONS,
+  liveSelection,
+  mapMenuEntries,
+  selectionPinState,
+  taskForAgentText,
+  taskIdText,
+  validMapName,
+  type MapMenuEntry,
+} from "./node-actions.js";
+
+const ids = (entries: readonly MapMenuEntry[]) => entries.map((entry) => entry.id);
+
+describe("validMapName", () => {
+  it("trims and accepts a normal title", () => {
+    expect(validMapName("  Rapikan peta  ")).toBe("Rapikan peta");
+  });
+
+  it("refuses an empty title", () => {
+    expect(validMapName("   ")).toBeNull();
+  });
+
+  it("refuses a title past the legacy limit", () => {
+    expect(validMapName("a".repeat(MAP_NAME_MAX + 1))).toBeNull();
+    expect(validMapName("a".repeat(MAP_NAME_MAX))).toHaveLength(MAP_NAME_MAX);
+  });
+});
+
+describe("mapMenuEntries", () => {
+  it("gives a chat the full management set", () => {
+    expect(ids(mapMenuEntries("task", { canReset: true }))).toEqual([
+      "rename",
+      "pin",
+      "move",
+      "reset-position",
+      "copy-id",
+      "copy-for-agent",
+      "archive",
+      "delete",
+    ]);
+  });
+
+  it("keeps subgroup creation visible but disabled until T-174", () => {
+    const entries = mapMenuEntries("project", { canCreateChat: true, canReset: true });
+    const addGroup = entries.find((entry) => entry.id === "add-group");
+    expect(addGroup?.disabled).toBe("later");
+    expect(ids(entries)).toEqual([
+      "add-chat",
+      "add-group",
+      "edit-project",
+      "pin",
+      "reset-position",
+      "all-chats",
+    ]);
+  });
+
+  it("disables new chats when the shell gave no handler", () => {
+    const entries = mapMenuEntries("project", {});
+    expect(entries.find((entry) => entry.id === "add-chat")?.disabled).toBe("unavailable");
+  });
+
+  it("disables reset when the card carries no manual offset", () => {
+    const entries = mapMenuEntries("task", { canReset: false });
+    expect(entries.find((entry) => entry.id === "reset-position")?.disabled).toBe("unavailable");
+    const withoutOffset = mapMenuEntries("task", { canReset: true });
+    expect(withoutOffset.find((entry) => entry.id === "reset-position")?.disabled).toBeUndefined();
+  });
+
+  it("offers only chats for the branch without a project", () => {
+    expect(ids(mapMenuEntries("project", { unassigned: true, canCreateChat: true }))).toEqual([
+      "add-chat",
+      "all-chats",
+    ]);
+  });
+
+  it("groups the destructive chat actions below a rule", () => {
+    const entries = mapMenuEntries("task", { canReset: true });
+    expect(entries.find((entry) => entry.id === "archive")?.separatorBefore).toBe(true);
+    expect(ids(entries).slice(-2)).toEqual(["archive", "delete"]);
+  });
+});
+
+describe("selectionPinState", () => {
+  it("pins when at least one card is not pinned", () => {
+    expect(selectionPinState([true, false])).toBe("pin");
+    expect(selectionPinState([])).toBe("pin");
+  });
+
+  it("unpins when every card is already pinned", () => {
+    expect(selectionPinState([true, true])).toBe("unpin");
+  });
+});
+
+describe("liveSelection", () => {
+  it("drops keys whose node disappeared from the refreshed tree", () => {
+    const known = new Map<string, { task?: unknown }>([
+      ["task:a", { task: {} }],
+      ["p", {}],
+    ]);
+    expect(liveSelection(new Set(["task:a", "p", "task:gone"]), known)).toEqual(["task:a"]);
+  });
+});
+
+describe("clipboard texts", () => {
+  const task = { id: "task-1", title: "  Rapikan   peta ", workspacePath: "C:/kerja" };
+
+  it("copies the bare id upstream APIs take", () => {
+    expect(taskIdText(task)).toBe("task-1");
+  });
+
+  it("gives an agent the id and the folder", () => {
+    expect(taskForAgentText(task)).toBe(
+      "Chat Fungu “Rapikan peta” · task task-1 · folder C:/kerja",
+    );
+  });
+
+  it("falls back to a placeholder title", () => {
+    expect(taskForAgentText({ ...task, title: "   " })).toContain("“tanpa nama”");
+  });
+});
+
+describe("MAP_SELECTION_ACTIONS", () => {
+  it("covers pin, move, archive, delete and clearing", () => {
+    expect([...MAP_SELECTION_ACTIONS]).toEqual(["pin", "move", "archive", "delete", "clear"]);
+  });
+});

@@ -381,6 +381,19 @@ pembukanya dari peta — panel kiri yang dulu memilikinya sudah dihapus di T-179
 **Selesai kalau:** semua aksi punya jalur nyata ke API upstream (tidak ada tombol mati); arsip
 bisa diurungkan; hapus punya konfirmasi; dicoba di jendela nyata.
 
+**Hasil (T-184, `S-2026-11-13-zcode-peta-kelola-node`):**
+- **Menu kartu** (`MapNodeMenu`): dibuka dari tombol **⋯** di kartu (menggantikan pensil T-181 di kartu proyek, jadi tidak ada dua ikon) atau **klik kanan** pada kartu; klik kanan sekaligus memilih kartu itu. Posisi di ruang layar (tidak ikut zoom), dijepit ke jendela, ↑/↓ + Esc.
+- **Chat:** ganti nama (F2), bintang, pindahkan, kembalikan posisi, salin ID task, salin untuk agent, arsipkan (Del), hapus selamanya.
+- **Proyek:** tambah chat (lewat `onCreateTask` shell, `handleCreateProjectDraft` akhirnya terpakai), tambah subgrup **nonaktif** dengan catatan "belum bisa" sampai T-174, ubah proyek (dialog upstream), bintang proyek (`saveProject.pinned`), kembalikan posisi, semua chat.
+- **Rename inline** hanya untuk chat (`renameTask`): Enter simpan, Esc batal, blur simpan, nama kosong/>200 ditolak dengan toast. Proyek tetap lewat `ProjectEditor` karena tidak ada API rename proyek.
+- **Pindah** (`IProjectService.moveTask`): dialog memilih proyek tujuan; proyek asal dan host lain nonaktif; bila foldernya belum terdaftar di tujuan, muncul konfirmasi "Tambahkan folder" (`addMissingRoot`) — sama seperti baris proyek upstream.
+- **Arsip + Urungkan:** toast 6 dtk dengan tombol Urungkan (memakai `variant: info`; varian `default` upstream tidak menggambar tombol aksi). Multi-select: Del atau tombol arsip di bilah aksi mengarsipkan semuanya sekaligus dan Urungkan mengembalikan semuanya.
+- **Hapus:** `useConfirmDialog` upstream, `confirmVariant: "destructive"`, judul menyebut jumlah chat dan mengingatkan bahwa arsip lebih aman.
+- **Multi-select** (Ctrl/⌘+klik): kotak putus-putus + bilah aksi di ruang layar — bintang (satu tombol, pin/unpin berdasarkan "semua sudah berbintang"), pindah, arsip, hapus, lepas.
+- **Panel "Semua chat di proyek"** (`MapChatsPanel`): dibuka dari menu, dari `+N` (tab yang memuat chat terlipat), dan dari chip `✓ N` (tab Beres). Tab Aktif/Beres/Arsip dengan hitungan, saring nama (250 ms), 30 baris per halaman + "Muat N lagi · sisa M", tombol **Pulihkan** pada baris arsip. Paging **lokal**: pohon upstream sudah memuat arsip, jadi tidak ada query/IPC baru.
+- **Modul:** `node-actions.ts` (menu, validasi nama, teks salin), `chat-list.ts` (tab/saring/paging), `useMapNodeActions.tsx` (semua efek samping), `useMapPointer.ts` (gestur kanvas dipindah keluar supaya `WorkspaceMap.tsx` tetap < 800 baris). `MAP_CHAT_PAGE` = 30.
+- **Batas:** "tambah subgrup" menunggu T-174; tidak ada penanda "dibuka" untuk chat arsip yang dibuka dari panel (memakai jalur `onOpenTask` biasa); bintang/arsip/hapus mengikuti aturan upstream (arsip tetap terlihat di upstream, hanya peta yang menyembunyikannya).
+
 ---
 
 ### T-185 · Cari dan saringan peta

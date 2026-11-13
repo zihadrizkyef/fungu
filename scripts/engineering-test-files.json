@@ -168,5 +168,7 @@
   "packages/ui/src/project-sidebar/workspace-map/cards.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/preview.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/drafts.test.ts",
-  "packages/ui/src/project-sidebar/workspace-map/project-dialogs.test.ts"
+  "packages/ui/src/project-sidebar/workspace-map/project-dialogs.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/node-actions.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/chat-list.test.ts"
 ]

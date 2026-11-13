@@ -68,6 +68,23 @@ export interface MapTask {
   goalTokens?: number;
 }
 
+/**
+ * One row of the "Semua chat di proyek" panel (T-184).
+ *
+ * The canvas hides archived chats, so the panel reads them straight from
+ * `tree.tasks` through `chatRowsForProject()` instead of `MapProject.tasks`.
+ */
+export interface MapChatRow {
+  id: string;
+  title: string;
+  status: MapTaskStatus;
+  archived: boolean;
+  /** Upstream `updatedAt`; the panel sorts newest first. */
+  updatedAt: number;
+  workspacePath: string;
+  workspaceIdentity?: string;
+}
+
 export interface MapProject {
   /** Upstream project key (`projectKey()`), or `MAP_UNASSIGNED_KEY`. */
   key: string;
@@ -279,6 +296,34 @@ export function mapProjectsFromTree(
 
 function latestActivity(project: MapProject): number {
   return project.tasks.reduce((max, task) => Math.max(max, task.lastActivityAt), 0);
+}
+
+/** Key of a task's project, or the placeholder branch, matching `mapProjectsFromTree`. */
+export function taskProjectKey(task: ProjectTask): string {
+  return task.projectId
+    ? projectKey({ id: task.projectId, hostId: task.hostId })
+    : MAP_UNASSIGNED_KEY;
+}
+
+/**
+ * Every chat row of one project, archived ones included (T-184 panel).
+ *
+ * `mapProjectsFromTree` drops archived chats so they never reach the canvas; the
+ * "Semua chat" panel needs them, so it reads the tree directly with the same key
+ * rule instead of keeping a second copy of the facts.
+ */
+export function chatRowsForProject(tree: ProjectTree, key: string): MapChatRow[] {
+  return tree.tasks
+    .filter((task) => taskProjectKey(task) === key)
+    .map((task) => ({
+      id: task.taskId,
+      title: task.title.trim() || "New chat",
+      status: taskStatusOf(task),
+      archived: Boolean(task.archived),
+      updatedAt: task.updatedAt ?? 0,
+      workspacePath: task.workspacePath,
+      ...(task.workspaceIdentity ? { workspaceIdentity: task.workspaceIdentity } : {}),
+    }));
 }
 
 /** Counts per status, used for the project badges and the status bar. */

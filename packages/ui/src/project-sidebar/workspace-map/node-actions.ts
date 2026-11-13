@@ -1,0 +1,152 @@
+import type { MapTask } from "./model.js";
+
+/**
+ * Pure rules for managing map nodes (T-184): what the card menu offers, what the
+ * multi-select bar can do, and the two clipboard texts.
+ *
+ * Ported from the legacy canvas (`app/src/renderer/kanvas/kelola-node.ts`,
+ * `MenuNode.tsx` and `chat/id-chat.ts`) but re-pointed at upstream APIs: the map
+ * never owns task facts, so every entry here must have a real handler in
+ * `useMapNodeActions`. Entries whose upstream path does not exist yet stay in the
+ * menu **disabled with a reason** instead of becoming dead buttons.
+ */
+
+/** Legacy `NAMA_MAKS`: a guard, not a product rule. */
+export const MAP_NAME_MAX = 200;
+
+/** Trimmed name ready to save, or null when empty or too long (legacy `namaValid`). */
+export function validMapName(text: string): string | null {
+  const clean = text.trim();
+  return clean.length > 0 && clean.length <= MAP_NAME_MAX ? clean : null;
+}
+
+export type MapMenuKind = "project" | "task";
+
+export type MapMenuAction =
+  | "add-chat"
+  | "add-group"
+  | "edit-project"
+  | "rename"
+  | "pin"
+  | "move"
+  | "reset-position"
+  | "copy-id"
+  | "copy-for-agent"
+  | "archive"
+  | "delete"
+  | "all-chats";
+
+export interface MapMenuEntry {
+  id: MapMenuAction;
+  /** Draw a rule above this entry, like the legacy menu groups. */
+  separatorBefore?: boolean;
+  /**
+   * Why the entry cannot run yet. `later` = a task owns it (a subgroup needs
+   * T-174), `unavailable` = this shell did not hand the map the handler.
+   */
+  disabled?: "later" | "unavailable";
+}
+
+export interface MapMenuOptions {
+  /** The placeholder branch that collects chats without a project. */
+  unassigned?: boolean;
+  /** True when the shell gave the map a create-chat handler (T-181 plumbing). */
+  canCreateChat?: boolean;
+  /** Current pinned state of the node, so one "pin" entry can toggle. */
+  pinned?: boolean;
+  /** True when the card carries a manual offset; resetting otherwise does nothing. */
+  canReset?: boolean;
+}
+
+/**
+ * Menu of one card.
+ *
+ * A project is a folder, not a chat: it can hold new chats, be renamed/pinned
+ * through the upstream editor, and open its chat list, but archiving and deleting
+ * belong to `ProjectEditor` (the only upstream path that confirms a delete). A chat
+ * gets the full legacy set.
+ */
+export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}): MapMenuEntry[] {
+  const createChat: MapMenuEntry = {
+    id: "add-chat",
+    ...(options.canCreateChat ? {} : { disabled: "unavailable" as const }),
+  };
+  const reset: MapMenuEntry = {
+    id: "reset-position",
+    ...(options.canReset ? {} : { disabled: "unavailable" as const }),
+  };
+
+  if (kind === "task") {
+    return [
+      { id: "rename" },
+      { id: "pin" },
+      { id: "move" },
+      reset,
+      { id: "copy-id", separatorBefore: true },
+      { id: "copy-for-agent" },
+      { id: "archive", separatorBefore: true },
+      { id: "delete" },
+    ];
+  }
+
+  if (options.unassigned) {
+    return [createChat, { id: "all-chats", separatorBefore: true }];
+  }
+
+  return [
+    createChat,
+    // Subgroups arrive with T-174; until then the entry says so instead of hiding.
+    { id: "add-group", disabled: "later" },
+    { id: "edit-project", separatorBefore: true },
+    { id: "pin" },
+    reset,
+    { id: "all-chats", separatorBefore: true },
+  ];
+}
+
+export type MapSelectionAction = "pin" | "move" | "archive" | "delete" | "clear";
+
+/** Multi-select bar of the legacy canvas (T-090), minus the legacy-only entries. */
+export const MAP_SELECTION_ACTIONS: readonly MapSelectionAction[] = [
+  "pin",
+  "move",
+  "archive",
+  "delete",
+  "clear",
+];
+
+/**
+ * One "pin" button for many cards: pin all unless every one is already pinned, so
+ * a second press undoes the first (legacy `semuaBerbintang` behaviour).
+ */
+export function selectionPinState(pinnedStates: readonly boolean[]): "pin" | "unpin" {
+  return pinnedStates.length > 0 && pinnedStates.every(Boolean) ? "unpin" : "pin";
+}
+
+/** Tasks that exist in the current tree; stale keys from a refreshed tree are dropped. */
+export function liveSelection(
+  keys: ReadonlySet<string>,
+  known: ReadonlyMap<string, { task?: unknown }>,
+): string[] {
+  const ids: string[] = [];
+  for (const key of keys) {
+    const node = known.get(key);
+    if (node?.task) ids.push(key);
+  }
+  return ids;
+}
+
+/** Plain task id — what upstream APIs take, and what legacy copied as `#42`. */
+export function taskIdText(task: Pick<MapTask, "id">): string {
+  return task.id;
+}
+
+/**
+ * Sentence an agent in another session can use to find this chat. The legacy text
+ * pointed at `scripts/bedah-chat.js`, which only reads the legacy database, so the
+ * fork version carries the task id and the folder instead.
+ */
+export function taskForAgentText(task: Pick<MapTask, "id" | "title" | "workspacePath">): string {
+  const title = task.title.replace(/\s+/g, " ").trim() || "tanpa nama";
+  return `Chat Fungu “${title}” · task ${task.id} · folder ${task.workspacePath}`;
+}
