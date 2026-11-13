@@ -41,6 +41,7 @@ import {
 } from "./WorkspaceNodes.js";
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
 import { useTaskDrafts } from "./useTaskDrafts.js";
+import { useTaskTokens } from "./useTaskTokens.js";
 import { useMapProjectDialogs } from "./useMapProjectDialogs.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
 import { defaultCardSize, useMapPointer } from "./useMapPointer.js";
@@ -76,8 +77,9 @@ import "./map-theme.css";
  * and the "Semua chat" panel lists what the canvas folds away or hides.
  *
  * Navigating (T-185): the bar carries the breadcrumb, search, the "needs me" count,
- * the plan quota, "Tampilan" and settings; double-clicking a project card (or its
- * menu) "enters" it, which turns that branch into the root of its own camera view;
+ * the plan quota, "Tampilan" and settings; double-clicking a project card folds or
+ * unfolds it, and "enter" (card menu or breadcrumb) turns that branch into the root of
+ * its own camera view;
  * Ctrl+K opens the map palette (projects, chats, conversation content).
  */
 
@@ -219,6 +221,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       }),
     [visibleProjects, expanded, cardSizes, viewProject],
   );
+  const drawnTasks = useMemo(
+    () => layout.nodes.flatMap((node) => (node.task ? [node.task] : [])),
+    [layout],
+  );
+  const taskTokens = useTaskTokens(drawnTasks);
   const baseNodeByKey = useMemo(
     () => new Map(layout.nodes.map((node) => [node.key, node])),
     [layout],
@@ -633,6 +640,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 task={node.task}
                 project={node.project ?? null}
                 draftAt={drafts.get(node.task.id) ?? null}
+                tokens={taskTokens.get(node.task.id) ?? node.task.goalTokens}
                 x={box.x}
                 y={box.y}
                 w={box.w}

@@ -8526,8 +8526,6 @@ const enUS: Record<string, string> = {
   "map.toggleProject": "Buka atau tutup {name}",
   "map.newProject": "Proyek baru",
   "map.editProject": "Ubah proyek",
-  "map.hint":
-    "Klik chat untuk buka · klik 2× proyek untuk lipat/buka · seret untuk geser · Ctrl+gulir untuk zoom",
   "map.empty": "Belum ada proyek. Buka folder dulu, ya.",
   "map.empty.attention": "Sekarang nggak ada yang butuh kamu.",
   "map.chats": "{count} chat",
@@ -8537,7 +8535,7 @@ const enUS: Record<string, string> = {
   "map.doneChipHint": "Chat beres disembunyikan. Klik untuk menampilkan.",
   "map.previewCaption": "{count} chat di dalam",
   "map.moreChats": "{count} chat lainnya",
-  "map.moreHint": "Chat yang tidak muat di peta. Buka chat dari panel daftar nanti.",
+  "map.moreHint": "Chat yang tidak muat di peta. Klik untuk melihat semuanya di panel daftar chat.",
   "map.tokens": "{tokens} token",
   "map.draftAt": "Draf tersimpan · {time}",
   "map.pinned": "Disematkan",

@@ -356,6 +356,7 @@ export const TaskNode = memo(function TaskNode({
   task,
   project,
   draftAt,
+  tokens,
   x,
   y,
   w,
@@ -374,6 +375,8 @@ export const TaskNode = memo(function TaskNode({
   project: MapProject | null;
   /** When the unsent composer draft was last touched (T-183); null when there is none. */
   draftAt: number | null;
+  /** Total tokens of the chat when known (usage db, else the goal's own count). */
+  tokens: number | undefined;
   x: number;
   y: number;
   w: number;
@@ -434,11 +437,11 @@ export const TaskNode = memo(function TaskNode({
         ) : (
           <span className="fungu-card-name">{task.title}</span>
         )}
-        {task.goalTokens !== undefined ? (
+        {tokens !== undefined ? (
           <span className="fungu-mini shrink-0 tabular-nums">
             {intl.formatMessage(
               { id: "map.tokens" },
-              { tokens: formatTokenCount(task.goalTokens) },
+              { tokens: formatTokenCount(tokens) },
             )}
           </span>
         ) : null}

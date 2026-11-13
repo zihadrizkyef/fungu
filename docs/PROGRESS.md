@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-claude-peta-draf
+
+**Task:** T-190 (done).
+**Yang dikerjakan:**
+- Lima draf tak terlacak dari `f3ef867a` dinilai satu per satu. Empat **dihapus** atas keputusan user karena duplikat kode yang sudah dipakai: `display-rules.ts`+tes (= `applyFilters` + `MAP_CHAT_LIMIT`/`layoutMap` di `model.ts`), `useMapDrafts.ts` (= `useTaskDrafts.ts`; butuh API composer yang tidak ada), `map-cards.css` (= `fungu-card*` di `map-theme.css`).
+- `useTaskTokens.ts` **dipasang**: `model.ts` (`MapTask.updatedAt`), `WorkspaceMap.tsx` (hook atas chat yang tergambar), `WorkspaceNodes.tsx` (prop `tokens`, cadangan `goalTokens`); fixture tes diperbarui.
+- i18n en-US/zh-CN: `map.hint` dibuang, `map.moreHint` diperbaiki; komentar `WorkspaceMap.tsx` soal klik 2× diperbaiki.
+**Keputusan baru:** – (hapus 4 draf = keputusan user, 2026-11-13).
+**Verifikasi:** `tsc -b packages/ui --force` hijau; tes workspace-map 215 lulus; oxlint 0. `oxfmt --check` melaporkan berkas lama (CRLF) yang tidak saya sentuh. `WorkspaceMap.tsx` 785 baris.
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** `WorkspaceMap.tsx` tinggal 15 baris dari batas 800; T-191 harus memindahkan efek keyboard dulu. Tes `useTaskTokens` belum ada.
+
+---
+
 ## 2026-11-13 · S-2026-11-13-claude-peta-rupa-legacy
 
 **Task:** T-189 (done).

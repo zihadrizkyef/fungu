@@ -11,6 +11,7 @@ function task(id: string, status: MapTask["status"] = "idle"): MapTask {
     hostId: "local",
     workspacePath: "/w",
     lastActivityAt: 0,
+    updatedAt: 0,
     pinned: false,
     unread: false,
   };

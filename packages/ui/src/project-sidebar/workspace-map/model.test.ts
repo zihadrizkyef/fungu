@@ -83,6 +83,7 @@ function mapTask(overrides: Partial<MapTask> = {}): MapTask {
     hostId: "local",
     workspacePath: "/w",
     lastActivityAt: 0,
+    updatedAt: 0,
     pinned: false,
     unread: false,
     ...overrides,

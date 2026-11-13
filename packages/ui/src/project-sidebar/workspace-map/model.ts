@@ -57,6 +57,8 @@ export interface MapTask {
   workspacePath: string;
   workspaceIdentity?: string;
   lastActivityAt: number;
+  /** Upstream `updatedAt`; the token cache key (`useTaskTokens`). */
+  updatedAt: number;
   pinned: boolean;
   /** Unread marker from upstream (`unreadAt`), used as a quiet dot on the card. */
   unread: boolean;
@@ -218,6 +220,7 @@ function toMapTask(task: ProjectTask): MapTask {
     workspacePath: task.workspacePath,
     workspaceIdentity: task.workspaceIdentity,
     lastActivityAt: taskActivityAt(task),
+    updatedAt: task.updatedAt ?? 0,
     pinned: task.pinned,
     unread: typeof task.unreadAt === "number",
     ...(task.lastError?.message?.trim() ? { lastError: task.lastError.message.trim() } : {}),

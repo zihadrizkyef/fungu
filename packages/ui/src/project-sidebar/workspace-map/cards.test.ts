@@ -11,6 +11,7 @@ function task(overrides: Partial<MapTask> = {}): MapTask {
     hostId: "local",
     workspacePath: "C:/kerja/proyek",
     lastActivityAt: 0,
+    updatedAt: 0,
     pinned: false,
     unread: false,
     ...overrides,
