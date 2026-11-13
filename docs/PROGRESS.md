@@ -15,6 +15,66 @@ Format tiap entri:
 
 ---
 
+## 2026-11-14 · S-2026-11-13-claude-peta-193-186 (uji jendela nyata)
+
+**Task:** T-193, T-194, T-195, T-186 — semuanya `done`; entry ini mencatat **uji jendela
+nyata** (yang ditinggalkan masing-masing task) plus **satu bug yang ditemukan lalu diperbaiki**.
+**Yang dikerjakan:**
+- **Uji jendela nyata** (`pnpm dev:desktop`, profil asli, CDP 9229, jendela dimaksimalkan
+  1920×1152, tema gelap; terang tidak diuji karena jendela memakai preferensi sistem yang
+  sama dengan sesi T-192):
+  - **T-193** — kartu proyek terlipat: chevron, folder chip, pratinjau pohon mini SVG,
+    `15 chat di dalam`, ikon hover `+`/`⤢`; kartu chat detail penuh: nama, pill `Beres`,
+    ringkasan, `474rb token`, waktu, tombol hover `Arsipkan`/`Hapus…`, anak-anak kartu
+    `opacity 0.6` untuk chat beres; chip folder punya `role=tooltip` berisi jalur penuh
+    (`D:\Dev\Claude\Projects\Fungu`); `+32 chat lainnya` untuk batas 8 chat/proyek.
+    **Tidak bisa diuji** karena tidak ada datanya di profil: pill status selain `Beres`,
+    chat tanpa judul (redup-miring), baris draf, dan `· M punya draf`.
+  - **T-194** — klik 2× judul chat → input `.fungu-rename` + petunjuk `Enter simpan · Esc
+    batal`, pegangan resize kartu itu hilang saat rename, Esc membatalkan; klik 2× latar →
+    dialog `Create project` (teks upstream, di-Batal); klik tunggal judul chat hanya memilih,
+    klik di badan kartu membuka chat; Ctrl+klik latar mempertahankan pilihan; bilah multi-select
+    berisi `Lipat proyek terpilih` / `Bintangi` / `Pindahkan` / `Arsipkan` / `Hapus permanen` /
+    `Lepas pilihan (Esc)` dan `Lipat` benar-benar melipat semua proyek terpilih; popover
+    Tampilan berisi badge angka filter aktif, `Fokus hari ini` + `Beres ditampilkan` (switch +
+    subjudul) dan bagian `Posisi`; chip `Butuh kamu` `disabled` dengan `title` "Tidak ada chat
+    yang butuh kamu"; placeholder cari "Cari grup, chat, isi percakapan...".
+  - **T-195** — panel "Semua chat" menggeser kanvas: `aside` 1 → 348 (saat animasi) → **440 px**,
+    kanvas 1911 → 1472, `transition: width 0.4s cubic-bezier(0.65,0,0.35,1)`; isi panel
+    (tab Aktif/Beres/Arsip, saringan, keterangan "Chat beres tidak digambar di peta kecuali
+    kamu minta") benar. Saat ditutup: 440 → 93 → 1 px dan isi panel dikosongkan.
+    Popover kuota **tidak bisa diuji** (provider profil tidak punya paket coding). Keadaan
+    kosong & dialog hapus 3 tombol **tidak dijalankan** (butuh data kosong / menghapus).
+  - **T-186** — `data-map-world` melaporkan `mapDrawn`/`mapTotal`/`mapDetail`: semua proyek
+    dilipat = 11 kartu; satu proyek terbuka = 20; **semua proyek terbuka = 78 kartu**;
+    zoom-in (skala 0,9) hanya 7 dari 78 digambar, pan menjauh = 0 (culling bekerja);
+    `mapDetail` ikut `minimal`→`full` pada ambang 0,6/0,35. **fps** (rAF 10 dtk, input
+    sintetis CDP): pan 20 kartu **60,0**; zoom 29 kartu **60,1**; pan 78 kartu **59,7**;
+    zoom 78 kartu **60,1**; pan 7 kartu detail penuh **59,8**. Tidak ada kartu hilang setelah
+    pan/zoom kembali dan tidak berkedip.
+- **Bug ditemukan: Ctrl+K membuka palet tapi tidak menutupnya.** `useMapKeyboard` dulu
+  mendengarkan `keydown` di fase bubble `window`; saat palet terbuka, dialog palet
+  memanggil `preventDefault()` sehingga cabang `!event.defaultPrevented` melewati tombol
+  kedua. Diperbaiki: cabang Ctrl/⌘+K pindah ke listener **fase capture** sendiri (aturan
+  murni `isPaletteToggle` di `map-interactions.ts`, +2 tes). Diverifikasi di jendela nyata:
+  Ctrl+K 0 → 1 → 0 dialog, mengetik `fungu` di palet tetap menyaring, Esc tetap menutup.
+- **Temuan kecil (belum diubah, sengaja):** klik tunggal di **judul** chat tidak membuka chat
+  (hanya memilih) supaya klik 2× rename sempat; ini berbeda dari legacy yang panel chat-nya
+  di samping kanvas. Alternatif bila user tidak suka: tunda buka 250 ms.
+- State profil dikembalikan seperti semula: hanya proyek `Fungu` terbuka, `Beres ditampilkan`
+  mati, kamera di-fit, aplikasi dev ditutup lewat `window.close()`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** resep uji cepat yang dipakai: `ZCODE_REACT_SCAN=0 pnpm
+dev:desktop`, CDP `9229` (`/json`), `Input.dispatchMouseEvent` untuk klik/drag/wheel
+(Ctrl+wheel = zoom di titik), jendela harus **terlihat** (`document.visibilityState ===
+"visible"`) sebelum input sintetis diproses — kalau `hidden`, pulihkan dengan
+`ShowWindow(hwnd, 9/3)`; skrip bantu sekali pakai ada di `%TEMP%\fungu-cdp`
+(`cdp.mjs`, `drive.mjs`, `perf.mjs`). `mapDrawn < mapTotal` di `[data-map-world]` adalah
+cara tercepat memastikan culling hidup.
+
+---
+
 ## 2026-11-14 · S-2026-11-13-claude-peta-193-186
 
 **Task:** T-186 (done; fps jendela nyata belum diukur — lihat di bawah).

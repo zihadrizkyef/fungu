@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Camera } from "./gesture.js";
 import {
   doubleClickIntent,
+  isPaletteToggle,
   offsetToPoint,
   toggledPaletteOpen,
   worldPointAt,
@@ -39,6 +40,23 @@ describe("toggledPaletteOpen", () => {
   it("opens a closed palette and closes an open one", () => {
     expect(toggledPaletteOpen(false)).toBe(true);
     expect(toggledPaletteOpen(true)).toBe(false);
+  });
+});
+
+describe("isPaletteToggle", () => {
+  const base = { key: "k", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
+
+  it("accepts Ctrl+K and Cmd+K", () => {
+    expect(isPaletteToggle({ ...base, ctrlKey: true })).toBe(true);
+    expect(isPaletteToggle({ ...base, metaKey: true })).toBe(true);
+    expect(isPaletteToggle({ ...base, key: "K", ctrlKey: true })).toBe(true);
+  });
+
+  it("ignores plain k, other modifiers and other keys", () => {
+    expect(isPaletteToggle(base)).toBe(false);
+    expect(isPaletteToggle({ ...base, ctrlKey: true, shiftKey: true })).toBe(false);
+    expect(isPaletteToggle({ ...base, ctrlKey: true, altKey: true })).toBe(false);
+    expect(isPaletteToggle({ ...base, key: "j", ctrlKey: true })).toBe(false);
   });
 });
 

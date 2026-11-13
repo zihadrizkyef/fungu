@@ -43,6 +43,22 @@ export function toggledPaletteOpen(open: boolean): boolean {
   return !open;
 }
 
+/** The key that toggles the palette: Ctrl/⌘+K without Alt or Shift. */
+export function isPaletteToggle(event: {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+}): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    event.key.toLowerCase() === "k"
+  );
+}
+
 /** What a double click landed on, after the canvas resolves the event target. */
 export type MapDoubleClickTarget = "background" | "project" | "task" | "taskTitle" | "other";
 

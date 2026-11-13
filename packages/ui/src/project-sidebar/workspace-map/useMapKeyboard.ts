@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { isPaletteToggle } from "./map-interactions.js";
 import type { MapNode } from "./model.js";
 
 /**
@@ -35,23 +36,26 @@ export function useMapKeyboard({
   startRename(key: string): void;
   openEdit(key: string): void;
 }) {
+  // Ctrl/⌘+K toggles the map palette (legacy T-052). It listens in the capture phase
+  // because the palette's own dialog handles the key on the way up: once the palette is
+  // open its handler calls `preventDefault()`, so a bubble-phase listener on `window`
+  // never sees the second press and the palette could be opened but not closed.
+  // The app-level Command Center does not consume this key while the map is the main
+  // view (App.tsx), so it stays free here.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isPaletteToggle(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      togglePalette();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [togglePalette]);
+
   useEffect(() => {
     const selectedKey = selectedKeys.size === 1 ? [...selectedKeys][0]! : null;
     const onKeyDown = (event: KeyboardEvent) => {
-      // Ctrl/⌘+K toggles the map palette (legacy T-052). The app-level Command Center
-      // does not consume this key while the map is the main view (App.tsx), so it is
-      // free here; a second press closes the palette again.
-      if (
-        !event.defaultPrevented &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === "k"
-      ) {
-        event.preventDefault();
-        togglePalette();
-        return;
-      }
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, [contenteditable]")) return;
       if (event.key === "Escape") {
