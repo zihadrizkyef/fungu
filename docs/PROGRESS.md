@@ -15,6 +15,71 @@ Format tiap entri:
 
 ---
 
+## 2026-11-14 · S-2026-11-13-claude-peta-193-186
+
+**Task:** T-186 (done; fps jendela nyata belum diukur — lihat di bawah).
+**Yang dikerjakan:**
+- **Melanjutkan draf subagent mati.** Subagent sebelumnya (±7 jam terkunci) sudah menulis
+  culling viewport + LOD di working tree tapi mati sebelum verifikasi: 3 tes gagal di
+  `viewport.test.ts`, `tsc` belum terverifikasi. Draf dilanjutkan, tidak dibuang. Akar masalah
+  3 tes itu: (1–2) `-0` bocor dari `-camera.x - margin` saat kamera 0 (vitest `toEqual`
+  membedakan `-0` dari `0`) — diperbaiki di `viewport.ts` dengan `0 - camera.x - margin`;
+  (3) ekspektasi tes "divides the margin by the zoom" salah secara aritmetika (dengan k=2,
+  margin=200, tepi kanan rect = (1000+200)/2 = 600 sehingga w=700, bukan 900 — nilai 900 itu
+  memberi margin 600 px layar di kanan saja) — ekspektasi tes diperbaiki menjadi
+  `{x:-100, y:-100, w:700, h:600}`. Implementasinya tidak ada bug lain.
+- **Culling viewport** (`viewport.ts` + tes, murni): `mapCullRect` (rect dunia = viewport/k
+  diperluas `MAP_CULL_MARGIN`=240 px skala layar; `null` sebelum kanvas terukur),
+  `rectsIntersect`, `visibleCards` dengan `keep` (pilihan + rename + drag selalu digambar),
+  `wireBounds` + `visibleWires` (kawat menyilang layar tetap digambar). Terpasang di
+  `MapWorld.tsx`; `WorkspaceMap` hanya meneruskan `viewport` dari `useCanvasCamera` (781
+  baris, masih di bawah 800).
+- **Zoom berjenjang** (`detail-level.ts` + tes, murni): `full`/`compact`/`minimal` pada ambang
+  0,6/0,35 — pratinjau mini, chip, baris detail/draf, ikon hover, waktu dilepas saat
+  diperkecil; ukuran kartu tetap (tanpa re-layout). `ProjectNode`/`TaskNode` menerima `detail`.
+- **Anti re-render kamera**: aksi kartu jadi bundle stabil per jenis (`MapProjectActions`/
+  `MapTaskActions` baru di `card-parts.tsx`, ref + memo; label locale dihitung di kartu);
+  `MapWires` jadi memo. Kartu baru fade-in sekali (`.fungu-card-enter` di `map-theme.css`),
+  kartu yang kembali dari cull margin tidak mengulang animasi (pan tidak berkedip).
+- **Telemetri ringan**: `data-map-drawn/total/wires/wires-total/detail` di `[data-map-world]`
+  + `console.debug` dev-only; tanpa UI. Tes baru `viewport.test.ts` (14) dan
+  `detail-level.test.ts` (17) didaftarkan di `scripts/engineering-test-files.json`.
+- **Arsip otomatis TIDAK diimplementasikan** — butuh keputusan user; dicatat sebagai
+  pertanyaan terbuka di PETA.md §7 T-186 + §11.
+**Keputusan baru:** – (arsip otomatis sengaja ditunda ke keputusan user, bukan K-xx baru).
+**Verifikasi:** tes workspace-map **301 lulus** (24 berkas); `tsc -b packages/ui --force` exit
+0; `oxlint` 0 error (87 warning lama repo di luar workspace-map, nol di workspace-map);
+`architecture:check --changed` 0 violation; oxfmt bersih pada semua berkas T-186 (cek lewat
+salinan LF; CRLF worktree tetap membuat `--check` global merah).
+**Belum selesai / lanjut dari:**
+- **Ukur fps di jendela nyata** (langkah persis, ±10 menit):
+  1. Jalankan aplikasi dev dan buka Peta dengan profil berisi data (ratusan chat; kalau profil
+     kurang, buat chat draf/proyek sampai total kartu > 200 — telemetri `data-map-total`
+     menunjukkan jumlahnya).
+  2. Buka DevTools renderer (menu context → Inspect, atau remote debugging CDP). Semua angka
+     di bawah juga terbaca via CDP `Runtime.evaluate` tanpa menyentuh UI.
+  3. Cek culling dulu: `document.querySelector('[data-map-world]').dataset` → catat
+     `mapDrawn`/`mapTotal`/`mapWires`/`mapWiresTotal`/`mapDetail`. Fit penuh lalu zoom-out
+     (Ctrl+scroll) — `mapDrawn` harus jauh < `mapTotal`; geser jauh dari kartu — `mapDrawn`
+     turun ke ~0 + margin.
+  4. Ukur fps saat interaksi: jalankan di console
+     `let f=0;const t0=performance.now();(function l(){f++;performance.now()-t0<10000?requestAnimationFrame(l):console.log("fps",f/10)})();`
+     lalu **seret latar kanvas bolak-balik terus-menerus selama 10 detik** (jangan lepas),
+     catat angka fps. Ulangi dengan **zoom-out penuh lalu Ctrl+scroll in/out terus-menerus**
+     selama 10 detik. Target: mendekati 60; kalau jauh di bawah, cek tab Performance.
+  5. Bandingkan dengan `mapDetail` yang berubah (`minimal` saat zoom-out) — transisi LOD tidak
+     boleh membuat kartu melompat (ukurannya tetap).
+- Pengecekan jendela nyata T-193/T-194/T-195 juga masih menunggu (entri di bawah).
+**Catatan untuk sesi berikutnya:**
+- Kalau profiling menunjukkan lambat, periksa dulu apakah `layoutMap` dihitung ulang per
+  gerakan kamera (seharusnya tidak — kamera hanya membaca layout); telemetri
+  `data-map-drawn` membedakan "banyak kartu" dari "render ulang".
+- `MAP_CULL_MARGIN` 240 dan ambang LOD 0,6/0,35 konstanta murni di `viewport.ts`/
+  `detail-level.ts` — kalau di jendela nyata terasa berkedip di tepi atau LOD berganti terlalu
+  dini, naikkan konstantanya (tes sudah menautkan angka ambang, jadi ubah sekali di situ).
+
+---
+
 ## 2026-11-13 · S-2026-11-13-claude-peta-193-186
 
 **Task:** T-195 (done; pengecekan jendela nyata menyusul oleh orkestrator bersama T-193/T-194).

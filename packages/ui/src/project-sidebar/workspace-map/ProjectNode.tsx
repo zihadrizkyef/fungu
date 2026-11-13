@@ -4,6 +4,7 @@ import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { MAP_BADGED_STATUSES, type MapProject, type MapTaskStatus } from "./model.js";
 import { basenameOfPath } from "./cards.js";
+import type { MapDetail } from "./detail-level.js";
 import { previewLayout } from "./preview.js";
 import {
   CardMenuButton,
@@ -12,17 +13,22 @@ import {
   ResizeHandles,
   STATUS_COLOR,
   type HoverAction,
+  type MapProjectActions,
 } from "./card-parts.js";
 
 /**
  * Project card (T-193, split out of `WorkspaceNodes.tsx`): name, status counts, `✓ N`
  * chip, fold toggle (only when the project has chats), folder chip with a path tooltip,
  * hover icons (new chat, focus) and, when folded, the mini tree of its chats.
+ *
+ * T-186: the mini tree, the chips and the hover icons follow the zoom level
+ * (`detail`), and the card is memoised against stable action bundles so a camera move
+ * does not re-render every project.
  */
 export const ProjectNode = memo(function ProjectNode({
   nodeKey,
   project,
-  draftCount,
+  drafts,
   x,
   y,
   w,
@@ -31,18 +37,14 @@ export const ProjectNode = memo(function ProjectNode({
   selected,
   showDone,
   canCreateChat,
-  toggleLabel,
-  menuLabel,
-  onToggle,
-  onDoneChip,
-  onMenu,
-  onAddChat,
-  onEnter,
+  detail,
+  entering,
+  actions,
 }: {
   nodeKey: string;
   project: MapProject;
-  /** Chats of this project that have an unsent composer draft. */
-  draftCount: number;
+  /** Chats with an unsent composer draft: the caption counts them (T-193). */
+  drafts: ReadonlyMap<string, number>;
   x: number;
   y: number;
   w: number;
@@ -52,16 +54,11 @@ export const ProjectNode = memo(function ProjectNode({
   showDone: boolean;
   /** The shell gave the map a create-chat handler. */
   canCreateChat: boolean;
-  toggleLabel: string;
-  /** Accessible name of the ⋯ button ("Aksi untuk <nama>"). */
-  menuLabel: string;
-  onToggle(): void;
-  /** The `✓ N` chip opens the panel on the Beres tab (T-184). */
-  onDoneChip(): void;
-  /** Opens the card menu at the button's screen position (T-184). */
-  onMenu(x: number, y: number): void;
-  onAddChat(): void;
-  onEnter(): void;
+  /** Which parts of the card this zoom level draws (T-186). */
+  detail: MapDetail;
+  /** First time this card is drawn: play the appearance animation. */
+  entering: boolean;
+  actions: MapProjectActions;
 }) {
   const { intl } = useZCodeIntl();
   const counts = project.tasks.reduce<Partial<Record<MapTaskStatus, number>>>((acc, task) => {
@@ -71,23 +68,28 @@ export const ProjectNode = memo(function ProjectNode({
   const name = project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : project.name;
   const folder = project.primaryPath ? basenameOfPath(project.primaryPath) : "";
   const hasChats = project.tasks.length > 0;
-  const preview = expanded ? null : previewLayout(project.tasks);
+  const preview = expanded || !detail.preview ? null : previewLayout(project.tasks);
+  const draftCount = detail.preview
+    ? project.tasks.filter((task) => drafts.has(task.id)).length
+    : 0;
   const doneChip = project.doneCount > 0 && !showDone;
-  const actions: HoverAction[] = [];
-  if (canCreateChat) {
-    actions.push({
-      id: "add-chat",
-      label: intl.formatMessage({ id: "map.action.newChat" }),
-      icon: <MessageSquarePlus className="size-3.5" />,
-      onClick: onAddChat,
+  const actions_: HoverAction[] = [];
+  if (detail.hoverActions) {
+    if (canCreateChat) {
+      actions_.push({
+        id: "add-chat",
+        label: intl.formatMessage({ id: "map.action.newChat" }),
+        icon: <MessageSquarePlus className="size-3.5" />,
+        onClick: () => actions.addChat(nodeKey),
+      });
+    }
+    actions_.push({
+      id: "focus",
+      label: intl.formatMessage({ id: "map.action.focus" }),
+      icon: <Maximize2 className="size-3.5" />,
+      onClick: () => actions.enter(nodeKey),
     });
   }
-  actions.push({
-    id: "focus",
-    label: intl.formatMessage({ id: "map.action.focus" }),
-    icon: <Maximize2 className="size-3.5" />,
-    onClick: onEnter,
-  });
   return (
     <div
       data-map-node="true"
@@ -103,12 +105,13 @@ export const ProjectNode = memo(function ProjectNode({
         "fungu-card fungu-card-project select-none",
         !expanded && "fungu-card-collapsed",
         !project.online && "fungu-card-offline",
+        entering && "fungu-card-enter",
       )}
       style={{ left: x, top: y, width: w, height: h }}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
-        onToggle();
+        actions.toggle(nodeKey);
       }}
     >
       <div className="fungu-card-title">
@@ -142,7 +145,7 @@ export const ProjectNode = memo(function ProjectNode({
             )}
             onClick={(event) => {
               event.stopPropagation();
-              onDoneChip();
+              actions.doneChip(nodeKey);
             }}
             className="fungu-done-chip"
           >
@@ -153,34 +156,40 @@ export const ProjectNode = memo(function ProjectNode({
           <button
             type="button"
             data-no-drag="true"
-            aria-label={toggleLabel}
+            aria-label={intl.formatMessage(
+              { id: "map.toggleProject" },
+              { name: project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : name },
+            )}
             aria-expanded={expanded}
             className="fungu-toggle"
             onClick={(event) => {
               event.stopPropagation();
-              onToggle();
+              actions.toggle(nodeKey);
             }}
           >
             {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
           </button>
         ) : null}
-        <CardMenuButton label={menuLabel} onMenu={onMenu} />
+        <CardMenuButton
+          label={intl.formatMessage({ id: "map.cardMenu" }, { name })}
+          onMenu={(x, y) => actions.menu(nodeKey, x, y)}
+        />
       </div>
       {/* Bottom row of the legacy group card (`kan-info`): folder chip left, icons right. */}
       <div className="fungu-card-info">
-        {project.rootMissing ? (
+        {detail.chips && project.rootMissing ? (
           <FolderChip
             label={intl.formatMessage({ id: "map.folderMissing" })}
             path={project.primaryPath}
             missing
           />
-        ) : folder ? (
+        ) : detail.chips && folder ? (
           <FolderChip label={folder} path={project.primaryPath} />
         ) : null}
         {!project.online ? (
           <span className="fungu-mini">{intl.formatMessage({ id: "map.offline" })}</span>
         ) : null}
-        <HoverActions actions={actions} />
+        <HoverActions actions={actions_} />
       </div>
       {preview && preview.bars.length ? (
         <>

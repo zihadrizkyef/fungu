@@ -123,7 +123,19 @@
     box-shadow 0.25s,
     background-color 0.3s,
     border-color 0.3s;
+}
+
+/* Only a card drawn for the first time fades in (T-186). A card that re-enters the
+   cull margin while panning is mounted again, and replaying the animation there
+   would blink at the edge of the screen. */
+.fungu-card.fungu-card-enter {
   animation: fungu-muncul var(--fungu-dur) var(--fungu-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-card.fungu-card-enter {
+    animation: none;
+  }
 }
 
 @keyframes fungu-muncul {
@@ -275,6 +287,11 @@
 }
 
 .fungu-card-task.fungu-attention {
+  animation: fungu-nadi 1.6s infinite;
+}
+
+/* A "butuh kamu" card that appears for the first time also fades in (T-186). */
+.fungu-card-task.fungu-attention.fungu-card-enter {
   animation:
     fungu-muncul var(--fungu-dur) var(--fungu-ease) both,
     fungu-nadi 1.6s infinite;
@@ -293,7 +310,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fungu-card-task.fungu-attention {
+  .fungu-card-task.fungu-attention,
+  .fungu-card-task.fungu-attention.fungu-card-enter {
     /* Without the pulse, keep a static ring so "butuh kamu" still stands out. */
     animation: none;
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--fungu-ask) 25%, transparent);

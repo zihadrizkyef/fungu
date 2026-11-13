@@ -5,6 +5,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
 import type { MapProject, MapTask } from "./model.js";
 import { folderChipOf, formatTokenCount, isPlaceholderTitle, taskDetailOf } from "./cards.js";
+import type { MapDetail } from "./detail-level.js";
 import { validMapName } from "./node-actions.js";
 import {
   CardMenuButton,
@@ -13,6 +14,7 @@ import {
   ResizeHandles,
   STATUS_COLOR,
   type HoverAction,
+  type MapTaskActions,
 } from "./card-parts.js";
 import { useTitleReveal } from "./useTitleReveal.js";
 
@@ -22,6 +24,10 @@ import { useTitleReveal } from "./useTitleReveal.js";
  * has none (the real one fades in when it arrives), a finished chat dimmed to 0.6, the
  * draft row and the detail row together, and a bottom row with time, folder chip (path
  * tooltip) and the hover icons (archive, delete).
+ *
+ * T-186: the detail/draft rows, chips, time and hover icons follow the zoom level
+ * (`detail`); the card is memoised against a stable action bundle so a camera move
+ * does not re-render every chat.
  */
 export const TaskNode = memo(function TaskNode({
   nodeKey,
@@ -36,13 +42,9 @@ export const TaskNode = memo(function TaskNode({
   active,
   selected,
   renaming,
-  menuLabel,
-  onOpen,
-  onMenu,
-  onArchive,
-  onDelete,
-  onRename,
-  onRenameCancel,
+  detail,
+  entering,
+  actions,
 }: {
   nodeKey: string;
   task: MapTask;
@@ -59,38 +61,39 @@ export const TaskNode = memo(function TaskNode({
   selected: boolean;
   /** Inline rename in progress (T-184): the title becomes an input. */
   renaming: boolean;
-  menuLabel: string;
-  onOpen(task: MapTask): void;
-  onMenu(x: number, y: number): void;
-  onArchive(): void;
-  onDelete(): void;
-  onRename(title: string): void;
-  onRenameCancel(): void;
+  /** Which parts of the card this zoom level draws (T-186). */
+  detail: MapDetail;
+  /** First time this card is drawn: play the appearance animation. */
+  entering: boolean;
+  actions: MapTaskActions;
 }) {
   const { intl } = useZCodeIntl();
   const color = STATUS_COLOR[task.status];
   const attention = task.status === "attention";
-  const detail = taskDetailOf(task);
-  const folder = folderChipOf(task, project);
-  const time = task.lastActivityAt > 0 ? formatTaskRelativeTime(task.lastActivityAt, intl) : "";
+  const detailRow = detail.rows ? taskDetailOf(task) : null;
+  const folder = detail.chips ? folderChipOf(task, project) : null;
+  const time =
+    detail.time && task.lastActivityAt > 0 ? formatTaskRelativeTime(task.lastActivityAt, intl) : "";
   const untitled = isPlaceholderTitle(task.title);
   const reveal = useTitleReveal(task.title);
   const title = untitled ? intl.formatMessage({ id: "map.untitled" }) : task.title;
-  const actions: HoverAction[] = [
-    {
-      id: "archive",
-      label: intl.formatMessage({ id: "map.action.archive" }),
-      icon: <Archive className="size-3.5" />,
-      onClick: onArchive,
-    },
-    {
-      id: "delete",
-      label: intl.formatMessage({ id: "map.action.delete" }),
-      icon: <Trash2 className="size-3.5" />,
-      danger: true,
-      onClick: onDelete,
-    },
-  ];
+  const actions_: HoverAction[] = detail.hoverActions
+    ? [
+        {
+          id: "archive",
+          label: intl.formatMessage({ id: "map.action.archive" }),
+          icon: <Archive className="size-3.5" />,
+          onClick: () => actions.archive(nodeKey),
+        },
+        {
+          id: "delete",
+          label: intl.formatMessage({ id: "map.action.delete" }),
+          icon: <Trash2 className="size-3.5" />,
+          danger: true,
+          onClick: () => actions.delete(nodeKey),
+        },
+      ]
+    : [];
   return (
     <div
       role="button"
@@ -108,6 +111,7 @@ export const TaskNode = memo(function TaskNode({
         attention && "fungu-attention",
         active && "fungu-open",
         renaming && "fungu-editing",
+        entering && "fungu-card-enter",
       )}
       style={
         {
@@ -121,12 +125,16 @@ export const TaskNode = memo(function TaskNode({
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
-        onOpen(task);
+        actions.open(task);
       }}
     >
       <span className="fungu-card-title">
         {renaming ? (
-          <RenameField initial={task.title} onCommit={onRename} onCancel={onRenameCancel} />
+          <RenameField
+            initial={task.title}
+            onCommit={(next) => actions.rename(nodeKey, next)}
+            onCancel={actions.renameCancel}
+          />
         ) : (
           <span
             // A new key restarts the fade when the automatic title arrives.
@@ -153,26 +161,31 @@ export const TaskNode = memo(function TaskNode({
             {intl.formatMessage({ id: `map.status.${task.status}` })}
           </span>
         )}
-        {renaming ? null : <CardMenuButton label={menuLabel} onMenu={onMenu} />}
+        {renaming ? null : (
+          <CardMenuButton
+            label={intl.formatMessage({ id: "map.cardMenu" }, { name: title })}
+            onMenu={(x, y) => actions.menu(nodeKey, x, y)}
+          />
+        )}
       </span>
       {/* Legacy order (`KartuNode.tsx:333-340`): summary, then the info row, then the draft
           marker — all three visible at once when the chat has them. */}
-      {detail.kind !== "none" ? (
-        <span className={cn("fungu-card-detail", detail.kind === "error" && "fungu-danger")}>
-          {detail.text}
+      {detailRow && detailRow.kind !== "none" ? (
+        <span className={cn("fungu-card-detail", detailRow.kind === "error" && "fungu-danger")}>
+          {detailRow.text}
         </span>
       ) : null}
       <div className="fungu-card-info">
-        {tokens !== undefined ? (
+        {detail.chips && tokens !== undefined ? (
           <span className="fungu-mini shrink-0 tabular-nums">
             {intl.formatMessage({ id: "map.tokens" }, { tokens: formatTokenCount(tokens) })}
           </span>
         ) : null}
         {folder ? <FolderChip label={folder} path={task.workspacePath} /> : null}
         {time ? <span className="fungu-time">{time}</span> : null}
-        {renaming ? null : <HoverActions actions={actions} />}
+        {renaming ? null : <HoverActions actions={actions_} />}
       </div>
-      {draftAt !== null ? (
+      {detail.rows && draftAt !== null ? (
         <span className="fungu-draft">
           <Pencil className="size-2.5 shrink-0" aria-hidden="true" />
           <span className="truncate">

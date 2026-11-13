@@ -601,6 +601,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         >
           <MapWorld
             camera={camera}
+            viewport={viewport}
             width={layout.width}
             height={layout.height}
             edges={layout.edges}

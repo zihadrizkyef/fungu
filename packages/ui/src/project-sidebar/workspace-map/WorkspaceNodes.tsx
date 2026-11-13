@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from "react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { ZCodeStartupLogoBadge } from "@/root/RootStartupLoading.js";
 import { wirePath, type MapEdge, type MapTaskStatus } from "./model.js";
@@ -29,7 +30,7 @@ export { TaskNode } from "./TaskNode.js";
 type WireBox = { x: number; y: number; w: number; h: number };
 
 /** Curves with arrowheads from each parent to its children, drawn under the cards. */
-export function MapWires({
+export const MapWires = memo(function MapWires({
   edges,
   boxes,
 }: {
@@ -71,7 +72,7 @@ export function MapWires({
       })}
     </svg>
   );
-}
+});
 
 export const RootNode = memo(function RootNode({
   nodeKey,
@@ -82,6 +83,7 @@ export const RootNode = memo(function RootNode({
   title,
   summary,
   selected,
+  entering,
 }: {
   nodeKey: string;
   x: number;
@@ -91,6 +93,8 @@ export const RootNode = memo(function RootNode({
   title: string;
   summary: string;
   selected: boolean;
+  /** First time this card is drawn: play the appearance animation (T-186). */
+  entering?: boolean;
 }) {
   return (
     <div
@@ -99,7 +103,7 @@ export const RootNode = memo(function RootNode({
       data-kind="root"
       data-selected={selected ? "true" : undefined}
       data-testid="project-map-root"
-      className="fungu-card fungu-card-root select-none"
+      className={cn("fungu-card fungu-card-root select-none", entering && "fungu-card-enter")}
       style={{ left: x, top: y, width: w, height: h }}
     >
       <div className="fungu-card-title">
@@ -125,6 +129,7 @@ export const MoreNode = memo(function MoreNode({
   hint,
   openLabel,
   onOpen,
+  entering,
 }: {
   nodeKey: string;
   x: number;
@@ -136,6 +141,8 @@ export const MoreNode = memo(function MoreNode({
   openLabel: string;
   /** Opens the project's chat list, where the folded chats live (T-184). */
   onOpen(): void;
+  /** First time this card is drawn: play the appearance animation (T-186). */
+  entering?: boolean;
 }) {
   const { intl } = useZCodeIntl();
   return (
@@ -147,7 +154,7 @@ export const MoreNode = memo(function MoreNode({
       data-testid="project-map-more"
       aria-label={openLabel}
       title={`${intl.formatMessage({ id: "map.moreChats" }, { count })} · ${hint}`}
-      className="fungu-card fungu-card-more select-none"
+      className={cn("fungu-card fungu-card-more select-none", entering && "fungu-card-enter")}
       style={{ left: x, top: y, width: w, height: h }}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {

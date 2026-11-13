@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef } from "react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import {
   MAP_CHAT_LIMIT,
@@ -7,6 +8,9 @@ import {
   type MapTask,
 } from "./model.js";
 import type { MapPreview } from "./useMapPointer.js";
+import { detailFlags, detailLevel, type MapDetail } from "./detail-level.js";
+import { mapCullRect, visibleCards, visibleWires } from "./viewport.js";
+import type { MapProjectActions, MapTaskActions } from "./card-parts.js";
 import { MapWires, MoreNode, ProjectNode, RootNode, TaskNode } from "./WorkspaceNodes.js";
 
 /**
@@ -16,6 +20,11 @@ import { MapWires, MoreNode, ProjectNode, RootNode, TaskNode } from "./Workspace
  * Pure rendering: every rule that decides what a card says lives in the node
  * components and `model.ts`; this file only walks the layout, swaps in the previewed
  * box while a card is dragged, and forwards the callbacks.
+ *
+ * Large maps (T-186): only the cards inside the viewport (plus a margin, see
+ * `viewport.ts`) are mounted, and a zoomed-out map drops the costly detail of each
+ * card (`detail-level.ts`). Card actions travel as one stable bundle per kind, so a
+ * camera move never re-renders a card whose box did not change.
  */
 
 export interface MapWorldActions {
@@ -35,6 +44,7 @@ export interface MapWorldActions {
 
 export function MapWorld({
   camera,
+  viewport,
   width,
   height,
   edges,
@@ -54,6 +64,8 @@ export function MapWorld({
   actions,
 }: {
   camera: { x: number; y: number; k: number };
+  /** Canvas size in screen pixels; 0×0 before the first measure (nothing is culled). */
+  viewport: { w: number; h: number };
   width: number;
   height: number;
   edges: readonly MapEdge[];
@@ -77,9 +89,80 @@ export function MapWorld({
   const t = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id: `map.${id}` }, values);
 
+  // One stable bundle per card kind: the cards are memoised, so handing them fresh
+  // closures on every camera frame would re-render all of them. The ref keeps the
+  // bundle calling the current handlers without changing its identity.
+  const actionsRef = useRef(actions);
+  useEffect(() => {
+    actionsRef.current = actions;
+  }, [actions]);
+  const projectActions = useMemo<MapProjectActions>(
+    () => ({
+      toggle: (key) => actionsRef.current.toggle(key),
+      doneChip: (key) => actionsRef.current.doneChip(key),
+      menu: (key, x, y) => actionsRef.current.menu(key, "project", x, y),
+      addChat: (key) => actionsRef.current.addChat(key),
+      enter: (key) => actionsRef.current.enter(key),
+    }),
+    [],
+  );
+  const taskActions = useMemo<MapTaskActions>(
+    () => ({
+      open: (task) => actionsRef.current.open(task),
+      menu: (key, x, y) => actionsRef.current.menu(key, "task", x, y),
+      archive: (key) => actionsRef.current.archive(key),
+      delete: (key) => actionsRef.current.delete(key),
+      rename: (key, title) => actionsRef.current.rename(key, title),
+      renameCancel: () => actionsRef.current.renameCancel(),
+    }),
+    [],
+  );
+
+  const level = detailLevel(camera.k);
+  const detail = useMemo<MapDetail>(() => detailFlags(level), [level]);
+
+  // Culling: the visible world rectangle, plus anything that must stay on screen for
+  // interaction (selection, an in-progress rename, the card being dragged).
+  const rect = useMemo(() => mapCullRect(camera, viewport), [camera, viewport]);
+  const keep = useMemo(() => {
+    const keys = new Set(selectedKeys);
+    if (renamingKey) keys.add(renamingKey);
+    if (preview) keys.add(preview.key);
+    return keys;
+  }, [selectedKeys, renamingKey, preview]);
+  const drawn = useMemo(() => visibleCards(nodes, rect, keep), [nodes, rect, keep]);
+  const wires = useMemo(() => visibleWires(edges, boxes, rect), [edges, boxes, rect]);
+
+  // Cards that were never drawn before fade in; a card that merely re-enters the
+  // cull margin must not replay the animation, or panning would blink at the edge.
+  const knownRef = useRef(new Set<string>());
+  const entering = useMemo(() => {
+    const fresh = new Set<string>();
+    for (const node of drawn) if (!knownRef.current.has(node.key)) fresh.add(node.key);
+    return fresh;
+  }, [drawn]);
+  useEffect(() => {
+    for (const node of drawn) knownRef.current.add(node.key);
+  }, [drawn]);
+
+  // Light telemetry (T-186): the counts are always readable from the DOM
+  // (`[data-map-world]`), so a CDP session can check culling without the UI.
+  // A dev-only console line marks when the drawn set changes.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    console.debug(
+      `[map] cards ${drawn.length}/${nodes.length}, wires ${wires.length}/${edges.length}`,
+    );
+  }, [drawn.length, wires.length, nodes.length, edges.length]);
+
   return (
     <div
       data-map-world="true"
+      data-map-drawn={drawn.length}
+      data-map-total={nodes.length}
+      data-map-wires={wires.length}
+      data-map-wires-total={edges.length}
+      data-map-detail={level}
       className="absolute left-0 top-0 origin-top-left will-change-transform"
       style={{
         transform: `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.k})`,
@@ -87,10 +170,11 @@ export function MapWorld({
         height,
       }}
     >
-      <MapWires edges={edges} boxes={boxes} />
-      {nodes.map((node) => {
+      <MapWires edges={wires} boxes={boxes} />
+      {drawn.map((node) => {
         const box = preview?.key === node.key ? preview.box : node;
         const selected = selectedKeys.has(node.key);
+        const isEntering = entering.has(node.key);
         return node.kind === "root" ? (
           <RootNode
             key={node.key}
@@ -102,14 +186,16 @@ export function MapWorld({
             title={t("root")}
             summary={t("rootSummary", { projects: counts.projects, tasks: counts.tasks })}
             selected={selected}
+            entering={isEntering}
           />
         ) : node.kind === "project" && node.project ? (
           <ProjectNode
             key={node.key}
             nodeKey={node.key}
             project={node.project}
-            draftCount={node.project.tasks.filter((task) => drafts.has(task.id)).length}
+            drafts={drafts}
             canCreateChat={canCreateChat}
+            detail={detail}
             x={box.x}
             y={box.y}
             w={box.w}
@@ -117,17 +203,8 @@ export function MapWorld({
             expanded={expanded.has(node.key)}
             selected={selected}
             showDone={showDone}
-            toggleLabel={t("toggleProject", {
-              name: node.project.unassigned ? t("unassigned") : node.project.name,
-            })}
-            menuLabel={t("cardMenu", {
-              name: node.project.unassigned ? t("unassigned") : node.project.name,
-            })}
-            onToggle={() => actions.toggle(node.key)}
-            onDoneChip={() => actions.doneChip(node.key)}
-            onMenu={(x, y) => actions.menu(node.key, "project", x, y)}
-            onAddChat={() => actions.addChat(node.key)}
-            onEnter={() => actions.enter(node.key)}
+            entering={isEntering}
+            actions={projectActions}
           />
         ) : node.kind === "more" ? (
           <MoreNode
@@ -140,6 +217,7 @@ export function MapWorld({
             count={node.more ?? 0}
             hint={t("moreHint")}
             openLabel={t("moreOpen")}
+            entering={isEntering}
             onOpen={() => {
               // The folded chats are the ones past the card cap; tasks are sorted with
               // finished ones last, so open the tab that actually holds them.
@@ -162,6 +240,7 @@ export function MapWorld({
             project={node.project ?? null}
             draftAt={drafts.get(node.task.id) ?? null}
             tokens={tokens.get(node.task.id) ?? node.task.goalTokens}
+            detail={detail}
             x={box.x}
             y={box.y}
             w={box.w}
@@ -169,13 +248,8 @@ export function MapWorld({
             active={activeTaskId === node.task.id}
             selected={selected}
             renaming={renamingKey === node.key}
-            menuLabel={t("cardMenu", { name: node.task.title })}
-            onOpen={actions.open}
-            onMenu={(x, y) => actions.menu(node.key, "task", x, y)}
-            onArchive={() => actions.archive(node.key)}
-            onDelete={() => actions.delete(node.key)}
-            onRename={(title) => actions.rename(node.key, title)}
-            onRenameCancel={actions.renameCancel}
+            entering={isEntering}
+            actions={taskActions}
           />
         ) : null;
       })}

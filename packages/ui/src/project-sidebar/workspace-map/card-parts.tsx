@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
-import { type MapTaskStatus } from "./model.js";
+import { type MapTask, type MapTaskStatus } from "./model.js";
 import { RESIZE_SIDES, type ResizeSide } from "./resize.js";
 
 /**
@@ -15,6 +15,30 @@ import { RESIZE_SIDES, type ResizeSide } from "./resize.js";
  * legacy `WARNA_STATUS`). `--fungu-ask` is the amber for "butuh kamu".
  */
 export const AMBER = "--fungu-ask";
+
+/**
+ * Card actions, one stable bundle per kind (T-186).
+ *
+ * `MapWorld` builds these once and the memoised cards call them with their own key,
+ * so a camera move does not hand every card a fresh set of closures (which would
+ * re-render the whole map on every frame).
+ */
+export interface MapProjectActions {
+  toggle(key: string): void;
+  doneChip(key: string): void;
+  menu(key: string, x: number, y: number): void;
+  addChat(key: string): void;
+  enter(key: string): void;
+}
+
+export interface MapTaskActions {
+  open(task: MapTask): void;
+  menu(key: string, x: number, y: number): void;
+  archive(key: string): void;
+  delete(key: string): void;
+  rename(key: string, title: string): void;
+  renameCancel(): void;
+}
 
 export const STATUS_COLOR: Record<MapTaskStatus, string> = {
   attention: `var(${AMBER})`,

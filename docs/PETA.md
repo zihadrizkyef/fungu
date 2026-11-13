@@ -422,6 +422,34 @@ kembali ke tampilan sebelumnya saat keluar dari proyek.
 
 ### T-186 · Skala besar
 
+> **Selesai 2026-11-14** (S-2026-11-13-claude-peta-193-186; melanjutkan draf subagent yang mati;
+> tes workspace-map 301 lulus, +31 tes murni). Hasil:
+> - **Culling viewport** (`viewport.ts`, murni): hanya kartu di dalam rect dunia terlihat
+>   (viewport dibagi zoom, diperluas margin `MAP_CULL_MARGIN`=240 px **skala layar**) yang
+>   dipasang di DOM; kartu terpilih/sedang rename/sedang drag selalu digambar (`keep`); kawat
+>   diuji lewat `wireBounds` dan kawat yang hanya menyilang layar tetap digambar. Rect `null`
+>   sebelum kanvas terukur = gambar semua (tidak ada layar kosong di frame pertama).
+> - **Zoom berjenjang** (`detail-level.ts`, murni): LOD `full`/`compact`/`minimal` pada ambang
+>   0,6/0,35 — pratinjau mini, chip folder/token, baris detail/draf, ikon hover, dan waktu
+>   dilepas saat diperkecil, kembali saat diperbesar; ukuran kartu tetap di semua tingkat, jadi
+>   tidak ada re-layout atau lompatan.
+> - **Anti re-render**: aksi kartu dikemas sebagai bundle stabil per jenis
+>   (`MapProjectActions`/`MapTaskActions`), sehingga gerakan kamera tidak membuat closure baru
+>   untuk setiap kartu. Kartu yang pertama kali digambar fade-in sekali (`.fungu-card-enter`);
+>   yang kembali dari cull margin tidak mengulang animasinya, jadi pan tidak berkedip.
+> - **Telemetri ringan**: `[data-map-world]` membawa `data-map-drawn/total/wires/wires-total/
+>   detail`, plus `console.debug("[map] cards N/M, wires X/Y")` dev-only. Tanpa UI.
+> - Sembunyikan beres + `✓ N` dan batas `MAP_CHAT_LIMIT` + kartu `+N` sudah ada (T-183/T-185),
+>   diverifikasi, tidak dikerja ulang.
+
+**Pertanyaan terbuka untuk user (belum diputuskan):** **arsip otomatis** — apakah chat beres
+lebih dari N hari (legacy: 7 hari, T-060 `arsipkanBeresLama` + `node:pulihkan`) perlu
+diarsipkan otomatis di fork, dan memakai mekanisme apa (upstream tidak punya padanan langsung
+untuk task)? Sampai diputuskan, peta hanya menyembunyikan chat beres dari kartu (chip `✓ N`
+membuka tab Beres di panel).
+
+**Belum diukur:** fps di jendela nyata (langkah ukur persis ada di PROGRESS 2026-11-14).
+
 **Tujuan:** peta tetap enak dengan ratusan/ribuan chat.
 
 **Lingkup:** sembunyikan `done` (sudah), batas chat per proyek + `+N`, arsip otomatis (pakai
@@ -517,7 +545,7 @@ bertahap adalah token dan permukaan, bukan fitur.
 4. Untuk perubahan UI: perbarui mockup dulu, tunjukkan ke user.
 5. Kerjakan, verifikasi, catat di PROGRESS, commit + push.
 
-## 11. Paritas legacy: selisih yang tersisa (2026-11-13, T-190–T-195)
+## 11. Paritas legacy: selisih yang tersisa (2026-11-13, T-190–T-195; +T-186 2026-11-14)
 
 Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/project-sidebar/workspace-map/` (W) setelah T-189. Yang sudah sama (gestur roda/pinch/Shift, geser kanvas, drag kartu, resize 8 sisi, F2/Del/Esc, kamera per tampilan, dot grid, garis + panah, legenda, cari Ctrl+K) tidak dicantumkan.
 
@@ -558,4 +586,8 @@ Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/p
 - Grup bertingkat, banyak akar, breadcrumb dalam, dialog pindah ke pohon, ikon/warna grup → T-174.
 - ~~Ikon "Fokus" (masuk grup) dan "Bikin chat" langsung di kartu.~~ — **sudah (T-193)**: ikon hover kartu proyek (`Bikin chat`, `Fokus`).
 - Tandai beres: upstream tidak punya aksi "beres"; pengganti ikon hover chat = **Arsipkan**.
+- Arsip otomatis: legacy mengarsipkan chat beres > 7 hari otomatis (T-060 `arsipkanBeresLama`,
+  pulihkan lewat panel) — fork **belum** dan **butuh keputusan user**: apakah perlu, dan
+  memakai mekanisme apa (upstream tidak punya padanan langsung untuk task). Detail dan dampak
+  ke peta ada di §7 T-186. Selain itu skala peta sudah ditangani T-186 (culling + LOD).
 - Dialog folder kerja per grup/chat: sengaja tidak di-port (§3).
