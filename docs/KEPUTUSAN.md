@@ -767,3 +767,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Legenda di kiri bawah kanvas**; teks petunjuk dan meta di bar dibuang (sedikit teks).
 - **Chat tetap membuka layar penuh, bukan panel kanan seperti legacy.** Ini sengaja: chat di fork butuh ruang untuk panel samping ZCode (browser, file tree, dll.).
 - **Alasan:** user menilai legacy "cantik" dan peta fork "jelek" saat keduanya dibandingkan berdampingan (2026-11-13). Ini melanjutkan K-74 (peta = port kanvas legacy).
+
+---
+
+## K-78 · Arsip otomatis chat beres: ambang 1 hari (T-196)
+
+- **Aturan.** Chat berstatus **beres** yang terakhir aktif lebih dari **1 hari** diarsipkan sendiri. Legacy memakai `HARI_ARSIP_OTOMATIS` = 7 hari (`app/src/shared/konstanta.ts`); user menetapkan **1 hari** (2026-11-14).
+- **Kapan jalan.** Sekali setelah pohon proyek termuat saat Peta dibuka, lalu tiap **1 jam** selama aplikasi terbuka (legacy: `JEDA_ARSIP_OTOMATIS_MS`). Tidak jalan di latar belakang saat Peta tidak dibuka — tidak ada proses utama yang menyentuh DB upstream.
+- **Bisa dibatalkan.** Arsip memakai jalur yang sama dengan menu kartu (T-184): toast "N chat beres diarsipkan otomatis" + tombol **Urungkan**, dan chat tetap ada di panel "Semua chat" tab **Arsip**.
+- **Deviasi sadar dari legacy:** chat yang **dipin** (bintang, "Fokus hari ini") tidak pernah diarsipkan otomatis — pin adalah tanda user masih ingin melihatnya. Chat tanpa timestamp aktivitas juga dilewati (umurnya tidak diketahui).
+- **Daftar "jangan arsipkan".** Chat yang dipulihkan manual dari panel Arsip, atau dikembalikan lewat **Urungkan**, dicatat di localStorage (`fungu:project-map:no-auto-archive`, maks 200 kunci) dan tidak pernah disapu lagi. Ini pengganti `pulihkanDariArsip` legacy (yang menyetel status `beres` → `nunggu`) karena mutasi status tidak tersedia di API upstream.
+- **Alasan:** user meminta pembersihan otomatis supaya peta tidak penuh chat lama (2026-11-14).
+

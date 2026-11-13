@@ -15,6 +15,50 @@ Format tiap entri:
 
 ---
 
+## 2026-11-14 · S-2026-11-13-claude-peta-193-186 (arsip otomatis, T-196)
+
+**Task:** T-196 (done) — keputusan user 2026-11-14: arsipkan otomatis chat beres yang lebih dari **1 hari**.
+**Yang dikerjakan:**
+- `workspace-map/auto-archive.ts` (murni, 8 tes): `AUTO_ARCHIVE_DAYS` = 1, `AUTO_ARCHIVE_INTERVAL_MS` = 1 jam,
+  `staleDoneKeys(candidates, now, days)` → kunci kartu `task:<id>` untuk chat yang statusnya `done`,
+  belum diarsip, **tidak dipin**, punya `lastActivityAt`, dan aktivitas terakhirnya lebih tua dari ambang
+  (batas tegas: tepat 1 hari masih disimpan).
+- `workspace-map/useMapAutoArchive.ts`: jalan sekali setelah pohon proyek termuat (`!loading && !error`),
+  lalu tiap jam; penjaga `ran` ref supaya `archiveTasks → refresh()` tidak memicu arsip berulang.
+- `useMapNodeActions.tsx`: kandidat dibangun dari `tree.tasks` lewat `taskActivityAt`; `archiveTasks`
+  menerima `{auto:true}` dan memakai toast `map.toast.autoArchived` ("N chat beres diarsipkan otomatis")
+  dengan tombol **Urungkan** yang sudah ada. Jalur arsipnya sama dengan menu kartu (`mutateProjectTask`),
+  jadi tidak ada tabel/DB baru; chat tetap bisa dilihat di panel "Semua chat" tab **Arsip**.
+- i18n `map.toast.autoArchived` di `en-US` + `zh-CN` (nilai Indonesia, mengikuti pola `map.*`).
+- Docs: TASKS T-196 (done), KEPUTUSAN **K-78**, PETA.md §7/§11 (pertanyaan terbuka "arsip otomatis" ditutup),
+  FORK.md baris patch baru.
+**Keputusan baru:** **K-78** — ambang 1 hari (legacy 7), jalan hanya saat Peta terbuka (sekali + tiap jam),
+deviasi sadar: chat yang dipin ("Fokus hari ini") tidak pernah diarsipkan otomatis.
+- **Daftar "jangan arsipkan"** (`auto-archive-skip.ts` murni, 6 tes): upstream tidak punya mutasi status, jadi
+  `pulihkanDariArsip` legacy (set `beres` → `nunggu` supaya tidak disapu lagi) tidak bisa ditiru. Penggantinya:
+  kunci chat yang dipulihkan manual dari panel Arsip atau lewat **Urungkan** disimpan di localStorage
+  `fungu:project-map:no-auto-archive` (maks 200, toleran nilai rusak), dan sapuan melewatinya. Disambungkan lewat
+  `restoreTask` dan `skipAutoArchiveRef` (jalur Urungkan di `archiveTasks`).
+- **Bonus dari uji jendela:** chevron lipat proyek **hilang** saat semua chat-nya disembunyikan filter (dan setelah
+  arsip otomatis, sejumlah proyek menjadi terbuka-tapi-kosong dan tak bisa dilipat). `ProjectNode.hasChats` kini
+  memakai `project.totalChats` (hitungan tak terfilter) — paritas `punyaAnak` legacy.
+**Verifikasi:** `tsc -b packages/ui --force` 0 galat; tes `workspace-map` **317** lulus (26 berkas; +8 `auto-archive`,
++6 `auto-archive-skip`); oxlint 0 error; `architecture:check --changed` 0.
+**Jendela nyata (profil asli, CDP 9229):** sapuan pertama saat Peta dibuka **mengarsipkan 53 chat** (Fungu 40→7
+beres, Arsip 3→36; cabang "Tanpa proyek" 20 chat habis sehingga kartunya hilang dari peta). Reload renderer →
+sapuan kedua tidak mengarsipkan apa pun (aturan idempoten, tanpa galat konsol). Pulihkan 1 chat dari tab Arsip →
+localStorage berisi `["task:sess_668a…"]`, `Beres 7→8`, `Arsip 36→35`; setelah reload chat itu **tetap** di luar
+arsip. Chevron Fungu kembali muncul setelah perbaikan `hasChats`.
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** akibat uji ini, 53 chat lama di profil user sudah benar-benar diarsipkan (itu
+perilaku yang diminta, bukan efek samping uji). Kalau user ingin salah satunya kembali: panel "Semua chat" → tab
+**Arsip** → **Pulihkan** — sekarang aman, tidak akan tersapu lagi. Sesi yang lebih suka mengetes dulu bisa
+menaikkan `AUTO_ARCHIVE_DAYS` sementara.
+**Catatan untuk sesi berikutnya:** kalau user ingin ambang lain (mis. 3 hari) atau ingin arsip jalan juga
+tanpa membuka Peta, ubah `AUTO_ARCHIVE_DAYS` / pindahkan hook ke shell — bukan ke proses utama.
+
+---
+
 ## 2026-11-14 · S-2026-11-13-claude-peta-193-186 (uji jendela nyata)
 
 **Task:** T-193, T-194, T-195, T-186 — semuanya `done`; entry ini mencatat **uji jendela

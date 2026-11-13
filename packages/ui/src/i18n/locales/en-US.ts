@@ -8605,6 +8605,7 @@ const enUS: Record<string, string> = {
   "map.menu.allChats": "Semua chat di proyek ini…",
   "map.menu.later": "belum bisa",
   "map.toast.archived": "{count} chat diarsipkan",
+  "map.toast.autoArchived": "{count} chat beres diarsipkan otomatis",
   "map.toast.undo": "Urungkan",
   "map.toast.restored": "Chat dikembalikan dari arsip",
   "map.toast.deleted": "{count} chat dihapus permanen",

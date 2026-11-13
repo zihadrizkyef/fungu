@@ -442,13 +442,13 @@ kembali ke tampilan sebelumnya saat keluar dari proyek.
 > - Sembunyikan beres + `✓ N` dan batas `MAP_CHAT_LIMIT` + kartu `+N` sudah ada (T-183/T-185),
 >   diverifikasi, tidak dikerja ulang.
 
-**Pertanyaan terbuka untuk user (belum diputuskan):** **arsip otomatis** — apakah chat beres
-lebih dari N hari (legacy: 7 hari, T-060 `arsipkanBeresLama` + `node:pulihkan`) perlu
-diarsipkan otomatis di fork, dan memakai mekanisme apa (upstream tidak punya padanan langsung
-untuk task)? Sampai diputuskan, peta hanya menyembunyikan chat beres dari kartu (chip `✓ N`
-membuka tab Beres di panel).
+> **Arsip otomatis (diputuskan & dikerjakan, T-196 / K-78):** chat **beres** yang terakhir
+> aktif **lebih dari 1 hari** diarsipkan sendiri oleh peta (sekali setelah pohon termuat, lalu
+> tiap jam), lewat jalur arsip upstream yang sama dengan menu kartu + toast Urungkan; chat yang
+> dipin dilewati. Legacy memakai ambang 7 hari; user memilih 1 hari (2026-11-14).
 
-**Belum diukur:** fps di jendela nyata (langkah ukur persis ada di PROGRESS 2026-11-14).
+**Belum terukur di dokumen ini:** fps jendela nyata — hasilnya sudah dicatat di PROGRESS
+2026-11-14 (59,7–60,1 fps pada 78 kartu, culling terbukti 7/78 dan 0/78).
 
 **Tujuan:** peta tetap enak dengan ratusan/ribuan chat.
 

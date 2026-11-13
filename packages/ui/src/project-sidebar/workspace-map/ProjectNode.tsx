@@ -67,7 +67,10 @@ export const ProjectNode = memo(function ProjectNode({
   }, {});
   const name = project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : project.name;
   const folder = project.primaryPath ? basenameOfPath(project.primaryPath) : "";
-  const hasChats = project.tasks.length > 0;
+  // `tasks` here is already filtered (done chats hidden, attention filter), and `totalChats`
+  // is the unfiltered count. The fold toggle follows the legacy `punyaAnak`: a project that
+  // has chats keeps its chevron even when every one of them is hidden by a filter.
+  const hasChats = project.totalChats > 0 || project.tasks.length > 0;
   const preview = expanded || !detail.preview ? null : previewLayout(project.tasks);
   const draftCount = detail.preview
     ? project.tasks.filter((task) => drafts.has(task.id)).length

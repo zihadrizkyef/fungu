@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Archive,
   ClipboardCopy,
@@ -28,7 +28,9 @@ import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionSt
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type { MapMenuItem } from "./MapNodeMenu.js";
 import { useViewSlot } from "./useViewSlot.js";
-import { taskStatusOf, type MapChatRow, type MapProject } from "./model.js";
+import type { AutoArchiveCandidate } from "./auto-archive.js";
+import { taskActivityAt, taskStatusOf, type MapChatRow, type MapProject } from "./model.js";
+import { useMapAutoArchive } from "./useMapAutoArchive.js";
 import {
   mapMenuEntries,
   taskForAgentText,
@@ -98,7 +100,7 @@ export function useMapNodeActions({
   foldProjects,
   onCreateTask,
 }: MapNodeActionsOptions) {
-  const { tree, refresh, service: projectService } = useProjectDirectory();
+  const { tree, refresh, loading, error, service: projectService } = useProjectDirectory();
   const { zcodeTaskService: taskService, windowControllerService: controller } =
     useBaseWorkspaceServices();
   const removeTaskState = useZCodeSessionStore((state) => state.removeTaskState);
@@ -213,9 +215,16 @@ export function useMapNodeActions({
     [tree.projects, projectService, refreshTree, fail],
   );
 
+  /**
+   * "Urungkan" restores chats by hand, so the automatic archive must leave them alone
+   * afterwards (T-196). The setter lives in `useMapAutoArchive`, which is created after
+   * this callback, so the undo path reaches it through a ref.
+   */
+  const skipAutoArchiveRef = useRef<(keys: readonly string[]) => void>(() => {});
+
   /** Archive chats and offer the undo, like the legacy `ToastUrungkan` (T-090). */
   const archiveTasks = useCallback(
-    async (keys: readonly string[]) => {
+    async (keys: readonly string[], options?: { auto?: boolean }) => {
       const tasks = tasksOf(keys);
       if (!tasks.length) return;
       try {
@@ -230,7 +239,8 @@ export function useMapNodeActions({
       }
       // `variant: "info"` is required: only the notice variants render the action
       // button, and the default one would drop "Urungkan" entirely.
-      toast(t("toast.archived", { count: tasks.length }), {
+      const auto = options?.auto === true;
+      toast(t(auto ? "toast.autoArchived" : "toast.archived", { count: tasks.length }), {
         position: "bottom-center",
         variant: "info",
         durationMs: 6000,
@@ -240,6 +250,7 @@ export function useMapNodeActions({
           void (async () => {
             try {
               for (const task of tasks) await mutate(task, { kind: "archive", archived: false });
+              skipAutoArchiveRef.current(keys);
               await refreshTree();
             } catch (error) {
               fail("toast.restoreFailed", error, { keys });
@@ -251,6 +262,31 @@ export function useMapNodeActions({
     [tasksOf, mutate, refreshTree, fail, t],
   );
 
+  /**
+   * Every chat as far as the automatic archive is concerned (T-196): archived and pinned
+   * chats included, because the rule has to skip them.
+   */
+  const autoArchiveCandidates = useMemo<AutoArchiveCandidate[]>(
+    () =>
+      tree.tasks.map((task) => ({
+        key: `task:${task.taskId}`,
+        status: taskStatusOf(task),
+        archived: Boolean(task.archived),
+        pinned: Boolean(task.pinned),
+        lastActivityAt: taskActivityAt(task),
+      })),
+    [tree.tasks],
+  );
+
+  const autoArchive = useMapAutoArchive({
+    candidates: autoArchiveCandidates,
+    ready: !loading && !error,
+    archive: (keys) => {
+      void archiveTasks(keys, { auto: true });
+    },
+  });
+  skipAutoArchiveRef.current = autoArchive.skip;
+
   const restoreTask = useCallback(
     async (taskId: string) => {
       const task = taskByKey.get(`task:${taskId}`);
@@ -258,6 +294,8 @@ export function useMapNodeActions({
       setBusyKey(`task:${taskId}`);
       try {
         await mutate(task, { kind: "archive", archived: false });
+        // A restored chat must not be swept back into the archive on the next check (T-196).
+        autoArchive.skip([`task:${taskId}`]);
         await refreshTree();
         toast(t("toast.restored"), { position: "bottom-center" });
       } catch (error) {
@@ -266,7 +304,7 @@ export function useMapNodeActions({
         setBusyKey(null);
       }
     },
-    [taskByKey, mutate, refreshTree, fail, t],
+    [taskByKey, mutate, refreshTree, fail, t, autoArchive],
   );
 
   const performDelete = useCallback(
