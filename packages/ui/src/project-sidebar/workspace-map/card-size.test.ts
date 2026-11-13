@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import {
+  MIN_CARD_HEIGHT,
+  MORE_CARD_HEIGHT,
+  cardContentHeight,
+  countLines,
+  nameLines,
+} from "./card-size.js";
+import type { MapProject, MapTask } from "./model.js";
+
+const task = (title: string, overrides: Partial<MapTask> = {}): MapTask => ({
+  id: "t1",
+  title,
+  status: "idle",
+  projectKey: "p",
+  hostId: "local",
+  workspacePath: "/w",
+  lastActivityAt: 0,
+  updatedAt: 0,
+  pinned: false,
+  unread: false,
+  ...overrides,
+});
+
+const project = (name: string, overrides: Partial<MapProject> = {}): MapProject => ({
+  key: "p",
+  id: "p",
+  hostId: "local",
+  name,
+  pinned: false,
+  online: true,
+  totalChats: 0,
+  doneCount: 0,
+  tasks: [],
+  ...overrides,
+});
+
+describe("countLines", () => {
+  const measure = (text: string): number => text.length * 10;
+
+  it("keeps short text on one line", () => {
+    expect(countLines("halo dunia", 200, measure)).toBe(1);
+  });
+
+  it("wraps at spaces", () => {
+    expect(countLines("aaaa bbbb cccc", 90, measure)).toBe(2);
+  });
+
+  it("breaks a word wider than a line anywhere", () => {
+    expect(countLines("x".repeat(25), 100, measure)).toBe(3);
+  });
+});
+
+describe("cardContentHeight", () => {
+  it("never goes below the 70 px floor", () => {
+    expect(cardContentHeight({ kind: "task", task: task("Hi") }, 300)).toBe(MIN_CARD_HEIGHT);
+    expect(cardContentHeight({ kind: "root" }, 300)).toBe(MIN_CARD_HEIGHT);
+  });
+
+  it("keeps the thin +N card low", () => {
+    expect(cardContentHeight({ kind: "more" }, 300)).toBe(MORE_CARD_HEIGHT);
+  });
+
+  it("grows with a long chat name and with a narrower card", () => {
+    const title = "Perbaiki halaman login yang error ketika sesi habis dan pengguna kembali";
+    const wide = cardContentHeight({ kind: "task", task: task(title) }, 300);
+    const narrow = cardContentHeight({ kind: "task", task: task(title) }, 190);
+    expect(wide).toBeGreaterThan(MIN_CARD_HEIGHT);
+    expect(narrow).toBeGreaterThan(wide);
+  });
+
+  it("leaves less room for the name when a pill and a token chip share the row", () => {
+    const title = "Satu dua tiga empat lima enam tujuh delapan";
+    const plain = nameLines(title, 300 - 28 - 16 - 28);
+    const busy = cardContentHeight(
+      { kind: "task", task: task(title, { status: "attention", pinned: true }), hasTokens: true },
+      300,
+    );
+    const calm = cardContentHeight({ kind: "task", task: task(title) }, 300);
+    expect(plain).toBeGreaterThanOrEqual(1);
+    expect(busy).toBeGreaterThanOrEqual(calm);
+  });
+
+  it("adds the mini preview to a folded project that has chats", () => {
+    const open = cardContentHeight({ kind: "project", project: project("Olsera POS") }, 300);
+    const folded = cardContentHeight(
+      { kind: "project", project: project("Olsera POS", { tasks: [task("a")] }), folded: true },
+      300,
+    );
+    expect(folded).toBeGreaterThan(open);
+  });
+});

@@ -4,18 +4,11 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { MIN_CARD_HEIGHT, cardContentHeight, cardMinHeight } from "./card-size.js";
 import { computeOffset, passesThreshold, roundOffset } from "./drag.js";
 import type { Camera } from "./gesture.js";
 import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./layout-store.js";
-import {
-  MAP_MORE_CARD,
-  MAP_PROJECT_CARD,
-  MAP_ROOT_CARD,
-  MAP_ROOT_KEY,
-  MAP_TASK_CARD,
-  type MapNode,
-  type MapTask,
-} from "./model.js";
+import { type MapNode, type MapTask } from "./model.js";
 import {
   isResizeSide,
   resizeBox,
@@ -69,6 +62,8 @@ interface ResizeSession {
   /** Box currently on screen (base layout plus the stored offset). */
   startBox: Box;
   configuredHeight: number | null;
+  /** Card being resized; its content height sets the minimum height (T-192). */
+  node: MapNode | undefined;
   last: ResizeResult | null;
 }
 
@@ -76,14 +71,6 @@ interface ResizeSession {
 export interface MapPreview {
   key: string;
   box: Box;
-}
-
-/** Default card size of a node key, used as the floor when the user resized it. */
-export function defaultCardSize(key: string): { w: number; h: number } {
-  if (key === MAP_ROOT_KEY) return MAP_ROOT_CARD;
-  if (key.startsWith("task:")) return MAP_TASK_CARD;
-  if (key.startsWith("more:")) return MAP_MORE_CARD;
-  return MAP_PROJECT_CARD;
 }
 
 export function useMapPointer({
@@ -164,6 +151,7 @@ export function useMapPointer({
         base,
         startBox: shown,
         configuredHeight: layoutStore[key]?.h ?? null,
+        node: base,
         last: null,
       };
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -209,7 +197,8 @@ export function useMapPointer({
         (event.clientX - resize.startX) / zoom,
         (event.clientY - resize.startY) / zoom,
         resize.configuredHeight,
-        () => defaultCardSize(resize.key).h,
+        (width) => (resize.node ? cardContentHeight(resize.node, width) : MIN_CARD_HEIGHT),
+        cardMinHeight(resize.node?.kind ?? "project"),
       );
       resize.last = result;
       setPreview({ key: resize.key, box: result.box });

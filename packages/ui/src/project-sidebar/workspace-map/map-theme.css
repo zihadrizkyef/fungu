@@ -210,6 +210,16 @@
   font-size: 14px;
 }
 
+/* Chat and project names wrap onto more lines, and the card grows with them: the
+   layout measures the same text (`card-size.ts`, T-192). The root keeps one line. */
+.fungu-card-task .fungu-card-name,
+.fungu-card-project .fungu-card-name {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .fungu-card-root-summary {
   overflow: hidden;
   color: var(--fungu-soft);

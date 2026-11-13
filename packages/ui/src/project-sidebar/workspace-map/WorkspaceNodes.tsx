@@ -439,10 +439,7 @@ export const TaskNode = memo(function TaskNode({
         )}
         {tokens !== undefined ? (
           <span className="fungu-mini shrink-0 tabular-nums">
-            {intl.formatMessage(
-              { id: "map.tokens" },
-              { tokens: formatTokenCount(tokens) },
-            )}
+            {intl.formatMessage({ id: "map.tokens" }, { tokens: formatTokenCount(tokens) })}
           </span>
         ) : null}
         {task.pinned ? (
@@ -503,7 +500,7 @@ export const TaskNode = memo(function TaskNode({
           ) : null}
         </span>
       )}
-      <ResizeHandles />
+      {renaming ? null : <ResizeHandles />}
     </div>
   );
 });

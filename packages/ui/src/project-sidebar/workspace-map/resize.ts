@@ -4,13 +4,17 @@
  *
  * Eight invisible handles (four edges, four corners) change the box. The edge or
  * corner being dragged moves; the opposite side stays put. Width never drops below
- * `MIN_CARD_WIDTH`; height never drops below the card's content height. A
+ * `MIN_CARD_WIDTH`; height never drops below the card's content height (and never
+ * below `MIN_CARD_HEIGHT`, the legacy 190×70 floor, T-192). A
  * double-click on the bottom-right corner resets the size (the caller owns that
  * gesture timing because the pointer is captured).
  *
  * Pure module: no DOM, no React.
  */
+import { MIN_CARD_HEIGHT, MIN_CARD_WIDTH } from "./card-size.js";
 import type { Offset } from "./drag.js";
+
+export { MIN_CARD_HEIGHT, MIN_CARD_WIDTH };
 
 export interface Box {
   x: number;
@@ -18,12 +22,6 @@ export interface Box {
   w: number;
   h: number;
 }
-
-/** The legacy card minimum width (`LEBAR_KARTU_MIN`). */
-export const MIN_CARD_WIDTH = 190;
-
-/** Floor for a card that somehow reports no content height. */
-export const MIN_CARD_HEIGHT = 24;
 
 /** Eight handles: four edges and four corners. */
 export const RESIZE_SIDES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;
@@ -53,6 +51,7 @@ export function resizeBox(
   dy: number,
   configuredHeight: number | null,
   contentHeight: (width: number) => number,
+  minHeight: number = MIN_CARD_HEIGHT,
 ): ResizeResult {
   let { x, w } = start;
   if (side.includes("e")) w = Math.max(MIN_CARD_WIDTH, Math.round(start.w + dx));
@@ -60,7 +59,7 @@ export function resizeBox(
     w = Math.max(MIN_CARD_WIDTH, Math.round(start.w - dx));
     x = start.x + start.w - w;
   }
-  const content = Math.max(MIN_CARD_HEIGHT, contentHeight(w));
+  const content = Math.max(minHeight, contentHeight(w));
   let y = start.y;
   let h: number;
   let height: number | null;

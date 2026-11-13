@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MIN_CARD_HEIGHT,
   MIN_CARD_WIDTH,
   RESIZE_SIDES,
   isResizeSide,
@@ -37,6 +38,18 @@ describe("resizeBox", () => {
     expect(result.box.h).toBe(88);
     expect(result.box.y + result.box.h).toBe(start.y + start.h);
     expect(result.height).toBeNull();
+  });
+
+  it("height never drops below the 70 px floor even when the content is smaller (T-192)", () => {
+    const result = resizeBox(start, "s", 0, -90, null, () => 40);
+    expect(result.box.h).toBe(MIN_CARD_HEIGHT);
+    expect(MIN_CARD_HEIGHT).toBe(70);
+    expect(result.height).toBeNull();
+  });
+
+  it("a thin card can pass its own lower floor", () => {
+    const result = resizeBox({ ...start, h: 34 }, "s", 0, -10, null, () => 34, 34);
+    expect(result.box.h).toBe(34);
   });
 
   it("a dragged height taller than the content is stored", () => {

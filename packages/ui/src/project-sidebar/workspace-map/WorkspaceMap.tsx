@@ -13,6 +13,7 @@ import {
   countStatuses,
   layoutMap,
   mapProjectsFromTree,
+  type MapCardSize,
   type MapProject,
   type MapTask,
 } from "./model.js";
@@ -27,7 +28,6 @@ import {
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
-import { MIN_CARD_WIDTH } from "./resize.js";
 import {
   CanvasButton,
   LegendItem,
@@ -44,7 +44,7 @@ import { useMapProjectDialogs } from "./useMapProjectDialogs.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
 import { useMapKeyboard } from "./useMapKeyboard.js";
 import { useViewSlot } from "./useViewSlot.js";
-import { defaultCardSize, useMapPointer } from "./useMapPointer.js";
+import { useMapPointer } from "./useMapPointer.js";
 import { useMapNodeActions } from "./useMapNodeActions.js";
 import { MapNodeMenu } from "./MapNodeMenu.js";
 import { MapSelectionBar } from "./MapSelectionBar.js";
@@ -199,16 +199,22 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   /** Every chat known to the tree, archived included: the palette's local index. */
   const searchChats = useMemo(() => searchChatsFromTree(tree, projects), [tree, projects]);
 
-  /** Explicit card sizes from the layout store, clamped to the card minimums. */
+  /**
+   * Tokens are asked for the chats the map draws, read before the layout so a chip
+   * that arrives later can still widen its card's title row (T-192).
+   */
+  const drawnTasks = useMemo(
+    () => visibleProjects.flatMap((project) => project.tasks.slice(0, MAP_CHAT_LIMIT)),
+    [visibleProjects],
+  );
+  const taskTokens = useTaskTokens(drawnTasks);
+
+  /** Explicit card sizes from the layout store; a side the user never set stays automatic. */
   const cardSizes = useMemo(() => {
-    const sizes = new Map<string, { w: number; h: number }>();
+    const sizes = new Map<string, MapCardSize>();
     for (const [key, entry] of Object.entries(layoutStore)) {
       if (entry.w === undefined && entry.h === undefined) continue;
-      const fallback = defaultCardSize(key);
-      sizes.set(key, {
-        w: Math.max(MIN_CARD_WIDTH, entry.w ?? fallback.w),
-        h: Math.max(fallback.h, entry.h ?? fallback.h),
-      });
+      sizes.set(key, { w: entry.w, h: entry.h });
     }
     return sizes;
   }, [layoutStore]);
@@ -219,14 +225,10 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       layoutMap(visibleProjects, collapsedKeys(visibleProjects, expanded), cardSizes, {
         // Inside a project the card itself is the left anchor: no root card.
         root: viewProject === null,
+        tokens: taskTokens,
       }),
-    [visibleProjects, expanded, cardSizes, viewProject],
+    [visibleProjects, expanded, cardSizes, viewProject, taskTokens],
   );
-  const drawnTasks = useMemo(
-    () => layout.nodes.flatMap((node) => (node.task ? [node.task] : [])),
-    [layout],
-  );
-  const taskTokens = useTaskTokens(drawnTasks);
   const baseNodeByKey = useMemo(
     () => new Map(layout.nodes.map((node) => [node.key, node])),
     [layout],

@@ -1,5 +1,13 @@
 import type { ProjectAvailability, ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
 import { projectKey } from "@/project-sidebar/view.js";
+import {
+  MAP_CARD_WIDTH,
+  MIN_CARD_HEIGHT,
+  MIN_CARD_WIDTH,
+  MORE_CARD_HEIGHT,
+  type CardContent,
+  cardContentHeight,
+} from "./card-size.js";
 import { getTaskListAttention, getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
 /**
@@ -125,6 +133,10 @@ export interface MapNode {
   task?: MapTask;
   /** Chats folded into this `+N` card; only set for `kind === "more"`. */
   more?: number;
+  /** Project drawn folded (mini preview inside); sets the card's content height. */
+  folded?: boolean;
+  /** Chat card shows a token chip next to its name; sets the card's content height. */
+  hasTokens?: boolean;
   counts: Partial<Record<MapTaskStatus, number>>;
 }
 
@@ -153,19 +165,22 @@ export interface MapFilters {
 }
 
 export const MAP_ROOT_KEY = "root";
-export const MAP_ROOT_CARD = { w: 190, h: 64 } as const;
-export const MAP_PROJECT_CARD = { w: 230, h: 66 } as const;
+/** Default card sizes (legacy `LEBAR_KARTU_BAWAAN` 300); the height is a floor, see `card-size.ts`. */
+export const MAP_ROOT_CARD = { w: MAP_CARD_WIDTH, h: MIN_CARD_HEIGHT } as const;
+export const MAP_PROJECT_CARD = { w: MAP_CARD_WIDTH, h: MIN_CARD_HEIGHT } as const;
 /** A folded project grows to fit the mini preview of its chats (like the legacy group card). */
-export const MAP_PROJECT_CARD_FOLDED = { w: 230, h: 132 } as const;
-export const MAP_TASK_CARD = { w: 280, h: 52 } as const;
+export const MAP_PROJECT_CARD_FOLDED = { w: MAP_CARD_WIDTH, h: 132 } as const;
+export const MAP_TASK_CARD = { w: MAP_CARD_WIDTH, h: MIN_CARD_HEIGHT } as const;
 /** The `+N chat lainnya` card uses the chat column width. */
-export const MAP_MORE_CARD = { w: 280, h: 34 } as const;
+export const MAP_MORE_CARD = { w: MAP_CARD_WIDTH, h: MORE_CARD_HEIGHT } as const;
 /** Chats drawn per project before the rest fold into one `+N` card. */
 export const MAP_CHAT_LIMIT = 8;
 /** Horizontal gap between the root, the project column and the chat column. */
 export const MAP_COLUMN_GAP = 80;
-export const MAP_PROJECT_GAP = 14;
-export const MAP_TASK_GAP = 8;
+/** Vertical gap between two project branches (legacy `JARAK_CABANG`). */
+export const MAP_PROJECT_GAP = 24;
+/** Vertical gap between two chats of one project (legacy `JARAK_Y`). */
+export const MAP_TASK_GAP = 18;
 export const MAP_PAD = 24;
 
 /** Key used for tasks without a project, so they stay visible instead of vanishing. */
@@ -387,126 +402,135 @@ export function applyFilters(projects: readonly MapProject[], filters: MapFilter
   return visible.map(({ project }) => project);
 }
 
+/** Explicit card size from the layout store; a missing side follows the default or the content. */
+export interface MapCardSize {
+  w?: number;
+  h?: number;
+}
+
 /**
  * Lay the map out as a rightward tree: root -> projects -> chats.
  *
- * Every project is a card in the middle column; its chats hang to the right,
- * starting at the project's top edge. The next project starts below the taller of
- * its own card and its chat column, so wires never cross another node.
+ * Same rule as the legacy canvas (`susunTataLetak`, T-192): chats stack in the right
+ * column and every parent card is centred on the span of its children. A project
+ * taller than its chats pushes them apart instead, and the root is centred on its
+ * projects. Cards are as tall as their content needs (`cardContentHeight`), so
+ * wrapped chat names make the column grow.
  *
- * `sizes` carries the explicit card sizes from the Fungu layout store (T-173); a
- * project that was made wider pushes its own chat column right. Without `sizes`
- * the fixed defaults below are used, so the map looks exactly like T-179.
+ * `sizes` carries the explicit card sizes from the Fungu layout store (T-173): a
+ * width replaces the default, a height can only grow a card past its content. A
+ * project that was made wider pushes its own chat column right.
  */
 export function layoutMap(
   projects: readonly MapProject[],
   collapsed: ReadonlySet<string>,
-  sizes?: ReadonlyMap<string, { w: number; h: number }>,
-  options: { root?: boolean } = {},
+  sizes?: ReadonlyMap<string, MapCardSize>,
+  options: { root?: boolean; tokens?: ReadonlyMap<string, number> } = {},
 ): MapLayout {
   const nodes: MapNode[] = [];
   const edges: MapEdge[] = [];
   // "Enter project" (T-185) turns the project card into the left anchor of its own
   // view: no root card, and the chats start right where the project sits.
   const showRoot = options.root !== false;
-  const rootSize = sizes?.get(MAP_ROOT_KEY) ?? MAP_ROOT_CARD;
+  const sizeOf = (key: string, card: CardContent): { w: number; h: number } => {
+    const stored = sizes?.get(key);
+    const w = Math.max(MIN_CARD_WIDTH, stored?.w ?? MAP_CARD_WIDTH);
+    return { w, h: Math.max(stored?.h ?? 0, cardContentHeight(card, w)) };
+  };
+  const rootSize = sizeOf(MAP_ROOT_KEY, { kind: "root" });
   const projectX = showRoot ? MAP_PAD + rootSize.w + MAP_COLUMN_GAP : MAP_PAD;
   let cursorY = MAP_PAD;
   let maxX = MAP_PAD + (showRoot ? rootSize.w : 0);
+  const projectNodes: MapNode[] = [];
 
   for (const project of projects) {
     const folded = collapsed.has(project.key);
-    const stored = sizes?.get(project.key);
-    // A folded card carries the mini preview, so it is taller than the plain card; an
-    // explicit size from the layout store can only grow it further. A folded project
-    // with nothing visible (all chats finished, filter on) stays compact.
-    const fallback = folded && project.tasks.length ? MAP_PROJECT_CARD_FOLDED : MAP_PROJECT_CARD;
-    const projectSize = {
-      w: stored?.w ?? fallback.w,
-      h: Math.max(stored?.h ?? 0, fallback.h),
-    };
-    nodes.push({
-      key: project.key,
-      kind: "project",
-      x: projectX,
-      y: cursorY,
-      w: projectSize.w,
-      h: projectSize.h,
-      parent: MAP_ROOT_KEY,
-      project,
-      counts: countStatuses(project.tasks),
-    });
+    const foldedWithChats = folded && project.tasks.length > 0;
+    const projectSize = sizeOf(project.key, { kind: "project", project, folded: foldedWithChats });
     maxX = Math.max(maxX, projectX + projectSize.w);
 
-    let columnBottom = cursorY + projectSize.h;
+    // Children first, relative to the top of this branch.
+    const taskX = projectX + projectSize.w + MAP_COLUMN_GAP;
+    const children: MapNode[] = [];
+    let childY = 0;
+    const addChild = (node: Omit<MapNode, "x" | "y">) => {
+      children.push({ ...node, x: taskX, y: childY });
+      childY += node.h + MAP_TASK_GAP;
+      maxX = Math.max(maxX, taskX + node.w);
+    };
     if (!folded) {
-      const taskX = projectX + projectSize.w + MAP_COLUMN_GAP;
-      let taskY = cursorY;
       const chats = project.tasks.slice(0, MAP_CHAT_LIMIT);
       for (const task of chats) {
         const key = taskKey(task.id);
-        const taskSize = sizes?.get(key) ?? MAP_TASK_CARD;
-        nodes.push({
+        const hasTokens = Boolean(options.tokens?.has(task.id)) || task.goalTokens !== undefined;
+        const size = sizeOf(key, { kind: "task", task, hasTokens });
+        // The card borrows the project for its folder chip; the canvas uses `kind`.
+        addChild({
           key,
           kind: "task",
-          x: taskX,
-          y: taskY,
-          w: taskSize.w,
-          h: taskSize.h,
+          ...size,
           parent: project.key,
-          // The card borrows the project for its folder chip; the canvas uses `kind`.
           project,
           task,
+          hasTokens,
           counts: {},
         });
-        edges.push({ from: project.key, to: key });
-        maxX = Math.max(maxX, taskX + taskSize.w);
-        taskY += taskSize.h + MAP_TASK_GAP;
       }
       const hidden = project.tasks.length - chats.length;
       if (hidden > 0) {
         const key = moreKey(project.key);
-        const moreSize = sizes?.get(key) ?? MAP_MORE_CARD;
-        nodes.push({
+        const size = sizeOf(key, { kind: "more" });
+        addChild({
           key,
           kind: "more",
-          x: taskX,
-          y: taskY,
-          w: moreSize.w,
-          h: moreSize.h,
+          ...size,
           parent: project.key,
           project,
           more: hidden,
           counts: {},
         });
-        edges.push({ from: project.key, to: key });
-        maxX = Math.max(maxX, taskX + moreSize.w);
-        taskY += moreSize.h + MAP_TASK_GAP;
-      }
-      if (project.tasks.length) {
-        columnBottom = Math.max(columnBottom, taskY - MAP_TASK_GAP);
       }
     }
 
-    cursorY = columnBottom + MAP_PROJECT_GAP;
+    // Centre the shorter of (project card, children span) against the taller one.
+    const span = children.length ? childY - MAP_TASK_GAP : 0;
+    const branchHeight = Math.max(span, projectSize.h);
+    const childShift = Math.round((branchHeight - span) / 2);
+    const projectNode: MapNode = {
+      key: project.key,
+      kind: "project",
+      x: projectX,
+      y: cursorY + Math.round((branchHeight - projectSize.h) / 2),
+      w: projectSize.w,
+      h: projectSize.h,
+      parent: MAP_ROOT_KEY,
+      project,
+      folded: foldedWithChats,
+      counts: countStatuses(project.tasks),
+    };
+    projectNodes.push(projectNode);
+    nodes.push(projectNode);
+    for (const child of children) {
+      nodes.push({ ...child, y: cursorY + childShift + child.y });
+      edges.push({ from: project.key, to: child.key });
+    }
+    cursorY += branchHeight + MAP_PROJECT_GAP;
   }
 
   const height = projects.length
     ? cursorY - MAP_PROJECT_GAP + MAP_PAD
-    : MAP_PAD * 2 + (showRoot ? rootSize.h : MAP_PROJECT_CARD.h);
+    : MAP_PAD * 2 + (showRoot ? rootSize.h : MIN_CARD_HEIGHT);
 
-  if (projects.length && showRoot) {
-    // The root sits at the top, its centre on the first project's centre: the wires fan
-    // out from there and the top-left of the canvas is not wasted on empty space.
-    const firstProject = nodes[0];
-    const firstProjectY = firstProject?.kind === "project" ? firstProject.y : MAP_PAD;
-    const firstProjectH = firstProject?.kind === "project" ? firstProject.h : MAP_PROJECT_CARD.h;
-    const rootY = Math.round(firstProjectY + (firstProjectH - rootSize.h) / 2);
+  const firstProject = projectNodes[0];
+  const lastProject = projectNodes[projectNodes.length - 1];
+  if (firstProject && lastProject && showRoot) {
+    // The root sits in the middle of the projects' span, like every legacy parent.
+    const centre = (firstProject.y + firstProject.h / 2 + lastProject.y + lastProject.h / 2) / 2;
     nodes.unshift({
       key: MAP_ROOT_KEY,
       kind: "root",
       x: MAP_PAD,
-      y: rootY,
+      y: Math.round(centre - rootSize.h / 2),
       w: rootSize.w,
       h: rootSize.h,
       parent: null,
@@ -520,7 +544,7 @@ export function layoutMap(
     edges,
     width: projects.length
       ? maxX + MAP_PAD
-      : MAP_PAD * 2 + (showRoot ? rootSize.w : MAP_PROJECT_CARD.w),
+      : MAP_PAD * 2 + (showRoot ? rootSize.w : MAP_CARD_WIDTH),
     height,
   };
 }
@@ -556,12 +580,18 @@ export function wirePath(
   return `M${startX},${startY} C${startX + half},${startY} ${endX - half},${endY} ${endX},${endY}`;
 }
 
+/** Largest zoom of "fit": a small map is shown a little bigger, never blown up (legacy `pasLayar`). */
+export const FIT_MAX_SCALE = 1.1;
+/** Free space kept around the map when fitting: 100 px in total sideways, 120 px vertically. */
+export const FIT_MARGIN = { x: 100, y: 120 } as const;
+
 /**
  * Scale and offset that fit the whole map inside the viewport.
  *
- * Zooming out below `minScale` is refused: on a busy map the cards would become
- * unreadable, and a tiny map floating in a sea of empty canvas reads as broken.
- * The offset clamps at the padding so the map never scrolls out of reach.
+ * Port of the legacy `pasLayar`: the map is centred on both axes (nudged 10 px up for
+ * the toolbar) and zoomed in at most to 1.1. Zooming out below `minScale` is refused:
+ * on a busy map the cards would become unreadable. When the map still does not fit at
+ * that scale it is anchored at the padding so its top-left stays reachable.
  */
 export function fitTransform(
   layout: Pick<MapLayout, "width" | "height">,
@@ -572,21 +602,15 @@ export function fitTransform(
   const minScale = options.minScale ?? 0.5;
   if (layout.width <= 0 || !viewport.w || !viewport.h) return { scale: 1, x: padding, y: padding };
   const fit = Math.min(
-    1,
-    (viewport.w - padding * 2) / layout.width,
-    (viewport.h - padding * 2) / layout.height,
+    FIT_MAX_SCALE,
+    (viewport.w - FIT_MARGIN.x) / layout.width,
+    (viewport.h - FIT_MARGIN.y) / layout.height,
   );
   const scale = Math.max(minScale, fit);
-  const maxX = Math.max(padding, viewport.w - layout.width * scale - padding);
-  const maxY = Math.max(padding, viewport.h - layout.height * scale - padding);
   return {
     scale,
-    x: clamp(
-      viewport.w < layout.width * scale ? padding : (viewport.w - layout.width * scale) / 2,
-      padding,
-      maxX,
-    ),
-    y: clamp(padding, padding, maxY),
+    x: Math.max(padding, (viewport.w - layout.width * scale) / 2),
+    y: Math.max(padding, (viewport.h - layout.height * scale) / 2 - 10),
   };
 }
 

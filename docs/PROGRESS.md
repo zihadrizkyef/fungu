@@ -15,6 +15,20 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-claude-peta-geometri
+
+**Task:** T-192 (done, cek jendela nyata belum).
+**Yang dikerjakan:**
+- `card-size.ts` (+tes): lebar 300, min 190×70, `cardContentHeight` dari nama terbungkus (pengukur kanvas 2D, perkiraan per huruf di tes) + baris detail/info; kartu `+N` 34.
+- `layoutMap`: induk di tengah rentang anak, jarak chat 18, jarak proyek 24, akar di tengah proyek; `sizes` jadi `{w?,h?}` sehingga ukuran tersimpan tetap dihormati. `fitTransform`: maks 1,1, tengah dua sumbu, margin 100/120.
+- `resizeBox` + `useMapPointer`: tinggi minimum = tinggi isi (lantai 70); pegangan resize chat disembunyikan saat rename. CSS: nama chat/proyek membungkus. `useTaskTokens` kini dipanggil sebelum layout.
+**Keputusan baru:** – (jarak proyek 24 menggantikan 18, bukan ditambahkan).
+**Verifikasi:** `tsc -b packages/ui --force` hijau; 225 tes workspace-map lulus; oxlint 0; oxfmt bersih pada berkas yang diubah.
+**Belum selesai / lanjut dari:** cek jendela nyata (terang/gelap, bandingkan legacy, state T-191 bertahan). Penghalang: instance dev lama (electron + vite, port 5174, preload hilang karena `out/` terhapus) tidak boleh dimatikan sesi ini; `pnpm dev:desktop` baru gagal "Port 5174 is already in use" dan sempat menghapus `packages/desktop/out`.
+**Catatan untuk sesi berikutnya:** matikan instance lama lalu `pnpm dev:desktop`, cek kartu bernama panjang dan tema gelap. Reservasi lebar pill/token di `card-size.ts` mengikuti anatomi sekarang; T-193 harus menyesuaikannya.
+
+---
+
 ## 2026-11-13 · S-2026-11-13-claude-peta-state
 
 **Task:** T-191 (done).

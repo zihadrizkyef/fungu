@@ -7,7 +7,9 @@ import {
   MAP_PAD,
   MAP_PROJECT_CARD,
   MAP_PROJECT_CARD_FOLDED,
+  MAP_PROJECT_GAP,
   MAP_ROOT_KEY,
+  MAP_TASK_GAP,
   MAP_UNASSIGNED_KEY,
   applyFilters,
   countStatuses,
@@ -366,11 +368,13 @@ describe("layoutMap", () => {
     expect(headB?.x).toBe(headA?.x);
     expect(taskA1?.x).toBe((headA?.x ?? 0) + MAP_PROJECT_CARD.w + MAP_COLUMN_GAP);
     expect(taskA2?.x).toBe(taskA1?.x);
-    // A chat column starts at the project's own top edge and stacks downwards.
-    expect(taskA1?.y).toBe(headA?.y);
-    expect(taskA2?.y).toBeGreaterThan(taskA1?.y ?? 0);
+    // Chats stack downwards with the legacy 18 px gap, and the project card is
+    // centred on the span of its chats (T-192).
+    expect(taskA2?.y).toBe((taskA1?.y ?? 0) + (taskA1?.h ?? 0) + MAP_TASK_GAP);
+    const childCentre = ((taskA1?.y ?? 0) + (taskA2?.y ?? 0) + (taskA2?.h ?? 0)) / 2;
+    expect(Math.abs((headA?.y ?? 0) + (headA?.h ?? 0) / 2 - childCentre)).toBeLessThanOrEqual(1);
     // The next project starts below the taller of its card and the chat column.
-    expect(headB?.y).toBeGreaterThan(taskA2?.y ?? 0);
+    expect(headB?.y).toBe((taskA2?.y ?? 0) + (taskA2?.h ?? 0) + MAP_PROJECT_GAP);
     expect(layout.edges).toEqual([
       { from: MAP_ROOT_KEY, to: "a" },
       { from: MAP_ROOT_KEY, to: "b" },
@@ -379,13 +383,50 @@ describe("layoutMap", () => {
     ]);
   });
 
-  it("puts the root level with the first project, so wires fan out from the top", () => {
+  it("centres the root on the span of its projects", () => {
     const layout = layoutMap([mapProject("a", []), mapProject("b", [])], new Set());
-    const root = layout.nodes[0];
-    const projectA = layout.nodes[1];
+    const [root, projectA, projectB] = layout.nodes;
     const rootCentre = (root?.y ?? 0) + (root?.h ?? 0) / 2;
-    const projectCentre = (projectA?.y ?? 0) + (projectA?.h ?? 0) / 2;
-    expect(Math.abs(rootCentre - projectCentre)).toBeLessThanOrEqual(1);
+    const spanCentre =
+      ((projectA?.y ?? 0) + (projectA?.h ?? 0) / 2 + (projectB?.y ?? 0) + (projectB?.h ?? 0) / 2) /
+      2;
+    expect(Math.abs(rootCentre - spanCentre)).toBeLessThanOrEqual(1);
+    expect(projectB?.y).toBe((projectA?.y ?? 0) + (projectA?.h ?? 0) + MAP_PROJECT_GAP);
+  });
+
+  it("pushes the chats apart when the project card is taller than they are (T-192)", () => {
+    const sizes = new Map([["a", { h: 400 }]]);
+    const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(), sizes);
+    const [, project, task] = layout.nodes;
+    expect(project?.h).toBe(400);
+    expect(
+      Math.abs((task?.y ?? 0) + (task?.h ?? 0) / 2 - ((project?.y ?? 0) + 200)),
+    ).toBeLessThanOrEqual(1);
+  });
+
+  it("uses the 300 px default width and the 70 px floor (T-192)", () => {
+    const layout = layoutMap([mapProject("a", [mapTask({ id: "a1", title: "Hi" })])], new Set());
+    for (const node of layout.nodes.filter((item) => item.kind !== "more")) {
+      expect(node.w).toBe(300);
+      expect(node.h).toBeGreaterThanOrEqual(70);
+    }
+  });
+
+  it("makes a card with a long, wrapping name taller (T-192)", () => {
+    const long =
+      "Perbaiki halaman login yang error ketika sesi habis dan pengguna menekan tombol kembali";
+    const layout = layoutMap(
+      [
+        mapProject("a", [
+          mapTask({ id: "short", title: "Hi" }),
+          mapTask({ id: "long", title: long }),
+        ]),
+      ],
+      new Set(),
+    );
+    const short = layout.nodes.find((node) => node.key === "task:short");
+    const tall = layout.nodes.find((node) => node.key === "task:long");
+    expect(tall?.h).toBeGreaterThan(short?.h ?? 0);
   });
 
   it("hides the chats of a collapsed project", () => {
@@ -442,13 +483,14 @@ describe("layoutMap", () => {
   it("uses explicit card sizes and pushes a wider project's chat column right (T-173)", () => {
     const sizes = new Map([
       ["a", { w: 320, h: 80 }],
+      // A stored height below the content height is lifted to the content (T-192).
       ["task:a1", { w: 360, h: 40 }],
     ]);
     const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(), sizes);
     const project = layout.nodes[1];
     const task = layout.nodes[2];
     expect(project).toMatchObject({ w: 320, h: 80 });
-    expect(task).toMatchObject({ w: 360, h: 40 });
+    expect(task).toMatchObject({ w: 360, h: 70 });
     expect(task?.x).toBe((project?.x ?? 0) + 320 + MAP_COLUMN_GAP);
     expect(layout.width).toBe((task?.x ?? 0) + 360 + MAP_PAD);
   });
@@ -480,15 +522,22 @@ describe("wirePath", () => {
 });
 
 describe("fitTransform", () => {
-  it("keeps scale 1 when the map already fits", () => {
+  it("zooms a small map in to at most 1.1, like the legacy fit (T-192)", () => {
     const view = fitTransform({ width: 200, height: 200 }, { w: 400, h: 400 });
-    expect(view.scale).toBe(1);
+    expect(view.scale).toBe(1.1);
   });
 
-  it("centres a small map horizontally and pads the top", () => {
-    const view = fitTransform({ width: 200, height: 200 }, { w: 400, h: 400 }, { padding: 10 });
-    expect(view.x).toBe(100);
-    expect(view.y).toBe(10);
+  it("centres a small map on both axes, nudged 10 px up (T-192)", () => {
+    const view = fitTransform({ width: 200, height: 200 }, { w: 400, h: 400 });
+    expect(view.x).toBeCloseTo((400 - 220) / 2, 6);
+    expect(view.y).toBeCloseTo((400 - 220) / 2 - 10, 6);
+  });
+
+  it("keeps 100 px sideways and 120 px vertically free around a big map", () => {
+    const view = fitTransform({ width: 1000, height: 500 }, { w: 800, h: 700 });
+    // Width limits: (800 - 100) / 1000.
+    expect(view.scale).toBeCloseTo(0.7, 6);
+    expect(view.x).toBeCloseTo(50, 6);
   });
 
   it("zooms out but refuses to shrink below minScale", () => {
