@@ -1,16 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, FolderPlus, Search, Settings } from "lucide-react";
+import type { ReactNode } from "react";
+import { FolderPlus, Search, Settings } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
-import {
-  MAP_VIEW_FILTERS,
-  activeFilterKeys,
-  clearFilter,
-  toggleFilter,
-  type MapFilterKey,
-} from "./map-filters.js";
+import { activeFilterKeys, clearFilter, toggleFilter, type MapFilterKey } from "./map-filters.js";
 import type { MapFilters } from "./model.js";
 import { AMBER, FilterChip } from "./WorkspaceNodes.js";
+import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
 
 /**
  * Top bar of the project map (T-185, split out of `WorkspaceMap.tsx` in T-183).
@@ -68,6 +63,22 @@ export function WorkspaceToolbar({
   const t = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id: `map.${id}` }, values);
   const tags = activeFilterKeys(filters);
+  // "Butuh kamu" is a filter chip, so it stays clickable while it is on even when the
+  // count drops to 0; otherwise the user could not turn it off again (legacy parity).
+  const attentionDisabled = attentionCount === 0 && !filters.attentionOnly;
+  const viewLabels: MapViewLabels = {
+    button: t("view.button"),
+    show: t("view.show"),
+    position: t("view.position"),
+    switches: {
+      attentionOnly: { label: t("filter.attention"), hint: t("view.attentionHint") },
+      pinnedOnly: { label: t("filter.pinned"), hint: t("view.focusHint") },
+      showDone: { label: t("filter.showDoneShown"), hint: t("view.doneHint") },
+    },
+    reset: t("resetPositions"),
+    resetHint: t("view.resetHint"),
+    resetNone: t("view.resetNone"),
+  };
 
   return (
     <div className="fungu-toolbar-wrap">
@@ -117,16 +128,20 @@ export function WorkspaceToolbar({
             label={t("filter.attention")}
             count={attentionCount}
             dotColor={`var(${AMBER})`}
+            title={attentionDisabled ? t("filter.attentionNone") : t("filter.attentionHint")}
+            disabled={attentionDisabled}
             onClick={() => onChange(toggleFilter(filters, "attentionOnly"))}
           />
         </div>
 
         {quota}
 
-        <ToolbarMenu
-          label={t("view.button")}
-          testId="project-map-view-menu"
-          items={viewMenuItems(filters, canReset, onChange, onResetPositions, t)}
+        <MapViewPanel
+          filters={filters}
+          canReset={canReset}
+          labels={viewLabels}
+          onChange={onChange}
+          onResetPositions={onResetPositions}
         />
 
         <button
@@ -172,114 +187,5 @@ export function WorkspaceToolbar({
         </div>
       ) : null}
     </div>
-  );
-}
-
-export interface ToolbarMenuItem {
-  id: string;
-  label: string;
-  checked?: boolean;
-  disabled?: boolean;
-  separatorBefore?: boolean;
-  onSelect(): void;
-}
-
-/** "Tampilan" popover: the working filters (T-185) plus the layout reset (T-066). */
-function viewMenuItems(
-  filters: MapFilters,
-  canReset: boolean,
-  onChange: (filters: MapFilters) => void,
-  onResetPositions: () => void,
-  t: (id: string, values?: Record<string, string | number>) => string,
-): ToolbarMenuItem[] {
-  const items: ToolbarMenuItem[] = MAP_VIEW_FILTERS.map((key) => ({
-    id: key,
-    label: t(FILTER_LABEL_ID[key]),
-    checked: filters[key],
-    onSelect: () => onChange(toggleFilter(filters, key)),
-  }));
-  items.push({
-    id: "reset-positions",
-    label: t("resetPositions"),
-    separatorBefore: true,
-    disabled: !canReset,
-    onSelect: onResetPositions,
-  });
-  return items;
-}
-
-/**
- * Small popover behind a toolbar chip ("Tampilan").
- *
- * Deliberately not a Radix menu: the map already draws its card menu with the legacy
- * `.fungu-menu` look, and a portal would leave the Fungu tokens behind (T-184 note).
- */
-function ToolbarMenu({
-  label,
-  testId,
-  items,
-}: {
-  label: string;
-  testId: string;
-  items: readonly ToolbarMenuItem[];
-}) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  return (
-    <span className="fungu-menu-wrap" ref={wrapRef}>
-      <button
-        type="button"
-        data-testid={testId}
-        className="fungu-chip"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {label}
-        <ChevronDown className="size-3" aria-hidden="true" />
-      </button>
-      {open ? (
-        <div role="menu" aria-label={label} className="fungu-menu fungu-viewmenu">
-          {items.map((item) => (
-            <div key={item.id} className={cn(item.separatorBefore && "fungu-menu-sep")}>
-              <button
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={item.checked}
-                data-testid={`${testId}-${item.id}`}
-                disabled={item.disabled}
-                className="fungu-menu-item"
-                onClick={() => {
-                  item.onSelect();
-                  if (item.checked === undefined) setOpen(false);
-                }}
-              >
-                <span className="fungu-menu-icon" aria-hidden="true">
-                  {item.checked ? <Check className="size-3.5" /> : null}
-                </span>
-                <span className="fungu-menu-label">{item.label}</span>
-              </button>
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </span>
   );
 }

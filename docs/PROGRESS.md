@@ -17,6 +17,30 @@ Format tiap entri:
 
 ## 2026-11-13 · S-2026-11-13-claude-peta-193-186
 
+**Task:** T-194 (done; pengecekan jendela nyata menyusul oleh orkestrator bersama T-193/T-195).
+**Yang dikerjakan:**
+- **Klik 2×** dipisah ke `useMapDoubleClick.ts` dengan aturan murni `map-interactions.ts` (`doubleClickIntent`): kartu proyek → bikin chat (`onCreateTask`, sama dengan ikon hover/menu "Tambah chat"), judul chat → rename inline, latar kosong → dialog `ProjectCreation` yang sama dengan chip "Proyek baru" (bukan dialog baru). Klik 2× melipat proyek **dihapus**; lipat hanya lewat chevron.
+- **Kartu baru di titik klik** (trik legacy T-073): `worldPointAt` + `offsetToPoint`; `useMapProjectDialogs` menyimpan titik + kunci proyek yang sudah ada saat dialog dibuka, dan `WorkspaceMap` memasang offset begitu proyek baru muncul di pohon (timer 4 dtk bila proyeknya tersaring dari tampilan). Batal dialog membuang permintaan.
+- **Klik tunggal di judul chat** hanya memilih (tidak membuka chat) supaya klik 2× rename sempat terjadi; klik di bagian lain kartu tetap membuka chat. Ini perubahan perilaku yang perlu dicek di jendela nyata.
+- **Ctrl+klik latar** mempertahankan pilihan; **Ctrl+K** kini toggle buka/tutup palet (`toggledPaletteOpen`), bukan hanya membuka. Command Center upstream tetap tidak menerima Ctrl+K saat tampilan peta (`App.tsx`).
+- **Bar atas**: chip **Butuh kamu** nonaktif saat hitungan 0 (tetap aktif bila saringan itu sedang menyala agar bisa dilepas), judul menjelaskan "Tidak ada chat yang butuh kamu"; **popover Tampilan** baru `MapViewPanel.tsx` — badge jumlah filter aktif, baris switch + subjudul, bagian **Tampilkan** (Fokus hari ini, Beres ditampilkan) dan **Posisi** (Rapikan posisi + subjudul sesuai ada/tidaknya kartu bergeser); label cari jadi "Cari grup, chat, isi percakapan…".
+- **Multi-select**: pilihan kini menghitung kartu proyek juga, bilah aksi dapat tombol **Lipat** (proyek terpilih) memakai `foldKeys`/`foldProjects`; tombol chat (bintang/pindah/arsip/hapus) nonaktif bila seleksi tanpa chat. `expanded-store.ts` baru menampung `readExpanded`/`persistExpanded`/`collapsedKeys` (dipindah dari `WorkspaceMap.tsx`) + `foldKeys`.
+- **Rename inline** (`TaskNode.tsx`): petunjuk "Enter simpan · Esc batal", input merah saat nama kosong/>200 dan Enter tidak menutup (blur = batal), `aria-invalid`, tooltip "Klik 2× untuk ganti nama" di judul.
+- Tes murni baru `map-interactions.test.ts` (**10 tes**); `map-filters.test.ts` +2 (switch popover, badge); `node-actions.test.ts` disesuaikan untuk `fold`; `scripts/engineering-test-files.json` + entri baru. Locale `map.view.*`, `map.filter.attentionHint/None`, `map.selectionFold`, `map.renameHint/Save/Cancel`, `map.search.button` di `en-US` + `zh-CN`. CSS: chip nonaktif, kepala/subjudul menu, switch, rename merah + petunjuk, tombol bilah nonaktif.
+- Berkas: `WorkspaceMap.tsx` **774 baris**, `useMapNodeActions.tsx` **693**, `WorkspaceToolbar.tsx` 198 (turun karena `ToolbarMenu` pindah), `TaskNode.tsx` 264, `MapViewPanel.tsx` 136 (baru), `useMapProjectDialogs.tsx` 121, `useMapDoubleClick.ts` 70 (baru), `map-interactions.ts` 87 (baru), `expanded-store.ts` 49 (baru).
+**Keputusan baru:** – (perilaku mengikuti keputusan user 2026-11-13 + legacy).
+**Verifikasi:** `tsc -b packages/ui --force` exit 0 (tanpa output galat); tes workspace-map **254** lulus (20 berkas); `oxlint` 0 error (warning lama repo 87, nol di `workspace-map` setelah import tak terpakai dibuang); `architecture:check --changed` 0 violation; oxfmt bersih pada semua berkas T-194 setelah dicek sebagai salinan LF (CRLF worktree Windows yang membuat `--check` global merah).
+**Belum selesai / lanjut dari:** – (pengecekan jendela nyata bukan lingkup sesi ini).
+**Catatan untuk sesi berikutnya:**
+- **Pengecekan jendela nyata belum dilakukan** untuk T-193/T-194/T-195; orkestrator melakukannya setelah ketiganya selesai. Yang perlu dilihat: klik 2× proyek membuat chat (bukan lipat), klik 2× judul chat membuka rename (dan klik tunggal di judul tidak membuka chat), klik 2× latar membuka dialog Proyek baru lalu kartunya muncul dekat titik klik, Ctrl+klik latar tidak menghapus pilihan, Ctrl+K kedua menutup palet, chip Butuh kamu redup saat 0, popover Tampilan (badge, switch, bagian), tombol Lipat pada seleksi 2 proyek, dan petunjuk/merah saat rename nama kosong.
+- Penempatan kartu proyek baru memakai offset layout (`fungu:project-map:layout`); "Rapikan posisi" mengembalikannya ke tata letak otomatis.
+- Klik tunggal di judul chat sengaja tidak membuka chat demi klik 2× rename; kalau di jendela nyata terasa mengganggu, alternatifnya menunda buka chat ±250 ms (belum dipakai).
+- Klik 2× pada `+N`, akar, dan badan kartu chat tidak melakukan apa-apa (legacy juga begitu); kontrol kartu (chevron, ⋯, ikon hover, input) dikecualikan lewat `data-no-drag`.
+
+---
+
+## 2026-11-13 · S-2026-11-13-claude-peta-193-186
+
 **Task:** T-193 (done; pengecekan jendela nyata menyusul oleh orkestrator).
 **Yang dikerjakan:**
 - `workspace-map/WorkspaceNodes.tsx` (695 → 232 baris) dipecah: kartu proyek → `ProjectNode.tsx`, kartu chat → `TaskNode.tsx`, bagian bersama (warna status, pegangan resize, chip folder, ikon hover, tombol ⋯) → `card-parts.tsx`; `WorkspaceNodes.tsx` kini tinggal akar, `+N`, garis (`MapWires`), chip/legenda/tombol kanvas.

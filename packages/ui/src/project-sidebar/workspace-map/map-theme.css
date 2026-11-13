@@ -699,6 +699,18 @@
   color: var(--fungu-ink);
 }
 
+/* A filter that cannot be used right now (legacy `kan-butuh` disabled): still
+   readable, but visibly inactive. */
+.fungu-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fungu-chip:disabled:hover {
+  background: var(--fungu-panel2);
+  color: var(--fungu-soft);
+}
+
 .fungu-chip[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--fungu-accent) 45%, transparent);
   background: var(--fungu-sel);
@@ -904,6 +916,61 @@
   border-radius: 4px;
 }
 
+/* "Tampilan" popover sections (T-194, legacy `kan-pop h4`). */
+.fungu-menu-head {
+  margin: 4px 8px 2px;
+  color: var(--fungu-faint);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.fungu-menu-sub {
+  display: block;
+  color: var(--fungu-soft);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+/* Switch row, the legacy `kan-saklar`: the label takes the room, the track sits
+   right, and the state comes from `aria-checked` on the row button. */
+.fungu-switch-row {
+  align-items: flex-start;
+}
+
+.fungu-switch {
+  position: relative;
+  width: 26px;
+  height: 15px;
+  flex: none;
+  margin-top: 3px;
+  border-radius: 99px;
+  background: var(--fungu-line);
+  transition: background-color 0.2s;
+}
+
+.fungu-switch::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--fungu-panel);
+  content: "";
+  transition: transform 0.2s var(--fungu-ease);
+}
+
+.fungu-switch-row[aria-checked="true"] .fungu-switch {
+  background: var(--fungu-accent);
+}
+
+.fungu-switch-row[aria-checked="true"] .fungu-switch::after {
+  transform: translateX(11px);
+}
+
 /* Inline rename (legacy `.kan-edit`). */
 .fungu-rename {
   min-width: 0;
@@ -916,6 +983,38 @@
   font: inherit;
   font-size: 12px;
   outline: none;
+}
+
+.fungu-rename-invalid {
+  border-color: var(--fungu-err);
+}
+
+/* Hint under the field (legacy `.kan-petunjuk`): "Enter simpan · Esc batal". */
+.fungu-rename-hint {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 8px;
+  z-index: 3;
+  padding: 2px 8px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 7px;
+  background: var(--fungu-panel);
+  color: var(--fungu-soft);
+  font-size: 10.5px;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.fungu-rename-hint kbd {
+  padding: 0 4px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 4px;
+  background: var(--fungu-panel2);
+  color: var(--fungu-soft);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
 }
 
 .fungu-card.fungu-editing {
@@ -976,6 +1075,16 @@
 .fungu-select-button:focus-visible {
   background: var(--fungu-hover);
   color: var(--fungu-ink);
+}
+
+.fungu-select-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fungu-select-button:disabled:hover {
+  background: transparent;
+  color: var(--fungu-soft);
 }
 
 .fungu-select-danger {

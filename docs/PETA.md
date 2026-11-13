@@ -541,17 +541,17 @@ Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/p
 - Chip folder dengan tooltip jalur penuh dan varian sendiri/warisan/hilang/terkunci (`K/KartuNode.tsx:140-179`); fork chip statis `title`. — **sudah (T-193)** untuk tooltip jalur penuh + varian hilang (merah). Varian warisan tidak muncul di peta karena chip hanya digambar bila folder chat berbeda dari root proyek; varian terkunci tidak berlaku karena chip bukan tombol.
 - Pratinjau terlipat: legacy pohon mini SVG 212×70, kartu terlipat 160 tinggi (`K/PratinjauMini.tsx`); fork batang status. Keterangan "N chat di dalam · M punya draf" (`K/draf-kanvas.ts:76-79`); fork tanpa bagian draf. — **sudah (T-193)**: `preview.ts` menggambar batang proyek + batang chat + kurva dalam kotak 212×70, kartu terlipat minimum 160, keterangan draf ikut.
 - ~~Chevron lipat hanya saat punya anak (`K/KartuNode.tsx:347`); fork selalu. Label "Ada kendala" vs "Kendala".~~ — **sudah (T-193)**: chevron hanya bila proyek punya chat, label "Ada kendala".
-- Bar atas: breadcrumb kedalaman bebas (`K/BarAtas.tsx:150-162`); placeholder cari panjang "Cari grup, chat, isi percakapan…"; tombol Butuh kamu nonaktif saat 0 (`:177-192`); popover Tampilan dengan badge jumlah filter aktif, baris switch + subjudul, bagian "Tampilkan"/"Posisi" (`:196-243`).
-- Keadaan kosong: kartu 🍄/🔍 + judul + teks + CTA, fade-in (`K/Kanvas.tsx:1452-1481`, `kanvas.css:249-289`); fork satu baris teks.
-- Panel "Semua chat": kolom 440 px yang mendorong kanvas, lebar dianimasikan 0,4 dtk buka & tutup (`kanvas.css:380-400`, `K/Kanvas.tsx:246-252,806-811`); fork overlay 320 px.
-- Rename inline dengan petunjuk "Enter simpan · Esc batal" dan merah saat tidak valid (`K/KartuNode.tsx:111-124`). Dialog hapus menawarkan "Arsip saja" (`K/Kanvas.tsx:1628-1633`). Chip kuota legacy punya popover rincian (`kanvas.css:1239-1325`).
+- Bar atas: breadcrumb kedalaman bebas (`K/BarAtas.tsx:150-162`) — tetap menunggu **T-174** (peta baru bisa "masuk proyek" satu tingkat). ~~Placeholder cari panjang "Cari grup, chat, isi percakapan…"; tombol Butuh kamu nonaktif saat 0 (`:177-192`); popover Tampilan dengan badge jumlah filter aktif, baris switch + subjudul, bagian "Tampilkan"/"Posisi" (`:196-243`).~~ — **sudah (T-194)**: placeholder panjang, chip Butuh kamu `disabled` saat 0 (kecuali sedang menyaring supaya bisa dilepas), `MapViewPanel.tsx` dengan badge, switch + subjudul, bagian Tampilkan/Posisi.
+- Keadaan kosong: kartu 🍄/🔍 + judul + teks + CTA, fade-in (`K/Kanvas.tsx:1452-1481`, `kanvas.css:249-289`); fork satu baris teks. — **T-195**.
+- Panel "Semua chat": kolom 440 px yang mendorong kanvas, lebar dianimasikan 0,4 dtk buka & tutup (`kanvas.css:380-400`, `K/Kanvas.tsx:246-252,806-811`); fork overlay 320 px. — **T-195**.
+- ~~Rename inline dengan petunjuk "Enter simpan · Esc batal" dan merah saat tidak valid (`K/KartuNode.tsx:111-124`).~~ — **sudah (T-194)**: `RenameField` menampilkan petunjuk, input merah saat nama kosong/>200 dan Enter tidak menutup; blur = batal. Dialog hapus menawarkan "Arsip saja" (`K/Kanvas.tsx:1628-1633`) dan chip kuota legacy punya popover rincian (`kanvas.css:1239-1325`) — **T-195**.
 
 **Perilaku**
-- Klik 2× proyek → bikin chat (`K/Kanvas.tsx:1236-1243`); klik 2× judul chat → rename inline (`:1244-1253`); klik 2× latar → bikin grup di posisi kursor (`:1254-1262`, trik offset `:985-1004`). Fork: lipat / buka chat / tidak ada.
-- Ctrl+klik latar mempertahankan multi-select (`K/Kanvas.tsx:1265-1271`); fork mengosongkan.
-- Ctrl+K toggle buka/tutup (`K/Kanvas.tsx:784-793`); fork hanya buka.
+- ~~Klik 2× proyek → bikin chat (`K/Kanvas.tsx:1236-1243`); klik 2× judul chat → rename inline (`:1244-1253`); klik 2× latar → bikin grup di posisi kursor (`:1254-1262`, trik offset `:985-1004`). Fork: lipat / buka chat / tidak ada.~~ — **sudah (T-194)**: kartu proyek → bikin chat (`useMapDoubleClick` + `doubleClickIntent`), judul chat → rename (klik tunggal di judul hanya memilih), latar → dialog `ProjectCreation` dengan kartu baru dipindah ke titik klik (`worldPointAt`/`offsetToPoint`). Lipat/buka hanya lewat chevron.
+- ~~Ctrl+klik latar mempertahankan multi-select (`K/Kanvas.tsx:1265-1271`); fork mengosongkan.~~ — **sudah (T-194)**.
+- ~~Ctrl+K toggle buka/tutup (`K/Kanvas.tsx:784-793`); fork hanya buka.~~ — **sudah (T-194)**: `useMapKeyboard` + `toggledPaletteOpen`; Command Center upstream tetap mati di tampilan peta.
 - Resize: tinggi minimum = tinggi isi (`K/Kanvas.tsx:1135-1142`), pegangan disembunyikan saat rename.
-- Multi-select legacy punya aksi **Lipat** untuk grup (`K/Kanvas.tsx:652-709`).
+- ~~Multi-select legacy punya aksi **Lipat** untuk grup (`K/Kanvas.tsx:652-709`).~~ — **sudah (T-194)**: bilah multi-select menghitung proyek, tombol Lipat memakai `foldKeys`; aksi chat nonaktif bila seleksi tanpa chat, Lipat nonaktif bila tanpa proyek.
 
 **Fitur**
 - Grup bertingkat, banyak akar, breadcrumb dalam, dialog pindah ke pohon, ikon/warna grup → T-174.

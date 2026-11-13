@@ -26,6 +26,20 @@ export const MAP_VIEW_FILTERS: readonly MapFilterKey[] = [
 ];
 
 /**
+ * Switches of the "Tampilkan" section in the legacy "Tampilan" popover (T-194).
+ *
+ * "Butuh kamu" already has its own chip in the bar, so the popover keeps the two
+ * display switches the legacy bar had: focus on starred branches and show finished
+ * chats. Their subtitles are the legacy `Saklar` descriptions.
+ */
+export const MAP_VIEW_SWITCHES: readonly MapFilterKey[] = ["pinnedOnly", "showDone"];
+
+/** How many filters deviate from the default; the badge on the "Tampilan" chip. */
+export function activeFilterCount(filters: MapFilters): number {
+  return activeFilterKeys(filters).length;
+}
+
+/**
  * Filters the user can remove from the bar.
  *
  * Only entries that deviate from the default appear, so a fresh map shows no tags.

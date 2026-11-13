@@ -5,6 +5,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
 import type { MapProject, MapTask } from "./model.js";
 import { folderChipOf, formatTokenCount, isPlaceholderTitle, taskDetailOf } from "./cards.js";
+import { validMapName } from "./node-actions.js";
 import {
   CardMenuButton,
   FolderChip,
@@ -130,6 +131,8 @@ export const TaskNode = memo(function TaskNode({
           <span
             // A new key restarts the fade when the automatic title arrives.
             key={reveal ? `title-${task.title}` : undefined}
+            data-map-title="true"
+            title={intl.formatMessage({ id: "map.renameHint" })}
             className={cn(
               "fungu-card-name",
               untitled && "fungu-untitled",
@@ -186,9 +189,10 @@ export const TaskNode = memo(function TaskNode({
 });
 
 /**
- * Inline title editor (T-184): Enter saves, Esc cancels, blur saves — the legacy
- * `kan-edit` behaviour. Pointer events stay inside the input so the canvas does not
- * start a drag or a selection while the user is typing.
+ * Inline title editor (T-184, legacy `IsianNama`): Enter saves, Esc cancels, blur
+ * saves only when the name is valid. An empty or over-long name turns the field red
+ * and keeps it open on Enter (T-194), matching `KartuNode.tsx:111-124`; blurring an
+ * invalid field falls back to the old name instead of trapping the user.
  */
 function RenameField({
   initial,
@@ -199,7 +203,9 @@ function RenameField({
   onCommit(title: string): void;
   onCancel(): void;
 }) {
+  const { intl } = useZCodeIntl();
   const [text, setText] = useState(initial);
+  const [invalid, setInvalid] = useState(false);
   const done = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -212,29 +218,47 @@ function RenameField({
     if (commit) onCommit(text);
     else onCancel();
   };
+  const save = () => {
+    if (validMapName(text) === null) {
+      setInvalid(true);
+      inputRef.current?.focus();
+      return;
+    }
+    finish(true);
+  };
   return (
-    <input
-      ref={inputRef}
-      className="fungu-rename"
-      data-testid="project-map-rename"
-      data-no-drag="true"
-      autoComplete="off"
-      value={text}
-      onChange={(event) => setText(event.target.value)}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
-      onBlur={() => finish(true)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Enter") {
-          event.preventDefault();
-          finish(true);
-        } else if (event.key === "Escape") {
-          event.preventDefault();
-          finish(false);
-        }
-      }}
-    />
+    <>
+      <input
+        ref={inputRef}
+        className={cn("fungu-rename", invalid && "fungu-rename-invalid")}
+        data-testid="project-map-rename"
+        data-no-drag="true"
+        autoComplete="off"
+        aria-invalid={invalid || undefined}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          setInvalid(false);
+        }}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+        onBlur={() => finish(validMapName(text) !== null)}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.key === "Enter") {
+            event.preventDefault();
+            save();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            finish(false);
+          }
+        }}
+      />
+      <span className="fungu-rename-hint">
+        <kbd>Enter</kbd> {intl.formatMessage({ id: "map.renameSave" })} · <kbd>Esc</kbd>{" "}
+        {intl.formatMessage({ id: "map.renameCancel" })}
+      </span>
+    </>
   );
 }

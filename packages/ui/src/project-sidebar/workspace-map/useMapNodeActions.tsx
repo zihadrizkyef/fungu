@@ -80,6 +80,8 @@ interface MapNodeActionsOptions {
   hasOffset(key: string): boolean;
   /** "Masuk proyek": the map's own view switch (T-185). */
   enterProject(key: string): void;
+  /** Fold the selected project cards (T-194, legacy "Lipat"). */
+  foldProjects(keys: readonly string[]): void;
   /** Shell's create-chat handler; without it the menu entry is disabled. */
   onCreateTask?: (request?: {
     projectId?: string | null;
@@ -93,6 +95,7 @@ export function useMapNodeActions({
   resetPosition,
   hasOffset,
   enterProject,
+  foldProjects,
   onCreateTask,
 }: MapNodeActionsOptions) {
   const { tree, refresh, service: projectService } = useProjectDirectory();
@@ -506,7 +509,7 @@ export function useMapNodeActions({
     ],
   );
 
-  /** Multi-select bar: pin, move, archive, delete, clear. */
+  /** Multi-select bar: pin, move, archive, delete, fold (projects), clear. */
   const runSelectionAction = useCallback(
     (action: MapSelectionAction, keys: readonly string[], clearSelection: () => void) => {
       if (action === "clear") {
@@ -514,6 +517,14 @@ export function useMapNodeActions({
         return;
       }
       if (!keys.length) return;
+      if (action === "fold") {
+        // Only project keys mean something to folding; chats keep their own menu.
+        const projects = keys.filter((key) =>
+          tree.projects.some((project) => projectKey(project) === key),
+        );
+        if (projects.length) foldProjects(projects);
+        return;
+      }
       if (action === "pin") {
         const states = keys
           .map((key) => taskByKey.get(key)?.pinned)
@@ -542,7 +553,7 @@ export function useMapNodeActions({
             : null,
       });
     },
-    [taskByKey, setPinned, archiveTasks, deleteTasks],
+    [taskByKey, setPinned, archiveTasks, deleteTasks, tree.projects, foldProjects],
   );
 
   const menuItems = useMemo<MapMenuItem[]>(() => {

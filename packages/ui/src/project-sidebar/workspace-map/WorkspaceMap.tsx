@@ -14,17 +14,20 @@ import {
   layoutMap,
   mapProjectsFromTree,
   type MapCardSize,
-  type MapProject,
+  type MapNode,
   type MapTask,
 } from "./model.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
+import { offsetToPoint, toggledPaletteOpen, type MapPoint } from "./map-interactions.js";
+import { roundOffset } from "./drag.js";
 import {
   applyStore,
   clearAllOffsets,
   clearOffset,
   hasAnyOffset,
   readLayoutStore,
+  setOffset,
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
@@ -45,7 +48,9 @@ import { useCanvasCamera } from "./useCanvasCamera.js";
 import { useMapKeyboard } from "./useMapKeyboard.js";
 import { useViewSlot } from "./useViewSlot.js";
 import { useMapPointer } from "./useMapPointer.js";
+import { useMapDoubleClick } from "./useMapDoubleClick.js";
 import { useMapNodeActions } from "./useMapNodeActions.js";
+import { collapsedKeys, foldKeys, persistExpanded, readExpanded } from "./expanded-store.js";
 import { MapNodeMenu } from "./MapNodeMenu.js";
 import { MapSelectionBar } from "./MapSelectionBar.js";
 import { MapChatsPanel } from "./MapChatsPanel.js";
@@ -66,10 +71,12 @@ import "./map-theme.css";
  * - node offsets and card sizes in `fungu:project-map:layout` (see `layout-store.ts`);
  * - expanded projects in `fungu:project-map:expanded`.
  *
- * Interaction follows the legacy canvas (K-09): a single click selects a card, a
- * double click opens a chat or folds a project, the background drags, the wheel pans
- * and Ctrl/pinch zooms under the pointer, and gestures never go through the 0.4 s
- * tween. The map unmounts while a chat is open, so none of this may live only in
+ * Interaction follows the legacy canvas (K-09): a single click selects a card and opens
+ * a chat (unless its title was clicked), a double click creates a chat inside a project,
+ * starts the inline rename on a chat title or opens the "new project" dialog on empty
+ * canvas at the pointer (T-194); the chevron folds a project. The background drags, the
+ * wheel pans and Ctrl/pinch zooms under the pointer, and gestures never go through the
+ * 0.4 s tween. The map unmounts while a chat is open, so none of this may live only in
  * React state.
  *
  * Managing the nodes (T-184) is a separate hook (`useMapNodeActions`): rename, pin,
@@ -77,52 +84,12 @@ import "./map-theme.css";
  * and the "Semua chat" panel lists what the canvas folds away or hides.
  *
  * Navigating (T-185): the bar carries the breadcrumb, search, the "needs me" count,
- * the plan quota, "Tampilan" and settings; double-clicking a project card folds or
- * unfolds it, and "enter" (card menu or breadcrumb) turns that branch into the root of
- * its own camera view;
- * Ctrl+K opens the map palette (projects, chats, conversation content).
+ * the plan quota, "Tampilan" and settings; a project's branch becomes the root of its
+ * own camera view through the card menu or breadcrumb, and Ctrl+K toggles the map
+ * palette (projects, chats, conversation content) — a second press closes it (T-194).
  */
 
 const BUTTON_ZOOM_STEP = 1.2;
-
-/**
- * Expanded project keys, mirrored to localStorage.
- *
- * Stored as the expanded set (not the collapsed one) so a project that appears for the
- * first time starts collapsed: the map opens as an overview of every project instead of
- * one endless list of chats.
- */
-const EXPANDED_STORAGE_KEY = "fungu:project-map:expanded";
-
-function readExpanded(): Set<string> {
-  try {
-    const raw = window.localStorage.getItem(EXPANDED_STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed)
-      ? new Set(parsed.filter((key) => typeof key === "string"))
-      : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
-function persistExpanded(expanded: ReadonlySet<string>): void {
-  try {
-    window.localStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify([...expanded]));
-  } catch {
-    // ignore
-  }
-}
-
-/** Projects are collapsed unless the user expanded them. */
-function collapsedKeys(
-  projects: readonly MapProject[],
-  expanded: ReadonlySet<string>,
-): Set<string> {
-  return new Set(
-    projects.filter((project) => !expanded.has(project.key)).map((project) => project.key),
-  );
-}
 
 export interface WorkspaceMapProps {
   /** Workspace whose active chat gets highlighted. */
@@ -161,7 +128,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   const projects = useMemo(() => mapProjectsFromTree(tree, availability), [tree, availability]);
-  const { openCreate, openEdit, dialogs } = useMapProjectDialogs({
+  const { openCreate, openEdit, dialogs, placement, clearPlacement } = useMapProjectDialogs({
     workspacePath,
     workspaceIdentity,
     onCreateTask,
@@ -262,6 +229,33 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     });
   }, []);
 
+  /** Multi-select "Lipat" (T-194, legacy T-090): collapse the selected project cards. */
+  const foldProjects = useCallback((keys: readonly string[]) => {
+    setExpanded((current) => {
+      const next = foldKeys(current, keys);
+      persistExpanded(next);
+      return next;
+    });
+  }, []);
+
+  // A project born from a double click on the background lands on the clicked point
+  // (legacy T-073): wait for the new key, then give its card that offset.
+  useEffect(() => {
+    if (!placement) return;
+    const fresh = projects.find((project) => !placement.known.has(project.key));
+    const node = fresh ? baseNodeByKey.get(fresh.key) : undefined;
+    if (fresh && node) {
+      const offset = roundOffset(offsetToPoint(node, placement.point));
+      updateLayoutStore((store) => setOffset(store, fresh.key, offset));
+      clearPlacement();
+      return;
+    }
+    // The project may be filtered out of the visible layout; do not keep the request
+    // around forever.
+    const timer = window.setTimeout(clearPlacement, 4000);
+    return () => window.clearTimeout(timer);
+  }, [placement, projects, baseNodeByKey, updateLayoutStore, clearPlacement]);
+
   const openTask = useCallback(
     (task: MapTask) => {
       onOpenTask(task.workspacePath, task.id, task.workspaceIdentity);
@@ -351,6 +345,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       );
     },
     enterProject,
+    foldProjects,
     onCreateTask,
   });
 
@@ -365,7 +360,20 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     setSelectedKeys,
     openTask,
     openMenu,
-    toggleProject,
+  });
+
+  /** Double click (T-194): chat on a project, rename on a chat title, dialog on empty. */
+  const createChatAt = useCallback(
+    (key: string) => runCardAction("add-chat", key),
+    [runCardAction],
+  );
+  const createProjectAt = useCallback((point: MapPoint) => openCreate(point), [openCreate]);
+  const handleDoubleClick = useMapDoubleClick({
+    cameraRef,
+    canCreateChat: Boolean(onCreateTask),
+    onCreateChat: createChatAt,
+    onRenameChat: startRename,
+    onCreateProject: createProjectAt,
   });
 
   /** Boxes for the wires: the previewed card follows the pointer while dragging. */
@@ -387,14 +395,14 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     (keys: string[]) => runSelectionAction("archive", keys, clearSelection),
     [runSelectionAction, clearSelection],
   );
-  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  const togglePalette = useCallback(() => setPaletteOpen((open) => toggledPaletteOpen(open)), []);
   useMapKeyboard({
     menuOpen: Boolean(menu),
     panelOpen: Boolean(panel),
     renamingKey,
     selectedKeys,
     displayNodeByKey,
-    openPalette,
+    togglePalette,
     closeMenu,
     closePanel,
     cancelRename,
@@ -463,16 +471,23 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const attentionCount = totals.counts.attention ?? 0;
   const canReset = hasAnyOffset(layoutStore);
 
-  /** Selection restricted to chat cards: projects cannot be pinned or archived in bulk. */
-  const selectedTasks = useMemo(
+  /** Selected cards that are still drawn; the root and `+N` cannot be acted on. */
+  const selectedCards = useMemo(
     () =>
       [...selectedKeys]
         .map((key) => displayNodeByKey.get(key))
-        .filter((node): node is (typeof displayLayout.nodes)[number] => Boolean(node?.task)),
-    [selectedKeys, displayNodeByKey, displayLayout.nodes],
+        .filter((node): node is MapNode =>
+          Boolean(node && (node.kind === "project" || node.kind === "task")),
+        ),
+    [selectedKeys, displayNodeByKey],
   );
-  const multiSelected = selectedTasks.length >= 2;
-  const selectedBoxes = selectedTasks.map((node) => ({
+  /** Chats among the selection: pin/move/archive/delete only apply to those. */
+  const selectedTasks = useMemo(
+    () => selectedCards.filter((node) => Boolean(node.task)),
+    [selectedCards],
+  );
+  const multiSelected = selectedCards.length >= 2;
+  const selectedBoxes = selectedCards.map((node) => ({
     x: node.x,
     y: node.y,
     w: node.w,
@@ -509,7 +524,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         onOpenSearch={() => setPaletteOpen(true)}
         onOpenSettings={openSettings}
         onResetPositions={resetPositions}
-        onCreateProject={openCreate}
+        onCreateProject={() => openCreate()}
         onChange={setFilters}
       />
 
@@ -523,6 +538,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         data-dragging={preview ? "true" : undefined}
         style={dotGridStyle(camera)}
         {...handlers}
+        onDoubleClick={handleDoubleClick}
       >
         <div
           data-map-world="true"
@@ -631,9 +647,12 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           <MapSelectionBar
             camera={camera}
             boxes={selectedBoxes}
-            countLabel={t("selectionCount", { count: selectedTasks.length })}
+            countLabel={t("selectionCount", { count: selectedCards.length })}
             pinState={selectionPinState(selectedTasks.map((node) => node.task?.pinned ?? false))}
+            hasTasks={selectedTasks.length > 0}
+            hasProjects={selectedCards.some((node) => node.kind === "project")}
             labels={{
+              fold: t("selectionFold"),
               pin: t("selectionPin"),
               move: t("selectionMove"),
               archive: t("selectionArchive"),
@@ -643,7 +662,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             onAction={(action) =>
               runSelectionAction(
                 action,
-                selectedTasks.map((node) => node.key),
+                selectedCards.map((node) => node.key),
                 () => setSelectedKeys(new Set()),
               )
             }

@@ -130,7 +130,14 @@ describe("clipboard texts", () => {
 });
 
 describe("MAP_SELECTION_ACTIONS", () => {
-  it("covers pin, move, archive, delete and clearing", () => {
-    expect([...MAP_SELECTION_ACTIONS]).toEqual(["pin", "move", "archive", "delete", "clear"]);
+  it("covers pin, move, archive, delete, fold and clearing", () => {
+    expect([...MAP_SELECTION_ACTIONS]).toEqual([
+      "pin",
+      "move",
+      "archive",
+      "delete",
+      "fold",
+      "clear",
+    ]);
   });
 });

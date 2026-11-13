@@ -173,16 +173,28 @@ export function FilterChip({
   label,
   count,
   dotColor,
+  title,
+  disabled,
   onClick,
 }: {
   active: boolean;
   label: string;
   count?: number;
   dotColor?: string;
+  /** Hover explanation; the legacy bar explains why "Butuh kamu" is disabled. */
+  title?: string;
+  disabled?: boolean;
   onClick(): void;
 }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className="fungu-chip">
+    <button
+      type="button"
+      aria-pressed={active}
+      title={title}
+      disabled={disabled}
+      onClick={onClick}
+      className="fungu-chip"
+    >
       {dotColor ? (
         <span className="fungu-chip-dot" style={{ backgroundColor: dotColor }} aria-hidden="true" />
       ) : null}

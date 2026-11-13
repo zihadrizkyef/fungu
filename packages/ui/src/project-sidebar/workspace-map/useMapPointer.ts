@@ -84,7 +84,6 @@ export function useMapPointer({
   setSelectedKeys,
   openTask,
   openMenu,
-  toggleProject,
 }: {
   cameraRef: React.RefObject<Camera>;
   layoutStore: LayoutStore;
@@ -98,8 +97,6 @@ export function useMapPointer({
   setSelectedKeys(updater: (current: ReadonlySet<string>) => ReadonlySet<string>): void;
   openTask(task: MapTask): void;
   openMenu(target: MapMenuTarget): void;
-  /** Fold/unfold a project card on double click, same as its chevron. */
-  toggleProject(key: string): void;
 }) {
   const [preview, setPreview] = useState<MapPreview | null>(null);
   const [panning, setPanning] = useState(false);
@@ -297,32 +294,19 @@ export function useMapPointer({
       const additive = event.ctrlKey || event.metaKey;
       setSelectedKeys((current) => selectionAfterClick(current, key, additive));
       // Legacy parity: a plain click on a chat opens it, while a project click only
-      // selects (double-click folds/unfolds). Ctrl/⌘+click never opens anything.
-      if (!additive && node.dataset.kind === "task") {
+      // selects (double click creates a chat, the chevron folds). Ctrl/⌘+click never
+      // opens anything. The title is the one exception: it is the double-click rename
+      // target (T-194), so a single click there only selects.
+      if (!additive && node.dataset.kind === "task" && !target.closest("[data-map-title]")) {
         const task = displayNodeByKey.get(key)?.task;
         if (task) openTask(task);
       }
       return;
     }
+    // Empty canvas: a plain click clears the selection, Ctrl/⌘+click keeps it so the
+    // user can start a multi-select from the background (legacy `saatKlik`).
     if (target === event.currentTarget || target.dataset.mapWorld === "true") {
-      setSelectedKeys(() => new Set());
-    }
-  };
-
-  const onDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    if (target.closest("[data-resize-side]")) return;
-    if (event.ctrlKey || event.metaKey) return;
-    const node = target.closest<HTMLElement>("[data-map-node]");
-    const key = node?.dataset.mapKey;
-    if (!node || !key) return; // Double-clicking the background is still not an action.
-    if (node.dataset.kind === "project") {
-      toggleProject(key);
-      return;
-    }
-    if (node.dataset.kind === "task") {
-      const task = displayNodeByKey.get(key)?.task;
-      if (task) openTask(task);
+      if (!event.ctrlKey && !event.metaKey) setSelectedKeys(() => new Set());
     }
   };
 
@@ -352,7 +336,6 @@ export function useMapPointer({
       onPointerCancel: (event: ReactPointerEvent<HTMLDivElement>) => endPointer(event, true),
       onClickCapture,
       onClick,
-      onDoubleClick,
       onContextMenu,
     },
   };

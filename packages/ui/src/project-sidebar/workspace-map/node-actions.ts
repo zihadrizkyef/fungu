@@ -113,7 +113,8 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   ];
 }
 
-export type MapSelectionAction = "pin" | "move" | "archive" | "delete" | "clear";
+/** Actions of the multi-select bar: plus "fold" for selected projects (T-194). */
+export type MapSelectionAction = "pin" | "move" | "archive" | "delete" | "fold" | "clear";
 
 /** Multi-select bar of the legacy canvas (T-090), minus the legacy-only entries. */
 export const MAP_SELECTION_ACTIONS: readonly MapSelectionAction[] = [
@@ -121,6 +122,7 @@ export const MAP_SELECTION_ACTIONS: readonly MapSelectionAction[] = [
   "move",
   "archive",
   "delete",
+  "fold",
   "clear",
 ];
 

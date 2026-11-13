@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_MAP_FILTERS,
   MAP_VIEW_FILTERS,
+  MAP_VIEW_SWITCHES,
+  activeFilterCount,
   activeFilterKeys,
   clearFilter,
   isDefaultFilters,
@@ -40,5 +42,14 @@ describe("map filters", () => {
 
   it("offers the same order in the Tampilan popover", () => {
     expect([...MAP_VIEW_FILTERS]).toEqual(["pinnedOnly", "showDone", "attentionOnly"]);
+  });
+
+  it("keeps the popover switches to the two display filters (T-194)", () => {
+    expect([...MAP_VIEW_SWITCHES]).toEqual(["pinnedOnly", "showDone"]);
+  });
+
+  it("counts the active filters for the badge", () => {
+    expect(activeFilterCount(EMPTY_MAP_FILTERS)).toBe(0);
+    expect(activeFilterCount({ attentionOnly: true, pinnedOnly: true, showDone: false })).toBe(2);
   });
 });

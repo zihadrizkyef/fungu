@@ -2,9 +2,9 @@ import { useEffect } from "react";
 import type { MapNode } from "./model.js";
 
 /**
- * Map keyboard (T-184/T-185): Ctrl/⌘+K opens the palette, Esc clears, F2 renames a chat
- * (or opens the project editor), Del archives. While a menu, the panel or an inline
- * rename is open, those keys belong to it instead of the canvas.
+ * Map keyboard (T-184/T-185/T-194): Ctrl/⌘+K toggles the palette, Esc clears, F2
+ * renames a chat (or opens the project editor), Del archives. While a menu, the panel
+ * or an inline rename is open, those keys belong to it instead of the canvas.
  */
 export function useMapKeyboard({
   menuOpen,
@@ -12,7 +12,7 @@ export function useMapKeyboard({
   renamingKey,
   selectedKeys,
   displayNodeByKey,
-  openPalette,
+  togglePalette,
   closeMenu,
   closePanel,
   cancelRename,
@@ -26,7 +26,7 @@ export function useMapKeyboard({
   renamingKey: string | null;
   selectedKeys: ReadonlySet<string>;
   displayNodeByKey: ReadonlyMap<string, MapNode>;
-  openPalette(): void;
+  togglePalette(): void;
   closeMenu(): void;
   closePanel(): void;
   cancelRename(): void;
@@ -38,9 +38,9 @@ export function useMapKeyboard({
   useEffect(() => {
     const selectedKey = selectedKeys.size === 1 ? [...selectedKeys][0]! : null;
     const onKeyDown = (event: KeyboardEvent) => {
-      // Ctrl/⌘+K: the map palette. The app-level Command Center does not consume this
-      // key while the map is the main view (App.tsx), so it is free here; if anything
-      // already handled it, leave it alone.
+      // Ctrl/⌘+K toggles the map palette (legacy T-052). The app-level Command Center
+      // does not consume this key while the map is the main view (App.tsx), so it is
+      // free here; a second press closes the palette again.
       if (
         !event.defaultPrevented &&
         (event.metaKey || event.ctrlKey) &&
@@ -49,7 +49,7 @@ export function useMapKeyboard({
         event.key.toLowerCase() === "k"
       ) {
         event.preventDefault();
-        openPalette();
+        togglePalette();
         return;
       }
       const target = event.target as HTMLElement | null;
@@ -88,7 +88,7 @@ export function useMapKeyboard({
     renamingKey,
     selectedKeys,
     displayNodeByKey,
-    openPalette,
+    togglePalette,
     closeMenu,
     closePanel,
     cancelRename,
