@@ -8,6 +8,8 @@ import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
 import {
   MAP_BADGED_STATUSES,
   MAP_PILLED_STATUSES,
+  wirePath,
+  type MapEdge,
   type MapProject,
   type MapTask,
   type MapTaskStatus,
@@ -71,6 +73,53 @@ export function ResizeHandles() {
       className={cn(HANDLE_BASE, HANDLE_CLASSES[side])}
     />
   ));
+}
+
+type WireBox = { x: number; y: number; w: number; h: number };
+
+/** Curves with arrowheads from each parent to its children, drawn under the cards. */
+export function MapWires({
+  edges,
+  boxes,
+}: {
+  edges: readonly MapEdge[];
+  boxes: ReadonlyMap<string, WireBox>;
+}) {
+  return (
+    <svg
+      className="pointer-events-none absolute left-0 top-0 overflow-visible"
+      width={1}
+      height={1}
+      aria-hidden="true"
+    >
+      <defs>
+        <marker
+          id="fungu-map-arrow"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L10,5 L0,10 z" className="fungu-edge-arrow" />
+        </marker>
+      </defs>
+      {edges.map((edge) => {
+        const from = boxes.get(edge.from);
+        const to = boxes.get(edge.to);
+        if (!from || !to) return null;
+        return (
+          <path
+            key={`${edge.from}>${edge.to}`}
+            d={wirePath(from, to)}
+            className="fungu-edge"
+            markerEnd="url(#fungu-map-arrow)"
+          />
+        );
+      })}
+    </svg>
+  );
 }
 
 export const RootNode = memo(function RootNode({
