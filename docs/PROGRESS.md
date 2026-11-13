@@ -15,6 +15,29 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-zcode-jalan-proyek
+
+**Task:** T-181 (done).
+**Yang dikerjakan:**
+- `workspace-map/project-dialogs.ts` (**baru**): modul murni — `MapProjectDialogRequest` (`create` / `edit` + key), `findEditableProject` (key kartu → `VirtualProject` lewat `projectKey()`, jadi proyek remote dengan id sama tidak tertukar; baris `deleted` tidak pernah terbuka), `projectParentOptions` (daftar induk `ProjectEditor` tanpa proyek terpasang/terhapus). Tes `project-dialogs.test.ts` (**6 tes**, didaftarkan di `scripts/engineering-test-files.json`).
+- `workspace-map/useMapProjectDialogs.tsx` (**baru**): satu-satunya tempat `ProjectCreation`/`ProjectEditor` upstream dipasang di peta — `openCreate`/`openEdit` + elemen `dialogs`; `onSaved`/`onDeleted` = `refresh` dari `useProjectDirectory()`. `onCreateTask` hanya diteruskan kalau shell menyediakannya (di peta tidak ada draf chat), `allowDeviceManagement` ikut desktop.
+- `WorkspaceToolbar.tsx`: chip primer `Proyek baru` (`project-map-new-project`, `fungu-chip-action`, ikon `FolderPlus`) di kanan bar, di luar `.fungu-chips` supaya tetap tampil di jendela sempit.
+- `WorkspaceNodes.tsx`: `ProjectNode` menerima `onEdit`; aksi pensil (`project-map-edit-project`, `.fungu-card-actions`/`.fungu-card-icon`) di ujung baris judul — posisi aksi baris kartu legacy, redup 0,35 → 1 saat hover/pilih/fokus, `data-no-drag`, `stopPropagation` supaya tidak memilih/melipat kartu.
+- `WorkspaceMap.tsx`: prop opsional `onCreateTask`/`allowDeviceManagement`, memanggil hook, merender dialog (777 baris). `map-theme.css`: `.fungu-chip-action`, `.fungu-card-actions`, `.fungu-card-icon`.
+- `WorkspaceShellLayout.tsx` + `project-sidebar/index.tsx`: meneruskan `onCreateTask`/`allowDeviceManagement` ke peta (desktop dan remote-control mobile).
+- Locale `map.newProject` ("Proyek baru") + `map.editProject` ("Ubah proyek") di `en-US.ts` dan `zh-CN.ts`.
+**Keputusan baru:** K-75 (jalan proyek di peta: chip toolbar + aksi kartu; titlebar tidak ditambah karena menu workspace komposer sudah punya jalur buat/ubah proyek; hapus tetap di dialog editor upstream).
+**Verifikasi:**
+- Tes: workspace-map **150 lulus** (6 baru). `tsc -b packages/ui --force` exit 0; `oxlint` file yang disentuh 0 error/0 warning (warning `handleCreateProjectDraft` di `WorkspaceShellLayout.tsx` sudah ada di HEAD, bukan dari perubahan ini); `pnpm lint` 87 warning lama repo, 0 error; `architecture:check --changed` 0 violation.
+- **Jendela nyata** (profil asli, 10 proyek · 144 chat, tema gelap, CDP 9229): `project-map-new-project` membuka dialog **"Create project"**; pensil pada kartu **"Fungu"** membuka **"Edit project"** berisi folder Fungu, `Add folder`, **`Delete project`**, `Save`; Esc menutup keduanya; `aria-expanded` kartu tidak berubah dan `data-selected` tetap kosong setelah klik pensil (tidak fold/select); `getComputedStyle` aksi = `0.35` saat diam, `1` saat hover (dispatched `mouseMoved`); **`Save` tanpa perubahan** menutup dialog dan peta tetap 10 proyek (jalur `onSaved=refresh` benar). Tidak ada exception dari aplikasi; dua `Uncaught` yang terlihat berasal dari harness tes sendiri (`KeyboardEvent` Escape dikirim ke `document`, `target.closest` tidak ada).
+- Alur **buat proyek end-to-end sengaja tidak dijalankan**: dialog membuka pemilih folder native dan penyimpanan akan menulis ke data asli; komponen dialognya upstream apa adanya dan `onSaved` sama dengan jalur sidebar lama.
+**Belum selesai / lanjut dari:** T-181 selesai. Berikutnya: **T-184** (kelola node — prasyaratnya sekarang lengkap: T-183 + T-181), T-185 (cari/saringan), T-186, T-174; T-180 setelahnya.
+**Catatan untuk sesi berikutnya:**
+- Teks di dalam `ProjectCreation`/`ProjectEditor` masih bawaan upstream (Inggris/China). Yang Fungu tambahkan hanya label pembukanya. Kalau user minta seluruh dialog berbahasa Indonesia, itu pekerjaan terpisah yang menyentuh locale `project.*` upstream — catat sebagai task baru, jangan disisipkan ke task peta.
+- `handleCreateProjectDraft` di `WorkspaceShellLayout.tsx` masih belum terpakai; kandidat kuat untuk **"tambah chat di proyek"** di T-184.
+- Aksi pensil memakai posisi aksi baris kartu legacy (`.kan-aksi-kartu`). Saat T-184 menambah menu `⋯`/klik kanan, jangan menduplikasi ikon: ubah ini jadi pembuka menu, bukan menambah ikon kedua.
+- Untuk uji jendela dengan data mirip asli tanpa menyentuh data user: salin `tasks-index.sqlite*` ke `ZCODE_DATA_BASE_DIR` **tidak cukup** — instance dengan profil baru berhenti di layar login ("Welcome to ZCode") karena gate `useProviderAvailabilityLoginEntryGuard`. Pakai profil `ZCode Dev` asli (tanpa `ZCODE_DATA_BASE_DIR`), dan jangan mengirim pesan dari dua jendela sekaligus.
+
 ## 2026-11-13 · S-2026-11-13-zcode-kulit-peta
 
 **Task:** T-187 (done).

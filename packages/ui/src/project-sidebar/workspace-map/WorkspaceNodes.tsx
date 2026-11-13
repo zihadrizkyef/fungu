@@ -127,6 +127,7 @@ export const ProjectNode = memo(function ProjectNode({
   toggleLabel,
   onToggle,
   onToggleDone,
+  onEdit,
 }: {
   nodeKey: string;
   project: MapProject;
@@ -140,6 +141,8 @@ export const ProjectNode = memo(function ProjectNode({
   toggleLabel: string;
   onToggle(): void;
   onToggleDone(): void;
+  /** Opens the upstream project editor (T-181); hidden for the unassigned branch. */
+  onEdit?(): void;
 }) {
   const { intl } = useZCodeIntl();
   const counts = project.tasks.reduce<Partial<Record<MapTaskStatus, number>>>((acc, task) => {
@@ -220,6 +223,26 @@ export const ProjectNode = memo(function ProjectNode({
             </span>
           ))}
         </span>
+        {/* Legacy groups kept their row action here (T-090). T-184 grows this into the
+            card menu; T-181 only needs the way into the project editor. */}
+        {onEdit ? (
+          <span className="fungu-card-actions">
+            <button
+              type="button"
+              data-no-drag="true"
+              data-testid="project-map-edit-project"
+              className="fungu-card-icon"
+              title={intl.formatMessage({ id: "map.editProject" })}
+              aria-label={intl.formatMessage({ id: "map.editProject" })}
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit();
+              }}
+            >
+              <Pencil className="size-3" />
+            </button>
+          </span>
+        ) : null}
       </div>
       <div className="fungu-card-bar">
         {bars.map((status) => (

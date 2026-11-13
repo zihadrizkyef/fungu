@@ -1,3 +1,4 @@
+import { FolderPlus } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { MapFilters } from "./model.js";
 import { AMBER, FilterChip, LegendItem } from "./WorkspaceNodes.js";
@@ -9,6 +10,10 @@ import { AMBER, FilterChip, LegendItem } from "./WorkspaceNodes.js";
  *
  * T-187: the bar uses the legacy Fungu panel/line/ink palette and the mockup chip
  * shape; the active chip is a tint of the selected color, not an upstream token.
+ *
+ * T-181: the primary "new project" chip on the right opens the upstream creation
+ * dialog — since the left sidebar is gone, this is the map's only door for it. It is
+ * drawn outside the filter chips so it survives the narrow-window rule.
  */
 
 export const EMPTY_FILTERS: MapFilters = { attentionOnly: false, showDone: false };
@@ -18,12 +23,14 @@ export function WorkspaceToolbar({
   meta,
   filters,
   attentionCount,
+  onCreateProject,
   onChange,
 }: {
   title: string;
   meta: string;
   filters: MapFilters;
   attentionCount: number;
+  onCreateProject(): void;
   onChange(filters: MapFilters): void;
 }) {
   const { intl } = useZCodeIntl();
@@ -66,6 +73,16 @@ export function WorkspaceToolbar({
         <LegendItem status="waiting" label={t("status.waiting")} />
         <LegendItem status="done" label={t("status.done")} />
       </div>
+
+      <button
+        type="button"
+        className="fungu-chip fungu-chip-action"
+        data-testid="project-map-new-project"
+        onClick={onCreateProject}
+      >
+        <FolderPlus className="size-3.5" />
+        {t("newProject")}
+      </button>
     </div>
   );
 }

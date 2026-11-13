@@ -379,6 +379,41 @@
   background: color-mix(in srgb, var(--fungu-done) 24%, transparent);
 }
 
+/* Card row action (T-181): dim like the legacy `.kan-aksi-kartu`, bright on hover,
+   selection or keyboard focus, so a project card reads as text until it is used. */
+.fungu-card-actions {
+  display: flex;
+  flex: none;
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
+
+.fungu-card:hover .fungu-card-actions,
+.fungu-card:focus-within .fungu-card-actions,
+.fungu-card[data-selected="true"] .fungu-card-actions {
+  opacity: 1;
+}
+
+.fungu-card-icon {
+  display: grid;
+  width: 20px;
+  height: 18px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fungu-soft);
+  cursor: pointer;
+}
+
+.fungu-card-icon:hover,
+.fungu-card-icon:focus-visible {
+  background: color-mix(in srgb, var(--fungu-accent) 16%, transparent);
+  color: var(--fungu-ink);
+}
+
 /* Small chips: token count and folder (legacy `.kan-mini`). */
 .fungu-mini {
   min-width: 0;
@@ -537,6 +572,20 @@
   background: var(--fungu-sel);
   color: var(--fungu-ink);
   font-weight: 700;
+}
+
+/* Primary chip (T-181, `Proyek baru`): the same pill as the filters, tinted with the
+   accent so the one action on the bar does not read as another filter. */
+.fungu-chip-action {
+  border-color: color-mix(in srgb, var(--fungu-accent) 45%, transparent);
+  background: var(--fungu-sel);
+  color: var(--fungu-ink);
+  font-weight: 700;
+}
+
+.fungu-chip-action:hover {
+  background: color-mix(in srgb, var(--fungu-accent) 20%, var(--fungu-panel2));
+  color: var(--fungu-ink);
 }
 
 .fungu-chip-count {

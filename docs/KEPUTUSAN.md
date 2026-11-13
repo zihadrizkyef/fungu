@@ -736,3 +736,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Kerja peta = port + sambung data:** pindahkan komponen dan fungsi murni legacy ke `packages/ui/src/project-sidebar/workspace-map/`, ganti lapisan data lama (`window.fungu`, tabel `node`/`sesi`/`event`) dengan store/`useProjectTree` upstream, simpan posisi/ukuran/kamera di penyimpanan Fungu. Perilaku yang sudah selesai di legacy (ramai, hapus/arsip/beres, fokus, lipat, klik 2×, multi-select, cari) **tidak dirancang ulang**.
 - **Alasan:** user sudah menyetujui dan memakai UI itu; membuat mockup baru membuang kerja yang sudah teruji dan memaksa user menilai ulang hal yang sama. Aturan "mockup dulu" (AGENTS) terpenuhi oleh mockup legacy yang sudah ada; mockup baru hanya perlu kalau benar-benar ada permukaan baru.
 - **Batasan:** tetap jangan mengimpor kode legacy apa adanya tanpa mengganti lapisan datanya (IPC `window.fungu` dan tabel `node` tidak ada di fork); yang dipindah adalah komponen + perilaku + fungsi murni, data tetap dari upstream.
+
+## K-75 · Jalan proyek ditaruh di peta, bukan di titlebar (T-181)
+
+**Berlaku.** · 2026-11-13 · T-181 selesai.
+
+- **Buat proyek:** chip primer **Proyek baru** di toolbar peta (`project-map-new-project`), di luar kelompok chip saringan supaya tetap tampil di jendela sempit.
+- **Ubah/hapus proyek:** aksi pensil di baris judul kartu proyek (`project-map-edit-project`), redup sampai kartu di-hover/dipilih/fokus — mengikuti posisi aksi baris kartu legacy (`.kan-aksi-kartu`, T-090 di kanvas lama). Hapus tetap di dalam dialog editor upstream, tidak dibuat dialog konfirmasi sendiri.
+- **Titlebar tidak ditambah tombol proyek.** Saat user ada di dalam chat, jalan buat proyek sudah ada di menu workspace komposer (`ProjectComposerMenu` → "Buat proyek", `composer-create-project` + tombol ubah proyek), jadi menambah tombol di titlebar hanya menduplikasi jalur yang sama.
+- **Tidak ada mockup baru:** permukaan barunya hanya satu chip dan satu ikon di kartu yang anatominya sudah disetujui (K-74). Kartu yang disembunyikan untuk cabang "Tanpa proyek" karena tidak punya baris upstream untuk diedit.
+- **Alasan:** dialog `ProjectCreation`/`ProjectEditor` sudah ada dan lengkap (termasuk hapus + konfirmasi); yang hilang sejak panel kiri dihapus (T-179) hanya pembukanya. Menyambung ulang dialog upstream lebih kecil risikonya daripada membuat alur sendiri.

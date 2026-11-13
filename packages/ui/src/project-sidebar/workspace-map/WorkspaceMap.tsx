@@ -12,6 +12,7 @@ import { LoaderCircle } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
+import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import {
   MAP_MORE_CARD,
@@ -57,6 +58,7 @@ import {
 import { CanvasButton, MoreNode, ProjectNode, RootNode, TaskNode } from "./WorkspaceNodes.js";
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
 import { useTaskDrafts } from "./useTaskDrafts.js";
+import { useMapProjectDialogs } from "./useMapProjectDialogs.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
 import "./map-theme.css";
 
@@ -184,6 +186,13 @@ export interface WorkspaceMapProps {
    */
   onRenameSelected?(key: string): void;
   onArchiveSelected?(key: string): void;
+  /**
+   * Shell's create-chat handler (T-181): the creation dialog binds the fresh project
+   * to the current draft when one exists. Without it the project is only added.
+   */
+  onCreateTask?: ProjectSidebarProps["onCreateTask"];
+  /** Desktop only: the creation dialog may offer device management (T-181). */
+  allowDeviceManagement?: boolean;
 }
 
 export const WorkspaceMap = memo(function WorkspaceMap({
@@ -192,6 +201,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   onOpenTask,
   onRenameSelected,
   onArchiveSelected,
+  onCreateTask,
+  allowDeviceManagement,
 }: WorkspaceMapProps) {
   const { intl } = useZCodeIntl();
   const { tree, availability, loading, error } = useProjectDirectory();
@@ -202,6 +213,12 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   const projects = useMemo(() => mapProjectsFromTree(tree, availability), [tree, availability]);
+  const { openCreate, openEdit, dialogs } = useMapProjectDialogs({
+    workspacePath,
+    workspaceIdentity,
+    onCreateTask,
+    allowDeviceManagement,
+  });
   const [filters, setFilters] = useState<MapFilters>({ attentionOnly: false, showDone: false });
   const drafts = useTaskDrafts();
   const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
@@ -601,6 +618,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         meta={meta}
         filters={filters}
         attentionCount={attentionCount}
+        onCreateProject={openCreate}
         onChange={setFilters}
       />
 
@@ -684,6 +702,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 })}
                 onToggle={() => toggleProject(node.key)}
                 onToggleDone={() => setFilters((current) => ({ ...current, showDone: true }))}
+                onEdit={node.project.unassigned ? undefined : () => openEdit(node.key)}
               />
             ) : node.kind === "more" ? (
               <MoreNode
@@ -751,6 +770,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         </div>
         <div className="fungu-hint">{t("hint")}</div>
       </div>
+      {/* Upstream project dialogs live above the canvas so Radix owns the focus trap. */}
+      {dialogs}
     </div>
   );
 });

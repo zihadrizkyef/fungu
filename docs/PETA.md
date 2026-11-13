@@ -339,8 +339,26 @@ hover/selected ring, Ctrl+klik, lipat/buka, nol galat konsol. Detail di PROGRESS
 
 ### T-181 · Jalan proyek dari peta/titlebar
 
-(Task sudah ada di papan.) Buat/ubah/hapus proyek dari peta atau titlebar karena panel kiri sudah
-dihapus. Ini prasyarat T-184.
+**Selesai 2026-11-13 (K-75).** Dialog `ProjectCreation`/`ProjectEditor` upstream dipasang ulang, tapi
+pembukanya dari peta — panel kiri yang dulu memilikinya sudah dihapus di T-179.
+
+**Lingkup yang dikerjakan:**
+1. Chip primer **Proyek baru** di toolbar peta (`project-map-new-project`) → `ProjectCreation`.
+   Proyek baru muncul setelah `refresh`; tanpa draf chat, `onCreateTask` hanya diteruskan kalau shell
+   menyediakannya.
+2. Aksi pensil di baris judul kartu proyek (`project-map-edit-project`) → `ProjectEditor` (ganti nama,
+   folder, hapus dengan konfirmasi bawaan upstream). Redup sampai kartu hover/pilih/fokus, mengikuti
+   posisi aksi baris kartu legacy. Cabang "Tanpa proyek" tidak punya aksi ini.
+3. Lookup key kartu → proyek upstream di `project-dialogs.ts` (murni, dites): key `projectKey()`
+   membawa host, proyek terhapus tidak pernah terbuka.
+
+**Tidak dikerjakan (alasannya):**
+- Tombol proyek di titlebar — saat di dalam chat, menu workspace komposer sudah punya "Buat proyek"
+  dan tombol ubah proyek, jadi titlebar hanya akan menduplikasi jalur itu (K-75).
+- Membuat chat di dalam proyek baru otomatis → T-184 (`handleCreateProjectDraft` di shell sudah siap
+  tapi belum dipakai).
+- Menerjemahkan teks di dalam `ProjectCreation`/`ProjectEditor`: itu permukaan upstream yang masih
+  Inggris/China; yang Fungu tambahkan hanya label pembukanya (`map.newProject`, `map.editProject`).
 
 ---
 

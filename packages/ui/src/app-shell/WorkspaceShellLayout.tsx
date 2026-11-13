@@ -2852,6 +2852,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                               workspacePath={workspaceAbsPath}
                               workspaceIdentity={workspaceIdentity}
                               onOpenTask={handleSelectTaskInChat}
+                              onCreateTask={handleCreateTaskInChat}
+                              allowDeviceManagement={Boolean(isDesktop)}
                             />
                           </main>
                         ) : workspaceMainView === "automations" && !isWebRemoteControlShell ? (

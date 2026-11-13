@@ -8499,6 +8499,8 @@ const enUS: Record<string, string> = {
   "map.fit": "Pas di layar",
   "map.resetPositions": "Rapikan posisi",
   "map.toggleProject": "Buka atau tutup {name}",
+  "map.newProject": "Proyek baru",
+  "map.editProject": "Ubah proyek",
   "map.hint":
     "Klik chat untuk buka · klik 2× proyek untuk lipat/buka · seret untuk geser · Ctrl+gulir untuk zoom",
   "map.empty": "Belum ada proyek. Buka folder dulu, ya.",
