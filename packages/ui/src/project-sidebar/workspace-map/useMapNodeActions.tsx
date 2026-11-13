@@ -5,6 +5,7 @@ import {
   Copy,
   FolderInput,
   FolderPlus,
+  Maximize2,
   MessageSquarePlus,
   MessagesSquare,
   Pencil,
@@ -73,6 +74,8 @@ interface MapNodeActionsOptions {
   resetPosition(key: string): void;
   /** True when the card carries an offset or a size, so "Kembalikan posisi" can run. */
   hasOffset(key: string): boolean;
+  /** "Masuk proyek": the map's own view switch (T-185). */
+  enterProject(key: string): void;
   /** Shell's create-chat handler; without it the menu entry is disabled. */
   onCreateTask?: (request?: {
     projectId?: string | null;
@@ -85,6 +88,7 @@ export function useMapNodeActions({
   openEditProject,
   resetPosition,
   hasOffset,
+  enterProject,
   onCreateTask,
 }: MapNodeActionsOptions) {
   const { tree, refresh, service: projectService } = useProjectDirectory();
@@ -391,6 +395,9 @@ export function useMapNodeActions({
       if (!target) return;
       const task = taskByKey.get(target.key);
       switch (action) {
+        case "enter-project":
+          if (target.kind === "project") enterProject(target.key);
+          return;
         case "add-chat":
           addChat(target.key);
           return;
@@ -457,6 +464,7 @@ export function useMapNodeActions({
       tree.projects,
       addChat,
       openEditProject,
+      enterProject,
       startRename,
       setPinned,
       setProjectPinned,
@@ -518,6 +526,7 @@ export function useMapNodeActions({
       canCreateChat: Boolean(onCreateTask),
       pinned,
       canReset: hasOffset(menu.key),
+      canEnterProject: menu.kind === "project",
     }).map((entry) => ({
       id: entry.id,
       label: menuLabel(entry.id, t, pinned),
@@ -577,6 +586,8 @@ export function useMapNodeActions({
 function menuIcon(action: MapMenuAction): ReactNode {
   const className = "size-3.5";
   switch (action) {
+    case "enter-project":
+      return <Maximize2 className={className} />;
     case "add-chat":
       return <MessageSquarePlus className={className} />;
     case "add-group":
@@ -610,6 +621,8 @@ function menuLabel(
   pinned: boolean,
 ): string {
   switch (action) {
+    case "enter-project":
+      return t("menu.enter");
     case "add-chat":
       return t("menu.addChat");
     case "add-group":

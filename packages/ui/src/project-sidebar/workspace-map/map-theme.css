@@ -1147,3 +1147,270 @@
   color: var(--fungu-faint);
   font-size: 12px;
 }
+
+/* ── T-185: bar satu baris, breadcrumb, cari, kuota, saringan aktif ────────── */
+
+.fungu-toolbar-wrap {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  border-bottom: 1px solid var(--fungu-line);
+  background: var(--fungu-panel);
+}
+
+.fungu-toolbar-wrap .fungu-toolbar {
+  border-bottom: 0;
+}
+
+.fungu-crumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.fungu-crumb-item {
+  overflow: hidden;
+  max-width: 220px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fungu-soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.fungu-crumb-item:hover {
+  background: var(--fungu-hover);
+  color: var(--fungu-ink);
+}
+
+.fungu-crumb-current {
+  color: var(--fungu-ink);
+  font-weight: 700;
+}
+
+.fungu-crumb-sep {
+  color: var(--fungu-faint);
+  font-size: 12px;
+}
+
+.fungu-search {
+  display: inline-flex;
+  height: 27px;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 99px;
+  background: var(--fungu-panel2);
+  color: var(--fungu-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.fungu-search:hover {
+  background: var(--fungu-hover);
+  color: var(--fungu-ink);
+}
+
+.fungu-search-kbd {
+  padding: 0 4px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 5px;
+  color: var(--fungu-faint);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .fungu-search-label,
+  .fungu-search-kbd {
+    display: none;
+  }
+}
+
+.fungu-chip-icon {
+  padding: 0 8px;
+}
+
+.fungu-chip-quota {
+  font-variant-numeric: tabular-nums;
+}
+
+.fungu-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.fungu-viewmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 208px;
+}
+
+.fungu-filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 7px;
+}
+
+.fungu-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 3px 0 9px;
+  border: 1px solid color-mix(in srgb, var(--fungu-accent) 35%, transparent);
+  border-radius: 99px;
+  background: var(--fungu-sel);
+  color: var(--fungu-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.fungu-filter-tag-x {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--fungu-soft);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.fungu-filter-tag-x:hover {
+  background: color-mix(in srgb, var(--fungu-accent) 22%, transparent);
+  color: var(--fungu-ink);
+}
+
+/* ── T-185: palet Ctrl+K (portal Radix, token dari .fungu-dialog-surface) ──── */
+
+.fungu-palette {
+  border: 1px solid var(--fungu-line);
+  background: var(--fungu-panel);
+  color: var(--fungu-ink);
+}
+
+.fungu-palette [data-slot="command-input-wrapper"] {
+  border-color: var(--fungu-line);
+}
+
+.fungu-palette input {
+  color: var(--fungu-ink);
+}
+
+.fungu-palette input::placeholder {
+  color: var(--fungu-faint);
+}
+
+.fungu-palette-list {
+  max-height: min(430px, 62vh);
+  padding: 4px;
+}
+
+.fungu-palette [cmdk-group-heading] {
+  padding: 7px 8px 2px;
+  color: var(--fungu-faint);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fungu-palette-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: var(--fungu-ink);
+  cursor: pointer;
+}
+
+.fungu-palette-item[data-selected="true"] {
+  background: var(--fungu-hover);
+}
+
+.fungu-palette-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.fungu-palette-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fungu-palette-snippet {
+  overflow: hidden;
+  color: var(--fungu-soft);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fungu-palette-meta {
+  flex: none;
+  color: var(--fungu-faint);
+  font-size: 11px;
+}
+
+.fungu-palette-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 99px;
+  color: var(--fungu-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.fungu-palette-action {
+  color: var(--fungu-soft);
+  font-size: 12.5px;
+}
+
+.fungu-palette-empty {
+  padding: 18px 10px;
+  color: var(--fungu-soft);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.fungu-palette-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--fungu-line);
+  color: var(--fungu-faint);
+  font-size: 11px;
+}
+
+.fungu-palette-foot kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 5px;
+}

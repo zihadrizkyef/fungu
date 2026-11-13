@@ -170,5 +170,8 @@
   "packages/ui/src/project-sidebar/workspace-map/drafts.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/project-dialogs.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/node-actions.test.ts",
-  "packages/ui/src/project-sidebar/workspace-map/chat-list.test.ts"
+  "packages/ui/src/project-sidebar/workspace-map/chat-list.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/map-search.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/map-filters.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/map-quota.test.ts"
 ]

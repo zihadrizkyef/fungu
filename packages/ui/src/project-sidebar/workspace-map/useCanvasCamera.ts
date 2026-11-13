@@ -54,6 +54,8 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
   const lastSignatureRef = useRef<string | null>(null);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
+  /** View whose camera is on screen, for the switch restore (T-185). */
+  const viewIdRef = useRef(viewId);
 
   const cancelTween = useCallback(() => {
     cancelAnimationFrame(tweenRef.current);
@@ -163,6 +165,24 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
     if (skip) return;
     animate(cameraFromFit(fitTransform(layout, viewport, { minScale: ZOOM_MIN })));
   }, [signature, viewport, layout, animate]);
+
+  // A view switch ("enter project", T-185) restores that view's own camera; the
+  // previous view was already written by the [viewId] cleanup above. The layout also
+  // changes on a switch, so the automatic refit is skipped for the new view once.
+  useEffect(() => {
+    if (viewIdRef.current === viewId) return;
+    viewIdRef.current = viewId;
+    if (!firstCameraRef.current) return;
+    const size = viewportRef.current;
+    if (!size.w || !size.h) return;
+    skipNextFitRef.current = true;
+    const stored = readCamera(viewId);
+    animate(
+      stored
+        ? cameraFor(stored, size)
+        : cameraFromFit(fitTransform(layoutRef.current, size, { minScale: ZOOM_MIN })),
+    );
+  }, [viewId, animate]);
 
   // Wheel: native listener, non-passive, so Ctrl+wheel zooms the canvas instead of the
   // whole Electron page (K-17).

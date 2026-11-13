@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
+import { useTabStore } from "@/store/TabStoreProvider.js";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import {
@@ -17,6 +18,8 @@ import {
   type MapProject,
   type MapTask,
 } from "./model.js";
+import { EMPTY_MAP_FILTERS } from "./map-filters.js";
+import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
 import {
   applyStore,
@@ -39,6 +42,8 @@ import { MapNodeMenu } from "./MapNodeMenu.js";
 import { MapSelectionBar } from "./MapSelectionBar.js";
 import { MapChatsPanel } from "./MapChatsPanel.js";
 import { MapMoveDialog } from "./MapMoveDialog.js";
+import { MapPalette } from "./MapPalette.js";
+import { MapQuotaChip } from "./MapQuotaChip.js";
 import { selectionPinState } from "./node-actions.js";
 import "./map-theme.css";
 
@@ -62,15 +67,14 @@ import "./map-theme.css";
  * Managing the nodes (T-184) is a separate hook (`useMapNodeActions`): rename, pin,
  * move, archive (undoable) and delete (confirmed) all go through upstream services,
  * and the "Semua chat" panel lists what the canvas folds away or hides.
+ *
+ * Navigating (T-185): the bar carries the breadcrumb, search, the "needs me" count,
+ * the plan quota, "Tampilan" and settings; double-clicking a project card (or its
+ * menu) "enters" it, which turns that branch into the root of its own camera view;
+ * Ctrl+K opens the map palette (projects, chats, conversation content).
  */
 
 const BUTTON_ZOOM_STEP = 1.2;
-
-/**
- * Camera view id. The root view uses the base storage key; T-185 ("enter project")
- * will pass a project key here so every view remembers its own camera.
- */
-const VIEW_ID: string | null = null;
 
 /**
  * Expanded project keys, mirrored to localStorage.
@@ -124,6 +128,11 @@ export interface WorkspaceMapProps {
   onCreateTask?: ProjectSidebarProps["onCreateTask"];
   /** Desktop only: the creation dialog may offer device management (T-181). */
   allowDeviceManagement?: boolean;
+  /**
+   * Upstream Command Center (files + commands). The map palette owns Ctrl+K and hands
+   * over to it from its last row (T-185).
+   */
+  onOpenCommandCenter?: () => void;
 }
 
 export const WorkspaceMap = memo(function WorkspaceMap({
@@ -132,6 +141,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   onOpenTask,
   onCreateTask,
   allowDeviceManagement,
+  onOpenCommandCenter,
 }: WorkspaceMapProps) {
   const { intl } = useZCodeIntl();
   const { tree, availability, loading, error } = useProjectDirectory();
@@ -148,12 +158,15 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     onCreateTask,
     allowDeviceManagement,
   });
-  const [filters, setFilters] = useState<MapFilters>({ attentionOnly: false, showDone: false });
+  const [filters, setFilters] = useState<MapFilters>(EMPTY_MAP_FILTERS);
   const drafts = useTaskDrafts();
   const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
   const [layoutStore, setLayoutStore] = useState<LayoutStore>(readLayoutStore);
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const selectedKey = selectedKeys.size === 1 ? [...selectedKeys][0]! : null;
+  /** Project key of the "entered" view; null = the whole map (T-185). */
+  const [viewProjectKey, setViewProjectKey] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   // Zoom follows the active workspace's task, so the map opens where the user is.
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
@@ -161,7 +174,20 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     (state) => state.workspaces[workspaceKey]?.activeTaskId ?? null,
   );
 
-  const visibleProjects = useMemo(() => applyFilters(projects, filters), [projects, filters]);
+  const viewProject = useMemo(
+    () => projects.find((project) => project.key === viewProjectKey) ?? null,
+    [projects, viewProjectKey],
+  );
+  const scopedProjects = useMemo(
+    () => (viewProject ? [viewProject] : projects),
+    [projects, viewProject],
+  );
+  const visibleProjects = useMemo(
+    () => applyFilters(scopedProjects, filters),
+    [scopedProjects, filters],
+  );
+  /** Every chat known to the tree, archived included: the palette's local index. */
+  const searchChats = useMemo(() => searchChatsFromTree(tree, projects), [tree, projects]);
 
   /** Explicit card sizes from the layout store, clamped to the card minimums. */
   const cardSizes = useMemo(() => {
@@ -179,8 +205,12 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   /** Automatic layout (upstream order + Fungu sizes), then the stored offsets. */
   const layout = useMemo(
-    () => layoutMap(visibleProjects, collapsedKeys(visibleProjects, expanded), cardSizes),
-    [visibleProjects, expanded, cardSizes],
+    () =>
+      layoutMap(visibleProjects, collapsedKeys(visibleProjects, expanded), cardSizes, {
+        // Inside a project the card itself is the left anchor: no root card.
+        root: viewProject === null,
+      }),
+    [visibleProjects, expanded, cardSizes, viewProject],
   );
   const baseNodeByKey = useMemo(
     () => new Map(layout.nodes.map((node) => [node.key, node])),
@@ -193,7 +223,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   const { camera, viewport, canvasRef, cameraRef, animate, setDirect, fit, zoomBy, skipNextFit } =
-    useCanvasCamera(layout, VIEW_ID);
+    useCanvasCamera(layout, viewProjectKey);
 
   // Node offsets and sizes are display state, so they are written as they change.
   useEffect(() => {
@@ -219,6 +249,49 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       onOpenTask(task.workspacePath, task.id, task.workspaceIdentity);
     },
     [onOpenTask],
+  );
+
+  /**
+   * "Enter project" (T-185): the branch becomes the root of its own camera view.
+   * Expanding it first means the chats are on screen immediately, instead of an
+   * empty card the user has to open again.
+   */
+  const enterProject = useCallback((key: string) => {
+    setViewProjectKey(key);
+    setSelectedKeys(new Set());
+    setExpanded((current) => {
+      if (current.has(key)) return current;
+      const next = new Set(current).add(key);
+      persistExpanded(next);
+      return next;
+    });
+  }, []);
+  const goRoot = useCallback(() => {
+    setViewProjectKey(null);
+    setSelectedKeys(new Set());
+  }, []);
+
+  // A project deleted (or filtered out of the directory) while it is the current view
+  // sends the map back to the overview instead of leaving a blank canvas.
+  useEffect(() => {
+    if (viewProjectKey && !viewProject) setViewProjectKey(null);
+  }, [viewProjectKey, viewProject]);
+
+  /** Settings lives in an upstream tab; the map does not own a settings panel. */
+  const openSettingsTab = useTabStore((state) => state.openSettingsTab);
+  const openSettings = useCallback(() => {
+    openSettingsTab();
+  }, [openSettingsTab]);
+
+  const openSearchHit = useCallback(
+    (hit: MapSearchHit) => {
+      if (hit.kind === "project") {
+        enterProject(hit.id);
+        return;
+      }
+      if (hit.workspacePath) onOpenTask(hit.workspacePath, hit.id, hit.workspaceIdentity);
+    },
+    [enterProject, onOpenTask],
   );
 
   // Management (T-184): rename, pin, move, archive with undo, delete with confirm,
@@ -257,6 +330,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           entry.h !== undefined),
       );
     },
+    enterProject,
     onCreateTask,
   });
 
@@ -284,15 +358,29 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   }, [displayNodeByKey, preview]);
 
   const totals = useMemo(() => {
-    const tasks = projects.flatMap((project) => project.tasks);
-    return { projects: projects.length, tasks: tasks.length, counts: countStatuses(tasks) };
-  }, [projects]);
+    const tasks = scopedProjects.flatMap((project) => project.tasks);
+    return { projects: scopedProjects.length, tasks: tasks.length, counts: countStatuses(tasks) };
+  }, [scopedProjects]);
 
   // Keyboard: Esc clears, F2 renames a chat (or opens the project editor), Del
   // archives. While a menu, the panel or an inline rename is open, those keys belong
   // to it instead of the canvas.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // Ctrl/⌘+K: the map palette. The app-level Command Center does not consume this
+      // key while the map is the main view (App.tsx), so it is free here; if anything
+      // already handled it, leave it alone.
+      if (
+        !event.defaultPrevented &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, [contenteditable]")) return;
       if (event.key === "Escape") {
@@ -431,6 +519,19 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         meta={meta}
         filters={filters}
         attentionCount={attentionCount}
+        viewProject={viewProject}
+        quota={
+          <MapQuotaChip
+            workspacePath={workspacePath}
+            workspaceIdentity={workspaceIdentity}
+            onOpenSettings={openSettings}
+          />
+        }
+        canReset={canReset}
+        onGoRoot={goRoot}
+        onOpenSearch={() => setPaletteOpen(true)}
+        onOpenSettings={openSettings}
+        onResetPositions={resetPositions}
         onCreateProject={openCreate}
         onChange={setFilters}
       />
@@ -662,6 +763,16 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           if (move) void pickMoveTarget(move.keys, project);
         }}
         onClose={closeMove}
+      />
+
+      <MapPalette
+        open={paletteOpen}
+        projects={projects}
+        chats={searchChats}
+        onClose={() => setPaletteOpen(false)}
+        onEnterProject={enterProject}
+        onOpenChat={openSearchHit}
+        {...(onOpenCommandCenter ? { onOpenCommandCenter } : {})}
       />
 
       {/* Upstream project dialogs live above the canvas so Radix owns the focus trap. */}

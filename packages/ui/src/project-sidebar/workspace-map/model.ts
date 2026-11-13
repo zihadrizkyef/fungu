@@ -143,6 +143,11 @@ export interface MapFilters {
   attentionOnly: boolean;
   /** Chats that already finished stay off the canvas unless asked for (K-16). */
   showDone: boolean;
+  /**
+   * "Fokus hari ini" (T-185): only the branches the user starred. A pinned project
+   * keeps every chat; an unpinned project only keeps its pinned chats.
+   */
+  pinnedOnly: boolean;
 }
 
 export const MAP_ROOT_KEY = "root";
@@ -351,27 +356,32 @@ export function sortTasks(tasks: readonly MapTask[]): MapTask[] {
  *
  * A project with no task left keeps its card as a placeholder rather than dropping
  * out of the map: a branch that jumps between "visible" and "gone" while the agent
- * works is worse than an empty card. Only the "needs me" view hides branches.
+ * works is worse than an empty card. The two working views — "needs me" and "focus
+ * today" — hide branches that have nothing left to show.
  */
 export function applyFilters(projects: readonly MapProject[], filters: MapFilters): MapProject[] {
-  const visible = projects.map((project) => {
-    const tasks = sortTasks(
-      project.tasks.filter((task) => {
-        if (filters.attentionOnly && task.status !== "attention") return false;
-        if (!filters.showDone && task.status === "done") return false;
-        return true;
-      }),
-    );
-    return { project: { ...project, tasks }, hidden: tasks.length < project.tasks.length };
-  });
-
-  // "Only what needs me" is a working view: empty branches get out of the way.
-  // "Hide finished" only trims lists, so projects stay put.
-  return visible
+  const visible = projects
+    .map((project) => {
+      const tasks = sortTasks(
+        project.tasks.filter((task) => {
+          if (filters.attentionOnly && task.status !== "attention") return false;
+          if (!filters.showDone && task.status === "done") return false;
+          if (filters.pinnedOnly && !project.pinned && !task.pinned) return false;
+          return true;
+        }),
+      );
+      // A pinned project is a whole branch the user starred, so it always stays.
+      if (filters.pinnedOnly && !project.pinned && tasks.length === 0) return null;
+      return { project: { ...project, tasks }, hidden: tasks.length < project.tasks.length };
+    })
+    .filter((entry): entry is { project: MapProject; hidden: boolean } => entry !== null)
+    // "Only what needs me" is a working view: empty branches get out of the way.
+    // "Hide finished" only trims lists, so projects stay put.
     .filter(
       ({ project, hidden }) => !(filters.attentionOnly && hidden && project.tasks.length === 0),
-    )
-    .map(({ project }) => project);
+    );
+
+  return visible.map(({ project }) => project);
 }
 
 /**
@@ -389,13 +399,17 @@ export function layoutMap(
   projects: readonly MapProject[],
   collapsed: ReadonlySet<string>,
   sizes?: ReadonlyMap<string, { w: number; h: number }>,
+  options: { root?: boolean } = {},
 ): MapLayout {
   const nodes: MapNode[] = [];
   const edges: MapEdge[] = [];
+  // "Enter project" (T-185) turns the project card into the left anchor of its own
+  // view: no root card, and the chats start right where the project sits.
+  const showRoot = options.root !== false;
   const rootSize = sizes?.get(MAP_ROOT_KEY) ?? MAP_ROOT_CARD;
-  const projectX = MAP_PAD + rootSize.w + MAP_COLUMN_GAP;
+  const projectX = showRoot ? MAP_PAD + rootSize.w + MAP_COLUMN_GAP : MAP_PAD;
   let cursorY = MAP_PAD;
-  let maxX = MAP_PAD + rootSize.w;
+  let maxX = MAP_PAD + (showRoot ? rootSize.w : 0);
 
   for (const project of projects) {
     const folded = collapsed.has(project.key);
@@ -474,9 +488,11 @@ export function layoutMap(
     cursorY = columnBottom + MAP_PROJECT_GAP;
   }
 
-  const height = projects.length ? cursorY - MAP_PROJECT_GAP + MAP_PAD : MAP_PAD * 2 + rootSize.h;
+  const height = projects.length
+    ? cursorY - MAP_PROJECT_GAP + MAP_PAD
+    : MAP_PAD * 2 + (showRoot ? rootSize.h : MAP_PROJECT_CARD.h);
 
-  if (projects.length) {
+  if (projects.length && showRoot) {
     // The root sits at the top, its centre on the first project's centre: the wires fan
     // out from there and the top-left of the canvas is not wasted on empty space.
     const firstProject = nodes[0];
@@ -499,7 +515,9 @@ export function layoutMap(
   return {
     nodes,
     edges,
-    width: projects.length ? maxX + MAP_PAD : MAP_PAD * 2 + rootSize.w,
+    width: projects.length
+      ? maxX + MAP_PAD
+      : MAP_PAD * 2 + (showRoot ? rootSize.w : MAP_PROJECT_CARD.w),
     height,
   };
 }

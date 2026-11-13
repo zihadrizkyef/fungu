@@ -47,6 +47,7 @@ describe("mapMenuEntries", () => {
     const addGroup = entries.find((entry) => entry.id === "add-group");
     expect(addGroup?.disabled).toBe("later");
     expect(ids(entries)).toEqual([
+      "enter-project",
       "add-chat",
       "add-group",
       "edit-project",
@@ -54,6 +55,13 @@ describe("mapMenuEntries", () => {
       "reset-position",
       "all-chats",
     ]);
+  });
+
+  it("offers entering the project unless the map turned the view off (T-185)", () => {
+    const defaultEntries = mapMenuEntries("project", { canCreateChat: true });
+    expect(defaultEntries.find((entry) => entry.id === "enter-project")?.disabled).toBeUndefined();
+    const withoutView = mapMenuEntries("project", { canEnterProject: false });
+    expect(withoutView.find((entry) => entry.id === "enter-project")?.disabled).toBe("unavailable");
   });
 
   it("disables new chats when the shell gave no handler", () => {

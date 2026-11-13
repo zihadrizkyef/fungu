@@ -1006,7 +1006,10 @@ export function App({
   const shellPanelIds = useMemo(() => ["sidebar", "content"], []);
 
   useAppKeyboard({
-    openCommandCenter: handleOpenQuickPick,
+    // 项目地图（Fungu T-185）自己拥有 Ctrl+K：地图调色板同时搜索项目、对话标题和对话内容，
+    // 并把「搜索全部（命令中心）」作为最后一行交回这里。地图视图下不放行全局命令中心，
+    // 否则同一个键会同时打开两个浮层。
+    openCommandCenter: workspaceMainView === "map" ? null : handleOpenQuickPick,
     // 打开设置页：与设置入口按钮共用 tabStore.openSettingsTab；默认 ⌘,/Ctrl+,（系统惯例）
     openSettings: openSettingsTab,
     findInTask: handleOpenTaskFind,

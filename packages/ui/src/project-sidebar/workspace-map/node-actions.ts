@@ -23,6 +23,7 @@ export function validMapName(text: string): string | null {
 export type MapMenuKind = "project" | "task";
 
 export type MapMenuAction =
+  | "enter-project"
   | "add-chat"
   | "add-group"
   | "edit-project"
@@ -56,6 +57,8 @@ export interface MapMenuOptions {
   pinned?: boolean;
   /** True when the card carries a manual offset; resetting otherwise does nothing. */
   canReset?: boolean;
+  /** False when the map does not offer the "enter project" view (T-185). */
+  canEnterProject?: boolean;
 }
 
 /**
@@ -94,6 +97,12 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   }
 
   return [
+    // "Enter project" (T-185) is the map's own view switch, so it never depends on
+    // an upstream service: it turns the branch into the root of the canvas.
+    {
+      id: "enter-project",
+      ...(options.canEnterProject === false ? { disabled: "unavailable" as const } : {}),
+    },
     createChat,
     // Subgroups arrive with T-174; until then the entry says so instead of hiding.
     { id: "add-group", disabled: "later" },

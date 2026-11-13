@@ -59,7 +59,7 @@ Di mobile remote-control, `project-sidebar/index.tsx` masih merender peta yang s
 | **Draf komposer** (`fungu:draf:<id>`) | Draf upstream | **Perlu diverifikasi** di task T-183. `phase: "draft"` upstream adalah task draft, bukan teks komposer yang belum terkirim. |
 | **Token/biaya** (`pemakaian`) | Event `task_token_usage_delta` / `usage_update`, session store | **Perlu diverifikasi** di T-183; kalau hanya tersedia untuk task hidup, tampilkan hanya untuk yang hidup. |
 | **"Tandai beres"** | `task.status === "completed"` atau arsip | Upstream tidak punya aksi manual "beres" terpisah. Keputusan UI: tombol menjadi **Arsipkan** (dengan undo) atau memang tidak ada. |
-| **Cari isi percakapan** | Pencarian upstream | **Perlu diverifikasi** di T-185. Kalau tidak ada API-nya, palet cari hanya judul proyek/task + ringkasan. |
+| **Cari isi percakapan** | Pencarian upstream | **Ada**: `useGlobalTaskList({ kind: "all", scope: "host", searchQuery })` mengembalikan `searchSnippets` lintas workspace. Dipakai palet Ctrl+K (`MapPalette`, T-185). |
 | **Panel "Semua chat di grup"** | Daftar task proyek + baca arsip | `ProjectTree` hanya memuat task non-arsip; panel arsip perlu pembacaan terpisah. |
 | **ID chat** | `task.taskId` | Sudah berupa id sesi; bisa disalin seperti legacy. |
 
@@ -121,7 +121,9 @@ Commit yang disebut adalah commit di `legacy-fungu`, bukan commit `main`.
 - Klik task membuka chat; task aktif diberi cincin amber.
 - Status task dari aktivitas upstream (`taskStatusOf`), termasuk `attention`, `failed`, `running`, `draft`, `done`.
 
-**Belum ada:** pratinjau mini, grup bertingkat, menu kartu, rename, pindah, pin/bintang, arsip + undo, hapus, multi-select, cari Ctrl+K, chip folder, token, badge draf, salin ID, panel semua chat, breadcrumb masuk grup, tema Fungu.
+- **Navigasi (T-185):** bar satu baris — breadcrumb `Peta › Proyek`, tombol cari (**Ctrl+K** membuka palet: proyek, chat termasuk arsip, isi percakapan lewat `useGlobalTaskList`, serah-terima ke Command Center), chip **Butuh kamu**, chip **kuota** paket (snapshot entitlement; sembunyi tanpa paket), popover **Tampilan** (Fokus hari ini, Beres ditampilkan, Butuh kamu, Rapikan posisi), tombol **Pengaturan**, chip Proyek baru; penanda saringan aktif bisa dilepas. **Masuk proyek** lewat menu kartu: proyek jadi akar tampilannya dan kamera disimpan per tampilan (`fungu:project-map:view:g<key>`).
+
+**Belum ada:** grup bertingkat (T-174) — butir lain dari daftar lama sudah dikerjakan di T-181/T-183/T-184/T-185/T-187.
 
 ---
 
@@ -397,6 +399,8 @@ bisa diurungkan; hapus punya konfirmasi; dicoba di jendela nyata.
 ---
 
 ### T-185 · Cari dan saringan peta
+
+> **Selesai 2026-11-13** (S-2026-11-13-zcode-peta-cari-saringan; tes workspace-map 215, uji jendela 32/32). Hasil: `map-search.ts`/`map-filters.ts`/`map-quota.ts` (murni), `MapPalette.tsx` (Ctrl+K), `MapQuotaChip.tsx`, toolbar satu baris, "masuk proyek" (`layoutMap(..., { root: false })` + kamera per tampilan), dan `App.tsx` tidak mendaftarkan Command Center saat tampilan peta. **Tidak** dibuat: klik 2× untuk masuk proyek (klik 2× milik lipat/buka, paritas T-173; T-174 yang memutuskan), dan chip kuota belum terlihat di jendela nyata karena profil uji tanpa paket coding.
 
 **Tujuan:** navigasi cepat seperti legacy.
 

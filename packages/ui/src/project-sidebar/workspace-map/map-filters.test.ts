@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import {
+  EMPTY_MAP_FILTERS,
+  MAP_VIEW_FILTERS,
+  activeFilterKeys,
+  clearFilter,
+  isDefaultFilters,
+  toggleFilter,
+} from "./map-filters.js";
+
+describe("map filters", () => {
+  it("shows no removable tag on a fresh map", () => {
+    expect(activeFilterKeys(EMPTY_MAP_FILTERS)).toEqual([]);
+    expect(isDefaultFilters(EMPTY_MAP_FILTERS)).toBe(true);
+  });
+
+  it("lists the active filters in bar order", () => {
+    expect(activeFilterKeys({ attentionOnly: true, pinnedOnly: true, showDone: true })).toEqual([
+      "attentionOnly",
+      "pinnedOnly",
+      "showDone",
+    ]);
+  });
+
+  it("toggles one filter without touching the others", () => {
+    const next = toggleFilter(EMPTY_MAP_FILTERS, "pinnedOnly");
+    expect(next).toEqual({ attentionOnly: false, pinnedOnly: true, showDone: false });
+    expect(toggleFilter(next, "pinnedOnly")).toEqual(EMPTY_MAP_FILTERS);
+  });
+
+  it("clears a tag straight to off", () => {
+    const filtered = { attentionOnly: true, pinnedOnly: true, showDone: true };
+    expect(clearFilter(filtered, "showDone")).toEqual({
+      attentionOnly: true,
+      pinnedOnly: true,
+      showDone: false,
+    });
+    expect(isDefaultFilters(clearFilter(filtered, "attentionOnly"))).toBe(false);
+  });
+
+  it("offers the same order in the Tampilan popover", () => {
+    expect([...MAP_VIEW_FILTERS]).toEqual(["pinnedOnly", "showDone", "attentionOnly"]);
+  });
+});

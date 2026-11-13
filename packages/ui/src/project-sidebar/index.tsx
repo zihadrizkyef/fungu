@@ -176,6 +176,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                     onOpenTask={props.onSelectTask}
                     onCreateTask={props.onCreateTask}
                     allowDeviceManagement={props.isDesktop === true}
+                    onOpenCommandCenter={props.onOpenCommandCenter}
                   />
                 )}
               </div>

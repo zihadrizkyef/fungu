@@ -301,14 +301,14 @@ describe("applyFilters", () => {
   ];
 
   it("hides finished tasks by default but keeps the branch placeholder", () => {
-    const filtered = applyFilters(projects, { attentionOnly: false, showDone: false });
+    const filtered = applyFilters(projects, { attentionOnly: false, pinnedOnly: false, showDone: false });
     expect(filtered.map((item) => item.key)).toEqual(["a", "b", "c"]);
     expect(filtered.find((item) => item.key === "a")?.tasks.map((item) => item.id)).toEqual(["a1"]);
     expect(filtered.find((item) => item.key === "c")?.tasks).toEqual([]);
   });
 
   it("shows finished tasks when the user asks for them", () => {
-    const filtered = applyFilters(projects, { attentionOnly: false, showDone: true });
+    const filtered = applyFilters(projects, { attentionOnly: false, pinnedOnly: false, showDone: true });
     expect(filtered.find((item) => item.key === "a")?.tasks.map((item) => item.id)).toEqual([
       "a1",
       "a2",
@@ -317,13 +317,13 @@ describe("applyFilters", () => {
   });
 
   it("keeps the finished count after filtering, for the ✓ N chip", () => {
-    const filtered = applyFilters(projects, { attentionOnly: false, showDone: false });
+    const filtered = applyFilters(projects, { attentionOnly: false, pinnedOnly: false, showDone: false });
     expect(filtered.find((item) => item.key === "a")?.doneCount).toBe(1);
     expect(filtered.find((item) => item.key === "c")?.doneCount).toBe(1);
   });
 
   it("drops branches without attention when only attention is asked", () => {
-    const filtered = applyFilters(projects, { attentionOnly: true, showDone: false });
+    const filtered = applyFilters(projects, { attentionOnly: true, pinnedOnly: false, showDone: false });
     expect(filtered.map((item) => item.key)).toEqual(["a"]);
   });
 });
@@ -491,5 +491,87 @@ describe("fitTransform", () => {
       x: 24,
       y: 24,
     });
+  });
+});
+
+describe("applyFilters — focus today (T-185)", () => {
+  const pinnedProject = mapProject("pinned", [mapTask({ id: "a" }), mapTask({ id: "b" })], {
+    pinned: true,
+  });
+  const plainProject = mapProject(
+    "plain",
+    [mapTask({ id: "c" }), mapTask({ id: "d", pinned: true })],
+    { name: "plain" },
+  );
+  const idleProject = mapProject("idle", [mapTask({ id: "e" })], { name: "idle" });
+
+  it("keeps a starred branch whole", () => {
+    const [project] = applyFilters([pinnedProject], {
+      attentionOnly: false,
+      pinnedOnly: true,
+      showDone: false,
+    });
+    expect(project?.tasks.map((task) => task.id)).toEqual(["a", "b"]);
+  });
+
+  it("keeps only starred chats of an unstarred branch", () => {
+    const projects = applyFilters([plainProject], {
+      attentionOnly: false,
+      pinnedOnly: true,
+      showDone: false,
+    });
+    expect(projects[0]?.tasks.map((task) => task.id)).toEqual(["d"]);
+  });
+
+  it("drops a branch with nothing starred", () => {
+    const projects = applyFilters([idleProject], {
+      attentionOnly: false,
+      pinnedOnly: true,
+      showDone: false,
+    });
+    expect(projects).toEqual([]);
+  });
+
+  it("still applies the other filters inside the focus view", () => {
+    const project = mapProject(
+      "mixed",
+      [mapTask({ id: "x", pinned: true, status: "attention" }), mapTask({ id: "y", pinned: true })],
+      { pinned: false, name: "mixed" },
+    );
+    const projects = applyFilters([project], {
+      attentionOnly: true,
+      pinnedOnly: true,
+      showDone: false,
+    });
+    expect(projects[0]?.tasks.map((task) => task.id)).toEqual(["x"]);
+  });
+});
+
+describe("layoutMap — entered project view (T-185)", () => {
+  it("drops the root card and pulls the project to the left edge", () => {
+    const layout = layoutMap([mapProject("a", [mapTask({ id: "t1" })])], new Set(), undefined, {
+      root: false,
+    });
+    expect(layout.nodes.some((node) => node.kind === "root")).toBe(false);
+    const project = layout.nodes.find((node) => node.kind === "project");
+    expect(project?.x).toBe(MAP_PAD);
+    expect(layout.edges.every((edge) => edge.from !== MAP_ROOT_KEY)).toBe(true);
+  });
+
+  it("keeps the root card by default", () => {
+    const layout = layoutMap([mapProject("a", [])], new Set());
+    expect(layout.nodes[0]?.kind).toBe("root");
+  });
+
+  it("still lays out the chats of the entered project", () => {
+    const layout = layoutMap(
+      [mapProject("a", [mapTask({ id: "t1" }), mapTask({ id: "t2" })])],
+      new Set(),
+      undefined,
+      { root: false },
+    );
+    const chats = layout.nodes.filter((node) => node.kind === "task");
+    expect(chats).toHaveLength(2);
+    expect(chats[0]?.x).toBe(MAP_PAD + MAP_PROJECT_CARD.w + MAP_COLUMN_GAP);
   });
 });

@@ -15,6 +15,38 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-zcode-peta-cari-saringan
+
+**Task:** T-185 (done).
+**Yang dikerjakan:**
+- `workspace-map/map-search.ts` (**baru**): aturan palet — `searchChatsFromTree` (semua chat pohon, arsip ikut, nama proyek), `matchScore` (100/80/60/40: sama/awalan/awal kata/mengandung, semua kata kunci wajib cocok, yang terlemah menang), `searchMapHits` (proyek dulu, chat bisa cocok lewat nama proyek tapi selalu di bawah cocok judul, arsip tetap tercapai), `remoteSearchHits` (hasil `useGlobalTaskList` host-wide, dedupe dengan hasil lokal, tandai `contentOnly` + snippet), `groupHits`. Tes `map-search.test.ts` (**14 tes**).
+- `workspace-map/map-filters.ts` (**baru**): `EMPTY_MAP_FILTERS`, `MAP_VIEW_FILTERS`, `activeFilterKeys` (hanya yang berbeda dari default → penanda), `toggleFilter`, `clearFilter`, `isDefaultFilters`. Tes `map-filters.test.ts` (**5 tes**).
+- `workspace-map/map-quota.ts` (**baru**): `limitRemainingPercent` (balik `percentage` = porsi terpakai, fallback `usage`/`number`), `primaryQuotaLimit` (bucket **terketat** supaya chip memperingatkan paling awal), `mapQuotaView`, `quotaPercentText`. Tes `map-quota.test.ts` (**8 tes**).
+- `workspace-map/MapPalette.tsx` (**baru**): palet Ctrl+K (cmdk `CommandDialog`, `shouldFilter=false`) — bagian Proyek/Chat/recent, highlight judul & snippet (`HighlightedMatchText`), badge Arsip, debounce 250 ms untuk pencarian upstream, baris terakhir "Cari di semua percakapan & file…" menyerahkan ke Command Center.
+- `workspace-map/MapQuotaChip.tsx` (**baru**): chip kuota dari snapshot entitlement upstream (`useWorkspaceSidebarFooterUsageSummaryState`), warna run/ask/err menurut sisa, tooltip "paket · sisa % · reset", klik membuka Pengaturan. Tidak render apa pun bila provider tanpa paket.
+- `workspace-map/WorkspaceToolbar.tsx`: ditulis ulang jadi **satu baris** — breadcrumb `Peta › Proyek`, tombol cari + `Ctrl K`, chip Butuh kamu (berhitung), slot kuota, popover **Tampilan** (`ToolbarMenu` memakai kelas `.fungu-menu`, item checkbox + Rapikan posisi), tombol Pengaturan, chip Proyek baru, legenda (disembunyikan <1120 px); baris **penanda saringan** yang bisa dilepas di bawah bar.
+- `workspace-map/WorkspaceMap.tsx`: state `viewProjectKey` (**masuk proyek**) + `paletteOpen`; `layoutMap(..., { root: false })` untuk tampilan proyek; `useCanvasCamera(layout, viewProjectKey)`; Ctrl/⌘+K membuka palet (abaikan bila sudah `defaultPrevented`); `enterProject`/`goRoot`/`openSearchHit`/`openSettings`; meta menghitung tampilan yang sedang dibuka; palet + chip kuota dipasang; proyek yang hilang saat jadi tampilan otomatis kembali ke akar.
+- `workspace-map/useCanvasCamera.ts`: efek ganti `viewId` — simpan kamera tampilan lama (lewat cleanup `[viewId]`), pulihkan kamera tampilan baru atau fit bila belum ada, dan lewati satu refit otomatis.
+- `workspace-map/model.ts`: `MapFilters.pinnedOnly` + aturan Fokus hari ini di `applyFilters` (proyek berbintang utuh; proyek biasa hanya chat berbintang; cabang kosong hilang); `layoutMap` menerima `{ root?: boolean }`.
+- `workspace-map/node-actions.ts` + `useMapNodeActions.tsx`: aksi **`enter-project`** ("Masuk proyek") sebagai entri pertama menu proyek, ikon `Maximize2`, opsi `canEnterProject`.
+- `project-sidebar/index.tsx` + `app-shell/WorkspaceShellLayout.tsx`: meneruskan `onOpenCommandCenter` ke `<WorkspaceMap>` (peta utama dirender shell, bukan sidebar).
+- `App.tsx`: `openCommandCenter` tidak didaftarkan saat `workspaceMainView === "map"` — palet peta yang memegang Ctrl+K dan menyerahkan balik lewat baris terakhir (menu `Ctrl+Shift+P` juga ikut tidak aktif di peta).
+- Locale `map.crumb.label/search.*/view.button/filter.pinned/filter.showDoneShown/filter.remove/settings/menu.enter/quota.*` di `en-US.ts` + `zh-CN.ts`; `map-theme.css`: bar wrapper + tag saringan, breadcrumb, pencarian, menu popover, dan seluruh gaya palet (token `--fungu-*` dari `.fungu-dialog-surface`).
+**Keputusan baru:** –
+**Verifikasi:**
+- Tes: workspace-map **215 lulus** (179 lama + 36 baru). `tsc -b packages/ui --force` exit 0; oxlint 0 warning/error; oxfmt bersih (dicek per konten LF karena worktree Windows CRLF); `architecture:check --changed` 0 violation.
+- **Jendela nyata** (profil asli, 10 proyek, tema gelap, CDP 9229): **32/32 cek lulus** — bar lengkap (breadcrumb, cari, Butuh kamu, Tampilan, Pengaturan, Proyek baru; chip kuota tidak tampil karena provider tanpa paket), palet dari tombol cari (21 chat terakhir), cari "Fung" → 25 hasil termasuk snippet isi percakapan, baris serah-terima Command Center ada, Esc menutup, **Ctrl+K di kanvas membuka palet peta dan hanya ada 1 dialog**, menu kartu → "Masuk proyek" → breadcrumb "Fungu" + kartu akar hilang + 1 chat tampil + kunci `fungu:project-map:view:g…` tersimpan, breadcrumb kembali ke peta penuh dengan transform kamera akar identik (`translate3d(540px,24px,0px) scale(1)`), Fokus hari ini & Beres ditampilkan memasang penanda lalu bisa dilepas, Pengaturan terbuka dan kembali ke peta, nol banner galat.
+- **State dipulihkan:** saringan kembali default (tanpa penanda), tampilan kembali ke akar, palet tertutup. Satu kunci kamera `:g…` baru tertinggal (kamera tampilan proyek "Fungu", bukan data uji).
+- Catatan uji: `element.click()` dari CDP **tidak** memicu `pointerdown`, jadi popover Tampilan tidak tertutup seperti klik nyata; harness uji harus mengirim `PointerEvent('pointerdown', {bubbles:true})` lalu `click()`.
+**Belum selesai / lanjut dari:** T-185 selesai. Berikutnya: **T-186** (skala besar: culling, arsip otomatis, zoom berjenjang), lalu **T-174** (grup bertingkat — prasyaratnya kini lengkap), lalu T-175 (sinkron upstream) dan T-180 (skin lapis 1, perlu scope ulang).
+**Catatan untuk sesi berikutnya:**
+- "Masuk proyek" sengaja lewat menu kartu, bukan klik 2×: klik 2× sudah dipakai melipat/buka (paritas T-173). Kalau T-174 memutuskan klik 2× = masuk, cukup ubah cabang `toggleProject` di `useMapPointer`.
+- Ctrl+K di peta sekarang **milik peta**; jangan pasang handler global lain untuk kunci itu. `Ctrl+Shift+P` ikut mati di tampilan peta karena satu entri `openCommandCenter` menaungi dua binding default.
+- `mapQuotaView` memilih bucket **terketat**; kalau kelak mau menampilkan jendela 5 jam seperti input chat, pakai `findCodingPlanQuotaLimit(limits, "TOKENS_LIMIT", 3, 5)`.
+- Palet mengambil hasil isi percakapan dari `useGlobalTaskList({ kind: "all", scope: "host" })`; jangan menambah query pencarian sendiri — hook itu sudah menggabungkan lintas workspace dan memberi `searchSnippets`.
+
+---
+
 ## 2026-11-13 · S-2026-11-13-zcode-peta-kelola-node
 
 **Task:** T-184 (done).
