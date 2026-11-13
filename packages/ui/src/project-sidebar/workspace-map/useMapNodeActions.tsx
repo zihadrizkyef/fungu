@@ -48,6 +48,9 @@ import {
  * here writes a Fungu table or a SQLite row of its own.
  */
 
+/** Actions the hover icons on a card can run (T-193). */
+export type MapCardAction = "add-chat" | "enter-project" | "archive" | "delete";
+
 export interface MapMenuTarget {
   key: string;
   kind: "project" | "task";
@@ -393,6 +396,27 @@ export function useMapNodeActions({
     setPanel((current) => (current ? { ...current, tab } : current));
   }, []);
 
+  /** Hover icons on a card (T-193): the same actions as the menu, minus the menu. */
+  const runCardAction = useCallback(
+    (action: MapCardAction, key: string) => {
+      switch (action) {
+        case "add-chat":
+          addChat(key);
+          return;
+        case "enter-project":
+          enterProject(key);
+          return;
+        case "archive":
+          void archiveTasks([key]);
+          return;
+        case "delete":
+          void deleteTasks([key]);
+          return;
+      }
+    },
+    [addChat, enterProject, archiveTasks, deleteTasks],
+  );
+
   const runMenuAction = useCallback(
     (action: MapMenuAction) => {
       const target = menu;
@@ -570,6 +594,7 @@ export function useMapNodeActions({
     openMenu,
     closeMenu,
     runMenuAction,
+    runCardAction,
     panel,
     panelRows,
     openPanel,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  FOLDED_PROJECT_MIN_HEIGHT,
   MIN_CARD_HEIGHT,
   MORE_CARD_HEIGHT,
   cardContentHeight,
@@ -69,11 +70,11 @@ describe("cardContentHeight", () => {
     expect(narrow).toBeGreaterThan(wide);
   });
 
-  it("leaves less room for the name when a pill and a token chip share the row", () => {
+  it("leaves less room for the name when a pill and a star share the row", () => {
     const title = "Satu dua tiga empat lima enam tujuh delapan";
     const plain = nameLines(title, 300 - 28 - 16 - 28);
     const busy = cardContentHeight(
-      { kind: "task", task: task(title, { status: "attention", pinned: true }), hasTokens: true },
+      { kind: "task", task: task(title, { status: "attention", pinned: true }) },
       300,
     );
     const calm = cardContentHeight({ kind: "task", task: task(title) }, 300);
@@ -88,5 +89,37 @@ describe("cardContentHeight", () => {
       300,
     );
     expect(folded).toBeGreaterThan(open);
+  });
+
+  it("adds a row for the draft marker and one for the detail line (T-193)", () => {
+    const base = cardContentHeight({ kind: "task", task: task("Hi") }, 300);
+    const both = cardContentHeight(
+      { kind: "task", task: task("Hi"), hasDraft: true, hasDetail: true },
+      300,
+    );
+    const one = cardContentHeight({ kind: "task", task: task("Hi"), hasDraft: true }, 300);
+    expect(one).toBeGreaterThan(base);
+    expect(both).toBeGreaterThan(one);
+  });
+
+  it("keeps room for a pill on every status, so an idle chat wraps earlier than before", () => {
+    const title = "Memperbaiki laporan penjualan bulanan toko cabang utara";
+    const idle = cardContentHeight({ kind: "task", task: task(title, { status: "idle" }) }, 220);
+    const failed = cardContentHeight(
+      { kind: "task", task: task(title, { status: "failed" }) },
+      220,
+    );
+    expect(failed).toBeGreaterThanOrEqual(idle);
+    // A card with a pill reserves more title space than the same card without one.
+    const narrow = cardContentHeight({ kind: "task", task: task(title) }, 190);
+    expect(narrow).toBeGreaterThan(MIN_CARD_HEIGHT);
+  });
+
+  it("gives a folded project at least the legacy 160 px", () => {
+    const folded = cardContentHeight(
+      { kind: "project", project: project("A", { tasks: [task("a")] }), folded: true },
+      300,
+    );
+    expect(folded).toBe(FOLDED_PROJECT_MIN_HEIGHT);
   });
 });

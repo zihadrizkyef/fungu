@@ -6,6 +6,7 @@ import {
   MIN_CARD_WIDTH,
   MORE_CARD_HEIGHT,
   type CardContent,
+  FOLDED_PROJECT_MIN_HEIGHT,
   cardContentHeight,
 } from "./card-size.js";
 import { getTaskListAttention, getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
@@ -33,15 +34,6 @@ export type MapTaskStatus =
 
 /** Statuses worth drawing a count on the project card, most urgent first. */
 export const MAP_BADGED_STATUSES: readonly MapTaskStatus[] = ["attention", "failed", "running"];
-
-/** Statuses that get a text pill on the chat card; the rest keep only their dot. */
-export const MAP_PILLED_STATUSES: readonly MapTaskStatus[] = [
-  "attention",
-  "failed",
-  "running",
-  "waiting",
-  "draft",
-];
 
 /** Rendering order inside a project. Drafts sit right under the actionable states. */
 const STATUS_ORDER: readonly MapTaskStatus[] = [
@@ -169,7 +161,7 @@ export const MAP_ROOT_KEY = "root";
 export const MAP_ROOT_CARD = { w: MAP_CARD_WIDTH, h: MIN_CARD_HEIGHT } as const;
 export const MAP_PROJECT_CARD = { w: MAP_CARD_WIDTH, h: MIN_CARD_HEIGHT } as const;
 /** A folded project grows to fit the mini preview of its chats (like the legacy group card). */
-export const MAP_PROJECT_CARD_FOLDED = { w: MAP_CARD_WIDTH, h: 132 } as const;
+export const MAP_PROJECT_CARD_FOLDED = { w: MAP_CARD_WIDTH, h: FOLDED_PROJECT_MIN_HEIGHT } as const;
 export const MAP_TASK_CARD = { w: MAP_CARD_WIDTH, h: MIN_CARD_HEIGHT } as const;
 /** The `+N chat lainnya` card uses the chat column width. */
 export const MAP_MORE_CARD = { w: MAP_CARD_WIDTH, h: MORE_CARD_HEIGHT } as const;
@@ -425,7 +417,12 @@ export function layoutMap(
   projects: readonly MapProject[],
   collapsed: ReadonlySet<string>,
   sizes?: ReadonlyMap<string, MapCardSize>,
-  options: { root?: boolean; tokens?: ReadonlyMap<string, number> } = {},
+  options: {
+    root?: boolean;
+    tokens?: ReadonlyMap<string, number>;
+    /** Chats with an unsent composer draft: the extra row makes their card taller. */
+    drafts?: ReadonlyMap<string, number>;
+  } = {},
 ): MapLayout {
   const nodes: MapNode[] = [];
   const edges: MapEdge[] = [];
@@ -463,7 +460,9 @@ export function layoutMap(
       for (const task of chats) {
         const key = taskKey(task.id);
         const hasTokens = Boolean(options.tokens?.has(task.id)) || task.goalTokens !== undefined;
-        const size = sizeOf(key, { kind: "task", task, hasTokens });
+        const hasDraft = Boolean(options.drafts?.has(task.id));
+        const hasDetail = Boolean(task.lastError?.trim() || task.goalTitle?.trim());
+        const size = sizeOf(key, { kind: "task", task, hasDraft, hasDetail });
         // The card borrows the project for its folder chip; the canvas uses `kind`.
         addChild({
           key,

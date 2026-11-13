@@ -442,6 +442,16 @@ describe("layoutMap", () => {
     expect(empty.nodes.find((node) => node.key === "a")?.h).toBe(MAP_PROJECT_CARD.h);
   });
 
+  it("makes a chat card taller when it has a draft (T-193)", () => {
+    const projects = [mapProject("a", [mapTask({ id: "a1" }), mapTask({ id: "a2" })])];
+    const plain = layoutMap(projects, new Set());
+    const withDraft = layoutMap(projects, new Set(), undefined, { drafts: new Map([["a1", 1]]) });
+    const height = (layout: typeof plain, key: string) =>
+      layout.nodes.find((node) => node.key === key)?.h ?? 0;
+    expect(height(withDraft, "task:a1")).toBeGreaterThan(height(plain, "task:a1"));
+    expect(height(withDraft, "task:a2")).toBe(height(plain, "task:a2"));
+  });
+
   it("folds chats past the limit into one +N card", () => {
     const tasks = Array.from({ length: MAP_CHAT_LIMIT + 2 }, (_, index) =>
       mapTask({ id: `t${index}` }),

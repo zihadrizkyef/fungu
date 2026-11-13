@@ -39,12 +39,14 @@ export const MORE_CARD_HEIGHT = 34;
 const FRAME_HEIGHT = 20;
 /** Name font 13 px × 1.35 line height, rounded up. */
 const NAME_LINE_HEIGHT = 18;
-/** Gap + one detail/meta row under a chat name. */
-const TASK_DETAIL_HEIGHT = 16;
-/** Chip row at the bottom of a project card (`fungu-card-info`). */
-const PROJECT_INFO_HEIGHT = 28;
-/** Mini preview plus caption inside a folded project card. */
-const PROJECT_PREVIEW_HEIGHT = 66;
+/** Gap + one text row (draft marker or detail line) under a chat name. */
+const TASK_ROW_HEIGHT = 16;
+/** Chip + hover-icon row at the bottom of every card (`fungu-card-info`). */
+const INFO_HEIGHT = 28;
+/** Mini preview (70) + frame, margin and caption inside a folded project card. */
+const PROJECT_PREVIEW_HEIGHT = 94;
+/** A folded project is never shorter than this (legacy `kartu terlipat`). */
+export const FOLDED_PROJECT_MIN_HEIGHT = 160;
 /** Horizontal padding 2×12 + border 2×2. */
 const FRAME_WIDTH = 28;
 /** Gap between the items of the title row. */
@@ -54,13 +56,15 @@ const LETTER_WIDTH = 7.4;
 /** Narrowest name column we ever plan for, however crowded the title row is. */
 const MIN_NAME_SPACE = 40;
 
-/** Rough label length of each status pill, in letters. */
-const PILL_LETTERS: Partial<Record<CardStatus, number>> = {
-  attention: 10,
-  failed: 7,
-  running: 10,
-  waiting: 6,
-  draft: 4,
+/** Rough label length of each status pill, in letters (every status has one, T-193). */
+const PILL_LETTERS: Record<CardStatus, number> = {
+  attention: 10, // Butuh kamu
+  failed: 11, // Ada kendala
+  running: 9, // Lagi jalan
+  waiting: 6, // Nunggu
+  draft: 4, // Draf
+  idle: 8, // Nganggur
+  done: 5, // Beres
 };
 
 let context: CanvasRenderingContext2D | null | undefined;
@@ -116,15 +120,12 @@ export function nameLines(name: string, space: number): number {
   return Math.max(1, Math.ceil((name.length * 1.1) / perLine));
 }
 
-/** Width the title row keeps for things next to a chat name (dot, pill, tokens, star, menu). */
-function taskTitleReserve(task: CardTask, hasTokens: boolean): number {
-  const letters = PILL_LETTERS[task.status] ?? 0;
-  const pill = letters ? letters * 6.3 + 16 + TITLE_GAP : 0;
-  const tokens = hasTokens ? 56 + TITLE_GAP : 0;
+/** Width the title row keeps for things next to a chat name (pill, star, menu); the token chip lives in the bottom row. */
+function taskTitleReserve(task: CardTask): number {
+  const pill = PILL_LETTERS[task.status] * 6.3 + 16 + TITLE_GAP;
   const star = task.pinned ? 10 + TITLE_GAP : 0;
-  const dot = 8 + TITLE_GAP;
   const menu = 20 + TITLE_GAP;
-  return dot + pill + tokens + star + menu;
+  return pill + star + menu;
 }
 
 /** Width the title row keeps for a project name's neighbours (badges, chips, toggle, menu). */
@@ -134,7 +135,9 @@ function projectTitleReserve(project: CardProject): number {
   ).length;
   const star = project.pinned ? 10 + TITLE_GAP : 0;
   const done = project.doneCount > 0 ? 40 + TITLE_GAP : 0;
-  return star + badges * (20 + 4) + done + (18 + TITLE_GAP) + (20 + TITLE_GAP);
+  // The fold toggle only exists when the project has chats (T-193).
+  const toggle = project.tasks.length > 0 ? 18 + TITLE_GAP : 0;
+  return star + badges * (20 + 4) + done + toggle + (20 + TITLE_GAP);
 }
 
 export interface CardContent {
@@ -143,8 +146,10 @@ export interface CardContent {
   task?: CardTask;
   /** Folded project: the mini preview adds height. */
   folded?: boolean;
-  /** The token chip is shown next to the chat name and eats title width. */
-  hasTokens?: boolean;
+  /** An unsent composer draft adds the "Draf tersimpan" row (T-193). */
+  hasDraft?: boolean;
+  /** An error or goal line adds the detail row; it sits next to the draft row. */
+  hasDetail?: boolean;
 }
 
 /** Smallest height that still holds all of a card's content at width `w`. */
@@ -153,20 +158,19 @@ export function cardContentHeight(card: CardContent, w: number): number {
   if (card.kind === "root") return MIN_CARD_HEIGHT;
   const room = w - FRAME_WIDTH;
   if (card.kind === "task" && card.task) {
-    const lines = nameLines(card.task.title, room - taskTitleReserve(card.task, !!card.hasTokens));
+    const lines = nameLines(card.task.title, room - taskTitleReserve(card.task));
+    const rows = (card.hasDraft ? 1 : 0) + (card.hasDetail ? 1 : 0);
     return Math.max(
       MIN_CARD_HEIGHT,
-      Math.ceil(FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + TASK_DETAIL_HEIGHT),
+      Math.ceil(FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + rows * TASK_ROW_HEIGHT + INFO_HEIGHT),
     );
   }
   if (card.project) {
     const name = card.project.name || "";
     const lines = nameLines(name, room - projectTitleReserve(card.project));
     const preview = card.folded && card.project.tasks.length ? PROJECT_PREVIEW_HEIGHT : 0;
-    return Math.max(
-      MIN_CARD_HEIGHT,
-      FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + PROJECT_INFO_HEIGHT + preview,
-    );
+    const height = FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + INFO_HEIGHT + preview;
+    return Math.max(preview ? FOLDED_PROJECT_MIN_HEIGHT : MIN_CARD_HEIGHT, height);
   }
   return MIN_CARD_HEIGHT;
 }

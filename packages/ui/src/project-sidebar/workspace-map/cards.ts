@@ -68,3 +68,21 @@ export function formatTokenCount(tokens: number): string {
 function formatDecimal(value: number, digits: number): string {
   return value.toLocaleString("id-ID", { maximumFractionDigits: digits });
 }
+
+/**
+ * Titles that mean "no title yet": the model fills in "New chat" for an empty title and
+ * upstream's own placeholder is "New session". Such a chat is drawn dim and italic until
+ * the real title arrives (legacy `namaMasihBawaan`, T-193).
+ */
+export function isPlaceholderTitle(title: string): boolean {
+  const normalized = title.trim().toLocaleLowerCase();
+  return normalized === "" || normalized === "new chat" || normalized === "new session";
+}
+
+/**
+ * True when a chat title just moved from the placeholder to a real name, which is the
+ * moment the new title fades in (legacy `judulBaruDatang`). Pure so the rule is tested.
+ */
+export function titleRevealOn(previous: string, next: string): boolean {
+  return previous !== next && isPlaceholderTitle(previous) && !isPlaceholderTitle(next);
+}

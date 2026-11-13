@@ -528,19 +528,19 @@ Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/p
 - Grup bertingkat (T-174) **ikut dikerjakan**; konsep model datanya ditanyakan ke user dulu sebelum kode.
 
 **Lintas bagian**
-- State peta hilang tiap buka chat: peta di-unmount (`WorkspaceShellLayout.tsx` ±2848); filter (`W/WorkspaceMap.tsx:168`), proyek yang dimasuki (`:175`), pilihan dan panel memakai `useState`. Legacy tidak pernah unmount.
-- Teks basi: komentar `W/WorkspaceMap.tsx:79-80` (klik 2× "masuk"), `map.moreHint` masih bilang "nanti", `map.hint` tak terpakai.
-- `W/WorkspaceMap.tsx` 777 baris (batas 800): efek keyboard (`:375-435`) perlu dipindah sebelum menambah perilaku.
+- ~~State peta hilang tiap buka chat~~ — **sudah (T-191)**: `view-state.ts` + `useViewSlot` menyimpan filter, proyek yang dimasuki, pilihan, dan panel selama sesi aplikasi.
+- ~~Teks basi: komentar `W/WorkspaceMap.tsx:79-80` (klik 2× "masuk"), `map.moreHint` masih bilang "nanti", `map.hint` tak terpakai.~~ — **sudah (T-190)**.
+- ~~`W/WorkspaceMap.tsx` 777 baris (batas 800): efek keyboard (`:375-435`) perlu dipindah sebelum menambah perilaku.~~ — **sudah (T-191)**: efek keyboard dipindah ke `useMapKeyboard.ts`.
 
 **UI**
-- Geometri: legacy lebar default 300, min 190×70 (`app/src/shared/konstanta.ts:29-31`), tinggi ikut nama yang terbungkus + ringkasan 2 baris (`K/tata-letak.ts:36-86`); fork ukuran tetap, nama 1 baris ellipsis (`W/model.ts:154-160`).
-- Tata letak: legacy induk di tengah rentang anak, jarak Y 18 / cabang 24 (`K/tata-letak.ts:22-25,92-117`); fork proyek di atas kolom chat-nya, jarak 8/14.
-- Fit: legacy zoom maks 1,1, tengah dua sumbu, margin 100/120 (`K/Kanvas.tsx:96-104`); fork maks 1, y menempel atas.
-- Kartu chat: pill untuk semua status (`K/KartuNode.tsx:328-332`); ringkasan + baris draf + baris info sekaligus (`:333-340`), fork hanya satu baris detail; chat tanpa judul redup miring + judul muncul pelan (`kanvas.css:119-140`, `judul-masuk.ts`); chat beres redup 0,6 (`kanvas.css:162`).
-- Ikon aksi saat hover: grup Bikin chat / Bikin node / Folder / Fokus; chat Tandai beres / Hapus (`K/KartuNode.tsx:182-220`, `kanvas.css:677-737`). Fork hanya ⋯.
-- Chip folder dengan tooltip jalur penuh dan varian sendiri/warisan/hilang/terkunci (`K/KartuNode.tsx:140-179`); fork chip statis `title`.
-- Pratinjau terlipat: legacy pohon mini SVG 212×70, kartu terlipat 160 tinggi (`K/PratinjauMini.tsx`); fork batang status. Keterangan "N chat di dalam · M punya draf" (`K/draf-kanvas.ts:76-79`); fork tanpa bagian draf.
-- Chevron lipat hanya saat punya anak (`K/KartuNode.tsx:347`); fork selalu. Label "Ada kendala" vs "Kendala".
+- ~~Geometri: legacy lebar default 300, min 190×70 (`app/src/shared/konstanta.ts:29-31`), tinggi ikut nama yang terbungkus + ringkasan 2 baris (`K/tata-letak.ts:36-86`); fork ukuran tetap, nama 1 baris ellipsis (`W/model.ts:154-160`).~~ — **sudah (T-192)**: `card-size.ts`; T-193 menambah baris draf/detail ke tinggi isi.
+- ~~Tata letak: legacy induk di tengah rentang anak, jarak Y 18 / cabang 24 (`K/tata-letak.ts:22-25,92-117`); fork proyek di atas kolom chat-nya, jarak 8/14.~~ — **sudah (T-192)**: induk di tengah anak, jarak chat 18 / cabang 24.
+- ~~Fit: legacy zoom maks 1,1, tengah dua sumbu, margin 100/120 (`K/Kanvas.tsx:96-104`); fork maks 1, y menempel atas.~~ — **sudah (T-192)**: maks 1,1, tengah dua sumbu, margin 100/120.
+- Kartu chat: pill untuk semua status (`K/KartuNode.tsx:328-332`); ringkasan + baris draf + baris info sekaligus (`:333-340`); chat tanpa judul redup miring + judul muncul pelan (`kanvas.css:119-140`, `judul-masuk.ts`); chat beres redup 0,6 (`kanvas.css:162`). — **sudah (T-193)**: `TaskNode.tsx` + `card-size.ts` + `cards.ts` (`isPlaceholderTitle`/`titleRevealOn`), urutan baris mengikuti legacy (ringkasan → info → draf). Ringkasan tetap satu baris karena upstream tidak menyimpan `lastAssistantPreview`; detail = `lastError`/goal.
+- Ikon aksi saat hover: grup Bikin chat / Bikin node / Folder / Fokus; chat Tandai beres / Hapus (`K/KartuNode.tsx:182-220`, `kanvas.css:677-737`). Fork hanya ⋯. — **sudah (T-193)** untuk proyek (Bikin chat, Fokus) dan chat (Arsipkan, Hapus…) lewat `card-parts.tsx` + `runCardAction`; ikon Bikin node/Folder menunggu T-174 dan dialog folder yang sengaja tidak di-port (§3).
+- Chip folder dengan tooltip jalur penuh dan varian sendiri/warisan/hilang/terkunci (`K/KartuNode.tsx:140-179`); fork chip statis `title`. — **sudah (T-193)** untuk tooltip jalur penuh + varian hilang (merah). Varian warisan tidak muncul di peta karena chip hanya digambar bila folder chat berbeda dari root proyek; varian terkunci tidak berlaku karena chip bukan tombol.
+- Pratinjau terlipat: legacy pohon mini SVG 212×70, kartu terlipat 160 tinggi (`K/PratinjauMini.tsx`); fork batang status. Keterangan "N chat di dalam · M punya draf" (`K/draf-kanvas.ts:76-79`); fork tanpa bagian draf. — **sudah (T-193)**: `preview.ts` menggambar batang proyek + batang chat + kurva dalam kotak 212×70, kartu terlipat minimum 160, keterangan draf ikut.
+- ~~Chevron lipat hanya saat punya anak (`K/KartuNode.tsx:347`); fork selalu. Label "Ada kendala" vs "Kendala".~~ — **sudah (T-193)**: chevron hanya bila proyek punya chat, label "Ada kendala".
 - Bar atas: breadcrumb kedalaman bebas (`K/BarAtas.tsx:150-162`); placeholder cari panjang "Cari grup, chat, isi percakapan…"; tombol Butuh kamu nonaktif saat 0 (`:177-192`); popover Tampilan dengan badge jumlah filter aktif, baris switch + subjudul, bagian "Tampilkan"/"Posisi" (`:196-243`).
 - Keadaan kosong: kartu 🍄/🔍 + judul + teks + CTA, fade-in (`K/Kanvas.tsx:1452-1481`, `kanvas.css:249-289`); fork satu baris teks.
 - Panel "Semua chat": kolom 440 px yang mendorong kanvas, lebar dianimasikan 0,4 dtk buka & tutup (`kanvas.css:380-400`, `K/Kanvas.tsx:246-252,806-811`); fork overlay 320 px.
@@ -555,6 +555,6 @@ Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/p
 
 **Fitur**
 - Grup bertingkat, banyak akar, breadcrumb dalam, dialog pindah ke pohon, ikon/warna grup → T-174.
-- Ikon "Fokus" (masuk grup) dan "Bikin chat" langsung di kartu.
+- ~~Ikon "Fokus" (masuk grup) dan "Bikin chat" langsung di kartu.~~ — **sudah (T-193)**: ikon hover kartu proyek (`Bikin chat`, `Fokus`).
 - Tandai beres: upstream tidak punya aksi "beres"; pengganti ikon hover chat = **Arsipkan**.
 - Dialog folder kerja per grup/chat: sengaja tidak di-port (§3).

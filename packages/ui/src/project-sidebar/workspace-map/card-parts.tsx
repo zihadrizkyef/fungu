@@ -1,0 +1,145 @@
+import type { ReactNode } from "react";
+import { MoreHorizontal } from "lucide-react";
+import { cn } from "@/components/lib/utils.js";
+import { type MapTaskStatus } from "./model.js";
+import { RESIZE_SIDES, type ResizeSide } from "./resize.js";
+
+/**
+ * Small pieces shared by the project and chat cards (T-193, split out of
+ * `WorkspaceNodes.tsx`): status colors, resize handles, the folder chip with its path
+ * tooltip and the dim hover icons.
+ */
+
+/**
+ * Status colors, from the Fungu palette (same values in light and dark, like the
+ * legacy `WARNA_STATUS`). `--fungu-ask` is the amber for "butuh kamu".
+ */
+export const AMBER = "--fungu-ask";
+
+export const STATUS_COLOR: Record<MapTaskStatus, string> = {
+  attention: `var(${AMBER})`,
+  failed: "var(--fungu-err)",
+  running: "var(--fungu-run)",
+  waiting: "var(--fungu-idle)",
+  draft: "var(--fungu-idle)",
+  idle: "var(--fungu-idle)",
+  done: "var(--fungu-done)",
+};
+
+const HANDLE_BASE = "absolute z-[2]";
+
+/** Eight invisible handles (T-092): only the cursor changes, no border or icon. */
+const HANDLE_CLASSES: Record<ResizeSide, string> = {
+  e: "top-2.5 -right-[5px] bottom-2.5 w-2.5 cursor-ew-resize",
+  w: "top-2.5 bottom-2.5 -left-[5px] w-2.5 cursor-ew-resize",
+  s: "right-2.5 -bottom-[5px] left-2.5 h-2.5 cursor-ns-resize",
+  n: "-top-[5px] right-2.5 left-2.5 h-2.5 cursor-ns-resize",
+  se: "-right-1.5 -bottom-1.5 size-4 cursor-nwse-resize",
+  nw: "-top-1.5 -left-1.5 size-4 cursor-nwse-resize",
+  ne: "-top-1.5 -right-1.5 size-4 cursor-nesw-resize",
+  sw: "-bottom-1.5 -left-1.5 size-4 cursor-nesw-resize",
+};
+
+export function ResizeHandles() {
+  return RESIZE_SIDES.map((side) => (
+    <span
+      key={side}
+      data-resize-side={side}
+      aria-hidden="true"
+      className={cn(HANDLE_BASE, HANDLE_CLASSES[side])}
+    />
+  ));
+}
+
+/**
+ * Folder chip with the full path as a tooltip on hover (legacy `kan-chip-bungkus` +
+ * `kan-tip`): the path shows only while this chip is hovered, after a short delay.
+ */
+export function FolderChip({
+  label,
+  path,
+  missing,
+}: {
+  label: string;
+  path: string | undefined;
+  missing?: boolean;
+}) {
+  return (
+    <span className="fungu-chip-wrap">
+      <span className={cn("fungu-mini", missing && "fungu-mini-missing")}>{label}</span>
+      {path ? (
+        <span className="fungu-tip" role="tooltip">
+          {path}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export interface HoverAction {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  danger?: boolean;
+  onClick(): void;
+}
+
+/**
+ * Icons at the right of the bottom row: dim until the card is hovered, selected or
+ * focused (legacy `kan-aksi-kartu`, T-090 option B). They take the same room whether
+ * dim or bright, so the card never changes shape on hover.
+ */
+export function HoverActions({ actions }: { actions: readonly HoverAction[] }) {
+  if (actions.length === 0) return null;
+  return (
+    <span className="fungu-hover-actions">
+      {actions.map((action) => (
+        <button
+          key={action.id}
+          type="button"
+          data-no-drag="true"
+          data-testid={`project-map-action-${action.id}`}
+          className={cn("fungu-hover-icon", action.danger && "fungu-hover-danger")}
+          data-tip={action.label}
+          aria-label={action.label}
+          onClick={(event) => {
+            event.stopPropagation();
+            action.onClick();
+          }}
+        >
+          {action.icon}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** The ⋯ button that opens the card menu at its own screen position (T-184). */
+export function CardMenuButton({
+  label,
+  onMenu,
+}: {
+  label: string;
+  onMenu(x: number, y: number): void;
+}) {
+  return (
+    <span className="fungu-card-actions">
+      <button
+        type="button"
+        data-no-drag="true"
+        data-testid="project-map-card-menu"
+        className="fungu-card-icon"
+        title={label}
+        aria-label={label}
+        aria-haspopup="menu"
+        onClick={(event) => {
+          event.stopPropagation();
+          const rect = event.currentTarget.getBoundingClientRect();
+          onMenu(rect.left, rect.bottom + 4);
+        }}
+      >
+        <MoreHorizontal className="size-3.5" />
+      </button>
+    </span>
+  );
+}

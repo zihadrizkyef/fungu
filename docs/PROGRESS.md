@@ -15,6 +15,26 @@ Format tiap entri:
 
 ---
 
+## 2026-11-13 · S-2026-11-13-claude-peta-193-186
+
+**Task:** T-193 (done; pengecekan jendela nyata menyusul oleh orkestrator).
+**Yang dikerjakan:**
+- `workspace-map/WorkspaceNodes.tsx` (695 → 232 baris) dipecah: kartu proyek → `ProjectNode.tsx`, kartu chat → `TaskNode.tsx`, bagian bersama (warna status, pegangan resize, chip folder, ikon hover, tombol ⋯) → `card-parts.tsx`; `WorkspaceNodes.tsx` kini tinggal akar, `+N`, garis (`MapWires`), chip/legenda/tombol kanvas.
+- **Kartu chat** (`TaskNode.tsx`): pill status untuk **semua** status (label "Ada kendala"), chat `done` redup 0,6, chat tanpa judul redup + miring (`isPlaceholderTitle`, tampil "Chat baru") dengan judul baru fade masuk (`useTitleReveal` memakai aturan murni baru `titleRevealOn`), baris ringkasan→info→draf sekaligus mengikuti urutan legacy, token pindah ke baris info, chip folder bertooltip jalur penuh + varian hilang, ikon hover **Arsipkan**/**Hapus…**.
+- **Kartu proyek** (`ProjectNode.tsx`): chevron lipat hanya bila proyek punya chat, ikon hover **Bikin chat** (bila shell memberi `onCreateTask`) + **Fokus**, chip folder bertooltip, pratinjau terlipat = pohon mini SVG 212×70 (`preview.ts` ditulis ulang: batang proyek + batang chat + kurva) + keterangan "N chat di dalam · M punya draf", kartu terlipat minimum 160.
+- `card-size.ts` (+tes): reservasi lebar pill untuk semua status, token tidak lagi di baris judul, tinggi isi menambah baris draf/detail + baris info 28 px, `FOLDED_PROJECT_MIN_HEIGHT` 160. `model.ts`: `layoutMap` menerima `drafts`, `MAP_PILLED_STATUSES` dihapus. `useMapNodeActions.tsx`: `runCardAction` (add-chat/enter-project/archive/delete) memakai ulang aksi menu. `map-theme.css`: gaya pill semua status, kartu redup, judul masuk, hover icons, tooltip chip, embed mini, draf fade. Locale `map.action.*`/`map.previewCaptionDrafts` + "Ada kendala" di `en-US`/`zh-CN`; `map.openTag` dihapus. `WorkspaceMap.tsx` meneruskan `drafts`/`draftCount`/`canCreateChat` dan aksi hover.
+- WIP sesi sebelumnya (`S-2026-11-13-claude-peta-kartu`) dilanjutkan, bukan ditulis ulang. Tambahan dari sesi ini: urutan baris chat disamakan dengan legacy (ringkasan → info → draf), draf ikut fade seperti `kan-draf`, aturan judul-masuk diekstrak jadi `titleRevealOn` + 2 tes.
+**Keputusan baru:** – (pill semua status adalah keputusan user 2026-11-13).
+**Verifikasi:** `tsc -b packages/ui --force` exit 0; tes workspace-map **242** lulus (240 + 2 `titleRevealOn`); oxlint 0 error (87 warning lama repo, nol di `workspace-map`); `architecture:check --changed` 0 violation; oxfmt bersih pada berkas yang diubah setelah dicek sebagai salinan LF (CRLF worktree Windows yang membuat `--check` merah untuk `map-theme.css` + 2 locale).
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Pengecekan jendela nyata (gelap/terang, hover icon, pratinjau, pill, judul fade) **belum** dilakukan; orkestrator akan melakukannya setelah T-194/T-195 selesai.
+- Ringkasan kartu chat tetap **satu baris** (bukan 2 baris seperti `kan-akhir-chat`) karena upstream tidak menyimpan `lastAssistantPreview` dan `card-size.ts` menghitung satu baris; ubah keduanya bersamaan bila mau 2 baris.
+- Varian chip folder "warisan"/"terkunci" legacy tidak berlaku di peta: chip hanya digambar bila folder chat beda dari root proyek, dan chip bukan tombol (dialog folder sengaja tidak di-port, §3 PETA).
+- `MAP_PROJECT_CARD_FOLDED.h` = 160 mengikuti `FOLDED_PROJECT_MIN_HEIGHT`; pratinjau memakai `previewLayout` baru (ada `naturalWidth/Height`, `wires`).
+
+---
+
 ## 2026-11-13 · S-2026-11-13-claude-peta-geometri
 
 **Task:** T-192 (done, dicek di jendela nyata).

@@ -226,8 +226,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         // Inside a project the card itself is the left anchor: no root card.
         root: viewProject === null,
         tokens: taskTokens,
+        drafts,
       }),
-    [visibleProjects, expanded, cardSizes, viewProject, taskTokens],
+    [visibleProjects, expanded, cardSizes, viewProject, taskTokens, drafts],
   );
   const baseNodeByKey = useMemo(
     () => new Map(layout.nodes.map((node) => [node.key, node])),
@@ -319,6 +320,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     openMenu,
     closeMenu,
     runMenuAction,
+    runCardAction,
     panel,
     panelRows,
     openPanel,
@@ -552,6 +554,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 key={node.key}
                 nodeKey={node.key}
                 project={node.project}
+                draftCount={node.project.tasks.filter((task) => drafts.has(task.id)).length}
+                canCreateChat={Boolean(onCreateTask)}
                 x={box.x}
                 y={box.y}
                 w={box.w}
@@ -568,6 +572,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 onToggle={() => toggleProject(node.key)}
                 onDoneChip={() => openPanel(node.key, "done")}
                 onMenu={(x, y) => openMenu({ key: node.key, kind: "project", x, y })}
+                onAddChat={() => runCardAction("add-chat", node.key)}
+                onEnter={() => runCardAction("enter-project", node.key)}
               />
             ) : node.kind === "more" ? (
               <MoreNode
@@ -612,6 +618,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
                 menuLabel={t("cardMenu", { name: node.task.title })}
                 onOpen={openTask}
                 onMenu={(x, y) => openMenu({ key: node.key, kind: "task", x, y })}
+                onArchive={() => runCardAction("archive", node.key)}
+                onDelete={() => runCardAction("delete", node.key)}
                 onRename={(title) => void commitRename(node.key, title)}
                 onRenameCancel={cancelRename}
               />

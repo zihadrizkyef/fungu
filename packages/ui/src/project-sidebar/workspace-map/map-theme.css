@@ -172,6 +172,7 @@
   gap: 4px;
   margin-top: auto;
   padding-top: 6px;
+  min-height: 28px;
 }
 
 .fungu-card-collapsed .fungu-card-info {
@@ -231,8 +232,46 @@
 }
 
 .fungu-card-task {
-  justify-content: center;
+  justify-content: flex-start;
   gap: 2px;
+}
+
+/* A finished chat is dimmed like the legacy `.kan-chat.beres > *`. */
+.fungu-card-task[data-status="done"] > * {
+  opacity: 0.6;
+}
+
+/* A chat without a title yet: dim and italic until Claude names it (legacy `.bawaan`). */
+.fungu-untitled {
+  color: var(--fungu-soft);
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* The title that just arrived fades in instead of jumping (legacy `judul-masuk`). */
+.fungu-title-reveal {
+  animation: fungu-title-reveal 0.6s var(--fungu-ease) both;
+}
+
+@keyframes fungu-title-reveal {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-title-reveal {
+    animation: none;
+  }
+}
+
+.fungu-time {
+  flex: none;
+  color: var(--fungu-faint);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .fungu-card-task.fungu-attention {
@@ -270,17 +309,6 @@
   white-space: nowrap;
 }
 
-.fungu-card-meta {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 4px;
-  color: var(--fungu-faint);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-}
-
 .fungu-draft {
   display: flex;
   align-items: center;
@@ -288,10 +316,20 @@
   color: var(--fungu-faint);
   font-size: 10.5px;
   line-height: 1.25;
+  /* Appears with the same fade as the legacy `kan-draf`. */
+  animation: fungu-fade var(--fungu-dur) var(--fungu-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-draft {
+    animation: none;
+  }
 }
 
 .fungu-card-more {
   --c: var(--fungu-accent);
+  /* A row: the card is a flex column, which stacked the text under the + and clipped it. */
+  flex-direction: row;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -336,15 +374,6 @@
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
-}
-
-.fungu-open-tag {
-  flex: none;
-  color: var(--fungu-ask);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .fungu-star {
@@ -420,6 +449,110 @@
 .fungu-card-icon:focus-visible {
   background: color-mix(in srgb, var(--fungu-accent) 16%, transparent);
   color: var(--fungu-ink);
+}
+
+/* Hover icons at the right of the bottom row (legacy `.kan-aksi-kartu`, T-090 option B):
+   dim until the card is hovered, selected or focused. They always take their room, so
+   the card keeps its shape. */
+.fungu-hover-actions {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
+
+.fungu-card:hover .fungu-hover-actions,
+.fungu-card:focus-within .fungu-hover-actions,
+.fungu-card[data-selected="true"] .fungu-hover-actions {
+  opacity: 1;
+}
+
+.fungu-hover-icon {
+  position: relative;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fungu-soft);
+  cursor: pointer;
+}
+
+.fungu-hover-icon:hover,
+.fungu-hover-icon:focus-visible {
+  background: color-mix(in srgb, var(--fungu-accent) 16%, transparent);
+  color: var(--fungu-ink);
+}
+
+.fungu-hover-icon.fungu-hover-danger:hover {
+  background: color-mix(in srgb, var(--fungu-err) 18%, transparent);
+  color: var(--fungu-err);
+}
+
+.fungu-hover-icon:hover::before {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--fungu-ink);
+  color: var(--fungu-bg);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* Folder chip with the full path as a tooltip, only while the chip itself is hovered
+   (legacy `.kan-chip-bungkus` + `.kan-tip`). */
+.fungu-chip-wrap {
+  position: relative;
+  display: flex;
+  min-width: 24px;
+  flex: 0 1 auto;
+}
+
+.fungu-chip-wrap .fungu-mini {
+  flex: 1 1 auto;
+}
+
+.fungu-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  max-width: 320px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--fungu-ink);
+  color: var(--fungu-bg);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: 0;
+  visibility: hidden;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transition:
+    opacity 0.15s 0.3s,
+    visibility 0s 0.45s;
+  z-index: 5;
+}
+
+.fungu-chip-wrap:hover .fungu-tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+[data-dragging="true"] .fungu-tip {
+  display: none;
 }
 
 /* Small chips: token count and folder (legacy `.kan-mini`). */

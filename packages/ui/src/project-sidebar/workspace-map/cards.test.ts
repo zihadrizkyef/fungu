@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { basenameOfPath, folderChipOf, formatTokenCount, taskDetailOf } from "./cards.js";
+import {
+  basenameOfPath,
+  folderChipOf,
+  formatTokenCount,
+  isPlaceholderTitle,
+  taskDetailOf,
+  titleRevealOn,
+} from "./cards.js";
 import type { MapProject, MapTask } from "./model.js";
 
 function task(overrides: Partial<MapTask> = {}): MapTask {
@@ -103,5 +110,31 @@ describe("formatTokenCount", () => {
     expect(formatTokenCount(12_400)).toBe("12,4rb");
     expect(formatTokenCount(124_000)).toBe("124rb");
     expect(formatTokenCount(1_200_000)).toBe("1,2jt");
+  });
+});
+
+describe("isPlaceholderTitle", () => {
+  it("treats empty and placeholder titles as untitled", () => {
+    for (const title of ["", "  ", "New chat", "new session", " New Session "]) {
+      expect(isPlaceholderTitle(title)).toBe(true);
+    }
+  });
+
+  it("keeps real titles", () => {
+    expect(isPlaceholderTitle("Perbaiki login")).toBe(false);
+    expect(isPlaceholderTitle("New chat flow")).toBe(false);
+  });
+});
+
+describe("titleRevealOn", () => {
+  it("reveals only when a placeholder becomes a real title", () => {
+    expect(titleRevealOn("New chat", "Perbaiki login")).toBe(true);
+    expect(titleRevealOn("New session", "Rapikan peta")).toBe(true);
+  });
+
+  it("ignores a title that was already real, or an unchanged placeholder", () => {
+    expect(titleRevealOn("Perbaiki login", "Perbaiki logout")).toBe(false);
+    expect(titleRevealOn("New chat", "New chat")).toBe(false);
+    expect(titleRevealOn("Perbaiki login", "New chat")).toBe(false);
   });
 });
