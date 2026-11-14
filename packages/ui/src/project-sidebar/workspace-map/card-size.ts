@@ -1,7 +1,7 @@
 // No import from `model.ts`: it imports this file, and the architecture check
 // forbids the cycle. The shapes below are the parts of the model that matter here.
 type CardStatus = "attention" | "running" | "failed" | "waiting" | "idle" | "done" | "draft";
-type CardKind = "root" | "project" | "task" | "more";
+type CardKind = "root" | "project" | "task" | "more" | "group";
 interface CardTask {
   title: string;
   status: CardStatus;
@@ -13,6 +13,11 @@ interface CardProject {
   doneCount: number;
   tasks: readonly { status: CardStatus }[];
 }
+/**
+ * A synthetic group card (T-174) is sized like a project card: same title row
+ * (badges, ✓ N, toggle, menu), same info row, same folded preview.
+ */
+type CardGroup = CardProject;
 
 /**
  * Card geometry (T-192): default sizes and the content height of a card.
@@ -143,6 +148,8 @@ function projectTitleReserve(project: CardProject): number {
 export interface CardContent {
   kind: CardKind;
   project?: CardProject;
+  /** Synthetic group (T-174); sized like a project card. */
+  group?: CardGroup;
   task?: CardTask;
   /** Folded project: the mini preview adds height. */
   folded?: boolean;
@@ -165,10 +172,11 @@ export function cardContentHeight(card: CardContent, w: number): number {
       Math.ceil(FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + rows * TASK_ROW_HEIGHT + INFO_HEIGHT),
     );
   }
-  if (card.project) {
-    const name = card.project.name || "";
-    const lines = nameLines(name, room - projectTitleReserve(card.project));
-    const preview = card.folded && card.project.tasks.length ? PROJECT_PREVIEW_HEIGHT : 0;
+  const container = card.project ?? card.group;
+  if (container) {
+    const name = container.name || "";
+    const lines = nameLines(name, room - projectTitleReserve(container));
+    const preview = card.folded && container.tasks.length ? PROJECT_PREVIEW_HEIGHT : 0;
     const height = FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + INFO_HEIGHT + preview;
     return Math.max(preview ? FOLDED_PROJECT_MIN_HEIGHT : MIN_CARD_HEIGHT, height);
   }

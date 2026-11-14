@@ -10,7 +10,8 @@ import {
 import type { MapPreview } from "./useMapPointer.js";
 import { detailFlags, detailLevel, type MapDetail } from "./detail-level.js";
 import { mapCullRect, visibleCards, visibleWires } from "./viewport.js";
-import type { MapProjectActions, MapTaskActions } from "./card-parts.js";
+import type { MapGroupActions, MapProjectActions, MapTaskActions } from "./card-parts.js";
+import { GroupNode } from "./GroupNode.js";
 import { MapWires, MoreNode, ProjectNode, RootNode, TaskNode } from "./WorkspaceNodes.js";
 
 /**
@@ -30,7 +31,7 @@ import { MapWires, MoreNode, ProjectNode, RootNode, TaskNode } from "./Workspace
 export interface MapWorldActions {
   toggle(key: string): void;
   doneChip(key: string): void;
-  menu(key: string, kind: "project" | "task", x: number, y: number): void;
+  menu(key: string, kind: "project" | "task" | "group" | "root", x: number, y: number): void;
   addChat(key: string): void;
   enter(key: string): void;
   /** `+N` card: open the panel on the tab that actually holds the folded chats. */
@@ -117,6 +118,23 @@ export function MapWorld({
     }),
     [],
   );
+  const groupActions = useMemo<MapGroupActions>(
+    () => ({
+      toggle: (key) => actionsRef.current.toggle(key),
+      menu: (key, x, y) => actionsRef.current.menu(key, "group", x, y),
+      enter: (key) => actionsRef.current.enter(key),
+      addChat: (key) => actionsRef.current.addChat(key),
+      rename: (key, title) => actionsRef.current.rename(key, title),
+      renameCancel: () => actionsRef.current.renameCancel(),
+    }),
+    [],
+  );
+  const rootActions = useMemo<{ menu(key: string, x: number, y: number): void }>(
+    () => ({
+      menu: (key, x, y) => actionsRef.current.menu(key, "root", x, y),
+    }),
+    [],
+  );
 
   const level = detailLevel(camera.k);
   const detail = useMemo<MapDetail>(() => detailFlags(level), [level]);
@@ -187,6 +205,25 @@ export function MapWorld({
             summary={t("rootSummary", { projects: counts.projects, tasks: counts.tasks })}
             selected={selected}
             entering={isEntering}
+            actions={rootActions}
+          />
+        ) : node.kind === "group" && node.group ? (
+          <GroupNode
+            key={node.key}
+            nodeKey={node.key}
+            group={node.group}
+            hasChildren={(node.childCount ?? 0) > 0}
+            canAddChat={node.group.scope !== null && canCreateChat}
+            detail={detail}
+            x={box.x}
+            y={box.y}
+            w={box.w}
+            h={box.h}
+            expanded={expanded.has(node.key)}
+            selected={selected}
+            renaming={renamingKey === node.key}
+            entering={isEntering}
+            actions={groupActions}
           />
         ) : node.kind === "project" && node.project ? (
           <ProjectNode
@@ -194,6 +231,7 @@ export function MapWorld({
             nodeKey={node.key}
             project={node.project}
             drafts={drafts}
+            hasChildren={(node.childCount ?? 0) > 0}
             canCreateChat={canCreateChat}
             detail={detail}
             x={box.x}

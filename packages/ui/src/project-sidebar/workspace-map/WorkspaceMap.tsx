@@ -7,16 +7,21 @@ import { useTabStore } from "@/store/TabStoreProvider.js";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import {
-  MAP_CHAT_LIMIT,
-  MAP_PAD,
   applyFilters,
   countStatuses,
-  layoutMap,
   mapProjectsFromTree,
   type MapCardSize,
   type MapNode,
   type MapTask,
 } from "./model.js";
+import {
+  branchTrail,
+  buildMapForest,
+  forestChats,
+  forestDrawnChats,
+  groupKey,
+  layoutMap,
+} from "./map-forest.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
 import { offsetToPoint, toggledPaletteOpen, type MapPoint } from "./map-interactions.js";
@@ -43,7 +48,9 @@ import { useViewSlot } from "./useViewSlot.js";
 import { useMapPointer } from "./useMapPointer.js";
 import { useMapDoubleClick } from "./useMapDoubleClick.js";
 import { useMapNodeActions } from "./useMapNodeActions.js";
-import { collapsedKeys, foldKeys, persistExpanded, readExpanded } from "./expanded-store.js";
+import { useMapGroups } from "./useMapGroups.js";
+import { useMapReveal } from "./useMapReveal.js";
+import { foldKeys, persistExpanded, readExpanded } from "./expanded-store.js";
 import { MapNodeMenu } from "./MapNodeMenu.js";
 import { MapSelectionBar } from "./MapSelectionBar.js";
 import { MapChatsPanel } from "./MapChatsPanel.js";
@@ -53,11 +60,9 @@ import { MapDeleteDialog } from "./MapDeleteDialog.js";
 import { MapMoveDialog } from "./MapMoveDialog.js";
 import { MapPalette } from "./MapPalette.js";
 import { MapQuotaChip } from "./MapQuotaChip.js";
-import { mapEmptyView } from "./map-empty.js";
-import { EMPTY_MAP_FILTERS } from "./map-filters.js";
-import { useMapPanelWidth } from "./useMapPanelWidth.js";
+import { useMapEmpty } from "./useMapEmpty.js";
+import { useMapPanelSnapshot } from "./useMapPanelSnapshot.js";
 import { selectionPinState } from "./node-actions.js";
-import type { MapChatTab } from "./chat-list.js";
 import "./map-theme.css";
 
 /**
@@ -151,17 +156,69 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     (state) => state.workspaces[workspaceKey]?.activeTaskId ?? null,
   );
 
-  const viewProject = useMemo(
-    () => projects.find((project) => project.key === viewProjectKey) ?? null,
-    [projects, viewProjectKey],
+  /**
+   * "Enter branch" (T-185/T-174): the card — project or group — becomes the root of
+   * its own camera view. Expanding it first means the content is on screen
+   * immediately, instead of a folded card the user has to open again.
+   */
+  const enterProject = useCallback((key: string) => {
+    setViewProjectKey(key);
+    setSelectedKeys(new Set());
+    setExpanded((current) => {
+      if (current.has(key)) return current;
+      const next = new Set(current).add(key);
+      persistExpanded(next);
+      return next;
+    });
+  }, []);
+  const goRoot = useCallback(() => {
+    setViewProjectKey(null);
+    setSelectedKeys(new Set());
+  }, []);
+
+  // Synthetic groups (T-174): Fungu display data, wired to the shared rename field
+  // and the panel through late-bound refs (the hooks cannot import each other).
+  const startRenameRef = useRef<((key: string) => void) | null>(null);
+  const expandBranchRef = useRef<((keys: readonly string[]) => void) | null>(null);
+  const panelOpenerRef = useRef<((key: string) => void) | null>(null);
+  const groups = useMapGroups({
+    startRenameRef,
+    expandBranchRef,
+    enterBranch: enterProject,
+    openGroupPanel: (key) => panelOpenerRef.current?.(key),
+    onCreateTask,
+  });
+
+  const visibleProjects = useMemo(() => applyFilters(projects, filters), [projects, filters]);
+  /** The display forest: filtered projects organised by the Fungu groups (T-174). */
+  const forest = useMemo(
+    () => buildMapForest(visibleProjects, projects, groups.state),
+    [visibleProjects, projects, groups.state],
   );
-  const scopedProjects = useMemo(
-    () => (viewProject ? [viewProject] : projects),
-    [projects, viewProject],
+  /** The entered branch (project or group) or null for the whole map. */
+  const viewBranch = viewProjectKey ? (forest.byKey.get(viewProjectKey) ?? null) : null;
+  const layoutRoots = useMemo(
+    () => (viewBranch ? [viewBranch] : forest.roots),
+    [viewBranch, forest],
   );
-  const visibleProjects = useMemo(
-    () => applyFilters(scopedProjects, filters),
-    [scopedProjects, filters],
+  const viewTrail = useMemo(
+    () =>
+      viewProjectKey
+        ? branchTrail(forest.byKey, forest.parentByKey, viewProjectKey, (branch) =>
+            branch.card.kind === "project"
+              ? branch.card.project.unassigned
+                ? t("unassigned")
+                : branch.card.project.name
+              : branch.card.group.name,
+          )
+        : [],
+    [viewProjectKey, forest, t],
+  );
+
+  /** Owning project of every drawn chat; group-nested chats need it for the folder chip. */
+  const projectByKey = useMemo(
+    () => new Map(visibleProjects.map((project) => [project.key, project])),
+    [visibleProjects],
   );
   /** Every chat known to the tree, archived included: the palette's local index. */
   const searchChats = useMemo(() => searchChatsFromTree(tree, projects), [tree, projects]);
@@ -170,10 +227,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
    * Tokens are asked for the chats the map draws, read before the layout so a chip
    * that arrives later can still widen its card's title row (T-192).
    */
-  const drawnTasks = useMemo(
-    () => visibleProjects.flatMap((project) => project.tasks.slice(0, MAP_CHAT_LIMIT)),
-    [visibleProjects],
-  );
+  const drawnTasks = useMemo(() => forestDrawnChats(layoutRoots), [layoutRoots]);
   const taskTokens = useTaskTokens(drawnTasks);
 
   /** Explicit card sizes from the layout store; a side the user never set stays automatic. */
@@ -186,16 +240,17 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     return sizes;
   }, [layoutStore]);
 
-  /** Automatic layout (upstream order + Fungu sizes), then the stored offsets. */
+  /** Automatic layout (forest order + Fungu sizes), then the stored offsets. */
   const layout = useMemo(
     () =>
-      layoutMap(visibleProjects, collapsedKeys(visibleProjects, expanded), cardSizes, {
-        // Inside a project the card itself is the left anchor: no root card.
-        root: viewProject === null,
+      layoutMap(layoutRoots, expanded, cardSizes, {
+        // Inside the entered branch the card itself is the left anchor: no root card.
+        root: viewBranch === null,
         tokens: taskTokens,
         drafts,
+        projects: projectByKey,
       }),
-    [visibleProjects, expanded, cardSizes, viewProject, taskTokens, drafts],
+    [layoutRoots, expanded, cardSizes, viewBranch, taskTokens, drafts, projectByKey],
   );
   const baseNodeByKey = useMemo(
     () => new Map(layout.nodes.map((node) => [node.key, node])),
@@ -263,31 +318,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [onOpenTask],
   );
 
-  /**
-   * "Enter project" (T-185): the branch becomes the root of its own camera view.
-   * Expanding it first means the chats are on screen immediately, instead of an
-   * empty card the user has to open again.
-   */
-  const enterProject = useCallback((key: string) => {
-    setViewProjectKey(key);
-    setSelectedKeys(new Set());
-    setExpanded((current) => {
-      if (current.has(key)) return current;
-      const next = new Set(current).add(key);
-      persistExpanded(next);
-      return next;
-    });
-  }, []);
-  const goRoot = useCallback(() => {
-    setViewProjectKey(null);
-    setSelectedKeys(new Set());
-  }, []);
-
-  // A project deleted (or filtered out of the directory) while it is the current view
+  // A branch deleted (or filtered out of the directory) while it is the current view
   // sends the map back to the overview instead of leaving a blank canvas.
   useEffect(() => {
-    if (viewProjectKey && !viewProject && !loading) setViewProjectKey(null);
-  }, [viewProjectKey, viewProject, loading, setViewProjectKey]);
+    if (viewProjectKey && !viewBranch && !loading) setViewProjectKey(null);
+  }, [viewProjectKey, viewBranch, loading, setViewProjectKey]);
 
   /** Settings lives in an upstream tab; the map does not own a settings panel. */
   const openSettingsTab = useTabStore((state) => state.openSettingsTab);
@@ -308,6 +343,10 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   // Management (T-184): rename, pin, move, archive with undo, delete with confirm,
   // copy, "Tambah chat", plus the chat list panel. All upstream, no Fungu tables.
+  const knownGroupKeys = useMemo(
+    () => new Set(groups.state.groups.map((group) => groupKey(group.id))),
+    [groups.state.groups],
+  );
   const {
     menu,
     menuItems,
@@ -351,7 +390,17 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     enterProject,
     foldProjects,
     onCreateTask,
+    groupOps: {
+      action: groups.groupAction,
+      rename: groups.rename,
+      scoped: groups.scoped,
+    },
+    chatClaimOf: (taskId) => groups.state.chatGroup[taskId] ?? null,
+    groupKeys: knownGroupKeys,
   });
+  // Late bindings: the hooks above need each other's callbacks (see useMapGroups).
+  startRenameRef.current = startRename;
+  panelOpenerRef.current = (key: string) => openPanel(key, "active");
 
   const { preview, panning, handlers } = useMapPointer({
     cameraRef,
@@ -378,6 +427,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     onCreateChat: createChatAt,
     onRenameChat: startRename,
     onCreateProject: createProjectAt,
+    onToggleGroup: toggleProject,
   });
 
   /** Boxes for the wires: the previewed card follows the pointer while dragging. */
@@ -390,9 +440,12 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   }, [displayNodeByKey, preview]);
 
   const totals = useMemo(() => {
-    const tasks = scopedProjects.flatMap((project) => project.tasks);
-    return { projects: scopedProjects.length, tasks: tasks.length, counts: countStatuses(tasks) };
-  }, [scopedProjects]);
+    const chats = viewBranch ? forestChats([viewBranch]) : forestChats(forest.roots);
+    const projectCount = viewBranch
+      ? 1
+      : forest.roots.reduce((sum, branch) => sum + (branch.card.kind === "project" ? 1 : 0), 0);
+    return { projects: projectCount, tasks: chats.length, counts: countStatuses(chats) };
+  }, [viewBranch, forest]);
 
   const clearSelection = useCallback(() => setSelectedKeys(new Set()), [setSelectedKeys]);
   const archiveKeys = useCallback(
@@ -414,6 +467,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     archive: archiveKeys,
     startRename,
     openEdit,
+    deleteGroup: (key: string) => void groups.remove(key),
   });
 
   /** Reset every drag offset, keep the sizes, then fit again with the tween (T-066). */
@@ -422,50 +476,33 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     fit();
   }, [updateLayoutStore, fit]);
 
-  // Reveal the active chat: expand its project first, then pan it into view. The
-  // layout dependency matters — a collapsed project has no task node to reveal yet.
-  // The very first run only expands the branch: the map opens at the top instead of
-  // jumping to one chat.
-  const pendingReveal = useRef<string | null>(null);
-  const initialRevealDone = useRef(false);
-  useEffect(() => {
-    pendingReveal.current = activeTaskId ?? null;
-  }, [activeTaskId]);
-
-  useEffect(() => {
-    const taskId = pendingReveal.current;
-    if (!taskId || !viewport.w || !viewport.h) return;
-    const firstRun = !initialRevealDone.current;
-    initialRevealDone.current = true;
-    const node = displayLayout.nodes.find((item) => item.task?.id === taskId);
-    if (!node) {
-      const owner = projects.find((project) => project.tasks.some((task) => task.id === taskId));
-      if (owner) {
-        setExpanded((current) => {
-          if (current.has(owner.key)) return current;
-          const next = new Set(current).add(owner.key);
-          persistExpanded(next);
-          return next;
-        });
+  // Reveal the active chat: expand the branch chain that holds it (project and any
+  // nested groups, T-174), then pan the card into view.
+  const expandKeys = useCallback((keys: readonly string[]) => {
+    setExpanded((current) => {
+      const next = new Set(current);
+      let changed = false;
+      for (const key of keys) {
+        if (!next.has(key)) {
+          next.add(key);
+          changed = true;
+        }
       }
-      return;
-    }
-    pendingReveal.current = null;
-    if (firstRun) return;
-    const current = cameraRef.current;
-    const left = current.x + node.x * current.k;
-    const top = current.y + node.y * current.k;
-    const right = left + node.w * current.k;
-    const bottom = top + node.h * current.k;
-    if (left >= 0 && top >= 0 && right <= viewport.w && bottom <= viewport.h) return;
-    const minX = Math.min(MAP_PAD, viewport.w - displayLayout.width * current.k - MAP_PAD);
-    const minY = Math.min(MAP_PAD, viewport.h - displayLayout.height * current.k - MAP_PAD);
-    animate({
-      ...current,
-      x: Math.min(MAP_PAD, Math.max(minX, viewport.w / 3 - node.x * current.k)),
-      y: Math.min(MAP_PAD, Math.max(minY, viewport.h / 3 - node.y * current.k)),
+      if (!changed) return current;
+      persistExpanded(next);
+      return next;
     });
-  }, [expanded, displayLayout, projects, viewport.h, viewport.w, animate, cameraRef]);
+  }, []);
+  expandBranchRef.current = expandKeys;
+  useMapReveal({
+    activeTaskId,
+    layoutRoots,
+    displayLayout,
+    viewport,
+    cameraRef,
+    animate,
+    expandKeys,
+  });
 
   const meta = t("meta", {
     projects: totals.projects,
@@ -481,7 +518,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       [...selectedKeys]
         .map((key) => displayNodeByKey.get(key))
         .filter((node): node is MapNode =>
-          Boolean(node && (node.kind === "project" || node.kind === "task")),
+          Boolean(
+            node && (node.kind === "project" || node.kind === "task" || node.kind === "group"),
+          ),
         ),
     [selectedKeys, displayNodeByKey],
   );
@@ -497,66 +536,24 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     w: node.w,
     h: node.h,
   }));
-  const panelProject = panel
-    ? (projects.find((project) => project.key === panel.key) ?? null)
-    : null;
-  const panelTitle = t("panel.title", {
-    name: panelProject?.unassigned ? t("unassigned") : panelProject?.name || t("unassigned"),
+  // Panel content (project or group subtree) + the closing slide presence (T-195).
+  const { panelOpen, panelPresence, panelSnapshot } = useMapPanelSnapshot({
+    panel,
+    panelRows,
+    forest,
+    projects,
+    t,
   });
 
-  /**
-   * The panel column closes with the legacy 0.4 s slide, so its content outlives the
-   * `panel` state (T-195): remember the last open panel and drop it only once the
-   * column has finished collapsing.
-   */
-  const panelOpen = Boolean(panel);
-  const panelPresence = useMapPanelWidth(panelOpen);
-  const [panelSnapshot, setPanelSnapshot] = useState<{
-    key: string;
-    tab: MapChatTab;
-    title: string;
-    path?: string;
-    rows: typeof panelRows;
-  } | null>(null);
-  useEffect(() => {
-    if (!panel) return;
-    setPanelSnapshot({
-      key: panel.key,
-      tab: panel.tab,
-      title: panelTitle,
-      ...(panelProject?.primaryPath ? { path: panelProject.primaryPath } : {}),
-      rows: panelRows,
-    });
-  }, [panel, panelTitle, panelProject, panelRows]);
-  useEffect(() => {
-    if (!panelPresence.mounted) setPanelSnapshot(null);
-  }, [panelPresence.mounted]);
-
-  /** Empty-canvas card: which one and what the button does (T-195). */
-  const emptyView = useMemo(
-    () =>
-      mapEmptyView({
-        projects: scopedProjects.length,
-        visible: visibleProjects.length,
-        filters,
-      }),
-    [scopedProjects, visibleProjects, filters],
-  );
-  const runEmptyAction = useCallback(() => {
-    switch (emptyView?.action) {
-      case "disable-focus":
-        setFilters({ ...filters, pinnedOnly: false });
-        return;
-      case "clear-filters":
-        setFilters({ ...EMPTY_MAP_FILTERS });
-        return;
-      case "create-project":
-        openCreate();
-        return;
-      default:
-        return;
-    }
-  }, [emptyView, filters, setFilters, openCreate]);
+  /** Empty-canvas card: which one and what the button does (T-195, T-174). */
+  const { emptyView, runEmptyAction } = useMapEmpty({
+    entered: viewBranch !== null,
+    projectCount: projects.length,
+    visibleCount: visibleProjects.length,
+    filters,
+    setFilters,
+    openCreate,
+  });
 
   return (
     <div
@@ -569,7 +566,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         meta={meta}
         filters={filters}
         attentionCount={attentionCount}
-        viewProject={viewProject}
+        viewTrail={viewTrail}
         quota={
           <MapQuotaChip
             workspacePath={workspacePath}
@@ -579,6 +576,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         }
         canReset={canReset}
         onGoRoot={goRoot}
+        onGoTrail={enterProject}
         onOpenSearch={() => setPaletteOpen(true)}
         onOpenSettings={openSettings}
         onResetPositions={resetPositions}
@@ -756,13 +754,27 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         count={move?.keys.length ?? 1}
         sourceHostId={move?.hostId ?? "local"}
         currentKey={move?.currentKey ?? null}
+        currentGroupId={move?.currentGroupId ?? null}
         projects={moveTargets}
+        groups={move?.kind === "task" ? groups.chatGroupTargets(move.currentKey) : undefined}
         busy={false}
         onPick={(project) => {
           if (move) void pickMoveTarget(move.keys, project);
         }}
+        onPickGroup={(groupId) => {
+          if (!move) return;
+          // A group target only changes where the chat is drawn (K-79).
+          groups.claimChats(
+            move.keys.map((key) => key.slice("task:".length)),
+            groupId,
+          );
+          closeMove();
+        }}
         onClose={closeMove}
       />
+
+      {/* Group dialogs (folder, group move) live beside the upstream project dialogs. */}
+      {groups.dialogs}
 
       <MapPalette
         open={paletteOpen}

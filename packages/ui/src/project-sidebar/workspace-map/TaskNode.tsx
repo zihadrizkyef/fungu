@@ -206,8 +206,10 @@ export const TaskNode = memo(function TaskNode({
  * saves only when the name is valid. An empty or over-long name turns the field red
  * and keeps it open on Enter (T-194), matching `KartuNode.tsx:111-124`; blurring an
  * invalid field falls back to the old name instead of trapping the user.
+ *
+ * Shared with the group card (T-174), which renames inline the same way.
  */
-function RenameField({
+export function RenameField({
   initial,
   onCommit,
   onCancel,

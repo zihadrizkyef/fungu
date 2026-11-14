@@ -33,10 +33,11 @@ export function WorkspaceToolbar({
   meta,
   filters,
   attentionCount,
-  viewProject,
+  viewTrail,
   quota,
   canReset,
   onGoRoot,
+  onGoTrail,
   onOpenSearch,
   onOpenSettings,
   onResetPositions,
@@ -47,12 +48,17 @@ export function WorkspaceToolbar({
   meta: string;
   filters: MapFilters;
   attentionCount: number;
-  /** Set while the map shows a single project ("enter project"). */
-  viewProject: { key: string; name: string } | null;
+  /**
+   * Breadcrumb of the entered branch (T-185/T-174): root-most first, the entered
+   * card last. Empty while the whole map is shown.
+   */
+  viewTrail: ReadonlyArray<{ key: string; name: string }>;
   /** Quota chip node (T-185); absent when the provider has no plan numbers. */
   quota?: ReactNode;
   canReset: boolean;
   onGoRoot(): void;
+  /** Jump to an ancestor card of the trail. */
+  onGoTrail(key: string): void;
   onOpenSearch(): void;
   onOpenSettings(): void;
   onResetPositions(): void;
@@ -87,26 +93,39 @@ export function WorkspaceToolbar({
           <button
             type="button"
             data-testid="project-map-crumb-root"
-            className={cn("fungu-crumb-item", !viewProject && "fungu-crumb-current")}
-            aria-current={viewProject ? undefined : "page"}
+            className={cn("fungu-crumb-item", !viewTrail.length && "fungu-crumb-current")}
+            aria-current={viewTrail.length ? undefined : "page"}
             onClick={onGoRoot}
           >
             {title}
           </button>
-          {viewProject ? (
-            <>
-              <span className="fungu-crumb-sep" aria-hidden="true">
-                ›
+          {viewTrail.map((item, index) => {
+            const last = index === viewTrail.length - 1;
+            return (
+              <span key={item.key} className="contents">
+                <span className="fungu-crumb-sep" aria-hidden="true">
+                  ›
+                </span>
+                {last ? (
+                  <span
+                    className="fungu-crumb-item fungu-crumb-current"
+                    data-testid="project-map-crumb-project"
+                    aria-current="page"
+                  >
+                    {item.name}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="fungu-crumb-item"
+                    onClick={() => onGoTrail(item.key)}
+                  >
+                    {item.name}
+                  </button>
+                )}
               </span>
-              <span
-                className="fungu-crumb-item fungu-crumb-current"
-                data-testid="project-map-crumb-project"
-                aria-current="page"
-              >
-                {viewProject.name || t("unassigned")}
-              </span>
-            </>
-          ) : null}
+            );
+          })}
         </nav>
 
         <button

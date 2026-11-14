@@ -4,7 +4,7 @@ import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { ZCodeStartupLogoBadge } from "@/root/RootStartupLoading.js";
 import { wirePath, type MapEdge, type MapTaskStatus } from "./model.js";
-import { ResizeHandles, STATUS_COLOR } from "./card-parts.js";
+import { CardMenuButton, ResizeHandles, STATUS_COLOR } from "./card-parts.js";
 
 export { AMBER, ResizeHandles, STATUS_COLOR } from "./card-parts.js";
 export { ProjectNode } from "./ProjectNode.js";
@@ -84,6 +84,7 @@ export const RootNode = memo(function RootNode({
   summary,
   selected,
   entering,
+  actions,
 }: {
   nodeKey: string;
   x: number;
@@ -95,6 +96,8 @@ export const RootNode = memo(function RootNode({
   selected: boolean;
   /** First time this card is drawn: play the appearance animation (T-186). */
   entering?: boolean;
+  /** T-174: the ⋯ menu of the root card ("Tambah grup"). */
+  actions?: { menu(key: string, x: number, y: number): void };
 }) {
   return (
     <div
@@ -111,6 +114,9 @@ export const RootNode = memo(function RootNode({
         <b className="fungu-card-name" title={title}>
           {title}
         </b>
+        {actions ? (
+          <CardMenuButton label={`${title} · ⋯`} onMenu={(x, y) => actions.menu(nodeKey, x, y)} />
+        ) : null}
       </div>
       <div className="fungu-card-root-summary">{summary}</div>
       <ResizeHandles />

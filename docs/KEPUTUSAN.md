@@ -779,3 +779,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Daftar "jangan arsipkan".** Chat yang dipulihkan manual dari panel Arsip, atau dikembalikan lewat **Urungkan**, dicatat di localStorage (`fungu:project-map:no-auto-archive`, maks 200 kunci) dan tidak pernah disapu lagi. Ini pengganti `pulihkanDariArsip` legacy (yang menyetel status `beres` → `nunggu`) karena mutasi status tidak tersedia di API upstream.
 - **Alasan:** user meminta pembersihan otomatis supaya peta tidak penuh chat lama (2026-11-14).
 
+
+## K-79 · Grup bertingkat peta = grup sintetis milik Fungu (T-174)
+
+- **Model.** Grup bertingkat di peta adalah **kontainer tampilan milik Fungu**, disimpan di localStorage `fungu:project-map:groups` (`group-store.ts`) — satu keluarga dengan kamera/posisi/lipatan. Data upstream (proyek, chat, status, folder) tidak berubah; grup tidak ikut sinkron antar mesin dan tidak terlihat oleh fitur upstream lain (termasuk `TaskGroup` upstream yang tetap terpisah).
+- **Bentuk grup.** Grup bisa berada di **level peta** (isi: grup lain + proyek) atau **ber-scope proyek** (isi: chat proyek itu + subgrup — menepati janji menu "Tambah subgrup" T-184). Scope diwariskan lewat rantai induk; memindahkan subtree mengubah scope keseluruhan. Proyek tidak pernah bersarang di dalam proyek.
+- **Chat selalu milik proyek upstream.** Chat yang ditampilkan di dalam grup hanyalah **klaim tampilan** (`chatGroup`), dan hanya dihormati selama scope grup masih cocok dengan proyek chat. Klaim basi diabaikan diam-diam, tidak pernah menutupi kebenaran upstream.
+- **Folder per grup.** Grup boleh punya folder kerja (disimpan Fungu). Chat **baru** yang dibuat di dalam grup mewarisi folder leluhur terdekat, dikirim lewat `targetWorkspace` upstream (paritas K-20 legacy). Chat yang sudah ada tidak dipindah-pindahkan foldernya.
+- **Interaksi.** Klik 2× kartu grup = lipat/buka (beda dari proyek yang bikin chat — keputusan T-194 — karena chat di grup butuh folder leluhur dan itu urusan menu). "Tambah chat" hanya ditawarkan di grup ber-scope.
+- **Diputuskan sendiri oleh agent (2026-11-14).** Pertanyaan model data ke user (PETA.md §11) tidak terjawab; agent lanjut dengan opsi yang direkomendasikan. Semua keputusan di atas bisa dikoreksi user tanpa mengubah data upstream — cukup pindahkan aturan di `group-store.ts`.

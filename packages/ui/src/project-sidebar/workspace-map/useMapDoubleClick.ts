@@ -21,6 +21,7 @@ export function useMapDoubleClick({
   onCreateChat,
   onRenameChat,
   onCreateProject,
+  onToggleGroup,
 }: {
   cameraRef: React.RefObject<Camera>;
   canCreateChat: boolean;
@@ -28,6 +29,8 @@ export function useMapDoubleClick({
   onRenameChat(key: string): void;
   /** Open the "new project" dialog with the pointer's world point (T-073 trick). */
   onCreateProject(point: MapPoint): void;
+  /** Fold or open a group card (T-174). */
+  onToggleGroup(key: string): void;
 }) {
   return useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -45,6 +48,7 @@ export function useMapDoubleClick({
       let where: MapDoubleClickTarget = "other";
       if (background) where = "background";
       else if (node && kind === "project") where = "project";
+      else if (node && kind === "group") where = "group";
       else if (node && kind === "task") {
         where = target.closest("[data-map-title]") ? "taskTitle" : "task";
       }
@@ -58,6 +62,10 @@ export function useMapDoubleClick({
         onRenameChat(key);
         return;
       }
+      if (intent === "toggle-fold" && key) {
+        onToggleGroup(key);
+        return;
+      }
       if (intent === "create-project") {
         const rect = event.currentTarget.getBoundingClientRect();
         onCreateProject(
@@ -65,6 +73,6 @@ export function useMapDoubleClick({
         );
       }
     },
-    [cameraRef, canCreateChat, onCreateChat, onCreateProject, onRenameChat],
+    [cameraRef, canCreateChat, onCreateChat, onCreateProject, onRenameChat, onToggleGroup],
   );
 }

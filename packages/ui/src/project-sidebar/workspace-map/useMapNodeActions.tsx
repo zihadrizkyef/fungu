@@ -1,19 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  Archive,
-  ClipboardCopy,
-  Copy,
-  FolderInput,
-  FolderPlus,
-  Maximize2,
-  MessageSquarePlus,
-  MessagesSquare,
-  Pencil,
-  RotateCcw,
-  SquarePen,
-  Star,
-  Trash2,
-} from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
@@ -39,6 +24,7 @@ import {
   type MapMenuAction,
   type MapSelectionAction,
 } from "./node-actions.js";
+import { menuIcon, menuLabel } from "./card-parts.js";
 
 /**
  * Every management action of the map (T-184), wired to upstream services.
@@ -55,7 +41,7 @@ export type MapCardAction = "add-chat" | "enter-project" | "archive" | "delete";
 
 export interface MapMenuTarget {
   key: string;
-  kind: "project" | "task";
+  kind: "project" | "task" | "group" | "root";
   /** Screen coordinates of the click that opened the menu. */
   x: number;
   y: number;
@@ -67,10 +53,23 @@ export interface MapPanelTarget {
 }
 
 export interface MapMoveRequest {
+  kind: "task" | "group";
   keys: string[];
   hostId: string;
   /** Project key of the first chat, so the picker can mark "sekarang di sini". */
   currentKey: string | null;
+  /** Group the chat (or group) currently sits in, if any (T-174). */
+  currentGroupId?: string | null;
+}
+
+/** Group-side handlers, owned by `useMapGroups` (T-174) and bound late. */
+export interface MapGroupOps {
+  /** Menu dispatch for group and root cards. */
+  action(action: MapMenuAction, key: string): void;
+  /** Inline rename of a group card (`group:<id>` keys). */
+  rename(key: string, name: string): void;
+  /** True when the group is scoped, so "Tambah chat" applies. */
+  scoped(key: string): boolean;
 }
 
 interface MapNodeActionsOptions {
@@ -90,6 +89,12 @@ interface MapNodeActionsOptions {
     taskGroupId?: string | null;
     hostId?: string;
   }) => void;
+  /** Synthetic group handlers (T-174); group and root menu kinds go there. */
+  groupOps: MapGroupOps;
+  /** Current claim of a chat (`group:<id>` or null), for the move dialog. */
+  chatClaimOf?(taskId: string): string | null;
+  /** Keys of the known groups, so multi-select fold can include them. */
+  groupKeys?: ReadonlySet<string>;
 }
 
 export function useMapNodeActions({
@@ -99,6 +104,9 @@ export function useMapNodeActions({
   enterProject,
   foldProjects,
   onCreateTask,
+  groupOps,
+  chatClaimOf,
+  groupKeys,
 }: MapNodeActionsOptions) {
   const { tree, refresh, loading, error, service: projectService } = useProjectDirectory();
   const { zcodeTaskService: taskService, windowControllerService: controller } =
@@ -409,6 +417,11 @@ export function useMapNodeActions({
   const addChat = useCallback(
     (key: string) => {
       if (!onCreateTask) return;
+      // A group key routes to the Fungu store (folder inheritance, T-174).
+      if (key.startsWith("group:")) {
+        groupOps.action("add-chat", key);
+        return;
+      }
       const project = tree.projects.find((item) => projectKey(item) === key);
       onCreateTask(
         project
@@ -416,7 +429,7 @@ export function useMapNodeActions({
           : { projectId: null, taskGroupId: null },
       );
     },
-    [tree.projects, onCreateTask],
+    [tree.projects, onCreateTask, groupOps],
   );
 
   const openMenu = useCallback((target: MapMenuTarget) => setMenu(target), []);
@@ -424,7 +437,7 @@ export function useMapNodeActions({
   const startRename = useCallback((key: string) => setRenamingKey(key), []);
   const cancelRename = useCallback(() => setRenamingKey(null), []);
 
-  /** Inline rename: trim, reject empty, then persist through upstream `renameTask`. */
+  /** Inline rename: trim, reject empty, then persist — upstream for chats, Fungu store for groups. */
   const commitRename = useCallback(
     async (key: string, text: string) => {
       const name = validMapName(text);
@@ -432,8 +445,12 @@ export function useMapNodeActions({
         toast(t("toast.invalidName"), { variant: "warning", position: "bottom-center" });
         return;
       }
-      const task = taskByKey.get(key);
       setRenamingKey(null);
+      if (key.startsWith("group:")) {
+        groupOps.rename(key, name);
+        return;
+      }
+      const task = taskByKey.get(key);
       if (!task || task.title === name) return;
       try {
         await mutate(task, { kind: "rename", title: name });
@@ -442,7 +459,7 @@ export function useMapNodeActions({
         fail("toast.renameFailed", error, { key });
       }
     },
-    [taskByKey, mutate, refreshTree, fail, t],
+    [taskByKey, mutate, refreshTree, fail, t, groupOps],
   );
 
   const openPanel = useCallback((key: string, tab: MapPanelTarget["tab"] = "active") => {
@@ -479,6 +496,12 @@ export function useMapNodeActions({
       const target = menu;
       setMenu(null);
       if (!target) return;
+      // Group and root cards are Fungu display data (T-174): their whole menu is
+      // owned by `useMapGroups`, including rename (the field is shared).
+      if (target.kind === "group" || target.kind === "root") {
+        groupOps.action(action, target.key);
+        return;
+      }
       const task = taskByKey.get(target.key);
       switch (action) {
         case "enter-project":
@@ -488,7 +511,8 @@ export function useMapNodeActions({
           addChat(target.key);
           return;
         case "add-group":
-          return; // Disabled until T-174; kept in the menu with a note.
+          groupOps.action("add-group", target.key);
+          return;
         case "edit-project":
           openEditProject(target.key);
           return;
@@ -506,13 +530,19 @@ export function useMapNodeActions({
           }
           return;
         case "move": {
-          if (!task) return;
+          // A project moves between Fungu groups (T-174); chats move upstream.
+          if (!task) {
+            groupOps.action("move-project", target.key);
+            return;
+          }
           setMove({
+            kind: "task",
             keys: [target.key],
             hostId: task.hostId,
             currentKey: task.projectId
               ? projectKey({ id: task.projectId, hostId: task.hostId })
               : null,
+            currentGroupId: chatClaimOf?.(task.taskId) ?? null,
           });
           return;
         }
@@ -560,6 +590,8 @@ export function useMapNodeActions({
       archiveTasks,
       deleteTasks,
       openPanel,
+      groupOps,
+      chatClaimOf,
     ],
   );
 
@@ -572,11 +604,14 @@ export function useMapNodeActions({
       }
       if (!keys.length) return;
       if (action === "fold") {
-        // Only project keys mean something to folding; chats keep their own menu.
-        const projects = keys.filter((key) =>
-          tree.projects.some((project) => projectKey(project) === key),
+        // Project and group keys mean something to folding; chats keep their own menu.
+        const foldable = keys.filter(
+          (key) =>
+            tree.projects.some((project) => projectKey(project) === key) ||
+            groupKeys?.has(key) ||
+            false,
         );
-        if (projects.length) foldProjects(projects);
+        if (foldable.length) foldProjects(foldable);
         return;
       }
       if (action === "pin") {
@@ -599,15 +634,17 @@ export function useMapNodeActions({
       }
       const first = taskByKey.get(keys[0]!);
       setMove({
+        kind: "task",
         keys: [...keys],
         hostId: first?.hostId ?? "local",
         currentKey:
           first?.projectId && first
             ? projectKey({ id: first.projectId, hostId: first.hostId })
             : null,
+        currentGroupId: first ? (chatClaimOf?.(first.taskId) ?? null) : null,
       });
     },
-    [taskByKey, setPinned, archiveTasks, deleteTasks, tree.projects, foldProjects],
+    [taskByKey, setPinned, archiveTasks, deleteTasks, tree.projects, foldProjects, chatClaimOf],
   );
 
   const menuItems = useMemo<MapMenuItem[]>(() => {
@@ -620,19 +657,19 @@ export function useMapNodeActions({
       canCreateChat: Boolean(onCreateTask),
       pinned,
       canReset: hasOffset(menu.key),
-      canEnterProject: menu.kind === "project",
+      canEnterProject: menu.kind === "project" || menu.kind === "group",
+      groupScoped: menu.kind === "group" ? groupOps.scoped(menu.key) : undefined,
     }).map((entry) => ({
       id: entry.id,
-      label: menuLabel(entry.id, t, pinned),
+      label: menuLabel(entry.id, t, pinned, menu.kind),
       icon: menuIcon(entry.id),
       disabled: Boolean(entry.disabled),
       separatorBefore: entry.separatorBefore,
-      ...(entry.disabled === "later" ? { note: t("menu.later") } : {}),
       ...(entry.id === "rename" ? { shortcut: "F2" } : {}),
       ...(entry.id === "archive" ? { shortcut: "Del" } : {}),
       ...(entry.id === "delete" ? { danger: true } : {}),
     }));
-  }, [menu, taskByKey, tree.projects, onCreateTask, hasOffset, t]);
+  }, [menu, taskByKey, tree.projects, onCreateTask, hasOffset, t, groupOps]);
 
   const panelRows = useMemo<MapChatRow[]>(() => {
     if (!panel) return [];
@@ -682,71 +719,4 @@ export function useMapNodeActions({
     confirmDelete,
     archiveInstead,
   };
-}
-
-function menuIcon(action: MapMenuAction): ReactNode {
-  const className = "size-3.5";
-  switch (action) {
-    case "enter-project":
-      return <Maximize2 className={className} />;
-    case "add-chat":
-      return <MessageSquarePlus className={className} />;
-    case "add-group":
-      return <FolderPlus className={className} />;
-    case "edit-project":
-      return <Pencil className={className} />;
-    case "rename":
-      return <SquarePen className={className} />;
-    case "pin":
-      return <Star className={className} />;
-    case "move":
-      return <FolderInput className={className} />;
-    case "reset-position":
-      return <RotateCcw className={className} />;
-    case "copy-id":
-      return <Copy className={className} />;
-    case "copy-for-agent":
-      return <ClipboardCopy className={className} />;
-    case "archive":
-      return <Archive className={className} />;
-    case "delete":
-      return <Trash2 className={className} />;
-    case "all-chats":
-      return <MessagesSquare className={className} />;
-  }
-}
-
-function menuLabel(
-  action: MapMenuAction,
-  t: (id: string, values?: Record<string, string | number>) => string,
-  pinned: boolean,
-): string {
-  switch (action) {
-    case "enter-project":
-      return t("menu.enter");
-    case "add-chat":
-      return t("menu.addChat");
-    case "add-group":
-      return t("menu.addGroup");
-    case "edit-project":
-      return t("editProject");
-    case "rename":
-      return t("menu.rename");
-    case "pin":
-      return pinned ? t("menu.unpin") : t("menu.pin");
-    case "move":
-      return t("menu.move");
-    case "reset-position":
-      return t("menu.resetPosition");
-    case "copy-id":
-      return t("menu.copyId");
-    case "copy-for-agent":
-      return t("menu.copyForAgent");
-    case "archive":
-      return t("menu.archive");
-    case "delete":
-      return t("menu.delete");
-    case "all-chats":
-      return t("menu.allChats");
-  }
 }

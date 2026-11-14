@@ -1,8 +1,24 @@
 import type { ReactNode } from "react";
-import { MoreHorizontal } from "lucide-react";
+import {
+  Archive,
+  ClipboardCopy,
+  Copy,
+  FolderInput,
+  FolderPlus,
+  Maximize2,
+  MessageSquarePlus,
+  MessagesSquare,
+  MoreHorizontal,
+  Pencil,
+  RotateCcw,
+  SquarePen,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { type MapTask, type MapTaskStatus } from "./model.js";
 import { RESIZE_SIDES, type ResizeSide } from "./resize.js";
+import type { MapMenuAction } from "./node-actions.js";
 
 /**
  * Small pieces shared by the project and chat cards (T-193, split out of
@@ -36,6 +52,16 @@ export interface MapTaskActions {
   menu(key: string, x: number, y: number): void;
   archive(key: string): void;
   delete(key: string): void;
+  rename(key: string, title: string): void;
+  renameCancel(): void;
+}
+
+/** Group card actions (T-174): Fungu display data, no upstream editor involved. */
+export interface MapGroupActions {
+  toggle(key: string): void;
+  menu(key: string, x: number, y: number): void;
+  enter(key: string): void;
+  addChat(key: string): void;
   rename(key: string, title: string): void;
   renameCancel(): void;
 }
@@ -166,4 +192,81 @@ export function CardMenuButton({
       </button>
     </span>
   );
+}
+
+export function menuIcon(action: MapMenuAction): ReactNode {
+  const className = "size-3.5";
+  switch (action) {
+    case "enter-project":
+      return <Maximize2 className={className} />;
+    case "add-chat":
+      return <MessageSquarePlus className={className} />;
+    case "add-group":
+      return <FolderPlus className={className} />;
+    case "edit-project":
+      return <Pencil className={className} />;
+    case "set-folder":
+      return <FolderInput className={className} />;
+    case "rename":
+      return <SquarePen className={className} />;
+    case "pin":
+      return <Star className={className} />;
+    case "move":
+    case "move-project":
+      return <FolderInput className={className} />;
+    case "reset-position":
+      return <RotateCcw className={className} />;
+    case "copy-id":
+      return <Copy className={className} />;
+    case "copy-for-agent":
+      return <ClipboardCopy className={className} />;
+    case "archive":
+      return <Archive className={className} />;
+    case "delete":
+      return <Trash2 className={className} />;
+    case "all-chats":
+      return <MessagesSquare className={className} />;
+  }
+}
+
+export function menuLabel(
+  action: MapMenuAction,
+  t: (id: string, values?: Record<string, string | number>) => string,
+  pinned: boolean,
+  kind: "project" | "task" | "group" | "root" = "project",
+): string {
+  switch (action) {
+    case "enter-project":
+      return kind === "group" ? t("menu.enterGroup") : t("menu.enter");
+    case "add-chat":
+      return t("menu.addChat");
+    case "add-group":
+      return kind === "root" ? t("menu.addGroupTop") : t("menu.addGroup");
+    case "edit-project":
+      return t("editProject");
+    case "set-folder":
+      return t("menu.setFolder");
+    case "rename":
+      return t("menu.rename");
+    case "pin":
+      return pinned ? t("menu.unpin") : t("menu.pin");
+    case "move":
+      if (kind === "group") return t("menu.moveGroup");
+      if (kind === "project") return t("menu.moveProject");
+      return t("menu.move");
+    case "move-project":
+      return t("menu.moveProject");
+    case "reset-position":
+      return t("menu.resetPosition");
+    case "copy-id":
+      return t("menu.copyId");
+    case "copy-for-agent":
+      return t("menu.copyForAgent");
+    case "archive":
+      return t("menu.archive");
+    case "delete":
+      return kind === "group" ? t("menu.deleteGroup") : t("menu.delete");
+    case "all-chats":
+      return kind === "group" ? t("menu.allChatsGroup") : t("menu.allChats");
+  }
 }

@@ -42,19 +42,46 @@ describe("mapMenuEntries", () => {
     ]);
   });
 
-  it("keeps subgroup creation visible but disabled until T-174", () => {
+  it("enables subgroup creation on a project card (T-174)", () => {
     const entries = mapMenuEntries("project", { canCreateChat: true, canReset: true });
     const addGroup = entries.find((entry) => entry.id === "add-group");
-    expect(addGroup?.disabled).toBe("later");
+    expect(addGroup?.disabled).toBeUndefined();
     expect(ids(entries)).toEqual([
       "enter-project",
       "add-chat",
       "add-group",
       "edit-project",
       "pin",
+      "move",
       "reset-position",
       "all-chats",
     ]);
+  });
+
+  it("gives a group card the Fungu-side management set (T-174)", () => {
+    const scoped = mapMenuEntries("group", {
+      canCreateChat: true,
+      canReset: true,
+      groupScoped: true,
+    });
+    expect(ids(scoped)).toEqual([
+      "enter-project",
+      "add-chat",
+      "add-group",
+      "rename",
+      "set-folder",
+      "move",
+      "reset-position",
+      "all-chats",
+      "delete",
+    ]);
+    // A map-level group holds projects, so it offers no chat creation.
+    const topLevel = mapMenuEntries("group", { canCreateChat: true, canReset: true });
+    expect(topLevel.find((entry) => entry.id === "add-chat")).toBeUndefined();
+  });
+
+  it("gives the root card only the group creation entry (T-174)", () => {
+    expect(ids(mapMenuEntries("root"))).toEqual(["add-group"]);
   });
 
   it("offers entering the project unless the map turned the view off (T-185)", () => {
@@ -76,9 +103,10 @@ describe("mapMenuEntries", () => {
     expect(withoutOffset.find((entry) => entry.id === "reset-position")?.disabled).toBeUndefined();
   });
 
-  it("offers only chats for the branch without a project", () => {
+  it("offers chats and a group for the branch without a project (T-174)", () => {
     expect(ids(mapMenuEntries("project", { unassigned: true, canCreateChat: true }))).toEqual([
       "add-chat",
+      "add-group",
       "all-chats",
     ]);
   });

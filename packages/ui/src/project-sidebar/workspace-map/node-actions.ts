@@ -20,16 +20,18 @@ export function validMapName(text: string): string | null {
   return clean.length > 0 && clean.length <= MAP_NAME_MAX ? clean : null;
 }
 
-export type MapMenuKind = "project" | "task";
+export type MapMenuKind = "root" | "project" | "task" | "group";
 
 export type MapMenuAction =
   | "enter-project"
   | "add-chat"
   | "add-group"
   | "edit-project"
+  | "set-folder"
   | "rename"
   | "pin"
   | "move"
+  | "move-project"
   | "reset-position"
   | "copy-id"
   | "copy-for-agent"
@@ -41,11 +43,8 @@ export interface MapMenuEntry {
   id: MapMenuAction;
   /** Draw a rule above this entry, like the legacy menu groups. */
   separatorBefore?: boolean;
-  /**
-   * Why the entry cannot run yet. `later` = a task owns it (a subgroup needs
-   * T-174), `unavailable` = this shell did not hand the map the handler.
-   */
-  disabled?: "later" | "unavailable";
+  /** Why the entry cannot run: this shell did not hand the map the handler. */
+  disabled?: "unavailable";
 }
 
 export interface MapMenuOptions {
@@ -59,6 +58,8 @@ export interface MapMenuOptions {
   canReset?: boolean;
   /** False when the map does not offer the "enter project" view (T-185). */
   canEnterProject?: boolean;
+  /** Group only (T-174): the group is scoped, so chats can be created inside. */
+  groupScoped?: boolean;
 }
 
 /**
@@ -67,7 +68,8 @@ export interface MapMenuOptions {
  * A project is a folder, not a chat: it can hold new chats, be renamed/pinned
  * through the upstream editor, and open its chat list, but archiving and deleting
  * belong to `ProjectEditor` (the only upstream path that confirms a delete). A chat
- * gets the full legacy set.
+ * gets the full legacy set. A synthetic group (T-174) is Fungu display data, so its
+ * rename and folder are the map's own; its delete only dissolves the container.
  */
 export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}): MapMenuEntry[] {
   const createChat: MapMenuEntry = {
@@ -78,6 +80,28 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
     id: "reset-position",
     ...(options.canReset ? {} : { disabled: "unavailable" as const }),
   };
+  const enter: MapMenuEntry = {
+    id: "enter-project",
+    ...(options.canEnterProject === false ? { disabled: "unavailable" as const } : {}),
+  };
+
+  if (kind === "root") {
+    return [{ id: "add-group" }];
+  }
+
+  if (kind === "group") {
+    return [
+      enter,
+      ...(options.groupScoped ? [createChat] : []),
+      { id: "add-group" },
+      { id: "rename" },
+      { id: "set-folder" },
+      { id: "move", separatorBefore: true },
+      reset,
+      { id: "all-chats", separatorBefore: true },
+      { id: "delete" },
+    ];
+  }
 
   if (kind === "task") {
     return [
@@ -93,21 +117,19 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   }
 
   if (options.unassigned) {
-    return [createChat, { id: "all-chats", separatorBefore: true }];
+    return [createChat, { id: "add-group" }, { id: "all-chats", separatorBefore: true }];
   }
 
   return [
     // "Enter project" (T-185) is the map's own view switch, so it never depends on
     // an upstream service: it turns the branch into the root of the canvas.
-    {
-      id: "enter-project",
-      ...(options.canEnterProject === false ? { disabled: "unavailable" as const } : {}),
-    },
+    enter,
     createChat,
-    // Subgroups arrive with T-174; until then the entry says so instead of hiding.
-    { id: "add-group", disabled: "later" },
+    // Subgroups organise the chats of this project (T-174).
+    { id: "add-group" },
     { id: "edit-project", separatorBefore: true },
     { id: "pin" },
+    { id: "move" },
     reset,
     { id: "all-chats", separatorBefore: true },
   ];

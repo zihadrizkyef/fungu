@@ -29,6 +29,7 @@ export const ProjectNode = memo(function ProjectNode({
   nodeKey,
   project,
   drafts,
+  hasChildren,
   x,
   y,
   w,
@@ -45,6 +46,8 @@ export const ProjectNode = memo(function ProjectNode({
   project: MapProject;
   /** Chats with an unsent composer draft: the caption counts them (T-193). */
   drafts: ReadonlyMap<string, number>;
+  /** The project holds nested groups (T-174); the fold toggle needs them too. */
+  hasChildren: boolean;
   x: number;
   y: number;
   w: number;
@@ -69,8 +72,9 @@ export const ProjectNode = memo(function ProjectNode({
   const folder = project.primaryPath ? basenameOfPath(project.primaryPath) : "";
   // `tasks` here is already filtered (done chats hidden, attention filter), and `totalChats`
   // is the unfiltered count. The fold toggle follows the legacy `punyaAnak`: a project that
-  // has chats keeps its chevron even when every one of them is hidden by a filter.
-  const hasChats = project.totalChats > 0 || project.tasks.length > 0;
+  // has chats — or nested groups (T-174) — keeps its chevron even when a filter hides
+  // every chat.
+  const hasChats = project.totalChats > 0 || project.tasks.length > 0 || hasChildren;
   const preview = expanded || !detail.preview ? null : previewLayout(project.tasks);
   const draftCount = detail.preview
     ? project.tasks.filter((task) => drafts.has(task.id)).length

@@ -15,7 +15,74 @@ Format tiap entri:
 
 ---
 
-## 2026-11-14 · S-2026-11-13-claude-peta-193-186 (arsip otomatis, T-196)
+## 2026-11-14 · S-2026-11-14-claude-peta-grup
+
+**Task:** T-174 (done) — grup bertingkat + folder per grup di peta fork.
+**Yang dikerjakan:**
+- **Keputusan model K-79** (user tidak menjawab pertanyaan model di PETA.md §11; agent lanjut
+  dengan opsi rekomendasi): grup = kontainer tampilan milik Fungu, localStorage
+  `fungu:project-map:groups` (`group-store.ts`: `{groups, chatGroup, projectGroup}`, murni,
+  17 tes). Grup level peta berisi grup+proyek; grup ber-scope proyek berisi chat proyek itu +
+  subgrup (menepati janji menu "Tambah subgrup" T-184). Chat di grup = klaim tampilan yang
+  hanya dihormati saat scope grup cocok dengan proyek chat. Upstream tidak disentuh.
+- **Berkas baru** (`packages/ui/src/project-sidebar/workspace-map/`): `group-store.ts` + tes,
+  `map-forest.ts` + tes (`buildMapForest` + `layoutMap` rekursif kedalaman bebas + `branchTrail`;
+  dipisah dari `model.ts` karena batas 800 baris arsitektur — `MapGroupView` tetap di `model.ts`
+  supaya graf modul satu arah), `GroupNode.tsx`, `useMapGroups.tsx`, `useMapReveal.ts`,
+  `useMapPanelSnapshot.ts`, `useMapEmpty.ts`.
+- **Berkas diubah**: `model.ts`/`card-size.ts` (kind `group`), `card-parts.tsx` (aksi grup +
+  `menuIcon`/`menuLabel` pindah ke sini), `MapWorld.tsx`, `WorkspaceMap.tsx` (forest + trail +
+  panel snapshot hook), `WorkspaceToolbar.tsx` (breadcrumb bertingkat `viewTrail`), `MapMoveDialog`
+  (seksi Grup), `MapWorld`/`useMapPointer`/`useMapDoubleClick`/`useMapKeyboard` (klik kanan, klik
+  2× lipat/buka, F2 rename, Del bubarkan), `useMapNodeActions.tsx` (delegasi aksi grup, menu
+  proyek kini punya "Pindahkan ke grup…"), `node-actions.ts`, `map-theme.css`, locale `en-US` +
+  `zh-CN` (`map.menu.*`, `map.group.*`, `map.confirm.group*`, `map.toast.*` baru;
+  `map.menu.later` dihapus), `scripts/engineering-test-files.json`.
+- **Folder per grup**: grup punya folder (disimpan Fungu); chat baru di dalam grup mewarisi
+  folder leluhur terdekat lewat `CreateTaskOptions.targetWorkspace` upstream (paritas K-20).
+  Dialog folder grup = input jalur sederhana (data Fungu, bukan dialog folder upstream).
+- **Delapan bug yang ditemukan dan diperbaiki selama pengerjaan** (kebanyakan dari uji jendela):
+  (1) sisi `root→cabang` tergambar ganda di layout rekursif; (2) `topCards` memakai koordinat
+  lokal sebelum digeser `cursorY` (akar tidak di tengah rentang); (3) `taskKey` fungsi menempel
+  sebagai `to` pada sisi chat; (4) guard `groupAction` menelan `add-group`/`move-project`
+  berasal dari kunci proyek; (5) membuat grup di kontainer terlipat menghasilkan kartu tak
+  terlihat — kini kontainer dibuka otomatis; (6) `renameGroup`/`setGroupFolder` membuat objek
+  baru walau tidak ada perubahan; (7) `deleteGroup` menghapus subtree alih-alih mempromosikan
+  anak; (8) proyek yang hanya berisi subgrup kehilangan chevron lipat (`childCount`).
+**Keputusan baru:** **K-79** — model grup sintetis Fungu (rinciannya di KEPUTUSAN).
+**Verifikasi:** `tsc -b packages/ui --force` 0 galat; tes workspace-map **344 lulus** (28 berkas;
++27 tes baru: `group-store` 17, `map-forest` 6, model +2, node-actions +2); oxlint 0 warning;
+oxfmt bersih (cek salinan LF — derau CRLF working tree seperti tercatat di FORK.md);
+`architecture:check --changed` 0; semua berkas di bawah batas 800 baris (terbesar
+`WorkspaceMap.tsx` 787).
+**Jendela nyata** (profil sementara `ZCODE_DATA_BASE_DIR` + salinan `tasks-index.sqlite` +
+provider dummy lewat onboarding "Use API key", Electron dev dipanggil manual dengan
+`--remote-debugging-port=9333` karena port 9229 dipakai wrangler SipilOne — catatan resep di
+bawah): **18/18 cek lulus** — peta tergambar, buat grup dari menu kartu akar + rename inline,
+"Atur folder…" tersimpan, pindah proyek ke grup (dialog), "Tambah subgrup" di proyek
+(ter-scope), pindah chat (seksi Grup di dialog), "Masuk grup" (breadcrumb + kartu akar hilang),
+state bertahan `location.reload()`, "Bubarkan" (konfirmasi; proyek kembali ke akar), klik 2×
+grup lipat/buka dua arah, nol galat konsol.
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Grup tidak muncul di palet Ctrl+K (`map-search.ts` belum memuat grup) dan pindah antar grup
+  lewat menu/dialog saja — seret (drag) ke dalam kartu grup belum ditawarkan. Keduanya kandidat
+  task kecil lanjutan bila user mau.
+- Resep uji jendela di mesin ini (perbedaan dari catatan 2026-11-13): port CDP 9229 kini sering
+  dipakai `wrangler dev` (proyek SipilOne), sehingga DevTools Electron gagal bind diam-diam.
+  Jalan keluar tanpa menyentuh proses user: jalankan `vite dev` dari `packages/desktop`
+  (`../../node_modules/.bin/vite dev`), bunuh hanya `electron.exe` milik Fungu, lalu panggil
+  `ZCODE_DISABLE_FIXED_REMOTE_DEBUGGING_PORT=1 ELECTRON_RENDERER_URL=http://localhost:5174
+  node_modules/electron/dist/electron.exe . --remote-debugging-port=9333` dari
+  `packages/desktop` (env `ZCODE_DATA_BASE_DIR` untuk profil sementara; salin
+  `tasks-index.sqlite` + `provider_config.json` + `credentials.json` + `credential-source` +
+  `onboarding-record.json` dari `~/.zcode/v2/` ke profil itu, dan lewati onboarding dengan
+  kunci dummy via "Use API key" — profil sementara, bukan kunci asli). Skrip uji ada di
+  `%TEMP%\fungu-t174\{cdp.mjs,smoke.mjs}` (sekali pakai, tidak di-commit).
+- Profil uji memakai salinan DB — perubahan (arsip otomatis K-78 ikut jalan saat peta dibuka)
+  tidak menyentuh data asli user.
+
+---
 
 **Task:** T-196 (done) — keputusan user 2026-11-14: arsipkan otomatis chat beres yang lebih dari **1 hari**.
 **Yang dikerjakan:**

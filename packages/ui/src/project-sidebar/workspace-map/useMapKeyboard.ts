@@ -21,6 +21,7 @@ export function useMapKeyboard({
   archive,
   startRename,
   openEdit,
+  deleteGroup,
 }: {
   menuOpen: boolean;
   panelOpen: boolean;
@@ -35,6 +36,8 @@ export function useMapKeyboard({
   archive(keys: string[]): void;
   startRename(key: string): void;
   openEdit(key: string): void;
+  /** Confirmed dissolve of a group card (T-174). */
+  deleteGroup?(key: string): void;
 }) {
   // Ctrl/⌘+K toggles the map palette (legacy T-052). It listens in the capture phase
   // because the palette's own dialog handles the key on the way up: once the palette is
@@ -75,12 +78,17 @@ export function useMapKeyboard({
       const node = displayNodeByKey.get(selectedKey);
       if (event.key === "F2") {
         event.preventDefault();
-        if (node?.task) startRename(selectedKey);
+        if (node?.task || node?.kind === "group") startRename(selectedKey);
         else if (node?.project && !node.project.unassigned) openEdit(selectedKey);
         return;
       }
       if (event.key === "Delete") {
         event.preventDefault();
+        // A group dissolves through its own confirmed path (T-174); chats archive.
+        if (node?.kind === "group") {
+          deleteGroup?.(selectedKey);
+          return;
+        }
         archive([selectedKey]);
       }
     };
@@ -100,5 +108,6 @@ export function useMapKeyboard({
     archive,
     startRename,
     openEdit,
+    deleteGroup,
   ]);
 }

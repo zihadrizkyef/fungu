@@ -4,11 +4,17 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { MIN_CARD_HEIGHT, cardContentHeight, cardMinHeight } from "./card-size.js";
+import {
+  MIN_CARD_HEIGHT,
+  cardContentHeight,
+  cardMinHeight,
+  type CardContent,
+} from "./card-size.js";
 import { computeOffset, passesThreshold, roundOffset } from "./drag.js";
 import type { Camera } from "./gesture.js";
 import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./layout-store.js";
-import { type MapNode, type MapTask } from "./model.js";
+import type { MapNode, MapTask } from "./model.js";
+import { groupCardContent } from "./map-forest.js";
 import {
   isResizeSide,
   resizeBox,
@@ -33,6 +39,18 @@ import type { MapMenuTarget } from "./useMapNodeActions.js";
 const CORNER_RESET_MS = 400;
 /** How long a click after a drag/resize is ignored (ms). */
 const CLICK_SUPPRESS_MS = 350;
+
+/**
+ * The size maths read a `CardContent`; a layout node carrying a group view gets
+ * its subtree facts reshaped first (T-174). Every other kind fits structurally.
+ */
+function contentOfNode(node: MapNode): CardContent {
+  if (node.kind === "group" && node.group) {
+    return groupCardContent(node.group, node.folded ?? false);
+  }
+  const { group: _group, childCount: _count, ...rest } = node;
+  return rest;
+}
 
 interface PanSession {
   pointerId: number;
@@ -194,7 +212,8 @@ export function useMapPointer({
         (event.clientX - resize.startX) / zoom,
         (event.clientY - resize.startY) / zoom,
         resize.configuredHeight,
-        (width) => (resize.node ? cardContentHeight(resize.node, width) : MIN_CARD_HEIGHT),
+        (width) =>
+          resize.node ? cardContentHeight(contentOfNode(resize.node), width) : MIN_CARD_HEIGHT,
         cardMinHeight(resize.node?.kind ?? "project"),
       );
       resize.last = result;
@@ -320,7 +339,7 @@ export function useMapPointer({
     const kind = node?.dataset.kind;
     event.preventDefault();
     if (!node || !key) return;
-    if (kind !== "project" && kind !== "task") return;
+    if (kind !== "project" && kind !== "task" && kind !== "group") return;
     setSelectedKeys(() => new Set([key]));
     openMenu({ key, kind, x: event.clientX, y: event.clientY });
   };

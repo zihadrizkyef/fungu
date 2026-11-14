@@ -463,6 +463,16 @@ menggambar node di luar layar.
 
 ### T-174 · Grup bertingkat + folder per grup
 
+> **Selesai 2026-11-14** (S-2026-11-14-claude-peta-grup; keputusan **K-79**). Grup = kontainer
+> sintetis milik Fungu di localStorage `fungu:project-map:groups` (`group-store.ts`); proyek
+> tidak pernah bersarang di proyek. Grup level peta berisi grup + proyek; grup ber-scope
+> proyek berisi chat proyek itu + subgrup. Chat di grup hanyalah klaim tampilan (`chatGroup`)
+> yang dihormati selama scope cocok. Folder grup diwarisi chat **baru** lewat `targetWorkspace`
+> upstream. Layout digeneralisasi jadi rekursif (`map-forest.ts`), kartu grup = `GroupNode`,
+> menu proyek kini punya "Tambah subgrup" aktif dan "Pindahkan ke grup…", menu akar punya
+> "Tambah grup". Pertanyaan model di bawah dicatat sebagai keputusan yang bisa dikoreksi user
+> — jawaban yang dipakai ada di [KEPUTUSAN.md](KEPUTUSAN.md#k-79--grup-bertingkat-peta--grup-sintetis-milik-fungu-t-174).
+
 **Keputusan yang harus diambil lebih dulu (tulis sebagai K-xx):**
 - Apakah grup bertingkat memakai `TaskGroup` upstream (datar) + `VirtualProject` sebagai folder,
   atau layout Fungu sendiri (proyek bisa berada di dalam grup sintetis yang disimpan di

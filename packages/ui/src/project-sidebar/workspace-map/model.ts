@@ -3,11 +3,8 @@ import { projectKey } from "@/project-sidebar/view.js";
 import {
   MAP_CARD_WIDTH,
   MIN_CARD_HEIGHT,
-  MIN_CARD_WIDTH,
   MORE_CARD_HEIGHT,
-  type CardContent,
   FOLDED_PROJECT_MIN_HEIGHT,
-  cardContentHeight,
 } from "./card-size.js";
 import { getTaskListAttention, getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
@@ -109,10 +106,38 @@ export interface MapProject {
   tasks: MapTask[];
 }
 
-export type MapNodeKind = "root" | "project" | "task" | "more";
+/**
+ * One synthetic group on the canvas (T-174): what the group card shows, plus the
+ * subtree facts the badges and the folded preview need. Defined here (not in
+ * `map-forest.ts`) because `MapNode` carries it and the module graph must stay
+ * one-directional: map-forest -> model.
+ */
+export interface MapGroupView {
+  id: string;
+  key: string;
+  name: string;
+  /**
+   * Project scope of the group (its own or the nearest ancestor): a project key,
+   * the unassigned placeholder, or null for a map-level group. Only scoped groups
+   * offer "Tambah chat", because a chat needs a project to live in (or none).
+   */
+  scope: string | null;
+  /** Working directory of the group; shown as a chip and inherited by new chats. */
+  folder?: string;
+  /** Chats displayed directly under this card (after the filters and the claims). */
+  chats: MapTask[];
+  /** Every filtered chat of the subtree; drives the folded mini preview. */
+  subtreeChats: MapTask[];
+  /** Unfiltered subtree chat count (the folded caption). */
+  totalChats: number;
+  /** Unfiltered subtree done count (the `✓ N` chip). */
+  doneCount: number;
+}
+
+export type MapNodeKind = "root" | "project" | "task" | "more" | "group";
 
 export interface MapNode {
-  /** Stable key: `root`, the project key, or `task:<taskId>`. */
+  /** Stable key: `root`, the project key, `task:<taskId>`, `group:<id>` or `more:…`. */
   key: string;
   kind: MapNodeKind;
   x: number;
@@ -123,6 +148,10 @@ export interface MapNode {
   parent: string | null;
   project?: MapProject;
   task?: MapTask;
+  /** Synthetic group card (T-174); only set for `kind === "group"`. */
+  group?: MapGroupView;
+  /** Nested branches under this card (T-174); the fold toggle needs them. */
+  childCount?: number;
   /** Chats folded into this `+N` card; only set for `kind === "more"`. */
   more?: number;
   /** Project drawn folded (mini preview inside); sets the card's content height. */
@@ -398,154 +427,6 @@ export function applyFilters(projects: readonly MapProject[], filters: MapFilter
 export interface MapCardSize {
   w?: number;
   h?: number;
-}
-
-/**
- * Lay the map out as a rightward tree: root -> projects -> chats.
- *
- * Same rule as the legacy canvas (`susunTataLetak`, T-192): chats stack in the right
- * column and every parent card is centred on the span of its children. A project
- * taller than its chats pushes them apart instead, and the root is centred on its
- * projects. Cards are as tall as their content needs (`cardContentHeight`), so
- * wrapped chat names make the column grow.
- *
- * `sizes` carries the explicit card sizes from the Fungu layout store (T-173): a
- * width replaces the default, a height can only grow a card past its content. A
- * project that was made wider pushes its own chat column right.
- */
-export function layoutMap(
-  projects: readonly MapProject[],
-  collapsed: ReadonlySet<string>,
-  sizes?: ReadonlyMap<string, MapCardSize>,
-  options: {
-    root?: boolean;
-    tokens?: ReadonlyMap<string, number>;
-    /** Chats with an unsent composer draft: the extra row makes their card taller. */
-    drafts?: ReadonlyMap<string, number>;
-  } = {},
-): MapLayout {
-  const nodes: MapNode[] = [];
-  const edges: MapEdge[] = [];
-  // "Enter project" (T-185) turns the project card into the left anchor of its own
-  // view: no root card, and the chats start right where the project sits.
-  const showRoot = options.root !== false;
-  const sizeOf = (key: string, card: CardContent): { w: number; h: number } => {
-    const stored = sizes?.get(key);
-    const w = Math.max(MIN_CARD_WIDTH, stored?.w ?? MAP_CARD_WIDTH);
-    return { w, h: Math.max(stored?.h ?? 0, cardContentHeight(card, w)) };
-  };
-  const rootSize = sizeOf(MAP_ROOT_KEY, { kind: "root" });
-  const projectX = showRoot ? MAP_PAD + rootSize.w + MAP_COLUMN_GAP : MAP_PAD;
-  let cursorY = MAP_PAD;
-  let maxX = MAP_PAD + (showRoot ? rootSize.w : 0);
-  const projectNodes: MapNode[] = [];
-
-  for (const project of projects) {
-    const folded = collapsed.has(project.key);
-    const foldedWithChats = folded && project.tasks.length > 0;
-    const projectSize = sizeOf(project.key, { kind: "project", project, folded: foldedWithChats });
-    maxX = Math.max(maxX, projectX + projectSize.w);
-
-    // Children first, relative to the top of this branch.
-    const taskX = projectX + projectSize.w + MAP_COLUMN_GAP;
-    const children: MapNode[] = [];
-    let childY = 0;
-    const addChild = (node: Omit<MapNode, "x" | "y">) => {
-      children.push({ ...node, x: taskX, y: childY });
-      childY += node.h + MAP_TASK_GAP;
-      maxX = Math.max(maxX, taskX + node.w);
-    };
-    if (!folded) {
-      const chats = project.tasks.slice(0, MAP_CHAT_LIMIT);
-      for (const task of chats) {
-        const key = taskKey(task.id);
-        const hasTokens = Boolean(options.tokens?.has(task.id)) || task.goalTokens !== undefined;
-        const hasDraft = Boolean(options.drafts?.has(task.id));
-        const hasDetail = Boolean(task.lastError?.trim() || task.goalTitle?.trim());
-        const size = sizeOf(key, { kind: "task", task, hasDraft, hasDetail });
-        // The card borrows the project for its folder chip; the canvas uses `kind`.
-        addChild({
-          key,
-          kind: "task",
-          ...size,
-          parent: project.key,
-          project,
-          task,
-          hasTokens,
-          counts: {},
-        });
-      }
-      const hidden = project.tasks.length - chats.length;
-      if (hidden > 0) {
-        const key = moreKey(project.key);
-        const size = sizeOf(key, { kind: "more" });
-        addChild({
-          key,
-          kind: "more",
-          ...size,
-          parent: project.key,
-          project,
-          more: hidden,
-          counts: {},
-        });
-      }
-    }
-
-    // Centre the shorter of (project card, children span) against the taller one.
-    const span = children.length ? childY - MAP_TASK_GAP : 0;
-    const branchHeight = Math.max(span, projectSize.h);
-    const childShift = Math.round((branchHeight - span) / 2);
-    const projectNode: MapNode = {
-      key: project.key,
-      kind: "project",
-      x: projectX,
-      y: cursorY + Math.round((branchHeight - projectSize.h) / 2),
-      w: projectSize.w,
-      h: projectSize.h,
-      parent: MAP_ROOT_KEY,
-      project,
-      folded: foldedWithChats,
-      counts: countStatuses(project.tasks),
-    };
-    projectNodes.push(projectNode);
-    nodes.push(projectNode);
-    for (const child of children) {
-      nodes.push({ ...child, y: cursorY + childShift + child.y });
-      edges.push({ from: project.key, to: child.key });
-    }
-    cursorY += branchHeight + MAP_PROJECT_GAP;
-  }
-
-  const height = projects.length
-    ? cursorY - MAP_PROJECT_GAP + MAP_PAD
-    : MAP_PAD * 2 + (showRoot ? rootSize.h : MIN_CARD_HEIGHT);
-
-  const firstProject = projectNodes[0];
-  const lastProject = projectNodes[projectNodes.length - 1];
-  if (firstProject && lastProject && showRoot) {
-    // The root sits in the middle of the projects' span, like every legacy parent.
-    const centre = (firstProject.y + firstProject.h / 2 + lastProject.y + lastProject.h / 2) / 2;
-    nodes.unshift({
-      key: MAP_ROOT_KEY,
-      kind: "root",
-      x: MAP_PAD,
-      y: Math.round(centre - rootSize.h / 2),
-      w: rootSize.w,
-      h: rootSize.h,
-      parent: null,
-      counts: countStatuses(projects.flatMap((project) => project.tasks)),
-    });
-    edges.unshift(...projects.map((project) => ({ from: MAP_ROOT_KEY, to: project.key })));
-  }
-
-  return {
-    nodes,
-    edges,
-    width: projects.length
-      ? maxX + MAP_PAD
-      : MAP_PAD * 2 + (showRoot ? rootSize.w : MAP_CARD_WIDTH),
-    height,
-  };
 }
 
 export function taskKey(taskId: string): string {

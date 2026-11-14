@@ -14,7 +14,6 @@ import {
   applyFilters,
   countStatuses,
   fitTransform,
-  layoutMap,
   mapProjectsFromTree,
   sortTasks,
   taskStatusOf,
@@ -22,6 +21,7 @@ import {
   type MapProject,
   type MapTask,
 } from "./model.js";
+import { layoutMap as layoutForest, type MapBranch } from "./map-forest.js";
 
 let seq = 0;
 
@@ -109,6 +109,26 @@ function mapProject(
     tasks,
     ...overrides,
   };
+}
+
+/**
+ * Adapter for the recursive `layoutMap` (T-174): the flat tests describe
+ * root → projects → chats with the legacy "collapsed set" argument, so the
+ * projects are wrapped into branches and the set is inverted into the open set.
+ */
+function layoutMap(
+  projects: MapProject[],
+  collapsed: ReadonlySet<string> = new Set(),
+  sizes?: Parameters<typeof layoutForest>[2],
+  options?: Parameters<typeof layoutForest>[3],
+) {
+  const expanded = new Set(projects.map((item) => item.key).filter((key) => !collapsed.has(key)));
+  const branches: MapBranch[] = projects.map((project) => ({
+    card: { kind: "project" as const, project },
+    children: [],
+    chats: project.tasks,
+  }));
+  return layoutForest(branches, expanded, sizes, options);
 }
 
 describe("taskStatusOf", () => {

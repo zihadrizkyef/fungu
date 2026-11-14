@@ -60,15 +60,28 @@ export function isPaletteToggle(event: {
 }
 
 /** What a double click landed on, after the canvas resolves the event target. */
-export type MapDoubleClickTarget = "background" | "project" | "task" | "taskTitle" | "other";
+export type MapDoubleClickTarget =
+  | "background"
+  | "project"
+  | "group"
+  | "task"
+  | "taskTitle"
+  | "other";
 
 /** What the double click should do. */
-export type MapDoubleClickIntent = "create-chat" | "rename-chat" | "create-project" | "none";
+export type MapDoubleClickIntent =
+  | "create-chat"
+  | "rename-chat"
+  | "create-project"
+  | "toggle-fold"
+  | "none";
 
 /**
  * Double-click rules of the legacy canvas (T-090/T-098/T-073).
  *
  * - a project card creates a new chat inside it (the fold lives on its chevron);
+ * - a group card folds or opens (T-174: chats are created from its menu, where the
+ *   folder rule lives — the legacy "klik 2× grup bikin chat" needs a folder first);
  * - the title of a chat starts the inline rename;
  * - empty canvas opens the "new project" dialog at the pointer;
  * - everything else (root, `+N`, a chat body, a control) does nothing, because a
@@ -84,6 +97,8 @@ export function doubleClickIntent(
   switch (target) {
     case "project":
       return canCreateChat ? "create-chat" : "none";
+    case "group":
+      return "toggle-fold";
     case "taskTitle":
       return "rename-chat";
     case "background":
