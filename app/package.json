@@ -1,5 +1,5 @@
 {
-  "name": "fungu",
+  "name": "fungulegacy",
   "version": "0.1.0",
   "private": true,
   "description": "Control tower pribadi untuk banyak agent coding sekaligus",
@@ -45,8 +45,8 @@
     "vitest": "^5.1.0"
   },
   "build": {
-    "appId": "com.zihad.fungu.desktop",
-    "productName": "Fungu",
+    "appId": "com.zihad.fungulegacy.desktop",
+    "productName": "Fungu Legacy",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -70,9 +70,9 @@
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "Fungu"
+      "shortcutName": "Fungu Legacy"
     },
-    "artifactName": "Fungu-Setup-${version}.${ext}",
+    "artifactName": "Fungu-Legacy-Setup-${version}.${ext}",
     "extraResources": [
       {
         "from": "build/icon.ico",

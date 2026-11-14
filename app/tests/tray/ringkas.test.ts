@@ -22,19 +22,19 @@ describe('ringkasDari', () => {
 
 describe('tooltipTray', () => {
   it('tanpa chat aktif hanya nama aplikasi', () => {
-    expect(tooltipTray(kosong)).toBe('Fungu')
+    expect(tooltipTray(kosong)).toBe('Fungu Legacy')
   })
 
   it('butuh kamu didahulukan di atas yang lain', () => {
-    expect(tooltipTray({ jalan: 3, butuh: 1, kendala: 2 })).toBe('Fungu · 1 butuh kamu')
+    expect(tooltipTray({ jalan: 3, butuh: 1, kendala: 2 })).toBe('Fungu Legacy · 1 butuh kamu')
   })
 
   it('kendala di atas jalan', () => {
-    expect(tooltipTray({ jalan: 3, butuh: 0, kendala: 2 })).toBe('Fungu · 2 ada kendala')
+    expect(tooltipTray({ jalan: 3, butuh: 0, kendala: 2 })).toBe('Fungu Legacy · 2 ada kendala')
   })
 
   it('jalan saja', () => {
-    expect(tooltipTray({ jalan: 2, butuh: 0, kendala: 0 })).toBe('Fungu · 2 chat jalan')
+    expect(tooltipTray({ jalan: 2, butuh: 0, kendala: 0 })).toBe('Fungu Legacy · 2 chat jalan')
   })
 })
 
@@ -66,6 +66,6 @@ describe('pesanKeluar', () => {
   })
 
   it('judulnya singkat sebagai judul dialog', () => {
-    expect(pesanKeluar({ jalan: 1, butuh: 0, kendala: 0 })?.judul).toBe('Keluar Fungu?')
+    expect(pesanKeluar({ jalan: 1, butuh: 0, kendala: 0 })?.judul).toBe('Keluar Fungu Legacy?')
   })
 })

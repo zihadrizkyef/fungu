@@ -1,5 +1,5 @@
 /** Nama dan identitas aplikasi, dipakai main dan renderer. */
-export const NAMA_APP = 'Fungu'
+export const NAMA_APP = 'Fungu Legacy'
 
 /** Ukuran awal jendela utama. */
 export const UKURAN_JENDELA = { lebar: 1280, tinggi: 800, minimumLebar: 900, minimumTinggi: 600 }

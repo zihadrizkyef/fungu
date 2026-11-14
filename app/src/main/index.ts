@@ -120,7 +120,7 @@ if (!app.requestSingleInstanceLock()) {
   catat('INFO', 'app', `Fungu ${app.getVersion()} mulai (${app.isPackaged ? 'terpasang' : 'dev'})`)
 
   void app.whenReady().then(() => {
-    app.setAppUserModelId('com.zihad.fungu.desktop')
+    app.setAppUserModelId('com.zihad.fungulegacy.desktop')
     // Database dibuka sebelum jendela: kalau migrasi gagal, lebih baik gagal di sini.
     bukaDb(join(app.getPath('userData'), 'fungu.db'))
     pastikanProviderBawaan()

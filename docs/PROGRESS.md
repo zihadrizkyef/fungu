@@ -13,6 +13,26 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-15 · S-2026-11-15-claude-fungu-legacy
+**Task:** T-197 (done)
+**Yang dikerjakan:**
+- Identitas aplikasi legacy dipisah supaya bisa terpasang berdampingan dengan aplikasi fork:
+  `app/package.json` (name `fungulegacy`, appId `com.zihad.fungulegacy.desktop`, productName
+  "Fungu Legacy", shortcutName & artifactName "Fungu Legacy"), `app/src/main/index.ts`
+  (`setAppUserModelId` baru), `app/src/shared/konstanta.ts` (`NAMA_APP` = "Fungu Legacy"),
+  `app/src/renderer/index.html` (judul jendela), `app/src/main/tray/ringkas.ts` (tooltip & judul
+  dialog keluar pakai `NAMA_APP`, test `app/tests/tray/ringkas.test.ts` ikut disesuaikan).
+- Build ulang + pasang NSIS ke laptop: `%LOCALAPPDATA%\Programsungulegacy\Fungu Legacy.exe`,
+  data terpisah di `%APPDATA%ungulegacy`. Data lama `%APPDATA%ungu` dan instalasi lama di
+  `%LOCALAPPDATA%\Programsungu` tidak disentuh. Terverifikasi: proses "Fungu Legacy", judul
+  jendela "Fungu Legacy", jalan bareng ZCode.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** instalasi lama "Fungu" (nama "fungu") masih ada di Start Menu
+dan datanya di `%APPDATA%ungu`; kalau mau dibersihkan, uninstall + hapus folder datanya secara
+terpisah. Lega (dev) kini memakai `%APPDATA%ungulegacy`, jadi dev data legacy lama tidak lagi
+terbaca dari dev — salin manual kalau perlu.
+
 ---
 
 ## 2026-11-14 · S-2026-11-14-claude-peta-grup

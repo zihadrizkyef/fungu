@@ -5,6 +5,7 @@
  * kalau masih ada chat yang bekerja Fungu bertanya sekali dulu. Tray dipakai sebagai jalan
  * pintas: buka jendela, lihat ringkasan status, dan keluar.
  */
+import { NAMA_APP } from '@shared/konstanta'
 import type { StatusChat } from '@shared/tipe'
 
 export interface RingkasChat {
@@ -29,10 +30,10 @@ export function ringkasDari(jumlah: Partial<Record<StatusChat, number>>): Ringka
  * Tooltip Windows dipotong di 127 karakter, jadi teks ini sengaja pendek.
  */
 export function tooltipTray(r: RingkasChat): string {
-  if (r.butuh > 0) return `Fungu · ${r.butuh} butuh kamu`
-  if (r.kendala > 0) return `Fungu · ${r.kendala} ada kendala`
-  if (r.jalan > 0) return `Fungu · ${r.jalan} chat jalan`
-  return 'Fungu'
+  if (r.butuh > 0) return `${NAMA_APP} · ${r.butuh} butuh kamu`
+  if (r.kendala > 0) return `${NAMA_APP} · ${r.kendala} ada kendala`
+  if (r.jalan > 0) return `${NAMA_APP} · ${r.jalan} chat jalan`
+  return NAMA_APP
 }
 
 /** Baris status di menu tray (bukan tombol). */
@@ -57,7 +58,7 @@ export function pesanKeluar(r: RingkasChat): PesanKeluar | null {
   if (r.jalan === 0) return null
   const chat = r.jalan === 1 ? '1 chat' : `${r.jalan} chat`
   return {
-    judul: 'Keluar Fungu?',
+    judul: `Keluar ${NAMA_APP}?`,
     isi: `${chat} masih bekerja. Kalau keluar sekarang, pekerjaannya terhenti.`
   }
 }
