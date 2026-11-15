@@ -13,6 +13,22 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-15-claude-titlebar (lanjutan 2)
+**Task:** T-201 (done)
+**Yang dikerjakan:**
+- `scripts/dev-desktop-isolated.ps1` (+ baris di `scripts/README.md`): `pnpm dev:desktop` dengan
+  `ZCODE_DATA_BASE_DIR`, `ZCODE_DESKTOP_HOME_DIR`, dan `ZCODE_DESKTOP_USER_DATA_DIR` ke
+  `%LOCALAPPDATA%\fungu-dev-isolated` (bisa diganti `-Root`).
+- `AGENTS.md` (Aturan proyek): jangan pernah menjalankan Fungu dengan akun/profil ZCode asli user
+  kecuali user meminta; cara isolasi, cek "Peta masih kosong", dan jebakan `HOME`/nama aplikasi.
+  `docs/FORK.md` (perintah harian) merujuk skrip ini.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** instance Fungu dev di terminal user saat ini sudah memakai profil
+terpisah ini. Profil itu belum login (Welcome → "Use API key" → "Skip for now" untuk ke peta).
+
+---
+
 ## 2026-11-16 · S-2026-11-15-claude-titlebar (lanjutan)
 **Task:** T-200 (done)
 **Yang dikerjakan:**

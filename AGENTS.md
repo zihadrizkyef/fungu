@@ -117,6 +117,11 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
   - API key disimpan di Windows Credential Manager. Database hanya menyimpan `ref_kunci`.
   - Jangan pernah menulis kunci asli ke file, log, atau chat.
   - Jangan pernah meminta user menempel credential di chat.
+- **Jangan pernah menjalankan Fungu (fork) dengan akun/profil ZCode asli user, kecuali user sendiri yang meminta** (T-201).
+  - User memakai profil itu untuk ngoding setiap hari; instance lain yang memakainya bisa membuat akunnya hilang.
+  - `pnpm dev:desktop` biasa **membaca profil asli** (`~/.zcode`: proyek, sesi, login). Untuk menjalankan atau menguji Fungu, pakai `.\scripts\dev-desktop-isolated.ps1` (data di `%LOCALAPPDATA%\fungu-dev-isolated`). Berlaku juga kalau user cuma bilang "jalankan" atau "buka lagi".
+  - Setelah jendela terbuka, profil baru harus menampilkan "Peta masih kosong". Kalau proyek asli user muncul, hentikan saat itu juga.
+  - Kalau meluncurkan Electron sendiri (misalnya untuk CDP), isolasi minimal `ZCODE_DATA_BASE_DIR`, `ZCODE_DESKTOP_HOME_DIR`, dan `ZCODE_DESKTOP_USER_DATA_DIR`. Jangan mengganti `HOME`/`USERPROFILE` atau `ZCODE_DESKTOP_APPLICATION_NAME`: startup macet sebelum jendela dibuat.
 - **Debug chat di Fungu lama (legacy — hanya berguna untuk `app/`):** kalau user melaporkan chat bermasalah di **aplikasi versi lama** dan menyebut id atau namanya, jalankan `node scripts/bedah-chat.js <id|nama>` (`--daftar` untuk melihat id). Skrip hanya membaca salinan DB, jadi aman saat aplikasi jalan. Untuk galat proses utama, stderr CLI, dan galat renderer, baca log dengan `node scripts/bedah-chat.js --log [N]` (berkas harian di `%APPDATA%\fungu\logs`, rahasia sudah disamarkan, T-097). Laporan soal tampilan (toast, tombol tidak bereaksi) dilacak lewat jejak UI: laporan chat otomatis menyertakannya, atau `node scripts/bedah-chat.js --ui [N]` (T-111). Aksi UI baru yang rawan ditolak sebaiknya memanggil `jejakUi()` dari `shared/jejak-ui.ts`, berisi angka/boolean saja. Isi chat bisa sensitif: rangkum temuannya, jangan menyalin isi mentah ke dokumen atau commit. Untuk fork, log ada di folder data (`ZCODE_DATA_BASE_DIR` saat dev) dan `packages/desktop/src/renderer` bisa dibuka DevTools-nya.
 - **Langganan Claude:** hanya boleh lewat binary `claude` resmi milik user sendiri. Jangan pernah:
   - mengambil token login;

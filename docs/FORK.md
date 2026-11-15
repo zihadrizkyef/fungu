@@ -230,6 +230,8 @@ PATH="$SHIM:$PATH" \
   pnpm dev:desktop
 ```
 
+**Dari PowerShell (dipakai agent, T-201):** `.\scripts\dev-desktop-isolated.ps1` mengisolasi `ZCODE_DATA_BASE_DIR`, `ZCODE_DESKTOP_HOME_DIR`, dan userData Electron sekaligus (data di `%LOCALAPPDATA%\fungu-dev-isolated`). **Jangan** menjalankan `pnpm dev:desktop` polos: itu membaca akun ZCode asli user (aturan di AGENTS.md).
+
 Jalan pertama `dev:desktop` makan ~8 menit (build CLI `apps/zcode-cli` lalu tsup host/main/preload/scheduler, terlihat dari `.host-build-ready`, `.main-build-ready`, `.preload-build-ready`, `.scheduler-build-ready` di `packages/desktop/out/`). Setelah itu `[vite] ready` + `创建主窗口` menandakan jendela terbuka.
 
 ## Jebakan yang sudah ditemui
