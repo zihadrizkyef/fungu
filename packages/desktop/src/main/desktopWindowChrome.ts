@@ -166,6 +166,11 @@ function clearWindowsDwmBorder(win: BrowserWindow): void {
   }
 }
 
+/** Fungu (T-200): close to the renderer's `--color-background` for each theme. */
+function resolveWindowsOpaqueBackgroundColor(): string {
+  return nativeTheme.shouldUseDarkColors ? "#161616" : "#f8f8f8";
+}
+
 function buildDesktopWindowVisualOptions() {
   if (process.platform === "darwin") {
     return {
@@ -178,15 +183,17 @@ function buildDesktopWindowVisualOptions() {
   }
 
   if (process.platform === "win32") {
-    // Fungu (T-198): plain transparent instead of acrylic — the acrylic material
-    // paints its own light edge highlight on Windows 11, which reads as an
-    // unwanted gray outline around the dark UI. The renderer paints a fully
-    // opaque root surface, so nothing shows through.
+    // Fungu (T-198, T-200): an opaque window, neither acrylic nor transparent.
+    // Acrylic paints its own light edge highlight on Windows 11 (an unwanted gray
+    // outline around the dark UI), and `transparent: true` breaks normal window
+    // behaviour — double-clicking the drag strip no longer maximizes and the
+    // edges stop resizing — and leaves an invisible window if the renderer fails
+    // to paint. The renderer paints a fully opaque surface anyway; this color
+    // only shows before the first paint and in resize gaps.
     return {
-      backgroundColor: "#00000000",
+      backgroundColor: resolveWindowsOpaqueBackgroundColor(),
       // Windows 窗口操作由 renderer 绘制，禁用原生标题栏，避免出现两套按钮。
       frame: false,
-      transparent: true,
     };
   }
 
@@ -692,6 +699,12 @@ export function createBrowserWindow(options: {
     win.once("ready-to-show", () => {
       if (!win.isDestroyed()) clearWindowsDwmBorder(win);
     });
+    // Fungu (T-200): keep the opaque fallback color in step with the OS theme (K-45).
+    const syncBackgroundToTheme = () => {
+      if (!win.isDestroyed()) win.setBackgroundColor(resolveWindowsOpaqueBackgroundColor());
+    };
+    nativeTheme.on("updated", syncBackgroundToTheme);
+    win.once("closed", () => nativeTheme.off("updated", syncBackgroundToTheme));
   }
   syncWindowControlsOverlayForZoomLevel(win, initialDesktopZoomLevel);
 

@@ -13,6 +13,29 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-15-claude-titlebar (lanjutan)
+**Task:** T-200 (done)
+**Yang dikerjakan:**
+- `desktopWindowChrome.ts`: jendela Windows kembali **solid** (tanpa `transparent`, tanpa acrylic),
+  `backgroundColor` ikut tema sistem (`#161616`/`#f8f8f8`, sinkron `nativeTheme` `updated`). Penghapus
+  border DWM T-198 tetap.
+- Uji mouse OS di profil terisolasi. Transparan: klik 2× strip atas tidak maximize, tepi kanan tidak bisa
+  di-resize (hanya sudut). Solid: klik 2× maximize/restore, tepi kanan & bawah, seret, Win+← snap, dan
+  menu logo (Pengaturan/Peta/Automations/Plugin) semua lolos.
+**Keputusan baru:** tambahan di K-80 ("tetap jendela biasa").
+**Belum selesai / lanjut dari:** instance dev user perlu dijalankan ulang supaya proses utama memakai
+setelan baru. Tepi jendela solid tampil sebagai garis abu tipis 1px (`#3A3A3A`) — **diterima user**
+(umum di aplikasi Windows lain).
+**Catatan untuk sesi berikutnya:**
+- **Jangan pernah** menjalankan Fungu uji dengan profil ZCode user (user memakainya untuk ngoding; akun
+  bisa hilang). Isolasi yang terbukti: `ZCODE_DATA_BASE_DIR` + `ZCODE_DESKTOP_HOME_DIR` +
+  `ZCODE_DESKTOP_USER_DATA_DIR` ke folder sementara, cek peta kosong ("Peta masih kosong") sebelum
+  berinteraksi. **Jangan** mengganti `HOME`/`USERPROFILE`: ARMS gagal init dan startup berhenti sebelum
+  jendela dibuat (`await armsInitPromise` di `main/index.ts`). Mengganti `ZCODE_DESKTOP_APPLICATION_NAME`
+  juga membuat startup macet.
+
+---
+
 ## 2026-11-16 · S-2026-11-15-claude-titlebar
 **Task:** T-198 (done, dikerjakan cepat oleh user lalu ditinjau), T-199 (done)
 **Yang dikerjakan:**
