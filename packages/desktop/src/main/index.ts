@@ -303,8 +303,14 @@ const localMediaPreviewPathRegistry = createLocalMediaPreviewPathRegistry();
 // e2e 由 Chromedriver 管理远程调试端口；如果这里继续固定到 9229，
 // 会和开发态已打开的 ZCode Dev 抢端口，导致 WebDriver session 创建前白屏超时。
 // 仅本地开发运行默认开启远程调试端口，并允许 e2e 通过环境变量交给 Chromedriver 接管。
+// Fungu (T-203): 9229 is Node's default inspector port — the user often runs other
+// dev servers (e.g. SipilOne's wrangler) that already hold it. Allow a per-launch
+// override so several Fungu instances can be debugged at distinct ports.
 if (!app.isPackaged && process.env.ZCODE_DISABLE_FIXED_REMOTE_DEBUGGING_PORT !== "1") {
-  app.commandLine.appendSwitch("remote-debugging-port", "9229");
+  app.commandLine.appendSwitch(
+    "remote-debugging-port",
+    process.env.ZCODE_DEV_CDP_PORT || "9229",
+  );
 }
 
 app.setName(runtimeApplicationName);

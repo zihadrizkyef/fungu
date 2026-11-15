@@ -122,6 +122,17 @@ Sebelum mengambil alih task seperti itu, **tanya user dulu**. Mungkin sesi itu m
   - `pnpm dev:desktop` biasa **membaca profil asli** (`~/.zcode`: proyek, sesi, login). Untuk menjalankan atau menguji Fungu, pakai `.\scripts\dev-desktop-isolated.ps1` (data di `%LOCALAPPDATA%\fungu-dev-isolated`). Berlaku juga kalau user cuma bilang "jalankan" atau "buka lagi".
   - Setelah jendela terbuka, profil baru harus menampilkan "Peta masih kosong". Kalau proyek asli user muncul, hentikan saat itu juga.
   - Kalau meluncurkan Electron sendiri (misalnya untuk CDP), isolasi minimal `ZCODE_DATA_BASE_DIR`, `ZCODE_DESKTOP_HOME_DIR`, dan `ZCODE_DESKTOP_USER_DATA_DIR`. Jangan mengganti `HOME`/`USERPROFILE` atau `ZCODE_DESKTOP_APPLICATION_NAME`: startup macet sebelum jendela dibuat.
+- **Lingkungan user menjalankan banyak aplikasi sekaligus** (T-203) — sesi agent hampir selalu berjalan sambil aplikasi ini hidup:
+  - **SipilOne** (dev server Cloudflare/wrangler; proses `workerd`/`node` sering memegang port 9229);
+  - **Fungu Legacy** (proses `Fungu Legacy`);
+  - **Fungu fork versi terinstal** (proses `ZCode`, akun ZCode asli user);
+  - **Fungu fork development** (instance `pnpm dev:desktop`, proses `electron`/`node` dari repo ini);
+  - ZCode Desktop tempat sesi agent sendiri berjalan (proses `electron` berjudul "ZCode").
+  - **Satu-satunya yang boleh dimatikan, ditutup, di-restart, atau diotak-atik agent adalah Fungu fork development.** Semua di atas: jangan di-kill, jangan di-restart, jangan disentuh port-nya — meskipun terlihat macet atau menghalangi. Termasuk jendela berjudul "ZCode": itu bisa jadi aplikasi tempat sesi berjalan, bukan Fungu.
+  - **Bentrok port saat menjalankan Fungu dev:**
+    - `Port 5174 is already in use` (vite renderer) → itu instance Fungu fork dev yang masih hidup; boleh dimatikan. Cek dulu pemilik port (`Get-NetTCPConnection -LocalPort 5174` → `Get-CimInstance Win32_Process`), pastikan command line-nya dari repo Fungu, baru `taskkill /PID <pid> /T /F`.
+    - Port CDP dev 9229 sering dipakai SipilOne — **tidak boleh dibunuh**. Jalankan dev lewat `.\scripts\dev-desktop-isolated.ps1` yang menyetel `ZCODE_DEV_CDP_PORT=9239` (ganti `-CdpPort` kalau 9239 dipakai instance Fungu lain).
+  - Kalau CDP tidak tersedia, verifikasi visual tetap bisa: screenshot jendela Fungu dev lewat PowerShell (`GetWindowRect` + `CopyFromScreen`) — jangan mematikan aplikasi lain demi screenshot.
 - **Debug chat di Fungu lama (legacy — hanya berguna untuk `app/`):** kalau user melaporkan chat bermasalah di **aplikasi versi lama** dan menyebut id atau namanya, jalankan `node scripts/bedah-chat.js <id|nama>` (`--daftar` untuk melihat id). Skrip hanya membaca salinan DB, jadi aman saat aplikasi jalan. Untuk galat proses utama, stderr CLI, dan galat renderer, baca log dengan `node scripts/bedah-chat.js --log [N]` (berkas harian di `%APPDATA%\fungu\logs`, rahasia sudah disamarkan, T-097). Laporan soal tampilan (toast, tombol tidak bereaksi) dilacak lewat jejak UI: laporan chat otomatis menyertakannya, atau `node scripts/bedah-chat.js --ui [N]` (T-111). Aksi UI baru yang rawan ditolak sebaiknya memanggil `jejakUi()` dari `shared/jejak-ui.ts`, berisi angka/boolean saja. Isi chat bisa sensitif: rangkum temuannya, jangan menyalin isi mentah ke dokumen atau commit. Untuk fork, log ada di folder data (`ZCODE_DATA_BASE_DIR` saat dev) dan `packages/desktop/src/renderer` bisa dibuka DevTools-nya.
 - **Langganan Claude:** hanya boleh lewat binary `claude` resmi milik user sendiri. Jangan pernah:
   - mengambil token login;

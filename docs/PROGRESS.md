@@ -13,6 +13,35 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-overlaybar
+**Task:** T-202 (done), T-203 (done)
+**Yang dikerjakan:**
+- T-202: lapisan `fungu-titlebar-glass` di `packages/ui/src/fungu-shell/FunguTitleBar.tsx` — kaca
+  buram (`blur(9px) saturate(1.15)`) + tint gradasi `--color-background` 30% → 8% (tidak pernah 0%,
+  permintaan user) + garis 1px `--color-border` 70% di kaki strip sebagai batas title bar (permintaan
+  user). Di-portal ke `<body>`, `fixed z-30 h-11`, `pointer-events-none`, **tanpa** `app-region` —
+  hit-testing drag T-199 tidak berubah. z-30: di atas kanvas peta & Pengaturan (z-10), di bawah pil
+  toolbar & header (z-40). 9 opsi mockup ditolak user dulu (A–D lalu E–I di `design/acuan/Fungu
+  Overlay Bar.html`) sebelum Opsi E dipilih.
+- T-203 (permintaan user setelah agent berulang kali macet soal port): port CDP dev kini bisa
+  dioverride (`ZCODE_DEV_CDP_PORT`, bawaan upstream 9229 tetap) di `packages/desktop/src/main/index.ts`;
+  `scripts/dev-desktop-isolated.ps1` menyetel 9239 (+ param `-CdpPort`); aturan lingkungan (daftar
+  aplikasi yang biasa jalan, kebijakan **hanya Fungu fork development yang boleh dimatikan**, prosedur
+  bentrok 5174/9229, cara screenshot verifikasi tanpa CDP) di AGENTS.md.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:**
+- Verifikasi visual T-202 memakai CDP 9239 di instance `dev-desktop-isolated` (skrip baru): kartu
+  "LainLain" digeser ke bawah strip lewat `Input.dispatchMouseEvent` → kartu buram di balik kaca,
+  pil toolbar tajam, garis batas terlihat. Skrip bantu di `%TEMP%` (`fungu-cdp-shot.mjs`,
+  `fungu-cdp-drag.mjs`) tidak ikut di-commit; pola: `/json/list` → WebSocket `Page.captureScreenshot`.
+- Instance dev terisolasi itu masih jalan dan port vite 5174 dipakainya — kalau perlu menjalankan
+  dev sendiri, matikan dulu (boleh; lihat AGENTS.md T-203). Emulasi tema terang lewat CDP tidak
+  mengubah tema aplikasi (tema ikut `nativeTheme` OS, bukan media query).
+- Kartu "LainLain" di profil `fungu-dev-isolated` sengaja ditinggal di bawah strip (sisa uji).
+
+---
+
 ## 2026-11-16 · S-2026-11-15-claude-titlebar (lanjutan 2)
 **Task:** T-201 (done)
 **Yang dikerjakan:**

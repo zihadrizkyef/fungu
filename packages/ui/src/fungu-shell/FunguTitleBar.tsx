@@ -28,6 +28,14 @@ import type { FunguTitleBarProps } from "./contract.js";
  *
  * It owns the top strip on every page, settings included (T-199) — see the
  * two-layer note above the return statement for how drag / no-drag is arranged.
+ *
+ * A third, purely visual layer (T-202) tells the user the strip is not canvas:
+ * a frosted-glass veil — always tinted (the gradient never reaches 0%) with a
+ * hairline at its bottom edge as the title bar boundary. It is portaled to
+ * <body> at z-30: above the map canvas (which floats no stacking context) but
+ * below the map's floating toolbar pills and this header (both z-40), so the
+ * pills stay sharp and clickable. It carries no app-region, so Electron's
+ * hit-testing keeps using the drag strip underneath.
  */
 
 export function FunguTitleBar({
@@ -110,6 +118,24 @@ export function FunguTitleBar({
         data-testid="fungu-titlebar-drag"
         className="pointer-events-none absolute inset-x-0 top-0 h-11 [app-region:drag]"
       />
+      {/* T-202: the glass veil. Same height as the drag strip; the 1px border marks
+          the title bar boundary. The tint uses the theme-aware background token
+          (--fungu-* lives only on .fungu-map-frame, outside this portal's scope). */}
+      {createPortal(
+        <div
+          aria-hidden="true"
+          data-testid="fungu-titlebar-glass"
+          className="pointer-events-none fixed inset-x-0 top-0 z-30 h-11 border-b"
+          style={{
+            background:
+              "linear-gradient(to bottom, color-mix(in srgb, var(--color-background) 30%, transparent), color-mix(in srgb, var(--color-background) 8%, transparent))",
+            borderBottomColor: "color-mix(in srgb, var(--color-border) 70%, transparent)",
+            backdropFilter: "blur(9px) saturate(1.15)",
+            WebkitBackdropFilter: "blur(9px) saturate(1.15)",
+          }}
+        />,
+        document.body,
+      )}
       {createPortal(
     <header
       data-testid="fungu-titlebar"
