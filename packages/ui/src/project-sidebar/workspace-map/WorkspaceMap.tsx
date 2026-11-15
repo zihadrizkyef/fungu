@@ -578,9 +578,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         onGoRoot={goRoot}
         onGoTrail={enterProject}
         onOpenSearch={() => setPaletteOpen(true)}
-        onOpenSettings={openSettings}
         onResetPositions={resetPositions}
-        onCreateProject={() => openCreate()}
         onChange={setFilters}
       />
 

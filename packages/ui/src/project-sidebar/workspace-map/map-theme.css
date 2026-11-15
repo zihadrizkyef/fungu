@@ -15,6 +15,9 @@
 /* The dialog lives in a Radix portal, outside the map, so the palette is attached to
    the surface class instead of `.fungu-map`; only the variables are shared. */
 .fungu-map,
+/* The shell wrapper around the map (T-198): shares the palette so the 1px frame
+   between the window edge and the canvas paints the same dark color. */
+.fungu-map-frame,
 .fungu-dialog-surface {
   --fungu-bg: #faf7f2;
   --fungu-dot: #e3dbcd;
@@ -42,11 +45,13 @@
 }
 
 .fungu-map {
+  position: relative;
   color: var(--fungu-ink);
   background: var(--fungu-bg);
 }
 
 .dark .fungu-map,
+.dark .fungu-map-frame,
 .dark .fungu-dialog-surface {
   --fungu-bg: #1e1e1e;
   --fungu-dot: #303030;
@@ -713,14 +718,28 @@
   font-weight: 600;
   white-space: nowrap;
   transition:
-    background-color 0.2s,
-    border-color 0.2s,
-    color 0.2s;
+    background-color 0.18s var(--fungu-ease),
+    border-color 0.18s var(--fungu-ease),
+    color 0.18s var(--fungu-ease),
+    box-shadow 0.18s var(--fungu-ease),
+    transform 0.18s var(--fungu-ease);
 }
 
 .fungu-chip:hover {
   background: var(--fungu-hover);
   color: var(--fungu-ink);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+  transform: translateY(-1px);
+}
+
+.fungu-chip:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.fungu-chip:focus-visible {
+  outline: 2px solid var(--fungu-ask);
+  outline-offset: 2px;
 }
 
 /* A filter that cannot be used right now (legacy `kan-butuh` disabled): still
@@ -733,6 +752,8 @@
 .fungu-chip:disabled:hover {
   background: var(--fungu-panel2);
   color: var(--fungu-soft);
+  box-shadow: none;
+  transform: none;
 }
 
 .fungu-chip[aria-pressed="true"] {
@@ -740,20 +761,6 @@
   background: var(--fungu-sel);
   color: var(--fungu-ink);
   font-weight: 700;
-}
-
-/* Primary chip (T-181, `Proyek baru`): the same pill as the filters, tinted with the
-   accent so the one action on the bar does not read as another filter. */
-.fungu-chip-action {
-  border-color: color-mix(in srgb, var(--fungu-accent) 45%, transparent);
-  background: var(--fungu-sel);
-  color: var(--fungu-ink);
-  font-weight: 700;
-}
-
-.fungu-chip-action:hover {
-  background: color-mix(in srgb, var(--fungu-accent) 20%, var(--fungu-panel2));
-  color: var(--fungu-ink);
 }
 
 .fungu-chip-count {
@@ -1526,23 +1533,145 @@
 
 /* ── T-185: bar satu baris, breadcrumb, cari, kuota, saringan aktif ────────── */
 
+/* Floating toolbar (T-198): no bar of its own — the controls hover over the
+   canvas as translucent pills, on the SAME row as the titlebar. The map runs
+   full-bleed under the transparent titlebar; the wrap is fixed to the window
+   top — `fixed` also escapes ancestor overflow clipping. Left/right stay
+   clear of the titlebar controls (logo + arrows, window controls). The wrap only
+   positions; the pills carry the floating skin below. */
 .fungu-toolbar-wrap {
+  position: fixed;
+  top: 7px;
+  right: 170px;
+  left: 190px;
+  z-index: 40;
   display: flex;
-  flex: none;
   flex-direction: column;
-  border-bottom: 1px solid var(--fungu-line);
-  background: var(--fungu-panel);
+  gap: 6px;
+  border-bottom: 0;
+  background: none;
+  pointer-events: none;
 }
 
 .fungu-toolbar-wrap .fungu-toolbar {
+  height: auto;
+  padding: 0;
   border-bottom: 0;
+  background: none;
+}
+
+/* The pills float inside the title bar's drag strip (T-199). Electron only carves
+   click-through holes for elements that declare no-drag themselves; without it a
+   real mouse click on a pill starts a window drag instead. Only the pills opt out
+   (not the stretchy search zone around the search pill), so the gaps between them
+   still drag the window. */
+.fungu-toolbar-wrap .fungu-toolbar > * {
+  pointer-events: auto;
+}
+
+.fungu-toolbar-wrap .fungu-crumb,
+.fungu-toolbar-wrap .fungu-search,
+.fungu-toolbar-wrap .fungu-toolbar-right {
+  app-region: no-drag;
+}
+
+.fungu-toolbar-wrap .fungu-filter-tags {
+  pointer-events: auto;
+  app-region: no-drag;
+}
+
+/* Floating skin: translucent + a whisper of blur so the map shows through. */
+.fungu-toolbar-wrap .fungu-chip,
+.fungu-toolbar-wrap .fungu-crumb-root,
+.fungu-toolbar-wrap .fungu-search {
+  border-color: var(--fungu-line);
+  background: color-mix(in srgb, var(--fungu-panel) 55%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--fungu-ink) 8%, transparent);
+}
+
+.fungu-toolbar-wrap .fungu-chip:hover {
+  background: color-mix(in srgb, var(--fungu-panel) 75%, transparent);
+}
+
+.fungu-toolbar-wrap .fungu-chip[aria-pressed="true"],
+.fungu-toolbar-wrap .fungu-chip:disabled:hover {
+  background: var(--fungu-sel);
+  backdrop-filter: blur(8px);
+}
+
+.fungu-toolbar-wrap .fungu-search:hover {
+  background: color-mix(in srgb, var(--fungu-panel) 75%, transparent);
+}
+
+.fungu-toolbar-wrap .fungu-crumb-root:hover {
+  background: color-mix(in srgb, var(--fungu-panel) 75%, transparent);
 }
 
 .fungu-crumb {
   display: flex;
   min-width: 0;
+  flex: none;
   align-items: center;
   gap: 2px;
+}
+
+/* Root pill: "Semua" with the mushroom mark (legacy bar look, "lembut" polish —
+   hover lifts 1px with a shallow shadow, press settles back). */
+.fungu-crumb-root {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px 5px 9px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background: var(--fungu-panel2);
+  color: var(--fungu-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s var(--fungu-ease),
+    box-shadow 0.18s var(--fungu-ease),
+    transform 0.18s var(--fungu-ease);
+}
+
+.fungu-crumb-root:hover {
+  background: var(--fungu-hover);
+  box-shadow:
+    0 1px 0 var(--fungu-line),
+    0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+  transform: translateY(-1px);
+}
+
+.fungu-crumb-root:active {
+  transform: translateY(0) scale(0.985);
+  box-shadow: none;
+}
+
+.fungu-crumb-root:focus-visible {
+  outline: 2px solid var(--fungu-ask);
+  outline-offset: 2px;
+}
+
+.fungu-crumb-mark {
+  width: 15px;
+  height: 13px;
+}
+
+.fungu-search-zone {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.fungu-toolbar-right {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 
 .fungu-crumb-item {
@@ -1576,11 +1705,12 @@ button.fungu-crumb-item:hover {
 
 .fungu-search {
   display: inline-flex;
-  height: 27px;
+  height: 30px;
+  min-width: 0;
   flex: none;
   align-items: center;
-  gap: 6px;
-  padding: 0 9px;
+  gap: 8px;
+  padding: 0 12px;
   border: 1px solid var(--fungu-line);
   border-radius: 99px;
   background: var(--fungu-panel2);
@@ -1588,19 +1718,35 @@ button.fungu-crumb-item:hover {
   font-size: 12.5px;
   font-weight: 600;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color 0.18s var(--fungu-ease),
+    border-color 0.18s var(--fungu-ease),
+    box-shadow 0.18s var(--fungu-ease);
+}
+
+/* Wide window: the search reads as a full field, like the legacy bar. */
+@media (min-width: 760px) {
+  .fungu-search {
+    min-width: 280px;
+    justify-content: flex-start;
+  }
 }
 
 .fungu-search:hover {
   background: var(--fungu-hover);
-  color: var(--fungu-ink);
+  border-color: var(--fungu-faint);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+}
+
+.fungu-search:focus-visible {
+  outline: 2px solid var(--fungu-ask);
+  outline-offset: 2px;
 }
 
 .fungu-search-kbd {
-  padding: 0 4px;
+  padding: 2px 6px;
   border: 1px solid var(--fungu-line);
-  border-radius: 5px;
+  border-radius: 6px;
+  background: var(--fungu-panel);
   color: var(--fungu-faint);
   font: inherit;
   font-size: 10.5px;
@@ -1612,10 +1758,6 @@ button.fungu-crumb-item:hover {
   .fungu-search-kbd {
     display: none;
   }
-}
-
-.fungu-chip-icon {
-  padding: 0 8px;
 }
 
 .fungu-chip-quota {

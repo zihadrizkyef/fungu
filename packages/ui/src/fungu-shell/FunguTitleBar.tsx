@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   Blocks,
   CalendarClock,
+  Check,
+  ChevronDown,
   Map as MapIcon,
-  Plus,
   Settings,
 } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
@@ -18,10 +20,14 @@ import type { FunguTitleBarProps } from "./contract.js";
 /**
  * Fungu (T-179, K-72): the window title bar.
  *
- * The left panel is gone, so everything that used to live in it — logo, new chat,
- * the main navigation, settings and the account — moved up here. The bar spans the
- * whole window and is the only drag surface; every control opts out with
- * `[app-region:no-drag]`.
+ * Transparent and floating (T-198): the bar has no background of its own, it
+ * hovers over whatever view is below. The navigation (map, automations, plugins,
+ * settings) lives in a dropdown behind the Fungu logo, so the bar only shows the
+ * logo, history arrows, update status and the window controls. New chat and the
+ * avatar left the bar in T-198; the props stay in the contract for now.
+ *
+ * It owns the top strip on every page, settings included (T-199) — see the
+ * two-layer note above the return statement for how drag / no-drag is arranged.
  */
 
 export function FunguTitleBar({
@@ -31,20 +37,17 @@ export function FunguTitleBar({
   isLinuxDesktop,
   isMacFullscreen,
   macWindowControlsLeftPaddingPx,
-  user,
   platform,
   updateReadyVersion,
   updateState,
   workspaceMainView,
+  settingsOpen = false,
   canTaskNavBack,
   canTaskNavForward,
   goBackShortcutLabel,
   goForwardShortcutLabel,
-  newTaskShortcutLabel,
-  newTaskDisabledReason,
   onGoBack,
   onGoForward,
-  onCreateTask,
   onOpenMap,
   onOpenAutomations,
   onOpenPluginStore,
@@ -57,23 +60,139 @@ export function FunguTitleBar({
     isMacDesktop && !isMacFullscreen && Number.isFinite(macWindowControlsLeftPaddingPx)
       ? Math.round(macWindowControlsLeftPaddingPx ?? 96)
       : undefined;
-  const displayName = user?.displayName?.trim() || user?.username?.trim() || "";
-  const initial = (displayName || "F").slice(0, 1).toUpperCase();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuListRef = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState({ left: 0, top: 0 });
 
+  // Close the menu on outside click or Escape, like any other popover.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      // The list is portaled out of menuRef, so it must be checked separately;
+      // otherwise pointerdown on an item closes the menu before its click fires.
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target) || menuListRef.current?.contains(target)) return;
+      setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  // The menu is portaled to <body> (see below): pages like automations put their
+  // own `[app-region:drag]` strip right under the title bar, and a dropdown that
+  // merely overflows the header keeps losing clicks to it. A body-level fixed
+  // layer with explicit no-drag sidesteps the whole app-region overlap.
+  useLayoutEffect(() => {
+    if (!menuOpen || !menuRef.current) return;
+    const rect = menuRef.current.getBoundingClientRect();
+    setMenuPos({ left: rect.left, top: rect.bottom + 6 });
+  }, [menuOpen]);
+
+  // Two layers (T-199). Electron merges app-region rects in document order and the
+  // last one wins, regardless of z-index:
+  // 1. The drag strip renders in place, as the first child of the shell — before
+  //    the map, so the map's floating toolbar (declared no-drag) can punch through.
+  // 2. The controls are portaled to <body> as a fixed, click-through layer that only
+  //    declares no-drag. Being last, they win over every drag strip below them —
+  //    including the settings page, which covers (and inerts) the workspace.
   return (
+    <>
+      <div
+        aria-hidden="true"
+        data-testid="fungu-titlebar-drag"
+        className="pointer-events-none absolute inset-x-0 top-0 h-11 [app-region:drag]"
+      />
+      {createPortal(
     <header
       data-testid="fungu-titlebar"
-      className="absolute inset-x-0 top-0 z-30 flex h-11 w-full shrink-0 items-center gap-1 border-b border-border bg-background px-2 [app-region:drag] select-none"
+      className="pointer-events-none fixed inset-x-0 top-0 z-40 flex h-11 w-full shrink-0 items-center gap-1 bg-transparent px-2 select-none"
       style={{ paddingLeft: macPaddingLeft ?? undefined }}
     >
-      <span className="flex items-center gap-1.5 pl-1">
-        <img src={appLogoUrl} alt="" className="size-[18px] shrink-0 rounded" />
-        <b className="hidden text-ui-base font-semibold text-foreground min-[720px]:inline">
-          Fungu
-        </b>
-      </span>
+      <div
+        ref={menuRef}
+        className="pointer-events-auto relative flex items-center [app-region:no-drag]"
+      >
+        <button
+          type="button"
+          data-testid="fungu-titlebar-menu"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-1.5 text-ui-xs font-semibold text-foreground transition-colors hover:bg-hover"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <img src={appLogoUrl} alt="" className="size-[18px] shrink-0 rounded" />
+          <b className="hidden text-ui-base font-semibold text-foreground min-[720px]:inline">
+            Fungu
+          </b>
+          <ChevronDown
+            className={cn("size-3.5 text-foreground-subtle transition-transform", menuOpen && "rotate-180")}
+          />
+        </button>
+        {menuOpen
+          ? createPortal(
+          <div
+            ref={menuListRef}
+            data-testid="fungu-titlebar-menu-list"
+            role="menu"
+            className="fixed z-50 w-56 rounded-xl border border-border bg-background p-1.5 shadow-lg [app-region:no-drag]"
+            style={{ left: menuPos.left, top: menuPos.top }}
+          >
+            <MenuNavItem
+              active={!settingsOpen && workspaceMainView === "map"}
+              icon={<MapIcon className="size-3.5" />}
+              label={t("map.nav.map")}
+              testId="fungu-titlebar-map"
+              onClick={() => {
+                onOpenMap();
+                setMenuOpen(false);
+              }}
+            />
+            <MenuNavItem
+              active={!settingsOpen && workspaceMainView === "automations"}
+              icon={<CalendarClock className="size-3.5" />}
+              label={t("map.nav.automations")}
+              testId="fungu-titlebar-automations"
+              onClick={() => {
+                onOpenAutomations();
+                setMenuOpen(false);
+              }}
+            />
+            <MenuNavItem
+              active={!settingsOpen && workspaceMainView === "plugin-store"}
+              icon={<Blocks className="size-3.5" />}
+              label={t("map.nav.plugins")}
+              testId="fungu-titlebar-plugins"
+              onClick={() => {
+                onOpenPluginStore();
+                setMenuOpen(false);
+              }}
+            />
+            <div className="my-1.5 border-t border-border" />
+            <MenuNavItem
+              active={settingsOpen}
+              icon={<Settings className="size-3.5" />}
+              label={t("map.nav.settings")}
+              testId="fungu-titlebar-settings"
+              onClick={() => {
+                onOpenSettings();
+                setMenuOpen(false);
+              }}
+            />
+          </div>,
+            document.body,
+          )
+          : null}
+      </div>
 
-      <span className="ml-1 flex items-center gap-0.5 [app-region:no-drag]">
+      <span className="pointer-events-auto ml-1 flex items-center gap-0.5 [app-region:no-drag]">
         <DesktopTopOverlayActionButton
           title={t("taskNav.back")}
           shortcut={goBackShortcutLabel}
@@ -96,98 +215,37 @@ export function FunguTitleBar({
         </DesktopTopOverlayActionButton>
       </span>
 
-      <nav
-        aria-label={t("map.nav.label")}
-        className="ml-1 flex items-center gap-1 [app-region:no-drag]"
-      >
-        <button
-          type="button"
-          data-testid="fungu-titlebar-new-chat"
-          title={
-            newTaskDisabledReason
-              ? newTaskDisabledReason
-              : newTaskShortcutLabel
-                ? `${t("map.nav.newChat")} (${newTaskShortcutLabel})`
-                : t("map.nav.newChat")
-          }
-          disabled={Boolean(newTaskDisabledReason)}
-          className="inline-flex h-[26px] items-center gap-1.5 rounded-md bg-primary px-2.5 text-ui-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
-          onClick={() => onCreateTask()}
-        >
-          <Plus className="size-3.5" />
-          <span className="hidden min-[860px]:inline">{t("map.nav.newChat")}</span>
-        </button>
-        <TitleNavItem
-          active={workspaceMainView === "map"}
-          icon={<MapIcon className="size-3.5" />}
-          label={t("map.nav.map")}
-          testId="fungu-titlebar-map"
-          onClick={onOpenMap}
-        />
-        <TitleNavItem
-          active={workspaceMainView === "automations"}
-          icon={<CalendarClock className="size-3.5" />}
-          label={t("map.nav.automations")}
-          testId="fungu-titlebar-automations"
-          onClick={onOpenAutomations}
-        />
-        <TitleNavItem
-          active={workspaceMainView === "plugin-store"}
-          icon={<Blocks className="size-3.5" />}
-          label={t("map.nav.plugins")}
-          testId="fungu-titlebar-plugins"
-          onClick={onOpenPluginStore}
-        />
-      </nav>
-
       <span className="min-w-0 flex-1" />
 
-      <UpdateStatusButton
-        platform={platform}
-        version={updateReadyVersion}
-        updateState={updateState}
-        isMacDesktop={isMacDesktop}
-        isWindowsDesktop={isWindowsDesktop}
-      />
-      <span className="[app-region:no-drag]">
-        <DesktopTopOverlayActionButton
-          title={t("map.nav.settings")}
-          ariaLabel={t("map.nav.settings")}
-          testId="fungu-titlebar-settings"
-          onClick={onOpenSettings}
-        >
-          <Settings className="size-4" />
-        </DesktopTopOverlayActionButton>
-      </span>
-      <span
-        data-testid="fungu-titlebar-avatar"
-        title={displayName || user?.username || undefined}
-        aria-hidden={displayName ? undefined : true}
-        className="mx-1.5 grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold"
-        style={{
-          backgroundColor: "color-mix(in srgb, var(--color-trajectory-tool-call) 13%, transparent)",
-          color: "var(--color-trajectory-tool-call)",
-        }}
-      >
-        {initial}
+      <span className="pointer-events-auto flex items-center [app-region:no-drag]">
+        <UpdateStatusButton
+          platform={platform}
+          version={updateReadyVersion}
+          updateState={updateState}
+          isMacDesktop={isMacDesktop}
+          isWindowsDesktop={isWindowsDesktop}
+        />
       </span>
       {showWindowControls ? (
-        <span className="[app-region:no-drag]">
+        <span className="pointer-events-auto [app-region:no-drag]">
           <DesktopWindowControls />
         </span>
       ) : null}
-    </header>
+    </header>,
+        document.body,
+      )}
+    </>
   );
 }
 
-function TitleNavItem({
+function MenuNavItem({
   active,
   icon,
   label,
   testId,
   onClick,
 }: {
-  active: boolean;
+  active?: boolean;
   icon: ReactNode;
   label: string;
   testId: string;
@@ -196,18 +254,15 @@ function TitleNavItem({
   return (
     <button
       type="button"
+      role="menuitem"
       data-testid={testId}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        "inline-flex h-[26px] items-center gap-1.5 rounded-md px-2.5 text-ui-xs transition-colors",
-        active
-          ? "bg-selected font-semibold text-foreground"
-          : "text-foreground-subtle hover:bg-hover hover:text-foreground",
-      )}
+      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-ui-xs text-foreground transition-colors hover:bg-hover"
       onClick={onClick}
     >
-      {icon}
-      <span className="hidden min-[860px]:inline">{label}</span>
+      <span className="text-foreground-subtle">{icon}</span>
+      {label}
+      {active ? <Check className="ml-auto size-3.5 text-foreground-subtle" /> : null}
     </button>
   );
 }

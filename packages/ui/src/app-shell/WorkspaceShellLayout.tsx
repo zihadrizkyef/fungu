@@ -818,6 +818,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // shell keeps the upstream sidebar, where the map is the full-screen home.
   const funguTitleBar = Boolean(isDesktop) && !isWebRemoteControlShell;
   const isSidebarPanelVisible = isSidebarVisible && !funguTitleBar;
+  // Fungu (T-198): one flat surface edge to edge — no 6px rail on the left where the
+  // collapsed sidebar used to be, otherwise the window background peeks through.
+  const sidebarRailWidthPx = funguTitleBar ? 0 : collapsedSidebarWidthPx;
   const {
     panelRef: terminalPanelRef,
     panelElementRef: terminalPanelElementRef,
@@ -970,11 +973,11 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       // 拖拽中的宽度只是瞬时布局值，直接写 CSS 变量；释放时再提交 React state。
       shellElement.style.setProperty(
         WORKSPACE_SIDEBAR_PANEL_WIDTH_CSS_VAR,
-        `${isSidebarPanelVisible ? nextWidthPx : collapsedSidebarWidthPx}px`,
+        `${isSidebarPanelVisible ? nextWidthPx : sidebarRailWidthPx}px`,
       );
       shellElement.style.setProperty(WORKSPACE_SIDEBAR_WIDTH_CSS_VAR, `${nextWidthPx}px`);
     },
-    [collapsedSidebarWidthPx, isSidebarPanelVisible],
+    [sidebarRailWidthPx, isSidebarPanelVisible],
   );
 
   useEffect(() => {
@@ -1386,14 +1389,14 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       ({
         ...webRemoteNavigationPanelStyle,
         "--workspace-sidebar-panel-width": `${
-          isSidebarPanelVisible ? workspaceSidebarPanelWidthPx : collapsedSidebarWidthPx
+          isSidebarPanelVisible ? workspaceSidebarPanelWidthPx : sidebarRailWidthPx
         }px`,
         "--workspace-sidebar-width": `${workspaceSidebarPanelWidthPx}px`,
         "--workspace-panel-radius": `${workspacePanelRadiusPx}px`,
         "--workspace-resize-handle-inset": `${workspaceResizeHandleInsetPx}px`,
       }) as CSSProperties,
     [
-      collapsedSidebarWidthPx,
+      sidebarRailWidthPx,
       isSidebarPanelVisible,
       workspacePanelRadiusPx,
       workspaceResizeHandleInsetPx,
@@ -1440,10 +1443,20 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const showChatMainView = useCallback(() => {
     onWorkspaceMainViewChange("chat");
   }, [onWorkspaceMainViewChange]);
+  // Fungu (T-199): the title bar floats above the settings page too, so picking a
+  // view from its menu must first close settings (re-activate this workspace tab),
+  // like the settings page's own "back" button does.
+  const leaveSettingsIfOpen = useCallback(() => {
+    if (isWorkspaceVisible) return;
+    tabStoreApi
+      .getState()
+      .activateTabByPath(workspaceAbsPath, workspaceIdentity ? { workspaceIdentity } : undefined);
+  }, [isWorkspaceVisible, tabStoreApi, workspaceAbsPath, workspaceIdentity]);
   // Fungu (T-179, K-72): "Peta" in the title bar returns to the map.
   const handleOpenMapMainView = useCallback(() => {
+    leaveSettingsIfOpen();
     onWorkspaceMainViewChange("map");
-  }, [onWorkspaceMainViewChange]);
+  }, [leaveSettingsIfOpen, onWorkspaceMainViewChange]);
   const handleOpenSettingsTab = useCallback(() => {
     tabStoreApi.getState().openSettingsTab();
   }, [tabStoreApi]);
@@ -2535,8 +2548,13 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         className={cn(
           "relative flex h-full min-h-0 w-full overflow-hidden [anchor-scope:--sidebar-task-list-divider]",
           // Fungu (T-179, K-72): the title bar spans the window above the shell row, so the
-          // row itself starts one title-bar height lower.
-          funguTitleBar && "pt-11",
+          // row itself starts one title-bar height lower. The map view (T-198) is the
+          // exception: its canvas runs full-bleed UNDER the transparent title bar, so the
+          // floating pills hover over real content instead of clipping the map.
+          funguTitleBar && workspaceMainView !== "map" && "pt-11",
+          // Fungu (T-198): the whole window is a single surface — the title bar area
+          // shares the content background instead of showing a lighter window layer.
+          funguTitleBar && "bg-background",
           // 修复原因：窗口原生 resize 时，外层 react-resizable-panels 会把每一帧
           // 都写进 layout store，连带侧栏 tooltip/menu 子树反复 commit。这里改成
           // CSS 变量驱动的专用 split，普通窗口 resize 只走浏览器布局，不触发 React 状态。
@@ -2557,19 +2575,27 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             updateReadyVersion={updateReadyVersion}
             updateState={updateState}
             workspaceMainView={workspaceMainView}
-            canTaskNavBack={canPrimaryNavigationBack}
+            // Fungu (T-199): over the settings page the back arrow closes settings.
+            canTaskNavBack={!isWorkspaceVisible || canPrimaryNavigationBack}
             canTaskNavForward={canTaskNavForward}
             goBackShortcutLabel={goBackShortcutLabel}
             goForwardShortcutLabel={goForwardShortcutLabel}
             newTaskShortcutLabel={newTaskShortcutLabel}
             newTaskDisabledReason={workspaceReadOnlyReason}
-            onGoBack={primaryNavigationBack}
+            onGoBack={isWorkspaceVisible ? primaryNavigationBack : leaveSettingsIfOpen}
             onGoForward={handleTaskNavForward}
             onCreateTask={() => handleCreateTaskInChat()}
             onOpenMap={handleOpenMapMainView}
-            onOpenAutomations={() => handleOpenAutomations()}
-            onOpenPluginStore={() => handleOpenPluginStore()}
+            onOpenAutomations={() => {
+              leaveSettingsIfOpen();
+              handleOpenAutomations();
+            }}
+            onOpenPluginStore={() => {
+              leaveSettingsIfOpen();
+              handleOpenPluginStore();
+            }}
             onOpenSettings={handleOpenSettingsTab}
+            settingsOpen={!isWorkspaceVisible}
           />
         ) : null}
         {funguTitleBar ? null : (
@@ -2666,13 +2692,19 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           id="content"
           className={cn(
             "flex min-w-[320px] flex-1 flex-col",
-            hasDesktopPanelInset ? (isWindowsDesktop ? "pr-1.5 pb-1.5" : "pr-1 pb-1") : "p-0",
+            // Fungu (T-198): no right/bottom inset on any view — content runs to the
+            // window edge, so there is no gray rim between the desktop and the app.
+            hasDesktopPanelInset && !funguTitleBar
+              ? (isWindowsDesktop ? "pr-1.5 pb-1.5" : "pr-1 pb-1")
+              : "p-0",
             isWebRemoteControlShell &&
               "max-md:!w-full max-md:!min-w-0 max-md:!flex-1 max-md:!basis-0",
           )}
         >
           {
-            hasDesktopPanelInset && (
+            // Fungu (T-198): skip the top inset strip on every view — content is
+            // full-bleed, and the title bar's own drag strip covers the top edge.
+            hasDesktopPanelInset && !funguTitleBar && (
               <div className={cn("w-full [app-region:drag]", isWindowsDesktop ? "h-1.5" : "h-1")} />
             ) /* 修复 macOS 顶部窗口控制按钮被 header 遮挡无法点击的问题 */
           }
@@ -2725,7 +2757,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                         "relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background",
                         isSidePaneVisible
                           ? "rounded-[var(--workspace-panel-radius)] border border-border"
-                          : resolveWorkspaceShellWindowChromeClass({
+                          : funguTitleBar
+                            ? undefined // Fungu (T-198): full-bleed, no inner frame
+                            : resolveWorkspaceShellWindowChromeClass({
                               isMacDesktop,
                               isWindowsDesktop,
                               isLinuxDesktop,
@@ -2735,8 +2769,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                 desktopWindowChromeState?.supportsNativeRoundedCorners ?? null,
                             }),
                         isTerminalVisible && "rounded-b-[var(--workspace-panel-radius)] border-b",
-                        "border-[0.5px]",
-                        !isFullView && "shadow-xs",
+                        !funguTitleBar && "border-[0.5px]",
+                        !isFullView && !funguTitleBar && "shadow-xs",
                         isWebRemoteControlShell &&
                           "max-md:rounded-none max-md:border-x-0 max-md:border-b-0",
                         // 完整视图由面板外框或浮窗外框承担边框与圆角，对话 frame 不再叠一层。
@@ -2847,7 +2881,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                       <div className="min-h-0 flex-1 overflow-hidden">
                         {workspaceMainView === "map" && !isWebRemoteControlShell ? (
                           // Fungu (T-179, K-72): the map owns the main area on desktop.
-                          <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
+                          <main className="fungu-map-frame flex h-full min-h-0 flex-1 flex-col overflow-hidden">
                             <WorkspaceMap
                               workspacePath={workspaceAbsPath}
                               workspaceIdentity={workspaceIdentity}
@@ -3035,7 +3069,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                       frameClassName={cn(
                         isSidePaneVisible
                           ? "rounded-[var(--workspace-panel-radius)] border border-border"
-                          : resolveWorkspaceShellWindowChromeClass({
+                          : funguTitleBar
+                            ? undefined // Fungu (T-198): full-bleed, no inner frame
+                            : resolveWorkspaceShellWindowChromeClass({
                               isMacDesktop,
                               isWindowsDesktop,
                               isLinuxDesktop,

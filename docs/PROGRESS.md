@@ -13,6 +13,39 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-15-claude-titlebar
+**Task:** T-198 (done, dikerjakan cepat oleh user lalu ditinjau), T-199 (done)
+**Yang dikerjakan:**
+- T-198 (user): title bar transparan + dropdown nav di logo Fungu, peta full-bleed, toolbar peta jadi pil
+  melayang satu baris, gear & "Proyek baru" keluar dari bar, jendela Windows `transparent` + border DWM
+  dihapus (`desktopWindowChrome.ts`), mockup `design/acuan/Fungu {Bar Melayang,Toolbar Tunggal,Toolbar Bernyawa}.html`.
+  Tinjauan sebelum commit: error TS `onCreateProject` sisa di `WorkspaceToolbar.tsx`, prop `user` tak
+  terpakai di `FunguTitleBar.tsx`, CSS mati (`.fungu-chip-icon`, `.fungu-chip-action`), komentar basi;
+  mockup didaftarkan di `design/README.md`.
+- T-199: menu "Peta" tidak bisa diklik di Automations/Plugin dan jalan buntu di Pengaturan. Title bar
+  dipecah **dua lapisan** (`FunguTitleBar.tsx`): strip drag dirender paling awal di shell, lapisan tombol
+  `no-drag` di-portal ke `<body>` (di atas Pengaturan juga). `WorkspaceShellLayout.tsx`:
+  `leaveSettingsIfOpen` (menu & panah ← menutup Pengaturan). `SettingsPage.tsx` + `root/*`: prop
+  `underFunguTitleBar` (tanpa logo/tombol jendela ganda, panel turun `h-11`). `map-theme.css`: pil peta `no-drag`.
+- Verifikasi: tsc paket `ui` bersih, oxlint tanpa peringatan baru, `architecture:check` OK, vitest
+  workspace-map/fungu-shell/app-shell **344/344**. Uji jendela nyata dengan **klik mouse OS sungguhan**
+  (profil sementara + CDP 9333 untuk membaca state): menu dari Peta/Automations/Plugin/Pengaturan, pil
+  Tampilan, seret jendela dari Peta/Pengaturan/Automations, maximize/restore, panah ←.
+**Keputusan baru:** K-80
+**Belum selesai / lanjut dari:** resize dari tepi dan klik 2× strip atas belum diuji pada jendela
+`transparent: true` (T-198) — dokumentasi Electron menyebut keterbatasan di Windows.
+**Catatan untuk sesi berikutnya:**
+- Klik lewat CDP/Playwright **melewati** region drag Electron; uji apa pun di strip 44px atas harus
+  memakai input mouse OS (SetCursorPos/mouse_event) dan memastikan titiknya jatuh di jendela uji.
+- Port CDP dev 9229 bisa direbut `wrangler` proyek lain → Electron dev tanpa CDP. Untuk uji, jalankan
+  `electron.exe . --remote-debugging-port=9333` dengan `ZCODE_DISABLE_FIXED_REMOTE_DEBUGGING_PORT=1`.
+- Kalau `pnpm dev:desktop` gagal karena port 5174 bentrok, tsup sempat mengosongkan
+  `packages/desktop/out/main` → jendela berikutnya tak muncul. Matikan instance lama dulu.
+- Profil uji `ZCODE_DESKTOP_USER_DATA_DIR` tetap membaca proyek asli; arsip otomatis T-196 sempat
+  mengarsipkan 6 chat beres saat uji.
+
+---
+
 ## 2026-11-15 · S-2026-11-15-claude-fungu-legacy
 **Task:** T-197 (done)
 **Yang dikerjakan:**

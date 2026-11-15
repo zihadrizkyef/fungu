@@ -24,6 +24,8 @@ export interface FunguTitleBarProps {
   updateState: UpdateStatePayload | null;
   /** Which main view is showing, so the matching nav item can be marked active. */
   workspaceMainView: WorkspaceMainView;
+  /** The settings page is covering the workspace (T-199); marks "Pengaturan" active. */
+  settingsOpen?: boolean;
   canTaskNavBack: boolean;
   canTaskNavForward: boolean;
   goBackShortcutLabel: string;

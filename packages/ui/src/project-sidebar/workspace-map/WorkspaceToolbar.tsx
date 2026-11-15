@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FolderPlus, Search, Settings } from "lucide-react";
+import { Search } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
 import { activeFilterKeys, clearFilter, toggleFilter, type MapFilterKey } from "./map-filters.js";
@@ -10,10 +10,11 @@ import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
 /**
  * Top bar of the project map (T-185, split out of `WorkspaceMap.tsx` in T-183).
  *
- * One row, like the legacy bar (T-089): where you are (breadcrumb), search, the
- * "butuh kamu" count, the plan quota, "Tampilan" (the working filters) and the
- * settings door. "Proyek baru" (T-181) stays on the right, outside the filter chips
- * so it survives a narrow window.
+ * Three zones, like the legacy bar (T-089): the "Semua" pill (with breadcrumb when
+ * inside a branch), the centered search, and the right cluster — "butuh kamu" count,
+ * plan quota and "Tampilan" (the working filters). Settings moved to the title bar
+ * menu (T-198). "Proyek baru" (T-181) is no longer on the bar; creation stays
+ * reachable from the empty state and the canvas double-click.
  *
  * Filters the user turned on are echoed as removable tags under the bar (T-185), so
  * a narrowed map always says so and can be widened without hunting in a menu.
@@ -21,6 +22,40 @@ import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
  * T-187: the bar uses the legacy Fungu panel/line/ink palette and the mockup chip
  * shape; the active chip is a tint of the selected color, not an upstream token.
  */
+
+/** Tiny Fungu mushroom mark for the root pill (same artwork as the startup logo). */
+function FunguMark({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="704"
+      height="610"
+      fill="none"
+      viewBox="160 220 704 610"
+      className={cn("shrink-0", className)}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z"
+        fill="#faf7f2"
+      />
+      <path
+        d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z"
+        fill="#e59a2e"
+      />
+      <g stroke="#b86f0c" strokeWidth="20" strokeLinecap="round" fill="none">
+        <path d="M512 372L352 492" />
+        <path d="M512 372L690 470" />
+      </g>
+      <g fill="#faf7f2">
+        <circle cx="512" cy="372" r="62" />
+        <circle cx="352" cy="492" r="44" />
+        <circle cx="690" cy="470" r="48" />
+      </g>
+    </svg>
+  );
+}
 
 const FILTER_LABEL_ID: Record<MapFilterKey, string> = {
   attentionOnly: "filter.attention",
@@ -39,9 +74,7 @@ export function WorkspaceToolbar({
   onGoRoot,
   onGoTrail,
   onOpenSearch,
-  onOpenSettings,
   onResetPositions,
-  onCreateProject,
   onChange,
 }: {
   title: string;
@@ -60,9 +93,7 @@ export function WorkspaceToolbar({
   /** Jump to an ancestor card of the trail. */
   onGoTrail(key: string): void;
   onOpenSearch(): void;
-  onOpenSettings(): void;
   onResetPositions(): void;
-  onCreateProject(): void;
   onChange(filters: MapFilters): void;
 }) {
   const { intl } = useZCodeIntl();
@@ -93,10 +124,11 @@ export function WorkspaceToolbar({
           <button
             type="button"
             data-testid="project-map-crumb-root"
-            className={cn("fungu-crumb-item", !viewTrail.length && "fungu-crumb-current")}
+            className={cn("fungu-crumb-root", !viewTrail.length && "fungu-crumb-current")}
             aria-current={viewTrail.length ? undefined : "page"}
             onClick={onGoRoot}
           >
+            <FunguMark className="fungu-crumb-mark" />
             {title}
           </button>
           {viewTrail.map((item, index) => {
@@ -128,63 +160,44 @@ export function WorkspaceToolbar({
           })}
         </nav>
 
-        <button
-          type="button"
-          data-testid="project-map-search"
-          className="fungu-search"
-          title={t("search.hint")}
-          aria-label={t("search.hint")}
-          onClick={onOpenSearch}
-        >
-          <Search className="size-3.5" aria-hidden="true" />
-          <span className="fungu-search-label">{t("search.button")}</span>
-          <kbd className="fungu-search-kbd">Ctrl K</kbd>
-        </button>
-
-        <div className="fungu-chips">
-          <FilterChip
-            active={filters.attentionOnly}
-            label={t("filter.attention")}
-            count={attentionCount}
-            dotColor={`var(${AMBER})`}
-            title={attentionDisabled ? t("filter.attentionNone") : t("filter.attentionHint")}
-            disabled={attentionDisabled}
-            onClick={() => onChange(toggleFilter(filters, "attentionOnly"))}
-          />
+        <div className="fungu-search-zone">
+          <button
+            type="button"
+            data-testid="project-map-search"
+            className="fungu-search"
+            title={t("search.hint")}
+            aria-label={t("search.hint")}
+            onClick={onOpenSearch}
+          >
+            <Search className="size-3.5" aria-hidden="true" />
+            <span className="fungu-search-label">{t("search.button")}</span>
+            <kbd className="fungu-search-kbd">Ctrl K</kbd>
+          </button>
         </div>
 
-        {quota}
+        <div className="fungu-toolbar-right">
+          <div className="fungu-chips">
+            <FilterChip
+              active={filters.attentionOnly}
+              label={t("filter.attention")}
+              count={attentionCount}
+              dotColor={`var(${AMBER})`}
+              title={attentionDisabled ? t("filter.attentionNone") : t("filter.attentionHint")}
+              disabled={attentionDisabled}
+              onClick={() => onChange(toggleFilter(filters, "attentionOnly"))}
+            />
+          </div>
 
-        <MapViewPanel
-          filters={filters}
-          canReset={canReset}
-          labels={viewLabels}
-          onChange={onChange}
-          onResetPositions={onResetPositions}
-        />
+          {quota}
 
-        <button
-          type="button"
-          data-testid="project-map-settings"
-          className="fungu-chip fungu-chip-icon"
-          title={t("settings")}
-          aria-label={t("settings")}
-          onClick={onOpenSettings}
-        >
-          <Settings className="size-3.5" />
-        </button>
-
-        <span className="min-w-0 flex-1" />
-
-        <button
-          type="button"
-          className="fungu-chip fungu-chip-action"
-          data-testid="project-map-new-project"
-          onClick={onCreateProject}
-        >
-          <FolderPlus className="size-3.5" />
-          {t("newProject")}
-        </button>
+          <MapViewPanel
+            filters={filters}
+            canReset={canReset}
+            labels={viewLabels}
+            onChange={onChange}
+            onResetPositions={onResetPositions}
+          />
+        </div>
       </div>
 
       {tags.length ? (

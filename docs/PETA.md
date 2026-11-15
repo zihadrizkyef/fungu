@@ -346,6 +346,7 @@ pembukanya dari peta — panel kiri yang dulu memilikinya sudah dihapus di T-179
 
 **Lingkup yang dikerjakan:**
 1. Chip primer **Proyek baru** di toolbar peta (`project-map-new-project`) → `ProjectCreation`.
+   *(Dihapus dari bar di T-198, K-80; `ProjectCreation` tetap dipakai dari keadaan kosong dan klik 2× kanvas.)*
    Proyek baru muncul setelah `refresh`; tanpa draf chat, `onCreateTask` hanya diteruskan kalau shell
    menyediakannya.
 2. Aksi pensil di baris judul kartu proyek (`project-map-edit-project`) → `ProjectEditor` (ganti nama,

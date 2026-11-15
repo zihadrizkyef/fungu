@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- 桌面窗口 chrome、webview 安全策略和 popup 路由共享同一 BrowserWindow 生命周期上下文。 */
 import { app, BrowserWindow, Menu, nativeImage, nativeTheme, screen, shell } from "electron";
+import { spawn } from "node:child_process";
 import { join } from "node:path";
 import type {
   ContextMenuParams,
@@ -139,6 +140,32 @@ function isLinuxDesktopWindow() {
   return process.platform === "linux";
 }
 
+/**
+ * Fungu (T-198): Windows 11 draws a light-gray 1px DWM border around frameless
+ * windows, which reads as an unwanted outline between the dark UI and the
+ * desktop. Electron exposes no API for it, so ask DWM directly to paint the
+ * border with COLOR_NONE (attribute 34). The attribute only exists on Win11;
+ * on older systems the call fails harmlessly and the default border stays.
+ */
+function clearWindowsDwmBorder(win: BrowserWindow): void {
+  try {
+    const hwnd = win.getNativeWindowHandle().readUInt32LE(0);
+    const script = `
+      Add-Type -Namespace Fungu -Name Dwm -MemberDefinition '
+        [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);'
+      $v = 0xFFFFFFFE
+      [Fungu.Dwm]::DwmSetWindowAttribute([IntPtr]${hwnd}, 34, [ref]$v, 4) | Out-Null
+    `;
+    spawn("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], {
+      windowsHide: true,
+      detached: true,
+      stdio: "ignore",
+    }).unref();
+  } catch {
+    // Border removal is cosmetic; never let it break window creation.
+  }
+}
+
 function buildDesktopWindowVisualOptions() {
   if (process.platform === "darwin") {
     return {
@@ -151,11 +178,15 @@ function buildDesktopWindowVisualOptions() {
   }
 
   if (process.platform === "win32") {
+    // Fungu (T-198): plain transparent instead of acrylic — the acrylic material
+    // paints its own light edge highlight on Windows 11, which reads as an
+    // unwanted gray outline around the dark UI. The renderer paints a fully
+    // opaque root surface, so nothing shows through.
     return {
       backgroundColor: "#00000000",
       // Windows 窗口操作由 renderer 绘制，禁用原生标题栏，避免出现两套按钮。
       frame: false,
-      backgroundMaterial: "acrylic" as const,
+      transparent: true,
     };
   }
 
@@ -652,7 +683,16 @@ export function createBrowserWindow(options: {
   // 缩放命令原本只改当前运行窗口，没有在重启后恢复。
   // 创建窗口时由 main 进程先应用 setting.json 中的桌面缩放档位，同时覆盖 Chromium 可能残留的 per-host zoom。
   win.webContents.setZoomFactor(initialDesktopZoomFactor);
-  if (process.platform === "win32") registerCustomWindowsControls(win);
+  if (process.platform === "win32") {
+    registerCustomWindowsControls(win);
+    // registerCustomWindowsControls tweaks native window styles, which resets the
+    // DWM border color back to the default gray — clear it after that, and again
+    // on ready-to-show in case late style edits undo it.
+    clearWindowsDwmBorder(win);
+    win.once("ready-to-show", () => {
+      if (!win.isDestroyed()) clearWindowsDwmBorder(win);
+    });
+  }
   syncWindowControlsOverlayForZoomLevel(win, initialDesktopZoomLevel);
 
   if (initialWindowSize.maximized) {

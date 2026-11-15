@@ -308,11 +308,18 @@ export function SettingsPage({
   onLogin,
   onLogout,
   user,
+  underFunguTitleBar = false,
 }: {
   isDesktop?: boolean;
   isWindowsDesktop?: boolean;
   isMacDesktop?: boolean;
   isWebRemoteControl?: boolean;
+  /**
+   * Fungu (T-199): the Fungu title bar floats above this page and already owns the
+   * window controls and the top drag strip, so the page drops its own logo and
+   * window buttons and starts its content below the bar.
+   */
+  underFunguTitleBar?: boolean;
   windowsWindowControlsRightPaddingPx?: number;
   captionWorkspacePath?: string | null;
   onBack?: () => void;
@@ -1518,9 +1525,9 @@ export function SettingsPage({
           // 固定为单个 minmax(0, 1fr) 行，让普通设置页和内部滚动 viewer 都以窗口剩余高度为边界。
           className="relative grid h-screen min-h-full w-full grid-cols-[68px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] lg:grid-cols-[268px_minmax(0,1fr)]"
         >
-          {isWindowsDesktop ? <WindowsTopLeftLogo /> : null}
+          {isWindowsDesktop && !underFunguTitleBar ? <WindowsTopLeftLogo /> : null}
 
-          {usesInlineWindowControls ? (
+          {usesInlineWindowControls && !underFunguTitleBar ? (
             <div
               className={cn(
                 "absolute z-30 mt-px mr-px flex h-12 items-center gap-0.5 px-2 pointer-events-auto [app-region:no-drag]",
@@ -1695,6 +1702,8 @@ export function SettingsPage({
                 "shrink-0 [app-region:drag]",
                 isDesktop && (isWindowsDesktop ? "h-1.5" : "h-1"),
                 isMacDesktop && "max-lg:h-16",
+                // Fungu (T-199): keep the panel (and its breadcrumb) below the title bar.
+                underFunguTitleBar && "h-11 max-lg:h-11",
               )}
             />
             <div

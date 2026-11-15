@@ -20,6 +20,7 @@ export function WorkspaceSettingsLayer({
   onLogin,
   onLogout,
   user,
+  underFunguTitleBar,
 }: WorkspaceSettingsLayerProps) {
   useEffect(() => {
     logger.info("[Root] settings layer mounted");
@@ -47,6 +48,7 @@ export function WorkspaceSettingsLayer({
             onLogin={onLogin}
             onLogout={onLogout}
             user={user}
+            underFunguTitleBar={underFunguTitleBar}
           />
         </ServiceProvider>
       ) : (
@@ -65,6 +67,7 @@ export function WorkspaceSettingsLayer({
           onLogin={onLogin}
           onLogout={onLogout}
           user={user}
+          underFunguTitleBar={underFunguTitleBar}
         />
       )}
     </div>

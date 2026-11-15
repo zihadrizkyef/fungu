@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu Toolbar Tunggal — 3 opsi perbaikan double bar</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #f1ece2;
+    min-height: 100vh;
+    display: grid; place-items: center;
+    padding: 28px; gap: 8px;
+  }
+  @media (prefers-color-scheme: dark) { body { background: #171717; } }
+
+  .judul { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #7a7064; }
+  .sub { font-size: 12.5px; color: #9a948b; max-width: 760px; line-height: 1.55; margin-bottom: 10px; }
+  .label { font-size: 12px; font-weight: 700; color: #e59a2e; margin: 14px 0 6px; letter-spacing: .02em; }
+  @media (prefers-color-scheme: dark) { .judul { color: #a19d96; } .sub { color: #6d6a65; } .label { color: #e59a2e; } }
+
+  .panggung { width: min(1060px, 100%); display: grid; gap: 0; }
+
+  /* ===== tokens Fungu (map-theme.css) ===== */
+  .app {
+    --fungu-panel: #ffffff; --fungu-panel2: #fbf8f3; --fungu-line: #ebe4d8;
+    --fungu-ink: #2b2620; --fungu-soft: #7a7064; --fungu-faint: #b3a99b;
+    --fungu-hover: #f4efe6; --fungu-ask: #e59a2e; --fungu-accent: #7c6cf0;
+    --fungu-dur: .4s; --fungu-ease: cubic-bezier(.65,0,.35,1);
+    border: 1px solid var(--fungu-line); border-radius: 12px; overflow: hidden;
+    background: var(--fungu-panel);
+  }
+  @media (prefers-color-scheme: dark) {
+    .app {
+      --fungu-panel: #262626; --fungu-panel2: #2c2c2c; --fungu-line: #3a3a3a;
+      --fungu-ink: #e2e0dc; --fungu-soft: #a19d96; --fungu-faint: #6d6a65; --fungu-hover: #333333;
+    }
+  }
+
+  .kirim {
+    background: var(--fungu-panel2);
+    color: var(--fungu-ink);
+    font-size: 12.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 11px; height: 28px;
+    border: 1px solid var(--fungu-line); border-radius: 8px;
+    cursor: pointer;
+    transition: background-color .18s var(--fungu-ease), box-shadow .18s var(--fungu-ease), transform .18s var(--fungu-ease);
+  }
+  .kirim:hover { background: var(--fungu-hover); transform: translateY(-1px); box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 8%, transparent); }
+  .kirim:active { transform: none; box-shadow: none; }
+  .kirim.aktif { background: var(--fungu-hover); color: var(--fungu-ink); }
+  .ikon { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .jamur { width: 15px; height: 13px; }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #e59a2e; color: #1e1e1e;
+    display: grid; place-items: center;
+    font: 700 11px/1 "Segoe UI", system-ui, sans-serif;
+  }
+  .win { display: flex; gap: 6px; align-items: center; color: var(--fungu-soft); }
+  .win span { width: 11px; height: 11px; border-top: 1.5px solid currentColor; }
+
+  /* ===== bar atas (global, sama di semua opsi) ===== */
+  .atas {
+    display: flex; align-items: center; gap: 8px;
+    height: 46px; padding: 0 12px;
+    border-bottom: 1px solid var(--fungu-line);
+    background: var(--fungu-panel2);
+    color: var(--fungu-ink);
+    font-size: 12.5px; font-weight: 600;
+  }
+  .atas .logo { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; color: var(--fungu-ink); padding-right: 4px; }
+  .atas .panah { display: flex; gap: 2px; margin-right: 6px; }
+  .atas .panah button {
+    width: 26px; height: 26px; display: grid; place-items: center;
+    border: 0; border-radius: 7px; background: none; color: var(--fungu-soft); cursor: pointer;
+    transition: background-color .15s;
+  }
+  .atas .panah button:hover { background: var(--fungu-hover); color: var(--fungu-ink); }
+  .atas .panah button.mati { opacity: .35; cursor: default; }
+  .atas .spacer { flex: 1; }
+  .atas .kanan { display: flex; align-items: center; gap: 8px; }
+
+  /* ===== chips peta ===== */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 11px;
+    border: 1px solid transparent; border-radius: 99px;
+    background: none; color: var(--fungu-soft);
+    font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    transition: background-color .18s var(--fungu-ease), color .18s var(--fungu-ease), border-color .18s var(--fungu-ease), box-shadow .18s var(--fungu-ease), transform .18s var(--fungu-ease);
+  }
+  .chip:hover { background: var(--fungu-hover); color: var(--fungu-ink); transform: translateY(-1px); box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent); }
+  .chip:active { transform: none; box-shadow: none; }
+  .chip .titik { width: 7px; height: 7px; border-radius: 99px; background: var(--fungu-ask); }
+  .chip-gear { padding: 0 9px; }
+  .chip-gear svg { transition: transform .3s var(--fungu-ease); }
+  .chip-gear:hover svg { transform: rotate(30deg); }
+
+  .cari {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 30px; padding: 0 12px;
+    border: 1px solid var(--fungu-line); border-radius: 99px;
+    background: var(--fungu-panel); color: var(--fungu-soft);
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+    transition: background-color .18s var(--fungu-ease), border-color .18s var(--fungu-ease), box-shadow .18s var(--fungu-ease);
+  }
+  .cari:hover { background: var(--fungu-hover); border-color: var(--fungu-faint); box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent); }
+  .cari kbd { padding: 2px 6px; border: 1px solid var(--fungu-line); border-radius: 6px; background: var(--fungu-panel); color: var(--fungu-faint); font: 600 10.5px/1 "Segoe UI", system-ui, sans-serif; }
+  .cari.singkat { min-width: 0; }
+
+  .canvas { position: relative; height: 150px; background: var(--fungu-panel); }
+  .canvas .polka {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(color-mix(in srgb, var(--fungu-faint) 30%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  /* ================= OPSI A — satu bar =================
+     Semua hidup di bar global: peta tidak punya bar kedua.
+     Lokasi jadi "crumb" setelah panah; peta chips pindah ke kanan
+     sebelum gear/avatar. */
+  .a .crumb {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px 4px 8px;
+    border: 1px solid var(--fungu-line); border-radius: 12px;
+    background: var(--fungu-panel);
+    color: var(--fungu-ink); font-weight: 700;
+    cursor: pointer;
+    transition: background-color .18s var(--fungu-ease), box-shadow .18s var(--fungu-ease), transform .18s var(--fungu-ease);
+  }
+  .a .crumb:hover { background: var(--fungu-hover); transform: translateY(-1px); box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 8%, transparent); }
+  .a .crumb .lokasi { color: var(--fungu-faint); font-weight: 600; }
+  .a .atas { gap: 6px; }
+  .a .kirim { padding: 0 9px; }
+  .a .cari-zona { overflow: hidden; }
+  .a .cari { flex: none; padding: 0 10px; font-size: 0; gap: 6px; }
+  .a .cari kbd { font-size: 10.5px; }
+  .a .cari svg { width: 15px; height: 15px; }
+  .a .cari-zona { flex: 1; display: flex; justify-content: center; min-width: 0; }
+
+  /* ================= OPSI B — dua bar, peran jelas =================
+     Bar atas tetap global. Bar kedua murni konteks peta: crumb + cari
+     + filter. Gear dihilangkan dari bar peta (sudah ada di atas). */
+  .b .bar-peta {
+    display: flex; align-items: center; gap: 10px;
+    height: 44px; padding: 0 14px;
+    border-bottom: 1px solid var(--fungu-line);
+    background: var(--fungu-panel);
+  }
+  .b .crumb {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 14px 5px 9px;
+    border: 1px solid var(--fungu-line); border-radius: 12px;
+    background: var(--fungu-panel2);
+    color: var(--fungu-ink); font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background-color .18s var(--fungu-ease), box-shadow .18s var(--fungu-ease), transform .18s var(--fungu-ease);
+  }
+  .b .crumb:hover { background: var(--fungu-hover); transform: translateY(-1px); box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent); }
+  .b .cari-zona { flex: 1; display: flex; justify-content: center; min-width: 0; }
+  .b .cari { min-width: 280px; }
+  .b .kanan { display: flex; align-items: center; gap: 8px; }
+
+  /* ================= OPSI C — melayang =================
+     Bar kedua dihapus. Kontrol peta melayang di atas kanvas:
+     crumb kiri-atas, cari tengah-atas, filter kanan-atas.
+     Kanvas terasa penuh satu bidang. */
+  .c .canvas { height: 196px; }
+  .c .melayang { position: absolute; top: 12px; display: flex; align-items: center; gap: 8px; z-index: 2; }
+  .c .melayang.kiri { left: 14px; }
+  .c .melayang.tengah { left: 50%; transform: translateX(-50%); }
+  .c .melayang.kanan { right: 14px; }
+  .c .crumb {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 14px 6px 10px;
+    border: 1px solid var(--fungu-line); border-radius: 12px;
+    background: var(--fungu-panel);
+    color: var(--fungu-ink); font-size: 13px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--fungu-ink) 10%, transparent);
+    transition: background-color .18s var(--fungu-ease), transform .18s var(--fungu-ease);
+  }
+  .c .crumb:hover { background: var(--fungu-hover); transform: translateY(-1px); }
+  .c .cari { background: var(--fungu-panel); box-shadow: 0 2px 6px color-mix(in srgb, var(--fungu-ink) 10%, transparent); min-width: 300px; }
+  .c .chip { background: var(--fungu-panel); border-color: var(--fungu-line); box-shadow: 0 2px 6px color-mix(in srgb, var(--fungu-ink) 10%, transparent); }
+  .c .chip:hover { transform: translateY(-1px); }
+</style>
+</head>
+<body>
+  <div class="judul">Fungu Toolbar Tunggal — 3 opsi</div>
+  <p class="sub">Masalah: dua bar menumpuk konsep yang sama — "Peta" di bar atas vs "Peta proyek" di bar bawah, gear pengaturan muncul dua kali, dan bar bawah memakan tinggi layar untuk hal yang bisa menjadi satu. Tiga opsi di bawah memecahnya dengan cara berbeda.</p>
+
+  <!-- ============ OPSI A ============ -->
+  <div class="label">Opsi A — satu bar: peta hidup di bar global</div>
+  <div class="panggung a">
+    <div class="app">
+      <div class="atas">
+        <span class="logo"><svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true"><path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/><path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/><g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g><g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g></svg>Fungu</span>
+        <span class="panah">
+          <button class="mati" aria-label="Mundur"><svg class="ikon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="mati" aria-label="Maju"><svg class="ikon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        </span>
+        <button class="crumb">
+          <svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true"><path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/><path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/><g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g><g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g></svg>
+          Peta proyek
+          </button>
+        <button class="kirim"><svg class="ikon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Chat baru</button>
+        <button class="kirim aktif">Peta</button>
+        <button class="kirim">Automations</button>
+        <button class="kirim">Plugin</button>
+        <div class="cari-zona">
+          <button class="cari singkat"><svg class="ikon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Cari… <kbd>Ctrl K</kbd></button>
+        </div>
+        <div class="kanan">
+          <button class="chip"><span class="titik"></span>Butuh kamu <b>3</b></button>
+          <button class="chip">Tampilan ▾</button>
+          <button class="chip chip-gear" aria-label="Pengaturan"><svg class="ikon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8Z"/></svg></button>
+          <span class="avatar">F</span>
+          <span class="win"><span style="border:0"></span><span style="border:0"></span><span></span></span>
+        </div>
+      </div>
+      <div class="canvas"><div class="polka"></div></div>
+    </div>
+  </div>
+
+  <!-- ============ OPSI B ============ -->
+  <div class="label">Opsi B — dua bar dengan peran jelas: atas = global, bawah = konteks peta (tanpa gear ganda)</div>
+  <div class="panggung b">
+    <div class="app">
+      <div class="atas">
+        <span class="logo"><svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true"><path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/><path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/><g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g><g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g></svg>Fungu</span>
+        <span class="panah">
+          <button class="mati" aria-label="Mundur"><svg class="ikon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="mati" aria-label="Maju"><svg class="ikon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        </span>
+        <button class="kirim"><svg class="ikon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Chat baru</button>
+        <button class="kirim aktif">Peta</button>
+        <button class="kirim">Automations</button>
+        <button class="kirim">Plugin</button>
+        <div class="spacer"></div>
+        <div class="kanan">
+          <button class="chip chip-gear" aria-label="Pengaturan"><svg class="ikon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8Z"/></svg></button>
+          <span class="avatar">F</span>
+        </div>
+      </div>
+      <div class="bar-peta">
+        <button class="crumb">
+          <svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true"><path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/><path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/><g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g><g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g></svg>
+          Peta proyek
+        </button>
+        <div class="cari-zona">
+          <button class="cari"><svg class="ikon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Cari grup, chat, isi percakapan… <kbd>Ctrl K</kbd></button>
+        </div>
+        <div class="kanan">
+          <button class="chip"><span class="titik"></span>Butuh kamu <b>3</b></button>
+          <button class="chip">Tampilan ▾</button>
+        </div>
+      </div>
+      <div class="canvas"><div class="polka"></div></div>
+    </div>
+  </div>
+
+  <!-- ============ OPSI C ============ -->
+  <div class="label">Opsi C — melayang: bar kedua dihapus, kontrol peta jadi overlay di kanvas</div>
+  <div class="panggung c">
+    <div class="app">
+      <div class="atas">
+        <span class="logo"><svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true"><path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/><path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/><g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g><g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g></svg>Fungu</span>
+        <span class="panah">
+          <button class="mati" aria-label="Mundur"><svg class="ikon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="mati" aria-label="Maju"><svg class="ikon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        </span>
+        <button class="kirim"><svg class="ikon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Chat baru</button>
+        <button class="kirim aktif">Peta</button>
+        <button class="kirim">Automations</button>
+        <button class="kirim">Plugin</button>
+        <div class="spacer"></div>
+        <div class="kanan">
+          <button class="chip chip-gear" aria-label="Pengaturan"><svg class="ikon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8Z"/></svg></button>
+          <span class="avatar">F</span>
+        </div>
+      </div>
+      <div class="canvas">
+        <div class="polka"></div>
+        <div class="melayang kiri">
+          <button class="crumb">
+            <svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true"><path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/><path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/><g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g><g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g></svg>
+            Peta proyek
+          </button>
+        </div>
+        <div class="melayang tengah">
+          <button class="cari"><svg class="ikon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Cari grup, chat, isi percakapan… <kbd>Ctrl K</kbd></button>
+        </div>
+        <div class="melayang kanan">
+          <button class="chip"><span class="titik"></span>Butuh kamu <b>3</b></button>
+          <button class="chip">Tampilan ▾</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

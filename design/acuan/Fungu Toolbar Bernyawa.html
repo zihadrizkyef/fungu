@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu Toolbar Bernyawa — 2 varian</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; margin: 0; }
+
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #f1ece2;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 32px;
+    gap: 28px;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #151515; }
+  }
+
+  .judul { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #7a7064; }
+  .catatan { font-size: 12.5px; color: #9a948b; max-width: 720px; line-height: 1.5; }
+  @media (prefers-color-scheme: dark) {
+    .judul { color: #a19d96; }
+    .catatan { color: #6d6a65; }
+  }
+
+  .panggung { width: min(1020px, 100%); display: grid; gap: 10px; }
+
+  /* ==== token Fungu (dari map-theme.css) ==== */
+  .bar {
+    --fungu-bg: #faf7f2; --fungu-panel: #ffffff; --fungu-panel2: #fbf8f3;
+    --fungu-line: #ebe4d8; --fungu-ink: #2b2620; --fungu-soft: #7a7064;
+    --fungu-faint: #b3a99b; --fungu-hover: #f4efe6; --fungu-ask: #e59a2e;
+    --fungu-dur: .4s; --fungu-ease: cubic-bezier(.65,0,.35,1);
+    background: var(--fungu-panel);
+    border: 1px solid var(--fungu-line);
+    border-radius: 14px;
+    display: flex; align-items: center; gap: 10px;
+    height: 54px; padding: 0 14px;
+    color: var(--fungu-ink);
+  }
+  @media (prefers-color-scheme: dark) {
+    .bar {
+      --fungu-panel: #262626; --fungu-panel2: #2c2c2c; --fungu-line: #3a3a3a;
+      --fungu-ink: #e2e0dc; --fungu-soft: #a19d96; --fungu-faint: #6d6a65; --fungu-hover: #333333;
+    }
+  }
+
+  /* ===================== VARIAN A — lembut =====================
+     Perubahan dari versi kaku: radius lebih besar, bayangan cetek,
+     hover yang naik 1px, tekan yang turun, durasi singkat untuk
+     micro (0.16s) dan var(--fungu-dur) untuk perubahan besar. */
+  .a .pilih {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 14px 5px 9px;
+    border: 1px solid var(--fungu-line);
+    border-radius: 12px;
+    background: var(--fungu-panel2);
+    color: var(--fungu-ink);
+    font: 700 13px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    transition:
+      background-color .18s var(--fungu-ease),
+      border-color .18s var(--fungu-ease),
+      box-shadow .18s var(--fungu-ease),
+      transform .18s var(--fungu-ease);
+  }
+  .a .pilih:hover {
+    background: var(--fungu-hover);
+    box-shadow: 0 1px 0 var(--fungu-line), 0 3px 8px rgba(43,38,32,.06);
+    transform: translateY(-1px);
+  }
+  .a .pilih:active { transform: translateY(0) scale(.985); box-shadow: none; }
+  .a .pilih:focus-visible { outline: 2px solid var(--fungu-ask); outline-offset: 2px; }
+  .a .pilih .jamur { width: 15px; height: 13px; }
+
+  .a .cari {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-width: 280px; height: 30px; padding: 0 12px;
+    border: 1px solid var(--fungu-line);
+    border-radius: 99px;
+    background: var(--fungu-panel2);
+    color: var(--fungu-soft);
+    font: 600 12.5px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    transition:
+      background-color .18s var(--fungu-ease),
+      border-color .18s var(--fungu-ease),
+      box-shadow .18s var(--fungu-ease);
+  }
+  .a .cari:hover {
+    background: var(--fungu-hover);
+    border-color: var(--fungu-faint);
+    box-shadow: 0 3px 8px rgba(43,38,32,.06);
+  }
+  .a .cari:focus-visible { outline: 2px solid var(--fungu-ask); outline-offset: 2px; }
+  .a .cari kbd {
+    padding: 2px 6px; border: 1px solid var(--fungu-line); border-radius: 6px;
+    background: var(--fungu-panel); color: var(--fungu-faint);
+    font: 600 10.5px/1 "Segoe UI", system-ui, sans-serif;
+  }
+
+  .a .kanan { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .a .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fungu-soft);
+    font: 600 12.5px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    transition:
+      background-color .18s var(--fungu-ease),
+      color .18s var(--fungu-ease),
+      border-color .18s var(--fungu-ease),
+      transform .18s var(--fungu-ease);
+  }
+  .a .chip:hover { background: var(--fungu-hover); color: var(--fungu-ink); transform: translateY(-1px); }
+  .a .chip:active { transform: none; }
+  .a .chip.nyala {
+    background: rgba(229,154,46,.14);
+    border-color: rgba(229,154,46,.4);
+    color: var(--fungu-ink);
+  }
+  .a .chip .titik { width: 7px; height: 7px; border-radius: 99px; background: var(--fungu-ask); }
+  .a .chip .angka {
+    padding: 1px 6px; border-radius: 99px;
+    background: rgba(229,154,46,.22); color: var(--fungu-ink);
+    font: 700 10.5px/1.4 "Segoe UI", system-ui, sans-serif;
+  }
+  .a .gear { padding: 0 9px; }
+  .a .gear svg { transition: transform .3s var(--fungu-ease); }
+  .a .gear:hover svg { transform: rotate(30deg); }
+
+  /* ===================== VARIAN B — hidup =====================
+     Sensasi lebih hangat: chip aktif bergaya "patch" dengan ring,
+     cari bereaksi saat hover dengan garis aksen, micro-interaction
+     spring (cubic-bezier dengan overshoot). */
+  .b .bar { --fungu-ease: cubic-bezier(.34,1.4,.4,1); }
+  .b .pilih {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 14px 5px 9px;
+    border: 1px solid var(--fungu-line);
+    border-radius: 12px;
+    background: var(--fungu-panel2);
+    color: var(--fungu-ink);
+    font: 700 13px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 1px 0 var(--fungu-line);
+    transition:
+      background-color .22s var(--fungu-ease),
+      box-shadow .22s var(--fungu-ease),
+      transform .22s var(--fungu-ease);
+  }
+  .b .pilih:hover {
+    background: var(--fungu-hover);
+    box-shadow: 0 1px 0 var(--fungu-line), 0 4px 10px rgba(43,38,32,.08);
+    transform: translateY(-1.5px) scale(1.01);
+  }
+  .b .pilih:active { transform: translateY(0) scale(.98); transition-duration: .1s; }
+  .b .pilih:focus-visible { outline: 2px solid var(--fungu-ask); outline-offset: 2px; }
+  .b .pilih .jamur { width: 15px; height: 13px; transition: transform .3s var(--fungu-ease); }
+  .b .pilih:hover .jamur { transform: rotate(-8deg); }
+
+  .b .cari {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-width: 280px; height: 30px; padding: 0 12px;
+    border: 1px solid var(--fungu-line);
+    border-radius: 99px;
+    background: var(--fungu-panel2);
+    color: var(--fungu-soft);
+    font: 600 12.5px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    position: relative;
+    transition: box-shadow .25s var(--fungu-ease), transform .25s var(--fungu-ease);
+  }
+  .b .cari::after {
+    content: "";
+    position: absolute; inset: -1px;
+    border-radius: 99px;
+    border: 1px solid transparent;
+    transition: border-color .25s var(--fungu-ease);
+  }
+  .b .cari:hover {
+    background: var(--fungu-panel);
+    box-shadow: 0 4px 12px rgba(43,38,32,.09);
+    transform: translateY(-1px);
+  }
+  .b .cari:hover::after { border-color: rgba(229,154,46,.5); }
+  .b .cari:focus-visible { outline: none; }
+  .b .cari:focus-visible::after { border-color: var(--fungu-ask); }
+  .b .cari kbd {
+    padding: 2px 6px; border: 1px solid var(--fungu-line); border-radius: 6px;
+    background: var(--fungu-panel); color: var(--fungu-faint);
+    font: 600 10.5px/1 "Segoe UI", system-ui, sans-serif;
+  }
+
+  .b .kanan { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .b .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fungu-soft);
+    font: 600 12.5px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    transition:
+      background-color .22s var(--fungu-ease),
+      color .22s var(--fungu-ease),
+      border-color .22s var(--fungu-ease),
+      transform .22s var(--fungu-ease);
+  }
+  .b .chip:hover { background: var(--fungu-hover); color: var(--fungu-ink); transform: translateY(-1.5px); }
+  .b .chip:active { transform: none; transition-duration: .1s; }
+  .b .chip.nyala {
+    background: rgba(229,154,46,.14);
+    border-color: rgba(229,154,46,.45);
+    color: var(--fungu-ink);
+    box-shadow: 0 0 0 3px rgba(229,154,46,.12);
+  }
+  .b .chip .titik { width: 7px; height: 7px; border-radius: 99px; background: var(--fungu-ask); animation: denyut 2.4s ease-in-out infinite; }
+  .b .chip .angka {
+    padding: 1px 6px; border-radius: 99px;
+    background: rgba(229,154,46,.22); color: var(--fungu-ink);
+    font: 700 10.5px/1.4 "Segoe UI", system-ui, sans-serif;
+  }
+  @keyframes denyut {
+    0%, 100% { opacity: 1; } 50% { opacity: .45; }
+  }
+  .b .gear { padding: 0 9px; }
+  .b .gear svg { transition: transform .45s var(--fungu-ease); }
+  .b .gear:hover svg { transform: rotate(60deg); }
+
+  /* ===================== VARIAN C — lapang =====================
+     Arah berbeda: "Semua" bukan kotak terpisah tapi tab yang menempel
+     pada garis bawah toolbar (aktif = garis amber di bawah), pencarian
+     memakai latar panel penuh dengan aksen saat fokus, dan chip kanan
+     berupa teks tenang dengan hover underline — toolbar terasa seperti
+     satu bidang, bukan kumpulan kotak. */
+  .c .bar { border-radius: 14px; padding: 0 18px; gap: 16px; }
+  .c .tab {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 100%; padding: 0 4px;
+    border: 0; border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--fungu-soft);
+    font: 700 13px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    transition: color .25s var(--fungu-ease), border-color .25s var(--fungu-ease);
+  }
+  .c .tab:hover { color: var(--fungu-ink); }
+  .c .tab.aktif { color: var(--fungu-ink); border-bottom-color: var(--fungu-ask); }
+  .c .tab .jamur { width: 15px; height: 13px; }
+  .c .cari {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-width: 300px; height: 32px; padding: 0 13px;
+    border: 1px solid var(--fungu-line);
+    border-radius: 10px;
+    background: var(--fungu-panel2);
+    color: var(--fungu-soft);
+    font: 600 12.5px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    transition:
+      background-color .25s var(--fungu-ease),
+      border-color .25s var(--fungu-ease),
+      box-shadow .25s var(--fungu-ease);
+  }
+  .c .cari:hover { background: var(--fungu-hover); border-color: var(--fungu-faint); }
+  .c .cari:focus-visible { outline: none; border-color: var(--fungu-ask); box-shadow: 0 0 0 3px rgba(229,154,46,.15); }
+  .c .cari kbd {
+    padding: 2px 6px; border: 1px solid var(--fungu-line); border-radius: 6px;
+    background: var(--fungu-panel); color: var(--fungu-faint);
+    font: 600 10.5px/1 "Segoe UI", system-ui, sans-serif;
+  }
+  .c .kanan { display: flex; align-items: center; gap: 4px; margin-left: auto; height: 100%; }
+  .c .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 100%; padding: 0 10px;
+    border: 0; border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--fungu-soft);
+    font: 600 12.5px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    transition: color .25s var(--fungu-ease), border-color .25s var(--fungu-ease);
+  }
+  .c .chip:hover { color: var(--fungu-ink); }
+  .c .chip.aktif { color: var(--fungu-ink); border-bottom-color: var(--fungu-ask); }
+  .c .chip .titik { width: 7px; height: 7px; border-radius: 99px; background: var(--fungu-ask); }
+  .c .chip .angka {
+    padding: 1px 6px; border-radius: 99px;
+    background: rgba(229,154,46,.22); color: var(--fungu-ink);
+    font: 700 10.5px/1.4 "Segoe UI", system-ui, sans-serif;
+  }
+  .c .gear { padding: 0 10px; }
+  .c .gear svg { transition: transform .35s var(--fungu-ease); }
+  .c .gear:hover svg { transform: rotate(45deg); }
+
+  /* ikon jamur & lucide */
+  svg { display: block; }
+  .ikon { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+  <div class="judul">Fungu Toolbar Bernyawa — 2 varian</div>
+  <p class="catatan">Posisi sama dengan yang sudah jalan. Yang berubah hanya <em>rasa</em>: bayangan cetek saat hover, elemen naik 1px lalu turun saat ditekan, transisi micro cepat (0.16–0.25s) mengikuti ease Fungu, dan chip aktif diberi warna amber. Varian B memakai ease spring (sedikit overshoot) dan jamur yang ikut miring saat hover. Semua ikut prefers-color-scheme.</p>
+
+  <div class="panggung a">
+    <div class="bar">
+      <button class="pilih">
+        <svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true">
+          <path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/>
+          <path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/>
+          <g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g>
+          <g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g>
+        </svg>
+        Semua
+      </button>
+      <button class="cari">
+        <svg class="ikon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        Cari grup, chat, isi percakapan…
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div class="kanan">
+        <button class="chip"><span class="titik"></span>Butuh kamu <span class="angka">3</span></button>
+        <button class="chip">
+          <svg class="ikon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Tampilan
+        </button>
+        <button class="chip gear" aria-label="Pengaturan">
+          <svg class="ikon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panggung b">
+    <div class="bar">
+      <button class="pilih">
+        <svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true">
+          <path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/>
+          <path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/>
+          <g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g>
+          <g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g>
+        </svg>
+        Semua
+      </button>
+      <button class="cari">
+        <svg class="ikon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        Cari grup, chat, isi percakapan…
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div class="kanan">
+        <button class="chip nyala"><span class="titik"></span>Butuh kamu <span class="angka">3</span></button>
+        <button class="chip">
+          <svg class="ikon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Tampilan
+        </button>
+        <button class="chip gear" aria-label="Pengaturan">
+          <svg class="ikon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // demo kecil: chip "Butuh kamu" varian A bisa dinyalakan/dimatikan biar kebayang dua state
+  document.querySelector(".a .chip").addEventListener("click", (e) => e.currentTarget.classList.toggle("nyala"));
+</script>
+
+<div class="panggung c">
+  <div class="judul" style="margin-top:8px">Varian C — lapang</div>
+  <div class="bar">
+    <button class="tab aktif">
+      <svg class="jamur" viewBox="160 220 704 610" fill="none" aria-hidden="true">
+        <path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/>
+        <path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/>
+        <g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g>
+        <g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g>
+      </svg>
+      Semua
+    </button>
+    <button class="cari">
+      <svg class="ikon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      Cari grup, chat, isi percakapan…
+      <kbd>Ctrl K</kbd>
+    </button>
+    <div class="kanan">
+      <button class="chip"><span class="titik"></span>Butuh kamu <span class="angka">3</span></button>
+      <button class="chip">
+        <svg class="ikon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Tampilan
+      </button>
+      <button class="chip gear" aria-label="Pengaturan">
+        <svg class="ikon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

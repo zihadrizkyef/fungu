@@ -212,6 +212,8 @@ export function RootWorkspaceContent({
             onLogin={onLogin}
             onLogout={handleLogout}
             user={user}
+            // Fungu (T-199): same condition as `funguTitleBar` in WorkspaceShellLayout.
+            underFunguTitleBar={Boolean(isDesktop) && !webRemoteControlWorkspaceSwitcher}
           />
         </ScopedErrorBoundary>
       ) : null}

@@ -741,7 +741,7 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 
 **Berlaku.** · 2026-11-13 · T-181 selesai.
 
-- **Buat proyek:** chip primer **Proyek baru** di toolbar peta (`project-map-new-project`), di luar kelompok chip saringan supaya tetap tampil di jendela sempit.
+- **Buat proyek:** chip primer **Proyek baru** di toolbar peta (`project-map-new-project`), di luar kelompok chip saringan supaya tetap tampil di jendela sempit. *(Diganti K-80, T-198: chip ini dihapus dari bar; buat proyek lewat keadaan kosong dan klik 2× kanvas.)*
 - **Ubah/hapus proyek:** aksi pensil di baris judul kartu proyek (`project-map-edit-project`), redup sampai kartu di-hover/dipilih/fokus — mengikuti posisi aksi baris kartu legacy (`.kan-aksi-kartu`, T-090 di kanvas lama). Hapus tetap di dalam dialog editor upstream, tidak dibuat dialog konfirmasi sendiri.
 - **Titlebar tidak ditambah tombol proyek.** Saat user ada di dalam chat, jalan buat proyek sudah ada di menu workspace komposer (`ProjectComposerMenu` → "Buat proyek", `composer-create-project` + tombol ubah proyek), jadi menambah tombol di titlebar hanya menduplikasi jalur yang sama.
 - **Tidak ada mockup baru:** permukaan barunya hanya satu chip dan satu ikon di kartu yang anatominya sudah disetujui (K-74). Kartu yang disembunyikan untuk cabang "Tanpa proyek" karena tidak punya baris upstream untuk diedit.
@@ -788,3 +788,11 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Folder per grup.** Grup boleh punya folder kerja (disimpan Fungu). Chat **baru** yang dibuat di dalam grup mewarisi folder leluhur terdekat, dikirim lewat `targetWorkspace` upstream (paritas K-20 legacy). Chat yang sudah ada tidak dipindah-pindahkan foldernya.
 - **Interaksi.** Klik 2× kartu grup = lipat/buka (beda dari proyek yang bikin chat — keputusan T-194 — karena chat di grup butuh folder leluhur dan itu urusan menu). "Tambah chat" hanya ditawarkan di grup ber-scope.
 - **Diputuskan sendiri oleh agent (2026-11-14).** Pertanyaan model data ke user (PETA.md §11) tidak terjawab; agent lanjut dengan opsi yang direkomendasikan. Semua keputusan di atas bisa dikoreksi user tanpa mengubah data upstream — cukup pindahkan aturan di `group-store.ts`.
+
+
+## K-80 · Title bar melayang memegang strip atas di semua halaman (T-198, T-199)
+
+- **Bentuk (T-198, keputusan user 2026-11-15).** Title bar Fungu transparan dan melayang di atas tampilan apa pun, mengikuti rasa "clean tanpa title bar" Fungu legacy. Navigasi (Peta, Automations, Plugin, Pengaturan) pindah ke dropdown di balik logo Fungu; "Chat baru" dan avatar keluar dari bar. Peta mengisi jendela sampai ke tepi atas (full-bleed), dan toolbar peta jadi **pil melayang satu baris** dengan title bar. Gear Pengaturan dan chip **Proyek baru** dihapus dari toolbar peta; membuat proyek tetap lewat keadaan kosong dan klik 2× kanvas. Mengganti bagian "Buat proyek" di K-75 dan isi bar di K-42 untuk peta fork.
+- **Satu pemilik strip atas (T-199).** Strip 44 px teratas milik title bar Fungu di **semua** halaman, termasuk Pengaturan dan halaman ZCode (Automations, Plugin). Area kosongnya untuk menyeret jendela (klik 2× = maximize). Pengaturan tidak lagi menggambar logo dan tombol jendelanya sendiri. Memilih tujuan dari menu, atau panah ←, menutup Pengaturan dulu.
+- **Aturan teknis yang wajib diingat.** Electron menggabung `app-region` menurut **urutan dokumen** (yang terakhir menang); z-index tidak dihitung. Karena itu title bar dipecah dua: strip `drag` dirender paling awal di shell, sedangkan lapisan tombol (`no-drag` saja) di-portal paling akhir ke `<body>`. Elemen baru yang melayang di strip atas wajib menyatakan `no-drag` sendiri. Uji klik di area ini harus memakai mouse OS sungguhan, karena klik lewat CDP/Playwright melewati region drag.
+- **Alasan.** Menambal halaman ZCode satu per satu terus memunculkan menu yang tidak bisa diklik (Peta di Automations/Plugin) dan jalan buntu di Pengaturan. Dengan satu pemilik strip atas, masalah itu selesai untuk semua halaman sekaligus, dengan patch kecil di berkas upstream.
