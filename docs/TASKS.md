@@ -39,7 +39,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-211 | **Izin**: `can_use_tool` ↔ `PendingInteraction permission` ↔ `resolveInteraction` → `control_response`; "izinkan selalu" via `permission_suggestions`/`updatedPermissions`; mode izin composer → `--permission-mode` | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-212 | **Resume & persistensi**: simpan `session_id` Claude (tanpa ubah tabel upstream), `--resume` setelah proses mati/aplikasi dibuka ulang, riwayat tetap tampil; ganti model/effort di tengah sesi | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-213 | **Status & galat chat Claude**: status di kartu peta (jalan/butuh kamu/nunggu/kendala), kartu galat login kedaluwarsa + tombol Login, CLI tidak ditemukan, proses mati; kartu cadangan untuk pesan CLI yang belum dikenal (mockup dulu) | todo | T-211, T-212 | ditetapkan di T-204, `design/acuan/` | – | – |
 | T-214 | **Effort / thinking per model** dari daftar `initialize` di `ThoughtLevelCycleControl` → `--effort` | todo | T-209 | `packages/ui/src/chat-input-toolbar/` | – | – |

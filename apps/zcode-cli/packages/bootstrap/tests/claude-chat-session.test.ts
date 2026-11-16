@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { jawabIzinClaude } from "../src/app/claudePermissionBridge.js";
 import {
   SessionEventType,
   createSessionId,
@@ -328,6 +329,80 @@ describe("ClaudeChatSesi (T-209)", () => {
     await admission.completion;
     const scheduled = events.find((e) => e.type === SessionEventType.ToolCallScheduled);
     expect(JSON.stringify(scheduled?.payload)).not.toContain("isi rahasia");
+    void sesi.tutup();
+  });
+
+  it("menjembatani can_use_tool ke dialog izin lalu menjawab lewat stdin", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("tulis berkas", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "control_request",
+        request_id: "req-iz-1",
+        request: {
+          subtype: "can_use_tool",
+          tool_name: "Write",
+          tool_use_id: "toolu_iz",
+          input: { file_path: "/tmp/a.txt" },
+          description: "Tulis berkas",
+        },
+      }),
+    );
+    await new Promise((selesai) => setImmediate(selesai));
+    const diminta = events.find((e) => e.type === SessionEventType.PermissionRequested);
+    expect(diminta?.payload).toMatchObject({ toolName: "Write", requestId: "claude:req-iz-1" });
+    const interactionId = (diminta?.payload as { requestId: string }).requestId;
+    expect(jawabIzinClaude(interactionId, { optionId: "allowOnce" })).toBe(true);
+    const jawaban = proses.stdinTulis.find((t) => t.includes('"control_response"'));
+    expect(jawaban).toContain('"behavior":"allow"');
+    expect(jawaban).toContain('"request_id":"req-iz-1"');
+    await new Promise((selesai) => setImmediate(selesai));
+    expect(events.some((e) => e.type === SessionEventType.PermissionResolved)).toBe(true);
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    void sesi.tutup();
+  });
+
+  it("meneruskan penolakan izin ke CLI dan menutup dialog", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("tulis berkas", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "control_request",
+        request_id: "req-iz-2",
+        request: { subtype: "can_use_tool", tool_name: "Bash", input: {} },
+      }),
+    );
+    await new Promise((selesai) => setImmediate(selesai));
+    const diminta = events.find((e) => e.type === SessionEventType.PermissionRequested);
+    const interactionId = (diminta?.payload as { requestId: string }).requestId;
+    expect(jawabIzinClaude(interactionId, { action: "decline", freeText: "Jangan" })).toBe(true);
+    const jawaban = proses.stdinTulis.find((t) => t.includes('"control_response"'));
+    expect(jawaban).toContain('"behavior":"deny"');
+    expect(jawaban).toContain("Jangan");
+    await new Promise((selesai) => setImmediate(selesai));
+    expect(events.some((e) => e.type === SessionEventType.PermissionDenied)).toBe(true);
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    void sesi.tutup();
+  });
+
+  it("membalas permintaan kontrol yang belum didukung agar CLI tidak menggantung", () => {
+    const { proses, sesi } = siapkan();
+    void sesi.admitPrompt("halo", { traceContext: { traceId: "trace-uji" as never } });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "control_request",
+        request_id: "req-lain",
+        request: { subtype: "elicitation" },
+      }),
+    );
+    const jawaban = proses.stdinTulis.find((t) => t.includes('"control_response"'));
+    expect(jawaban).toContain('"subtype":"error"');
     void sesi.tutup();
   });
 });

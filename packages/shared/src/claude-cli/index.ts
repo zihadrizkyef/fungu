@@ -17,11 +17,14 @@ export { LineSplitter, parseLine } from "./parser.js";
 export {
   ambilPotonganChatClaude,
   bacaHasilGiliranChat,
+  barisGalatKontrolClaude,
   barisInterruptChat,
+  barisJawabanIzinClaude,
   barisPesanUserChat,
   bersihkanEnvChat,
   susunArgumenChatClaude,
   type HasilGiliranChat,
+  type JawabanIzinClaude,
   type OpsiArgumenChatClaude,
   type PotonganChatClaude,
 } from "./chat.js";

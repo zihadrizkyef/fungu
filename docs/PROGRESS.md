@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-mc (izin)
+**Task:** T-211 (done untuk kode dan tes; round-trip CLI nyata belum)
+**Yang dikerjakan:** `susunArgumenChatClaude` menambah `--permission-prompt-tool stdio` dan `--permission-mode`; helper murni `barisJawabanIzinClaude`/`barisGalatKontrolClaude` di shared. `claudePermissionBridge.ts` (baru) menyimpan penjawab per `interactionId` berawalan `claude:`. Adapter mengubah `can_use_tool` jadi `PermissionRequested` dan, saat `resolveInteraction` menjawab, menulis `control_response` ke stdin (`allow`/`deny`, `updatedPermissions` destination `session` untuk "izinkan selalu") lalu memancarkan `PermissionResolved`/`PermissionDenied`. Handler `interaction-background.ts` mencoba jembatan ini lebih dulu. 3 tes shared baru (16 total) + 3 tes adapter baru (11 total) hijau. FORK.md: 9 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi dialog izin dan round-trip dengan `claude` nyata di aplikasi berjalan (butuh `claude auth login`). Elicitation MCP masih dibalas error sampai T-222.
+**Catatan untuk sesi berikutnya:** `interactionId` memakai awalan `claude:` supaya handler v4 bisa membedakan izin Claude dari broker upstream. `request_id` asli dipakai saat menulis `control_response`, bukan `interactionId`. `PermissionResolved`/`PermissionDenied` wajib dipancarkan agar `settlePermission` menghapus `pendingInteraction` (join key = `toolCallId`).
+
 ## 2026-11-16 · S-2026-11-16-claude-mc (lanjutan)
 **Task:** T-210 (done untuk kode dan tes; tampilan aplikasi belum)
 **Yang dikerjakan:** `claudeChatSession.ts` menerima blok `tool_use` (`assistant`) dan `tool_result` (`user`), memancarkan `ToolCallScheduled`/`ToolCallStarted`/`ToolCallResult` ke pipeline v4, dan menyimpan tool part dengan `callID` sama agar kartu tetap tampil saat cold resume. Input Write/Edit disaring jadi `file_path` saja di event (isi diff tidak tampil sebelum izin, T-101); isi lengkap tetap di tool part. 2 tes baru (total 8) di `bootstrap/tests/claude-chat-session.test.ts`. `turbo typecheck @zcode/bootstrap` lolos. `design/README.md`: daftar mockup `Fungu Kartu Tool.html`. FORK.md: 3 baris patch baru.

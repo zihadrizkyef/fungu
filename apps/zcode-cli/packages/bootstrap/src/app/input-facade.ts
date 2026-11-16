@@ -72,17 +72,21 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
   // K-83: satu proses `claude` per sesi, dibuat saat giliran Claude pertama dikirim.
   // Proses lain tidak tersentuh; yang membedakan hanyalah provider pada pilihan model.
   let claudeChat: ClaudeChatSesi | null = null;
-  const dapatkanClaudeChat = (pemilihan: {
-    providerId: string;
-    modelId: string;
-    options?: { reasoningLevel?: string };
-  }): ClaudeChatSesi => {
+  const dapatkanClaudeChat = (
+    pemilihan: {
+      providerId: string;
+      modelId: string;
+      options?: { reasoningLevel?: string };
+    },
+    mode?: string,
+  ): ClaudeChatSesi => {
     if (claudeChat) return claudeChat;
     claudeChat = new ClaudeChatSesi({
       sessionId: deps.sessionId,
       folderKerja: deps.workingDirectory,
       model: pemilihan.modelId,
       effort: pemilihan.options?.reasoningLevel,
+      permissionMode: mode === "plan" ? "plan" : "default",
       traceContext: deps.traceContext,
       appendEvent: (event, traceContext) => deps.runtime.appendEvent(event, traceContext),
       sessionStore: deps.sessionStore,
@@ -254,7 +258,10 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
         const prepared = await prepareRuntimePrompt(promptInput, options);
         const pemilihanClaude = options?.intent?.modelSelection;
         if (pemilihanClaude?.providerId === CLAUDE_CLI_PROVIDER_ID) {
-          const admissionClaude = dapatkanClaudeChat(pemilihanClaude).admitPrompt(prepared.input, {
+          const admissionClaude = dapatkanClaudeChat(
+            pemilihanClaude,
+            options?.intent?.mode,
+          ).admitPrompt(prepared.input, {
             inputId: options?.inputId,
             queryId: options?.queryId,
             traceContext: options?.traceContext ?? deps.traceContext,

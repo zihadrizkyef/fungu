@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import {
   ambilPotonganChatClaude,
   bacaHasilGiliranChat,
+  barisGalatKontrolClaude,
   barisInterruptChat,
+  barisJawabanIzinClaude,
   barisPesanUserChat,
   bersihkanEnvChat,
   parseLine,
@@ -36,6 +38,8 @@ describe("susunArgumenChatClaude", () => {
       "stream-json",
       "--verbose",
       "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
     ]);
     expect(args).not.toContain("--bare");
   });
@@ -49,10 +53,46 @@ describe("susunArgumenChatClaude", () => {
     expect(args.slice(-6)).toEqual(["--resume", "sesi-abc", "--model", "opus", "--effort", "high"]);
   });
 
+  it("menambah --permission-mode bila diisi", () => {
+    expect(susunArgumenChatClaude({ permissionMode: "plan" })).toContain("--permission-mode");
+    expect(susunArgumenChatClaude({ permissionMode: "plan" })).toContain("plan");
+  });
+
   it("melewati opsi kosong", () => {
     expect(susunArgumenChatClaude({ model: null, effort: "", lanjutDari: null })).not.toContain(
       "--model",
     );
+  });
+});
+
+describe("barisJawabanIzinClaude", () => {
+  it("mengulang request_id dan mengizinkan alat", () => {
+    const obj = JSON.parse(barisJawabanIzinClaude("req-1", { behavior: "allow" }));
+    expect(obj).toEqual({
+      type: "control_response",
+      response: {
+        subtype: "success",
+        request_id: "req-1",
+        response: { behavior: "allow" },
+      },
+    });
+  });
+
+  it("menolak dengan pesan bawaan dan menyertakan saran izin", () => {
+    const obj = JSON.parse(
+      barisJawabanIzinClaude("req-2", {
+        behavior: "deny",
+        updatedPermissions: [{ type: "addRules" }],
+      }),
+    );
+    expect(obj.response.response.behavior).toBe("deny");
+    expect(obj.response.response.message).toContain("tidak mengizinkan");
+    expect(obj.response.response.updatedPermissions).toEqual([{ type: "addRules" }]);
+  });
+
+  it("membuat balasan galat untuk permintaan kontrol yang tidak dikenal", () => {
+    const obj = JSON.parse(barisGalatKontrolClaude("req-3", "tidak didukung"));
+    expect(obj.response).toMatchObject({ subtype: "error", request_id: "req-3" });
   });
 });
 

@@ -16,6 +16,8 @@ export interface OpsiArgumenChatClaude {
   model?: string | null;
   /** Nilai `--effort`. Kosong = bawaan model. */
   effort?: string | null;
+  /** Mode izin CLI: `default`, `acceptEdits`, `plan`, atau `bypassPermissions`. */
+  permissionMode?: string | null;
 }
 
 /**
@@ -31,7 +33,11 @@ export function susunArgumenChatClaude(opsi: OpsiArgumenChatClaude = {}): string
     "stream-json",
     "--verbose",
     "--include-partial-messages",
+    // K-48/K-81: izin lewat stdio supaya bisa dijembatani ke PermissionDialog Fungu.
+    "--permission-prompt-tool",
+    "stdio",
   ];
+  if (opsi.permissionMode) args.push("--permission-mode", opsi.permissionMode);
   if (opsi.lanjutDari) args.push("--resume", opsi.lanjutDari);
   if (opsi.model) args.push("--model", opsi.model);
   if (opsi.effort) args.push("--effort", opsi.effort);
@@ -92,6 +98,41 @@ export function ambilPotonganChatClaude(raw: Record<string, unknown>): PotonganC
     return { jenis: "thinking", potongan: delta.thinking };
   }
   return null;
+}
+
+/** Jawaban untuk `control_request` `can_use_tool` (K-48). `request_id` harus mengulang id permintaan. */
+export interface JawabanIzinClaude {
+  behavior: "allow" | "deny";
+  /** Input alat yang sudah diubah user, bila ada. */
+  updatedInput?: unknown;
+  /** Aturan izin dari `permission_suggestions` yang diterima user. */
+  updatedPermissions?: unknown[];
+  /** Alasan penolakan; punya nilai bawaan bila kosong. */
+  message?: string;
+}
+
+const PESAN_TOLAK = "User tidak mengizinkan alat ini dijalankan. Jangan ulangi tanpa alasan baru.";
+
+/** Satu baris `control_response` sukses untuk menjawab permintaan izin CLI. */
+export function barisJawabanIzinClaude(requestId: string, jawaban: JawabanIzinClaude): string {
+  const isi: Record<string, unknown> = { behavior: jawaban.behavior };
+  if (jawaban.updatedInput !== undefined) isi.updatedInput = jawaban.updatedInput;
+  if (jawaban.updatedPermissions && jawaban.updatedPermissions.length > 0) {
+    isi.updatedPermissions = jawaban.updatedPermissions;
+  }
+  if (jawaban.behavior === "deny") isi.message = jawaban.message ?? PESAN_TOLAK;
+  return `${JSON.stringify({
+    type: "control_response",
+    response: { subtype: "success", request_id: requestId, response: isi },
+  })}\n`;
+}
+
+/** Balasan galat untuk `control_request` yang tidak didukung; CLI tetap menunggu jawaban. */
+export function barisGalatKontrolClaude(requestId: string, pesan: string): string {
+  return `${JSON.stringify({
+    type: "control_response",
+    response: { subtype: "error", request_id: requestId, error: pesan },
+  })}\n`;
 }
 
 export interface HasilGiliranChat {

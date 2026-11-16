@@ -11,7 +11,9 @@ import {
   LineSplitter,
   ambilPotonganChatClaude,
   bacaHasilGiliranChat,
+  barisGalatKontrolClaude,
   barisInterruptChat,
+  barisJawabanIzinClaude,
   barisPesanUserChat,
   bersihkanEnvChat,
   parseLine,
@@ -39,6 +41,11 @@ import {
   type TurnId,
 } from "@zcode/contracts";
 import type { PromptAdmissionReceipt, TurnResult } from "@zcode/core";
+import {
+  CLAUDE_PERMISSION_PREFIX,
+  daftarkanPenjawabIzinClaude,
+  type JawabanIzinClaudeUi,
+} from "./claudePermissionBridge.js";
 
 /** Batas menunggu `result` setelah `interrupt`; lewat batas = pohon proses dibunuh. */
 export const BATAS_HENTIKAN_CHAT_MS = 5_000;
@@ -54,6 +61,24 @@ const ALAT_MENULIS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 
 /** Tool baca-saja, dipakai penanda `readOnly` pada `ToolCallStarted`. */
 const ALAT_BACA = new Set(["Read", "Grep", "Glob", "WebFetch", "WebSearch", "TodoRead"]);
+
+interface PembersihProses {
+  selesai: boolean;
+  bunuh(): void;
+}
+
+const prosesAktif = new Set<PembersihProses>();
+let keluarTerdaftar = false;
+
+/** Satu listener `exit` untuk semua sesi, supaya tidak menambah listener tiap chat. */
+function daftarkanPembersih(entitas: PembersihProses): void {
+  prosesAktif.add(entitas);
+  if (keluarTerdaftar) return;
+  keluarTerdaftar = true;
+  process.once("exit", () => {
+    for (const proses of prosesAktif) if (!proses.selesai) proses.bunuh();
+  });
+}
 
 /** Bagian proses anak yang dipakai adapter. Test memberi versi palsu. */
 export interface ProsesChatClaude {
@@ -119,6 +144,8 @@ export interface OpsiClaudeChatSesi {
   perintah?: string;
   model?: string | null;
   effort?: string | null;
+  /** Mode izin dari composer (`plan` → `plan`, lainnya → `default`), T-211. */
+  permissionMode?: string | null;
   /** `session_id` Claude dari giliran sebelumnya (`--resume`, T-212). */
   lanjutDari?: string | null;
   env?: NodeJS.ProcessEnv;
@@ -181,6 +208,8 @@ export class ClaudeChatSesi {
     string,
     { id: PartId; dimulai: number; tool: string; input: unknown }
   >();
+  private readonly lepasIzin = new Set<() => void>();
+  private pembersih?: PembersihProses;
   /** Terpenuhi saat proses benar-benar keluar. */
   readonly tamat: Promise<void>;
 
@@ -200,6 +229,7 @@ export class ClaudeChatSesi {
         lanjutDari: opsi.lanjutDari,
         model: opsi.model,
         effort: opsi.effort,
+        permissionMode: opsi.permissionMode,
       }),
       { cwd: opsi.folderKerja, env },
     );
@@ -229,9 +259,11 @@ export class ClaudeChatSesi {
       });
     });
     // Host mematikan pohon proses zcode-cli, tapi jangan sampai anak `claude` yatim saat keluar normal.
-    process.once("exit", () => {
-      if (!this.selesai) this.bunuh(this.proses);
-    });
+    this.pembersih = {
+      selesai: false,
+      bunuh: () => this.bunuh(this.proses),
+    };
+    daftarkanPembersih(this.pembersih);
   }
 
   get hidup(): boolean {
@@ -357,10 +389,13 @@ export class ClaudeChatSesi {
     }
     const { event } = hasil;
     const raw = event.raw;
-    // Perintah kontrol dipakai task izin/MCP (T-211, T-222), bukan percakapan.
+    // `control_request` dijawab terpisah (izin di T-211, elicitation di T-222); yang lain bukan percakapan.
+    if (raw.type === "control_request") {
+      this.tanganiPermintaanKontrol(raw);
+      return;
+    }
     if (
       raw.type === "keep_alive" ||
-      raw.type === "control_request" ||
       raw.type === "control_response" ||
       raw.type === "control_cancel_request"
     ) {
@@ -386,6 +421,110 @@ export class ClaudeChatSesi {
     if (hasilGiliran && this.giliran && !this.giliran.selesai) {
       this.akhiriGiliran(hasilGiliran, this.hentikanDiminta);
     }
+  }
+
+  /** `can_use_tool` → PermissionRequested; jawaban UI → `control_response` (K-48/T-211). */
+  private tanganiPermintaanKontrol(raw: Record<string, unknown>): void {
+    const requestId = typeof raw.request_id === "string" ? raw.request_id : "";
+    const request = raw.request;
+    if (typeof request !== "object" || request === null) return;
+    const permintaan = request as Record<string, unknown>;
+    if (requestId === "") return;
+    if (permintaan.subtype !== "can_use_tool") {
+      // Balas supaya CLI tidak menunggu selamanya; elicitation menyusul di T-222.
+      this.proses.stdin.write(
+        barisGalatKontrolClaude(
+          requestId,
+          `Permintaan kontrol ${String(permintaan.subtype)} belum didukung`,
+        ),
+      );
+      return;
+    }
+    const giliran = this.giliran;
+    if (!giliran || giliran.selesai) {
+      this.proses.stdin.write(barisGalatKontrolClaude(requestId, "Tidak ada giliran aktif"));
+      return;
+    }
+    const toolName = typeof permintaan.tool_name === "string" ? permintaan.tool_name : "tool";
+    const toolUseId =
+      typeof permintaan.tool_use_id === "string" ? permintaan.tool_use_id : requestId;
+    const toolCallId = createToolCallId(toolUseId);
+    const interactionId = `${CLAUDE_PERMISSION_PREFIX}${requestId}`;
+    const saran = Array.isArray(permintaan.permission_suggestions)
+      ? permintaan.permission_suggestions
+      : [];
+
+    const lepas = daftarkanPenjawabIzinClaude(interactionId, (jawaban: JawabanIzinClaudeUi) => {
+      lepas();
+      this.lepasIzin.delete(lepas);
+      const mengizinkan =
+        jawaban.action === "accept" ||
+        jawaban.optionId === "allowOnce" ||
+        jawaban.optionId === "allow" ||
+        jawaban.optionId === "allowAlways" ||
+        jawaban.optionId === "allowSession" ||
+        jawaban.optionId === "fullAccess";
+      const updatedPermissions =
+        (jawaban.optionId === "allowAlways" || jawaban.optionId === "allowSession") &&
+        saran.length > 0
+          ? saran.map((entri) =>
+              typeof entri === "object" && entri !== null
+                ? { ...(entri as Record<string, unknown>), destination: "session" }
+                : entri,
+            )
+          : undefined;
+      this.proses.stdin.write(
+        barisJawabanIzinClaude(requestId, {
+          behavior: mengizinkan ? "allow" : "deny",
+          ...(mengizinkan ? {} : { message: jawaban.freeText || undefined }),
+          ...(updatedPermissions ? { updatedPermissions } : {}),
+        }),
+      );
+      const opsiEvent = { turnId: giliran.turnId, traceId: giliran.traceContext.traceId };
+      if (mengizinkan) {
+        this.kirimEvent(
+          createSessionEvent(
+            SessionEventType.PermissionResolved,
+            this.opsi.sessionId,
+            { requestId: interactionId, toolCallId, decision: "allow" },
+            opsiEvent,
+          ),
+          giliran.traceContext,
+        );
+      } else {
+        this.kirimEvent(
+          createSessionEvent(
+            SessionEventType.PermissionDenied,
+            this.opsi.sessionId,
+            {
+              toolCallId,
+              toolName,
+              reason: jawaban.freeText || "User menolak izin alat ini",
+            },
+            opsiEvent,
+          ),
+          giliran.traceContext,
+        );
+      }
+    });
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.PermissionRequested,
+        this.opsi.sessionId,
+        {
+          requestId: interactionId,
+          toolCallId,
+          toolName,
+          riskLevel: "medium",
+          reason: typeof permintaan.description === "string" ? permintaan.description : toolName,
+          input: permintaan.input ?? {},
+          fullAccessSupported: false,
+        },
+        { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+      ),
+      giliran.traceContext,
+    );
+    this.lepasIzin.add(lepas);
   }
 
   /** Blok isi pesan `assistant` / `user` dari CLI. */
@@ -786,6 +925,8 @@ export class ClaudeChatSesi {
 
   private akhiri(galat: string | null, sinyal: string | null = null): void {
     if (this.selesai) return;
+    for (const lepas of this.lepasIzin) lepas();
+    this.lepasIzin.clear();
     const dihentikan = this.dibunuh;
     const giliran = this.giliran;
     if (giliran && !giliran.selesai) {
@@ -801,5 +942,9 @@ export class ClaudeChatSesi {
       );
     }
     this.selesai = true;
+    if (this.pembersih) {
+      this.pembersih.selesai = true;
+      prosesAktif.delete(this.pembersih);
+    }
   }
 }
