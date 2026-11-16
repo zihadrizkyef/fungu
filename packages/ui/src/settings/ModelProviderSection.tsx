@@ -37,8 +37,9 @@ import {
   BIGMODEL_REGISTRATION_URL,
   type CodingPlanStatus,
   type ModelProviderNavGroup,
+  type ModelProviderNavItem,
 } from "./model-provider-section/constants.js";
-import { ClaudeSubscriptionSetting } from "./claude-subscription/ClaudeSubscriptionSetting.js";
+import { ClaudeProviderDetail, useClaudeSubscription } from "./claude-subscription/index.js";
 import { ModelProviderSectionDetail } from "./model-provider-section/Detail.js";
 import { ModelProviderSectionLayout } from "./model-provider-section/SectionLayout.js";
 import { ProviderTemplatePicker } from "./model-provider-section/ProviderTemplatePicker.js";
@@ -46,6 +47,7 @@ import type { CodingPlanLoginOptions } from "./model-provider-section/codingPlan
 import { useModelProviderNavigation } from "./model-provider-section/useModelProviderNavigation.js";
 import { reportPresetSubscriptionSuccess } from "./model-provider-section/oauthActions.js";
 import {
+  createClaudeProviderNodeKey,
   createCodingPlanProviderNodeKey,
   createCustomProviderNodeKey,
   createPresetProviderNodeKey,
@@ -252,6 +254,21 @@ export function ModelProviderSection({
   const confirmDialog = useConfirmDialog();
   const platform = usePlatform();
   const { modelSelectionService, oauthService, credentialService } = useServices();
+  // Langganan Claude tampil sebagai entri nav provider (T-228), bukan kartu di atas daftar.
+  const claude = useClaudeSubscription();
+  const claudeNavItem = useMemo<ModelProviderNavItem | null>(
+    () =>
+      claude.tersedia
+        ? {
+            key: createClaudeProviderNodeKey(),
+            type: "claude",
+            label: intl.formatMessage({ id: "settings.claudeSubscription.title" }),
+            tone: claude.nada,
+            statusActive: claude.nyala && claude.nada === "siap",
+          }
+        : null,
+    [claude.nada, claude.nyala, claude.tersedia, intl],
+  );
   const {
     modelProviders,
     providerTemplates,
@@ -700,6 +717,7 @@ export function ModelProviderSection({
       familyConnectionSettingsFailed,
       selectedNodeKey,
       setSelectedNodeKey,
+      claudeItem: claudeNavItem,
       intl,
     });
   const selectedPlanAccessKey =
@@ -1105,7 +1123,6 @@ export function ModelProviderSection({
 
   return (
     <ModelProviderSectionLayout
-      topSlot={<ClaudeSubscriptionSetting />}
       description={intl.formatMessage({ id: "settings.modelProviderDescription" })}
       refreshLabel={intl.formatMessage({ id: "settings.modelProvider.refresh" })}
       loadingLabel={intl.formatMessage({ id: "common.loading" })}
@@ -1149,6 +1166,8 @@ export function ModelProviderSection({
             return handleCreateProvider({ providerName: label });
           }}
         />
+      ) : selectedNavItem?.type === "claude" ? (
+        <ClaudeProviderDetail claude={claude} />
       ) : (
         <ModelProviderSectionDetail
           connectionSelections={effectiveConnectionSelections}

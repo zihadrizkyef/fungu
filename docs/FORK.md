@@ -260,6 +260,11 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/services/src/claude-cli/index.ts` | **diubah** (2026-11-16, T-209): ekspor `ChatClaude` dan tipenya |
 | `packages/services/test/claudeCliChat.test.ts` | **baru** (2026-11-16, T-209): 12 tes dengan proses palsu (stream asli). Didaftarkan di `scripts/engineering-test-files.json` |
 | `scripts/engineering-test-files.json` (T-209) | **diubah** (2026-11-16, T-209): tambah 2 berkas tes (`shared/test/claude-cli-chat`, `services/test/claudeCliChat`) |
+| `packages/shared/src/protocol.ts` + `packages/shared/src/validationAppSettings.ts` | **diubah** (2026-11-16, T-228): field opsional `claudeVisibleModels?: string[]` di `AppSettings` (skema baca dan patch). Tidak ada = semua model tampil; daftar eksplisit dipakai setelah centang diubah |
+| `packages/ui/src/settings/claude-subscription/{useClaudeSubscription.ts,ClaudeProviderDetail.tsx,contract.ts,contract.example.ts,index.ts}` + `ClaudeSubscriptionSetting.tsx` (dihapus) | **baru/diubah/dihapus** (2026-11-16, T-228): "Langganan Claude" jadi entri nav provider, bukan kartu di `topSlot`. Hook memegang sakelar, status aplikasi/login, daftar model, dan pilihan model tersimpan; panel detail merender sakelar di header, tombol Login, dan daftar model bercentang |
+| `packages/ui/src/settings/ModelProviderSection.tsx` + `packages/ui/src/settings/model-provider-section/{Detail,Navigation,SectionLayout,constants,useModelProviderNavigation,utils}.*` | **diubah** (2026-11-16, T-228): tipe nav `claude` dengan kunci `claude:langganan`, ikon oranye + titik status, opsi `claudeItem`; `Detail.tsx` melewati tipe claude; slot `topSlot` dilepas dari `SectionLayout` (kembali ke bentuk upstream) |
+| `packages/ui/src/claude-model-group/useClaudeCliModelGroup.ts` + `packages/ui/src/lib/{modelSelectionGroups.ts,claudeCliModelGroup.test.ts}` | **diubah** (2026-11-16, T-228): `buildClaudeCliModelSelectGroup(..., visibleModels)` menyaring model Claude; grup tidak muncul bila semua centang dilepas. 6 tes hijau (2 baru) |
+| `design/acuan/Fungu Provider Claude.html` | **baru** (2026-11-16, T-228): mockup entri "Langganan Claude" di nav provider dengan 4 keadaan (siap/perlu login/aplikasi hilang/mati), centang model, terang dan gelap |
 
 ## Aturan sinkron
 

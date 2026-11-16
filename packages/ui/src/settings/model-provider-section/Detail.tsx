@@ -834,6 +834,11 @@ export function ModelProviderSectionDetail({
     return null;
   }
 
+  if (selectedNavItem.type === "claude") {
+    // Panel Langganan Claude dirender ModelProviderSection (T-228), bukan lewat detail provider.
+    return null;
+  }
+
   if (!selectedNavItem.provider) {
     return <ModelProviderLoadingCard loadingLabel={loadingLabel} />;
   }

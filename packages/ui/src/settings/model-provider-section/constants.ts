@@ -218,6 +218,15 @@ export type ModelProviderNavItem =
       label: string;
       provider: ProviderSettingsFormProvider;
       statusActive: boolean;
+    }
+  /** Entri "Langganan Claude" (T-228): provider aplikasi, bukan provider API key. */
+  | {
+      key: string;
+      type: "claude";
+      label: string;
+      /** Titik status nav: siap = aplikasi ada dan sudah login, tunggu = perlu login, galat = aplikasi hilang/mati. */
+      tone: "siap" | "tunggu" | "galat" | "netral";
+      statusActive: boolean;
     };
 
 export type ModelProviderNavGroupId = "preset" | "custom";

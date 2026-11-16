@@ -20,8 +20,6 @@ interface ModelProviderSectionLayoutProps {
   onReorderProviderIds?: (providerIds: string[]) => Promise<void>;
   reorderableProviderIds?: ReadonlySet<string>;
   children: ReactNode;
-  /** Blok di atas daftar provider (mis. sakelar Langganan Claude, T-207). */
-  topSlot?: ReactNode;
 }
 
 export function shouldShowModelProviderRefreshLoading(params: {
@@ -46,7 +44,6 @@ export function ModelProviderSectionLayout({
   onReorderProviderIds,
   reorderableProviderIds,
   children,
-  topSlot,
 }: ModelProviderSectionLayoutProps) {
   const refreshButtonLoading = shouldShowModelProviderRefreshLoading({
     presetLoading,
@@ -66,8 +63,6 @@ export function ModelProviderSectionLayout({
           newTestId={TID_MODEL_PROVIDER_ADD_PROVIDER_BUTTON}
         />
       </div>
-
-      {topSlot}
 
       <div className="overflow-clip rounded-xl border border-border bg-card">
         <div

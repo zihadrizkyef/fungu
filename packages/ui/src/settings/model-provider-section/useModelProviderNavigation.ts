@@ -19,6 +19,7 @@ import {
   CODING_PLAN_PROVIDER_SPECS,
   type CodingPlanEntitlementState,
   type ModelProviderNavGroup,
+  type ModelProviderNavItem,
   type PresetProviderSpec,
 } from "@/settings/model-provider-section/constants.js";
 import { pickCodingPlanEntitlementProvider } from "@/lib/codingPlanProvider.js";
@@ -60,6 +61,8 @@ interface UseModelProviderNavigationOptions {
   showPurchasedTeamPlanFallback?: boolean;
   selectedNodeKey: string | null;
   setSelectedNodeKey: (key: string | null) => void;
+  /** Entri "Langganan Claude" (T-228); hanya dikirim saat layanan claude-cli tersedia. */
+  claudeItem?: ModelProviderNavItem | null;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
 }
 
@@ -79,6 +82,7 @@ export function useModelProviderNavigation({
   showPurchasedTeamPlanFallback = false,
   selectedNodeKey,
   setSelectedNodeKey,
+  claudeItem = null,
   intl,
 }: UseModelProviderNavigationOptions) {
   const customProviders = useMemo(() => {
@@ -183,6 +187,8 @@ export function useModelProviderNavigation({
         id: "preset",
         title: intl.formatMessage({ id: "settings.modelProvider.presetTitle" }),
         items: [
+          // Entri Claude paling atas: provider aplikasi, bukan akun API key.
+          ...(claudeItem ? [claudeItem] : []),
           ...presetProviders.map(({ id, displayName, provider }) => {
             const statusProvider = resolvePresetFamilyStatusProvider({
               presetId: id,
@@ -235,6 +241,7 @@ export function useModelProviderNavigation({
     pendingConnectionSelections,
     presetProviders,
     modelProviders,
+    claudeItem,
   ]);
 
   const navigationItems = useMemo(() => {
@@ -558,7 +565,7 @@ export function connectionSelectionMatchesNavigationItem(
   selection: ProviderFamilyConnectionSelection,
   item: Exclude<ModelProviderNavGroup["items"][number], { type: "codingPlanLoading" }>,
 ): boolean {
-  if (item.type === "custom") return false;
+  if (item.type === "custom" || item.type === "claude") return false;
   const familySpec = resolveModelProviderFamilySpecByProviderId(item.presetId ?? "");
   if (familySpec?.id !== family) return false;
   if (selection.kind === "start-plan") {

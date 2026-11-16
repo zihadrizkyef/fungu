@@ -19,6 +19,8 @@ export function useClaudeCliModelGroup(labels: {
   const { settings } = useSettings({ services: baseServices });
   const claudeCliService = baseServices.claudeCliService;
   const nyala = settings?.claudeSubscriptionEnabled === true;
+  // Pilihan centang di Pengaturan → Model (T-228); tanpa pilihan tersimpan = semua model tampil.
+  const pilihanModel = settings?.claudeVisibleModels;
   const [view, setView] = useState<DaftarModelClaudeView | null>(null);
 
   useEffect(() => {
@@ -40,8 +42,10 @@ export function useClaudeCliModelGroup(labels: {
     };
   }, [nyala, claudeCliService]);
 
-  return useMemo(
-    () => (nyala && view ? buildClaudeCliModelSelectGroup(view, { label, badge }) : null),
-    [nyala, view, label, badge],
-  );
+  return useMemo(() => {
+    if (!nyala || !view) return null;
+    const group = buildClaudeCliModelSelectGroup(view, { label, badge }, pilihanModel);
+    // Semua model tidak dicentang: grup tidak perlu muncul di composer.
+    return group.items.length > 0 ? group : null;
+  }, [nyala, view, label, badge, pilihanModel]);
 }

@@ -43,6 +43,22 @@ describe("buildClaudeCliModelSelectGroup", () => {
     const grup = buildClaudeCliModelSelectGroup({ sumber: "cli", models: [] }, { label: "Claude" });
     expect(grup.items).toEqual([]);
   });
+
+  it("pilihan centang di Pengaturan menyaring model yang tampil di composer (T-228)", () => {
+    const grup = buildClaudeCliModelSelectGroup(
+      view,
+      { label: "Claude" },
+      ["claude-haiku-4-5-20251001"],
+    );
+    expect(grup.items.map((item) => item.name)).toEqual(["Haiku 4.5"]);
+  });
+
+  it("tanpa pilihan tersimpan dan pilihan kosong: semua vs tidak ada", () => {
+    expect(
+      buildClaudeCliModelSelectGroup(view, { label: "Claude" }, null).items.length,
+    ).toBe(2);
+    expect(buildClaudeCliModelSelectGroup(view, { label: "Claude" }, []).items).toEqual([]);
+  });
 });
 
 describe("isClaudeCliModelValue", () => {

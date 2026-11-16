@@ -379,6 +379,11 @@ export interface AppSettings {
   proactiveSuggestionsEnabled?: boolean;
   /** Langganan Claude lewat binary `claude` milik user (T-207). Mati = model Claude tidak tampil di composer. */
   claudeSubscriptionEnabled?: boolean;
+  /**
+   * Nilai model Claude (`ModelClaudeCli.nilai`) yang tampil di pemilih model composer (T-228).
+   * Tidak ada = semua model tampil. Daftar eksplisit dipakai setelah user mengubah centang.
+   */
+  claudeVisibleModels?: string[];
   /** 新版只保存活动执行目录；不表达项目/连接成员，null 表示明确清空。 */
   lastActiveWorkspace?: PersistedWorkspaceSessionEntry | null;
   /** Host 从项目/本机入口派生，供旧版降级读取；新版不作为入口真相。 */

@@ -20,6 +20,11 @@ export function createCustomProviderNodeKey(id: string): string {
   return `custom:${id}`;
 }
 
+/** Kunci node "Langganan Claude" (T-228). Satu-satunya entri provider aplikasi. */
+export function createClaudeProviderNodeKey(): string {
+  return "claude:langganan";
+}
+
 export function resolveOAuthProviderIdByPreset(
   presetId: BuiltinModelProviderId,
 ): OAuthProviderId | null {
@@ -37,6 +42,17 @@ export function resolveModelProviderNavLogo(item: ModelProviderNavItem) {
 }
 
 export function renderModelProviderNavIcon(item: ModelProviderNavItem): ReactNode {
+  if (item.type === "claude") {
+    // Warna aksen aplikasi Claude; bukan token tema supaya tetap terbaca di terang dan gelap.
+    return (
+      <span
+        aria-hidden="true"
+        className="flex size-4 shrink-0 items-center justify-center rounded-[5px] bg-[#d97757] text-[9px] font-bold leading-none text-white"
+      >
+        C
+      </span>
+    );
+  }
   if ("provider" in item && item.provider) {
     return <ProviderLogo logo={resolveModelProviderNavLogo(item)} className="size-4" />;
   }

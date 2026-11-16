@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Loader2Icon } from "lucide-react";
+import { CircleIcon, Loader2Icon } from "lucide-react";
 import { ProviderStatusIndicator } from "./ProviderStatusIndicator.js";
 
 import {
@@ -26,6 +26,7 @@ import {
 } from "@zcode/shared";
 import { TID_MODEL_PROVIDER_NAV_ITEM, testId } from "@zcode/shared/test-ids";
 import { useCallback, useMemo, type KeyboardEvent } from "react";
+import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import type { ModelProviderNavGroup, ModelProviderNavItem } from "./constants.js";
 import { useOptimisticReorder } from "./useOptimisticReorder.js";
@@ -80,6 +81,30 @@ export function resolveModelProviderSideNavLabel(item: ModelProviderNavItem): st
   return item.label;
 }
 
+/** Titik status entri "Langganan Claude" (T-228): aplikasi ada + login, perlu login, atau tidak siap. */
+function ClaudeNavStatusIndicator({
+  tone,
+}: {
+  tone: Extract<ModelProviderNavItem, { type: "claude" }>["tone"];
+}) {
+  const { intl } = useZCodeIntl();
+  const color =
+    tone === "siap"
+      ? "text-success"
+      : tone === "tunggu"
+        ? "text-warning"
+        : tone === "galat"
+          ? "text-destructive"
+          : "text-foreground-subtlest";
+  return (
+    <CircleIcon
+      data-claude-status={tone}
+      aria-label={intl.formatMessage({ id: "settings.claudeSubscription.navStatus" })}
+      className={`size-2 shrink-0 fill-current ${color}`}
+    />
+  );
+}
+
 function ModelProviderNavigationButton({
   item,
   label,
@@ -130,6 +155,8 @@ function ModelProviderNavigationButton({
           <ProviderStatusIndicator
             provider={item.type === "preset" ? item.statusProvider : item.provider}
           />
+        ) : item.type === "claude" ? (
+          <ClaudeNavStatusIndicator tone={item.tone} />
         ) : null}
       </button>
     </ControlHintTooltip>
@@ -210,6 +237,8 @@ function SortableModelProviderNavigationButton({
           <ProviderStatusIndicator
             provider={item.type === "preset" ? item.statusProvider : item.provider}
           />
+        ) : item.type === "claude" ? (
+          <ClaudeNavStatusIndicator tone={item.tone} />
         ) : null}
       </div>
     </ControlHintTooltip>

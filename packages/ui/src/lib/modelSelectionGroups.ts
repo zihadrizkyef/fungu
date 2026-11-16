@@ -105,16 +105,21 @@ export function isClaudeCliModelValue(value: string): boolean {
 /**
  * Grup "Claude (langganan)" untuk composer (K-38, T-208). Isinya dari `DaftarModelClaudeView`
  * (CLI atau alias cadangan). Caller memutuskan kapan grup ini tampil (sakelar Langganan Claude).
+ * `visibleModels` = nilai model yang dicentang di Pengaturan (T-228); kosong/tidak ada = semua.
  */
 export function buildClaudeCliModelSelectGroup(
   view: DaftarModelClaudeView,
   labels: { label: string; badge?: string },
+  visibleModels?: readonly string[] | null,
 ): ModelSelectGroup {
+  const models = visibleModels
+    ? view.models.filter((model) => visibleModels.includes(model.nilai))
+    : view.models;
   return {
     key: CLAUDE_CLI_GROUP_KEY,
     label: labels.label,
     ...(labels.badge ? { labelBadge: labels.badge } : {}),
-    items: view.models.map((model) => ({
+    items: models.map((model) => ({
       key: `${CLAUDE_CLI_GROUP_KEY}:${model.nilai}`,
       value: encodeCustomModelValue(CLAUDE_CLI_PROVIDER_ID, model.nilai),
       name: model.label,
