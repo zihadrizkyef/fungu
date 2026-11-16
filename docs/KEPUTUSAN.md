@@ -808,3 +808,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Usulan titik sambung:** backend sesi di `apps/zcode-cli`, supaya proyeksi v4, session store, broker izin, dan antrean dipakai ulang. Alternatifnya runtime di Host. Rincian dan rencana task (T-204–T-225, milestone MC) ada di [CLAUDE-CLI.md](CLAUDE-CLI.md).
 **Alasan:** fitur ini sudah terbukti di legacy. Memetakan ke UI upstream memberi tampilan lengkap tanpa membangun ulang komponen chat, dan tetap patuh pada aturan langganan.
 
+
+## K-82 · Dokumen kerja dipangkas: papan & progres hanya yang aktif, sisanya arsip (T-227)
+
+**Berlaku** · 2026-11-16
+- **Permintaan user:** model kecil/cepat (mis. DeepSeek Flash) lambat di proyek ini karena bacaan awal terlalu besar (±270 KB).
+- **Cara:** `docs/TASKS.md` hanya task terbuka; task `done`/`batal` dipindah ke `docs/TASKS-ARSIP.md` saat selesai. `docs/PROGRESS.md` maks 8 entri; kelebihannya ke paling atas `docs/PROGRESS-ARSIP.md`. Arsip dibuka dengan grep, bukan dibaca seluruhnya.
+- `AGENTS.md` memuat urutan baca singkat, lokasi kode, dan perintah harian. `docs/README.md` memisahkan dokumen Fungu dari dokumen upstream.
+- **Ditolak:** memindah dokumen upstream ZCode ke subfolder. Itu menyentuh ratusan berkas upstream dan menyulitkan sinkron (T-175).
+**Alasan:** setiap sesi cukup membaca ±45 KB, bukan ±270 KB, tanpa kehilangan riwayat.

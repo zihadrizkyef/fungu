@@ -1,0 +1,34 @@
+# Dokumen Fungu
+
+Folder `docs/` berisi dua jenis dokumen yang tercampur:
+
+- **Dokumen Fungu**: daftar di bawah ini. Hanya ini yang perlu kamu kenal.
+- **Dokumen upstream ZCode**: semua berkas dan folder lain (kebanyakan nama Inggris berhuruf kecil, misalnya `mcp-*.md`, `coding-plan-*.md`, `v4-*`, `agents/`). **Abaikan**, kecuali task-mu menyentuh fitur upstream itu. Berkas upstream tidak dipindah supaya sinkron ke upstream tetap mudah.
+
+## Dibaca setiap sesi
+
+| Dokumen | Isi |
+|---|---|
+| [../AGENTS.md](../AGENTS.md) | Aturan kerja semua agent, perintah harian, lokasi kode |
+| [TASKS.md](TASKS.md) | Task yang masih terbuka |
+| [PROGRESS.md](PROGRESS.md) | Catatan serah-terima; baca 3 entri teratas |
+
+## Dibaca sesuai task
+
+| Dokumen | Kapan dibaca |
+|---|---|
+| [FORK.md](FORK.md) | Menyentuh kode fork (`apps/`, `packages/`). Ikuti "Cara baca" di atasnya |
+| [PETA.md](PETA.md) | Menyentuh Peta Proyek (`packages/ui/src/project-sidebar/workspace-map/`) |
+| [CLAUDE-CLI.md](CLAUDE-CLI.md) | Task milestone MC (langganan Claude lewat CLI) |
+| [KEPUTUSAN.md](KEPUTUSAN.md) | Ragu apakah sesuatu sudah diputuskan. Cari nomor `K-xx` dengan grep, jangan baca seluruhnya |
+| [VISI.md](VISI.md) | Butuh gambaran produk: masalah, pengguna, batasan |
+| [ARSITEKTUR.md](ARSITEKTUR.md) | Arsitektur fork (bagian atas); sisanya arsitektur Fungu lama |
+| [../design/README.md](../design/README.md) | Mockup mana yang dipakai |
+
+## Arsip (cari dengan grep, jangan dibaca seluruhnya)
+
+| Dokumen | Isi |
+|---|---|
+| [TASKS-ARSIP.md](TASKS-ARSIP.md) | Task `done` dan `batal` |
+| [PROGRESS-ARSIP.md](PROGRESS-ARSIP.md) | Entri progres lama |
+| [GAP-FITUR.md](GAP-FITUR.md) | Perbandingan fitur ZCode vs Fungu lama (tidak dipakai sejak K-68) |

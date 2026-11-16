@@ -1,5 +1,12 @@
 # Fork: cara Fungu hidup di dalam ZCode
 
+> **Cara baca (jangan baca seluruh file):**
+> - **Selalu:** "Konsep", "Tiga hal yang mudah tertukar", "Alur satu perubahan Fungu".
+> - **Menyentuh peta/navigasi:** "Di mana daftar workspace hidup", "Titik sisip Peta Proyek", "Data status yang sudah tersedia".
+> - **Saat commit:** tambahkan baris di "Daftar berkas patch Fungu" (cari nama berkasmu dengan grep dulu; jangan baca seluruh tabel).
+> - **Kalau ada galat build/jalan:** "Perintah harian" dan "Jebakan yang sudah ditemui".
+> - "Kenyataan per mesin", "Sumber", "Aturan sinkron": hanya kalau task-nya tentang mesin baru atau upstream.
+
 > **Baca ini sebelum menyentuh kode fork.** Dokumen ini menjawab satu pertanyaan yang sudah pernah bikin bingung beberapa kali: *"kode fork Fungu itu di mana, dan dari mana masuknya?"* Kalau ada yang tidak cocok dengan kenyataan di mesinmu, perbaiki dokumen ini dulu, baru kerjakan task.
 
 > **Bentuk repo sejak T-176 dikunci di [K-71](KEPUTUSAN.md#k-71--bentuk-final-repo-main--kode-fork--dokumen-t-176):** `main` = kode + dokumen, `zcode-fork` = riwayat. Bagian "Alur" dan "Kenyataan per mesin" di bawah sudah mengikuti itu.
