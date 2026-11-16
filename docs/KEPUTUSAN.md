@@ -837,3 +837,10 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Tautan login:** diambil dari keluaran `claude auth login` untuk tombol "Salin tautan" (T-207). Layanan tidak mencatat tautan ke log.
 - **Alasan:** status dan login dipisah dari UI supaya bisa dites tanpa binary. Modul shared tetap tanpa proses, sesuai aturan parser (T-205).
 - **Ditolak:** membaca berkas kredensial `~/.claude` untuk menentukan status login (melanggar K-03).
+
+## K-85 · Env proses chat Claude dibersihkan; kunci API dibuang agar tetap langganan (T-209)
+
+**Berlaku** · 2026-11-16
+- **Cara:** `bersihkanEnvChat` (`packages/shared/src/claude-cli/chat.ts`) membuang `CLAUDE_CODE_*`, `CLAUDECODE`, `ANTHROPIC_API_KEY`, dan `ANTHROPIC_AUTH_TOKEN` dari env proses `claude` yang dijalankan Fungu. Nama dibandingkan tanpa peduli huruf besar-kecil.
+- **Alasan:** `CLAUDE_CODE_*` dan `CLAUDECODE` diwarisi dari host desktop dan bisa membuat CLI mengira sedang berada di sesi lain. Kunci API akan mengalihkan penagihan dari langganan ke API, yang bertentangan dengan K-03 dan K-59.
+- **Dampak:** `ANTHROPIC_BASE_URL` tetap diteruskan. Provider custom (K-31) di luar lingkup MC.

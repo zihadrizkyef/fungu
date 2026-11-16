@@ -15,6 +15,27 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-runtime
+**Task:** T-209 (doing: runner selesai, integrasi ke zcode-cli dan uji aplikasi belum)
+**Yang dikerjakan:**
+- `packages/shared/src/claude-cli/chat.ts` (baru): argumen `claude` (stream-json, `--resume`/`--model`/`--effort`, tanpa `--bare`), baris pesan user dan `interrupt`, pembersihan env, potongan teks/thinking, penanda `result`. Diekspor lewat `index.ts`.
+- `packages/services/src/claude-cli/claudeCliChat.ts` (baru): kelas `ChatClaude`. Satu proses per chat, peristiwa ke pemanggil, hentikan giliran (interrupt; bunuh pohon bila tidak dijawab dalam 5 dtk), tutup.
+- Tes: 24 hijau (12 shared, 12 services). Terdaftar di `scripts/engineering-test-files.json`. `tsc -b packages/ui --force`, oxlint, oxfmt, dan `architecture:check` lolos.
+- Uji nyata ke `claude` 2.1.325 (skrip sementara, sudah dihapus): argumen dan stdin diterima CLI, proses tetap hidup setelah giliran, `tutup` mematikan proses. Balasan gagal dengan "OAuth session expired" karena login user kedaluwarsa, jadi teks nyata belum terlihat.
+- FORK.md: 7 baris berkas patch.
+**Keputusan baru:** K-85 (env chat dibersihkan; kunci API dibuang agar tetap langganan)
+**Belum selesai / lanjut dari:**
+- Integrasi ke `zcode-cli` (K-83, `input-facade.ts` `sendInput`, cabang `claude-cli`): peristiwa `ChatClaude` harus jadi event sesi (TurnStarted, ModelStreaming, AssistantMessage, TurnComplete) supaya proyeksi v4, session store, dan UI memakainya. Belum dikerjakan.
+- Interrupt belum diuji ke CLI nyata. Respons `result` setelah `interrupt` belum tercatat.
+- Model dan effort dipasang saat proses dibuat. Ganti di tengah sesi = T-212.
+- Tampilan di aplikasi berjalan belum diuji. Grup model Claude di composer tetap dikunci (T-208).
+**Catatan untuk sesi berikutnya:**
+- User perlu menjalankan `claude auth login` di terminal sendiri. Saat ini `claude auth status` menunjukkan `loggedIn: false`.
+- Galat login datang sebagai `result` dengan `subtype: success` dan `is_error: true`. `bacaHasilGiliranChat` membacanya sebagai gagal (`sukses: false`).
+- Izin alat belum punya jalur jawaban: `--permission-prompt-tool` belum dipasang (T-211).
+
+---
+
 ## 2026-11-16 · S-2026-11-16-claude-daftarmodel
 **Task:** T-208 (done untuk logika dan tes; verifikasi aplikasi belum selesai)
 **Yang dikerjakan:**
@@ -84,6 +105,8 @@ Format tiap entri:
 - Giliran selesai di `result`, tapi baris `system` masih datang sesudahnya (`task_summary`, `post_turn_summary`). Jangan menutup chat dari baris `system` terakhir.
 - Fixture disanitasi dulu sebelum disimpan. Jangan simpan output mentah yang masih memuat nama pengguna atau path lokal.
 
+---
+
 ## 2026-11-16 · S-2026-11-16-claude-titiksambung
 **Task:** T-204 (done)
 **Yang dikerjakan:**
@@ -95,6 +118,8 @@ Format tiap entri:
 **Belum selesai / lanjut dari:** tampilan balasan di UI v4 (T-209, butuh runner). Bukti di level CLI sudah ada.
 **Catatan untuk sesi berikutnya:** cek `claude auth status` sebelum spike. Jangan baca token. Tanda login di T-206 harus menangani "tadinya login, lalu kedaluwarsa". Proses anak mewarisi variabel `CLAUDE_CODE_*` dari host desktop, bersihkan saat spawn (T-209).
 
+---
+
 ## 2026-11-16 · S-2026-11-16-claude-docsrapi
 **Task:** T-227 (done)
 **Yang dikerjakan:** dokumen dirapikan supaya model kecil/cepat tidak menelan ±75 ribu token di awal sesi. `docs/TASKS.md` kini hanya task terbuka (186 baris done/batal → `docs/TASKS-ARSIP.md`). `docs/PROGRESS.md` hanya entri terbaru (maks 8; sisanya → `docs/PROGRESS-ARSIP.md`). `AGENTS.md` ditulis ulang: urutan baca singkat, tabel lokasi kode, perintah harian, jebakan utama. `docs/README.md` baru: indeks dokumen Fungu vs upstream. `docs/FORK.md` dapat "Cara baca" per bagian.
@@ -102,19 +127,11 @@ Format tiap entri:
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:** selesai task → **pindahkan barisnya ke TASKS-ARSIP.md**. ID baru = ID terbesar di kedua file (perintah grep ada di atas TASKS.md). Dokumen upstream di `docs/` sengaja tidak dipindah.
 
+---
+
 ## 2026-11-16 · S-2026-11-16-claude-rencanacli (lanjutan)
 **Task:** T-226 (done, dicatat setelah selesai)
 **Yang dikerjakan:** atas permintaan user, meng-commit pekerjaan sesi lain yang sudah selesai tapi belum di-commit: popover "Node baru" di peta (`MapNodePopover.tsx`, `useMapProjectDialogs.tsx`, `useMapDoubleClick.ts`, `WorkspaceMap.tsx`, `WorkspaceToolbar.tsx`, `map-theme.css`, locale, `FunguTitleBar.tsx` tanpa menu Peta, mockup `design/acuan/Fungu Popup Node Baru.html`, entri FORK.md). Task-nya belum ada di papan, jadi ditambahkan sebagai T-226. Ikut ter-commit: `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` yang hanya berubah akhir baris (hasil build).
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:** perubahan T-226 tidak diuji ulang oleh sesi ini; hanya pre-push hook (lint/arsitektur/tes terdampak) yang menjadi pemeriksa.
-
-## 2026-11-16 · S-2026-11-16-claude-rencanacli
-**Task:** rencana milestone MC (T-204–T-225 dibuat, semua `todo`)
-**Yang dikerjakan:**
-- Permintaan user: sakelar "Langganan Claude" di Pengaturan → Model, model composer diambil dari Claude CLI, chat dijalankan binary `claude` sebagai backend, dan fitur CLI disambungkan ke UI fork. Dikerjakan lintas sesi.
-- `docs/CLAUDE-CLI.md` (baru): dokumen proyek berisi tujuan, aturan K-03/K-59, opsi arsitektur A/B/C/D (usulan B: backend sesi di `zcode-cli`), peta titik sambung fork (Pengaturan Model, composer, eksekusi giliran, skema v4, izin, penyimpanan), tabel pemetaan stream-json → v4, katalog fitur CLI, fase, dan acuan port legacy.
-- `docs/TASKS.md`: milestone **MC** dengan 22 task. `docs/KEPUTUSAN.md`: K-81.
-**Keputusan baru:** K-81
-**Belum selesai / lanjut dari:** belum ada kode. Mulai dari **T-204** (spike titik sambung), karena semua task lain bergantung padanya.
-**Catatan untuk sesi berikutnya:** `claude` di mesin dev = 2.1.322. Host upstream berasumsi satu `zcode-cli` per `workspaceKey`. Tabel `session` di session store CLI tidak punya kolom runtime. Uji wajib lewat `scripts/dev-desktop-isolated.ps1`. Saat sesi ini berjalan, ada perubahan belum di-commit milik sesi lain (popup node peta, `docs/FORK.md`); tidak disentuh.

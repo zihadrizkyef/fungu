@@ -1,0 +1,163 @@
+// Bagian murni runtime chat Claude (T-209): argumen, baris stdin, env, potongan teks, penanda giliran.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  ambilPotonganChatClaude,
+  bacaHasilGiliranChat,
+  barisInterruptChat,
+  barisPesanUserChat,
+  bersihkanEnvChat,
+  parseLine,
+  susunArgumenChatClaude,
+} from "../src/claude-cli/index.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const baca = (nama: string): string[] =>
+  readFileSync(join(here, "fixtures", "claude-cli", nama), "utf8")
+    .split("\n")
+    .filter((b) => b.trim() !== "");
+
+const objekDari = (baris: string): Record<string, unknown> => {
+  const hasil = parseLine(baris);
+  if (!hasil.ok) throw new Error("fixture tidak terbaca");
+  return hasil.event.raw;
+};
+
+describe("susunArgumenChatClaude", () => {
+  it("memakai stream-json dua arah dan partial messages, tanpa --bare", () => {
+    const args = susunArgumenChatClaude();
+    expect(args).toEqual([
+      "-p",
+      "--output-format",
+      "stream-json",
+      "--input-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+    ]);
+    expect(args).not.toContain("--bare");
+  });
+
+  it("menambah --resume, --model, dan --effort bila diisi", () => {
+    const args = susunArgumenChatClaude({
+      lanjutDari: "sesi-abc",
+      model: "opus",
+      effort: "high",
+    });
+    expect(args.slice(-6)).toEqual(["--resume", "sesi-abc", "--model", "opus", "--effort", "high"]);
+  });
+
+  it("melewati opsi kosong", () => {
+    expect(susunArgumenChatClaude({ model: null, effort: "", lanjutDari: null })).not.toContain(
+      "--model",
+    );
+  });
+});
+
+describe("barisPesanUserChat", () => {
+  it("satu baris JSON yang bisa dibaca kembali, dengan teks utuh", () => {
+    const isi = 'halo "dunia"\nbaris dua';
+    const baris = barisPesanUserChat(isi);
+    expect(baris.endsWith("\n")).toBe(true);
+    expect(baris.split("\n").filter((b) => b !== "")).toHaveLength(1);
+    const obj = JSON.parse(baris) as { type: string; message: { role: string; content: string } };
+    expect(obj.type).toBe("user");
+    expect(obj.message).toEqual({ role: "user", content: isi });
+  });
+});
+
+describe("barisInterruptChat", () => {
+  it("permintaan control interrupt dengan id yang diberikan", () => {
+    const obj = JSON.parse(barisInterruptChat("id-1")) as Record<string, unknown>;
+    expect(obj).toEqual({
+      type: "control_request",
+      request_id: "id-1",
+      request: { subtype: "interrupt" },
+    });
+  });
+});
+
+describe("bersihkanEnvChat", () => {
+  it("membuang CLAUDE_CODE_*, CLAUDECODE, dan kunci API; sisanya dibiarkan", () => {
+    const bersih = bersihkanEnvChat({
+      PATH: "C:\\bin",
+      HOME: "C:\\Users\\x",
+      CLAUDE_CODE_ENTRYPOINT: "desktop",
+      claude_code_sse_port: "1",
+      CLAUDECODE: "1",
+      ANTHROPIC_API_KEY: "jangan-dipakai",
+      ANTHROPIC_AUTH_TOKEN: "jangan-dipakai",
+      ANTHROPIC_BASE_URL: "biarkan",
+      KOSONG: undefined,
+    });
+    expect(bersih).toEqual({
+      PATH: "C:\\bin",
+      HOME: "C:\\Users\\x",
+      ANTHROPIC_BASE_URL: "biarkan",
+    });
+  });
+});
+
+describe("ambilPotonganChatClaude", () => {
+  it("teks dari text_delta (halo-sederhana)", () => {
+    const potongan = baca("halo-sederhana.ndjson")
+      .map((b) => ambilPotonganChatClaude(objekDari(b)))
+      .filter((p) => p !== null);
+    expect(potongan.length).toBeGreaterThan(0);
+    expect(potongan.every((p) => p?.jenis === "teks")).toBe(true);
+  });
+
+  it("thinking dari thinking_delta, tapi signature_delta dan input_json_delta diabaikan (baca-berkas-tool)", () => {
+    const potongan = baca("baca-berkas-tool.ndjson")
+      .map((b) => ambilPotonganChatClaude(objekDari(b)))
+      .filter((p) => p !== null);
+    expect(potongan.some((p) => p?.jenis === "thinking")).toBe(true);
+    expect(potongan.every((p) => p?.jenis === "teks" || p?.jenis === "thinking")).toBe(true);
+  });
+
+  it("baris non-stream dan delta tanpa teks mengembalikan null", () => {
+    expect(ambilPotonganChatClaude({ type: "assistant" })).toBeNull();
+    expect(
+      ambilPotonganChatClaude({
+        type: "stream_event",
+        event: {
+          type: "content_block_delta",
+          delta: { type: "input_json_delta", partial_json: "{" },
+        },
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("bacaHasilGiliranChat", () => {
+  it("result sukses dari fixture: sukses dan alasan berhenti end_turn", () => {
+    const result = baca("halo-sederhana.ndjson")
+      .map(objekDari)
+      .find((o) => o.type === "result");
+    const hasil = bacaHasilGiliranChat(result ?? {});
+    expect(hasil).toMatchObject({
+      sukses: true,
+      subtype: "success",
+      alasanBerhenti: "end_turn",
+      galat: null,
+    });
+  });
+
+  it("result dengan is_error: tidak sukses, galat dipotong 500 karakter", () => {
+    const hasil = bacaHasilGiliranChat({
+      type: "result",
+      subtype: "error_during_execution",
+      is_error: true,
+      result: "x".repeat(900),
+    });
+    expect(hasil?.sukses).toBe(false);
+    expect(hasil?.galat).toHaveLength(500);
+  });
+
+  it("baris bukan result (termasuk system sesudahnya) tidak menutup giliran", () => {
+    expect(bacaHasilGiliranChat({ type: "system", subtype: "post_turn_summary" })).toBeNull();
+    expect(bacaHasilGiliranChat({ type: "assistant" })).toBeNull();
+  });
+});

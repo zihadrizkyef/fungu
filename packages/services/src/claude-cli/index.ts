@@ -18,6 +18,14 @@ export {
   type ProsesDaftar,
 } from "./claudeCliDaftarModel.js";
 export {
+  BATAS_HENTIKAN_CHAT_MS,
+  ChatClaude,
+  type FungsiSpawnChat,
+  type OpsiChatClaude,
+  type PeristiwaChat,
+  type ProsesChat,
+} from "./claudeCliChat.js";
+export {
   PengelolaLoginClaude,
   bunuhPohonClaude,
   type FungsiBukaLogin,

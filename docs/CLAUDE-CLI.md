@@ -214,6 +214,15 @@ Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib m
 - **Sudah diuji di aplikasi berjalan (profil dev terisolasi):** sakelar nyala dan mati, status "Terpasang v2.1.325" dan "Sudah login", tombol Cek ulang, tema terang dan gelap. Status sakelar tetap setelah app dimuat ulang. Mockup sudah dicek terang dan gelap.
 - **Tombol Login diuji** dengan config CLI kosong (`CLAUDE_CONFIG_DIR`), supaya login CLI utama tidak tersentuh. Login: status "Menunggu login di browser…", tombol Salin tautan menampilkan toast "Tautan disalin", tombol Batal mengembalikan status ke "Belum login". Pada percobaan pertama login selesai sendiri (browser sudah masuk), jadi status jadi "Sudah login". Folder uji sudah dibersihkan.
 
+## Catatan T-209 (runtime chat)
+
+- **Yang sudah ada:** `packages/shared/src/claude-cli/chat.ts` (argumen, baris stdin, env, potongan teks/thinking, penanda `result`) dan `packages/services/src/claude-cli/claudeCliChat.ts` (kelas `ChatClaude`, satu proses per chat). Keduanya belum dipasang ke `zcode-cli`.
+- **Argumen:** `-p --output-format stream-json --input-format stream-json --verbose --include-partial-messages`, lalu `--resume`, `--model`, `--effort` bila ada. `--permission-prompt-tool stdio` belum dipasang (T-211).
+- **Giliran:** satu baris `{"type":"user",...}` per pesan. Giliran selesai di `result`, bukan di baris `system` sesudahnya. Teks dan thinking datang dari `stream_event` `content_block_delta` (`text_delta`, `thinking_delta`).
+- **Hentikan:** `control_request` `interrupt` lewat stdin. Bila `result` tidak datang dalam 5 dtk, proses dibunuh (`taskkill /T /F` di Windows). Perilaku interrupt terhadap CLI nyata **belum diuji** (lihat temuan).
+- **Env:** dibersihkan lewat `bersihkanEnvChat` (K-85).
+- **Belum:** integrasi ke `zcode-cli` (K-83, `input-facade.ts`), proyeksi v4, dan uji di aplikasi berjalan.
+
 ## Acuan port dari legacy
 
 | Legacy (`app/src/main/agent/`) | Isi | Dipakai di |
@@ -238,3 +247,4 @@ Tulis temuan baru di bawah ini dengan format `tanggal · sesi · temuan`.
 - 2026-11-16 · S-2026-11-16-claude-rencanacli · `claude` di mesin dev = 2.1.322. Host fork berasumsi satu `zcode-cli` per `workspaceKey`. Tabel `session` di session store CLI tidak punya kolom provider/runtime, sehingga runtime harus dibawa lewat config sesi.
 - 2026-11-16 · S-2026-11-16-claude-parser · fixture dari `claude` 2.1.325 (sdk 0.3.325) dengan `--allowedTools Read` tidak meminta izin. Baris `system` (`task_summary`, `post_turn_summary`) masih datang setelah `result`. Untuk T-209: giliran selesai di `result`, bukan di baris `system` terakhir.
 - 2026-11-16 · S-2026-11-16-claude-deteksi · `claude --version` = `2.1.325 (Claude Code)`. `claude auth status` berupa JSON dengan `loggedIn`, `loginExpiresAt` (string ISO), dan field akun (`email`, `orgName`, `subscriptionType`, dll.). Fork hanya membaca dua field pertama. Di Windows `where claude` menunjuk `claude.exe` di folder `.local\bin` pada profil user. **Belum diuji:** (a) `claude` yang terpasang sebagai `.cmd` (npm global) diduga tidak ditemukan, karena `execFile` tanpa shell tidak menjalankan `.cmd` di Windows; (b) status login saat host membawa variabel `CLAUDE_CODE_*`. Cek (b) di T-209 bersama pembersihan env proses anak.
+- 2026-11-16 · S-2026-11-16-claude-runtime · uji nyata `claude` 2.1.325 dengan argumen dan stdin dari `ChatClaude`: CLI menerima argumen, proses tetap hidup setelah giliran, dan `tutup` mematikannya. Balasan gagal dengan "Failed to authenticate: OAuth session expired and could not be refreshed". Muncul sebagai `result` dengan `subtype: success`, `is_error: true`, dan `stop_reason: stop_sequence`. `claude auth status` menunjukkan `loggedIn: false`, baik dengan maupun tanpa variabel `CLAUDE_CODE_*` (sudah dicek). **Perlu login ulang oleh user** (`claude auth login` di terminal sendiri) sebelum uji interrupt dan tampilan.

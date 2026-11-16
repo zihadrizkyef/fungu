@@ -21,6 +21,7 @@ Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`).
 
 | ID    | Task                                                                                          | Status | Area                                                                                            | Dikerjakan                                 | Catatan                               |
 | ----- | --------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------- |
+| T-209 | **Runtime chat Claude**: spawn per chat (stdin stream-json, proses tetap hidup), teks & thinking bertahap, akhir giliran, hentikan; memakai pilihan model/effort sesi | doing | `packages/shared/src/claude-cli`, `packages/services/src/claude-cli`, `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` (K-83) | S-2026-11-16-claude-runtime · 2026-11-16 | Sebagian: runner `ChatClaude` dan argumen selesai. Lanjut dari: integrasi ke zcode-cli (K-83), uji interrupt dan tampilan setelah login ulang |
 
 ---
 
@@ -39,7 +40,7 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-209 | **Runtime chat Claude**: spawn per chat (stdin stream-json, proses tetap hidup), teks & thinking bertahap, akhir giliran, hentikan; memakai pilihan model/effort sesi | todo | T-205, T-208 | ditetapkan di T-204 | – | – |
+| T-209 | **Runtime chat Claude**: spawn per chat (stdin stream-json, proses tetap hidup), teks & thinking bertahap, akhir giliran, hentikan; memakai pilihan model/effort sesi | doing | T-205, T-208 | `packages/shared/src/claude-cli`, `packages/services/src/claude-cli`, `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` (K-83) | S-2026-11-16-claude-runtime · 2026-11-16 | Sebagian: runner `ChatClaude` dan argumen selesai. Lanjut dari: integrasi ke zcode-cli (K-83), uji interrupt dan tampilan setelah login ulang |
 | T-210 | **Kartu tool**: `tool_use`/`tool_result` → `ToolCallRow` (Read/Edit/Write/Bash/Grep/Glob/WebFetch…), diff Edit/Write tidak tampil sebelum diizinkan (pelajaran T-101) | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-211 | **Izin**: `can_use_tool` ↔ `PendingInteraction permission` ↔ `resolveInteraction` → `control_response`; "izinkan selalu" via `permission_suggestions`/`updatedPermissions`; mode izin composer → `--permission-mode` | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-212 | **Resume & persistensi**: simpan `session_id` Claude (tanpa ubah tabel upstream), `--resume` setelah proses mati/aplikasi dibuka ulang, riwayat tetap tampil; ganti model/effort di tengah sesi | todo | T-209 | ditetapkan di T-204 | – | – |

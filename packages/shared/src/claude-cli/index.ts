@@ -14,6 +14,17 @@ export type {
   TampilanLoginClaude,
 } from "./contract.js";
 export { LineSplitter, parseLine } from "./parser.js";
+export {
+  ambilPotonganChatClaude,
+  bacaHasilGiliranChat,
+  barisInterruptChat,
+  barisPesanUserChat,
+  bersihkanEnvChat,
+  susunArgumenChatClaude,
+  type HasilGiliranChat,
+  type OpsiArgumenChatClaude,
+  type PotonganChatClaude,
+} from "./chat.js";
 export { tampilkanStatusClaudeCli } from "./langganan.js";
 export { parseStatusLoginClaude, parseVersiClaude, tautanLoginClaude } from "./auth.js";
 export {

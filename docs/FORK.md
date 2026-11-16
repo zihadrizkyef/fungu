@@ -253,6 +253,13 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/i18n/locales/en-US.ts` + `zh-CN.ts` | **diubah** (2026-11-16, T-208): kunci `chat.toolbar.model.claudeSubscriptionGroup` dan `claudeSubscriptionBadge` |
 | `design/acuan/Fungu Model Claude Langganan.html` | **baru** (2026-11-16, T-208): mockup grup Claude di pemilih model, kasus sakelar nyala, cadangan alias, dan terang/gelap |
 | `scripts/engineering-test-files.json` (T-208) | **diubah** (2026-11-16, T-208): tambah 3 berkas tes (`shared/test/claude-cli-daftar-model`, `services/test/claudeCliDaftarModel`, `ui/src/lib/claudeCliModelGroup`) |
+| `packages/shared/src/claude-cli/chat.ts` | **baru** (2026-11-16, T-209): bagian murni runtime chat: `susunArgumenChatClaude` (`-p` stream-json, `--resume`/`--model`/`--effort`, tanpa `--bare`), `barisPesanUserChat`, `barisInterruptChat`, `bersihkanEnvChat` (buang `CLAUDE_CODE_*`, `CLAUDECODE`, `ANTHROPIC_API_KEY`/`AUTH_TOKEN`), `ambilPotonganChatClaude` (teks/thinking bertahap), `bacaHasilGiliranChat` (penanda `result`) |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-16, T-209): ekspor `chat.ts` |
+| `packages/shared/test/claude-cli-chat.test.ts` | **baru** (2026-11-16, T-209): 12 tes murni dengan fixture `halo-sederhana` dan `baca-berkas-tool`. Didaftarkan di `scripts/engineering-test-files.json` |
+| `packages/services/src/claude-cli/claudeCliChat.ts` | **baru** (2026-11-16, T-209): kelas `ChatClaude`, satu proses `claude` per chat. Stdin stream-json, peristiwa ke pemanggil, `hentikanGiliran` (interrupt, batas 5 dtk lalu bunuh pohon), `tutup`. Belum dipasang ke `zcode-cli` (K-83) |
+| `packages/services/src/claude-cli/index.ts` | **diubah** (2026-11-16, T-209): ekspor `ChatClaude` dan tipenya |
+| `packages/services/test/claudeCliChat.test.ts` | **baru** (2026-11-16, T-209): 12 tes dengan proses palsu (stream asli). Didaftarkan di `scripts/engineering-test-files.json` |
+| `scripts/engineering-test-files.json` (T-209) | **diubah** (2026-11-16, T-209): tambah 2 berkas tes (`shared/test/claude-cli-chat`, `services/test/claudeCliChat`) |
 
 ## Aturan sinkron
 
