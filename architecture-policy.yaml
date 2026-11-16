@@ -1237,6 +1237,21 @@ modules:
       - packages/ui/src/settings/claude-subscription/contract.ts
     layers:
       ui: .
+  # claude-model-group：由 architecture:adopt 登记
+  - id: claude-model-group
+    roots:
+      - packages/ui/src/claude-model-group
+    managed: true
+    requires:
+      - claude-cli
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/claude-model-group/index.ts
+      - packages/ui/src/claude-model-group/contract.ts
+    layers:
+      ui: .
+    owner: conversation
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。

@@ -3,8 +3,10 @@ export type {
   ClaudeCliView,
   ClaudeEvent,
   ClaudeEventKind,
+  DaftarModelClaudeView,
   HasilLoginClaude,
   KondisiClaudeCli,
+  ModelClaudeCli,
   ParseResult,
   StatusLoginClaude,
   TampilanBinaryClaude,
@@ -14,3 +16,12 @@ export type {
 export { LineSplitter, parseLine } from "./parser.js";
 export { tampilkanStatusClaudeCli } from "./langganan.js";
 export { parseStatusLoginClaude, parseVersiClaude, tautanLoginClaude } from "./auth.js";
+export {
+  DAFTAR_MODEL_CADANGAN_CLAUDE,
+  ID_PERMINTAAN_INISIALISASI,
+  LEVEL_EFFORT_CLAUDE,
+  barisInisialisasiClaude,
+  daftarModelClaudeView,
+  uraiBarisDaftarModelClaude,
+  uraiDaftarModelClaude,
+} from "./daftarModel.js";

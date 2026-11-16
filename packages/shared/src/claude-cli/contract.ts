@@ -84,3 +84,16 @@ export interface ClaudeCliView {
   /** Tautan sign-in dari keluaran CLI, untuk tombol Salin tautan. Tidak pernah dicatat ke log. */
   tautanLogin: string | null;
 }
+
+/** Satu model di daftar Claude (T-208). `nilai` = nilai untuk `--model`; `effort` kosong = model tanpa effort. */
+export interface ModelClaudeCli {
+  nilai: string;
+  label: string;
+  effort: string[];
+}
+
+/** Daftar model untuk composer. `cli` = dari `initialize`; `cadangan` = alias bawaan (CLI tidak menjawab). */
+export interface DaftarModelClaudeView {
+  sumber: "cli" | "cadangan";
+  models: ModelClaudeCli[];
+}

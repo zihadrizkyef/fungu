@@ -6,6 +6,7 @@ import {
   type ZCodeProvider,
 } from "@zcode/shared";
 import type { ModelSelectionView } from "@zcode/services";
+import type { DaftarModelClaudeView } from "@zcode/shared/claude-cli";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { shouldShowModelVisionBadge } from "@/lib/modelVisionBadge.js";
@@ -91,6 +92,34 @@ function getRegistryAccountProviderGroupPresentation(
     return { label, labelBadge: labels.teamPlanBadgeLabel ?? "Team" };
   }
   return { label, labelBadge: labels.codingPlanBadgeLabel ?? "Individual" };
+}
+
+/** Penyedia pseudo untuk model Claude langganan. Nilai composer = `encodeCustomModelValue(ini, nilai)`. */
+export const CLAUDE_CLI_PROVIDER_ID = "claude-cli";
+export const CLAUDE_CLI_GROUP_KEY = "claude-cli-subscription";
+
+export function isClaudeCliModelValue(value: string): boolean {
+  return decodeCustomModelValue(value)?.providerId === CLAUDE_CLI_PROVIDER_ID;
+}
+
+/**
+ * Grup "Claude (langganan)" untuk composer (K-38, T-208). Isinya dari `DaftarModelClaudeView`
+ * (CLI atau alias cadangan). Caller memutuskan kapan grup ini tampil (sakelar Langganan Claude).
+ */
+export function buildClaudeCliModelSelectGroup(
+  view: DaftarModelClaudeView,
+  labels: { label: string; badge?: string },
+): ModelSelectGroup {
+  return {
+    key: CLAUDE_CLI_GROUP_KEY,
+    label: labels.label,
+    ...(labels.badge ? { labelBadge: labels.badge } : {}),
+    items: view.models.map((model) => ({
+      key: `${CLAUDE_CLI_GROUP_KEY}:${model.nilai}`,
+      value: encodeCustomModelValue(CLAUDE_CLI_PROVIDER_ID, model.nilai),
+      name: model.label,
+    })),
+  };
 }
 
 export function resolveModelDisplayName(

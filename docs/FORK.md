@@ -241,6 +241,18 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `architecture-policy.yaml` | **diubah** (2026-11-16, T-207): modul `claude-subscription-setting` didaftarkan lewat `architecture:adopt`; `claude-cli-service` menambah `rpc` (dipakai `contract.ts`) |
 | `design/acuan/Fungu Langganan Claude.html` | **baru** (2026-11-16, T-207): mockup sakelar dan status, diuji terang dan gelap |
 | `scripts/engineering-test-files.json` (T-207) | **diubah** (2026-11-16, T-207): tambah 2 berkas tes (`shared/test/claude-cli-langganan`, `services/test/claudeCliService`) |
+| `packages/shared/src/claude-cli/{daftarModel.ts,contract.ts,index.ts}` | **baru/diubah** (2026-11-16, T-208): parser murni balasan `initialize` (`uraiBarisDaftarModelClaude`, `uraiDaftarModelClaude`), alias cadangan (`DAFTAR_MODEL_CADANGAN_CLAUDE`), `daftarModelClaudeView`, tipe `ModelClaudeCli` dan `DaftarModelClaudeView` |
+| `packages/shared/test/claude-cli-daftar-model.test.ts` + `packages/shared/test/fixtures/claude-cli/initialize-2.1.325.ndjson` | **baru** (2026-11-16, T-208): 12 tes, fixture balasan `initialize` nyata dari `claude` 2.1.325 (akun, pid, path pengguna diganti; `commands` dan `agents` dipotong ke 3 dan 2 entri) |
+| `packages/services/src/claude-cli/{claudeCliDaftarModel.ts,claudeCliService.ts,contract.ts,index.ts}` | **baru/diubah** (2026-11-16, T-208): `ambilDaftarModelClaude` (proses `claude -p` stream-json, kirim `initialize`, baca balasan, matikan proses, batas 30 dtk); `getDaftarModel(segarkan?)` di RPC `IClaudeCliService` dengan cache per versi binary (alias cadangan tidak di-cache) |
+| `packages/services/test/claudeCliDaftarModel.test.ts` | **baru** (2026-11-16, T-208): 7 tes proses dan cache dengan proses palsu, fixture nyata |
+| `packages/ui/src/claude-model-group/*` | **baru** (2026-11-16, T-208): modul managed `claude-model-group` (lewat `architecture:adopt`, root `packages/ui/src/claude-model-group`). Hook `useClaudeCliModelGroup`: grup "Claude (langganan)" tampil bila `claudeSubscriptionEnabled` nyala dan layanan tersedia. Berisi `module.ts`, `contract.ts`, `contract.example.ts`, `index.ts`, `CONTRACT.md` |
+| `architecture-policy.yaml` (T-208) | **diubah** (2026-11-16, T-208): modul `claude-model-group` didaftarkan lewat `architecture:adopt` (managed, requires `claude-cli`, `shared`, `ui`) |
+| `packages/ui/src/lib/modelSelectionGroups.ts` | **diubah** (2026-11-16, T-208): `buildClaudeCliModelSelectGroup`, `isClaudeCliModelValue`, konstanta penyedia `claude-cli` |
+| `packages/ui/src/lib/claudeCliModelGroup.test.ts` | **baru** (2026-11-16, T-208): 4 tes grup dan penanda nilai |
+| `packages/ui/src/v4/composer/V4ComposerToolbar.tsx` | **diubah** (2026-11-16, T-208): grup Claude ditambahkan ke `modelSelectGroups`; item Claude dikunci (`isModelOptionLocked`) sampai runtime T-209 |
+| `packages/ui/src/i18n/locales/en-US.ts` + `zh-CN.ts` | **diubah** (2026-11-16, T-208): kunci `chat.toolbar.model.claudeSubscriptionGroup` dan `claudeSubscriptionBadge` |
+| `design/acuan/Fungu Model Claude Langganan.html` | **baru** (2026-11-16, T-208): mockup grup Claude di pemilih model, kasus sakelar nyala, cadangan alias, dan terang/gelap |
+| `scripts/engineering-test-files.json` (T-208) | **diubah** (2026-11-16, T-208): tambah 3 berkas tes (`shared/test/claude-cli-daftar-model`, `services/test/claudeCliDaftarModel`, `ui/src/lib/claudeCliModelGroup`) |
 
 ## Aturan sinkron
 

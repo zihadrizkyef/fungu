@@ -4,13 +4,15 @@
  */
 import type { Event } from "@zcode/rpc";
 import { ServiceChannels } from "@zcode/shared";
-import type { ClaudeCliView } from "@zcode/shared/claude-cli";
+import type { ClaudeCliView, DaftarModelClaudeView } from "@zcode/shared/claude-cli";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export type { FungsiJalan, HasilJalan, OpsiDeteksi } from "./claudeCliDeteksi.js";
 export type { FungsiBukaLogin, HasilMulaiLogin, OpsiLogin, ProsesLogin } from "./claudeCliLogin.js";
 export type {
   ClaudeCliView,
+  DaftarModelClaudeView,
+  ModelClaudeCli,
   HasilLoginClaude,
   KondisiClaudeCli,
   StatusLoginClaude,
@@ -24,6 +26,11 @@ export interface IClaudeCliService {
   mulaiLogin(): Promise<ClaudeCliView>;
   /** Batalkan login yang sedang berjalan. */
   batalLogin(): Promise<ClaudeCliView>;
+  /**
+   * Daftar model Claude untuk composer (T-208). Dari `initialize` CLI, di-cache selama versi binary
+   * sama; kalau CLI tidak menjawab, `sumber` = `cadangan` (alias). `segarkan` = abaikan cache.
+   */
+  getDaftarModel(segarkan?: boolean): Promise<DaftarModelClaudeView>;
 }
 
 /** Hanya lokal desktop: binary `claude` ada di mesin user, bukan di remote. */

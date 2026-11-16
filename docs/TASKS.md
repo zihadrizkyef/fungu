@@ -39,7 +39,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-208 | **Daftar model dari CLI**: `control_request initialize` → `models` (nilai `--model`, nama tampil, level effort), cache + segarkan, fallback alias; tampil sebagai grup "Claude (langganan)" di `ComposerModelMenu` (K-38) | todo | T-207 | `packages/services/src/model-provider/`, `packages/ui/src/chat-input-toolbar/`, `packages/ui/src/lib/modelSelectionGroups.ts` | – | – |
 | T-209 | **Runtime chat Claude**: spawn per chat (stdin stream-json, proses tetap hidup), teks & thinking bertahap, akhir giliran, hentikan; memakai pilihan model/effort sesi | todo | T-205, T-208 | ditetapkan di T-204 | – | – |
 | T-210 | **Kartu tool**: `tool_use`/`tool_result` → `ToolCallRow` (Read/Edit/Write/Bash/Grep/Glob/WebFetch…), diff Edit/Write tidak tampil sebelum diizinkan (pelajaran T-101) | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-211 | **Izin**: `can_use_tool` ↔ `PendingInteraction permission` ↔ `resolveInteraction` → `control_response`; "izinkan selalu" via `permission_suggestions`/`updatedPermissions`; mode izin composer → `--permission-mode` | todo | T-209 | ditetapkan di T-204 | – | – |

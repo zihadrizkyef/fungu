@@ -99,7 +99,11 @@ import { logger } from "@/logger.js";
 import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
-import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
+import {
+  buildRegistryModelSelectGroups,
+  isClaudeCliModelValue,
+} from "@/lib/modelSelectionGroups.js";
+import { useClaudeCliModelGroup } from "@/claude-model-group/useClaudeCliModelGroup.js";
 import {
   buildCodingPlanUsageSources,
   type CodingPlanUsageSource,
@@ -876,10 +880,24 @@ function V4ComposerModelControlsImpl({
     }),
     [intl],
   );
+  // Grup "Claude (langganan)" (T-208): tampil bila sakelar nyala; item-nya dikunci sampai runtime Claude (T-209).
+  const claudeCliGroupLabels = useMemo(
+    () => ({
+      label: intl.formatMessage({ id: "chat.toolbar.model.claudeSubscriptionGroup" }),
+      badge: intl.formatMessage({ id: "chat.toolbar.model.claudeSubscriptionBadge" }),
+    }),
+    [intl],
+  );
+  const claudeCliGroup = useClaudeCliModelGroup(claudeCliGroupLabels);
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     if (!modelSelectionView) return [];
-    return buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels);
-  }, [displayProvider, modelGroupLabels, modelSelectionView]);
+    const registryGroups = buildRegistryModelSelectGroups(
+      displayProvider,
+      modelSelectionView,
+      modelGroupLabels,
+    );
+    return claudeCliGroup ? [...registryGroups, claudeCliGroup] : registryGroups;
+  }, [claudeCliGroup, displayProvider, modelGroupLabels, modelSelectionView]);
 
   // 修复：恢复「管理模型」入口（老版 onManageModels = 打开设置页并定位模型供应商区）。
   const handleOpenModelProviderSettings = useCallback(() => {
@@ -1208,7 +1226,8 @@ function V4ComposerModelControlsImpl({
       handleThoughtValueChange,
     ],
   );
-  const isModelOptionLocked = useCallback(() => false, []);
+  // Model Claude langganan belum bisa dijalankan sebelum runtime Claude (T-209): dikunci, tidak bisa dipilih.
+  const isModelOptionLocked = useCallback((value: string) => isClaudeCliModelValue(value), []);
 
   // 键盘热键（旧 useToolbarShortcutBindings）：Ctrl+M 打开模型菜单、Ctrl+T 循环思考深度。
   // 模式循环（Ctrl+Shift+M）由 V4ComposerModeSwitch 单独绑定（modeOption 在彼处）。

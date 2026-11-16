@@ -196,6 +196,15 @@ Label: **MVP** (fase 1), **F2** (fase 2), **nanti**, **tidak** (bertentangan den
 
 Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib membuat mockup di `design/acuan/` lebih dulu**. Uji di tema terang dan gelap.
 
+## Catatan T-208 (daftar model dari CLI)
+
+- **Balasan `initialize` nyata** (`claude` 2.1.325, sdk 0.3.325): satu baris `control_response` dengan `response.request_id` = id yang kita kirim, dan `response.response.models` berisi 14 entri (entri `default` dibuang, jadi 13). Field per model: `value` (nilai `--model`), `displayName`, `description`, `resolvedModel`, `supportsEffort`, `supportedEffortLevels`, `supportsFastMode`, `supportsThinkingOff`. Model lama (mis. Haiku 4.5) tidak punya `supportsEffort` → effort kosong.
+- Balasan juga memuat `commands` (146), `agents`, `account` (email, organisasi), dan path pengguna. Fixture `initialize-2.1.325.ndjson` sudah diredaksi: `account` diganti, `pid` = 0, path diganti, `commands` dipotong ke 3 dan `agents` ke 2. **Jangan** menyalin field akun ke fixture atau log.
+- Permintaan: `{"type":"control_request","request_id":"fungu-daftar-model","request":{"subtype":"initialize"}}` lewat stdin `claude -p --input-format stream-json --output-format stream-json --verbose`, dijalankan di folder temp. Proses dimatikan setelah balasan (Windows: `taskkill /T /F`). Batas 30 dtk.
+- **Cache:** hanya jawaban CLI, terikat ke versi binary (`kondisi.versi`). Ganti versi atau `getDaftarModel(true)` = ambil ulang. Alias cadangan (`fable`, `opus`, `sonnet`, `haiku`, 5 level effort) tidak di-cache, sehingga dicoba lagi saat pemanggilan berikutnya.
+- **Composer:** grup "Claude (langganan)" tampil hanya bila `claudeSubscriptionEnabled` nyala dan layanan tersedia. Item dikunci (`isModelOptionLocked`) sampai runtime Claude (T-209) selesai, karena nilai pilihan belum bisa dijalankan.
+- Fixture dari versi 2.1.325. Binary di mesin dev = 2.1.325.
+
 ## Catatan T-207 (sakelar Langganan Claude)
 
 - Sakelar disimpan di `AppSettings.claudeSubscriptionEnabled` (field opsional). Tidak ada tabel baru.

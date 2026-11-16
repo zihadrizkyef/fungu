@@ -2,12 +2,17 @@
  * Layanan RPC `claude-cli-service` untuk Pengaturan → Model (T-207).
  * Membungkus deteksi binary/login (T-206) dan login (`claude auth login`). Tidak membaca token.
  */
-import type { KondisiClaudeCli } from "@zcode/shared/claude-cli";
+import {
+  daftarModelClaudeView,
+  type DaftarModelClaudeView,
+  type KondisiClaudeCli,
+} from "@zcode/shared/claude-cli";
+import { ambilDaftarModelClaude, type OpsiDaftarModel } from "./claudeCliDaftarModel.js";
 import { deteksiClaudeCli, type OpsiDeteksi } from "./claudeCliDeteksi.js";
 import { PengelolaLoginClaude, type OpsiLogin } from "./claudeCliLogin.js";
 import type { ClaudeCliView, IClaudeCliService } from "./contract.js";
 
-export type OpsiClaudeCliService = OpsiLogin & OpsiDeteksi;
+export type OpsiClaudeCliService = OpsiLogin & OpsiDeteksi & OpsiDaftarModel;
 
 export function createClaudeCliService(
   opsi: OpsiClaudeCliService = {},
@@ -44,6 +49,30 @@ export function createClaudeCliService(
         });
     }
     return periksaBerjalan;
+  };
+
+  // Cache daftar model: hanya jawaban CLI yang disimpan, dan terikat ke versi binary yang menjawab.
+  let daftarSimpanan: { versi: string | null; hasil: DaftarModelClaudeView } | null = null;
+  let daftarBerjalan: Promise<DaftarModelClaudeView> | null = null;
+
+  const getDaftarModel = async (segarkan = false): Promise<DaftarModelClaudeView> => {
+    if (disposed) throw new Error("ClaudeCliService sudah dibuang");
+    const versi = kondisi?.ada ? kondisi.versi : null;
+    if (!segarkan && daftarSimpanan && daftarSimpanan.versi === versi) {
+      return daftarSimpanan.hasil;
+    }
+    if (!daftarBerjalan) {
+      daftarBerjalan = ambilDaftarModelClaude(opsi)
+        .then((models) => {
+          const hasil = daftarModelClaudeView(models);
+          daftarSimpanan = hasil.sumber === "cli" ? { versi, hasil } : null;
+          return hasil;
+        })
+        .finally(() => {
+          daftarBerjalan = null;
+        });
+    }
+    return daftarBerjalan;
   };
 
   const getView = async (): Promise<ClaudeCliView> => {
@@ -84,6 +113,7 @@ export function createClaudeCliService(
     getView,
     mulaiLogin,
     batalLogin,
+    getDaftarModel,
     dispose() {
       if (disposed) return;
       disposed = true;

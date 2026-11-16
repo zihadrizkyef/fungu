@@ -190,5 +190,8 @@
   "packages/services/test/claudeCliDeteksi.test.ts",
   "packages/services/test/claudeCliLogin.test.ts",
   "packages/services/test/claudeCliService.test.ts",
-  "packages/shared/test/claude-cli-langganan.test.ts"
+  "packages/shared/test/claude-cli-langganan.test.ts",
+  "packages/shared/test/claude-cli-daftar-model.test.ts",
+  "packages/services/test/claudeCliDaftarModel.test.ts",
+  "packages/ui/src/lib/claudeCliModelGroup.test.ts"
 ]

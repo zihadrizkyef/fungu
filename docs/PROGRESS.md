@@ -15,6 +15,25 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-daftarmodel
+**Task:** T-208 (done untuk logika dan tes; verifikasi aplikasi belum selesai)
+**Yang dikerjakan:**
+- Fixture nyata `initialize-2.1.325.ndjson` dari `claude` 2.1.325 (stdin stream-json, id `fungu-daftar-model`). Diredaksi: akun, pid, path pengguna; `commands` dipotong 3, `agents` 2.
+- `packages/shared/src/claude-cli/daftarModel.ts`: parser murni balasan `initialize` (`uraiDaftarModelClaude`), alias cadangan, `daftarModelClaudeView`. Tipe `ModelClaudeCli` dan `DaftarModelClaudeView` di `contract.ts`.
+- `packages/services/src/claude-cli/claudeCliDaftarModel.ts`: proses `claude` dan batas waktu. `getDaftarModel(segarkan?)` di `claudeCliService` dengan cache per versi binary.
+- `packages/ui/src/claude-model-group/` (modul managed baru, `architecture:adopt`): hook `useClaudeCliModelGroup`. Grup tampil hanya saat sakelar nyala.
+- `V4ComposerToolbar.tsx`: grup ditambahkan ke daftar model. Item Claude dikunci sampai T-209.
+- Mockup `design/acuan/Fungu Model Claude Langganan.html`.
+**Keputusan baru:** – (item Claude dikunci sampai T-209 karena pilihannya belum bisa dijalankan. Catat di KEPUTUSAN.md jika user ingin bisa dipilih lebih cepat.)
+**Belum selesai / lanjut dari:** verifikasi di aplikasi berjalan. `dev-desktop-isolated.ps1` gagal dua kali: pertama port 5174 dipakai vite sisa (dihentikan, PID dari repo ini), kedua `tsup` host tidak selesai build sehingga Electron menunggu lalu keluar. Tampilan composer terang dan gelap belum dilihat. Screenshot mockup timeout, hanya dicek teksnya.
+**Catatan untuk sesi berikutnya:**
+- Tes: 81 hijau (9 berkas claude-cli). `tsc -b packages/ui --force` lolos.
+- Ambil `claude` untuk fixture: id `request_id` harus `fungu-daftar-model`, kalau tidak balasan tidak dikenali.
+- Proses `claude` di `getDaftarModel` mewarisi env dari host desktop. Cek `CLAUDE_CODE_*` di T-209.
+- Balasan `initialize` memuat email dan organisasi. Jangan salin mentah ke log.
+
+---
+
 ## 2026-11-16 · S-2026-11-16-claude-sakelar
 **Task:** T-207 (done; model Claude di composer ditunda ke T-208)
 **Yang dikerjakan:**
@@ -99,30 +118,3 @@ Format tiap entri:
 **Keputusan baru:** K-81
 **Belum selesai / lanjut dari:** belum ada kode. Mulai dari **T-204** (spike titik sambung), karena semua task lain bergantung padanya.
 **Catatan untuk sesi berikutnya:** `claude` di mesin dev = 2.1.322. Host upstream berasumsi satu `zcode-cli` per `workspaceKey`. Tabel `session` di session store CLI tidak punya kolom runtime. Uji wajib lewat `scripts/dev-desktop-isolated.ps1`. Saat sesi ini berjalan, ada perubahan belum di-commit milik sesi lain (popup node peta, `docs/FORK.md`); tidak disentuh.
-
-## 2026-11-16 · S-2026-11-16-claude-overlaybar
-**Task:** T-202 (done), T-203 (done)
-**Yang dikerjakan:**
-- T-202: lapisan `fungu-titlebar-glass` di `packages/ui/src/fungu-shell/FunguTitleBar.tsx` — kaca
-  buram (`blur(9px) saturate(1.15)`) + tint gradasi `--color-background` 30% → 8% (tidak pernah 0%,
-  permintaan user) + garis 1px `--color-border` 70% di kaki strip sebagai batas title bar (permintaan
-  user). Di-portal ke `<body>`, `fixed z-30 h-11`, `pointer-events-none`, **tanpa** `app-region` —
-  hit-testing drag T-199 tidak berubah. z-30: di atas kanvas peta & Pengaturan (z-10), di bawah pil
-  toolbar & header (z-40). 9 opsi mockup ditolak user dulu (A–D lalu E–I di `design/acuan/Fungu
-  Overlay Bar.html`) sebelum Opsi E dipilih.
-- T-203 (permintaan user setelah agent berulang kali macet soal port): port CDP dev kini bisa
-  dioverride (`ZCODE_DEV_CDP_PORT`, bawaan upstream 9229 tetap) di `packages/desktop/src/main/index.ts`;
-  `scripts/dev-desktop-isolated.ps1` menyetel 9239 (+ param `-CdpPort`); aturan lingkungan (daftar
-  aplikasi yang biasa jalan, kebijakan **hanya Fungu fork development yang boleh dimatikan**, prosedur
-  bentrok 5174/9229, cara screenshot verifikasi tanpa CDP) di AGENTS.md.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** –
-**Catatan untuk sesi berikutnya:**
-- Verifikasi visual T-202 memakai CDP 9239 di instance `dev-desktop-isolated` (skrip baru): kartu
-  "LainLain" digeser ke bawah strip lewat `Input.dispatchMouseEvent` → kartu buram di balik kaca,
-  pil toolbar tajam, garis batas terlihat. Skrip bantu di `%TEMP%` (`fungu-cdp-shot.mjs`,
-  `fungu-cdp-drag.mjs`) tidak ikut di-commit; pola: `/json/list` → WebSocket `Page.captureScreenshot`.
-- Instance dev terisolasi itu masih jalan dan port vite 5174 dipakainya — kalau perlu menjalankan
-  dev sendiri, matikan dulu (boleh; lihat AGENTS.md T-203). Emulasi tema terang lewat CDP tidak
-  mengubah tema aplikasi (tema ikut `nativeTheme` OS, bukan media query).
-- Kartu "LainLain" di profil `fungu-dev-isolated` sengaja ditinggal di bawah strip (sisa uji).

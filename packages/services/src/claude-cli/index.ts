@@ -11,6 +11,13 @@ export {
   type OpsiDeteksi,
 } from "./claudeCliDeteksi.js";
 export {
+  BATAS_DAFTAR_MODEL_MS,
+  ambilDaftarModelClaude,
+  type FungsiBukaDaftar,
+  type OpsiDaftarModel,
+  type ProsesDaftar,
+} from "./claudeCliDaftarModel.js";
+export {
   PengelolaLoginClaude,
   bunuhPohonClaude,
   type FungsiBukaLogin,
