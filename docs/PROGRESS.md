@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (effort)
+**Task:** T-214 (done untuk kode dan tes; tampilan aplikasi belum)
+**Yang dikerjakan:** `bangunOpsiEffortClaude` (pure) membentuk `ZCodeConfigOption` dari `ModelClaudeCli.effort`, hook `useClaudeCliThoughtOption` mengambil daftar model dari `claudeCliService.getDaftarModel()`, dan `V4ComposerToolbar` memakainya bila provider = `claude-cli`. 4 tes baru hijau; `tsc -b packages/ui --force` lolos. Mockup model Claude terdaftar. FORK.md: 5 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi tampilan effort di aplikasi berjalan dan perubahan effort ke CLI nyata.
+**Catatan untuk sesi berikutnya:** `effort` sudah diurai T-208 dari `initialize.supportedEffortLevels`; jangan menambah daftar level hardcoded. Jalur ke CLI: `reasoningLevel` → `effort` → `--effort` saat spawn, atau `apply_flag_settings` saat ganti di tengah sesi (T-212).
+
 ## 2026-11-16 · S-2026-11-16-claude-mc (status & galat)
 **Task:** T-213 (done untuk kode dan tes; tampilan aplikasi belum)
 **Yang dikerjakan:** `klasifikasiGalatChatClaude` (shared) memetakan galat CLI ke kode `fungu.claude.loginExpired`/`cliNotFound`/`processDied`/`generic` + pesan Indonesia. Adapter kini memancarkan `TurnError` berkode (sebelum `TurnComplete`) sehingga `snapshot.control.lastError` terisi — efek sampingnya, status kartu peta otomatis jadi `failed` lewat `phase: error` di `taskStatusOf` (tidak ada perubahan peta). `ChatErrorBanner` menampilkan tombol Login untuk kode loginExpired; `SessionPane` menyalurkannya lewat `ConversationComposer` ke `claudeCliService.mulaiLogin()`. Pesan CLI yang belum dikenal tampil sebagai kartu cadangan ringkas; sejumlah jenis yang memang belum dipakai sengaja diabaikan. 4 tes shared baru (20 total) + 2 tes adapter baru (14 total) hijau. Mockup `Fungu Galat Login Claude.html` terdaftar. FORK.md: 11 baris patch baru.

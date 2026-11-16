@@ -45,6 +45,7 @@ design/
 | `acuan/Fungu Pilihan Izin.html` | ✅ Acuan (T-102, K-49) | Kartu izin opsi A + chip mode izin per chat (Tanya dulu / Auto-terima edit / Rencana), skenario Edit paralel dan shell |
 | `acuan/Fungu Kartu Tool.html` | ✅ Acuan (T-210, K-81) | Kartu tool di chat Claude CLI: Read/Edit/Write/Bash/Grep/Glob/WebFetch dengan keadaan menunggu, berjalan, berhasil, dan gagal. Dipakai sebagai acuan `ToolCallRow` hasil pemetaan `tool_use`/`tool_result`; isi diff tidak ditampilkan sebelum izin (T-101) |
 | `acuan/Fungu Galat Login Claude.html` | ✅ Acuan (T-213, K-03/K-59) | Kartu galat login Claude di chat: login kedaluwarsa, CLI tidak ditemukan, dan proses mati, dengan tombol Login/Coba lagi. Tombol Login memanggil `claude auth login` lewat layanan resmi; Fungu tidak membuat alur login sendiri. Terang/gelap ikut `prefers-color-scheme` |
+| `acuan/Fungu Model Claude Langganan.html` | ✅ Acuan (T-208/T-214, K-38) | Daftar model Claude dari `initialize` di pemilih model, termasuk level effort per model. Dipakai T-208 untuk grup model dan T-214 untuk pilihan effort di `ThoughtLevelCycleControl` |
 | `arsip/Fungu Peta Proyek (eksperimen 1).html` | 🗄️ Arsip | Percobaan pertama Peta: kanvas di sidebar, satu panel tengah. Ditulis ulang jadi v2 |
 | `arsip/Fungu Peta Proyek - 5 Opsi.html` | 🗄️ Arsip | Papan 6 opsi alur; terlalu padat dan tidak jelas, diganti v2 |
 | `arsip/Fungu Peta Proyek - 3 Opsi.html` | 🗄️ Arsip | Papan 3 opsi pertama (peta vs panel kanan) |
