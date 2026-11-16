@@ -2,6 +2,17 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-16 · S-2026-11-16-claude-titiksambung
+**Task:** T-204 (done)
+**Yang dikerjakan:**
+- Spike: `claude` 2.1.322 dijalankan dengan stream-json dan prompt "halo", dua kali. Keduanya gagal "OAuth session expired". `claude auth status` sebelum spike menunjukkan login, sesudahnya tidak. Tidak ada token yang dibaca. Setelah user login ulang, spike berhasil: balasan "Halo!" tanpa error.
+- Pembacaan kode untuk 4 pertanyaan opsi arsitektur. Titik potong: `input-facade.ts` `sendInput` → `admitPrompt`. Belum ada kode `claude-cli` di zcode-cli.
+- `docs/KEPUTUSAN.md`: K-83 (opsi B, dikonfirmasi lewat kode). `docs/CLAUDE-CLI.md`: jawaban 4 pertanyaan dan temuan login. `docs/TASKS.md`: T-204 tetap `doing`.
+- Tidak ada berkas aplikasi yang diubah.
+**Keputusan baru:** K-83
+**Belum selesai / lanjut dari:** tampilan balasan di UI v4 (T-209, butuh runner). Bukti di level CLI sudah ada.
+**Catatan untuk sesi berikutnya:** cek `claude auth status` sebelum spike. Jangan baca token. Tanda login di T-206 harus menangani "tadinya login, lalu kedaluwarsa". Proses anak mewarisi variabel `CLAUDE_CODE_*` dari host desktop, bersihkan saat spawn (T-209).
+
 ## 2026-11-16 · S-2026-11-16-claude-docsrapi
 **Task:** T-227 (done)
 **Yang dikerjakan:** dokumen dirapikan supaya model kecil/cepat tidak menelan ±75 ribu token di awal sesi. `docs/TASKS.md` kini hanya task terbuka (186 baris done/batal → `docs/TASKS-ARSIP.md`). `docs/PROGRESS.md` hanya entri terbaru (maks 8; sisanya → `docs/PROGRESS-ARSIP.md`). `AGENTS.md` ditulis ulang: urutan baca singkat, tabel lokasi kode, perintah harian, jebakan utama. `docs/README.md` baru: indeks dokumen Fungu vs upstream. `docs/FORK.md` dapat "Cara baca" per bagian.

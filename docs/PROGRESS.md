@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-design-system
+**Task:** T-230 (done)
+**Yang dikerjakan:** dokumen `docs/DESIGN-SYSTEM.md` baru: sumber kebenaran token (`app/src/renderer/tema/dasar.css` + `packages/ui/src/project-sidebar/workspace-map/map-theme.css`), prinsip (permukaan `Operate`/`Explore`, tema ikut sistem K-45, Bahasa Indonesia K-69, K-73/K-74), tabel token terang/gelap dan status, skala tipografi/radius/spasi/bayangan yang benar-benar terpakai, aturan gerak (framework emil-design-eng: frekuensi → tujuan → easing → durasi; `--fungu-dur` 0,4 s untuk kartu, mikro-interaksi < 300 ms, drag tanpa transisi K-09, `prefers-reduced-motion`), checklist komponen, cakupan permukaan, dan utang. Rujukan: skill `claude-design` (surface-first, anti-slop) dan Material Design 3 (tier token primitif→peran→komponen, state layer, kontras 4,5:1/3:1, target sentuh) — diadaptasi, bukan ditiru. Terdaftar di `docs/README.md` dan `design/README.md`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** T-180 tetap terbuka untuk mempromosikan token ini ke chat, Pengaturan, dialog, dan kartu tool; lapis 2 (shell) menyusul setelahnya.
+**Catatan untuk sesi berikutnya:** token masih didefinisikan dua kali (`--bg` di legacy vs `--fungu-bg` di fork) dengan nilai sama. Saat T-180 berjalan, pilih satu pipa — jangan menambah yang ketiga. Situs m3.material.io berbasis JS sehingga WebFetch hanya mengembalikan judul; prinsip Material diambil dari pengetahuan umum, bukan hasil scraping.
+
 ## 2026-11-16 · S-2026-11-16-zcode-menu-judul
 **Task:** T-229 (done; user menguji sendiri)
 **Yang dikerjakan:** menu di balik logo Fungu jadi gaya kartu (mockup `design/acuan/Fungu Menu Judul Kartu.html`). `FunguTitleBar.tsx`: lebar 348 px, tiap item = kotak ikon 34 px berwarna (Automations amber, Plugin ungu, Pengaturan netral), judul `text-ui-base` + keterangan `text-ui-sm`, centang memantul untuk halaman aktif; animasi pakai Web Animations (tanpa keyframes global): ripple 460 ms dari titik klik, baris mengecil saat ditekan, menu buka 170 ms / tutup 110 ms (tunggu animasi sebelum unmount), chevron berputar; `prefers-reduced-motion` mematikan semuanya. Kunci locale `map.nav.automationsDesc/pluginsDesc/settingsDesc` di kedua berkas locale. Mockup eksplorasi: `Fungu Menu Judul 3 Opsi.html`, `... v2.html`.
@@ -133,16 +140,4 @@ Format tiap entri:
 
 ---
 
-## 2026-11-16 · S-2026-11-16-claude-titiksambung
-**Task:** T-204 (done)
-**Yang dikerjakan:**
-- Spike: `claude` 2.1.322 dijalankan dengan stream-json dan prompt "halo", dua kali. Keduanya gagal "OAuth session expired". `claude auth status` sebelum spike menunjukkan login, sesudahnya tidak. Tidak ada token yang dibaca. Setelah user login ulang, spike berhasil: balasan "Halo!" tanpa error.
-- Pembacaan kode untuk 4 pertanyaan opsi arsitektur. Titik potong: `input-facade.ts` `sendInput` → `admitPrompt`. Belum ada kode `claude-cli` di zcode-cli.
-- `docs/KEPUTUSAN.md`: K-83 (opsi B, dikonfirmasi lewat kode). `docs/CLAUDE-CLI.md`: jawaban 4 pertanyaan dan temuan login. `docs/TASKS.md`: T-204 tetap `doing`.
-- Tidak ada berkas aplikasi yang diubah.
-**Keputusan baru:** K-83
-**Belum selesai / lanjut dari:** tampilan balasan di UI v4 (T-209, butuh runner). Bukti di level CLI sudah ada.
-**Catatan untuk sesi berikutnya:** cek `claude auth status` sebelum spike. Jangan baca token. Tanda login di T-206 harus menangani "tadinya login, lalu kedaluwarsa". Proses anak mewarisi variabel `CLAUDE_CODE_*` dari host desktop, bersihkan saat spawn (T-209).
-
----
 

@@ -8,6 +8,8 @@ design/
 
 > **Sejak K-68:** mockup di sini masih dipakai, tapi perannya berubah. Fungu sekarang fork ZCode, jadi mockup **bukan** lagi acuan membangun seluruh aplikasi — hanya acuan **lapisan kanvas/peta proyek** yang ditambahkan ke fork, plus acuan visual (warna hangat, animasi halus) saat menulis komponen baru. Mockup lama yang menggambarkan panel chat, pengaturan, MCP, dan sejenisnya sudah tidak relevan: bagian itu datang dari upstream.
 
+> **Token dan aturan pemakaiannya** ada di [docs/DESIGN-SYSTEM.md](../docs/DESIGN-SYSTEM.md). Mockup menentukan komposisi; dokumen itu menentukan nilai warna, tipografi, radius, dan gerak.
+
 | File | Status | Isi |
 |---|---|---|
 | `acuan/Fungu Bar Melayang.html` | ✅ Acuan T-198 (opsi A) | Title bar transparan yang melayang di atas peta; navigasi (Peta, Automations, Plugin, Pengaturan) pindah ke dropdown di balik logo Fungu. Dua keadaan: biasa dan menu terbuka |
