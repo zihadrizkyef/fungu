@@ -100,24 +100,65 @@ claude -p --output-format stream-json --input-format stream-json --verbose
 
 ## Pemetaan stream-json → protokol v4
 
-Tabel ini dilengkapi di T-205. Kolom "Task" menunjukkan siapa yang mewujudkannya.
+Dilengkapi di T-205 dari output nyata `claude` 2.1.325 (fixture di `packages/shared/test/fixtures/claude-cli/`) dan tipe `sdk.d.ts` dari `@anthropic-ai/claude-agent-sdk@0.3.325` (versi sama dengan CLI). **sdk.d.ts hanya acuan tipe saat pengembangan. Jangan dipasang atau dipakai di runtime (K-03/K-59).** Kolom "Kind" adalah nilai `ClaudeEventKind` di `packages/shared/src/claude-cli/parser.ts`. Kolom "Task" menunjukkan siapa yang mewujudkannya.
 
-| Pesan CLI | Tujuan di fork | Task |
-|---|---|---|
-| `system/init` | `session_id` (untuk resume), model aktif, daftar tool | T-209, T-212 |
-| `stream_event` text/thinking delta | `AssistantTextRow` / `ReasoningRow` bertahap | T-209 |
-| `assistant` blok `text` / `thinking` | baris final | T-209 |
-| `assistant` blok `tool_use` + `user` blok `tool_result` | `ToolCallRow` (tampilan dari `toolDisplay.ts`) | T-210 |
-| `control_request` `can_use_tool` | `PendingInteraction` `permission` ↔ `resolveInteraction` | T-211 |
-| `tool_use` `AskUserQuestion` | `PendingInteraction` user input | T-217 |
-| `tool_use` `TodoWrite` | `PlanState` / `TodoPanel` | T-216 |
-| `tool_use` `ExitPlanMode` | dialog persetujuan rencana | T-216 |
-| `tool_use` `Task`/`Agent` + `parent_tool_use_id` | `SubagentRow` + drilldown | T-218 |
-| `system/hook_started`, `hook_response` | `HookInvocationRow` | T-223 |
-| `system/compact_boundary`, `api_retry` | `TimelineMarkerRow` | T-223 |
-| `rate_limit_event` | kuota di `SessionUsageState` / popover kuota peta | T-219 |
-| `result` | akhir giliran: status, biaya, token, `stop_reason` | T-209, T-219 |
-| pesan yang belum dikenal | kartu cadangan yang rapi, bukan hilang | T-213 |
+**Cara membaca:** `parseLine` hanya memberi kind. Baris yang tidak dikenal tetap ada sebagai `other` dengan `raw` utuh. Runner (T-209 ke atas) yang memutuskan tampilannya, misalnya `control_request` dibaca dari `raw.type`.
+
+### Pesan tingkat atas
+
+| Pesan CLI (`type` / `subtype`) | Kind | Tujuan di fork | Task |
+|---|---|---|---|
+| `system/init` | `system` (`model`, `session_id`) | `session_id` untuk resume, model aktif, daftar tool | T-209, T-212 |
+| `system/status` (`requesting`, dll.) | `system` | indikator status chat | T-213 |
+| `system/hook_started`, `system/hook_response` | `system` | `HookInvocationRow` | T-223 |
+| `system/compact_boundary`, `system/api_retry` | `system` | penanda timeline | T-223 |
+| `system/thinking_tokens` | `system` | hitungan thinking (opsional) | T-209 |
+| `system/task_summary`, `task_started`, `task_updated`, `task_progress`, `task_notification`, `background_tasks_changed` | `system` | tugas latar | T-218 |
+| `system/commands_changed` | `system` | daftar perintah `/` (cadangan) | T-215 |
+| `system/post_turn_summary` | `system` | ringkasan giliran (opsional) | T-219 |
+| `stream_event` (`message_start`, `content_block_*`, `message_delta`, `message_stop`) | `stream` (`event` = `BetaRawMessageStreamEvent`) | teks dan thinking bertahap | T-209 |
+| `assistant` (blok `text`, `thinking`, `redacted_thinking`) | `text` / `thinking` | baris final | T-209 |
+| `assistant` (ada blok `tool_use`) | `tool_use` | `ToolCallRow` (tampilan dari `toolDisplay.ts`) | T-210 |
+| `user` (blok `tool_result`) | `tool_result` | hasil tool, digabung ke `ToolCallRow` | T-210 |
+| `user` (blok isi, bukan ketikan) | `injected` | isi skill yang dipanggil CLI, bukan ketikan user (T-117) | T-209 |
+| `user` (`content` string) | `user_message` | ketikan user. Fungu menyimpan ketikannya sendiri | – |
+| `rate_limit_event` | `quota` (`rate_limit_info.status`: `allowed` / `allowed_warning` / `rejected`) | `SessionUsageState` / popover kuota peta | T-219 |
+| `result` (`subtype: success`, `is_error: false`) | `result` | akhir giliran: biaya, token, `stop_reason` | T-209, T-219 |
+| `result` (`subtype` `error_*`, `is_error: true`) | `result` | akhir giliran dengan galat (`error_during_execution`, `error_max_turns`, `error_max_budget_usd`, `error_max_structured_output_retries`) | T-213 |
+| `control_request` `can_use_tool` | `other` (`raw`) | `PendingInteraction` `permission` ↔ `resolveInteraction` | T-211 |
+| `control_request` `elicitation` | `other` (`raw`) | dialog elicitation MCP | T-222 |
+| `control_response` (balasan `initialize`, `set_model`, dll.) | `other` (`raw`) | daftar model/perintah dari `initialize` | T-208, T-215 |
+| `control_cancel_request`, `keep_alive` | `other` (`raw`) | batalkan permintaan kontrol; `keep_alive` diabaikan | T-211, T-209 |
+| `tool_progress`, `tool_use_summary` | `other` (`raw`) | progres tool yang lama (opsional); ringkasan tool | T-210 / nanti |
+| `auth_status` | `other` (`raw`) | status login dari CLI | T-206, T-213 |
+| `prompt_suggestion`, `active_goal` | `other` (`raw`) | saran prompt, goal (belum dipakai) | nanti |
+| pesan yang belum dikenal | `other` (`raw`) | kartu cadangan yang rapi, bukan hilang | T-213 |
+
+### Catatan dari fixture nyata (2.1.325)
+
+- Fixture diambil dengan `--include-partial-messages`, jadi `stream_event` ada. Perilaku tanpa flag ini belum diuji.
+- `thinking` muncul di fixture `baca-berkas-tool` (`--effort medium`, model `haiku`). Fixture `halo-sederhana` tanpa `--effort` tidak punya thinking.
+- `system/init` datang setelah dua baris `hook_started`/`hook_response` (`SessionStart`).
+- `rate_limit_event` muncul sebelum `result` di kedua fixture.
+- **Giliran selesai di `result`, tapi `system` masih datang sesudahnya** (`task_summary`, `post_turn_summary`). T-209 jangan menutup chat hanya dari baris `system` terakhir.
+- Di fixture tidak ada `control_*` dan `keep_alive`, karena fixture diambil tanpa `--input-format stream-json`. Bentuknya dari `sdk.d.ts`. Diverifikasi di T-208/T-211.
+
+### Pemetaan kind legacy → fork (T-205)
+
+| Legacy `jenis` (`app/.../claude/parser.ts`) | Fork `kind` |
+|---|---|
+| `sistem` | `system` |
+| `stream` | `stream` |
+| `teks` | `text` |
+| `thinking` | `thinking` |
+| `tool_use` | `tool_use` |
+| `tool_result` | `tool_result` |
+| `pesan_user` | `user_message` |
+| `suntikan` | `injected` |
+| `hasil` | `result` |
+| `kuota` | `quota` |
+| `error` | `error` (tidak dihasilkan parser; untuk runner) |
+| `lain` | `other` |
 
 ## Katalog fitur CLI → Fungu
 
@@ -159,7 +200,7 @@ Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib m
 
 | Legacy (`app/src/main/agent/`) | Isi | Dipakai di |
 |---|---|---|
-| `claude/parser.ts` | parse baris NDJSON → event | T-205 |
+| `claude/parser.ts` | parse baris NDJSON → event | T-205 (sudah jadi `packages/shared/src/claude-cli/parser.ts`) |
 | `claude/adapter.ts`, `pengelola-sesi.ts` | spawn, stdin/stdout, satu proses per chat, hentikan | T-209 |
 | `claude/izin-claude.ts`, `izin.ts`, `mode-izin.ts` | jembatan izin stdio + saran "jangan tanya lagi" | T-211 |
 | `claude/daftar-model.ts` | `initialize` → model + effort | T-208 |
@@ -177,3 +218,4 @@ Tulis temuan baru di bawah ini dengan format `tanggal · sesi · temuan`.
 - 2026-11-16 · S-2026-11-16-claude-titiksambung · spike "halo" lewat `claude -p` stream-json gagal dua kali dengan "Failed to authenticate: OAuth session expired and could not be refreshed" (exit 1, `is_error`). `claude auth status` sebelum spike `loggedIn: true` (sampai 2026-12-07), sesudahnya `loggedIn: false`, dengan atau tanpa variabel `CLAUDE_CODE_*` dihapus. Kemungkinan percobaan spike ikut memicu gagal refresh. Tidak ada token yang dibaca. **Perlu login ulang oleh user** (`claude auth login` di terminal sendiri). Untuk T-206: deteksi login harus menangani kasus "tadinya login, lalu kedaluwarsa". Untuk T-209: proses anak mewarisi variabel `CLAUDE_CODE_*` dari host desktop; bersihkan saat spawn.
 - 2026-11-16 · S-2026-11-16-claude-titiksambung · setelah user login ulang, spike "halo" berhasil. `loginExpiresAt` kini 2026-12-14. Balasan datang sebagai `stream_event` (text delta), `assistant`, lalu `result` dengan `is_error: false`. Di baris pertama ada `system/hook_started` dan `hook_response` untuk `SessionStart`. Pemetaan ke v4 di tabel di atas.
 - 2026-11-16 · S-2026-11-16-claude-rencanacli · `claude` di mesin dev = 2.1.322. Host fork berasumsi satu `zcode-cli` per `workspaceKey`. Tabel `session` di session store CLI tidak punya kolom provider/runtime, sehingga runtime harus dibawa lewat config sesi.
+- 2026-11-16 · S-2026-11-16-claude-parser · fixture dari `claude` 2.1.325 (sdk 0.3.325) dengan `--allowedTools Read` tidak meminta izin. Baris `system` (`task_summary`, `post_turn_summary`) masih datang setelah `result`. Untuk T-209: giliran selesai di `result`, bukan di baris `system` terakhir.

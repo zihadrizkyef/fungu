@@ -39,7 +39,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-205 | **Parser stream-json + tabel pemetaan v4**: port `parser.ts` legacy (murni, bahasa Inggris), fixture NDJSON nyata dari `claude` 2.1.32x, tes; lengkapi tabel pemetaan di CLAUDE-CLI.md memakai `sdk.d.ts` sebagai acuan tipe (dev saja) | todo | T-204 | ditetapkan di T-204 | – | – |
 | T-206 | **Deteksi binary & login Claude**: cari `claude` di PATH + versi, `claude auth status`, tombol Login (`claude auth login`, salin tautan) — tanpa membaca token (K-03) | todo | T-204 | `packages/services/`, `packages/shared/` | – | – |
 | T-207 | **Sakelar "Langganan Claude" di Pengaturan → Model** (mockup dulu): nyala/mati tersimpan, status binary/login dari T-206; mati = model Claude hilang dari composer, chat Claude lama tetap terbaca | todo | T-206 | `packages/ui/src/settings/`, `packages/services/src/model-provider/`, `design/acuan/` | – | – |
 | T-208 | **Daftar model dari CLI**: `control_request initialize` → `models` (nilai `--model`, nama tampil, level effort), cache + segarkan, fallback alias; tampil sebagai grup "Claude (langganan)" di `ComposerModelMenu` (K-38) | todo | T-207 | `packages/services/src/model-provider/`, `packages/ui/src/chat-input-toolbar/`, `packages/ui/src/lib/modelSelectionGroups.ts` | – | – |

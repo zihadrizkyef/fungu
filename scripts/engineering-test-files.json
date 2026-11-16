@@ -184,5 +184,6 @@
   "packages/ui/src/project-sidebar/workspace-map/viewport.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/detail-level.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/group-store.test.ts",
-  "packages/ui/src/project-sidebar/workspace-map/map-forest.test.ts"
+  "packages/ui/src/project-sidebar/workspace-map/map-forest.test.ts",
+  "packages/shared/test/claude-cli-parser.test.ts"
 ]
