@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-mc (status & galat)
+**Task:** T-213 (done untuk kode dan tes; tampilan aplikasi belum)
+**Yang dikerjakan:** `klasifikasiGalatChatClaude` (shared) memetakan galat CLI ke kode `fungu.claude.loginExpired`/`cliNotFound`/`processDied`/`generic` + pesan Indonesia. Adapter kini memancarkan `TurnError` berkode (sebelum `TurnComplete`) sehingga `snapshot.control.lastError` terisi — efek sampingnya, status kartu peta otomatis jadi `failed` lewat `phase: error` di `taskStatusOf` (tidak ada perubahan peta). `ChatErrorBanner` menampilkan tombol Login untuk kode loginExpired; `SessionPane` menyalurkannya lewat `ConversationComposer` ke `claudeCliService.mulaiLogin()`. Pesan CLI yang belum dikenal tampil sebagai kartu cadangan ringkas; sejumlah jenis yang memang belum dipakai sengaja diabaikan. 4 tes shared baru (20 total) + 2 tes adapter baru (14 total) hijau. Mockup `Fungu Galat Login Claude.html` terdaftar. FORK.md: 11 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi banner, tombol Login, dan status peta di aplikasi berjalan dengan CLI nyata (user perlu `claude auth login`).
+**Catatan untuk sesi berikutnya:** `lastError` diisi lewat `TurnError`; jangan menambah kolom status baru di peta. Error login terdeteksi dari teks `OAuth session expired` yang muncul sebagai `result` `is_error: true` (bukan `auth_status`).
+
 ## 2026-11-16 · S-2026-11-16-claude-mc (resume)
 **Task:** T-212 (done untuk kode dan tes; verifikasi CLI nyata belum)
 **Yang dikerjakan:** `claudeSessionResume.ts` (baru) menyimpan/membaca `session_id` Claude sebagai entri generik `fungu:claude-session-id` di session store CLI — tanpa tabel/kolom upstream baru dan tanpa perubahan Host. `input-facade` membaca id tersimpan sebelum adapter dibuat (dipakai `--resume`) dan menyimpan id dari `system/init`. Adapter mengirim `control_request` `set_model` / `apply_flag_settings.effortLevel` bila model/effort berubah di tengah sesi; model/effort diteruskan per giliran. 4 tes helper baru + 1 tes adapter baru hijau (16 tes di dua berkas). FORK.md: 6 baris patch baru.

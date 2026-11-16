@@ -5239,6 +5239,10 @@ export function SessionPane({
     draftModelReadinessError,
     sendSubmissionError,
   ]);
+  // T-213: kartu galat login Claude memanggil binary resmi milik user (K-03/K-59).
+  const handleLoginClaude = useCallback(() => {
+    void baseWorkspaceServices.claudeCliService?.mulaiLogin()?.catch(() => undefined);
+  }, [baseWorkspaceServices.claudeCliService]);
   // 远端 workspace 的模型目录来自远端 Registry；本机配置保存后由 Provisioning 自动下发，
   // 因此缺模型横幅只切换措辞，配置/升级动作仍统一指向本机。
   const modelConfigTarget: ChatErrorBannerModelConfigTarget = isRemoteWorkspaceIdentity(
@@ -5725,6 +5729,7 @@ export function SessionPane({
       onSendCompressionCommand={handleSendCompressionCommand}
       error={composerError}
       onDismissError={handleDismissComposerError}
+      onLoginClaude={handleLoginClaude}
       onRetryInitialization={handleRetrySubscribe}
       onRetryError={retryConfigReadEnabled ? handleRetryConfigRead : undefined}
       onOpenModelSettings={handleOpenModelSettings}

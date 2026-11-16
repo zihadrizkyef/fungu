@@ -135,6 +135,48 @@ export function barisGalatKontrolClaude(requestId: string, pesan: string): strin
   })}\n`;
 }
 
+/** Kode galat Fungu yang dipetakan ke kartu galat dan status kartu peta. */
+export type KodeGalatChatClaude =
+  | "fungu.claude.loginExpired"
+  | "fungu.claude.cliNotFound"
+  | "fungu.claude.processDied"
+  | "fungu.claude.generic";
+
+export interface KlasifikasiGalatChatClaude {
+  kode: KodeGalatChatClaude;
+  pesan: string;
+}
+
+/** Terjemahkan pesan galat CLI menjadi kode + pesan Indonesia yang ramah (T-213). */
+export function klasifikasiGalatChatClaude(teks: string): KlasifikasiGalatChatClaude {
+  const pesan = teks.trim();
+  if (
+    /oauth session expired|failed to authenticate|could not be refreshed|logged out/i.test(pesan)
+  ) {
+    return {
+      kode: "fungu.claude.loginExpired",
+      pesan:
+        "Langganan Claude perlu login ulang. Buka Pengaturan → Model → Langganan Claude untuk masuk lagi.",
+    };
+  }
+  if (/enoent|command not found|is not recognized|tidak ditemukan/i.test(pesan)) {
+    return {
+      kode: "fungu.claude.cliNotFound",
+      pesan: "Aplikasi Claude belum terpasang. Pasang Claude CLI di terminal, lalu coba lagi.",
+    };
+  }
+  if (/kode keluar|exited with code|sigterm|sigkill|proses .* berhenti/i.test(pesan)) {
+    return {
+      kode: "fungu.claude.processDied",
+      pesan: "Proses Claude berhenti. Percakapan bisa dilanjutkan.",
+    };
+  }
+  return {
+    kode: "fungu.claude.generic",
+    pesan: pesan === "" ? "Claude belum bisa menjawab. Coba lagi sebentar." : pesan.slice(0, 500),
+  };
+}
+
 export interface HasilGiliranChat {
   /** `true` hanya bila `subtype` = `success` dan `is_error` tidak `true`. */
   sukses: boolean;

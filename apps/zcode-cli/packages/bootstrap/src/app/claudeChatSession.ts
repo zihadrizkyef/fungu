@@ -16,6 +16,7 @@ import {
   barisJawabanIzinClaude,
   barisPesanUserChat,
   bersihkanEnvChat,
+  klasifikasiGalatChatClaude,
   parseLine,
   susunArgumenChatClaude,
   type ClaudeEvent,
@@ -64,6 +65,15 @@ const ALAT_MENULIS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 
 /** Tool baca-saja, dipakai penanda `readOnly` pada `ToolCallStarted`. */
 const ALAT_BACA = new Set(["Read", "Grep", "Glob", "WebFetch", "WebSearch", "TodoRead"]);
+
+/** Pesan CLI yang memang belum dipakai; jangan memenuhi chat dengan kartu cadangan. */
+const JENIS_DIABAIKAN = new Set([
+  "prompt_suggestion",
+  "active_goal",
+  "tool_progress",
+  "tool_use_summary",
+  "auth_status",
+]);
 
 interface PembersihProses {
   selesai: boolean;
@@ -427,6 +437,7 @@ export class ClaudeChatSesi {
     const hasil = parseLine(baris);
     if (!hasil.ok) {
       this.logger?.warn("Baris dari Claude tidak bisa dibaca", { module: "bootstrap.claude" });
+      this.tanganiPesanUnknown({ type: "baris-tidak-terbaca" }, hasil.line.slice(0, 200));
       return;
     }
     const { event } = hasil;
@@ -457,6 +468,14 @@ export class ClaudeChatSesi {
     }
     if (this.giliran && !this.giliran.selesai && event.kind === "tool_result") {
       this.tanganiToolResult(event, this.giliran);
+    }
+    if (
+      event.kind === "other" &&
+      !JENIS_DIABAIKAN.has(typeof raw.type === "string" ? raw.type : "") &&
+      this.giliran &&
+      !this.giliran.selesai
+    ) {
+      this.tanganiPesanUnknown(raw, JSON.stringify(raw).slice(0, 300));
     }
 
     const hasilGiliran = bacaHasilGiliranChat(raw);
@@ -717,6 +736,45 @@ export class ClaudeChatSesi {
     } as Parameters<SessionStorePort["savePart"]>[0]);
   }
 
+  /** T-213: pesan CLI yang belum dikenal tetap tampil sebagai kartu cadangan ringkas. */
+  private tanganiPesanUnknown(raw: Record<string, unknown>, ringkasan: string): void {
+    const giliran = this.giliran;
+    if (!giliran || giliran.selesai) return;
+    const jenis = typeof raw.type === "string" ? raw.type : "tidak-diketahui";
+    const teks = `[Pesan CLI belum dikenal: ${jenis}] ${ringkasan}`.slice(0, 400);
+    const assistantMessageId = createMessageId();
+    const partId = createPartId();
+    const opsi = { turnId: giliran.turnId, traceId: giliran.traceContext.traceId };
+    const dasar = { assistantMessageId, partId };
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.ModelStreaming,
+        this.opsi.sessionId,
+        { delta: "", done: false, kind: "text_start", ...dasar },
+        opsi,
+      ),
+      giliran.traceContext,
+    );
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.ModelStreaming,
+        this.opsi.sessionId,
+        { delta: teks, done: false, kind: "text_delta", ...dasar },
+        opsi,
+      ),
+      giliran.traceContext,
+    );
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.ModelStreaming,
+        this.opsi.sessionId,
+        { delta: "", done: true, kind: "text_end", ...dasar },
+        opsi,
+      ),
+      giliran.traceContext,
+    );
+  }
+
   private tanganiPotongan(
     giliran: GiliranAktif,
     jenis: "teks" | "thinking",
@@ -819,6 +877,28 @@ export class ClaudeChatSesi {
       : galat !== null
         ? "error_during_execution"
         : "success";
+    // T-213: TurnError mengisi snapshot.control.lastError → kartu galat + status "kendala" di peta.
+    if (galat !== null && !dihentikan) {
+      const klasifikasi = klasifikasiGalatChatClaude(galat);
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.TurnError,
+          this.opsi.sessionId,
+          {
+            error: {
+              type: "fungu.claude.error",
+              code: klasifikasi.kode,
+              message: klasifikasi.pesan,
+              retryable: klasifikasi.kode !== "fungu.claude.cliNotFound",
+            },
+            turnPhase: "claude_result",
+            ...(giliran.inputId ? { inputId: giliran.inputId } : {}),
+          },
+          { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+        ),
+        giliran.traceContext,
+      );
+    }
     this.kirimEvent(
       createSessionEvent(
         SessionEventType.TurnComplete,

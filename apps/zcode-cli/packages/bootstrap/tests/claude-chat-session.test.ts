@@ -429,4 +429,46 @@ describe("ClaudeChatSesi (T-209)", () => {
     await kedua.completion;
     void sesi.tutup();
   });
+
+  it("mengubah galat login menjadi TurnError berkode", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("halo", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "result",
+        subtype: "success",
+        is_error: true,
+        result: "Failed to authenticate: OAuth session expired",
+      }),
+    );
+    await admission.completion;
+    const galat = events.find((e) => e.type === SessionEventType.TurnError);
+    expect(galat?.payload).toMatchObject({
+      error: { code: "fungu.claude.loginExpired" },
+    });
+    expect((galat?.payload as { error: { message: string } }).error.message).toContain(
+      "login ulang",
+    );
+    void sesi.tutup();
+  });
+
+  it("menampilkan pesan CLI yang belum dikenal sebagai kartu cadangan", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("halo", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(JSON.stringify({ type: "prompt_suggestion", suggestions: ["x"] }));
+    proses.kirimBaris(JSON.stringify({ type: "jenis_baru", detail: "apa" }));
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    const delta = events
+      .filter((e) => e.type === SessionEventType.ModelStreaming)
+      .map((e) => (e.payload as { delta?: string }).delta ?? "")
+      .join("");
+    expect(delta).toContain("[Pesan CLI belum dikenal: jenis_baru]");
+    expect(delta).not.toContain("prompt_suggestion");
+    void sesi.tutup();
+  });
 });

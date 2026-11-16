@@ -284,6 +284,16 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` | **diubah** (2026-11-16, T-212): baca id tersimpan sebelum spawn (`--resume`), simpan id dari `system/init`, teruskan model/effort per giliran |
 | `apps/zcode-cli/packages/bootstrap/tests/claude-session-resume.test.ts` | **baru** (2026-11-16, T-212): 4 tes entri generik — tulis, baca terakhir, store kosong, dan store gagal |
 | `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-16, T-212): 1 tes `set_model`/effort di tengah sesi |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-16, T-213): `klasifikasiGalatChatClaude` + tipe kode galat Fungu |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-16, T-213): ekspor klasifikasi galat |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-16, T-213): 4 tes klasifikasi galat (20 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-16, T-213): `TurnError` berkode untuk galat CLI; kartu cadangan untuk pesan `other` yang belum dikenal |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-16, T-213): 2 tes (TurnError login expired, fallback pesan unknown) |
+| `packages/ui/src/ChatErrorBanner.tsx` | **diubah** (2026-11-16, T-213): tombol Login untuk `fungu.claude.loginExpired` |
+| `packages/ui/src/v4/ConversationComposer.tsx` | **diubah** (2026-11-16, T-213): meneruskan `onLoginClaude` ke banner |
+| `packages/ui/src/v4/SessionPane.tsx` | **diubah** (2026-11-16, T-213): handler Login memanggil `claudeCliService.mulaiLogin()` |
+| `packages/ui/src/i18n/locales/en-US.ts` + `zh-CN.ts` | **diubah** (2026-11-16, T-213): kunci `chat.error.claudeLogin` |
+| `design/README.md` | **diubah** (2026-11-16, T-213): daftarkan `acuan/Fungu Galat Login Claude.html` |
 | `packages/shared/src/protocol.ts` + `packages/shared/src/validationAppSettings.ts` | **diubah** (2026-11-16, T-228): field opsional `claudeVisibleModels?: string[]` di `AppSettings` (skema baca dan patch). Tidak ada = semua model tampil; daftar eksplisit dipakai setelah centang diubah |
 | `packages/ui/src/settings/claude-subscription/{useClaudeSubscription.ts,ClaudeProviderDetail.tsx,contract.ts,contract.example.ts,index.ts}` + `ClaudeSubscriptionSetting.tsx` (dihapus) | **baru/diubah/dihapus** (2026-11-16, T-228): "Langganan Claude" jadi entri nav provider, bukan kartu di `topSlot`. Hook memegang sakelar, status aplikasi/login, daftar model, dan pilihan model tersimpan; panel detail merender sakelar di header, tombol Login, dan daftar model bercentang |
 | `packages/ui/src/settings/ModelProviderSection.tsx` + `packages/ui/src/settings/model-provider-section/{Detail,Navigation,SectionLayout,constants,useModelProviderNavigation,utils}.*` | **diubah** (2026-11-16, T-228): tipe nav `claude` dengan kunci `claude:langganan`, ikon oranye + titik status, opsi `claudeItem`; `Detail.tsx` melewati tipe claude; slot `topSlot` dilepas dari `SectionLayout` (kembali ke bentuk upstream) |

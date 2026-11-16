@@ -22,9 +22,12 @@ export {
   barisJawabanIzinClaude,
   barisPesanUserChat,
   bersihkanEnvChat,
+  klasifikasiGalatChatClaude,
   susunArgumenChatClaude,
   type HasilGiliranChat,
   type JawabanIzinClaude,
+  type KlasifikasiGalatChatClaude,
+  type KodeGalatChatClaude,
   type OpsiArgumenChatClaude,
   type PotonganChatClaude,
 } from "./chat.js";

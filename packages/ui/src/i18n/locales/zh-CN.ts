@@ -4442,8 +4442,10 @@ const zhCN: Record<string, string> = {
   "settings.claudeSubscription.modelsSourceUnavailable": "tidak tersedia",
   "settings.claudeSubscription.modelsCaption": "Model tercentang muncul di pemilih model chat.",
   "settings.claudeSubscription.modelsEmptyLogin": "Daftar model tampil setelah login.",
-  "settings.claudeSubscription.modelsEmptyBinary": "Daftar model butuh aplikasi Claude yang bisa dijalankan.",
-  "settings.claudeSubscription.footnote": "Fungu menjalankan aplikasi Claude di komputer ini untuk tiap chat. Fungu tidak membaca atau menyimpan token loginmu.",
+  "settings.claudeSubscription.modelsEmptyBinary":
+    "Daftar model butuh aplikasi Claude yang bisa dijalankan.",
+  "settings.claudeSubscription.footnote":
+    "Fungu menjalankan aplikasi Claude di komputer ini untuk tiap chat. Fungu tidak membaca atau menyimpan token loginmu.",
   "settings.modelProvider.reorderProvider": "拖拽调整供应商顺序",
   "settings.modelProvider.reorderModel": "拖拽调整模型顺序",
   "settings.modelProvider.empty": "暂无自定义模型供应商",
@@ -6880,6 +6882,7 @@ const zhCN: Record<string, string> = {
   "chat.error.sendFailed": "发送失败，请稍后重试。",
   "chat.error.modelSettings": "模型设置",
   "chat.error.setModels": "配置",
+  "chat.error.claudeLogin": "Login Claude",
 
   // Start Plan 单桶额度提醒
   "chat.quota.startPlan.bucketDailyLow": "{model} 今日额度剩余 {percent}（{remaining} tokens）。",

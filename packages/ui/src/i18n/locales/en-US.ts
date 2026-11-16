@@ -5016,8 +5016,10 @@ const enUS: Record<string, string> = {
   "settings.claudeSubscription.modelsSourceUnavailable": "tidak tersedia",
   "settings.claudeSubscription.modelsCaption": "Model tercentang muncul di pemilih model chat.",
   "settings.claudeSubscription.modelsEmptyLogin": "Daftar model tampil setelah login.",
-  "settings.claudeSubscription.modelsEmptyBinary": "Daftar model butuh aplikasi Claude yang bisa dijalankan.",
-  "settings.claudeSubscription.footnote": "Fungu menjalankan aplikasi Claude di komputer ini untuk tiap chat. Fungu tidak membaca atau menyimpan token loginmu.",
+  "settings.claudeSubscription.modelsEmptyBinary":
+    "Daftar model butuh aplikasi Claude yang bisa dijalankan.",
+  "settings.claudeSubscription.footnote":
+    "Fungu menjalankan aplikasi Claude di komputer ini untuk tiap chat. Fungu tidak membaca atau menyimpan token loginmu.",
   "settings.modelProvider.reorderProvider": "Drag to reorder provider",
   "settings.modelProvider.reorderModel": "Drag to reorder model",
   "settings.modelProvider.empty": "No custom model providers yet",
@@ -7237,6 +7239,7 @@ const enUS: Record<string, string> = {
   "chat.error.sendFailed": "Failed to send. Try again later.",
   "chat.error.modelSettings": "Model settings",
   "chat.error.setModels": "Set",
+  "chat.error.claudeLogin": "Login Claude",
 
   // Start Plan per-bucket quota reminders
   "chat.quota.startPlan.bucketDailyLow":

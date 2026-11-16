@@ -11,6 +11,7 @@ import {
   barisJawabanIzinClaude,
   barisPesanUserChat,
   bersihkanEnvChat,
+  klasifikasiGalatChatClaude,
   parseLine,
   susunArgumenChatClaude,
 } from "../src/claude-cli/index.js";
@@ -93,6 +94,29 @@ describe("barisJawabanIzinClaude", () => {
   it("membuat balasan galat untuk permintaan kontrol yang tidak dikenal", () => {
     const obj = JSON.parse(barisGalatKontrolClaude("req-3", "tidak didukung"));
     expect(obj.response).toMatchObject({ subtype: "error", request_id: "req-3" });
+  });
+});
+
+describe("klasifikasiGalatChatClaude", () => {
+  it("mengenali login kedaluwarsa", () => {
+    const hasil = klasifikasiGalatChatClaude(
+      "Failed to authenticate: OAuth session expired and could not be refreshed",
+    );
+    expect(hasil.kode).toBe("fungu.claude.loginExpired");
+    expect(hasil.pesan).toContain("login ulang");
+  });
+
+  it("mengenali CLI tidak ditemukan", () => {
+    expect(klasifikasiGalatChatClaude("spawn claude ENOENT").kode).toBe("fungu.claude.cliNotFound");
+  });
+
+  it("mengenali proses mati", () => {
+    expect(klasifikasiGalatChatClaude("kode keluar 1").kode).toBe("fungu.claude.processDied");
+  });
+
+  it("memakai pesan asli untuk galat lain", () => {
+    expect(klasifikasiGalatChatClaude("Ada masalah").kode).toBe("fungu.claude.generic");
+    expect(klasifikasiGalatChatClaude("Ada masalah").pesan).toContain("Ada masalah");
   });
 });
 
