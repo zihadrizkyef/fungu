@@ -203,7 +203,7 @@ Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib m
 - Tombol Login memanggil `claude auth login` lewat `PengelolaLoginClaude`. Tombol "Salin tautan" hanya menyalin tautan dari keluaran CLI.
 - **Belum selesai:** model Claude di composer. Grup "Claude (langganan)" baru ada di T-208. Di sana grup itu harus memeriksa `claudeSubscriptionEnabled` supaya mati = model hilang dari composer.
 - **Sudah diuji di aplikasi berjalan (profil dev terisolasi):** sakelar nyala dan mati, status "Terpasang v2.1.325" dan "Sudah login", tombol Cek ulang, tema terang dan gelap. Status sakelar tetap setelah app dimuat ulang. Mockup sudah dicek terang dan gelap.
-- **Belum diuji di aplikasi:** tombol Login, Salin tautan, dan Batal. Tombol Login hanya muncul saat CLI belum login, dan CLI di mesin ini sudah login. Mengujinya butuh logout dari CLI milik user.
+- **Tombol Login diuji** dengan config CLI kosong (`CLAUDE_CONFIG_DIR`), supaya login CLI utama tidak tersentuh. Login: status "Menunggu login di browser…", tombol Salin tautan menampilkan toast "Tautan disalin", tombol Batal mengembalikan status ke "Belum login". Pada percobaan pertama login selesai sendiri (browser sudah masuk), jadi status jadi "Sudah login". Folder uji sudah dibersihkan.
 
 ## Acuan port dari legacy
 
