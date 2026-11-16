@@ -1,0 +1,227 @@
+/*
+ * Fungu skin for the whole app (T-180, K-73).
+ *
+ * Upstream owns the theme pipe: applyTheme() toggles .theme-zai-light / .theme-zai-dark
+ * on <html> (packages/ui/src/useTheme.ts). This file only replaces the VALUES with
+ * Fungu tokens from docs/DESIGN-SYSTEM.md. No component is rewritten.
+ *
+ * Selectors are `html.theme-zai-*` (0,1,1) so they win over upstream's `.theme-zai-*`
+ * (0,1,0) and over :root regardless of import order. The rules are unlayered, so they
+ * also win over Tailwind's @layer utilities.
+ *
+ * Keep this file as the single source of Fungu color values. map-theme.css aliases its
+ * --fungu-* variables to these; do not add a third copy in components.
+ */
+
+html {
+  /* Surfaces and text */
+  --fungu-bg: #faf7f2;
+  --fungu-dot: #e3dbcd;
+  --fungu-panel: #ffffff;
+  --fungu-panel2: #fbf8f3;
+  --fungu-line: #ebe4d8;
+  --fungu-ink: #2b2620;
+  --fungu-soft: #7a7064;
+  --fungu-faint: #b3a99b;
+  --fungu-node: #ffffff;
+  --fungu-edge: #b8ad9d;
+  --fungu-hover: #f4efe6;
+  --fungu-sel: #efeafd;
+  --fungu-kode: #f4efe6;
+
+  /* Status: identical in both themes so the meaning never changes */
+  --fungu-run: #34b27b;
+  --fungu-ask: #e59a2e;
+  --fungu-idle: #9a948b;
+  --fungu-done: #5b9be0;
+  --fungu-err: #e2615a;
+  --fungu-accent: #7c6cf0;
+  --fungu-primary: #7c6cf0;
+  --fungu-secondary: #e59a2e;
+  --fungu-group: #999999;
+
+  /* Shape and motion */
+  --fungu-radius: 10px;
+  --fungu-dur: 0.4s;
+  --fungu-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --fungu-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fungu-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+html.theme-zai-dark {
+  --fungu-bg: #1e1e1e;
+  --fungu-dot: #303030;
+  --fungu-panel: #262626;
+  --fungu-panel2: #2c2c2c;
+  --fungu-line: #3a3a3a;
+  --fungu-ink: #e2e0dc;
+  --fungu-soft: #a19d96;
+  --fungu-faint: #6d6a65;
+  --fungu-node: #2a2a2d;
+  --fungu-edge: #8a8782;
+  --fungu-hover: #333333;
+  --fungu-sel: #3b3550;
+  --fungu-kode: #1f1f1f;
+}
+
+/* ---------- upstream semantic tokens -> Fungu values ---------- */
+html.theme-zai-light,
+html.theme-zai-dark {
+  --color-background: var(--fungu-bg);
+  --color-background-win-alt: var(--fungu-panel2);
+  --color-background-alt: color-mix(in srgb, var(--fungu-bg) 70%, transparent);
+  --color-header: var(--fungu-panel);
+  --color-panel: var(--fungu-panel);
+  --color-card: var(--fungu-panel);
+  --color-menu: var(--fungu-panel);
+  --color-input: var(--fungu-panel);
+  --color-input-focused: var(--fungu-panel);
+  --color-popover: var(--fungu-panel);
+  --color-popover-header: var(--fungu-panel2);
+  --color-toast: var(--fungu-panel);
+  --color-sidebar: var(--fungu-panel2);
+  --color-tab: var(--fungu-panel2);
+  --color-tab-active: var(--fungu-panel);
+  --color-node: var(--fungu-node);
+
+  --color-border: var(--fungu-line);
+  --color-border-hover: var(--fungu-soft);
+  --color-card-border: var(--fungu-line);
+  --color-input-border: var(--fungu-line);
+  --color-input-border-hover: var(--fungu-soft);
+  --color-popover-border: var(--fungu-line);
+  --color-tab-border: var(--fungu-line);
+  --color-input-border-focused: var(--fungu-secondary);
+  --color-resize-handle: var(--fungu-primary);
+
+  --color-foreground: var(--fungu-ink);
+  --color-foreground-inverse: var(--fungu-panel);
+  --color-foreground-subtle: var(--fungu-soft);
+  --color-foreground-subtlest: var(--fungu-faint);
+  --color-popover-foreground: var(--fungu-ink);
+  --color-tooltip: var(--fungu-ink);
+  --color-tooltip-foreground: var(--fungu-bg);
+  --color-tooltip-tag: var(--fungu-sel);
+  --color-tooltip-tag-foreground: var(--fungu-ink);
+  --color-remote-foreground-muted: var(--fungu-soft);
+
+  --color-hover: var(--fungu-hover);
+  --color-surface: color-mix(in srgb, var(--fungu-hover) 70%, transparent);
+  --color-surface-hover: var(--fungu-hover);
+  --color-selected: var(--fungu-sel);
+  --color-card-selected: var(--fungu-sel);
+  --color-user-message-bubble: var(--fungu-panel2);
+  --color-markdown-inline-code: var(--fungu-kode);
+
+  /* Primary = action, secondary = identity/attention (K-73, design system) */
+  --color-primary: var(--fungu-primary);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--fungu-secondary);
+  --color-brand: var(--fungu-ink);
+  --color-ring: var(--fungu-secondary);
+  --color-accent: color-mix(in srgb, var(--fungu-secondary) 12%, transparent);
+  --color-feedback-privacy-hint: var(--fungu-secondary);
+
+  /* Status */
+  --color-success: var(--fungu-run);
+  --color-success-foreground: #ffffff;
+  --color-success-surface: color-mix(in srgb, var(--fungu-run) 12%, var(--fungu-panel));
+  --color-success-surface-foreground: var(--fungu-run);
+  --color-warning: var(--fungu-ask);
+  --color-warning-foreground: #ffffff;
+  --color-warning-surface: color-mix(in srgb, var(--fungu-ask) 12%, var(--fungu-panel));
+  --color-warning-surface-foreground: var(--fungu-ask);
+  --color-destructive: var(--fungu-err);
+  --color-destructive-foreground: #ffffff;
+  --color-destructive-surface: color-mix(in srgb, var(--fungu-err) 12%, var(--fungu-panel));
+  --color-destructive-surface-foreground: var(--fungu-err);
+  --color-interaction-ask-surface: color-mix(in srgb, var(--fungu-ask) 12%, transparent);
+  --color-interaction-ask-foreground: var(--fungu-ask);
+  --color-interaction-ask-fill: color-mix(in srgb, var(--fungu-run) 20%, transparent);
+  --color-interaction-confirmation-surface: var(--color-success-surface);
+  --color-interaction-confirmation-foreground: var(--fungu-run);
+  --color-progress-surface: var(--fungu-primary);
+  --color-progress-surface-foreground: #ffffff;
+
+  /* Diff and git decorations */
+  --color-diff-added: var(--fungu-run);
+  --color-diff-added-foreground: #ffffff;
+  --color-diff-removed: var(--fungu-err);
+  --color-diff-removed-foreground: #ffffff;
+  --color-git-added: var(--fungu-run);
+  --color-git-untracked: var(--fungu-run);
+  --color-git-deleted: var(--fungu-err);
+  --color-git-modified: var(--fungu-ask);
+  --color-git-renamed: var(--fungu-done);
+  --color-git-descendant: var(--fungu-soft);
+  --color-git-ignored: var(--fungu-faint);
+  --color-git-none: var(--fungu-faint);
+
+  /* Trajectory colors keep their roles, using the Fungu palette */
+  --color-trajectory-user: var(--fungu-primary);
+  --color-trajectory-assistant: var(--fungu-run);
+  --color-trajectory-reasoning: var(--fungu-accent);
+  --color-trajectory-tool-call: var(--fungu-secondary);
+  --color-trajectory-tool-result: var(--fungu-done);
+
+  /* Graph nodes: amber = Automations, purple = plugins (T-229) */
+  --color-plugin-node: var(--fungu-secondary);
+  --color-plugin-node-foreground: #ffffff;
+  --color-plugin-node-hover: color-mix(in srgb, var(--fungu-secondary) 20%, transparent);
+  --color-plugin-paid-plan-badge: var(--fungu-primary);
+  --color-plugin-paid-plan-badge-foreground: #ffffff;
+  --color-idle-task: var(--fungu-primary);
+  --color-idle-task-surface: color-mix(in srgb, var(--fungu-primary) 14%, transparent);
+  --color-command-node: var(--fungu-primary);
+  --color-session-node: var(--fungu-primary);
+  --color-file-node: var(--fungu-soft);
+  --color-skill-node: var(--fungu-done);
+  --color-subagent-node: var(--fungu-accent);
+  --color-command-node-foreground: #ffffff;
+  --color-session-node-foreground: #ffffff;
+  --color-file-node-foreground: #ffffff;
+  --color-skill-node-foreground: #ffffff;
+  --color-subagent-node-foreground: #ffffff;
+  --color-command-node-hover: color-mix(in srgb, var(--fungu-primary) 20%, transparent);
+  --color-session-node-hover: color-mix(in srgb, var(--fungu-primary) 20%, transparent);
+  --color-file-node-hover: color-mix(in srgb, var(--fungu-soft) 20%, transparent);
+  --color-skill-node-hover: color-mix(in srgb, var(--fungu-done) 20%, transparent);
+  --color-subagent-node-hover: color-mix(in srgb, var(--fungu-accent) 20%, transparent);
+
+  --color-icon-blue: var(--fungu-done);
+  --color-icon-purple: var(--fungu-accent);
+  --color-tag: var(--fungu-sel);
+  --color-find-highlight: color-mix(in srgb, var(--fungu-secondary) 16%, transparent);
+  --color-find-highlight-active: color-mix(in srgb, var(--fungu-secondary) 45%, transparent);
+  --color-workflow-rule: color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+  --color-workflow-trace: color-mix(in srgb, var(--fungu-ink) 30%, transparent);
+  --color-workflow-trace-strong: color-mix(in srgb, var(--fungu-ink) 55%, transparent);
+
+  /* Terminal/editor frame. ANSI palettes are intentionally left alone. */
+  --color-terminal-bg: var(--fungu-bg);
+  --color-terminal-fg: var(--fungu-ink);
+  --color-terminal-cursor: var(--fungu-primary);
+  --color-terminal-cursor-accent: var(--fungu-bg);
+  --color-terminal-selection: color-mix(in srgb, var(--fungu-primary) 22%, transparent);
+  --color-terminal-selection-inactive: color-mix(in srgb, var(--fungu-ink) 10%, transparent);
+
+  /* Remote surfaces */
+  --color-remote-continuity-panel: var(--fungu-panel);
+  --color-remote-continuity-panel-foreground: var(--fungu-ink);
+  --color-remote-continuity-panel-subtle: var(--fungu-soft);
+  --color-remote-continuity-panel-surface: var(--fungu-panel2);
+  --color-remote-docker-border: var(--fungu-line);
+  --color-remote-docker-foreground: var(--fungu-soft);
+  --color-remote-docker-surface: var(--fungu-panel2);
+  --color-remote-ssh-border: var(--fungu-line);
+  --color-remote-ssh-foreground: var(--fungu-soft);
+  --color-remote-ssh-surface: var(--fungu-panel2);
+  --color-remote-wsl-border: var(--fungu-line);
+  --color-remote-wsl-foreground: var(--fungu-soft);
+  --color-remote-wsl-surface: var(--fungu-panel2);
+
+  --animated-gradient-text-strong: var(--fungu-ink);
+  --animated-gradient-text-soft: color-mix(in srgb, var(--fungu-ink) 22%, transparent);
+  --shadow-composer-soft: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+  --zcode-scrollbar-thumb: color-mix(in srgb, var(--fungu-ink) 20%, transparent);
+}

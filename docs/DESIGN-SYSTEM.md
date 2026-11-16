@@ -7,7 +7,8 @@
 | Yang dicari | Tempatnya | Catatan |
 |---|---|---|
 | Token asli (legacy) | `app/src/renderer/tema/dasar.css` | `--bg`, `--ink`, `--run`, `--dur`, `--font`, … hasil T-027 dari mockup `Fungu Node Tree.html` |
-| Token permukaan fork | `packages/ui/src/project-sidebar/workspace-map/map-theme.css` | Prefix `--fungu-*`; palet + anatomi kartu di-port dari kanvas legacy (T-187, T-189) |
+| Token produksi (satu sumber) | `packages/ui/src/fungu-theme.css` | **T-180**: seluruh token Fungu didefinisikan di `<html>`, lalu dipetakan ke token upstream `.theme-zai-*`; peta, chat, Pengaturan, dialog, dan kartu tool mewarisi nilai yang sama |
+| Anatomi permukaan peta | `packages/ui/src/project-sidebar/workspace-map/map-theme.css` | Kelas `fungu-*` untuk kartu/pill/edge/toolbar; **tidak lagi** mendefinisikan warna sendiri (T-180) |
 | Anatomi komponen lama | `app/src/renderer/kanvas/kanvas.css` | Sumber pill, badge, chip, pratinjau, dan edge |
 | Acuan visual | `design/acuan/` | Mockup yang sudah disetujui user; aturan proyek: **mockup dulu, baru komponen** |
 | Keputusan | `docs/KEPUTUSAN.md` | K-45 (tema ikut sistem), K-69 (bahasa), K-73 (UI milik Fungu), K-74 (kanvas legacy diport, bukan didesain ulang) |
@@ -60,7 +61,7 @@ Nilainya **sama di terang dan gelap** supaya maknanya tidak berganti.
 
 ### Peran utama: primary & secondary
 
-Design system biasanya punya `primary` dan `secondary`. Fungu belum punya token dengan nama itu — perannya sudah ada, jadi yang ditambahkan di sini hanyalah **alias**, bukan warna baru:
+Design system biasanya punya `primary` dan `secondary`. Sejak T-180 keduanya **benar-benar didefinisikan sebagai CSS custom property** di `fungu-theme.css` — tetap alias dari dua warna yang sudah ada, bukan warna baru:
 
 | Peran | Alias | Nilai | Dipakai untuk |
 |---|---|---|---|
@@ -198,17 +199,18 @@ Checklist sebelum menambah komponen Fungu:
 
 | Permukaan | Status |
 |---|---|
-| Peta Proyek (kartu, edge, toolbar, menu, palet Ctrl+K, dialog, popover) | ✅ Token Fungu penuh (`map-theme.css`) |
-| Title bar & menu judul | ✅ Gaya Fungu (T-198, T-229), sebagian token masih memakai warna semantik upstream (`plugin-node`, `idle-task`) |
-| Chat, Pengaturan, dialog upstream, kartu tool | ⏳ Masih memakai token `@zcode/ui` — menyusul di **T-180** |
-| Shell (header chat, komposer, balon pesan) | ⏳ Belum ada; lapis 2 setelah T-180 disetujui |
+| Peta Proyek (kartu, edge, toolbar, menu, palet Ctrl+K, dialog, popover) | ✅ Token Fungu penuh, diwarisi dari `fungu-theme.css` |
+| Title bar & menu judul | ✅ Gaya Fungu (T-198, T-229); token `plugin-node`/`idle-task` kini dipetakan ke amber/ungu Fungu |
+| Chat, Pengaturan, dialog upstream, kartu tool, halaman sambutan | ✅ Sejak **T-180** mengikuti token Fungu lewat `html.theme-zai-*` di `fungu-theme.css` |
+| Shell (bentuk/animasi header chat, komposer, balon pesan) | ⏳ Struktur masih upstream — lapis 2, task terpisah setelah lapis 1 disetujui |
 
 ## 9. Utang yang sudah diketahui
 
-1. Token didefinisikan dua kali: `dasar.css` (legacy, `--bg`) dan `map-theme.css` (fork, `--fungu-bg`). Nilainya sama hari ini, tapi belum satu sumber kebenaran. T-180 harus memilih satu pipa, bukan menambah yang ketiga.
-2. Belum ada token bernama untuk radius, spasi, bayangan, dan skala tipografi. Tabel di §4–§5 hanya mendokumentasikan nilai yang terpakai.
+1. **Selesai di T-180:** fork sekarang punya satu sumber token, `packages/ui/src/fungu-theme.css`. `app/src/renderer/tema/dasar.css` tetap ada hanya untuk paket `fungulegacy` (branch legacy) dan bukan dipakai aplikasi fork.
+2. Belum ada token bernama untuk radius, spasi, bayangan, dan skala tipografi. Tabel di §4–§5 hanya mendokumentasikan nilai yang terpakai; `--fungu-radius` dan `--fungu-dur` sudah ada, yang lain menyusul.
 3. Belum ada uji kontras otomatis dan belum ada pustaka komponen Fungu yang dipakai lintas permukaan.
-4. `design-md` (spesifikasi token ala Google/DTCG) dan `popular-web-designs` tidak dipakai di sini: keluaran yang diminta adalah acuan tim, bukan berkas token mesin atau tiruan merek lain.
+4. Warna merek provider (mis. `#d97757` Claude, `#4099ff` Z.ai) dan palet data (Mermaid/Shiki/grafik) sengaja dibiarkan — bukan token tema.
+5. `design-md` (spesifikasi token ala Google/DTCG) dan `popular-web-designs` tidak dipakai di sini: keluaran yang diminta adalah acuan tim, bukan berkas token mesin atau tiruan merek lain.
 
 ## 10. Rujukan
 

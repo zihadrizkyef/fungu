@@ -166,9 +166,9 @@ function clearWindowsDwmBorder(win: BrowserWindow): void {
   }
 }
 
-/** Fungu (T-200): close to the renderer's `--color-background` for each theme. */
+/** Fungu (T-200, T-180): matches the renderer's Fungu `--color-background`. */
 function resolveWindowsOpaqueBackgroundColor(): string {
-  return nativeTheme.shouldUseDarkColors ? "#161616" : "#f8f8f8";
+  return nativeTheme.shouldUseDarkColors ? "#1e1e1e" : "#faf7f2";
 }
 
 function buildDesktopWindowVisualOptions() {

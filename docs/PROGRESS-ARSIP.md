@@ -2,6 +2,18 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-16 · S-2026-11-16-claude-deteksi
+**Task:** T-206 (done; tombol Login di UI pindah ke T-207)
+**Yang dikerjakan:**
+- Modul managed `claude-cli-service` (`packages/services/src/claude-cli/`, lewat `architecture:adopt`): `deteksiClaudeCli` (binary via `where`/`which`, `claude --version`, `claude auth status`) dan `PengelolaLoginClaude` (`claude auth login`, tautan dari keluaran, batal, batas 5 menit, satu proses).
+- Pembacaan murni di `packages/shared/src/claude-cli/auth.ts`; ekspor `./claude-cli` ditambah di `packages/shared/package.json`.
+- Tes: 27 baru (`claude-cli-auth`, `claudeCliDeteksi`, `claudeCliLogin`) + 17 parser = **44 hijau**. Terdaftar di `scripts/engineering-test-files.json`. `tsc -b` untuk shared dan services lolos. `architecture:check --changed` 0 pelanggaran. oxlint dan oxfmt bersih untuk berkas baru.
+- Tes menemukan bug: tautan yang terpotong antar potongan stdout ikut terpotong. Sudah diperbaiki.
+- Dokumen: FORK.md, CLAUDE-CLI.md (catatan temuan), KEPUTUSAN K-84.
+**Keputusan baru:** K-84
+**Belum selesai / lanjut dari:** tombol Login (UI) dan pendaftaran RPC `claude-cli-service` → T-207. `claude` berupa `.cmd` (npm global) belum tertangani di Windows.
+**Catatan untuk sesi berikutnya:** untuk status di Pengaturan pakai `deteksiClaudeCli()`. `PengelolaLoginClaude` dibuat sekali per proses (pemanggilan kedua memakai proses yang sama). Tautan hanya untuk tombol salin, jangan ke log. T-209: bersihkan env `CLAUDE_CODE_*` saat spawn (lihat CLAUDE-CLI.md).
+
 ## 2026-11-16 · S-2026-11-16-claude-parser
 **Task:** T-205 (done)
 **Yang dikerjakan:**

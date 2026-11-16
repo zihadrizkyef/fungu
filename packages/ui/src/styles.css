@@ -7,6 +7,7 @@
 @import "./highspeed/highspeed-activation.css";
 @import "./highspeed/highspeed-share.css";
 @import "./nativeMediaControls.css";
+@import "./fungu-theme.css";
 @source "../../../node_modules/streamdown/dist/*.js"; /* 感觉这行也是不好使呢*/
 
 @plugin "@tailwindcss/typography";
@@ -908,13 +909,18 @@ html[data-document-hidden] *::after {
 }
 
 @layer utilities {
+  /* Fungu patch (T-180): tonal primary instead of the upstream slate gradient. */
   .button-gradient {
-    background-image: linear-gradient(to bottom right, #191a1d, #747689);
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--fungu-primary) 88%, var(--fungu-panel)),
+      var(--fungu-primary)
+    );
   }
 
   .dark .button-gradient {
     background-image: none;
-    background-color: #484a58;
+    background-color: var(--fungu-primary);
   }
 
   .animated-gradient-text {

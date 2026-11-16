@@ -1,70 +1,22 @@
 /*
- * Fungu map skin (T-187, K-74).
+ * Fungu map skin (T-187, K-74; palette moved to fungu-theme.css in T-180).
  *
- * Palette and card anatomy are ported from the legacy Fungu canvas:
- * `app/src/renderer/tema/dasar.css` (tokens) and
+ * Card anatomy is ported from the legacy Fungu canvas:
  * `app/src/renderer/kanvas/kanvas.css` (cards, pills, badges, preview, edges).
- * The map is the first surface that is fully Fungu (K-73), so these values live
- * here instead of borrowing the ZCode semantic tokens.
+ * Colors now come from the single Fungu palette on <html>
+ * (`packages/ui/src/fungu-theme.css`), inherited here and by Radix portals.
  *
  * The theme follows the app theme: upstream toggles `.dark` on <html>
- * (`packages/ui/src/useTheme.ts`), so the dark palette is scoped to
- * `.dark .fungu-map`. There is no theme button (K-45).
+ * (`packages/ui/src/useTheme.ts`). There is no theme button (K-45).
  */
 
-/* The dialog lives in a Radix portal, outside the map, so the palette is attached to
-   the surface class instead of `.fungu-map`; only the variables are shared. */
-.fungu-map,
-/* The shell wrapper around the map (T-198): shares the palette so the 1px frame
-   between the window edge and the canvas paints the same dark color. */
-.fungu-map-frame,
-.fungu-dialog-surface {
-  --fungu-bg: #faf7f2;
-  --fungu-dot: #e3dbcd;
-  --fungu-panel: #ffffff;
-  --fungu-panel2: #fbf8f3;
-  --fungu-line: #ebe4d8;
-  --fungu-ink: #2b2620;
-  --fungu-soft: #7a7064;
-  --fungu-faint: #b3a99b;
-  --fungu-node: #ffffff;
-  --fungu-edge: #b8ad9d;
-  --fungu-hover: #f4efe6;
-  --fungu-sel: #efeafd;
-
-  --fungu-run: #34b27b;
-  --fungu-ask: #e59a2e;
-  --fungu-idle: #9a948b;
-  --fungu-done: #5b9be0;
-  --fungu-err: #e2615a;
-  --fungu-accent: #7c6cf0;
-  --fungu-group: #999999;
-
-  --fungu-dur: 0.4s;
-  --fungu-ease: cubic-bezier(0.65, 0, 0.35, 1);
-}
+/* Palette (T-180): --fungu-* is defined once on <html> in fungu-theme.css and
+   inherited here. Radix portals sit under <body>, so they inherit it too. */
 
 .fungu-map {
   position: relative;
   color: var(--fungu-ink);
   background: var(--fungu-bg);
-}
-
-.dark .fungu-map,
-.dark .fungu-map-frame,
-.dark .fungu-dialog-surface {
-  --fungu-bg: #1e1e1e;
-  --fungu-dot: #303030;
-  --fungu-panel: #262626;
-  --fungu-panel2: #2c2c2c;
-  --fungu-line: #3a3a3a;
-  --fungu-ink: #e2e0dc;
-  --fungu-soft: #a19d96;
-  --fungu-faint: #6d6a65;
-  --fungu-node: #2a2a2d;
-  --fungu-edge: #8a8782;
-  --fungu-hover: #333333;
-  --fungu-sel: #3b3550;
 }
 
 /* ---------- canvas ---------- */

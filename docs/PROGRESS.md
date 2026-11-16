@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-skin-ui
+**Task:** T-180 (done)
+**Yang dikerjakan:** `packages/ui/src/fungu-theme.css` baru sebagai satu sumber token Fungu di `<html>` + pemetaan ke token upstream pada `html.theme-zai-light/dark` (spesifisitas 0,1,1, unlayered); di-import dari `styles.css` tanpa mengubah blok `.theme-zai-*`, pipa `useTheme.ts` tetap utuh. `.button-gradient` jadi ungu Fungu. `map-theme.css` mewarisi palet, jadi peta, dialog, dan palet Ctrl+K tidak lagi punya palet sendiri. Kartu tool status dan hero halaman sambutan memakai token/warna Fungu; bingkai jendela Windows `#1e1e1e`/`#faf7f2`. `docs/DESIGN-SYSTEM.md` diperbarui (primary/secondary jadi CSS property nyata, cakupan semua halaman, utang token ganda ditutup) dan FORK.md dapat 7 baris patch.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** lapis 2 (bentuk/animasi header chat, komposer, balon pesan), palet Mermaid/Shiki/grafik, dan hex merek provider — dibuat task baru setelah lapis 1 disetujui user.
+**Catatan untuk sesi berikutnya:** warna merek provider (`#d97757` Claude, `#4099ff` Z.ai) sengaja tidak diubah; itu identitas fitur, bukan token tema. `pnpm test:engineering` menyisakan 12 gagal di `telemetryFieldContract.test.ts` karena `git init` kena `\\.\nul` — masalah lingkungan lama (T-187), bukan regresi. Uji jendela memakai instance dev terisolasi yang sudah jalan (profil `fungu-dev-isolated`, CDP 9239), jangan 9229/akun asli. Setelah uji, tema profil dikembalikan ke `zai-dark`.
+
 ## 2026-11-16 · S-2026-11-16-claude-mockup-ds
 **Task:** T-231 (done)
 **Yang dikerjakan:** mockup `design/acuan/Fungu Design System.html` — jendela Fungu sesuai token yang sudah ada: title bar kaca, pil toolbar melayang, kanvas dot + edge lengkung, kartu akar/proyek dengan lima status (jalan/butuh kamu/nunggu/beres/kendala), panel "Semua chat", legenda, dan kontrol kanvas. Di bawah jendela ada panel referensi token: warna + peran primary/secondary, tipografi, radius, bayangan, durasi gerak, keadaan komponen, dan keadaan kosong. Tema ikut `prefers-color-scheme`; tombol Sistem/Terang/Gelap hanya pratinjau mockup. Kartu bisa dipilih, chip bisa ditekan, reduced motion mematikan animasi. Sekalian memperbaiki `docs/DESIGN-SYSTEM.md`: aturan pill status disesuaikan dengan keputusan T-193 (semua status memakai pill, chat beres redup), dan ditambah alias `--fungu-primary` (#7c6cf0, aksi) + `--fungu-secondary` (#e59a2e, identitas/perhatian). Mockup terdaftar di `design/README.md`.
@@ -114,19 +121,6 @@ Format tiap entri:
 
 ---
 
-## 2026-11-16 · S-2026-11-16-claude-deteksi
-**Task:** T-206 (done; tombol Login di UI pindah ke T-207)
-**Yang dikerjakan:**
-- Modul managed `claude-cli-service` (`packages/services/src/claude-cli/`, lewat `architecture:adopt`): `deteksiClaudeCli` (binary via `where`/`which`, `claude --version`, `claude auth status`) dan `PengelolaLoginClaude` (`claude auth login`, tautan dari keluaran, batal, batas 5 menit, satu proses).
-- Pembacaan murni di `packages/shared/src/claude-cli/auth.ts`; ekspor `./claude-cli` ditambah di `packages/shared/package.json`.
-- Tes: 27 baru (`claude-cli-auth`, `claudeCliDeteksi`, `claudeCliLogin`) + 17 parser = **44 hijau**. Terdaftar di `scripts/engineering-test-files.json`. `tsc -b` untuk shared dan services lolos. `architecture:check --changed` 0 pelanggaran. oxlint dan oxfmt bersih untuk berkas baru.
-- Tes menemukan bug: tautan yang terpotong antar potongan stdout ikut terpotong. Sudah diperbaiki.
-- Dokumen: FORK.md, CLAUDE-CLI.md (catatan temuan), KEPUTUSAN K-84.
-**Keputusan baru:** K-84
-**Belum selesai / lanjut dari:** tombol Login (UI) dan pendaftaran RPC `claude-cli-service` → T-207. `claude` berupa `.cmd` (npm global) belum tertangani di Windows.
-**Catatan untuk sesi berikutnya:** untuk status di Pengaturan pakai `deteksiClaudeCli()`. `PengelolaLoginClaude` dibuat sekali per proses (pemanggilan kedua memakai proses yang sama). Tautan hanya untuk tombol salin, jangan ke log. T-209: bersihkan env `CLAUDE_CODE_*` saat spawn (lihat CLAUDE-CLI.md).
-
----
 
 
 
