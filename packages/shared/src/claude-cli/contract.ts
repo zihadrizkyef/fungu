@@ -51,3 +51,36 @@ export type KondisiClaudeCli =
 
 /** Hasil satu kali jalan `claude auth login` (K-03: Fungu tidak menyentuh token). */
 export type HasilLoginClaude = "berhasil" | "gagal" | "batal";
+
+/** Baris "Aplikasi Claude" di Pengaturan. */
+export type TampilanBinaryClaude =
+  | { status: "belum-diperiksa" }
+  | { status: "ada"; versi: string | null }
+  | { status: "tidak-ditemukan" }
+  | { status: "gagal-jalan" };
+
+/** Baris "Login" di Pengaturan. Hanya ada bila binary ditemukan. */
+export type TampilanLoginClaude =
+  | { status: "sudah-login" }
+  | { status: "kedaluwarsa"; kedaluwarsaPada: string }
+  | { status: "belum-login" }
+  | { status: "tidak-diketahui" };
+
+/** Tombol login: `tidak` = tidak perlu, `mulai` = tampil Login, `proses` = tampil Salin tautan dan Batal. */
+export type AksiLoginClaude = "tidak" | "mulai" | "proses";
+
+export interface TampilanClaudeCli {
+  binary: TampilanBinaryClaude;
+  login: TampilanLoginClaude | null;
+  aksiLogin: AksiLoginClaude;
+}
+
+/** Keadaan yang dikirim layanan ke UI. Tidak memuat token, email, atau data akun. */
+export interface ClaudeCliView {
+  /** null = pemeriksaan pertama belum selesai. */
+  kondisi: KondisiClaudeCli | null;
+  /** `claude auth login` sedang menunggu user di browser. */
+  loginBerjalan: boolean;
+  /** Tautan sign-in dari keluaran CLI, untuk tombol Salin tautan. Tidak pernah dicatat ke log. */
+  tautanLogin: string | null;
+}

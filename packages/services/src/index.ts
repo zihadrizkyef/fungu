@@ -268,6 +268,7 @@ export type { OffPeakUpdateTaskParams } from "./session/offPeakTask.js";
 export { ISkillsService } from "./skills/skills.js";
 export { ISkillSyncService } from "./skill-sync/skillSync.js";
 export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
+export { IClaudeCliService, type ClaudeCliView } from "./claude-cli/contract.js";
 export type { IDataSyncCategoryService } from "./data-sync/index.js";
 export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 export { IMcpSyncService } from "./mcp-sync/mcpSync.js";

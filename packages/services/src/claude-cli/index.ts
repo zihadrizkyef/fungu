@@ -1,3 +1,5 @@
+export { createClaudeCliService, type OpsiClaudeCliService } from "./claudeCliService.js";
+export { IClaudeCliService, type ClaudeCliView } from "./contract.js";
 export {
   BATAS_PERINTAH_MS,
   bacaStatusLoginClaude,

@@ -38,6 +38,7 @@ import {
   type CodingPlanStatus,
   type ModelProviderNavGroup,
 } from "./model-provider-section/constants.js";
+import { ClaudeSubscriptionSetting } from "./claude-subscription/ClaudeSubscriptionSetting.js";
 import { ModelProviderSectionDetail } from "./model-provider-section/Detail.js";
 import { ModelProviderSectionLayout } from "./model-provider-section/SectionLayout.js";
 import { ProviderTemplatePicker } from "./model-provider-section/ProviderTemplatePicker.js";
@@ -1104,6 +1105,7 @@ export function ModelProviderSection({
 
   return (
     <ModelProviderSectionLayout
+      topSlot={<ClaudeSubscriptionSetting />}
       description={intl.formatMessage({ id: "settings.modelProviderDescription" })}
       refreshLabel={intl.formatMessage({ id: "settings.modelProvider.refresh" })}
       loadingLabel={intl.formatMessage({ id: "common.loading" })}

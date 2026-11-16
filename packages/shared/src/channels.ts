@@ -137,6 +137,8 @@ export const ServiceChannels = {
   ProviderSettings: "provider-settings",
   /** 新 Provider Registry 的模型选择 Facade */
   ModelSelection: "model-selection",
+  /** Claude CLI langganan: deteksi binary/login dan tombol Login (T-207, hanya lokal desktop) */
+  ClaudeCli: "claude-cli-service",
   /** 远端 Environment 内部 Provider Provisioning target */
   ProviderProvisioningTarget: "provider-provisioning-target",
   /** Source Server 端 workspace 身份解析服务 */

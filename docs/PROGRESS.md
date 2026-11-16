@@ -15,6 +15,25 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-sakelar
+**Task:** T-207 (done; model Claude di composer ditunda ke T-208)
+**Yang dikerjakan:**
+- Mockup `design/acuan/Fungu Langganan Claude.html` (empat kondisi, terang dan gelap, dicek lewat headless Chrome).
+- Sakelar `claudeSubscriptionEnabled` di `AppSettings` (protocol dan validasi baca serta patch).
+- Layanan RPC `IClaudeCliService` (kanal `claude-cli-service`) didaftarkan di Host lokal. Opsi `claudeCliService` di klien dan `main.tsx`.
+- Kartu `claude-subscription-setting` di atas daftar provider Model: sakelar, status binary dan login, Login, Salin tautan, Batal, Cek ulang. Teks di en-US dan zh-CN.
+- `tampilkanStatusClaudeCli` (murni, shared). Tes: 14 baru, 58 hijau (4 berkas claude-cli lama ikut jalan).
+- `architecture-policy.yaml`: modul baru lewat adopt. `claude-cli-service` menambah `rpc`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** grup "Claude (langganan)" di composer (T-208) harus memeriksa `claudeSubscriptionEnabled`. Verifikasi di aplikasi berjalan belum selesai: profil dev terisolasi berhenti di layar "Welcome to ZCode" (belum login).
+**Catatan untuk sesi berikutnya:**
+- Ambil `claudeCliService` lewat `useServices()`. Nilainya undefined di web dan remote.
+- `getView()` menjalankan `claude` tiga kali (batas 10 dtk). Panggil saat sakelar nyala atau saat Cek ulang.
+- Tipe view ada di `@zcode/shared/claude-cli`. UI tidak boleh mengimpor `@zcode/services` (aturan `ui-implementation-import`).
+- `tsc -b packages/desktop --force` punya 155 galat yang sudah ada sebelum T-207 (rootDir, `@zcode/ui/styles.css`, `zcodePluginSandbox`). Tidak ada di berkas yang diubah.
+
+---
+
 ## 2026-11-16 · S-2026-11-16-claude-deteksi
 **Task:** T-206 (done; tombol Login di UI pindah ke T-207)
 **Yang dikerjakan:**
@@ -107,21 +126,3 @@ Format tiap entri:
   dev sendiri, matikan dulu (boleh; lihat AGENTS.md T-203). Emulasi tema terang lewat CDP tidak
   mengubah tema aplikasi (tema ikut `nativeTheme` OS, bukan media query).
 - Kartu "LainLain" di profil `fungu-dev-isolated` sengaja ditinggal di bawah strip (sisa uji).
-
----
-
-## 2026-11-16 · S-2026-11-15-claude-titlebar (lanjutan 2)
-**Task:** T-201 (done)
-**Yang dikerjakan:**
-- `scripts/dev-desktop-isolated.ps1` (+ baris di `scripts/README.md`): `pnpm dev:desktop` dengan
-  `ZCODE_DATA_BASE_DIR`, `ZCODE_DESKTOP_HOME_DIR`, dan `ZCODE_DESKTOP_USER_DATA_DIR` ke
-  `%LOCALAPPDATA%\fungu-dev-isolated` (bisa diganti `-Root`).
-- `AGENTS.md` (Aturan proyek): jangan pernah menjalankan Fungu dengan akun/profil ZCode asli user
-  kecuali user meminta; cara isolasi, cek "Peta masih kosong", dan jebakan `HOME`/nama aplikasi.
-  `docs/FORK.md` (perintah harian) merujuk skrip ini.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** –
-**Catatan untuk sesi berikutnya:** instance Fungu dev di terminal user saat ini sudah memakai profil
-terpisah ini. Profil itu belum login (Welcome → "Use API key" → "Skip for now" untuk ke peta).
-
----

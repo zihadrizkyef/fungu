@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Langganan Claude</title>
+<style>
+/* Mockup T-207 (Configure surface: pengaturan dengan keputusan on/off dan status).
+   - Satu sakelar. Status binary dan login hanya muncul saat sakelar nyala.
+   - Tombol Login menjalankan `claude auth login` atau menyalin tautannya. Fungu tidak membaca token.
+   - Tema ikut sistem (K-45). Tombol "Pratinjau" hanya untuk mockup, untuk menguji terang dan gelap. */
+:root, :root[data-theme="light"] {
+  --bg: #faf7f2; --panel: #ffffff; --panel2: #fbf8f3; --line: #ebe4d8;
+  --ink: #2b2620; --soft: #7a7064; --faint: #b3a99b; --hover: #f4efe6; --sel: #efeafd;
+  --run: #34b27b; --ask: #e59a2e; --idle: #9a948b; --err: #e2615a; --accent: #7c6cf0;
+  --dur: 400ms; --ease: cubic-bezier(.65,0,.35,1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1e1e1e; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+    --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --hover: #333; --sel: #3b3550;
+    --run: #3fc488; --ask: #eaa743; --idle: #8d8880; --err: #ee7a74; --accent: #958af5;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1e1e1e; --panel: #262626; --panel2: #2c2c2c; --line: #3a3a3a;
+  --ink: #e2e0dc; --soft: #a19d96; --faint: #6d6a65; --hover: #333; --sel: #3b3550;
+  --run: #3fc488; --ask: #eaa743; --idle: #8d8880; --err: #ee7a74; --accent: #958af5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--bg);
+  font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.wadah { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+.atas { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.atas .jejak { flex: 1; color: var(--soft); font-size: 12.5px; }
+.pratinjau { display: flex; gap: 4px; }
+.pratinjau button { padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); font-size: 12px; color: var(--soft); }
+.pratinjau button.aktif { color: var(--accent); border-color: var(--accent); }
+
+.label-kasus { margin: 26px 2px 8px; font-size: 11.5px; font-weight: 600; color: var(--soft); }
+
+/* ---------- kartu sakelar ---------- */
+.kartu { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.baris-utama { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.baris-utama .teks { flex: 1; min-width: 0; }
+.baris-utama h2 { margin: 0; font-size: 14.5px; font-weight: 650; }
+.baris-utama p { margin: 2px 0 0; color: var(--soft); font-size: 12.5px; }
+
+.switch { position: relative; width: 40px; height: 22px; flex: 0 0 40px; border-radius: 99px;
+  background: var(--line); border: 0; padding: 0; transition: background var(--dur) var(--ease); }
+.switch span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 99px;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform var(--dur) var(--ease); }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"] span { transform: translateX(18px); }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.status { border-top: 1px solid var(--line); background: var(--panel2); padding: 4px 16px 12px; }
+.status[hidden] { display: none; }
+.baris { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+.baris:last-of-type { border-bottom: 0; }
+.baris .lbl { width: 116px; color: var(--soft); font-size: 12.5px; }
+.baris .nilai { flex: 1; min-width: 0; font-size: 13px; }
+.baris .nilai small { display: block; color: var(--soft); font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 99px; background: var(--idle); flex: 0 0 8px; }
+.dot.siap { background: var(--run); }
+.dot.tunggu { background: var(--ask); }
+.dot.galat { background: var(--err); }
+
+.aksi { display: flex; gap: 8px; justify-content: flex-end; padding-top: 10px; flex-wrap: wrap; }
+.tombol { padding: 6px 13px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel);
+  font-size: 12.5px; font-weight: 600; }
+.tombol:hover { background: var(--hover); }
+.tombol.utama { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tombol.utama:hover { filter: brightness(.95); }
+.tombol:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tautan-login { flex: 1; min-width: 0; font-size: 12px; color: var(--soft); align-self: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catatan { margin: 8px 0 0; font-size: 12px; color: var(--soft); }
+</style>
+</head>
+<body>
+<div class="wadah">
+  <div class="atas">
+    <div class="jejak">Pengaturan · Model</div>
+    <div class="pratinjau" role="group" aria-label="Pratinjau tema (mockup)">
+      <button type="button" data-tema="light">Terang</button>
+      <button type="button" data-tema="dark">Gelap</button>
+      <button type="button" data-tema="system">Sistem</button>
+    </div>
+  </div>
+
+  <!-- 1. Mati -->
+  <div class="label-kasus">1 · Mati</div>
+  <section class="kartu" data-kasus="mati">
+    <div class="baris-utama">
+      <div class="teks">
+        <h2>Langganan Claude</h2>
+        <p>Pakai model Claude lewat aplikasi Claude milikmu.</p>
+      </div>
+      <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Langganan Claude"><span></span></button>
+    </div>
+    <div class="status" hidden></div>
+  </section>
+  <p class="catatan">Model Claude tidak tampil di pemilih model. Chat Claude lama tetap bisa dibaca.</p>
+
+  <!-- 2. Nyala, siap -->
+  <div class="label-kasus">2 · Nyala, siap</div>
+  <section class="kartu" data-kasus="siap">
+    <div class="baris-utama">
+      <div class="teks">
+        <h2>Langganan Claude</h2>
+        <p>Pakai model Claude lewat aplikasi Claude milikmu.</p>
+      </div>
+      <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Langganan Claude"><span></span></button>
+    </div>
+    <div class="status">
+      <div class="baris">
+        <span class="lbl">Aplikasi Claude</span>
+        <span class="dot siap"></span>
+        <span class="nilai">Terpasang<small>Versi 2.1.325</small></span>
+      </div>
+      <div class="baris">
+        <span class="lbl">Login</span>
+        <span class="dot siap"></span>
+        <span class="nilai">Sudah login</span>
+      </div>
+      <div class="aksi"><button class="tombol" type="button">Cek ulang</button></div>
+    </div>
+  </section>
+
+  <!-- 3. Nyala, perlu login -->
+  <div class="label-kasus">3 · Nyala, login belum ada atau kedaluwarsa</div>
+  <section class="kartu" data-kasus="login">
+    <div class="baris-utama">
+      <div class="teks">
+        <h2>Langganan Claude</h2>
+        <p>Pakai model Claude lewat aplikasi Claude milikmu.</p>
+      </div>
+      <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Langganan Claude"><span></span></button>
+    </div>
+    <div class="status">
+      <div class="baris">
+        <span class="lbl">Aplikasi Claude</span>
+        <span class="dot siap"></span>
+        <span class="nilai">Terpasang<small>Versi 2.1.325</small></span>
+      </div>
+      <div class="baris">
+        <span class="lbl">Login</span>
+        <span class="dot tunggu"></span>
+        <span class="nilai">Login kedaluwarsa<small>Login ulang untuk memakai model Claude.</small></span>
+      </div>
+      <div class="aksi" data-awal>
+        <button class="tombol" type="button">Cek ulang</button>
+        <button class="tombol utama" type="button" data-login>Login</button>
+      </div>
+      <div class="aksi" data-proses hidden>
+        <span class="tautan-login">Menunggu login di browser…</span>
+        <button class="tombol" type="button" data-salin>Salin tautan</button>
+        <button class="tombol" type="button" data-batal>Batal</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Nyala, binary tidak ada -->
+  <div class="label-kasus">4 · Nyala, aplikasi Claude tidak ditemukan</div>
+  <section class="kartu" data-kasus="tanpa-binary">
+    <div class="baris-utama">
+      <div class="teks">
+        <h2>Langganan Claude</h2>
+        <p>Pakai model Claude lewat aplikasi Claude milikmu.</p>
+      </div>
+      <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Langganan Claude"><span></span></button>
+    </div>
+    <div class="status">
+      <div class="baris">
+        <span class="lbl">Aplikasi Claude</span>
+        <span class="dot galat"></span>
+        <span class="nilai">Tidak ditemukan<small>Pasang Claude CLI di komputer ini, lalu cek ulang.</small></span>
+      </div>
+      <div class="aksi"><button class="tombol" type="button">Cek ulang</button></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* Mockup saja: tema dari sistem, lalu bisa diuji lewat tombol pratinjau. */
+(function () {
+  const root = document.documentElement;
+  const tema = (pilihan) => {
+    if (pilihan === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", pilihan);
+    document.querySelectorAll("[data-tema]").forEach((b) =>
+      b.classList.toggle("aktif", b.dataset.tema === pilihan));
+  };
+  document.querySelectorAll("[data-tema]").forEach((b) =>
+    b.addEventListener("click", () => tema(b.dataset.tema)));
+  tema("system");
+
+  document.querySelectorAll(".switch").forEach((sw) => {
+    sw.addEventListener("click", () => {
+      const nyala = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", String(nyala));
+      const kartu = sw.closest(".kartu");
+      const status = kartu.querySelector(".status");
+      if (status) status.hidden = !nyala;
+    });
+  });
+
+  // Kasus 3: Login → tautan muncul, lalu Batal kembali.
+  const kartuLogin = document.querySelector('[data-kasus="login"]');
+  const awal = kartuLogin.querySelector("[data-awal]");
+  const proses = kartuLogin.querySelector("[data-proses]");
+  kartuLogin.querySelector("[data-login]").addEventListener("click", () => {
+    awal.hidden = true; proses.hidden = false;
+  });
+  kartuLogin.querySelector("[data-batal]").addEventListener("click", () => {
+    awal.hidden = false; proses.hidden = true;
+  });
+})();
+</script>
+</body>
+</html>

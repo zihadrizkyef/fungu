@@ -1216,12 +1216,27 @@ modules:
       - claude-cli
       - services
       - shared
+      - rpc
     publicEntrypoints:
       - packages/services/src/claude-cli/index.ts
       - packages/services/src/claude-cli/contract.ts
     layers:
       adapters: .
     owner: conversation
+  # claude-subscription-setting：由 architecture:adopt 登记
+  - id: claude-subscription-setting
+    roots:
+      - packages/ui/src/settings/claude-subscription
+    managed: true
+    requires:
+      - claude-cli
+      - services
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/settings/claude-subscription/index.ts
+      - packages/ui/src/settings/claude-subscription/contract.ts
+    layers:
+      ui: .
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。

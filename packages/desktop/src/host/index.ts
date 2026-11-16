@@ -52,6 +52,7 @@ import {
   ISettingService,
   ISourceServerManagementService,
   ITerminalService,
+  IClaudeCliService,
   IDeviceSyncStateService,
   IProviderProvisioningStatusService,
   IWindowControllerService,
@@ -85,6 +86,7 @@ import {
   buildTaskChangeSummary,
   createHostApiNetworkTransport,
   createSettingServiceWithMigrations,
+  createClaudeCliService,
   createDeviceSyncStateService,
   createHostProviderProvisioningStatus,
   getAppConfigDir,
@@ -4198,6 +4200,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           },
         );
         services.register(ISourceServerManagementService, sourceServerManagementService);
+        // Langganan Claude (T-207) hanya lokal: binary `claude` ada di mesin user, bukan di remote.
+        services.register(IClaudeCliService, createClaudeCliService());
         // 数据同步页的设备同步状态只属于本机 Host：不进入远程 workspace RPC 合同、
         // source-settings 服务集合，也不在手机 attachment 白名单中。
         services.register(

@@ -188,5 +188,7 @@
   "packages/shared/test/claude-cli-parser.test.ts",
   "packages/shared/test/claude-cli-auth.test.ts",
   "packages/services/test/claudeCliDeteksi.test.ts",
-  "packages/services/test/claudeCliLogin.test.ts"
+  "packages/services/test/claudeCliLogin.test.ts",
+  "packages/services/test/claudeCliService.test.ts",
+  "packages/shared/test/claude-cli-langganan.test.ts"
 ]

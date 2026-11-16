@@ -196,6 +196,14 @@ Label: **MVP** (fase 1), **F2** (fase 2), **nanti**, **tidak** (bertentangan den
 
 Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib membuat mockup di `design/acuan/` lebih dulu**. Uji di tema terang dan gelap.
 
+## Catatan T-207 (sakelar Langganan Claude)
+
+- Sakelar disimpan di `AppSettings.claudeSubscriptionEnabled` (field opsional). Tidak ada tabel baru.
+- Layanan lokal `IClaudeCliService` memberi status binary, login, dan tombol Login. UI memeriksa status hanya saat sakelar nyala.
+- Tombol Login memanggil `claude auth login` lewat `PengelolaLoginClaude`. Tombol "Salin tautan" hanya menyalin tautan dari keluaran CLI.
+- **Belum selesai:** model Claude di composer. Grup "Claude (langganan)" baru ada di T-208. Di sana grup itu harus memeriksa `claudeSubscriptionEnabled` supaya mati = model hilang dari composer.
+- **Belum diuji di aplikasi berjalan:** Pengaturan → Model. Profil dev terisolasi berhenti di layar "Welcome to ZCode" (belum login), jadi kartu belum dilihat langsung. Mockup sudah dicek terang dan gelap.
+
 ## Acuan port dari legacy
 
 | Legacy (`app/src/main/agent/`) | Isi | Dipakai di |

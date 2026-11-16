@@ -4,7 +4,7 @@
  */
 export const claudeCliServiceModule = {
   id: "claude-cli-service",
-  requires: ["claude-cli", "services", "shared"],
+  requires: ["claude-cli", "services", "shared", "rpc"],
   provides: ["claude-cli-service"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;

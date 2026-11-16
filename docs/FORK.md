@@ -225,6 +225,22 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/services/test/claudeCliDeteksi.test.ts` + `packages/services/test/claudeCliLogin.test.ts` | **baru** (2026-11-16, T-206): 17 tes dengan perintah dan proses palsu (7 deteksi, 10 login). Didaftarkan di `scripts/engineering-test-files.json` |
 | `architecture-policy.yaml` | **diubah** (2026-11-16, T-206): modul `claude-cli-service` didaftarkan lewat `architecture:adopt` (managed, root `packages/services/src/claude-cli`, requires `claude-cli`+`services`+`shared`, layer adapters). Hanya blok modul baru |
 | `scripts/engineering-test-files.json` | **diubah** (2026-11-16, T-206): tambah 3 berkas tes claude-cli (`shared/test/claude-cli-auth`, `services/test/claudeCliDeteksi`, `services/test/claudeCliLogin`) |
+| `packages/shared/src/channels.ts` | **diubah** (2026-11-16, T-207): kanal `ClaudeCli: "claude-cli-service"` |
+| `packages/shared/src/protocol.ts` + `packages/shared/src/validationAppSettings.ts` | **diubah** (2026-11-16, T-207): field opsional `claudeSubscriptionEnabled` di `AppSettings` (skema baca dan patch). Data lama tetap valid |
+| `packages/shared/src/claude-cli/{langganan.ts,contract.ts,index.ts}` | **baru/diubah** (2026-11-16, T-207): `tampilkanStatusClaudeCli` (murni, tanpa proses) dan tipe `ClaudeCliView`, `TampilanClaudeCli`, `AksiLoginClaude` |
+| `packages/shared/test/claude-cli-langganan.test.ts` | **baru** (2026-11-16, T-207): 8 tes tampilan. Didaftarkan di `scripts/engineering-test-files.json` |
+| `packages/services/src/claude-cli/{claudeCliService.ts,contract.ts,index.ts,module.ts}` | **baru/diubah** (2026-11-16, T-207): `createClaudeCliService` memenuhi RPC `IClaudeCliService` (`getView`, `mulaiLogin`, `batalLogin`, `onDidChange`). Tidak membaca token |
+| `packages/services/test/claudeCliService.test.ts` | **baru** (2026-11-16, T-207): 6 tes layanan dengan proses dan perintah palsu. Didaftarkan di `scripts/engineering-test-files.json` |
+| `packages/services/src/accessor.ts` + `packages/services/src/index.ts` + `packages/services/src/node.ts` | **diubah** (2026-11-16, T-207): ekspor `IClaudeCliService`, `createClaudeCliService`, dan field opsional `claudeCliService` di accessor |
+| `packages/client/src/remoteServiceAccess.ts` + `packages/client/src/messageport.ts` | **diubah** (2026-11-16, T-207): opsi `claudeCliService` dan proxy RPC (hanya koneksi base desktop) |
+| `packages/desktop/src/host/index.ts` | **diubah** (2026-11-16, T-207): registrasi `IClaudeCliService` di Host lokal, di samping `IDeviceSyncStateService` |
+| `packages/desktop/src/renderer/src/main.tsx` | **diubah** (2026-11-16, T-207): opsi `claudeCliService: true` untuk koneksi base |
+| `packages/ui/src/settings/ModelProviderSection.tsx` + `packages/ui/src/settings/model-provider-section/SectionLayout.tsx` | **diubah** (2026-11-16, T-207): slot `topSlot` dan pemasangan sakelar Langganan Claude di atas daftar provider |
+| `packages/ui/src/settings/claude-subscription/*` | **baru** (2026-11-16, T-207): modul managed `claude-subscription-setting` (`ClaudeSubscriptionSetting.tsx`, `contract.ts`, `index.ts`, `CONTRACT.md`) |
+| `packages/ui/src/i18n/locales/en-US.ts` + `packages/ui/src/i18n/locales/zh-CN.ts` | **diubah** (2026-11-16, T-207): 23 kunci `settings.claudeSubscription.*` berisi teks Bahasa Indonesia (pola yang sama dengan `map.emptyState.*`) |
+| `architecture-policy.yaml` | **diubah** (2026-11-16, T-207): modul `claude-subscription-setting` didaftarkan lewat `architecture:adopt`; `claude-cli-service` menambah `rpc` (dipakai `contract.ts`) |
+| `design/acuan/Fungu Langganan Claude.html` | **baru** (2026-11-16, T-207): mockup sakelar dan status, diuji terang dan gelap |
+| `scripts/engineering-test-files.json` (T-207) | **diubah** (2026-11-16, T-207): tambah 2 berkas tes (`shared/test/claude-cli-langganan`, `services/test/claudeCliService`) |
 
 ## Aturan sinkron
 
