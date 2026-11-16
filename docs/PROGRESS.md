@@ -25,7 +25,7 @@ Format tiap entri:
 - `tampilkanStatusClaudeCli` (murni, shared). Tes: 14 baru, 58 hijau (4 berkas claude-cli lama ikut jalan).
 - `architecture-policy.yaml`: modul baru lewat adopt. `claude-cli-service` menambah `rpc`.
 **Keputusan baru:** –
-**Belum selesai / lanjut dari:** grup "Claude (langganan)" di composer (T-208) harus memeriksa `claudeSubscriptionEnabled`. Verifikasi di aplikasi berjalan belum selesai: profil dev terisolasi berhenti di layar "Welcome to ZCode" (belum login).
+**Belum selesai / lanjut dari:** grup "Claude (langganan)" di composer (T-208) harus memeriksa `claudeSubscriptionEnabled`. Verifikasi di aplikasi berjalan: sakelar, status, Cek ulang, dan tema terang/gelap sudah diuji. Tombol Login, Salin tautan, dan Batal belum diuji karena CLI di mesin ini sudah login.
 **Catatan untuk sesi berikutnya:**
 - Ambil `claudeCliService` lewat `useServices()`. Nilainya undefined di web dan remote.
 - `getView()` menjalankan `claude` tiga kali (batas 10 dtk). Panggil saat sakelar nyala atau saat Cek ulang.

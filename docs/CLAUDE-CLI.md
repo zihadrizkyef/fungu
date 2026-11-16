@@ -202,7 +202,8 @@ Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib m
 - Layanan lokal `IClaudeCliService` memberi status binary, login, dan tombol Login. UI memeriksa status hanya saat sakelar nyala.
 - Tombol Login memanggil `claude auth login` lewat `PengelolaLoginClaude`. Tombol "Salin tautan" hanya menyalin tautan dari keluaran CLI.
 - **Belum selesai:** model Claude di composer. Grup "Claude (langganan)" baru ada di T-208. Di sana grup itu harus memeriksa `claudeSubscriptionEnabled` supaya mati = model hilang dari composer.
-- **Belum diuji di aplikasi berjalan:** Pengaturan → Model. Profil dev terisolasi berhenti di layar "Welcome to ZCode" (belum login), jadi kartu belum dilihat langsung. Mockup sudah dicek terang dan gelap.
+- **Sudah diuji di aplikasi berjalan (profil dev terisolasi):** sakelar nyala dan mati, status "Terpasang v2.1.325" dan "Sudah login", tombol Cek ulang, tema terang dan gelap. Status sakelar tetap setelah app dimuat ulang. Mockup sudah dicek terang dan gelap.
+- **Belum diuji di aplikasi:** tombol Login, Salin tautan, dan Batal. Tombol Login hanya muncul saat CLI belum login, dan CLI di mesin ini sudah login. Mengujinya butuh logout dari CLI milik user.
 
 ## Acuan port dari legacy
 
