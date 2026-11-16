@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (riset checkpoint/fork)
+**Task:** T-225 (done — riset, tanpa kode)
+**Yang dikerjakan:** riset dukungan checkpoint/rewind/fork pada `claude -p`. Verdict: hanya `--resume` yang terbukti; tidak ada bukti `--fork-session`/`--continue`/checkpointControl di print mode. `canRewindFiles`/`applyFileRewind` tidak mungkin tanpa `CheckpointCreated`/`snapshotRef` dari adapter. Fork ZCode belum menyalin `fungu:claude-session-id`. Temuan ditulis di `docs/CLAUDE-CLI.md` § Catatan temuan. Task lanjutan **T-232** dibuat di papan.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi `claude --help` 2.1.325 dan probe protocol nyata (T-232); keputusan menyalin id sesi Claude ke bundle fork upstream.
+**Catatan untuk sesi berikutnya:** jangan mengklaim `canRewindFiles` untuk chat Claude saat ini — aksinya tidak akan pernah terselesaikan. `editUserQuery`/`retryTurn` aman dengan semantik giliran baru + `--resume`.
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (judul otomatis)
 **Task:** T-224 (done untuk kode dan tes; panggilan Haiku nyata belum)
 **Yang dikerjakan:** helper judul murni (prompt + pembersih) di shared,adapter memanggil satu proses `claude -p --model haiku` setelah giliran pertama sukses lalu memancarkan `SessionTitleUpdated generated`. 5 tes shared baru hijau; `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 6 baris patch baru.

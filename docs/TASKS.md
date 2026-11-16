@@ -39,7 +39,7 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-225 | **Checkpoint/rewind & fork sesi** (`--fork-session`, checkpoint berkas CLI) dipetakan ke aksi pesan upstream — riset dulu apa yang didukung mode `-p` | todo | T-212 | ditetapkan di T-204 | – | – |
+| T-232 | **Verifikasi dukungan fork/rewind Claude CLI mode `-p`**: tangkap `claude --help` 2.1.325, uji apakah `--fork-session`/`--continue` atau `control_request` checkpoint tersedia; bila ya, petakan ke `checkpointRestored`/`applyFileRewind`. Termasuk keputusan menyalin entri `fungu:claude-session-id` ke bundle fork ZCode | todo | T-225 | `docs/CLAUDE-CLI.md`, `apps/zcode-cli/packages/bootstrap/src/`, `apps/zcode-cli/packages/core/src/runtime/methods/session-fork.ts` | – | – |
 
 ## Lain-lain
 
