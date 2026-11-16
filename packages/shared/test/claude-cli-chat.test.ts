@@ -224,6 +224,26 @@ describe("bacaHasilGiliranChat", () => {
     });
   });
 
+  it("mengurai usage token dari result", () => {
+    const hasil = bacaHasilGiliranChat({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      usage: {
+        input_tokens: 120,
+        output_tokens: 30,
+        cache_read_input_tokens: 8,
+        cache_creation_input_tokens: 2,
+      },
+    });
+    expect(hasil?.usage).toEqual({
+      inputTokens: 120,
+      outputTokens: 30,
+      cacheReadTokens: 8,
+      cacheWriteTokens: 2,
+    });
+  });
+
   it("result dengan is_error: tidak sukses, galat dipotong 500 karakter", () => {
     const hasil = bacaHasilGiliranChat({
       type: "result",

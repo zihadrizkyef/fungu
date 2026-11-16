@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (pemakaian)
+**Task:** T-219 (done sebagian: usage token jalan; popover kuota peta belum)
+**Yang dikerjakan:** `result.usage` diurai di shared menjadi input/output/cache token; adapter memancarkan `ModelComplete` sebelum `TurnComplete` sehingga indikator konteks dan pemakaian kumulatif terisi. `rate_limit_event` tampil sebagai kartu ringkas. 1 tes shared + 1 tes adapter baru hijau (22 shared, 19 adapter); `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 4 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** popover kuota peta belum memakai status `rate_limit_event` — butuh jalur Host tambahan. Angka token belum diverifikasi dengan CLI nyata.
+**Catatan untuk sesi berikutnya:** jangan menambah event usage baru; `ModelComplete` sudah merupakan sumber resmi `usage.cumulative` di proyeksi v4.
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (subagent)
 **Task:** T-218 (done untuk kode dan tes; CLI nyata belum)
 **Yang dikerjakan:** argumen `claude` menyertakan `--forward-subagent-text`. Adapter memetakan `Task`/`Agent` → `SubagentSpawned`, baris ber-`parent_tool_use_id` → `SubagentMessage`, dan `tool_result` → `SubagentStopped`; `SubagentRow` + drilldown sudah ada di proyeksi v4. 1 tes adapter baru hijau (18 total); argumen shared diuji (21 total); `turbo typecheck @zcode/bootstrap` lolos. Mockup Subagent terdaftar. FORK.md: 6 baris patch baru.

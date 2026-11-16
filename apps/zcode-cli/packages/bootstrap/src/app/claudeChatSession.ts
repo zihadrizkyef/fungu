@@ -463,6 +463,16 @@ export class ClaudeChatSesi {
     if (event.parentToolId && this.giliran && !this.giliran.selesai) {
       this.tanganiTeksSubagent(event);
     }
+    if (event.kind === "quota" && this.giliran && !this.giliran.selesai) {
+      const info = raw.rate_limit_info;
+      const status =
+        typeof info === "object" &&
+        info !== null &&
+        typeof (info as { status?: unknown }).status === "string"
+          ? (info as { status: string }).status
+          : "unknown";
+      this.tanganiPesanUnknown({ type: `kuota:${status}` }, "");
+    }
     const potongan = ambilPotonganChatClaude(raw);
     if (potongan && this.giliran && !this.giliran.selesai) {
       this.tanganiPotongan(this.giliran, potongan.jenis, potongan.potongan);
@@ -1080,6 +1090,31 @@ export class ClaudeChatSesi {
         giliran.traceContext,
       );
     }
+    // T-219: usage dari `result.usage` mengisi indikator konteks/kuota lewat `ModelComplete`.
+    const token = hasil?.usage;
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.ModelComplete,
+        this.opsi.sessionId,
+        {
+          content: giliran.teks,
+          stopReason: hasil?.alasanBerhenti ?? "end_turn",
+          usage: {
+            inputTokens: token?.inputTokens ?? 0,
+            outputTokens: token?.outputTokens ?? 0,
+            totalTokens:
+              (token?.inputTokens ?? 0) +
+              (token?.outputTokens ?? 0) +
+              (token?.cacheReadTokens ?? 0) +
+              (token?.cacheWriteTokens ?? 0),
+            cacheReadTokens: token?.cacheReadTokens ?? 0,
+            cacheWriteTokens: token?.cacheWriteTokens ?? 0,
+          },
+        },
+        { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+      ),
+      giliran.traceContext,
+    );
     this.kirimEvent(
       createSessionEvent(
         SessionEventType.TurnComplete,

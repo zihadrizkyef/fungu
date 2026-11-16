@@ -430,6 +430,27 @@ describe("ClaudeChatSesi (T-209)", () => {
     void sesi.tutup();
   });
 
+  it("memancarkan usage ke ModelComplete", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("halo", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        usage: { input_tokens: 100, output_tokens: 20 },
+      }),
+    );
+    await admission.completion;
+    const selesai = events.find((e) => e.type === SessionEventType.ModelComplete);
+    expect(selesai?.payload).toMatchObject({
+      usage: { inputTokens: 100, outputTokens: 20, totalTokens: 120 },
+    });
+    void sesi.tutup();
+  });
+
   it("mengubah galat login menjadi TurnError berkode", async () => {
     const { proses, events, sesi } = siapkan();
     const admission = sesi.admitPrompt("halo", {

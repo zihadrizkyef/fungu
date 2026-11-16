@@ -201,6 +201,13 @@ export interface HasilGiliranChat {
   galat: string | null;
   /** Biaya kumulatif proses ini (USD) dari CLI, atau null. */
   biayaUsd: number | null;
+  /** Pemakaian token dari `result.usage` (T-219). */
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+  };
 }
 
 const BATAS_GALAT_CHAT = 500;
@@ -211,11 +218,24 @@ export function bacaHasilGiliranChat(raw: Record<string, unknown>): HasilGiliran
   const subtype = typeof raw.subtype === "string" ? raw.subtype : "";
   const galatCli = raw.is_error === true;
   const teks = typeof raw.result === "string" ? raw.result : null;
+  const mentahUsage = raw.usage;
+  const usageObjek =
+    typeof mentahUsage === "object" && mentahUsage !== null
+      ? (mentahUsage as Record<string, unknown>)
+      : {};
+  const angka = (kunci: string): number =>
+    typeof usageObjek[kunci] === "number" ? (usageObjek[kunci] as number) : 0;
   return {
     sukses: !galatCli && subtype === "success",
     subtype,
     alasanBerhenti: typeof raw.stop_reason === "string" ? raw.stop_reason : null,
     galat: galatCli && teks !== null ? teks.slice(0, BATAS_GALAT_CHAT) : null,
     biayaUsd: typeof raw.total_cost_usd === "number" ? raw.total_cost_usd : null,
+    usage: {
+      inputTokens: angka("input_tokens"),
+      outputTokens: angka("output_tokens"),
+      cacheReadTokens: angka("cache_read_input_tokens"),
+      cacheWriteTokens: angka("cache_creation_input_tokens"),
+    },
   };
 }
