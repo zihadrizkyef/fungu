@@ -797,3 +797,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Aturan teknis yang wajib diingat.** Electron menggabung `app-region` menurut **urutan dokumen** (yang terakhir menang); z-index tidak dihitung. Karena itu title bar dipecah dua: strip `drag` dirender paling awal di shell, sedangkan lapisan tombol (`no-drag` saja) di-portal paling akhir ke `<body>`. Elemen baru yang melayang di strip atas wajib menyatakan `no-drag` sendiri. Uji klik di area ini harus memakai mouse OS sungguhan, karena klik lewat CDP/Playwright melewati region drag.
 - **Tetap jendela biasa (T-200).** Tampilan clean tidak boleh mengorbankan perilaku jendela standar: resize dari tepi, klik 2× strip atas untuk maximize/restore, seret, dan snap (Win+←/→) wajib jalan seperti aplikasi lain. Karena itu jendela Windows **solid** (bukan `transparent`, bukan acrylic); "clean" didapat dari renderer, bukan dari transparansi jendela.
 - **Alasan.** Menambal halaman ZCode satu per satu terus memunculkan menu yang tidak bisa diklik (Peta di Automations/Plugin) dan jalan buntu di Pengaturan. Dengan satu pemilik strip atas, masalah itu selesai untuk semua halaman sekaligus, dengan patch kecil di berkas upstream.
+
+## K-81 · Langganan Claude di fork = runtime Claude CLI yang dipetakan ke protokol v4
+
+**Berlaku (arah); titik sambung final diputuskan di T-204.** · 2026-11-16
+- **Permintaan user:** Pengaturan → Model punya sakelar "Langganan Claude". Saat nyala, composer menampilkan model Claude dan chatnya dijalankan binary `claude` milik user sebagai backend, seperti di Fungu legacy. Fitur Claude CLI disambungkan ke UI fork sebanyak mungkin.
+- **Cara:** spawn `claude -p` stream-json + `--permission-prompt-tool stdio` (K-03, K-48, K-59). Pesan CLI dipetakan ke baris/snapshot protokol v4 yang sudah dirender UI upstream (kartu tool, dialog izin, todo, subagent, pemakaian). Untuk chat ini, tool/MCP/skill dijalankan oleh CLI, bukan harness ZCode (disetujui user).
+- **Daftar model diambil dari CLI** (`initialize`), bukan ditulis di kode, karena model bisa bertambah (keputusan user, sama dengan K-38).
+- **Ditolak lagi:** Agent SDK/ACP saat runtime dan terminal `claude` (K-59).
+- **Usulan titik sambung:** backend sesi di `apps/zcode-cli`, supaya proyeksi v4, session store, broker izin, dan antrean dipakai ulang. Alternatifnya runtime di Host. Rincian dan rencana task (T-204–T-225, milestone MC) ada di [CLAUDE-CLI.md](CLAUDE-CLI.md).
+**Alasan:** fitur ini sudah terbukti di legacy. Memetakan ke UI upstream memberi tampilan lengkap tanpa membangun ulang komponen chat, dan tetap patuh pada aturan langganan.
+

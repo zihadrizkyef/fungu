@@ -13,6 +13,16 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-rencanacli
+**Task:** rencana milestone MC (T-204–T-225 dibuat, semua `todo`)
+**Yang dikerjakan:**
+- Permintaan user: sakelar "Langganan Claude" di Pengaturan → Model, model composer diambil dari Claude CLI, chat dijalankan binary `claude` sebagai backend, dan fitur CLI disambungkan ke UI fork. Dikerjakan lintas sesi.
+- `docs/CLAUDE-CLI.md` (baru): dokumen proyek berisi tujuan, aturan K-03/K-59, opsi arsitektur A/B/C/D (usulan B: backend sesi di `zcode-cli`), peta titik sambung fork (Pengaturan Model, composer, eksekusi giliran, skema v4, izin, penyimpanan), tabel pemetaan stream-json → v4, katalog fitur CLI, fase, dan acuan port legacy.
+- `docs/TASKS.md`: milestone **MC** dengan 22 task. `docs/KEPUTUSAN.md`: K-81.
+**Keputusan baru:** K-81
+**Belum selesai / lanjut dari:** belum ada kode. Mulai dari **T-204** (spike titik sambung), karena semua task lain bergantung padanya.
+**Catatan untuk sesi berikutnya:** `claude` di mesin dev = 2.1.322. Host upstream berasumsi satu `zcode-cli` per `workspaceKey`. Tabel `session` di session store CLI tidak punya kolom runtime. Uji wajib lewat `scripts/dev-desktop-isolated.ps1`. Saat sesi ini berjalan, ada perubahan belum di-commit milik sesi lain (popup node peta, `docs/FORK.md`); tidak disentuh.
+
 ## 2026-11-16 · S-2026-11-16-claude-overlaybar
 **Task:** T-202 (done), T-203 (done)
 **Yang dikerjakan:**
