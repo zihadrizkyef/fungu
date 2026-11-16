@@ -3,10 +3,7 @@ import { createPortal } from "react-dom";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { getPathLeaf } from "@/lib/path.js";
-import type {
-  IProjectService,
-  VirtualProject,
-} from "@/project-sidebar/contract.js";
+import type { IProjectService, VirtualProject } from "@/project-sidebar/contract.js";
 import {
   ProjectFolderTrustDialog,
   type ProjectFolderTrustRequest,
@@ -56,13 +53,8 @@ export function MapNodePopover({
   useLayoutEffect(() => {
     const height = ref.current?.offsetHeight ?? 220;
     const left =
-      anchor.x + GAP + WIDTH > window.innerWidth - 8
-        ? anchor.x - GAP - WIDTH
-        : anchor.x + GAP;
-    const top = Math.min(
-      Math.max(anchor.y - 24, 52),
-      window.innerHeight - height - 8,
-    );
+      anchor.x + GAP + WIDTH > window.innerWidth - 8 ? anchor.x - GAP - WIDTH : anchor.x + GAP;
+    const top = Math.min(Math.max(anchor.y - 24, 52), window.innerHeight - height - 8);
     setPos({ left: Math.max(8, left), top });
   }, [anchor.x, anchor.y]);
 
@@ -179,9 +171,7 @@ export function MapNodePopover({
           </button>
         </div>
       </div>
-      {trust ? (
-        <ProjectFolderTrustDialog request={trust} onClosed={() => undefined} />
-      ) : null}
+      {trust ? <ProjectFolderTrustDialog request={trust} onClosed={() => undefined} /> : null}
     </>,
     document.body,
   );

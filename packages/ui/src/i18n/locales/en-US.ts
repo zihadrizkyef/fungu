@@ -8623,7 +8623,8 @@ const enUS: Record<string, string> = {
   "map.group.moveHint": "Pilih grup lain sebagai induknya, atau keluar ke peta utama.",
   "map.group.moveRoot": "Keluar ke peta utama",
   "map.confirm.groupDeleteTitle": "Bubarkan grup “{name}”?",
-  "map.confirm.groupDeleteText": "Grup cuma wadah di peta. Proyek, grup, dan chat di dalamnya tetap aman dan kembali ke tempat semula.",
+  "map.confirm.groupDeleteText":
+    "Grup cuma wadah di peta. Proyek, grup, dan chat di dalamnya tetap aman dan kembali ke tempat semula.",
   "map.confirm.groupDelete": "Bubarkan",
   "map.toast.groupDeleted": "Grup {name} dibubarkan",
   "map.toast.groupMoved": "Grup {name} dipindah ke {target}",

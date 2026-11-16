@@ -1,4 +1,5 @@
 import { memo, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -253,5 +254,21 @@ export function CanvasButton({
         {children}
       </button>
     </ControlHintTooltip>
+  );
+}
+
+/** "Back to the whole map" pill shown while a project or group is entered. */
+export function MapBackButton({ label, onClick }: { label: string; onClick(): void }) {
+  return (
+    <button
+      type="button"
+      className="fungu-back-map"
+      data-testid="project-map-back"
+      data-no-drag="true"
+      onClick={onClick}
+    >
+      <ArrowLeft className="size-3.5" />
+      {label}
+    </button>
   );
 }

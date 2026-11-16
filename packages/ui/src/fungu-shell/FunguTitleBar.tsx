@@ -135,117 +135,120 @@ export function FunguTitleBar({
         document.body,
       )}
       {createPortal(
-    <header
-      data-testid="fungu-titlebar"
-      className="pointer-events-none fixed inset-x-0 top-0 z-40 flex h-11 w-full shrink-0 items-center gap-1 bg-transparent px-2 select-none"
-      style={{ paddingLeft: macPaddingLeft ?? undefined }}
-    >
-      <div
-        ref={menuRef}
-        className="pointer-events-auto relative flex items-center [app-region:no-drag]"
-      >
-        <button
-          type="button"
-          data-testid="fungu-titlebar-menu"
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-1.5 text-ui-xs font-semibold text-foreground transition-colors hover:bg-hover"
-          onClick={() => setMenuOpen((open) => !open)}
+        <header
+          data-testid="fungu-titlebar"
+          className="pointer-events-none fixed inset-x-0 top-0 z-40 flex h-11 w-full shrink-0 items-center gap-1 bg-transparent px-2 select-none"
+          style={{ paddingLeft: macPaddingLeft ?? undefined }}
         >
-          <img src={appLogoUrl} alt="" className="size-[18px] shrink-0 rounded" />
-          <b className="hidden text-ui-base font-semibold text-foreground min-[720px]:inline">
-            Fungu
-          </b>
-          <ChevronDown
-            className={cn("size-3.5 text-foreground-subtle transition-transform", menuOpen && "rotate-180")}
-          />
-        </button>
-        {menuOpen
-          ? createPortal(
           <div
-            ref={menuListRef}
-            data-testid="fungu-titlebar-menu-list"
-            role="menu"
-            className="fixed z-50 w-56 rounded-xl border border-border bg-background p-1.5 shadow-lg [app-region:no-drag]"
-            style={{ left: menuPos.left, top: menuPos.top }}
+            ref={menuRef}
+            className="pointer-events-auto relative flex items-center [app-region:no-drag]"
           >
-            <MenuNavItem
-              active={!settingsOpen && workspaceMainView === "automations"}
-              icon={<CalendarClock className="size-3.5" />}
-              label={t("map.nav.automations")}
-              testId="fungu-titlebar-automations"
-              onClick={() => {
-                onOpenAutomations();
-                setMenuOpen(false);
-              }}
-            />
-            <MenuNavItem
-              active={!settingsOpen && workspaceMainView === "plugin-store"}
-              icon={<Blocks className="size-3.5" />}
-              label={t("map.nav.plugins")}
-              testId="fungu-titlebar-plugins"
-              onClick={() => {
-                onOpenPluginStore();
-                setMenuOpen(false);
-              }}
-            />
-            <div className="my-1.5 border-t border-border" />
-            <MenuNavItem
-              active={settingsOpen}
-              icon={<Settings className="size-3.5" />}
-              label={t("map.nav.settings")}
-              testId="fungu-titlebar-settings"
-              onClick={() => {
-                onOpenSettings();
-                setMenuOpen(false);
-              }}
-            />
-          </div>,
-            document.body,
-          )
-          : null}
-      </div>
+            <button
+              type="button"
+              data-testid="fungu-titlebar-menu"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-1.5 text-ui-xs font-semibold text-foreground transition-colors hover:bg-hover"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <img src={appLogoUrl} alt="" className="size-[18px] shrink-0 rounded" />
+              <b className="hidden text-ui-base font-semibold text-foreground min-[720px]:inline">
+                Fungu
+              </b>
+              <ChevronDown
+                className={cn(
+                  "size-3.5 text-foreground-subtle transition-transform",
+                  menuOpen && "rotate-180",
+                )}
+              />
+            </button>
+            {menuOpen
+              ? createPortal(
+                  <div
+                    ref={menuListRef}
+                    data-testid="fungu-titlebar-menu-list"
+                    role="menu"
+                    className="fixed z-50 w-56 rounded-xl border border-border bg-background p-1.5 shadow-lg [app-region:no-drag]"
+                    style={{ left: menuPos.left, top: menuPos.top }}
+                  >
+                    <MenuNavItem
+                      active={!settingsOpen && workspaceMainView === "automations"}
+                      icon={<CalendarClock className="size-3.5" />}
+                      label={t("map.nav.automations")}
+                      testId="fungu-titlebar-automations"
+                      onClick={() => {
+                        onOpenAutomations();
+                        setMenuOpen(false);
+                      }}
+                    />
+                    <MenuNavItem
+                      active={!settingsOpen && workspaceMainView === "plugin-store"}
+                      icon={<Blocks className="size-3.5" />}
+                      label={t("map.nav.plugins")}
+                      testId="fungu-titlebar-plugins"
+                      onClick={() => {
+                        onOpenPluginStore();
+                        setMenuOpen(false);
+                      }}
+                    />
+                    <div className="my-1.5 border-t border-border" />
+                    <MenuNavItem
+                      active={settingsOpen}
+                      icon={<Settings className="size-3.5" />}
+                      label={t("map.nav.settings")}
+                      testId="fungu-titlebar-settings"
+                      onClick={() => {
+                        onOpenSettings();
+                        setMenuOpen(false);
+                      }}
+                    />
+                  </div>,
+                  document.body,
+                )
+              : null}
+          </div>
 
-      <span className="pointer-events-auto ml-1 flex items-center gap-0.5 [app-region:no-drag]">
-        <DesktopTopOverlayActionButton
-          title={t("taskNav.back")}
-          shortcut={goBackShortcutLabel}
-          ariaLabel={t("taskNav.back")}
-          testId="fungu-titlebar-back"
-          disabled={!canTaskNavBack}
-          onClick={onGoBack}
-        >
-          <ArrowLeftIcon className="size-4" />
-        </DesktopTopOverlayActionButton>
-        <DesktopTopOverlayActionButton
-          title={t("taskNav.forward")}
-          shortcut={goForwardShortcutLabel}
-          ariaLabel={t("taskNav.forward")}
-          testId="fungu-titlebar-forward"
-          disabled={!canTaskNavForward}
-          onClick={onGoForward}
-        >
-          <ArrowRightIcon className="size-4" />
-        </DesktopTopOverlayActionButton>
-      </span>
+          <span className="pointer-events-auto ml-1 flex items-center gap-0.5 [app-region:no-drag]">
+            <DesktopTopOverlayActionButton
+              title={t("taskNav.back")}
+              shortcut={goBackShortcutLabel}
+              ariaLabel={t("taskNav.back")}
+              testId="fungu-titlebar-back"
+              disabled={!canTaskNavBack}
+              onClick={onGoBack}
+            >
+              <ArrowLeftIcon className="size-4" />
+            </DesktopTopOverlayActionButton>
+            <DesktopTopOverlayActionButton
+              title={t("taskNav.forward")}
+              shortcut={goForwardShortcutLabel}
+              ariaLabel={t("taskNav.forward")}
+              testId="fungu-titlebar-forward"
+              disabled={!canTaskNavForward}
+              onClick={onGoForward}
+            >
+              <ArrowRightIcon className="size-4" />
+            </DesktopTopOverlayActionButton>
+          </span>
 
-      <span className="min-w-0 flex-1" />
+          <span className="min-w-0 flex-1" />
 
-      <span className="pointer-events-auto flex items-center [app-region:no-drag]">
-        <UpdateStatusButton
-          platform={platform}
-          version={updateReadyVersion}
-          updateState={updateState}
-          isMacDesktop={isMacDesktop}
-          isWindowsDesktop={isWindowsDesktop}
-        />
-      </span>
-      {showWindowControls ? (
-        <span className="pointer-events-auto [app-region:no-drag]">
-          <DesktopWindowControls />
-        </span>
-      ) : null}
-    </header>,
+          <span className="pointer-events-auto flex items-center [app-region:no-drag]">
+            <UpdateStatusButton
+              platform={platform}
+              version={updateReadyVersion}
+              updateState={updateState}
+              isMacDesktop={isMacDesktop}
+              isWindowsDesktop={isWindowsDesktop}
+            />
+          </span>
+          {showWindowControls ? (
+            <span className="pointer-events-auto [app-region:no-drag]">
+              <DesktopWindowControls />
+            </span>
+          ) : null}
+        </header>,
         document.body,
       )}
     </>

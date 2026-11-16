@@ -56,8 +56,7 @@ export function useMapProjectDialogs({
   placement: MapPlacementRequest | null;
   clearPlacement(): void;
 } {
-  const { tree, availability, directory, service, remoteService, refresh } =
-    useProjectDirectory();
+  const { tree, availability, directory, service, remoteService, refresh } = useProjectDirectory();
   const [request, setRequest] = useState<MapProjectDialogRequest | null>(null);
   const [placement, setPlacement] = useState<MapPlacementRequest | null>(null);
   // `onClose` also fires after a save; only a cancel should drop the placement.
@@ -78,19 +77,14 @@ export function useMapProjectDialogs({
         point
           ? {
               point,
-              known: new Set(
-                tree.projects.map((project) => projectKey(project)),
-              ),
+              known: new Set(tree.projects.map((project) => projectKey(project))),
             }
           : null,
       );
     },
     [tree.projects, platform],
   );
-  const openEdit = useCallback(
-    (key: string) => setRequest({ kind: "edit", key }),
-    [],
-  );
+  const openEdit = useCallback((key: string) => setRequest({ kind: "edit", key }), []);
   const clearPlacement = useCallback(() => setPlacement(null), []);
   const close = useCallback(() => {
     setQuickAnchor(null);
