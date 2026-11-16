@@ -430,6 +430,30 @@ describe("ClaudeChatSesi (T-209)", () => {
     void sesi.tutup();
   });
 
+  it("memetakan hook CLI dan penanda compact ke transcript", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("halo", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({ type: "system", subtype: "hook_started", hook_id: "hook-1" }),
+    );
+    proses.kirimBaris(
+      JSON.stringify({ type: "system", subtype: "hook_response", hook_id: "hook-1" }),
+    );
+    proses.kirimBaris(JSON.stringify({ type: "system", subtype: "compact_boundary" }));
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    expect(events.some((e) => e.type === SessionEventType.HookRunStarted)).toBe(true);
+    expect(events.some((e) => e.type === SessionEventType.HookRunCompleted)).toBe(true);
+    const penanda = events
+      .filter((e) => e.type === SessionEventType.ModelStreaming)
+      .map((e) => (e.payload as { delta?: string }).delta ?? "")
+      .join("");
+    expect(penanda).toContain("[Pesan CLI belum dikenal: system/compact_boundary]");
+    void sesi.tutup();
+  });
+
   it("menampilkan dialog elicitation MCP dan menjawabnya", async () => {
     const { proses, events, sesi } = siapkan();
     const admission = sesi.admitPrompt("halo", {

@@ -237,6 +237,7 @@ export class ClaudeChatSesi {
   private modelSaatIni: string | null;
   private effortSaatIni: string | null;
   private idPermintaan = 0;
+  private hookAktifId: string | null = null;
   /** Terpenuhi saat proses benar-benar keluar. */
   readonly tamat: Promise<void>;
 
@@ -483,6 +484,14 @@ export class ClaudeChatSesi {
 
     if (event.parentToolId && this.giliran && !this.giliran.selesai) {
       this.tanganiTeksSubagent(event);
+    }
+    if (raw.type === "system" && this.giliran && !this.giliran.selesai) {
+      const subtype = typeof raw.subtype === "string" ? raw.subtype : "";
+      if (subtype === "hook_started") this.tanganiHook(raw, true);
+      if (subtype === "hook_response") this.tanganiHook(raw, false);
+      if (subtype === "compact_boundary" || subtype === "api_retry") {
+        this.tanganiPesanUnknown({ type: `system/${subtype}` }, "");
+      }
     }
     if (event.kind === "quota" && this.giliran && !this.giliran.selesai) {
       const info = raw.rate_limit_info;
@@ -970,6 +979,34 @@ export class ClaudeChatSesi {
   }
 
   /** T-218: baris dari subagent (`parent_tool_use_id`) → ringkasan di `SubagentRow`. */
+  /** T-223: `system/hook_started`/`hook_response` → lifecycle hook di transcript. */
+  private tanganiHook(raw: Record<string, unknown>, mulai: boolean): void {
+    const giliran = this.giliran;
+    if (!giliran || giliran.selesai) return;
+    const hookRunId =
+      typeof raw.hook_id === "string"
+        ? raw.hook_id
+        : (this.hookAktifId ?? `hook-${++this.idPermintaan}`);
+    if (mulai) this.hookAktifId = hookRunId;
+    const nama = typeof raw.hook_event_name === "string" ? raw.hook_event_name : "SessionStart";
+    const dasar = {
+      hookRunId,
+      hookEventName: nama as never,
+      hookIndex: 0,
+      hookInvocationId: hookRunId,
+      startedAt: Date.now(),
+    };
+    this.kirimEvent(
+      createSessionEvent(
+        mulai ? SessionEventType.HookRunStarted : SessionEventType.HookRunCompleted,
+        this.opsi.sessionId,
+        mulai ? dasar : { ...dasar, durationMs: 0, outcome: "success" },
+        { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+      ),
+      giliran.traceContext,
+    );
+  }
+
   private tanganiTeksSubagent(event: ClaudeEvent): void {
     const giliran = this.giliran;
     if (!giliran || !event.parentToolId) return;
