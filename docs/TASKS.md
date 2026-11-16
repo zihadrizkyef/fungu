@@ -39,7 +39,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-224 | **Judul chat otomatis** untuk chat Claude (port `judul.ts`, Haiku via binary `claude`) | todo | T-212 | ditetapkan di T-204 | – | – |
 | T-225 | **Checkpoint/rewind & fork sesi** (`--fork-session`, checkpoint berkas CLI) dipetakan ke aksi pesan upstream — riset dulu apa yang didukung mode `-p` | todo | T-212 | ditetapkan di T-204 | – | – |
 
 ## Lain-lain

@@ -19,9 +19,12 @@ import {
   barisPesanUserChat,
   barisPesanUserDenganLampiran,
   bersihkanEnvChat,
+  BATAS_JUDUL_MS,
+  bersihkanJudulClaude,
   klasifikasiGalatChatClaude,
   parseLine,
   susunArgumenChatClaude,
+  susunPromptJudulClaude,
   type ClaudeEvent,
   type HasilGiliranChat,
 } from "@zcode/shared/claude-cli";
@@ -238,6 +241,7 @@ export class ClaudeChatSesi {
   private effortSaatIni: string | null;
   private idPermintaan = 0;
   private hookAktifId: string | null = null;
+  private pesanPertama: string | null = null;
   /** Terpenuhi saat proses benar-benar keluar. */
   readonly tamat: Promise<void>;
 
@@ -333,6 +337,7 @@ export class ClaudeChatSesi {
       queryId,
     };
     this.nomorGiliran += 1;
+    if (this.nomorGiliran === 1) this.pesanPertama = input;
     this.hentikanDiminta = false;
 
     const completion = new Promise<TurnResult>((resolve, reject) => {
@@ -980,6 +985,56 @@ export class ClaudeChatSesi {
 
   /** T-218: baris dari subagent (`parent_tool_use_id`) → ringkasan di `SubagentRow`. */
   /** T-223: `system/hook_started`/`hook_response` → lifecycle hook di transcript. */
+  /** T-224/K-46: satu panggilan Haiku setelah giliran pertama, hanya untuk judul default. */
+  private buatJudulOtomatis(giliran: GiliranAktif, jawaban: string): void {
+    if (!this.pesanPertama) return;
+    const prompt = susunPromptJudulClaude(this.pesanPertama, jawaban);
+    let proses: ReturnType<typeof spawn>;
+    try {
+      proses = spawn(
+        this.opsi.perintah ?? "claude",
+        ["-p", "--model", "haiku", "--output-format", "json", prompt],
+        {
+          cwd: this.opsi.folderKerja,
+          env: bersihkanEnvChat(process.env),
+          stdio: "pipe",
+          windowsHide: true,
+        },
+      );
+    } catch {
+      return;
+    }
+    let keluar = "";
+    const pewaktu = setTimeout(
+      () => this.bunuh({ pid: proses.pid } as ProsesChatClaude),
+      BATAS_JUDUL_MS,
+    );
+    proses.stdout?.setEncoding("utf8");
+    proses.stdout?.on("data", (potongan: Buffer | string) => {
+      keluar += String(potongan);
+    });
+    proses.on("close", () => {
+      clearTimeout(pewaktu);
+      try {
+        const obj = JSON.parse(keluar) as { result?: unknown };
+        const judul = bersihkanJudulClaude(typeof obj.result === "string" ? obj.result : "");
+        if (!judul) return;
+        this.kirimEvent(
+          createSessionEvent(
+            SessionEventType.SessionTitleUpdated,
+            this.opsi.sessionId,
+            { previousTitle: "", title: judul, source: "generated" },
+            { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+          ),
+          giliran.traceContext,
+        );
+      } catch {
+        // Balasan bukan JSON: judul otomatis dilewati, percakapan tetap berjalan.
+      }
+    });
+    proses.on("error", () => clearTimeout(pewaktu));
+  }
+
   private tanganiHook(raw: Record<string, unknown>, mulai: boolean): void {
     const giliran = this.giliran;
     if (!giliran || giliran.selesai) return;
@@ -1238,6 +1293,9 @@ export class ClaudeChatSesi {
       giliran.traceContext,
     );
 
+    if (resultType === "success" && this.nomorGiliran === 1 && this.pesanPertama) {
+      this.buatJudulOtomatis(giliran, respons);
+    }
     void this.simpanPesanAssistant(giliran, respons, hasil?.biayaUsd ?? null).catch((galatSimpan) =>
       this.logger?.warn("Claude assistant message persistence failed", {
         error: galatSimpan instanceof Error ? galatSimpan.message : String(galatSimpan),
