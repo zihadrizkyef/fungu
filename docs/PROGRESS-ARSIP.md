@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-16 · S-2026-11-16-claude-docsrapi
+**Task:** T-227 (done)
+**Yang dikerjakan:** dokumen dirapikan supaya model kecil/cepat tidak menelan ±75 ribu token di awal sesi. `docs/TASKS.md` kini hanya task terbuka (186 baris done/batal → `docs/TASKS-ARSIP.md`). `docs/PROGRESS.md` hanya entri terbaru (maks 8; sisanya → `docs/PROGRESS-ARSIP.md`). `AGENTS.md` ditulis ulang: urutan baca singkat, tabel lokasi kode, perintah harian, jebakan utama. `docs/README.md` baru: indeks dokumen Fungu vs upstream. `docs/FORK.md` dapat "Cara baca" per bagian.
+**Keputusan baru:** K-82
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** selesai task → **pindahkan barisnya ke TASKS-ARSIP.md**. ID baru = ID terbesar di kedua file (perintah grep ada di atas TASKS.md). Dokumen upstream di `docs/` sengaja tidak dipindah.
+
 ## 2026-11-16 · S-2026-11-16-claude-rencanacli
 **Task:** rencana milestone MC (T-204–T-225 dibuat, semua `todo`)
 **Yang dikerjakan:**

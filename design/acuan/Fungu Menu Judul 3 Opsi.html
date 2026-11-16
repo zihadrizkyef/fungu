@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fungu · Menu judul — 3 opsi</title>
+<style>
+/* Token dipinjam dari mockup Fungu lain (tema aplikasi) */
+:root{
+  --bg:#faf7f2;--dot:#e3dbcd;--panel:#fff;--panel2:#f6f2ea;--line:#e7dfd2;--ink:#2b2620;--soft:#7a7064;--faint:#b3a99b;
+  --hover:#f4efe6;--accent:#7c6cf0;--run:#34b27b;
+  --shadow:0 14px 38px rgba(60,40,10,.16),0 2px 6px rgba(60,40,10,.08);
+  --ease:cubic-bezier(.65,0,.35,1);
+  --font:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+}
+:root[data-theme=gelap]{
+  --bg:#1e1e1e;--dot:#2f2f2f;--panel:#242424;--panel2:#2c2c2c;--line:#3a3a3a;--ink:#e6e4e0;--soft:#a09b93;--faint:#6f6c67;
+  --hover:#303030;--accent:#9b8dff;--run:#4cc38a;
+  --shadow:0 16px 40px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+body{margin:0;height:100vh;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);overflow:hidden;
+  transition:background-color .3s var(--ease),color .3s var(--ease)}
+svg.i{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+kbd{font:600 11px var(--font)}
+
+/* ---------- kanvas palsu ---------- */
+.kanvas{position:absolute;inset:0;background-image:radial-gradient(var(--dot) 1.1px,transparent 1.1px);background-size:22px 22px}
+.kanvas::after{content:"Peta masih kosong";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:var(--faint);font-size:13px;letter-spacing:.01em}
+
+/* ---------- title bar ---------- */
+.bar{position:absolute;left:0;right:0;top:0;z-index:5;height:44px;display:flex;align-items:center;gap:6px;padding:0 8px;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 62%,transparent),color-mix(in srgb,var(--bg) 18%,transparent));
+  border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);backdrop-filter:blur(9px) saturate(1.15)}
+.merek{position:relative;display:flex;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 7px;border-radius:8px;font-weight:600;font-size:13px}
+.chip:hover,.chip[aria-expanded=true]{background:var(--hover)}
+.chip .logo{width:19px;height:19px;border-radius:5px;display:block}
+.chip .cvr{color:var(--soft);transition:transform .2s var(--ease)}
+.chip .cvr svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip[aria-expanded=true] .cvr{transform:rotate(180deg)}
+
+.nav{display:flex;align-items:center;gap:2px;margin-left:10px}
+.ibtn{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--soft)}
+.ibtn:hover{background:var(--hover);color:var(--ink)}
+.ibtn:disabled{opacity:.4;cursor:default;background:none}
+.ibtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+.win{margin-left:auto;display:flex;align-items:center;gap:2px}
+.win button{width:34px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--soft)}
+.win button:hover{background:var(--hover);color:var(--ink)}
+.win button.close:hover{background:#d9463f;color:#fff}
+.win svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.4}
+.win .close svg{stroke-width:1.6}
+
+/* ---------- menu ---------- */
+.menu{position:absolute;z-index:20;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  opacity:0;transform:translateY(-5px) scale(.985);transform-origin:top left;pointer-events:none;
+  transition:opacity .14s var(--ease),transform .14s var(--ease)}
+.menu.buka{opacity:1;transform:none;pointer-events:auto}
+
+.it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 9px;border-radius:9px;text-align:left;font-size:12.5px;
+  transition:background-color .12s var(--ease)}
+.it:hover,.it.demo-hover{background:var(--hover)}
+.it:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.it .ic{color:var(--soft);display:grid;place-items:center;flex:none;transition:color .12s var(--ease)}
+.it:hover .ic{color:var(--ink)}
+.it .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.it .tx small{color:var(--soft);font-size:11.5px;font-weight:400;line-height:1.3}
+.it .trail{color:var(--faint);opacity:0;transition:opacity .12s var(--ease)}
+.it:hover .trail{opacity:1}
+.it .cek{color:var(--soft);flex:none}
+.pisah{height:1px;background:var(--line);margin:6px 5px}
+
+/* status aktif */
+.it[aria-current=page]{font-weight:600}
+.it[aria-current=page] .ic{color:var(--accent)}
+
+/* OPSI A — tenang: ritme & sorotan halus */
+[data-v=a] .menu{width:248px}
+[data-v=a] .it{padding:8px 10px}
+[data-v=a] .it[aria-current=page]{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:600}
+[data-v=a] .it[aria-current=page]:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+[data-v=a] .it[aria-current=page] .ic{color:var(--accent)}
+
+/* OPSI B — berpenjelasan */
+[data-v=b] .menu{width:312px;padding:7px}
+[data-v=b] .it{gap:11px;padding:8px 9px;align-items:flex-start}
+[data-v=b] .it .ic{width:28px;height:28px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
+[data-v=b] .it .tx{padding-top:2px}
+[data-v=b] .it[aria-current=page] .ic{background:color-mix(in srgb,var(--accent) 14%,var(--panel2));border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+[data-v=b] .it[aria-current=page]{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding:7px 10px 3px;
+  border-top:1px solid var(--line);color:var(--faint);font-size:11px}
+.foot b{color:var(--soft);font-weight:600}
+
+/* OPSI C — berdenyut: jumlah nyata */
+[data-v=c] .menu{width:264px}
+[data-v=c] .it{gap:10px;padding:8px 9px}
+[data-v=c] .it .trail{width:14px;display:grid;place-items:center}
+[data-v=c] .it:hover .trail{transform:translateX(1px)}
+.lencana{display:inline-flex;align-items:center;gap:5px;height:19px;padding:0 7px;border-radius:999px;flex:none;
+  background:var(--panel2);border:1px solid var(--line);color:var(--soft);font-size:11px;font-weight:600;white-space:nowrap}
+.lencana i{width:6px;height:6px;border-radius:50%;background:var(--run)}
+.lencana.netral{padding:0 6px;font-weight:600;color:var(--faint)}
+
+/* ---------- kontrol mockup ---------- */
+.ctl{position:absolute;right:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:5px;padding:5px;
+  background:#1d1b19;color:#eee;border-radius:12px;font-size:12px;box-shadow:var(--shadow)}
+.ctl button{padding:5px 10px;border-radius:8px;color:#cfcac2;font-weight:600}
+.ctl button[aria-pressed=true]{background:#fff;color:#1d1b19}
+.ctl .lbl{padding:0 6px;color:#8d877d}
+.ctl .tema{margin-left:4px;padding:5px 9px;border-radius:8px;background:#2c2a27;color:#cfcac2}
+.ctl .tema:hover{background:#3a3733}
+
+/* keterangan tiap opsi */
+.note{position:absolute;left:16px;bottom:64px;z-index:4;max-width:min(430px,calc(100% - 32px));font-size:12px;color:var(--soft)}
+.note b{color:var(--ink);font-size:12.5px}
+.note p{margin:2px 0 0;line-height:1.45}
+
+@media (prefers-reduced-motion:reduce){
+  .menu,.it,.it .ic,.it .trail,.chip .cvr{transition:none}
+}
+</style>
+</head>
+<body data-v="a">
+
+<div class="kanvas"></div>
+
+<header class="bar">
+  <div class="merek">
+    <button type="button" class="chip" id="chip" aria-haspopup="menu" aria-expanded="true">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="#f0a640"/>
+        <path d="M12 13.4c-1.5 0-2.4 1-2.4 2.3 0 1.5 1.1 2.6 2.4 2.6s2.4-1.1 2.4-2.6c0-1.3-.9-2.3-2.4-2.3Z" fill="#fff7ea"/>
+        <path d="M12 5.4c-3.4 0-6 2.1-6 4.6 0 .9.7 1.4 1.7 1.4h8.6c1 0 1.7-.5 1.7-1.4 0-2.5-2.6-4.6-6-4.6Z" fill="#fff7ea"/>
+      </svg>
+      <b>Fungu</b>
+      <span class="cvr"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+
+    <!-- SEKARANG -->
+    <div class="menu" id="mNow" role="menu" aria-label="Menu Fungu" style="width:224px;left:8px;top:42px" hidden>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.8v3.4M16 2.8v3.4"/><path d="M8 14h3M8 17h6"/></svg></span>
+        <span class="tx">Automations</span>
+      </button>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M17 13.5v7M13.5 17h7"/></svg></span>
+        <span class="tx">Plugin</span>
+      </button>
+      <div class="pisah"></div>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+        <span class="tx">Pengaturan</span>
+      </button>
+    </div>
+
+    <!-- A · TENANG -->
+    <div class="menu" id="mA" role="menu" aria-label="Menu Fungu" style="left:8px;top:42px">
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.8v3.4M16 2.8v3.4"/><path d="M8 14h3M8 17h6"/></svg></span>
+        <span class="tx">Automations</span>
+        <span class="cek" hidden><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+      </button>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M17 13.5v7M13.5 17h7"/></svg></span>
+        <span class="tx">Plugin</span>
+        <span class="cek" hidden><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+      </button>
+      <div class="pisah"></div>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+        <span class="tx">Pengaturan</span>
+        <span class="cek" hidden><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+      </button>
+    </div>
+
+    <!-- B · BER PENJELASAN -->
+    <div class="menu" id="mB" role="menu" aria-label="Menu Fungu" style="left:8px;top:42px" hidden>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.8v3.4M16 2.8v3.4"/><path d="M8 14h3M8 17h6"/></svg></span>
+        <span class="tx"><b>Automations</b><small>Jadwalkan tugas yang jalan sendiri</small></span>
+        <span class="cek" hidden><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+      </button>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M17 13.5v7M13.5 17h7"/></svg></span>
+        <span class="tx"><b>Plugin</b><small>Tambah kemampuan dari plugin</small></span>
+        <span class="cek" hidden><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+      </button>
+      <div class="pisah"></div>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+        <span class="tx"><b>Pengaturan</b><small>Provider, model, tema, dan kunci</small></span>
+        <span class="cek" hidden><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+      </button>
+      <div class="foot"><span>Fungu <b>0.9.2</b></span><span>Data lokal · aman</span></div>
+    </div>
+
+    <!-- C · BERDENYUT -->
+    <div class="menu" id="mC" role="menu" aria-label="Menu Fungu" style="left:8px;top:42px" hidden>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.8v3.4M16 2.8v3.4"/><path d="M8 14h3M8 17h6"/></svg></span>
+        <span class="tx">Automations</span>
+        <span class="lencana"><i></i>2 jalan</span>
+        <span class="trail"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M17 13.5v7M13.5 17h7"/></svg></span>
+        <span class="tx">Plugin</span>
+        <span class="lencana netral">5 aktif</span>
+        <span class="trail"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+      <div class="pisah"></div>
+      <button type="button" class="it" role="menuitem">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+        <span class="tx">Pengaturan</span>
+        <span class="trail"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+    </div>
+  </div>
+
+  <nav class="nav" aria-label="Riwayat">
+    <button type="button" class="ibtn" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M20 12H5"/><path d="m11 6-6 6 6 6"/></svg></button>
+    <button type="button" class="ibtn" aria-label="Maju"><svg viewBox="0 0 24 24"><path d="M4 12h15"/><path d="m13 6 6 6-6 6"/></svg></button>
+  </nav>
+
+  <div class="win">
+    <button type="button" aria-label="Minimalkan"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button type="button" aria-label="Perbesar"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/></svg></button>
+    <button type="button" class="close" aria-label="Tutup"><svg viewBox="0 0 12 12"><path d="M2.4 2.4l7.2 7.2M9.6 2.4 2.4 9.6"/></svg></button>
+  </div>
+</header>
+
+<div class="note" id="note"></div>
+
+<div class="ctl" role="group" aria-label="Kontrol mockup">
+  <span class="lbl">Opsi</span>
+  <button type="button" data-pilih="now" aria-pressed="false">Sekarang</button>
+  <button type="button" data-pilih="a" aria-pressed="true">A · Tenang</button>
+  <button type="button" data-pilih="b" aria-pressed="false">B · Berpenjelasan</button>
+  <button type="button" data-pilih="c" aria-pressed="false">C · Berdenyut</button>
+  <button type="button" class="tema" id="btnTema">☀️ Terang</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), R=document.documentElement;
+const menus={now:$('mNow'),a:$('mA'),b:$('mB'),c:$('mC')};
+const catatan={
+  now:['Sekarang','Menu 224 px, jarak antar-baris rapat, ikon 14 px, dan tanda centang untuk halaman aktif.'],
+  a:['A · Tenang','Lebar 248 px, sasaran klik 34 px, ikon dan teks sedikit lebih terang saat hover. Halaman aktif ditandai latar lembut + ikon ungu, tanpa centang.'],
+  b:['B · Berpenjelasan','Setiap item punya satu baris keterangan dan ikon dalam kotak kecil. Cocok kalau tiga tujuan ini masih asing buat pengguna baru; memakan 312 px.'],
+  c:['C · Berdenyut','Menampilkan keadaan nyata: berapa automation yang jalan, berapa plugin aktif. Menambah konteks tanpa harus membuka halamannya.']
+};
+
+let aktif=null;               // index item yang dianggap "halaman aktif"
+let versi='a';
+let terbuka=true;             // mockup: menu langsung terbuka, tanpa klik chip dulu
+
+function render(){
+  document.body.dataset.v=versi;
+  Object.entries(menus).forEach(([k,m])=>{
+    m.hidden=k!==versi;
+    m.classList.toggle('buka',terbuka&&k===versi);
+  });
+  $('chip').setAttribute('aria-expanded',String(terbuka));
+  const [judul,isi]=catatan[versi];
+  $('note').innerHTML=`<b>${judul}</b><p>${isi}</p><p style="color:var(--faint)">Klik satu item untuk melihat keadaan aktif.</p>`;
+  document.querySelectorAll('.ctl [data-pilih]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pilih===versi));
+  // terapkan status aktif ke menu yang sedang tampil
+  Object.values(menus).forEach(m=>m.querySelectorAll('.it').forEach((it,i)=>{
+    if(i===aktif)it.setAttribute('aria-current','page');else it.removeAttribute('aria-current');
+    const cek=it.querySelector('.cek');if(cek)cek.hidden=i!==aktif;
+  }));
+  const mr=document.querySelector('.merek').getBoundingClientRect();
+  const cb=$('chip').getBoundingClientRect();
+  Object.values(menus).forEach(m=>{
+    m.style.left=Math.max(0,cb.left-mr.left-1)+'px';
+    m.style.top=(cb.bottom-mr.top+4)+'px';
+  });
+}
+
+document.querySelectorAll('.ctl [data-pilih]').forEach(b=>b.onclick=()=>{versi=b.dataset.pilih;render()});
+Object.values(menus).forEach(m=>m.querySelectorAll('.it').forEach((it,i)=>{
+  it.onclick=()=>{aktif=aktif===i?null:i;render()};
+}));
+
+$('chip').onclick=()=>{terbuka=!terbuka;render()};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&terbuka){terbuka=false;render()}
+});
+
+function tema(gelap){
+  R.dataset.theme=gelap?'gelap':'';
+  $('btnTema').textContent=gelap?'🌙 Gelap':'☀️ Terang';
+  try{localStorage.setItem('fungu-menu-judul-tema',gelap?'gelap':'terang')}catch(e){}
+}
+$('btnTema').onclick=()=>tema(R.dataset.theme!=='gelap');
+
+// default: ikut OS, kecuali sudah dipilih sebelumnya
+let tersimpan=null;try{tersimpan=localStorage.getItem('fungu-menu-judul-tema')}catch(e){}
+tema(tersimpan?tersimpan==='gelap':matchMedia('(prefers-color-scheme: dark)').matches);
+
+// hash: #a|#b|#c|#now, tambah &buka=0 untuk menutup
+const h=new URLSearchParams(location.hash.slice(1));
+if(h.get('v'))versi=h.get('v');
+if(h.get('tema'))tema(h.get('tema')==='gelap');
+if(h.get('buka')==='0')terbuka=false;
+if(h.get('aktif'))aktif=Number(h.get('aktif'));
+render();
+</script>
+</body>
+</html>

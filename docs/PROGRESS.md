@@ -15,6 +15,32 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-zcode-menu-judul
+**Task:** T-229 (done; user menguji sendiri)
+**Yang dikerjakan:** menu di balik logo Fungu jadi gaya kartu (mockup `design/acuan/Fungu Menu Judul Kartu.html`). `FunguTitleBar.tsx`: lebar 348 px, tiap item = kotak ikon 34 px berwarna (Automations amber, Plugin ungu, Pengaturan netral), judul `text-ui-base` + keterangan `text-ui-sm`, centang memantul untuk halaman aktif; animasi pakai Web Animations (tanpa keyframes global): ripple 460 ms dari titik klik, baris mengecil saat ditekan, menu buka 170 ms / tutup 110 ms (tunggu animasi sebelum unmount), chevron berputar; `prefers-reduced-motion` mematikan semuanya. Kunci locale `map.nav.automationsDesc/pluginsDesc/settingsDesc` di kedua berkas locale. Mockup eksplorasi: `Fungu Menu Judul 3 Opsi.html`, `... v2.html`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** warna kartu sempat tertukar (Automations ungu, Plugin amber) dan diperbaiki setelah user menandai; jangan tertukar lagi — amber = Automations, ungu = Plugin. Footer versi di mockup tidak ikut karena komponen tidak punya sumber versi aplikasi. Uji jendela diserahkan ke user.
+
+## 2026-11-16 · S-2026-11-16-zcode-provider-claude
+**Task:** T-228 (doing: kode dan tes lulus, menunggu uji aplikasi oleh user)
+**Yang dikerjakan:**
+- Mockup `design/acuan/Fungu Provider Claude.html`: "Langganan Claude" sebagai entri nav provider, 4 state (siap/perlu login/aplikasi hilang/mati), centang model, terang/gelap.
+- `packages/ui/src/settings/claude-subscription/useClaudeSubscription.ts` (baru): sakelar + status `claude` + daftar model + pilihan model tersimpan. `ClaudeProviderDetail.tsx` (baru): panel detail (sakelar di header, tombol Login di baris Login, daftar model bercentang). `ClaudeSubscriptionSetting.tsx` (kartu topSlot T-207) dihapus.
+- `model-provider-section`: tipe nav `claude`, kunci `claude:langganan`, ikon oranye + titik status, opsi `claudeItem` di hook nav, `Detail.tsx` melewati tipe claude. `ModelProviderSection` membangun entri dan merender panel; `topSlot` dilepas dari `SectionLayout` (kembali ke bentuk upstream).
+- `AppSettings.claudeVisibleModels?: string[]` (protocol + skema baca/patch). Composer menyaring model Claude lewat `buildClaudeCliModelSelectGroup(..., visibleModels)`; grup tidak muncul bila semua centang dilepas.
+- 6 tes `claudeCliModelGroup` hijau (2 baru). `tsc -b packages/shared packages/services packages/ui`, oxlint, dan `architecture:check` lolos.
+- FORK.md: 10 baris berkas patch T-228.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:**
+- Verifikasi di aplikasi berjalan (user): entri nav muncul, sakelar, login, centang model, dan kelompok model composer ikut berubah.
+- Ikon "C" oranye masih placeholder; ganti dengan logo Claude resmi kalau nanti diputuskan.
+**Catatan untuk sesi berikutnya:**
+- `claudeSubscriptionEnabled`/`claudeVisibleModels` adalah field Fungu di `AppSettings` (upstream); keduanya tercatat di FORK.md.
+- Pilihan model menyimpan daftar eksplisit setelah centang pertama. Model yang hilang dari CLI tidak membatalkan pilihan; penyaringan memakai daftar CLI saat ini.
+
+---
+
 ## 2026-11-16 · S-2026-11-16-claude-runtime
 **Task:** T-209 (doing: runner selesai, integrasi ke zcode-cli dan uji aplikasi belum)
 **Yang dikerjakan:**
@@ -120,18 +146,3 @@ Format tiap entri:
 
 ---
 
-## 2026-11-16 · S-2026-11-16-claude-docsrapi
-**Task:** T-227 (done)
-**Yang dikerjakan:** dokumen dirapikan supaya model kecil/cepat tidak menelan ±75 ribu token di awal sesi. `docs/TASKS.md` kini hanya task terbuka (186 baris done/batal → `docs/TASKS-ARSIP.md`). `docs/PROGRESS.md` hanya entri terbaru (maks 8; sisanya → `docs/PROGRESS-ARSIP.md`). `AGENTS.md` ditulis ulang: urutan baca singkat, tabel lokasi kode, perintah harian, jebakan utama. `docs/README.md` baru: indeks dokumen Fungu vs upstream. `docs/FORK.md` dapat "Cara baca" per bagian.
-**Keputusan baru:** K-82
-**Belum selesai / lanjut dari:** –
-**Catatan untuk sesi berikutnya:** selesai task → **pindahkan barisnya ke TASKS-ARSIP.md**. ID baru = ID terbesar di kedua file (perintah grep ada di atas TASKS.md). Dokumen upstream di `docs/` sengaja tidak dipindah.
-
----
-
-## 2026-11-16 · S-2026-11-16-claude-rencanacli (lanjutan)
-**Task:** T-226 (done, dicatat setelah selesai)
-**Yang dikerjakan:** atas permintaan user, meng-commit pekerjaan sesi lain yang sudah selesai tapi belum di-commit: popover "Node baru" di peta (`MapNodePopover.tsx`, `useMapProjectDialogs.tsx`, `useMapDoubleClick.ts`, `WorkspaceMap.tsx`, `WorkspaceToolbar.tsx`, `map-theme.css`, locale, `FunguTitleBar.tsx` tanpa menu Peta, mockup `design/acuan/Fungu Popup Node Baru.html`, entri FORK.md). Task-nya belum ada di papan, jadi ditambahkan sebagai T-226. Ikut ter-commit: `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` yang hanya berubah akhir baris (hasil build).
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** –
-**Catatan untuk sesi berikutnya:** perubahan T-226 tidak diuji ulang oleh sesi ini; hanya pre-push hook (lint/arsitektur/tes terdampak) yang menjadi pemeriksa.

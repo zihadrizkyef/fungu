@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fungu · Menu judul — Kartu (B)</title>
+<style>
+:root{
+  --bg:#faf7f2;--dot:#e3dbcd;--panel:#fff;--panel2:#f4efe6;--line:#e7dfd2;--ink:#2b2620;--soft:#7a7064;--faint:#b3a99b;
+  --hover:#f4efe6;--accent:#7c6cf0;--run:#34b27b;
+  --shadow:0 18px 46px rgba(60,40,10,.18),0 3px 8px rgba(60,40,10,.08);
+  --ease:cubic-bezier(.2,.9,.25,1);
+  --font:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+}
+:root[data-theme=gelap]{
+  --bg:#1e1e1e;--dot:#2f2f2f;--panel:#242424;--panel2:#2d2d2d;--line:#3a3a3a;--ink:#e6e4e0;--soft:#a09b93;--faint:#6f6c67;
+  --hover:#303030;--accent:#9b8dff;--run:#4cc38a;
+  --shadow:0 22px 54px rgba(0,0,0,.6),0 3px 10px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+body{margin:0;height:100vh;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);overflow:hidden;
+  transition:background-color .3s var(--ease),color .3s var(--ease)}
+svg.i{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- kanvas palsu ---------- */
+.kanvas{position:absolute;inset:0;background-image:radial-gradient(var(--dot) 1.1px,transparent 1.1px);background-size:22px 22px}
+.kanvas::after{content:"Peta masih kosong";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:var(--faint);font-size:13px}
+
+/* ---------- title bar ---------- */
+.bar{position:absolute;left:0;right:0;top:0;z-index:5;height:44px;display:flex;align-items:center;gap:6px;padding:0 8px;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 62%,transparent),color-mix(in srgb,var(--bg) 18%,transparent));
+  border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);backdrop-filter:blur(9px) saturate(1.15)}
+.merek{position:relative;display:flex;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 7px;border-radius:8px;font-weight:600;font-size:13px;
+  transition:background-color .14s var(--ease),transform .09s var(--ease)}
+.chip:hover,.chip[aria-expanded=true]{background:var(--hover)}
+.chip:active{transform:scale(.97)}
+.chip .logo{width:19px;height:19px;border-radius:5px;display:block}
+.chip .cvr{color:var(--soft);transition:transform .22s var(--ease)}
+.chip .cvr svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip[aria-expanded=true] .cvr{transform:rotate(180deg)}
+.nav{display:flex;align-items:center;gap:2px;margin-left:10px}
+.ibtn{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--soft);transition:background-color .14s,color .14s}
+.ibtn:hover{background:var(--hover);color:var(--ink)}
+.ibtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.win{margin-left:auto;display:flex;align-items:center;gap:2px}
+.win button{width:34px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--soft)}
+.win button:hover{background:var(--hover);color:var(--ink)}
+.win button.close:hover{background:#d9463f;color:#fff}
+.win svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.4}
+
+/* ---------- menu kartu ---------- */
+.menu{position:absolute;z-index:20;width:348px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);transform-origin:top left;
+  opacity:0;transform:translateY(-7px) scale(.97);pointer-events:none;
+  transition:opacity .17s var(--ease),transform .17s var(--ease)}
+.menu.buka{opacity:1;transform:none;pointer-events:auto}
+.menu:not(.buka){transition-duration:.1s;transition-timing-function:ease-in}
+
+.it{position:relative;display:flex;align-items:flex-start;gap:12px;width:100%;padding:9px 10px;border-radius:10px;text-align:left;
+  font-size:13.5px;overflow:hidden;
+  transition:background-color .14s var(--ease),transform .09s var(--ease)}
+.it:hover{background:var(--hover)}
+.it:active{transform:scale(.985)}
+.it:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.it .ic{position:relative;z-index:1;width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;
+  background:var(--panel2);border:1px solid var(--line);color:var(--soft);
+  transition:background-color .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease),transform .18s var(--ease)}
+.it:hover .ic{transform:scale(1.04)}
+.it[data-jenis=auto] .ic{color:#c98a2e;background:color-mix(in srgb,#e0a13c 14%,var(--panel2));border-color:color-mix(in srgb,#e0a13c 32%,var(--line))}
+.it[data-jenis=plugin] .ic{color:#7c6cf0;background:color-mix(in srgb,#7c6cf0 14%,var(--panel2));border-color:color-mix(in srgb,#7c6cf0 32%,var(--line))}
+.it .tx{position:relative;z-index:1;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-top:1px;pointer-events:none}
+.it .tx b{font-weight:600}
+.it .tx small{color:var(--soft);font-weight:400;font-size:12px;line-height:1.35}
+.pisah{height:1px;background:var(--line);margin:7px 4px}
+
+/* keadaan aktif: latar lembut + centang memantul */
+.it[aria-current=page]{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.it[aria-current=page] .tx b{font-weight:700}
+.it[aria-current=page] .ic{background:color-mix(in srgb,var(--accent) 14%,var(--panel2));
+  border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent)}
+.cek{position:relative;z-index:1;display:grid;place-items:center;flex:none;align-self:center;color:var(--accent);
+  opacity:0;transform:scale(.4) rotate(-12deg);
+  transition:opacity .15s var(--ease),transform .28s cubic-bezier(.34,1.56,.64,1)}
+.it[aria-current=page] .cek{opacity:1;transform:none}
+
+/* ripple dari titik klik */
+.ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:0;
+  background:color-mix(in srgb,var(--accent) 75%,transparent);filter:blur(9px);
+  transform:scale(0);opacity:.5;animation:ripple .46s cubic-bezier(.2,.8,.25,1) forwards}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+
+/* kedip baris setelah dipilih */
+.it.pilih{animation:kedip .42s var(--ease)}
+@keyframes kedip{
+  0%{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+  100%{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+}
+
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;padding:9px 11px 4px;
+  border-top:1px solid var(--line);color:var(--faint);font-size:11.5px}
+.foot b{color:var(--soft);font-weight:600}
+
+/* ---------- kontrol & catatan ---------- */
+.ctl{position:absolute;right:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:5px;padding:5px;
+  background:#1d1b19;color:#eee;border-radius:12px;font-size:12px;box-shadow:var(--shadow)}
+.ctl button{padding:5px 10px;border-radius:8px;color:#cfcac2;font-weight:600}
+.ctl button:hover{background:#2c2a27}
+.ctl button[aria-pressed=true]{background:#fff;color:#1d1b19}
+.ctl .sep{width:1px;height:16px;background:#3a3733;margin:0 3px}
+.ctl .tema{padding:5px 9px;background:#2c2a27;color:#cfcac2}
+
+.note{position:absolute;left:16px;bottom:64px;z-index:4;max-width:min(520px,calc(100% - 32px));font-size:12px;color:var(--soft)}
+.note b{color:var(--ink);font-size:12.5px}
+.note p{margin:2px 0 0;line-height:1.5}
+.note .dipilih{color:var(--ink);font-weight:600}
+
+@media (prefers-reduced-motion:reduce){
+  .menu,.it,.it .ic,.chip,.chip .cvr,.cek{transition:none}
+  .it:active{transform:none}
+  .ripple,.it.pilih{animation:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="s-kal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.8v3.4M16 2.8v3.4M8 14h3M8 17h6"/></symbol>
+  <symbol id="s-plg" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M17 13.5v7M13.5 17h7"/></symbol>
+  <symbol id="s-gir" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="s-cek" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="s-kiri" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="s-kanan" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="kanvas"></div>
+
+<header class="bar">
+  <div class="merek">
+    <button type="button" class="chip" id="chip" aria-haspopup="menu" aria-expanded="true">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="#f0a640"/>
+        <path d="M12 13.4c-1.5 0-2.4 1-2.4 2.3 0 1.5 1.1 2.6 2.4 2.6s2.4-1.1 2.4-2.6c0-1.3-.9-2.3-2.4-2.3Z" fill="#fff7ea"/>
+        <path d="M12 5.4c-3.4 0-6 2.1-6 4.6 0 .9.7 1.4 1.7 1.4h8.6c1 0 1.7-.5 1.7-1.4 0-2.5-2.6-4.6-6-4.6Z" fill="#fff7ea"/>
+      </svg>
+      <b>Fungu</b>
+      <span class="cvr"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+
+    <div class="menu" id="menu" role="menu" aria-label="Menu Fungu">
+      <button type="button" class="it" role="menuitem" data-jenis="auto" data-nama="Automations">
+        <span class="ic"><svg class="i"><use href="#s-kal"/></svg></span>
+        <span class="tx"><b>Automations</b><small>Tugas terjadwal yang jalan sendiri</small></span>
+        <span class="cek"><svg class="i" style="width:16px;height:16px"><use href="#s-cek"/></svg></span>
+      </button>
+      <button type="button" class="it" role="menuitem" data-jenis="plugin" data-nama="Plugin">
+        <span class="ic"><svg class="i"><use href="#s-plg"/></svg></span>
+        <span class="tx"><b>Plugin</b><small>Kemampuan tambahan dari plugin</small></span>
+        <span class="cek"><svg class="i" style="width:16px;height:16px"><use href="#s-cek"/></svg></span>
+      </button>
+      <div class="pisah"></div>
+      <button type="button" class="it" role="menuitem" data-jenis="setelan" data-nama="Pengaturan">
+        <span class="ic"><svg class="i"><use href="#s-gir"/></svg></span>
+        <span class="tx"><b>Pengaturan</b><small>Provider, model, tema, dan kunci</small></span>
+        <span class="cek"><svg class="i" style="width:16px;height:16px"><use href="#s-cek"/></svg></span>
+      </button>
+      <div class="foot"><span>Fungu <b>0.9.2</b></span><span>Data lokal · aman</span></div>
+    </div>
+  </div>
+
+  <nav class="nav" aria-label="Riwayat">
+    <button type="button" class="ibtn" aria-label="Kembali"><svg><use href="#s-kiri"/></svg></button>
+    <button type="button" class="ibtn" aria-label="Maju"><svg><use href="#s-kanan"/></svg></button>
+  </nav>
+
+  <div class="win">
+    <button type="button" aria-label="Minimalkan"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button type="button" aria-label="Perbesar"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/></svg></button>
+    <button type="button" class="close" aria-label="Tutup"><svg viewBox="0 0 12 12"><path d="M2.4 2.4l7.2 7.2M9.6 2.4 2.4 9.6"/></svg></button>
+  </div>
+</header>
+
+<div class="note" id="note"></div>
+
+<div class="ctl" role="group" aria-label="Kontrol mockup">
+  <button type="button" id="btnPutar">Putar animasi buka</button>
+  <span class="sep"></span>
+  <button type="button" id="btnTutup">Tutup</button>
+  <button type="button" id="btnBuka">Buka</button>
+  <span class="sep"></span>
+  <button type="button" class="tema" id="btnTema">☀️ Terang</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), R=document.documentElement;
+const menu=$('menu'), chip=$('chip');
+const kurangiGerak=matchMedia('(prefers-reduced-motion: reduce)');
+let terbuka=true;
+let aktif=null;
+let terakhir='belum ada';
+
+function renderCek(){
+  [...menu.querySelectorAll('.it')].forEach((it,i)=>{
+    if(i===aktif)it.setAttribute('aria-current','page');else it.removeAttribute('aria-current');
+  });
+}
+function renderCatatan(){
+  $('note').innerHTML=
+    `<b>Kartu (B) · 348 px · baris 58 px</b>
+     <p>Klik item: ripple dari titik klik, baris turun 1,5%, centang memantul masuk. Pilihan terakhir: <span class="dipilih">${terakhir}</span>.</p>
+     <p style="color:var(--faint)">Di aplikasi asli memilih item akan menutup menu; di mockup ini menu tetap terbuka supaya animasinya bisa diulang.</p>`;
+}
+function setTerbuka(v){
+  terbuka=v;
+  menu.classList.toggle('buka',v);
+  chip.setAttribute('aria-expanded',String(v));
+}
+
+// ---- animasi klik ----
+function ripple(it, event){
+  if(kurangiGerak.matches)return;
+  const r=it.getBoundingClientRect();
+  const x=(event && event.clientX ? event.clientX-r.left : r.width/2);
+  const y=(event && event.clientY ? event.clientY-r.top : r.height/2);
+  const size=Math.max(r.width,r.height)*1.2;
+  const el=document.createElement('span');
+  el.className='ripple';
+  el.style.width=el.style.height=size+'px';
+  el.style.left=(x-size/2)+'px';
+  el.style.top=(y-size/2)+'px';
+  it.appendChild(el);
+  el.addEventListener('animationend',()=>el.remove());
+}
+
+menu.querySelectorAll('.it').forEach((it,i)=>{
+  it.addEventListener('click',(event)=>{
+    aktif=i;
+    terakhir=it.dataset.nama;
+    renderCek();
+    renderCatatan();
+    ripple(it,event);
+    it.classList.remove('pilih');
+    void it.offsetWidth;          // mulai ulang animasi kedip
+    it.classList.add('pilih');
+  });
+});
+
+chip.onclick=()=>setTerbuka(!terbuka);
+
+document.addEventListener('pointerdown',(event)=>{
+  if(!terbuka)return;
+  if(menu.contains(event.target)||chip.contains(event.target))return;
+  if(event.target.closest('.ctl'))return;
+  setTerbuka(false);
+});
+document.addEventListener('keydown',(event)=>{
+  if(event.key==='Escape'&&terbuka)setTerbuka(false);
+});
+
+$('btnBuka').onclick=()=>setTerbuka(true);
+$('btnTutup').onclick=()=>setTerbuka(false);
+$('btnPutar').onclick=()=>{
+  setTerbuka(false);
+  setTimeout(()=>setTerbuka(true),140);
+};
+
+// ---- tema ----
+function tema(gelap){
+  R.dataset.theme=gelap?'gelap':'';
+  $('btnTema').textContent=gelap?'🌙 Gelap':'☀️ Terang';
+  try{localStorage.setItem('fungu-menu-kartu-tema',gelap?'gelap':'terang')}catch(e){}
+}
+$('btnTema').onclick=()=>tema(R.dataset.theme!=='gelap');
+let tersimpan=null;try{tersimpan=localStorage.getItem('fungu-menu-kartu-tema')}catch(e){}
+tema(tersimpan?tersimpan==='gelap':matchMedia('(prefers-color-scheme: dark)').matches);
+
+// ---- posisi menu tepat di bawah chip ----
+function posisi(){
+  const mr=document.querySelector('.merek').getBoundingClientRect();
+  const cb=chip.getBoundingClientRect();
+  menu.style.left=Math.max(0,cb.left-mr.left-1)+'px';
+  menu.style.top=(cb.bottom-mr.top+4)+'px';
+}
+posisi();
+addEventListener('resize',posisi);
+
+// ---- hash: #aktif=0..2, #tutup, #tema=gelap ----
+const h=new URLSearchParams(location.hash.slice(1));
+if(h.get('aktif')!==null)aktif=Number(h.get('aktif'));
+if(h.get('tema'))tema(h.get('tema')==='gelap');
+if(h.has('tutup'))setTerbuka(false);
+if(aktif!==null){renderCek();terakhir=menu.querySelectorAll('.it')[aktif]?.dataset.nama||'belum ada'}
+renderCatatan();
+setTerbuka(terbuka);
+
+// #klik=0|1|2 — simulasi klik untuk memeriksa animasi secara headless
+if(h.has('klik')){
+  const it=menu.querySelectorAll('.it')[Number(h.get('klik'))||0];
+  if(it){
+    const r=it.getBoundingClientRect();
+    it.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+  }
+}
+</script>
+</body>
+</html>
