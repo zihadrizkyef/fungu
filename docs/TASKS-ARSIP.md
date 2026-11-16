@@ -245,6 +245,10 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 > **Baca [CLAUDE-CLI.md](CLAUDE-CLI.md) dulu**: tujuan, aturan K-03/K-59, opsi arsitektur, peta titik sambung fork, tabel pemetaan stream-json → v4, katalog fitur, dan acuan port legacy. Area pasti tiap task baru ditetapkan setelah T-204; isi kolom Area saat mengklaim. Perubahan UI wajib mockup di `design/acuan/` dulu.
 
 
+| ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+| ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
+| T-204 | **Spike + keputusan titik sambung**: buktikan satu chat bisa dijalankan `claude` lewat stream-json, jawab 4 pertanyaan opsi arsitektur, tulis keputusan dan perbarui peta titik sambung | done | – | `apps/zcode-cli/packages/{bootstrap,core}/`, `packages/services/src/zcode-agent/`, docs/CLAUDE-CLI.md | S-2026-11-16-claude-titiksambung · 2026-11-16 | Spike lulus di level CLI: `claude` 2.1.322 membalas "halo" lewat stream-json tanpa error. Keputusan opsi B di K-83, jawaban di CLAUDE-CLI.md. Tampilan UI v4 belum diuji (menunggu runner, T-209). |
+
 ## Lain-lain (dicatat setelah selesai)
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |

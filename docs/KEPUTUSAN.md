@@ -817,3 +817,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - `AGENTS.md` memuat urutan baca singkat, lokasi kode, dan perintah harian. `docs/README.md` memisahkan dokumen Fungu dari dokumen upstream.
 - **Ditolak:** memindah dokumen upstream ZCode ke subfolder. Itu menyentuh ratusan berkas upstream dan menyulitkan sinkron (T-175).
 **Alasan:** setiap sesi cukup membaca ±45 KB, bukan ±270 KB, tanpa kehilangan riwayat.
+
+## K-83 · Titik sambung Claude CLI = backend sesi di `zcode-cli` (opsi B), dikonfirmasi lewat kode (T-204)
+
+**Berlaku** · 2026-11-16
+- **Cara:** sesi ber-runtime `claude-cli` dialihkan di `ZCodeApp.sendInput` (`apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts:195`), tepat sebelum `deps.runtime.admitPrompt` (baris 207). Runner Claude men-spawn `claude` dan menulis event ke jalur event yang sama dengan runtime ZCode. Dengan begitu proyeksi v4, session store, antrean, dan broker izin ikut dipakai.
+- **Alasan kode:** `AgentRuntime` dibuat satu per sesi (`create-app.ts:857`), jadi cabang per sesi tidak membelah `agent-runtime.ts`. Pencarian `claude-cli` di `apps/zcode-cli/packages` kosong, jadi cabang itu harus ditambah.
+- **Satu proses `claude` per chat**, sesuai satu runtime per sesi. Satu `zcode-cli` per workspace memegang banyak proses anak.
+- **`session_id` Claude** disimpan di `tasks.meta_json` Host (kolom sudah ada, skema tidak berubah). Host mengirimkannya ke CLI saat giliran dimulai. Ini belum diverifikasi di kode dan dipastikan di T-209.
+- **Riwayat setelah app dibuka ulang:** dari session store SQLite CLI (`resumeFromStore`, `create-app.ts:583`). Impor JSONL `~/.claude` hanya cadangan baca-saja.
+- **Ditolak:** opsi A (runtime di Host). Dengan A, proyeksi, penyimpanan pesan, antrean, dan broker izin harus ditulis ulang.
+- **Terbukti di level CLI (2026-11-16):** `claude` 2.1.322 membalas "halo" lewat stream-json tanpa error (`is_error: false`). Tampilan di UI v4 belum diuji, karena itu butuh runner dari T-209. Bila runner tidak memenuhi kontrak ini, keputusan ditinjau ulang.
+**Alasan:** cabang per sesi memakai jalur yang sudah ada, sehingga penulisan ulang ditekan seminimal mungkin (K-81).

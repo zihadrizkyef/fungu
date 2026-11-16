@@ -35,11 +35,13 @@ Diputuskan final di **T-204** (spike). Usulan saat ini adalah **opsi B**.
 | C. Terminal `claude` di chat | PTY interaktif. | Paling lengkap. | **Ditolak K-59**, karena UI sendiri adalah ciri Fungu. |
 | D. Agent SDK / ACP (`claude-code-acp`) | Memakai SDK resmi. | Protokol rapi. | **Ditolak K-59**, karena aturan Anthropic melarang menyalurkan langganan lewat SDK. |
 
-Pertanyaan yang harus dijawab di T-204:
-- Bisakah satu sesi di `zcode-cli` memakai backend lain tanpa membelah `agent-runtime.ts`? Di mana titik potong paling kecil?
-- Perlukah satu proses `claude` per chat? Satu `zcode-cli` per workspace bisa memegang banyak anak `claude`.
-- Di mana `session_id` Claude disimpan untuk `--resume`: config sesi, `tasks.meta_json`, atau tabel sidecar?
-- Bagaimana riwayat tampil setelah aplikasi dibuka ulang? Pilihannya dari session store sendiri, atau impor ulang dari JSONL `~/.claude` (di `packages/services/src/session/claude-native/` sudah ada parser impor).
+Jawaban T-204 (2026-11-16, dari kode; keputusan di [K-83](KEPUTUSAN.md#k-83--titik-sambung-claude-cli--backend-sesi-di-zcode-cli-opsi-b-dikonfirmasi-lewat-kode-t-204)):
+- **Titik potong:** `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` `sendInput` → `deps.runtime.admitPrompt` (baris 195–207). Satu sesi = satu `AgentRuntime` (`create-app.ts:857`), jadi cabang per sesi tidak membelah `agent-runtime.ts`. Belum ada cabang `claude-cli` di kode.
+- **Proses:** satu `claude` per chat. Satu `zcode-cli` per workspace memegang banyak anak.
+- **`session_id` Claude:** `tasks.meta_json` di Host. Dikirim ke CLI saat giliran dimulai. Dipastikan di T-209.
+- **Riwayat:** dari session store SQLite CLI (`resumeFromStore`, `create-app.ts:583`). Impor `~/.claude` (`packages/services/src/session/claude-native/`) hanya baca-saja, cadangan.
+
+**Bukti CLI berhasil** (2026-11-16, setelah user login ulang). Stream-json dengan prompt "halo" dibalas `claude-haiku-5-5` dengan teks dan `result` tanpa error. Tampilan di UI v4 belum diuji, karena runner dibuat di T-209.
 
 ## Peta titik sambung di fork
 
@@ -172,4 +174,6 @@ Dokumen legacy yang relevan: [ARSITEKTUR.md § Claude lewat CLI resmi](ARSITEKTU
 
 Tulis temuan baru di bawah ini dengan format `tanggal · sesi · temuan`.
 
+- 2026-11-16 · S-2026-11-16-claude-titiksambung · spike "halo" lewat `claude -p` stream-json gagal dua kali dengan "Failed to authenticate: OAuth session expired and could not be refreshed" (exit 1, `is_error`). `claude auth status` sebelum spike `loggedIn: true` (sampai 2026-12-07), sesudahnya `loggedIn: false`, dengan atau tanpa variabel `CLAUDE_CODE_*` dihapus. Kemungkinan percobaan spike ikut memicu gagal refresh. Tidak ada token yang dibaca. **Perlu login ulang oleh user** (`claude auth login` di terminal sendiri). Untuk T-206: deteksi login harus menangani kasus "tadinya login, lalu kedaluwarsa". Untuk T-209: proses anak mewarisi variabel `CLAUDE_CODE_*` dari host desktop; bersihkan saat spawn.
+- 2026-11-16 · S-2026-11-16-claude-titiksambung · setelah user login ulang, spike "halo" berhasil. `loginExpiresAt` kini 2026-12-14. Balasan datang sebagai `stream_event` (text delta), `assistant`, lalu `result` dengan `is_error: false`. Di baris pertama ada `system/hook_started` dan `hook_response` untuk `SessionStart`. Pemetaan ke v4 di tabel di atas.
 - 2026-11-16 · S-2026-11-16-claude-rencanacli · `claude` di mesin dev = 2.1.322. Host fork berasumsi satu `zcode-cli` per `workspaceKey`. Tabel `session` di session store CLI tidak punya kolom provider/runtime, sehingga runtime harus dibawa lewat config sesi.
