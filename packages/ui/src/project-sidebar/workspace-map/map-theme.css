@@ -2032,3 +2032,189 @@ button.fungu-crumb-item:hover {
   border: 1px solid var(--fungu-line);
   border-radius: 5px;
 }
+
+/* ---------- Popover "Node baru" (klik 2x di latar, mockup Popup Node Baru A) ---------- */
+
+.fungu-node-pop {
+  padding: 14px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 14px;
+  background: var(--fungu-panel);
+  box-shadow: 0 16px 40px rgb(43 38 32 / 16%);
+  animation: fungu-node-pop-in var(--fungu-dur) var(--fungu-ease) both;
+}
+
+.dark .fungu-node-pop {
+  box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
+}
+
+@keyframes fungu-node-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-node-pop {
+    animation: none;
+  }
+}
+
+.fungu-node-pop-name {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 10px;
+  background: var(--fungu-panel2);
+  color: var(--fungu-ink);
+  font-weight: 700;
+}
+
+.fungu-node-pop-name::placeholder {
+  color: var(--fungu-faint);
+  font-weight: 500;
+}
+
+.fungu-node-pop-name:focus-visible,
+.fungu-node-pop button:focus-visible {
+  outline: 2px solid var(--fungu-accent);
+  outline-offset: 2px;
+}
+
+.fungu-node-pop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--fungu-line);
+  border-radius: 10px;
+  color: var(--fungu-soft);
+  font-size: 12.5px;
+}
+
+.fungu-node-pop-path {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--fungu-ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fungu-node-pop-row.is-empty .fungu-node-pop-path {
+  color: var(--fungu-faint);
+  font-weight: 500;
+}
+
+.fungu-node-pop-row button {
+  padding: 3px 9px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 99px;
+  background: var(--fungu-panel2);
+  color: var(--fungu-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.fungu-node-pop-row button:hover {
+  background: var(--fungu-hover);
+}
+
+.fungu-node-pop-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--fungu-soft);
+  font-size: 12px;
+}
+
+.fungu-node-pop-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fungu-run);
+}
+
+.fungu-node-pop-meta button {
+  margin-left: auto;
+  color: var(--fungu-soft);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fungu-node-pop-error {
+  margin: 8px 0 0;
+  color: var(--fungu-err);
+  font-size: 12px;
+}
+
+.fungu-node-pop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.fungu-node-pop-actions button {
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.fungu-node-pop-actions .is-cancel {
+  color: var(--fungu-soft);
+}
+
+.fungu-node-pop-actions .is-cancel:hover {
+  background: var(--fungu-hover);
+}
+
+.fungu-node-pop-actions .is-primary {
+  padding: 7px 16px;
+  background: var(--fungu-accent);
+  color: #fff;
+  font-weight: 700;
+  transition: filter 0.2s;
+}
+
+.fungu-node-pop-actions .is-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.fungu-node-pop-actions .is-primary:disabled {
+  opacity: 0.6;
+}
+
+/* Floating "back to the whole map" pill, top-left of the canvas, only while a
+   single folder/project is entered. */
+.fungu-back-map {
+  position: absolute;
+  top: 56px;
+  left: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fungu-panel) 70%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--fungu-ink) 8%, transparent);
+  color: var(--fungu-ink);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.4s ease;
+}
+
+.fungu-back-map:hover {
+  background: color-mix(in srgb, var(--fungu-panel) 90%, transparent);
+}

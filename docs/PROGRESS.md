@@ -13,6 +13,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-rencanacli (lanjutan)
+**Task:** T-226 (done, dicatat setelah selesai)
+**Yang dikerjakan:** atas permintaan user, meng-commit pekerjaan sesi lain yang sudah selesai tapi belum di-commit: popover "Node baru" di peta (`MapNodePopover.tsx`, `useMapProjectDialogs.tsx`, `useMapDoubleClick.ts`, `WorkspaceMap.tsx`, `WorkspaceToolbar.tsx`, `map-theme.css`, locale, `FunguTitleBar.tsx` tanpa menu Peta, mockup `design/acuan/Fungu Popup Node Baru.html`, entri FORK.md). Task-nya belum ada di papan, jadi ditambahkan sebagai T-226. Ikut ter-commit: `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` yang hanya berubah akhir baris (hasil build).
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** perubahan T-226 tidak diuji ulang oleh sesi ini; hanya pre-push hook (lint/arsitektur/tes terdampak) yang menjadi pemeriksa.
+
 ## 2026-11-16 · S-2026-11-16-claude-rencanacli
 **Task:** rencana milestone MC (T-204–T-225 dibuat, semua `todo`)
 **Yang dikerjakan:**

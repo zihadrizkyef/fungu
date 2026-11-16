@@ -7,7 +7,6 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
-  Map as MapIcon,
   Settings,
 } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
@@ -56,7 +55,6 @@ export function FunguTitleBar({
   goForwardShortcutLabel,
   onGoBack,
   onGoForward,
-  onOpenMap,
   onOpenAutomations,
   onOpenPluginStore,
   onOpenSettings,
@@ -171,16 +169,6 @@ export function FunguTitleBar({
             className="fixed z-50 w-56 rounded-xl border border-border bg-background p-1.5 shadow-lg [app-region:no-drag]"
             style={{ left: menuPos.left, top: menuPos.top }}
           >
-            <MenuNavItem
-              active={!settingsOpen && workspaceMainView === "map"}
-              icon={<MapIcon className="size-3.5" />}
-              label={t("map.nav.map")}
-              testId="fungu-titlebar-map"
-              onClick={() => {
-                onOpenMap();
-                setMenuOpen(false);
-              }}
-            />
             <MenuNavItem
               active={!settingsOpen && workspaceMainView === "automations"}
               icon={<CalendarClock className="size-3.5" />}

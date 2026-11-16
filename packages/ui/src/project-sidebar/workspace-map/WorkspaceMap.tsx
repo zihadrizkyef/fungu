@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
@@ -24,7 +24,11 @@ import {
 } from "./map-forest.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
-import { offsetToPoint, toggledPaletteOpen, type MapPoint } from "./map-interactions.js";
+import {
+  offsetToPoint,
+  toggledPaletteOpen,
+  type MapPoint,
+} from "./map-interactions.js";
 import { roundOffset } from "./drag.js";
 import {
   applyStore,
@@ -101,7 +105,11 @@ export interface WorkspaceMapProps {
   workspacePath: string;
   workspaceIdentity?: string;
   /** Open a chat from the map; switching the main view stays the caller's job. */
-  onOpenTask(workspacePath: string, taskId: string, workspaceIdentity?: string): void;
+  onOpenTask(
+    workspacePath: string,
+    taskId: string,
+    workspaceIdentity?: string,
+  ): void;
   /**
    * Shell's create-chat handler. The card menu's "Tambah chat" uses it, exactly like
    * the upstream project row does (T-181 plumbing, first used by T-184).
@@ -132,13 +140,17 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [intl],
   );
 
-  const projects = useMemo(() => mapProjectsFromTree(tree, availability), [tree, availability]);
-  const { openCreate, openEdit, dialogs, placement, clearPlacement } = useMapProjectDialogs({
-    workspacePath,
-    workspaceIdentity,
-    onCreateTask,
-    allowDeviceManagement,
-  });
+  const projects = useMemo(
+    () => mapProjectsFromTree(tree, availability),
+    [tree, availability],
+  );
+  const { openCreate, openEdit, dialogs, placement, clearPlacement } =
+    useMapProjectDialogs({
+      workspacePath,
+      workspaceIdentity,
+      onCreateTask,
+      allowDeviceManagement,
+    });
   // Filters, entered project and selection live in the session store so they survive
   // the map unmounting while a chat is open (T-191).
   const [filters, setFilters] = useViewSlot("filters");
@@ -179,7 +191,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   // Synthetic groups (T-174): Fungu display data, wired to the shared rename field
   // and the panel through late-bound refs (the hooks cannot import each other).
   const startRenameRef = useRef<((key: string) => void) | null>(null);
-  const expandBranchRef = useRef<((keys: readonly string[]) => void) | null>(null);
+  const expandBranchRef = useRef<((keys: readonly string[]) => void) | null>(
+    null,
+  );
   const panelOpenerRef = useRef<((key: string) => void) | null>(null);
   const groups = useMapGroups({
     startRenameRef,
@@ -189,14 +203,19 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     onCreateTask,
   });
 
-  const visibleProjects = useMemo(() => applyFilters(projects, filters), [projects, filters]);
+  const visibleProjects = useMemo(
+    () => applyFilters(projects, filters),
+    [projects, filters],
+  );
   /** The display forest: filtered projects organised by the Fungu groups (T-174). */
   const forest = useMemo(
     () => buildMapForest(visibleProjects, projects, groups.state),
     [visibleProjects, projects, groups.state],
   );
   /** The entered branch (project or group) or null for the whole map. */
-  const viewBranch = viewProjectKey ? (forest.byKey.get(viewProjectKey) ?? null) : null;
+  const viewBranch = viewProjectKey
+    ? (forest.byKey.get(viewProjectKey) ?? null)
+    : null;
   const layoutRoots = useMemo(
     () => (viewBranch ? [viewBranch] : forest.roots),
     [viewBranch, forest],
@@ -204,12 +223,16 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const viewTrail = useMemo(
     () =>
       viewProjectKey
-        ? branchTrail(forest.byKey, forest.parentByKey, viewProjectKey, (branch) =>
-            branch.card.kind === "project"
-              ? branch.card.project.unassigned
-                ? t("unassigned")
-                : branch.card.project.name
-              : branch.card.group.name,
+        ? branchTrail(
+            forest.byKey,
+            forest.parentByKey,
+            viewProjectKey,
+            (branch) =>
+              branch.card.kind === "project"
+                ? branch.card.project.unassigned
+                  ? t("unassigned")
+                  : branch.card.project.name
+                : branch.card.group.name,
           )
         : [],
     [viewProjectKey, forest, t],
@@ -221,13 +244,19 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [visibleProjects],
   );
   /** Every chat known to the tree, archived included: the palette's local index. */
-  const searchChats = useMemo(() => searchChatsFromTree(tree, projects), [tree, projects]);
+  const searchChats = useMemo(
+    () => searchChatsFromTree(tree, projects),
+    [tree, projects],
+  );
 
   /**
    * Tokens are asked for the chats the map draws, read before the layout so a chip
    * that arrives later can still widen its card's title row (T-192).
    */
-  const drawnTasks = useMemo(() => forestDrawnChats(layoutRoots), [layoutRoots]);
+  const drawnTasks = useMemo(
+    () => forestDrawnChats(layoutRoots),
+    [layoutRoots],
+  );
   const taskTokens = useTaskTokens(drawnTasks);
 
   /** Explicit card sizes from the layout store; a side the user never set stays automatic. */
@@ -250,29 +279,52 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         drafts,
         projects: projectByKey,
       }),
-    [layoutRoots, expanded, cardSizes, viewBranch, taskTokens, drafts, projectByKey],
+    [
+      layoutRoots,
+      expanded,
+      cardSizes,
+      viewBranch,
+      taskTokens,
+      drafts,
+      projectByKey,
+    ],
   );
   const baseNodeByKey = useMemo(
     () => new Map(layout.nodes.map((node) => [node.key, node])),
     [layout],
   );
-  const displayLayout = useMemo(() => applyStore(layout, layoutStore), [layout, layoutStore]);
+  const displayLayout = useMemo(
+    () => applyStore(layout, layoutStore),
+    [layout, layoutStore],
+  );
   const displayNodeByKey = useMemo(
     () => new Map(displayLayout.nodes.map((node) => [node.key, node])),
     [displayLayout],
   );
 
-  const { camera, viewport, canvasRef, cameraRef, animate, setDirect, fit, zoomBy, skipNextFit } =
-    useCanvasCamera(layout, viewProjectKey);
+  const {
+    camera,
+    viewport,
+    canvasRef,
+    cameraRef,
+    animate,
+    setDirect,
+    fit,
+    zoomBy,
+    skipNextFit,
+  } = useCanvasCamera(layout, viewProjectKey);
 
   // Node offsets and sizes are display state, so they are written as they change.
   useEffect(() => {
     writeLayoutStore(layoutStore);
   }, [layoutStore]);
 
-  const updateLayoutStore = useCallback((updater: (store: LayoutStore) => LayoutStore) => {
-    setLayoutStore((current) => updater(current));
-  }, []);
+  const updateLayoutStore = useCallback(
+    (updater: (store: LayoutStore) => LayoutStore) => {
+      setLayoutStore((current) => updater(current));
+    },
+    [],
+  );
 
   const toggleProject = useCallback((key: string) => {
     setExpanded((current) => {
@@ -336,7 +388,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         enterProject(hit.id);
         return;
       }
-      if (hit.workspacePath) onOpenTask(hit.workspacePath, hit.id, hit.workspaceIdentity);
+      if (hit.workspacePath)
+        onOpenTask(hit.workspacePath, hit.id, hit.workspaceIdentity);
     },
     [enterProject, onOpenTask],
   );
@@ -376,7 +429,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     archiveInstead,
   } = useMapNodeActions({
     openEditProject: openEdit,
-    resetPosition: (key: string) => updateLayoutStore((store) => clearOffset(store, key)),
+    resetPosition: (key: string) =>
+      updateLayoutStore((store) => clearOffset(store, key)),
     hasOffset: (key: string) => {
       const entry = layoutStore[key];
       return Boolean(
@@ -420,7 +474,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     (key: string) => runCardAction("add-chat", key),
     [runCardAction],
   );
-  const createProjectAt = useCallback((point: MapPoint) => openCreate(point), [openCreate]);
+  const createProjectAt = useCallback(
+    (point: MapPoint, screen: { x: number; y: number }) =>
+      openCreate(point, screen),
+    [openCreate],
+  );
   const handleDoubleClick = useMapDoubleClick({
     cameraRef,
     canCreateChat: Boolean(onCreateTask),
@@ -440,19 +498,34 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   }, [displayNodeByKey, preview]);
 
   const totals = useMemo(() => {
-    const chats = viewBranch ? forestChats([viewBranch]) : forestChats(forest.roots);
+    const chats = viewBranch
+      ? forestChats([viewBranch])
+      : forestChats(forest.roots);
     const projectCount = viewBranch
       ? 1
-      : forest.roots.reduce((sum, branch) => sum + (branch.card.kind === "project" ? 1 : 0), 0);
-    return { projects: projectCount, tasks: chats.length, counts: countStatuses(chats) };
+      : forest.roots.reduce(
+          (sum, branch) => sum + (branch.card.kind === "project" ? 1 : 0),
+          0,
+        );
+    return {
+      projects: projectCount,
+      tasks: chats.length,
+      counts: countStatuses(chats),
+    };
   }, [viewBranch, forest]);
 
-  const clearSelection = useCallback(() => setSelectedKeys(new Set()), [setSelectedKeys]);
+  const clearSelection = useCallback(
+    () => setSelectedKeys(new Set()),
+    [setSelectedKeys],
+  );
   const archiveKeys = useCallback(
     (keys: string[]) => runSelectionAction("archive", keys, clearSelection),
     [runSelectionAction, clearSelection],
   );
-  const togglePalette = useCallback(() => setPaletteOpen((open) => toggledPaletteOpen(open)), []);
+  const togglePalette = useCallback(
+    () => setPaletteOpen((open) => toggledPaletteOpen(open)),
+    [],
+  );
   useMapKeyboard({
     menuOpen: Boolean(menu),
     panelOpen: Boolean(panel),
@@ -519,7 +592,10 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         .map((key) => displayNodeByKey.get(key))
         .filter((node): node is MapNode =>
           Boolean(
-            node && (node.kind === "project" || node.kind === "task" || node.kind === "group"),
+            node &&
+            (node.kind === "project" ||
+              node.kind === "task" ||
+              node.kind === "group"),
           ),
         ),
     [selectedKeys, displayNodeByKey],
@@ -636,9 +712,13 @@ export const WorkspaceMap = memo(function WorkspaceMap({
               camera={camera}
               boxes={selectedBoxes}
               countLabel={t("selectionCount", { count: selectedCards.length })}
-              pinState={selectionPinState(selectedTasks.map((node) => node.task?.pinned ?? false))}
+              pinState={selectionPinState(
+                selectedTasks.map((node) => node.task?.pinned ?? false),
+              )}
               hasTasks={selectedTasks.length > 0}
-              hasProjects={selectedCards.some((node) => node.kind === "project")}
+              hasProjects={selectedCards.some(
+                (node) => node.kind === "project",
+              )}
               labels={{
                 fold: t("selectionFold"),
                 pin: t("selectionPin"),
@@ -679,17 +759,40 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             </p>
           ) : null}
 
+          {viewBranch ? (
+            <button
+              type="button"
+              className="fungu-back-map"
+              data-testid="project-map-back"
+              data-no-drag="true"
+              onClick={goRoot}
+            >
+              <ArrowLeft className="size-3.5" />
+              {t("backToMap")}
+            </button>
+          ) : null}
+
           <div className="fungu-controls" data-no-drag="true">
-            <CanvasButton label={t("zoomIn")} onClick={() => zoomBy(BUTTON_ZOOM_STEP)}>
+            <CanvasButton
+              label={t("zoomIn")}
+              onClick={() => zoomBy(BUTTON_ZOOM_STEP)}
+            >
               +
             </CanvasButton>
             <CanvasButton label={t("fit")} onClick={fit}>
               ⛶
             </CanvasButton>
-            <CanvasButton label={t("zoomOut")} onClick={() => zoomBy(1 / BUTTON_ZOOM_STEP)}>
+            <CanvasButton
+              label={t("zoomOut")}
+              onClick={() => zoomBy(1 / BUTTON_ZOOM_STEP)}
+            >
               −
             </CanvasButton>
-            <CanvasButton label={t("resetPositions")} disabled={!canReset} onClick={resetPositions}>
+            <CanvasButton
+              label={t("resetPositions")}
+              disabled={!canReset}
+              onClick={resetPositions}
+            >
               ⭯
             </CanvasButton>
           </div>
@@ -715,7 +818,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
               rows={panelSnapshot.rows}
               initialTab={panelSnapshot.tab}
               busyId={busyKey}
-              onOpen={(row) => onOpenTask(row.workspacePath, row.id, row.workspaceIdentity)}
+              onOpen={(row) =>
+                onOpenTask(row.workspacePath, row.id, row.workspaceIdentity)
+              }
               onTabChange={setPanelTab}
               onClose={closePanel}
               onRestore={(row) => void restoreTask(row.id)}
@@ -754,7 +859,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         currentKey={move?.currentKey ?? null}
         currentGroupId={move?.currentGroupId ?? null}
         projects={moveTargets}
-        groups={move?.kind === "task" ? groups.chatGroupTargets(move.currentKey) : undefined}
+        groups={
+          move?.kind === "task"
+            ? groups.chatGroupTargets(move.currentKey)
+            : undefined
+        }
         busy={false}
         onPick={(project) => {
           if (move) void pickMoveTarget(move.keys, project);

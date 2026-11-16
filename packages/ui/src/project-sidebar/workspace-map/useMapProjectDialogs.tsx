@@ -4,7 +4,9 @@ import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.
 import { ProjectCreation } from "@/project-sidebar/ProjectCreation.js";
 import { ProjectEditor } from "@/project-sidebar/ProjectEditor.js";
 import { projectKey } from "@/project-sidebar/view.js";
+import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import type { MapPoint } from "./map-interactions.js";
+import { MapNodePopover } from "./MapNodePopover.js";
 import {
   findEditableProject,
   projectParentOptions,
@@ -37,7 +39,6 @@ export interface MapPlacementRequest {
 export function useMapProjectDialogs({
   workspacePath,
   workspaceIdentity,
-  onCreateTask,
   allowDeviceManagement = false,
 }: {
   workspacePath: string;
@@ -46,7 +47,7 @@ export function useMapProjectDialogs({
   allowDeviceManagement?: boolean;
 }): {
   /** Toolbar action or background double click: open the "new project" dialog. */
-  openCreate(point?: MapPoint): void;
+  openCreate(point?: MapPoint, screen?: { x: number; y: number }): void;
   /** Project card action: open the editor for one map key. */
   openEdit(key: string): void;
   /** Dialog element, or null when nothing is open. */
@@ -55,27 +56,44 @@ export function useMapProjectDialogs({
   placement: MapPlacementRequest | null;
   clearPlacement(): void;
 } {
-  const { tree, availability, directory, service, remoteService, refresh } = useProjectDirectory();
+  const { tree, availability, directory, service, remoteService, refresh } =
+    useProjectDirectory();
   const [request, setRequest] = useState<MapProjectDialogRequest | null>(null);
   const [placement, setPlacement] = useState<MapPlacementRequest | null>(null);
   // `onClose` also fires after a save; only a cancel should drop the placement.
   const savedRef = useRef(false);
+  const platform = useOptionalPlatform();
+  // Screen point of a double click: shows the quick popover instead of the full dialog.
+  const [quickAnchor, setQuickAnchor] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
 
   const openCreate = useCallback(
-    (point?: MapPoint) => {
+    (point?: MapPoint, screen?: { x: number; y: number }) => {
       savedRef.current = false;
+      setQuickAnchor(screen && platform?.selectDirectories ? screen : null);
       setRequest({ kind: "create" });
       setPlacement(
         point
-          ? { point, known: new Set(tree.projects.map((project) => projectKey(project))) }
+          ? {
+              point,
+              known: new Set(
+                tree.projects.map((project) => projectKey(project)),
+              ),
+            }
           : null,
       );
     },
-    [tree.projects],
+    [tree.projects, platform],
   );
-  const openEdit = useCallback((key: string) => setRequest({ kind: "edit", key }), []);
+  const openEdit = useCallback(
+    (key: string) => setRequest({ kind: "edit", key }),
+    [],
+  );
   const clearPlacement = useCallback(() => setPlacement(null), []);
   const close = useCallback(() => {
+    setQuickAnchor(null);
     setRequest(null);
     if (!savedRef.current) setPlacement(null);
   }, []);
@@ -85,12 +103,27 @@ export function useMapProjectDialogs({
   }, [refresh]);
 
   let dialogs: ReactNode = null;
-  if (request?.kind === "create" && service && remoteService) {
+  if (request?.kind === "create" && quickAnchor && service) {
+    dialogs = (
+      <MapNodePopover
+        anchor={quickAnchor}
+        service={service}
+        onSaved={async (project) => {
+          void project;
+          await saved();
+        }}
+        onClose={close}
+        onFull={() => setQuickAnchor(null)}
+      />
+    );
+  } else if (request?.kind === "create" && service && remoteService) {
     dialogs = (
       <ProjectCreation
         workspacePath={workspacePath}
         workspaceIdentity={workspaceIdentity}
-        onCreateTask={onCreateTask ?? ignoreCreateTask}
+        // Always a no-op: ProjectCreation otherwise jumps into a new chat draft after
+        // saving, but a node created from the map must stay on the map.
+        onCreateTask={ignoreCreateTask}
         projects={tree.projects}
         directory={directory}
         service={service}

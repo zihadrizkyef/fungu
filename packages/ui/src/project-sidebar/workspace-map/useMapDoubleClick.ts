@@ -28,7 +28,7 @@ export function useMapDoubleClick({
   onCreateChat(key: string): void;
   onRenameChat(key: string): void;
   /** Open the "new project" dialog with the pointer's world point (T-073 trick). */
-  onCreateProject(point: MapPoint): void;
+  onCreateProject(point: MapPoint, screen: { x: number; y: number }): void;
   /** Fold or open a group card (T-174). */
   onToggleGroup(key: string): void;
 }) {
@@ -38,12 +38,17 @@ export function useMapDoubleClick({
       const target = event.target as HTMLElement;
       // Controls inside a card (chevron, menu, hover icons, resize handle) and form
       // fields keep their own behaviour.
-      if (target.closest("[data-no-drag]") || target.closest("[data-resize-side]")) return;
+      if (
+        target.closest("[data-no-drag]") ||
+        target.closest("[data-resize-side]")
+      )
+        return;
 
       const node = target.closest<HTMLElement>("[data-map-node]");
       const key = node?.dataset.mapKey;
       const kind = node?.dataset.kind;
-      const background = target === event.currentTarget || target.dataset.mapWorld === "true";
+      const background =
+        target === event.currentTarget || target.dataset.mapWorld === "true";
 
       let where: MapDoubleClickTarget = "other";
       if (background) where = "background";
@@ -69,10 +74,22 @@ export function useMapDoubleClick({
       if (intent === "create-project") {
         const rect = event.currentTarget.getBoundingClientRect();
         onCreateProject(
-          worldPointAt(cameraRef.current, event.clientX - rect.left, event.clientY - rect.top),
+          worldPointAt(
+            cameraRef.current,
+            event.clientX - rect.left,
+            event.clientY - rect.top,
+          ),
+          { x: event.clientX, y: event.clientY },
         );
       }
     },
-    [cameraRef, canCreateChat, onCreateChat, onCreateProject, onRenameChat, onToggleGroup],
+    [
+      cameraRef,
+      canCreateChat,
+      onCreateChat,
+      onCreateProject,
+      onRenameChat,
+      onToggleGroup,
+    ],
   );
 }

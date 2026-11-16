@@ -121,23 +121,15 @@ export function WorkspaceToolbar({
     <div className="fungu-toolbar-wrap">
       <div className="fungu-toolbar" data-testid="project-map-toolbar">
         <nav aria-label={t("crumb.label")} className="fungu-crumb" title={meta}>
-          <button
-            type="button"
-            data-testid="project-map-crumb-root"
-            className={cn("fungu-crumb-root", !viewTrail.length && "fungu-crumb-current")}
-            aria-current={viewTrail.length ? undefined : "page"}
-            onClick={onGoRoot}
-          >
-            <FunguMark className="fungu-crumb-mark" />
-            {title}
-          </button>
           {viewTrail.map((item, index) => {
             const last = index === viewTrail.length - 1;
             return (
               <span key={item.key} className="contents">
-                <span className="fungu-crumb-sep" aria-hidden="true">
-                  ›
-                </span>
+                {index > 0 ? (
+                  <span className="fungu-crumb-sep" aria-hidden="true">
+                    ›
+                  </span>
+                ) : null}
                 {last ? (
                   <span
                     className="fungu-crumb-item fungu-crumb-current"

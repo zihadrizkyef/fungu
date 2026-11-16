@@ -293,3 +293,9 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 | T-223 | **Hook, compact, retry**: `hook_started/response` → `HookInvocationRow`; `compact_boundary`/`api_retry` → penanda timeline | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-224 | **Judul chat otomatis** untuk chat Claude (port `judul.ts`, Haiku via binary `claude`) | todo | T-212 | ditetapkan di T-204 | – | – |
 | T-225 | **Checkpoint/rewind & fork sesi** (`--fork-session`, checkpoint berkas CLI) dipetakan ke aksi pesan upstream — riset dulu apa yang didukung mode `-p` | todo | T-212 | ditetapkan di T-204 | – | – |
+
+## Lain-lain (dicatat setelah selesai)
+
+| ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+| ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
+| T-226 | **Popover "Node baru" di peta**: klik 2× latar peta membuka popover kecil (nama + folder + Buat) di titik klik, bukan dialog `ProjectCreation` penuh; menu Peta di dropdown logo dihapus, akar breadcrumb diganti | done | T-194 | `packages/ui/src/project-sidebar/workspace-map/**`, `packages/ui/src/fungu-shell/FunguTitleBar.tsx`, `packages/ui/src/i18n/locales/*.ts`, `design/acuan/` | sesi lain · 2026-11-16 (di-commit oleh S-2026-11-16-claude-rencanacli) | Mockup `Fungu Popup Node Baru.html` opsi A. `MapNodePopover.tsx` baru; "Perangkat lain" membuka dialog penuh; folder trust upstream tetap muncul; membuat node tidak lagi pindah ke draf chat. Dicatat di FORK.md. Tidak diverifikasi ulang oleh sesi yang meng-commit |
