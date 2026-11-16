@@ -1196,6 +1196,17 @@ modules:
       - packages/ui/src/fungu-shell/contract.ts
     layers:
       ui: .
+  # claude-cli：由 architecture:adopt 登记
+  - id: claude-cli
+    roots:
+      - packages/shared/src/claude-cli
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/shared/src/claude-cli/index.ts
+      - packages/shared/src/claude-cli/contract.ts
+    layers:
+      domain: .
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。
