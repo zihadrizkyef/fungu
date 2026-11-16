@@ -50,6 +50,9 @@ import {
 /** Batas menunggu `result` setelah `interrupt`; lewat batas = pohon proses dibunuh. */
 export const BATAS_HENTIKAN_CHAT_MS = 5_000;
 
+/** Tipe entri generik di session store CLI untuk `session_id` Claude (tanpa ubah skema). */
+export const KUNCI_ENTRY_SESI_CLAUDE = "fungu:claude-session-id";
+
 /** Batas karakter stderr yang disimpan untuk pesan galat. */
 const BATAS_STDERR = 2_000;
 
@@ -136,6 +139,9 @@ export interface OpsiAdmitChatClaude {
   traceContext: TraceContext;
   /** Teks asli sebelum resolusi slash command, untuk riwayat input. */
   displayInput?: string;
+  /** Model/effort terpilih untuk giliran ini; perubahan dikirim lewat `set_model` (T-212). */
+  model?: string;
+  effort?: string;
 }
 
 export interface OpsiClaudeChatSesi {
@@ -210,6 +216,9 @@ export class ClaudeChatSesi {
   >();
   private readonly lepasIzin = new Set<() => void>();
   private pembersih?: PembersihProses;
+  private modelSaatIni: string | null;
+  private effortSaatIni: string | null;
+  private idPermintaan = 0;
   /** Terpenuhi saat proses benar-benar keluar. */
   readonly tamat: Promise<void>;
 
@@ -221,6 +230,8 @@ export class ClaudeChatSesi {
     this.onSesiClaude = opsi.onSesiClaude;
     this.bunuh = opsi.bunuhFn ?? bunuhProsesChatClaude;
     this.batasHentikan = opsi.batasHentikanMs ?? BATAS_HENTIKAN_CHAT_MS;
+    this.modelSaatIni = opsi.model ?? null;
+    this.effortSaatIni = opsi.effort ?? null;
     const spawnFn = opsi.spawnFn ?? spawnAsli;
     const env = bersihkanEnvChat(opsi.env ?? process.env);
     this.proses = spawnFn(
@@ -345,8 +356,39 @@ export class ClaudeChatSesi {
       ),
       traceContext,
     );
+    this.singkronModel(opsi.model, opsi.effort);
     this.proses.stdin.write(barisPesanUserChat(input));
     return { kind: "started", completion, turnId };
+  }
+
+  /**
+   * T-212: ganti model/effort di tengah sesi tanpa memulai ulang proses. `set_model` hanya
+   * menerima `model`; effort memakai `apply_flag_settings.effortLevel` (acuan SDK 0.3.220,
+   * perlu diverifikasi terhadap CLI 2.1.325).
+   */
+  private singkronModel(model?: string, effort?: string): void {
+    const modelBaru = model || null;
+    const effortBaru = effort || null;
+    if (modelBaru !== null && modelBaru !== this.modelSaatIni) {
+      this.proses.stdin.write(
+        `${JSON.stringify({
+          type: "control_request",
+          request_id: `fungu-set-model-${++this.idPermintaan}`,
+          request: { subtype: "set_model", model: modelBaru },
+        })}\n`,
+      );
+      this.modelSaatIni = modelBaru;
+    }
+    if (effortBaru !== null && effortBaru !== this.effortSaatIni) {
+      this.proses.stdin.write(
+        `${JSON.stringify({
+          type: "control_request",
+          request_id: `fungu-set-effort-${++this.idPermintaan}`,
+          request: { subtype: "apply_flag_settings", settings: { effortLevel: effortBaru } },
+        })}\n`,
+      );
+      this.effortSaatIni = effortBaru;
+    }
   }
 
   /** Hentikan giliran lewat `interrupt`; proses tetap hidup bila CLI menjawab. */

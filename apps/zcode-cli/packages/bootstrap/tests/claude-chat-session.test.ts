@@ -405,4 +405,28 @@ describe("ClaudeChatSesi (T-209)", () => {
     expect(jawaban).toContain('"subtype":"error"');
     void sesi.tutup();
   });
+
+  it("mengirim set_model dan effort baru di tengah sesi", async () => {
+    const { proses, sesi } = siapkan();
+    const pertama = sesi.admitPrompt("halo", {
+      traceContext: { traceId: "trace-uji" as never },
+      model: "claude-haiku-5-5",
+      effort: "low",
+    });
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await pertama.completion;
+
+    const kedua = sesi.admitPrompt("halo lagi", {
+      traceContext: { traceId: "trace-uji" as never },
+      model: "claude-sonnet-5-5",
+      effort: "medium",
+    });
+    const setModel = proses.stdinTulis.filter((t) => t.includes('"set_model"')).at(-1);
+    const setEffort = proses.stdinTulis.filter((t) => t.includes('"apply_flag_settings"')).at(-1);
+    expect(setModel).toContain('"model":"claude-sonnet-5-5"');
+    expect(setEffort).toContain('"effortLevel":"medium"');
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await kedua.completion;
+    void sesi.tutup();
+  });
 });

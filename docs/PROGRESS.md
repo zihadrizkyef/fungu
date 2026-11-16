@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-mc (resume)
+**Task:** T-212 (done untuk kode dan tes; verifikasi CLI nyata belum)
+**Yang dikerjakan:** `claudeSessionResume.ts` (baru) menyimpan/membaca `session_id` Claude sebagai entri generik `fungu:claude-session-id` di session store CLI — tanpa tabel/kolom upstream baru dan tanpa perubahan Host. `input-facade` membaca id tersimpan sebelum adapter dibuat (dipakai `--resume`) dan menyimpan id dari `system/init`. Adapter mengirim `control_request` `set_model` / `apply_flag_settings.effortLevel` bila model/effort berubah di tengah sesi; model/effort diteruskan per giliran. 4 tes helper baru + 1 tes adapter baru hijau (16 tes di dua berkas). FORK.md: 6 baris patch baru.
+**Keputusan baru:** – (memakai entri generik session store, bukan sidecar berkas maupun `tasks.meta_json` Host; lebih sedikit jalur dan tidak menyentuh skema)
+**Belum selesai / lanjut dari:** verifikasi `--resume` dengan `claude` nyata, termasuk apakah `system/init` mengembalikan id yang sama; effort `apply_flag_settings` belum diuji ke CLI 2.1.325.
+**Catatan untuk sesi berikutnya:** jangan menambah kolom di `tasks`; bila kelak butuh `meta_json` Host, baru tambahkan jalur CLI→Host. `set_model` hanya menerima `model` (tanpa effort) menurut SDK 0.3.220.
+
 ## 2026-11-16 · S-2026-11-16-claude-mc (izin)
 **Task:** T-211 (done untuk kode dan tes; round-trip CLI nyata belum)
 **Yang dikerjakan:** `susunArgumenChatClaude` menambah `--permission-prompt-tool stdio` dan `--permission-mode`; helper murni `barisJawabanIzinClaude`/`barisGalatKontrolClaude` di shared. `claudePermissionBridge.ts` (baru) menyimpan penjawab per `interactionId` berawalan `claude:`. Adapter mengubah `can_use_tool` jadi `PermissionRequested` dan, saat `resolveInteraction` menjawab, menulis `control_response` ke stdin (`allow`/`deny`, `updatedPermissions` destination `session` untuk "izinkan selalu") lalu memancarkan `PermissionResolved`/`PermissionDenied`. Handler `interaction-background.ts` mencoba jembatan ini lebih dulu. 3 tes shared baru (16 total) + 3 tes adapter baru (11 total) hijau. FORK.md: 9 baris patch baru.
