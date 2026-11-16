@@ -20,6 +20,7 @@ export {
   ambilPotonganChatClaude,
   bacaHasilGiliranChat,
   barisGalatKontrolClaude,
+  barisHasilAlatClaude,
   barisInterruptChat,
   barisJawabanIzinClaude,
   barisPesanUserChat,

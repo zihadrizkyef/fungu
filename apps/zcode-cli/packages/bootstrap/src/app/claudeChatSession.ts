@@ -12,6 +12,7 @@ import {
   ambilPotonganChatClaude,
   bacaHasilGiliranChat,
   barisGalatKontrolClaude,
+  barisHasilAlatClaude,
   barisInterruptChat,
   barisJawabanIzinClaude,
   barisPesanUserChat,
@@ -649,6 +650,14 @@ export class ClaudeChatSesi {
       if (tool === "ExitPlanMode") {
         this.mintaPersetujuanRencana(giliran, toolCallId, input);
       }
+      if (tool === "AskUserQuestion") {
+        this.mintaJawabanUser(
+          giliran,
+          toolCallId,
+          typeof blok.id === "string" ? blok.id : String(toolCallId),
+          input,
+        );
+      }
       void this.simpanToolPart(giliran, kunci, "pending").catch((galat) =>
         this.logger?.warn("Claude tool part persistence failed", {
           error: galat instanceof Error ? galat.message : String(galat),
@@ -701,6 +710,56 @@ export class ClaudeChatSesi {
           toolName: "ExitPlanMode",
           riskLevel: "low",
           reason: "Rencana siap dijalankan",
+          input,
+          fullAccessSupported: false,
+        },
+        opsiEvent,
+      ),
+      giliran.traceContext,
+    );
+  }
+
+  /** T-217: AskUserQuestion → `PendingInteraction` userInput; jawaban → blok `tool_result`. */
+  private mintaJawabanUser(
+    giliran: GiliranAktif,
+    toolCallId: ToolCallId,
+    toolUseId: string,
+    input: unknown,
+  ): void {
+    const interactionId = `${CLAUDE_PERMISSION_PREFIX}ask-${toolUseId}`;
+    const opsiEvent = { turnId: giliran.turnId, traceId: giliran.traceContext.traceId };
+    const lepas = daftarkanPenjawabIzinClaude(interactionId, (jawaban: JawabanIzinClaudeUi) => {
+      lepas();
+      this.lepasIzin.delete(lepas);
+      const isi = jawaban.content
+        ? JSON.stringify(jawaban.content)
+        : (jawaban.freeText ?? jawaban.optionId ?? "");
+      this.proses.stdin.write(barisHasilAlatClaude(toolUseId, isi));
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.PermissionResolved,
+          this.opsi.sessionId,
+          { requestId: interactionId, toolCallId, decision: "allow" },
+          opsiEvent,
+        ),
+        giliran.traceContext,
+      );
+    });
+    this.lepasIzin.add(lepas);
+    const pertanyaan = (input as { questions?: Array<{ question?: unknown }> })?.questions?.[0];
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.PermissionRequested,
+        this.opsi.sessionId,
+        {
+          requestId: interactionId,
+          toolCallId,
+          toolName: "AskUserQuestion",
+          riskLevel: "low",
+          reason:
+            typeof pertanyaan?.question === "string"
+              ? pertanyaan.question
+              : "Jawab pertanyaan dari Claude",
           input,
           fullAccessSupported: false,
         },

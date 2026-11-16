@@ -454,6 +454,43 @@ describe("ClaudeChatSesi (T-209)", () => {
     void sesi.tutup();
   });
 
+  it("menampilkan dialog pertanyaan AskUserQuestion dan mengirim jawabannya", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("tanya", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          role: "assistant",
+          content: [
+            {
+              type: "tool_use",
+              id: "toolu_tanya",
+              name: "AskUserQuestion",
+              input: { questions: [{ question: "Pilih warna?" }] },
+            },
+          ],
+        },
+      }),
+    );
+    await new Promise((selesai) => setImmediate(selesai));
+    const diminta = events.find((e) => e.type === SessionEventType.PermissionRequested);
+    expect(diminta?.payload).toMatchObject({
+      toolName: "AskUserQuestion",
+      reason: "Pilih warna?",
+    });
+    const interactionId = (diminta?.payload as { requestId: string }).requestId;
+    expect(jawabIzinClaude(interactionId, { content: { jawaban: "biru" } })).toBe(true);
+    const hasil = proses.stdinTulis.find((t) => t.includes('"tool_result"'));
+    expect(hasil).toContain('"tool_use_id":"toolu_tanya"');
+    expect(hasil).toContain("biru");
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    void sesi.tutup();
+  });
+
   it("meneruskan TodoWrite supaya proyeksi membuat PlanState", async () => {
     const { proses, events, sesi } = siapkan();
     const admission = sesi.admitPrompt("atur rencana", {

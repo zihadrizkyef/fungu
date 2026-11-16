@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (pertanyaan user)
+**Task:** T-217 (done untuk kode dan tes; dialog nyata belum)
+**Yang dikerjakan:** tool `AskUserQuestion` kini memunculkan `PendingInteraction` `userInput` (dialog pilihan + jawaban bebas) lewat `PermissionRequested` dengan `toolName` yang dikenali proyeksi v4. Jawaban dikirim balik ke CLI sebagai blok `tool_result` lewat helper `barisHasilAlatClaude`; field `content` ditambahkan ke jembatan izin untuk jawaban terstruktur. 1 tes shared + 1 tes adapter baru hijau (21 shared, 17 adapter); `turbo typecheck @zcode/bootstrap` lolos. Mockup Kartu Pertanyaan terdaftar. FORK.md: 8 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi format `questions` nyata dari CLI 2.1.325 dan dialog di aplikasi berjalan.
+**Catatan untuk sesi berikutnya:** `resolveInteraction` untuk userInput membawa `answer.content`; jangan dibuang, karena itu sumber jawaban terstruktur AskUserQuestion.
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (todo & rencana)
 **Task:** T-216 (done untuk kode dan tes; alur nyata belum)
 **Yang dikerjakan:** `TodoWrite` sudah otomatis menjadi `PlanState` lewat `ToolCallScheduled` T-210 + `extractPlanStepsFromToolInput` upstream (tool name dan input diteruskan apa adanya). `ExitPlanMode` kini memunculkan dialog persetujuan rencana lewat jembatan izin T-211, dengan jawaban diteruskan ke stdin dan `PermissionResolved`/`PermissionDenied`. 2 tes adapter baru hijau (16 total); `turbo typecheck @zcode/bootstrap` lolos. Mockup Todo Rencana terdaftar. FORK.md: 3 baris patch baru.

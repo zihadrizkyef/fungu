@@ -7,6 +7,7 @@ import {
   ambilPotonganChatClaude,
   bacaHasilGiliranChat,
   barisGalatKontrolClaude,
+  barisHasilAlatClaude,
   barisInterruptChat,
   barisJawabanIzinClaude,
   barisPesanUserChat,
@@ -94,6 +95,19 @@ describe("barisJawabanIzinClaude", () => {
   it("membuat balasan galat untuk permintaan kontrol yang tidak dikenal", () => {
     const obj = JSON.parse(barisGalatKontrolClaude("req-3", "tidak didukung"));
     expect(obj.response).toMatchObject({ subtype: "error", request_id: "req-3" });
+  });
+});
+
+describe("barisHasilAlatClaude", () => {
+  it("mengirim jawaban user sebagai tool_result", () => {
+    const obj = JSON.parse(barisHasilAlatClaude("toolu_1", "jawaban"));
+    expect(obj).toEqual({
+      type: "user",
+      message: {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: "toolu_1", content: "jawaban" }],
+      },
+    });
   });
 });
 

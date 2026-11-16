@@ -39,7 +39,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-217 | **AskUserQuestion** → dialog input user upstream (pilihan + jawaban bebas) | todo | T-211 | ditetapkan di T-204 | – | – |
 | T-218 | **Subagent & tugas latar**: `Task`/`Agent` + `parent_tool_use_id` (`--forward-subagent-text`) → `SubagentRow` + drilldown | todo | T-210 | ditetapkan di T-204 | – | – |
 | T-219 | **Pemakaian**: biaya/token per giliran dari `result`, indikator konteks, kuota dari `rate_limit_event` ke popover kuota peta | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-220 | **Antrean, sisipkan, interrupt**: antrean composer upstream → baris stdin; sisipkan ke giliran berjalan (steer); `interrupt` tanpa membunuh proses | todo | T-209 | ditetapkan di T-204 | – | – |

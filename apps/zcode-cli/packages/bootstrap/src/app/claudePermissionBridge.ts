@@ -9,6 +9,8 @@ export interface JawabanIzinClaudeUi {
   optionId?: string;
   freeText?: string;
   action?: "accept" | "decline" | "cancel";
+  /** Jawaban terstruktur dari AskUserQuestion (T-217). */
+  content?: Record<string, unknown>;
 }
 
 type Penjawab = (jawaban: JawabanIzinClaudeUi) => void;

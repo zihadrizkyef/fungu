@@ -100,6 +100,17 @@ export function ambilPotonganChatClaude(raw: Record<string, unknown>): PotonganC
   return null;
 }
 
+/** Kirim jawaban AskUserQuestion sebagai `tool_result` supaya giliran CLI lanjut (T-217). */
+export function barisHasilAlatClaude(toolUseId: string, isi: string): string {
+  return `${JSON.stringify({
+    type: "user",
+    message: {
+      role: "user",
+      content: [{ type: "tool_result", tool_use_id: toolUseId, content: isi }],
+    },
+  })}\n`;
+}
+
 /** Jawaban untuk `control_request` `can_use_tool` (K-48). `request_id` harus mengulang id permintaan. */
 export interface JawabanIzinClaude {
   behavior: "allow" | "deny";
