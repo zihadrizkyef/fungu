@@ -197,12 +197,11 @@ describe("ClaudeChatSesi (T-209)", () => {
         },
       }),
     );
-    proses.kirimBaris(
-      JSON.stringify({ type: "result", subtype: "success", is_error: false }),
-    );
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
     await admission.completion;
     const reasoning = events.filter(
-      (event) => event.type === SessionEventType.ModelStreaming &&
+      (event) =>
+        event.type === SessionEventType.ModelStreaming &&
         String((event.payload as { kind?: string }).kind ?? "").startsWith("reasoning"),
     );
     expect(reasoning.length).toBeGreaterThanOrEqual(2);
@@ -228,7 +227,9 @@ describe("ClaudeChatSesi (T-209)", () => {
     const hasil = await admission.completion;
     expect(hasil.response).toContain("kode keluar 1");
     const complete = events.find((e) => e.type === SessionEventType.TurnComplete);
-    expect((complete?.payload as { resultType?: string }).resultType).toBe("error_during_execution");
+    expect((complete?.payload as { resultType?: string }).resultType).toBe(
+      "error_during_execution",
+    );
   });
 
   it("merekam session_id Claude untuk resume", () => {
@@ -252,5 +253,81 @@ describe("ClaudeChatSesi (T-209)", () => {
     expect(onSesiClaude).toHaveBeenCalledWith("sesi-claude-123");
     expect(sesi2.sessionIdClaude).toBe("sesi-claude-123");
     void sesi2.tutup();
+  });
+
+  it("mengubah tool_use/tool_result menjadi kartu tool dan tool part", async () => {
+    const { proses, events, bagian, sesi } = siapkan();
+    const admission = sesi.admitPrompt("baca berkas", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          role: "assistant",
+          content: [
+            {
+              type: "tool_use",
+              id: "toolu_baca",
+              name: "Read",
+              input: { file_path: "/tmp/a.txt" },
+            },
+          ],
+        },
+      }),
+    );
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "user",
+        message: {
+          role: "user",
+          content: [{ type: "tool_result", tool_use_id: "toolu_baca", content: "isi berkas" }],
+        },
+      }),
+    );
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+
+    const scheduled = events.find((e) => e.type === SessionEventType.ToolCallScheduled);
+    expect(scheduled?.payload).toMatchObject({ toolName: "Read" });
+    expect(
+      (scheduled?.payload as { schedule?: { executionOrder: string[] } }).schedule?.executionOrder,
+    ).toHaveLength(1);
+    const started = events.find((e) => e.type === SessionEventType.ToolCallStarted);
+    expect(started?.payload).toMatchObject({ readOnly: true });
+    const selesai = events.find((e) => e.type === SessionEventType.ToolCallResult);
+    expect(selesai?.payload).toMatchObject({ result: { success: true, content: "isi berkas" } });
+    expect(bagian.some((b) => b.type === "tool" && String(b.callID).includes("toolu_baca"))).toBe(
+      true,
+    );
+    void sesi.tutup();
+  });
+
+  it("tidak menampilkan isi diff Write sebelum izin diberikan", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("tulis berkas", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          role: "assistant",
+          content: [
+            {
+              type: "tool_use",
+              id: "toolu_tulis",
+              name: "Write",
+              input: { file_path: "/tmp/a.txt", content: "isi rahasia" },
+            },
+          ],
+        },
+      }),
+    );
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    const scheduled = events.find((e) => e.type === SessionEventType.ToolCallScheduled);
+    expect(JSON.stringify(scheduled?.payload)).not.toContain("isi rahasia");
+    void sesi.tutup();
   });
 });

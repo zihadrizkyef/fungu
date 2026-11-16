@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-mc (lanjutan)
+**Task:** T-210 (done untuk kode dan tes; tampilan aplikasi belum)
+**Yang dikerjakan:** `claudeChatSession.ts` menerima blok `tool_use` (`assistant`) dan `tool_result` (`user`), memancarkan `ToolCallScheduled`/`ToolCallStarted`/`ToolCallResult` ke pipeline v4, dan menyimpan tool part dengan `callID` sama agar kartu tetap tampil saat cold resume. Input Write/Edit disaring jadi `file_path` saja di event (isi diff tidak tampil sebelum izin, T-101); isi lengkap tetap di tool part. 2 tes baru (total 8) di `bootstrap/tests/claude-chat-session.test.ts`. `turbo typecheck @zcode/bootstrap` lolos. `design/README.md`: daftar mockup `Fungu Kartu Tool.html`. FORK.md: 3 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi tampilan kartu tool di aplikasi berjalan; izin alat belum ada (`can_use_tool`, T-211), jadi tool belum dijembatani ke `PermissionDialog`.
+**Catatan untuk sesi berikutnya:** `ToolCallResult` tanpa `ToolCallScheduled` tidak merender apa pun — urutan Scheduled → Result wajib. `assistant` final message dipakai, bukan `stream_event content_block_start`, supaya tidak dobel.
+
 ## 2026-11-16 · S-2026-11-16-claude-mc
 **Task:** T-209 (done untuk kode dan tes; verifikasi aplikasi berjalan belum)
 **Yang dikerjakan:** mengambil alih T-209 dari sesi runner dan menyelesaikan integrasi K-83. `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` (baru): adapter satu proses `claude` per sesi, memakai helper murni `@zcode/shared/claude-cli`, memancarkan `TurnStarted`/`ModelStreaming` (text/reasoning)/`TurnComplete` lewat `runtime.appendEvent`, menyimpan transcript lewat `sessionStore.saveMessage`/`savePart`, interrupt + bunuh pohon, menangkap `session_id`. `input-facade.ts`: `sendInput` mencabang sebelum `admitPrompt` bila `intent.modelSelection.providerId = "claude-cli"`; `create-app.ts` meneruskan `workingDirectory` + `sessionStore`. `V4ComposerToolbar.tsx`: kunci model Claude dilepas. `composerSubmissionConfig.ts`: seleksi `claude-cli` dikecualikan dari validasi katalog registry supaya kirim pesan tidak diblokir. Tes baru `bootstrap/tests/claude-chat-session.test.ts` (6 hijau, proses palsu) dan `ui/src/v4/composer/composerSubmissionConfig.test.ts` (3 hijau). FORK.md: 8 baris patch baru.

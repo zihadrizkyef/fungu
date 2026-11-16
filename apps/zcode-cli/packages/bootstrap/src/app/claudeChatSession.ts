@@ -16,6 +16,7 @@ import {
   bersihkanEnvChat,
   parseLine,
   susunArgumenChatClaude,
+  type ClaudeEvent,
   type HasilGiliranChat,
 } from "@zcode/shared/claude-cli";
 import {
@@ -24,6 +25,7 @@ import {
   createPartId,
   createQueryId,
   createSessionEvent,
+  createToolCallId,
   createTurnId,
   type Logger,
   type MessageId,
@@ -32,6 +34,7 @@ import {
   type SessionEvent,
   type SessionId,
   type SessionStorePort,
+  type ToolCallId,
   type TraceContext,
   type TurnId,
 } from "@zcode/contracts";
@@ -42,6 +45,15 @@ export const BATAS_HENTIKAN_CHAT_MS = 5_000;
 
 /** Batas karakter stderr yang disimpan untuk pesan galat. */
 const BATAS_STDERR = 2_000;
+
+/**
+ * Tool yang menulis berkas. Inputnya mengandung isi diff, jangan dimasukkan ke `ToolCallRow`
+ * sebelum izin diberikan (pelajaran T-101). Isi lengkap tetap tersimpan di tool part.
+ */
+const ALAT_MENULIS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
+
+/** Tool baca-saja, dipakai penanda `readOnly` pada `ToolCallStarted`. */
+const ALAT_BACA = new Set(["Read", "Grep", "Glob", "WebFetch", "WebSearch", "TodoRead"]);
 
 /** Bagian proses anak yang dipakai adapter. Test memberi versi palsu. */
 export interface ProsesChatClaude {
@@ -164,6 +176,11 @@ export class ClaudeChatSesi {
   private dibunuh = false;
   private idHentikan = 0;
   private nomorGiliran = 0;
+  /** Tool part per call id, supaya hasil menimpa part yang sama saat cold resume. */
+  private readonly toolPart = new Map<
+    string,
+    { id: PartId; dimulai: number; tool: string; input: unknown }
+  >();
   /** Terpenuhi saat proses benar-benar keluar. */
   readonly tamat: Promise<void>;
 
@@ -358,6 +375,12 @@ export class ClaudeChatSesi {
     if (potongan && this.giliran && !this.giliran.selesai) {
       this.tanganiPotongan(this.giliran, potongan.jenis, potongan.potongan);
     }
+    if (this.giliran && !this.giliran.selesai && event.kind === "tool_use") {
+      this.tanganiToolUse(event, this.giliran);
+    }
+    if (this.giliran && !this.giliran.selesai && event.kind === "tool_result") {
+      this.tanganiToolResult(event, this.giliran);
+    }
 
     const hasilGiliran = bacaHasilGiliranChat(raw);
     if (hasilGiliran && this.giliran && !this.giliran.selesai) {
@@ -365,7 +388,159 @@ export class ClaudeChatSesi {
     }
   }
 
-  private tanganiPotongan(giliran: GiliranAktif, jenis: "teks" | "thinking", potongan: string): void {
+  /** Blok isi pesan `assistant` / `user` dari CLI. */
+  private kontenPesan(raw: Record<string, unknown>): Array<Record<string, unknown>> {
+    const message = raw.message;
+    if (typeof message !== "object" || message === null) return [];
+    const content = (message as { content?: unknown }).content;
+    if (!Array.isArray(content)) return [];
+    return content.filter(
+      (blok): blok is Record<string, unknown> => typeof blok === "object" && blok !== null,
+    );
+  }
+
+  /** `assistant` + blok `tool_use` → ToolCallScheduled/Started + tool part pending. */
+  private tanganiToolUse(event: ClaudeEvent, giliran: GiliranAktif): void {
+    for (const blok of this.kontenPesan(event.raw)) {
+      if (blok.type !== "tool_use") continue;
+      const mentah = typeof blok.id === "string" ? blok.id : undefined;
+      const toolCallId = createToolCallId(mentah);
+      const kunci = String(toolCallId);
+      if (this.toolPart.has(kunci)) continue;
+      const tool = typeof blok.name === "string" ? blok.name : "tool";
+      const input =
+        typeof blok.input === "object" && blok.input !== null ? (blok.input as object) : {};
+      // T-101: jangan tampilkan isi diff/edit sebelum izin. Isi lengkap tetap di tool part.
+      const inputTampil = ALAT_MENULIS.has(tool)
+        ? { file_path: (input as Record<string, unknown>).file_path ?? null }
+        : input;
+      const dimulai = Date.now();
+      this.toolPart.set(kunci, { id: createPartId(), dimulai, tool, input });
+      const opsiEvent = { turnId: giliran.turnId, traceId: giliran.traceContext.traceId };
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.ToolCallScheduled,
+          this.opsi.sessionId,
+          {
+            toolCallId,
+            toolName: tool,
+            assistantMessageId: giliran.assistantMessageId,
+            input: inputTampil,
+            schedule: { parallelGroups: [[toolCallId]], executionOrder: [toolCallId] },
+          },
+          opsiEvent,
+        ),
+        giliran.traceContext,
+      );
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.ToolCallStarted,
+          this.opsi.sessionId,
+          {
+            toolCallId,
+            toolName: tool,
+            startedAt: new Date(dimulai),
+            readOnly: ALAT_BACA.has(tool),
+          },
+          opsiEvent,
+        ),
+        giliran.traceContext,
+      );
+      void this.simpanToolPart(giliran, kunci, "pending").catch((galat) =>
+        this.logger?.warn("Claude tool part persistence failed", {
+          error: galat instanceof Error ? galat.message : String(galat),
+          module: "bootstrap.claude",
+        }),
+      );
+    }
+  }
+
+  /** `user` + blok `tool_result` → ToolCallResult dan penutupan tool part. */
+  private tanganiToolResult(event: ClaudeEvent, giliran: GiliranAktif): void {
+    for (const blok of this.kontenPesan(event.raw)) {
+      if (blok.type !== "tool_result") continue;
+      const id = typeof blok.tool_use_id === "string" ? blok.tool_use_id : "";
+      if (id === "") continue;
+      const toolCallId = createToolCallId(id);
+      const kunci = String(toolCallId);
+      const bagian = this.toolPart.get(kunci);
+      if (!bagian) continue;
+      const sukses = blok.is_error !== true;
+      const isi = blok.content;
+      const teks = typeof isi === "string" ? isi : JSON.stringify(isi ?? "");
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.ToolCallResult,
+          this.opsi.sessionId,
+          {
+            toolCallId,
+            result: {
+              success: sukses,
+              content: teks,
+              ...(sukses ? {} : { error: { type: "tool_error", message: teks.slice(0, 500) } }),
+            },
+            duration: Math.max(0, Date.now() - bagian.dimulai),
+          },
+          { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+        ),
+        giliran.traceContext,
+      );
+      void this.simpanToolPart(giliran, kunci, sukses ? "completed" : "error", teks).catch(
+        (galat) =>
+          this.logger?.warn("Claude tool result persistence failed", {
+            error: galat instanceof Error ? galat.message : String(galat),
+            module: "bootstrap.claude",
+          }),
+      );
+    }
+  }
+
+  private async simpanToolPart(
+    giliran: GiliranAktif,
+    kunci: string,
+    status: "pending" | "completed" | "error",
+    keluaran = "",
+  ): Promise<void> {
+    if (!this.sessionStore) return;
+    const bagian = this.toolPart.get(kunci);
+    if (!bagian) return;
+    const state =
+      status === "pending"
+        ? {
+            status,
+            input: bagian.input,
+            raw: JSON.stringify({ tool: bagian.tool, input: bagian.input }),
+          }
+        : status === "completed"
+          ? {
+              status,
+              input: bagian.input,
+              output: keluaran,
+              title: bagian.tool,
+              time: { start: bagian.dimulai, end: Date.now() },
+            }
+          : {
+              status,
+              input: bagian.input,
+              error: { name: "tool_error", data: { message: keluaran.slice(0, 500) } },
+              time: { start: bagian.dimulai, end: Date.now() },
+            };
+    await this.sessionStore.savePart({
+      id: bagian.id,
+      sessionID: this.opsi.sessionId,
+      messageID: giliran.assistantMessageId,
+      type: "tool",
+      callID: kunci,
+      tool: bagian.tool,
+      state,
+    } as Parameters<SessionStorePort["savePart"]>[0]);
+  }
+
+  private tanganiPotongan(
+    giliran: GiliranAktif,
+    jenis: "teks" | "thinking",
+    potongan: string,
+  ): void {
     if (potongan === "") return;
     const teks = jenis === "teks";
     if (teks) {
@@ -456,7 +631,7 @@ export class ClaudeChatSesi {
       );
     }
 
-    const galat = hasil && !hasil.sukses ? hasil.galat ?? hasil.subtype : null;
+    const galat = hasil && !hasil.sukses ? (hasil.galat ?? hasil.subtype) : null;
     const respons = galat ?? giliran.teks;
     const resultType = dihentikan
       ? "cancelled"
@@ -619,7 +794,7 @@ export class ClaudeChatSesi {
           sukses: false,
           subtype: dihentikan ? "cancelled" : "error_during_execution",
           alasanBerhenti: null,
-          galat: dihentikan ? null : galat ?? sinyal ?? "Proses Claude berhenti",
+          galat: dihentikan ? null : (galat ?? sinyal ?? "Proses Claude berhenti"),
           biayaUsd: null,
         },
         dihentikan,
