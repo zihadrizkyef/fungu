@@ -216,12 +216,15 @@ Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib m
 
 ## Catatan T-209 (runtime chat)
 
-- **Yang sudah ada:** `packages/shared/src/claude-cli/chat.ts` (argumen, baris stdin, env, potongan teks/thinking, penanda `result`) dan `packages/services/src/claude-cli/claudeCliChat.ts` (kelas `ChatClaude`, satu proses per chat). Keduanya belum dipasang ke `zcode-cli`.
+- **Yang sudah ada:** `packages/shared/src/claude-cli/chat.ts` (argumen, baris stdin, env, potongan teks/thinking, penanda `result`), `packages/services/src/claude-cli/claudeCliChat.ts` (runner lama, satu proses per chat), dan **adapter integrasi** `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` (baru, T-209). Runner lama tetap ada untuk acuan; integrasi memakai adapter baru karena `apps/zcode-cli` tidak mendependensi `@zcode/services`.
 - **Argumen:** `-p --output-format stream-json --input-format stream-json --verbose --include-partial-messages`, lalu `--resume`, `--model`, `--effort` bila ada. `--permission-prompt-tool stdio` belum dipasang (T-211).
 - **Giliran:** satu baris `{"type":"user",...}` per pesan. Giliran selesai di `result`, bukan di baris `system` sesudahnya. Teks dan thinking datang dari `stream_event` `content_block_delta` (`text_delta`, `thinking_delta`).
 - **Hentikan:** `control_request` `interrupt` lewat stdin. Bila `result` tidak datang dalam 5 dtk, proses dibunuh (`taskkill /T /F` di Windows). Perilaku interrupt terhadap CLI nyata **belum diuji** (lihat temuan).
 - **Env:** dibersihkan lewat `bersihkanEnvChat` (K-85).
-- **Belum:** integrasi ke `zcode-cli` (K-83, `input-facade.ts`), proyeksi v4, dan uji di aplikasi berjalan.
+- **Penanda runtime (K-83):** `input-facade.ts` `sendInput` mencabang sebelum `admitPrompt` bila `options.intent.modelSelection.providerId === "claude-cli"`. Satu `ClaudeChatSesi` dibuat malas per sesi, memakai `model` dari `modelId` dan `effort` dari `options.reasoningLevel`. Tidak ada field baru di `AgentRuntimeConfig` maupun tabel upstream.
+- **Event ke v4:** `TurnStarted` (inputId sama dengan `sendInput`, `messageId`, `turnNumber`), `ModelStreaming` (`text_start`/`text_delta`/`text_end` dan `reasoning_*`, dengan `assistantMessageId` + `partId`), lalu `TurnComplete` (`resultType` `success`/`error_during_execution`/`cancelled`). Semua lewat `deps.runtime.appendEvent` agar eventStore, proyeksi, dan sink ikut; baris pesan user/assistant ditulis terpisah lewat `sessionStore.saveMessage`/`savePart`.
+- **Resume:** `session_id` dari `system/init` sudah ditangkap adapter (saat ini hanya dicatat di log). Pemasangan ke `tasks.meta_json` Host dan `--resume` menyusul di T-212.
+- **Belum:** uji interrupt/stream ke CLI nyata dan verifikasi tampilan v4 di aplikasi berjalan. `claude auth status` masih `loggedIn: false`, jadi user perlu menjalankan `claude auth login` di terminal sendiri. Kartu tool (`tool_use`/`tool_result`) dan izin (`can_use_tool`) menyusul di T-210/T-211.
 
 ## Acuan port dari legacy
 

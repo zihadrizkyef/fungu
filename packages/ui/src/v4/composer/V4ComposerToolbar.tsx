@@ -99,10 +99,7 @@ import { logger } from "@/logger.js";
 import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
-import {
-  buildRegistryModelSelectGroups,
-  isClaudeCliModelValue,
-} from "@/lib/modelSelectionGroups.js";
+import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import { useClaudeCliModelGroup } from "@/claude-model-group/useClaudeCliModelGroup.js";
 import {
   buildCodingPlanUsageSources,
@@ -1226,8 +1223,8 @@ function V4ComposerModelControlsImpl({
       handleThoughtValueChange,
     ],
   );
-  // Model Claude langganan belum bisa dijalankan sebelum runtime Claude (T-209): dikunci, tidak bisa dipilih.
-  const isModelOptionLocked = useCallback((value: string) => isClaudeCliModelValue(value), []);
+  // T-209/K-83: runtime Claude sudah tersedia di zcode-cli, model langganan bisa dipilih.
+  const isModelOptionLocked = useCallback(() => false, []);
 
   // 键盘热键（旧 useToolbarShortcutBindings）：Ctrl+M 打开模型菜单、Ctrl+T 循环思考深度。
   // 模式循环（Ctrl+Shift+M）由 V4ComposerModeSwitch 单独绑定（modeOption 在彼处）。

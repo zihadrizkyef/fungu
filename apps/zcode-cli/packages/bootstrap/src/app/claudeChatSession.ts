@@ -1,0 +1,630 @@
+/**
+ * Runtime chat Claude di dalam zcode-cli (T-209, K-83): satu proses `claude` per sesi.
+ *
+ * Adapter ini memakai helper murni dari `@zcode/shared/claude-cli` untuk argumen, env, stdin,
+ * dan pembacaan stream-json. Ia tidak membaca token atau berkas login (K-03/K-59), tidak
+ * membuat koneksi API sendiri, dan tidak menyimpan schema baru. Semua peristiwa masuk ke
+ * `appendEvent` milik runtime supaya proyeksi v4, session store, dan broker tetap dipakai ulang.
+ */
+import { spawn } from "node:child_process";
+import {
+  LineSplitter,
+  ambilPotonganChatClaude,
+  bacaHasilGiliranChat,
+  barisInterruptChat,
+  barisPesanUserChat,
+  bersihkanEnvChat,
+  parseLine,
+  susunArgumenChatClaude,
+  type HasilGiliranChat,
+} from "@zcode/shared/claude-cli";
+import {
+  SessionEventType,
+  createMessageId,
+  createPartId,
+  createQueryId,
+  createSessionEvent,
+  createTurnId,
+  type Logger,
+  type MessageId,
+  type PartId,
+  type QueryId,
+  type SessionEvent,
+  type SessionId,
+  type SessionStorePort,
+  type TraceContext,
+  type TurnId,
+} from "@zcode/contracts";
+import type { PromptAdmissionReceipt, TurnResult } from "@zcode/core";
+
+/** Batas menunggu `result` setelah `interrupt`; lewat batas = pohon proses dibunuh. */
+export const BATAS_HENTIKAN_CHAT_MS = 5_000;
+
+/** Batas karakter stderr yang disimpan untuk pesan galat. */
+const BATAS_STDERR = 2_000;
+
+/** Bagian proses anak yang dipakai adapter. Test memberi versi palsu. */
+export interface ProsesChatClaude {
+  pid?: number;
+  kill?(sinyal?: NodeJS.Signals): boolean;
+  on(kejadian: "error", fn: (galat: Error) => void): unknown;
+  on(kejadian: "close", fn: (kode: number | null, sinyal: string | null) => void): unknown;
+  stdin: {
+    write(potongan: string): unknown;
+    end(): unknown;
+    on(kejadian: "error", fn: () => void): unknown;
+  };
+  stdout: {
+    setEncoding(kode: BufferEncoding): unknown;
+    on(kejadian: "data", fn: (potongan: Buffer | string) => void): unknown;
+  };
+  stderr: {
+    setEncoding(kode: BufferEncoding): unknown;
+    on(kejadian: "data", fn: (potongan: Buffer | string) => void): unknown;
+  };
+}
+
+export type FungsiSpawnChatClaude = (
+  perintah: string,
+  args: string[],
+  opsi: { cwd?: string; env?: NodeJS.ProcessEnv },
+) => ProsesChatClaude;
+
+const spawnAsli: FungsiSpawnChatClaude = (perintah, args, opsi) =>
+  spawn(perintah, args, {
+    cwd: opsi.cwd,
+    env: opsi.env,
+    stdio: "pipe",
+    windowsHide: true,
+  }) as unknown as ProsesChatClaude;
+
+/** Matikan pohon proses supaya anak yang.spawn `claude` tidak ditinggalkan. */
+export function bunuhProsesChatClaude(proses: ProsesChatClaude): void {
+  const pid = proses.pid;
+  if (!pid) return;
+  if (process.platform === "win32") {
+    spawn("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, stdio: "ignore" });
+    return;
+  }
+  try {
+    proses.kill?.("SIGTERM");
+  } catch {
+    // Proses sudah mati; tidak ada yang dibunuh.
+  }
+}
+
+export interface OpsiAdmitChatClaude {
+  inputId?: string;
+  queryId?: QueryId;
+  traceContext: TraceContext;
+  /** Teks asli sebelum resolusi slash command, untuk riwayat input. */
+  displayInput?: string;
+}
+
+export interface OpsiClaudeChatSesi {
+  sessionId: SessionId;
+  folderKerja: string;
+  perintah?: string;
+  model?: string | null;
+  effort?: string | null;
+  /** `session_id` Claude dari giliran sebelumnya (`--resume`, T-212). */
+  lanjutDari?: string | null;
+  env?: NodeJS.ProcessEnv;
+  traceContext: TraceContext;
+  appendEvent: (event: SessionEvent, traceContext: TraceContext) => Promise<void>;
+  sessionStore?: SessionStorePort;
+  logger?: Logger;
+  /** Dipanggil saat `session_id` Claude pertama terlihat, untuk disimpan Host (T-212). */
+  onSesiClaude?: (sessionId: string) => void;
+  spawnFn?: FungsiSpawnChatClaude;
+  bunuhFn?: (proses: ProsesChatClaude) => void;
+  batasHentikanMs?: number;
+}
+
+interface GiliranAktif {
+  turnId: TurnId;
+  inputId?: string;
+  queryId: QueryId;
+  messageId: MessageId;
+  assistantMessageId: MessageId;
+  textPartId: PartId;
+  reasoningPartId: PartId;
+  traceContext: TraceContext;
+  teks: string;
+  thinking: string;
+  teksDimulai: boolean;
+  thinkingDimulai: boolean;
+  dimulaiPada: number;
+  selesai: boolean;
+  resolve: (hasil: TurnResult) => void;
+  reject: (galat: unknown) => void;
+}
+
+/**
+ * Satu chat Claude = satu proses `claude` yang tetap hidup antar giliran.
+ * Satu giliran berjalan dalam satu waktu (antrean/steer menyusul di T-220).
+ */
+export class ClaudeChatSesi {
+  private readonly proses: ProsesChatClaude;
+  private readonly pemecah = new LineSplitter();
+  private readonly bunuh: (proses: ProsesChatClaude) => void;
+  private readonly batasHentikan: number;
+  private readonly appendEvent: (event: SessionEvent, traceContext: TraceContext) => Promise<void>;
+  private readonly sessionStore?: SessionStorePort;
+  private readonly logger?: Logger;
+  private readonly traceContext: TraceContext;
+  private readonly onSesiClaude?: (sessionId: string) => void;
+  private antreanEvent: Promise<void> = Promise.resolve();
+  private stderrAkhir = "";
+  private sesiClaude: string | null = null;
+  private giliran: GiliranAktif | null = null;
+  private hentikanDiminta = false;
+  private pewaktuHentikan: ReturnType<typeof setTimeout> | null = null;
+  private selesai = false;
+  private dibunuh = false;
+  private idHentikan = 0;
+  private nomorGiliran = 0;
+  /** Terpenuhi saat proses benar-benar keluar. */
+  readonly tamat: Promise<void>;
+
+  constructor(private readonly opsi: OpsiClaudeChatSesi) {
+    this.appendEvent = opsi.appendEvent;
+    this.sessionStore = opsi.sessionStore;
+    this.logger = opsi.logger;
+    this.traceContext = opsi.traceContext;
+    this.onSesiClaude = opsi.onSesiClaude;
+    this.bunuh = opsi.bunuhFn ?? bunuhProsesChatClaude;
+    this.batasHentikan = opsi.batasHentikanMs ?? BATAS_HENTIKAN_CHAT_MS;
+    const spawnFn = opsi.spawnFn ?? spawnAsli;
+    const env = bersihkanEnvChat(opsi.env ?? process.env);
+    this.proses = spawnFn(
+      opsi.perintah ?? "claude",
+      susunArgumenChatClaude({
+        lanjutDari: opsi.lanjutDari,
+        model: opsi.model,
+        effort: opsi.effort,
+      }),
+      { cwd: opsi.folderKerja, env },
+    );
+
+    this.proses.stdout.setEncoding("utf8");
+    this.proses.stderr.setEncoding("utf8");
+    this.proses.stdout.on("data", (potongan) => {
+      for (const baris of this.pemecah.push(String(potongan))) this.tangani(baris);
+    });
+    this.proses.stderr.on("data", (potongan) => {
+      this.stderrAkhir = (this.stderrAkhir + String(potongan)).slice(-BATAS_STDERR);
+    });
+    this.proses.stdin.on("error", () => undefined);
+
+    this.tamat = new Promise<void>((selesaiTamat) => {
+      this.proses.on("error", (galat) => {
+        this.akhiri(galat.message);
+        selesaiTamat();
+      });
+      this.proses.on("close", (kode, sinyal) => {
+        const sisa = this.pemecah.rest();
+        if (sisa !== null) this.tangani(sisa);
+        const galat =
+          kode !== 0 && !this.dibunuh ? this.stderrAkhir.trim() || `kode keluar ${kode}` : null;
+        this.akhiri(galat, sinyal);
+        selesaiTamat();
+      });
+    });
+    // Host mematikan pohon proses zcode-cli, tapi jangan sampai anak `claude` yatim saat keluar normal.
+    process.once("exit", () => {
+      if (!this.selesai) this.bunuh(this.proses);
+    });
+  }
+
+  get hidup(): boolean {
+    return !this.selesai;
+  }
+
+  get sedangGiliran(): boolean {
+    return this.giliran !== null && !this.giliran.selesai;
+  }
+
+  /** Session id Claude terakhir yang terlihat, untuk `--resume` (T-212). */
+  get sessionIdClaude(): string | null {
+    return this.sesiClaude;
+  }
+
+  /**
+   * Terima satu prompt. Mengembalikan receipt yang sama bentuknya dengan `admitPrompt`,
+   * supaya `sendInput` tidak perlu cabang tambahan soal bentuk hasil.
+   */
+  admitPrompt(input: string, opsi: OpsiAdmitChatClaude): PromptAdmissionReceipt {
+    if (this.selesai || this.dibunuh) throw new Error("Proses Claude sudah berhenti");
+    if (this.sedangGiliran) throw new Error("Giliran Claude masih berjalan");
+
+    const turnId = createTurnId();
+    const queryId = opsi.queryId ?? createQueryId();
+    const messageId = createMessageId();
+    const assistantMessageId = createMessageId();
+    const traceContext: TraceContext = {
+      ...(opsi.traceContext ?? this.traceContext),
+      turnId,
+      queryId,
+    };
+    this.nomorGiliran += 1;
+    this.hentikanDiminta = false;
+
+    const completion = new Promise<TurnResult>((resolve, reject) => {
+      this.giliran = {
+        turnId,
+        inputId: opsi.inputId,
+        queryId,
+        messageId,
+        assistantMessageId,
+        textPartId: createPartId(),
+        reasoningPartId: createPartId(),
+        traceContext,
+        teks: "",
+        thinking: "",
+        teksDimulai: false,
+        thinkingDimulai: false,
+        dimulaiPada: Date.now(),
+        selesai: false,
+        resolve,
+        reject,
+      };
+    });
+
+    // User message dan TurnStarted harus masuk sebelum balasan pertama datang, supaya
+    // proyeksi v4 punya anchor dan cold resume punya transcript.
+    void this.simpanPesanUser(messageId, input, traceContext).catch((galat) =>
+      this.logger?.warn("Claude user message persistence failed", {
+        error: galat instanceof Error ? galat.message : String(galat),
+        module: "bootstrap.claude",
+      }),
+    );
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.TurnStarted,
+        this.opsi.sessionId,
+        {
+          input: opsi.displayInput ?? input,
+          inputId: opsi.inputId,
+          queryId,
+          messageId,
+          turnNumber: this.nomorGiliran,
+          inputOrigin: "desktop",
+          executionStartedAt: Date.now(),
+        },
+        { turnId, traceId: traceContext.traceId },
+      ),
+      traceContext,
+    );
+    this.proses.stdin.write(barisPesanUserChat(input));
+    return { kind: "started", completion, turnId };
+  }
+
+  /** Hentikan giliran lewat `interrupt`; proses tetap hidup bila CLI menjawab. */
+  hentikanGiliran(): void {
+    if (this.selesai || !this.sedangGiliran || this.hentikanDiminta) return;
+    this.hentikanDiminta = true;
+    this.proses.stdin.write(barisInterruptChat(`fungu-hentikan-${++this.idHentikan}`));
+    this.pewaktuHentikan = setTimeout(() => {
+      this.pewaktuHentikan = null;
+      if (this.sedangGiliran) this.matikanProses();
+    }, this.batasHentikan);
+  }
+
+  /** Tutup stdin lalu bunuh pohon proses. Terpenuhi saat proses keluar. */
+  tutup(): Promise<void> {
+    if (this.selesai) return this.tamat;
+    this.proses.stdin.end();
+    this.matikanProses();
+    return this.tamat;
+  }
+
+  /** Antrekan event supaya nomor urut dari eventStore mengikuti urutan stream Claude. */
+  private kirimEvent(event: SessionEvent, traceContext: TraceContext): void {
+    this.antreanEvent = this.antreanEvent
+      .then(() => this.appendEvent(event, traceContext))
+      .catch((galat) => {
+        this.logger?.warn("Claude session event append failed", {
+          error: galat instanceof Error ? galat.message : String(galat),
+          module: "bootstrap.claude",
+          sessionEventType: event.type,
+        });
+      });
+  }
+
+  private tangani(baris: string): void {
+    const hasil = parseLine(baris);
+    if (!hasil.ok) {
+      this.logger?.warn("Baris dari Claude tidak bisa dibaca", { module: "bootstrap.claude" });
+      return;
+    }
+    const { event } = hasil;
+    const raw = event.raw;
+    // Perintah kontrol dipakai task izin/MCP (T-211, T-222), bukan percakapan.
+    if (
+      raw.type === "keep_alive" ||
+      raw.type === "control_request" ||
+      raw.type === "control_response" ||
+      raw.type === "control_cancel_request"
+    ) {
+      return;
+    }
+    if (event.sessionId && event.sessionId !== this.sesiClaude) {
+      this.sesiClaude = event.sessionId;
+      this.onSesiClaude?.(event.sessionId);
+    }
+
+    const potongan = ambilPotonganChatClaude(raw);
+    if (potongan && this.giliran && !this.giliran.selesai) {
+      this.tanganiPotongan(this.giliran, potongan.jenis, potongan.potongan);
+    }
+
+    const hasilGiliran = bacaHasilGiliranChat(raw);
+    if (hasilGiliran && this.giliran && !this.giliran.selesai) {
+      this.akhiriGiliran(hasilGiliran, this.hentikanDiminta);
+    }
+  }
+
+  private tanganiPotongan(giliran: GiliranAktif, jenis: "teks" | "thinking", potongan: string): void {
+    if (potongan === "") return;
+    const teks = jenis === "teks";
+    if (teks) {
+      giliran.teks += potongan;
+    } else {
+      giliran.thinking += potongan;
+    }
+    const dimulai = teks ? giliran.teksDimulai : giliran.thinkingDimulai;
+    const partId = teks ? giliran.textPartId : giliran.reasoningPartId;
+    if (!dimulai) {
+      if (teks) giliran.teksDimulai = true;
+      else giliran.thinkingDimulai = true;
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.ModelStreaming,
+          this.opsi.sessionId,
+          {
+            delta: "",
+            done: false,
+            kind: teks ? "text_start" : "reasoning_start",
+            assistantMessageId: giliran.assistantMessageId,
+            partId,
+          },
+          { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+        ),
+        giliran.traceContext,
+      );
+    }
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.ModelStreaming,
+        this.opsi.sessionId,
+        {
+          delta: potongan,
+          done: false,
+          kind: teks ? "text_delta" : "reasoning_delta",
+          assistantMessageId: giliran.assistantMessageId,
+          partId,
+        },
+        { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+      ),
+      giliran.traceContext,
+    );
+  }
+
+  private akhiriGiliran(hasil: HasilGiliranChat | null, dihentikan: boolean): void {
+    const giliran = this.giliran;
+    if (!giliran || giliran.selesai) return;
+    giliran.selesai = false; // tetap bisa kirim event penutup
+    this.hentikanDiminta = false;
+    if (this.pewaktuHentikan !== null) {
+      clearTimeout(this.pewaktuHentikan);
+      this.pewaktuHentikan = null;
+    }
+
+    if (giliran.teksDimulai) {
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.ModelStreaming,
+          this.opsi.sessionId,
+          {
+            delta: "",
+            done: true,
+            kind: "text_end",
+            assistantMessageId: giliran.assistantMessageId,
+            partId: giliran.textPartId,
+          },
+          { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+        ),
+        giliran.traceContext,
+      );
+    }
+    if (giliran.thinkingDimulai) {
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.ModelStreaming,
+          this.opsi.sessionId,
+          {
+            delta: "",
+            done: true,
+            kind: "reasoning_end",
+            assistantMessageId: giliran.assistantMessageId,
+            partId: giliran.reasoningPartId,
+          },
+          { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+        ),
+        giliran.traceContext,
+      );
+    }
+
+    const galat = hasil && !hasil.sukses ? hasil.galat ?? hasil.subtype : null;
+    const respons = galat ?? giliran.teks;
+    const resultType = dihentikan
+      ? "cancelled"
+      : galat !== null
+        ? "error_during_execution"
+        : "success";
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.TurnComplete,
+        this.opsi.sessionId,
+        {
+          response: respons,
+          tokenCount: 0,
+          usage: undefined,
+          toolCallCount: 0,
+          duration: Date.now() - giliran.dimulaiPada,
+          inputId: giliran.inputId,
+          resultType,
+        },
+        { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+      ),
+      giliran.traceContext,
+    );
+
+    void this.simpanPesanAssistant(giliran, respons, hasil?.biayaUsd ?? null).catch((galatSimpan) =>
+      this.logger?.warn("Claude assistant message persistence failed", {
+        error: galatSimpan instanceof Error ? galatSimpan.message : String(galatSimpan),
+        module: "bootstrap.claude",
+      }),
+    );
+    void this.antreanEvent
+      .then(() => giliran.resolve(this.buatHasilGiliran(giliran, respons)))
+      .catch((galatTulis) => giliran.reject(galatTulis));
+    giliran.selesai = true;
+    this.giliran = null;
+  }
+
+  private buatHasilGiliran(giliran: GiliranAktif, respons: string): TurnResult {
+    const sekarang = new Date();
+    return {
+      response: respons,
+      turnId: giliran.turnId,
+      traceId: giliran.traceContext.traceId,
+      events: [],
+      projection: {
+        id: this.opsi.sessionId,
+        createdAt: sekarang,
+        updatedAt: sekarang,
+        mode: "build",
+        status: "idle",
+        turnCount: this.nomorGiliran,
+        totalTokenCount: 0,
+        contextUsed: 0,
+        contextWindow: 0,
+        pendingPermissions: [],
+        pendingSteerInputs: [],
+        activeToolCalls: [],
+        streamingToolLedger: [],
+        backgroundTasks: [],
+        targetCompletionVerifications: [],
+        targetCompletionVerificationTimeline: [],
+      },
+    };
+  }
+
+  private async simpanPesanUser(
+    messageId: MessageId,
+    teks: string,
+    traceContext: TraceContext,
+  ): Promise<void> {
+    if (!this.sessionStore) return;
+    const created = Date.now();
+    await this.sessionStore.saveMessage({
+      id: messageId,
+      sessionID: this.opsi.sessionId,
+      role: "user",
+      time: { created },
+      agent: "claude-cli",
+      semantics: {
+        origin: "real_user",
+        kind: "user_prompt",
+        uiVisibility: "visible",
+        providerVisibility: "visible",
+        transcriptVisibility: "visible",
+      },
+    });
+    await this.sessionStore.savePart({
+      id: createPartId(),
+      sessionID: this.opsi.sessionId,
+      messageID: messageId,
+      type: "text",
+      text: teks,
+      time: { start: created, end: created },
+    });
+  }
+
+  private async simpanPesanAssistant(
+    giliran: GiliranAktif,
+    respons: string,
+    biayaUsd: number | null,
+  ): Promise<void> {
+    if (!this.sessionStore || respons === "") return;
+    const created = giliran.dimulaiPada;
+    await this.sessionStore.saveMessage({
+      id: giliran.assistantMessageId,
+      sessionID: this.opsi.sessionId,
+      role: "assistant",
+      time: { created, completed: Date.now() },
+      parentID: giliran.messageId,
+      mode: "build",
+      agent: "claude-cli",
+      path: { cwd: this.opsi.folderKerja, root: this.opsi.folderKerja },
+      cost: biayaUsd ?? 0,
+      tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+      semantics: {
+        origin: "agent_runtime",
+        kind: "assistant_response",
+        uiVisibility: "visible",
+        providerVisibility: "visible",
+        transcriptVisibility: "visible",
+      },
+    });
+    await this.sessionStore.savePart({
+      id: giliran.textPartId,
+      sessionID: this.opsi.sessionId,
+      messageID: giliran.assistantMessageId,
+      type: "text",
+      text: respons,
+      time: { start: created, end: Date.now() },
+    });
+    if (giliran.thinking !== "") {
+      await this.sessionStore.savePart({
+        id: giliran.reasoningPartId,
+        sessionID: this.opsi.sessionId,
+        messageID: giliran.assistantMessageId,
+        type: "reasoning",
+        text: giliran.thinking,
+        time: { start: created, end: Date.now() },
+      });
+    }
+  }
+
+  private matikanProses(): void {
+    if (this.dibunuh || this.selesai) return;
+    this.dibunuh = true;
+    if (this.pewaktuHentikan !== null) {
+      clearTimeout(this.pewaktuHentikan);
+      this.pewaktuHentikan = null;
+    }
+    this.bunuh(this.proses);
+  }
+
+  private akhiri(galat: string | null, sinyal: string | null = null): void {
+    if (this.selesai) return;
+    const dihentikan = this.dibunuh;
+    const giliran = this.giliran;
+    if (giliran && !giliran.selesai) {
+      this.akhiriGiliran(
+        {
+          sukses: false,
+          subtype: dihentikan ? "cancelled" : "error_during_execution",
+          alasanBerhenti: null,
+          galat: dihentikan ? null : galat ?? sinyal ?? "Proses Claude berhenti",
+          biayaUsd: null,
+        },
+        dihentikan,
+      );
+    }
+    this.selesai = true;
+  }
+}

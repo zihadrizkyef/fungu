@@ -1,0 +1,256 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  SessionEventType,
+  createSessionId,
+  type MessageInfo,
+  type MessagePart,
+  type SessionEvent,
+  type SessionStorePort,
+  type TraceContext,
+} from "@zcode/contracts";
+import type { FungsiSpawnChatClaude, ProsesChatClaude } from "../src/app/claudeChatSession.js";
+import { ClaudeChatSesi } from "../src/app/claudeChatSession.js";
+
+interface TangkapanSpawn {
+  args: string[];
+  env: Record<string, string | undefined>;
+  cwd?: string;
+}
+
+class ProsesPalsu {
+  pid = 4242;
+  readonly stdinTulis: string[] = [];
+  private readonly penutupStdin: Array<() => void> = [];
+  private readonly padaError: Array<(galat: Error) => void> = [];
+  private readonly padaClose: Array<(kode: number | null, sinyal: string | null) => void> = [];
+  private readonly padaData: Array<(potongan: Buffer | string) => void> = [];
+
+  stdin = {
+    write: (potongan: string) => {
+      this.stdinTulis.push(potongan);
+      return true;
+    },
+    end: () => {
+      for (const fn of this.padaError.length ? [] : this.penutupStdin) fn();
+    },
+    on: (_: string, fn: () => void) => {
+      this.penutupStdin.push(fn);
+    },
+  };
+  stdout = {
+    setEncoding: () => undefined,
+    on: (_: string, fn: (potongan: Buffer | string) => void) => {
+      this.padaData.push(fn);
+    },
+  };
+  stderr = {
+    setEncoding: () => undefined,
+    on: () => undefined,
+  };
+
+  on(kejadian: string, fn: (...args: never[]) => void): void {
+    if (kejadian === "error") this.padaError.push(fn as (galat: Error) => void);
+    if (kejadian === "close")
+      this.padaClose.push(fn as (kode: number | null, sinyal: string | null) => void);
+  }
+
+  kirimBaris(baris: string): void {
+    for (const fn of this.padaData) fn(`${baris}\n`);
+  }
+
+  keluar(kode: number | null = 0, sinyal: string | null = null): void {
+    for (const fn of this.padaClose) fn(kode, sinyal);
+  }
+
+  sebagaiProses(): ProsesChatClaude {
+    return this as unknown as ProsesChatClaude;
+  }
+}
+
+function siapkan(opsi: { env?: Record<string, string | undefined> } = {}) {
+  const proses = new ProsesPalsu();
+  const tangkapan: TangkapanSpawn = { args: [], env: {} };
+  const spawnFn: FungsiSpawnChatClaude = (perintah, args, opsiSpawn) => {
+    expect(perintah).toBe("claude");
+    tangkapan.args = args;
+    tangkapan.env = (opsiSpawn.env ?? {}) as Record<string, string | undefined>;
+    tangkapan.cwd = opsiSpawn.cwd;
+    return proses.sebagaiProses();
+  };
+  const events: SessionEvent[] = [];
+  const pesan: MessageInfo[] = [];
+  const bagian: MessagePart[] = [];
+  const sessionStore = {
+    saveMessage: async (input: MessageInfo) => {
+      pesan.push(input);
+    },
+    savePart: async (input: MessagePart) => {
+      bagian.push(input);
+    },
+  } as unknown as SessionStorePort;
+  const traceContext: TraceContext = { traceId: "trace-uji" as never };
+  const sessionId = createSessionId("uji");
+  const sesi = new ClaudeChatSesi({
+    sessionId,
+    folderKerja: "/tmp/fungu",
+    model: "claude-haiku-5-5",
+    effort: "medium",
+    env: {
+      CLAUDE_CODE_SOME_VAR: "hapus",
+      CLAUDECODE: "1",
+      ANTHROPIC_API_KEY: "sk-jangan-dipakai",
+      PATH: "/usr/bin",
+      ...(opsi.env ?? {}),
+    },
+    traceContext,
+    appendEvent: async (event) => {
+      events.push(event);
+    },
+    sessionStore,
+    spawnFn,
+  });
+  return { proses, tangkapan, events, pesan, bagian, sesi, sessionId };
+}
+
+describe("ClaudeChatSesi (T-209)", () => {
+  it("menjalankan claude dengan stream-json dan env yang dibersihkan", () => {
+    const { tangkapan, sesi } = siapkan();
+    expect(tangkapan.args).toContain("-p");
+    expect(tangkapan.args).toContain("stream-json");
+    expect(tangkapan.args).toContain("--include-partial-messages");
+    expect(tangkapan.args).not.toContain("--bare");
+    expect(tangkapan.args).toContain("--model");
+    expect(tangkapan.args).toContain("claude-haiku-5-5");
+    expect(tangkapan.env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(tangkapan.env.CLAUDE_CODE_SOME_VAR).toBeUndefined();
+    expect(tangkapan.env.CLAUDECODE).toBeUndefined();
+    expect(tangkapan.env.PATH).toBe("/usr/bin");
+    void sesi.tutup();
+  });
+
+  it("mengubah giliran menjadi TurnStarted, teks bertahap, dan TurnComplete", async () => {
+    const { proses, events, pesan, bagian, sesi, sessionId } = siapkan();
+    const admission = sesi.admitPrompt("halo", {
+      inputId: "input-1",
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    expect(admission.kind).toBe("started");
+    expect(proses.stdinTulis[0]).toBe(
+      `${JSON.stringify({ type: "user", message: { role: "user", content: "halo" } })}\n`,
+    );
+
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "stream_event",
+        event: { type: "content_block_delta", delta: { type: "text_delta", text: "Hai " } },
+      }),
+    );
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "stream_event",
+        event: { type: "content_block_delta", delta: { type: "text_delta", text: "dunia" } },
+      }),
+    );
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        stop_reason: "end_turn",
+        total_cost_usd: 0.002,
+      }),
+    );
+
+    const hasil = await admission.completion;
+    expect(hasil.response).toBe("Hai dunia");
+    expect(hasil.turnId).toBe(admission.turnId);
+
+    const jenis = events.map((event) => event.type);
+    expect(jenis[0]).toBe(SessionEventType.TurnStarted);
+    expect(jenis).toContain(SessionEventType.ModelStreaming);
+    expect(jenis.at(-1)).toBe(SessionEventType.TurnComplete);
+    const started = events.find((event) => event.type === SessionEventType.TurnStarted);
+    expect((started?.payload as { inputId?: string }).inputId).toBe("input-1");
+    expect((started?.payload as { messageId?: string }).messageId).toBeTruthy();
+    const streaming = events.filter((event) => event.type === SessionEventType.ModelStreaming);
+    expect(streaming[0]?.payload).toMatchObject({ kind: "text_start" });
+    expect(streaming.some((e) => (e.payload as { delta?: string }).delta === "Hai ")).toBe(true);
+    expect(streaming.at(-1)?.payload).toMatchObject({ kind: "text_end", done: true });
+
+    expect(pesan.map((p) => p.role)).toEqual(["user", "assistant"]);
+    expect(pesan[1]?.sessionID).toBe(sessionId);
+    expect(bagian.some((b) => b.type === "text" && b.text === "Hai dunia")).toBe(true);
+    void sesi.tutup();
+  });
+
+  it("menampilkan thinking sebagai reasoning stream", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("pikir", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "stream_event",
+        event: {
+          type: "content_block_delta",
+          delta: { type: "thinking_delta", thinking: "sedang berpikir" },
+        },
+      }),
+    );
+    proses.kirimBaris(
+      JSON.stringify({ type: "result", subtype: "success", is_error: false }),
+    );
+    await admission.completion;
+    const reasoning = events.filter(
+      (event) => event.type === SessionEventType.ModelStreaming &&
+        String((event.payload as { kind?: string }).kind ?? "").startsWith("reasoning"),
+    );
+    expect(reasoning.length).toBeGreaterThanOrEqual(2);
+    void sesi.tutup();
+  });
+
+  it("mengirim interrupt tanpa mematikan proses", () => {
+    const { proses, sesi } = siapkan();
+    void sesi.admitPrompt("jalan", { traceContext: { traceId: "trace-uji" as never } });
+    sesi.hentikanGiliran();
+    const interrupt = proses.stdinTulis.find((t) => t.includes('"interrupt"'));
+    expect(interrupt).toContain("control_request");
+    expect(sesi.hidup).toBe(true);
+    void sesi.tutup();
+  });
+
+  it("menutup giliran saat proses mati di tengah jalan", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("halo", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.keluar(1, null);
+    const hasil = await admission.completion;
+    expect(hasil.response).toContain("kode keluar 1");
+    const complete = events.find((e) => e.type === SessionEventType.TurnComplete);
+    expect((complete?.payload as { resultType?: string }).resultType).toBe("error_during_execution");
+  });
+
+  it("merekam session_id Claude untuk resume", () => {
+    const { proses, sesi } = siapkan();
+    const onSesiClaude = vi.fn();
+    void sesi.tutup();
+    expect(onSesiClaude).not.toHaveBeenCalled();
+    // Sesi baru supaya callback bisa dipasang sejak konstruksi.
+    const proses2 = new ProsesPalsu();
+    const sesi2 = new ClaudeChatSesi({
+      sessionId: createSessionId("uji2"),
+      folderKerja: "/tmp/fungu",
+      traceContext: { traceId: "trace-uji" as never },
+      appendEvent: async () => undefined,
+      spawnFn: () => proses2.sebagaiProses(),
+      onSesiClaude,
+    });
+    proses2.kirimBaris(
+      JSON.stringify({ type: "system", subtype: "init", session_id: "sesi-claude-123" }),
+    );
+    expect(onSesiClaude).toHaveBeenCalledWith("sesi-claude-123");
+    expect(sesi2.sessionIdClaude).toBe("sesi-claude-123");
+    void sesi2.tutup();
+  });
+});
