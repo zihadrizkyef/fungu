@@ -11,6 +11,7 @@ import {
   barisInterruptChat,
   barisJawabanIzinClaude,
   barisPesanUserChat,
+  barisPesanUserDenganLampiran,
   bersihkanEnvChat,
   klasifikasiGalatChatClaude,
   parseLine,
@@ -96,6 +97,28 @@ describe("barisJawabanIzinClaude", () => {
   it("membuat balasan galat untuk permintaan kontrol yang tidak dikenal", () => {
     const obj = JSON.parse(barisGalatKontrolClaude("req-3", "tidak didukung"));
     expect(obj.response).toMatchObject({ subtype: "error", request_id: "req-3" });
+  });
+});
+
+describe("barisPesanUserDenganLampiran", () => {
+  it("mengirim gambar base64 sebagai blok image", () => {
+    const obj = JSON.parse(
+      barisPesanUserDenganLampiran("lihat ini", [
+        { type: "image", mimeType: "image/png", content: "data:image/png;base64,QUJD" },
+      ]),
+    );
+    expect(obj.message.content[0]).toEqual({ type: "text", text: "lihat ini" });
+    expect(obj.message.content[1]).toEqual({
+      type: "image",
+      source: { type: "base64", media_type: "image/png", data: "QUJD" },
+    });
+  });
+
+  it("menjadi rujukan teks untuk berkas bukan gambar", () => {
+    const obj = JSON.parse(
+      barisPesanUserDenganLampiran("baca", [{ type: "file", filename: "catatan.txt" }]),
+    );
+    expect(obj.message.content[1]).toEqual({ type: "text", text: "[Lampiran: catatan.txt]" });
   });
 });
 

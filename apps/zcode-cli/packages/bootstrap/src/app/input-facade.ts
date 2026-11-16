@@ -286,6 +286,7 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
             ...(prepared.input !== promptInput.text ? { displayInput: promptInput.text } : {}),
             model: pemilihanClaude.modelId,
             effort: pemilihanClaude.options?.reasoningLevel,
+            lampiran: prepared.storedAttachments,
           });
           if (admissionClaude.kind !== "started") {
             throw new Error("Runtime Claude tidak bisa mengantre giliran");

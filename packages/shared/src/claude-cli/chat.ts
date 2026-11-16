@@ -51,6 +51,41 @@ export function barisPesanUserChat(isi: string): string {
   return `${JSON.stringify({ type: "user", message: { role: "user", content: isi } })}\n`;
 }
 
+/** Lampiran yang dikirim sebagai blok konten pesan stream-json (T-221). */
+export interface LampiranPesanClaude {
+  type?: string;
+  path?: string;
+  content?: string;
+  filename?: string;
+  mimeType?: string;
+}
+
+/** Pesan user dengan lampiran: teks + blok gambar (base64) atau rujukan berkas. */
+export function barisPesanUserDenganLampiran(
+  isi: string,
+  lampiran: readonly LampiranPesanClaude[] = [],
+): string {
+  const blok: Array<Record<string, unknown>> = [{ type: "text", text: isi }];
+  for (const item of lampiran) {
+    const media = item.mimeType ?? "";
+    if (item.type === "image" && typeof item.content === "string" && item.content !== "") {
+      const dataURL = /^data:([^;,]+);base64,(.*)$/s.exec(item.content);
+      blok.push({
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: dataURL?.[1] ?? (media.startsWith("image/") ? media : "image/png"),
+          data: dataURL?.[2] ?? item.content,
+        },
+      });
+      continue;
+    }
+    const nama = item.filename ?? item.path ?? "lampiran";
+    blok.push({ type: "text", text: `[Lampiran: ${nama}]` });
+  }
+  return `${JSON.stringify({ type: "user", message: { role: "user", content: blok } })}\n`;
+}
+
 /** Permintaan `interrupt` lewat stdin: menghentikan giliran, proses tetap hidup. */
 export function barisInterruptChat(requestId: string): string {
   return `${JSON.stringify({

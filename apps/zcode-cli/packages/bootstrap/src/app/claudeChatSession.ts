@@ -16,6 +16,7 @@ import {
   barisInterruptChat,
   barisJawabanIzinClaude,
   barisPesanUserChat,
+  barisPesanUserDenganLampiran,
   bersihkanEnvChat,
   klasifikasiGalatChatClaude,
   parseLine,
@@ -154,6 +155,8 @@ export interface OpsiAdmitChatClaude {
   /** Model/effort terpilih untuk giliran ini; perubahan dikirim lewat `set_model` (T-212). */
   model?: string;
   effort?: string;
+  /** Lampiran dari composer (T-221). */
+  lampiran?: readonly import("@zcode/core").TurnAttachment[];
 }
 
 export interface OpsiClaudeChatSesi {
@@ -381,7 +384,11 @@ export class ClaudeChatSesi {
       () => undefined,
     );
     this.singkronModel(opsi.model, opsi.effort);
-    this.proses.stdin.write(barisPesanUserChat(input));
+    this.proses.stdin.write(
+      opsi.lampiran && opsi.lampiran.length > 0
+        ? barisPesanUserDenganLampiran(input, opsi.lampiran)
+        : barisPesanUserChat(input),
+    );
     return { kind: "started", completion, turnId };
   }
 

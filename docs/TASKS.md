@@ -39,7 +39,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-221 | **Lampiran gambar/berkas** dari composer upstream → blok konten pesan stream-json | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-222 | **MCP**: server MCP user tetap dibaca CLI; tampilkan status server dari `init`; elicitation MCP → dialog upstream; putuskan apakah server MCP ZCode disuntik via `--mcp-config` | todo | T-211 | ditetapkan di T-204 | – | – |
 | T-223 | **Hook, compact, retry**: `hook_started/response` → `HookInvocationRow`; `compact_boundary`/`api_retry` → penanda timeline | todo | T-209 | ditetapkan di T-204 | – | – |
 | T-224 | **Judul chat otomatis** untuk chat Claude (port `judul.ts`, Haiku via binary `claude`) | todo | T-212 | ditetapkan di T-204 | – | – |

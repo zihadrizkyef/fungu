@@ -430,6 +430,24 @@ describe("ClaudeChatSesi (T-209)", () => {
     void sesi.tutup();
   });
 
+  it("mengirim lampiran sebagai blok konten stream-json", async () => {
+    const { proses, sesi } = siapkan();
+    void sesi.admitPrompt("lihat", {
+      traceContext: { traceId: "trace-uji" as never },
+      lampiran: [
+        {
+          type: "image",
+          mimeType: "image/png",
+          content: "data:image/png;base64,QUJD",
+        },
+      ],
+    });
+    const baris = proses.stdinTulis[0];
+    expect(baris).toContain('"type":"image"');
+    expect(baris).toContain('"data":"QUJD"');
+    void sesi.tutup();
+  });
+
   it("memancarkan usage ke ModelComplete", async () => {
     const { proses, events, sesi } = siapkan();
     const admission = sesi.admitPrompt("halo", {

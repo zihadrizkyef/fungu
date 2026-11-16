@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (lampiran)
+**Task:** T-221 (done untuk kode dan tes; lampiran nyata belum)
+**Yang dikerjakan:** helper `barisPesanUserDenganLampiran` membangun blok konten stream-json: gambar base64 sebagai blok `image` dengan `source.media_type`, berkas lain sebagai rujukan teks. `input-facade` meneruskan `storedAttachments`; adapter memilih helper bila ada lampiran. 2 tes shared + 1 tes adapter baru hijau (24 shared, 20 adapter); `turbo typecheck @zcode/bootstrap` lolos. Mockup Lampiran Terkirim terdaftar. FORK.md: 8 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi penerimaan blok image oleh CLI 2.1.325 dan lampiran nyata dari composer.
+**Catatan untuk sesi berikutnya:** berkas bukan gambar sengaja jadi rujukan teks dulu, bukan diunggah sebagai blok `document` — belum ada dukungan yang diverifikasi di mode `-p`.
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (antrean & stop)
 **Task:** T-220 (done sebagian: antrean + interrupt jalan; steer belum)
 **Yang dikerjakan:** `claudeChatBridge` mendaftarkan handler stop per sesi; perintah `stop` v4 mengirim `control_request interrupt` lewat stdin tanpa mematikan proses. `sendInput` menunggu `giliranSelesai` bila adapter sibuk (antrean sederhana). 2 tes bridge baru hijau; `turbo typecheck @zcode/bootstrap` lolos. Mockup antrean terdaftar. FORK.md: 7 baris patch baru.
