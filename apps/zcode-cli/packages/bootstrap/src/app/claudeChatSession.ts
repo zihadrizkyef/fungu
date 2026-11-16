@@ -460,6 +460,9 @@ export class ClaudeChatSesi {
       this.onSesiClaude?.(event.sessionId);
     }
 
+    if (event.parentToolId && this.giliran && !this.giliran.selesai) {
+      this.tanganiTeksSubagent(event);
+    }
     const potongan = ambilPotonganChatClaude(raw);
     if (potongan && this.giliran && !this.giliran.selesai) {
       this.tanganiPotongan(this.giliran, potongan.jenis, potongan.potongan);
@@ -618,6 +621,27 @@ export class ClaudeChatSesi {
       const dimulai = Date.now();
       this.toolPart.set(kunci, { id: createPartId(), dimulai, tool, input });
       const opsiEvent = { turnId: giliran.turnId, traceId: giliran.traceContext.traceId };
+      if (tool === "Task" || tool === "Agent") {
+        const deskripsi =
+          typeof (input as { description?: unknown }).description === "string"
+            ? (input as { description: string }).description
+            : tool;
+        this.kirimEvent(
+          createSessionEvent(
+            SessionEventType.SubagentSpawned,
+            this.opsi.sessionId,
+            {
+              agentId: kunci,
+              parentToolCallId: event.parentToolId
+                ? String(createToolCallId(event.parentToolId))
+                : kunci,
+              description: deskripsi,
+            },
+            opsiEvent,
+          ),
+          giliran.traceContext,
+        );
+      }
       this.kirimEvent(
         createSessionEvent(
           SessionEventType.ToolCallScheduled,
@@ -799,6 +823,23 @@ export class ClaudeChatSesi {
         ),
         giliran.traceContext,
       );
+      if (bagian.tool === "Task" || bagian.tool === "Agent") {
+        this.kirimEvent(
+          createSessionEvent(
+            SessionEventType.SubagentStopped,
+            this.opsi.sessionId,
+            {
+              agentId: kunci,
+              parentToolCallId: kunci,
+              status: sukses ? "success" : "failed",
+              summaryText: teks.slice(0, 300),
+              result: teks,
+            },
+            { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+          ),
+          giliran.traceContext,
+        );
+      }
       void this.simpanToolPart(giliran, kunci, sukses ? "completed" : "error", teks).catch(
         (galat) =>
           this.logger?.warn("Claude tool result persistence failed", {
@@ -848,6 +889,32 @@ export class ClaudeChatSesi {
       tool: bagian.tool,
       state,
     } as Parameters<SessionStorePort["savePart"]>[0]);
+  }
+
+  /** T-218: baris dari subagent (`parent_tool_use_id`) → ringkasan di `SubagentRow`. */
+  private tanganiTeksSubagent(event: ClaudeEvent): void {
+    const giliran = this.giliran;
+    if (!giliran || !event.parentToolId) return;
+    const message = event.raw.message;
+    const isi =
+      typeof message === "object" && message !== null
+        ? (message as { content?: unknown }).content
+        : undefined;
+    const teks = typeof isi === "string" ? isi : JSON.stringify(isi ?? event.raw).slice(0, 300);
+    if (!teks) return;
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.SubagentMessage,
+        this.opsi.sessionId,
+        {
+          agentId: String(createToolCallId(event.parentToolId)),
+          parentToolCallId: String(createToolCallId(event.parentToolId)),
+          text: teks,
+        },
+        { turnId: giliran.turnId, traceId: giliran.traceContext.traceId },
+      ),
+      giliran.traceContext,
+    );
   }
 
   /** T-213: pesan CLI yang belum dikenal tetap tampil sebagai kartu cadangan ringkas. */

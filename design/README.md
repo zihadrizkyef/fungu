@@ -48,6 +48,7 @@ design/
 | `acuan/Fungu Model Claude Langganan.html` | ✅ Acuan (T-208/T-214, K-38) | Daftar model Claude dari `initialize` di pemilih model, termasuk level effort per model. Dipakai T-208 untuk grup model dan T-214 untuk pilihan effort di `ThoughtLevelCycleControl` |
 | `acuan/Fungu Todo Rencana.html` | ✅ Acuan (T-216, K-81) | Daftar todo/rencana di panel status chat dengan tiga keadaan (belum, berjalan, selesai) dan dialog persetujuan rencana. Dipakai untuk pemetaan `TodoWrite` → `PlanState` dan `ExitPlanMode` → dialog persetujuan |
 | `acuan/Fungu Kartu Pertanyaan.html` | ✅ Acuan (T-217, K-81) | Kartu pertanyaan AskUserQuestion dengan pilihan ganda/pilihan tunggal dan jawaban bebas. Dipakai sebagai acuan `PendingInteraction` `kind: "userInput"` hasil pemetaan tool `AskUserQuestion` |
+| `acuan/Fungu Subagent.html` | ✅ Acuan (T-218, K-81) | Baris subagent di transcript dengan status berjalan/selesai/gagal dan drilldown ke sesi anak. Dipakai untuk `SubagentRow` hasil pemetaan `Task`/`Agent` dan `parent_tool_use_id` |
 | `arsip/Fungu Peta Proyek (eksperimen 1).html` | 🗄️ Arsip | Percobaan pertama Peta: kanvas di sidebar, satu panel tengah. Ditulis ulang jadi v2 |
 | `arsip/Fungu Peta Proyek - 5 Opsi.html` | 🗄️ Arsip | Papan 6 opsi alur; terlalu padat dan tidak jelas, diganti v2 |
 | `arsip/Fungu Peta Proyek - 3 Opsi.html` | 🗄️ Arsip | Papan 3 opsi pertama (peta vs panel kanan) |

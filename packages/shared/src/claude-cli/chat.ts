@@ -33,6 +33,8 @@ export function susunArgumenChatClaude(opsi: OpsiArgumenChatClaude = {}): string
     "stream-json",
     "--verbose",
     "--include-partial-messages",
+    // K-81/T-218: teks subagent ikut stream supaya bisa dipetakan ke SubagentRow.
+    "--forward-subagent-text",
     // K-48/K-81: izin lewat stdio supaya bisa dijembatani ke PermissionDialog Fungu.
     "--permission-prompt-tool",
     "stdio",

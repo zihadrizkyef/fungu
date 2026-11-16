@@ -454,6 +454,58 @@ describe("ClaudeChatSesi (T-209)", () => {
     void sesi.tutup();
   });
 
+  it("memetakan Task/Agent menjadi siklus hidup subagent", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("jalankan agen", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          role: "assistant",
+          content: [
+            {
+              type: "tool_use",
+              id: "toolu_agent",
+              name: "Task",
+              input: { description: "Cari data" },
+            },
+          ],
+        },
+      }),
+    );
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "assistant",
+        message: { role: "user", content: "sedang bekerja" },
+        parent_tool_use_id: "toolu_agent",
+      }),
+    );
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "user",
+        message: {
+          role: "user",
+          content: [{ type: "tool_result", tool_use_id: "toolu_agent", content: "selesai" }],
+        },
+      }),
+    );
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    expect(events.some((e) => e.type === SessionEventType.SubagentSpawned)).toBe(true);
+    expect(
+      events.some(
+        (e) =>
+          e.type === SessionEventType.SubagentMessage &&
+          (e.payload as { text?: string }).text === "sedang bekerja",
+      ),
+    ).toBe(true);
+    const dihentikan = events.find((e) => e.type === SessionEventType.SubagentStopped);
+    expect(dihentikan?.payload).toMatchObject({ status: "success" });
+    void sesi.tutup();
+  });
+
   it("menampilkan dialog pertanyaan AskUserQuestion dan mengirim jawabannya", async () => {
     const { proses, events, sesi } = siapkan();
     const admission = sesi.admitPrompt("tanya", {

@@ -40,6 +40,7 @@ describe("susunArgumenChatClaude", () => {
       "stream-json",
       "--verbose",
       "--include-partial-messages",
+      "--forward-subagent-text",
       "--permission-prompt-tool",
       "stdio",
     ]);

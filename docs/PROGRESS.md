@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (subagent)
+**Task:** T-218 (done untuk kode dan tes; CLI nyata belum)
+**Yang dikerjakan:** argumen `claude` menyertakan `--forward-subagent-text`. Adapter memetakan `Task`/`Agent` → `SubagentSpawned`, baris ber-`parent_tool_use_id` → `SubagentMessage`, dan `tool_result` → `SubagentStopped`; `SubagentRow` + drilldown sudah ada di proyeksi v4. 1 tes adapter baru hijau (18 total); argumen shared diuji (21 total); `turbo typecheck @zcode/bootstrap` lolos. Mockup Subagent terdaftar. FORK.md: 6 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi bentuk `parent_tool_use_id` dari CLI 2.1.325 dan drilldown di aplikasi berjalan.
+**Catatan untuk sesi berikutnya:** `agentId` memakai tool call id, sama dengan `parentToolCallId`, supaya baris subagent dan kartu tool `Task` saling terhubung.
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (pertanyaan user)
 **Task:** T-217 (done untuk kode dan tes; dialog nyata belum)
 **Yang dikerjakan:** tool `AskUserQuestion` kini memunculkan `PendingInteraction` `userInput` (dialog pilihan + jawaban bebas) lewat `PermissionRequested` dengan `toolName` yang dikenali proyeksi v4. Jawaban dikirim balik ke CLI sebagai blok `tool_result` lewat helper `barisHasilAlatClaude`; field `content` ditambahkan ke jembatan izin untuk jawaban terstruktur. 1 tes shared + 1 tes adapter baru hijau (21 shared, 17 adapter); `turbo typecheck @zcode/bootstrap` lolos. Mockup Kartu Pertanyaan terdaftar. FORK.md: 8 baris patch baru.
