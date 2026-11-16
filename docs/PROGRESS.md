@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (todo & rencana)
+**Task:** T-216 (done untuk kode dan tes; alur nyata belum)
+**Yang dikerjakan:** `TodoWrite` sudah otomatis menjadi `PlanState` lewat `ToolCallScheduled` T-210 + `extractPlanStepsFromToolInput` upstream (tool name dan input diteruskan apa adanya). `ExitPlanMode` kini memunculkan dialog persetujuan rencana lewat jembatan izin T-211, dengan jawaban diteruskan ke stdin dan `PermissionResolved`/`PermissionDenied`. 2 tes adapter baru hijau (16 total); `turbo typecheck @zcode/bootstrap` lolos. Mockup Todo Rencana terdaftar. FORK.md: 3 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi format `todos` nyata dari CLI 2.1.325 dan dialog rencana di aplikasi berjalan.
+**Catatan untuk sesi berikutnya:** jangan membuat row plan baru — proyeksi v4 sudah punya `PlanState` dan `ConversationStatusPanel`. Ini berlaku juga untuk AskUserQuestion (T-217) yang memakai `PendingInteraction` `userInput`.
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (menu /)
 **Task:** T-215 (done untuk kode dan tes; menu di aplikasi belum)
 **Yang dikerjakan:** parser `uraiBarisPerintahClaude` (shared) membatasi perintah bawaan ke daftar aman K-57 dan mengelompokkan plugin/skill. Layanan `getDaftarPerintah(folder)` menjalankan `initialize` di folder kerja chat dengan cache per folder. UI menggabungkan hasilnya ke `useSlashCommands` lewat registry kecil; hanya aktif untuk provider `claude-cli`, tidak menimpa daftar ZCode. 3 tes shared + 2 tes UI baru hijau; `tsc -b shared/services/ui` lolos. FORK.md: 11 baris patch baru.

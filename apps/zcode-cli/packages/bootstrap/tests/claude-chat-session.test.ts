@@ -454,6 +454,66 @@ describe("ClaudeChatSesi (T-209)", () => {
     void sesi.tutup();
   });
 
+  it("meneruskan TodoWrite supaya proyeksi membuat PlanState", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("atur rencana", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          role: "assistant",
+          content: [
+            {
+              type: "tool_use",
+              id: "toolu_todo",
+              name: "TodoWrite",
+              input: {
+                todos: [
+                  { content: "Kerjakan A", status: "in_progress" },
+                  { content: "Kerjakan B", status: "pending" },
+                ],
+              },
+            },
+          ],
+        },
+      }),
+    );
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    const scheduled = events.find((e) => e.type === SessionEventType.ToolCallScheduled);
+    expect(scheduled?.payload).toMatchObject({ toolName: "TodoWrite" });
+    expect((scheduled?.payload as { input: { todos: unknown[] } }).input.todos).toHaveLength(2);
+    void sesi.tutup();
+  });
+
+  it("menampilkan dialog persetujuan untuk ExitPlanMode", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("jalankan rencana", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "assistant",
+        message: {
+          role: "assistant",
+          content: [{ type: "tool_use", id: "toolu_plan", name: "ExitPlanMode", input: {} }],
+        },
+      }),
+    );
+    await new Promise((selesai) => setImmediate(selesai));
+    const diminta = events.find((e) => e.type === SessionEventType.PermissionRequested);
+    expect(diminta?.payload).toMatchObject({ toolName: "ExitPlanMode" });
+    const interactionId = (diminta?.payload as { requestId: string }).requestId;
+    expect(jawabIzinClaude(interactionId, { action: "accept" })).toBe(true);
+    await new Promise((selesai) => setImmediate(selesai));
+    expect(events.some((e) => e.type === SessionEventType.PermissionResolved)).toBe(true);
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
+    void sesi.tutup();
+  });
+
   it("menampilkan pesan CLI yang belum dikenal sebagai kartu cadangan", async () => {
     const { proses, events, sesi } = siapkan();
     const admission = sesi.admitPrompt("halo", {

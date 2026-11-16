@@ -646,6 +646,9 @@ export class ClaudeChatSesi {
         ),
         giliran.traceContext,
       );
+      if (tool === "ExitPlanMode") {
+        this.mintaPersetujuanRencana(giliran, toolCallId, input);
+      }
       void this.simpanToolPart(giliran, kunci, "pending").catch((galat) =>
         this.logger?.warn("Claude tool part persistence failed", {
           error: galat instanceof Error ? galat.message : String(galat),
@@ -653,6 +656,58 @@ export class ClaudeChatSesi {
         }),
       );
     }
+  }
+
+  /** T-216: `ExitPlanMode` memunculkan dialog persetujuan rencana yang sama dengan izin alat. */
+  private mintaPersetujuanRencana(
+    giliran: GiliranAktif,
+    toolCallId: ToolCallId,
+    input: unknown,
+  ): void {
+    const requestId = `exit-plan-${toolCallId}`;
+    const interactionId = `${CLAUDE_PERMISSION_PREFIX}${requestId}`;
+    const opsiEvent = { turnId: giliran.turnId, traceId: giliran.traceContext.traceId };
+    const lepas = daftarkanPenjawabIzinClaude(interactionId, (jawaban: JawabanIzinClaudeUi) => {
+      lepas();
+      this.lepasIzin.delete(lepas);
+      const setuju =
+        jawaban.action === "accept" ||
+        jawaban.optionId === "allowOnce" ||
+        jawaban.optionId === "allow" ||
+        jawaban.optionId === "allowAlways";
+      this.proses.stdin.write(
+        barisJawabanIzinClaude(requestId, { behavior: setuju ? "allow" : "deny" }),
+      );
+      this.kirimEvent(
+        createSessionEvent(
+          setuju ? SessionEventType.PermissionResolved : SessionEventType.PermissionDenied,
+          this.opsi.sessionId,
+          setuju
+            ? { requestId: interactionId, toolCallId, decision: "allow" }
+            : { toolCallId, toolName: "ExitPlanMode", reason: "Rencana ditolak user" },
+          opsiEvent,
+        ),
+        giliran.traceContext,
+      );
+    });
+    this.lepasIzin.add(lepas);
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.PermissionRequested,
+        this.opsi.sessionId,
+        {
+          requestId: interactionId,
+          toolCallId,
+          toolName: "ExitPlanMode",
+          riskLevel: "low",
+          reason: "Rencana siap dijalankan",
+          input,
+          fullAccessSupported: false,
+        },
+        opsiEvent,
+      ),
+      giliran.traceContext,
+    );
   }
 
   /** `user` + blok `tool_result` → ToolCallResult dan penutupan tool part. */
