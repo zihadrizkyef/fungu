@@ -1207,6 +1207,21 @@ modules:
       - packages/shared/src/claude-cli/contract.ts
     layers:
       domain: .
+  # claude-cli-service：由 architecture:adopt 登记
+  - id: claude-cli-service
+    roots:
+      - packages/services/src/claude-cli
+    managed: true
+    requires:
+      - claude-cli
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/claude-cli/index.ts
+      - packages/services/src/claude-cli/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。

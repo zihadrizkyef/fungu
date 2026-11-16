@@ -15,6 +15,20 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-deteksi
+**Task:** T-206 (done; tombol Login di UI pindah ke T-207)
+**Yang dikerjakan:**
+- Modul managed `claude-cli-service` (`packages/services/src/claude-cli/`, lewat `architecture:adopt`): `deteksiClaudeCli` (binary via `where`/`which`, `claude --version`, `claude auth status`) dan `PengelolaLoginClaude` (`claude auth login`, tautan dari keluaran, batal, batas 5 menit, satu proses).
+- Pembacaan murni di `packages/shared/src/claude-cli/auth.ts`; ekspor `./claude-cli` ditambah di `packages/shared/package.json`.
+- Tes: 27 baru (`claude-cli-auth`, `claudeCliDeteksi`, `claudeCliLogin`) + 17 parser = **44 hijau**. Terdaftar di `scripts/engineering-test-files.json`. `tsc -b` untuk shared dan services lolos. `architecture:check --changed` 0 pelanggaran. oxlint dan oxfmt bersih untuk berkas baru.
+- Tes menemukan bug: tautan yang terpotong antar potongan stdout ikut terpotong. Sudah diperbaiki.
+- Dokumen: FORK.md, CLAUDE-CLI.md (catatan temuan), KEPUTUSAN K-84.
+**Keputusan baru:** K-84
+**Belum selesai / lanjut dari:** tombol Login (UI) dan pendaftaran RPC `claude-cli-service` → T-207. `claude` berupa `.cmd` (npm global) belum tertangani di Windows.
+**Catatan untuk sesi berikutnya:** untuk status di Pengaturan pakai `deteksiClaudeCli()`. `PengelolaLoginClaude` dibuat sekali per proses (pemanggilan kedua memakai proses yang sama). Tautan hanya untuk tombol salin, jangan ke log. T-209: bersihkan env `CLAUDE_CODE_*` saat spawn (lihat CLAUDE-CLI.md).
+
+---
+
 ## 2026-11-16 · S-2026-11-16-claude-parser
 **Task:** T-205 (done)
 **Yang dikerjakan:**
@@ -109,28 +123,5 @@ Format tiap entri:
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:** instance Fungu dev di terminal user saat ini sudah memakai profil
 terpisah ini. Profil itu belum login (Welcome → "Use API key" → "Skip for now" untuk ke peta).
-
----
-
-## 2026-11-16 · S-2026-11-15-claude-titlebar (lanjutan)
-**Task:** T-200 (done)
-**Yang dikerjakan:**
-- `desktopWindowChrome.ts`: jendela Windows kembali **solid** (tanpa `transparent`, tanpa acrylic),
-  `backgroundColor` ikut tema sistem (`#161616`/`#f8f8f8`, sinkron `nativeTheme` `updated`). Penghapus
-  border DWM T-198 tetap.
-- Uji mouse OS di profil terisolasi. Transparan: klik 2× strip atas tidak maximize, tepi kanan tidak bisa
-  di-resize (hanya sudut). Solid: klik 2× maximize/restore, tepi kanan & bawah, seret, Win+← snap, dan
-  menu logo (Pengaturan/Peta/Automations/Plugin) semua lolos.
-**Keputusan baru:** tambahan di K-80 ("tetap jendela biasa").
-**Belum selesai / lanjut dari:** instance dev user perlu dijalankan ulang supaya proses utama memakai
-setelan baru. Tepi jendela solid tampil sebagai garis abu tipis 1px (`#3A3A3A`) — **diterima user**
-(umum di aplikasi Windows lain).
-**Catatan untuk sesi berikutnya:**
-- **Jangan pernah** menjalankan Fungu uji dengan profil ZCode user (user memakainya untuk ngoding; akun
-  bisa hilang). Isolasi yang terbukti: `ZCODE_DATA_BASE_DIR` + `ZCODE_DESKTOP_HOME_DIR` +
-  `ZCODE_DESKTOP_USER_DATA_DIR` ke folder sementara, cek peta kosong ("Peta masih kosong") sebelum
-  berinteraksi. **Jangan** mengganti `HOME`/`USERPROFILE`: ARMS gagal init dan startup berhenti sebelum
-  jendela dibuat (`await armsInitPromise` di `main/index.ts`). Mengganti `ZCODE_DESKTOP_APPLICATION_NAME`
-  juga membuat startup macet.
 
 ---

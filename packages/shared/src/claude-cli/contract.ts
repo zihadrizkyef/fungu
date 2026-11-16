@@ -34,3 +34,20 @@ export interface ClaudeEvent {
 }
 
 export type ParseResult = { ok: true; event: ClaudeEvent } | { ok: false; line: string };
+
+/** Status login langganan dari `claude auth status`. Hanya dua field yang dibaca (lihat `parseStatusLoginClaude`). */
+export type StatusLoginClaude =
+  | { status: "sudah-login"; kedaluwarsaPada: string | null }
+  /** Masih tercatat login, tapi `loginExpiresAt` sudah lewat. */
+  | { status: "kedaluwarsa"; kedaluwarsaPada: string }
+  | { status: "belum-login" }
+  /** `claude auth status` gagal dijalankan atau keluarannya tidak terbaca. */
+  | { status: "tidak-diketahui" };
+
+/** Kondisi binary `claude` di mesin user. Tidak memuat token atau data akun. */
+export type KondisiClaudeCli =
+  | { ada: false; alasan: "tidak-ditemukan" | "gagal-jalan" }
+  | { ada: true; lokasi: string | null; versi: string | null; login: StatusLoginClaude };
+
+/** Hasil satu kali jalan `claude auth login` (K-03: Fungu tidak menyentuh token). */
+export type HasilLoginClaude = "berhasil" | "gagal" | "batal";

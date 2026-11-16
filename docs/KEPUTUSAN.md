@@ -829,3 +829,11 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Ditolak:** opsi A (runtime di Host). Dengan A, proyeksi, penyimpanan pesan, antrean, dan broker izin harus ditulis ulang.
 - **Terbukti di level CLI (2026-11-16):** `claude` 2.1.322 membalas "halo" lewat stream-json tanpa error (`is_error: false`). Tampilan di UI v4 belum diuji, karena itu butuh runner dari T-209. Bila runner tidak memenuhi kontrak ini, keputusan ditinjau ulang.
 **Alasan:** cabang per sesi memakai jalur yang sudah ada, sehingga penulisan ulang ditekan seminimal mungkin (K-81).
+
+## K-84 · Cek dan login Claude CLI di modul `claude-cli-service`; tautan login tidak dicatat (T-206)
+
+**Berlaku** · 2026-11-16
+- **Cara:** deteksi binary (`where`/`which`, `claude --version`), status login (`claude auth status`), dan login (`claude auth login`) ada di `packages/services/src/claude-cli/` (managed `claude-cli-service`). Pembacaan keluaran yang murni ada di `packages/shared/src/claude-cli/auth.ts`. Dari `auth status` hanya `loggedIn` dan `loginExpiresAt` yang dibaca.
+- **Tautan login:** diambil dari keluaran `claude auth login` untuk tombol "Salin tautan" (T-207). Layanan tidak mencatat tautan ke log.
+- **Alasan:** status dan login dipisah dari UI supaya bisa dites tanpa binary. Modul shared tetap tanpa proses, sesuai aturan parser (T-205).
+- **Ditolak:** membaca berkas kredensial `~/.claude` untuk menentukan status login (melanggar K-03).
