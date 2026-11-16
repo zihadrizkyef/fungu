@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (menu /)
+**Task:** T-215 (done untuk kode dan tes; menu di aplikasi belum)
+**Yang dikerjakan:** parser `uraiBarisPerintahClaude` (shared) membatasi perintah bawaan ke daftar aman K-57 dan mengelompokkan plugin/skill. Layanan `getDaftarPerintah(folder)` menjalankan `initialize` di folder kerja chat dengan cache per folder. UI menggabungkan hasilnya ke `useSlashCommands` lewat registry kecil; hanya aktif untuk provider `claude-cli`, tidak menimpa daftar ZCode. 3 tes shared + 2 tes UI baru hijau; `tsc -b shared/services/ui` lolos. FORK.md: 11 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi menu `/` di aplikasi berjalan, termasuk skill proyek per folder.
+**Catatan untuk sesi berikutnya:** satu balasan `initialize` dipakai model (T-208) dan perintah (T-215); bila kelak butuh subagent (`agents`), parsers bisa ditambahkan di berkas yang sama. Jangan menaruh perintah Claude langsung di store workspace—satu workspace bisa punya chat dengan provider berbeda.
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (effort)
 **Task:** T-214 (done untuk kode dan tes; tampilan aplikasi belum)
 **Yang dikerjakan:** `bangunOpsiEffortClaude` (pure) membentuk `ZCodeConfigOption` dari `ModelClaudeCli.effort`, hook `useClaudeCliThoughtOption` mengambil daftar model dari `claudeCliService.getDaftarModel()`, dan `V4ComposerToolbar` memakainya bila provider = `claude-cli`. 4 tes baru hijau; `tsc -b packages/ui --force` lolos. Mockup model Claude terdaftar. FORK.md: 5 baris patch baru.

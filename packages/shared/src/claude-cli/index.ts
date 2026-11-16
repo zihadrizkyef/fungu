@@ -12,7 +12,9 @@ export type {
   TampilanBinaryClaude,
   TampilanClaudeCli,
   TampilanLoginClaude,
+  PerintahClaudeCli,
 } from "./contract.js";
+export { PERINTAH_BAWAAN_BOLEH, uraiBarisPerintahClaude } from "./daftarPerintah.js";
 export { LineSplitter, parseLine } from "./parser.js";
 export {
   ambilPotonganChatClaude,

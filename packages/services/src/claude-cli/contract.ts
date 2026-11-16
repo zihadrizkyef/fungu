@@ -4,7 +4,11 @@
  */
 import type { Event } from "@zcode/rpc";
 import { ServiceChannels } from "@zcode/shared";
-import type { ClaudeCliView, DaftarModelClaudeView } from "@zcode/shared/claude-cli";
+import type {
+  ClaudeCliView,
+  DaftarModelClaudeView,
+  PerintahClaudeCli,
+} from "@zcode/shared/claude-cli";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export type { FungsiJalan, HasilJalan, OpsiDeteksi } from "./claudeCliDeteksi.js";
@@ -31,6 +35,11 @@ export interface IClaudeCliService {
    * sama; kalau CLI tidak menjawab, `sumber` = `cadangan` (alias). `segarkan` = abaikan cache.
    */
   getDaftarModel(segarkan?: boolean): Promise<DaftarModelClaudeView>;
+  /**
+   * Menu `/` dari `initialize.commands` (T-215), di-cache per folder kerja chat.
+   * `null` bila CLI tidak menjawab atau folder tidak bisa dibaca.
+   */
+  getDaftarPerintah(folder: string): Promise<PerintahClaudeCli[] | null>;
 }
 
 /** Hanya lokal desktop: binary `claude` ada di mesin user, bukan di remote. */

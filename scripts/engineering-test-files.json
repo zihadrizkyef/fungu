@@ -197,5 +197,7 @@
   "packages/services/test/claudeCliChat.test.ts",
   "packages/ui/src/lib/claudeCliModelGroup.test.ts",
   "packages/ui/src/v4/composer/composerSubmissionConfig.test.ts",
-  "packages/ui/src/lib/claudeCliThoughtOption.test.ts"
+  "packages/ui/src/lib/claudeCliThoughtOption.test.ts",
+  "packages/shared/test/claude-cli-daftar-perintah.test.ts",
+  "packages/ui/src/lib/claudeCliSlashCommands.test.ts"
 ]

@@ -299,6 +299,17 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/v4/composer/V4ComposerToolbar.tsx` | **diubah** (2026-11-17, T-214): memakai opsi effort Claude untuk provider `claude-cli` |
 | `packages/ui/src/lib/claudeCliThoughtOption.test.ts` | **baru** (2026-11-17, T-214): 4 tes opsi effort. Didaftarkan di `scripts/engineering-test-files.json` |
 | `design/README.md` | **diubah** (2026-11-17, T-214): daftarkan `acuan/Fungu Model Claude Langganan.html` |
+| `packages/shared/src/claude-cli/contract.ts` | **diubah** (2026-11-17, T-215): tipe `PerintahClaudeCli` |
+| `packages/shared/src/claude-cli/daftarPerintah.ts` | **baru** (2026-11-17, T-215): parser `initialize.commands` dengan allow-list bawaan, grup plugin/skill, dedup |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-17, T-215): ekspor parser dan tipe perintah |
+| `packages/shared/test/claude-cli-daftar-perintah.test.ts` | **baru** (2026-11-17, T-215): 3 tes dengan fixture nyata dan allow-list |
+| `packages/services/src/claude-cli/claudeCliDaftarPerintah.ts` | **baru** (2026-11-17, T-215): `initialize` per folder kerja + cache, tanpa baca token |
+| `packages/services/src/claude-cli/{claudeCliService,contract,index}.ts` | **diubah** (2026-11-17, T-215): metode `getDaftarPerintah(folder)` di layanan RPC |
+| `packages/ui/src/lib/claudeCliSlashCommands.ts` + `.test.ts` | **baru** (2026-11-17, T-215): pemetaan perintah CLI → item menu `/` (2 tes) |
+| `packages/ui/src/claude-model-group/claudeCliSlashRegistry.ts` + `useClaudeCliSlashCommands.ts` | **baru** (2026-11-17, T-215): registry dan hook pengisi perintah Claude |
+| `packages/ui/src/hooks/useSlashCommands.ts` | **diubah** (2026-11-17, T-215): menggabungkan perintah Claude tanpa menimpa store |
+| `packages/ui/src/v4/SessionPane.tsx` | **diubah** (2026-11-17, T-215): aktifkan hook hanya untuk provider `claude-cli` |
+| `scripts/engineering-test-files.json` (T-215) | **diubah** (2026-11-17, T-215): daftarkan 2 berkas tes baru |
 | `packages/shared/src/protocol.ts` + `packages/shared/src/validationAppSettings.ts` | **diubah** (2026-11-16, T-228): field opsional `claudeVisibleModels?: string[]` di `AppSettings` (skema baca dan patch). Tidak ada = semua model tampil; daftar eksplisit dipakai setelah centang diubah |
 | `packages/ui/src/settings/claude-subscription/{useClaudeSubscription.ts,ClaudeProviderDetail.tsx,contract.ts,contract.example.ts,index.ts}` + `ClaudeSubscriptionSetting.tsx` (dihapus) | **baru/diubah/dihapus** (2026-11-16, T-228): "Langganan Claude" jadi entri nav provider, bukan kartu di `topSlot`. Hook memegang sakelar, status aplikasi/login, daftar model, dan pilihan model tersimpan; panel detail merender sakelar di header, tombol Login, dan daftar model bercentang |
 | `packages/ui/src/settings/ModelProviderSection.tsx` + `packages/ui/src/settings/model-provider-section/{Detail,Navigation,SectionLayout,constants,useModelProviderNavigation,utils}.*` | **diubah** (2026-11-16, T-228): tipe nav `claude` dengan kunci `claude:langganan`, ikon oranye + titik status, opsi `claudeItem`; `Detail.tsx` melewati tipe claude; slot `topSlot` dilepas dari `SectionLayout` (kembali ke bentuk upstream) |

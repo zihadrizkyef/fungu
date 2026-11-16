@@ -97,3 +97,12 @@ export interface DaftarModelClaudeView {
   sumber: "cli" | "cadangan";
   models: ModelClaudeCli[];
 }
+
+/** Satu entri menu `/` dari `initialize.commands` (T-215). */
+export interface PerintahClaudeCli {
+  nama: string;
+  deskripsi: string;
+  petunjuk: string;
+  grup: "perintah" | "plugin" | "skill";
+  asal: string;
+}

@@ -6,8 +6,10 @@ import {
   daftarModelClaudeView,
   type DaftarModelClaudeView,
   type KondisiClaudeCli,
+  type PerintahClaudeCli,
 } from "@zcode/shared/claude-cli";
 import { ambilDaftarModelClaude, type OpsiDaftarModel } from "./claudeCliDaftarModel.js";
+import { ambilDaftarPerintahClaude } from "./claudeCliDaftarPerintah.js";
 import { deteksiClaudeCli, type OpsiDeteksi } from "./claudeCliDeteksi.js";
 import { PengelolaLoginClaude, type OpsiLogin } from "./claudeCliLogin.js";
 import type { ClaudeCliView, IClaudeCliService } from "./contract.js";
@@ -75,6 +77,11 @@ export function createClaudeCliService(
     return daftarBerjalan;
   };
 
+  const getDaftarPerintah = (folder: string): Promise<PerintahClaudeCli[] | null> => {
+    if (disposed) return Promise.reject(new Error("ClaudeCliService sudah dibuang"));
+    return ambilDaftarPerintahClaude(folder, opsi);
+  };
+
   const getView = async (): Promise<ClaudeCliView> => {
     if (disposed) throw new Error("ClaudeCliService sudah dibuang");
     await periksaUlang();
@@ -114,6 +121,7 @@ export function createClaudeCliService(
     mulaiLogin,
     batalLogin,
     getDaftarModel,
+    getDaftarPerintah,
     dispose() {
       if (disposed) return;
       disposed = true;

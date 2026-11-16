@@ -39,7 +39,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-215 | **Menu `/`**: perintah bawaan yang aman di mode `-p`, skill, perintah plugin dari `initialize.commands` (port `daftar-perintah.ts`), dibaca di folder kerja chat | todo | T-209 | composer upstream | – | – |
 | T-216 | **Todo & plan mode**: `TodoWrite` → `PlanState`/`TodoPanel`; `ExitPlanMode` → dialog persetujuan rencana | todo | T-211 | ditetapkan di T-204 | – | – |
 | T-217 | **AskUserQuestion** → dialog input user upstream (pilihan + jawaban bebas) | todo | T-211 | ditetapkan di T-204 | – | – |
 | T-218 | **Subagent & tugas latar**: `Task`/`Agent` + `parent_tool_use_id` (`--forward-subagent-text`) → `SubagentRow` + drilldown | todo | T-210 | ditetapkan di T-204 | – | – |
