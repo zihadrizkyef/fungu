@@ -276,6 +276,9 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
         const pemilihanClaude = options?.intent?.modelSelection;
         if (pemilihanClaude?.providerId === CLAUDE_CLI_PROVIDER_ID) {
           const claude = await dapatkanClaudeChat(pemilihanClaude, options?.intent?.mode);
+          // T-220: antrean sederhana — tunggu giliran berjalan usai sebelum mengirim berikutnya.
+          // Steer ke giliran aktif belum didukung CLI mode -p.
+          while (claude.sedangGiliran) await claude.giliranSelesai;
           const admissionClaude = claude.admitPrompt(prepared.input, {
             inputId: options?.inputId,
             queryId: options?.queryId,

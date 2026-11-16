@@ -329,6 +329,12 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-219): 1 tes usage token (22 total) |
 | `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-219): `ModelComplete` berisi token usage; `rate_limit_event` jadi kartu ringkas |
 | `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-219): 1 tes usage (19 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatBridge.ts` | **baru** (2026-11-17, T-220): register per-sesi untuk `hentikanGiliran` |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-220): daftar/lepas handler stop, `giliranSelesai` untuk antrean |
+| `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` | **diubah** (2026-11-17, T-220): tunggu giliran Claude selesai sebelum kirim berikutnya |
+| `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/handlers/session-flow.ts` | **diubah** (2026-11-17, T-220): perintah `stop` memanggil jembatan Claude |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-bridge.test.ts` | **baru** (2026-11-17, T-220): 2 tes register/stop per sesi |
+| `design/README.md` | **diubah** (2026-11-17, T-220): daftarkan `acuan/Fungu Komposer Antrean.html` |
 | `packages/shared/src/protocol.ts` + `packages/shared/src/validationAppSettings.ts` | **diubah** (2026-11-16, T-228): field opsional `claudeVisibleModels?: string[]` di `AppSettings` (skema baca dan patch). Tidak ada = semua model tampil; daftar eksplisit dipakai setelah centang diubah |
 | `packages/ui/src/settings/claude-subscription/{useClaudeSubscription.ts,ClaudeProviderDetail.tsx,contract.ts,contract.example.ts,index.ts}` + `ClaudeSubscriptionSetting.tsx` (dihapus) | **baru/diubah/dihapus** (2026-11-16, T-228): "Langganan Claude" jadi entri nav provider, bukan kartu di `topSlot`. Hook memegang sakelar, status aplikasi/login, daftar model, dan pilihan model tersimpan; panel detail merender sakelar di header, tombol Login, dan daftar model bercentang |
 | `packages/ui/src/settings/ModelProviderSection.tsx` + `packages/ui/src/settings/model-provider-section/{Detail,Navigation,SectionLayout,constants,useModelProviderNavigation,utils}.*` | **diubah** (2026-11-16, T-228): tipe nav `claude` dengan kunci `claude:langganan`, ikon oranye + titik status, opsi `claudeItem`; `Detail.tsx` melewati tipe claude; slot `topSlot` dilepas dari `SectionLayout` (kembali ke bentuk upstream) |

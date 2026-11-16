@@ -48,6 +48,7 @@ import {
   daftarkanPenjawabIzinClaude,
   type JawabanIzinClaudeUi,
 } from "./claudePermissionBridge.js";
+import { daftarkanHentikanClaude } from "./claudeChatBridge.js";
 
 /** Batas menunggu `result` setelah `interrupt`; lewat batas = pohon proses dibunuh. */
 export const BATAS_HENTIKAN_CHAT_MS = 5_000;
@@ -227,6 +228,8 @@ export class ClaudeChatSesi {
   >();
   private readonly lepasIzin = new Set<() => void>();
   private pembersih?: PembersihProses;
+  private lepasHentikan?: () => void;
+  private janjiGiliran: Promise<void> = Promise.resolve();
   private modelSaatIni: string | null;
   private effortSaatIni: string | null;
   private idPermintaan = 0;
@@ -286,6 +289,7 @@ export class ClaudeChatSesi {
       bunuh: () => this.bunuh(this.proses),
     };
     daftarkanPembersih(this.pembersih);
+    this.lepasHentikan = daftarkanHentikanClaude(opsi.sessionId, () => this.hentikanGiliran());
   }
 
   get hidup(): boolean {
@@ -294,6 +298,11 @@ export class ClaudeChatSesi {
 
   get sedangGiliran(): boolean {
     return this.giliran !== null && !this.giliran.selesai;
+  }
+
+  /** T-220: selesai saat giliran berjalan usai, dipakai antrean sederhana di input facade. */
+  get giliranSelesai(): Promise<void> {
+    return this.janjiGiliran;
   }
 
   /** Session id Claude terakhir yang terlihat, untuk `--resume` (T-212). */
@@ -366,6 +375,10 @@ export class ClaudeChatSesi {
         { turnId, traceId: traceContext.traceId },
       ),
       traceContext,
+    );
+    this.janjiGiliran = completion.then(
+      () => undefined,
+      () => undefined,
     );
     this.singkronModel(opsi.model, opsi.effort);
     this.proses.stdin.write(barisPesanUserChat(input));
@@ -1263,6 +1276,7 @@ export class ClaudeChatSesi {
 
   private akhiri(galat: string | null, sinyal: string | null = null): void {
     if (this.selesai) return;
+    this.lepasHentikan?.();
     for (const lepas of this.lepasIzin) lepas();
     this.lepasIzin.clear();
     const dihentikan = this.dibunuh;
