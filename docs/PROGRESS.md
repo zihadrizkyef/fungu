@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-16-claude-mc (MCP)
+**Task:** T-222 (done sebagian: elicitation jalan; status server & --mcp-config belum)
+**Yang dikerjakan:** `control_request` `elicitation` kini memunculkan dialog `McpElicitation` upstream dan jawaban dikirim sebagai `control_response allow` + `content`. 1 tes shared + 1 tes adapter baru hijau (25 shared, 21 adapter); `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 6 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** status server MCP dari `initialize`/`system/init` belum ditampilkan; keputusan menyuntik server MCP ZCode lewat `--mcp-config` belum diambil — keduanya perlu task lanjutan.
+**Catatan untuk sesi berikutnya:** server MCP user tetap dibaca CLI sendiri; jangan memindai `~/.claude.json` dari fork. `toolName: "McpElicitation"` sudah dikenali proyeksi v4.
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (lampiran)
 **Task:** T-221 (done untuk kode dan tes; lampiran nyata belum)
 **Yang dikerjakan:** helper `barisPesanUserDenganLampiran` membangun blok konten stream-json: gambar base64 sebagai blok `image` dengan `source.media_type`, berkas lain sebagai rujukan teks. `input-facade` meneruskan `storedAttachments`; adapter memilih helper bila ada lampiran. 2 tes shared + 1 tes adapter baru hijau (24 shared, 20 adapter); `turbo typecheck @zcode/bootstrap` lolos. Mockup Lampiran Terkirim terdaftar. FORK.md: 8 baris patch baru.

@@ -398,7 +398,7 @@ describe("ClaudeChatSesi (T-209)", () => {
       JSON.stringify({
         type: "control_request",
         request_id: "req-lain",
-        request: { subtype: "elicitation" },
+        request: { subtype: "jenis_tak_dikenal" },
       }),
     );
     const jawaban = proses.stdinTulis.find((t) => t.includes('"control_response"'));
@@ -427,6 +427,31 @@ describe("ClaudeChatSesi (T-209)", () => {
     expect(setEffort).toContain('"effortLevel":"medium"');
     proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
     await kedua.completion;
+    void sesi.tutup();
+  });
+
+  it("menampilkan dialog elicitation MCP dan menjawabnya", async () => {
+    const { proses, events, sesi } = siapkan();
+    const admission = sesi.admitPrompt("halo", {
+      traceContext: { traceId: "trace-uji" as never },
+    });
+    proses.kirimBaris(
+      JSON.stringify({
+        type: "control_request",
+        request_id: "req-elisitasi",
+        request: { subtype: "elicitation", message: "Isi nama Anda" },
+      }),
+    );
+    await new Promise((selesai) => setImmediate(selesai));
+    const diminta = events.find((e) => e.type === SessionEventType.PermissionRequested);
+    expect(diminta?.payload).toMatchObject({ toolName: "McpElicitation", reason: "Isi nama Anda" });
+    const interactionId = (diminta?.payload as { requestId: string }).requestId;
+    expect(jawabIzinClaude(interactionId, { content: { nama: "Fungu" } })).toBe(true);
+    const jawaban = proses.stdinTulis.find((t) => t.includes('"control_response"'));
+    expect(jawaban).toContain('"behavior":"allow"');
+    expect(jawaban).toContain('"nama":"Fungu"');
+    proses.kirimBaris(JSON.stringify({ type: "result", subtype: "success", is_error: false }));
+    await admission.completion;
     void sesi.tutup();
   });
 

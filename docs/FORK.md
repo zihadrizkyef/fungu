@@ -342,6 +342,11 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` | **diubah** (2026-11-17, T-221): teruskan `storedAttachments` |
 | `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-221): 1 tes blok image (20 total) |
 | `design/README.md` | **diubah** (2026-11-17, T-221): daftarkan `acuan/Fungu Lampiran Terkirim.html` |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-17, T-222): `barisJawabanElicitasiClaude` |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-17, T-222): ekspor helper elicitation |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-222): 1 tes jawaban elicitation (25 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-222): `elicitation` → dialog `McpElicitation` + `control_response` allow |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-222): 1 tes elicitation; tes kontrol tak dikenal memakai subtype lain (21 total) |
 | `packages/shared/src/protocol.ts` + `packages/shared/src/validationAppSettings.ts` | **diubah** (2026-11-16, T-228): field opsional `claudeVisibleModels?: string[]` di `AppSettings` (skema baca dan patch). Tidak ada = semua model tampil; daftar eksplisit dipakai setelah centang diubah |
 | `packages/ui/src/settings/claude-subscription/{useClaudeSubscription.ts,ClaudeProviderDetail.tsx,contract.ts,contract.example.ts,index.ts}` + `ClaudeSubscriptionSetting.tsx` (dihapus) | **baru/diubah/dihapus** (2026-11-16, T-228): "Langganan Claude" jadi entri nav provider, bukan kartu di `topSlot`. Hook memegang sakelar, status aplikasi/login, daftar model, dan pilihan model tersimpan; panel detail merender sakelar di header, tombol Login, dan daftar model bercentang |
 | `packages/ui/src/settings/ModelProviderSection.tsx` + `packages/ui/src/settings/model-provider-section/{Detail,Navigation,SectionLayout,constants,useModelProviderNavigation,utils}.*` | **diubah** (2026-11-16, T-228): tipe nav `claude` dengan kunci `claude:langganan`, ikon oranye + titik status, opsi `claudeItem`; `Detail.tsx` melewati tipe claude; slot `topSlot` dilepas dari `SectionLayout` (kembali ke bentuk upstream) |

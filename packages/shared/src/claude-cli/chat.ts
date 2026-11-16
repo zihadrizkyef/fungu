@@ -148,6 +148,18 @@ export function barisHasilAlatClaude(toolUseId: string, isi: string): string {
   })}\n`;
 }
 
+/** Jawaban `control_request` elicitation MCP → dialog upstream (T-222). */
+export function barisJawabanElicitasiClaude(requestId: string, jawaban: unknown): string {
+  return `${JSON.stringify({
+    type: "control_response",
+    response: {
+      subtype: "success",
+      request_id: requestId,
+      response: { behavior: "allow", content: jawaban },
+    },
+  })}\n`;
+}
+
 /** Jawaban untuk `control_request` `can_use_tool` (K-48). `request_id` harus mengulang id permintaan. */
 export interface JawabanIzinClaude {
   behavior: "allow" | "deny";

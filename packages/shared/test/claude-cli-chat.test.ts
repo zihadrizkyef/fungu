@@ -10,6 +10,7 @@ import {
   barisHasilAlatClaude,
   barisInterruptChat,
   barisJawabanIzinClaude,
+  barisJawabanElicitasiClaude,
   barisPesanUserChat,
   barisPesanUserDenganLampiran,
   bersihkanEnvChat,
@@ -131,6 +132,17 @@ describe("barisHasilAlatClaude", () => {
         role: "user",
         content: [{ type: "tool_result", tool_use_id: "toolu_1", content: "jawaban" }],
       },
+    });
+  });
+});
+
+describe("barisJawabanElicitasiClaude", () => {
+  it("mengirim jawaban allow dengan content", () => {
+    const obj = JSON.parse(barisJawabanElicitasiClaude("req-elisitasi", { nama: "Fungu" }));
+    expect(obj.response).toMatchObject({
+      subtype: "success",
+      request_id: "req-elisitasi",
+      response: { behavior: "allow", content: { nama: "Fungu" } },
     });
   });
 });

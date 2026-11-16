@@ -15,6 +15,7 @@ import {
   barisHasilAlatClaude,
   barisInterruptChat,
   barisJawabanIzinClaude,
+  barisJawabanElicitasiClaude,
   barisPesanUserChat,
   barisPesanUserDenganLampiran,
   bersihkanEnvChat,
@@ -519,14 +520,61 @@ export class ClaudeChatSesi {
   }
 
   /** `can_use_tool` → PermissionRequested; jawaban UI → `control_response` (K-48/T-211). */
+  /** T-222: elicitation MCP → dialog upstream; jawaban → `control_response` allow. */
+  private tanganiElicitasi(requestId: string, permintaan: Record<string, unknown>): void {
+    const giliran = this.giliran;
+    if (!giliran || giliran.selesai) {
+      this.proses.stdin.write(barisGalatKontrolClaude(requestId, "Tidak ada giliran aktif"));
+      return;
+    }
+    const interactionId = `${CLAUDE_PERMISSION_PREFIX}elicitation-${requestId}`;
+    const opsiEvent = { turnId: giliran.turnId, traceId: giliran.traceContext.traceId };
+    const lepas = daftarkanPenjawabIzinClaude(interactionId, (jawaban: JawabanIzinClaudeUi) => {
+      lepas();
+      this.lepasIzin.delete(lepas);
+      this.proses.stdin.write(barisJawabanElicitasiClaude(requestId, jawaban.content ?? {}));
+      this.kirimEvent(
+        createSessionEvent(
+          SessionEventType.PermissionResolved,
+          this.opsi.sessionId,
+          { requestId: interactionId, toolCallId: createToolCallId(requestId), decision: "allow" },
+          opsiEvent,
+        ),
+        giliran.traceContext,
+      );
+    });
+    this.lepasIzin.add(lepas);
+    this.kirimEvent(
+      createSessionEvent(
+        SessionEventType.PermissionRequested,
+        this.opsi.sessionId,
+        {
+          requestId: interactionId,
+          toolCallId: createToolCallId(requestId),
+          toolName: "McpElicitation",
+          riskLevel: "low",
+          reason: typeof permintaan.message === "string" ? permintaan.message : "Isi data dari MCP",
+          input: permintaan,
+          fullAccessSupported: false,
+        },
+        opsiEvent,
+      ),
+      giliran.traceContext,
+    );
+  }
+
   private tanganiPermintaanKontrol(raw: Record<string, unknown>): void {
     const requestId = typeof raw.request_id === "string" ? raw.request_id : "";
     const request = raw.request;
     if (typeof request !== "object" || request === null) return;
     const permintaan = request as Record<string, unknown>;
     if (requestId === "") return;
+    if (permintaan.subtype === "elicitation") {
+      this.tanganiElicitasi(requestId, permintaan);
+      return;
+    }
     if (permintaan.subtype !== "can_use_tool") {
-      // Balas supaya CLI tidak menunggu selamanya; elicitation menyusul di T-222.
+      // Balas supaya CLI tidak menunggu selamanya.
       this.proses.stdin.write(
         barisGalatKontrolClaude(
           requestId,
