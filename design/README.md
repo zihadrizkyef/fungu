@@ -12,6 +12,7 @@ design/
 
 | File | Status | Isi |
 |---|---|---|
+| `acuan/Fungu Design System.html` | ✅ Acuan T-231 | Pratinjau tampilan Fungu sesuai `docs/DESIGN-SYSTEM.md`: peta + title bar + toolbar melayang + panel chat + lima status, dengan panel referensi token (primary/secondary, warna, tipografi, radius, bayangan, gerak, keadaan komponen). Terang/gelap ikut `prefers-color-scheme` (tombol di bar atas hanya pratinjau) |
 | `acuan/Fungu Bar Melayang.html` | ✅ Acuan T-198 (opsi A) | Title bar transparan yang melayang di atas peta; navigasi (Peta, Automations, Plugin, Pengaturan) pindah ke dropdown di balik logo Fungu. Dua keadaan: biasa dan menu terbuka |
 | `acuan/Fungu Toolbar Tunggal.html` | Papan opsi T-198 | Tiga opsi memperbaiki "double bar" (title bar + toolbar peta bertumpuk). Yang dipakai: pil toolbar peta satu baris dengan title bar |
 | `acuan/Fungu Toolbar Bernyawa.html` | Papan opsi T-198 | Dua varian polesan pil toolbar peta (hover naik 1px, bayangan tipis, pil "Semua" bergambar jamur) |

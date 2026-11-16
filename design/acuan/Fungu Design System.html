@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Tampilan sesuai design system</title>
+<style>
+/* ==========================================================================
+   Mockup T-231 — "Seperti apa Fungu kalau design system-nya dipakai".
+   Sumber nilai: docs/DESIGN-SYSTEM.md + map-theme.css (T-187/T-189/T-198/T-229).
+   Permukaan utama = Operate + Explore: peta, status, dan aksi. Bukan hero.
+   Tema mengikuti sistem (K-45); pilihan di bar atas hanya pratinjau mockup.
+   ========================================================================== */
+
+/* Token produksi sebenarnya tinggal di .fungu-map / .dark .fungu-map.
+   Di mockup ini diletakkan di :root supaya seluruh halaman ikut satu palet. */
+:root {
+  --fungu-bg: #faf7f2;
+  --fungu-dot: #e3dbcd;
+  --fungu-panel: #ffffff;
+  --fungu-panel2: #fbf8f3;
+  --fungu-line: #ebe4d8;
+  --fungu-ink: #2b2620;
+  --fungu-soft: #7a7064;
+  --fungu-faint: #b3a99b;
+  --fungu-node: #ffffff;
+  --fungu-edge: #b8ad9d;
+  --fungu-hover: #f4efe6;
+  --fungu-sel: #efeafd;
+
+  --fungu-run: #34b27b;
+  --fungu-ask: #e59a2e;
+  --fungu-idle: #9a948b;
+  --fungu-done: #5b9be0;
+  --fungu-err: #e2615a;
+  --fungu-accent: #7c6cf0;
+  --fungu-group: #999999;
+
+  --fungu-dur: .4s;
+  --fungu-ease: cubic-bezier(.65, 0, .35, 1);
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  --fungu-bg: #1e1e1e;
+  --fungu-dot: #303030;
+  --fungu-panel: #262626;
+  --fungu-panel2: #2c2c2c;
+  --fungu-line: #3a3a3a;
+  --fungu-ink: #e2e0dc;
+  --fungu-soft: #a19d96;
+  --fungu-faint: #6d6a65;
+  --fungu-node: #2a2a2d;
+  --fungu-edge: #8a8782;
+  --fungu-hover: #333333;
+  --fungu-sel: #3b3550;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font: 13px/1.5 var(--font);
+  color: var(--fungu-ink);
+  background: var(--fungu-hover);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .3s var(--fungu-ease), color .3s var(--fungu-ease);
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--fungu-ask); outline-offset: 2px; }
+svg { display: block; }
+
+/* ---------- bar mockup (bukan bagian produk) ---------- */
+.mockbar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 16px;
+  min-height: 46px; padding: 8px 20px;
+  border-bottom: 1px solid var(--fungu-line);
+  background: color-mix(in srgb, var(--fungu-panel) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+.mockbar b { font-size: 13px; letter-spacing: -.01em; }
+.mockbar .sub { color: var(--fungu-soft); font-size: 11.5px; }
+.mockbar .spacer { flex: 1; }
+.mockbar a { color: var(--fungu-soft); font-size: 11.5px; text-decoration: none; }
+.mockbar a:hover { color: var(--fungu-ink); text-decoration: underline; }
+.tema-preview { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--fungu-line); border-radius: 99px; background: var(--fungu-panel2); }
+.tema-preview button { padding: 3px 10px; border-radius: 99px; color: var(--fungu-soft); font-size: 11px; font-weight: 600; }
+.tema-preview button[aria-pressed="true"] { background: var(--fungu-sel); color: var(--fungu-ink); }
+
+.wrap { max-width: 1460px; margin: 0 auto; padding: 22px 20px 60px; }
+.keterangan { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; }
+.keterangan h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
+.keterangan p { margin: 0; color: var(--fungu-soft); font-size: 12px; }
+
+/* ---------- jendela aplikasi ---------- */
+.window {
+  position: relative; height: 660px; min-width: 1080px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background: var(--fungu-bg);
+  box-shadow: 0 16px 40px rgb(43 38 32 / 16%);
+}
+html[data-theme="dark"] .window { box-shadow: 0 16px 40px rgb(0 0 0 / 50%); }
+
+/* Kaca strip judul: lapisan visual di atas kanvas, di bawah pil (T-202). */
+.titlebar {
+  position: absolute; inset: 0 0 auto; z-index: 3;
+  height: 44px; padding: 0 14px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--fungu-line) 70%, transparent);
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--fungu-panel) 30%, transparent),
+    color-mix(in srgb, var(--fungu-panel) 8%, transparent));
+  backdrop-filter: blur(9px) saturate(1.15);
+  pointer-events: none;
+}
+.titlebar .brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.titlebar .brand svg { width: 18px; height: 16px; }
+.titlebar .arrows { display: flex; gap: 2px; margin-left: 8px; color: var(--fungu-soft); font-size: 16px; }
+.titlebar .win { margin-left: auto; display: flex; gap: 16px; color: var(--fungu-soft); font-size: 12px; }
+.titlebar .hint { position: absolute; left: 50%; transform: translateX(-50%); color: var(--fungu-faint); font-size: 10px; }
+
+/* Pil toolbar melayang di strip yang sama (T-198). */
+.toolbar {
+  position: absolute; z-index: 6; top: 7px; left: 190px; right: 156px;
+  display: flex; align-items: center; gap: 6px;
+  pointer-events: none;
+}
+.toolbar > * { pointer-events: auto; }
+.pill {
+  display: inline-flex; height: 30px; flex: none; align-items: center; gap: 7px;
+  padding: 0 11px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--fungu-panel) 55%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--fungu-ink) 8%, transparent);
+  color: var(--fungu-soft); font-size: 12px; font-weight: 600; white-space: nowrap;
+  transition: background-color .18s var(--fungu-ease), transform .18s var(--fungu-ease), box-shadow .18s var(--fungu-ease);
+}
+button.pill:hover { background: color-mix(in srgb, var(--fungu-panel) 78%, transparent); color: var(--fungu-ink); box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 10%, transparent); transform: translateY(-1px); }
+button.pill:active { transform: translateY(0) scale(.985); }
+.pill[aria-pressed="true"] { background: var(--fungu-sel); color: var(--fungu-ink); }
+.crumb { padding-left: 9px; gap: 6px; color: var(--fungu-ink); font-weight: 700; }
+.crumb svg { width: 15px; height: 13px; }
+.search { flex: 1; justify-content: flex-start; min-width: 120px; }
+.search kbd { padding: 1px 5px; border: 1px solid var(--fungu-line); border-radius: 5px; background: color-mix(in srgb, var(--fungu-panel) 80%, transparent); color: var(--fungu-faint); font: inherit; font-size: 10px; }
+.dot-ask { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--fungu-ask); }
+
+/* Badan: kanvas + panel daftar chat. */
+.body { display: flex; flex: 1; min-height: 0; padding-top: 44px; }
+.canvas {
+  position: relative; flex: 1; min-width: 0; overflow: hidden;
+  background-color: var(--fungu-bg);
+  background-image: radial-gradient(circle, var(--fungu-dot) 1.1px, transparent 1.1px);
+  background-size: 20px 20px;
+}
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wire { fill: none; stroke: var(--fungu-edge); stroke-width: 1.6; }
+
+/* Kartu: border 2 px warna peran, latar = tint 10% (T-187/T-189). */
+.card {
+  position: absolute; display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 12px; text-align: left; cursor: pointer;
+  border: 2px solid var(--c); border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 10%, var(--fungu-node));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+  transition: box-shadow .25s, transform var(--fungu-dur) var(--fungu-ease);
+  --c: var(--fungu-group);
+}
+.card:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); z-index: 4; }
+.card:active { transform: scale(.985); }
+.card[data-selected="true"] { box-shadow: 0 0 0 4px color-mix(in srgb, var(--fungu-accent) 45%, transparent) !important; }
+.card-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.card-name { flex: 1; min-width: 0; overflow: hidden; color: var(--fungu-ink); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.card-root .card-name { font-size: 14px; }
+.card-sub { overflow: hidden; color: var(--fungu-soft); font-size: 10.5px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.card-root { justify-content: center; padding: 10px 16px; }
+.card-root .card-sub { font-variant-numeric: tabular-nums; }
+.card-info { display: flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 5px; }
+.star { color: var(--fungu-ask); font-size: 11px; }
+.badge { min-width: 17px; padding: 0 5px; border-radius: 99px; background: var(--fungu-accent); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1.5; text-align: center; }
+.chip-ok { padding: 0 7px; border: 1px solid color-mix(in srgb, var(--fungu-done) 45%, transparent); border-radius: 99px; background: color-mix(in srgb, var(--fungu-done) 12%, transparent); color: var(--fungu-done); font-size: 11px; font-weight: 700; }
+.mini { padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--fungu-ink) 7%, transparent); color: var(--fungu-soft); font-size: 10.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.time { margin-left: auto; color: var(--fungu-faint); font-size: 10px; font-variant-numeric: tabular-nums; }
+.pill-status { flex: none; padding: 1px 8px; border-radius: 99px; background: var(--c); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+.draft { color: var(--fungu-faint); font-size: 10.5px; }
+.card[data-status="run"] { --c: var(--fungu-run); }
+.card[data-status="ask"] { --c: var(--fungu-ask); }
+.card[data-status="idle"] { --c: var(--fungu-idle); }
+.card[data-status="done"] { --c: var(--fungu-done); }
+.card[data-status="done"] > * { opacity: .6; }
+.card[data-status="err"] { --c: var(--fungu-err); }
+.card.ask-nadi { animation: nadi 1.6s infinite; }
+@keyframes nadi { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--fungu-ask) 25%, transparent); } }
+.card.dibuka:not([data-selected="true"]) { border-color: var(--fungu-ask); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fungu-ask) 16%, transparent); }
+
+/* Legenda & kontrol kanvas. */
+.legend { position: absolute; bottom: 14px; left: 16px; display: flex; gap: 12px; color: var(--fungu-soft); font-size: 12px; pointer-events: none; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; }
+.controls { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 2px; padding: 4px; border: 1px solid var(--fungu-line); border-radius: 10px; background: var(--fungu-panel); }
+.controls button { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 7px; color: var(--fungu-soft); font-size: 14px; }
+.controls button:hover { background: var(--fungu-hover); color: var(--fungu-ink); }
+
+/* Panel "Semua chat" — kolom 440 px di aplikasi; disesuaikan di mockup. */
+.panel { display: flex; width: 330px; flex: none; flex-direction: column; gap: 7px; padding: 10px 12px; border-left: 1px solid var(--fungu-line); background: var(--fungu-panel); }
+.panel-top { display: flex; align-items: center; gap: 8px; }
+.panel-top b { flex: 1; font-size: 13px; }
+.panel-top button { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 6px; color: var(--fungu-soft); }
+.panel-top button:hover { background: var(--fungu-hover); }
+.panel-path { overflow: hidden; color: var(--fungu-faint); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { flex: 1; padding: 4px 0; border: 1px solid var(--fungu-line); border-radius: 7px; color: var(--fungu-soft); font-size: 11px; }
+.tabs button.on { border-color: var(--fungu-accent); background: color-mix(in srgb, var(--fungu-accent) 14%, transparent); color: var(--fungu-ink); font-weight: 600; }
+.panel-search { min-height: 28px; padding: 4px 8px; border: 1px solid var(--fungu-line); border-radius: 7px; background: var(--fungu-panel2); color: var(--fungu-ink); font: inherit; font-size: 12px; }
+.panel-note { color: var(--fungu-faint); font-size: 10.5px; }
+.rows { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 2px; overflow: auto; }
+.row { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 7px; }
+.row:hover { background: var(--fungu-hover); }
+.row .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--c); }
+.row[data-status="run"] { --c: var(--fungu-run); }
+.row[data-status="ask"] { --c: var(--fungu-ask); }
+.row[data-status="idle"] { --c: var(--fungu-idle); }
+.row[data-status="done"] { --c: var(--fungu-done); opacity: .6; }
+.row[data-status="err"] { --c: var(--fungu-err); }
+.row-main { flex: 1; min-width: 0; }
+.row-main b { display: block; overflow: hidden; color: var(--fungu-ink); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.row-main small { color: var(--fungu-faint); font-size: 10.5px; }
+.restore { padding: 3px 6px; border: 1px solid var(--fungu-line); border-radius: 6px; color: var(--fungu-soft); font-size: 10.5px; }
+.more { padding: 5px; border: 1px dashed var(--fungu-line); border-radius: 7px; color: var(--fungu-soft); font-size: 11px; }
+.more:hover { border-color: var(--fungu-accent); }
+
+/* ---------- referensi token di bawah jendela ---------- */
+.tokens { margin-top: 30px; }
+.tokens h2 { margin: 0 0 4px; font-size: 15px; }
+.tokens > p { margin: 0 0 16px; color: var(--fungu-soft); font-size: 12px; }
+.grid { display: grid; grid-template-columns: 1.15fr .95fr .9fr 1.25fr; gap: 14px; }
+.panel-spec { padding: 14px; border: 1px solid var(--fungu-line); border-radius: 12px; background: var(--fungu-panel); }
+.panel-spec h3 { margin: 0 0 10px; font-size: 12px; font-weight: 700; }
+.panel-spec h3 small { color: var(--fungu-faint); font-size: 10px; font-weight: 400; }
+.swatches { display: grid; gap: 3px; }
+.sw { display: flex; align-items: center; gap: 8px; font-size: 10.5px; }
+.sw i { width: 18px; height: 14px; flex: none; border: 1px solid color-mix(in srgb, var(--fungu-ink) 12%, transparent); border-radius: 4px; }
+.sw code { color: var(--fungu-soft); font: 10px var(--mono); }
+.sw b { font-weight: 600; }
+.type-row { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; border-bottom: 1px solid color-mix(in srgb, var(--fungu-line) 60%, transparent); }
+.type-row em { width: 34px; flex: none; color: var(--fungu-faint); font: 10px var(--mono); font-style: normal; }
+.type-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.radius-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.radius-row div { display: grid; width: 54px; height: 42px; place-items: center; border: 1px solid var(--fungu-line); background: var(--fungu-panel2); font: 10px var(--mono); color: var(--fungu-soft); }
+.shadow-row { display: grid; gap: 8px; }
+.shadow-row div { padding: 7px 9px; border-radius: 8px; background: var(--fungu-panel2); box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent); font-size: 10.5px; }
+.motion-row { display: grid; gap: 6px; margin-bottom: 10px; }
+.motion-row div { display: flex; align-items: center; gap: 8px; font-size: 10.5px; }
+.motion-row i { display: block; height: 7px; border-radius: 99px; background: var(--fungu-accent); opacity: .8; }
+.motion-row em { width: 46px; flex: none; color: var(--fungu-soft); font: 10px var(--mono); font-style: normal; }
+.motion-note { color: var(--fungu-soft); font-size: 10.5px; line-height: 1.45; }
+.states { margin-top: 14px; }
+.state-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.btn { padding: 6px 14px; border: 1px solid var(--fungu-line); border-radius: 8px; background: var(--fungu-panel2); color: var(--fungu-ink); font-size: 12px; font-weight: 600; transition: transform 160ms ease-out, background-color 160ms ease; }
+.btn:hover { background: var(--fungu-hover); }
+.btn:active { transform: scale(.97); }
+.btn.primary { border-color: color-mix(in srgb, var(--fungu-accent) 45%, transparent); background: var(--fungu-accent); color: #fff; }
+.btn:disabled { opacity: .4; cursor: default; }
+.chip { display: inline-flex; height: 27px; align-items: center; gap: 6px; padding: 0 11px; border: 1px solid var(--fungu-line); border-radius: 99px; background: var(--fungu-panel2); color: var(--fungu-soft); font-size: 12px; font-weight: 600; }
+.chip.on { border-color: color-mix(in srgb, var(--fungu-accent) 45%, transparent); background: var(--fungu-sel); color: var(--fungu-ink); }
+.chip:disabled { opacity: .45; }
+.status-sample { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 99px; color: #fff; font-size: 10.5px; font-weight: 700; }
+.empty-mini { max-width: 260px; margin-top: 12px; padding: 12px 16px; border: 1px solid var(--fungu-line); border-radius: 12px; background: var(--fungu-panel); box-shadow: 0 10px 30px rgb(43 38 32 / 7%); text-align: center; }
+html[data-theme="dark"] .empty-mini { box-shadow: 0 10px 30px rgb(0 0 0 / 45%); }
+.empty-mini .ic { font-size: 22px; line-height: 1; }
+.empty-mini b { display: block; margin: 6px 0 2px; color: var(--fungu-ink); font-size: 13px; }
+.empty-mini p { margin: 0; color: var(--fungu-soft); font-size: 11px; line-height: 1.4; }
+.empty-mini button { margin-top: 9px; padding: 5px 12px; border: 1px solid color-mix(in srgb, var(--fungu-accent) 45%, transparent); border-radius: 99px; background: var(--fungu-sel); color: var(--fungu-ink); font-size: 11px; font-weight: 700; }
+.empty-mini button:hover { background: color-mix(in srgb, var(--fungu-accent) 20%, var(--fungu-panel2)); }
+.catatan { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--fungu-line); border-left: 3px solid var(--fungu-accent); border-radius: 10px; background: var(--fungu-panel); color: var(--fungu-soft); font-size: 11.5px; line-height: 1.6; }
+.catatan b { color: var(--fungu-ink); }
+
+html.reduce *, html.reduce *::before, html.reduce *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (max-width: 1200px) {
+  .wrap { overflow-x: auto; }
+  .grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="mockbar">
+  <b>Fungu · Design System</b>
+  <span class="sub">Pratinjau token — peta, status, dan komponen</span>
+  <span class="spacer"></span>
+  <a href="#peta">Peta</a>
+  <a href="#token">Token</a>
+  <div class="tema-preview" role="group" aria-label="Pratinjau tema">
+    <button type="button" data-tema="sistem" aria-pressed="true">Sistem</button>
+    <button type="button" data-tema="light" aria-pressed="false">Terang</button>
+    <button type="button" data-tema="dark" aria-pressed="false">Gelap</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="keterangan">
+    <h1 id="peta">Peta sebagai tampilan utama</h1>
+    <p>Klik kartu untuk memilih · pil di atas untuk menyaring · warna dan jarak memakai token Fungu</p>
+  </div>
+
+  <div class="window" aria-label="Pratinjau jendela Fungu">
+    <div class="titlebar">
+      <div class="brand">
+        <svg viewBox="0 0 24 20" aria-hidden="true">
+          <path d="M2.5 9.5C2.5 4.8 6.8 1.5 12 1.5S21.5 4.8 21.5 9.5c0 1.1-.8 1.9-1.9 1.9H4.4c-1.1 0-1.9-.8-1.9-1.9Z" fill="var(--fungu-ask)"/>
+          <path d="M9.6 11.4h4.8l1 6.1c.1.7-.4 1.3-1.1 1.3H9.7c-.7 0-1.2-.6-1.1-1.3l1-6.1Z" fill="var(--fungu-ink)"/>
+          <circle cx="8.5" cy="6.4" r="1.2" fill="var(--fungu-panel)"/>
+          <circle cx="15.5" cy="6.4" r="1.2" fill="var(--fungu-panel)"/>
+        </svg>
+        Fungu
+      </div>
+      <div class="arrows"><span>‹</span><span>›</span></div>
+      <span class="hint">strip judul — bukan kanvas</span>
+      <div class="win"><span>—</span><span>□</span><span>×</span></div>
+    </div>
+
+    <div class="toolbar" aria-label="Bilah atas">
+      <button class="pill crumb" type="button" title="Semua proyek">
+        <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2.5 9.5C2.5 4.8 6.8 1.5 12 1.5S21.5 4.8 21.5 9.5c0 1.1-.8 1.9-1.9 1.9H4.4c-1.1 0-1.9-.8-1.9-1.9Z" fill="var(--fungu-ask)"/><path d="M9.6 11.4h4.8l1 6.1H8.6l1-6.1Z" fill="var(--fungu-ink)"/></svg>
+        Semua
+      </button>
+      <div class="pill search">Cari grup, chat, isi percakapan… <kbd>Ctrl K</kbd></div>
+      <button class="pill" type="button" aria-pressed="false"><span class="dot-ask"></span> Butuh kamu 2</button>
+      <button class="pill" type="button">Kuota 68%</button>
+      <button class="pill" type="button">Tampilan ▾</button>
+      <button class="pill" type="button">Pengaturan</button>
+    </div>
+
+    <div class="body">
+      <div class="canvas">
+        <svg class="wires" viewBox="0 0 1000 616" preserveAspectRatio="none" aria-hidden="true">
+          <defs><marker id="panah" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="var(--fungu-edge)"/></marker></defs>
+          <path class="wire" marker-end="url(#panah)" d="M226 300 C 280 300, 278 142, 330 142"/>
+          <path class="wire" marker-end="url(#panah)" d="M226 300 C 280 300, 278 394, 330 394"/>
+          <path class="wire" marker-end="url(#panah)" d="M560 142 C 610 142, 610 78, 660 78"/>
+          <path class="wire" marker-end="url(#panah)" d="M560 142 C 610 142, 610 176, 660 176"/>
+          <path class="wire" marker-end="url(#panah)" d="M560 142 C 610 142, 610 274, 660 274"/>
+          <path class="wire" marker-end="url(#panah)" d="M560 394 C 610 394, 610 374, 660 374"/>
+          <path class="wire" marker-end="url(#panah)" d="M560 394 C 610 394, 610 472, 660 472"/>
+        </svg>
+
+        <div class="card card-root" style="left:36px;top:270px;width:190px" tabindex="0">
+          <div class="card-title"><span class="card-name">Fungu</span></div>
+          <div class="card-sub">10 proyek · 148 chat</div>
+        </div>
+
+        <div class="card" style="left:330px;top:108px;width:230px" tabindex="0">
+          <div class="card-title"><span class="star">★</span><span class="card-name">Fungu</span><span class="badge">12</span></div>
+          <div class="card-sub">Peta proyek · kanvas</div>
+          <div class="card-info"><span class="chip-ok">✓ 7</span><span class="mini">C:/Projects/Fungu</span></div>
+        </div>
+
+        <div class="card" style="left:330px;top:360px;width:230px" tabindex="0">
+          <div class="card-title"><span class="card-name">SipilOne</span><span class="badge">8</span></div>
+          <div class="card-sub">Aplikasi kantor</div>
+          <div class="card-info"><span class="chip-ok">✓ 3</span><span class="mini">C:/Projects/SipilOne</span></div>
+        </div>
+
+        <div class="card" data-status="run" style="left:660px;top:42px;width:280px" tabindex="0">
+          <div class="card-title"><span class="card-name">Design system Fungu</span></div>
+          <div class="card-sub">Sedang merapikan token warna dan gerak…</div>
+          <div class="card-info"><span class="pill-status">Lagi jalan</span><span class="mini">2,4k token</span><span class="time">2 mnt</span></div>
+        </div>
+
+        <div class="card ask-nadi dibuka" data-status="ask" style="left:660px;top:140px;width:280px" tabindex="0">
+          <div class="card-title"><span class="card-name">Perbaikan izin Claude</span></div>
+          <div class="card-sub">Menunggu izin menulis berkas konfigurasi</div>
+          <div class="card-info"><span class="pill-status">Butuh kamu</span><span class="draft">· draf tersimpan</span><span class="time">5 mnt</span></div>
+        </div>
+
+        <div class="card" data-status="idle" style="left:660px;top:238px;width:280px" tabindex="0">
+          <div class="card-title"><span class="card-name">Pemeriksaan mingguan</span></div>
+          <div class="card-sub">Belum ada aktivitas akhir-akhir ini</div>
+          <div class="card-info"><span class="pill-status">Nunggu</span><span class="time">1 jam</span></div>
+        </div>
+
+        <div class="card" data-status="done" style="left:660px;top:338px;width:280px" tabindex="0">
+          <div class="card-title"><span class="card-name">Perapian dokumen proyek</span></div>
+          <div class="card-sub">Selesai — arsipkan kalau sudah tidak dipakai</div>
+          <div class="card-info"><span class="pill-status">Beres</span><span class="time">kemarin</span></div>
+        </div>
+
+        <div class="card" data-status="err" style="left:660px;top:436px;width:280px" tabindex="0">
+          <div class="card-title"><span class="card-name">Sinkron mesin kantor</span></div>
+          <div class="card-sub">Koneksi terputus saat membaca proyek</div>
+          <div class="card-info"><span class="pill-status">Ada kendala</span><span class="time">3 jam</span></div>
+        </div>
+
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:var(--fungu-run)"></i> Jalan</span>
+          <span><i style="background:var(--fungu-ask)"></i> Butuh kamu</span>
+          <span><i style="background:var(--fungu-idle)"></i> Nunggu</span>
+          <span><i style="background:var(--fungu-done)"></i> Beres</span>
+          <span><i style="background:var(--fungu-err)"></i> Kendala</span>
+        </div>
+        <div class="controls" aria-hidden="true"><button>＋</button><button>−</button><button>⤢</button></div>
+      </div>
+
+      <aside class="panel" aria-label="Semua chat">
+        <div class="panel-top"><b>Semua chat</b><button type="button" aria-label="Tutup panel">×</button></div>
+        <div class="panel-path">Semua proyek · Fungu</div>
+        <div class="tabs"><button class="on" type="button">Aktif 9</button><button type="button">Beres 41</button><button type="button">Arsip 12</button></div>
+        <input class="panel-search" type="search" placeholder="Saring chat…" aria-label="Saring chat">
+        <div class="panel-note">Menampilkan 9 dari 62 chat</div>
+        <div class="rows">
+          <div class="row" data-status="ask"><i class="dot"></i><div class="row-main"><b>Perbaikan izin Claude</b><small>Butuh kamu · 5 mnt</small></div></div>
+          <div class="row" data-status="run"><i class="dot"></i><div class="row-main"><b>Design system Fungu</b><small>Lagi jalan · 2 mnt</small></div></div>
+          <div class="row" data-status="run"><i class="dot"></i><div class="row-main"><b>Runtime chat Claude</b><small>Lagi jalan · 18 mnt</small></div></div>
+          <div class="row" data-status="idle"><i class="dot"></i><div class="row-main"><b>Pemeriksaan mingguan</b><small>Nunggu · 1 jam</small></div></div>
+          <div class="row" data-status="err"><i class="dot"></i><div class="row-main"><b>Sinkron mesin kantor</b><small>Ada kendala · 3 jam</small></div></div>
+          <div class="row" data-status="done"><i class="dot"></i><div class="row-main"><b>Perapian dokumen proyek</b><small>Beres · kemarin</small></div><button class="restore" type="button">Pulihkan</button></div>
+        </div>
+        <button class="more" type="button">Muat 12 lagi</button>
+      </aside>
+    </div>
+  </div>
+
+  <section class="tokens" id="token">
+    <h2>Token yang dipakai mockup ini</h2>
+    <p>Nilai di bawah mengikuti <code>docs/DESIGN-SYSTEM.md</code> — bukan palet baru. Warna status sama di terang dan gelap.</p>
+    <div class="grid">
+      <div class="panel-spec">
+        <h3>Warna <small>· peran utama</small></h3>
+        <div class="swatches" style="margin-bottom:10px">
+          <div class="sw"><i style="background:var(--fungu-accent)"></i><b>primary</b><code>#7c6cf0 · aksi</code></div>
+          <div class="sw"><i style="background:var(--fungu-ask)"></i><b>secondary</b><code>#e59a2e · perhatian</code></div>
+        </div>
+        <h3>Permukaan &amp; teks</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--fungu-bg)"></i><b>bg</b><code>--fungu-bg</code></div>
+          <div class="sw"><i style="background:var(--fungu-panel)"></i><b>panel</b><code>--fungu-panel</code></div>
+          <div class="sw"><i style="background:var(--fungu-panel2)"></i><b>panel2</b><code>--fungu-panel2</code></div>
+          <div class="sw"><i style="background:var(--fungu-line)"></i><b>line</b><code>--fungu-line</code></div>
+          <div class="sw"><i style="background:var(--fungu-ink)"></i><b>ink</b><code>--fungu-ink</code></div>
+          <div class="sw"><i style="background:var(--fungu-soft)"></i><b>soft</b><code>--fungu-soft</code></div>
+          <div class="sw"><i style="background:var(--fungu-faint)"></i><b>faint</b><code>--fungu-faint</code></div>
+          <div class="sw"><i style="background:var(--fungu-sel)"></i><b>sel</b><code>--fungu-sel</code></div>
+        </div>
+        <h3 style="margin-top:12px">Status <small>· tetap di dua tema</small></h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--fungu-run)"></i><b>jalan</b><code>#34b27b</code></div>
+          <div class="sw"><i style="background:var(--fungu-ask)"></i><b>butuh kamu</b><code>#e59a2e</code></div>
+          <div class="sw"><i style="background:var(--fungu-idle)"></i><b>nunggu</b><code>#9a948b</code></div>
+          <div class="sw"><i style="background:var(--fungu-done)"></i><b>beres</b><code>#5b9be0</code></div>
+          <div class="sw"><i style="background:var(--fungu-err)"></i><b>kendala</b><code>#e2615a</code></div>
+          <div class="sw"><i style="background:var(--fungu-accent)"></i><b>aksen</b><code>#7c6cf0</code></div>
+        </div>
+      </div>
+
+      <div class="panel-spec">
+        <h3>Tipografi <small>· Segoe UI</small></h3>
+        <div class="type-row"><em>18</em><span style="font-size:18px;font-weight:700">Keadaan kosong</span></div>
+        <div class="type-row"><em>15</em><span style="font-size:15px;font-weight:700">Judul bilah</span></div>
+        <div class="type-row"><em>14</em><span style="font-size:14px;font-weight:700">Nama akar</span></div>
+        <div class="type-row"><em>13</em><span style="font-size:13px;font-weight:700">Nama kartu</span></div>
+        <div class="type-row"><em>12.5</em><span style="font-size:12.5px;font-weight:600">Tombol dan chip</span></div>
+        <div class="type-row"><em>11.5</em><span style="font-size:11.5px">Keterangan panel</span></div>
+        <div class="type-row"><em>10.5</em><span style="font-size:10.5px">Metadata dan kbd</span></div>
+        <h3 style="margin-top:14px">Radius</h3>
+        <div class="radius-row">
+          <div style="border-radius:6px">6</div><div style="border-radius:8px">8</div>
+          <div style="border-radius:10px">10</div><div style="border-radius:12px">12</div>
+          <div style="border-radius:99px">99</div>
+        </div>
+      </div>
+
+      <div class="panel-spec">
+        <h3>Bayangan <small>· tipis, hangat</small></h3>
+        <div class="shadow-row">
+          <div>Hover · <code>0 3px 8px / 6%</code></div>
+          <div>Menu · <code>0 10px 28px / 18%</code></div>
+          <div>Popover · <code>0 16px 40px / 16%</code></div>
+        </div>
+        <h3 style="margin-top:14px">Gerak</h3>
+        <div class="motion-row">
+          <div><em>120ms</em><i style="width:32%"></i></div>
+          <div><em>180ms</em><i style="width:46%"></i></div>
+          <div><em>250ms</em><i style="width:62%"></i></div>
+          <div><em>400ms</em><i style="width:100%"></i></div>
+        </div>
+        <p class="motion-note"><code>--fungu-dur</code> 0,4 s untuk pindah kartu dan panel. Mikro-interaksi lebih cepat. <b>Drag dan scroll-zoom tanpa transisi</b> (K-09). <code>prefers-reduced-motion</code> mematikan gerakan.</p>
+      </div>
+
+      <div class="panel-spec">
+        <h3>Keadaan komponen</h3>
+        <div class="state-line">
+          <button class="btn" type="button">Biasa</button>
+          <button class="btn primary" type="button">Utama</button>
+          <button class="btn" type="button" disabled>Nonaktif</button>
+        </div>
+        <div class="state-line">
+          <span class="chip">Beres ditampilkan</span>
+          <span class="chip on">Fokus hari ini</span>
+          <span class="chip">Kuota 68%</span>
+        </div>
+        <div class="state-line">
+          <span class="status-sample" style="background:var(--fungu-run)">Lagi jalan</span>
+          <span class="status-sample" style="background:var(--fungu-ask)">Butuh kamu</span>
+          <span class="status-sample" style="background:var(--fungu-idle)">Nunggu</span>
+          <span class="status-sample" style="background:var(--fungu-done)">Beres</span>
+          <span class="status-sample" style="background:var(--fungu-err)">Ada kendala</span>
+        </div>
+        <div class="states">
+          <p class="motion-note">Tombol memberi umpan balik tekan <code>scale(.97)</code>. Pil yang aktif memakai <code>--fungu-sel</code>, bukan warna baru. Fokus memakai <code>--fungu-ask</code>.</p>
+        </div>
+        <div class="empty-mini">
+          <div class="ic" aria-hidden="true">🍄</div>
+          <b>Peta masih kosong</b>
+          <p>Buat proyek pertama untuk mulai menyusun chat.</p>
+          <button type="button">＋ Proyek pertama</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="catatan">
+      <b>Yang belum terlihat di mockup ini:</b> chat, Pengaturan, dialog, dan kartu tool masih memakai token upstream (<code>@zcode/ui</code>). Memindahkannya ke token Fungu adalah <b>T-180</b>; shell (header chat, komposer, balon pesan) menyusul sebagai lapis 2. Mockup ini hanya menunjukkan wajah yang sudah dipakai peta dan menu judul hari ini.
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var mq = matchMedia('(prefers-color-scheme: dark)');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  var tombol = Array.prototype.slice.call(document.querySelectorAll('[data-tema]'));
+  var kunci = 'fungu:ds-preview-theme';
+
+  function pakaiTema(mode) {
+    var gelap = mode === 'dark' || (mode === 'sistem' && mq.matches);
+    root.dataset.theme = gelap ? 'dark' : 'light';
+    tombol.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tema === mode)); });
+  }
+  var tersimpan = null;
+  try { tersimpan = localStorage.getItem(kunci); } catch (e) {}
+  var awal = tersimpan || (new URLSearchParams(location.search).get('theme')) || 'sistem';
+  if (['sistem', 'light', 'dark'].indexOf(awal) < 0) awal = 'sistem';
+  pakaiTema(awal);
+
+  tombol.forEach(function (b) {
+    b.addEventListener('click', function () {
+      pakaiTema(b.dataset.tema);
+      try {
+        if (b.dataset.tema === 'sistem') localStorage.removeItem(kunci);
+        else localStorage.setItem(kunci, b.dataset.tema);
+      } catch (e) {}
+    });
+  });
+  mq.addEventListener('change', function () {
+    var aktif = tombol.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0];
+    if (!aktif || aktif.dataset.tema === 'sistem') pakaiTema('sistem');
+  });
+
+  function aturGerak() { root.classList.toggle('reduce', reduce.matches); }
+  aturGerak();
+  if (reduce.addEventListener) reduce.addEventListener('change', aturGerak);
+
+  document.querySelectorAll('.card').forEach(function (kartu) {
+    kartu.addEventListener('click', function () {
+      var sedang = kartu.getAttribute('data-selected') === 'true';
+      document.querySelectorAll('.card').forEach(function (k) { k.setAttribute('data-selected', 'false'); });
+      kartu.setAttribute('data-selected', sedang ? 'false' : 'true');
+    });
+  });
+  document.querySelectorAll('.pill[aria-pressed]').forEach(function (p) {
+    p.addEventListener('click', function () { p.setAttribute('aria-pressed', p.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); });
+  });
+})();
+</script>
+</body>
+</html>

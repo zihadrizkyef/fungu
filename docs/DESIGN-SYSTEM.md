@@ -58,10 +58,21 @@ Nilainya **sama di terang dan gelap** supaya maknanya tidak berganti.
 | Aksen | `--fungu-accent` | `--accent` | `#7c6cf0` | cincin pilih, filter aktif, tombol utama |
 | Grup (netral) | `--fungu-group` | `WARNA_BAKU` | `#999999` | kartu akar/proyek/grup (T-189) |
 
+### Peran utama: primary & secondary
+
+Design system biasanya punya `primary` dan `secondary`. Fungu belum punya token dengan nama itu — perannya sudah ada, jadi yang ditambahkan di sini hanyalah **alias**, bukan warna baru:
+
+| Peran | Alias | Nilai | Dipakai untuk |
+|---|---|---|---|
+| Primary — aksi | `--fungu-primary` | `#7c6cf0` (= `--fungu-accent`) | tombol utama, cincin pilih, filter aktif, tab aktif, isian terfokus |
+| Secondary — identitas & perhatian | `--fungu-secondary` | `#e59a2e` (= `--fungu-ask`) | logo jamur, penanda "butuh kamu", Automations di menu judul, garis fokus, bintang |
+
+Keduanya tidak berubah di tema gelap. **Warna status bukan primary/secondary** — `--fungu-run`, `--fungu-done`, `--fungu-err`, `--fungu-idle` tetap token semantik sendiri dan tidak boleh disubstitusi dengan primary/secondary. Amber memang dipakai bersama oleh secondary dan status "butuh kamu"; itu disengaja karena keduanya berarti "perlu perhatian", tapi jangan diperluas ke tujuan ketiga tanpa keputusan baru.
+
 **Catatan amber:** di peta, amber = "butuh kamu" dan chat yang sedang dibuka. Di menu judul (T-229), amber = Automations. Kalau lapis 2 nanti memakai amber untuk tujuan ketiga, perlu aturan bersama dulu supaya tidak bentrok.
 
 **Aturan warna (dari FORK.md + pola kanvas):**
-- Pill teks **hanya** untuk status yang perlu ditindak: `butuh kamu`, `kendala`, `jalan`, `nunggu`. `beres`/`nganggur`/`draf` cukup titik warna — 150+ pill di peta jadi derau.
+- Pill teks dipakai untuk **semua** status, termasuk `beres` dan `ada kendala` (keputusan user di T-193, menggantikan catatan lama di FORK.md yang hanya memakai pill untuk status perlu ditindak). Chat `beres` redup `0,6` supaya tidak menyaingi chat aktif — itu pengganti "cukup titik warna". Draf tetap ditandai badge tersendiri, bukan pill status.
 - Grup dan proyek memakai border netral. Ungu hanya untuk cincin saat dipilih; kalau tidak, peta penuh jadi ungu.
 - `color-mix(in srgb, var(--c) X%, …)` dipakai untuk tint latar, hover ring, dan border halus. X yang lazim: 10 % (latar kartu), 12–14 % (chip/panel aktif), 16–22 % (hover), 25 % (nadi), 45 % (cincin pilih).
 

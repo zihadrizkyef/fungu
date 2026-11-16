@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-16 · S-2026-11-16-claude-mockup-ds
+**Task:** T-231 (done)
+**Yang dikerjakan:** mockup `design/acuan/Fungu Design System.html` — jendela Fungu sesuai token yang sudah ada: title bar kaca, pil toolbar melayang, kanvas dot + edge lengkung, kartu akar/proyek dengan lima status (jalan/butuh kamu/nunggu/beres/kendala), panel "Semua chat", legenda, dan kontrol kanvas. Di bawah jendela ada panel referensi token: warna + peran primary/secondary, tipografi, radius, bayangan, durasi gerak, keadaan komponen, dan keadaan kosong. Tema ikut `prefers-color-scheme`; tombol Sistem/Terang/Gelap hanya pratinjau mockup. Kartu bisa dipilih, chip bisa ditekan, reduced motion mematikan animasi. Sekalian memperbaiki `docs/DESIGN-SYSTEM.md`: aturan pill status disesuaikan dengan keputusan T-193 (semua status memakai pill, chat beres redup), dan ditambah alias `--fungu-primary` (#7c6cf0, aksi) + `--fungu-secondary` (#e59a2e, identitas/perhatian). Mockup terdaftar di `design/README.md`.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** token alias primary/secondary baru ada di dokumen dan mockup; belum dipakai di komponen produksi. T-180 tetap terbuka untuk promosi token ke chat/Pengaturan/dialog.
+**Catatan untuk sesi berikutnya:** primary = ungu `--fungu-accent` (aksi/seleksi), secondary = amber `--fungu-ask` (logo, perhatian). Amber juga dipakai status "butuh kamu" — disengaja, tapi jangan dipakai untuk tujuan ketiga. Verifikasi mockup: Chrome headless `?theme=light` dan `?theme=dark`, DOM `data-theme` benar, nol galat konsol. Karena preferensi OS mesin ini gelap, tangkapan tanpa parameter tema selalu tampil gelap.
+
 ## 2026-11-16 · S-2026-11-16-claude-design-system
 **Task:** T-230 (done)
 **Yang dikerjakan:** dokumen `docs/DESIGN-SYSTEM.md` baru: sumber kebenaran token (`app/src/renderer/tema/dasar.css` + `packages/ui/src/project-sidebar/workspace-map/map-theme.css`), prinsip (permukaan `Operate`/`Explore`, tema ikut sistem K-45, Bahasa Indonesia K-69, K-73/K-74), tabel token terang/gelap dan status, skala tipografi/radius/spasi/bayangan yang benar-benar terpakai, aturan gerak (framework emil-design-eng: frekuensi → tujuan → easing → durasi; `--fungu-dur` 0,4 s untuk kartu, mikro-interaksi < 300 ms, drag tanpa transisi K-09, `prefers-reduced-motion`), checklist komponen, cakupan permukaan, dan utang. Rujukan: skill `claude-design` (surface-first, anti-slop) dan Material Design 3 (tier token primitif→peran→komponen, state layer, kontras 4,5:1/3:1, target sentuh) — diadaptasi, bukan ditiru. Terdaftar di `docs/README.md` dan `design/README.md`.
@@ -121,23 +128,5 @@ Format tiap entri:
 
 ---
 
-## 2026-11-16 · S-2026-11-16-claude-parser
-**Task:** T-205 (done)
-**Yang dikerjakan:**
-- Parser stream-json dipindah ke `packages/shared/src/claude-cli/parser.ts` (port dari legacy `parser.ts`). Kind bahasa Inggris, murni, tanpa proses atau DB.
-- Modul `claude-cli` didaftarkan lewat `architecture:adopt` (managed, layer domain). Tanpa itu, `unmanaged-new-file` memblokir push. Ditulis: `index.ts`, `contract.ts`, `CONTRACT.md`.
-- Fixture nyata dari `claude` 2.1.325 di `packages/shared/test/fixtures/claude-cli/`: `halo-sederhana.ndjson` dan `baca-berkas-tool.ndjson` (ada thinking, tool_use, tool_result). Nama pengguna dan ID lokal diganti.
-- Tes: `packages/shared/test/claude-cli-parser.test.ts`, **17 tes hijau**. Terdaftar di `scripts/engineering-test-files.json`.
-- `docs/CLAUDE-CLI.md`: tabel pemetaan stream-json → v4 dilengkapi, plus catatan fixture dan peta kind legacy → fork. Acuan tipe `@anthropic-ai/claude-agent-sdk` 0.3.325 diambil dengan `npm pack` ke folder scratch, tidak masuk repo dan tidak dipakai di runtime.
-- `docs/FORK.md`: tiga baris baru, satu baris registri tes diperbarui.
-- Typecheck `tsc --noEmit -p packages/shared/tsconfig.json` lolos. oxlint 0 galat. oxfmt sesuai.
-**Keputusan baru:** tidak ada.
-**Belum selesai / lanjut dari:** tidak ada untuk T-205. Belum ada fixture untuk `control_request`, `control_response`, `keep_alive`, dan `tool_progress`. Semuanya butuh stdin stream-json, jadi dikerjakan di T-208/T-211.
-**Catatan untuk sesi berikutnya:**
-- Pesan yang belum dipetakan jadi kind `other` dengan `raw` utuh. T-209 yang membaca `raw.type` untuk `control_request`.
-- Giliran selesai di `result`, tapi baris `system` masih datang sesudahnya (`task_summary`, `post_turn_summary`). Jangan menutup chat dari baris `system` terakhir.
-- Fixture disanitasi dulu sebelum disimpan. Jangan simpan output mentah yang masih memuat nama pengguna atau path lokal.
-
----
 
 

@@ -2,6 +2,23 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-16 · S-2026-11-16-claude-parser
+**Task:** T-205 (done)
+**Yang dikerjakan:**
+- Parser stream-json dipindah ke `packages/shared/src/claude-cli/parser.ts` (port dari legacy `parser.ts`). Kind bahasa Inggris, murni, tanpa proses atau DB.
+- Modul `claude-cli` didaftarkan lewat `architecture:adopt` (managed, layer domain). Tanpa itu, `unmanaged-new-file` memblokir push. Ditulis: `index.ts`, `contract.ts`, `CONTRACT.md`.
+- Fixture nyata dari `claude` 2.1.325 di `packages/shared/test/fixtures/claude-cli/`: `halo-sederhana.ndjson` dan `baca-berkas-tool.ndjson` (ada thinking, tool_use, tool_result). Nama pengguna dan ID lokal diganti.
+- Tes: `packages/shared/test/claude-cli-parser.test.ts`, **17 tes hijau**. Terdaftar di `scripts/engineering-test-files.json`.
+- `docs/CLAUDE-CLI.md`: tabel pemetaan stream-json → v4 dilengkapi, plus catatan fixture dan peta kind legacy → fork. Acuan tipe `@anthropic-ai/claude-agent-sdk` 0.3.325 diambil dengan `npm pack` ke folder scratch, tidak masuk repo dan tidak dipakai di runtime.
+- `docs/FORK.md`: tiga baris baru, satu baris registri tes diperbarui.
+- Typecheck `tsc --noEmit -p packages/shared/tsconfig.json` lolos. oxlint 0 galat. oxfmt sesuai.
+**Keputusan baru:** tidak ada.
+**Belum selesai / lanjut dari:** tidak ada untuk T-205. Belum ada fixture untuk `control_request`, `control_response`, `keep_alive`, dan `tool_progress`. Semuanya butuh stdin stream-json, jadi dikerjakan di T-208/T-211.
+**Catatan untuk sesi berikutnya:**
+- Pesan yang belum dipetakan jadi kind `other` dengan `raw` utuh. T-209 yang membaca `raw.type` untuk `control_request`.
+- Giliran selesai di `result`, tapi baris `system` masih datang sesudahnya (`task_summary`, `post_turn_summary`). Jangan menutup chat dari baris `system` terakhir.
+- Fixture disanitasi dulu sebelum disimpan. Jangan simpan output mentah yang masih memuat nama pengguna atau path lokal.
+
 ## 2026-11-16 · S-2026-11-16-claude-titiksambung
 **Task:** T-204 (done)
 **Yang dikerjakan:**
