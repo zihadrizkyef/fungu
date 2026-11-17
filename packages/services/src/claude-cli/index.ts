@@ -17,6 +17,7 @@ export {
   type OpsiDaftarModel,
   type ProsesDaftar,
 } from "./claudeCliDaftarModel.js";
+export { ambilDaftarPerintahClaude } from "./claudeCliDaftarPerintah.js";
 export {
   BATAS_HENTIKAN_CHAT_MS,
   ChatClaude,

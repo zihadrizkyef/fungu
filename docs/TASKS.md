@@ -21,7 +21,6 @@ Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`).
 
 | ID    | Task                                                                                          | Status | Area                                                                                            | Dikerjakan                                 | Catatan                               |
 | ----- | --------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------- |
-| T-209 | **Runtime chat Claude**: spawn per chat (stdin stream-json, proses tetap hidup), teks & thinking bertahap, akhir giliran, hentikan; memakai pilihan model/effort sesi | doing | `packages/shared/src/claude-cli`, `packages/services/src/claude-cli`, `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` (K-83) | S-2026-11-16-claude-runtime · 2026-11-16 | Sebagian: runner `ChatClaude` dan argumen selesai. Lanjut dari: integrasi ke zcode-cli (K-83), uji interrupt dan tampilan setelah login ulang |
 
 ---
 
@@ -40,23 +39,7 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-209 | **Runtime chat Claude**: spawn per chat (stdin stream-json, proses tetap hidup), teks & thinking bertahap, akhir giliran, hentikan; memakai pilihan model/effort sesi | doing | T-205, T-208 | `packages/shared/src/claude-cli`, `packages/services/src/claude-cli`, `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` (K-83) | S-2026-11-16-claude-runtime · 2026-11-16 | Sebagian: runner `ChatClaude` dan argumen selesai. Lanjut dari: integrasi ke zcode-cli (K-83), uji interrupt dan tampilan setelah login ulang |
-| T-210 | **Kartu tool**: `tool_use`/`tool_result` → `ToolCallRow` (Read/Edit/Write/Bash/Grep/Glob/WebFetch…), diff Edit/Write tidak tampil sebelum diizinkan (pelajaran T-101) | todo | T-209 | ditetapkan di T-204 | – | – |
-| T-211 | **Izin**: `can_use_tool` ↔ `PendingInteraction permission` ↔ `resolveInteraction` → `control_response`; "izinkan selalu" via `permission_suggestions`/`updatedPermissions`; mode izin composer → `--permission-mode` | todo | T-209 | ditetapkan di T-204 | – | – |
-| T-212 | **Resume & persistensi**: simpan `session_id` Claude (tanpa ubah tabel upstream), `--resume` setelah proses mati/aplikasi dibuka ulang, riwayat tetap tampil; ganti model/effort di tengah sesi | todo | T-209 | ditetapkan di T-204 | – | – |
-| T-213 | **Status & galat chat Claude**: status di kartu peta (jalan/butuh kamu/nunggu/kendala), kartu galat login kedaluwarsa + tombol Login, CLI tidak ditemukan, proses mati; kartu cadangan untuk pesan CLI yang belum dikenal (mockup dulu) | todo | T-211, T-212 | ditetapkan di T-204, `design/acuan/` | – | – |
-| T-214 | **Effort / thinking per model** dari daftar `initialize` di `ThoughtLevelCycleControl` → `--effort` | todo | T-209 | `packages/ui/src/chat-input-toolbar/` | – | – |
-| T-215 | **Menu `/`**: perintah bawaan yang aman di mode `-p`, skill, perintah plugin dari `initialize.commands` (port `daftar-perintah.ts`), dibaca di folder kerja chat | todo | T-209 | composer upstream | – | – |
-| T-216 | **Todo & plan mode**: `TodoWrite` → `PlanState`/`TodoPanel`; `ExitPlanMode` → dialog persetujuan rencana | todo | T-211 | ditetapkan di T-204 | – | – |
-| T-217 | **AskUserQuestion** → dialog input user upstream (pilihan + jawaban bebas) | todo | T-211 | ditetapkan di T-204 | – | – |
-| T-218 | **Subagent & tugas latar**: `Task`/`Agent` + `parent_tool_use_id` (`--forward-subagent-text`) → `SubagentRow` + drilldown | todo | T-210 | ditetapkan di T-204 | – | – |
-| T-219 | **Pemakaian**: biaya/token per giliran dari `result`, indikator konteks, kuota dari `rate_limit_event` ke popover kuota peta | todo | T-209 | ditetapkan di T-204 | – | – |
-| T-220 | **Antrean, sisipkan, interrupt**: antrean composer upstream → baris stdin; sisipkan ke giliran berjalan (steer); `interrupt` tanpa membunuh proses | todo | T-209 | ditetapkan di T-204 | – | – |
-| T-221 | **Lampiran gambar/berkas** dari composer upstream → blok konten pesan stream-json | todo | T-209 | ditetapkan di T-204 | – | – |
-| T-222 | **MCP**: server MCP user tetap dibaca CLI; tampilkan status server dari `init`; elicitation MCP → dialog upstream; putuskan apakah server MCP ZCode disuntik via `--mcp-config` | todo | T-211 | ditetapkan di T-204 | – | – |
-| T-223 | **Hook, compact, retry**: `hook_started/response` → `HookInvocationRow`; `compact_boundary`/`api_retry` → penanda timeline | todo | T-209 | ditetapkan di T-204 | – | – |
-| T-224 | **Judul chat otomatis** untuk chat Claude (port `judul.ts`, Haiku via binary `claude`) | todo | T-212 | ditetapkan di T-204 | – | – |
-| T-225 | **Checkpoint/rewind & fork sesi** (`--fork-session`, checkpoint berkas CLI) dipetakan ke aksi pesan upstream — riset dulu apa yang didukung mode `-p` | todo | T-212 | ditetapkan di T-204 | – | – |
+| T-233 | **Verifikasi dukungan fork/rewind Claude CLI mode `-p`**: tangkap `claude --help` 2.1.325, uji apakah `--fork-session`/`--continue` atau `control_request` checkpoint tersedia; bila ya, petakan ke `checkpointRestored`/`applyFileRewind`. Termasuk keputusan menyalin entri `fungu:claude-session-id` ke bundle fork ZCode | todo | T-225 | `docs/CLAUDE-CLI.md`, `apps/zcode-cli/packages/bootstrap/src/`, `apps/zcode-cli/packages/core/src/runtime/methods/session-fork.ts` | – | – |
 
 ## Lain-lain
 

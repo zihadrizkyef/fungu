@@ -6,9 +6,15 @@ import { describe, expect, it } from "vitest";
 import {
   ambilPotonganChatClaude,
   bacaHasilGiliranChat,
+  barisGalatKontrolClaude,
+  barisHasilAlatClaude,
   barisInterruptChat,
+  barisJawabanIzinClaude,
+  barisJawabanElicitasiClaude,
   barisPesanUserChat,
+  barisPesanUserDenganLampiran,
   bersihkanEnvChat,
+  klasifikasiGalatChatClaude,
   parseLine,
   susunArgumenChatClaude,
 } from "../src/claude-cli/index.js";
@@ -36,6 +42,9 @@ describe("susunArgumenChatClaude", () => {
       "stream-json",
       "--verbose",
       "--include-partial-messages",
+      "--forward-subagent-text",
+      "--permission-prompt-tool",
+      "stdio",
     ]);
     expect(args).not.toContain("--bare");
   });
@@ -49,10 +58,115 @@ describe("susunArgumenChatClaude", () => {
     expect(args.slice(-6)).toEqual(["--resume", "sesi-abc", "--model", "opus", "--effort", "high"]);
   });
 
+  it("menambah --permission-mode bila diisi", () => {
+    expect(susunArgumenChatClaude({ permissionMode: "plan" })).toContain("--permission-mode");
+    expect(susunArgumenChatClaude({ permissionMode: "plan" })).toContain("plan");
+  });
+
   it("melewati opsi kosong", () => {
     expect(susunArgumenChatClaude({ model: null, effort: "", lanjutDari: null })).not.toContain(
       "--model",
     );
+  });
+});
+
+describe("barisJawabanIzinClaude", () => {
+  it("mengulang request_id dan mengizinkan alat", () => {
+    const obj = JSON.parse(barisJawabanIzinClaude("req-1", { behavior: "allow" }));
+    expect(obj).toEqual({
+      type: "control_response",
+      response: {
+        subtype: "success",
+        request_id: "req-1",
+        response: { behavior: "allow" },
+      },
+    });
+  });
+
+  it("menolak dengan pesan bawaan dan menyertakan saran izin", () => {
+    const obj = JSON.parse(
+      barisJawabanIzinClaude("req-2", {
+        behavior: "deny",
+        updatedPermissions: [{ type: "addRules" }],
+      }),
+    );
+    expect(obj.response.response.behavior).toBe("deny");
+    expect(obj.response.response.message).toContain("tidak mengizinkan");
+    expect(obj.response.response.updatedPermissions).toEqual([{ type: "addRules" }]);
+  });
+
+  it("membuat balasan galat untuk permintaan kontrol yang tidak dikenal", () => {
+    const obj = JSON.parse(barisGalatKontrolClaude("req-3", "tidak didukung"));
+    expect(obj.response).toMatchObject({ subtype: "error", request_id: "req-3" });
+  });
+});
+
+describe("barisPesanUserDenganLampiran", () => {
+  it("mengirim gambar base64 sebagai blok image", () => {
+    const obj = JSON.parse(
+      barisPesanUserDenganLampiran("lihat ini", [
+        { type: "image", mimeType: "image/png", content: "data:image/png;base64,QUJD" },
+      ]),
+    );
+    expect(obj.message.content[0]).toEqual({ type: "text", text: "lihat ini" });
+    expect(obj.message.content[1]).toEqual({
+      type: "image",
+      source: { type: "base64", media_type: "image/png", data: "QUJD" },
+    });
+  });
+
+  it("menjadi rujukan teks untuk berkas bukan gambar", () => {
+    const obj = JSON.parse(
+      barisPesanUserDenganLampiran("baca", [{ type: "file", filename: "catatan.txt" }]),
+    );
+    expect(obj.message.content[1]).toEqual({ type: "text", text: "[Lampiran: catatan.txt]" });
+  });
+});
+
+describe("barisHasilAlatClaude", () => {
+  it("mengirim jawaban user sebagai tool_result", () => {
+    const obj = JSON.parse(barisHasilAlatClaude("toolu_1", "jawaban"));
+    expect(obj).toEqual({
+      type: "user",
+      message: {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: "toolu_1", content: "jawaban" }],
+      },
+    });
+  });
+});
+
+describe("barisJawabanElicitasiClaude", () => {
+  it("mengirim jawaban allow dengan content", () => {
+    const obj = JSON.parse(barisJawabanElicitasiClaude("req-elisitasi", { nama: "Fungu" }));
+    expect(obj.response).toMatchObject({
+      subtype: "success",
+      request_id: "req-elisitasi",
+      response: { behavior: "allow", content: { nama: "Fungu" } },
+    });
+  });
+});
+
+describe("klasifikasiGalatChatClaude", () => {
+  it("mengenali login kedaluwarsa", () => {
+    const hasil = klasifikasiGalatChatClaude(
+      "Failed to authenticate: OAuth session expired and could not be refreshed",
+    );
+    expect(hasil.kode).toBe("fungu.claude.loginExpired");
+    expect(hasil.pesan).toContain("login ulang");
+  });
+
+  it("mengenali CLI tidak ditemukan", () => {
+    expect(klasifikasiGalatChatClaude("spawn claude ENOENT").kode).toBe("fungu.claude.cliNotFound");
+  });
+
+  it("mengenali proses mati", () => {
+    expect(klasifikasiGalatChatClaude("kode keluar 1").kode).toBe("fungu.claude.processDied");
+  });
+
+  it("memakai pesan asli untuk galat lain", () => {
+    expect(klasifikasiGalatChatClaude("Ada masalah").kode).toBe("fungu.claude.generic");
+    expect(klasifikasiGalatChatClaude("Ada masalah").pesan).toContain("Ada masalah");
   });
 });
 
@@ -142,6 +256,26 @@ describe("bacaHasilGiliranChat", () => {
       subtype: "success",
       alasanBerhenti: "end_turn",
       galat: null,
+    });
+  });
+
+  it("mengurai usage token dari result", () => {
+    const hasil = bacaHasilGiliranChat({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      usage: {
+        input_tokens: 120,
+        output_tokens: 30,
+        cache_read_input_tokens: 8,
+        cache_creation_input_tokens: 2,
+      },
+    });
+    expect(hasil?.usage).toEqual({
+      inputTokens: 120,
+      outputTokens: 30,
+      cacheReadTokens: 8,
+      cacheWriteTokens: 2,
     });
   });
 

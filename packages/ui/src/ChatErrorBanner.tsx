@@ -175,6 +175,7 @@ export function ChatErrorBanner({
   onDismiss,
   onOpenModelSettings,
   onOpenUpgrade,
+  onLoginClaude,
   modelConfigTarget = "local",
   onReconnect,
   remoteKind,
@@ -188,6 +189,8 @@ export function ChatErrorBanner({
   onDismiss?: () => void;
   onOpenModelSettings?: () => void;
   onOpenUpgrade?: () => void;
+  /** K-03/K-59: login Claude lewat binary resmi milik user, bukan alur buatan Fungu. */
+  onLoginClaude?: () => void;
   modelConfigTarget?: ChatErrorBannerModelConfigTarget;
 }) {
   const { intl } = useZCodeIntl();
@@ -300,6 +303,19 @@ export function ChatErrorBanner({
             {localizedErrorMessage}
           </div>
         </div>
+
+        {error.code === "fungu.claude.loginExpired" && onLoginClaude ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onLoginClaude}
+            className={cn(actionButtonClassName, "gap-1.5")}
+            aria-label={intl.formatMessage({ id: "chat.error.claudeLogin" })}
+          >
+            {intl.formatMessage({ id: "chat.error.claudeLogin" })}
+          </Button>
+        ) : null}
 
         {modelConfigMissing ? (
           <>

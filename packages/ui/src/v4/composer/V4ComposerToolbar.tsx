@@ -101,9 +101,10 @@ import { useCodingPlanEntitlements } from "@/settings/model-provider-section/use
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import {
   buildRegistryModelSelectGroups,
-  isClaudeCliModelValue,
+  CLAUDE_CLI_PROVIDER_ID,
 } from "@/lib/modelSelectionGroups.js";
 import { useClaudeCliModelGroup } from "@/claude-model-group/useClaudeCliModelGroup.js";
+import { useClaudeCliThoughtOption } from "@/claude-model-group/useClaudeCliThoughtOption.js";
 import {
   buildCodingPlanUsageSources,
   type CodingPlanUsageSource,
@@ -1098,10 +1099,19 @@ function V4ComposerModelControlsImpl({
         : null,
     [effectiveConfig, modelSelectionView],
   );
+  // T-214: effort Claude berasal dari `initialize`, bukan dari registry ZCode.
+  const opsiEffortClaude = useClaudeCliThoughtOption(
+    effectiveConfig?.provider,
+    effectiveConfig?.model,
+    effectiveConfig?.thought,
+  );
 
   // 候选档位只来自目标 Host 的 ModelSelectionView，已选档位只来自 Composer。
   const thoughtOption = useMemo<ZCodeConfigOption | null>(() => {
     if (!effectiveConfig) return null;
+    if (effectiveConfig.provider === CLAUDE_CLI_PROVIDER_ID) {
+      return opsiEffortClaude;
+    }
     if (!draftModelThoughtOption) return null;
     return {
       ...draftModelThoughtOption,
@@ -1110,7 +1120,7 @@ function V4ComposerModelControlsImpl({
         thoughtLevels: draftModelThoughtOption.options?.map((option) => option.value) ?? [],
       }),
     };
-  }, [draftModelThoughtOption, effectiveConfig]);
+  }, [draftModelThoughtOption, effectiveConfig, opsiEffortClaude]);
 
   const handleThoughtValueChange = useCallback(
     (value: string) => {
@@ -1226,8 +1236,8 @@ function V4ComposerModelControlsImpl({
       handleThoughtValueChange,
     ],
   );
-  // Model Claude langganan belum bisa dijalankan sebelum runtime Claude (T-209): dikunci, tidak bisa dipilih.
-  const isModelOptionLocked = useCallback((value: string) => isClaudeCliModelValue(value), []);
+  // T-209/K-83: runtime Claude sudah tersedia di zcode-cli, model langganan bisa dipilih.
+  const isModelOptionLocked = useCallback(() => false, []);
 
   // 键盘热键（旧 useToolbarShortcutBindings）：Ctrl+M 打开模型菜单、Ctrl+T 循环思考深度。
   // 模式循环（Ctrl+Shift+M）由 V4ComposerModeSwitch 单独绑定（modeOption 在彼处）。

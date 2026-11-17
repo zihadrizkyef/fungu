@@ -1006,7 +1006,9 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       prepareUserExecutionBoundary,
       runtime,
       sessionId,
+      sessionStore,
       traceContext,
+      workingDirectory,
     });
     const workflowFacade = createWorkflowFacade({
       agentTelemetry: modelTelemetry.agentExecution,

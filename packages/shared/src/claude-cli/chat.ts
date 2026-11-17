@@ -16,6 +16,8 @@ export interface OpsiArgumenChatClaude {
   model?: string | null;
   /** Nilai `--effort`. Kosong = bawaan model. */
   effort?: string | null;
+  /** Mode izin CLI: `default`, `acceptEdits`, `plan`, atau `bypassPermissions`. */
+  permissionMode?: string | null;
 }
 
 /**
@@ -31,7 +33,13 @@ export function susunArgumenChatClaude(opsi: OpsiArgumenChatClaude = {}): string
     "stream-json",
     "--verbose",
     "--include-partial-messages",
+    // K-81/T-218: teks subagent ikut stream supaya bisa dipetakan ke SubagentRow.
+    "--forward-subagent-text",
+    // K-48/K-81: izin lewat stdio supaya bisa dijembatani ke PermissionDialog Fungu.
+    "--permission-prompt-tool",
+    "stdio",
   ];
+  if (opsi.permissionMode) args.push("--permission-mode", opsi.permissionMode);
   if (opsi.lanjutDari) args.push("--resume", opsi.lanjutDari);
   if (opsi.model) args.push("--model", opsi.model);
   if (opsi.effort) args.push("--effort", opsi.effort);
@@ -41,6 +49,41 @@ export function susunArgumenChatClaude(opsi: OpsiArgumenChatClaude = {}): string
 /** Satu pesan user = satu baris JSON di stdin, diakhiri `\n`. */
 export function barisPesanUserChat(isi: string): string {
   return `${JSON.stringify({ type: "user", message: { role: "user", content: isi } })}\n`;
+}
+
+/** Lampiran yang dikirim sebagai blok konten pesan stream-json (T-221). */
+export interface LampiranPesanClaude {
+  type?: string;
+  path?: string;
+  content?: string;
+  filename?: string;
+  mimeType?: string;
+}
+
+/** Pesan user dengan lampiran: teks + blok gambar (base64) atau rujukan berkas. */
+export function barisPesanUserDenganLampiran(
+  isi: string,
+  lampiran: readonly LampiranPesanClaude[] = [],
+): string {
+  const blok: Array<Record<string, unknown>> = [{ type: "text", text: isi }];
+  for (const item of lampiran) {
+    const media = item.mimeType ?? "";
+    if (item.type === "image" && typeof item.content === "string" && item.content !== "") {
+      const dataURL = /^data:([^;,]+);base64,(.*)$/s.exec(item.content);
+      blok.push({
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: dataURL?.[1] ?? (media.startsWith("image/") ? media : "image/png"),
+          data: dataURL?.[2] ?? item.content,
+        },
+      });
+      continue;
+    }
+    const nama = item.filename ?? item.path ?? "lampiran";
+    blok.push({ type: "text", text: `[Lampiran: ${nama}]` });
+  }
+  return `${JSON.stringify({ type: "user", message: { role: "user", content: blok } })}\n`;
 }
 
 /** Permintaan `interrupt` lewat stdin: menghentikan giliran, proses tetap hidup. */
@@ -94,6 +137,106 @@ export function ambilPotonganChatClaude(raw: Record<string, unknown>): PotonganC
   return null;
 }
 
+/** Kirim jawaban AskUserQuestion sebagai `tool_result` supaya giliran CLI lanjut (T-217). */
+export function barisHasilAlatClaude(toolUseId: string, isi: string): string {
+  return `${JSON.stringify({
+    type: "user",
+    message: {
+      role: "user",
+      content: [{ type: "tool_result", tool_use_id: toolUseId, content: isi }],
+    },
+  })}\n`;
+}
+
+/** Jawaban `control_request` elicitation MCP → dialog upstream (T-222). */
+export function barisJawabanElicitasiClaude(requestId: string, jawaban: unknown): string {
+  return `${JSON.stringify({
+    type: "control_response",
+    response: {
+      subtype: "success",
+      request_id: requestId,
+      response: { behavior: "allow", content: jawaban },
+    },
+  })}\n`;
+}
+
+/** Jawaban untuk `control_request` `can_use_tool` (K-48). `request_id` harus mengulang id permintaan. */
+export interface JawabanIzinClaude {
+  behavior: "allow" | "deny";
+  /** Input alat yang sudah diubah user, bila ada. */
+  updatedInput?: unknown;
+  /** Aturan izin dari `permission_suggestions` yang diterima user. */
+  updatedPermissions?: unknown[];
+  /** Alasan penolakan; punya nilai bawaan bila kosong. */
+  message?: string;
+}
+
+const PESAN_TOLAK = "User tidak mengizinkan alat ini dijalankan. Jangan ulangi tanpa alasan baru.";
+
+/** Satu baris `control_response` sukses untuk menjawab permintaan izin CLI. */
+export function barisJawabanIzinClaude(requestId: string, jawaban: JawabanIzinClaude): string {
+  const isi: Record<string, unknown> = { behavior: jawaban.behavior };
+  if (jawaban.updatedInput !== undefined) isi.updatedInput = jawaban.updatedInput;
+  if (jawaban.updatedPermissions && jawaban.updatedPermissions.length > 0) {
+    isi.updatedPermissions = jawaban.updatedPermissions;
+  }
+  if (jawaban.behavior === "deny") isi.message = jawaban.message ?? PESAN_TOLAK;
+  return `${JSON.stringify({
+    type: "control_response",
+    response: { subtype: "success", request_id: requestId, response: isi },
+  })}\n`;
+}
+
+/** Balasan galat untuk `control_request` yang tidak didukung; CLI tetap menunggu jawaban. */
+export function barisGalatKontrolClaude(requestId: string, pesan: string): string {
+  return `${JSON.stringify({
+    type: "control_response",
+    response: { subtype: "error", request_id: requestId, error: pesan },
+  })}\n`;
+}
+
+/** Kode galat Fungu yang dipetakan ke kartu galat dan status kartu peta. */
+export type KodeGalatChatClaude =
+  | "fungu.claude.loginExpired"
+  | "fungu.claude.cliNotFound"
+  | "fungu.claude.processDied"
+  | "fungu.claude.generic";
+
+export interface KlasifikasiGalatChatClaude {
+  kode: KodeGalatChatClaude;
+  pesan: string;
+}
+
+/** Terjemahkan pesan galat CLI menjadi kode + pesan Indonesia yang ramah (T-213). */
+export function klasifikasiGalatChatClaude(teks: string): KlasifikasiGalatChatClaude {
+  const pesan = teks.trim();
+  if (
+    /oauth session expired|failed to authenticate|could not be refreshed|logged out/i.test(pesan)
+  ) {
+    return {
+      kode: "fungu.claude.loginExpired",
+      pesan:
+        "Langganan Claude perlu login ulang. Buka Pengaturan → Model → Langganan Claude untuk masuk lagi.",
+    };
+  }
+  if (/enoent|command not found|is not recognized|tidak ditemukan/i.test(pesan)) {
+    return {
+      kode: "fungu.claude.cliNotFound",
+      pesan: "Aplikasi Claude belum terpasang. Pasang Claude CLI di terminal, lalu coba lagi.",
+    };
+  }
+  if (/kode keluar|exited with code|sigterm|sigkill|proses .* berhenti/i.test(pesan)) {
+    return {
+      kode: "fungu.claude.processDied",
+      pesan: "Proses Claude berhenti. Percakapan bisa dilanjutkan.",
+    };
+  }
+  return {
+    kode: "fungu.claude.generic",
+    pesan: pesan === "" ? "Claude belum bisa menjawab. Coba lagi sebentar." : pesan.slice(0, 500),
+  };
+}
+
 export interface HasilGiliranChat {
   /** `true` hanya bila `subtype` = `success` dan `is_error` tidak `true`. */
   sukses: boolean;
@@ -105,6 +248,13 @@ export interface HasilGiliranChat {
   galat: string | null;
   /** Biaya kumulatif proses ini (USD) dari CLI, atau null. */
   biayaUsd: number | null;
+  /** Pemakaian token dari `result.usage` (T-219). */
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+  };
 }
 
 const BATAS_GALAT_CHAT = 500;
@@ -115,11 +265,24 @@ export function bacaHasilGiliranChat(raw: Record<string, unknown>): HasilGiliran
   const subtype = typeof raw.subtype === "string" ? raw.subtype : "";
   const galatCli = raw.is_error === true;
   const teks = typeof raw.result === "string" ? raw.result : null;
+  const mentahUsage = raw.usage;
+  const usageObjek =
+    typeof mentahUsage === "object" && mentahUsage !== null
+      ? (mentahUsage as Record<string, unknown>)
+      : {};
+  const angka = (kunci: string): number =>
+    typeof usageObjek[kunci] === "number" ? (usageObjek[kunci] as number) : 0;
   return {
     sukses: !galatCli && subtype === "success",
     subtype,
     alasanBerhenti: typeof raw.stop_reason === "string" ? raw.stop_reason : null,
     galat: galatCli && teks !== null ? teks.slice(0, BATAS_GALAT_CHAT) : null,
     biayaUsd: typeof raw.total_cost_usd === "number" ? raw.total_cost_usd : null,
+    usage: {
+      inputTokens: angka("input_tokens"),
+      outputTokens: angka("output_tokens"),
+      cacheReadTokens: angka("cache_read_input_tokens"),
+      cacheWriteTokens: angka("cache_creation_input_tokens"),
+    },
   };
 }

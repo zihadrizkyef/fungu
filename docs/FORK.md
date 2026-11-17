@@ -260,6 +260,100 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/services/src/claude-cli/index.ts` | **diubah** (2026-11-16, T-209): ekspor `ChatClaude` dan tipenya |
 | `packages/services/test/claudeCliChat.test.ts` | **baru** (2026-11-16, T-209): 12 tes dengan proses palsu (stream asli). Didaftarkan di `scripts/engineering-test-files.json` |
 | `scripts/engineering-test-files.json` (T-209) | **diubah** (2026-11-16, T-209): tambah 2 berkas tes (`shared/test/claude-cli-chat`, `services/test/claudeCliChat`) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **baru** (2026-11-16, T-209): adapter satu proses `claude` per sesi di zcode-cli. Memakai helper murni `@zcode/shared/claude-cli`; `TurnStarted`/`ModelStreaming`/`TurnComplete` lewat `runtime.appendEvent`; transcript lewat `sessionStore.saveMessage`/`savePart`; interrupt + bunuh pohon; `session_id` Claude untuk resume |
+| `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` | **diubah** (2026-11-16, T-209): `sendInput` mencabang ke adapter Claude bila `intent.modelSelection.providerId = "claude-cli"`, sebelum `admitPrompt` upstream (K-83); deps baru `workingDirectory` dan `sessionStore` |
+| `apps/zcode-cli/packages/bootstrap/src/app/create-app.ts` | **diubah** (2026-11-16, T-209): meneruskan `workingDirectory` dan `sessionStore` ke `createInputFacade` |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **baru** (2026-11-16, T-209): 6 tes dengan proses palsu — argumen/env bersih, alur teks → v4, reasoning, interrupt, proses mati, dan `session_id` |
+| `packages/ui/src/v4/composer/V4ComposerToolbar.tsx` | **diubah** (2026-11-16, T-209): kunci item model Claude dilepas karena runtime sudah tersedia di zcode-cli |
+| `packages/ui/src/v4/composer/composerSubmissionConfig.ts` | **diubah** (2026-11-16, T-209): seleksi `claude-cli` tidak divalidasi terhadap katalog registry (model berasal dari binary CLI), sehingga kirim pesan tidak diblokir |
+| `packages/ui/src/v4/composer/composerSubmissionConfig.test.ts` | **baru** (2026-11-16, T-209): 3 tes — terima model Claude tanpa katalog, simpan effort, tetap tolak model biasa tanpa katalog |
+| `scripts/engineering-test-files.json` (T-209 lanjutan) | **diubah** (2026-11-16, T-209): daftarkan `ui/src/v4/composer/composerSubmissionConfig.test.ts` |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-16, T-210): blok `tool_use`/`tool_result` → `ToolCallScheduled`/`Started`/`Result`; tool part dengan `callID` yang sama untuk cold resume; input Write/Edit disaring supaya diff tidak tampil sebelum izin (T-101) |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-16, T-210): 2 tes baru — tool_use/tool_result → kartu tool + tool part, dan penyaringan isi Write |
+| `design/README.md` | **diubah** (2026-11-16, T-210): daftarkan `acuan/Fungu Kartu Tool.html` sebagai acuan T-210 |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-16, T-211): `--permission-prompt-tool stdio` + `--permission-mode` opsional; helper `barisJawabanIzinClaude` dan `barisGalatKontrolClaude` |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-16, T-211): ekspor helper jawaban izin |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-16, T-211): 4 tes argumen izin, jawaban allow/deny, dan balasan galat kontrol |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudePermissionBridge.ts` | **baru** (2026-11-16, T-211): jembatan penjawab izin per `interactionId` berawalan `claude:` |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-16, T-211): `can_use_tool` → `PermissionRequested`; jawaban → `control_response` + `PermissionResolved`/`PermissionDenied`; pendengar `exit` bersama; mode izin dari composer |
+| `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` | **diubah** (2026-11-16, T-211): meneruskan mode izin ke adapter Claude |
+| `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/handlers/interaction-background.ts` | **diubah** (2026-11-16, T-211): `resolveInteraction` mencoba jembatan izin Claude lebih dulu sebelum broker upstream |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-16, T-211): 3 tes — allow/deny lewat jembatan dan balasan permintaan kontrol yang belum didukung |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeSessionResume.ts` | **baru** (2026-11-16, T-212): baca/tulis `session_id` Claude sebagai entri generik `fungu:claude-session-id` di session store CLI (tanpa skema baru) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-16, T-212): konstanta kunci entri, `set_model` + `apply_flag_settings` saat model/effort berubah |
+| `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` | **diubah** (2026-11-16, T-212): baca id tersimpan sebelum spawn (`--resume`), simpan id dari `system/init`, teruskan model/effort per giliran |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-session-resume.test.ts` | **baru** (2026-11-16, T-212): 4 tes entri generik — tulis, baca terakhir, store kosong, dan store gagal |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-16, T-212): 1 tes `set_model`/effort di tengah sesi |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-16, T-213): `klasifikasiGalatChatClaude` + tipe kode galat Fungu |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-16, T-213): ekspor klasifikasi galat |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-16, T-213): 4 tes klasifikasi galat (20 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-16, T-213): `TurnError` berkode untuk galat CLI; kartu cadangan untuk pesan `other` yang belum dikenal |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-16, T-213): 2 tes (TurnError login expired, fallback pesan unknown) |
+| `packages/ui/src/ChatErrorBanner.tsx` | **diubah** (2026-11-16, T-213): tombol Login untuk `fungu.claude.loginExpired` |
+| `packages/ui/src/v4/ConversationComposer.tsx` | **diubah** (2026-11-16, T-213): meneruskan `onLoginClaude` ke banner |
+| `packages/ui/src/v4/SessionPane.tsx` | **diubah** (2026-11-16, T-213): handler Login memanggil `claudeCliService.mulaiLogin()` |
+| `packages/ui/src/i18n/locales/en-US.ts` + `zh-CN.ts` | **diubah** (2026-11-16, T-213): kunci `chat.error.claudeLogin` |
+| `design/README.md` | **diubah** (2026-11-16, T-213): daftarkan `acuan/Fungu Galat Login Claude.html` |
+| `packages/ui/src/lib/claudeCliThoughtOption.ts` | **baru** (2026-11-17, T-214): opsi thought dari `ModelClaudeCli.effort` (hasil `initialize`) |
+| `packages/ui/src/claude-model-group/useClaudeCliThoughtOption.ts` | **baru** (2026-11-17, T-214): hook pembaca daftar model/effort dari `claudeCliService` |
+| `packages/ui/src/v4/composer/V4ComposerToolbar.tsx` | **diubah** (2026-11-17, T-214): memakai opsi effort Claude untuk provider `claude-cli` |
+| `packages/ui/src/lib/claudeCliThoughtOption.test.ts` | **baru** (2026-11-17, T-214): 4 tes opsi effort. Didaftarkan di `scripts/engineering-test-files.json` |
+| `design/README.md` | **diubah** (2026-11-17, T-214): daftarkan `acuan/Fungu Model Claude Langganan.html` |
+| `packages/shared/src/claude-cli/contract.ts` | **diubah** (2026-11-17, T-215): tipe `PerintahClaudeCli` |
+| `packages/shared/src/claude-cli/daftarPerintah.ts` | **baru** (2026-11-17, T-215): parser `initialize.commands` dengan allow-list bawaan, grup plugin/skill, dedup |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-17, T-215): ekspor parser dan tipe perintah |
+| `packages/shared/test/claude-cli-daftar-perintah.test.ts` | **baru** (2026-11-17, T-215): 3 tes dengan fixture nyata dan allow-list |
+| `packages/services/src/claude-cli/claudeCliDaftarPerintah.ts` | **baru** (2026-11-17, T-215): `initialize` per folder kerja + cache, tanpa baca token |
+| `packages/services/src/claude-cli/{claudeCliService,contract,index}.ts` | **diubah** (2026-11-17, T-215): metode `getDaftarPerintah(folder)` di layanan RPC |
+| `packages/ui/src/lib/claudeCliSlashCommands.ts` + `.test.ts` | **baru** (2026-11-17, T-215): pemetaan perintah CLI → item menu `/` (2 tes) |
+| `packages/ui/src/claude-model-group/claudeCliSlashRegistry.ts` + `useClaudeCliSlashCommands.ts` | **baru** (2026-11-17, T-215): registry dan hook pengisi perintah Claude |
+| `packages/ui/src/hooks/useSlashCommands.ts` | **diubah** (2026-11-17, T-215): menggabungkan perintah Claude tanpa menimpa store |
+| `packages/ui/src/v4/SessionPane.tsx` | **diubah** (2026-11-17, T-215): aktifkan hook hanya untuk provider `claude-cli` |
+| `scripts/engineering-test-files.json` (T-215) | **diubah** (2026-11-17, T-215): daftarkan 2 berkas tes baru |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-216): `ExitPlanMode` → `PermissionRequested` + jawaban lewat jembatan izin T-211; `TodoWrite` memakai jalur kartu tool T-210 |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-216): 2 tes — `TodoWrite` diteruskan ke `ToolCallScheduled`, dialog persetujuan `ExitPlanMode` |
+| `design/README.md` | **diubah** (2026-11-17, T-216): daftarkan `acuan/Fungu Todo Rencana.html` |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-17, T-217): `barisHasilAlatClaude` untuk menjawab AskUserQuestion sebagai `tool_result` |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-17, T-217): ekspor helper jawaban alat |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-217): 1 tes jawaban alat (21 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudePermissionBridge.ts` | **diubah** (2026-11-17, T-217): field `content` untuk jawaban terstruktur |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-217): `AskUserQuestion` → dialog userInput + `tool_result` jawaban |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-217): 1 tes dialog dan jawaban (17 total) |
+| `design/README.md` | **diubah** (2026-11-17, T-217): daftarkan `acuan/Fungu Kartu Pertanyaan.html` |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-17, T-218): argumen `--forward-subagent-text` |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-218): ekspektasi argumen mencakup `--forward-subagent-text` |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-218): `Task`/`Agent` + `parent_tool_use_id` → `SubagentSpawned`/`Message`/`Stopped` |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-218): 1 tes siklus hidup subagent (18 total) |
+| `design/README.md` | **diubah** (2026-11-17, T-218): daftarkan `acuan/Fungu Subagent.html` |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-17, T-219): `HasilGiliranChat.usage` dari `result.usage` |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-219): 1 tes usage token (22 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-219): `ModelComplete` berisi token usage; `rate_limit_event` jadi kartu ringkas |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-219): 1 tes usage (19 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatBridge.ts` | **baru** (2026-11-17, T-220): register per-sesi untuk `hentikanGiliran` |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-220): daftar/lepas handler stop, `giliranSelesai` untuk antrean |
+| `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` | **diubah** (2026-11-17, T-220): tunggu giliran Claude selesai sebelum kirim berikutnya |
+| `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/handlers/session-flow.ts` | **diubah** (2026-11-17, T-220): perintah `stop` memanggil jembatan Claude |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-bridge.test.ts` | **baru** (2026-11-17, T-220): 2 tes register/stop per sesi |
+| `design/README.md` | **diubah** (2026-11-17, T-220): daftarkan `acuan/Fungu Komposer Antrean.html` |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-17, T-221): `barisPesanUserDenganLampiran` dan tipe lampiran |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-17, T-221): ekspor helper lampiran |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-221): 2 tes lampiran (24 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-221): lampiran dikirim sebagai blok konten |
+| `apps/zcode-cli/packages/bootstrap/src/app/input-facade.ts` | **diubah** (2026-11-17, T-221): teruskan `storedAttachments` |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-221): 1 tes blok image (20 total) |
+| `design/README.md` | **diubah** (2026-11-17, T-221): daftarkan `acuan/Fungu Lampiran Terkirim.html` |
+| `packages/shared/src/claude-cli/chat.ts` | **diubah** (2026-11-17, T-222): `barisJawabanElicitasiClaude` |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-17, T-222): ekspor helper elicitation |
+| `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-222): 1 tes jawaban elicitation (25 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-222): `elicitation` → dialog `McpElicitation` + `control_response` allow |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-222): 1 tes elicitation; tes kontrol tak dikenal memakai subtype lain (21 total) |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-223): `hook_started`/`hook_response` → `HookRunStarted`/`Completed`; compact/api_retry jadi kartu penanda |
+| `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts` | **diubah** (2026-11-17, T-223): 1 tes hook + penanda (22 total) |
+| `packages/shared/src/claude-cli/judul.ts` | **baru** (2026-11-17, T-224): prompt Haiku dan pembersih judul (K-46) |
+| `packages/shared/src/claude-cli/index.ts` | **diubah** (2026-11-17, T-224): ekspor helper judul |
+| `packages/shared/test/claude-cli-judul.test.ts` | **baru** (2026-11-17, T-224): 5 tes prompt + pembersih judul |
+| `apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts` | **diubah** (2026-11-17, T-224): satu panggilan Haiku setelah giliran pertama → `SessionTitleUpdated` |
+| `scripts/engineering-test-files.json` (T-224) | **diubah** (2026-11-17, T-224): daftarkan `shared/test/claude-cli-judul.test.ts` |
 | `packages/shared/src/protocol.ts` + `packages/shared/src/validationAppSettings.ts` | **diubah** (2026-11-16, T-228): field opsional `claudeVisibleModels?: string[]` di `AppSettings` (skema baca dan patch). Tidak ada = semua model tampil; daftar eksplisit dipakai setelah centang diubah |
 | `packages/ui/src/settings/claude-subscription/{useClaudeSubscription.ts,ClaudeProviderDetail.tsx,contract.ts,contract.example.ts,index.ts}` + `ClaudeSubscriptionSetting.tsx` (dihapus) | **baru/diubah/dihapus** (2026-11-16, T-228): "Langganan Claude" jadi entri nav provider, bukan kartu di `topSlot`. Hook memegang sakelar, status aplikasi/login, daftar model, dan pilihan model tersimpan; panel detail merender sakelar di header, tombol Login, dan daftar model bercentang |
 | `packages/ui/src/settings/ModelProviderSection.tsx` + `packages/ui/src/settings/model-provider-section/{Detail,Navigation,SectionLayout,constants,useModelProviderNavigation,utils}.*` | **diubah** (2026-11-16, T-228): tipe nav `claude` dengan kunci `claude:langganan`, ikon oranye + titik status, opsi `claudeItem`; `Detail.tsx` melewati tipe claude; slot `topSlot` dilepas dari `SectionLayout` (kembali ke bentuk upstream) |

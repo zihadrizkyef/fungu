@@ -2,6 +2,7 @@ import { resolveExecutionState, type ModelSelection } from "@zcode/shared";
 import { submissionModeSchema, type SubmissionMode } from "@zcode/shared/zcode-protocol-v4";
 import type { ModelSelectionView } from "@zcode/services";
 import { validateModelSelectionOptions } from "@zcode/provider";
+import { CLAUDE_CLI_PROVIDER_ID } from "@/lib/modelSelectionGroups.js";
 
 export interface ComposerSubmissionConfig {
   modelSelection: ModelSelection;
@@ -24,13 +25,27 @@ export function createComposerSubmissionConfig(
   }
   const selection = composer.modelSelection;
   const mode = submissionModeSchema.safeParse(composer.mode);
-  const model =
-    selection &&
-    view?.providers
-      .find((provider) => provider.providerId === selection.providerId)
-      ?.models.find((candidate) => candidate.modelId === selection.modelId);
-  if (!mode.success || !selection || !model || !validateModelSelectionOptions(model, selection).ok)
-    return null;
+  if (!mode.success || !selection) return null;
+  // K-83/T-209: daftar model Claude berasal dari binary CLI, bukan registry provider.
+  // Karena itu tidak ada entri di katalog untuk divalidasi — sama seperti custom provider
+  // yang dipulihkan. Runtime Claude di zcode-cli yang memakai nilai ini.
+  if (selection.providerId === CLAUDE_CLI_PROVIDER_ID && selection.modelId) {
+    return Object.freeze({
+      mode: mode.data === "plan" ? "build" : mode.data,
+      planEnabled: resolveExecutionState(composer).planEnabled,
+      modelSelection: Object.freeze({
+        providerId: selection.providerId,
+        modelId: selection.modelId,
+        ...(selection.options?.reasoningLevel
+          ? { options: { reasoningLevel: selection.options.reasoningLevel } }
+          : {}),
+      }),
+    });
+  }
+  const model = view?.providers
+    .find((provider) => provider.providerId === selection.providerId)
+    ?.models.find((candidate) => candidate.modelId === selection.modelId);
+  if (!model || !validateModelSelectionOptions(model, selection).ok) return null;
   // 不读取 Session 或显示别名；复制所有选择叶子，防止 await 后用户切模改变本次请求。
   return Object.freeze({
     mode: mode.data === "plan" ? "build" : mode.data,

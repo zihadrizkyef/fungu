@@ -7,6 +7,7 @@ import {
   type InputHistoryStorePort,
   type Logger,
   type SessionId,
+  type SessionStorePort,
   type ToolArtifactStorePort,
   type TraceContext,
 } from "@zcode/contracts";
@@ -18,6 +19,11 @@ import {
 } from "./prompt-input.js";
 import type { PrepareUserExecutionBoundary, SubmitPromptOptions, ZCodeApp } from "./types.js";
 import type { CliDefaultSelection } from "./cli-default-selection.js";
+import { ClaudeChatSesi } from "./claudeChatSession.js";
+import { bacaSesiClaude, simpanSesiClaude } from "./claudeSessionResume.js";
+
+/** Sama dengan `CLAUDE_CLI_PROVIDER_ID` di `packages/ui/src/lib/modelSelectionGroups.ts`. */
+const CLAUDE_CLI_PROVIDER_ID = "claude-cli";
 
 type InputFacade = Pick<
   ZCodeApp,
@@ -53,11 +59,62 @@ interface CreateInputFacadeDeps {
   runtime: AgentRuntime;
   sessionId: SessionId;
   traceContext: TraceContext;
+  /** Folder kerja chat; dipakai saat proses `claude` di-spawn. */
+  workingDirectory: string;
+  /** Session store CLI; dipakai adapter Claude untuk menyimpan transcript. */
+  sessionStore?: SessionStorePort;
 }
 
 export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
   const preparePromptBoundary = async (options?: SubmitPromptOptions): Promise<void> => {
     await deps.prepareUserExecutionBoundary(options);
+  };
+
+  // K-83: satu proses `claude` per sesi, dibuat saat giliran Claude pertama dikirim.
+  // Proses lain tidak tersentuh; yang membedakan hanyalah provider pada pilihan model.
+  let claudeChat: ClaudeChatSesi | null = null;
+  const dapatkanClaudeChat = async (
+    pemilihan: {
+      providerId: string;
+      modelId: string;
+      options?: { reasoningLevel?: string };
+    },
+    mode?: string,
+  ): Promise<ClaudeChatSesi> => {
+    if (claudeChat) return claudeChat;
+    // T-212: session_id Claude disimpan sebagai entri generik di session store CLI.
+    // Tidak ada kolom/tabel upstream baru; entri hilang = chat baru.
+    const tersimpan = await bacaSesiClaude(deps.sessionStore, deps.sessionId);
+    const lanjutDari = tersimpan?.sessionId ?? null;
+    claudeChat = new ClaudeChatSesi({
+      sessionId: deps.sessionId,
+      folderKerja: deps.workingDirectory,
+      model: pemilihan.modelId,
+      effort: pemilihan.options?.reasoningLevel,
+      permissionMode: mode === "plan" ? "plan" : "default",
+      lanjutDari,
+      traceContext: deps.traceContext,
+      appendEvent: (event, traceContext) => deps.runtime.appendEvent(event, traceContext),
+      sessionStore: deps.sessionStore,
+      logger: deps.logger,
+      onSesiClaude: (sessionIdClaude) => {
+        deps.logger.info("Session id Claude diterima", {
+          module: "bootstrap.claude",
+          sessionId: sessionIdClaude,
+        });
+        void simpanSesiClaude(deps.sessionStore, deps.sessionId, {
+          sessionId: sessionIdClaude,
+          model: pemilihan.modelId,
+          effort: pemilihan.options?.reasoningLevel ?? null,
+        }).catch((galat) =>
+          deps.logger.warn("Gagal menyimpan session id Claude", {
+            error: galat instanceof Error ? galat.message : String(galat),
+            module: "bootstrap.claude",
+          }),
+        );
+      },
+    });
+    return claudeChat;
   };
 
   const recordAcceptedInputHistory = async (
@@ -216,6 +273,37 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
         await preparePromptBoundary(options);
         options = deps.cliDefaultSelection?.prepareInput(options) ?? options;
         const prepared = await prepareRuntimePrompt(promptInput, options);
+        const pemilihanClaude = options?.intent?.modelSelection;
+        if (pemilihanClaude?.providerId === CLAUDE_CLI_PROVIDER_ID) {
+          const claude = await dapatkanClaudeChat(pemilihanClaude, options?.intent?.mode);
+          // T-220: antrean sederhana — tunggu giliran berjalan usai sebelum mengirim berikutnya.
+          // Steer ke giliran aktif belum didukung CLI mode -p.
+          while (claude.sedangGiliran) await claude.giliranSelesai;
+          const admissionClaude = claude.admitPrompt(prepared.input, {
+            inputId: options?.inputId,
+            queryId: options?.queryId,
+            traceContext: options?.traceContext ?? deps.traceContext,
+            ...(prepared.input !== promptInput.text ? { displayInput: promptInput.text } : {}),
+            model: pemilihanClaude.modelId,
+            effort: pemilihanClaude.options?.reasoningLevel,
+            lampiran: prepared.storedAttachments,
+          });
+          if (admissionClaude.kind !== "started") {
+            throw new Error("Runtime Claude tidak bisa mengantre giliran");
+          }
+          await recordAcceptedInputHistory(
+            promptInput.text,
+            "prompt",
+            options?.traceContext ?? deps.traceContext,
+            prepared.storedAttachments,
+          );
+          if (unsubscribe) void admissionClaude.completion.then(unsubscribe, unsubscribe);
+          return {
+            completion: admissionClaude.completion,
+            kind: "started_turn",
+            turnId: admissionClaude.turnId,
+          };
+        }
         const result = await deps.runtime.admitPrompt(prepared.input, prepared.storedAttachments, {
           ...options,
           delivery,

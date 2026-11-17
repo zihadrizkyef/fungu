@@ -9,6 +9,7 @@ import type {
 } from "@zcode/shared/zcode-protocol-v4";
 import { isHighspeedProviderId } from "@zcode/shared";
 import { createModelExecutionContext } from "../../../session-execution/index.js";
+import { hentikanClaude } from "../../../app/claudeChatBridge.js";
 import { mapAttachmentRefsToTurnAttachments } from "../attachment-refs.js";
 import {
   applyHeldQueueDisposition,
@@ -302,6 +303,8 @@ async function stop(
   envelope: CommandEnvelope,
 ): Promise<CommandResult | undefined> {
   const record = requireRecord(host, envelope.sessionId);
+  // T-220: cabang Claude — interrupt lewat stdin, proses tetap hidup (K-83).
+  hentikanClaude(record.app.sessionId);
   const payload = envelope.payload as CommandPayloadMap["stop"];
   const runtimeStop = record.app.runtime?.stopActiveForegroundExecution?.({
     expectedForegroundExecutionId: payload.expectedForegroundExecutionId,
