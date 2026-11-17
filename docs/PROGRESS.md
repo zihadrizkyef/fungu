@@ -15,6 +15,12 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-18 · S-2026-11-18-zcode-sinkron-upstream
+**Task:** T-175 (done)
+**Yang dikerjakan:** pull remote (`c2922ac5` → `9e5eb4a7`, 7 commit Claude T-233–T-237) lalu menetapkan prosedur sinkron upstream. FORK.md § Aturan sinkron ditulis ulang: merge di cabang integrasi lokal, bukan rebase; pra-cek `node scripts/check-fork-patch-files.mjs`; konflik patch dimenangkan versi Fungu; verifikasi; fast-forward `main` + push biasa. AGENTS.md dan K-71 diselaraskan. Skrip baru `scripts/check-fork-patch-files.mjs` (baca tabel patch di FORK.md, `--list`, `--base`) langsung menemukan 13 berkas yang belum tercatat: entri tabel dirapikan (ikon `build/icons/*.png`, test slash Claude, `AGENTS.md`/`README.md`/`.gitignore`, skrip baru). `scripts/README.md` diperbarui.
+**Keputusan baru:** K-87 — sinkron `main` gabungan lewat merge di cabang integrasi lokal; rebase dan force-push ditolak karena riwayat sudah di-push.
+**Belum selesai / lanjut dari:** belum ada rilis upstream baru (`upstream/main` masih `a9fe401e` / v3.17.2), jadi prosedur K-87 belum dijalankan sekali pun. Task terbuka tersisa: T-232 (skin UI lapis 2, mulai dari mockup).
+**Catatan untuk sesi berikutnya:** jangan pakai resep lama "rebase di worktree `zcode-fork`" — sudah diganti K-87. Skrip cek patch memakai `git ls-tree upstream/main`, jadi ref itu harus ada; jalankan dari root repo. Derau CRLF 14 berkas `node-repl-host/dist-types` harus dikembalikan sebelum sinkron/push.
 ## 2026-11-17 · S-2026-11-17-claude-pilihmodel (T-237)
 **Task:** T-237 (done)
 **Yang dikerjakan:** Fungu bisa dipakai dengan langganan Claude saja. Tiga gerbang dibuka bila `claudeSubscriptionEnabled` nyala: (1) layar login ZCode saat start (`useProviderAvailabilityLoginEntryGuard`, Root menunggu `appSettings`), (2) gerbang draft "No model available" (`useDraftModelReadinessGate`), (3) readiness agent di services (`zcodeAgentService` + `node.ts`). Uji di jendela dev dengan `provider_config.json` terisolasi dikosongkan lagi (salinan provider OpenCode Go dari T-236 dihapus): peta terbuka, Haiku 5.5 membalas "siap" lewat `claude` CLI (`claude-haiku-5-5`). 10 tes baru.
@@ -57,11 +63,4 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** verifikasi `claude --help` 2.1.325 dan probe protocol nyata (T-233); keputusan menyalin id sesi Claude ke bundle fork upstream.
 **Catatan untuk sesi berikutnya:** jangan mengklaim `canRewindFiles` untuk chat Claude saat ini — aksinya tidak akan pernah terselesaikan. `editUserQuery`/`retryTurn` aman dengan semantik giliran baru + `--resume`.
-
-## 2026-11-17 · S-2026-11-16-claude-mc (judul otomatis)
-**Task:** T-224 (done untuk kode dan tes; panggilan Haiku nyata belum)
-**Yang dikerjakan:** helper judul murni (prompt + pembersih) di shared,adapter memanggil satu proses `claude -p --model haiku` setelah giliran pertama sukses lalu memancarkan `SessionTitleUpdated generated`. 5 tes shared baru hijau; `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 6 baris patch baru.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** verifikasi panggilan Haiku nyata dan bahwa judul generated hanya mengganti nama default di aplikasi berjalan.
-**Catatan untuk sesi berikutnya:** K-46 — satu panggilan singkat, sekali setelah giliran pertama; jangan menimpa nama yang user ubah. Env anak dibersihkan (K-85).
 

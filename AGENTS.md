@@ -101,7 +101,7 @@ Jebakan yang paling sering:
 - Push hanya ke branch yang sedang dipakai. Jangan `--force`, jangan tulis ulang riwayat, jangan sentuh branch lain.
 - Push gagal → laporkan ke user; commit tetap ada.
 - Jangan commit isi `.gitignore` (database, `.env`, kunci, hasil build).
-- Jangan rebase/merge `upstream/main` ke `main` (prosedurnya belum ditetapkan, T-175).
+- Sinkron `upstream/main` ke `main` mengikuti [FORK.md § Aturan sinkron](docs/FORK.md#aturan-sinkron) (K-87, T-175): jalankan `node scripts/check-fork-patch-files.mjs`, merge di cabang integrasi lokal, lalu fast-forward `main`. Jangan rebase atau force-push riwayat `main` yang sudah di-push.
 - Jangan sentuh `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, jangan ganti nama paket `@zcode/*`, jangan pindah berkas upstream tanpa alasan, jangan tambah folder di root tanpa izin user.
 - Fungu karya turunan ZCode: jangan mengaku disponsori Z.ai, jangan hapus pemberitahuan lisensi.
 

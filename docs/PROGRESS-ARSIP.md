@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-17 · S-2026-11-16-claude-mc (judul otomatis)
+**Task:** T-224 (done untuk kode dan tes; panggilan Haiku nyata belum)
+**Yang dikerjakan:** helper judul murni (prompt + pembersih) di shared,adapter memanggil satu proses `claude -p --model haiku` setelah giliran pertama sukses lalu memancarkan `SessionTitleUpdated generated`. 5 tes shared baru hijau; `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 6 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi panggilan Haiku nyata dan bahwa judul generated hanya mengganti nama default di aplikasi berjalan.
+**Catatan untuk sesi berikutnya:** K-46 — satu panggilan singkat, sekali setelah giliran pertama; jangan menimpa nama yang user ubah. Env anak dibersihkan (K-85).
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (hook & penanda)
 **Task:** T-223 (done untuk kode dan tes; CLI nyata belum)
 **Yang dikerjakan:** `system/hook_started`/`hook_response` → `HookRunStarted`/`HookRunCompleted` dengan `hookRunId` sama; `compact_boundary`/`api_retry`/`rate_limit_event` tampil sebagai kartu penanda ringkas. 1 tes adapter baru hijau (22 total); `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 2 baris patch baru.

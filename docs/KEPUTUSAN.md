@@ -695,7 +695,7 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **`zcode-fork` = riwayat.** Isinya pangkal upstream + patch Fungu sampai `b81de9d1`. Tidak ditulis lagi.
 - **`legacy-fungu` = read-only**, tidak digabung.
 - **Aturan "main hanya dokumen" adalah aturan masa transisi** (T-170–T-172), bukan tujuan akhir. Jangan dikutip lagi sebagai aturan yang berlaku.
-- **Sinkron `upstream/main` belum ditetapkan** untuk `main` gabungan (merge history + berkas Fungu). Jangan menjalankan rebase/merge upstream ke `main` sebelum T-175 memutuskan prosedurnya.
+- **Sinkron `upstream/main` untuk `main` gabungan sudah ditetapkan di K-87** (T-175): merge lewat cabang integrasi lokal, bukan rebase. Rebase/force-push tetap dilarang.
 
 **Alasan:** satu branch lebih sederhana untuk kerja berpindah mesin (cukup `git pull --ff-only origin main`, tanpa worktree), dan merge ini sudah menjadi langkah yang direncanakan T-176. Alternatif mengembalikan pemisahan ditolak karena butuh commit revert dan mengulang kerumitan dua repo untuk manfaat yang kecil.
 
@@ -853,3 +853,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Batasan yang harus jujur:** CLI menyalin seluruh transkrip induk, tidak bisa memotong di pesan target seperti Fungu. Transkrip tampilan Fungu tetap dipotong di titik fork; konteks CLI bisa memuat pesan setelah titik itu.
 - **Ditolak:** memetakan `checkpointRestored` dan `applyFileRewind` untuk chat Claude. Adapter tidak pernah menghasilkan `CheckpointCreated`/`snapshotRef`/`fileChanges`, dan guard v4 mensyaratkan keduanya. Subtype `rewind_files` memang ada di biner CLI, tetapi tidak ada jalur dari adapter ke aksi itu. `editUserQuery`/`retryTurn` tetap memakai giliran baru lewat `--resume` (riwayat CLI append-only).
 - **Implementasi:** T-234. T-233 hanya verifikasi dan keputusan, tanpa perubahan kode.
+
+## K-87 · Sinkron upstream ke `main` gabungan: merge di cabang integrasi, bukan rebase (T-175)
+
+**Berlaku** · 2026-11-18 · menggantikan aturan "rebase di worktree `zcode-fork`" yang sudah tidak cocok dengan K-71.
+
+- **Dipilih:** `fetch` → cek daftar patch → cabang integrasi lokal dari `main` → `git merge --no-ff upstream/main` → selesaikan konflik → verifikasi → `git merge --ff-only` cabang itu ke `main` → push biasa. Langkah lengkap ada di [FORK.md § Aturan sinkron](FORK.md#aturan-sinkron).
+- **Ditolak:** rebase `upstream/main` ke `main` dan force-push. Semua commit Fungu di `main` sudah di-push; rebase akan menulis ulang SHA-nya dan memaksa force-push, yang dilarang K-14. Worktree `zcode-fork` juga sudah tidak dipakai sejak T-176.
+- **Diterima:** merge membawa riwayat lengkap upstream ke dalam `main` (squash lama hanya berlaku untuk pangkal fork). Yang dijaga adalah riwayat Fungu tidak ditulis ulang dan upstream tidak diubah.
+- **Penjaga patch:** `node scripts/check-fork-patch-files.mjs` wajib lolos sebelum merge. Konflik pada berkas yang tercantum di `--list` dimenangkan versi Fungu; konflik di luar daftar itu berarti ada patch yang belum dicatat — berhenti dan catat dulu. `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, dan nama paket `@zcode/*` tidak boleh kena.
+- **Status:** prosedur ditetapkan lebih dulu; `upstream/main` masih `a9fe401e` (v3.17.2), belum ada rilis baru yang disinkronkan. Belum pernah dijalankan sampai ada commit upstream baru.

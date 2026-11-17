@@ -36,7 +36,7 @@ Folder `app/` yang masih terlihat di `main` adalah sisa legacy, bukan aplikasi y
 3. Commit kode + dokumen dalam satu commit di `main`, pesan `… (T-xxx)`.
 4. `git push origin main`.
 5. `zcode-fork` tidak ditulis lagi. Isinya adalah riwayat sampai merge T-176 (`b81de9d1`).
-6. Sinkron upstream untuk `main` yang sudah gabungan **belum ditetapkan** — lihat T-175.
+6. Sinkron upstream memakai merge lewat cabang integrasi lokal — lihat [Aturan sinkron](#aturan-sinkron) dan K-87 (T-175).
 
 ## Kenyataan per mesin (jangan ditebak)
 
@@ -204,7 +204,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/i18n/locales/zh-CN.ts` | sama dengan `en-US.ts` (dua berkas locale ini satu-satunya yang ada, jadi diisi string yang sama) |
 | `scripts/engineering-test-files.json` | ditambah (2026-11-11, T-172; **diperbarui T-179, T-173, T-183**): `packages/ui/src/project-sidebar/workspace-map/model.test.ts` + 6 tes mesin kanvas (`gesture`, `camera`, `animation`, `drag`, `resize`, `layout-store`) + `selection.test.ts` + `cards.test.ts` + `preview.test.ts` + `drafts.test.ts`. **Paket `@zcode/ui` sebelumnya nol tes di daftar ini** — tanpa entri, tes UI tidak pernah jalan lewat `pnpm test:engineering` **T-184:** + `node-actions.test.ts`, `chat-list.test.ts`. **T-185:** + `map-search.test.ts`, `map-filters.test.ts`, `map-quota.test.ts`. **T-194:** + `map-interactions.test.ts`. **T-195:** + `panel-width.test.ts`, `map-empty.test.ts`. **T-186:** + `viewport.test.ts`, `detail-level.test.ts`. **T-205:** + `packages/shared/test/claude-cli-parser.test.ts` |
 | `.oxlintrc.json` | ditambah (2026-11-11, T-177): override `max-lines: off` untuk `app/**` (legacy). Sejak `app/` ikut `main` (T-176), empat berkas besarnya menggagalkan `pnpm lint` dan karena itu **memblokir semua push** lewat pre-push hook. Hapus blok ini bersama folder `app/` |
-| `packages/desktop/build/{icon.png,icon_windows.png,icon_installer.png,icon.ico,icon_installer.ico}` + `build/icons/{16…1024}.png` | diganti (2026-11-11, T-178): ikon ZCode diganti ikon Fungu (jamur amber + node tree), dirender 1024 px dari `design/ikon/fungu-ikon.svg` lalu diperkecil Lanczos + ICO multi-ukuran. Dipakai jendela dev Windows (`src/main/index.ts` membaca `build/icon_windows.png`), about/tray, dan build. `icon.icns`/`icon_installer.icns` (macOS) **belum** diganti — Pillow tidak menulis ICNS |
+| `packages/desktop/build/{icon.png,icon_windows.png,icon_installer.png,icon.ico,icon_installer.ico}` + `build/icons/*.png` | diganti (2026-11-11, T-178): ikon ZCode diganti ikon Fungu (jamur amber + node tree), dirender 1024 px dari `design/ikon/fungu-ikon.svg` lalu diperkecil Lanczos + ICO multi-ukuran. Dipakai jendela dev Windows (`src/main/index.ts` membaca `build/icon_windows.png`), about/tray, dan build. `icon.icns`/`icon_installer.icns` (macOS) **belum** diganti — Pillow tidak menulis ICNS |
 | `packages/ui/src/assets/fungu-logo.svg` | **baru** (2026-11-11, T-178): logo aplikasi 18×18 (jamur amber di kotak gelap) untuk titlebar & logo mobile. `logo-zai.svg` tidak diubah karena masih dipakai sebagai ikon provider Z.ai (`lib/oauthProviderIcon.tsx`) |
 | `packages/ui/src/App.tsx` | diubah (2026-11-11, T-178): `appLogoUrl` memakai `@/assets/fungu-logo.svg` (baris 53), bukan `logo-zai.svg` |
 | `packages/ui/src/components/mobile-ui/ZCodeAppLogo.tsx` | diubah (2026-11-11, T-178): impor logo Fungu; komentar Cina disesuaikan (Z 字形 → 蘑菇) |
@@ -378,15 +378,28 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/v4/composer/useDraftModelReadinessGate.ts` + `packages/ui/src/v4/SessionPane.tsx` | **diubah** (2026-11-17, T-237): `isDraftModelReadinessGateEnabled` + parameter `claudeSubscriptionReady`; SessionPane mengisinya dari setelan base (`claudeSubscriptionEnabled` dan `claudeCliService` tersedia) |
 | `packages/ui/src/root/useProviderAvailabilityLoginEntryGuard.ts` + `packages/ui/src/Root.tsx` | **diubah** (2026-11-17, T-237): `shouldOpenProviderLoginEntry` tidak membuka layar login ZCode bila langganan Claude nyala; Root menunggu `appSettings` termuat sebelum pemeriksaan start |
 | `packages/services/test/claudeSubscriptionReadiness.test.ts`, `packages/ui/src/v4/composer/useDraftModelReadinessGate.test.ts`, `packages/ui/src/root/providerLoginEntry.test.ts`, `scripts/engineering-test-files.json` | **baru/diubah** (2026-11-17, T-237): 10 tes untuk tiga gerbang di atas, didaftarkan di daftar tes engineering |
+| `AGENTS.md`, `README.md`, `.gitignore` | **diubah** sejak K-68: instruksi agent, identitas Fungu, dan pengecualian data/ hasil build milik Fungu. Dicatat ulang di T-175 supaya daftar patch lengkap untuk cek sebelum sinkron upstream |
+| `scripts/check-fork-patch-files.mjs` | **baru** (2026-11-18, T-175): cek berkas kode Fungu yang belum tercatat di tabel ini terhadap pangkal upstream; `--list` mencetak pola patch untuk menyelesaikan konflik. Dipanggil sebelum merge upstream |
 
 ## Aturan sinkron
 
-1. `git fetch upstream && git rebase upstream/main` di worktree fork. Jangan merge, jangan rewrite riwayat upstream.
-2. Sisa konflik harus jatuh di berkas daftar patch saja. Kalau konflik muncul di berkas lain, berarti ada perubahan Fungu yang belum dicatat — catat dulu, baru lanjut.
-3. Jangan mengubah `LICENSE`, `NOTICE.md`, atau `THIRD-PARTY-NOTICES.md` upstream. Setiap distribusi Fungu menyertakan pemberitahuan Apache-2.0 dan tidak boleh mengaku disponsori Z.ai.
-4. Nama produk di UI boleh jadi "Fungu", tapi jangan menyentuh nama paket `@zcode/*` di `package.json` workspace — itu memperbesar konflik tanpa manfaat.
-5. `pnpm bootstrap` hanya sekali; setelah itu cukup `pnpm install` bila lockfile berubah.
-6. **Bahasa (K-69):** teks UI yang Fungu tambah atau ubah = Bahasa Indonesia (lewat entry locale Fungu, bukan string di komponen); kode, nama berkas, nama tes, dan komentar = Inggris. Teks upstream yang tidak diubah dibiarkan apa adanya.
+**(K-87, T-175)** Berlaku untuk `main` yang sudah gabungan sejak T-176. **Merge, bukan rebase.** Rebase akan menulis ulang semua commit Fungu yang sudah di-push dan menuntut force-push — dilarang. Worktree `zcode-fork` tidak dipakai lagi (K-71). Prosedurnya:
+
+1. **Bersih & mutakhir.** Worktree harus bersih (kembalikan derau CRLF 14 berkas `node-repl-host/dist-types` dulu). Jalankan `git fetch upstream && git fetch origin`, lalu `git pull --ff-only origin main`.
+2. **Cek daftar patch dulu.** `node scripts/check-fork-patch-files.mjs` harus keluar 0. Kalau ada berkas kode Fungu yang belum tercatat, tambahkan barisnya ke [Daftar berkas patch Fungu](#daftar-berkas-patch-fungu) di commit tersendiri sebelum menyentuh upstream.
+3. **Cabang integrasi lokal.** `git switch -c sync/upstream-<rilis>` dari `main`. Cabang ini untuk mencoba merge; tidak di-push.
+4. **Merge upstream.** `git merge --no-ff upstream/main` (atau tag/commit rilis tertentu bila ingin hanya satu rilis). Jangan rebase, jangan menulis ulang riwayat upstream, jangan `--force`. Riwayat upstream yang ikut masuk ke `main` adalah konsekuensi yang diterima; yang dilarang hanya menimpanya.
+5. **Selesaikan konflik.** Untuk tiap berkas yang tercantum di `node scripts/check-fork-patch-files.mjs --list`, pertahankan versi Fungu (`git restore --ours --staged --worktree -- <berkas>`). Kalau konflik muncul di berkas di luar daftar itu, **berhenti**: ada perubahan Fungu yang belum dicatat — catat dulu, baru lanjut. Lihat juga catatan K-87 soal berkas yang tidak boleh ditimpa.
+6. **Verifikasi.** `node_modules/.bin/tsc -b packages/ui --force`, `pnpm test:engineering`, dan `pnpm exec architecture:check --changed` (kalau perintah tersedia). Untuk perubahan UI, jalankan `./scripts/dev-desktop-isolated.ps1` dan cek jendela dev — jangan memakai akun ZCode asli.
+7. **Masuk ke `main`.** Setelah hasil merge dan verifikasi OK, `git switch main && git merge --ff-only sync/upstream-<rilis>` lalu `git push origin main`. Kalau ada dokumen pendamping (patch table, KEPUTUSAN, PROGRESS), commit di cabang integrasi sebelum fast-forward supaya satu push cukup. Hapus cabang integrasi lokal dengan `git branch -d sync/upstream-<rilis>` setelahnya.
+8. **Belum pernah dijalankan.** `upstream/main` di mesin ini masih `a9fe401e` (v3.17.2). Prosedur ini ditetapkan lebih dulu supaya ada pegangan saat rilis upstream berikutnya muncul.
+
+Aturan yang tetap berlaku setiap sinkron:
+
+- Jangan mengubah `LICENSE`, `NOTICE.md`, atau `THIRD-PARTY-NOTICES.md` upstream. Setiap distribusi Fungu menyertakan pemberitahuan Apache-2.0 dan tidak boleh mengaku disponsori Z.ai.
+- Nama produk di UI boleh jadi "Fungu", tapi jangan menyentuh nama paket `@zcode/*` di `package.json` workspace — itu memperbesar konflik tanpa manfaat.
+- `pnpm bootstrap` hanya sekali; setelah itu cukup `pnpm install` bila lockfile berubah.
+- **Bahasa (K-69):** teks UI yang Fungu tambah atau ubah = Bahasa Indonesia (lewat entry locale Fungu, bukan string di komponen); kode, nama berkas, nama tes, dan komentar = Inggris. Teks upstream yang tidak diubah dibiarkan apa adanya.
 
 ## Perintah harian (sudah terbukti jalan di mesin ini)
 

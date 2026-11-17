@@ -30,7 +30,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task                                                                                                                                                                | Status | Butuh        | Area                                                      | Dikerjakan                           | Hasil |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------ | --------------------------------------------------------- | ------------------------------------ | ----- |
-| T-175 | **Aturan sinkron upstream setelah `main` jadi repo gabungan (T-176)**: tentukan prosedur (merge vs rebase), skrip cek daftar berkas patch, dan tulis di FORK.md + AGENTS.md | todo | T-176 | docs/FORK.md, AGENTS.md, scripts/ | – | – |
 | T-232 | **Skin UI Fungu lapis 2**: bentuk dan animasi header chat, komposer, dan balon pesan milik Fungu (panel fitur upstream tetap dipakai); sisa warna hardcoded merek provider, Mermaid/Shiki, dan grafik data. Mockup baru di `design/acuan/` dulu, tunjukkan ke user, baru ubah komponen v4 | todo | T-180 | `design/acuan/`, `packages/ui/src/v4/**`, `packages/ui/src/fungu-shell/**`, docs | – | – |
 
 ## MC · Langganan Claude lewat Claude CLI (sejak K-81, 2026-11-16)
