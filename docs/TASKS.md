@@ -39,7 +39,7 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-233 | **Verifikasi dukungan fork/rewind Claude CLI mode `-p`**: tangkap `claude --help` 2.1.325, uji apakah `--fork-session`/`--continue` atau `control_request` checkpoint tersedia; bila ya, petakan ke `checkpointRestored`/`applyFileRewind`. Termasuk keputusan menyalin entri `fungu:claude-session-id` ke bundle fork ZCode | todo | T-225 | `docs/CLAUDE-CLI.md`, `apps/zcode-cli/packages/bootstrap/src/`, `apps/zcode-cli/packages/core/src/runtime/methods/session-fork.ts` | – | – |
+| T-234 | **Implementasi fork sesi Claude (K-86)**: salin entri `fungu:claude-session-id` ke bundle fork `commitForkBundle` dengan id/sessionID anak + penanda `fork-session`, lalu adapter mengirim `--resume <id induk> --fork-session` pada giliran pertama chat anak. Uji: fork sesi Claude dapat id CLI baru; chat anak tidak menimpa sesi induk | todo | T-233 | `apps/zcode-cli/packages/core/src/runtime/methods/session-fork.ts`, `apps/zcode-cli/packages/bootstrap/src/app/{claudeSessionResume,input-facade,claudeChatSession}.ts`, tes, docs | – | – |
 
 ## Lain-lain
 

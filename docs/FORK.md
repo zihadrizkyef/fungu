@@ -367,6 +367,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/desktop/src/main/desktopWindowChrome.ts` | **diubah lagi** (2026-11-16, T-180): `resolveWindowsOpaqueBackgroundColor()` dari `#161616`/`#f8f8f8` jadi `#1e1e1e`/`#faf7f2` supaya tepi jendela sama dengan latar Fungu |
 | `docs/DESIGN-SYSTEM.md` | **diubah** (2026-11-16, T-180): sumber token kini `fungu-theme.css`, alias primary/secondary berlaku di produksi, cakupan halaman diperbarui, utang token ganda ditutup |
 | `architecture-policy.yaml` | **diubah** (2026-11-17, T-209-T-225): dua entri `unmanaged-new-file` untuk 4 berkas adapter Claude di bootstrap zcode-cli dan 2 helper composer Claude di `packages/ui/src/lib`. Tanpa ini pre-push menolak merge; mengambil alih seluruh direktori upstream di luar lingkup milestone MC |
+| `packages/shared/test/fixtures/claude-cli/claude-help-2.1.325.txt` | **baru** (2026-11-17, T-233): keluaran `claude --help` 2.1.325 utuh (315 baris) sebagai bukti `--fork-session`/`--continue` tersedia di mode `-p`; teks bantuan umum, tanpa data akun atau path pengguna |
 
 ## Aturan sinkron
 

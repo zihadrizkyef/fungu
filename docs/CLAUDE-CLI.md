@@ -183,7 +183,8 @@ Label: **MVP** (fase 1), **F2** (fase 2), **nanti**, **tidak** (bertentangan den
 | MCP (server user + elicitation) | status server, dialog elicitation | F2 | T-222 |
 | Hook, compact, retry | baris hook / penanda timeline | F2 | T-223 |
 | Judul chat otomatis | judul task dari Claude | F2 | T-224 |
-| Checkpoint/rewind, fork sesi | aksi pesan upstream | nanti | T-225 |
+| Fork sesi | `--resume <id>` + `--fork-session` → `forkAssistant` | F2 | T-233, T-234 |
+| Checkpoint/rewind berkas | tidak bisa: adapter tidak menghasilkan checkpoint/`fileChanges` | tidak | T-225, T-233 |
 | `/login`, `/model`, `/config`, `/clear` interaktif | diganti kendali Fungu | tidak | – |
 | Pengaturan `~/.claude` (memori, settings.json) | dibaca CLI sendiri; editor terpisah bila diminta | nanti | – |
 
@@ -192,7 +193,7 @@ Label: **MVP** (fase 1), **F2** (fase 2), **nanti**, **tidak** (bertentangan den
 1. **Fase 0, fondasi:** T-204 (spike + keputusan titik sambung) dan T-205 (parser + tabel pemetaan + fixture).
 2. **Fase 1, MVP** (chat Claude bisa dipakai sehari-hari): T-206 → T-207 → T-208 → T-209 → T-210 → T-211 → T-212 → T-213.
 3. **Fase 2, fitur CLI:** T-214 sampai T-224. Urutannya bebas asal kolom "Butuh" terpenuhi. Kerjakan yang paling sering dipakai lebih dulu: effort, `/`, todo, subagent, pemakaian.
-4. **Nanti:** T-225.
+4. **Nanti:** T-225 selesai sebagai riset; T-233 selesai sebagai verifikasi + keputusan. Implementasi fork sesi = T-234; rewind berkas tidak dikejar.
 
 Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib membuat mockup di `design/acuan/` lebih dulu**. Uji di tema terang dan gelap.
 
@@ -229,6 +230,29 @@ Perubahan UI (T-207, T-208, T-213, dan task F2 yang menambah tampilan) **wajib m
 - **Galat & status (T-213):** helper `klasifikasiGalatChatClaude` memetakan teks CLI ke `fungu.claude.loginExpired` / `cliNotFound` / `processDied` / `generic` dengan pesan Indonesia. Adapter memancarkan `TurnError` berkode; `product-projection.onTurnError` mengisi `snapshot.control.lastError`, dipakai `ChatErrorBanner` (tombol Login untuk `loginExpired` lewat `claudeCliService.mulaiLogin()`) dan status kartu peta (`phase: error` → `failed`). Pesan CLI yang belum dikenal muncul sebagai kartu cadangan `[Pesan CLI belum dikenal: …]`; `prompt_suggestion`/`active_goal`/`tool_progress`/`auth_status` diabaikan.
 - **Belum:** uji interrupt/stream ke CLI nyata dan verifikasi tampilan v4 di aplikasi berjalan. `claude auth status` masih `loggedIn: false`, jadi user perlu menjalankan `claude auth login` di terminal sendiri. Kartu tool (T-210), jembatan izin (T-211), resume (T-212), dan status/galat (T-213) sudah selesai di level kode dan tes, belum diuji dengan CLI nyata.
 
+## Verifikasi fork/rewind dan rewind file (T-233)
+
+Sumber bukti: `claude --help` 2.1.325 disimpan utuh di `packages/shared/test/fixtures/claude-cli/claude-help-2.1.325.txt` (315 baris). Probe dijalankan 2026-11-17. Login lagi expired (`claude auth status` → `loggedIn: false`), jadi uji end-to-end dengan giliran nyata tertahan sampai user login ulang.
+
+| Opsi / mekanisme | Hasil verifikasi | Kesimpulan |
+|---|---|---|
+| `--fork-session` | Ada di help: *"When resuming, create a new session ID instead of reusing the original (use with --resume or --continue)"*. Diterima print mode: `claude -p --fork-session --resume 00000000-0000-0000-0000-000000000000 --output-format stream-json "halo"` menghasilkan galat `No conversation found with session ID`, bukan `unknown option`. | **Bisa** dipakai untuk `forkAssistant` bila id sesi Claude induk tersedia. |
+| `-c`, `--continue` | Ada di help, tetapi berarti *"Continue the most recent conversation in the current directory"*. | Tidak cocok untuk fork dari pesan tertentu; tetap pakai `--resume <id>`. |
+| `control_request` `rewind_files` | String `rewind_files`, `sdk_rewind_files`, dan `rewind_files_failed` ada di biner 2.1.325 (di samping `get_plan`, `mcp_call`, `get_binary_version`). | CLI punya subtype itu, tetapi adapter Fungu tidak memproduksi checkpoint/snapshot yang dibutuhkannya. |
+| `checkpointRestored` / `applyFileRewind` di v4 | Guard di `product-projection.ts` menolak `applyFileRewind` bila `row.fileChanges` kosong atau `actions.canRewindFiles !== true`. Adapter Claude tidak pernah menghasilkan `CheckpointCreated`/`snapshotRef`/`fileChanges`; `checkpointRestored` hanya timeline marker tanpa UI. | **Tidak dipetakan** untuk chat Claude. |
+| Entri `fungu:claude-session-id` saat fork | `commitForkBundle` di `session-fork.ts` hanya menyalin verifier entry, model selection, dan execution state — entri generik tidak ikut. | Chat hasil fork menjadi konteks CLI baru. Lihat K-86. |
+
+**Pemetaan aksi v4 → CLI (hasil T-233):**
+
+| Aksi v4 | Jalur Claude CLI | Status |
+|---|---|---|
+| `forkAssistant` | `--resume <id induk> --fork-session` → id baru, transkrip induk disalin | Bisa, implementasi di T-234 |
+| `editUserQuery` / `retryTurn` | giliran baru lewat `--resume <id>` (riwayat CLI tetap append-only) | Bisa |
+| `applyFileRewind` / `fileRewindPreview` | `rewind_files` tidak tersambung dari adapter | Tidak bisa |
+| `checkpointRestored` | tidak ada emitter di adapter | Tidak bisa |
+
+**Keputusan (K-86):** salin `fungu:claude-session-id` ke bundle fork, **wajib sepasang** dengan penanda `--fork-session` pada giliran pertama chat anak. Tanpa penanda itu anak akan `--resume` sesi induk (dua chat menulis ke satu sesi CLI) — lebih buruk daripada chat baru. Batasan yang harus dikatakan jujur ke user: CLI menyalin **seluruh** transkrip induk, tidak bisa memotong di pesan target seperti Fungu; transkrip tampilan Fungu tetap dipotong di titik fork.
+
 ## Acuan port dari legacy
 
 | Legacy (`app/src/main/agent/`) | Isi | Dipakai di |
@@ -254,4 +278,4 @@ Tulis temuan baru di bawah ini dengan format `tanggal · sesi · temuan`.
 - 2026-11-16 · S-2026-11-16-claude-parser · fixture dari `claude` 2.1.325 (sdk 0.3.325) dengan `--allowedTools Read` tidak meminta izin. Baris `system` (`task_summary`, `post_turn_summary`) masih datang setelah `result`. Untuk T-209: giliran selesai di `result`, bukan di baris `system` terakhir.
 - 2026-11-16 · S-2026-11-16-claude-deteksi · `claude --version` = `2.1.325 (Claude Code)`. `claude auth status` berupa JSON dengan `loggedIn`, `loginExpiresAt` (string ISO), dan field akun (`email`, `orgName`, `subscriptionType`, dll.). Fork hanya membaca dua field pertama. Di Windows `where claude` menunjuk `claude.exe` di folder `.local\bin` pada profil user. **Belum diuji:** (a) `claude` yang terpasang sebagai `.cmd` (npm global) diduga tidak ditemukan, karena `execFile` tanpa shell tidak menjalankan `.cmd` di Windows; (b) status login saat host membawa variabel `CLAUDE_CODE_*`. Cek (b) di T-209 bersama pembersihan env proses anak.
 - 2026-11-16 · S-2026-11-16-claude-runtime · uji nyata `claude` 2.1.325 dengan argumen dan stdin dari `ChatClaude`: CLI menerima argumen, proses tetap hidup setelah giliran, dan `tutup` mematikannya. Balasan gagal dengan "Failed to authenticate: OAuth session expired and could not be refreshed". Muncul sebagai `result` dengan `subtype: success`, `is_error: true`, dan `stop_reason: stop_sequence`. `claude auth status` menunjukkan `loggedIn: false`, baik dengan maupun tanpa variabel `CLAUDE_CODE_*` (sudah dicek). **Perlu login ulang oleh user** (`claude auth login` di terminal sendiri) sebelum uji interrupt dan tampilan.
-- 2026-11-17 · S-2026-11-16-claude-mc · **T-225 (riset checkpoint/rewind & fork):** di repo ini mode `-p` hanya terbukti mendukung `--resume`; tidak ada bukti `--fork-session`, `--continue`, checkpoint id, atau `control_request` rewind untuk print mode. `--fork-session` yang muncul di `docs/ARSITEKTUR.md` ternyata milik commandcode/opencode, bukan Claude CLI. Tidak ada keluaran `claude --help` yang tersimpan. Aksi v4 `editUserQuery`/`retryTurn`/`forkAssistant` bisa dipakai dengan semantik jujur: Fungu memotong transkripnya sendiri lalu mengirim giliran baru lewat `--resume` (riwayat CLI tetap append-only — KEPUTUSAN K-485). `canRewindFiles` + `applyFileRewind` **tidak bisa** dipakai: adapter tidak pernah menghasilkan `CheckpointCreated`/`snapshotRef`/`fileChanges`. Fork ZCode juga belum menyalin entri `fungu:claude-session-id`, jadi chat hasil fork menjadi konteks CLI baru, bukan fork sesi. Lihat task lanjutan T-233.
+- 2026-11-17 · S-2026-11-16-claude-mc · **T-225 (riset checkpoint/rewind & fork):** di repo ini mode `-p` hanya terbukti mendukung `--resume`; tidak ada bukti `--fork-session`, `--continue`, checkpoint id, atau `control_request` rewind untuk print mode. `--fork-session` yang muncul di `docs/ARSITEKTUR.md` ternyata milik commandcode/opencode, bukan Claude CLI. Tidak ada keluaran `claude --help` yang tersimpan saat itu — **sudah ditangkap di T-233**, dan verdict "tidak ada `--fork-session`" ternyata keliru: opsi itu ada di 2.1.325. Aksi v4 `editUserQuery`/`retryTurn`/`forkAssistant` bisa dipakai dengan semantik jujur: Fungu memotong transkripnya sendiri lalu mengirim giliran baru lewat `--resume` (riwayat CLI tetap append-only). `canRewindFiles` + `applyFileRewind` **tidak bisa** dipakai: adapter tidak pernah menghasilkan `CheckpointCreated`/`snapshotRef`/`fileChanges`. Fork ZCode juga belum menyalin entri `fungu:claude-session-id`, jadi chat hasil fork menjadi konteks CLI baru, bukan fork sesi. Lihat task lanjutan T-233.

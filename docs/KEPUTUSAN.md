@@ -844,3 +844,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Cara:** `bersihkanEnvChat` (`packages/shared/src/claude-cli/chat.ts`) membuang `CLAUDE_CODE_*`, `CLAUDECODE`, `ANTHROPIC_API_KEY`, dan `ANTHROPIC_AUTH_TOKEN` dari env proses `claude` yang dijalankan Fungu. Nama dibandingkan tanpa peduli huruf besar-kecil.
 - **Alasan:** `CLAUDE_CODE_*` dan `CLAUDECODE` diwarisi dari host desktop dan bisa membuat CLI mengira sedang berada di sesi lain. Kunci API akan mengalihkan penagihan dari langganan ke API, yang bertentangan dengan K-03 dan K-59.
 - **Dampak:** `ANTHROPIC_BASE_URL` tetap diteruskan. Provider custom (K-31) di luar lingkup MC.
+
+## K-86 · Fork chat Claude: salin id sesi + `--fork-session`; rewind berkas tetap mati (T-233)
+
+**Berlaku** · 2026-11-17 · verifikasi `claude` 2.1.325 dan kode fork ZCode.
+- **`--fork-session` ada dan diterima mode `-p`.** Help 2.1.325: *"When resuming, create a new session ID instead of reusing the original (use with --resume or --continue)"*. Probe dengan id sesi palsu menghasilkan `No conversation found with session ID`, bukan `unknown option`. Ini mengoreksi T-225 yang menyimpulkan opsi itu tidak ada. `-c/--continue` tidak dipakai karena hanya melanjutkan percakapan terakhir di direktori, bukan pesan tertentu.
+- **Keputusan:** salin entri `fungu:claude-session-id` ke bundle fork, **wajib sepasang** dengan penanda `fork-session` pada giliran pertama chat anak. Tanpa penanda itu, anak akan `--resume` sesi CLI induk — dua chat menulis ke satu sesi, lebih buruk daripada chat baru. Dengan penanda, adapter mengirim `--resume <id induk> --fork-session` sehingga CLI membuat id baru dan menyalin transkrip induk, cocok dengan `forkAssistant` v4.
+- **Batasan yang harus jujur:** CLI menyalin seluruh transkrip induk, tidak bisa memotong di pesan target seperti Fungu. Transkrip tampilan Fungu tetap dipotong di titik fork; konteks CLI bisa memuat pesan setelah titik itu.
+- **Ditolak:** memetakan `checkpointRestored` dan `applyFileRewind` untuk chat Claude. Adapter tidak pernah menghasilkan `CheckpointCreated`/`snapshotRef`/`fileChanges`, dan guard v4 mensyaratkan keduanya. Subtype `rewind_files` memang ada di biner CLI, tetapi tidak ada jalur dari adapter ke aksi itu. `editUserQuery`/`retryTurn` tetap memakai giliran baru lewat `--resume` (riwayat CLI append-only).
+- **Implementasi:** T-234. T-233 hanya verifikasi dan keputusan, tanpa perubahan kode.
