@@ -17,7 +17,7 @@ Format tiap entri:
 
 ## 2026-11-17 · S-2026-11-17-claude-pilihmodel (lanjutan)
 **Task:** T-236 (done)
-**Yang dikerjakan:** uji pakai langganan Claude lewat Fungu. Kirim pesan ditolak `modelUnavailable` oleh `preflightPromptTurn` (cek Provider Registry). Ditambal: seleksi `claude-cli` melewati cek itu. Uji di jendela dev: Haiku 5.5 membalas "halo" lewat `claude` CLI; sesi CLI tersimpan dengan model `claude-haiku-5-5`. Untuk uji ini provider OpenCode Go disalin dari config ZCode user ke `%LOCALAPPDATA%ungu-dev-isolated\data\.zcode2\provider_config.json` (cadangan `.bak-t235`).
+**Yang dikerjakan:** uji pakai langganan Claude lewat Fungu. Kirim pesan ditolak `modelUnavailable` oleh `preflightPromptTurn` (cek Provider Registry). Ditambal: seleksi `claude-cli` melewati cek itu. Uji di jendela dev: Haiku 5.5 membalas "halo" lewat `claude` CLI; sesi CLI tersimpan dengan model `claude-haiku-5-5`. Untuk uji ini provider OpenCode Go disalin dari config ZCode user ke `%LOCALAPPDATA%\fungu-dev-isolated\data\.zcode\v2\provider_config.json` (cadangan `.bak-t235`).
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** Fungu belum bisa dipakai dengan langganan Claude **saja**: tanpa provider ZCode, `useDraftModelReadinessGate` (UI) dan `startModelExecutionClient` (services, readiness registry) memblokir. Perlu task baru.
 **Catatan untuk sesi berikutnya:** perubahan di `apps/zcode-cli` butuh restart penuh `dev-desktop-isolated.ps1` (CLI dibangun ulang saat start). Data terisolasi memang berisi proyek uji (Fungu, Zenwel) — bukan akun asli. Jalankan skrip dari root repo, bukan dari `apps/zcode-cli`.
