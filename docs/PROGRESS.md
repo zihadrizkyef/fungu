@@ -15,6 +15,12 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-17-claude-pilihmodel (T-237)
+**Task:** T-237 (done)
+**Yang dikerjakan:** Fungu bisa dipakai dengan langganan Claude saja. Tiga gerbang dibuka bila `claudeSubscriptionEnabled` nyala: (1) layar login ZCode saat start (`useProviderAvailabilityLoginEntryGuard`, Root menunggu `appSettings`), (2) gerbang draft "No model available" (`useDraftModelReadinessGate`), (3) readiness agent di services (`zcodeAgentService` + `node.ts`). Uji di jendela dev dengan `provider_config.json` terisolasi dikosongkan lagi (salinan provider OpenCode Go dari T-236 dihapus): peta terbuka, Haiku 5.5 membalas "siap" lewat `claude` CLI (`claude-haiku-5-5`). 10 tes baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum diuji untuk alur onboarding pertama kali (data baru tanpa `providerFamilyDomain` dan sakelar Claude mati: pengguna tetap diarahkan ke login ZCode, karena sakelar Claude ada di Pengaturan). Lencana "Soon" di grup Claude masih usang.
+**Catatan untuk sesi berikutnya:** perubahan services/zcode-cli butuh restart penuh `dev-desktop-isolated.ps1` dari root repo; perubahan UI cukup reload halaman via CDP (`Page.reload`).
 ## 2026-11-17 · S-2026-11-17-claude-pilihmodel (lanjutan)
 **Task:** T-236 (done)
 **Yang dikerjakan:** uji pakai langganan Claude lewat Fungu. Kirim pesan ditolak `modelUnavailable` oleh `preflightPromptTurn` (cek Provider Registry). Ditambal: seleksi `claude-cli` melewati cek itu. Uji di jendela dev: Haiku 5.5 membalas "halo" lewat `claude` CLI; sesi CLI tersimpan dengan model `claude-haiku-5-5`. Untuk uji ini provider OpenCode Go disalin dari config ZCode user ke `%LOCALAPPDATA%\fungu-dev-isolated\data\.zcode\v2\provider_config.json` (cadangan `.bak-t235`).
@@ -58,11 +64,4 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** verifikasi panggilan Haiku nyata dan bahwa judul generated hanya mengganti nama default di aplikasi berjalan.
 **Catatan untuk sesi berikutnya:** K-46 — satu panggilan singkat, sekali setelah giliran pertama; jangan menimpa nama yang user ubah. Env anak dibersihkan (K-85).
-
-## 2026-11-17 · S-2026-11-16-claude-mc (hook & penanda)
-**Task:** T-223 (done untuk kode dan tes; CLI nyata belum)
-**Yang dikerjakan:** `system/hook_started`/`hook_response` → `HookRunStarted`/`HookRunCompleted` dengan `hookRunId` sama; `compact_boundary`/`api_retry`/`rate_limit_event` tampil sebagai kartu penanda ringkas. 1 tes adapter baru hijau (22 total); `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 2 baris patch baru.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** verifikasi `hook_id` nyata dan tampilan penanda di aplikasi berjalan.
-**Catatan untuk sesi berikutnya:** `HookInvocationRow` sudah ada di proyeksi v4; jangan menambah komponen baru. Penanda ringkas dipakai karena payload `CompactBoundary` resmi membutuhkan field yang tidak dikirim CLI mode `-p`.
 

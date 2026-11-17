@@ -592,7 +592,11 @@ function RootInner({
     useProviderAvailabilityLoginEntryGuard({
       enabled: providerAvailabilityLoginEntryGuardEnabled,
       user,
-      isRestoringOAuthSession: isResolvingStartupAuthState || providerStartupSyncPending,
+      // T-237: wait for app settings so the Claude subscription flag is known.
+      isRestoringOAuthSession:
+        isResolvingStartupAuthState || providerStartupSyncPending || !appSettings,
+      claudeSubscriptionReady:
+        appSettings?.claudeSubscriptionEnabled === true && Boolean(services.claudeCliService),
       providerFamilyDomain: appSettings?.providerFamilyDomain,
       modelSelectionView: rootModelSelectionView,
       modelSelectionError:

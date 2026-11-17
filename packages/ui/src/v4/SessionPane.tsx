@@ -1768,6 +1768,11 @@ export function SessionPane({
     taskId: null,
   });
 
+  // T-237: Claude subscription (local desktop only) is a usable model source on its own.
+  const { settings: baseAppSettings } = useSettings({ services: baseWorkspaceServices });
+  const claudeSubscriptionReady =
+    baseAppSettings?.claudeSubscriptionEnabled === true &&
+    Boolean(baseWorkspaceServices.claudeCliService);
   const {
     agentStartupAllowed: providerAgentStartupAllowed,
     error: draftModelReadinessError,
@@ -1780,6 +1785,7 @@ export function SessionPane({
     provider,
     sessionId,
     modelSelectionService,
+    claudeSubscriptionReady,
   });
 
   // 冷恢复可能先连上远端、后恢复项目归属；此时预热会发出缺 projectId 的创建并反复失败。

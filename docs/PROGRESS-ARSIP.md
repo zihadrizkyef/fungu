@@ -2,6 +2,12 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-17 · S-2026-11-16-claude-mc (hook & penanda)
+**Task:** T-223 (done untuk kode dan tes; CLI nyata belum)
+**Yang dikerjakan:** `system/hook_started`/`hook_response` → `HookRunStarted`/`HookRunCompleted` dengan `hookRunId` sama; `compact_boundary`/`api_retry`/`rate_limit_event` tampil sebagai kartu penanda ringkas. 1 tes adapter baru hijau (22 total); `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 2 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi `hook_id` nyata dan tampilan penanda di aplikasi berjalan.
+**Catatan untuk sesi berikutnya:** `HookInvocationRow` sudah ada di proyeksi v4; jangan menambah komponen baru. Penanda ringkas dipakai karena payload `CompactBoundary` resmi membutuhkan field yang tidak dikirim CLI mode `-p`.
 ## 2026-11-17 · S-2026-11-16-claude-mc (MCP)
 **Task:** T-222 (done sebagian: elicitation jalan; status server & --mcp-config belum)
 **Yang dikerjakan:** `control_request` `elicitation` kini memunculkan dialog `McpElicitation` upstream dan jawaban dikirim sebagai `control_response allow` + `content`. 1 tes shared + 1 tes adapter baru hijau (25 shared, 21 adapter); `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 6 baris patch baru.

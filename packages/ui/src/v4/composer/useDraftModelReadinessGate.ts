@@ -32,6 +32,19 @@ export function resolveModelSelectionReadinessStatus(
   return view.providers.some((provider) => provider.models.length > 0) ? "ready" : "missing";
 }
 
+/** Registry gate applies only to new ZCode drafts, and not when Claude subscription is on (T-237). */
+export function isDraftModelReadinessGateEnabled(params: {
+  sessionId: string | null;
+  provider: ZCodeProvider;
+  claudeSubscriptionReady: boolean;
+}): boolean {
+  return (
+    params.sessionId === null &&
+    isZCodeAgentProvider(params.provider) &&
+    !params.claudeSubscriptionReady
+  );
+}
+
 /**
  * V4 草稿的 provider/model admission。
  *
@@ -45,11 +58,21 @@ export function useDraftModelReadinessGate(params: {
   provider?: ZCodeProvider;
   sessionId: string | null;
   modelSelectionService: Pick<IModelSelectionService, "getView" | "onDidChange">;
+  /**
+   * T-237/K-83: Claude subscription is on. Claude models run through the official `claude`
+   * binary, so an empty ZCode Provider Registry must not block the draft.
+   */
+  claudeSubscriptionReady?: boolean;
 }): DraftModelReadinessGate {
   const { workspacePath, workspaceIdentity, provider, sessionId, modelSelectionService } = params;
+  const claudeSubscriptionReady = params.claudeSubscriptionReady === true;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const displayProvider = provider ?? ZCODE_AGENT_PROVIDER;
-  const enabled = sessionId === null && isZCodeAgentProvider(displayProvider);
+  const enabled = isDraftModelReadinessGateEnabled({
+    sessionId,
+    provider: displayProvider,
+    claudeSubscriptionReady,
+  });
   const gateKey = `${workspaceKey}\u0000${displayProvider}`;
   const scope = useMemo(() => ({ gateKey }), [enabled, gateKey, modelSelectionService]);
   const [state, setState] = useState<DraftModelReadinessState>(() => ({

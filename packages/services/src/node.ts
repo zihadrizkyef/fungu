@@ -2280,6 +2280,16 @@ export function createLocalServices(options: {
     readRequestVerificationConfig: () =>
       codingPlanSubscriptionService.getRequestVerificationConfig(),
     ...(modelSelectionReadinessSource ? { modelSelectionReadinessSource } : {}),
+    // T-237: Claude subscription toggle also makes model execution ready.
+    claudeSubscriptionReadinessSource: {
+      isEnabled: async () => (await settingService.get()).claudeSubscriptionEnabled === true,
+      onDidChange: (listener) => {
+        const unsubscribe = settingService.onDidUpdate((event) => {
+          if (event.keys.includes("claudeSubscriptionEnabled")) listener();
+        });
+        return { dispose: unsubscribe };
+      },
+    },
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
     ...offPeakToolWiring,
     // 动态工作流灰度：与 Off-Peak 不同，
