@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isHighspeedProviderId, resolveExecutionState, type ExecutionState } from "@zcode/shared";
+import { KUNCI_ENTRY_SESI_CLAUDE } from "@zcode/shared/claude-cli";
 import { buildExecutionStateEntry, readRuntimeExecutionState } from "../execution-state.js";
 import {
   createModelId,
@@ -134,6 +135,50 @@ function buildModelSelectionEntry(
     time: { created: timestamp, updated: timestamp },
     data: modelSelection ? cloneModelSelection(modelSelection) : null,
   };
+}
+
+/** K-86/T-234: data entri `session_id` Claude yang disalin ke chat hasil fork. */
+interface DataSesiClaudeFork {
+  sessionId: string;
+  model?: string;
+  effort?: string | null;
+  forkDariInduk?: boolean;
+}
+
+/**
+ * K-86/T-234: bawa `session_id` Claude induk ke child bundle. Entri generik ini tidak ikut
+ * tersalin otomatis lewat `commitForkBundle` (hanya verifier/model selection/execution state).
+ * Tanpa itu, chat hasil fork menjadi proses `claude` baru tanpa konteks. `forkDariInduk: true`
+ * dipakai adapter sekali saat spawn agar CLI membuat id baru, bukan menimpa sesi induk.
+ */
+async function buildClaudeSessionEntryForFork(
+  runtime: AgentRuntimeInternal,
+  childSessionId: SessionId,
+  kind: "fork" | "selection_side_chat",
+): Promise<SessionEntryInfo | null> {
+  // Selection side chat adalah scratchpad model-only, bukan sesi Claude yang dipakai user.
+  if (kind !== "fork") return null;
+  const store = runtime.sessionStore;
+  if (!store?.sessionEntries) return null;
+  try {
+    const entri = await store.sessionEntries({
+      sessionID: runtime.sessionId,
+      type: KUNCI_ENTRY_SESI_CLAUDE,
+    });
+    const data = entri.at(-1)?.data as DataSesiClaudeFork | undefined;
+    if (!data || typeof data.sessionId !== "string") return null;
+    const now = Date.now();
+    return {
+      id: `${KUNCI_ENTRY_SESI_CLAUDE}:${childSessionId}`,
+      sessionID: childSessionId,
+      type: KUNCI_ENTRY_SESI_CLAUDE,
+      touchSession: false,
+      time: { created: now, updated: now },
+      data: { ...data, forkDariInduk: true },
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** stable/compact-edit fork 一次性预分配的完整 child-local 身份。 */
@@ -748,6 +793,8 @@ async function commitAtomicConversationFork(
           status: options.goalBoundary.target.status,
         }
       : undefined;
+  // K-86/T-234: bawa id sesi Claude induk bersama transkrip dalam satu transaksi fork.
+  const entriClaude = await buildClaudeSessionEntryForFork(runtime, childSessionId, kind);
   const committedChild = await store.commitForkBundle({
     child: buildForkedSessionInput(runtime, options.parentSession, childSessionId, kind),
     messages: copiedMessages,
@@ -766,6 +813,7 @@ async function commitAtomicConversationFork(
       ...clonedEntries.map((item) => item.entry),
       modelSelectionEntry,
       buildExecutionStateEntry(childSessionId, executionState),
+      ...(entriClaude ? [entriClaude] : []),
     ],
     ...(goal ? { goal } : {}),
     ...(options.initialInput ? { initialInput: options.initialInput } : {}),

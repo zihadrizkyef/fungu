@@ -93,6 +93,8 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
       effort: pemilihan.options?.reasoningLevel,
       permissionMode: mode === "plan" ? "plan" : "default",
       lanjutDari,
+      // K-86/T-234: penanda dari bundle fork dipakai sekali saat proses anak di-spawn.
+      forkDariInduk: tersimpan?.forkDariInduk === true,
       traceContext: deps.traceContext,
       appendEvent: (event, traceContext) => deps.runtime.appendEvent(event, traceContext),
       sessionStore: deps.sessionStore,

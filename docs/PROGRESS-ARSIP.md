@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-17 · S-2026-11-16-claude-mc (antrean & stop)
+**Task:** T-220 (done sebagian: antrean + interrupt jalan; steer belum)
+**Yang dikerjakan:** `claudeChatBridge` mendaftarkan handler stop per sesi; perintah `stop` v4 mengirim `control_request interrupt` lewat stdin tanpa mematikan proses. `sendInput` menunggu `giliranSelesai` bila adapter sibuk (antrean sederhana). 2 tes bridge baru hijau; `turbo typecheck @zcode/bootstrap` lolos. Mockup antrean terdaftar. FORK.md: 7 baris patch baru.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** steer (sisipkan ke giliran berjalan) tidak didukung mode `-p`; interrupt belum diuji dengan CLI nyata.
+**Catatan untuk sesi berikutnya:** `hentikanClaude` dipanggil lebih dulu di handler `stop`, sebelum logika `stopActiveForegroundExecution` upstream; aman bila tidak ada chat Claude (mengembalikan false).
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (pemakaian)
 **Task:** T-219 (done sebagian: usage token jalan; popover kuota peta belum)
 **Yang dikerjakan:** `result.usage` diurai di shared menjadi input/output/cache token; adapter memancarkan `ModelComplete` sebelum `TurnComplete` sehingga indikator konteks dan pemakaian kumulatif terisi. `rate_limit_event` tampil sebagai kartu ringkas. 1 tes shared + 1 tes adapter baru hijau (22 shared, 19 adapter); `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 4 baris patch baru.

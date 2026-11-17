@@ -58,6 +58,18 @@ describe("susunArgumenChatClaude", () => {
     expect(args.slice(-6)).toEqual(["--resume", "sesi-abc", "--model", "opus", "--effort", "high"]);
   });
 
+  it("menambah --fork-session hanya bila chat hasil fork membawa id induk (T-234)", () => {
+    const args = susunArgumenChatClaude({
+      lanjutDari: "sesi-induk",
+      forkDariInduk: true,
+    });
+    expect(args).toContain("--fork-session");
+    expect(args.slice(-3)).toEqual(["--resume", "sesi-induk", "--fork-session"]);
+
+    expect(susunArgumenChatClaude({ forkDariInduk: true })).not.toContain("--fork-session");
+    expect(susunArgumenChatClaude({ lanjutDari: "sesi-abc" })).not.toContain("--fork-session");
+  });
+
   it("menambah --permission-mode bila diisi", () => {
     expect(susunArgumenChatClaude({ permissionMode: "plan" })).toContain("--permission-mode");
     expect(susunArgumenChatClaude({ permissionMode: "plan" })).toContain("plan");

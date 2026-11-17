@@ -17,6 +17,7 @@ export type {
 export { PERINTAH_BAWAAN_BOLEH, uraiBarisPerintahClaude } from "./daftarPerintah.js";
 export { LineSplitter, parseLine } from "./parser.js";
 export {
+  KUNCI_ENTRY_SESI_CLAUDE,
   ambilPotonganChatClaude,
   bacaHasilGiliranChat,
   barisGalatKontrolClaude,

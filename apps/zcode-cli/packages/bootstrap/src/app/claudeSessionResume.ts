@@ -9,6 +9,12 @@ export interface DataSesiClaude {
   sessionId: string;
   model?: string;
   effort?: string | null;
+  /**
+   * K-86/T-234: chat hasil fork. Anak harus memakai `--resume <id induk> --fork-session`
+   * sekali pada giliran pertama. `simpanSesiClaude` menimpa entri ini dengan id CLI baru
+   * setelah `system/init`, sehingga penanda otomatis hilang untuk giliran berikutnya.
+   */
+  forkDariInduk?: boolean;
 }
 
 export async function bacaSesiClaude(

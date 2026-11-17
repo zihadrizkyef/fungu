@@ -253,6 +253,8 @@ Sumber bukti: `claude --help` 2.1.325 disimpan utuh di `packages/shared/test/fix
 
 **Keputusan (K-86):** salin `fungu:claude-session-id` ke bundle fork, **wajib sepasang** dengan penanda `--fork-session` pada giliran pertama chat anak. Tanpa penanda itu anak akan `--resume` sesi induk (dua chat menulis ke satu sesi CLI) — lebih buruk daripada chat baru. Batasan yang harus dikatakan jujur ke user: CLI menyalin **seluruh** transkrip induk, tidak bisa memotong di pesan target seperti Fungu; transkrip tampilan Fungu tetap dipotong di titik fork.
 
+**Implementasi (T-234, 2026-11-17):** `commitAtomicConversationFork` menyalin entri sesi Claude induk ke child bundle dengan id `${KUNCI}:${childSessionId}` dan `data.forkDariInduk: true` (kecuali selection side chat). `bacaSesiClaude` membaca penanda itu, `input-facade` meneruskannya ke adapter sekali saat spawn, dan `susunArgumenChatClaude` menambah `--resume <id induk> --fork-session`. Begitu `system/init` memberi id CLI baru, `simpanSesiClaude` menimpa entri yang sama — penanda hilang otomatis pada giliran berikutnya. Konstanta kunci dipindah ke `@zcode/shared/claude-cli` supaya core dan bootstrap memakai satu sumber. Tes: 26 shared + 53 CLI hijau; typecheck dan lint bersih. **Belum diuji dengan binary nyata** (login masih `loggedIn: false`).
+
 ## Acuan port dari legacy
 
 | Legacy (`app/src/main/agent/`) | Isi | Dipakai di |

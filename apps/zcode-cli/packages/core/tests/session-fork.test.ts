@@ -862,6 +862,88 @@ describe("session fork history", () => {
     }
   });
 
+  it("K-86/T-234: fork menyalin id sesi Claude induk dengan penanda fork", async () => {
+    const user = userMessage("msg_claude_fork_user" as MessageId, "fork claude", 1);
+    const assistant = assistantMessage(
+      "msg_claude_fork_assistant" as MessageId,
+      user.info.id,
+      "claude answer",
+      2,
+    );
+    const parentSession = {
+      directory: "/workspace",
+      id: SESSION_ID,
+      path: "/workspace",
+      projectID: "project-claude-fork",
+      slug: "parent-claude-fork",
+      taskType: "interactive",
+      time: { created: 1, updated: 1 },
+      title: "parent",
+      version: "test",
+    } as SessionInfo;
+    let committedBundle: Parameters<NonNullable<SessionStorePort["commitForkBundle"]>>[0] | null =
+      null;
+    const runtime = {
+      appendEvent: async () => undefined,
+      config: { agentName: "zcode-agent", mode: "build" },
+      createEvent: (_type: unknown, payload: Record<string, unknown>) => ({ payload }),
+      getSessionModelSelection: () => ({
+        modelId: "glm-4-air",
+        providerId: "glm",
+      }),
+      rootTraceContext: { traceId: "trace_claude_fork" },
+      sessionId: SESSION_ID,
+      sessionStore: {
+        async commitForkBundle(bundle) {
+          committedBundle = bundle;
+          return bundle.child as SessionInfo;
+        },
+        async getSession() {
+          return parentSession;
+        },
+        async messages() {
+          return [user, assistant];
+        },
+        async sessionEntries({ type }: { type?: string } = {}) {
+          if (type !== "fungu:claude-session-id") return [];
+          return [
+            {
+              id: "fungu:claude-session-id:sess_parent",
+              sessionID: SESSION_ID,
+              type: "fungu:claude-session-id",
+              time: { created: 1, updated: 1 },
+              data: { sessionId: "claude-induk-123", model: "opus" },
+            },
+          ];
+        },
+      } satisfies Partial<SessionStorePort>,
+      workingDirectory: "/workspace",
+      workspaceRoot: "/workspace",
+    };
+
+    await forkStableConversationAtMessage.call(runtime as never, {
+      forkedSessionId: "sess_claude_child" as SessionId,
+      goalBoundary: { kind: "none" },
+      sourceCommandId: "cmd-claude-fork",
+      target: {
+        productTurnId: "product-claude",
+        transcriptTurnId: "turn-claude",
+        orderedMessageIds: [String(user.info.id), String(assistant.info.id)],
+        boundaryMessageId: String(assistant.info.id),
+      },
+    });
+
+    expect(committedBundle!.entries).toContainEqual(
+      expect.objectContaining({
+        id: "fungu:claude-session-id:sess_claude_child",
+        sessionID: "sess_claude_child",
+        type: "fungu:claude-session-id",
+        touchSession: false,
+        data: { sessionId: "claude-induk-123", model: "opus", forkDariInduk: true },
+      }),
+    );
+  });
+
   it("加速轮分叉不继承加速卡 Selection，child 回落父会话常驻模型", async () => {
     const user = userMessage("msg_highspeed_user" as MessageId, "加速中提问", 1);
     const assistant = assistantMessage(

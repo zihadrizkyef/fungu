@@ -22,6 +22,7 @@ import {
   BATAS_JUDUL_MS,
   bersihkanJudulClaude,
   klasifikasiGalatChatClaude,
+  KUNCI_ENTRY_SESI_CLAUDE,
   parseLine,
   susunArgumenChatClaude,
   susunPromptJudulClaude,
@@ -58,8 +59,8 @@ import { daftarkanHentikanClaude } from "./claudeChatBridge.js";
 /** Batas menunggu `result` setelah `interrupt`; lewat batas = pohon proses dibunuh. */
 export const BATAS_HENTIKAN_CHAT_MS = 5_000;
 
-/** Tipe entri generik di session store CLI untuk `session_id` Claude (tanpa ubah skema). */
-export const KUNCI_ENTRY_SESI_CLAUDE = "fungu:claude-session-id";
+/** Dipakai ulang oleh modul resume; sumber kebenaran ada di `@zcode/shared/claude-cli`. */
+export { KUNCI_ENTRY_SESI_CLAUDE };
 
 /** Batas karakter stderr yang disimpan untuk pesan galat. */
 const BATAS_STDERR = 2_000;
@@ -173,6 +174,8 @@ export interface OpsiClaudeChatSesi {
   permissionMode?: string | null;
   /** `session_id` Claude dari giliran sebelumnya (`--resume`, T-212). */
   lanjutDari?: string | null;
+  /** K-86/T-234: pakai `--fork-session` bersama `lanjutDari` pada giliran pertama chat hasil fork. */
+  forkDariInduk?: boolean;
   env?: NodeJS.ProcessEnv;
   traceContext: TraceContext;
   appendEvent: (event: SessionEvent, traceContext: TraceContext) => Promise<void>;
@@ -261,6 +264,7 @@ export class ClaudeChatSesi {
       opsi.perintah ?? "claude",
       susunArgumenChatClaude({
         lanjutDari: opsi.lanjutDari,
+        forkDariInduk: opsi.forkDariInduk,
         model: opsi.model,
         effort: opsi.effort,
         permissionMode: opsi.permissionMode,

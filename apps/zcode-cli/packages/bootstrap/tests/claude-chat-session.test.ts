@@ -68,7 +68,13 @@ class ProsesPalsu {
   }
 }
 
-function siapkan(opsi: { env?: Record<string, string | undefined> } = {}) {
+function siapkan(
+  opsi: {
+    env?: Record<string, string | undefined>;
+    lanjutDari?: string;
+    forkDariInduk?: boolean;
+  } = {},
+) {
   const proses = new ProsesPalsu();
   const tangkapan: TangkapanSpawn = { args: [], env: {} };
   const spawnFn: FungsiSpawnChatClaude = (perintah, args, opsiSpawn) => {
@@ -96,6 +102,8 @@ function siapkan(opsi: { env?: Record<string, string | undefined> } = {}) {
     folderKerja: "/tmp/fungu",
     model: "claude-haiku-5-5",
     effort: "medium",
+    lanjutDari: opsi.lanjutDari,
+    forkDariInduk: opsi.forkDariInduk,
     env: {
       CLAUDE_CODE_SOME_VAR: "hapus",
       CLAUDECODE: "1",
@@ -114,6 +122,21 @@ function siapkan(opsi: { env?: Record<string, string | undefined> } = {}) {
 }
 
 describe("ClaudeChatSesi (T-209)", () => {
+  it("memakai --resume --fork-session sekali untuk chat hasil fork (T-234)", () => {
+    const { tangkapan, sesi } = siapkan({ lanjutDari: "sesi-induk", forkDariInduk: true });
+    expect(tangkapan.args).toContain("--resume");
+    expect(tangkapan.args).toContain("sesi-induk");
+    expect(tangkapan.args).toContain("--fork-session");
+    void sesi.tutup();
+  });
+
+  it("tidak memakai --fork-session untuk resume biasa (T-234)", () => {
+    const { tangkapan, sesi } = siapkan({ lanjutDari: "sesi-induk" });
+    expect(tangkapan.args).toContain("--resume");
+    expect(tangkapan.args).not.toContain("--fork-session");
+    void sesi.tutup();
+  });
+
   it("menjalankan claude dengan stream-json dan env yang dibersihkan", () => {
     const { tangkapan, sesi } = siapkan();
     expect(tangkapan.args).toContain("-p");

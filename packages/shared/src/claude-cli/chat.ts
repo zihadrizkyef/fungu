@@ -18,7 +18,15 @@ export interface OpsiArgumenChatClaude {
   effort?: string | null;
   /** Mode izin CLI: `default`, `acceptEdits`, `plan`, atau `bypassPermissions`. */
   permissionMode?: string | null;
+  /**
+   * K-86/T-234: chat ini hasil fork. CLI menyalin transkrip induk ke id sesi baru,
+   * bukan menulis ke sesi induk yang sama. Hanya berlaku bersama `lanjutDari`.
+   */
+  forkDariInduk?: boolean;
 }
+
+/** Kunci entri generik di session store CLI untuk `session_id` Claude (tanpa ubah skema). */
+export const KUNCI_ENTRY_SESI_CLAUDE = "fungu:claude-session-id";
 
 /**
  * Argumen `claude` untuk satu chat. Tanpa `--bare`: opsi itu melewati login langganan (K-03).
@@ -41,6 +49,7 @@ export function susunArgumenChatClaude(opsi: OpsiArgumenChatClaude = {}): string
   ];
   if (opsi.permissionMode) args.push("--permission-mode", opsi.permissionMode);
   if (opsi.lanjutDari) args.push("--resume", opsi.lanjutDari);
+  if (opsi.forkDariInduk && opsi.lanjutDari) args.push("--fork-session");
   if (opsi.model) args.push("--model", opsi.model);
   if (opsi.effort) args.push("--effort", opsi.effort);
   return args;
