@@ -373,6 +373,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `apps/zcode-cli/packages/bootstrap/src/app/{claudeChatSession,claudeSessionResume,input-facade}.ts` | **diubah** (2026-11-17, T-234): konstanta diimpor dari shared, `DataSesiClaude.forkDariInduk`, dan `input-facade` meneruskan penanda ke adapter saat spawn |
 | `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts`, `apps/zcode-cli/packages/core/tests/session-fork.test.ts`, `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-234): 8 tes baru untuk `--fork-session`, penanda fork, dan salinan entri di bundle fork |
 | `packages/ui/src/v4/composer/{useDraftConfigControl.ts,V4ComposerToolbar.tsx}` | **diubah** (2026-11-17, T-235): draft dengan seleksi `claude-cli` memakai intent draft, bukan `modelSelectionView.effectiveSelection` (registry tidak mengenal provider ini); `rawModelValue` meng-encode `claude-cli` sebagai `custom:claude-cli:*`; klik grup "Claude (langganan)" memilih model langsung lewat `handleModelValueChange`, tidak lewat `selectConnection` |
+| `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/commands/prompt-turn.ts` + `apps/zcode-cli/packages/bootstrap/tests/claude-cli-prompt-preflight.test.ts` | **diubah/baru** (2026-11-17, T-236): `preflightPromptTurn` langsung lolos untuk seleksi `claude-cli` (tanpa `ensureModelReady` dan cek Provider Registry), sehingga pesan sampai ke cabang Claude di `input-facade`. 2 tes |
 
 ## Aturan sinkron
 

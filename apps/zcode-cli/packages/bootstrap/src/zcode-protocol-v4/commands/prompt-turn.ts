@@ -43,6 +43,9 @@ export interface PromptTurnStartResult {
   messageId?: string;
 }
 
+/** Same as `CLAUDE_CLI_PROVIDER_ID` in `app/input-facade.ts`. */
+const CLAUDE_CLI_PROVIDER_ID = "claude-cli";
+
 export class V4PromptRejectedError extends Error {
   readonly turnStartUncertain = false;
 
@@ -90,10 +93,13 @@ export async function preflightPromptTurn(
   if (!usesExecutionSelection && record.restoreWarning) {
     throw new V4PromptRejectedError("restoreWarning", record.restoreWarning.message);
   }
+  const requestedSelection = params.intent?.modelSelection;
+  // T-235/K-83: Claude subscription models run through the official `claude` binary
+  // (input-facade), not the ZCode Provider Registry, so registry checks do not apply.
+  if (requestedSelection?.providerId === CLAUDE_CLI_PROVIDER_ID) return;
   if (!usesExecutionSelection) {
     await host.ensureModelReady?.(record);
   }
-  const requestedSelection = params.intent?.modelSelection;
   const selectionFallback = params.modelExecution?.selectionFallback;
   const defersSelectionValidationToCore =
     usesExecutionSelection &&

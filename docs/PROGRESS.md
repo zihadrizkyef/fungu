@@ -15,6 +15,12 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-17-claude-pilihmodel (lanjutan)
+**Task:** T-236 (done)
+**Yang dikerjakan:** uji pakai langganan Claude lewat Fungu. Kirim pesan ditolak `modelUnavailable` oleh `preflightPromptTurn` (cek Provider Registry). Ditambal: seleksi `claude-cli` melewati cek itu. Uji di jendela dev: Haiku 5.5 membalas "halo" lewat `claude` CLI; sesi CLI tersimpan dengan model `claude-haiku-5-5`. Untuk uji ini provider OpenCode Go disalin dari config ZCode user ke `%LOCALAPPDATA%ungu-dev-isolated\data\.zcode2\provider_config.json` (cadangan `.bak-t235`).
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** Fungu belum bisa dipakai dengan langganan Claude **saja**: tanpa provider ZCode, `useDraftModelReadinessGate` (UI) dan `startModelExecutionClient` (services, readiness registry) memblokir. Perlu task baru.
+**Catatan untuk sesi berikutnya:** perubahan di `apps/zcode-cli` butuh restart penuh `dev-desktop-isolated.ps1` (CLI dibangun ulang saat start). Data terisolasi memang berisi proyek uji (Fungu, Zenwel) — bukan akun asli. Jalankan skrip dari root repo, bukan dari `apps/zcode-cli`.
 ## 2026-11-17 · S-2026-11-17-claude-pilihmodel
 **Task:** T-235 (done)
 **Yang dikerjakan:** model langganan Claude tidak bisa dipilih di composer. Akar masalah: `useDraftConfigControl` mengambil `effectiveSelection` dari view registry ZCode yang tidak mengenal `claude-cli`, sehingga pilihan draft dibuang dan tombol tetap "Choose model". Perbaikan: intent draft `claude-cli` dipakai langsung; `V4ComposerToolbar` meng-encode nilai `claude-cli` agar cocok dengan item grup, dan klik grup Claude memilih model langsung (bukan `selectConnection`). Diuji lewat CDP 9239 di jendela dev: Sonnet dan Opus terpilih, centang dan label tombol benar.
@@ -59,11 +65,4 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** verifikasi `hook_id` nyata dan tampilan penanda di aplikasi berjalan.
 **Catatan untuk sesi berikutnya:** `HookInvocationRow` sudah ada di proyeksi v4; jangan menambah komponen baru. Penanda ringkas dipakai karena payload `CompactBoundary` resmi membutuhkan field yang tidak dikirim CLI mode `-p`.
-
-## 2026-11-17 · S-2026-11-16-claude-mc (MCP)
-**Task:** T-222 (done sebagian: elicitation jalan; status server & --mcp-config belum)
-**Yang dikerjakan:** `control_request` `elicitation` kini memunculkan dialog `McpElicitation` upstream dan jawaban dikirim sebagai `control_response allow` + `content`. 1 tes shared + 1 tes adapter baru hijau (25 shared, 21 adapter); `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 6 baris patch baru.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** status server MCP dari `initialize`/`system/init` belum ditampilkan; keputusan menyuntik server MCP ZCode lewat `--mcp-config` belum diambil — keduanya perlu task lanjutan.
-**Catatan untuk sesi berikutnya:** server MCP user tetap dibaca CLI sendiri; jangan memindai `~/.claude.json` dari fork. `toolName: "McpElicitation"` sudah dikenali proyeksi v4.
 
