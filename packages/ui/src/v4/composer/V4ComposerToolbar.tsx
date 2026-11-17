@@ -102,6 +102,7 @@ import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCusto
 import {
   buildRegistryModelSelectGroups,
   CLAUDE_CLI_PROVIDER_ID,
+  isClaudeCliModelValue,
 } from "@/lib/modelSelectionGroups.js";
 import { useClaudeCliModelGroup } from "@/claude-model-group/useClaudeCliModelGroup.js";
 import { useClaudeCliThoughtOption } from "@/claude-model-group/useClaudeCliThoughtOption.js";
@@ -913,9 +914,12 @@ function V4ComposerModelControlsImpl({
   // 当前投影模型的编码值：provider 命中目录则按自定义模型编码，否则回落裸 model id。
   const rawModelValue = useMemo(() => {
     if (!effectiveConfig || !effectiveConfig.model) return "";
-    const providerExists = modelSelectionView?.providers.some(
-      (candidate) => candidate.providerId === effectiveConfig.provider,
-    );
+    // T-235: claude-cli models live outside the registry but are encoded like custom models.
+    const providerExists =
+      effectiveConfig.provider === CLAUDE_CLI_PROVIDER_ID ||
+      modelSelectionView?.providers.some(
+        (candidate) => candidate.providerId === effectiveConfig.provider,
+      );
     if (providerExists) {
       return encodeCustomModelValue(effectiveConfig.provider, effectiveConfig.model);
     }
@@ -1185,6 +1189,23 @@ function V4ComposerModelControlsImpl({
         onSelect: (group) => {
           // 原因：展示失败时设置可能已成功；已选连接仍须允许重试，不能被同 key 短路。
           if (group.key === selectedPlanKey && !connectionSwitch.error) return;
+          // K-81/T-235: grup Claude (langganan) bukan provider registry ZCode. Jalur
+          // selectConnection hanya mengenal provider di modelSelectionView, sehingga
+          // memilih grup Claude selalu gagal dengan "no available models". Pilih model
+          // langsung lewat handleModelValueChange, sama seperti klik item di submenu.
+          if (isClaudeCliModelValue(group.items[0]?.value ?? "")) {
+            const model = chooseConnectionModel(
+              group.items,
+              decodeCustomModelValue(normalizedModelValue)?.modelName,
+            );
+            logger.lifecycle.info("[claude-model] grup Claude dipilih", {
+              groupKey: group.key,
+              model: model?.value ?? null,
+              normalizedValue: normalizedModelValue,
+            });
+            if (model) handleModelValueChange(model.value);
+            return;
+          }
           if (group.connection) {
             void selectConnection(group.connection, selectedPlanKey);
           } else {
@@ -1227,6 +1248,7 @@ function V4ComposerModelControlsImpl({
       connectionSwitch.pending,
       connectionSwitch.error,
       selectConnection,
+      handleModelValueChange,
       normalizedModelValue,
       connectionFamily,
       intl,

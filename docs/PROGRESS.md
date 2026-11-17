@@ -15,6 +15,12 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-17 · S-2026-11-17-claude-pilihmodel
+**Task:** T-235 (done)
+**Yang dikerjakan:** model langganan Claude tidak bisa dipilih di composer. Akar masalah: `useDraftConfigControl` mengambil `effectiveSelection` dari view registry ZCode yang tidak mengenal `claude-cli`, sehingga pilihan draft dibuang dan tombol tetap "Choose model". Perbaikan: intent draft `claude-cli` dipakai langsung; `V4ComposerToolbar` meng-encode nilai `claude-cli` agar cocok dengan item grup, dan klik grup Claude memilih model langsung (bukan `selectConnection`). Diuji lewat CDP 9239 di jendela dev: Sonnet dan Opus terpilih, centang dan label tombol benar.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum diuji untuk sesi yang sudah ada (bukan draft). Lencana "Soon" di grup Claude sudah usang sejak T-209.
+**Catatan untuk sesi berikutnya:** klik via CDP `Input.dispatchMouseEvent` cukup untuk membuka menu Radix composer.
 ## 2026-11-17 · S-2026-11-17-claude-forkimpl
 **Task:** T-234 (done di level kode dan tes; uji binary nyata menunggu login user)
 **Yang dikerjakan:** implementasi K-86. `KUNCI_ENTRY_SESI_CLAUDE` dipindah ke `@zcode/shared/claude-cli` sebagai sumber kebenaran (bootstrap re-export, core import). `commitAtomicConversationFork` kini menyalin entri sesi Claude induk ke child bundle dengan id/sessionID anak dan `forkDariInduk: true` — hanya untuk `fork`, bukan selection side chat. `bacaSesiClaude` membaca penanda, `input-facade` meneruskannya sekali saat spawn, `susunArgumenChatClaude` menambah `--resume <id> --fork-session` hanya bila keduanya ada; `simpanSesiClaude` menimpa entri dengan id CLI baru setelah `system/init` sehingga flag hilang otomatis. 8 tes baru (shared + bootstrap + core). Dokumen: FORK.md, CLAUDE-CLI.md, TASKS/TASKS-ARSIP.
@@ -60,11 +66,4 @@ Format tiap entri:
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** status server MCP dari `initialize`/`system/init` belum ditampilkan; keputusan menyuntik server MCP ZCode lewat `--mcp-config` belum diambil — keduanya perlu task lanjutan.
 **Catatan untuk sesi berikutnya:** server MCP user tetap dibaca CLI sendiri; jangan memindai `~/.claude.json` dari fork. `toolName: "McpElicitation"` sudah dikenali proyeksi v4.
-
-## 2026-11-17 · S-2026-11-16-claude-mc (lampiran)
-**Task:** T-221 (done untuk kode dan tes; lampiran nyata belum)
-**Yang dikerjakan:** helper `barisPesanUserDenganLampiran` membangun blok konten stream-json: gambar base64 sebagai blok `image` dengan `source.media_type`, berkas lain sebagai rujukan teks. `input-facade` meneruskan `storedAttachments`; adapter memilih helper bila ada lampiran. 2 tes shared + 1 tes adapter baru hijau (24 shared, 20 adapter); `turbo typecheck @zcode/bootstrap` lolos. Mockup Lampiran Terkirim terdaftar. FORK.md: 8 baris patch baru.
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** verifikasi penerimaan blok image oleh CLI 2.1.325 dan lampiran nyata dari composer.
-**Catatan untuk sesi berikutnya:** berkas bukan gambar sengaja jadi rujukan teks dulu, bukan diunggah sebagai blok `document` — belum ada dukungan yang diverifikasi di mode `-p`.
 

@@ -372,6 +372,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `apps/zcode-cli/packages/core/src/runtime/methods/session-fork.ts` | **diubah** (2026-11-17, T-234): `commitAtomicConversationFork` menyalin entri `fungu:claude-session-id` induk ke child bundle dengan id/sessionID anak dan `forkDariInduk: true` (kecuali selection side chat) |
 | `apps/zcode-cli/packages/bootstrap/src/app/{claudeChatSession,claudeSessionResume,input-facade}.ts` | **diubah** (2026-11-17, T-234): konstanta diimpor dari shared, `DataSesiClaude.forkDariInduk`, dan `input-facade` meneruskan penanda ke adapter saat spawn |
 | `apps/zcode-cli/packages/bootstrap/tests/claude-chat-session.test.ts`, `apps/zcode-cli/packages/core/tests/session-fork.test.ts`, `packages/shared/test/claude-cli-chat.test.ts` | **diubah** (2026-11-17, T-234): 8 tes baru untuk `--fork-session`, penanda fork, dan salinan entri di bundle fork |
+| `packages/ui/src/v4/composer/{useDraftConfigControl.ts,V4ComposerToolbar.tsx}` | **diubah** (2026-11-17, T-235): draft dengan seleksi `claude-cli` memakai intent draft, bukan `modelSelectionView.effectiveSelection` (registry tidak mengenal provider ini); `rawModelValue` meng-encode `claude-cli` sebagai `custom:claude-cli:*`; klik grup "Claude (langganan)" memilih model langsung lewat `handleModelValueChange`, tidak lewat `selectConnection` |
 
 ## Aturan sinkron
 

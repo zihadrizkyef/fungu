@@ -24,6 +24,7 @@ import { prepareWorkspaceWithZCodeSessionService } from "@/hooks/useWorkspacePre
 import { useZCodeSessionService } from "@/hooks/useZCodeSessionService.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { parseModelPickerValue } from "@/lib/zcodeSessionProjection.js";
+import { CLAUDE_CLI_PROVIDER_ID } from "@/lib/modelSelectionGroups.js";
 import { resolveDraftInitialModelSelection } from "@/lib/composerRecent.js";
 import { initializeNewTaskDraft } from "@/v4/composer/newTaskDraft.js";
 import { useComposerClientNamespace } from "@/hooks/useServices.js";
@@ -321,8 +322,11 @@ export function useDraftConfigControl(params: {
   // 正文/模式自动保存继续保存 draft 中的原意图；读取未就绪时保留展示，提交由 View 门禁阻断。
   // 已有会话首份配置未恢复时，null selection 的 View 只是新任务默认值，不能显示到此会话。
   const sessionConfigPending = sessionId !== null && !currentState.observedConfig;
+  // T-235: claude-cli is not a ZCode registry provider, so the registry view never
+  // resolves it as effectiveSelection. Keep the draft intent as-is for Claude models.
+  const claudeCliSelected = draft.modelSelection?.providerId === CLAUDE_CLI_PROVIDER_ID;
   const effectiveSelection =
-    modelSelectionView && !sessionConfigPending
+    modelSelectionView && !sessionConfigPending && !claudeCliSelected
       ? (modelSelectionView.effectiveSelection ?? undefined)
       : draft.modelSelection;
   const draftConfig = useMemo<Partial<SessionConfigState>>(
