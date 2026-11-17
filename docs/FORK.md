@@ -366,6 +366,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/openWorkspacePageThemeHero.tsx` | **diubah** (2026-11-16, T-180): palet mesh halaman sambutan/onboarding dari biru upstream jadi krem/amber hangat untuk terang dan gelap; `meshBase`/`meshLight` tetap hex 6 digit karena diparse oleh `OnboardingMeshBackground.tsx` |
 | `packages/desktop/src/main/desktopWindowChrome.ts` | **diubah lagi** (2026-11-16, T-180): `resolveWindowsOpaqueBackgroundColor()` dari `#161616`/`#f8f8f8` jadi `#1e1e1e`/`#faf7f2` supaya tepi jendela sama dengan latar Fungu |
 | `docs/DESIGN-SYSTEM.md` | **diubah** (2026-11-16, T-180): sumber token kini `fungu-theme.css`, alias primary/secondary berlaku di produksi, cakupan halaman diperbarui, utang token ganda ditutup |
+| `architecture-policy.yaml` | **diubah** (2026-11-17, T-209-T-225): dua entri `unmanaged-new-file` untuk 4 berkas adapter Claude di bootstrap zcode-cli dan 2 helper composer Claude di `packages/ui/src/lib`. Tanpa ini pre-push menolak merge; mengambil alih seluruh direktori upstream di luar lingkup milestone MC |
 
 ## Aturan sinkron
 

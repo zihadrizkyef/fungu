@@ -1267,6 +1267,20 @@ global:
   acceptedUpstreamSnapshot: scripts/architecture/upstream-snapshot.json
 
 exceptions:
+  - id: claude-cli-runtime-adapter-files
+    rule: unmanaged-new-file
+    paths:
+      - apps/zcode-cli/packages/bootstrap/src/app/claudeChatSession.ts
+      - apps/zcode-cli/packages/bootstrap/src/app/claudeChatBridge.ts
+      - apps/zcode-cli/packages/bootstrap/src/app/claudePermissionBridge.ts
+      - apps/zcode-cli/packages/bootstrap/src/app/claudeSessionResume.ts
+    reason: Adapter runtime Claude (T-209-T-225, K-83) hanya menambah berkas baru di bootstrap zcode-cli; berkas lama upstream tidak dipindah, modul claude-cli/claude-cli-service di packages tetap menjadi pemilik logika murni. Mengambil alih seluruh direktori app/bootstrap di luar lingkup milestone MC.
+  - id: claude-cli-composer-helper-files
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/lib/claudeCliThoughtOption.ts
+      - packages/ui/src/lib/claudeCliSlashCommands.ts
+    reason: Dua helper murni untuk opsi effort dan perintah slash Claude (T-214/T-215) dari initialize CLI; keduanya dipakai claude-model-group dan V4ComposerToolbar, tidak mengubah owner modul ui. Mengambil alih seluruh packages/ui/src/lib di luar lingkup milestone MC.
   - id: session-features-attribution-header-edit
     rule: unmanaged-new-file
     paths: [ apps/zcode-cli/packages/adapters/src/model/runner-attribution.ts ]
