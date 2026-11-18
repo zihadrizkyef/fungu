@@ -8750,6 +8750,8 @@ const enUS: Record<string, string> = {
   "fungu.chat.greeting.noon": "Siang! Mau ngerjain apa?",
   "fungu.chat.greeting.afternoon": "Sore! Mau ngerjain apa?",
   "fungu.chat.greeting.evening": "Malam! Mau ngerjain apa?",
+  "fungu.settings.themeLocked": "Ikut sistem",
+  "fungu.settings.themeLockedDescription": "Fungu selalu ikut tema terang/gelap sistem operasi.",
   ...requestSecurityMessagesEnUS,
 };
 

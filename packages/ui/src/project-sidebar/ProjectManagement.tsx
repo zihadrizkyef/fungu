@@ -135,7 +135,7 @@ function ProjectManagementContent() {
     : null;
   const allChecked = selectable.length > 0 && selected.length === selectable.length;
   return (
-    <section data-testid="project-management" className="min-w-0 space-y-6">
+    <section data-testid="project-management" data-fungu-projects="" className="min-w-0 space-y-6">
       {state.failure ? (
         <div
           role="alert"
@@ -295,7 +295,10 @@ function ProjectManagementContent() {
           {msg(!rows.length ? "empty" : filter === "unused" && !query ? "noUnused" : "noResults")}
         </p>
       ) : (
-        <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+        <div
+          data-fungu-project-list=""
+          className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface"
+        >
           <div
             className={cn(
               "grid grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-3 px-4 py-2 text-ui-sm text-foreground-subtle",

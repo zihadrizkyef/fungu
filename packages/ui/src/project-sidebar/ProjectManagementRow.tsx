@@ -18,6 +18,7 @@ import {
 } from "@/project-sidebar/project-management-view.js";
 import { ProjectFolderIcon } from "@/project-sidebar/ProjectFolderIcon.js";
 import type { RemoteProjectHost, VirtualProject } from "@/project-sidebar/contract.js";
+import { splitPathTail } from "@/project-sidebar/path-tail.js";
 
 /** 表格列只在宽屏出现；窄屏把设备、会话和最近活动折成一行元信息。 */
 export const PROJECT_MANAGEMENT_GRID = "md:grid-cols-[1rem_minmax(0,1fr)_8rem_4.75rem_7rem_1.5rem]";
@@ -212,11 +213,15 @@ export function ProjectManagementListRow({
           </div>
           {primary ? (
             <div className="flex min-w-0 items-center gap-1.5">
+              {/* Fungu (T-253, K-43): cut the path in the middle so the last folder stays readable. */}
               <span
-                className="min-w-0 truncate font-mono text-ui-sm text-foreground-subtle"
+                className="flex min-w-0 font-mono text-ui-sm text-foreground-subtle"
                 title={primary.rootPath}
               >
-                {primary.rootPath}
+                <span className="min-w-0 truncate">{splitPathTail(primary.rootPath)[0]}</span>
+                <span className="shrink-0 whitespace-nowrap">
+                  {splitPathTail(primary.rootPath)[1]}
+                </span>
               </span>
               <MoreRootsTag roots={others} />
             </div>

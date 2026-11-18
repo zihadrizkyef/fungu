@@ -37,7 +37,7 @@ import {
   persistTaskNotificationSoundEnabled,
 } from "@/lib/taskNotificationPreferences.js";
 import type { Theme } from "../useTheme.js";
-import { applyTheme, normalizeThemePreference, resolveTheme } from "../useTheme.js";
+import { applyTheme, funguTheme, normalizeThemePreference, resolveTheme } from "../useTheme.js";
 
 import {
   INTERFACE_MODE_STORAGE_KEY,
@@ -299,9 +299,12 @@ export function createZCodeStore(
     },
     // 默认主题统一收敛到 Zai dark，避免首次启动时 store 与其他主题入口表现不一致。
     // 仍然优先尊重 localStorage 中已保存的用户选择，不覆盖已有偏好。
-    theme: normalizeThemePreference((readSafeLocalStorage("zcode-theme") as Theme) || "zai-dark"),
+    // Fungu (T-253, K-45): the theme always follows the OS; the stored preference is overridden.
+    theme: funguTheme(
+      normalizeThemePreference((readSafeLocalStorage("zcode-theme") as Theme) || "zai-dark"),
+    ),
     setTheme: (theme: Theme) => {
-      const normalizedTheme = normalizeThemePreference(theme);
+      const normalizedTheme = funguTheme(normalizeThemePreference(theme));
       writeSafeLocalStorage("zcode-theme", normalizedTheme);
       syncSystemThemeListener(normalizedTheme);
       applyTheme(normalizedTheme);
@@ -560,6 +563,9 @@ export function createZCodeStore(
     }
   });
 
+  // Fungu (T-253): persist the locked "system" theme so the pre-React first paint
+  // (desktop renderer main.tsx reads `zcode-theme`) follows the OS too.
+  writeSafeLocalStorage("zcode-theme", useStore.getState().theme);
   syncSystemThemeListener(useStore.getState().theme);
   applyTheme(useStore.getState().theme);
   applyUiFontSizePx(useStore.getState().uiFontSizePx);

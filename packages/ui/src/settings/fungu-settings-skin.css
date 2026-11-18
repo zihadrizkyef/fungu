@@ -1,0 +1,197 @@
+/*
+ * Fungu skin for the Settings page (T-253, REDESIGN-10 §3.7–3.8).
+ * Mockups: design/acuan/Fungu Redesign - Pengaturan.html, Fungu Redesign - Proyek dan Arsip.html.
+ *
+ * Shape only: colours come from fungu-theme.css; sections, controls and behaviour stay upstream's.
+ * Builds on the panel frame of T-252 (fungu-panel-frame.css): the content column carries
+ * [data-fungu-panel-page] and each settings group card carries [data-fungu-panel-card].
+ * Everything is scoped under [data-fungu-settings] (the page root).
+ */
+
+/* ---------- Sidebar: quiet icons, active item = 12 % primary tint, radius 8 ---------- */
+html [data-fungu-settings] [data-settings-section-nav] {
+  height: 30px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+html [data-fungu-settings] [data-settings-section-nav] svg {
+  color: var(--fungu-soft);
+  opacity: 0.55;
+}
+
+html [data-fungu-settings] [data-settings-section-nav]:hover {
+  background-color: var(--fungu-hover);
+}
+
+html [data-fungu-settings] [data-settings-section-nav][aria-current="page"] {
+  background-color: color-mix(in srgb, var(--fungu-primary) 12%, transparent);
+}
+
+html [data-fungu-settings] [data-settings-section-nav][aria-current="page"] span {
+  font-weight: 600;
+}
+
+html [data-fungu-settings] [data-settings-section-nav][aria-current="page"] svg {
+  color: var(--fungu-primary);
+  opacity: 0.9;
+}
+
+html [data-fungu-settings] [data-fungu-settings-group-label] {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fungu-faint);
+}
+
+/* ---------- Content panel ---------- */
+html [data-fungu-settings] [data-settings-panel-frame] {
+  border-color: var(--fungu-line);
+  border-radius: 12px;
+}
+
+html [data-fungu-settings] [data-fungu-settings-title] {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fungu-ink);
+}
+
+/* Group cards: panel card (T-252 frame) whose rows are separated by space, not lines. */
+html [data-fungu-settings] [data-fungu-settings-card][data-fungu-panel-card] {
+  padding: 4px 0;
+}
+
+html [data-fungu-settings] [data-fungu-settings-row] {
+  border-top-width: 0;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* Other upstream cards inside the content column get the same shape. */
+html [data-fungu-settings] [data-fungu-panel-page] [data-slot="card"] {
+  border-color: var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+}
+
+/* Theme row (K-45): a locked "follows the OS" pill instead of a picker. */
+html [data-fungu-theme-locked] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid var(--fungu-line);
+  background-color: var(--fungu-panel2);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fungu-soft);
+  white-space: nowrap;
+}
+
+html [data-fungu-theme-locked] .fungu-theme-locked-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 99px;
+  border: 1px solid currentColor;
+  /* Half filled: "light or dark, whatever the OS says". */
+  background: linear-gradient(90deg, transparent 50%, currentColor 50%);
+}
+
+/* ---------- Projects ---------- */
+html [data-fungu-projects] [data-fungu-project-list] {
+  border-color: var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+}
+
+html [data-fungu-projects] [data-testid="project-management-row"] {
+  border-top-width: 0;
+}
+
+html [data-fungu-projects] [data-testid="project-management-row"]:hover {
+  background-color: var(--fungu-hover);
+}
+
+html [data-fungu-projects] [data-testid="project-management-row"] .font-medium {
+  font-weight: 700;
+}
+
+/* ---------- Archive: one panel card per project, Unarchive on the right ---------- */
+html [data-fungu-archive] [data-testid="archive-group"] {
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+  padding: 2px 8px 2px 16px;
+}
+
+html [data-fungu-archive] [data-testid="archive-group-toggle"] {
+  font-weight: 700;
+}
+
+html [data-fungu-archive] [data-testid="archive-group"] .divide-y {
+  border-width: 0;
+  border-radius: 0;
+  background-color: transparent;
+  padding: 0 0 6px 22px;
+}
+
+html [data-fungu-archive] [data-testid="archive-group"] .divide-y > * {
+  border-width: 0;
+}
+
+html [data-fungu-archive] [data-testid="archive-task"] {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+html [data-fungu-archive] [data-testid="archive-unarchive"] {
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--fungu-line);
+  background-color: var(--fungu-panel2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+html [data-fungu-archive] [data-testid="archive-unarchive"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--fungu-primary) 45%, var(--fungu-line));
+}
+
+html [data-fungu-archive] [data-testid="archive-unarchive"]:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Per-chat delete stays available but quiet until the row is hovered or focused. */
+html [data-fungu-archive] [data-testid="archive-delete"] {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+html [data-fungu-archive] [data-testid="archive-task"]:hover [data-testid="archive-delete"],
+html [data-fungu-archive] [data-testid="archive-delete"]:focus-visible {
+  opacity: 1;
+}
+
+/* "Delete all" lives at the foot of the list: danger text, no filled block. */
+html [data-fungu-archive] [data-testid="archive-delete-all"] {
+  color: var(--fungu-err);
+  font-weight: 600;
+  background-color: transparent;
+}
+
+html [data-fungu-archive] [data-testid="archive-delete-all"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--fungu-err) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html [data-fungu-settings] [data-settings-section-nav],
+  html [data-fungu-archive] [data-testid="archive-delete"] {
+    transition: none;
+  }
+
+  html [data-fungu-archive] [data-testid="archive-unarchive"]:active:not(:disabled) {
+    transform: none;
+  }
+}

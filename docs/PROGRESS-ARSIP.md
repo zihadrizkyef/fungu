@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-18 · S-2026-11-18-claude-peta-keyboard
+**Task:** T-242 (done)
+**Yang dikerjakan:** temuan PETA.md §12 R3, R4, R5. Modul murni baru `workspace-map/map-keyboard.ts` (+13 tes, terdaftar) untuk aturan Esc/F2/Del; `useMapKeyboard.ts` membaca status modal di fase capture `window` (sebelum Radix menutup dialog) sehingga Del/F2/Esc diam saat dialog/palet terbuka. Del pada proyek/grup/multi-select mengarsipkan semua chat di cabangnya (termasuk yang disembunyikan filter) dengan toast Urungkan; grup tidak lagi dibubarkan lewat Del (Bubarkan tetap di menu); kartu tanpa chat memberi toast "Belum ada chat untuk diarsipkan". F2 proyek = rename inline lewat `saveProject({ name })` upstream (`ProjectNode`, `MapWorld`, `card-parts`). Esc/nama kosong pada node baru dari klik 2× latar menghapus node itu (`useMapGroups.discard`). Locale +2 kunci. Tanpa mockup: perilaku murni, rename proyek memakai kolom rename yang sama dengan kartu grup (K-74).
+**Keputusan baru:** – (keputusan sesi: arsip proyek/grup = arsip chat di dalamnya, kartu proyek/grup tetap ada karena tanpa ubah skema; Del pada "Tanpa proyek" ikut mengarsipkan isinya; Esc tanpa pilihan tidak melakukan apa-apa.)
+**Belum selesai / lanjut dari:** tidak ada. Teks toast arsip grup/proyek masih "N chat diarsipkan" (bagian B11, T-246).
+**Catatan untuk sesi berikutnya:** diuji di jendela dev (CDP 9239) gelap + terang: klik 2× latar → Esc menghapus node; node bernama → F2 → Esc tetap ada; Del grup kosong → toast; F2 Zenwel → rename inline tersimpan lalu dikembalikan; Del "Tanpa proyek" → 4 chat diarsipkan → Urungkan memulihkan; dialog Hapus terbuka → Del diam, Esc hanya menutup dialog. Toast Urungkan hanya 6 dtk: saat uji lewat CDP klik dalam skrip yang sama, kalau terlewat pulihkan lewat Pengaturan → Archive management. Data uji dikembalikan seperti semula.
+
 ## 2026-11-18 · S-2026-11-18-claude-audit-peta
 **Task:** T-240 (done)
 **Yang dikerjakan:** audit paritas Peta di jendela dev terisolasi (`dev-desktop-isolated.ps1`, CDP 9239) di tema terang dan gelap, plus perbandingan kode `app/src/renderer/kanvas/` vs `workspace-map/`. Hasil di `docs/PETA.md` §12 (tabel rusak/beda/poles dengan langkah ulang dan file:baris). Task perbaikan baru di `docs/TASKS.md` milestone MU: T-242 → T-246 (berurutan, satu jendela dev). T-250 kini `Butuh: T-241, T-246` sesuai PRD §4. Kode komponen tidak diubah.

@@ -139,6 +139,8 @@ import {
   type UserActionTrigger,
 } from "@/lib/userActionTelemetry.js";
 import type { SettingsUserActionFeatureId } from "@/lib/userActionTraceCatalog.js";
+import "./settings/fungu-panel-frame.css";
+import "./settings/fungu-settings-skin.css";
 
 function runSettingsActionAsync<T>(options: {
   featureId: SettingsUserActionFeatureId;
@@ -1521,6 +1523,7 @@ export function SettingsPage({
         <div
           data-testid={TID_SETTINGS_PAGE}
           data-active-section={activeSection}
+          data-fungu-settings=""
           // 隐式 auto 行会按 Memory viewer 的内容高度撑出窗口，随后被 DesktopWindowFrame 裁切且没有滚动条。
           // 固定为单个 minmax(0, 1fr) 行，让普通设置页和内部滚动 viewer 都以窗口剩余高度为边界。
           className="relative grid h-screen min-h-full w-full grid-cols-[68px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] lg:grid-cols-[268px_minmax(0,1fr)]"
@@ -1615,6 +1618,7 @@ export function SettingsPage({
                       >
                         <div
                           id={groupLabelId}
+                          data-fungu-settings-group-label=""
                           className="px-2.5 pb-1 text-ui-sm font-medium text-remote-foreground-muted max-lg:sr-only"
                         >
                           {groupLabel}
@@ -1760,6 +1764,7 @@ export function SettingsPage({
                   <>
                     <main className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
                       <div
+                        data-fungu-panel-page=""
                         className={cn(
                           SETTINGS_FRAME_CONTENT_CLASSNAME,
                           "flex flex-col gap-8",
@@ -1773,7 +1778,10 @@ export function SettingsPage({
                             <div className="flex flex-wrap items-center justify-between gap-3">
                               <div className="flex min-w-0 flex-wrap items-center gap-3">
                                 {showActiveSectionTitle ? (
-                                  <h2 className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg">
+                                  <h2
+                                    data-fungu-settings-title=""
+                                    className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg"
+                                  >
                                     {activeSectionLabel}
                                   </h2>
                                 ) : null}

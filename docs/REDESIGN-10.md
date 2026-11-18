@@ -31,8 +31,8 @@ Urutan mengikuti alur harian Fungu: buka peta → **buka chat → kirim pesan �
 | 4 | Kartu izin & pertanyaan | Inti status "butuh kamu": muncul berkali-kali per chat saat agent minta izin atau bertanya | T-251 | selesai |
 | 5 | Panel tinjau hasil (perubahan berkas, Git, pratinjau) | Langkah "tinjau hasil" setelah agent selesai, sebelum commit | T-252 | selesai |
 | 6 | Automations | Salah satu dari tiga nav tetap di menu judul (T-229); tempat tugas terjadwal/berulang | T-252 | selesai |
-| 7 | Pengaturan: kerangka + Umum/Tampilan | Pintu masuk semua pengaturan; tiap sub-halaman mewarisi kerangkanya | T-253 | brief |
-| 8 | Pengaturan: Proyek & Arsip | "Kelola proyek" dan memulihkan chat yang diarsipkan dari peta | T-253 | brief |
+| 7 | Pengaturan: kerangka + Umum/Tampilan | Pintu masuk semua pengaturan; tiap sub-halaman mewarisi kerangkanya | T-253 | selesai |
+| 8 | Pengaturan: Proyek & Arsip | "Kelola proyek" dan memulihkan chat yang diarsipkan dari peta | T-253 | selesai |
 | 9 | Pengaturan: Model & provider (+ Langganan Claude) | Ganti sumber AI, kunci API, sakelar langganan Claude (MC) | T-254 | brief |
 | 10 | Pengaturan: Server MCP | Kemampuan agent paling sering diatur selain model; Fungu punya acuan sendiri (T-140) | T-254 | brief |
 
