@@ -33,8 +33,8 @@ Urutan mengikuti alur harian Fungu: buka peta → **buka chat → kirim pesan �
 | 6 | Automations | Salah satu dari tiga nav tetap di menu judul (T-229); tempat tugas terjadwal/berulang | T-252 | selesai |
 | 7 | Pengaturan: kerangka + Umum/Tampilan | Pintu masuk semua pengaturan; tiap sub-halaman mewarisi kerangkanya | T-253 | selesai |
 | 8 | Pengaturan: Proyek & Arsip | "Kelola proyek" dan memulihkan chat yang diarsipkan dari peta | T-253 | selesai |
-| 9 | Pengaturan: Model & provider (+ Langganan Claude) | Ganti sumber AI, kunci API, sakelar langganan Claude (MC) | T-254 | brief |
-| 10 | Pengaturan: Server MCP | Kemampuan agent paling sering diatur selain model; Fungu punya acuan sendiri (T-140) | T-254 | brief |
+| 9 | Pengaturan: Model & provider (+ Langganan Claude) | Ganti sumber AI, kunci API, sakelar langganan Claude (MC) | T-254 | selesai |
+| 10 | Pengaturan: Server MCP | Kemampuan agent paling sering diatur selain model; Fungu punya acuan sendiri (T-140) | T-254 | selesai |
 
 **Tidak masuk 10 (cadangan, urut prioritas):** Plugin store (`PluginStorePage`, nav menu judul tapi jarang dipakai harian), Pengaturan Skill/Perintah/Hook, Command center (`CommandCenterDialog`; Ctrl+K di peta milik Track A), terminal samping, Pemakaian/kuota (`UsageStatsSection`), onboarding & login (`OnboardingDialog`, `WelcomeScreen`, `LoginApiKeyForm`: sekali pakai).
 

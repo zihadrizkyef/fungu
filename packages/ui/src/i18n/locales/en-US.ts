@@ -8752,6 +8752,8 @@ const enUS: Record<string, string> = {
   "fungu.chat.greeting.evening": "Malam! Mau ngerjain apa?",
   "fungu.settings.themeLocked": "Ikut sistem",
   "fungu.settings.themeLockedDescription": "Fungu selalu ikut tema terang/gelap sistem operasi.",
+  "fungu.mcp.source.claude": "Dari Claude CLI",
+  "fungu.mcp.source.agents": "Dari .agents",
   ...requestSecurityMessagesEnUS,
 };
 

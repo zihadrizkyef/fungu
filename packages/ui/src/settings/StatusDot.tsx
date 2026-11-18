@@ -5,9 +5,10 @@ import { CircleIcon, Loader2Icon } from "lucide-react";
 export type StatusDotTone = "green" | "amber" | "red" | "muted" | "subtle";
 
 const TONE_CLASS: Record<StatusDotTone, string> = {
-  green: "text-green-500",
-  amber: "text-yellow-500",
-  red: "text-red-500",
+  // Fungu (T-254): semantic tokens (= --fungu-run/ask/err via fungu-theme.css).
+  green: "text-success",
+  amber: "text-warning",
+  red: "text-destructive",
   muted: "text-muted-foreground",
   subtle: "text-foreground-subtle",
 };

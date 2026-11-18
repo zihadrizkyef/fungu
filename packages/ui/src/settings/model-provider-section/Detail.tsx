@@ -1003,12 +1003,13 @@ function CodingPlanPurchaseChoiceBanners({
       : []),
   ];
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-fungu-plan-banners="true">
       {bannerItems.map((item) => (
         <button
           key={item.key}
           type="button"
           className={item.className}
+          data-fungu-plan-banner={item.key}
           disabled={
             !accountDisconnected && item.key !== "startPlan" && entryGate.status === "loading"
           }

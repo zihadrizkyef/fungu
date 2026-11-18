@@ -68,7 +68,7 @@ export function ClaudeProviderDetail({ claude }: { claude: ClaudeSubscriptionSta
         </div>
       ) : (
         <>
-          <div className="mt-4 rounded-xl border border-border bg-muted/30 px-4">
+          <div className="mt-4 rounded-xl border border-border bg-muted/30 px-4" data-fungu-claude-status>
             <div className="flex items-start gap-3 border-b border-dashed border-border py-2.5">
               <span className="w-28 shrink-0 pt-0.5 text-ui-sm text-foreground-subtle">
                 {teks("settings.claudeSubscription.binaryLabel")}

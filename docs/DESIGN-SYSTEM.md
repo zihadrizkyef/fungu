@@ -207,7 +207,7 @@ Checklist sebelum menambah komponen Fungu:
 | Panel tinjau (tab samping, Git review, ringkasan perubahan) + Automations | ✅ Bentuk Fungu sejak **T-252** (`app-shell/fungu-review.css`, `settings/fungu-automations-skin.css`, mockup `Fungu Redesign - Panel Tinjau/Automations.html`); tanpa token baru |
 | Kerangka panel halaman konfigurasi | ✅ **T-252**: `settings/fungu-panel-frame.css` — pasang `data-fungu-panel-page` di kolom halaman dan `data-fungu-panel-card` di kelompok isian (dipakai Automations edit; disiapkan untuk Pengaturan T-253) |
 | Pengaturan: kerangka + Umum/Tampilan + Proyek & Arsip | ✅ Bentuk Fungu sejak **T-253** (`settings/fungu-settings-skin.css` di atas kerangka panel T-252, mockup `Fungu Redesign - Pengaturan/Proyek dan Arsip.html`); tema dikunci ikut sistem (`funguTheme()` di `useTheme.ts`, K-45); tanpa token baru |
-| Pengaturan lain (Model & provider, MCP) | ⏳ Lapis 2 — T-254 (REDESIGN-10) |
+| Pengaturan: Model & provider + Server MCP (+ daftar Skill/Plugin/Hook) | ✅ Bentuk Fungu sejak **T-254** (`settings/fungu-provider-mcp-skin.css`, mockup `Fungu Redesign - Model dan Provider/Server MCP.html`); titik status `StatusDot`/MCP memakai token `success/warning/destructive` (= `--fungu-run/ask/err`); tanpa token baru |
 
 ## 9. Utang yang sudah diketahui
 

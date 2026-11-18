@@ -1,0 +1,226 @@
+/*
+ * Fungu skin for Settings → Model & provider and MCP servers (T-254, REDESIGN-10 §3.9–3.10).
+ * Mockups: design/acuan/Fungu Redesign - Model dan Provider.html, Fungu Redesign - Server MCP.html.
+ *
+ * Shape only: colours come from fungu-theme.css; lists, drag-to-reorder, the Claude subscription
+ * switch (T-207/T-237), coding-plan flows, MCP form and behaviour stay upstream's/Fungu's.
+ * The resource list/header rules also reshape Skills, Plugins and Hooks (shared components).
+ */
+
+/* ---------- Model & provider: list–detail frame ---------- */
+html [data-fungu-model-provider] [data-fungu-provider-frame] {
+  border-color: var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+}
+
+html [data-fungu-model-provider] [data-model-provider-navigation-scroll] {
+  border-color: var(--fungu-line);
+  background-color: var(--fungu-panel2);
+}
+
+html [data-fungu-model-provider] [data-model-provider-navigation-scroll] h3 {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fungu-faint);
+}
+
+/* Provider rows: 32 px, radius 8, no frame; selected = 12 % primary tint (same as Settings nav). */
+html [data-fungu-model-provider] [data-model-provider-navigation-scroll] [data-state] {
+  border-color: transparent;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+html [data-fungu-model-provider] [data-model-provider-navigation-scroll] [data-state="idle"]:hover {
+  background-color: var(--fungu-hover);
+}
+
+html [data-fungu-model-provider] [data-model-provider-navigation-scroll] [data-state="selected"] {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--fungu-primary) 12%, transparent);
+  font-weight: 600;
+}
+
+/* Status dots: ready = run, not connected yet = quiet idle (not "needs you"), off = faint. */
+html [data-fungu-model-provider] [data-provider-status] {
+  width: 7px;
+  height: 7px;
+}
+
+html [data-fungu-model-provider] [data-provider-status="ready"] {
+  color: var(--fungu-run);
+}
+
+html [data-fungu-model-provider] [data-provider-status="unavailable"] {
+  color: var(--fungu-idle);
+  opacity: 0.7;
+}
+
+html [data-fungu-model-provider] [data-claude-status] {
+  width: 7px;
+  height: 7px;
+}
+
+/* Detail cards (coding plan status, model lists, banners): radius 12, thin line. */
+html [data-fungu-model-provider] [data-model-provider-detail-scroll] .rounded-xl {
+  border-radius: 12px;
+}
+
+/* Coding plan promotion: one quiet row (title · price · arrow); still opens the upstream flow. */
+html [data-fungu-plan-banners] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html [data-fungu-plan-banners] > * + * {
+  margin-top: 0;
+}
+
+html [data-fungu-model-provider] [data-fungu-plan-banners] [data-fungu-plan-banner] {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border-color: var(--fungu-line);
+  background: var(--fungu-panel2);
+  transition: border-color 0.15s ease;
+}
+
+html [data-fungu-plan-banner]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--fungu-primary) 45%, var(--fungu-line));
+}
+
+html [data-fungu-plan-banner] > span {
+  align-items: center;
+}
+
+/* Brand icon and the long sales sentence are dropped from the compact row. */
+html [data-fungu-plan-banner] > span > svg,
+html [data-fungu-plan-banner] > span > span.flex-1 > span:last-child {
+  display: none;
+}
+
+html [data-fungu-plan-banner] > span > span.flex-1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+}
+
+html [data-fungu-plan-banner] > span > span.flex-1 > span {
+  margin-top: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html [data-fungu-plan-banner] > span > span.flex-1 > span:first-child span {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+html [data-fungu-plan-banner] > span > span.flex-1 > span:not(:first-child),
+html [data-fungu-plan-banner] > span > span.flex-1 > span:not(:first-child) span {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--fungu-soft);
+}
+
+html [data-fungu-plan-banner] > span > span:last-child {
+  height: auto;
+  color: var(--fungu-faint);
+}
+
+/* Claude subscription status card (Fungu, T-207): panel card, rows split by space not dashes. */
+html [data-fungu-claude-status] {
+  border-color: var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+}
+
+html [data-fungu-claude-status] > div {
+  border-bottom-width: 0;
+}
+
+/* ---------- Shared resource lists (MCP, Skills, Plugins, Hooks) ---------- */
+html [data-fungu-resource-heading] {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fungu-ink);
+}
+
+html [data-fungu-resource-heading] [data-fungu-resource-count] {
+  font-weight: 400;
+  color: var(--fungu-faint);
+}
+
+html [data-fungu-resource-list] {
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+  padding: 4px;
+}
+
+html [data-fungu-resource-list] [data-fungu-resource-divider] {
+  display: none;
+}
+
+html [data-fungu-resource-list] > div > :not([data-fungu-resource-divider]) {
+  border-radius: 8px;
+}
+
+/* Scope badge: quiet text, not a framed chip. */
+html [data-settings-scope] {
+  border-color: transparent;
+  background-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+  color: var(--fungu-faint);
+}
+
+/* ---------- MCP server rows: dot on the left, no icon tile (plugin rows keep their avatar) ---------- */
+html [data-fungu-mcp-row] {
+  min-height: 52px;
+  padding: 8px 12px;
+}
+
+html [data-fungu-mcp-row] [data-mcp-status-dot-placement] {
+  width: 12px;
+  height: auto;
+  background: transparent;
+}
+
+html [data-fungu-mcp-row] [data-mcp-status-dot-placement] > svg {
+  display: none;
+}
+
+html [data-fungu-mcp-row] [data-mcp-status-dot-placement] > span {
+  position: static;
+  width: 12px;
+  height: 12px;
+  background: transparent;
+}
+
+html [data-fungu-mcp-row] .font-medium {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html [data-fungu-mcp-source] {
+  font-size: 11.5px;
+  color: var(--fungu-faint);
+}
+
+html [data-fungu-mcp-desc] {
+  margin-top: 2px;
+  font-family: var(--fungu-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  color: var(--fungu-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html [data-fungu-model-provider] [data-model-provider-navigation-scroll] [data-state],
+  html [data-fungu-plan-banner] {
+    transition: none;
+  }
+}

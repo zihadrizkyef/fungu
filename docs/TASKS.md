@@ -44,7 +44,6 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-254 | **Redesign Pengaturan Model & provider + Server MCP** (REDESIGN-10 §3.9, §3.10): mockup `design/acuan/Fungu Redesign - Model dan Provider.html` + `Fungu Redesign - Server MCP.html` (skill `claude-design`, cek terang+gelap di browser pane) → komponen (hanya lapisan tampilan, PRD §4.3) → `tsc -b packages/ui --force` + tes terdampak → cek jendela dev terang+gelap → status di REDESIGN-10.md §2 + `design/README.md` + FORK.md. Jalankan setelah task Track A (T-24x) terakhir selesai; berkas bersama di REDESIGN-10 §1.7 | todo | T-241 | `packages/ui/src/settings/ModelProviderSection.tsx`, `settings/model-provider-section/**`, `settings/claude-subscription/**`, `settings/Mcp*.tsx`, `settings/mcpSettingsShared.ts`, `settings/{SettingsResourceGroup,SettingsResourceGroupHeader,SettingsResourceHeaderActions,SettingsScopeBadge,StatusDot}.tsx` | – | – |
 
 ## Lain-lain
 
