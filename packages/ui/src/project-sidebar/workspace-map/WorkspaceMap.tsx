@@ -9,7 +9,6 @@ import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.
 import {
   MAP_ROOT_KEY,
   countStatuses,
-  mapProjectsFromTree,
   type MapCardSize,
   type MapNode,
   type MapTask,
@@ -37,7 +36,8 @@ import { useTaskTokens } from "./useTaskTokens.js";
 import { useMapProjectDialogs } from "./useMapProjectDialogs.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
 import { useMapKeyboard } from "./useMapKeyboard.js";
-import { archiveChatKeys } from "./map-keyboard.js";
+import { archiveScope } from "./map-toast.js";
+import { MapToast, useMapProjects } from "./MapToast.js";
 import { useViewSlot } from "./useViewSlot.js";
 import { useMapPointer } from "./useMapPointer.js";
 import { useMapDoubleClick } from "./useMapDoubleClick.js";
@@ -125,7 +125,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [intl],
   );
 
-  const projects = useMemo(() => mapProjectsFromTree(tree, availability), [tree, availability]);
+  const projects = useMapProjects(tree, availability);
   const { openCreate, openEdit, dialogs } = useMapProjectDialogs({
     workspacePath,
     workspaceIdentity,
@@ -358,6 +358,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     restoreTask,
     busyKey,
     renamingKey,
+    renamingFresh,
     startRename,
     cancelRename,
     commitRename,
@@ -395,7 +396,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     },
     chatClaimOf: (taskId) => groups.state.chatGroup[taskId] ?? null,
     groupKeys: knownGroupKeys,
-    chatKeysOf: (keys) => archiveChatKeys(keys, fullForestByKey),
+    chatKeysOf: (keys) => archiveScope(keys, fullForestByKey),
   });
   // Late bindings: the hooks above need each other's callbacks (see useMapGroups).
   startRenameRef.current = startRename;
@@ -621,6 +622,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             tokens={taskTokens}
             activeTaskId={activeTaskId}
             renamingKey={renamingKey}
+            renamingFresh={renamingFresh}
             showDone={filters.showDone}
             canCreateChat={Boolean(onCreateTask)}
             counts={totals}
@@ -712,6 +714,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           {panelSnapshot ? (
             <MapChatsPanel
               key={panelSnapshot.key}
+              group={panelSnapshot.key.startsWith("group:")}
               title={panelSnapshot.title}
               path={panelSnapshot.path}
               rows={panelSnapshot.rows}
@@ -786,6 +789,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         {...(onOpenCommandCenter ? { onOpenCommandCenter } : {})}
       />
 
+      <MapToast />
       {/* Upstream project dialogs live above the canvas so Radix owns the focus trap. */}
       {dialogs}
     </div>

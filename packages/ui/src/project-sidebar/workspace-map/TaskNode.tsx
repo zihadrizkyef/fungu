@@ -211,10 +211,13 @@ export const TaskNode = memo(function TaskNode({
  */
 export function RenameField({
   initial,
+  fresh = false,
   onCommit,
   onCancel,
 }: {
   initial: string;
+  /** A just-created node: Esc throws it away ("batal"); otherwise Esc goes back ("kembali"). */
+  fresh?: boolean;
   onCommit(title: string): void;
   onCancel(): void;
 }) {
@@ -272,7 +275,7 @@ export function RenameField({
       />
       <span className="fungu-rename-hint">
         <kbd>Enter</kbd> {intl.formatMessage({ id: "map.renameSave" })} · <kbd>Esc</kbd>{" "}
-        {intl.formatMessage({ id: "map.renameCancel" })}
+        {intl.formatMessage({ id: fresh ? "map.renameCancel" : "map.renameBack" })}
       </span>
     </>
   );

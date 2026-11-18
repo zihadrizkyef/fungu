@@ -25,6 +25,8 @@ import {
   type MapSelectionAction,
 } from "./node-actions.js";
 import { menuIcon, menuLabel } from "./card-parts.js";
+import { hideMapTasks, revealMapTasks, showMapToast } from "./MapToast.js";
+import { archiveToastMessage, type ArchiveBranch, type ArchiveScope } from "./map-toast.js";
 
 /**
  * Every management action of the map (T-184), wired to upstream services.
@@ -101,10 +103,10 @@ interface MapNodeActionsOptions {
   groupKeys?: ReadonlySet<string>;
   /**
    * Chat keys an archive of these card keys covers: projects and groups expand to
-   * every chat in their branch (T-242 R4, `archiveChatKeys`). Without it only chat
-   * keys archive.
+   * every chat in their branch (T-242 R4, `archiveScope`), and a single card is kept
+   * so the toast can name it (T-246). Without it only chat keys archive.
    */
-  chatKeysOf?(keys: readonly string[]): string[];
+  chatKeysOf?(keys: readonly string[]): ArchiveScope;
 }
 
 export function useMapNodeActions({
@@ -241,15 +243,20 @@ export function useMapNodeActions({
    */
   const skipAutoArchiveRef = useRef<(keys: readonly string[]) => void>(() => {});
 
-  /** Archive chats and offer the undo, like the legacy `ToastUrungkan` (T-090). */
+  /** Archive with undo (legacy `ToastUrungkan`); cards leave at once, toast names them (T-246). */
   const archiveTasks = useCallback(
-    async (keys: readonly string[], options?: { auto?: boolean }) => {
+    async (
+      keys: readonly string[],
+      options?: { auto?: boolean; branch?: ArchiveBranch | undefined },
+    ) => {
       const tasks = tasksOf(keys);
       if (!tasks.length) {
         // Del on a project or group without chats: say so instead of staying silent (R4).
         if (!options?.auto) toast(t("toast.nothingToArchive"), { position: "bottom-center" });
         return;
       }
+      const ids = tasks.map((task) => task.taskId);
+      hideMapTasks(ids);
       try {
         for (const task of tasks) {
           await mutate(task, { kind: "archive", archived: true });
@@ -259,30 +266,37 @@ export function useMapNodeActions({
       } catch (error) {
         fail("toast.archiveFailed", error, { keys });
         return;
+      } finally {
+        revealMapTasks(ids);
       }
-      // `variant: "info"` is required: only the notice variants render the action
-      // button, and the default one would drop "Urungkan" entirely.
-      const auto = options?.auto === true;
-      toast(t(auto ? "toast.autoArchived" : "toast.archived", { count: tasks.length }), {
-        position: "bottom-center",
-        variant: "info",
-        durationMs: 6000,
-        actionLabel: t("toast.undo"),
-        dedupeKey: "project-map-archive",
-        onAction: () => {
-          void (async () => {
-            try {
-              for (const task of tasks) await mutate(task, { kind: "archive", archived: false });
-              skipAutoArchiveRef.current(keys);
-              await refreshTree();
-            } catch (error) {
-              fail("toast.restoreFailed", error, { keys });
-            }
-          })();
-        },
+      const message = archiveToastMessage({
+        count: tasks.length,
+        auto: options?.auto,
+        branch: options?.branch,
+        chatTitle: tasks.length === 1 ? tasks[0]!.title : undefined,
+        labels: { unassigned: t("unassigned"), untitled: t("untitled") },
+      });
+      showMapToast(t(message.id, message.values), () => {
+        void (async () => {
+          try {
+            for (const task of tasks) await mutate(task, { kind: "archive", archived: false });
+            skipAutoArchiveRef.current(keys);
+            await refreshTree();
+          } catch (error) {
+            fail("toast.restoreFailed", error, { keys });
+          }
+        })();
       });
     },
     [tasksOf, mutate, refreshTree, fail, t],
+  );
+  /** Archive cards: projects and groups take the chats of their branch along (R4). */
+  const archiveCards = useCallback(
+    (keys: readonly string[]) => {
+      const scope = chatKeysOf ? chatKeysOf(keys) : { keys: [...keys] };
+      return archiveTasks(scope.keys, { branch: scope.branch });
+    },
+    [chatKeysOf, archiveTasks],
   );
 
   /**
@@ -454,17 +468,16 @@ export function useMapNodeActions({
    * an empty name) on that rename removes the card again, like legacy `batalNama` for
    * a "node baru" (T-242 R5). Any other rename leaves it alone.
    */
-  const freshKeyRef = useRef<string | null>(null);
+  const [freshKey, setFreshKey] = useState<string | null>(null);
   const startRename = useCallback((key: string, options?: { fresh?: boolean }) => {
-    freshKeyRef.current = options?.fresh ? key : null;
+    setFreshKey(options?.fresh ? key : null);
     setRenamingKey(key);
   }, []);
   const cancelRename = useCallback(() => {
-    const fresh = freshKeyRef.current;
-    freshKeyRef.current = null;
+    setFreshKey(null);
     setRenamingKey(null);
-    if (fresh) groupOps.discard(fresh);
-  }, [groupOps]);
+    if (freshKey) groupOps.discard(freshKey);
+  }, [groupOps, freshKey]);
 
   /** Inline rename: trim, reject empty, then persist — upstream for chats, Fungu store for groups. */
   const commitRename = useCallback(
@@ -475,7 +488,7 @@ export function useMapNodeActions({
         return;
       }
       setRenamingKey(null);
-      freshKeyRef.current = null;
+      setFreshKey(null);
       if (key.startsWith("group:")) {
         groupOps.rename(key, name);
         return;
@@ -543,7 +556,7 @@ export function useMapNodeActions({
       // owned by `useMapGroups`, including rename (the field is shared).
       if (target.kind === "group" && action === "archive") {
         // Archiving a group archives the chats of its branch (T-244 B8, same as Del).
-        void archiveTasks(chatKeysOf ? chatKeysOf([target.key]) : []);
+        void archiveCards([target.key]);
         return;
       }
       if (target.kind === "group" || target.kind === "root") {
@@ -640,7 +653,7 @@ export function useMapNodeActions({
       openPanel,
       groupOps,
       chatClaimOf,
-      chatKeysOf,
+      archiveCards,
     ],
   );
 
@@ -673,7 +686,7 @@ export function useMapNodeActions({
       }
       if (action === "archive") {
         // Projects and groups archive their chats, like the legacy node archive (R4).
-        void archiveTasks(chatKeysOf ? chatKeysOf(keys) : keys);
+        void archiveCards(keys);
         clearSelection();
         return;
       }
@@ -702,7 +715,7 @@ export function useMapNodeActions({
       tree.projects,
       foldProjects,
       chatClaimOf,
-      chatKeysOf,
+      archiveCards,
     ],
   );
 
@@ -769,6 +782,8 @@ export function useMapNodeActions({
     renamingKey,
     startRename,
     cancelRename,
+    /** The rename names a card created a moment ago: its hint says "Esc batal" (T-246). */
+    renamingFresh: freshKey !== null && freshKey === renamingKey,
     commitRename,
     runSelectionAction,
     move,

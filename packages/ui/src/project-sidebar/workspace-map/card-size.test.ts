@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  COMPACT_CARD_HEIGHT,
   FOLDED_PROJECT_MIN_HEIGHT,
   MIN_CARD_HEIGHT,
   MORE_CARD_HEIGHT,
   cardContentHeight,
+  cardMinHeight,
   countLines,
   nameLines,
 } from "./card-size.js";
@@ -121,5 +123,58 @@ describe("cardContentHeight", () => {
       300,
     );
     expect(folded).toBe(FOLDED_PROJECT_MIN_HEIGHT);
+  });
+
+  it("uses the legacy 14/19 px name line (T-246 P7)", () => {
+    // 20 frame + 1 × 19 + 16 detail row + 28 info = 83.
+    const height = cardContentHeight({ kind: "task", task: task("Hi"), hasDetail: true }, 300);
+    expect(height).toBe(83);
+  });
+
+  it("drops the bottom row of a compact project or group card (T-246 P9)", () => {
+    const full = cardContentHeight({ kind: "project", project: project("Fungu") }, 300);
+    const compact = cardContentHeight(
+      { kind: "project", project: project("Fungu"), infoRow: false, titleIcons: 2 },
+      300,
+    );
+    expect(full).toBe(MIN_CARD_HEIGHT);
+    expect(compact).toBe(COMPACT_CARD_HEIGHT);
+  });
+
+  it("leaves less name room in a compact card because its icons share the title row", () => {
+    const name = "Grup printer kasir cabang utara dan selatan";
+    const roomy = cardContentHeight(
+      { kind: "group", group: project(name), infoRow: false, titleIcons: 0 },
+      240,
+    );
+    const crowded = cardContentHeight(
+      { kind: "group", group: project(name), infoRow: false, titleIcons: 4 },
+      240,
+    );
+    expect(crowded).toBeGreaterThan(roomy);
+  });
+
+  it("keeps the folded floor for a compact card that draws its preview", () => {
+    const folded = cardContentHeight(
+      {
+        kind: "project",
+        project: project("A", { tasks: [task("a")] }),
+        folded: true,
+        infoRow: false,
+        titleIcons: 2,
+      },
+      300,
+    );
+    expect(folded).toBe(FOLDED_PROJECT_MIN_HEIGHT);
+  });
+});
+
+describe("cardMinHeight", () => {
+  it("lets only a compact project or group card go below 70 px", () => {
+    expect(cardMinHeight("project")).toBe(MIN_CARD_HEIGHT);
+    expect(cardMinHeight("project", false)).toBe(COMPACT_CARD_HEIGHT);
+    expect(cardMinHeight("group", false)).toBe(COMPACT_CARD_HEIGHT);
+    expect(cardMinHeight("task", false)).toBe(MIN_CARD_HEIGHT);
+    expect(cardMinHeight("more")).toBe(MORE_CARD_HEIGHT);
   });
 });

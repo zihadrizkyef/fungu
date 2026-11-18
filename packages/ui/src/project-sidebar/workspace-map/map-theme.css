@@ -173,9 +173,10 @@
   min-width: 0;
   overflow: hidden;
   color: var(--fungu-ink);
-  font-size: 13px;
+  /* Legacy name type: 14 px on a 19 px line (T-246 P7); `card-size.ts` measures the same. */
+  font-size: 14px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 19px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -397,13 +398,13 @@
   background: color-mix(in srgb, var(--fungu-done) 24%, transparent);
 }
 
-/* Card row action (T-181): dim like the legacy `.kan-aksi-kartu`, bright on hover,
-   selection or keyboard focus, so a project card reads as text until it is used. */
+/* The ⋯ button is invisible until the card is hovered, selected or focused, like the
+   legacy `.kan-more` (T-246 P1); it keeps its room, so the card never changes shape. */
 .fungu-card-actions {
   display: flex;
   flex: none;
-  opacity: 0.35;
-  transition: opacity 0.15s;
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
 .fungu-card:hover .fungu-card-actions,
@@ -441,6 +442,11 @@
   margin-left: auto;
   opacity: 0.35;
   transition: opacity 0.15s;
+}
+
+/* Compact project/group card (T-246 P9): the icons sit in the title row after the name. */
+.fungu-hover-actions-inline {
+  margin-left: 0;
 }
 
 .fungu-card:hover .fungu-hover-actions,
@@ -851,13 +857,22 @@
   border-radius: 10px;
   background: var(--fungu-panel);
   box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
-  animation: fungu-menu-in 0.12s ease-out;
+  transform-origin: top left;
+  animation: fungu-menu-in 0.18s var(--fungu-ease) both;
 }
 
+/* Legacy `kan-muncul` for menus and popovers (T-246 P5). */
 @keyframes fungu-menu-in {
   from {
     opacity: 0;
-    transform: translateY(-2px);
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-menu,
+  .fungu-quota-pop {
+    animation: none;
   }
 }
 
@@ -1031,8 +1046,63 @@
   font-weight: 600;
 }
 
-.fungu-card.fungu-editing {
+/* While renaming, the input border is the only marker (legacy `.mengedit`, T-246 P2). */
+.fungu-card.fungu-editing,
+.fungu-card.fungu-editing:hover,
+.fungu-card.fungu-editing[data-selected="true"] {
+  box-shadow: none !important;
   cursor: text;
+}
+
+/* Double-click on a chat title renames it, so the title shows a text cursor (P3). */
+.fungu-card-task .fungu-card-name {
+  cursor: text;
+}
+
+/* ---------- undo toast (legacy `.kan-toast`, T-246 B11) ---------- */
+
+.fungu-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 50;
+  display: flex;
+  max-width: min(560px, calc(100vw - 32px));
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px 9px 16px;
+  border-radius: 11px;
+  background: var(--fungu-ink);
+  color: var(--fungu-bg);
+  box-shadow: 0 12px 32px rgb(43 38 32 / 16%);
+  font-size: 13px;
+  transform: translateX(-50%);
+  animation: fungu-toast-in 0.3s var(--fungu-ease) both;
+}
+
+@keyframes fungu-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+.fungu-toast button {
+  flex: none;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--fungu-bg) 18%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-toast {
+    animation: none;
+  }
 }
 
 /* ---------- multi-select overlay (legacy `KotakPilih`) ---------- */

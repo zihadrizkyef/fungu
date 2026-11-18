@@ -640,24 +640,32 @@ Tingkat: **rusak** = salah/merugikan · **beda** = perilaku lain dari legacy · 
 | B8 | ~~Menu ⋯ grup tanpa Bintangi dan Arsipkan ("hapus" = bubarkan), sehingga Fokus hari ini tidak bisa memuat cabang grup~~ | ⋯ Printer | `MenuNode.tsx:117-147` | `node-actions.ts:95-107` | T-244 ✓ beres (bintang grup = data tampilan Fungu di localStorage, ikut Fokus hari ini; Arsipkan = arsip chat cabangnya) |
 | B9 | ~~Ikon hover grup tanpa "Bikin node di dalam" dan "Folder kerja"; ikon Bikin chat grup memakai `FolderPlus`~~ | arahkan ke Printer | `KartuNode.tsx:205-211` | `GroupNode.tsx:72-86` | T-244 ✓ beres |
 | B10 | ~~Pratinjau grup terlipat meratakan semua chat cabang (tanpa subgrup) dan keterangan tanpa "· N punya draf"~~ | lipat grup bersubgrup | `PratinjauMini.tsx:10-23`, `KartuNode.tsx:403` | `GroupNode.tsx:69,201-203` | T-244 ✓ beres |
-| B11 | Toast arsip selalu "{N} chat diarsipkan" (legacy menyebut nama / "(N chat ikut)"), kartu baru hilang setelah server + `refreshTree`, gaya panel upstream (legacy pil tinta gelap, bawah 22 px, naik 0,3 dtk) | arsipkan chat dari ikon hover | `Kanvas.tsx:368-388`, `ToastUrungkan.tsx:11`, `kanvas.css:1060-1082` | `useMapNodeActions.tsx:234-270`, locale `map.*archived*` | T-246 |
+| B11 | ~~Toast arsip selalu "{N} chat diarsipkan" (legacy menyebut nama / "(N chat ikut)"), kartu baru hilang setelah server + `refreshTree`, gaya panel upstream (legacy pil tinta gelap, bawah 22 px, naik 0,3 dtk)~~ | arsipkan chat dari ikon hover | `Kanvas.tsx:368-388`, `ToastUrungkan.tsx:11`, `kanvas.css:1060-1082` | `useMapNodeActions.tsx:234-270`, locale `map.*archived*` | T-246 ✓ beres (`MapToast.tsx` pil tinta; “Judul” diarsipkan / N chat di “Nama” diarsipkan — kartu proyek/grup tetap ada, jadi bukan “N chat ikut”; kartu hilang seketika) |
 | B12 | ~~Bilah multi-select hilang saat menyeret~~ | Ctrl+klik 2 kartu → seret | `Kanvas.tsx:1475` | `WorkspaceMap.tsx:626` | T-245 ✓ beres (bilah ikut kartu yang diseret) |
 
 ### 12.3 Poles
 
 | # | Gejala | Legacy | Fork | Task |
 |---|---|---|---|---|
-| P1 | Tombol ⋯ dan ikon hover selalu tampil (opacity 0,35); legacy 0 sampai hover/terpilih/fokus | `kanvas.css:660-669` | `map-theme.css:402-413` | T-246 |
-| P2 | Kartu yang sedang di-rename tetap bercincin hover/pilih | `.mengedit` `kanvas.css:639-643` | `.fungu-editing` `map-theme.css:1075-1077` | T-246 |
-| P3 | Judul chat tanpa `cursor:text` (petunjuk klik 2× rename) | `kanvas.css:127-129` | `map-theme.css` | T-246 |
-| P4 | Petunjuk rename selalu "Esc batal"; legacy "Esc kembali" untuk node lama | `KartuNode.tsx:122` | `TaskNode.tsx:274-275` | T-246 |
-| P5 | Animasi menu/popover 0,12–0,18 dtk geser 2 px, tidak dimatikan `prefers-reduced-motion`; legacy `kan-muncul` 0,18 dtk scale .92 + reduced motion | `kanvas.css:892,1095-1101` | `map-theme.css:895-903,1739` | T-246 |
+| P1 | ~~Tombol ⋯ dan ikon hover selalu tampil (opacity 0,35); legacy 0 sampai hover/terpilih/fokus~~ | `kanvas.css:660-669` | `map-theme.css:402-413` | T-246 ✓ beres (⋯ opacity 0 seperti `.kan-more`; ikon hover tetap redup 0,35 seperti legacy `.kan-aksi-kartu` `kanvas.css:677-689`, T-090 opsi B) |
+| P2 | ~~Kartu yang sedang di-rename tetap bercincin hover/pilih~~ | `.mengedit` `kanvas.css:639-643` | `.fungu-editing` `map-theme.css:1075-1077` | T-246 ✓ beres |
+| P3 | ~~Judul chat tanpa `cursor:text` (petunjuk klik 2× rename)~~ | `kanvas.css:127-129` | `map-theme.css` | T-246 ✓ beres |
+| P4 | ~~Petunjuk rename selalu "Esc batal"; legacy "Esc kembali" untuk node lama~~ | `KartuNode.tsx:122` | `TaskNode.tsx:274-275` | T-246 ✓ beres |
+| P5 | ~~Animasi menu/popover 0,12–0,18 dtk geser 2 px, tidak dimatikan `prefers-reduced-motion`; legacy `kan-muncul` 0,18 dtk scale .92 + reduced motion~~ | `kanvas.css:892,1095-1101` | `map-theme.css:895-903,1739` | T-246 ✓ beres |
 | P6 | ~~Legenda tetap digambar di atas keadaan kosong~~ | `Kanvas.tsx:1488-1495` | `WorkspaceMap.tsx:691` | T-245 ✓ beres |
-| P7 | Nama kartu 13 px; legacy 14 px / line-height 19 (ubah juga pengukuran `card-size.ts`) | `tema/dasar.css:83`, `tata-letak.ts:37` | `map-theme.css:172-174`, `card-size.ts:45-46,85` | T-246 |
-| P8 | Placeholder panel grup tetap "Saring di proyek ini…" | `PanelDaftarChat.tsx:152` | `MapChatsPanel.tsx:142` | T-246 |
-| P9 | Kartu proyek/grup tanpa chip menyisakan baris info kosong 31 px (Tanpa proyek, Printer, Grup baru) | tinggi ikut isi (`tata-letak.ts:36-86`) | `card-size.ts`, `ProjectNode.tsx`, `GroupNode.tsx` | T-246 |
-| P10 | Chip folder kartu proyek mengulang nama proyek ("Fungu" / "Fungu") | chip hanya bila folder berbeda (`KartuNode.tsx:140-179`) | `ProjectNode.tsx` | T-246 |
+| P7 | ~~Nama kartu 13 px; legacy 14 px / line-height 19 (ubah juga pengukuran `card-size.ts`)~~ | `tema/dasar.css:83`, `tata-letak.ts:37` | `map-theme.css:172-174`, `card-size.ts:45-46,85` | T-246 ✓ beres |
+| P8 | ~~Placeholder panel grup tetap "Saring di proyek ini…"~~ | `PanelDaftarChat.tsx:152` | `MapChatsPanel.tsx:142` | T-246 ✓ beres |
+| P9 | ~~Kartu proyek/grup tanpa chip menyisakan baris info kosong 31 px (Tanpa proyek, Printer, Grup baru)~~ | tinggi ikut isi (`tata-letak.ts:36-86`) | `card-size.ts`, `ProjectNode.tsx`, `GroupNode.tsx` | T-246 ✓ beres (kartu ringkas 44 px, ikon hover di baris judul) |
+| P10 | ~~Chip folder kartu proyek mengulang nama proyek ("Fungu" / "Fungu")~~ | chip hanya bila folder berbeda (`KartuNode.tsx:140-179`) | `ProjectNode.tsx` | T-246 ✓ beres (berlaku juga untuk grup) |
 
 **Catatan di luar Peta (bukan task MU):** preferensi tema bawaan upstream `zai-dark` (`useTheme.ts:86`), bukan `system`, sehingga profil baru tidak ikut OS seperti K-45. Overlay dev (FPS/notifikasi) menutup tombol ⭯ di pojok kanan bawah, hanya di build dev.
 
 **Keputusan sesi:** cincin warna saat hover kartu dipertahankan karena legacy punya (`kanvas.css:97-101`, urutan acuan K-90: legacy di atas memori "kartu tidak berubah saat hover"). B2: tombol zoom diikutkan ke T-245 untuk dihapus/dipindah ke Tampilan mengikuti legacy.
+
+### 12.4 Sisa setelah Track A (T-246, 2026-11-18)
+
+Semua temuan rusak/beda/poles di §12.1–§12.3 sudah ditutup oleh T-242–T-246. Yang belum tertutup dan alasannya:
+
+- **Belum teruji di jendela nyata:** ±200 chat (culling/LOD T-186, hanya tes unit), pill Lagi jalan/Nunggu/Butuh kamu/draf dan chip kuota (profil uji tidak punya datanya). Kodenya sama dengan legacy; perlu dicek saat ada data asli.
+- **Sengaja beda dari legacy (keputusan sesi, tidak dibuka lagi):** saringan aktif tetap pil × di bar (T-243); "Pas di layar" di Tampilan (T-245); kartu baru dari klik 2× latar tetap di slot otomatis, peta yang digeser (K-88, T-245); toast arsip proyek/grup berbunyi "N chat di “Nama” diarsipkan" karena kartunya tetap ada (T-246); kartu proyek/grup tanpa chip dibuat ringkas 44 px, padahal legacy selalu menyisakan baris bawah 33 px (T-246, mengikuti temuan P9 + aturan UI minimalis).
+- **Di luar Peta:** tema bawaan upstream `zai-dark` (lihat catatan di atas) dan overlay dev.

@@ -205,10 +205,17 @@ export interface HoverAction {
  * focused (legacy `kan-aksi-kartu`, T-090 option B). They take the same room whether
  * dim or bright, so the card never changes shape on hover.
  */
-export function HoverActions({ actions }: { actions: readonly HoverAction[] }) {
+export function HoverActions({
+  actions,
+  inline = false,
+}: {
+  actions: readonly HoverAction[];
+  /** In the title row of a compact project/group card (T-246 P9), not the bottom row. */
+  inline?: boolean;
+}) {
   if (actions.length === 0) return null;
   return (
-    <span className="fungu-hover-actions">
+    <span className={cn("fungu-hover-actions", inline && "fungu-hover-actions-inline")}>
       {actions.map((action) => (
         <button
           key={action.id}

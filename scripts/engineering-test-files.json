@@ -169,6 +169,7 @@
   "packages/ui/src/project-sidebar/workspace-map/layout-store.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/selection.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/cards.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/map-toast.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/group-card.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/preview.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/drafts.test.ts",

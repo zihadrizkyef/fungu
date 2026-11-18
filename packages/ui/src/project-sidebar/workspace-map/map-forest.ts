@@ -30,6 +30,7 @@ import {
   type CardContent,
 } from "./card-size.js";
 import { scopeOfGroup, type MapGroup, type MapGroupState } from "./group-store.js";
+import { cardFolderChip, projectHasInfoRow } from "./cards.js";
 
 /**
  * The display forest of the map (T-174): synthetic groups organised above/inside the
@@ -59,6 +60,9 @@ export function groupCardContent(group: MapGroupView, folded: boolean): CardCont
       tasks: group.subtreeChats,
     },
     folded,
+    // Compact without a folder chip (T-246 P9): chat, node, folder and focus icons go up.
+    infoRow: cardFolderChip(group.name, group.folder) !== null,
+    titleIcons: 4,
   };
 }
 
@@ -420,6 +424,8 @@ export function layoutMap(
             },
             folded,
             hasPreview: folded,
+            infoRow: projectHasInfoRow(project),
+            titleIcons: 2,
           }
         : {
             ...groupCardContent(

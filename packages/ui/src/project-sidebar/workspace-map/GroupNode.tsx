@@ -17,7 +17,7 @@ import {
   type MapGroupView,
   type MapTaskStatus,
 } from "./model.js";
-import { basenameOfPath } from "./cards.js";
+import { cardFolderChip } from "./cards.js";
 import type { MapDetail } from "./detail-level.js";
 import {
   CardFoldPreview,
@@ -53,6 +53,7 @@ export const GroupNode = memo(function GroupNode({
   expanded,
   selected,
   renaming,
+  renameFresh = false,
   canAddChat,
   detail,
   entering,
@@ -76,6 +77,8 @@ export const GroupNode = memo(function GroupNode({
   selected: boolean;
   /** Inline rename in progress: the title becomes an input (like a chat card). */
   renaming: boolean;
+  /** The rename names a card created a moment ago: Esc removes it ("Esc batal", T-246 P4). */
+  renameFresh?: boolean;
   /** A new chat can be created inside (scoped group); the icon is hidden otherwise. */
   canAddChat: boolean;
   /** Which parts of the card this zoom level draws (T-186). */
@@ -89,6 +92,8 @@ export const GroupNode = memo(function GroupNode({
     acc[task.status] = (acc[task.status] ?? 0) + 1;
     return acc;
   }, {});
+  // Folder chip only when it differs from the name; without it the card is compact (T-246).
+  const folder = cardFolderChip(group.name, group.folder);
   const hasContent = group.totalChats > 0 || group.subtreeChats.length > 0 || hasChildren;
   const doneChip = doneChipShown(group.doneCount, {
     showDone,
@@ -152,6 +157,7 @@ export const GroupNode = memo(function GroupNode({
         {renaming ? (
           <RenameField
             initial={group.name}
+            fresh={renameFresh}
             onCommit={(next) => actions.rename(nodeKey, next)}
             onCancel={actions.renameCancel}
           />
@@ -193,6 +199,7 @@ export const GroupNode = memo(function GroupNode({
             ✓ {group.doneCount}
           </button>
         ) : null}
+        {!folder && !renaming ? <HoverActions actions={actions_} inline /> : null}
         {hasContent && !renaming ? (
           <button
             type="button"
@@ -215,12 +222,12 @@ export const GroupNode = memo(function GroupNode({
           />
         )}
       </div>
-      <div className="fungu-card-info">
-        {detail.chips && group.folder ? (
-          <FolderChip label={basenameOfPath(group.folder)} path={group.folder} />
-        ) : null}
-        {renaming ? null : <HoverActions actions={actions_} />}
-      </div>
+      {folder ? (
+        <div className="fungu-card-info">
+          {detail.chips ? <FolderChip label={folder} path={group.folder} /> : null}
+          {renaming ? null : <HoverActions actions={actions_} />}
+        </div>
+      ) : null}
       {preview && !expanded && detail.preview ? (
         <CardFoldPreview
           preview={preview}

@@ -42,22 +42,34 @@ export const MORE_CARD_HEIGHT = 34;
 
 /** 2×8 padding + 2×2 border. */
 const FRAME_HEIGHT = 20;
-/** Name font 13 px × 1.35 line height, rounded up. */
-const NAME_LINE_HEIGHT = 18;
+/** Name font 14 px on a 19 px line, like the legacy `TINGGI_BARIS_NAMA` (T-246). */
+const NAME_LINE_HEIGHT = 19;
 /** Gap + one text row (draft marker or detail line) under a chat name. */
 const TASK_ROW_HEIGHT = 16;
-/** Chip + hover-icon row at the bottom of every card (`fungu-card-info`). */
+/** Chip + hover-icon row at the bottom of a card (`fungu-card-info`). */
 const INFO_HEIGHT = 28;
-/** Mini preview (70) + frame, margin and caption inside a folded project card. */
-const PROJECT_PREVIEW_HEIGHT = 94;
+/** Tallest item of the title row (hover icon, 22 px); a compact card is never lower. */
+const TITLE_ROW_HEIGHT = 22;
+/** Width of one hover icon when it sits in the title row of a compact card. */
+const TITLE_ICON_WIDTH = 22;
+/**
+ * A project or group card without anything for its bottom row (no folder chip, not
+ * offline) drops that row and carries its hover icons in the title row (T-246 P9).
+ */
+export const COMPACT_CARD_HEIGHT = 44;
+/**
+ * Mini preview (70) + frame, margin and caption inside a folded project card; with the
+ * 19 px name line a folded one-line card lands on the legacy 160 px (T-246).
+ */
+const PROJECT_PREVIEW_HEIGHT = 93;
 /** A folded project is never shorter than this (legacy `kartu terlipat`). */
 export const FOLDED_PROJECT_MIN_HEIGHT = 160;
 /** Horizontal padding 2×12 + border 2×2. */
 const FRAME_WIDTH = 28;
 /** Gap between the items of the title row. */
 const TITLE_GAP = 8;
-/** Average width of one bold 13 px letter, used when no text measurer exists. */
-const LETTER_WIDTH = 7.4;
+/** Average width of one bold 14 px letter (`LEBAR_HURUF`), used when no text measurer exists. */
+const LETTER_WIDTH = 8.2;
 /** Narrowest name column we ever plan for, however crowded the title row is. */
 const MIN_NAME_SPACE = 40;
 
@@ -82,7 +94,7 @@ export function measureName(text: string): number | null {
         typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
       if (context) {
         const family = getComputedStyle(document.body).fontFamily || "sans-serif";
-        context.font = `700 13px ${family}`;
+        context.font = `700 14px ${family}`;
       }
     } catch {
       context = null;
@@ -162,6 +174,14 @@ export interface CardContent {
   hasDraft?: boolean;
   /** An error or goal line adds the detail row; it sits next to the draft row. */
   hasDetail?: boolean;
+  /**
+   * Project or group card: the bottom row has something to show (folder chip, offline
+   * label). Without it the card is compact and its hover icons move up (T-246 P9).
+   * Defaults to true.
+   */
+  infoRow?: boolean;
+  /** Hover icons a compact card keeps room for in its title row. */
+  titleIcons?: number;
 }
 
 /** Smallest height that still holds all of a card's content at width `w`. */
@@ -180,16 +200,28 @@ export function cardContentHeight(card: CardContent, w: number): number {
   const container = card.project ?? card.group;
   if (container) {
     const name = container.name || "";
-    const lines = nameLines(name, room - projectTitleReserve(container));
+    const info = card.infoRow ?? true;
+    const icons = info ? 0 : (card.titleIcons ?? 0) * TITLE_ICON_WIDTH;
+    const lines = nameLines(name, room - projectTitleReserve(container) - icons);
     const drawsPreview = card.hasPreview ?? container.tasks.length > 0;
     const preview = card.folded && drawsPreview ? PROJECT_PREVIEW_HEIGHT : 0;
-    const height = FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + INFO_HEIGHT + preview;
-    return Math.max(preview ? FOLDED_PROJECT_MIN_HEIGHT : MIN_CARD_HEIGHT, height);
+    // A compact card carries its 22 px hover icons in the title row.
+    const title = info
+      ? lines * NAME_LINE_HEIGHT
+      : Math.max(TITLE_ROW_HEIGHT, lines * NAME_LINE_HEIGHT);
+    const height = FRAME_HEIGHT + title + (info ? INFO_HEIGHT : 0) + preview;
+    const floor = preview ? FOLDED_PROJECT_MIN_HEIGHT : cardMinHeight(card.kind, info);
+    return Math.max(floor, height);
   }
   return MIN_CARD_HEIGHT;
 }
 
-/** Floor for resizing a card by hand: thin `+N` cards keep their own low floor. */
-export function cardMinHeight(kind: CardKind): number {
-  return kind === "more" ? MORE_CARD_HEIGHT : MIN_CARD_HEIGHT;
+/**
+ * Floor for resizing a card by hand: thin `+N` cards keep their own low floor, and a
+ * compact project or group card (no bottom row, T-246) may stay as low as it is drawn.
+ */
+export function cardMinHeight(kind: CardKind, infoRow = true): number {
+  if (kind === "more") return MORE_CARD_HEIGHT;
+  if (!infoRow && (kind === "project" || kind === "group")) return COMPACT_CARD_HEIGHT;
+  return MIN_CARD_HEIGHT;
 }

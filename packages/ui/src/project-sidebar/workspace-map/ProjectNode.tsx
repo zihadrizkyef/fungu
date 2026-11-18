@@ -9,7 +9,7 @@ import {
   type MapProject,
   type MapTaskStatus,
 } from "./model.js";
-import { basenameOfPath } from "./cards.js";
+import { cardFolderChip, projectHasInfoRow } from "./cards.js";
 import type { MapDetail } from "./detail-level.js";
 import {
   CardFoldPreview,
@@ -82,7 +82,10 @@ export const ProjectNode = memo(function ProjectNode({
     return acc;
   }, {});
   const name = project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : project.name;
-  const folder = project.primaryPath ? basenameOfPath(project.primaryPath) : "";
+  // Folder chip only when it differs from the project name (T-246 P10).
+  const folder = project.unassigned ? null : cardFolderChip(project.name, project.primaryPath);
+  // Nothing for the bottom row: the card is compact and its icons sit in the title row (P9).
+  const infoRow = projectHasInfoRow(project);
   // `tasks` here is already filtered (done chats hidden, attention filter), and `totalChats`
   // is the unfiltered count. The fold toggle follows the legacy `punyaAnak`: a project that
   // has chats — or nested groups (T-174) — keeps its chevron even when a filter hides
@@ -182,6 +185,7 @@ export const ProjectNode = memo(function ProjectNode({
             ✓ {project.doneCount}
           </button>
         ) : null}
+        {!infoRow && !renaming ? <HoverActions actions={actions_} inline /> : null}
         {hasChats && !renaming ? (
           <button
             type="button"
@@ -208,21 +212,23 @@ export const ProjectNode = memo(function ProjectNode({
         )}
       </div>
       {/* Bottom row of the legacy group card (`kan-info`): folder chip left, icons right. */}
-      <div className="fungu-card-info">
-        {detail.chips && project.rootMissing ? (
-          <FolderChip
-            label={intl.formatMessage({ id: "map.folderMissing" })}
-            path={project.primaryPath}
-            missing
-          />
-        ) : detail.chips && folder ? (
-          <FolderChip label={folder} path={project.primaryPath} />
-        ) : null}
-        {!project.online ? (
-          <span className="fungu-mini">{intl.formatMessage({ id: "map.offline" })}</span>
-        ) : null}
-        {renaming ? null : <HoverActions actions={actions_} />}
-      </div>
+      {infoRow ? (
+        <div className="fungu-card-info">
+          {detail.chips && project.rootMissing ? (
+            <FolderChip
+              label={intl.formatMessage({ id: "map.folderMissing" })}
+              path={project.primaryPath}
+              missing
+            />
+          ) : detail.chips && folder ? (
+            <FolderChip label={folder} path={project.primaryPath} />
+          ) : null}
+          {!project.online ? (
+            <span className="fungu-mini">{intl.formatMessage({ id: "map.offline" })}</span>
+          ) : null}
+          {renaming ? null : <HoverActions actions={actions_} />}
+        </div>
+      ) : null}
       {preview && !expanded && detail.preview ? (
         <CardFoldPreview
           preview={preview}

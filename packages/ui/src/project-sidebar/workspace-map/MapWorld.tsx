@@ -61,6 +61,7 @@ export function MapWorld({
   tokens,
   activeTaskId,
   renamingKey,
+  renamingFresh = false,
   showDone,
   canCreateChat,
   counts,
@@ -83,6 +84,8 @@ export function MapWorld({
   tokens: ReadonlyMap<string, number>;
   activeTaskId: string | null;
   renamingKey: string | null;
+  /** The renamed card was created a moment ago (its hint says "Esc batal", T-246). */
+  renamingFresh?: boolean;
   showDone: boolean;
   canCreateChat: boolean;
   counts: { projects: number; tasks: number };
@@ -233,6 +236,7 @@ export function MapWorld({
             expanded={expanded.has(node.key)}
             selected={selected}
             renaming={renamingKey === node.key}
+            renameFresh={renamingFresh}
             entering={isEntering}
             actions={groupActions}
           />

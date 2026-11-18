@@ -46,6 +46,26 @@ export function folderChipOf(task: MapTask, project: MapProject | null): string 
   return basenameOfPath(task.workspacePath) || null;
 }
 
+/**
+ * Folder chip of a project or group card (T-246 P10): the folder name, but only when
+ * it says something the card name does not ("Fungu" in a card named "Fungu" is noise).
+ */
+export function cardFolderChip(name: string, path: string | undefined): string | null {
+  const folder = path ? basenameOfPath(path) : "";
+  if (!folder) return null;
+  return folder.trim().toLowerCase() === name.trim().toLowerCase() ? null : folder;
+}
+
+/**
+ * The bottom row of a project card has something to show: a missing-folder warning, a
+ * folder chip or the offline label. Without it the card is compact (T-246 P9).
+ */
+export function projectHasInfoRow(project: MapProject): boolean {
+  if (!project.online) return true;
+  if (project.rootMissing) return true;
+  return !project.unassigned && cardFolderChip(project.name, project.primaryPath) !== null;
+}
+
 function normalizePath(path: string): string {
   return path
     .trim()

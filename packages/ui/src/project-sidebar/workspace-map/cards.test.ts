@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   basenameOfPath,
+  cardFolderChip,
   folderChipOf,
   formatTokenCount,
   isPlaceholderTitle,
+  projectHasInfoRow,
   taskDetailOf,
   titleRevealOn,
 } from "./cards.js";
@@ -136,5 +138,42 @@ describe("titleRevealOn", () => {
     expect(titleRevealOn("Perbaiki login", "Perbaiki logout")).toBe(false);
     expect(titleRevealOn("New chat", "New chat")).toBe(false);
     expect(titleRevealOn("Perbaiki login", "New chat")).toBe(false);
+  });
+});
+
+describe("cardFolderChip (T-246 P10)", () => {
+  it("hides a folder named like the card", () => {
+    expect(cardFolderChip("Fungu", "D:/Dev/Fungu")).toBeNull();
+    expect(cardFolderChip("fungu ", "D:\\Dev\\Fungu\\")).toBeNull();
+  });
+
+  it("shows a folder that says something else", () => {
+    expect(cardFolderChip("Zenwel", "D:/Dev/android-zenwel-dev")).toBe("android-zenwel-dev");
+  });
+
+  it("shows nothing without a folder", () => {
+    expect(cardFolderChip("Printer", undefined)).toBeNull();
+    expect(cardFolderChip("Printer", "")).toBeNull();
+  });
+});
+
+describe("projectHasInfoRow (T-246 P9)", () => {
+  it("is compact when the folder repeats the name", () => {
+    expect(projectHasInfoRow(project({ name: "proyek" }))).toBe(false);
+  });
+
+  it("keeps the row for a distinct folder", () => {
+    expect(projectHasInfoRow(project({ name: "Olsera" }))).toBe(true);
+  });
+
+  it("keeps the row for a missing folder or an offline project", () => {
+    expect(projectHasInfoRow(project({ name: "proyek", rootMissing: true }))).toBe(true);
+    expect(projectHasInfoRow(project({ name: "proyek", online: false }))).toBe(true);
+  });
+
+  it("is compact for the branch without a project", () => {
+    expect(projectHasInfoRow(project({ name: "", unassigned: true, primaryPath: undefined }))).toBe(
+      false,
+    );
   });
 });
