@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-17 · S-2026-11-17-claude-forkimpl
+**Task:** T-234 (done di level kode dan tes; uji binary nyata menunggu login user)
+**Yang dikerjakan:** implementasi K-86. `KUNCI_ENTRY_SESI_CLAUDE` dipindah ke `@zcode/shared/claude-cli` sebagai sumber kebenaran (bootstrap re-export, core import). `commitAtomicConversationFork` kini menyalin entri sesi Claude induk ke child bundle dengan id/sessionID anak dan `forkDariInduk: true` — hanya untuk `fork`, bukan selection side chat. `bacaSesiClaude` membaca penanda, `input-facade` meneruskannya sekali saat spawn, `susunArgumenChatClaude` menambah `--resume <id> --fork-session` hanya bila keduanya ada; `simpanSesiClaude` menimpa entri dengan id CLI baru setelah `system/init` sehingga flag hilang otomatis. 8 tes baru (shared + bootstrap + core). Dokumen: FORK.md, CLAUDE-CLI.md, TASKS/TASKS-ARSIP.
+**Keputusan baru:** – (memakai K-86)
+**Belum selesai / lanjut dari:** uji end-to-end dengan `claude` nyata: fork chat Claude harus dapat id CLI baru dan tidak menimpa sesi induk. `claude auth status` masih `loggedIn: false` — user perlu `claude auth login` di terminal sendiri.
+**Catatan untuk sesi berikutnya:** jalankan tes dengan `pnpm exec vitest run ...` dari `apps/zcode-cli` untuk tes CLI (dari root hanya proyek engineering yang jalan). Typecheck: `./node_modules/.bin/tsc -p packages/{core,bootstrap}/tsconfig.json --noEmit` dari `apps/zcode-cli`, plus `tsc -p packages/shared/tsconfig.json --noEmit` dari root. Jangan pakai `turbo` (tidak terpasang di root).
+
 ## 2026-11-17 · S-2026-11-17-claude-forkrewind
 **Task:** T-233 (done — verifikasi + keputusan, tanpa kode)
 **Yang dikerjakan:** tangkap `claude --help` 2.1.325 ke `packages/shared/test/fixtures/claude-cli/claude-help-2.1.325.txt` (315 baris). Verdict: **`--fork-session` ADA** dan diterima mode `-p` (probe id palsu → "No conversation found", bukan "unknown option") — T-225 keliru. `--continue` hanya untuk percakapan terakhir, tidak dipakai. Subtype `rewind_files` ada di biner, tetapi adapter tidak menghasilkan checkpoint/`fileChanges`; `checkpointRestored`/`applyFileRewind` tetap tidak dipetakan. `commitForkBundle` tidak menyalin entri generik. Dokumen: `CLAUDE-CLI.md` (bagian baru + koreksi temuan T-225 + katalog), `KEPUTUSAN.md` K-86, TASKS/TASKS-ARSIP (T-233 done, T-234 dibuat).
