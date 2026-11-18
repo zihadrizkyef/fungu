@@ -1,3 +1,4 @@
+import "./fungu-composer.css";
 import type { SessionLifecycleSnapshot } from "@zcode/shared";
 import {
   WorkspaceHookPendingIndicator,

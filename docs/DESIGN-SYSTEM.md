@@ -203,7 +203,8 @@ Checklist sebelum menambah komponen Fungu:
 | Title bar & menu judul | ✅ Gaya Fungu (T-198, T-229); token `plugin-node`/`idle-task` kini dipetakan ke amber/ungu Fungu |
 | Chat, Pengaturan, dialog upstream, kartu tool, halaman sambutan | ✅ Sejak **T-180** mengikuti token Fungu lewat `html.theme-zai-*` di `fungu-theme.css` |
 | Layar chat + Chat baru (header, balon, baris tool, draf) | ✅ Bentuk Fungu sejak **T-250** (`v4/fungu-chat.css`, mockup `Fungu Redesign - Layar Chat/Chat Baru.html`); tanpa token baru |
-| Shell lain (komposer, kartu izin, panel, Pengaturan) | ⏳ Lapis 2 — T-251…T-254 (REDESIGN-10) |
+| Komposer + kartu izin/pertanyaan | ✅ Bentuk Fungu sejak **T-251** (`v4/fungu-composer.css`, mockup `Fungu Redesign - Komposer/Kartu Izin.html`); tanpa token baru — pill amber memakai kunci `map.status.attention` |
+| Shell lain (panel, Pengaturan) | ⏳ Lapis 2 — T-252…T-254 (REDESIGN-10) |
 
 ## 9. Utang yang sudah diketahui
 

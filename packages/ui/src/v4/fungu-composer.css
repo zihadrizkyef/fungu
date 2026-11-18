@@ -1,0 +1,180 @@
+/*
+ * Fungu skin for the composer and the "needs you" interaction cards
+ * (T-251, REDESIGN-10 §3.3–3.4).
+ * Mockups: design/acuan/Fungu Redesign - Komposer.html, Fungu Redesign - Kartu Izin.html.
+ *
+ * Shape only: colours come from fungu-theme.css (--fungu-*). Selectors hang on stable
+ * upstream test ids / data attributes so markup and behaviour stay upstream's.
+ * `html` prefix (0,1,1+) wins over Tailwind utilities; upstream `!important` overrides
+ * (highspeed composer) still win, on purpose.
+ */
+
+/* ---------- Composer: one surface, radius 12, panel + thin line ---------- */
+
+html
+  .chat-composer-region
+  .chat-composer-input-surface:not([data-highspeed-composer])
+  [data-composer-layout]:not(.border-brand) {
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+  transition: border-color 0.18s var(--fungu-ease);
+}
+
+html
+  .chat-composer-region
+  .chat-composer-input-surface:not([data-highspeed-composer])
+  [data-composer-layout]:not(.border-brand):focus-within {
+  border-color: var(--color-input-border-focused);
+  background-color: var(--fungu-panel);
+}
+
+/* Draft card wrapper (project / branch header + editor). */
+html .chat-composer-region .chat-composer-input-surface.rounded-2xl {
+  border-radius: 14px;
+}
+
+/* Toolbar chips: permission mode (left) and model + effort (right) as quiet pills. */
+html .chat-composer-region [data-testid="chat-mode-select-trigger"],
+html .chat-composer-region .composer-model-trigger {
+  height: 26px;
+  border-radius: 99px;
+  color: var(--fungu-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    background-color 0.18s var(--fungu-ease),
+    color 0.18s;
+}
+
+html .chat-composer-region [data-testid="chat-mode-select-trigger"]:hover,
+html .chat-composer-region [data-testid="chat-mode-select-trigger"][aria-expanded="true"],
+html .chat-composer-region .composer-model-trigger:hover,
+html .chat-composer-region .composer-model-trigger[aria-expanded="true"] {
+  background-color: var(--fungu-hover);
+  color: var(--fungu-ink);
+}
+
+/* Send = primary action (purple); stop = neutral. */
+html .chat-composer-region [data-testid="v4-composer-send"] {
+  background-color: var(--fungu-primary);
+  color: #ffffff;
+  transition:
+    transform 0.12s ease-out,
+    opacity 0.15s;
+}
+
+html .chat-composer-region [data-testid="v4-composer-send"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--fungu-primary) 85%, var(--fungu-ink));
+}
+
+html .chat-composer-region [data-testid="v4-composer-send"]:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+html .chat-composer-region [data-testid="v4-stop"] {
+  border: 1px solid var(--fungu-line);
+  background-color: var(--fungu-panel2);
+  color: var(--fungu-ink);
+}
+
+/* ---------- Queue dock: tucked behind the composer, same rhythm ---------- */
+
+html [data-testid="v4-queue"] {
+  border-color: var(--fungu-line);
+  border-radius: 12px 12px 0 0;
+  background-color: var(--fungu-panel2);
+  backdrop-filter: none;
+}
+
+html [data-testid="v4-queue"] [data-queue-item-id] {
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+html [data-testid="v4-queue"] [data-queue-item-id]:hover {
+  background-color: var(--fungu-hover);
+}
+
+html [data-testid="v4-queue-paused-banner"] {
+  border: 0;
+  background-color: transparent;
+  color: var(--fungu-soft);
+  font-size: 12.5px;
+}
+
+/* ---------- "Needs you" cards: permission + question ---------- */
+
+html .fungu-ask-pill {
+  display: inline-block;
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--fungu-ask);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+html [data-fungu-interaction-card="permission"],
+html [data-elicitation-dialog-card="true"] {
+  border-color: color-mix(in srgb, var(--fungu-ask) 45%, var(--fungu-line));
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fungu-ask) 12%, transparent);
+}
+
+html [data-fungu-interaction-card="permission"] [role="option"],
+html [data-elicitation-dialog-card="true"] [role="option"],
+html [data-elicitation-dialog-card="true"] [role="checkbox"] {
+  border-radius: 8px;
+}
+
+html [data-fungu-interaction-card="permission"] pre,
+html [data-fungu-interaction-card="permission"] code {
+  border-radius: 8px;
+}
+
+/* Primary confirm inside the cards = purple, like send. */
+html [data-fungu-interaction-card] .bg-brand,
+html [data-elicitation-dialog-card="true"] .bg-brand {
+  border-radius: 8px;
+  background-color: var(--fungu-primary);
+  color: #ffffff;
+}
+
+html [data-fungu-interaction-card] .bg-brand:hover:not(:disabled),
+html [data-elicitation-dialog-card="true"] .bg-brand:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--fungu-primary) 85%, var(--fungu-ink));
+}
+
+html [data-elicitation-dialog-card="true"] [data-elicitation-dialog-footer] button {
+  border-radius: 8px;
+}
+
+/* Rare modal: radius 12, panel, line, node-popover shadow. */
+html [data-fungu-interaction-card="user-input"] {
+  border-color: var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+  box-shadow: 0 16px 40px rgb(43 38 32 / 16%);
+}
+
+html.dark [data-fungu-interaction-card="user-input"] {
+  box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .chat-composer-region [data-composer-layout],
+  html .chat-composer-region [data-testid="chat-mode-select-trigger"],
+  html .chat-composer-region .composer-model-trigger,
+  html .chat-composer-region [data-testid="v4-composer-send"] {
+    transition: none;
+  }
+  html .chat-composer-region [data-testid="v4-composer-send"]:active:not(:disabled) {
+    transform: none;
+  }
+}

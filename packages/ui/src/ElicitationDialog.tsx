@@ -981,6 +981,10 @@ function ElicitationDialogContent({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1 text-ui-base font-medium leading-5">
+                {/* Fungu (T-251): same "needs you" pill as the map card. */}
+                <span className="fungu-ask-pill mr-2 align-[1px]">
+                  {intl.formatMessage({ id: "map.status.attention" })}
+                </span>
                 <InteractionRequestOriginBadge origin={request.origin} className="mr-2" />
                 {titleHeader ? (
                   <Badge

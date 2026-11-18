@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu Redesign · Kartu Izin</title>
+    <script>
+      // Tema ikut sistem (K-45). `?tema=terang|gelap` hanya untuk pengecekan mockup.
+      (function () {
+        var q = new URLSearchParams(location.search).get("tema");
+        var gelap = q ? q === "gelap" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = gelap ? "dark" : "light";
+      })();
+    </script>
+    <style>
+      /* T-251 (REDESIGN-10 §3.4). Surface: Operate — keputusan cepat "boleh / tidak".
+         Hanya lapisan tampilan: daftar opsi bernomor, navigasi Tab/panah, Enter = konfirmasi,
+         isian umpan balik, dan tombol Konfirmasi upstream tetap. Yang berubah: penanda amber
+         "butuh kamu" (sama dengan pill peta), blok perintah panel2, opsi terpilih ungu muda,
+         tombol utama ungu. Tidak memakai garis kiri berwarna (anti "accent rail"). */
+      :root {
+        --fungu-bg: #faf7f2; --fungu-panel: #ffffff; --fungu-panel2: #fbf8f3; --fungu-line: #ebe4d8;
+        --fungu-ink: #2b2620; --fungu-soft: #7a7064; --fungu-faint: #b3a99b; --fungu-hover: #f4efe6;
+        --fungu-sel: #efeafd; --fungu-kode: #f4efe6;
+        --fungu-run: #34b27b; --fungu-ask: #e59a2e; --fungu-err: #e2615a; --fungu-primary: #7c6cf0;
+        --fungu-ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --fungu-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+        --fungu-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, monospace;
+      }
+      :root[data-theme="dark"] {
+        --fungu-bg: #1e1e1e; --fungu-panel: #262626; --fungu-panel2: #2c2c2c; --fungu-line: #3a3a3a;
+        --fungu-ink: #e2e0dc; --fungu-soft: #a19d96; --fungu-faint: #6d6a65; --fungu-hover: #333333;
+        --fungu-sel: #3b3550; --fungu-kode: #1f1f1f;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body { font: 14px/1.6 var(--fungu-font); color: var(--fungu-ink); background: var(--fungu-bg); }
+      button, input { font: inherit; color: inherit; }
+      button { border: 0; background: none; cursor: pointer; }
+      button:focus-visible { outline: 2px solid var(--fungu-primary); outline-offset: 2px; }
+
+      .halaman { max-width: 808px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 28px; }
+      .label { font-size: 11px; font-weight: 700; color: var(--fungu-faint); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px; }
+      .catatan { font-size: 12px; color: var(--fungu-soft); margin: 8px 0 0; }
+
+      /* Kartu: panel putih, garis tipis, radius 12, cincin amber tipis = "butuh kamu" (bukan rail kiri). */
+      .kartu { border: 1px solid color-mix(in srgb, var(--fungu-ask) 45%, var(--fungu-line)); border-radius: 12px; background: var(--fungu-panel); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fungu-ask) 12%, transparent); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+      .kepala { display: flex; align-items: center; gap: 8px; }
+      .pill { padding: 1px 8px; border-radius: 99px; background: var(--fungu-ask); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1.5; }
+      .judul { font-size: 13px; font-weight: 700; }
+      .asal { margin-left: auto; font-size: 11px; color: var(--fungu-faint); }
+      .alasan { margin: 0; font-size: 13px; color: var(--fungu-soft); }
+      pre { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--fungu-kode); border: 1px solid var(--fungu-line); font: 12.5px/1.5 var(--fungu-mono); white-space: pre-wrap; word-break: break-all; }
+
+      .opsi { display: flex; flex-direction: column; gap: 2px; }
+      .op { display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left; padding: 6px 10px; border-radius: 8px; font-size: 13px; transition: background-color 0.12s ease-out; }
+      .op:hover { background: var(--fungu-hover); }
+      .op[aria-selected="true"] { background: var(--fungu-sel); }
+      .op .no { width: 16px; flex: none; color: var(--fungu-faint); font-variant-numeric: tabular-nums; }
+      .op[aria-selected="true"] .no { color: var(--fungu-primary); font-weight: 700; }
+      .op b { font-weight: 600; }
+      .op small { color: var(--fungu-soft); font-size: 12px; }
+      .op input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 13px; }
+      .op input::placeholder { color: var(--fungu-faint); }
+
+      .kaki { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
+      .petunjuk { font-size: 11.5px; color: var(--fungu-faint); }
+      .petunjuk kbd { font: 10.5px var(--fungu-mono); padding: 0 4px; border: 1px solid var(--fungu-line); border-radius: 4px; background: var(--fungu-panel2); color: var(--fungu-soft); }
+      .tombol { margin-left: auto; display: flex; gap: 6px; }
+      .btn { height: 30px; padding: 0 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; transition: transform 0.12s ease-out; }
+      .btn:active { transform: scale(0.97); }
+      .utama { background: var(--fungu-primary); color: #fff; }
+      .garis { border: 1px solid var(--fungu-line); color: var(--fungu-soft); }
+      .garis:hover { background: var(--fungu-hover); color: var(--fungu-ink); }
+      .halaman-q { font-size: 11.5px; color: var(--fungu-faint); display: flex; gap: 4px; align-items: center; }
+      .halaman-q button { width: 22px; height: 22px; border-radius: 6px; color: var(--fungu-soft); }
+      .halaman-q button:hover { background: var(--fungu-hover); }
+      .tag { font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 99px; border: 1px solid var(--fungu-line); color: var(--fungu-soft); }
+
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="halaman">
+      <section id="izin">
+        <p class="label">Kartu izin (tool / perintah)</p>
+        <div class="kartu" role="group" aria-label="Butuh izin">
+          <div class="kepala"><span class="pill">Butuh kamu</span><span class="judul">Permission required</span><span class="asal">subagent · tester</span></div>
+          <p class="alasan">Jalankan tes engineering untuk berkas yang berubah.</p>
+          <pre>pnpm test:engineering -- packages/ui/src/v4</pre>
+          <div class="opsi" role="listbox" aria-label="Pilihan izin" id="opsi-izin">
+            <button class="op" role="option" aria-selected="true"><span class="no">1.</span><span><b>Allow once</b></span></button>
+            <button class="op" role="option" aria-selected="false"><span class="no">2.</span><span><b>Always allow</b> <small>pnpm test:*</small></span></button>
+            <button class="op" role="option" aria-selected="false"><span class="no">3.</span><span><b>Deny</b></span></button>
+            <div class="op" aria-selected="false"><span class="no">4.</span><input placeholder="Tolak dan beri tahu agent apa yang harus diubah…" /></div>
+          </div>
+          <div class="kaki"><span class="petunjuk"><kbd>↑</kbd><kbd>↓</kbd> pilih · <kbd>Enter</kbd> konfirmasi</span><span class="tombol"><button class="btn utama">Confirm</button></span></div>
+        </div>
+        <p class="catatan">Teks opsi dan judul tetap dari upstream (tidak diterjemahkan). Pill "Butuh kamu" sama dengan pill kartu peta. Opsi pertama terpilih ungu muda; Enter atau klik ulang langsung menjawab.</p>
+      </section>
+
+      <section id="tanya">
+        <p class="label">Kartu pertanyaan (AskUserQuestion)</p>
+        <div class="kartu" role="group" aria-label="Pertanyaan agent">
+          <div class="kepala"><span class="pill">Butuh kamu</span><span class="tag">Tema</span><span class="judul">Pakai pola dock untuk antrean?</span>
+            <span class="asal halaman-q"><button aria-label="Sebelumnya">‹</button>1 / 2<button aria-label="Berikutnya">›</button></span></div>
+          <div class="opsi" role="listbox" aria-label="Pilihan jawaban" id="opsi-tanya">
+            <button class="op" role="option" aria-selected="true"><span class="no">1.</span><span><b>Ya, dock</b> <small>antrean menempel di atas kotak tulis</small></span></button>
+            <button class="op" role="option" aria-selected="false"><span class="no">2.</span><span><b>Tidak</b> <small>biarkan panel terpisah</small></span></button>
+            <div class="op" aria-selected="false"><span class="no">3.</span><input placeholder="Jawaban lain…" /></div>
+          </div>
+          <div class="kaki"><span class="petunjuk"><kbd>Enter</kbd> lanjut</span><span class="tombol"><button class="btn garis">Dismiss</button><button class="btn utama">Next</button></span></div>
+        </div>
+        <p class="catatan">Anatomi sama dengan kartu izin supaya satu bahasa visual untuk semua "butuh kamu". Tombol sekunder bergaris, utama ungu.</p>
+      </section>
+
+      <section id="cua">
+        <p class="label">Dialog input pengguna (modal)</p>
+        <div class="kartu" style="box-shadow:0 16px 40px rgb(43 38 32 / 16%); border-color: var(--fungu-line)">
+          <p class="alasan" style="color:var(--fungu-ink)">Masukkan nama cabang untuk rilis:</p>
+          <div class="opsi"><div class="op" style="border:1px solid var(--fungu-line)"><input placeholder="release/…" /></div></div>
+          <div class="kaki"><span class="tombol"><button class="btn utama">Submit</button></span></div>
+        </div>
+        <p class="catatan">Modal jarang muncul: hanya radius 12, panel, garis, bayangan popover node.</p>
+      </section>
+    </div>
+    <script>
+      document.querySelectorAll(".opsi").forEach(function (daftar) {
+        daftar.querySelectorAll(".op").forEach(function (op) {
+          op.addEventListener("click", function () {
+            daftar.querySelectorAll(".op").forEach(function (x) { x.setAttribute("aria-selected", x === op); });
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
