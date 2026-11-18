@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-17 · S-2026-11-17-claude-pilihmodel
+**Task:** T-235 (done)
+**Yang dikerjakan:** model langganan Claude tidak bisa dipilih di composer. Akar masalah: `useDraftConfigControl` mengambil `effectiveSelection` dari view registry ZCode yang tidak mengenal `claude-cli`, sehingga pilihan draft dibuang dan tombol tetap "Choose model". Perbaikan: intent draft `claude-cli` dipakai langsung; `V4ComposerToolbar` meng-encode nilai `claude-cli` agar cocok dengan item grup, dan klik grup Claude memilih model langsung (bukan `selectConnection`). Diuji lewat CDP 9239 di jendela dev: Sonnet dan Opus terpilih, centang dan label tombol benar.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** belum diuji untuk sesi yang sudah ada (bukan draft). Lencana "Soon" di grup Claude sudah usang sejak T-209.
+**Catatan untuk sesi berikutnya:** klik via CDP `Input.dispatchMouseEvent` cukup untuk membuka menu Radix composer.
+
 ## 2026-11-17 · S-2026-11-17-claude-forkimpl
 **Task:** T-234 (done di level kode dan tes; uji binary nyata menunggu login user)
 **Yang dikerjakan:** implementasi K-86. `KUNCI_ENTRY_SESI_CLAUDE` dipindah ke `@zcode/shared/claude-cli` sebagai sumber kebenaran (bootstrap re-export, core import). `commitAtomicConversationFork` kini menyalin entri sesi Claude induk ke child bundle dengan id/sessionID anak dan `forkDariInduk: true` — hanya untuk `fork`, bukan selection side chat. `bacaSesiClaude` membaca penanda, `input-facade` meneruskannya sekali saat spawn, `susunArgumenChatClaude` menambah `--resume <id> --fork-session` hanya bila keduanya ada; `simpanSesiClaude` menimpa entri dengan id CLI baru setelah `system/init` sehingga flag hilang otomatis. 8 tes baru (shared + bootstrap + core). Dokumen: FORK.md, CLAUDE-CLI.md, TASKS/TASKS-ARSIP.

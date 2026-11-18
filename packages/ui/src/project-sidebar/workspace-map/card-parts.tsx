@@ -45,6 +45,9 @@ export interface MapProjectActions {
   menu(key: string, x: number, y: number): void;
   addChat(key: string): void;
   enter(key: string): void;
+  /** Inline rename of the project name (F2, T-242); upstream `saveProject({ name })`. */
+  rename(key: string, title: string): void;
+  renameCancel(): void;
 }
 
 export interface MapTaskActions {

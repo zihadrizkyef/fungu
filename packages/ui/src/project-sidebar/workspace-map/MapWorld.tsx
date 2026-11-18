@@ -104,6 +104,8 @@ export function MapWorld({
       menu: (key, x, y) => actionsRef.current.menu(key, "project", x, y),
       addChat: (key) => actionsRef.current.addChat(key),
       enter: (key) => actionsRef.current.enter(key),
+      rename: (key, title) => actionsRef.current.rename(key, title),
+      renameCancel: () => actionsRef.current.renameCancel(),
     }),
     [],
   );
@@ -241,6 +243,7 @@ export function MapWorld({
             expanded={expanded.has(node.key)}
             selected={selected}
             showDone={showDone}
+            renaming={renamingKey === node.key}
             entering={isEntering}
             actions={projectActions}
           />

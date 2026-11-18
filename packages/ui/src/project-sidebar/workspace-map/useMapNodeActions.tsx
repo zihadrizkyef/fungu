@@ -70,6 +70,8 @@ export interface MapGroupOps {
   rename(key: string, name: string): void;
   /** True when the group is scoped, so "Tambah chat" applies. */
   scoped(key: string): boolean;
+  /** Drop a just-created group whose rename was cancelled (T-242 R5). */
+  discard(key: string): void;
 }
 
 interface MapNodeActionsOptions {
@@ -95,6 +97,12 @@ interface MapNodeActionsOptions {
   chatClaimOf?(taskId: string): string | null;
   /** Keys of the known groups, so multi-select fold can include them. */
   groupKeys?: ReadonlySet<string>;
+  /**
+   * Chat keys an archive of these card keys covers: projects and groups expand to
+   * every chat in their branch (T-242 R4, `archiveChatKeys`). Without it only chat
+   * keys archive.
+   */
+  chatKeysOf?(keys: readonly string[]): string[];
 }
 
 export function useMapNodeActions({
@@ -107,6 +115,7 @@ export function useMapNodeActions({
   groupOps,
   chatClaimOf,
   groupKeys,
+  chatKeysOf,
 }: MapNodeActionsOptions) {
   const { tree, refresh, loading, error, service: projectService } = useProjectDirectory();
   const { zcodeTaskService: taskService, windowControllerService: controller } =
@@ -234,7 +243,11 @@ export function useMapNodeActions({
   const archiveTasks = useCallback(
     async (keys: readonly string[], options?: { auto?: boolean }) => {
       const tasks = tasksOf(keys);
-      if (!tasks.length) return;
+      if (!tasks.length) {
+        // Del on a project or group without chats: say so instead of staying silent (R4).
+        if (!options?.auto) toast(t("toast.nothingToArchive"), { position: "bottom-center" });
+        return;
+      }
       try {
         for (const task of tasks) {
           await mutate(task, { kind: "archive", archived: true });
@@ -434,8 +447,22 @@ export function useMapNodeActions({
 
   const openMenu = useCallback((target: MapMenuTarget) => setMenu(target), []);
   const closeMenu = useCallback(() => setMenu(null), []);
-  const startRename = useCallback((key: string) => setRenamingKey(key), []);
-  const cancelRename = useCallback(() => setRenamingKey(null), []);
+  /**
+   * Key of a card created a moment ago and still waiting for its first name. Esc (or
+   * an empty name) on that rename removes the card again, like legacy `batalNama` for
+   * a "node baru" (T-242 R5). Any other rename leaves it alone.
+   */
+  const freshKeyRef = useRef<string | null>(null);
+  const startRename = useCallback((key: string, options?: { fresh?: boolean }) => {
+    freshKeyRef.current = options?.fresh ? key : null;
+    setRenamingKey(key);
+  }, []);
+  const cancelRename = useCallback(() => {
+    const fresh = freshKeyRef.current;
+    freshKeyRef.current = null;
+    setRenamingKey(null);
+    if (fresh) groupOps.discard(fresh);
+  }, [groupOps]);
 
   /** Inline rename: trim, reject empty, then persist — upstream for chats, Fungu store for groups. */
   const commitRename = useCallback(
@@ -446,8 +473,22 @@ export function useMapNodeActions({
         return;
       }
       setRenamingKey(null);
+      freshKeyRef.current = null;
       if (key.startsWith("group:")) {
         groupOps.rename(key, name);
+        return;
+      }
+      // Project cards rename inline through the upstream project record (T-242 R4);
+      // upstream keeps names unique per host by adding a "(2)" suffix itself.
+      const project = tree.projects.find((item) => projectKey(item) === key);
+      if (project) {
+        if (!projectService || project.name === name) return;
+        try {
+          await projectService.saveProject({ id: project.id, hostId: project.hostId, name });
+          await refreshTree();
+        } catch (error) {
+          fail("toast.projectRenameFailed", error, { key });
+        }
         return;
       }
       const task = taskByKey.get(key);
@@ -459,7 +500,7 @@ export function useMapNodeActions({
         fail("toast.renameFailed", error, { key });
       }
     },
-    [taskByKey, mutate, refreshTree, fail, t, groupOps],
+    [taskByKey, tree.projects, projectService, mutate, refreshTree, fail, t, groupOps],
   );
 
   const openPanel = useCallback((key: string, tab: MapPanelTarget["tab"] = "active") => {
@@ -623,7 +664,8 @@ export function useMapNodeActions({
         return;
       }
       if (action === "archive") {
-        void archiveTasks(keys);
+        // Projects and groups archive their chats, like the legacy node archive (R4).
+        void archiveTasks(chatKeysOf ? chatKeysOf(keys) : keys);
         clearSelection();
         return;
       }
@@ -644,7 +686,16 @@ export function useMapNodeActions({
         currentGroupId: first ? (chatClaimOf?.(first.taskId) ?? null) : null,
       });
     },
-    [taskByKey, setPinned, archiveTasks, deleteTasks, tree.projects, foldProjects, chatClaimOf],
+    [
+      taskByKey,
+      setPinned,
+      archiveTasks,
+      deleteTasks,
+      tree.projects,
+      foldProjects,
+      chatClaimOf,
+      chatKeysOf,
+    ],
   );
 
   const menuItems = useMemo<MapMenuItem[]>(() => {

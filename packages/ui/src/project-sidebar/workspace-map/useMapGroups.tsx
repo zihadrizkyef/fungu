@@ -52,7 +52,7 @@ export function useMapGroups({
   onCreateProject,
 }: {
   /** Late-bound `useMapNodeActions().startRename`; new groups open it right away. */
-  startRenameRef: React.RefObject<((key: string) => void) | null>;
+  startRenameRef: React.RefObject<((key: string, options?: { fresh?: boolean }) => void) | null>;
   /** Late-bound expander: creating inside a folded container reveals it. */
   expandBranchRef: React.RefObject<((keys: readonly string[]) => void) | null>;
   /** "Masuk": the branch becomes the root of its own camera view (T-185). */
@@ -122,8 +122,9 @@ export function useMapGroups({
             ? parent.projectKey
             : null;
       if (containerKey && containerKey !== MAP_ROOT_KEY) expandBranchRef.current?.([containerKey]);
-      // The new card starts in rename mode, like the legacy "node baru".
-      startRenameRef.current?.(groupKey(id));
+      // The new card starts in rename mode, like the legacy "node baru"; Esc on that
+      // first rename removes it again (`discard`, T-242 R5).
+      startRenameRef.current?.(groupKey(id), { fresh: true });
       return groupKey(id);
     },
     [update, t, startRenameRef, expandBranchRef],
@@ -153,6 +154,16 @@ export function useMapGroups({
       toast(t("toast.groupDeleted", { name: group.name }), { position: "bottom-center" });
     },
     [state, confirm, t, update],
+  );
+
+  /** Drop a group created a moment ago without asking: its first rename was cancelled. */
+  const discard = useCallback(
+    (key: string) => {
+      if (!key.startsWith("group:")) return;
+      const id = key.slice("group:".length);
+      update((current) => deleteGroup(current, id));
+    },
+    [update],
   );
 
   const moveTo = useCallback(
@@ -397,7 +408,13 @@ export function useMapGroups({
         />
         <GroupMoveDialog
           request={moveRequest}
-          groups={moveRequest ? (moveRequest.kind === "project" ? projectMoveTargets() : groupMoveTargets(moveRequest.key)) : []}
+          groups={
+            moveRequest
+              ? moveRequest.kind === "project"
+                ? projectMoveTargets()
+                : groupMoveTargets(moveRequest.key)
+              : []
+          }
           onPick={(groupId) => {
             if (!moveRequest) return;
             if (moveRequest.kind === "project") moveProject(moveRequest.key, groupId);
@@ -407,7 +424,15 @@ export function useMapGroups({
         />
       </>
     ),
-    [folderPrompt, moveRequest, groupMoveTargets, moveTo, moveProject, projectMoveTargets, saveFolder],
+    [
+      folderPrompt,
+      moveRequest,
+      groupMoveTargets,
+      moveTo,
+      moveProject,
+      projectMoveTargets,
+      saveFolder,
+    ],
   );
 
   /** True when the group key points at a scoped group ("Tambah chat" applies). */
@@ -426,6 +451,7 @@ export function useMapGroups({
     createAt,
     createIn,
     remove,
+    discard,
     moveTo,
     saveFolder,
     claimChats,

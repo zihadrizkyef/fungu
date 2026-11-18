@@ -8705,6 +8705,8 @@ const enUS: Record<string, string> = {
   "map.toast.deleteFailed": "Gagal menghapus chat",
   "map.toast.moveFailed": "Gagal memindahkan chat",
   "map.toast.renameFailed": "Gagal mengganti nama chat",
+  "map.toast.projectRenameFailed": "Gagal mengganti nama proyek",
+  "map.toast.nothingToArchive": "Belum ada chat untuk diarsipkan",
   "map.toast.copyFailed": "Tidak bisa menyalin ke clipboard",
   "map.confirm.deleteTitle": "Hapus {count} chat selamanya?",
   "map.confirm.deleteDescription":

@@ -43,6 +43,7 @@ import { useTaskTokens } from "./useTaskTokens.js";
 import { useMapProjectDialogs } from "./useMapProjectDialogs.js";
 import { useCanvasCamera } from "./useCanvasCamera.js";
 import { useMapKeyboard } from "./useMapKeyboard.js";
+import { archiveChatKeys } from "./map-keyboard.js";
 import { useViewSlot } from "./useViewSlot.js";
 import { useMapPointer } from "./useMapPointer.js";
 import { useMapDoubleClick } from "./useMapDoubleClick.js";
@@ -177,7 +178,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   // Synthetic groups (T-174): Fungu display data, wired to the shared rename field
   // and the panel through late-bound refs (the hooks cannot import each other).
-  const startRenameRef = useRef<((key: string) => void) | null>(null);
+  const startRenameRef = useRef<((key: string, options?: { fresh?: boolean }) => void) | null>(
+    null,
+  );
   const expandBranchRef = useRef<((keys: readonly string[]) => void) | null>(null);
   const panelOpenerRef = useRef<((key: string) => void) | null>(null);
   const groups = useMapGroups({
@@ -194,6 +197,14 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const forest = useMemo(
     () => buildMapForest(visibleProjects, projects, groups.state),
     [visibleProjects, projects, groups.state],
+  );
+  /**
+   * Every branch without the view filters: archiving a project or group (Del, T-242)
+   * covers the chats a filter hides too, like the legacy node archive.
+   */
+  const fullForestByKey = useMemo(
+    () => buildMapForest(projects, projects, groups.state).byKey,
+    [projects, groups.state],
   );
   /** The entered branch (project or group) or null for the whole map. */
   const viewBranch = viewProjectKey ? (forest.byKey.get(viewProjectKey) ?? null) : null;
@@ -376,9 +387,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       action: groups.groupAction,
       rename: groups.rename,
       scoped: groups.scoped,
+      discard: groups.discard,
     },
     chatClaimOf: (taskId) => groups.state.chatGroup[taskId] ?? null,
     groupKeys: knownGroupKeys,
+    chatKeysOf: (keys) => archiveChatKeys(keys, fullForestByKey),
   });
   // Late bindings: the hooks above need each other's callbacks (see useMapGroups).
   startRenameRef.current = startRename;
@@ -450,6 +463,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     menuOpen: Boolean(menu),
     panelOpen: Boolean(panel),
     renamingKey,
+    modalOpen: paletteOpen || Boolean(deletePrompt) || Boolean(move),
     selectedKeys,
     displayNodeByKey,
     togglePalette,
@@ -459,8 +473,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     clearSelection,
     archive: archiveKeys,
     startRename,
-    openEdit,
-    deleteGroup: (key: string) => void groups.remove(key),
   });
 
   /** Reset every drag offset, keep the sizes, then fit again with the tween (T-066). */

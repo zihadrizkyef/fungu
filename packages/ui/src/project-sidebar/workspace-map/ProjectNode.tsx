@@ -15,6 +15,7 @@ import {
   type HoverAction,
   type MapProjectActions,
 } from "./card-parts.js";
+import { RenameField } from "./TaskNode.js";
 
 /**
  * Project card (T-193, split out of `WorkspaceNodes.tsx`): name, status counts, `✓ N`
@@ -37,6 +38,7 @@ export const ProjectNode = memo(function ProjectNode({
   expanded,
   selected,
   showDone,
+  renaming = false,
   canCreateChat,
   detail,
   entering,
@@ -55,6 +57,8 @@ export const ProjectNode = memo(function ProjectNode({
   expanded: boolean;
   selected: boolean;
   showDone: boolean;
+  /** Inline rename in progress (F2, T-242): the name becomes an input, like a group card. */
+  renaming?: boolean;
   /** The shell gave the map a create-chat handler. */
   canCreateChat: boolean;
   /** Which parts of the card this zoom level draws (T-186). */
@@ -112,6 +116,7 @@ export const ProjectNode = memo(function ProjectNode({
         "fungu-card fungu-card-project select-none",
         !expanded && "fungu-card-collapsed",
         !project.online && "fungu-card-offline",
+        renaming && "fungu-editing",
         entering && "fungu-card-enter",
       )}
       style={{ left: x, top: y, width: w, height: h }}
@@ -122,26 +127,36 @@ export const ProjectNode = memo(function ProjectNode({
       }}
     >
       <div className="fungu-card-title">
-        <span className="fungu-card-name">{name}</span>
-        {project.pinned ? (
+        {renaming ? (
+          <RenameField
+            initial={project.name}
+            onCommit={(next) => actions.rename(nodeKey, next)}
+            onCancel={actions.renameCancel}
+          />
+        ) : (
+          <span className="fungu-card-name">{name}</span>
+        )}
+        {project.pinned && !renaming ? (
           <Star
             className="fungu-star size-2.5 shrink-0 fill-current"
             aria-label={intl.formatMessage({ id: "map.pinned" })}
           />
         ) : null}
-        <span className="fungu-counts">
-          {MAP_BADGED_STATUSES.filter((status) => counts[status]).map((status) => (
-            <span
-              key={status}
-              className="fungu-count"
-              style={{ background: STATUS_COLOR[status] }}
-              title={intl.formatMessage({ id: `map.status.${status}` })}
-            >
-              {counts[status]}
-            </span>
-          ))}
-        </span>
-        {doneChip ? (
+        {renaming ? null : (
+          <span className="fungu-counts">
+            {MAP_BADGED_STATUSES.filter((status) => counts[status]).map((status) => (
+              <span
+                key={status}
+                className="fungu-count"
+                style={{ background: STATUS_COLOR[status] }}
+                title={intl.formatMessage({ id: `map.status.${status}` })}
+              >
+                {counts[status]}
+              </span>
+            ))}
+          </span>
+        )}
+        {doneChip && !renaming ? (
           <button
             type="button"
             data-no-drag="true"
@@ -159,7 +174,7 @@ export const ProjectNode = memo(function ProjectNode({
             ✓ {project.doneCount}
           </button>
         ) : null}
-        {hasChats ? (
+        {hasChats && !renaming ? (
           <button
             type="button"
             data-no-drag="true"
@@ -177,10 +192,12 @@ export const ProjectNode = memo(function ProjectNode({
             {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
           </button>
         ) : null}
-        <CardMenuButton
-          label={intl.formatMessage({ id: "map.cardMenu" }, { name })}
-          onMenu={(x, y) => actions.menu(nodeKey, x, y)}
-        />
+        {renaming ? null : (
+          <CardMenuButton
+            label={intl.formatMessage({ id: "map.cardMenu" }, { name })}
+            onMenu={(x, y) => actions.menu(nodeKey, x, y)}
+          />
+        )}
       </div>
       {/* Bottom row of the legacy group card (`kan-info`): folder chip left, icons right. */}
       <div className="fungu-card-info">
@@ -196,7 +213,7 @@ export const ProjectNode = memo(function ProjectNode({
         {!project.online ? (
           <span className="fungu-mini">{intl.formatMessage({ id: "map.offline" })}</span>
         ) : null}
-        <HoverActions actions={actions_} />
+        {renaming ? null : <HoverActions actions={actions_} />}
       </div>
       {preview && preview.bars.length ? (
         <>
@@ -240,7 +257,7 @@ export const ProjectNode = memo(function ProjectNode({
           </div>
         </>
       ) : null}
-      <ResizeHandles />
+      {renaming ? null : <ResizeHandles />}
     </div>
   );
 });
