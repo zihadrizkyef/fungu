@@ -56,7 +56,8 @@ describe("powershell-command", () => {
       const output = execFileSync(
         "powershell.exe",
         createEncodedPowerShellArgs(
-          "[Console]::Out.Write($zcodeArg0 + [Environment]::NewLine + $zcodeArg1)",
+          // Force UTF-8 stdout: the default OEM code page on non-CJK Windows turns 测试 into "??".
+          "[Console]::OutputEncoding=[Text.Encoding]::UTF8;[Console]::Out.Write($zcodeArg0 + [Environment]::NewLine + $zcodeArg1)",
           values,
         ),
         { encoding: "utf8" },

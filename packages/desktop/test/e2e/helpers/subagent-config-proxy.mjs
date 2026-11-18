@@ -9,12 +9,14 @@ if (process.argv.includes("app-server") && process.argv.includes("--stdio")) {
   // 仅由本组 WDIO 预加载的透明 stdio 代理。真实 Host/CLI 完成保存、解析和执行；
   // 故障位于传输边界，不修改业务对象，也不记录其他 RPC 的鉴权或模型凭据。
   const preload = `--import=${JSON.stringify(fileURLToPath(import.meta.url))}`;
+  // Fungu (T-255): on Windows the preload must be a file:// URL, so strip that form too.
+  const preloadUrl = `--import=${JSON.stringify(import.meta.url)}`;
   const child = spawn(process.execPath, process.argv.slice(1), {
     stdio: ["pipe", "pipe", "inherit"],
     // 只移除当前代理预加载，保留覆盖采集等其他 Node 参数，防止递归启动代理。
     env: {
       ...process.env,
-      NODE_OPTIONS: (process.env.NODE_OPTIONS ?? "").replace(preload, "").trim(),
+      NODE_OPTIONS: (process.env.NODE_OPTIONS ?? "").replace(preload, "").replace(preloadUrl, "").trim(),
     },
   });
   const root = process.env.ZCODE_E2E_ARTIFACT_DIR;

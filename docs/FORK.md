@@ -439,6 +439,10 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/settings/StatusDot.tsx` + `McpServerList.tsx` | **diubah** (2026-11-19, T-254): warna titik status dari `text-green/yellow/red-500` ke token `text-success/warning/destructive` (= `--fungu-run/ask/err`); `McpServerItem` dapat `data-fungu-mcp-row`, `data-fungu-mcp-desc`, dan label asal redup `fungu.mcp.source.{claude,agents}` untuk server yang `location.source`-nya bukan `zcode` |
 | `packages/ui/src/settings/McpServerForm.tsx` | **diubah** (2026-11-19, T-254): kotak form dapat `data-fungu-panel-card` (kerangka panel T-252); susunan isian tetap upstream |
 | `packages/ui/src/i18n/locales/en-US.ts` + `zh-CN.ts` | **diubah** (2026-11-19, T-254): kunci `fungu.mcp.source.claude` ("Dari Claude CLI"), `fungu.mcp.source.agents` ("Dari .agents") |
+| `.gitattributes` | **diubah** (2026-11-19, T-255): aset `visualize-plugin/skills/visualize/assets/**` dan `genUiTweakRuntime.js` diberi `-text` supaya `core.autocrlf` Windows tidak mengubahnya jadi CRLF (sha256 di `runtime-manifest.json` jadi tidak cocok, tes `gen-ui-runtime-assets` gagal) |
+| `packages/desktop/test/telemetryFieldContract.test.ts` | **diubah** (2026-11-19, T-255): `GIT_CONFIG_GLOBAL` memakai berkas kosong sementara, bukan `os.devNull` (perangkat `nul` Windows tidak bisa dibaca Git for Windows sebagai berkas config) |
+| `packages/desktop/test/powershell-command.test.ts` | **diubah** (2026-11-19, T-255): skrip uji memaksa `[Console]::OutputEncoding` UTF-8 supaya huruf CJK tidak jadi `??` di Windows non-CJK |
+| `packages/desktop/test/subagentConfigProxy.test.ts` + `test/e2e/helpers/subagent-config-proxy.mjs` | **diubah** (2026-11-19, T-255): `--import` memakai URL `file://` (jalur `D:\` ditolak loader ESM); helper juga melepas preload bentuk URL supaya tidak memanggil dirinya berulang |
 
 ## Aturan sinkron
 
