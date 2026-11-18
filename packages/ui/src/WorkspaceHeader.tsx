@@ -17,6 +17,7 @@ import {
   WorkspaceHeaderTitleSection,
 } from "@/WorkspaceHeaderSections.js";
 import type { WorkspaceHeaderVariant } from "@/WorkspaceHeaderSections/shared.js";
+import { ChatStatusPill } from "@/project-sidebar/index.js";
 
 /**
  * 侧栏收起时左上角浮层（侧栏开关、前进后退、新建、更新）盖在内容区顶栏上，顶栏需要让出的左侧留白。
@@ -176,6 +177,7 @@ export function WorkspaceHeader({
     <header
       data-testid={TID_WORKSPACE_HEADER}
       data-workspace-header-variant={variant}
+      data-fungu-header={leadingSlot ? "true" : undefined}
       className={cn(
         "@container/workspace-header relative flex w-full shrink-0 h-12 border-b",
         variant === "draft" ? "border-transparent" : "border-border/50",
@@ -199,49 +201,60 @@ export function WorkspaceHeader({
           headerWindowControlsPaddingClass,
         )}
       >
-        {leadingSlot}
-        {variant === "task" || remoteTarget || workspaceIdentity || remoteSessionId ? (
-          <WorkspaceHeaderTitleSection
-            variant={variant}
-            readOnlyReason={readOnlyReason}
-            workspaceAbsPath={workspaceAbsPath}
-            remoteSessionId={remoteSessionId}
-            workspaceIdentity={workspaceIdentity}
-            remoteTarget={remoteTarget}
-            localWorkspacePath={localWorkspacePath}
-            projectName={projectName}
-            activeTaskTitle={activeTaskTitle}
-            activeTaskChangeSummary={activeTaskChangeSummary}
-            activeTaskId={activeTaskId}
-            activeTraceId={activeTraceId}
-            activeSessionId={activeSessionId}
-            activeTaskProvider={activeTaskProvider}
-            resolvedActiveTaskMeta={resolvedActiveTaskMeta}
-            gitSummary={gitSummary}
-            gitDirtyFileCount={gitDirtyFileCount}
-            sessionLogPath={sessionLogPath}
-            nativeSessionLogProvider={nativeSessionLogProvider}
-            nativeSessionLogPath={nativeSessionLogPath}
-            nativeSessionLogExists={nativeSessionLogExists}
-            nativeSessionLogLoading={nativeSessionLogLoading}
-            providerWorkspaceConfigPath={providerWorkspaceConfigPath}
-            providerWorkspaceConfigExists={providerWorkspaceConfigExists}
-            providerWorkspaceConfigLoading={providerWorkspaceConfigLoading}
-            workspaceHeaderState={workspaceHeaderState}
-            isMacDesktop={isMacDesktop}
-            isMacFullscreen={isMacFullscreen}
-            isWindowsDesktop={isWindowsDesktop}
-            isWebRemoteControl={isWebRemoteControl}
-            simplifyForNarrowRemote={simplifyForNarrowRemote}
-            selectedEditor={selectedEditor}
-            onReloadSession={onReloadSession}
-            reloadSessionDisabled={reloadSessionDisabled}
-            reloadSessionPending={reloadSessionPending}
-            onRefreshGit={onRefreshGit}
-          />
-        ) : (
-          <div className="min-w-0 flex-1" aria-hidden="true" />
-        )}
+        {/* Fungu (T-250): one left-aligned row — ← Peta · title · status pill — instead of
+            a title floating in the middle between the back button and the actions. */}
+        <div
+          data-fungu-header-lead={leadingSlot ? "true" : undefined}
+          className={cn("flex min-w-0 items-center gap-1", leadingSlot ? "flex-1" : "contents")}
+        >
+          {leadingSlot}
+          {leadingSlot && variant === "task" ? (
+            <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
+          ) : null}
+          {variant === "task" || remoteTarget || workspaceIdentity || remoteSessionId ? (
+            <WorkspaceHeaderTitleSection
+              variant={variant}
+              readOnlyReason={readOnlyReason}
+              workspaceAbsPath={workspaceAbsPath}
+              remoteSessionId={remoteSessionId}
+              workspaceIdentity={workspaceIdentity}
+              remoteTarget={remoteTarget}
+              localWorkspacePath={localWorkspacePath}
+              projectName={projectName}
+              activeTaskTitle={activeTaskTitle}
+              activeTaskChangeSummary={activeTaskChangeSummary}
+              activeTaskId={activeTaskId}
+              activeTraceId={activeTraceId}
+              activeSessionId={activeSessionId}
+              activeTaskProvider={activeTaskProvider}
+              resolvedActiveTaskMeta={resolvedActiveTaskMeta}
+              gitSummary={gitSummary}
+              gitDirtyFileCount={gitDirtyFileCount}
+              sessionLogPath={sessionLogPath}
+              nativeSessionLogProvider={nativeSessionLogProvider}
+              nativeSessionLogPath={nativeSessionLogPath}
+              nativeSessionLogExists={nativeSessionLogExists}
+              nativeSessionLogLoading={nativeSessionLogLoading}
+              providerWorkspaceConfigPath={providerWorkspaceConfigPath}
+              providerWorkspaceConfigExists={providerWorkspaceConfigExists}
+              providerWorkspaceConfigLoading={providerWorkspaceConfigLoading}
+              workspaceHeaderState={workspaceHeaderState}
+              isMacDesktop={isMacDesktop}
+              isMacFullscreen={isMacFullscreen}
+              isWindowsDesktop={isWindowsDesktop}
+              isWebRemoteControl={isWebRemoteControl}
+              simplifyForNarrowRemote={simplifyForNarrowRemote}
+              selectedEditor={selectedEditor}
+              onReloadSession={onReloadSession}
+              reloadSessionDisabled={reloadSessionDisabled}
+              reloadSessionPending={reloadSessionPending}
+              onRefreshGit={onRefreshGit}
+            />
+          ) : leadingSlot ? null : (
+            <div className="min-w-0 flex-1" aria-hidden="true" />
+          )}
+          {leadingSlot && variant === "task" ? <ChatStatusPill taskId={activeTaskId} /> : null}
+        </div>
         <WorkspaceHeaderActionSection
           variant={variant}
           activeTaskId={activeTaskId}

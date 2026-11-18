@@ -202,7 +202,8 @@ Checklist sebelum menambah komponen Fungu:
 | Peta Proyek (kartu, edge, toolbar, menu, palet Ctrl+K, dialog, popover) | ✅ Token Fungu penuh, diwarisi dari `fungu-theme.css` |
 | Title bar & menu judul | ✅ Gaya Fungu (T-198, T-229); token `plugin-node`/`idle-task` kini dipetakan ke amber/ungu Fungu |
 | Chat, Pengaturan, dialog upstream, kartu tool, halaman sambutan | ✅ Sejak **T-180** mengikuti token Fungu lewat `html.theme-zai-*` di `fungu-theme.css` |
-| Shell (bentuk/animasi header chat, komposer, balon pesan) | ⏳ Struktur masih upstream — lapis 2, task terpisah setelah lapis 1 disetujui |
+| Layar chat + Chat baru (header, balon, baris tool, draf) | ✅ Bentuk Fungu sejak **T-250** (`v4/fungu-chat.css`, mockup `Fungu Redesign - Layar Chat/Chat Baru.html`); tanpa token baru |
+| Shell lain (komposer, kartu izin, panel, Pengaturan) | ⏳ Lapis 2 — T-251…T-254 (REDESIGN-10) |
 
 ## 9. Utang yang sudah diketahui
 

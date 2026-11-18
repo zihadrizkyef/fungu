@@ -32,6 +32,7 @@ export {
 // Fungu (T-179, K-72): the map is the desktop shell's main view, so it is part of this
 // module's public surface even though it is no longer rendered inside the sidebar.
 export { WorkspaceMap } from "@/project-sidebar/workspace-map/WorkspaceMap.js";
+export { ChatStatusPill } from "@/project-sidebar/workspace-map/ChatStatusPill.js";
 export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";

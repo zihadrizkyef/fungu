@@ -25,8 +25,8 @@ Urutan mengikuti alur harian Fungu: buka peta → **buka chat → kirim pesan �
 
 | # | Halaman | Kenapa sering dibuka | Task | Status |
 |---|---|---|---|---|
-| 1 | Layar chat (transcript + header) | Tempat user menghabiskan waktu paling lama: tiap chat dari peta mendarat di sini | T-250 | brief |
-| 2 | Chat baru (draf kosong) | Setiap "Chat baru" di title bar dan tiap chat baru dari peta membuka layar ini | T-250 | brief |
+| 1 | Layar chat (transcript + header) | Tempat user menghabiskan waktu paling lama: tiap chat dari peta mendarat di sini | T-250 | selesai |
+| 2 | Chat baru (draf kosong) | Setiap "Chat baru" di title bar dan tiap chat baru dari peta membuka layar ini | T-250 | selesai |
 | 3 | Komposer + toolbar (model, effort, mode izin, lampiran, antrean) | Dipakai di setiap pesan; model/effort/mode izin diatur dari sini | T-251 | brief |
 | 4 | Kartu izin & pertanyaan | Inti status "butuh kamu": muncul berkali-kali per chat saat agent minta izin atau bertanya | T-251 | brief |
 | 5 | Panel tinjau hasil (perubahan berkas, Git, pratinjau) | Langkah "tinjau hasil" setelah agent selesai, sebelum commit | T-252 | brief |

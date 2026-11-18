@@ -8300,6 +8300,10 @@ const zhCN: Record<string, string> = {
   "map.move.here": "sekarang di sini",
   "map.move.otherDevice": "perangkat lain",
   "map.move.empty": "Belum ada proyek lain sebagai tujuan.",
+  "fungu.chat.greeting.morning": "Pagi! Mau ngerjain apa?",
+  "fungu.chat.greeting.noon": "Siang! Mau ngerjain apa?",
+  "fungu.chat.greeting.afternoon": "Sore! Mau ngerjain apa?",
+  "fungu.chat.greeting.evening": "Malam! Mau ngerjain apa?",
   ...requestSecurityMessagesZhCN,
 };
 

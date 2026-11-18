@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu Redesign · Chat Baru</title>
+    <script>
+      // Tema ikut sistem (K-45). `?tema=terang|gelap` hanya untuk pengecekan mockup.
+      (function () {
+        var q = new URLSearchParams(location.search).get("tema");
+        var gelap = q ? q === "gelap" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = gelap ? "dark" : "light";
+      })();
+    </script>
+    <style>
+      /* T-250 (REDESIGN-10 §3.2). Surface: Operate — chat baru langsung ke kotak pesan (K-47 opsi A).
+         Bukan hero: tanpa watermark ZCode, sapaan satu baris, prompt saran = chip tenang.
+         Keputusan sesi: folder/proyek tidak diulang di bawah sapaan; baris proyek komposer (upstream)
+         tepat di bawahnya sudah menampilkannya (UI minimalis). */
+      .proyek { display: flex; gap: 16px; margin: -2px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--fungu-soft); }
+      :root {
+        --fungu-bg: #faf7f2; --fungu-panel: #ffffff; --fungu-panel2: #fbf8f3; --fungu-line: #ebe4d8;
+        --fungu-ink: #2b2620; --fungu-soft: #7a7064; --fungu-faint: #b3a99b; --fungu-hover: #f4efe6;
+        --fungu-secondary: #e59a2e; --fungu-primary: #7c6cf0;
+        --fungu-dur: 0.4s; --fungu-ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --fungu-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      }
+      :root[data-theme="dark"] {
+        --fungu-bg: #1e1e1e; --fungu-panel: #262626; --fungu-panel2: #2c2c2c; --fungu-line: #3a3a3a;
+        --fungu-ink: #e2e0dc; --fungu-soft: #a19d96; --fungu-faint: #6d6a65; --fungu-hover: #333333;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body { font: 14px/1.5 var(--fungu-font); color: var(--fungu-ink); background: var(--fungu-bg); }
+      button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+      button:focus-visible { outline: 2px solid var(--fungu-primary); outline-offset: 2px; }
+
+      .app { display: grid; grid-template-rows: 44px 48px 1fr; height: 100vh; }
+      .bar { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--fungu-line); font-size: 13px; font-weight: 700; }
+      .bar .redup { color: var(--fungu-faint); font-weight: 400; }
+      /* Header draf: tanpa garis bawah (upstream juga transparan di draf), hanya ← Peta. */
+      .kepala { display: flex; align-items: center; padding: 0 10px; }
+      .kembali { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 7px; font-size: 12.5px; color: var(--fungu-soft); }
+      .kembali:hover { background: var(--fungu-hover); color: var(--fungu-ink); }
+
+      /* Kolom tengah 672 px (max-w-2xl upstream), sedikit di atas tengah. */
+      .tengah { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 20px 12vh; gap: 18px; }
+      .sapa { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+      .jamur { font-size: 26px; line-height: 1; }
+      .sapa h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+      .konteks { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fungu-soft); }
+      .chip { padding: 1px 9px; border-radius: 99px; background: var(--fungu-panel2); border: 1px solid var(--fungu-line); font-size: 11.5px; font-weight: 600; color: var(--fungu-soft); }
+
+      .komposer { width: 100%; max-width: 672px; border: 1px solid var(--fungu-line); border-radius: 12px; background: var(--fungu-panel); padding: 12px 14px 10px; }
+      .komposer textarea { all: unset; display: block; width: 100%; min-height: 44px; font-size: 14px; color: var(--fungu-ink); }
+      .komposer textarea::placeholder { color: var(--fungu-faint); }
+      .komposer .bawah { display: flex; justify-content: space-between; align-items: center; color: var(--fungu-faint); font-size: 12px; }
+      .kirim { width: 28px; height: 28px; border-radius: 99px; background: var(--fungu-primary); color: #fff; display: grid; place-items: center; }
+
+      /* Prompt saran: chip berdampingan, tenang (redup 0,75 → penuh saat hover). */
+      .saran { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 672px; }
+      .saran button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 99px; background: var(--fungu-panel2); border: 1px solid var(--fungu-line); font-size: 12.5px; color: var(--fungu-soft); transition: color 0.18s var(--fungu-ease), background 0.18s var(--fungu-ease); }
+      .saran button:hover { color: var(--fungu-ink); background: var(--fungu-hover); }
+      .saran button:active { transform: scale(0.97); }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="bar">🍄 Fungu <span class="redup">˅ ← →</span></div>
+      <header class="kepala"><button class="kembali" type="button">← Peta</button></header>
+      <main class="tengah">
+        <div class="sapa">
+          <span class="jamur" aria-hidden="true">🍄</span>
+          <h1 id="sapa">Sore! Mau ngerjain apa?</h1>
+        </div>
+        <div class="komposer">
+          <div class="proyek"><span>▭ Zenwel ˅</span><span>⑂ devnew/dev ˅</span></div>
+          <textarea placeholder="Tulis tugas untuk agent…" aria-label="Pesan"></textarea>
+          <div class="bawah"><span>＋ · model · mode izin (T-251)</span><span class="kirim">↑</span></div>
+        </div>
+        <div class="saran">
+          <button type="button">✎ Jelaskan struktur proyek ini</button>
+          <button type="button">⚑ Cari bug di perubahan terakhir</button>
+          <button type="button">✓ Tulis tes untuk modul ini</button>
+        </div>
+      </main>
+    </div>
+    <script>
+      var j = new Date().getHours();
+      var s = j >= 5 && j < 11 ? "Pagi" : j < 15 && j >= 11 ? "Siang" : j < 18 && j >= 15 ? "Sore" : "Malam";
+      document.getElementById("sapa").textContent = s + "! Mau ngerjain apa?";
+    </script>
+  </body>
+</html>
