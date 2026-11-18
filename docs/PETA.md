@@ -630,10 +630,10 @@ Tingkat: **rusak** = salah/merugikan · **beda** = perilaku lain dari legacy · 
 
 | # | Gejala | Langkah ulang | Legacy | Fork | Task |
 |---|---|---|---|---|---|
-| B1 | Breadcrumb tanpa crumb akar "🍄 Semua"; di akar area crumb kosong, di dalam proyek hanya nama proyek. Jalan kembali lewat tombol kanvas "← Peta proyek" (ganda) | ⋯ → Masuk proyek | `BarAtas.tsx:150-162` | `WorkspaceToolbar.tsx:27,74,92,123-153` (`onGoRoot`/`FunguMark` tak dipakai, `.fungu-crumb-root` mati `map-theme.css:1573-1604`), `WorkspaceMap.tsx:675` | T-245 |
-| B2 | Tombol zoom +/⛶/−/⭯ di pojok kanvas (tidak ada di legacy; Rapikan posisi hanya di Tampilan) — bertentangan dengan aturan UI minimalis | lihat pojok kanan bawah | `BarAtas.tsx:222-242` | `WorkspaceMap.tsx:677-690` | T-245 |
-| B3 | Klik 2× latar: node baru di slot otomatis lalu kamera fit 0,4 dtk menjauh; legacy menaruh node di bawah kursor dan melewati fit | klik 2× latar kosong | `Kanvas.tsx:312-317, 920-924` (`lewatiPas`) | `WorkspaceMap.tsx:415-417`, `useCanvasCamera.ts:156-167` | T-245 |
-| B4 | Klik kanan kartu akar tidak membuka menu; klik kanan mereset multi-select ke satu kartu | klik kanan "Semua proyek" | `KartuNode.tsx:298-301`, `Kanvas.tsx:1301-1304` | `useMapPointer.ts:336-345` | T-245 |
+| B1 | ~~Breadcrumb tanpa crumb akar "🍄 Semua"; di akar area crumb kosong, di dalam proyek hanya nama proyek. Jalan kembali lewat tombol kanvas "← Peta proyek" (ganda)~~ | ⋯ → Masuk proyek | `BarAtas.tsx:150-162` | `WorkspaceToolbar.tsx:27,74,92,123-153` (`onGoRoot`/`FunguMark` tak dipakai, `.fungu-crumb-root` mati `map-theme.css:1573-1604`), `WorkspaceMap.tsx:675` | T-245 ✓ beres (pil crumb "🍄 Semua › …", tombol "← Peta proyek" dihapus) |
+| B2 | ~~Tombol zoom +/⛶/−/⭯ di pojok kanvas (tidak ada di legacy; Rapikan posisi hanya di Tampilan) — bertentangan dengan aturan UI minimalis~~ | lihat pojok kanan bawah | `BarAtas.tsx:222-242` | `WorkspaceMap.tsx:677-690` | T-245 ✓ beres (tombol dihapus; "Pas di layar" di Tampilan › Posisi, zoom lewat Ctrl+roda) |
+| B3 | ~~Klik 2× latar: node baru di slot otomatis lalu kamera fit 0,4 dtk menjauh; legacy menaruh node di bawah kursor dan melewati fit~~ | klik 2× latar kosong | `Kanvas.tsx:312-317, 920-924` (`lewatiPas`) | `WorkspaceMap.tsx:415-417`, `useCanvasCamera.ts:156-167` | T-245 ✓ beres (kartu tetap di slot otomatis K-88; kamera digeser supaya slot jatuh di bawah kursor, tanpa fit) |
+| B4 | ~~Klik kanan kartu akar tidak membuka menu; klik kanan mereset multi-select ke satu kartu~~ | klik kanan "Semua proyek" | `KartuNode.tsx:298-301`, `Kanvas.tsx:1301-1304` | `useMapPointer.ts:336-345` | T-245 ✓ beres |
 | B5 | ~~Tutup panel "Semua chat" tidak menggeser kamera kembali; kartu akar terpotong di kiri~~ | buka lalu Esc panel | kamera ikut lebar panel buka & tutup (T-100, `Kanvas.tsx:246-252`) | `useMapPanelWidth.ts`, `useCanvasCamera.ts` | T-243 ✓ beres (penyebab: fit tidak ikut kartu yang digeser; kamera saat panel ditutup sudah kembali) |
 | B6 | ~~Chip saringan aktif ("Fokus hari ini ×", "Beres ditampilkan ×") melayang di kiri atas kanvas (x≈205) terpisah dari bar~~ | aktifkan saringan di Tampilan | penanda di bar atas (`BarAtas.tsx:177-243`) | `WorkspaceToolbar.tsx` | T-243 ✓ beres |
 | B7 | ~~Klik 2× kartu grup melipat/membuka; legacy membuat chat di grup~~ | klik 2× Printer | `Kanvas.tsx:1236-1243` | `map-interactions.ts:101-102` | T-244 ✓ beres (grup tanpa proyek tetap lipat/buka: tidak bisa memuat chat) |
@@ -641,7 +641,7 @@ Tingkat: **rusak** = salah/merugikan · **beda** = perilaku lain dari legacy · 
 | B9 | ~~Ikon hover grup tanpa "Bikin node di dalam" dan "Folder kerja"; ikon Bikin chat grup memakai `FolderPlus`~~ | arahkan ke Printer | `KartuNode.tsx:205-211` | `GroupNode.tsx:72-86` | T-244 ✓ beres |
 | B10 | ~~Pratinjau grup terlipat meratakan semua chat cabang (tanpa subgrup) dan keterangan tanpa "· N punya draf"~~ | lipat grup bersubgrup | `PratinjauMini.tsx:10-23`, `KartuNode.tsx:403` | `GroupNode.tsx:69,201-203` | T-244 ✓ beres |
 | B11 | Toast arsip selalu "{N} chat diarsipkan" (legacy menyebut nama / "(N chat ikut)"), kartu baru hilang setelah server + `refreshTree`, gaya panel upstream (legacy pil tinta gelap, bawah 22 px, naik 0,3 dtk) | arsipkan chat dari ikon hover | `Kanvas.tsx:368-388`, `ToastUrungkan.tsx:11`, `kanvas.css:1060-1082` | `useMapNodeActions.tsx:234-270`, locale `map.*archived*` | T-246 |
-| B12 | Bilah multi-select hilang saat menyeret | Ctrl+klik 2 kartu → seret | `Kanvas.tsx:1475` | `WorkspaceMap.tsx:626` | T-245 |
+| B12 | ~~Bilah multi-select hilang saat menyeret~~ | Ctrl+klik 2 kartu → seret | `Kanvas.tsx:1475` | `WorkspaceMap.tsx:626` | T-245 ✓ beres (bilah ikut kartu yang diseret) |
 
 ### 12.3 Poles
 
@@ -652,7 +652,7 @@ Tingkat: **rusak** = salah/merugikan · **beda** = perilaku lain dari legacy · 
 | P3 | Judul chat tanpa `cursor:text` (petunjuk klik 2× rename) | `kanvas.css:127-129` | `map-theme.css` | T-246 |
 | P4 | Petunjuk rename selalu "Esc batal"; legacy "Esc kembali" untuk node lama | `KartuNode.tsx:122` | `TaskNode.tsx:274-275` | T-246 |
 | P5 | Animasi menu/popover 0,12–0,18 dtk geser 2 px, tidak dimatikan `prefers-reduced-motion`; legacy `kan-muncul` 0,18 dtk scale .92 + reduced motion | `kanvas.css:892,1095-1101` | `map-theme.css:895-903,1739` | T-246 |
-| P6 | Legenda tetap digambar di atas keadaan kosong | `Kanvas.tsx:1488-1495` | `WorkspaceMap.tsx:691` | T-245 |
+| P6 | ~~Legenda tetap digambar di atas keadaan kosong~~ | `Kanvas.tsx:1488-1495` | `WorkspaceMap.tsx:691` | T-245 ✓ beres |
 | P7 | Nama kartu 13 px; legacy 14 px / line-height 19 (ubah juga pengukuran `card-size.ts`) | `tema/dasar.css:83`, `tata-letak.ts:37` | `map-theme.css:172-174`, `card-size.ts:45-46,85` | T-246 |
 | P8 | Placeholder panel grup tetap "Saring di proyek ini…" | `PanelDaftarChat.tsx:152` | `MapChatsPanel.tsx:142` | T-246 |
 | P9 | Kartu proyek/grup tanpa chip menyisakan baris info kosong 31 px (Tanpa proyek, Printer, Grup baru) | tinggi ikut isi (`tata-letak.ts:36-86`) | `card-size.ts`, `ProjectNode.tsx`, `GroupNode.tsx` | T-246 |

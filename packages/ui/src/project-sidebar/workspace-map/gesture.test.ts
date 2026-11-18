@@ -5,6 +5,7 @@ import {
   adjustForResize,
   applyWheel,
   cameraFromFit,
+  cameraPlacing,
   clampZoom,
   dotGridStyle,
   isMouseWheel,
@@ -60,6 +61,15 @@ describe("zoomAt", () => {
 describe("panCamera", () => {
   it("adds the delta to the offset", () => {
     expect(panCamera(camera, -20, 15)).toEqual({ x: 80, y: 65, k: 1 });
+  });
+});
+
+describe("cameraPlacing (T-245)", () => {
+  it("puts the world point under the pointer without zooming", () => {
+    const next = cameraPlacing({ x: 10, y: 20, k: 2 }, { x: 100, y: 50 }, 300, 400);
+    expect(next).toEqual({ x: 100, y: 300, k: 2 });
+    expect(next.x + 100 * next.k).toBe(300);
+    expect(next.y + 50 * next.k).toBe(400);
   });
 });
 

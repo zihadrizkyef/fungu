@@ -23,7 +23,7 @@ import {
   type ResizeResult,
   type ResizeSide,
 } from "./resize.js";
-import { selectionAfterClick } from "./selection.js";
+import { selectionAfterClick, selectionAfterContextMenu } from "./selection.js";
 import type { MapMenuTarget } from "./useMapNodeActions.js";
 
 /**
@@ -330,8 +330,9 @@ export function useMapPointer({
   };
 
   /**
-   * Right click opens the card menu (T-184). The card is selected first, so it is
-   * clear which card the menu belongs to even when the map had another selection.
+   * Right click opens the card menu (T-184), the root card included (T-245, legacy
+   * `KartuNode.tsx:298-301`). A multi-selection survives like the legacy `onMenu`;
+   * otherwise the card is selected first, so it is clear which card the menu is for.
    */
   const onContextMenu = (event: ReactMouseEvent<HTMLDivElement>) => {
     const node = (event.target as HTMLElement).closest<HTMLElement>("[data-map-node]");
@@ -339,8 +340,8 @@ export function useMapPointer({
     const kind = node?.dataset.kind;
     event.preventDefault();
     if (!node || !key) return;
-    if (kind !== "project" && kind !== "task" && kind !== "group") return;
-    setSelectedKeys(() => new Set([key]));
+    if (kind !== "project" && kind !== "task" && kind !== "group" && kind !== "root") return;
+    setSelectedKeys((current) => selectionAfterContextMenu(current, key));
     openMenu({ key, kind, x: event.clientX, y: event.clientY });
   };
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, RotateCcw } from "lucide-react";
+import { ChevronDown, Maximize, RotateCcw } from "lucide-react";
 import {
   MAP_VIEW_SWITCHES,
   activeFilterCount,
@@ -13,7 +13,9 @@ import type { MapFilters } from "./model.js";
  *
  * The chip carries a badge with how many filters are active, and the panel is split in
  * two sections like the legacy bar: **Tampilkan** with one switch row per filter (title
- * plus the legacy subtitle) and **Posisi** with the layout reset. Not a Radix menu: the
+ * plus the legacy subtitle) and **Posisi** with "Pas ke layar" and the layout reset.
+ * T-245 moved "Pas ke layar" here from the canvas corner buttons (the legacy canvas has
+ * none; zooming stays on Ctrl+wheel). Not a Radix menu: the
  * map already draws its card menu with the legacy `.fungu-menu` look, and a portal
  * would leave the Fungu tokens behind (T-184 note).
  */
@@ -24,6 +26,8 @@ export type MapViewLabels = {
   position: string;
   /** Title and subtitle of each switch, keyed by filter. */
   switches: Record<MapFilterKey, { label: string; hint: string }>;
+  fit: string;
+  fitHint: string;
   reset: string;
   resetHint: string;
   resetNone: string;
@@ -34,12 +38,14 @@ export function MapViewPanel({
   canReset,
   labels,
   onChange,
+  onFit,
   onResetPositions,
 }: {
   filters: MapFilters;
   canReset: boolean;
   labels: MapViewLabels;
   onChange(filters: MapFilters): void;
+  onFit(): void;
   onResetPositions(): void;
 }) {
   const [open, setOpen] = useState(false);
@@ -110,6 +116,24 @@ export function MapViewPanel({
           })}
           <div className="fungu-menu-sep" />
           <h4 className="fungu-menu-head">{labels.position}</h4>
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="project-map-view-menu-fit"
+            className="fungu-menu-item"
+            onClick={() => {
+              onFit();
+              setOpen(false);
+            }}
+          >
+            <span className="fungu-menu-icon" aria-hidden="true">
+              <Maximize className="size-3.5" />
+            </span>
+            <span className="fungu-menu-label">
+              {labels.fit}
+              <small className="fungu-menu-sub">{labels.fitHint}</small>
+            </span>
+          </button>
           <button
             type="button"
             role="menuitem"

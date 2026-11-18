@@ -23,3 +23,32 @@ export function selectionAfterClick(
 export function singleSelection(selection: ReadonlySet<string>): string | null {
   return selection.size === 1 ? ([...selection][0] ?? null) : null;
 }
+
+/**
+ * Selection after a right click on `key` (T-245, legacy `onMenu`): a multi-selection
+ * survives so the menu does not silently drop it; otherwise the card becomes the
+ * selection, so it is clear which card the menu belongs to.
+ */
+export function selectionAfterContextMenu(
+  current: ReadonlySet<string>,
+  key: string,
+): ReadonlySet<string> {
+  if (current.size >= 2) return current;
+  return current.size === 1 && current.has(key) ? current : new Set([key]);
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/**
+ * Boxes the multi-select bar sits over (T-245, legacy `Kanvas.tsx:1475`): the bar
+ * stays while a card is dragged, and the dragged card counts at its live position.
+ */
+export function selectionBarBoxes(
+  cards: ReadonlyArray<Box & { key: string }>,
+  preview: { key: string; box: Box } | null,
+): Box[] {
+  return cards.map((card) => {
+    const box = preview && preview.key === card.key ? preview.box : card;
+    return { x: box.x, y: box.y, w: box.w, h: box.h };
+  });
+}

@@ -22,8 +22,11 @@ export function useMapDoubleClick({
   groupScoped(key: string): boolean;
   onCreateChat(key: string): void;
   onRenameChat(key: string): void;
-  /** Create a free node in the current container (T-238, legacy T-073). */
-  onCreateNode(): void;
+  /**
+   * Create a free node in the current container (T-238, legacy T-073). `px`/`py` is
+   * the click point inside the canvas, so the new card can show up under it (T-245).
+   */
+  onCreateNode(px: number, py: number): void;
   /** Fold or open a group card (T-174). */
   onToggleGroup(key: string): void;
 }) {
@@ -64,7 +67,8 @@ export function useMapDoubleClick({
         return;
       }
       if (intent === "create-node") {
-        onCreateNode();
+        const rect = event.currentTarget.getBoundingClientRect();
+        onCreateNode(event.clientX - rect.left, event.clientY - rect.top);
       }
     },
     [canCreateChat, onCreateChat, onCreateNode, onRenameChat, onToggleGroup, groupScoped],

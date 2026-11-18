@@ -10,8 +10,9 @@ import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
 /**
  * Top bar of the project map (T-185, split out of `WorkspaceMap.tsx` in T-183).
  *
- * Three zones, like the legacy bar (T-089): the "Semua" pill (with breadcrumb when
- * inside a branch), the centered search, and the right cluster — "butuh kamu" count,
+ * Three zones, like the legacy bar (T-089): the breadcrumb pill ("🍄 Semua", then the
+ * entered branch — the only way back to the whole map since T-245), the centered
+ * search, and the right cluster — "butuh kamu" count,
  * plan quota and "Tampilan" (the working filters). Settings moved to the title bar
  * menu (T-198). "Proyek baru" (T-181) is no longer on the bar; creation stays
  * reachable from the empty state and the canvas double-click.
@@ -76,6 +77,7 @@ export function WorkspaceToolbar({
   onGoRoot,
   onGoTrail,
   onOpenSearch,
+  onFit,
   onResetPositions,
   onChange,
 }: {
@@ -95,6 +97,8 @@ export function WorkspaceToolbar({
   /** Jump to an ancestor card of the trail. */
   onGoTrail(key: string): void;
   onOpenSearch(): void;
+  /** Frame every card (T-245: moved from the canvas buttons into Tampilan). */
+  onFit(): void;
   onResetPositions(): void;
   onChange(filters: MapFilters): void;
 }) {
@@ -114,6 +118,8 @@ export function WorkspaceToolbar({
       pinnedOnly: { label: t("filter.pinned"), hint: t("view.focusHint") },
       showDone: { label: t("filter.showDoneShown"), hint: t("view.doneHint") },
     },
+    fit: t("fit"),
+    fitHint: t("view.fitHint"),
     reset: t("resetPositions"),
     resetHint: t("view.resetHint"),
     resetNone: t("view.resetNone"),
@@ -123,15 +129,26 @@ export function WorkspaceToolbar({
     <div className="fungu-toolbar-wrap">
       <div className="fungu-toolbar" data-testid="project-map-toolbar">
         <nav aria-label={t("crumb.label")} className="fungu-crumb" title={meta}>
+          {/* Root crumb (T-245, legacy `BarAtas.tsx:150-162`): disabled while the
+              whole map is shown, so it doubles as the "you are here" mark. */}
+          <button
+            type="button"
+            className="fungu-crumb-item fungu-crumb-root"
+            data-testid="project-map-crumb-root"
+            disabled={viewTrail.length === 0}
+            aria-current={viewTrail.length === 0 ? "page" : undefined}
+            onClick={onGoRoot}
+          >
+            <FunguMark className="fungu-crumb-mark" />
+            {t("crumb.all")}
+          </button>
           {viewTrail.map((item, index) => {
             const last = index === viewTrail.length - 1;
             return (
               <span key={item.key} className="contents">
-                {index > 0 ? (
-                  <span className="fungu-crumb-sep" aria-hidden="true">
-                    ›
-                  </span>
-                ) : null}
+                <span className="fungu-crumb-sep" aria-hidden="true">
+                  ›
+                </span>
                 {last ? (
                   <span
                     className="fungu-crumb-item fungu-crumb-current"
@@ -208,6 +225,7 @@ export function WorkspaceToolbar({
             canReset={canReset}
             labels={viewLabels}
             onChange={onChange}
+            onFit={onFit}
             onResetPositions={onResetPositions}
           />
         </div>

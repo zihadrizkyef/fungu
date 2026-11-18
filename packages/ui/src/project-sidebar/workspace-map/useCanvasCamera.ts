@@ -5,6 +5,7 @@ import {
   adjustForResize,
   applyWheel,
   cameraFromFit,
+  cameraPlacing,
   zoomAt,
   type Camera,
 } from "./gesture.js";
@@ -17,10 +18,12 @@ import { fitTransform, type MapLayout } from "./model.js";
  *
  * Kept out of `WorkspaceMap.tsx` so the component stays under the 800-line gate and so
  * the camera has one owner. Gestures and drags call `setDirect` (no tween, K-09);
- * layout changes and the zoom buttons call `animate`.
+ * layout changes, "Pas ke layar" and the double-click placement call `animate`.
  */
 
 const CAMERA_SAVE_DELAY_MS = 300;
+/** How long a pending "place under the pointer" waits for its card to be laid out. */
+const PLACE_WAIT_MS = 2000;
 
 export interface CanvasCamera {
   camera: Camera;
@@ -38,6 +41,11 @@ export interface CanvasCamera {
   zoomBy(factor: number): void;
   /** Skip the next automatic refit (after the user resized a card). */
   skipNextFit(): void;
+  /**
+   * When the card `key` appears in the layout, pan (no zoom) so its top-left corner
+   * lands on the canvas point (px, py) instead of refitting (T-245, legacy `lewatiPas`).
+   */
+  placeNode(key: string, px: number, py: number): void;
 }
 
 export function useCanvasCamera(layout: MapLayout, viewId: string | null): CanvasCamera {
@@ -51,6 +59,7 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
   const frameRef = useRef(0);
   const firstCameraRef = useRef(false);
   const skipNextFitRef = useRef(false);
+  const placeRef = useRef<{ key: string; px: number; py: number; until: number } | null>(null);
   const lastSignatureRef = useRef<string | null>(null);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
@@ -116,6 +125,10 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
     skipNextFitRef.current = true;
   }, []);
 
+  const placeNode = useCallback((key: string, px: number, py: number) => {
+    placeRef.current = { key, px, py, until: performance.now() + PLACE_WAIT_MS };
+  }, []);
+
   // Measure the canvas so fit and the first camera have real sizes. This runs before
   // paint, so the map never flashes at the top-left corner before the stored camera or
   // the fit is applied. A panel opening or the window resizing shifts the camera by half
@@ -157,6 +170,20 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
     if (!firstCameraRef.current || !viewport.w || !viewport.h) return;
     const previous = lastSignatureRef.current;
     lastSignatureRef.current = signature;
+    // A card made by double-clicking the background: show its automatic slot under
+    // the pointer instead of refitting (the slot stays, K-88; only the camera pans).
+    const place = placeRef.current;
+    if (place) {
+      const node = layout.nodes.find((item) => item.key === place.key);
+      if (node) {
+        placeRef.current = null;
+        skipNextFitRef.current = false;
+        animate(cameraPlacing(cameraRef.current, node, place.px, place.py));
+        return;
+      }
+      if (performance.now() < place.until) return;
+      placeRef.current = null;
+    }
     // Consume the "skip one refit" flag even when the size did not change, so it never
     // leaks into an unrelated layout change later.
     const skip = skipNextFitRef.current;
@@ -226,5 +253,16 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
     };
   }, [viewId]);
 
-  return { camera, viewport, canvasRef, cameraRef, animate, setDirect, fit, zoomBy, skipNextFit };
+  return {
+    camera,
+    viewport,
+    canvasRef,
+    cameraRef,
+    animate,
+    setDirect,
+    fit,
+    zoomBy,
+    skipNextFit,
+    placeNode,
+  };
 }

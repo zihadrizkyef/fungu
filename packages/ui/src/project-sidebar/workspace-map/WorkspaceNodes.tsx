@@ -1,6 +1,4 @@
-import { memo, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
-import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+import { memo } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { ZCodeStartupLogoBadge } from "@/root/RootStartupLoading.js";
@@ -15,7 +13,7 @@ export { TaskNode } from "./TaskNode.js";
  * Cards drawn on the project map (K-72, T-179; canvas engine T-173; cards T-183;
  * legacy skin T-187; project and chat cards moved to `ProjectNode.tsx` / `TaskNode.tsx`
  * in T-193): the root, one card per project, one card per chat, the
- * `+N chat lainnya` card, plus the toolbar chips and canvas controls.
+ * `+N chat lainnya` card, plus the toolbar chips and the legend.
  *
  * The skin follows the legacy Fungu canvas (K-74): a 2 px status-colored border,
  * a 10% tint of that color over the node surface, solid status pills and count
@@ -228,47 +226,5 @@ export function LegendItem({ status, label }: { status: MapTaskStatus; label: st
       />
       {label}
     </span>
-  );
-}
-
-export function CanvasButton({
-  label,
-  children,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  children: ReactNode;
-  disabled?: boolean;
-  onClick(): void;
-}) {
-  return (
-    <ControlHintTooltip title={label}>
-      <button
-        type="button"
-        aria-label={label}
-        disabled={disabled}
-        className="fungu-control"
-        onClick={onClick}
-      >
-        {children}
-      </button>
-    </ControlHintTooltip>
-  );
-}
-
-/** "Back to the whole map" pill shown while a project or group is entered. */
-export function MapBackButton({ label, onClick }: { label: string; onClick(): void }) {
-  return (
-    <button
-      type="button"
-      className="fungu-back-map"
-      data-testid="project-map-back"
-      data-no-drag="true"
-      onClick={onClick}
-    >
-      <ArrowLeft className="size-3.5" />
-      {label}
-    </button>
   );
 }

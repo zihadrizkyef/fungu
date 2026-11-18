@@ -754,48 +754,7 @@
   border-radius: 50%;
 }
 
-/* ---------- canvas controls, hint, empty state ---------- */
-
-.fungu-controls {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--fungu-line);
-  border-radius: 10px;
-  background: var(--fungu-panel);
-}
-
-.fungu-control {
-  display: flex;
-  width: 30px;
-  height: 30px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--fungu-soft);
-  font-size: 15px;
-  line-height: 1;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
-}
-
-.fungu-control:hover:not(:disabled) {
-  background: var(--fungu-hover);
-  color: var(--fungu-ink);
-}
-
-.fungu-control:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
+/* ---------- hint, empty state ---------- */
 
 .fungu-empty {
   color: var(--fungu-soft);
@@ -1532,7 +1491,7 @@
 
 /* Floating skin: translucent + a whisper of blur so the map shows through. */
 .fungu-toolbar-wrap .fungu-chip,
-.fungu-toolbar-wrap .fungu-crumb-root,
+.fungu-toolbar-wrap .fungu-crumb,
 .fungu-toolbar-wrap .fungu-search {
   border-color: var(--fungu-line);
   background: color-mix(in srgb, var(--fungu-panel) 55%, transparent);
@@ -1554,54 +1513,26 @@
   background: color-mix(in srgb, var(--fungu-panel) 75%, transparent);
 }
 
-.fungu-toolbar-wrap .fungu-crumb-root:hover {
-  background: color-mix(in srgb, var(--fungu-panel) 75%, transparent);
-}
-
 .fungu-crumb {
   display: flex;
   min-width: 0;
   flex: none;
   align-items: center;
   gap: 2px;
+  padding: 2px 4px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background: var(--fungu-panel);
+  white-space: nowrap;
 }
 
-/* Root pill: "Semua" with the mushroom mark (legacy bar look, "lembut" polish —
-   hover lifts 1px with a shallow shadow, press settles back). */
+/* T-245: one breadcrumb pill like the legacy `.kan-crumbs` (bar-atas.css:36-65).
+   "Semua" with the mushroom mark is the first crumb; a disabled crumb is the
+   current place (ink, bold), the others are soft until hovered. */
 .fungu-crumb-root {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 14px 5px 9px;
-  border: 1px solid var(--fungu-line);
-  border-radius: 12px;
-  background: var(--fungu-panel2);
-  color: var(--fungu-ink);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  transition:
-    background-color 0.18s var(--fungu-ease),
-    box-shadow 0.18s var(--fungu-ease),
-    transform 0.18s var(--fungu-ease);
-}
-
-.fungu-crumb-root:hover {
-  background: var(--fungu-hover);
-  box-shadow:
-    0 1px 0 var(--fungu-line),
-    0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
-  transform: translateY(-1px);
-}
-
-.fungu-crumb-root:active {
-  transform: translateY(0) scale(0.985);
-  box-shadow: none;
-}
-
-.fungu-crumb-root:focus-visible {
-  outline: 2px solid var(--fungu-ask);
-  outline-offset: 2px;
+  gap: 6px;
 }
 
 .fungu-crumb-mark {
@@ -1627,9 +1558,9 @@
 .fungu-crumb-item {
   overflow: hidden;
   max-width: 220px;
-  padding: 2px 5px;
+  padding: 3px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--fungu-soft);
   font-size: 13px;
@@ -1638,9 +1569,20 @@
   white-space: nowrap;
 }
 
-button.fungu-crumb-item:hover {
+button.fungu-crumb-item:hover:not(:disabled) {
   background: var(--fungu-hover);
   color: var(--fungu-ink);
+}
+
+button.fungu-crumb-item:disabled {
+  color: var(--fungu-ink);
+  font-weight: 700;
+  cursor: default;
+}
+
+button.fungu-crumb-item:focus-visible {
+  outline: 2px solid var(--fungu-ask);
+  outline-offset: 1px;
 }
 
 .fungu-crumb-current {
@@ -2152,31 +2094,4 @@ button.fungu-crumb-item:hover {
 
 .fungu-node-pop-actions .is-primary:disabled {
   opacity: 0.6;
-}
-
-/* Floating "back to the whole map" pill, top-left of the canvas, only while a
-   single folder/project is entered. */
-.fungu-back-map {
-  position: absolute;
-  top: 56px;
-  left: 16px;
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--fungu-line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--fungu-panel) 70%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--fungu-ink) 8%, transparent);
-  color: var(--fungu-ink);
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.4s ease;
-}
-
-.fungu-back-map:hover {
-  background: color-mix(in srgb, var(--fungu-panel) 90%, transparent);
 }

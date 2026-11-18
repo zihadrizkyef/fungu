@@ -65,6 +65,21 @@ export function panCamera(camera: Camera, dx: number, dy: number): Camera {
   return { ...camera, x: camera.x + dx, y: camera.y + dy };
 }
 
+/**
+ * Pan (same zoom) so the world point `world` lands on the screen point (px, py).
+ * T-245: a node made by double-clicking the background keeps its automatic slot
+ * (K-88), and the MAP moves so that slot shows up under the pointer, like the legacy
+ * "node lahir di bawah kursor" without a stored offset that drifts later.
+ */
+export function cameraPlacing(
+  camera: Camera,
+  world: { x: number; y: number },
+  px: number,
+  py: number,
+): Camera {
+  return { k: camera.k, x: px - world.x * camera.k, y: py - world.y * camera.k };
+}
+
 /** Camera from a `fitTransform` result; the layout model keeps its `{scale,x,y}` shape. */
 export function cameraFromFit(fit: { scale: number; x: number; y: number }): Camera {
   return { x: fit.x, y: fit.y, k: fit.scale };

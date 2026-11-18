@@ -29,7 +29,7 @@ import {
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
-import { CanvasButton, LegendItem, MapBackButton } from "./WorkspaceNodes.js";
+import { LegendItem } from "./WorkspaceNodes.js";
 import { MapWorld } from "./MapWorld.js";
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
 import { useTaskDrafts } from "./useTaskDrafts.js";
@@ -57,6 +57,7 @@ import { MapQuotaChip } from "./MapQuotaChip.js";
 import { useMapEmpty } from "./useMapEmpty.js";
 import { useMapPanelSnapshot } from "./useMapPanelSnapshot.js";
 import { selectionPinState } from "./node-actions.js";
+import { selectionBarBoxes } from "./selection.js";
 import "./map-theme.css";
 
 /**
@@ -87,8 +88,6 @@ import "./map-theme.css";
  * own camera view through the card menu or breadcrumb, and Ctrl+K toggles the map
  * palette (projects, chats, conversation content) — a second press closes it (T-194).
  */
-
-const BUTTON_ZOOM_STEP = 1.2;
 
 export interface WorkspaceMapProps {
   /** Workspace whose active chat gets highlighted. */
@@ -266,7 +265,17 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [displayLayout],
   );
 
-  const { camera, viewport, canvasRef, cameraRef, animate, setDirect, fit, zoomBy, skipNextFit } =
+  const {
+    camera,
+    viewport,
+    canvasRef,
+    cameraRef,
+    animate,
+    setDirect,
+    fit,
+    skipNextFit,
+    placeNode,
+  } =
     // The display layout (with drag offsets) so "fit" also frames a dragged card (T-243).
     useCanvasCamera(displayLayout, viewProjectKey);
 
@@ -418,11 +427,15 @@ export const WorkspaceMap = memo(function WorkspaceMap({
    *
    * The card keeps its automatic slot instead of being pinned to the pointer: the map
    * is auto-laid-out and a stored offset made the new card drift onto its neighbours
-   * as soon as the next node changed the column heights.
+   * as soon as the next node changed the column heights (K-88). T-245: the camera pans
+   * instead, so that slot shows up under the pointer and there is no refit away.
    */
-  const createNode = useCallback(() => {
-    groups.createIn(viewProjectKey ?? MAP_ROOT_KEY);
-  }, [groups.createIn, viewProjectKey]);
+  const createNode = useCallback(
+    (px: number, py: number) => {
+      placeNode(groups.createIn(viewProjectKey ?? MAP_ROOT_KEY), px, py);
+    },
+    [groups.createIn, viewProjectKey, placeNode],
+  );
   const handleDoubleClick = useMapDoubleClick({
     canCreateChat: Boolean(onCreateTask),
     onCreateChat: createChatAt,
@@ -531,12 +544,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [selectedCards],
   );
   const multiSelected = selectedCards.length >= 2;
-  const selectedBoxes = selectedCards.map((node) => ({
-    x: node.x,
-    y: node.y,
-    w: node.w,
-    h: node.h,
-  }));
+  // The bar stays while dragging and follows the dragged card (T-245, legacy).
+  const selectedBoxes = selectionBarBoxes(selectedCards, preview);
   // Panel content (project or group subtree) + the closing slide presence (T-195).
   const { panelOpen, panelPresence, panelSnapshot } = useMapPanelSnapshot({
     panel,
@@ -579,6 +588,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         onGoRoot={goRoot}
         onGoTrail={enterProject}
         onOpenSearch={() => setPaletteOpen(true)}
+        onFit={fit}
         onResetPositions={resetPositions}
         onChange={setFilters}
       />
@@ -634,7 +644,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             }}
           />
 
-          {multiSelected && !preview ? (
+          {multiSelected ? (
             <MapSelectionBar
               camera={camera}
               boxes={selectedBoxes}
@@ -682,29 +692,16 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             </p>
           ) : null}
 
-          {viewBranch ? <MapBackButton label={t("backToMap")} onClick={goRoot} /> : null}
-
-          <div className="fungu-controls" data-no-drag="true">
-            <CanvasButton label={t("zoomIn")} onClick={() => zoomBy(BUTTON_ZOOM_STEP)}>
-              +
-            </CanvasButton>
-            <CanvasButton label={t("fit")} onClick={fit}>
-              ⛶
-            </CanvasButton>
-            <CanvasButton label={t("zoomOut")} onClick={() => zoomBy(1 / BUTTON_ZOOM_STEP)}>
-              −
-            </CanvasButton>
-            <CanvasButton label={t("resetPositions")} disabled={!canReset} onClick={resetPositions}>
-              ⭯
-            </CanvasButton>
-          </div>
-          <div className="fungu-legend" aria-hidden="true">
-            <LegendItem status="attention" label={t("status.attention")} />
-            <LegendItem status="failed" label={t("status.failed")} />
-            <LegendItem status="running" label={t("status.running")} />
-            <LegendItem status="waiting" label={t("status.waiting")} />
-            <LegendItem status="done" label={t("status.done")} />
-          </div>
+          {/* No legend over the empty state (P6, legacy `Kanvas.tsx:1452-1495`). */}
+          {emptyView ? null : (
+            <div className="fungu-legend" aria-hidden="true">
+              <LegendItem status="attention" label={t("status.attention")} />
+              <LegendItem status="failed" label={t("status.failed")} />
+              <LegendItem status="running" label={t("status.running")} />
+              <LegendItem status="waiting" label={t("status.waiting")} />
+              <LegendItem status="done" label={t("status.done")} />
+            </div>
+          )}
         </div>
 
         <MapChatsColumn
