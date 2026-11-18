@@ -24,6 +24,7 @@ export type MapMenuKind = "root" | "project" | "task" | "group";
 
 export type MapMenuAction =
   | "enter-project"
+  | "new-project"
   | "add-chat"
   | "add-group"
   | "edit-project"
@@ -86,7 +87,9 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   };
 
   if (kind === "root") {
-    return [{ id: "add-group" }];
+    // T-238: double click on the canvas makes a free node, so the root card keeps the
+    // new-project entry reachable next to it.
+    return [{ id: "new-project" }, { id: "add-group" }];
   }
 
   if (kind === "group") {

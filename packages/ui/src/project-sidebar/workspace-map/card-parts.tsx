@@ -201,6 +201,7 @@ export function menuIcon(action: MapMenuAction): ReactNode {
       return <Maximize2 className={className} />;
     case "add-chat":
       return <MessageSquarePlus className={className} />;
+    case "new-project":
     case "add-group":
       return <FolderPlus className={className} />;
     case "edit-project":
@@ -242,6 +243,8 @@ export function menuLabel(
       return t("menu.addChat");
     case "add-group":
       return kind === "root" ? t("menu.addGroupTop") : t("menu.addGroup");
+    case "new-project":
+      return t("menu.newProject");
     case "edit-project":
       return t("editProject");
     case "set-folder":

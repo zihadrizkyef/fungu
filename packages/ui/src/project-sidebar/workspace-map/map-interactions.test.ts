@@ -74,8 +74,9 @@ describe("doubleClickIntent", () => {
     expect(doubleClickIntent("task", true)).toBe("none");
   });
 
-  it("opens the new project dialog on empty canvas", () => {
-    expect(doubleClickIntent("background", true)).toBe("create-project");
+  it("creates a free node on empty canvas (T-238)", () => {
+    expect(doubleClickIntent("background", true)).toBe("create-node");
+    expect(doubleClickIntent("background", false)).toBe("create-node");
   });
 
   it("ignores the root and the +N card", () => {

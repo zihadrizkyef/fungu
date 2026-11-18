@@ -49,6 +49,7 @@ export function useMapGroups({
   enterBranch,
   openGroupPanel,
   onCreateTask,
+  onCreateProject,
 }: {
   /** Late-bound `useMapNodeActions().startRename`; new groups open it right away. */
   startRenameRef: React.RefObject<((key: string) => void) | null>;
@@ -60,6 +61,8 @@ export function useMapGroups({
   openGroupPanel(key: string): void;
   /** Shell's create-chat handler, the same one the project cards use. */
   onCreateTask?: (request?: CreateTaskOptions) => void;
+  /** Root card "Proyek baru": the upstream project dialog (T-238). */
+  onCreateProject?: () => void;
 }) {
   const { intl } = useZCodeIntl();
   const { tree } = useProjectDirectory();
@@ -102,8 +105,9 @@ export function useMapGroups({
     [state, tree.projects, t],
   );
 
+  /** Create a group under `parent`; returns its map key so the caller can place it (T-238). */
   const createAt = useCallback(
-    (parent: MapGroupParent) => {
+    (parent: MapGroupParent): string => {
       const id =
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
@@ -120,8 +124,9 @@ export function useMapGroups({
       if (containerKey && containerKey !== MAP_ROOT_KEY) expandBranchRef.current?.([containerKey]);
       // The new card starts in rename mode, like the legacy "node baru".
       startRenameRef.current?.(groupKey(id));
+      return groupKey(id);
     },
-    [update, t, startRenameRef],
+    [update, t, startRenameRef, expandBranchRef],
   );
 
   const rename = useCallback(
@@ -244,17 +249,31 @@ export function useMapGroups({
     [nameOf, t],
   );
 
+  /**
+   * Create a node inside the container named by a map key: the root card, a project
+   * branch or a group. Double click on the canvas uses this (T-238): outside an
+   * entered branch it lands at the top level, i.e. a node with no parent.
+   */
+  const createIn = useCallback(
+    (containerKey: string): string => createAt(parentOf(containerKey).parent),
+    [createAt, parentOf],
+  );
+
   /** Menu dispatch for group and root cards (the task/project kinds stay behind). */
   const groupAction = useCallback(
     (action: MapMenuAction, key: string) => {
+      // "Proyek baru" belongs to the upstream dialog, not to the group store (T-238).
+      if (action === "new-project") {
+        onCreateProject?.();
+        return;
+      }
       if (key === MAP_ROOT_KEY) {
         if (action === "add-group") createAt({ kind: "root" });
         return;
       }
       // Project and unassigned cards also create groups: their keys are not group keys.
       if (action === "add-group" && !key.startsWith("group:")) {
-        const { parent } = parentOf(key);
-        createAt(parent);
+        createIn(key);
         return;
       }
       // Moving a PROJECT into a group arrives with the project key, not a group key.
@@ -272,8 +291,7 @@ export function useMapGroups({
           addChat(key);
           return;
         case "add-group": {
-          const { parent } = parentOf(key);
-          createAt(parent);
+          createIn(key);
           return;
         }
         case "rename":
@@ -299,7 +317,19 @@ export function useMapGroups({
           return;
       }
     },
-    [addChat, createAt, enterBranch, openGroupPanel, parentOf, remove, state, startRenameRef, t, tree.projects],
+    [
+      addChat,
+      createAt,
+      createIn,
+      enterBranch,
+      onCreateProject,
+      openGroupPanel,
+      remove,
+      state,
+      startRenameRef,
+      t,
+      tree.projects,
+    ],
   );
 
   /** Group targets for the move dialog of a GROUP card: any group but its subtree. */
@@ -394,6 +424,7 @@ export function useMapGroups({
     groupAction,
     rename,
     createAt,
+    createIn,
     remove,
     moveTo,
     saveFolder,

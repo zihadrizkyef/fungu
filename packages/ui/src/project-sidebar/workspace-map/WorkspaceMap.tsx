@@ -7,6 +7,7 @@ import { useTabStore } from "@/store/TabStoreProvider.js";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import {
+  MAP_ROOT_KEY,
   applyFilters,
   countStatuses,
   mapProjectsFromTree,
@@ -24,15 +25,13 @@ import {
 } from "./map-forest.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
-import { offsetToPoint, toggledPaletteOpen } from "./map-interactions.js";
-import { roundOffset } from "./drag.js";
+import { toggledPaletteOpen } from "./map-interactions.js";
 import {
   applyStore,
   clearAllOffsets,
   clearOffset,
   hasAnyOffset,
   readLayoutStore,
-  setOffset,
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
@@ -133,7 +132,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   const projects = useMemo(() => mapProjectsFromTree(tree, availability), [tree, availability]);
-  const { openCreate, openEdit, dialogs, placement, clearPlacement } = useMapProjectDialogs({
+  const { openCreate, openEdit, dialogs } = useMapProjectDialogs({
     workspacePath,
     workspaceIdentity,
     onCreateTask,
@@ -187,6 +186,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     enterBranch: enterProject,
     openGroupPanel: (key) => panelOpenerRef.current?.(key),
     onCreateTask,
+    onCreateProject: openCreate,
   });
 
   const visibleProjects = useMemo(() => applyFilters(projects, filters), [projects, filters]);
@@ -292,24 +292,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       return next;
     });
   }, []);
-
-  // A project born from a double click on the background lands on the clicked point
-  // (legacy T-073): wait for the new key, then give its card that offset.
-  useEffect(() => {
-    if (!placement) return;
-    const fresh = projects.find((project) => !placement.known.has(project.key));
-    const node = fresh ? baseNodeByKey.get(fresh.key) : undefined;
-    if (fresh && node) {
-      const offset = roundOffset(offsetToPoint(node, placement.point));
-      updateLayoutStore((store) => setOffset(store, fresh.key, offset));
-      clearPlacement();
-      return;
-    }
-    // The project may be filtered out of the visible layout; do not keep the request
-    // around forever.
-    const timer = window.setTimeout(clearPlacement, 4000);
-    return () => window.clearTimeout(timer);
-  }, [placement, projects, baseNodeByKey, updateLayoutStore, clearPlacement]);
 
   const openTask = useCallback(
     (task: MapTask) => {
@@ -420,12 +402,24 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     (key: string) => runCardAction("add-chat", key),
     [runCardAction],
   );
+  /**
+   * Double click on the empty canvas creates a free node (T-238, legacy T-073): a
+   * root group with no parent whose name is editable right away. Inside an entered
+   * branch the node belongs to that branch, exactly like legacy "di dalam grup".
+   * New PROJECTS stay available from the root card menu and the empty state.
+   *
+   * The card keeps its automatic slot instead of being pinned to the pointer: the map
+   * is auto-laid-out and a stored offset made the new card drift onto its neighbours
+   * as soon as the next node changed the column heights.
+   */
+  const createNode = useCallback(() => {
+    groups.createIn(viewProjectKey ?? MAP_ROOT_KEY);
+  }, [groups.createIn, viewProjectKey]);
   const handleDoubleClick = useMapDoubleClick({
-    cameraRef,
     canCreateChat: Boolean(onCreateTask),
     onCreateChat: createChatAt,
     onRenameChat: startRename,
-    onCreateProject: openCreate,
+    onCreateNode: createNode,
     onToggleGroup: toggleProject,
   });
 

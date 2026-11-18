@@ -1,11 +1,5 @@
 import { useCallback, type MouseEvent as ReactMouseEvent } from "react";
-import type { Camera } from "./gesture.js";
-import {
-  doubleClickIntent,
-  worldPointAt,
-  type MapDoubleClickTarget,
-  type MapPoint,
-} from "./map-interactions.js";
+import { doubleClickIntent, type MapDoubleClickTarget } from "./map-interactions.js";
 
 /**
  * Double click on the canvas (T-194, legacy `saatKlikDua`).
@@ -16,19 +10,17 @@ import {
  * has one obvious home.
  */
 export function useMapDoubleClick({
-  cameraRef,
   canCreateChat,
   onCreateChat,
   onRenameChat,
-  onCreateProject,
+  onCreateNode,
   onToggleGroup,
 }: {
-  cameraRef: React.RefObject<Camera>;
   canCreateChat: boolean;
   onCreateChat(key: string): void;
   onRenameChat(key: string): void;
-  /** Open the "new project" dialog with the pointer's world point (T-073 trick). */
-  onCreateProject(point: MapPoint, screen: { x: number; y: number }): void;
+  /** Create a free node in the current container (T-238, legacy T-073). */
+  onCreateNode(): void;
   /** Fold or open a group card (T-174). */
   onToggleGroup(key: string): void;
 }) {
@@ -66,14 +58,10 @@ export function useMapDoubleClick({
         onToggleGroup(key);
         return;
       }
-      if (intent === "create-project") {
-        const rect = event.currentTarget.getBoundingClientRect();
-        onCreateProject(
-          worldPointAt(cameraRef.current, event.clientX - rect.left, event.clientY - rect.top),
-          { x: event.clientX, y: event.clientY },
-        );
+      if (intent === "create-node") {
+        onCreateNode();
       }
     },
-    [cameraRef, canCreateChat, onCreateChat, onCreateProject, onRenameChat, onToggleGroup],
+    [canCreateChat, onCreateChat, onCreateNode, onRenameChat, onToggleGroup],
   );
 }

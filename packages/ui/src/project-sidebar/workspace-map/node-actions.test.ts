@@ -80,8 +80,8 @@ describe("mapMenuEntries", () => {
     expect(topLevel.find((entry) => entry.id === "add-chat")).toBeUndefined();
   });
 
-  it("gives the root card only the group creation entry (T-174)", () => {
-    expect(ids(mapMenuEntries("root"))).toEqual(["add-group"]);
+  it("gives the root card a new project and a new group (T-238)", () => {
+    expect(ids(mapMenuEntries("root"))).toEqual(["new-project", "add-group"]);
   });
 
   it("offers entering the project unless the map turned the view off (T-185)", () => {

@@ -8653,6 +8653,7 @@ const enUS: Record<string, string> = {
   "map.menu.allChats": "Semua chat di proyek ini…",
   "map.menu.enterGroup": "Masuk grup",
   "map.menu.addGroupTop": "Tambah grup",
+  "map.menu.newProject": "Proyek baru…",
   "map.menu.setFolder": "Atur folder…",
   "map.menu.moveGroup": "Pindahkan grup…",
   "map.menu.deleteGroup": "Bubarkan grup…",

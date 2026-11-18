@@ -863,3 +863,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Diterima:** merge membawa riwayat lengkap upstream ke dalam `main` (squash lama hanya berlaku untuk pangkal fork). Yang dijaga adalah riwayat Fungu tidak ditulis ulang dan upstream tidak diubah.
 - **Penjaga patch:** `node scripts/check-fork-patch-files.mjs` wajib lolos sebelum merge. Konflik pada berkas yang tercantum di `--list` dimenangkan versi Fungu; konflik di luar daftar itu berarti ada patch yang belum dicatat — berhenti dan catat dulu. `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, dan nama paket `@zcode/*` tidak boleh kena.
 - **Status:** prosedur ditetapkan lebih dulu; `upstream/main` masih `a9fe401e` (v3.17.2), belum ada rilis baru yang disinkronkan. Belum pernah dijalankan sampai ada commit upstream baru.
+
+## K-88 · Klik 2× latar peta = node bebas tanpa induk, bukan dialog proyek (T-238)
+
+**Berlaku** · 2026-11-18 · menggantikan pemetaan T-194 yang membuat klik 2× latar membuka pembuatan proyek.
+
+- **Dipilih:** klik 2× di latar kosong langsung membuat **node baru tanpa parent** — kartu grup akar di kolom kiri peta — dengan nama langsung bisa diisi (Enter simpan, Esc kembali). Di dalam cabang yang sedang dibuka, node baru menjadi isi cabang itu. Node memakai slot tata letak otomatis.
+- **Ditolak:** membuat proyek baru dari klik 2×, dan menaruh node tepat di titik klik lewat offset tersimpan. Offset terikat ke posisi otomatis, jadi begitu kolom bertambah tinggi semua kartu bergeser dan node baru menimpa tetangganya (terbukti di jendela dev: dua kartu bertumpuk).
+- **Dipertahankan:** proyek baru tetap bisa dibuat dari menu kartu akar (⋯ → "Proyek baru…") dan dari kartu peta kosong. `MapNodePopover` (popover proyek di titik klik, T-226) dihapus karena tidak lagi punya jalan masuk.
+- **Batas:** node bebas hanya bisa memuat grup dan proyek. Chat tetap task upstream yang butuh proyek, jadi "node berisi chat langsung" menunggu keputusan model data.

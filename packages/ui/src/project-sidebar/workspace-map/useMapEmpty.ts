@@ -22,7 +22,7 @@ export function useMapEmpty({
   visibleCount: number;
   filters: MapFilters;
   setFilters(filters: MapFilters): void;
-  openCreate(point?: unknown): void;
+  openCreate(): void;
 }): { emptyView: MapEmptyView | null; runEmptyAction(): void } {
   const emptyView = useMemo(
     () =>
