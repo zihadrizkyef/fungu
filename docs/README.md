@@ -21,6 +21,7 @@ Folder `docs/` berisi dua jenis dokumen yang tercampur:
 | [PETA.md](PETA.md) | Menyentuh Peta Proyek (`packages/ui/src/project-sidebar/workspace-map/`) |
 | [CLAUDE-CLI.md](CLAUDE-CLI.md) | Task milestone MC (langganan Claude lewat CLI) |
 | [KEPUTUSAN.md](KEPUTUSAN.md) | Ragu apakah sesuatu sudah diputuskan. Cari nomor `K-xx` dengan grep, jangan baca seluruhnya |
+| [PRD-PETA-REDESIGN.md](PRD-PETA-REDESIGN.md) | Task milestone MU (paritas Peta + redesign 10 halaman) |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Menulis atau mengubah UI Fungu: token warna, tipografi, radius, gerak, dan aturan pemakaiannya |
 | [VISI.md](VISI.md) | Butuh gambaran produk: masalah, pengguna, batasan |
 | [ARSITEKTUR.md](ARSITEKTUR.md) | Arsitektur fork (bagian atas); sisanya arsitektur Fungu lama |

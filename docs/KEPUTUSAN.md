@@ -899,3 +899,14 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
   ```
 
   Hasil di `packages/desktop/dist/Fungu-<versi>-win-x64.exe`; tanpa tanda tangan kode, jadi SmartScreen bisa memperingatkan.
+
+## K-90 · Milestone MU dikerjakan otomatis lewat orkestrator, mockup tanpa review user
+
+**Berlaku** · 2026-11-18 · dasar: user minta paritas Peta + redesign 10 halaman selesai tanpa bantuannya (sesi S-2026-11-18-claude-orkestrasi).
+
+- Milestone MU (paritas Peta + redesign 10 halaman) dikerjakan otomatis oleh rantai sesi dengan satu orkestrator, berdasarkan [PRD-PETA-REDESIGN.md](PRD-PETA-REDESIGN.md).
+- Mockup tetap wajib dibuat (skill `claude-design`, `design/acuan/`), tetapi **tidak menunggu review user**: sesi mengecek sendiri (terang + gelap) lalu lanjut ke kode. Pengecualian atas aturan "tunjukkan ke user" di AGENTS.md, hanya untuk task MU.
+- Keputusan desain diambil sesi sendiri dengan acuan: legacy → DESIGN-SYSTEM.md → mockup yang ada → preferensi UI minimalis user. Perubahan model data/skema, penghapusan fitur upstream, dan credential tetap berhenti (`blocked`).
+- Peta tidak termasuk "10 halaman" Track B; Peta milik Track A.
+- Task yang menjalankan aplikasi dev berurutan (satu port 5174/CDP 9239); task dokumen/HTML boleh paralel.
+- **Alasan:** user minta kedua pekerjaan selesai tanpa bantuannya dan konteks tiap sesi tetap kecil.

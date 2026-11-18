@@ -38,6 +38,15 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
 
+## MU · Paritas Peta + Redesign 10 halaman (sejak K-90, 2026-11-18)
+
+> **Baca [PRD-PETA-REDESIGN.md](PRD-PETA-REDESIGN.md) dulu** (§1, §2, §5, lalu bagian task-mu). Diorkestrasi oleh `S-2026-11-18-claude-orkestrasi`; mockup wajib tapi tidak menunggu review user (K-90). Task T-24x/T-25x dibuat oleh T-240/T-241.
+
+| ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+| ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
+| T-240 | **Audit paritas Peta** di jendela dev (terang + gelap) terhadap Fungu legacy, temuan di PETA.md §12, lalu buat task perbaikan T-24x (≤6, per area) | todo | – | `docs/PETA.md`, `docs/TASKS.md`, data uji di profil terisolasi | – | – |
+| T-241 | **Pilih 10 halaman tersering + brief redesign** (selain Peta) di `docs/REDESIGN-10.md`, lalu buat task implementasi T-25x (2 halaman per task) | todo | – | `docs/REDESIGN-10.md`, `docs/TASKS.md` | – | – |
+
 ## Lain-lain
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
