@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-17 · S-2026-11-17-claude-pilihmodel (lanjutan)
+**Task:** T-236 (done)
+**Yang dikerjakan:** uji pakai langganan Claude lewat Fungu. Kirim pesan ditolak `modelUnavailable` oleh `preflightPromptTurn` (cek Provider Registry). Ditambal: seleksi `claude-cli` melewati cek itu. Uji di jendela dev: Haiku 5.5 membalas "halo" lewat `claude` CLI; sesi CLI tersimpan dengan model `claude-haiku-5-5`. Untuk uji ini provider OpenCode Go disalin dari config ZCode user ke `%LOCALAPPDATA%\fungu-dev-isolated\data\.zcode\v2\provider_config.json` (cadangan `.bak-t235`).
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** Fungu belum bisa dipakai dengan langganan Claude **saja**: tanpa provider ZCode, `useDraftModelReadinessGate` (UI) dan `startModelExecutionClient` (services, readiness registry) memblokir. Perlu task baru.
+**Catatan untuk sesi berikutnya:** perubahan di `apps/zcode-cli` butuh restart penuh `dev-desktop-isolated.ps1` (CLI dibangun ulang saat start). Data terisolasi memang berisi proyek uji (Fungu, Zenwel) — bukan akun asli. Jalankan skrip dari root repo, bukan dari `apps/zcode-cli`.
+
 ## 2026-11-17 · S-2026-11-17-claude-pilihmodel
 **Task:** T-235 (done)
 **Yang dikerjakan:** model langganan Claude tidak bisa dipilih di composer. Akar masalah: `useDraftConfigControl` mengambil `effectiveSelection` dari view registry ZCode yang tidak mengenal `claude-cli`, sehingga pilihan draft dibuang dan tombol tetap "Choose model". Perbaikan: intent draft `claude-cli` dipakai langsung; `V4ComposerToolbar` meng-encode nilai `claude-cli` agar cocok dengan item grup, dan klik grup Claude memilih model langsung (bukan `selectConnection`). Diuji lewat CDP 9239 di jendela dev: Sonnet dan Opus terpilih, centang dan label tombol benar.

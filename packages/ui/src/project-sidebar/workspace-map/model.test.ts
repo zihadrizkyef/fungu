@@ -14,6 +14,7 @@ import {
   applyFilters,
   countStatuses,
   fitTransform,
+  mapBounds,
   mapProjectsFromTree,
   sortTasks,
   taskStatusOf,
@@ -575,6 +576,34 @@ describe("fitTransform", () => {
     expect(view.scale).toBe(0.5);
     // The map is wider than the viewport at that scale, so it starts at the padding.
     expect(view.x).toBe(24);
+  });
+
+  it("includes a card dragged outside the layout, so fit never cuts it off (T-243)", () => {
+    // Root dragged 365 px left of the laid-out map, like the audit's cut-off root (B5).
+    const layout = {
+      width: 1000,
+      height: 400,
+      nodes: [
+        { x: -341, y: 200, w: 391, h: 115 },
+        { x: 500, y: 24, w: 300, h: 80 },
+      ],
+    };
+    expect(mapBounds(layout)).toEqual({ x: -365, y: 0, width: 1365, height: 400 });
+    const view = fitTransform(layout, { w: 1920, h: 1000 });
+    // The dragged card's left edge lands inside the viewport, centred like the rest.
+    const left = view.x + -341 * view.scale;
+    const right = view.x + 1000 * view.scale;
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeLessThan(1920);
+    expect(left - MAP_PAD * view.scale).toBeCloseTo(1920 - (view.x + 1000 * view.scale), 6);
+  });
+
+  it("keeps the old box when no card leaves the layout", () => {
+    const layout = { width: 400, height: 300, nodes: [{ x: 24, y: 24, w: 200, h: 80 }] };
+    expect(mapBounds(layout)).toEqual({ x: 0, y: 0, width: 400, height: 300 });
+    expect(fitTransform(layout, { w: 800, h: 800 })).toEqual(
+      fitTransform({ width: 400, height: 300 }, { w: 800, h: 800 }),
+    );
   });
 
   it("falls back to the padding when the viewport is not measured yet", () => {

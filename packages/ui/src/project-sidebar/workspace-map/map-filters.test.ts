@@ -5,6 +5,7 @@ import {
   MAP_VIEW_SWITCHES,
   activeFilterCount,
   activeFilterKeys,
+  barFilterKeys,
   clearFilter,
   isDefaultFilters,
   toggleFilter,
@@ -19,6 +20,15 @@ describe("map filters", () => {
   it("lists the active filters in bar order", () => {
     expect(activeFilterKeys({ attentionOnly: true, pinnedOnly: true, showDone: true })).toEqual([
       "attentionOnly",
+      "pinnedOnly",
+      "showDone",
+    ]);
+  });
+
+  it("puts no pill for Butuh kamu in the bar, it is already a pressed chip (T-243)", () => {
+    expect(barFilterKeys(EMPTY_MAP_FILTERS)).toEqual([]);
+    expect(barFilterKeys({ attentionOnly: true, pinnedOnly: false, showDone: false })).toEqual([]);
+    expect(barFilterKeys({ attentionOnly: true, pinnedOnly: true, showDone: true })).toEqual([
       "pinnedOnly",
       "showDone",
     ]);

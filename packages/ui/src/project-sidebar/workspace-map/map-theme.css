@@ -1166,6 +1166,9 @@
 .fungu-panel-col {
   flex: none;
   overflow: hidden;
+  /* T-243 (R1): the map is full-bleed under the 44 px Fungu title bar (h-11), so the
+     column starts below it, like the legacy panel sits under its top bar. */
+  margin-top: 44px;
   border-left: 1px solid transparent;
   background: var(--fungu-panel);
   transition:
@@ -1527,11 +1530,6 @@
   app-region: no-drag;
 }
 
-.fungu-toolbar-wrap .fungu-filter-tags {
-  pointer-events: auto;
-  app-region: no-drag;
-}
-
 /* Floating skin: translucent + a whisper of blur so the map shows through. */
 .fungu-toolbar-wrap .fungu-chip,
 .fungu-toolbar-wrap .fungu-crumb-root,
@@ -1829,25 +1827,29 @@ button.fungu-crumb-item:hover {
   min-width: 208px;
 }
 
-.fungu-filter-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 14px 7px;
-}
-
-.fungu-filter-tag {
-  display: inline-flex;
-  align-items: center;
+/* T-243 (B6): active filter pills live in the bar's right cluster (legacy marks
+   filters in the bar, not over the canvas). Pressed chip look, × inside. The
+   `.fungu-toolbar-wrap .fungu-chip` skin is overridden with the selected tint. */
+.fungu-toolbar-wrap .fungu-chip.fungu-filter-tag {
   gap: 2px;
-  height: 22px;
-  padding: 0 3px 0 9px;
-  border: 1px solid color-mix(in srgb, var(--fungu-accent) 35%, transparent);
-  border-radius: 99px;
+  padding: 0 4px 0 11px;
+  border-color: color-mix(in srgb, var(--fungu-accent) 35%, transparent);
   background: var(--fungu-sel);
   color: var(--fungu-ink);
-  font-size: 11.5px;
-  font-weight: 600;
+  animation: fungu-filter-tag-in 0.18s var(--fungu-ease) both;
+}
+
+@keyframes fungu-filter-tag-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-toolbar-wrap .fungu-chip.fungu-filter-tag {
+    animation: none;
+  }
 }
 
 .fungu-filter-tag-x {
@@ -1868,6 +1870,14 @@ button.fungu-crumb-item:hover {
 /* ── T-185: palet Ctrl+K (portal Radix, token dari .fungu-dialog-surface) ──── */
 
 .fungu-palette {
+  /* T-243 (R2): legacy `.kan-cari-kotak` — min(580px, 100vw-32px) wide, 12vh from
+     the top (`kanvas.css:1327-1346`), not the dialog's centred full width. */
+  top: 12vh;
+  width: min(580px, calc(100vw - 32px));
+  max-width: none;
+  translate: -50% 0;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
   border: 1px solid var(--fungu-line);
   background: var(--fungu-panel);
   color: var(--fungu-ink);

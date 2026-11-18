@@ -465,32 +465,64 @@ export const FIT_MAX_SCALE = 1.1;
 /** Free space kept around the map when fitting: 100 px in total sideways, 120 px vertically. */
 export const FIT_MARGIN = { x: 100, y: 120 } as const;
 
+/** Position and size of one card, all `mapBounds` needs. */
+export type MapBox = Pick<MapNode, "x" | "y" | "w" | "h">;
+
+/**
+ * Box the fit has to show: the laid-out map plus every card the user dragged or
+ * resized outside it (T-243, B5). Offsets are applied after `layoutMap`, so a card
+ * dragged left of the map (the root, typically) has a negative x that the plain
+ * `width`/`height` do not cover; fitting only those cut the card off at the edge.
+ */
+export function mapBounds(
+  layout: Pick<MapLayout, "width" | "height"> & { nodes?: readonly MapBox[] },
+): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  let minX = 0;
+  let minY = 0;
+  let maxX = layout.width;
+  let maxY = layout.height;
+  for (const node of layout.nodes ?? []) {
+    minX = Math.min(minX, node.x - MAP_PAD);
+    minY = Math.min(minY, node.y - MAP_PAD);
+    maxX = Math.max(maxX, node.x + node.w + MAP_PAD);
+    maxY = Math.max(maxY, node.y + node.h + MAP_PAD);
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
 /**
  * Scale and offset that fit the whole map inside the viewport.
  *
  * Port of the legacy `pasLayar`: the map is centred on both axes (nudged 10 px up for
  * the toolbar) and zoomed in at most to 1.1. Zooming out below `minScale` is refused:
  * on a busy map the cards would become unreadable. When the map still does not fit at
- * that scale it is anchored at the padding so its top-left stays reachable.
+ * that scale it is anchored at the padding so its top-left stays reachable. Cards
+ * dragged outside the layout are included (`mapBounds`).
  */
 export function fitTransform(
-  layout: Pick<MapLayout, "width" | "height">,
+  layout: Pick<MapLayout, "width" | "height"> & { nodes?: readonly MapBox[] },
   viewport: { w: number; h: number },
   options: { padding?: number; minScale?: number } = {},
 ): { scale: number; x: number; y: number } {
   const padding = options.padding ?? MAP_PAD;
   const minScale = options.minScale ?? 0.5;
   if (layout.width <= 0 || !viewport.w || !viewport.h) return { scale: 1, x: padding, y: padding };
+  const box = mapBounds(layout);
   const fit = Math.min(
     FIT_MAX_SCALE,
-    (viewport.w - FIT_MARGIN.x) / layout.width,
-    (viewport.h - FIT_MARGIN.y) / layout.height,
+    (viewport.w - FIT_MARGIN.x) / box.width,
+    (viewport.h - FIT_MARGIN.y) / box.height,
   );
   const scale = Math.max(minScale, fit);
   return {
     scale,
-    x: Math.max(padding, (viewport.w - layout.width * scale) / 2),
-    y: Math.max(padding, (viewport.h - layout.height * scale) / 2 - 10),
+    x: Math.max(padding, (viewport.w - box.width * scale) / 2) - box.x * scale,
+    y: Math.max(padding, (viewport.h - box.height * scale) / 2 - 10) - box.y * scale,
   };
 }
 

@@ -15,6 +15,13 @@ Format tiap entri:
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
 
+## 2026-11-18 · S-2026-11-18-claude-peta-overlay
+**Task:** T-243 (done)
+**Yang dikerjakan:** temuan PETA.md §12 R1, R2, B5, B6. Mockup `design/acuan/Fungu Peta Overlay.html` (`#panel`/`#palet`/`#saring`, dicek terang+gelap lewat Chrome headless). `map-theme.css`: kolom panel `margin-top: 44px`; `.fungu-palette` 580 px di 12vh (gaya `kan-cari-kotak`); pil saringan `.fungu-chip.fungu-filter-tag` di bar, strip `.fungu-filter-tags` melayang dihapus. `WorkspaceToolbar.tsx` + `map-filters.ts` (`barFilterKeys`, tanpa pil Butuh kamu karena chip-nya sudah tertekan). B5: kamera saat panel ditutup ternyata sudah kembali (diukur: Zenwel x 998 → 778 → 998); kartu akar terpotong karena `fitTransform` hanya memakai lebar tata letak tanpa offset seret — sekarang `mapBounds` ikut kartu yang digeser/diubah ukurannya dan `useCanvasCamera` menerima `displayLayout` (`model.ts`, `WorkspaceMap.tsx`). +3 tes.
+**Keputusan baru:** – (keputusan sesi: saringan aktif tetap ditampilkan sebagai pil × di bar — legacy hanya badge di Tampilan, tapi pil T-185 dipertahankan dan dipindah ke bar; Butuh kamu tidak diberi pil ganda. Membuka panel tetap menggeser kamera setengah lebar panel seperti legacy T-100, jadi kartu paling kiri bisa tertutup selama panel terbuka.)
+**Belum selesai / lanjut dari:** tidak ada.
+**Catatan untuk sesi berikutnya:** diuji di jendela dev (CDP 9239) gelap + terang: panel y=44, Esc → kamera kembali, Ctrl+K kotak 580×468 di y=138, Fokus hari ini + Beres ditampilkan → dua pil di bar, × menghapus satu, tombol fit kini membingkai kartu akar yang digeser (offset `root` dx −365 di profil uji). Saringan dikembalikan kosong, tema dikembalikan gelap. Browser pane hanya merender snapshot statis untuk berkas lokal (tanpa emulasi gelap): cek mockup pakai Chrome headless `--blink-settings=preferredColorScheme=0|1`.
+
 ## 2026-11-18 · S-2026-11-18-claude-peta-keyboard
 **Task:** T-242 (done)
 **Yang dikerjakan:** temuan PETA.md §12 R3, R4, R5. Modul murni baru `workspace-map/map-keyboard.ts` (+13 tes, terdaftar) untuk aturan Esc/F2/Del; `useMapKeyboard.ts` membaca status modal di fase capture `window` (sebelum Radix menutup dialog) sehingga Del/F2/Esc diam saat dialog/palet terbuka. Del pada proyek/grup/multi-select mengarsipkan semua chat di cabangnya (termasuk yang disembunyikan filter) dengan toast Urungkan; grup tidak lagi dibubarkan lewat Del (Bubarkan tetap di menu); kartu tanpa chat memberi toast "Belum ada chat untuk diarsipkan". F2 proyek = rename inline lewat `saveProject({ name })` upstream (`ProjectNode`, `MapWorld`, `card-parts`). Esc/nama kosong pada node baru dari klik 2× latar menghapus node itu (`useMapGroups.discard`). Locale +2 kunci. Tanpa mockup: perilaku murni, rename proyek memakai kolom rename yang sama dengan kartu grup (K-74).
@@ -49,21 +56,17 @@ Format tiap entri:
 **Keputusan baru:** K-88 — klik 2× latar = node bebas (grup akar) di slot tata letak, bukan proyek baru di titik klik.
 **Belum selesai / lanjut dari:** node bebas belum bisa menampung chat langsung: chat = task upstream yang selalu butuh proyek, jadi grup akar hanya bisa memuat grup/proyek. Kalau user ingin node bebas berisi chat, perlu keputusan model data (container Fungu sendiri atau proyek "tanpa induk").
 **Catatan untuk sesi berikutnya:** `createIn` dipakai menu "Tambah grup" juga; menambah grup selalu menggeser tinggi kolom dan memicu fit kamera 0,4 dtk. Uji di jendela dev profil terisolasi lewat CDP 9239; tiga helper CDP (`drive9239.mjs`, `shot9239.mjs`) ada di `%TEMP%ungu-cdp`. Jendela dev bisa `visibilityState=hidden` walau HWND terlihat — pulihkan semua HWND proses electron (ShowWindow 5 lalu 9) sebelum mengirim Input.
+
 ## 2026-11-18 · S-2026-11-18-zcode-sinkron-upstream
 **Task:** T-175 (done)
 **Yang dikerjakan:** pull remote (`c2922ac5` → `9e5eb4a7`, 7 commit Claude T-233–T-237) lalu menetapkan prosedur sinkron upstream. FORK.md § Aturan sinkron ditulis ulang: merge di cabang integrasi lokal, bukan rebase; pra-cek `node scripts/check-fork-patch-files.mjs`; konflik patch dimenangkan versi Fungu; verifikasi; fast-forward `main` + push biasa. AGENTS.md dan K-71 diselaraskan. Skrip baru `scripts/check-fork-patch-files.mjs` (baca tabel patch di FORK.md, `--list`, `--base`) langsung menemukan 13 berkas yang belum tercatat: entri tabel dirapikan (ikon `build/icons/*.png`, test slash Claude, `AGENTS.md`/`README.md`/`.gitignore`, skrip baru). `scripts/README.md` diperbarui.
 **Keputusan baru:** K-87 — sinkron `main` gabungan lewat merge di cabang integrasi lokal; rebase dan force-push ditolak karena riwayat sudah di-push.
 **Belum selesai / lanjut dari:** belum ada rilis upstream baru (`upstream/main` masih `a9fe401e` / v3.17.2), jadi prosedur K-87 belum dijalankan sekali pun. Task terbuka tersisa: T-232 (skin UI lapis 2, mulai dari mockup).
 **Catatan untuk sesi berikutnya:** jangan pakai resep lama "rebase di worktree `zcode-fork`" — sudah diganti K-87. Skrip cek patch memakai `git ls-tree upstream/main`, jadi ref itu harus ada; jalankan dari root repo. Derau CRLF 14 berkas `node-repl-host/dist-types` harus dikembalikan sebelum sinkron/push.
+
 ## 2026-11-17 · S-2026-11-17-claude-pilihmodel (T-237)
 **Task:** T-237 (done)
 **Yang dikerjakan:** Fungu bisa dipakai dengan langganan Claude saja. Tiga gerbang dibuka bila `claudeSubscriptionEnabled` nyala: (1) layar login ZCode saat start (`useProviderAvailabilityLoginEntryGuard`, Root menunggu `appSettings`), (2) gerbang draft "No model available" (`useDraftModelReadinessGate`), (3) readiness agent di services (`zcodeAgentService` + `node.ts`). Uji di jendela dev dengan `provider_config.json` terisolasi dikosongkan lagi (salinan provider OpenCode Go dari T-236 dihapus): peta terbuka, Haiku 5.5 membalas "siap" lewat `claude` CLI (`claude-haiku-5-5`). 10 tes baru.
 **Keputusan baru:** –
 **Belum selesai / lanjut dari:** belum diuji untuk alur onboarding pertama kali (data baru tanpa `providerFamilyDomain` dan sakelar Claude mati: pengguna tetap diarahkan ke login ZCode, karena sakelar Claude ada di Pengaturan). Lencana "Soon" di grup Claude masih usang.
 **Catatan untuk sesi berikutnya:** perubahan services/zcode-cli butuh restart penuh `dev-desktop-isolated.ps1` dari root repo; perubahan UI cukup reload halaman via CDP (`Page.reload`).
-## 2026-11-17 · S-2026-11-17-claude-pilihmodel (lanjutan)
-**Task:** T-236 (done)
-**Yang dikerjakan:** uji pakai langganan Claude lewat Fungu. Kirim pesan ditolak `modelUnavailable` oleh `preflightPromptTurn` (cek Provider Registry). Ditambal: seleksi `claude-cli` melewati cek itu. Uji di jendela dev: Haiku 5.5 membalas "halo" lewat `claude` CLI; sesi CLI tersimpan dengan model `claude-haiku-5-5`. Untuk uji ini provider OpenCode Go disalin dari config ZCode user ke `%LOCALAPPDATA%\fungu-dev-isolated\data\.zcode\v2\provider_config.json` (cadangan `.bak-t235`).
-**Keputusan baru:** –
-**Belum selesai / lanjut dari:** Fungu belum bisa dipakai dengan langganan Claude **saja**: tanpa provider ZCode, `useDraftModelReadinessGate` (UI) dan `startModelExecutionClient` (services, readiness registry) memblokir. Perlu task baru.
-**Catatan untuk sesi berikutnya:** perubahan di `apps/zcode-cli` butuh restart penuh `dev-desktop-isolated.ps1` (CLI dibangun ulang saat start). Data terisolasi memang berisi proyek uji (Fungu, Zenwel) — bukan akun asli. Jalankan skrip dari root repo, bukan dari `apps/zcode-cli`.

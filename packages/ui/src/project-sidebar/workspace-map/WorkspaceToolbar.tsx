@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
-import { activeFilterKeys, clearFilter, toggleFilter, type MapFilterKey } from "./map-filters.js";
+import { barFilterKeys, clearFilter, toggleFilter, type MapFilterKey } from "./map-filters.js";
 import type { MapFilters } from "./model.js";
 import { AMBER, FilterChip } from "./WorkspaceNodes.js";
 import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
@@ -16,8 +16,10 @@ import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
  * menu (T-198). "Proyek baru" (T-181) is no longer on the bar; creation stays
  * reachable from the empty state and the canvas double-click.
  *
- * Filters the user turned on are echoed as removable tags under the bar (T-185), so
- * a narrowed map always says so and can be widened without hunting in a menu.
+ * Filters the user turned on are echoed as removable pills (T-185), so a narrowed map
+ * always says so and can be widened without hunting in a menu. T-243 moved them from
+ * a strip floating over the canvas into the bar's right cluster, next to "Tampilan",
+ * like the legacy bar marks its filters (`BarAtas.tsx:177-243`).
  *
  * T-187: the bar uses the legacy Fungu panel/line/ink palette and the mockup chip
  * shape; the active chip is a tint of the selected color, not an upstream token.
@@ -99,7 +101,7 @@ export function WorkspaceToolbar({
   const { intl } = useZCodeIntl();
   const t = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id: `map.${id}` }, values);
-  const tags = activeFilterKeys(filters);
+  const tags = barFilterKeys(filters);
   // "Butuh kamu" is a filter chip, so it stays clickable while it is on even when the
   // count drops to 0; otherwise the user could not turn it off again (legacy parity).
   const attentionDisabled = attentionCount === 0 && !filters.attentionOnly;
@@ -168,6 +170,25 @@ export function WorkspaceToolbar({
         </div>
 
         <div className="fungu-toolbar-right">
+          {tags.map((key) => (
+            <span
+              key={key}
+              className="fungu-chip fungu-filter-tag"
+              data-testid={`project-map-filter-pill-${key}`}
+            >
+              {t(FILTER_LABEL_ID[key])}
+              <button
+                type="button"
+                data-testid={`project-map-filter-tag-${key}`}
+                className="fungu-filter-tag-x"
+                aria-label={t("filter.remove", { name: t(FILTER_LABEL_ID[key]) })}
+                onClick={() => onChange(clearFilter(filters, key))}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+
           <div className="fungu-chips">
             <FilterChip
               active={filters.attentionOnly}
@@ -191,25 +212,6 @@ export function WorkspaceToolbar({
           />
         </div>
       </div>
-
-      {tags.length ? (
-        <div className="fungu-filter-tags" data-testid="project-map-filter-tags">
-          {tags.map((key) => (
-            <span key={key} className="fungu-filter-tag">
-              {t(FILTER_LABEL_ID[key])}
-              <button
-                type="button"
-                data-testid={`project-map-filter-tag-${key}`}
-                className="fungu-filter-tag-x"
-                aria-label={t("filter.remove", { name: t(FILTER_LABEL_ID[key]) })}
-                onClick={() => onChange(clearFilter(filters, key))}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

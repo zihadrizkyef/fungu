@@ -54,6 +54,17 @@ export function activeFilterKeys(filters: MapFilters): MapFilterKey[] {
   return keys;
 }
 
+/**
+ * Filter pills shown inside the map bar (T-243, B6).
+ *
+ * The legacy bar marks active filters in the bar itself, not in a strip floating over
+ * the canvas. "Butuh kamu" is already a pressed chip in the bar, so it gets no extra
+ * pill; the other active filters sit next to "Tampilan" with their own ×.
+ */
+export function barFilterKeys(filters: MapFilters): MapFilterKey[] {
+  return activeFilterKeys(filters).filter((key) => key !== "attentionOnly");
+}
+
 export function toggleFilter(filters: MapFilters, key: MapFilterKey): MapFilters {
   return { ...filters, [key]: !filters[key] };
 }

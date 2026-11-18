@@ -274,7 +274,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   const { camera, viewport, canvasRef, cameraRef, animate, setDirect, fit, zoomBy, skipNextFit } =
-    useCanvasCamera(layout, viewProjectKey);
+    // The display layout (with drag offsets) so "fit" also frames a dragged card (T-243).
+    useCanvasCamera(displayLayout, viewProjectKey);
 
   // Node offsets and sizes are display state, so they are written as they change.
   useEffect(() => {
