@@ -8,21 +8,15 @@ import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import {
   MAP_ROOT_KEY,
-  applyFilters,
   countStatuses,
   mapProjectsFromTree,
   type MapCardSize,
   type MapNode,
   type MapTask,
 } from "./model.js";
-import {
-  branchTrail,
-  buildMapForest,
-  forestChats,
-  forestDrawnChats,
-  groupKey,
-  layoutMap,
-} from "./map-forest.js";
+import { useMapForests } from "./useMapForests.js";
+import { selectionCanFold } from "./node-actions.js";
+import { branchTrail, forestChats, forestDrawnChats, groupKey, layoutMap } from "./map-forest.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
 import { toggledPaletteOpen } from "./map-interactions.js";
@@ -192,19 +186,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     onCreateProject: openCreate,
   });
 
-  const visibleProjects = useMemo(() => applyFilters(projects, filters), [projects, filters]);
-  /** The display forest: filtered projects organised by the Fungu groups (T-174). */
-  const forest = useMemo(
-    () => buildMapForest(visibleProjects, projects, groups.state),
-    [visibleProjects, projects, groups.state],
-  );
-  /**
-   * Every branch without the view filters: archiving a project or group (Del, T-242)
-   * covers the chats a filter hides too, like the legacy node archive.
-   */
-  const fullForestByKey = useMemo(
-    () => buildMapForest(projects, projects, groups.state).byKey,
-    [projects, groups.state],
+  /** Filtered, unfiltered and preview forests (T-174, T-242, T-244). */
+  const { visibleProjects, forest, fullForestByKey, previewByKey, projectByKey } = useMapForests(
+    projects,
+    filters,
+    groups.state,
   );
   /** The entered branch (project or group) or null for the whole map. */
   const viewBranch = viewProjectKey ? (forest.byKey.get(viewProjectKey) ?? null) : null;
@@ -226,11 +212,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     [viewProjectKey, forest, t],
   );
 
-  /** Owning project of every drawn chat; group-nested chats need it for the folder chip. */
-  const projectByKey = useMemo(
-    () => new Map(visibleProjects.map((project) => [project.key, project])),
-    [visibleProjects],
-  );
   /** Every chat known to the tree, archived included: the palette's local index. */
   const searchChats = useMemo(() => searchChatsFromTree(tree, projects), [tree, projects]);
 
@@ -260,8 +241,20 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         tokens: taskTokens,
         drafts,
         projects: projectByKey,
+        previewBranches: previewByKey,
+        showDone: filters.showDone,
       }),
-    [layoutRoots, expanded, cardSizes, viewBranch, taskTokens, drafts, projectByKey],
+    [
+      layoutRoots,
+      expanded,
+      cardSizes,
+      viewBranch,
+      taskTokens,
+      drafts,
+      projectByKey,
+      previewByKey,
+      filters.showDone,
+    ],
   );
   const baseNodeByKey = useMemo(
     () => new Map(layout.nodes.map((node) => [node.key, node])),
@@ -389,6 +382,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       rename: groups.rename,
       scoped: groups.scoped,
       discard: groups.discard,
+      pinned: groups.pinned,
     },
     chatClaimOf: (taskId) => groups.state.chatGroup[taskId] ?? null,
     groupKeys: knownGroupKeys,
@@ -435,6 +429,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     onRenameChat: startRename,
     onCreateNode: createNode,
     onToggleGroup: toggleProject,
+    groupScoped: groups.scoped,
   });
 
   /** Boxes for the wires: the previewed card follows the pointer while dragging. */
@@ -546,7 +541,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const { panelOpen, panelPresence, panelSnapshot } = useMapPanelSnapshot({
     panel,
     panelRows,
-    forest,
+    forest: { byKey: fullForestByKey },
     projects,
     t,
   });
@@ -626,6 +621,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
               menu: (key, kind, x, y) => openMenu({ key, kind, x, y }),
               addChat: (key) => runCardAction("add-chat", key),
               enter: (key) => runCardAction("enter-project", key),
+              addNode: (key) => groups.groupAction("add-group", key),
+              setFolder: (key) => groups.groupAction("set-folder", key),
               openFolded: openPanel,
               open: openTask,
               archive: (key) => runCardAction("archive", key),
@@ -644,7 +641,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
               countLabel={t("selectionCount", { count: selectedCards.length })}
               pinState={selectionPinState(selectedTasks.map((node) => node.task?.pinned ?? false))}
               hasTasks={selectedTasks.length > 0}
-              hasProjects={selectedCards.some((node) => node.kind === "project")}
+              canFold={selectionCanFold(selectedCards.map((node) => node.kind))}
               labels={{
                 fold: t("selectionFold"),
                 pin: t("selectionPin"),

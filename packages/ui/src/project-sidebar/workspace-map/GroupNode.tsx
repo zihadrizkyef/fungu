@@ -1,12 +1,26 @@
 import { memo } from "react";
-import { ChevronDown, ChevronRight, FolderPlus, Maximize2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  Maximize2,
+  MessageSquarePlus,
+  Network,
+  Star,
+} from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import { MAP_BADGED_STATUSES, type MapGroupView, type MapTaskStatus } from "./model.js";
+import {
+  MAP_BADGED_STATUSES,
+  doneChipShown,
+  type MapFoldPreview,
+  type MapGroupView,
+  type MapTaskStatus,
+} from "./model.js";
 import { basenameOfPath } from "./cards.js";
 import type { MapDetail } from "./detail-level.js";
-import { previewLayout } from "./preview.js";
 import {
+  CardFoldPreview,
   CardMenuButton,
   FolderChip,
   HoverActions,
@@ -19,14 +33,18 @@ import { RenameField } from "./TaskNode.js";
 
 /**
  * Synthetic group card (T-174): the same anatomy as the project card — name, status
- * counts of its subtree, `✓ N` chip, fold toggle, folder chip with a path tooltip,
- * hover icons and, when folded, the mini tree of everything inside — plus the chat
+ * counts of its subtree, `✓ N` chip (opens the "Beres" tab), fold toggle, folder chip
+ * with a path tooltip, the legacy hover icons (chat, node inside, folder, focus) and,
+ * when folded, the nested mini tree of everything inside (T-244) — plus the chat
  * card's inline rename (F2). Groups are Fungu display data (`group-store.ts`), so
  * rename and folder live here instead of an upstream editor dialog.
  */
 export const GroupNode = memo(function GroupNode({
   nodeKey,
   group,
+  preview,
+  drafts,
+  showDone,
   hasChildren,
   x,
   y,
@@ -42,6 +60,12 @@ export const GroupNode = memo(function GroupNode({
 }: {
   nodeKey: string;
   group: MapGroupView;
+  /** Mini tree when the layout folded this card (T-244). */
+  preview?: MapFoldPreview;
+  /** Chats with an unsent draft: the folded caption counts them (T-244 B10). */
+  drafts: ReadonlyMap<string, number>;
+  /** Finished chats are on the canvas: the `✓ N` chip steps aside (R6). */
+  showDone: boolean;
   /** The group holds subgroups or projects (chats are counted separately). */
   hasChildren: boolean;
   x: number;
@@ -66,18 +90,33 @@ export const GroupNode = memo(function GroupNode({
     return acc;
   }, {});
   const hasContent = group.totalChats > 0 || group.subtreeChats.length > 0 || hasChildren;
-  const preview = expanded || !detail.preview ? null : previewLayout(group.subtreeChats);
-  const doneChip = group.doneCount > 0;
+  const doneChip = doneChipShown(group.doneCount, {
+    showDone,
+    folded: !expanded && Boolean(preview),
+  });
   const actions_: HoverAction[] = [];
   if (detail.hoverActions) {
+    // Legacy `KartuNode` group icons (T-244 B9): chat, node inside, folder, focus.
     if (canAddChat) {
       actions_.push({
         id: "add-chat",
         label: intl.formatMessage({ id: "map.action.newChat" }),
-        icon: <FolderPlus className="size-3.5" />,
+        icon: <MessageSquarePlus className="size-3.5" />,
         onClick: () => actions.addChat(nodeKey),
       });
     }
+    actions_.push({
+      id: "add-node",
+      label: intl.formatMessage({ id: "map.action.addNode" }),
+      icon: <Network className="size-3.5" />,
+      onClick: () => actions.addNode(nodeKey),
+    });
+    actions_.push({
+      id: "set-folder",
+      label: intl.formatMessage({ id: "map.action.setFolder" }),
+      icon: <Folder className="size-3.5" />,
+      onClick: () => actions.setFolder(nodeKey),
+    });
     actions_.push({
       id: "focus",
       label: intl.formatMessage({ id: "map.action.focusGroup" }),
@@ -119,6 +158,12 @@ export const GroupNode = memo(function GroupNode({
         ) : (
           <span className="fungu-card-name">{group.name}</span>
         )}
+        {group.pinned && !renaming ? (
+          <Star
+            className="fungu-star size-2.5 shrink-0 fill-current"
+            aria-label={intl.formatMessage({ id: "map.pinned" })}
+          />
+        ) : null}
         {renaming ? null : (
           <span className="fungu-counts">
             {MAP_BADGED_STATUSES.filter((status) => counts[status]).map((status) => (
@@ -134,9 +179,19 @@ export const GroupNode = memo(function GroupNode({
           </span>
         )}
         {doneChip && !renaming ? (
-          <span className="fungu-done-chip" title={intl.formatMessage({ id: "map.doneChipHint" })}>
+          <button
+            type="button"
+            data-no-drag="true"
+            className="fungu-done-chip"
+            title={intl.formatMessage({ id: "map.doneChipHint" })}
+            aria-label={intl.formatMessage({ id: "map.doneChipLabel" }, { count: group.doneCount })}
+            onClick={(event) => {
+              event.stopPropagation();
+              actions.doneChip(nodeKey);
+            }}
+          >
             ✓ {group.doneCount}
-          </span>
+          </button>
         ) : null}
         {hasContent && !renaming ? (
           <button
@@ -166,42 +221,20 @@ export const GroupNode = memo(function GroupNode({
         ) : null}
         {renaming ? null : <HoverActions actions={actions_} />}
       </div>
-      {preview && preview.bars.length ? (
-        <>
-          <div className="fungu-embed">
-            <svg
-              width={preview.width}
-              height={preview.height}
-              viewBox={`0 0 ${preview.naturalWidth} ${preview.naturalHeight}`}
-              aria-hidden="true"
-              data-testid="project-map-group-preview"
-            >
-              {preview.wires.map((wire) => (
-                <path
-                  key={wire.key}
-                  d={wire.d}
-                  stroke="var(--fungu-edge)"
-                  strokeWidth={1 / preview.scale}
-                  fill="none"
-                />
-              ))}
-              {preview.bars.map((bar) => (
-                <rect
-                  key={bar.key}
-                  x={bar.x}
-                  y={bar.y + bar.h * 0.3}
-                  width={bar.w}
-                  height={bar.h * 0.4}
-                  rx={bar.h * 0.2}
-                  fill={bar.status ? STATUS_COLOR[bar.status] : "var(--fungu-group)"}
-                />
-              ))}
-            </svg>
-          </div>
-          <div className="fungu-embed-cap">
-            {intl.formatMessage({ id: "map.previewCaption" }, { count: group.totalChats })}
-          </div>
-        </>
+      {preview && !expanded && detail.preview ? (
+        <CardFoldPreview
+          preview={preview}
+          drafts={drafts}
+          testId="project-map-group-preview"
+          caption={(count, draftCount) =>
+            draftCount > 0
+              ? intl.formatMessage(
+                  { id: "map.previewCaptionDrafts" },
+                  { count, drafts: draftCount },
+                )
+              : intl.formatMessage({ id: "map.previewCaption" }, { count })
+          }
+        />
       ) : null}
       {renaming ? null : <ResizeHandles />}
     </div>

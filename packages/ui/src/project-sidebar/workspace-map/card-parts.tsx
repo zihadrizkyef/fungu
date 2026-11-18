@@ -16,7 +16,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
-import { type MapTask, type MapTaskStatus } from "./model.js";
+import { type MapFoldPreview, type MapTask, type MapTaskStatus } from "./model.js";
+import { previewTreeLayout } from "./preview.js";
 import { RESIZE_SIDES, type ResizeSide } from "./resize.js";
 import type { MapMenuAction } from "./node-actions.js";
 
@@ -62,6 +63,12 @@ export interface MapTaskActions {
 /** Group card actions (T-174): Fungu display data, no upstream editor involved. */
 export interface MapGroupActions {
   toggle(key: string): void;
+  /** `✓ N` chip: the chat panel on its "Beres" tab (T-244 R6). */
+  doneChip(key: string): void;
+  /** Hover "Bikin node di dalam": a subgroup with its name editable (T-244 B9). */
+  addNode(key: string): void;
+  /** Hover "Folder kerja": the group folder dialog (T-244 B9). */
+  setFolder(key: string): void;
   menu(key: string, x: number, y: number): void;
   enter(key: string): void;
   addChat(key: string): void;
@@ -126,6 +133,62 @@ export function FolderChip({
         </span>
       ) : null}
     </span>
+  );
+}
+
+/**
+ * Mini tree of a folded project or group card (T-244): nested bars, wires and the
+ * caption "N chat di dalam · M punya draf". The caption counts every chat of the
+ * folded branch, the same set the bars stand for.
+ */
+export function CardFoldPreview({
+  preview,
+  drafts,
+  testId,
+  caption,
+}: {
+  preview: MapFoldPreview;
+  drafts: ReadonlyMap<string, number>;
+  testId: string;
+  caption(count: number, drafts: number): string;
+}) {
+  const layout = previewTreeLayout(preview.tree);
+  if (!layout.bars.length) return null;
+  const draftCount = preview.chatIds.filter((id) => drafts.has(id)).length;
+  return (
+    <>
+      <div className="fungu-embed">
+        <svg
+          width={layout.width}
+          height={layout.height}
+          viewBox={`0 0 ${layout.naturalWidth} ${layout.naturalHeight}`}
+          aria-hidden="true"
+          data-testid={testId}
+        >
+          {layout.wires.map((wire) => (
+            <path
+              key={wire.key}
+              d={wire.d}
+              stroke="var(--fungu-edge)"
+              strokeWidth={1 / layout.scale}
+              fill="none"
+            />
+          ))}
+          {layout.bars.map((bar) => (
+            <rect
+              key={bar.key}
+              x={bar.x}
+              y={bar.y + bar.h * 0.3}
+              width={bar.w}
+              height={bar.h * 0.4}
+              rx={bar.h * 0.2}
+              fill={bar.status ? STATUS_COLOR[bar.status] : "var(--fungu-group)"}
+            />
+          ))}
+        </svg>
+      </div>
+      <div className="fungu-embed-cap">{caption(preview.chatIds.length, draftCount)}</div>
+    </>
   );
 }
 

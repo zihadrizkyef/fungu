@@ -1,4 +1,4 @@
-import type { MapTask, MapTaskStatus } from "./model.js";
+import type { MapPreviewNode, MapTask, MapTaskStatus } from "./model.js";
 
 /**
  * Mini tree preview for a folded project card (T-193).
@@ -98,6 +98,106 @@ export function previewLayout(
       d: `M${startX},${startY} C${startX + half},${startY} ${endX - half},${endY} ${endX},${endY}`,
     });
   });
+
+  const scale = Math.min(maxWidth / naturalWidth, maxHeight / naturalHeight);
+  return {
+    naturalWidth,
+    naturalHeight,
+    width: naturalWidth * scale,
+    height: naturalHeight * scale,
+    scale,
+    bars,
+    wires,
+  };
+}
+
+/** Levels of the mini tree drawn below the folded card; deeper chats still count. */
+export const PREVIEW_MAX_DEPTH = 3;
+const BRANCH_GAP = 12;
+
+/** A subgroup or project bar inside the mini tree (not a chat, not a `+N`). */
+function isBranchBar(node: MapPreviewNode): boolean {
+  return node.status === null && !node.key.startsWith("more:");
+}
+
+/**
+ * Nested mini tree of a folded project or group (T-244, legacy `PratinjauMini` which
+ * ran the real `susunTataLetak` on the folded content): branch bars carry their own
+ * column of children, chats are thin status bars, and every parent is centred on its
+ * children, so a folded group with subgroups reads like the canvas it hides. The
+ * tree arrives already trimmed (`branchPreviewTree`); this lays it out and scales it
+ * into the 212×70 box. Pure.
+ */
+export function previewTreeLayout(
+  tree: MapPreviewNode,
+  options: { maxWidth?: number; maxHeight?: number } = {},
+): PreviewLayout {
+  const maxWidth = options.maxWidth ?? PREVIEW_MAX_WIDTH;
+  const maxHeight = options.maxHeight ?? PREVIEW_MAX_HEIGHT;
+  if (tree.children.length === 0 || maxWidth <= 0 || maxHeight <= 0) return EMPTY;
+
+  const heightOf = (node: MapPreviewNode, depth: number) =>
+    depth === 0 || isBranchBar(node) ? PROJECT_H : CHAT_H;
+  const childrenOf = (node: MapPreviewNode, depth: number) =>
+    depth < PREVIEW_MAX_DEPTH ? node.children : [];
+  const gap = (a: MapPreviewNode, b: MapPreviewNode) =>
+    isBranchBar(a) || isBranchBar(b) ? BRANCH_GAP : CHAT_GAP;
+
+  const spans = new Map<MapPreviewNode, number>();
+  const measure = (node: MapPreviewNode, depth: number): number => {
+    const kids = childrenOf(node, depth);
+    let column = 0;
+    kids.forEach((child, index) => {
+      column += measure(child, depth + 1);
+      if (index > 0) column += gap(kids[index - 1]!, child);
+    });
+    const span = Math.max(column, heightOf(node, depth));
+    spans.set(node, span);
+    return span;
+  };
+  const naturalHeight = measure(tree, 0);
+
+  const bars: PreviewBar[] = [];
+  const wires: PreviewWire[] = [];
+  let naturalWidth = 0;
+  const place = (node: MapPreviewNode, x: number, top: number, depth: number): PreviewBar => {
+    const h = heightOf(node, depth);
+    const w = depth === 0 ? PROJECT_W : CHAT_W;
+    const span = spans.get(node) ?? h;
+    const bar: PreviewBar = {
+      key: node.key,
+      status: node.status,
+      x,
+      y: top + (span - h) / 2,
+      w,
+      h,
+    };
+    bars.push(bar);
+    naturalWidth = Math.max(naturalWidth, x + w);
+    const kids = childrenOf(node, depth);
+    let column = 0;
+    kids.forEach((child, index) => {
+      column += spans.get(child) ?? 0;
+      if (index > 0) column += gap(kids[index - 1]!, child);
+    });
+    const childX = x + w + COLUMN_GAP;
+    let cursor = top + (span - column) / 2;
+    const startX = x + w;
+    const startY = bar.y + h / 2;
+    const half = COLUMN_GAP / 2;
+    kids.forEach((child, index) => {
+      if (index > 0) cursor += gap(kids[index - 1]!, child);
+      const childBar = place(child, childX, cursor, depth + 1);
+      const endY = childBar.y + childBar.h / 2;
+      wires.push({
+        key: `${node.key}>${child.key}`,
+        d: `M${startX},${startY} C${startX + half},${startY} ${childX - half},${endY} ${childX},${endY}`,
+      });
+      cursor += spans.get(child) ?? 0;
+    });
+    return bar;
+  };
+  place(tree, 0, 0, 0);
 
   const scale = Math.min(maxWidth / naturalWidth, maxHeight / naturalHeight);
   return {

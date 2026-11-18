@@ -153,6 +153,11 @@ export interface CardContent {
   task?: CardTask;
   /** Folded project: the mini preview adds height. */
   folded?: boolean;
+  /**
+   * The folded card draws a mini tree (T-244): its content can be finished chats or
+   * subgroups the filtered `tasks` do not hold. Without it, `tasks` decides.
+   */
+  hasPreview?: boolean;
   /** An unsent composer draft adds the "Draf tersimpan" row (T-193). */
   hasDraft?: boolean;
   /** An error or goal line adds the detail row; it sits next to the draft row. */
@@ -176,7 +181,8 @@ export function cardContentHeight(card: CardContent, w: number): number {
   if (container) {
     const name = container.name || "";
     const lines = nameLines(name, room - projectTitleReserve(container));
-    const preview = card.folded && container.tasks.length ? PROJECT_PREVIEW_HEIGHT : 0;
+    const drawsPreview = card.hasPreview ?? container.tasks.length > 0;
+    const preview = card.folded && drawsPreview ? PROJECT_PREVIEW_HEIGHT : 0;
     const height = FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + INFO_HEIGHT + preview;
     return Math.max(preview ? FOLDED_PROJECT_MIN_HEIGHT : MIN_CARD_HEIGHT, height);
   }

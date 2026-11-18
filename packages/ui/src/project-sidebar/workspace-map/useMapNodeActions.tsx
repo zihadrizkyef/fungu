@@ -72,6 +72,8 @@ export interface MapGroupOps {
   scoped(key: string): boolean;
   /** Drop a just-created group whose rename was cancelled (T-242 R5). */
   discard(key: string): void;
+  /** Starred group (T-244): the menu entry toggles "Bintangi"/"Lepas bintang". */
+  pinned?(key: string): boolean;
 }
 
 interface MapNodeActionsOptions {
@@ -539,6 +541,11 @@ export function useMapNodeActions({
       if (!target) return;
       // Group and root cards are Fungu display data (T-174): their whole menu is
       // owned by `useMapGroups`, including rename (the field is shared).
+      if (target.kind === "group" && action === "archive") {
+        // Archiving a group archives the chats of its branch (T-244 B8, same as Del).
+        void archiveTasks(chatKeysOf ? chatKeysOf([target.key]) : []);
+        return;
+      }
       if (target.kind === "group" || target.kind === "root") {
         groupOps.action(action, target.key);
         return;
@@ -633,6 +640,7 @@ export function useMapNodeActions({
       openPanel,
       groupOps,
       chatClaimOf,
+      chatKeysOf,
     ],
   );
 
@@ -702,7 +710,10 @@ export function useMapNodeActions({
     if (!menu) return [];
     const task = taskByKey.get(menu.key);
     const project = tree.projects.find((item) => projectKey(item) === menu.key);
-    const pinned = task?.pinned ?? project?.pinned ?? false;
+    const pinned =
+      menu.kind === "group"
+        ? (groupOps.pinned?.(menu.key) ?? false)
+        : (task?.pinned ?? project?.pinned ?? false);
     return mapMenuEntries(menu.kind, {
       unassigned: menu.key === "unassigned",
       canCreateChat: Boolean(onCreateTask),

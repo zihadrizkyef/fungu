@@ -80,8 +80,8 @@ export type MapDoubleClickIntent =
  * Double-click rules of the legacy canvas (T-090/T-098/T-073/T-238).
  *
  * - a project card creates a new chat inside it (the fold lives on its chevron);
- * - a group card folds or opens (T-174: chats are created from its menu, where the
- *   folder rule lives — the legacy "klik 2× grup bikin chat" needs a folder first);
+ * - a group card creates a new chat inside it, like legacy `saatKlikDua` (T-244 B7);
+ *   a map-level group cannot hold chats (no project scope), so it folds or opens;
  * - the title of a chat starts the inline rename;
  * - empty canvas creates a free node (a root group) at the pointer, legacy T-073:
  *   the node has no parent and starts with its name editable;
@@ -94,12 +94,13 @@ export type MapDoubleClickIntent =
 export function doubleClickIntent(
   target: MapDoubleClickTarget,
   canCreateChat: boolean,
+  options: { groupScoped?: boolean } = {},
 ): MapDoubleClickIntent {
   switch (target) {
     case "project":
       return canCreateChat ? "create-chat" : "none";
     case "group":
-      return "toggle-fold";
+      return canCreateChat && options.groupScoped ? "create-chat" : "toggle-fold";
     case "taskTitle":
       return "rename-chat";
     case "background":

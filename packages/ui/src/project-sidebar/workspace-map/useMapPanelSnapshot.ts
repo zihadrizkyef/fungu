@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { forestChats, type MapBranch } from "./map-forest.js";
 import type { MapChatRow, MapGroupView, MapProject } from "./model.js";
 import type { MapChatTab } from "./chat-list.js";
@@ -23,7 +23,10 @@ export function useMapPanelSnapshot({
 }: {
   panel: MapPanelTarget | null;
   panelRows: MapChatRow[];
-  /** The display forest; a group key resolves to its subtree. */
+  /**
+   * The unfiltered forest: a group key resolves to its whole subtree, finished chats
+   * included, so the "Beres" tab is not empty (T-244 R6).
+   */
   forest: { byKey: Map<string, MapBranch> };
   projects: readonly MapProject[];
   t(id: string, values?: Record<string, string | number>): string;
@@ -33,9 +36,11 @@ export function useMapPanelSnapshot({
   const panelProject = panel
     ? (projects.find((project) => project.key === panel.key) ?? null)
     : null;
-  const panelRowsEffective = (() => {
-    if (!panel || !panelGroup) return panelRows;
-    return forestChats([panelBranch!]).map((task) => ({
+  // Memoised: the snapshot effect below depends on it, and a fresh array on every
+  // render made a group panel loop forever (T-244, reached through the `✓ N` chip).
+  const panelRowsEffective = useMemo(() => {
+    if (!panel || !panelGroup || !panelBranch) return panelRows;
+    return forestChats([panelBranch]).map((task) => ({
       id: task.id,
       title: task.title.trim() || t("untitled"),
       status: task.status,
@@ -44,7 +49,7 @@ export function useMapPanelSnapshot({
       workspacePath: task.workspacePath,
       ...(task.workspaceIdentity ? { workspaceIdentity: task.workspaceIdentity } : {}),
     }));
-  })();
+  }, [panel, panelGroup, panelBranch, panelRows, t]);
   const panelTitle = t("panel.title", {
     name: panelGroup
       ? panelGroup.name

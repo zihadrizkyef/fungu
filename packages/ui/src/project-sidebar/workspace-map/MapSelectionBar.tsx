@@ -10,7 +10,7 @@ import type { MapSelectionAction } from "./node-actions.js";
  * Drawn in **screen space** so the dashed box and the action bar keep their size
  * while the canvas is zoomed out. Chat actions need a real upstream path (pin, move,
  * archive with undo, delete with confirm); T-194 adds the legacy **Lipat** action,
- * which folds the selected project cards. A button whose selection has no card of the
+ * which folds the selected project and group cards. A button whose selection has no card of the
  * right kind is disabled instead of doing nothing.
  */
 
@@ -31,7 +31,7 @@ export function MapSelectionBar({
   pinState,
   labels,
   hasTasks,
-  hasProjects,
+  canFold,
   onAction,
 }: {
   camera: Camera;
@@ -44,8 +44,8 @@ export function MapSelectionBar({
   labels: Record<MapSelectionAction, string>;
   /** The selection includes at least one chat (pin/move/archive/delete). */
   hasTasks: boolean;
-  /** The selection includes at least one project (fold). */
-  hasProjects: boolean;
+  /** The selection includes a project or a group (fold, T-244 R7). */
+  canFold: boolean;
   onAction(action: MapSelectionAction): void;
 }) {
   if (!boxes.length) return null;
@@ -92,7 +92,7 @@ export function MapSelectionBar({
       >
         <span className="fungu-select-count">{countLabel}</span>
         <span className="fungu-select-rule" aria-hidden="true" />
-        {button("fold", <FoldVertical className="size-3.5" />, { disabled: !hasProjects })}
+        {button("fold", <FoldVertical className="size-3.5" />, { disabled: !canFold })}
         {button(
           "pin",
           <Star className={cn("size-3.5", pinState === "unpin" && "fill-current")} />,
@@ -101,7 +101,10 @@ export function MapSelectionBar({
           },
         )}
         {button("move", <FolderInput className="size-3.5" />, { disabled: !hasTasks })}
-        {button("archive", <Archive className="size-3.5" />, { disabled: !hasTasks })}
+        {button("archive", <Archive className="size-3.5" />, {
+          // Projects and groups archive the chats of their branch (T-242 R4).
+          disabled: !hasTasks && !canFold,
+        })}
         <span className="fungu-select-rule" aria-hidden="true" />
         {button("delete", <Trash2 className="size-3.5" />, { danger: true, disabled: !hasTasks })}
         {button("clear", <X className="size-3.5" />)}

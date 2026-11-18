@@ -2,11 +2,17 @@ import { memo } from "react";
 import { ChevronDown, ChevronRight, Maximize2, MessageSquarePlus, Star } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import { MAP_BADGED_STATUSES, type MapProject, type MapTaskStatus } from "./model.js";
+import {
+  MAP_BADGED_STATUSES,
+  doneChipShown,
+  type MapFoldPreview,
+  type MapProject,
+  type MapTaskStatus,
+} from "./model.js";
 import { basenameOfPath } from "./cards.js";
 import type { MapDetail } from "./detail-level.js";
-import { previewLayout } from "./preview.js";
 import {
+  CardFoldPreview,
   CardMenuButton,
   FolderChip,
   HoverActions,
@@ -29,6 +35,7 @@ import { RenameField } from "./TaskNode.js";
 export const ProjectNode = memo(function ProjectNode({
   nodeKey,
   project,
+  preview,
   drafts,
   hasChildren,
   x,
@@ -46,6 +53,8 @@ export const ProjectNode = memo(function ProjectNode({
 }: {
   nodeKey: string;
   project: MapProject;
+  /** Mini tree when the layout folded this card (T-244: finished chats included). */
+  preview?: MapFoldPreview;
   /** Chats with an unsent composer draft: the caption counts them (T-193). */
   drafts: ReadonlyMap<string, number>;
   /** The project holds nested groups (T-174); the fold toggle needs them too. */
@@ -79,11 +88,10 @@ export const ProjectNode = memo(function ProjectNode({
   // has chats — or nested groups (T-174) — keeps its chevron even when a filter hides
   // every chat.
   const hasChats = project.totalChats > 0 || project.tasks.length > 0 || hasChildren;
-  const preview = expanded || !detail.preview ? null : previewLayout(project.tasks);
-  const draftCount = detail.preview
-    ? project.tasks.filter((task) => drafts.has(task.id)).length
-    : 0;
-  const doneChip = project.doneCount > 0 && !showDone;
+  const doneChip = doneChipShown(project.doneCount, {
+    showDone,
+    folded: !expanded && Boolean(preview),
+  });
   const actions_: HoverAction[] = [];
   if (detail.hoverActions) {
     if (canCreateChat) {
@@ -215,47 +223,20 @@ export const ProjectNode = memo(function ProjectNode({
         ) : null}
         {renaming ? null : <HoverActions actions={actions_} />}
       </div>
-      {preview && preview.bars.length ? (
-        <>
-          <div className="fungu-embed">
-            <svg
-              width={preview.width}
-              height={preview.height}
-              viewBox={`0 0 ${preview.naturalWidth} ${preview.naturalHeight}`}
-              aria-hidden="true"
-              data-testid="project-map-preview"
-            >
-              {preview.wires.map((wire) => (
-                <path
-                  key={wire.key}
-                  d={wire.d}
-                  stroke="var(--fungu-edge)"
-                  strokeWidth={1 / preview.scale}
-                  fill="none"
-                />
-              ))}
-              {preview.bars.map((bar) => (
-                <rect
-                  key={bar.key}
-                  x={bar.x}
-                  y={bar.y + bar.h * 0.3}
-                  width={bar.w}
-                  height={bar.h * 0.4}
-                  rx={bar.h * 0.2}
-                  fill={bar.status ? STATUS_COLOR[bar.status] : "var(--fungu-group)"}
-                />
-              ))}
-            </svg>
-          </div>
-          <div className="fungu-embed-cap">
-            {draftCount > 0
+      {preview && !expanded && detail.preview ? (
+        <CardFoldPreview
+          preview={preview}
+          drafts={drafts}
+          testId="project-map-preview"
+          caption={(count, draftCount) =>
+            draftCount > 0
               ? intl.formatMessage(
                   { id: "map.previewCaptionDrafts" },
-                  { count: project.totalChats, drafts: draftCount },
+                  { count, drafts: draftCount },
                 )
-              : intl.formatMessage({ id: "map.previewCaption" }, { count: project.totalChats })}
-          </div>
-        </>
+              : intl.formatMessage({ id: "map.previewCaption" }, { count })
+          }
+        />
       ) : null}
       {renaming ? null : <ResizeHandles />}
     </div>

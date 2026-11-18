@@ -53,6 +53,7 @@ design/
 | `acuan/Fungu Lampiran Terkirim.html` | ✅ Acuan (T-221, K-81) | Lampiran gambar/berkas di komposer dan di balon pesan. Dipakai sebagai acuan pemetaan lampiran composer menjadi blok konten pesan stream-json Claude |
 | `acuan/Fungu Badge Dev.html` | ✅ Acuan (T-239, K-89) | Badge merah "Dev" di title bar untuk build dari repo, dibedakan dari aplikasi Fungu terpasang. Empat varian bentuk dan tampil di Peta/Chat/Pengaturan; yang dipakai: pil penuh `#d93a30` sebelum tombol versi |
 | `acuan/Fungu Peta Overlay.html` | ✅ Acuan (T-243, K-90) | Lapisan overlay Peta mengikuti legacy: panel "Semua chat" di bawah title bar (`#panel`), palet Ctrl+K 580 px di 12vh (`#palet`), saringan aktif sebagai pil di bar, bukan baris melayang (`#saring`). Tema ikut sistem |
+| `acuan/Fungu Peta Grup.html` | ✅ Acuan (T-244, K-90) | Kartu grup & lipatan mengikuti legacy: chip ✓ N tombol + ikon hover chat/node/folder/fokus (`#a`), pratinjau grup bertingkat + "· N punya draf" (`#b`), proyek terlipat berisi chat beres saja (`#c`), menu grup dengan Bintangi/Arsipkan + Lipat multi-select untuk grup (`#d`). Tema ikut sistem |
 | `arsip/Fungu Peta Proyek (eksperimen 1).html` | 🗄️ Arsip | Percobaan pertama Peta: kanvas di sidebar, satu panel tengah. Ditulis ulang jadi v2 |
 | `arsip/Fungu Peta Proyek - 5 Opsi.html` | 🗄️ Arsip | Papan 6 opsi alur; terlalu padat dan tidak jelas, diganti v2 |
 | `arsip/Fungu Peta Proyek - 3 Opsi.html` | 🗄️ Arsip | Papan 3 opsi pertama (peta vs panel kanan) |

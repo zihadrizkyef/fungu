@@ -71,8 +71,10 @@ describe("mapMenuEntries", () => {
       "rename",
       "set-folder",
       "move",
+      "pin",
       "reset-position",
       "all-chats",
+      "archive",
       "delete",
     ]);
     // A map-level group holds projects, so it offers no chat creation.

@@ -24,6 +24,7 @@ import {
   moveProjectToGroup,
   readGroupState,
   renameGroup,
+  setGroupPinned,
   scopeOfGroup,
   setGroupFolder,
   subtreeGroupIds,
@@ -308,6 +309,12 @@ export function useMapGroups({
         case "rename":
           startRenameRef.current?.(key);
           return;
+        case "pin": {
+          const id = key.slice("group:".length);
+          const group = groupById(state, id);
+          if (group) update((current) => setGroupPinned(current, id, !group.pinned));
+          return;
+        }
         case "set-folder": {
           const group = groupById(state, key.slice("group:".length));
           if (group) setFolderPrompt({ key, name: group.name, initial: group.folder ?? "" });
@@ -340,6 +347,7 @@ export function useMapGroups({
       startRenameRef,
       t,
       tree.projects,
+      update,
     ],
   );
 
@@ -444,9 +452,17 @@ export function useMapGroups({
     [state],
   );
 
+  /** Starred group (T-244): the menu says "Lepas bintang" and the card shows a star. */
+  const pinned = useCallback(
+    (key: string) =>
+      key.startsWith("group:") && Boolean(groupById(state, key.slice("group:".length))?.pinned),
+    [state],
+  );
+
   return {
     state,
     groupAction,
+    pinned,
     rename,
     createAt,
     createIn,

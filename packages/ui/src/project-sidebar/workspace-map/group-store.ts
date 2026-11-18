@@ -31,6 +31,8 @@ export interface MapGroup {
   projectKey?: string | null;
   /** Working directory of the group; new chats created inside inherit it (K-20). */
   folder?: string;
+  /** Starred for "Fokus hari ini" (T-244, legacy node `bintang`); Fungu display data. */
+  pinned?: boolean;
   /** Order among siblings; new siblings are appended. */
   position: number;
 }
@@ -101,7 +103,15 @@ function parseGroups(value: unknown): MapGroup[] {
         : groups.length;
     const folder = cleanText(record.folder, MAX_FOLDER_LENGTH) ?? undefined;
     seen.add(id);
-    groups.push({ id, name, parentId, projectKey, position, ...(folder ? { folder } : {}) });
+    groups.push({
+      id,
+      name,
+      parentId,
+      projectKey,
+      position,
+      ...(folder ? { folder } : {}),
+      ...(record.pinned === true ? { pinned: true } : {}),
+    });
   }
   return groups.slice(0, MAX_GROUPS);
 }
@@ -273,6 +283,21 @@ export function setGroupFolder(
           }
         : group,
     ),
+  };
+}
+
+/** Star or unstar a group (T-244); an unstarred group drops the flag entirely. */
+export function setGroupPinned(state: MapGroupState, id: string, pinned: boolean): MapGroupState {
+  if (!groupById(state, id)) return state;
+  return {
+    ...state,
+    groups: state.groups.map((group) => {
+      if (group.id !== id) return group;
+      const next: MapGroup = { ...group };
+      if (pinned) next.pinned = true;
+      else delete next.pinned;
+      return next;
+    }),
   };
 }
 

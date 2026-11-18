@@ -7,6 +7,7 @@ import {
   MAP_TASK_GAP,
   MAP_UNASSIGNED_KEY,
   countStatuses,
+  doneChipShown,
   moreKey,
   sortTasks,
   taskKey,
@@ -15,7 +16,10 @@ import {
   type MapGroupView,
   type MapLayout,
   type MapNode,
+  type MapFoldPreview,
+  type MapPreviewNode,
   type MapProject,
+  type MapStarredBranches,
   type MapTask,
 } from "./model.js";
 import {
@@ -112,19 +116,25 @@ export function buildMapForest(
   }
 
   // Chats claimed into groups, honoured only when the scope still matches (K-79).
-  const claimed = new Map<string, MapTask[]>();
-  const claimedAway = new Set<string>();
-  for (const project of projects) {
-    for (const task of project.tasks) {
-      const groupId = state.chatGroup[task.id];
-      if (!groupId) continue;
-      if (scopeOfGroup(state, groupId) !== (task.projectKey ?? MAP_UNASSIGNED_KEY)) continue;
-      const list = claimed.get(groupId);
-      if (list) list.push(task);
-      else claimed.set(groupId, [task]);
-      claimedAway.add(task.id);
+  const claimsOf = (list: readonly MapProject[]) => {
+    const byGroup = new Map<string, MapTask[]>();
+    for (const project of list) {
+      for (const task of project.tasks) {
+        const groupId = state.chatGroup[task.id];
+        if (!groupId) continue;
+        if (scopeOfGroup(state, groupId) !== (task.projectKey ?? MAP_UNASSIGNED_KEY)) continue;
+        const bucket = byGroup.get(groupId);
+        if (bucket) bucket.push(task);
+        else byGroup.set(groupId, [task]);
+      }
     }
-  }
+    return byGroup;
+  };
+  const claimed = claimsOf(projects);
+  const claimedAway = new Set<string>();
+  for (const list of claimed.values()) for (const task of list) claimedAway.add(task.id);
+  // The caption and the `✓ N` chip count claimed chats the filters hide (T-244 R6).
+  const claimedAll = projects === allProjects ? claimed : claimsOf(allProjects);
 
   // Projects living inside map-level groups; everything else stays at its level.
   const projectsUnderGroup = new Map<string, MapProject[]>();
@@ -145,6 +155,7 @@ export function buildMapForest(
       name: group.name,
       scope: scopeOfGroup(state, group.id),
       ...(group.folder ? { folder: group.folder } : {}),
+      ...(group.pinned ? { pinned: true } : {}),
       chats: claimed.get(group.id) ?? [],
       subtreeChats: [],
       totalChats: 0,
@@ -171,10 +182,11 @@ export function buildMapForest(
       view.totalChats += childTotal;
       view.doneCount += childDone;
     }
-    // Directly claimed chats are counted as drawn (they are explicit placements),
-    // while the subtree totals keep the unfiltered upstream truth for projects.
-    view.totalChats += view.chats.length;
-    view.doneCount += view.chats.filter((task) => task.status === "done").length;
+    // Claimed chats count unfiltered too, like the project totals: a finished chat
+    // the canvas hides still shows up in the caption and the `✓ N` chip (T-244 R6).
+    const own = claimedAll.get(group.id) ?? view.chats;
+    view.totalChats += own.length;
+    view.doneCount += own.filter((task) => task.status === "done").length;
     view.subtreeChats = sortTasks(subtreeChats);
     return { card: { kind: "group", group: view }, children, chats: view.chats };
   };
@@ -236,6 +248,27 @@ export function forestChats(roots: readonly MapBranch[]): MapTask[] {
   return out;
 }
 
+/**
+ * What starred groups cover (T-244 B8, legacy `adaBintang`): every chat and every
+ * project inside a starred group's branch, so "Fokus hari ini" keeps the branch.
+ * Walk an unfiltered forest, or the filter would hide what decides the filter.
+ */
+export function starredBranches(roots: readonly MapBranch[]): MapStarredBranches {
+  const taskIds = new Set<string>();
+  const projectKeys = new Set<string>();
+  const collect = (branch: MapBranch) => {
+    if (branch.card.kind === "project") projectKeys.add(branch.card.project.key);
+    for (const task of branch.chats) taskIds.add(task.id);
+    branch.children.forEach(collect);
+  };
+  const walk = (branch: MapBranch) => {
+    if (branch.card.kind === "group" && branch.card.group.pinned) collect(branch);
+    else branch.children.forEach(walk);
+  };
+  roots.forEach(walk);
+  return { taskIds, projectKeys };
+}
+
 /** Chats the canvas actually mounts, per project capped like the layout does. */
 export function forestDrawnChats(roots: readonly MapBranch[]): MapTask[] {
   const out: MapTask[] = [];
@@ -269,6 +302,31 @@ export function branchChainOfTask(roots: readonly MapBranch[], taskId: string): 
   return null;
 }
 
+/** Chat bars per branch in the folded mini tree before the rest become one `+N` bar. */
+export const PREVIEW_BRANCH_CHATS = 6;
+
+/**
+ * The mini tree a folded card draws (T-244, legacy `pratinjau`): child branches
+ * first (neutral bars with their own children), then the chats of this card, then
+ * a `+N` bar for the chats past the limit. `chatIds` lists every chat of the branch
+ * so the caption and the draft count match what the card stands for.
+ */
+export function branchPreviewTree(branch: MapBranch): MapFoldPreview {
+  const build = (current: MapBranch): MapPreviewNode => {
+    const chats = sortTasks(current.chats);
+    const shown = chats.slice(0, PREVIEW_BRANCH_CHATS);
+    const children: MapPreviewNode[] = [
+      ...current.children.map(build),
+      ...shown.map((task) => ({ key: task.id, status: task.status, children: [] })),
+    ];
+    const key = branchKey(current);
+    if (chats.length > shown.length)
+      children.push({ key: moreKey(key), status: null, children: [] });
+    return { key, status: null, children };
+  };
+  return { tree: build(branch), chatIds: forestChats([branch]).map((task) => task.id) };
+}
+
 /**
  * Lay the map out as a rightward tree: root -> groups/projects -> … -> chats.
  *
@@ -297,6 +355,13 @@ export function layoutMap(
     drafts?: ReadonlyMap<string, number>;
     /** Owning project of every drawn chat, for the folder chip (groups nest chats). */
     projects?: ReadonlyMap<string, MapProject>;
+    /**
+     * The same branches with finished chats kept (T-244 R8): a folded card draws them
+     * in its mini tree, so a project holding only finished chats still folds.
+     */
+    previewBranches?: ReadonlyMap<string, MapBranch>;
+    /** Finished chats are on the canvas: the `✓ N` chip is gone from the title row. */
+    showDone?: boolean;
   } = {},
 ): MapLayout {
   const nodes: MapNode[] = [];
@@ -332,14 +397,40 @@ export function layoutMap(
   ): BranchLayout => {
     const isProject = branch.card.kind === "project";
     const key = branchKey(branch);
-    const hasContent = branch.chats.length > 0 || branch.children.length > 0;
+    const source = options.previewBranches?.get(key) ?? branch;
+    const hasContent =
+      branch.chats.length > 0 ||
+      branch.children.length > 0 ||
+      source.chats.length > 0 ||
+      source.children.length > 0;
     // Folded = the user closed it (open-set semantics); an empty card never folds.
     const folded = !expanded.has(key) && hasContent;
+    const preview = folded ? branchPreviewTree(source) : undefined;
     const project = branch.card.kind === "project" ? branch.card.project : undefined;
     const group = branch.card.kind === "group" ? branch.card.group : undefined;
+    const chip = { showDone: options.showDone ?? false, folded };
     const size = sizeOf(
       key,
-      project ? { kind: "project", project, folded } : groupCardContent(group!, folded),
+      project
+        ? {
+            kind: "project",
+            project: {
+              ...project,
+              doneCount: doneChipShown(project.doneCount, chip) ? project.doneCount : 0,
+            },
+            folded,
+            hasPreview: folded,
+          }
+        : {
+            ...groupCardContent(
+              {
+                ...group!,
+                doneCount: doneChipShown(group!.doneCount, chip) ? group!.doneCount : 0,
+              },
+              folded,
+            ),
+            hasPreview: folded,
+          },
     );
 
     const childX = x + size.w + MAP_COLUMN_GAP;
@@ -425,6 +516,7 @@ export function layoutMap(
       ...(project ? { project } : { group: group! }),
       ...(branch.children.length ? { childCount: branch.children.length } : {}),
       folded,
+      ...(preview ? { preview } : {}),
       counts: countStatuses(project ? project.tasks : group!.subtreeChats),
     };
     return {

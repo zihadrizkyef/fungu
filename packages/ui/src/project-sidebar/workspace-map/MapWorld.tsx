@@ -34,6 +34,9 @@ export interface MapWorldActions {
   menu(key: string, kind: "project" | "task" | "group" | "root", x: number, y: number): void;
   addChat(key: string): void;
   enter(key: string): void;
+  /** Group hover icons (T-244 B9): a subgroup inside, the group folder. */
+  addNode(key: string): void;
+  setFolder(key: string): void;
   /** `+N` card: open the panel on the tab that actually holds the folded chats. */
   openFolded(key: string, tab: "active" | "done" | "archived"): void;
   open(task: MapTask): void;
@@ -123,6 +126,9 @@ export function MapWorld({
   const groupActions = useMemo<MapGroupActions>(
     () => ({
       toggle: (key) => actionsRef.current.toggle(key),
+      doneChip: (key) => actionsRef.current.doneChip(key),
+      addNode: (key) => actionsRef.current.addNode(key),
+      setFolder: (key) => actionsRef.current.setFolder(key),
       menu: (key, x, y) => actionsRef.current.menu(key, "group", x, y),
       enter: (key) => actionsRef.current.enter(key),
       addChat: (key) => actionsRef.current.addChat(key),
@@ -214,6 +220,9 @@ export function MapWorld({
             key={node.key}
             nodeKey={node.key}
             group={node.group}
+            preview={node.preview}
+            drafts={drafts}
+            showDone={showDone}
             hasChildren={(node.childCount ?? 0) > 0}
             canAddChat={node.group.scope !== null && canCreateChat}
             detail={detail}
@@ -232,6 +241,7 @@ export function MapWorld({
             key={node.key}
             nodeKey={node.key}
             project={node.project}
+            preview={node.preview}
             drafts={drafts}
             hasChildren={(node.childCount ?? 0) > 0}
             canCreateChat={canCreateChat}

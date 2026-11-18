@@ -8216,6 +8216,8 @@ const zhCN: Record<string, string> = {
   "map.group.insideMoved": "di dalam grup ini",
   "map.toast.projectGrouped": "Proyek {name} dipindah ke {target}",
   "map.action.focusGroup": "Fokus ke grup ini",
+  "map.action.addNode": "Bikin node di dalam",
+  "map.action.setFolder": "Folder kerja",
   "map.group.fallbackName": "Grup baru",
   "map.group.folderTitle": "Folder kerja “{name}”",
   "map.group.folderHint": "Chat baru yang dibuat di dalam grup ini akan jalan di folder ini.",

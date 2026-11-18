@@ -70,7 +70,8 @@ export interface MapMenuOptions {
  * through the upstream editor, and open its chat list, but archiving and deleting
  * belong to `ProjectEditor` (the only upstream path that confirms a delete). A chat
  * gets the full legacy set. A synthetic group (T-174) is Fungu display data, so its
- * rename and folder are the map's own; its delete only dissolves the container.
+ * rename, folder and star are the map's own; "archive" archives every chat in its
+ * branch (no schema change, T-244) and its delete only dissolves the container.
  */
 export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}): MapMenuEntry[] {
   const createChat: MapMenuEntry = {
@@ -93,15 +94,19 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   }
 
   if (kind === "group") {
+    // Legacy `MenuNode` order for a group (T-244 B8): create, then edit, star,
+    // position, the chat list, and archive (its chats) before dissolving it.
     return [
       enter,
       ...(options.groupScoped ? [createChat] : []),
       { id: "add-group" },
-      { id: "rename" },
+      { id: "rename", separatorBefore: true },
       { id: "set-folder" },
-      { id: "move", separatorBefore: true },
+      { id: "move" },
+      { id: "pin" },
       reset,
       { id: "all-chats", separatorBefore: true },
+      { id: "archive", separatorBefore: true },
       { id: "delete" },
     ];
   }
@@ -138,7 +143,7 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   ];
 }
 
-/** Actions of the multi-select bar: plus "fold" for selected projects (T-194). */
+/** Actions of the multi-select bar: plus "fold" for selected projects and groups (T-194, T-244). */
 export type MapSelectionAction = "pin" | "move" | "archive" | "delete" | "fold" | "clear";
 
 /** Multi-select bar of the legacy canvas (T-090), minus the legacy-only entries. */
@@ -185,4 +190,9 @@ export function taskIdText(task: Pick<MapTask, "id">): string {
 export function taskForAgentText(task: Pick<MapTask, "id" | "title" | "workspacePath">): string {
   const title = task.title.replace(/\s+/g, " ").trim() || "tanpa nama";
   return `Chat Fungu “${title}” · task ${task.id} · folder ${task.workspacePath}`;
+}
+
+/** Card kinds the multi-select "Lipat" folds (T-244 R7: groups too, like legacy `KotakPilih`). */
+export function selectionCanFold(kinds: readonly string[]): boolean {
+  return kinds.some((kind) => kind === "project" || kind === "group");
 }

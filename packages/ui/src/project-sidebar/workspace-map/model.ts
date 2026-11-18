@@ -124,6 +124,8 @@ export interface MapGroupView {
   scope: string | null;
   /** Working directory of the group; shown as a chip and inherited by new chats. */
   folder?: string;
+  /** Starred for "Fokus hari ini" (T-244). */
+  pinned?: boolean;
   /** Chats displayed directly under this card (after the filters and the claims). */
   chats: MapTask[];
   /** Every filtered chat of the subtree; drives the folded mini preview. */
@@ -132,6 +134,25 @@ export interface MapGroupView {
   totalChats: number;
   /** Unfiltered subtree done count (the `✓ N` chip). */
   doneCount: number;
+}
+
+/**
+ * One bar of a folded card's mini tree (T-244, legacy `PratinjauMini`): a branch bar
+ * (subgroup or project, neutral) with its own children, a chat bar coloured by
+ * status, or a `+N` bar for chats past the per-branch limit.
+ */
+export interface MapPreviewNode {
+  key: string;
+  /** Chat status; null for a branch bar or a `+N` bar. */
+  status: MapTaskStatus | null;
+  children: MapPreviewNode[];
+}
+
+/** What a folded card draws inside: the mini tree and the chats it stands for. */
+export interface MapFoldPreview {
+  tree: MapPreviewNode;
+  /** Every chat of the folded branch (the caption count), past the bar limit too. */
+  chatIds: string[];
 }
 
 export type MapNodeKind = "root" | "project" | "task" | "more" | "group";
@@ -156,6 +177,8 @@ export interface MapNode {
   more?: number;
   /** Project drawn folded (mini preview inside); sets the card's content height. */
   folded?: boolean;
+  /** Folded project or group: the nested mini tree and its caption facts (T-244). */
+  preview?: MapFoldPreview;
   /** Chat card shows a token chip next to its name; sets the card's content height. */
   hasTokens?: boolean;
   counts: Partial<Record<MapTaskStatus, number>>;
@@ -390,6 +413,26 @@ export function sortTasks(tasks: readonly MapTask[]): MapTask[] {
   return [...tasks].sort(compareTasks);
 }
 
+/** Branches a starred group covers (T-244); the "Fokus hari ini" filter keeps them. */
+export interface MapStarredBranches {
+  taskIds: ReadonlySet<string>;
+  projectKeys: ReadonlySet<string>;
+}
+
+const NO_STARRED: MapStarredBranches = { taskIds: new Set(), projectKeys: new Set() };
+
+/**
+ * The `✓ N` chip of a project or group card (R6): only while finished chats are
+ * hidden, and not on a folded card, whose mini tree already draws them (legacy
+ * `beres: 0` on a folded group).
+ */
+export function doneChipShown(
+  doneCount: number,
+  options: { showDone: boolean; folded: boolean },
+): boolean {
+  return doneCount > 0 && !options.showDone && !options.folded;
+}
+
 /**
  * Apply the toolbar filters.
  *
@@ -398,19 +441,31 @@ export function sortTasks(tasks: readonly MapTask[]): MapTask[] {
  * works is worse than an empty card. The two working views — "needs me" and "focus
  * today" — hide branches that have nothing left to show.
  */
-export function applyFilters(projects: readonly MapProject[], filters: MapFilters): MapProject[] {
+export function applyFilters(
+  projects: readonly MapProject[],
+  filters: MapFilters,
+  /** Chats and projects inside a starred group (T-244): "Fokus hari ini" keeps them. */
+  starred: MapStarredBranches = NO_STARRED,
+): MapProject[] {
   const visible = projects
     .map((project) => {
+      const projectStarred = project.pinned || starred.projectKeys.has(project.key);
       const tasks = sortTasks(
         project.tasks.filter((task) => {
           if (filters.attentionOnly && task.status !== "attention") return false;
           if (!filters.showDone && task.status === "done") return false;
-          if (filters.pinnedOnly && !project.pinned && !task.pinned) return false;
+          if (
+            filters.pinnedOnly &&
+            !projectStarred &&
+            !task.pinned &&
+            !starred.taskIds.has(task.id)
+          )
+            return false;
           return true;
         }),
       );
       // A pinned project is a whole branch the user starred, so it always stays.
-      if (filters.pinnedOnly && !project.pinned && tasks.length === 0) return null;
+      if (filters.pinnedOnly && !projectStarred && tasks.length === 0) return null;
       return { project: { ...project, tasks }, hidden: tasks.length < project.tasks.length };
     })
     .filter((entry): entry is { project: MapProject; hidden: boolean } => entry !== null)
