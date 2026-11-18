@@ -2,6 +2,12 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-17 · S-2026-11-17-claude-forkrewind
+**Task:** T-233 (done — verifikasi + keputusan, tanpa kode)
+**Yang dikerjakan:** tangkap `claude --help` 2.1.325 ke `packages/shared/test/fixtures/claude-cli/claude-help-2.1.325.txt` (315 baris). Verdict: **`--fork-session` ADA** dan diterima mode `-p` (probe id palsu → "No conversation found", bukan "unknown option") — T-225 keliru. `--continue` hanya untuk percakapan terakhir, tidak dipakai. Subtype `rewind_files` ada di biner, tetapi adapter tidak menghasilkan checkpoint/`fileChanges`; `checkpointRestored`/`applyFileRewind` tetap tidak dipetakan. `commitForkBundle` tidak menyalin entri generik. Dokumen: `CLAUDE-CLI.md` (bagian baru + koreksi temuan T-225 + katalog), `KEPUTUSAN.md` K-86, TASKS/TASKS-ARSIP (T-233 done, T-234 dibuat).
+**Keputusan baru:** K-86 — salin `fungu:claude-session-id` ke bundle fork, wajib sepasang dengan penanda `--fork-session` di giliran pertama anak; rewind berkas ditolak.
+**Belum selesai / lanjut dari:** T-234 mengimplementasikan salinan entri + flag `--fork-session` + tes. Uji end-to-end menunggu `claude auth login` user (`loggedIn: false`).
+**Catatan untuk sesi berikutnya:** jangan janjikan "fork tepat di pesan" — CLI menyalin seluruh transkrip induk, Fungu hanya memotong transkrip tampilannya. Fixture help dipakai sebagai bukti, jangan dihapus.
 ## 2026-11-16 · S-2026-11-16-claude-skin-ui
 **Task:** T-180 (done)
 **Yang dikerjakan:** `packages/ui/src/fungu-theme.css` baru sebagai satu sumber token Fungu di `<html>` + pemetaan ke token upstream pada `html.theme-zai-light/dark` (spesifisitas 0,1,1, unlayered); di-import dari `styles.css` tanpa mengubah blok `.theme-zai-*`, pipa `useTheme.ts` tetap utuh. `.button-gradient` jadi ungu Fungu. `map-theme.css` mewarisi palet, jadi peta, dialog, dan palet Ctrl+K tidak lagi punya palet sendiri. Kartu tool status dan hero halaman sambutan memakai token/warna Fungu; bingkai jendela Windows `#1e1e1e`/`#faf7f2`. `docs/DESIGN-SYSTEM.md` diperbarui (primary/secondary jadi CSS property nyata, cakupan semua halaman, utang token ganda ditutup) dan FORK.md dapat 7 baris patch.

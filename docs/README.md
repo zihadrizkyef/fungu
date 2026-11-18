@@ -22,6 +22,7 @@ Folder `docs/` berisi dua jenis dokumen yang tercampur:
 | [CLAUDE-CLI.md](CLAUDE-CLI.md) | Task milestone MC (langganan Claude lewat CLI) |
 | [KEPUTUSAN.md](KEPUTUSAN.md) | Ragu apakah sesuatu sudah diputuskan. Cari nomor `K-xx` dengan grep, jangan baca seluruhnya |
 | [PRD-PETA-REDESIGN.md](PRD-PETA-REDESIGN.md) | Task milestone MU (paritas Peta + redesign 10 halaman) |
+| [REDESIGN-10.md](REDESIGN-10.md) | Task T-25x: 10 halaman yang didesain ulang, brief per halaman, Area tiap task, status |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Menulis atau mengubah UI Fungu: token warna, tipografi, radius, gerak, dan aturan pemakaiannya |
 | [VISI.md](VISI.md) | Butuh gambaran produk: masalah, pengguna, batasan |
 | [ARSITEKTUR.md](ARSITEKTUR.md) | Arsitektur fork (bagian atas); sisanya arsitektur Fungu lama |

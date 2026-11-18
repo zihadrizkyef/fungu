@@ -295,6 +295,14 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 | T-237 | **Fungu bisa dipakai dengan langganan Claude saja**: tanpa provider ZCode, gerbang draft UI (`useDraftModelReadinessGate`) dan readiness agent di services (`startModelExecutionClient`) memblokir chat. Buka keduanya bila langganan Claude aktif | done | T-236 | `packages/ui/src/v4/composer/useDraftModelReadinessGate.ts`, `packages/ui/src/v4/SessionPane.tsx`, `packages/ui/src/Root.tsx`, `packages/ui/src/root/useProviderAvailabilityLoginEntryGuard.ts`, `packages/services/src/zcode-agent/`, tes, docs | S-2026-11-17-claude-pilihmodel · 2026-11-17 | Tiga gerbang dibuka bila sakelar Langganan Claude nyala: layar login ZCode saat start (`shouldOpenProviderLoginEntry`), gerbang draft (`isDraftModelReadinessGateEnabled`), dan readiness agent (`mergeClaudeSubscriptionReadiness`). Diuji di jendela dev dengan `provider_config` kosong: peta terbuka tanpa login, Haiku 5.5 membalas \"siap\" lewat `claude` CLI. 10 tes baru |
 | T-238 | **Klik 2× latar peta = node baru tanpa induk**: ikuti legacy T-073 — node (grup akar) lahir tanpa parent dan langsung bisa diberi nama; di dalam cabang yang dibuka, node baru menjadi isi cabang itu | done | – | `packages/ui/src/project-sidebar/workspace-map/**`, `i18n/locales/*.ts`, docs | S-2026-11-18-zcode-node-bebas · 2026-11-18 | `doubleClickIntent("background")` = `create-node`; `useMapDoubleClick` memanggil `useMapGroups.createIn(viewProjectKey ?? MAP_ROOT_KEY)` (baru; `createAt` mengembalikan kunci grup), jadi klik 2× membuat grup akar + rename otomatis. Node memakai slot tata letak otomatis (offset klik dibuang: kartu melayang menimpa tetangga saat kolom berubah). Proyek baru pindah ke menu kartu akar (⋯ → Proyek baru…); `MapNodePopover` (popover proyek di titik klik) dihapus karena tak terjangkau. Diuji di jendela dev CDP 9239: 2 node baru tanpa tumpang tindih (0 overlap dari 10 kartu), dialog proyek tetap terbuka |
 
+## MU · Paritas Peta + Redesign 10 halaman (sejak K-90, 2026-11-18)
+
+> Lihat [PRD-PETA-REDESIGN.md](PRD-PETA-REDESIGN.md).
+
+| ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+| ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
+| T-241 | **Pilih 10 halaman tersering + brief redesign** (selain Peta) di `docs/REDESIGN-10.md`, lalu buat task implementasi T-25x (2 halaman per task) | done | – | `docs/REDESIGN-10.md`, `docs/TASKS.md`, `docs/README.md` | S-2026-11-18-claude-brief-redesign · 2026-11-18 | Lulus. `docs/REDESIGN-10.md` berisi inventaris layar, 10 halaman terpilih + alasan, brief per halaman (cara buka, berkas utama, masalah vs design system, arah redesign, mockup relevan, status), dan pembagian Area. Task implementasi T-250..T-254 dibuat (2 halaman per task, Area tidak tumpang). Tanpa menjalankan aplikasi dev. |
+
 ## Lain-lain (dicatat setelah selesai)
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
