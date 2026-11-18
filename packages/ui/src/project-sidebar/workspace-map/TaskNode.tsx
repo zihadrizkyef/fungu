@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Archive, Pencil, Star, Trash2 } from "lucide-react";
+import { Star } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
@@ -8,6 +8,7 @@ import { folderChipOf, formatTokenCount, isPlaceholderTitle, taskDetailOf } from
 import type { MapDetail } from "./detail-level.js";
 import { validMapName } from "./node-actions.js";
 import {
+  CardIcon,
   CardMenuButton,
   FolderChip,
   HoverActions,
@@ -32,7 +33,6 @@ import { useTitleReveal } from "./useTitleReveal.js";
 export const TaskNode = memo(function TaskNode({
   nodeKey,
   task,
-  project,
   draftAt,
   tokens,
   x,
@@ -71,9 +71,7 @@ export const TaskNode = memo(function TaskNode({
   const color = STATUS_COLOR[task.status];
   const attention = task.status === "attention";
   const detailRow = detail.rows ? taskDetailOf(task) : null;
-  const folder = detail.chips ? folderChipOf(task, project) : null;
-  const time =
-    detail.time && task.lastActivityAt > 0 ? formatTaskRelativeTime(task.lastActivityAt, intl) : "";
+  const folder = detail.chips ? folderChipOf(task) : null;
   const untitled = isPlaceholderTitle(task.title);
   const reveal = useTitleReveal(task.title);
   const title = untitled ? intl.formatMessage({ id: "map.untitled" }) : task.title;
@@ -82,13 +80,13 @@ export const TaskNode = memo(function TaskNode({
         {
           id: "archive",
           label: intl.formatMessage({ id: "map.action.archive" }),
-          icon: <Archive className="size-3.5" />,
+          icon: <CardIcon name="done" />,
           onClick: () => actions.archive(nodeKey),
         },
         {
           id: "delete",
           label: intl.formatMessage({ id: "map.action.delete" }),
-          icon: <Trash2 className="size-3.5" />,
+          icon: <CardIcon name="delete" />,
           danger: true,
           onClick: () => actions.delete(nodeKey),
         },
@@ -182,12 +180,11 @@ export const TaskNode = memo(function TaskNode({
           </span>
         ) : null}
         {folder ? <FolderChip label={folder} path={task.workspacePath} /> : null}
-        {time ? <span className="fungu-time">{time}</span> : null}
         {renaming ? null : <HoverActions actions={actions_} />}
       </div>
       {detail.rows && draftAt !== null ? (
         <span className="fungu-draft">
-          <Pencil className="size-2.5 shrink-0" aria-hidden="true" />
+          <CardIcon name="pencil" size={10} />
           <span className="truncate">
             {intl.formatMessage(
               { id: "map.draftAt" },

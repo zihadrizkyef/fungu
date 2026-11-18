@@ -44,6 +44,7 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
+| T-257 | Peta: hapus kartu akar sintetis "Semua proyek" — node `parent_id` NULL (proyek, node bebas) berdiri sendiri tanpa garis masuk seperti legacy (PETA.md §13.3) | todo | – | `workspace-map/` (`model.ts`/`map-forest.ts` layout, kamera per tampilan, menu "Proyek baru") | | |
 
 ## Lain-lain
 

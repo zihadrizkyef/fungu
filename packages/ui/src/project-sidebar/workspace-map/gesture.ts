@@ -66,18 +66,19 @@ export function panCamera(camera: Camera, dx: number, dy: number): Camera {
 }
 
 /**
- * Pan (same zoom) so the world point `world` lands on the screen point (px, py).
- * T-245: a node made by double-clicking the background keeps its automatic slot
- * (K-88), and the MAP moves so that slot shows up under the pointer, like the legacy
- * "node lahir di bawah kursor" without a stored offset that drifts later.
+ * Drag offset that puts the centre of a freshly created card on the canvas point
+ * (px, py) under the current camera (legacy `offsetKeTitik`, `Kanvas.tsx:985-1004`):
+ * the card keeps its automatic slot plus this offset, exactly like a dragged card.
  */
-export function cameraPlacing(
+export function offsetToPoint(
   camera: Camera,
-  world: { x: number; y: number },
+  card: { x: number; y: number; w: number; h: number },
   px: number,
   py: number,
-): Camera {
-  return { k: camera.k, x: px - world.x * camera.k, y: py - world.y * camera.k };
+): { x: number; y: number } {
+  const worldX = (px - camera.x) / camera.k;
+  const worldY = (py - camera.y) / camera.k;
+  return { x: worldX - card.w / 2 - card.x, y: worldY - card.h / 2 - card.y };
 }
 
 /** Camera from a `fitTransform` result; the layout model keeps its `{scale,x,y}` shape. */

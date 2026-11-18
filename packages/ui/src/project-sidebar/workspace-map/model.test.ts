@@ -23,7 +23,6 @@ import {
   type MapTask,
 } from "./model.js";
 import { layoutMap as layoutForest, type MapBranch } from "./map-forest.js";
-import { COMPACT_CARD_HEIGHT } from "./card-size.js";
 
 let seq = 0;
 
@@ -430,8 +429,7 @@ describe("layoutMap", () => {
     const layout = layoutMap([mapProject("a", [mapTask({ id: "a1", title: "Hi" })])], new Set());
     for (const node of layout.nodes.filter((item) => item.kind !== "more")) {
       expect(node.w).toBe(300);
-      // A project without a folder chip is compact (T-246 P9).
-      expect(node.h).toBeGreaterThanOrEqual(node.kind === "project" ? COMPACT_CARD_HEIGHT : 70);
+      expect(node.h).toBeGreaterThanOrEqual(70);
     }
   });
 
@@ -458,11 +456,11 @@ describe("layoutMap", () => {
     expect(layout.edges).toEqual([{ from: MAP_ROOT_KEY, to: "a" }]);
   });
 
-  it("grows a folded project to fit the mini preview, and keeps empty ones compact", () => {
+  it("grows a folded project to fit the mini preview, and keeps empty ones at 72 px", () => {
     const withChat = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
     expect(withChat.nodes.find((node) => node.key === "a")?.h).toBe(MAP_PROJECT_CARD_FOLDED.h);
     const empty = layoutMap([mapProject("a", [])], new Set(["a"]));
-    expect(empty.nodes.find((node) => node.key === "a")?.h).toBe(COMPACT_CARD_HEIGHT);
+    expect(empty.nodes.find((node) => node.key === "a")?.h).toBe(72);
   });
 
   it("makes a chat card taller when it has a draft (T-193)", () => {
@@ -523,7 +521,7 @@ describe("layoutMap", () => {
     const project = layout.nodes[1];
     const task = layout.nodes[2];
     expect(project).toMatchObject({ w: 320, h: 80 });
-    expect(task).toMatchObject({ w: 360, h: 70 });
+    expect(task).toMatchObject({ w: 360, h: 72 });
     expect(task?.x).toBe((project?.x ?? 0) + 320 + MAP_COLUMN_GAP);
     expect(layout.width).toBe((task?.x ?? 0) + 360 + MAP_PAD);
   });

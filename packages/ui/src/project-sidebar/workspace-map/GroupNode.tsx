@@ -1,13 +1,5 @@
 import { memo } from "react";
-import {
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  Maximize2,
-  MessageSquarePlus,
-  Network,
-  Star,
-} from "lucide-react";
+import { Star } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import {
@@ -21,7 +13,9 @@ import { cardFolderChip } from "./cards.js";
 import type { MapDetail } from "./detail-level.js";
 import {
   CardFoldPreview,
+  CardIcon,
   CardMenuButton,
+  FoldToggle,
   FolderChip,
   HoverActions,
   ResizeHandles,
@@ -92,8 +86,7 @@ export const GroupNode = memo(function GroupNode({
     acc[task.status] = (acc[task.status] ?? 0) + 1;
     return acc;
   }, {});
-  // Folder chip only when it differs from the name; without it the card is compact (T-246).
-  const folder = cardFolderChip(group.name, group.folder);
+  const folder = cardFolderChip(group.folder);
   const hasContent = group.totalChats > 0 || group.subtreeChats.length > 0 || hasChildren;
   const doneChip = doneChipShown(group.doneCount, {
     showDone,
@@ -106,26 +99,26 @@ export const GroupNode = memo(function GroupNode({
       actions_.push({
         id: "add-chat",
         label: intl.formatMessage({ id: "map.action.newChat" }),
-        icon: <MessageSquarePlus className="size-3.5" />,
+        icon: <CardIcon name="chat" />,
         onClick: () => actions.addChat(nodeKey),
       });
     }
     actions_.push({
       id: "add-node",
       label: intl.formatMessage({ id: "map.action.addNode" }),
-      icon: <Network className="size-3.5" />,
+      icon: <CardIcon name="node" />,
       onClick: () => actions.addNode(nodeKey),
     });
     actions_.push({
       id: "set-folder",
       label: intl.formatMessage({ id: "map.action.setFolder" }),
-      icon: <Folder className="size-3.5" />,
+      icon: <CardIcon name="folder" />,
       onClick: () => actions.setFolder(nodeKey),
     });
     actions_.push({
       id: "focus",
       label: intl.formatMessage({ id: "map.action.focusGroup" }),
-      icon: <Maximize2 className="size-3.5" />,
+      icon: <CardIcon name="focus" />,
       onClick: () => actions.enter(nodeKey),
     });
   }
@@ -199,21 +192,12 @@ export const GroupNode = memo(function GroupNode({
             ✓ {group.doneCount}
           </button>
         ) : null}
-        {!folder && !renaming ? <HoverActions actions={actions_} inline /> : null}
         {hasContent && !renaming ? (
-          <button
-            type="button"
-            data-no-drag="true"
-            aria-label={intl.formatMessage({ id: "map.toggleProject" }, { name: group.name })}
-            aria-expanded={expanded}
-            className="fungu-toggle"
-            onClick={(event) => {
-              event.stopPropagation();
-              actions.toggle(nodeKey);
-            }}
-          >
-            {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
-          </button>
+          <FoldToggle
+            expanded={expanded}
+            label={intl.formatMessage({ id: "map.toggleProject" }, { name: group.name })}
+            onToggle={() => actions.toggle(nodeKey)}
+          />
         ) : null}
         {renaming ? null : (
           <CardMenuButton
@@ -222,12 +206,11 @@ export const GroupNode = memo(function GroupNode({
           />
         )}
       </div>
-      {folder ? (
-        <div className="fungu-card-info">
-          {detail.chips ? <FolderChip label={folder} path={group.folder} /> : null}
-          {renaming ? null : <HoverActions actions={actions_} />}
-        </div>
-      ) : null}
+      {/* Every card has the bottom row (legacy `kan-info`, T-090). */}
+      <div className="fungu-card-info">
+        {detail.chips && folder ? <FolderChip label={folder} path={group.folder} /> : null}
+        {renaming ? null : <HoverActions actions={actions_} />}
+      </div>
       {preview && !expanded && detail.preview ? (
         <CardFoldPreview
           preview={preview}

@@ -12,7 +12,14 @@ import { detailFlags, detailLevel, type MapDetail } from "./detail-level.js";
 import { mapCullRect, visibleCards, visibleWires } from "./viewport.js";
 import type { MapGroupActions, MapProjectActions, MapTaskActions } from "./card-parts.js";
 import { GroupNode } from "./GroupNode.js";
-import { MapWires, MoreNode, ProjectNode, RootNode, TaskNode } from "./WorkspaceNodes.js";
+import {
+  MapWires,
+  MoreNode,
+  ProjectNode,
+  RootNode,
+  TaskNode,
+  type MapRootActions,
+} from "./WorkspaceNodes.js";
 
 /**
  * The laid-out cards of the map, inside the panned/zoomed world layer (T-195 split
@@ -64,7 +71,6 @@ export function MapWorld({
   renamingFresh = false,
   showDone,
   canCreateChat,
-  counts,
   visibleProjects,
   actions,
 }: {
@@ -88,7 +94,6 @@ export function MapWorld({
   renamingFresh?: boolean;
   showDone: boolean;
   canCreateChat: boolean;
-  counts: { projects: number; tasks: number };
   visibleProjects: readonly MapProject[];
   actions: MapWorldActions;
 }) {
@@ -109,6 +114,8 @@ export function MapWorld({
       doneChip: (key) => actionsRef.current.doneChip(key),
       menu: (key, x, y) => actionsRef.current.menu(key, "project", x, y),
       addChat: (key) => actionsRef.current.addChat(key),
+      addNode: (key) => actionsRef.current.addNode(key),
+      setFolder: (key) => actionsRef.current.setFolder(key),
       enter: (key) => actionsRef.current.enter(key),
       rename: (key, title) => actionsRef.current.rename(key, title),
       renameCancel: () => actionsRef.current.renameCancel(),
@@ -140,9 +147,10 @@ export function MapWorld({
     }),
     [],
   );
-  const rootActions = useMemo<{ menu(key: string, x: number, y: number): void }>(
+  const rootActions = useMemo<MapRootActions>(
     () => ({
       menu: (key, x, y) => actionsRef.current.menu(key, "root", x, y),
+      addNode: (key) => actionsRef.current.addNode(key),
     }),
     [],
   );
@@ -213,8 +221,9 @@ export function MapWorld({
             w={box.w}
             h={box.h}
             title={t("root")}
-            summary={t("rootSummary", { projects: counts.projects, tasks: counts.tasks })}
+            addNodeLabel={t("action.addNode")}
             selected={selected}
+            detail={detail}
             entering={isEntering}
             actions={rootActions}
           />

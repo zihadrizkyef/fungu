@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   basenameOfPath,
   cardFolderChip,
+  middleTruncate,
   folderChipOf,
   formatTokenCount,
   isPlaceholderTitle,
-  projectHasInfoRow,
   taskDetailOf,
   titleRevealOn,
 } from "./cards.js";
-import type { MapProject, MapTask } from "./model.js";
+import type { MapTask } from "./model.js";
 
 function task(overrides: Partial<MapTask> = {}): MapTask {
   return {
@@ -23,22 +23,6 @@ function task(overrides: Partial<MapTask> = {}): MapTask {
     updatedAt: 0,
     pinned: false,
     unread: false,
-    ...overrides,
-  };
-}
-
-function project(overrides: Partial<MapProject> = {}): MapProject {
-  return {
-    key: "p",
-    id: "p",
-    hostId: "local",
-    name: "Proyek",
-    pinned: false,
-    online: true,
-    totalChats: 1,
-    doneCount: 0,
-    primaryPath: "C:/kerja/proyek",
-    tasks: [],
     ...overrides,
   };
 }
@@ -78,27 +62,20 @@ describe("basenameOfPath", () => {
   });
 });
 
-describe("folderChipOf", () => {
-  it("stays quiet when the chat runs in the project's own folder", () => {
-    expect(folderChipOf(task(), project())).toBeNull();
+describe("folderChipOf (T-256, legacy ChipFolder)", () => {
+  it("shows the folder name of every chat, inherited or not", () => {
+    expect(folderChipOf(task({ workspacePath: "C:/kerja/proyek" }))).toBe("proyek");
+    expect(folderChipOf(task({ workspacePath: "C:/kerja/lain\\" }))).toBe("lain");
   });
 
-  it("treats separators and case as the same folder", () => {
-    expect(folderChipOf(task({ workspacePath: "c:\\kerja\\proyek\\" }), project())).toBeNull();
+  it("cuts a long name in the middle at 18 letters", () => {
+    expect(folderChipOf(task({ workspacePath: "D:/a/android-zenwel-dev-staging" }))).toBe(
+      "android-z…-staging",
+    );
   });
 
-  it("shows the folder name when the chat runs elsewhere", () => {
-    expect(folderChipOf(task({ workspacePath: "C:/kerja/lain" }), project())).toBe("lain");
-  });
-
-  it("shows nothing for unassigned chats or a project without a root", () => {
-    expect(
-      folderChipOf(task({ workspacePath: "C:/lain" }), project({ unassigned: true })),
-    ).toBeNull();
-    expect(
-      folderChipOf(task({ workspacePath: "C:/lain" }), project({ primaryPath: undefined })),
-    ).toBeNull();
-    expect(folderChipOf(task(), null)).toBeNull();
+  it("shows nothing without a folder", () => {
+    expect(folderChipOf(task({ workspacePath: "" }))).toBeNull();
   });
 });
 
@@ -141,39 +118,18 @@ describe("titleRevealOn", () => {
   });
 });
 
-describe("cardFolderChip (T-246 P10)", () => {
-  it("hides a folder named like the card", () => {
-    expect(cardFolderChip("Fungu", "D:/Dev/Fungu")).toBeNull();
-    expect(cardFolderChip("fungu ", "D:\\Dev\\Fungu\\")).toBeNull();
+describe("cardFolderChip (T-256, legacy ChipFolder)", () => {
+  it("shows the folder even when it is named like the card", () => {
+    expect(cardFolderChip("D:/Dev/Fungu")).toBe("Fungu");
   });
 
-  it("shows a folder that says something else", () => {
-    expect(cardFolderChip("Zenwel", "D:/Dev/android-zenwel-dev")).toBe("android-zenwel-dev");
+  it("cuts a long folder name in the middle at 12 letters", () => {
+    expect(cardFolderChip("D:/Dev/android-zenwel-dev")).toBe("androi…l-dev");
+    expect(middleTruncate("android-zenwel-dev", 12)).toHaveLength(12);
   });
 
   it("shows nothing without a folder", () => {
-    expect(cardFolderChip("Printer", undefined)).toBeNull();
-    expect(cardFolderChip("Printer", "")).toBeNull();
-  });
-});
-
-describe("projectHasInfoRow (T-246 P9)", () => {
-  it("is compact when the folder repeats the name", () => {
-    expect(projectHasInfoRow(project({ name: "proyek" }))).toBe(false);
-  });
-
-  it("keeps the row for a distinct folder", () => {
-    expect(projectHasInfoRow(project({ name: "Olsera" }))).toBe(true);
-  });
-
-  it("keeps the row for a missing folder or an offline project", () => {
-    expect(projectHasInfoRow(project({ name: "proyek", rootMissing: true }))).toBe(true);
-    expect(projectHasInfoRow(project({ name: "proyek", online: false }))).toBe(true);
-  });
-
-  it("is compact for the branch without a project", () => {
-    expect(projectHasInfoRow(project({ name: "", unassigned: true, primaryPath: undefined }))).toBe(
-      false,
-    );
+    expect(cardFolderChip(undefined)).toBeNull();
+    expect(cardFolderChip("")).toBeNull();
   });
 });

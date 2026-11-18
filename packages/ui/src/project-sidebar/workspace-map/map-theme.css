@@ -70,6 +70,10 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--c) 10%, var(--fungu-node));
   cursor: pointer;
+  /* Legacy body type (`tema/dasar.css:30,83-84`): every card part inherits it. */
+  font-family: var(--fungu-font);
+  font-size: 14px;
+  line-height: 1.5;
   text-align: left;
   user-select: none;
   transition:
@@ -125,18 +129,15 @@
   --c: var(--fungu-group);
 }
 
-.fungu-card-root {
-  justify-content: center;
-  gap: 2px;
-  padding: 10px 16px;
-}
-
+/* The root is a legacy root group card (T-256): same padding and rows as a group. */
+.fungu-card-root,
 .fungu-card-project,
 .fungu-card-group {
   justify-content: flex-start;
 }
 
-/* Legacy `kan-info`: chips pinned to the bottom of the card. */
+/* Legacy `kan-info` (`kanvas.css:1105-1112`): chips left, icons right, pinned to the
+   bottom of every card. 6 px + the 24 px icon row. */
 .fungu-card-info {
   display: flex;
   min-width: 0;
@@ -145,7 +146,7 @@
   gap: 4px;
   margin-top: auto;
   padding-top: 6px;
-  min-height: 28px;
+  min-height: 30px;
 }
 
 .fungu-card-collapsed .fungu-card-info {
@@ -161,11 +162,13 @@
   opacity: 0.6;
 }
 
+/* Legacy `.kan-judul` (`kanvas.css:103-108`): items sit at the top of a wrapped name. */
 .fungu-card-title {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   font-weight: 700;
+  line-height: 1.5;
 }
 
 .fungu-card-name {
@@ -181,10 +184,6 @@
   white-space: nowrap;
 }
 
-.fungu-card-root .fungu-card-name {
-  font-size: 14px;
-}
-
 /* Chat, project and group names wrap onto more lines, and the card grows with
    them: the layout measures the same text (`card-size.ts`, T-192). The root keeps
    one line. */
@@ -197,19 +196,8 @@
   white-space: normal;
 }
 
-.fungu-card-root-summary {
-  overflow: hidden;
-  color: var(--fungu-soft);
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .fungu-card-task {
   justify-content: flex-start;
-  gap: 2px;
 }
 
 /* A finished chat is dimmed like the legacy `.kan-chat.beres > *`. */
@@ -241,13 +229,6 @@
   .fungu-title-reveal {
     animation: none;
   }
-}
-
-.fungu-time {
-  flex: none;
-  color: var(--fungu-faint);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
 }
 
 .fungu-card-task.fungu-attention {
@@ -282,22 +263,27 @@
   }
 }
 
+/* Legacy `.kan-akhir-chat` (`kanvas.css:152-160`): two lines of the last message. */
 .fungu-card-detail {
+  display: -webkit-box;
+  margin-top: 4px;
   overflow: hidden;
   color: var(--fungu-soft);
-  font-size: 10.5px;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
+/* Legacy `.kan-draf` (`kanvas.css:168-176`). */
 .fungu-draft {
   display: flex;
   align-items: center;
   gap: 4px;
+  margin-top: 4px;
   color: var(--fungu-faint);
   font-size: 10.5px;
-  line-height: 1.25;
+  line-height: 1.5;
   /* Appears with the same fade as the legacy `kan-draf`. */
   animation: fungu-fade var(--fungu-dur) var(--fungu-ease) both;
 }
@@ -390,7 +376,7 @@
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.3;
+  line-height: 1.5;
   white-space: nowrap;
 }
 
@@ -413,23 +399,27 @@
   opacity: 1;
 }
 
+/* The ⋯ button, legacy `.kan-more` (`kanvas.css:648-675`): a text glyph in 24 px. */
 .fungu-card-icon {
   display: grid;
-  width: 20px;
-  height: 18px;
-  flex: none;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--fungu-soft);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
   cursor: pointer;
 }
 
 .fungu-card-icon:hover,
 .fungu-card-icon:focus-visible {
-  background: color-mix(in srgb, var(--fungu-accent) 16%, transparent);
+  background: var(--fungu-hover);
   color: var(--fungu-ink);
 }
 
@@ -444,22 +434,18 @@
   transition: opacity 0.15s;
 }
 
-/* Compact project/group card (T-246 P9): the icons sit in the title row after the name. */
-.fungu-hover-actions-inline {
-  margin-left: 0;
-}
-
 .fungu-card:hover .fungu-hover-actions,
 .fungu-card:focus-within .fungu-hover-actions,
 .fungu-card[data-selected="true"] .fungu-hover-actions {
   opacity: 1;
 }
 
+/* Legacy `.kan-ib` (`kanvas.css:695-708`). */
 .fungu-hover-icon {
   position: relative;
   display: grid;
   width: 22px;
-  height: 22px;
+  height: 24px;
   flex: none;
   place-items: center;
   padding: 0;
@@ -485,7 +471,8 @@
   content: attr(data-tip);
   position: absolute;
   bottom: calc(100% + 8px);
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   padding: 3px 8px;
   border-radius: 6px;
   background: var(--fungu-ink);
@@ -550,26 +537,25 @@
   border-radius: 99px;
   background: color-mix(in srgb, var(--fungu-ink) 7%, transparent);
   color: var(--fungu-soft);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Legacy `.kan-tog` (`kanvas.css:313-324`): the ▾ / ▸ glyph in the title font. */
 .fungu-toggle {
-  display: inline-flex;
-  width: 18px;
-  height: 18px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
   padding: 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--fungu-soft);
+  font: inherit;
   cursor: pointer;
 }
 
@@ -585,7 +571,7 @@
   flex: 1;
   min-height: 0;
   place-items: center;
-  margin-top: 6px;
+  margin-top: 8px;
   overflow: hidden;
   border: 1px solid var(--fungu-line);
   border-radius: 8px;
@@ -594,10 +580,10 @@
 
 .fungu-embed-cap {
   flex: none;
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--fungu-soft);
   font-size: 11.5px;
-  line-height: 1.2;
+  line-height: 1.5;
 }
 
 .fungu-embed,
@@ -1001,17 +987,19 @@
 }
 
 /* Inline rename (legacy `.kan-edit`). */
+/* Legacy `.kan-edit` (`kanvas.css:828-840`). */
 .fungu-rename {
   min-width: 0;
   flex: 1 1 auto;
-  padding: 1px 4px;
-  border: 1px solid var(--fungu-accent);
-  border-radius: 5px;
+  padding: 2px 6px;
+  border: 1.5px solid var(--fungu-accent);
+  border-radius: 6px;
   background: var(--fungu-panel);
   color: var(--fungu-ink);
   font: inherit;
-  font-size: 12px;
+  font-weight: 700;
   outline: none;
+  user-select: text;
 }
 
 .fungu-rename-invalid {
@@ -1022,15 +1010,16 @@
 .fungu-rename-hint {
   position: absolute;
   top: calc(100% + 6px);
-  left: 8px;
+  left: 0;
   z-index: 3;
   padding: 2px 8px;
   border: 1px solid var(--fungu-line);
   border-radius: 7px;
   background: var(--fungu-panel);
   color: var(--fungu-soft);
-  font-size: 10.5px;
-  font-weight: 400;
+  /* Legacy `.kan-petunjuk` sits in the bold title row (`kanvas.css:846-857`). */
+  font-size: 11.5px;
+  font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -1042,7 +1031,7 @@
   background: var(--fungu-panel2);
   color: var(--fungu-soft);
   font: inherit;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
@@ -1839,43 +1828,56 @@ button.fungu-crumb-item:focus-visible {
   min-width: 208px;
 }
 
-/* T-243 (B6): active filter pills live in the bar's right cluster (legacy marks
-   filters in the bar, not over the canvas). Pressed chip look, × inside. The
-   `.fungu-toolbar-wrap .fungu-chip` skin is overridden with the selected tint. */
-.fungu-toolbar-wrap .fungu-chip.fungu-filter-tag {
-  gap: 2px;
-  padding: 0 4px 0 11px;
-  border-color: color-mix(in srgb, var(--fungu-accent) 35%, transparent);
-  background: var(--fungu-sel);
-  color: var(--fungu-ink);
-  animation: fungu-filter-tag-in 0.18s var(--fungu-ease) both;
+/* Active filters: a strip of tags under the bar, legacy `.kan-penanda` + `.kan-tag`
+   (`bar-atas.css:333-367`): 12 px under the 44 px title bar, 14 px from the left. */
+.fungu-filter-strip {
+  position: fixed;
+  top: 56px;
+  left: 14px;
+  z-index: 4;
+  display: flex;
+  max-width: calc(100% - 28px);
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: auto;
 }
 
-@keyframes fungu-filter-tag-in {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
+.fungu-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--fungu-accent) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fungu-accent) 14%, var(--fungu-panel));
+  color: var(--fungu-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  animation: fungu-muncul 0.3s var(--fungu-ease) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fungu-toolbar-wrap .fungu-chip.fungu-filter-tag {
+  .fungu-filter-tag {
     animation: none;
   }
 }
 
 .fungu-filter-tag-x {
-  padding: 0 4px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0;
   border: 0;
-  border-radius: 99px;
+  border-radius: 50%;
   background: transparent;
   color: var(--fungu-soft);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1;
 }
 
 .fungu-filter-tag-x:hover {
-  background: color-mix(in srgb, var(--fungu-accent) 22%, transparent);
+  background: var(--fungu-hover);
   color: var(--fungu-ink);
 }
 

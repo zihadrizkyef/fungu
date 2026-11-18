@@ -39,7 +39,7 @@ import { archiveToastMessage, type ArchiveBranch, type ArchiveScope } from "./ma
  */
 
 /** Actions the hover icons on a card can run (T-193). */
-export type MapCardAction = "add-chat" | "enter-project" | "archive" | "delete";
+export type MapCardAction = "add-chat" | "enter-project" | "edit-project" | "archive" | "delete";
 
 export interface MapMenuTarget {
   key: string;
@@ -236,11 +236,8 @@ export function useMapNodeActions({
     [tree.projects, projectService, refreshTree, fail],
   );
 
-  /**
-   * "Urungkan" restores chats by hand, so the automatic archive must leave them alone
-   * afterwards (T-196). The setter lives in `useMapAutoArchive`, which is created after
-   * this callback, so the undo path reaches it through a ref.
-   */
+  /** "Urungkan" restores chats by hand, so the auto archive skips them afterwards
+   *  (T-196); its setter comes from `useMapAutoArchive`, created later, via a ref. */
   const skipAutoArchiveRef = useRef<(keys: readonly string[]) => void>(() => {});
 
   /** Archive with undo (legacy `ToastUrungkan`); cards leave at once, toast names them (T-246). */
@@ -299,10 +296,7 @@ export function useMapNodeActions({
     [chatKeysOf, archiveTasks],
   );
 
-  /**
-   * Every chat as far as the automatic archive is concerned (T-196): archived and pinned
-   * chats included, because the rule has to skip them.
-   */
+  /** Every chat the automatic archive sees (T-196), archived and pinned ones too. */
   const autoArchiveCandidates = useMemo<AutoArchiveCandidate[]>(
     () =>
       tree.tasks.map((task) => ({
@@ -536,6 +530,9 @@ export function useMapNodeActions({
         case "enter-project":
           enterProject(key);
           return;
+        case "edit-project":
+          openEditProject(key);
+          return;
         case "archive":
           void archiveTasks([key]);
           return;
@@ -544,7 +541,7 @@ export function useMapNodeActions({
           return;
       }
     },
-    [addChat, enterProject, archiveTasks, deleteTasks],
+    [addChat, enterProject, openEditProject, archiveTasks, deleteTasks],
   );
 
   const runMenuAction = useCallback(

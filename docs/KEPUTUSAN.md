@@ -866,7 +866,7 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 
 ## K-88 · Klik 2× latar peta = node bebas tanpa induk, bukan dialog proyek (T-238)
 
-**Berlaku** · 2026-11-18 · menggantikan pemetaan T-194 yang membuat klik 2× latar membuka pembuatan proyek.
+**Diganti oleh K-91** (penempatan di slot otomatis; node bebas + rename tetap) · 2026-11-18 · menggantikan pemetaan T-194 yang membuat klik 2× latar membuka pembuatan proyek.
 
 - **Dipilih:** klik 2× di latar kosong langsung membuat **node baru tanpa parent** — kartu grup akar di kolom kiri peta — dengan nama langsung bisa diisi (Enter simpan, Esc kembali). Di dalam cabang yang sedang dibuka, node baru menjadi isi cabang itu. Node memakai slot tata letak otomatis.
 - **Ditolak:** membuat proyek baru dari klik 2×, dan menaruh node tepat di titik klik lewat offset tersimpan. Offset terikat ke posisi otomatis, jadi begitu kolom bertambah tinggi semua kartu bergeser dan node baru menimpa tetangganya (terbukti di jendela dev: dua kartu bertumpuk).
@@ -910,3 +910,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - Peta tidak termasuk "10 halaman" Track B; Peta milik Track A.
 - Task yang menjalankan aplikasi dev berurutan (satu port 5174/CDP 9239); task dokumen/HTML boleh paralel.
 - **Alasan:** user minta kedua pekerjaan selesai tanpa bantuannya dan konteks tiap sesi tetap kecil.
+
+## K-91 · Peta = paritas 1:1 dengan Fungu legacy, tanpa "sengaja beda" (T-256)
+
+**Berlaku** · 2026-11-19 · menggantikan K-88 (bagian penempatan) dan semua "sengaja beda dari legacy" di PETA.md §12.4.
+
+- **Dipilih:** kanvas legacy (`app/src/renderer/kanvas/` + aplikasi Fungu Legacy) adalah **acuan mutlak** untuk Peta: ukuran, stroke, cincin, jumlah dan bentuk tombol, chip, teks, gestur. Nilai CSS disalin dari `kanvas.css`/`bar-atas.css` dan dipetakan ke token `--fungu-*` yang setara. Perbandingan wajib **visual** (screenshot zoom 100 % berdampingan, terang + gelap), bukan hanya membaca kode.
+- **Klik 2× latar:** node "Node baru" berpusat di titik kursor lewat offset geser tersimpan (trik legacy `Kanvas.tsx:985-1004`), nama langsung diisi, kamera diam. Risiko K-88 (kartu bergeser bila tinggi kolom berubah) diterima karena legacy juga begitu; posisi bisa dikembalikan dengan "Rapikan posisi".
+- **Dibatalkan:** kartu ringkas 44 px, chip folder disembunyikan bila sama dengan nama, pil saringan di bar, "Pas di layar", ikon lucide di kartu.
+- **Satu-satunya pengecualian:** hal yang mustahil karena data upstream (chat wajib proyek, tidak ada status beres manual, proyek diarsip lewat editor upstream), ditulis di PETA.md §13.3 dengan alasan teknis. Keputusan user yang lebih dulu (T-198: gear di title bar) tetap berlaku.
+- **Alasan:** user menilai hasil T-240–T-246 masih jauh dari legacy karena audit berbasis kode dan keputusan sesi "sengaja beda".

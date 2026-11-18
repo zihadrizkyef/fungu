@@ -25,6 +25,7 @@ import {
   clearOffset,
   hasAnyOffset,
   readLayoutStore,
+  setOffset,
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
@@ -391,7 +392,10 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       action: groups.groupAction,
       rename: groups.rename,
       scoped: groups.scoped,
-      discard: groups.discard,
+      discard: (key) => {
+        groups.discard(key);
+        updateLayoutStore((store) => clearOffset(store, key));
+      },
       pinned: groups.pinned,
     },
     chatClaimOf: (taskId) => groups.state.chatGroup[taskId] ?? null,
@@ -420,22 +424,15 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     (key: string) => runCardAction("add-chat", key),
     [runCardAction],
   );
-  /**
-   * Double click on the empty canvas creates a free node (T-238, legacy T-073): a
-   * root group with no parent whose name is editable right away. Inside an entered
-   * branch the node belongs to that branch, exactly like legacy "di dalam grup".
-   * New PROJECTS stay available from the root card menu and the empty state.
-   *
-   * The card keeps its automatic slot instead of being pinned to the pointer: the map
-   * is auto-laid-out and a stored offset made the new card drift onto its neighbours
-   * as soon as the next node changed the column heights (K-88). T-245: the camera pans
-   * instead, so that slot shows up under the pointer and there is no refit away.
-   */
+  /** Double click on empty canvas: a named-on-the-spot node centred under the pointer,
+   *  kept as a drag offset like legacy `Kanvas.tsx:985-1004`; the camera stays (K-91). */
   const createNode = useCallback(
     (px: number, py: number) => {
-      placeNode(groups.createIn(viewProjectKey ?? MAP_ROOT_KEY), px, py);
+      placeNode(groups.createIn(viewProjectKey ?? MAP_ROOT_KEY), px, py, (key, offset) =>
+        updateLayoutStore((store) => setOffset(store, key, offset)),
+      );
     },
-    [groups.createIn, viewProjectKey, placeNode],
+    [groups.createIn, viewProjectKey, placeNode, updateLayoutStore],
   );
   const handleDoubleClick = useMapDoubleClick({
     canCreateChat: Boolean(onCreateTask),
@@ -589,7 +586,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         onGoRoot={goRoot}
         onGoTrail={enterProject}
         onOpenSearch={() => setPaletteOpen(true)}
-        onFit={fit}
         onResetPositions={resetPositions}
         onChange={setFilters}
       />
@@ -625,7 +621,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             renamingFresh={renamingFresh}
             showDone={filters.showDone}
             canCreateChat={Boolean(onCreateTask)}
-            counts={totals}
             visibleProjects={visibleProjects}
             actions={{
               toggle: toggleProject,
@@ -634,7 +629,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
               addChat: (key) => runCardAction("add-chat", key),
               enter: (key) => runCardAction("enter-project", key),
               addNode: (key) => groups.groupAction("add-group", key),
-              setFolder: (key) => groups.groupAction("set-folder", key),
+              // A project keeps its folder in the upstream editor; a group in the map store.
+              setFolder: (key) =>
+                key.startsWith("group:")
+                  ? groups.groupAction("set-folder", key)
+                  : runCardAction("edit-project", key),
               openFolded: openPanel,
               open: openTask,
               archive: (key) => runCardAction("archive", key),

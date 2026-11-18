@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Maximize, RotateCcw } from "lucide-react";
+import { ChevronDown, RotateCcw } from "lucide-react";
 import {
   MAP_VIEW_SWITCHES,
   activeFilterCount,
@@ -26,8 +26,6 @@ export type MapViewLabels = {
   position: string;
   /** Title and subtitle of each switch, keyed by filter. */
   switches: Record<MapFilterKey, { label: string; hint: string }>;
-  fit: string;
-  fitHint: string;
   reset: string;
   resetHint: string;
   resetNone: string;
@@ -38,14 +36,12 @@ export function MapViewPanel({
   canReset,
   labels,
   onChange,
-  onFit,
   onResetPositions,
 }: {
   filters: MapFilters;
   canReset: boolean;
   labels: MapViewLabels;
   onChange(filters: MapFilters): void;
-  onFit(): void;
   onResetPositions(): void;
 }) {
   const [open, setOpen] = useState(false);
@@ -116,24 +112,6 @@ export function MapViewPanel({
           })}
           <div className="fungu-menu-sep" />
           <h4 className="fungu-menu-head">{labels.position}</h4>
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="project-map-view-menu-fit"
-            className="fungu-menu-item"
-            onClick={() => {
-              onFit();
-              setOpen(false);
-            }}
-          >
-            <span className="fungu-menu-icon" aria-hidden="true">
-              <Maximize className="size-3.5" />
-            </span>
-            <span className="fungu-menu-label">
-              {labels.fit}
-              <small className="fungu-menu-sub">{labels.fitHint}</small>
-            </span>
-          </button>
           <button
             type="button"
             role="menuitem"

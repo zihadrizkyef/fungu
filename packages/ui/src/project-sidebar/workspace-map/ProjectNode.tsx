@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { ChevronDown, ChevronRight, Maximize2, MessageSquarePlus, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import {
@@ -9,11 +9,13 @@ import {
   type MapProject,
   type MapTaskStatus,
 } from "./model.js";
-import { cardFolderChip, projectHasInfoRow } from "./cards.js";
+import { cardFolderChip } from "./cards.js";
 import type { MapDetail } from "./detail-level.js";
 import {
   CardFoldPreview,
+  CardIcon,
   CardMenuButton,
+  FoldToggle,
   FolderChip,
   HoverActions,
   ResizeHandles,
@@ -82,10 +84,7 @@ export const ProjectNode = memo(function ProjectNode({
     return acc;
   }, {});
   const name = project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : project.name;
-  // Folder chip only when it differs from the project name (T-246 P10).
-  const folder = project.unassigned ? null : cardFolderChip(project.name, project.primaryPath);
-  // Nothing for the bottom row: the card is compact and its icons sit in the title row (P9).
-  const infoRow = projectHasInfoRow(project);
+  const folder = project.unassigned ? null : cardFolderChip(project.primaryPath);
   // `tasks` here is already filtered (done chats hidden, attention filter), and `totalChats`
   // is the unfiltered count. The fold toggle follows the legacy `punyaAnak`: a project that
   // has chats — or nested groups (T-174) — keeps its chevron even when a filter hides
@@ -95,20 +94,36 @@ export const ProjectNode = memo(function ProjectNode({
     showDone,
     folded: !expanded && Boolean(preview),
   });
+  // Legacy group icons (`KartuNode.tsx:205-211`): chat, node inside, folder, focus.
+  // "Tanpa proyek" has no folder of its own, so it has no folder icon.
   const actions_: HoverAction[] = [];
   if (detail.hoverActions) {
     if (canCreateChat) {
       actions_.push({
         id: "add-chat",
         label: intl.formatMessage({ id: "map.action.newChat" }),
-        icon: <MessageSquarePlus className="size-3.5" />,
+        icon: <CardIcon name="chat" />,
         onClick: () => actions.addChat(nodeKey),
+      });
+    }
+    actions_.push({
+      id: "add-node",
+      label: intl.formatMessage({ id: "map.action.addNode" }),
+      icon: <CardIcon name="node" />,
+      onClick: () => actions.addNode(nodeKey),
+    });
+    if (!project.unassigned) {
+      actions_.push({
+        id: "set-folder",
+        label: intl.formatMessage({ id: "map.action.setFolder" }),
+        icon: <CardIcon name="folder" />,
+        onClick: () => actions.setFolder(nodeKey),
       });
     }
     actions_.push({
       id: "focus",
       label: intl.formatMessage({ id: "map.action.focus" }),
-      icon: <Maximize2 className="size-3.5" />,
+      icon: <CardIcon name="focus" />,
       onClick: () => actions.enter(nodeKey),
     });
   }
@@ -185,24 +200,12 @@ export const ProjectNode = memo(function ProjectNode({
             ✓ {project.doneCount}
           </button>
         ) : null}
-        {!infoRow && !renaming ? <HoverActions actions={actions_} inline /> : null}
         {hasChats && !renaming ? (
-          <button
-            type="button"
-            data-no-drag="true"
-            aria-label={intl.formatMessage(
-              { id: "map.toggleProject" },
-              { name: project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : name },
-            )}
-            aria-expanded={expanded}
-            className="fungu-toggle"
-            onClick={(event) => {
-              event.stopPropagation();
-              actions.toggle(nodeKey);
-            }}
-          >
-            {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
-          </button>
+          <FoldToggle
+            expanded={expanded}
+            label={intl.formatMessage({ id: "map.toggleProject" }, { name })}
+            onToggle={() => actions.toggle(nodeKey)}
+          />
         ) : null}
         {renaming ? null : (
           <CardMenuButton
@@ -211,24 +214,22 @@ export const ProjectNode = memo(function ProjectNode({
           />
         )}
       </div>
-      {/* Bottom row of the legacy group card (`kan-info`): folder chip left, icons right. */}
-      {infoRow ? (
-        <div className="fungu-card-info">
-          {detail.chips && project.rootMissing ? (
-            <FolderChip
-              label={intl.formatMessage({ id: "map.folderMissing" })}
-              path={project.primaryPath}
-              missing
-            />
-          ) : detail.chips && folder ? (
-            <FolderChip label={folder} path={project.primaryPath} />
-          ) : null}
-          {!project.online ? (
-            <span className="fungu-mini">{intl.formatMessage({ id: "map.offline" })}</span>
-          ) : null}
-          {renaming ? null : <HoverActions actions={actions_} />}
-        </div>
-      ) : null}
+      {/* Every card has the bottom row (legacy `kan-info`, T-090). */}
+      <div className="fungu-card-info">
+        {detail.chips && project.rootMissing ? (
+          <FolderChip
+            label={intl.formatMessage({ id: "map.folderMissing" })}
+            path={project.primaryPath}
+            missing
+          />
+        ) : detail.chips && folder ? (
+          <FolderChip label={folder} path={project.primaryPath} />
+        ) : null}
+        {!project.online ? (
+          <span className="fungu-mini">{intl.formatMessage({ id: "map.offline" })}</span>
+        ) : null}
+        {renaming ? null : <HoverActions actions={actions_} />}
+      </div>
       {preview && !expanded && detail.preview ? (
         <CardFoldPreview
           preview={preview}

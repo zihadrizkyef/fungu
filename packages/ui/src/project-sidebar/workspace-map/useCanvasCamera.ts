@@ -5,7 +5,7 @@ import {
   adjustForResize,
   applyWheel,
   cameraFromFit,
-  cameraPlacing,
+  offsetToPoint,
   zoomAt,
   type Camera,
 } from "./gesture.js";
@@ -42,10 +42,16 @@ export interface CanvasCamera {
   /** Skip the next automatic refit (after the user resized a card). */
   skipNextFit(): void;
   /**
-   * When the card `key` appears in the layout, pan (no zoom) so its top-left corner
-   * lands on the canvas point (px, py) instead of refitting (T-245, legacy `lewatiPas`).
+   * When the card `key` appears in the layout, hand `pin` the drag offset that puts its
+   * centre on the canvas point (px, py) and keep the camera still instead of refitting
+   * (T-256, legacy T-073 `lewatiPas` + `offsetKeTitik`).
    */
-  placeNode(key: string, px: number, py: number): void;
+  placeNode(
+    key: string,
+    px: number,
+    py: number,
+    pin: (key: string, offset: { x: number; y: number }) => void,
+  ): void;
 }
 
 export function useCanvasCamera(layout: MapLayout, viewId: string | null): CanvasCamera {
@@ -59,7 +65,13 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
   const frameRef = useRef(0);
   const firstCameraRef = useRef(false);
   const skipNextFitRef = useRef(false);
-  const placeRef = useRef<{ key: string; px: number; py: number; until: number } | null>(null);
+  const placeRef = useRef<{
+    key: string;
+    px: number;
+    py: number;
+    until: number;
+    pin: (key: string, offset: { x: number; y: number }) => void;
+  } | null>(null);
   const lastSignatureRef = useRef<string | null>(null);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
@@ -125,9 +137,17 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
     skipNextFitRef.current = true;
   }, []);
 
-  const placeNode = useCallback((key: string, px: number, py: number) => {
-    placeRef.current = { key, px, py, until: performance.now() + PLACE_WAIT_MS };
-  }, []);
+  const placeNode = useCallback(
+    (
+      key: string,
+      px: number,
+      py: number,
+      pin: (key: string, offset: { x: number; y: number }) => void,
+    ) => {
+      placeRef.current = { key, px, py, pin, until: performance.now() + PLACE_WAIT_MS };
+    },
+    [],
+  );
 
   // Measure the canvas so fit and the first camera have real sizes. This runs before
   // paint, so the map never flashes at the top-left corner before the stored camera or
@@ -170,15 +190,16 @@ export function useCanvasCamera(layout: MapLayout, viewId: string | null): Canva
     if (!firstCameraRef.current || !viewport.w || !viewport.h) return;
     const previous = lastSignatureRef.current;
     lastSignatureRef.current = signature;
-    // A card made by double-clicking the background: show its automatic slot under
-    // the pointer instead of refitting (the slot stays, K-88; only the camera pans).
+    // A card made by double-clicking the background lands centred under the pointer
+    // through a stored drag offset, and the camera stays put (legacy T-073, K-91).
     const place = placeRef.current;
     if (place) {
       const node = layout.nodes.find((item) => item.key === place.key);
       if (node) {
         placeRef.current = null;
-        skipNextFitRef.current = false;
-        animate(cameraPlacing(cameraRef.current, node, place.px, place.py));
+        // The offset moves the card, which changes the layout once more: skip that refit.
+        skipNextFitRef.current = true;
+        place.pin(place.key, offsetToPoint(cameraRef.current, node, place.px, place.py));
         return;
       }
       if (performance.now() < place.until) return;

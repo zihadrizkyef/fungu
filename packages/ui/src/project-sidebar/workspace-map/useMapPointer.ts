@@ -10,7 +10,6 @@ import {
   cardMinHeight,
   type CardContent,
 } from "./card-size.js";
-import { projectHasInfoRow } from "./cards.js";
 import { computeOffset, passesThreshold, roundOffset } from "./drag.js";
 import type { Camera } from "./gesture.js";
 import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./layout-store.js";
@@ -50,9 +49,6 @@ function contentOfNode(node: MapNode): CardContent {
     return groupCardContent(node.group, node.folded ?? false);
   }
   const { group: _group, childCount: _count, ...rest } = node;
-  if (node.kind === "project" && node.project) {
-    return { ...rest, infoRow: projectHasInfoRow(node.project), titleIcons: 2 };
-  }
   return rest;
 }
 
@@ -218,9 +214,7 @@ export function useMapPointer({
         resize.configuredHeight,
         (width) =>
           resize.node ? cardContentHeight(contentOfNode(resize.node), width) : MIN_CARD_HEIGHT,
-        resize.node
-          ? cardMinHeight(resize.node.kind, contentOfNode(resize.node).infoRow)
-          : MIN_CARD_HEIGHT,
+        resize.node ? cardMinHeight(resize.node.kind) : MIN_CARD_HEIGHT,
       );
       resize.last = result;
       setPreview({ key: resize.key, box: result.box });

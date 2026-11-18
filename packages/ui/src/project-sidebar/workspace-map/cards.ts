@@ -1,4 +1,4 @@
-import type { MapProject, MapTask } from "./model.js";
+import type { MapTask } from "./model.js";
 
 /**
  * Pure presentation helpers for the map cards (T-183).
@@ -36,42 +36,34 @@ export function basenameOfPath(path: string): string {
   return index >= 0 ? cleaned.slice(index + 1) : cleaned;
 }
 
-/**
- * Folder chip of a chat: only shown when the chat actually runs somewhere else than
- * the project's primary root, mirroring the legacy chip that skipped inherited folders.
- */
-export function folderChipOf(task: MapTask, project: MapProject | null): string | null {
-  if (!project || project.unassigned || !project.primaryPath) return null;
-  if (normalizePath(task.workspacePath) === normalizePath(project.primaryPath)) return null;
-  return basenameOfPath(task.workspacePath) || null;
+/** Chip letter limits of the legacy `KartuNode.tsx:136-137`: groups have more icons. */
+export const CHIP_MAX_GROUP = 12;
+export const CHIP_MAX_CHAT = 18;
+
+/** Cut the middle of a long text, legacy `potongTengah` (`kelola-node.ts:19-24`). */
+export function middleTruncate(text: string, max: number): string {
+  if (max < 3 || text.length <= max) return text;
+  const head = Math.ceil((max - 1) / 2);
+  const tail = Math.floor((max - 1) / 2);
+  return `${text.slice(0, head)}…${text.slice(text.length - tail)}`;
 }
 
 /**
- * Folder chip of a project or group card (T-246 P10): the folder name, but only when
- * it says something the card name does not ("Fungu" in a card named "Fungu" is noise).
+ * Folder chip of a chat: the name of the folder it works in, inherited or its own,
+ * like the legacy `ChipFolder` (T-256: no longer hidden when it equals the project root).
  */
-export function cardFolderChip(name: string, path: string | undefined): string | null {
+export function folderChipOf(task: MapTask): string | null {
+  const folder = basenameOfPath(task.workspacePath);
+  return folder ? middleTruncate(folder, CHIP_MAX_CHAT) : null;
+}
+
+/**
+ * Folder chip of a project or group card: the folder name whenever there is one, cut
+ * in the middle at 12 letters (legacy `ChipFolder`; T-256 undoes T-246 P10).
+ */
+export function cardFolderChip(path: string | undefined): string | null {
   const folder = path ? basenameOfPath(path) : "";
-  if (!folder) return null;
-  return folder.trim().toLowerCase() === name.trim().toLowerCase() ? null : folder;
-}
-
-/**
- * The bottom row of a project card has something to show: a missing-folder warning, a
- * folder chip or the offline label. Without it the card is compact (T-246 P9).
- */
-export function projectHasInfoRow(project: MapProject): boolean {
-  if (!project.online) return true;
-  if (project.rootMissing) return true;
-  return !project.unassigned && cardFolderChip(project.name, project.primaryPath) !== null;
-}
-
-function normalizePath(path: string): string {
-  return path
-    .trim()
-    .replace(/[\\/]+$/, "")
-    .replace(/\\/g, "/")
-    .toLowerCase();
+  return folder ? middleTruncate(folder, CHIP_MAX_GROUP) : null;
 }
 
 /** `850`, `12,4rb`, `124rb`, `1,2jt` — the compact style the legacy card used. */

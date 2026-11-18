@@ -8,7 +8,6 @@ import {
   Maximize2,
   MessageSquarePlus,
   MessagesSquare,
-  MoreHorizontal,
   Pencil,
   RotateCcw,
   SquarePen,
@@ -45,6 +44,10 @@ export interface MapProjectActions {
   doneChip(key: string): void;
   menu(key: string, x: number, y: number): void;
   addChat(key: string): void;
+  /** Hover "Bikin node di dalam": a subgroup of this project (T-256, legacy icon set). */
+  addNode(key: string): void;
+  /** Hover "Folder kerja": the upstream project editor, where the folder lives (T-256). */
+  setFolder(key: string): void;
   enter(key: string): void;
   /** Inline rename of the project name (F2, T-242); upstream `saveProject({ name })`. */
   rename(key: string, title: string): void;
@@ -192,6 +195,80 @@ export function CardFoldPreview({
   );
 }
 
+/**
+ * Line icons of the card actions, copied from the legacy `ikon-kartu.tsx` (T-090):
+ * 16 px, stroke 1.8, colour from the surrounding text. The map cards use these instead
+ * of lucide so they look exactly like the legacy canvas (T-256).
+ */
+const CARD_ICON_SHAPES = {
+  chat: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />,
+  node: (
+    <>
+      <rect x="3" y="3" width="8" height="8" rx="2" />
+      <path d="M7 11v5a3 3 0 0 0 3 3h3" />
+      <rect x="14" y="14" width="7" height="7" rx="2" />
+    </>
+  ),
+  folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  focus: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+    </>
+  ),
+  done: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  delete: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+  pencil: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />,
+} as const;
+
+export type CardIconName = keyof typeof CARD_ICON_SHAPES;
+
+export function CardIcon({ name, size = 16 }: { name: CardIconName; size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {CARD_ICON_SHAPES[name]}
+    </svg>
+  );
+}
+
+/** Fold toggle of a group/project card: the legacy `.kan-tog` text arrow ▾ / ▸. */
+export function FoldToggle({
+  expanded,
+  label,
+  onToggle,
+}: {
+  expanded: boolean;
+  label: string;
+  onToggle(): void;
+}) {
+  return (
+    <button
+      type="button"
+      data-no-drag="true"
+      aria-label={label}
+      aria-expanded={expanded}
+      title={label}
+      className="fungu-toggle"
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle();
+      }}
+    >
+      {expanded ? "▾" : "▸"}
+    </button>
+  );
+}
+
 export interface HoverAction {
   id: string;
   label: string;
@@ -205,17 +282,10 @@ export interface HoverAction {
  * focused (legacy `kan-aksi-kartu`, T-090 option B). They take the same room whether
  * dim or bright, so the card never changes shape on hover.
  */
-export function HoverActions({
-  actions,
-  inline = false,
-}: {
-  actions: readonly HoverAction[];
-  /** In the title row of a compact project/group card (T-246 P9), not the bottom row. */
-  inline?: boolean;
-}) {
+export function HoverActions({ actions }: { actions: readonly HoverAction[] }) {
   if (actions.length === 0) return null;
   return (
-    <span className={cn("fungu-hover-actions", inline && "fungu-hover-actions-inline")}>
+    <span className="fungu-hover-actions">
       {actions.map((action) => (
         <button
           key={action.id}
@@ -252,7 +322,6 @@ export function CardMenuButton({
         data-no-drag="true"
         data-testid="project-map-card-menu"
         className="fungu-card-icon"
-        title={label}
         aria-label={label}
         aria-haspopup="menu"
         onClick={(event) => {
@@ -261,7 +330,7 @@ export function CardMenuButton({
           onMenu(rect.left, rect.bottom + 4);
         }}
       >
-        <MoreHorizontal className="size-3.5" />
+        ⋯
       </button>
     </span>
   );

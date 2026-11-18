@@ -3,7 +3,14 @@ import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { ZCodeStartupLogoBadge } from "@/root/RootStartupLoading.js";
 import { wirePath, type MapEdge, type MapTaskStatus } from "./model.js";
-import { CardMenuButton, ResizeHandles, STATUS_COLOR } from "./card-parts.js";
+import {
+  CardIcon,
+  CardMenuButton,
+  HoverActions,
+  ResizeHandles,
+  STATUS_COLOR,
+} from "./card-parts.js";
+import type { MapDetail } from "./detail-level.js";
 
 export { AMBER, ResizeHandles, STATUS_COLOR } from "./card-parts.js";
 export { ProjectNode } from "./ProjectNode.js";
@@ -73,6 +80,18 @@ export const MapWires = memo(function MapWires({
   );
 });
 
+/** Root card actions: the ⋯ menu (T-174) and the hover "Bikin node di dalam" (T-256). */
+export interface MapRootActions {
+  menu(key: string, x: number, y: number): void;
+  addNode(key: string): void;
+}
+
+/**
+ * The root card is drawn like a legacy root group (`parent_id` NULL, T-256): icon, name,
+ * ⋯ and the bottom row with the hover icons. Of the legacy four only "Bikin node di
+ * dalam" exists here: the fork root holds no folder and no chat of its own (a chat needs
+ * an upstream project), and it is already the top view, so there is nothing to focus.
+ */
 export const RootNode = memo(function RootNode({
   nodeKey,
   x,
@@ -80,8 +99,9 @@ export const RootNode = memo(function RootNode({
   w,
   h,
   title,
-  summary,
+  addNodeLabel,
   selected,
+  detail,
   entering,
   actions,
 }: {
@@ -91,12 +111,13 @@ export const RootNode = memo(function RootNode({
   w: number;
   h: number;
   title: string;
-  summary: string;
+  addNodeLabel: string;
   selected: boolean;
+  /** Which parts of the card this zoom level draws (T-186). */
+  detail?: MapDetail;
   /** First time this card is drawn: play the appearance animation (T-186). */
   entering?: boolean;
-  /** T-174: the ⋯ menu of the root card ("Tambah grup"). */
-  actions?: { menu(key: string, x: number, y: number): void };
+  actions?: MapRootActions;
 }) {
   return (
     <div
@@ -110,14 +131,25 @@ export const RootNode = memo(function RootNode({
     >
       <div className="fungu-card-title">
         <ZCodeStartupLogoBadge size="titlebar" animated={false} />
-        <b className="fungu-card-name" title={title}>
-          {title}
-        </b>
+        <span className="fungu-card-name">{title}</span>
         {actions ? (
           <CardMenuButton label={`${title} · ⋯`} onMenu={(x, y) => actions.menu(nodeKey, x, y)} />
         ) : null}
       </div>
-      <div className="fungu-card-root-summary">{summary}</div>
+      <div className="fungu-card-info">
+        {actions && (detail?.hoverActions ?? true) ? (
+          <HoverActions
+            actions={[
+              {
+                id: "add-node",
+                label: addNodeLabel,
+                icon: <CardIcon name="node" />,
+                onClick: () => actions.addNode(nodeKey),
+              },
+            ]}
+          />
+        ) : null}
+      </div>
       <ResizeHandles />
     </div>
   );

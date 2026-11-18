@@ -5,7 +5,7 @@ import {
   adjustForResize,
   applyWheel,
   cameraFromFit,
-  cameraPlacing,
+  offsetToPoint,
   clampZoom,
   dotGridStyle,
   isMouseWheel,
@@ -64,12 +64,14 @@ describe("panCamera", () => {
   });
 });
 
-describe("cameraPlacing (T-245)", () => {
-  it("puts the world point under the pointer without zooming", () => {
-    const next = cameraPlacing({ x: 10, y: 20, k: 2 }, { x: 100, y: 50 }, 300, 400);
-    expect(next).toEqual({ x: 100, y: 300, k: 2 });
-    expect(next.x + 100 * next.k).toBe(300);
-    expect(next.y + 50 * next.k).toBe(400);
+describe("offsetToPoint (T-256, legacy T-073)", () => {
+  it("centres the new card on the pointer through a drag offset", () => {
+    const card = { x: 100, y: 50, w: 300, h: 72 };
+    const offset = offsetToPoint({ x: 10, y: 20, k: 2 }, card, 310, 420);
+    // World point under the pointer: ((310-10)/2, (420-20)/2) = (150, 200).
+    expect(offset).toEqual({ x: 150 - 150 - 100, y: 200 - 36 - 50 });
+    expect(card.x + offset.x + card.w / 2).toBe(150);
+    expect(card.y + offset.y + card.h / 2).toBe(200);
   });
 });
 

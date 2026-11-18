@@ -60,10 +60,11 @@ function FunguMark({ className }: { className?: string }) {
   );
 }
 
+/** Tag texts of the legacy `LABEL_PENANDA` (`BarAtas.tsx:100-104`). */
 const FILTER_LABEL_ID: Record<MapFilterKey, string> = {
-  attentionOnly: "filter.attention",
-  pinnedOnly: "filter.pinned",
-  showDone: "filter.showDoneShown",
+  attentionOnly: "filter.tag.attention",
+  pinnedOnly: "filter.tag.pinned",
+  showDone: "filter.tag.done",
 };
 
 export function WorkspaceToolbar({
@@ -77,7 +78,6 @@ export function WorkspaceToolbar({
   onGoRoot,
   onGoTrail,
   onOpenSearch,
-  onFit,
   onResetPositions,
   onChange,
 }: {
@@ -98,7 +98,6 @@ export function WorkspaceToolbar({
   onGoTrail(key: string): void;
   onOpenSearch(): void;
   /** Frame every card (T-245: moved from the canvas buttons into Tampilan). */
-  onFit(): void;
   onResetPositions(): void;
   onChange(filters: MapFilters): void;
 }) {
@@ -115,11 +114,9 @@ export function WorkspaceToolbar({
     position: t("view.position"),
     switches: {
       attentionOnly: { label: t("filter.attention"), hint: t("view.attentionHint") },
-      pinnedOnly: { label: t("filter.pinned"), hint: t("view.focusHint") },
-      showDone: { label: t("filter.showDoneShown"), hint: t("view.doneHint") },
+      pinnedOnly: { label: t("view.focus"), hint: t("view.focusHint") },
+      showDone: { label: t("view.done"), hint: t("view.doneHint") },
     },
-    fit: t("fit"),
-    fitHint: t("view.fitHint"),
     reset: t("resetPositions"),
     resetHint: t("view.resetHint"),
     resetNone: t("view.resetNone"),
@@ -187,25 +184,6 @@ export function WorkspaceToolbar({
         </div>
 
         <div className="fungu-toolbar-right">
-          {tags.map((key) => (
-            <span
-              key={key}
-              className="fungu-chip fungu-filter-tag"
-              data-testid={`project-map-filter-pill-${key}`}
-            >
-              {t(FILTER_LABEL_ID[key])}
-              <button
-                type="button"
-                data-testid={`project-map-filter-tag-${key}`}
-                className="fungu-filter-tag-x"
-                aria-label={t("filter.remove", { name: t(FILTER_LABEL_ID[key]) })}
-                onClick={() => onChange(clearFilter(filters, key))}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-
           <div className="fungu-chips">
             <FilterChip
               active={filters.attentionOnly}
@@ -225,11 +203,33 @@ export function WorkspaceToolbar({
             canReset={canReset}
             labels={viewLabels}
             onChange={onChange}
-            onFit={onFit}
             onResetPositions={onResetPositions}
           />
         </div>
       </div>
+      {/* Active filters as tags under the bar, legacy `.kan-penanda` (`BarAtas.tsx:271-285`). */}
+      {tags.length > 0 ? (
+        <div className="fungu-filter-strip" aria-label={t("filter.active")}>
+          {tags.map((key) => (
+            <span
+              key={key}
+              className="fungu-filter-tag"
+              data-testid={`project-map-filter-pill-${key}`}
+            >
+              {t(FILTER_LABEL_ID[key])}
+              <button
+                type="button"
+                data-testid={`project-map-filter-tag-${key}`}
+                className="fungu-filter-tag-x"
+                aria-label={t("filter.remove", { name: t(FILTER_LABEL_ID[key]) })}
+                onClick={() => onChange(clearFilter(filters, key))}
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
