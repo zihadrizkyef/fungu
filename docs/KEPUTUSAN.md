@@ -872,3 +872,30 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Ditolak:** membuat proyek baru dari klik 2×, dan menaruh node tepat di titik klik lewat offset tersimpan. Offset terikat ke posisi otomatis, jadi begitu kolom bertambah tinggi semua kartu bergeser dan node baru menimpa tetangganya (terbukti di jendela dev: dua kartu bertumpuk).
 - **Dipertahankan:** proyek baru tetap bisa dibuat dari menu kartu akar (⋯ → "Proyek baru…") dan dari kartu peta kosong. `MapNodePopover` (popover proyek di titik klik, T-226) dihapus karena tidak lagi punya jalan masuk.
 - **Batas:** node bebas hanya bisa memuat grup dan proyek. Chat tetap task upstream yang butuh proyek, jadi "node berisi chat langsung" menunggu keputusan model data.
+
+## K-89 · Fungu terpasang dan Fungu Dev = dua aplikasi terpisah (T-239)
+
+**Berlaku** · 2026-11-18 · dasar: user minta Fungu dipasang di laptop sebagai aplikasi kerja sehari-hari, sementara build dari repo tetap dipakai untuk mengembangkan Fungu.
+
+- **Dipilih:** Fungu punya **identitas produk sendiri**. Build Fungu: `FUNGU_PRODUCT_IDENTITY=1` → `appId: dev.fungu.app`, `productName: "Fungu"`. Aplikasi terpasang bernama **Fungu**; build dari repo (unpackaged) bernama **Fungu Dev** dan membawa badge **Dev** merah di title bar. Nama ZCode tidak dipakai lagi oleh Fungu; flavor `production`/`preview` upstream dibiarkan utuh.
+- **Satu instance tidak boleh merusak yang lain** (kalimat user: "fungu dan zcode harusnya 2 instance berbeda. fungu tidak merusak zcode, dan zcode juga tidak merusak fungu"). Karena itu tiap aplikasi punya rumah sendiri:
+
+  | | Fungu terpasang | Fungu Dev (repo) | ZCode asli | Fungu legacy |
+  | --- | --- | --- | --- | --- |
+  | Nama aplikasi | `Fungu` | `Fungu Dev` | `ZCode` | (legacy) |
+  | Profil Electron | `%APPDATA%\Fungu\desktop` | `%APPDATA%\Fungu Dev` (skrip dev memaksa `%LOCALAPPDATA%\fungu-dev-isolated\userdata`) | `%APPDATA%\ZCode` | `%APPDATA%\fungu` |
+  | Data aplikasi | `~/.fungu/.zcode` | `%LOCALAPPDATA%\fungu-dev-isolated\data\.zcode` | `~/.zcode` | `%APPDATA%\fungu` (`fungu.db`) |
+  | Folder program | `%LOCALAPPDATA%\Programs\Fungu Desktop` | dari `node_modules/electron` | `%LOCALAPPDATA%\Programs\ZCode` | `%LOCALAPPDATA%\Programs\fungu` |
+
+- **Alasan profil Fungu satu tingkat lebih dalam** (`…\Fungu\desktop`, bukan `…\Fungu`): Windows tidak membedakan besar-kecil huruf, jadi `%APPDATA%\Fungu` = `%APPDATA%\fungu` milik Fungu legacy. Begitu juga folder program: installer Fungu menggeser bawaan `…\Programs\Fungu` ke `…\Programs\Fungu Desktop` lewat `build/fungu-installer.nsh`; `/D` dan lokasi pasang sebelumnya tetap menang.
+- **Ditolak:** (a) berbagi `~/.zcode` dengan ZCode — dua aplikasi akan menulis `tasks-index.sqlite` dan `setting.json` yang sama; (b) menyentuh/menghapus Fungu legacy — user masih memakainya untuk melihat UI lama; (c) memakai nama "ZCode Preview" — namanya bukan Fungu.
+- **Badge Dev:** merah `#d93a30`, huruf putih, pil penuh, di kluster kanan title bar sebelum tombol versi, hanya saat `platform.isLocalDevelopmentRuntime`. Title bar selalu ada di semua layar (Peta, Chat, Pengaturan, Automations, Plugin), jadi badge ikut terlihat di mana pun. Mockup: `design/acuan/Fungu Badge Dev.html`.
+- **Data awal Fungu terpasang** disalin **sekali** dari `~/.zcode` saat pemasangan (proyek, sesi, provider config, `credentials.json`, plugin CLI), lalu kedua aplikasi berjalan sendiri-sendiri. Setelah itu tidak ada salin otomatis.
+- **Batas yang jujur:** dua entri "Fungu" bisa muncul di Apps & Features (legacy dan fork) karena keduanya memakai productName yang sama; yang membedakan folder dan uninstaller-nya. Nomor versi Fungu mengikuti versi upstream (saat ini 3.x), bukan 0.x.
+- **Perintah build** (dari root repo, PowerShell/Git Bash dengan `tar.exe` Windows di depan PATH):
+
+  ```bash
+  FUNGU_PRODUCT_IDENTITY=1 ZCODE_ENV=production pnpm bundle:desktop -- --os win --arch x64
+  ```
+
+  Hasil di `packages/desktop/dist/Fungu-<versi>-win-x64.exe`; tanpa tanda tangan kode, jadi SmartScreen bisa memperingatkan.

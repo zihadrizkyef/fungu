@@ -5,6 +5,13 @@
  */
 export const ZCODE_PREVIEW_IDENTITY_ENV = "ZCODE_PREVIEW_IDENTITY";
 
+/**
+ * Fungu (K-89): build-time switch for the Fungu identity, so the fork installs next to
+ * the user's real ZCode and next to the legacy Fungu app instead of overwriting them.
+ * Same strict 1/0 grammar as the Preview switch.
+ */
+export const FUNGU_PRODUCT_IDENTITY_ENV = "FUNGU_PRODUCT_IDENTITY";
+
 const PRODUCTION_IDENTITY = Object.freeze({
   flavor: "production",
   appId: "dev.zcode.app",
@@ -23,9 +30,21 @@ const PREVIEW_IDENTITY = Object.freeze({
   cuaHelperInstallVariant: "preview",
 });
 
+// Fungu (K-89): the fork's own app id/name. ZCode keeps `dev.zcode.app`, so both installs
+// live side by side and Windows never treats a Fungu update as a ZCode upgrade.
+const FUNGU_IDENTITY = Object.freeze({
+  flavor: "fungu",
+  appId: "dev.fungu.app",
+  productName: "Fungu",
+  linuxExecutableName: "fungu",
+  linuxPackageName: "fungu",
+  cuaHelperInstallVariant: "fungu",
+});
+
 export const desktopProductIdentities = Object.freeze({
   production: PRODUCTION_IDENTITY,
   preview: PREVIEW_IDENTITY,
+  fungu: FUNGU_IDENTITY,
 });
 
 function normalizeDesktopZCodeEnv(env) {
@@ -37,17 +56,24 @@ function normalizeDesktopZCodeEnv(env) {
  * `$ZCODE_PREVIEW_IDENTITY == "1"` 精确比较保持同一套语义。其它拼写在构建期直接失败，
  * 避免 `true` 之类在 YAML 路由层漏匹配、却在脚本层被当成开启，把 Preview 包打进生产验收目录。
  */
-export function isPreviewIdentityRequested(env = process.env) {
-  const value = env[ZCODE_PREVIEW_IDENTITY_ENV]?.trim() ?? "";
+function isBinaryIdentitySwitchRequested(env, envName) {
+  const value = env[envName]?.trim() ?? "";
   if (value === "1") {
     return true;
   }
   if (value === "" || value === "0") {
     return false;
   }
-  throw new Error(
-    `invalid ${ZCODE_PREVIEW_IDENTITY_ENV}=${env[ZCODE_PREVIEW_IDENTITY_ENV]}; expected 1 or 0`,
-  );
+  throw new Error(`invalid ${envName}=${env[envName]}; expected 1 or 0`);
+}
+
+export function isPreviewIdentityRequested(env = process.env) {
+  return isBinaryIdentitySwitchRequested(env, ZCODE_PREVIEW_IDENTITY_ENV);
+}
+
+/** Fungu (K-89): `FUNGU_PRODUCT_IDENTITY=1` switches the whole build to the Fungu identity. */
+export function isFunguIdentityRequested(env = process.env) {
+  return isBinaryIdentitySwitchRequested(env, FUNGU_PRODUCT_IDENTITY_ENV);
 }
 
 /**
@@ -57,6 +83,10 @@ export function isPreviewIdentityRequested(env = process.env) {
  * 未知 `ZCODE_ENV` 继续按 test 处理，和共享层 normalizeZCodeEnv 的 fail-safe 默认值一致。
  */
 export function resolveDesktopProductFlavor(env = process.env) {
+  // Fungu wins over Preview: a Fungu build must never fall back to a ZCode name.
+  if (isFunguIdentityRequested(env)) {
+    return "fungu";
+  }
   if (isPreviewIdentityRequested(env)) {
     return "preview";
   }
@@ -86,7 +116,8 @@ export function resolveWindowsAppUserModelIdForFlavor(flavor, runtime = { isPack
   if (runtime.isPackaged === false) {
     return "cn.aminer.zcode";
   }
-  return desktopProductIdentities[flavor === "preview" ? "preview" : "production"].appId;
+  const key = flavor === "preview" || flavor === "fungu" ? flavor : "production";
+  return desktopProductIdentities[key].appId;
 }
 
 export function resolveWindowsAppUserModelId(env = process.env, runtime = { isPackaged: true }) {

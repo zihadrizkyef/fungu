@@ -365,6 +365,19 @@ export function FunguTitleBar({
           <span className="min-w-0 flex-1" />
 
           <span className="pointer-events-auto flex items-center [app-region:no-drag]">
+            {/* Fungu (K-89): a source build is a different app from the installed "Fungu",
+                and its window title alone is easy to miss. This red pill rides the title
+                bar, which every screen shares (map, chat, settings, automations, plugins),
+                so the dev build stays recognizable wherever the user is. */}
+            {platform.isLocalDevelopmentRuntime ? (
+              <span
+                data-testid="fungu-titlebar-dev-badge"
+                title="Build development, bukan aplikasi Fungu yang terpasang"
+                className="mr-1.5 inline-flex h-[19px] items-center rounded-full bg-[#d93a30] px-2 text-[10px] font-extrabold uppercase tracking-[0.11em] text-white shadow-[0_2px_8px_rgba(217,58,48,0.42),inset_0_1px_0_rgba(255,255,255,0.25)]"
+              >
+                Dev
+              </span>
+            ) : null}
             <UpdateStatusButton
               platform={platform}
               version={updateReadyVersion}

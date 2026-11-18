@@ -51,6 +51,7 @@ design/
 | `acuan/Fungu Subagent.html` | ✅ Acuan (T-218, K-81) | Baris subagent di transcript dengan status berjalan/selesai/gagal dan drilldown ke sesi anak. Dipakai untuk `SubagentRow` hasil pemetaan `Task`/`Agent` dan `parent_tool_use_id` |
 | `acuan/Fungu Komposer Antrean.html` | ✅ Acuan (T-220, K-81) | Perilaku antrean composer: pesan berikutnya menunggu giliran berjalan, tombol berhenti mengirim `interrupt` tanpa mematikan proses. Dipakai untuk jalur antrean dan stop pada chat Claude |
 | `acuan/Fungu Lampiran Terkirim.html` | ✅ Acuan (T-221, K-81) | Lampiran gambar/berkas di komposer dan di balon pesan. Dipakai sebagai acuan pemetaan lampiran composer menjadi blok konten pesan stream-json Claude |
+| `acuan/Fungu Badge Dev.html` | ✅ Acuan (T-239, K-89) | Badge merah "Dev" di title bar untuk build dari repo, dibedakan dari aplikasi Fungu terpasang. Empat varian bentuk dan tampil di Peta/Chat/Pengaturan; yang dipakai: pil penuh `#d93a30` sebelum tombol versi |
 | `arsip/Fungu Peta Proyek (eksperimen 1).html` | 🗄️ Arsip | Percobaan pertama Peta: kanvas di sidebar, satu panel tengah. Ditulis ulang jadi v2 |
 | `arsip/Fungu Peta Proyek - 5 Opsi.html` | 🗄️ Arsip | Papan 6 opsi alur; terlalu padat dan tidak jelas, diganti v2 |
 | `arsip/Fungu Peta Proyek - 3 Opsi.html` | 🗄️ Arsip | Papan 3 opsi pertama (peta vs panel kanan) |

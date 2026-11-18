@@ -975,6 +975,11 @@ export default {
   nsis: {
     oneClick: false,
     allowToChangeInstallationDirectory: true,
+    // Fungu (K-89): the legacy Fungu install owns %LOCALAPPDATA%\Programs\fungu, so a Fungu
+    // build must not default to that folder. See build/fungu-installer.nsh.
+    ...(desktopProductIdentity.flavor === "fungu"
+      ? { include: "build/fungu-installer.nsh" }
+      : {}),
     // Windows 安装流程使用独立安装图标，和应用运行时图标解耦。
     installerIcon: "build/icon_installer.ico",
     uninstallerIcon: "build/icon_installer.ico",

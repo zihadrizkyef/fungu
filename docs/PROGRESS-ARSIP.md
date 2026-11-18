@@ -2,6 +2,20 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-16 · S-2026-11-16-claude-skin-ui
+**Task:** T-180 (done)
+**Yang dikerjakan:** `packages/ui/src/fungu-theme.css` baru sebagai satu sumber token Fungu di `<html>` + pemetaan ke token upstream pada `html.theme-zai-light/dark` (spesifisitas 0,1,1, unlayered); di-import dari `styles.css` tanpa mengubah blok `.theme-zai-*`, pipa `useTheme.ts` tetap utuh. `.button-gradient` jadi ungu Fungu. `map-theme.css` mewarisi palet, jadi peta, dialog, dan palet Ctrl+K tidak lagi punya palet sendiri. Kartu tool status dan hero halaman sambutan memakai token/warna Fungu; bingkai jendela Windows `#1e1e1e`/`#faf7f2`. `docs/DESIGN-SYSTEM.md` diperbarui (primary/secondary jadi CSS property nyata, cakupan semua halaman, utang token ganda ditutup) dan FORK.md dapat 7 baris patch.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** lapis 2 (bentuk/animasi header chat, komposer, balon pesan), palet Mermaid/Shiki/grafik, dan hex merek provider — dibuat task baru setelah lapis 1 disetujui user.
+**Catatan untuk sesi berikutnya:** warna merek provider (`#d97757` Claude, `#4099ff` Z.ai) sengaja tidak diubah; itu identitas fitur, bukan token tema. `pnpm test:engineering` menyisakan 12 gagal di `telemetryFieldContract.test.ts` karena `git init` kena `\\.\nul` — masalah lingkungan lama (T-187), bukan regresi. Uji jendela memakai instance dev terisolasi yang sudah jalan (profil `fungu-dev-isolated`, CDP 9239), jangan 9229/akun asli. Setelah uji, tema profil dikembalikan ke `zai-dark`.
+## 2026-11-17 · S-2026-11-16-claude-mc (riset checkpoint/fork)
+**Task:** T-225 (done — riset, tanpa kode)
+**Yang dikerjakan:** riset dukungan checkpoint/rewind/fork pada `claude -p`. Verdict: hanya `--resume` yang terbukti; tidak ada bukti `--fork-session`/`--continue`/checkpointControl di print mode. `canRewindFiles`/`applyFileRewind` tidak mungkin tanpa `CheckpointCreated`/`snapshotRef` dari adapter. Fork ZCode belum menyalin `fungu:claude-session-id`. Temuan ditulis di `docs/CLAUDE-CLI.md` § Catatan temuan. Task lanjutan **T-233** dibuat di papan.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** verifikasi `claude --help` 2.1.325 dan probe protocol nyata (T-233); keputusan menyalin id sesi Claude ke bundle fork upstream.
+**Catatan untuk sesi berikutnya:** jangan mengklaim `canRewindFiles` untuk chat Claude saat ini — aksinya tidak akan pernah terselesaikan. `editUserQuery`/`retryTurn` aman dengan semantik giliran baru + `--resume`.
+
+
 ## 2026-11-17 · S-2026-11-16-claude-mc (judul otomatis)
 **Task:** T-224 (done untuk kode dan tes; panggilan Haiku nyata belum)
 **Yang dikerjakan:** helper judul murni (prompt + pembersih) di shared,adapter memanggil satu proses `claude -p --model haiku` setelah giliran pertama sukses lalu memancarkan `SessionTitleUpdated generated`. 5 tes shared baru hijau; `turbo typecheck @zcode/bootstrap` lolos. FORK.md: 6 baris patch baru.

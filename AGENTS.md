@@ -35,6 +35,7 @@ Branch: `main` = tempat menulis. `zcode-fork` = riwayat, jangan ditulis. `legacy
 | Tujuan | Perintah |
 |---|---|
 | Jalankan aplikasi (PowerShell) | `.\scripts\dev-desktop-isolated.ps1` — jalan pertama ±8 menit |
+| Build installer Fungu (Windows) | `FUNGU_PRODUCT_IDENTITY=1 ZCODE_ENV=production pnpm bundle:desktop -- --os win --arch x64` — hasil di `packages/desktop/dist/`, ±20–40 menit (K-89) |
 | Typecheck UI | `node_modules/.bin/tsc -b packages/ui --force` |
 | Tes satu berkas | `node_modules/.bin/vitest run --project engineering <path/berkas.test.ts>` |
 | Semua tes engineering | `pnpm test:engineering` (tes baru wajib didaftarkan di `scripts/engineering-test-files.json`) |
@@ -42,6 +43,7 @@ Branch: `main` = tempat menulis. `zcode-fork` = riwayat, jangan ditulis. `legacy
 
 Jebakan yang paling sering:
 - **Jangan pakai `pnpm dev:desktop` polos.** Itu membaca akun ZCode asli user.
+- **Build installer gagal di `prepare:agent-bundle` (`Cannot connect to D: resolve failed`)** = GNU tar Git Bash dipakai, bukan `tar.exe` Windows. Taruh `C:\Windows\System32\tar.exe` (bsdtar) di depan `PATH` sebelum build; jangan ubah kode upstream.
 - `tsc -p packages/ui/tsconfig.json` selalu gagal (TS6305). Pakai `tsc -b` di atas.
 - 14 berkas `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` selalu tampil berubah (derau CRLF). **Jangan di-commit.** Kembalikan dengan `git checkout -- apps/zcode-cli/packages/node-repl-host/dist-types` sebelum push.
 - Jebakan lain ada di FORK.md § "Jebakan yang sudah ditemui".

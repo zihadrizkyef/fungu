@@ -27,6 +27,7 @@ import {
   LAUNCH_MARKS_QUERY_KEY,
   type LaunchMarks,
   DEFAULT_LOCALE,
+  ZCODE_PRODUCT_FLAVOR,
 } from "@zcode/shared";
 import type { Locale } from "@zcode/shared";
 import type { IServiceAccessor } from "@zcode/services";
@@ -118,6 +119,26 @@ const isLocalDevelopmentRuntime =
       __ZCODE_LOCAL_DEVELOPMENT_RUNTIME__?: boolean;
     }
   ).__ZCODE_LOCAL_DEVELOPMENT_RUNTIME__ === true;
+
+/**
+ * Fungu (K-89): the window title is the label the taskbar and Alt+Tab show, so it has to
+ * say which of the two apps this window is. Packaged Fungu is "Fungu", a source build is
+ * "Fungu Dev"; the upstream names stay for the flavors this fork does not ship.
+ */
+function resolveDocumentTitle(options: {
+  isLocalDevelopmentRuntime: boolean;
+  productFlavor: typeof ZCODE_PRODUCT_FLAVOR;
+}): string {
+  if (options.isLocalDevelopmentRuntime) {
+    return "Fungu Dev";
+  }
+  if (options.productFlavor === "fungu") {
+    return "Fungu";
+  }
+  return options.productFlavor === "preview" ? "ZCode Preview" : "ZCode";
+}
+
+document.title = resolveDocumentTitle({ isLocalDevelopmentRuntime, productFlavor: ZCODE_PRODUCT_FLAVOR });
 
 function readBooleanFlag(name: string, defaultValue: boolean): boolean {
   const value = new URLSearchParams(window.location.search).get(name);
