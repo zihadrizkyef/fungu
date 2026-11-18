@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-18 · S-2026-11-18-claude-audit-peta
+**Task:** T-240 (done)
+**Yang dikerjakan:** audit paritas Peta di jendela dev terisolasi (`dev-desktop-isolated.ps1`, CDP 9239) di tema terang dan gelap, plus perbandingan kode `app/src/renderer/kanvas/` vs `workspace-map/`. Hasil di `docs/PETA.md` §12 (tabel rusak/beda/poles dengan langkah ulang dan file:baris). Task perbaikan baru di `docs/TASKS.md` milestone MU: T-242 → T-246 (berurutan, satu jendela dev). T-250 kini `Butuh: T-241, T-246` sesuai PRD §4. Kode komponen tidak diubah.
+**Keputusan baru:** – (keputusan sesi: cincin hover kartu dipertahankan karena legacy punya; tombol zoom kanvas akan dihapus/dipindah ke Tampilan di T-245).
+**Belum selesai / lanjut dari:** tidak ada untuk T-240. Tidak teruji di jendela: ±200 chat, pill jalan/nunggu/butuh kamu/draf (tak ada data), chip kuota (tanpa paket).
+**Catatan untuk sesi berikutnya:** profil terisolasi memakai tema tersimpan `zai-dark` (bawaan upstream `useTheme.ts:86`, bukan `system`/K-45) — untuk uji terang, ganti class `dark`/`theme-zai-dark` → `theme-zai-light` di `<html>` lewat CDP `Runtime.evaluate`; `Emulation.setEmulatedMedia` saja tidak cukup. Overlay dev (FPS) menutup tombol ⭯ pojok kanan bawah. Jendela dev dibiarkan jalan.
+
 ## 2026-11-18 · S-2026-11-18-claude-brief-redesign
 **Task:** T-241 (done)
 **Yang dikerjakan:** inventaris layar fork dari kode (tanpa menjalankan aplikasi dev): `WorkspaceMainView` (`chat`/`map`/`automations`/`plugin-store`), 23 bagian Pengaturan di `settingsPageConfig.ts`, dialog interaksi, panel samping, onboarding/login. Dipilih 10 halaman (selain Peta) menurut alur harian: Layar chat, Chat baru, Komposer, Kartu izin & pertanyaan, Panel tinjau hasil, Automations, kerangka Pengaturan (Umum/Tampilan), Proyek & Arsip, Model & provider, Server MCP. `docs/REDESIGN-10.md` baru: aturan bersama, brief per halaman (cara buka, berkas, masalah, arah, mockup relevan, status), pembagian Area. Task T-250..T-254 di TASKS.md (MU), dua halaman per task, Butuh T-241. `docs/README.md` menautkan REDESIGN-10.

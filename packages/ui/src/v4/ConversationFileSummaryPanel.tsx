@@ -22,6 +22,7 @@ import { OpenSplitButton } from "@/OpenSplitButton.js";
 import { logger } from "@/logger.js";
 import { collectGenUiSourcePaths, matchesGenUiSourcePath } from "@/gen-ui/contract.js";
 import { ConversationFileRewindDialog } from "@/v4/ConversationFileRewindDialog.js";
+import "../app-shell/fungu-review.css";
 import type {
   ConversationFileChangesRequestOptions,
   ConversationRowRenderContext,
@@ -240,6 +241,7 @@ export function ConversationFileSummaryPanel({
       <Collapsible
         open={open}
         onOpenChange={setOpen}
+        data-fungu-change-summary=""
         className="overflow-hidden rounded-xl border border-border bg-card shadow-none"
       >
         <div className="flex h-10 items-center justify-between gap-3 px-2 transition-colors hover:bg-hover">

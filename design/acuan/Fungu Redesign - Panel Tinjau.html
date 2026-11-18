@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu Redesign · Panel Tinjau</title>
+    <script>
+      // Tema ikut sistem (K-45). `?tema=terang|gelap` hanya untuk pengecekan mockup.
+      (function () {
+        var q = new URLSearchParams(location.search).get("tema");
+        var gelap = q ? q === "gelap" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = gelap ? "dark" : "light";
+      })();
+    </script>
+    <style>
+      /* T-252 (REDESIGN-10 §3.5). Surface: Inspect — membaca apa yang berubah lalu bertindak.
+         Hanya lapisan tampilan: tab, pilihan Unstaged/Staged, Refresh, menu klik kanan, diff, Undo,
+         dan semua aksi upstream tetap; yang berubah latar, bentuk tab, kepadatan baris, hierarki.
+         Token = packages/ui/src/fungu-theme.css. */
+      :root {
+        --fungu-bg: #faf7f2; --fungu-panel: #ffffff; --fungu-panel2: #fbf8f3; --fungu-line: #ebe4d8;
+        --fungu-ink: #2b2620; --fungu-soft: #7a7064; --fungu-faint: #b3a99b; --fungu-hover: #f4efe6;
+        --fungu-sel: #efeafd;
+        --fungu-run: #34b27b; --fungu-ask: #e59a2e; --fungu-err: #e2615a; --fungu-primary: #7c6cf0;
+        --fungu-dur: 0.4s; --fungu-ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --fungu-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+        --fungu-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, monospace;
+        --bayang: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+      }
+      :root[data-theme="dark"] {
+        --fungu-bg: #1e1e1e; --fungu-panel: #262626; --fungu-panel2: #2c2c2c; --fungu-line: #3a3a3a;
+        --fungu-ink: #e2e0dc; --fungu-soft: #a19d96; --fungu-faint: #6d6a65; --fungu-hover: #333333;
+        --fungu-sel: #3b3550;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; height: 100%; }
+      body { font: 14px/1.6 var(--fungu-font); color: var(--fungu-ink); background: var(--fungu-bg); }
+      button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+      button:focus-visible { outline: 2px solid var(--fungu-primary); outline-offset: 2px; }
+
+      .atas { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--fungu-line); }
+      .atas h1 { font-size: 13px; margin: 0; }
+      nav.keadaan { display: flex; gap: 6px; flex-wrap: wrap; }
+      nav.keadaan a { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--fungu-line); color: var(--fungu-soft); text-decoration: none; }
+      nav.keadaan a[aria-current="true"] { background: var(--fungu-sel); color: var(--fungu-ink); border-color: transparent; }
+      .catatan { margin-left: auto; font-size: 12px; color: var(--fungu-soft); max-width: 520px; }
+
+      .layar { display: grid; grid-template-columns: minmax(0, 1fr) 520px; height: calc(100% - 49px); }
+      /* Kiri: ringkasan perubahan di akhir giliran (MessageChangeSummaryPanel / ConversationFileSummaryPanel). */
+      .chat { padding: 32px 28px; overflow: auto; }
+      .chat-isi { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+      .balon { align-self: flex-end; background: var(--fungu-panel2); border: 1px solid var(--fungu-line); border-radius: 12px; padding: 8px 14px; font-size: 13.5px; }
+      .teks { color: var(--fungu-ink); font-size: 14px; margin: 0; }
+      .ringkas { border: 1px solid var(--fungu-line); border-radius: 12px; background: var(--fungu-panel); overflow: hidden; }
+      .ringkas-kepala { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 12px; }
+      .ringkas-kepala .judul { font-weight: 600; font-size: 13px; }
+      .angka { font-variant-numeric: tabular-nums; font-size: 12.5px; display: inline-flex; gap: 6px; }
+      .tambah { color: var(--fungu-run); } .hapus { color: var(--fungu-err); }
+      .kanan { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+      .tombol-teks { height: 26px; padding: 0 9px; border-radius: 7px; font-size: 12.5px; color: var(--fungu-soft); display: inline-flex; align-items: center; gap: 5px; }
+      .tombol-teks:hover { background: var(--fungu-hover); color: var(--fungu-ink); }
+      .baris { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; font-size: 12.5px; border-top: 1px solid var(--fungu-line); }
+      .baris:hover { background: var(--fungu-hover); }
+      .nama { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .nama i { font-style: normal; color: var(--fungu-faint); }
+      .panah { color: var(--fungu-faint); width: 14px; text-align: center; transition: transform 0.18s var(--fungu-ease); }
+
+      /* Kanan: panel samping. Latar panel, tab pil, aktif = tint ungu 12 %. */
+      .panel { background: var(--fungu-panel); border-left: 1px solid var(--fungu-line); display: flex; flex-direction: column; min-height: 0; animation: geser var(--fungu-dur) var(--fungu-ease); }
+      @keyframes geser { from { transform: translateX(16px); opacity: 0; } }
+      .tabbar { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 8px; border-bottom: 1px solid var(--fungu-line); }
+      .ikon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 99px; color: var(--fungu-soft); }
+      .ikon:hover { background: var(--fungu-hover); color: var(--fungu-ink); }
+      .tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--fungu-soft); max-width: 156px; }
+      .tab:hover { background: var(--fungu-hover); color: var(--fungu-ink); }
+      .tab[aria-selected="true"] { background: color-mix(in srgb, var(--fungu-primary) 12%, var(--fungu-panel)); color: var(--fungu-ink); }
+      .tab .x { width: 16px; height: 16px; border-radius: 99px; display: grid; place-items: center; font-size: 11px; opacity: 0; }
+      .tab[aria-selected="true"] .x, .tab:hover .x { opacity: 0.7; }
+      .alat { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+      .pilih { height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--fungu-line); background: var(--fungu-panel2); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+      .daftar { flex: 1; overflow: auto; padding: 0 6px; }
+      .berkas { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 12.5px; }
+      .berkas:hover { background: var(--fungu-hover); }
+      .berkas[aria-expanded="true"] { background: var(--fungu-sel); }
+      .berkas[aria-expanded="true"] .panah { transform: rotate(90deg); }
+      .diff { margin: 4px 2px 8px; border: 1px solid var(--fungu-line); border-radius: 8px; overflow: hidden; font: 12px/1.7 var(--fungu-mono); background: var(--fungu-panel2); }
+      .diff div { padding: 0 10px; white-space: pre; }
+      .diff .p { background: color-mix(in srgb, var(--fungu-run) 12%, transparent); }
+      .diff .m { background: color-mix(in srgb, var(--fungu-err) 12%, transparent); }
+      .kosong { flex: 1; display: grid; place-items: center; text-align: center; color: var(--fungu-soft); font-size: 13px; padding: 24px; }
+      .kosong b { display: block; color: var(--fungu-ink); font-size: 14px; margin-bottom: 2px; }
+      .titik { width: 8px; height: 8px; border-radius: 99px; background: var(--fungu-run); }
+      .pratinjau { flex: 1; overflow: auto; padding: 0 16px 16px; font: 12px/1.75 var(--fungu-mono); color: var(--fungu-soft); }
+      .pratinjau .no { display: inline-block; width: 28px; color: var(--fungu-faint); text-align: right; margin-right: 12px; }
+      .jalur { font: 11px var(--fungu-mono); color: var(--fungu-faint); padding: 0 16px 8px; }
+
+      @media (prefers-reduced-motion: reduce) { .panel { animation: none; } .panah { transition: none; } }
+      @media (max-width: 960px) { .layar { grid-template-columns: 1fr; } .chat { display: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="atas">
+      <h1>Panel tinjau</h1>
+      <nav class="keadaan" id="nav">
+        <a href="#git">Git (Review)</a>
+        <a href="#buka">Diff dibuka</a>
+        <a href="#kosong">Tidak ada perubahan</a>
+        <a href="#pratinjau">Pratinjau berkas</a>
+      </nav>
+      <span class="catatan" id="catatan"></span>
+    </div>
+
+    <div class="layar">
+      <main class="chat">
+        <div class="chat-isi">
+          <div class="balon">Rapikan helper tanggal dan tambahkan tes</div>
+          <p class="teks">Selesai. Helper dipindah ke <code>date.ts</code> dan tesnya lulus.</p>
+          <!-- Ringkasan perubahan akhir giliran: radius 12, panel, satu baris per berkas -->
+          <section class="ringkas" aria-label="Ringkasan perubahan">
+            <div class="ringkas-kepala">
+              <span class="panah">›</span>
+              <span class="judul">3 files changed</span>
+              <span class="angka"><span class="tambah">+42</span><span class="hapus">−17</span></span>
+              <span class="kanan"><button class="tombol-teks">↶ Undo</button><button class="tombol-teks">Review</button></span>
+            </div>
+            <div class="baris"><span class="nama">date.ts <i>src/lib</i></span><span class="angka"><span class="tambah">+28</span><span class="hapus">−3</span></span></div>
+            <div class="baris"><span class="nama">date.test.ts <i>src/lib</i></span><span class="angka"><span class="tambah">+14</span></span></div>
+            <div class="baris"><span class="nama">utils.ts <i>src</i></span><span class="angka"><span class="hapus">−14</span></span></div>
+          </section>
+        </div>
+      </main>
+
+      <aside class="panel" aria-label="Panel samping">
+        <div class="tabbar" role="tablist">
+          <button class="ikon" aria-label="Semua tab">⌄</button>
+          <button class="tab" role="tab" id="tab-git" aria-selected="true">± Review <span class="x">✕</span></button>
+          <button class="tab" role="tab" id="tab-file">▤ date.ts <span class="x">✕</span></button>
+          <button class="ikon" aria-label="Tab baru">+</button>
+          <span class="kanan"><button class="ikon" aria-label="Lebarkan">⤢</button><button class="ikon" aria-label="Tutup panel">⇥</button></span>
+        </div>
+
+        <div id="v-git">
+          <div class="alat">
+            <button class="pilih">Unstaged ⌄</button>
+            <span class="angka" style="color: var(--fungu-soft)">3 berkas · <span class="tambah">+42</span><span class="hapus">−17</span></span>
+            <span class="kanan"><button class="tombol-teks">⟳ Refresh</button></span>
+          </div>
+          <div class="daftar">
+            <div class="berkas" id="b1" aria-expanded="false"><span class="panah">›</span><span class="nama">date.ts <i>src/lib</i></span><span class="angka"><span class="tambah">+28</span><span class="hapus">−3</span></span></div>
+            <div class="diff" id="d1" hidden>
+              <div>@@ -1,6 +1,9 @@</div>
+              <div class="m">-export function fmt(d) {</div>
+              <div class="p">+export function formatDate(date: Date): string {</div>
+              <div class="p">+  return date.toISOString().slice(0, 10);</div>
+              <div>}</div>
+            </div>
+            <div class="berkas"><span class="panah">›</span><span class="nama">date.test.ts <i>src/lib</i></span><span class="angka"><span class="tambah">+14</span></span></div>
+            <div class="berkas"><span class="panah">›</span><span class="nama">utils.ts <i>src</i></span><span class="angka"><span class="hapus">−14</span></span></div>
+          </div>
+        </div>
+
+        <div class="kosong" id="v-kosong" hidden>
+          <div><span class="titik" style="display:inline-block;margin-bottom:8px"></span><b>No changes</b>Working tree clean.</div>
+        </div>
+
+        <div id="v-pratinjau" hidden style="display:flex;flex-direction:column;min-height:0;flex:1">
+          <div class="alat"><button class="pilih">date.ts</button><span class="kanan"><button class="tombol-teks">Open</button></span></div>
+          <div class="jalur">src/lib/date.ts</div>
+          <div class="pratinjau">
+            <div><span class="no">1</span>export function formatDate(date: Date): string {</div>
+            <div><span class="no">2</span>  return date.toISOString().slice(0, 10);</div>
+            <div><span class="no">3</span>}</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      var KEADAAN = {
+        git: "Tab Review aktif = pil tint ungu 12 %. Satu baris per berkas, hitungan +/− tabular di kanan. Teks upstream (Unstaged, Refresh, Undo) tidak diterjemahkan.",
+        buka: "Klik baris membuka diff di bawahnya; baris terbuka memakai latar terpilih. Diff memakai tint hijau/merah status Fungu.",
+        kosong: "Keadaan kosong: titik hijau kecil + teks upstream, tanpa ikon besar.",
+        pratinjau: "Tab berkas: pratinjau di panel yang sama, latar panel dan nomor baris redup.",
+      };
+      function terapkan() {
+        var k = (location.hash || "#git").slice(1);
+        if (!KEADAAN[k]) k = "git";
+        document.querySelectorAll("#nav a").forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("href") === "#" + k); });
+        document.getElementById("catatan").textContent = KEADAAN[k];
+        var buka = k === "buka";
+        document.getElementById("b1").setAttribute("aria-expanded", buka);
+        document.getElementById("d1").hidden = !buka;
+        document.getElementById("v-git").hidden = k === "kosong" || k === "pratinjau";
+        document.getElementById("v-kosong").hidden = k !== "kosong";
+        document.getElementById("v-pratinjau").hidden = k !== "pratinjau";
+        document.getElementById("tab-git").setAttribute("aria-selected", k !== "pratinjau");
+        document.getElementById("tab-file").setAttribute("aria-selected", k === "pratinjau");
+      }
+      document.getElementById("b1").addEventListener("click", function () { location.hash = location.hash === "#buka" ? "#git" : "#buka"; });
+      addEventListener("hashchange", terapkan);
+      terapkan();
+    </script>
+  </body>
+</html>

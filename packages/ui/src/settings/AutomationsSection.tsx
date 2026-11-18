@@ -145,6 +145,8 @@ import {
   type SavedWorkflowsOpenTarget,
 } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
 import { AutomationTemplateSkeletonGrid } from "@/settings/AutomationTemplateSkeletonGrid.js";
+import "./fungu-panel-frame.css";
+import "./fungu-automations-skin.css";
 
 interface AutomationsSectionProps {
   workspacePath?: string | null;

@@ -204,7 +204,9 @@ Checklist sebelum menambah komponen Fungu:
 | Chat, Pengaturan, dialog upstream, kartu tool, halaman sambutan | ✅ Sejak **T-180** mengikuti token Fungu lewat `html.theme-zai-*` di `fungu-theme.css` |
 | Layar chat + Chat baru (header, balon, baris tool, draf) | ✅ Bentuk Fungu sejak **T-250** (`v4/fungu-chat.css`, mockup `Fungu Redesign - Layar Chat/Chat Baru.html`); tanpa token baru |
 | Komposer + kartu izin/pertanyaan | ✅ Bentuk Fungu sejak **T-251** (`v4/fungu-composer.css`, mockup `Fungu Redesign - Komposer/Kartu Izin.html`); tanpa token baru — pill amber memakai kunci `map.status.attention` |
-| Shell lain (panel, Pengaturan) | ⏳ Lapis 2 — T-252…T-254 (REDESIGN-10) |
+| Panel tinjau (tab samping, Git review, ringkasan perubahan) + Automations | ✅ Bentuk Fungu sejak **T-252** (`app-shell/fungu-review.css`, `settings/fungu-automations-skin.css`, mockup `Fungu Redesign - Panel Tinjau/Automations.html`); tanpa token baru |
+| Kerangka panel halaman konfigurasi | ✅ **T-252**: `settings/fungu-panel-frame.css` — pasang `data-fungu-panel-page` di kolom halaman dan `data-fungu-panel-card` di kelompok isian (dipakai Automations edit; disiapkan untuk Pengaturan T-253) |
+| Shell lain (Pengaturan) | ⏳ Lapis 2 — T-253…T-254 (REDESIGN-10) |
 
 ## 9. Utang yang sudah diketahui
 

@@ -1,0 +1,45 @@
+/*
+ * Fungu "panel frame" for configure pages (T-252, REDESIGN-10 §3.6).
+ * Mockup: design/acuan/Fungu Redesign - Automations.html (#edit).
+ *
+ * Opt-in via data attributes so any settings-like page can reuse it (Settings, T-253):
+ *   [data-fungu-panel-page]  page column: 18 px title, soft subtitle, quiet labels
+ *   [data-fungu-panel-card]  a group of fields on a panel card (radius 12, thin line)
+ * Shape only: colours from fungu-theme.css; markup and behaviour stay upstream's.
+ */
+
+html [data-fungu-panel-page] h1 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--fungu-ink);
+}
+
+html [data-fungu-panel-page] h1 + p {
+  color: var(--fungu-soft);
+}
+
+html [data-fungu-panel-card] {
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+  padding: 16px;
+}
+
+/* Field labels: small, semi-bold, soft — hierarchy by weight, not boxes. */
+html [data-fungu-panel-card] label,
+html [data-fungu-panel-card] .text-foreground-subtle.leading-5:not(button *) {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fungu-soft);
+}
+
+/* Inputs inside a card sit on the secondary panel so the card stays the lighter layer. */
+html [data-fungu-panel-card] [data-slot="input"],
+html [data-fungu-panel-card] .bg-input {
+  background-color: var(--fungu-panel2);
+}
+
+html [data-fungu-panel-card] .rounded-xl {
+  border-radius: 8px;
+}

@@ -1,0 +1,242 @@
+/*
+ * Fungu skin for the Automations page (T-252, REDESIGN-10 §3.6).
+ * Mockup: design/acuan/Fungu Redesign - Automations.html.
+ *
+ * Shape only: colours come from fungu-theme.css (--fungu-*). Selectors hang on stable
+ * upstream test ids / data attributes; every control (tabs, refresh, create, ⋯ menu,
+ * templates, keep-awake) keeps upstream markup and behaviour.
+ */
+
+/* ---------- Scheduled / Idle tabs: one segmented pill ---------- */
+
+html [data-automations-content] [data-testid="offpeak-tab"] {
+  gap: 0;
+  padding: 2px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 99px;
+  background-color: var(--fungu-panel2);
+}
+
+html [data-automations-content] [data-testid="offpeak-tab"] > button {
+  height: 26px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+html [data-automations-content] [data-testid="offpeak-tab"] > button.bg-selected {
+  background-color: var(--fungu-panel);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
+}
+
+/* ---------- Automation list: one dense row per automation ---------- */
+
+html [data-automations-content] [data-testid="automations-list"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background-color: var(--fungu-panel);
+  overflow: hidden auto;
+}
+
+html [data-automations-content] [data-testid="automation-card"] {
+  flex: none;
+  height: 44px;
+  padding: 0 44px 0 14px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+html [data-automations-content] [data-testid="automation-card"] + [data-testid="automation-card"] {
+  border-top: 1px solid var(--fungu-line);
+}
+
+html [data-automations-content] [data-testid="automation-card"]:hover {
+  background-color: var(--fungu-hover);
+}
+
+html [data-automations-content] [data-testid="automation-card"] > div:first-child {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Name takes the free space; the prompt summary is left to the edit page (minimal UI). */
+html
+  [data-automations-content]
+  [data-testid="automation-card"]
+  > div:first-child
+  > span:first-child {
+  order: 0;
+  flex: 1;
+  min-width: 0;
+  padding-right: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html [data-automations-content] [data-testid="automation-card"] > div:first-child > p {
+  display: none;
+}
+
+html [data-automations-content] [data-testid="automation-card"] > div:first-child > div:last-child {
+  flex: none;
+  margin-top: 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+html
+  [data-automations-content]
+  [data-testid="automation-card"]
+  > div:first-child
+  > div:last-child
+  > div {
+  flex: none;
+}
+
+/* Schedule badge and run count: plain text, not chips. */
+html [data-automations-content] [data-testid="automation-card"] .rounded-md {
+  background-color: transparent;
+}
+
+html [data-automations-content] [data-testid="automation-card"] .bg-surface {
+  min-width: 52px;
+  justify-content: flex-end;
+  color: var(--fungu-faint);
+  font-size: 12px;
+}
+
+/* ⋯ menu: vertically centred at the row's end. */
+html [data-automations-content] [data-testid="automation-card"] > .absolute {
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+/* ---------- Empty state and keep-awake notice ---------- */
+
+html [data-automations-content] [data-automations-empty-state] {
+  height: auto;
+  min-height: 150px;
+  border: 1px dashed var(--fungu-line);
+  border-radius: 12px;
+  background-color: transparent;
+}
+
+html [data-automations-content] [data-automations-empty-state] > div {
+  transform: none;
+  gap: 12px;
+}
+
+html [data-automations-content] [data-automations-keep-awake] {
+  min-height: 40px;
+  padding-block: 8px;
+  border: 1px solid var(--fungu-line);
+  border-radius: 10px;
+  background-color: var(--fungu-panel2);
+  font-size: 12.5px;
+}
+
+html [data-automations-content] [data-automations-keep-awake] p {
+  font-size: 12.5px;
+}
+
+/* ---------- Templates: compact two-column list, no icon tiles ---------- */
+
+html [data-automations-content] [data-automations-scheduled-templates] .grid,
+html [data-automations-content] [data-automations-idle-templates] .grid {
+  gap: 2px 16px;
+}
+
+html [data-automations-content] [data-automations-scheduled-templates] .grid > button,
+html [data-automations-content] [data-automations-idle-templates] .grid button {
+  min-height: 36px;
+  height: 36px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+}
+
+html [data-automations-content] [data-automations-scheduled-templates] .grid > button:hover,
+html [data-automations-content] [data-automations-idle-templates] .grid button:hover {
+  background-color: var(--fungu-hover);
+}
+
+html [data-automations-content] [data-automations-idle-templates] .grid > div {
+  height: auto;
+}
+
+html [data-automations-content] [data-automations-scheduled-templates] .grid > button > p,
+html [data-automations-content] [data-automations-idle-templates] .grid button > p {
+  display: none;
+}
+
+/* Template title: no icon, semi-bold; schedule right-aligned, faint, tabular. */
+html
+  [data-automations-content]
+  [data-automations-scheduled-templates]
+  .grid
+  > button
+  > div:first-child
+  > span:first-child,
+html
+  [data-automations-content]
+  [data-automations-idle-templates]
+  .grid
+  button
+  > div:first-child
+  > :first-child:not(:only-child) {
+  display: none;
+}
+
+html
+  [data-automations-content]
+  [data-automations-scheduled-templates]
+  .grid
+  > button
+  > div:first-child,
+html [data-automations-content] [data-automations-idle-templates] .grid button > div:first-child {
+  min-width: 0;
+}
+
+html
+  [data-automations-content]
+  [data-automations-scheduled-templates]
+  .grid
+  > button
+  > div:first-child
+  span,
+html
+  [data-automations-content]
+  [data-automations-idle-templates]
+  .grid
+  button
+  > div:first-child
+  span {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html
+  [data-automations-content]
+  [data-automations-scheduled-templates]
+  .grid
+  > button
+  > div:last-child,
+html [data-automations-content] [data-automations-idle-templates] .grid button > div:last-child {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+  color: var(--fungu-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
