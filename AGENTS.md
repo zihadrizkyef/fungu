@@ -7,7 +7,18 @@ Fungu adalah aplikasi desktop pribadi untuk mengendalikan banyak agent coding se
 
 Fungu adalah **fork [zai-org/ZCode](https://github.com/zai-org/ZCode)** (Apache-2.0, K-68). Yang ditulis Fungu hanya **lapisan peta/navigasi** dan beberapa patch UI. Harness (tool, MCP, izin, subagent, provider, dll.) dipakai apa adanya dari upstream.
 
-## Mulai sesi (urut, jangan baca lebih dari ini kecuali perlu)
+## Dua jalur kerja: pilih dulu, default-nya cepat
+
+**Jalur cepat (default).** Untuk perubahan kecil dan jelas: hapus/pindah/ubah tombol, teks, gaya, perbaiki bug kecil, rapikan kode.
+- **Tanpa** task T-xxx, klaim, entri PROGRESS, atau mockup. Tidak perlu membaca TASKS/PROGRESS/FORK.
+- Kerjakan langsung, lalu cek seperlunya: typecheck, dan tes yang sudah ada di area itu. **Jangan tulis tes baru** kecuali ada logika baru.
+- Kalau mengubah berkas upstream: tetap catat di tabel patch FORK.md (perlu untuk sinkron upstream).
+- Commit hanya berkas yang diubah, pesan ringkas tanpa `(T-xxx)`, lalu push. Satu kalimat laporan ke user.
+- Kalau ternyata lebih besar dari dugaan, pindah ke jalur penuh.
+
+**Jalur penuh.** Hanya untuk fitur baru, tata letak/alur UI baru, perubahan skema data, perubahan arsitektur, atau pekerjaan beberapa agent paralel. Ikuti "Mulai sesi" dan "Alur kerja satu sesi" di bawah. Jangan pakai jalur penuh hanya karena ragu: tanya user satu kalimat, atau ambil jalur cepat.
+
+## Mulai sesi (jalur penuh; urut, jangan baca lebih dari ini kecuali perlu)
 
 1. File ini.
 2. [docs/TASKS.md](docs/TASKS.md): task yang masih terbuka. Task selesai/batal ada di `docs/TASKS-ARSIP.md` (jangan dibaca seluruhnya, cari ID dengan grep).
@@ -48,7 +59,7 @@ Jebakan yang paling sering:
 - 14 berkas `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` selalu tampil berubah (derau CRLF). **Jangan di-commit.** Kembalikan dengan `git checkout -- apps/zcode-cli/packages/node-repl-host/dist-types` sebelum push.
 - Jebakan lain ada di FORK.md § "Jebakan yang sudah ditemui".
 
-## Alur kerja satu sesi
+## Alur kerja satu sesi (jalur penuh)
 
 1. **Nama sesi:** `S-<tanggal>-<agent>-<topik>`, misalnya `S-2026-11-16-claude-peta`.
 2. **Pilih task** `todo` di TASKS.md yang semua "Butuh"-nya sudah selesai. Task yang diminta user langsung boleh diambil; tambahkan dulu ke papan. **Jangan ambil task `batal`.**
@@ -76,7 +87,7 @@ Jebakan yang paling sering:
 **UI**
 - Gaya ramah dan hangat, bukan nuansa "tech CLI". Pakai komponen `@zcode/ui` dan token warna upstream yang sudah ada.
 - Perubahan posisi/bentuk dianimasikan halus (±0,4 dtk, easing). Kecuali drag dan scroll-zoom: langsung ikut mouse (K-09).
-- **Perubahan UI: buat/perbarui mockup HTML di `design/acuan/` dulu, tunjukkan ke user, baru tulis komponen.**
+- **UI baru atau tata letak berubah (jalur penuh): buat/perbarui mockup HTML di `design/acuan/` dulu, tunjukkan ke user, baru tulis komponen.** Perubahan kecil (hapus/ubah tombol, teks, warna) tidak perlu mockup.
 - Tema ikut sistem operasi (K-45), tanpa tombol ganti tema. Mockup memasang `data-theme` dari `matchMedia('(prefers-color-scheme: dark)')`.
 
 **Data:** skema database milik upstream. Jangan ubah tabel upstream tanpa alasan kuat; kalau terpaksa, catat di FORK.md.
@@ -99,7 +110,7 @@ Jebakan yang paling sering:
 - Tanpa CDP, screenshot jendela lewat PowerShell (`GetWindowRect` + `CopyFromScreen`).
 
 **Git (K-14)**
-- Task selesai **wajib di-commit lalu di-push** ke `origin`, tanpa ditanya lagi. Satu task = satu commit, pesan `<ringkasan> (T-xxx)`, ikutkan dokumen pendamping.
+- Pekerjaan selesai **wajib di-commit lalu di-push** ke `origin`, tanpa ditanya lagi. Jalur penuh: satu task = satu commit, pesan `<ringkasan> (T-xxx)`, ikutkan dokumen pendamping. Jalur cepat: pesan ringkas tanpa `(T-xxx)`.
 - Push hanya ke branch yang sedang dipakai. Jangan `--force`, jangan tulis ulang riwayat, jangan sentuh branch lain.
 - Push gagal → laporkan ke user; commit tetap ada.
 - Jangan commit isi `.gitignore` (database, `.env`, kunci, hasil build).

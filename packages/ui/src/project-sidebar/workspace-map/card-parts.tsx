@@ -212,8 +212,8 @@ const CARD_ICON_SHAPES = {
   folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
   focus: (
     <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+      <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" />
+      <rect x="9" y="9" width="6" height="6" rx="1.5" />
     </>
   ),
   done: <path d="M5 12.5l4.5 4.5L19 7.5" />,
@@ -437,7 +437,9 @@ export function menuLabel(
     case "archive":
       return t("menu.archive");
     case "delete":
-      return kind === "group" ? t("menu.deleteGroup") : t("menu.delete");
+      if (kind === "group") return t("menu.deleteGroup");
+      if (kind === "project") return t("menu.deleteProject");
+      return t("menu.delete");
     case "all-chats":
       return kind === "group" ? t("menu.allChatsGroup") : t("menu.allChats");
   }

@@ -753,7 +753,8 @@ T-258 menutup 2 beda terakhir: ikon folder "Tanpa proyek" dan tombol ⚙ di bar.
 - **Menu klik kanan latar ("Proyek baru…", "Node baru")** tidak ada di legacy. Legacy tidak punya proyek; di fork proyek upstream hanya bisa dibuat lewat dialog upstream, dan dulu jalannya lewat kartu akar yang kini dihapus (T-257). "Node baru" di menu ini sama dengan klik 2× latar.
 - **Tombol ⚙ langsung ke Pengaturan (T-258):** legacy membuka dropdown berisi satu butir "Sumber AI"; di fork Pengaturan upstream satu tab penuh, jadi tombolnya langsung membukanya.
 - **Title bar upstream:** logo/menu "Fungu", panah kembali/maju, tombol jendela, dan garis bawah title bar ada di baris yang sama dengan bar peta (T-198). Panel kecil FPS/notifikasi di kanan bawah hanya muncul di build dev.
-- **Toast arsip proyek/grup tetap "N chat di “Nama” diarsipkan".** Proyek upstream hanya bisa diarsip/dihapus lewat `ProjectEditor`; dari peta yang diarsipkan adalah chat-nya, dan kartunya tetap ada. Teks legacy "“Nama” diarsipkan (N chat ikut)" akan salah.
+- **Toast arsip proyek/grup tetap "N chat di “Nama” diarsipkan".** Proyek **tidak** punya tombol arsip di kartunya; dari peta yang diarsipkan adalah chat-nya, dan kartunya tetap ada. Teks legacy "“Nama” diarsipkan (N chat ikut)" akan salah.
+- **Hapus proyek (T-260):** menu ⋯ kartu proyek punya "Hapus proyek…" seperti grup legacy. Konfirmasinya menyebut nama proyek dan jumlah chat di dalamnya (Batal / Arsipkan saja / Hapus selamanya); chat-nya dihapus permanen lewat jalur hapus chat, sedangkan record proyeknya di-soft-delete upstream sehingga masih bisa dipulihkan di Pengaturan › Proyek. Proyek tanpa chat: tombol "Arsipkan saja" disembunyikan karena tidak ada yang bisa diarsipkan.
 - **Klik 2× grup tanpa proyek = lipat/buka**, bukan chat baru: chat butuh proyek upstream (K-88 "Batas", tetap berlaku).
 - **Ikut keputusan user, bukan sesi:** gear Pengaturan di menu logo title bar (T-198).
 

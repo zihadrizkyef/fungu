@@ -55,7 +55,16 @@ describe("mapMenuEntries", () => {
       "move",
       "reset-position",
       "all-chats",
+      "delete",
     ]);
+  });
+
+  it("offers deleting a project below a rule, like the legacy group node (T-260)", () => {
+    const entries = mapMenuEntries("project", { canCreateChat: true });
+    const remove = entries.find((entry) => entry.id === "delete");
+    expect(remove?.separatorBefore).toBe(true);
+    // The placeholder branch is not an upstream project, so it has nothing to delete.
+    expect(ids(mapMenuEntries("project", { unassigned: true }))).not.toContain("delete");
   });
 
   it("gives a group card the Fungu-side management set (T-174)", () => {

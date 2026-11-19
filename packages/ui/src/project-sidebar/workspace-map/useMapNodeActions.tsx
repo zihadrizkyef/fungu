@@ -14,8 +14,14 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type { MapMenuItem } from "./MapNodeMenu.js";
 import { useViewSlot } from "./useViewSlot.js";
 import type { AutoArchiveCandidate } from "./auto-archive.js";
-import { taskActivityAt, taskStatusOf, type MapChatRow, type MapProject } from "./model.js";
+import {
+  taskActivityAt,
+  taskStatusOf,
+  type MapChatRow,
+  type MapProject,
+} from "./model.js";
 import { useMapAutoArchive } from "./useMapAutoArchive.js";
+import { useMapDeleteActions } from "./useMapDeleteActions.js";
 import {
   mapMenuEntries,
   taskForAgentText,
@@ -140,7 +146,6 @@ export function useMapNodeActions({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [move, setMove] = useState<MapMoveRequest | null>(null);
   /** Pending "Hapus selamanya" confirmation, with the legacy "Arsipkan saja" exit. */
-  const [deletePrompt, setDeletePrompt] = useState<{ keys: string[]; count: number } | null>(null);
 
   /** Upstream task of a card key, both archived and visible so the panel can act. */
   const taskByKey = useMemo(() => {
@@ -338,46 +343,25 @@ export function useMapNodeActions({
     [taskByKey, mutate, refreshTree, fail, t, autoArchive],
   );
 
-  const performDelete = useCallback(
-    async (keys: readonly string[]) => {
-      const tasks = tasksOf(keys);
-      if (!tasks.length) return;
-      try {
-        for (const task of tasks) {
-          await mutate(task, { kind: "delete" });
-          removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
-        }
-        await refreshTree();
-        toast(t("toast.deleted", { count: tasks.length }), { position: "bottom-center" });
-      } catch (error) {
-        fail("toast.deleteFailed", error, { keys });
-      }
-    },
-    [tasksOf, mutate, refreshTree, fail, t],
-  );
-
-  /** Ask first: the map's own dialog also offers "Arsipkan saja" (T-195). */
-  const deleteTasks = useCallback(
-    (keys: readonly string[]) => {
-      const tasks = tasksOf(keys);
-      if (!tasks.length) return;
-      setDeletePrompt({ keys: [...keys], count: tasks.length });
-    },
-    [tasksOf],
-  );
-  const cancelDelete = useCallback(() => setDeletePrompt(null), []);
-  const confirmDelete = useCallback(() => {
-    const request = deletePrompt;
-    setDeletePrompt(null);
-    if (request) void performDelete(request.keys);
-  }, [deletePrompt, performDelete]);
-  /** "Arsipkan saja": the safer path, with the same undo toast as the menu archive. */
-  const archiveInstead = useCallback(() => {
-    const request = deletePrompt;
-    setDeletePrompt(null);
-    if (request) void archiveTasks(request.keys);
-  }, [deletePrompt, archiveTasks]);
-
+  /**
+   * Ask first: the map's own dialog also offers "Arsipkan saja" (T-195). A project
+   * card is a folder, so its prompt covers the chats inside it as well (T-260); a
+   * plain chat selection stays chat-only. The flow itself lives in
+   * `useMapDeleteActions` to keep this hook under the 800-line gate.
+   */
+  const { deletePrompt, deleteTasks, cancelDelete, confirmDelete, archiveInstead } =
+    useMapDeleteActions({
+      projects: tree.projects,
+      tasks: tree.tasks,
+      tasksOf,
+      mutate,
+      removeTaskState,
+      projectService,
+      refreshTree,
+      archiveTasks,
+      fail,
+      t,
+    });
   /** Move chats to another project; upstream asks for `addMissingRoot` when needed. */
   const moveTasks = useCallback(
     async (keys: readonly string[], target: MapProject) => {

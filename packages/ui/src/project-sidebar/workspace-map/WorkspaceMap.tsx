@@ -748,7 +748,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       ) : null}
 
       <MapDeleteDialog
-        count={deletePrompt?.count ?? 0}
+        prompt={deletePrompt}
         onCancel={cancelDelete}
         onArchive={archiveInstead}
         onDelete={confirmDelete}

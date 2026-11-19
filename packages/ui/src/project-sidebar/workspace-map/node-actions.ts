@@ -67,11 +67,12 @@ export interface MapMenuOptions {
  * Menu of one card.
  *
  * A project is a folder, not a chat: it can hold new chats, be renamed/pinned
- * through the upstream editor, and open its chat list, but archiving and deleting
- * belong to `ProjectEditor` (the only upstream path that confirms a delete). A chat
- * gets the full legacy set. A synthetic group (T-174) is Fungu display data, so its
- * rename, folder and star are the map's own; "archive" archives every chat in its
- * branch (no schema change, T-244) and its delete only dissolves the container.
+ * through the upstream editor, and open its chat list. Its "delete" removes the
+ * project record *and* the chats inside it, like the legacy group node (T-260);
+ * the confirmation offers "Arsipkan saja" first. A chat gets the full legacy set.
+ * A synthetic group (T-174) is Fungu display data, so its rename, folder and star
+ * are the map's own; "archive" archives every chat in its branch (no schema change,
+ * T-244) and its delete only dissolves the container.
  */
 export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}): MapMenuEntry[] {
   const createChat: MapMenuEntry = {
@@ -140,6 +141,8 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
     { id: "move" },
     reset,
     { id: "all-chats", separatorBefore: true },
+    // Deleting a project takes its chats with it, like the legacy group node (T-260).
+    { id: "delete", separatorBefore: true },
   ];
 }
 

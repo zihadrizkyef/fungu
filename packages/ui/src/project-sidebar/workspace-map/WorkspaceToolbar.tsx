@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import { barFilterKeys, clearFilter, toggleFilter, type MapFilterKey } from "./map-filters.js";
+import {
+  barFilterKeys,
+  clearFilter,
+  toggleFilter,
+  type MapFilterKey,
+} from "./map-filters.js";
 import type { MapFilters } from "./model.js";
 import { FilterChip } from "./WorkspaceNodes.js";
 import { CardIcon } from "./card-parts.js";
@@ -82,7 +87,10 @@ export function WorkspaceToolbar({
     show: t("view.show"),
     position: t("view.position"),
     switches: {
-      attentionOnly: { label: t("filter.attention"), hint: t("view.attentionHint") },
+      attentionOnly: {
+        label: t("filter.attention"),
+        hint: t("view.attentionHint"),
+      },
       pinnedOnly: { label: t("view.focus"), hint: t("view.focusHint") },
       showDone: { label: t("view.done"), hint: t("view.doneHint") },
     },
@@ -94,49 +102,54 @@ export function WorkspaceToolbar({
   return (
     <div className="fungu-toolbar-wrap">
       <div className="fungu-toolbar" data-testid="project-map-toolbar">
-        <nav aria-label={t("crumb.label")} className="fungu-crumb" title={meta}>
-          {/* Root crumb (T-245, legacy `BarAtas.tsx:150-162`): disabled while the
-              whole map is shown, so it doubles as the "you are here" mark. */}
-          <button
-            type="button"
-            className="fungu-crumb-item fungu-crumb-root"
-            data-testid="project-map-crumb-root"
-            disabled={viewTrail.length === 0}
-            aria-current={viewTrail.length === 0 ? "page" : undefined}
-            onClick={onGoRoot}
+        {/* The crumb pill only exists inside an entered branch: it is the way back to
+            the whole map. On the whole map there is nothing to go back to, so no pill. */}
+        {viewTrail.length > 0 ? (
+          <nav
+            aria-label={t("crumb.label")}
+            className="fungu-crumb"
+            title={meta}
           >
-            {/* Legacy crumb: the 🍄 emoji, then " Semua" (`BarAtas.tsx:152`). */}
-            <span aria-hidden="true">🍄</span>
-            {t("crumb.all")}
-          </button>
-          {viewTrail.map((item, index) => {
-            const last = index === viewTrail.length - 1;
-            return (
-              <span key={item.key} className="contents">
-                <span className="fungu-crumb-sep" aria-hidden="true">
-                  ›
-                </span>
-                {last ? (
-                  <span
-                    className="fungu-crumb-item fungu-crumb-current"
-                    data-testid="project-map-crumb-project"
-                    aria-current="page"
-                  >
-                    {item.name}
+            {/* Root crumb (T-245, legacy `BarAtas.tsx:150-162`). */}
+            <button
+              type="button"
+              className="fungu-crumb-item fungu-crumb-root"
+              data-testid="project-map-crumb-root"
+              onClick={onGoRoot}
+            >
+              {/* Legacy crumb: the 🍄 emoji, then " Semua" (`BarAtas.tsx:152`). */}
+              <span aria-hidden="true">🍄</span>
+              {t("crumb.all")}
+            </button>
+            {viewTrail.map((item, index) => {
+              const last = index === viewTrail.length - 1;
+              return (
+                <span key={item.key} className="contents">
+                  <span className="fungu-crumb-sep" aria-hidden="true">
+                    ›
                   </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="fungu-crumb-item"
-                    onClick={() => onGoTrail(item.key)}
-                  >
-                    {item.name}
-                  </button>
-                )}
-              </span>
-            );
-          })}
-        </nav>
+                  {last ? (
+                    <span
+                      className="fungu-crumb-item fungu-crumb-current"
+                      data-testid="project-map-crumb-project"
+                      aria-current="page"
+                    >
+                      {item.name}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="fungu-crumb-item"
+                      onClick={() => onGoTrail(item.key)}
+                    >
+                      {item.name}
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+          </nav>
+        ) : null}
 
         <div className="fungu-search-zone">
           <button
@@ -160,7 +173,11 @@ export function WorkspaceToolbar({
               label={t("filter.attention")}
               count={attentionCount}
               icon={<CardIcon name="bell" />}
-              title={attentionDisabled ? t("filter.attentionNone") : t("filter.attentionHint")}
+              title={
+                attentionDisabled
+                  ? t("filter.attentionNone")
+                  : t("filter.attentionHint")
+              }
               disabled={attentionDisabled}
               onClick={() => onChange(toggleFilter(filters, "attentionOnly"))}
             />
@@ -203,7 +220,9 @@ export function WorkspaceToolbar({
                 type="button"
                 data-testid={`project-map-filter-tag-${key}`}
                 className="fungu-filter-tag-x"
-                aria-label={t("filter.remove", { name: t(FILTER_LABEL_ID[key]) })}
+                aria-label={t("filter.remove", {
+                  name: t(FILTER_LABEL_ID[key]),
+                })}
                 onClick={() => onChange(clearFilter(filters, key))}
               >
                 ✕

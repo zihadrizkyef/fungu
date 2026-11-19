@@ -920,3 +920,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Dibatalkan:** kartu ringkas 44 px, chip folder disembunyikan bila sama dengan nama, pil saringan di bar, "Pas di layar", ikon lucide di kartu.
 - **Satu-satunya pengecualian:** hal yang mustahil karena data upstream (chat wajib proyek, tidak ada status beres manual, proyek diarsip lewat editor upstream), ditulis di PETA.md §13.3 dengan alasan teknis. Keputusan user yang lebih dulu (T-198: gear di title bar) tetap berlaku.
 - **Alasan:** user menilai hasil T-240–T-246 masih jauh dari legacy karena audit berbasis kode dan keputusan sesi "sengaja beda".
+
+## K-92 · Hapus kartu proyek ada di Peta (T-260)
+
+**Berlaku** · 2026-11-19 · melengkapi K-91 (paritas legacy) dan merevisi catatan PETA.md §13.3 yang menaruh hapus proyek hanya di `ProjectEditor`.
+
+- **Dipilih:** menu ⋯ kartu proyek punya "Hapus proyek…" seperti grup legacy. Konfirmasinya (dialog hapus yang sudah ada) menyebut nama proyek + jumlah chat di dalamnya, dan tetap menawarkan **Arsipkan saja**.
+- **Efeknya:** chat di dalam proyek dihapus permanen lewat jalur hapus chat upstream (`mutateProjectTask`), record proyeknya di-soft-delete lewat `deleteProject` sehingga masih bisa dipulihkan di Pengaturan › Proyek. Proyek tanpa chat tidak menampilkan tombol "Arsipkan saja".
+- **Arsipkan proyek tetap tidak ada di menu:** dari peta, "arsip" hanya berarti mengarsipkan chat cabangnya (kartu proyek tidak punya status arsip upstream), jadi menaruhnya di menu proyek akan menyesatkan.
+- **Alasan:** user melaporkan "di Fungu Dev tidak ada tombol delete" sambil menunjuk menu kartu proyek; legacy selalu punya hapus di menu node mana pun.

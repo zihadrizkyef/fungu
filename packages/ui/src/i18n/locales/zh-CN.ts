@@ -8217,6 +8217,7 @@ const zhCN: Record<string, string> = {
   "map.menu.setFolder": "Atur folder…",
   "map.menu.moveGroup": "Pindahkan grup…",
   "map.menu.deleteGroup": "Bubarkan grup…",
+  "map.menu.deleteProject": "Hapus proyek…",
   "map.menu.allChatsGroup": "Semua chat di grup ini…",
   "map.menu.moveProject": "Pindahkan ke grup…",
   "map.group.insideMoved": "di dalam grup ini",
@@ -8229,6 +8230,9 @@ const zhCN: Record<string, string> = {
   "map.group.folderHint": "Chat baru yang dibuat di dalam grup ini akan jalan di folder ini.",
   "map.group.folderPlaceholder": "D:\folder\kerja",
   "map.group.folderSave": "Simpan",
+  "map.group.folderPick": "Pilih folder…",
+  "map.group.folderClear": "Hapus folder",
+  "map.group.folderEmpty": "Belum ada folder",
   "map.group.moveTitle": "Pindahkan {name}",
   "map.group.moveHint": "Pilih grup lain sebagai induknya, atau keluar ke peta utama.",
   "map.group.moveRoot": "Keluar ke peta utama",
@@ -8276,6 +8280,14 @@ const zhCN: Record<string, string> = {
   "map.confirm.deleteTitle": "Hapus {count} chat selamanya?",
   "map.confirm.deleteDescription":
     "Chat yang dihapus tidak bisa dikembalikan. Kalau hanya ingin menyembunyikannya, pakai Arsipkan.",
+  "map.confirm.deleteProjectTitle": "Hapus “{name}” selamanya?",
+  "map.confirm.deleteProjectsTitle": "Hapus {count} proyek selamanya?",
+  "map.confirm.deleteProjectTextChats":
+    "Proyeknya dan {count} chat di dalamnya ikut terhapus. Kalau hanya ingin menyembunyikan chat-nya, pakai Arsipkan.",
+  "map.confirm.deleteProjectText":
+    "Proyek ini hilang dari peta. Bisa dipulihkan lagi lewat Pengaturan › Proyek.",
+  "map.toast.projectDeleted": "Proyek {name} dihapus",
+  "map.toast.projectsDeleted": "{count} proyek dihapus",
   "map.confirm.delete": "Hapus selamanya",
   "map.confirm.archiveInstead": "Arsipkan saja",
   "map.confirm.cancel": "Batal",

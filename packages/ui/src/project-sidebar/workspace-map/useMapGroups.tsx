@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import { projectKey } from "@/project-sidebar/view.js";
 import type { CreateTaskOptions } from "@/app-shell/types.js";
@@ -68,6 +69,7 @@ export function useMapGroups({
   const { intl } = useZCodeIntl();
   const { tree } = useProjectDirectory();
   const confirm = useConfirmDialog();
+  const platform = useOptionalPlatform();
   const t = useCallback(
     (id: string, values?: Record<string, string | number>) =>
       intl.formatMessage({ id: `map.${id}` }, values),
@@ -317,7 +319,18 @@ export function useMapGroups({
         }
         case "set-folder": {
           const group = groupById(state, key.slice("group:".length));
-          if (group) setFolderPrompt({ key, name: group.name, initial: group.folder ?? "" });
+          if (!group) return;
+          // No folder yet and a native picker exists: skip the dialog, open the picker.
+          if (!group.folder && platform?.selectDirectories) {
+            void platform
+              .selectDirectories()
+              .then((selected) => {
+                if (selected[0]) saveFolder(key, selected[0]);
+              })
+              .catch(() => undefined);
+            return;
+          }
+          setFolderPrompt({ key, name: group.name, initial: group.folder ?? "" });
           return;
         }
         case "move": {
@@ -342,7 +355,9 @@ export function useMapGroups({
       enterBranch,
       onCreateProject,
       openGroupPanel,
+      platform,
       remove,
+      saveFolder,
       state,
       startRenameRef,
       t,
@@ -496,10 +511,27 @@ function GroupFolderDialog({
   const { intl } = useZCodeIntl();
   const t = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id: `map.${id}` }, values);
+  const platform = useOptionalPlatform();
+  const nativePicker = Boolean(platform?.selectDirectories);
   const [text, setText] = useState(request?.initial ?? "");
+  const [picking, setPicking] = useState(false);
   useEffect(() => {
     setText(request?.initial ?? "");
   }, [request]);
+
+  /** Native folder picker (desktop); the chosen folder is saved right away. */
+  const pick = async () => {
+    if (!platform?.selectDirectories || picking) return;
+    setPicking(true);
+    try {
+      const selected = await platform.selectDirectories();
+      if (selected[0]) onSave(selected[0]);
+    } catch {
+      // Cancelled or failed: keep the dialog open, nothing changes.
+    } finally {
+      setPicking(false);
+    }
+  };
 
   return (
     <Dialog open={Boolean(request)} onOpenChange={(next) => (next ? undefined : onClose())}>
@@ -509,36 +541,63 @@ function GroupFolderDialog({
             <DialogTitle>{t("group.folderTitle", { name: request?.name ?? "" })}</DialogTitle>
             <DialogDescription>{t("group.folderHint")}</DialogDescription>
           </DialogHeader>
-          <input
-            className="fungu-rename w-full"
-            data-no-drag="true"
-            autoFocus
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t("group.folderPlaceholder")}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                onSave(text.trim() || null);
-              } else if (event.key === "Escape") {
-                event.preventDefault();
-                onClose();
-              }
-            }}
-          />
+          {nativePicker ? (
+            <div
+              className="fungu-rename w-full"
+              data-testid="project-map-group-folder-current"
+              title={text || undefined}
+              style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            >
+              {text || t("group.folderEmpty")}
+            </div>
+          ) : (
+            <input
+              className="fungu-rename w-full"
+              data-no-drag="true"
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={t("group.folderPlaceholder")}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  onSave(text.trim() || null);
+                } else if (event.key === "Escape") {
+                  event.preventDefault();
+                  onClose();
+                }
+              }}
+            />
+          )}
           <div className="fungu-dialog-actions">
+            {nativePicker && text ? (
+              <button type="button" className="fungu-btn" onClick={() => onSave(null)}>
+                {t("group.folderClear")}
+              </button>
+            ) : null}
             <button type="button" className="fungu-btn" onClick={onClose}>
               {t("confirm.cancel")}
             </button>
-            <button
-              type="button"
-              className="fungu-btn fungu-btn-primary"
-              onClick={() => onSave(text.trim() || null)}
-            >
-              {t("group.folderSave")}
-            </button>
+            {nativePicker ? (
+              <button
+                type="button"
+                className="fungu-btn fungu-btn-primary"
+                disabled={picking}
+                onClick={() => void pick()}
+              >
+                {t("group.folderPick")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="fungu-btn fungu-btn-primary"
+                onClick={() => onSave(text.trim() || null)}
+              >
+                {t("group.folderSave")}
+              </button>
+            )}
           </div>
         </div>
       </DialogContent>
