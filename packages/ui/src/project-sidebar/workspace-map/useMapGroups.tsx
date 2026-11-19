@@ -320,8 +320,8 @@ export function useMapGroups({
         case "set-folder": {
           const group = groupById(state, key.slice("group:".length));
           if (!group) return;
-          // No folder yet and a native picker exists: skip the dialog, open the picker.
-          if (!group.folder && platform?.selectDirectories) {
+          // A native picker exists: skip the dialog, open the picker right away.
+          if (platform?.selectDirectories) {
             void platform
               .selectDirectories()
               .then((selected) => {
