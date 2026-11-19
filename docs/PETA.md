@@ -695,7 +695,7 @@ K = `app/src/renderer/kanvas/`, W = `packages/ui/src/project-sidebar/workspace-m
 | Lipat kartu paling atas | tidak bisa: tanpa ▾/▸, isi selalu tampil (`KartuNode.tsx:367`, `ruangJudul`) | proyek paling atas bisa dilipat | beda → sama (**T-257**: `MapNode.foldable`) |
 | Chip folder grup | folder sendiri **atau warisan** induk (`pohon.ts:71-80`, `KartuNode.tsx:140-179`) | hanya folder sendiri; subgrup di proyek tanpa chip | beda → sama (**T-257**: `inheritedFolder` = folder grup induk / root proyek) |
 | Chip folder chat | folder chat sendiri/warisan, selalu tampil | sama ("Bara" = folder kerja chat itu sendiri) | sama (dicek T-257) |
-| Jumlah ikon grup/proyek | 4: Bikin chat · Bikin node di dalam · Working directory · Fokus (`KartuNode.tsx:205-211`) | proyek 2 (chat, fokus), grup 4 | beda → sama (proyek 4; "Tanpa proyek" 3, lihat §13.3) |
+| Jumlah ikon grup/proyek | 4: Bikin chat · Bikin node di dalam · Working directory · Fokus (`KartuNode.tsx:205-211`) | proyek 2 (chat, fokus), grup 4 | beda → sama (proyek 4; **T-258**: "Tanpa proyek" juga 4, folder → toast + "Proyek baru…", §13.3) |
 | Jumlah ikon chat | 2: Tandai beres · Hapus (`KartuNode.tsx:213-216`) | 2 (Arsipkan, Hapus) | sama jumlahnya; ikon ✓ dari legacy, aksi = arsip (§13.3) |
 | Bentuk ikon | SVG garis 16 px, stroke 1,8 (`ikon-kartu.tsx`) | lucide 14 px (`MessageSquarePlus`, `Network`, `Maximize2`, `Archive`…) | beda → sama (`CardIcon` = salinan `ikon-kartu.tsx`) |
 | Tombol ikon | 22 × 24, radius 7, `--soft`; hover tint aksen 16 % (`kanvas.css:695-716`) | 22 × 22 | beda → sama |
@@ -734,7 +734,7 @@ K = `app/src/renderer/kanvas/`, W = `packages/ui/src/project-sidebar/workspace-m
 | Legenda | kiri 16 / bawah 14, 12 px `--soft`, **tanpa latar**, di atas kartu (`kanvas.css:227-247`, `Kanvas.tsx:1507`) | sama | sama (dicek T-257: legacy juga menumpuk di atas kartu yang lewat di bawahnya; tumpukan di `jendela-gelap.png` lama berasal dari kamera, bukan legenda) |
 | Penanda saringan aktif | strip tag di bawah bar, kiri 14 / atas 60, tag aksen 14 %, ✕ 18 px (`BarAtas.tsx:271-285`, `bar-atas.css:333-367`), teks "⭐ Fokus hari ini" / "✓ Beres ikut tampil" / "🙋 Hanya yang butuh kamu" | pil × di kluster kanan bar (T-243), teks "Fokus hari ini" / "Beres ditampilkan" | beda → sama |
 | Menu Tampilan | Fokus hari ini, Yang sudah beres, Posisi: Rapikan posisi (`BarAtas.tsx:205-241`) | + "Pas di layar" (T-245), label tanpa emoji | beda → sama |
-| Tombol ⚙ Pengaturan di bar | ada (`BarAtas.tsx:244-250`) | pindah ke menu logo title bar | pengecualian (keputusan **user** T-198, bukan sesi) |
+| Tombol ⚙ Pengaturan di bar | kotak 36 × 36 (`.kan-ibtn.kotak`), ikon `roda`, paling kanan setelah Tampilan (`BarAtas.tsx:244-250`, `bar-atas.css:141-145`) | pindah ke menu logo title bar (T-198) | beda → sama (**T-258**: `project-map-settings` membuka tab Pengaturan upstream langsung, tanpa dropdown "Sumber AI"; menu logo "Fungu ▾" tetap ada) |
 | Menu ⋯ / klik kanan, panel Semua chat, toast, keadaan kosong, palet Ctrl+K | `kanvas.css:380-630, 883-1101, 1327-1346` | sudah disamakan T-242–T-246 (§12) | sama (cek kode §12; tidak diubah) |
 | Klik kartu / Ctrl+klik / drag / resize 8 pegangan | `Kanvas.tsx`, `gestur.ts`, `ukuran-node.ts` | sama (§12) | sama |
 | Del / F2 / Esc | `Kanvas.tsx:758-777` | sama (T-242) | sama |
@@ -744,12 +744,14 @@ K = `app/src/renderer/kanvas/`, W = `packages/ui/src/project-sidebar/workspace-m
 
 **Hitungan:** 48 baris dibandingkan: 22 beda → sama, 25 sudah sama, 1 tetap beda karena keputusan user (gear). Batas data upstream yang masih terlihat di kartu dicatat di §13.3.
 T-257 menambah 9 baris: 7 beda → sama (akar, lipat akar, chip warisan, mata panah, tata letak hutan, pil bar, ikon bar), 1 sudah sama (chip chat), 1 tambahan Fungu (menu klik kanan latar, §13.3).
+T-258 menutup 2 beda terakhir: ikon folder "Tanpa proyek" dan tombol ⚙ di bar. Screenshot `jendela-*.png` diperbarui (kanan = jendela dev setelah T-258).
 
 ### 13.3 Pengecualian (mustahil karena data upstream)
 
 - **Aksi "Tandai beres" di kartu chat = Arsipkan.** Upstream tidak punya status beres manual (`task.status` diisi agent; PETA §3). Ikon dan posisinya sama dengan legacy (✓); efeknya arsip + Urungkan, yang juga menyembunyikan kartu seperti beres di legacy.
-- **"Tanpa proyek" tanpa ikon folder** (3 ikon, legacy grup 4): kartu ini bukan proyek upstream, jadi tidak punya folder kerja untuk diatur.
+- **Ikon folder "Tanpa proyek" (T-258):** ikonnya ada (4 ikon seperti grup legacy), tapi kartu ini bukan proyek upstream dan chat di dalamnya memakai folder kerjanya masing-masing, jadi tidak ada folder grup untuk disimpan. Klik ikon memunculkan toast ramah "Chat tanpa proyek pakai folder masing-masing…" dengan aksi **Proyek baru…** (dialog proyek upstream = cara memberi folder tetap), paling dekat dengan dialog folder kerja legacy.
 - **Menu klik kanan latar ("Proyek baru…", "Node baru")** tidak ada di legacy. Legacy tidak punya proyek; di fork proyek upstream hanya bisa dibuat lewat dialog upstream, dan dulu jalannya lewat kartu akar yang kini dihapus (T-257). "Node baru" di menu ini sama dengan klik 2× latar.
+- **Tombol ⚙ langsung ke Pengaturan (T-258):** legacy membuka dropdown berisi satu butir "Sumber AI"; di fork Pengaturan upstream satu tab penuh, jadi tombolnya langsung membukanya.
 - **Title bar upstream:** logo/menu "Fungu", panah kembali/maju, tombol jendela, dan garis bawah title bar ada di baris yang sama dengan bar peta (T-198). Panel kecil FPS/notifikasi di kanan bawah hanya muncul di build dev.
 - **Toast arsip proyek/grup tetap "N chat di “Nama” diarsipkan".** Proyek upstream hanya bisa diarsip/dihapus lewat `ProjectEditor`; dari peta yang diarsipkan adalah chat-nya, dan kartunya tetap ada. Teks legacy "“Nama” diarsipkan (N chat ikut)" akan salah.
 - **Klik 2× grup tanpa proyek = lipat/buka**, bukan chat baru: chat butuh proyek upstream (K-88 "Batas", tetap berlaku).

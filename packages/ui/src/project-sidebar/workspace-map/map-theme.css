@@ -1574,6 +1574,13 @@
   font-weight: 600;
 }
 
+/* Legacy `.kan-ibtn.kotak` (`bar-atas.css:141-145`): the square ⚙ button (T-258). */
+.fungu-toolbar-wrap .fungu-chip-square {
+  width: 36px;
+  justify-content: center;
+  padding: 0;
+}
+
 .fungu-toolbar-wrap .fungu-chip:hover:not(:disabled),
 .fungu-toolbar-wrap .fungu-chip[aria-expanded="true"] {
   border-color: var(--fungu-soft);

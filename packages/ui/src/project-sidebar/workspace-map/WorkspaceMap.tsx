@@ -127,7 +127,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   const projects = useMapProjects(tree, availability);
-  const { openCreate, openEdit, dialogs } = useMapProjectDialogs({
+  const { openCreate, openEdit, openFolder, dialogs } = useMapProjectDialogs({
     workspacePath,
     workspaceIdentity,
     onCreateTask,
@@ -593,6 +593,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         onGoTrail={enterProject}
         onOpenSearch={() => setPaletteOpen(true)}
         onResetPositions={resetPositions}
+        onOpenSettings={openSettings}
         onChange={setFilters}
       />
 
@@ -639,7 +640,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
               setFolder: (key) =>
                 key.startsWith("group:")
                   ? groups.groupAction("set-folder", key)
-                  : runCardAction("edit-project", key),
+                  : openFolder(key),
               openFolded: openPanel,
               open: openTask,
               archive: (key) => runCardAction("archive", key),

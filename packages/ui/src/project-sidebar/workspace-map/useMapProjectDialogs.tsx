@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
+import { toast } from "@/components/ui/toast.js";
+import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import { ProjectCreation } from "@/project-sidebar/ProjectCreation.js";
@@ -9,6 +11,7 @@ import {
   projectParentOptions,
   type MapProjectDialogRequest,
 } from "./project-dialogs.js";
+import { MAP_UNASSIGNED_KEY } from "./model.js";
 
 /**
  * Mount the upstream project dialogs for the map (T-181).
@@ -38,6 +41,8 @@ export function useMapProjectDialogs({
   openCreate(): void;
   /** Project card action: open the editor for one map key. */
   openEdit(key: string): void;
+  /** Card folder icon: the project editor, or a hint for "Tanpa proyek" (T-258). */
+  openFolder(key: string): void;
   /** Dialog element, or null when nothing is open. */
   dialogs: ReactNode;
 } {
@@ -50,6 +55,22 @@ export function useMapProjectDialogs({
     setRequest({ kind: "create" });
   }, []);
   const openEdit = useCallback((key: string) => setRequest({ kind: "edit", key }), []);
+  const { intl } = useZCodeIntl();
+  // "Tanpa proyek" is no upstream project and its chats keep their own folders, so its
+  // folder icon explains that and offers "Proyek baru…" instead (T-258).
+  const openFolder = useCallback(
+    (key: string) => {
+      if (key !== MAP_UNASSIGNED_KEY) return openEdit(key);
+      toast(intl.formatMessage({ id: "map.toast.unassignedFolder" }), {
+        position: "bottom-center",
+        // Only the notice variants draw the action button.
+        variant: "info",
+        actionLabel: intl.formatMessage({ id: "map.menu.newProject" }),
+        onAction: openCreate,
+      });
+    },
+    [intl, openEdit, openCreate],
+  );
   const close = useCallback(() => {
     setRequest(null);
   }, []);
@@ -93,5 +114,5 @@ export function useMapProjectDialogs({
     ) : null;
   }
 
-  return { openCreate, openEdit, dialogs };
+  return { openCreate, openEdit, openFolder, dialogs };
 }

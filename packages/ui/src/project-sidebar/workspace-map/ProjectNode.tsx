@@ -97,8 +97,9 @@ export const ProjectNode = memo(function ProjectNode({
     showDone,
     folded: !expanded && Boolean(preview),
   });
-  // Legacy group icons (`KartuNode.tsx:205-211`): chat, node inside, folder, focus.
-  // "Tanpa proyek" has no folder of its own, so it has no folder icon.
+  // Legacy group icons (`KartuNode.tsx:205-211`): always chat, node inside, folder,
+  // focus. "Tanpa proyek" keeps the folder icon too (T-258); the map explains there
+  // that its chats use their own folders and offers a new project instead.
   const actions_: HoverAction[] = [];
   if (detail.hoverActions) {
     if (canCreateChat) {
@@ -115,14 +116,12 @@ export const ProjectNode = memo(function ProjectNode({
       icon: <CardIcon name="node" />,
       onClick: () => actions.addNode(nodeKey),
     });
-    if (!project.unassigned) {
-      actions_.push({
-        id: "set-folder",
-        label: intl.formatMessage({ id: "map.action.setFolder" }),
-        icon: <CardIcon name="folder" />,
-        onClick: () => actions.setFolder(nodeKey),
-      });
-    }
+    actions_.push({
+      id: "set-folder",
+      label: intl.formatMessage({ id: "map.action.setFolder" }),
+      icon: <CardIcon name="folder" />,
+      onClick: () => actions.setFolder(nodeKey),
+    });
     actions_.push({
       id: "focus",
       label: intl.formatMessage({ id: "map.action.focus" }),

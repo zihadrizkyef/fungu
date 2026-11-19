@@ -12,8 +12,9 @@ import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
  * Three zones, like the legacy bar (T-089): the breadcrumb pill ("🍄 Semua", then the
  * entered branch — the only way back to the whole map since T-245), the centered
  * search, and the right cluster — "butuh kamu" count,
- * plan quota and "Tampilan" (the working filters). Settings moved to the title bar
- * menu (T-198). "Proyek baru" (T-181) is no longer on the bar; creation stays
+ * plan quota, "Tampilan" (the working filters) and the square ⚙ "Pengaturan" button
+ * last, like the legacy bar (`BarAtas.tsx:244-250`, T-258; it opens the upstream
+ * settings tab). "Proyek baru" (T-181) is no longer on the bar; creation stays
  * reachable from the empty state and the canvas double-click.
  *
  * Filters the user turned on are echoed as removable pills (T-185), so a narrowed map
@@ -44,6 +45,7 @@ export function WorkspaceToolbar({
   onGoTrail,
   onOpenSearch,
   onResetPositions,
+  onOpenSettings,
   onChange,
 }: {
   title: string;
@@ -64,6 +66,8 @@ export function WorkspaceToolbar({
   onOpenSearch(): void;
   /** Frame every card (T-245: moved from the canvas buttons into Tampilan). */
   onResetPositions(): void;
+  /** The ⚙ button: the upstream settings tab (T-258). */
+  onOpenSettings(): void;
   onChange(filters: MapFilters): void;
 }) {
   const { intl } = useZCodeIntl();
@@ -171,6 +175,18 @@ export function WorkspaceToolbar({
             onChange={onChange}
             onResetPositions={onResetPositions}
           />
+
+          {/* Legacy `.kan-ibtn.kotak` "Pengaturan" (`BarAtas.tsx:244-250`): 36 × 36, gear. */}
+          <button
+            type="button"
+            data-testid="project-map-settings"
+            className="fungu-chip fungu-chip-square"
+            title={t("settings")}
+            aria-label={t("settings")}
+            onClick={onOpenSettings}
+          >
+            <CardIcon name="gear" />
+          </button>
         </div>
       </div>
       {/* Active filters as tags under the bar, legacy `.kan-penanda` (`BarAtas.tsx:271-285`). */}

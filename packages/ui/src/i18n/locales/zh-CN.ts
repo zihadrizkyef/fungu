@@ -8242,6 +8242,7 @@ const zhCN: Record<string, string> = {
   "map.toast.chatGrouped": "{count} chat dipindah ke grup {name}",
   "map.toast.folderSaved": "Folder grup tersimpan",
   "map.toast.folderCleared": "Folder grup dihapus",
+  "map.toast.unassignedFolder": "Chat tanpa proyek pakai folder masing-masing. Mau bikin proyek dengan folder tetap?",
   "map.move.groupSection": "Grup",
   "map.move.projectSection": "Proyek",
   "map.toast.archived": "{count} chat diarsipkan",
