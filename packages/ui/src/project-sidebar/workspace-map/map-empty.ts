@@ -24,10 +24,12 @@ export interface MapEmptyView {
  * Which empty card to show, or null when the canvas has something to draw.
  *
  * `projects` is the scoped project count before filters (one project while the map
- * is "inside" a project, the whole directory otherwise) and `visible` is the count
- * after `applyFilters`. A project is never removed by "hide finished", so a positive
- * project count with nothing visible means a narrowing filter. Focus is checked
- * first because its CTA turns off exactly that one filter, as the legacy card said.
+ * is "inside" a project, the whole directory otherwise) and `visible` is the number
+ * of top-level branches still drawn after `applyFilters` — projects plus the
+ * synthetic Fungu groups, since a free group node also fills the canvas. A project is
+ * never removed by "hide finished", so a positive project count with nothing visible
+ * means a narrowing filter. Focus is checked first because its CTA turns off exactly
+ * that one filter, as the legacy card said.
  */
 export function mapEmptyView(input: {
   projects: number;

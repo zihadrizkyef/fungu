@@ -7,7 +7,9 @@ import { mapEmptyView, type MapEmptyView } from "./map-empty.js";
  * The empty-canvas card of the map (T-195), which state it shows and what its one
  * button does. While a branch is entered (project or group, T-174) the canvas never
  * counts as empty — the entered card itself is on screen, exactly like the legacy
- * single-project view.
+ * single-project view. `visibleCount` is every top-level branch the forest draws
+ * (projects *and* synthetic groups), so a free node on an otherwise project-less
+ * map keeps the card away — the node the user created is right there.
  */
 export function useMapEmpty({
   entered,
@@ -19,6 +21,7 @@ export function useMapEmpty({
 }: {
   entered: boolean;
   projectCount: number;
+  /** Top-level branches drawn after the filters: projects plus synthetic groups. */
   visibleCount: number;
   filters: MapFilters;
   setFilters(filters: MapFilters): void;

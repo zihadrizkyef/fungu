@@ -563,7 +563,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const { emptyView, runEmptyAction } = useMapEmpty({
     entered: viewBranch !== null,
     projectCount: projects.length,
-    visibleCount: visibleProjects.length,
+    // Root groups count too (K-88): a free node on a project-less map keeps the card away.
+    visibleCount: forest.roots.length,
     filters,
     setFilters,
     openCreate,
