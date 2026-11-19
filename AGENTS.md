@@ -56,7 +56,11 @@ Jebakan yang paling sering:
 - **Jangan pakai `pnpm dev:desktop` polos.** Itu membaca akun ZCode asli user.
 - **Build installer gagal di `prepare:agent-bundle` (`Cannot connect to D: resolve failed`)** = GNU tar Git Bash dipakai, bukan `tar.exe` Windows. Taruh `C:\Windows\System32\tar.exe` (bsdtar) di depan `PATH` sebelum build; jangan ubah kode upstream.
 - `tsc -p packages/ui/tsconfig.json` selalu gagal (TS6305). Pakai `tsc -b` di atas.
-- 14 berkas `apps/zcode-cli/packages/node-repl-host/dist-types/*.d.ts` selalu tampil berubah (derau CRLF). **Jangan di-commit.** Kembalikan dengan `git checkout -- apps/zcode-cli/packages/node-repl-host/dist-types` sebelum push.
+- **Pre-push hook** (`.husky/pre-push` → `scripts/fungu-pre-push.mjs`) memilih tingkat cek dari isi push:
+  - **docs**: hanya `docs/`, `design/`, `*.md` → cuma cek worktree bersih. Instan.
+  - **cepat** (default, commit tanpa `(T-xxx)`): worktree bersih + lint berkas yang berubah + `architecture:check --changed`.
+  - **penuh** (ada commit `(T-xxx)`, merge commit, atau `FUNGU_PUSH_FULL=1`): `verify:pre-push` upstream lengkap.
+  - Worktree harus bersih, termasuk berkas yang belum dilacak git. Galat `unmanaged-new-file` = berkas baru di luar modul terdaftar: taruh berkas Fungu baru di `packages/ui/src/fungu/` atau `workspace-map/`, atau tambah path-nya ke pengecualian `fungu-owned-new-files` di `architecture-policy.yaml`. Jangan pakai `--no-verify`.
 - Jebakan lain ada di FORK.md § "Jebakan yang sudah ditemui".
 
 ## Alur kerja satu sesi (jalur penuh)

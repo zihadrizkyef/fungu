@@ -1594,3 +1594,14 @@ exceptions:
     paths:
       - packages/zcode-cua/src/**
     reason: The whole zcode-cua producer package (broker, native adapters, tools) entered the repo after the gate timestamp as pre-existing code moved from a separate repository; adopting its internal layers needs a dedicated CONTRACT pass (it has known internal cycles by design), not a mechanical split in this branch.
+  - id: fungu-owned-new-files
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/project-sidebar/workspace-map/**
+      - packages/ui/src/fungu/**
+      - packages/ui/src/fungu-
+      - packages/ui/src/settings/fungu-
+      - packages/ui/src/lib/claude
+      - apps/zcode-cli/packages/bootstrap/src/app/claude
+      - packages/desktop/src/main/lastSelectedDirectory.ts
+    reason: Folder dan awalan nama milik lapisan Fungu (peta, shell, adapter Claude). Fungu adalah fork pribadi; berkas baru di sini tidak perlu didaftarkan lewat architecture:adopt satu per satu. Aturan lain (batas 800 baris, siklus, deep import) tetap berlaku. Berkas baru Fungu yang tidak punya tempat lain ditaruh di packages/ui/src/fungu/.

@@ -28,3 +28,7 @@ apps/zcode-cli/packages/visualize-plugin/skills/visualize/assets/vendor/** -text
 # Windows autocrlf would check them out as CRLF and break the integrity check. Keep bytes as-is.
 apps/zcode-cli/packages/visualize-plugin/skills/visualize/assets/** -text
 packages/desktop/src/renderer/src/plugin-sandbox/genUiTweakRuntime.js -text
+
+# Fungu: tsc regenerates node-repl-host dist-types with LF; Windows autocrlf checks them out
+# as CRLF, so every build left 14 files "modified" and the pre-push clean-worktree check failed.
+apps/zcode-cli/packages/node-repl-host/dist-types/** text eol=lf
