@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Lipat Grup v3</title>
+<style>
+/* Mockup: 3 cara baru untuk buka/lipat grup di Peta. Klik kontrolnya, coba di kedua bingkai. */
+:root[data-theme="light"] { --bg:#faf7f2; --dot:#e3dbcd; --panel:#fff; --panel2:#fbf8f3; --line:#ebe4d8; --ink:#2b2620; --soft:#7a7064; --node:#fff; --edge:#b9ad9a; --shadow:0 4px 14px rgba(43,38,32,.14); }
+:root[data-theme="dark"]  { --bg:#1e1e1e; --dot:#303030; --panel:#262626; --panel2:#2c2c2c; --line:#3a3a3a; --ink:#e2e0dc; --soft:#a19d96; --node:#2a2a2d; --edge:#8a867f; --shadow:0 4px 14px rgba(0,0,0,.5); }
+:root { --accent:#7c6cf0; --grp:#9a8f7e; }
+* { box-sizing:border-box; }
+html,body { margin:0; min-height:100%; }
+body { font:14px/1.45 system-ui,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0; }
+.top { display:flex; align-items:center; gap:12px; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--line); }
+.top b { font-size:15px; } .top span { color:var(--soft); font-size:12.5px; }
+.wrap { padding:20px 18px; display:flex; flex-direction:column; gap:18px; max-width:1100px; margin:0 auto; }
+.opsi { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
+.opsi h2 { margin:0; font-size:15px; } .opsi h2 small { color:var(--accent); font-weight:700; margin-left:6px; }
+.opsi p { margin:4px 0 0; font-size:12.5px; color:var(--soft); }
+.frames { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+@media (max-width:820px) { .frames { grid-template-columns:1fr; } }
+.fw .lbl { font-size:11.5px; color:var(--soft); margin-bottom:4px; }
+.frame { position:relative; height:272px; border-radius:10px; overflow:hidden; background:var(--bg); background-image:radial-gradient(var(--dot) 1.1px,transparent 1.1px); background-size:22px 22px; border:1px solid var(--line); }
+.edges { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.edges path { fill:none; stroke:var(--edge); stroke-width:1.5; transition:opacity .4s ease; }
+
+.node { position:absolute; width:150px; height:60px; padding:8px 11px; border:2px solid var(--grp); border-radius:10px; background:color-mix(in srgb,var(--grp) 10%,var(--node)); user-select:none; isolation:isolate; transition:opacity .4s ease, transform .4s ease, left .4s ease, top .4s ease; }
+.node .nm { display:block; font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.node.kid { background:var(--node); border-color:color-mix(in srgb,var(--ink) 35%,var(--bg)); height:54px; }
+.node.kid.gone { opacity:0; transform:translateX(-90px) scale(.9); pointer-events:none; }
+.node.dim { opacity:.55; }
+.ics { position:absolute; right:8px; bottom:6px; display:flex; gap:1px; }
+.ib { width:22px; height:22px; display:grid; place-items:center; border-radius:6px; color:var(--soft); }
+.ib svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.ib:hover { color:var(--ink); }
+.kid .ics { bottom:4px; }
+.oa .node:not(.kid) .ics { right:24px; }
+.ob .node:not(.kid) .ics { right:16px; }
+
+/* X · chevron di depan judul, gaya pohon (Obsidian/Notion) */
+.chv { display:inline-grid; place-items:center; width:16px; height:16px; margin:0 3px 0 -3px; border-radius:5px; color:var(--soft); vertical-align:-3px; }
+.chv svg { width:11px; height:11px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; transition:transform .35s ease; transform:rotate(-90deg); }
+.chv:hover { background:color-mix(in srgb,var(--ink) 10%,transparent); color:var(--ink); }
+.node.tutup .chv svg { transform:rotate(180deg); }
+.cnt { margin-left:6px; font-size:11px; font-weight:600; color:var(--soft); font-variant-numeric:tabular-nums; }
+.ox .nm { overflow:visible; }
+
+/* Y · titik di garis: kendali duduk di jalur kabel, bukan di kartu */
+.dot { position:absolute; width:20px; height:20px; border-radius:50%; background:var(--node); border:1.5px solid var(--edge); display:grid; place-items:center; font-size:10.5px; font-weight:700; color:var(--soft); font-variant-numeric:tabular-nums; transition:background-color .3s ease, color .3s ease, border-color .3s ease; z-index:2; }
+.dot:hover { border-color:var(--ink); color:var(--ink); }
+.frame.tutup .dot { background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.oy .edges path { transition:opacity .35s ease; }
+
+/* Z · gagang di tepi bawah, seperti laci; jumlah muncul di baris bawah saat terlipat */
+.gag { position:absolute; left:50%; top:100%; margin-top:-2px; transform:translateX(-50%); width:38px; height:15px; border:2px solid var(--grp); border-top:0; border-radius:0 0 9px 9px; background:color-mix(in srgb,var(--grp) 10%,var(--node)); display:grid; place-items:center; color:var(--soft); }
+.gag svg { width:10px; height:10px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; transition:transform .35s ease; transform:rotate(90deg); }
+.gag:hover { color:var(--ink); }
+.node.tutup .gag svg { transform:rotate(-90deg); }
+.oz .rg { position:absolute; left:11px; bottom:8px; font-size:11px; color:var(--soft); opacity:0; transition:opacity .3s ease; pointer-events:none; }
+.oz .node.tutup .rg { opacity:1; }
+.oz .node.tutup { box-shadow:5px 5px 0 -1px var(--bg), 5px 5px 0 1px var(--grp); }
+
+.cat { margin-top:8px; font-size:12px; color:var(--soft); }
+.cat b { color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="top"><b>Fungu · Buka/lipat v3 (arah baru)</b><span>Bukan pil lagi: tiga letak kendali yang beda. Klik di kedua bingkai.</span></div>
+<div class="wrap" id="wrap"></div>
+<script>
+{ const mq = matchMedia('(prefers-color-scheme: dark)'); const pasang = () => { document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'; }; pasang(); mq.addEventListener('change', pasang); }
+
+const I = {
+  node:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v5a3 3 0 0 0 3 3h3"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+  dir:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  fok:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
+  chev:'<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+  pohon:'<svg viewBox="0 0 24 24"><path d="M4 6h6M4 12h6M4 18h6"/><path d="M10 6h10M10 12h10M10 18h10" opacity="0"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.6 6H12a3 3 0 0 1 3 3v6a3 3 0 0 0 3 3"/><path d="M15 6h2.4" /></svg>',
+  lipat:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'
+};
+const ICS = `<button class="ib">${I.node}</button><button class="ib">${I.dir}</button><button class="ib">${I.fok}</button>`;
+const OPS = [
+  { k:'x', judul:'X · Chevron di depan judul', tag:'gaya pohon', ket:'Tanpa elemen baru di tepi kartu. Chevron kecil di sebelum nama, putar saat dilipat. Jumlah isi jadi angka redup di samping nama.',
+    cat:'<b>Plus:</b> paling tenang, dikenal dari file tree. <b>Minus:</b> target klik kecil, kartu terlipat tidak mencolok.',
+    ankor:0, ctrl:()=>'', extra:'', title:`<button class="chv" data-t>${I.chev}</button>`, after:'<span class="cnt">3</span>' },
+  { k:'y', judul:'Y · Titik di jalur garis', tag:'usulan', ket:'Kendali pindah dari kartu ke kabel: titik kecil berangka di jalur keluar. Terlipat = titik terisi, kabel anak ditarik masuk. Kartu bersih sama sekali.',
+    cat:'<b>Plus:</b> kartu tidak disentuh, gerakan jelas, mirip konektor di Obsidian Canvas. <b>Minus:</b> titik ikut bergerak saat kartu digeser.',
+    ankor:0, ctrl:()=>'', extra:'', dot:true },
+  { k:'z', judul:'Z · Gagang laci di tepi bawah', tag:'berani', ket:'Gagang kecil menggantung di tengah tepi bawah (jauh dari garis). Terlipat: kartu bertumpuk + tulisan kecil "3 isi" di baris bawah.',
+    cat:'<b>Plus:</b> tidak bentrok dengan kabel, terbaca jelas. <b>Minus:</b> menambah tinggi visual kartu ±14px.',
+    ankor:0, ctrl:()=>`<button class="gag" data-t>${I.chev}</button>`, extra:'<span class="rg">3 isi</span>' }
+];
+const KIDS = [['Buka Printer',10],['Bugsnag',100],['Hotfix',190]];
+const wrap = document.getElementById('wrap');
+
+OPS.forEach(o => {
+  const sec = document.createElement('section'); sec.className = 'opsi o'+o.k;
+  sec.innerHTML = `<h2>${o.judul}${o.tag?`<small>${o.tag}</small>`:''}</h2><p>${o.ket}</p><div class="frames"></div><div class="cat">${o.cat}</div>`;
+  const fr = sec.querySelector('.frames');
+  [['Terbuka',false],['Terlipat',true]].forEach(([lbl,tutup]) => {
+    const w = document.createElement('div'); w.className = 'fw';
+    w.innerHTML = `<div class="lbl">${lbl}</div><div class="frame"><svg class="edges"></svg></div>`;
+    const f = w.querySelector('.frame'), svg = f.querySelector('svg');
+    const P = document.createElement('div'); P.className = 'node'+(tutup?' tutup':''); P.style.left='28px'; P.style.top='95px';
+    P.innerHTML = `${o.extra}<span class="nm">${o.title||''}Android${o.after||''}</span><div class="ics">${ICS}</div>${o.ctrl()}`;
+    f.appendChild(P);
+    const B = document.createElement('div'); B.className='node dim'; B.style.left='28px'; B.style.top='178px'; B.innerHTML='<span class="nm">Backend</span>'; f.appendChild(B);
+    const kids = KIDS.map(([n,y]) => { const k=document.createElement('div'); k.className='node kid'+(tutup?' gone':''); k.style.left='250px'; k.style.top=(y+8)+'px'; k.innerHTML=`<span class="nm">${n}</span><div class="ics">${ICS}</div>`; f.appendChild(k); return k; });
+    const paths = KIDS.map(() => { const p=document.createElementNS('http://www.w3.org/2000/svg','path'); svg.appendChild(p); return p; });
+    const ax = 28+150+(o.dot?34:o.ankor), ay = 95+30;
+    let dotEl=null; if(o.dot){ const tr=document.createElementNS('http://www.w3.org/2000/svg','path'); tr.setAttribute('d',`M${28+150} ${ay} L${ax} ${ay}`); svg.appendChild(tr); dotEl=document.createElement('button'); dotEl.className='dot'; dotEl.dataset.t=1; dotEl.textContent='3'; dotEl.style.left=(ax-10)+'px'; dotEl.style.top=(ay-10)+'px'; f.appendChild(dotEl); if(tutup) f.classList.add('tutup'); }
+    const setP=(p,t)=>{ if(o.stub){ p.style.strokeDasharray = t?'30 2000':'2000 0'; p.style.opacity=1; } else p.style.opacity = t?0:1; };
+    paths.forEach((p,i) => { const ty = KIDS[i][1]+8+27, tx=250; p.setAttribute('d',`M${ax} ${ay} C ${ax+45} ${ay}, ${tx-45} ${ty}, ${tx} ${ty}`); setP(p,tutup); });
+    const toggle = () => {
+      const t = P.classList.toggle('tutup'); f.classList.toggle('tutup', t);
+      kids.forEach(k => k.classList.toggle('gone', t));
+      paths.forEach(p => setP(p,t));
+    };
+    f.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); toggle(); }));
+    fr.appendChild(w);
+  });
+  wrap.appendChild(sec);
+});
+</script>
+</body>
+</html>
