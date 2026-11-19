@@ -58,6 +58,7 @@ import {
   migrateLegacyCommonMcp,
   saveCliMcpToUserDirectory,
 } from "./mcpUserDirectory/index.js";
+import { readLastSelectedDirectory, rememberSelectedDirectory } from "./lastSelectedDirectory.js";
 import { createTempTextAttachment } from "./tempTextAttachment.js";
 import { materializeWorkflowArtifactFile } from "./workflowArtifactFile.js";
 import { registerDesktopSaveFileIpcHandler } from "./desktopSaveFile.js";
@@ -118,18 +119,22 @@ export function registerPlatformIpcHandlers(options: {
 }) {
   ipcMain.handle(PlatformChannels.SelectDirectory, async () => {
     const result = await dialog.showOpenDialog({
+      defaultPath: readLastSelectedDirectory(),
       properties: ["openDirectory", "createDirectory"],
     });
     if (result.canceled || result.filePaths.length === 0) {
       return null;
     }
+    rememberSelectedDirectory(result.filePaths);
     return result.filePaths[0];
   });
 
   ipcMain.handle(PlatformChannels.SelectDirectories, async () => {
     const result = await dialog.showOpenDialog({
+      defaultPath: readLastSelectedDirectory(),
       properties: ["openDirectory", "createDirectory", "multiSelections"],
     });
+    if (!result.canceled) rememberSelectedDirectory(result.filePaths);
     return result.canceled ? [] : result.filePaths;
   });
 
