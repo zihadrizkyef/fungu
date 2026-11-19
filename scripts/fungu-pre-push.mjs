@@ -17,13 +17,13 @@ const git = (...args) =>
   execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
 const lines = (text) => text.split(/\r?\n/).filter(Boolean);
 
-function run(label, command, args, env = {}) {
+// Node scripts run with the current node binary (no shell); a string command goes through the shell.
+function run(label, command) {
   console.log(`[fungu pre-push] ${label}`);
-  const result = spawnSync(command, args, {
-    stdio: "inherit",
-    shell: process.platform === "win32",
-    env: { ...process.env, ...env },
-  });
+  const result =
+    typeof command === "string"
+      ? spawnSync(command, { stdio: "inherit", shell: true })
+      : spawnSync(process.execPath, command, { stdio: "inherit" });
   if (result.status !== 0) {
     console.error(`[fungu pre-push] Gagal di: ${label}`);
     process.exit(result.status ?? 1);
@@ -86,7 +86,7 @@ const full = chooseMode(commits);
 
 if (full) {
   console.log(`[fungu pre-push] Mode penuh (${full.why}).`);
-  run("verify:pre-push (upstream)", "pnpm", ["run", "verify:pre-push"]);
+  run("verify:pre-push (upstream)", "pnpm run verify:pre-push");
   process.exit(0);
 }
 
@@ -95,7 +95,7 @@ const files = changedFiles(commits);
 
 if (files.length > 0 && files.every(DOC_ONLY)) {
   console.log(`[fungu pre-push] Mode docs (${files.length} berkas).`);
-  run("docs:stale-phrases:check", "node", ["scripts/check-stale-doc-phrases.mjs"]);
+  run("docs:stale-phrases:check", ["scripts/check-stale-doc-phrases.mjs"]);
   process.exit(0);
 }
 
@@ -105,13 +105,12 @@ console.log(
 );
 const lintFiles = files.filter((file) => LINTABLE.test(file) && existsSync(file));
 for (let i = 0; i < lintFiles.length; i += 80) {
-  run(`oxlint (${lintFiles.length} berkas)`, "pnpm", [
-    "exec",
-    "oxlint",
+  run(`oxlint (${lintFiles.length} berkas)`, [
+    "node_modules/oxlint/bin/oxlint",
     ...lintFiles.slice(i, i + 80),
   ]);
 }
-run("architecture:check --changed", "node", [
+run("architecture:check --changed", [
   "scripts/architecture/architecture-check.mjs",
   "check",
   "--changed",
