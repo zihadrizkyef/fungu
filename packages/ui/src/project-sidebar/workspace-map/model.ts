@@ -124,6 +124,12 @@ export interface MapGroupView {
   scope: string | null;
   /** Working directory of the group; shown as a chip and inherited by new chats. */
   folder?: string;
+  /**
+   * Folder the group inherits when it has none of its own: the nearest ancestor group's
+   * folder or the owning project's root. Shown as the chip like the legacy `warisan`
+   * folder (`pohon.ts:71-80`, T-257).
+   */
+  inheritedFolder?: string;
   /** Starred for "Fokus hari ini" (T-244). */
   pinned?: boolean;
   /** Chats displayed directly under this card (after the filters and the claims). */
@@ -165,7 +171,7 @@ export interface MapNode {
   y: number;
   w: number;
   h: number;
-  /** Parent node key, null for the root node. */
+  /** Parent node key, null for a top-level card (T-257: no synthetic root card). */
   parent: string | null;
   project?: MapProject;
   task?: MapTask;
@@ -177,6 +183,11 @@ export interface MapNode {
   more?: number;
   /** Project drawn folded (mini preview inside); sets the card's content height. */
   folded?: boolean;
+  /**
+   * False for a top-level card: like a legacy root (`parent_id` NULL, `KartuNode.tsx:367`)
+   * it never folds and has no ▾/▸ (T-257).
+   */
+  foldable?: boolean;
   /** Folded project or group: the nested mini tree and its caption facts (T-244). */
   preview?: MapFoldPreview;
   /** Chat card shows a token chip next to its name; sets the card's content height. */

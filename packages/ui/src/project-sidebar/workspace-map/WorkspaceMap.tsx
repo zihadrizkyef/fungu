@@ -41,7 +41,7 @@ import { archiveScope } from "./map-toast.js";
 import { MapToast, useMapProjects } from "./MapToast.js";
 import { useViewSlot } from "./useViewSlot.js";
 import { useMapPointer } from "./useMapPointer.js";
-import { useMapDoubleClick } from "./useMapDoubleClick.js";
+import { useCanvasMenuSelect, useMapDoubleClick } from "./useMapDoubleClick.js";
 import { useMapNodeActions } from "./useMapNodeActions.js";
 import { useMapGroups } from "./useMapGroups.js";
 import { useMapReveal } from "./useMapReveal.js";
@@ -236,8 +236,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const layout = useMemo(
     () =>
       layoutMap(layoutRoots, expanded, cardSizes, {
-        // Inside the entered branch the card itself is the left anchor: no root card.
-        root: viewBranch === null,
         tokens: taskTokens,
         drafts,
         projects: projectByKey,
@@ -248,7 +246,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       layoutRoots,
       expanded,
       cardSizes,
-      viewBranch,
       taskTokens,
       drafts,
       projectByKey,
@@ -424,8 +421,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     (key: string) => runCardAction("add-chat", key),
     [runCardAction],
   );
-  /** Double click on empty canvas: a named-on-the-spot node centred under the pointer,
-   *  kept as a drag offset like legacy `Kanvas.tsx:985-1004`; the camera stays (K-91). */
+  /** Double click on empty canvas: node under the pointer (legacy offset trick, K-91). */
   const createNode = useCallback(
     (px: number, py: number) => {
       placeNode(groups.createIn(viewProjectKey ?? MAP_ROOT_KEY), px, py, (key, offset) =>
@@ -434,6 +430,16 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     },
     [groups.createIn, viewProjectKey, placeNode, updateLayoutStore],
   );
+  const menuNode = menu ? displayNodeByKey.get(menu.key) : undefined;
+  const menuName =
+    menu?.kind === "root" ? t("root") : (menuNode?.task?.title ?? menuNode?.project?.name ?? "");
+  const selectMenuAction = useCanvasMenuSelect({
+    menu,
+    canvasRef,
+    closeMenu,
+    onCreateNode: createNode,
+    runMenuAction,
+  });
   const handleDoubleClick = useMapDoubleClick({
     canCreateChat: Boolean(onCreateTask),
     onCreateChat: createChatAt,
@@ -732,14 +738,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         <MapNodeMenu
           x={menu.x}
           y={menu.y}
-          title={t("cardMenu", {
-            name:
-              displayNodeByKey.get(menu.key)?.task?.title ??
-              displayNodeByKey.get(menu.key)?.project?.name ??
-              "",
-          })}
+          title={t("cardMenu", { name: menuName })}
           items={menuItems}
-          onSelect={runMenuAction}
+          onSelect={selectMenuAction}
           onClose={closeMenu}
         />
       ) : null}

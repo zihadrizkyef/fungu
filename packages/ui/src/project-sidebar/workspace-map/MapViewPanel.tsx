@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
+import { CardIcon } from "./card-parts.js";
 import {
   MAP_VIEW_SWITCHES,
   activeFilterCount,
@@ -69,18 +70,18 @@ export function MapViewPanel({
       <button
         type="button"
         data-testid="project-map-view-menu"
-        className="fungu-chip"
+        className="fungu-chip fungu-chip-view"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
+        <CardIcon name="view" />
         {labels.button}
         {active > 0 ? (
           <span className="fungu-chip-count" data-testid="project-map-view-count">
             {active}
           </span>
         ) : null}
-        <ChevronDown className="size-3" aria-hidden="true" />
       </button>
       {open ? (
         <div

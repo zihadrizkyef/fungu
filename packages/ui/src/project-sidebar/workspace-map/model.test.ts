@@ -8,7 +8,6 @@ import {
   MAP_PROJECT_CARD,
   MAP_PROJECT_CARD_FOLDED,
   MAP_PROJECT_GAP,
-  MAP_ROOT_KEY,
   MAP_TASK_GAP,
   MAP_UNASSIGNED_KEY,
   applyFilters,
@@ -130,6 +129,40 @@ function layoutMap(
     chats: project.tasks,
   }));
   return layoutForest(branches, expanded, sizes, options);
+}
+
+/**
+ * The same projects nested in one map-level group, open: top-level cards never fold
+ * (legacy root, T-257), so folding is tested one level down.
+ */
+function layoutNested(projects: MapProject[], collapsed: ReadonlySet<string> = new Set()) {
+  const expanded = new Set([
+    "group:w",
+    ...projects.map((item) => item.key).filter((key) => !collapsed.has(key)),
+  ]);
+  const tasks = projects.flatMap((project) => project.tasks);
+  const wrapper: MapBranch = {
+    card: {
+      kind: "group",
+      group: {
+        id: "w",
+        key: "group:w",
+        name: "Wadah",
+        scope: null,
+        chats: [],
+        subtreeChats: tasks,
+        totalChats: tasks.length,
+        doneCount: 0,
+      },
+    },
+    children: projects.map((project) => ({
+      card: { kind: "project" as const, project },
+      children: [],
+      chats: project.tasks,
+    })),
+    chats: [],
+  };
+  return layoutForest([wrapper], expanded);
 }
 
 describe("taskStatusOf", () => {
@@ -369,22 +402,16 @@ describe("applyFilters", () => {
 });
 
 describe("layoutMap", () => {
-  it("flows root -> projects -> chats to the right", () => {
+  it("lays top-level projects out as a forest, chats to the right (T-257)", () => {
     const layout = layoutMap(
       [mapProject("a", [mapTask({ id: "a1" }), mapTask({ id: "a2" })]), mapProject("b", [])],
       new Set(),
     );
-    expect(layout.nodes.map((node) => node.key)).toEqual([
-      MAP_ROOT_KEY,
-      "a",
-      "task:a1",
-      "task:a2",
-      "b",
-    ]);
-    const [root, headA, taskA1, taskA2, headB] = layout.nodes;
-    expect(root?.kind).toBe("root");
-    expect(root?.parent).toBe(null);
-    expect(headA?.parent).toBe(MAP_ROOT_KEY);
+    expect(layout.nodes.map((node) => node.key)).toEqual(["a", "task:a1", "task:a2", "b"]);
+    const [headA, taskA1, taskA2, headB] = layout.nodes;
+    // No synthetic root card: top-level cards stand alone at the left edge (legacy forest).
+    expect(headA?.parent).toBe(null);
+    expect(headA?.x).toBe(MAP_PAD);
     // Projects live in their own column, chats in the next one.
     expect(headB?.x).toBe(headA?.x);
     expect(taskA1?.x).toBe((headA?.x ?? 0) + MAP_PROJECT_CARD.w + MAP_COLUMN_GAP);
@@ -394,31 +421,30 @@ describe("layoutMap", () => {
     expect(taskA2?.y).toBe((taskA1?.y ?? 0) + (taskA1?.h ?? 0) + MAP_TASK_GAP);
     const childCentre = ((taskA1?.y ?? 0) + (taskA2?.y ?? 0) + (taskA2?.h ?? 0)) / 2;
     expect(Math.abs((headA?.y ?? 0) + (headA?.h ?? 0) / 2 - childCentre)).toBeLessThanOrEqual(1);
-    // The next project starts below the taller of its card and the chat column.
-    expect(headB?.y).toBe((taskA2?.y ?? 0) + (taskA2?.h ?? 0) + MAP_PROJECT_GAP);
+    // The next top-level branch starts 18 + 24 px below (legacy JARAK_Y + JARAK_CABANG).
+    expect(headB?.y).toBe((taskA2?.y ?? 0) + (taskA2?.h ?? 0) + MAP_TASK_GAP + MAP_PROJECT_GAP);
+    // No incoming wire to a top-level card.
     expect(layout.edges).toEqual([
-      { from: MAP_ROOT_KEY, to: "a" },
-      { from: MAP_ROOT_KEY, to: "b" },
       { from: "a", to: "task:a1" },
       { from: "a", to: "task:a2" },
     ]);
   });
 
-  it("centres the root on the span of its projects", () => {
+  it("stacks empty top-level cards with the legacy branch gap (T-257)", () => {
     const layout = layoutMap([mapProject("a", []), mapProject("b", [])], new Set());
-    const [root, projectA, projectB] = layout.nodes;
-    const rootCentre = (root?.y ?? 0) + (root?.h ?? 0) / 2;
-    const spanCentre =
-      ((projectA?.y ?? 0) + (projectA?.h ?? 0) / 2 + (projectB?.y ?? 0) + (projectB?.h ?? 0) / 2) /
-      2;
-    expect(Math.abs(rootCentre - spanCentre)).toBeLessThanOrEqual(1);
-    expect(projectB?.y).toBe((projectA?.y ?? 0) + (projectA?.h ?? 0) + MAP_PROJECT_GAP);
+    const [projectA, projectB] = layout.nodes;
+    expect(layout.nodes.some((node) => node.kind === "root")).toBe(false);
+    expect(projectA?.y).toBe(MAP_PAD);
+    expect(projectB?.y).toBe(
+      (projectA?.y ?? 0) + (projectA?.h ?? 0) + MAP_TASK_GAP + MAP_PROJECT_GAP,
+    );
+    expect(layout.edges).toEqual([]);
   });
 
   it("pushes the chats apart when the project card is taller than they are (T-192)", () => {
     const sizes = new Map([["a", { h: 400 }]]);
     const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(), sizes);
-    const [, project, task] = layout.nodes;
+    const [project, task] = layout.nodes;
     expect(project?.h).toBe(400);
     expect(
       Math.abs((task?.y ?? 0) + (task?.h ?? 0) / 2 - ((project?.y ?? 0) + 200)),
@@ -450,16 +476,24 @@ describe("layoutMap", () => {
     expect(tall?.h).toBeGreaterThan(short?.h ?? 0);
   });
 
-  it("hides the chats of a collapsed project", () => {
+  it("never folds a top-level card, like a legacy root (T-257)", () => {
     const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
-    expect(layout.nodes.map((node) => node.kind)).toEqual(["root", "project"]);
-    expect(layout.edges).toEqual([{ from: MAP_ROOT_KEY, to: "a" }]);
+    expect(layout.nodes.map((node) => node.kind)).toEqual(["project", "task"]);
+    expect(layout.nodes[0]?.foldable).toBe(false);
+    expect(layout.nodes[0]?.folded).toBe(false);
+  });
+
+  it("hides the chats of a collapsed nested project", () => {
+    const layout = layoutNested([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
+    expect(layout.nodes.map((node) => node.kind)).toEqual(["group", "project"]);
+    expect(layout.nodes[1]?.foldable).toBe(true);
+    expect(layout.edges).toEqual([{ from: "group:w", to: "a" }]);
   });
 
   it("grows a folded project to fit the mini preview, and keeps empty ones at 72 px", () => {
-    const withChat = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
+    const withChat = layoutNested([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
     expect(withChat.nodes.find((node) => node.key === "a")?.h).toBe(MAP_PROJECT_CARD_FOLDED.h);
-    const empty = layoutMap([mapProject("a", [])], new Set(["a"]));
+    const empty = layoutNested([mapProject("a", [])], new Set(["a"]));
     expect(empty.nodes.find((node) => node.key === "a")?.h).toBe(72);
   });
 
@@ -495,13 +529,12 @@ describe("layoutMap", () => {
     }
   });
 
-  it("reports counts on the root and project cards", () => {
+  it("reports counts on the project card", () => {
     const layout = layoutMap(
       [mapProject("a", [mapTask({ status: "attention" }), mapTask({ status: "running" })])],
       new Set(),
     );
     expect(layout.nodes[0]?.counts).toEqual({ attention: 1, running: 1 });
-    expect(layout.nodes[1]?.counts).toEqual({ attention: 1, running: 1 });
   });
 
   it("returns an empty layout without projects or a root card", () => {
@@ -518,20 +551,12 @@ describe("layoutMap", () => {
       ["task:a1", { w: 360, h: 40 }],
     ]);
     const layout = layoutMap([mapProject("a", [mapTask({ id: "a1" })])], new Set(), sizes);
-    const project = layout.nodes[1];
-    const task = layout.nodes[2];
+    const project = layout.nodes[0];
+    const task = layout.nodes[1];
     expect(project).toMatchObject({ w: 320, h: 80 });
     expect(task).toMatchObject({ w: 360, h: 72 });
     expect(task?.x).toBe((project?.x ?? 0) + 320 + MAP_COLUMN_GAP);
     expect(layout.width).toBe((task?.x ?? 0) + 360 + MAP_PAD);
-  });
-
-  it("uses an explicit root size", () => {
-    const sizes = new Map([[MAP_ROOT_KEY, { w: 240, h: 100 }]]);
-    const layout = layoutMap([mapProject("a", [])], new Set(), sizes);
-    const root = layout.nodes[0];
-    expect(root).toMatchObject({ w: 240, h: 100 });
-    expect(root?.x).toBe(MAP_PAD);
   });
 });
 
@@ -669,28 +694,13 @@ describe("applyFilters — focus today (T-185)", () => {
 });
 
 describe("layoutMap — entered project view (T-185)", () => {
-  it("drops the root card and pulls the project to the left edge", () => {
-    const layout = layoutMap([mapProject("a", [mapTask({ id: "t1" })])], new Set(), undefined, {
-      root: false,
-    });
-    expect(layout.nodes.some((node) => node.kind === "root")).toBe(false);
-    const project = layout.nodes.find((node) => node.kind === "project");
-    expect(project?.x).toBe(MAP_PAD);
-    expect(layout.edges.every((edge) => edge.from !== MAP_ROOT_KEY)).toBe(true);
-  });
-
-  it("keeps the root card by default", () => {
-    const layout = layoutMap([mapProject("a", [])], new Set());
-    expect(layout.nodes[0]?.kind).toBe("root");
-  });
-
-  it("still lays out the chats of the entered project", () => {
+  it("lays out the entered project like any top-level card", () => {
     const layout = layoutMap(
       [mapProject("a", [mapTask({ id: "t1" }), mapTask({ id: "t2" })])],
       new Set(),
-      undefined,
-      { root: false },
     );
+    const project = layout.nodes.find((node) => node.kind === "project");
+    expect(project?.x).toBe(MAP_PAD);
     const chats = layout.nodes.filter((node) => node.kind === "task");
     expect(chats).toHaveLength(2);
     expect(chats[0]?.x).toBe(MAP_PAD + MAP_PROJECT_CARD.w + MAP_COLUMN_GAP);

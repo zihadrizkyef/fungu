@@ -1,0 +1,166 @@
+<!doctype html>
+<!--
+  Pembanding paritas Peta (T-257): jendela kanvas Fungu legacy, dirender dari markup
+  `app/src/renderer/kanvas/Kanvas.tsx` + `BarAtas.tsx` + `KartuNode.tsx` dan CSS aslinya
+  (`tema/dasar.css`, `kanvas.css`, `bar-atas.css`), dengan data yang sama seperti profil
+  uji fork. Posisi kartu dihitung dengan `susunTataLetak` legacy (hutan, JARAK_X 80,
+  JARAK_Y 18, JARAK_CABANG 24), kamera zoom 100 %.
+  Buka dengan ?tema=terang atau ?tema=gelap (bawaan: ikut sistem).
+-->
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Paritas Peta: legacy</title>
+    <link rel="stylesheet" href="../../../app/src/renderer/tema/dasar.css" />
+    <link rel="stylesheet" href="../../../app/src/renderer/kanvas/kanvas.css" />
+    <link rel="stylesheet" href="../../../app/src/renderer/kanvas/bar-atas.css" />
+    <style>
+      html,
+      body,
+      #root {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+    </style>
+    <script>
+      const q = new URLSearchParams(location.search).get("tema");
+      const gelap = q ? q === "gelap" : matchMedia("(prefers-color-scheme: dark)").matches;
+      if (gelap) document.documentElement.dataset.theme = "gelap";
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      const IK = {
+        chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />',
+        node: '<rect x="3" y="3" width="8" height="8" rx="2" /><path d="M7 11v5a3 3 0 0 0 3 3h3" /><rect x="14" y="14" width="7" height="7" rx="2" />',
+        folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />',
+        fokus: '<circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3" />',
+        beres: '<path d="M5 12.5l4.5 4.5L19 7.5" />',
+        hapus: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />',
+      };
+      const BAR = {
+        cari: '<circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />',
+        bel: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10 20a2 2 0 0 0 4 0" />',
+        tampilan: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="8" cy="12" r="2" /><circle cx="18" cy="18" r="2" />',
+        roda: '<circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />',
+      };
+      const ikonKartu = (n) =>
+        `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[n]}</svg>`;
+      const ikonBar = (n) => `<svg class="kan-ikon" viewBox="0 0 24 24" aria-hidden="true">${BAR[n]}</svg>`;
+      const tombol = (n, tip, bahaya) =>
+        `<button type="button" class="kan-ib${bahaya ? " bahaya" : ""}" data-tip="${tip}" aria-label="${tip}">${ikonKartu(n)}</button>`;
+      const aksiGrup = `<div class="kan-aksi-kartu">${tombol("chat", "Bikin chat")}${tombol("node", "Bikin node di dalam")}${tombol("folder", "Working directory")}${tombol("fokus", "Fokus ke grup ini")}</div>`;
+      const aksiChat = `<div class="kan-aksi-kartu">${tombol("beres", "Tandai beres")}${tombol("hapus", "Hapus…", true)}</div>`;
+      const chip = (teks, path, kelas = "") =>
+        `<span class="kan-chip-bungkus"><button type="button" class="kan-mini${kelas}">${teks}</button><span class="kan-tip" role="tooltip">${path}</span></span>`;
+      const chipKunci = (teks, path) =>
+        `<span class="kan-chip-bungkus"><span class="kan-mini kunci">${teks}</span><span class="kan-tip" role="tooltip">${path}</span></span>`;
+
+      // Data = profil uji fork (Tanpa proyek, Zenwel + 2 subgrup, Fungu).
+      const grup = (nama, opsi = {}) => ({ jenis: "grup", nama, anak: [], ...opsi });
+      const hutan = [
+        grup("Tanpa proyek", {
+          hitung: { kendala: 1 },
+          beres: 4,
+          anak: [
+            {
+              jenis: "chat",
+              nama: "pull remote. lalu cek terkait warning penggunaan terlalu ...",
+              status: "kendala",
+              h: 110,
+              info: `<span class="kan-mini uang">0 token</span>${chipKunci("Bara", "D:\\Dev\\Claude\\Projects\\Bara")}`,
+            },
+          ],
+        }),
+        grup("Zenwel", {
+          beres: 1,
+          folder: chip("androi…l-dev", "D:\\Dev\\Zenwel\\android-zenwel-dev"),
+          anak: [
+            grup("Printer", { folder: chip("androi…l-dev", "D:\\Dev\\Zenwel\\android-zenwel-dev", " warisan") }),
+            grup("Grup baru", { folder: chip("androi…l-dev", "D:\\Dev\\Zenwel\\android-zenwel-dev", " warisan") }),
+          ],
+        }),
+        grup("Fungu", { beres: 2, folder: chip("Fungu", "D:\\Dev\\Claude\\Projects\\Fungu") }),
+      ];
+
+      // susunTataLetak (tata-letak.ts:94-127).
+      const kotak = new Map();
+      const sambung = [];
+      let y = 0;
+      const tempatkan = (k, x, atas) => {
+        const w = 300;
+        const h = k.h ?? 72;
+        if (!k.anak?.length) {
+          kotak.set(k, { x, y, w, h });
+          y += h + 18;
+        } else {
+          for (const a of k.anak) {
+            sambung.push([k, a]);
+            tempatkan(a, x + w + 80, false);
+          }
+          const p = kotak.get(k.anak[0]);
+          const b = kotak.get(k.anak[k.anak.length - 1]);
+          kotak.set(k, { x, y: (p.y + p.h / 2 + b.y + b.h / 2) / 2 - h / 2, w, h });
+        }
+        if (atas) y += 24;
+      };
+      for (const k of hutan) tempatkan(k, 0, true);
+
+      const kurva = (a, b) => {
+        const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x - 6, y2 = b.y + b.h / 2, m = (x2 - x1) / 2;
+        return `M${x1},${y1} C${x1 + m},${y1} ${x2 - m},${y2} ${x2},${y2}`;
+      };
+      const WARNA = { kendala: "var(--err)", butuh_kamu: "var(--ask)", jalan: "var(--run)" };
+      const kartu = (k) => {
+        const r = kotak.get(k);
+        const gaya = `left:${r.x}px;top:${r.y}px;width:${r.w}px;min-height:${r.h}px;--c:${k.jenis === "chat" ? WARNA[k.status] : "#999999"}`;
+        if (k.jenis === "chat") {
+          return `<div class="kan-node kan-chat ${k.status}" style="${gaya}"><div class="kan-judul"><span class="kan-nama">${k.nama}</span><span class="kan-pill">Ada kendala</span><button type="button" class="kan-more">⋯</button></div><div class="kan-info">${k.info}${aksiChat}</div></div>`;
+        }
+        const hitung = Object.entries(k.hitung ?? {})
+          .map(([s, n]) => `<b style="background:${WARNA[s]}">${n}</b>`)
+          .join("");
+        return `<div class="kan-node kan-grup" style="${gaya}"><div class="kan-judul"><span class="kan-nama">${k.nama}</span><span class="kan-hitung">${hitung}</span>${k.beres ? `<span class="kan-chip-beres">✓ ${k.beres}</span>` : ""}<button type="button" class="kan-more">⋯</button></div><div class="kan-info">${k.folder ?? ""}${aksiGrup}</div></div>`;
+      };
+      const semua = [];
+      const jalan = (k) => {
+        semua.push(k);
+        (k.anak ?? []).forEach(jalan);
+      };
+      hutan.forEach(jalan);
+
+      const kamera = { x: 84, y: 94, k: 1 };
+      const legenda = [
+        ["var(--ask)", "Butuh kamu"],
+        ["var(--err)", "Ada kendala"],
+        ["var(--run)", "Lagi jalan"],
+        ["var(--idle)", "Nunggu"],
+        ["var(--done)", "Beres"],
+      ];
+      document.getElementById("root").innerHTML = `
+<div class="kan-tata">
+  <div class="kan-akhir" style="background-image:radial-gradient(var(--dot) 1.1px, transparent 1.1px);background-size:22px 22px;background-position:${kamera.x}px ${kamera.y}px">
+    <div class="kan-dunia" style="transform:translate(${kamera.x}px, ${kamera.y}px) scale(1)">
+      <svg class="kan-garis" width="1" height="1"><defs><marker id="kan-panah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--edge)" stroke="none" /></marker></defs>
+        ${sambung.map(([a, b]) => `<path style='d: path("${kurva(kotak.get(a), kotak.get(b))}")' marker-end="url(#kan-panah)" />`).join("")}
+      </svg>
+      ${semua.map(kartu).join("")}
+    </div>
+    <div class="kan-legend">${legenda.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>
+  </div>
+  <div class="kan-bar">
+    <nav class="kan-ctl kan-crumbs" aria-label="Lokasi"><button type="button" disabled>🍄<span class="nm"> Semua</span></button></nav>
+    <button type="button" class="kan-ctl kan-cari-bar">${ikonBar("cari")}<span>Cari grup, chat, isi percakapan…</span><kbd>Ctrl K</kbd></button>
+    <div class="kan-ctl kan-kanan">
+      <button type="button" class="kan-ibtn kan-butuh" disabled>${ikonBar("bel")}<span class="lbl">Butuh kamu</span></button>
+      <div class="kan-dd"><button type="button" class="kan-ibtn">${ikonBar("tampilan")}<span class="lbl">Tampilan</span></button></div>
+      <div class="kan-dd"><button type="button" class="kan-ibtn kotak" aria-label="Pengaturan">${ikonBar("roda")}</button></div>
+    </div>
+  </div>
+</div>`;
+    </script>
+  </body>
+</html>

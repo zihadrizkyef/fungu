@@ -219,6 +219,27 @@ const CARD_ICON_SHAPES = {
   done: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   delete: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
   pencil: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />,
+  // Bar icons, copied from the legacy `kanvas/ikon.tsx` (T-257): same 16 px / 1.8 stroke.
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </>
+  ),
+  view: (
+    <>
+      <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12" />
+      <circle cx="16" cy="6" r="2" />
+      <circle cx="8" cy="12" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </>
+  ),
 } as const;
 
 export type CardIconName = keyof typeof CARD_ICON_SHAPES;

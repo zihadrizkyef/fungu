@@ -3,7 +3,6 @@ import {
   MAP_COLUMN_GAP,
   MAP_PAD,
   MAP_PROJECT_GAP,
-  MAP_ROOT_KEY,
   MAP_TASK_GAP,
   MAP_UNASSIGNED_KEY,
   countStatuses,
@@ -148,13 +147,14 @@ export function buildMapForest(
     groupedProjectKeys.add(project.key);
   }
 
-  const buildGroup = (group: MapGroup, depth: number): MapBranch => {
+  const buildGroup = (group: MapGroup, depth: number, inherited?: string): MapBranch => {
     const view: MapGroupView = {
       id: group.id,
       key: groupKey(group.id),
       name: group.name,
       scope: scopeOfGroup(state, group.id),
       ...(group.folder ? { folder: group.folder } : {}),
+      ...(!group.folder && inherited ? { inheritedFolder: inherited } : {}),
       ...(group.pinned ? { pinned: true } : {}),
       chats: claimed.get(group.id) ?? [],
       subtreeChats: [],
@@ -164,7 +164,7 @@ export function buildMapForest(
     const children: MapBranch[] = [];
     if (depth < 32) {
       for (const child of groupsUnderParent.get(group.id) ?? []) {
-        children.push(buildGroup(child, depth + 1));
+        children.push(buildGroup(child, depth + 1, group.folder ?? inherited));
       }
       for (const project of projectsUnderGroup.get(group.id) ?? []) {
         children.push(buildProject(project, depth + 1));
@@ -194,7 +194,7 @@ export function buildMapForest(
   const buildProject = (project: MapProject, depth: number): MapBranch => ({
     card: { kind: "project", project },
     children: (groupsUnderProject.get(project.key) ?? []).map((group) =>
-      buildGroup(group, depth + 1),
+      buildGroup(group, depth + 1, project.unassigned ? undefined : project.primaryPath),
     ),
     chats: project.tasks.filter((task) => !claimedAway.has(task.id)),
   });
@@ -349,7 +349,6 @@ export function layoutMap(
   expanded: ReadonlySet<string>,
   sizes?: ReadonlyMap<string, MapCardSize>,
   options: {
-    root?: boolean;
     tokens?: ReadonlyMap<string, number>;
     /** Chats with an unsent composer draft: the extra row makes their card taller. */
     drafts?: ReadonlyMap<string, number>;
@@ -366,15 +365,13 @@ export function layoutMap(
 ): MapLayout {
   const nodes: MapNode[] = [];
   const edges: MapEdge[] = [];
-  // "Enter project" (T-185) turns the entered branch into the left anchor of its own
-  // view: no root card, and its children start right where it sits.
-  const showRoot = options.root !== false;
+  // No synthetic root card (T-257): like the legacy forest (`susunTataLetak`), every
+  // top-level card stands on its own at the left edge with no incoming wire.
   const sizeOf = (key: string, card: CardContent): { w: number; h: number } => {
     const stored = sizes?.get(key);
     const w = Math.max(MIN_CARD_WIDTH, stored?.w ?? MAP_CARD_WIDTH);
     return { w, h: Math.max(stored?.h ?? 0, cardContentHeight(card, w)) };
   };
-  const rootSize = sizeOf(MAP_ROOT_KEY, { kind: "root" });
 
   interface BranchLayout {
     nodes: MapNode[];
@@ -403,8 +400,10 @@ export function layoutMap(
       branch.children.length > 0 ||
       source.chats.length > 0 ||
       source.children.length > 0;
-    // Folded = the user closed it (open-set semantics); an empty card never folds.
-    const folded = !expanded.has(key) && hasContent;
+    // Folded = the user closed it (open-set semantics); an empty card never folds, and
+    // neither does a top-level card (legacy root, `KartuNode.tsx:367`, T-257).
+    const foldable = depth > 0;
+    const folded = foldable && !expanded.has(key) && hasContent;
     const preview = folded ? branchPreviewTree(source) : undefined;
     const project = branch.card.kind === "project" ? branch.card.project : undefined;
     const group = branch.card.kind === "group" ? branch.card.group : undefined;
@@ -419,6 +418,7 @@ export function layoutMap(
               doneCount: doneChipShown(project.doneCount, chip) ? project.doneCount : 0,
             },
             folded,
+            foldable,
             hasPreview: folded,
           }
         : {
@@ -429,6 +429,7 @@ export function layoutMap(
               },
               folded,
             ),
+            foldable,
             hasPreview: folded,
           },
     );
@@ -446,8 +447,10 @@ export function layoutMap(
         const sub = buildBranch(child, childX, key, depth + 1);
         for (const node of sub.nodes) childNodes.push({ ...node, y: node.y + cursor });
         childEdges.push(...sub.edges);
-        cursor += sub.span + MAP_PROJECT_GAP;
-        lastGap = MAP_PROJECT_GAP;
+        // Legacy spaces nested siblings like leaves (`JARAK_Y`); only top-level
+        // branches get the extra `JARAK_CABANG` below.
+        cursor += sub.span + MAP_TASK_GAP;
+        lastGap = MAP_TASK_GAP;
         maxX = Math.max(maxX, sub.maxX);
       }
       // Then the chats of this card, then the `+N` card (projects only).
@@ -516,65 +519,36 @@ export function layoutMap(
       ...(project ? { project } : { group: group! }),
       ...(branch.children.length ? { childCount: branch.children.length } : {}),
       folded,
+      foldable,
       ...(preview ? { preview } : {}),
       counts: countStatuses(project ? project.tasks : group!.subtreeChats),
     };
     return {
       nodes: [cardNode, ...childNodes.map((node) => ({ ...node, y: node.y + childShift }))],
-      // Top-level branches get their incoming edge from the root block below, so
-      // only nested branches draw their own.
-      edges: parentKey && depth > 0 ? [{ from: parentKey, to: key }, ...childEdges] : childEdges,
+      // Top-level branches have no parent card, so no incoming wire (legacy forest).
+      edges: parentKey ? [{ from: parentKey, to: key }, ...childEdges] : childEdges,
       span,
       maxX,
     };
   };
 
-  const projectX = showRoot ? MAP_PAD + rootSize.w + MAP_COLUMN_GAP : MAP_PAD;
+  // Legacy: leaves add `JARAK_Y` (18) and every top-level branch adds `JARAK_CABANG` (24).
+  const topGap = MAP_TASK_GAP + MAP_PROJECT_GAP;
   let cursorY = MAP_PAD;
-  let maxX = MAP_PAD + (showRoot ? rootSize.w : 0);
-  const topCards: MapNode[] = [];
-  const branchEdges: MapEdge[] = [];
+  let maxX = MAP_PAD;
 
   for (const branch of roots) {
-    const sub = buildBranch(branch, projectX, showRoot ? MAP_ROOT_KEY : null, 0);
-    const card = sub.nodes[0]!;
-    for (const node of sub.nodes) {
-      nodes.push({ ...node, y: node.y + cursorY });
-    }
-    branchEdges.push(...sub.edges);
-    topCards.push({ ...card, y: card.y + cursorY });
-    cursorY += sub.span + MAP_PROJECT_GAP;
+    const sub = buildBranch(branch, MAP_PAD, null, 0);
+    for (const node of sub.nodes) nodes.push({ ...node, y: node.y + cursorY });
+    edges.push(...sub.edges);
+    cursorY += sub.span + topGap;
     maxX = Math.max(maxX, sub.maxX);
   }
-
-  const height = roots.length
-    ? cursorY - MAP_PROJECT_GAP + MAP_PAD
-    : MAP_PAD * 2 + (showRoot ? rootSize.h : MIN_CARD_HEIGHT);
-
-  const firstCard = topCards[0];
-  const lastCard = topCards[topCards.length - 1];
-  if (firstCard && lastCard && showRoot) {
-    // The root sits in the middle of the top-level branches' span, like every
-    // legacy parent. Its edges come first, matching the legacy order.
-    const centre = (firstCard.y + firstCard.h / 2 + lastCard.y + lastCard.h / 2) / 2;
-    nodes.unshift({
-      key: MAP_ROOT_KEY,
-      kind: "root",
-      x: MAP_PAD,
-      y: Math.round(centre - rootSize.h / 2),
-      w: rootSize.w,
-      h: rootSize.h,
-      parent: null,
-      counts: countStatuses(forestChats(roots)),
-    });
-    edges.push(...topCards.map((card) => ({ from: MAP_ROOT_KEY, to: card.key })));
-  }
-  edges.push(...branchEdges);
 
   return {
     nodes,
     edges,
-    width: roots.length ? maxX + MAP_PAD : MAP_PAD * 2 + (showRoot ? rootSize.w : MAP_CARD_WIDTH),
-    height,
+    width: roots.length ? maxX + MAP_PAD : MAP_PAD * 2 + MAP_CARD_WIDTH,
+    height: roots.length ? cursorY - topGap + MAP_PAD : MAP_PAD * 2 + MIN_CARD_HEIGHT,
   };
 }

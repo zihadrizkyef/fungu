@@ -88,8 +88,8 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   };
 
   if (kind === "root") {
-    // T-238: double click on the canvas makes a free node, so the root card keeps the
-    // new-project entry reachable next to it.
+    // Canvas menu (right click on the background, T-257): the new-project entry that
+    // used to sit on the synthetic root card, plus a node under the pointer.
     return [{ id: "new-project" }, { id: "add-group" }];
   }
 

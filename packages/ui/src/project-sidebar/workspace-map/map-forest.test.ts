@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAP_COLUMN_GAP, MAP_PAD, MAP_ROOT_KEY, type MapProject, type MapTask } from "./model.js";
+import { MAP_COLUMN_GAP, MAP_PAD, MAP_TASK_GAP, type MapProject, type MapTask } from "./model.js";
 import { buildMapForest, layoutMap, type MapBranch } from "./map-forest.js";
 import { claimChat, createGroup, EMPTY_GROUP_STATE, moveProjectToGroup } from "./group-store.js";
 
@@ -113,7 +113,7 @@ describe("buildMapForest + nested layout (T-174)", () => {
     state = claimChat(state, "a1", "g1");
     const projects = [mapProject("a", [mapTask({ id: "a1", projectKey: "a" })])];
     const forest = buildMapForest(projects, projects, state);
-    const expanded = new Set([MAP_ROOT_KEY, "a", "group:g1"]);
+    const expanded = new Set(["a", "group:g1"]);
     const layout = layoutMap(forest.roots, expanded);
     const projectNode = layout.nodes.find((node) => node.key === "a");
     const groupNode = layout.nodes.find((node) => node.key === "group:g1");
@@ -124,6 +124,45 @@ describe("buildMapForest + nested layout (T-174)", () => {
     expect(chatNode?.x).toBe((groupNode?.x ?? 0) + (groupNode?.w ?? 0) + MAP_COLUMN_GAP);
     expect(layout.edges).toContainEqual({ from: "a", to: "group:g1" });
     expect(layout.edges).toContainEqual({ from: "group:g1", to: "task:a1" });
+  });
+
+  it("spaces nested sibling branches like leaves, 18 px (legacy JARAK_Y, T-257)", () => {
+    let state = groupState((current) =>
+      createGroup(current, {
+        id: "g1",
+        name: "Satu",
+        parent: { kind: "project", projectKey: "a" },
+      }),
+    );
+    state = createGroup(state, {
+      id: "g2",
+      name: "Dua",
+      parent: { kind: "project", projectKey: "a" },
+    });
+    const projects = [mapProject("a", [])];
+    const forest = buildMapForest(projects, projects, state);
+    const layout = layoutMap(forest.roots, new Set(["a"]));
+    const first = layout.nodes.find((node) => node.key === "group:g1");
+    const second = layout.nodes.find((node) => node.key === "group:g2");
+    expect(second?.y).toBe((first?.y ?? 0) + (first?.h ?? 0) + MAP_TASK_GAP);
+    expect(layout.nodes.find((node) => node.key === "a")?.parent).toBe(null);
+  });
+
+  it("lets a group without a folder inherit its project's root (legacy warisan, T-257)", () => {
+    let state = groupState((current) =>
+      createGroup(current, {
+        id: "g1",
+        name: "Satu",
+        parent: { kind: "project", projectKey: "a" },
+      }),
+    );
+    state = createGroup(state, { id: "g2", name: "Dua", parent: { kind: "group", id: "g1" } });
+    const projects = [mapProject("a", [], { primaryPath: "C:/kerja/app" })];
+    const forest = buildMapForest(projects, projects, state);
+    const outer = forest.byKey.get("group:g1");
+    const inner = forest.byKey.get("group:g2");
+    expect(outer?.card.kind === "group" && outer.card.group.inheritedFolder).toBe("C:/kerja/app");
+    expect(inner?.card.kind === "group" && inner.card.group.inheritedFolder).toBe("C:/kerja/app");
   });
 
   it("counts the subtree on the group card, including nested projects", () => {
@@ -150,7 +189,7 @@ describe("buildMapForest + nested layout (T-174)", () => {
     const forest = buildMapForest(projects, projects, state);
     const viewBranch = forest.byKey.get("group:g1");
     expect(viewBranch).toBeTruthy();
-    const layout = layoutMap([viewBranch!], new Set(["group:g1"]), undefined, { root: false });
+    const layout = layoutMap([viewBranch!], new Set(["group:g1"]));
     expect(layout.nodes.some((node) => node.kind === "root")).toBe(false);
     const groupNode = layout.nodes.find((node) => node.key === "group:g1");
     expect(groupNode?.x).toBe(MAP_PAD);

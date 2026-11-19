@@ -13,7 +13,7 @@ import {
 import { computeOffset, passesThreshold, roundOffset } from "./drag.js";
 import type { Camera } from "./gesture.js";
 import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./layout-store.js";
-import type { MapNode, MapTask } from "./model.js";
+import { MAP_ROOT_KEY, type MapNode, type MapTask } from "./model.js";
 import { groupCardContent } from "./map-forest.js";
 import {
   isResizeSide,
@@ -330,17 +330,26 @@ export function useMapPointer({
   };
 
   /**
-   * Right click opens the card menu (T-184), the root card included (T-245, legacy
-   * `KartuNode.tsx:298-301`). A multi-selection survives like the legacy `onMenu`;
-   * otherwise the card is selected first, so it is clear which card the menu is for.
+   * Right click opens the card menu (T-184, legacy `KartuNode.tsx:298-301`). A
+   * multi-selection survives like the legacy `onMenu`; otherwise the card is selected
+   * first, so it is clear which card the menu is for. On the empty canvas it opens the
+   * canvas menu ("Proyek baru…", "Node baru"), which lived on the synthetic root card
+   * before T-257.
    */
   const onContextMenu = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const node = (event.target as HTMLElement).closest<HTMLElement>("[data-map-node]");
+    const target = event.target as HTMLElement;
+    const node = target.closest<HTMLElement>("[data-map-node]");
     const key = node?.dataset.mapKey;
     const kind = node?.dataset.kind;
     event.preventDefault();
-    if (!node || !key) return;
-    if (kind !== "project" && kind !== "task" && kind !== "group" && kind !== "root") return;
+    if (!node) {
+      if (target === event.currentTarget || target.dataset.mapWorld === "true") {
+        openMenu({ key: MAP_ROOT_KEY, kind: "root", x: event.clientX, y: event.clientY });
+      }
+      return;
+    }
+    if (!key) return;
+    if (kind !== "project" && kind !== "task" && kind !== "group") return;
     setSelectedKeys((current) => selectionAfterContextMenu(current, key));
     openMenu({ key, kind, x: event.clientX, y: event.clientY });
   };

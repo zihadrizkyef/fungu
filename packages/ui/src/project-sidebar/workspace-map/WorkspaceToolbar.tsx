@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { Search } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import { cn } from "@/components/lib/utils.js";
 import { barFilterKeys, clearFilter, toggleFilter, type MapFilterKey } from "./map-filters.js";
 import type { MapFilters } from "./model.js";
-import { AMBER, FilterChip } from "./WorkspaceNodes.js";
+import { FilterChip } from "./WorkspaceNodes.js";
+import { CardIcon } from "./card-parts.js";
 import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
 
 /**
@@ -25,40 +24,6 @@ import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
  * T-187: the bar uses the legacy Fungu panel/line/ink palette and the mockup chip
  * shape; the active chip is a tint of the selected color, not an upstream token.
  */
-
-/** Tiny Fungu mushroom mark for the root pill (same artwork as the startup logo). */
-function FunguMark({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="704"
-      height="610"
-      fill="none"
-      viewBox="160 220 704 610"
-      className={cn("shrink-0", className)}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z"
-        fill="#faf7f2"
-      />
-      <path
-        d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z"
-        fill="#e59a2e"
-      />
-      <g stroke="#b86f0c" strokeWidth="20" strokeLinecap="round" fill="none">
-        <path d="M512 372L352 492" />
-        <path d="M512 372L690 470" />
-      </g>
-      <g fill="#faf7f2">
-        <circle cx="512" cy="372" r="62" />
-        <circle cx="352" cy="492" r="44" />
-        <circle cx="690" cy="470" r="48" />
-      </g>
-    </svg>
-  );
-}
 
 /** Tag texts of the legacy `LABEL_PENANDA` (`BarAtas.tsx:100-104`). */
 const FILTER_LABEL_ID: Record<MapFilterKey, string> = {
@@ -136,7 +101,8 @@ export function WorkspaceToolbar({
             aria-current={viewTrail.length === 0 ? "page" : undefined}
             onClick={onGoRoot}
           >
-            <FunguMark className="fungu-crumb-mark" />
+            {/* Legacy crumb: the 🍄 emoji, then " Semua" (`BarAtas.tsx:152`). */}
+            <span aria-hidden="true">🍄</span>
             {t("crumb.all")}
           </button>
           {viewTrail.map((item, index) => {
@@ -177,7 +143,7 @@ export function WorkspaceToolbar({
             aria-label={t("search.hint")}
             onClick={onOpenSearch}
           >
-            <Search className="size-3.5" aria-hidden="true" />
+            <CardIcon name="search" />
             <span className="fungu-search-label">{t("search.button")}</span>
             <kbd className="fungu-search-kbd">Ctrl K</kbd>
           </button>
@@ -189,7 +155,7 @@ export function WorkspaceToolbar({
               active={filters.attentionOnly}
               label={t("filter.attention")}
               count={attentionCount}
-              dotColor={`var(${AMBER})`}
+              icon={<CardIcon name="bell" />}
               title={attentionDisabled ? t("filter.attentionNone") : t("filter.attentionHint")}
               disabled={attentionDisabled}
               onClick={() => onChange(toggleFilter(filters, "attentionOnly"))}

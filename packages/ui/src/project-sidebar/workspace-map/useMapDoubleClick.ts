@@ -1,5 +1,7 @@
-import { useCallback, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 import { doubleClickIntent, type MapDoubleClickTarget } from "./map-interactions.js";
+import type { MapMenuAction } from "./node-actions.js";
+import type { MapMenuTarget } from "./useMapNodeActions.js";
 
 /**
  * Double click on the canvas (T-194, legacy `saatKlikDua`).
@@ -72,5 +74,36 @@ export function useMapDoubleClick({
       }
     },
     [canCreateChat, onCreateChat, onCreateNode, onRenameChat, onToggleGroup, groupScoped],
+  );
+}
+
+/**
+ * Canvas menu (right click on the background, T-257): "Node baru" lands under the
+ * click exactly like a double click; every other entry keeps the regular dispatch.
+ */
+export function useCanvasMenuSelect({
+  menu,
+  canvasRef,
+  closeMenu,
+  onCreateNode,
+  runMenuAction,
+}: {
+  menu: MapMenuTarget | null;
+  canvasRef: RefObject<HTMLDivElement | null>;
+  closeMenu(): void;
+  onCreateNode(px: number, py: number): void;
+  runMenuAction(action: MapMenuAction): void;
+}) {
+  return useCallback(
+    (action: MapMenuAction) => {
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (menu?.kind === "root" && action === "add-group" && rect) {
+        closeMenu();
+        onCreateNode(menu.x - rect.left, menu.y - rect.top);
+        return;
+      }
+      runMenuAction(action);
+    },
+    [menu, canvasRef, closeMenu, onCreateNode, runMenuAction],
   );
 }

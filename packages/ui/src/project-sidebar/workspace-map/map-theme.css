@@ -40,9 +40,12 @@
   transition: d var(--fungu-dur) var(--fungu-ease);
 }
 
+/* Legacy `.kan-garis path` also hits the marker path, overriding its fill attribute:
+   the arrowhead is a hollow outline, stroked 1.6 in marker units (T-257). */
 .fungu-edge-arrow {
-  fill: var(--fungu-edge);
-  stroke: none;
+  fill: none;
+  stroke: var(--fungu-edge);
+  stroke-width: 1.6;
 }
 
 /* Dragging and resizing follow the pointer immediately (K-09). */
@@ -123,14 +126,12 @@
    chat status and for the selection ring, so a full map does not turn purple (T-189).
    A synthetic group (T-174) wears the same neutral edge as a project card — the
    hierarchy comes from the layout, not from another color. */
-.fungu-card-root,
 .fungu-card-project,
 .fungu-card-group {
   --c: var(--fungu-group);
 }
 
-/* The root is a legacy root group card (T-256): same padding and rows as a group. */
-.fungu-card-root,
+/* Project and group cards: title row at the top like a legacy group (T-256). */
 .fungu-card-project,
 .fungu-card-group {
   justify-content: flex-start;
@@ -1514,7 +1515,8 @@
    positions; the pills carry the floating skin below. */
 .fungu-toolbar-wrap {
   position: fixed;
-  top: 7px;
+  /* 36 px legacy controls centred in the 44 px title bar row (T-257). */
+  top: 4px;
   right: 170px;
   left: 190px;
   z-index: 40;
@@ -1548,28 +1550,91 @@
   app-region: no-drag;
 }
 
-/* Floating skin: translucent + a whisper of blur so the map shows through. */
+/* Legacy bar skin (`bar-atas.css:36-200`, T-257): solid panel pills, 1 px line,
+   radius 12, 36 px tall, 13 px / 600 labels with 16 px line icons. */
+.fungu-toolbar-wrap {
+  font-family: var(--fungu-font);
+}
+
 .fungu-toolbar-wrap .fungu-chip,
 .fungu-toolbar-wrap .fungu-crumb,
 .fungu-toolbar-wrap .fungu-search {
+  border: 1px solid var(--fungu-line);
+  border-radius: 12px;
+  background: var(--fungu-panel);
+  box-shadow: none;
+}
+
+.fungu-toolbar-wrap .fungu-chip {
+  height: 36px;
+  gap: 6px;
+  padding: 0 11px;
+  color: var(--fungu-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fungu-toolbar-wrap .fungu-chip:hover:not(:disabled),
+.fungu-toolbar-wrap .fungu-chip[aria-expanded="true"] {
+  border-color: var(--fungu-soft);
+  background: var(--fungu-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+/* Count badge: legacy `.kan-lencana`. */
+.fungu-toolbar-wrap .fungu-chip-count {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--fungu-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* "Butuh kamu": dim at 0, amber when something waits, solid while filtering. */
+.fungu-toolbar-wrap .fungu-chip-attention {
+  color: var(--fungu-soft);
+}
+
+.fungu-toolbar-wrap .fungu-chip-attention:disabled {
+  opacity: 0.55;
+}
+
+.fungu-toolbar-wrap .fungu-chip-attention:disabled:hover {
   border-color: var(--fungu-line);
-  background: color-mix(in srgb, var(--fungu-panel) 55%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--fungu-ink) 8%, transparent);
+  background: var(--fungu-panel);
 }
 
-.fungu-toolbar-wrap .fungu-chip:hover {
-  background: color-mix(in srgb, var(--fungu-panel) 75%, transparent);
+.fungu-toolbar-wrap .fungu-chip-attention[data-has="true"] {
+  border-color: color-mix(in srgb, var(--fungu-ask) 55%, transparent);
+  background: color-mix(in srgb, var(--fungu-ask) 12%, var(--fungu-panel));
+  color: var(--fungu-ask);
 }
 
-.fungu-toolbar-wrap .fungu-chip[aria-pressed="true"],
-.fungu-toolbar-wrap .fungu-chip:disabled:hover {
-  background: var(--fungu-sel);
-  backdrop-filter: blur(8px);
+.fungu-toolbar-wrap .fungu-chip-attention[data-has="true"] .fungu-chip-count {
+  background: var(--fungu-ask);
+}
+
+.fungu-toolbar-wrap .fungu-chip-attention[aria-pressed="true"] {
+  border-color: var(--fungu-ask);
+  background: var(--fungu-ask);
+  color: #fff;
+}
+
+.fungu-toolbar-wrap .fungu-chip-attention[aria-pressed="true"] .fungu-chip-count {
+  background: #fff;
+  color: var(--fungu-ask);
 }
 
 .fungu-toolbar-wrap .fungu-search:hover {
-  background: color-mix(in srgb, var(--fungu-panel) 75%, transparent);
+  border-color: var(--fungu-soft);
+  background: var(--fungu-panel);
+  box-shadow: none;
 }
 
 .fungu-crumb {
@@ -1594,9 +1659,19 @@
   gap: 6px;
 }
 
-.fungu-crumb-mark {
-  width: 15px;
-  height: 13px;
+/* Legacy `.kan-crumbs`: 3 × 5 frame, 5 × 9 buttons in the body 14 px. */
+.fungu-toolbar-wrap .fungu-crumb {
+  padding: 3px 5px;
+}
+
+.fungu-toolbar-wrap .fungu-crumb-item {
+  padding: 5px 9px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.fungu-toolbar-wrap .fungu-crumb-root {
+  gap: 4px;
 }
 
 .fungu-search-zone {
@@ -1680,6 +1755,24 @@ button.fungu-crumb-item:focus-visible {
     min-width: 280px;
     justify-content: flex-start;
   }
+
+  /* Legacy `.kan-cari-bar`: grows up to 380 px, 36 px, 14 px body text. */
+  .fungu-toolbar-wrap .fungu-search {
+    width: 100%;
+    max-width: 380px;
+    height: 36px;
+    padding: 0 8px 0 12px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .fungu-toolbar-wrap .fungu-search-label {
+    flex: 1;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .fungu-search:hover {
@@ -1694,13 +1787,14 @@ button.fungu-crumb-item:focus-visible {
 }
 
 .fungu-search-kbd {
-  padding: 2px 6px;
+  padding: 1px 6px;
   border: 1px solid var(--fungu-line);
+  border-bottom-width: 2px;
   border-radius: 6px;
-  background: var(--fungu-panel);
-  color: var(--fungu-faint);
+  background: var(--fungu-panel2);
+  color: var(--fungu-soft);
   font: inherit;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 

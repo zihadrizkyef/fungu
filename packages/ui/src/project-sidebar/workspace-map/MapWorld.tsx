@@ -12,14 +12,7 @@ import { detailFlags, detailLevel, type MapDetail } from "./detail-level.js";
 import { mapCullRect, visibleCards, visibleWires } from "./viewport.js";
 import type { MapGroupActions, MapProjectActions, MapTaskActions } from "./card-parts.js";
 import { GroupNode } from "./GroupNode.js";
-import {
-  MapWires,
-  MoreNode,
-  ProjectNode,
-  RootNode,
-  TaskNode,
-  type MapRootActions,
-} from "./WorkspaceNodes.js";
+import { MapWires, MoreNode, ProjectNode, TaskNode } from "./WorkspaceNodes.js";
 
 /**
  * The laid-out cards of the map, inside the panned/zoomed world layer (T-195 split
@@ -38,7 +31,7 @@ import {
 export interface MapWorldActions {
   toggle(key: string): void;
   doneChip(key: string): void;
-  menu(key: string, kind: "project" | "task" | "group" | "root", x: number, y: number): void;
+  menu(key: string, kind: "project" | "task" | "group", x: number, y: number): void;
   addChat(key: string): void;
   enter(key: string): void;
   /** Group hover icons (T-244 B9): a subgroup inside, the group folder. */
@@ -147,13 +140,6 @@ export function MapWorld({
     }),
     [],
   );
-  const rootActions = useMemo<MapRootActions>(
-    () => ({
-      menu: (key, x, y) => actionsRef.current.menu(key, "root", x, y),
-      addNode: (key) => actionsRef.current.addNode(key),
-    }),
-    [],
-  );
 
   const level = detailLevel(camera.k);
   const detail = useMemo<MapDetail>(() => detailFlags(level), [level]);
@@ -212,22 +198,7 @@ export function MapWorld({
         const box = preview?.key === node.key ? preview.box : node;
         const selected = selectedKeys.has(node.key);
         const isEntering = entering.has(node.key);
-        return node.kind === "root" ? (
-          <RootNode
-            key={node.key}
-            nodeKey={node.key}
-            x={box.x}
-            y={box.y}
-            w={box.w}
-            h={box.h}
-            title={t("root")}
-            addNodeLabel={t("action.addNode")}
-            selected={selected}
-            detail={detail}
-            entering={isEntering}
-            actions={rootActions}
-          />
-        ) : node.kind === "group" && node.group ? (
+        return node.kind === "group" && node.group ? (
           <GroupNode
             key={node.key}
             nodeKey={node.key}
@@ -236,6 +207,7 @@ export function MapWorld({
             drafts={drafts}
             showDone={showDone}
             hasChildren={(node.childCount ?? 0) > 0}
+            foldable={node.foldable !== false}
             canAddChat={node.group.scope !== null && canCreateChat}
             detail={detail}
             x={box.x}
@@ -257,6 +229,7 @@ export function MapWorld({
             preview={node.preview}
             drafts={drafts}
             hasChildren={(node.childCount ?? 0) > 0}
+            foldable={node.foldable !== false}
             canCreateChat={canCreateChat}
             detail={detail}
             x={box.x}

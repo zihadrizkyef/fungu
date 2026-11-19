@@ -1,16 +1,8 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import { ZCodeStartupLogoBadge } from "@/root/RootStartupLoading.js";
 import { wirePath, type MapEdge, type MapTaskStatus } from "./model.js";
-import {
-  CardIcon,
-  CardMenuButton,
-  HoverActions,
-  ResizeHandles,
-  STATUS_COLOR,
-} from "./card-parts.js";
-import type { MapDetail } from "./detail-level.js";
+import { STATUS_COLOR } from "./card-parts.js";
 
 export { AMBER, ResizeHandles, STATUS_COLOR } from "./card-parts.js";
 export { ProjectNode } from "./ProjectNode.js";
@@ -19,7 +11,7 @@ export { TaskNode } from "./TaskNode.js";
 /**
  * Cards drawn on the project map (K-72, T-179; canvas engine T-173; cards T-183;
  * legacy skin T-187; project and chat cards moved to `ProjectNode.tsx` / `TaskNode.tsx`
- * in T-193): the root, one card per project, one card per chat, the
+ * in T-193): one card per project, one card per chat, the
  * `+N chat lainnya` card, plus the toolbar chips and the legend.
  *
  * The skin follows the legacy Fungu canvas (K-74): a 2 px status-colored border,
@@ -77,81 +69,6 @@ export const MapWires = memo(function MapWires({
         );
       })}
     </svg>
-  );
-});
-
-/** Root card actions: the ⋯ menu (T-174) and the hover "Bikin node di dalam" (T-256). */
-export interface MapRootActions {
-  menu(key: string, x: number, y: number): void;
-  addNode(key: string): void;
-}
-
-/**
- * The root card is drawn like a legacy root group (`parent_id` NULL, T-256): icon, name,
- * ⋯ and the bottom row with the hover icons. Of the legacy four only "Bikin node di
- * dalam" exists here: the fork root holds no folder and no chat of its own (a chat needs
- * an upstream project), and it is already the top view, so there is nothing to focus.
- */
-export const RootNode = memo(function RootNode({
-  nodeKey,
-  x,
-  y,
-  w,
-  h,
-  title,
-  addNodeLabel,
-  selected,
-  detail,
-  entering,
-  actions,
-}: {
-  nodeKey: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  title: string;
-  addNodeLabel: string;
-  selected: boolean;
-  /** Which parts of the card this zoom level draws (T-186). */
-  detail?: MapDetail;
-  /** First time this card is drawn: play the appearance animation (T-186). */
-  entering?: boolean;
-  actions?: MapRootActions;
-}) {
-  return (
-    <div
-      data-map-node="true"
-      data-map-key={nodeKey}
-      data-kind="root"
-      data-selected={selected ? "true" : undefined}
-      data-testid="project-map-root"
-      className={cn("fungu-card fungu-card-root select-none", entering && "fungu-card-enter")}
-      style={{ left: x, top: y, width: w, height: h }}
-    >
-      <div className="fungu-card-title">
-        <ZCodeStartupLogoBadge size="titlebar" animated={false} />
-        <span className="fungu-card-name">{title}</span>
-        {actions ? (
-          <CardMenuButton label={`${title} · ⋯`} onMenu={(x, y) => actions.menu(nodeKey, x, y)} />
-        ) : null}
-      </div>
-      <div className="fungu-card-info">
-        {actions && (detail?.hoverActions ?? true) ? (
-          <HoverActions
-            actions={[
-              {
-                id: "add-node",
-                label: addNodeLabel,
-                icon: <CardIcon name="node" />,
-                onClick: () => actions.addNode(nodeKey),
-              },
-            ]}
-          />
-        ) : null}
-      </div>
-      <ResizeHandles />
-    </div>
   );
 });
 
@@ -216,7 +133,7 @@ export function FilterChip({
   active,
   label,
   count,
-  dotColor,
+  icon,
   title,
   disabled,
   onClick,
@@ -224,7 +141,8 @@ export function FilterChip({
   active: boolean;
   label: string;
   count?: number;
-  dotColor?: string;
+  /** Leading line icon, like the legacy bell of "Butuh kamu" (`BarAtas.tsx:187`). */
+  icon?: ReactNode;
   /** Hover explanation; the legacy bar explains why "Butuh kamu" is disabled. */
   title?: string;
   disabled?: boolean;
@@ -237,11 +155,11 @@ export function FilterChip({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className="fungu-chip"
+      // Legacy `kan-butuh`: dim at 0, amber when there is something, solid when filtering.
+      className="fungu-chip fungu-chip-attention"
+      data-has={count ? "true" : undefined}
     >
-      {dotColor ? (
-        <span className="fungu-chip-dot" style={{ backgroundColor: dotColor }} aria-hidden="true" />
-      ) : null}
+      {icon}
       {label}
       {count ? <span className="fungu-chip-count">{count}</span> : null}
     </button>

@@ -40,6 +40,7 @@ export const GroupNode = memo(function GroupNode({
   drafts,
   showDone,
   hasChildren,
+  foldable = true,
   x,
   y,
   w,
@@ -63,6 +64,8 @@ export const GroupNode = memo(function GroupNode({
   showDone: boolean;
   /** The group holds subgroups or projects (chats are counted separately). */
   hasChildren: boolean;
+  /** False for a top-level card: no ▾/▸, like a legacy root (T-257). */
+  foldable?: boolean;
   x: number;
   y: number;
   w: number;
@@ -86,7 +89,9 @@ export const GroupNode = memo(function GroupNode({
     acc[task.status] = (acc[task.status] ?? 0) + 1;
     return acc;
   }, {});
-  const folder = cardFolderChip(group.folder);
+  // Own folder, else the inherited one (legacy `ChipFolder` shows both, T-257).
+  const folderPath = group.folder ?? group.inheritedFolder;
+  const folder = cardFolderChip(folderPath);
   const hasContent = group.totalChats > 0 || group.subtreeChats.length > 0 || hasChildren;
   const doneChip = doneChipShown(group.doneCount, {
     showDone,
@@ -192,7 +197,7 @@ export const GroupNode = memo(function GroupNode({
             ✓ {group.doneCount}
           </button>
         ) : null}
-        {hasContent && !renaming ? (
+        {hasContent && foldable && !renaming ? (
           <FoldToggle
             expanded={expanded}
             label={intl.formatMessage({ id: "map.toggleProject" }, { name: group.name })}
@@ -208,7 +213,7 @@ export const GroupNode = memo(function GroupNode({
       </div>
       {/* Every card has the bottom row (legacy `kan-info`, T-090). */}
       <div className="fungu-card-info">
-        {detail.chips && folder ? <FolderChip label={folder} path={group.folder} /> : null}
+        {detail.chips && folder ? <FolderChip label={folder} path={folderPath} /> : null}
         {renaming ? null : <HoverActions actions={actions_} />}
       </div>
       {preview && !expanded && detail.preview ? (

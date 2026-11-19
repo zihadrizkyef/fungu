@@ -11,6 +11,7 @@ import {
   EMPTY_GROUP_STATE,
   claimChat,
   createGroup,
+  moveProjectToGroup,
   parseGroupState,
   serializeGroupState,
   setGroupPinned,
@@ -154,15 +155,21 @@ describe("branchPreviewTree (R8, B10)", () => {
 describe("folded card with only finished chats (R8)", () => {
   const done = [mapTask({ id: "d1", status: "done" }), mapTask({ id: "d2", status: "done" })];
   const projects = [mapProject("a", done)];
+  // Top-level cards never fold (legacy root, T-257): nest the project in a group.
+  const wrapped = moveProjectToGroup(
+    createGroup(EMPTY_GROUP_STATE, { id: "w", name: "Wadah", parent: { kind: "root" } }),
+    "a",
+    "w",
+  );
 
   it("still folds and draws the finished chats, so bars match the caption", () => {
-    const forest = buildMapForest(applyFilters(projects, NO_FILTERS), projects, EMPTY_GROUP_STATE);
+    const forest = buildMapForest(applyFilters(projects, NO_FILTERS), projects, wrapped);
     const withDone = buildMapForest(
       applyFilters(projects, { ...NO_FILTERS, showDone: true }),
       projects,
-      EMPTY_GROUP_STATE,
+      wrapped,
     );
-    const layout = layoutMap(forest.roots, new Set(), undefined, {
+    const layout = layoutMap(forest.roots, new Set(["group:w"]), undefined, {
       previewBranches: withDone.byKey,
     });
     const card = layout.nodes.find((node) => node.key === "a")!;

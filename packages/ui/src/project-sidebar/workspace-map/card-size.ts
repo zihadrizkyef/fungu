@@ -146,14 +146,15 @@ function taskTitleReserve(task: CardTask): number {
 }
 
 /** Width the title row keeps for a project name's neighbours (badges, chips, toggle, menu). */
-function projectTitleReserve(project: CardProject): number {
+function projectTitleReserve(project: CardProject, foldable: boolean): number {
   const badges = (["attention", "failed", "running"] as const).filter((status) =>
     project.tasks.some((task) => task.status === status),
   ).length;
   const star = project.pinned ? 10 + TITLE_GAP : 0;
   const done = project.doneCount > 0 ? 40 + TITLE_GAP : 0;
   // The fold toggle only exists when the project has chats (T-193).
-  const toggle = project.tasks.length > 0 ? 22 + TITLE_GAP : 0;
+  // A top-level card never folds, so it keeps no room for one (legacy `ruangJudul`).
+  const toggle = foldable && project.tasks.length > 0 ? 22 + TITLE_GAP : 0;
   return star + badges * (20 + 4) + done + toggle + (24 + TITLE_GAP);
 }
 
@@ -165,6 +166,8 @@ export interface CardContent {
   task?: CardTask;
   /** Folded project: the mini preview adds height. */
   folded?: boolean;
+  /** Top-level cards have no fold toggle in the title row (T-257). Default true. */
+  foldable?: boolean;
   /**
    * The folded card draws a mini tree (T-244): its content can be finished chats or
    * subgroups the filtered `tasks` do not hold. Without it, `tasks` decides.
@@ -194,7 +197,7 @@ export function cardContentHeight(card: CardContent, w: number): number {
   const container = card.project ?? card.group;
   if (container) {
     const name = container.name || "";
-    const lines = nameLines(name, room - projectTitleReserve(container));
+    const lines = nameLines(name, room - projectTitleReserve(container, card.foldable !== false));
     const drawsPreview = card.hasPreview ?? container.tasks.length > 0;
     const preview = card.folded && drawsPreview ? PROJECT_PREVIEW_HEIGHT : 0;
     const height = FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + INFO_HEIGHT + preview;
