@@ -1,7 +1,12 @@
 import { memo, type ReactNode } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import { wirePath, type MapEdge, type MapTaskStatus } from "./model.js";
+import {
+  MAP_FOLD_DOT_X,
+  wirePath,
+  type MapEdge,
+  type MapTaskStatus,
+} from "./model.js";
 import { STATUS_COLOR } from "./card-parts.js";
 
 export { AMBER, ResizeHandles, STATUS_COLOR } from "./card-parts.js";
@@ -31,9 +36,12 @@ type WireBox = { x: number; y: number; w: number; h: number };
 export const MapWires = memo(function MapWires({
   edges,
   boxes,
+  dotKeys,
 }: {
   edges: readonly MapEdge[];
   boxes: ReadonlyMap<string, WireBox>;
+  /** Cards that carry a fold dot: their wires start at the dot, joined to the card by a trunk. */
+  dotKeys: ReadonlySet<string>;
 }) {
   return (
     <svg
@@ -62,9 +70,22 @@ export const MapWires = memo(function MapWires({
         return (
           <path
             key={`${edge.from}>${edge.to}`}
-            d={wirePath(from, to)}
+            d={wirePath(from, to, dotKeys.has(edge.from) ? MAP_FOLD_DOT_X : 0)}
             className="fungu-edge"
             markerEnd="url(#fungu-map-arrow)"
+          />
+        );
+      })}
+      {[...dotKeys].map((key) => {
+        const box = boxes.get(key);
+        if (!box) return null;
+        const y = box.y + box.h / 2;
+        const x = box.x + box.w;
+        return (
+          <path
+            key={`${key}#trunk`}
+            d={`M${x},${y} L${x + MAP_FOLD_DOT_X},${y}`}
+            className="fungu-edge"
           />
         );
       })}
@@ -108,7 +129,10 @@ export const MoreNode = memo(function MoreNode({
       data-testid="project-map-more"
       aria-label={openLabel}
       title={`${intl.formatMessage({ id: "map.moreChats" }, { count })} · ${hint}`}
-      className={cn("fungu-card fungu-card-more select-none", entering && "fungu-card-enter")}
+      className={cn(
+        "fungu-card fungu-card-more select-none",
+        entering && "fungu-card-enter",
+      )}
       style={{ left: x, top: y, width: w, height: h }}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
@@ -166,7 +190,13 @@ export function FilterChip({
   );
 }
 
-export function LegendItem({ status, label }: { status: MapTaskStatus; label: string }) {
+export function LegendItem({
+  status,
+  label,
+}: {
+  status: MapTaskStatus;
+  label: string;
+}) {
   return (
     <span className="fungu-legend-item">
       <span

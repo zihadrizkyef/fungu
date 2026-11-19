@@ -154,6 +154,15 @@ export function MapWorld({
     return keys;
   }, [selectedKeys, renamingKey, preview]);
   const drawn = useMemo(() => visibleCards(nodes, rect, keep), [nodes, rect, keep]);
+  const dotKeys = useMemo(
+    () =>
+      new Set(
+        drawn
+          .filter((node) => node.foldable !== false && (node.innerCount ?? 0) > 0)
+          .map((node) => node.key),
+      ),
+    [drawn],
+  );
   const wires = useMemo(() => visibleWires(edges, boxes, rect), [edges, boxes, rect]);
 
   // Cards that were never drawn before fade in; a card that merely re-enters the
@@ -193,7 +202,7 @@ export function MapWorld({
         height,
       }}
     >
-      <MapWires edges={wires} boxes={boxes} />
+      <MapWires edges={wires} boxes={boxes} dotKeys={dotKeys} />
       {drawn.map((node) => {
         const box = preview?.key === node.key ? preview.box : node;
         const selected = selectedKeys.has(node.key);

@@ -519,14 +519,19 @@ export const MAP_WIRE_ARROW_GAP = 6;
 export function wirePath(
   parent: Pick<MapNode, "x" | "y" | "w" | "h">,
   child: Pick<MapNode, "x" | "y" | "h">,
+  /** Wires of a card with a fold dot start at the dot, this far right of the card edge. */
+  inset = 0,
 ): string {
-  const startX = parent.x + parent.w;
+  const startX = parent.x + parent.w + inset;
   const startY = parent.y + parent.h / 2;
   const endX = child.x - MAP_WIRE_ARROW_GAP;
   const endY = child.y + child.h / 2;
   const half = (endX - startX) / 2;
   return `M${startX},${startY} C${startX + half},${startY} ${endX - half},${endY} ${endX},${endY}`;
 }
+
+/** Distance from a card's right edge to the centre of its fold dot (the wires start there). */
+export const MAP_FOLD_DOT_X = 34;
 
 /** Largest zoom of "fit": a small map is shown a little bigger, never blown up (legacy `pasLayar`). */
 export const FIT_MAX_SCALE = 1.1;

@@ -212,8 +212,9 @@ export function CardIcon({ name, size = 16 }: { name: CardIconName; size?: numbe
 }
 
 /**
- * Fold pill of a group/project card: sits on the right edge, where the wires leave the
- * card, and shows how many chats are inside plus an arrow (open ‹, folded ›).
+ * Fold dot of a group/project card: sits on the wire leaving the card (`MAP_FOLD_DOT_X`
+ * from its right edge) and shows how many cards are directly inside. Open: outlined, the
+ * child wires start at it. Folded: filled, only the trunk remains.
  */
 export function FoldPill({
   expanded,
@@ -239,22 +240,7 @@ export function FoldPill({
         onToggle();
       }}
     >
-      <span>{count}</span>
-      <svg
-        viewBox="0 0 24 24"
-        width="10"
-        height="10"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="fungu-pill-arrow"
-        data-expanded={expanded ? "true" : "false"}
-      >
-        <path d="M15 6l-6 6 6 6" />
-      </svg>
+      {count}
     </button>
   );
 }

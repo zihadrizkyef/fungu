@@ -546,30 +546,33 @@
   white-space: nowrap;
 }
 
-/* Fold pill (replaces the ▾/▸ toggle and the folded mini tree): centred on the right
-   edge of the card, where the wires leave. The card keeps its size either way. */
+/* Fold dot: a 20 px badge on the wire leaving the card, 34 px from its right edge
+   (`MAP_FOLD_DOT_X`; 42 px from the padding box). Outlined when open, filled when folded. */
 .fungu-pill {
   position: absolute;
-  right: -19px;
+  right: -42px;
   top: 50%;
   z-index: 2;
-  display: flex;
-  min-width: 38px;
-  height: 22px;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 0 7px;
-  border: 1.5px solid var(--fungu-group);
-  border-radius: 999px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--fungu-edge);
+  border-radius: 50%;
   background: var(--fungu-node);
   color: var(--fungu-soft);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   cursor: pointer;
   transform: translateY(-50%);
+  transition:
+    background-color 0.3s,
+    color 0.3s,
+    border-color 0.3s;
 }
 
 .fungu-pill:hover {
@@ -577,18 +580,10 @@
   color: var(--fungu-ink);
 }
 
-.fungu-pill-arrow {
-  transition: transform var(--fungu-dur) var(--fungu-ease);
-}
-
-.fungu-pill-arrow[data-expanded="false"] {
-  transform: rotate(180deg);
-}
-
-/* Nudge the hover icons away from the pill that overlaps the right edge. */
-.fungu-card-group .fungu-hover-actions,
-.fungu-card-project .fungu-hover-actions {
-  margin-right: 14px;
+.fungu-pill[aria-expanded="false"] {
+  border-color: var(--fungu-ink);
+  background: var(--fungu-ink);
+  color: var(--fungu-node);
 }
 
 /* ---------- toolbar ---------- */

@@ -565,6 +565,11 @@ describe("wirePath", () => {
     expect(path).toBe("M200,20 C230,20 230,117 260,117");
   });
 
+  it("starts at the fold dot when given an inset", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 266, y: 100, h: 34 }, 34);
+    expect(path.startsWith("M234,20 ")).toBe(true);
+  });
+
   it("leaves and arrives horizontally when both centres line up", () => {
     const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 266, y: 3, h: 34 });
     expect(path).toBe("M200,20 C230,20 230,20 260,20");
