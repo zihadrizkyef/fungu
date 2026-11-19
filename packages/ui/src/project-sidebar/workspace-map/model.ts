@@ -179,6 +179,8 @@ export interface MapNode {
   group?: MapGroupView;
   /** Nested branches under this card (T-174); the fold toggle needs them. */
   childCount?: number;
+  /** Cards directly inside (subgroups + chats, finished ones included): the fold pill number. */
+  innerCount?: number;
   /** Chats folded into this `+N` card; only set for `kind === "more"`. */
   more?: number;
   /** Project drawn folded (mini preview inside); sets the card's content height. */

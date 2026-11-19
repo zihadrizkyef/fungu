@@ -207,6 +207,7 @@ export function MapWorld({
             drafts={drafts}
             showDone={showDone}
             hasChildren={(node.childCount ?? 0) > 0}
+            innerCount={node.innerCount ?? 0}
             foldable={node.foldable !== false}
             canAddChat={node.group.scope !== null && canCreateChat}
             detail={detail}
@@ -229,6 +230,7 @@ export function MapWorld({
             preview={node.preview}
             drafts={drafts}
             hasChildren={(node.childCount ?? 0) > 0}
+            innerCount={node.innerCount ?? 0}
             foldable={node.foldable !== false}
             canCreateChat={canCreateChat}
             detail={detail}

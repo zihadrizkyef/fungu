@@ -39,6 +39,7 @@ export const ProjectNode = memo(function ProjectNode({
   preview,
   drafts,
   hasChildren,
+  innerCount,
   foldable = true,
   x,
   y,
@@ -61,6 +62,8 @@ export const ProjectNode = memo(function ProjectNode({
   drafts: ReadonlyMap<string, number>;
   /** The project holds nested groups (T-174); the fold toggle needs them too. */
   hasChildren: boolean;
+  /** Cards directly inside: the number on the fold pill. */
+  innerCount: number;
   /** False for a top-level card: no ▾/▸, like a legacy root (T-257). */
   foldable?: boolean;
   x: number;
@@ -204,7 +207,7 @@ export const ProjectNode = memo(function ProjectNode({
         {hasChats && foldable && !renaming ? (
           <FoldPill
             expanded={expanded}
-            count={project.totalChats}
+            count={innerCount}
             label={intl.formatMessage({ id: "map.toggleProject" }, { name })}
             onToggle={() => actions.toggle(nodeKey)}
           />

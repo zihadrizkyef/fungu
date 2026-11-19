@@ -518,6 +518,7 @@ export function layoutMap(
       parent: parentKey,
       ...(project ? { project } : { group: group! }),
       ...(branch.children.length ? { childCount: branch.children.length } : {}),
+      innerCount: source.children.length + source.chats.length,
       folded,
       foldable,
       ...(preview ? { preview } : {}),

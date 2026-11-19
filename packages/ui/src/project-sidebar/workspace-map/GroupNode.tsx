@@ -39,6 +39,7 @@ export const GroupNode = memo(function GroupNode({
   drafts,
   showDone,
   hasChildren,
+  innerCount,
   foldable = true,
   x,
   y,
@@ -63,6 +64,8 @@ export const GroupNode = memo(function GroupNode({
   showDone: boolean;
   /** The group holds subgroups or projects (chats are counted separately). */
   hasChildren: boolean;
+  /** Cards directly inside: the number on the fold pill. */
+  innerCount: number;
   /** False for a top-level card: no ▾/▸, like a legacy root (T-257). */
   foldable?: boolean;
   x: number;
@@ -199,7 +202,7 @@ export const GroupNode = memo(function GroupNode({
         {hasContent && foldable && !renaming ? (
           <FoldPill
             expanded={expanded}
-            count={group.totalChats}
+            count={innerCount}
             label={intl.formatMessage({ id: "map.toggleProject" }, { name: group.name })}
             onToggle={() => actions.toggle(nodeKey)}
           />
