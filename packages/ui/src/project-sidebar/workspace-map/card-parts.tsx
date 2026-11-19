@@ -15,8 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
-import { type MapFoldPreview, type MapTask, type MapTaskStatus } from "./model.js";
-import { previewTreeLayout } from "./preview.js";
+import { type MapTask, type MapTaskStatus } from "./model.js";
 import { RESIZE_SIDES, type ResizeSide } from "./resize.js";
 import type { MapMenuAction } from "./node-actions.js";
 
@@ -140,62 +139,6 @@ export function FolderChip({
 }
 
 /**
- * Mini tree of a folded project or group card (T-244): nested bars, wires and the
- * caption "N chat di dalam · M punya draf". The caption counts every chat of the
- * folded branch, the same set the bars stand for.
- */
-export function CardFoldPreview({
-  preview,
-  drafts,
-  testId,
-  caption,
-}: {
-  preview: MapFoldPreview;
-  drafts: ReadonlyMap<string, number>;
-  testId: string;
-  caption(count: number, drafts: number): string;
-}) {
-  const layout = previewTreeLayout(preview.tree);
-  if (!layout.bars.length) return null;
-  const draftCount = preview.chatIds.filter((id) => drafts.has(id)).length;
-  return (
-    <>
-      <div className="fungu-embed">
-        <svg
-          width={layout.width}
-          height={layout.height}
-          viewBox={`0 0 ${layout.naturalWidth} ${layout.naturalHeight}`}
-          aria-hidden="true"
-          data-testid={testId}
-        >
-          {layout.wires.map((wire) => (
-            <path
-              key={wire.key}
-              d={wire.d}
-              stroke="var(--fungu-edge)"
-              strokeWidth={1 / layout.scale}
-              fill="none"
-            />
-          ))}
-          {layout.bars.map((bar) => (
-            <rect
-              key={bar.key}
-              x={bar.x}
-              y={bar.y + bar.h * 0.3}
-              width={bar.w}
-              height={bar.h * 0.4}
-              rx={bar.h * 0.2}
-              fill={bar.status ? STATUS_COLOR[bar.status] : "var(--fungu-group)"}
-            />
-          ))}
-        </svg>
-      </div>
-      <div className="fungu-embed-cap">{caption(preview.chatIds.length, draftCount)}</div>
-    </>
-  );
-}
-
-/**
  * Line icons of the card actions, copied from the legacy `ikon-kartu.tsx` (T-090):
  * 16 px, stroke 1.8, colour from the surrounding text. The map cards use these instead
  * of lucide so they look exactly like the legacy canvas (T-256).
@@ -268,13 +211,18 @@ export function CardIcon({ name, size = 16 }: { name: CardIconName; size?: numbe
   );
 }
 
-/** Fold toggle of a group/project card: the legacy `.kan-tog` text arrow ▾ / ▸. */
-export function FoldToggle({
+/**
+ * Fold pill of a group/project card: sits on the right edge, where the wires leave the
+ * card, and shows how many chats are inside plus an arrow (open ‹, folded ›).
+ */
+export function FoldPill({
   expanded,
+  count,
   label,
   onToggle,
 }: {
   expanded: boolean;
+  count: number;
   label: string;
   onToggle(): void;
 }) {
@@ -285,13 +233,28 @@ export function FoldToggle({
       aria-label={label}
       aria-expanded={expanded}
       title={label}
-      className="fungu-toggle"
+      className="fungu-pill"
       onClick={(event) => {
         event.stopPropagation();
         onToggle();
       }}
     >
-      {expanded ? "▾" : "▸"}
+      <span>{count}</span>
+      <svg
+        viewBox="0 0 24 24"
+        width="10"
+        height="10"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="fungu-pill-arrow"
+        data-expanded={expanded ? "true" : "false"}
+      >
+        <path d="M15 6l-6 6 6 6" />
+      </svg>
     </button>
   );
 }

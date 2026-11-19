@@ -12,10 +12,9 @@ import {
 import { cardFolderChip } from "./cards.js";
 import type { MapDetail } from "./detail-level.js";
 import {
-  CardFoldPreview,
   CardIcon,
   CardMenuButton,
-  FoldToggle,
+  FoldPill,
   FolderChip,
   HoverActions,
   ResizeHandles,
@@ -198,8 +197,9 @@ export const GroupNode = memo(function GroupNode({
           </button>
         ) : null}
         {hasContent && foldable && !renaming ? (
-          <FoldToggle
+          <FoldPill
             expanded={expanded}
+            count={group.totalChats}
             label={intl.formatMessage({ id: "map.toggleProject" }, { name: group.name })}
             onToggle={() => actions.toggle(nodeKey)}
           />
@@ -216,21 +216,6 @@ export const GroupNode = memo(function GroupNode({
         {detail.chips && folder ? <FolderChip label={folder} path={folderPath} /> : null}
         {renaming ? null : <HoverActions actions={actions_} />}
       </div>
-      {preview && !expanded && detail.preview ? (
-        <CardFoldPreview
-          preview={preview}
-          drafts={drafts}
-          testId="project-map-group-preview"
-          caption={(count, draftCount) =>
-            draftCount > 0
-              ? intl.formatMessage(
-                  { id: "map.previewCaptionDrafts" },
-                  { count, drafts: draftCount },
-                )
-              : intl.formatMessage({ id: "map.previewCaption" }, { count })
-          }
-        />
-      ) : null}
       {renaming ? null : <ResizeHandles />}
     </div>
   );

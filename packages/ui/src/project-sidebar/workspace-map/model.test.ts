@@ -6,7 +6,6 @@ import {
   MAP_COLUMN_GAP,
   MAP_PAD,
   MAP_PROJECT_CARD,
-  MAP_PROJECT_CARD_FOLDED,
   MAP_PROJECT_GAP,
   MAP_TASK_GAP,
   MAP_UNASSIGNED_KEY,
@@ -490,9 +489,9 @@ describe("layoutMap", () => {
     expect(layout.edges).toEqual([{ from: "group:w", to: "a" }]);
   });
 
-  it("grows a folded project to fit the mini preview, and keeps empty ones at 72 px", () => {
+  it("keeps a folded project the size of an empty one (no mini preview)", () => {
     const withChat = layoutNested([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
-    expect(withChat.nodes.find((node) => node.key === "a")?.h).toBe(MAP_PROJECT_CARD_FOLDED.h);
+    expect(withChat.nodes.find((node) => node.key === "a")?.h).toBe(72);
     const empty = layoutNested([mapProject("a", [])], new Set(["a"]));
     expect(empty.nodes.find((node) => node.key === "a")?.h).toBe(72);
   });

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  FOLDED_PROJECT_MIN_HEIGHT,
   MIN_CARD_HEIGHT,
   MORE_CARD_HEIGHT,
   cardContentHeight,
@@ -83,15 +82,6 @@ describe("cardContentHeight", () => {
     expect(busy).toBeGreaterThanOrEqual(calm);
   });
 
-  it("adds the mini preview to a folded project that has chats", () => {
-    const open = cardContentHeight({ kind: "project", project: project("Olsera POS") }, 300);
-    const folded = cardContentHeight(
-      { kind: "project", project: project("Olsera POS", { tasks: [task("a")] }), folded: true },
-      300,
-    );
-    expect(folded).toBeGreaterThan(open);
-  });
-
   it("adds a row for the draft marker and one for the detail line (T-193)", () => {
     const base = cardContentHeight({ kind: "task", task: task("Hi") }, 300);
     const both = cardContentHeight(
@@ -116,12 +106,16 @@ describe("cardContentHeight", () => {
     expect(narrow).toBeGreaterThan(MIN_CARD_HEIGHT);
   });
 
-  it("gives a folded project at least the legacy 160 px", () => {
+  it("keeps a folded project the size of an open one", () => {
     const folded = cardContentHeight(
       { kind: "project", project: project("A", { tasks: [task("a")] }), folded: true },
       300,
     );
-    expect(folded).toBe(FOLDED_PROJECT_MIN_HEIGHT);
+    const open = cardContentHeight(
+      { kind: "project", project: project("A", { tasks: [task("a")] }) },
+      300,
+    );
+    expect(folded).toBe(open);
   });
 
   it("uses the legacy 14/19 px name line (T-246 P7)", () => {

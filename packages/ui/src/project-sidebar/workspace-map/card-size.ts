@@ -54,10 +54,10 @@ const TASK_DRAFT_HEIGHT = 20;
  */
 const INFO_HEIGHT = 33;
 /**
- * Mini preview + caption inside a folded card; with the 19 px name line and the bottom
- * row a folded one-line card lands on the legacy 160 px (`TINGGI_DILIPAT`).
+ * A folded card keeps the size of an open one (the fold pill shows what is inside), so
+ * the mini preview adds no height.
  */
-const PROJECT_PREVIEW_HEIGHT = 88;
+const PROJECT_PREVIEW_HEIGHT = 0;
 /** A folded project is never shorter than this (legacy `kartu terlipat`). */
 export const FOLDED_PROJECT_MIN_HEIGHT = 160;
 /** Horizontal padding 2×12 + border 2×2. */

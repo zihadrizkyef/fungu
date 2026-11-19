@@ -546,64 +546,49 @@
   white-space: nowrap;
 }
 
-/* Legacy `.kan-tog` (`kanvas.css:313-324`): the ▾ / ▸ glyph in the title font. */
-.fungu-toggle {
-  width: 22px;
+/* Fold pill (replaces the ▾/▸ toggle and the folded mini tree): centred on the right
+   edge of the card, where the wires leave. The card keeps its size either way. */
+.fungu-pill {
+  position: absolute;
+  right: -19px;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  min-width: 38px;
   height: 22px;
-  flex: 0 0 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 7px;
+  border: 1.5px solid var(--fungu-group);
+  border-radius: 999px;
+  background: var(--fungu-node);
   color: var(--fungu-soft);
   font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
   cursor: pointer;
+  transform: translateY(-50%);
 }
 
-.fungu-toggle:hover {
-  background: var(--fungu-hover);
+.fungu-pill:hover {
+  border-color: var(--fungu-ink);
   color: var(--fungu-ink);
 }
 
-/* ---------- preview of a folded project ---------- */
-
-.fungu-embed {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  place-items: center;
-  margin-top: 8px;
-  overflow: hidden;
-  border: 1px solid var(--fungu-line);
-  border-radius: 8px;
-  background: var(--fungu-bg);
+.fungu-pill-arrow {
+  transition: transform var(--fungu-dur) var(--fungu-ease);
 }
 
-.fungu-embed-cap {
-  flex: none;
-  margin-top: 6px;
-  color: var(--fungu-soft);
-  font-size: 11.5px;
-  line-height: 1.5;
+.fungu-pill-arrow[data-expanded="false"] {
+  transform: rotate(180deg);
 }
 
-.fungu-embed,
-.fungu-embed-cap {
-  animation: fungu-fade var(--fungu-dur) 0.1s both;
-}
-
-@keyframes fungu-fade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fungu-embed,
-  .fungu-embed-cap {
-    animation: none;
-  }
+/* Nudge the hover icons away from the pill that overlaps the right edge. */
+.fungu-card-group .fungu-hover-actions,
+.fungu-card-project .fungu-hover-actions {
+  margin-right: 14px;
 }
 
 /* ---------- toolbar ---------- */
