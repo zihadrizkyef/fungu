@@ -119,7 +119,7 @@ Jebakan yang paling sering:
 - Push hanya ke branch yang sedang dipakai. Jangan `--force`, jangan tulis ulang riwayat, jangan sentuh branch lain.
 - Push gagal → laporkan ke user; commit tetap ada.
 - Jangan commit isi `.gitignore` (database, `.env`, kunci, hasil build).
-- Sinkron `upstream/main` ke `main` mengikuti [FORK.md § Aturan sinkron](docs/FORK.md#aturan-sinkron) (K-87, T-175): jalankan `node scripts/check-fork-patch-files.mjs`, merge di cabang integrasi lokal, lalu fast-forward `main`. Jangan rebase atau force-push riwayat `main` yang sudah di-push.
+- Sinkron `upstream/main` ke `main` mengikuti [FORK.md § Aturan sinkron](docs/FORK.md#aturan-sinkron) (K-87, K-96, T-175): jalankan `node scripts/check-fork-patch-files.mjs`, merge di cabang integrasi lokal, lalu fast-forward `main`. Jangan rebase atau force-push riwayat `main` yang sudah di-push. **Konflik diselesaikan semantik:** pertahankan niat commit Fungu dan upstream sekaligus (mis. dukungan Claude + field effort di halaman model), jangan buang satu sisi mentah-mentah; `--ours` hanya untuk berkas milik penuh Fungu.
 - Jangan sentuh `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, jangan ganti nama paket `@zcode/*`, jangan pindah berkas upstream tanpa alasan, jangan tambah folder di root tanpa izin user.
 - Fungu karya turunan ZCode: jangan mengaku disponsori Z.ai, jangan hapus pemberitahuan lisensi.
 

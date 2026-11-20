@@ -861,8 +861,9 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Dipilih:** `fetch` → cek daftar patch → cabang integrasi lokal dari `main` → `git merge --no-ff upstream/main` → selesaikan konflik → verifikasi → `git merge --ff-only` cabang itu ke `main` → push biasa. Langkah lengkap ada di [FORK.md § Aturan sinkron](FORK.md#aturan-sinkron).
 - **Ditolak:** rebase `upstream/main` ke `main` dan force-push. Semua commit Fungu di `main` sudah di-push; rebase akan menulis ulang SHA-nya dan memaksa force-push, yang dilarang K-14. Worktree `zcode-fork` juga sudah tidak dipakai sejak T-176.
 - **Diterima:** merge membawa riwayat lengkap upstream ke dalam `main` (squash lama hanya berlaku untuk pangkal fork). Yang dijaga adalah riwayat Fungu tidak ditulis ulang dan upstream tidak diubah.
-- **Penjaga patch:** `node scripts/check-fork-patch-files.mjs` wajib lolos sebelum merge. Konflik pada berkas yang tercantum di `--list` dimenangkan versi Fungu; konflik di luar daftar itu berarti ada patch yang belum dicatat — berhenti dan catat dulu. `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, dan nama paket `@zcode/*` tidak boleh kena.
+- **Penjaga patch:** `node scripts/check-fork-patch-files.mjs` wajib lolos sebelum merge. Konflik pada berkas yang tercantum di `--list` diselesaikan **semantik** (K-96): kedua niat commit dipertahankan, `--ours` hanya untuk berkas milik penuh Fungu; konflik di luar daftar itu berarti ada patch yang belum dicatat — berhenti dan catat dulu. `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, dan nama paket `@zcode/*` tidak boleh kena.
 - **Status:** prosedur ditetapkan lebih dulu; `upstream/main` masih `a9fe401e` (v3.17.2), belum ada rilis baru yang disinkronkan. Belum pernah dijalankan sampai ada commit upstream baru.
+- **Direvisi oleh K-96 (2026-11-20):** aturan "konflik dimenangkan versi Fungu" dicabut. Konflik wajib di-merge sesuai tujuan commit masing-masing sisi, bukan dibuang mentah-mentah.
 
 ## K-88 · Klik 2× latar peta = node bebas tanpa induk, bukan dialog proyek (T-238)
 
@@ -957,3 +958,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Tidak dipakai:** bentuk **Chart** (satu kolom per proyek) yang ikut diusulkan di mockup — user menilai bentuk itu sulit karena bukan lagi node dengan garis penghubung.
 - **Penyimpanan:** `fungu:project-map:arrange` berisi `{shape, order}` per parent key, bukan offset per kartu. Drag setelahnya tetap disimpan di `fungu:project-map:layout` dan dibuang saat Rapikan diklik.
 - **Alasan:** user: "rapihkan itu bukan mengurutkan posisi node … saat user klik rapikan posisi maka ga boleh ada urutan yg berubah. yg berubah cuma x dan y relatif dengan posisi existing sesuai bentuk rapi yg dipilih".
+
+## K-96 · Konflik sinkron upstream diselesaikan semantik, bukan menang satu sisi (revisi K-87)
+
+**Berlaku** · 2026-11-20 · merevisi langkah konflik K-87.
+
+- **Aturan:** setiap konflik saat menyinkronkan `upstream/main` digabung sesuai **tujuan commit** masing-masing sisi. Hasil akhir wajib memuat perubahan Fungu **dan** perubahan upstream. Contoh acuan user: Fungu menambah dukungan model Claude di halaman model, upstream menambah field effort di halaman yang sama → hasilnya halaman model dengan **Claude + effort**, bukan Claude saja atau effort saja.
+- **Cara:** lihat konflik dengan basis (`git checkout --conflict=zdiff3`), telusuri riwayat per hunk (`git log -L` + cari `(T-xxx)` untuk sisi Fungu; `git log upstream/main -- <berkas>` untuk sisi upstream), lalu susun ulang sampai kedua niat jalan. Prioritas saat benar-benar bertabrakan: perilaku Fungu yang sudah dipakai user dipertahankan, fitur upstream diambil selama tidak menghapusnya; kalau tidak bisa dipisahkan, **berhenti dan tanya user**.
+- **Ditolak:** `git restore --ours` membabi buta untuk semua berkas di daftar patch (aturan lama K-87). Itu membuang bug fix/fitur upstream diam-diam, dan tes Fungu tetap hijau karena tidak menguji fitur upstream.
+- **Pengecualian sempit:** `--ours` hanya untuk berkas yang **seluruhnya milik Fungu** — bertanda **baru** di daftar patch (`workspace-map/*`, `fungu-shell/*`, locale/mockup Fungu) — karena upstream tidak punya versi pembanding untuk digabung. Pengecualian ini tetap disebut di catatan merge.
+- **Penjaga tetap:** `node scripts/check-fork-patch-files.mjs` wajib lolos sebelum merge; konflik di berkas di luar daftar = patch Fungu belum tercatat, catat dulu. `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, dan nama paket `@zcode/*` tetap tidak boleh berubah.
+- **Bukti wajib:** setelah resolve, `tsc -b packages/ui`, tes area yang berubah, dan untuk UI uji jendela dev (`scripts/dev-desktop-isolated.ps1`). Catatan merge menyebut hunk Fungu vs upstream; tanpa bukti ini merge belum boleh masuk `main`.
+- **Alasan:** user: "supaya di solve sesuai tujuan commitnya bukan buang mentah2. misal fungu update halaman model supaya support claude, lalu zcode update juga halaman model supaya ada field effort. maka keduanya harus di merge jadi claude+effort".
