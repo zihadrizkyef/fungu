@@ -8,6 +8,7 @@ import {
   offsetToPoint,
   clampZoom,
   dotGridStyle,
+  dotImageSvg,
   isMouseWheel,
   panCamera,
   zoomAt,
@@ -145,18 +146,25 @@ describe("cameraFromFit", () => {
 });
 
 describe("dotGridStyle", () => {
-  // The size sits inside the `--fungu-dot-r` fallback while the temporary tweaker exists.
-  const radius = (value: string) =>
-    Number(value.match(/var\(--fungu-dot-r, ([\d.]+)px\)/u)?.[1] ?? "0");
+  // The dot is an SVG data URL: decode it to read the circle radius.
+  const svg = (value: string): string =>
+    decodeURIComponent(value.slice(value.indexOf(",") + 1, value.lastIndexOf('")')));
+  const radius = (value: string): number =>
+    Number(svg(value).match(/ r="([\d.]+)"/u)?.[1] ?? "0");
   it("keeps the dot spacing at 16 px or more and follows the camera", () => {
     const style = dotGridStyle({ x: 10, y: -20, k: 0.25 });
     const spacing = Number((style.backgroundSize.split(" ")[0] ?? "").replace("px", ""));
     expect(spacing).toBeGreaterThanOrEqual(16);
     expect(style.backgroundPosition).toBe("10px -20px");
-    expect(style.backgroundImage).toContain("radial-gradient");
+    expect(style.backgroundImage).toContain("data:image/svg+xml");
   });
-  it("uses the Fungu dot token, not the upstream border token (T-187)", () => {
-    expect(dotGridStyle({ x: 0, y: 0, k: 1 }).backgroundImage).toContain("var(--fungu-dot)");
+  it("paints the dot in the Fungu dot color, not the upstream border token (T-187)", () => {
+    // Tests run without a DOM: the light-theme Fungu token is the fallback.
+    expect(svg(dotGridStyle({ x: 0, y: 0, k: 1 }).backgroundImage)).toContain('fill="#d6c8b0"');
+  });
+  it("draws a circle instead of a hard-stop gradient (Chrome snaps small gradients)", () => {
+    expect(dotImageSvg(32, 1.55, "#3c3c3c")).toContain('<circle cx="16" cy="16" r="1.55"');
+    expect(dotImageSvg(32, 1.55, "#3c3c3c")).toContain('fill="#3c3c3c"');
   });
   it("follows the map grid, so the dots mark the snap points (grid.ts)", () => {
     const spacing = (k: number) =>

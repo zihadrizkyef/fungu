@@ -118,28 +118,81 @@ export function applyWheel(camera: Camera, event: WheelInput): Camera {
   return panCamera(camera, -dx, -dy);
 }
 
+export interface DotGridStyle {
+  backgroundImage: string;
+  backgroundSize: string;
+  backgroundPosition: string;
+}
+
+/** Fallback dot color for the non-DOM (test) path; the app reads the Fungu token. */
+const FALLBACK_DOT_COLOR = "#d6c8b0";
+
+/**
+ * Dot color and any size override. The dots are an SVG image, so the real color must
+ * be inside the `fill` — a CSS variable cannot reach a background SVG. The Fungu token
+ * (`--fungu-dot`, T-187) is read from the root and cached until the theme class or the
+ * tweaker's inline variables change, so panning never calls `getComputedStyle`.
+ */
+let tokenCache: { key: string; color: string; radius: number | null } | null = null;
+
+function dotTokens(): { color: string; radius: number | null } {
+  if (typeof document === "undefined") return { color: FALLBACK_DOT_COLOR, radius: null };
+  const root = document.documentElement;
+  const key = [
+    root.className,
+    root.style.getPropertyValue("--fungu-dot"),
+    root.style.getPropertyValue("--fungu-dot-r"),
+  ].join("|");
+  if (tokenCache && tokenCache.key === key) return tokenCache;
+  const style = getComputedStyle(root);
+  const color = style.getPropertyValue("--fungu-dot").trim() || FALLBACK_DOT_COLOR;
+  const radius = Number.parseFloat(style.getPropertyValue("--fungu-dot-r"));
+  tokenCache = { key, color, radius: Number.isFinite(radius) ? radius : null };
+  return tokenCache;
+}
+
+let imageCache: { key: string; value: string } | null = null;
+
+/**
+ * One background tile with a hard circle. An SVG is used instead of a hard-stop
+ * radial gradient because Chromium snaps sub-2px gradients to whole pixels: 0.75 px
+ * and 1.55 px rendered as the same single pixel, which made the size slider dead
+ * (2026-11-20).
+ */
+export function dotImageSvg(size: number, radius: number, color: string): string {
+  const half = size / 2;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
+    `viewBox="0 0 ${size} ${size}"><circle cx="${half}" cy="${half}" r="${radius}" ` +
+    `fill="${color}"/></svg>`
+  );
+}
+
+function dotImage(size: number, radius: number, color: string): string {
+  const key = `${size}|${radius}|${color}`;
+  if (imageCache && imageCache.key === key) return imageCache.value;
+  const value = `url("data:image/svg+xml,${encodeURIComponent(dotImageSvg(size, radius, color))}")`;
+  imageCache = { key, value };
+  return value;
+}
+
 /**
  * Background dot grid that moves and scales with the camera (port of `gayaTitik`
  * from the legacy `Kanvas.tsx`). The step is the map grid (`GRID_SIZE`, `grid.ts`) —
  * the same step a dragged card snaps to — so the dots mark where a card can come to
  * rest. Spacing doubles while zoomed out so the dots never get closer than 16 px, and
- * the dots themselves shrink a little. The color is the Fungu dot token defined by
- * `map-theme.css` (T-187), so the grid follows the warm light/dark palette instead of
- * the upstream border token.
+ * the dots themselves shrink a little. The color is the Fungu dot token (T-187), so
+ * the grid follows the warm light/dark palette instead of the upstream border token.
  */
-export function dotGridStyle(camera: Camera): {
-  backgroundImage: string;
-  backgroundSize: string;
-  backgroundPosition: string;
-} {
+export function dotGridStyle(camera: Camera): DotGridStyle {
   const spacing = gridScreenSpacing(camera.k);
   // Kept a little bigger than the legacy 1.1 px so the grid is readable on the cream
   // background (user, 2026-11-20); still shrinks while zoomed out. The temporary
   // tweaker overrides the size through `--fungu-dot-r` until the final value is picked.
-  const dot = Math.min(1.6, Math.max(0.7, 1.6 * Math.sqrt(camera.k)));
-  const size = `var(--fungu-dot-r, ${dot}px)`;
+  const { color, radius } = dotTokens();
+  const dot = radius ?? Math.min(1.6, Math.max(0.7, 1.6 * Math.sqrt(camera.k)));
   return {
-    backgroundImage: `radial-gradient(var(--fungu-dot) ${size}, transparent ${size})`,
+    backgroundImage: dotImage(spacing, Math.round(dot * 100) / 100, color),
     backgroundSize: `${spacing}px ${spacing}px`,
     backgroundPosition: `${camera.x}px ${camera.y}px`,
   };
@@ -147,5 +200,5 @@ export function dotGridStyle(camera: Camera): {
 
 // Temporary (2026-11-20): the dot-grid tweaker, removed once the final look is chosen.
 if (import.meta.env.DEV && typeof document !== "undefined") {
-  void import("./grid-tweaker.js").then((module) => module.mountGridTweaker());
+  void import("./grid-tweaker.js").then((module) => module.mountGridTweaker(dotGridStyle));
 }

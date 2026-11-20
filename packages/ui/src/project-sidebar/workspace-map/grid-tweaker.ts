@@ -10,10 +10,36 @@
  * tweaker means deleting this file and that one dynamic import.
  */
 
+import type { Camera, DotGridStyle } from "./gesture.js";
+
 const STORAGE_KEY = "fungu:grid-tweak";
 const MIN_RADIUS = 0.4;
 const MAX_RADIUS = 2.6;
 const DEFAULT_RADIUS = 1.6;
+
+type DotStyleBuilder = (camera: Camera) => DotGridStyle;
+
+let buildDotStyle: DotStyleBuilder | null = null;
+
+/**
+ * Repaint the canvas right away. React only re-renders on a camera/layout change, and
+ * the dots are an SVG whose radius lives in JS, so a slider input alone would not show
+ * up until the map moved. The camera is read from the world layer's transform.
+ */
+function refreshCanvas(): void {
+  if (!buildDotStyle) return;
+  const canvas = document.querySelector<HTMLElement>(".fungu-canvas");
+  const world = document.querySelector<HTMLElement>("[data-map-world]");
+  if (!canvas || !world) return;
+  const match = /translate3d\(([-\d.]+)px, ([-\d.]+)px, 0\) scale\(([\d.]+)\)/u.exec(
+    world.style.transform,
+  );
+  if (!match) return;
+  const style = buildDotStyle({ x: Number(match[1]), y: Number(match[2]), k: Number(match[3]) });
+  canvas.style.backgroundImage = style.backgroundImage;
+  canvas.style.backgroundSize = style.backgroundSize;
+  canvas.style.backgroundPosition = style.backgroundPosition;
+}
 
 interface GridTweak {
   /** Dot radius at 100% zoom, in screen pixels. */
@@ -167,6 +193,7 @@ function mount(): void {
       // Storage is blocked: the tweak still applies until the next reload.
     }
     paint();
+    refreshCanvas();
   };
 
   radiusInput.addEventListener("input", () => {
@@ -210,6 +237,7 @@ function mount(): void {
     state.color = themeColor();
     apply(state);
     paint();
+    refreshCanvas();
   });
 
   panel.querySelector("[data-close]")?.addEventListener("click", () => {
@@ -234,11 +262,13 @@ function mount(): void {
 
   if (!applied) apply(state);
   paint();
+  refreshCanvas();
 }
 
 /** Called from `gesture.ts` in dev; safe to call more than once. */
-export function mountGridTweaker(): void {
+export function mountGridTweaker(build: DotStyleBuilder): void {
   if (typeof document === "undefined") return;
+  buildDotStyle = build;
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", mount, { once: true });
     return;
@@ -248,4 +278,6 @@ export function mountGridTweaker(): void {
 
 // Recovery hook for the live app: `window.__funguGridTweaker()` re-opens the panel
 // without a reload. Removed together with this file.
-(window as Window & { __funguGridTweaker?: () => void }).__funguGridTweaker = mountGridTweaker;
+(window as Window & { __funguGridTweaker?: () => void }).__funguGridTweaker = () => {
+  if (buildDotStyle) mountGridTweaker(buildDotStyle);
+};
