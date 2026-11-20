@@ -44,6 +44,7 @@ Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
+| T-263 | **Peta: node baru muncul dekat induknya walau induk sudah digeser** — "Bikin node di dalam" dan chat baru memakai posisi tampil induk (lewat `placeNode`), bukan tata letak dasar yang sudah dibekukan T-261 | todo | – | `packages/ui/src/project-sidebar/workspace-map/` (`useMapGroups.tsx`, `WorkspaceMap.tsx`), `docs/PETA.md` §13.4 | – | Lanjutan T-261; belum dikerjakan |
 
 ## Lain-lain
 
