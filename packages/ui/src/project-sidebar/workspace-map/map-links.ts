@@ -59,15 +59,18 @@ export const LINK_PORT_T_MAX = 0.92;
 /** Arrowheads stop this far from the child's edge so they do not sink into the card. */
 export const LINK_ARROW_GAP = 6;
 
-/** How close to an edge the pointer must be for the connect dot to appear. */
-export const LINK_HOVER_BAND = 18;
+/**
+ * How far *inside* the card the dot mode still counts (px). The dot sits on the
+ * border; deeper inside the card the title/content takes over (select, rename).
+ */
+export const LINK_DOT_INSIDE_BAND = 6;
 
 /**
- * Half-length of the middle slice of an edge that shows the connect dot (px). The
- * dot sits exactly on the edge midpoint; the rest of the edge stays free for the
- * resize handles, so hovering the middle connects and hovering elsewhere resizes.
+ * Radius of the connect-dot hit circle around the middle of an edge (px). Inside the
+ * circle the pointer is in "dot mode"; outside it the resize handles own the edge.
+ * One spatial rule for both, so the mode never flickers at the same spot.
  */
-export const LINK_DOT_ZONE = 16;
+export const LINK_DOT_HIT_RADIUS = 16;
 
 export const LINK_PORTS_STORAGE_KEY = "fungu:project-map:links";
 
@@ -458,9 +461,23 @@ export function middlePort(side: MapLinkSide): MapLinkPort {
   return { side, t: 0.5 };
 }
 
-/** True when the pointer is in the middle slice of the nearest edge (the connect dot). */
-export function inLinkDotZone(hit: MapEdgeHit, half = LINK_DOT_ZONE): boolean {
-  return Math.abs(hit.along - hit.length / 2) <= half;
+/**
+ * Connect-dot mode by position: the pointer is within `radius` of the middle of the
+ * nearest edge. The circle straddles the border, so the dot stays reachable from the
+ * outside too; everything outside the circle belongs to the resize handles.
+ */
+export function linkDotHit(
+  box: MapLinkBox,
+  x: number,
+  y: number,
+  radius = LINK_DOT_HIT_RADIUS,
+): { port: MapLinkPort; distance: number } | null {
+  const hit = nearestEdge(box, x, y);
+  // Deeper inside the card the dot stops: the title row and its buttons take over.
+  if (hit.distance > LINK_DOT_INSIDE_BAND) return null;
+  const anchor = portAnchor(box, middlePort(hit.side));
+  const distance = Math.hypot(anchor.x - x, anchor.y - y);
+  return distance <= radius ? { port: middlePort(hit.side), distance } : null;
 }
 
 /**

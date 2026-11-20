@@ -17,8 +17,8 @@ import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./lay
 import { MAP_ROOT_KEY, type MapNode, type MapTask } from "./model.js";
 import { groupCardContent } from "./map-forest.js";
 import {
-  LINK_HOVER_BAND,
-  inLinkDotZone,
+  LINK_DOT_HIT_RADIUS,
+  linkDotHit,
   middlePort,
   nearestEdge,
   type MapLinkPort,
@@ -216,18 +216,26 @@ export function useMapPointer({
     };
   };
 
-  /** Topmost linkable card under a world point (later layout entries are drawn on top). */
-  const cardAt = (point: { x: number; y: number }, exclude: ReadonlySet<string>) => {
+  /**
+   * Topmost linkable card under a world point (later layout entries are drawn on
+   * top). `margin` expands the card box: the connect dot straddles the border, so a
+   * pointer just outside the card still belongs to it.
+   */
+  const cardAt = (
+    point: { x: number; y: number },
+    exclude: ReadonlySet<string>,
+    margin = 0,
+  ) => {
     const nodes = [...displayNodeByKey.values()];
     for (let index = nodes.length - 1; index >= 0; index -= 1) {
       const node = nodes[index]!;
       if (node.kind !== "group" && node.kind !== "project" && node.kind !== "task") continue;
       if (exclude.has(node.key)) continue;
       if (
-        point.x >= node.x &&
-        point.x <= node.x + node.w &&
-        point.y >= node.y &&
-        point.y <= node.y + node.h
+        point.x >= node.x - margin &&
+        point.x <= node.x + node.w + margin &&
+        point.y >= node.y - margin &&
+        point.y <= node.y + node.h + margin
       ) {
         return node;
       }
@@ -236,17 +244,19 @@ export function useMapPointer({
   };
 
   /**
-   * Connect dot: only the middle slice of the nearest edge. The rest of the edge
-   * stays free for the resize handles, so hovering the middle connects and hovering
-   * anywhere else on the border resizes.
+   * Dot mode by position (T-261): inside the middle circle of an edge, the card is a
+   * connect handle. Everywhere else the resize handles own the edge, so the mode is
+   * decided once, not by which overlay happens to be under the pointer.
    */
-  const hoverAt = (point: { x: number; y: number }): MapHoverLink | null => {
-    const node = cardAt(point, new Set());
+  const dotAt = (point: { x: number; y: number }): MapHoverLink | null => {
+    const node = cardAt(point, new Set(), LINK_DOT_HIT_RADIUS);
     if (!node || !linkRules.canSource(node.key)) return null;
-    const hit = nearestEdge(node, point.x, point.y);
-    if (hit.distance > LINK_HOVER_BAND || !inLinkDotZone(hit)) return null;
-    return { key: node.key, port: middlePort(hit.side) };
+    const hit = linkDotHit(node, point.x, point.y);
+    return hit ? { key: node.key, port: hit.port } : null;
   };
+
+  /** Connect dot shown only while the pointer is in the middle circle of an edge. */
+  const hoverAt = (point: { x: number; y: number }): MapHoverLink | null => dotAt(point);
 
   /** Track the hovered target and its edge while a connect gesture is running. */
   const updateLink = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -256,7 +266,7 @@ export function useMapPointer({
     const exclude = new Set<string>(
       session.mode === "new" ? [session.sourceKey] : [session.childKey ?? ""],
     );
-    const target = cardAt(point, exclude);
+    const target = cardAt(point, exclude, LINK_DOT_HIT_RADIUS);
     // The target port is always the middle of the side nearest the pointer.
     const targetPort = target ? middlePort(nearestEdge(target, point.x, point.y).side) : null;
     const valid =
@@ -284,6 +294,42 @@ export function useMapPointer({
     });
   };
 
+  /** Start a wire from a card port (dot overlay or the middle-circle rule). */
+  const startNewLink = (
+    key: string,
+    port: MapLinkPort,
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const pointer = worldPoint(event);
+    setDirect(cameraRef.current);
+    linkRef.current = {
+      mode: "new",
+      pointerId: event.pointerId,
+      sourceKey: key,
+      sourcePort: port,
+      childKey: null,
+      childPort: null,
+      pointer,
+      targetKey: null,
+      targetPort: null,
+      valid: false,
+    };
+    setHoverLink(null);
+    setLink({
+      mode: "new",
+      sourceKey: key,
+      childKey: null,
+      fromPort: port,
+      childPort: null,
+      pointer,
+      targetKey: null,
+      targetPort: null,
+      valid: false,
+    });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 && event.button !== 1) return;
     // A new gesture starts clean: any pending click suppression is irrelevant now.
@@ -299,35 +345,7 @@ export function useMapPointer({
       const side = linkHandle.dataset.linkSide;
       const t = Number(linkHandle.dataset.linkT);
       if (!linkKey || !side || !Number.isFinite(t)) return;
-      const sourcePort: MapLinkPort = { side: side as MapLinkPort["side"], t };
-      const pointer = worldPoint(event);
-      setDirect(cameraRef.current);
-      linkRef.current = {
-        mode: "new",
-        pointerId: event.pointerId,
-        sourceKey: linkKey,
-        sourcePort,
-        childKey: null,
-        childPort: null,
-        pointer,
-        targetKey: null,
-        targetPort: null,
-        valid: false,
-      };
-      setHoverLink(null);
-      setLink({
-        mode: "new",
-        sourceKey: linkKey,
-        childKey: null,
-        fromPort: sourcePort,
-        childPort: null,
-        pointer,
-        targetKey: null,
-        targetPort: null,
-        valid: false,
-      });
-      event.currentTarget.setPointerCapture(event.pointerId);
-      event.preventDefault();
+      startNewLink(linkKey, { side: side as MapLinkPort["side"], t }, event);
       return;
     }
 
@@ -366,6 +384,14 @@ export function useMapPointer({
       });
       event.currentTarget.setPointerCapture(event.pointerId);
       event.preventDefault();
+      return;
+    }
+
+    // Middle of an edge = connect mode, even when the DOM target under the pointer is
+    // a resize handle. Outside that circle the resize branch below takes over.
+    const dot = dotAt(worldPoint(event));
+    if (dot && event.button === 0) {
+      startNewLink(dot.key, dot.port, event);
       return;
     }
 

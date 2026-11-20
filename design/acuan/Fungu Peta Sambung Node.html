@@ -374,7 +374,7 @@
     <div class="note">
       <h2>Coba sendiri</h2>
       <ol>
-        <li>Dekatkan kursor ke <b>tengah sisi mana pun</b> kartu Zenwel — titik ungu muncul di tengah sisi itu. Sisa tepi tetap bisa dipakai resize.</li>
+        <li>Dekatkan kursor ke <b>tengah sisi mana pun</b> kartu Zenwel — titik ungu muncul di tengah sisi itu. Di dalam lingkaran titik = mode sambung; di luar = resize.</li>
         <li>Tarik titik itu ke <b>tengah sisi mana pun</b> kartu Kiosk. Garis menempel di titik tujuan; lepas → Kiosk jadi anak Zenwel, <b>posisi kartu tidak berubah</b>.</li>
         <li>Arahkan kursor ke garis sampai menebal, tarik ke ruang kosong → garis putus, kartu tetap di tempatnya.</li>
         <li>Tarik kartu dari bagian tengahnya: posisi kartu milik Anda, aplikasi tidak menata ulang.</li>
@@ -409,8 +409,8 @@
   // ---------- data contoh: posisi kartu milik user, bukan hasil tata letak ----------
   const CARD_W = 300;
   const CARD_H = 72;
-  const EDGE_BAND = 18; // px dari tepi kartu yang memunculkan titik sambung
-  const EDGE_DOT_ZONE = 16; // setengah panjang sisi tengah yang memunculkan titik
+  const EDGE_INSIDE_BAND = 6; // sisi dalam kartu yang masih dihitung mode dot
+  const EDGE_DOT_ZONE = 16; // radius lingkaran tengah sisi untuk mode dot
 
   const nodes = {
     zenwel: { id: "zenwel", name: "Zenwel", folder: "android-zenwel-dev", x: 64, y: 150 },
@@ -495,8 +495,13 @@
   function middlePort(side) {
     return { side, t: 0.5 };
   }
-  function inDotZone(hit) {
-    return Math.abs(hit.along - hit.length / 2) <= EDGE_DOT_ZONE;
+  // Satu aturan posisi: dalam radius EDGE_DOT_ZONE dari titik tengah sisi = mode dot.
+  function dotHit(box, x, y) {
+    const hit = nearestEdge(box, x, y);
+    if (hit.distance > EDGE_INSIDE_BAND) return null;
+    const anchor = portPoint(box, middlePort(hit.side), 0);
+    const distance = Math.hypot(anchor.x - x, anchor.y - y);
+    return distance <= EDGE_DOT_ZONE ? { port: middlePort(hit.side), distance } : null;
   }
 
   function wirePath(aBox, aPort, bBox, bPort) {
@@ -557,24 +562,32 @@
 
   function hoverDotUnder(event) {
     if (drag) return;
-    const card = event.target.closest?.("[data-node]");
-    if (!card) {
-      hideHoverDots();
-      return;
-    }
-    const id = card.dataset.node;
     const rect = canvas.getBoundingClientRect();
     const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    const hit = nearestEdge(boxOf(id), point.x, point.y);
+    // Kotak kartu diperluas sebesar radius titik: titik menempel di tepi, jadi
+    // kursor sedikit di luar kartu masih dihitung milik kartu itu (seperti aplikasi).
+    let id = null;
+    for (const key of [...order].reverse()) {
+      const b = boxOf(key);
+      if (
+        point.x >= b.x - EDGE_DOT_ZONE && point.x <= b.x + b.w + EDGE_DOT_ZONE &&
+        point.y >= b.y - EDGE_DOT_ZONE && point.y <= b.y + b.h + EDGE_DOT_ZONE
+      ) {
+        id = key;
+        break;
+      }
+    }
     hideHoverDots();
-    // Hanya bagian tengah sisi yang memunculkan titik; sisa tepi untuk resize.
-    if (hit.distance > EDGE_BAND || !inDotZone(hit)) return;
-    const port = middlePort(hit.side);
-    const dot = card.querySelector(".link-dot");
+    if (!id) return;
+    // Hanya lingkaran tengah sisi yang memunculkan titik; sisa tepi untuk resize.
+    const hit = dotHit(boxOf(id), point.x, point.y);
+    if (!hit) return;
+    const port = hit.port;
+    const dot = cards.get(id).querySelector(".link-dot");
     placeDot(dot, boxOf(id), port);
     dot.dataset.side = port.side;
     dot.dataset.t = String(port.t);
-    card.dataset.linkSide = port.side;
+    cards.get(id).dataset.linkSide = port.side;
   }
 
   // ---------- gestur ----------
