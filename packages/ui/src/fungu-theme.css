@@ -227,3 +227,25 @@ html.theme-zai-dark {
   --shadow-composer-soft: 0 3px 8px color-mix(in srgb, var(--fungu-ink) 6%, transparent);
   --zcode-scrollbar-thumb: color-mix(in srgb, var(--fungu-ink) 20%, transparent);
 }
+
+/*
+ * Fungu title-bar window controls (2026-11-21): full height, no margin, flush
+ * to the top-right corner. Upstream renders them 28px tall, centered in the
+ * 44px bar, with 8px right padding and 2px gaps — a small target. Filling the
+ * bar and removing the padding/gaps makes the whole corner the close button,
+ * so the pointer can be flung into it without aiming (Fitts's law). Scoped to
+ * the Fungu title bar only; other surfaces keep the upstream caption buttons.
+ */
+html [data-testid="fungu-titlebar"] {
+  padding-right: 0;
+}
+
+html [data-testid="fungu-titlebar"] [data-testid="desktop-window-controls"] {
+  gap: 0;
+}
+
+html [data-testid="fungu-titlebar"] [data-testid^="window-control-"] {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0;
+}
