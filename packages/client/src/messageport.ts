@@ -28,6 +28,8 @@ export function createMessagePortServiceConnection(
     sourceServerManagementService?: boolean;
     deviceSyncStateService?: boolean;
     claudeCliService?: boolean;
+    extensionsService?: boolean;
+    managedWorktreeService?: boolean;
   } = {},
 ): MessagePortServiceConnection {
   logMessagePortDebug("[messageport] creating protocol and client...");
@@ -65,6 +67,8 @@ export function connectViaMessagePort(
     sourceServerManagementService?: boolean;
     deviceSyncStateService?: boolean;
     claudeCliService?: boolean;
+    extensionsService?: boolean;
+    managedWorktreeService?: boolean;
   } = {},
 ): IServiceAccessor {
   return createMessagePortServiceConnection(port, options).services;

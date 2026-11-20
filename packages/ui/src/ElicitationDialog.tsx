@@ -985,7 +985,6 @@ function ElicitationDialogContent({
                 <span className="fungu-ask-pill mr-2 align-[1px]">
                   {intl.formatMessage({ id: "map.status.attention" })}
                 </span>
-                <InteractionRequestOriginBadge origin={request.origin} className="mr-2" />
                 {titleHeader ? (
                   <Badge
                     variant="outline"
@@ -1006,6 +1005,7 @@ function ElicitationDialogContent({
                 >
                   {titleQuestion}
                 </span>
+                <InteractionRequestOriginBadge origin={request.origin} className="mt-2" />
                 {shouldOfferQuestionCollapse ? (
                   <Button
                     type="button"

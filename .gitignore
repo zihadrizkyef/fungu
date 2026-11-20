@@ -67,9 +67,6 @@
 /.npm-cache/
 /.pnpm-store/
 /.tmp/
-<<<<<<< HEAD
-=======
->>>>>>> zcode-fork
 Desktop.ini
 Thumbs.db
 __pycache__/
@@ -97,6 +94,8 @@ packages/desktop/.e2e-network-capture/
 packages/desktop/bundled-agents/
 packages/desktop/bundled-resources/
 packages/desktop/bundled-tools/
+# CR-01：afterPack 生成的 NSIS helper define，按架构命名，不得入库
+packages/desktop/build/generated/
 packages/desktop/dist-*/
 packages/desktop/mock-cdn/
 packages/desktop/resources/macos-window-bounds/

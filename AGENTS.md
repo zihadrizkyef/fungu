@@ -93,6 +93,7 @@ Jebakan yang paling sering:
 - Perubahan posisi/bentuk dianimasikan halus (±0,4 dtk, easing). Kecuali drag dan scroll-zoom: langsung ikut mouse (K-09).
 - **UI baru atau tata letak berubah (jalur penuh): buat/perbarui mockup HTML di `design/acuan/` dulu, tunjukkan ke user, baru tulis komponen.** Perubahan kecil (hapus/ubah tombol, teks, warna) tidak perlu mockup.
 - Tema ikut sistem operasi (K-45), tanpa tombol ganti tema. Mockup memasang `data-theme` dari `matchMedia('(prefers-color-scheme: dark)')`.
+- Setelah mengubah komponen atau hook React, jalankan `pnpm lint` dan periksa `react/exhaustive-deps` + `react/rules-of-hooks` (aturan upstream, masuk v3.18.2). Jangan matikan aturan atau menambah seluruh objek ke dependency hanya untuk membungkam peringatan; berkas yang diabaikan konfigurasi root diperiksa manual mengikuti [React Hooks 检查](docs/testing/react-hooks-lint.md). Masalah render tetap dibuktikan di jendela nyata.
 
 **Data:** skema database milik upstream. Jangan ubah tabel upstream tanpa alasan kuat; kalau terpaksa, catat di FORK.md.
 

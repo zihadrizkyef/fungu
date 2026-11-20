@@ -28,6 +28,7 @@ export {
   ProjectDirectoryProvider,
   useOptionalProjectDirectory,
   useOptionalProjectDirectoryActions,
+  useOptionalProjectSelectionDirectory,
 } from "@/project-sidebar/ProjectDirectoryProvider.js";
 // Fungu (T-179, K-72): the map is the desktop shell's main view, so it is part of this
 // module's public surface even though it is no longer rendered inside the sidebar.
@@ -35,10 +36,13 @@ export { WorkspaceMap } from "@/project-sidebar/workspace-map/WorkspaceMap.js";
 export { ChatStatusPill } from "@/project-sidebar/workspace-map/ChatStatusPill.js";
 export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
+import { useAppControlNavigation } from "@/project-sidebar/useAppControlNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
 import { projectKey } from "@/project-sidebar/view.js";
 import { ProjectCreation } from "@/project-sidebar/ProjectCreation.js";
 import { ProjectEditor } from "@/project-sidebar/ProjectEditor.js";
+import { ManagedWorktreesDialog } from "@/project-sidebar/ManagedWorktreesDialog.js";
+import { useManagedWorktreeService } from "@/project-sidebar/useManagedWorktrees.js";
 import { RemoteProjectPicker } from "@/project-sidebar/RemoteProjectPicker.js";
 import { ProjectSidebarNavigation } from "@/project-sidebar/ProjectSidebarNavigation.js";
 import { HomeOnlyWorkspaceRows } from "@/project-sidebar/HomeOnlyWorkspaceRows.js";
@@ -50,6 +54,7 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 export { attachRemoteProjectWorkspace } from "@/project-sidebar/remote-navigation.js";
+export { useRemoteWorkspaceConnectionGate } from "@/project-sidebar/useRemoteWorkspaceConnectionGate.js";
 export { resolveEntryProject } from "@/project-sidebar/view.js";
 export type {
   SidebarFileTreeOpenRequest,
@@ -71,7 +76,16 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const { tree, pin } = useProjectPinIntent(authoritativeTree);
   const remoteSync = useProjectRemoteSync(directory);
   // The map opens tasks itself; the outside panes (composer, remote control) still use the same hook.
-  useProjectTaskNavigation(props, tree, remoteService);
+  const navigateToTask = useProjectTaskNavigation(props, tree, remoteService);
+  // Upstream v3.18: app-control "open task" navigation and the worktree dialog's select
+  // callback share the same navigation entry point.
+  useAppControlNavigation(props, tree, navigateToTask);
+  const onSelectTask = useCallback<ProjectSidebarProps["onSelectTask"]>(
+    (...args) => {
+      void navigateToTask(...args);
+    },
+    [navigateToTask],
+  );
   const { intl, localePreference, setLocalePreference } = useZCodeIntl();
   const tabStore = useTabStoreApi();
   const setTheme = useZCodeStore((state) => state.setTheme);
@@ -79,6 +93,12 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const scrollRef = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<{ project: VirtualProject | null } | null>(null);
   const [creating, setCreating] = useState(false);
+  const [worktreeProject, setWorktreeProject] = useState<VirtualProject | null>(null);
+  const managedWorktreeService = useManagedWorktreeService();
+  // 入口条件：桌面、非手机远控壳、Host 提供服务；是否 Git 仓库交给弹窗空状态表达。
+  const canManageWorktrees = Boolean(
+    managedWorktreeService && props.isDesktop && !props.isWebRemoteControl,
+  );
   // 当前任务只影响远端“创建项目”的默认设备；分组继承在点击时读，
   // 避免本地会话/草稿切换让全部项目的菜单与 Tooltip 重渲染。
   const hasActiveRemoteTask = useZCodeSessionStore((state) =>
@@ -244,6 +264,15 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               onClose={() => setEditor(null)}
               onSaved={refresh}
               onDeleted={refresh}
+            />
+          ) : null}
+          {worktreeProject && managedWorktreeService ? (
+            <ManagedWorktreesDialog
+              key={projectKey(worktreeProject)}
+              project={worktreeProject}
+              service={managedWorktreeService}
+              onClose={() => setWorktreeProject(null)}
+              onOpenTask={onSelectTask}
             />
           ) : null}
           {remoteSync.dialog}

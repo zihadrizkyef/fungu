@@ -11,6 +11,7 @@ Yang Fungu tambahkan hanya **lapisan navigasi kanvas**: satu layar untuk melihat
 
 - Kode aplikasi: `apps/` + `packages/` di branch `main` (fork ZCode, sejak T-176). Dulu ada di branch `zcode-fork`; branch itu kini hanya riwayat.
 - Repo ini juga berisi dokumen, mockup, dan kode Fungu lama (`app/`, acuan port; riwayat penuhnya di `legacy-fungu`).
+- Basis upstream terakhir: **ZCode v3.18.2** (sinkron 2026-11-20, T-264). Riwayat rilis upstream ada di [README ZCode](https://github.com/zai-org/ZCode).
 
 ## Isi repo
 

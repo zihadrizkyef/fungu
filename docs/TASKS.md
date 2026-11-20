@@ -21,7 +21,6 @@ Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`).
 
 | ID    | Task                                                                                          | Status | Area                                                      | Dikerjakan                                     | Catatan                                            |
 | ----- | --------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
-| T-264 | **Sinkron upstream ZCode v3.18.2** — merge `v3.18.2` ke `main` lewat cabang integrasi (K-87), konflik diselesaikan semantik (K-96) | doing | seluruh repo; 31 berkas berkonflik | Sinkron v3.18.2 · 2026-11-20 | v3.18.0–v3.18.2, basis v3.17.2 `a9fe401e` → `fec97590` |
 
 ---
 

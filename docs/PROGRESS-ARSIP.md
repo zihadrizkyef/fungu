@@ -2,6 +2,21 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-19 · S-2026-11-18-claude-orkestrasi (T-255)
+**Task:** T-255 (done)
+**Yang dikerjakan:** 4 berkas tes `packages/desktop` yang gagal di Windows diperbaiki: `telemetryFieldContract` (berkas config kosong, bukan `os.devNull`), `powershell-command` (stdout UTF-8), `subagentConfigProxy` + helper `subagent-config-proxy.mjs` (`--import` URL `file://`, helper melepas preload bentuk URL), `gen-ui-runtime-assets` (`.gitattributes` `-text` untuk aset visualize + `genUiTweakRuntime.js`, lalu checkout ulang jadi LF). `pnpm test:engineering`: 1497 lulus, 0 gagal.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** checkout lama di mesin lain masih menyimpan aset visualize CRLF; pulihkan dengan `git rm -r --cached <dir>` lalu `git checkout HEAD -- <dir>`. Aset itu juga ikut paket desktop, jadi build dari checkout CRLF menghasilkan sha256 yang tidak cocok dengan `runtime-manifest.json`.
+
+## 2026-11-19 · S-2026-11-18-claude-orkestrasi
+**Task:** milestone MU selesai (T-240–T-246, T-250–T-254 done)
+**Yang dikerjakan:** orkestrator: PRD `docs/PRD-PETA-REDESIGN.md` + K-90, lalu 12 sesi berurutan (T-240 ∥ T-241, T-242..T-246 Peta, T-250..T-254 redesign 10 halaman). Cek akhir di `e634fa6b`: `tsc -b packages/ui --force` lulus; `pnpm test:engineering` 1484 lulus, 13 gagal di 4 berkas `packages/desktop` (`telemetryFieldContract` — `git init` ke `\.
+ul` di Windows, `gen-ui-runtime-assets`, `powershell-command`, `subagentConfigProxy`) yang tidak disentuh milestone ini (diff `397eb91e..e634fa6b` tanpa `packages/desktop`/`apps`).
+**Keputusan baru:** K-90
+**Belum selesai / lanjut dari:** belum teruji dengan data nyata: Peta ±200 chat, pill jalan/nunggu/butuh kamu/draf, chip kuota (PETA.md §12.4); antrean, kartu izin, dan baris tool hanya dicek dengan elemen contoh (`claude` di profil terisolasi belum login).
+**Catatan untuk sesi berikutnya:** 4 berkas tes desktop di atas gagal juga tanpa perubahan MU; perlu task tersendiri bila ingin hijau di Windows. Sesi anak dua kali terhenti batas pemakaian 5 jam dan dua kali mengakhiri giliran saat menunggu build — brief perlu kalimat "jangan akhiri giliran saat menunggu".
+
 ## 2026-11-19 · S-2026-11-19-claude-redesign-provider
 **Task:** T-254 (done) — Track B halaman 9–10 (task redesign terakhir)
 **Yang dikerjakan:** mockup `design/acuan/Fungu Redesign - Model dan Provider.html` (`#claude`/`#provider`) + `Fungu Redesign - Server MCP.html` (`#daftar`/`#kosong`/`#form`), `?tema=terang|gelap`, dicek lewat Chrome headless terang+gelap (browser pane tidak merender berkas lokal). Kode: `settings/fungu-provider-mcp-skin.css` baru, diimpor di `model-provider-section/SectionLayout.tsx` dan `SettingsResourceGroup.tsx`. Model & provider: bingkai daftar–detail radius 12, kolom daftar panel2, item 32 px terpilih tint ungu 12 % tanpa bingkai, titik "belum tersambung" jadi idle (bukan amber), promosi coding plan (`Detail.tsx`, `data-fungu-plan-banner`) diringkas satu baris judul · harga · panah, kartu status Langganan Claude tanpa garis putus (`data-fungu-claude-status`). MCP: daftar = kartu panel tanpa garis antarbaris, baris `data-fungu-mcp-row` = titik di kiri tanpa kotak ikon + deskripsi mono + label asal redup `fungu.mcp.source.{claude,agents}`; form dalam kartu panel T-252. `StatusDot`/`McpStatusDot` pakai `text-success/warning/destructive`. Kepala/daftar `SettingsResourceGroup*` ikut membentuk Skill/Plugin/Hook. FORK.md, REDESIGN-10 §2, DESIGN-SYSTEM §8, design/README diperbarui. +2 kunci locale, tanpa token baru.
