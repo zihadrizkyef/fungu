@@ -12,6 +12,7 @@ import {
 } from "./card-size.js";
 import { computeOffset, passesThreshold, roundOffset } from "./drag.js";
 import type { Camera } from "./gesture.js";
+import { gridWorldStep, snapOffset } from "./grid.js";
 import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./layout-store.js";
 import { MAP_ROOT_KEY, type MapNode, type MapTask } from "./model.js";
 import { groupCardContent } from "./map-forest.js";
@@ -67,6 +68,20 @@ interface DragSession {
   startOffset: { x: number; y: number };
   base: MapNode;
   moved: boolean;
+}
+
+/**
+ * Offset while a card is dragged: the pointer movement divided by the zoom, then
+ * snapped so the card comes to rest on a dot that is actually drawn at this zoom
+ * (`grid.ts`). The preview and the stored offset use the same rule, so the card does
+ * not jump on drop.
+ */
+function dragOffset(drag: DragSession, dx: number, dy: number, zoom: number) {
+  return snapOffset(
+    drag.base,
+    computeOffset(drag.startOffset, dx, dy, zoom),
+    gridWorldStep(zoom),
+  );
 }
 
 interface ResizeSession {
@@ -230,8 +245,8 @@ export function useMapPointer({
         drag.moved = true;
         event.currentTarget.setPointerCapture(event.pointerId);
       }
-      // Follow the pointer immediately, no tween (K-09).
-      const offset = computeOffset(drag.startOffset, dx, dy, cameraRef.current.k);
+      // Follow the pointer immediately, no tween (K-09), snapped to the map grid.
+      const offset = dragOffset(drag, dx, dy, cameraRef.current.k);
       setPreview({
         key: drag.key,
         box: { ...drag.base, x: drag.base.x + offset.x, y: drag.base.y + offset.y },
@@ -273,8 +288,8 @@ export function useMapPointer({
       if (!drag.moved) return;
       suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
       if (cancelled) return;
-      const offset = computeOffset(
-        drag.startOffset,
+      const offset = dragOffset(
+        drag,
         event.clientX - drag.startX,
         event.clientY - drag.startY,
         cameraRef.current.k,

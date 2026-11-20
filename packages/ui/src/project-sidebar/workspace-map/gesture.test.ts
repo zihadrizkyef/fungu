@@ -14,6 +14,7 @@ import {
   type Camera,
   type WheelInput,
 } from "./gesture.js";
+import { GRID_SIZE } from "./grid.js";
 
 const camera: Camera = { x: 100, y: 50, k: 1 };
 
@@ -153,6 +154,12 @@ describe("dotGridStyle", () => {
   });
   it("uses the Fungu dot token, not the upstream border token (T-187)", () => {
     expect(dotGridStyle({ x: 0, y: 0, k: 1 }).backgroundImage).toContain("var(--fungu-dot)");
+  });
+  it("follows the map grid, so the dots mark the snap points (grid.ts)", () => {
+    const spacing = (k: number) =>
+      Number(dotGridStyle({ x: 0, y: 0, k }).backgroundSize.split(" ")[0]?.replace("px", ""));
+    expect(spacing(1)).toBe(GRID_SIZE);
+    expect(spacing(2)).toBe(GRID_SIZE * 2);
   });
   it("shrinks the dots a little when zoomed out", () => {
     const zoomedOut = dotGridStyle({ x: 0, y: 0, k: 0.2 });

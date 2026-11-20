@@ -11,6 +11,7 @@
  * Pure module: no DOM, no React. The caller owns the listener and the animation
  * frame (gestures never go through the tween, K-09).
  */
+import { gridScreenSpacing } from "./grid.js";
 
 export interface Camera {
   x: number;
@@ -119,18 +120,19 @@ export function applyWheel(camera: Camera, event: WheelInput): Camera {
 
 /**
  * Background dot grid that moves and scales with the camera (port of `gayaTitik`
- * from the legacy `Kanvas.tsx`). Spacing doubles while zoomed out so the dots never
- * get closer than 16 px, and the dots themselves shrink a little. The color is the
- * Fungu dot token defined by `map-theme.css` (T-187), so the grid follows the warm
- * light/dark palette instead of the upstream border token.
+ * from the legacy `Kanvas.tsx`). The step is the map grid (`GRID_SIZE`, `grid.ts`) —
+ * the same step a dragged card snaps to — so the dots mark where a card can come to
+ * rest. Spacing doubles while zoomed out so the dots never get closer than 16 px, and
+ * the dots themselves shrink a little. The color is the Fungu dot token defined by
+ * `map-theme.css` (T-187), so the grid follows the warm light/dark palette instead of
+ * the upstream border token.
  */
 export function dotGridStyle(camera: Camera): {
   backgroundImage: string;
   backgroundSize: string;
   backgroundPosition: string;
 } {
-  let spacing = 22 * camera.k;
-  while (spacing < 16) spacing *= 2;
+  const spacing = gridScreenSpacing(camera.k);
   const dot = Math.min(1.1, Math.max(0.5, 1.1 * Math.sqrt(camera.k)));
   return {
     backgroundImage: `radial-gradient(var(--fungu-dot) ${dot}px, transparent ${dot}px)`,

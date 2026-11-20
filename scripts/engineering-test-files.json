@@ -164,6 +164,7 @@
   "packages/ui/src/project-sidebar/workspace-map/camera.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/animation.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/drag.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/grid.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/card-size.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/resize.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/layout-store.test.ts",
