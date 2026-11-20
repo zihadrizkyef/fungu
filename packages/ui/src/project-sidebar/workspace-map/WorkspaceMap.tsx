@@ -622,6 +622,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             activeTaskId={activeTaskId}
             renamingKey={renamingKey}
             renamingFresh={renamingFresh}
+            enteredKey={viewProjectKey}
             showDone={filters.showDone}
             canCreateChat={Boolean(onCreateTask)}
             visibleProjects={visibleProjects}
@@ -631,6 +632,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
               menu: (key, kind, x, y) => openMenu({ key, kind, x, y }),
               addChat: (key) => runCardAction("add-chat", key),
               enter: (key) => runCardAction("enter-project", key),
+              exit: goRoot,
               addNode: (key) => groups.groupAction("add-group", key),
               // A project keeps its folder in the upstream editor; a group in the map store.
               setFolder: (key) =>

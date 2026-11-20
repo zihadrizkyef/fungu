@@ -73,6 +73,8 @@ export interface MapGroupActions {
   setFolder(key: string): void;
   menu(key: string, x: number, y: number): void;
   enter(key: string): void;
+  /** The focused group's card swaps "focus" for this: back to the whole map. */
+  exit(): void;
   addChat(key: string): void;
   rename(key: string, title: string): void;
   renameCancel(): void;
@@ -157,6 +159,13 @@ const CARD_ICON_SHAPES = {
     <>
       <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" />
       <rect x="9" y="9" width="6" height="6" rx="1.5" />
+    </>
+  ),
+  // Shown in place of `focus` while this card is the entered branch: the way back out.
+  exit: (
+    <>
+      <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+      <path d="m15 8 4 4-4 4M19 12H9" />
     </>
   ),
   done: <path d="M5 12.5l4.5 4.5L19 7.5" />,

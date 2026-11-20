@@ -9235,6 +9235,7 @@ const enUS: Record<string, string> = {
   "map.group.insideMoved": "di dalam grup ini",
   "map.toast.projectGrouped": "Proyek {name} dipindah ke {target}",
   "map.action.focusGroup": "Fokus ke grup ini",
+  "map.action.exitGroup": "Keluar dari grup",
   "map.action.addNode": "Bikin node di dalam",
   "map.action.setFolder": "Folder kerja",
   "map.group.fallbackName": "Node baru",

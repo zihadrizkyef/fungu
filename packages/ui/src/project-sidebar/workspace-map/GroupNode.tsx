@@ -47,6 +47,8 @@ export const GroupNode = memo(function GroupNode({
   h,
   expanded,
   selected,
+  /** This group is the entered branch: the focus icon becomes the way back out. */
+  focused = false,
   renaming,
   renameFresh = false,
   canAddChat,
@@ -75,6 +77,8 @@ export const GroupNode = memo(function GroupNode({
   h: number;
   expanded: boolean;
   selected: boolean;
+  /** This group is the entered branch: its "focus" icon turns into "leave group". */
+  focused?: boolean;
   /** Inline rename in progress: the title becomes an input (like a chat card). */
   renaming: boolean;
   /** The rename names a card created a moment ago: Esc removes it ("Esc batal", T-246 P4). */
@@ -125,12 +129,21 @@ export const GroupNode = memo(function GroupNode({
       icon: <CardIcon name="folder" />,
       onClick: () => actions.setFolder(nodeKey),
     });
-    actions_.push({
-      id: "focus",
-      label: intl.formatMessage({ id: "map.action.focusGroup" }),
-      icon: <CardIcon name="focus" />,
-      onClick: () => actions.enter(nodeKey),
-    });
+    actions_.push(
+      focused
+        ? {
+            id: "exit-focus",
+            label: intl.formatMessage({ id: "map.action.exitGroup" }),
+            icon: <CardIcon name="exit" />,
+            onClick: () => actions.exit(),
+          }
+        : {
+            id: "focus",
+            label: intl.formatMessage({ id: "map.action.focusGroup" }),
+            icon: <CardIcon name="focus" />,
+            onClick: () => actions.enter(nodeKey),
+          },
+    );
   }
   return (
     <div

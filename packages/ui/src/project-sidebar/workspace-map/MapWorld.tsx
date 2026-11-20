@@ -37,6 +37,8 @@ export interface MapWorldActions {
   menu(key: string, kind: "project" | "task" | "group", x: number, y: number): void;
   addChat(key: string): void;
   enter(key: string): void;
+  /** Leave the entered branch, like the "Semua" crumb (T-245). */
+  exit(): void;
   /** Group hover icons (T-244 B9): a subgroup inside, the group folder. */
   addNode(key: string): void;
   setFolder(key: string): void;
@@ -68,6 +70,8 @@ export function MapWorld({
   activeTaskId,
   renamingKey,
   renamingFresh = false,
+  /** Key of the entered branch; its card offers "leave" instead of "focus". */
+  enteredKey,
   showDone,
   canCreateChat,
   visibleProjects,
@@ -97,6 +101,8 @@ export function MapWorld({
   renamingKey: string | null;
   /** The renamed card was created a moment ago (its hint says "Esc batal", T-246). */
   renamingFresh?: boolean;
+  /** The entered branch (project or group), null on the whole map. */
+  enteredKey?: string | null;
   showDone: boolean;
   canCreateChat: boolean;
   visibleProjects: readonly MapProject[];
@@ -146,6 +152,7 @@ export function MapWorld({
       setFolder: (key) => actionsRef.current.setFolder(key),
       menu: (key, x, y) => actionsRef.current.menu(key, "group", x, y),
       enter: (key) => actionsRef.current.enter(key),
+      exit: () => actionsRef.current.exit(),
       addChat: (key) => actionsRef.current.addChat(key),
       rename: (key, title) => actionsRef.current.rename(key, title),
       renameCancel: () => actionsRef.current.renameCancel(),
@@ -237,6 +244,7 @@ export function MapWorld({
             h={box.h}
             expanded={expanded.has(node.key)}
             selected={selected}
+            focused={node.key === enteredKey}
             renaming={renamingKey === node.key}
             renameFresh={renamingFresh}
             entering={isEntering}
