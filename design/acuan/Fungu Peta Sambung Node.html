@@ -234,7 +234,7 @@
     /* area sentuh lebih besar dari titiknya */
     content: "";
     position: absolute;
-    inset: -7px;
+    inset: -9px;
     border-radius: 50%;
   }
   .target-dot {
@@ -374,8 +374,8 @@
     <div class="note">
       <h2>Coba sendiri</h2>
       <ol>
-        <li>Dekatkan kursor ke <b>sisi mana pun</b> kartu Zenwel — titik ungu muncul di sisi itu, di posisi kursor. Sisi kanan, kiri, atas, bawah semuanya bisa.</li>
-        <li>Tarik titik itu ke <b>sisi mana pun</b> kartu Kiosk. Garis menempel di titik tujuan; lepas → Kiosk jadi anak Zenwel, <b>posisi kartu tidak berubah</b>.</li>
+        <li>Dekatkan kursor ke <b>tengah sisi mana pun</b> kartu Zenwel — titik ungu muncul di tengah sisi itu. Sisa tepi tetap bisa dipakai resize.</li>
+        <li>Tarik titik itu ke <b>tengah sisi mana pun</b> kartu Kiosk. Garis menempel di titik tujuan; lepas → Kiosk jadi anak Zenwel, <b>posisi kartu tidak berubah</b>.</li>
         <li>Arahkan kursor ke garis sampai menebal, tarik ke ruang kosong → garis putus, kartu tetap di tempatnya.</li>
         <li>Tarik kartu dari bagian tengahnya: posisi kartu milik Anda, aplikasi tidak menata ulang.</li>
       </ol>
@@ -409,9 +409,8 @@
   // ---------- data contoh: posisi kartu milik user, bukan hasil tata letak ----------
   const CARD_W = 300;
   const CARD_H = 72;
-  const EDGE_BAND = 16; // px dari tepi kartu yang memunculkan titik sambung
-  const T_MIN = 0.1;
-  const T_MAX = 0.9;
+  const EDGE_BAND = 18; // px dari tepi kartu yang memunculkan titik sambung
+  const EDGE_DOT_ZONE = 16; // setengah panjang sisi tengah yang memunculkan titik
 
   const nodes = {
     zenwel: { id: "zenwel", name: "Zenwel", folder: "android-zenwel-dev", x: 64, y: 150 },
@@ -477,18 +476,27 @@
     }
   }
 
-  // Sisi terdekat dari sebuah titik + posisi proyeksinya di sisi itu.
-  function nearestPort(box, x, y) {
+  // Sisi terdekat dari sebuah titik + proyeksinya di sisi itu. Port selalu di tengah.
+  function nearestEdge(box, x, y) {
     const dl = x - box.x;
     const dr = box.x + box.w - x;
     const dt = y - box.y;
     const db = box.y + box.h - y;
     const min = Math.min(dl, dr, dt, db);
     const side = min === dl ? "left" : min === dr ? "right" : min === dt ? "top" : "bottom";
-    const t = side === "left" || side === "right"
-      ? clamp((y - box.y) / box.h, T_MIN, T_MAX)
-      : clamp((x - box.x) / box.w, T_MIN, T_MAX);
-    return { side, t: round(t), distance: min };
+    const horizontal = side === "top" || side === "bottom";
+    return {
+      side,
+      distance: min,
+      length: horizontal ? box.w : box.h,
+      along: horizontal ? x - box.x : y - box.y,
+    };
+  }
+  function middlePort(side) {
+    return { side, t: 0.5 };
+  }
+  function inDotZone(hit) {
+    return Math.abs(hit.along - hit.length / 2) <= EDGE_DOT_ZONE;
   }
 
   function wirePath(aBox, aPort, bBox, bPort) {
@@ -557,9 +565,11 @@
     const id = card.dataset.node;
     const rect = canvas.getBoundingClientRect();
     const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    const port = nearestPort(boxOf(id), point.x, point.y);
+    const hit = nearestEdge(boxOf(id), point.x, point.y);
     hideHoverDots();
-    if (port.distance > EDGE_BAND) return;
+    // Hanya bagian tengah sisi yang memunculkan titik; sisa tepi untuk resize.
+    if (hit.distance > EDGE_BAND || !inDotZone(hit)) return;
+    const port = middlePort(hit.side);
     const dot = card.querySelector(".link-dot");
     placeDot(dot, boxOf(id), port);
     dot.dataset.side = port.side;
@@ -617,7 +627,7 @@
   function updateTarget(targetId, px, py, isRewire) {
     for (const [id, el] of cards) el.dataset.target = id === targetId ? "true" : "false";
     if (!targetId) return;
-    const port = nearestPort(boxOf(targetId), px, py);
+    const port = middlePort(nearestEdge(boxOf(targetId), px, py).side);
     const dot = cards.get(targetId).querySelector(".target-dot");
     placeDot(dot, boxOf(targetId), port);
     dot.dataset.side = port.side;
@@ -627,7 +637,7 @@
 
   function targetPort(targetId, px, py) {
     if (!targetId) return null;
-    return nearestPort(boxOf(targetId), px, py);
+    return middlePort(nearestEdge(boxOf(targetId), px, py).side);
   }
 
   function previewFromPointer(sourceBox, sourcePort, targetId, px, py) {
@@ -725,7 +735,7 @@
     if (current.mode === "new") {
       const targetId = cardUnder(event.clientX, event.clientY, [current.source]);
       if (!targetId) return; // lepas di kosong = batal
-      const port = nearestPort(boxOf(targetId), px, py);
+      const port = middlePort(nearestEdge(boxOf(targetId), px, py).side);
       links[targetId] = {
         parent: current.source,
         from: current.sourcePort,
@@ -747,7 +757,7 @@
       return;
     }
     if (targetId === links[child].parent) { drawWires(); return; }
-    const port = nearestPort(boxOf(targetId), px, py);
+    const port = middlePort(nearestEdge(boxOf(targetId), px, py).side);
     links[child] = { parent: targetId, from: port, to: links[child].to ?? { side: "left", t: 0.5 } };
     drawWires();
     toast(`${nodes[child].name} pindah induk ke ${nodes[targetId].name} · posisi tidak berubah`);
@@ -797,7 +807,7 @@
   } else if (langkah === "2") {
     showDot("zenwel", { side: "right", t: 0.5 });
     const to = { x: nodes.kiosk.x + 6, y: nodes.kiosk.y + CARD_H / 2 };
-    const port = nearestPort(boxOf("kiosk"), to.x, to.y);
+    const port = middlePort(nearestEdge(boxOf("kiosk"), to.x, to.y).side);
     cards.get("kiosk").dataset.target = "true";
     const targetDot = cards.get("kiosk").querySelector(".target-dot");
     placeDot(targetDot, boxOf("kiosk"), port);
@@ -819,7 +829,7 @@
     links.kiosk = { parent: "zenwel", from: { side: "right", t: 0.5 }, to: { side: "left", t: 0.5 } };
     drawWires("kiosk");
     const to = { x: nodes.printer.x + 6, y: nodes.printer.y + CARD_H / 2 };
-    const port = nearestPort(boxOf("printer"), to.x, to.y);
+    const port = middlePort(nearestEdge(boxOf("printer"), to.x, to.y).side);
     cards.get("printer").dataset.target = "true";
     const targetDot = cards.get("printer").querySelector(".target-dot");
     placeDot(targetDot, boxOf("printer"), port);

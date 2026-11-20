@@ -16,7 +16,13 @@ import { gridWorldStep, snapOffset } from "./grid.js";
 import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./layout-store.js";
 import { MAP_ROOT_KEY, type MapNode, type MapTask } from "./model.js";
 import { groupCardContent } from "./map-forest.js";
-import { LINK_HOVER_BAND, nearestPort, type MapLinkPort } from "./map-links.js";
+import {
+  LINK_HOVER_BAND,
+  inLinkDotZone,
+  middlePort,
+  nearestEdge,
+  type MapLinkPort,
+} from "./map-links.js";
 import {
   isResizeSide,
   resizeBox,
@@ -229,13 +235,17 @@ export function useMapPointer({
     return null;
   };
 
-  /** Connect dot shown while the pointer is inside a card's edge band. */
+  /**
+   * Connect dot: only the middle slice of the nearest edge. The rest of the edge
+   * stays free for the resize handles, so hovering the middle connects and hovering
+   * anywhere else on the border resizes.
+   */
   const hoverAt = (point: { x: number; y: number }): MapHoverLink | null => {
     const node = cardAt(point, new Set());
     if (!node || !linkRules.canSource(node.key)) return null;
-    const nearest = nearestPort(node, point.x, point.y);
-    if (nearest.distance > LINK_HOVER_BAND) return null;
-    return { key: node.key, port: nearest.port };
+    const hit = nearestEdge(node, point.x, point.y);
+    if (hit.distance > LINK_HOVER_BAND || !inLinkDotZone(hit)) return null;
+    return { key: node.key, port: middlePort(hit.side) };
   };
 
   /** Track the hovered target and its edge while a connect gesture is running. */
@@ -247,7 +257,8 @@ export function useMapPointer({
       session.mode === "new" ? [session.sourceKey] : [session.childKey ?? ""],
     );
     const target = cardAt(point, exclude);
-    const targetPort = target ? nearestPort(target, point.x, point.y).port : null;
+    // The target port is always the middle of the side nearest the pointer.
+    const targetPort = target ? middlePort(nearestEdge(target, point.x, point.y).side) : null;
     const valid =
       target !== null &&
       (session.mode === "new"

@@ -3,9 +3,11 @@ import {
   DEFAULT_LINK_PORTS,
   EMPTY_LINK_PORTS,
   clearLinkPorts,
+  inLinkDotZone,
   linkPortsMap,
   linkWirePath,
-  nearestPort,
+  middlePort,
+  nearestEdge,
   parseLinkPorts,
   planDetach,
   planLink,
@@ -216,13 +218,16 @@ describe("wire geometry", () => {
     expect(portAnchor(box, { side: "right", t: 0.5 }, 42)).toMatchObject({ x: 342, y: 80 });
   });
 
-  it("picks the edge nearest the pointer and clamps the corners", () => {
-    expect(nearestPort(box, 310, 80).port).toEqual({ side: "right", t: 0.5 });
-    expect(nearestPort(box, 90, 70).port).toEqual({ side: "left", t: 1 / 3 });
-    expect(nearestPort(box, 200, 40).port).toEqual({ side: "top", t: 0.5 });
-    // At the very corner the position stays out of the rounded corner.
-    expect(nearestPort(box, 101, 51).port.t).toBe(0.08);
-    expect(nearestPort(box, 301, 111).port.t).toBe(0.92);
+  it("finds the nearest edge and shows the connect dot only in its middle", () => {
+    const right = nearestEdge(box, 295, 80);
+    expect(right).toMatchObject({ side: "right", distance: 5, length: 60, along: 30 });
+    expect(inLinkDotZone(right)).toBe(true);
+    expect(middlePort("right")).toEqual({ side: "right", t: 0.5 });
+    // Same edge, pointer near its top: nearest edge still wins, but no dot there.
+    expect(inLinkDotZone(nearestEdge(box, 295, 55))).toBe(false);
+    expect(nearestEdge(box, 200, 55).side).toBe("top");
+    expect(inLinkDotZone(nearestEdge(box, 200, 55))).toBe(true);
+    expect(inLinkDotZone(nearestEdge(box, 110, 55))).toBe(false);
   });
 
   it("draws any side pair and stops the arrow short of the card", () => {

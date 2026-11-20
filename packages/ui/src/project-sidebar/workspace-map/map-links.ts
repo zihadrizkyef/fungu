@@ -62,6 +62,13 @@ export const LINK_ARROW_GAP = 6;
 /** How close to an edge the pointer must be for the connect dot to appear. */
 export const LINK_HOVER_BAND = 18;
 
+/**
+ * Half-length of the middle slice of an edge that shows the connect dot (px). The
+ * dot sits exactly on the edge midpoint; the rest of the edge stays free for the
+ * resize handles, so hovering the middle connects and hovering elsewhere resizes.
+ */
+export const LINK_DOT_ZONE = 16;
+
 export const LINK_PORTS_STORAGE_KEY = "fungu:project-map:links";
 
 const MAX_PORTS = 2_000;
@@ -417,12 +424,18 @@ export function portAnchor(box: MapLinkBox, port: MapLinkPort, gap = 0): MapPort
   }
 }
 
-/** Nearest edge of a card to a point, plus the pointer's projection along it. */
-export function nearestPort(
-  box: MapLinkBox,
-  x: number,
-  y: number,
-): { port: MapLinkPort; distance: number } {
+/** Nearest edge of a card to a point, with the pointer's projection along it. */
+export interface MapEdgeHit {
+  side: MapLinkSide;
+  /** Distance from the pointer to that edge, in world px. */
+  distance: number;
+  /** Length of the edge, in world px. */
+  length: number;
+  /** Pointer projection measured from the start (top/left) of the edge, in world px. */
+  along: number;
+}
+
+export function nearestEdge(box: MapLinkBox, x: number, y: number): MapEdgeHit {
   const edges: Array<{ side: MapLinkSide; distance: number }> = [
     { side: "left", distance: x - box.x },
     { side: "right", distance: box.x + box.w - x },
@@ -431,11 +444,23 @@ export function nearestPort(
   ];
   let best = edges[0]!;
   for (const edge of edges) if (edge.distance < best.distance) best = edge;
-  const t =
-    best.side === "left" || best.side === "right"
-      ? clampPortT((y - box.y) / box.h)
-      : clampPortT((x - box.x) / box.w);
-  return { port: { side: best.side, t }, distance: best.distance };
+  const horizontal = best.side === "top" || best.side === "bottom";
+  return {
+    side: best.side,
+    distance: best.distance,
+    length: horizontal ? box.w : box.h,
+    along: horizontal ? x - box.x : y - box.y,
+  };
+}
+
+/** The single port of an edge: its midpoint. */
+export function middlePort(side: MapLinkSide): MapLinkPort {
+  return { side, t: 0.5 };
+}
+
+/** True when the pointer is in the middle slice of the nearest edge (the connect dot). */
+export function inLinkDotZone(hit: MapEdgeHit, half = LINK_DOT_ZONE): boolean {
+  return Math.abs(hit.along - hit.length / 2) <= half;
 }
 
 /**

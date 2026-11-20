@@ -125,7 +125,7 @@
   /* Bigger hit area than the dot itself, like the legacy card icons. */
   content: "";
   position: absolute;
-  inset: -7px;
+  inset: -9px;
   border-radius: 50%;
 }
 
