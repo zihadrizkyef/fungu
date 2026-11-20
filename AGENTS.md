@@ -105,6 +105,7 @@ Jebakan yang paling sering:
 - Jalankan/uji Fungu hanya lewat `.\scripts\dev-desktop-isolated.ps1` (data di `%LOCALAPPDATA%\fungu-dev-isolated`), termasuk saat user cuma bilang "jalankan".
 - Jendela baru harus menampilkan "Peta masih kosong". Kalau proyek asli user muncul, **hentikan saat itu juga**.
 - Kalau meluncurkan Electron sendiri: isolasi `ZCODE_DATA_BASE_DIR`, `ZCODE_DESKTOP_HOME_DIR`, `ZCODE_DESKTOP_USER_DATA_DIR`. Jangan ganti `HOME`/`USERPROFILE` atau `ZCODE_DESKTOP_APPLICATION_NAME` (startup macet).
+- Kalau jendela berhenti di layar login ("Welcome to ZCode") — misalnya profil dev baru atau profil terisolasi — UI tetap bisa diuji tanpa kredensial: klik **"Use API key"** lalu **"Skip for now"**.
 
 **Aplikasi lain yang selalu jalan (T-203)**
 - **Yang boleh dimatikan/di-restart agent hanya Fungu fork development** (instance dari repo ini).
