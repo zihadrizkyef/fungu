@@ -31,7 +31,8 @@ function refreshCanvas(): void {
   const canvas = document.querySelector<HTMLElement>(".fungu-canvas");
   const world = document.querySelector<HTMLElement>("[data-map-world]");
   if (!canvas || !world) return;
-  const match = /translate3d\(([-\d.]+)px, ([-\d.]+)px, 0\) scale\(([\d.]+)\)/u.exec(
+  // React writes the z as `0px`, so accept any third value (`0` included).
+  const match = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px,\s*[-\d.]+(?:px)?\)\s*scale\(([\d.]+)\)/u.exec(
     world.style.transform,
   );
   if (!match) return;
