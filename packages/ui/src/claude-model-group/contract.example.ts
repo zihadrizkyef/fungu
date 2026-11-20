@@ -4,6 +4,6 @@
 import type { ClaudeModelGroupLabels } from "./contract.js";
 import { useClaudeCliModelGroup } from "./useClaudeCliModelGroup.js";
 
-export function exampleClaudeModelGroup(labels: ClaudeModelGroupLabels) {
+export function useExampleClaudeModelGroup(labels: ClaudeModelGroupLabels) {
   return useClaudeCliModelGroup(labels);
 }

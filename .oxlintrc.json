@@ -183,6 +183,19 @@
       "rules": {
         "max-lines": "off"
       }
+    },
+    {
+      // Fungu (T-264): v3.18.2 turns react-hooks rules on for every file (see the
+      // earlier `**/*.{js,jsx,...}` override). The legacy pre-fork app under `app/`
+      // calls hooks conditionally by design and is read-only; keep the gate for the
+      // fork's own code. This override must stay after the repo-wide react override.
+      // Delete together with `app/`.
+      "files": ["app/**/*.{ts,tsx,js,jsx}"],
+      "plugins": ["react"],
+      "rules": {
+        "react/rules-of-hooks": "off",
+        "react/exhaustive-deps": "off"
+      }
     }
   ],
   "settings": {
