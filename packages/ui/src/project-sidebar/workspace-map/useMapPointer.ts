@@ -17,8 +17,9 @@ import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./lay
 import { MAP_ROOT_KEY, type MapNode, type MapTask } from "./model.js";
 import { groupCardContent } from "./map-forest.js";
 import {
-  LINK_DOT_HIT_RADIUS,
-  linkDotHit,
+  LINK_EDGE_OUTSIDE_BAND,
+  LINK_TARGET_MARGIN,
+  linkEdgeHover,
   middlePort,
   nearestEdge,
   type MapLinkPort,
@@ -119,7 +120,7 @@ export interface MapPreview {
   box: Box;
 }
 
-/** Connect dot shown on the card edge nearest the pointer (T-261). */
+/** Connect dot of the edge under the pointer (T-261; the whole edge counts). */
 export interface MapHoverLink {
   key: string;
   port: MapLinkPort;
@@ -244,19 +245,17 @@ export function useMapPointer({
   };
 
   /**
-   * Dot mode by position (T-261): inside the middle circle of an edge, the card is a
-   * connect handle. Everywhere else the resize handles own the edge, so the mode is
-   * decided once, not by which overlay happens to be under the pointer.
+   * Connect dot for the edge the pointer is near (revised 2026-11-20): the whole
+   * edge counts, inside or just outside the border, so the dot shows even when the
+   * pointer is not on it. Only the dot element starts a wire; the rest of the edge
+   * keeps its resize handle.
    */
-  const dotAt = (point: { x: number; y: number }): MapHoverLink | null => {
-    const node = cardAt(point, new Set(), LINK_DOT_HIT_RADIUS);
+  const hoverAt = (point: { x: number; y: number }): MapHoverLink | null => {
+    const node = cardAt(point, new Set(), LINK_EDGE_OUTSIDE_BAND);
     if (!node || !linkRules.canSource(node.key)) return null;
-    const hit = linkDotHit(node, point.x, point.y);
+    const hit = linkEdgeHover(node, point.x, point.y);
     return hit ? { key: node.key, port: hit.port } : null;
   };
-
-  /** Connect dot shown only while the pointer is in the middle circle of an edge. */
-  const hoverAt = (point: { x: number; y: number }): MapHoverLink | null => dotAt(point);
 
   /** Track the hovered target and its edge while a connect gesture is running. */
   const updateLink = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -266,7 +265,7 @@ export function useMapPointer({
     const exclude = new Set<string>(
       session.mode === "new" ? [session.sourceKey] : [session.childKey ?? ""],
     );
-    const target = cardAt(point, exclude, LINK_DOT_HIT_RADIUS);
+    const target = cardAt(point, exclude, LINK_TARGET_MARGIN);
     // The target port is always the middle of the side nearest the pointer.
     const targetPort = target ? middlePort(nearestEdge(target, point.x, point.y).side) : null;
     const valid =
@@ -387,14 +386,9 @@ export function useMapPointer({
       return;
     }
 
-    // Middle of an edge = connect mode, even when the DOM target under the pointer is
-    // a resize handle. Outside that circle the resize branch below takes over.
-    const dot = dotAt(worldPoint(event));
-    if (dot && event.button === 0) {
-      startNewLink(dot.key, dot.port, event);
-      return;
-    }
-
+    // Middle of an edge without the dot: the resize handle owns it. The dot itself is
+    // the only connect handle (T-261, revised 2026-11-20), and the resize strips stay
+    // reachable because the dot no longer carries a widened hit ring.
     const handle = target.closest<HTMLElement>("[data-resize-side]");
     const nodeElement = target.closest<HTMLElement>("[data-map-node]");
     const key = nodeElement?.dataset.mapKey;

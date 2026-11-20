@@ -60,17 +60,25 @@ export const LINK_PORT_T_MAX = 0.92;
 export const LINK_ARROW_GAP = 6;
 
 /**
- * How far *inside* the card the dot mode still counts (px). The dot sits on the
- * border; deeper inside the card the title/content takes over (select, rename).
+ * How far *inside* the card an edge still counts as hovered (px). The dot sits on
+ * the border; deeper inside the card the title/content takes over (select, rename).
+ * The whole edge counts, not just a middle circle (revision 2026-11-20).
  */
-export const LINK_DOT_INSIDE_BAND = 6;
+export const LINK_EDGE_INSIDE_BAND = 8;
 
 /**
- * Radius of the connect-dot hit circle around the middle of an edge (px). Inside the
- * circle the pointer is in "dot mode"; outside it the resize handles own the edge.
- * One spatial rule for both, so the mode never flickers at the same spot.
+ * How far *outside* the border the edge still counts as hovered (px). Covers the
+ * outer half of the dot plus a little approach room, so the dot stays reachable
+ * from outside the card.
  */
-export const LINK_DOT_HIT_RADIUS = 16;
+export const LINK_EDGE_OUTSIDE_BAND = 10;
+
+/**
+ * How far *outside* a card the pointer may be and still count as over it while a
+ * wire is being dragged (px). The target ring appears at that distance already, so
+ * dropping just beside a card still attaches to it.
+ */
+export const LINK_TARGET_MARGIN = 16;
 
 export const LINK_PORTS_STORAGE_KEY = "fungu:project-map:links";
 
@@ -462,22 +470,22 @@ export function middlePort(side: MapLinkSide): MapLinkPort {
 }
 
 /**
- * Connect-dot mode by position: the pointer is within `radius` of the middle of the
- * nearest edge. The circle straddles the border, so the dot stays reachable from the
- * outside too; everything outside the circle belongs to the resize handles.
+ * Connect-dot hover by position: the pointer is near *any* point of an edge, not
+ * only near the middle. The dot still sits at the middle of the edge; the rest of
+ * the edge keeps its resize handle, and only the dot element starts a wire
+ * (revised 2026-11-20, user: "hover edge → dot muncul, walau mouse tidak di atas
+ * dot"). A band on both sides of the border keeps the dot reachable from outside;
+ * deeper inside the card the title/content wins again.
  */
-export function linkDotHit(
+export function linkEdgeHover(
   box: MapLinkBox,
   x: number,
   y: number,
-  radius = LINK_DOT_HIT_RADIUS,
-): { port: MapLinkPort; distance: number } | null {
+): { port: MapLinkPort; side: MapLinkSide } | null {
   const hit = nearestEdge(box, x, y);
-  // Deeper inside the card the dot stops: the title row and its buttons take over.
-  if (hit.distance > LINK_DOT_INSIDE_BAND) return null;
-  const anchor = portAnchor(box, middlePort(hit.side));
-  const distance = Math.hypot(anchor.x - x, anchor.y - y);
-  return distance <= radius ? { port: middlePort(hit.side), distance } : null;
+  const band = hit.distance >= 0 ? LINK_EDGE_INSIDE_BAND : LINK_EDGE_OUTSIDE_BAND;
+  if (Math.abs(hit.distance) > band) return null;
+  return { port: middlePort(hit.side), side: hit.side };
 }
 
 /**

@@ -3,7 +3,7 @@ import {
   DEFAULT_LINK_PORTS,
   EMPTY_LINK_PORTS,
   clearLinkPorts,
-  linkDotHit,
+  linkEdgeHover,
   linkPortsMap,
   linkWirePath,
   middlePort,
@@ -218,20 +218,24 @@ describe("wire geometry", () => {
     expect(portAnchor(box, { side: "right", t: 0.5 }, 42)).toMatchObject({ x: 342, y: 80 });
   });
 
-  it("shows the connect dot only inside the middle circle of an edge", () => {
+  it("shows the connect dot anywhere along the hovered edge", () => {
     const right = nearestEdge(box, 295, 80);
     expect(right).toMatchObject({ side: "right", distance: 5, length: 60, along: 30 });
     expect(middlePort("right")).toEqual({ side: "right", t: 0.5 });
     // Middle of the right edge, from just inside and from just outside the border.
-    expect(linkDotHit(box, 295, 80)?.port).toEqual({ side: "right", t: 0.5 });
-    expect(linkDotHit(box, 315, 80)?.port).toEqual({ side: "right", t: 0.5 });
+    expect(linkEdgeHover(box, 295, 80)?.port).toEqual({ side: "right", t: 0.5 });
+    expect(linkEdgeHover(box, 305, 80)?.port).toEqual({ side: "right", t: 0.5 });
+    // The whole edge counts, not only its middle (revised 2026-11-20).
+    expect(linkEdgeHover(box, 297, 55)?.port).toEqual({ side: "right", t: 0.5 });
+    expect(linkEdgeHover(box, 297, 105)?.port).toEqual({ side: "right", t: 0.5 });
     // Deeper inside the card the title/content wins again.
-    expect(linkDotHit(box, 290, 80)).toBeNull();
-    // Same edge, away from its middle: resize mode.
-    expect(linkDotHit(box, 295, 55)).toBeNull();
-    // Top edge: middle connects, near the corner resizes.
-    expect(linkDotHit(box, 200, 55)?.port).toEqual({ side: "top", t: 0.5 });
-    expect(linkDotHit(box, 110, 55)).toBeNull();
+    expect(linkEdgeHover(box, 290, 80)).toBeNull();
+    // Too far outside the border is no longer the edge.
+    expect(linkEdgeHover(box, 315, 80)).toBeNull();
+    // Top edge: anywhere along it shows the top dot.
+    expect(linkEdgeHover(box, 200, 55)?.port).toEqual({ side: "top", t: 0.5 });
+    expect(linkEdgeHover(box, 120, 53)?.port).toEqual({ side: "top", t: 0.5 });
+    expect(linkEdgeHover(box, 200, 30)).toBeNull();
   });
 
   it("draws any side pair and stops the arrow short of the card", () => {
