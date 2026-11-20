@@ -10,6 +10,16 @@
 # map must read "Peta masih kosong" on a fresh profile — if real projects show up,
 # stop immediately.
 #
+# The bundled CLI agent needs its own storage too (T-201 follow-up): without these it
+# falls back to the user's real ~/.zcode and imports those ZCode sessions into the dev
+# map as nodes without a project. The agent reads them from its env (upstream defaults
+# live in apps/zcode-cli/packages/adapters):
+#   ZCODE_STORAGE_DIR      -> config storage.dir (agents, workflows, exec, cacb)
+#   ZCODE_SESSION_DB_PATH  -> config storage.sessionDbPath (session sqlite)
+#   ZCODE_LOG_DIR          -> CLI JSONL logs (default ~/.zcode/cli/log)
+# The Host passes its process env to the spawned agent untouched (these keys are not
+# in the sanitize list), so setting them here is enough — no upstream patch.
+#
 # Do NOT also override HOME/USERPROFILE or ZCODE_DESKTOP_APPLICATION_NAME: startup
 # then stalls before the main window (ARMS init rejects at `await armsInitPromise`
 # in packages/desktop/src/main/index.ts).
@@ -26,11 +36,17 @@ param(
 
 $data = Join-Path $Root "data"
 $userData = Join-Path $Root "userdata"
-New-Item -ItemType Directory -Force $data, $userData | Out-Null
+# CLI agent storage (sessions, subagent markdown, workflows, logs). Mirrors the
+# upstream layout: <storage>/cli/db/db.sqlite and <storage>/cli/log.
+$agent = Join-Path $Root "agent"
+New-Item -ItemType Directory -Force $data, $userData, $agent | Out-Null
 
 $env:ZCODE_DATA_BASE_DIR = $data
 $env:ZCODE_DESKTOP_HOME_DIR = $data
 $env:ZCODE_DESKTOP_USER_DATA_DIR = $userData
+$env:ZCODE_STORAGE_DIR = $agent
+$env:ZCODE_SESSION_DB_PATH = Join-Path $agent "cli\db\db.sqlite"
+$env:ZCODE_LOG_DIR = Join-Path $agent "cli\log"
 $env:ZCODE_DEV_CDP_PORT = $CdpPort
 
 Write-Host "Fungu dev on a separate profile: $Root (CDP :$CdpPort)" -ForegroundColor Yellow
