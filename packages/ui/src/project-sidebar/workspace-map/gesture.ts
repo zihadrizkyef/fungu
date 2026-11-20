@@ -133,7 +133,9 @@ export function dotGridStyle(camera: Camera): {
   backgroundPosition: string;
 } {
   const spacing = gridScreenSpacing(camera.k);
-  const dot = Math.min(1.1, Math.max(0.5, 1.1 * Math.sqrt(camera.k)));
+  // Kept a little bigger than the legacy 1.1 px so the grid is readable on the cream
+  // background (user, 2026-11-20); still shrinks while zoomed out.
+  const dot = Math.min(1.6, Math.max(0.7, 1.6 * Math.sqrt(camera.k)));
   return {
     backgroundImage: `radial-gradient(var(--fungu-dot) ${dot}px, transparent ${dot}px)`,
     backgroundSize: `${spacing}px ${spacing}px`,

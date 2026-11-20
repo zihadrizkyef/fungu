@@ -16,7 +16,8 @@
 html {
   /* Surfaces and text */
   --fungu-bg: #faf7f2;
-  --fungu-dot: #e3dbcd;
+  /* A touch stronger than the legacy #e3dbcd: the dot grid was hard to see (2026-11-20). */
+  --fungu-dot: #d6c8b0;
   --fungu-panel: #ffffff;
   --fungu-panel2: #fbf8f3;
   --fungu-line: #ebe4d8;
@@ -50,7 +51,7 @@ html {
 
 html.theme-zai-dark {
   --fungu-bg: #1e1e1e;
-  --fungu-dot: #303030;
+  --fungu-dot: #3c3c3c;
   --fungu-panel: #262626;
   --fungu-panel2: #2c2c2c;
   --fungu-line: #3a3a3a;

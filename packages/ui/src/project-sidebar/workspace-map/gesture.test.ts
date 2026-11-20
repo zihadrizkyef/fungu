@@ -168,4 +168,9 @@ describe("dotGridStyle", () => {
       Number(value.match(/ (\d+\.?\d*)px, transparent/)?.[1] ?? "0");
     expect(radius(zoomedOut.backgroundImage)).toBeLessThan(radius(zoomedIn.backgroundImage));
   });
+  it("keeps the dots readable at 100% (2026-11-20)", () => {
+    const radius = (value: string) =>
+      Number(value.match(/ (\d+\.?\d*)px, transparent/)?.[1] ?? "0");
+    expect(radius(dotGridStyle({ x: 0, y: 0, k: 1 }).backgroundImage)).toBeGreaterThanOrEqual(1.5);
+  });
 });
