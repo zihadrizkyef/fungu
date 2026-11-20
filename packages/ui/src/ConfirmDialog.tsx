@@ -35,6 +35,12 @@ import {
 } from "@/settings/automationConfirmDialogPresentation.js";
 import { SourceServerBoundaryDialogContent } from "@/remote/SourceServerBoundaryDialogContent.js";
 
+// Keyboard hints sit inside coloured buttons (Fungu amber/primary), where the muted
+// foreground tokens have too little contrast. A dark keycap keeps them legible on
+// every button variant without changing the button label's own colour.
+const KEYBOARD_HINT_CLASS =
+  "rounded bg-black/60 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white";
+
 export function ConfirmDialogHost() {
   const { intl } = useZCodeIntl();
   const theme = useZCodeStoreWithDefault<Theme>((state) => state.theme, "system");
@@ -337,7 +343,7 @@ export function ConfirmDialogHost() {
               >
                 <span>{cancelLabel}</span>
                 {displayedRequest?.showKeyboardHints !== false ? (
-                  <span className="font-mono text-ui-base text-foreground-subtle">esc</span>
+                  <kbd className={KEYBOARD_HINT_CLASS}>esc</kbd>
                 ) : null}
               </Button>
             )}
@@ -357,15 +363,7 @@ export function ConfirmDialogHost() {
             >
               <span>{confirmLabel}</span>
               {!destructive && displayedRequest?.showKeyboardHints !== false ? (
-                <span
-                  className={
-                    displayedRequest?.confirmVariant === "destructive"
-                      ? "text-ui-base text-destructive-foreground/60"
-                      : "text-ui-base text-primary-foreground/60"
-                  }
-                >
-                  ⏎
-                </span>
+                <kbd className={KEYBOARD_HINT_CLASS}>⏎</kbd>
               ) : null}
             </Button>
           </div>
