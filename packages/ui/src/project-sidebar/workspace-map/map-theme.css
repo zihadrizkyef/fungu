@@ -40,12 +40,20 @@
   transition: d var(--fungu-dur) var(--fungu-ease);
 }
 
-/* Legacy `.kan-garis path` also hits the marker path, overriding its fill attribute:
-   the arrowhead is a hollow outline, stroked 1.6 in marker units (T-257). */
+/* Solid arrowhead, as the legacy marker markup intended (`fill="var(--edge)"`
+   `stroke="none"`). T-257 had copied the legacy CSS accident that hollowed the
+   marker out — the wire then showed through the triangle and the outline was 1.6×
+   thicker than the wire. */
 .fungu-edge-arrow {
-  fill: none;
-  stroke: var(--fungu-edge);
-  stroke-width: 1.6;
+  fill: var(--fungu-edge);
+  stroke: none;
+}
+
+/* Marker content lives in <defs>, so `:hover` selectors never reach it; accent
+   wires get their own marker and swap it through `marker-end` (below). */
+.fungu-edge-arrow-accent {
+  fill: var(--fungu-accent);
+  stroke: none;
 }
 
 /* ---------- connect gestures (T-261) ---------- */
@@ -72,13 +80,11 @@
   cursor: grabbing;
 }
 
-/* Hovering a wire says "you can pull this": thicker and in the accent colour. */
+/* Hovering a wire says "you can pull this": thicker, accent coloured, accent arrow. */
 .fungu-wire:hover .fungu-edge {
   stroke: var(--fungu-accent);
   stroke-width: 2.6;
-}
-.fungu-wire:hover .fungu-edge-arrow {
-  stroke: var(--fungu-accent);
+  marker-end: url(#fungu-map-arrow-accent);
 }
 
 .fungu-edge-preview {

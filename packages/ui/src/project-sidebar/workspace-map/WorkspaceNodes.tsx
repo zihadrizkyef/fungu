@@ -129,6 +129,20 @@ export const MapWires = memo(function MapWires({
         >
           <path d="M0,0 L10,5 L0,10 z" className="fungu-edge-arrow" />
         </marker>
+        {/* Second copy for accent wires (hover, preview): marker content sits in
+            <defs>, so a `:hover` rule cannot recolour it — CSS swaps the marker
+            itself with `marker-end` instead. */}
+        <marker
+          id="fungu-map-arrow-accent"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L10,5 L0,10 z" className="fungu-edge-arrow-accent" />
+        </marker>
       </defs>
       {edges.map((edge) => {
         // The wire being pulled off is hidden; the dashed preview stands in for it.
@@ -170,7 +184,7 @@ export const MapWires = memo(function MapWires({
             "fungu-edge-preview",
             preview.snapped && "fungu-edge-preview-snapped",
           )}
-          markerEnd={preview.arrow ? "url(#fungu-map-arrow)" : undefined}
+          markerEnd={preview.arrow ? "url(#fungu-map-arrow-accent)" : undefined}
         />
       ) : null}
     </svg>
