@@ -236,7 +236,7 @@ export function MapWorld({
             hasChildren={(node.childCount ?? 0) > 0}
             innerCount={node.innerCount ?? 0}
             foldable={node.foldable !== false}
-            canAddChat={node.group.scope !== null && canCreateChat}
+            canAddChat={canCreateChat}
             detail={detail}
             x={box.x}
             y={box.y}

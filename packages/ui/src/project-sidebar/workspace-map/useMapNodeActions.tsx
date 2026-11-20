@@ -76,8 +76,6 @@ export interface MapGroupOps {
   action(action: MapMenuAction, key: string): void;
   /** Inline rename of a group card (`group:<id>` keys). */
   rename(key: string, name: string): void;
-  /** True when the group is scoped, so "Tambah chat" applies. */
-  scoped(key: string): boolean;
   /** Drop a just-created group whose rename was cancelled (T-242 R5). */
   discard(key: string): void;
   /** Starred group (T-244): the menu entry toggles "Bintangi"/"Lepas bintang". */
@@ -714,7 +712,6 @@ export function useMapNodeActions({
       pinned,
       canReset: hasOffset(menu.key),
       canEnterProject: menu.kind === "project" || menu.kind === "group",
-      groupScoped: menu.kind === "group" ? groupOps.scoped(menu.key) : undefined,
     }).map((entry) => ({
       id: entry.id,
       label: menuLabel(entry.id, t, pinned, menu.kind),

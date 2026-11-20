@@ -68,12 +68,8 @@ describe("mapMenuEntries", () => {
   });
 
   it("gives a group card the Fungu-side management set (T-174)", () => {
-    const scoped = mapMenuEntries("group", {
-      canCreateChat: true,
-      canReset: true,
-      groupScoped: true,
-    });
-    expect(ids(scoped)).toEqual([
+    const entries = mapMenuEntries("group", { canCreateChat: true, canReset: true });
+    expect(ids(entries)).toEqual([
       "enter-project",
       "add-chat",
       "add-group",
@@ -86,9 +82,8 @@ describe("mapMenuEntries", () => {
       "archive",
       "delete",
     ]);
-    // A map-level group holds projects, so it offers no chat creation.
-    const topLevel = mapMenuEntries("group", { canCreateChat: true, canReset: true });
-    expect(topLevel.find((entry) => entry.id === "add-chat")).toBeUndefined();
+    // T-265: a map-level group starts a chat too (it lands in "Tanpa proyek").
+    expect(entries.find((entry) => entry.id === "add-chat")).toBeDefined();
   });
 
   it("gives the root card a new project and a new group (T-238)", () => {

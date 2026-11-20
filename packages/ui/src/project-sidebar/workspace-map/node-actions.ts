@@ -59,8 +59,6 @@ export interface MapMenuOptions {
   canReset?: boolean;
   /** False when the map does not offer the "enter project" view (T-185). */
   canEnterProject?: boolean;
-  /** Group only (T-174): the group is scoped, so chats can be created inside. */
-  groupScoped?: boolean;
 }
 
 /**
@@ -99,7 +97,8 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
     // position, the chat list, and archive (its chats) before dissolving it.
     return [
       enter,
-      ...(options.groupScoped ? [createChat] : []),
+      // T-265: even a map-level group can start a chat (it lands in "Tanpa proyek").
+      createChat,
       { id: "add-group" },
       { id: "rename", separatorBefore: true },
       { id: "set-folder" },

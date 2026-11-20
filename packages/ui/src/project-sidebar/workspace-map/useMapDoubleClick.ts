@@ -17,11 +17,8 @@ export function useMapDoubleClick({
   onRenameChat,
   onCreateNode,
   onToggleGroup,
-  groupScoped,
 }: {
   canCreateChat: boolean;
-  /** The group holds chats (project scope), so a double click creates one (T-244). */
-  groupScoped(key: string): boolean;
   onCreateChat(key: string): void;
   onRenameChat(key: string): void;
   /**
@@ -53,9 +50,7 @@ export function useMapDoubleClick({
         where = target.closest("[data-map-title]") ? "taskTitle" : "task";
       }
 
-      const intent = doubleClickIntent(where, canCreateChat, {
-        groupScoped: where === "group" && key ? groupScoped(key) : false,
-      });
+      const intent = doubleClickIntent(where, canCreateChat);
       if (intent === "create-chat" && key) {
         onCreateChat(key);
         return;
@@ -73,7 +68,7 @@ export function useMapDoubleClick({
         onCreateNode(event.clientX - rect.left, event.clientY - rect.top);
       }
     },
-    [canCreateChat, onCreateChat, onCreateNode, onRenameChat, onToggleGroup, groupScoped],
+    [canCreateChat, onCreateChat, onCreateNode, onRenameChat, onToggleGroup],
   );
 }
 

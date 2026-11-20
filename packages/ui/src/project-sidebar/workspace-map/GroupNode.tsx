@@ -83,7 +83,7 @@ export const GroupNode = memo(function GroupNode({
   renaming: boolean;
   /** The rename names a card created a moment ago: Esc removes it ("Esc batal", T-246 P4). */
   renameFresh?: boolean;
-  /** A new chat can be created inside (scoped group); the icon is hidden otherwise. */
+  /** The shell gave the map a create-chat handler (T-265: also on map-level groups). */
   canAddChat: boolean;
   /** Which parts of the card this zoom level draws (T-186). */
   detail: MapDetail;

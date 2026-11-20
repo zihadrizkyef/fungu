@@ -209,7 +209,7 @@ describe("starred groups (B8)", () => {
   });
 
   it("offers star and archive in the group menu", () => {
-    const ids = mapMenuEntries("group", { groupScoped: true }).map((entry) => entry.id);
+    const ids = mapMenuEntries("group").map((entry) => entry.id);
     expect(ids).toContain("pin");
     expect(ids.indexOf("archive")).toBe(ids.indexOf("delete") - 1);
   });
@@ -222,9 +222,8 @@ describe("group interactions (R7, B7)", () => {
     expect(selectionCanFold(["task"])).toBe(false);
   });
 
-  it("creates a chat on double click of a scoped group, folds a map-level one", () => {
-    expect(doubleClickIntent("group", true, { groupScoped: true })).toBe("create-chat");
-    expect(doubleClickIntent("group", true, { groupScoped: false })).toBe("toggle-fold");
-    expect(doubleClickIntent("group", false, { groupScoped: true })).toBe("toggle-fold");
+  it("creates a chat on double click of any group, folds only without a handler (T-265)", () => {
+    expect(doubleClickIntent("group", true)).toBe("create-chat");
+    expect(doubleClickIntent("group", false)).toBe("toggle-fold");
   });
 });

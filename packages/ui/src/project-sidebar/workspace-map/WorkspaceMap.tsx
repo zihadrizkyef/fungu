@@ -377,7 +377,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     groupOps: {
       action: groups.groupAction,
       rename: groups.rename,
-      scoped: groups.scoped,
       discard: (key) => {
         groups.discard(key);
         updateLayoutStore((store) => clearOffset(store, key));
@@ -444,7 +443,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     onRenameChat: startRename,
     onCreateNode: createNode,
     onToggleGroup: toggleProject,
-    groupScoped: groups.scoped,
   });
 
   /** Boxes for the wires: the previewed card follows the pointer while dragging. */

@@ -236,7 +236,7 @@ export function useMapGroups({
     [state, t],
   );
 
-  /** "Tambah chat" inside a scoped group: project scope creates it in that project. */
+  /** "Tambah chat" from a group: scoped ones inherit the project and folder (T-265). */
   const addChat = useCallback(
     (key: string) => {
       if (!onCreateTask) return;
@@ -474,15 +474,6 @@ export function useMapGroups({
     ],
   );
 
-  /** True when the group key points at a scoped group ("Tambah chat" applies). */
-  const scoped = useCallback(
-    (key: string) => {
-      if (!key.startsWith("group:")) return false;
-      return scopeOfGroup(state, key.slice("group:".length)) !== null;
-    },
-    [state],
-  );
-
   /** Starred group (T-244): the menu says "Lepas bintang" and the card shows a star. */
   const pinned = useCallback(
     (key: string) =>
@@ -506,7 +497,6 @@ export function useMapGroups({
     moveProject,
     addChat,
     chatGroupTargets,
-    scoped,
     dialogs,
   };
 }
