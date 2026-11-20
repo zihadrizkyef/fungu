@@ -177,7 +177,7 @@ describe("dotGridStyle", () => {
     const zoomedIn = dotGridStyle({ x: 0, y: 0, k: 3 });
     expect(radius(zoomedOut.backgroundImage)).toBeLessThan(radius(zoomedIn.backgroundImage));
   });
-  it("keeps the dots readable at 100% (2026-11-20)", () => {
-    expect(radius(dotGridStyle({ x: 0, y: 0, k: 1 }).backgroundImage)).toBeGreaterThanOrEqual(1.5);
+  it("keeps the tuned 1 px radius at 100% (2026-11-20)", () => {
+    expect(radius(dotGridStyle({ x: 0, y: 0, k: 1 }).backgroundImage)).toBe(1);
   });
 });

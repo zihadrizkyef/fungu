@@ -51,7 +51,8 @@ html {
 
 html.theme-zai-dark {
   --fungu-bg: #1e1e1e;
-  --fungu-dot: #3c3c3c;
+  /* User tuning 2026-11-20: warm gold at 50% over the dark canvas. */
+  --fungu-dot: rgba(181, 154, 94, 0.5);
   --fungu-panel: #262626;
   --fungu-panel2: #2c2c2c;
   --fungu-line: #3a3a3a;

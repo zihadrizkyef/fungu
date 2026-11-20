@@ -124,31 +124,29 @@ export interface DotGridStyle {
   backgroundPosition: string;
 }
 
+/** Dot radius at 100% zoom, in screen pixels (user tuning, 2026-11-20). */
+const DOT_RADIUS = 1;
+/** Floor while zoomed out, so the dots never vanish. */
+const DOT_RADIUS_MIN = 0.45;
+
 /** Fallback dot color for the non-DOM (test) path; the app reads the Fungu token. */
 const FALLBACK_DOT_COLOR = "#d6c8b0";
 
 /**
- * Dot color and any size override. The dots are an SVG image, so the real color must
- * be inside the `fill` — a CSS variable cannot reach a background SVG. The Fungu token
- * (`--fungu-dot`, T-187) is read from the root and cached until the theme class or the
- * tweaker's inline variables change, so panning never calls `getComputedStyle`.
+ * Dot color. The dots are an SVG image, so the real color must be inside the `fill` —
+ * a CSS variable cannot reach a background SVG. The Fungu token (`--fungu-dot`, T-187)
+ * is read from the root and cached until the theme class changes, so panning never
+ * calls `getComputedStyle`.
  */
-let tokenCache: { key: string; color: string; radius: number | null } | null = null;
+let tokenCache: { key: string; color: string } | null = null;
 
-function dotTokens(): { color: string; radius: number | null } {
-  if (typeof document === "undefined") return { color: FALLBACK_DOT_COLOR, radius: null };
+function dotColor(): string {
+  if (typeof document === "undefined") return FALLBACK_DOT_COLOR;
   const root = document.documentElement;
-  const key = [
-    root.className,
-    root.style.getPropertyValue("--fungu-dot"),
-    root.style.getPropertyValue("--fungu-dot-r"),
-  ].join("|");
-  if (tokenCache && tokenCache.key === key) return tokenCache;
-  const style = getComputedStyle(root);
-  const color = style.getPropertyValue("--fungu-dot").trim() || FALLBACK_DOT_COLOR;
-  const radius = Number.parseFloat(style.getPropertyValue("--fungu-dot-r"));
-  tokenCache = { key, color, radius: Number.isFinite(radius) ? radius : null };
-  return tokenCache;
+  if (tokenCache && tokenCache.key === root.className) return tokenCache.color;
+  const color = getComputedStyle(root).getPropertyValue("--fungu-dot").trim();
+  tokenCache = { key: root.className, color: color || FALLBACK_DOT_COLOR };
+  return tokenCache.color;
 }
 
 let imageCache: { key: string; value: string } | null = null;
@@ -186,19 +184,11 @@ function dotImage(size: number, radius: number, color: string): string {
  */
 export function dotGridStyle(camera: Camera): DotGridStyle {
   const spacing = gridScreenSpacing(camera.k);
-  // Kept a little bigger than the legacy 1.1 px so the grid is readable on the cream
-  // background (user, 2026-11-20); still shrinks while zoomed out. The temporary
-  // tweaker overrides the size through `--fungu-dot-r` until the final value is picked.
-  const { color, radius } = dotTokens();
-  const dot = radius ?? Math.min(1.6, Math.max(0.7, 1.6 * Math.sqrt(camera.k)));
+  // Shrinks a little while zoomed out, so the dots keep a light visual weight.
+  const dot = Math.min(DOT_RADIUS, Math.max(DOT_RADIUS_MIN, DOT_RADIUS * Math.sqrt(camera.k)));
   return {
-    backgroundImage: dotImage(spacing, Math.round(dot * 100) / 100, color),
+    backgroundImage: dotImage(spacing, Math.round(dot * 100) / 100, dotColor()),
     backgroundSize: `${spacing}px ${spacing}px`,
     backgroundPosition: `${camera.x}px ${camera.y}px`,
   };
-}
-
-// Temporary (2026-11-20): the dot-grid tweaker, removed once the final look is chosen.
-if (import.meta.env.DEV && typeof document !== "undefined") {
-  void import("./grid-tweaker.js").then((module) => module.mountGridTweaker(dotGridStyle));
 }
