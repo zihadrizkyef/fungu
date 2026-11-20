@@ -8,11 +8,14 @@ import {
   type MapTask,
 } from "./model.js";
 import type { MapPreview } from "./useMapPointer.js";
+import type { MapHoverLink, MapLinkView } from "./useMapPointer.js";
+import type { MapLinkPortPair } from "./map-links.js";
 import { detailFlags, detailLevel, type MapDetail } from "./detail-level.js";
 import { mapCullRect, visibleCards, visibleWires } from "./viewport.js";
 import type { MapGroupActions, MapProjectActions, MapTaskActions } from "./card-parts.js";
 import { GroupNode } from "./GroupNode.js";
 import { MapWires, MoreNode, ProjectNode, TaskNode } from "./WorkspaceNodes.js";
+import { MapLinkLayer } from "./MapLinkLayer.js";
 
 /**
  * The laid-out cards of the map, inside the panned/zoomed world layer (T-195 split
@@ -55,6 +58,9 @@ export function MapWorld({
   nodes,
   boxes,
   preview,
+  link,
+  hoverLink,
+  ports,
   selectedKeys,
   expanded,
   drafts,
@@ -77,6 +83,12 @@ export function MapWorld({
   /** Boxes for the wires; the previewed card follows the pointer while dragging. */
   boxes: ReadonlyMap<string, MapNode>;
   preview: MapPreview | null;
+  /** Wire being dragged (T-261); the wire layer draws it and hides the old one. */
+  link: MapLinkView | null;
+  /** Edge dot under the pointer while no wire is being dragged. */
+  hoverLink: MapHoverLink | null;
+  /** Stored edges of the wires (T-261). */
+  ports: ReadonlyMap<string, MapLinkPortPair>;
   selectedKeys: ReadonlySet<string>;
   expanded: ReadonlySet<string>;
   drafts: ReadonlyMap<string, number>;
@@ -202,7 +214,7 @@ export function MapWorld({
         height,
       }}
     >
-      <MapWires edges={wires} boxes={boxes} dotKeys={dotKeys} />
+      <MapWires edges={wires} boxes={boxes} dotKeys={dotKeys} ports={ports} link={link} />
       {drawn.map((node) => {
         const box = preview?.key === node.key ? preview.box : node;
         const selected = selectedKeys.has(node.key);
@@ -301,6 +313,24 @@ export function MapWorld({
           />
         ) : null;
       })}
+      {/* Connect affectations live above the cards, in world coordinates (T-261). */}
+      <MapLinkLayer
+        boxes={boxes}
+        hover={
+          link
+            ? link.mode === "new"
+              ? { key: link.sourceKey, port: link.fromPort }
+              : link.childKey && link.childPort
+                ? { key: link.childKey, port: link.childPort }
+                : null
+            : hoverLink
+        }
+        target={
+          link?.targetKey && link.targetPort
+            ? { key: link.targetKey, port: link.targetPort, valid: link.valid }
+            : null
+        }
+      />
     </div>
   );
 }

@@ -759,3 +759,14 @@ T-258 menutup 2 beda terakhir: ikon folder "Tanpa proyek" dan tombol ⚙ di bar.
 - **Ikut keputusan user, bukan sesi:** gear Pengaturan di menu logo title bar (T-198).
 
 **T-257 (2026-11-19):** kartu akar sintetis dihapus; sisa beda jendela penuh hanya yang tercatat di atas. Kamera tersimpan dan offset seret lama bisa terlihat bergeser sekali karena kolom akar hilang; "Rapikan posisi" mengembalikannya.
+
+### 13.4 Sambung node lewat garis (T-261, K-94)
+
+Peta bisa menyusun ulang hubungan induk–anak tanpa dialog "Pindahkan…": node dibuat bebas (klik 2× latar), lalu disambung dengan garis.
+
+- **Titik sambung:** hover kartu grup/proyek menampilkan titik ungu di sisi yang paling dekat dengan kursor — kanan, kiri, atas, atau bawah — di posisi kursor sepanjang sisi itu (band 18 px dari tepi). Titiknya hanya bisa ditekan saat tampil, jadi tubuh kartu tetap bisa diseret.
+- **Menarik garis:** garis pratinjau putus-putus mengikuti kursor. Kartu tujuan menyala (ring + titik di sisi terdekat kursor); lepas → kartu itu menjadi **anak** dari kartu sumber. Sisi asal dan sisi tujuan diingat, jadi garis bisa keluar dari sisi bawah dan masuk ke sisi atas, dan tetap begitu setelah aplikasi dibuka ulang (`fungu:project-map:links`).
+- **Memutus / pindah induk:** hover garis yang bisa dicabut menebalkan garis; menariknya melepas ujung induk. Lepas di ruang kosong = putus (grup kembali ke peta utama, proyek keluar dari grup, chat kembali ke proyeknya); lepas di kartu lain = pindah induk ke kartu itu. Garis proyek→chat adalah fakta upstream, tidak bisa dicabut.
+- **Posisi tidak bergerak:** menyambung dan memutus membekukan posisi semua kartu yang tampil dan melewati refit kamera (K-94). Tata letak otomatis hanya untuk kartu baru; "Rapikan posisi" mengembalikan tata letak otomatis kalau user mau.
+- **Aturan:** grup→grup, grup→proyek (grup peta), proyek→grup peta, grup→chat seproyek. Ditolak: lingkaran, proyek→proyek, proyek→chat, chat sebagai induk. Satu node satu induk; sambung ulang = pindah induk, termasuk cabangnya.
+- **Berkas:** `map-links.ts` (aturan + port + geometri, 16 tes), `freeze.ts` + `useMapFreeze.ts` (pembekuan posisi), `useMapLinkActions.ts` (aksi + penyimpanan port), `MapLinkLayer.tsx` (titik/ring target), `useMapPointer.ts` (gestur), `MapWires` (garis per sisi + hit path), `map-theme.css` (gaya). Mockup: `design/acuan/Fungu Peta Sambung Node.html` (`?langkah=1..6` menunjukkan keadaan tetap).

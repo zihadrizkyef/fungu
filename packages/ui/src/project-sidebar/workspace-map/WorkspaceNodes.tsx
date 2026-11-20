@@ -1,13 +1,15 @@
 import { memo, type ReactNode } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import {
-  MAP_FOLD_DOT_X,
-  wirePath,
-  type MapEdge,
-  type MapTaskStatus,
-} from "./model.js";
+import { MAP_FOLD_DOT_X, type MapEdge, type MapTaskStatus } from "./model.js";
 import { STATUS_COLOR } from "./card-parts.js";
+import {
+  DEFAULT_LINK_PORTS,
+  linkWirePath,
+  type MapLinkPort,
+  type MapLinkPortPair,
+} from "./map-links.js";
+import type { MapLinkView } from "./useMapPointer.js";
 
 export { AMBER, ResizeHandles, STATUS_COLOR } from "./card-parts.js";
 export { ProjectNode } from "./ProjectNode.js";
@@ -32,24 +34,85 @@ export { TaskNode } from "./TaskNode.js";
 
 type WireBox = { x: number; y: number; w: number; h: number };
 
+/** The wire being dragged: path plus how the layer should draw it. */
+interface WirePreview {
+  d: string;
+  /** The loose end is on a card, so the wire would really attach there. */
+  snapped: boolean;
+  /** Arrow at the child end (a rewire always points at its child). */
+  arrow: boolean;
+}
+
+const POINTER_FROM: MapLinkPort = { side: "right", t: 0.5 };
+const POINTER_TO: MapLinkPort = { side: "left", t: 0.5 };
+const pointerBox = (point: { x: number; y: number }): WireBox => ({
+  x: point.x,
+  y: point.y,
+  w: 0,
+  h: 0,
+});
+
+function previewPath(
+  link: MapLinkView,
+  boxes: ReadonlyMap<string, WireBox>,
+): WirePreview | null {
+  if (link.mode === "new") {
+    const from = boxes.get(link.sourceKey);
+    if (!from) return null;
+    if (link.targetKey && link.targetPort) {
+      const to = boxes.get(link.targetKey);
+      if (!to) return null;
+      return {
+        d: linkWirePath(from, link.fromPort, to, link.targetPort),
+        snapped: link.valid,
+        arrow: link.valid,
+      };
+    }
+    return {
+      d: linkWirePath(from, link.fromPort, pointerBox(link.pointer), POINTER_TO, { endGap: 0 }),
+      snapped: false,
+      arrow: false,
+    };
+  }
+  if (!link.childKey || !link.childPort) return null;
+  const child = boxes.get(link.childKey);
+  if (!child) return null;
+  if (link.targetKey && link.targetPort) {
+    const from = boxes.get(link.targetKey);
+    if (!from) return null;
+    return {
+      d: linkWirePath(from, link.targetPort, child, link.childPort),
+      snapped: link.valid,
+      arrow: true,
+    };
+  }
+  return {
+    d: linkWirePath(pointerBox(link.pointer), POINTER_FROM, child, link.childPort, { endGap: 0 }),
+    snapped: false,
+    arrow: true,
+  };
+}
+
 /** Curves with arrowheads from each parent to its children, drawn under the cards. */
 export const MapWires = memo(function MapWires({
   edges,
   boxes,
   dotKeys,
+  ports,
+  link,
 }: {
   edges: readonly MapEdge[];
   boxes: ReadonlyMap<string, WireBox>;
   /** Cards that carry a fold dot: their wires start at the dot, joined to the card by a trunk. */
   dotKeys: ReadonlySet<string>;
+  /** Stored edge of each wire (T-261); missing entries keep the legacy right → left. */
+  ports: ReadonlyMap<string, MapLinkPortPair>;
+  /** The wire currently being dragged, drawn dashed over the map. */
+  link: MapLinkView | null;
 }) {
+  const preview = link ? previewPath(link, boxes) : null;
   return (
-    <svg
-      className="pointer-events-none absolute left-0 top-0 overflow-visible"
-      width={1}
-      height={1}
-      aria-hidden="true"
-    >
+    <svg className="fungu-wires" aria-hidden="true">
       <defs>
         <marker
           id="fungu-map-arrow"
@@ -64,16 +127,22 @@ export const MapWires = memo(function MapWires({
         </marker>
       </defs>
       {edges.map((edge) => {
+        // The wire being pulled off is hidden; the dashed preview stands in for it.
+        if (link?.mode === "rewire" && link.childKey === edge.to) return null;
         const from = boxes.get(edge.from);
         const to = boxes.get(edge.to);
         if (!from || !to) return null;
+        const pair = ports.get(edge.to) ?? DEFAULT_LINK_PORTS;
+        const inset =
+          pair.from.side === "right" && dotKeys.has(edge.from) ? MAP_FOLD_DOT_X : 0;
+        const d = linkWirePath(from, pair.from, to, pair.to, { fromInset: inset });
         return (
-          <path
-            key={`${edge.from}>${edge.to}`}
-            d={wirePath(from, to, dotKeys.has(edge.from) ? MAP_FOLD_DOT_X : 0)}
-            className="fungu-edge"
-            markerEnd="url(#fungu-map-arrow)"
-          />
+          <g key={`${edge.from}>${edge.to}`} className="fungu-wire">
+            <path d={d} className="fungu-edge" markerEnd="url(#fungu-map-arrow)" />
+            {edge.removable ? (
+              <path d={d} className="fungu-edge-hit" data-wire-child={edge.to} />
+            ) : null}
+          </g>
         );
       })}
       {[...dotKeys].map((key) => {
@@ -89,6 +158,16 @@ export const MapWires = memo(function MapWires({
           />
         );
       })}
+      {preview ? (
+        <path
+          d={preview.d}
+          className={cn(
+            "fungu-edge-preview",
+            preview.snapped && "fungu-edge-preview-snapped",
+          )}
+          markerEnd={preview.arrow ? "url(#fungu-map-arrow)" : undefined}
+        />
+      ) : null}
     </svg>
   );
 });

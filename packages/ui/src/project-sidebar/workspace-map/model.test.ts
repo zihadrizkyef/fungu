@@ -424,8 +424,8 @@ describe("layoutMap", () => {
     expect(headB?.y).toBe((taskA2?.y ?? 0) + (taskA2?.h ?? 0) + MAP_TASK_GAP + MAP_PROJECT_GAP);
     // No incoming wire to a top-level card.
     expect(layout.edges).toEqual([
-      { from: "a", to: "task:a1" },
-      { from: "a", to: "task:a2" },
+      { from: "a", to: "task:a1", removable: false },
+      { from: "a", to: "task:a2", removable: false },
     ]);
   });
 
@@ -486,7 +486,7 @@ describe("layoutMap", () => {
     const layout = layoutNested([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
     expect(layout.nodes.map((node) => node.kind)).toEqual(["group", "project"]);
     expect(layout.nodes[1]?.foldable).toBe(true);
-    expect(layout.edges).toEqual([{ from: "group:w", to: "a" }]);
+    expect(layout.edges).toEqual([{ from: "group:w", to: "a", removable: true }]);
   });
 
   it("keeps a folded project the size of an empty one (no mini preview)", () => {
@@ -524,7 +524,7 @@ describe("layoutMap", () => {
     const layout = layoutMap([mapProject("a", tasks)], new Set());
     for (const node of layout.nodes.filter((item) => item.kind === "task")) {
       expect(node.project?.key).toBe("a");
-      expect(layout.edges).toContainEqual({ from: "a", to: node.key });
+      expect(layout.edges).toContainEqual({ from: "a", to: node.key, removable: false });
     }
   });
 

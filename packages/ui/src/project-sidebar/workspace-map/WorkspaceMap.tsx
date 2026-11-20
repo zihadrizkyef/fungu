@@ -1,5 +1,4 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LoaderCircle } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
@@ -14,7 +13,6 @@ import {
   type MapTask,
 } from "./model.js";
 import { useMapForests } from "./useMapForests.js";
-import { selectionCanFold } from "./node-actions.js";
 import { branchTrail, forestChats, forestDrawnChats, groupKey, layoutMap } from "./map-forest.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
@@ -29,8 +27,8 @@ import {
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
-import { LegendItem } from "./WorkspaceNodes.js";
 import { MapWorld } from "./MapWorld.js";
+import { MapCanvasStatus } from "./MapCanvasStatus.js";
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
 import { useTaskDrafts } from "./useTaskDrafts.js";
 import { useTaskTokens } from "./useTaskTokens.js";
@@ -44,13 +42,13 @@ import { useMapPointer } from "./useMapPointer.js";
 import { useCanvasMenuSelect, useMapDoubleClick } from "./useMapDoubleClick.js";
 import { useMapNodeActions } from "./useMapNodeActions.js";
 import { useMapGroups } from "./useMapGroups.js";
+import { useMapFreeze } from "./useMapFreeze.js";
+import { useMapLinkActions } from "./useMapLinkActions.js";
 import { useMapReveal } from "./useMapReveal.js";
 import { foldKeys, persistExpanded, readExpanded } from "./expanded-store.js";
 import { MapNodeMenu } from "./MapNodeMenu.js";
-import { MapSelectionBar } from "./MapSelectionBar.js";
 import { MapChatsPanel } from "./MapChatsPanel.js";
 import { MapChatsColumn } from "./MapChatsColumn.js";
-import { MapEmptyState } from "./MapEmptyState.js";
 import { MapDeleteDialog } from "./MapDeleteDialog.js";
 import { MapMoveDialog } from "./MapMoveDialog.js";
 import { MapPalette } from "./MapPalette.js";
@@ -286,6 +284,23 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     setLayoutStore((current) => updater(current));
   }, []);
 
+  // "Positions belong to the user" (T-261): connecting or disconnecting a node
+  // freezes every card where it is before the new forest is painted.
+  const { snapshotPositions, scheduleFreeze } = useMapFreeze({
+    layout,
+    displayNodeByKey,
+    updateLayoutStore,
+  });
+  const links = useMapLinkActions({
+    state: groups.state,
+    apply: groups.apply,
+    tree,
+    snapshotPositions,
+    scheduleFreeze,
+    expandBranch: (keys) => expandBranchRef.current?.(keys),
+    keepCamera: skipNextFit,
+  });
+
   const toggleProject = useCallback((key: string) => {
     setExpanded((current) => {
       const next = new Set(current);
@@ -403,7 +418,13 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   startRenameRef.current = startRename;
   panelOpenerRef.current = (key: string) => openPanel(key, "active");
 
-  const { preview, panning, handlers } = useMapPointer({
+  const {
+    preview,
+    panning,
+    link: linkView,
+    hoverLink,
+    handlers,
+  } = useMapPointer({
     cameraRef,
     layoutStore,
     baseNodeByKey,
@@ -414,6 +435,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     setSelectedKeys,
     openTask,
     openMenu,
+    linkRules: links.rules,
+    onLink: links.link,
+    onDetach: links.detach,
   });
 
   /** Double click (T-194): chat on a project, rename on a chat title, dialog on empty. */
@@ -607,6 +631,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           )}
           data-testid="project-map-canvas"
           data-dragging={preview ? "true" : undefined}
+          data-linking={linkView ? "true" : undefined}
           style={dotGridStyle(camera)}
           {...handlers}
           onDoubleClick={handleDoubleClick}
@@ -620,6 +645,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             nodes={displayLayout.nodes}
             boxes={wireBoxes}
             preview={preview}
+            link={linkView}
+            hoverLink={hoverLink}
+            ports={links.ports}
             selectedKeys={selectedKeys}
             expanded={expanded}
             drafts={drafts}
@@ -653,64 +681,24 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             }}
           />
 
-          {multiSelected ? (
-            <MapSelectionBar
-              camera={camera}
-              boxes={selectedBoxes}
-              countLabel={t("selectionCount", { count: selectedCards.length })}
-              pinState={selectionPinState(selectedTasks.map((node) => node.task?.pinned ?? false))}
-              hasTasks={selectedTasks.length > 0}
-              canFold={selectionCanFold(selectedCards.map((node) => node.kind))}
-              labels={{
-                fold: t("selectionFold"),
-                pin: t("selectionPin"),
-                move: t("selectionMove"),
-                archive: t("selectionArchive"),
-                delete: t("selectionDelete"),
-                clear: t("selectionClear"),
-              }}
-              onAction={(action) =>
-                runSelectionAction(
-                  action,
-                  selectedCards.map((node) => node.key),
-                  () => setSelectedKeys(new Set()),
-                )
-              }
-            />
-          ) : null}
-
-          {emptyView && !loading && !error ? (
-            <MapEmptyState view={emptyView} onAction={runEmptyAction} />
-          ) : null}
-          {!layout.nodes.length && !loading && error ? (
-            <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
-              <p className="fungu-empty">{error}</p>
-            </div>
-          ) : null}
-          {loading && !layout.nodes.length ? (
-            <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <LoaderCircle className="fungu-faint size-4 animate-spin" />
-            </div>
-          ) : null}
-          {error && layout.nodes.length ? (
-            <p
-              role="alert"
-              className="fungu-map-error absolute inset-x-3 bottom-10 px-2 py-1 text-ui-xs"
-            >
-              {error}
-            </p>
-          ) : null}
-
-          {/* No legend over the empty state (P6, legacy `Kanvas.tsx:1452-1495`). */}
-          {emptyView ? null : (
-            <div className="fungu-legend" aria-hidden="true">
-              <LegendItem status="attention" label={t("status.attention")} />
-              <LegendItem status="failed" label={t("status.failed")} />
-              <LegendItem status="running" label={t("status.running")} />
-              <LegendItem status="waiting" label={t("status.waiting")} />
-              <LegendItem status="done" label={t("status.done")} />
-            </div>
-          )}
+          <MapCanvasStatus
+            selectedCards={multiSelected ? selectedCards : null}
+            pinState={selectionPinState(selectedTasks.map((node) => node.task?.pinned ?? false))}
+            camera={camera}
+            boxes={selectedBoxes}
+            emptyView={emptyView}
+            onEmptyAction={runEmptyAction}
+            onSelectionAction={(action) =>
+              runSelectionAction(
+                action,
+                selectedCards.map((node) => node.key),
+                () => setSelectedKeys(new Set()),
+              )
+            }
+            loading={loading}
+            error={error}
+            hasNodes={layout.nodes.length > 0}
+          />
         </div>
 
         <MapChatsColumn

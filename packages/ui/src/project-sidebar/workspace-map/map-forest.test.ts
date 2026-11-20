@@ -122,8 +122,8 @@ describe("buildMapForest + nested layout (T-174)", () => {
     expect(groupNode?.x).toBe((projectNode?.x ?? 0) + (projectNode?.w ?? 0) + MAP_COLUMN_GAP);
     // The claimed chat hangs under the group, one column further right.
     expect(chatNode?.x).toBe((groupNode?.x ?? 0) + (groupNode?.w ?? 0) + MAP_COLUMN_GAP);
-    expect(layout.edges).toContainEqual({ from: "a", to: "group:g1" });
-    expect(layout.edges).toContainEqual({ from: "group:g1", to: "task:a1" });
+    expect(layout.edges).toContainEqual({ from: "a", to: "group:g1", removable: true });
+    expect(layout.edges).toContainEqual({ from: "group:g1", to: "task:a1", removable: true });
   });
 
   it("spaces nested sibling branches like leaves, 18 px (legacy JARAK_Y, T-257)", () => {

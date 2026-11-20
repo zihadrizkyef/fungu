@@ -48,6 +48,107 @@
   stroke-width: 1.6;
 }
 
+/* ---------- connect gestures (T-261) ---------- */
+
+/* The wire layer spans the whole world so the invisible hit strokes work far from
+   the 1×1 SVG origin; only the hit strokes take pointer events. */
+.fungu-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.fungu-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: grab;
+}
+.fungu-edge-hit:active {
+  cursor: grabbing;
+}
+
+/* Hovering a wire says "you can pull this": thicker and in the accent colour. */
+.fungu-wire:hover .fungu-edge {
+  stroke: var(--fungu-accent);
+  stroke-width: 2.6;
+}
+.fungu-wire:hover .fungu-edge-arrow {
+  stroke: var(--fungu-accent);
+}
+
+.fungu-edge-preview {
+  fill: none;
+  stroke: var(--fungu-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 7 6;
+  pointer-events: none;
+}
+.fungu-edge-preview-snapped {
+  stroke-dasharray: none;
+}
+
+.fungu-canvas[data-linking="true"] {
+  cursor: crosshair;
+}
+
+/* Connect dot (hover) and target ring/dot live above the cards, in world space. */
+.fungu-link-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.fungu-link-dot,
+.fungu-link-target-dot {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--fungu-node);
+  border-radius: 50%;
+  background: var(--fungu-accent);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 35%);
+  pointer-events: none;
+}
+
+.fungu-link-dot {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.fungu-link-dot::after {
+  /* Bigger hit area than the dot itself, like the legacy card icons. */
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+
+.fungu-link-target-dot {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fungu-accent) 25%, transparent);
+}
+.fungu-link-target-dot[data-invalid="true"] {
+  background: var(--fungu-err);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fungu-err) 22%, transparent);
+}
+
+.fungu-link-target {
+  position: absolute;
+  border: 2px solid var(--fungu-accent);
+  border-radius: 12px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fungu-accent) 26%, transparent);
+  pointer-events: none;
+}
+.fungu-link-target[data-invalid="true"] {
+  border-color: var(--fungu-err);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fungu-err) 20%, transparent);
+}
+
 /* Dragging and resizing follow the pointer immediately (K-09). */
 .fungu-canvas[data-dragging="true"] .fungu-edge,
 .fungu-canvas[data-dragging="true"] .fungu-card {

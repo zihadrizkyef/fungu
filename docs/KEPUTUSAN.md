@@ -938,3 +938,13 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Sesi tanpa task** (riset, diskusi, perbaikan cepat, orkestrasi): cukup judul yang menjelaskan pekerjaannya, misalnya `Riset kanvas legacy` — tanpa awalan `S-`, tanggal, atau nama agent.
 - **Tetap berlaku:** satu sesi = satu task (AGENTS.md); tanggal mulai klaim tetap dicatat di kolom "Dikerjakan" TASKS.md, dan tanggal entri tetap ada di judul PROGRESS.md.
 - **Alasan:** user meminta nama sesi lebih manusiawi karena `S-2026-11-16-claude-peta` sulit dibaca di daftar sesi; nomor task sudah unik dan mudah dicari.
+
+## K-94 · Posisi node milik user; sambung/putus lewat garis tidak menggeser apa pun (T-261)
+
+**Berlaku** · 2026-11-20 · melengkapi K-91 (peta) dan mengganti asumsi "menyambung = menata ulang pohon".
+
+- **Sambung lewat garis:** kartu yang di-hover menampilkan titik sambung di sisi yang paling dekat dengan kursor (kanan/kiri/atas/bawah), di posisi kursor sepanjang sisi itu. Menarik titik ke kartu lain menjadikan kartu tujuan **anak** dari kartu sumber; garis boleh keluar-masuk dari sisi mana pun. Sisi asal dan sisi tujuan disimpan per anak di `fungu:project-map:links` (`fungu:project-map:links` berisi `{from:{side,t}, to:{side,t}}`), jadi sambungan lama tanpa data itu tetap tampil kanan→kiri.
+- **Satu induk:** menyambung ulang memindahkan induk (anak beserta cabangnya), bukan menambah induk kedua. Menarik garis yang sudah ada ke ruang kosong memutus sambungan; melepasnya di kartu lain memindahkan induk ke kartu itu.
+- **Posisi milik user:** menyambung atau memutus **tidak** menggeser kartu mana pun dan **tidak** menggeser kamera. Semua kartu yang sedang tampil dibekukan di posisinya (offset disimpan lewat `freeze.ts`/`useMapFreeze.ts`), dan refit kamera otomatis dilewati (`skipNextFit`). Tata letak otomatis hanya dipakai untuk kartu yang baru lahir (node bebas di titik klik, node di dalam di dekat induk) dan saat user menekan **Rapikan posisi**.
+- **Aturan yang diizinkan:** grup→grup, grup→proyek (hanya grup peta), proyek→grup peta, grup→chat yang seproyek. **Ditolak:** lingkaran (induk ada di dalam anak), proyek→proyek, proyek→chat, dan chat sebagai induk. Alasan penolakan muncul sebagai toast, bukan diam.
+- **Alasan:** user meminta pembuatan node tidak harus lewat tombol "Bikin node di dalam" dan menegaskan "posisi node harus hak prerogatif user bukan app". Refit kamera dan tata ulang otomatis saat menyambung melanggar itu.

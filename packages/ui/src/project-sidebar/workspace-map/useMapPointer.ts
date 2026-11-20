@@ -16,6 +16,7 @@ import { gridWorldStep, snapOffset } from "./grid.js";
 import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./layout-store.js";
 import { MAP_ROOT_KEY, type MapNode, type MapTask } from "./model.js";
 import { groupCardContent } from "./map-forest.js";
+import { LINK_HOVER_BAND, nearestPort, type MapLinkPort } from "./map-links.js";
 import {
   isResizeSide,
   resizeBox,
@@ -26,6 +27,7 @@ import {
 } from "./resize.js";
 import { selectionAfterClick, selectionAfterContextMenu } from "./selection.js";
 import type { MapMenuTarget } from "./useMapNodeActions.js";
+import type { MapLinkRules } from "./useMapLinkActions.js";
 
 /**
  * Pointer, click and context-menu handling of the map canvas (T-173, T-184).
@@ -35,6 +37,11 @@ import type { MapMenuTarget } from "./useMapNodeActions.js";
  * instead of one handler per card. Behaviour is the legacy one (K-09): background
  * drag pans, dragging a card offsets it, eight handles resize it, gestures never go
  * through the 0.4 s tween, and the click that follows a drag or resize is swallowed.
+ *
+ * Connect gestures (T-261) live here too: hovering near a card edge shows a connect
+ * dot on that edge, dragging the dot draws a wire to another card, and dragging an
+ * existing wire pulls it off (release on empty = disconnect, on a card = re-parent).
+ * What may connect to what is decided by `map-links.ts`, never by the pointer.
  */
 
 const CORNER_RESET_MS = 400;
@@ -106,6 +113,49 @@ export interface MapPreview {
   box: Box;
 }
 
+/** Connect dot shown on the card edge nearest the pointer (T-261). */
+export interface MapHoverLink {
+  key: string;
+  port: MapLinkPort;
+}
+
+/** The wire being dragged, in world coordinates (what the wire layer draws). */
+export interface MapLinkView {
+  mode: "new" | "rewire";
+  /** Parent card (`new`: where the drag started). */
+  sourceKey: string;
+  /** Rewire: the card whose incoming wire is being pulled off. */
+  childKey: string | null;
+  /** Port on the parent. */
+  fromPort: MapLinkPort;
+  /** Rewire: the child's fixed port (the wire keeps touching that edge). */
+  childPort: MapLinkPort | null;
+  /** Loose end of the wire, under the pointer. */
+  pointer: { x: number; y: number };
+  targetKey: string | null;
+  targetPort: MapLinkPort | null;
+  /** The hovered target may accept the link. */
+  valid: boolean;
+}
+
+interface LinkSession {
+  mode: "new" | "rewire";
+  pointerId: number;
+  sourceKey: string;
+  sourcePort: MapLinkPort;
+  childKey: string | null;
+  childPort: MapLinkPort | null;
+  pointer: { x: number; y: number };
+  targetKey: string | null;
+  targetPort: MapLinkPort | null;
+  valid: boolean;
+}
+
+/** Ports compare by edge and a rounded position, so idle moves never re-render. */
+function samePort(left: MapLinkPort, right: MapLinkPort): boolean {
+  return left.side === right.side && Math.abs(left.t - right.t) < 0.001;
+}
+
 export function useMapPointer({
   cameraRef,
   layoutStore,
@@ -117,6 +167,9 @@ export function useMapPointer({
   setSelectedKeys,
   openTask,
   openMenu,
+  linkRules,
+  onLink,
+  onDetach,
 }: {
   cameraRef: React.RefObject<Camera>;
   layoutStore: LayoutStore;
@@ -130,15 +183,95 @@ export function useMapPointer({
   setSelectedKeys(updater: (current: ReadonlySet<string>) => ReadonlySet<string>): void;
   openTask(task: MapTask): void;
   openMenu(target: MapMenuTarget): void;
+  /** What may connect to what, from the current forest and group store. */
+  linkRules: MapLinkRules;
+  onLink(sourceKey: string, targetKey: string, from: MapLinkPort, to: MapLinkPort): void;
+  onDetach(childKey: string): void;
 }) {
   const [preview, setPreview] = useState<MapPreview | null>(null);
   const [panning, setPanning] = useState(false);
+  const [link, setLink] = useState<MapLinkView | null>(null);
+  const [hoverLink, setHoverLink] = useState<MapHoverLink | null>(null);
 
   const panRef = useRef<PanSession | null>(null);
   const dragRef = useRef<DragSession | null>(null);
   const resizeRef = useRef<ResizeSession | null>(null);
+  const linkRef = useRef<LinkSession | null>(null);
   const suppressClickUntilRef = useRef(0);
   const cornerPressRef = useRef<{ key: string; at: number } | null>(null);
+
+  /** Pointer position in world coordinates (the space the cards live in). */
+  const worldPoint = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const camera = cameraRef.current;
+    return {
+      x: (event.clientX - rect.left - camera.x) / camera.k,
+      y: (event.clientY - rect.top - camera.y) / camera.k,
+    };
+  };
+
+  /** Topmost linkable card under a world point (later layout entries are drawn on top). */
+  const cardAt = (point: { x: number; y: number }, exclude: ReadonlySet<string>) => {
+    const nodes = [...displayNodeByKey.values()];
+    for (let index = nodes.length - 1; index >= 0; index -= 1) {
+      const node = nodes[index]!;
+      if (node.kind !== "group" && node.kind !== "project" && node.kind !== "task") continue;
+      if (exclude.has(node.key)) continue;
+      if (
+        point.x >= node.x &&
+        point.x <= node.x + node.w &&
+        point.y >= node.y &&
+        point.y <= node.y + node.h
+      ) {
+        return node;
+      }
+    }
+    return null;
+  };
+
+  /** Connect dot shown while the pointer is inside a card's edge band. */
+  const hoverAt = (point: { x: number; y: number }): MapHoverLink | null => {
+    const node = cardAt(point, new Set());
+    if (!node || !linkRules.canSource(node.key)) return null;
+    const nearest = nearestPort(node, point.x, point.y);
+    if (nearest.distance > LINK_HOVER_BAND) return null;
+    return { key: node.key, port: nearest.port };
+  };
+
+  /** Track the hovered target and its edge while a connect gesture is running. */
+  const updateLink = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const session = linkRef.current;
+    if (!session) return;
+    const point = worldPoint(event);
+    const exclude = new Set<string>(
+      session.mode === "new" ? [session.sourceKey] : [session.childKey ?? ""],
+    );
+    const target = cardAt(point, exclude);
+    const targetPort = target ? nearestPort(target, point.x, point.y).port : null;
+    const valid =
+      target !== null &&
+      (session.mode === "new"
+        ? linkRules.canLink(session.sourceKey, target.key)
+        : session.childKey !== null && linkRules.canLink(target.key, session.childKey));
+    linkRef.current = {
+      ...session,
+      pointer: point,
+      targetKey: target?.key ?? null,
+      targetPort,
+      valid,
+    };
+    setLink({
+      mode: session.mode,
+      sourceKey: session.sourceKey,
+      childKey: session.childKey,
+      fromPort: session.sourcePort,
+      childPort: session.childPort,
+      pointer: point,
+      targetKey: target?.key ?? null,
+      targetPort,
+      valid,
+    });
+  };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 && event.button !== 1) return;
@@ -147,9 +280,88 @@ export function useMapPointer({
     const target = event.target as HTMLElement;
     if (target.closest("[data-no-drag]")) return;
 
+    // Connect dot (T-261) wins over the resize handles and the card drag: it sits on
+    // the card edge. The dot is drawn by the wire layer, not inside the card.
+    const linkHandle = target.closest<HTMLElement>("[data-link-handle]");
+    if (linkHandle && event.button === 0) {
+      const linkKey = linkHandle.dataset.linkKey;
+      const side = linkHandle.dataset.linkSide;
+      const t = Number(linkHandle.dataset.linkT);
+      if (!linkKey || !side || !Number.isFinite(t)) return;
+      const sourcePort: MapLinkPort = { side: side as MapLinkPort["side"], t };
+      const pointer = worldPoint(event);
+      setDirect(cameraRef.current);
+      linkRef.current = {
+        mode: "new",
+        pointerId: event.pointerId,
+        sourceKey: linkKey,
+        sourcePort,
+        childKey: null,
+        childPort: null,
+        pointer,
+        targetKey: null,
+        targetPort: null,
+        valid: false,
+      };
+      setHoverLink(null);
+      setLink({
+        mode: "new",
+        sourceKey: linkKey,
+        childKey: null,
+        fromPort: sourcePort,
+        childPort: null,
+        pointer,
+        targetKey: null,
+        targetPort: null,
+        valid: false,
+      });
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
+
+    // Existing wire: pull it off its parent. Release on empty = disconnect; on a card
+    // = re-parent the child there (`map-links.ts` decides whether that is allowed).
+    const wire = target.closest<HTMLElement>("[data-wire-child]");
+    if (wire && event.button === 0) {
+      const childKey = wire.dataset.wireChild;
+      if (!childKey || !linkRules.canDetach(childKey)) return;
+      const childPort = linkRules.portsOf(childKey).to;
+      const pointer = worldPoint(event);
+      setDirect(cameraRef.current);
+      linkRef.current = {
+        mode: "rewire",
+        pointerId: event.pointerId,
+        sourceKey: childKey,
+        sourcePort: childPort,
+        childKey,
+        childPort,
+        pointer,
+        targetKey: null,
+        targetPort: null,
+        valid: false,
+      };
+      setHoverLink(null);
+      setLink({
+        mode: "rewire",
+        sourceKey: childKey,
+        childKey,
+        fromPort: childPort,
+        childPort,
+        pointer,
+        targetKey: null,
+        targetPort: null,
+        valid: false,
+      });
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
+
     const handle = target.closest<HTMLElement>("[data-resize-side]");
     const nodeElement = target.closest<HTMLElement>("[data-map-node]");
     const key = nodeElement?.dataset.mapKey;
+    setHoverLink(null);
 
     if (handle && nodeElement && key && event.button === 0) {
       const side = handle.dataset.resizeSide;
@@ -218,6 +430,12 @@ export function useMapPointer({
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const linking = linkRef.current;
+    if (linking && linking.pointerId === event.pointerId) {
+      updateLink(event);
+      return;
+    }
+
     const resize = resizeRef.current;
     if (resize && resize.pointerId === event.pointerId) {
       const zoom = cameraRef.current.k;
@@ -255,15 +473,56 @@ export function useMapPointer({
     }
 
     const pan = panRef.current;
-    if (!pan || pan.pointerId !== event.pointerId) return;
-    setDirect({
-      ...pan.origin,
-      x: pan.origin.x + (event.clientX - pan.startX),
-      y: pan.origin.y + (event.clientY - pan.startY),
+    if (pan && pan.pointerId === event.pointerId) {
+      setDirect({
+        ...pan.origin,
+        x: pan.origin.x + (event.clientX - pan.startX),
+        y: pan.origin.y + (event.clientY - pan.startY),
+      });
+      return;
+    }
+
+    // Idle: show the connect dot on the edge nearest the pointer.
+    const next = hoverAt(worldPoint(event));
+    setHoverLink((current) => {
+      if (current === next) return current;
+      if (current && next && current.key === next.key && samePort(current.port, next.port)) {
+        return current;
+      }
+      return next;
     });
   };
 
+  /** Resolve a connect gesture: make the link, re-parent, detach, or cancel. */
+  const finishLink = (cancelled: boolean) => {
+    const session = linkRef.current;
+    linkRef.current = null;
+    setLink(null);
+    setHoverLink(null);
+    suppressClickUntilRef.current = performance.now() + CLICK_SUPPRESS_MS;
+    if (!session || cancelled) return;
+    if (session.mode === "new") {
+      // Released on empty canvas: nothing was connected, nothing changes.
+      if (!session.targetKey || !session.targetPort) return;
+      onLink(session.sourceKey, session.targetKey, session.sourcePort, session.targetPort);
+      return;
+    }
+    if (!session.childKey) return;
+    if (!session.targetKey || !session.targetPort) {
+      onDetach(session.childKey);
+      return;
+    }
+    if (!session.childPort) return;
+    onLink(session.targetKey, session.childKey, session.targetPort, session.childPort);
+  };
+
   const endPointer = (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const linking = linkRef.current;
+    if (linking && linking.pointerId === event.pointerId) {
+      finishLink(cancelled);
+      return;
+    }
+
     const resize = resizeRef.current;
     if (resize && resize.pointerId === event.pointerId) {
       resizeRef.current = null;
@@ -321,7 +580,7 @@ export function useMapPointer({
 
   const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
-    if (target.closest("[data-resize-side]")) return;
+    if (target.closest("[data-resize-side]") || target.closest("[data-link-handle]")) return;
     const node = target.closest<HTMLElement>("[data-map-node]");
     const key = node?.dataset.mapKey;
     if (node && key) {
@@ -372,12 +631,17 @@ export function useMapPointer({
   return {
     preview,
     panning,
+    link,
+    hoverLink,
     setPreview,
     handlers: {
       onPointerDown,
       onPointerMove,
       onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => endPointer(event, false),
       onPointerCancel: (event: ReactPointerEvent<HTMLDivElement>) => endPointer(event, true),
+      onPointerLeave: () => {
+        if (!linkRef.current) setHoverLink(null);
+      },
       onClickCapture,
       onClick,
       onContextMenu,

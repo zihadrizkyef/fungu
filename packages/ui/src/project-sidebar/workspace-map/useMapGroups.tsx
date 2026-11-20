@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -94,6 +94,22 @@ export function useMapGroups({
 
   const update = useCallback((updater: (current: MapGroupState) => MapGroupState) => {
     setState((current) => updater(current));
+  }, []);
+
+  /**
+   * Low-level update for the connect gesture (T-261): the pure store returns the
+   * same object when it refuses, and the caller needs to know so it can skip the
+   * position freeze instead of pinning cards for a change that never happened.
+   */
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const apply = useCallback((updater: (current: MapGroupState) => MapGroupState): boolean => {
+    const current = stateRef.current;
+    const next = updater(current);
+    if (next === current) return false;
+    stateRef.current = next;
+    setState(next);
+    return true;
   }, []);
 
   const nameOf = useCallback(
@@ -476,6 +492,7 @@ export function useMapGroups({
 
   return {
     state,
+    apply,
     groupAction,
     pinned,
     rename,

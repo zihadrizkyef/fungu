@@ -200,6 +200,12 @@ export interface MapNode {
 export interface MapEdge {
   from: string;
   to: string;
+  /**
+   * The wire can be pulled off the child (T-261): the child is drawn here by the
+   * Fungu group store (a synthetic group, or a chat/project inside one), not by an
+   * upstream project → chat relation that has no meaningful "detach".
+   */
+  removable?: boolean;
 }
 
 export interface MapLayout {

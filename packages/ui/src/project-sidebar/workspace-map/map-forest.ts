@@ -446,6 +446,13 @@ export function layoutMap(
       for (const child of branch.children) {
         const sub = buildBranch(child, childX, key, depth + 1);
         for (const node of sub.nodes) childNodes.push({ ...node, y: node.y + cursor });
+        // The wire into a nested branch belongs to the Fungu tree: a group can be
+        // pulled back out, and a project can leave a map-level group (T-261).
+        childEdges.push({
+          from: key,
+          to: branchKey(child),
+          removable: !isProject || child.card.kind === "group",
+        });
         childEdges.push(...sub.edges);
         // Legacy spaces nested siblings like leaves (`JARAK_Y`); only top-level
         // branches get the extra `JARAK_CABANG` below.
@@ -475,7 +482,9 @@ export function layoutMap(
           hasTokens,
           counts: {},
         });
-        childEdges.push({ from: key, to: id });
+        // A chat inside a project is an upstream fact; inside a group it is a claim
+        // the user made, so only that wire can be pulled off.
+        childEdges.push({ from: key, to: id, removable: !isProject });
         cursor += taskSize.h + MAP_TASK_GAP;
         lastGap = MAP_TASK_GAP;
         maxX = Math.max(maxX, childX + taskSize.w);
@@ -526,8 +535,9 @@ export function layoutMap(
     };
     return {
       nodes: [cardNode, ...childNodes.map((node) => ({ ...node, y: node.y + childShift }))],
-      // Top-level branches have no parent card, so no incoming wire (legacy forest).
-      edges: parentKey ? [{ from: parentKey, to: key }, ...childEdges] : childEdges,
+      // The incoming wire is added by the parent's loop (it knows whether it may be
+      // pulled off); top-level branches have no parent card (legacy forest).
+      edges: childEdges,
       span,
       maxX,
     };
