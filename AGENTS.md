@@ -55,6 +55,7 @@ Branch: `main` = tempat menulis. `zcode-fork` = riwayat, jangan ditulis. `legacy
 Jebakan yang paling sering:
 - **Jangan pakai `pnpm dev:desktop` polos.** Itu membaca akun ZCode asli user.
 - **Build installer gagal di `prepare:agent-bundle` (`Cannot connect to D: resolve failed`)** = GNU tar Git Bash dipakai, bukan `tar.exe` Windows. Taruh `C:\Windows\System32\tar.exe` (bsdtar) di depan `PATH` sebelum build; jangan ubah kode upstream.
+- **Sejak v3.18.2 (T-264), `pre-dev` mewajibkan `prepare:windows-runtime-host`** = CMake + Visual Studio 17 2022 (workload C++). Tanpa keduanya `pnpm dev:desktop` dan `.\scripts\dev-desktop-isolated.ps1` berhenti dengan `spawn cmake ENOENT` sebelum jendela terbuka. Pasang CMake + VS Build Tools, atau untuk smoke-test UI saja lewati `ensure-local-runtime-assets` sementara (jangan di-commit); tanpa runtime host sesi chat tidak bisa dijalankan.
 - `tsc -p packages/ui/tsconfig.json` selalu gagal (TS6305). Pakai `tsc -b` di atas.
 - **Pre-push hook** (`.husky/pre-push` → `scripts/fungu-pre-push.mjs`) memilih tingkat cek dari isi push:
   - **docs**: hanya `docs/`, `design/`, `*.md` → cuma cek worktree bersih. Instan.

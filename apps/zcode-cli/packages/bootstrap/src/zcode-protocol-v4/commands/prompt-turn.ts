@@ -200,9 +200,8 @@ export async function preflightPromptTurn(
   // T-235/K-83: Claude subscription models run through the official `claude` binary
   // (input-facade), not the ZCode Provider Registry, so registry checks do not apply.
   if (requestedSelection?.providerId === CLAUDE_CLI_PROVIDER_ID) return;
-  if (!usesExecutionSelection) {
-    await host.ensureModelReady?.(record);
-  }
+  // v3.18.2 removed the empty `ensureModelReady` host hook; admission now goes straight
+  // to the single capacity check below.
   // 普通 Selection 必须在 ACK 前拒绝，避免后台创建 Model 失败后静默丢输入。
   // Bug 原因：这里曾把带声明式退回的 execution Selection 也按普通 Selection 拒绝，
   // 导致 Highspeed 的 Provider/Model 缺失在 Core 执行 fallback 前直接失败。只有非排队、
