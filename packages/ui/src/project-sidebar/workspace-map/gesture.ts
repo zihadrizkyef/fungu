@@ -134,11 +134,18 @@ export function dotGridStyle(camera: Camera): {
 } {
   const spacing = gridScreenSpacing(camera.k);
   // Kept a little bigger than the legacy 1.1 px so the grid is readable on the cream
-  // background (user, 2026-11-20); still shrinks while zoomed out.
+  // background (user, 2026-11-20); still shrinks while zoomed out. The temporary
+  // tweaker overrides the size through `--fungu-dot-r` until the final value is picked.
   const dot = Math.min(1.6, Math.max(0.7, 1.6 * Math.sqrt(camera.k)));
+  const size = `var(--fungu-dot-r, ${dot}px)`;
   return {
-    backgroundImage: `radial-gradient(var(--fungu-dot) ${dot}px, transparent ${dot}px)`,
+    backgroundImage: `radial-gradient(var(--fungu-dot) ${size}, transparent ${size})`,
     backgroundSize: `${spacing}px ${spacing}px`,
     backgroundPosition: `${camera.x}px ${camera.y}px`,
   };
+}
+
+// Temporary (2026-11-20): the dot-grid tweaker, removed once the final look is chosen.
+if (import.meta.env.DEV && typeof document !== "undefined") {
+  void import("./grid-tweaker.js").then((module) => module.mountGridTweaker());
 }

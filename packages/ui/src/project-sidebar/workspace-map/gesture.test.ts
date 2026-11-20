@@ -145,6 +145,9 @@ describe("cameraFromFit", () => {
 });
 
 describe("dotGridStyle", () => {
+  // The size sits inside the `--fungu-dot-r` fallback while the temporary tweaker exists.
+  const radius = (value: string) =>
+    Number(value.match(/var\(--fungu-dot-r, ([\d.]+)px\)/u)?.[1] ?? "0");
   it("keeps the dot spacing at 16 px or more and follows the camera", () => {
     const style = dotGridStyle({ x: 10, y: -20, k: 0.25 });
     const spacing = Number((style.backgroundSize.split(" ")[0] ?? "").replace("px", ""));
@@ -164,13 +167,9 @@ describe("dotGridStyle", () => {
   it("shrinks the dots a little when zoomed out", () => {
     const zoomedOut = dotGridStyle({ x: 0, y: 0, k: 0.2 });
     const zoomedIn = dotGridStyle({ x: 0, y: 0, k: 3 });
-    const radius = (value: string) =>
-      Number(value.match(/ (\d+\.?\d*)px, transparent/)?.[1] ?? "0");
     expect(radius(zoomedOut.backgroundImage)).toBeLessThan(radius(zoomedIn.backgroundImage));
   });
   it("keeps the dots readable at 100% (2026-11-20)", () => {
-    const radius = (value: string) =>
-      Number(value.match(/ (\d+\.?\d*)px, transparent/)?.[1] ?? "0");
     expect(radius(dotGridStyle({ x: 0, y: 0, k: 1 }).backgroundImage)).toBeGreaterThanOrEqual(1.5);
   });
 });
