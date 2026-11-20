@@ -6,7 +6,7 @@ Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`).
 
 1. Baca ulang file ini tepat sebelum mengklaim.
 2. Ambil task `todo` yang semua task di kolom "Butuh"-nya sudah tidak ada di papan ini (sudah `done`).
-3. Klaim: ubah status jadi `doing`, isi "Dikerjakan" dengan `S-<tanggal>-<agent>-<topik> · <tanggal>`, salin barisnya ke "Sedang dikerjakan".
+3. Klaim: ubah status jadi `doing`, isi "Dikerjakan" dengan `<nama sesi> · <tanggal>`, misalnya `T-243 · Hapus proyek dari peta · 2026-11-20`; salin barisnya ke "Sedang dikerjakan".
 4. Jangan menyentuh "Area" milik task `doing` sesi lain.
 5. Selesai: isi "Hasil", ubah jadi `done`, lalu **pindahkan barisnya ke TASKS-ARSIP.md** (milestone yang sama) dan hapus dari "Sedang dikerjakan". Pekerjaan lanjutan ditulis sebagai task baru.
 

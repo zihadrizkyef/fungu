@@ -65,7 +65,7 @@ Jebakan yang paling sering:
 
 ## Alur kerja satu sesi (jalur penuh)
 
-1. **Nama sesi:** `S-<tanggal>-<agent>-<topik>`, misalnya `S-2026-11-16-claude-peta`.
+1. **Nama sesi:** `T-<nomor> · <judul task>`, misalnya `T-243 · Hapus proyek dari peta`. Judul boleh dipendekkan dari TASKS.md dan ditulis seperti bahasa manusia — tanpa kode tanggal atau nama agent. Sesi yang tidak punya task (riset, diskusi, perbaikan cepat) cukup diberi judul yang menjelaskan pekerjaannya, misalnya `Riset kanvas legacy`.
 2. **Pilih task** `todo` di TASKS.md yang semua "Butuh"-nya sudah selesai. Task yang diminta user langsung boleh diambil; tambahkan dulu ke papan. **Jangan ambil task `batal`.**
 3. **Klaim sebelum mulai:** baca ulang TASKS.md, ubah status jadi `doing`, isi "Dikerjakan", salin baris ke "Sedang dikerjakan". Kalau sudah diklaim sesi lain, pilih task lain.
 4. **Kerjakan.**
@@ -132,7 +132,7 @@ Jebakan yang paling sering:
 | Grup | Node berisi node lain |
 | Chat | Node paling ujung, satu sesi agent |
 | Akar | Node teratas (`parent_id` NULL) |
-| Sesi (kerja) | Satu percakapan agent yang mengerjakan proyek ini, misalnya `S-2026-11-16-claude-peta` |
+| Sesi (kerja) | Satu percakapan agent yang mengerjakan proyek ini, misalnya `T-243 · Hapus proyek dari peta` |
 | Status chat | `jalan` · `butuh_kamu` · `nunggu` · `beres` · `kendala` |
 | Dilipat | Grup yang isinya disembunyikan |
 | Fokus hari ini | Hanya menampilkan cabang berbintang |

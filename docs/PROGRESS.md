@@ -7,13 +7,15 @@ File ini hanya menyimpan **paling banyak 8 entri**. Kalau lebih, pindahkan entri
 Format tiap entri:
 
 ```
-## <tanggal> · S-<tanggal>-<agent>-<topik>
+## <tanggal> · <nama sesi>
 **Task:** T-xxx, T-yyy (status akhirnya)
 **Yang dikerjakan:** poin singkat, sebutkan file yang berubah
 **Keputusan baru:** K-xx (atau "–")
 **Belum selesai / lanjut dari:** apa yang tersisa dan di mana berhentinya
 **Catatan untuk sesi berikutnya:** jebakan, hal yang perlu ditanyakan ke user, dll.
 ```
+
+`<nama sesi>` mengikuti AGENTS.md: `T-<nomor> · <judul task>` (mis. `T-243 · Hapus proyek dari peta`). Sesi tanpa task memakai judul biasa, mis. `Riset kanvas legacy`.
 
 ## 2026-11-19 · S-2026-11-19-zcode-hapus-proyek
 **Task:** T-260 (done)

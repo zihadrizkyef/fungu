@@ -80,7 +80,7 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Akibatnya:**
   - Aturan bersama hanya ditulis di AGENTS.md.
   - `CLAUDE.md` = `@AGENTS.md` + tambahan khusus fitur Claude Code (skill, browser pane).
-  - Nama sesi menyertakan agent: `S-<tanggal>-<agent>-<topik>`.
+  - Nama sesi menyertakan agent: `S-<tanggal>-<agent>-<topik>` (**diganti oleh K-93**).
 
 ### K-13
 **Folder aplikasi (`app/`) dipisah dari folder helper** · 2026-11-03 · Berlaku
@@ -929,3 +929,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Efeknya:** chat di dalam proyek dihapus permanen lewat jalur hapus chat upstream (`mutateProjectTask`), record proyeknya di-soft-delete lewat `deleteProject` sehingga masih bisa dipulihkan di Pengaturan › Proyek. Proyek tanpa chat tidak menampilkan tombol "Arsipkan saja".
 - **Arsipkan proyek tetap tidak ada di menu:** dari peta, "arsip" hanya berarti mengarsipkan chat cabangnya (kartu proyek tidak punya status arsip upstream), jadi menaruhnya di menu proyek akan menyesatkan.
 - **Alasan:** user melaporkan "di Fungu Dev tidak ada tombol delete" sambil menunjuk menu kartu proyek; legacy selalu punya hapus di menu node mana pun.
+
+## K-93 · Nama sesi pakai nomor + judul task, tanpa kode tanggal/agent
+
+**Berlaku** · 2026-11-20 · menggantikan aturan nama sesi di K-12.
+
+- **Format:** `T-<nomor> · <judul task>`, misalnya `T-243 · Hapus proyek dari peta`. Judul boleh dipendekkan dari TASKS.md dan ditulis seperti bahasa manusia.
+- **Sesi tanpa task** (riset, diskusi, perbaikan cepat, orkestrasi): cukup judul yang menjelaskan pekerjaannya, misalnya `Riset kanvas legacy` — tanpa awalan `S-`, tanggal, atau nama agent.
+- **Tetap berlaku:** satu sesi = satu task (AGENTS.md); tanggal mulai klaim tetap dicatat di kolom "Dikerjakan" TASKS.md, dan tanggal entri tetap ada di judul PROGRESS.md.
+- **Alasan:** user meminta nama sesi lebih manusiawi karena `S-2026-11-16-claude-peta` sulit dibaca di daftar sesi; nomor task sudah unik dan mudah dicari.
