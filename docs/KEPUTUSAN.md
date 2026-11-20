@@ -948,3 +948,12 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Posisi milik user:** menyambung atau memutus **tidak** menggeser kartu mana pun dan **tidak** menggeser kamera. Semua kartu yang sedang tampil dibekukan di posisinya (offset disimpan lewat `freeze.ts`/`useMapFreeze.ts`), dan refit kamera otomatis dilewati (`skipNextFit`). Tata letak otomatis hanya dipakai untuk kartu yang baru lahir (node bebas di titik klik, node di dalam di dekat induk) dan saat user menekan **Rapikan posisi**.
 - **Aturan yang diizinkan:** grup→grup, grup→proyek (hanya grup peta), proyek→grup peta, grup→chat yang seproyek. **Ditolak:** lingkaran (induk ada di dalam anak), proyek→proyek, proyek→chat, dan chat sebagai induk. Alasan penolakan muncul sebagai toast, bukan diam.
 - **Alasan:** user meminta pembuatan node tidak harus lewat tombol "Bikin node di dalam" dan menegaskan "posisi node harus hak prerogatif user bukan app". Refit kamera dan tata ulang otomatis saat menyambung melanggar itu.
+## K-95 · "Rapikan posisi" menata bentuk tanpa mengubah urutan kartu (T-262)
+
+**Berlaku** · 2026-11-20 · menggantikan konsep lama "Rapikan posisi = reset offset ke urutan data".
+
+- **Konsep:** Rapikan hanya mengubah x/y. Urutan saudara (proyek di akar, grup/chat di dalam induk) diambil dari posisi kartu saat itu, lalu disimpan bersama bentuknya; tata letak berikutnya memakai urutan itu, jadi kartu tidak pernah bertukar tempat.
+- **Bentuk yang dipakai:** **Rapi** (pohon menyamping yang sekarang), **Bagan** (anak berjajar di bawah induk, garis dari bawah ke atas), **Akar pohon** (induk di kiri atas, anak melangkah ke kanan sambil turun).
+- **Tidak dipakai:** bentuk **Chart** (satu kolom per proyek) yang ikut diusulkan di mockup — user menilai bentuk itu sulit karena bukan lagi node dengan garis penghubung.
+- **Penyimpanan:** `fungu:project-map:arrange` berisi `{shape, order}` per parent key, bukan offset per kartu. Drag setelahnya tetap disimpan di `fungu:project-map:layout` dan dibuang saat Rapikan diklik.
+- **Alasan:** user: "rapihkan itu bukan mengurutkan posisi node … saat user klik rapikan posisi maka ga boleh ada urutan yg berubah. yg berubah cuma x dan y relatif dengan posisi existing sesuai bentuk rapi yg dipilih".

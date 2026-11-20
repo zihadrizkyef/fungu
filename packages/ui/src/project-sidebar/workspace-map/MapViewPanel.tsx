@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { ListTree, Network, Waypoints } from "lucide-react";
 import { CardIcon } from "./card-parts.js";
 import {
   MAP_VIEW_SWITCHES,
@@ -8,18 +8,25 @@ import {
   type MapFilterKey,
 } from "./map-filters.js";
 import type { MapFilters } from "./model.js";
+import type { MapTidyShape } from "./arrange-store.js";
 
 /**
  * "Tampilan" popover of the map bar (T-194, port of the legacy `Dropdown`/`Saklar`).
  *
  * The chip carries a badge with how many filters are active, and the panel is split in
  * two sections like the legacy bar: **Tampilkan** with one switch row per filter (title
- * plus the legacy subtitle) and **Posisi** with "Pas ke layar" and the layout reset.
- * T-245 moved "Pas ke layar" here from the canvas corner buttons (the legacy canvas has
- * none; zooming stays on Ctrl+wheel). Not a Radix menu: the
+ * plus the legacy subtitle) and **Posisi** with the tidy shapes (T-262). "Rapikan"
+ * never reorders cards: each shape only moves x/y, in the order the cards were left
+ * in. Not a Radix menu: the
  * map already draws its card menu with the legacy `.fungu-menu` look, and a portal
  * would leave the Fungu tokens behind (T-184 note).
  */
+
+export type MapViewShape = {
+  id: MapTidyShape;
+  label: string;
+  hint: string;
+};
 
 export type MapViewLabels = {
   button: string;
@@ -27,23 +34,32 @@ export type MapViewLabels = {
   position: string;
   /** Title and subtitle of each switch, keyed by filter. */
   switches: Record<MapFilterKey, { label: string; hint: string }>;
-  reset: string;
-  resetHint: string;
-  resetNone: string;
+  tidy: string;
+  /** Line under the "Rapikan" heading: the order never changes. */
+  tidyHint: string;
+  shapes: readonly MapViewShape[];
+  /** Marker on the shape the map is currently using. */
+  shapeActive: string;
+};
+
+const SHAPE_ICONS: Record<MapTidyShape, typeof ListTree> = {
+  rapi: ListTree,
+  bagan: Network,
+  akar: Waypoints,
 };
 
 export function MapViewPanel({
   filters,
-  canReset,
+  tidyShape,
   labels,
   onChange,
-  onResetPositions,
+  onTidy,
 }: {
   filters: MapFilters;
-  canReset: boolean;
+  tidyShape: MapTidyShape;
   labels: MapViewLabels;
   onChange(filters: MapFilters): void;
-  onResetPositions(): void;
+  onTidy(shape: MapTidyShape): void;
 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -113,27 +129,36 @@ export function MapViewPanel({
           })}
           <div className="fungu-menu-sep" />
           <h4 className="fungu-menu-head">{labels.position}</h4>
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!canReset}
-            data-testid="project-map-view-menu-reset-positions"
-            className="fungu-menu-item"
-            onClick={() => {
-              onResetPositions();
-              setOpen(false);
-            }}
-          >
-            <span className="fungu-menu-icon" aria-hidden="true">
-              <RotateCcw className="size-3.5" />
-            </span>
-            <span className="fungu-menu-label">
-              {labels.reset}
-              <small className="fungu-menu-sub">
-                {canReset ? labels.resetHint : labels.resetNone}
-              </small>
-            </span>
-          </button>
+          <div className="fungu-menu-note fungu-tidy-note">
+            <b>{labels.tidy}</b> · {labels.tidyHint}
+          </div>
+          {labels.shapes.map((shape) => {
+            const Icon = SHAPE_ICONS[shape.id];
+            const checked = tidyShape === shape.id;
+            return (
+              <button
+                key={shape.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={checked}
+                data-testid={`project-map-view-menu-tidy-${shape.id}`}
+                className="fungu-menu-item fungu-tidy-item"
+                onClick={() => {
+                  onTidy(shape.id);
+                  setOpen(false);
+                }}
+              >
+                <span className="fungu-menu-icon" aria-hidden="true">
+                  <Icon className="size-3.5" />
+                </span>
+                <span className="fungu-menu-label">
+                  {shape.label}
+                  <small className="fungu-menu-sub">{shape.hint}</small>
+                </span>
+                {checked ? <span className="fungu-menu-note">{labels.shapeActive}</span> : null}
+              </button>
+            );
+          })}
         </div>
       ) : null}
     </span>

@@ -213,18 +213,22 @@ export function CardIcon({ name, size = 16 }: { name: CardIconName; size?: numbe
 
 /**
  * Fold dot of a group/project card: sits on the wire leaving the card (`MAP_FOLD_DOT_X`
- * from its right edge) and shows how many cards are directly inside. Open: outlined, the
- * child wires start at it. Folded: filled, only the trunk remains.
+ * from its right edge, or from its bottom edge in the "bagan" shape) and shows how many
+ * cards are directly inside. Open: outlined, the child wires start at it. Folded:
+ * filled, only the trunk remains.
  */
 export function FoldPill({
   expanded,
   count,
   label,
+  side = "right",
   onToggle,
 }: {
   expanded: boolean;
   count: number;
   label: string;
+  /** Edge the dot hangs from (T-262). */
+  side?: "right" | "bottom";
   onToggle(): void;
 }) {
   return (
@@ -234,7 +238,7 @@ export function FoldPill({
       aria-label={label}
       aria-expanded={expanded}
       title={label}
-      className="fungu-pill"
+      className={side === "bottom" ? "fungu-pill fungu-pill-bottom" : "fungu-pill"}
       onClick={(event) => {
         event.stopPropagation();
         onToggle();

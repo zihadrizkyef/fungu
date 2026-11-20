@@ -144,6 +144,12 @@ describe("wireBounds", () => {
       h: 200,
     });
   });
+
+  it("covers a vertical wire from the parent bottom to the child top", () => {
+    expect(
+      wireBounds({ x: 0, y: 0, w: 300, h: 70 }, { x: 380, y: 200, w: 300, h: 70 }, "v"),
+    ).toEqual({ x: 150, y: 70, w: 380, h: 124 });
+  });
 });
 
 describe("visibleWires", () => {

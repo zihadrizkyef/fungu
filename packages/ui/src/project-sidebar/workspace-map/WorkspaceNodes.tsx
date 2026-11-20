@@ -4,6 +4,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { MAP_FOLD_DOT_X, type MapEdge, type MapTaskStatus } from "./model.js";
 import { STATUS_COLOR } from "./card-parts.js";
 import {
+  BAGAN_LINK_PORTS,
   DEFAULT_LINK_PORTS,
   linkWirePath,
   type MapLinkPort,
@@ -97,14 +98,17 @@ function previewPath(
 export const MapWires = memo(function MapWires({
   edges,
   boxes,
-  dotKeys,
+  dots,
   ports,
   link,
 }: {
   edges: readonly MapEdge[];
   boxes: ReadonlyMap<string, WireBox>;
-  /** Cards that carry a fold dot: their wires start at the dot, joined to the card by a trunk. */
-  dotKeys: ReadonlySet<string>;
+  /**
+   * Cards that carry a fold dot, with the edge it hangs from: their wires start at the
+   * dot, joined to the card by a trunk (T-262).
+   */
+  dots: ReadonlyMap<string, "right" | "bottom">;
   /** Stored edge of each wire (T-261); missing entries keep the legacy right → left. */
   ports: ReadonlyMap<string, MapLinkPortPair>;
   /** The wire currently being dragged, drawn dashed over the map. */
@@ -132,9 +136,12 @@ export const MapWires = memo(function MapWires({
         const from = boxes.get(edge.from);
         const to = boxes.get(edge.to);
         if (!from || !to) return null;
-        const pair = ports.get(edge.to) ?? DEFAULT_LINK_PORTS;
-        const inset =
-          pair.from.side === "right" && dotKeys.has(edge.from) ? MAP_FOLD_DOT_X : 0;
+        // Bagan lays children under the card, so its default ports go bottom → top;
+        // a port the user stored by hand still wins (T-261).
+        const fallback = edge.side === "v" ? BAGAN_LINK_PORTS : DEFAULT_LINK_PORTS;
+        const pair = ports.get(edge.to) ?? fallback;
+        const dotSide = dots.get(edge.from);
+        const inset = dotSide && pair.from.side === dotSide ? MAP_FOLD_DOT_X : 0;
         const d = linkWirePath(from, pair.from, to, pair.to, { fromInset: inset });
         return (
           <g key={`${edge.from}>${edge.to}`} className="fungu-wire">
@@ -145,18 +152,16 @@ export const MapWires = memo(function MapWires({
           </g>
         );
       })}
-      {[...dotKeys].map((key) => {
+      {[...dots].map(([key, side]) => {
         const box = boxes.get(key);
         if (!box) return null;
-        const y = box.y + box.h / 2;
-        const x = box.x + box.w;
-        return (
-          <path
-            key={`${key}#trunk`}
-            d={`M${x},${y} L${x + MAP_FOLD_DOT_X},${y}`}
-            className="fungu-edge"
-          />
-        );
+        const x = side === "bottom" ? box.x + box.w / 2 : box.x + box.w;
+        const y = side === "bottom" ? box.y + box.h : box.y + box.h / 2;
+        const d =
+          side === "bottom"
+            ? `M${x},${y} L${x},${y + MAP_FOLD_DOT_X}`
+            : `M${x},${y} L${x + MAP_FOLD_DOT_X},${y}`;
+        return <path key={`${key}#trunk`} d={d} className="fungu-edge" />;
       })}
       {preview ? (
         <path

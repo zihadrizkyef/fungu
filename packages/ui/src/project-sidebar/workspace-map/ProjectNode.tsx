@@ -52,6 +52,7 @@ export const ProjectNode = memo(function ProjectNode({
   canCreateChat,
   detail,
   entering,
+  foldSide = "right",
   actions,
 }: {
   nodeKey: string;
@@ -81,6 +82,8 @@ export const ProjectNode = memo(function ProjectNode({
   detail: MapDetail;
   /** First time this card is drawn: play the appearance animation. */
   entering: boolean;
+  /** Edge the fold dot hangs from ("bagan" puts it under the card, T-262). */
+  foldSide?: "right" | "bottom";
   actions: MapProjectActions;
 }) {
   const { intl } = useZCodeIntl();
@@ -209,6 +212,7 @@ export const ProjectNode = memo(function ProjectNode({
             expanded={expanded}
             count={innerCount}
             label={intl.formatMessage({ id: "map.toggleProject" }, { name })}
+            side={foldSide}
             onToggle={() => actions.toggle(nodeKey)}
           />
         ) : null}

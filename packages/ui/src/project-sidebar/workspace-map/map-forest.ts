@@ -29,6 +29,9 @@ import {
   type CardContent,
 } from "./card-size.js";
 import { scopeOfGroup, type MapGroup, type MapGroupState } from "./group-store.js";
+import type { MapLayoutOptions } from "./map-layout-options.js";
+
+export type { MapLayoutOptions } from "./map-layout-options.js";
 
 /**
  * The display forest of the map (T-174): synthetic groups organised above/inside the
@@ -327,42 +330,63 @@ export function branchPreviewTree(branch: MapBranch): MapFoldPreview {
   return { tree: build(branch), chatIds: forestChats([branch]).map((task) => task.id) };
 }
 
+/** One child of a card as the layout draws it: a nested branch or a chat. */
+type MapChildItem =
+  | { kind: "branch"; branch: MapBranch }
+  | { kind: "chat"; task: MapTask };
+
+/** Sort the children of one card by a stored order, keeping forest order for unknowns. */
+function orderItems(
+  items: readonly MapChildItem[],
+  order: readonly string[] | undefined,
+): MapChildItem[] {
+  if (!order || order.length === 0) return items.slice();
+  const rank = new Map<string, number>();
+  order.forEach((key, index) => {
+    if (!rank.has(key)) rank.set(key, index);
+  });
+  return items
+    .map((item, index) => ({
+      item,
+      index,
+      rank:
+        rank.get(item.kind === "branch" ? branchKey(item.branch) : taskKey(item.task.id)) ??
+        Number.MAX_SAFE_INTEGER,
+    }))
+    .sort((left, right) => left.rank - right.rank || left.index - right.index)
+    .map((entry) => entry.item);
+}
+
 /**
- * Lay the map out as a rightward tree: root -> groups/projects -> … -> chats.
+ * Lay the map out as a tree: root -> groups/projects -> … -> chats.
  *
  * Same rule as the legacy canvas (`susunTataLetak`, T-192), generalised to the
  * nested branches of T-174: the children of a card (subgroups, projects, chats)
- * stack in the column to its right and the card is centred on their span; a card
- * taller than its children pushes them apart instead. Child branches use the
- * branch gap, chats the tighter chat gap, and the root is centred on its
- * top-level branches. Cards are as tall as their content needs
- * (`cardContentHeight`), so wrapped chat names make the column grow.
+ * stack to its right and the card is centred on their span; a card taller than its
+ * children pushes them apart instead. Child branches use the branch gap, chats the
+ * tighter chat gap, and the root is centred on its top-level branches. Cards are as
+ * tall as their content needs (`cardContentHeight`), so wrapped chat names make the
+ * column grow.
  *
  * `roots` comes from `buildMapForest`; `expanded` is the open set (a branch that is
  * not open is folded, like the legacy semantics of `fungu:project-map:expanded`).
  * `sizes` carries the explicit card sizes from the Fungu layout store (T-173): a
  * width replaces the default, a height can only grow a card past its content. A
  * card that was made wider pushes its own child column right.
+ *
+ * T-262 adds the tidy shapes: `direction: "down"` draws the children as a row under
+ * the card ("bagan") and `childAnchor: "after"` starts the sideways column under the
+ * card's bottom ("akar pohon"). `childOrder` keeps the sibling order the user left on
+ * the canvas; without it the forest order is used, exactly as before.
  */
 export function layoutMap(
   roots: readonly MapBranch[],
   expanded: ReadonlySet<string>,
   sizes?: ReadonlyMap<string, MapCardSize>,
-  options: {
-    tokens?: ReadonlyMap<string, number>;
-    /** Chats with an unsent composer draft: the extra row makes their card taller. */
-    drafts?: ReadonlyMap<string, number>;
-    /** Owning project of every drawn chat, for the folder chip (groups nest chats). */
-    projects?: ReadonlyMap<string, MapProject>;
-    /**
-     * The same branches with finished chats kept (T-244 R8): a folded card draws them
-     * in its mini tree, so a project holding only finished chats still folds.
-     */
-    previewBranches?: ReadonlyMap<string, MapBranch>;
-    /** Finished chats are on the canvas: the `✓ N` chip is gone from the title row. */
-    showDone?: boolean;
-  } = {},
+  options: MapLayoutOptions<MapBranch> = {},
 ): MapLayout {
+  const down = options.direction === "down";
+  const after = !down && options.childAnchor === "after";
   const nodes: MapNode[] = [];
   const edges: MapEdge[] = [];
   // No synthetic root card (T-257): like the legacy forest (`susunTataLetak`), every
@@ -373,25 +397,31 @@ export function layoutMap(
     return { w, h: Math.max(stored?.h ?? 0, cardContentHeight(card, w)) };
   };
 
-  interface BranchLayout {
-    nodes: MapNode[];
-    edges: MapEdge[];
-    /** Height of the whole subtree (card centred inside it). */
-    span: number;
-    maxX: number;
+  /** Children of a card in draw order: nested branches first, then chats. */
+  const itemsOf = (branch: MapBranch) =>
+    orderItems(
+      [
+        ...branch.children.map((child) => ({ kind: "branch" as const, branch: child })),
+        ...branch.chats.map((task) => ({ kind: "chat" as const, task })),
+      ],
+      options.childOrder?.get(branchKey(branch)),
+    );
+
+  interface PreparedBranch {
+    key: string;
+    isProject: boolean;
+    source: MapBranch;
+    /** Nested branches of the filtered forest (the fold toggle count, not the preview's). */
+    childrenCount: number;
+    project?: MapProject;
+    group?: MapGroupView;
+    folded: boolean;
+    foldable: boolean;
+    preview?: MapFoldPreview;
+    size: { w: number; h: number };
   }
 
-  /**
-   * Lay one branch with its card at (x, 0) and its child column starting at y 0;
-   * the caller shifts the returned nodes into place. Local coordinates keep the
-   * centring maths the same at every depth.
-   */
-  const buildBranch = (
-    branch: MapBranch,
-    x: number,
-    parentKey: string | null,
-    depth: number,
-  ): BranchLayout => {
+  const prepare = (branch: MapBranch, depth: number): PreparedBranch => {
     const isProject = branch.card.kind === "project";
     const key = branchKey(branch);
     const source = options.previewBranches?.get(key) ?? branch;
@@ -433,133 +463,330 @@ export function layoutMap(
             hasPreview: folded,
           },
     );
+    return {
+      key,
+      isProject,
+      source,
+      childrenCount: branch.children.length,
+      project,
+      group,
+      folded,
+      foldable,
+      preview,
+      size,
+    };
+  };
 
+  const cardNodeOf = (
+    prepared: PreparedBranch,
+    x: number,
+    y: number,
+    parentKey: string | null,
+  ): MapNode => {
+    const {
+      key,
+      isProject,
+      source,
+      childrenCount,
+      project,
+      group,
+      folded,
+      foldable,
+      preview,
+      size,
+    } = prepared;
+    return {
+      key,
+      kind: isProject ? "project" : "group",
+      x,
+      y,
+      w: size.w,
+      h: size.h,
+      parent: parentKey,
+      ...(project ? { project } : { group: group! }),
+      ...(childrenCount ? { childCount: childrenCount } : {}),
+      innerCount: source.children.length + source.chats.length,
+      folded,
+      foldable,
+      ...(preview ? { preview } : {}),
+      ...(down ? { foldSide: "bottom" as const } : {}),
+      counts: countStatuses(project ? project.tasks : group!.subtreeChats),
+    };
+  };
+
+  const chatNodeOf = (
+    task: MapTask,
+    parentKey: string,
+    project: MapProject | undefined,
+    x: number,
+    y: number,
+  ): MapNode => {
+    const id = taskKey(task.id);
+    const hasTokens = Boolean(options.tokens?.has(task.id)) || task.goalTokens !== undefined;
+    const hasDraft = Boolean(options.drafts?.has(task.id));
+    const hasDetail = Boolean(task.lastError?.trim() || task.goalTitle?.trim());
+    const size = sizeOf(id, { kind: "task", task, hasDraft, hasDetail });
+    return {
+      key: id,
+      kind: "task",
+      x,
+      y,
+      ...size,
+      parent: parentKey,
+      // Chats of a project branch borrow it directly; chats inside a group
+      // look their owning project up (the folder chip needs it, T-174).
+      project: project ?? options.projects?.get(task.projectKey ?? ""),
+      task,
+      hasTokens,
+      counts: {},
+    };
+  };
+
+  const moreNodeOf = (
+    parentKey: string,
+    hidden: number,
+    project: MapProject,
+    x: number,
+    y: number,
+  ): MapNode => {
+    const id = moreKey(parentKey);
+    const size = sizeOf(id, { kind: "more" });
+    return {
+      key: id,
+      kind: "more",
+      x,
+      y,
+      ...size,
+      parent: parentKey,
+      project,
+      more: hidden,
+      counts: {},
+    };
+  };
+
+  interface BranchLayout {
+    nodes: MapNode[];
+    edges: MapEdge[];
+    /** Cross-axis size of the whole subtree (height when sideways, width when down). */
+    span: number;
+    /** Far edge along the flow: `maxX` sideways, `maxY` down. */
+    reach: number;
+  }
+
+  /**
+   * Lay one branch with its card at (x, 0) and its child column starting at y 0;
+   * the caller shifts the returned nodes into place. Local coordinates keep the
+   * centring maths the same at every depth.
+   */
+  const buildBranch = (
+    branch: MapBranch,
+    x: number,
+    parentKey: string | null,
+    depth: number,
+  ): BranchLayout => {
+    const prepared = prepare(branch, depth);
+    const size = prepared.size;
     const childX = x + size.w + MAP_COLUMN_GAP;
     const childNodes: MapNode[] = [];
     const childEdges: MapEdge[] = [];
     let cursor = 0;
     let lastGap = 0;
-    let maxX = x + size.w;
+    let reach = x + size.w;
 
-    // Nested branches first (subgroups, then projects), using the branch gap.
-    if (!folded && depth < 32) {
-      for (const child of branch.children) {
-        const sub = buildBranch(child, childX, key, depth + 1);
-        for (const node of sub.nodes) childNodes.push({ ...node, y: node.y + cursor });
-        // The wire into a nested branch belongs to the Fungu tree: a group can be
-        // pulled back out, and a project can leave a map-level group (T-261).
-        childEdges.push({
-          from: key,
-          to: branchKey(child),
-          removable: !isProject || child.card.kind === "group",
-        });
-        childEdges.push(...sub.edges);
-        // Legacy spaces nested siblings like leaves (`JARAK_Y`); only top-level
-        // branches get the extra `JARAK_CABANG` below.
-        cursor += sub.span + MAP_TASK_GAP;
-        lastGap = MAP_TASK_GAP;
-        maxX = Math.max(maxX, sub.maxX);
-      }
-      // Then the chats of this card, then the `+N` card (projects only).
-      const chats = project ? branch.chats.slice(0, MAP_CHAT_LIMIT) : branch.chats;
-      for (const task of chats) {
-        const id = taskKey(task.id);
-        const hasTokens = Boolean(options.tokens?.has(task.id)) || task.goalTokens !== undefined;
-        const hasDraft = Boolean(options.drafts?.has(task.id));
-        const hasDetail = Boolean(task.lastError?.trim() || task.goalTitle?.trim());
-        const taskSize = sizeOf(id, { kind: "task", task, hasDraft, hasDetail });
-        childNodes.push({
-          key: id,
-          kind: "task",
-          x: childX,
-          y: cursor,
-          ...taskSize,
-          parent: key,
-          // Chats of a project branch borrow it directly; chats inside a group
-          // look their owning project up (the folder chip needs it, T-174).
-          project: project ?? options.projects?.get(task.projectKey ?? ""),
-          task,
-          hasTokens,
-          counts: {},
-        });
+    // Nested branches and chats in draw order (forest order unless the tidy shapes
+    // stored one), then the `+N` card (projects only).
+    if (!prepared.folded && depth < 32) {
+      let drawnChats = 0;
+      for (const item of itemsOf(branch)) {
+        if (item.kind === "branch") {
+          const sub = buildBranch(item.branch, childX, prepared.key, depth + 1);
+          for (const node of sub.nodes) childNodes.push({ ...node, y: node.y + cursor });
+          // The wire into a nested branch belongs to the Fungu tree: a group can be
+          // pulled back out, and a project can leave a map-level group (T-261).
+          childEdges.push({
+            from: prepared.key,
+            to: branchKey(item.branch),
+            removable: !prepared.isProject || item.branch.card.kind === "group",
+          });
+          childEdges.push(...sub.edges);
+          // Legacy spaces nested siblings like leaves (`JARAK_Y`); only top-level
+          // branches get the extra `JARAK_CABANG` below.
+          cursor += sub.span + MAP_TASK_GAP;
+          lastGap = MAP_TASK_GAP;
+          reach = Math.max(reach, sub.reach);
+          continue;
+        }
+        if (prepared.project && drawnChats >= MAP_CHAT_LIMIT) continue;
+        drawnChats += 1;
+        const node = chatNodeOf(item.task, prepared.key, prepared.project, childX, cursor);
+        childNodes.push(node);
         // A chat inside a project is an upstream fact; inside a group it is a claim
         // the user made, so only that wire can be pulled off.
-        childEdges.push({ from: key, to: id, removable: !isProject });
-        cursor += taskSize.h + MAP_TASK_GAP;
+        childEdges.push({ from: prepared.key, to: node.key, removable: !prepared.isProject });
+        cursor += node.h + MAP_TASK_GAP;
         lastGap = MAP_TASK_GAP;
-        maxX = Math.max(maxX, childX + taskSize.w);
+        reach = Math.max(reach, childX + node.w);
       }
-      if (project) {
-        const hidden = branch.chats.length - chats.length;
+      if (prepared.project) {
+        const hidden = branch.chats.length - drawnChats;
         if (hidden > 0) {
-          const moreId = moreKey(key);
-          const moreSize = sizeOf(moreId, { kind: "more" });
-          childNodes.push({
-            key: moreId,
-            kind: "more",
-            x: childX,
-            y: cursor,
-            ...moreSize,
-            parent: key,
-            project,
-            more: hidden,
-            counts: {},
-          });
-          childEdges.push({ from: key, to: moreId });
-          cursor += moreSize.h + MAP_TASK_GAP;
+          const node = moreNodeOf(prepared.key, hidden, prepared.project, childX, cursor);
+          childNodes.push(node);
+          childEdges.push({ from: prepared.key, to: node.key });
+          cursor += node.h + MAP_TASK_GAP;
           lastGap = MAP_TASK_GAP;
-          maxX = Math.max(maxX, childX + moreSize.w);
+          reach = Math.max(reach, childX + node.w);
         }
       }
     }
 
-    // Centre the shorter of (card, child column span) against the taller one.
+    // Centre the shorter of (card, child column span) against the taller one. The
+    // "akar pohon" anchor instead pins the card to the top and starts the column
+    // under its bottom edge, so the whole tree cascades down-right.
     const columnSpan = cursor > 0 ? cursor - lastGap : 0;
-    const span = Math.max(columnSpan, size.h);
-    const childShift = Math.round((span - columnSpan) / 2);
-    const cardNode: MapNode = {
-      key,
-      kind: isProject ? "project" : "group",
-      x,
-      y: Math.round((span - size.h) / 2),
-      w: size.w,
-      h: size.h,
-      parent: parentKey,
-      ...(project ? { project } : { group: group! }),
-      ...(branch.children.length ? { childCount: branch.children.length } : {}),
-      innerCount: source.children.length + source.chats.length,
-      folded,
-      foldable,
-      ...(preview ? { preview } : {}),
-      counts: countStatuses(project ? project.tasks : group!.subtreeChats),
-    };
+    const span = after
+      ? size.h + (columnSpan > 0 ? MAP_TASK_GAP + columnSpan : 0)
+      : Math.max(columnSpan, size.h);
+    const childShift = after ? size.h + MAP_TASK_GAP : Math.round((span - columnSpan) / 2);
+    const cardY = after ? 0 : Math.round((span - size.h) / 2);
     return {
-      nodes: [cardNode, ...childNodes.map((node) => ({ ...node, y: node.y + childShift }))],
+      nodes: [
+        cardNodeOf(prepared, x, cardY, parentKey),
+        ...childNodes.map((node) => ({ ...node, y: node.y + childShift })),
+      ],
       // The incoming wire is added by the parent's loop (it knows whether it may be
       // pulled off); top-level branches have no parent card (legacy forest).
       edges: childEdges,
       span,
-      maxX,
+      reach,
     };
   };
 
+  /**
+   * Bagan shape: the card sits above a row of children. Siblings stand side by side
+   * instead of stacked, the card is centred over its row, and wires leave the bottom
+   * edge (the fold dot moves under the card too).
+   */
+  const buildBranchDown = (
+    branch: MapBranch,
+    x: number,
+    y: number,
+    parentKey: string | null,
+    depth: number,
+  ): BranchLayout => {
+    const prepared = prepare(branch, depth);
+    const size = prepared.size;
+    const childY = y + size.h + MAP_COLUMN_GAP;
+    const childNodes: MapNode[] = [];
+    const childEdges: MapEdge[] = [];
+    let cursor = x;
+    let lastGap = 0;
+    let reach = y + size.h;
+
+    if (!prepared.folded && depth < 32) {
+      let drawnChats = 0;
+      for (const item of itemsOf(branch)) {
+        if (item.kind === "branch") {
+          const sub = buildBranchDown(item.branch, cursor, childY, prepared.key, depth + 1);
+          childNodes.push(...sub.nodes);
+          // Same removable rule as the sideways tree (T-261); bagan wires hang from
+          // the bottom edges (T-262).
+          childEdges.push({
+            from: prepared.key,
+            to: branchKey(item.branch),
+            removable: !prepared.isProject || item.branch.card.kind === "group",
+            side: "v",
+          });
+          childEdges.push(...sub.edges);
+          cursor += sub.span + MAP_TASK_GAP;
+          lastGap = MAP_TASK_GAP;
+          reach = Math.max(reach, sub.reach);
+          continue;
+        }
+        if (prepared.project && drawnChats >= MAP_CHAT_LIMIT) continue;
+        drawnChats += 1;
+        const node = chatNodeOf(item.task, prepared.key, prepared.project, cursor, childY);
+        childNodes.push(node);
+        childEdges.push({
+          from: prepared.key,
+          to: node.key,
+          removable: !prepared.isProject,
+          side: "v",
+        });
+        cursor += node.w + MAP_TASK_GAP;
+        lastGap = MAP_TASK_GAP;
+        reach = Math.max(reach, childY + node.h);
+      }
+      if (prepared.project) {
+        const hidden = branch.chats.length - drawnChats;
+        if (hidden > 0) {
+          const node = moreNodeOf(prepared.key, hidden, prepared.project, cursor, childY);
+          childNodes.push(node);
+          childEdges.push({ from: prepared.key, to: node.key, side: "v" });
+          cursor += node.w + MAP_TASK_GAP;
+          lastGap = MAP_TASK_GAP;
+          reach = Math.max(reach, childY + node.h);
+        }
+      }
+    }
+
+    const columnSpan = cursor > x ? cursor - lastGap - x : 0;
+    const span = Math.max(columnSpan, size.w);
+    const childShift = Math.round((span - columnSpan) / 2);
+    const cardX = x + Math.round((span - size.w) / 2);
+    return {
+      nodes: [
+        cardNodeOf(prepared, cardX, y, parentKey),
+        ...childNodes.map((node) => ({ ...node, x: node.x + childShift })),
+      ],
+      // The incoming wire is added by the parent's loop (T-261 convention).
+      edges: childEdges,
+      span,
+      reach,
+    };
+  };
+
+  // Top levels are siblings too: the tidy shapes keep the order they were left in.
+  const orderedRoots = orderItems(
+    roots.map((branch) => ({ kind: "branch" as const, branch })),
+    options.childOrder?.get(""),
+  ).map((item) => (item as { kind: "branch"; branch: MapBranch }).branch);
+
   // Legacy: leaves add `JARAK_Y` (18) and every top-level branch adds `JARAK_CABANG` (24).
   const topGap = MAP_TASK_GAP + MAP_PROJECT_GAP;
+
+  if (down) {
+    let cursorX = MAP_PAD;
+    let maxY = MAP_PAD;
+    for (const branch of orderedRoots) {
+      const sub = buildBranchDown(branch, cursorX, MAP_PAD, null, 0);
+      nodes.push(...sub.nodes);
+      edges.push(...sub.edges);
+      cursorX += sub.span + topGap;
+      maxY = Math.max(maxY, sub.reach);
+    }
+    return {
+      nodes,
+      edges,
+      width: orderedRoots.length ? cursorX - topGap + MAP_PAD : MAP_PAD * 2 + MAP_CARD_WIDTH,
+      height: orderedRoots.length ? maxY + MAP_PAD : MAP_PAD * 2 + MIN_CARD_HEIGHT,
+    };
+  }
+
   let cursorY = MAP_PAD;
   let maxX = MAP_PAD;
-
-  for (const branch of roots) {
+  for (const branch of orderedRoots) {
     const sub = buildBranch(branch, MAP_PAD, null, 0);
     for (const node of sub.nodes) nodes.push({ ...node, y: node.y + cursorY });
     edges.push(...sub.edges);
     cursorY += sub.span + topGap;
-    maxX = Math.max(maxX, sub.maxX);
+    maxX = Math.max(maxX, sub.reach);
   }
 
   return {
     nodes,
     edges,
-    width: roots.length ? maxX + MAP_PAD : MAP_PAD * 2 + MAP_CARD_WIDTH,
-    height: roots.length ? cursorY - topGap + MAP_PAD : MAP_PAD * 2 + MIN_CARD_HEIGHT,
+    width: orderedRoots.length ? maxX + MAP_PAD : MAP_PAD * 2 + MAP_CARD_WIDTH,
+    height: orderedRoots.length ? cursorY - topGap + MAP_PAD : MAP_PAD * 2 + MIN_CARD_HEIGHT,
   };
 }

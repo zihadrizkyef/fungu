@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fungu · Rapikan posisi (4 bentuk)</title>
+<style>
+/* Mockup: konsep baru "Rapikan posisi" di Peta. Urutan kartu tidak pernah diubah;
+   yang berubah hanya x/y menurut bentuk yang dipilih. */
+:root[data-theme="light"] { --bg:#faf7f2; --dot:#e3dbcd; --panel:#fff; --panel2:#fbf8f3; --line:#ebe4d8; --ink:#2b2620; --soft:#7a7064; --node:#fff; --edge:#b9ad9a; --shadow:0 4px 14px rgba(43,38,32,.10); --tint:#f3eee5; }
+:root[data-theme="dark"]  { --bg:#1e1e1e; --dot:#303030; --panel:#262626; --panel2:#2c2c2c; --line:#3a3a3a; --ink:#e2e0dc; --soft:#a19d96; --node:#2a2a2d; --edge:#8a867f; --shadow:0 4px 14px rgba(0,0,0,.5); --tint:#2f2c28; }
+:root { --accent:#7c6cf0; --grp:#9a8f7e; --run:#7c6cf0; --att:#e8890c; --wait:#8a867f; --done:#2f9e6f; }
+* { box-sizing:border-box; }
+html,body { margin:0; min-height:100%; }
+body { font:14px/1.45 system-ui,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+button { font:inherit; color:inherit; border:0; background:none; padding:0; }
+.top { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+.top b { font-size:15px; } .top span { color:var(--soft); font-size:12.5px; }
+.wrap { padding:22px 18px 60px; display:flex; flex-direction:column; gap:20px; max-width:1080px; margin:0 auto; }
+.intro { display:grid; grid-template-columns:1fr 268px; gap:18px; align-items:start; }
+@media (max-width:900px) { .intro { grid-template-columns:1fr; } }
+.intro h1 { margin:0 0 6px; font-size:20px; letter-spacing:-.01em; }
+.intro p { margin:0 0 10px; color:var(--soft); font-size:13px; max-width:56ch; }
+.intro p b { color:var(--ink); }
+.selling { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.chip { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:5px 10px; font-size:12px; color:var(--soft); }
+.chip b { color:var(--ink); }
+.chip .num { display:inline-grid; place-items:center; width:17px; height:17px; border-radius:50%; background:var(--accent); color:#fff; font-size:10.5px; font-weight:800; }
+.note { border-left:3px solid var(--accent); background:color-mix(in srgb,var(--accent) 7%,var(--panel)); border-radius:0 10px 10px 0; padding:10px 13px; font-size:12.5px; color:var(--soft); }
+.note b { color:var(--ink); }
+/* Panel menu "Tampilan" */
+.menu { background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+.menu .mhead { display:flex; align-items:center; gap:8px; padding:10px 13px; border-bottom:1px solid var(--line); font-size:12.5px; color:var(--soft); }
+.menu .mhead .view { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border:1px solid var(--line); border-radius:999px; color:var(--ink); font-weight:600; background:var(--panel2); font-size:12px; }
+.menu h4 { margin:0; padding:11px 13px 4px; font-size:10.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--soft); }
+.mrow { display:flex; align-items:flex-start; gap:9px; padding:7px 13px; font-size:12.5px; }
+.mrow .ico { width:24px; height:24px; flex:none; display:grid; place-items:center; border-radius:7px; background:var(--tint); color:var(--soft); margin-top:1px; }
+.mrow .ico svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.mrow .t { display:flex; flex-direction:column; gap:1px; }
+.mrow small { color:var(--soft); font-size:11.5px; line-height:1.35; }
+.mrow.on { background:color-mix(in srgb,var(--accent) 10%,transparent); }
+.mrow.on .ico { background:var(--accent); color:#fff; }
+.mrow.on .t { font-weight:700; }
+.mrow .tail { margin-left:auto; color:var(--soft); font-size:10.5px; padding-top:3px; }
+.msep { height:1px; background:var(--line); margin:7px 0; }
+.badge-new { font-size:9.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); margin-left:5px; }
+/* Bagian per bentuk */
+.card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; }
+.card h2 { margin:0; font-size:15.5px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.card h2 .tag { font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); border-radius:999px; padding:3px 8px; }
+.card p { margin:5px 0 0; font-size:12.5px; color:var(--soft); max-width:78ch; }
+.card p b { color:var(--ink); }
+.frame { position:relative; margin-top:12px; height:680px; border-radius:12px; overflow:hidden; background:var(--bg); background-image:radial-gradient(var(--dot) 1.1px,transparent 1.1px); background-size:22px 22px; border:1px solid var(--line); }
+.frame.short { height:250px; }
+.world { position:absolute; left:0; top:0; transform-origin:0 0; }
+.world svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+.world svg path { fill:none; stroke:var(--edge); stroke-width:1.6; }
+.node { position:absolute; border-radius:10px; padding:7px 10px 7px 9px; background:var(--node); border:1.6px solid color-mix(in srgb,var(--ink) 22%,var(--bg)); box-shadow:0 1px 2px rgba(43,38,32,.06); }
+.node .nm { display:block; font-weight:650; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.node.proj { background:color-mix(in srgb,var(--grp) 11%,var(--node)); border-color:var(--grp); border-width:2px; }
+.node .row { display:flex; align-items:center; gap:6px; }
+.node .dot { width:7px; height:7px; border-radius:50%; flex:none; background:var(--wait); }
+.node .dot.run { background:var(--run); } .node .dot.att { background:var(--att); } .node .dot.done { background:var(--done); }
+.node .fi { width:14px; height:14px; flex:none; color:var(--soft); }
+.node .fi svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.node .cnt { margin-left:auto; font-size:10px; font-weight:700; color:var(--soft); background:var(--tint); border-radius:999px; padding:1px 6px; }
+.node .bnum { position:absolute; left:-9px; top:-9px; width:20px; height:20px; border-radius:50%; background:var(--accent); color:#fff; font-size:11px; font-weight:800; display:grid; place-items:center; box-shadow:0 0 0 3px var(--bg); }
+.scalechip { position:absolute; right:10px; bottom:8px; font-size:10.5px; color:var(--soft); background:color-mix(in srgb,var(--panel) 85%,transparent); border:1px solid var(--line); border-radius:999px; padding:2px 8px; }
+.frame .hint { position:absolute; left:12px; top:10px; font-size:10.5px; color:var(--soft); background:color-mix(in srgb,var(--panel) 85%,transparent); border:1px solid var(--line); border-radius:999px; padding:2px 8px; }
+.cols { position:absolute; inset:0; }
+.colbox { position:absolute; border:1px dashed color-mix(in srgb,var(--line) 80%,var(--soft)); background:color-mix(in srgb,var(--panel2) 75%,transparent); border-radius:14px; }
+.ordline { font-size:12px; color:var(--soft); margin-top:8px; display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
+.ordline b { color:var(--ink); }
+.ordline .n { display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; background:var(--accent); color:#fff; font-size:10.5px; font-weight:800; }
+.cmp { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width:800px) { .cmp { grid-template-columns:1fr; } }
+.foot { color:var(--soft); font-size:11.5px; text-align:center; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="top"><b>Fungu · Rapikan posisi, 3 bentuk</b><span>Semua bentuk memakai urutan yang sudah kamu susun — bukan urutan data.</span></div>
+<div class="wrap">
+
+  <section class="intro">
+    <div>
+      <h1>Urutan tidak berubah, cuma x/y yang dirapikan</h1>
+      <p>Data aslinya: <b>Zenwel → Seraapp → Fungu → Sipilone</b>. Kamu sudah menggeser kartu jadi <b>Zenwel → Fungu → Sipilone → Seraapp</b>. Klik Rapikan dengan bentuk apa pun di bawah: urutan buatanmu tetap, hanya posisi kartunya yang ditata ulang.</p>
+      <div class="note"><b>Aturan bentuk:</b> satu anak selalu berada di sisi yang sama relatif induknya, dan urutan sesama saudara mengikuti posisi mereka sekarang. Jadi hasil rapikan tidak pernah menukar kartu.</div>
+      <div class="selling">
+        <span class="chip"><span class="num">1</span><b>Rapi</b> · seperti sekarang</span>
+        <span class="chip"><span class="num">2</span><b>Bagan</b> · atas ke bawah</span>
+        <span class="chip"><span class="num">3</span><b>Akar pohon</b> · dari kiri atas</span>
+      </div>
+    </div>
+    <div class="menu">
+      <div class="mhead"><span class="view">◈ Tampilan</span><span style="margin-left:auto">popover</span></div>
+      <h4>Tampilkan</h4>
+      <div class="mrow"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></span><span class="t">Fokus hari ini<small>Cabang berbintang saja</small></span><span class="tail">mati</span></div>
+      <div class="mrow"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg></span><span class="t">Yang sudah beres<small>Tampilkan chat selesai</small></span><span class="tail">mati</span></div>
+      <div class="msep"></div>
+      <h4>Posisi</h4>
+      <div class="mrow"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/></svg></span><span class="t">Pas ke layar<small>Tampilkan semua kartu</small></span></div>
+      <div class="mrow on"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h6M4 12h6M4 18h6"/><path d="M10 6h4a4 4 0 0 1 4 4v4a4 4 0 0 0 4 4"/></svg></span><span class="t">Rapi <span class="badge-new">baru</span><small>Proyek di kiri, cabang ke kanan</small></span></div>
+      <div class="mrow"><span class="ico"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="5" rx="1.5"/><rect x="2" y="16" width="7" height="5" rx="1.5"/><rect x="15" y="16" width="7" height="5" rx="1.5"/><path d="M12 8v4M5.5 16v-4h13v4"/></svg></span><span class="t">Bagan<small>Atas ke bawah seperti bagan</small></span></div>
+      <div class="mrow"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 4v6a4 4 0 0 0 4 4h2"/><path d="M5 4h4"/><path d="M15 10h4"/><path d="M11 14v3a3 3 0 0 0 3 3h1"/><path d="M15 20h5"/></svg></span><span class="t">Akar pohon<small>Menyebar dari kiri atas ke kanan bawah</small></span></div>
+      <div style="padding:0 13px 12px;color:var(--soft);font-size:11px">Urutan kartu tidak pernah diubah oleh Rapikan.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Susunan sekarang <span class="tag">sebelum dirapikan</span></h2>
+    <p>Kartu sempat digeser-geser. Yang penting hanya <b>urutan</b>: Zenwel, Fungu, Sipilone, Seraapp. Semua bentuk di bawah akan mempertahankan urutan ini.</p>
+    <div class="frame short" id="f-before"></div>
+    <div class="ordline">Urutan sekarang: <span class="n">1</span><b>Zenwel</b> <span class="n">2</span><b>Fungu</b> <span class="n">3</span><b>Sipilone</b> <span class="n">4</span><b>Seraapp</b></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="tag">bentuk 1</span> Rapi <span style="font-weight:400;font-size:12.5px;color:var(--soft)">— perilaku sekarang, tapi urutannya dijaga</span></h2>
+    <p>Proyek menumpuk di kiri, chat di kolom kanannya, induk di tengah rentang anak. Ini yang paling pas untuk peta panjang; hanya urutan data yang tadinya memaksa, sekarang urutan tanganmu yang dipakai.</p>
+    <div class="frame" id="f-rapi"></div>
+    <div class="ordline">Hasilnya tetap: <span class="n">1</span><b>Zenwel</b> → <span class="n">2</span><b>Fungu</b> → <span class="n">3</span><b>Sipilone</b> → <span class="n">4</span><b>Seraapp</b></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="tag">bentuk 2</span> Bagan <span style="font-weight:400;font-size:12.5px;color:var(--soft)">— bagan organisasi, atas ke bawah</span></h2>
+    <p>Proyek berjajar di baris atas, chat-nya turun ke bawah dalam satu baris, induk di tengah anak-anaknya. Enak untuk peta kecil yang mau dibaca seperti struktur.</p>
+    <div class="frame" id="f-bagan"></div>
+    <div class="ordline">Baris atas tetap: <span class="n">1</span><b>Zenwel</b> → <span class="n">2</span><b>Fungu</b> → <span class="n">3</span><b>Sipilone</b> → <span class="n">4</span><b>Seraapp</b></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="tag">bentuk 3</span> Akar pohon <span style="font-weight:400;font-size:12.5px;color:var(--soft)">— menyebar dari pojok kiri atas</span></h2>
+    <p>Induk menempel di kiri atas, anak-anaknya melangkah ke kanan sambil turun sedikit. Dibaca dari pojok kiri atas ke kanan bawah, seperti akar yang menyebar. Cocok untuk cabang bertingkat.</p>
+    <div class="frame" id="f-akar"></div>
+    <div class="ordline">Urutan tetap: <span class="n">1</span><b>Zenwel</b> → <span class="n">2</span><b>Fungu</b> → <span class="n">3</span><b>Sipilone</b> → <span class="n">4</span><b>Seraapp</b></div>
+  </section>
+
+  <div class="foot">Mockup konsep · kartu sengaja kecil supaya bentuknya kelihatan · klik tidak berfungsi</div>
+</div>
+
+<script>
+{ const mq = matchMedia('(prefers-color-scheme: dark)'); const pasang = () => { document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'; }; pasang(); mq.addEventListener('change', pasang); }
+
+/* Data contoh. Urutan array = urutan yang sudah disusun user (bukan urutan data). */
+const DATA = [
+  { key:'zenwel', name:'Zenwel', chats:[['z1','Daftar faktur','run'],['z2','Ekspor PDF','wait']] },
+  { key:'fungu', name:'Fungu', chats:[['f1','Peta node','run'],['f2','Rapikan','att']] },
+  { key:'sipilone', name:'Sipilone', chats:[['s1','RAB proyek','done'],['s2','Volume beton','run'],] },
+  { key:'seraapp', name:'Seraapp', chats:[['sa1','QA rilis','att'],['sa2','Deploy','done']] },
+];
+const CARD = { project:{ w:150, h:46 }, chat:{ w:150, h:40 } };
+const PAD = 24, GAP_X = 46, GAP_Y = 13, ROOT_GAP = 30;
+
+const ICONS = {
+  folder:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  chat:'<svg viewBox="0 0 24 24"><path d="M4 5h16v10H8l-4 3z"/></svg>',
+};
+
+function projectNode(root, x, y, num) {
+  return { key:root.key, kind:'project', label:root.name, x, y, w:CARD.project.w, h:CARD.project.h, num };
+}
+function chatNode(c, x, y) {
+  return { key:c[0], kind:'chat', label:c[1], status:c[2], x, y, w:CARD.chat.w, h:CARD.chat.h };
+}
+
+/* 1 · Rapi — induk di kiri, anak menumpuk di kolom kanan, induk di tengah rentang. */
+function layoutRapi() {
+  const nodes = [], edges = [];
+  let y = PAD;
+  DATA.forEach((root, i) => {
+    const kids = [];
+    let cursor = y;
+    for (const c of root.chats) { kids.push(chatNode(c, PAD + CARD.project.w + GAP_X, cursor)); cursor += CARD.chat.h + GAP_Y; }
+    const span = kids.length ? cursor - GAP_Y - y : CARD.project.h;
+    const p = projectNode(root, PAD, y + (Math.max(span, CARD.project.h) - CARD.project.h) / 2, i + 1);
+    nodes.push(p, ...kids);
+    kids.forEach(k => edges.push([p, k, 'h']));
+    y += Math.max(span, CARD.project.h) + ROOT_GAP;
+  });
+  return { nodes, edges };
+}
+
+/* 2 · Bagan — induk di atas, anak berjajar di bawah, induk di tengah anak-anaknya. */
+function layoutBagan() {
+  const nodes = [], edges = [];
+  let x = PAD;
+  for (const root of DATA) {
+    const totalW = root.chats.length ? root.chats.length * CARD.chat.w + (root.chats.length - 1) * GAP_Y : CARD.project.w;
+    const subtreeW = Math.max(CARD.project.w, totalW);
+    const p = projectNode(root, x + (subtreeW - CARD.project.w) / 2, PAD, nodes.filter(n => n.kind === 'project').length + 1);
+    nodes.push(p);
+    let cx = x + (subtreeW - totalW) / 2;
+    const childY = PAD + CARD.project.h + 34;
+    for (const c of root.chats) { const k = chatNode(c, cx, childY); nodes.push(k); edges.push([p, k, 'v']); cx += CARD.chat.w + GAP_Y; }
+    x += subtreeW + ROOT_GAP;
+  }
+  return { nodes, edges };
+}
+
+/* 4 · Akar pohon — induk di kiri atas, anak melangkah kanan sambil turun. */
+function layoutAkar() {
+  const nodes = [], edges = [];
+  let y = PAD;
+  DATA.forEach((root, i) => {
+    const p = projectNode(root, PAD, y, i + 1);
+    nodes.push(p);
+    const childX = PAD + CARD.project.w + GAP_X;
+    let cursor = y + CARD.project.h + GAP_Y;
+    for (const c of root.chats) { const k = chatNode(c, childX, cursor); nodes.push(k); edges.push([p, k, 'h']); cursor += CARD.chat.h + GAP_Y; }
+    y = cursor - GAP_Y + ROOT_GAP;
+  });
+  return { nodes, edges };
+}
+
+function nodeEl(n) {
+  const el = document.createElement('div');
+  el.className = 'node ' + (n.kind === 'project' ? 'proj' : 'chat');
+  el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+  el.style.width = n.w + 'px'; el.style.height = n.h + 'px';
+  if (n.kind === 'project') {
+    el.innerHTML = `<span class="bnum">${n.num}</span><div class="row"><span class="fi">${ICONS.folder}</span><span class="nm">${n.label}</span><span class="cnt">${(DATA.find(d=>d.key===n.key)||{}).chats.length}</span></div>`;
+  } else {
+    el.innerHTML = `<div class="row"><span class="dot ${n.status}"></span><span class="nm">${n.label}</span></div>`;
+  }
+  return el;
+}
+
+function drawFrame(id, layout, opts = {}) {
+  const frame = document.getElementById(id);
+  frame.innerHTML = '';
+  const W = frame.clientWidth, H = frame.clientHeight;
+  const world = document.createElement('div'); world.className = 'world';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  world.appendChild(svg);
+  const byKey = new Map(layout.nodes.map(n => [n.key, n]));
+
+  if (layout.columns) {
+    for (const c of layout.columns) {
+      const b = document.createElement('div'); b.className = 'colbox';
+      b.style.left = c.x + 'px'; b.style.top = c.y + 'px'; b.style.width = c.w + 'px'; b.style.height = c.h + 'px';
+      world.appendChild(b);
+    }
+  }
+  for (const [p, k, dir] of layout.edges) {
+    const a = byKey.get(p.key), b = byKey.get(k.key);
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    let d;
+    if (dir === 'v') {
+      const ax = a.x + a.w/2, ay = a.y + a.h, bx = b.x + b.w/2, by = b.y;
+      d = `M${ax} ${ay} C ${ax} ${ay+16}, ${bx} ${by-16}, ${bx} ${by}`;
+    } else {
+      const ax = a.x + a.w, ay = a.y + a.h/2, bx = b.x, by = b.y + b.h/2;
+      d = `M${ax} ${ay} C ${ax+28} ${ay}, ${bx-28} ${by}, ${bx} ${by}`;
+    }
+    path.setAttribute('d', d);
+    if (opts.faintWires) path.style.opacity = '.45';
+    svg.appendChild(path);
+  }
+  for (const n of layout.nodes) world.appendChild(nodeEl(n));
+
+  const xs = layout.nodes.map(n => n.x), ys = layout.nodes.map(n => n.y);
+  const minX = Math.min(...xs), minY = Math.min(...ys);
+  const maxX = Math.max(...layout.nodes.map(n => n.x + n.w));
+  const maxY = Math.max(...layout.nodes.map(n => n.y + n.h));
+  const bw = maxX - minX, bh = maxY - minY;
+  const pad = 26;
+  const k = Math.min(1.35, (W - pad*2) / bw, (H - pad*2) / bh);
+  const tx = (W - bw*k)/2 - minX*k, ty = (H - bh*k)/2 - minY*k;
+  world.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`;
+  frame.appendChild(world);
+
+  const chip = document.createElement('span'); chip.className = 'scalechip';
+  chip.textContent = 'pas ' + Math.round(k*100) + '%';
+  frame.appendChild(chip);
+}
+
+/* Sebelum: kartu berserakan, urutan tetap 1-2-3-4. */
+function drawBefore() {
+  const frame = document.getElementById('f-before');
+  frame.innerHTML = '';
+  const W = frame.clientWidth, H = frame.clientHeight;
+  const world = document.createElement('div'); world.className = 'world';
+  const spots = [
+    [ 70, 34], [330, 96], [ 90, 150], [600, 40]
+  ];
+  const nodes = [], edges = [];
+  DATA.forEach((root, i) => {
+    const [x, y] = spots[i];
+    const p = projectNode(root, x, y, i + 1);
+    nodes.push(p);
+    root.chats.forEach((c, j) => { const k = chatNode(c, x + 170 + (j%2)*10, y + j*48 - 6); nodes.push(k); edges.push([p,k,'h']); });
+  });
+  const byKey = new Map(nodes.map(n => [n.key, n]));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  for (const [p,k] of edges) {
+    const a = byKey.get(p.key), b = byKey.get(k.key);
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', `M${a.x+a.w} ${a.y+a.h/2} C ${a.x+a.w+24} ${a.y+a.h/2}, ${b.x-24} ${b.y+b.h/2}, ${b.x} ${b.y+b.h/2}`);
+    svg.appendChild(path);
+  }
+  world.appendChild(svg);
+  nodes.forEach(n => world.appendChild(nodeEl(n)));
+  const k = Math.min(1.15, (W-52)/(900), (H-40)/230);
+  world.style.transform = `translate(${(W-900*k)/2}px, ${(H-220*k)/2 - 8}px) scale(${k})`;
+  frame.appendChild(world);
+  const hint = document.createElement('span'); hint.className='hint'; hint.textContent = 'kartu digeser bebas'; frame.appendChild(hint);
+}
+
+function boot() {
+  drawBefore();
+  drawFrame('f-rapi', layoutRapi());
+  drawFrame('f-bagan', layoutBagan());
+  drawFrame('f-akar', layoutAkar());
+}
+if (document.readyState === 'complete') boot(); else addEventListener('load', boot);
+let resizeTimer = 0;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(boot, 80); });
+</script>
+</body>
+</html>

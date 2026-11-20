@@ -687,6 +687,16 @@
   color: var(--fungu-node);
 }
 
+/* Bagan shape (T-262): children hang below the card, so the dot sits on the bottom
+   edge and the trunk runs down to it. */
+.fungu-pill-bottom {
+  top: auto;
+  right: auto;
+  bottom: -42px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 /* ---------- toolbar ---------- */
 
 .fungu-toolbar {
@@ -1029,6 +1039,36 @@
   font-size: 10.5px;
   font-weight: 400;
   line-height: 1.35;
+}
+
+/* Tidy shapes (T-262): a note that the order never changes, then one row per shape.
+   The row of the shape the map is using is tinted like a selected card. */
+.fungu-tidy-note {
+  display: block;
+  padding: 0 8px 4px;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.fungu-tidy-item {
+  align-items: flex-start;
+}
+
+.fungu-tidy-item .fungu-menu-icon {
+  margin-top: 1px;
+}
+
+.fungu-tidy-item[aria-checked="true"] {
+  background: var(--fungu-sel);
+}
+
+.fungu-tidy-item[aria-checked="true"] .fungu-menu-icon {
+  color: var(--fungu-accent);
+}
+
+.fungu-tidy-item[aria-checked="true"] .fungu-menu-note {
+  color: var(--fungu-accent);
+  font-weight: 700;
 }
 
 /* Switch row, the legacy `kan-saklar`: the label takes the room, the track sits

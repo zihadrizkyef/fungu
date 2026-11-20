@@ -168,6 +168,7 @@
   "packages/ui/src/project-sidebar/workspace-map/card-size.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/resize.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/layout-store.test.ts",
+  "packages/ui/src/project-sidebar/workspace-map/arrange-store.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/selection.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/cards.test.ts",
   "packages/ui/src/project-sidebar/workspace-map/map-toast.test.ts",

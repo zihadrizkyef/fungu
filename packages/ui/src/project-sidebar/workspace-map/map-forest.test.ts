@@ -201,6 +201,79 @@ function branchKeyOf(branch: MapBranch): string {
   return branch.card.kind === "project" ? branch.card.project.key : branch.card.group.key;
 }
 
+describe("layoutMap tidy shapes (T-262)", () => {
+  const threeProjects = () => [
+    mapProject("a", [mapTask({ id: "a1" }), mapTask({ id: "a2" })]),
+    mapProject("b", []),
+    mapProject("c", []),
+  ];
+
+  it("keeps the top-level order from childOrder instead of the forest order", () => {
+    const projects = threeProjects();
+    const forest = buildMapForest(projects, projects, EMPTY_GROUP_STATE);
+    const layout = layoutMap(forest.roots, new Set(), undefined, {
+      childOrder: new Map([["", ["c", "a", "b"]]]),
+    });
+    const yOf = (key: string) => layout.nodes.find((node) => node.key === key)?.y ?? -1;
+    expect(yOf("c")).toBeLessThan(yOf("a"));
+    expect(yOf("a")).toBeLessThan(yOf("b"));
+  });
+
+  it("keeps the chat order from childOrder", () => {
+    const projects = threeProjects();
+    const forest = buildMapForest(projects, projects, EMPTY_GROUP_STATE);
+    const layout = layoutMap(forest.roots, new Set(["a"]), undefined, {
+      childOrder: new Map([["a", ["task:a2", "task:a1"]]]),
+    });
+    const node = (key: string) => layout.nodes.find((item) => item.key === key);
+    expect(node("task:a2")?.y).toBeLessThan(node("task:a1")?.y ?? 0);
+  });
+
+  it("draws children under the card in the bagan direction", () => {
+    const projects = threeProjects();
+    const forest = buildMapForest(projects, projects, EMPTY_GROUP_STATE);
+    const layout = layoutMap(forest.roots, new Set(["a"]), undefined, {
+      direction: "down",
+      childOrder: new Map([
+        ["", ["c", "a", "b"]],
+        ["a", ["task:a2", "task:a1"]],
+      ]),
+    });
+    const node = (key: string) => layout.nodes.find((item) => item.key === key);
+    const project = node("a");
+    const first = node("task:a2");
+    const second = node("task:a1");
+    expect(first?.y).toBe((project?.y ?? 0) + (project?.h ?? 0) + MAP_COLUMN_GAP);
+    expect(first?.x).toBeLessThan(second?.x ?? 0);
+    expect(project?.foldSide).toBe("bottom");
+    expect(layout.edges).toContainEqual({
+      from: "a",
+      to: "task:a2",
+      removable: false,
+      side: "v",
+    });
+    // The root row follows the same stored order: c left of a, a left of b.
+    expect(node("c")?.x).toBeLessThan(project?.x ?? 0);
+    expect(project?.x).toBeLessThan(node("b")?.x ?? 0);
+  });
+
+  it("starts the child column under the card in the akar pohon anchor", () => {
+    const projects = threeProjects();
+    const forest = buildMapForest(projects, projects, EMPTY_GROUP_STATE);
+    const layout = layoutMap(forest.roots, new Set(["a"]), undefined, {
+      childAnchor: "after",
+    });
+    const node = (key: string) => layout.nodes.find((item) => item.key === key);
+    const project = node("a");
+    const chat = node("task:a1");
+    // The card sits on the very top of its subtree…
+    expect(project?.y).toBe(MAP_PAD);
+    // …and the first chat starts under its bottom edge, one column right.
+    expect(chat?.y).toBe((project?.y ?? 0) + (project?.h ?? 0) + MAP_TASK_GAP);
+    expect(chat?.x).toBe((project?.x ?? 0) + (project?.w ?? 0) + MAP_COLUMN_GAP);
+  });
+});
+
 /** Re-point a chat claim at another group id (used for the stale-claim case). */
 function moveClaim(
   state: ReturnType<typeof createGroup>,

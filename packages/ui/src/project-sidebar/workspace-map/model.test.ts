@@ -579,6 +579,16 @@ describe("wirePath", () => {
     const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 106, y: 60, h: 34 });
     expect(path).toBe("M200,20 C150,20 150,77 100,77");
   });
+
+  it("drops from the parent bottom into the child top in the bagan direction", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 60, y: 166, w: 100, h: 34 }, 0, "v");
+    expect(path).toBe("M100,40 C100,100 110,100 110,160");
+  });
+
+  it("starts at the fold dot under the card in the bagan direction", () => {
+    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 60, y: 166, w: 100, h: 34 }, 34, "v");
+    expect(path.startsWith("M100,74 ")).toBe(true);
+  });
 });
 
 describe("fitTransform", () => {

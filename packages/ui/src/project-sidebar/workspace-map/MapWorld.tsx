@@ -166,15 +166,14 @@ export function MapWorld({
     return keys;
   }, [selectedKeys, renamingKey, preview]);
   const drawn = useMemo(() => visibleCards(nodes, rect, keep), [nodes, rect, keep]);
-  const dotKeys = useMemo(
-    () =>
-      new Set(
-        drawn
-          .filter((node) => node.foldable !== false && (node.innerCount ?? 0) > 0)
-          .map((node) => node.key),
-      ),
-    [drawn],
-  );
+  const dots = useMemo(() => {
+    const map = new Map<string, "right" | "bottom">();
+    for (const node of drawn) {
+      if (node.foldable === false || (node.innerCount ?? 0) <= 0) continue;
+      map.set(node.key, node.foldSide ?? "right");
+    }
+    return map;
+  }, [drawn]);
   const wires = useMemo(() => visibleWires(edges, boxes, rect), [edges, boxes, rect]);
 
   // Cards that were never drawn before fade in; a card that merely re-enters the
@@ -214,7 +213,7 @@ export function MapWorld({
         height,
       }}
     >
-      <MapWires edges={wires} boxes={boxes} dotKeys={dotKeys} ports={ports} link={link} />
+      <MapWires edges={wires} boxes={boxes} dots={dots} ports={ports} link={link} />
       {drawn.map((node) => {
         const box = preview?.key === node.key ? preview.box : node;
         const selected = selectedKeys.has(node.key);
@@ -241,6 +240,7 @@ export function MapWorld({
             renaming={renamingKey === node.key}
             renameFresh={renamingFresh}
             entering={isEntering}
+            foldSide={node.foldSide}
             actions={groupActions}
           />
         ) : node.kind === "project" && node.project ? (
@@ -264,6 +264,7 @@ export function MapWorld({
             showDone={showDone}
             renaming={renamingKey === node.key}
             entering={isEntering}
+            foldSide={node.foldSide}
             actions={projectActions}
           />
         ) : node.kind === "more" ? (

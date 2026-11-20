@@ -43,6 +43,15 @@ export const DEFAULT_LINK_PORTS: MapLinkPortPair = {
   to: { side: "left", t: 0.5 },
 };
 
+/**
+ * Tidy "bagan" shape (T-262): the parent sits above its children, so the default wire
+ * drops out of the parent's bottom edge into the child's top edge.
+ */
+export const BAGAN_LINK_PORTS: MapLinkPortPair = {
+  from: { side: "bottom", t: 0.5 },
+  to: { side: "top", t: 0.5 },
+};
+
 /** Keep a dot out of the rounded corners of a card. */
 export const LINK_PORT_T_MIN = 0.08;
 export const LINK_PORT_T_MAX = 0.92;

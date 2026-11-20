@@ -194,6 +194,8 @@ export interface MapNode {
   preview?: MapFoldPreview;
   /** Chat card shows a token chip next to its name; sets the card's content height. */
   hasTokens?: boolean;
+  /** Where the fold dot sits: beside the card (default) or under it in the "bagan" shape. */
+  foldSide?: "right" | "bottom";
   counts: Partial<Record<MapTaskStatus, number>>;
 }
 
@@ -206,6 +208,8 @@ export interface MapEdge {
    * upstream project → chat relation that has no meaningful "detach".
    */
   removable?: boolean;
+  /** Wire route: sideways out of the parent's right edge (default) or down from its bottom. */
+  side?: "h" | "v";
 }
 
 export interface MapLayout {
@@ -516,18 +520,29 @@ export function moreKey(projectKey: string): string {
 export const MAP_WIRE_ARROW_GAP = 6;
 
 /**
- * Wire from a card's right edge to the child's left edge, centred on both.
+ * Wire from a parent card to a child card, centred on both.
  *
- * Same curve as the legacy canvas (`jalurKurva`, T-189): a cubic Bézier whose
- * control points sit halfway between the two cards, so the wire leaves and
- * arrives horizontally however far apart the cards were dragged.
+ * Sideways (default) leaves the parent's right edge for the child's left edge, the
+ * same curve as the legacy canvas (`jalurKurva`, T-189): a cubic Bézier whose
+ * control points sit halfway between the two cards, so the wire leaves and arrives
+ * horizontally however far apart the cards were dragged. `side: "v"` is the top-down
+ * "bagan" shape: down from the parent's bottom edge into the child's top edge.
  */
 export function wirePath(
   parent: Pick<MapNode, "x" | "y" | "w" | "h">,
-  child: Pick<MapNode, "x" | "y" | "h">,
-  /** Wires of a card with a fold dot start at the dot, this far right of the card edge. */
+  child: Pick<MapNode, "x" | "y" | "h"> & { w?: number },
+  /** Wires of a card with a fold dot start at the dot, this far along the wire. */
   inset = 0,
+  side: "h" | "v" = "h",
 ): string {
+  if (side === "v") {
+    const startX = parent.x + parent.w / 2;
+    const startY = parent.y + parent.h + inset;
+    const endX = child.x + (child.w ?? 0) / 2;
+    const endY = child.y - MAP_WIRE_ARROW_GAP;
+    const half = (endY - startY) / 2;
+    return `M${startX},${startY} C${startX},${startY + half} ${endX},${endY - half} ${endX},${endY}`;
+  }
   const startX = parent.x + parent.w + inset;
   const startY = parent.y + parent.h / 2;
   const endX = child.x - MAP_WIRE_ARROW_GAP;

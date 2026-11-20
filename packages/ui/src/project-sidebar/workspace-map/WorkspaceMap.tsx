@@ -5,28 +5,20 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
-import {
-  MAP_ROOT_KEY,
-  countStatuses,
-  type MapCardSize,
-  type MapNode,
-  type MapTask,
-} from "./model.js";
+import { MAP_ROOT_KEY, countStatuses, type MapNode, type MapTask } from "./model.js";
 import { useMapForests } from "./useMapForests.js";
-import { branchTrail, forestChats, forestDrawnChats, groupKey, layoutMap } from "./map-forest.js";
+import { branchTrail, forestChats, forestDrawnChats, groupKey } from "./map-forest.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
 import { toggledPaletteOpen } from "./map-interactions.js";
 import {
-  applyStore,
-  clearAllOffsets,
   clearOffset,
-  hasAnyOffset,
   readLayoutStore,
   setOffset,
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
+import { useMapLayout } from "./useMapLayout.js";
 import { MapWorld } from "./MapWorld.js";
 import { MapCanvasStatus } from "./MapCanvasStatus.js";
 import { WorkspaceToolbar } from "./WorkspaceToolbar.js";
@@ -220,46 +212,29 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const drawnTasks = useMemo(() => forestDrawnChats(layoutRoots), [layoutRoots]);
   const taskTokens = useTaskTokens(drawnTasks);
 
-  /** Explicit card sizes from the layout store; a side the user never set stays automatic. */
-  const cardSizes = useMemo(() => {
-    const sizes = new Map<string, MapCardSize>();
-    for (const [key, entry] of Object.entries(layoutStore)) {
-      if (entry.w === undefined && entry.h === undefined) continue;
-      sizes.set(key, { w: entry.w, h: entry.h });
-    }
-    return sizes;
-  }, [layoutStore]);
-
-  /** Automatic layout (forest order + Fungu sizes), then the stored offsets. */
-  const layout = useMemo(
-    () =>
-      layoutMap(layoutRoots, expanded, cardSizes, {
-        tokens: taskTokens,
-        drafts,
-        projects: projectByKey,
-        previewBranches: previewByKey,
-        showDone: filters.showDone,
-      }),
-    [
-      layoutRoots,
-      expanded,
-      cardSizes,
-      taskTokens,
-      drafts,
-      projectByKey,
-      previewByKey,
-      filters.showDone,
-    ],
-  );
-  const baseNodeByKey = useMemo(
-    () => new Map(layout.nodes.map((node) => [node.key, node])),
-    [layout],
-  );
-  const displayLayout = useMemo(() => applyStore(layout, layoutStore), [layout, layoutStore]);
-  const displayNodeByKey = useMemo(
-    () => new Map(displayLayout.nodes.map((node) => [node.key, node])),
-    [displayLayout],
-  );
+  /**
+   * Automatic layout (tidy shape + stored order + Fungu sizes), then the drag
+   * offsets; `tidy` is "Rapikan posisi" (T-262).
+   */
+  const {
+    arrange,
+    layout,
+    baseNodeByKey,
+    displayLayout,
+    displayNodeByKey,
+    tidy: tidyPositions,
+  } = useMapLayout({
+    roots: layoutRoots,
+    expanded,
+    layoutStore,
+    setLayoutStore,
+    tokens: taskTokens,
+    drafts,
+    projects: projectByKey,
+    previews: previewByKey,
+    showDone: filters.showDone,
+    entered: viewBranch !== null,
+  });
 
   const {
     camera,
@@ -268,7 +243,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     cameraRef,
     animate,
     setDirect,
-    fit,
     skipNextFit,
     placeNode,
   } =
@@ -512,12 +486,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     startRename,
   });
 
-  /** Reset every drag offset, keep the sizes, then fit again with the tween (T-066). */
-  const resetPositions = useCallback(() => {
-    updateLayoutStore((store) => clearAllOffsets(store));
-    fit();
-  }, [updateLayoutStore, fit]);
-
   // Reveal the active chat: expand the branch chain that holds it (project and any
   // nested groups, T-174), then pan the card into view.
   const expandKeys = useCallback((keys: readonly string[]) => {
@@ -552,7 +520,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     attention: totals.counts.attention ?? 0,
   });
   const attentionCount = totals.counts.attention ?? 0;
-  const canReset = hasAnyOffset(layoutStore);
 
   /** Selected cards that are still drawn; the root and `+N` cannot be acted on. */
   const selectedCards = useMemo(
@@ -613,11 +580,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             onOpenSettings={openSettings}
           />
         }
-        canReset={canReset}
+        tidyShape={arrange.shape}
         onGoRoot={goRoot}
         onGoTrail={enterProject}
         onOpenSearch={() => setPaletteOpen(true)}
-        onResetPositions={resetPositions}
+        onTidy={tidyPositions}
         onOpenSettings={openSettings}
         onChange={setFilters}
       />

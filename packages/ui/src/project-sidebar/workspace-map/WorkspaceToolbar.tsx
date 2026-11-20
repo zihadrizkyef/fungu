@@ -7,6 +7,7 @@ import {
   type MapFilterKey,
 } from "./map-filters.js";
 import type { MapFilters } from "./model.js";
+import type { MapTidyShape } from "./arrange-store.js";
 import { FilterChip } from "./WorkspaceNodes.js";
 import { CardIcon } from "./card-parts.js";
 import { MapViewPanel, type MapViewLabels } from "./MapViewPanel.js";
@@ -45,11 +46,11 @@ export function WorkspaceToolbar({
   attentionCount,
   viewTrail,
   quota,
-  canReset,
+  tidyShape,
   onGoRoot,
   onGoTrail,
   onOpenSearch,
-  onResetPositions,
+  onTidy,
   onOpenSettings,
   onChange,
 }: {
@@ -64,13 +65,14 @@ export function WorkspaceToolbar({
   viewTrail: ReadonlyArray<{ key: string; name: string }>;
   /** Quota chip node (T-185); absent when the provider has no plan numbers. */
   quota?: ReactNode;
-  canReset: boolean;
+  /** Shape the map is currently tidied into (T-262); highlighted in the menu. */
+  tidyShape: MapTidyShape;
   onGoRoot(): void;
   /** Jump to an ancestor card of the trail. */
   onGoTrail(key: string): void;
   onOpenSearch(): void;
-  /** Frame every card (T-245: moved from the canvas buttons into Tampilan). */
-  onResetPositions(): void;
+  /** Tidy the positions into a shape, keeping the order the cards are in (T-262). */
+  onTidy(shape: MapTidyShape): void;
   /** The ⚙ button: the upstream settings tab (T-258). */
   onOpenSettings(): void;
   onChange(filters: MapFilters): void;
@@ -94,9 +96,14 @@ export function WorkspaceToolbar({
       pinnedOnly: { label: t("view.focus"), hint: t("view.focusHint") },
       showDone: { label: t("view.done"), hint: t("view.doneHint") },
     },
-    reset: t("resetPositions"),
-    resetHint: t("view.resetHint"),
-    resetNone: t("view.resetNone"),
+    tidy: t("tidy"),
+    tidyHint: t("view.tidyHint"),
+    shapes: [
+      { id: "rapi", label: t("tidy.rapi"), hint: t("view.tidyRapi") },
+      { id: "bagan", label: t("tidy.bagan"), hint: t("view.tidyBagan") },
+      { id: "akar", label: t("tidy.akar"), hint: t("view.tidyAkar") },
+    ],
+    shapeActive: t("tidy.active"),
   };
 
   return (
@@ -187,10 +194,10 @@ export function WorkspaceToolbar({
 
           <MapViewPanel
             filters={filters}
-            canReset={canReset}
+            tidyShape={tidyShape}
             labels={viewLabels}
             onChange={onChange}
-            onResetPositions={onResetPositions}
+            onTidy={onTidy}
           />
 
           {/* Legacy `.kan-ibtn.kotak` "Pengaturan" (`BarAtas.tsx:244-250`): 36 × 36, gear. */}

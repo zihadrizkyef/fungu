@@ -82,7 +82,8 @@ export function visibleCards(
 }
 
 /**
- * Bounding box of one wire, from the parent's right edge to the child's left edge.
+ * Bounding box of one wire, from the parent's right edge to the child's left edge
+ * (sideways) or from the parent's bottom edge to the child's top edge ("bagan").
  *
  * The cubic in `wirePath` has both control points between its endpoints, so the
  * curve never leaves this box; a wire is drawn exactly when its box can be seen.
@@ -90,11 +91,12 @@ export function visibleCards(
 export function wireBounds(
   from: Pick<MapBox, "x" | "y" | "w" | "h">,
   to: Pick<MapBox, "x" | "y" | "w" | "h">,
+  side: "h" | "v" = "h",
 ): MapRect {
-  const startX = from.x + from.w;
-  const startY = from.y + from.h / 2;
-  const endX = to.x - MAP_WIRE_ARROW_GAP;
-  const endY = to.y + to.h / 2;
+  const startX = side === "v" ? from.x + from.w / 2 : from.x + from.w;
+  const startY = side === "v" ? from.y + from.h : from.y + from.h / 2;
+  const endX = side === "v" ? to.x + to.w / 2 : to.x - MAP_WIRE_ARROW_GAP;
+  const endY = side === "v" ? to.y - MAP_WIRE_ARROW_GAP : to.y + to.h / 2;
   return {
     x: Math.min(startX, endX),
     y: Math.min(startY, endY),
@@ -117,6 +119,6 @@ export function visibleWires(
     const from = boxes.get(edge.from);
     const to = boxes.get(edge.to);
     if (!from || !to) return false;
-    return rect ? rectsIntersect(wireBounds(from, to), rect) : true;
+    return rect ? rectsIntersect(wireBounds(from, to, edge.side), rect) : true;
   });
 }
