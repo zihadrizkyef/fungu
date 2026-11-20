@@ -213,8 +213,23 @@ function mount(): void {
   });
 
   panel.querySelector("[data-close]")?.addEventListener("click", () => {
-    // Only hides the panel; the tuned values stay applied (and stored).
+    // Only hides the panel; the tuned values stay applied (and stored). A small chip
+    // keeps the tweaker reachable without reloading the app.
     panel.remove();
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.dataset.funguGridTweaker = "chip";
+    chip.title = "Buka tweaker titik grid";
+    chip.textContent = "◌";
+    chip.style.cssText =
+      "position:fixed;left:16px;bottom:46px;z-index:60;width:30px;height:30px;border-radius:50%;" +
+      "border:1px solid var(--fungu-line);background:var(--fungu-panel);color:var(--fungu-soft);" +
+      "font:14px/1 var(--fungu-font, system-ui);cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.16)";
+    chip.addEventListener("click", () => {
+      chip.remove();
+      mount();
+    });
+    document.body.append(chip);
   });
 
   if (!applied) apply(state);
@@ -230,3 +245,7 @@ export function mountGridTweaker(): void {
   }
   mount();
 }
+
+// Recovery hook for the live app: `window.__funguGridTweaker()` re-opens the panel
+// without a reload. Removed together with this file.
+(window as Window & { __funguGridTweaker?: () => void }).__funguGridTweaker = mountGridTweaker;
