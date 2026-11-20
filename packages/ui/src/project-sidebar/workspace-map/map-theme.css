@@ -23,6 +23,10 @@
 
 .fungu-canvas {
   background-color: var(--fungu-bg);
+  /* Dragging the background pans the map and must never paint a text selection
+     across the legend or another overlay (legacy disables selection app-wide in
+     `tema/dasar.css`). Fields that need selection opt back in (`.fungu-rename`). */
+  user-select: none;
 }
 
 .fungu-canvas.fungu-panning {
