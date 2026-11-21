@@ -386,6 +386,7 @@ const zhCN: Record<string, string> = {
   "project.noFolders": "项目尚未添加源文件夹",
   "project.primaryRootMissing": "该项目主文件夹已被删除或移动",
   "project.primaryRootUnavailable": "无法访问该项目主文件夹",
+  "project.workspaceFolderMissing": "Folder kerja node tidak ditemukan atau bukan folder",
   "project.cancel": "取消",
   "project.save": "保存",
   "project.restore": "恢复项目",

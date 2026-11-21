@@ -469,6 +469,7 @@ const enUS: Record<string, string> = {
   "project.noFolders": "No source folders in this project",
   "project.primaryRootMissing": "This project's main folder has been deleted or moved",
   "project.primaryRootUnavailable": "This project's main folder cannot be accessed",
+  "project.workspaceFolderMissing": "Folder kerja node tidak ditemukan atau bukan folder",
   "project.cancel": "Cancel",
   "project.save": "Save",
   "project.restoreDescription": "A deleted project {name} uses the same folders. Restore it?",
