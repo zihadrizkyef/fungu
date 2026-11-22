@@ -19,6 +19,7 @@ Folder `docs/` berisi dua jenis dokumen yang tercampur:
 |---|---|
 | [FORK.md](FORK.md) | Menyentuh kode fork (`apps/`, `packages/`). Ikuti "Cara baca" di atasnya |
 | [PETA.md](PETA.md) | Menyentuh Peta Proyek (`packages/ui/src/project-sidebar/workspace-map/`) |
+| [NODE-PROYEK.md](NODE-PROYEK.md) | Task milestone MN (node peta = proyek ZCode, T-266–T-270) |
 | [CLAUDE-CLI.md](CLAUDE-CLI.md) | Task milestone MC (langganan Claude lewat CLI) |
 | [KEPUTUSAN.md](KEPUTUSAN.md) | Ragu apakah sesuatu sudah diputuskan. Cari nomor `K-xx` dengan grep, jangan baca seluruhnya |
 | [PRD-PETA-REDESIGN.md](PRD-PETA-REDESIGN.md) | Task milestone MU (paritas Peta + redesign 10 halaman) |

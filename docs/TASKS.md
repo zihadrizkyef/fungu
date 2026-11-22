@@ -24,6 +24,18 @@ Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`).
 
 ---
 
+## MN · Node peta = proyek ZCode (sejak K-97, 2026-11-23)
+
+> **Baca [NODE-PROYEK.md](NODE-PROYEK.md) dulu**: bagian "Model" dan bagian task-mu. Langkah, berkas, dan syarat selesai tiap task ada di sana. Kerjakan berurutan.
+
+| ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
+| ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
+| T-266 | Database + service: kolom `projects.parent_id`, nama unik per induk, folder milik satu node, hapus subtree, folder warisan di `prepareSession`/`moveTask` | todo | | `packages/services/src/project-storage/`, `packages/services/src/project/`, tes services | | |
+| T-267 | Peta membaca pohon dari `parentId`; grup sintetis (`group-store`, `GroupNode`, `useMapGroups`) dibuang | todo | T-266 | `workspace-map/` (data + render) | | |
+| T-268 | Satu menu node: subnode, ganti nama, atur folder, bintang, pindah, hapus, garis sambung, klik 2× latar → semua lewat `projectService` | todo | T-267 | `workspace-map/` (menu + aksi), locale `map.*` | | |
+| T-269 | Chat baru dari node = `projectId` saja; cabut tambalan `folderTarget` di `useRootWorkspaceActions.ts` | todo | T-266, T-267 | `packages/ui/src/root/useRootWorkspaceActions.ts`, `workspace-map/useMapDoubleClick.ts`, `model.ts` | | |
+| T-270 | Uji ujung-ke-ujung (skenario "Bara") di jendela dev + perbarui PETA.md/FORK.md | todo | T-268, T-269 | `docs/` | | |
+
 ## MF · Fork ZCode (sejak K-68, 2026-11-10)
 
 Milestone baru: Fungu dibangun sebagai fork [`zai-org/ZCode`](https://github.com/zai-org/ZCode). Yang dikerjakan Fungu hanya lapisan navigasi kanvas; harness dari upstream. Kode Fungu lama ada di branch `legacy-fungu`.

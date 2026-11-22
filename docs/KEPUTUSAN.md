@@ -782,6 +782,8 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 
 ## K-79 · Grup bertingkat peta = grup sintetis milik Fungu (T-174)
 
+**Diganti oleh K-97** · 2026-11-23 · grup sintetis dibuang; semua node peta = baris `projects` ZCode.
+
 - **Model.** Grup bertingkat di peta adalah **kontainer tampilan milik Fungu**, disimpan di localStorage `fungu:project-map:groups` (`group-store.ts`) — satu keluarga dengan kamera/posisi/lipatan. Data upstream (proyek, chat, status, folder) tidak berubah; grup tidak ikut sinkron antar mesin dan tidak terlihat oleh fitur upstream lain (termasuk `TaskGroup` upstream yang tetap terpisah).
 - **Bentuk grup.** Grup bisa berada di **level peta** (isi: grup lain + proyek) atau **ber-scope proyek** (isi: chat proyek itu + subgrup — menepati janji menu "Tambah subgrup" T-184). Scope diwariskan lewat rantai induk; memindahkan subtree mengubah scope keseluruhan. Proyek tidak pernah bersarang di dalam proyek.
 - **Chat selalu milik proyek upstream.** Chat yang ditampilkan di dalam grup hanyalah **klaim tampilan** (`chatGroup`), dan hanya dihormati selama scope grup masih cocok dengan proyek chat. Klaim basi diabaikan diam-diam, tidak pernah menutupi kebenaran upstream.
@@ -970,3 +972,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Penjaga tetap:** `node scripts/check-fork-patch-files.mjs` wajib lolos sebelum merge; konflik di berkas di luar daftar = patch Fungu belum tercatat, catat dulu. `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, dan nama paket `@zcode/*` tetap tidak boleh berubah.
 - **Bukti wajib:** setelah resolve, `tsc -b packages/ui`, tes area yang berubah, dan untuk UI uji jendela dev (`scripts/dev-desktop-isolated.ps1`). Catatan merge menyebut hunk Fungu vs upstream; tanpa bukti ini merge belum boleh masuk `main`.
 - **Alasan:** user: "supaya di solve sesuai tujuan commitnya bukan buang mentah2. misal fungu update halaman model supaya support claude, lalu zcode update juga halaman model supaya ada field effort. maka keduanya harus di merge jadi claude+effort".
+
+## K-97 · Node peta = proyek ZCode, satu pohon di database ZCode
+
+**Berlaku** · 2026-11-23 · menggantikan K-79. Rincian dan task: [NODE-PROYEK.md](NODE-PROYEK.md) (milestone MN, T-266–T-270).
+
+- **Permintaan user:** peta adalah pengganti side panel ZCode, jadi fiturnya (node, subnode, favorit, folder, dan seterusnya) harus tersambung ke data ZCode, bukan fitur paralel. "Kalau ada konflik dengan database ZCode, update saja databasenya, karena ini Fungu, bukan lagi ZCode."
+- **Pemicu:** grup sintetis "Bara" yang diberi folder memunculkan kotak proyek "Bara" kedua saat chat dibuat (dua kotak, dua menu).
+- **Dipilih:** setiap node = satu baris `projects`. Pohon disimpan di kolom baru `projects.parent_id`. Node tanpa folder = proyek tanpa root; folder diwariskan dari leluhur terdekat tanpa disimpan. Satu folder hanya boleh menjadi root satu node. Nama unik per induk. Favorit = `projects.pinned` (satu kolom). Chat = task dengan `project_id` node tempatnya. Hapus node = soft-delete subtree.
+- **Dibuang tanpa migrasi:** `fungu:project-map:groups` (grup, `chatGroup`, `projectGroup`). Masih tahap development, user tidak butuh data lama.
+- **Tetap di `localStorage`:** posisi kartu, kamera, lipat/buka, bentuk rapikan, sisi garis (murni tampilan).
+- **Ditolak:** (a) mengubah grup menjadi proyek hanya saat folder disetel, karena masih menyisakan dua jenis kotak; (b) tabel `fungu_nodes` terpisah yang menunjuk ke proyek, karena menghasilkan dua kolom favorit dan dua sumber nama.
+- **Batas:** proyek remote tetap di akar; pohon hanya untuk host lokal.

@@ -17,6 +17,13 @@ Format tiap entri:
 
 `<nama sesi>` mengikuti AGENTS.md: `T-<nomor> · <judul task>` (mis. `T-243 · Hapus proyek dari peta`). Sesi tanpa task memakai judul biasa, mis. `Riset kanvas legacy`.
 
+## 2026-11-23 · Rencana node peta = proyek ZCode
+**Task:** T-266–T-270 dibuat (todo)
+**Yang dikerjakan:** menelusuri bug "Bara" kembar: grup sintetis + folder → chat → folder didaftarkan sebagai proyek → kotak kedua. User minta peta jadi pengganti side panel ZCode yang tersambung ke database ZCode. Ditulis `docs/NODE-PROYEK.md` (model + langkah per task), K-97 di KEPUTUSAN.md (K-79 diganti), milestone MN di TASKS.md, tautan di docs/README.md. Tidak ada kode yang diubah.
+**Keputusan baru:** K-97
+**Belum selesai / lanjut dari:** mulai dari T-266 (database + service). Tiga commit terakhir (`5225f9c7`, `dfc3956d`, `03b7f3bf`) adalah tambalan sementara yang akan dicabut di T-269.
+**Catatan untuk sesi berikutnya:** upstream sudah mendukung proyek tanpa root (`initializeProjectRoot`), jadi node tanpa folder tidak butuh tabel baru. User akan mengerjakan task MN dengan model GLM 5.3 Flash, jadi patuhi langkah di NODE-PROYEK.md dan jangan melebar.
+
 ## 2026-11-21 · T-265 · Klik dua node buka chat
 **Task:** T-265 (done)
 **Yang dikerjakan:** klik 2× pada kartu grup — termasuk grup tanpa scope proyek — sekarang bikin chat baru dan memindahkan ke halaman composer. `map-interactions.ts` (`doubleClickIntent`), `useMapDoubleClick.ts`, `WorkspaceMap.tsx`, `MapWorld.tsx`, `GroupNode.tsx`, `node-actions.ts`, `useMapNodeActions.tsx`, `useMapGroups.tsx`: parameter `groupScoped` dihapus, ikon hover + menu ⋯ "Tambah chat" ikut muncul di semua grup; lipat/buka tetap lewat chevron. Tes `group-card.test.ts`/`node-actions.test.ts` disesuaikan; `docs/PETA.md` (B7 + tabel ikon) dan `docs/FORK.md` diperbarui.
@@ -65,11 +72,3 @@ Format tiap entri:
 **Keputusan baru:** – (pengecualian gear T-198 dicabut atas permintaan orkestrasi; tercatat di PETA §13.2)
 **Belum selesai / lanjut dari:** –
 **Catatan untuk sesi berikutnya:** toast upstream varian `default` tidak menggambar tombol aksi; pakai `info`. Beda yang masih terlihat di screenshot hanya shell title bar (logo "Fungu ▾", ← →, tombol jendela, lencana DEV, panel FPS dev) dan posisi bar di baris title bar (T-198). `tsc -b` lulus, tes `project-sidebar` 397 lulus. Jendela dev tetap jalan.
-
-## 2026-11-19 · S-2026-11-19-claude-peta-akar
-**Task:** T-257 (done)
-**Yang dikerjakan:** kartu akar sintetis "Semua proyek" dihapus. `map-forest.ts` `layoutMap` = `susunTataLetak` legacy: kartu paling atas di kolom kiri tanpa garis masuk, jarak 18 + 24 antarcabang atas, 18 antarsaudara bersarang; opsi `root` dan `RootNode` dihapus. Kartu paling atas tidak bisa dilipat (`MapNode.foldable`, tanpa ▾/▸, seperti akar legacy). Klik kanan latar = menu "Proyek baru…" / "Node baru" (node di titik klik, `useCanvasMenuSelect` di `useMapDoubleClick.ts`). Grup tanpa folder menampilkan chip folder warisan (`MapGroupView.inheritedFolder`). Mata panah berongga (aturan `.kan-garis path` legacy). Bar atas bergaya `bar-atas.css`: pil 36 px radius 12 solid, ikon lonceng/penggeser/cari legacy (`CardIcon`), lencana, "🍄 Semua", cari s.d. 380 px. Pembanding baru `design/acuan/paritas-peta/legacy-jendela.html` (markup + CSS legacy asli, data profil uji); screenshot `jendela-gelap.png`, `jendela-terang.png`. PETA.md §13 (+9 baris, §13.3 diperbarui), FORK.md, locale `map.menu.addGroupTop` = "Node baru".
-**Keputusan baru:** – (menerapkan K-91; menu klik kanan latar dicatat sebagai tambahan Fungu di PETA §13.3)
-**Belum selesai / lanjut dari:** –
-**Catatan untuk sesi berikutnya:** chip "Bara" di chat "Tanpa proyek" adalah folder kerja chat itu sendiri; legacy juga menampilkannya. Legenda legacy memang tanpa latar dan menumpuk di atas kartu; tumpukan di screenshot lama berasal dari kamera. Fungu Legacy tidak sedang jalan, jadi pembanding legacy dirender lewat Chrome headless (`--virtual-time-budget=4000` agar animasi muncul kartu selesai). Profil uji: offset seret lama dibuang ("Rapikan posisi") dan kamera disetel zoom 100 %. Tes `project-sidebar` 397 lulus, `tsc -b` lulus, `architecture:check --changed` OK. Jendela dev tetap jalan.
-
