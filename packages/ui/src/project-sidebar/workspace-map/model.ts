@@ -1,4 +1,9 @@
-import type { ProjectAvailability, ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
+import type {
+  ProjectAvailability,
+  ProjectTask,
+  ProjectTree,
+  VirtualProject,
+} from "@/project-sidebar/contract.js";
 import { projectKey } from "@/project-sidebar/view.js";
 import {
   MAP_CARD_WIDTH,
@@ -393,6 +398,41 @@ export function taskProjectKey(task: ProjectTask): string {
   return task.projectId
     ? projectKey({ id: task.projectId, hostId: task.hostId })
     : MAP_UNASSIGNED_KEY;
+}
+
+/**
+ * Folder equality that tolerates how Windows spells paths: `/` vs `\`, a trailing
+ * separator and letter casing. Group folders come from the folder picker while
+ * project roots come from the database, so the same directory can differ in all three.
+ */
+export function sameFolderPath(a: string, b: string): boolean {
+  const canonical = (path: string) =>
+    path.replace(/[\\/]+$/, "").replace(/[\\/]/g, "/").toLowerCase();
+  return canonical(a) === canonical(b);
+}
+
+/** Primary root of an upstream project, falling back to its first root. */
+export function projectPrimaryRootPath(project: VirtualProject): string | undefined {
+  return project.roots.find((root) => root.isPrimary)?.rootPath ?? project.roots[0]?.rootPath;
+}
+
+/**
+ * Registered local project whose root is exactly `folder`. A map group without its
+ * own project scope uses it so a chat opened from the group still shows the project
+ * as active in the composer instead of "Select project". The first match in tree
+ * order wins; two local projects on one root are rare and the composer can always
+ * switch the draft somewhere else.
+ */
+export function projectForFolder(
+  projects: readonly VirtualProject[],
+  folder: string,
+): VirtualProject | undefined {
+  return projects.find(
+    (project) =>
+      !project.deleted &&
+      project.hostId === "local" &&
+      project.roots.some((root) => sameFolderPath(root.rootPath, folder)),
+  );
 }
 
 /**

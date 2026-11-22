@@ -13,7 +13,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.js";
-import { MAP_ROOT_KEY, MAP_UNASSIGNED_KEY } from "./model.js";
+import {
+  MAP_ROOT_KEY,
+  MAP_UNASSIGNED_KEY,
+  projectForFolder,
+  projectPrimaryRootPath,
+  sameFolderPath,
+} from "./model.js";
 import { groupKey } from "./map-forest.js";
 import {
   claimChat,
@@ -245,18 +251,35 @@ export function useMapGroups({
       if (!group) return;
       const scope = scopeOfGroup(state, id);
       const folder = inheritedGroupFolder(state, id);
-      if (!scope || scope === MAP_UNASSIGNED_KEY) {
-        const request: CreateTaskOptions = { projectId: null };
-        if (folder) request.targetWorkspace = { workspacePath: folder };
-        onCreateTask(request);
+      const scoped =
+        scope && scope !== MAP_UNASSIGNED_KEY
+          ? tree.projects.find((item) => projectKey(item) === scope)
+          : undefined;
+      // An unscoped group whose folder is a registered local project root still opens
+      // that project, so the composer shows it as active instead of "Select project".
+      const project = scoped ?? (folder ? projectForFolder(tree.projects, folder) : undefined);
+      // The standard project flow opens the primary root fully validated (existence,
+      // root availability, workspace identity). Prefer it whenever the folder agrees —
+      // usually the group folder IS the project root. A remote scoped project cannot
+      // use a local folder at all, so its folder keeps being dropped.
+      if (
+        project &&
+        (!folder ||
+          project.hostId !== "local" ||
+          sameFolderPath(projectPrimaryRootPath(project) ?? "", folder))
+      ) {
+        onCreateTask({ projectId: project.id, hostId: project.hostId });
         return;
       }
-      const project = tree.projects.find((item) => projectKey(item) === scope);
-      const request: CreateTaskOptions = project
-        ? { projectId: project.id, hostId: project.hostId }
-        : { projectId: null };
-      // The group folder wins over the project root (legacy K-20 inheritance).
-      if (folder) request.targetWorkspace = { workspacePath: folder };
+      // Otherwise the group folder wins over the project root (legacy K-20
+      // inheritance); a scoped local project still travels along inside
+      // `targetWorkspace` so the composer binds the draft to it.
+      const request: CreateTaskOptions = { projectId: null };
+      if (folder)
+        request.targetWorkspace = {
+          workspacePath: folder,
+          ...(project ? { projectId: project.id } : {}),
+        };
       onCreateTask(request);
     },
     [state, tree.projects, onCreateTask],

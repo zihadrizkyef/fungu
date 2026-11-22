@@ -362,15 +362,17 @@ export function useRootWorkspaceActions({
           if (hostId && hostId !== "local" && !projectId)
             throw new Error("project.remote-project-required");
         }
-        // A request that names only a folder (a map group with its own working folder, or
+        // A request that names a folder (a map group with its own working folder, or
         // an extension's `workspace.startDraft`) opens the draft in that exact folder.
         // Upstream used to accept `targetWorkspace` but always allocate a new draft
-        // directory, so the folder was never applied to the new chat.
+        // directory, so the folder was never applied to the new chat. The folder may
+        // also name the project the draft belongs to (a scoped map group), which only
+        // binds the draft — the folder still wins over the project root.
         const folderTarget =
           typeof request === "object" &&
           request !== null &&
           request.targetWorkspace &&
-          !projectId &&
+          !request.targetWorkspace.hostId &&
           (!hostId || hostId === "local") &&
           !request.targetWorkspace.workspaceIdentity?.trim()
             ? request.targetWorkspace
@@ -400,7 +402,7 @@ export function useRootWorkspaceActions({
           target = {
             workspacePath: folderTarget.workspacePath,
             additionalDirectories: [],
-            projectId: null,
+            projectId: folderTarget.projectId ?? null,
           };
         } else {
           if (!services.projectService) throw new Error("project.service-unavailable");
