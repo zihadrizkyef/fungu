@@ -399,10 +399,23 @@ export function useRootWorkspaceActions({
           // that will fail on first send.
           const stat = await services.fileService.stat({ path: folderTarget.workspacePath });
           if (stat.type !== "directory") throw new Error("project.workspaceFolderMissing");
+          // A real folder is a project workspace (the same rule as opening a directory
+          // from the browser): reuse the project that owns it or create one, so the
+          // composer shows the folder as the active project instead of "Select project".
+          let folderProjectId = folderTarget.projectId ?? null;
+          if (!folderProjectId && isDesktop) {
+            if (!services.projectService) throw new Error("project.service-unavailable");
+            folderProjectId = (
+              await services.projectService.saveProject({
+                roots: [folderTarget.workspacePath],
+                reuseExistingRoot: true,
+              })
+            ).id;
+          }
           target = {
             workspacePath: folderTarget.workspacePath,
             additionalDirectories: [],
-            projectId: folderTarget.projectId ?? null,
+            projectId: folderProjectId,
           };
         } else {
           if (!services.projectService) throw new Error("project.service-unavailable");
@@ -489,6 +502,7 @@ export function useRootWorkspaceActions({
       openMobileProjectDraft,
       workbenchGroupClientMode,
       startDraftInWorkspace,
+      isDesktop,
     ],
   );
 
