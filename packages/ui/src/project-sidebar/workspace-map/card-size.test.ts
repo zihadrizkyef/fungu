@@ -124,10 +124,9 @@ describe("cardContentHeight", () => {
     expect(height).toBe(106);
   });
 
-  it("keeps the legacy bottom row on every project and group card (T-256)", () => {
+  it("keeps the legacy bottom row on every project and root card (T-256)", () => {
     // 20 frame + 19 name + 33 bottom row = 72, like the legacy `tinggiIsi`.
     expect(cardContentHeight({ kind: "project", project: project("Fungu") }, 300)).toBe(72);
-    expect(cardContentHeight({ kind: "group", group: project("Printer") }, 300)).toBe(72);
     expect(cardContentHeight({ kind: "root" }, 300)).toBe(72);
   });
 });
@@ -135,7 +134,6 @@ describe("cardContentHeight", () => {
 describe("cardMinHeight", () => {
   it("lets only the thin +N card go below 70 px", () => {
     expect(cardMinHeight("project")).toBe(MIN_CARD_HEIGHT);
-    expect(cardMinHeight("group")).toBe(MIN_CARD_HEIGHT);
     expect(cardMinHeight("task")).toBe(MIN_CARD_HEIGHT);
     expect(cardMinHeight("more")).toBe(MORE_CARD_HEIGHT);
   });

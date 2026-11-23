@@ -271,6 +271,13 @@
   color: var(--fungu-err);
 }
 
+/* Folder the node borrows from an ancestor (K-97 model 4, T-267): dashed outline and
+   italic, like the legacy inherited-folder chip. */
+.fungu-mini-inherited {
+  font-style: italic;
+  border: 1px dashed var(--fungu-line);
+}
+
 .fungu-card-offline {
   opacity: 0.6;
 }

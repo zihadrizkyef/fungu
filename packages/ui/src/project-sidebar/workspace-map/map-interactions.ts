@@ -63,7 +63,6 @@ export function isPaletteToggle(event: {
 export type MapDoubleClickTarget =
   | "background"
   | "project"
-  | "group"
   | "task"
   | "taskTitle"
   | "other";
@@ -73,24 +72,20 @@ export type MapDoubleClickIntent =
   | "create-chat"
   | "rename-chat"
   | "create-node"
-  | "toggle-fold"
   | "none";
 
 /**
  * Double-click rules of the legacy canvas (T-090/T-098/T-073/T-238).
  *
  * - a project card creates a new chat inside it (the fold lives on its chevron);
- * - a group card creates a new chat, scoped to its project when it has one. A map-level
- *   group has no project scope, but double click still opens the chat composer (T-265);
- *   folding stays on the chevron;
  * - the title of a chat starts the inline rename;
- * - empty canvas creates a free node (a root group) at the pointer, legacy T-073:
- *   the node has no parent and starts with its name editable;
- * - everything else (root, `+N`, a chat body, a control) does nothing, because a
- *   single click already opens a chat and a project has no other double action.
+ * - empty canvas creates a node at the pointer, legacy T-073 — the handler comes
+ *   back with T-268 (`saveProject({ parentId: null })`), so until then "background"
+ *   resolves to `create-node` only when the caller supplies `onCreateNode`;
+ * - everything else (`+N`, a chat body, a control) does nothing, because a single
+ *   click already opens a chat.
  *
- * Without the shell's create-chat handler a project double click does nothing
- * instead of falling back to folding: the chevron stays the only fold control.
+ * Without the shell's create-chat handler a project double click does nothing.
  */
 export function doubleClickIntent(
   target: MapDoubleClickTarget,
@@ -99,8 +94,6 @@ export function doubleClickIntent(
   switch (target) {
     case "project":
       return canCreateChat ? "create-chat" : "none";
-    case "group":
-      return canCreateChat ? "create-chat" : "toggle-fold";
     case "taskTitle":
       return "rename-chat";
     case "background":

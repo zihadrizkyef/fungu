@@ -42,10 +42,10 @@ const NONE: MapKeyDecision = { kind: "none" };
  * - A modal layer (dialog, palette, confirm) owns every key: the map stays silent,
  *   like legacy `if (edit || menu || dialog || cariBuka) return` (R3).
  * - Esc closes the innermost map layer first: menu, panel, rename, then the selection.
- * - F2 renames inline every card that has a name to change: chats, groups and real
- *   projects (upstream `saveProject({ name })`). Root and "Tanpa proyek" do nothing.
+ * - F2 renames inline every card that has a name to change: chats and real projects
+ *   (upstream `saveProject({ name })`). Root and "Tanpa proyek" do nothing.
  * - Del archives the selection, cards with content included (R4): the caller expands
- *   projects and groups into their chats. The root card never archives.
+ *   projects into their chats. The root card never archives.
  */
 export function mapKeyDecision(key: string, state: MapKeyState): MapKeyDecision {
   if (key !== "Escape" && key !== "F2" && key !== "Delete") return NONE;
@@ -66,16 +66,16 @@ export function mapKeyDecision(key: string, state: MapKeyState): MapKeyDecision 
   // F2 acts on a single card, like legacy `terpilihId`.
   if (state.selected.length !== 1) return NONE;
   const target = state.selected[0]!;
-  if (target.kind === "task" || target.kind === "group") return { kind: "rename", key: target.key };
+  if (target.kind === "task") return { kind: "rename", key: target.key };
   if (target.kind === "project" && !target.unassigned) return { kind: "rename", key: target.key };
   return NONE;
 }
 
 /**
- * Chat keys an archive of `keys` covers (R4): a chat key stays itself, a project or
- * group key expands to every chat in its branch (nested groups included). Keys
- * without a branch (root, stale keys) contribute nothing. Order follows the input,
- * duplicates are dropped, so selecting a group and one of its chats archives it once.
+ * Chat keys an archive of `keys` covers (R4): a chat key stays itself, a node key
+ * expands to every chat in its branch (child nodes included). Keys without a branch
+ * (root, stale keys) contribute nothing. Order follows the input, duplicates are
+ * dropped, so selecting a node and one of its chats archives it once.
  */
 export function archiveChatKeys(
   keys: readonly string[],

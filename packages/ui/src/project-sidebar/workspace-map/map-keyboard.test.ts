@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MapBranch } from "./map-forest.js";
 import { archiveChatKeys, hasOpenModal, mapKeyDecision, type MapKeyState } from "./map-keyboard.js";
-import type { MapGroupView, MapProject, MapTask } from "./model.js";
+import type { MapProject, MapTask } from "./model.js";
 
 const chat = (id: string): MapTask => ({
   id,
@@ -30,12 +30,6 @@ const project = (key: string): MapProject => ({
 
 const projectBranch = (key: string, chats: MapTask[], children: MapBranch[] = []): MapBranch => ({
   card: { kind: "project", project: project(key) },
-  children,
-  chats,
-});
-
-const groupBranch = (key: string, chats: MapTask[], children: MapBranch[] = []): MapBranch => ({
-  card: { kind: "group", group: { key } as MapGroupView },
   children,
   chats,
 });
@@ -80,7 +74,7 @@ describe("mapKeyDecision", () => {
     }
   });
 
-  it("archives projects, groups and chats on Del, never the root (R4)", () => {
+  it("archives projects and chats on Del, never the root (R4)", () => {
     expect(
       mapKeyDecision(
         "Delete",
@@ -88,19 +82,18 @@ describe("mapKeyDecision", () => {
           selected: [
             { key: "root", kind: "root" },
             { key: "p1", kind: "project" },
-            { key: "group:g", kind: "group" },
             { key: "task:a", kind: "task" },
           ],
         }),
       ),
-    ).toEqual({ kind: "archive", keys: ["p1", "group:g", "task:a"] });
+    ).toEqual({ kind: "archive", keys: ["p1", "task:a"] });
     expect(mapKeyDecision("Delete", idle({ selected: [{ key: "root", kind: "root" }] }))).toEqual({
       kind: "none",
     });
   });
 
-  it("renames chats, groups and real projects inline on F2 (R4)", () => {
-    for (const kind of ["task", "group", "project"] as const) {
+  it("renames chats and real projects inline on F2 (R4)", () => {
+    for (const kind of ["task", "project"] as const) {
       expect(mapKeyDecision("F2", idle({ selected: [{ key: "k", kind }] }))).toEqual({
         kind: "rename",
         key: "k",
@@ -139,27 +132,25 @@ describe("mapKeyDecision", () => {
 });
 
 describe("archiveChatKeys", () => {
-  const nested = groupBranch("group:inner", [chat("c3")]);
-  const p1 = projectBranch("p1", [chat("c1"), chat("c2")], [nested]);
+  const inner = projectBranch("inner", [chat("c3")]);
+  const p1 = projectBranch("p1", [chat("c1"), chat("c2")], [inner]);
   const empty = projectBranch("p2", []);
-  const outer = groupBranch("group:outer", [], [p1]);
   const byKey = new Map<string, MapBranch>([
     ["p1", p1],
     ["p2", empty],
-    ["group:inner", nested],
-    ["group:outer", outer],
+    ["inner", inner],
   ]);
 
-  it("expands a project into every chat of its branch, nested groups included", () => {
+  it("expands a project into every chat of its branch, child nodes included", () => {
     expect(archiveChatKeys(["p1"], byKey)).toEqual(["task:c3", "task:c1", "task:c2"]);
   });
 
-  it("expands a map-level group through the projects it holds", () => {
-    expect(archiveChatKeys(["group:outer"], byKey)).toEqual(["task:c3", "task:c1", "task:c2"]);
+  it("expands a child node through its own chats", () => {
+    expect(archiveChatKeys(["inner"], byKey)).toEqual(["task:c3"]);
   });
 
   it("keeps chat keys and drops duplicates", () => {
-    expect(archiveChatKeys(["task:c1", "group:inner", "p1"], byKey)).toEqual([
+    expect(archiveChatKeys(["task:c1", "inner", "p1"], byKey)).toEqual([
       "task:c1",
       "task:c3",
       "task:c2",
@@ -167,7 +158,7 @@ describe("archiveChatKeys", () => {
   });
 
   it("returns nothing for empty branches, the root and unknown keys", () => {
-    expect(archiveChatKeys(["p2", "root", "group:gone"], byKey)).toEqual([]);
+    expect(archiveChatKeys(["p2", "root", "gone"], byKey)).toEqual([]);
   });
 });
 

@@ -39,10 +39,10 @@ export function chatKeysInProject(tasks: readonly ProjectTask[], key: string): s
 /**
  * What a delete of these card keys covers.
  *
- * Cards can be chats (`task:` keys), upstream projects (their `projectKey`) or Fungu
- * groups (`group:` keys, ignored here — bubbling a group is `useMapGroups`'s job).
+ * Cards can be chats (`task:` keys) or upstream projects (their `projectKey`).
  * The placeholder branch is not an upstream project, so it is never a target; its
- * chats still go when they are selected themselves.
+ * chats still go when they are selected themselves. Deleting a node subtree itself
+ * (`deleteProject`) is the repository's job (K-97 model 10) — T-268 wires it up.
  */
 export function mapDeleteRequest(input: {
   keys: readonly string[];

@@ -131,7 +131,7 @@ describe("arrange store (T-262)", () => {
     expect(order.get("seraapp")).toEqual(["task:s1"]);
   });
 
-  it("orders a group's subgroups and chats together by position", () => {
+  it("orders a node's child branches and chats together by position", () => {
     const inner = branch("inner", ["i1"]);
     const outer = branch("outer", ["o1"], [inner]);
     const boxes = new Map([

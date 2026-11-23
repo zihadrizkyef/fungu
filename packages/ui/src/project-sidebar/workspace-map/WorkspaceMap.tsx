@@ -1,20 +1,19 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
-import { MAP_ROOT_KEY, countStatuses, type MapNode, type MapTask } from "./model.js";
+import { countStatuses, type MapNode, type MapTask } from "./model.js";
 import { useMapForests } from "./useMapForests.js";
-import { branchTrail, forestChats, forestDrawnChats, groupKey } from "./map-forest.js";
+import { branchTrail, forestChats, forestDrawnChats } from "./map-forest.js";
 import { searchChatsFromTree, type MapSearchHit } from "./map-search.js";
 import { dotGridStyle } from "./gesture.js";
 import { toggledPaletteOpen } from "./map-interactions.js";
 import {
   clearOffset,
   readLayoutStore,
-  setOffset,
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
@@ -31,10 +30,8 @@ import { archiveScope } from "./map-toast.js";
 import { MapToast, useMapProjects } from "./MapToast.js";
 import { useViewSlot } from "./useViewSlot.js";
 import { useMapPointer } from "./useMapPointer.js";
-import { useCanvasMenuSelect, useMapDoubleClick } from "./useMapDoubleClick.js";
+import { useMapDoubleClick } from "./useMapDoubleClick.js";
 import { useMapNodeActions } from "./useMapNodeActions.js";
-import { useMapGroups } from "./useMapGroups.js";
-import { useMapFreeze } from "./useMapFreeze.js";
 import { useMapLinkActions } from "./useMapLinkActions.js";
 import { useMapReveal } from "./useMapReveal.js";
 import { foldKeys, persistExpanded, readExpanded } from "./expanded-store.js";
@@ -54,28 +51,28 @@ import "./map-theme.css";
 /**
  * Peta Proyek (K-72, T-179) with the legacy canvas engine ported in (T-173, K-74).
  *
- * The main view of the window is a canvas of projects and chats, flowing from the
- * root on the left to the project cards and their chats on the right. Data comes
- * from the upstream `useProjectDirectory()` tree; the only state the map owns is
- * display state, kept in Fungu storage:
+ * The main view of the window is a canvas of nodes and chats: one node = one `projects`
+ * row, nested through `parentId` (K-97, T-267 — the synthetic group store is gone).
+ * Data comes from the upstream `useProjectDirectory()` tree; the only state the map
+ * owns is display state, kept in Fungu storage:
  * - camera (per view) in `fungu:project-map:view` (see `camera.ts`);
  * - node offsets and card sizes in `fungu:project-map:layout` (see `layout-store.ts`);
- * - expanded projects in `fungu:project-map:expanded`.
+ * - expanded nodes in `fungu:project-map:expanded`.
  *
  * Interaction follows the legacy canvas (K-09): a single click selects a card and opens
- * a chat (unless its title was clicked), a double click creates a chat inside a project,
- * starts the inline rename on a chat title or opens the "new project" dialog on empty
- * canvas at the pointer (T-194); the chevron folds a project. The background drags, the
- * wheel pans and Ctrl/pinch zooms under the pointer, and gestures never go through the
- * 0.4 s tween. The map unmounts while a chat is open, so none of this may live only in
- * React state.
+ * a chat (unless its title was clicked), a double click creates a chat inside a node
+ * and starts the inline rename on a chat title (T-194); the chevron folds a node. The
+ * background drags, the wheel pans and Ctrl/pinch zooms under the pointer, and gestures
+ * never go through the 0.4 s tween. The map unmounts while a chat is open, so none of
+ * this may live only in React state.
  *
  * Managing the nodes (T-184) is a separate hook (`useMapNodeActions`): rename, pin,
- * move, archive (undoable) and delete (confirmed) all go through upstream services,
- * and the "Semua chat" panel lists what the canvas folds away or hides.
+ * archive (undoable) and delete (confirmed) all go through upstream services,
+ * and the "Semua chat" panel lists what the canvas folds away or hides. Node
+ * creation/re-parenting arrive with T-268 (`saveProject({ parentId })`).
  *
  * Navigating (T-185): the bar carries the breadcrumb, search, the "needs me" count,
- * the plan quota, "Tampilan" and settings; a project's branch becomes the root of its
+ * the plan quota, "Tampilan" and settings; a node's branch becomes the root of its
  * own camera view through the card menu or breadcrumb, and Ctrl+K toggles the map
  * palette (projects, chats, conversation content) — a second press closes it (T-194).
  */
@@ -141,9 +138,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   );
 
   /**
-   * "Enter branch" (T-185/T-174): the card — project or group — becomes the root of
-   * its own camera view. Expanding it first means the content is on screen
-   * immediately, instead of a folded card the user has to open again.
+   * "Enter branch" (T-185): the node becomes the root of its own camera view.
+   * Expanding it first means the content is on screen immediately, instead of a
+   * folded card the user has to open again.
    */
   const enterProject = useCallback((key: string) => {
     setViewProjectKey(key);
@@ -160,29 +157,12 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     setSelectedKeys(new Set());
   }, []);
 
-  // Synthetic groups (T-174): Fungu display data, wired to the shared rename field
-  // and the panel through late-bound refs (the hooks cannot import each other).
-  const startRenameRef = useRef<((key: string, options?: { fresh?: boolean }) => void) | null>(
-    null,
-  );
-  const expandBranchRef = useRef<((keys: readonly string[]) => void) | null>(null);
-  const panelOpenerRef = useRef<((key: string) => void) | null>(null);
-  const groups = useMapGroups({
-    startRenameRef,
-    expandBranchRef,
-    enterBranch: enterProject,
-    openGroupPanel: (key) => panelOpenerRef.current?.(key),
-    onCreateTask,
-    onCreateProject: openCreate,
-  });
-
-  /** Filtered, unfiltered and preview forests (T-174, T-242, T-244). */
+  /** Filtered, unfiltered and preview forests (T-242, T-244; K-97 tree since T-267). */
   const { visibleProjects, forest, fullForestByKey, previewByKey, projectByKey } = useMapForests(
     projects,
     filters,
-    groups.state,
   );
-  /** The entered branch (project or group) or null for the whole map. */
+  /** The entered branch or null for the whole map. */
   const viewBranch = viewProjectKey ? (forest.byKey.get(viewProjectKey) ?? null) : null;
   const layoutRoots = useMemo(
     () => (viewBranch ? [viewBranch] : forest.roots),
@@ -192,11 +172,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     () =>
       viewProjectKey
         ? branchTrail(forest.byKey, forest.parentByKey, viewProjectKey, (branch) =>
-            branch.card.kind === "project"
-              ? branch.card.project.unassigned
-                ? t("unassigned")
-                : branch.card.project.name
-              : branch.card.group.name,
+            branch.card.project.unassigned
+              ? t("unassigned")
+              : branch.card.project.name,
           )
         : [],
     [viewProjectKey, forest, t],
@@ -244,7 +222,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     animate,
     setDirect,
     skipNextFit,
-    placeNode,
   } =
     // The display layout (with drag offsets) so "fit" also frames a dragged card (T-243).
     useCanvasCamera(displayLayout, viewProjectKey);
@@ -258,22 +235,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     setLayoutStore((current) => updater(current));
   }, []);
 
-  // "Positions belong to the user" (T-261): connecting or disconnecting a node
-  // freezes every card where it is before the new forest is painted.
-  const { snapshotPositions, scheduleFreeze } = useMapFreeze({
-    layout,
-    displayNodeByKey,
-    updateLayoutStore,
-  });
-  const links = useMapLinkActions({
-    state: groups.state,
-    apply: groups.apply,
-    tree,
-    snapshotPositions,
-    scheduleFreeze,
-    expandBranch: (keys) => expandBranchRef.current?.(keys),
-    keepCamera: skipNextFit,
-  });
+  // "Positions belong to the user" (T-261): the freeze helper returns with the
+  // connect gesture in T-268; until then nothing schedules a freeze.
+  const links = useMapLinkActions();
 
   const toggleProject = useCallback((key: string) => {
     setExpanded((current) => {
@@ -326,10 +290,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   // Management (T-184): rename, pin, move, archive with undo, delete with confirm,
   // copy, "Tambah chat", plus the chat list panel. All upstream, no Fungu tables.
-  const knownGroupKeys = useMemo(
-    () => new Set(groups.state.groups.map((group) => groupKey(group.id))),
-    [groups.state.groups],
-  );
   const {
     menu,
     menuItems,
@@ -345,7 +305,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     restoreTask,
     busyKey,
     renamingKey,
-    renamingFresh,
     startRename,
     cancelRename,
     commitRename,
@@ -360,6 +319,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     archiveInstead,
   } = useMapNodeActions({
     openEditProject: openEdit,
+    onCreateProject: openCreate,
     resetPosition: (key: string) => updateLayoutStore((store) => clearOffset(store, key)),
     hasOffset: (key: string) => {
       const entry = layoutStore[key];
@@ -374,22 +334,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     enterProject,
     foldProjects,
     onCreateTask,
-    groupOps: {
-      action: groups.groupAction,
-      rename: groups.rename,
-      discard: (key) => {
-        groups.discard(key);
-        updateLayoutStore((store) => clearOffset(store, key));
-      },
-      pinned: groups.pinned,
-    },
-    chatClaimOf: (taskId) => groups.state.chatGroup[taskId] ?? null,
-    groupKeys: knownGroupKeys,
     chatKeysOf: (keys) => archiveScope(keys, fullForestByKey),
   });
-  // Late bindings: the hooks above need each other's callbacks (see useMapGroups).
-  startRenameRef.current = startRename;
-  panelOpenerRef.current = (key: string) => openPanel(key, "active");
 
   const {
     preview,
@@ -413,36 +359,18 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     onDetach: links.detach,
   });
 
-  /** Double click (T-194): chat on a project, rename on a chat title, dialog on empty. */
+  /** Double click (T-194): chat on a project, rename on a chat title. */
   const createChatAt = useCallback(
     (key: string) => runCardAction("add-chat", key),
     [runCardAction],
   );
-  /** Double click on empty canvas: node under the pointer (legacy offset trick, K-91). */
-  const createNode = useCallback(
-    (px: number, py: number) => {
-      placeNode(groups.createIn(viewProjectKey ?? MAP_ROOT_KEY), px, py, (key, offset) =>
-        updateLayoutStore((store) => setOffset(store, key, offset)),
-      );
-    },
-    [groups.createIn, viewProjectKey, placeNode, updateLayoutStore],
-  );
   const menuNode = menu ? displayNodeByKey.get(menu.key) : undefined;
   const menuName =
     menu?.kind === "root" ? t("root") : (menuNode?.task?.title ?? menuNode?.project?.name ?? "");
-  const selectMenuAction = useCanvasMenuSelect({
-    menu,
-    canvasRef,
-    closeMenu,
-    onCreateNode: createNode,
-    runMenuAction,
-  });
   const handleDoubleClick = useMapDoubleClick({
     canCreateChat: Boolean(onCreateTask),
     onCreateChat: createChatAt,
     onRenameChat: startRename,
-    onCreateNode: createNode,
-    onToggleGroup: toggleProject,
   });
 
   /** Boxes for the wires: the previewed card follows the pointer while dragging. */
@@ -456,10 +384,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   const totals = useMemo(() => {
     const chats = viewBranch ? forestChats([viewBranch]) : forestChats(forest.roots);
-    const projectCount = viewBranch
-      ? 1
-      : forest.roots.reduce((sum, branch) => sum + (branch.card.kind === "project" ? 1 : 0), 0);
-    return { projects: projectCount, tasks: chats.length, counts: countStatuses(chats) };
+    return { projects: viewBranch ? 1 : forest.roots.length, tasks: chats.length, counts: countStatuses(chats) };
   }, [viewBranch, forest]);
 
   const clearSelection = useCallback(() => setSelectedKeys(new Set()), [setSelectedKeys]);
@@ -484,8 +409,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     startRename,
   });
 
-  // Reveal the active chat: expand the branch chain that holds it (project and any
-  // nested groups, T-174), then pan the card into view.
+  // Reveal the active chat: expand the branch chain that holds it (node and its
+  // ancestors, K-97), then pan the card into view.
   const expandKeys = useCallback((keys: readonly string[]) => {
     setExpanded((current) => {
       const next = new Set(current);
@@ -501,7 +426,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
       return next;
     });
   }, []);
-  expandBranchRef.current = expandKeys;
   useMapReveal({
     activeTaskId,
     layoutRoots,
@@ -524,11 +448,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     () =>
       [...selectedKeys]
         .map((key) => displayNodeByKey.get(key))
-        .filter((node): node is MapNode =>
-          Boolean(
-            node && (node.kind === "project" || node.kind === "task" || node.kind === "group"),
-          ),
-        ),
+        .filter((node): node is MapNode => Boolean(node && (node.kind === "project" || node.kind === "task"))),
     [selectedKeys, displayNodeByKey],
   );
   /** Chats among the selection: pin/move/archive/delete only apply to those. */
@@ -539,20 +459,20 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   const multiSelected = selectedCards.length >= 2;
   // The bar stays while dragging and follows the dragged card (T-245, legacy).
   const selectedBoxes = selectionBarBoxes(selectedCards, preview);
-  // Panel content (project or group subtree) + the closing slide presence (T-195).
+  // Panel content + the closing slide presence (T-195).
   const { panelOpen, panelPresence, panelSnapshot } = useMapPanelSnapshot({
     panel,
     panelRows,
-    forest: { byKey: fullForestByKey },
     projects,
     t,
   });
 
-  /** Empty-canvas card: which one and what the button does (T-195, T-174). */
+  /** Empty-canvas card: which one and what the button does (T-195). */
   const { emptyView, runEmptyAction } = useMapEmpty({
     entered: viewBranch !== null,
     projectCount: projects.length,
-    // Root groups count too (K-88): a free node on a project-less map keeps the card away.
+    // Top-level branches drawn after the filters (K-88): a node on a project-less map
+    // keeps the card away.
     visibleCount: forest.roots.length,
     filters,
     setFilters,
@@ -619,8 +539,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
             tokens={taskTokens}
             activeTaskId={activeTaskId}
             renamingKey={renamingKey}
-            renamingFresh={renamingFresh}
-            enteredKey={viewProjectKey}
             showDone={filters.showDone}
             canCreateChat={Boolean(onCreateTask)}
             visibleProjects={visibleProjects}
@@ -630,13 +548,8 @@ export const WorkspaceMap = memo(function WorkspaceMap({
               menu: (key, kind, x, y) => openMenu({ key, kind, x, y }),
               addChat: (key) => runCardAction("add-chat", key),
               enter: (key) => runCardAction("enter-project", key),
-              exit: goRoot,
-              addNode: (key) => groups.groupAction("add-group", key),
-              // A project keeps its folder in the upstream editor; a group in the map store.
-              setFolder: (key) =>
-                key.startsWith("group:")
-                  ? groups.groupAction("set-folder", key)
-                  : openFolder(key),
+              // The folder lives in the upstream project editor (T-256).
+              setFolder: (key) => openFolder(key),
               openFolded: openPanel,
               open: openTask,
               archive: (key) => runCardAction("archive", key),
@@ -676,7 +589,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           {panelSnapshot ? (
             <MapChatsPanel
               key={panelSnapshot.key}
-              group={panelSnapshot.key.startsWith("group:")}
               title={panelSnapshot.title}
               path={panelSnapshot.path}
               rows={panelSnapshot.rows}
@@ -697,7 +609,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           y={menu.y}
           title={t("cardMenu", { name: menuName })}
           items={menuItems}
-          onSelect={selectMenuAction}
+          onSelect={runMenuAction}
           onClose={closeMenu}
         />
       ) : null}
@@ -714,27 +626,13 @@ export const WorkspaceMap = memo(function WorkspaceMap({
         count={move?.keys.length ?? 1}
         sourceHostId={move?.hostId ?? "local"}
         currentKey={move?.currentKey ?? null}
-        currentGroupId={move?.currentGroupId ?? null}
         projects={moveTargets}
-        groups={move?.kind === "task" ? groups.chatGroupTargets(move.currentKey) : undefined}
         busy={false}
         onPick={(project) => {
           if (move) void pickMoveTarget(move.keys, project);
         }}
-        onPickGroup={(groupId) => {
-          if (!move) return;
-          // A group target only changes where the chat is drawn (K-79).
-          groups.claimChats(
-            move.keys.map((key) => key.slice("task:".length)),
-            groupId,
-          );
-          closeMove();
-        }}
         onClose={closeMove}
       />
-
-      {/* Group dialogs (folder, group move) live beside the upstream project dialogs. */}
-      {groups.dialogs}
 
       <MapPalette
         open={paletteOpen}

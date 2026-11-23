@@ -1,7 +1,5 @@
-import { useCallback, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
+import { useCallback, type MouseEvent as ReactMouseEvent } from "react";
 import { doubleClickIntent, type MapDoubleClickTarget } from "./map-interactions.js";
-import type { MapMenuAction } from "./node-actions.js";
-import type { MapMenuTarget } from "./useMapNodeActions.js";
 
 /**
  * Double click on the canvas (T-194, legacy `saatKlikDua`).
@@ -16,18 +14,16 @@ export function useMapDoubleClick({
   onCreateChat,
   onRenameChat,
   onCreateNode,
-  onToggleGroup,
 }: {
   canCreateChat: boolean;
   onCreateChat(key: string): void;
   onRenameChat(key: string): void;
   /**
-   * Create a free node in the current container (T-238, legacy T-073). `px`/`py` is
-   * the click point inside the canvas, so the new card can show up under it (T-245).
+   * Create a node at the pointer (T-238, legacy T-073). Absent since T-267: the
+   * handler went away with the synthetic groups and returns in T-268, wired to
+   * `saveProject({ parentId: null })` at the click point (K-91).
    */
-  onCreateNode(px: number, py: number): void;
-  /** Fold or open a group card (T-174). */
-  onToggleGroup(key: string): void;
+  onCreateNode?: (px: number, py: number) => void;
 }) {
   return useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -45,7 +41,6 @@ export function useMapDoubleClick({
       let where: MapDoubleClickTarget = "other";
       if (background) where = "background";
       else if (node && kind === "project") where = "project";
-      else if (node && kind === "group") where = "group";
       else if (node && kind === "task") {
         where = target.closest("[data-map-title]") ? "taskTitle" : "task";
       }
@@ -59,46 +54,11 @@ export function useMapDoubleClick({
         onRenameChat(key);
         return;
       }
-      if (intent === "toggle-fold" && key) {
-        onToggleGroup(key);
-        return;
-      }
-      if (intent === "create-node") {
+      if (intent === "create-node" && onCreateNode) {
         const rect = event.currentTarget.getBoundingClientRect();
         onCreateNode(event.clientX - rect.left, event.clientY - rect.top);
       }
     },
-    [canCreateChat, onCreateChat, onCreateNode, onRenameChat, onToggleGroup],
-  );
-}
-
-/**
- * Canvas menu (right click on the background, T-257): "Node baru" lands under the
- * click exactly like a double click; every other entry keeps the regular dispatch.
- */
-export function useCanvasMenuSelect({
-  menu,
-  canvasRef,
-  closeMenu,
-  onCreateNode,
-  runMenuAction,
-}: {
-  menu: MapMenuTarget | null;
-  canvasRef: RefObject<HTMLDivElement | null>;
-  closeMenu(): void;
-  onCreateNode(px: number, py: number): void;
-  runMenuAction(action: MapMenuAction): void;
-}) {
-  return useCallback(
-    (action: MapMenuAction) => {
-      const rect = canvasRef.current?.getBoundingClientRect();
-      if (menu?.kind === "root" && action === "add-group" && rect) {
-        closeMenu();
-        onCreateNode(menu.x - rect.left, menu.y - rect.top);
-        return;
-      }
-      runMenuAction(action);
-    },
-    [menu, canvasRef, closeMenu, onCreateNode, runMenuAction],
+    [canCreateChat, onCreateChat, onCreateNode, onRenameChat],
   );
 }

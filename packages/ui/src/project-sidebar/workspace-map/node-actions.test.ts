@@ -42,17 +42,13 @@ describe("mapMenuEntries", () => {
     ]);
   });
 
-  it("enables subgroup creation on a project card (T-174)", () => {
+  it("gives a project card the management set, node creation hidden until T-268", () => {
     const entries = mapMenuEntries("project", { canCreateChat: true, canReset: true });
-    const addGroup = entries.find((entry) => entry.id === "add-group");
-    expect(addGroup?.disabled).toBeUndefined();
     expect(ids(entries)).toEqual([
       "enter-project",
       "add-chat",
-      "add-group",
       "edit-project",
       "pin",
-      "move",
       "reset-position",
       "all-chats",
       "delete",
@@ -67,27 +63,8 @@ describe("mapMenuEntries", () => {
     expect(ids(mapMenuEntries("project", { unassigned: true }))).not.toContain("delete");
   });
 
-  it("gives a group card the Fungu-side management set (T-174)", () => {
-    const entries = mapMenuEntries("group", { canCreateChat: true, canReset: true });
-    expect(ids(entries)).toEqual([
-      "enter-project",
-      "add-chat",
-      "add-group",
-      "rename",
-      "set-folder",
-      "move",
-      "pin",
-      "reset-position",
-      "all-chats",
-      "archive",
-      "delete",
-    ]);
-    // T-265: a map-level group starts a chat too (it lands in "Tanpa proyek").
-    expect(entries.find((entry) => entry.id === "add-chat")).toBeDefined();
-  });
-
-  it("gives the root card a new project and a new group (T-238)", () => {
-    expect(ids(mapMenuEntries("root"))).toEqual(["new-project", "add-group"]);
+  it("gives the root canvas menu a new project (T-238)", () => {
+    expect(ids(mapMenuEntries("root"))).toEqual(["new-project"]);
   });
 
   it("offers entering the project unless the map turned the view off (T-185)", () => {
@@ -109,10 +86,9 @@ describe("mapMenuEntries", () => {
     expect(withoutOffset.find((entry) => entry.id === "reset-position")?.disabled).toBeUndefined();
   });
 
-  it("offers chats and a group for the branch without a project (T-174)", () => {
+  it("offers chats for the branch without a project (T-174)", () => {
     expect(ids(mapMenuEntries("project", { unassigned: true, canCreateChat: true }))).toEqual([
       "add-chat",
-      "add-group",
       "all-chats",
     ]);
   });

@@ -30,7 +30,6 @@ export function MapChatsPanel({
   path,
   rows,
   initialTab,
-  group = false,
   busyId,
   onOpen,
   onTabChange,
@@ -43,8 +42,6 @@ export function MapChatsPanel({
   path?: string;
   rows: readonly MapChatRow[];
   initialTab?: MapChatTab;
-  /** The panel lists a group card: the filter says "grup" (legacy panel, T-246 P8). */
-  group?: boolean;
   /** Chat currently being restored, so its button can wait. */
   busyId: string | null;
   onOpen(row: MapChatRow): void;
@@ -142,8 +139,8 @@ export function MapChatsPanel({
 
       <input
         className="fungu-panel-search"
-        placeholder={t(group ? "searchGroup" : "search")}
-        aria-label={t(group ? "searchGroup" : "search")}
+        placeholder={t("search")}
+        aria-label={t("search")}
         autoComplete="off"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}

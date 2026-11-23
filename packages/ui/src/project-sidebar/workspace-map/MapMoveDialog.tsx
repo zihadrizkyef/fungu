@@ -25,12 +25,9 @@ export function MapMoveDialog({
   count,
   sourceHostId,
   currentKey,
-  currentGroupId,
   projects,
-  groups,
   busy,
   onPick,
-  onPickGroup,
   onClose,
 }: {
   open: boolean;
@@ -40,15 +37,9 @@ export function MapMoveDialog({
   sourceHostId: string;
   /** Project key the chats live in now, so it shows as "sekarang di sini". */
   currentKey: string | null;
-  /** Group the chats are displayed in right now (T-174); shown as "sekarang di sini". */
-  currentGroupId?: string | null;
   projects: readonly MapProject[];
-  /** Synthetic groups whose scope matches the chats being moved (T-174). */
-  groups?: ReadonlyArray<{ id: string; name: string }>;
   busy: boolean;
   onPick(project: MapProject): void;
-  /** Picking a group only changes where the chat is drawn (T-174, K-79). */
-  onPickGroup?(groupId: string): void;
   onClose(): void;
 }) {
   const { intl } = useZCodeIntl();
@@ -57,10 +48,7 @@ export function MapMoveDialog({
 
   const targets = useMemo(() => projects.filter((project) => !project.unassigned), [projects]);
   const firstEnabled = useRef<HTMLButtonElement>(null);
-  const firstKey =
-    groups?.length && onPickGroup
-      ? (groups.find((group) => group.id !== currentGroupId)?.id ?? null)
-      : (targets.find((project) => project.key !== currentKey)?.key ?? null);
+  const firstKey = targets.find((project) => project.key !== currentKey)?.key ?? null;
   useEffect(() => {
     if (open) firstEnabled.current?.focus();
   }, [open]);
@@ -74,30 +62,6 @@ export function MapMoveDialog({
             <DialogDescription>{t("description")}</DialogDescription>
           </DialogHeader>
           <div className="fungu-move-list" role="listbox" aria-label={t("target")}>
-            {groups && onPickGroup ? (
-              <>
-                <div className="fungu-move-section">{t("groupSection")}</div>
-                {groups.map((group) => {
-                  const current = group.id === currentGroupId;
-                  return (
-                    <button
-                      key={group.id}
-                      ref={group.id === firstKey ? firstEnabled : null}
-                      type="button"
-                      role="option"
-                      aria-selected={current}
-                      disabled={busy}
-                      data-testid="project-map-move-target-group"
-                      className={cn("fungu-move-target", current && "fungu-move-current")}
-                      onClick={() => onPickGroup(group.id)}
-                    >
-                      <span className="truncate">{group.name}</span>
-                      {current ? <small>{t("here")}</small> : null}
-                    </button>
-                  );
-                })}
-              </>
-            ) : null}
             <div className="fungu-move-section">{t("projectSection")}</div>
             {targets.map((project) => {
               const current = project.key === currentKey;
@@ -106,7 +70,7 @@ export function MapMoveDialog({
               return (
                 <button
                   key={project.key}
-                  ref={!groups && project.key === firstKey ? firstEnabled : null}
+                  ref={project.key === firstKey ? firstEnabled : null}
                   type="button"
                   role="option"
                   aria-selected={current}

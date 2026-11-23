@@ -4,7 +4,6 @@ import {
   MAP_PAD,
   MAP_PROJECT_GAP,
   MAP_TASK_GAP,
-  MAP_UNASSIGNED_KEY,
   countStatuses,
   doneChipShown,
   moreKey,
@@ -12,13 +11,11 @@ import {
   taskKey,
   type MapCardSize,
   type MapEdge,
-  type MapGroupView,
   type MapLayout,
   type MapNode,
   type MapFoldPreview,
   type MapPreviewNode,
   type MapProject,
-  type MapStarredBranches,
   type MapTask,
 } from "./model.js";
 import {
@@ -28,50 +25,26 @@ import {
   cardContentHeight,
   type CardContent,
 } from "./card-size.js";
-import { scopeOfGroup, type MapGroup, type MapGroupState } from "./group-store.js";
 import type { MapLayoutOptions } from "./map-layout-options.js";
 
 export type { MapLayoutOptions } from "./map-layout-options.js";
 
 /**
- * The display forest of the map (T-174): synthetic groups organised above/inside the
- * upstream projects, plus the recursive layout that walks it. Split out of
- * `model.ts` (architecture line cap); the types here flow back into `MapNode`
- * through a type-only import, so there is no runtime cycle.
+ * The display forest of the map (K-97, T-267): the upstream project tree built from
+ * `projects.parentId`, plus the recursive layout that walks it. One node = one
+ * `projects` row; a node's children are its child nodes (sorted by `position`) and
+ * its own chats. Split out of `model.ts` (architecture line cap); the types here
+ * flow back into `MapNode` through a type-only import, so there is no runtime cycle.
  *
  * Pure module: no React, no DOM. Everything here is unit-tested.
  */
 
-/** Stable card key of a synthetic group (`group:<id>`). */
-export function groupKey(id: string): string {
-  return `group:${id}`;
-}
-
 /**
- * Reshape a group view into the card-size shape: the fields only differ by name
- * (`subtreeChats` vs `tasks`), and a group is never pinned (T-174).
- */
-export function groupCardContent(group: MapGroupView, folded: boolean): CardContent {
-  return {
-    kind: "group",
-    group: {
-      name: group.name,
-      pinned: false,
-      doneCount: group.doneCount,
-      tasks: group.subtreeChats,
-    },
-    folded,
-  };
-}
-
-/**
- * One display branch of the map forest (T-174): a project or a synthetic group card
- * with its nested branches and its directly drawn chats. A project holds its
- * project-scoped groups; a map-level group holds groups then projects; a
- * project-scoped group holds chats and subgroups.
+ * One display branch of the map forest: a project node with its nested child
+ * branches and its directly drawn chats.
  */
 export interface MapBranch {
-  card: { kind: "project"; project: MapProject } | { kind: "group"; group: MapGroupView };
+  card: { kind: "project"; project: MapProject };
   children: MapBranch[];
   /** Chats drawn directly under this card, after the child branches. */
   chats: MapTask[];
@@ -79,127 +52,95 @@ export interface MapBranch {
 
 /** Key of a branch's card, matching the layout node keys. */
 export function branchKey(branch: MapBranch): string {
-  return branch.card.kind === "project" ? branch.card.project.key : branch.card.group.key;
+  return branch.card.project.key;
 }
 
+/** Depth guard for a corrupted `parent_id` chain (the repository already rejects cycles). */
+const FOREST_MAX_DEPTH = 32;
+
 /**
- * The display forest (T-174): turn filtered projects plus the Fungu group state into
- * the branch tree the layout walks.
- *
- * `projects` are the filtered ones (what gets drawn); `allProjects` the unfiltered
- * ones, because the group captions and the `✓ N` chips keep counting chats the
- * canvas hides (same rule as the project cards). Chat claims are honoured only
- * while the claimed group's scope still matches the chat's own project — a stale
- * claim falls back to the plain project column silently.
+ * The display forest (K-97 model 2): turn projects into the branch tree the layout
+ * walks. A node's children are its child nodes (sorted by `position`) followed by
+ * its own chats. A node whose direct parent is not among `projects` (deleted,
+ * filtered out by the view, or another host) hangs off the nearest ancestor that is
+ * present — `allProjects` supplies the ancestry to climb through — or at the top
+ * level when none is.
  */
 export function buildMapForest(
   projects: readonly MapProject[],
-  allProjects: readonly MapProject[],
-  state: MapGroupState,
-): { roots: MapBranch[]; byKey: Map<string, MapBranch>; parentByKey: Map<string, string | null> } {
+  allProjects: readonly MapProject[] = projects,
+): {
+  roots: MapBranch[];
+  byKey: Map<string, MapBranch>;
+  parentByKey: Map<string, string | null>;
+} {
   const byKey = new Map<string, MapBranch>();
   const parentByKey = new Map<string, string | null>();
 
-  // Groups bucketed by container: a parent group id, or (for parentId === null) the
-  // owning project scope; `null` itself means the map top level.
-  const groupsUnderParent = new Map<string, MapGroup[]>();
-  const groupsUnderProject = new Map<string, MapGroup[]>();
-  const topGroups: MapGroup[] = [];
-  for (const group of [...state.groups].sort((left, right) => left.position - right.position)) {
-    if (group.parentId) {
-      const list = groupsUnderParent.get(group.parentId);
-      if (list) list.push(group);
-      else groupsUnderParent.set(group.parentId, [group]);
-    } else if (group.projectKey) {
-      const list = groupsUnderProject.get(group.projectKey);
-      if (list) list.push(group);
-      else groupsUnderProject.set(group.projectKey, [group]);
-    } else topGroups.push(group);
-  }
+  // Ancestor lookups by id (same host by repository rule, so the id resolves it).
+  const ancestorById = new Map(allProjects.map((project) => [project.id, project]));
+  const drawnKeys = new Set(projects.map((project) => project.key));
 
-  // Chats claimed into groups, honoured only when the scope still matches (K-79).
-  const claimsOf = (list: readonly MapProject[]) => {
-    const byGroup = new Map<string, MapTask[]>();
-    for (const project of list) {
-      for (const task of project.tasks) {
-        const groupId = state.chatGroup[task.id];
-        if (!groupId) continue;
-        if (scopeOfGroup(state, groupId) !== (task.projectKey ?? MAP_UNASSIGNED_KEY)) continue;
-        const bucket = byGroup.get(groupId);
-        if (bucket) bucket.push(task);
-        else byGroup.set(groupId, [task]);
-      }
-    }
-    return byGroup;
-  };
-  const claimed = claimsOf(projects);
-  const claimedAway = new Set<string>();
-  for (const list of claimed.values()) for (const task of list) claimedAway.add(task.id);
-  // The caption and the `✓ N` chip count claimed chats the filters hide (T-244 R6).
-  const claimedAll = projects === allProjects ? claimed : claimsOf(allProjects);
-
-  // Projects living inside map-level groups; everything else stays at its level.
-  const projectsUnderGroup = new Map<string, MapProject[]>();
-  const groupedProjectKeys = new Set<string>();
+  /** Map key of the nearest drawn ancestor of `project`, or null for a top level. */
+  const parentKeyOf = new Map<string, string | null>();
   for (const project of projects) {
-    const groupId = state.projectGroup[project.key];
-    if (!groupId || scopeOfGroup(state, groupId) !== null) continue;
-    const list = projectsUnderGroup.get(groupId);
-    if (list) list.push(project);
-    else projectsUnderGroup.set(groupId, [project]);
-    groupedProjectKeys.add(project.key);
+    const seen = new Set<string>([project.id]);
+    let parentId: string | null = project.parentId ?? null;
+    let parentKey: string | null = null;
+    while (parentId && !seen.has(parentId)) {
+      seen.add(parentId);
+      const ancestor = ancestorById.get(parentId);
+      if (!ancestor) break; // The chain ends: no known ancestor remains.
+      if (drawnKeys.has(ancestor.key)) {
+        parentKey = ancestor.key;
+        break;
+      }
+      // The ancestor is hidden (filtered out) or gone: climb over it.
+      parentId = ancestor.parentId ?? null;
+    }
+    parentKeyOf.set(project.key, parentKey);
   }
 
-  const buildGroup = (group: MapGroup, depth: number, inherited?: string): MapBranch => {
-    const view: MapGroupView = {
-      id: group.id,
-      key: groupKey(group.id),
-      name: group.name,
-      scope: scopeOfGroup(state, group.id),
-      ...(group.folder ? { folder: group.folder } : {}),
-      ...(!group.folder && inherited ? { inheritedFolder: inherited } : {}),
-      ...(group.pinned ? { pinned: true } : {}),
-      chats: claimed.get(group.id) ?? [],
-      subtreeChats: [],
-      totalChats: 0,
-      doneCount: 0,
-    };
-    const children: MapBranch[] = [];
-    if (depth < 32) {
-      for (const child of groupsUnderParent.get(group.id) ?? []) {
-        children.push(buildGroup(child, depth + 1, group.folder ?? inherited));
+  // The repository rejects cycles, but a corrupted row must not hide cards: walk the
+  // resolved parent links and promote every project on a loop to the top level.
+  const cyclic = new Set<string>();
+  for (const project of projects) {
+    const seen = new Set<string>([project.key]);
+    let cursor: string | null = parentKeyOf.get(project.key) ?? null;
+    while (cursor) {
+      if (seen.has(cursor)) {
+        cyclic.add(project.key);
+        break;
       }
-      for (const project of projectsUnderGroup.get(group.id) ?? []) {
-        children.push(buildProject(project, depth + 1));
-      }
+      seen.add(cursor);
+      cursor = parentKeyOf.get(cursor) ?? null;
     }
-    let subtreeChats = [...view.chats];
-    for (const child of children) {
-      const childChats =
-        child.card.kind === "group" ? child.card.group.subtreeChats : child.card.project.tasks;
-      subtreeChats = subtreeChats.concat(childChats);
-      const childTotal =
-        child.card.kind === "group" ? child.card.group.totalChats : child.card.project.totalChats;
-      const childDone =
-        child.card.kind === "group" ? child.card.group.doneCount : child.card.project.doneCount;
-      view.totalChats += childTotal;
-      view.doneCount += childDone;
-    }
-    // Claimed chats count unfiltered too, like the project totals: a finished chat
-    // the canvas hides still shows up in the caption and the `✓ N` chip (T-244 R6).
-    const own = claimedAll.get(group.id) ?? view.chats;
-    view.totalChats += own.length;
-    view.doneCount += own.filter((task) => task.status === "done").length;
-    view.subtreeChats = sortTasks(subtreeChats);
-    return { card: { kind: "group", group: view }, children, chats: view.chats };
-  };
+  }
+  for (const key of cyclic) parentKeyOf.set(key, null);
 
-  const buildProject = (project: MapProject, depth: number): MapBranch => ({
+  const childrenOf = new Map<string, MapProject[]>();
+  const rootProjects: MapProject[] = [];
+  for (const project of projects) {
+    const parentKey = parentKeyOf.get(project.key) ?? null;
+    if (!parentKey) {
+      rootProjects.push(project);
+      continue;
+    }
+    const bucket = childrenOf.get(parentKey);
+    if (bucket) bucket.push(project);
+    else childrenOf.set(parentKey, [project]);
+  }
+  for (const bucket of childrenOf.values()) {
+    bucket.sort((left, right) => (left.position ?? 0) - (right.position ?? 0));
+  }
+
+  const buildBranch = (project: MapProject, depth: number): MapBranch => ({
     card: { kind: "project", project },
-    children: (groupsUnderProject.get(project.key) ?? []).map((group) =>
-      buildGroup(group, depth + 1, project.unassigned ? undefined : project.primaryPath),
-    ),
-    chats: project.tasks.filter((task) => !claimedAway.has(task.id)),
+    children:
+      depth < FOREST_MAX_DEPTH
+        ? (childrenOf.get(project.key) ?? []).map((child) => buildBranch(child, depth + 1))
+        : [],
+    chats: project.tasks,
   });
 
   const register = (branch: MapBranch, parent: string | null) => {
@@ -210,11 +151,7 @@ export function buildMapForest(
   };
 
   const roots: MapBranch[] = [];
-  for (const group of topGroups) roots.push(buildGroup(group, 0));
-  for (const project of projects) {
-    if (groupedProjectKeys.has(project.key)) continue;
-    roots.push(buildProject(project, 0));
-  }
+  for (const project of rootProjects) roots.push(buildBranch(project, 0));
   for (const branch of roots) register(branch, null);
   return { roots, byKey, parentByKey };
 }
@@ -251,33 +188,11 @@ export function forestChats(roots: readonly MapBranch[]): MapTask[] {
   return out;
 }
 
-/**
- * What starred groups cover (T-244 B8, legacy `adaBintang`): every chat and every
- * project inside a starred group's branch, so "Fokus hari ini" keeps the branch.
- * Walk an unfiltered forest, or the filter would hide what decides the filter.
- */
-export function starredBranches(roots: readonly MapBranch[]): MapStarredBranches {
-  const taskIds = new Set<string>();
-  const projectKeys = new Set<string>();
-  const collect = (branch: MapBranch) => {
-    if (branch.card.kind === "project") projectKeys.add(branch.card.project.key);
-    for (const task of branch.chats) taskIds.add(task.id);
-    branch.children.forEach(collect);
-  };
-  const walk = (branch: MapBranch) => {
-    if (branch.card.kind === "group" && branch.card.group.pinned) collect(branch);
-    else branch.children.forEach(walk);
-  };
-  roots.forEach(walk);
-  return { taskIds, projectKeys };
-}
-
-/** Chats the canvas actually mounts, per project capped like the layout does. */
+/** Chats the canvas actually mounts, per node capped like the layout does. */
 export function forestDrawnChats(roots: readonly MapBranch[]): MapTask[] {
   const out: MapTask[] = [];
   const walk = (branch: MapBranch) => {
-    if (branch.card.kind === "project") out.push(...branch.chats.slice(0, MAP_CHAT_LIMIT));
-    else out.push(...branch.chats);
+    out.push(...branch.chats.slice(0, MAP_CHAT_LIMIT));
     for (const child of branch.children) walk(child);
   };
   for (const root of roots) walk(root);
@@ -358,15 +273,14 @@ function orderItems(
 }
 
 /**
- * Lay the map out as a tree: root -> groups/projects -> … -> chats.
+ * Lay the map out as a tree: node → child nodes → … → chats.
  *
  * Same rule as the legacy canvas (`susunTataLetak`, T-192), generalised to the
- * nested branches of T-174: the children of a card (subgroups, projects, chats)
+ * nested branches of the project tree: the children of a card (child nodes, chats)
  * stack to its right and the card is centred on their span; a card taller than its
  * children pushes them apart instead. Child branches use the branch gap, chats the
- * tighter chat gap, and the root is centred on its top-level branches. Cards are as
- * tall as their content needs (`cardContentHeight`), so wrapped chat names make the
- * column grow.
+ * tighter chat gap. Cards are as tall as their content needs (`cardContentHeight`),
+ * so wrapped chat names make the column grow.
  *
  * `roots` comes from `buildMapForest`; `expanded` is the open set (a branch that is
  * not open is folded, like the legacy semantics of `fungu:project-map:expanded`).
@@ -409,12 +323,10 @@ export function layoutMap(
 
   interface PreparedBranch {
     key: string;
-    isProject: boolean;
     source: MapBranch;
     /** Nested branches of the filtered forest (the fold toggle count, not the preview's). */
     childrenCount: number;
-    project?: MapProject;
-    group?: MapGroupView;
+    project: MapProject;
     folded: boolean;
     foldable: boolean;
     preview?: MapFoldPreview;
@@ -422,7 +334,6 @@ export function layoutMap(
   }
 
   const prepare = (branch: MapBranch, depth: number): PreparedBranch => {
-    const isProject = branch.card.kind === "project";
     const key = branchKey(branch);
     const source = options.previewBranches?.get(key) ?? branch;
     const hasContent =
@@ -435,41 +346,23 @@ export function layoutMap(
     const foldable = depth > 0;
     const folded = foldable && !expanded.has(key) && hasContent;
     const preview = folded ? branchPreviewTree(source) : undefined;
-    const project = branch.card.kind === "project" ? branch.card.project : undefined;
-    const group = branch.card.kind === "group" ? branch.card.group : undefined;
+    const project = branch.card.project;
     const chip = { showDone: options.showDone ?? false, folded };
-    const size = sizeOf(
-      key,
-      project
-        ? {
-            kind: "project",
-            project: {
-              ...project,
-              doneCount: doneChipShown(project.doneCount, chip) ? project.doneCount : 0,
-            },
-            folded,
-            foldable,
-            hasPreview: folded,
-          }
-        : {
-            ...groupCardContent(
-              {
-                ...group!,
-                doneCount: doneChipShown(group!.doneCount, chip) ? group!.doneCount : 0,
-              },
-              folded,
-            ),
-            foldable,
-            hasPreview: folded,
-          },
-    );
+    const size = sizeOf(key, {
+      kind: "project",
+      project: {
+        ...project,
+        doneCount: doneChipShown(project.doneCount, chip) ? project.doneCount : 0,
+      },
+      folded,
+      foldable,
+      hasPreview: folded,
+    });
     return {
       key,
-      isProject,
       source,
       childrenCount: branch.children.length,
       project,
-      group,
       folded,
       foldable,
       preview,
@@ -483,34 +376,23 @@ export function layoutMap(
     y: number,
     parentKey: string | null,
   ): MapNode => {
-    const {
-      key,
-      isProject,
-      source,
-      childrenCount,
-      project,
-      group,
-      folded,
-      foldable,
-      preview,
-      size,
-    } = prepared;
+    const { key, source, childrenCount, project, folded, foldable, preview, size } = prepared;
     return {
       key,
-      kind: isProject ? "project" : "group",
+      kind: "project",
       x,
       y,
       w: size.w,
       h: size.h,
       parent: parentKey,
-      ...(project ? { project } : { group: group! }),
+      project,
       ...(childrenCount ? { childCount: childrenCount } : {}),
       innerCount: source.children.length + source.chats.length,
       folded,
       foldable,
       ...(preview ? { preview } : {}),
       ...(down ? { foldSide: "bottom" as const } : {}),
-      counts: countStatuses(project ? project.tasks : group!.subtreeChats),
+      counts: countStatuses(project.tasks),
     };
   };
 
@@ -533,8 +415,7 @@ export function layoutMap(
       y,
       ...size,
       parent: parentKey,
-      // Chats of a project branch borrow it directly; chats inside a group
-      // look their owning project up (the folder chip needs it, T-174).
+      // Chats of a node borrow its project facts (the folder chip needs them).
       project: project ?? options.projects?.get(task.projectKey ?? ""),
       task,
       hasTokens,
@@ -594,20 +475,16 @@ export function layoutMap(
     let reach = x + size.w;
 
     // Nested branches and chats in draw order (forest order unless the tidy shapes
-    // stored one), then the `+N` card (projects only).
+    // stored one), then the `+N` card.
     if (!prepared.folded && depth < 32) {
       let drawnChats = 0;
       for (const item of itemsOf(branch)) {
         if (item.kind === "branch") {
           const sub = buildBranch(item.branch, childX, prepared.key, depth + 1);
           for (const node of sub.nodes) childNodes.push({ ...node, y: node.y + cursor });
-          // The wire into a nested branch belongs to the Fungu tree: a group can be
-          // pulled back out, and a project can leave a map-level group (T-261).
-          childEdges.push({
-            from: prepared.key,
-            to: branchKey(item.branch),
-            removable: !prepared.isProject || item.branch.card.kind === "group",
-          });
+          // A wire between nodes is the upstream `parentId` fact; the connect
+          // gesture that could pull one off returns in T-268.
+          childEdges.push({ from: prepared.key, to: branchKey(item.branch), removable: false });
           childEdges.push(...sub.edges);
           // Legacy spaces nested siblings like leaves (`JARAK_Y`); only top-level
           // branches get the extra `JARAK_CABANG` below.
@@ -616,27 +493,25 @@ export function layoutMap(
           reach = Math.max(reach, sub.reach);
           continue;
         }
-        if (prepared.project && drawnChats >= MAP_CHAT_LIMIT) continue;
+        if (drawnChats >= MAP_CHAT_LIMIT) continue;
         drawnChats += 1;
         const node = chatNodeOf(item.task, prepared.key, prepared.project, childX, cursor);
         childNodes.push(node);
-        // A chat inside a project is an upstream fact; inside a group it is a claim
-        // the user made, so only that wire can be pulled off.
-        childEdges.push({ from: prepared.key, to: node.key, removable: !prepared.isProject });
+        // A chat inside a node is an upstream fact (its `project_id`), so the wire
+        // has no meaningful detach (T-261 rule, kept for the project tree).
+        childEdges.push({ from: prepared.key, to: node.key, removable: false });
         cursor += node.h + MAP_TASK_GAP;
         lastGap = MAP_TASK_GAP;
         reach = Math.max(reach, childX + node.w);
       }
-      if (prepared.project) {
-        const hidden = branch.chats.length - drawnChats;
-        if (hidden > 0) {
-          const node = moreNodeOf(prepared.key, hidden, prepared.project, childX, cursor);
-          childNodes.push(node);
-          childEdges.push({ from: prepared.key, to: node.key });
-          cursor += node.h + MAP_TASK_GAP;
-          lastGap = MAP_TASK_GAP;
-          reach = Math.max(reach, childX + node.w);
-        }
+      const hidden = branch.chats.length - drawnChats;
+      if (hidden > 0) {
+        const node = moreNodeOf(prepared.key, hidden, prepared.project, childX, cursor);
+        childNodes.push(node);
+        childEdges.push({ from: prepared.key, to: node.key });
+        cursor += node.h + MAP_TASK_GAP;
+        lastGap = MAP_TASK_GAP;
+        reach = Math.max(reach, childX + node.w);
       }
     }
 
@@ -654,8 +529,8 @@ export function layoutMap(
         cardNodeOf(prepared, x, cardY, parentKey),
         ...childNodes.map((node) => ({ ...node, y: node.y + childShift })),
       ],
-      // The incoming wire is added by the parent's loop (it knows whether it may be
-      // pulled off); top-level branches have no parent card (legacy forest).
+      // The incoming wire is added by the parent's loop; top-level branches have no
+      // parent card (legacy forest).
       edges: childEdges,
       span,
       reach,
@@ -689,13 +564,13 @@ export function layoutMap(
         if (item.kind === "branch") {
           const sub = buildBranchDown(item.branch, cursor, childY, prepared.key, depth + 1);
           childNodes.push(...sub.nodes);
-          // Same removable rule as the sideways tree (T-261); bagan wires hang from
-          // the bottom edges (T-262).
+          // Same wire rule as the sideways tree; bagan wires hang from the bottom
+          // edges (T-262).
           childEdges.push({
             from: prepared.key,
             to: branchKey(item.branch),
-            removable: !prepared.isProject || item.branch.card.kind === "group",
             side: "v",
+            removable: false,
           });
           childEdges.push(...sub.edges);
           cursor += sub.span + MAP_TASK_GAP;
@@ -703,30 +578,23 @@ export function layoutMap(
           reach = Math.max(reach, sub.reach);
           continue;
         }
-        if (prepared.project && drawnChats >= MAP_CHAT_LIMIT) continue;
+        if (drawnChats >= MAP_CHAT_LIMIT) continue;
         drawnChats += 1;
         const node = chatNodeOf(item.task, prepared.key, prepared.project, cursor, childY);
         childNodes.push(node);
-        childEdges.push({
-          from: prepared.key,
-          to: node.key,
-          removable: !prepared.isProject,
-          side: "v",
-        });
+        childEdges.push({ from: prepared.key, to: node.key, side: "v", removable: false });
         cursor += node.w + MAP_TASK_GAP;
         lastGap = MAP_TASK_GAP;
         reach = Math.max(reach, childY + node.h);
       }
-      if (prepared.project) {
-        const hidden = branch.chats.length - drawnChats;
-        if (hidden > 0) {
-          const node = moreNodeOf(prepared.key, hidden, prepared.project, cursor, childY);
-          childNodes.push(node);
-          childEdges.push({ from: prepared.key, to: node.key, side: "v" });
-          cursor += node.w + MAP_TASK_GAP;
-          lastGap = MAP_TASK_GAP;
-          reach = Math.max(reach, childY + node.h);
-        }
+      const hidden = branch.chats.length - drawnChats;
+      if (hidden > 0) {
+        const node = moreNodeOf(prepared.key, hidden, prepared.project, cursor, childY);
+        childNodes.push(node);
+        childEdges.push({ from: prepared.key, to: node.key, side: "v" });
+        cursor += node.w + MAP_TASK_GAP;
+        lastGap = MAP_TASK_GAP;
+        reach = Math.max(reach, childY + node.h);
       }
     }
 

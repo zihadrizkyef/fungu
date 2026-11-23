@@ -20,19 +20,17 @@ export function validMapName(text: string): string | null {
   return clean.length > 0 && clean.length <= MAP_NAME_MAX ? clean : null;
 }
 
-export type MapMenuKind = "root" | "project" | "task" | "group";
+export type MapMenuKind = "root" | "project" | "task";
 
 export type MapMenuAction =
   | "enter-project"
   | "new-project"
   | "add-chat"
-  | "add-group"
   | "edit-project"
   | "set-folder"
   | "rename"
   | "pin"
   | "move"
-  | "move-project"
   | "reset-position"
   | "copy-id"
   | "copy-for-agent"
@@ -66,11 +64,12 @@ export interface MapMenuOptions {
  *
  * A project is a folder, not a chat: it can hold new chats, be renamed/pinned
  * through the upstream editor, and open its chat list. Its "delete" removes the
- * project record *and* the chats inside it, like the legacy group node (T-260);
- * the confirmation offers "Arsipkan saja" first. A chat gets the full legacy set.
- * A synthetic group (T-174) is Fungu display data, so its rename, folder and star
- * are the map's own; "archive" archives every chat in its branch (no schema change,
- * T-244) and its delete only dissolves the container.
+ * project record *and* the chats inside it (T-260); the confirmation offers
+ * "Arsipkan saja" first. A chat gets the full legacy set.
+ *
+ * T-267 hides the entries whose handlers went away with the synthetic groups
+ * ("Node baru", "Pindahkan ke…" for a node); T-268 reintroduces them against
+ * `projectService.saveProject({ parentId })`.
  */
 export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}): MapMenuEntry[] {
   const createChat: MapMenuEntry = {
@@ -87,28 +86,9 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   };
 
   if (kind === "root") {
-    // Canvas menu (right click on the background, T-257): the new-project entry that
-    // used to sit on the synthetic root card, plus a node under the pointer.
-    return [{ id: "new-project" }, { id: "add-group" }];
-  }
-
-  if (kind === "group") {
-    // Legacy `MenuNode` order for a group (T-244 B8): create, then edit, star,
-    // position, the chat list, and archive (its chats) before dissolving it.
-    return [
-      enter,
-      // T-265: even a map-level group can start a chat (it lands in "Tanpa proyek").
-      createChat,
-      { id: "add-group" },
-      { id: "rename", separatorBefore: true },
-      { id: "set-folder" },
-      { id: "move" },
-      { id: "pin" },
-      reset,
-      { id: "all-chats", separatorBefore: true },
-      { id: "archive", separatorBefore: true },
-      { id: "delete" },
-    ];
+    // Canvas menu (right click on the background, T-257). "Node baru" returns with
+    // T-268 (double click = `saveProject({ parentId: null })`).
+    return [{ id: "new-project" }];
   }
 
   if (kind === "task") {
@@ -125,7 +105,7 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
   }
 
   if (options.unassigned) {
-    return [createChat, { id: "add-group" }, { id: "all-chats", separatorBefore: true }];
+    return [createChat, { id: "all-chats", separatorBefore: true }];
   }
 
   return [
@@ -133,11 +113,8 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
     // an upstream service: it turns the branch into the root of the canvas.
     enter,
     createChat,
-    // Subgroups organise the chats of this project (T-174).
-    { id: "add-group" },
     { id: "edit-project", separatorBefore: true },
     { id: "pin" },
-    { id: "move" },
     reset,
     { id: "all-chats", separatorBefore: true },
     // Deleting a project takes its chats with it, like the legacy group node (T-260).
@@ -194,7 +171,7 @@ export function taskForAgentText(task: Pick<MapTask, "id" | "title" | "workspace
   return `Chat Fungu “${title}” · task ${task.id} · folder ${task.workspacePath}`;
 }
 
-/** Card kinds the multi-select "Lipat" folds (T-244 R7: groups too, like legacy `KotakPilih`). */
+/** Card kinds the multi-select "Lipat" folds (project cards, like legacy `KotakPilih`). */
 export function selectionCanFold(kinds: readonly string[]): boolean {
-  return kinds.some((kind) => kind === "project" || kind === "group");
+  return kinds.some((kind) => kind === "project");
 }

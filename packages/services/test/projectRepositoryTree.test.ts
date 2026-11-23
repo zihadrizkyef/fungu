@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { addProjectSchema } from "../src/project-storage/schema.js";
+import { addProjectSchema, PROJECT_SCHEMA_SQL } from "../src/project-storage/schema.js";
 import { ProjectRepository } from "../src/project-storage/project-repository.js";
 import { createProjectService } from "../src/project/index.js";
 import type { VirtualProject } from "../src/project-storage/repository-contract.js";
@@ -244,5 +244,53 @@ describe("createProjectService.prepareSession inherited folder (K-97)", () => {
     const after = readProject(repo, solo.id);
     expect(after.roots).toHaveLength(1);
     expect(after.roots[0]!.rootPath).toBe(join(base, solo.id));
+  });
+});
+
+describe("legacy database upgrade (K-97, T-266)", () => {
+  it("keeps migration 0005's SQL frozen so an applied database keeps its checksum", () => {
+    // Migration 0005 hashes PROJECT_SCHEMA_SQL. The legacy index must stay in that
+    // string — changing it breaks every existing database with "Migration checksum
+    // mismatch"; addProjectSchema swaps the index right after ensureColumns instead.
+    expect(PROJECT_SCHEMA_SQL).toContain(
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_projects_host_name ON projects(host_id,name) WHERE deleted=0;",
+    );
+  });
+
+  it("upgrades a legacy projects table without losing rows", () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec(`
+      CREATE TABLE hosts (
+        host_id TEXT PRIMARY KEY, kind TEXT NOT NULL, target_json TEXT, membership_id TEXT,
+        position INTEGER NOT NULL DEFAULT 0, last_connection_status TEXT, last_connection_error TEXT,
+        last_opened_at INTEGER);
+      CREATE TABLE projects (
+        project_id TEXT PRIMARY KEY, host_id TEXT NOT NULL REFERENCES hosts(host_id), name TEXT NOT NULL,
+        name_overridden INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL, pinned INTEGER NOT NULL DEFAULT 0,
+        pinned_at INTEGER, deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER,
+        created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+      CREATE UNIQUE INDEX idx_projects_host_name ON projects(host_id,name) WHERE deleted=0;
+    `);
+    db.prepare("INSERT INTO hosts(host_id,kind) VALUES('local','local')").run();
+    db.prepare(
+      "INSERT INTO projects(project_id,host_id,name,position,created_at,updated_at) VALUES('p1','local','Bara',0,1,2)",
+    ).run();
+
+    addProjectSchema(db);
+
+    const columns = (
+      db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]
+    ).map((row) => row.name);
+    expect(columns).toContain("parent_id");
+    const indexes = (
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='projects'")
+        .all() as { name: string }[]
+    ).map((row) => row.name);
+    expect(indexes).toContain("idx_projects_host_parent_name");
+    expect(indexes).not.toContain("idx_projects_host_name");
+    expect(
+      db.prepare("SELECT name, parent_id FROM projects WHERE project_id='p1'").get(),
+    ).toEqual({ name: "Bara", parent_id: null });
   });
 });

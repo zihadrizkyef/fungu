@@ -10,7 +10,7 @@ import type { MapSelectionAction } from "./node-actions.js";
  * Drawn in **screen space** so the dashed box and the action bar keep their size
  * while the canvas is zoomed out. Chat actions need a real upstream path (pin, move,
  * archive with undo, delete with confirm); T-194 adds the legacy **Lipat** action,
- * which folds the selected project and group cards. A button whose selection has no card of the
+ * which folds the selected project cards. A button whose selection has no card of the
  * right kind is disabled instead of doing nothing.
  */
 
@@ -44,7 +44,7 @@ export function MapSelectionBar({
   labels: Record<MapSelectionAction, string>;
   /** The selection includes at least one chat (pin/move/archive/delete). */
   hasTasks: boolean;
-  /** The selection includes a project or a group (fold, T-244 R7). */
+  /** The selection includes a project card (fold, T-194). */
   canFold: boolean;
   onAction(action: MapSelectionAction): void;
 }) {
@@ -102,7 +102,7 @@ export function MapSelectionBar({
         )}
         {button("move", <FolderInput className="size-3.5" />, { disabled: !hasTasks })}
         {button("archive", <Archive className="size-3.5" />, {
-          // Projects and groups archive the chats of their branch (T-242 R4).
+          // Projects archive the chats of their branch (T-242 R4).
           disabled: !hasTasks && !canFold,
         })}
         <span className="fungu-select-rule" aria-hidden="true" />

@@ -26,8 +26,12 @@ import { RenameField } from "./TaskNode.js";
 
 /**
  * Project card (T-193, split out of `WorkspaceNodes.tsx`): name, status counts, `✓ N`
- * chip, fold toggle (only when the project has chats), folder chip with a path tooltip,
+ * chip, fold toggle (only when the node has chats), folder chip with a path tooltip,
  * hover icons (new chat, focus) and, when folded, the mini tree of its chats.
+ *
+ * Since T-267 (K-97) this is the card of *every* map node: one node = one `projects`
+ * row, and the synthetic group card is gone. The chip shows the effective folder —
+ * its own root, an inherited one dashed, or "Belum ada folder" (K-97 model 4).
  *
  * T-186: the mini tree, the chips and the hover icons follow the zoom level
  * (`detail`), and the card is memoised against stable action bundles so a camera move
@@ -37,7 +41,6 @@ export const ProjectNode = memo(function ProjectNode({
   nodeKey,
   project,
   preview,
-  drafts,
   hasChildren,
   innerCount,
   foldable = true,
@@ -59,9 +62,7 @@ export const ProjectNode = memo(function ProjectNode({
   project: MapProject;
   /** Mini tree when the layout folded this card (T-244: finished chats included). */
   preview?: MapFoldPreview;
-  /** Chats with an unsent composer draft: the caption counts them (T-193). */
-  drafts: ReadonlyMap<string, number>;
-  /** The project holds nested groups (T-174); the fold toggle needs them too. */
+  /** The node holds child nodes (K-97); the fold toggle needs them too. */
   hasChildren: boolean;
   /** Cards directly inside: the number on the fold pill. */
   innerCount: number;
@@ -74,7 +75,7 @@ export const ProjectNode = memo(function ProjectNode({
   expanded: boolean;
   selected: boolean;
   showDone: boolean;
-  /** Inline rename in progress (F2, T-242): the name becomes an input, like a group card. */
+  /** Inline rename in progress (F2, T-242): the name becomes an input. */
   renaming?: boolean;
   /** The shell gave the map a create-chat handler. */
   canCreateChat: boolean;
@@ -92,19 +93,22 @@ export const ProjectNode = memo(function ProjectNode({
     return acc;
   }, {});
   const name = project.unassigned ? intl.formatMessage({ id: "map.unassigned" }) : project.name;
-  const folder = project.unassigned ? null : cardFolderChip(project.primaryPath);
+  // K-97 model 4: the chip shows the *effective* folder — the node's own root written
+  // normally, an inherited one dashed, and no folder anywhere as "Belum ada folder".
+  const folderPath = project.unassigned ? undefined : project.folder;
+  const folder = cardFolderChip(folderPath);
+  const folderInherited = Boolean(project.folderInherited);
   // `tasks` here is already filtered (done chats hidden, attention filter), and `totalChats`
-  // is the unfiltered count. The fold toggle follows the legacy `punyaAnak`: a project that
-  // has chats — or nested groups (T-174) — keeps its chevron even when a filter hides
+  // is the unfiltered count. The fold toggle follows the legacy `punyaAnak`: a node that
+  // has chats — or child nodes (K-97) — keeps its chevron even when a filter hides
   // every chat.
   const hasChats = project.totalChats > 0 || project.tasks.length > 0 || hasChildren;
   const doneChip = doneChipShown(project.doneCount, {
     showDone,
     folded: !expanded && Boolean(preview),
   });
-  // Legacy group icons (`KartuNode.tsx:205-211`): always chat, node inside, folder,
-  // focus. "Tanpa proyek" keeps the folder icon too (T-258); the map explains there
-  // that its chats use their own folders and offers a new project instead.
+  // Legacy card icons (`KartuNode.tsx:205-211`): chat, folder, focus. "Bikin node
+  // di dalam" returns with T-268 (`saveProject({ parentId })`).
   const actions_: HoverAction[] = [];
   if (detail.hoverActions) {
     if (canCreateChat) {
@@ -115,12 +119,6 @@ export const ProjectNode = memo(function ProjectNode({
         onClick: () => actions.addChat(nodeKey),
       });
     }
-    actions_.push({
-      id: "add-node",
-      label: intl.formatMessage({ id: "map.action.addNode" }),
-      icon: <CardIcon name="node" />,
-      onClick: () => actions.addNode(nodeKey),
-    });
     actions_.push({
       id: "set-folder",
       label: intl.formatMessage({ id: "map.action.setFolder" }),
@@ -232,7 +230,16 @@ export const ProjectNode = memo(function ProjectNode({
             missing
           />
         ) : detail.chips && folder ? (
-          <FolderChip label={folder} path={project.primaryPath} />
+          <FolderChip
+            label={folder}
+            path={folderPath}
+            {...(folderInherited ? { inherited: true } : {})}
+          />
+        ) : detail.chips ? (
+          <FolderChip
+            label={intl.formatMessage({ id: "map.folderNone" })}
+            path={undefined}
+          />
         ) : null}
         {!project.online ? (
           <span className="fungu-mini">{intl.formatMessage({ id: "map.offline" })}</span>

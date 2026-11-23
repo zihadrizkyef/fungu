@@ -1,7 +1,7 @@
 // No import from `model.ts`: it imports this file, and the architecture check
 // forbids the cycle. The shapes below are the parts of the model that matter here.
 type CardStatus = "attention" | "running" | "failed" | "waiting" | "idle" | "done" | "draft";
-type CardKind = "root" | "project" | "task" | "more" | "group";
+type CardKind = "root" | "project" | "task" | "more";
 interface CardTask {
   title: string;
   status: CardStatus;
@@ -13,11 +13,6 @@ interface CardProject {
   doneCount: number;
   tasks: readonly { status: CardStatus }[];
 }
-/**
- * A synthetic group card (T-174) is sized like a project card: same title row
- * (badges, ✓ N, toggle, menu), same info row, same folded preview.
- */
-type CardGroup = CardProject;
 
 /**
  * Card geometry (T-192): default sizes and the content height of a card.
@@ -161,8 +156,6 @@ function projectTitleReserve(project: CardProject, foldable: boolean): number {
 export interface CardContent {
   kind: CardKind;
   project?: CardProject;
-  /** Synthetic group (T-174); sized like a project card. */
-  group?: CardGroup;
   task?: CardTask;
   /** Folded project: the mini preview adds height. */
   folded?: boolean;
@@ -170,7 +163,7 @@ export interface CardContent {
   foldable?: boolean;
   /**
    * The folded card draws a mini tree (T-244): its content can be finished chats or
-   * subgroups the filtered `tasks` do not hold. Without it, `tasks` decides.
+   * child nodes the filtered `tasks` do not hold. Without it, `tasks` decides.
    */
   hasPreview?: boolean;
   /** An unsent composer draft adds the "Draf tersimpan" row (T-193). */
@@ -194,7 +187,7 @@ export function cardContentHeight(card: CardContent, w: number): number {
       Math.ceil(FRAME_HEIGHT + lines * NAME_LINE_HEIGHT + extra + INFO_HEIGHT),
     );
   }
-  const container = card.project ?? card.group;
+  const container = card.project;
   if (container) {
     const name = container.name || "";
     const lines = nameLines(name, room - projectTitleReserve(container, card.foldable !== false));

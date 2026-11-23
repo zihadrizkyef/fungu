@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-19 · S-2026-11-19-zcode-kosong-node
+**Task:** T-259 (done)
+**Yang dikerjakan:** kartu "Peta masih kosong" tetap muncul padahal node sudah dibuat (laporan user + screenshot: node bebas "Seraapp" di peta tanpa proyek). Sebabnya `useMapEmpty` menghitung isi kanvas dari `visibleProjects.length` saja, jadi node bebas (grup tanpa proyek, K-88) tidak dihitung dan `projects.length === 0` menjatuhkan pilihan ke kartu `first-project`. Perbaikan: `WorkspaceMap` mengirim `forest.roots.length` (semua cabang akar yang benar-benar digambar: proyek **dan** grup) sebagai sinyal "kanvas ada isinya"; dokumentasi `map-empty.ts`/`useMapEmpty.ts` diperbarui. Tes `map-empty.test.ts` +2 (aturan + sambungan `buildMapForest` dengan satu node bebas → `null`). FORK.md.
+**Keputusan baru:** –
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** dibuktikan A/B di jendela dev terisolasi (CDP 9239): dengan node bebas satu-satunya isi kanvas, ekspresi lama memunculkan kartu ("Tidak ada yang fokus hari ini"), ekspresi baru tidak. Jebakan: `document.visibilityState` tetap `hidden` walau `ShowWindow` sudah dipanggil untuk semua HWND, tetapi klik lewat `element.click()`/`dispatchEvent` tetap memicu handler React (input teks butuh setter native + event `input`). Node uji & filternya sudah dibersihkan dari profil terisolasi, aplikasi dev ditutup. `tsc -b` lulus, tes `project-sidebar` 399 lulus.
+
 ## 2026-11-19 · S-2026-11-19-claude-peta-sisa
 **Task:** T-258 (done)
 **Yang dikerjakan:** dua beda terakhir Peta ↔ legacy ditutup. (1) Kartu "Tanpa proyek" kini 4 ikon (`ProjectNode.tsx`); ikon folder di kartu itu memunculkan toast `info` "Chat tanpa proyek pakai folder masing-masing…" + aksi "Proyek baru…" (dialog proyek upstream), karena kartu itu bukan proyek upstream (`WorkspaceMap.tsx` `setFolder`, locale `map.toast.unassignedFolder`). (2) Tombol kotak ⚙ 36 × 36 di paling kanan bar setelah Tampilan (`WorkspaceToolbar.tsx`, `.fungu-chip-square`, `CardIcon` `gear` = `roda` legacy), membuka tab Pengaturan upstream. Menu "Fungu ▾" dan ← → tetap. `jendela-gelap.png`/`jendela-terang.png` (kanan) diperbarui, PETA.md §13 (baris ikon + gear, §13.3), FORK.md.

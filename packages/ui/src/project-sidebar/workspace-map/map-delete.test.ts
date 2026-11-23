@@ -63,10 +63,10 @@ describe("mapDeleteRequest", () => {
     ).toEqual({ keys: [], count: 0, projects: [{ id: "p1", hostId: "local", name: "Fungu" }] });
   });
 
-  it("drops stale keys and ignores groups and the placeholder branch", () => {
+  it("drops stale keys and ignores the placeholder branch", () => {
     expect(
       mapDeleteRequest({
-        keys: ["task:gone", "group:g1", MAP_UNASSIGNED_KEY],
+        keys: ["task:gone", MAP_UNASSIGNED_KEY],
         projects: [fungu],
         tasks: [task("a", "p1")],
       }),

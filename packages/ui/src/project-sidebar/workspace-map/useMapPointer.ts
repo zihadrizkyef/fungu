@@ -15,7 +15,6 @@ import type { Camera } from "./gesture.js";
 import { gridWorldStep, snapOffset } from "./grid.js";
 import { clearSize, offsetOf, setOffset, setSize, type LayoutStore } from "./layout-store.js";
 import { MAP_ROOT_KEY, type MapNode, type MapTask } from "./model.js";
-import { groupCardContent } from "./map-forest.js";
 import {
   LINK_EDGE_OUTSIDE_BAND,
   LINK_TARGET_MARGIN,
@@ -56,14 +55,11 @@ const CORNER_RESET_MS = 400;
 const CLICK_SUPPRESS_MS = 350;
 
 /**
- * The size maths read a `CardContent`; a layout node carrying a group view gets
- * its subtree facts reshaped first (T-174). Every other kind fits structurally.
+ * The size maths read a `CardContent`; a layout node carries fields the content
+ * shape does not know (`childCount`), so they are stripped first.
  */
 function contentOfNode(node: MapNode): CardContent {
-  if (node.kind === "group" && node.group) {
-    return groupCardContent(node.group, node.folded ?? false);
-  }
-  const { group: _group, childCount: _count, ...rest } = node;
+  const { childCount: _count, ...rest } = node;
   return rest;
 }
 
@@ -190,7 +186,7 @@ export function useMapPointer({
   setSelectedKeys(updater: (current: ReadonlySet<string>) => ReadonlySet<string>): void;
   openTask(task: MapTask): void;
   openMenu(target: MapMenuTarget): void;
-  /** What may connect to what, from the current forest and group store. */
+  /** What may connect to what; dormant since T-267 until T-268 rewires it. */
   linkRules: MapLinkRules;
   onLink(sourceKey: string, targetKey: string, from: MapLinkPort, to: MapLinkPort): void;
   onDetach(childKey: string): void;
@@ -230,7 +226,7 @@ export function useMapPointer({
     const nodes = [...displayNodeByKey.values()];
     for (let index = nodes.length - 1; index >= 0; index -= 1) {
       const node = nodes[index]!;
-      if (node.kind !== "group" && node.kind !== "project" && node.kind !== "task") continue;
+      if (node.kind !== "project" && node.kind !== "task") continue;
       if (exclude.has(node.key)) continue;
       if (
         point.x >= node.x - margin &&
@@ -654,7 +650,7 @@ export function useMapPointer({
       return;
     }
     if (!key) return;
-    if (kind !== "project" && kind !== "task" && kind !== "group") return;
+    if (kind !== "project" && kind !== "task") return;
     setSelectedKeys((current) => selectionAfterContextMenu(current, key));
     openMenu({ key, kind, x: event.clientX, y: event.clientY });
   };

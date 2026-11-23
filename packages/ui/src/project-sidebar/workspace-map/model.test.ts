@@ -19,7 +19,6 @@ import {
   sameFolderPath,
   sortTasks,
   taskStatusOf,
-  wirePath,
   type MapProject,
   type MapTask,
 } from "./model.js";
@@ -134,29 +133,16 @@ function layoutMap(
 }
 
 /**
- * The same projects nested in one map-level group, open: top-level cards never fold
+ * The same projects nested under one parent node, open: top-level cards never fold
  * (legacy root, T-257), so folding is tested one level down.
  */
 function layoutNested(projects: MapProject[], collapsed: ReadonlySet<string> = new Set()) {
   const expanded = new Set([
-    "group:w",
+    "w",
     ...projects.map((item) => item.key).filter((key) => !collapsed.has(key)),
   ]);
-  const tasks = projects.flatMap((project) => project.tasks);
   const wrapper: MapBranch = {
-    card: {
-      kind: "group",
-      group: {
-        id: "w",
-        key: "group:w",
-        name: "Wadah",
-        scope: null,
-        chats: [],
-        subtreeChats: tasks,
-        totalChats: tasks.length,
-        doneCount: 0,
-      },
-    },
+    card: { kind: "project", project: mapProject("w", []) },
     children: projects.map((project) => ({
       card: { kind: "project" as const, project },
       children: [],
@@ -277,6 +263,66 @@ describe("mapProjectsFromTree", () => {
       goalTitle: "Rapikan peta",
       goalTokens: 12_400,
     });
+  });
+
+  it("carries parentId and position for the map tree (K-97, T-267)", () => {
+    const projects = mapProjectsFromTree(
+      tree([], [
+        project("p1", { parentId: "p2", position: 3 }),
+        project("p2", { position: 0 }),
+      ]),
+    );
+    const child = projects.find((item) => item.id === "p1");
+    const parent = projects.find((item) => item.id === "p2");
+    expect(child?.parentId).toBe("p2");
+    expect(child?.position).toBe(3);
+    expect(parent?.parentId).toBeUndefined();
+    expect(parent?.position).toBe(0);
+  });
+
+  it("computes the effective folder: own root, else the nearest ancestor's (K-97 model 4)", () => {
+    const projects = mapProjectsFromTree(
+      tree([], [
+        project("p1", {
+          roots: [{ rootPath: "C:/kerja/bara", position: 0, isPrimary: true }],
+        }),
+        project("p2", { parentId: "p1" }),
+        project("p3", { parentId: "p2" }),
+        project("p4", { parentId: "gone" }),
+      ]),
+    );
+    const parent = projects.find((item) => item.id === "p1");
+    const child = projects.find((item) => item.id === "p2");
+    const grandchild = projects.find((item) => item.id === "p3");
+    const orphan = projects.find((item) => item.id === "p4");
+    expect(parent?.folder).toBe("C:/kerja/bara");
+    expect(parent?.folderInherited).toBeUndefined();
+    // The child borrows the ancestor's folder and is marked inherited.
+    expect(child?.folder).toBe("C:/kerja/bara");
+    expect(child?.folderInherited).toBe(true);
+    expect(grandchild?.folder).toBe("C:/kerja/bara");
+    expect(grandchild?.folderInherited).toBe(true);
+    // A missing parent ends the walk: no folder anywhere.
+    expect(orphan?.folder).toBeUndefined();
+    expect(orphan?.folderInherited).toBeUndefined();
+  });
+
+  it("prefers the node's own root over the inherited one for the folder", () => {
+    const projects = mapProjectsFromTree(
+      tree([], [
+        project("p1", {
+          roots: [{ rootPath: "C:/kerja/bara", position: 0, isPrimary: true }],
+        }),
+        project("p2", {
+          parentId: "p1",
+          roots: [{ rootPath: "C:/kerja/api", position: 0, isPrimary: true }],
+        }),
+      ]),
+    );
+    const child = projects.find((item) => item.id === "p2");
+    expect(child?.primaryPath).toBe("C:/kerja/api");
+    expect(child?.folder).toBe("C:/kerja/api");
+    expect(child?.folderInherited).toBeUndefined();
   });
 
   it("marks a project whose primary root disappeared", () => {
@@ -522,9 +568,9 @@ describe("layoutMap", () => {
 
   it("hides the chats of a collapsed nested project", () => {
     const layout = layoutNested([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
-    expect(layout.nodes.map((node) => node.kind)).toEqual(["group", "project"]);
+    expect(layout.nodes.map((node) => node.kind)).toEqual(["project", "project"]);
     expect(layout.nodes[1]?.foldable).toBe(true);
-    expect(layout.edges).toEqual([{ from: "group:w", to: "a", removable: true }]);
+    expect(layout.edges).toEqual([{ from: "w", to: "a", removable: false }]);
   });
 
   it("keeps a folded project the size of an empty one (no mini preview)", () => {
@@ -594,38 +640,6 @@ describe("layoutMap", () => {
     expect(task).toMatchObject({ w: 360, h: 72 });
     expect(task?.x).toBe((project?.x ?? 0) + 320 + MAP_COLUMN_GAP);
     expect(layout.width).toBe((task?.x ?? 0) + 360 + MAP_PAD);
-  });
-});
-
-describe("wirePath", () => {
-  it("draws the legacy curve, stopping short of the child for the arrowhead", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 266, y: 100, h: 34 });
-    expect(path).toBe("M200,20 C230,20 230,117 260,117");
-  });
-
-  it("starts at the fold dot when given an inset", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 266, y: 100, h: 34 }, 34);
-    expect(path.startsWith("M234,20 ")).toBe(true);
-  });
-
-  it("leaves and arrives horizontally when both centres line up", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 266, y: 3, h: 34 });
-    expect(path).toBe("M200,20 C230,20 230,20 260,20");
-  });
-
-  it("still connects a child that was dragged left of its parent", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 106, y: 60, h: 34 });
-    expect(path).toBe("M200,20 C150,20 150,77 100,77");
-  });
-
-  it("drops from the parent bottom into the child top in the bagan direction", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 60, y: 166, w: 100, h: 34 }, 0, "v");
-    expect(path).toBe("M100,40 C100,100 110,100 110,160");
-  });
-
-  it("starts at the fold dot under the card in the bagan direction", () => {
-    const path = wirePath({ x: 0, y: 0, w: 200, h: 40 }, { x: 60, y: 166, w: 100, h: 34 }, 34, "v");
-    expect(path.startsWith("M100,74 ")).toBe(true);
   });
 });
 

@@ -104,47 +104,25 @@ export interface MapProject {
   doneCount: number;
   /** First project root; chats in another folder get a folder chip on their card. */
   primaryPath?: string;
+  /**
+   * Parent project id from the upstream tree (K-97 model 2); `null`/absent = a root
+   * node. `map-forest.ts` builds the map tree from it, chats under the node it names.
+   */
+  parentId?: string | null;
+  /** Sibling order from upstream `projects.position`; child nodes sort by it. */
+  position?: number;
+  /**
+   * Effective folder (K-97 model 4): the node's own primary root, else the nearest
+   * ancestor's. Never persisted anywhere — recomputed on every tree read.
+   */
+  folder?: string;
+  /** True when `folder` comes from an ancestor (chip drawn dashed/italic, T-267). */
+  folderInherited?: boolean;
   /** Upstream says the primary root is gone from disk (stale project). */
   rootMissing?: boolean;
   /** Placeholder branch for chats without a project; the UI supplies its name. */
   unassigned?: boolean;
   tasks: MapTask[];
-}
-
-/**
- * One synthetic group on the canvas (T-174): what the group card shows, plus the
- * subtree facts the badges and the folded preview need. Defined here (not in
- * `map-forest.ts`) because `MapNode` carries it and the module graph must stay
- * one-directional: map-forest -> model.
- */
-export interface MapGroupView {
-  id: string;
-  key: string;
-  name: string;
-  /**
-   * Project scope of the group (its own or the nearest ancestor): a project key,
-   * the unassigned placeholder, or null for a map-level group. Only scoped groups
-   * offer "Tambah chat", because a chat needs a project to live in (or none).
-   */
-  scope: string | null;
-  /** Working directory of the group; shown as a chip and inherited by new chats. */
-  folder?: string;
-  /**
-   * Folder the group inherits when it has none of its own: the nearest ancestor group's
-   * folder or the owning project's root. Shown as the chip like the legacy `warisan`
-   * folder (`pohon.ts:71-80`, T-257).
-   */
-  inheritedFolder?: string;
-  /** Starred for "Fokus hari ini" (T-244). */
-  pinned?: boolean;
-  /** Chats displayed directly under this card (after the filters and the claims). */
-  chats: MapTask[];
-  /** Every filtered chat of the subtree; drives the folded mini preview. */
-  subtreeChats: MapTask[];
-  /** Unfiltered subtree chat count (the folded caption). */
-  totalChats: number;
-  /** Unfiltered subtree done count (the `✓ N` chip). */
-  doneCount: number;
 }
 
 /**
@@ -166,10 +144,10 @@ export interface MapFoldPreview {
   chatIds: string[];
 }
 
-export type MapNodeKind = "root" | "project" | "task" | "more" | "group";
+export type MapNodeKind = "root" | "project" | "task" | "more";
 
 export interface MapNode {
-  /** Stable key: `root`, the project key, `task:<taskId>`, `group:<id>` or `more:…`. */
+  /** Stable key: `root`, the project key, `task:<taskId>` or `more:…`. */
   key: string;
   kind: MapNodeKind;
   x: number;
@@ -180,9 +158,7 @@ export interface MapNode {
   parent: string | null;
   project?: MapProject;
   task?: MapTask;
-  /** Synthetic group card (T-174); only set for `kind === "group"`. */
-  group?: MapGroupView;
-  /** Nested branches under this card (T-174); the fold toggle needs them. */
+  /** Nested branches under this card (K-97: child nodes); the fold toggle needs them. */
   childCount?: number;
   /** Cards directly inside (subgroups + chats, finished ones included): the fold pill number. */
   innerCount?: number;
@@ -208,9 +184,9 @@ export interface MapEdge {
   from: string;
   to: string;
   /**
-   * The wire can be pulled off the child (T-261): the child is drawn here by the
-   * Fungu group store (a synthetic group, or a chat/project inside one), not by an
-   * upstream project → chat relation that has no meaningful "detach".
+   * The wire can be pulled off the child (T-261): the child hangs here by a Fungu
+   * display decision, not by an upstream project → chat relation that has no
+   * meaningful "detach". Empty since T-267; the connect gesture returns in T-268.
    */
   removable?: boolean;
   /** Wire route: sideways out of the parent's right edge (default) or down from its bottom. */
@@ -316,13 +292,42 @@ function toMapTask(task: ProjectTask): MapTask {
   };
 }
 
+/** Primary root of a raw upstream project, falling back to its first root. */
+function primaryRootOf(project: VirtualProject): string | undefined {
+  return project.roots.find((root) => root.isPrimary)?.rootPath ?? project.roots[0]?.rootPath;
+}
+
+/**
+ * Effective folder of `project` (K-97 model 4, mirrors `readEffectiveRootPath` in
+ * `packages/services`): its own primary root, else the nearest ancestor's, walking
+ * up through `parentId`. A cycle (impossible via the repository, tolerated here)
+ * stops the walk. `undefined` = no folder anywhere on the chain.
+ */
+function effectiveFolderOf(
+  project: VirtualProject,
+  byId: Map<string, VirtualProject>,
+): string | undefined {
+  const seen = new Set<string>();
+  let cursor: VirtualProject | undefined = project;
+  while (cursor && !seen.has(cursor.id)) {
+    seen.add(cursor.id);
+    const own = primaryRootOf(cursor);
+    if (own) return own;
+    const parentId: string | null = cursor.parentId ?? null;
+    cursor = parentId ? byId.get(parentId) : undefined;
+  }
+  return undefined;
+}
+
 /**
  * Adapter from the upstream project tree to the map model.
  *
  * Projects keep the upstream order unless a pinned state or a newer activity says
  * otherwise, so the map does not look like a different app than the task list it
  * replaced. Trailing pins from the sidebar are dropped: a "newest first" branch
- * that floats to the top after every turn is unreadable on a map.
+ * that floats to the top after every turn is unreadable on a map. K-97: every node
+ * also carries `parentId`, `position` and its *effective* folder (own root or the
+ * nearest ancestor's), which the forest and the folder chips read directly.
  */
 export function mapProjectsFromTree(
   tree: ProjectTree,
@@ -342,14 +347,18 @@ export function mapProjectsFromTree(
     else tasksByProject.set(key, [task]);
   }
 
+  // Parent lookups by id: a parent is always on the same host (repository rule),
+  // so the id alone resolves it, like `readEffectiveRootPath` does.
+  const byId = new Map(tree.projects.map((project) => [project.id, project]));
+
   const projects: MapProject[] = tree.projects
     .filter((project) => !project.deleted)
     .map((project) => {
       const key = projectKey(project);
       const list = tasksByProject.get(key) ?? [];
       const tasks = list.map(toMapTask).sort(compareTasks);
-      const primary =
-        project.roots.find((root) => root.isPrimary)?.rootPath ?? project.roots[0]?.rootPath;
+      const primary = primaryRootOf(project);
+      const folder = effectiveFolderOf(project, byId);
       return {
         key,
         id: project.id,
@@ -361,6 +370,10 @@ export function mapProjectsFromTree(
         doneCount: tasks.filter((task) => task.status === "done").length,
         rootMissing: project.primaryRootStatus === "missing",
         ...(primary ? { primaryPath: primary } : {}),
+        ...(project.parentId ? { parentId: project.parentId } : {}),
+        position: project.position,
+        ...(folder ? { folder } : {}),
+        ...(folder && folder !== primary ? { folderInherited: true } : {}),
         tasks,
       };
     });
@@ -413,15 +426,13 @@ export function sameFolderPath(a: string, b: string): boolean {
 
 /** Primary root of an upstream project, falling back to its first root. */
 export function projectPrimaryRootPath(project: VirtualProject): string | undefined {
-  return project.roots.find((root) => root.isPrimary)?.rootPath ?? project.roots[0]?.rootPath;
+  return primaryRootOf(project);
 }
 
 /**
- * Registered local project whose root is exactly `folder`. A map group without its
- * own project scope uses it so a chat opened from the group still shows the project
- * as active in the composer instead of "Select project". The first match in tree
- * order wins; two local projects on one root are rare and the composer can always
- * switch the draft somewhere else.
+ * Registered local project whose root is exactly `folder`. Kept for the chat-creation
+ * flow until T-269 removes the `folderTarget` patches; the first match in tree order
+ * wins.
  */
 export function projectForFolder(
   projects: readonly VirtualProject[],
@@ -476,18 +487,9 @@ export function sortTasks(tasks: readonly MapTask[]): MapTask[] {
   return [...tasks].sort(compareTasks);
 }
 
-/** Branches a starred group covers (T-244); the "Fokus hari ini" filter keeps them. */
-export interface MapStarredBranches {
-  taskIds: ReadonlySet<string>;
-  projectKeys: ReadonlySet<string>;
-}
-
-const NO_STARRED: MapStarredBranches = { taskIds: new Set(), projectKeys: new Set() };
-
 /**
- * The `✓ N` chip of a project or group card (R6): only while finished chats are
- * hidden, and not on a folded card, whose mini tree already draws them (legacy
- * `beres: 0` on a folded group).
+ * The `✓ N` chip of a project card (R6): only while finished chats are hidden, and
+ * not on a folded card, whose mini tree already draws them (legacy `beres: 0`).
  */
 export function doneChipShown(
   doneCount: number,
@@ -504,31 +506,19 @@ export function doneChipShown(
  * works is worse than an empty card. The two working views — "needs me" and "focus
  * today" — hide branches that have nothing left to show.
  */
-export function applyFilters(
-  projects: readonly MapProject[],
-  filters: MapFilters,
-  /** Chats and projects inside a starred group (T-244): "Fokus hari ini" keeps them. */
-  starred: MapStarredBranches = NO_STARRED,
-): MapProject[] {
+export function applyFilters(projects: readonly MapProject[], filters: MapFilters): MapProject[] {
   const visible = projects
     .map((project) => {
-      const projectStarred = project.pinned || starred.projectKeys.has(project.key);
       const tasks = sortTasks(
         project.tasks.filter((task) => {
           if (filters.attentionOnly && task.status !== "attention") return false;
           if (!filters.showDone && task.status === "done") return false;
-          if (
-            filters.pinnedOnly &&
-            !projectStarred &&
-            !task.pinned &&
-            !starred.taskIds.has(task.id)
-          )
-            return false;
+          if (filters.pinnedOnly && !project.pinned && !task.pinned) return false;
           return true;
         }),
       );
       // A pinned project is a whole branch the user starred, so it always stays.
-      if (filters.pinnedOnly && !projectStarred && tasks.length === 0) return null;
+      if (filters.pinnedOnly && !project.pinned && tasks.length === 0) return null;
       return { project: { ...project, tasks }, hidden: tasks.length < project.tasks.length };
     })
     .filter((entry): entry is { project: MapProject; hidden: boolean } => entry !== null)

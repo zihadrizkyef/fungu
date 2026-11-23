@@ -7,7 +7,7 @@ import { archiveChatKeys } from "./map-keyboard.js";
  * what went away instead of only counting it.
  *
  * - one chat: “Judul chat” diarsipkan
- * - one project or group card: N chat di “Nama” diarsipkan (the card itself stays,
+ * - one node card: N chat di “Nama” diarsipkan (the card itself stays,
  *   so the toast says its chats went, not the card)
  * - anything else: N chat diarsipkan; the automatic archive keeps its own line.
  *
@@ -37,7 +37,7 @@ export interface ArchiveScope {
 
 /**
  * Expand card keys to the chats they archive (`archiveChatKeys`, T-242 R4) and remember
- * the card when exactly one project or group was archived, so the toast can name it.
+ * the card when exactly one node was archived, so the toast can name it.
  */
 export function archiveScope(
   keys: readonly string[],
@@ -46,12 +46,11 @@ export function archiveScope(
   const chats = archiveChatKeys(keys, byKey);
   const only = keys.length === 1 ? byKey.get(keys[0]!) : undefined;
   if (!only) return { keys: chats };
-  const card = only.card;
-  const branch =
-    card.kind === "project"
-      ? { name: card.project.name, unassigned: Boolean(card.project.unassigned) }
-      : { name: card.group.name, unassigned: false };
-  return { keys: chats, branch };
+  const project = only.card.project;
+  return {
+    keys: chats,
+    branch: { name: project.name, unassigned: Boolean(project.unassigned) },
+  };
 }
 
 /** Cut a long title so the toast stays one comfortable line. */
@@ -67,7 +66,7 @@ export function archiveToastMessage(input: {
   auto?: boolean | undefined;
   /** Title of the only chat archived; placeholder titles read as `labels.untitled`. */
   chatTitle?: string | undefined;
-  /** The only project/group card archived; "Tanpa proyek" reads as `labels.unassigned`. */
+  /** The only node card archived; "Tanpa proyek" reads as `labels.unassigned`. */
   branch?: ArchiveBranch | undefined;
   labels: { unassigned: string; untitled: string };
 }): ArchiveToastMessage {

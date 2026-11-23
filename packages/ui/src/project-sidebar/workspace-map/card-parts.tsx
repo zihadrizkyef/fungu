@@ -43,8 +43,6 @@ export interface MapProjectActions {
   doneChip(key: string): void;
   menu(key: string, x: number, y: number): void;
   addChat(key: string): void;
-  /** Hover "Bikin node di dalam": a subgroup of this project (T-256, legacy icon set). */
-  addNode(key: string): void;
   /** Hover "Folder kerja": the upstream project editor, where the folder lives (T-256). */
   setFolder(key: string): void;
   enter(key: string): void;
@@ -58,24 +56,6 @@ export interface MapTaskActions {
   menu(key: string, x: number, y: number): void;
   archive(key: string): void;
   delete(key: string): void;
-  rename(key: string, title: string): void;
-  renameCancel(): void;
-}
-
-/** Group card actions (T-174): Fungu display data, no upstream editor involved. */
-export interface MapGroupActions {
-  toggle(key: string): void;
-  /** `✓ N` chip: the chat panel on its "Beres" tab (T-244 R6). */
-  doneChip(key: string): void;
-  /** Hover "Bikin node di dalam": a subgroup with its name editable (T-244 B9). */
-  addNode(key: string): void;
-  /** Hover "Folder kerja": the group folder dialog (T-244 B9). */
-  setFolder(key: string): void;
-  menu(key: string, x: number, y: number): void;
-  enter(key: string): void;
-  /** The focused group's card swaps "focus" for this: back to the whole map. */
-  exit(): void;
-  addChat(key: string): void;
   rename(key: string, title: string): void;
   renameCancel(): void;
 }
@@ -118,19 +98,24 @@ export function ResizeHandles() {
 /**
  * Folder chip with the full path as a tooltip on hover (legacy `kan-chip-bungkus` +
  * `kan-tip`): the path shows only while this chip is hovered, after a short delay.
+ * `inherited` marks a folder the node borrows from an ancestor (dashed, T-267).
  */
 export function FolderChip({
   label,
   path,
   missing,
+  inherited,
 }: {
   label: string;
   path: string | undefined;
   missing?: boolean;
+  inherited?: boolean;
 }) {
   return (
     <span className="fungu-chip-wrap">
-      <span className={cn("fungu-mini", missing && "fungu-mini-missing")}>{label}</span>
+      <span className={cn("fungu-mini", missing && "fungu-mini-missing", inherited && "fungu-mini-inherited")}>
+        {label}
+      </span>
       {path ? (
         <span className="fungu-tip" role="tooltip">
           {path}
@@ -333,7 +318,6 @@ export function menuIcon(action: MapMenuAction): ReactNode {
     case "add-chat":
       return <MessageSquarePlus className={className} />;
     case "new-project":
-    case "add-group":
       return <FolderPlus className={className} />;
     case "edit-project":
       return <Pencil className={className} />;
@@ -344,7 +328,6 @@ export function menuIcon(action: MapMenuAction): ReactNode {
     case "pin":
       return <Star className={className} />;
     case "move":
-    case "move-project":
       return <FolderInput className={className} />;
     case "reset-position":
       return <RotateCcw className={className} />;
@@ -365,15 +348,13 @@ export function menuLabel(
   action: MapMenuAction,
   t: (id: string, values?: Record<string, string | number>) => string,
   pinned: boolean,
-  kind: "project" | "task" | "group" | "root" = "project",
+  kind: "project" | "task" | "root" = "project",
 ): string {
   switch (action) {
     case "enter-project":
-      return kind === "group" ? t("menu.enterGroup") : t("menu.enter");
+      return t("menu.enter");
     case "add-chat":
       return t("menu.addChat");
-    case "add-group":
-      return kind === "root" ? t("menu.addGroupTop") : t("menu.addGroup");
     case "new-project":
       return t("menu.newProject");
     case "edit-project":
@@ -385,11 +366,7 @@ export function menuLabel(
     case "pin":
       return pinned ? t("menu.unpin") : t("menu.pin");
     case "move":
-      if (kind === "group") return t("menu.moveGroup");
-      if (kind === "project") return t("menu.moveProject");
-      return t("menu.move");
-    case "move-project":
-      return t("menu.moveProject");
+      return kind === "project" ? t("menu.moveProject") : t("menu.move");
     case "reset-position":
       return t("menu.resetPosition");
     case "copy-id":
@@ -399,10 +376,9 @@ export function menuLabel(
     case "archive":
       return t("menu.archive");
     case "delete":
-      if (kind === "group") return t("menu.deleteGroup");
       if (kind === "project") return t("menu.deleteProject");
       return t("menu.delete");
     case "all-chats":
-      return kind === "group" ? t("menu.allChatsGroup") : t("menu.allChats");
+      return t("menu.allChats");
   }
 }
