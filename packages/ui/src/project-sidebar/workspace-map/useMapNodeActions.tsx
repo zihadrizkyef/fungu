@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast.js";
-import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { resolveRemoteWorkspaceSessionIdForTarget } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -14,14 +13,10 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type { MapMenuItem } from "./MapNodeMenu.js";
 import { useViewSlot } from "./useViewSlot.js";
 import type { AutoArchiveCandidate } from "./auto-archive.js";
-import {
-  taskActivityAt,
-  taskStatusOf,
-  type MapChatRow,
-  type MapProject,
-} from "./model.js";
+import { taskActivityAt, taskStatusOf, type MapChatRow } from "./model.js";
 import { useMapAutoArchive } from "./useMapAutoArchive.js";
 import { useMapDeleteActions } from "./useMapDeleteActions.js";
+import { useMapNodeMove } from "./useMapNodeMove.js";
 import {
   mapMenuEntries,
   taskForAgentText,
@@ -49,7 +44,7 @@ export type MapCardAction = "add-chat" | "enter-project" | "edit-project" | "arc
 
 export interface MapMenuTarget {
   key: string;
-  kind: "project" | "task" | "root";
+  kind: "node" | "task" | "root";
   /** Screen coordinates of the click that opened the menu. */
   x: number;
   y: number;
@@ -60,18 +55,15 @@ export interface MapPanelTarget {
   tab: "active" | "done" | "archived";
 }
 
-export interface MapMoveRequest {
-  keys: string[];
-  hostId: string;
-  /** Project key of the first chat, so the picker can mark "sekarang di sini". */
-  currentKey: string | null;
-}
-
 interface MapNodeActionsOptions {
   /** Open the upstream project editor (T-181); the map does not own project editing. */
   openEditProject(key: string): void;
+  /** "Atur folder…": the map's own dialog writes `saveProject({ roots })` (T-268). */
+  openFolderDialog(key: string): void;
   /** Open the upstream project creation dialog (T-238, the canvas menu's entry). */
   onCreateProject?: () => void;
+  /** Open a branch so a new child is visible (the fold state is the map's own). */
+  expandBranch(keys: readonly string[]): void;
   /** Clear one card's manual offset (T-173 layout store). */
   resetPosition(key: string): void;
   /** True when the card carries an offset or a size, so "Kembalikan posisi" can run. */
@@ -96,7 +88,9 @@ interface MapNodeActionsOptions {
 
 export function useMapNodeActions({
   openEditProject,
+  openFolderDialog,
   onCreateProject,
+  expandBranch,
   resetPosition,
   hasOffset,
   enterProject,
@@ -108,7 +102,6 @@ export function useMapNodeActions({
   const { zcodeTaskService: taskService, windowControllerService: controller } =
     useBaseWorkspaceServices();
   const removeTaskState = useZCodeSessionStore((state) => state.removeTaskState);
-  const confirm = useConfirmDialog();
   const { intl } = useZCodeIntl();
   const t = useCallback(
     (id: string, values?: Record<string, string | number>) =>
@@ -121,8 +114,6 @@ export function useMapNodeActions({
   const [panel, setPanel] = useViewSlot("panel");
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [move, setMove] = useState<MapMoveRequest | null>(null);
-  /** Pending "Hapus selamanya" confirmation, with the legacy "Arsipkan saja" exit. */
 
   /** Upstream task of a card key, both archived and visible so the panel can act. */
   const taskByKey = useMemo(() => {
@@ -130,26 +121,6 @@ export function useMapNodeActions({
     for (const task of tree.tasks) map.set(`task:${task.taskId}`, task);
     return map;
   }, [tree.tasks]);
-
-  /** Move targets: upstream projects, without the placeholder branch. */
-  const moveTargets = useMemo<MapProject[]>(
-    () =>
-      tree.projects
-        .filter((project) => !project.deleted)
-        .map((project) => ({
-          key: projectKey(project),
-          id: project.id,
-          hostId: project.hostId,
-          name: project.name,
-          pinned: project.pinned,
-          online: true,
-          totalChats: 0,
-          doneCount: 0,
-          tasks: [],
-        }))
-        .sort((left, right) => left.name.localeCompare(right.name)),
-    [tree.projects],
-  );
 
   const fail = useCallback(
     (id: string, error: unknown, context: Record<string, unknown>) => {
@@ -339,52 +310,15 @@ export function useMapNodeActions({
       fail,
       t,
     });
-  /** Move chats to another project; upstream asks for `addMissingRoot` when needed. */
-  const moveTasks = useCallback(
-    async (keys: readonly string[], target: MapProject) => {
-      const tasks = tasksOf(keys);
-      setMove(null);
-      if (!tasks.length || !projectService) return;
-      try {
-        for (const task of tasks) {
-          const ref = {
-            workspacePath: task.workspacePath,
-            workspaceIdentity: task.workspaceIdentity,
-            taskId: task.taskId,
-          };
-          try {
-            await projectService.moveTask({
-              task: ref,
-              projectId: target.id,
-              hostId: target.hostId,
-            });
-          } catch (cause) {
-            if (!String(cause).includes("project.root-confirmation-required")) throw cause;
-            const addRoot = await confirm({
-              intent: "project-map-move-root",
-              title: t("confirm.addRootTitle"),
-              description: task.workspacePath,
-              confirmLabel: t("confirm.addRoot"),
-            });
-            if (!addRoot) return;
-            await projectService.moveTask({
-              task: ref,
-              projectId: target.id,
-              hostId: target.hostId,
-              addMissingRoot: true,
-            });
-          }
-        }
-        await refreshTree();
-        toast(t("toast.moved", { count: tasks.length, name: target.name }), {
-          position: "bottom-center",
-        });
-      } catch (error) {
-        fail("toast.moveFailed", error, { keys, target: target.key });
-      }
-    },
-    [tasksOf, projectService, confirm, t, refreshTree, fail],
-  );
+  /** "Pindahkan ke…" for chats and nodes (T-268), split into its own hook. */
+  const { move, moveTargets, openMove, closeMove, pickMoveTarget, pickMoveRoot } = useMapNodeMove({
+    projects: tree.projects,
+    projectService,
+    tasksOf,
+    refreshTree,
+    fail,
+    t,
+  });
 
   const copy = useCallback(
     async (text: string, message: string) => {
@@ -454,6 +388,36 @@ export function useMapNodeActions({
     [taskByKey, tree.projects, projectService, mutate, refreshTree, fail, t],
   );
 
+  /**
+   * "Tambah subnode di sini" and the canvas double click (T-268): one `projects` row
+   * through `saveProject({ parentId })` (K-97 model 1–2), then the inline rename, so
+   * the name is typed right away like the legacy "node baru". `place` runs before the
+   * refresh, so a card born from a canvas click lands under the pointer (K-91).
+   */
+  const createNode = useCallback(
+    async (parentKey: string | null, place?: (key: string) => void) => {
+      if (!projectService) return;
+      const parent = parentKey
+        ? tree.projects.find((item) => !item.deleted && projectKey(item) === parentKey)
+        : undefined;
+      try {
+        const saved = await projectService.saveProject({
+          parentId: parent?.id ?? null,
+          ...(parent ? { hostId: parent.hostId } : {}),
+          defaultName: t("newNodeName"),
+        });
+        const key = projectKey(saved);
+        place?.(key);
+        if (parent) expandBranch([parentKey ?? key]);
+        await refreshTree();
+        startRename(key);
+      } catch (error) {
+        fail("toast.createFailed", error, { parentKey });
+      }
+    },
+    [projectService, tree.projects, t, expandBranch, refreshTree, startRename, fail],
+  );
+
   const openPanel = useCallback((key: string, tab: MapPanelTarget["tab"] = "active") => {
     setPanel({ key, tab });
   }, []);
@@ -492,21 +456,28 @@ export function useMapNodeActions({
       setMenu(null);
       if (!target) return;
       if (target.kind === "root") {
-        // The canvas menu (right click on the background, T-257). "Node baru" lands
-        // with T-268; today only the upstream creation dialog stays.
+        // The canvas menu (right click on the background, T-257). "Node baru" is
+        // resolved by the canvas wrapper, which knows where the click landed (K-91).
         if (action === "new-project") onCreateProject?.();
         return;
       }
       const task = taskByKey.get(target.key);
       switch (action) {
         case "enter-project":
-          if (target.kind === "project") enterProject(target.key);
+          if (target.kind === "node") enterProject(target.key);
           return;
         case "add-chat":
           addChat(target.key);
           return;
+        case "add-node":
+          // The canvas menu passes the parent; a node menu adds a subnode here.
+          if (target.kind === "node") void createNode(target.key);
+          return;
         case "new-project":
           onCreateProject?.();
+          return;
+        case "set-folder":
+          openFolderDialog(target.key);
           return;
         case "edit-project":
           openEditProject(target.key);
@@ -525,14 +496,33 @@ export function useMapNodeActions({
           }
           return;
         case "move": {
-          if (!task) return;
-          setMove({
-            keys: [target.key],
-            hostId: task.hostId,
-            currentKey: task.projectId
-              ? projectKey({ id: task.projectId, hostId: task.hostId })
-              : null,
-          });
+          if (task) {
+            openMove({
+              kind: "chat",
+              keys: [target.key],
+              hostId: task.hostId,
+              currentKey: task.projectId
+                ? projectKey({ id: task.projectId, hostId: task.hostId })
+                : null,
+            });
+            return;
+          }
+          {
+            const project = tree.projects.find(
+              (item) => !item.deleted && projectKey(item) === target.key,
+            );
+            if (!project) return;
+            openMove({
+              kind: "node",
+              key: target.key,
+              nodeId: project.id,
+              name: project.name,
+              hostId: project.hostId,
+              currentKey: project.parentId
+                ? projectKey({ id: project.parentId, hostId: project.hostId })
+                : null,
+            });
+          }
           return;
         }
         case "reset-position":
@@ -567,12 +557,15 @@ export function useMapNodeActions({
       menu,
       taskByKey,
       addChat,
+      createNode,
       onCreateProject,
+      openFolderDialog,
       openEditProject,
       enterProject,
       startRename,
       setPinned,
       setProjectPinned,
+      openMove,
       resetPosition,
       copy,
       t,
@@ -618,7 +611,8 @@ export function useMapNodeActions({
         return;
       }
       const first = taskByKey.get(keys[0]!);
-      setMove({
+      openMove({
+        kind: "chat",
         keys: [...keys],
         hostId: first?.hostId ?? "local",
         currentKey:
@@ -627,20 +621,31 @@ export function useMapNodeActions({
             : null,
       });
     },
-    [taskByKey, setPinned, archiveTasks, deleteTasks, tree.projects, foldProjects, archiveCards],
+    [
+      taskByKey,
+      setPinned,
+      archiveTasks,
+      deleteTasks,
+      tree.projects,
+      foldProjects,
+      archiveCards,
+      openMove,
+    ],
   );
 
   const menuItems = useMemo<MapMenuItem[]>(() => {
     if (!menu) return [];
     const task = taskByKey.get(menu.key);
-    const project = tree.projects.find((item) => projectKey(item) === menu.key);
+    const project = tree.projects.find((item) => !item.deleted && projectKey(item) === menu.key);
     const pinned = task?.pinned ?? project?.pinned ?? false;
     return mapMenuEntries(menu.kind, {
       unassigned: menu.key === "unassigned",
       canCreateChat: Boolean(onCreateTask),
+      canManageNode: Boolean(projectService),
       pinned,
       canReset: hasOffset(menu.key),
-      canEnterProject: menu.kind === "project",
+      canEnterProject: menu.kind === "node",
+      hasOwnFolder: Boolean(project?.roots.length),
     }).map((entry) => ({
       id: entry.id,
       label: menuLabel(entry.id, t, pinned, menu.kind),
@@ -651,7 +656,7 @@ export function useMapNodeActions({
       ...(entry.id === "archive" ? { shortcut: "Del" } : {}),
       ...(entry.id === "delete" ? { danger: true } : {}),
     }));
-  }, [menu, taskByKey, tree.projects, onCreateTask, hasOffset, t]);
+  }, [menu, taskByKey, tree.projects, projectService, onCreateTask, hasOffset, t]);
 
   const panelRows = useMemo<MapChatRow[]>(() => {
     if (!panel) return [];
@@ -690,11 +695,13 @@ export function useMapNodeActions({
     startRename,
     cancelRename,
     commitRename,
+    createNode,
     runSelectionAction,
     move,
     moveTargets,
-    pickMoveTarget: moveTasks,
-    closeMove: useCallback(() => setMove(null), []),
+    pickMoveTarget,
+    pickMoveRoot,
+    closeMove,
     /** Pending delete confirmation; a positive count means the dialog is open (T-195). */
     deletePrompt,
     cancelDelete,

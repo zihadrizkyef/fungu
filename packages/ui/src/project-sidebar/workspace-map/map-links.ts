@@ -1,11 +1,11 @@
 /**
- * Free-form links of the map (T-261).
+ * Free-form links of the map (T-261, T-268).
  *
- * This module owns the *display* side of the forest that the wire layer needs:
- * which edge of each card a wire attaches to (the stored ports) and the wire
- * geometry. The connect/re-parent *rules* return in T-268 against
- * `projectService.saveProject({ parentId })`; until then the gesture is dormant and
- * only the stored ports and the geometry are used.
+ * This module owns the *display* side of the forest that the wire layer needs (the
+ * stored ports and the wire geometry) and the pure *rules* of a connect gesture:
+ * which card may become the parent (`planLink`) and which wire may be pulled off
+ * (`planDetach`). The hook that applies those plans writes `projects.parent_id` and
+ * `moveTask` through the upstream service (K-97); nothing here touches storage.
  *
  * Positions are never part of a link: connecting two cards must not move either of
  * them, so links carry no coordinates at all.
@@ -132,7 +132,9 @@ export function parseLinkPorts(raw: string | null): MapLinkPortsState {
   const entries = Object.entries(out);
   return {
     ports:
-      entries.length <= MAX_PORTS ? out : Object.fromEntries(entries.slice(entries.length - MAX_PORTS)),
+      entries.length <= MAX_PORTS
+        ? out
+        : Object.fromEntries(entries.slice(entries.length - MAX_PORTS)),
   };
 }
 
@@ -177,7 +179,9 @@ export function setLinkPorts(
   const entries = Object.entries(merged);
   return {
     ports:
-      entries.length <= MAX_PORTS ? merged : Object.fromEntries(entries.slice(entries.length - MAX_PORTS)),
+      entries.length <= MAX_PORTS
+        ? merged
+        : Object.fromEntries(entries.slice(entries.length - MAX_PORTS)),
   };
 }
 
@@ -191,6 +195,154 @@ export function clearLinkPorts(state: MapLinkPortsState, childKey: string): MapL
 /** Ports as a Map for the wire layer; rebuilt when the store changes. */
 export function linkPortsMap(state: MapLinkPortsState): Map<string, MapLinkPortPair> {
   return new Map(Object.entries(state.ports));
+}
+
+/* ------------------------------------------------------------------ */
+/* Link rules                                                          */
+/* ------------------------------------------------------------------ */
+
+/** What a card can be in the K-97 tree: a node (project), a chat, or nothing linkable. */
+export type MapLinkNodeKind = "node" | "task" | "other";
+
+/** What the rules need to know about one card; built from the project tree. */
+export interface MapLinkNode {
+  key: string;
+  kind: MapLinkNodeKind;
+  /** Upstream project id: the node itself, or the node owning a chat. */
+  projectId?: string;
+  /** Map key of the node's parent (node) or of the node holding the chat (chat). */
+  parentKey?: string | null;
+  hostId: string;
+}
+
+export type MapLinkRefusal =
+  | "same"
+  | "source-not-parent"
+  | "target-not-child"
+  | "unknown"
+  | "cycle"
+  | "cross-host"
+  | "already-root";
+
+export type MapLinkPlan =
+  | {
+      ok: true;
+      /** The target node becomes a child of the source node (K-97 model 2). */
+      kind: "node-under-node";
+      parentKey: string;
+      parentId: string;
+      childKey: string;
+      childId: string;
+      hostId: string;
+    }
+  | {
+      ok: true;
+      /** The target chat is displayed under the source node (`moveTask`, model 9). */
+      kind: "chat-in-node";
+      parentKey: string;
+      parentId: string;
+      childKey: string;
+      taskId: string;
+      hostId: string;
+    }
+  | { ok: false; reason: MapLinkRefusal };
+
+export type MapDetachPlan =
+  | {
+      ok: true;
+      /** The child node moves back to the root (`parentId = null`). */
+      kind: "node-to-root";
+      childKey: string;
+      childId: string;
+      hostId: string;
+    }
+  | { ok: false; reason: MapLinkRefusal };
+
+const refused = (reason: MapLinkRefusal): MapLinkPlan => ({ ok: false, reason });
+
+/**
+ * Is `key` inside the subtree of `ancestorKey`, or the same node? Walks the stored
+ * parent chain upward; the visited set keeps a corrupted cyclic chain safe.
+ */
+export function isInSubtree(
+  nodes: ReadonlyMap<string, MapLinkNode>,
+  key: string,
+  ancestorKey: string,
+): boolean {
+  const seen = new Set<string>();
+  let cursor: string | null | undefined = key;
+  while (cursor && !seen.has(cursor)) {
+    if (cursor === ancestorKey) return true;
+    seen.add(cursor);
+    cursor = nodes.get(cursor)?.parentKey ?? null;
+  }
+  return false;
+}
+
+/**
+ * Can `source` become the parent of `target`? A wire drag only re-parents the card
+ * it ends on (one parent per node), so the plan is absolute. The remaining refusals
+ * are exactly the K-97 rules: no cycles, only a node can be a parent, and parent and
+ * child share the same host (the repository validates the same facts).
+ */
+export function planLink(
+  nodes: ReadonlyMap<string, MapLinkNode>,
+  sourceKey: string,
+  targetKey: string,
+): MapLinkPlan {
+  if (sourceKey === targetKey) return refused("same");
+  const source = nodes.get(sourceKey);
+  const target = nodes.get(targetKey);
+  if (!source || !target) return refused("unknown");
+  if (source.kind !== "node" || !source.projectId) return refused("source-not-parent");
+  if (target.kind === "other" || !target.projectId) return refused("target-not-child");
+  if (source.hostId !== target.hostId) return refused("cross-host");
+  // The source sits inside the target already: moving the target under its own
+  // descendant would close a loop.
+  if (isInSubtree(nodes, sourceKey, targetKey)) return refused("cycle");
+
+  if (target.kind === "task") {
+    return {
+      ok: true,
+      kind: "chat-in-node",
+      parentKey: sourceKey,
+      parentId: source.projectId,
+      childKey: targetKey,
+      taskId: targetKey.startsWith("task:") ? targetKey.slice("task:".length) : targetKey,
+      hostId: source.hostId,
+    };
+  }
+  return {
+    ok: true,
+    kind: "node-under-node",
+    parentKey: sourceKey,
+    parentId: source.projectId,
+    childKey: targetKey,
+    childId: target.projectId,
+    hostId: source.hostId,
+  };
+}
+
+/**
+ * Can the wire that points at this card be pulled off? Only a node with a parent:
+ * it returns to the root. A chat has no "no project" state upstream (K-97 model 9),
+ * so its wire is not detachable.
+ */
+export function planDetach(
+  nodes: ReadonlyMap<string, MapLinkNode>,
+  childKey: string,
+): MapDetachPlan {
+  const node = nodes.get(childKey);
+  if (!node) return { ok: false, reason: "unknown" };
+  if (node.kind !== "node" || !node.projectId) return { ok: false, reason: "target-not-child" };
+  if (!node.parentKey) return { ok: false, reason: "already-root" };
+  return {
+    ok: true,
+    kind: "node-to-root",
+    childKey,
+    childId: node.projectId,
+    hostId: node.hostId,
+  };
 }
 
 /* ------------------------------------------------------------------ */

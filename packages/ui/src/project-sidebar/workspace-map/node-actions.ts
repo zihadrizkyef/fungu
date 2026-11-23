@@ -20,12 +20,13 @@ export function validMapName(text: string): string | null {
   return clean.length > 0 && clean.length <= MAP_NAME_MAX ? clean : null;
 }
 
-export type MapMenuKind = "root" | "project" | "task";
+export type MapMenuKind = "root" | "node" | "task";
 
 export type MapMenuAction =
   | "enter-project"
   | "new-project"
   | "add-chat"
+  | "add-node"
   | "edit-project"
   | "set-folder"
   | "rename"
@@ -40,7 +41,7 @@ export type MapMenuAction =
 
 export interface MapMenuEntry {
   id: MapMenuAction;
-  /** Draw a rule above this entry, like the legacy menu groups. */
+  /** Draw a rule above this entry, like the legacy menu sections. */
   separatorBefore?: boolean;
   /** Why the entry cannot run: this shell did not hand the map the handler. */
   disabled?: "unavailable";
@@ -51,25 +52,26 @@ export interface MapMenuOptions {
   unassigned?: boolean;
   /** True when the shell gave the map a create-chat handler (T-181 plumbing). */
   canCreateChat?: boolean;
+  /** True when the shell gave the map a project service (node create/move/folder). */
+  canManageNode?: boolean;
   /** Current pinned state of the node, so one "pin" entry can toggle. */
   pinned?: boolean;
   /** True when the card carries a manual offset; resetting otherwise does nothing. */
   canReset?: boolean;
   /** False when the map does not offer the "enter project" view (T-185). */
   canEnterProject?: boolean;
+  /** True when the node owns a folder itself, so the upstream editor can edit it. */
+  hasOwnFolder?: boolean;
 }
 
 /**
  * Menu of one card.
  *
- * A project is a folder, not a chat: it can hold new chats, be renamed/pinned
- * through the upstream editor, and open its chat list. Its "delete" removes the
- * project record *and* the chats inside it (T-260); the confirmation offers
- * "Arsipkan saja" first. A chat gets the full legacy set.
- *
- * T-267 hides the entries whose handlers went away with the synthetic groups
- * ("Node baru", "Pindahkan ke…" for a node); T-268 reintroduces them against
- * `projectService.saveProject({ parentId })`.
+ * A node is a folder, not a chat: it can hold new chats and new subnodes, be
+ * renamed, starred, given a folder, moved under another node and deleted with its
+ * whole subtree (K-97, T-268). The placeholder branch ("Tanpa proyek") has no
+ * upstream project, so it only offers chats. A chat keeps the legacy set and moves
+ * between nodes through `moveTask`.
  */
 export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}): MapMenuEntry[] {
   const createChat: MapMenuEntry = {
@@ -84,11 +86,13 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
     id: "enter-project",
     ...(options.canEnterProject === false ? { disabled: "unavailable" as const } : {}),
   };
+  const manageable: { disabled?: "unavailable" } =
+    options.canManageNode === false ? { disabled: "unavailable" as const } : {};
 
   if (kind === "root") {
-    // Canvas menu (right click on the background, T-257). "Node baru" returns with
-    // T-268 (double click = `saveProject({ parentId: null })`).
-    return [{ id: "new-project" }];
+    // Canvas menu (right click on the background, T-257): a project or a free node
+    // at the pointer (K-91); both land through the upstream service.
+    return [{ id: "new-project" }, { id: "add-node" }];
   }
 
   if (kind === "task") {
@@ -113,16 +117,22 @@ export function mapMenuEntries(kind: MapMenuKind, options: MapMenuOptions = {}):
     // an upstream service: it turns the branch into the root of the canvas.
     enter,
     createChat,
-    { id: "edit-project", separatorBefore: true },
+    { id: "add-node", ...manageable },
+    { id: "rename", separatorBefore: true },
+    { id: "set-folder", ...manageable },
+    // The upstream editor is only meaningful when the node has its own root folder;
+    // "Atur folder…" is the way to give it one (T-268).
+    ...(options.hasOwnFolder ? [{ id: "edit-project" as const, ...manageable }] : []),
     { id: "pin" },
+    { id: "move", ...manageable },
     reset,
     { id: "all-chats", separatorBefore: true },
-    // Deleting a project takes its chats with it, like the legacy group node (T-260).
+    // Deleting a node takes its subnodes and their chats along (K-97 model 10).
     { id: "delete", separatorBefore: true },
   ];
 }
 
-/** Actions of the multi-select bar: plus "fold" for selected projects and groups (T-194, T-244). */
+/** Actions of the multi-select bar: plus "fold" for selected nodes (T-194, T-244). */
 export type MapSelectionAction = "pin" | "move" | "archive" | "delete" | "fold" | "clear";
 
 /** Multi-select bar of the legacy canvas (T-090), minus the legacy-only entries. */

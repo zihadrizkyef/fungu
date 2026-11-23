@@ -5,6 +5,7 @@ import {
   Copy,
   FolderInput,
   FolderPlus,
+  FolderTree,
   Maximize2,
   MessageSquarePlus,
   MessagesSquare,
@@ -113,7 +114,13 @@ export function FolderChip({
 }) {
   return (
     <span className="fungu-chip-wrap">
-      <span className={cn("fungu-mini", missing && "fungu-mini-missing", inherited && "fungu-mini-inherited")}>
+      <span
+        className={cn(
+          "fungu-mini",
+          missing && "fungu-mini-missing",
+          inherited && "fungu-mini-inherited",
+        )}
+      >
         {label}
       </span>
       {path ? (
@@ -206,7 +213,7 @@ export function CardIcon({ name, size = 16 }: { name: CardIconName; size?: numbe
 }
 
 /**
- * Fold dot of a group/project card: sits on the wire leaving the card (`MAP_FOLD_DOT_X`
+ * Fold dot of a node card: sits on the wire leaving the card (`MAP_FOLD_DOT_X`
  * from its right edge, or from its bottom edge in the "bagan" shape) and shows how many
  * cards are directly inside. Open: outlined, the child wires start at it. Folded:
  * filled, only the trunk remains.
@@ -319,6 +326,8 @@ export function menuIcon(action: MapMenuAction): ReactNode {
       return <MessageSquarePlus className={className} />;
     case "new-project":
       return <FolderPlus className={className} />;
+    case "add-node":
+      return <FolderTree className={className} />;
     case "edit-project":
       return <Pencil className={className} />;
     case "set-folder":
@@ -348,7 +357,7 @@ export function menuLabel(
   action: MapMenuAction,
   t: (id: string, values?: Record<string, string | number>) => string,
   pinned: boolean,
-  kind: "project" | "task" | "root" = "project",
+  kind: "node" | "task" | "root" = "node",
 ): string {
   switch (action) {
     case "enter-project":
@@ -357,6 +366,8 @@ export function menuLabel(
       return t("menu.addChat");
     case "new-project":
       return t("menu.newProject");
+    case "add-node":
+      return kind === "root" ? t("menu.newNode") : t("menu.addNode");
     case "edit-project":
       return t("editProject");
     case "set-folder":
@@ -366,7 +377,7 @@ export function menuLabel(
     case "pin":
       return pinned ? t("menu.unpin") : t("menu.pin");
     case "move":
-      return kind === "project" ? t("menu.moveProject") : t("menu.move");
+      return t("menu.move");
     case "reset-position":
       return t("menu.resetPosition");
     case "copy-id":
@@ -376,7 +387,7 @@ export function menuLabel(
     case "archive":
       return t("menu.archive");
     case "delete":
-      if (kind === "project") return t("menu.deleteProject");
+      if (kind === "node") return t("menu.deleteNode");
       return t("menu.delete");
     case "all-chats":
       return t("menu.allChats");

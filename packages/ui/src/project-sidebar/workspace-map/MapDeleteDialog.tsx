@@ -16,7 +16,7 @@ import type { MapDeletePrompt } from "./map-delete.js";
  * to it: Batal / Arsipkan saja / Hapus selamanya. The archive path reuses the
  * upstream archive + undo toast (`useMapNodeActions`), not a Fungu table.
  *
- * A project card (T-260) takes its chats with it, like the legacy group node: the
+ * A project card (T-260) takes its chats with it, like the legacy node did: the
  * title names the project and the description counts the chats that go too. With no
  * chat inside there is nothing to archive, so that button is left out.
  */
@@ -38,17 +38,24 @@ export function MapDeleteDialog({
   const count = prompt?.count ?? 0;
   /** Names of the project records the same prompt removes (T-260). */
   const projects = prompt?.projects.map((project) => project.name) ?? [];
+  /** Subnodes that leave with the single selected node (K-97, T-268). */
+  const subnodes = prompt?.subnodeCount ?? 0;
   const title =
     projects.length === 1
       ? t("confirm.deleteProjectTitle", { name: projects[0]! })
       : projects.length > 1
         ? t("confirm.deleteProjectsTitle", { count: projects.length })
         : t("confirm.deleteTitle", { count });
-  const description = projects.length
-    ? count > 0
-      ? t("confirm.deleteProjectTextChats", { count })
-      : t("confirm.deleteProjectText")
-    : t("confirm.deleteDescription");
+  const description =
+    projects.length === 1 && subnodes > 0
+      ? count > 0
+        ? t("confirm.deleteProjectTextSubtree", { nodes: subnodes, count })
+        : t("confirm.deleteProjectTextSubtreeNoChat", { nodes: subnodes })
+      : projects.length
+        ? count > 0
+          ? t("confirm.deleteProjectTextChats", { count })
+          : t("confirm.deleteProjectText")
+        : t("confirm.deleteDescription");
   const canArchive = count > 0;
 
   return (

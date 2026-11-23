@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { projectKey } from "@/project-sidebar/view.js";
 import { MAP_UNASSIGNED_KEY } from "./model.js";
-import { chatKeysInProject, mapDeleteRequest } from "./map-delete.js";
+import {
+  chatKeysInProject,
+  chatKeysInSubtree,
+  descendantProjectIds,
+  mapDeleteRequest,
+} from "./map-delete.js";
 
 const project = (over: Partial<VirtualProject> = {}): VirtualProject => ({
   id: "p1",
@@ -43,7 +48,7 @@ describe("mapDeleteRequest", () => {
       projects: [fungu],
       tasks: [task("a", "p1"), task("b", "p1")],
     });
-    expect(request).toEqual({ keys: ["task:a"], count: 1, projects: [] });
+    expect(request).toEqual({ keys: ["task:a"], count: 1, subnodeCount: 0, projects: [] });
   });
 
   it("takes the chats of a project card along (T-260)", () => {
@@ -58,9 +63,12 @@ describe("mapDeleteRequest", () => {
   });
 
   it("still opens for a project without chats", () => {
-    expect(
-      mapDeleteRequest({ keys: [projectKey(fungu)], projects: [fungu], tasks: [] }),
-    ).toEqual({ keys: [], count: 0, projects: [{ id: "p1", hostId: "local", name: "Fungu" }] });
+    expect(mapDeleteRequest({ keys: [projectKey(fungu)], projects: [fungu], tasks: [] })).toEqual({
+      keys: [],
+      count: 0,
+      subnodeCount: 0,
+      projects: [{ id: "p1", hostId: "local", name: "Fungu" }],
+    });
   });
 
   it("drops stale keys and ignores the placeholder branch", () => {
@@ -88,5 +96,33 @@ describe("mapDeleteRequest", () => {
     });
     expect(request?.keys.sort()).toEqual(["task:a", "task:c"]);
     expect(request?.count).toBe(2);
+    expect(request?.subnodeCount).toBe(0);
+  });
+
+  it("counts the subnodes and chats of the whole subtree (T-268)", () => {
+    const root = project({ id: "p1", name: "Bara" });
+    const child = project({ id: "p2", name: "api", parentId: "p1" });
+    const grandchild = project({ id: "p3", name: "db", parentId: "p2" });
+    const tasks = [task("a", "p1"), task("b", "p2"), task("c", "p3"), task("d", null)];
+    expect([...descendantProjectIds([root, child, grandchild], "p1")].sort()).toEqual(["p2", "p3"]);
+    expect(chatKeysInSubtree([root, child, grandchild], tasks, "p1").sort()).toEqual([
+      "task:a",
+      "task:b",
+      "task:c",
+    ]);
+    const request = mapDeleteRequest({
+      keys: [projectKey(root)],
+      projects: [root, child, grandchild],
+      tasks,
+    });
+    expect(request?.count).toBe(3);
+    expect(request?.subnodeCount).toBe(2);
+    expect(request?.projects).toEqual([{ id: "p1", hostId: "local", name: "Bara" }]);
+  });
+
+  it("does not loop on a corrupted parent cycle", () => {
+    const a = project({ id: "p1", parentId: "p2" });
+    const b = project({ id: "p2", parentId: "p1" });
+    expect([...descendantProjectIds([a, b], "p1")].sort()).toEqual(["p2"]);
   });
 });

@@ -42,41 +42,59 @@ describe("mapMenuEntries", () => {
     ]);
   });
 
-  it("gives a project card the management set, node creation hidden until T-268", () => {
-    const entries = mapMenuEntries("project", { canCreateChat: true, canReset: true });
+  it("gives a node the unified set, folder editor only with its own folder (T-268)", () => {
+    const entries = mapMenuEntries("node", {
+      canCreateChat: true,
+      canManageNode: true,
+      canReset: true,
+      hasOwnFolder: true,
+    });
     expect(ids(entries)).toEqual([
       "enter-project",
       "add-chat",
+      "add-node",
+      "rename",
+      "set-folder",
       "edit-project",
       "pin",
+      "move",
       "reset-position",
       "all-chats",
       "delete",
     ]);
+    const noFolder = mapMenuEntries("node", { canCreateChat: true, canManageNode: true });
+    expect(ids(noFolder)).not.toContain("edit-project");
   });
 
-  it("offers deleting a project below a rule, like the legacy group node (T-260)", () => {
-    const entries = mapMenuEntries("project", { canCreateChat: true });
+  it("offers deleting a node below a rule, and never the placeholder branch", () => {
+    const entries = mapMenuEntries("node", { canCreateChat: true });
     const remove = entries.find((entry) => entry.id === "delete");
     expect(remove?.separatorBefore).toBe(true);
     // The placeholder branch is not an upstream project, so it has nothing to delete.
-    expect(ids(mapMenuEntries("project", { unassigned: true }))).not.toContain("delete");
+    expect(ids(mapMenuEntries("node", { unassigned: true }))).not.toContain("delete");
   });
 
-  it("gives the root canvas menu a new project (T-238)", () => {
-    expect(ids(mapMenuEntries("root"))).toEqual(["new-project"]);
+  it("gives the root canvas menu a new project and a free node (T-238, K-91)", () => {
+    expect(ids(mapMenuEntries("root"))).toEqual(["new-project", "add-node"]);
   });
 
-  it("offers entering the project unless the map turned the view off (T-185)", () => {
-    const defaultEntries = mapMenuEntries("project", { canCreateChat: true });
+  it("offers entering the node unless the map turned the view off (T-185)", () => {
+    const defaultEntries = mapMenuEntries("node", { canCreateChat: true });
     expect(defaultEntries.find((entry) => entry.id === "enter-project")?.disabled).toBeUndefined();
-    const withoutView = mapMenuEntries("project", { canEnterProject: false });
+    const withoutView = mapMenuEntries("node", { canEnterProject: false });
     expect(withoutView.find((entry) => entry.id === "enter-project")?.disabled).toBe("unavailable");
   });
 
   it("disables new chats when the shell gave no handler", () => {
-    const entries = mapMenuEntries("project", {});
+    const entries = mapMenuEntries("node", {});
     expect(entries.find((entry) => entry.id === "add-chat")?.disabled).toBe("unavailable");
+  });
+
+  it("disables node writes when the shell gave no project service", () => {
+    const entries = mapMenuEntries("node", { canManageNode: false });
+    for (const id of ["add-node", "set-folder", "move"] as const) {
+      expect(entries.find((entry) => entry.id === id)?.disabled).toBe("unavailable");
+    }
   });
 
   it("disables reset when the card carries no manual offset", () => {
@@ -87,7 +105,7 @@ describe("mapMenuEntries", () => {
   });
 
   it("offers chats for the branch without a project (T-174)", () => {
-    expect(ids(mapMenuEntries("project", { unassigned: true, canCreateChat: true }))).toEqual([
+    expect(ids(mapMenuEntries("node", { unassigned: true, canCreateChat: true }))).toEqual([
       "add-chat",
       "all-chats",
     ]);

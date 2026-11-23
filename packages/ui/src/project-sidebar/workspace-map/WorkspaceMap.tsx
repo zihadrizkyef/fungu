@@ -14,6 +14,7 @@ import { toggledPaletteOpen } from "./map-interactions.js";
 import {
   clearOffset,
   readLayoutStore,
+  setOffset,
   writeLayoutStore,
   type LayoutStore,
 } from "./layout-store.js";
@@ -30,8 +31,9 @@ import { archiveScope } from "./map-toast.js";
 import { MapToast, useMapProjects } from "./MapToast.js";
 import { useViewSlot } from "./useViewSlot.js";
 import { useMapPointer } from "./useMapPointer.js";
-import { useMapDoubleClick } from "./useMapDoubleClick.js";
+import { useCanvasMenuSelect, useMapDoubleClick } from "./useMapDoubleClick.js";
 import { useMapNodeActions } from "./useMapNodeActions.js";
+import { useMapFreeze } from "./useMapFreeze.js";
 import { useMapLinkActions } from "./useMapLinkActions.js";
 import { useMapReveal } from "./useMapReveal.js";
 import { foldKeys, persistExpanded, readExpanded } from "./expanded-store.js";
@@ -52,7 +54,7 @@ import "./map-theme.css";
  * Peta Proyek (K-72, T-179) with the legacy canvas engine ported in (T-173, K-74).
  *
  * The main view of the window is a canvas of nodes and chats: one node = one `projects`
- * row, nested through `parentId` (K-97, T-267 — the synthetic group store is gone).
+ * row, nested through `parentId` (K-97, T-267 — the synthetic store is gone).
  * Data comes from the upstream `useProjectDirectory()` tree; the only state the map
  * owns is display state, kept in Fungu storage:
  * - camera (per view) in `fungu:project-map:view` (see `camera.ts`);
@@ -106,7 +108,14 @@ export const WorkspaceMap = memo(function WorkspaceMap({
   onOpenCommandCenter,
 }: WorkspaceMapProps) {
   const { intl } = useZCodeIntl();
-  const { tree, availability, loading, error } = useProjectDirectory();
+  const {
+    tree,
+    availability,
+    loading,
+    error,
+    service: projectService,
+    refresh,
+  } = useProjectDirectory();
   const t = useCallback(
     (id: string, values?: Record<string, string | number>) =>
       intl.formatMessage({ id: `map.${id}` }, values),
@@ -172,9 +181,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     () =>
       viewProjectKey
         ? branchTrail(forest.byKey, forest.parentByKey, viewProjectKey, (branch) =>
-            branch.card.project.unassigned
-              ? t("unassigned")
-              : branch.card.project.name,
+            branch.card.project.unassigned ? t("unassigned") : branch.card.project.name,
           )
         : [],
     [viewProjectKey, forest, t],
@@ -214,15 +221,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     entered: viewBranch !== null,
   });
 
-  const {
-    camera,
-    viewport,
-    canvasRef,
-    cameraRef,
-    animate,
-    setDirect,
-    skipNextFit,
-  } =
+  const { camera, viewport, canvasRef, cameraRef, animate, setDirect, skipNextFit, placeNode } =
     // The display layout (with drag offsets) so "fit" also frames a dragged card (T-243).
     useCanvasCamera(displayLayout, viewProjectKey);
 
@@ -235,9 +234,47 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     setLayoutStore((current) => updater(current));
   }, []);
 
-  // "Positions belong to the user" (T-261): the freeze helper returns with the
-  // connect gesture in T-268; until then nothing schedules a freeze.
-  const links = useMapLinkActions();
+  // "Positions belong to the user" (T-261): connecting or disconnecting a node
+  // freezes every card where it is before the new tree is painted.
+  const { snapshotPositions, scheduleFreeze } = useMapFreeze({
+    layout,
+    displayNodeByKey,
+    updateLayoutStore,
+  });
+
+  /** Open the branches that hold a card before its inline rename can show. */
+  const expandKeys = useCallback((keys: readonly string[]) => {
+    setExpanded((current) => {
+      const next = new Set(current);
+      let changed = false;
+      for (const key of keys) {
+        if (!next.has(key)) {
+          next.add(key);
+          changed = true;
+        }
+      }
+      if (!changed) return current;
+      persistExpanded(next);
+      return next;
+    });
+  }, []);
+
+  /** Camera snapshot for a connect/detach: skip the refit and put the view back. */
+  const freezeCamera = useCallback(() => {
+    skipNextFit();
+    const saved = { ...cameraRef.current };
+    return () => setDirect(saved);
+  }, [skipNextFit, cameraRef, setDirect]);
+
+  const links = useMapLinkActions({
+    tree,
+    projectService,
+    refresh,
+    snapshotPositions,
+    scheduleFreeze,
+    expandBranch: expandKeys,
+    freezeCamera,
+  });
 
   const toggleProject = useCallback((key: string) => {
     setExpanded((current) => {
@@ -308,10 +345,12 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     startRename,
     cancelRename,
     commitRename,
+    createNode,
     runSelectionAction,
     move,
     moveTargets,
     pickMoveTarget,
+    pickMoveRoot,
     closeMove,
     deletePrompt,
     cancelDelete,
@@ -319,7 +358,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     archiveInstead,
   } = useMapNodeActions({
     openEditProject: openEdit,
+    openFolderDialog: openFolder,
     onCreateProject: openCreate,
+    expandBranch: expandKeys,
     resetPosition: (key: string) => updateLayoutStore((store) => clearOffset(store, key)),
     hasOffset: (key: string) => {
       const entry = layoutStore[key];
@@ -364,6 +405,28 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     (key: string) => runCardAction("add-chat", key),
     [runCardAction],
   );
+
+  /**
+   * New node from a double click or the canvas menu (K-91, T-268): the row is written
+   * through `saveProject({ parentId })`; an entered branch is the parent, otherwise
+   * the node lands at the root. The camera pins it under the pointer before the
+   * refreshed tree paints, so the card does not jump.
+   */
+  const createNodeAt = useCallback(
+    (parentKey: string | null, px: number, py: number) => {
+      void createNode(parentKey, (key) =>
+        placeNode(key, px, py, (placedKey, offset) =>
+          updateLayoutStore((store) => setOffset(store, placedKey, offset)),
+        ),
+      );
+    },
+    [createNode, placeNode, updateLayoutStore],
+  );
+  const createNodeOnCanvas = useCallback(
+    (px: number, py: number) => createNodeAt(viewProjectKey, px, py),
+    [createNodeAt, viewProjectKey],
+  );
+
   const menuNode = menu ? displayNodeByKey.get(menu.key) : undefined;
   const menuName =
     menu?.kind === "root" ? t("root") : (menuNode?.task?.title ?? menuNode?.project?.name ?? "");
@@ -371,6 +434,14 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     canCreateChat: Boolean(onCreateTask),
     onCreateChat: createChatAt,
     onRenameChat: startRename,
+    onCreateNode: createNodeOnCanvas,
+  });
+  const selectMenuAction = useCanvasMenuSelect({
+    menu,
+    canvasRef,
+    closeMenu,
+    onCreateNode: createNodeOnCanvas,
+    runMenuAction,
   });
 
   /** Boxes for the wires: the previewed card follows the pointer while dragging. */
@@ -384,7 +455,11 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   const totals = useMemo(() => {
     const chats = viewBranch ? forestChats([viewBranch]) : forestChats(forest.roots);
-    return { projects: viewBranch ? 1 : forest.roots.length, tasks: chats.length, counts: countStatuses(chats) };
+    return {
+      projects: viewBranch ? 1 : forest.roots.length,
+      tasks: chats.length,
+      counts: countStatuses(chats),
+    };
   }, [viewBranch, forest]);
 
   const clearSelection = useCallback(() => setSelectedKeys(new Set()), [setSelectedKeys]);
@@ -411,21 +486,6 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
   // Reveal the active chat: expand the branch chain that holds it (node and its
   // ancestors, K-97), then pan the card into view.
-  const expandKeys = useCallback((keys: readonly string[]) => {
-    setExpanded((current) => {
-      const next = new Set(current);
-      let changed = false;
-      for (const key of keys) {
-        if (!next.has(key)) {
-          next.add(key);
-          changed = true;
-        }
-      }
-      if (!changed) return current;
-      persistExpanded(next);
-      return next;
-    });
-  }, []);
   useMapReveal({
     activeTaskId,
     layoutRoots,
@@ -448,7 +508,9 @@ export const WorkspaceMap = memo(function WorkspaceMap({
     () =>
       [...selectedKeys]
         .map((key) => displayNodeByKey.get(key))
-        .filter((node): node is MapNode => Boolean(node && (node.kind === "project" || node.kind === "task"))),
+        .filter((node): node is MapNode =>
+          Boolean(node && (node.kind === "project" || node.kind === "task")),
+        ),
     [selectedKeys, displayNodeByKey],
   );
   /** Chats among the selection: pin/move/archive/delete only apply to those. */
@@ -609,7 +671,7 @@ export const WorkspaceMap = memo(function WorkspaceMap({
           y={menu.y}
           title={t("cardMenu", { name: menuName })}
           items={menuItems}
-          onSelect={runMenuAction}
+          onSelect={selectMenuAction}
           onClose={closeMenu}
         />
       ) : null}
@@ -623,13 +685,19 @@ export const WorkspaceMap = memo(function WorkspaceMap({
 
       <MapMoveDialog
         open={Boolean(move)}
-        count={move?.keys.length ?? 1}
+        kind={move?.kind ?? "chat"}
+        count={move?.kind === "chat" ? move.keys.length : 1}
+        {...(move?.kind === "node" ? { nodeName: move.name } : {})}
         sourceHostId={move?.hostId ?? "local"}
         currentKey={move?.currentKey ?? null}
         projects={moveTargets}
+        allowRoot={move?.kind === "node"}
         busy={false}
         onPick={(project) => {
-          if (move) void pickMoveTarget(move.keys, project);
+          if (move) void pickMoveTarget(project);
+        }}
+        onPickRoot={() => {
+          if (move) void pickMoveRoot();
         }}
         onClose={closeMove}
       />

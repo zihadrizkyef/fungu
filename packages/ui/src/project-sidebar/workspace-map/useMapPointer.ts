@@ -87,11 +87,7 @@ interface DragSession {
  * not jump on drop.
  */
 function dragOffset(drag: DragSession, dx: number, dy: number, zoom: number) {
-  return snapOffset(
-    drag.base,
-    computeOffset(drag.startOffset, dx, dy, zoom),
-    gridWorldStep(zoom),
-  );
+  return snapOffset(drag.base, computeOffset(drag.startOffset, dx, dy, zoom), gridWorldStep(zoom));
 }
 
 interface ResizeSession {
@@ -218,11 +214,7 @@ export function useMapPointer({
    * top). `margin` expands the card box: the connect dot straddles the border, so a
    * pointer just outside the card still belongs to it.
    */
-  const cardAt = (
-    point: { x: number; y: number },
-    exclude: ReadonlySet<string>,
-    margin = 0,
-  ) => {
+  const cardAt = (point: { x: number; y: number }, exclude: ReadonlySet<string>, margin = 0) => {
     const nodes = [...displayNodeByKey.values()];
     for (let index = nodes.length - 1; index >= 0; index -= 1) {
       const node = nodes[index]!;
@@ -652,7 +644,12 @@ export function useMapPointer({
     if (!key) return;
     if (kind !== "project" && kind !== "task") return;
     setSelectedKeys((current) => selectionAfterContextMenu(current, key));
-    openMenu({ key, kind, x: event.clientX, y: event.clientY });
+    openMenu({
+      key,
+      kind: kind === "project" ? "node" : "task",
+      x: event.clientX,
+      y: event.clientY,
+    });
   };
 
   return {

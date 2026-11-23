@@ -30,7 +30,6 @@ Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`).
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-268 | Satu menu node: subnode, ganti nama, atur folder, bintang, pindah, hapus, garis sambung, klik 2× latar → semua lewat `projectService` | todo | T-267 | `workspace-map/` (menu + aksi), locale `map.*` | | |
 | T-269 | Chat baru dari node = `projectId` saja; cabut tambalan `folderTarget` di `useRootWorkspaceActions.ts` | todo | T-266, T-267 | `packages/ui/src/root/useRootWorkspaceActions.ts`, `workspace-map/useMapDoubleClick.ts`, `model.ts` | | |
 | T-270 | Uji ujung-ke-ujung (skenario "Bara") di jendela dev + perbarui PETA.md/FORK.md | todo | T-268, T-269 | `docs/` | | |
 

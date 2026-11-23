@@ -33,7 +33,7 @@ import { MapLinkLayer } from "./MapLinkLayer.js";
 export interface MapWorldActions {
   toggle(key: string): void;
   doneChip(key: string): void;
-  menu(key: string, kind: "project" | "task", x: number, y: number): void;
+  menu(key: string, kind: "node" | "task", x: number, y: number): void;
   addChat(key: string): void;
   enter(key: string): void;
   setFolder(key: string): void;
@@ -111,7 +111,7 @@ export function MapWorld({
     () => ({
       toggle: (key) => actionsRef.current.toggle(key),
       doneChip: (key) => actionsRef.current.doneChip(key),
-      menu: (key, x, y) => actionsRef.current.menu(key, "project", x, y),
+      menu: (key, x, y) => actionsRef.current.menu(key, "node", x, y),
       addChat: (key) => actionsRef.current.addChat(key),
       setFolder: (key) => actionsRef.current.setFolder(key),
       enter: (key) => actionsRef.current.enter(key),

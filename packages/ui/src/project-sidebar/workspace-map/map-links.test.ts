@@ -3,16 +3,20 @@ import {
   DEFAULT_LINK_PORTS,
   EMPTY_LINK_PORTS,
   clearLinkPorts,
+  isInSubtree,
   linkEdgeHover,
   linkPortsMap,
   linkWirePath,
   middlePort,
   nearestEdge,
   parseLinkPorts,
+  planDetach,
+  planLink,
   portAnchor,
   portsFor,
   serializeLinkPorts,
   setLinkPorts,
+  type MapLinkNode,
 } from "./map-links.js";
 
 describe("link ports store", () => {
@@ -51,9 +55,96 @@ describe("link ports store", () => {
     );
     expect(
       parseLinkPorts(
-        JSON.stringify({ ports: { a: { from: { side: "top", t: 0.2 }, to: { side: "left", t: 0.6 } } } }),
+        JSON.stringify({
+          ports: { a: { from: { side: "top", t: 0.2 }, to: { side: "left", t: 0.6 } } },
+        }),
       ),
     ).toEqual({ ports: { a: { from: { side: "top", t: 0.2 }, to: { side: "left", t: 0.6 } } } });
+  });
+});
+
+describe("link rules (K-97)", () => {
+  const node = (key: string, parentKey: string | null = null, hostId = "local"): MapLinkNode => ({
+    key,
+    kind: "node",
+    projectId: `id-${key}`,
+    parentKey,
+    hostId,
+  });
+  const chat = (key: string, parentKey: string | null, hostId = "local"): MapLinkNode => ({
+    key,
+    kind: "task",
+    projectId: parentKey ? `id-${parentKey}` : undefined,
+    parentKey,
+    hostId,
+  });
+  const tree = (entries: MapLinkNode[]) => new Map(entries.map((entry) => [entry.key, entry]));
+
+  it("re-parents a node under another node of the same host", () => {
+    const nodes = tree([node("a"), node("b")]);
+    expect(planLink(nodes, "a", "b")).toEqual({
+      ok: true,
+      kind: "node-under-node",
+      parentKey: "a",
+      parentId: "id-a",
+      childKey: "b",
+      childId: "id-b",
+      hostId: "local",
+    });
+  });
+
+  it("moves a chat into a node", () => {
+    const nodes = tree([node("a"), chat("task:t1", "b")]);
+    expect(planLink(nodes, "a", "task:t1")).toMatchObject({
+      ok: true,
+      kind: "chat-in-node",
+      parentId: "id-a",
+      taskId: "t1",
+    });
+  });
+
+  it("refuses a chat as the parent", () => {
+    const nodes = tree([chat("task:parent", "a"), node("a"), node("b")]);
+    expect(planLink(nodes, "task:parent", "b")).toEqual({
+      ok: false,
+      reason: "source-not-parent",
+    });
+  });
+
+  it("refuses a node under itself or under its own descendant", () => {
+    const nodes = tree([node("a"), node("b", "a"), node("c", "b")]);
+    expect(planLink(nodes, "a", "a")).toEqual({ ok: false, reason: "same" });
+    expect(planLink(nodes, "c", "a")).toEqual({ ok: false, reason: "cycle" });
+    expect(isInSubtree(nodes, "c", "a")).toBe(true);
+    expect(isInSubtree(nodes, "a", "c")).toBe(false);
+  });
+
+  it("refuses a link across hosts", () => {
+    const nodes = tree([node("a"), node("remote", null, "remote")]);
+    expect(planLink(nodes, "a", "remote")).toEqual({ ok: false, reason: "cross-host" });
+  });
+
+  it("refuses unknown cards and the placeholder branch", () => {
+    const nodes = tree([node("a"), { key: "unassigned", kind: "other", hostId: "local" }]);
+    expect(planLink(nodes, "a", "missing")).toEqual({ ok: false, reason: "unknown" });
+    expect(planLink(nodes, "a", "unassigned")).toEqual({
+      ok: false,
+      reason: "target-not-child",
+    });
+  });
+
+  it("detaches a child node to the root and keeps a root or a chat alone", () => {
+    const nodes = tree([node("a"), node("b", "a"), chat("task:t1", "b")]);
+    expect(planDetach(nodes, "b")).toEqual({
+      ok: true,
+      kind: "node-to-root",
+      childKey: "b",
+      childId: "id-b",
+      hostId: "local",
+    });
+    expect(planDetach(nodes, "a")).toEqual({ ok: false, reason: "already-root" });
+    expect(planDetach(nodes, "task:t1")).toEqual({ ok: false, reason: "target-not-child" });
+    expect(planDetach(nodes, "missing")).toEqual({ ok: false, reason: "unknown" });
   });
 });
 

@@ -11,35 +11,46 @@ import {
 import type { MapProject } from "./model.js";
 
 /**
- * "Pindahkan ke…" picker (T-184), the fork counterpart of the legacy
+ * "Pindahkan ke…" picker (T-184, T-268), the fork counterpart of the legacy
  * `DialogPindah`.
  *
- * The legacy dialog walked the group tree; here the targets are upstream projects,
- * and moving is `IProjectService.moveTask()`. Two rules come from upstream:
- * a move is refused across hosts, and it needs `addMissingRoot` when the target
- * project has no root for the chat's folder — the caller asks for that
- * confirmation separately.
+ * A chat moves into another node through `IProjectService.moveTask()`; two rules
+ * come from upstream: a move is refused across hosts, and it needs `addMissingRoot`
+ * when the target has no root for the chat's folder — the caller asks for that
+ * confirmation separately. A node moves under another node (or to "Akar") through
+ * `saveProject({ parentId })`; its own subtree is already excluded by the caller.
  */
 export function MapMoveDialog({
   open,
+  kind,
   count,
+  nodeName,
   sourceHostId,
   currentKey,
   projects,
+  allowRoot,
   busy,
   onPick,
+  onPickRoot,
   onClose,
 }: {
   open: boolean;
-  /** How many chats are moving, for the title. */
+  /** "chat" moves chats, "node" re-parents one node. */
+  kind: "chat" | "node";
+  /** How many chats are moving, for the title (chat moves). */
   count: number;
-  /** Host of the chats being moved; targets on another host are refused upstream. */
+  /** Node name, for the title of a node move. */
+  nodeName?: string;
+  /** Host of the cards being moved; targets on another host are refused upstream. */
   sourceHostId: string;
-  /** Project key the chats live in now, so it shows as "sekarang di sini". */
+  /** Chat: project key it lives in now. Node: parent key now (null = root). */
   currentKey: string | null;
   projects: readonly MapProject[];
+  /** Node moves also offer "Akar" (`parentId: null`). */
+  allowRoot: boolean;
   busy: boolean;
   onPick(project: MapProject): void;
+  onPickRoot(): void;
   onClose(): void;
 }) {
   const { intl } = useZCodeIntl();
@@ -48,7 +59,8 @@ export function MapMoveDialog({
 
   const targets = useMemo(() => projects.filter((project) => !project.unassigned), [projects]);
   const firstEnabled = useRef<HTMLButtonElement>(null);
-  const firstKey = targets.find((project) => project.key !== currentKey)?.key ?? null;
+  const rootCurrent = allowRoot && currentKey === null;
+  const firstProjectKey = targets.find((project) => project.key !== currentKey)?.key ?? null;
   useEffect(() => {
     if (open) firstEnabled.current?.focus();
   }, [open]);
@@ -58,11 +70,33 @@ export function MapMoveDialog({
       <DialogContent className="fungu-dialog" data-testid="project-map-move-dialog">
         <div className="fungu-dialog-surface">
           <DialogHeader>
-            <DialogTitle>{t("title", { count })}</DialogTitle>
-            <DialogDescription>{t("description")}</DialogDescription>
+            <DialogTitle>
+              {kind === "node" ? t("nodeTitle", { name: nodeName ?? "" }) : t("title", { count })}
+            </DialogTitle>
+            <DialogDescription>
+              {kind === "node" ? t("nodeDescription") : t("description")}
+            </DialogDescription>
           </DialogHeader>
           <div className="fungu-move-list" role="listbox" aria-label={t("target")}>
-            <div className="fungu-move-section">{t("projectSection")}</div>
+            {allowRoot ? (
+              <>
+                <div className="fungu-move-section">{t("rootSection")}</div>
+                <button
+                  ref={!rootCurrent ? firstEnabled : null}
+                  type="button"
+                  role="option"
+                  aria-selected={rootCurrent}
+                  disabled={busy || rootCurrent}
+                  data-testid="project-map-move-root"
+                  className={cn("fungu-move-target", rootCurrent && "fungu-move-current")}
+                  onClick={onPickRoot}
+                >
+                  <span className="truncate">{t("root")}</span>
+                  {rootCurrent ? <small>{t("here")}</small> : null}
+                </button>
+              </>
+            ) : null}
+            <div className="fungu-move-section">{t("nodeSection")}</div>
             {targets.map((project) => {
               const current = project.key === currentKey;
               const crossHost = project.hostId !== sourceHostId;
@@ -70,7 +104,11 @@ export function MapMoveDialog({
               return (
                 <button
                   key={project.key}
-                  ref={project.key === firstKey ? firstEnabled : null}
+                  ref={
+                    (!allowRoot || rootCurrent) && project.key === firstProjectKey
+                      ? firstEnabled
+                      : null
+                  }
                   type="button"
                   role="option"
                   aria-selected={current}
@@ -88,7 +126,9 @@ export function MapMoveDialog({
                 </button>
               );
             })}
-            {!targets.length ? <div className="fungu-move-empty">{t("empty")}</div> : null}
+            {!targets.length && !allowRoot ? (
+              <div className="fungu-move-empty">{t("empty")}</div>
+            ) : null}
           </div>
         </div>
       </DialogContent>

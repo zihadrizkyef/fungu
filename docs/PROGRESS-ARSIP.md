@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-19 · S-2026-11-19-zcode-hapus-proyek
+**Task:** T-260 (done)
+**Yang dikerjakan:** laporan user "di Fungu Dev tidak ada tombol delete" pada menu ⋯ kartu proyek. Sebabnya memang disengaja sebelumnya: `mapMenuEntries` hanya memberi `delete` untuk chat dan grup, karena hapus proyek dianggap milik `ProjectEditor` (PETA §13.3 lama). Sekarang kartu proyek dapat "Hapus proyek…" (merah, di bawah garis "Semua chat di proyek ini…") di `node-actions.ts`/`card-parts.tsx`; `useMapNodeActions` memakai `MapDeletePrompt` baru (chat cabang lewat `mutateProjectTask`, record proyek lewat `projectService.deleteProject`) sehingga dialog yang sama menyebut nama proyek + jumlah chat dan tetap menawarkan "Arsipkan saja"; `MapDeleteDialog` menerima `open`/`projects`; multi-select "Hapus" yang memuat kartu proyek kini ikut menghapus proyeknya. Locale `en-US`/`zh-CN`, PETA §13.3, FORK.md, K-92.
+**Keputusan baru:** K-92
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** belum di-klik di jendela nyata oleh sesi ini (instance dev terisolasi 9239 duduk di layar "Welcome to ZCode" dan tidak bisa melewatinya), jadi bukti yang ada: `tsc -b packages/ui --force` lulus, tes `project-sidebar` 400 lulus (+1 tes menu proyek), oxlint 0 error. Perlu konfirmasi user: buka menu ⋯ sebuah kartu proyek → "Hapus proyek…" → dialog menyebut jumlah chat. Jebakan efek: menghapus proyek menghapus chat di dalamnya secara permanen (dialog menyebutnya); record proyeknya soft-delete sehingga bisa dipulihkan di Pengaturan › Proyek, tapi chat-nya tidak ikut pulih.
+
 ## 2026-11-19 · S-2026-11-19-zcode-kosong-node
 **Task:** T-259 (done)
 **Yang dikerjakan:** kartu "Peta masih kosong" tetap muncul padahal node sudah dibuat (laporan user + screenshot: node bebas "Seraapp" di peta tanpa proyek). Sebabnya `useMapEmpty` menghitung isi kanvas dari `visibleProjects.length` saja, jadi node bebas (grup tanpa proyek, K-88) tidak dihitung dan `projects.length === 0` menjatuhkan pilihan ke kartu `first-project`. Perbaikan: `WorkspaceMap` mengirim `forest.roots.length` (semua cabang akar yang benar-benar digambar: proyek **dan** grup) sebagai sinyal "kanvas ada isinya"; dokumentasi `map-empty.ts`/`useMapEmpty.ts` diperbarui. Tes `map-empty.test.ts` +2 (aturan + sambungan `buildMapForest` dengan satu node bebas → `null`). FORK.md.
