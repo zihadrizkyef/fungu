@@ -1,5 +1,16 @@
 import { DatabaseSync } from "node:sqlite";
 
+/**
+ * Deliberate index replacements the additive guard must accept (old name -> new name). The old
+ * index is only allowed to disappear when its recorded replacement exists in the new schema.
+ * K-97 (T-266): per-host name uniqueness became per-parent, so idx_projects_host_name was
+ * dropped and recreated as idx_projects_host_parent_name on (host_id, coalesce(parent_id,''),
+ * name) WHERE deleted=0.
+ */
+const RENAMED_INDEXES = {
+  idx_projects_host_name: "idx_projects_host_parent_name",
+};
+
 const identifier = (name) => `"${name.replaceAll('"', '""')}"`;
 // 字符串中的 CHECK/括号不是约束，字面量大小写也不能随 SQL 关键字一起归一化。
 function sqlTokens(sql) {
@@ -113,6 +124,13 @@ export function assertAdditiveSchema(beforeSql, afterSql) {
       .all()) {
       const next = after.prepare("SELECT sql FROM sqlite_schema WHERE name=?").get(index.name);
       const normalize = (sql) => JSON.stringify(sqlTokens(sql));
+      if (!next) {
+        const replacementName = RENAMED_INDEXES[index.name];
+        const replacement = replacementName
+          ? after.prepare("SELECT sql FROM sqlite_schema WHERE name=?").get(replacementName)
+          : undefined;
+        if (replacement) continue;
+      }
       if (!next || normalize(next.sql) !== normalize(index.sql))
         throw new Error(`Removed or changed index/trigger: ${index.name}`);
     }

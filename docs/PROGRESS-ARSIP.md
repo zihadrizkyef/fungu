@@ -2,6 +2,13 @@
 
 Entri lama yang dipindah dari [PROGRESS.md](PROGRESS.md). Terbaru di atas. Cari dengan grep, jangan baca seluruhnya.
 
+## 2026-11-19 · S-2026-11-19-claude-peta-sisa
+**Task:** T-258 (done)
+**Yang dikerjakan:** dua beda terakhir Peta ↔ legacy ditutup. (1) Kartu "Tanpa proyek" kini 4 ikon (`ProjectNode.tsx`); ikon folder di kartu itu memunculkan toast `info` "Chat tanpa proyek pakai folder masing-masing…" + aksi "Proyek baru…" (dialog proyek upstream), karena kartu itu bukan proyek upstream (`WorkspaceMap.tsx` `setFolder`, locale `map.toast.unassignedFolder`). (2) Tombol kotak ⚙ 36 × 36 di paling kanan bar setelah Tampilan (`WorkspaceToolbar.tsx`, `.fungu-chip-square`, `CardIcon` `gear` = `roda` legacy), membuka tab Pengaturan upstream. Menu "Fungu ▾" dan ← → tetap. `jendela-gelap.png`/`jendela-terang.png` (kanan) diperbarui, PETA.md §13 (baris ikon + gear, §13.3), FORK.md.
+**Keputusan baru:** – (pengecualian gear T-198 dicabut atas permintaan orkestrasi; tercatat di PETA §13.2)
+**Belum selesai / lanjut dari:** –
+**Catatan untuk sesi berikutnya:** toast upstream varian `default` tidak menggambar tombol aksi; pakai `info`. Beda yang masih terlihat di screenshot hanya shell title bar (logo "Fungu ▾", ← →, tombol jendela, lencana DEV, panel FPS dev) dan posisi bar di baris title bar (T-198). `tsc -b` lulus, tes `project-sidebar` 397 lulus. Jendela dev tetap jalan.
+
 ## 2026-11-19 · S-2026-11-19-claude-peta-akar
 **Task:** T-257 (done)
 **Yang dikerjakan:** kartu akar sintetis "Semua proyek" dihapus. `map-forest.ts` `layoutMap` = `susunTataLetak` legacy: kartu paling atas di kolom kiri tanpa garis masuk, jarak 18 + 24 antarcabang atas, 18 antarsaudara bersarang; opsi `root` dan `RootNode` dihapus. Kartu paling atas tidak bisa dilipat (`MapNode.foldable`, tanpa ▾/▸, seperti akar legacy). Klik kanan latar = menu "Proyek baru…" / "Node baru" (node di titik klik, `useCanvasMenuSelect` di `useMapDoubleClick.ts`). Grup tanpa folder menampilkan chip folder warisan (`MapGroupView.inheritedFolder`). Mata panah berongga (aturan `.kan-garis path` legacy). Bar atas bergaya `bar-atas.css`: pil 36 px radius 12 solid, ikon lonceng/penggeser/cari legacy (`CardIcon`), lencana, "🍄 Semua", cari s.d. 380 px. Pembanding baru `design/acuan/paritas-peta/legacy-jendela.html` (markup + CSS legacy asli, data profil uji); screenshot `jendela-gelap.png`, `jendela-terang.png`. PETA.md §13 (+9 baris, §13.3 diperbarui), FORK.md, locale `map.menu.addGroupTop` = "Node baru".

@@ -98,7 +98,7 @@ CREATE TABLE projects (
  project_id TEXT PRIMARY KEY, host_id TEXT NOT NULL REFERENCES hosts(host_id), name TEXT NOT NULL,
  name_overridden INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL, pinned INTEGER NOT NULL DEFAULT 0,
  pinned_at INTEGER, deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER,
- created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+ created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, parent_id TEXT);
 
 CREATE TABLE remote_project_entries (
  entry_id TEXT PRIMARY KEY, host_id TEXT NOT NULL REFERENCES hosts(host_id) ON DELETE CASCADE,
@@ -216,7 +216,8 @@ CREATE INDEX idx_off_peak_pick
 CREATE INDEX idx_off_peak_ws
       ON off_peak_tasks (workspace_key, status);
 
-CREATE UNIQUE INDEX idx_projects_host_name ON projects(host_id,name) WHERE deleted=0;
+CREATE UNIQUE INDEX idx_projects_host_parent_name
+ ON projects(host_id,coalesce(parent_id,''),name) WHERE deleted=0;
 
 CREATE INDEX idx_task_group_members_group_order
       ON task_group_members (group_id, sort_order, added_at);

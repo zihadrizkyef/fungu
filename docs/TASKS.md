@@ -30,7 +30,6 @@ Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`).
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-266 | Database + service: kolom `projects.parent_id`, nama unik per induk, folder milik satu node, hapus subtree, folder warisan di `prepareSession`/`moveTask` | todo | | `packages/services/src/project-storage/`, `packages/services/src/project/`, tes services | | |
 | T-267 | Peta membaca pohon dari `parentId`; grup sintetis (`group-store`, `GroupNode`, `useMapGroups`) dibuang | todo | T-266 | `workspace-map/` (data + render) | | |
 | T-268 | Satu menu node: subnode, ganti nama, atur folder, bintang, pindah, hapus, garis sambung, klik 2× latar → semua lewat `projectService` | todo | T-267 | `workspace-map/` (menu + aksi), locale `map.*` | | |
 | T-269 | Chat baru dari node = `projectId` saja; cabut tambalan `folderTarget` di `useRootWorkspaceActions.ts` | todo | T-266, T-267 | `packages/ui/src/root/useRootWorkspaceActions.ts`, `workspace-map/useMapDoubleClick.ts`, `model.ts` | | |

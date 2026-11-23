@@ -13,11 +13,23 @@ CREATE TABLE IF NOT EXISTS project_roots (
  project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
  root_path TEXT NOT NULL, position INTEGER NOT NULL, is_primary INTEGER NOT NULL DEFAULT 0,
  PRIMARY KEY(project_id,root_path));
-CREATE UNIQUE INDEX IF NOT EXISTS idx_projects_host_name ON projects(host_id,name) WHERE deleted=0;
 CREATE TABLE IF NOT EXISTS remote_project_entries (
  entry_id TEXT PRIMARY KEY, host_id TEXT NOT NULL REFERENCES hosts(host_id) ON DELETE CASCADE,
  remote_project_id TEXT, cached_name TEXT NOT NULL, cached_roots_json TEXT NOT NULL DEFAULT '[]',
  legacy_workspace_json TEXT, last_synced_at INTEGER, UNIQUE(host_id,remote_project_id));
+`;
+
+/**
+ * Map tree of node = project (K-97): `parent_id` points at the parent project row (NULL = root).
+ * Plain TEXT column, no FK: parent validity (exists, not deleted, same host, acyclic) is enforced
+ * in the repository within the same write transaction. Name uniqueness moves from per-host to
+ * per-parent (`coalesce(parent_id,'')` groups root rows), so siblings may share a name while the
+ * old per-host index is replaced by `idx_projects_host_parent_name`.
+ */
+export const PROJECT_TREE_SCHEMA_SQL = `
+DROP INDEX IF EXISTS idx_projects_host_name;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_projects_host_parent_name
+ ON projects(host_id,coalesce(parent_id,''),name) WHERE deleted=0;
 `;
 
 /** 远端项目删除态缓存；在线刷新写入，离线回退读取，避免已删项目以缓存行复现。 */
@@ -77,6 +89,9 @@ export function addProjectSchema(db: DatabaseSync): void {
   db.exec(PROJECT_SCHEMA_SQL);
   ensureColumns(db, "hosts", { membership_id: "TEXT" });
   ensureColumns(db, "tasks", TASK_PROJECT_COLUMNS);
+  ensureColumns(db, "projects", { parent_id: "TEXT" });
+  // The per-parent name index references parent_id, so it is only created after ensureColumns.
+  db.exec(PROJECT_TREE_SCHEMA_SQL);
   for (const table of ["automations", "off_peak_tasks"]) {
     ensureColumns(db, table, {
       project_id: "TEXT",
