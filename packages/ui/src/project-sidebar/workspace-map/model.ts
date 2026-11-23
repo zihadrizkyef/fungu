@@ -415,35 +415,13 @@ export function taskProjectKey(task: ProjectTask): string {
 
 /**
  * Folder equality that tolerates how Windows spells paths: `/` vs `\`, a trailing
- * separator and letter casing. Group folders come from the folder picker while
- * project roots come from the database, so the same directory can differ in all three.
+ * separator and letter casing. Folder pickers hand out one spelling while project
+ * roots come from the database, so the same directory can differ in all three.
  */
 export function sameFolderPath(a: string, b: string): boolean {
   const canonical = (path: string) =>
     path.replace(/[\\/]+$/, "").replace(/[\\/]/g, "/").toLowerCase();
   return canonical(a) === canonical(b);
-}
-
-/** Primary root of an upstream project, falling back to its first root. */
-export function projectPrimaryRootPath(project: VirtualProject): string | undefined {
-  return primaryRootOf(project);
-}
-
-/**
- * Registered local project whose root is exactly `folder`. Kept for the chat-creation
- * flow until T-269 removes the `folderTarget` patches; the first match in tree order
- * wins.
- */
-export function projectForFolder(
-  projects: readonly VirtualProject[],
-  folder: string,
-): VirtualProject | undefined {
-  return projects.find(
-    (project) =>
-      !project.deleted &&
-      project.hostId === "local" &&
-      project.roots.some((root) => sameFolderPath(root.rootPath, folder)),
-  );
 }
 
 /**

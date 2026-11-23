@@ -10,7 +10,7 @@ import {
   type UserInfo,
   type ZCodeTaskClientMode,
 } from "@zcode/shared";
-import type { IServiceAccessor, ProjectDirectories } from "@zcode/services";
+import type { IServiceAccessor } from "@zcode/services";
 import type {
   CreateTaskOptions,
   CreateTaskRequest,
@@ -362,21 +362,6 @@ export function useRootWorkspaceActions({
           if (hostId && hostId !== "local" && !projectId)
             throw new Error("project.remote-project-required");
         }
-        // A request that names a folder (a map group with its own working folder, or
-        // an extension's `workspace.startDraft`) opens the draft in that exact folder.
-        // Upstream used to accept `targetWorkspace` but always allocate a new draft
-        // directory, so the folder was never applied to the new chat. The folder may
-        // also name the project the draft belongs to (a scoped map group), which only
-        // binds the draft — the folder still wins over the project root.
-        const folderTarget =
-          typeof request === "object" &&
-          request !== null &&
-          request.targetWorkspace &&
-          !request.targetWorkspace.hostId &&
-          (!hostId || hostId === "local") &&
-          !request.targetWorkspace.workspaceIdentity?.trim()
-            ? request.targetWorkspace
-            : null;
         if (!isCurrent()) return;
         if (workbenchGroupClientMode === "web-remote-replayable") {
           if (!openMobileProjectDraft) throw new Error("project.remote-navigation-unavailable");
@@ -388,50 +373,23 @@ export function useRootWorkspaceActions({
           });
           return;
         }
+        if (!services.projectService) throw new Error("project.service-unavailable");
         const pendingDraft =
-          !folderTarget && !projectId && (!hostId || hostId === "local")
+          !projectId && (!hostId || hostId === "local")
             ? ensurePendingTaskDraft(resolveComposerScope(null, undefined, composerClientNamespace))
             : null;
-        let target: ProjectDirectories;
-        if (folderTarget) {
-          // The folder was picked from disk earlier; check it still exists before
-          // navigating so a removed folder reports itself instead of opening a draft
-          // that will fail on first send.
-          const stat = await services.fileService.stat({ path: folderTarget.workspacePath });
-          if (stat.type !== "directory") throw new Error("project.workspaceFolderMissing");
-          // A real folder is a project workspace (the same rule as opening a directory
-          // from the browser): reuse the project that owns it or create one, so the
-          // composer shows the folder as the active project instead of "Select project".
-          let folderProjectId = folderTarget.projectId ?? null;
-          if (!folderProjectId && isDesktop) {
-            if (!services.projectService) throw new Error("project.service-unavailable");
-            folderProjectId = (
-              await services.projectService.saveProject({
-                roots: [folderTarget.workspacePath],
-                reuseExistingRoot: true,
-              })
-            ).id;
-          }
-          target = {
-            workspacePath: folderTarget.workspacePath,
-            additionalDirectories: [],
-            projectId: folderProjectId,
-          };
-        } else {
-          if (!services.projectService) throw new Error("project.service-unavailable");
-          target = await services.projectService.prepareSession({
-            ...(projectId ? { projectId } : {}),
-            ...(hostId ? { hostId } : {}),
-            // worktree 模式由 Host 新建受管 worktree 并返回其中的 cwd；不复用未归类草稿目录。
-            ...(typeof request === "object" && request.worktree && projectId
-              ? { worktree: request.worktree }
-              : {}),
-            // 显式 local 与省略 Host 是同一入口，不能漏掉待发送身份而另建目录。
-            ...(pendingDraft
-              ? { draftId: pendingDraft.draftId, reuseDraft: Boolean(pendingDraft.workspacePath) }
-              : {}),
-          });
-        }
+        const target = await services.projectService.prepareSession({
+          ...(projectId ? { projectId } : {}),
+          ...(hostId ? { hostId } : {}),
+          // worktree 模式由 Host 新建受管 worktree 并返回其中的 cwd；不复用未归类草稿目录。
+          ...(typeof request === "object" && request.worktree && projectId
+            ? { worktree: request.worktree }
+            : {}),
+          // 显式 local 与省略 Host 是同一入口，不能漏掉待发送身份而另建目录。
+          ...(pendingDraft
+            ? { draftId: pendingDraft.draftId, reuseDraft: Boolean(pendingDraft.workspacePath) }
+            : {}),
+        });
         if (!isCurrent()) return;
         if (hostId && hostId !== "local") {
           if (!target.workspaceIdentity || !openRemoteProjectWorkspace)
@@ -448,10 +406,7 @@ export function useRootWorkspaceActions({
         // 目录准备成功才提交导航；失败保留当前会话和分屏。
         if (!hostId || hostId === "local")
           addTab(target.workspacePath, {
-            // A folder picked by the user (map group) is a real working folder: keep the
-            // normal "project" chrome (git branch) instead of the managed conversation
-            // workspace styling used for app-owned draft directories.
-            workspacePurpose: target.projectId || folderTarget ? "project" : "conversation",
+            workspacePurpose: target.projectId ? "project" : "conversation",
             ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
           });
         startDraftInWorkspace(target.workspacePath, target.workspaceIdentity, {
@@ -481,9 +436,7 @@ export function useRootWorkspaceActions({
               ? error.message
               : String(error);
           toast(
-            message === "project.primaryRootMissing" ||
-              message === "project.primaryRootUnavailable" ||
-              message === "project.workspaceFolderMissing"
+            message === "project.primaryRootMissing" || message === "project.primaryRootUnavailable"
               ? intl.formatMessage({ id: message })
               : message,
           );
@@ -492,7 +445,6 @@ export function useRootWorkspaceActions({
     },
     [
       services.projectService,
-      services.fileService,
       intl,
       composerClientNamespace,
       activeWorkspacePath,
@@ -502,7 +454,6 @@ export function useRootWorkspaceActions({
       openMobileProjectDraft,
       workbenchGroupClientMode,
       startDraftInWorkspace,
-      isDesktop,
     ],
   );
 

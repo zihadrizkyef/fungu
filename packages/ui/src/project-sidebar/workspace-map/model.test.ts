@@ -14,8 +14,6 @@ import {
   fitTransform,
   mapBounds,
   mapProjectsFromTree,
-  projectForFolder,
-  projectPrimaryRootPath,
   sameFolderPath,
   sortTasks,
   taskStatusOf,
@@ -369,38 +367,10 @@ describe("mapProjectsFromTree", () => {
   });
 });
 
-describe("sameFolderPath and projectForFolder", () => {
+describe("sameFolderPath", () => {
   it("compares folders ignoring separators, trailing slashes and casing", () => {
     expect(sameFolderPath("C:\\kerja\\SipilOne\\", "c:/kerja/SipilOne")).toBe(true);
     expect(sameFolderPath("C:\\kerja\\SipilOne", "C:\\kerja\\Bara")).toBe(false);
-  });
-
-  it("finds the local project that owns the folder", () => {
-    const sipil = project("p1", { roots: [{ rootPath: "C:\\kerja\\SipilOne", position: 0, isPrimary: true }] });
-    expect(projectForFolder([sipil], "c:/kerja/SipilOne")?.id).toBe("p1");
-    expect(projectForFolder([sipil], "C:\\kerja\\Bara")).toBeUndefined();
-  });
-
-  it("skips deleted and remote projects — their roots are not local folders", () => {
-    const deleted = project("p1", {
-      deleted: true,
-      roots: [{ rootPath: "C:\\kerja\\SipilOne", position: 0, isPrimary: true }],
-    });
-    const remote = project("p2", {
-      hostId: "srv-1",
-      roots: [{ rootPath: "C:\\kerja\\SipilOne", position: 0, isPrimary: true }],
-    });
-    expect(projectForFolder([deleted, remote], "C:\\kerja\\SipilOne")).toBeUndefined();
-  });
-
-  it("prefers the primary root when reading a project root path", () => {
-    const sipil = project("p1", {
-      roots: [
-        { rootPath: "C:\\kerja\\cadangan", position: 0, isPrimary: false },
-        { rootPath: "C:\\kerja\\SipilOne", position: 1, isPrimary: true },
-      ],
-    });
-    expect(projectPrimaryRootPath(sipil)).toBe("C:\\kerja\\SipilOne");
   });
 });
 
