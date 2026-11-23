@@ -33,6 +33,7 @@ function createDb(): DatabaseSync {
     last_unread_at INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0,
     title_overridden INTEGER NOT NULL DEFAULT 0, meta_json TEXT NOT NULL DEFAULT '{}',
+    execution_directories TEXT, worktree_root TEXT,
     PRIMARY KEY (workspace_key, task_id))`);
   addProjectSchema(db);
   for (const hostId of ["local", "remote"])
@@ -188,7 +189,9 @@ describe("ProjectRepository map tree (K-97)", () => {
     repo.moveTask({ task: { workspacePath: folder, taskId: "sess_1" }, projectId: nodeC.id });
     const moved = db.prepare("SELECT project_id FROM tasks WHERE task_id='sess_1'").get();
     expect(String(moved!.project_id)).toBe(nodeC.id);
-    const roots = db.prepare("SELECT count(*) AS n FROM project_roots WHERE project_id=?").get(nodeC.id);
+    const roots = db
+      .prepare("SELECT count(*) AS n FROM project_roots WHERE project_id=?")
+      .get(nodeC.id);
     expect(Number(roots!.n)).toBe(0);
     // a foreign cwd still needs confirmation (or addMissingRoot) like upstream
     const nodeO = repo.saveProject({ name: "o", roots: [join(base, "other")] });
@@ -208,6 +211,40 @@ describe("ProjectRepository map tree (K-97)", () => {
       .all(nodeX.id)
       .map((row) => String(row.root_path));
     expect(added).toContain(taskDir);
+  });
+
+  it("reserves a created task in a node whose folder is inherited", async () => {
+    const base = await tempBase();
+    const folder = join(base, "warisan");
+    const ownFolder = join(base, "sendiri");
+    await mkdir(folder, { recursive: true });
+    await mkdir(ownFolder, { recursive: true });
+    const db = createDb();
+    const repo = new ProjectRepository(db);
+    const parent = repo.saveProject({ name: "Bara", roots: [folder] });
+    const child = repo.saveProject({ name: "api", parentId: parent.id });
+    // A chat created from the folder-less child starts in the ancestor folder.
+    const directories = repo.reserveCreatedTask({
+      task: { workspacePath: folder, taskId: "sess_inherited" },
+      projectId: child.id,
+    });
+    expect(directories.projectId).toBe(child.id);
+    expect(directories.workspacePath).toBe(folder);
+    const row = db
+      .prepare("SELECT project_id, root_path FROM tasks WHERE task_id=?")
+      .get("sess_inherited");
+    expect(String(row!.project_id)).toBe(child.id);
+    expect(String(row!.root_path)).toBe(folder);
+    // The inherited folder is not stored as the child's own root.
+    expect(readProject(repo, child.id).roots).toEqual([]);
+    // A node with its own different folder cannot claim the ancestor folder as its cwd.
+    const sibling = repo.saveProject({ name: "lain", parentId: parent.id, roots: [ownFolder] });
+    expect(() =>
+      repo.reserveCreatedTask({
+        task: { workspacePath: folder, taskId: "sess_foreign" },
+        projectId: sibling.id,
+      }),
+    ).toThrow("project.cwd-not-in-roots");
   });
 });
 
@@ -278,9 +315,9 @@ describe("legacy database upgrade (K-97, T-266)", () => {
 
     addProjectSchema(db);
 
-    const columns = (
-      db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]
-    ).map((row) => row.name);
+    const columns = (db.prepare("PRAGMA table_info(projects)").all() as { name: string }[]).map(
+      (row) => row.name,
+    );
     expect(columns).toContain("parent_id");
     const indexes = (
       db
@@ -289,8 +326,9 @@ describe("legacy database upgrade (K-97, T-266)", () => {
     ).map((row) => row.name);
     expect(indexes).toContain("idx_projects_host_parent_name");
     expect(indexes).not.toContain("idx_projects_host_name");
-    expect(
-      db.prepare("SELECT name, parent_id FROM projects WHERE project_id='p1'").get(),
-    ).toEqual({ name: "Bara", parent_id: null });
+    expect(db.prepare("SELECT name, parent_id FROM projects WHERE project_id='p1'").get()).toEqual({
+      name: "Bara",
+      parent_id: null,
+    });
   });
 });

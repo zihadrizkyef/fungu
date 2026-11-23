@@ -265,10 +265,7 @@ describe("mapProjectsFromTree", () => {
 
   it("carries parentId and position for the map tree (K-97, T-267)", () => {
     const projects = mapProjectsFromTree(
-      tree([], [
-        project("p1", { parentId: "p2", position: 3 }),
-        project("p2", { position: 0 }),
-      ]),
+      tree([], [project("p1", { parentId: "p2", position: 3 }), project("p2", { position: 0 })]),
     );
     const child = projects.find((item) => item.id === "p1");
     const parent = projects.find((item) => item.id === "p2");
@@ -280,14 +277,17 @@ describe("mapProjectsFromTree", () => {
 
   it("computes the effective folder: own root, else the nearest ancestor's (K-97 model 4)", () => {
     const projects = mapProjectsFromTree(
-      tree([], [
-        project("p1", {
-          roots: [{ rootPath: "C:/kerja/bara", position: 0, isPrimary: true }],
-        }),
-        project("p2", { parentId: "p1" }),
-        project("p3", { parentId: "p2" }),
-        project("p4", { parentId: "gone" }),
-      ]),
+      tree(
+        [],
+        [
+          project("p1", {
+            roots: [{ rootPath: "C:/kerja/bara", position: 0, isPrimary: true }],
+          }),
+          project("p2", { parentId: "p1" }),
+          project("p3", { parentId: "p2" }),
+          project("p4", { parentId: "gone" }),
+        ],
+      ),
     );
     const parent = projects.find((item) => item.id === "p1");
     const child = projects.find((item) => item.id === "p2");
@@ -307,15 +307,18 @@ describe("mapProjectsFromTree", () => {
 
   it("prefers the node's own root over the inherited one for the folder", () => {
     const projects = mapProjectsFromTree(
-      tree([], [
-        project("p1", {
-          roots: [{ rootPath: "C:/kerja/bara", position: 0, isPrimary: true }],
-        }),
-        project("p2", {
-          parentId: "p1",
-          roots: [{ rootPath: "C:/kerja/api", position: 0, isPrimary: true }],
-        }),
-      ]),
+      tree(
+        [],
+        [
+          project("p1", {
+            roots: [{ rootPath: "C:/kerja/bara", position: 0, isPrimary: true }],
+          }),
+          project("p2", {
+            parentId: "p1",
+            roots: [{ rootPath: "C:/kerja/api", position: 0, isPrimary: true }],
+          }),
+        ],
+      ),
     );
     const child = projects.find((item) => item.id === "p2");
     expect(child?.primaryPath).toBe("C:/kerja/api");
@@ -540,7 +543,7 @@ describe("layoutMap", () => {
     const layout = layoutNested([mapProject("a", [mapTask({ id: "a1" })])], new Set(["a"]));
     expect(layout.nodes.map((node) => node.kind)).toEqual(["project", "project"]);
     expect(layout.nodes[1]?.foldable).toBe(true);
-    expect(layout.edges).toEqual([{ from: "w", to: "a", removable: false }]);
+    expect(layout.edges).toEqual([{ from: "w", to: "a", removable: true }]);
   });
 
   it("keeps a folded project the size of an empty one (no mini preview)", () => {

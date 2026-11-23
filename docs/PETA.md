@@ -6,6 +6,8 @@
 > Aturan repo tetap di [AGENTS.md](../AGENTS.md); peta titik potong fork tetap di [FORK.md](FORK.md).
 
 **Status:** rencana disetujui user 2026-11-12. **T-173 (mesin kanvas) selesai 2026-11-12; T-183 (kartu/status) selesai 2026-11-13; T-187 (kulit kanvas legacy) selesai 2026-11-13**; task paritas lain belum dikerjakan. **Audit paritas 2026-11 (T-240): §12.**
+
+> **Model data berubah 2026-11-23 (K-97, T-266–T-270): node peta = baris `projects` bertingkat.** Setiap kotak di peta — dulu "grup" sintetis — sekarang satu baris tabel `projects` dengan `parent_id`; chat tetap task dengan `project_id`. `group-store.ts`, `chatGroup`, `projectGroup`, dan `localStorage` `fungu:project-map:groups` sudah **dibuang** (tanpa migrasi). Semua catatan grup sintetis di §7 (T-174), §11–§13 disimpan sebagai riwayat dan **usang untuk model data**; rujuk [NODE-PROYEK.md](NODE-PROYEK.md) dan §14 dokumen ini.
 **Arah user:** UI harus **milik Fungu sendiri** — warna, tema, gaya, dan komponen Fungu, bukan
 palet ZCode. Peta adalah permukaan pertama yang tampil sepenuhnya Fungu. Lihat **K-73/K-74**.
 
@@ -46,13 +48,13 @@ Di mobile remote-control, `project-sidebar/index.tsx` masih merender peta yang s
 
 | Konsep Fungu lama | Padanan di fork | Status / catatan |
 | --- | --- | --- |
-| **Grup** | `VirtualProject` (proyek) | Nama, pin, folder (`roots`). Proyek = grup folder. |
-| **Chat** | `ProjectTask` (task) | Judul, `workspacePath`, status, arsip. |
-| **Grup bertingkat** | **belum ada** | T-174. Upstream punya `TaskGroup` **datar** (warna, tanpa folder); proyek punya `roots` folder. Perlu keputusan desain. |
+| **Node / grup** | `VirtualProject` (proyek) | Nama, pin, folder (`roots`), induk (`parentId`/`parent_id`), urutan (`position`). Satu node = satu baris `projects` (K-97, T-266). |
+| **Chat** | `ProjectTask` (task) | Judul, `workspacePath`, status, arsip. Satu chat = satu task dengan `project_id` = node tempatnya (K-97 model 9). |
+| **Grup bertingkat** | `projects.parent_id` | **Selesai K-97 (T-266–T-270).** Tidak ada lagi grup sintetis di `localStorage`; induk disimpan di database ZCode dan folder diwariskan dari leluhur terdekat. |
 | **Status sesi** (`jalan`/`butuh_kamu`/`nunggu`/`beres`/`kendala`) | `MapTaskStatus` (`attention`/`running`/`waiting`/`done`/`failed`/`draft`/`idle`) | Pemetaan sudah ada di `model.ts:taskStatusOf`. Jangan bikin status baru di upstream. |
 | **Bintang** (`bintang`) | `task.pinned` / `project.pinned` | Pin = bintang. "Fokus hari ini" menyaring yang pinned. |
 | **Arsip** (`diarsip`) | `task.archived` | Pulihkan lewat layanan arsip upstream (`ArchiveManagement`), bukan kanal baru. |
-| **Folder kerja per grup/chat** | `project.roots[].rootPath`, `task.workspacePath` | Di fork setiap task sudah punya folder kerja. Dialog "atur folder" legacy **tidak perlu**; chip folder cukup menampilkan folder proyek/workspace. |
+| **Folder kerja per grup/chat** | `project_roots`, `task.workspacePath` | Node boleh tanpa folder; folder diwariskan dari leluhur terdekat (*folder efektif*, K-97 model 4). Folder yang sudah dipakai node lain ditolak (`project.root-owned-by-other`). Chip folder menampilkan folder sendiri atau warisan. |
 | **Posisi seret** (`geser_x/y`) | Penyimpanan layout Fungu (localStorage/JSON) | **Jangan** tambah kolom ke tabel upstream. |
 | **Ukuran kartu** (`lebar/tinggi`) | Penyimpanan layout Fungu | Sama seperti posisi. |
 | **Kamera** (`fungu:kamera*`) | `fungu:project-map:view` (sudah ada) | Perlu diperluas jadi per tampilan saat fitur "masuk grup" ada. |
@@ -123,7 +125,7 @@ Commit yang disebut adalah commit di `legacy-fungu`, bukan commit `main`.
 
 - **Navigasi (T-185):** bar satu baris — breadcrumb `Peta › Proyek`, tombol cari (**Ctrl+K** membuka palet: proyek, chat termasuk arsip, isi percakapan lewat `useGlobalTaskList`, serah-terima ke Command Center), chip **Butuh kamu**, chip **kuota** paket (snapshot entitlement; sembunyi tanpa paket), popover **Tampilan** (Fokus hari ini, Beres ditampilkan, Butuh kamu, Rapikan posisi), tombol **Pengaturan**, chip Proyek baru; penanda saringan aktif bisa dilepas. **Masuk proyek** lewat menu kartu: proyek jadi akar tampilannya dan kamera disimpan per tampilan (`fungu:project-map:view:g<key>`).
 
-**Belum ada:** grup bertingkat (T-174) — butir lain dari daftar lama sudah dikerjakan di T-181/T-183/T-184/T-185/T-187.
+**Node bertingkat (K-97, T-266–T-270):** setiap kartu adalah baris `projects`; anak disimpan di `parent_id`, urutan di `position`, folder di `project_roots` (boleh kosong dan diwariskan dari leluhur). Kartu chat tetap task dengan `project_id`. Grup sintetis, `group-store.ts`, dan `localStorage` `fungu:project-map:groups` sudah dihapus (T-267). Butir lain dari daftar lama sudah dikerjakan di T-181/T-183/T-184/T-185/T-187.
 
 ---
 
@@ -139,7 +141,7 @@ Commit yang disebut adalah commit di `legacy-fungu`, bukan commit `main`.
 | **T-184** | Kelola node: menu, rename, pindah, pin, arsip, multi-select | T-183, T-181 | Peta bisa dipakai kerja penuh |
 | **T-185** | Cari & saringan: bar atas, masuk grup, Ctrl+K, kuota | T-183 | Navigasi cepat |
 | **T-186** | Skala besar: arsip otomatis, sembunyikan beres, culling | T-183, T-185 | Tetap enak dengan ratusan chat |
-| **T-174** | Grup bertingkat + folder per grup | T-183, T-184 | Struktur seperti Fungu lama |
+| ~~**T-174**~~ | ~~Grup bertingkat + folder per grup~~ | T-183, T-184 | **Digantikan K-97 (T-266–T-270):** bukan grup sintetis, tetapi pohon `projects.parent_id` |
 | **T-180** | Skin Fungu seluruh aplikasi (lapis 1) | T-173 | Wajah Fungu di chat/settings, bukan hanya peta |
 
 Urutan itu sengaja: **mesin kanvas dulu** (supaya interaksi benar dan lapisan visual legacy bisa
@@ -464,6 +466,8 @@ menggambar node di luar layar.
 
 ### T-174 · Grup bertingkat + folder per grup
 
+> **USANG sejak 2026-11-23 (K-97, T-266–T-270).** Jangan mengerjakan atau meniru bagian ini. Grup sintetis di `localStorage` `fungu:project-map:groups` sudah dibuang; semua node sekarang baris `projects` dengan `parent_id` (T-266 service, T-267 peta, T-268 menu, T-269 chat, T-270 uji ujung-ke-ujung). Teks di bawah adalah riwayat keputusan K-79 yang digantikan K-97.
+
 > **Selesai 2026-11-14** (S-2026-11-14-claude-peta-grup; keputusan **K-79**). Grup = kontainer
 > sintetis milik Fungu di localStorage `fungu:project-map:groups` (`group-store.ts`); proyek
 > tidak pernah bersarang di proyek. Grup level peta berisi grup + proyek; grup ber-scope
@@ -534,7 +538,8 @@ bertahap adalah token dan permukaan, bukan fitur.
 - **Proyek remote/offline.** `project.online === false` harus tetap tampil (redup), jangan
   dihilangkan.
 - **Dua sistem pengelompokan upstream.** `VirtualProject` (folder) dan `TaskGroup` (datar, warna)
-  sama-sama ada. Jangan mencampurnya tanpa keputusan di T-174.
+  sama-sama ada. ~~Jangan mencampurnya tanpa keputusan di T-174.~~ **Sudah diputuskan K-97:** peta
+  hanya memakai `VirtualProject` bertingkat; `TaskGroup` bukan node peta.
 - **`workspacePath` bukan folder kerja yang bisa diganti.** Di fork, task selalu punya workspace;
   dialog folder legacy tidak relevan.
 - **Kamera lama hanya satu kunci.** Saat menambah "masuk proyek", buat kunci per tampilan dan
@@ -564,7 +569,7 @@ Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/p
 - Klik 2× kartu proyek = **bikin chat baru** di proyek itu (seperti legacy T-090). Lipat/buka lewat chevron.
 - Pill status tampil untuk **semua** status chat (seperti legacy), menggantikan aturan titik T-183.
 - 5 berkas draf (`display-rules*`, `map-cards.css`, `useMapDrafts.ts`, `useTaskTokens.ts`) **diselesaikan dan dipakai**, bukan dihapus.
-- Grup bertingkat (T-174) **ikut dikerjakan**; konsep model datanya ditanyakan ke user dulu sebelum kode.
+- ~~Grup bertingkat (T-174) **ikut dikerjakan**; konsep model datanya ditanyakan ke user dulu sebelum kode.~~ **Usang (K-97):** sudah dikerjakan sebagai pohon `projects.parent_id`, bukan grup sintetis.
 
 **Lintas bagian**
 - ~~State peta hilang tiap buka chat~~ — **sudah (T-191)**: `view-state.ts` + `useViewSlot` menyimpan filter, proyek yang dimasuki, pilihan, dan panel selama sesi aplikasi.
@@ -576,11 +581,11 @@ Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/p
 - ~~Tata letak: legacy induk di tengah rentang anak, jarak Y 18 / cabang 24 (`K/tata-letak.ts:22-25,92-117`); fork proyek di atas kolom chat-nya, jarak 8/14.~~ — **sudah (T-192)**: induk di tengah anak, jarak chat 18 / cabang 24.
 - ~~Fit: legacy zoom maks 1,1, tengah dua sumbu, margin 100/120 (`K/Kanvas.tsx:96-104`); fork maks 1, y menempel atas.~~ — **sudah (T-192)**: maks 1,1, tengah dua sumbu, margin 100/120.
 - Kartu chat: pill untuk semua status (`K/KartuNode.tsx:328-332`); ringkasan + baris draf + baris info sekaligus (`:333-340`); chat tanpa judul redup miring + judul muncul pelan (`kanvas.css:119-140`, `judul-masuk.ts`); chat beres redup 0,6 (`kanvas.css:162`). — **sudah (T-193)**: `TaskNode.tsx` + `card-size.ts` + `cards.ts` (`isPlaceholderTitle`/`titleRevealOn`), urutan baris mengikuti legacy (ringkasan → info → draf). Ringkasan tetap satu baris karena upstream tidak menyimpan `lastAssistantPreview`; detail = `lastError`/goal.
-- Ikon aksi saat hover: grup Bikin chat / Bikin node / Folder / Fokus; chat Tandai beres / Hapus (`K/KartuNode.tsx:182-220`, `kanvas.css:677-737`). Fork hanya ⋯. — **sudah (T-193)** untuk proyek (Bikin chat, Fokus) dan chat (Arsipkan, Hapus…) lewat `card-parts.tsx` + `runCardAction`; ikon Bikin node/Folder menunggu T-174 dan dialog folder yang sengaja tidak di-port (§3).
+- Ikon aksi saat hover: grup Bikin chat / Bikin node / Folder / Fokus; chat Tandai beres / Hapus (`K/KartuNode.tsx:182-220`, `kanvas.css:677-737`). Fork hanya ⋯. — **sudah (T-193)** untuk proyek (Bikin chat, Fokus) dan chat (Arsipkan, Hapus…) lewat `card-parts.tsx` + `runCardAction`. ~~ikon Bikin node/Folder menunggu T-174~~ **Usang (K-97):** "Tambah subnode di sini" dan "Atur folder…" sudah ada di menu ⋯ semua node (T-268); ikon hover tetap 4 (chat, subnode, folder, fokus).
 - Chip folder dengan tooltip jalur penuh dan varian sendiri/warisan/hilang/terkunci (`K/KartuNode.tsx:140-179`); fork chip statis `title`. — **sudah (T-193)** untuk tooltip jalur penuh + varian hilang (merah). Varian warisan tidak muncul di peta karena chip hanya digambar bila folder chat berbeda dari root proyek; varian terkunci tidak berlaku karena chip bukan tombol.
 - Pratinjau terlipat: legacy pohon mini SVG 212×70, kartu terlipat 160 tinggi (`K/PratinjauMini.tsx`); fork batang status. Keterangan "N chat di dalam · M punya draf" (`K/draf-kanvas.ts:76-79`); fork tanpa bagian draf. — **sudah (T-193)**: `preview.ts` menggambar batang proyek + batang chat + kurva dalam kotak 212×70, kartu terlipat minimum 160, keterangan draf ikut.
 - ~~Chevron lipat hanya saat punya anak (`K/KartuNode.tsx:347`); fork selalu. Label "Ada kendala" vs "Kendala".~~ — **sudah (T-193)**: chevron hanya bila proyek punya chat, label "Ada kendala".
-- Bar atas: breadcrumb kedalaman bebas (`K/BarAtas.tsx:150-162`) — tetap menunggu **T-174** (peta baru bisa "masuk proyek" satu tingkat). ~~Placeholder cari panjang "Cari grup, chat, isi percakapan…"; tombol Butuh kamu nonaktif saat 0 (`:177-192`); popover Tampilan dengan badge jumlah filter aktif, baris switch + subjudul, bagian "Tampilkan"/"Posisi" (`:196-243`).~~ — **sudah (T-194)**: placeholder panjang, chip Butuh kamu `disabled` saat 0 (kecuali sedang menyaring supaya bisa dilepas), `MapViewPanel.tsx` dengan badge, switch + subjudul, bagian Tampilkan/Posisi.
+- Bar atas: breadcrumb kedalaman bebas (`K/BarAtas.tsx:150-162`) — **sudah (K-97)**: "Masuk node" bisa masuk ke node mana pun, breadcrumb mengikuti leluhur. ~~tetap menunggu T-174~~ ~~Placeholder cari panjang "Cari grup, chat, isi percakapan…"; tombol Butuh kamu nonaktif saat 0 (`:177-192`); popover Tampilan dengan badge jumlah filter aktif, baris switch + subjudul, bagian "Tampilkan"/"Posisi" (`:196-243`).~~ — **sudah (T-194)**: placeholder panjang, chip Butuh kamu `disabled` saat 0 (kecuali sedang menyaring supaya bisa dilepas), `MapViewPanel.tsx` dengan badge, switch + subjudul, bagian Tampilkan/Posisi.
 - Keadaan kosong: kartu 🍄/🔍 + judul + teks + CTA, fade-in (`K/Kanvas.tsx:1452-1481`, `kanvas.css:249-289`); fork satu baris teks. — **sudah (T-195)**: `MapEmptyState.tsx` + aturan murni `mapEmptyView` (`focus`/`filtered`/`first-project`). Fokus hari ini punya kartu sendiri dengan CTA "Matikan Fokus hari ini"; saringan lain memakai "Tampilkan semua"; peta tanpa proyek memakai CTA "＋ Proyek pertama" (membuka `ProjectCreation`). Fade-in 0,4 dtk, dimatikan `prefers-reduced-motion`.
 - Panel "Semua chat": kolom 440 px yang mendorong kanvas, lebar dianimasikan 0,4 dtk buka & tutup (`kanvas.css:380-400`, `K/Kanvas.tsx:246-252,806-811`); fork overlay 320 px. — **sudah (T-195)**: `MapChatsColumn` + `panel-width.ts`/`useMapPanelWidth.ts`; isi panel tetap 440 px, kolom yang beranimasi 0↔440, isi dilepas 40 ms setelah transisi tutup, kamera kanvas menyesuaikan lewat `ResizeObserver` yang sudah ada (T-100).
 - ~~Rename inline dengan petunjuk "Enter simpan · Esc batal" dan merah saat tidak valid (`K/KartuNode.tsx:111-124`).~~ — **sudah (T-194)**: `RenameField` menampilkan petunjuk, input merah saat nama kosong/>200 dan Enter tidak menutup; blur = batal.
@@ -594,7 +599,7 @@ Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/p
 - ~~Multi-select legacy punya aksi **Lipat** untuk grup (`K/Kanvas.tsx:652-709`).~~ — **sudah (T-194)**: bilah multi-select menghitung proyek, tombol Lipat memakai `foldKeys`; aksi chat nonaktif bila seleksi tanpa chat, Lipat nonaktif bila tanpa proyek.
 
 **Fitur**
-- Grup bertingkat, banyak akar, breadcrumb dalam, dialog pindah ke pohon, ikon/warna grup → T-174.
+- ~~Grup bertingkat, banyak akar, breadcrumb dalam, dialog pindah ke pohon, ikon/warna grup → T-174.~~ **Usang (K-97):** node bertingkat sudah ada lewat `projects.parent_id`; "Pindahkan ke…" menampilkan semua node; warna kartu mengikuti status/aksen, bukan warna grup.
 - ~~Ikon "Fokus" (masuk grup) dan "Bikin chat" langsung di kartu.~~ — **sudah (T-193)**: ikon hover kartu proyek (`Bikin chat`, `Fokus`).
 - Tandai beres: upstream tidak punya aksi "beres"; pengganti ikon hover chat = **Arsipkan**.
 - Arsip otomatis: legacy mengarsipkan chat beres > 7 hari otomatis (T-060 `arsipkanBeresLama`,
@@ -605,7 +610,9 @@ Hasil perbandingan kode `app/src/renderer/kanvas/` (K) dengan `packages/ui/src/p
 
 ## 12. Audit paritas 2026-11 (T-240)
 
-Sesi `S-2026-11-18-claude-audit-peta`, 2026-11-18. Jendela dev terisolasi (`dev-desktop-isolated.ps1`, CDP 9239, 1920×1152) dengan data uji yang sudah ada di profil (proyek Fungu, Zenwel, Tanpa proyek; grup Printer + Grup baru; 1 chat kendala + 6 chat beres; 17 arsip). Tema terang diuji dengan mengganti class `dark`/`theme-zai-*` di `<html>` lewat CDP (preferensi tersimpan tidak diubah). Acuan: K = `app/src/renderer/kanvas/`, W = `packages/ui/src/project-sidebar/workspace-map/`. Kode tidak diubah.
+Sesi `S-2026-11-18-claude-audit-peta`, 2026-11-18. Jendela dev terisolasi (`dev-desktop-isolated.ps1`, CDP 9239, 1920×1152) dengan data uji yang sudah ada di profil (proyek Fungu, Zenwel, Tanpa proyek; grup Printer + Grup baru; 1 chat kendala + 6 chat beres; 17 arsip).
+
+> **Usang untuk grup sintetis (K-97, 2026-11-23):** temuan B7, B8, B9, B10, R6, R7, P9 yang menyebut "grup" berlaku untuk tipe kartu yang sudah dihapus. Sejak T-267 semua kartu adalah node (`projects`); perilaku yang masih relevan (klik 2×, bintang, ikon hover, pratinjau) melekat pada node. Jangan mengembalikan `GroupNode`/`group-store`. Tema terang diuji dengan mengganti class `dark`/`theme-zai-*` di `<html>` lewat CDP (preferensi tersimpan tidak diubah). Acuan: K = `app/src/renderer/kanvas/`, W = `packages/ui/src/project-sidebar/workspace-map/`. Kode tidak diubah.
 
 **Sudah sama dengan legacy (diuji di jendela):** roda = geser, Ctrl+roda zoom di bawah kursor, Shift+roda horizontal, seret latar, tombol fit dianimasikan 0,4 dtk (`cubic-bezier(.65,0,.35,1)`), kartu bergeser 0,4 dtk saat lipat/buka, pratinjau mini + "N chat di dalam", garis + panah, pill status (Ada kendala, Beres), chat beres redup, saringan Beres/Fokus hari ini + badge jumlah di Tampilan, keadaan kosong Fokus (🔍 + CTA) di dua tema, Ctrl+K buka/tutup, rename inline klik 2× judul (petunjuk Enter/Esc, Esc batal), drag kartu, resize sudut, masuk proyek + kamera per tampilan, buka chat lalu kembali lewat "← Peta" (kamera, lipatan, pilihan tersimpan). Token warna terang/gelap identik nilai per nilai dengan `tema/dasar.css`.
 
@@ -675,6 +682,8 @@ Semua temuan rusak/beda/poles di §12.1–§12.3 sudah ditutup oleh T-242–T-24
 Sesi `S-2026-11-19-claude-peta-visual`, 2026-11-19. **Acuan mutlak = legacy** (K-91): `app/src/renderer/kanvas/` + jendela Fungu Legacy yang sedang jalan. Dibandingkan **secara visual** di zoom 100 %: jendela legacy asli (`jendela-gelap.png`, kiri) dan halaman mandiri berisi markup `KartuNode.tsx` + `kanvas.css` + `tema/dasar.css` asli dengan data yang sama seperti profil uji fork (8 keadaan × 2 tema), lalu jendela dev fork (CDP 9239, `prefers-color-scheme` diemulasi, tangkapan `PrintWindow`). Pasangan screenshot: [`design/acuan/paritas-peta/`](../design/acuan/paritas-peta/) — `kartu-gelap.png`, `kartu-terang.png` (kiri legacy, kanan fork setelah perbaikan), `jendela-gelap.png`, `jendela-terang.png` (T-257: jendela penuh 1264 × 792, zoom 100 %; kiri `legacy-jendela.html` = markup `Kanvas.tsx`/`BarAtas.tsx`/`KartuNode.tsx` + CSS legacy asli dengan data profil uji, kanan jendela dev fork).
 
 K = `app/src/renderer/kanvas/`, W = `packages/ui/src/project-sidebar/workspace-map/`. Status: **sama** (sudah sama sebelum T-256) · **beda → sama** (diperbaiki T-256) · **pengecualian** (§13.3).
+
+> **Usang untuk grup sintetis (K-97, 2026-11-23):** baris "chip folder grup", "jumlah ikon grup/proyek", "kartu akar", dan pengecualian "klik 2× grup tanpa proyek" adalah riwayat saat tipe kartu `group` masih ada. Sejak T-267 semua kartu node memakai `ProjectNode`; chip folder warisan, ikon hover, dan klik 2× berlaku untuk node mana pun.
 
 ### 13.1 Kartu dan isinya
 
@@ -770,3 +779,33 @@ Peta bisa menyusun ulang hubungan induk–anak tanpa dialog "Pindahkan…": node
 - **Posisi tidak bergerak:** menyambung dan memutus membekukan posisi semua kartu yang tampil dan melewati refit kamera (K-94). Tata letak otomatis hanya untuk kartu baru; "Rapikan posisi" mengembalikan tata letak otomatis kalau user mau.
 - **Aturan:** grup→grup, grup→proyek (grup peta), proyek→grup peta, grup→chat seproyek. Ditolak: lingkaran, proyek→proyek, proyek→chat, chat sebagai induk. Satu node satu induk; sambung ulang = pindah induk, termasuk cabangnya.
 - **Berkas:** `map-links.ts` (aturan + port + geometri, 16 tes), `freeze.ts` + `useMapFreeze.ts` (pembekuan posisi), `useMapLinkActions.ts` (aksi + penyimpanan port), `MapLinkLayer.tsx` (titik/ring target), `useMapPointer.ts` (gestur), `MapWires` (garis per sisi + hit path), `map-theme.css` (gaya). Mockup: `design/acuan/Fungu Peta Sambung Node.html` (`?langkah=1..6` menunjukkan keadaan tetap).
+
+> **Revisi K-97 (T-268/T-270):** aturan "grup→proyek/proyek→grup" di atas usang. Sejak node = `projects`, garis node→node boleh dua arah selama tidak siklik dan host sama; menarik garis ke kartu lain menjadikan kartu tujuan **anak** kartu sumber, dan menarik garis yang ada ke ruang kosong mengembalikan anak ke akar. Garis induk→chat tetap tidak bisa dicabut. Saat uji T-270, semua `MapEdge` sempat ditandai `removable: false` (sisa T-267) sehingga garis node tidak bisa ditarik; T-270 mengembalikannya `removable: true` untuk node→node (bukan chat).
+
+## 14. Model node K-97 dan uji ujung-ke-ujung (T-266–T-270, 2026-11-23)
+
+Ringkasan yang wajib diingat setelah milestone MN selesai:
+
+- **Satu node = satu baris `projects`.** `parent_id` menyimpan induk (`NULL` = akar), `position` urutan saudara, `pinned` bintang. Nama unik per induk, bukan per host. Induk wajib host sama, bukan diri/keturunan, dan tidak terhapus; proyek remote tetap di akar.
+- **Folder = `project_roots`.** Node boleh tanpa folder. Folder efektif dihitung saat dipakai: root utama sendiri, atau root utama leluhur terdekat. Folder warisan **tidak** disalin ke `project_roots`. Satu folder hanya boleh dipakai satu node hidup; pelanggaran → `project.root-owned-by-other` dan toast "Folder ini sudah dipakai node «X»".
+- **Chat = task dengan `project_id`.** `prepareSession` memakai folder efektif leluhur sebagai `workspacePath` tanpa membuat root baru. Hapus node = soft-delete seluruh subtree; pulihkan hanya node itu, dan kalau induknya masih terhapus node naik ke akar.
+- **UI.** Semua kartu `ProjectNode`; satu menu ⋯ (`root`/`node`/`task`) menulis lewat `projectService`; klik 2× latar = node baru, klik 2× node = chat baru; chat baru dari node memakai `projectId` saja (tambalan `folderTarget` dicabut). Yang tetap di `localStorage` hanya tampilan: posisi, kamera, lipat, bentuk rapikan, sisi garis.
+- **Berkas kunci:** `packages/services/src/project-storage/{schema,project-tree,project-repository}.ts`, `packages/services/src/project/index.ts`, `workspace-map/{model,map-forest,node-actions,useMapNodeActions,useMapNodeMove,useMapProjectDialogs,map-links,useMapLinkActions}.ts[x]`. Rincian langkah ada di [NODE-PROYEK.md](NODE-PROYEK.md); riwayat patch upstream di [FORK.md](FORK.md).
+
+**Hasil skenario "Bara" di jendela dev terisolasi** (`dev-desktop-isolated.ps1`, CDP 9239, 1920×1152, profil dibersihkan lebih dulu; terang + gelap diemulasi lewat `prefers-color-scheme`):
+
+| # | Skenario | Hasil |
+|---|---|---|
+| 1 | Klik 2× latar → "Node baru" → ganti nama "Bara" → Atur folder `…\Bara` → klik 2× → kirim chat | ✅ Satu kotak "Bara" saja; composer menampilkan proyek **Bara**, task tersimpan `project_id=Bara`, `workspace_path=…\Bara` |
+| 2 | Subnode "api" tanpa folder → klik 2× → kirim chat | ✅ Composer menampilkan **api**; chat berjalan di folder Bara (`workspace_path=root_path=…\Bara`), kartu chat muncul di kolom kanan "api" |
+| 3 | Node kedua diberi folder Bara yang sama | ✅ Ditolak `project.root-owned-by-other`, toast "Folder ini sudah dipakai node “Bara”", node tetap tanpa folder |
+| 4 | Bintangi "api" → Fokus hari ini → restart | ✅ Fokus hanya menampilkan cabang api; setelah restart menu berbunyi "Lepas bintang" dan `projects.pinned=1` tetap ada |
+| 5 | Tarik garis "api" ke node lain → induk pindah | ✅ Menarik garis induk→api lalu melepasnya di "Lain" membuat `api.parent_id=Lain`; semua posisi kartu identik sebelum/sesudah (K-94). Menarik garis ke ruang kosong mengembalikan "Lain" ke akar; menariknya kembali ke "Bara" mengembalikan induk |
+| 6 | Hapus "Bara" → pulihkan dari Pengaturan › Proyek | ✅ Dialog menyebut "1 subnode dan 2 chat"; `Bara`, `api`, dan chat-nya soft-delete/hapus; "Lain" tetap. Restore Bara mengembalikan Bara di akar, `api` tetap terhapus (K-97 model 10) |
+
+**Dua bug yang ketahuan saat uji dan diperbaiki di T-270:**
+
+1. `reserveCreatedTask` menolak chat dari node tanpa folder sendiri (`project.cwd-not-in-roots`), padahal `prepareSession` sudah mengembalikan folder warisan. Kini aturannya sama dengan `moveTask`: cwd boleh = folder efektif leluhur selama node tidak punya root sendiri. Tes regresi di `projectRepositoryTree.test.ts`.
+2. Semua `MapEdge` ditandai `removable: false` sehingga garis node→node tidak bisa ditarik dan `planDetach` tidak terjangkau. Kini node→node `removable: true`; node→chat tetap `false`. Tes `map-forest.test.ts` disesuaikan.
+
+**Batas lingkungan uji:** agen tidak bisa menjawab karena langganan Claude di profil dev perlu login ulang ("The current model is no longer available"). Sesi/task tetap dibuat dengan proyek dan folder yang benar, jadi yang diuji adalah penempatan node/chat, bukan jawaban model. Screenshot terang/gelap: [`design/acuan/paritas-peta/t270-node-terang.png`](../design/acuan/paritas-peta/t270-node-terang.png), [`t270-node-gelap.png`](../design/acuan/paritas-peta/t270-node-gelap.png).

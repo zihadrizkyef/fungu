@@ -674,10 +674,13 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
           if (project.deleted && input.additionalDirectories === undefined)
             throw new Error("project.deleted");
           if (project.hostId !== host) throw new Error("project.cross-host-move");
-          if (
-            input.additionalDirectories === undefined &&
-            !project.roots.some((root) => root.rootPath === task.workspacePath)
-          )
+          // K-97: a node without its own folder inherits the nearest ancestor's folder, so a
+          // chat created there starts in that effective folder. Same rule as moveTask.
+          const covered =
+            project.roots.some((root) => root.rootPath === task.workspacePath) ||
+            (project.roots.length === 0 &&
+              this.effectiveRootPath(project.id) === task.workspacePath);
+          if (input.additionalDirectories === undefined && !covered)
             throw new Error("project.cwd-not-in-roots");
         }
         // 创建归属必须先于 CLI 首发；空事实不是假会话，列表只读取已有 CLI 事实的行。

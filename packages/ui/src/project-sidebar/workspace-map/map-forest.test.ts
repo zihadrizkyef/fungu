@@ -18,7 +18,11 @@ function mapTask(overrides: Partial<MapTask> = {}): MapTask {
   };
 }
 
-function mapProject(key: string, tasks: MapTask[], overrides: Partial<MapProject> = {}): MapProject {
+function mapProject(
+  key: string,
+  tasks: MapTask[],
+  overrides: Partial<MapProject> = {},
+): MapProject {
   return {
     key,
     id: key,
@@ -113,8 +117,9 @@ describe("layoutMap over the project tree", () => {
     expect(childNode?.x).toBe((parentNode?.x ?? 0) + (parentNode?.w ?? 0) + MAP_COLUMN_GAP);
     // The child's chat hangs one column further right.
     expect(chatNode?.x).toBe((childNode?.x ?? 0) + (childNode?.w ?? 0) + MAP_COLUMN_GAP);
-    // Parent → child is the upstream fact; child → chat too (no detach in T-267).
-    expect(layout.edges).toContainEqual({ from: "bara", to: "api", removable: false });
+    // Node → node is the upstream fact and can be pulled off (T-270); node → chat
+    // stays fixed because a chat has no "no project" state upstream (K-97 model 9).
+    expect(layout.edges).toContainEqual({ from: "bara", to: "api", removable: true });
     expect(layout.edges).toContainEqual({ from: "api", to: "task:a1", removable: false });
   });
 

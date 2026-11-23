@@ -246,9 +246,7 @@ export function branchPreviewTree(branch: MapBranch): MapFoldPreview {
 }
 
 /** One child of a card as the layout draws it: a nested branch or a chat. */
-type MapChildItem =
-  | { kind: "branch"; branch: MapBranch }
-  | { kind: "chat"; task: MapTask };
+type MapChildItem = { kind: "branch"; branch: MapBranch } | { kind: "chat"; task: MapTask };
 
 /** Sort the children of one card by a stored order, keeping forest order for unknowns. */
 function orderItems(
@@ -482,9 +480,10 @@ export function layoutMap(
         if (item.kind === "branch") {
           const sub = buildBranch(item.branch, childX, prepared.key, depth + 1);
           for (const node of sub.nodes) childNodes.push({ ...node, y: node.y + cursor });
-          // A wire between nodes is the upstream `parentId` fact; the connect
-          // gesture that could pull one off returns in T-268.
-          childEdges.push({ from: prepared.key, to: branchKey(item.branch), removable: false });
+          // A wire between nodes is the upstream `parentId` fact. It can be pulled
+          // off (T-261/K-94, T-270): releasing it on empty space moves the child to
+          // the root; releasing it on another node reparents it.
+          childEdges.push({ from: prepared.key, to: branchKey(item.branch), removable: true });
           childEdges.push(...sub.edges);
           // Legacy spaces nested siblings like leaves (`JARAK_Y`); only top-level
           // branches get the extra `JARAK_CABANG` below.
@@ -564,13 +563,13 @@ export function layoutMap(
         if (item.kind === "branch") {
           const sub = buildBranchDown(item.branch, cursor, childY, prepared.key, depth + 1);
           childNodes.push(...sub.nodes);
-          // Same wire rule as the sideways tree; bagan wires hang from the bottom
-          // edges (T-262).
+          // Same wire rule as the sideways tree (detachable node→node); bagan wires
+          // hang from the bottom edges (T-262).
           childEdges.push({
             from: prepared.key,
             to: branchKey(item.branch),
             side: "v",
-            removable: false,
+            removable: true,
           });
           childEdges.push(...sub.edges);
           cursor += sub.span + MAP_TASK_GAP;

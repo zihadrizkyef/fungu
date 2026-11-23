@@ -30,7 +30,6 @@ Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`).
 
 | ID    | Task | Status | Butuh | Area | Dikerjakan | Hasil |
 | ----- | ---- | ------ | ----- | ---- | ---------- | ----- |
-| T-270 | Uji ujung-ke-ujung (skenario "Bara") di jendela dev + perbarui PETA.md/FORK.md | todo | T-268, T-269 | `docs/` | | |
 
 ## MF · Fork ZCode (sejak K-68, 2026-11-10)
 
