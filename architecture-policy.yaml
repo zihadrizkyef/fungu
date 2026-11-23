@@ -1926,6 +1926,11 @@ exceptions:
       - packages/ui/src/lib/claudeCliThoughtOption.ts
       - packages/ui/src/lib/claudeCliSlashCommands.ts
     reason: Dua helper murni untuk opsi effort dan perintah slash Claude (T-214/T-215) dari initialize CLI; keduanya dipakai claude-model-group dan V4ComposerToolbar, tidak mengubah owner modul ui. Mengambil alih seluruh packages/ui/src/lib di luar lingkup milestone MC.
+  - id: composer-recent-last-model-test
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/lib/composerRecent.test.ts
+    reason: Tes murni di samping implementasi upstream yang sudah dikelola, untuk perilaku Record model terakhir saat chat baru dibuat dari node (fallback ke scope root, termasuk model langganan Claude). Tidak memindahkan owner modul ui.
   - id: region-copy-suggested-prompts-edit
     rule: unmanaged-new-file
     paths: [packages/ui/src/v4/featureSuggestedPrompts.ts]
