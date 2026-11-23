@@ -301,7 +301,7 @@ Setiap perubahan Fungu **wajib** tercatat di sini. Berkas di luar daftar ini mil
 | `packages/ui/src/v4/SessionPane.tsx` | **diubah** (2026-11-16, T-213): handler Login memanggil `claudeCliService.mulaiLogin()` |
 | `packages/ui/src/i18n/locales/en-US.ts` + `zh-CN.ts` | **diubah** (2026-11-16, T-213): kunci `chat.error.claudeLogin` |
 | `design/README.md` | **diubah** (2026-11-16, T-213): daftarkan `acuan/Fungu Galat Login Claude.html` |
-| `packages/ui/src/lib/claudeCliThoughtOption.ts` | **baru** (2026-11-17, T-214): opsi thought dari `ModelClaudeCli.effort` (hasil `initialize`) |
+| `packages/ui/src/lib/claudeCliThoughtOption.ts` | **baru** (2026-11-17, T-214): opsi thought dari `ModelClaudeCli.effort` (hasil `initialize`); sejak 2026-11-24 nilai kosong jatuh ke default `medium` |
 | `packages/ui/src/claude-model-group/useClaudeCliThoughtOption.ts` | **baru** (2026-11-17, T-214): hook pembaca daftar model/effort dari `claudeCliService` |
 | `packages/ui/src/v4/composer/V4ComposerToolbar.tsx` | **diubah** (2026-11-17, T-214): memakai opsi effort Claude untuk provider `claude-cli` |
 | `packages/ui/src/lib/claudeCliThoughtOption.test.ts` | **baru** (2026-11-17, T-214): 4 tes opsi effort. Didaftarkan di `scripts/engineering-test-files.json` |

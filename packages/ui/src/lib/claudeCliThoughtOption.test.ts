@@ -31,14 +31,21 @@ describe("bangunOpsiEffortClaude (T-214)", () => {
     });
   });
 
-  it("mengosongkan nilai yang tidak didukung model", () => {
+  it("memakai medium saat nilai belum dipilih atau tidak didukung model", () => {
     const hasil = bangunOpsiEffortClaude({
       view,
       providerId: CLAUDE_CLI_PROVIDER_ID,
       modelId: "claude-opus-4-6",
       currentValue: "max",
     });
-    expect(hasil?.currentValue).toBe("");
+    expect(hasil?.currentValue).toBe("medium");
+    expect(
+      bangunOpsiEffortClaude({
+        view,
+        providerId: CLAUDE_CLI_PROVIDER_ID,
+        modelId: "claude-opus-4-6",
+      })?.currentValue,
+    ).toBe("medium");
   });
 
   it("tidak membuat opsi untuk model tanpa effort", () => {
