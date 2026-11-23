@@ -100,6 +100,9 @@ export function resolveSessionModelUnavailable(params: {
 }): SessionModelUnavailable | null {
   const { sessionId, modelSelection, modelSelectionState } = params;
   if (!sessionId || !modelSelection || modelSelectionState.status !== "ready") return null;
+  // K-83: model langganan Claude sengaja tidak ada di registry ZCode; validasinya milik CLI.
+  // View selalu memberi provider-not-found untuk pilihan ini, bukan tanda model sudah hilang.
+  if (modelSelection.providerId === CLAUDE_CLI_PROVIDER_ID) return null;
   const issue = modelSelectionState.view.selectionIssue;
   if (!issue || !SESSION_MODEL_UNAVAILABLE_ISSUES.has(issue)) return null;
   return {
