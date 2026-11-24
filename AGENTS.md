@@ -1,5 +1,7 @@
 # Fungu: panduan untuk agent
 
+> **Sejak 2026-11-24 (K-98) branch `main` bukan Fungu lagi.** `main` = ZCode v4.0.0 bersih tanpa satu pun berkas Fungu; panduan ini hanya berlaku di branch `arsip/fungu-2026-11-24`. Jangan menambal Fungu di `main`. Ringkasan: [ARSIP.md](ARSIP.md).
+
 > Berlaku untuk **semua agent** (Claude Code, Codex, opencode, Cursor, Gemini, dan lainnya). `CLAUDE.md` hanya mengimpor file ini.
 > Aturan bersama ditulis **di sini**, bukan di file khusus satu tool.
 

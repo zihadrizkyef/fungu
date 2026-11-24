@@ -1,5 +1,7 @@
 # Fork: cara Fungu hidup di dalam ZCode
 
+> **Historis sejak 2026-11-24 (K-98).** `main` = ZCode v4.0.0 bersih tanpa patch Fungu. Daftar berkas patch, titik sisip, dan aturan sinkron di bawah menggambarkan branch `arsip/fungu-2026-11-24`, bukan `main`. Kalau Fungu dibangun ulang, daftar ini jadi bahan acuan, bukan yang disalin utuh.
+
 > **Cara baca (jangan baca seluruh file):**
 > - **Selalu:** "Konsep", "Tiga hal yang mudah tertukar", "Alur satu perubahan Fungu".
 > - **Menyentuh peta/navigasi:** "Di mana daftar workspace hidup", "Titik sisip Peta Proyek", "Data status yang sudah tersedia".

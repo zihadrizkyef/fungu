@@ -1,5 +1,7 @@
 # Dokumen Fungu
 
+> **Historis sejak 2026-11-24 (K-98).** `main` = ZCode v4.0.0 bersih tanpa Fungu; seluruh dokumen di folder ini menjelaskan branch `arsip/fungu-2026-11-24`. Mulai dari [../ARSIP.md](../ARSIP.md).
+
 Folder `docs/` berisi dua jenis dokumen yang tercampur:
 
 - **Dokumen Fungu**: daftar di bawah ini. Hanya ini yang perlu kamu kenal.

@@ -2,6 +2,8 @@
 
 Papan ini **hanya berisi task yang masih terbuka** (`todo`, `doing`, `blocked`). Task `done` dan `batal` ada di [TASKS-ARSIP.md](TASKS-ARSIP.md). Kalau ID di kolom "Butuh" tidak ada di sini, berarti sudah selesai atau batal.
 
+> **Dibekukan 2026-11-24 (K-98).** `main` = ZCode v4.0.0 bersih tanpa Fungu; papan ini hanya berlaku di branch `arsip/fungu-2026-11-24`. Tidak ada task yang dikerjakan sampai user memutuskan Fungu dibangun ulang.
+
 **Cara pakai:**
 
 1. Baca ulang file ini tepat sebelum mengklaim.

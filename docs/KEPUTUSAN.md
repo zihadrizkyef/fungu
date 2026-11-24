@@ -984,3 +984,15 @@ Format: **K-nomor · judul** · tanggal · status (Berlaku / Diganti / Usulan).
 - **Tetap di `localStorage`:** posisi kartu, kamera, lipat/buka, bentuk rapikan, sisi garis (murni tampilan).
 - **Ditolak:** (a) mengubah grup menjadi proyek hanya saat folder disetel, karena masih menyisakan dua jenis kotak; (b) tabel `fungu_nodes` terpisah yang menunjuk ke proyek, karena menghasilkan dua kolom favorit dan dua sumber nama.
 - **Batas:** proyek remote tetap di akar; pohon hanya untuk host lokal.
+
+## K-98 · Fungu dibekukan; `main` = ZCode v4.0.0 bersih
+
+**Berlaku** · 2026-11-24 · menggantikan bentuk repo K-71/K-89/K-97 untuk branch `main`.
+
+- **Permintaan user:** setelah Fungu selesai sampai milestone MN, user tidak puas dan menyebut sumber utamanya **bug & keandalan**. "Bikin ulang dari 0" = fork ZCode dimulai ulang **tanpa Fungu sama sekali**, bukan menulis ulang UI di atas tambalan lama.
+- **Dipilih:** seluruh Fungu dibekukan di branch `arsip/fungu-2026-11-24` (+ tag `arsip-fungu-2026-11-24`), lalu `main` diganti isi `upstream/main` = ZCode **v4.0.0** (`a4b44451`) dalam satu commit biasa (`e7fc7ebd`). `main` identik dengan upstream; tidak ada satu pun berkas Fungu. Fase sekarang = memakai ZCode bersih untuk menilai keandalannya.
+- **Ditolak:** (a) menulis ulang UI Fungu di atas tambalan lama — permukaan bug (671 berkas baru + 120 berkas upstream yang ditambal) tetap ada; (b) force-push/reset paksa `main` — riwayat Fungu harus tetap bisa dibuka; (c) membuang Fungu tanpa arsip.
+- **Konsekuensi yang diterima:** aplikasi kehilangan peta node=proyek, dukungan langganan Claude lewat binary `claude`, ikon/judul Fungu, locale Indonesia, dan semua redesign halaman. Semua itu hanya ada di branch arsip.
+- **Batas:** bangun ulang Fungu **belum diputuskan**. Jangan menambah kode atau dokumen Fungu ke `main` tanpa keputusan baru dari user. ZCode terpasang dan data user tidak disentuh; installer upstream tidak dibangun karena identitasnya bisa menimpa ZCode terpasang.
+- **Bukti:** `git diff upstream/main main` kosong; `pnpm bootstrap` + `pnpm dev:desktop` (profil temp) membuka onboarding "Welcome to ZCode" lalu UI ZCode tanpa peta/logo/locale Fungu; push `main` lolos `verify:pre-push` upstream.
+- **Alasan:** user: "lagi2 aku mau bikin ulang dari 0 … fork zcode ulang tanpa ada fungu sama sekali".
