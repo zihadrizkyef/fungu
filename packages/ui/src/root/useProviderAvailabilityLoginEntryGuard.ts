@@ -10,17 +10,6 @@ export interface ProviderAvailabilityLoginEntryGuardResult {
   shouldOpenLoginEntry: boolean;
 }
 
-/** Login screen opens when no ZCode region/provider is set up, unless Claude subscription is on. */
-export function shouldOpenProviderLoginEntry(params: {
-  providerFamilyDomain: string | null | undefined;
-  hasUser: boolean;
-  hasUsableProvider: boolean;
-  claudeSubscriptionReady: boolean;
-}): boolean {
-  if (params.claudeSubscriptionReady) return false;
-  return !params.providerFamilyDomain || (!params.hasUser && !params.hasUsableProvider);
-}
-
 export function useProviderAvailabilityLoginEntryGuard({
   enabled = true,
   user,
@@ -31,14 +20,8 @@ export function useProviderAvailabilityLoginEntryGuard({
   refreshProviderState,
   readModelSelectionView,
   setLoginEntryOpen,
-  claudeSubscriptionReady = false,
 }: {
   enabled?: boolean;
-  /**
-   * T-237/K-83: Claude subscription (official `claude` binary) is a usable model source on its
-   * own, so the ZCode login screen must not be forced when it is on.
-   */
-  claudeSubscriptionReady?: boolean;
   user: UserInfo | null;
   isRestoringOAuthSession: boolean;
   providerFamilyDomain: string | null | undefined;
@@ -71,12 +54,7 @@ export function useProviderAvailabilityLoginEntryGuard({
         : modelSelectionView;
       const availability = resolveProviderAvailabilityState({ modelSelectionView: refreshedView });
       const { hasUsableProvider, providerCount } = availability;
-      const shouldOpenLoginEntry = shouldOpenProviderLoginEntry({
-        providerFamilyDomain,
-        hasUser: Boolean(user),
-        hasUsableProvider,
-        claudeSubscriptionReady,
-      });
+      const shouldOpenLoginEntry = !providerFamilyDomain || (!user && !hasUsableProvider);
 
       // 未登录且没有可用模型配置时必须引导用户连接账号或填写 API Key。
       // 启动检查、API Key 设置回流等入口统一走这里，避免各处复制判断后语义分叉。
@@ -88,7 +66,6 @@ export function useProviderAvailabilityLoginEntryGuard({
         hasUser: Boolean(user),
         hasProviderFamilyDomain: Boolean(providerFamilyDomain),
         shouldOpenLoginEntry,
-        claudeSubscriptionReady,
       });
       setLoginEntryOpen(shouldOpenLoginEntry);
       return {
@@ -98,7 +75,6 @@ export function useProviderAvailabilityLoginEntryGuard({
       } satisfies ProviderAvailabilityLoginEntryGuardResult;
     },
     [
-      claudeSubscriptionReady,
       enabled,
       modelSelectionView,
       providerFamilyDomain,

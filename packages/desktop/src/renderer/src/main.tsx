@@ -22,13 +22,13 @@ import "@zcode/ui/styles.css";
 import { connectViaMessagePort, createMessagePortServiceConnection } from "@zcode/client";
 import {
   InternalChannels,
+  DesktopCommandIds,
   databaseStartupStateSchema,
   type DatabaseStartupControl,
   parseLaunchMarks,
   LAUNCH_MARKS_QUERY_KEY,
   type LaunchMarks,
   DEFAULT_LOCALE,
-  ZCODE_PRODUCT_FLAVOR,
   isLocale,
 } from "@zcode/shared";
 import type { Locale } from "@zcode/shared";
@@ -123,26 +123,6 @@ const isLocalDevelopmentRuntime =
     }
   ).__ZCODE_LOCAL_DEVELOPMENT_RUNTIME__ === true;
 
-/**
- * Fungu (K-89): the window title is the label the taskbar and Alt+Tab show, so it has to
- * say which of the two apps this window is. Packaged Fungu is "Fungu", a source build is
- * "Fungu Dev"; the upstream names stay for the flavors this fork does not ship.
- */
-function resolveDocumentTitle(options: {
-  isLocalDevelopmentRuntime: boolean;
-  productFlavor: typeof ZCODE_PRODUCT_FLAVOR;
-}): string {
-  if (options.isLocalDevelopmentRuntime) {
-    return "Fungu Dev";
-  }
-  if (options.productFlavor === "fungu") {
-    return "Fungu";
-  }
-  return options.productFlavor === "preview" ? "ZCode Preview" : "ZCode";
-}
-
-document.title = resolveDocumentTitle({ isLocalDevelopmentRuntime, productFlavor: ZCODE_PRODUCT_FLAVOR });
-
 function readBooleanFlag(name: string, defaultValue: boolean): boolean {
   const value = new URLSearchParams(window.location.search).get(name);
   if (value == null) return defaultValue;
@@ -168,6 +148,8 @@ const pendingRemoteWorkspaceServicePorts: RemoteWorkspaceServicePortRegistration
 const remoteSessionAttachmentIds = new WeakMap<object, string>();
 
 const desktopPlatform = createDesktopPlatform({ isLocalDevelopmentRuntime });
+const restartAfterCrash = () =>
+  desktopPlatform.executeDesktopCommand(DesktopCommandIds.RestartAfterCrash);
 initializeDesktopLocalTtft(desktopPlatform);
 initializeDesktopUserActionTrace({
   platform: desktopPlatform,
@@ -191,7 +173,12 @@ const sendStartupControl = (control: DatabaseStartupControl) =>
   window.postMessage({ type: InternalChannels.DatabaseStartupControl, control }, "*");
 function renderDatabaseStartup(): void {
   appRoot?.render(
-    <AppErrorBoundary isDesktop isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop}>
+    <AppErrorBoundary
+      isDesktop
+      isMacDesktop={isMacDesktop}
+      isWindowsDesktop={isWindowsDesktop}
+      onRestart={restartAfterCrash}
+    >
       <ZCodeIntlProvider
         initialLocale={initialLocaleFlag ? initialLocale : undefined}
         resolveSystemLocale={desktopPlatform.getSystemLocale}
@@ -357,7 +344,6 @@ function initializeBusinessRoot(port: MessagePort): void {
   const services = connectViaMessagePort(port, {
     sourceServerManagementService: true,
     deviceSyncStateService: true,
-    claudeCliService: true,
     managedWorktreeService: true,
     // 扩展门面只在桌面本机 Host 注册（docs/plugins/extension-host.md）。
     extensionsService: true,
@@ -376,7 +362,12 @@ function initializeBusinessRoot(port: MessagePort): void {
   setReactErrorArmsReporter(desktopPlatform);
 
   appRoot?.render(
-    <AppErrorBoundary isDesktop isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop}>
+    <AppErrorBoundary
+      isDesktop
+      isMacDesktop={isMacDesktop}
+      isWindowsDesktop={isWindowsDesktop}
+      onRestart={restartAfterCrash}
+    >
       <ZCodeIntlProvider
         settingService={settingService}
         broadcastService={services.broadcastService}
@@ -411,7 +402,12 @@ if (windowKind !== "update-status") {
 
 if (windowKind === "update-status") {
   createRoot(document.getElementById("root")!).render(
-    <AppErrorBoundary isDesktop isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop}>
+    <AppErrorBoundary
+      isDesktop
+      isMacDesktop={isMacDesktop}
+      isWindowsDesktop={isWindowsDesktop}
+      onRestart={restartAfterCrash}
+    >
       <StartupReadyNotifier />
       <UpdateStatusWindowRoot
         platform={desktopPlatform}

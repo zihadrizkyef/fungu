@@ -58,15 +58,13 @@ export function ZCodeStartupLogo({
   className?: string;
   animated?: boolean;
 }) {
-  // viewBox is tight to the mushroom box (x 160–864, y 220–830) so the icon renders whole.
-  // The old 256×218 viewBox with scale(0.33) clipped the right side and the bottom.
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="704"
-      height="610"
+      width="118"
+      height="100"
       fill="none"
-      viewBox="160 220 704 610"
+      viewBox="0 0 256 218"
       className={cn("shrink-0 text-current", className)}
       aria-hidden="true"
       focusable="false"
@@ -80,24 +78,15 @@ export function ZCodeStartupLogo({
           values="1;0.4;1"
         />
       ) : null}
-      {/* Ikon Fungu: jamur amber dengan node tree di topinya (design/ikon/fungu-ikon.svg). */}
       <path
-        d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z"
-        fill="#faf7f2"
+        fill="currentColor"
+        d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
       />
+      <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
       <path
-        d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z"
-        fill="#e59a2e"
+        fill="currentColor"
+        d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
       />
-      <g stroke="#b86f0c" strokeWidth="20" strokeLinecap="round" fill="none">
-        <path d="M512 372L352 492" />
-        <path d="M512 372L690 470" />
-      </g>
-      <g fill="#faf7f2">
-        <circle cx="512" cy="372" r="62" />
-        <circle cx="352" cy="492" r="44" />
-        <circle cx="690" cy="470" r="48" />
-      </g>
     </svg>
   );
 }

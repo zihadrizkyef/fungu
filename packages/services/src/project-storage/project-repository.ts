@@ -19,6 +19,7 @@ import type {
   SaveProjectInput,
   VirtualProject,
 } from "#src/project-storage/contract.js";
+import { hostMismatch } from "#src/project-storage/host-mismatch.js";
 import {
   ensureHost,
   OWNERSHIP_DECIDED,
@@ -29,14 +30,6 @@ import {
   assertRemoteProjectRoots,
   assertRemoteTaskDirectories,
 } from "#src/project-storage/remote-policy.js";
-import {
-  assertFolderNotOwned,
-  deleteProjectSubtree,
-  readEffectiveRootPath,
-  readProjects,
-  requireProject,
-  resolveParentId,
-} from "#src/project-storage/project-tree.js";
 
 const executionDirectoriesSchema = z.array(z.string().min(1)).max(256);
 
@@ -50,6 +43,43 @@ function transaction<T>(db: DatabaseSync, body: () => T, write = true): T {
     if (db.isTransaction) db.exec("ROLLBACK");
     throw error;
   }
+}
+
+function readProjects(db: DatabaseSync, includeDeleted = true): VirtualProject[] {
+  const roots = db
+    .prepare(
+      "SELECT project_id,root_path,position,is_primary FROM project_roots ORDER BY position,root_path",
+    )
+    .all();
+  return db
+    .prepare(
+      `SELECT * FROM projects ${includeDeleted ? "" : "WHERE deleted=0"} ORDER BY position,project_id`,
+    )
+    .all()
+    .map((row) => ({
+      id: String(row.project_id),
+      hostId: String(row.host_id),
+      name: String(row.name),
+      nameOverridden: row.name_overridden === 1,
+      position: Number(row.position),
+      pinned: row.pinned === 1,
+      deleted: row.deleted === 1,
+      createdAt: Number(row.created_at),
+      updatedAt: Number(row.updated_at),
+      roots: roots
+        .filter((root) => root.project_id === row.project_id)
+        .map((root) => ({
+          rootPath: String(root.root_path),
+          position: Number(root.position),
+          isPrimary: root.is_primary === 1,
+        })),
+    }));
+}
+
+function requireProject(db: DatabaseSync, id: string): VirtualProject {
+  const project = readProjects(db).find((entry) => entry.id === id);
+  if (!project) throw new Error("project.not-found");
+  return project;
 }
 
 function tableExists(db: DatabaseSync, name: string): boolean {
@@ -91,14 +121,25 @@ function resolveDirectories(
 ): ProjectDirectories {
   const row = readTask(db, task);
   // 旧远端影子行仍可能保留；行与项目一致不代表当前 Host 有权加载其目录。
-  if (row && row.host_id !== ownerHostId) throw new Error("project.host-mismatch");
+  if (row && row.host_id !== ownerHostId)
+    throw hostMismatch("owner", task, {
+      rowHostId: row.host_id,
+      ownerHostId,
+      projectId: row.project_id,
+    });
   // root_path 是 cwd；worktree 任务的 workspace 是 workspace_path（项目主目录），两者分开返回，
   // 导航等调用方打开的是 workspace，执行目录只给需要 cwd 的调用方（§6.6.1）。
   const cwd = row ? String(row.root_path) : task.workspacePath;
   const workspacePath =
     row && typeof row.worktree_root === "string" ? String(row.workspace_path) : cwd;
   const project = row?.project_id ? requireProject(db, String(row.project_id)) : null;
-  if (project && row?.host_id !== project.hostId) throw new Error("project.host-mismatch");
+  if (project && row?.host_id !== project.hostId)
+    throw hostMismatch("project", task, {
+      rowHostId: row?.host_id,
+      ownerHostId,
+      projectId: project.id,
+      projectHostId: project.hostId,
+    });
   assertRemoteTaskDirectories(
     ownerHostId,
     project,
@@ -255,7 +296,6 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
       if (input.hostId && input.hostId !== hostId) throw new Error("project.host-immutable");
       const roots = [...new Set(input.roots ?? old?.roots.map((root) => root.rootPath) ?? [])];
       assertRemoteProjectRoots(this.ownerHostId, roots, old);
-      const id = old?.id ?? randomUUID();
       if (input.reuseExistingRoot) {
         if (hostId !== "local" || old || roots.length !== 1)
           throw new Error("project.invalid-directory-open");
@@ -270,9 +310,6 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
           .get(hostId, roots[0]!);
         if (existing) return requireProject(this.db, String(existing.project_id));
       }
-      // K-97: one folder = one node; reuseExistingRoot above intentionally returns the owner.
-      assertFolderNotOwned(this.db, hostId, id, roots);
-      const parentId = resolveParentId(readProjects(this.db), id, hostId, input.parentId);
       if (
         input.restoreProjectId &&
         (!old?.deleted ||
@@ -286,37 +323,34 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
         roots[0];
       if (primary !== undefined && !roots.includes(primary))
         throw new Error("project.invalid-primary-root");
+      const id = old?.id ?? randomUUID();
       const overridden =
         input.name !== undefined ? input.name.trim().length > 0 : (old?.nameOverridden ?? false);
       const baseName =
         input.name?.trim() ||
         (overridden ? old?.name : undefined) ||
         (roots[0] ? basename(roots[0]) : input.defaultName?.trim() || old?.name || "New project");
-      // K-97: names are unique per parent, not per host — siblings under different parents may
-      // share a name, so the suffix loop only counts rows with the same parent key.
-      const parentKey = parentId ?? "";
       let name = baseName;
       for (
         let suffix = 2;
         this.db
           .prepare(
-            "SELECT 1 FROM projects WHERE host_id=? AND coalesce(parent_id,'')=? AND name=? AND deleted=0 AND project_id<>?",
+            "SELECT 1 FROM projects WHERE host_id=? AND name=? AND deleted=0 AND project_id<>?",
           )
-          .get(hostId, parentKey, name, id);
+          .get(hostId, name, id);
         suffix++
       )
         name = `${baseName} (${suffix})`;
       const now = Date.now();
       // 原先用 max(position)+1 导致新建项目落在末尾；同一 Host 写事务内取最小值减一，保留已有顺序。
       this.db
-        .prepare(`INSERT INTO projects(project_id,host_id,parent_id,name,name_overridden,position,pinned,pinned_at,created_at,updated_at)
-        VALUES(?,?,?,?,?,(SELECT coalesce(min(position),1)-1 FROM projects WHERE host_id=?),?,?,?,?)
-        ON CONFLICT(project_id) DO UPDATE SET parent_id=excluded.parent_id,name=excluded.name,name_overridden=excluded.name_overridden,
+        .prepare(`INSERT INTO projects(project_id,host_id,name,name_overridden,position,pinned,pinned_at,created_at,updated_at)
+        VALUES(?,?,?,?,(SELECT coalesce(min(position),1)-1 FROM projects WHERE host_id=?),?,?,?,?)
+        ON CONFLICT(project_id) DO UPDATE SET name=excluded.name,name_overridden=excluded.name_overridden,
         pinned=excluded.pinned,pinned_at=excluded.pinned_at,deleted=0,deleted_at=NULL,updated_at=excluded.updated_at`)
         .run(
           id,
           hostId,
-          parentId,
           name,
           overridden ? 1 : 0,
           hostId,
@@ -335,10 +369,6 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
       );
       return requireProject(this.db, id);
     });
-  }
-
-  effectiveRootPath(projectId: string): string | null {
-    return readEffectiveRootPath(readProjects(this.db), projectId);
   }
 
   initializeProjectRoot(id: string, path: string): VirtualProject {
@@ -361,7 +391,11 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
   }
 
   deleteProject(id: string): void {
-    deleteProjectSubtree(this.db, id, this.ownerHostId ?? "local");
+    this.db
+      .prepare(
+        "UPDATE projects SET deleted=1,deleted_at=?,updated_at=? WHERE project_id=? AND deleted=0 AND host_id=?",
+      )
+      .run(Date.now(), Date.now(), id, this.ownerHostId ?? "local");
   }
 
   readProjectTaskRefs(id: string): Array<ProjectTaskRef & { cwd: string }> {
@@ -467,15 +501,7 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
       if (typeof task.worktree_root === "string")
         throw new Error("project.worktree-task-immovable");
       assertRemoteTaskDirectories(this.ownerHostId, project, String(task.root_path));
-      const taskRoot = task.root_path == null ? null : String(task.root_path);
-      // K-97: a node without its own folder inherits the nearest ancestor's folder; a task whose
-      // cwd already is that effective folder moves without confirmation or adding a root.
-      const covered =
-        project.roots.some((root) => root.rootPath === task.root_path) ||
-        (taskRoot !== null &&
-          project.roots.length === 0 &&
-          this.effectiveRootPath(project.id) === taskRoot);
-      if (!covered) {
+      if (!project.roots.some((root) => root.rootPath === task.root_path)) {
         if (!input.addMissingRoot) throw new Error("project.root-confirmation-required");
         this.db
           .prepare(
@@ -577,7 +603,12 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
           existing.root_path !== parent.root_path ||
           (existing.forked_from_task_id && existing.forked_from_task_id !== input.parentTaskId))
       )
-        throw new Error("project.host-mismatch");
+        throw hostMismatch("fork-parent", input.task, {
+          rowHostId: existing.host_id,
+          ownerHostId: this.ownerHostId,
+          projectId: existing.project_id ?? directories.projectId,
+          parentHostId: parent.host_id,
+        });
       if (!existing) {
         // fork 正文先由 CLI 提交；Host 在 ACK 对 UI 可见之前持久化父任务归属，避免立即打开时空归属。
         this.db
@@ -674,13 +705,10 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
           if (project.deleted && input.additionalDirectories === undefined)
             throw new Error("project.deleted");
           if (project.hostId !== host) throw new Error("project.cross-host-move");
-          // K-97: a node without its own folder inherits the nearest ancestor's folder, so a
-          // chat created there starts in that effective folder. Same rule as moveTask.
-          const covered =
-            project.roots.some((root) => root.rootPath === task.workspacePath) ||
-            (project.roots.length === 0 &&
-              this.effectiveRootPath(project.id) === task.workspacePath);
-          if (input.additionalDirectories === undefined && !covered)
+          if (
+            input.additionalDirectories === undefined &&
+            !project.roots.some((root) => root.rootPath === task.workspacePath)
+          )
             throw new Error("project.cwd-not-in-roots");
         }
         // 创建归属必须先于 CLI 首发；空事实不是假会话，列表只读取已有 CLI 事实的行。

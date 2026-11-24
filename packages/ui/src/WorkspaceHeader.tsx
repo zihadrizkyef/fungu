@@ -7,7 +7,7 @@ import type {
   RemoteTarget,
   UserInfo,
 } from "@zcode/shared";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { TID_WORKSPACE_HEADER } from "@zcode/shared/test-ids";
 import type { ConversationDropTargetController } from "@/v4/composer/conversationDropTarget.js";
 import { cn } from "@/components/lib/utils.js";
@@ -17,7 +17,6 @@ import {
   WorkspaceHeaderTitleSection,
 } from "@/WorkspaceHeaderSections.js";
 import type { WorkspaceHeaderVariant } from "@/WorkspaceHeaderSections/shared.js";
-import { ChatStatusPill } from "@/project-sidebar/index.js";
 
 /**
  * 侧栏收起时左上角浮层（侧栏开关、前进后退、新建、更新）盖在内容区顶栏上，顶栏需要让出的左侧留白。
@@ -90,9 +89,6 @@ export function WorkspaceHeader({
   onReloadSession,
   reloadSessionDisabled,
   reloadSessionPending,
-  reserveTopOverlaySpace,
-  showInlineWindowControls,
-  leadingSlot,
 }: {
   variant?: WorkspaceHeaderVariant;
   draftDropTargetController?: ConversationDropTargetController | null;
@@ -148,36 +144,21 @@ export function WorkspaceHeader({
   onCreateTask: () => void;
   onOpenWorkspace: () => void;
   allowOpenWorkspace?: boolean;
-  /**
-   * Fungu (T-179, K-72): the desktop shell draws its own title bar and no longer floats
-   * the sidebar-toggle overlay over this header. `false` drops the padding that reserved
-   * room for that overlay.
-   */
-  reserveTopOverlaySpace?: boolean;
-  /** Fungu (T-179): the title bar owns the window buttons now, so the header must not draw them twice. */
-  showInlineWindowControls?: boolean;
-  /** Extra controls shown before the task title (Fungu uses it for the "back to map" button). */
-  leadingSlot?: ReactNode;
 }) {
   const [selectedEditor, setSelectedEditor] = useState<EditorInfo | null>(null);
   // Linux 与 Windows 共用内联窗控，不再预留旧悬浮窗控的标题栏区域。
-  const usesInlineWindowControls =
-    showInlineWindowControls ?? Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop));
-  const headerWindowControlsPaddingClass =
-    reserveTopOverlaySpace === false
-      ? false
-      : resolveTopOverlayLeadingPaddingClass({
-          isSidebarVisible,
-          isMacDesktop,
-          isMacFullscreen,
-          hasUpdateReady,
-        });
+  const usesInlineWindowControls = Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop));
+  const headerWindowControlsPaddingClass = resolveTopOverlayLeadingPaddingClass({
+    isSidebarVisible,
+    isMacDesktop,
+    isMacFullscreen,
+    hasUpdateReady,
+  });
 
   return (
     <header
       data-testid={TID_WORKSPACE_HEADER}
       data-workspace-header-variant={variant}
-      data-fungu-header={leadingSlot ? "true" : undefined}
       className={cn(
         "@container/workspace-header relative flex w-full shrink-0 h-12 border-b",
         variant === "draft" ? "border-transparent" : "border-border/50",
@@ -200,60 +181,48 @@ export function WorkspaceHeader({
           headerWindowControlsPaddingClass,
         )}
       >
-        {/* Fungu (T-250): one left-aligned row — ← Peta · title · status pill — instead of
-            a title floating in the middle between the back button and the actions. */}
-        <div
-          data-fungu-header-lead={leadingSlot ? "true" : undefined}
-          className={cn("flex min-w-0 items-center gap-1", leadingSlot ? "flex-1" : "contents")}
-        >
-          {leadingSlot}
-          {leadingSlot && variant === "task" ? (
-            <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-          ) : null}
-          {variant === "task" || remoteTarget || workspaceIdentity || remoteSessionId ? (
-            <WorkspaceHeaderTitleSection
-              variant={variant}
-              readOnlyReason={readOnlyReason}
-              workspaceAbsPath={workspaceAbsPath}
-              remoteSessionId={remoteSessionId}
-              workspaceIdentity={workspaceIdentity}
-              remoteTarget={remoteTarget}
-              localWorkspacePath={localWorkspacePath}
-              projectName={projectName}
-              activeTaskTitle={activeTaskTitle}
-              activeTaskChangeSummary={activeTaskChangeSummary}
-              activeTaskId={activeTaskId}
-              activeTraceId={activeTraceId}
-              activeSessionId={activeSessionId}
-              activeTaskProvider={activeTaskProvider}
-              resolvedActiveTaskMeta={resolvedActiveTaskMeta}
-              gitSummary={gitSummary}
-              gitDirtyFileCount={gitDirtyFileCount}
-              sessionLogPath={sessionLogPath}
-              nativeSessionLogProvider={nativeSessionLogProvider}
-              nativeSessionLogPath={nativeSessionLogPath}
-              nativeSessionLogExists={nativeSessionLogExists}
-              nativeSessionLogLoading={nativeSessionLogLoading}
-              providerWorkspaceConfigPath={providerWorkspaceConfigPath}
-              providerWorkspaceConfigExists={providerWorkspaceConfigExists}
-              providerWorkspaceConfigLoading={providerWorkspaceConfigLoading}
-              workspaceHeaderState={workspaceHeaderState}
-              isMacDesktop={isMacDesktop}
-              isMacFullscreen={isMacFullscreen}
-              isWindowsDesktop={isWindowsDesktop}
-              isWebRemoteControl={isWebRemoteControl}
-              simplifyForNarrowRemote={simplifyForNarrowRemote}
-              selectedEditor={selectedEditor}
-              onReloadSession={onReloadSession}
-              reloadSessionDisabled={reloadSessionDisabled}
-              reloadSessionPending={reloadSessionPending}
-              onRefreshGit={onRefreshGit}
-            />
-          ) : leadingSlot ? null : (
-            <div className="min-w-0 flex-1" aria-hidden="true" />
-          )}
-          {leadingSlot && variant === "task" ? <ChatStatusPill taskId={activeTaskId} /> : null}
-        </div>
+        {variant === "task" || remoteTarget || workspaceIdentity || remoteSessionId ? (
+          <WorkspaceHeaderTitleSection
+            variant={variant}
+            readOnlyReason={readOnlyReason}
+            workspaceAbsPath={workspaceAbsPath}
+            remoteSessionId={remoteSessionId}
+            workspaceIdentity={workspaceIdentity}
+            remoteTarget={remoteTarget}
+            localWorkspacePath={localWorkspacePath}
+            projectName={projectName}
+            activeTaskTitle={activeTaskTitle}
+            activeTaskChangeSummary={activeTaskChangeSummary}
+            activeTaskId={activeTaskId}
+            activeTraceId={activeTraceId}
+            activeSessionId={activeSessionId}
+            activeTaskProvider={activeTaskProvider}
+            resolvedActiveTaskMeta={resolvedActiveTaskMeta}
+            gitSummary={gitSummary}
+            gitDirtyFileCount={gitDirtyFileCount}
+            sessionLogPath={sessionLogPath}
+            nativeSessionLogProvider={nativeSessionLogProvider}
+            nativeSessionLogPath={nativeSessionLogPath}
+            nativeSessionLogExists={nativeSessionLogExists}
+            nativeSessionLogLoading={nativeSessionLogLoading}
+            providerWorkspaceConfigPath={providerWorkspaceConfigPath}
+            providerWorkspaceConfigExists={providerWorkspaceConfigExists}
+            providerWorkspaceConfigLoading={providerWorkspaceConfigLoading}
+            workspaceHeaderState={workspaceHeaderState}
+            isMacDesktop={isMacDesktop}
+            isMacFullscreen={isMacFullscreen}
+            isWindowsDesktop={isWindowsDesktop}
+            isWebRemoteControl={isWebRemoteControl}
+            simplifyForNarrowRemote={simplifyForNarrowRemote}
+            selectedEditor={selectedEditor}
+            onReloadSession={onReloadSession}
+            reloadSessionDisabled={reloadSessionDisabled}
+            reloadSessionPending={reloadSessionPending}
+            onRefreshGit={onRefreshGit}
+          />
+        ) : (
+          <div className="min-w-0 flex-1" aria-hidden="true" />
+        )}
         <WorkspaceHeaderActionSection
           variant={variant}
           activeTaskId={activeTaskId}

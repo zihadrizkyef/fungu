@@ -121,6 +121,4 @@ export interface WorkspaceSettingsLayerProps {
   onLogin?: () => void;
   onLogout?: () => void;
   user?: UserInfo | null;
-  /** Fungu (T-199): the Fungu title bar floats above the settings page. */
-  underFunguTitleBar?: boolean;
 }

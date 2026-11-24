@@ -3,18 +3,6 @@ import { useEffect, useState, useCallback } from "react";
 export type Theme = "light" | "dark" | "zai-light" | "zai-dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
-/**
- * Fungu (K-45, T-253): the app theme always follows the operating system.
- * Fungu has no theme switch, so every read and write of the stored preference
- * (`zcode-theme`) resolves to "system". Only the effective value changes; the
- * storage key and the `Theme` type stay upstream's (no data-model change).
- */
-export const FUNGU_THEME: Theme = "system";
-
-export function funguTheme(_requested?: Theme | null): Theme {
-  return FUNGU_THEME;
-}
-
 const STORAGE_KEY = "zcode-theme";
 const BROWSER_THEME_SURFACE_ATTRIBUTE = "data-zcode-browser-theme-surface";
 
@@ -95,12 +83,11 @@ export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     // 默认主题统一收敛到 Zai dark，避免旧 hook 兜底值和 Zustand store 默认值分叉。
-    // Fungu (T-253, K-45): the theme always follows the OS.
-    return funguTheme(isTheme(saved) ? normalizeThemePreference(saved) : "zai-dark");
+    return isTheme(saved) ? normalizeThemePreference(saved) : "zai-dark";
   });
 
   const setTheme = useCallback((t: Theme) => {
-    const normalizedTheme = funguTheme(normalizeThemePreference(t));
+    const normalizedTheme = normalizeThemePreference(t);
     localStorage.setItem(STORAGE_KEY, normalizedTheme);
     setThemeState(normalizedTheme);
     applyTheme(normalizedTheme);

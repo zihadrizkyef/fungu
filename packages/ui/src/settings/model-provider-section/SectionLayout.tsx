@@ -4,8 +4,6 @@ import type { ModelProviderNavGroup } from "@/settings/model-provider-section/co
 import { ModelProviderSectionNavigation } from "@/settings/model-provider-section/Navigation.js";
 import { ProviderDetailFeedbackBoundary } from "@/settings/model-provider-section/ProviderDetailFeedback.js";
 import { SettingsResourceHeaderActions } from "@/settings/SettingsResourceHeaderActions.js";
-// Fungu (T-254): list–detail skin, see design/acuan/Fungu Redesign - Model dan Provider.html.
-import "@/settings/fungu-provider-mcp-skin.css";
 
 interface ModelProviderSectionLayoutProps {
   description: string;
@@ -53,7 +51,7 @@ export function ModelProviderSectionLayout({
   });
 
   return (
-    <div className="space-y-4" data-fungu-model-provider="true">
+    <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <p className="text-ui-base leading-6 text-foreground-subtle">{description}</p>
         <SettingsResourceHeaderActions
@@ -66,10 +64,7 @@ export function ModelProviderSectionLayout({
         />
       </div>
 
-      <div
-        className="overflow-clip rounded-xl border border-border bg-card"
-        data-fungu-provider-frame="true"
-      >
+      <div className="overflow-clip rounded-xl border border-border bg-card">
         <div
           className="grid min-h-[36rem] grid-cols-[56px_minmax(0,1fr)] gap-0 md:grid-cols-[224px_minmax(0,1fr)]"
           data-model-provider-split-panel="true"

@@ -49,9 +49,7 @@ function ConversationHeaderImpl({ title, onClosePane, workspaceBadge }: Conversa
               data-testid={TID_V4_PANE_WORKSPACE_BADGE}
               data-remote={workspaceBadge.remote ? "true" : "false"}
               title={workspaceBadge.workspacePath}
-              // Fungu (T-250): quiet folder chip (DESIGN-SYSTEM chip), not a mono "tech" badge.
-              data-fungu-chip="true"
-              className="pointer-events-auto flex h-6 max-w-[10rem] shrink items-center gap-1 rounded-full px-2 text-ui-sm font-semibold"
+              className="pointer-events-auto flex h-7 max-w-[10rem] shrink items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-popover)] px-2 font-mono text-ui-base text-[var(--color-foreground-subtle)] shadow-md"
             >
               <span className="truncate">{workspaceBadge.label}</span>
               {workspaceBadge.remote ? (

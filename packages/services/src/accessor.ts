@@ -38,7 +38,6 @@ import type { IClientScenesService } from "./client-scenes/clientScenes.js";
 import type { ISkillsService } from "./skills/skills.js";
 import type { ISkillSyncService } from "./skill-sync/skillSync.js";
 import type { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
-import type { IClaudeCliService } from "./claude-cli/contract.js";
 import type { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 import type {
   IExtensionGrantsService,
@@ -104,8 +103,6 @@ export interface IServiceAccessor {
   readonly sourceServerWorkspaceService: ISourceServerWorkspaceService;
   /** 仅桌面窗口 Host 的 base attachment 注册；远端 / Web 不提供。 */
   readonly sourceServerManagementService?: ISourceServerManagementService;
-  /** 仅桌面本机 Host 注册：Pengaturan → Model → Langganan Claude（binary, login, tombol Login）。 */
-  readonly claudeCliService?: IClaudeCliService;
   /** 仅桌面本机 Host 注册：数据同步页的设备同步状态。 */
   readonly deviceSyncStateService?: IDeviceSyncStateService;
   /** 仅桌面本机 Host 注册：数据同步页模型提供商的 Provisioning lane 状态与重试。 */

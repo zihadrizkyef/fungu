@@ -32,11 +32,11 @@ export function McpStatusDot({
   const color = disabled
     ? "text-foreground-subtlest"
     : status === "connected"
-      ? "text-success"
+      ? "text-green-500"
       : status === "connecting"
-        ? "text-warning"
+        ? "text-yellow-500"
         : status === "error"
-          ? "text-destructive"
+          ? "text-red-500"
           : attention || status === "untrusted"
             ? "text-warning"
             : "text-foreground-subtlest";
@@ -116,7 +116,6 @@ function McpServerItem({
       data-mcp-status={server.status ?? ""}
       data-mcp-tool-count={server.toolCount}
       data-testid={testId(TID_MCP_SERVER_ROW, server.name)}
-      data-fungu-mcp-row
     >
       <div
         className="relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-foreground-subtle"
@@ -130,11 +129,6 @@ function McpServerItem({
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="truncate text-ui-base font-medium text-foreground">{server.name}</span>
-          {server.location && server.location.source !== "zcode" ? (
-            <span data-fungu-mcp-source={server.location.source}>
-              {intl.formatMessage({ id: `fungu.mcp.source.${server.location.source}` })}
-            </span>
-          ) : null}
           {!hideMetadata ? <ScopeBadge scope={server.scope} /> : null}
           {!hideMetadata && typeof server.toolCount === "number" && (
             <span className="inline-flex rounded-md bg-surface px-1.5 py-0.5 text-ui-sm text-foreground-subtle ring-1 ring-border">
@@ -145,9 +139,7 @@ function McpServerItem({
             </span>
           )}
         </div>
-        <div className="mt-1 truncate text-ui-sm text-foreground-subtle" data-fungu-mcp-desc>
-          {description}
-        </div>
+        <div className="mt-1 truncate text-ui-sm text-foreground-subtle">{description}</div>
         {server.scope === "workspace" &&
         (server.workspaceTrust || server.status === "untrusted") ? (
           <div

@@ -3,14 +3,9 @@
  * 自旧版 ChatView/ChatViewEmptyState.tsx 恢复（该组件随旧 ChatView 删除，
  * i18n key `chat.empty.greeting.*` 一直保留）；边界时刻自动换档逻辑保真。
  * 手机远控复用同一组件，但继续保留 20px 紧凑标题；桌面草稿首页才按标题自身宽度适配。
- *
- * Fungu (T-250, REDESIGN-10 §3.2): the ZCode watermark is replaced by a small Fungu
- * mushroom and the greeting is one Indonesian line capped at 22 px. The project/folder is
- * not repeated here: the composer's project row right below already shows it.
- * Greeting timing and the exported helpers are unchanged.
  */
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
-import funguLogoUrl from "@/assets/fungu-logo.svg";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import darkEmptyStateLogoUrl from "@/assets/Z.svg";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
@@ -87,19 +82,6 @@ export function resolveGreetingFontSizePx({
   );
 }
 
-/** Fungu greeting per upstream time slot: pagi / siang / sore / malam. */
-const FUNGU_GREETING_ID: Record<ChatEmptyGreetingMessageId, string> = {
-  "chat.empty.greeting.morningEarly": "fungu.chat.greeting.morning",
-  "chat.empty.greeting.morning": "fungu.chat.greeting.morning",
-  "chat.empty.greeting.noon": "fungu.chat.greeting.noon",
-  "chat.empty.greeting.afternoon": "fungu.chat.greeting.afternoon",
-  "chat.empty.greeting.evening": "fungu.chat.greeting.evening",
-  "chat.empty.greeting.lateNight": "fungu.chat.greeting.evening",
-};
-
-/** One-line greeting, never a hero (DESIGN-SYSTEM §2.2): capped below upstream's 30 px. */
-const FUNGU_GREETING_MAX_FONT_SIZE_PX = 22;
-
 export function ConversationDraftEmptyState({
   className,
   compactForRemoteControl = false,
@@ -110,13 +92,10 @@ export function ConversationDraftEmptyState({
   const { intl } = useZCodeIntl();
   const isOfficeMode = useIsOfficeMode();
   const [greetingDate, setGreetingDate] = useState(() => new Date());
-  const [greetingFontSizePx, setGreetingFontSizePx] = useState(GREETING_MAX_FONT_SIZE_PX);
   const greetingContainerRef = useRef<HTMLParagraphElement | null>(null);
   const greetingMeasurementRef = useRef<HTMLSpanElement | null>(null);
   const greeting = intl.formatMessage({
-    id: isOfficeMode
-      ? "chat.empty.greeting.office"
-      : FUNGU_GREETING_ID[getChatEmptyGreetingMessageId(greetingDate)],
+    id: isOfficeMode ? "chat.empty.greeting.office" : getChatEmptyGreetingMessageId(greetingDate),
   });
 
   useEffect(() => {
@@ -191,36 +170,28 @@ export function ConversationDraftEmptyState({
 
   return (
     <div
-      data-fungu-draft-empty="true"
       className={cn(
-        "relative mb-8 flex w-full max-w-2xl flex-col items-center justify-center gap-1.5 text-foreground",
+        "relative mb-10 flex w-full max-w-2xl flex-col items-center justify-center gap-6 text-foreground sm:mb-8",
         className,
       )}
     >
-      <img
+      <div
         aria-hidden="true"
-        data-fungu-draft-logo="true"
-        src={funguLogoUrl}
-        alt=""
-        className="mb-1 size-7 select-none"
-        draggable={false}
-      />
+        className={cn(
+          "pointer-events-none absolute left-1/2 top-1/2 aspect-[5/4] w-[min(72vw,25rem)] -mt-10",
+          "-translate-x-1/2 -translate-y-1/2 text-foreground-subtlest",
+        )}
+      >
+        <ZCodeEmptyStateLogo className="h-full w-full" />
+      </div>
       <p
         ref={greetingContainerRef}
         data-v4-draft-greeting="true"
-        style={
-          {
-            "--v4-draft-greeting-font-size": `${Math.min(
-              greetingFontSizePx,
-              FUNGU_GREETING_MAX_FONT_SIZE_PX,
-            )}px`,
-          } as CSSProperties
-        }
         className={cn(
-          "relative z-10 m-0 w-full px-4 text-center font-bold tracking-[-0.01em] text-foreground",
+          "relative z-10 w-full px-4 text-center font-medium text-foreground",
           compactForRemoteControl
             ? "text-xl/[1.2]"
-            : "text-[length:var(--v4-draft-greeting-font-size,22px)]/[1.2]",
+            : "text-[length:var(--v4-draft-greeting-font-size,30px)]/[1.2]",
         )}
       >
         <span
@@ -234,5 +205,42 @@ export function ConversationDraftEmptyState({
         <span>{greeting}</span>
       </p>
     </div>
+  );
+}
+
+function ZCodeEmptyStateLogo({ className }: { className?: string }) {
+  return (
+    <>
+      {/* 修复原因：夜间资源已自带渐变和透明度，公共容器叠加遮罩会让它重复变淡；渐隐效果只属于浅色线框。 */}
+      <svg
+        aria-hidden="true"
+        className={cn(
+          className,
+          "opacity-70 dark:hidden",
+          "[-webkit-mask-image:linear-gradient(to_bottom,black_0%,transparent_70%,transparent_100%)]",
+          "[-webkit-mask-repeat:no-repeat] [-webkit-mask-size:100%_100%]",
+          "[mask-image:linear-gradient(to_bottom,black_0%,transparent_70%,transparent_100%)]",
+          "[mask-repeat:no-repeat] [mask-size:100%_100%]",
+        )}
+        width="400"
+        height="320"
+        viewBox="0 0 400 320"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M398.97 0.5L147.576 319.5H1.03027L37.5996 273.081L120.167 169.603L120.171 169.598L215.342 47.5605L215.343 47.5615L252.424 0.5H398.97ZM264.544 273.271H372.527L336.082 319.498H189.886L202.642 303.307C217.584 284.34 240.398 273.271 264.544 273.271ZM209.164 0.5L202.786 8.58887C183.782 32.6885 154.782 46.752 124.091 46.752H25.9805L62.4268 0.5H209.164Z"
+          stroke="currentColor"
+        />
+      </svg>
+      {/* 深色资源包含专用渐变与模糊效果，不能通过 currentColor 复刻；主题类保证两套 Logo 互斥显示。 */}
+      <img
+        aria-hidden="true"
+        className={cn(className, "hidden dark:block")}
+        data-v4-draft-logo="dark"
+        src={darkEmptyStateLogoUrl}
+        alt=""
+      />
+    </>
   );
 }

@@ -38,7 +38,11 @@ import type {
   SessionPhase,
   SessionUsageState,
 } from "@zcode/shared/zcode-protocol-v4";
-import { ModelConfigSelect, type ModelSelectGroup } from "@/ModelConfigSelect.js";
+import {
+  ModelConfigSelect,
+  type ModelConfigSelectGuide,
+  type ModelSelectGroup,
+} from "@/ModelConfigSelect.js";
 import type { ComposerModelOptions } from "@/chat-input-toolbar/ComposerModelMenu.js";
 import { Button } from "@/components/ui/button.js";
 import { HighspeedModelIndicator } from "@/highspeed/HighspeedModelIndicator.js";
@@ -69,6 +73,7 @@ import {
   setPendingSettingsUsageCodingPlanIntent,
 } from "@/lib/settingsNavigation.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
+import { isSettingsTab } from "@/store/tabStore.js";
 import type { ModelSelectionView } from "@zcode/services";
 import type {
   ModelSelectionState,
@@ -99,13 +104,7 @@ import { logger } from "@/logger.js";
 import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
-import {
-  buildRegistryModelSelectGroups,
-  CLAUDE_CLI_PROVIDER_ID,
-  isClaudeCliModelValue,
-} from "@/lib/modelSelectionGroups.js";
-import { useClaudeCliModelGroup } from "@/claude-model-group/useClaudeCliModelGroup.js";
-import { useClaudeCliThoughtOption } from "@/claude-model-group/useClaudeCliThoughtOption.js";
+import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import {
   buildCodingPlanUsageSources,
   type CodingPlanUsageSource,
@@ -444,6 +443,8 @@ export interface V4ComposerToolbarProps {
     sourceModel: ModelSelectionSource | null,
   ) => Promise<void> | void;
   onSendCompressionCommand?: (command: string) => void;
+  /** 模型按钮上的一次性引导气泡；设置页覆盖工作区时不显示。 */
+  modelGuide?: ModelConfigSelectGuide | null;
 }
 
 /** 模型 / 思考深度 / context usage 簇（渲染在发送键左侧，与旧 UI 同位）。 */
@@ -476,6 +477,7 @@ function V4ComposerModelControlsImpl({
   onSelectThought,
   onSendCompressionCommand,
   onRecoverCustomModelSelection,
+  modelGuide = null,
 }: V4ComposerToolbarProps) {
   const { intl, locale } = useZCodeIntl();
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
@@ -504,6 +506,10 @@ function V4ComposerModelControlsImpl({
     suppressProviderFingerprintAutoRefresh: true,
   });
   const openSettingsTab = useTabStore((state) => state.openSettingsTab);
+  // 气泡 Portal 位于 body，工作区的 opacity/inert 隐藏不了它；必须跟随设置标签的可见性。
+  const isWorkspaceVisible = useTabStore(
+    (state) => !state.tabs.some((tab) => tab.id === state.activeTabId && isSettingsTab(tab)),
+  );
   const modelTriggerRef = useRef<HTMLSpanElement | null>(null);
   const thoughtTriggerRef = useRef<HTMLSpanElement | null>(null);
   // Ctrl+M 热键：递增 openRequestKey 请求 ModelConfigSelect 打开菜单（旧 handleOpenModelMenuShortcut 语义）。
@@ -892,24 +898,10 @@ function V4ComposerModelControlsImpl({
     }),
     [intl],
   );
-  // Grup "Claude (langganan)" (T-208): tampil bila sakelar nyala; item-nya dikunci sampai runtime Claude (T-209).
-  const claudeCliGroupLabels = useMemo(
-    () => ({
-      label: intl.formatMessage({ id: "chat.toolbar.model.claudeSubscriptionGroup" }),
-      badge: intl.formatMessage({ id: "chat.toolbar.model.claudeSubscriptionBadge" }),
-    }),
-    [intl],
-  );
-  const claudeCliGroup = useClaudeCliModelGroup(claudeCliGroupLabels);
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     if (!modelSelectionView) return [];
-    const registryGroups = buildRegistryModelSelectGroups(
-      displayProvider,
-      modelSelectionView,
-      modelGroupLabels,
-    );
-    return claudeCliGroup ? [...registryGroups, claudeCliGroup] : registryGroups;
-  }, [claudeCliGroup, displayProvider, modelGroupLabels, modelSelectionView]);
+    return buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels);
+  }, [displayProvider, modelGroupLabels, modelSelectionView]);
 
   // 修复：恢复「管理模型」入口（老版 onManageModels = 打开设置页并定位模型供应商区）。
   const handleOpenModelProviderSettings = useCallback(() => {
@@ -924,12 +916,9 @@ function V4ComposerModelControlsImpl({
   // 当前投影模型的编码值：provider 命中目录则按自定义模型编码，否则回落裸 model id。
   const rawModelValue = useMemo(() => {
     if (!effectiveConfig || !effectiveConfig.model) return "";
-    // T-235: claude-cli models live outside the registry but are encoded like custom models.
-    const providerExists =
-      effectiveConfig.provider === CLAUDE_CLI_PROVIDER_ID ||
-      modelSelectionView?.providers.some(
-        (candidate) => candidate.providerId === effectiveConfig.provider,
-      );
+    const providerExists = modelSelectionView?.providers.some(
+      (candidate) => candidate.providerId === effectiveConfig.provider,
+    );
     if (providerExists) {
       return encodeCustomModelValue(effectiveConfig.provider, effectiveConfig.model);
     }
@@ -1119,19 +1108,10 @@ function V4ComposerModelControlsImpl({
         : null,
     [effectiveConfig, modelSelectionView],
   );
-  // T-214: effort Claude berasal dari `initialize`, bukan dari registry ZCode.
-  const opsiEffortClaude = useClaudeCliThoughtOption(
-    effectiveConfig?.provider,
-    effectiveConfig?.model,
-    effectiveConfig?.thought,
-  );
 
   // 候选档位只来自目标 Host 的 ModelSelectionView，已选档位只来自 Composer。
   const thoughtOption = useMemo<ZCodeConfigOption | null>(() => {
     if (!effectiveConfig) return null;
-    if (effectiveConfig.provider === CLAUDE_CLI_PROVIDER_ID) {
-      return opsiEffortClaude;
-    }
     if (!draftModelThoughtOption) return null;
     return {
       ...draftModelThoughtOption,
@@ -1140,7 +1120,7 @@ function V4ComposerModelControlsImpl({
         thoughtLevels: draftModelThoughtOption.options?.map((option) => option.value) ?? [],
       }),
     };
-  }, [draftModelThoughtOption, effectiveConfig, opsiEffortClaude]);
+  }, [draftModelThoughtOption, effectiveConfig]);
 
   const handleThoughtValueChange = useCallback(
     (value: string) => {
@@ -1205,23 +1185,6 @@ function V4ComposerModelControlsImpl({
         onSelect: (group) => {
           // 原因：展示失败时设置可能已成功；已选连接仍须允许重试，不能被同 key 短路。
           if (group.key === selectedPlanKey && !connectionSwitch.error) return;
-          // K-81/T-235: grup Claude (langganan) bukan provider registry ZCode. Jalur
-          // selectConnection hanya mengenal provider di modelSelectionView, sehingga
-          // memilih grup Claude selalu gagal dengan "no available models". Pilih model
-          // langsung lewat handleModelValueChange, sama seperti klik item di submenu.
-          if (isClaudeCliModelValue(group.items[0]?.value ?? "")) {
-            const model = chooseConnectionModel(
-              group.items,
-              decodeCustomModelValue(normalizedModelValue)?.modelName,
-            );
-            logger.lifecycle.info("[claude-model] grup Claude dipilih", {
-              groupKey: group.key,
-              model: model?.value ?? null,
-              normalizedValue: normalizedModelValue,
-            });
-            if (model) handleModelValueChange(model.value);
-            return;
-          }
           if (group.connection) {
             void selectConnection(group.connection, selectedPlanKey);
           } else {
@@ -1265,7 +1228,6 @@ function V4ComposerModelControlsImpl({
       modelSelectionPending,
       connectionSwitch.error,
       selectConnection,
-      handleModelValueChange,
       normalizedModelValue,
       connectionFamily,
       intl,
@@ -1275,7 +1237,6 @@ function V4ComposerModelControlsImpl({
       handleThoughtValueChange,
     ],
   );
-  // T-209/K-83: runtime Claude sudah tersedia di zcode-cli, model langganan bisa dipilih.
   const isModelOptionLocked = useCallback(() => false, []);
 
   // 键盘热键（旧 useToolbarShortcutBindings）：Ctrl+M 打开模型菜单、Ctrl+T 循环思考深度。
@@ -1427,6 +1388,7 @@ function V4ComposerModelControlsImpl({
               !(modelSelectionState.status === "loading" && modelSelectionState.catalog))
           }
           tooltipTitle={modelTriggerDisplay.fullLabel}
+          guide={isWorkspaceVisible ? modelGuide : null}
           shortcutLabel={modelShortcutLabel}
           triggerRef={modelTriggerRef}
           open={!modelLocked && activeConfigPicker === "model"}

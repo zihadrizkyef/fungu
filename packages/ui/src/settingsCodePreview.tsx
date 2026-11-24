@@ -5,6 +5,13 @@ import { Card, CardContent } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
 import { Switch } from "@/components/ui/switch.js";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.js";
+import {
   getThemeOptionLabel,
   SettingsRow,
   ThemePreviewCard,
@@ -13,6 +20,7 @@ import {
 import { getCodePreviewTheme } from "@/lib/codePreviewPreferences.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { CodePreviewSettings } from "@/store/index.js";
+import { THEME_MODES } from "@/settings/settingsPageConfig.js";
 import { MAX_UI_FONT_SIZE_PX, MIN_UI_FONT_SIZE_PX } from "@/lib/uiFontSize.js";
 
 function FontSizeInput({
@@ -74,6 +82,7 @@ export function AppearanceSectionContent({
   codePreviewSettings,
   setCodePreviewSettings,
   theme,
+  setTheme,
   uiFontSizePx,
   setUiFontSizePx,
   isMacDesktop,
@@ -111,15 +120,27 @@ export function AppearanceSectionContent({
             <SettingsRow
               searchId="settings.themeMode"
               label={intl.formatMessage({ id: "settings.themeMode" })}
-              // Fungu (T-253, K-45): no theme switch; the theme always follows the OS.
               description={intl.formatMessage({
-                id: "fungu.settings.themeLockedDescription",
+                id: "settings.themeModeDescription",
               })}
               control={
-                <span data-fungu-theme-locked="" data-theme-mode={theme}>
-                  <span aria-hidden="true" className="fungu-theme-locked-dot" />
-                  {intl.formatMessage({ id: "fungu.settings.themeLocked" })}
-                </span>
+                <Select value={theme} onValueChange={(value) => setTheme(value as Theme)}>
+                  <SelectTrigger size="lg" className="w-[260px] min-w-0 justify-between">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {THEME_MODES.map(({ mode, icon: Icon }) => (
+                      <SelectItem key={mode} value={mode}>
+                        <div className="flex items-center gap-2">
+                          <Icon className="size-4" />
+                          {intl.formatMessage({
+                            id: `settings.themeMode.${mode}`,
+                          })}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               }
             />
             <SettingsRow

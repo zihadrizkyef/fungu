@@ -16,7 +16,6 @@ import {
   ZCODE_RUNTIME_ENV_KEY,
   ZCODE_VERSION,
   buildZCodeToolEnvPassthroughEnv,
-  type ZCodeProductFlavor,
   resolveRuntimeZCodeEndpointOrigin,
   resolveZaiBusinessBaseUrl,
   resolveZaiOAuthClientId,
@@ -50,12 +49,6 @@ export const desktopRuntimeEnv: ZCodeRuntimeEnv = isLocalDevelopmentRuntime
 // 需要独立的应用名、Electron 数据目录和 Helper 安装子目录才能与正式版并排运行。
 export const isPreviewPackagedRuntime =
   !isLocalDevelopmentRuntime && ZCODE_PRODUCT_FLAVOR === "preview";
-/**
- * Fungu (K-89): packaged Fungu build. It runs next to the user's real ZCode, so it needs
- * its own app name, Electron profile and data root — never ZCode's.
- */
-export const isFunguPackagedRuntime =
-  !isLocalDevelopmentRuntime && ZCODE_PRODUCT_FLAVOR === "fungu";
 
 function readRuntimeEnvOverride(name: string): string | undefined {
   return process.env[name]?.trim() || undefined;
@@ -69,36 +62,9 @@ function isTruthyRuntimeEnvOverride(name: string): boolean {
 // e2e 运行的是生产构建，默认会和本机正式版 ZCode 共用 app name / userData，
 // 触发 Electron 单实例锁后只激活已有窗口，Chromedriver 无法接管测试进程。
 // 这里允许测试显式隔离运行时身份，正常桌面/远控路径保持原来的默认值。
-/**
- * Application name per runtime. Fungu (K-89) renames the unpackaged build too, so the
- * dev window, its userData folder and its title bar read "Fungu Dev" — the name the user
- * uses to tell the two apps apart.
- */
-export function resolveRuntimeApplicationName(options: {
-  packaged: boolean;
-  flavor: ZCodeProductFlavor;
-  override?: string;
-}): string {
-  if (options.override) {
-    return options.override;
-  }
-  if (!options.packaged) {
-    return "Fungu Dev";
-  }
-  if (options.flavor === "preview") {
-    return "ZCode Preview";
-  }
-  if (options.flavor === "fungu") {
-    return "Fungu";
-  }
-  return "ZCode";
-}
-
-export const runtimeApplicationName = resolveRuntimeApplicationName({
-  packaged: !isLocalDevelopmentRuntime,
-  flavor: ZCODE_PRODUCT_FLAVOR,
-  override: readRuntimeEnvOverride("ZCODE_DESKTOP_APPLICATION_NAME"),
-});
+export const runtimeApplicationName =
+  readRuntimeEnvOverride("ZCODE_DESKTOP_APPLICATION_NAME") ??
+  (isLocalDevelopmentRuntime ? "ZCode Dev" : isPreviewPackagedRuntime ? "ZCode Preview" : "ZCode");
 // Electron 的 app.getPath("home") 不一定跟随测试进程里的 HOME 覆盖。
 // e2e 默认工作区依赖 home 路径，因此提供显式覆盖，避免测试写到开发者真实 ~/ZCodeProject。
 export const runtimeHomePath = readRuntimeEnvOverride("ZCODE_DESKTOP_HOME_DIR");
@@ -106,30 +72,11 @@ export const runtimeHomePath = readRuntimeEnvOverride("ZCODE_DESKTOP_HOME_DIR");
 export const shouldUseElectronDefaultUserDataPath = isTruthyRuntimeEnvOverride(
   "ZCODE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA",
 );
-/**
- * Fungu (K-89): the legacy Fungu app already owns `%APPDATA%\fungu` (it is still installed
- * and the user keeps it to look at the old UI). Windows paths are case-insensitive, so a
- * plain "Fungu" userData folder would share that profile and its single-instance lock.
- * The Fungu profile therefore lives one level deeper.
- */
-export function resolveDefaultUserDataPath(
-  appDataPath: string,
-  options: { isFungu: boolean; applicationName: string },
-): string {
-  if (options.isFungu) {
-    return join(appDataPath, "Fungu", "desktop");
-  }
-  return join(appDataPath, options.applicationName);
-}
-
 export const runtimeUserDataPath =
   readRuntimeEnvOverride("ZCODE_DESKTOP_USER_DATA_DIR") ??
   (shouldUseElectronDefaultUserDataPath
     ? undefined
-    : resolveDefaultUserDataPath(getElectronAppPath("appData"), {
-        isFungu: isFunguPackagedRuntime,
-        applicationName: runtimeApplicationName,
-      }));
+    : join(getElectronAppPath("appData"), runtimeApplicationName));
 export const runtimeSessionDataPath =
   readRuntimeEnvOverride("ZCODE_DESKTOP_SESSION_DATA_DIR") ??
   (runtimeUserDataPath ? join(runtimeUserDataPath, "session") : undefined);
@@ -470,6 +417,39 @@ function resolveBundledRuntimeToolBinaryPath(
     ),
   ].filter((candidate): candidate is string => Boolean(candidate));
 
+  return candidates.find((candidate) => existsSync(candidate));
+}
+
+/** 预装工具的 Windows 入口 shim；其他平台没有。规格见 docs/preinstalled-tools/windows-entry-shim.md。 */
+export function resolvePreinstalledEntryShimPath(): string | undefined {
+  if (process.platform !== "win32") return undefined;
+  const shimName = "zcode-preinstalled-entry-shim.exe";
+  const platformKey = resolvePlatformKeyForPackagedApp();
+  // 根因：桌面 E2E 从 .e2e-cache/<run>/app 运行 Main，只按 import.meta.dirname 推算找不到 shim，
+  // 预装进程因此写不了入口。与 Agent 二进制相同，开发态再按 cwd 查找 bundled-tools。
+  const candidates = [
+    isElectronAppPackaged()
+      ? join(process.resourcesPath, "preinstalled-entry-shim", shimName)
+      : null,
+    // E2E 的运行目录携带独立副本，必须先于 cwd 共享缓存，避免后续构建改写读取源。
+    join(
+      import.meta.dirname,
+      "../../bundled-tools",
+      platformKey,
+      "preinstalled-entry-shim",
+      shimName,
+    ),
+    join(process.cwd(), "bundled-tools", platformKey, "preinstalled-entry-shim", shimName),
+    join(
+      process.cwd(),
+      "packages",
+      "desktop",
+      "bundled-tools",
+      platformKey,
+      "preinstalled-entry-shim",
+      shimName,
+    ),
+  ].filter((candidate): candidate is string => Boolean(candidate));
   return candidates.find((candidate) => existsSync(candidate));
 }
 

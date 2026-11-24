@@ -106,9 +106,6 @@ const saveProjectSchema = z
     roots: z.array(z.string().min(1)).optional(),
     primaryRoot: z.string().min(1).optional(),
     pinned: z.boolean().optional(),
-    // Map tree parent (K-97): undefined keeps the parent, null moves to the root, an id
-    // re-parents. Reuse mode keeps rejecting any key other than roots/hostId/reuseExistingRoot.
-    parentId: z.string().min(1).nullable().optional(),
   })
   .strict()
   .refine(
@@ -309,12 +306,7 @@ export function createProjectService(options: {
         if (!project) throw new Error("project.not-found");
         if (remoteOwner && project.roots.length !== 1)
           throw new Error("project.remote-single-root-required");
-        // K-97: a node without its own folder inherits the nearest ancestor's effective folder;
-        // it must NOT get a folder initialized (that would claim the ancestor's folder as its
-        // own root and break "one folder = one node"). The availability of the inherited folder
-        // is checked by readPrimaryRootStatus below like any other workspace path.
-        const inheritedRoot = project.roots.length ? null : repo.effectiveRootPath(id);
-        if (!project.roots.length && !inheritedRoot) {
+        if (!project.roots.length) {
           // 多窗口为同一空项目生成同一个目录，不依赖进程间定时锁。
           const path = join(options.workspaceDirectory, id);
           await mkdir(path, { recursive: true });
@@ -322,7 +314,7 @@ export function createProjectService(options: {
           project = repo.initializeProjectRoot(id, path);
           await changed();
         }
-        const workspacePath = project.roots.find((root) => root.isPrimary)?.rootPath ?? inheritedRoot;
+        const workspacePath = project.roots.find((root) => root.isPrimary)?.rootPath;
         if (!workspacePath) throw new Error("project.primary-root-missing");
         // 项目树与点击之间主目录仍可能被移走；创建入口必须复检，不能用 mkdir 复活旧路径或改选附加目录。
         const primaryRootStatus = await readPrimaryRootStatus(workspacePath);

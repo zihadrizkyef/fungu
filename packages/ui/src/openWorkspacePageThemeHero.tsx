@@ -14,36 +14,53 @@ interface ThemeHeroPalette {
   description: string;
 }
 
-/* Fungu patch (T-180): warm hero palette instead of the upstream blue mesh.
-   Values mirror docs/DESIGN-SYSTEM.md; kept as literals because these are
-   Tailwind arbitrary values inside a hook, not component CSS. */
 function getThemeHeroPalette(theme: Theme): ThemeHeroPalette {
   switch (theme) {
     case "light":
+      return {
+        meshBase: "#eff6ff",
+        meshLight: "#7dd3fc",
+        panel:
+          "bg-[linear-gradient(180deg,#eff6ff_0%,#dbeafe_34%,#bfdbfe_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_18%,rgba(255,255,255,0.9),transparent_24%),radial-gradient(circle_at_82%_16%,rgba(125,211,252,0.42),transparent_26%),radial-gradient(circle_at_68%_80%,rgba(96,165,250,0.24),transparent_28%)]",
+        glowPrimary: "bg-sky-200/70 mix-blend-screen",
+        glowSecondary: "bg-blue-200/70 mix-blend-multiply",
+        heading: "text-slate-900",
+        description: "text-slate-700/80",
+      };
     case "zai-light":
       return {
-        meshBase: "#faf7f2",
-        meshLight: "#e59a2e",
+        meshBase: "#f8f8f8",
+        meshLight: "#80beff",
         panel:
-          "bg-[linear-gradient(180deg,#faf7f2_0%,#fbf8f3_42%,#f4efe6_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_20%,rgba(255,255,255,0.8),transparent_24%),radial-gradient(circle_at_82%_14%,rgba(229,154,46,0.14),transparent_26%),radial-gradient(circle_at_70%_84%,rgba(124,108,240,0.1),transparent_30%)]",
-        glowPrimary: "bg-[#e59a2e]/20 mix-blend-multiply",
-        glowSecondary: "bg-[#7c6cf0]/12 mix-blend-multiply",
-        heading: "text-[#2b2620]",
-        description: "text-[#7a7064]",
+          "bg-[linear-gradient(180deg,#ffffff_0%,#f8f8f8_42%,#ebf4ff_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_20%,rgba(255,255,255,0.9),transparent_24%),radial-gradient(circle_at_82%_14%,rgba(11,127,255,0.2),transparent_26%),radial-gradient(circle_at_70%_84%,rgba(128,190,255,0.2),transparent_30%)]",
+        glowPrimary: "bg-[#80BEFF]/45 mix-blend-multiply",
+        glowSecondary: "bg-[#EBF4FF]/80 mix-blend-multiply",
+        heading: "text-[#0D0D0D]",
+        description: "text-[#5C5C5C]",
+      };
+    case "zai-dark":
+      return {
+        meshBase: "#001d3d",
+        meshLight: "#80beff",
+        panel:
+          "bg-[linear-gradient(180deg,#161616_0%,#202020_42%,#001d3d_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_18%,rgba(64,153,255,0.18),transparent_24%),radial-gradient(circle_at_82%_12%,rgba(128,190,255,0.2),transparent_26%),radial-gradient(circle_at_66%_84%,rgba(153,199,255,0.16),transparent_28%)]",
+        glowPrimary: "bg-[#4099FF]/22 mix-blend-screen",
+        glowSecondary: "bg-[#80BEFF]/16 mix-blend-screen",
+        heading: "text-[#F8F8F8]",
+        description: "text-[#ADADAD]",
       };
     case "dark":
-    case "zai-dark":
     case "system":
     default:
       return {
-        meshBase: "#1e1e1e",
-        meshLight: "#e59a2e",
+        meshBase: "#060816",
+        meshLight: "#60a5fa",
         panel:
-          "bg-[linear-gradient(180deg,#1e1e1e_0%,#262626_42%,#2c2c2c_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_18%,rgba(229,154,46,0.12),transparent_24%),radial-gradient(circle_at_82%_12%,rgba(124,108,240,0.12),transparent_26%),radial-gradient(circle_at_66%_84%,rgba(229,154,46,0.08),transparent_28%)]",
-        glowPrimary: "bg-[#e59a2e]/12 mix-blend-screen",
-        glowSecondary: "bg-[#7c6cf0]/10 mix-blend-screen",
-        heading: "text-[#e2e0dc]",
-        description: "text-[#a19d96]",
+          "bg-[linear-gradient(180deg,#060816_0%,#0b1333_38%,#12245a_72%,#173474_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_16%_20%,rgba(165,243,252,0.14),transparent_22%),radial-gradient(circle_at_82%_14%,rgba(96,165,250,0.18),transparent_24%),radial-gradient(circle_at_68%_84%,rgba(56,189,248,0.14),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0))]",
+        glowPrimary: "bg-cyan-300/22 mix-blend-screen",
+        glowSecondary: "bg-blue-400/18 mix-blend-screen",
+        heading: "text-slate-50",
+        description: "text-slate-200/72",
       };
   }
 }

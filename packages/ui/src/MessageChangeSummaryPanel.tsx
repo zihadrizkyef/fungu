@@ -18,7 +18,6 @@ import { buildTurnChangeSummary, toWorkspaceRelativePath } from "@/lib/taskChang
 import { Button } from "@/components/ui/button.js";
 import { OpenSplitButton } from "@/OpenSplitButton.js";
 import { cn } from "@/components/lib/utils.js";
-import "./app-shell/fungu-review.css";
 import {
   buildChangeSummaryDiffViewerSource,
   buildChangeSummaryFilePreviewSource,
@@ -107,7 +106,6 @@ export function MessageChangeSummaryPanel({
       // Bugfix: 历史消息里的文件卡会等二次校验后再出现；
       // summary 如果没有同样的渐入，会在文件卡稳定前后显得像突兀跳出。
       data-zcode-stream-animate="true"
-      data-fungu-change-summary=""
       className="overflow-hidden rounded-xl border border-border bg-card shadow-none"
       style={
         {

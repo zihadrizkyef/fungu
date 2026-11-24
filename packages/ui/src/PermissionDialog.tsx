@@ -892,7 +892,6 @@ export function PermissionDialog({
   return (
     <div ref={rootRef} className="w-full shrink-0 relative z-1">
       <div
-        data-fungu-interaction-card="permission"
         className={cn(
           "w-full rounded-2xl border border-border bg-popover shadow-xs",
           bounded
@@ -916,10 +915,6 @@ export function PermissionDialog({
             {...(bounded ? { "data-permission-dialog-scroll": "true" } : {})}
           >
             <div className="flex flex-wrap items-center gap-2">
-              {/* Fungu (T-251): same "needs you" pill as the map card. */}
-              <span className="fungu-ask-pill">
-                {intl.formatMessage({ id: "map.status.attention" })}
-              </span>
               <p className="text-ui-base font-medium leading-tight text-foreground-subtle">
                 {intl.formatMessage({ id: "chat.permission.title" })}
               </p>

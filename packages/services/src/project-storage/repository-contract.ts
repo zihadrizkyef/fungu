@@ -10,8 +10,6 @@ export interface VirtualProject {
   legacySingleRoot?: true;
   /** 旧单 root 按所属 Host 规则派生的目录匹配值；不落库，不改变原 root、项目 ID 或任务 cwd。 */
   directoryMatchPath?: string;
-  /** Map tree parent (K-97): parent project id, or null for a root node. Omitted by old servers. */
-  parentId?: string | null;
   id: string;
   hostId: string;
   name: string;
@@ -53,13 +51,6 @@ export interface SaveProjectInput {
   roots?: string[];
   primaryRoot?: string;
   pinned?: boolean;
-  /**
-   * Map tree parent (K-97): undefined keeps the current parent, null moves the node to the root,
-   * an id re-parents the node. The parent must exist, be alive, belong to the same host, and not
-   * be the node itself or one of its descendants; otherwise the repository throws
-   * `project.invalid-parent`.
-   */
-  parentId?: string | null;
   restoreProjectId?: string;
 }
 export interface ProjectDirectories {
@@ -91,12 +82,6 @@ export interface ProjectRepositoryContract {
     includeTasks?: boolean;
   }): ProjectTree;
   saveProject(input: SaveProjectInput): VirtualProject;
-  /**
-   * Read-only: own primary root, or the primary root of the nearest ancestor that has one
-   * (effective folder, K-97). Inherited folders are never stored in project_roots; they are
-   * derived on use. Returns null when neither the node nor any ancestor has a root.
-   */
-  effectiveRootPath(projectId: string): string | null;
   deleteProject(id: string): void;
   /** 在写事务内只为空项目初始化 root；并发编辑已添加的目录优先。 */
   initializeProjectRoot(id: string, path: string): VirtualProject;

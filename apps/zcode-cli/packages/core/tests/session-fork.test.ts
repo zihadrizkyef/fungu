@@ -341,6 +341,7 @@ describe("session fork history", () => {
       kind: "attachment",
       content: boundaryText,
       metadata: { source: "selection_side_chat" },
+      time: boundary.info.time.created,
     });
     history.addUser("child question", { source: "real_user" });
     for (const useMidConversationSystem of [true, false]) {
@@ -962,6 +963,7 @@ describe("session fork history", () => {
       kind: "attachment",
       content: boundaryText,
       metadata: { source: "conversation_fork" },
+      time: boundary.info.time.created,
     });
     history.addUser("child question", { source: "real_user" });
     for (const useMidConversationSystem of [true, false]) {
@@ -1661,7 +1663,17 @@ describe("session fork history", () => {
     });
   });
 
-  it("fork child title uses generated source", async () => {
+  it.each([
+    ["执行下 pwd", "执行下 pwd(2)"],
+    ["执行下 pwd(2)", "执行下 pwd(3)"],
+    ["任务(9)", "任务(10)"],
+    ["任务(草稿)", "任务(草稿)(2)"],
+    ["任务(2)正文", "任务(2)正文(2)"],
+    ["任务(2)(3)", "任务(2)(4)"],
+    ["Fork of 任务", "Fork of 任务(2)"],
+    ["", "(2)"],
+    ["任务(9007199254740992)", "任务(9007199254740993)"],
+  ])("fork title %s → %s without counting siblings", async (title, expectedTitle) => {
     const createdSessions: unknown[] = [];
     const runtime = {
       rootTraceContext: { traceId: "trace_fork_title" },
@@ -1680,7 +1692,7 @@ describe("session fork history", () => {
       slug: "parent-title",
       taskType: "interactive",
       time: { created: 1, updated: 1 },
-      title: "执行下 pwd",
+      title,
       version: "test",
     } as SessionInfo;
 
@@ -1689,9 +1701,16 @@ describe("session fork history", () => {
       parentSession,
     });
 
+    await createForkedSession(runtime as never, {
+      forkedSessionId: "sess_sibling_title" as SessionId,
+      parentSession,
+    });
+
+    expect(createdSessions[1]).toMatchObject({ title: expectedTitle, titleSource: "generated" });
+    expect(parentSession.title).toBe(title);
     expect(createdSessions[0]).toMatchObject({
       id: "sess_child_title",
-      title: "Fork of 执行下 pwd",
+      title: expectedTitle,
       titleSource: "generated",
     });
   });
@@ -2478,87 +2497,5 @@ describe("session fork history", () => {
       compact.info.id,
       assistant.info.id,
     ]);
-  });
-
-  it("K-86/T-234: fork menyalin id sesi Claude induk dengan penanda fork", async () => {
-    const user = userMessage("msg_claude_fork_user" as MessageId, "fork claude", 1);
-    const assistant = assistantMessage(
-      "msg_claude_fork_assistant" as MessageId,
-      user.info.id,
-      "claude answer",
-      2,
-    );
-    const parentSession = {
-      directory: "/workspace",
-      id: SESSION_ID,
-      path: "/workspace",
-      projectID: "project-claude-fork",
-      slug: "parent-claude-fork",
-      taskType: "interactive",
-      time: { created: 1, updated: 1 },
-      title: "parent",
-      version: "test",
-    } as SessionInfo;
-    let committedBundle: Parameters<NonNullable<SessionStorePort["commitForkBundle"]>>[0] | null =
-      null;
-    const runtime = {
-      appendEvent: async () => undefined,
-      config: { agentName: "zcode-agent", mode: "build" },
-      createEvent: (_type: unknown, payload: Record<string, unknown>) => ({ payload }),
-      getSessionModelSelection: () => ({
-        modelId: "glm-4-air",
-        providerId: "glm",
-      }),
-      rootTraceContext: { traceId: "trace_claude_fork" },
-      sessionId: SESSION_ID,
-      sessionStore: {
-        async commitForkBundle(bundle) {
-          committedBundle = bundle;
-          return bundle.child as SessionInfo;
-        },
-        async getSession() {
-          return parentSession;
-        },
-        async messages() {
-          return [user, assistant];
-        },
-        async sessionEntries({ type }: { type?: string } = {}) {
-          if (type !== "fungu:claude-session-id") return [];
-          return [
-            {
-              id: "fungu:claude-session-id:sess_parent",
-              sessionID: SESSION_ID,
-              type: "fungu:claude-session-id",
-              time: { created: 1, updated: 1 },
-              data: { sessionId: "claude-induk-123", model: "opus" },
-            },
-          ];
-        },
-      } satisfies Partial<SessionStorePort>,
-      workingDirectory: "/workspace",
-      workspaceRoot: "/workspace",
-    };
-
-    await forkStableConversationAtMessage.call(runtime as never, {
-      forkedSessionId: "sess_claude_child" as SessionId,
-      goalBoundary: { kind: "none" },
-      sourceCommandId: "cmd-claude-fork",
-      target: {
-        productTurnId: "product-claude",
-        transcriptTurnId: "turn-claude",
-        orderedMessageIds: [String(user.info.id), String(assistant.info.id)],
-        boundaryMessageId: String(assistant.info.id),
-      },
-    });
-
-    expect(committedBundle!.entries).toContainEqual(
-      expect.objectContaining({
-        id: "fungu:claude-session-id:sess_claude_child",
-        sessionID: "sess_claude_child",
-        type: "fungu:claude-session-id",
-        touchSession: false,
-        data: { sessionId: "claude-induk-123", model: "opus", forkDariInduk: true },
-      }),
-    );
   });
 });

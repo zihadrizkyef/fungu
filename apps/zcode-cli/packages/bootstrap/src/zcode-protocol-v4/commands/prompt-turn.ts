@@ -146,9 +146,6 @@ export interface PromptTurnStartResult {
   messageId?: string;
 }
 
-/** Same as `CLAUDE_CLI_PROVIDER_ID` in `app/input-facade.ts`. */
-const CLAUDE_CLI_PROVIDER_ID = "claude-cli";
-
 export class V4PromptRejectedError extends Error {
   readonly turnStartUncertain = false;
 
@@ -196,19 +193,13 @@ export async function preflightPromptTurn(
   if (!usesExecutionSelection && record.restoreWarning) {
     throw new V4PromptRejectedError("restoreWarning", record.restoreWarning.message);
   }
-  const requestedSelection = params.intent?.modelSelection;
-  // T-235/K-83: Claude subscription models run through the official `claude` binary
-  // (input-facade), not the ZCode Provider Registry, so registry checks do not apply.
-  if (requestedSelection?.providerId === CLAUDE_CLI_PROVIDER_ID) return;
-  // v3.18.2 removed the empty `ensureModelReady` host hook; admission now goes straight
-  // to the single capacity check below.
   // 普通 Selection 必须在 ACK 前拒绝，避免后台创建 Model 失败后静默丢输入。
   // Bug 原因：这里曾把带声明式退回的 execution Selection 也按普通 Selection 拒绝，
   // 导致 Highspeed 的 Provider/Model 缺失在 Core 执行 fallback 前直接失败。只有非排队、
   // 且退回声明与执行 Provider 一致时，才把解析延迟到 Core；compact、goal、旧协议
   // session/send 与这里共用同一份裁决。
   const unavailable = resolveTurnModelAdmissionMessage(record, {
-    selection: requestedSelection,
+    selection: params.intent?.modelSelection,
     modelExecution: params.modelExecution,
     requireQueue: params.requireQueue,
   });

@@ -28,7 +28,6 @@ import {
   IProviderProvisioningTargetService,
   ISourceServerWorkspaceService,
   ISourceServerManagementService,
-  IClaudeCliService,
   IDeviceSyncStateService,
   IProviderProvisioningStatusService,
   IExtensionsService,
@@ -110,8 +109,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly sourceServerManagementService?: ISourceServerManagementService;
   /** 仅 desktop base attachment 注册：数据同步页的设备同步状态。 */
   readonly deviceSyncStateService?: IDeviceSyncStateService;
-  /** 仅 desktop base attachment 注册：Langganan Claude（binary `claude` di mesin lokal). */
-  readonly claudeCliService?: IClaudeCliService;
   readonly providerProvisioningStatusService?: IProviderProvisioningStatusService;
   /** 仅 desktop base attachment 注册：扩展（docs/plugins/extension-host.md）。 */
   readonly extensionsService?: IExtensionsService;
@@ -151,7 +148,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
     options: {
       sourceServerManagementService?: boolean;
       deviceSyncStateService?: boolean;
-      claudeCliService?: boolean;
       extensionsService?: boolean;
       managedWorktreeService?: boolean;
       windowProjectDirectory?: boolean;
@@ -270,11 +266,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.deviceSyncStateService = options.deviceSyncStateService
       ? ProxyChannel.toService<IDeviceSyncStateService>(
           channelClient.getChannel(IDeviceSyncStateService.channelName),
-        )
-      : undefined;
-    this.claudeCliService = options.claudeCliService
-      ? ProxyChannel.toService<IClaudeCliService>(
-          channelClient.getChannel(IClaudeCliService.channelName),
         )
       : undefined;
     // 与设备同步状态同属数据同步页的本机 Host 服务：同一开关（只在桌面 base 连接打开）。

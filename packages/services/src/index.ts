@@ -121,7 +121,10 @@ export type {
 } from "./session/zcodeTaskService.js";
 export type { ZCodeTaskListItem } from "./session/zcodeTaskListTypes.js";
 
-export { IWindowControllerService } from "./window-controller/windowController.js";
+export {
+  IWindowControllerService,
+  isArchivedTaskDeletionBatchUnsupported,
+} from "./window-controller/windowController.js";
 export {
   IWindowProjectService,
   IWindowRemoteProjectService,
@@ -134,6 +137,7 @@ export {
   type WebRemoteProjectTask,
 } from "#src/window-project-directory/index.js";
 export type {
+  ProjectDisplayOrderKey,
   WindowHostControllerFrame,
   WindowHostControllerMutation,
   WindowHostControllerTaskListItem,
@@ -272,7 +276,6 @@ export type { OffPeakUpdateTaskParams } from "./session/offPeakTask.js";
 export { ISkillsService } from "./skills/skills.js";
 export { ISkillSyncService } from "./skill-sync/skillSync.js";
 export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
-export { IClaudeCliService, type ClaudeCliView } from "./claude-cli/contract.js";
 export type { IDataSyncCategoryService } from "./data-sync/index.js";
 export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 export {

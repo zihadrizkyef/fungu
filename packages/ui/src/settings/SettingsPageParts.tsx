@@ -127,7 +127,6 @@ export function SettingsRow({
     <div
       ref={ref}
       tabIndex={searchId ? -1 : undefined}
-      data-fungu-settings-row=""
       data-settings-search-id={searchId}
       data-settings-search-highlighted={highlighted || undefined}
       className={cn(
@@ -172,11 +171,7 @@ export function SettingsRow({
 
 export function SettingsGroupCard({ children }: { children: ReactNode }) {
   return (
-    <Card
-      data-fungu-panel-card=""
-      data-fungu-settings-card=""
-      className="overflow-hidden rounded-xl border border-border bg-card py-0 shadow-none"
-    >
+    <Card className="overflow-hidden rounded-xl border border-border bg-card py-0 shadow-none">
       <CardContent className="space-y-0 px-0">{children}</CardContent>
     </Card>
   );

@@ -47,11 +47,13 @@ import { useUsageEntitlement } from "@/hooks/useUsageEntitlement.js";
 import {
   addPendingSettingsSectionListener,
   clearPendingSettingsPluginOrigin,
+  clearPendingSettingsHookWorkspacePath,
   clearPendingSettingsPluginScopeKey,
   consumeInitialSettingsSection,
   consumePendingSettingsSourceServerId,
   consumePendingSettingsSourceServerDetails,
   consumePendingSettingsPluginOrigin,
+  consumePendingSettingsHookWorkspacePath,
   consumePendingSettingsPluginScopeKey,
   consumePendingSettingsPluginTab,
   consumePendingSettingsModelProviderTarget,
@@ -150,8 +152,6 @@ import {
   type UserActionTrigger,
 } from "@/lib/userActionTelemetry.js";
 import type { SettingsUserActionFeatureId } from "@/lib/userActionTraceCatalog.js";
-import "./settings/fungu-panel-frame.css";
-import "./settings/fungu-settings-skin.css";
 
 function runSettingsActionAsync<T>(options: {
   featureId: SettingsUserActionFeatureId;
@@ -323,18 +323,11 @@ export function SettingsPage({
   onLogin,
   onLogout,
   user,
-  underFunguTitleBar = false,
 }: {
   isDesktop?: boolean;
   isWindowsDesktop?: boolean;
   isMacDesktop?: boolean;
   isWebRemoteControl?: boolean;
-  /**
-   * Fungu (T-199): the Fungu title bar floats above this page and already owns the
-   * window controls and the top drag strip, so the page drops its own logo and
-   * window buttons and starts its content below the bar.
-   */
-  underFunguTitleBar?: boolean;
   windowsWindowControlsRightPaddingPx?: number;
   captionWorkspacePath?: string | null;
   onBack?: () => void;
@@ -444,12 +437,16 @@ export function SettingsPage({
   const [pluginScopeKey, setPluginScopeKey] = useState(() =>
     consumePendingSettingsPluginScopeKey(),
   );
+  const [hookWorkspacePath, setHookWorkspacePath] = useState(() =>
+    consumePendingSettingsHookWorkspacePath(),
+  );
   const [settingsSectionNavigationVersion, setSettingsSectionNavigationVersion] = useState(0);
   useEffect(() => {
     // React Strict Mode 会双执行 state initializer；来源和 scopeKey 都在挂载完成后再清理，
     // Marketplace 只返回 User 已安装视图；Workspace 仍通过设置页自身的配置层切换进入。
     clearPendingSettingsPluginOrigin();
     clearPendingSettingsPluginScopeKey();
+    clearPendingSettingsHookWorkspacePath();
   }, []);
   const [settingsBreadcrumbItems, setSettingsBreadcrumbItems] = useState<
     readonly SettingsBreadcrumbItem[]
@@ -728,6 +725,8 @@ export function SettingsPage({
   const navigateToSettingsSection = (section: SettingsSectionId, setting?: SettingsSearchId) => {
     setPluginNavigationOrigin(undefined);
     setTargetSourceServerId(undefined);
+    // SG-01：worktree 审核上下文只属于「去审核」那次导航；侧栏或搜索进入钩子时按普通入口。
+    setHookWorkspacePath(undefined);
     setSettingsSectionNavigationVersion((version) => version + 1);
     setActiveSettingsSection(section);
     if (setting) setSearchTarget({ id: setting });
@@ -834,6 +833,8 @@ export function SettingsPage({
   }, [sharedSettings?.recentProjects, workspaceTabs]);
   const toolSearchMode = sharedSettings?.toolSearchMode ?? DEFAULT_APP_TOOL_SEARCH_MODE;
   const nativeSearchEnhancementsEnabled = sharedSettings?.nativeSearchEnhancementsEnabled !== false;
+  const totalTokensReminderEnabled = sharedSettings?.totalTokensReminderEnabled === true;
+  const agentAlwaysBackgroundEnabled = sharedSettings?.agentAlwaysBackgroundEnabled !== false;
   const askUserQuestionAutoResolutionEnabled =
     sharedSettings?.askUserQuestionAutoResolutionEnabled !== false;
   const modelIoFullRetentionEnabled = sharedSettings?.modelIoFullRetentionEnabled === true;
@@ -908,6 +909,7 @@ export function SettingsPage({
         }
         // MCP 独立分区也接收工作区意图，否则会话内审核会误落到用户配置。
         setPluginScopeKey(detail?.pluginScopeKey);
+        setHookWorkspacePath(detail?.hookWorkspacePath);
         if (resolveSettingsSection(section) === "plugin" && detail?.pluginTab) {
           setPluginTab(detail.pluginTab);
           setPluginNavigationOrigin(detail.pluginOrigin);
@@ -1065,6 +1067,36 @@ export function SettingsPage({
         action: "toggle_native_search",
         trigger: "switch",
         operation: () => updateSharedSettings({ nativeSearchEnhancementsEnabled: enabled }),
+        completed: {
+          resultSource: "shared_settings",
+          stateAfter: enabled ? "enabled" : "disabled",
+        },
+      });
+    },
+    [updateSharedSettings],
+  );
+  const handleTotalTokensReminderEnabledChange = useCallback(
+    async (enabled: boolean) => {
+      await runSettingsActionAsync({
+        featureId: "settings.conversation",
+        action: "toggle_total_tokens_reminder",
+        trigger: "switch",
+        operation: () => updateSharedSettings({ totalTokensReminderEnabled: enabled }),
+        completed: {
+          resultSource: "shared_settings",
+          stateAfter: enabled ? "enabled" : "disabled",
+        },
+      });
+    },
+    [updateSharedSettings],
+  );
+  const handleAgentAlwaysBackgroundEnabledChange = useCallback(
+    async (enabled: boolean) => {
+      await runSettingsActionAsync({
+        featureId: "settings.conversation",
+        action: "toggle_agent_always_background",
+        trigger: "switch",
+        operation: () => updateSharedSettings({ agentAlwaysBackgroundEnabled: enabled }),
         completed: {
           resultSource: "shared_settings",
           stateAfter: enabled ? "enabled" : "disabled",
@@ -1499,14 +1531,13 @@ export function SettingsPage({
         <div
           data-testid={TID_SETTINGS_PAGE}
           data-active-section={activeSection}
-          data-fungu-settings=""
           // 隐式 auto 行会按 Memory viewer 的内容高度撑出窗口，随后被 DesktopWindowFrame 裁切且没有滚动条。
           // 固定为单个 minmax(0, 1fr) 行，让普通设置页和内部滚动 viewer 都以窗口剩余高度为边界。
           className="relative grid h-screen min-h-full w-full grid-cols-[68px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] lg:grid-cols-[268px_minmax(0,1fr)] compact-web:grid-cols-1 compact-web:grid-rows-[auto_minmax(0,1fr)]"
         >
-          {isWindowsDesktop && !underFunguTitleBar ? <WindowsTopLeftLogo /> : null}
+          {isWindowsDesktop ? <WindowsTopLeftLogo /> : null}
 
-          {usesInlineWindowControls && !underFunguTitleBar ? (
+          {usesInlineWindowControls ? (
             <div
               className={cn(
                 "absolute z-30 mt-px mr-px flex h-12 items-center gap-0.5 px-2 pointer-events-auto [app-region:no-drag]",
@@ -1620,7 +1651,6 @@ export function SettingsPage({
                       >
                         <div
                           id={groupLabelId}
-                          data-fungu-settings-group-label=""
                           className="px-2.5 pb-1 text-ui-sm font-medium text-remote-foreground-muted max-lg:sr-only"
                         >
                           {groupLabel}
@@ -1703,8 +1733,6 @@ export function SettingsPage({
                 "shrink-0 [app-region:drag]",
                 isDesktop && (isWindowsDesktop ? "h-1.5" : "h-1"),
                 isMacDesktop && "max-lg:h-16",
-                // Fungu (T-199): keep the panel (and its breadcrumb) below the title bar.
-                underFunguTitleBar && "h-11 max-lg:h-11",
               )}
             />
             <div
@@ -1761,7 +1789,6 @@ export function SettingsPage({
                   <>
                     <main className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
                       <div
-                        data-fungu-panel-page=""
                         className={cn(
                           SETTINGS_FRAME_CONTENT_CLASSNAME,
                           "flex flex-col gap-8",
@@ -1775,10 +1802,7 @@ export function SettingsPage({
                             <div className="flex flex-wrap items-center justify-between gap-3">
                               <div className="flex min-w-0 flex-wrap items-center gap-3">
                                 {showActiveSectionTitle ? (
-                                  <h2
-                                    data-fungu-settings-title=""
-                                    className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg"
-                                  >
+                                  <h2 className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg">
                                     {activeSectionLabel}
                                   </h2>
                                 ) : null}
@@ -1908,6 +1932,14 @@ export function SettingsPage({
                               onNativeSearchEnhancementsEnabledChange={
                                 handleNativeSearchEnhancementsEnabledChange
                               }
+                              totalTokensReminderEnabled={totalTokensReminderEnabled}
+                              onTotalTokensReminderEnabledChange={
+                                handleTotalTokensReminderEnabledChange
+                              }
+                              agentAlwaysBackgroundEnabled={agentAlwaysBackgroundEnabled}
+                              onAgentAlwaysBackgroundEnabledChange={
+                                handleAgentAlwaysBackgroundEnabledChange
+                              }
                               messageStreamShowReasoning={messageStreamShowReasoning}
                               messageStreamShowTodos={messageStreamShowTodos}
                               zcodeInteractionBehavior={zcodeInteractionBehavior}
@@ -1928,6 +1960,7 @@ export function SettingsPage({
                               onModelIoFullRetentionEnabledChange={
                                 handleModelIoFullRetentionEnabledChange
                               }
+                              replyLanguage={sharedSettings?.replyLanguage}
                             />
                           ) : activeSection === "dataSync" ? (
                             isDesktop ? (
@@ -2025,22 +2058,8 @@ export function SettingsPage({
                                   );
                                   onBack?.();
                                   if (target) {
+                                    // 已确认只需返回设备工作区；旧项目 DOM 标识已移除，不再异步查找并抢占焦点。
                                     activateTab(target.id);
-                                    requestAnimationFrame(() => {
-                                      const row = Array.from(
-                                        document.querySelectorAll<HTMLElement>(
-                                          "[data-remote-project-identity]",
-                                        ),
-                                      ).find(
-                                        (element) =>
-                                          element.dataset.remoteProjectIdentity ===
-                                          target.workspaceIdentity,
-                                      );
-                                      row?.scrollIntoView({ block: "center" });
-                                      row
-                                        ?.querySelector<HTMLElement>('[role="button"]')
-                                        ?.focus({ preventScroll: true });
-                                    });
                                   }
                                 }}
                                 settings={sharedSettings}
@@ -2222,6 +2241,10 @@ export function SettingsPage({
                             />
                           ) : activeSection === "hooks" ? (
                             <HooksSection
+                              key={`hooks:${settingsSectionNavigationVersion}`}
+                              // 只有 worktree 审核意图才固定范围；其他入口保持原有默认范围。
+                              initialScopeKey={hookWorkspacePath ? pluginScopeKey : undefined}
+                              reviewWorkspacePath={hookWorkspacePath}
                               workspacePath={activeWorkspacePath}
                               workspaceIdentity={activeWorkspaceIdentity}
                             />

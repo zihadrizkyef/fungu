@@ -115,44 +115,4 @@ describe("desktop product identity", () => {
   it("开发态继续使用独立 AUMID，避免污染打包版 Shell 身份", () => {
     expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe("cn.aminer.zcode");
   });
-
-  it("FUNGU_PRODUCT_IDENTITY=1 memakai identitas Fungu tanpa menimpa ZCode", () => {
-    // Fungu (K-89): app id and product name must differ from ZCode, or an install of the
-    // fork would be treated by Windows as an upgrade of the user's real ZCode.
-    for (const flag of ["1", " 1 "]) {
-      const env = { ZCODE_ENV: "production", FUNGU_PRODUCT_IDENTITY: flag };
-      expect(resolveDesktopProductFlavor(env)).toBe("fungu");
-      expect(resolveDesktopProductIdentity(env)).toBe(desktopProductIdentities.fungu);
-    }
-    expect(desktopProductIdentities.fungu).toEqual({
-      flavor: "fungu",
-      appId: "dev.fungu.app",
-      productName: "Fungu",
-      linuxExecutableName: "fungu",
-      linuxPackageName: "fungu",
-      cuaHelperInstallVariant: "fungu",
-    });
-  });
-
-  it("identitas Fungu menang atas Preview dan menolak nilai selain 1/0", () => {
-    expect(
-      resolveDesktopProductFlavor({
-        ZCODE_ENV: "production",
-        FUNGU_PRODUCT_IDENTITY: "1",
-        ZCODE_PREVIEW_IDENTITY: "1",
-      }),
-    ).toBe("fungu");
-    expect(resolveWindowsAppUserModelIdForFlavor("fungu")).toBe(
-      desktopProductIdentities.fungu.appId,
-    );
-    for (const flag of ["true", "2"]) {
-      expect(() => resolveDesktopProductFlavor({ FUNGU_PRODUCT_IDENTITY: flag })).toThrow(
-        /expected 1 or 0/,
-      );
-    }
-    expect(
-      resolveDesktopProductFlavor({ ZCODE_ENV: "production", FUNGU_PRODUCT_IDENTITY: "0" }),
-    ).toBe("production");
-  });
-
 });

@@ -8,14 +8,9 @@ import { composerScopeKey, type ComposerScope } from "@/v4/composer/composerDraf
 // 沿用旧 key，读取时兼容只保存 ModelSelection 的历史记录。
 const COMPOSER_RECENT_KEY_PREFIX = "zcode-model-selection-recent-v1";
 
-const COMPOSER_RECENT_SCOPE_PREFIX = "zcode-composer-recent:v2:";
-
 interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
-  /** 有这两个成员时，新草稿可以扫描各项目 scope，找到最新一条模型记录。 */
-  readonly length?: number;
-  key?(index: number): string | null;
 }
 
 interface ComposerRecent {
@@ -64,67 +59,34 @@ export function acceptComposerRecentReceipt(
     (submission && (!selection.success || isHighspeedProviderId(selection.data.providerId)))
   )
     return true;
+  const key = resolveComposerRecentKey("", undefined, receipt.scope);
   try {
-    acceptComposerRecentRecord({
-      key: resolveComposerRecentKey("", undefined, receipt.scope),
-      includeMode: true,
-      receipt,
-      storage,
-      submission,
-      selection,
-      mode,
-    });
-    // 项目 scope 各自独立：从节点新建的 chat 往往落在还没有历史的新 scope。只把模型镜像到
-    // 根 scope，让下一条新 chat 仍能选中“模型 terakhir”；权限 mode 不跨项目借用。
-    if (receipt.scope.projectId !== null)
-      acceptComposerRecentRecord({
-        key: resolveComposerRecentKey("", undefined, { ...receipt.scope, projectId: null }),
-        includeMode: false,
-        receipt,
-        storage,
-        submission,
-        selection,
-        mode,
-      });
+    let previous: { order?: number; modeOrder?: number } | null = null;
+    try {
+      previous = JSON.parse(storage.getItem(key) ?? "null");
+    } catch {
+      /* 损坏偏好可被真实接纳替换。 */
+    }
+    // 回执/查询/快照可能重复到达；持久化顺序让刷新后的旧回执也不能回滚默认配置。
+    if (typeof previous?.order === "number" && previous.order >= receipt.order) return true;
+    // 授权只推进权限顺序。较早提交的回执仍可补齐模型，但不能撤销较新的授权。
+    const updateMode = receipt.order > (previous?.modeOrder ?? previous?.order ?? -1);
+    if (!submission && !updateMode) return true;
+    storage.setItem(
+      key,
+      JSON.stringify({
+        ...previous,
+        ...(submission && selection.success
+          ? { modelSelection: selection.data, order: receipt.order }
+          : {}),
+        ...(updateMode ? { mode: mode.data, modeOrder: receipt.order } : {}),
+      }),
+    );
     return true;
   } catch (error) {
     logger.warn("[ComposerRecent] 接纳配置交接失败，保留命令恢复线索", error);
     return false;
   }
-}
-
-/** 按持久化顺序把一个回执合并进单个 Recent 记录；旧回执不能回滚新配置。 */
-function acceptComposerRecentRecord(params: {
-  key: string;
-  includeMode: boolean;
-  receipt: ComposerRecentReceipt | FullAccessRecentReceipt;
-  storage: StorageLike;
-  submission: ComposerRecentReceipt["selection"] | undefined;
-  selection: ReturnType<typeof modelSelectionSchema.safeParse>;
-  mode: ReturnType<typeof submissionModeSchema.safeParse>;
-}): void {
-  const { key, includeMode, receipt, storage, submission, selection, mode } = params;
-  let previous: { order?: number; modeOrder?: number } | null = null;
-  try {
-    previous = JSON.parse(storage.getItem(key) ?? "null");
-  } catch {
-    /* 损坏偏好可被真实接纳替换。 */
-  }
-  // 回执/查询/快照可能重复到达；持久化顺序让刷新后的旧回执也不能回滚默认配置。
-  if (typeof previous?.order === "number" && previous.order >= receipt.order) return;
-  // 授权只推进权限顺序。较早提交的回执仍可补齐模型，但不能撤销较新的授权。
-  const updateMode = includeMode && receipt.order > (previous?.modeOrder ?? previous?.order ?? -1);
-  if (!submission && !updateMode) return;
-  storage.setItem(
-    key,
-    JSON.stringify({
-      ...previous,
-      ...(submission && selection.success
-        ? { modelSelection: selection.data, order: receipt.order }
-        : {}),
-      ...(updateMode && mode.success ? { mode: mode.data, modeOrder: receipt.order } : {}),
-    }),
-  );
 }
 
 let submissionSequence = 0;
@@ -135,7 +97,7 @@ function resolveComposerRecentKey(
   workspaceIdentity?: string,
   scope?: ComposerScope,
 ): string {
-  if (scope) return `${COMPOSER_RECENT_SCOPE_PREFIX}${composerScopeKey(scope)}`;
+  if (scope) return `zcode-composer-recent:v2:${composerScopeKey(scope)}`;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   return `${COMPOSER_RECENT_KEY_PREFIX}:${workspaceKey}`;
 }
@@ -147,64 +109,8 @@ export function readComposerRecent(
   scope?: ComposerScope,
 ): ComposerRecent | null {
   if (!storage) return null;
-  const scoped = readComposerRecentRecord(
-    storage,
-    resolveComposerRecentKey(workspacePath, workspaceIdentity, scope),
-  );
-  if (!scope || scope.projectId === null) return scoped;
-  if (scoped?.modelSelection) return scoped;
-  // 新项目 scope 还没提交过任何任务时，用根 scope 的模型补齐；根 scope 也还没记录过
-  // （升级前的提交全部按项目 scope 落盘）就取同一 Host 里最新的一条。权限各 scope 独立，
-  // 不借用别人的 mode。
-  const inherited =
-    readComposerRecentRecord(
-      storage,
-      resolveComposerRecentKey(workspacePath, workspaceIdentity, { ...scope, projectId: null }),
-    )?.modelSelection ?? readNewestProjectModelSelection(storage, scope);
-  return inherited ? { ...scoped, modelSelection: inherited } : scoped;
-}
-
-/** 同一 clientNamespace/Host 下按顺序最新的一条项目 scope 模型记录。 */
-function readNewestProjectModelSelection(
-  storage: StorageLike,
-  scope: ComposerScope,
-): ModelSelection | undefined {
-  if (typeof storage.length !== "number" || !storage.key) return undefined;
-  let newest: { order: number; selection: ModelSelection } | null = null;
-  for (let index = 0; index < storage.length; index += 1) {
-    try {
-      const key = storage.key(index);
-      if (!key?.startsWith(COMPOSER_RECENT_SCOPE_PREFIX)) continue;
-      const parsed: unknown = JSON.parse(key.slice(COMPOSER_RECENT_SCOPE_PREFIX.length));
-      if (
-        !Array.isArray(parsed) ||
-        parsed[0] !== scope.clientNamespace ||
-        parsed[1] !== scope.hostId ||
-        parsed[2] === null ||
-        typeof parsed[2] !== "string"
-      )
-        continue;
-      const raw = storage.getItem(key);
-      if (!raw) continue;
-      const record: unknown = JSON.parse(raw);
-      if (!record || typeof record !== "object" || Array.isArray(record)) continue;
-      const order = (record as { order?: unknown }).order;
-      if (typeof order !== "number" || (newest && order <= newest.order)) continue;
-      const selection = modelSelectionSchema.safeParse(
-        (record as { modelSelection?: unknown }).modelSelection,
-      );
-      if (!selection.success || isHighspeedProviderId(selection.data.providerId)) continue;
-      newest = { order, selection: selection.data };
-    } catch {
-      /* 单条记录损坏不影响其他 scope。 */
-    }
-  }
-  return newest?.selection;
-}
-
-function readComposerRecentRecord(storage: StorageLike, key: string): ComposerRecent | null {
   try {
-    const raw = storage.getItem(key);
+    const raw = storage.getItem(resolveComposerRecentKey(workspacePath, workspaceIdentity, scope));
     if (!raw) return null;
     const record: unknown = JSON.parse(raw);
     if (!record || typeof record !== "object" || Array.isArray(record)) return null;
@@ -328,6 +234,49 @@ export function isSelectionInView(view: ModelSelectionView, selection: ModelSele
   const reasoning = selection.options?.reasoningLevel;
   const reasoningSpec = model.config.optionSpecs.reasoningLevel;
   return reasoning !== undefined && reasoningSpec.values.includes(reasoning);
+}
+
+/** 选择身份只看 Provider、模型与档位；对象键顺序或附加字段不影响比较。 */
+export function isSameModelSelection(
+  left: ModelSelection | null | undefined,
+  right: ModelSelection | null | undefined,
+): boolean {
+  return (
+    left?.providerId === right?.providerId &&
+    left?.modelId === right?.modelId &&
+    left?.options?.reasoningLevel === right?.options?.reasoningLevel
+  );
+}
+
+/**
+ * 服务端草稿模型迁移改写 Recent 的唯一入口（docs/chat/draft-model-migration.md）。
+ * 存储值仍等于判定时的选择才写入，保留 mode、order、modeOrder；期间被真实发送回执
+ * 覆盖时放弃改写，真实发送优先。
+ */
+export function replaceComposerRecentModelSelection(
+  scope: ComposerScope,
+  expected: ModelSelection,
+  next: ModelSelection,
+  storage: StorageLike | null = browserStorage(),
+): boolean {
+  if (!storage) return false;
+  const key = resolveComposerRecentKey("", undefined, scope);
+  try {
+    const raw = storage.getItem(key);
+    const record: unknown = raw ? JSON.parse(raw) : null;
+    if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+    const wrapped = "modelSelection" in record;
+    const current = modelSelectionSchema.safeParse(wrapped ? record.modelSelection : record);
+    if (!current.success || !isSameModelSelection(current.data, expected)) return false;
+    storage.setItem(
+      key,
+      JSON.stringify(wrapped ? { ...record, modelSelection: next } : { modelSelection: next }),
+    );
+    return true;
+  } catch (error) {
+    logger.lifecycle.warn("[ComposerRecent] 草稿模型迁移改写 Recent 失败", error);
+    return false;
+  }
 }
 
 function findModel(view: ModelSelectionView, selection: ModelSelection) {

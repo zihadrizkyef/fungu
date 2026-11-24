@@ -50,9 +50,19 @@ function ArchiveManagementContent() {
     return `${title}${group.project?.deleted ? ` · ${msg("removed")}` : ""}${host ? ` · ${host}` : ""}`;
   };
   return (
-    <section data-testid="archive-management" data-fungu-archive="" className="min-w-0 space-y-6">
+    <section data-testid="archive-management" className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-ui-xl font-medium">{msg("title")}</h2>
+        <Button
+          data-testid="archive-delete-all"
+          variant="ghost"
+          disabled={state.busy || state.loading || Boolean(state.error) || !rows.length}
+          className="bg-destructive-surface text-destructive-surface-foreground hover:bg-destructive-surface"
+          onClick={() => void state.run(rows, "delete")}
+        >
+          <Trash2 className="size-4" />
+          {msg(query.trim() || project !== "all" ? "deleteFiltered" : "deleteAll")}
+        </Button>
       </div>
       <div
         data-testid="archive-filters"
@@ -174,21 +184,6 @@ function ArchiveManagementContent() {
           />
         ))
       )}
-      {/* Fungu (T-253): "Delete all" sits at the foot of the list, away from everyday actions;
-          it still asks for confirmation through useArchiveManagement.run. Upstream's label
-          switch (filtered vs all) is kept here. */}
-      <div className="flex justify-end">
-        <Button
-          data-testid="archive-delete-all"
-          variant="ghost"
-          disabled={state.busy || state.loading || Boolean(state.error) || !rows.length}
-          className="bg-destructive-surface text-destructive-surface-foreground hover:bg-destructive-surface"
-          onClick={() => void state.run(rows, "delete")}
-        >
-          <Trash2 className="size-4" />
-          {msg(query.trim() || project !== "all" ? "deleteFiltered" : "deleteAll")}
-        </Button>
-      </div>
     </section>
   );
 }

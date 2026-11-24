@@ -829,11 +829,6 @@ export function ModelProviderSectionDetail({
     return null;
   }
 
-  if (selectedNavItem.type === "claude") {
-    // Panel Langganan Claude dirender ModelProviderSection (T-228), bukan lewat detail provider.
-    return null;
-  }
-
   if (!selectedNavItem.provider) {
     return <ModelProviderLoadingCard loadingLabel={loadingLabel} />;
   }
@@ -998,13 +993,12 @@ function CodingPlanPurchaseChoiceBanners({
       : []),
   ];
   return (
-    <div className="space-y-3" data-fungu-plan-banners="true">
+    <div className="space-y-3">
       {bannerItems.map((item) => (
         <button
           key={item.key}
           type="button"
           className={item.className}
-          data-fungu-plan-banner={item.key}
           disabled={
             !accountDisconnected && item.key !== "startPlan" && entryGate.status === "loading"
           }

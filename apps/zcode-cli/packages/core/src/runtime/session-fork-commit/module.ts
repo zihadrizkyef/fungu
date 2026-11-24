@@ -1,4 +1,3 @@
-import { KUNCI_ENTRY_SESI_CLAUDE } from "@zcode/shared/claude-cli";
 import { isHighspeedProviderId, resolveExecutionState } from "@zcode/shared";
 import type { ForkCommitBundle, ModelSelection } from "@zcode/contracts";
 import {
@@ -132,53 +131,11 @@ function collectVerifierEntryIds(
   return ids;
 }
 
-/** K-86/T-234: data entri `session_id` Claude yang disalin ke chat hasil fork. */
-interface DataSesiClaudeFork {
-  sessionId: string;
-  model?: string;
-  effort?: string | null;
-  forkDariInduk?: boolean;
-}
-
-/**
- * K-86/T-234: bawa `session_id` Claude induk ke child bundle. Entri generik ini tidak ikut
- * tersalin otomatis (hanya verifier/model selection/execution state). Tanpa itu, chat hasil
- * fork menjadi proses `claude` baru tanpa konteks. `forkDariInduk: true` dipakai adapter
- * sekali saat spawn agar CLI membuat id baru, bukan menimpa sesi induk.
- */
-async function buildClaudeSessionEntryForFork(
-  runtime: ForkCommitRuntime,
-  childSessionId: SessionId,
-): Promise<SessionEntryInfo | null> {
-  const store = runtime.sessionStore;
-  if (!store?.sessionEntries) return null;
-  try {
-    const entri = await store.sessionEntries({
-      sessionID: runtime.sessionId,
-      type: KUNCI_ENTRY_SESI_CLAUDE,
-    });
-    const data = entri.at(-1)?.data as DataSesiClaudeFork | undefined;
-    if (!data || typeof data.sessionId !== "string") return null;
-    const now = Date.now();
-    return {
-      id: `${KUNCI_ENTRY_SESI_CLAUDE}:${childSessionId}`,
-      sessionID: childSessionId,
-      type: KUNCI_ENTRY_SESI_CLAUDE,
-      touchSession: false,
-      time: { created: now, updated: now },
-      data: { ...data, forkDariInduk: true },
-    };
-  } catch {
-    return null;
-  }
-}
-
 /** 纯同步规划：数据库可在同一事务内用轻量快照复用完整的边界与 ID 改写规则。 */
 export function buildAtomicConversationForkBundle(
   runtime: ForkCommitRuntime,
   options: AtomicConversationForkOptions,
   allEntries: readonly SessionEntryInfo[] = [],
-  claudeEntry: SessionEntryInfo | null = null,
 ): ForkCommitBundle {
   const childSessionId = options.forkedSessionId ?? createSessionId();
   const kind = options.kind ?? "fork";
@@ -366,8 +323,6 @@ export function buildAtomicConversationForkBundle(
       // child 的历史属于压缩之前，只有两个窗口的 system 相同才能复用。
       // system 不含按会话变化的值；child 的 Gen UI 目录在 fork 时写入环境更新。
       ...(forkedPromptSnapshotEntry ? [forkedPromptSnapshotEntry] : []),
-      // K-86/T-234: bawa id sesi Claude induk bersama transkrip dalam satu transaksi fork.
-      ...(claudeEntry ? [claudeEntry] : []),
     ],
     ...(goal ? { goal } : {}),
     ...(options.initialInput ? { initialInput: options.initialInput } : {}),
@@ -384,11 +339,6 @@ export async function commitAtomicConversationFork(
     throw stableForkError("Stable fork requires commitForkBundle");
   }
   const kind = options.kind ?? "fork";
-  // K-86/T-234: pre-allocate the child id so the Claude session entry lands in the same
-  // transaction as the child, its messages and the verifier entries.
-  const childSessionId = options.forkedSessionId ?? createSessionId();
-  const claudeEntry =
-    kind === "fork" ? await buildClaudeSessionEntryForFork(runtime, childSessionId) : null;
   const referencedEntryIds =
     kind === "selection_side_chat"
       ? new Set<string>()
@@ -403,12 +353,7 @@ export async function commitAtomicConversationFork(
     throw stableForkError("Stable fork verifier boundary cannot be loaded");
   }
   const committedChild = await store.commitForkBundle(
-    buildAtomicConversationForkBundle(
-      runtime,
-      { ...options, forkedSessionId: childSessionId },
-      entries,
-      claudeEntry,
-    ),
+    buildAtomicConversationForkBundle(runtime, options, entries),
   );
   const forkedSessionId = committedChild.id;
   if (kind !== "selection_side_chat") {

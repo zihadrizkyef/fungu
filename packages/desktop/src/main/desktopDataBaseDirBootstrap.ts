@@ -1,9 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { ZCODE_PRODUCT_FLAVOR } from "@zcode/shared";
 import { setDataBaseDir } from "@zcode/services/node";
-import { isElectronAppPackaged } from "./desktopElectronApp.js";
+import { ZCODE_CREDENTIALS_FILE_ENV } from "@zcode/shared/credential-security";
 
 export function resolveBootstrapSettingsFile(homePath: string = homedir()): string {
   return join(homePath, ".zcode", "v2", "setting.json");
@@ -23,7 +22,9 @@ export function extractBootstrapDataBaseDir(rawValue: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function readBootstrapDataBaseDirFromDisk(settingsFile: string): string | null {
+function readBootstrapDataBaseDirFromDisk(
+  settingsFile: string = resolveBootstrapSettingsFile(),
+): string | null {
   if (!existsSync(settingsFile)) {
     return null;
   }
@@ -36,39 +37,17 @@ function readBootstrapDataBaseDirFromDisk(settingsFile: string): string | null {
   }
 }
 
-/**
- * Fungu (K-89): packaged Fungu keeps its data under `~/.fungu` instead of ZCode's `~/.zcode`,
- * so neither app can corrupt the other's tasks, settings or sessions. `ZCODE_DATA_BASE_DIR`
- * (dev scripts, e2e) and the in-app data-directory setting still win.
- */
-export function resolveDefaultDataBaseDir(): string | null {
-  if (!isElectronAppPackaged() || ZCODE_PRODUCT_FLAVOR !== "fungu") {
-    return null;
-  }
-  if (process.env.ZCODE_DATA_BASE_DIR?.trim()) {
-    return null;
-  }
-  // Same home resolution as services/paths.ts, so both sides agree on the root.
-  const home = process.env.HOME?.trim() || homedir();
-  return join(home, ".fungu");
-}
-
 export function applyEarlyDataBaseDirBootstrap(): string | null {
-  const defaultDataBaseDir = resolveDefaultDataBaseDir();
-  const settingsFile = defaultDataBaseDir
-    ? join(defaultDataBaseDir, ".zcode", "v2", "setting.json")
-    : resolveBootstrapSettingsFile();
-  const dataBaseDir = readBootstrapDataBaseDirFromDisk(settingsFile);
+  // Bug 原因（评审 CR-01）：ZCODE_CREDENTIALS_FILE 是 Source Server Core 的进程装配，凭据路径解析
+  // 会优先采用它。Desktop 从设置了该变量的 shell / launchctl 环境启动时，Main cipher、Host 凭据服务
+  // 与 Agent 会整体改用外部指定的凭据库（例如 Server 自有库）。Desktop 不是该变量的合法来源，
+  // 在任何凭据读写方创建、Host fork 之前删除一次，Main、Host 与 Agent 都只用 Desktop 数据根。
+  delete process.env[ZCODE_CREDENTIALS_FILE_ENV];
+  const dataBaseDir = readBootstrapDataBaseDirFromDisk();
   if (dataBaseDir) {
     // 启动早期就把 dataBaseDir 注入进来，避免 logger / crashReporter 先按默认 HOME 建目录，
     // 导致后续再切换到自定义目录时，日志和 crash dump 落在两套路径里。
     setDataBaseDir(dataBaseDir);
-    return dataBaseDir;
   }
-  if (defaultDataBaseDir) {
-    // No saved setting yet: land on the Fungu root before any service creates ~/.zcode.
-    setDataBaseDir(defaultDataBaseDir);
-    return defaultDataBaseDir;
-  }
-  return null;
+  return dataBaseDir;
 }

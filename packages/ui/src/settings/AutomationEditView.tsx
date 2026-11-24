@@ -101,7 +101,6 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area.js";
 import { cn } from "@/components/lib/utils.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
-import "./fungu-panel-frame.css";
 import { resolveLocalizedAutomationCreateTitle } from "@/settings/automationEditLocalizedTitle.js";
 import { ModelConfigSelect } from "@/ModelConfigSelect.js";
 import { ThoughtLevelCycleControl } from "@/chat-input-toolbar/ThoughtLevelCycleControl.js";
@@ -1925,10 +1924,7 @@ export function AutomationEditView({
 
   return (
     <>
-      <div
-        data-fungu-panel-page=""
-        className={cn(SETTINGS_FRAME_CONTENT_CLASSNAME, "flex flex-col gap-6")}
-      >
+      <div className={cn(SETTINGS_FRAME_CONTENT_CLASSNAME, "flex flex-col gap-6")}>
         <SettingsBreadcrumbReporter
           items={[
             {
@@ -2063,7 +2059,6 @@ export function AutomationEditView({
         {tab === "settings" ? (
           <form
             id="automation-edit-form"
-            data-fungu-panel-card=""
             className="space-y-4"
             onSubmit={(e) => void handleSubmit(e)}
           >

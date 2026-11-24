@@ -1,141 +1,86 @@
-# Fungu: panduan untuk agent
+## 核心原则
 
-> Berlaku untuk **semua agent** (Claude Code, Codex, opencode, Cursor, Gemini, dan lainnya). `CLAUDE.md` hanya mengimpor file ini.
-> Aturan bersama ditulis **di sini**, bukan di file khusus satu tool.
+- 新增或修改行为前，先更新对应 spec；目录不存在时按需创建。先明确产品规则、状态所有者、接口和验收场景，再实现代码。
+- 以当前检出的源码、`package.json` 和架构策略为准。说明中只保留当前仓库提供的功能、命令和文件；删除功能时同步清理指令和技能中的引用。
+- 定位问题时，未明确要求修改代码就先调查原因。结合源码、日志和运行时证据，区分已确认原因与待验证假设。
+- 保留与任务无关的本地改动，不自行恢复已移除的模块或内部依赖。
 
-Fungu adalah aplikasi desktop pribadi untuk mengendalikan banyak agent coding sekaligus. Tampilan utamanya **peta node** ala Obsidian Canvas: grup bisa bertingkat, node paling ujung selalu **chat** (satu sesi agent).
+## 命令与仓库结构
 
-Fungu adalah **fork [zai-org/ZCode](https://github.com/zai-org/ZCode)** (Apache-2.0, K-68). Yang ditulis Fungu hanya **lapisan peta/navigasi** dan beberapa patch UI. Harness (tool, MCP, izin, subagent, provider, dll.) dipakai apa adanya dari upstream.
+开工前运行 `node scripts/check-workspace-freshness.mjs` 检查基线。Node 版本以 `mise.toml` 为准。
 
-## Dua jalur kerja: pilih dulu, default-nya cepat
+以下命令从仓库根目录执行：
 
-**Jalur cepat (default).** Untuk perubahan kecil dan jelas: hapus/pindah/ubah tombol, teks, gaya, perbaiki bug kecil, rapikan kode.
-- **Tanpa** task T-xxx, klaim, entri PROGRESS, atau mockup. Tidak perlu membaca TASKS/PROGRESS/FORK.
-- Kerjakan langsung, lalu cek seperlunya: typecheck, dan tes yang sudah ada di area itu. **Jangan tulis tes baru** kecuali ada logika baru.
-- Kalau mengubah berkas upstream: tetap catat di tabel patch FORK.md (perlu untuk sinkron upstream).
-- Commit hanya berkas yang diubah, pesan ringkas tanpa `(T-xxx)`, lalu push. Satu kalimat laporan ke user.
-- Kalau ternyata lebih besar dari dugaan, pindah ke jalur penuh.
+| 用途             | 命令                                                      |
+| ---------------- | --------------------------------------------------------- |
+| 类型检查         | `pnpm typecheck`                                          |
+| Lint             | `pnpm lint` / `pnpm lint:fix`                             |
+| 格式检查         | `pnpm fmt:check`                                          |
+| 桌面开发         | `pnpm dev:desktop`                                        |
+| Web 开发         | `pnpm dev:web`                                            |
+| 提交前检查       | `pnpm verify:pre-push`（工作区、Lint、schema 与架构检查） |
+| 架构检查         | `pnpm architecture:check --changed`                       |
+| 模块阅读包       | `pnpm architecture:context <module-id>`                   |
+| 未使用依赖与导出 | `pnpm knip`                                               |
+| 导出引用查询     | `pnpm dep:refs --list-exports <file>`                     |
 
-**Jalur penuh.** Hanya untuk fitur baru, tata letak/alur UI baru, perubahan skema data, perubahan arsitektur, atau pekerjaan beberapa agent paralel. Ikuti "Mulai sesi" dan "Alur kerja satu sesi" di bawah. Jangan pakai jalur penuh hanya karena ragu: tanya user satu kalimat, atau ambil jalur cepat.
+App 业务单测已退役，不新增或恢复 App 业务单测 test/spec 或 `contract.test.ts`；保留 CLI、CUA、E2E、浏览器验收和工程门禁测试。工程 Vitest 使用 `pnpm test:engineering <文件>`，push 自动运行 `pnpm test:engineering:affected --scope push`，CLI/CUA 使用各包独立入口，不默认全量。范围见 [测试规格](docs/testing/unit-test-quality.md)，推送合同见 [pre-push 说明](docs/testing/pre-push-hook.md)。
 
-## Mulai sesi (jalur penuh; urut, jangan baca lebih dari ini kecuali perlu)
+测试入口以目标包当前的 `package.json` 和实际测试文件为准，不假定存在统一的单测或 E2E 命令。
 
-1. File ini.
-2. [docs/TASKS.md](docs/TASKS.md): task yang masih terbuka. Task selesai/batal ada di `docs/TASKS-ARSIP.md` (jangan dibaca seluruhnya, cari ID dengan grep).
-3. [docs/PROGRESS.md](docs/PROGRESS.md): **3 entri teratas** saja.
-4. Kalau task menyentuh kode: [docs/FORK.md](docs/FORK.md), **bagian yang disebut di "Cara baca" di atasnya** saja.
-5. Dokumen lain hanya kalau task memintanya. Daftarnya di [docs/README.md](docs/README.md). Sebagian besar isi `docs/` milik upstream ZCode: **abaikan** kecuali task menyentuh fitur itu.
+- `packages/desktop`：Electron main、host、renderer。
+- `packages/web`、`packages/server`：Web 客户端与服务端。
+- `packages/ui`：共享 React 组件、hooks 与 Zustand store。
+- `packages/services`：业务服务；`packages/rpc`：RPC 框架。
+- `packages/shared`：共享协议与类型；`packages/client`：Agent 客户端 SDK。
+- `apps/zcode-cli`：Agent CLI 与运行时。
+- `CONTEXT.md`：插件商店领域词汇；修改相关 UI 前阅读。
+- `DESIGN.md`：UI 设计规范；修改 UI 前阅读。
 
-## Di mana kodenya
+## 实现与验证
 
-| Apa | Di mana |
-|---|---|
-| Kode aplikasi (fork) | `apps/`, `packages/` di branch `main` |
-| Peta Proyek milik Fungu | `packages/ui/src/project-sidebar/workspace-map/` |
-| Title bar Fungu | `packages/ui/src/fungu-shell/` |
-| Teks UI (locale) | `packages/ui/src/i18n/locales/*.ts` |
-| Mockup HTML | `design/acuan/` (acuan visual utama: `Fungu Node Tree.html`) |
-| Dokumen Fungu | `docs/` (lihat `docs/README.md`) |
-| Skrip bantu | `scripts/` |
-| **Legacy, jangan ditambah** | `app/` (kode Fungu lama, hanya acuan port kanvas) |
+- 代码改动使用 `.agents/skills/architecture-governance/SKILL.md`，先运行架构检查，再读取目标模块的受控上下文。
+- 避免重复状态和多条写入路径。明确唯一所有者、接口、依赖方向、事件顺序与幂等边界，不能用超时掩盖同步问题。
+- App 行为改动先更新 spec，确定 E2E、浏览器验收或可重复运行时场景；交互改动先维护 E2E 再改实现。工程工具、CLI/CUA 先补其回归测试。实际执行必要验证，未执行或环境受限时如实说明。
+- 修复 bug 时用中文注释说明原因和修复依据。发现设计缺陷时先与用户对齐，不不断增加兜底分支。
+- PR 描述须说明背景、设计意图与修改前后行为；包含 bugfix 时逐项说明触发场景、根因证据、修复机制及回归验证，并尽量关联已有工单链接。未确认的根因或引入提交如实标注，不根据模块或时间接近推断归因。
+- 涉及状态、时序、远端或异步同步的方案，用图展示所有者及事件顺序。
+- 必须执行 `pnpm typecheck` 和 `pnpm lint`，报告真实结果，不将已有失败写成通过。
+- 修改 React 组件或 hooks 后，必须运行 `pnpm lint`（Oxlint），检查 `react/exhaustive-deps` 和 `react/rules-of-hooks`。复核本次改动新增及相关的缺失、多余、不稳定依赖与调用位置诊断，不能因仅告警或退出码为 0 就忽略，也不机械补齐整个对象依赖或禁用规则。被根配置忽略的文件须按 [React Hooks 检查](docs/testing/react-hooks-lint.md) 补做专项扫描；渲染问题仍须运行时验证。
+- 使用异步文件和网络 IO；跨包导入使用公开入口，遵守现有路径别名。
+- 禁止 UI 直接调用 Repo、Service 引用 Runtime 具体实现、跨域导入实现细节及循环依赖。
 
-Branch: `main` = tempat menulis. `zcode-fork` = riwayat, jangan ditulis. `legacy-fungu` = hanya dibaca, jangan digabung. Remote `upstream` = `zai-org/ZCode`.
+## UI 与平台边界
 
-## Perintah harian
+- 遵守 `DESIGN.md`，复用已有组件，兼顾桌面与手机 Web 的布局、交互、主题和国际化。
+- 组件通过 `packages/ui/src/hooks/` 访问服务；平台操作通过 `IPlatformService`（`packages/shared/src/platform.ts`），不直接调用 `window.zcode`。
+- 通过依赖注入处理 Desktop、Web、本地和远程环境的差异，并兼顾 Windows、macOS 和 Linux。
+- Zustand 状态位于 `packages/ui/src/store/`。广播同步的主题、语言等字段需要防止回环；UI 局部状态不应被误当作服务端事实。
+- hooks 中含 JSX 的文件使用 `.tsx`。
 
-| Tujuan | Perintah |
-|---|---|
-| Jalankan aplikasi (PowerShell) | `.\scripts\dev-desktop-isolated.ps1` — jalan pertama ±8 menit |
-| Build installer Fungu (Windows) | `FUNGU_PRODUCT_IDENTITY=1 ZCODE_ENV=production pnpm bundle:desktop -- --os win --arch x64` — hasil di `packages/desktop/dist/`, ±20–40 menit (K-89) |
-| Typecheck UI | `node_modules/.bin/tsc -b packages/ui --force` |
-| Tes satu berkas | `node_modules/.bin/vitest run --project engineering <path/berkas.test.ts>` |
-| Semua tes engineering | `pnpm test:engineering` (tes baru wajib didaftarkan di `scripts/engineering-test-files.json`) |
-| Lint / format | `pnpm lint` · `pnpm fmt` |
+## 进程、协议与远程控制
 
-Jebakan yang paling sering:
-- **Jangan pakai `pnpm dev:desktop` polos.** Itu membaca akun ZCode asli user.
-- **Build installer gagal di `prepare:agent-bundle` (`Cannot connect to D: resolve failed`)** = GNU tar Git Bash dipakai, bukan `tar.exe` Windows. Taruh `C:\Windows\System32\tar.exe` (bsdtar) di depan `PATH` sebelum build; jangan ubah kode upstream.
-- **Sejak v3.18.2 (T-264), `pre-dev` mewajibkan `prepare:windows-runtime-host`** = CMake + Visual Studio 17 2022 (workload C++). Tanpa keduanya `pnpm dev:desktop` dan `.\scripts\dev-desktop-isolated.ps1` berhenti dengan `spawn cmake ENOENT` sebelum jendela terbuka. Pasang CMake + VS Build Tools, atau untuk smoke-test UI saja lewati `ensure-local-runtime-assets` sementara (jangan di-commit); tanpa runtime host sesi chat tidak bisa dijalankan.
-- `tsc -p packages/ui/tsconfig.json` selalu gagal (TS6305). Pakai `tsc -b` di atas.
-- **Pre-push hook** (`.husky/pre-push` → `scripts/fungu-pre-push.mjs`) memilih tingkat cek dari isi push:
-  - **docs**: hanya `docs/`, `design/`, `*.md` → cuma cek worktree bersih. Instan.
-  - **cepat** (default, commit tanpa `(T-xxx)`): worktree bersih + lint berkas yang berubah + `architecture:check --changed`.
-  - **penuh** (ada commit `(T-xxx)`, merge commit, atau `FUNGU_PUSH_FULL=1`): `verify:pre-push` upstream lengkap.
-  - Worktree harus bersih, termasuk berkas yang belum dilacak git. Galat `unmanaged-new-file` = berkas baru di luar modul terdaftar: taruh berkas Fungu baru di `packages/ui/src/fungu/` atau `workspace-map/`, atau tambah path-nya ke pengecualian `fungu-owned-new-files` di `architecture-policy.yaml`. Jangan pakai `--no-verify`.
-- Jebakan lain ada di FORK.md § "Jebakan yang sudah ditemui".
+- Desktop app 通过 stdio 与 Agent 通信。协议改动同步更新 `packages/shared/src/zcode-protocol/index.ts`，提供严格类型与运行时校验。
+- Main 负责窗口、原生操作、进程调度和消息转发，不承载 task/session 业务状态。
+- 每个窗口使用一个 window-scoped Local Host；本地 workspace 共享该 Host。远程 workspace 由窗口内的连接注册表管理，不另建 Desktop Remote Host。
+- 手机远控连接桌面已有 Host attachment，复用会话运行时；不为手机另起 Agent、Local Host 或远程会话。
+- Desktop 的 `desktop-continuous` 实时链路与手机的 `web-remote-replayable` 恢复链路必须明确区分。修改 stream、snapshot、queue 或重连时，同时验证两种语义。
+- 外部 relay 与 Main 只做鉴权、配对、心跳、转发及 attachment 调度，不保存任务队列、快照等业务状态。
+- 已接受的 busy/running 输入由 CLI/runtime `CommandInbox` 串行 admission；Renderer 只保留未提交草稿与 pending optimistic overlay，Host owner/lease 负责路由。
+- 保留 owner/lease、跨 Host 路由和 stale run 防护，不能仅根据单一路径删除边界判断。
 
-## Alur kerja satu sesi (jalur penuh)
+## Workspace Identity
 
-1. **Nama sesi:** `T-<nomor> · <judul task>`, misalnya `T-243 · Hapus proyek dari peta`. Judul boleh dipendekkan dari TASKS.md dan ditulis seperti bahasa manusia — tanpa kode tanggal atau nama agent. Sesi yang tidak punya task (riset, diskusi, perbaikan cepat) cukup diberi judul yang menjelaskan pekerjaannya, misalnya `Riset kanvas legacy`.
-2. **Pilih task** `todo` di TASKS.md yang semua "Butuh"-nya sudah selesai. Task yang diminta user langsung boleh diambil; tambahkan dulu ke papan. **Jangan ambil task `batal`.**
-3. **Klaim sebelum mulai:** baca ulang TASKS.md, ubah status jadi `doing`, isi "Dikerjakan", salin baris ke "Sedang dikerjakan". Kalau sudah diklaim sesi lain, pilih task lain.
-4. **Kerjakan.**
-   - Jangan menyentuh "Area" milik task `doing` sesi lain tanpa bertanya ke user.
-   - Setiap berkas fork yang diubah **wajib** dicatat di tabel "Daftar berkas patch Fungu" di FORK.md, dalam commit yang sama.
-5. **Berhenti di tengah:** tetap tulis entri PROGRESS, biarkan task `doing` dengan catatan "lanjut dari: …".
-6. **Selesai:**
-   - Isi "Hasil", ubah jadi `done`, **pindahkan barisnya ke TASKS-ARSIP.md**, hapus dari "Sedang dikerjakan".
-   - Tulis entri baru di **paling atas** PROGRESS.md. Kalau PROGRESS lebih dari 8 entri, pindahkan entri terbawah ke paling atas PROGRESS-ARSIP.md.
-   - Keputusan baru → KEPUTUSAN.md. Pekerjaan lanjutan → task baru.
-   - **Commit lalu push** (lihat Git).
+- `workspaceIdentity` 用于身份隔离，`workspacePath` 用于文件操作、命令 cwd、Git 和路径展示。
+- 身份 key 统一为 `workspaceIdentity?.trim() || workspacePath`，适用于去重、绑定、缓存、队列、持久化和请求关联。
+- 远程链路贯穿传递 `workspaceIdentity` 与 `remoteSessionId`，不得仅按路径匹配。
+- 新接口保留本地路径 fallback；远程 identity 复用现有构造和解析工具，不在业务代码中手写格式。
 
-**Klaim basi:** `doing` lebih dari 2 hari tanpa entri PROGRESS baru. Tanya user dulu sebelum mengambil alih.
+## 日志
 
-## Aturan proyek
-
-**Bahasa (K-69)**
-- Teks yang dilihat user → **Bahasa Indonesia** santai dan ramah (label, tombol, pesan galat, placeholder, teks kosong).
-- Kode → **Bahasa Inggris** (nama, komentar, nama berkas, nama tes).
-- Dokumen dan pesan commit `(T-xxx)` → Bahasa Indonesia.
-- Teks upstream yang sudah ada **tidak diterjemahkan**. `app/` dibiarkan apa adanya.
-
-**UI**
-- Gaya ramah dan hangat, bukan nuansa "tech CLI". Pakai komponen `@zcode/ui` dan token warna upstream yang sudah ada.
-- Perubahan posisi/bentuk dianimasikan halus (±0,4 dtk, easing). Kecuali drag dan scroll-zoom: langsung ikut mouse (K-09).
-- **UI baru atau tata letak berubah (jalur penuh): buat/perbarui mockup HTML di `design/acuan/` dulu, tunjukkan ke user, baru tulis komponen.** Perubahan kecil (hapus/ubah tombol, teks, warna) tidak perlu mockup.
-- Tema ikut sistem operasi (K-45), tanpa tombol ganti tema. Mockup memasang `data-theme` dari `matchMedia('(prefers-color-scheme: dark)')`.
-- Setelah mengubah komponen atau hook React, jalankan `pnpm lint` dan periksa `react/exhaustive-deps` + `react/rules-of-hooks` (aturan upstream, masuk v3.18.2). Jangan matikan aturan atau menambah seluruh objek ke dependency hanya untuk membungkam peringatan; berkas yang diabaikan konfigurasi root diperiksa manual mengikuti [React Hooks 检查](docs/testing/react-hooks-lint.md). Masalah render tetap dibuktikan di jendela nyata.
-
-**Data:** skema database milik upstream. Jangan ubah tabel upstream tanpa alasan kuat; kalau terpaksa, catat di FORK.md.
-
-**Rahasia**
-- API key di Windows Credential Manager; database hanya menyimpan `ref_kunci`.
-- Jangan tulis kunci asli ke file, log, atau chat. Jangan minta user menempel credential di chat.
-- **Langganan Claude** hanya lewat binary `claude` resmi milik user (K-03). Jangan ambil token login, jangan buat alur login sendiri, jangan panggil API dengan kredensial langganan.
-
-**Jangan pakai akun ZCode asli user (T-201)**
-- Jalankan/uji Fungu hanya lewat `.\scripts\dev-desktop-isolated.ps1` (data di `%LOCALAPPDATA%\fungu-dev-isolated`), termasuk saat user cuma bilang "jalankan".
-- Jendela baru harus menampilkan "Peta masih kosong". Kalau proyek asli user muncul, **hentikan saat itu juga**.
-- Kalau meluncurkan Electron sendiri: isolasi `ZCODE_DATA_BASE_DIR`, `ZCODE_DESKTOP_HOME_DIR`, `ZCODE_DESKTOP_USER_DATA_DIR`. Jangan ganti `HOME`/`USERPROFILE` atau `ZCODE_DESKTOP_APPLICATION_NAME` (startup macet).
-- Kalau jendela berhenti di layar login ("Welcome to ZCode") — misalnya profil dev baru atau profil terisolasi — UI tetap bisa diuji tanpa kredensial: klik **"Use API key"** lalu **"Skip for now"**.
-
-**Aplikasi lain yang selalu jalan (T-203)**
-- **Yang boleh dimatikan/di-restart agent hanya Fungu fork development** (instance dari repo ini).
-- Jangan sentuh: SipilOne (`workerd`/`node`, sering pegang port 9229), Fungu Legacy, ZCode terinstal, dan jendela berjudul "ZCode" (bisa jadi aplikasi tempat sesi ini berjalan).
-- `Port 5174 is already in use` → instance Fungu dev lama. Cek pemiliknya (`Get-NetTCPConnection -LocalPort 5174` → `Get-CimInstance Win32_Process`), pastikan dari repo Fungu, lalu `taskkill /PID <pid> /T /F`.
-- Port CDP: skrip memakai 9239 (`-CdpPort` untuk mengganti). Jangan bunuh pemakai 9229.
-- Tanpa CDP, screenshot jendela lewat PowerShell (`GetWindowRect` + `CopyFromScreen`).
-
-**Git (K-14)**
-- Pekerjaan selesai **wajib di-commit lalu di-push** ke `origin`, tanpa ditanya lagi. Jalur penuh: satu task = satu commit, pesan `<ringkasan> (T-xxx)`, ikutkan dokumen pendamping. Jalur cepat: pesan ringkas tanpa `(T-xxx)`.
-- Push hanya ke branch yang sedang dipakai. Jangan `--force`, jangan tulis ulang riwayat, jangan sentuh branch lain.
-- Push gagal → laporkan ke user; commit tetap ada.
-- Jangan commit isi `.gitignore` (database, `.env`, kunci, hasil build).
-- Sinkron `upstream/main` ke `main` mengikuti [FORK.md § Aturan sinkron](docs/FORK.md#aturan-sinkron) (K-87, K-96, T-175): jalankan `node scripts/check-fork-patch-files.mjs`, merge di cabang integrasi lokal, lalu fast-forward `main`. Jangan rebase atau force-push riwayat `main` yang sudah di-push. **Konflik diselesaikan semantik:** pertahankan niat commit Fungu dan upstream sekaligus (mis. dukungan Claude + field effort di halaman model), jangan buang satu sisi mentah-mentah; `--ours` hanya untuk berkas milik penuh Fungu.
-- Jangan sentuh `LICENSE`, `NOTICE.md`, `THIRD-PARTY-NOTICES.md`, jangan ganti nama paket `@zcode/*`, jangan pindah berkas upstream tanpa alasan, jangan tambah folder di root tanpa izin user.
-- Fungu karya turunan ZCode: jangan mengaku disponsori Z.ai, jangan hapus pemberitahuan lisensi.
-
-**Legacy `app/`**: aturan strukturnya di [app/README.md](app/README.md). Untuk debug chat di aplikasi lama: `node scripts/bedah-chat.js --daftar` (cara pakai di komentar atas skrip). Isi chat bisa sensitif: rangkum, jangan salin mentah.
-
-## Istilah
-
-| Istilah | Arti |
-|---|---|
-| Node | Kotak di peta: `grup` atau `chat` |
-| Grup | Node berisi node lain |
-| Chat | Node paling ujung, satu sesi agent |
-| Akar | Node teratas (`parent_id` NULL) |
-| Sesi (kerja) | Satu percakapan agent yang mengerjakan proyek ini, misalnya `T-243 · Hapus proyek dari peta` |
-| Status chat | `jalan` · `butuh_kamu` · `nunggu` · `beres` · `kendala` |
-| Dilipat | Grup yang isinya disembunyikan |
-| Fokus hari ini | Hanya menampilkan cabang berbintang |
+- UI 使用 `packages/ui/src/logger.ts`，不直接使用 `console.log` 或 `window.zcode?.log`。
+- Agent/session/runtime 相关服务日志使用 `createServiceLogger(scope)`（`packages/services/src/logger/serviceLogger.ts`）。
+- `debug` 用于协议原始数据、流式 chunk 和逐条工具更新等高频诊断，生产环境不落盘。
+- `info` 用于进程和会话生命周期、权限结果、一次性初始化等生产可用事件。
+- `warn` 用于可恢复异常；`error` 用于崩溃、握手失败、鉴权丢失等不可恢复错误。
+- 不在日志、示例或提交中写入凭据、真实用户数据和内部服务地址。
