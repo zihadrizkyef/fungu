@@ -1,5 +1,7 @@
 # ZCode 相关功能说明与第三方组件声明
 
+> **Catatan fork Fungu.** Repo ini adalah Fungu, fork dari [ZCode](https://github.com/zai-org/ZCode) yang dimodifikasi oleh pengelola Fungu. Pernyataan di bawah ini berasal dari upstream ZCode dan tetap berlaku untuk kode yang diwarisi. Bagian yang menyebut layanan resmi ZCode (akun, gateway, marketplace, CDN, pembaruan) merujuk ke layanan milik upstream, bukan layanan yang dikelola Fungu. Fungu bukan produk resmi ZCode.
+
 本声明适用于本仓库公开的源码及其构建产物。各运行形态的功能、权限、存储位置和网络行为不同，不能将其中一种形态的默认设置理解为整个项目的统一设置。
 
 ## 一、AI 输出、执行权限与自动化风险
@@ -27,7 +29,7 @@ AI 生成的代码、命令、解释、文件和建议可能存在错误、遗�
 
 网页、仓库内容、工具返回值和第三方指令可能包含诱导模型执行额外操作的内容。处理不可信项目时，应限制运行账号、凭据和网络权限，并审查敏感操作。
 
-自行部署 Web 或远端服务时，应按实际入口配置认证、传输保护和访问控制；应用账号登录不能代替部署层的安全边界。Web 启动参数和认证配置见 [README 运行说明](README.md#zcode-命令行版)。独立远端服务核心仅接受本机回环监听地址，未提供同等的外部账号鉴权。HTTP／WS 与 HTTPS／WSS、SSH 的保护条件不同，不保证所有部署默认加密，也不保证远端主机或服务运营者无法访问其处理的数据。远端核心的限制见 [监听规则](packages/zcode-server-cli/src/server-core/http.ts#L115)。
+自行部署 Web 或远端服务时，应按实际入口配置认证、传输保护和访问控制；应用账号登录不能代替部署层的安全边界。Web 启动参数和认证配置见 [README 运行说明](README.md#versi-baris-perintah-zcode)。独立远端服务核心仅接受本机回环监听地址，未提供同等的外部账号鉴权。HTTP／WS 与 HTTPS／WSS、SSH 的保护条件不同，不保证所有部署默认加密，也不保证远端主机或服务运营者无法访问其处理的数据。远端核心的限制见 [监听规则](packages/zcode-server-cli/src/server-core/http.ts#L115)。
 
 ## 二、上传接口、对外请求与业务用途
 

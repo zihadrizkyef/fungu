@@ -1,4 +1,6 @@
-# ZCode Design System
+# Fungu Design System
+
+Inherited unchanged from the upstream ZCode design system; Fungu features follow the same rules.
 
 Portable design system for AI-assisted UI work in this repository.
 

@@ -1,3 +1,11 @@
+## Proyek: Fungu (fork ZCode)
+
+- Repo ini adalah **Fungu**, fork pribadi dari [ZCode](https://github.com/zai-org/ZCode) dengan basis upstream ZCode v4.0.0. Ringkasan fork, daftar fitur tambahan, dan cara sinkron upstream ada di [README.md](README.md#hubungan-dengan-zcode).
+- Nama di kode tetap milik upstream (`@zcode/*`, perintah `zcode`, `ZCODE_*`, `.zcode/`). Jangan mengganti nama itu sebagai bagian dari tugas lain; penggantian nama di kode adalah tugas tersendiri.
+- Setiap fitur Fungu baru: tulis spec di `docs/` lalu tambahkan barisnya ke tabel "Fitur tambahan Fungu" di README.md dan README.en.md. Usahakan perubahan pada file upstream tetap kecil agar sinkron berikutnya mudah.
+- Pekerjaan Fungu sebelum reset ada di branch `arsip/fungu-2026-11-24`; pakai sebagai acuan, jangan dipulihkan tanpa diminta.
+- Bagian di bawah ini adalah aturan bawaan ZCode dan tetap berlaku.
+
 ## 核心原则
 
 - 新增或修改行为前，先更新对应 spec；目录不存在时按需创建。先明确产品规则、状态所有者、接口和验收场景，再实现代码。
