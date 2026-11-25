@@ -1,5 +1,12 @@
 # Pre-push Hook
 
+> **Fungu:** secara default `git push` tidak menjalankan pengecekan apa pun, supaya push cepat dan dua laptop selalu sinkron. Pengecekan lengkap di bawah hanya berjalan bila diminta:
+>
+> - sekali saja: `FUNGU_FULL_PRE_PUSH=1 git push` (PowerShell: `$env:FUNGU_FULL_PRE_PUSH = "1"; git push`)
+> - manual tanpa push: `pnpm verify:pre-push`
+>
+> Agent tetap wajib menjalankan `pnpm typecheck` dan `pnpm lint` untuk perubahan kode sesuai AGENTS.md. Perubahan dokumen saja tidak perlu pengecekan. Aturan upstream di bawah berlaku saat pengecekan lengkap dijalankan.
+
 Husky 的 `.husky/pre-push` 使用当前 PATH 中的 Node / pnpm，执行 `pnpm verify:pre-push`。
 不强制依赖 mise，也不自动安装工具、stash 工作区或跳过失败检查。
 

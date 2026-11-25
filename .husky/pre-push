@@ -1,5 +1,9 @@
 #!/usr/bin/env sh
 
+# Fungu: push default tidak menjalankan pengecekan (lihat docs/testing/pre-push-hook.md).
+# Pengecekan lengkap: FUNGU_FULL_PRE_PUSH=1 git push, atau pnpm verify:pre-push.
+[ "${FUNGU_FULL_PRE_PUSH-}" = "1" ] || exit 0
+
 # 推送前检查工作区、Lint、schema、架构与受影响工程测试；App 单测执行链已退役。
 # Git 会通过 stdin 传入本次 push 的 local/remote ref 与 sha；先缓存下来，后续
 # 架构和工程测试才能用远端当前 sha 作为 base，而不是只检查未提交差异。

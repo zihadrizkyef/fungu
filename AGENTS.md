@@ -4,6 +4,7 @@
 - Nama di kode tetap milik upstream (`@zcode/*`, perintah `zcode`, `ZCODE_*`, `.zcode/`). Jangan mengganti nama itu sebagai bagian dari tugas lain; penggantian nama di kode adalah tugas tersendiri.
 - Setiap fitur Fungu baru: tulis spec di `docs/` lalu tambahkan barisnya ke tabel "Fitur tambahan Fungu" di README.md dan README.en.md. Usahakan perubahan pada file upstream tetap kecil agar sinkron berikutnya mudah.
 - Pekerjaan Fungu sebelum reset ada di branch `arsip/fungu-2026-11-24`; pakai sebagai acuan, jangan dipulihkan tanpa diminta.
+- `git push` tidak menjalankan pengecekan apa pun secara default ([pre-push](docs/testing/pre-push-hook.md)); push ke `main` setiap kali satu fitur selesai agar dua laptop tetap sinkron. Untuk perubahan kode tetap jalankan `pnpm typecheck` dan `pnpm lint`; perubahan dokumen saja tidak perlu pengecekan.
 - Bagian di bawah ini adalah aturan bawaan ZCode dan tetap berlaku.
 
 ## 核心原则
