@@ -4,7 +4,10 @@
 - Nama di kode tetap milik upstream (`@zcode/*`, perintah `zcode`, `ZCODE_*`, `.zcode/`). Jangan mengganti nama itu sebagai bagian dari tugas lain; penggantian nama di kode adalah tugas tersendiri.
 - Setiap fitur Fungu baru: tulis spec di `docs/` lalu tambahkan barisnya ke tabel "Fitur tambahan Fungu" di README.md dan README.en.md. Usahakan perubahan pada file upstream tetap kecil agar sinkron berikutnya mudah.
 - Pekerjaan Fungu sebelum reset ada di branch `arsip/fungu-2026-11-24`; pakai sebagai acuan, jangan dipulihkan tanpa diminta.
-- `git push` tidak menjalankan pengecekan apa pun secara default ([pre-push](docs/testing/pre-push-hook.md)); push ke `main` setiap kali satu fitur selesai agar dua laptop tetap sinkron. Untuk perubahan kode tetap jalankan `pnpm typecheck` dan `pnpm lint`; perubahan dokumen saja tidak perlu pengecekan.
+- Push ke `main` setiap kali satu fitur selesai agar dua laptop tetap sinkron. Kapan cek lengkap dijalankan ditentukan pengguna lewat prompt, bukan oleh agent ([pre-push](docs/testing/pre-push-hook.md)):
+  - **Default (prompt tidak meminta test):** push cepat dengan `git push`, tanpa pengecekan. Untuk perubahan kode tetap jalankan `pnpm typecheck` dan `pnpm lint` sebelum commit; perubahan dokumen saja tidak perlu pengecekan.
+  - **Prompt meminta test sebelum push** (misalnya "lakukan test sebelum push", "push dengan cek lengkap", "cek lengkap dulu"): commit semua perubahan dulu (hook menolak worktree kotor), lalu push dengan `FUNGU_FULL_PRE_PUSH=1 git push` (PowerShell: `$env:FUNGU_FULL_PRE_PUSH = "1"; git push`). Bila ada langkah yang gagal, push batal; laporkan output kegagalannya dan jangan melewatinya dengan `--no-verify`.
+  - Jangan menjalankan cek lengkap atas inisiatif sendiri; sarankan saja bila perubahan menyentuh protokol, schema DB, kebijakan arsitektur, atau hasil sinkron upstream.
 - Bagian di bawah ini adalah aturan bawaan ZCode dan tetap berlaku.
 
 ## 核心原则

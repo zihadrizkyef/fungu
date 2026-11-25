@@ -5,6 +5,8 @@
 > - sekali saja: `FUNGU_FULL_PRE_PUSH=1 git push` (PowerShell: `$env:FUNGU_FULL_PRE_PUSH = "1"; git push`)
 > - manual tanpa push: `pnpm verify:pre-push`
 >
+> Pengguna yang memutuskan kapan cek lengkap dijalankan. Lewat agent, cukup tulis di prompt misalnya "lakukan test sebelum push"; agent lalu commit semua perubahan dan push dengan `FUNGU_FULL_PRE_PUSH=1` (aturan lengkapnya di AGENTS.md). Tanpa permintaan itu, agent push cepat.
+>
 > Agent tetap wajib menjalankan `pnpm typecheck` dan `pnpm lint` untuk perubahan kode sesuai AGENTS.md. Perubahan dokumen saja tidak perlu pengecekan. Aturan upstream di bawah berlaku saat pengecekan lengkap dijalankan.
 
 Husky 的 `.husky/pre-push` 使用当前 PATH 中的 Node / pnpm，执行 `pnpm verify:pre-push`。
