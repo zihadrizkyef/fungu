@@ -3,6 +3,7 @@
 Fungu: runs a session's prompts through the user's own `claude` binary when the model selection uses provider `claude-cli` ([spec](../../../../../../docs/claude-subscription.md)).
 
 - `createClaudeChatController` (one per session, built in `create-app`): `handles(selection)` and `admit(...)`. `input-facade.sendInput` asks it first; other selections keep the ZCode runtime path.
+- Cross-engine catch-up (`contextCatchUp.ts`): `admit` prepends Claude-unseen turns via `contextPrefix`; `runtimeCatchUp()` returns runtime-unseen Claude turns that `input-facade` prepends to the runtime input (display text unchanged).
 - `ClaudeChatSession`: one long-lived `claude -p` stream-json process. Maps the stream to the same SessionEvents the ZCode runtime emits (`TurnStarted`, `ModelStreaming`, `ToolCall*`, `Permission*`, `ModelComplete`, `TurnComplete`/`TurnError`) through `runtime.appendEvent`, serialized in stream order.
 - `resolveClaudeInteraction` / `stopClaudeTurn`: hooks used by the v4 `resolveInteraction` and `stop` handlers. Interaction ids use the `claude:` prefix.
 - `readStoredClaudeSession` / `writeStoredClaudeSession`: Claude `session_id` as the generic session entry `fungu:claude-session-id` (for `--resume`).

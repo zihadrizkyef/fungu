@@ -268,7 +268,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     this.syncModel(options.model, options.effort);
     this.write(
       claudeUserMessageLine(
-        input,
+        options.contextPrefix ? options.contextPrefix + input : input,
         (options.attachments ?? []).map((a) => ({
           type: a.type,
           path: a.path,

@@ -10,6 +10,7 @@ import type { Logger, SessionEvent, SessionId, SessionProjection, SessionStorePo
 import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
 import type { ClaudeAdmitOptions, ClaudeModelSelection } from "./contract.js";
+import { buildCatchUp } from "./contextCatchUp.js";
 import { readStoredClaudeSession, writeStoredClaudeSession } from "./sessionResume.js";
 
 export interface ClaudeChatController {
@@ -21,6 +22,11 @@ export interface ClaudeChatController {
     mode: string | undefined,
     options: ClaudeAdmitOptions,
   ): Promise<PromptAdmissionReceipt>;
+  /**
+   * Catch-up block for a prompt about to run on the ZCode runtime: Claude turns the runtime has
+   * not seen (docs/claude-subscription.md §6). `undefined` when there are none.
+   */
+  runtimeCatchUp(): Promise<string | undefined>;
   close(): Promise<void>;
 }
 
@@ -35,6 +41,8 @@ export function createClaudeChatController(deps: {
 }): ClaudeChatController {
   let session: ClaudeChatSession | null = null;
   let queue: Promise<unknown> = Promise.resolve();
+  // Claude 消息早于此刻的部分已在 cold resume 时 hydrate 进 runtime，不需要再补给它。
+  const runtimeSeenUntil = Date.now();
 
   const ensureSession = async (
     selection: ClaudeModelSelection,
@@ -79,8 +87,10 @@ export function createClaudeChatController(deps: {
       const admission = queue.then(async () => {
         const current = await ensureSession(selection, mode);
         while (current.busy) await current.idle;
+        const contextPrefix = await buildCatchUp(deps.sessionStore, deps.sessionId, "claude");
         return current.admitPrompt(input, {
           ...options,
+          ...(contextPrefix ? { contextPrefix } : {}),
           model: selection.modelId,
           ...(selection.options?.reasoningLevel ? { effort: selection.options.reasoningLevel } : {}),
         });
@@ -91,6 +101,7 @@ export function createClaudeChatController(deps: {
       );
       return admission;
     },
+    runtimeCatchUp: () => buildCatchUp(deps.sessionStore, deps.sessionId, "runtime", runtimeSeenUntil),
     close: async () => {
       await session?.close();
       session = null;

@@ -245,11 +245,15 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
           if (unsubscribe) void claudeResult.completion.then(unsubscribe, unsubscribe);
           return { completion: claudeResult.completion, kind: "started_turn", turnId: claudeResult.turnId };
         }
-        const result = await deps.runtime.admitPrompt(prepared.input, prepared.storedAttachments, {
+        // Fungu: giliran Claude yang belum dilihat runtime ikut masuk ke input model saja;
+        // displayInput menjaga pesan tersimpan/tampil tetap teks asli (docs/claude-subscription.md §6).
+        const catchUp = await deps.claudeChat?.runtimeCatchUp();
+        const runtimeInput = catchUp ? catchUp + prepared.input : prepared.input;
+        const result = await deps.runtime.admitPrompt(runtimeInput, prepared.storedAttachments, {
           ...options,
           delivery,
           traceContext: options?.traceContext ?? deps.traceContext,
-          ...(prepared.input !== promptInput.text ? { displayInput: promptInput.text } : {}),
+          ...(runtimeInput !== promptInput.text ? { displayInput: promptInput.text } : {}),
         });
         if (result.kind === "started") {
           await recordAcceptedInputHistory(

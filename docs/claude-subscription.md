@@ -62,15 +62,27 @@ claude -p --output-format stream-json --input-format stream-json --verbose
 - Gerbang kesiapan draft di composer tidak menolak pesan pertama pada workspace lokal saat sakelar nyala.
 - Layar login ZCode masih muncul saat aplikasi dibuka tanpa akun ZCode; lewati dengan **Use API key** → **Skip for now**.
 
+### 6. Pindah antara Claude dan provider lain dalam satu chat
+
+Satu chat bisa berganti antara model Claude (proses `claude`) dan model provider ZCode (runtime zcode-cli). Kedua mesin punya riwayat model sendiri, jadi tanpa jembatan konteks terbelah: Claude tidak tahu giliran DeepSeek dan sebaliknya. Aturan:
+
+- Pindah antar model Claude (Haiku ↔ Sonnet) tetap lewat `set_model` di proses yang sama, tanpa susulan.
+- Saat giliran masuk ke satu mesin, giliran dari mesin lain yang belum pernah dilihatnya disisipkan di depan prompt sebagai blok **susulan konteks** (`<conversation_catch_up>`). Isinya teks pesan user dan teks jawaban asisten (tanpa reasoning dan hasil alat), berurutan, berlabel modelnya.
+- Sumber susulan adalah session store CLI (pesan yang terlihat di UI). Tidak ada state baru yang disimpan.
+- Yang belum dilihat Claude: pesan non-Claude yang dibuat setelah pesan Claude terakhir. Belum ada pesan Claude sama sekali = seluruh riwayat.
+- Yang belum dilihat runtime: pesan Claude yang dibuat setelah pesan non-Claude terakhir **dan** setelah proses zcode-cli sesi ini dibuat. Pesan Claude yang lebih lama sudah dimuat runtime saat cold resume (hydration).
+- Blok susulan hanya masuk ke model. Pesan user yang tersimpan dan yang tampil tetap teks asli (Claude: tidak disimpan; runtime: lewat `displayInput`).
+- Susulan dibatasi 40 pesan / 24.000 karakter terakhir; bagian tertua dibuang dengan penanda "(riwayat lebih lama dipotong)".
+
 ## Pemilik state dan urutan event
 
-| State | Pemilik tunggal | Pembaca |
-|---|---|---|
-| Sakelar dan daftar model tercentang | `AppSettings` (setting service) | UI pengaturan, composer |
-| Status binary/login, daftar model CLI | `claude-cli-service` (Host lokal, cache per versi binary) | UI lewat RPC |
-| Proses `claude` per sesi, giliran aktif | `ClaudeChatSession` di zcode-cli (dibuat oleh `input-facade` per sesi) | runtime lewat `appendEvent` |
-| Transcript, proyeksi v4, antrean | runtime zcode-cli yang sudah ada | UI v4 |
-| `session_id` Claude | entri session store CLI | `ClaudeChatSession` saat spawn |
+| State                                   | Pemilik tunggal                                                        | Pembaca                        |
+| --------------------------------------- | ---------------------------------------------------------------------- | ------------------------------ |
+| Sakelar dan daftar model tercentang     | `AppSettings` (setting service)                                        | UI pengaturan, composer        |
+| Status binary/login, daftar model CLI   | `claude-cli-service` (Host lokal, cache per versi binary)              | UI lewat RPC                   |
+| Proses `claude` per sesi, giliran aktif | `ClaudeChatSession` di zcode-cli (dibuat oleh `input-facade` per sesi) | runtime lewat `appendEvent`    |
+| Transcript, proyeksi v4, antrean        | runtime zcode-cli yang sudah ada                                       | UI v4                          |
+| `session_id` Claude                     | entri session store CLI                                                | `ClaudeChatSession` saat spawn |
 
 Urutan satu giliran:
 
@@ -104,3 +116,5 @@ Event ditulis berurutan lewat satu antrean promise per sesi, jadi nomor urut eve
 4. Pilih Haiku di composer → kontrol effort tampil dengan nilai `medium`.
 5. Kirim beberapa pesan teks dengan Haiku → balasan mengalir bertahap, giliran selesai, pesan berikutnya meneruskan konteks yang sama.
 6. Tutup dan buka ulang chat → riwayat tampil, pesan berikutnya tetap ingat konteks (`--resume`).
+7. Satu chat: Haiku (ingat kode A) → DeepSeek (ingat warna B) → Haiku → Sonnet → DeepSeek. Setiap giliran menyebut A dan B dengan benar, dan pemilih model tetap menampilkan model yang dipakai.
+8. Lanjutan skenario 7 setelah aplikasi dibuka ulang: DeepSeek lalu Haiku tetap menyebut A dan B, tanpa blok susulan ganda.
