@@ -277,6 +277,7 @@ export { ISkillsService } from "./skills/skills.js";
 export { ISkillSyncService } from "./skill-sync/skillSync.js";
 export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
 export type { IDataSyncCategoryService } from "./data-sync/index.js";
+export { IClaudeCliService } from "./claude-cli/index.js";
 export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 export {
   IExtensionGrantsService,

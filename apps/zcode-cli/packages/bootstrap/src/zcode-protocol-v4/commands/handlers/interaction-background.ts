@@ -18,6 +18,7 @@ import {
 } from "@zcode/shared/zcode-protocol-v4";
 import { requireRecord } from "../record-access.js";
 import type { V4CommandCoreHost } from "../types.js";
+import { resolveClaudeInteraction } from "../../../claude-cli-runtime/index.js";
 
 /**
  * 能力不支持错误：会话 runtime 未实现可选能力时抛出（对照旧 server-operations.ts
@@ -47,6 +48,8 @@ async function resolveInteraction(
   envelope: CommandEnvelope,
 ): Promise<CommandResult | undefined> {
   const payload = envelope.payload as CommandPayloadMap["resolveInteraction"];
+  // Fungu: Claude chat permissions are answered by the `claude` process over stdin.
+  if (resolveClaudeInteraction(payload.interactionId, payload.answer)) return undefined;
   const mode = permissionGrantMode(payload.answer.optionId);
   const delivered = mode
     ? ((await host.interactions?.resolvePermissionMode(

@@ -56,6 +56,7 @@ import { resolveAppFollowupMode } from "@/v4/composer/followupModeSettings.js";
 import { isComposerEditScopeId } from "@/composer-edit-mode/contract.js";
 import { logger } from "@/logger.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
+import { isClaudeCliProvider } from "@/claude-subscription/index.js";
 
 /** 目录水合单飞（per workspaceKey）：draft、已有 session 和严格模式双挂载共享一次 RPC。 */
 const workspaceCatalogHydrationFlights = new Map<string, Promise<void>>();
@@ -415,8 +416,9 @@ export function useDraftConfigControl(params: {
   // edit scope 的配置在进入编辑态时已显式预置，不等待 Session 快照（docs/ui/composer-edit-mode.md）。
   const sessionConfigPending =
     sessionId !== null && currentState.initialization !== "edit" && !currentState.observedConfig;
+  // Fungu: the registry view never resolves `claude-cli`; keep the Claude draft intent as-is.
   const effectiveSelection =
-    modelSelectionView && !sessionConfigPending
+    modelSelectionView && !sessionConfigPending && !isClaudeCliProvider(draft.modelSelection?.providerId)
       ? (modelSelectionView.effectiveSelection ?? undefined)
       : draft.modelSelection;
   const draftConfig = useMemo<Partial<SessionConfigState>>(

@@ -1,0 +1,226 @@
+/**
+ * Pure parts of the Claude chat runtime: CLI arguments, stdin lines, child env, and reading
+ * streamed deltas and the end-of-turn marker from stream-json. No process or file access.
+ */
+import type {
+  ClaudeChatArgsOptions,
+  ClaudePermissionAnswer,
+  ClaudeStreamDelta,
+  ClaudeTurnResult,
+} from "./contract.js";
+
+/** Generic session-store entry type that stores the Claude `session_id` (no schema change). */
+export const CLAUDE_SESSION_ENTRY_TYPE = "fungu:claude-session-id";
+
+/** Interaction id prefix for permission requests answered by the `claude` process. */
+export const CLAUDE_INTERACTION_PREFIX = "claude:";
+
+const DROPPED_ENV: ReadonlySet<string> = new Set([
+  "CLAUDECODE",
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN",
+]);
+
+/**
+ * Arguments for one long-lived chat process. Never `--bare` (it bypasses the subscription
+ * login). `--verbose` is required for stream-json with `-p`; `--include-partial-messages`
+ * gives text deltas; `--permission-prompt-tool stdio` routes permission prompts to stdin/stdout.
+ */
+export function buildClaudeChatArgs(options: ClaudeChatArgsOptions = {}): string[] {
+  const args = [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--input-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+  ];
+  if (options.permissionMode) args.push("--permission-mode", options.permissionMode);
+  if (options.resumeSessionId) args.push("--resume", options.resumeSessionId);
+  if (options.model) args.push("--model", options.model);
+  if (options.effort) args.push("--effort", options.effort);
+  return args;
+}
+
+/**
+ * Child env: drops variables that make `claude` think it runs inside another session
+ * (`CLAUDE_CODE_*`, `CLAUDECODE`) and API keys that would move billing off the subscription.
+ * Names are compared case-insensitively (Windows).
+ */
+export function sanitizeClaudeChatEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const result: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (value === undefined) continue;
+    const upper = name.toUpperCase();
+    if (upper.startsWith("CLAUDE_CODE_") || DROPPED_ENV.has(upper)) continue;
+    result[name] = value;
+  }
+  return result;
+}
+
+/** Attachment forwarded as a content block (images as base64, others as a text reference). */
+export interface ClaudeMessageAttachment {
+  type?: string;
+  path?: string;
+  content?: string;
+  filename?: string;
+  mimeType?: string;
+}
+
+/** One user message = one JSON line on stdin. */
+export function claudeUserMessageLine(
+  text: string,
+  attachments: readonly ClaudeMessageAttachment[] = [],
+): string {
+  if (attachments.length === 0) {
+    return `${JSON.stringify({ type: "user", message: { role: "user", content: text } })}\n`;
+  }
+  const blocks: Array<Record<string, unknown>> = [{ type: "text", text }];
+  for (const item of attachments) {
+    const mime = item.mimeType ?? "";
+    if (item.type === "image" && typeof item.content === "string" && item.content !== "") {
+      const dataUrl = /^data:([^;,]+);base64,(.*)$/s.exec(item.content);
+      blocks.push({
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: dataUrl?.[1] ?? (mime.startsWith("image/") ? mime : "image/png"),
+          data: dataUrl?.[2] ?? item.content,
+        },
+      });
+      continue;
+    }
+    blocks.push({ type: "text", text: `[Attachment: ${item.filename ?? item.path ?? "file"}]` });
+  }
+  return `${JSON.stringify({ type: "user", message: { role: "user", content: blocks } })}\n`;
+}
+
+/** `control_request` line on stdin. */
+export function claudeControlRequestLine(
+  requestId: string,
+  request: Record<string, unknown>,
+): string {
+  return `${JSON.stringify({ type: "control_request", request_id: requestId, request })}\n`;
+}
+
+/** Answer to `can_use_tool`. `request_id` must echo the request. */
+export function claudePermissionResponseLine(
+  requestId: string,
+  answer: ClaudePermissionAnswer,
+): string {
+  const body: Record<string, unknown> = { behavior: answer.behavior };
+  if (answer.updatedPermissions && answer.updatedPermissions.length > 0) {
+    body.updatedPermissions = answer.updatedPermissions;
+  }
+  // The CLI validates `updatedInput` on allow; echo the original tool input when given.
+  if (answer.behavior === "allow" && answer.updatedInput !== undefined) {
+    body.updatedInput = answer.updatedInput;
+  }
+  if (answer.behavior === "deny") {
+    body.message = answer.message ?? "The user denied this tool. Do not retry without a new reason.";
+  }
+  return `${JSON.stringify({
+    type: "control_response",
+    response: { subtype: "success", request_id: requestId, response: body },
+  })}\n`;
+}
+
+/** Error answer to an unsupported `control_request`, so the CLI does not wait forever. */
+export function claudeControlErrorLine(requestId: string, message: string): string {
+  return `${JSON.stringify({
+    type: "control_response",
+    response: { subtype: "error", request_id: requestId, error: message },
+  })}\n`;
+}
+
+/** Text / thinking delta from `stream_event content_block_delta`; other events give `null`. */
+export function readClaudeStreamDelta(raw: Record<string, unknown>): ClaudeStreamDelta | null {
+  if (raw.type !== "stream_event") return null;
+  const event = raw.event;
+  if (typeof event !== "object" || event === null) return null;
+  const e = event as { type?: unknown; delta?: unknown };
+  if (e.type !== "content_block_delta" || typeof e.delta !== "object" || e.delta === null) {
+    return null;
+  }
+  const delta = e.delta as { type?: unknown; text?: unknown; thinking?: unknown };
+  if (delta.type === "text_delta" && typeof delta.text === "string") {
+    return { kind: "text", text: delta.text };
+  }
+  if (delta.type === "thinking_delta" && typeof delta.thinking === "string") {
+    return { kind: "thinking", text: delta.thinking };
+  }
+  return null;
+}
+
+const MAX_ERROR_LENGTH = 500;
+
+/** End-of-turn marker: the `result` line. `system` lines after it do not end the turn. */
+export function readClaudeTurnResult(raw: Record<string, unknown>): ClaudeTurnResult | null {
+  if (raw.type !== "result") return null;
+  const subtype = typeof raw.subtype === "string" ? raw.subtype : "";
+  const isError = raw.is_error === true;
+  const text = typeof raw.result === "string" ? raw.result : null;
+  const usageRaw =
+    typeof raw.usage === "object" && raw.usage !== null
+      ? (raw.usage as Record<string, unknown>)
+      : {};
+  const num = (key: string): number =>
+    typeof usageRaw[key] === "number" ? (usageRaw[key] as number) : 0;
+  const errors = Array.isArray(raw.errors)
+    ? raw.errors.filter((e): e is string => typeof e === "string").join("\n")
+    : "";
+  return {
+    success: !isError && subtype === "success",
+    subtype,
+    stopReason: typeof raw.stop_reason === "string" ? raw.stop_reason : null,
+    error:
+      isError || subtype !== "success"
+        ? (text ?? (errors || subtype)).slice(0, MAX_ERROR_LENGTH)
+        : null,
+    costUsd: typeof raw.total_cost_usd === "number" ? raw.total_cost_usd : null,
+    usage: {
+      inputTokens: num("input_tokens"),
+      outputTokens: num("output_tokens"),
+      cacheReadTokens: num("cache_read_input_tokens"),
+      cacheWriteTokens: num("cache_creation_input_tokens"),
+    },
+  };
+}
+
+/** Error code shown on the chat error card. */
+export type ClaudeChatErrorCode =
+  | "fungu.claude.loginRequired"
+  | "fungu.claude.cliNotFound"
+  | "fungu.claude.processExited"
+  | "fungu.claude.error";
+
+/** Maps raw CLI error text to a code and a friendly message. */
+export function classifyClaudeChatError(text: string): { code: ClaudeChatErrorCode; message: string } {
+  const message = text.trim();
+  if (
+    /oauth|failed to authenticate|could not be refreshed|logged out|not logged in|\/login/i.test(
+      message,
+    )
+  ) {
+    return {
+      code: "fungu.claude.loginRequired",
+      message: "Claude needs to log in again. Run `claude auth login` in a terminal, then retry.",
+    };
+  }
+  if (/enoent|command not found|is not recognized/i.test(message)) {
+    return {
+      code: "fungu.claude.cliNotFound",
+      message: "Claude CLI is not installed. Install Claude Code, then retry.",
+    };
+  }
+  if (/exit code|exited with code|sigterm|sigkill/i.test(message)) {
+    return { code: "fungu.claude.processExited", message: `Claude process stopped: ${message}` };
+  }
+  return {
+    code: "fungu.claude.error",
+    message: message === "" ? "Claude could not answer. Try again." : message.slice(0, 500),
+  };
+}

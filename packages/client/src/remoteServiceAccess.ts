@@ -34,6 +34,7 @@ import {
   IExtensionViewsService,
   IExtensionGrantsService,
   IVoiceInputService,
+  IClaudeCliService,
   IUsageStatsService,
   ICodingPlanSubscriptionService,
   IClientConfigService,
@@ -115,6 +116,8 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly extensionViewsService?: IExtensionViewsService;
   readonly extensionGrantsService?: IExtensionGrantsService;
   readonly voiceInputService?: IVoiceInputService;
+  /** Fungu: desktop base attachment only, same switch as device sync state. */
+  readonly claudeCliService?: IClaudeCliService;
   readonly usageStatsService: IUsageStatsService;
   readonly codingPlanSubscriptionService: ICodingPlanSubscriptionService;
   readonly clientConfigService: IClientConfigService;
@@ -296,6 +299,12 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.voiceInputService = options.deviceSyncStateService
       ? ProxyChannel.toService<IVoiceInputService>(
           channelClient.getChannel(IVoiceInputService.channelName),
+        )
+      : undefined;
+    // Fungu: Claude subscription runs the local `claude` binary; desktop base connection only.
+    this.claudeCliService = options.deviceSyncStateService
+      ? ProxyChannel.toService<IClaudeCliService>(
+          channelClient.getChannel(IClaudeCliService.channelName),
         )
       : undefined;
     this.usageStatsService = ProxyChannel.toService<IUsageStatsService>(

@@ -106,6 +106,11 @@ import { useCodingPlanEntitlements } from "@/settings/model-provider-section/use
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import {
+  isClaudeCliModelValue,
+  isClaudeCliProvider,
+  useClaudeComposerModels,
+} from "@/claude-subscription/index.js";
+import {
   buildCodingPlanUsageSources,
   type CodingPlanUsageSource,
 } from "@/lib/codingPlanUsageSources.js";
@@ -898,10 +903,20 @@ function V4ComposerModelControlsImpl({
     }),
     [intl],
   );
+  // Fungu: "Claude (subscription)" group and effort from the local Claude CLI.
+  const claudeComposer = useClaudeComposerModels({
+    groupLabel: intl.formatMessage({ id: "chat.toolbar.model.claudeGroup" }),
+    providerId: effectiveConfig?.provider,
+    modelId: effectiveConfig?.model,
+    currentEffort: effectiveConfig?.thought,
+  });
+  const claudeModelGroup = claudeComposer.group;
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
-    if (!modelSelectionView) return [];
-    return buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels);
-  }, [displayProvider, modelGroupLabels, modelSelectionView]);
+    const registryGroups = modelSelectionView
+      ? buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels)
+      : [];
+    return claudeModelGroup ? [...registryGroups, claudeModelGroup] : registryGroups;
+  }, [claudeModelGroup, displayProvider, modelGroupLabels, modelSelectionView]);
 
   // 修复：恢复「管理模型」入口（老版 onManageModels = 打开设置页并定位模型供应商区）。
   const handleOpenModelProviderSettings = useCallback(() => {
@@ -916,9 +931,11 @@ function V4ComposerModelControlsImpl({
   // 当前投影模型的编码值：provider 命中目录则按自定义模型编码，否则回落裸 model id。
   const rawModelValue = useMemo(() => {
     if (!effectiveConfig || !effectiveConfig.model) return "";
-    const providerExists = modelSelectionView?.providers.some(
-      (candidate) => candidate.providerId === effectiveConfig.provider,
-    );
+    const providerExists =
+      isClaudeCliProvider(effectiveConfig.provider) ||
+      modelSelectionView?.providers.some(
+        (candidate) => candidate.providerId === effectiveConfig.provider,
+      );
     if (providerExists) {
       return encodeCustomModelValue(effectiveConfig.provider, effectiveConfig.model);
     }
@@ -1110,8 +1127,10 @@ function V4ComposerModelControlsImpl({
   );
 
   // 候选档位只来自目标 Host 的 ModelSelectionView，已选档位只来自 Composer。
+  const claudeThoughtOption = claudeComposer.thoughtOption;
   const thoughtOption = useMemo<ZCodeConfigOption | null>(() => {
     if (!effectiveConfig) return null;
+    if (isClaudeCliProvider(effectiveConfig.provider)) return claudeThoughtOption;
     if (!draftModelThoughtOption) return null;
     return {
       ...draftModelThoughtOption,
@@ -1120,7 +1139,7 @@ function V4ComposerModelControlsImpl({
         thoughtLevels: draftModelThoughtOption.options?.map((option) => option.value) ?? [],
       }),
     };
-  }, [draftModelThoughtOption, effectiveConfig]);
+  }, [claudeThoughtOption, draftModelThoughtOption, effectiveConfig]);
 
   const handleThoughtValueChange = useCallback(
     (value: string) => {
@@ -1185,6 +1204,15 @@ function V4ComposerModelControlsImpl({
         onSelect: (group) => {
           // 原因：展示失败时设置可能已成功；已选连接仍须允许重试，不能被同 key 短路。
           if (group.key === selectedPlanKey && !connectionSwitch.error) return;
+          // Fungu: the Claude group is not a registry connection; pick its model directly.
+          if (isClaudeCliModelValue(group.items[0]?.value ?? "")) {
+            const model = chooseConnectionModel(
+              group.items,
+              decodeCustomModelValue(normalizedModelValue)?.modelName,
+            );
+            if (model) handleModelValueChange(model.value);
+            return;
+          }
           if (group.connection) {
             void selectConnection(group.connection, selectedPlanKey);
           } else {
@@ -1235,6 +1263,7 @@ function V4ComposerModelControlsImpl({
       thoughtOption,
       displayProvider,
       handleThoughtValueChange,
+      handleModelValueChange,
     ],
   );
   const isModelOptionLocked = useCallback(() => false, []);

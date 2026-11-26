@@ -392,6 +392,7 @@ import {
   dispatchConversationSelectionAdd,
   type ConversationSelectionReference,
 } from "@/lib/conversationSelectionReference.js";
+import { isClaudeCliProvider } from "@/claude-subscription/index.js";
 
 export interface SessionPaneProps {
   paneId: string;
@@ -5101,7 +5102,9 @@ export function SessionPane({
         toast(intl.formatMessage({ id: "chat.highspeed.modelLocked" }));
         return;
       }
-      if (!sessionId) {
+      // Fungu: Claude subscription models are not registry models, so switchModelConfig would be
+      // rejected; the selection travels with each prompt (docs/claude-subscription.md).
+      if (!sessionId || isClaudeCliProvider(resolvedProvider)) {
         handleDraftSelectModel(resolvedProvider, model, reasoningLevel);
         return;
       }
@@ -5187,7 +5190,7 @@ export function SessionPane({
 
   const handleSelectThought = useCallback(
     async (thought: string, modelContext: { provider: string; model: string }) => {
-      if (!sessionId) {
+      if (!sessionId || isClaudeCliProvider(modelContext.provider)) {
         handleDraftSelectThought(thought);
         return;
       }

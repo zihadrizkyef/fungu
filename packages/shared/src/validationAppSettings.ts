@@ -584,6 +584,8 @@ const appSettingsObjectSchema = z.object({
   providerFamilyDomainMigrated: z.boolean().default(false),
   nativeSearchEnhancementsEnabled: z.boolean().default(true),
   toolSearchMode: appToolSearchModeSchema.default(DEFAULT_APP_TOOL_SEARCH_MODE),
+  claudeSubscriptionEnabled: z.boolean().optional(),
+  claudeVisibleModels: z.array(z.string().trim().min(1)).optional(),
   totalTokensReminderEnabled: z.boolean().default(false),
   agentAlwaysBackgroundEnabled: z.boolean().default(true),
   onboardingOccupation: appSettingsOccupationSchema.nullish(),
@@ -687,6 +689,8 @@ export const appSettingsPatchSchema = z.object({
   providerFamilyDomainMigrated: z.boolean().optional(),
   nativeSearchEnhancementsEnabled: z.boolean().optional(),
   toolSearchMode: appToolSearchModeSchema.optional(),
+  claudeSubscriptionEnabled: z.boolean().optional(),
+  claudeVisibleModels: z.array(z.string().trim().min(1)).optional(),
   totalTokensReminderEnabled: z.boolean().optional(),
   agentAlwaysBackgroundEnabled: z.boolean().optional(),
   onboardingOccupation: z

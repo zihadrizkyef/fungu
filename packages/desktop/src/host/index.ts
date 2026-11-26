@@ -63,6 +63,7 @@ import {
   ISourceServerManagementService,
   ITerminalService,
   IDeviceSyncStateService,
+  IClaudeCliService,
   IProviderProvisioningStatusService,
   IExtensionsService,
   IExtensionViewsService,
@@ -102,6 +103,7 @@ import {
   createHostApiNetworkTransport,
   createSettingServiceWithMigrations,
   createDeviceSyncStateService,
+  createClaudeCliService,
   createHostProviderProvisioningStatus,
   createWindowHostExtensions,
   getPluginUserOptionsReader,
@@ -4450,6 +4452,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             filePath: join(getAppConfigDir(), "data-sync-state.json"),
           }),
         );
+        // Fungu: Claude subscription (docs/claude-subscription.md) is local-only like device sync state.
+        services.register(IClaudeCliService, createClaudeCliService());
         services.register(
           IProviderProvisioningStatusService,
           hostProviderProvisioningStatus.service,

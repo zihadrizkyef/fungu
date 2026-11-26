@@ -2028,6 +2028,63 @@ modules:
     layers:
       adapters: .
     owner: runtime
+  # claude-cli: Fungu Claude subscription (docs/claude-subscription.md)
+  - id: claude-cli
+    roots:
+      - packages/shared/src/claude-cli
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/shared/src/claude-cli/index.ts
+      - packages/shared/src/claude-cli/contract.ts
+    layers:
+      domain: .
+    owner: conversation
+  # claude-cli-service: Fungu Claude subscription (docs/claude-subscription.md)
+  - id: claude-cli-service
+    roots:
+      - packages/services/src/claude-cli
+    managed: true
+    requires:
+      - claude-cli
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/claude-cli/index.ts
+      - packages/services/src/claude-cli/contract.ts
+      - packages/services/src/claude-cli/node.ts
+    layers:
+      adapters: .
+    owner: conversation
+  # claude-subscription: Fungu Claude subscription (docs/claude-subscription.md)
+  - id: claude-subscription
+    roots:
+      - packages/ui/src/claude-subscription
+    managed: true
+    requires:
+      - claude-cli
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/claude-subscription/index.ts
+      - packages/ui/src/claude-subscription/contract.ts
+    layers:
+      ui: .
+    owner: conversation
+  # claude-cli-runtime: Fungu Claude subscription (docs/claude-subscription.md)
+  - id: claude-cli-runtime
+    roots:
+      - apps/zcode-cli/packages/bootstrap/src/claude-cli-runtime
+    managed: true
+    requires:
+      - claude-cli
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/bootstrap/src/claude-cli-runtime/index.ts
+      - apps/zcode-cli/packages/bootstrap/src/claude-cli-runtime/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。

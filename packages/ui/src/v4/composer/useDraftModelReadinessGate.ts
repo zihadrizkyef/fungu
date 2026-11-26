@@ -6,6 +6,9 @@ import {
   type ModelConfigMissingUiError,
 } from "@/lib/chatPrepareError.js";
 import { logger } from "@/logger.js";
+import { useSettings } from "@/hooks/useSettingService.js";
+import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import { isRemoteWorkspaceIdentity } from "@zcode/shared";
 
 type DraftModelReadinessStatus = "checking" | "ready" | "missing" | "check-failed";
 
@@ -49,7 +52,14 @@ export function useDraftModelReadinessGate(params: {
   const { workspacePath, workspaceIdentity, provider, sessionId, modelSelectionService } = params;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const displayProvider = provider ?? ZCODE_AGENT_PROVIDER;
-  const enabled = sessionId === null && isZCodeAgentProvider(displayProvider);
+  // Fungu: on a local workspace an enabled Claude subscription is a usable model source on its
+  // own (docs/claude-subscription.md); the registry gate must not block the first send.
+  const { settings: baseSettings } = useSettings({ services: useBaseWorkspaceServices() });
+  const claudeSubscriptionReady =
+    baseSettings?.claudeSubscriptionEnabled === true &&
+    !isRemoteWorkspaceIdentity(workspaceIdentity ?? "");
+  const enabled =
+    sessionId === null && isZCodeAgentProvider(displayProvider) && !claudeSubscriptionReady;
   const gateKey = `${workspaceKey}\u0000${displayProvider}`;
   const scope = useMemo(() => ({ gateKey }), [enabled, gateKey, modelSelectionService]);
   const [state, setState] = useState<DraftModelReadinessState>(() => ({

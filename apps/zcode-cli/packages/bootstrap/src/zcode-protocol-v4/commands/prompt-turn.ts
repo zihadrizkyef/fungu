@@ -14,6 +14,7 @@ import type { ZCodeAutomationBotDeliveryTarget } from "@zcode/shared";
 import type { SendInputOptions, SendInputResult } from "../../app/types.js";
 import { runWithSessionResidencyFinalization } from "../../session-execution/index.js";
 import type { V4CommandCoreHost, V4SessionRecordView } from "./types.js";
+import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
 
 /**
  * 所有会创建 Turn 的入口共用的模型准入结果码：Selection 不在当前 Worker Provider Registry。
@@ -190,6 +191,9 @@ export async function preflightPromptTurn(
       record.restoreWarning = undefined;
     }
   }
+  // Fungu: Claude subscription models run through the user's `claude` binary in input-facade,
+  // not the ZCode Provider Registry, so registry admission does not apply (docs/claude-subscription.md).
+  if (params.intent?.modelSelection?.providerId === CLAUDE_CLI_PROVIDER_ID) return;
   if (!usesExecutionSelection && record.restoreWarning) {
     throw new V4PromptRejectedError("restoreWarning", record.restoreWarning.message);
   }

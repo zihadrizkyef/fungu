@@ -1011,6 +1011,28 @@ interface ZCodeAgentProviderReadinessSnapshot {
   };
 }
 
+/** Fungu: Claude subscription switch, read from AppSettings (docs/claude-subscription.md). */
+interface ClaudeSubscriptionReadinessSource {
+  isEnabled(): Promise<boolean>;
+  onDidChange?: (listener: () => void) => IDisposable;
+}
+
+/**
+ * Fungu: a ready registry wins; otherwise an enabled Claude subscription makes model execution
+ * ready, because `claude-cli` chats never touch the ZCode Provider Registry.
+ */
+function mergeClaudeSubscriptionReadiness(
+  registrySnapshot: ZCodeAgentProviderReadinessSnapshot | undefined,
+  claudeSubscriptionEnabled: boolean,
+): ZCodeAgentProviderReadinessSnapshot | undefined {
+  if (registrySnapshot?.readiness.ready || !claudeSubscriptionEnabled) return registrySnapshot;
+  return {
+    providerCount: registrySnapshot?.providerCount ?? 0,
+    revision: `${registrySnapshot?.revision ?? "model-selection:none"}+claude-subscription`,
+    readiness: { ready: true, providerId: "claude-cli" },
+  };
+}
+
 function createProviderReadinessSnapshotFromSelectionView(
   view: ModelSelectionView,
 ): ZCodeAgentProviderReadinessSnapshot {
@@ -1159,6 +1181,8 @@ interface CreateZCodeAgentServiceBaseOptions extends Omit<
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
   authorizeLocalMediaPreviewPath?: (path: string) => Promise<string>;
   modelSelectionReadinessSource?: ModelSelectionReadinessSource;
+  /** Fungu: an enabled Claude subscription counts as a usable model source. */
+  claudeSubscriptionReadinessSource?: ClaudeSubscriptionReadinessSource;
   prepareRuntimeWorkspace?: (workspace: ZCodeAgentWorkspaceTarget) => Promise<void>;
   readSubagentRuntimeConfig?: (workspace: {
     workspacePath: string;
@@ -1733,6 +1757,7 @@ export function createZCodeAgentService(
   const accountRequestAuthService = options?.accountRequestAuthService;
   const accountProviderConfigSource = options?.accountProviderConfigSource;
   const modelSelectionReadinessSource = options?.modelSelectionReadinessSource;
+  const claudeSubscriptionReadinessSource = options?.claudeSubscriptionReadinessSource;
   const sessionRuntimePreferencesAuthority = options?.sessionRuntimePreferencesAuthority ?? "local";
   const resolveSessionRuntimePreferences = options?.resolveSessionRuntimePreferences;
 
@@ -1994,14 +2019,37 @@ export function createZCodeAgentService(
   }
 
   let modelSelectionSubscription = modelSelectionReadinessSource?.onDidChange?.((view) => {
-    void handleProviderReadinessChanged({
-      reason: "model_selection_changed",
-      snapshot: createProviderReadinessSnapshotFromSelectionView(view),
-    }).catch((error) => {
+    const registrySnapshot = createProviderReadinessSnapshotFromSelectionView(view);
+    // Fungu: an empty registry must not stop the agent while the Claude subscription is on.
+    void (
+      registrySnapshot.readiness.ready || !claudeSubscriptionReadinessSource
+        ? Promise.resolve(registrySnapshot)
+        : claudeSubscriptionReadinessSource
+            .isEnabled()
+            .catch(() => false)
+            .then((enabled) => mergeClaudeSubscriptionReadiness(registrySnapshot, enabled) ?? registrySnapshot)
+    )
+      .then((snapshot) =>
+        handleProviderReadinessChanged({ reason: "model_selection_changed", snapshot }),
+      )
+      .catch((error) => {
       logger.warn(undefined, "model selection readiness 热同步失败", {
         message: error instanceof Error ? error.message : String(error),
       });
     });
+  });
+  let claudeSubscriptionSubscription = claudeSubscriptionReadinessSource?.onDidChange?.(() => {
+    void resolveStartupReadiness()
+      .then((snapshot) =>
+        snapshot
+          ? handleProviderReadinessChanged({ reason: "claude_subscription_changed", snapshot })
+          : undefined,
+      )
+      .catch((error) => {
+        logger.warn(undefined, "claude subscription readiness sync failed", {
+          message: error instanceof Error ? error.message : String(error),
+        });
+      });
   });
   let accountProviderConfigUnsubscribe = accountProviderConfigSource?.onDidChange((reason) => {
     void handleAccountProviderConfigChanged(reason).catch((error) => {
@@ -3965,12 +4013,16 @@ export function createZCodeAgentService(
   async function resolveStartupReadiness(): Promise<
     ZCodeAgentProviderReadinessSnapshot | undefined
   > {
-    if (modelSelectionReadinessSource) {
-      return createProviderReadinessSnapshotFromSelectionView(
-        await modelSelectionReadinessSource.getView(),
-      );
+    const registrySnapshot = modelSelectionReadinessSource
+      ? createProviderReadinessSnapshotFromSelectionView(
+          await modelSelectionReadinessSource.getView(),
+        )
+      : undefined;
+    if (registrySnapshot?.readiness.ready || !claudeSubscriptionReadinessSource) {
+      return registrySnapshot;
     }
-    return undefined;
+    const claudeEnabled = await claudeSubscriptionReadinessSource.isEnabled().catch(() => false);
+    return mergeClaudeSubscriptionReadiness(registrySnapshot, claudeEnabled);
   }
 
   /**
@@ -4389,6 +4441,8 @@ export function createZCodeAgentService(
     accountProviderConfigUnsubscribe = undefined;
     modelSelectionSubscription?.dispose();
     modelSelectionSubscription = undefined;
+    claudeSubscriptionSubscription?.dispose();
+    claudeSubscriptionSubscription = undefined;
     memoryDiagnostics.dispose();
     for (const emitter of sessionEmitters.values()) {
       emitter.dispose();

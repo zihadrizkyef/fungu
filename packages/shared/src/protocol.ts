@@ -368,6 +368,10 @@ export interface AppSettings {
   nativeSearchEnhancementsEnabled?: boolean;
   /** 新建或冷恢复时读取；已有 Runtime 保持原策略。 */
   toolSearchMode?: AppToolSearchMode;
+  /** Fungu: Claude subscription through the user's own `claude` binary (docs/claude-subscription.md). */
+  claudeSubscriptionEnabled?: boolean;
+  /** Fungu: Claude model values shown in the composer. Missing = all models from the CLI. */
+  claudeVisibleModels?: string[];
   /** token 预算提醒；新建或冷恢复时读取，已有 Runtime 保持原值。默认关闭。 */
   totalTokensReminderEnabled?: boolean;
   /** Agent 是否总在后台运行；新建或冷恢复时读取，已有 Runtime 保持原值。默认开启。 */

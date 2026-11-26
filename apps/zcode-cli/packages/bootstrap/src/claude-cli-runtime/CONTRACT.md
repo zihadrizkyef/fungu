@@ -1,0 +1,15 @@
+# claude-cli-runtime
+
+Fungu: runs a session's prompts through the user's own `claude` binary when the model selection uses provider `claude-cli` ([spec](../../../../../../docs/claude-subscription.md)).
+
+- `createClaudeChatController` (one per session, built in `create-app`): `handles(selection)` and `admit(...)`. `input-facade.sendInput` asks it first; other selections keep the ZCode runtime path.
+- `ClaudeChatSession`: one long-lived `claude -p` stream-json process. Maps the stream to the same SessionEvents the ZCode runtime emits (`TurnStarted`, `ModelStreaming`, `ToolCall*`, `Permission*`, `ModelComplete`, `TurnComplete`/`TurnError`) through `runtime.appendEvent`, serialized in stream order.
+- `resolveClaudeInteraction` / `stopClaudeTurn`: hooks used by the v4 `resolveInteraction` and `stop` handlers. Interaction ids use the `claude:` prefix.
+- `readStoredClaudeSession` / `writeStoredClaudeSession`: Claude `session_id` as the generic session entry `fungu:claude-session-id` (for `--resume`).
+
+Invariants:
+
+- One process per session; prompts are admitted FIFO (the next waits for the running turn).
+- Every `control_request` gets an answer (unsupported ones get an error response) so the CLI never blocks.
+- The process tree is killed on session close and on zcode-cli exit.
+- No tokens or login files are read; child env drops API keys and `CLAUDE_CODE_*`.

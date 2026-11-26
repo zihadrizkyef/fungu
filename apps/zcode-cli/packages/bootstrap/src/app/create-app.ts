@@ -89,6 +89,7 @@ import {
 } from "./session-store.js";
 import { createWorkflowFacade } from "./workflow-facade.js";
 import { createInputFacade } from "./input-facade.js";
+import { createClaudeChatController } from "../claude-cli-runtime/index.js";
 import { createPluginFacadeForApp } from "./plugin-facade.js";
 import { resolvePluginRuntimeFeatures } from "./plugin-runtime-features.js";
 import { OFFICIAL_VISUALIZE_PLUGIN_ID } from "./official-plugin-definitions.js";
@@ -1101,7 +1102,19 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       workingDirectory,
     });
     scheduleStartupLogRetentionCleanup(loggerFactory, logger);
+    // Fungu: prompts with provider `claude-cli` run through the user's `claude` binary
+    // (docs/claude-subscription.md); one controller per session owns that process.
+    const claudeChat = createClaudeChatController({
+      sessionId,
+      workingDirectory,
+      traceContext,
+      appendEvent: (event, eventTraceContext) => getRuntime().appendEvent(event, eventTraceContext),
+      readProjection: () => getRuntime().getProjection(),
+      sessionStore,
+      logger,
+    });
     const inputFacade = createInputFacade({
+      claudeChat,
       cliDefaultSelection,
       artifactStore,
       customCommandPromptResolver: async (text, resolverOptions) => {
@@ -1477,6 +1490,7 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       },
       ...sessionFacade,
       close: async () => {
+        await claudeChat.close().catch(() => undefined);
         try {
           // 先关闭 manager 准入并等后台根中断落盘，再让发起会话关闭其拥有的共享存储。
           try {

@@ -1,0 +1,106 @@
+# Langganan Claude lewat Claude CLI
+
+> Fitur Fungu. Acuan keputusan lama: branch `arsip/fungu-2026-11-24` (`docs/CLAUDE-CLI.md`, K-81/K-83). Dokumen ini adalah spec untuk basis ZCode v4.0.0.
+
+## Tujuan
+
+User yang punya langganan Claude (Pro/Max) bisa memakai Claude di Fungu tanpa API key. Fungu tidak memanggil API Anthropic sendiri: setiap chat Claude dijalankan oleh binary `claude` resmi milik user yang sudah login, lewat mode `-p` dengan stdin/stdout `stream-json`. Fungu hanya tampilan depan.
+
+## Aturan yang tidak boleh dilanggar
+
+- Hanya lewat binary `claude` yang tidak dimodifikasi. Fungu tidak membaca token, berkas login, atau data akun, dan tidak membuat alur login sendiri. Login dilakukan user dengan `claude auth login` di terminal.
+- Jangan pakai `--bare` (melewati login langganan).
+- Env proses anak dibersihkan dari `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDECODE`, dan `CLAUDE_CODE_*`, supaya penagihan tetap lewat langganan dan CLI tidak mengira berjalan di dalam sesi Claude lain.
+- Fungu tidak membundel `claude`. Bila binary tidak ada, Pengaturan menampilkan petunjuk pemasangan.
+- Tidak ada tabel/kolom baru di skema upstream. `session_id` Claude disimpan sebagai entri generik session store CLI.
+- Hanya desktop lokal: layanan `claude-cli-service` didaftarkan di Host lokal, tidak di remote workspace, Web, atau HP.
+
+## Perilaku produk
+
+### 1. Pengaturan → Model → "Langganan Claude"
+
+- Entri nav baru di daftar provider (paling atas) dengan titik status: hijau = `claude` ada dan sudah login, kuning = perlu login, merah = `claude` tidak ditemukan, abu = mati/belum diperiksa.
+- Panel detail berisi:
+  - Sakelar **Aktifkan Claude** (`AppSettings.claudeSubscriptionEnabled`, default mati).
+  - Baris status: versi Claude CLI dan status login (`claude --version`, `claude auth status`), tombol **Periksa ulang**. Bila belum login: petunjuk menjalankan `claude auth login` di terminal.
+  - Daftar model dari CLI dengan kotak centang. Model yang dicentang tampil di pemilih model composer (`AppSettings.claudeVisibleModels`). Belum pernah diubah = semua tampil. Perubahan pertama menulis daftar eksplisit.
+- Daftar model diambil dari balasan `control_request initialize` CLI (`models[]`), bukan ditulis di kode, supaya versi seperti Opus 4.8, Opus 5, Opus 5.5 ikut muncul persis seperti di CLI. Entri `default` dibuang (jalan pintas ke model lain). Label = `displayName`, keterangan = `description`. Bila CLI tidak menjawab dalam 30 detik, dipakai alias cadangan `opus`, `sonnet`, `haiku`.
+- Daftar di-cache di layanan selama versi binary sama; **Periksa ulang** memaksa ambil ulang.
+
+### 2. Pemilih model di composer
+
+- Saat sakelar nyala dan minimal satu model dicentang, pemilih model menampilkan grup **Claude** berisi model yang dicentang.
+- Nilai pilihan memakai provider semu `claude-cli` dan `modelId` = nilai `--model` dari CLI (mis. `haiku`, `claude-opus-4-8`).
+- Memilih model Claude tidak lewat Provider Registry ZCode: preflight giliran di zcode-cli melewati pemeriksaan registry untuk provider `claude-cli`.
+
+### 3. Pilihan effort
+
+- Untuk model Claude yang mendukung effort, kontrol tingkat berpikir composer menampilkan level dari `supportedEffortLevels` model tersebut (mis. `low`, `medium`, `high`, `xhigh`, `max`).
+- Default `medium` (sama dengan default Claude CLI) bila belum ada pilihan eksplisit.
+- Model tanpa effort (mis. Haiku 4.5) tidak menampilkan kontrol effort.
+- Pilihan dikirim sebagai `modelSelection.options.reasoningLevel` dan diteruskan ke CLI sebagai `--effort` saat proses dibuat, atau `apply_flag_settings.effortLevel` bila berubah di tengah chat.
+
+### 4. Eksekusi chat
+
+- Satu sesi Fungu dengan model Claude = satu proses `claude` yang tetap hidup antar giliran:
+
+```
+claude -p --output-format stream-json --input-format stream-json --verbose
+       --include-partial-messages --permission-prompt-tool stdio
+       [--resume <session_id>] [--model <m>] [--effort <e>] [--permission-mode plan]
+```
+
+- Pesan user = satu baris JSON `{"type":"user",...}` di stdin.
+- Ganti model di tengah chat: `control_request set_model`. Ganti effort: `control_request apply_flag_settings`.
+- Stop dari composer: `control_request interrupt`; bila CLI tidak menutup giliran dalam 5 detik, pohon proses dibunuh.
+- Izin alat: `control_request can_use_tool` menjadi `PermissionRequested` (dialog izin Fungu yang sama); jawaban UI dikirim balik sebagai `control_response` `allow`/`deny`.
+- Resume: `session_id` dari `system/init` disimpan sebagai entri `fungu:claude-session-id` di session store CLI; proses baru (mis. setelah aplikasi dibuka ulang) memakai `--resume`.
+
+### 5. Pakai Claude saja (tanpa provider ZCode)
+
+- Bila sakelar nyala, Host menganggap model siap walau Provider Registry ZCode kosong (`claudeSubscriptionReadinessSource` di `zcodeAgentService`), jadi agent zcode-cli tetap dinyalakan.
+- Gerbang kesiapan draft di composer tidak menolak pesan pertama pada workspace lokal saat sakelar nyala.
+- Layar login ZCode masih muncul saat aplikasi dibuka tanpa akun ZCode; lewati dengan **Use API key** → **Skip for now**.
+
+## Pemilik state dan urutan event
+
+| State | Pemilik tunggal | Pembaca |
+|---|---|---|
+| Sakelar dan daftar model tercentang | `AppSettings` (setting service) | UI pengaturan, composer |
+| Status binary/login, daftar model CLI | `claude-cli-service` (Host lokal, cache per versi binary) | UI lewat RPC |
+| Proses `claude` per sesi, giliran aktif | `ClaudeChatSession` di zcode-cli (dibuat oleh `input-facade` per sesi) | runtime lewat `appendEvent` |
+| Transcript, proyeksi v4, antrean | runtime zcode-cli yang sudah ada | UI v4 |
+| `session_id` Claude | entri session store CLI | `ClaudeChatSession` saat spawn |
+
+Urutan satu giliran:
+
+```
+UI sendText(modelSelection.providerId = "claude-cli")
+  → preflight: lewati registry → input-facade.sendInput
+  → ClaudeChatSession.admitPrompt
+      → appendEvent TurnStarted (anchor proyeksi), simpan pesan user
+      → stdin: user message
+  ← stdout stream_event delta → ModelStreaming text/reasoning delta
+  ← assistant tool_use      → ToolCallScheduled/Started
+  ← control_request can_use_tool → PermissionRequested ⇄ resolveInteraction → control_response
+  ← user tool_result        → ToolCallResult
+  ← result                  → ModelComplete → TurnComplete (atau TurnError) → completion resolve
+```
+
+Event ditulis berurutan lewat satu antrean promise per sesi, jadi nomor urut event mengikuti urutan stream CLI. Baris `system` yang datang setelah `result` tidak menutup giliran.
+
+## Batasan versi ini
+
+- Belum ada: antrean/steer selama giliran berjalan (pesan berikutnya menunggu giliran selesai), menu `/` dari CLI, AskUserQuestion/ExitPlanMode khusus, elicitation MCP, lampiran selain gambar, judul otomatis, fork sesi.
+- Tidak mendukung remote workspace.
+- Pilihan model Claude untuk sesi yang sudah ada hanya disimpan di draft composer (dikirim bersama setiap pesan), tidak lewat `switchModelConfig`, karena registry ZCode tidak mengenal provider `claude-cli`.
+- Binary dijalankan tanpa shell, jadi di Windows harus berupa `claude.exe` (installer resmi). Shim npm `claude.cmd` belum didukung.
+
+## Skenario uji
+
+1. Sakelar mati → grup Claude tidak muncul di composer.
+2. Sakelar nyala, `claude` sudah login → status hijau, daftar model dari CLI muncul lengkap dengan versi (mis. Opus 4.8, Opus 5, Opus 5.5).
+3. Hapus centang satu model → model itu hilang dari composer.
+4. Pilih Haiku di composer → kontrol effort tampil dengan nilai `medium`.
+5. Kirim beberapa pesan teks dengan Haiku → balasan mengalir bertahap, giliran selesai, pesan berikutnya meneruskan konteks yang sama.
+6. Tutup dan buka ulang chat → riwayat tampil, pesan berikutnya tetap ingat konteks (`--resume`).

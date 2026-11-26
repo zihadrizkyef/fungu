@@ -166,6 +166,8 @@ export const ServiceChannels = {
   ExtensionViews: "extension-views",
   /** 桌面 Host 的扩展授权门面（docs/plugins/extension-host.md §17.7）：授予、撤销、授权状态、启用确认、最近操作（仅本机注册） */
   ExtensionGrants: "extension-grants",
+  /** Fungu: Claude subscription via the local `claude` binary (desktop local Host only). */
+  ClaudeCli: "claude-cli-service",
   /** 本地 usage 统计服务 */
   UsageStats: "usage-stats",
   /** Coding Plan 订阅购买服务 */

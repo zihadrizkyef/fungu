@@ -331,6 +331,7 @@ export { createClientScenesService } from "./client-scenes/clientScenesService.j
 export { createSkillsService } from "./skills/skillsService.js";
 export { createSkillSyncService } from "./skill-sync/skillSyncService.js";
 export { createDeviceSyncStateService, createUserConfigSyncService } from "./data-sync/node.js";
+export { createClaudeCliService } from "./claude-cli/node.js";
 export { createHostProviderProvisioningStatus } from "./provider-provisioning-status/node.js";
 export { createWindowHostExtensions, type WindowHostExtensions } from "./extensions/node.js";
 export { createMcpSyncService } from "./mcp-sync/mcpSyncService.js";
@@ -2455,6 +2456,16 @@ export function createLocalServices(options: {
     readRequestVerificationConfig: () =>
       codingPlanSubscriptionService.getRequestVerificationConfig(),
     ...(modelSelectionReadinessSource ? { modelSelectionReadinessSource } : {}),
+    // Fungu: Claude subscription alone is enough to start the agent (docs/claude-subscription.md).
+    claudeSubscriptionReadinessSource: {
+      isEnabled: async () => (await settingService.get()).claudeSubscriptionEnabled === true,
+      onDidChange: (listener) => {
+        const unsubscribe = settingService.onDidUpdate((event) => {
+          if (event.keys.includes("claudeSubscriptionEnabled")) listener();
+        });
+        return { dispose: unsubscribe };
+      },
+    },
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
     ...offPeakToolWiring,
     // 动态工作流灰度：与 Off-Peak 不同，

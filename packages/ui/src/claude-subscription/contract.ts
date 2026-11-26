@@ -1,0 +1,28 @@
+/**
+ * Public contract of the Fungu Claude subscription UI (docs/claude-subscription.md):
+ * the Settings → Model card and the composer model group / effort option.
+ */
+import type { ClaudeCliModelList, ClaudeCliStatus } from "@zcode/shared/claude-cli";
+
+/** Status dot of the settings card. */
+export type ClaudeSubscriptionTone = "ready" | "attention" | "error" | "neutral";
+
+export interface ClaudeSubscriptionState {
+  /** `claude-cli-service` exists only on the desktop local Host. */
+  available: boolean;
+  enabled: boolean;
+  saving: boolean;
+  checking: boolean;
+  /** null = not checked yet (or the switch is off). */
+  status: ClaudeCliStatus | null;
+  /** null = not loaded yet or the binary cannot run. */
+  models: ClaudeCliModelList | null;
+  tone: ClaudeSubscriptionTone;
+  isModelVisible: (value: string) => boolean;
+  setEnabled: (next: boolean) => Promise<void>;
+  setModelVisible: (value: string, visible: boolean) => Promise<void>;
+  recheck: () => Promise<void>;
+}
+
+/** Group key of the Claude models in the composer model menu. */
+export const CLAUDE_MODEL_GROUP_KEY = "claude-cli-subscription";

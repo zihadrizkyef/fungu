@@ -4,6 +4,7 @@ import type { ModelSelectionView } from "@zcode/services";
 import { validateModelSelectionOptions } from "@zcode/provider";
 import type { ModelSelectionState } from "@/hooks/useModelSelectionView.js";
 import type { ZCodeUiError } from "@/lib/zcodeUiError.js";
+import { isClaudeCliProvider } from "@/claude-subscription/index.js";
 
 export interface ComposerSubmissionConfig {
   modelSelection: ModelSelection;
@@ -26,6 +27,20 @@ export function createComposerSubmissionConfig(
   }
   const selection = composer.modelSelection;
   const mode = submissionModeSchema.safeParse(composer.mode);
+  // Fungu: Claude subscription models are not in the ZCode registry; the `claude` binary
+  // validates them (docs/claude-subscription.md). Freeze the selection as-is.
+  if (mode.success && selection && isClaudeCliProvider(selection.providerId)) {
+    const reasoningLevel = selection.options?.reasoningLevel;
+    return Object.freeze({
+      mode: mode.data === "plan" ? "build" : mode.data,
+      planEnabled: resolveExecutionState(composer).planEnabled,
+      modelSelection: Object.freeze({
+        providerId: selection.providerId,
+        modelId: selection.modelId,
+        ...(reasoningLevel ? { options: Object.freeze({ reasoningLevel }) } : {}),
+      }),
+    });
+  }
   const model =
     selection &&
     view?.providers
@@ -85,6 +100,8 @@ export function resolveSessionModelUnavailable(params: {
 }): SessionModelUnavailable | null {
   const { sessionId, modelSelection, modelSelectionState } = params;
   if (!sessionId || !modelSelection || modelSelectionState.status !== "ready") return null;
+  // Fungu: Claude subscription models are intentionally absent from the registry view.
+  if (isClaudeCliProvider(modelSelection.providerId)) return null;
   const issue = modelSelectionState.view.selectionIssue;
   if (!issue || !SESSION_MODEL_UNAVAILABLE_ISSUES.has(issue)) return null;
   return {

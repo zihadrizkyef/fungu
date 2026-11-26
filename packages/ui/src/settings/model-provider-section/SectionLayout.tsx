@@ -19,6 +19,8 @@ interface ModelProviderSectionLayoutProps {
   onSelectNavItem: (item: ModelProviderNavGroup["items"][number]) => void;
   onReorderProviderIds?: (providerIds: string[]) => Promise<void>;
   reorderableProviderIds?: ReadonlySet<string>;
+  /** Fungu: content between the header and the provider panel (Claude subscription card). */
+  beforePanel?: ReactNode;
   children: ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function ModelProviderSectionLayout({
   onSelectNavItem,
   onReorderProviderIds,
   reorderableProviderIds,
+  beforePanel,
   children,
 }: ModelProviderSectionLayoutProps) {
   const refreshButtonLoading = shouldShowModelProviderRefreshLoading({
@@ -63,6 +66,8 @@ export function ModelProviderSectionLayout({
           newTestId={TID_MODEL_PROVIDER_ADD_PROVIDER_BUTTON}
         />
       </div>
+
+      {beforePanel}
 
       <div className="overflow-clip rounded-xl border border-border bg-card">
         <div

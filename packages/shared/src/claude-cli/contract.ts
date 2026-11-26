@@ -1,0 +1,102 @@
+/**
+ * Public contract of the Fungu claude-cli domain module (docs/claude-subscription.md).
+ * Pure types for reading `claude -p --output-format stream-json` and the subscription view.
+ * No token, email, or account data ever enters these types.
+ */
+
+/** Pseudo provider id for Claude subscription models in `modelSelection.providerId`. */
+export const CLAUDE_CLI_PROVIDER_ID = "claude-cli";
+
+/** Effort the Claude CLI uses when none is passed; the composer shows the same default. */
+export const DEFAULT_CLAUDE_EFFORT = "medium";
+
+/** Login state from `claude auth status` (only `loggedIn` / `loginExpiresAt` are read). */
+export type ClaudeCliLoginStatus = "logged-in" | "expired" | "logged-out" | "unknown";
+
+/** State of the `claude` binary on the user's machine. */
+export type ClaudeCliStatus =
+  | { installed: false; reason: "not-found" | "failed" }
+  | { installed: true; version: string | null; login: ClaudeCliLoginStatus };
+
+/** One Claude model as reported by the CLI `initialize` response. */
+export interface ClaudeCliModel {
+  /** Value for `--model` / `set_model` (alias or full id, e.g. `haiku`, `claude-opus-4-8`). */
+  value: string;
+  /** Display name, e.g. "Opus 4.8". */
+  label: string;
+  /** Short description from the CLI, may be empty. */
+  description: string;
+  /** Supported effort levels; empty = the model has no effort control. */
+  effortLevels: string[];
+}
+
+/** Model list for settings and composer. `cli` = from `initialize`; `fallback` = built-in aliases. */
+export interface ClaudeCliModelList {
+  source: "cli" | "fallback";
+  models: ClaudeCliModel[];
+}
+
+/** Kind of a parsed stream-json line. */
+export type ClaudeEventKind =
+  | "system"
+  | "stream"
+  | "text"
+  | "thinking"
+  | "tool_use"
+  | "tool_result"
+  | "user_message"
+  | "injected"
+  | "result"
+  | "quota"
+  | "other";
+
+export interface ClaudeEvent {
+  kind: ClaudeEventKind;
+  /** The raw JSON object from the CLI, unchanged. */
+  raw: Record<string, unknown>;
+  /** Set when the event comes from a subagent. */
+  parentToolId: string | null;
+  /** `session_id` when the line has one. */
+  sessionId: string | null;
+}
+
+export type ClaudeParseResult = { ok: true; event: ClaudeEvent } | { ok: false; line: string };
+
+/** End of a turn, read from the `result` line. */
+export interface ClaudeTurnResult {
+  success: boolean;
+  subtype: string;
+  stopReason: string | null;
+  /** Error text when the turn failed (truncated). */
+  error: string | null;
+  costUsd: number | null;
+  usage: {
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+  };
+}
+
+/** Streamed text / thinking delta from `stream_event content_block_delta`. */
+export interface ClaudeStreamDelta {
+  kind: "text" | "thinking";
+  text: string;
+}
+
+/** Options for the long-lived chat process arguments. */
+export interface ClaudeChatArgsOptions {
+  resumeSessionId?: string | null;
+  model?: string | null;
+  effort?: string | null;
+  permissionMode?: string | null;
+}
+
+/** Answer to a `can_use_tool` control request. */
+export interface ClaudePermissionAnswer {
+  behavior: "allow" | "deny";
+  /** Tool input to run with (the original input when the user did not edit it). */
+  updatedInput?: unknown;
+  updatedPermissions?: unknown[];
+  message?: string;
+}

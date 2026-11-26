@@ -18,6 +18,7 @@ import {
 } from "./prompt-input.js";
 import type { PrepareUserExecutionBoundary, SubmitPromptOptions, ZCodeApp } from "./types.js";
 import type { CliDefaultSelection } from "./cli-default-selection.js";
+import type { ClaudeChatController } from "../claude-cli-runtime/index.js";
 
 type InputFacade = Pick<
   ZCodeApp,
@@ -43,6 +44,8 @@ type InputFacade = Pick<
 >;
 
 interface CreateInputFacadeDeps {
+  /** Fungu: runs prompts whose model selection uses provider `claude-cli` (docs/claude-subscription.md). */
+  claudeChat?: ClaudeChatController;
   cliDefaultSelection?: CliDefaultSelection;
   artifactStore?: ToolArtifactStorePort;
   customCommandPromptResolver?: (
@@ -218,6 +221,30 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
         await preparePromptBoundary(options);
         options = deps.cliDefaultSelection?.prepareInput(options) ?? options;
         const prepared = await prepareRuntimePrompt(promptInput, options);
+        const claudeSelection = options?.intent?.modelSelection;
+        if (deps.claudeChat?.handles(claudeSelection)) {
+          const claudeResult = await deps.claudeChat.admit(
+            prepared.input,
+            claudeSelection,
+            options?.intent?.mode,
+            {
+              inputId: options?.inputId,
+              queryId: options?.queryId,
+              traceContext: options?.traceContext ?? deps.traceContext,
+              ...(prepared.input !== promptInput.text ? { displayInput: promptInput.text } : {}),
+              ...(prepared.storedAttachments ? { attachments: prepared.storedAttachments } : {}),
+            },
+          );
+          if (claudeResult.kind !== "started") throw new Error("Claude runtime cannot queue turns");
+          await recordAcceptedInputHistory(
+            promptInput.text,
+            "prompt",
+            options?.traceContext ?? deps.traceContext,
+            prepared.storedAttachments,
+          );
+          if (unsubscribe) void claudeResult.completion.then(unsubscribe, unsubscribe);
+          return { completion: claudeResult.completion, kind: "started_turn", turnId: claudeResult.turnId };
+        }
         const result = await deps.runtime.admitPrompt(prepared.input, prepared.storedAttachments, {
           ...options,
           delivery,

@@ -1,0 +1,23 @@
+/**
+ * Public contract of claude-cli-service (docs/claude-subscription.md): status of the user's
+ * `claude` binary and the model list from the CLI. Registered only on the desktop local Host.
+ */
+import { ServiceChannels } from "@zcode/shared";
+import type { ClaudeCliModelList, ClaudeCliStatus } from "@zcode/shared/claude-cli";
+import { createServiceDescriptor } from "#src/descriptors.js";
+
+export type { ClaudeCliModelList, ClaudeCliStatus } from "@zcode/shared/claude-cli";
+
+export interface IClaudeCliService {
+  /** Runs `claude --version` and `claude auth status`. Never reads tokens. */
+  getStatus(): Promise<ClaudeCliStatus>;
+  /**
+   * Model list from the CLI `initialize` response, cached per binary version. Falls back to
+   * built-in aliases when the CLI does not answer. `refresh` ignores the cache.
+   */
+  getModels(refresh?: boolean): Promise<ClaudeCliModelList>;
+}
+
+export const IClaudeCliService = createServiceDescriptor<IClaudeCliService>(
+  ServiceChannels.ClaudeCli,
+);
