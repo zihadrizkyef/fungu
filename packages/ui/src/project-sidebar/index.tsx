@@ -92,7 +92,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const { focus } = preferences;
   const focusWorkspaceKey = props.workspaceIdentity?.trim() || props.workspacePath;
   const focusActiveTaskId = useZCodeSessionStore((state) =>
-    focus.focusMode ? (state.workspaces[focusWorkspaceKey]?.activeTaskId ?? null) : null,
+    focus.showHidden ? null : (state.workspaces[focusWorkspaceKey]?.activeTaskId ?? null),
   );
   const tree = useMemo(
     () =>
@@ -157,6 +157,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     mobileView?.activeWorkspaceKey && mobileView.activeTaskId
       ? `${mobileView.activeWorkspaceKey}:${mobileView.activeTaskId}`
       : null;
+  const doneTaskSet = useMemo(() => new Set(focus.doneTasks), [focus.doneTasks]);
   const taskPresentation = useMemo(
     () => ({
       isWebRemoteControl: props.isWebRemoteControl,
@@ -164,6 +165,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       mobileActiveTaskKey,
       onPin: pin,
       onOpenTaskFiles: openTaskFiles,
+      doneTasks: doneTaskSet,
+      onSetTaskDone: preferences.setTaskDone,
     }),
     [
       props.isWebRemoteControl,
@@ -172,6 +175,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       mobileActiveTaskKey,
       pin,
       openTaskFiles,
+      doneTaskSet,
+      preferences.setTaskDone,
     ],
   );
   const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
@@ -287,8 +292,9 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   onOpenCommandCenter={props.onOpenCommandCenter}
                   view={view}
                   onViewChange={setView}
-                  focusMode={focus.focusMode}
-                  onFocusModeChange={preferences.setFocusMode}
+                  focusFiltered={tree !== fullTree || unreadTree !== authoritativeTree}
+                  showHidden={focus.showHidden}
+                  onShowHiddenChange={preferences.setShowHidden}
                   groupedActionsRef={setGroupedToolbar}
                 />
                 {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}

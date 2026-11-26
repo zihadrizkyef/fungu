@@ -21,7 +21,7 @@ Setiap fitur baru dicatat di tabel ini beserta spesifikasinya di `docs/` (sesuai
 | Fitur | Spesifikasi | Status |
 | ----- | ----------- | ------ |
 | Langganan Claude: chat dengan model Claude lewat Claude CLI milik user (sakelar dan pilihan model di Pengaturan → Model, grup Claude dan effort di composer) | [docs/claude-subscription.md](docs/claude-subscription.md) | Desktop lokal |
-| Fokus project dan sesi: tandai project dan sesi chat yang boleh tampil di sidebar, lalu nyalakan Mode fokus di menu filter sidebar | [docs/project-focus.md](docs/project-focus.md) | Desktop dan Web |
+| Fokus: tombol Selesai di chat menyembunyikan chat yang sudah selesai dari sidebar, dan project bisa ditandai fokus agar hanya project itu yang tampil | [docs/project-focus.md](docs/project-focus.md) | Desktop dan Web |
 
 ### Sinkronisasi dengan upstream
 

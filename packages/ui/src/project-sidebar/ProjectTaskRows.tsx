@@ -1,7 +1,8 @@
 import { Fragment, memo, useCallback, useContext, useMemo, useState } from "react";
 import type { ProjectTask, ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { TaskGroupTaskMenu } from "@/project-sidebar/TaskGroupTaskMenu.js";
-import { TaskFocusMenuItem } from "@/project-sidebar/TaskFocusMenuItem.js";
+import { TaskDoneMenuItem } from "@/project-sidebar/TaskDoneMenuItem.js";
+import { taskFocusKey } from "@/project-sidebar/focus.js";
 import { TaskList } from "@/TaskList.js";
 import { Button } from "@/components/ui/button.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
@@ -45,19 +46,26 @@ export const ProjectTaskRow = memo(function Row({
     [presentation.onOpenTaskFiles, task, remoteSessionId],
   );
   // 原因：内联 JSX 每次都会创建新引用，导致 TaskList 的 memo 比较失效。
+  const done = presentation.doneTasks?.has(taskFocusKey(task)) ?? false;
+  const onSetTaskDone = presentation.onSetTaskDone;
+  const toggleDone = useMemo(
+    () => (onSetTaskDone ? () => onSetTaskDone(task, !done) : undefined),
+    [onSetTaskDone, task, done],
+  );
   const organizationActions = useMemo(
     () => (
       <>
-        <TaskFocusMenuItem task={task} />
+        {toggleDone ? <TaskDoneMenuItem done={done} onToggle={toggleDone} /> : null}
         <TaskGroupTaskMenu task={task} />
       </>
     ),
-    [task],
+    [task, done, toggleDone],
   );
   // 项目身份详情只由项目入口承载；会话行使用任务卡，不复用项目详情。
   return (
     // 每行独立渲染 TaskList，外层留白避免选中和悬停背景粘连。
-    <div className="py-px">
+    // Fungu: chat selesai hanya terlihat saat "Tampilkan yang disembunyikan"; diredupkan.
+    <div className={done ? "py-px opacity-60" : "py-px"} data-task-done={done || undefined}>
       <TaskList
         organizationActions={organizationActions}
         workspacePath={task.workspacePath}
@@ -89,6 +97,8 @@ export const ProjectTaskRow = memo(function Row({
         onArchiveTask={archive}
         isArchived={task.archived}
         onSetTaskUnread={unread}
+        isDone={done}
+        onToggleDone={toggleDone}
         renameOnDoubleClick={renameOnDoubleClick}
       />
     </div>

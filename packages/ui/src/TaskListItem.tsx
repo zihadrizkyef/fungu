@@ -4,12 +4,14 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Clock,
+  CircleCheck,
   CloudUpload,
   GitBranch,
   LoaderCircle,
   ListTree,
   Moon,
   Pin,
+  RotateCcw,
   Smartphone,
 } from "lucide-react";
 import { isCronTask, isOffPeakTask, type ZCodeTaskMeta } from "@zcode/shared";
@@ -88,6 +90,9 @@ interface TaskListItemProps {
   onMarkTaskAsUnread: (taskId: string) => void;
   onOpenTaskContextMenu?: (taskId: string) => void;
   onOpenFileTree?: () => void | Promise<void>;
+  /** Fungu: tombol hover "Selesai" (docs/project-focus.md). */
+  isDone?: boolean;
+  onToggleDone?: () => void;
   variant?: "default" | "timeline";
   showPinAction?: boolean;
   intl: TaskListItemIntl;
@@ -161,7 +166,9 @@ function areTaskListItemPropsEqual(left: TaskListItemProps, right: TaskListItemP
     left.onArchiveTask === right.onArchiveTask &&
     left.onMarkTaskAsUnread === right.onMarkTaskAsUnread &&
     left.onOpenTaskContextMenu === right.onOpenTaskContextMenu &&
-    left.onOpenFileTree === right.onOpenFileTree
+    left.onOpenFileTree === right.onOpenFileTree &&
+    left.isDone === right.isDone &&
+    left.onToggleDone === right.onToggleDone
   );
 }
 
@@ -183,6 +190,8 @@ export const MemoTaskItem = memo(function TaskListItem({
   onStartRenameTask,
   onOpenTaskContextMenu,
   onOpenFileTree,
+  isDone = false,
+  onToggleDone,
   variant = "default",
   showPinAction = true,
   intl,
@@ -565,9 +574,26 @@ export const MemoTaskItem = memo(function TaskListItem({
         <ListTree className="size-3.5" />
       </TaskRowActionButton>
     ) : null;
+  // Fungu: user sendiri yang menandai chat selesai; tidak dideteksi otomatis.
+  const doneActionNode =
+    onToggleDone && !hasPendingInteraction && shouldMountWorkspaceTaskActions ? (
+      <TaskRowActionButton
+        label={intl.formatMessage({ id: isDone ? "taskList.markNotDone" : "taskList.markDone" })}
+        showTooltip
+        testId={`task-done-${task.taskId}`}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onToggleDone();
+        }}
+      >
+        {isDone ? <RotateCcw className="size-3.5" /> : <CircleCheck className="size-3.5" />}
+      </TaskRowActionButton>
+    ) : null;
   const taskActionGroupNode =
-    fileTreeActionNode || archiveActionNode ? (
+    doneActionNode || fileTreeActionNode || archiveActionNode ? (
       <span data-task-row-actions="true" className="flex shrink-0 items-center gap-0.5">
+        {doneActionNode}
         {fileTreeActionNode}
         {archiveActionNode}
       </span>

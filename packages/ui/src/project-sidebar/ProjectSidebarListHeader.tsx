@@ -22,16 +22,18 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
   view,
   onViewChange,
   groupedActionsRef,
-  focusMode = false,
-  onFocusModeChange,
+  focusFiltered = false,
+  showHidden = false,
+  onShowHiddenChange,
 }: {
   onOpenCommandCenter: ProjectSidebarProps["onOpenCommandCenter"];
   view: ProjectSidebarView;
   onViewChange(view: ProjectSidebarView): void;
   groupedActionsRef?: Ref<HTMLDivElement>;
-  /** Fungu: sakelar mode fokus (docs/project-focus.md). */
-  focusMode?: boolean;
-  onFocusModeChange?(value: boolean): void;
+  /** Fungu: ada project/chat yang disembunyikan, dan sakelar untuk menampilkannya (docs/project-focus.md). */
+  focusFiltered?: boolean;
+  showHidden?: boolean;
+  onShowHiddenChange?(value: boolean): void;
 }) {
   const { intl } = useZCodeIntl();
   return (
@@ -44,7 +46,7 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
         className="min-w-0 flex-1 truncate px-2.5 text-ui-base font-medium text-foreground-subtle"
       >
         {intl.formatMessage({ id: "taskList.title" })}
-        {focusMode ? (
+        {focusFiltered ? (
           <span
             data-testid="sidebar-focus-badge"
             className="ml-1.5 rounded-full border border-border bg-surface px-1.5 py-0 text-ui-xs leading-3 text-foreground-subtle"
@@ -117,15 +119,15 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
               {intl.formatMessage({ id: "project.viewUnread" })}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
-          {onFocusModeChange ? (
+          {onShowHiddenChange ? (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
-                data-testid="sidebar-focus-mode"
-                checked={focusMode}
-                onCheckedChange={(checked) => onFocusModeChange(checked === true)}
+                data-testid="sidebar-show-hidden"
+                checked={showHidden}
+                onCheckedChange={(checked) => onShowHiddenChange(checked === true)}
               >
-                {intl.formatMessage({ id: "project.focusMode" })}
+                {intl.formatMessage({ id: "project.showHidden" })}
               </DropdownMenuCheckboxItem>
             </>
           ) : null}

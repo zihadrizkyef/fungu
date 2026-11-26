@@ -1,11 +1,12 @@
 import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
 import { projectKey } from "@/project-sidebar/view.js";
 
-/** Fungu: tanda fokus hanya mengubah tampilan sidebar; lihat docs/project-focus.md. */
+/** Fungu: fokus project dan chat selesai hanya mengubah tampilan sidebar; lihat docs/project-focus.md. */
 export interface ProjectFocusState {
-  focusMode: boolean;
+  /** Sakelar "Tampilkan yang disembunyikan": true = tidak ada yang disaring. */
+  showHidden: boolean;
   focusedProjects: readonly string[];
-  focusedTasks: readonly string[];
+  doneTasks: readonly string[];
 }
 
 export function taskFocusKey(
@@ -18,45 +19,42 @@ export function taskFocusKey(
   ]);
 }
 
+/** Ada sesuatu yang sedang disembunyikan dari tree ini (untuk label "Fokus" di header). */
+export function hasProjectFocusFilter(tree: ProjectTree, focus: ProjectFocusState): boolean {
+  return !focus.showHidden && applyProjectFocus(tree, focus, null) !== tree;
+}
+
 /**
- * Menyaring tree untuk render sidebar saja. Navigasi, composer, dan status belum dibaca
- * tetap memakai tree asli. Sesi yang sedang dibuka (`activeTask`, kunci workspace + taskId)
- * selalu tampil supaya chat baru tidak hilang dari sidebar.
+ * Menyaring tree untuk render sidebar saja. Navigasi, composer, dan pencarian tetap memakai
+ * tree asli. Chat bertanda selesai selalu disembunyikan (keputusan user). Bila ada project
+ * bertanda fokus, hanya project itu dan chat-nya yang tampil; chat yang sedang dibuka
+ * (`activeTask`) dikecualikan dari aturan project supaya chat baru tidak hilang.
  */
 export function applyProjectFocus(
   tree: ProjectTree,
   focus: ProjectFocusState,
   activeTask: { workspaceKey: string; taskId: string } | null,
 ): ProjectTree {
-  if (!focus.focusMode) return tree;
+  if (focus.showHidden) return tree;
   const focusedProjects = new Set(focus.focusedProjects);
   const existingFocused = tree.projects.filter((project) =>
     focusedProjects.has(projectKey(project)),
   );
   const projectFilterActive = existingFocused.length > 0;
-  const projectVisible = (key: string | null) =>
-    !projectFilterActive || (key !== null && focusedProjects.has(key));
-  const taskProjectKey = (task: ProjectTask) =>
-    task.projectId === null ? null : projectKey({ id: task.projectId, hostId: task.hostId });
-
-  const focusedTasks = new Set(focus.focusedTasks);
-  // Project yang punya minimal satu sesi bertanda (sesi yang masih ada saja yang dihitung).
-  const projectsWithFocusedTasks = new Set<string>();
-  for (const task of tree.tasks) {
-    if (focusedTasks.has(taskFocusKey(task)))
-      projectsWithFocusedTasks.add(taskProjectKey(task) ?? "unassigned");
-  }
+  const doneTasks = new Set(focus.doneTasks);
   const tasks = tree.tasks.filter((task) => {
-    const key = taskFocusKey(task);
+    if (doneTasks.has(taskFocusKey(task))) return false;
+    if (!projectFilterActive) return true;
     if (
       activeTask &&
       task.taskId === activeTask.taskId &&
       (task.workspaceIdentity?.trim() || task.workspacePath) === activeTask.workspaceKey
     )
       return true;
-    const owner = taskProjectKey(task);
-    if (!projectVisible(owner)) return false;
-    return !projectsWithFocusedTasks.has(owner ?? "unassigned") || focusedTasks.has(key);
+    return (
+      task.projectId !== null &&
+      focusedProjects.has(projectKey({ id: task.projectId, hostId: task.hostId }))
+    );
   });
   const projects = projectFilterActive ? existingFocused : tree.projects;
   if (projects === tree.projects && tasks.length === tree.tasks.length) return tree;

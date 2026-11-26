@@ -20,10 +20,10 @@ interface Preferences {
   order: string[];
   view: ProjectSidebarView;
   expanded: Record<string, boolean>;
-  // Fungu: tanda fokus project/sesi (docs/project-focus.md); hanya tampilan per perangkat.
-  focusMode: boolean;
+  // Fungu: fokus project dan chat selesai (docs/project-focus.md); hanya tampilan per perangkat.
+  showHidden: boolean;
   focusedProjects: string[];
-  focusedTasks: string[];
+  doneTasks: string[];
 }
 function readStringList(value: unknown): string[] {
   return Array.isArray(value)
@@ -81,9 +81,9 @@ export function useProjectSidebarPreferences(
               Object.entries(saved.expanded).filter(([, v]) => typeof v === "boolean"),
             )
           : {},
-      focusMode: saved.focusMode === true,
+      showHidden: saved.showHidden === true,
       focusedProjects: readStringList(saved.focusedProjects),
-      focusedTasks: readStringList(saved.focusedTasks),
+      doneTasks: readStringList(saved.doneTasks),
     };
   });
   useEffect(() => {
@@ -109,9 +109,9 @@ export function useProjectSidebarPreferences(
                   ),
                 )
               : previous.expanded,
-          focusMode: value.focusMode === true,
+          showHidden: value.showHidden === true,
           focusedProjects: readStringList(value.focusedProjects),
-          focusedTasks: readStringList(value.focusedTasks),
+          doneTasks: readStringList(value.doneTasks),
         }));
       } catch {
         /* 损坏的偏好不影响当前项目目录。 */
@@ -174,10 +174,10 @@ export function useProjectSidebarPreferences(
       return next;
     });
   }, []);
-  const setFocusMode = useCallback(
-    (focusMode: boolean) =>
+  const setShowHidden = useCallback(
+    (showHidden: boolean) =>
       setPreferences((previous) => {
-        const next = { ...previous, focusMode };
+        const next = { ...previous, showHidden };
         write(KEY, next);
         return next;
       }),
@@ -195,12 +195,12 @@ export function useProjectSidebarPreferences(
       }),
     [],
   );
-  const setTaskFocused = useCallback(
-    (task: ProjectTask, focused: boolean) =>
+  const setTaskDone = useCallback(
+    (task: ProjectTask, done: boolean) =>
       setPreferences((previous) => {
         const next = {
           ...previous,
-          focusedTasks: toggleKey(previous.focusedTasks, taskFocusKey(task), focused),
+          doneTasks: toggleKey(previous.doneTasks, taskFocusKey(task), done),
         };
         write(KEY, next);
         return next;
@@ -209,18 +209,18 @@ export function useProjectSidebarPreferences(
   );
   const focus = useMemo<ProjectFocusState>(
     () => ({
-      focusMode: preferences.focusMode,
+      showHidden: preferences.showHidden,
       focusedProjects: preferences.focusedProjects,
-      focusedTasks: preferences.focusedTasks,
+      doneTasks: preferences.doneTasks,
     }),
-    [preferences.focusMode, preferences.focusedProjects, preferences.focusedTasks],
+    [preferences.showHidden, preferences.focusedProjects, preferences.doneTasks],
   );
   return useMemo(
     () => ({
       focus,
-      setFocusMode,
+      setShowHidden,
       setProjectFocused,
-      setTaskFocused,
+      setTaskDone,
       order: preferences.order,
       prepend: (project: VirtualProject) =>
         changeOrder((order) => [
@@ -268,9 +268,9 @@ export function useProjectSidebarPreferences(
       legacyExpansion,
       upgradeKeys,
       focus,
-      setFocusMode,
+      setShowHidden,
       setProjectFocused,
-      setTaskFocused,
+      setTaskDone,
     ],
   );
 }

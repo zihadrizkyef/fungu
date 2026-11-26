@@ -1,56 +1,60 @@
-# Fokus Project dan Sesi
+# Fokus: project pilihan dan chat yang masih berjalan
 
 > Fitur Fungu. Spec untuk basis ZCode v4.0.0.
 
 ## Tujuan
 
-User bisa menandai project mana yang boleh muncul di sidebar, dan sesi chat mana yang boleh muncul. Dengan **Mode fokus** menyala, sidebar hanya menampilkan yang ditandai, sehingga daftar panjang project dan sesi tidak mengganggu. Data project dan sesi tidak diubah; ini murni tampilan.
+Sidebar hanya menampilkan pekerjaan yang sedang berjalan. User sendiri yang memutuskan kapan sebuah chat selesai dengan menekan **Selesai**; chat itu lalu hilang dari sidebar. Fungu tidak mendeteksi selesai secara otomatis (status agen, waktu idle, dan sebagainya tidak dipakai). User juga bisa menandai project mana yang boleh tampil. Data project dan sesi tidak diubah; ini murni tampilan.
+
+Beda dengan Arsip: Arsip adalah status sesi di Host (ikut ke HP/remote, dipakai halaman Arsip). Selesai hanya preferensi tampilan sidebar di perangkat ini dan bisa dibatalkan kapan saja tanpa menyentuh sesi.
 
 ## Perilaku produk
 
-### Menandai
+### Menandai chat selesai
 
-- **Project:** menu "lainnya" dan klik kanan pada baris project berisi **Fokuskan project** / **Lepas fokus project**.
-- **Sesi:** klik kanan pada baris sesi (tampilan Per project, Terbaru, Belum dibaca) berisi **Fokuskan sesi** / **Lepas fokus sesi**.
-- Menandai dan melepas bisa dilakukan kapan saja, baik mode fokus menyala atau mati.
+- Baris chat di sidebar (tampilan Per project, Tersemat, Terbaru, Belum dibaca) punya tombol hover **Selesai** (ikon centang lingkaran, `task-done-<taskId>`), di samping tombol Arsip.
+- Menu klik kanan baris chat berisi **Tandai selesai** / **Tandai belum selesai** (`task-done-menu`).
+- Setelah ditandai, chat langsung hilang dari sidebar, termasuk bila sedang dibuka. Isi chat yang terbuka di area utama tidak ditutup.
+- Chat selesai tetap bisa dibuka lewat pencarian (Command Center), notifikasi, dan navigasi lain.
 
-### Mode fokus
+### Menandai project fokus
 
-- Sakelar **Mode fokus** ada di menu filter sidebar (ikon filter di samping pencarian), di bawah pilihan tampilan.
-- Mati (default): semua tampil seperti biasa.
-- Menyala:
-  1. **Project:** bila ada minimal satu project bertanda (yang masih ada di daftar), hanya project bertanda yang tampil. Sesi di luar project bertanda (termasuk sesi tanpa project dan sesi tersemat dari project lain) ikut disembunyikan. Bila belum ada project bertanda, semua project tampil.
-  2. **Sesi:** di dalam project yang tampil, bila project itu punya minimal satu sesi bertanda, hanya sesi bertanda yang tampil. Bila tidak ada, semua sesinya tampil.
-  3. Sesi yang sedang dibuka tetap tampil walau tidak bertanda, supaya chat baru tidak langsung hilang dari sidebar.
-  4. Aturan berlaku sama untuk semua tampilan (Per project, Per grup, Terbaru, Belum dibaca) dan untuk bagian Tersemat.
-- Judul daftar sidebar menampilkan label **Fokus** saat mode menyala, supaya user tahu ada yang disembunyikan.
+- Menu "lainnya" dan klik kanan pada baris project berisi **Fokuskan project** / **Lepas fokus project**.
+- Bila ada minimal satu project bertanda (yang masih ada di daftar), hanya project bertanda yang tampil. Chat di luar project bertanda (termasuk chat tanpa project dan chat tersemat dari project lain) ikut disembunyikan. Bila belum ada project bertanda, semua project tampil.
+- Pengecualian: chat yang sedang dibuka tetap tampil walau di luar project bertanda, supaya chat baru tidak langsung hilang. Pengecualian ini tidak berlaku untuk chat bertanda selesai.
+
+### Melihat dan membatalkan
+
+- Menu filter sidebar (ikon filter di samping pencarian) punya kotak centang **Tampilkan yang disembunyikan** (`sidebar-show-hidden`). Dicentang: semua project dan chat tampil; chat selesai diredupkan dan tombol hovernya berubah menjadi **Tandai belum selesai** (ikon putar balik).
+- Selama ada yang disembunyikan, judul daftar sidebar menampilkan label **Fokus** (`sidebar-focus-badge`).
+- Aturan berlaku sama untuk semua tampilan (Per project, Per grup, Terbaru, Belum dibaca) dan bagian Tersemat. Di tampilan Per grup baris chat belum punya tombol Selesai (komponen barisnya terpisah); penyaringan tetap berlaku.
 
 ### Yang tidak terpengaruh
 
-- Pemilih project di composer, pencarian (Command Center), navigasi dari notifikasi/App Control, dan pengaturan project tetap melihat semua project dan sesi.
-- Badge belum dibaca dihitung seperti biasa (tidak difilter).
+- Pemilih project di composer, pencarian, navigasi dari notifikasi/App Control, pengaturan project, dan halaman Arsip tetap melihat semua project dan chat.
+- Badge belum dibaca di dock/sistem dihitung seperti biasa.
 
 ## Pemilik state dan penyimpanan
 
 - Pemilik tunggal: `useProjectSidebarPreferences` (preferensi sidebar milik renderer), objek yang sama dengan urutan, tampilan, dan status buka/tutup project, disimpan di `localStorage` key `zcode-project-sidebar-preferences`.
-- Field baru: `focusMode: boolean`, `focusedProjects: string[]` (kunci `projectKey` = `[hostId, projectId]`), `focusedTasks: string[]` (kunci `[hostId, workspaceKey, taskId]`).
+- Field: `showHidden: boolean`, `focusedProjects: string[]` (kunci `projectKey` = `[hostId, projectId]`), `doneTasks: string[]` (kunci `taskFocusKey` = `[hostId, workspaceKey, taskId]`).
 - Sinkron antarjendela lewat event `storage` seperti field lain; penerima tidak menulis balik.
-- Tanda yang menunjuk project/sesi yang sudah tidak ada dibiarkan (tidak dibersihkan otomatis) dan tidak dihitung saat menentukan "ada yang bertanda".
+- Tanda yang menunjuk project/chat yang sudah tidak ada dibiarkan dan tidak dihitung.
 - Tidak ada perubahan protokol, Host, CLI, atau skema DB. Preferensi per perangkat (tidak ikut ke laptop lain atau ke HP).
 
 ```text
-klik menu (Fokuskan) ─▶ preferences.toggleFocus* ─▶ localStorage + state
-                                                     │
-Host readTree ─▶ ProjectDirectory tree ─▶ applyProjectFocus(tree, focus, sesi aktif) ─▶ render sidebar
+tombol Selesai / menu ─▶ preferences.setTaskDone / setProjectFocused ─▶ localStorage + state
+                                                                          │
+Host readTree ─▶ ProjectDirectory tree ─▶ applyProjectFocus(tree, focus, chat aktif) ─▶ render sidebar
                                        └─▶ navigasi / composer / pencarian (tanpa filter)
 ```
 
-Filter adalah fungsi murni `applyProjectFocus` di `project-sidebar/focus.ts`; tree asli tetap dipakai untuk navigasi dan status belum dibaca.
+Filter adalah fungsi murni `applyProjectFocus` di `packages/ui/src/project-sidebar/focus.ts`. Status selesai sampai ke baris lewat `ProjectTaskListContext` (bukan langganan directory per baris) supaya pembaruan aktivitas tidak me-render ulang semua baris.
 
-## Penerimaan
+## Penerimaan (E2E `packages/desktop/test/e2e/conversation-session/task-management/fungu-project-focus.test.ts`)
 
-1. Mode fokus mati: sidebar sama persis dengan sebelum fitur ada.
-2. Tandai project A, nyalakan mode fokus: hanya A yang tampil di Per project; sesi project lain hilang dari Terbaru dan Tersemat.
-3. Tandai satu sesi di A: hanya sesi itu yang tampil di bawah A; lepas tandanya: semua sesi A tampil lagi.
-4. Buat chat baru di A saat mode fokus: sesi baru tetap tampil selama sedang dibuka.
-5. Matikan mode fokus: semua tampil lagi, tanda tetap tersimpan setelah reload.
+1. Belum ada tanda: sidebar sama seperti sebelum fitur ada, tanpa label Fokus.
+2. Klik **Selesai** pada chat: baris hilang dari sidebar, label Fokus muncul.
+3. Centang **Tampilkan yang disembunyikan**: chat muncul lagi dalam keadaan redup; klik **Tandai belum selesai** lalu matikan centang: chat tetap tampil, label Fokus hilang.
+4. Klik kanan → **Tandai selesai**: chat hilang lagi; tanda bertahan setelah reload.
+5. **Fokuskan project** pada project lain: project chat itu tidak tampil lagi; **Lepas fokus project** mengembalikannya.
