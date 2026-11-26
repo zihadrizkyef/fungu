@@ -40,6 +40,7 @@ import {
   projectSourceServerId,
 } from "@/project-sidebar/view.js";
 import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
+import { applyProjectFocus } from "@/project-sidebar/focus.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import {
@@ -86,11 +87,35 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     groups,
     deviceNames,
   } = useProjectDirectory();
-  const { tree, pin } = useProjectPinIntent(authoritativeTree);
+  const { tree: fullTree, pin } = useProjectPinIntent(authoritativeTree);
+  // Fungu: mode fokus hanya menyaring tampilan; navigasi tetap memakai tree lengkap.
+  const { focus } = preferences;
+  const focusWorkspaceKey = props.workspaceIdentity?.trim() || props.workspacePath;
+  const focusActiveTaskId = useZCodeSessionStore((state) =>
+    focus.focusMode ? (state.workspaces[focusWorkspaceKey]?.activeTaskId ?? null) : null,
+  );
+  const tree = useMemo(
+    () =>
+      applyProjectFocus(
+        fullTree,
+        focus,
+        focusActiveTaskId ? { workspaceKey: focusWorkspaceKey, taskId: focusActiveTaskId } : null,
+      ),
+    [fullTree, focus, focusActiveTaskId, focusWorkspaceKey],
+  );
+  const unreadTree = useMemo(
+    () =>
+      applyProjectFocus(
+        authoritativeTree,
+        focus,
+        focusActiveTaskId ? { workspaceKey: focusWorkspaceKey, taskId: focusActiveTaskId } : null,
+      ),
+    [authoritativeTree, focus, focusActiveTaskId, focusWorkspaceKey],
+  );
   const remoteSync = useProjectRemoteSync(directory);
   const diagnostics = useProjectConnectionDiagnostics(directory, props, hostReadErrors);
-  const navigateToTask = useProjectTaskNavigation(props, tree, remoteService);
-  useAppControlNavigation(props, tree, navigateToTask);
+  const navigateToTask = useProjectTaskNavigation(props, fullTree, remoteService);
+  useAppControlNavigation(props, fullTree, navigateToTask);
   const onSelectTask = useCallback<ProjectSidebarProps["onSelectTask"]>(
     (...args) => {
       void navigateToTask(...args);
@@ -199,6 +224,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       diagnostics={diagnostics.get(project.hostId)}
       expanded={preferences.isExpanded(project)}
       onExpandedChange={preferences.setExpanded}
+      focused={preferences.focus.focusedProjects.includes(projectKey(project))}
+      onFocusedChange={preferences.setProjectFocused}
       hasUnread={projectHasUnread(authoritativeTree, project)}
       availability={availability.get(projectKey(project))}
       tasks={selectProjectRows(tree, {
@@ -260,6 +287,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   onOpenCommandCenter={props.onOpenCommandCenter}
                   view={view}
                   onViewChange={setView}
+                  focusMode={focus.focusMode}
+                  onFocusModeChange={preferences.setFocusMode}
                   groupedActionsRef={setGroupedToolbar}
                 />
                 {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}
@@ -328,7 +357,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                         <ProjectTaskRows
                           key={view}
                           kind={view}
-                          tasks={selectProjectRows(view === "unread" ? authoritativeTree : tree, {
+                          tasks={selectProjectRows(view === "unread" ? unreadTree : tree, {
                             kind: view,
                           })}
                           onSelect={onSelectTask}
@@ -382,7 +411,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   : "local"
               }
               allowDeviceManagement={props.isDesktop === true}
-              projects={tree.projects}
+              projects={fullTree.projects}
               service={service}
               remoteService={remoteService}
               onOpenRemoteWorkspace={props.onOpenRemoteWorkspace}
@@ -405,7 +434,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               key={editor.project?.id ?? "new"}
               project={editor.project}
               host={directory.hosts.find((host) => host.id === editor.project?.hostId)}
-              projects={tree.projects.filter(
+              projects={fullTree.projects.filter(
                 (project) => !availability.get(projectKey(project))?.entryId,
               )}
               service={service}

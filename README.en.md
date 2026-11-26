@@ -21,6 +21,7 @@ Each new feature is listed in this table together with its spec under `docs/` (f
 | Feature | Spec | Status |
 | ------- | ---- | ------ |
 | Claude subscription: chat with Claude models through the user's own Claude CLI (switch and model picks in Settings → Model, Claude group and effort in the composer) | [docs/claude-subscription.md](docs/claude-subscription.md) | Desktop local |
+| Project and session focus: mark which projects and chat sessions may appear in the sidebar, then turn on Focus mode in the sidebar filter menu | [docs/project-focus.md](docs/project-focus.md) | Desktop and Web |
 
 ### Syncing with upstream
 

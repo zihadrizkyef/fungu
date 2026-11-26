@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
+  ProjectTask,
   ProjectAvailability,
   ProjectSidebarView,
   VirtualProject,
 } from "@/project-sidebar/contract.js";
 import { projectKey } from "@/project-sidebar/view.js";
+import { taskFocusKey, type ProjectFocusState } from "@/project-sidebar/focus.js";
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
 import { readWorkspaceExpansionState } from "@/lib/workspaceExpansionPreference.js";
 
@@ -18,6 +20,19 @@ interface Preferences {
   order: string[];
   view: ProjectSidebarView;
   expanded: Record<string, boolean>;
+  // Fungu: tanda fokus project/sesi (docs/project-focus.md); hanya tampilan per perangkat.
+  focusMode: boolean;
+  focusedProjects: string[];
+  focusedTasks: string[];
+}
+function readStringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? [...new Set(value.filter((key): key is string => typeof key === "string"))]
+    : [];
+}
+function toggleKey(list: string[], key: string, on: boolean): string[] {
+  const rest = list.filter((item) => item !== key);
+  return on ? [...rest, key] : rest;
 }
 function read(key: string): Record<string, unknown> {
   try {
@@ -66,6 +81,9 @@ export function useProjectSidebarPreferences(
               Object.entries(saved.expanded).filter(([, v]) => typeof v === "boolean"),
             )
           : {},
+      focusMode: saved.focusMode === true,
+      focusedProjects: readStringList(saved.focusedProjects),
+      focusedTasks: readStringList(saved.focusedTasks),
     };
   });
   useEffect(() => {
@@ -91,6 +109,9 @@ export function useProjectSidebarPreferences(
                   ),
                 )
               : previous.expanded,
+          focusMode: value.focusMode === true,
+          focusedProjects: readStringList(value.focusedProjects),
+          focusedTasks: readStringList(value.focusedTasks),
         }));
       } catch {
         /* 损坏的偏好不影响当前项目目录。 */
@@ -153,8 +174,53 @@ export function useProjectSidebarPreferences(
       return next;
     });
   }, []);
+  const setFocusMode = useCallback(
+    (focusMode: boolean) =>
+      setPreferences((previous) => {
+        const next = { ...previous, focusMode };
+        write(KEY, next);
+        return next;
+      }),
+    [],
+  );
+  const setProjectFocused = useCallback(
+    (project: VirtualProject, focused: boolean) =>
+      setPreferences((previous) => {
+        const next = {
+          ...previous,
+          focusedProjects: toggleKey(previous.focusedProjects, projectKey(project), focused),
+        };
+        write(KEY, next);
+        return next;
+      }),
+    [],
+  );
+  const setTaskFocused = useCallback(
+    (task: ProjectTask, focused: boolean) =>
+      setPreferences((previous) => {
+        const next = {
+          ...previous,
+          focusedTasks: toggleKey(previous.focusedTasks, taskFocusKey(task), focused),
+        };
+        write(KEY, next);
+        return next;
+      }),
+    [],
+  );
+  const focus = useMemo<ProjectFocusState>(
+    () => ({
+      focusMode: preferences.focusMode,
+      focusedProjects: preferences.focusedProjects,
+      focusedTasks: preferences.focusedTasks,
+    }),
+    [preferences.focusMode, preferences.focusedProjects, preferences.focusedTasks],
+  );
   return useMemo(
     () => ({
+      focus,
+      setFocusMode,
+      setProjectFocused,
+      setTaskFocused,
       order: preferences.order,
       prepend: (project: VirtualProject) =>
         changeOrder((order) => [
@@ -194,6 +260,17 @@ export function useProjectSidebarPreferences(
         }),
       setExpanded,
     }),
-    [preferences, changeOrder, setView, setExpanded, legacyExpansion, upgradeKeys],
+    [
+      preferences,
+      changeOrder,
+      setView,
+      setExpanded,
+      legacyExpansion,
+      upgradeKeys,
+      focus,
+      setFocusMode,
+      setProjectFocused,
+      setTaskFocused,
+    ],
   );
 }
