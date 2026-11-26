@@ -46,26 +46,30 @@ export const ProjectTaskRow = memo(function Row({
     [presentation.onOpenTaskFiles, task, remoteSessionId],
   );
   // 原因：内联 JSX 每次都会创建新引用，导致 TaskList 的 memo 比较失效。
-  const done = presentation.doneTasks?.has(taskFocusKey(task)) ?? false;
-  const onSetTaskDone = presentation.onSetTaskDone;
-  const toggleDone = useMemo(
-    () => (onSetTaskDone ? () => onSetTaskDone(task, !done) : undefined),
-    [onSetTaskDone, task, done],
+  // Fungu: baris yang tampil tapi tidak difokuskan berarti chat yang sedang dibuka.
+  const focused = presentation.focusedTasks?.has(taskFocusKey(task)) ?? true;
+  const onSetTaskFocused = presentation.onSetTaskFocused;
+  const toggleFocus = useMemo(
+    () => (onSetTaskFocused ? () => onSetTaskFocused(task, !focused) : undefined),
+    [onSetTaskFocused, task, focused],
   );
   const organizationActions = useMemo(
     () => (
       <>
-        {toggleDone ? <TaskDoneMenuItem done={done} onToggle={toggleDone} /> : null}
+        {toggleFocus ? <TaskDoneMenuItem focused={focused} onToggle={toggleFocus} /> : null}
         <TaskGroupTaskMenu task={task} />
       </>
     ),
-    [task, done, toggleDone],
+    [task, focused, toggleFocus],
   );
   // 项目身份详情只由项目入口承载；会话行使用任务卡，不复用项目详情。
   return (
     // 每行独立渲染 TaskList，外层留白避免选中和悬停背景粘连。
-    // Fungu: chat selesai hanya terlihat saat "Tampilkan yang disembunyikan"; diredupkan.
-    <div className={done ? "py-px opacity-60" : "py-px"} data-task-done={done || undefined}>
+    // Fungu: chat yang hanya tampil karena sedang dibuka (belum difokuskan) diredupkan.
+    <div
+      className={focused ? "py-px" : "py-px opacity-60"}
+      data-task-unfocused={focused ? undefined : true}
+    >
       <TaskList
         organizationActions={organizationActions}
         workspacePath={task.workspacePath}
@@ -97,8 +101,8 @@ export const ProjectTaskRow = memo(function Row({
         onArchiveTask={archive}
         isArchived={task.archived}
         onSetTaskUnread={unread}
-        isDone={done}
-        onToggleDone={toggleDone}
+        isFocused={focused}
+        onToggleFocus={toggleFocus}
         renameOnDoubleClick={renameOnDoubleClick}
       />
     </div>

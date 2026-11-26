@@ -11,7 +11,7 @@ import {
   ListTree,
   Moon,
   Pin,
-  RotateCcw,
+  Target,
   Smartphone,
 } from "lucide-react";
 import { isCronTask, isOffPeakTask, type ZCodeTaskMeta } from "@zcode/shared";
@@ -90,9 +90,9 @@ interface TaskListItemProps {
   onMarkTaskAsUnread: (taskId: string) => void;
   onOpenTaskContextMenu?: (taskId: string) => void;
   onOpenFileTree?: () => void | Promise<void>;
-  /** Fungu: tombol hover "Selesai" (docs/project-focus.md). */
-  isDone?: boolean;
-  onToggleDone?: () => void;
+  /** Fungu: tombol hover Selesai / Fokuskan (docs/project-focus.md). */
+  isFocused?: boolean;
+  onToggleFocus?: () => void;
   variant?: "default" | "timeline";
   showPinAction?: boolean;
   intl: TaskListItemIntl;
@@ -167,8 +167,8 @@ function areTaskListItemPropsEqual(left: TaskListItemProps, right: TaskListItemP
     left.onMarkTaskAsUnread === right.onMarkTaskAsUnread &&
     left.onOpenTaskContextMenu === right.onOpenTaskContextMenu &&
     left.onOpenFileTree === right.onOpenFileTree &&
-    left.isDone === right.isDone &&
-    left.onToggleDone === right.onToggleDone
+    left.isFocused === right.isFocused &&
+    left.onToggleFocus === right.onToggleFocus
   );
 }
 
@@ -190,8 +190,8 @@ export const MemoTaskItem = memo(function TaskListItem({
   onStartRenameTask,
   onOpenTaskContextMenu,
   onOpenFileTree,
-  isDone = false,
-  onToggleDone,
+  isFocused = true,
+  onToggleFocus,
   variant = "default",
   showPinAction = true,
   intl,
@@ -576,18 +576,18 @@ export const MemoTaskItem = memo(function TaskListItem({
     ) : null;
   // Fungu: user sendiri yang menandai chat selesai; tidak dideteksi otomatis.
   const doneActionNode =
-    onToggleDone && !hasPendingInteraction && shouldMountWorkspaceTaskActions ? (
+    onToggleFocus && !hasPendingInteraction && shouldMountWorkspaceTaskActions ? (
       <TaskRowActionButton
-        label={intl.formatMessage({ id: isDone ? "taskList.markNotDone" : "taskList.markDone" })}
+        label={intl.formatMessage({ id: isFocused ? "taskList.markDone" : "taskList.focusTask" })}
         showTooltip
         testId={`task-done-${task.taskId}`}
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          onToggleDone();
+          onToggleFocus();
         }}
       >
-        {isDone ? <RotateCcw className="size-3.5" /> : <CircleCheck className="size-3.5" />}
+        {isFocused ? <CircleCheck className="size-3.5" /> : <Target className="size-3.5" />}
       </TaskRowActionButton>
     ) : null;
   const taskActionGroupNode =

@@ -1,4 +1,4 @@
-// Fungu：项目聚焦与会话“完成”标记（docs/project-focus.md 验收 1–5）。
+// Fungu：侧栏只显示聚焦列表（docs/project-focus.md 验收 1–5）。
 import { TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
 import { ServiceChannels } from "@zcode/shared";
 import { clearAppData, DEFAULT_WORKSPACE } from "#e2e/helpers/desktop-app";
@@ -13,7 +13,7 @@ import {
 } from "#e2e/helpers/v4-conversation";
 
 const SEED_MARKER = "E2E_FUNGU_FOCUS_SEED";
-const OTHER_PROJECT = "E2E Fungu Focus Other";
+const FOCUS_PROJECT = "E2E Fungu Focus Project";
 
 async function reloadSidebar() {
   await browser.refresh();
@@ -62,20 +62,6 @@ async function autoCloseCloudContentDialog() {
       subtree: true,
     });
   });
-}
-
-async function setShowHidden(checked: boolean) {
-  await closeCloudContentDialogIfPresent();
-  const dialog = $('[role="dialog"]');
-  if (await dialog.isExisting())
-    throw new Error(`打开筛选菜单前存在对话框：${(await dialog.getText()).slice(0, 300)}`);
-  await $('[data-testid="sidebar-view-menu"]').click();
-  const item = $('[data-testid="sidebar-show-hidden"]');
-  await item.waitForDisplayed({ timeout: 15_000 });
-  const current = (await item.getAttribute("data-state")) === "checked";
-  if (current !== checked) await item.click();
-  else await browser.keys("Escape");
-  await item.waitForExist({ reverse: true, timeout: 15_000 });
 }
 
 async function clickMenuItem(texts: string[]) {
@@ -127,17 +113,39 @@ function projectRow(name: string) {
   return $(`[data-project-name="${name}"] [data-testid="virtual-project-row"]`);
 }
 
-describe("Fungu：项目聚焦与会话完成标记", () => {
+/** 打开“聚焦”对话框；关闭营销弹窗后再点，避免被遮挡。 */
+async function openFocusDialog() {
+  await closeCloudContentDialogIfPresent();
+  await $('[data-testid="sidebar-focus-open"]').click();
+  await $('[data-testid="focus-dialog"]').waitForDisplayed({ timeout: 15_000 });
+}
+
+async function closeFocusDialog() {
+  await browser.keys("Escape");
+  await $('[data-testid="focus-dialog"]').waitForExist({ reverse: true, timeout: 15_000 });
+}
+
+/** 勾选/取消对话框中的一行（整行是 label），并等待状态落定。 */
+async function setFocusRow(testIdValue: string, checked: boolean) {
+  const row = $(`[data-testid="${testIdValue}"]`);
+  await row.waitForDisplayed({ timeout: 15_000 });
+  if (((await row.getAttribute("data-state")) === "checked") !== checked) await row.click();
+  await browser.waitUntil(
+    async () => ((await row.getAttribute("data-state")) === "checked") === checked,
+    { timeout: 15_000, timeoutMsg: `${testIdValue} 没有变为 ${checked}` },
+  );
+}
+
+describe("Fungu：侧栏聚焦列表", () => {
   after(async () => {
     await browser.electron.restoreAllMocks();
     await clearAppData();
   });
 
-  it("完成标记隐藏会话、可显示/撤销并在重载后保留；项目聚焦只显示所选项目", async function () {
+  it("新会话自动聚焦；完成后消失；对话框可重新聚焦并在重载后保留；新项目自动聚焦且可取消", async function () {
     this.timeout(180_000);
     await autoCloseCloudContentDialog();
     await prepareV4ConversationE2E();
-    await browser.execute(() => localStorage.removeItem("zcode-project-sidebar-preferences"));
     await sendV4Prompt(`${SEED_MARKER} 建立会话`);
     await waitForV4TimelineContaining("FUNGU_FOCUS_SEED_OK", 45_000);
     await waitForV4Pane(
@@ -148,75 +156,52 @@ describe("Fungu：项目聚焦与会话完成标记", () => {
     const sessionId = (await getV4PaneSnapshot()).sessionId as string;
     const rowSelector = `[data-testid="${testId(TID_TASK_ITEM, sessionId)}"]`;
     const row = $(rowSelector);
-    const badge = $('[data-testid="sidebar-focus-badge"]');
+    const unfocusedRow = $(`[data-task-unfocused="true"] ${rowSelector}`);
 
-    // 1. 没有任何标记：会话行可见，无“聚焦”标签。
+    // 1. 用户新建的会话自动进入聚焦列表（不是仅因“正在打开”而显示）。
     await row.waitForDisplayed({ timeout: 30_000 });
-    expect(await badge.isExisting()).toBe(false);
+    await browser.waitUntil(async () => !(await unfocusedRow.isExisting()), {
+      timeout: 15_000,
+      timeoutMsg: "新会话没有自动聚焦",
+    });
 
-    // 2. hover 按钮“完成”：行消失，出现标签。
+    // 2. hover「完成」：即使仍是当前会话，也从侧栏消失。
     await hoverAndClickDone(rowSelector, sessionId);
     await row.waitForExist({ reverse: true, timeout: 15_000 });
-    await badge.waitForDisplayed({ timeout: 15_000 });
 
-    // 3. 显示隐藏项：行变暗出现；按钮撤销后关闭显示，行仍在、标签消失。
-    await setShowHidden(true);
+    // 3. 聚焦对话框：会话未勾选；勾选后回到侧栏，重载后仍在。
+    await openFocusDialog();
+    const taskRowId = `focus-task-${sessionId}`;
+    expect(await $(`[data-testid="${taskRowId}"]`).getAttribute("data-state")).toBe("unchecked");
+    await setFocusRow(taskRowId, true);
+    await closeFocusDialog();
     await row.waitForDisplayed({ timeout: 15_000 });
-    expect(await $(`[data-task-done="true"] ${rowSelector}`).isExisting()).toBe(true);
-    await hoverAndClickDone(rowSelector, sessionId);
-    await browser.waitUntil(
-      async () => !(await $(`[data-task-done="true"] ${rowSelector}`).isExisting()),
-      { timeout: 15_000, timeoutMsg: "撤销完成后行仍是变暗状态" },
-    );
-    await setShowHidden(false);
-    await row.waitForDisplayed({ timeout: 15_000 });
-    expect(await badge.isExisting()).toBe(false);
-
-    // 4. 右键“标记为已完成”：行消失，重载后仍隐藏。
-    await closeCloudContentDialogIfPresent();
-    await row.click({ button: "right" });
-    await clickTaskDoneMenu();
-    await row.waitForExist({ reverse: true, timeout: 15_000 });
     await reloadSidebar();
-    await badge.waitForDisplayed({ timeout: 30_000 });
-    expect(await $(rowSelector).isExisting()).toBe(false);
-    await setShowHidden(true);
     await $(rowSelector).waitForDisplayed({ timeout: 30_000 });
+    expect(await $(`[data-task-unfocused="true"] ${rowSelector}`).isExisting()).toBe(false);
+
+    // 4. 右键「完成」：再次消失。
     await closeCloudContentDialogIfPresent();
     await $(rowSelector).click({ button: "right" });
     await clickTaskDoneMenu();
-    await setShowHidden(false);
-    await $(rowSelector).waitForDisplayed({ timeout: 15_000 });
+    await $(rowSelector).waitForExist({ reverse: true, timeout: 15_000 });
 
-    // 5. 聚焦另一个项目：当前会话所属项目隐藏；取消聚焦后恢复。
-    // 种子会话默认未归类；按 fork 用例的做法建立所属项目并移入，再建另一个项目用于聚焦。
+    // 5. 用户新建的项目自动聚焦；取消聚焦后消失；对话框中勾选后恢复。
     await installHandoffRpcProbe();
-    const ownerName = "E2E Fungu Focus Owner";
-    const owner = await callHandoffHost<{ id: string }>(ServiceChannels.Project, "saveProject", [
-      { name: ownerName, roots: [DEFAULT_WORKSPACE], primaryRoot: DEFAULT_WORKSPACE },
+    const project = await callHandoffHost<{ id: string }>(ServiceChannels.Project, "saveProject", [
+      { name: FOCUS_PROJECT, roots: [DEFAULT_WORKSPACE], primaryRoot: DEFAULT_WORKSPACE },
     ]);
-    await callHandoffHost(ServiceChannels.Project, "moveTask", [
-      { task: { workspacePath: DEFAULT_WORKSPACE, taskId: sessionId }, projectId: owner.id },
-    ]);
-    await callHandoffHost(ServiceChannels.Project, "saveProject", [{ name: OTHER_PROJECT }]);
     await browser.execute(() => window.dispatchEvent(new Event("focus")));
-    await projectRow(OTHER_PROJECT).waitForDisplayed({ timeout: 30_000 });
-    await projectRow(ownerName).waitForDisplayed({ timeout: 15_000 });
+    await projectRow(FOCUS_PROJECT).waitForDisplayed({ timeout: 30_000 });
 
     await closeCloudContentDialogIfPresent();
-    await projectRow(OTHER_PROJECT).click({ button: "right" });
-    await clickMenuItem(["Focus project", "聚焦项目"]);
-    await projectRow(ownerName).waitForExist({
-      reverse: true,
-      timeout: 15_000,
-    });
-    await projectRow(OTHER_PROJECT).waitForDisplayed({ timeout: 15_000 });
-    await badge.waitForDisplayed({ timeout: 15_000 });
-
-    await closeCloudContentDialogIfPresent();
-    await projectRow(OTHER_PROJECT).click({ button: "right" });
+    await projectRow(FOCUS_PROJECT).click({ button: "right" });
     await clickMenuItem(["Unfocus project", "取消聚焦项目"]);
-    await projectRow(ownerName).waitForDisplayed({ timeout: 15_000 });
-    expect(await badge.isExisting()).toBe(false);
+    await projectRow(FOCUS_PROJECT).waitForExist({ reverse: true, timeout: 15_000 });
+
+    await openFocusDialog();
+    await setFocusRow(`focus-project-${project.id}`, true);
+    await closeFocusDialog();
+    await projectRow(FOCUS_PROJECT).waitForDisplayed({ timeout: 15_000 });
   });
 });

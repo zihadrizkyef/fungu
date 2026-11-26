@@ -6,6 +6,8 @@ export { useWebRemoteControlRendererActions } from "@/project-sidebar/useWebRemo
 export { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
+import { Button } from "@/components/ui/button.js";
+import { Target } from "lucide-react";
 import { TID_SIDEBAR } from "@zcode/shared/test-ids";
 import { remoteHostIdFromWorkspaceIdentity } from "@/project-sidebar/contract.js";
 import type {
@@ -41,6 +43,8 @@ import {
 } from "@/project-sidebar/view.js";
 import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
 import { applyProjectFocus } from "@/project-sidebar/focus.js";
+import { useTaskFocus } from "@/project-sidebar/useTaskFocus.js";
+import { FocusDialog } from "@/project-sidebar/FocusDialog.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import {
@@ -88,30 +92,33 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     deviceNames,
   } = useProjectDirectory();
   const { tree: fullTree, pin } = useProjectPinIntent(authoritativeTree);
-  // Fungu: mode fokus hanya menyaring tampilan; navigasi tetap memakai tree lengkap.
+  // Fungu: sidebar hanya menampilkan daftar fokus (docs/project-focus.md);
+  // dialog Fokus, navigasi, dan composer tetap memakai tree lengkap.
   const { focus } = preferences;
   const focusWorkspaceKey = props.workspaceIdentity?.trim() || props.workspacePath;
-  const focusActiveTaskId = useZCodeSessionStore((state) =>
-    focus.showHidden ? null : (state.workspaces[focusWorkspaceKey]?.activeTaskId ?? null),
+  const focusActiveTaskId = useZCodeSessionStore(
+    (state) => state.workspaces[focusWorkspaceKey]?.activeTaskId ?? null,
+  );
+  const focusActiveTask = useMemo(
+    () =>
+      focusActiveTaskId ? { workspaceKey: focusWorkspaceKey, taskId: focusActiveTaskId } : null,
+    [focusActiveTaskId, focusWorkspaceKey],
+  );
+  const { visibleActive, setTaskFocusedByUser } = useTaskFocus(
+    fullTree,
+    loading,
+    focusActiveTask,
+    preferences.setTaskFocused,
   );
   const tree = useMemo(
-    () =>
-      applyProjectFocus(
-        fullTree,
-        focus,
-        focusActiveTaskId ? { workspaceKey: focusWorkspaceKey, taskId: focusActiveTaskId } : null,
-      ),
-    [fullTree, focus, focusActiveTaskId, focusWorkspaceKey],
+    () => applyProjectFocus(fullTree, focus, visibleActive),
+    [fullTree, focus, visibleActive],
   );
   const unreadTree = useMemo(
-    () =>
-      applyProjectFocus(
-        authoritativeTree,
-        focus,
-        focusActiveTaskId ? { workspaceKey: focusWorkspaceKey, taskId: focusActiveTaskId } : null,
-      ),
-    [authoritativeTree, focus, focusActiveTaskId, focusWorkspaceKey],
+    () => applyProjectFocus(authoritativeTree, focus, visibleActive),
+    [authoritativeTree, focus, visibleActive],
   );
+  const [focusDialogOpen, setFocusDialogOpen] = useState(false);
   const remoteSync = useProjectRemoteSync(directory);
   const diagnostics = useProjectConnectionDiagnostics(directory, props, hostReadErrors);
   const navigateToTask = useProjectTaskNavigation(props, fullTree, remoteService);
@@ -157,7 +164,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     mobileView?.activeWorkspaceKey && mobileView.activeTaskId
       ? `${mobileView.activeWorkspaceKey}:${mobileView.activeTaskId}`
       : null;
-  const doneTaskSet = useMemo(() => new Set(focus.doneTasks), [focus.doneTasks]);
+  const focusedTaskSet = useMemo(() => new Set(focus.focusedTasks), [focus.focusedTasks]);
   const taskPresentation = useMemo(
     () => ({
       isWebRemoteControl: props.isWebRemoteControl,
@@ -165,8 +172,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       mobileActiveTaskKey,
       onPin: pin,
       onOpenTaskFiles: openTaskFiles,
-      doneTasks: doneTaskSet,
-      onSetTaskDone: preferences.setTaskDone,
+      focusedTasks: focusedTaskSet,
+      onSetTaskFocused: setTaskFocusedByUser,
     }),
     [
       props.isWebRemoteControl,
@@ -175,8 +182,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       mobileActiveTaskKey,
       pin,
       openTaskFiles,
-      doneTaskSet,
-      preferences.setTaskDone,
+      focusedTaskSet,
+      setTaskFocusedByUser,
     ],
   );
   const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
@@ -292,9 +299,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   onOpenCommandCenter={props.onOpenCommandCenter}
                   view={view}
                   onViewChange={setView}
-                  focusFiltered={tree !== fullTree || unreadTree !== authoritativeTree}
-                  showHidden={focus.showHidden}
-                  onShowHiddenChange={preferences.setShowHidden}
+                  onOpenFocus={() => setFocusDialogOpen(true)}
                   groupedActionsRef={setGroupedToolbar}
                 />
                 {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}
@@ -303,6 +308,29 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   <div ref={setGroupedSticky} />
                   <ScrollFadeViewport ref={scrollRef} className="overflow-x-hidden">
                     <div className="flex flex-col gap-3 pb-3">
+                      {/* Fungu: daftar fokus kosong; ajak memilih tanpa menyembunyikan aksi bawaan view. */}
+                      {!homeOnlySwitcher &&
+                      !loading &&
+                      !tree.projects.length &&
+                      !tree.tasks.length ? (
+                        <div
+                          data-testid="sidebar-focus-empty"
+                          className="mx-2 flex flex-col items-start gap-2 rounded-lg px-2.5 py-2"
+                        >
+                          <p className="text-ui-base text-foreground-subtle">
+                            {intl.formatMessage({ id: "project.focusEmpty" })}
+                          </p>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="transition-transform duration-150 ease-out active:scale-[0.97]"
+                            onClick={() => setFocusDialogOpen(true)}
+                          >
+                            <Target className="size-3.5" aria-hidden />
+                            {intl.formatMessage({ id: "project.focusEmptyAction" })}
+                          </Button>
+                        </div>
+                      ) : null}
                       {homeOnlySwitcher ? (
                         <HomeOnlyWorkspaceRows switcher={homeOnlySwitcher} />
                       ) : view === "projects" ? (
@@ -456,6 +484,16 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               service={managedWorktreeService}
               onClose={() => setWorktreeProject(null)}
               onOpenTask={onSelectTask}
+            />
+          ) : null}
+          {focusDialogOpen ? (
+            <FocusDialog
+              tree={fullTree}
+              focus={focus}
+              deviceNames={deviceNames}
+              onProjectFocused={preferences.setProjectFocused}
+              onTaskFocused={setTaskFocusedByUser}
+              onClose={() => setFocusDialogOpen(false)}
             />
           ) : null}
           {remoteSync.dialog}

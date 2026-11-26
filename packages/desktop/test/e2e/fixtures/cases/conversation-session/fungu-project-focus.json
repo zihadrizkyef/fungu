@@ -18,7 +18,7 @@
     },
     {
       "id": "fungu-focus-seed",
-      "description": "Fungu 项目聚焦与完成标记：首轮固定回复，建立可重命名的 session。",
+      "description": "Fungu 侧栏聚焦列表：首轮固定回复，建立可重命名的 session。",
       "kind": "main",
       "source": "synthetic",
       "timingPolicy": "fast-text",

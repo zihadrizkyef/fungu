@@ -1,5 +1,5 @@
 import { memo, type Ref } from "react";
-import { Bell, Clock, Folder, Hash, ListFilter, Search } from "lucide-react";
+import { Bell, Clock, Folder, Hash, ListFilter, Search, Target } from "lucide-react";
 import type { ProjectSidebarProps, ProjectSidebarView } from "@/project-sidebar/contract.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -10,8 +10,6 @@ import {
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuCheckboxItem,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 
@@ -22,18 +20,14 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
   view,
   onViewChange,
   groupedActionsRef,
-  focusFiltered = false,
-  showHidden = false,
-  onShowHiddenChange,
+  onOpenFocus,
 }: {
   onOpenCommandCenter: ProjectSidebarProps["onOpenCommandCenter"];
   view: ProjectSidebarView;
   onViewChange(view: ProjectSidebarView): void;
   groupedActionsRef?: Ref<HTMLDivElement>;
-  /** Fungu: ada project/chat yang disembunyikan, dan sakelar untuk menampilkannya (docs/project-focus.md). */
-  focusFiltered?: boolean;
-  showHidden?: boolean;
-  onShowHiddenChange?(value: boolean): void;
+  /** Fungu: membuka dialog Fokus (docs/project-focus.md). */
+  onOpenFocus?(): void;
 }) {
   const { intl } = useZCodeIntl();
   return (
@@ -46,19 +40,25 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
         className="min-w-0 flex-1 truncate px-2.5 text-ui-base font-medium text-foreground-subtle"
       >
         {intl.formatMessage({ id: "taskList.title" })}
-        {focusFiltered ? (
-          <span
-            data-testid="sidebar-focus-badge"
-            className="ml-1.5 rounded-full border border-border bg-surface px-1.5 py-0 text-ui-xs leading-3 text-foreground-subtle"
-          >
-            {intl.formatMessage({ id: "project.focusBadge" })}
-          </span>
-        ) : null}
       </span>
       <div
         ref={groupedActionsRef}
         className={view === "grouped" ? "flex items-center gap-1" : "hidden"}
       />
+      {onOpenFocus ? (
+        <ControlHintTooltip title={intl.formatMessage({ id: "project.focusDialogTitle" })}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 text-foreground-subtle hover:text-foreground"
+            data-testid="sidebar-focus-open"
+            aria-label={intl.formatMessage({ id: "project.focusDialogTitle" })}
+            onClick={onOpenFocus}
+          >
+            <Target className="size-3.5" />
+          </Button>
+        </ControlHintTooltip>
+      ) : null}
       <ControlHintTooltip
         // 原因：快捷键拼入标题会继承标题样式；用独立 shortcut 复用标准键帽。
         title={intl.formatMessage({ id: "commandCenter.open" })}
@@ -119,18 +119,6 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
               {intl.formatMessage({ id: "project.viewUnread" })}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
-          {onShowHiddenChange ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem
-                data-testid="sidebar-show-hidden"
-                checked={showHidden}
-                onCheckedChange={(checked) => onShowHiddenChange(checked === true)}
-              >
-                {intl.formatMessage({ id: "project.showHidden" })}
-              </DropdownMenuCheckboxItem>
-            </>
-          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
