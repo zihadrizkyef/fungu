@@ -42,10 +42,16 @@ if (process.platform !== "win32") {
   process.exit(1);
 }
 
+// tar milik Git Bash membaca "D:/..." sebagai host remote ("Cannot connect to D: resolve failed"),
+// jadi tar.exe bawaan Windows (System32) harus didahulukan di PATH saat build.
+const system32 = join(process.env.SystemRoot || "C:\\Windows", "System32");
+const pathKey = Object.keys(process.env).find((key) => key.toLowerCase() === "path") ?? "PATH";
+
 if (!skipBuild) {
-  await run("pnpm", ["bundle:desktop", "--", "--os", "win", "--arch", "x64"], {
+  await run("pnpm", ["bundle:desktop", "--os", "win", "--arch", "x64"], {
     FUNGU_PRODUCT_IDENTITY: "1",
     ZCODE_ENV: "production",
+    [pathKey]: `${system32};${process.env[pathKey] ?? ""}`,
   });
 }
 
