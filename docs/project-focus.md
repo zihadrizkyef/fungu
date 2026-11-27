@@ -32,7 +32,7 @@ Yang **tidak** otomatis masuk: project dan chat yang sudah ada sebelum fitur ini
 
 ### Keluar fokus (hanya oleh user)
 
-- Chat: tombol hover **Selesai** (ikon centang lingkaran, `task-done-<taskId>`) atau klik kanan → **Selesai**. Chat hilang dari sidebar, termasuk bila sedang dibuka (pengecualian "sedang dibuka" tidak berlaku untuk chat yang baru saja diselesaikan sampai user membukanya lagi).
+- Chat: tombol hover **Selesai** (ikon centang lingkaran, `task-done-<taskId>`) atau klik kanan → **Selesai**, di semua tampilan termasuk Per grup (di Per grup tombolnya berada sebelum Pindah ke atas/Tutup, dan item menunya paling atas). Chat hilang dari sidebar, termasuk bila sedang dibuka (pengecualian "sedang dibuka" tidak berlaku untuk chat yang baru saja diselesaikan sampai user membukanya lagi).
 - Project: klik kanan / menu lainnya → **Lepas fokus project**.
 - Dialog Fokus: hapus centang.
 
@@ -74,5 +74,5 @@ Deteksi chat baru (`useAutoFocusNewTasks`): kunci chat di tree pertama yang sele
 1. Chat baru yang dibuat user langsung tampil di sidebar (masuk fokus).
 2. Klik **Selesai**: chat hilang dari sidebar.
 3. Dialog Fokus: chat tercantum tidak tercentang; centang → chat tampil lagi; tanda bertahan setelah reload.
-4. Klik kanan → **Selesai**: chat hilang lagi.
+4. Tampilan Per grup: tombol **Selesai** dan klik kanan → **Selesai** sama-sama menghilangkan chat; dialog Fokus memasukkannya kembali. Kembali ke Per project, klik kanan → **Selesai**: chat hilang lagi.
 5. Project yang dibuat lewat Fungu tampil; project yang ada di Host tapi belum difokuskan tidak tampil; centang di dialog → tampil; **Lepas fokus project** → hilang.

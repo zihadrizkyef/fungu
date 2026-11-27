@@ -32,6 +32,7 @@ export function GroupedTaskContextMenuContent({
   onOpenTaskFeedback,
   disabledReason,
   archiveDisabledReason,
+  focusAction,
 }: {
   task: ZCodeTaskMeta;
   currentGroupId?: string;
@@ -55,9 +56,12 @@ export function GroupedTaskContextMenuContent({
   disabledReason?: string;
   /** 归档专属的禁用原因（运行中任务）；其余操作不受影响。 */
   archiveDisabledReason?: string;
+  /** Fungu: item Selesai / Fokuskan di paling atas (docs/project-focus.md). */
+  focusAction?: React.ReactNode;
 }) {
   return (
     <ContextMenuContent className="w-56">
+      {focusAction}
       <ContextMenuSub>
         <SidebarNativeTooltip>
           <ContextMenuSubTrigger

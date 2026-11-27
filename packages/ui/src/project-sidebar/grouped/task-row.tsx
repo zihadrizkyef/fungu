@@ -5,7 +5,17 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { UniqueIdentifier } from "@dnd-kit/core";
 import { isCronTask, isOffPeakTask } from "@zcode/shared";
-import { ArrowUpToLine, Clock, GitBranch, ListTree, LoaderCircle, Moon, X } from "lucide-react";
+import {
+  ArrowUpToLine,
+  CircleCheck,
+  Clock,
+  GitBranch,
+  ListTree,
+  LoaderCircle,
+  Moon,
+  Target,
+  X,
+} from "lucide-react";
 import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
 import { cn } from "@/components/lib/utils.js";
 import { Badge } from "@/components/ui/badge.js";
@@ -28,6 +38,8 @@ import {
 } from "@/v4/taskListRowActivity.js";
 import { GroupedTaskContextMenuContent } from "@/project-sidebar/grouped/task-context-menu-content.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
+import { TaskDoneMenuItem } from "@/project-sidebar/TaskDoneMenuItem.js";
+import { taskFocusKey } from "@/project-sidebar/focus.js";
 import { TaskRowActionButton } from "@/workspace-grouped-tasks/task-row-action-button.js";
 import { TaskInteractionBadge } from "@/TaskInteractionBadge.js";
 import { TaskRowIdentityHoverCard } from "@/task-row-hover/index.js";
@@ -296,6 +308,16 @@ function GroupedTaskRowComponent({
     }
     onOpenFileTree?.(task);
   };
+  // Fungu: Selesai mengeluarkan chat dari daftar fokus; baris yang belum difokuskan
+  // (hanya tampil karena sedang dibuka) diredupkan dan menawarkan Fokuskan (docs/project-focus.md).
+  const focused = presentation.focusedTasks?.has(taskFocusKey(task)) ?? true;
+  const onSetTaskFocused = presentation.onSetTaskFocused;
+  const toggleFocus = onSetTaskFocused ? () => onSetTaskFocused(task, !focused) : undefined;
+  const handleToggleFocus = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    toggleFocus?.();
+  };
   const handleMoveTaskToTop = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -388,11 +410,13 @@ function GroupedTaskRowComponent({
       data-testid={testId(TID_TASK_ITEM, task.taskId)}
       data-task-item-key={groupedTaskDomKey}
       data-mobile-active-task={isMobileActive ? "true" : undefined}
+      data-task-unfocused={focused ? undefined : true}
       className={cn(
         "group/task-row",
         TASK_GROUP_ROW_CLASS,
         "cursor-pointer",
         isActive ? "bg-selected" : "hover:bg-surface-hover",
+        !focused && "opacity-60",
         dragging && "opacity-0",
       )}
     >
@@ -452,6 +476,18 @@ function GroupedTaskRowComponent({
           ) : null}
           {shouldMountHoverActions ? (
             <span className="flex shrink-0 items-center gap-0.5">
+              {toggleFocus ? (
+                <TaskRowActionButton
+                  label={intl.formatMessage({
+                    id: focused ? "taskList.markDone" : "taskList.focusTask",
+                  })}
+                  onClick={handleToggleFocus}
+                  showTooltip
+                  testId={`task-done-${task.taskId}`}
+                >
+                  {focused ? <CircleCheck className="size-3.5" /> : <Target className="size-3.5" />}
+                </TaskRowActionButton>
+              ) : null}
               {canOpenFileTree ? (
                 <TaskRowActionButton
                   label={intl.formatMessage({ id: "git.action.showTree" })}
@@ -524,6 +560,9 @@ function GroupedTaskRowComponent({
           onOpenTaskFeedback={() => void handleOpenTaskFeedback()}
           disabledReason={workspaceActionsDisabledReason}
           archiveDisabledReason={archiveDisabledReason}
+          focusAction={
+            toggleFocus ? <TaskDoneMenuItem focused={focused} onToggle={toggleFocus} /> : undefined
+          }
         />
       ) : null}
     </ContextMenu>

@@ -1,4 +1,4 @@
-// Fungu：侧栏只显示聚焦列表（docs/project-focus.md 验收 1–5）。
+// Fungu：侧栏只显示聚焦列表（docs/project-focus.md 验收 1–5，含按分组视图）。
 import { TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
 import { ServiceChannels } from "@zcode/shared";
 import { clearAppData, DEFAULT_WORKSPACE } from "#e2e/helpers/desktop-app";
@@ -109,6 +109,21 @@ async function hoverAndClickDone(rowSelector: string, sessionId: string) {
   );
 }
 
+async function switchSidebarView(view: "projects" | "grouped") {
+  await closeCloudContentDialogIfPresent();
+  await $('[data-testid="sidebar-view-menu"]').click();
+  const item = $(`[data-testid="sidebar-view-${view}"]`);
+  await item.waitForDisplayed({ timeout: 15_000 });
+  await item.click();
+  await item.waitForExist({ reverse: true, timeout: 15_000 });
+}
+
+async function refocusTask(taskRowId: string) {
+  await openFocusDialog();
+  await setFocusRow(taskRowId, true);
+  await closeFocusDialog();
+}
+
 function projectRow(name: string) {
   return $(`[data-project-name="${name}"] [data-testid="virtual-project-row"]`);
 }
@@ -179,6 +194,22 @@ describe("Fungu：侧栏聚焦列表", () => {
     await reloadSidebar();
     await $(rowSelector).waitForDisplayed({ timeout: 30_000 });
     expect(await $(`[data-task-unfocused="true"] ${rowSelector}`).isExisting()).toBe(false);
+
+    // 4a. 按分组视图：hover「完成」与右键「完成」都让会话消失，对话框可重新聚焦。
+    await switchSidebarView("grouped");
+    await $('[data-testid="task-grouped-view"]').waitForDisplayed({ timeout: 15_000 });
+    await $(rowSelector).waitForDisplayed({ timeout: 15_000 });
+    await hoverAndClickDone(rowSelector, sessionId);
+    await $(rowSelector).waitForExist({ reverse: true, timeout: 15_000 });
+    await refocusTask(taskRowId);
+    await $(rowSelector).waitForDisplayed({ timeout: 15_000 });
+    await closeCloudContentDialogIfPresent();
+    await $(rowSelector).click({ button: "right" });
+    await clickTaskDoneMenu();
+    await $(rowSelector).waitForExist({ reverse: true, timeout: 15_000 });
+    await refocusTask(taskRowId);
+    await switchSidebarView("projects");
+    await $(rowSelector).waitForDisplayed({ timeout: 15_000 });
 
     // 4. 右键「完成」：再次消失。
     await closeCloudContentDialogIfPresent();
