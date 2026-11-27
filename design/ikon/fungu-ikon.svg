@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Fungu</title>
+  <!-- Ikon Fungu: jamur ramah, bintik di topinya berupa node tree mini. 3 warna: gelap hangat, amber, krem. -->
+  <rect width="1024" height="1024" rx="232" fill="#2b2620"/>
+  <g transform="translate(0,-14)">
+    <!-- batang -->
+    <path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/>
+    <!-- topi -->
+    <path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/>
+    <!-- garis node tree -->
+    <g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none">
+      <path d="M512 372L352 492"/>
+      <path d="M512 372L690 470"/>
+    </g>
+    <!-- node -->
+    <g fill="#faf7f2">
+      <circle cx="512" cy="372" r="62"/>
+      <circle cx="352" cy="492" r="44"/>
+      <circle cx="690" cy="470" r="48"/>
+    </g>
+  </g>
+</svg>

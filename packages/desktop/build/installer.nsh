@@ -254,6 +254,13 @@
     zcodeInstallerInitInteractive:
       !insertmacro ZCodeReportInstallerStage "installer-initialized mode=interactive"
     zcodeInstallerInitDone:
+    ; Fungu: Fungu legacy memakai %LOCALAPPDATA%\Programs\fungu dan path Windows tidak peka huruf,
+    ; jadi folder bawaan installer Fungu digeser. /D dan lokasi pasang sebelumnya tetap menang.
+    !if "${APP_ID}" == "dev.fungu.app"
+      ${If} $INSTDIR == "$LOCALAPPDATA\Programs\${APP_FILENAME}"
+        StrCpy $INSTDIR "$LOCALAPPDATA\Programs\Fungu Desktop"
+      ${EndIf}
+    !endif
   !macroend
 
   ; 这些宏由打包时的 electron-builder installSection.nsh 补丁按安装顺序调用。

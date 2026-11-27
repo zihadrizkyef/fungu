@@ -1,0 +1,50 @@
+# Identitas Fungu: nama, ikon, dan pemisahan Fungu terpasang vs Fungu Dev
+
+## Tujuan
+
+- Semua nama yang dilihat pengguna adalah **Fungu**, bukan ZCode. Ikon aplikasi, splash, dan logo title bar memakai ikon jamur Fungu (`design/ikon/fungu-ikon.svg`).
+- Fungu dipasang di laptop sebagai aplikasi kerja. Pengembangan Fungu dilakukan **dari dalam** Fungu terpasang (agent Fungu terpasang menjalankan `pnpm dev:desktop` di repo ini). Fungu Dev tidak boleh mengganggu Fungu terpasang, dan keduanya tidak boleh mengganggu ZCode asli bila terpasang.
+
+## Batas penggantian nama
+
+- Diganti: teks yang tampil (locale UI, menu, tray, dialog main process, judul jendela, About, nama produk installer).
+- Tidak diganti: nama di kode (`@zcode/*`, `ZCODE_*`, `.zcode/`, perintah `zcode`), komentar, pesan log, dan pesan error internal yang dicocokkan sebagai teks. Alasannya: sinkron upstream tetap mudah dan protokol tidak berubah.
+
+## Tiga aplikasi, tiga rumah
+
+| | Fungu terpasang | Fungu Dev (`pnpm dev:desktop`) | ZCode asli |
+| --- | --- | --- | --- |
+| Nama aplikasi / judul jendela | `Fungu` | `Fungu Dev` | `ZCode` |
+| App id / AUMID Windows | `dev.fungu.app` | `dev.fungu.app.dev` | `dev.zcode.app` |
+| Profil Electron (single-instance lock) | `%APPDATA%\Fungu\desktop` | `%APPDATA%\Fungu Dev` | `%APPDATA%\ZCode` |
+| Data (proyek, sesi, setting, agent CLI) | `~/.fungu/.zcode` | `~/.fungu-dev/.zcode` | `~/.zcode` |
+| Folder program | `%LOCALAPPDATA%\Programs\Fungu Desktop` | `node_modules/electron` | `%LOCALAPPDATA%\Programs\ZCode` |
+| Protokol `zcode://` | didaftarkan | tidak didaftarkan | didaftarkan |
+| Auto-update / force-update | mati (flavor `fungu`) | mati (dev) | aktif |
+
+- Profil Fungu terpasang satu tingkat lebih dalam (`…\Fungu\desktop`) karena `%APPDATA%\fungu` dipakai Fungu legacy dan path Windows tidak membedakan huruf besar-kecil. Installer menggeser folder bawaan ke `…\Programs\Fungu Desktop` dengan alasan yang sama (`build/fungu-installer.nsh`).
+- Data root diatur di Main sebelum service apa pun membuat folder, lalu diteruskan ke Host dan agent CLI lewat `ZCODE_DATA_BASE_DIR`. Setting "folder data" di aplikasi tetap menang bila diisi.
+
+## Aturan anti-gangguan Fungu Dev
+
+1. Fungu Dev selalu memakai `~/.fungu-dev`. Bila Fungu Dev dijalankan dari terminal/agent Fungu terpasang dan mewarisi `ZCODE_DATA_BASE_DIR` yang menunjuk ke `~/.fungu`, nilai itu dibuang. Nilai lain (misalnya folder e2e) tetap dihormati.
+2. Fungu Dev tidak mendaftarkan protokol `zcode://`, supaya callback login milik Fungu terpasang tidak dibelokkan ke jendela dev. Bila perlu menguji deep link di dev: `FUNGU_DEV_REGISTER_PROTOCOL=1`.
+3. Fungu Dev punya profil Electron sendiri, jadi single-instance lock, cache, dan localStorage tidak bentrok.
+4. Fungu Dev punya AUMID sendiri, jadi taskbar Windows memisahkan ikon dan jendelanya.
+
+## Build dan pasang
+
+Dari root repo:
+
+```powershell
+pnpm fungu:install
+```
+
+Skrip membangun installer dengan identitas Fungu (`FUNGU_PRODUCT_IDENTITY=1`, `ZCODE_ENV=production`), lalu menjalankan installer. Hasil: `packages/desktop/dist/Fungu-<versi>-win-x64.exe`. Hanya membangun tanpa memasang: `pnpm fungu:bundle`. Installer tidak bertanda tangan, jadi SmartScreen bisa memperingatkan.
+
+## Skenario uji
+
+1. Fungu terpasang berjalan → jalankan `pnpm dev:desktop` dari terminal Fungu terpasang → dua jendela terbuka (judul `Fungu` dan `Fungu Dev`), dua ikon taskbar terpisah, keduanya bisa dipakai.
+2. Tutup/crash Fungu Dev → Fungu terpasang tetap berjalan, sesinya tidak hilang.
+3. Proyek dibuat di Fungu Dev tidak muncul di Fungu terpasang, dan sebaliknya.
+4. Splash, logo title bar, ikon taskbar, dan ikon installer memakai ikon jamur Fungu; teks UI tidak menyebut ZCode.

@@ -113,6 +113,18 @@ describe("desktop product identity", () => {
   });
 
   it("开发态继续使用独立 AUMID，避免污染打包版 Shell 身份", () => {
-    expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe("cn.aminer.zcode");
+    // Fungu: build dari repo memakai AUMID Fungu Dev agar taskbar tidak menyatu dengan Fungu terpasang.
+    expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe("dev.fungu.app.dev");
+  });
+
+  it("FUNGU_PRODUCT_IDENTITY=1 memakai identitas Fungu, tidak menimpa ZCode", () => {
+    const env = { ZCODE_ENV: "production", FUNGU_PRODUCT_IDENTITY: "1" };
+    expect(resolveDesktopProductFlavor(env)).toBe("fungu");
+    expect(resolveDesktopProductIdentity(env).appId).toBe("dev.fungu.app");
+    expect(resolveDesktopProductIdentity(env).productName).toBe("Fungu");
+    // Fungu menang atas Preview: build Fungu tidak boleh jatuh ke nama ZCode.
+    expect(resolveDesktopProductFlavor({ ...env, ZCODE_PREVIEW_IDENTITY: "1" })).toBe("fungu");
+    expect(resolveWindowsAppUserModelId(env, { isPackaged: true })).toBe("dev.fungu.app");
+    expect(() => resolveDesktopProductFlavor({ FUNGU_PRODUCT_IDENTITY: "true" })).toThrow();
   });
 });

@@ -203,9 +203,11 @@ export type PreinstalledToolConfiguration = z.infer<typeof preinstalledToolConfi
 export type PreinstalledToolInstallation = z.infer<typeof preinstalledToolInstallationSchema>;
 export function resolvePreinstalledToolsRelease(input: {
   runtimeEnv: string;
-  productFlavor: "production" | "preview";
+  productFlavor: "production" | "preview" | "fungu";
 }): PreinstalledToolsRelease {
-  return input.runtimeEnv === "development" ? "development" : input.productFlavor;
+  if (input.runtimeEnv === "development") return "development";
+  // Fungu: installer Fungu memakai rilis alat yang sama dengan ZCode production.
+  return input.productFlavor === "fungu" ? "production" : input.productFlavor;
 }
 export const preinstalledToolErrorSchema = z.enum([
   "network",

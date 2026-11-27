@@ -122,6 +122,10 @@ const isLocalDevelopmentRuntime =
       __ZCODE_LOCAL_DEVELOPMENT_RUNTIME__?: boolean;
     }
   ).__ZCODE_LOCAL_DEVELOPMENT_RUNTIME__ === true;
+// Fungu: judul jendela = label di taskbar dan Alt+Tab, jadi build dari repo harus terbaca "Fungu Dev".
+if (isLocalDevelopmentRuntime) {
+  document.title = "Fungu Dev";
+}
 
 function readBooleanFlag(name: string, defaultValue: boolean): boolean {
   const value = new URLSearchParams(window.location.search).get(name);

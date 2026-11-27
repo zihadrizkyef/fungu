@@ -36,7 +36,7 @@ export function ZCodeStartupLogoBadge({
     <div
       data-desktop-logo-badge={size === "titlebar" ? "true" : undefined}
       className={cn(
-        "relative flex items-center justify-center bg-[linear-gradient(180deg,#000000_0%,#151718_100%)] text-[#ffffff] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:border before:border-[rgba(255,255,255,0.1)] before:content-['']",
+        "relative flex items-center justify-center bg-[#2b2620] text-[#ffffff] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:border before:border-[rgba(255,255,255,0.1)] before:content-['']",
         size === "titlebar"
           ? "size-5 rounded shadow-sm/20 before:border-white/20"
           : "size-24 rounded-3xl shadow-xl/20",
@@ -61,10 +61,10 @@ export function ZCodeStartupLogo({
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="118"
-      height="100"
+      width="704"
+      height="610"
       fill="none"
-      viewBox="0 0 256 218"
+      viewBox="160 220 704 610"
       className={cn("shrink-0 text-current", className)}
       aria-hidden="true"
       focusable="false"
@@ -79,14 +79,22 @@ export function ZCodeStartupLogo({
         />
       ) : null}
       <path
-        fill="currentColor"
-        d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
+        d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z"
+        fill="#faf7f2"
       />
-      <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
       <path
-        fill="currentColor"
-        d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
+        d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z"
+        fill="#e59a2e"
       />
+      <g stroke="#b86f0c" strokeWidth="20" strokeLinecap="round" fill="none">
+        <path d="M512 372L352 492" />
+        <path d="M512 372L690 470" />
+      </g>
+      <g fill="#faf7f2">
+        <circle cx="512" cy="372" r="62" />
+        <circle cx="352" cy="492" r="44" />
+        <circle cx="690" cy="470" r="48" />
+      </g>
     </svg>
   );
 }
