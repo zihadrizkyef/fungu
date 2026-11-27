@@ -22,6 +22,9 @@ export interface ClaudeSubscriptionState {
   setEnabled: (next: boolean) => Promise<void>;
   setModelVisible: (value: string, visible: boolean) => Promise<void>;
   recheck: () => Promise<void>;
+  /** Login browser flow (official `claude auth login`) is running. */
+  loginPending: boolean;
+  startLogin: () => void;
 }
 
 /** Group key of the Claude models in the composer model menu. */

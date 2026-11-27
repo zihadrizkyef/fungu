@@ -16,7 +16,7 @@
  * 三件套不能全部门控在 config!==null 上——草稿态会整体不渲染。
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlarmClockIcon } from "lucide-react";
+import { AlarmClockIcon, LoaderCircle, LogInIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
@@ -911,6 +911,7 @@ function V4ComposerModelControlsImpl({
     currentEffort: effectiveConfig?.thought,
   });
   const claudeModelGroup = claudeComposer.group;
+  const claudeLogin = claudeComposer.login;
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     const registryGroups = modelSelectionView
       ? buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels)
@@ -1431,6 +1432,29 @@ function V4ComposerModelControlsImpl({
           focusSelectorOnClose={V4_COMPOSER_INPUT_SELECTOR}
           providerSubmenuClassName={providerSubmenuClassName}
         />
+      ) : null}
+      {/* Fungu: pintasan login Claude saat model Claude dipilih tapi belum login (tanpa buka terminal). */}
+      {claudeLogin ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2 text-ui-sm"
+          data-testid="chat-claude-login"
+          disabled={claudeLogin.pending}
+          onClick={claudeLogin.start}
+        >
+          {claudeLogin.pending ? (
+            <LoaderCircle className="animate-spin" aria-hidden="true" />
+          ) : (
+            <LogInIcon aria-hidden="true" />
+          )}
+          {intl.formatMessage({
+            id: claudeLogin.pending
+              ? "chat.toolbar.claudeLogin.waiting"
+              : "chat.toolbar.claudeLogin",
+          })}
+        </Button>
       ) : null}
       {highspeedPresented && highspeedExpiresAt !== undefined ? (
         <HighspeedCountdown expiresAt={highspeedExpiresAt} />

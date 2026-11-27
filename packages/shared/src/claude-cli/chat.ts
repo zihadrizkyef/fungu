@@ -81,19 +81,34 @@ export function claudeUserMessageLine(
   const blocks: Array<Record<string, unknown>> = [{ type: "text", text }];
   for (const item of attachments) {
     const mime = item.mimeType ?? "";
-    if (item.type === "image" && typeof item.content === "string" && item.content !== "") {
-      const dataUrl = /^data:([^;,]+);base64,(.*)$/s.exec(item.content);
+    const dataUrl =
+      typeof item.content === "string" ? /^data:([^;,]+);base64,(.*)$/s.exec(item.content) : null;
+    if (item.type === "image" && dataUrl) {
       blocks.push({
         type: "image",
         source: {
           type: "base64",
-          media_type: dataUrl?.[1] ?? (mime.startsWith("image/") ? mime : "image/png"),
-          data: dataUrl?.[2] ?? item.content,
+          media_type: dataUrl[1] ?? (mime.startsWith("image/") ? mime : "image/png"),
+          data: dataUrl[2],
         },
       });
       continue;
     }
-    blocks.push({ type: "text", text: `[Attachment: ${item.filename ?? item.path ?? "file"}]` });
+    if (item.type === "pdf" && dataUrl) {
+      blocks.push({
+        type: "document",
+        source: { type: "base64", media_type: "application/pdf", data: dataUrl[2] },
+      });
+      continue;
+    }
+    // 原因：没有内联内容时（普通文件、URI 未还原）只给名字，Claude 无法读取。
+    // 有本地路径就把路径给 Claude，它可以用 Read 工具自己打开。
+    const name = item.filename ?? item.path ?? "file";
+    const path = item.path && !/^(data|artifact|zcode-artifact):/i.test(item.path) ? item.path : "";
+    blocks.push({
+      type: "text",
+      text: path && path !== name ? `[Attachment: ${name} — ${path}]` : `[Attachment: ${name}]`,
+    });
   }
   return `${JSON.stringify({ type: "user", message: { role: "user", content: blocks } })}\n`;
 }
@@ -207,7 +222,7 @@ export function classifyClaudeChatError(text: string): { code: ClaudeChatErrorCo
   ) {
     return {
       code: "fungu.claude.loginRequired",
-      message: "Claude needs to log in again. Run `claude auth login` in a terminal, then retry.",
+      message: "Claude is not logged in. Press Login Claude, sign in in the browser, then retry.",
     };
   }
   if (/enoent|command not found|is not recognized/i.test(message)) {

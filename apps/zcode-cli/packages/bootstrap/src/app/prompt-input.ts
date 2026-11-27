@@ -76,6 +76,30 @@ export async function externalizePromptAttachments(
   return externalized.length > 0 ? externalized : undefined;
 }
 
+/**
+ * Jalur Claude CLI butuh isi gambar inline (data URL), bukan URI artifact.
+ * Bug 根因：externalizePromptAttachments mengganti `content` gambar dengan `zcode-artifact://...`;
+ * claudeUserMessageLine lalu menaruh URI itu sebagai base64, sehingga Claude tidak melihat gambar
+ * dan hanya menerima nama file. Fungsi ini mengembalikan data URL dari artifact sebelum dikirim.
+ */
+export async function materializeArtifactAttachmentsForClaude(
+  attachments: TurnAttachment[],
+  artifactStore: ToolArtifactStorePort | undefined,
+): Promise<TurnAttachment[]> {
+  return await Promise.all(
+    attachments.map(async (attachment): Promise<TurnAttachment> => {
+      if (!attachment.content?.startsWith("zcode-artifact://")) return attachment;
+      if (!artifactStore) return attachmentWithoutInlineContent(attachment);
+      try {
+        const artifact = await artifactStore.readToolResultArtifact({ uri: attachment.content });
+        return { ...attachment, content: artifact.content };
+      } catch {
+        return attachmentWithoutInlineContent(attachment);
+      }
+    }),
+  );
+}
+
 export async function materializeInputHistoryEntry(
   entry: InputHistoryEntry | null,
   artifactStore: ToolArtifactStorePort | undefined,

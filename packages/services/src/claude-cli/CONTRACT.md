@@ -3,6 +3,7 @@
 Fungu: status of the user's own `claude` binary and the Claude model list, for Settings → Model and the composer ([spec](../../../../docs/claude-subscription.md)).
 
 - `getStatus()`: `claude --version` + `claude auth status`. Only `loggedIn` / `loginExpiresAt` are read; tokens and account data never leave the CLI.
+- `login()`: starts the official `claude auth login --claudeai` in the background (opens the browser). Fungu does not read its result; callers poll `getStatus()`. One login process at a time, stopped after 5 minutes.
 - `getModels(refresh?)`: one short-lived `claude -p` stream-json process answers `control_request initialize`; `models[]` minus `default`. Cached per binary version; fallback aliases (`opus`, `sonnet`, `haiku`) are returned but not cached when the CLI does not answer within 30 s.
 - Entry points: `index.ts` exports the contract only (renderer-safe); `node.ts` exports `createClaudeCliService` (desktop Host).
 

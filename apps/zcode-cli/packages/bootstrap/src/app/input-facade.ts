@@ -12,6 +12,7 @@ import {
 } from "@zcode/contracts";
 import {
   externalizePromptAttachments,
+  materializeArtifactAttachmentsForClaude,
   materializeInputHistoryEntry,
   normalizePromptInput,
   projectInputHistoryAttachments,
@@ -232,7 +233,15 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
               queryId: options?.queryId,
               traceContext: options?.traceContext ?? deps.traceContext,
               ...(prepared.input !== promptInput.text ? { displayInput: promptInput.text } : {}),
-              ...(prepared.storedAttachments ? { attachments: prepared.storedAttachments } : {}),
+              // Claude CLI perlu isi gambar inline; URI artifact diganti data URL (lihat prompt-input.ts).
+              ...(prepared.storedAttachments
+                ? {
+                    attachments: await materializeArtifactAttachmentsForClaude(
+                      prepared.storedAttachments,
+                      deps.artifactStore,
+                    ),
+                  }
+                : {}),
             },
           );
           if (claudeResult.kind !== "started") throw new Error("Claude runtime cannot queue turns");

@@ -17,10 +17,12 @@ import {
   type ClaudeCliStatus,
 } from "@zcode/shared/claude-cli";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
-import type { IClaudeCliService } from "./contract.js";
+import type { ClaudeCliLoginStart, IClaudeCliService } from "./contract.js";
 
 const COMMAND_TIMEOUT_MS = 15_000;
 const MODEL_LIST_TIMEOUT_MS = 30_000;
+/** Browser login must finish within this time; after that the login process is stopped. */
+const LOGIN_TIMEOUT_MS = 5 * 60_000;
 
 const logger = createServiceLogger("claude-cli-service");
 
@@ -123,6 +125,7 @@ export function createClaudeCliService(
   let lastVersion: string | null = null;
   let cachedModels: { version: string | null; list: ClaudeCliModelList } | null = null;
   let pendingModels: Promise<ClaudeCliModelList> | null = null;
+  let loginChild: ChildProcess | null = null;
 
   const getStatus = async (): Promise<ClaudeCliStatus> => {
     const version = await runClaude(command, ["--version"]);
@@ -159,5 +162,40 @@ export function createClaudeCliService(
     return pendingModels;
   };
 
-  return { getStatus, getModels };
+  /**
+   * 原因：用户不想为登录开终端。Fungu 只启动官方 `claude auth login`（它自己开浏览器并接收
+   * 回调），不读 token 也不自建登录流程。进程只允许一个：登录中再次点击直接复用它。
+   */
+  const login = async (): Promise<ClaudeCliLoginStart> => {
+    if (loginChild) return { started: true };
+    const child = spawn(command, ["auth", "login", "--claudeai"], {
+      env: sanitizeClaudeChatEnv(process.env),
+      stdio: "ignore",
+      windowsHide: true,
+      shell: false,
+    });
+    const started = await new Promise<boolean>((resolve) => {
+      child.once("spawn", () => resolve(true));
+      child.once("error", () => resolve(false));
+    });
+    if (!started) return { started: false };
+    loginChild = child;
+    const timer = setTimeout(() => {
+      logger.warn(undefined, "claude login timed out");
+      killTree(child);
+    }, LOGIN_TIMEOUT_MS);
+    // Error listener kept after spawn: an error later would otherwise crash the process.
+    child.on("error", (cause) => {
+      logger.warn(undefined, "claude login process error", { error: String(cause) });
+    });
+    child.once("exit", () => {
+      clearTimeout(timer);
+      if (loginChild === child) loginChild = null;
+      logger.info(undefined, "claude login process finished");
+    });
+    logger.info(undefined, "claude login started");
+    return { started: true };
+  };
+
+  return { getStatus, getModels, login };
 }

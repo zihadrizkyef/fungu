@@ -50,9 +50,11 @@ import type {
 } from "./contract.js";
 import { registerClaudeInteraction, registerClaudeStop } from "./interactionBridge.js";
 import {
+  claudeAttachmentMetas,
   saveClaudeAssistantMessage,
   saveClaudeToolPart,
   saveClaudeUserMessage,
+  type ClaudeAttachmentMeta,
   type TranscriptSegment,
   type TranscriptTool,
 } from "./transcriptPersistence.js";
@@ -267,8 +269,13 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
         },
       });
     }
+    // 附件展示元信息：TurnStarted 与会话存储共用一份，冷/热路径都能显示同一组 chip。
+    const attachmentMetas = claudeAttachmentMetas(options.attachments ?? []);
     // User message and TurnStarted go before deltas so the projection has an anchor.
-    this.persist(() => this.saveUserMessage(turn, input), "user message");
+    this.persist(
+      () => this.saveUserMessage(turn, input, attachmentMetas),
+      "user message",
+    );
     this.emit(
       turn,
       SessionEventType.TurnStarted,
@@ -280,6 +287,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
         turnNumber: this.turnNumber,
         inputOrigin: "desktop",
         executionStartedAt: turn.startedAt,
+        ...(attachmentMetas.length > 0 ? { attachments: attachmentMetas } : {}),
       },
     );
     this.write(
@@ -707,7 +715,11 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
 
   // ── persistence (cold resume transcript) ───────────────────────────────
 
-  private async saveUserMessage(turn: ActiveTurn, text: string): Promise<void> {
+  private async saveUserMessage(
+    turn: ActiveTurn,
+    text: string,
+    attachments: readonly ClaudeAttachmentMeta[],
+  ): Promise<void> {
     const store = this.options.sessionStore;
     if (!store) return;
     await saveClaudeUserMessage(store, {
@@ -715,6 +727,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       messageId: turn.userMessageId,
       createdAt: turn.startedAt,
       text,
+      attachments,
     });
   }
 

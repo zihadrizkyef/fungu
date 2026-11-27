@@ -4,6 +4,7 @@ import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
 import type { ClaudeSubscriptionState, ClaudeSubscriptionTone } from "./contract.js";
+import { useClaudeLogin } from "./useClaudeLogin.js";
 
 function resolveTone(enabled: boolean, status: ClaudeCliStatus | null): ClaudeSubscriptionTone {
   if (!enabled || !status) return "neutral";
@@ -92,6 +93,7 @@ export function useClaudeSubscription(): ClaudeSubscriptionState {
   );
 
   const recheck = useCallback(() => load(true), [load]);
+  const login = useClaudeLogin({ service: claudeCliService, onStatus: setStatus });
 
   return useMemo(
     () => ({
@@ -106,6 +108,8 @@ export function useClaudeSubscription(): ClaudeSubscriptionState {
       setEnabled,
       setModelVisible,
       recheck,
+      loginPending: login.pending,
+      startLogin: login.start,
     }),
     [
       claudeCliService,
@@ -118,6 +122,8 @@ export function useClaudeSubscription(): ClaudeSubscriptionState {
       setEnabled,
       setModelVisible,
       recheck,
+      login.pending,
+      login.start,
     ],
   );
 }

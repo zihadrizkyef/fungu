@@ -8,9 +8,20 @@ import { createServiceDescriptor } from "#src/descriptors.js";
 
 export type { ClaudeCliModelList, ClaudeCliStatus } from "@zcode/shared/claude-cli";
 
+/** Result of starting the login: `started` = the official `claude auth login` process is running. */
+export interface ClaudeCliLoginStart {
+  started: boolean;
+}
+
 export interface IClaudeCliService {
   /** Runs `claude --version` and `claude auth status`. Never reads tokens. */
   getStatus(): Promise<ClaudeCliStatus>;
+  /**
+   * Starts the official `claude auth login --claudeai` in the background (it opens the browser).
+   * Fungu does not handle the login itself; the caller polls `getStatus` until it is logged in.
+   * A login already in progress is reused.
+   */
+  login(): Promise<ClaudeCliLoginStart>;
   /**
    * Model list from the CLI `initialize` response, cached per binary version. Falls back to
    * built-in aliases when the CLI does not answer. `refresh` ignores the cache.

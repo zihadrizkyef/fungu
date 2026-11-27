@@ -8,7 +8,7 @@ User yang punya langganan Claude (Pro/Max) bisa memakai Claude di Fungu tanpa AP
 
 ## Aturan yang tidak boleh dilanggar
 
-- Hanya lewat binary `claude` yang tidak dimodifikasi. Fungu tidak membaca token, berkas login, atau data akun, dan tidak membuat alur login sendiri. Login dilakukan user dengan `claude auth login` di terminal.
+- Hanya lewat binary `claude` yang tidak dimodifikasi. Fungu tidak membaca token, berkas login, atau data akun, dan tidak membuat alur login sendiri. Tombol login hanya menjalankan `claude auth login --claudeai` (proses resmi yang membuka browser), lalu status dicek lewat `claude auth status`. Login tanpa terminal: user tidak perlu membuka terminal.
 - Jangan pakai `--bare` (melewati login langganan).
 - Env proses anak dibersihkan dari `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDECODE`, dan `CLAUDE_CODE_*`, supaya penagihan tetap lewat langganan dan CLI tidak mengira berjalan di dalam sesi Claude lain.
 - Fungu tidak membundel `claude`. Bila binary tidak ada, Pengaturan menampilkan petunjuk pemasangan.
@@ -26,12 +26,15 @@ User yang punya langganan Claude (Pro/Max) bisa memakai Claude di Fungu tanpa AP
   - Daftar model dari CLI dengan kotak centang. Model yang dicentang tampil di pemilih model composer (`AppSettings.claudeVisibleModels`). Belum pernah diubah = semua tampil. Perubahan pertama menulis daftar eksplisit.
 - Daftar model diambil dari balasan `control_request initialize` CLI (`models[]`), bukan ditulis di kode, supaya versi seperti Opus 4.8, Opus 5, Opus 5.5 ikut muncul persis seperti di CLI. Entri `default` dibuang (jalan pintas ke model lain). Label = `displayName`, keterangan = `description`. Bila CLI tidak menjawab dalam 30 detik, dipakai alias cadangan `opus`, `sonnet`, `haiku`.
 - Daftar di-cache di layanan selama versi binary sama; **Periksa ulang** memaksa ambil ulang.
+- Bila belum login, baris status menampilkan tombol **Login**. Tombol menjalankan `claude auth login --claudeai` lewat `claude-cli-service` (`login()`). Browser terbuka, lalu Fungu mengecek `claude auth status` tiap 3 detik sampai login atau 5 menit. Tombol berubah menjadi "Menunggu login…" selama itu. Satu proses login per Host; klik lagi memakai proses yang sama.
 
 ### 2. Pemilih model di composer
 
 - Saat sakelar nyala dan minimal satu model dicentang, pemilih model menampilkan grup **Claude** berisi model yang dicentang.
 - Nilai pilihan memakai provider semu `claude-cli` dan `modelId` = nilai `--model` dari CLI (mis. `haiku`, `claude-opus-4-8`).
 - Memilih model Claude tidak lewat Provider Registry ZCode: preflight giliran di zcode-cli melewati pemeriksaan registry untuk provider `claude-cli`.
+- Pintasan login di composer: bila model Claude dipilih dan status `logged-out` atau `expired`, toolbar menampilkan tombol **Login Claude** di sebelah pemilih model. Status hanya dibaca saat model Claude dipilih, jadi chat lain tidak menjalankan `claude`. Tombol hilang sendiri setelah login berhasil. Status dibaca ulang saat jendela kembali fokus, supaya login yang kedaluwarsa di tengah sesi juga memunculkan tombol.
+- Banner error chat dengan kode `fungu.claude.loginRequired` (mis. CLI menjawab "Not logged in") menampilkan tombol **Login Claude** yang sama. Setelah login berhasil, banner ditutup dan user tinggal mengirim ulang.
 - Daftar model Claude di-cache di UI per service: saat composer dibuka lagi (mis. pindah sesi) grup langsung tampil dari cache, lalu disegarkan di latar.
 
 ### 3. Pilihan effort
@@ -72,7 +75,9 @@ Satu chat bisa berganti antara model Claude (proses `claude`) dan model provider
 - Sumber susulan adalah session store CLI (pesan yang terlihat di UI). Tidak ada state baru yang disimpan.
 - Yang belum dilihat Claude: pesan non-Claude yang dibuat setelah pesan Claude terakhir. Belum ada pesan Claude sama sekali = seluruh riwayat.
 - Yang belum dilihat runtime: pesan Claude yang dibuat setelah pesan non-Claude terakhir **dan** setelah proses zcode-cli sesi ini dibuat. Pesan Claude yang lebih lama sudah dimuat runtime saat cold resume (hydration).
-- Blok susulan hanya masuk ke model. Pesan user yang tersimpan dan yang tampil tetap teks asli (Claude: tidak disimpan; runtime: lewat `displayInput`).
+- Blok susulan hanya masuk ke model. Pesan user yang tersimpan dan yang tampil tetap teks asli (runtime: lewat `displayInput`).
+- Lampiran giliran Claude (mis. gambar, PDF) ikut tampil dan tersimpan: `TurnStarted` membawa `attachments` (meta: `fileName`, `mime`, `bytes`, `ref?`, bentuk sama dengan runtime), dan pesan user disimpan dengan file part per lampiran. Tanpa ini bubble pesan user kehilangan chip lampiran saat giliran Claude berjalan, dan hilang lagi setelah dibuka ulang. Pemilik meta: `claudeAttachmentMetas` di `transcriptPersistence.ts`.
+- Isi lampiran ke Claude: gambar dikirim sebagai blok `image` base64 dan PDF sebagai blok `document` base64. Gambar/PDF yang sudah disimpan sebagai artifact (`zcode-artifact://`) dikembalikan ke data URL sebelum dikirim (`materializeArtifactAttachmentsForClaude`), karena sebelumnya URI itu terkirim sebagai base64 dan Claude tidak bisa melihat gambar. File lain dikirim sebagai teks `[Attachment: nama — path]` supaya Claude bisa membukanya dengan Read.
 - Susulan dibatasi 40 pesan / 24.000 karakter terakhir; bagian tertua dibuang dengan penanda "(riwayat lebih lama dipotong)".
 
 ## Pemilik state dan urutan event
@@ -119,3 +124,7 @@ Event ditulis berurutan lewat satu antrean promise per sesi, jadi nomor urut eve
 6. Tutup dan buka ulang chat → riwayat tampil, pesan berikutnya tetap ingat konteks (`--resume`).
 7. Satu chat: Haiku (ingat kode A) → DeepSeek (ingat warna B) → Haiku → Sonnet → DeepSeek. Setiap giliran menyebut A dan B dengan benar, dan pemilih model tetap menampilkan model yang dipakai.
 8. Lanjutan skenario 7 setelah aplikasi dibuka ulang: DeepSeek lalu Haiku tetap menyebut A dan B, tanpa blok susulan ganda.
+9. Sakelar nyala, belum login → tombol **Login** muncul di Pengaturan dan **Login Claude** muncul di composer saat Haiku dipilih. Klik → browser terbuka. Setelah login di browser, status berubah hijau dan kedua tombol hilang tanpa muat ulang.
+10. Tombol login ditekan dua kali → hanya satu proses `claude auth login`.
+11. Belum login, kirim pesan ke Haiku → banner error menampilkan **Login Claude**; setelah login banner hilang.
+12. Lampirkan gambar, kirim ke Haiku dan tanya isinya → Claude menjelaskan isi gambar, bukan hanya nama file.

@@ -1,4 +1,4 @@
-import { CircleIcon, LoaderCircle, RefreshCwIcon } from "lucide-react";
+import { CircleIcon, LogInIcon, LoaderCircle, RefreshCwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Switch } from "@/components/ui/switch.js";
@@ -10,7 +10,7 @@ import { CLAUDE_SUBSCRIPTION_TONE_CLASS, type ClaudeSubscriptionState } from "./
 /**
  * Settings → Model → "Claude subscription" detail panel (docs/claude-subscription.md). The state
  * is owned by the Model settings section and passed in; the list entry shows the same tone dot.
- * Fungu never touches the Claude login; the user logs in with `claude auth login` in a terminal.
+ * Login starts the official `claude auth login` (browser); Fungu never reads the login itself.
  */
 export function ClaudeSubscriptionCard({ claude }: { claude: ClaudeSubscriptionState }) {
   const { intl } = useZCodeIntl();
@@ -64,30 +64,44 @@ export function ClaudeSubscriptionCard({ claude }: { claude: ClaudeSubscriptionS
             description={
               <span data-testid="claude-subscription-status">
                 {statusText}
-                {status && status.installed && status.login !== "logged-in" ? (
-                  <>
-                    {" "}
-                    <code className="rounded bg-surface px-1 py-0.5 text-ui-sm">
-                      claude auth login
-                    </code>
-                  </>
-                ) : null}
               </span>
             }
             control={
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={claude.checking}
-                onClick={() => void claude.recheck()}
-              >
-                {claude.checking ? (
-                  <LoaderCircle className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <RefreshCwIcon aria-hidden="true" />
-                )}
-                {t("settings.claudeSubscription.recheck")}
-              </Button>
+              <div className="flex items-center gap-2">
+                {status && status.installed && status.login !== "logged-in" ? (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    disabled={claude.loginPending}
+                    onClick={claude.startLogin}
+                    data-testid="claude-subscription-login"
+                  >
+                    {claude.loginPending ? (
+                      <LoaderCircle className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <LogInIcon aria-hidden="true" />
+                    )}
+                    {t(
+                      claude.loginPending
+                        ? "settings.claudeSubscription.loginWaiting"
+                        : "settings.claudeSubscription.login",
+                    )}
+                  </Button>
+                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={claude.checking}
+                  onClick={() => void claude.recheck()}
+                >
+                  {claude.checking ? (
+                    <LoaderCircle className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RefreshCwIcon aria-hidden="true" />
+                  )}
+                  {t("settings.claudeSubscription.recheck")}
+                </Button>
+              </div>
             }
           />
         ) : null}

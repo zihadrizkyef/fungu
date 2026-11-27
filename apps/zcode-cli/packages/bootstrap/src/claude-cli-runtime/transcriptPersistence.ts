@@ -29,9 +29,64 @@ export interface TranscriptTool {
   input: unknown;
 }
 
+/** Lampiran masukan Claude; bentuk sama dengan `TurnAttachment` di core (hanya field yang dipakai). */
+export interface ClaudeTurnAttachment {
+  type?: string;
+  path?: string;
+  content?: string;
+  filename?: string;
+  mimeType?: string;
+  sizeBytes?: number;
+}
+
+/** Bentuk `TurnAttachmentMeta` (contracts) untuk TurnStarted dan file part sesi. */
+export interface ClaudeAttachmentMeta {
+  fileName: string;
+  mime: string;
+  bytes: number;
+  ref?: string;
+}
+
+const NO_STABLE_REF_PREFIX = /^(data|artifact):/i;
+
+/**
+ * Ringkasan tampilan lampiran untuk satu giliran Claude.
+ * Bug 根因：giliran Claude melewati runtime ZCode, sehingga TurnStarted tidak pernah membawa
+ * `attachments` dan pesan user tidak menyimpan file part. Akibatnya bubble pesan user tampil
+ * tanpa file (dan hilang lagi setelah dibuka ulang). Fungsi ini menyamakan bentuk dengan jalur
+ * runtime; tanpa I/O.
+ */
+export function claudeAttachmentMetas(
+  attachments: readonly ClaudeTurnAttachment[],
+): ClaudeAttachmentMeta[] {
+  return attachments.map((attachment, index) => {
+    const path = attachment.path;
+    const fileName =
+      attachment.filename ?? path?.split(/[\\/]/).pop() ?? `attachment-${index + 1}`;
+    const mime =
+      attachment.mimeType ??
+      (attachment.type === "pdf"
+        ? "application/pdf"
+        : attachment.type === "image"
+          ? "image/*"
+          : "application/octet-stream");
+    const bytes =
+      attachment.sizeBytes ??
+      (attachment.content !== undefined ? Buffer.byteLength(attachment.content, "utf8") : 0);
+    const ref = path && !NO_STABLE_REF_PREFIX.test(path) ? path : undefined;
+    return { fileName, mime, bytes, ...(ref ? { ref } : {}) };
+  });
+}
+
 export async function saveClaudeUserMessage(
   store: SessionStorePort,
-  params: { sessionId: SessionId; messageId: MessageId; createdAt: number; text: string },
+  params: {
+    sessionId: SessionId;
+    messageId: MessageId;
+    createdAt: number;
+    text: string;
+    attachments?: readonly ClaudeAttachmentMeta[];
+  },
 ): Promise<void> {
   await store.saveMessage({
     id: params.messageId,
@@ -55,6 +110,19 @@ export async function saveClaudeUserMessage(
     text: params.text,
     time: { start: params.createdAt, end: params.createdAt },
   } as PartInput);
+  // File part dipakai hydrasi transkrip (chip lampiran). Tanpa ref stabil url dikosongkan.
+  for (const attachment of params.attachments ?? []) {
+    await store.savePart({
+      id: createPartId(),
+      sessionID: params.sessionId,
+      messageID: params.messageId,
+      type: "file",
+      mime: attachment.mime,
+      filename: attachment.fileName,
+      url: attachment.ref ?? "",
+      metadata: { sizeBytes: attachment.bytes },
+    } as PartInput);
+  }
 }
 
 export async function saveClaudeAssistantMessage(

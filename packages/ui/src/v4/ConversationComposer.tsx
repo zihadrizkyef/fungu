@@ -243,6 +243,10 @@ import {
   trackUnsettledComposerSubmission,
 } from "@/v4/composer/composerSubmissionSettlement.js";
 import { resolveAttachableShareContext } from "@/lib/conversationShareContext.js";
+import {
+  ClaudeLoginErrorAction,
+  CLAUDE_LOGIN_REQUIRED_ERROR_CODE,
+} from "@/claude-subscription/index.js";
 
 const MODEL_SELECTION_LOADING_STATE: ModelSelectionState = { status: "loading" };
 
@@ -2964,6 +2968,12 @@ function ConversationComposerImpl({
             onOpenModelSettings={onOpenModelSettings}
             onOpenUpgrade={onOpenModelUpgrade}
             modelConfigTarget={modelConfigTarget}
+            extraAction={
+              // Fungu: login Claude langsung dari banner error, tanpa membuka terminal.
+              visibleError.code === CLAUDE_LOGIN_REQUIRED_ERROR_CODE ? (
+                <ClaudeLoginErrorAction onLoggedIn={onDismissError} />
+              ) : undefined
+            }
           />
         </div>
       ) : null}

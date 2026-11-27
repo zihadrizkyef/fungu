@@ -7,7 +7,7 @@ import { CodingPlanEntryButton } from "@/settings/CodingPlanEntryButton.js";
  *
  * 显示 ZCode Agent 链路中的错误，带 traceId 方便排查。
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE_ERROR_CODE,
   MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE_ERROR_CODE,
@@ -193,8 +193,11 @@ export function ChatErrorBanner({
   modelConfigTarget = "local",
   onReconnect,
   remoteKind,
+  extraAction,
 }: {
   error: ZCodeUiError;
+  /** Fungu: extra action button for this error (e.g. Claude login), shown before the details. */
+  extraAction?: ReactNode;
   onReconnect?: () => void;
   remoteKind?: string;
   onRetry?: () => void;
@@ -346,6 +349,8 @@ export function ChatErrorBanner({
             </Button>
           </>
         ) : null}
+
+        {extraAction}
 
         {!modelConfigMissing && error.detail ? (
           <>
