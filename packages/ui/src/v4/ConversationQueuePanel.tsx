@@ -27,12 +27,21 @@ import {
   testId,
 } from "@zcode/shared/test-ids";
 import type { QueueState } from "@zcode/shared/zcode-protocol-v4";
+import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
 import { ArrowUpFromLine, GripVertical, PencilIcon, Trash2Icon } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { runUserAction, runUserActionAsync } from "@/lib/userActionTelemetry.js";
+
+/**
+ * Fungu: item antrean giliran Claude (docs/fungu/claude-subscription.md §7) hanya mendukung
+ * tampil + hapus; edit/reorder/kirim-sekarang adalah tombol runtime ZCode dan disembunyikan.
+ */
+function isClaudeQueueItem(item: QueueItem): boolean {
+  return item.modelSelection?.providerId === CLAUDE_CLI_PROVIDER_ID;
+}
 
 export interface ConversationQueuePanelProps {
   queue: QueueState;
@@ -175,6 +184,8 @@ const QueueRow = memo(function QueueRow({
   const editLocked = editLockOwner !== null;
   const rowLocked = dispatchLocked || editPending || editLocked;
   const isCompact = item.kind === "compact";
+  // Fungu: item Claude hanya bisa dihapus (docs/fungu/claude-subscription.md §7).
+  const claudeOnly = isClaudeQueueItem(item);
   const parsedInput = {
     ...parsePromptConversationSelections(item.text),
     ...(item.conversationQuotes ? { references: item.conversationQuotes } : {}),
@@ -196,7 +207,7 @@ const QueueRow = memo(function QueueRow({
     transform,
     transition,
   } = useSortable({
-    disabled: !sortable || rowLocked,
+    disabled: !sortable || rowLocked || claudeOnly,
     id: item.queueItemId,
   });
 
@@ -235,23 +246,25 @@ const QueueRow = memo(function QueueRow({
       )}
       style={style}
     >
-      <ControlHintTooltip title={intl.formatMessage({ id: "chat.queue.drag" })}>
-        <Button
-          ref={setActivatorNodeRef}
-          type="button"
-          variant="ghost"
-          size="icon-md"
-          data-v4-queue-drag-handle="true"
-          data-queue-item-id={item.queueItemId}
-          aria-label={intl.formatMessage({ id: "chat.queue.drag" })}
-          className="shrink-0 cursor-grab touch-none text-foreground-subtlest active:cursor-grabbing"
-          disabled={rowLocked}
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical className="size-4" />
-        </Button>
-      </ControlHintTooltip>
+      {!claudeOnly ? (
+        <ControlHintTooltip title={intl.formatMessage({ id: "chat.queue.drag" })}>
+          <Button
+            ref={setActivatorNodeRef}
+            type="button"
+            variant="ghost"
+            size="icon-md"
+            data-v4-queue-drag-handle="true"
+            data-queue-item-id={item.queueItemId}
+            aria-label={intl.formatMessage({ id: "chat.queue.drag" })}
+            className="shrink-0 cursor-grab touch-none text-foreground-subtlest active:cursor-grabbing"
+            disabled={rowLocked}
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="size-4" />
+          </Button>
+        </ControlHintTooltip>
+      ) : null}
       <span
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 truncate text-ui-base text-foreground",
@@ -317,7 +330,7 @@ const QueueRow = memo(function QueueRow({
           ) : null}
         </>
       ) : null}
-      {onSendNow && !editLocked ? (
+      {onSendNow && !editLocked && !claudeOnly ? (
         <Button
           type="button"
           variant="secondary"
@@ -343,7 +356,7 @@ const QueueRow = memo(function QueueRow({
           {intl.formatMessage({ id: isCompact ? "chat.queue.runNow" : "chat.queue.sendNow" })}
         </Button>
       ) : null}
-      {onEditItem && !isCompact && !editLocked ? (
+      {onEditItem && !isCompact && !editLocked && !claudeOnly ? (
         <ControlHintTooltip title={intl.formatMessage({ id: "chat.queue.edit" })}>
           <Button
             type="button"

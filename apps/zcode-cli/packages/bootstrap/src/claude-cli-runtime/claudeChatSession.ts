@@ -5,78 +5,70 @@
  *
  * It never reads tokens or login files and never calls the API itself. Every observable fact
  * goes through `appendEvent`, in stream order, so the v4 projection, session store, and the
- * permission dialog are reused as-is.
+ * permission dialog are reused as-is. Stream mapping, permission bridging, and steer
+ * anchoring live in sibling modules (`claudeChatStream`, `claudeChatControl`,
+ * `claudeChatAutoStart`).
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import {
   CLAUDE_CLI_PROVIDER_ID,
-  CLAUDE_INTERACTION_PREFIX,
   ClaudeLineSplitter,
   buildClaudeChatArgs,
   classifyClaudeChatError,
-  claudeControlErrorLine,
   claudeControlRequestLine,
-  claudePermissionResponseLine,
   claudeUserMessageLine,
   parseClaudeLine,
   readClaudeStreamDelta,
   readClaudeTurnResult,
   sameClaudePermissionMode,
   sanitizeClaudeChatEnv,
-  type ClaudeEvent,
   type ClaudeTurnResult,
 } from "@zcode/shared/claude-cli";
 import {
   SessionEventType,
   createMessageId,
-  createPartId,
   createQueryId,
   createSessionEvent,
-  createToolCallId,
   createTurnId,
   type MessageId,
   type QueryId,
   type SessionEvent,
-  type ToolCallId,
+  type SessionInputPromotedPayload,
   type TraceContext,
   type TurnId,
+  type TurnSteerDrainedPayload,
 } from "@zcode/contracts";
 import type { PromptAdmissionReceipt, TurnResult } from "@zcode/core";
-import type {
-  ClaudeAdmitOptions,
-  ClaudeChatRuntime,
-  ClaudeChatSessionOptions,
-  ClaudeInteractionAnswer,
-} from "./contract.js";
-import { registerClaudeInteraction, registerClaudeStop } from "./interactionBridge.js";
+import type { ClaudeAdmitOptions, ClaudeChatRuntime, ClaudeChatSessionOptions } from "./contract.js";
+import { registerClaudeStop } from "./interactionBridge.js";
 import {
   claudeAttachmentMetas,
   saveClaudeAssistantMessage,
   saveClaudeToolPart,
   saveClaudeUserMessage,
-  type ClaudeAttachmentMeta,
-  type TranscriptSegment,
-  type TranscriptTool,
 } from "./transcriptPersistence.js";
+import {
+  closeClaudeSegments,
+  handleClaudeDelta,
+  handleClaudeToolResult,
+  handleClaudeToolUse,
+  type ClaudeStreamPort,
+} from "./claudeChatStream.js";
+import { handleClaudeControlRequest, type ClaudeControlPort } from "./claudeChatControl.js";
+import {
+  LOG_MODULE,
+  STEER_DELIVERY_GRACE_MS,
+  SteerDeliveryBook,
+  steeredWrite,
+  type AutoStartPort,
+} from "./claudeChatAutoStart.js";
+import type { ActiveTurn, ClaudeToolRecord } from "./claudeChatTurn.js";
 
 /** How long to wait for `result` after `interrupt` before killing the process tree. */
 const STOP_GRACE_MS = 5_000;
 /** How long to wait for a `set_permission_mode` ack before treating the switch as failed. */
 const PERMISSION_SWITCH_TIMEOUT_MS = 5_000;
 const STDERR_LIMIT = 2_000;
-const LOG_MODULE = "bootstrap.claude_cli_runtime";
-
-/** Read-only tools, used for `ToolCallStarted.readOnly`. */
-const READ_ONLY_TOOLS = new Set(["Read", "Grep", "Glob", "WebFetch", "WebSearch", "LS"]);
-
-/** Interrupt/allow option ids from the v4 permission dialog that mean "allow". */
-const ALLOW_OPTION_IDS = new Set([
-  "allow",
-  "allowOnce",
-  "allowAlways",
-  "allowSession",
-  "fullAccess",
-]);
 
 const liveProcesses = new Set<ChildProcess>();
 let exitHookRegistered = false;
@@ -106,28 +98,6 @@ function trackProcess(child: ChildProcess): void {
   });
 }
 
-interface ActiveTurn {
-  turnId: TurnId;
-  inputId?: string;
-  queryId: QueryId;
-  userMessageId: MessageId;
-  assistantMessageId: MessageId;
-  traceContext: TraceContext;
-  /** Full answer text across all segments (TurnComplete.response). */
-  text: string;
-  /** Text / reasoning parts in stream order; a tool call closes the open ones. */
-  segments: Segment[];
-  openText: Segment | null;
-  openThinking: Segment | null;
-  toolCallCount: number;
-  startedAt: number;
-  resolve: (result: TurnResult) => void;
-  reject: (error: unknown) => void;
-}
-
-type Segment = TranscriptSegment;
-type ToolRecord = TranscriptTool;
-
 export class ClaudeChatSession implements ClaudeChatRuntime {
   private readonly child: ChildProcess;
   private readonly splitter = new ClaudeLineSplitter();
@@ -135,6 +105,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private stderrTail = "";
   private claudeSessionId: string | null;
   private turn: ActiveTurn | null = null;
+  /** Most recently started turn (running or ended); queue drain needs its id for payloads. */
+  private lastTurn: ActiveTurn | null = null;
   private turnDone: Promise<void> = Promise.resolve();
   private turnNumber = 0;
   private stopRequested = false;
@@ -146,11 +118,15 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private currentEffort: string | null;
   /** Permission mode the CLI process currently runs with (`null` = CLI default = Manual). */
   private currentPermissionMode: string | null;
-  private readonly tools = new Map<string, ToolRecord>();
+  private readonly tools = new Map<string, ClaudeToolRecord>();
   private readonly pendingInteractions = new Set<() => void>();
   /** Pending `set_permission_mode` acks keyed by request id. */
   private readonly pendingControlAcks = new Map<string, (ok: boolean) => void>();
   private readonly releaseStop: () => void;
+  private readonly steer: SteerDeliveryBook;
+  private steerGraceTimer: ReturnType<typeof setTimeout> | null = null;
+  private quiesceResolve: (() => void) | null = null;
+  private quiescePromise: Promise<void> = Promise.resolve();
   readonly exitedPromise: Promise<void>;
 
   constructor(private readonly options: ClaudeChatSessionOptions) {
@@ -209,6 +185,16 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       });
     });
     this.releaseStop = registerClaudeStop(options.sessionId, () => this.stopTurn());
+    this.steer = new SteerDeliveryBook({
+      turnActive: () => this.turn !== null,
+      turnNumber: () => this.turnNumber,
+      model: () => this.currentModel,
+      effort: () => this.currentEffort,
+      logger: options.logger,
+      emit: (turn, type, payload) => this.emit(turn, type, payload),
+      beginTurn: (userMessageId) => this.createTrackedTurn(userMessageId),
+      onSteerStateChanged: () => this.updateQuiesce(),
+    });
   }
 
   get alive(): boolean {
@@ -228,6 +214,68 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     return this.turnDone;
   }
 
+  /** Turn id of the running turn, for `TurnSteer*` payloads; `undefined` when idle. */
+  get activeTurnId(): TurnId | undefined {
+    return this.turn?.turnId;
+  }
+
+  /** Most recently started turn id; at a turn boundary this is the turn that just ended. */
+  get lastTurnId(): TurnId | undefined {
+    return this.lastTurn?.turnId;
+  }
+
+  /** Steered stdin writes the CLI still owes delivery for. */
+  get pendingSteerCount(): number {
+    return this.steer.pendingCount;
+  }
+
+  /**
+   * Settles once no turn is running and every steered stdin write has been confirmed
+   * delivered (echo) or anchored to a turn. Queue drain must await this before admitting,
+   * otherwise a CLI auto-started steer turn would race the drained prompt's stdin write.
+   */
+  get quiesced(): Promise<void> {
+    if (this.quiesceResolve === null) {
+      this.quiescePromise = new Promise<void>((resolve) => {
+        this.quiesceResolve = resolve;
+      });
+      this.updateQuiesce();
+    }
+    return this.quiescePromise;
+  }
+
+  /** Resolves the quiesce promise whenever the session became fully quiet. */
+  private updateQuiesce(): void {
+    if (this.turn !== null || this.steer.pendingCount > 0) return;
+    const resolve = this.quiesceResolve;
+    if (!resolve) return;
+    this.quiesceResolve = null;
+    this.quiescePromise = Promise.resolve();
+    resolve();
+  }
+
+  private cancelSteerGraceTimer(): void {
+    if (this.steerGraceTimer === null) return;
+    clearTimeout(this.steerGraceTimer);
+    this.steerGraceTimer = null;
+  }
+
+  /**
+   * Steers written before the turn ended but not echoed/synthesized within the grace window
+   * were merged into the finished turn — drop them so a later auto-start anchors correctly.
+   * Only the pre-end snapshot is dropped; steers written after it stay pending.
+   */
+  private armSteerGraceTimer(writtenBeforeEnd: number): void {
+    this.cancelSteerGraceTimer();
+    if (writtenBeforeEnd === 0) return;
+    this.steerGraceTimer = setTimeout(() => {
+      this.steerGraceTimer = null;
+      if (this.turn !== null) return;
+      this.steer.dropMerged(writtenBeforeEnd);
+      this.updateQuiesce();
+    }, STEER_DELIVERY_GRACE_MS);
+  }
+
   admitPrompt(input: string, options: ClaudeAdmitOptions): PromptAdmissionReceipt {
     if (!this.alive) throw new Error("Claude process has stopped");
     if (this.turn) throw new Error("A Claude turn is still running");
@@ -237,6 +285,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     const traceContext: TraceContext = { ...options.traceContext, turnId, queryId };
     this.turnNumber += 1;
     this.stopRequested = false;
+    this.cancelSteerGraceTimer();
 
     let resolveTurn!: (result: TurnResult) => void;
     let rejectTurn!: (error: unknown) => void;
@@ -248,7 +297,9 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       turnId,
       inputId: options.inputId,
       queryId,
-      userMessageId: createMessageId(),
+      // Caller-provided id keeps the TurnSteerDrained row and the new turn anchored to the
+      // same message; the caller then owns the store write (docs/claude-subscription.md §7).
+      userMessageId: options.userMessageId ?? createMessageId(),
       assistantMessageId: createMessageId(),
       traceContext,
       text: "",
@@ -257,10 +308,12 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       openThinking: null,
       toolCallCount: 0,
       startedAt: Date.now(),
+      userMessagePersisted: options.userMessageId === undefined,
       resolve: resolveTurn,
       reject: rejectTurn,
     };
     this.turn = turn;
+    this.lastTurn = turn;
     this.turnDone = completion.then(
       () => undefined,
       () => undefined,
@@ -285,10 +338,14 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     // 附件展示元信息：TurnStarted 与会话存储共用一份，冷/热路径都能显示同一组 chip。
     const attachmentMetas = claudeAttachmentMetas(options.attachments ?? []);
     // User message and TurnStarted go before deltas so the projection has an anchor.
-    this.persist(
-      () => this.saveUserMessage(turn, input, attachmentMetas),
-      "user message",
-    );
+    // Queue-drain turns pass userMessageId: the controller already persisted the store row
+    // before TurnSteerDrained, so the pin release never outruns the durable transcript.
+    if (turn.userMessagePersisted) {
+      this.persist(
+        () => this.saveUserRow(turn.userMessageId, turn.startedAt, input, attachmentMetas),
+        "user message",
+      );
+    }
     this.emit(
       turn,
       SessionEventType.TurnStarted,
@@ -316,6 +373,68 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       ),
     );
     return { kind: "started", completion, turnId };
+  }
+
+  /**
+   * Steer the running turn (docs/claude-subscription.md §7 guide): persist + emit the user
+   * message row now, write it to stdin immediately, and let the CLI merge it at the next
+   * tool-call boundary or auto-start a new turn after the current one ends.
+   */
+  steerPrompt(input: string, options: ClaudeAdmitOptions): void {
+    if (!this.alive) throw new Error("Claude process has stopped");
+    const turn = this.turn;
+    if (!turn) throw new Error("No Claude turn is running");
+
+    const messageId = options.userMessageId ?? createMessageId();
+    const pendingInputId = options.intent?.queueItemId ?? options.inputId ?? messageId;
+    const sourceCommandId = options.intent?.sourceCommandId ?? options.inputId ?? pendingInputId;
+    const attachmentMetas = claudeAttachmentMetas(options.attachments ?? []);
+
+    // Durable row first, same ordering rule as queue drain: the pin release on
+    // SessionInputPromoted must never outrun the persisted transcript.
+    void this.saveUserRow(messageId, Date.now(), input, attachmentMetas).catch((error: unknown) =>
+      this.options.logger?.warn("Claude steered message persistence failed", {
+        module: LOG_MODULE,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    this.emit(turn, SessionEventType.TurnSteerDrained, {
+      pendingInputIds: [pendingInputId],
+      targetTurnId: turn.turnId,
+      injectedMessageIds: [messageId],
+      drainedInputs: [
+        {
+          pendingInputId,
+          messageId,
+          text: options.displayInput ?? input,
+          delivery: "guide",
+          ...(options.intent ? { intent: options.intent } : {}),
+        },
+      ],
+    } satisfies TurnSteerDrainedPayload);
+    this.emit(turn, SessionEventType.SessionInputPromoted, {
+      pendingInputId,
+      sourceCommandId,
+      messageId,
+    } satisfies SessionInputPromotedPayload);
+    this.steer.push(steeredWrite(messageId, options.displayInput ?? input));
+    this.write(
+      claudeUserMessageLine(
+        options.contextPrefix ? options.contextPrefix + input : input,
+        (options.attachments ?? []).map((a) => ({
+          type: a.type,
+          path: a.path,
+          content: a.content,
+          filename: a.filename,
+          mimeType: a.mimeType,
+        })),
+      ),
+    );
+    this.options.logger?.info("Claude turn steered", {
+      module: LOG_MODULE,
+      sessionId: this.options.sessionId,
+      turnId: turn.turnId,
+    });
   }
 
   /** `interrupt` keeps the process alive; if the CLI does not end the turn, kill it. */
@@ -441,6 +560,55 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     );
   }
 
+  private async saveUserRow(
+    messageId: MessageId,
+    createdAt: number,
+    text: string,
+    attachments: ReturnType<typeof claudeAttachmentMetas>,
+  ): Promise<void> {
+    const store = this.options.sessionStore;
+    if (!store) return;
+    await saveClaudeUserMessage(store, {
+      sessionId: this.options.sessionId,
+      messageId,
+      createdAt,
+      text,
+      attachments,
+    });
+  }
+
+  private async saveToolRow(
+    turn: ActiveTurn,
+    key: string,
+    status: "pending" | "completed" | "error",
+    output = "",
+  ): Promise<void> {
+    const store = this.options.sessionStore;
+    const record = this.tools.get(key);
+    if (!store || !record) return;
+    await saveClaudeToolPart(store, {
+      sessionId: this.options.sessionId,
+      messageId: turn.assistantMessageId,
+      callId: key,
+      record,
+      status,
+      output,
+    });
+  }
+
+  private readonly streamPort: ClaudeStreamPort = {
+    emit: (turn, type, payload) => this.emit(turn, type, payload),
+    persist: (task, what) => this.persist(task, what),
+    saveToolPart: (turn, key, status, output) => this.saveToolRow(turn, key, status, output),
+    tools: this.tools,
+  };
+
+  private readonly controlPort: ClaudeControlPort = {
+    write: (line) => this.write(line),
+    emit: (turn, type, payload) => this.emit(turn, type, payload),
+    pendingInteractions: this.pendingInteractions,
+  };
+
   private handleLine(line: string): void {
     const parsed = parseClaudeLine(line);
     if (!parsed.ok) return;
@@ -448,7 +616,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     const raw = event.raw;
 
     if (raw.type === "control_request") {
-      this.handleControlRequest(raw);
+      handleClaudeControlRequest(this.controlPort, () => this.turn, raw);
       return;
     }
     if (raw.type === "keep_alive") return;
@@ -463,218 +631,77 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       this.options.onClaudeSessionId?.(event.sessionId);
     }
 
-    const turn = this.turn;
-    if (!turn) return;
+    // Typed-user echo (string content): the CLI confirms reading one steered stdin write.
+    if (event.kind === "user_message") {
+      this.cancelSteerGraceTimer();
+      this.steer.consumeEcho();
+      return;
+    }
     // Subagent output is not mapped yet; the parent tool row carries the final result.
     if (event.parentToolId) return;
 
+    let turn = this.turn;
+    if (!turn && this.steer.isModelOutputKind(event.kind)) {
+      // Model output with no tracked turn: the CLI auto-started a turn for a steered write
+      // (anchor it) or we lost the anchor — synthesize so the output is not dropped (§7).
+      this.cancelSteerGraceTimer();
+      turn = this.steer.anchorFromStream();
+    }
+    if (!turn) return;
+
     const delta = readClaudeStreamDelta(raw);
-    if (delta) this.handleDelta(turn, delta.kind, delta.text);
-    if (event.kind === "tool_use") this.handleToolUse(turn, event);
-    if (event.kind === "tool_result") this.handleToolResult(turn, event);
+    if (delta) handleClaudeDelta(this.streamPort, turn, delta.kind, delta.text);
+    if (event.kind === "tool_use") handleClaudeToolUse(this.streamPort, turn, event);
+    if (event.kind === "tool_result") handleClaudeToolResult(this.streamPort, turn, event);
 
     const result = readClaudeTurnResult(raw);
     if (result) this.finishTurn(turn, result, this.stopRequested);
   }
 
-  private handleDelta(turn: ActiveTurn, kind: "text" | "thinking", text: string): void {
-    if (text === "") return;
-    const isText = kind === "text";
-    if (isText) turn.text += text;
-    let segment = isText ? turn.openText : turn.openThinking;
-    if (!segment) {
-      segment = { kind, partId: createPartId(), text: "" };
-      turn.segments.push(segment);
-      if (isText) turn.openText = segment;
-      else turn.openThinking = segment;
-      this.emit(turn, SessionEventType.ModelStreaming, {
-        delta: "",
-        done: false,
-        kind: isText ? "text_start" : "reasoning_start",
-        assistantMessageId: turn.assistantMessageId,
-        partId: segment.partId,
-      });
-    }
-    segment.text += text;
-    this.emit(turn, SessionEventType.ModelStreaming, {
-      delta: text,
-      done: false,
-      kind: isText ? "text_delta" : "reasoning_delta",
-      assistantMessageId: turn.assistantMessageId,
-      partId: segment.partId,
+  /** Shared turn bookkeeping for CLI auto-started turns (admitPrompt keeps its own path). */
+  private createTrackedTurn(userMessageId: MessageId | null): ActiveTurn {
+    const turnId = createTurnId();
+    const queryId = createQueryId();
+    const traceContext: TraceContext = { ...this.options.traceContext, turnId, queryId };
+    this.turnNumber += 1;
+    this.stopRequested = false;
+
+    let resolveTurn!: (result: TurnResult) => void;
+    let rejectTurn!: (error: unknown) => void;
+    const completion = new Promise<TurnResult>((resolve, reject) => {
+      resolveTurn = resolve;
+      rejectTurn = reject;
     });
-  }
-
-  /** Ends the open text / reasoning parts so content after a tool call gets its own row. */
-  private closeSegments(turn: ActiveTurn): void {
-    for (const segment of [turn.openThinking, turn.openText]) {
-      if (!segment) continue;
-      this.emit(turn, SessionEventType.ModelStreaming, {
-        delta: "",
-        done: true,
-        kind: segment.kind === "text" ? "text_end" : "reasoning_end",
-        assistantMessageId: turn.assistantMessageId,
-        partId: segment.partId,
-      });
-    }
-    turn.openText = null;
-    turn.openThinking = null;
-  }
-
-  private contentBlocks(raw: Record<string, unknown>): Array<Record<string, unknown>> {
-    const message = raw.message;
-    if (typeof message !== "object" || message === null) return [];
-    const content = (message as { content?: unknown }).content;
-    if (!Array.isArray(content)) return [];
-    return content.filter(
-      (block): block is Record<string, unknown> => typeof block === "object" && block !== null,
+    const turn: ActiveTurn = {
+      turnId,
+      queryId,
+      userMessageId: userMessageId ?? createMessageId(),
+      assistantMessageId: createMessageId(),
+      traceContext,
+      text: "",
+      segments: [],
+      openText: null,
+      openThinking: null,
+      toolCallCount: 0,
+      startedAt: Date.now(),
+      userMessagePersisted: false,
+      resolve: resolveTurn,
+      reject: rejectTurn,
+    };
+    this.turn = turn;
+    this.lastTurn = turn;
+    this.turnDone = completion.then(
+      () => undefined,
+      () => undefined,
     );
-  }
-
-  private handleToolUse(turn: ActiveTurn, event: ClaudeEvent): void {
-    for (const block of this.contentBlocks(event.raw)) {
-      if (block.type !== "tool_use") continue;
-      const toolCallId = createToolCallId(typeof block.id === "string" ? block.id : undefined);
-      const key = String(toolCallId);
-      if (this.tools.has(key)) continue;
-      this.closeSegments(turn);
-      const tool = typeof block.name === "string" ? block.name : "tool";
-      const input = typeof block.input === "object" && block.input !== null ? block.input : {};
-      const startedAt = Date.now();
-      this.tools.set(key, { partId: createPartId(), startedAt, tool, input });
-      turn.toolCallCount += 1;
-      this.emit(turn, SessionEventType.ToolCallScheduled, {
-        toolCallId,
-        toolName: tool,
-        assistantMessageId: turn.assistantMessageId,
-        input,
-        schedule: { parallelGroups: [[toolCallId]], executionOrder: [toolCallId] },
-      });
-      this.emit(turn, SessionEventType.ToolCallStarted, {
-        toolCallId,
-        toolName: tool,
-        startedAt: new Date(startedAt),
-        readOnly: READ_ONLY_TOOLS.has(tool),
-      });
-      this.persist(() => this.saveToolPart(turn, key, "pending"), "tool part");
-    }
-  }
-
-  private handleToolResult(turn: ActiveTurn, event: ClaudeEvent): void {
-    for (const block of this.contentBlocks(event.raw)) {
-      if (block.type !== "tool_result") continue;
-      const id = typeof block.tool_use_id === "string" ? block.tool_use_id : "";
-      const toolCallId = createToolCallId(id);
-      const key = String(toolCallId);
-      const record = this.tools.get(key);
-      if (!record) continue;
-      const success = block.is_error !== true;
-      const content = block.content;
-      const text =
-        typeof content === "string"
-          ? content
-          : Array.isArray(content)
-            ? content
-                .map((c) =>
-                  typeof c === "object" && c !== null && typeof (c as { text?: unknown }).text === "string"
-                    ? (c as { text: string }).text
-                    : "",
-                )
-                .join("\n")
-            : JSON.stringify(content ?? "");
-      this.emit(turn, SessionEventType.ToolCallResult, {
-        toolCallId,
-        result: {
-          success,
-          content: text,
-          ...(success ? {} : { error: { type: "tool_error", message: text.slice(0, 500) } }),
-        },
-        duration: Math.max(0, Date.now() - record.startedAt),
-      });
-      this.persist(
-        () => this.saveToolPart(turn, key, success ? "completed" : "error", text),
-        "tool result",
-      );
-    }
-  }
-
-  // ── control requests (permissions) ─────────────────────────────────────
-
-  private handleControlRequest(raw: Record<string, unknown>): void {
-    const requestId = typeof raw.request_id === "string" ? raw.request_id : "";
-    const request =
-      typeof raw.request === "object" && raw.request !== null
-        ? (raw.request as Record<string, unknown>)
-        : null;
-    if (requestId === "" || !request) return;
-    const turn = this.turn;
-    if (request.subtype !== "can_use_tool" || !turn) {
-      // Always answer so the CLI never waits forever.
-      this.write(
-        claudeControlErrorLine(
-          requestId,
-          turn ? `Unsupported control request: ${String(request.subtype)}` : "No active turn",
-        ),
-      );
-      return;
-    }
-
-    const toolName = typeof request.tool_name === "string" ? request.tool_name : "tool";
-    const toolUseId = typeof request.tool_use_id === "string" ? request.tool_use_id : requestId;
-    const toolCallId: ToolCallId = createToolCallId(toolUseId);
-    const interactionId = `${CLAUDE_INTERACTION_PREFIX}${requestId}`;
-    const input = request.input ?? {};
-    const suggestions = Array.isArray(request.permission_suggestions)
-      ? request.permission_suggestions
-      : [];
-
-    const release = registerClaudeInteraction(interactionId, (answer: ClaudeInteractionAnswer) => {
-      release();
-      this.pendingInteractions.delete(release);
-      const allowed =
-        answer.action === "accept" ||
-        (answer.optionId !== undefined && ALLOW_OPTION_IDS.has(answer.optionId));
-      const remember =
-        (answer.optionId === "allowAlways" || answer.optionId === "allowSession") &&
-        suggestions.length > 0;
-      this.write(
-        claudePermissionResponseLine(requestId, {
-          behavior: allowed ? "allow" : "deny",
-          ...(allowed ? { updatedInput: input } : {}),
-          ...(remember ? { updatedPermissions: suggestions } : {}),
-          ...(!allowed && answer.freeText ? { message: answer.freeText } : {}),
-        }),
-      );
-      if (allowed) {
-        this.emit(turn, SessionEventType.PermissionResolved, {
-          requestId: interactionId,
-          toolCallId,
-          decision: "allow",
-        });
-      } else {
-        this.emit(turn, SessionEventType.PermissionDenied, {
-          toolCallId,
-          toolName,
-          reason: answer.freeText || "Denied by user",
-        });
-      }
-    });
-    this.pendingInteractions.add(release);
-    this.emit(turn, SessionEventType.PermissionRequested, {
-      requestId: interactionId,
-      toolCallId,
-      toolName,
-      riskLevel: "medium",
-      reason: typeof request.description === "string" ? request.description : toolName,
-      input,
-      fullAccessSupported: false,
-    });
+    return turn;
   }
 
   // ── turn end ───────────────────────────────────────────────────────────
 
   private finishTurn(turn: ActiveTurn, result: ClaudeTurnResult | null, cancelled: boolean): void {
     if (this.turn !== turn) return;
+    const steersBeforeEnd = this.steer.writesBeforeEnd;
     this.turn = null;
     this.stopRequested = false;
     if (this.stopTimer !== null) {
@@ -683,8 +710,12 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     }
     for (const release of this.pendingInteractions) release();
     this.pendingInteractions.clear();
+    // Steers the CLI has not delivered yet either merge into this turn (no follow-up stream)
+    // or start the next one almost immediately; the grace timer separates the two (§7).
+    this.armSteerGraceTimer(steersBeforeEnd);
+    this.updateQuiesce();
 
-    this.closeSegments(turn);
+    closeClaudeSegments(this.streamPort, turn);
 
     const errorText = !cancelled && result && !result.success ? (result.error ?? result.subtype) : null;
     if (errorText !== null) {
@@ -725,11 +756,28 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       inputId: turn.inputId,
       resultType: cancelled ? "cancelled" : errorText !== null ? "error_during_execution" : "success",
     });
-    this.persist(() => this.saveAssistantMessage(turn, result?.costUsd ?? null), "assistant message");
+    this.persist(
+      () => this.saveAssistantRow(turn, result?.costUsd ?? null),
+      "assistant message",
+    );
 
     void this.eventQueue
       .then(() => this.buildTurnResult(turn, response))
       .then(turn.resolve, turn.reject);
+  }
+
+  private async saveAssistantRow(turn: ActiveTurn, costUsd: number | null): Promise<void> {
+    const store = this.options.sessionStore;
+    if (!store || (turn.segments.length === 0 && turn.toolCallCount === 0)) return;
+    await saveClaudeAssistantMessage(store, {
+      sessionId: this.options.sessionId,
+      messageId: turn.assistantMessageId,
+      parentId: turn.userMessageId,
+      workingDirectory: this.options.workingDirectory,
+      createdAt: turn.startedAt,
+      costUsd,
+      segments: turn.segments,
+    });
   }
 
   private async buildTurnResult(turn: ActiveTurn, response: string): Promise<TurnResult> {
@@ -755,6 +803,9 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     // Pending mode switch can never be acked now; settle so callers respawn instead of waiting.
     for (const settle of this.pendingControlAcks.values()) settle(false);
     this.pendingControlAcks.clear();
+    this.cancelSteerGraceTimer();
+    this.steer.clear();
+    this.updateQuiesce();
     const turn = this.turn;
     if (turn) {
       const cancelled = this.killed && this.stopRequested;
@@ -778,57 +829,6 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       sessionId: this.options.sessionId,
       killed: this.killed,
       failed: error !== null,
-    });
-  }
-
-  // ── persistence (cold resume transcript) ───────────────────────────────
-
-  private async saveUserMessage(
-    turn: ActiveTurn,
-    text: string,
-    attachments: readonly ClaudeAttachmentMeta[],
-  ): Promise<void> {
-    const store = this.options.sessionStore;
-    if (!store) return;
-    await saveClaudeUserMessage(store, {
-      sessionId: this.options.sessionId,
-      messageId: turn.userMessageId,
-      createdAt: turn.startedAt,
-      text,
-      attachments,
-    });
-  }
-
-  private async saveAssistantMessage(turn: ActiveTurn, costUsd: number | null): Promise<void> {
-    const store = this.options.sessionStore;
-    if (!store || (turn.segments.length === 0 && turn.toolCallCount === 0)) return;
-    await saveClaudeAssistantMessage(store, {
-      sessionId: this.options.sessionId,
-      messageId: turn.assistantMessageId,
-      parentId: turn.userMessageId,
-      workingDirectory: this.options.workingDirectory,
-      createdAt: turn.startedAt,
-      costUsd,
-      segments: turn.segments,
-    });
-  }
-
-  private async saveToolPart(
-    turn: ActiveTurn,
-    key: string,
-    status: "pending" | "completed" | "error",
-    output = "",
-  ): Promise<void> {
-    const store = this.options.sessionStore;
-    const record = this.tools.get(key);
-    if (!store || !record) return;
-    await saveClaudeToolPart(store, {
-      sessionId: this.options.sessionId,
-      messageId: turn.assistantMessageId,
-      callId: key,
-      record,
-      status,
-      output,
     });
   }
 }

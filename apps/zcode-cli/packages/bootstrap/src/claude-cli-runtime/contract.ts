@@ -6,12 +6,15 @@
  */
 import type {
   Logger,
+  MessageId,
   QueryId,
   SessionEvent,
   SessionId,
   SessionProjection,
   SessionStorePort,
   TraceContext,
+  TurnId,
+  TurnInputIntentMetadata,
 } from "@zcode/contracts";
 import type { PromptAdmissionReceipt, TurnAttachment } from "@zcode/core";
 
@@ -68,6 +71,13 @@ export interface ClaudeAdmitOptions {
    * the prompt only; the stored and displayed user message keep the original text.
    */
   contextPrefix?: string;
+  /**
+   * Pre-assigned user message id. Queue drain emits `TurnSteerDrained` before the turn starts,
+   * so the drained row and the new turn must anchor to the same message (docs §7).
+   */
+  userMessageId?: MessageId;
+  /** Canonical intent metadata from v4 admission; drives delivery and the `TurnSteer*` payloads. */
+  intent?: TurnInputIntentMetadata;
 }
 
 /** Surface used by `input-facade`; implemented by `ClaudeChatSession`. */
@@ -75,7 +85,15 @@ export interface ClaudeChatRuntime {
   readonly busy: boolean;
   /** Settles when the running turn (if any) ends. */
   readonly idle: Promise<void>;
+  /** Turn id of the running turn, for `TurnSteer*` payloads; `undefined` when idle. */
+  readonly activeTurnId: TurnId | undefined;
   admitPrompt(input: string, options: ClaudeAdmitOptions): PromptAdmissionReceipt;
+  /**
+   * Steer the running turn (docs/claude-subscription.md §7 guide): persist + emit the user
+   * message row now and write it to stdin; the CLI merges it at the next tool-call boundary
+   * or starts a new turn after the current one ends. Throws when no turn is running.
+   */
+  steerPrompt(input: string, options: ClaudeAdmitOptions): void;
   stopTurn(): void;
   close(): Promise<void>;
 }

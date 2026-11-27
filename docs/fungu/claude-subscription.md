@@ -82,6 +82,18 @@ Satu chat bisa berganti antara model Claude (proses `claude`) dan model provider
 - Isi lampiran ke Claude: gambar dikirim sebagai blok `image` base64 dan PDF sebagai blok `document` base64. Gambar/PDF yang sudah disimpan sebagai artifact (`zcode-artifact://`) dikembalikan ke data URL sebelum dikirim (`materializeArtifactAttachmentsForClaude`), karena sebelumnya URI itu terkirim sebagai base64 dan Claude tidak bisa melihat gambar. File lain dikirim sebagai teks `[Attachment: nama — path]` supaya Claude bisa membukanya dengan Read.
 - Susulan dibatasi 40 pesan / 24.000 karakter terakhir; bagian tertua dibuang dengan penanda "(riwayat lebih lama dipotong)".
 
+### 7. Antrean dan steer saat giliran berjalan
+
+Saat satu giliran Claude berjalan, pesan berikutnya tidak lagi menunggu diam-diam. Perilakunya mengikuti setting **Perilaku interaksi** (Pengaturan → Perilaku & alat → "Interaction behavior", `followupMode`: `queue`/`guide`) yang sama dengan runtime ZCode; Ctrl/Cmd+Enter membalik delivery (aturan UI yang sama, `resolveOppositeFollowupDelivery`).
+
+- **Antre (mode queue; juga guide + lampiran, sama dengan fallback `guide.attachmentsUnsupported` di ZCode)**: input diterima segera (ACK tidak menunggu giliran berjalan). Event `TurnSteerQueued` (`admittedDelivery: "queue"`, `targetTurnId` = giliran aktif, `pendingInputId` = `intent.queueItemId`) dipancarkan dari jalur Claude, jadi pesan tampil di panel antrean yang sama dengan runtime ZCode dan bisa dihapus (`TurnSteerDiscarded`). Controller Claude menahan item di memori; saat giliran selesai, item dikeluarkan berurutan (FIFO): `TurnSteerDrained` (delivery `queue`, `drainedInputs` memuat `messageId`) → giliran baru lewat `admitPrompt` dengan `userMessageId` yang sama → stdin. Tiap item antrean menjadi satu giliran baru; ganti model/effort item antrean diterapkan saat drain (`set_model`/`apply_flag_settings`).
+- **Steer (mode guide, tanpa lampiran)**: pesan ditulis ke stdin CLI segera. Event `TurnSteerDrained` (delivery `guide`) + persistensi pesan user dipancarkan saat pengiriman, jadi baris pesan tampil di transcript dalam giliran berjalan. CLI menyalurkannya di boundary tool call berikutnya (respons lanjutan dalam giliran sama) atau memulai giliran baru bila giliran berakhir lebih dulu. Tidak ada item antrean yang tampil.
+- **Kirim sekarang (`startNow`, Ctrl/Cmd+Enter di mode queue)**: giliran Claude berjalan diinterupsi (`control_request interrupt` + grace 5 detik, sama dengan tombol stop), lalu pesan ini dimulai sebagai giliran baru. Sisa antrean tetap dan mengalir setelah giliran baru selesai.
+- **Sintesis giliran auto-start**: steer yang ditulis tepat saat giliran berakhir membuat CLI memulai giliran baru sendiri. Setelah `result` diterima (tidak ada giliran aktif) dan muncul stream/assistant event baru, `ClaudeChatSession` membuat giliran sintetis (`TurnStarted`) yang mengikat pesan steer terlama yang belum terikat giliran. Steer yang tergabung ke giliran berjalan ditutup oleh `TurnComplete` giliran itu.
+- Pemilik antrean: `ClaudeChatController` (memori proses CLI, per sesi). Hilang saat proses CLI dimulai ulang, sama seperti antrean runtime ZCode.
+- Panel antrean untuk item Claude: tampil + hapus. Edit isi, ubah urutan, dan kirim item sekarang disembunyikan (tombol runtime saja).
+- Antrean Claude selalu auto-drain; toggle autoDrain panel belum berlaku untuk antrean Claude.
+
 ## Pemilik state dan urutan event
 
 | State                                   | Pemilik tunggal                                                        | Pembaca                        |
@@ -89,6 +101,7 @@ Satu chat bisa berganti antara model Claude (proses `claude`) dan model provider
 | Sakelar dan daftar model tercentang     | `AppSettings` (setting service)                                        | UI pengaturan, composer        |
 | Status binary/login, daftar model CLI   | `claude-cli-service` (Host lokal, cache per versi binary)              | UI lewat RPC                   |
 | Proses `claude` per sesi, giliran aktif | `ClaudeChatSession` di zcode-cli (dibuat oleh `input-facade` per sesi) | runtime lewat `appendEvent`    |
+| Antrean item giliran Claude             | `ClaudeChatController` di zcode-cli (memori, per sesi)                 | proyeksi lewat event `TurnSteer*` |
 | Transcript, proyeksi v4, antrean        | runtime zcode-cli yang sudah ada                                       | UI v4                          |
 | `session_id` Claude                     | entri session store CLI                                                | `ClaudeChatSession` saat spawn |
 
@@ -109,9 +122,21 @@ UI sendText(modelSelection.providerId = "claude-cli")
 
 Event ditulis berurutan lewat satu antrean promise per sesi, jadi nomor urut event mengikuti urutan stream CLI. Baris `system` yang datang setelah `result` tidak menutup giliran.
 
+Input yang masuk saat giliran berjalan (§7):
+
+```
+UI sendText (busy) → admit controller
+  queue : TurnSteerQueued → ACK queued (segera)
+          …giliran selesai → TurnSteerDrained(queue) → ModelSelected → user message → TurnStarted → …
+  guide : TurnSteerDrained(guide) + user message tersimpan → stdin segera (giliran berjalan tetap sama)
+  now   : interrupt → TurnComplete(cancelled) → user message → TurnStarted (giliran baru) → sisa antrean mengalir
+```
+
 ## Batasan versi ini
 
-- Belum ada: antrean/steer selama giliran berjalan (pesan berikutnya menunggu giliran selesai), menu `/` dari CLI, AskUserQuestion/ExitPlanMode khusus, elicitation MCP, lampiran selain gambar, judul otomatis, fork sesi.
+- Belum ada: menu `/` dari CLI, AskUserQuestion/ExitPlanMode khusus, elicitation MCP, lampiran selain gambar, judul otomatis, fork sesi.
+- Lanjutan antrean/steer Claude (belum dikerjakan): edit isi item antrean, ubah urutan item, kirim item sekarang (promotion), toggle autoDrain khusus antrean Claude.
+- Antrean/steer hanya untuk giliran engine Claude. Pesan bermodel non-Claude yang dikirim saat giliran Claude berjalan tetap mengikuti jalur runtime ZCode yang ada (perilaku lama: runtime Core tidak melihat giliran Claude, jadi pesan itu langsung berjalan); menyatukan antrean dua engine adalah lanjutan tersendiri.
 - Tidak mendukung remote workspace.
 - Pilihan model Claude untuk sesi yang sudah ada hanya disimpan di draft composer (dikirim bersama setiap pesan), tidak lewat `switchModelConfig`, karena registry ZCode tidak mengenal provider `claude-cli`. Setiap giliran Claude menulis `ModelSelected` (provider `claude-cli`) ke event sesi, sehingga config sesi menunjuk model Claude yang terakhir dipakai.
 - Binary dijalankan tanpa shell, jadi di Windows harus berupa `claude.exe` (installer resmi). Shim npm `claude.cmd` belum didukung.
@@ -130,3 +155,9 @@ Event ditulis berurutan lewat satu antrean promise per sesi, jadi nomor urut eve
 10. Tombol login ditekan dua kali → hanya satu proses `claude auth login`.
 11. Belum login, kirim pesan ke Haiku → banner error menampilkan **Login Claude**; setelah login banner hilang.
 12. Lampirkan gambar, kirim ke Haiku dan tanya isinya → Claude menjelaskan isi gambar, bukan hanya nama file.
+13. Giliran Haiku berjalan, mode queue, kirim dua pesan → keduanya tampil di panel antrean (ACK kirim cepat), jalan berurutan setelah giliran selesai, masing-masing sebagai giliran baru.
+14. Hapus salah satu item antrean → hilang dari panel dan tidak dijalankan.
+15. Mode guide, kirim pesan saat tool call berjalan → pesan tampil di transcript dan Claude menyebutnya di respons lanjutan giliran yang sama (steer).
+16. "Kirim sekarang" (Ctrl/Cmd+Enter di mode queue) saat giliran berjalan → giliran berjalan terinterupsi (TurnComplete cancelled), pesan jalan sebagai giliran baru, sisa antrean mengalir setelahnya.
+17. Steer ditulis tepat saat giliran berakhir → CLI memulai giliran baru; transcript tetap benar (giliran sintetis TurnStarted untuk pesan steer).
+18. Mode guide + lampiran gambar saat giliran berjalan → pesan jatuh ke antrean (fallback sama seperti ZCode), jalan setelah giliran selesai dengan lampiran terkirim ke Claude.

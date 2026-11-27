@@ -20,7 +20,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 
 | Feature | Spec | Status |
 | ------- | ---- | ------ |
-| Claude subscription: chat with Claude models through the user's own Claude CLI (switch and model picks in Settings → Model, Claude group and effort in the composer) | [docs/fungu/claude-subscription.md](docs/fungu/claude-subscription.md) | Desktop local |
+| Claude subscription: chat with Claude models through the user's own Claude CLI (switch and model picks in Settings → Model, Claude group and effort in the composer, queue and steer during a running turn following Interaction behavior) | [docs/fungu/claude-subscription.md](docs/fungu/claude-subscription.md) | Desktop local |
 | Focus (always on): the sidebar shows only projects and chats in the focus list; what you create joins it automatically, Done removes a chat, and the Focus dialog picks the rest | [docs/project-focus.md](docs/project-focus.md) | Desktop and Web |
 | Fungu identity: every visible name and icon is Fungu; installed Fungu and Fungu Dev are separated (name, profile, data folder, protocol), installed with `pnpm fungu:install` | [docs/fungu/identitas-dan-isolasi.md](docs/fungu/identitas-dan-isolasi.md) | Windows desktop |
 

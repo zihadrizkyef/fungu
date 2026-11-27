@@ -2,8 +2,10 @@
  * Per-session owner of the Claude chat process. `input-facade` calls `admit` for prompts whose
  * model selection uses provider `claude-cli`; everything else keeps the ZCode runtime path.
  *
- * Order per prompt: wait for the running Claude turn (simple FIFO, no steer yet) → create the
- * process lazily (with `--resume` from the store) or reuse it → admit the prompt.
+ * Admission (docs/claude-subscription.md §7): idle → start; busy → queue (default), steer
+ * (guide, no attachments) or preempt (startNow). Queue items are held here, announced with
+ * `TurnSteerQueued`, and drained FIFO at the next turn boundary. Drain awaits
+ * `session.quiesced`, so a CLI auto-started steer turn can never race the drained stdin write.
  */
 import {
   CLAUDE_CLI_PROVIDER_ID,
@@ -11,12 +13,63 @@ import {
   sameClaudePermissionMode,
   shouldRespawnForClaudePermissionMode,
 } from "@zcode/shared/claude-cli";
-import type { Logger, SessionEvent, SessionId, SessionProjection, SessionStorePort, TraceContext } from "@zcode/contracts";
+import {
+  SessionEventType,
+  createMessageId,
+  createSessionEvent,
+  createTurnId,
+  type Logger,
+  type SessionEvent,
+  type SessionId,
+  type SessionProjection,
+  type SessionStorePort,
+  type TraceContext,
+  type TurnId,
+  type TurnInputIntentMetadata,
+} from "@zcode/contracts";
 import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
 import type { ClaudeAdmitOptions, ClaudeModelSelection } from "./contract.js";
 import { buildCatchUp } from "./contextCatchUp.js";
+import { claudeAttachmentMetas, saveClaudeUserMessage } from "./transcriptPersistence.js";
 import { readStoredClaudeSession, writeStoredClaudeSession } from "./sessionResume.js";
+
+/** Match Core's queue payload preview/size so the projection renders identical rows. */
+const PREVIEW_CHARS = 200;
+
+function previewInput(value: string): string {
+  const normalized = value.replace(/\s+/g, " ").trim();
+  if (normalized.length <= PREVIEW_CHARS) return normalized;
+  return `${normalized.slice(0, PREVIEW_CHARS)}...`;
+}
+
+function measureUtf8Bytes(value: string): number {
+  return new TextEncoder().encode(value).byteLength;
+}
+
+type Delivery = "startNow" | "queue" | "guide";
+
+/** Map the v4 requested delivery to the Claude admission route (attachments → queue). */
+function resolveDelivery(
+  intent: TurnInputIntentMetadata | undefined,
+  hasAttachments: boolean,
+): Delivery {
+  const requested = intent?.requestedDelivery ?? "startNow";
+  if (requested === "guide" && hasAttachments) {
+    // guide + attachments: same fallback as Core (guide.attachmentsUnsupported) → queue.
+    return "queue";
+  }
+  return requested === "auto" ? "startNow" : requested;
+}
+
+/** One held queue item, frozen at admission time (model, attachments, intent). */
+interface HeldItem {
+  pendingInputId: string;
+  input: string;
+  selection: ClaudeModelSelection;
+  mode: string | undefined;
+  options: ClaudeAdmitOptions;
+}
 
 export interface ClaudeChatController {
   /** `true` when this selection must run through the Claude CLI. */
@@ -27,6 +80,10 @@ export interface ClaudeChatController {
     mode: string | undefined,
     options: ClaudeAdmitOptions,
   ): Promise<PromptAdmissionReceipt>;
+  /** `true` when the pending input id belongs to this controller's Claude queue. */
+  ownsPendingInput(pendingInputId: string): boolean;
+  /** Remove a held queue item; emits `TurnSteerDiscarded`. `false` when not held here. */
+  discardPendingInput(pendingInputId: string, reason?: string): Promise<boolean>;
   /**
    * Catch-up block for a prompt about to run on the ZCode runtime: Claude turns the runtime has
    * not seen (docs/claude-subscription.md §6). `undefined` when there are none.
@@ -45,18 +102,56 @@ export function createClaudeChatController(deps: {
   logger: Logger;
 }): ClaudeChatController {
   let session: ClaudeChatSession | null = null;
-  let queue: Promise<unknown> = Promise.resolve();
+  const pending: HeldItem[] = [];
   // Claude 消息早于此刻的部分已在 cold resume 时 hydrate 进 runtime，不需要再补给它。
   const runtimeSeenUntil = Date.now();
+
+  /**
+   * Serializes admission decisions and drain steps. Drain steps may await `quiesced` (which
+   * resolves from CLI stream events, independent of this gate), so no deadlock is possible.
+   */
+  let gate: Promise<void> = Promise.resolve();
+  const serialize = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = gate.then(task, task);
+    gate = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  };
+
+  const emitEvent = (
+    type: SessionEventType,
+    payload: unknown,
+    turnId: TurnId | undefined,
+  ): void => {
+    const event = createSessionEvent(type, deps.sessionId, payload, {
+      ...(turnId ? { turnId } : {}),
+      traceId: deps.traceContext.traceId,
+    });
+    void deps
+      .appendEvent(event, deps.traceContext)
+      .catch((error: unknown) =>
+        deps.logger.warn("Claude queue event append failed", {
+          module: "bootstrap.claude_cli_runtime",
+          error: error instanceof Error ? error.message : String(error),
+          sessionEventType: type,
+        }),
+      );
+  };
 
   const ensureSession = async (
     selection: ClaudeModelSelection,
     mode: string | undefined,
+    deferMode = false,
   ): Promise<ClaudeChatSession> => {
     // `null` = mode absent/unknown: a new process uses the CLI default (Manual), a live one
     // keeps whatever it runs with — never silently downgrade a bypass session.
     const claudeMode = claudePermissionModeFromSessionMode(mode);
     if (session?.alive) {
+      // deferMode: a mid-turn admission (hold/steer) must never sync or respawn — that would
+      // kill a running turn; the mode is applied when the next turn actually starts.
+      if (deferMode) return session;
       if (claudeMode === null || sameClaudePermissionMode(session.claudePermissionMode, claudeMode)) {
         return session;
       }
@@ -100,36 +195,244 @@ export function createClaudeChatController(deps: {
     return session;
   };
 
+  /** Every turn the controller starts drains the queue again after it completes. */
+  const chainDrain = (receipt: PromptAdmissionReceipt): void => {
+    if (receipt.kind !== "started") return;
+    void receipt.completion.then(
+      () => void serialize(() => drainStep()),
+      () => void serialize(() => drainStep()),
+    );
+  };
+
+  const startTurn = async (
+    item: { input: string; selection: ClaudeModelSelection; mode: string | undefined; options: ClaudeAdmitOptions },
+    ensured?: ClaudeChatSession,
+  ): Promise<PromptAdmissionReceipt> => {
+    const current = ensured ?? (await ensureSession(item.selection, item.mode));
+    const contextPrefix = await buildCatchUp(deps.sessionStore, deps.sessionId, "claude");
+    const receipt = current.admitPrompt(item.input, {
+      ...item.options,
+      ...(contextPrefix ? { contextPrefix } : {}),
+      model: item.selection.modelId,
+      ...(item.selection.options?.reasoningLevel ? { effort: item.selection.options.reasoningLevel } : {}),
+    });
+    chainDrain(receipt);
+    return receipt;
+  };
+
+  /**
+   * Non-blocking drain step: it runs inside the gate but never awaits a running turn or
+   * unread steer delivery (that would block other admissions' ACK for minutes). Instead it
+   * re-arms itself on the next turn end / quiesce and returns immediately. Busy checks read
+   * the live process before any mode transition (a respawn must not kill a running turn).
+   */
+  const drainStep = async (): Promise<void> => {
+    if (pending.length === 0) return;
+    const item = pending[0];
+    const existing = session;
+    if (existing?.busy) {
+      void existing.idle.then(
+        () => scheduleDrain(),
+        () => scheduleDrain(),
+      );
+      return;
+    }
+    if (existing && existing.pendingSteerCount > 0) {
+      // The CLI auto-starts a turn for the unread steer; wait it out via quiesce.
+      void existing.quiesced.then(
+        () => scheduleDrain(),
+        () => scheduleDrain(),
+      );
+      return;
+    }
+    const current = await ensureSession(item.selection, item.mode);
+    if (current.busy || current.pendingSteerCount > 0) {
+      void current.quiesced.then(
+        () => scheduleDrain(),
+        () => scheduleDrain(),
+      );
+      return;
+    }
+    const next = pending.shift();
+    if (!next) return;
+
+    const messageId = createMessageId();
+    // Durable row first: TurnSteerDrained releases the live-input pin, which must not outrun
+    // the persisted transcript (same invariant as Core's session-input promotion).
+    if (deps.sessionStore) {
+      await saveClaudeUserMessage(deps.sessionStore, {
+        sessionId: deps.sessionId,
+        messageId,
+        createdAt: Date.now(),
+        text: next.input,
+        attachments: claudeAttachmentMetas(next.options.attachments ?? []),
+      }).catch((error: unknown) =>
+        deps.logger.warn("Claude queued message persistence failed", {
+          module: "bootstrap.claude_cli_runtime",
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+    const boundaryTurnId = current.lastTurnId ?? current.activeTurnId;
+    emitEvent(
+      SessionEventType.TurnSteerDrained,
+      {
+        pendingInputIds: [next.pendingInputId],
+        ...(next.options.queryId ? { queryIds: [next.options.queryId] } : {}),
+        targetTurnId: boundaryTurnId,
+        injectedMessageIds: [messageId],
+        drainedInputs: [
+          {
+            pendingInputId: next.pendingInputId,
+            messageId,
+            text: next.options.displayInput ?? next.input,
+            delivery: "queue",
+            ...(next.options.intent ? { intent: next.options.intent } : {}),
+          },
+        ],
+      },
+      boundaryTurnId,
+    );
+    const receipt = await startTurn(
+      {
+        input: next.input,
+        selection: next.selection,
+        mode: next.mode,
+        options: { ...next.options, userMessageId: messageId },
+      },
+      current,
+    );
+  };
+
+  const scheduleDrain = (): void => {
+    void serialize(() => drainStep()).catch((error: unknown) =>
+      deps.logger.warn("Claude queue drain failed", {
+        module: "bootstrap.claude_cli_runtime",
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+  };
+
   return {
     handles: (selection): selection is ClaudeModelSelection =>
       selection?.providerId === CLAUDE_CLI_PROVIDER_ID,
-    admit: (input, selection, mode, options) => {
-      // Serialize admissions: the next prompt waits until the previous Claude turn ends.
-      const admission = queue.then(async () => {
-        // Wait for the running turn BEFORE the mode transition, so a respawn (close()) can
-        // never interrupt a turn in flight.
+    admit: (input, selection, mode, options) =>
+      serialize(async () => {
+        const delivery = resolveDelivery(
+          options.intent,
+          (options.attachments?.length ?? 0) > 0,
+        );
+        // "Busy" is read off the live process BEFORE any mode transition: a respawn
+        // (close()) may only happen while idle so it can never interrupt a turn in flight.
         const existing = session;
-        if (existing) while (existing.busy) await existing.idle;
-        const current = await ensureSession(selection, mode);
-        while (current.busy) await current.idle;
-        const contextPrefix = await buildCatchUp(deps.sessionStore, deps.sessionId, "claude");
-        return current.admitPrompt(input, {
-          ...options,
-          ...(contextPrefix ? { contextPrefix } : {}),
-          model: selection.modelId,
-          ...(selection.options?.reasoningLevel ? { effort: selection.options.reasoningLevel } : {}),
-        });
-      });
-      queue = admission.then(
-        (receipt) => (receipt.kind === "started" ? receipt.completion.catch(() => undefined) : undefined),
-        () => undefined,
-      );
-      return admission;
-    },
+        const busy =
+          (existing?.busy ?? false) ||
+          (existing ? existing.pendingSteerCount > 0 : false) ||
+          pending.length > 0;
+
+        if (!busy) {
+          const current = await ensureSession(selection, mode);
+          return await startTurn({ input, selection, mode, options }, current);
+        }
+        if (delivery === "startNow" && existing?.busy && existing.pendingSteerCount === 0) {
+          // Send-now preempts the running turn (same as the stop button), then starts.
+          // With unread steers the CLI would run them first, so hold as a queue item instead.
+          existing.stopTurn();
+          await existing.idle;
+          const current = await ensureSession(selection, mode);
+          return await startTurn({ input, selection, mode, options }, current);
+        }
+        if (delivery === "guide" && existing?.busy) {
+          const contextPrefix = await buildCatchUp(deps.sessionStore, deps.sessionId, "claude");
+          existing.steerPrompt(input, {
+            ...options,
+            ...(contextPrefix ? { contextPrefix } : {}),
+            model: selection.modelId,
+            ...(selection.options?.reasoningLevel
+              ? { effort: selection.options.reasoningLevel }
+              : {}),
+            intent: options.intent ? { ...options.intent, admittedDelivery: "guide" } : undefined,
+          });
+          return {
+            kind: "queued",
+            pendingInputId: options.intent?.queueItemId ?? options.inputId ?? createMessageId(),
+            queueLength: pending.length,
+            turnId: existing.activeTurnId as TurnId,
+          };
+        }
+        return await holdForQueue(input, selection, mode, options);
+      }),
+
+    ownsPendingInput: (pendingInputId) =>
+      pending.some((item) => item.pendingInputId === pendingInputId),
+
+    discardPendingInput: (pendingInputId, reason) =>
+      serialize(async () => {
+        const index = pending.findIndex((item) => item.pendingInputId === pendingInputId);
+        if (index < 0) return false;
+        const [item] = pending.splice(index, 1);
+        const boundaryTurnId = session?.lastTurnId ?? session?.activeTurnId ?? createTurnId();
+        emitEvent(
+          SessionEventType.TurnSteerDiscarded,
+          {
+            pendingInputIds: [item.pendingInputId],
+            targetTurnId: boundaryTurnId,
+            reason: reason === "promoted" ? "promoted" : "user_removed",
+          },
+          boundaryTurnId,
+        );
+        return true;
+      }),
+
     runtimeCatchUp: () => buildCatchUp(deps.sessionStore, deps.sessionId, "runtime", runtimeSeenUntil),
     close: async () => {
       await session?.close();
       session = null;
     },
   };
+
+  async function holdForQueue(
+    input: string,
+    selection: ClaudeModelSelection,
+    mode: string | undefined,
+    options: ClaudeAdmitOptions,
+  ): Promise<PromptAdmissionReceipt> {
+    // Holding never transitions the permission mode: the live process keeps running; the
+    // held item's mode is applied when it drains into a turn.
+    const current = await ensureSession(selection, mode, true);
+    const pendingInputId = options.intent?.queueItemId ?? options.inputId ?? createMessageId();
+    const intent: TurnInputIntentMetadata | undefined = options.intent
+      ? { ...options.intent, admittedDelivery: "queue" }
+      : undefined;
+    const turnId = current.activeTurnId ?? current.lastTurnId ?? createTurnId();
+    emitEvent(
+      SessionEventType.TurnSteerQueued,
+      {
+        pendingInputId,
+        ...(options.inputId ? { inputId: options.inputId } : {}),
+        ...(options.queryId ? { queryId: options.queryId } : {}),
+        input,
+        inputPreview: previewInput(options.displayInput ?? input),
+        inputSize: measureUtf8Bytes(input),
+        ...(intent ? { intent } : {}),
+        targetTurnId: turnId,
+        queueLength: pending.length + 1,
+      },
+      turnId,
+    );
+    pending.push({
+      pendingInputId,
+      input,
+      selection,
+      mode,
+      options,
+    });
+    scheduleDrain();
+    return {
+      kind: "queued",
+      pendingInputId,
+      queueLength: pending.length,
+      turnId,
+    };
+  }
 }

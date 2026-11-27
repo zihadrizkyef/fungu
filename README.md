@@ -20,7 +20,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 
 | Fitur | Spesifikasi | Status |
 | ----- | ----------- | ------ |
-| Langganan Claude: chat dengan model Claude lewat Claude CLI milik user (sakelar dan pilihan model di Pengaturan → Model, grup Claude dan effort di composer) | [docs/fungu/claude-subscription.md](docs/fungu/claude-subscription.md) | Desktop lokal |
+| Langganan Claude: chat dengan model Claude lewat Claude CLI milik user (sakelar dan pilihan model di Pengaturan → Model, grup Claude dan effort di composer, antrean dan steer saat giliran berjalan mengikuti Perilaku interaksi) | [docs/fungu/claude-subscription.md](docs/fungu/claude-subscription.md) | Desktop lokal |
 | Fokus (selalu aktif): sidebar hanya berisi project dan chat di daftar fokus; yang dibuat user otomatis masuk, tombol Selesai mengeluarkan chat, dialog Fokus untuk memilih | [docs/project-focus.md](docs/project-focus.md) | Desktop dan Web |
 | Identitas Fungu: semua nama tampilan dan ikon jadi Fungu; Fungu terpasang dan Fungu Dev terpisah (nama, profil, folder data, protokol), dipasang dengan `pnpm fungu:install` | [docs/fungu/identitas-dan-isolasi.md](docs/fungu/identitas-dan-isolasi.md) | Desktop Windows |
 

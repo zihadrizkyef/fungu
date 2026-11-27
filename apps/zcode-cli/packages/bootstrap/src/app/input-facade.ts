@@ -233,6 +233,7 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
               queryId: options?.queryId,
               traceContext: options?.traceContext ?? deps.traceContext,
               ...(prepared.input !== promptInput.text ? { displayInput: promptInput.text } : {}),
+              ...(options?.intent ? { intent: options.intent } : {}),
               // Claude CLI perlu isi gambar inline; URI artifact diganti data URL (lihat prompt-input.ts).
               ...(prepared.storedAttachments
                 ? {
@@ -244,7 +245,17 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
                 : {}),
             },
           );
-          if (claudeResult.kind !== "started") throw new Error("Claude runtime cannot queue turns");
+          // Antrean/steer saat giliran berjalan (docs/fungu/claude-subscription.md §7):
+          // receipt queued langsung diteruskan; drain dilakukan controller di batas giliran.
+          if (claudeResult.kind !== "started") {
+            await recordAcceptedInputHistory(
+              promptInput.text,
+              "steered_input",
+              options?.traceContext ?? deps.traceContext,
+              prepared.storedAttachments,
+            );
+            return claudeResult;
+          }
           await recordAcceptedInputHistory(
             promptInput.text,
             "prompt",
@@ -350,6 +361,11 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
       }
     },
     removeQueueItem: async (pendingInputId, options) => {
+      // Fungu: antrean Claude dimiliki ClaudeChatController (docs/fungu/claude-subscription.md §7);
+      // TurnSteerDiscarded dipancarkan di sana, runtime ZCode tidak mengenal item ini.
+      if (deps.claudeChat?.ownsPendingInput(pendingInputId)) {
+        return deps.claudeChat.discardPendingInput(pendingInputId, options?.reason);
+      }
       // v4 queue 单项删除：把 v4 命令桥到 runtime 单项 pending-input 移除。
       return deps.runtime.removePendingInputById({
         pendingInputId,
