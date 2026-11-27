@@ -1,5 +1,5 @@
 import { memo, type Ref } from "react";
-import { Bell, Clock, Folder, Hash, ListFilter, Search } from "lucide-react";
+import { Bell, Clock, Folder, Hash, ListFilter, Search, Target } from "lucide-react";
 import type { ProjectSidebarProps, ProjectSidebarView } from "@/project-sidebar/contract.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -20,11 +20,14 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
   view,
   onViewChange,
   groupedActionsRef,
+  onOpenFocus,
 }: {
   onOpenCommandCenter: ProjectSidebarProps["onOpenCommandCenter"];
   view: ProjectSidebarView;
   onViewChange(view: ProjectSidebarView): void;
   groupedActionsRef?: Ref<HTMLDivElement>;
+  /** Fungu: membuka dialog Fokus (docs/project-focus.md). */
+  onOpenFocus?(): void;
 }) {
   const { intl } = useZCodeIntl();
   return (
@@ -42,6 +45,20 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
         ref={groupedActionsRef}
         className={view === "grouped" ? "flex items-center gap-1" : "hidden"}
       />
+      {onOpenFocus ? (
+        <ControlHintTooltip title={intl.formatMessage({ id: "project.focusDialogTitle" })}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 text-foreground-subtle hover:text-foreground"
+            data-testid="sidebar-focus-open"
+            aria-label={intl.formatMessage({ id: "project.focusDialogTitle" })}
+            onClick={onOpenFocus}
+          >
+            <Target className="size-3.5" />
+          </Button>
+        </ControlHintTooltip>
+      ) : null}
       <ControlHintTooltip
         // 原因：快捷键拼入标题会继承标题样式；用独立 shortcut 复用标准键帽。
         title={intl.formatMessage({ id: "commandCenter.open" })}

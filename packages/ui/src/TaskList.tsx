@@ -52,6 +52,8 @@ export const TaskList = memo(function TaskList({
   mobileActiveTaskKey,
   readOnlyReason,
   onOpenFileTree,
+  isFocused = true,
+  onToggleFocus,
   organizationActions,
   renameOnDoubleClick = true,
 }: {
@@ -81,6 +83,9 @@ export const TaskList = memo(function TaskList({
   mobileActiveTaskKey?: string | null;
   readOnlyReason?: string;
   onOpenFileTree?: () => void | Promise<void>;
+  /** Fungu: tombol hover Selesai / Fokuskan (docs/project-focus.md). */
+  isFocused?: boolean;
+  onToggleFocus?: () => void;
   renameOnDoubleClick?: boolean;
 }) {
   const { intl } = useZCodeIntl();
@@ -393,6 +398,8 @@ export const TaskList = memo(function TaskList({
         onMarkTaskAsUnread={handleMarkTaskAsUnread}
         onOpenTaskContextMenu={handleOpenTaskContextMenu}
         onOpenFileTree={onOpenFileTree}
+        isFocused={isFocused}
+        onToggleFocus={onToggleFocus}
         actionsDisabled={Boolean(readOnlyReason)}
         actionsDisabledReason={readOnlyReason}
         renameOnDoubleClick={renameOnDoubleClick}

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
+  ProjectTask,
   ProjectAvailability,
   ProjectSidebarView,
   VirtualProject,
 } from "@/project-sidebar/contract.js";
 import { projectKey } from "@/project-sidebar/view.js";
+import { taskFocusKey, type ProjectFocusState } from "@/project-sidebar/focus.js";
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
 import { readWorkspaceExpansionState } from "@/lib/workspaceExpansionPreference.js";
 
@@ -18,6 +20,20 @@ interface Preferences {
   order: string[];
   view: ProjectSidebarView;
   expanded: Record<string, boolean>;
+  // Fungu: fokus project dan chat selesai (docs/project-focus.md); hanya tampilan per perangkat.
+  focusedProjects: string[];
+  focusedTasks: string[];
+  /** Project yang sudah pernah terlihat; project baru di luar daftar ini otomatis difokuskan. null = belum pernah dimuat. */
+  seenProjects: string[] | null;
+}
+function readStringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? [...new Set(value.filter((key): key is string => typeof key === "string"))]
+    : [];
+}
+function toggleKey(list: string[], key: string, on: boolean): string[] {
+  const rest = list.filter((item) => item !== key);
+  return on ? [...rest, key] : rest;
 }
 function read(key: string): Record<string, unknown> {
   try {
@@ -48,6 +64,9 @@ export function useProjectSidebarPreferences(
     [availability],
   );
   const [legacyExpansion] = useState(readWorkspaceExpansionState);
+  // Fungu: instalasi baru (belum ada preferensi sidebar sama sekali) memfokuskan project awal,
+  // supaya sidebar tidak kosong di hari pertama; upgrade dari ZCode mulai dengan fokus kosong.
+  const [freshInstall] = useState(() => Object.keys(read(KEY)).length === 0);
   const [preferences, setPreferences] = useState<Preferences>(() => {
     const saved = read(KEY);
     return {
@@ -66,6 +85,9 @@ export function useProjectSidebarPreferences(
               Object.entries(saved.expanded).filter(([, v]) => typeof v === "boolean"),
             )
           : {},
+      focusedProjects: readStringList(saved.focusedProjects),
+      focusedTasks: readStringList(saved.focusedTasks),
+      seenProjects: Array.isArray(saved.seenProjects) ? readStringList(saved.seenProjects) : null,
     };
   });
   useEffect(() => {
@@ -91,6 +113,11 @@ export function useProjectSidebarPreferences(
                   ),
                 )
               : previous.expanded,
+          focusedProjects: readStringList(value.focusedProjects),
+          focusedTasks: readStringList(value.focusedTasks),
+          seenProjects: Array.isArray(value.seenProjects)
+            ? readStringList(value.seenProjects)
+            : previous.seenProjects,
         }));
       } catch {
         /* 损坏的偏好不影响当前项目目录。 */
@@ -118,6 +145,30 @@ export function useProjectSidebarPreferences(
       return next;
     });
   }, [currentKeys, loading, upgradeKeys]);
+  // Fungu: project yang baru muncul (dibuat/ditambahkan user) otomatis masuk fokus.
+  // Pemuatan pertama hanya mencatat project yang sudah ada tanpa memfokuskannya.
+  useEffect(() => {
+    if (loading) return;
+    const keys = JSON.parse(currentKeys) as string[];
+    setPreferences((previous) => {
+      // Tree kosong sesaat (layanan belum siap) tidak boleh dijadikan dasar "sudah terlihat",
+      // kalau tidak semua project yang muncul sesudahnya dianggap baru dan ikut difokuskan.
+      if (!previous.seenProjects && !keys.length) return previous;
+      const seen = new Set(previous.seenProjects ?? []);
+      const fresh = keys.filter((key) => !seen.has(key));
+      if (!fresh.length && previous.seenProjects) return previous;
+      const next = {
+        ...previous,
+        seenProjects: [...seen, ...fresh],
+        focusedProjects:
+          previous.seenProjects || freshInstall
+            ? [...new Set([...previous.focusedProjects, ...fresh])]
+            : previous.focusedProjects,
+      };
+      write(KEY, next);
+      return next;
+    });
+  }, [currentKeys, loading, freshInstall]);
   const changeOrder = useCallback(
     (change: (order: string[]) => string[]) => {
       setPreferences((previous) => {
@@ -153,8 +204,42 @@ export function useProjectSidebarPreferences(
       return next;
     });
   }, []);
+  const setProjectFocused = useCallback(
+    (project: VirtualProject, focused: boolean) =>
+      setPreferences((previous) => {
+        const next = {
+          ...previous,
+          focusedProjects: toggleKey(previous.focusedProjects, projectKey(project), focused),
+        };
+        write(KEY, next);
+        return next;
+      }),
+    [],
+  );
+  const setTaskFocused = useCallback(
+    (task: ProjectTask, focused: boolean) =>
+      setPreferences((previous) => {
+        const next = {
+          ...previous,
+          focusedTasks: toggleKey(previous.focusedTasks, taskFocusKey(task), focused),
+        };
+        write(KEY, next);
+        return next;
+      }),
+    [],
+  );
+  const focus = useMemo<ProjectFocusState>(
+    () => ({
+      focusedProjects: preferences.focusedProjects,
+      focusedTasks: preferences.focusedTasks,
+    }),
+    [preferences.focusedProjects, preferences.focusedTasks],
+  );
   return useMemo(
     () => ({
+      focus,
+      setProjectFocused,
+      setTaskFocused,
       order: preferences.order,
       prepend: (project: VirtualProject) =>
         changeOrder((order) => [
@@ -194,6 +279,16 @@ export function useProjectSidebarPreferences(
         }),
       setExpanded,
     }),
-    [preferences, changeOrder, setView, setExpanded, legacyExpansion, upgradeKeys],
+    [
+      preferences,
+      changeOrder,
+      setView,
+      setExpanded,
+      legacyExpansion,
+      upgradeKeys,
+      focus,
+      setProjectFocused,
+      setTaskFocused,
+    ],
   );
 }

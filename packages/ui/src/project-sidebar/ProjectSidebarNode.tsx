@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { shallow } from "zustand/shallow";
-import { FolderGit2, Plug } from "lucide-react";
+import { FolderGit2, Plug, Target } from "lucide-react";
 import type {
   IProjectService,
   IRemoteProjectService,
@@ -47,6 +47,9 @@ type Props = Pick<
     service?: IProjectService;
     remoteService?: IRemoteProjectService;
     onExpandedChange(project: VirtualProject, expanded: boolean): void;
+    /** Fungu: tanda fokus project (docs/project-focus.md). */
+    focused?: boolean;
+    onFocusedChange?(project: VirtualProject, focused: boolean): void;
     onEdit(value: { project: VirtualProject }): void;
     onViewFiles(project: VirtualProject, rootPath: string): Promise<void>;
     remoteActions(project: VirtualProject): ProjectRowAction[];
@@ -71,6 +74,8 @@ export const ProjectSidebarNode = memo(
     onViewFiles,
     remoteActions,
     onOpenWorktrees,
+    focused = false,
+    onFocusedChange,
     ...display
   }: Props) {
     const { intl } = useZCodeIntl();
@@ -107,6 +112,16 @@ export const ProjectSidebarNode = memo(
             : undefined
         }
         additionalActions={[
+          ...(onFocusedChange
+            ? [
+                {
+                  id: "focus",
+                  label: msg(focused ? "unfocus" : "focus"),
+                  icon: Target,
+                  run: () => onFocusedChange(project, !focused),
+                },
+              ]
+            : []),
           ...remoteActions(project),
           // worktree 只由本机 Host 管理；远程项目与手机远控不显示入口。
           ...(onOpenWorktrees && !remoteHost && project.hostId === "local"

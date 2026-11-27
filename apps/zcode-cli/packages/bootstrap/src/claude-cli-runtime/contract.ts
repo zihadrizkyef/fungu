@@ -59,6 +59,11 @@ export interface ClaudeAdmitOptions {
   model?: string;
   effort?: string;
   attachments?: readonly TurnAttachment[];
+  /**
+   * Cross-engine catch-up block (docs/claude-subscription.md §6). Sent to the CLI in front of
+   * the prompt only; the stored and displayed user message keep the original text.
+   */
+  contextPrefix?: string;
 }
 
 /** Surface used by `input-facade`; implemented by `ClaudeChatSession`. */

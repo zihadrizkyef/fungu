@@ -10,7 +10,7 @@ import {
   type SessionStorePort,
 } from "@zcode/contracts";
 
-const AGENT_NAME = "claude-cli";
+export const CLAUDE_CLI_AGENT_NAME = "claude-cli";
 const TOOL_ERROR_LIMIT = 500;
 
 type MessageInput = Parameters<SessionStorePort["saveMessage"]>[0];
@@ -38,7 +38,7 @@ export async function saveClaudeUserMessage(
     sessionID: params.sessionId,
     role: "user",
     time: { created: params.createdAt },
-    agent: AGENT_NAME,
+    agent: CLAUDE_CLI_AGENT_NAME,
     semantics: {
       origin: "real_user",
       kind: "user_prompt",
@@ -77,7 +77,7 @@ export async function saveClaudeAssistantMessage(
     time: { created: params.createdAt, completed },
     parentID: params.parentId,
     mode: "build",
-    agent: AGENT_NAME,
+    agent: CLAUDE_CLI_AGENT_NAME,
     path: { cwd: params.workingDirectory, root: params.workingDirectory },
     cost: params.costUsd ?? 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },

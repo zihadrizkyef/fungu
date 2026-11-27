@@ -8,4 +8,7 @@ export const ProjectTaskListContext = createContext<{
   mobileActiveTaskKey?: string | null;
   onOpenTaskFiles?: (task: ProjectTask, remoteSessionId?: string) => Promise<void>;
   onPin?: (task: ProjectTask, pinned: boolean, commit: () => Promise<unknown>) => Promise<void>;
+  /** Fungu: kunci taskFocusKey chat di daftar fokus dan perintah ubahnya (docs/project-focus.md). */
+  focusedTasks?: ReadonlySet<string>;
+  onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
 }>({});

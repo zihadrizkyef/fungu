@@ -1,6 +1,8 @@
 import { Fragment, memo, useCallback, useContext, useMemo, useState } from "react";
 import type { ProjectTask, ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { TaskGroupTaskMenu } from "@/project-sidebar/TaskGroupTaskMenu.js";
+import { TaskDoneMenuItem } from "@/project-sidebar/TaskDoneMenuItem.js";
+import { taskFocusKey } from "@/project-sidebar/focus.js";
 import { TaskList } from "@/TaskList.js";
 import { Button } from "@/components/ui/button.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
@@ -44,11 +46,30 @@ export const ProjectTaskRow = memo(function Row({
     [presentation.onOpenTaskFiles, task, remoteSessionId],
   );
   // 原因：内联 JSX 每次都会创建新引用，导致 TaskList 的 memo 比较失效。
-  const organizationActions = useMemo(() => <TaskGroupTaskMenu task={task} />, [task]);
+  // Fungu: baris yang tampil tapi tidak difokuskan berarti chat yang sedang dibuka.
+  const focused = presentation.focusedTasks?.has(taskFocusKey(task)) ?? true;
+  const onSetTaskFocused = presentation.onSetTaskFocused;
+  const toggleFocus = useMemo(
+    () => (onSetTaskFocused ? () => onSetTaskFocused(task, !focused) : undefined),
+    [onSetTaskFocused, task, focused],
+  );
+  const organizationActions = useMemo(
+    () => (
+      <>
+        {toggleFocus ? <TaskDoneMenuItem focused={focused} onToggle={toggleFocus} /> : null}
+        <TaskGroupTaskMenu task={task} />
+      </>
+    ),
+    [task, focused, toggleFocus],
+  );
   // 项目身份详情只由项目入口承载；会话行使用任务卡，不复用项目详情。
   return (
     // 每行独立渲染 TaskList，外层留白避免选中和悬停背景粘连。
-    <div className="py-px">
+    // Fungu: chat yang hanya tampil karena sedang dibuka (belum difokuskan) diredupkan.
+    <div
+      className={focused ? "py-px" : "py-px opacity-60"}
+      data-task-unfocused={focused ? undefined : true}
+    >
       <TaskList
         organizationActions={organizationActions}
         workspacePath={task.workspacePath}
@@ -80,6 +101,8 @@ export const ProjectTaskRow = memo(function Row({
         onArchiveTask={archive}
         isArchived={task.archived}
         onSetTaskUnread={unread}
+        isFocused={focused}
+        onToggleFocus={toggleFocus}
         renameOnDoubleClick={renameOnDoubleClick}
       />
     </div>
