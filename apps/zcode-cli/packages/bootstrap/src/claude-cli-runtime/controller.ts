@@ -5,7 +5,12 @@
  * Order per prompt: wait for the running Claude turn (simple FIFO, no steer yet) → create the
  * process lazily (with `--resume` from the store) or reuse it → admit the prompt.
  */
-import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
+import {
+  CLAUDE_CLI_PROVIDER_ID,
+  claudePermissionModeFromSessionMode,
+  sameClaudePermissionMode,
+  shouldRespawnForClaudePermissionMode,
+} from "@zcode/shared/claude-cli";
 import type { Logger, SessionEvent, SessionId, SessionProjection, SessionStorePort, TraceContext } from "@zcode/contracts";
 import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
@@ -48,7 +53,23 @@ export function createClaudeChatController(deps: {
     selection: ClaudeModelSelection,
     mode: string | undefined,
   ): Promise<ClaudeChatSession> => {
-    if (session?.alive) return session;
+    // `null` = mode absent/unknown: a new process uses the CLI default (Manual), a live one
+    // keeps whatever it runs with — never silently downgrade a bypass session.
+    const claudeMode = claudePermissionModeFromSessionMode(mode);
+    if (session?.alive) {
+      if (claudeMode === null || sameClaudePermissionMode(session.claudePermissionMode, claudeMode)) {
+        return session;
+      }
+      // Bug 根因：mode 只在 spawn 时生效，会话中途换 mode（如 Full access）对长活进程无效。
+      // 修复：set_permission_mode 同步；进入 bypassPermissions 被 CLI 拒绝（bypass_not_launched），
+      // 同步失败（旧版 CLI 不支持）也一样兜底——杀进程按目标 mode 重新 spawn（--resume 保上下文）。
+      const switched = shouldRespawnForClaudePermissionMode(session.claudePermissionMode, claudeMode)
+        ? false
+        : await session.syncPermissionMode(claudeMode);
+      if (switched) return session;
+      await session.close();
+      session = null;
+    }
     const stored = await readStoredClaudeSession(deps.sessionStore, deps.sessionId);
     const effort = selection.options?.reasoningLevel ?? null;
     session = new ClaudeChatSession({
@@ -56,7 +77,7 @@ export function createClaudeChatController(deps: {
       workingDirectory: deps.workingDirectory,
       model: selection.modelId,
       effort,
-      permissionMode: mode === "plan" ? "plan" : null,
+      permissionMode: claudeMode,
       resumeSessionId: stored?.claudeSessionId ?? null,
       traceContext: deps.traceContext,
       appendEvent: deps.appendEvent,
@@ -85,6 +106,10 @@ export function createClaudeChatController(deps: {
     admit: (input, selection, mode, options) => {
       // Serialize admissions: the next prompt waits until the previous Claude turn ends.
       const admission = queue.then(async () => {
+        // Wait for the running turn BEFORE the mode transition, so a respawn (close()) can
+        // never interrupt a turn in flight.
+        const existing = session;
+        if (existing) while (existing.busy) await existing.idle;
         const current = await ensureSession(selection, mode);
         while (current.busy) await current.idle;
         const contextPrefix = await buildCatchUp(deps.sessionStore, deps.sessionId, "claude");

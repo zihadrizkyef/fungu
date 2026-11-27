@@ -21,6 +21,7 @@ import {
   parseClaudeLine,
   readClaudeStreamDelta,
   readClaudeTurnResult,
+  sameClaudePermissionMode,
   sanitizeClaudeChatEnv,
   type ClaudeEvent,
   type ClaudeTurnResult,
@@ -34,7 +35,6 @@ import {
   createToolCallId,
   createTurnId,
   type MessageId,
-  type PartId,
   type QueryId,
   type SessionEvent,
   type ToolCallId,
@@ -61,6 +61,8 @@ import {
 
 /** How long to wait for `result` after `interrupt` before killing the process tree. */
 const STOP_GRACE_MS = 5_000;
+/** How long to wait for a `set_permission_mode` ack before treating the switch as failed. */
+const PERMISSION_SWITCH_TIMEOUT_MS = 5_000;
 const STDERR_LIMIT = 2_000;
 const LOG_MODULE = "bootstrap.claude_cli_runtime";
 
@@ -142,14 +144,19 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private requestSeq = 0;
   private currentModel: string | null;
   private currentEffort: string | null;
+  /** Permission mode the CLI process currently runs with (`null` = CLI default = Manual). */
+  private currentPermissionMode: string | null;
   private readonly tools = new Map<string, ToolRecord>();
   private readonly pendingInteractions = new Set<() => void>();
+  /** Pending `set_permission_mode` acks keyed by request id. */
+  private readonly pendingControlAcks = new Map<string, (ok: boolean) => void>();
   private readonly releaseStop: () => void;
   readonly exitedPromise: Promise<void>;
 
   constructor(private readonly options: ClaudeChatSessionOptions) {
     this.currentModel = options.model ?? null;
     this.currentEffort = options.effort ?? null;
+    this.currentPermissionMode = options.permissionMode ?? null;
     this.claudeSessionId = options.resumeSessionId ?? null;
     this.child = spawn(
       options.command ?? "claude",
@@ -172,6 +179,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       sessionId: options.sessionId,
       resumed: Boolean(options.resumeSessionId),
       model: options.model ?? null,
+      permissionMode: this.currentPermissionMode,
     });
 
     this.child.stdout?.setEncoding("utf8");
@@ -205,6 +213,11 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
 
   get alive(): boolean {
     return !this.exited && !this.killed;
+  }
+
+  /** Permission mode the CLI process currently runs with (`null` = CLI default = Manual). */
+  get claudePermissionMode(): string | null {
+    return this.currentPermissionMode;
   }
 
   get busy(): boolean {
@@ -352,6 +365,54 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     }
   }
 
+  /**
+   * Resolves a pending `set_permission_mode` ack from a `control_response` line. Acks for
+   * fire-and-forget requests (`set_model`, `apply_flag_settings`) have no entry and are ignored.
+   */
+  private resolveControlAck(raw: Record<string, unknown>): void {
+    const response =
+      typeof raw.response === "object" && raw.response !== null
+        ? (raw.response as Record<string, unknown>)
+        : null;
+    const requestId = typeof response?.request_id === "string" ? response.request_id : "";
+    const settle = requestId !== "" ? this.pendingControlAcks.get(requestId) : undefined;
+    if (!settle) return;
+    this.pendingControlAcks.delete(requestId);
+    settle(response?.subtype === "success");
+  }
+
+  /**
+   * Switches the CLI permission mode mid-session via `set_permission_mode` (docs/fungu/
+   * claude-subscription.md §4). Resolves `true` only on a CLI success ack; `false` on error,
+   * exit, or timeout — the controller then respawns the process with the target mode. Entering
+   * `bypassPermissions` from here is always refused by the CLI (`bypass_not_launched`), so the
+   * controller never asks and respawns directly.
+   */
+  async syncPermissionMode(targetMode: string): Promise<boolean> {
+    if (!this.alive) return false;
+    if (sameClaudePermissionMode(this.currentPermissionMode, targetMode)) return true;
+    const requestId = `fungu-perm-${++this.requestSeq}`;
+    let resolveAck!: (ok: boolean) => void;
+    const acked = new Promise<boolean>((resolve) => {
+      resolveAck = resolve;
+    });
+    const timer = setTimeout(() => {
+      this.pendingControlAcks.delete(requestId);
+      resolveAck(false);
+    }, PERMISSION_SWITCH_TIMEOUT_MS);
+    this.pendingControlAcks.set(requestId, (ok) => {
+      clearTimeout(timer);
+      this.pendingControlAcks.delete(requestId);
+      resolveAck(ok);
+    });
+    this.write(
+      claudeControlRequestLine(requestId, { subtype: "set_permission_mode", mode: targetMode }),
+    );
+    const ok = await acked;
+    if (ok) this.currentPermissionMode = targetMode;
+    return ok;
+  }
+
   // ── events ─────────────────────────────────────────────────────────────
 
   /** Serializes appends so event sequence follows the Claude stream order. */
@@ -390,7 +451,11 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       this.handleControlRequest(raw);
       return;
     }
-    if (raw.type === "keep_alive" || raw.type === "control_response") return;
+    if (raw.type === "keep_alive") return;
+    if (raw.type === "control_response") {
+      this.resolveControlAck(raw);
+      return;
+    }
     if (raw.type === "control_cancel_request") return;
 
     if (event.sessionId && event.sessionId !== this.claudeSessionId) {
@@ -687,6 +752,9 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     if (this.exited) return;
     this.exited = true;
     this.releaseStop();
+    // Pending mode switch can never be acked now; settle so callers respawn instead of waiting.
+    for (const settle of this.pendingControlAcks.values()) settle(false);
+    this.pendingControlAcks.clear();
     const turn = this.turn;
     if (turn) {
       const cancelled = this.killed && this.stopRequested;

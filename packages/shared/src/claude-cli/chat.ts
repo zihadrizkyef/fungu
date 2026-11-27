@@ -46,6 +46,73 @@ export function buildClaudeChatArgs(options: ClaudeChatArgsOptions = {}): string
 }
 
 /**
+ * Composer mode → Claude CLI permission mode. `null` = don't send the flag: `claude -p`
+ * without a mode starts in Manual (`default`), which matches "Ask before changes" — never
+ * full access. Alias cases mirror `normalizePersistedSessionMode` (packages/services) so
+ * persisted legacy mode ids resolve to the same semantics.
+ */
+export function claudePermissionModeFromSessionMode(
+  mode: string | null | undefined,
+): string | null {
+  switch (typeof mode === "string" ? mode.trim() : "") {
+    case "build":
+    case "default":
+      // Bug 根因：之前只透传 plan，Ask before changes 不发 flag，依赖 CLI 默认行为；
+      // 显式 default 才能跨 CLI 版本钉住语义（2.1.302 前 -p 默认并非 Manual）。
+      return "default";
+    case "plan":
+    case "read-only":
+    case "read_only":
+      return "plan";
+    case "guarded":
+    // guarded（Autonomous mode）= 自主改文件、风险命令才询问，acceptEdits 语义最接近。
+    case "acceptEdits":
+    case "accept_edits":
+    case "accept-edits":
+    case "autoEdit":
+    case "auto_edit":
+    case "auto-edit":
+    case "edit":
+      return "acceptEdits";
+    case "auto":
+      return "auto";
+    case "dontAsk":
+      return "dontAsk";
+    case "yolo":
+    case "bypassPermissions":
+    case "full-access":
+    case "full_access":
+    case "agent-full-access":
+    case "agent_full_access":
+      return "bypassPermissions";
+    default:
+      return null;
+  }
+}
+
+/** `true` when both modes describe the same CLI state (`null` ≡ CLI default). */
+export function sameClaudePermissionMode(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): boolean {
+  return (a ?? "default") === (b ?? "default");
+}
+
+/**
+ * Entering `bypassPermissions` mid-session is refused by the CLI (`bypass_not_launched`:
+ * "session was not launched with --dangerously-skip-permissions"), so a switch into it needs
+ * a respawn with the flag; every other transition works via `set_permission_mode`.
+ */
+export function shouldRespawnForClaudePermissionMode(
+  current: string | null | undefined,
+  target: string | null | undefined,
+): boolean {
+  return (
+    (target ?? "default") === "bypassPermissions" && (current ?? "default") !== "bypassPermissions"
+  );
+}
+
+/**
  * Child env: drops variables that make `claude` think it runs inside another session
  * (`CLAUDE_CODE_*`, `CLAUDECODE`) and API keys that would move billing off the subscription.
  * Names are compared case-insensitively (Windows).

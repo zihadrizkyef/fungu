@@ -51,11 +51,13 @@ User yang punya langganan Claude (Pro/Max) bisa memakai Claude di Fungu tanpa AP
 ```
 claude -p --output-format stream-json --input-format stream-json --verbose
        --include-partial-messages --permission-prompt-tool stdio
-       [--resume <session_id>] [--model <m>] [--effort <e>] [--permission-mode plan]
+       [--resume <session_id>] [--model <m>] [--effort <e>] [--permission-mode <mode>]
 ```
 
 - Pesan user = satu baris JSON `{"type":"user",...}` di stdin.
 - Ganti model di tengah chat: `control_request set_model`. Ganti effort: `control_request apply_flag_settings`.
+- Pemetaan mode composer → mode permission CLI (`claudePermissionModeFromSessionMode` di `packages/shared/src/claude-cli`): `build`→`default`, `plan`→`plan`, `guarded`→`acceptEdits`, `yolo`→`bypassPermissions`, alias `full-access`/`agent-full-access`/`bypassPermissions`→`bypassPermissions`, `acceptEdits`/`accept_edits`/`accept-edits`/`autoEdit`/`auto_edit`/`auto-edit`/`edit`→`acceptEdits`, `dontAsk`→`dontAsk`, `auto`→`auto`, `read-only`→`plan`, `default`→`default`. Mode absen atau tak dikenal tidak dikirim: CLI `-p` tanpa mode mulai di Manual (setara Ask before changes), bukan full access.
+- Mode diterapkan saat proses dibuat. Ganti mode antar giliran (sebelum pesan user ditulis): `control_request set_permission_mode`. Pengecualian: **masuk `bypassPermissions` hanya sah saat spawn** — CLI menolak mid-session dengan `bypass_not_launched` ("session was not launched with --dangerously-skip-permissions") — jadi proses dihentikan dan dibuat ulang dengan flag plus `--resume`. Turun dari `bypassPermissions` ke mode lain boleh mid-session. Bila `set_permission_mode` ditolak/gagal (CLI versi lama), fallback yang sama: spawn ulang dengan mode target.
 - Stop dari composer: `control_request interrupt`; bila CLI tidak menutup giliran dalam 5 detik, pohon proses dibunuh.
 - Izin alat: `control_request can_use_tool` menjadi `PermissionRequested` (dialog izin Fungu yang sama); jawaban UI dikirim balik sebagai `control_response` `allow`/`deny`.
 - Resume: `session_id` dari `system/init` disimpan sebagai entri `fungu:claude-session-id` di session store CLI; proses baru (mis. setelah aplikasi dibuka ulang) memakai `--resume`.

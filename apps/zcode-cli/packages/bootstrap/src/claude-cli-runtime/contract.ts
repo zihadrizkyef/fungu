@@ -35,7 +35,11 @@ export interface ClaudeChatSessionOptions {
   command?: string;
   model?: string | null;
   effort?: string | null;
-  /** Composer mode: `plan` → `--permission-mode plan`, others → CLI default. */
+  /**
+   * Claude permission mode of the process (`default`, `acceptEdits`, `plan`, `auto`,
+   * `dontAsk`, `bypassPermissions`) — already mapped from the composer mode via
+   * `claudePermissionModeFromSessionMode`. `null` = no flag; `claude -p` starts in Manual.
+   */
   permissionMode?: string | null;
   /** Claude `session_id` from a previous process (`--resume`). */
   resumeSessionId?: string | null;
