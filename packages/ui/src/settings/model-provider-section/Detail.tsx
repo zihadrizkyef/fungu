@@ -829,6 +829,11 @@ export function ModelProviderSectionDetail({
     return null;
   }
 
+  if (selectedNavItem.type === "claudeSubscription") {
+    // Langganan Claude 由 ModelProviderSection 渲染 ClaudeSubscriptionCard，这里不是 provider 表单。
+    return null;
+  }
+
   if (!selectedNavItem.provider) {
     return <ModelProviderLoadingCard loadingLabel={loadingLabel} />;
   }
