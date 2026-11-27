@@ -16,11 +16,11 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 
 ### Fitur tambahan Fungu
 
-Setiap fitur baru dicatat di tabel ini beserta spesifikasinya di `docs/` (sesuai aturan "spec dulu" di [AGENTS.md](AGENTS.md)).
+**Fungu = ZCode + Project Management + Langganan Claude** ([docs/fungu/](docs/fungu/README.md)). Setiap fitur baru dicatat di tabel ini beserta spesifikasinya di `docs/fungu/` (sesuai aturan "spec dulu" di [AGENTS.md](AGENTS.md)).
 
 | Fitur | Spesifikasi | Status |
 | ----- | ----------- | ------ |
-| Langganan Claude: chat dengan model Claude lewat Claude CLI milik user (sakelar dan pilihan model di Pengaturan → Model, grup Claude dan effort di composer) | [docs/claude-subscription.md](docs/claude-subscription.md) | Desktop lokal |
+| Langganan Claude: chat dengan model Claude lewat Claude CLI milik user (sakelar dan pilihan model di Pengaturan → Model, grup Claude dan effort di composer) | [docs/fungu/claude-subscription.md](docs/fungu/claude-subscription.md) | Desktop lokal |
 
 ### Sinkronisasi dengan upstream
 

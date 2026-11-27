@@ -16,11 +16,11 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 
 ### Fungu features
 
-Each new feature is listed in this table together with its spec under `docs/` (following the "spec first" rule in [AGENTS.md](AGENTS.md)).
+**Fungu = ZCode + Project Management + Claude subscription** ([docs/fungu/](docs/fungu/README.md)). Each new feature is listed in this table together with its spec under `docs/fungu/` (following the "spec first" rule in [AGENTS.md](AGENTS.md)).
 
 | Feature | Spec | Status |
 | ------- | ---- | ------ |
-| Claude subscription: chat with Claude models through the user's own Claude CLI (switch and model picks in Settings → Model, Claude group and effort in the composer) | [docs/claude-subscription.md](docs/claude-subscription.md) | Desktop local |
+| Claude subscription: chat with Claude models through the user's own Claude CLI (switch and model picks in Settings → Model, Claude group and effort in the composer) | [docs/fungu/claude-subscription.md](docs/fungu/claude-subscription.md) | Desktop local |
 
 ### Syncing with upstream
 

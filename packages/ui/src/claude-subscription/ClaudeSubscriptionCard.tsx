@@ -5,25 +5,15 @@ import { Switch } from "@/components/ui/switch.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
-import type { ClaudeSubscriptionTone } from "./contract.js";
-import { useClaudeSubscription } from "./useClaudeSubscription.js";
-
-const TONE_CLASS: Record<ClaudeSubscriptionTone, string> = {
-  ready: "text-success",
-  attention: "text-warning",
-  error: "text-destructive",
-  neutral: "text-foreground-subtlest",
-};
+import { CLAUDE_SUBSCRIPTION_TONE_CLASS, type ClaudeSubscriptionState } from "./contract.js";
 
 /**
- * Settings → Model: "Claude subscription" card (docs/claude-subscription.md). Shown only when
- * the local Host provides `claude-cli-service` (desktop). Fungu never touches the Claude
- * login; the user logs in with `claude auth login` in a terminal.
+ * Settings → Model → "Claude subscription" detail panel (docs/claude-subscription.md). The state
+ * is owned by the Model settings section and passed in; the list entry shows the same tone dot.
+ * Fungu never touches the Claude login; the user logs in with `claude auth login` in a terminal.
  */
-export function ClaudeSubscriptionCard() {
+export function ClaudeSubscriptionCard({ claude }: { claude: ClaudeSubscriptionState }) {
   const { intl } = useZCodeIntl();
-  const claude = useClaudeSubscription();
-  if (!claude.available) return null;
   const t = (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values);
 
   const status = claude.status;
@@ -50,7 +40,10 @@ export function ClaudeSubscriptionCard() {
               <CircleIcon
                 aria-hidden="true"
                 data-claude-status={claude.tone}
-                className={cn("size-2 shrink-0 fill-current", TONE_CLASS[claude.tone])}
+                className={cn(
+                  "size-2 shrink-0 fill-current",
+                  CLAUDE_SUBSCRIPTION_TONE_CLASS[claude.tone],
+                )}
               />
               {t("settings.claudeSubscription.title")}
             </span>

@@ -32,6 +32,7 @@ User yang punya langganan Claude (Pro/Max) bisa memakai Claude di Fungu tanpa AP
 - Saat sakelar nyala dan minimal satu model dicentang, pemilih model menampilkan grup **Claude** berisi model yang dicentang.
 - Nilai pilihan memakai provider semu `claude-cli` dan `modelId` = nilai `--model` dari CLI (mis. `haiku`, `claude-opus-4-8`).
 - Memilih model Claude tidak lewat Provider Registry ZCode: preflight giliran di zcode-cli melewati pemeriksaan registry untuk provider `claude-cli`.
+- Daftar model Claude di-cache di UI per service: saat composer dibuka lagi (mis. pindah sesi) grup langsung tampil dari cache, lalu disegarkan di latar.
 
 ### 3. Pilihan effort
 
@@ -93,7 +94,7 @@ Event ditulis berurutan lewat satu antrean promise per sesi, jadi nomor urut eve
 
 - Belum ada: antrean/steer selama giliran berjalan (pesan berikutnya menunggu giliran selesai), menu `/` dari CLI, AskUserQuestion/ExitPlanMode khusus, elicitation MCP, lampiran selain gambar, judul otomatis, fork sesi.
 - Tidak mendukung remote workspace.
-- Pilihan model Claude untuk sesi yang sudah ada hanya disimpan di draft composer (dikirim bersama setiap pesan), tidak lewat `switchModelConfig`, karena registry ZCode tidak mengenal provider `claude-cli`.
+- Pilihan model Claude untuk sesi yang sudah ada hanya disimpan di draft composer (dikirim bersama setiap pesan), tidak lewat `switchModelConfig`, karena registry ZCode tidak mengenal provider `claude-cli`. Setiap giliran Claude menulis `ModelSelected` (provider `claude-cli`) ke event sesi, sehingga config sesi menunjuk model Claude yang terakhir dipakai.
 - Binary dijalankan tanpa shell, jadi di Windows harus berupa `claude.exe` (installer resmi). Shim npm `claude.cmd` belum didukung.
 
 ## Skenario uji
@@ -104,3 +105,4 @@ Event ditulis berurutan lewat satu antrean promise per sesi, jadi nomor urut eve
 4. Pilih Haiku di composer → kontrol effort tampil dengan nilai `medium`.
 5. Kirim beberapa pesan teks dengan Haiku → balasan mengalir bertahap, giliran selesai, pesan berikutnya meneruskan konteks yang sama.
 6. Tutup dan buka ulang chat → riwayat tampil, pesan berikutnya tetap ingat konteks (`--resume`).
+7. Kirim pesan dengan Claude di sesi A, pindah ke sesi B yang memakai provider lain (mis. DeepSeek), kembali ke A → composer menampilkan model Claude, bukan DeepSeek.

@@ -6,6 +6,14 @@ import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { buildClaudeModelSelectGroup, buildClaudeThoughtOption } from "./claudeComposerOptions.js";
 
+type ClaudeCliServiceRef = object;
+
+/**
+ * 原因：每次切换会话 Composer 重新挂载，列表从 null 开始等 RPC 返回，菜单明显延迟出现。
+ * 按 service 实例缓存最近一次列表，挂载时先同步显示，再后台刷新（stale-while-revalidate）。
+ */
+const lastModelLists = new WeakMap<ClaudeCliServiceRef, ClaudeCliModelList>();
+
 /**
  * Composer side of the Claude subscription: the "Claude" model group (checked models only)
  * and the effort option of the selected Claude model. Both are `null` when the switch is off
@@ -24,7 +32,9 @@ export function useClaudeComposerModels(params: {
   const claudeCliService = services.claudeCliService;
   const enabled = settings?.claudeSubscriptionEnabled === true;
   const visibleModels = settings?.claudeVisibleModels;
-  const [list, setList] = useState<ClaudeCliModelList | null>(null);
+  const [list, setList] = useState<ClaudeCliModelList | null>(() =>
+    claudeCliService ? (lastModelLists.get(claudeCliService) ?? null) : null,
+  );
 
   useEffect(() => {
     if (!enabled || !claudeCliService) {
@@ -32,13 +42,16 @@ export function useClaudeComposerModels(params: {
       return;
     }
     let active = true;
+    const cached = lastModelLists.get(claudeCliService);
+    if (cached) setList(cached);
     claudeCliService
       .getModels()
       .then((next) => {
+        lastModelLists.set(claudeCliService, next);
         if (active) setList(next);
       })
       .catch(() => {
-        if (active) setList(null);
+        if (active && !lastModelLists.has(claudeCliService)) setList(null);
       });
     return () => {
       active = false;

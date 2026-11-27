@@ -17,8 +17,10 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { LoaderCircle } from "lucide-react";
+import { CircleIcon, LoaderCircle } from "lucide-react";
 import { ProviderStatusIndicator } from "./ProviderStatusIndicator.js";
+import { CLAUDE_SUBSCRIPTION_TONE_CLASS } from "@/claude-subscription/contract.js";
+import { cn } from "@/components/lib/utils.js";
 
 import {
   resolveModelProviderFamilySpecByProviderId,
@@ -80,6 +82,30 @@ export function resolveModelProviderSideNavLabel(item: ModelProviderNavItem): st
   return item.label;
 }
 
+/** 右侧状态点：Claude 订阅显示 CLI 状态，其余 provider 显示连接状态。 */
+function ModelProviderNavStatus({ item }: { item: ModelProviderNavItem }) {
+  if (item.type === "claudeSubscription") {
+    return (
+      <CircleIcon
+        aria-hidden="true"
+        data-claude-status={item.tone}
+        className={cn(
+          "size-2 shrink-0 fill-current max-md:absolute max-md:right-1 max-md:bottom-1 max-md:rounded-full max-md:ring-2 max-md:ring-card",
+          CLAUDE_SUBSCRIPTION_TONE_CLASS[item.tone],
+        )}
+      />
+    );
+  }
+  if (!("provider" in item)) {
+    return null;
+  }
+  return (
+    <ProviderStatusIndicator
+      provider={item.type === "preset" ? item.statusProvider : item.provider}
+    />
+  );
+}
+
 function ModelProviderNavigationButton({
   item,
   label,
@@ -126,11 +152,7 @@ function ModelProviderNavigationButton({
         <span className="flex min-w-0 flex-1 items-center gap-1.5 max-md:sr-only">
           <span className="min-w-0 truncate">{label}</span>
         </span>
-        {"provider" in item ? (
-          <ProviderStatusIndicator
-            provider={item.type === "preset" ? item.statusProvider : item.provider}
-          />
-        ) : null}
+        <ModelProviderNavStatus item={item} />
       </button>
     </ControlHintTooltip>
   );
@@ -206,11 +228,7 @@ function SortableModelProviderNavigationButton({
         <span className="flex min-w-0 flex-1 items-center gap-1.5 max-md:sr-only">
           <span className="min-w-0 truncate">{label}</span>
         </span>
-        {"provider" in item ? (
-          <ProviderStatusIndicator
-            provider={item.type === "preset" ? item.statusProvider : item.provider}
-          />
-        ) : null}
+        <ModelProviderNavStatus item={item} />
       </div>
     </ControlHintTooltip>
   );

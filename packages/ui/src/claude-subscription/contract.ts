@@ -26,3 +26,11 @@ export interface ClaudeSubscriptionState {
 
 /** Group key of the Claude models in the composer model menu. */
 export const CLAUDE_MODEL_GROUP_KEY = "claude-cli-subscription";
+
+/** Warna titik status Claude (dipakai di kartu dan item nav Model). */
+export const CLAUDE_SUBSCRIPTION_TONE_CLASS: Record<ClaudeSubscriptionTone, string> = {
+  ready: "text-success",
+  attention: "text-warning",
+  error: "text-destructive",
+  neutral: "text-foreground-subtlest",
+};

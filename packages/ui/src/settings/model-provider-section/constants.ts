@@ -12,6 +12,7 @@ import {
   type UsageEntitlementSubscriptionDetail,
   type UsageEntitlementSnapshot,
 } from "@zcode/shared";
+import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 import { getProviderFormLabel } from "@/lib/providerSettingsFormTypes.js";
 
@@ -133,6 +134,13 @@ export function resolveModelProviderDisplayName(
 }
 
 export type ModelProviderNavItem =
+  | {
+      /** Langganan Claude (docs/claude-subscription.md): titik status dari Claude CLI, bukan provider. */
+      key: string;
+      type: "claudeSubscription";
+      label: string;
+      tone: ClaudeSubscriptionTone;
+    }
   | {
       key: string;
       type: "preset";

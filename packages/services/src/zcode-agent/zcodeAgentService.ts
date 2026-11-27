@@ -1011,7 +1011,7 @@ interface ZCodeAgentProviderReadinessSnapshot {
   };
 }
 
-/** Fungu: Claude subscription switch, read from AppSettings (docs/claude-subscription.md). */
+/** Fungu: Claude subscription switch, read from AppSettings (docs/fungu/claude-subscription.md). */
 interface ClaudeSubscriptionReadinessSource {
   isEnabled(): Promise<boolean>;
   onDidChange?: (listener: () => void) => IDisposable;

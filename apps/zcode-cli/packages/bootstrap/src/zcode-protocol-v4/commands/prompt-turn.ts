@@ -192,7 +192,7 @@ export async function preflightPromptTurn(
     }
   }
   // Fungu: Claude subscription models run through the user's `claude` binary in input-facade,
-  // not the ZCode Provider Registry, so registry admission does not apply (docs/claude-subscription.md).
+  // not the ZCode Provider Registry, so registry admission does not apply (docs/fungu/claude-subscription.md).
   if (params.intent?.modelSelection?.providerId === CLAUDE_CLI_PROVIDER_ID) return;
   if (!usesExecutionSelection && record.restoreWarning) {
     throw new V4PromptRejectedError("restoreWarning", record.restoreWarning.message);

@@ -2028,7 +2028,7 @@ modules:
     layers:
       adapters: .
     owner: runtime
-  # claude-cli: Fungu Claude subscription (docs/claude-subscription.md)
+  # claude-cli: Fungu Claude subscription (docs/fungu/claude-subscription.md)
   - id: claude-cli
     roots:
       - packages/shared/src/claude-cli
@@ -2040,7 +2040,7 @@ modules:
     layers:
       domain: .
     owner: conversation
-  # claude-cli-service: Fungu Claude subscription (docs/claude-subscription.md)
+  # claude-cli-service: Fungu Claude subscription (docs/fungu/claude-subscription.md)
   - id: claude-cli-service
     roots:
       - packages/services/src/claude-cli
@@ -2056,7 +2056,7 @@ modules:
     layers:
       adapters: .
     owner: conversation
-  # claude-subscription: Fungu Claude subscription (docs/claude-subscription.md)
+  # claude-subscription: Fungu Claude subscription (docs/fungu/claude-subscription.md)
   - id: claude-subscription
     roots:
       - packages/ui/src/claude-subscription
@@ -2071,7 +2071,7 @@ modules:
     layers:
       ui: .
     owner: conversation
-  # claude-cli-runtime: Fungu Claude subscription (docs/claude-subscription.md)
+  # claude-cli-runtime: Fungu Claude subscription (docs/fungu/claude-subscription.md)
   - id: claude-cli-runtime
     roots:
       - apps/zcode-cli/packages/bootstrap/src/claude-cli-runtime

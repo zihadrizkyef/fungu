@@ -9,6 +9,7 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import {
+  CLAUDE_CLI_PROVIDER_ID,
   CLAUDE_INTERACTION_PREFIX,
   ClaudeLineSplitter,
   buildClaudeChatArgs,
@@ -250,7 +251,23 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       () => undefined,
     );
 
-    // User message and TurnStarted go first so the projection has an anchor before deltas.
+    this.syncModel(options.model, options.effort);
+    // Bug 根因：Claude 回合绕过 ZCode runtime，从不发 ModelSelected，会话投影 config 仍是
+    // runtime 默认模型（如另一会话刚用的 DeepSeek）；切回该会话时 Composer 按快照恢复成它。
+    // 修复：每回合把实际 Claude 选型写入事件日志（同值时投影不产 delta）。
+    // 顺序：ModelSelected 必须在 TurnStarted 之前。投影在 TurnStarted 时按当时的 config
+    // 记录「本轮模型」并裁决 modelChange marker；若先 TurnStarted，首轮会被记成默认模型，
+    // 下一轮就会误显示「Model switched 默认模型 → claude-cli/xxx」，而用户从头到尾只用 Claude。
+    if (this.currentModel) {
+      this.emit(turn, SessionEventType.ModelSelected, {
+        modelSelection: {
+          providerId: CLAUDE_CLI_PROVIDER_ID,
+          modelId: this.currentModel,
+          ...(this.currentEffort ? { options: { reasoningLevel: this.currentEffort } } : {}),
+        },
+      });
+    }
+    // User message and TurnStarted go before deltas so the projection has an anchor.
     this.persist(() => this.saveUserMessage(turn, input), "user message");
     this.emit(
       turn,
@@ -265,7 +282,6 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
         executionStartedAt: turn.startedAt,
       },
     );
-    this.syncModel(options.model, options.effort);
     this.write(
       claudeUserMessageLine(
         input,

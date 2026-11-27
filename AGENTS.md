@@ -2,7 +2,9 @@
 
 - Repo ini adalah **Fungu**, fork pribadi dari [ZCode](https://github.com/zai-org/ZCode) dengan basis upstream ZCode v4.0.0. Ringkasan fork, daftar fitur tambahan, dan cara sinkron upstream ada di [README.md](README.md#hubungan-dengan-zcode).
 - Nama di kode tetap milik upstream (`@zcode/*`, perintah `zcode`, `ZCODE_*`, `.zcode/`). Jangan mengganti nama itu sebagai bagian dari tugas lain; penggantian nama di kode adalah tugas tersendiri.
-- Setiap fitur Fungu baru: tulis spec di `docs/` lalu tambahkan barisnya ke tabel "Fitur tambahan Fungu" di README.md dan README.en.md. Usahakan perubahan pada file upstream tetap kecil agar sinkron berikutnya mudah.
+- **Fungu = ZCode + Project Management + Langganan Claude.** Definisi lengkap ada di [docs/fungu/README.md](docs/fungu/README.md).
+- Dokumen Fungu hanya di `docs/fungu/`; sisa `docs/` milik upstream ZCode.
+- Setiap fitur Fungu baru: tulis spec di `docs/fungu/` lalu tambahkan barisnya ke tabel "Fitur tambahan Fungu" di README.md dan README.en.md. Usahakan perubahan pada file upstream tetap kecil agar sinkron berikutnya mudah.
 - Pekerjaan Fungu sebelum reset ada di branch `arsip/fungu-2026-11-24`; pakai sebagai acuan, jangan dipulihkan tanpa diminta.
 - Push ke `main` setiap kali satu fitur selesai agar dua laptop tetap sinkron. Kapan cek lengkap dijalankan ditentukan pengguna lewat prompt, bukan oleh agent ([pre-push](docs/testing/pre-push-hook.md)):
   - **Default (prompt tidak meminta test):** push cepat dengan `git push`, tanpa pengecekan. Untuk perubahan kode tetap jalankan `pnpm typecheck` dan `pnpm lint` sebelum commit; perubahan dokumen saja tidak perlu pengecekan.

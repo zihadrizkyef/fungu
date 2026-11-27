@@ -45,6 +45,7 @@ import {
 import { ModelProviderSectionDetail } from "./model-provider-section/Detail.js";
 import { ModelProviderSectionLayout } from "./model-provider-section/SectionLayout.js";
 import { ClaudeSubscriptionCard } from "@/claude-subscription/index.js";
+import { useClaudeSubscription } from "@/claude-subscription/useClaudeSubscription.js";
 import { ProviderTemplatePicker } from "./model-provider-section/ProviderTemplatePicker.js";
 import type { CodingPlanLoginOptions } from "./model-provider-section/codingPlanPricingCards.js";
 import { useModelProviderNavigation } from "./model-provider-section/useModelProviderNavigation.js";
@@ -676,10 +677,14 @@ export function ModelProviderSection({
     };
   }, [presetSubscriptionProviderId]);
 
+  // Langganan Claude: satu pemilik state; dipakai daftar nav (titik status) dan panel detail.
+  const claudeSubscription = useClaudeSubscription();
   const { navigationGroups, navigationItems, selectedNavItem, navigationUnavailable } =
     useModelProviderNavigation({
       presetProviders,
       modelProviders,
+      claudeSubscriptionAvailable: claudeSubscription.available,
+      claudeSubscriptionTone: claudeSubscription.tone,
       entitledAccountProviderIds,
       modelProvidersLoading: loading,
       displayOrder,
@@ -1163,7 +1168,6 @@ export function ModelProviderSection({
       onSelectNavItem={handleSelectNavItem}
       onReorderProviderIds={handleReorderProviderIds}
       reorderableProviderIds={reorderableProviderIds}
-      beforePanel={<ClaudeSubscriptionCard />}
     >
       {(invalidProviderTarget || navigationUnavailable) && !templatePickerOpen ? (
         <p role="alert" className="mb-3 text-ui-base text-destructive">
@@ -1186,6 +1190,8 @@ export function ModelProviderSection({
             return handleCreateProvider({ providerName: label });
           }}
         />
+      ) : selectedNavItem?.type === "claudeSubscription" ? (
+        <ClaudeSubscriptionCard claude={claudeSubscription} />
       ) : (
         <ModelProviderSectionDetail
           connectionSelections={effectiveConnectionSelections}

@@ -1,0 +1,21 @@
+# Fungu
+
+> Folder ini khusus dokumen Fungu. Dokumen lain di `docs/` milik upstream ZCode dan ikut berubah saat sinkron; jangan menaruh dokumen Fungu di luar folder ini.
+
+## Apa itu Fungu
+
+**Fungu = ZCode + Project Management + Langganan Claude.**
+
+| Bagian | Isi | Status |
+| ------ | --- | ------ |
+| ZCode | Basis dari upstream (ZCode v4.0.0): agent, tool, MCP, plugin, desktop, web. Dipakai apa adanya. | Basis |
+| Project Management | User bisa melihat project mana dan task mana yang perlu dikerjakan, serta mana yang sudah dan belum selesai. | Belum ada spec |
+| Langganan Claude | User bisa memakai langganan Claude (Pro/Max) di Fungu lewat Claude CLI mode `stream-json`, tanpa API key. | [claude-subscription.md](claude-subscription.md) |
+
+Fitur lain di luar dua pilar ini boleh ditambah, tapi harus mendukung salah satunya atau dicatat alasannya di sini.
+
+## Aturan dokumen Fungu
+
+- Semua spec fitur Fungu ada di `docs/fungu/<nama-fitur>.md`.
+- Setiap fitur juga dicatat di tabel "Fitur tambahan Fungu" di [README.md](../../README.md) dan [README.en.md](../../README.en.md).
+- Kode Fungu di file upstream diberi komentar yang menunjuk spec di folder ini (misalnya `docs/fungu/claude-subscription.md`), supaya mudah dikenali saat sinkron.

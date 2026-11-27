@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { type BuiltinModelProviderId, type OAuthProviderId } from "@zcode/shared";
-import { PackageIcon } from "lucide-react";
+import { PackageIcon, SparklesIcon } from "lucide-react";
 import { ProviderLogo } from "./ProviderLogo.js";
 import {
   CODING_PLAN_PROVIDER_SPECS,
   PRESET_PROVIDER_SPEC_BY_ID,
   type ModelProviderNavItem,
 } from "./constants.js";
+
+/** 左侧导航中「Claude 订阅」入口的固定 key（不属于任何 provider）。 */
+export const CLAUDE_SUBSCRIPTION_NODE_KEY = "claude-subscription";
 
 export function createPresetProviderNodeKey(id: BuiltinModelProviderId): string {
   return `preset:${id}`;
@@ -37,6 +40,9 @@ export function resolveModelProviderNavLogo(item: ModelProviderNavItem) {
 }
 
 export function renderModelProviderNavIcon(item: ModelProviderNavItem): ReactNode {
+  if (item.type === "claudeSubscription") {
+    return <SparklesIcon className="size-4 shrink-0" />;
+  }
   if ("provider" in item && item.provider) {
     return <ProviderLogo logo={resolveModelProviderNavLogo(item)} className="size-4" />;
   }

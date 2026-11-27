@@ -23,10 +23,12 @@ import {
 } from "@/settings/model-provider-section/constants.js";
 import { pickCodingPlanEntitlementProvider } from "@/lib/codingPlanProvider.js";
 import {
+  CLAUDE_SUBSCRIPTION_NODE_KEY,
   createCodingPlanProviderNodeKey,
   createCustomProviderNodeKey,
   createPresetProviderNodeKey,
 } from "@/settings/model-provider-section/utils.js";
+import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
 import {
   sortModelProvidersForDisplay,
   type ProviderOrderView,
@@ -63,6 +65,9 @@ interface UseModelProviderNavigationOptions {
   familyConnectionSettingsFailed?: boolean;
   subscribedTeamProducts?: EnterpriseCodingPlanProductDisplay[];
   showPurchasedTeamPlanFallback?: boolean;
+  /** 「Claude 订阅」入口是否显示（仅桌面本地 Host 有 claude-cli-service）。 */
+  claudeSubscriptionAvailable?: boolean;
+  claudeSubscriptionTone?: ClaudeSubscriptionTone;
   selectedNodeKey: string | null;
   setSelectedNodeKey: (key: string | null) => void;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
@@ -84,6 +89,8 @@ export function useModelProviderNavigation({
   familyConnectionSettingsFailed = false,
   subscribedTeamProducts = [],
   showPurchasedTeamPlanFallback = false,
+  claudeSubscriptionAvailable = false,
+  claudeSubscriptionTone = "neutral",
   selectedNodeKey,
   setSelectedNodeKey,
   intl,
@@ -197,6 +204,17 @@ export function useModelProviderNavigation({
         id: "preset",
         title: intl.formatMessage({ id: "settings.modelProvider.presetTitle" }),
         items: [
+          // Langganan Claude 排在预置入口最上方（docs/claude-subscription.md）。
+          ...(claudeSubscriptionAvailable
+            ? [
+                {
+                  key: CLAUDE_SUBSCRIPTION_NODE_KEY,
+                  type: "claudeSubscription" as const,
+                  label: intl.formatMessage({ id: "settings.claudeSubscription.title" }),
+                  tone: claudeSubscriptionTone,
+                },
+              ]
+            : []),
           ...presetProviders.map(({ id, displayName, provider }) => {
             const statusProvider = resolvePresetFamilyStatusProvider({
               presetId: id,
@@ -241,6 +259,8 @@ export function useModelProviderNavigation({
   }, [
     customProviders,
     codingPlanItems,
+    claudeSubscriptionAvailable,
+    claudeSubscriptionTone,
     connectionModeCodingPlanItems,
     // 左侧导航分组标题在这个 memo 内格式化。
     // 语言切换时 provider/权益引用可能不变，必须依赖 intl 才能刷新旧 locale 的文案。
