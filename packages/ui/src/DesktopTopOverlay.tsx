@@ -215,6 +215,19 @@ export function DesktopTopOverlay({
                   但收起态本身已经改成把操作集中到顶部浮层里，如果这里还继续依赖侧栏宽度判断，
                   用户就会在最需要全局入口的时候反而看不到更新按钮。
                   所以展开态继续走容器查询，收起态则强制显示。 */}
+            {/* Fungu: build dari repo adalah aplikasi lain dari Fungu terpasang, dan
+                judul jendela "Fungu Dev" saja gampang terlewat. Pill merah ini menumpang
+                title bar yang dipakai semua halaman, supaya build dev selalu terbaca.
+                Acuan: design/acuan/Fungu Badge Dev.html (T-239, pil penuh #d93a30). */}
+            {platform.isLocalDevelopmentRuntime ? (
+              <span
+                data-testid="fungu-titlebar-dev-badge"
+                title="Build development, bukan aplikasi Fungu yang terpasang"
+                className="mr-1.5 inline-flex h-[19px] items-center rounded-full bg-[#d93a30] px-2 text-ui-xs font-extrabold uppercase tracking-[0.11em] text-white shadow-[0_2px_8px_rgba(217,58,48,0.42),inset_0_1px_0_rgba(255,255,255,0.25)]"
+              >
+                Dev
+              </span>
+            ) : null}
             <UpdateStatusButton
               platform={platform}
               version={updateReadyVersion}

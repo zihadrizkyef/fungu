@@ -32,6 +32,12 @@
 3. Fungu Dev punya profil Electron sendiri, jadi single-instance lock, cache, dan localStorage tidak bentrok.
 4. Fungu Dev punya AUMID sendiri, jadi taskbar Windows memisahkan ikon dan jendelanya.
 
+## Penanda build development
+
+- Build dari repo (`pnpm dev:desktop`) menampilkan pill merah `Dev` di title bar, tepat sebelum tombol versi. Tooltip: "Build development, bukan aplikasi Fungu yang terpasang".
+- Sumber kebenarannya `platform.isLocalDevelopmentRuntime` (desktop di-inject `!app.isPackaged`), jadi Fungu terpasang, ZCode asli, dan web tidak pernah menampilkannya.
+- Acuan visual: `design/acuan/Fungu Badge Dev.html` (T-239; varian yang dipakai pil penuh `#d93a30`).
+
 ## Build dan pasang
 
 Dari root repo:
@@ -48,3 +54,4 @@ Skrip membangun installer dengan identitas Fungu (`FUNGU_PRODUCT_IDENTITY=1`, `Z
 2. Tutup/crash Fungu Dev → Fungu terpasang tetap berjalan, sesinya tidak hilang.
 3. Proyek dibuat di Fungu Dev tidak muncul di Fungu terpasang, dan sebaliknya.
 4. Splash, logo title bar, ikon taskbar, dan ikon installer memakai ikon jamur Fungu; teks UI tidak menyebut ZCode.
+5. Badge `Dev` terlihat di title bar Fungu Dev, dan tidak ada di Fungu terpasang maupun di web.
