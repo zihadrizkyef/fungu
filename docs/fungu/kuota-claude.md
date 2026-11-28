@@ -8,8 +8,11 @@ Popover context di atas input chat (trigger lingkaran di samping model selector,
 **mingguan** — pada slot yang sama, saat model aktif berasal dari Claude CLI (`claude-cli`).
 
 Angka yang ditampilkan adalah **persen terpakai** (utilization), bentuk asli data dari CLI Claude,
-bukan sisa kuota seperti meter GLM. Tiap meter menampilkan label jendela, `terpakai% · reset
-<waktu>`, dan bar yang lebar-nya mengikuti persen terpakai (makin penuh = makin hampir habis).
+bukan sisa kuota seperti meter GLM. Tiap meter menampilkan label jendela, `terpakai%` (mono,
+foreground) dengan `reset <waktu>` di kanan baris yang sama (ui-xs, subtle), lalu bar yang
+lebar-nya mengikuti persen terpakai (makin penuh = makin hampir habis). Baris nilai sengaja satu
+baris + truncate: di kolom selebar 140px, membiarkan teks reset membungkus membuat dua meter
+saling tidak sejajar.
 
 Fitur ini bagian dari Langganan Claude (lihat [claude-subscription.md](claude-subscription.md)):
 tidak ada panggilan HTTP baru, tidak membaca token atau data akun, dan tidak mengubah protokol
@@ -70,7 +73,7 @@ section; setelah restore, data kembali lewat replay event journal tanpa penyimpa
   `onModelComplete` meneruskan `claudeQuota` ke patch `usage`.
 - `packages/shared/src/zcode-protocol-v4/snapshot.ts` — `sessionUsageStateSchema` + field
   `claudeQuota` opsional (additive; klien lama mengabaikan).
-- `packages/ui/src/chat-input-toolbar/ClaudeSubscriptionQuota.tsx` — panel + meter; dipasang di
+- `packages/ui/src/claude-subscription/ClaudeSubscriptionQuota.tsx` — panel + meter; dipasang di
   `contextUsage.tsx` (slot section kuota), prop diteruskan dari `V4ComposerToolbar.tsx`.
 - i18n `chat.claudeQuota.*` di kelima locale (`en-US` base; `zh-CN`, `ja-JP`, `ko-KR`, `ru-RU`).
 

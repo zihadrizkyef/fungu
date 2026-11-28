@@ -6313,7 +6313,7 @@ const ruRU: Record<string, string> = {
   "chat.claudeQuota.title": "Подписка Claude",
   "chat.claudeQuota.fiveHour": "5-часовое окно",
   "chat.claudeQuota.weekly": "Недельное окно",
-  "chat.claudeQuota.usedOf": "Использовано {percent}% · сброс {reset}",
+  "chat.claudeQuota.resets": "сброс {reset}",
   "chat.claudeQuota.used": "Использовано {percent}%",
   "chat.contextUsage.breakdown": "Источники контекста",
   "chat.contextUsage.breakdown.messages": "Сообщения",

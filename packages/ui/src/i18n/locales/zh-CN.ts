@@ -6232,7 +6232,7 @@ const zhCN: Record<string, string> = {
   "chat.claudeQuota.title": "Claude 订阅",
   "chat.claudeQuota.fiveHour": "5 小时窗口",
   "chat.claudeQuota.weekly": "每周窗口",
-  "chat.claudeQuota.usedOf": "已用 {percent}% · {reset} 重置",
+  "chat.claudeQuota.resets": "{reset} 重置",
   "chat.claudeQuota.used": "已用 {percent}%",
   "chat.contextUsage.breakdown": "上下文来源",
   "chat.contextUsage.breakdown.messages": "消息",

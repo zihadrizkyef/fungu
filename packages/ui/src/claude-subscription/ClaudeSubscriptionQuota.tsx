@@ -51,27 +51,35 @@ function ChatClaudeQuotaMeter({
     value: quotaWindow.resetAt ? Date.parse(quotaWindow.resetAt) : null,
     format: "adaptive",
   });
-  const percentLabel = intl.formatMessage(
-    { id: resetTime ? "chat.claudeQuota.usedOf" : "chat.claudeQuota.used" },
-    { percent: quotaWindow.usedPercent, reset: resetTime ?? "" },
-  );
+  const percent = Math.max(0, Math.min(100, quotaWindow.usedPercent));
 
   return (
     <div className="min-w-0 space-y-1.5">
       <div className="min-w-0 space-y-0.5 text-ui-sm">
         <div className="min-w-0 truncate text-foreground-subtle">{label}</div>
-        <div className="min-w-0 text-ui-sm tabular-nums">
-          <span className="font-mono text-foreground">{percentLabel}</span>
+        {/* 重置时间降为 ui-xs 并右对齐：数字留给主读数。单行 + truncate 是刻意的，
+            窄列换行会把 "resets Nov 29" 折成两行，两条进度条被顶得一高一低。 */}
+        <div className="flex min-w-0 items-baseline justify-between gap-2 whitespace-nowrap">
+          <span className="shrink-0 font-mono tabular-nums text-foreground">
+            {intl.formatMessage({ id: "chat.claudeQuota.used" }, { percent })}
+          </span>
+          {resetTime ? (
+            <span className="min-w-0 truncate text-right text-ui-xs text-foreground-subtle">
+              {intl.formatMessage({ id: "chat.claudeQuota.resets" }, { reset: resetTime })}
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover">
-        {/* Lebar bar = persen terpakai; transisi halus mengikuti pola meter GLM di panel ini. */}
+        {/* Lebar bar = persen terpakai; transisi halus mengikuti pola meter GLM di panel ini.
+            min-w-1.5 保证 1% 的份额仍然看得见，与 Coding Plan 额度条一致。 */}
         <div
           className={cn(
             "h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none",
-            claudeQuotaBarTone(quotaWindow.usedPercent, status),
+            percent > 0 && "min-w-1.5",
+            claudeQuotaBarTone(percent, status),
           )}
-          style={{ width: `${quotaWindow.usedPercent}%` }}
+          style={{ width: `${percent}%` }}
         />
       </div>
     </div>
@@ -116,7 +124,8 @@ export function ChatClaudeQuotaPanel({
           {intl.formatMessage({ id: "chat.claudeQuota.title" })}
         </span>
       </div>
-      <div className={cn("grid gap-2", getContextQuotaMeterGridClass(meters.length))}>
+      {/* 列间距放到 16px：两条 bar 在 8px 间距下几乎接在一起，读起来像一个双色进度条。 */}
+      <div className={cn("grid gap-x-4 gap-y-2", getContextQuotaMeterGridClass(meters.length))}>
         {meters.map((meter) => (
           <ChatClaudeQuotaMeter
             key={meter.key}

@@ -6683,7 +6683,7 @@ const enUS: Record<string, string> = {
   "chat.claudeQuota.title": "Claude subscription",
   "chat.claudeQuota.fiveHour": "5-hour window",
   "chat.claudeQuota.weekly": "Weekly window",
-  "chat.claudeQuota.usedOf": "{percent}% used · resets {reset}",
+  "chat.claudeQuota.resets": "resets {reset}",
   "chat.claudeQuota.used": "{percent}% used",
   "chat.contextUsage.breakdown": "Context sources",
   "chat.contextUsage.breakdown.messages": "Messages",
