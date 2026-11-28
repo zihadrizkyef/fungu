@@ -24,6 +24,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Focus (always on): the sidebar shows only projects and chats in the focus list; what you create joins it automatically, Done removes a chat, and the Focus dialog picks the rest | [docs/project-focus.md](docs/project-focus.md) | Desktop and Web |
 | Fungu identity: every visible name and icon is Fungu; installed Fungu and Fungu Dev are separated (name, profile, data folder, protocol), installed with `pnpm fungu:install` | [docs/fungu/identitas-dan-isolasi.md](docs/fungu/identitas-dan-isolasi.md) | Windows desktop |
 | Fungu color theme: warm amber-cream palette from the mushroom icon (amber brand, cream/warm-dark backgrounds, warm gray scale) replacing ZCode's blue/monochrome colors | [docs/fungu/tema-warna.md](docs/fungu/tema-warna.md) | Desktop and Web |
+| Coding Plan auto-claim: claim banners are claimed automatically once per banner, including while the window is closed to tray (background claim on desktop, result dialog appears when the window reopens) | [docs/fungu/auto-claim-langganan.md](docs/fungu/auto-claim-langganan.md) | Desktop and Web |
 
 ### Syncing with upstream
 

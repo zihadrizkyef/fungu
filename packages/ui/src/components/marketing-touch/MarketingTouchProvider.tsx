@@ -305,7 +305,10 @@ export function MarketingTouchProvider({
         await controller.refresh();
         await controller.showPending();
       },
-      visible: () => document.visibilityState !== "hidden",
+      // Fungu: desktop tetap polling saat document hidden (jendela di-hide ke tray oleh
+      // close-to-tray, renderer tetap hidup) supaya banner klaim tetap diterima dan bisa
+      // diklaim di background; web mengikuti perilaku upstream, polling berhenti saat tab hidden.
+      visible: () => desktop || document.visibilityState !== "hidden",
     });
     return { controller, poller };
   }, [
@@ -354,7 +357,12 @@ export function MarketingTouchProvider({
       <MarketingRefreshContext.Provider value={runtime?.poller.refresh ?? null}>
         {children}
       </MarketingRefreshContext.Provider>
-      {runtime ? <MarketingDialogs controller={runtime.controller} /> : null}
+      {runtime ? (
+        <>
+          <MarketingAutoClaim controller={runtime.controller} loggedIn={Boolean(user)} />
+          <MarketingDialogs controller={runtime.controller} />
+        </>
+      ) : null}
     </Context.Provider>
   );
 }
@@ -363,10 +371,19 @@ export function MarketingBanner() {
   const controller = useContext(Context);
   return controller ? <ConnectedBanner controller={controller} /> : null;
 }
-function ConnectedBanner({ controller }: { controller: MarketingTouchController }) {
+// Fungu: auto-claim di level root, bukan slot sidebar (SidebarBottomActivity), supaya tidak
+// bergantung pada UI mana yang sedang ter-mount. Selama renderer hidup — termasuk saat jendela
+// di-hide ke tray (close-to-tray) — banner klaim yang baru masuk diklik otomatis sekali per
+// kandidat via jalur klik manual; dialog hasil diantrikan canOpenMarketingPopup dan tampil saat
+// jendela dibuka lagi. Kandidat yang sama tidak dicoba ulang bila gagal, supaya tidak loop.
+function MarketingAutoClaim({
+  controller,
+  loggedIn,
+}: {
+  controller: MarketingTouchController;
+  loggedIn: boolean;
+}) {
   const state = useStore(controller.store);
-  const { dark } = useCloudHeroEnvironment();
-  const { intl, locale } = useZCodeIntl();
   const banner = state.banner;
   useRequestVerificationPrewarm(
     Boolean(
@@ -376,10 +393,7 @@ function ConnectedBanner({ controller }: { controller: MarketingTouchController 
         .type === "claim_zcode_plan",
     ),
   );
-  // Fungu: banner klaim (claim_zcode_plan) diklik otomatis sekali per kandidat banner.
-  // Kandidat yang sama tidak dicoba ulang bila gagal, supaya tidak menjadi loop klaim.
   const autoClaimedRef = useRef<unknown>(null);
-  const loggedIn = Boolean(useZCodeStore((s) => s.user));
   const autoClaimable =
     isMarketingBannerRenderable(banner) &&
     banner.delivery.banner.buttons.find((button) => button.action.type !== "close")?.action.type ===
@@ -390,6 +404,13 @@ function ConnectedBanner({ controller }: { controller: MarketingTouchController 
     autoClaimedRef.current = banner.release;
     void controller.clickBanner().catch(() => logger.warn("[marketing-touch] auto claim failed"));
   }, [autoClaimable, banner, loggedIn, state.pending, controller]);
+  return null;
+}
+function ConnectedBanner({ controller }: { controller: MarketingTouchController }) {
+  const state = useStore(controller.store);
+  const { dark } = useCloudHeroEnvironment();
+  const { intl, locale } = useZCodeIntl();
+  const banner = state.banner;
   // 与仲裁层（SidebarBottomActivity）共用同一可见性谓词，避免两处判断漂移。
   if (!isMarketingBannerRenderable(banner)) return null;
   const buttons = banner.delivery.banner.buttons;
