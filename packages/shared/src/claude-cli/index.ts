@@ -11,10 +11,19 @@ export {
   type ClaudeParseResult,
   type ClaudePermissionAnswer,
   type ClaudeQuotaSnapshot,
+  type ClaudeQuotaInfo,
+  type ClaudeQuotaLimit,
   type ClaudeQuotaWindow,
   type ClaudeStreamDelta,
   type ClaudeTurnResult,
 } from "./contract.js";
+export {
+  CLAUDE_QUOTA_EXHAUSTED_ERROR_CODE,
+  claudeQuotaWindowFromText,
+  isClaudeQuotaLimitText,
+  parseClaudeQuotaReset,
+  readClaudeQuotaEvent,
+} from "./quota.js";
 export { ClaudeLineSplitter, parseClaudeLine } from "./parser.js";
 export {
   CLAUDE_EFFORT_LEVELS,
@@ -45,5 +54,6 @@ export {
   sanitizeClaudeChatEnv,
   shouldRespawnForClaudePermissionMode,
   type ClaudeChatErrorCode,
+  type ClaudeChatErrorContext,
   type ClaudeMessageAttachment,
 } from "./chat.js";

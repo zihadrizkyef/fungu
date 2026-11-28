@@ -26,6 +26,8 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Fungu color theme: warm amber-cream palette from the mushroom icon (amber brand, cream/warm-dark backgrounds, warm gray scale) replacing ZCode's blue/monochrome colors | [docs/fungu/tema-warna.md](docs/fungu/tema-warna.md) | Desktop and Web |
 | Coding Plan auto-claim: claim banners are claimed automatically once per banner, including while the window is closed to tray (background claim on desktop, result dialog appears when the window reopens) | [docs/fungu/auto-claim-langganan.md](docs/fungu/auto-claim-langganan.md) | Desktop and Web |
 | Claude quota: 5-hour and weekly meters (used percentage + reset time) in the composer context popover, in the same slot as the GLM quota | [docs/fungu/kuota-claude.md](docs/fungu/kuota-claude.md) | Desktop local |
+| Auto retry on transient errors: a turn that fails on concurrency/rate limit/network is retried automatically (5s, 10s, 20s) with the same input, so no duplicate message is added and the prompt cache is reused; shows a countdown and a Cancel button | [docs/fungu/auto-retry-error.md](docs/fungu/auto-retry-error.md) | Desktop and Web |
+| Auto continue when the Claude quota returns: a 5-hour/weekly/Opus limit banner with a "continue automatically" checkbox; when the quota is back the session sends one "continue" turn by itself | [docs/fungu/claude-quota-continue.md](docs/fungu/claude-quota-continue.md) | Desktop and Web |
 
 ### Syncing with upstream
 

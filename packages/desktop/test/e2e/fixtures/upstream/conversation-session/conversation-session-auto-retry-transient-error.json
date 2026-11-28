@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "caseName": "conversation-session-auto-retry-transient-error",
+  "spec": "./test/e2e/conversation-session/runtime/conversation-session-auto-retry-transient-error.test.ts",
+  "fixtures": [
+    {
+      "id": "auto-retry-title",
+      "description": "Auto retry case-local title response.",
+      "metadata": {
+        "kind": "common",
+        "timingPolicy": "fast-text",
+        "source": "synthetic",
+        "syntheticReason": "First send triggers the title sidecar; fix the title response and isolate it with a case marker."
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "bodyIncludes": ["Generate a concise title", "E2E_AUTO_RETRY"]
+      },
+      "response": {
+        "statusCode": 200,
+        "text": {
+          "id": "auto-retry-title",
+          "inputTokens": 64,
+          "outputTokens": 8,
+          "text": "{\"title\":\"Auto Retry E2E\"}"
+        }
+      }
+    },
+    {
+      "id": "auto-retry-seed",
+      "description": "Seed turn so the failed turn already has a cached conversation prefix.",
+      "metadata": {
+        "kind": "main",
+        "timingPolicy": "fast-text",
+        "source": "synthetic",
+        "syntheticReason": "Retry only proves the same input is resent; the seed turn provides a stable conversation prefix."
+      },
+      "maxMatches": 1,
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "lastUserMessageIncludes": ["E2E_AUTO_RETRY_SEED"],
+        "bodyExcludes": ["Generate a concise title"]
+      },
+      "response": {
+        "statusCode": 200,
+        "text": {
+          "id": "auto-retry-seed",
+          "inputTokens": 80,
+          "outputTokens": 8,
+          "text": "AUTO_RETRY_SEED_OK"
+        }
+      }
+    },
+    {
+      "id": "auto-retry-concurrency-fault",
+      "description": "Provider concurrency limit (business code 3008) for the first attempt of the retried turn.",
+      "metadata": {
+        "kind": "fault",
+        "timingPolicy": "fault-stream",
+        "source": "synthetic",
+        "syntheticReason": "Concurrency limit is non-retryable for the main chat, so the error surfaces immediately; maxMatches 1 lets the next attempt succeed."
+      },
+      "maxMatches": 1,
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "lastUserMessageIncludes": ["E2E_AUTO_RETRY_TRANSIENT"],
+        "bodyExcludes": ["Generate a concise title"]
+      },
+      "response": {
+        "statusCode": 429,
+        "statusMessage": "Too Many Requests",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": "{\"error\":{\"type\":\"rate_limit_error\",\"code\":3008,\"message\":\"user concurrency limit exceeded\"}}"
+      }
+    },
+    {
+      "id": "auto-retry-recovered",
+      "description": "Same turn succeeds on the automatic retry.",
+      "metadata": {
+        "kind": "main",
+        "timingPolicy": "fast-text",
+        "source": "synthetic",
+        "syntheticReason": "Proves the automatic retry resends the original input and the turn completes without a duplicate message."
+      },
+      "maxMatches": 1,
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "lastUserMessageIncludes": ["E2E_AUTO_RETRY_TRANSIENT"],
+        "bodyExcludes": ["Generate a concise title"]
+      },
+      "response": {
+        "statusCode": 200,
+        "text": {
+          "id": "auto-retry-recovered",
+          "inputTokens": 96,
+          "outputTokens": 8,
+          "text": "AUTO_RETRY_RECOVERED_OK"
+        }
+      }
+    },
+    {
+      "id": "auto-retry-cancel-fault",
+      "description": "Concurrency limit that stays failing so the cancel path can be observed.",
+      "metadata": {
+        "kind": "fault",
+        "timingPolicy": "fault-stream",
+        "source": "synthetic",
+        "syntheticReason": "After Cancel there must be no second request, so the fault stays in place."
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "lastUserMessageIncludes": ["E2E_AUTO_RETRY_CANCEL"],
+        "bodyExcludes": ["Generate a concise title"]
+      },
+      "response": {
+        "statusCode": 429,
+        "statusMessage": "Too Many Requests",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": "{\"error\":{\"type\":\"rate_limit_error\",\"code\":3008,\"message\":\"user concurrency limit exceeded\"}}"
+      }
+    }
+  ]
+}

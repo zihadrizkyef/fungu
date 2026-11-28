@@ -8,5 +8,6 @@ Fungu: pure helpers for running chats through the user's own `claude` binary ([s
 - `parseClaudeVersion` / `parseClaudeLoginStatus`: `claude --version` and `claude auth status` (only `loggedIn` / `loginExpiresAt`).
 - `buildClaudeChatArgs`, `claudeUserMessageLine`, `claudeControlRequestLine`, `claudePermissionResponseLine`, `claudeControlErrorLine`, `readClaudeStreamDelta`, `readClaudeTurnResult`, `classifyClaudeChatError`, `sanitizeClaudeChatEnv`: chat runtime building blocks.
 - `CLAUDE_CLI_PROVIDER_ID` (`claude-cli`): pseudo provider id in `modelSelection.providerId`.
+- `CLAUDE_QUOTA_EXHAUSTED_ERROR_CODE`, `isClaudeQuotaLimitText`, `claudeQuotaWindowFromText`, `parseClaudeQuotaReset`, `readClaudeQuotaEvent`: batas langganan Claude dan waktu resetnya ([spec](../../../../docs/fungu/claude-quota-continue.md)). `classifyClaudeChatError(text, context)` memakai fakta ini untuk menghasilkan code kuota + pesan berisi ISO reset.
 
 Invariants: never `--bare`; tokens and account data are never parsed; child env drops `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDECODE`, `CLAUDE_CODE_*`.

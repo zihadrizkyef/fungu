@@ -519,6 +519,12 @@ export interface ConversationComposerProps {
   modelGuide?: ModelConfigSelectGuide | null;
   /** v4 会话级错误（snapshot.control.lastError），展示在输入框上方。 */
   error?: ZCodeUiError | null;
+  /**
+   * Fungu: baris tambahan di atas banner error, dipakai hitung mundur auto retry
+   * (docs/fungu/auto-retry-error.md). Dirender di luar kondisi banner agar tidak ikut
+   * unmount saat bentuk banner berubah.
+   */
+  errorNotice?: ReactNode;
   onDismissError?: () => void;
   /** 无可用模型横幅的恢复动作；由 SessionPane 注入壳层导航，组件不直接操作 tab。 */
   onOpenModelSettings?: () => void;
@@ -635,6 +641,7 @@ function ConversationComposerImpl({
   onSendCompressionCommand,
   modelGuide = null,
   error,
+  errorNotice,
   onDismissError,
   onOpenModelSettings,
   onOpenModelUpgrade,
@@ -2941,6 +2948,9 @@ function ConversationComposerImpl({
         className="hidden"
         onChange={attachmentsApi.handleAttachmentInputChange}
       />
+      {/* Fungu: hitung mundur auto retry, di luar kondisi banner agar tidak ikut unmount saat
+          bentuk banner berubah (docs/fungu/auto-retry-error.md). */}
+      {errorNotice ? <div className="mb-2 w-full shrink-0">{errorNotice}</div> : null}
       {visibleError ? (
         // 仅展示附件错误会漏掉会话级 lastError，任务失败后也应在输入框上方显示原因。
         // 这里复用旧 ChatErrorBanner 壳，只接收 SessionPane 已归一化后的当前错误。

@@ -2085,6 +2085,20 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # auto-retry: Fungu auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md)
+  - id: auto-retry
+    roots:
+      - packages/ui/src/auto-retry
+    managed: true
+    requires:
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/auto-retry/index.ts
+      - packages/ui/src/auto-retry/contract.ts
+    layers:
+      ui: .
+    owner: conversation
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。

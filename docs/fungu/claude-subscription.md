@@ -35,6 +35,7 @@ User yang punya langganan Claude (Pro/Max) bisa memakai Claude di Fungu tanpa AP
 - Memilih model Claude tidak lewat Provider Registry ZCode: preflight giliran di zcode-cli melewati pemeriksaan registry untuk provider `claude-cli`.
 - Pintasan login di composer: bila model Claude dipilih dan status `logged-out` atau `expired`, toolbar menampilkan tombol **Login Claude** di sebelah pemilih model. Status hanya dibaca saat model Claude dipilih, jadi chat lain tidak menjalankan `claude`. Tombol hilang sendiri setelah login berhasil. Status dibaca ulang saat jendela kembali fokus, supaya login yang kedaluwarsa di tengah sesi juga memunculkan tombol.
 - Banner error chat dengan kode `fungu.claude.loginRequired` (mis. CLI menjawab "Not logged in") menampilkan tombol **Login Claude** yang sama. Setelah login berhasil, banner ditutup dan user tinggal mengirim ulang.
+- Banner error karena batas langganan memakai kode `fungu.claude.quotaExhausted` (waktu reset dibaca dari `rate_limit_event` CLI atau teks error). Banner-nya menawarkan **lanjut otomatis saat kuota kembali**; perilaku lengkap di [claude-quota-continue.md](claude-quota-continue.md).
 - Daftar model Claude di-cache di UI per service: saat composer dibuka lagi (mis. pindah sesi) grup langsung tampil dari cache, lalu disegarkan di latar.
 
 ### 3. Pilihan effort

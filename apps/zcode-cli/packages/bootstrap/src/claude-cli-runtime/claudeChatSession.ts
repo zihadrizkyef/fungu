@@ -12,6 +12,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import {
   CLAUDE_CLI_PROVIDER_ID,
+  CLAUDE_QUOTA_EXHAUSTED_ERROR_CODE,
   ClaudeLineSplitter,
   buildClaudeChatArgs,
   classifyClaudeChatError,
@@ -43,12 +44,7 @@ import {
 import type { PromptAdmissionReceipt, TurnResult } from "@zcode/core";
 import type { ClaudeAdmitOptions, ClaudeChatRuntime, ClaudeChatSessionOptions } from "./contract.js";
 import { registerClaudeStop } from "./interactionBridge.js";
-import {
-  claudeAttachmentMetas,
-  saveClaudeAssistantMessage,
-  saveClaudeToolPart,
-  saveClaudeUserMessage,
-} from "./transcriptPersistence.js";
+import { claudeAttachmentMetas } from "./transcriptPersistence.js";
 import {
   closeClaudeSegments,
   handleClaudeDelta,
@@ -64,41 +60,21 @@ import {
   steeredWrite,
   type AutoStartPort,
 } from "./claudeChatAutoStart.js";
+import { ClaudeQuotaTracker } from "./claudeChatQuota.js";
 import type { ActiveTurn, ClaudeToolRecord } from "./claudeChatTurn.js";
+import {
+  saveClaudeAssistantRow,
+  saveClaudeToolRow,
+  saveClaudeUserRow,
+  type ClaudeTranscriptContext,
+} from "./claudeChatTranscript.js";
+import { killClaudeProcessTree, trackClaudeProcess } from "./claudeChatProcess.js";
 
 /** How long to wait for `result` after `interrupt` before killing the process tree. */
 const STOP_GRACE_MS = 5_000;
 /** How long to wait for a `set_permission_mode` ack before treating the switch as failed. */
 const PERMISSION_SWITCH_TIMEOUT_MS = 5_000;
 const STDERR_LIMIT = 2_000;
-
-const liveProcesses = new Set<ChildProcess>();
-let exitHookRegistered = false;
-
-function killProcessTree(child: ChildProcess): void {
-  const pid = child.pid;
-  if (!pid || child.exitCode !== null) return;
-  if (process.platform === "win32") {
-    spawn("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, stdio: "ignore" });
-    return;
-  }
-  try {
-    child.kill("SIGTERM");
-  } catch {
-    // already exited
-  }
-}
-
-/** One `exit` listener for all sessions so `claude` children never outlive zcode-cli. */
-function trackProcess(child: ChildProcess): void {
-  liveProcesses.add(child);
-  child.once("close", () => liveProcesses.delete(child));
-  if (exitHookRegistered) return;
-  exitHookRegistered = true;
-  process.once("exit", () => {
-    for (const live of liveProcesses) killProcessTree(live);
-  });
-}
 
 export class ClaudeChatSession implements ClaudeChatRuntime {
   private readonly child: ChildProcess;
@@ -132,6 +108,10 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   // Fungu: kuota langganan Claude dari `rate_limit_event` terakhir (docs/fungu/kuota-claude.md).
   // Fakta akun per sesi: diperbarui CLI tiap giliran, dikirim ke proyeksi lewat ModelComplete.
   private latestQuota: ClaudeQuotaSnapshot | null = null;
+  /** Fakta kuota giliran ini (docs/fungu/claude-quota-continue.md). */
+  private readonly quota = new ClaudeQuotaTracker();
+  /** Konteks penulisan transkrip; `options` tetap privat. */
+  private readonly transcript: ClaudeTranscriptContext;
   readonly exitedPromise: Promise<void>;
 
   constructor(private readonly options: ClaudeChatSessionOptions) {
@@ -139,6 +119,11 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     this.currentEffort = options.effort ?? null;
     this.currentPermissionMode = options.permissionMode ?? null;
     this.claudeSessionId = options.resumeSessionId ?? null;
+    this.transcript = {
+      sessionStore: options.sessionStore,
+      sessionId: options.sessionId,
+      workingDirectory: options.workingDirectory,
+    };
     this.child = spawn(
       options.command ?? "claude",
       buildClaudeChatArgs({
@@ -154,7 +139,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
         windowsHide: true,
       },
     );
-    trackProcess(this.child);
+    trackClaudeProcess(this.child);
     options.logger?.info("Claude chat process started", {
       module: LOG_MODULE,
       sessionId: options.sessionId,
@@ -291,6 +276,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     this.turnNumber += 1;
     this.stopRequested = false;
     this.cancelSteerGraceTimer();
+    // Fakta kuota hanya berlaku untuk satu giliran; giliran baru mulai dari netral.
+    this.quota.reset();
 
     let resolveTurn!: (result: TurnResult) => void;
     let rejectTurn!: (error: unknown) => void;
@@ -347,7 +334,13 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     // before TurnSteerDrained, so the pin release never outruns the durable transcript.
     if (turn.userMessagePersisted) {
       this.persist(
-        () => this.saveUserRow(turn.userMessageId, turn.startedAt, input, attachmentMetas),
+        () =>
+          saveClaudeUserRow(this.transcript, {
+            messageId: turn.userMessageId,
+            createdAt: turn.startedAt,
+            text: input,
+            attachments: attachmentMetas,
+          }),
         "user message",
       );
     }
@@ -397,7 +390,12 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
 
     // Durable row first, same ordering rule as queue drain: the pin release on
     // SessionInputPromoted must never outrun the persisted transcript.
-    void this.saveUserRow(messageId, Date.now(), input, attachmentMetas).catch((error: unknown) =>
+    void saveClaudeUserRow(this.transcript, {
+      messageId,
+      createdAt: Date.now(),
+      text: input,
+      attachments: attachmentMetas,
+    }).catch((error: unknown) =>
       this.options.logger?.warn("Claude steered message persistence failed", {
         module: LOG_MODULE,
         error: error instanceof Error ? error.message : String(error),
@@ -565,46 +563,11 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     );
   }
 
-  private async saveUserRow(
-    messageId: MessageId,
-    createdAt: number,
-    text: string,
-    attachments: ReturnType<typeof claudeAttachmentMetas>,
-  ): Promise<void> {
-    const store = this.options.sessionStore;
-    if (!store) return;
-    await saveClaudeUserMessage(store, {
-      sessionId: this.options.sessionId,
-      messageId,
-      createdAt,
-      text,
-      attachments,
-    });
-  }
-
-  private async saveToolRow(
-    turn: ActiveTurn,
-    key: string,
-    status: "pending" | "completed" | "error",
-    output = "",
-  ): Promise<void> {
-    const store = this.options.sessionStore;
-    const record = this.tools.get(key);
-    if (!store || !record) return;
-    await saveClaudeToolPart(store, {
-      sessionId: this.options.sessionId,
-      messageId: turn.assistantMessageId,
-      callId: key,
-      record,
-      status,
-      output,
-    });
-  }
-
   private readonly streamPort: ClaudeStreamPort = {
     emit: (turn, type, payload) => this.emit(turn, type, payload),
     persist: (task, what) => this.persist(task, what),
-    saveToolPart: (turn, key, status, output) => this.saveToolRow(turn, key, status, output),
+    saveToolPart: (turn, key, status, output) =>
+      saveClaudeToolRow(this.transcript, this.tools, turn, key, status, output),
     tools: this.tools,
   };
 
@@ -641,6 +604,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     // tidak menghapus kuota sebelumnya (docs/fungu/kuota-claude.md).
     if (event.kind === "quota") {
       this.latestQuota = readClaudeQuota(raw, new Date().toISOString()) ?? this.latestQuota;
+      this.quota.observe(raw);
+      return;
     }
 
     // Typed-user echo (string content): the CLI confirms reading one steered stdin write.
@@ -677,6 +642,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     const traceContext: TraceContext = { ...this.options.traceContext, turnId, queryId };
     this.turnNumber += 1;
     this.stopRequested = false;
+    // Fakta kuota hanya berlaku untuk satu giliran (docs/fungu/claude-quota-continue.md).
+    this.quota.reset();
 
     let resolveTurn!: (result: TurnResult) => void;
     let rejectTurn!: (error: unknown) => void;
@@ -734,13 +701,15 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
 
     const errorText = !cancelled && result && !result.success ? (result.error ?? result.subtype) : null;
     if (errorText !== null) {
-      const classified = classifyClaudeChatError(errorText);
+      const classified = classifyClaudeChatError(errorText, this.quota.errorContext());
       this.emit(turn, SessionEventType.TurnError, {
         error: {
           type: "fungu.claude.error",
           code: classified.code,
           message: classified.message,
-          retryable: classified.code !== "fungu.claude.cliNotFound",
+          retryable:
+            classified.code !== "fungu.claude.cliNotFound" &&
+            classified.code !== CLAUDE_QUOTA_EXHAUSTED_ERROR_CODE,
         },
         turnPhase: "claude_result",
         ...(turn.inputId ? { inputId: turn.inputId } : {}),
@@ -775,27 +744,13 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       resultType: cancelled ? "cancelled" : errorText !== null ? "error_during_execution" : "success",
     });
     this.persist(
-      () => this.saveAssistantRow(turn, result?.costUsd ?? null),
+      () => saveClaudeAssistantRow(this.transcript, turn, result?.costUsd ?? null),
       "assistant message",
     );
 
     void this.eventQueue
       .then(() => this.buildTurnResult(turn, response))
       .then(turn.resolve, turn.reject);
-  }
-
-  private async saveAssistantRow(turn: ActiveTurn, costUsd: number | null): Promise<void> {
-    const store = this.options.sessionStore;
-    if (!store || (turn.segments.length === 0 && turn.toolCallCount === 0)) return;
-    await saveClaudeAssistantMessage(store, {
-      sessionId: this.options.sessionId,
-      messageId: turn.assistantMessageId,
-      parentId: turn.userMessageId,
-      workingDirectory: this.options.workingDirectory,
-      createdAt: turn.startedAt,
-      costUsd,
-      segments: turn.segments,
-    });
   }
 
   private async buildTurnResult(turn: ActiveTurn, response: string): Promise<TurnResult> {
@@ -811,7 +766,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private kill(): void {
     if (this.killed || this.exited) return;
     this.killed = true;
-    killProcessTree(this.child);
+    killClaudeProcessTree(this.child);
   }
 
   private onExit(error: string | null): void {

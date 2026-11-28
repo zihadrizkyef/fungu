@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "caseName": "conversation-session-auto-retry-transient-error",
+  "spec": "./test/e2e/conversation-session/runtime/conversation-session-auto-retry-transient-error.test.ts",
+  "providerFixtures": [
+    "./test/e2e/fixtures/upstream/common.json",
+    "./test/e2e/fixtures/upstream/conversation-session/conversation-session-auto-retry-transient-error.json"
+  ],
+  "fileFixtures": [],
+  "requests": [
+    {
+      "id": "auto-retry-title",
+      "kind": "common",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "Title generation is not part of the product behavior under test; a fixed title keeps it from matching the business fixtures."
+    },
+    {
+      "id": "auto-retry-seed",
+      "kind": "main",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "The seed turn only needs to complete so the retried turn already has conversation history."
+    },
+    {
+      "id": "auto-retry-concurrency-fault",
+      "kind": "fault",
+      "source": "synthetic",
+      "timingPolicy": "fault-stream",
+      "syntheticReason": "A real provider concurrency limit cannot be produced on demand; business code 3008 is non-retryable for the main chat, so the error surfaces and the auto retry can be observed."
+    },
+    {
+      "id": "auto-retry-recovered",
+      "kind": "main",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "The automatic retry resends the same input and must complete the turn with a single user row."
+    },
+    {
+      "id": "auto-retry-cancel-fault",
+      "kind": "fault",
+      "source": "synthetic",
+      "timingPolicy": "fault-stream",
+      "syntheticReason": "Cancel must stop the scheduled retry, so the fault stays in place for every attempt."
+    }
+  ]
+}

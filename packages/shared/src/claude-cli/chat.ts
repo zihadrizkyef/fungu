@@ -7,9 +7,15 @@ import type {
   ClaudePermissionAnswer,
   ClaudeQuotaSnapshot,
   ClaudeQuotaWindow,
+  ClaudeQuotaLimit,
   ClaudeStreamDelta,
   ClaudeTurnResult,
 } from "./contract.js";
+import {
+  claudeQuotaWindowFromText,
+  isClaudeQuotaLimitText,
+  parseClaudeQuotaReset,
+} from "./quota.js";
 
 /** Generic session-store entry type that stores the Claude `session_id` (no schema change). */
 export const CLAUDE_SESSION_ENTRY_TYPE = "fungu:claude-session-id";
@@ -320,10 +326,43 @@ export type ClaudeChatErrorCode =
   | "fungu.claude.loginRequired"
   | "fungu.claude.cliNotFound"
   | "fungu.claude.processExited"
+  | "fungu.claude.quotaExhausted"
   | "fungu.claude.error";
 
-/** Maps raw CLI error text to a code and a friendly message. */
-export function classifyClaudeChatError(text: string): { code: ClaudeChatErrorCode; message: string } {
+/** Fakta kuota dari `rate_limit_event` terakhir (docs/fungu/claude-quota-continue.md). */
+export interface ClaudeChatErrorContext {
+  /** Epoch ms reset dari event CLI, dipakai bila teks `result` tidak memuatnya. */
+  quotaResetAt?: number | null;
+  /** Jenis batas dari `rateLimitType` event, dipakai bila teks error tidak menyebutkannya. */
+  quotaLimit?: ClaudeQuotaLimit | null;
+  /** CLI menyatakan limit sedang menahan giliran (`status: "rejected"`). */
+  quotaRejected?: boolean;
+}
+
+function quotaWindowLabel(window: ClaudeQuotaLimit): string | null {
+  switch (window) {
+    case "five_hour":
+      return "5-hour";
+    case "weekly":
+      return "weekly";
+    case "opus":
+      return "Opus";
+    default:
+      return null;
+  }
+}
+
+/**
+ * Maps raw CLI error text to a code and a friendly message.
+ *
+ * Batas langganan Claude dipisahkan dari error generik supaya renderer bisa menawarkan
+ * "lanjutkan otomatis saat kuota kembali". Pesan memuat ISO waktu reset (sumber parse UI)
+ * saat waktunya diketahui; tanpa itu, teks mentah tetap dipakai apa adanya.
+ */
+export function classifyClaudeChatError(
+  text: string,
+  context: ClaudeChatErrorContext = {},
+): { code: ClaudeChatErrorCode; message: string } {
   const message = text.trim();
   if (
     /oauth|failed to authenticate|could not be refreshed|logged out|not logged in|\/login/i.test(
@@ -343,6 +382,21 @@ export function classifyClaudeChatError(text: string): { code: ClaudeChatErrorCo
   }
   if (/exit code|exited with code|sigterm|sigkill/i.test(message)) {
     return { code: "fungu.claude.processExited", message: `Claude process stopped: ${message}` };
+  }
+  const quotaResetAt = parseClaudeQuotaReset(message) ?? context.quotaResetAt ?? null;
+  if (
+    isClaudeQuotaLimitText(message) ||
+    (context.quotaRejected === true && quotaResetAt !== null)
+  ) {
+    const textWindow = claudeQuotaWindowFromText(message);
+    const window = textWindow === "unknown" ? (context.quotaLimit ?? "unknown") : textWindow;
+    const label = quotaWindowLabel(window);
+    const resetText =
+      quotaResetAt === null ? "" : ` Resets at ${new Date(quotaResetAt).toISOString()}.`;
+    return {
+      code: "fungu.claude.quotaExhausted",
+      message: `Claude usage limit reached${label ? ` (${label} limit)` : ""}.${resetText}`,
+    };
   }
   return {
     code: "fungu.claude.error",

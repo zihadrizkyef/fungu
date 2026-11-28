@@ -121,3 +121,16 @@ export interface ClaudePermissionAnswer {
   updatedPermissions?: unknown[];
   message?: string;
 }
+
+/**
+ * Subscription limit info for the retry/continue policy carried by the CLI
+ * `rate_limit_event` line (docs/fungu/claude-quota-continue.md). `resetAt` is epoch ms.
+ */
+export interface ClaudeQuotaInfo {
+  resetAt: number | null;
+  limit: ClaudeQuotaLimit;
+  status: "allowed" | "allowed_warning" | "rejected" | "unknown";
+}
+
+/** Limit mana yang paling menahan giliran (dipakai label banner dan polling). */
+export type ClaudeQuotaLimit = "five_hour" | "weekly" | "opus" | "unknown";

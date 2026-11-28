@@ -392,7 +392,14 @@ import {
   dispatchConversationSelectionAdd,
   type ConversationSelectionReference,
 } from "@/lib/conversationSelectionReference.js";
-import { isClaudeCliProvider } from "@/claude-subscription/index.js";
+import {
+  CLAUDE_QUOTA_CONTINUE_PROMPT,
+  ClaudeQuotaContinueBanner,
+  isClaudeCliProvider,
+  useClaudeQuotaContinue,
+} from "@/claude-subscription/index.js";
+// Fungu: auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md).
+import { AutoRetryNotice, useAutoRetryFailedTurn } from "@/auto-retry/index.js";
 
 export interface SessionPaneProps {
   paneId: string;
@@ -5846,11 +5853,109 @@ export function SessionPane({
       logger.warn("[v4-pane] 配置读取失败后重试原消息失败", { error });
     });
   }, [handleEdit, retryActionsEnabled]);
+  // Fungu: auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md).
+  // Percobaan ulang mengirim input asli lewat editUserQuery (rewind + resend identik), bukan
+  // prompt "continue": array pesan sama dengan percobaan yang gagal sehingga prefix prompt
+  // cache tetap terpakai dan tidak ada baris pesan user kedua.
+  const autoRetryRow = snapshot?.rows.window.findLast(
+    (row) => row.kind === "userInput" && row.origin === "realUser",
+  );
+  const autoRetryTurnRetryable = Boolean(
+    autoRetryRow?.kind === "userInput" &&
+    autoRetryRow.actions?.canEdit === true &&
+    autoRetryRow.entityId,
+  );
+  const runAutoRetryTurn = useCallback(async (): Promise<boolean> => {
+    const current = snapshotRef.current;
+    if (!current || !sessionId) return false;
+    const row = current.rows.window.findLast(
+      (item) => item.kind === "userInput" && item.origin === "realUser",
+    );
+    if (!row || row.kind !== "userInput" || !row.actions?.canEdit || !row.entityId) return false;
+    // Sama seperti retry baca konfigurasi: buang catatan engine (epilogue) lalu kirim ulang input asli.
+    const text = row.epilogueStart === undefined ? row.text : row.text.slice(0, row.epilogueStart);
+    const result = await handleEdit(
+      { rowId: row.rowId, entityId: row.entityId },
+      text,
+      row.attachments,
+      "preserve",
+      row.conversationQuotes,
+    );
+    return result !== false;
+  }, [handleEdit, sessionId]);
+  // Retry otomatis hanya untuk error sesi yang memang tampil sebagai banner generik. Banner
+  // lain (mis. ketersediaan model atau banner kuota Start Plan) punya alur sendiri, dan banner
+  // yang sudah ditutup user tidak boleh mengulang sendiri.
+  const composerShowsSessionError =
+    composerError !== null &&
+    projectedComposerError !== null &&
+    composerError.code === projectedComposerError.code &&
+    composerError.message === projectedComposerError.message;
+  const autoRetry = useAutoRetryFailedTurn({
+    sessionId,
+    error: composerShowsSessionError ? projectedComposerError : null,
+    // Engine claude-cli belum punya jalur rewind/retry kanonik; retry otomatis dilewati.
+    enabled: retryActionsEnabled && !isClaudeCliProvider(snapshot?.config.provider),
+    phase: snapshot?.control.phase ?? null,
+    canStop: snapshot?.control.canStop === true,
+    apiRetryPending: snapshot?.control.apiRetry != null,
+    queueLength: snapshot?.queue.items.length ?? 0,
+    turnRetryable: autoRetryTurnRetryable,
+    retry: runAutoRetryTurn,
+  });
+  const cancelAutoRetry = autoRetry.cancel;
+  const retryNowAutoRetry = autoRetry.retryNow;
+  // Fungu: lanjut otomatis saat kuota langganan Claude kembali (docs/fungu/claude-quota-continue.md).
+  // Giliran lanjutan dikirim sebagai pesan "continue" baru lewat sendText dengan selection
+  // Claude eksplisit; permintaan asli sudah ada di konteks CLI, jadi tidak perlu rewind.
+  const runClaudeQuotaContinue = useCallback(async (): Promise<boolean> => {
+    const current = snapshotRef.current;
+    if (!current || !sessionId) return false;
+    const config = current.config;
+    if (!isClaudeCliProvider(config.provider)) return false;
+    const reasoningLevel = config.thought.trim();
+    const ack = await dispatchCommand(
+      "sendText",
+      {
+        text: CLAUDE_QUOTA_CONTINUE_PROMPT,
+        requestedDelivery: "startNow",
+        modelSelection: {
+          providerId: config.provider,
+          modelId: config.model,
+          ...(reasoningLevel ? { options: { reasoningLevel } } : {}),
+        },
+        mode: config.mode,
+        ...(config.planEnabled === undefined ? {} : { planEnabled: config.planEnabled }),
+      },
+      sessionId,
+      current.revision,
+      current.logEpoch,
+    );
+    if (ack.status !== "accepted" && ack.status !== "duplicate") {
+      logger.warn(`[claude-quota] giliran lanjutan ditolak: ${ack.status} ${ack.reasonCode ?? ""}`);
+      return false;
+    }
+    return true;
+  }, [dispatchCommand, sessionId]);
+  const claudeQuotaContinue = useClaudeQuotaContinue({
+    sessionId,
+    isClaudeSession: isClaudeCliProvider(snapshot?.config.provider),
+    error: projectedComposerError,
+    errorKey: controlLastErrorKey,
+    phase: snapshot?.control.phase ?? null,
+    canSend: retryActionsEnabled && !isRunning,
+    busy: isRunning || (snapshot?.queue.items.length ?? 0) > 0,
+    dispatchContinue: runClaudeQuotaContinue,
+  });
   useEffect(() => {
     setSendSubmissionError(null);
     setDismissedModelUnavailableKey(null);
   }, [sessionId]);
-  const handleDismissComposerError = useCallback(() => composerBanner?.dismiss(), [composerBanner]);
+  // Fungu: menutup banner juga membatalkan jadwal auto retry (docs/fungu/auto-retry-error.md).
+  const handleDismissComposerError = useCallback(() => {
+    cancelAutoRetry();
+    composerBanner?.dismiss();
+  }, [cancelAutoRetry, composerBanner]);
   // 远端 workspace 的模型目录来自远端 Registry；本机配置保存后由 Provisioning 自动下发，
   // 因此缺模型横幅只切换措辞，配置/升级动作仍统一指向本机。
   const modelConfigTarget: ChatErrorBannerModelConfigTarget = isRemoteWorkspaceIdentity(
@@ -6479,7 +6584,19 @@ export function SessionPane({
       error={composerError}
       onDismissError={handleDismissComposerError}
       onRetryInitialization={handleRetrySubscribe}
-      onRetryError={retryConfigReadEnabled ? handleRetryConfigRead : undefined}
+      // Fungu: tombol Retry banner juga menjalankan auto retry sekarang (docs/fungu/auto-retry-error.md).
+      onRetryError={
+        retryConfigReadEnabled
+          ? handleRetryConfigRead
+          : autoRetry.canRetry
+            ? retryNowAutoRetry
+            : undefined
+      }
+      errorNotice={
+        autoRetry.pending ? (
+          <AutoRetryNotice pending={autoRetry.pending} onCancel={cancelAutoRetry} />
+        ) : undefined
+      }
       onOpenModelSettings={handleOpenModelSettings}
       onOpenModelUpgrade={handleOpenModelUpgrade}
       modelConfigTarget={modelConfigTarget}
@@ -6590,6 +6707,16 @@ export function SessionPane({
               : undefined
           }
           onDismiss={quotaBanner.dismiss}
+        />
+      ) : null}
+      {/* Fungu: kuota langganan Claude + opsi lanjut otomatis (docs/fungu/claude-quota-continue.md). */}
+      {claudeQuotaContinue.visible && claudeQuotaContinue.entry ? (
+        <ClaudeQuotaContinueBanner
+          entry={claudeQuotaContinue.entry}
+          exhausted={claudeQuotaContinue.exhausted}
+          onEnabledChange={claudeQuotaContinue.setEnabled}
+          onRetryNow={claudeQuotaContinue.retryNow}
+          onDismiss={claudeQuotaContinue.dismiss}
         />
       ) : null}
       {runtimeExitBanner}

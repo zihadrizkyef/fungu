@@ -307,6 +307,10 @@ export const TID_CHAT_ERROR_BANNER = "chat-error-banner";
 export const TID_CHAT_ERROR_DETAILS_BUTTON = "chat-error-details-button";
 /** Hook 阻断错误横幅左侧图标 */
 export const TID_CHAT_ERROR_HOOK_ICON = "chat-error-hook-icon";
+/** Fungu: banner kuota Claude habis + opsi lanjut otomatis (docs/fungu/claude-quota-continue.md). */
+export const TID_CLAUDE_QUOTA_CONTINUE_BANNER = "claude-quota-continue-banner";
+export const TID_CLAUDE_QUOTA_CONTINUE_CHECKBOX = "claude-quota-continue-checkbox";
+export const TID_CLAUDE_QUOTA_CONTINUE_NOW = "claude-quota-continue-now";
 /** 聊天空状态容器 */
 export const TID_CHAT_EMPTY = "chat-empty";
 /** 聊天输入框 */

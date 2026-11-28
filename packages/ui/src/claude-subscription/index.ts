@@ -14,6 +14,21 @@ export {
   ClaudeLoginErrorAction,
   CLAUDE_LOGIN_REQUIRED_ERROR_CODE,
 } from "./ClaudeLoginErrorAction.js";
+export { ClaudeQuotaContinueBanner } from "./ClaudeQuotaContinueBanner.js";
+export {
+  CLAUDE_QUOTA_CONTINUE_MAX_WAIT_MS,
+  CLAUDE_QUOTA_CONTINUE_POLL_MS,
+  CLAUDE_QUOTA_CONTINUE_PROMPT,
+  clearClaudeQuotaContinueEntry,
+  readClaudeQuotaContinueEntry,
+  resolveClaudeQuotaNextAttempt,
+  type ClaudeQuotaContinueEntry,
+} from "./claudeQuotaContinue.js";
+export {
+  useClaudeQuotaContinue,
+  type ClaudeQuotaContinueState,
+  type UseClaudeQuotaContinueInput,
+} from "./useClaudeQuotaContinue.js";
 export { useClaudeComposerModels } from "./useClaudeComposerModels.js";
 export { useClaudeLogin, type ClaudeLogin } from "./useClaudeLogin.js";
 export {
