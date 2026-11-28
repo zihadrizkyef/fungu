@@ -7,7 +7,7 @@ import { cn } from "@/components/lib/utils.js";
 import { SettingsSearchInput } from "@/settings/SettingsSearchInput.js";
 import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar/contract.js";
 import { taskFocusKey, type ProjectFocusState } from "@/project-sidebar/focus.js";
-import { projectKey, projectSourceServerId, selectSortedProjects } from "@/project-sidebar/view.js";
+import { projectKey, selectSortedProjects } from "@/project-sidebar/view.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 
 const PAGE = 20;
@@ -30,14 +30,12 @@ const badgeClass =
 export function FocusDialog({
   tree,
   focus,
-  deviceNames,
   onProjectFocused,
   onTaskFocused,
   onClose,
 }: {
   tree: ProjectTree;
   focus: ProjectFocusState;
-  deviceNames: ReadonlyMap<string, string>;
   onProjectFocused(project: VirtualProject, focused: boolean): void;
   onTaskFocused(task: ProjectTask, focused: boolean): void;
   onClose(): void;
@@ -231,27 +229,6 @@ export function FocusDialog({
           </div>
           {/* Panel kanan: chat project terpilih; saat mencari, hasil lintas project. */}
           <div className="flex min-h-0 flex-col">
-            {active && !needle ? (
-              <div className="flex h-9 min-w-0 items-center gap-2 px-2">
-                {active.project ? (
-                  <Folder className="size-4 shrink-0 text-foreground-subtle" aria-hidden />
-                ) : (
-                  <MessagesSquare
-                    className="size-4 shrink-0 text-foreground-subtle"
-                    aria-hidden
-                  />
-                )}
-                <span className="min-w-0 flex-1 truncate text-ui-base font-medium">
-                  {active.project?.name ?? msg("project.focusDialogUnassigned")}
-                </span>
-                {active.project ? (
-                  <span className="shrink-0 truncate text-ui-sm text-foreground-subtle">
-                    {deviceNames.get(projectSourceServerId(active.project) ?? "")}
-                  </span>
-                ) : null}
-                <span className={badgeClass}>{active.tasks.length}</span>
-              </div>
-            ) : null}
             {masterOff && !needle ? (
               <p className="mx-1 mb-1 rounded-md bg-accent px-2 py-1.5 text-ui-sm text-foreground-subtle">
                 {msg("project.focusDialogMasterOffNote")}

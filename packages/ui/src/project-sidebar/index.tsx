@@ -490,7 +490,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
             <FocusDialog
               tree={fullTree}
               focus={focus}
-              deviceNames={deviceNames}
               onProjectFocused={preferences.setProjectFocused}
               onTaskFocused={setTaskFocusedByUser}
               onClose={() => setFocusDialogOpen(false)}
