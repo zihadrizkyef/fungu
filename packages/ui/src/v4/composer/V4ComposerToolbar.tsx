@@ -1327,6 +1327,8 @@ function V4ComposerModelControlsImpl({
         data-plan-enabled={draftConfig?.planEnabled ?? false}
         data-usage-used={usage?.contextWindow?.usedTokens ?? ""}
         data-usage-max={usage?.contextWindow?.maxTokens ?? ""}
+        // Fungu: hook data untuk verifikasi/E2E kuota langganan Claude (docs/fungu/kuota-claude.md).
+        data-usage-claude-quota={usage?.claudeQuota ? JSON.stringify(usage.claudeQuota) : ""}
         className="hidden"
       />
       {/* Highspeed 卡激活即锁定模型；不能等动效交接完成才隐藏，否则 usage 圈圈会短暂闪现。 */}

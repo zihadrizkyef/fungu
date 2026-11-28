@@ -113,13 +113,24 @@ if (process.platform === "darwin" && existsSync(electronBinary)) {
   console.log(`[dev] Prepared macOS ZCode Dev bundle: ${devBundle.appPath}`);
 }
 
-const electron = spawn(electronCommand, ["."], {
-  cwd: root,
-  stdio: "inherit",
-  env: { ...process.env, ELECTRON_RENDERER_URL: rendererUrl },
-  windowsHide: true,
-  detached: process.platform !== "win32",
-});
+const electron = spawn(
+  electronCommand,
+  [
+    // Fungu: pintu verifikasi dev — argumen Electron tambahan via env (mis. CDP remote debugging).
+    // Switch Chromium wajib di depan path app.
+    ...(process.env.ZCODE_DEV_ELECTRON_ARGS
+      ? process.env.ZCODE_DEV_ELECTRON_ARGS.split(" ").filter((arg) => arg !== "")
+      : []),
+    ".",
+  ],
+  {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, ELECTRON_RENDERER_URL: rendererUrl },
+    windowsHide: true,
+    detached: process.platform !== "win32",
+  },
+);
 
 let electronClosed = false;
 let shuttingDown = false;

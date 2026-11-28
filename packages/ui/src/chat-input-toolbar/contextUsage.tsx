@@ -908,7 +908,11 @@ export function ChatContextUsage({
   if (
     (!renderableTaskUsage || !contextUsageLabel) &&
     !hasCodingPlanUsageRemaining &&
-    !hasStartPlanBalance
+    !hasStartPlanBalance &&
+    // Fungu: sesi claude-cli tidak punya context window/Coding Plan/Start Plan; tanpa cabang
+    // ini trigger+popover return null dan kuota Claude tidak pernah tampil
+    // (docs/fungu/kuota-claude.md).
+    !hasChatClaudeQuota(claudeQuota)
   ) {
     return null;
   }
@@ -931,9 +935,12 @@ export function ChatContextUsage({
     contextUsageLabel ??
     (hasCodingPlanUsageRemaining
       ? intl.formatMessage({ id: "sidebar.usage.plan.title" })
-      : intl.formatMessage({
-          id: "settings.modelProvider.startPlan.balance.title",
-        }));
+      : hasChatClaudeQuota(claudeQuota)
+        ? // Fungu: label trigger untuk sesi yang hanya menampilkan kuota Claude.
+          intl.formatMessage({ id: "chat.claudeQuota.title" })
+        : intl.formatMessage({
+            id: "settings.modelProvider.startPlan.balance.title",
+          }));
   const contextUsedTokens = renderableTaskUsage?.used ?? 0;
   const contextMaxTokens = renderableTaskUsage?.size ?? 1;
 
