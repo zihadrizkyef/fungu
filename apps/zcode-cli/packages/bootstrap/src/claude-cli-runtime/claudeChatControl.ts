@@ -17,7 +17,11 @@ import type { ActiveTurn } from "./claudeChatTurn.js";
 export interface ClaudeControlPort {
   write(line: string): void;
   emit(turn: ActiveTurn, type: SessionEventType, payload: unknown): void;
-  /** Releases pending permission interactions when the turn/session ends. */
+  /**
+   * Cancel handles for permission interactions that are still awaiting an answer.
+   * Turn end invokes each handle: it settles the interaction (PermissionDenied) so the
+   * v4 projection drops the stale dialog (docs/fungu/claude-subscription.md §4).
+   */
   readonly pendingInteractions: Set<() => void>;
 }
 
@@ -55,7 +59,7 @@ export function handleClaudeControlRequest(
 
   const release = registerClaudeInteraction(interactionId, (answer: ClaudeInteractionAnswer) => {
     release();
-    port.pendingInteractions.delete(release);
+    port.pendingInteractions.delete(cancel);
     const allowed =
       answer.action === "accept" ||
       (answer.optionId !== undefined && ALLOW_OPTION_IDS.has(answer.optionId));
@@ -84,7 +88,24 @@ export function handleClaudeControlRequest(
       });
     }
   });
-  port.pendingInteractions.add(release);
+  // Fungu bugfix: can_use_tool tiba sebelum blok tool_use di-stream, jadi interaksi izin bisa
+  // ada tanpa tool row. Turn-end dulu hanya melepas responder (release) tanpa mengirim event
+  // apa pun; closeOpenToolRows di product-projection hanya menghapus interaksi yang
+  // toolCallId-nya cocok dengan tool row yang tertutup, sehingga dialog izinnya macet selamanya
+  // ("no pending interaction (idempotent)" saat user menekan Allow). Handle cancel di bawah
+  // mengirim PermissionDenied — jalur yang sama dengan penolakan oleh user — sehingga
+  // settlePermission menghapus interaksinya (dan menutup tool row bila ada).
+  const cancel = (): void => {
+    port.pendingInteractions.delete(cancel);
+    release();
+    port.write(claudePermissionResponseLine(requestId, { behavior: "deny" }));
+    port.emit(turn, SessionEventType.PermissionDenied, {
+      toolCallId,
+      toolName,
+      reason: "Turn ended before approval",
+    });
+  };
+  port.pendingInteractions.add(cancel);
   port.emit(turn, SessionEventType.PermissionRequested, {
     requestId: interactionId,
     toolCallId,

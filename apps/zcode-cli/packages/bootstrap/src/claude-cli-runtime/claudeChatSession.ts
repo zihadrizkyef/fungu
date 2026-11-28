@@ -708,7 +708,10 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       clearTimeout(this.stopTimer);
       this.stopTimer = null;
     }
-    for (const release of this.pendingInteractions) release();
+    // Izin yang belum dijawab harus di-settle sebelum event akhir turn: handle cancel
+    // mengirim PermissionDenied agar projection menghapus pendingInteractions (dialog izin
+    // tidak boleh bertahan setelah turn berakhir). Urutan event dipertahankan oleh eventQueue.
+    for (const cancel of this.pendingInteractions) cancel();
     this.pendingInteractions.clear();
     // Steers the CLI has not delivered yet either merge into this turn (no follow-up stream)
     // or start the next one almost immediately; the grace timer separates the two (§7).
