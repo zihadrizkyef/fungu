@@ -1,4 +1,4 @@
-// Fungu：侧栏只显示聚焦列表（docs/project-focus.md 验收 1–6，含按分组视图）。
+// Fungu：侧栏只显示聚焦列表（docs/project-focus.md 验收 1–7，含按分组视图）。
 import type { ChainablePromiseElement } from "webdriverio";
 import { TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
 import { ServiceChannels } from "@zcode/shared";
@@ -296,5 +296,26 @@ describe("Fungu：侧栏聚焦列表", () => {
     await setFocusRow(`focus-project-${project.id}`, true);
     await closeFocusDialog();
     await projectRow(FOCUS_PROJECT).waitForDisplayed({ timeout: 15_000 });
+
+    // 6. Pilih semua/Lepas semua per level（docs/project-focus.md 验收 7）：chat 作用于搜索
+    //    可见范围，project 作用于左栏全部项目；标签随各自状态切换。
+    await openFocusDialog();
+    const selectAllChats = $('[data-testid="focus-dialog-select-all-chats"]');
+    await selectAllChats.waitForDisplayed({ timeout: 15_000 });
+    await showTaskInDialog(taskRowId, DIALOG_MARKER);
+    await selectAllChats.click();
+    expect(await $(`[data-testid="${taskRowId}"]`).getAttribute("data-state")).toBe("checked");
+    await selectAllChats.click();
+    expect(await $(`[data-testid="${taskRowId}"]`).getAttribute("data-state")).toBe("unchecked");
+    const selectAllProjects = $('[data-testid="focus-dialog-select-all-projects"]');
+    await selectAllProjects.click();
+    if (hasProject && dialogProjectRow) {
+      expect(await dialogProjectRow.getAttribute("data-state")).toBe("checked");
+    }
+    await selectAllProjects.click();
+    if (hasProject && dialogProjectRow) {
+      expect(await dialogProjectRow.getAttribute("data-state")).toBe("unchecked");
+    }
+    await closeFocusDialog();
   });
 });

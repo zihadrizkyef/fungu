@@ -569,6 +569,10 @@ const enUS: Record<string, string> = {
   "project.focusDialogEmpty": "No projects or chats yet",
   "project.focusDialogMasterOffNote":
     "Project isn't checked, so its chats can't be checked. Existing checks are kept.",
+  "project.focusDialogSelectAll": "Select all",
+  "project.focusDialogDeselectAll": "Deselect all",
+  "project.focusDialogProjectsLabel": "Projects",
+  "project.focusDialogChatsLabel": "Chats",
   "project.focusDialogNoChats": "No chats yet",
   "project.focusEmpty": "Nothing in focus. Choose what you're working on.",
   "project.focusEmptyAction": "Choose focus",

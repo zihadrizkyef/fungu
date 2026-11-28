@@ -340,6 +340,10 @@ const jaJP: Record<string, string> = {
   "project.focusDialogEmpty": "プロジェクトやチャットはまだありません",
   "project.focusDialogMasterOffNote":
     "プロジェクトがチェックされていないため、チャットはチェックできません。既存のチェックは保持されます。",
+  "project.focusDialogSelectAll": "すべて選択",
+  "project.focusDialogDeselectAll": "すべて選択解除",
+  "project.focusDialogProjectsLabel": "プロジェクト",
+  "project.focusDialogChatsLabel": "チャット",
   "project.focusDialogNoChats": "チャットはまだありません",
   "project.focusEmpty": "フォーカス中の項目はありません。作業中のものを選んでください。",
   "project.focusEmptyAction": "フォーカスを選択",

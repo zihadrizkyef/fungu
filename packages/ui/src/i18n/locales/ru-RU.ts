@@ -328,6 +328,10 @@ const ruRU: Record<string, string> = {
   "project.focusDialogEmpty": "Пока нет проектов и чатов",
   "project.focusDialogMasterOffNote":
     "Проект не отмечен, поэтому чаты нельзя отметить. Существующие отметки сохраняются.",
+  "project.focusDialogSelectAll": "Выбрать все",
+  "project.focusDialogDeselectAll": "Снять все",
+  "project.focusDialogProjectsLabel": "Проекты",
+  "project.focusDialogChatsLabel": "Чаты",
   "project.focusDialogNoChats": "Пока нет чатов",
   "project.focusEmpty": "В фокусе ничего нет. Выберите, над чем работаете.",
   "project.focusEmptyAction": "Выбрать фокус",

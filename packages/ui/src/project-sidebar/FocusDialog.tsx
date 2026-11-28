@@ -91,6 +91,53 @@ export function FocusDialog({
   const active = groups.find((group) => group.key === activeKey);
   const masterOff = Boolean(active?.project) && !focusedProjects.has(activeKey);
 
+  // Fungu: dua tombol Pilih/Lepas semua yang level-nya dipisah supaya lingkup tiap tombol
+  // jelas (label pane sebagai penanda). Level project = semua project; level chat = chat
+  // pada lingkup panel kanan (project terpilih, atau hasil pencarian). Menulis preferensi
+  // per item, sama seperti mencentang baris satu per satu.
+  const focusableProjects = useMemo(
+    () => groups.filter((group) => group.project !== null),
+    [groups],
+  );
+  const allProjectsChecked =
+    focusableProjects.length > 0 &&
+    focusableProjects.every((group) => focusedProjects.has(group.key));
+  const toggleAllProjects = () => {
+    const target = !allProjectsChecked;
+    for (const group of focusableProjects) {
+      if (focusedProjects.has(group.key) !== target) {
+        onProjectFocused(group.project!, target);
+      }
+    }
+  };
+
+  const chatScope = useMemo(
+    () =>
+      (needle ? matches : groups.filter((group) => group.key === activeKey)).flatMap((group) =>
+        group.tasks.map((task) => ({ task, group })),
+      ),
+    [needle, matches, groups, activeKey],
+  );
+  const allChatsChecked =
+    chatScope.length > 0 && chatScope.every(({ task }) => focusedTasks.has(taskFocusKey(task)));
+  // Tanpa pencarian dan master tidak dicentang: kalau tidak ada chat tercentang untuk
+  // dilepas, tombol chat dinonaktifkan (aturan master–chat melarang mencentang baru).
+  const chatSelectAllDisabled =
+    !chatScope.length ||
+    (!needle &&
+      masterOff &&
+      chatScope.every(({ task }) => !focusedTasks.has(taskFocusKey(task))));
+  const toggleAllChats = () => {
+    const target = !allChatsChecked;
+    for (const { task, group } of chatScope) {
+      if (focusedTasks.has(taskFocusKey(task)) === target) continue;
+      // Aturan master–chat: mencari mengcentang hanya chat dengan project tercentang;
+      // melepas selalu boleh (termasuk centang lama yang tertahan aturan).
+      if (target && group.project && !focusedProjects.has(group.key)) continue;
+      onTaskFocused(task, target);
+    }
+  };
+
   let rightContent: ReactNode;
   if (needle) {
     rightContent = matches.length ? (
@@ -206,6 +253,25 @@ export function FocusDialog({
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-2 sm:grid-cols-[220px_minmax(0,1fr)] sm:grid-rows-[minmax(0,1fr)]">
           {/* Panel kiri: memilih project yang ditampilkan panel kanan; semua grup selalu terlihat. */}
           <div className="min-h-0 max-h-40 overflow-y-auto overflow-x-hidden rounded-lg p-1 sm:max-h-none sm:border-r sm:border-border sm:pr-2">
+            <div className="flex h-7 items-center gap-2 px-1">
+              <span className="min-w-0 flex-1 truncate text-ui-xs font-medium text-foreground-subtlest">
+                {msg("project.focusDialogProjectsLabel")}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 shrink-0 px-2 text-ui-xs text-foreground-subtle hover:text-foreground"
+                disabled={!focusableProjects.length}
+                data-testid="focus-dialog-select-all-projects"
+                onClick={toggleAllProjects}
+              >
+                {msg(
+                  allProjectsChecked
+                    ? "project.focusDialogDeselectAll"
+                    : "project.focusDialogSelectAll",
+                )}
+              </Button>
+            </div>
             {groups.length ? (
               <ul className="flex flex-col gap-0.5">
                 {groups.map((group) => (
@@ -229,6 +295,25 @@ export function FocusDialog({
           </div>
           {/* Panel kanan: chat project terpilih; saat mencari, hasil lintas project. */}
           <div className="flex min-h-0 flex-col">
+            <div className="flex h-7 items-center gap-2 px-2">
+              <span className="min-w-0 flex-1 truncate text-ui-xs font-medium text-foreground-subtlest">
+                {msg("project.focusDialogChatsLabel")}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 shrink-0 px-2 text-ui-xs text-foreground-subtle hover:text-foreground"
+                disabled={chatSelectAllDisabled}
+                data-testid="focus-dialog-select-all-chats"
+                onClick={toggleAllChats}
+              >
+                {msg(
+                  allChatsChecked
+                    ? "project.focusDialogDeselectAll"
+                    : "project.focusDialogSelectAll",
+                )}
+              </Button>
+            </div>
             {masterOff && !needle ? (
               <p className="mx-1 mb-1 rounded-md bg-accent px-2 py-1.5 text-ui-sm text-foreground-subtle">
                 {msg("project.focusDialogMasterOffNote")}
