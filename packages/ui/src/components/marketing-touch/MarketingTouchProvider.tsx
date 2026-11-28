@@ -376,6 +376,20 @@ function ConnectedBanner({ controller }: { controller: MarketingTouchController 
         .type === "claim_zcode_plan",
     ),
   );
+  // Fungu: banner klaim (claim_zcode_plan) diklik otomatis sekali per kandidat banner.
+  // Kandidat yang sama tidak dicoba ulang bila gagal, supaya tidak menjadi loop klaim.
+  const autoClaimedRef = useRef<unknown>(null);
+  const loggedIn = Boolean(useZCodeStore((s) => s.user));
+  const autoClaimable =
+    isMarketingBannerRenderable(banner) &&
+    banner.delivery.banner.buttons.find((button) => button.action.type !== "close")?.action.type ===
+      "claim_zcode_plan";
+  useEffect(() => {
+    if (!autoClaimable || !banner || !loggedIn || state.pending) return;
+    if (autoClaimedRef.current === banner.release) return;
+    autoClaimedRef.current = banner.release;
+    void controller.clickBanner().catch(() => logger.warn("[marketing-touch] auto claim failed"));
+  }, [autoClaimable, banner, loggedIn, state.pending, controller]);
   // 与仲裁层（SidebarBottomActivity）共用同一可见性谓词，避免两处判断漂移。
   if (!isMarketingBannerRenderable(banner)) return null;
   const buttons = banner.delivery.banner.buttons;
