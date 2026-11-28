@@ -48,7 +48,7 @@ pnpm fungu:install
 
 Skrip membangun installer dengan identitas Fungu (`FUNGU_PRODUCT_IDENTITY=1`, `ZCODE_ENV=production`), lalu menjalankan installer. Hasil: `packages/desktop/dist/Fungu-<versi>-win-x64.exe`. Hanya membangun tanpa memasang: `pnpm fungu:bundle`. Installer tidak bertanda tangan, jadi SmartScreen bisa memperingatkan.
 
-Installer Fungu selalu membuat shortcut Start Menu (`Fungu`), termasuk pada install senyap `/S` — electron-builder default-nya `createStartMenuShortcut: false`, jadi opsi ini di-set `true` hanya saat flavor `fungu` (`electron-builder.config.js`, blok `nsis`) agar perilaku ZCode tidak berubah.
+Installer Fungu selalu membuat shortcut Start Menu (`Fungu`) pada install senyap `/S` yang bersih — electron-builder default-nya `createStartMenuShortcut: false`, jadi opsi ini di-set `true` hanya saat flavor `fungu` (`electron-builder.config.js`, blok `nsis`) agar perilaku ZCode tidak berubah. Catatan perilaku NSIS: pada **install menimpa** (versi lama masih ada), macro `keepShortcuts` hanya memindahkan shortcut yang sudah ada dan tidak pernah membuat yang baru, meski opsi di-set `true` — instalasi yang kekurangan shortcut harus di-uninstall dulu, atau buat manual. Verifikasi 2026-11-28: install senyap fresh membuat `Fungu.lnk` (target `%LOCALAPPDATA%\Programs\Fungu Desktop\Fungu.exe`) dan tercatat `mode=silent` di `%TEMP%\ZCode-installer.log`.
 
 ## Skenario uji
 
