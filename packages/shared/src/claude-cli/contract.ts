@@ -36,6 +36,27 @@ export interface ClaudeCliModelList {
   models: ClaudeCliModel[];
 }
 
+/** One subscription usage-limit window (5-hour or weekly) from `rate_limit_event`. */
+export interface ClaudeQuotaWindow {
+  /** Utilization clamped to 0–100 (the CLI reports 0–1). Higher = closer to the limit. */
+  usedPercent: number;
+  /** When the window resets (ISO 8601); `null` when the CLI did not send a reset time. */
+  resetAt: string | null;
+}
+
+/**
+ * Subscription quota snapshot from the latest `rate_limit_event` (docs/fungu/kuota-claude.md).
+ * Percentage facts only — no token, email, or account data.
+ */
+export interface ClaudeQuotaSnapshot {
+  /** `allowed`, `allowed_warning`, or `rejected` (exhausted) as sent by the CLI. */
+  status: string;
+  fiveHour: ClaudeQuotaWindow | null;
+  sevenDay: ClaudeQuotaWindow | null;
+  /** When this event was received (ISO 8601). */
+  updatedAt: string;
+}
+
 /** Kind of a parsed stream-json line. */
 export type ClaudeEventKind =
   | "system"

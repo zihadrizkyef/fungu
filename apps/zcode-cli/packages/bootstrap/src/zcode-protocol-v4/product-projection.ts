@@ -5910,6 +5910,10 @@ export class ProductProjection {
             cacheReadTokens: cumulative.cacheReadTokens + (usage.cacheReadTokens ?? 0),
             cacheWriteTokens: cumulative.cacheWriteTokens + (usage.cacheWriteTokens ?? 0),
           },
+          // Fungu: kuota langganan Claude ikut patch usage karena `state.updated` mengganti
+          // kunci utuh tanpa deep merge — setiap ModelComplete claude-cli membawa kuota
+          // terakhir sehingga field tidak pernah hilang (docs/fungu/kuota-claude.md).
+          ...(payload.claudeQuota ? { claudeQuota: payload.claudeQuota } : {}),
         },
       },
     });

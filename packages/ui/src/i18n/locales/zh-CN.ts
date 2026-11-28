@@ -6227,6 +6227,12 @@ const zhCN: Record<string, string> = {
   "chat.contextUsage.title": "上下文容量",
   "chat.contextUsageDescription": "提示词、工具调用和回复都会共享上下文窗口。",
   "chat.contextUsage.cacheHitRate": "平均缓存命中率",
+  // Fungu: Claude 订阅额度仪表（context 气泡，docs/fungu/kuota-claude.md）。
+  "chat.claudeQuota.title": "Claude 订阅",
+  "chat.claudeQuota.fiveHour": "5 小时窗口",
+  "chat.claudeQuota.weekly": "每周窗口",
+  "chat.claudeQuota.usedOf": "已用 {percent}% · {reset} 重置",
+  "chat.claudeQuota.used": "已用 {percent}%",
   "chat.contextUsage.breakdown": "上下文来源",
   "chat.contextUsage.breakdown.messages": "消息",
   "chat.contextUsage.breakdown.systemPrompt": "系统提示词",

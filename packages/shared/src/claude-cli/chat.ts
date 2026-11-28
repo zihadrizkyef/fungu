@@ -5,6 +5,8 @@
 import type {
   ClaudeChatArgsOptions,
   ClaudePermissionAnswer,
+  ClaudeQuotaSnapshot,
+  ClaudeQuotaWindow,
   ClaudeStreamDelta,
   ClaudeTurnResult,
 } from "./contract.js";
@@ -238,6 +240,47 @@ export function readClaudeStreamDelta(raw: Record<string, unknown>): ClaudeStrea
 }
 
 const MAX_ERROR_LENGTH = 500;
+
+/** One `rate_limit_event` window (`utilization` 0–1, `resetsAt` unix seconds) → quota window. */
+function claudeQuotaWindow(raw: unknown): ClaudeQuotaWindow | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const window = raw as Record<string, unknown>;
+  if (typeof window.utilization !== "number" || !Number.isFinite(window.utilization)) return null;
+  const usedPercent = Math.max(0, Math.min(100, Math.round(window.utilization * 100)));
+  const resetAt =
+    typeof window.resetsAt === "number" && Number.isFinite(window.resetsAt)
+      ? new Date(window.resetsAt * 1000).toISOString()
+      : null;
+  return { usedPercent, resetAt };
+}
+
+/**
+ * Subscription quota from the `rate_limit_event` line (docs/fungu/kuota-claude.md): the 5-hour
+ * and weekly windows live under `rate_limit_info.unifiedWindows`. `null` when the event carries
+ * no recognizable window, so callers keep the previous quota instead of clearing it.
+ * `receivedAt` is the ISO timestamp the line arrived; passing it keeps this function pure.
+ */
+export function readClaudeQuota(
+  raw: Record<string, unknown>,
+  receivedAt: string,
+): ClaudeQuotaSnapshot | null {
+  if (raw.type !== "rate_limit_event") return null;
+  const info = raw.rate_limit_info;
+  if (typeof info !== "object" || info === null) return null;
+  const infoRecord = info as Record<string, unknown>;
+  const windows = infoRecord.unifiedWindows;
+  if (typeof windows !== "object" || windows === null) return null;
+  const windowRecord = windows as Record<string, unknown>;
+  const fiveHour = claudeQuotaWindow(windowRecord.five_hour);
+  const sevenDay = claudeQuotaWindow(windowRecord.seven_day);
+  if (fiveHour === null && sevenDay === null) return null;
+  return {
+    status: typeof infoRecord.status === "string" ? infoRecord.status : "allowed",
+    fiveHour,
+    sevenDay,
+    updatedAt: receivedAt,
+  };
+}
 
 /** End-of-turn marker: the `result` line. `system` lines after it do not end the turn. */
 export function readClaudeTurnResult(raw: Record<string, unknown>): ClaudeTurnResult | null {

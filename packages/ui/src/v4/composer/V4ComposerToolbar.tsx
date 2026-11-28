@@ -1335,6 +1335,14 @@ function V4ComposerModelControlsImpl({
           codingPlanUsageRemaining={codingPlanUsageRemaining}
           taskUsage={taskUsage}
           startPlanBalance={contextStartPlanBalance}
+          // Fungu: kuota langganan Claude hanya untuk sesi provider claude-cli aktif
+          // (docs/fungu/kuota-claude.md); gate di sini memakai provider draft yang sama
+          // dengan keputusan thought option, agar kuota lama tak tampil di sesi GLM.
+          claudeQuota={
+            isClaudeCliProvider(effectiveConfig?.provider)
+              ? usage?.claudeQuota ?? null
+              : null
+          }
           selectedProvider={displayProvider}
           intl={intl}
           locale={locale}

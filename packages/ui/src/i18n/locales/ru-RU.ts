@@ -6302,6 +6302,12 @@ const ruRU: Record<string, string> = {
   "chat.contextUsageDescription":
     "Текст промпта, вызовы инструментов и ответы используют одно контекстное окно.",
   "chat.contextUsage.cacheHitRate": "Средняя доля попаданий в кэш",
+  // Fungu: счётчики квоты подписки Claude (поповер контекста, docs/fungu/kuota-claude.md)。
+  "chat.claudeQuota.title": "Подписка Claude",
+  "chat.claudeQuota.fiveHour": "5-часовое окно",
+  "chat.claudeQuota.weekly": "Недельное окно",
+  "chat.claudeQuota.usedOf": "Использовано {percent}% · сброс {reset}",
+  "chat.claudeQuota.used": "Использовано {percent}%",
   "chat.contextUsage.breakdown": "Источники контекста",
   "chat.contextUsage.breakdown.messages": "Сообщения",
   "chat.contextUsage.breakdown.systemPrompt": "Системный промпт",

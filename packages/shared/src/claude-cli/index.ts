@@ -10,6 +10,8 @@ export {
   type ClaudeEventKind,
   type ClaudeParseResult,
   type ClaudePermissionAnswer,
+  type ClaudeQuotaSnapshot,
+  type ClaudeQuotaWindow,
   type ClaudeStreamDelta,
   type ClaudeTurnResult,
 } from "./contract.js";
@@ -36,6 +38,7 @@ export {
   claudePermissionResponseLine,
   claudeUserMessageLine,
   classifyClaudeChatError,
+  readClaudeQuota,
   readClaudeStreamDelta,
   readClaudeTurnResult,
   sameClaudePermissionMode,

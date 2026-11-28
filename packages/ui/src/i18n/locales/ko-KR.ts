@@ -6173,6 +6173,12 @@ const koKR: Record<string, string> = {
   "chat.contextUsageDescription":
     "프롬프트 텍스트, 도구 호출, 응답이 모두 이 컨텍스트 창을 공유합니다.",
   "chat.contextUsage.cacheHitRate": "평균 캐시 적중률",
+  // Fungu: Claude 구독 할당량 미터(context 팝오버, docs/fungu/kuota-claude.md)。
+  "chat.claudeQuota.title": "Claude 구독",
+  "chat.claudeQuota.fiveHour": "5시간 창",
+  "chat.claudeQuota.weekly": "주간 창",
+  "chat.claudeQuota.usedOf": "사용률 {percent}% · {reset}에 리셋",
+  "chat.claudeQuota.used": "사용률 {percent}%",
   "chat.contextUsage.breakdown": "컨텍스트 출처",
   "chat.contextUsage.breakdown.messages": "메시지",
   "chat.contextUsage.breakdown.systemPrompt": "시스템 프롬프트",

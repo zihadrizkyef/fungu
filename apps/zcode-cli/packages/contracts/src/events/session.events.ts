@@ -902,6 +902,9 @@ export interface ModelCompletePayload {
   content: string;
   contextUsageBreakdown?: ContextUsageBreakdownItem[];
   contextWindow?: number;
+  // Fungu: kuota langganan Claude dari `rate_limit_event` terakhir dalam giliran
+  // (docs/fungu/kuota-claude.md). Additive opsional; hanya sesi claude-cli yang mengirim.
+  claudeQuota?: import("@zcode/shared/claude-cli").ClaudeQuotaSnapshot;
   fileChanges?: TurnFileChangeSummary;
   querySource?: string;
   stopReason: string;

@@ -6677,6 +6677,12 @@ const enUS: Record<string, string> = {
   "chat.contextUsageDescription":
     "Prompt text, tool calls, and responses all share this context window.",
   "chat.contextUsage.cacheHitRate": "Average cache hit rate",
+  // Fungu: Claude subscription quota meters in the context popover (docs/fungu/kuota-claude.md).
+  "chat.claudeQuota.title": "Claude subscription",
+  "chat.claudeQuota.fiveHour": "5-hour window",
+  "chat.claudeQuota.weekly": "Weekly window",
+  "chat.claudeQuota.usedOf": "{percent}% used · resets {reset}",
+  "chat.claudeQuota.used": "{percent}% used",
   "chat.contextUsage.breakdown": "Context sources",
   "chat.contextUsage.breakdown.messages": "Messages",
   "chat.contextUsage.breakdown.systemPrompt": "System prompt",

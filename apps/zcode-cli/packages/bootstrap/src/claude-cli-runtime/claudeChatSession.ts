@@ -18,10 +18,12 @@ import {
   claudeControlRequestLine,
   claudeUserMessageLine,
   parseClaudeLine,
+  readClaudeQuota,
   readClaudeStreamDelta,
   readClaudeTurnResult,
   sameClaudePermissionMode,
   sanitizeClaudeChatEnv,
+  type ClaudeQuotaSnapshot,
   type ClaudeTurnResult,
 } from "@zcode/shared/claude-cli";
 import {
@@ -127,6 +129,9 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private steerGraceTimer: ReturnType<typeof setTimeout> | null = null;
   private quiesceResolve: (() => void) | null = null;
   private quiescePromise: Promise<void> = Promise.resolve();
+  // Fungu: kuota langganan Claude dari `rate_limit_event` terakhir (docs/fungu/kuota-claude.md).
+  // Fakta akun per sesi: diperbarui CLI tiap giliran, dikirim ke proyeksi lewat ModelComplete.
+  private latestQuota: ClaudeQuotaSnapshot | null = null;
   readonly exitedPromise: Promise<void>;
 
   constructor(private readonly options: ClaudeChatSessionOptions) {
@@ -631,6 +636,13 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       this.options.onClaudeSessionId?.(event.sessionId);
     }
 
+    // Fungu: kuota langganan dari `rate_limit_event` — dibaca di luar gating giliran agar event
+    // tanpa giliran aktif tetap mengisi kuota terakhir; event tanpa jendela yang dikenali
+    // tidak menghapus kuota sebelumnya (docs/fungu/kuota-claude.md).
+    if (event.kind === "quota") {
+      this.latestQuota = readClaudeQuota(raw, new Date().toISOString()) ?? this.latestQuota;
+    }
+
     // Typed-user echo (string content): the CLI confirms reading one steered stdin write.
     if (event.kind === "user_message") {
       this.cancelSteerGraceTimer();
@@ -738,6 +750,9 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     this.emit(turn, SessionEventType.ModelComplete, {
       content: turn.text,
       stopReason: result?.stopReason ?? (cancelled ? "cancelled" : "end_turn"),
+      // Fungu: kirim kuota terakhir bersama penutup giliran agar proyeksi v4 memutakhirkan
+      // snapshot.usage.claudeQuota lewat jalur event yang sudah ada (docs/fungu/kuota-claude.md).
+      ...(this.latestQuota ? { claudeQuota: this.latestQuota } : {}),
       usage: {
         inputTokens: usage?.inputTokens ?? 0,
         outputTokens: usage?.outputTokens ?? 0,

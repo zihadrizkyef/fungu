@@ -2673,3 +2673,7 @@ exceptions:
     paths:
       - apps/zcode-cli/packages/cli/src/browser-state-option.ts
     reason: --browser-state 与 --no-browser-state 的参数校验与来源解析（docs/browser-use/2026-11-17-cli-browser-state-spec.md §4），只被已有 unmanaged 的 CLI 入口 run.ts 调用。不新增模块边界或状态 owner；接管整个 zcode-cli 不在本次范围内。
+  - id: claude-chat-session-existing-size
+    rule: max-file-lines
+    paths: [apps/zcode-cli/packages/bootstrap/src/claude-cli-runtime/claudeChatSession.ts]
+    reason: Fungu Claude runtime session file already exceeded the 800-line limit before the quota stream change (837 lines at HEAD); the quota feature adds the minimal rate_limit_event read and ModelComplete attach inside the existing single session owner. A cohesive split (process tracking, persistence wrappers) is deferred to a dedicated refactor.

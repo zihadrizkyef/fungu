@@ -6324,6 +6324,12 @@ const jaJP: Record<string, string> = {
   "chat.contextUsageDescription":
     "プロンプトのテキスト、ツール呼び出し、応答はすべてこのコンテキストウィンドウを共有します。",
   "chat.contextUsage.cacheHitRate": "平均キャッシュヒット率",
+  // Fungu: Claude サブスクリプションのクォータメーター（context ポップオーバー、docs/fungu/kuota-claude.md）。
+  "chat.claudeQuota.title": "Claude サブスクリプション",
+  "chat.claudeQuota.fiveHour": "5時間ウィンドウ",
+  "chat.claudeQuota.weekly": "週間ウィンドウ",
+  "chat.claudeQuota.usedOf": "使用率 {percent}% · {reset} にリセット",
+  "chat.claudeQuota.used": "使用率 {percent}%",
   "chat.contextUsage.breakdown": "コンテキストのソース",
   "chat.contextUsage.breakdown.messages": "メッセージ",
   "chat.contextUsage.breakdown.systemPrompt": "システムプロンプト",

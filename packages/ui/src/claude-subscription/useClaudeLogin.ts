@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { IClaudeCliService } from "@zcode/services";
 import type { ClaudeCliStatus } from "@zcode/shared/claude-cli";
+import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
+
+// Bug 根因：UI 层直接 import "@zcode/services" 违反 ui-implementation-import/module-dependency
+// 两条架构规则；改为从 workspace services hook 的返回类型派生服务类型，与 useClaudeSubscription
+// /useClaudeComposerModels 的访问方式一致（结构类型不变，运行时零改动）。
+type ClaudeCliService = ReturnType<typeof useBaseWorkspaceServices>["claudeCliService"];
 
 /** Polling after the login starts: every 3 s for at most 5 min (same limit as the service). */
 const LOGIN_POLL_INTERVAL_MS = 3_000;
@@ -20,7 +25,7 @@ export interface ClaudeLogin {
  * 自己持有 status，通过 onStatus 把结果写回，不共享第二份状态。
  */
 export function useClaudeLogin(params: {
-  service: IClaudeCliService | undefined;
+  service: ClaudeCliService;
   onStatus: (status: ClaudeCliStatus) => void;
 }): ClaudeLogin {
   const { service, onStatus } = params;

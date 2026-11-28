@@ -4,6 +4,12 @@ export {
   type ClaudeSubscriptionTone,
 } from "./contract.js";
 export { ClaudeSubscriptionCard } from "./ClaudeSubscriptionCard.js";
+// Fungu: kuota langganan Claude di popover context (docs/fungu/kuota-claude.md).
+export {
+  ChatClaudeQuotaPanel,
+  hasChatClaudeQuota,
+  type ChatClaudeQuotaSnapshot,
+} from "./ClaudeSubscriptionQuota.js";
 export {
   ClaudeLoginErrorAction,
   CLAUDE_LOGIN_REQUIRED_ERROR_CODE,

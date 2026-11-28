@@ -51,6 +51,13 @@ import {
   hasChatStartPlanBalance,
   type ChatStartPlanBalanceConfig,
 } from "@/chat-input-toolbar/StartPlanContextBalance.js";
+// Fungu: kuota langganan Claude pada slot yang sama dengan section kuota GLM
+// (docs/fungu/kuota-claude.md); lewat entrypoint publik modul claude-subscription.
+import {
+  ChatClaudeQuotaPanel,
+  hasChatClaudeQuota,
+  type ChatClaudeQuotaSnapshot,
+} from "@/claude-subscription/index.js";
 import { runContextPanelActionWithClose } from "@/chat-input-toolbar/contextPanelAction.js";
 import { coordinateCodingPlanQuotaResetAutoPlay } from "@/chat-input-toolbar/codingPlanQuotaResetAutoPlay.js";
 import { formatCompactTokenNumber } from "@/lib/tokenNumberFormat.js";
@@ -262,6 +269,7 @@ export function ChatContextUsage({
   codingPlanUsageRemaining,
   startPlanBalance,
   taskUsage,
+  claudeQuota,
   selectedProvider: _selectedProvider,
   intl,
   locale,
@@ -274,6 +282,9 @@ export function ChatContextUsage({
     cache?: { hitRate: number | null };
     breakdown?: ZCodeContextUsageBreakdownItem[];
   } | null;
+  // Fungu: kuota Claude sesi ini dari snapshot.usage; dipanggil sudah meng-gate provider
+  // claude-cli sehingga panel hanya butuh cek data (docs/fungu/kuota-claude.md).
+  claudeQuota?: ChatClaudeQuotaSnapshot | null;
   selectedProvider: ZCodeProvider;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
   locale: string;
@@ -1093,6 +1104,20 @@ export function ChatContextUsage({
               separated={Boolean(
                 (renderableTaskUsage && compactTokenUsageLabel) ||
                 hasCodingPlanUsageRemaining,
+              )}
+            />
+          ) : null}
+          {/* Fungu: kuota Claude memakai slot yang sama dengan section kuota GLM; section GLM
+          sudah ter-filter per provider sehingga keduanya tidak tampil bersamaan. */}
+          {claudeQuota && hasChatClaudeQuota(claudeQuota) ? (
+            <ChatClaudeQuotaPanel
+              quota={claudeQuota}
+              intl={intl}
+              locale={locale}
+              separated={Boolean(
+                (renderableTaskUsage && compactTokenUsageLabel) ||
+                hasCodingPlanUsageRemaining ||
+                (startPlanBalanceWithClose && hasStartPlanBalance),
               )}
             />
           ) : null}

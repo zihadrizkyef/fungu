@@ -211,6 +211,26 @@ export const sessionUsageStateSchema = z.object({
     cacheReadTokens: z.number(),
     cacheWriteTokens: z.number(),
   }),
+  // Fungu: kuota langganan Claude dari `rate_limit_event` terakhir (docs/fungu/kuota-claude.md)。
+  // Additive opsional：旧 CLI/旧快照不带该字段时按普通会话处理，UI 仅在 claude-cli 会话渲染。
+  claudeQuota: z
+    .object({
+      status: z.string(),
+      fiveHour: z
+        .object({
+          usedPercent: z.number(),
+          resetAt: z.string().nullable(),
+        })
+        .nullable(),
+      sevenDay: z
+        .object({
+          usedPercent: z.number(),
+          resetAt: z.string().nullable(),
+        })
+        .nullable(),
+      updatedAt: z.string(),
+    })
+    .optional(),
 });
 export type SessionUsageState = z.infer<typeof sessionUsageStateSchema>;
 

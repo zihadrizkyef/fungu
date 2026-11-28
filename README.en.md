@@ -25,6 +25,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Fungu identity: every visible name and icon is Fungu; installed Fungu and Fungu Dev are separated (name, profile, data folder, protocol), installed with `pnpm fungu:install` | [docs/fungu/identitas-dan-isolasi.md](docs/fungu/identitas-dan-isolasi.md) | Windows desktop |
 | Fungu color theme: warm amber-cream palette from the mushroom icon (amber brand, cream/warm-dark backgrounds, warm gray scale) replacing ZCode's blue/monochrome colors | [docs/fungu/tema-warna.md](docs/fungu/tema-warna.md) | Desktop and Web |
 | Coding Plan auto-claim: claim banners are claimed automatically once per banner, including while the window is closed to tray (background claim on desktop, result dialog appears when the window reopens) | [docs/fungu/auto-claim-langganan.md](docs/fungu/auto-claim-langganan.md) | Desktop and Web |
+| Claude quota: 5-hour and weekly meters (used percentage + reset time) in the composer context popover, in the same slot as the GLM quota | [docs/fungu/kuota-claude.md](docs/fungu/kuota-claude.md) | Desktop local |
 
 ### Syncing with upstream
 

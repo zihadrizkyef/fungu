@@ -25,6 +25,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Identitas Fungu: semua nama tampilan dan ikon jadi Fungu; Fungu terpasang dan Fungu Dev terpisah (nama, profil, folder data, protokol), dipasang dengan `pnpm fungu:install` | [docs/fungu/identitas-dan-isolasi.md](docs/fungu/identitas-dan-isolasi.md) | Desktop Windows |
 | Tema warna Fungu: palet hangat amber-krem dari ikon jamur (brand amber, background krem/gelap hangat, skala warm gray) menggantikan warna biru/monokrom ZCode | [docs/fungu/tema-warna.md](docs/fungu/tema-warna.md) | Desktop dan Web |
 | Auto-claim Coding Plan: banner klaim diklaim otomatis sekali per banner, termasuk saat jendela ditutup ke tray (klaim background di desktop, dialog hasil muncul saat jendela dibuka) | [docs/fungu/auto-claim-langganan.md](docs/fungu/auto-claim-langganan.md) | Desktop dan Web |
+| Kuota Claude: meter 5 jam dan mingguan (persen terpakai + waktu reset) di popover context composer, pada slot yang sama dengan kuota GLM | [docs/fungu/kuota-claude.md](docs/fungu/kuota-claude.md) | Desktop lokal |
 
 ### Sinkronisasi dengan upstream
 
