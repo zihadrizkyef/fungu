@@ -48,6 +48,8 @@ pnpm fungu:install
 
 Skrip membangun installer dengan identitas Fungu (`FUNGU_PRODUCT_IDENTITY=1`, `ZCODE_ENV=production`), lalu menjalankan installer. Hasil: `packages/desktop/dist/Fungu-<versi>-win-x64.exe`. Hanya membangun tanpa memasang: `pnpm fungu:bundle`. Installer tidak bertanda tangan, jadi SmartScreen bisa memperingatkan.
 
+Installer Fungu selalu membuat shortcut Start Menu (`Fungu`), termasuk pada install senyap `/S` — electron-builder default-nya `createStartMenuShortcut: false`, jadi opsi ini di-set `true` hanya saat flavor `fungu` (`electron-builder.config.js`, blok `nsis`) agar perilaku ZCode tidak berubah.
+
 ## Skenario uji
 
 1. Fungu terpasang berjalan → jalankan `pnpm dev:desktop` dari terminal Fungu terpasang → dua jendela terbuka (judul `Fungu` dan `Fungu Dev`), dua ikon taskbar terpisah, keduanya bisa dipakai.

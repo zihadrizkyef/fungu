@@ -1089,6 +1089,11 @@ export default {
   nsis: {
     oneClick: false,
     allowToChangeInstallationDirectory: true,
+    // Fungu: silent installs (`/S` via pnpm fungu:install) never see the assisted installer's
+    // shortcut checkboxes, and electron-builder defaults createStartMenuShortcut to false, so a
+    // silent Fungu install left no Start Menu entry (docs/fungu/identitas-dan-isolasi.md).
+    // Gated on the Fungu flavor to keep ZCode's assisted-installer behavior unchanged.
+    ...(desktopProductIdentity.flavor === "fungu" ? { createStartMenuShortcut: true } : {}),
     // Windows 安装流程使用独立安装图标，和应用运行时图标解耦。
     installerIcon: "build/icon_installer.ico",
     uninstallerIcon: "build/icon_installer.ico",
