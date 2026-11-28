@@ -1,4 +1,5 @@
-// Fungu：侧栏只显示聚焦列表（docs/project-focus.md 验收 1–5，含按分组视图）。
+// Fungu：侧栏只显示聚焦列表（docs/project-focus.md 验收 1–6，含按分组视图）。
+import type { ChainablePromiseElement } from "webdriverio";
 import { TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
 import { ServiceChannels } from "@zcode/shared";
 import { clearAppData, DEFAULT_WORKSPACE } from "#e2e/helpers/desktop-app";
@@ -118,10 +119,40 @@ async function switchSidebarView(view: "projects" | "grouped") {
   await item.waitForExist({ reverse: true, timeout: 15_000 });
 }
 
-async function refocusTask(taskRowId: string) {
+async function refocusTask(taskRowId: string, dialogMarker: string) {
   await openFocusDialog();
+  const row = await showTaskInDialog(taskRowId, dialogMarker);
+  await ensureTaskCheckable(row);
   await setFocusRow(taskRowId, true);
   await closeFocusDialog();
+}
+
+// Fungu 对话框改为 master–detail（docs/project-focus.md）：右侧面板只显示左侧选中项目的会话，
+// 用搜索把目标会话带到右侧；标题来自 case-local fixture 固定的 "Fungu Focus"。
+const DIALOG_MARKER = "Fungu Focus";
+const UNASSIGNED_KEY = "unassigned";
+
+async function showTaskInDialog(taskRowId: string, marker: string) {
+  await $('[data-testid="focus-dialog-search"]').setValue(marker);
+  const row = $(`[data-testid="${taskRowId}"]`);
+  await row.waitForDisplayed({ timeout: 15_000 });
+  return row;
+}
+
+/** master–chat 规则：会话所属项目未勾选时会话复选框禁用；先勾选项目再恢复。 */
+async function ensureTaskCheckable(row: ChainablePromiseElement) {
+  const ownerKey = await row.getAttribute("data-owner-key");
+  if (!ownerKey || ownerKey === UNASSIGNED_KEY) return;
+  const ownerProjectId = await row.getAttribute("data-owner-project-id");
+  const projectRow = $(`[data-testid="focus-project-${ownerProjectId}"]`);
+  if ((await projectRow.getAttribute("data-state")) !== "checked") {
+    expect(await row.getAttribute("aria-disabled")).toBe("true");
+    await projectRow.click();
+    await browser.waitUntil(
+      async () => (await row.getAttribute("aria-disabled")) === null,
+      { timeout: 15_000, timeoutMsg: "勾选项目后会话复选框没有恢复可用" },
+    );
+  }
 }
 
 function projectRow(name: string) {
@@ -187,8 +218,39 @@ describe("Fungu：侧栏聚焦列表", () => {
     // 3. 聚焦对话框：会话未勾选；勾选后回到侧栏，重载后仍在。
     await openFocusDialog();
     const taskRowId = `focus-task-${sessionId}`;
-    expect(await $(`[data-testid="${taskRowId}"]`).getAttribute("data-state")).toBe("unchecked");
+    const dialogTaskRow = await showTaskInDialog(taskRowId, DIALOG_MARKER);
+    const ownerKey = await dialogTaskRow.getAttribute("data-owner-key");
+    const ownerProjectId = await dialogTaskRow.getAttribute("data-owner-project-id");
+    const hasProject = Boolean(ownerKey) && ownerKey !== UNASSIGNED_KEY;
+    const dialogProjectRow = hasProject
+      ? $(`[data-testid="focus-project-${ownerProjectId}"]`)
+      : null;
+    if (dialogProjectRow && (await dialogProjectRow.getAttribute("data-state")) !== "checked") {
+      // master–chat 规则：项目未勾选 → 会话复选框禁用；勾选项目后恢复可用。
+      expect(await dialogTaskRow.getAttribute("aria-disabled")).toBe("true");
+      await dialogProjectRow.click();
+      await browser.waitUntil(
+        async () => (await dialogTaskRow.getAttribute("aria-disabled")) === null,
+        { timeout: 15_000, timeoutMsg: "勾选项目后会话复选框没有恢复可用" },
+      );
+    }
+    expect(await dialogTaskRow.getAttribute("data-state")).toBe("unchecked");
     await setFocusRow(taskRowId, true);
+    if (dialogProjectRow) {
+      // keep 语义：取消项目后，会话勾选保留但禁用（偏好不写）；重新勾选项目后恢复可用。
+      await dialogProjectRow.click();
+      await browser.waitUntil(
+        async () => (await dialogTaskRow.getAttribute("aria-disabled")) === "true",
+        { timeout: 15_000, timeoutMsg: "取消项目后会话复选框没有被禁用" },
+      );
+      expect(await dialogTaskRow.getAttribute("data-state")).toBe("checked");
+      await dialogProjectRow.click();
+      await browser.waitUntil(
+        async () => (await dialogTaskRow.getAttribute("aria-disabled")) === null,
+        { timeout: 15_000, timeoutMsg: "重新勾选项目后会话复选框没有恢复可用" },
+      );
+      expect(await dialogTaskRow.getAttribute("data-state")).toBe("checked");
+    }
     await closeFocusDialog();
     await row.waitForDisplayed({ timeout: 15_000 });
     await reloadSidebar();
@@ -201,13 +263,13 @@ describe("Fungu：侧栏聚焦列表", () => {
     await $(rowSelector).waitForDisplayed({ timeout: 15_000 });
     await hoverAndClickDone(rowSelector, sessionId);
     await $(rowSelector).waitForExist({ reverse: true, timeout: 15_000 });
-    await refocusTask(taskRowId);
+    await refocusTask(taskRowId, DIALOG_MARKER);
     await $(rowSelector).waitForDisplayed({ timeout: 15_000 });
     await closeCloudContentDialogIfPresent();
     await $(rowSelector).click({ button: "right" });
     await clickTaskDoneMenu();
     await $(rowSelector).waitForExist({ reverse: true, timeout: 15_000 });
-    await refocusTask(taskRowId);
+    await refocusTask(taskRowId, DIALOG_MARKER);
     await switchSidebarView("projects");
     await $(rowSelector).waitForDisplayed({ timeout: 15_000 });
 

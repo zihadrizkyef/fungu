@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fokus Dialog — 5 Opsi Mockup (Fungu)</title>
+<style>
+  *{box-sizing:border-box}
+  html{scrollbar-gutter:stable}
+  body{
+    margin:0;min-height:100vh;color:var(--fg);
+    font-family:"Segoe UI",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    background:radial-gradient(1100px 560px at 50% -8%,var(--bg-stage1),var(--bg-stage2)) fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit}
+
+  /* ---------- Fungu theme tokens (Zai Dark / Zai Light) ---------- */
+  :root[data-theme="dark"]{
+    --bg-stage1:#2a241c; --bg-stage2:#16120e;
+    --popover:#2b2620; --pop-head:#241f1a;
+    --border:rgba(255,255,255,.10); --border-hover:rgba(255,255,255,.17);
+    --fg:#e7e5e4; --fg2:rgba(231,229,228,.62); --fg3:rgba(231,229,228,.34);
+    --surface:rgba(255,255,255,.05); --surface-hover:rgba(255,255,255,.09); --selected:rgba(255,255,255,.10);
+    --input:#241f1a;
+    --brand:#e59a2e; --accent:#2e2414; --on-brand:#231a0c;
+    --shadow-lg:0 28px 70px rgba(0,0,0,.50),0 4px 14px rgba(0,0,0,.35);
+  }
+  :root[data-theme="light"]{
+    --bg-stage1:#fdfbf7; --bg-stage2:#efe8dc;
+    --popover:#ffffff; --pop-head:#faf7f2;
+    --border:rgba(13,13,13,.10); --border-hover:rgba(13,13,13,.20);
+    --fg:#1c1917; --fg2:rgba(28,25,23,.66); --fg3:rgba(28,25,23,.40);
+    --surface:rgba(13,13,13,.03); --surface-hover:rgba(13,13,13,.06); --selected:rgba(13,13,13,.06);
+    --input:#ffffff;
+    --brand:#b86f0c; --accent:#f7ecd4; --on-brand:#ffffff;
+    --shadow-lg:0 28px 70px rgba(28,25,23,.16),0 4px 14px rgba(28,25,23,.08);
+  }
+
+  :where(button,input,[tabindex]):focus-visible{
+    outline:2px solid color-mix(in oklab,var(--brand) 65%,transparent);outline-offset:1px;
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;
+    padding:10px 20px;border-bottom:1px solid var(--border);
+    background:color-mix(in oklab,var(--bg-stage2) 72%,transparent);backdrop-filter:blur(10px);
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .brand .dot{width:10px;height:10px;border-radius:999px;background:var(--brand);flex:none}
+  .brand .muted{color:var(--fg3);font-weight:400}
+  .tabs{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    border:1px solid transparent;background:none;color:var(--fg2);
+    font-size:12.5px;font-weight:500;padding:6px 12px;border-radius:999px;cursor:pointer;
+    white-space:nowrap;transition:background 120ms ease,color 120ms ease,border-color 120ms ease;
+  }
+  .tab:hover{background:var(--surface-hover);color:var(--fg)}
+  .tab.active{background:var(--selected);color:var(--fg);border-color:var(--border)}
+  .tab .k{color:var(--fg3);font-size:10px;margin-right:7px;font-family:ui-monospace,Consolas,monospace}
+  .tab.active .k{color:var(--brand)}
+  .theme-btn{
+    width:32px;height:32px;flex:none;display:grid;place-items:center;border:none;border-radius:999px;
+    background:none;color:var(--fg2);cursor:pointer;transition:background 120ms ease,color 120ms ease;
+  }
+  .theme-btn:hover{background:var(--surface-hover);color:var(--fg)}
+  .theme-btn svg{width:15px;height:15px}
+  .hint-keys{font-size:10.5px;color:var(--fg3);white-space:nowrap}
+
+  /* ---------- Stage ---------- */
+  .stage{display:grid;place-items:center;padding:46px 20px 24px;min-height:520px}
+  .dlg{
+    width:min(92vw,var(--dlg-w,520px));background:var(--popover);
+    border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  /* SVG tanpa atribut ukuran default-nya 300x150 — kunci semua ikon di dalam dialog */
+  .dlg svg{width:16px;height:16px;flex:none}
+
+  .dlg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 0}
+  .dlg-title{font-size:15px;font-weight:600}
+  .dlg-desc{font-size:12.5px;color:var(--fg2);margin-top:3px;line-height:1.45}
+  .head-count{
+    font-size:11px;color:var(--fg2);background:var(--surface);border:1px solid var(--border);
+    padding:3px 9px;border-radius:999px;white-space:nowrap;margin-top:2px;font-variant-numeric:tabular-nums;
+  }
+
+  .search-row{display:flex;gap:8px;padding:14px 20px 4px}
+  .search{position:relative;flex:1;min-width:0}
+  .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--fg3);pointer-events:none}
+  .search input{
+    width:100%;height:34px;background:var(--input);border:1px solid var(--border);border-radius:8px;
+    padding:0 12px 0 32px;font-size:13px;color:var(--fg);outline:none;
+    transition:border-color 120ms ease,background 120ms ease;
+  }
+  .search input::placeholder{color:var(--fg3)}
+  .search input:hover{border-color:var(--border-hover)}
+  .search input:focus{border-color:var(--border-hover);background:var(--surface)}
+  .icon-btn{
+    width:32px;height:34px;flex:none;display:grid;place-items:center;background:none;border:none;
+    border-radius:8px;color:var(--fg3);cursor:pointer;transition:background 100ms ease,color 100ms ease;
+  }
+  .icon-btn:hover{background:var(--surface-hover);color:var(--fg)}
+  .icon-btn svg{width:15px;height:15px}
+
+  .scroll{
+    margin:8px 10px 6px;overflow-y:auto;overflow-x:hidden;max-height:400px;padding:0 6px 8px;
+    scrollbar-width:thin;scrollbar-color:var(--border-hover) transparent;
+    overscroll-behavior:contain;
+  }
+  .scroll::-webkit-scrollbar{width:8px}
+  .scroll::-webkit-scrollbar-thumb{background:var(--border-hover);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+
+  /* ---------- Checkbox ---------- */
+  .cb{
+    width:16px;height:16px;border-radius:4px;border:1.5px solid var(--fg3);flex:none;
+    display:grid;place-items:center;background:transparent;
+    transition:background 120ms ease,border-color 120ms ease;
+  }
+  .cb svg{width:11px;height:11px;color:var(--on-brand);opacity:0;transform:scale(.6);transition:opacity 120ms ease,transform 140ms cubic-bezier(.23,1,.32,1)}
+  .cb.on{background:var(--brand);border-color:var(--brand)}
+  .cb.on svg{opacity:1;transform:scale(1)}
+  .cb-sm{width:14px;height:14px;border-radius:3.5px}
+  .cb-sm svg{width:9px;height:9px}
+  .cb.dis{opacity:.4;cursor:not-allowed}
+  .cb-hit{display:grid;place-items:center;padding:5px;margin:-5px;cursor:pointer;flex:none}
+
+  /* ---------- Rows (A / D / E) ---------- */
+  .prow{
+    display:flex;align-items:center;gap:8px;height:36px;padding:0 8px;border-radius:8px;
+    cursor:pointer;user-select:none;
+    transition:background 100ms ease,transform 120ms ease;
+  }
+  .prow:hover{background:var(--surface-hover)}
+  .prow:active{transform:scale(.995)}
+  .prow .chev{width:14px;height:14px;color:var(--fg3);flex:none;transition:transform 150ms cubic-bezier(.23,1,.32,1)}
+  .prow.open .chev{transform:rotate(90deg)}
+  .prow>svg{width:15px;height:15px;color:var(--fg3)}
+  .pname{font-size:13.5px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{
+    font-size:10.5px;color:var(--fg2);background:var(--surface);border-radius:999px;padding:1.5px 8px;
+    font-variant-numeric:tabular-nums;flex:none;
+  }
+  .badge.hot{color:var(--brand);background:color-mix(in oklab,var(--brand) 14%,transparent)}
+
+  .grp{padding-bottom:6px}
+  .grp>.prow{position:sticky;top:0;z-index:2;background:var(--popover)}
+  .crow{
+    display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:6px;
+    cursor:pointer;margin-left:38px;
+    transition:background 100ms ease,transform 120ms ease,opacity 120ms ease;
+  }
+  .crow:hover{background:var(--surface-hover)}
+  .crow:active{transform:scale(.995)}
+  .crow.dis{cursor:not-allowed}
+  .crow.dis:hover{background:none}
+  .crow.dis:active{transform:none}
+  .crow.dis .t{color:var(--fg3)}
+  .crow .t{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dim{opacity:.55}
+  .open-note{font-size:10px;color:var(--fg3);flex:none}
+  .focus-btn{
+    display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--brand);
+    background:color-mix(in oklab,var(--brand) 13%,transparent);border:none;border-radius:999px;
+    padding:3.5px 10px;cursor:pointer;opacity:0;flex:none;
+    transition:opacity 100ms ease,transform 120ms ease;
+  }
+  .focus-btn svg{width:11px;height:11px}
+  .crow:hover .focus-btn,.prow:hover .focus-btn,.pr:hover .focus-btn,.focus-btn:focus-visible{opacity:1}
+  .focus-btn:active{transform:scale(.96)}
+  .showall{
+    margin-left:38px;background:none;border:none;color:var(--fg2);font-size:12px;cursor:pointer;
+    padding:5px 9px;border-radius:6px;transition:background 100ms ease,color 100ms ease;
+  }
+  .showall:hover{background:var(--surface-hover);color:var(--fg)}
+  .empty-sm{padding:5px 0 5px 38px;font-size:12px;color:var(--fg3)}
+
+  .dlg-foot{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:10px 20px 13px;border-top:1px solid var(--border);font-size:11.5px;color:var(--fg3);
+  }
+  .dlg-foot .sum{font-variant-numeric:tabular-nums;color:var(--fg2);white-space:nowrap}
+  .foot-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ---------- B: cards ---------- */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 0 8px}
+  .card{
+    border:1px solid var(--border);border-radius:12px;padding:12px;
+    display:flex;flex-direction:column;gap:7px;background:var(--surface);
+    transition:border-color 120ms ease,background 120ms ease;
+  }
+  .card.focused{
+    border-color:color-mix(in oklab,var(--brand) 55%,var(--border));
+    background:color-mix(in oklab,var(--accent) 65%,transparent);
+  }
+  .card-head{display:flex;align-items:center;gap:8px}
+  .card-head>svg{width:15px;height:15px;color:var(--fg3)}
+  .card-name{font-size:13.5px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card-meta{font-size:11px;color:var(--fg3);font-variant-numeric:tabular-nums}
+  .mini{
+    display:flex;align-items:center;gap:7px;font-size:12px;color:var(--fg2);
+    height:27px;border-radius:6px;padding:0 6px;cursor:pointer;min-width:0;
+    transition:background 100ms ease,color 100ms ease;
+  }
+  .mini:hover{background:var(--surface-hover);color:var(--fg)}
+  .mini .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  .more{
+    background:none;border:none;color:var(--fg2);font-size:11.5px;text-align:left;
+    padding:4px 6px;border-radius:6px;cursor:pointer;transition:background 100ms ease,color 100ms ease;
+  }
+  .more:hover{background:var(--surface-hover);color:var(--fg)}
+
+  /* ---------- C: palette ---------- */
+  .pal-input{
+    display:flex;align-items:center;gap:9px;margin:16px 16px 4px;height:40px;
+    background:var(--input);border:1px solid var(--border);border-radius:10px;padding:0 10px;
+    transition:border-color 120ms ease;
+  }
+  .pal-input:focus-within{border-color:var(--border-hover)}
+  .pal-input svg{width:15px;height:15px;color:var(--fg3);flex:none}
+  .pal-input input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--fg);font-size:14px}
+  .pal-input input::placeholder{color:var(--fg3)}
+  kbd{
+    font:10.5px/1 ui-monospace,Consolas,monospace;color:var(--fg2);
+    border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;
+    padding:2px 5px;background:var(--surface);white-space:nowrap;
+  }
+  .psep{
+    display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;margin-top:8px;
+    font-size:11px;font-weight:600;color:var(--fg3);user-select:none;
+  }
+  .psep:first-child{margin-top:2px}
+  .psep svg{width:13px;height:13px}
+  .psep .badge{font-weight:400}
+  .pr{
+    display:flex;align-items:center;gap:9px;height:34px;padding:0 8px;border-radius:7px;
+    cursor:pointer;transition:background 100ms ease,transform 120ms ease;
+  }
+  .pr:hover{background:var(--surface-hover)}
+  .pr:active{transform:scale(.995)}
+  .pr.cursor,.pr.cursor:hover{background:var(--selected)}
+  .pr .t{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .crumb{margin-left:auto;font-size:11px;color:var(--fg3);flex:none;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pr .open-note{margin-left:auto}
+  .pr.dim + .pr{margin-top:0}
+  mark{background:color-mix(in oklab,var(--brand) 32%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+  .pal-foot{display:flex;gap:14px;align-items:center;padding:9px 18px;border-top:1px solid var(--border);color:var(--fg3);font-size:11px}
+  .pal-foot .sum{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--fg2)}
+
+  /* ---------- D: master-detail ---------- */
+  .md{display:grid;grid-template-columns:212px 1fr;border-top:1px solid var(--border);margin-top:12px;min-height:380px}
+  .md-left{border-right:1px solid var(--border);padding:10px 8px;overflow-y:auto;max-height:404px;scrollbar-width:thin}
+  .md-row{
+    display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 10px;border-radius:7px;
+    cursor:pointer;transition:background 100ms ease;
+  }
+  .md-row:hover{background:var(--surface-hover)}
+  .md-row.sel{background:var(--selected)}
+  .md-row.sel .pname{color:var(--fg)}
+  .md-row svg{width:14px;height:14px;color:var(--fg3);flex:none}
+  .md-row .pname{font-size:12.5px}
+  .md-right{display:flex;flex-direction:column;min-width:0}
+  .md-note{
+    padding:7px 16px;font-size:11px;color:var(--fg2);line-height:1.45;
+    border-bottom:1px solid var(--border);
+    background:color-mix(in oklab,var(--accent) 55%,transparent);
+  }
+  .md-right-head{display:flex;align-items:center;gap:9px;padding:12px 16px 10px;border-bottom:1px solid var(--border)}
+  .md-title{font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .md-right .scroll{margin:6px 12px 12px;max-height:352px;flex:1}
+  .md .crow{margin-left:6px}
+  .md .empty{flex:1;display:grid;place-items:center;padding:20px;text-align:center;color:var(--fg3);font-size:12.5px;line-height:1.5}
+
+  /* ---------- E: chips ---------- */
+  .chips-wrap{padding:6px 20px 2px;min-height:56px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;height:27px;padding:0 5px 0 10px;
+    border-radius:999px;background:var(--surface);border:1px solid var(--border);
+    font-size:12px;max-width:100%;color:var(--fg);
+  }
+  .chip svg{width:12px;height:12px;color:var(--fg3);flex:none}
+  .chip .lbl{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip .x{
+    width:17px;height:17px;border-radius:999px;display:grid;place-items:center;color:var(--fg3);
+    cursor:pointer;background:none;border:none;flex:none;
+    transition:background 100ms ease,color 100ms ease;
+  }
+  .chip .x:hover{background:var(--surface-hover);color:var(--fg)}
+  .chip .x svg{width:10px;height:10px;color:currentColor}
+  .chip.proj{border-color:color-mix(in oklab,var(--brand) 45%,var(--border))}
+  .chip.proj svg{color:var(--brand)}
+  .chip.dashed{border-style:dashed;color:var(--fg2);background:none}
+  .chip.dashed svg{color:var(--fg3)}
+  .chip-note{font-size:10px;color:var(--fg3);flex:none}
+  .chip .focus-btn{padding:2.5px 8px;font-size:10px}
+  .chip-add{
+    display:inline-flex;align-items:center;gap:6px;height:27px;padding:0 12px;border-radius:999px;
+    background:none;border:1px dashed var(--border-hover);color:var(--brand);
+    font-size:12px;font-weight:600;cursor:pointer;transition:background 100ms ease,border-color 100ms ease;
+  }
+  .chip-add:hover{background:var(--surface-hover)}
+  .chip-add svg{width:12px;height:12px}
+  .sec-label{
+    font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--fg3);padding:14px 20px 4px;
+  }
+  .picker .crow{margin-left:38px}
+  .tog{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--fg3);flex:none}
+  .tog svg{width:14px;height:14px}
+  .tog.on{color:var(--brand)}
+
+  .empty{padding:30px 0;text-align:center;color:var(--fg3);font-size:12.5px}
+
+  /* ---------- Caption ---------- */
+  .caption{max-width:700px;margin:0 auto 44px;padding:0 20px}
+  .cap-card{
+    border:1px solid var(--border);border-radius:14px;padding:16px 18px;
+    background:color-mix(in oklab,var(--popover) 55%,transparent);
+    display:grid;gap:9px;
+  }
+  .cap-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .cap-k{
+    font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--brand);
+    border:1px solid color-mix(in oklab,var(--brand) 40%,var(--border));border-radius:6px;padding:2px 7px;
+  }
+  .cap-title{font-size:14px;font-weight:600}
+  .cap-tag{font-size:10.5px;color:var(--fg2);background:var(--surface);border-radius:999px;padding:3px 9px}
+  .cap-konsep{margin:0;font-size:12.5px;color:var(--fg2);line-height:1.55}
+  .cap-pts{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12px;color:var(--fg2);line-height:1.5}
+  .cap-pts li::marker{color:var(--brand)}
+  .cap-trade{margin:0;font-size:12px;color:var(--fg3);border-top:1px dashed var(--border);padding-top:9px;line-height:1.5}
+  .cap-trade strong{color:var(--fg2);font-weight:600}
+
+  .tweak-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+  .tweak-label{font-size:11px;color:var(--fg3)}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:999px;padding:2px;background:var(--surface)}
+  .seg-btn{
+    border:none;background:none;font-size:11px;color:var(--fg2);padding:4px 11px;border-radius:999px;
+    cursor:pointer;transition:background 120ms ease,color 120ms ease;
+  }
+  .seg-btn:hover{color:var(--fg)}
+  .seg-btn.on{background:var(--selected);color:var(--fg)}
+
+  @media (max-width:640px){
+    .md{grid-template-columns:1fr}
+    .md-left{display:flex;overflow-x:auto;max-height:none;border-right:none;border-bottom:1px solid var(--border)}
+    .md-left .md-row{flex:none}
+    .md-left .cb-hit{display:none}
+    .cards{grid-template-columns:1fr}
+    .hint-keys{display:none}
+    .stage{padding:28px 12px 16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span>Fokus Dialog · Redesign <span class="muted">— Fungu mockup</span></div>
+    <nav class="tabs" id="tabs" aria-label="Varian mockup"></nav>
+    <span class="hint-keys">tekan 1–5 untuk ganti varian</span>
+    <button class="theme-btn" id="themeBtn" aria-label="Ganti tema terang/gelap"></button>
+  </header>
+
+  <main class="stage" id="stage"></main>
+  <section class="caption" id="caption" aria-live="polite"></section>
+
+<script>
+"use strict";
+
+/* ---------------- data (dari screenshot dialog sekarang) ---------------- */
+const PROJECTS = [
+  { id:"md", name:"MD Editor", focused:true, total:1, tasks:[
+    { id:"md1", title:"Membuat Fitur Undo Redo", focused:true },
+  ]},
+  { id:"fungu", name:"Fungu", focused:true, total:62, tasks:[
+    { id:"fu0",  title:"Tambahkan fitur lihat quota 5 hour dan weekly untuk claud…", focused:true },
+    { id:"fu1",  title:"Perbedaan fitur Archive Sesi Zcode dan Selesaikan Sesi Fungu" },
+    { id:"fu2",  title:"Pull Remote Changes" },
+    { id:"fu3",  title:"Claude CLI Ask Before Change Permission Behavior" },
+    { id:"fu4",  title:"Perbedaan Fitur Selesai vs Archive di Zcode" },
+    { id:"fu5",  title:"Perilaku ESC dengan Model Claude di Fungu" },
+    { id:"fu6",  title:"Cek Status Commit dan Worktree Belum Merge" },
+    { id:"fu7",  title:"Perbaiki Modal Chat Stuck dan Tidak Bisa Ditutup" },
+    { id:"fu8",  title:"aku pengin tombol claim ini otomatis di klik setiap kali…", open:true },
+    { id:"fu9",  title:"Menanyakan Fungsi Warna Background" },
+    { id:"fu10", title:"bedakan fungsi installed ke laptop dengan fungu development…" },
+  ]},
+  { id:"aff", name:"Affiliate", focused:false, total:0, tasks:[] },
+];
+
+const state = {
+  variant: (location.hash.replace("#","") || "a"),
+  theme: localStorage.getItem("fd-theme") || "dark",
+  query: "",
+  collapsed: new Set(),
+  expanded: new Set(),
+  cardsOpen: new Set(),
+  selected: "fungu",
+  cursor: 0,
+  cursorMax: 0,
+  pendingFocus: null,
+  masterRule: localStorage.getItem("fd-master-rule") || "keep",
+};
+const ORDER = ["a","b","c","d","e"];
+const PAGE = 6, CARD_PREVIEW = 3;
+
+/* ---------------- ikon (lucide, inline) ---------------- */
+const svg = (d, cls="") => `<svg ${cls?`class="${cls}" `:""}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  search:  svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'),
+  folder:  svg('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>'),
+  chev:    svg('<path d="m9 18 6-6-6-6"/>',"chev"),
+  check:   svg('<path d="M20 6 9 17l-5-5"/>'),
+  collapse:svg('<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>'),
+  expand:  svg('<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>'),
+  target:  svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'),
+  msg:     svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+  x:       svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  plus:    svg('<path d="M5 12h14M12 5v14"/>'),
+  plusC:   svg('<circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/>'),
+  checkC:  svg('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>'),
+  sun:     svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'),
+  moon:    svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+};
+
+/* ---------------- util ---------------- */
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const Q = () => state.query.trim().toLowerCase();
+const cb = (on, cls="") => `<span class="cb ${on?"on":""} ${cls}" aria-hidden="true">${IC.check}</span>`;
+const cbHit = (act,id,on) => `<span class="cb-hit" data-act="${act}" data-id="${id}" role="checkbox" aria-checked="${on}" aria-label="Fokus">${cb(on)}</span>`;
+const focusBtn = id => `<button class="focus-btn" data-act="focus-task" data-id="${id}" tabindex="-1">${IC.target}<span>Fokuskan</span></button>`;
+
+function hl(text){
+  const q = Q();
+  if(!q) return esc(text);
+  const i = text.toLowerCase().indexOf(q);
+  if(i < 0) return esc(text);
+  return esc(text.slice(0,i)) + "<mark>" + esc(text.slice(i,i+q.length)) + "</mark>" + esc(text.slice(i+q.length));
+}
+function filtered(){
+  const q = Q();
+  if(!q) return PROJECTS.map(p => ({ p, tasks:p.tasks }));
+  return PROJECTS.flatMap(p => {
+    const nameM = p.name.toLowerCase().includes(q);
+    const tasks = nameM ? p.tasks : p.tasks.filter(t => t.title.toLowerCase().includes(q));
+    return (nameM || tasks.length) ? [{ p, tasks }] : [];
+  });
+}
+function summary(){
+  const p = PROJECTS.filter(p => p.focused).length;
+  const t = PROJECTS.flatMap(p => p.tasks).filter(t => t.focused).length;
+  return `${p} project · ${t} chat`;
+}
+const rowDim = t => t.open && !t.focused;
+
+/* ---------------- potongan bersama ---------------- */
+const dlgHead = (desc, count=true) => `
+  <div class="dlg-head">
+    <div><div class="dlg-title">Fokus</div><div class="dlg-desc">${desc}</div></div>
+    ${count ? `<span class="head-count">${summary()}</span>` : ""}
+  </div>`;
+const searchRow = fid => `
+  <div class="search-row">
+    <div class="search">${IC.search}
+      <input data-focusid="${fid}" data-input="query" value="${esc(state.query)}"
+        placeholder="Cari project atau chat…" aria-label="Cari project atau chat" autocomplete="off"/>
+    </div>
+    <button class="icon-btn" data-act="collapse-all" aria-label="Lipat / buka semua grup">
+      ${PROJECTS.every(p=>state.collapsed.has(p.id)) ? IC.expand : IC.collapse}
+    </button>
+  </div>`;
+const foot = (hint) => `<div class="dlg-foot"><span class="foot-hint">${hint}</span><span class="sum">${summary()}</span></div>`;
+const dlg = (w, body) => `<div class="dlg" style="--dlg-w:${w}px">${body}</div>`;
+
+const chatRow = (t, { indentClass="crow", trail="cb", dis=false } = {}) => {
+  const dim = rowDim(t);
+  if(dis){
+    return `<div class="${indentClass} dis ${t.focused?"":"dim"}" aria-disabled="true">
+      <span class="t">${hl(t.title)}</span>
+      ${dim ? `<span class="open-note">sedang dibuka</span>` : cb(t.focused, "dis")}
+    </div>`;
+  }
+  const trailHtml = trail === "cb" ? cb(t.focused) : trail(t);
+  return `<div class="${indentClass} ${dim?"dim":""}" data-act="${dim?"focus-task":"toggle-task"}" data-id="${t.id}" tabindex="0">
+    <span class="t">${hl(t.title)}</span>
+    ${dim ? `<span class="open-note">sedang dibuka</span>${focusBtn(t.id)}` : trailHtml}
+  </div>`;
+};
+
+/* ---------------- varian A — refined tree ---------------- */
+function renderA(){
+  const q = Q();
+  const groups = filtered().map(({ p, tasks }) => {
+    const open = Boolean(q) || !state.collapsed.has(p.id);
+    const exp  = Boolean(q) || state.expanded.has(p.id);
+    const shown = open ? (exp ? tasks : tasks.slice(0, PAGE)) : [];
+    const hidden = tasks.length - shown.length;
+    const rows = shown.map(t => chatRow(t)).join("");
+    const more = open && !exp && hidden > 0
+      ? `<button class="showall" data-act="expand-group" data-id="${p.id}">Tampilkan semua (${hidden} lagi)</button>` : "";
+    const empty = open && !tasks.length ? `<div class="empty-sm">Belum ada chat</div>` : "";
+    return `<div class="grp">
+      <div class="prow ${open?"open":""}" data-act="toggle-collapsed" data-id="${p.id}" tabindex="0" role="button" aria-expanded="${open}">
+        ${tasks.length ? IC.chev : `<span style="width:14px;flex:none"></span>`}
+        <span class="pname">${hl(p.name)}</span>
+        <span class="badge ${p.focused?"hot":""}">${p.total}</span>
+        ${cbHit("toggle-project", p.id, p.focused)}
+      </div>
+      ${rows}${more}${empty}
+    </div>`;
+  }).join("");
+  return dlg(520,
+    dlgHead("Centang project atau chat untuk menampilkannya di sidebar.") +
+    searchRow("search-a") +
+    `<div class="scroll" data-scrollkey="a">${groups || `<div class="empty">Tidak ada hasil</div>`}</div>` +
+    foot("Klik baris project = buka/tutup grup · klik kotak di kanan = fokus")
+  );
+}
+
+/* ---------------- varian B — project cards ---------------- */
+function renderB(){
+  const cards = filtered().map(({ p, tasks }) => {
+    const open = state.cardsOpen.has(p.id);
+    const shown = open ? tasks : tasks.slice(0, CARD_PREVIEW);
+    const hidden = tasks.length - shown.length;
+    const mini = shown.map(t =>
+      `<div class="mini ${rowDim(t)?"dim":""}" data-act="toggle-task" data-id="${t.id}">
+        ${cb(t.focused,"cb-sm")}<span class="t">${hl(t.title)}</span>
+      </div>`).join("");
+    const more = hidden > 0
+      ? `<button class="more" data-act="open-card" data-id="${p.id}">+${hidden} chat lainnya</button>`
+      : (!tasks.length ? `<div class="empty-sm" style="padding-left:6px">Belum ada chat</div>` : "");
+    return `<div class="card ${p.focused?"focused":""}">
+      <div class="card-head">${IC.folder}<span class="card-name">${hl(p.name)}</span>${cbHit("toggle-project", p.id, p.focused)}</div>
+      <div class="card-meta">${p.total} chat</div>
+      ${mini}${more}
+    </div>`;
+  }).join("");
+  return dlg(620,
+    dlgHead("Centang kartu untuk menampilkan project di sidebar; centang chat di dalam kartu untuk chat itu.") +
+    searchRow("search-b") +
+    `<div class="scroll" data-scrollkey="b"><div class="cards">${cards || `<div class="empty">Tidak ada hasil</div>`}</div></div>` +
+    foot("Kartu dengan border amber = project tampil di sidebar")
+  );
+}
+
+/* ---------------- varian C — command palette ---------------- */
+function renderC(){
+  let cursor = 0;
+  const rows = filtered().map(({ p, tasks }) => {
+    const sep = `<div class="psep">${IC.folder}<span>${hl(p.name)}</span>
+      <span class="badge">${p.total}</span><span class="spacer" style="flex:1"></span>
+      ${cbHit("toggle-project", p.id, p.focused)}</div>`;
+    const trs = tasks.map(t => {
+      const dim = rowDim(t);
+      const idx = cursor++;
+      const right = dim
+        ? `<span class="open-note">sedang dibuka</span>${focusBtn(t.id)}`
+        : `<span class="crumb">${hl(p.name)}</span>`;
+      return `<div class="pr ${dim?"dim":""} ${idx===state.cursor?"cursor":""}" data-act="${dim?"focus-task":"toggle-task"}" data-id="${t.id}" data-cursor="${idx}" tabindex="-1">
+        ${cb(t.focused)}<span class="t">${hl(t.title)}</span>${right}
+      </div>`;
+    }).join("");
+    return sep + trs;
+  }).join("");
+  state.cursorMax = Math.max(0, cursor - 1);
+  if(state.cursor > state.cursorMax) state.cursor = state.cursorMax;
+  return dlg(560, `
+    <div class="pal-input">${IC.search}
+      <input data-focusid="pal" data-input="query" value="${esc(state.query)}"
+        placeholder="Cari project atau chat…" aria-label="Cari project atau chat" autocomplete="off"/>
+      <kbd>esc</kbd>
+    </div>
+    <div class="scroll" data-scrollkey="c" style="margin-top:6px">${rows || `<div class="empty">Tidak ada hasil</div>`}</div>
+    <div class="pal-foot">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> navigasi</span>
+      <span><kbd>space</kbd> centang</span>
+      <span><kbd>enter</kbd> terapkan</span>
+      <span class="sum">${summary()}</span>
+    </div>`);
+}
+
+/* ---------------- varian D — master-detail ---------------- */
+function renderD(){
+  const q = Q();
+  const sel = PROJECTS.find(p => p.id === state.selected) || PROJECTS[0];
+  const left = PROJECTS
+    .filter(p => !q || p.name.toLowerCase().includes(q))
+    .map(p => `
+      <div class="md-row ${p.id===sel.id?"sel":""}" data-act="select-project" data-id="${p.id}" tabindex="0" role="button">
+        ${IC.folder}<span class="pname">${hl(p.name)}</span>
+        <span class="badge">${p.total}</span>
+        ${cbHit("toggle-project", p.id, p.focused)}
+      </div>`).join("");
+  /* Fungu mockup: aturan master–chat — chat hanya bisa difokuskan bila project-nya difokuskan */
+  const rowFor = p => t => chatRow(t, { dis: !p.focused });
+  const right = q
+    ? filtered().map(({ p, tasks }) =>
+        `<div class="psep">${IC.folder}<span>${hl(p.name)}</span></div>` + tasks.map(rowFor(p)).join("")).join("")
+    : sel.tasks.map(rowFor(sel)).join("");
+  const note = sel.focused ? "" : `<div class="md-note">${
+    state.masterRule === "keep"
+      ? "Master tidak dicentang — centang chat nonaktif; centang lama tetap tersimpan."
+      : "Master tidak dicentang — centang project di kiri dulu untuk memfokuskan chat."
+  }</div>`;
+  return dlg(680,
+    dlgHead("Kolom kiri memilih project, kolom kanan mengatur chat-nya. Chat hanya bisa difokuskan bila project-nya difokuskan.") +
+    searchRow("search-d") +
+    `<div class="md">
+      <div class="md-left" data-scrollkey="d-left">${left || `<div class="empty" style="padding:12px 0">Tidak ada project</div>`}</div>
+      <div class="md-right">
+        <div class="md-right-head">
+          <span class="md-title">${hl(sel.name)}</span>
+          <span class="badge ${sel.focused?"hot":""}">${sel.total} chat</span>
+        </div>
+        ${note}
+        <div class="scroll" data-scrollkey="d-right">
+          ${right || `<div class="empty">Belum ada chat di project ini.<br/>Project tetap tampil di sidebar bila dicentang.</div>`}
+        </div>
+      </div>
+    </div>` +
+    foot(q ? "Mencari menampilkan hasil dari semua project" : "Perubahan langsung tersimpan")
+  );
+}
+
+/* ---------------- varian E — chips + picker ---------------- */
+function renderE(){
+  const chips = [];
+  for(const p of PROJECTS){
+    if(p.focused) chips.push(`<span class="chip proj">${IC.folder}<span class="lbl">${esc(p.name)}</span>
+      <button class="x" data-act="toggle-project" data-id="${p.id}" aria-label="Hapus ${esc(p.name)}">${IC.x}</button></span>`);
+    for(const t of p.tasks) if(t.focused)
+      chips.push(`<span class="chip">${IC.msg}<span class="lbl">${esc(t.title)}</span>
+        <button class="x" data-act="toggle-task" data-id="${t.id}" aria-label="Hapus dari fokus">${IC.x}</button></span>`);
+  }
+  const openTask = PROJECTS.flatMap(p => p.tasks).find(rowDim);
+  if(openTask) chips.push(`<span class="chip dashed">${IC.msg}<span class="lbl">${esc(openTask.title)}</span>
+    <span class="chip-note">sedang dibuka</span>
+    <button class="focus-btn" data-act="focus-task" data-id="${openTask.id}" tabindex="-1">${IC.target}<span>Fokuskan</span></button></span>`);
+
+  const picker = filtered().map(({ p, tasks }) => {
+    const sep = `<div class="prow open" data-act="toggle-project" data-id="${p.id}" tabindex="0" role="checkbox" aria-checked="${p.focused}">
+      ${IC.folder}<span class="pname">${hl(p.name)}</span>
+      <span class="badge ${p.focused?"hot":""}">${p.total}</span>
+      <span class="tog ${p.focused?"on":""}">${p.focused ? IC.checkC : IC.plusC}</span>
+    </div>`;
+    const trs = tasks.map(t =>
+      `<div class="crow" data-act="toggle-task" data-id="${t.id}" tabindex="0">
+        <span class="t">${hl(t.title)}</span>
+        <span class="tog ${t.focused?"on":""}">${t.focused ? IC.checkC : IC.plusC}</span>
+      </div>`).join("");
+    return sep + trs;
+  }).join("");
+
+  return dlg(560, `
+    <div class="dlg-head">
+      <div><div class="dlg-title">Fokus</div><div class="dlg-desc">Ini yang tampil di sidebar. Hapus chip untuk menyembunyikan, tambah lewat daftar di bawah.</div></div>
+      <span class="head-count">${summary()}</span>
+    </div>
+    <div class="chips-wrap">
+      <div class="chips">
+        ${chips.length ? chips.join("") : `<span class="chip dashed">Sidebar kosong — tambahkan dari daftar di bawah</span>`}
+        <button class="chip-add" data-act="focus-search">${IC.plus}<span>Tambah</span></button>
+      </div>
+    </div>
+    <div class="sec-label">Semua project &amp; chat</div>
+    <div class="search-row" style="padding-top:6px">
+      <div class="search">${IC.search}
+        <input data-focusid="search-e" data-input="query" value="${esc(state.query)}"
+          placeholder="Cari untuk ditambahkan…" aria-label="Cari" autocomplete="off"/>
+      </div>
+    </div>
+    <div class="scroll picker" data-scrollkey="e" style="max-height:300px">
+      ${picker || `<div class="empty">Tidak ada hasil — semuanya sudah di atas?</div>`}
+    </div>
+    <div class="dlg-foot"><span class="foot-hint">Plus = tambah ke fokus · centang amber = sudah fokus</span><span class="sum">${summary()}</span></div>`);
+}
+
+/* ---------------- meta & caption ---------------- */
+const VARIANTS = {
+  a:{ k:"A", title:"Refined Tree", tag:"Konservatif · perubahan paling kecil",
+    konsep:"Pola pohon yang sekarang, dirapikan: satu aturan klik untuk semua baris, header grup menempel saat scroll, dan jumlah chat tiap project selalu terlihat.",
+    poin:[
+      "Checkbox selalu di ujung kanan — klik baris project = buka/tutup, klik kotak = fokus; konflik nested-button di kode sekarang hilang secara struktural",
+      "Badge jumlah chat per project (62) + header sticky supaya daftar panjang bisa dipindai",
+      "Chat “sedang dibuka” diredupkan dengan tombol Fokuskan — sesuai spec project-focus",
+    ],
+    tradeoff:"Untuk 62 chat tetap satu daftar panjang; paginasi “Tampilkan semua” masih dibutuhkan. Render:" },
+  b:{ k:"B", title:"Project Cards", tag:"Kuat-fit · browsing dua level",
+    konsep:"Project jadi kartu yang berisi chat-chatnya; fokus level project cukup satu klik di kartu. 62 chat Fungu tinggal di dalam kartunya, tidak menumpuk satu kolom.",
+    poin:[
+      "Kartu fokus = border amber + latar aksen: status “tampil di sidebar” terbaca sekali lirik",
+      "3 chat teratas jadi pratinjau, sisanya lewat “+N chat lainnya” — tidak ada scroll panjang",
+      "Pencarian menyaring kartu dan chat di dalam kartu",
+    ],
+    tradeoff:"Densitas paling rendah; kurang cocok kalau project-nya banyak (grid jadi panjang ke bawah)." },
+  c:{ k:"C", title:"Command Palette", tag:"Divergen · keyboard-first",
+    konsep:"Gaya Cmd-K: satu kolom datar Project › Chat, saring dengan ketik, ↑↓ navigasi, space untuk centang. Tanpa pohon, tanpa chrome dialog berat.",
+    poin:[
+      "Keyboard-first: input langsung fokus, semua aksi bisa tanpa mouse (dialog dibuka puluhan kali sehari → tanpa animasi)",
+      "Breadcrumb project di tiap baris menjaga konteks tanpa indentasi",
+      "Hasil pencarian disorot mark amber (token find-highlight)",
+    ],
+    tradeoff:"Pemindaian grup lebih lemah; paling cocok bila judul chat hafal. Di mockup Enter = centang; di app Enter bisa = tutup." },
+  d:{ k:"D", title:"Master–Detail", tag:"Kuat-fit · desktop klasik",
+    konsep:"Dua kolom: kiri daftar project, kanan chat project terpilih. Untuk project besar seperti Fungu (62 chat) tidak perlu scroll satu kolom panjang.",
+    poin:[
+      "Kolom kiri selalu terlihat: konteks jumlah chat & status fokus tiap project",
+      "Kolom kanan fokus satu project — pindah project satu klik",
+      "Aturan master–chat: chat hanya bisa dicentang kalau project-nya tercentang — kotak chat nonaktif (redup) saat master lepas",
+      "Saat mencari, kolom kanan menampilkan hasil lintas project dengan pemisah",
+    ],
+    tradeoff:"Dialog lebih lebar (±680px); untuk 1–2 project kecil rasanya terlalu berat." },
+  e:{ k:"E", title:"Chips + Picker", tag:"Divergen · mental model “hasil”",
+    konsep:"Membalik model pikir: bagian atas menampilkan persis isi sidebar sekarang sebagai chip yang bisa dihapus; bagian bawah picker untuk menambah. Yang dinilai “apa yang tampil”, bukan “mana yang tercentang di pohon”.",
+    poin:[
+      "Menghapus fokus = klik × pada chip; tidak perlu mencari barisnya di pohon",
+      "Chip putus-putus “sedang dibuka” menjelaskan chat yang tampil bukan karena fokus (sesuai spec)",
+      "Pola plus → centang amber sama seperti tambah-anggota, jadi polanya dikenali",
+    ],
+    tradeoff:"Paling boros ruang vertikal; paling efektif saat set fokus kecil — kasus umum di screenshot: 2 project, 2 chat." },
+};
+
+function renderCaption(){
+  const v = VARIANTS[state.variant];
+  const tweak = state.variant === "d" ? `
+    <div class="tweak-row">
+      <span class="tweak-label">Saat master (project) dilepas:</span>
+      <div class="seg" role="group" aria-label="Aturan master-chat">
+        <button class="seg-btn ${state.masterRule==="keep"?"on":""}" data-act="set-rule" data-id="keep">Pertahankan centang chat</button>
+        <button class="seg-btn ${state.masterRule==="clear"?"on":""}" data-act="set-rule" data-id="clear">Kosongkan semua centang</button>
+      </div>
+    </div>` : "";
+  document.getElementById("caption").innerHTML = tweak + `
+    <div class="cap-card">
+      <div class="cap-top"><span class="cap-k">${v.k}</span><span class="cap-title">${v.title}</span><span class="cap-tag">${v.tag}</span></div>
+      <p class="cap-konsep">${v.konsep}</p>
+      <ul class="cap-pts">${v.poin.map(p=>`<li>${p}</li>`).join("")}</ul>
+      <p class="cap-trade"><strong>Trade-off:</strong> ${v.tradeoff}</p>
+    </div>`;
+}
+
+function renderTabs(){
+  document.getElementById("tabs").innerHTML = ORDER.map(k => {
+    const v = VARIANTS[k];
+    return `<button class="tab ${state.variant===k?"active":""}" data-variant="${k}">
+      <span class="k">${v.k}</span>${v.title}</button>`;
+  }).join("");
+}
+
+/* ---------------- render + preserve fokus/scroll ---------------- */
+const stage = document.getElementById("stage");
+const RENDER = { a:renderA, b:renderB, c:renderC, d:renderD, e:renderE };
+
+function render(){
+  stage.innerHTML = RENDER[state.variant]();
+  renderTabs(); renderCaption();
+  if(state.variant === "c"){
+    const el = stage.querySelector(`[data-cursor="${state.cursor}"]`);
+    el && el.scrollIntoView({ block:"nearest" });
+  }
+}
+function rerender(){
+  const active = document.activeElement;
+  const fid = active && active.dataset ? active.dataset.focusid : null;
+  const caret = fid && active.selectionStart != null ? active.selectionStart : null;
+  const scrolls = [...stage.querySelectorAll("[data-scrollkey]")].map(el => [el.dataset.scrollkey, el.scrollTop]);
+  render();
+  for(const [k, top] of scrolls){
+    const el = stage.querySelector(`[data-scrollkey="${k}"]`);
+    if(el) el.scrollTop = top;
+  }
+  if(state.pendingFocus){
+    const el = stage.querySelector("[data-focusid]");
+    if(el) el.focus();
+    state.pendingFocus = null;
+  } else if(fid){
+    const el = stage.querySelector(`[data-focusid="${fid}"]`);
+    if(el){
+      el.focus();
+      if(caret != null){ try{ el.setSelectionRange(caret, caret); }catch{} }
+    }
+  }
+}
+
+/* ---------------- aksi ---------------- */
+function handle(act, id){
+  const P = () => PROJECTS.find(p => p.id === id);
+  const T = () => PROJECTS.flatMap(p => p.tasks).find(t => t.id === id);
+  switch(act){
+    case "toggle-project": {
+      const p = P(); if(!p) break;
+      p.focused = !p.focused;
+      if(!p.focused && state.masterRule === "clear") p.tasks.forEach(t => t.focused = false);
+      break;
+    }
+    case "toggle-task":
+    case "focus-task": {
+      /* Aturan master–chat: chat tak bisa difokuskan bila project-nya tidak difokuskan */
+      const own = PROJECTS.find(p => p.tasks.some(t => t.id === id));
+      if(own && !own.focused) break;
+      const t = T(); if(t) t.focused = !t.focused;
+      break;
+    }
+    case "toggle-collapsed": {
+      if(state.collapsed.has(id)) state.collapsed.delete(id); else state.collapsed.add(id);
+      break;
+    }
+    case "expand-group": state.expanded.add(id); break;
+    case "open-card":
+      if(state.cardsOpen.has(id)) state.cardsOpen.delete(id); else state.cardsOpen.add(id);
+      break;
+    case "select-project": state.selected = id; break;
+    case "collapse-all": {
+      const anyOpen = PROJECTS.some(p => !state.collapsed.has(p.id));
+      state.collapsed = anyOpen ? new Set(PROJECTS.map(p => p.id)) : new Set();
+      break;
+    }
+    case "focus-search": state.pendingFocus = true; break;
+    case "set-rule": {
+      state.masterRule = id === "clear" ? "clear" : "keep";
+      localStorage.setItem("fd-master-rule", state.masterRule);
+      break;
+    }
+  }
+  rerender();
+}
+
+stage.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if(!el) return;
+  e.preventDefault();
+  handle(el.dataset.act, el.dataset.id);
+});
+/* Kontrol tweak (aturan master-chat) hidup di area caption, di luar stage */
+document.getElementById("caption").addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if(!el) return;
+  e.preventDefault();
+  handle(el.dataset.act, el.dataset.id);
+});
+stage.addEventListener("input", e => {
+  const el = e.target.closest("[data-input]");
+  if(!el) return;
+  state.query = el.value;
+  if(state.variant === "c") state.cursor = 0;
+  rerender();
+});
+stage.addEventListener("keydown", e => {
+  const t = e.target;
+  if(t.matches?.("input[data-input]") && state.variant === "c"){
+    if(e.key === "ArrowDown" || e.key === "ArrowUp"){
+      e.preventDefault();
+      state.cursor = Math.min(state.cursorMax, Math.max(0, state.cursor + (e.key === "ArrowDown" ? 1 : -1)));
+      rerender();
+    } else if(e.key === " " || e.key === "Enter"){
+      e.preventDefault();
+      const el = stage.querySelector(`[data-cursor="${state.cursor}"]`);
+      if(el) handle(el.dataset.act, el.dataset.id);
+    }
+    return;
+  }
+  if((e.key === " " || e.key === "Enter") && t.dataset?.act){
+    e.preventDefault();
+    handle(t.dataset.act, t.dataset.id);
+  }
+});
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-variant]");
+  if(!b) return;
+  state.variant = b.dataset.variant;
+  state.query = ""; state.cursor = 0;
+  history.replaceState(null, "", "#" + state.variant);
+  render();
+});
+document.addEventListener("keydown", e => {
+  if(e.target.matches?.("input,textarea")) return;
+  const i = "12345".indexOf(e.key);
+  if(i >= 0){
+    state.variant = ORDER[i]; state.query = ""; state.cursor = 0;
+    history.replaceState(null, "", "#" + state.variant);
+    render();
+  }
+});
+
+/* ---------------- tema ---------------- */
+const themeBtn = document.getElementById("themeBtn");
+function setTheme(t){
+  state.theme = t;
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("fd-theme", t);
+  themeBtn.innerHTML = t === "dark" ? IC.sun : IC.moon;
+}
+themeBtn.addEventListener("click", () => setTheme(state.theme === "dark" ? "light" : "dark"));
+const urlTheme = new URLSearchParams(location.search).get("theme");
+setTheme(urlTheme === "light" || urlTheme === "dark" ? urlTheme : state.theme);
+window.addEventListener("hashchange", () => {
+  const k = location.hash.replace("#","");
+  if(ORDER.includes(k) && k !== state.variant){ state.variant = k; state.query = ""; render(); }
+});
+
+setTheme(state.theme);
+render();
+</script>
+</body>
+</html>

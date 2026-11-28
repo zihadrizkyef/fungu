@@ -328,10 +328,8 @@ const koKR: Record<string, string> = {
   "project.focusDialogShowAll": "모두 보기 ({count})",
   "project.focusDialogNoMatch": "일치 항목 없음",
   "project.focusDialogEmpty": "아직 프로젝트나 채팅이 없습니다",
-  "project.focusDialogExpand": "펼치기",
-  "project.focusDialogCollapse": "접기",
-  "project.focusDialogExpandAll": "모두 펼치기",
-  "project.focusDialogCollapseAll": "모두 접기",
+  "project.focusDialogMasterOffNote":
+    "프로젝트가 체크되지 않아 채팅을 체크할 수 없습니다. 기존 체크는 유지됩니다.",
   "project.focusDialogNoChats": "아직 채팅이 없습니다",
   "project.focusEmpty": "포커스 중인 항목이 없습니다. 작업 중인 것을 선택하세요.",
   "project.focusEmptyAction": "포커스 선택",

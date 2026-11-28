@@ -567,10 +567,8 @@ const enUS: Record<string, string> = {
   "project.focusDialogShowAll": "Show all ({count})",
   "project.focusDialogNoMatch": "No matches",
   "project.focusDialogEmpty": "No projects or chats yet",
-  "project.focusDialogExpand": "Expand",
-  "project.focusDialogCollapse": "Collapse",
-  "project.focusDialogExpandAll": "Expand all",
-  "project.focusDialogCollapseAll": "Collapse all",
+  "project.focusDialogMasterOffNote":
+    "Project isn't checked, so its chats can't be checked. Existing checks are kept.",
   "project.focusDialogNoChats": "No chats yet",
   "project.focusEmpty": "Nothing in focus. Choose what you're working on.",
   "project.focusEmptyAction": "Choose focus",

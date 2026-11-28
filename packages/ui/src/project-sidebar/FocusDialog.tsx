@@ -1,11 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import {
-  ChevronRight,
-  Folder,
-  ListChevronsDownUp,
-  ListChevronsUpDown,
-  MessagesSquare,
-} from "lucide-react";
+import { Folder, MessagesSquare } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Button } from "@/components/ui/button.js";
@@ -21,9 +15,16 @@ const UNASSIGNED = "unassigned";
 
 type Group = { key: string; project: VirtualProject | null; tasks: ProjectTask[] };
 
+const badgeClass =
+  "shrink-0 rounded-full bg-surface px-2 text-ui-xs tabular-nums text-foreground-subtle";
+
 /**
- * Fungu: dialog Fokus memilih project dan chat yang tampil di sidebar (docs/project-focus.md).
- * Membaca tree lengkap; centang langsung menulis ke pemilik preferensi, tanpa draf/tombol simpan.
+ * Fungu: dialog Fokus dua panel master–detail (docs/project-focus.md).
+ * Panel kiri memilih project, panel kanan mengatur chat project itu.
+ * Aturan master–chat (interaksi dialog saja): chat hanya bisa dicentang bila
+ * project-nya tercentang; bila project dilepas, kotak centang chat nonaktif dan
+ * centang yang sudah ada tetap tersimpan (preferensi chat tidak diubah).
+ * Centang langsung menulis ke pemilik preferensi, tanpa draf/tombol simpan.
  * Tanpa animasi tambahan: dialog ini dibuka berulang kali sepanjang hari.
  */
 export function FocusDialog({
@@ -45,9 +46,9 @@ export function FocusDialog({
   const msg = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id }, values);
   const [query, setQuery] = useState("");
+  // Fungu: panel terpilih & halaman "Tampilkan semua" hanya tampilan dialog (tidak disimpan).
+  const [selected, setSelected] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  // Fungu: lipatan per grup hanya tampilan dialog (tidak disimpan); grup pencarian selalu terbuka.
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const focusedProjects = useMemo(() => new Set(focus.focusedProjects), [focus.focusedProjects]);
   const focusedTasks = useMemo(() => new Set(focus.focusedTasks), [focus.focusedTasks]);
 
@@ -75,8 +76,8 @@ export function FocusDialog({
   }, [tree]);
 
   const needle = query.trim().toLowerCase();
-  const visible = useMemo(() => {
-    if (!needle) return groups;
+  const matches = useMemo(() => {
+    if (!needle) return [];
     return groups.flatMap((group) => {
       const nameMatches = group.project?.name.toLowerCase().includes(needle) ?? false;
       const tasks = nameMatches
@@ -85,15 +86,109 @@ export function FocusDialog({
       return nameMatches || tasks.length ? [{ ...group, tasks }] : [];
     });
   }, [groups, needle]);
-  // Saat mencari semua grup tampil terbuka, jadi tombol lipat-semua menganggap semua terbuka.
-  const allOpen = visible.every((group) => Boolean(needle) || !collapsed.has(group.key));
-  const toggleAll = () =>
-    setCollapsed(allOpen ? new Set(visible.map((group) => group.key)) : new Set());
+
+  // Default: project fokus pertama, supaya panel kanan langsung relevan saat dibuka.
+  const activeKey =
+    selected ?? groups.find((group) => focusedProjects.has(group.key))?.key ?? groups[0]?.key ?? "";
+  const active = groups.find((group) => group.key === activeKey);
+  const masterOff = Boolean(active?.project) && !focusedProjects.has(activeKey);
+
+  let rightContent: ReactNode;
+  if (needle) {
+    rightContent = matches.length ? (
+      <ul className="flex flex-col gap-2">
+        {matches.map((group) => {
+          const gate = group.project ? !focusedProjects.has(group.key) : false;
+          const name = group.project?.name ?? msg("project.focusDialogUnassigned");
+          return (
+            <li key={group.key} className="flex flex-col gap-0.5">
+              <div
+                className="flex h-7 min-w-0 items-center gap-2 px-2 text-ui-sm font-medium text-foreground-subtle"
+                data-testid={`focus-search-group-${group.key}`}
+              >
+                {group.project ? (
+                  <Folder className="size-4 shrink-0 text-foreground-subtlest" aria-hidden />
+                ) : (
+                  <MessagesSquare
+                    className="size-4 shrink-0 text-foreground-subtlest"
+                    aria-hidden
+                  />
+                )}
+                <span className="min-w-0 flex-1 truncate">{name}</span>
+                <span className={badgeClass}>{group.tasks.length}</span>
+              </div>
+              {group.tasks.map((task) => {
+                const key = taskFocusKey(task);
+                return (
+                  <ChatRow
+                    key={key}
+                    testId={`focus-task-${task.taskId}`}
+                    checked={focusedTasks.has(key)}
+                    disabled={gate}
+                    onChange={(checked) => onTaskFocused(task, checked)}
+                    label={task.title || msg("taskList.untitled")}
+                    ownerKey={group.key}
+                    ownerProjectId={group.project?.id ?? ""}
+                  />
+                );
+              })}
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <p className="px-2 py-6 text-center text-ui-base text-foreground-subtle">
+        {msg("project.focusDialogNoMatch")}
+      </p>
+    );
+  } else if (active && active.tasks.length) {
+    const gate = active.project ? !focusedProjects.has(active.key) : false;
+    const showAll = expanded.has(active.key);
+    const tasks = showAll ? active.tasks : active.tasks.slice(0, PAGE);
+    rightContent = (
+      <ul className="flex flex-col gap-0.5">
+        {tasks.map((task) => {
+          const key = taskFocusKey(task);
+          return (
+            <li key={key}>
+              <ChatRow
+                testId={`focus-task-${task.taskId}`}
+                checked={focusedTasks.has(key)}
+                disabled={gate}
+                onChange={(checked) => onTaskFocused(task, checked)}
+                label={task.title || msg("taskList.untitled")}
+                ownerKey={active.key}
+                ownerProjectId={active.project?.id ?? ""}
+              />
+            </li>
+          );
+        })}
+        {!showAll && active.tasks.length > PAGE ? (
+          <li>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-2 h-7 w-fit px-2 text-ui-sm text-foreground-subtle"
+              onClick={() => setExpanded((previous) => new Set([...previous, active.key]))}
+            >
+              {msg("project.focusDialogShowAll", { count: active.tasks.length })}
+            </Button>
+          </li>
+        ) : null}
+      </ul>
+    );
+  } else {
+    rightContent = (
+      <p className="px-2 py-6 text-center text-ui-sm text-foreground-subtle">
+        {msg("project.focusDialogNoChats")}
+      </p>
+    );
+  }
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent
-        className="flex max-h-[80vh] max-w-lg flex-col gap-4"
+        className="flex h-[min(560px,80vh)] max-w-lg flex-col gap-3 sm:max-w-2xl"
         data-testid="focus-dialog"
       >
         <div className="flex flex-col gap-1 pr-8">
@@ -102,187 +197,190 @@ export function FocusDialog({
             {msg("project.focusDialogDescription")}
           </DialogDescription>
         </div>
-        <div className="flex items-center gap-1">
-          <SettingsSearchInput
-            autoFocus
-            className="min-w-0 flex-1"
-            value={query}
-            placeholder={msg("project.focusDialogSearch")}
-            onChange={(event) => setQuery(event.target.value)}
-            onClear={() => setQuery("")}
-            data-testid="focus-dialog-search"
-          />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0 text-foreground-subtle hover:text-foreground"
-            aria-label={msg(allOpen ? "project.focusDialogCollapseAll" : "project.focusDialogExpandAll")}
-            data-testid="focus-dialog-toggle-all"
-            disabled={!visible.length}
-            onClick={toggleAll}
-          >
-            {allOpen ? (
-              <ListChevronsDownUp className="size-3.5" aria-hidden />
-            ) : (
-              <ListChevronsUpDown className="size-3.5" aria-hidden />
-            )}
-          </Button>
-        </div>
-        <div className="-mx-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2">
-          {visible.length ? (
-            <ul className="flex flex-col gap-3">
-              {visible.map((group) => {
-                const open = !needle || !collapsed.has(group.key);
-                const showAll = Boolean(needle) || expanded.has(group.key);
-                const tasks = open ? (showAll ? group.tasks : group.tasks.slice(0, PAGE)) : [];
-                const device = group.project
-                  ? deviceNames.get(projectSourceServerId(group.project) ?? "")
-                  : undefined;
-                const toggle = (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="-ml-1 shrink-0 text-foreground-subtle hover:text-foreground"
-                    aria-expanded={open}
-                    aria-label={msg(
-                      open ? "project.focusDialogCollapse" : "project.focusDialogExpand",
-                    )}
-                    data-testid={`focus-group-toggle-${group.key}`}
-                    onClick={() =>
-                      setCollapsed((previous) => {
-                        const next = new Set(previous);
-                        if (next.has(group.key)) next.delete(group.key);
-                        else next.add(group.key);
-                        return next;
-                      })
-                    }
-                  >
-                    <ChevronRight
-                      aria-hidden
-                      className={cn("size-3.5 transition-transform", open && "rotate-90")}
+        <SettingsSearchInput
+          autoFocus
+          value={query}
+          placeholder={msg("project.focusDialogSearch")}
+          onChange={(event) => setQuery(event.target.value)}
+          onClear={() => setQuery("")}
+          data-testid="focus-dialog-search"
+        />
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-2 sm:grid-cols-[220px_minmax(0,1fr)] sm:grid-rows-[minmax(0,1fr)]">
+          {/* Panel kiri: memilih project yang ditampilkan panel kanan; semua grup selalu terlihat. */}
+          <div className="min-h-0 max-h-40 overflow-y-auto overflow-x-hidden rounded-lg p-1 sm:max-h-none sm:border-r sm:border-border sm:pr-2">
+            {groups.length ? (
+              <ul className="flex flex-col gap-0.5">
+                {groups.map((group) => (
+                  <li key={group.key}>
+                    <ProjectRow
+                      group={group}
+                      name={group.project?.name ?? msg("project.focusDialogUnassigned")}
+                      active={group.key === activeKey}
+                      checked={group.project ? focusedProjects.has(group.key) : false}
+                      onSelect={setSelected}
+                      onFocused={(checked) => onProjectFocused(group.project!, checked)}
                     />
-                  </Button>
-                );
-                const leading = group.tasks.length ? toggle : undefined;
-                return (
-                  <li key={group.key} className="flex flex-col gap-0.5">
-                    {group.project ? (
-                      <FocusRow
-                        testId={`focus-project-${group.project.id}`}
-                        checked={focusedProjects.has(group.key)}
-                        onChange={(checked) => onProjectFocused(group.project!, checked)}
-                        leading={leading}
-                        icon={<Folder className="size-4 text-foreground-subtle" aria-hidden />}
-                        label={group.project.name}
-                        detail={device}
-                        strong
-                      />
-                    ) : (
-                      <div className="flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-ui-base font-medium text-foreground-subtle transition-[background-color] duration-150 hover:bg-surface-hover">
-                        {leading}
-                        <MessagesSquare className="size-4" aria-hidden />
-                        {msg("project.focusDialogUnassigned")}
-                      </div>
-                    )}
-                    {open && !group.tasks.length ? (
-                      <p className="pl-8 text-ui-sm text-foreground-subtle">
-                        {msg("project.focusDialogNoChats")}
-                      </p>
-                    ) : null}
-                    {tasks.map((task) => {
-                      const key = taskFocusKey(task);
-                      return (
-                        <FocusRow
-                          key={key}
-                          testId={`focus-task-${task.taskId}`}
-                          checked={focusedTasks.has(key)}
-                          onChange={(checked) => onTaskFocused(task, checked)}
-                          label={task.title || msg("taskList.untitled")}
-                          indent
-                        />
-                      );
-                    })}
-                    {!open || showAll || group.tasks.length <= PAGE ? null : (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="ml-8 h-7 w-fit px-2 text-ui-sm text-foreground-subtle"
-                        onClick={() => setExpanded((previous) => new Set([...previous, group.key]))}
-                      >
-                        {msg("project.focusDialogShowAll", { count: group.tasks.length })}
-                      </Button>
-                    )}
                   </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="px-2 py-6 text-center text-ui-base text-foreground-subtle">
-              {msg(needle ? "project.focusDialogNoMatch" : "project.focusDialogEmpty")}
-            </p>
-          )}
+                ))}
+              </ul>
+            ) : (
+              <p className="px-2 py-6 text-center text-ui-base text-foreground-subtle">
+                {msg("project.focusDialogEmpty")}
+              </p>
+            )}
+          </div>
+          {/* Panel kanan: chat project terpilih; saat mencari, hasil lintas project. */}
+          <div className="flex min-h-0 flex-col">
+            {active && !needle ? (
+              <div className="flex h-9 min-w-0 items-center gap-2 px-2">
+                {active.project ? (
+                  <Folder className="size-4 shrink-0 text-foreground-subtle" aria-hidden />
+                ) : (
+                  <MessagesSquare
+                    className="size-4 shrink-0 text-foreground-subtle"
+                    aria-hidden
+                  />
+                )}
+                <span className="min-w-0 flex-1 truncate text-ui-base font-medium">
+                  {active.project?.name ?? msg("project.focusDialogUnassigned")}
+                </span>
+                {active.project ? (
+                  <span className="shrink-0 truncate text-ui-sm text-foreground-subtle">
+                    {deviceNames.get(projectSourceServerId(active.project) ?? "")}
+                  </span>
+                ) : null}
+                <span className={badgeClass}>{active.tasks.length}</span>
+              </div>
+            ) : null}
+            {masterOff && !needle ? (
+              <p className="mx-1 mb-1 rounded-md bg-accent px-2 py-1.5 text-ui-sm text-foreground-subtle">
+                {msg("project.focusDialogMasterOffNote")}
+              </p>
+            ) : null}
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1">
+              {rightContent}
+            </div>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-function FocusRow({
+/** Baris pilih project di panel kiri: klik baris = pilih, kotak di kanan = fokus. */
+function ProjectRow({
+  group,
+  name,
+  active,
+  checked,
+  onSelect,
+  onFocused,
+}: {
+  group: Group;
+  name: string;
+  active: boolean;
+  checked: boolean;
+  onSelect(key: string): void;
+  onFocused(checked: boolean): void;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex h-9 min-w-0 items-center gap-1 rounded-md px-1 transition-[background-color] duration-150",
+        active ? "bg-selected" : "hover:bg-surface-hover",
+      )}
+    >
+      <button
+        type="button"
+        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 text-left active:scale-[0.99]"
+        data-testid={`focus-project-select-${group.key}`}
+        data-project-id={group.project?.id ?? ""}
+        aria-current={active ? "true" : undefined}
+        onClick={() => onSelect(group.key)}
+      >
+        {group.project ? (
+          <Folder className="size-4 shrink-0 text-foreground-subtle" aria-hidden />
+        ) : (
+          <MessagesSquare className="size-4 shrink-0 text-foreground-subtle" aria-hidden />
+        )}
+        <span className="min-w-0 flex-1 truncate text-ui-base font-medium">{name}</span>
+        <span className={badgeClass}>{group.tasks.length}</span>
+      </button>
+      {group.project ? (
+        <label
+          data-testid={`focus-project-${group.project.id}`}
+          data-state={checked ? "checked" : "unchecked"}
+          className="flex h-7 shrink-0 cursor-pointer items-center rounded-md px-2 active:scale-[0.99]"
+        >
+          <Checkbox checked={checked} onCheckedChange={(value) => onFocused(value === true)} />
+        </label>
+      ) : (
+        // "Tanpa project" tidak punya master, jadi tanpa kotak centang.
+        <span className="w-8 shrink-0" aria-hidden />
+      )}
+    </div>
+  );
+}
+
+function ChatRow({
   testId,
   checked,
+  disabled = false,
   onChange,
-  icon,
   label,
-  detail,
-  strong = false,
-  indent = false,
-  leading,
+  ownerKey,
+  ownerProjectId,
 }: {
   testId: string;
   checked: boolean;
+  disabled?: boolean;
   onChange(checked: boolean): void;
-  icon?: ReactNode;
   label: string;
-  detail?: string;
-  strong?: boolean;
-  indent?: boolean;
-  /** Fungu: tombol lipatan grup; diletakkan di LUAR label karena button di dalam label
-   * menjadi labeled control dan mengambil klik baris (baris tak lagi mencentang). */
-  leading?: ReactNode;
+  ownerKey: string;
+  ownerProjectId: string;
 }) {
-  // Seluruh baris adalah label supaya target klik lebar; tekan memberi umpan balik kecil (scale 0.99).
-  const rowClass = `flex h-8 min-w-0 items-center gap-2 rounded-md px-2 transition-[background-color,transform] duration-150 ease-out hover:bg-surface-hover ${indent ? "pl-8" : ""}`;
+  // Seluruh baris label supaya target klik lebar; tekan memberi umpan balik kecil (scale 0.99).
+  // Saat nonaktif (master tidak dicentang): baris div tanpa label dan checkbox disabled,
+  // tapi data-state tetap mencerminkan preferensi tersimpan (centang lama tetap tampil).
+  const rowClass = cn(
+    "flex h-8 min-w-0 items-center gap-2 rounded-md px-2 transition-[background-color,transform] duration-150 ease-out",
+    disabled
+      ? "cursor-not-allowed"
+      : "cursor-pointer hover:bg-surface-hover active:scale-[0.99]",
+  );
   const content = (
     <>
-      <Checkbox checked={checked} onCheckedChange={(value) => onChange(value === true)} />
-      {icon}
       <span
-        className={`min-w-0 flex-1 truncate text-ui-base ${strong ? "font-medium text-foreground" : "text-foreground"}`}
+        className={cn(
+          "min-w-0 flex-1 truncate text-ui-base",
+          disabled ? "text-foreground-subtlest" : "text-foreground",
+        )}
       >
         {label}
       </span>
-      {detail ? (
-        <span className="shrink-0 truncate text-ui-sm text-foreground-subtle">{detail}</span>
-      ) : null}
+      <Checkbox
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(value) => onChange(value === true)}
+      />
     </>
   );
-  if (!leading) {
+  const attrs = {
+    "data-testid": testId,
+    "data-state": checked ? ("checked" as const) : ("unchecked" as const),
+    "data-owner-key": ownerKey,
+    "data-owner-project-id": ownerProjectId,
+  };
+  if (disabled) {
     return (
-      <label
-        data-testid={testId}
-        data-state={checked ? "checked" : "unchecked"}
-        className={`${rowClass} cursor-pointer active:scale-[0.99]`}
-      >
+      <div {...attrs} aria-disabled="true" className={rowClass}>
         {content}
-      </label>
+      </div>
     );
   }
   return (
-    <div data-testid={testId} data-state={checked ? "checked" : "unchecked"} className={rowClass}>
-      {leading}
-      <label className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 active:scale-[0.99]">
-        {content}
-      </label>
-    </div>
+    <label {...attrs} className={rowClass}>
+      {content}
+    </label>
   );
 }

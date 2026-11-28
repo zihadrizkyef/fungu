@@ -26,8 +26,10 @@ Yang **tidak** otomatis masuk: project dan chat yang sudah ada sebelum fitur ini
 
 ### Masuk fokus secara manual
 
-- Tombol **Fokus** (ikon target) di header daftar sidebar membuka dialog **Fokus**: kolom cari, lalu semua project (tidak termasuk yang dihapus) dengan chat-nya (tidak termasuk yang diarsipkan), masing-masing dengan kotak centang. Centang/uncentang langsung berlaku; tidak ada tombol simpan.
-- Daftar bisa dilipat per project: tombol chevron di baris project menyembunyikan/menampilkan chat di bawahnya; ikon chevrons di samping kolom cari melipat/membuka semua grup sekaligus. Keadaan awal semua terbuka; saat mencari, semua grup dengan hasil ditampilkan terbuka. Keadaan lipatan tidak disimpan (hilang saat dialog ditutup). Project tanpa chat menampilkan keterangan kosong, tanpa tombol chevron.
+- Tombol **Fokus** (ikon target) di header daftar sidebar membuka dialog **Fokus** dua panel (master–detail): kolom cari di atas, panel kiri berisi semua project (tidak termasuk yang dihapus) plus "Tanpa project", panel kanan berisi chat project terpilih (tidak termasuk yang diarsipkan), masing-masing dengan kotak centang. Centang/uncentang langsung berlaku; tidak ada tombol simpan.
+- Aturan master–chat: chat hanya bisa dicentang bila project-nya tercentang. Bila project tidak tercentang, kotak centang chat di panel kanan nonaktif (redup) dan keterangan singkat tampil di atas daftar; centang chat yang sudah ada **tetap tersimpan** dan aktif kembali saat project dicentang lagi. Chat "Tanpa project" tidak punya master, jadi kotaknya selalu aktif. Aturan ini hanya interaksi di dialog; jalur lain (auto-fokus chat baru, tombol **Fokuskan**, menu klik kanan) tidak berubah.
+- Panel kiri memilih project yang ditampilkan di panel kanan lewat klik baris (bukan kotak centangnya); seleksi hanya tampilan dialog (tidak disimpan, hilang saat dialog ditutup). Saat mencari, panel kanan menampilkan hasil dari semua project dengan nama project sebagai pemisah; kotak centang tiap hasil tetap mengikuti aturan master–chat.
+- Project tanpa chat menampilkan keterangan kosong di panel kanan, tanpa kotak centang di panel kiri untuk "Tanpa project".
 - Baris chat yang tampil karena sedang dibuka punya tombol **Fokuskan**.
 - Menu klik kanan project: **Fokuskan project**.
 
@@ -67,7 +69,7 @@ Deteksi chat baru (`useAutoFocusNewTasks`): kunci chat di tree pertama yang sele
 ## UI
 
 - Tombol Fokus: `Button variant="ghost" size="icon-sm"` dengan ikon `Target`, di samping tombol cari, tooltip "Fokus" (`sidebar-focus-open`).
-- Dialog Fokus memakai `Dialog` bersama (tanpa animasi tambahan); daftar bisa di-scroll, input cari mendapat fokus saat dibuka. Baris project tebal, chat menjorok di bawahnya; kotak centang `Checkbox` bersama (`focus-project-<projectId>`, `focus-task-<taskId>`). Tombol chevron grup (`focus-group-toggle-<projectKey>`, default terbuka) dan tombol lipat-semua (`focus-dialog-toggle-all`) hanya mengatur tampilan, tidak menyentuh preferensi fokus.
+- Dialog Fokus memakai `Dialog` bersama (tanpa animasi tambahan) dengan lebar `sm:max-w-2xl` dan tinggi `max-h-[80vh]`; input cari mendapat fokus saat dibuka. Panel kiri berisi baris pilih project (`focus-project-select-<projectKey>`, ikon folder, nama, jumlah chat) dengan kotak centang project (`focus-project-<projectId>`) di ujung kanan baris; panel kanan berisi header nama project terpilih dan daftar chat-nya dengan kotak centang `Checkbox` bersama (`focus-task-<taskId>`, kotak di ujung kanan baris). Saat project tidak tercentang, kotak centang chat-nya diberi `disabled` dan barisnya `aria-disabled="true"` tanpa mengubah preferensi chat; hasil pencarian memakai pemisah `focus-search-group-<projectKey>` dengan `data-owner-key`/`data-owner-project-id` di tiap baris chat. Seleksi panel dan halaman "Tampilkan semua" hanya tampilan dialog, tidak menyentuh preferensi fokus.
 - Baris chat yang difokuskan tidak diberi penanda (semua yang tampil memang fokus). Baris yang hanya tampil karena sedang dibuka diredupkan (`opacity-60`) dan tombol hovernya **Fokuskan** (ikon `Target`).
 
 ## Penerimaan (E2E `packages/desktop/test/e2e/conversation-session/task-management/fungu-project-focus.test.ts`)
@@ -77,3 +79,4 @@ Deteksi chat baru (`useAutoFocusNewTasks`): kunci chat di tree pertama yang sele
 3. Dialog Fokus: chat tercantum tidak tercentang; centang → chat tampil lagi; tanda bertahan setelah reload.
 4. Tampilan Per grup: tombol **Selesai** dan klik kanan → **Selesai** sama-sama menghilangkan chat; dialog Fokus memasukkannya kembali. Kembali ke Per project, klik kanan → **Selesai**: chat hilang lagi.
 5. Project yang dibuat lewat Fungu tampil; project yang ada di Host tapi belum difokuskan tidak tampil; centang di dialog → tampil; **Lepas fokus project** → hilang.
+6. Dialog Fokus: bila project tidak tercentang, kotak centang chat-nya nonaktif; centang chat yang sudah ada tetap tersimpan (baris tetap tercentang, hanya nonaktif) dan aktif kembali saat project dicentang lagi. Chat "Tanpa project" tidak terpengaruh aturan ini.
