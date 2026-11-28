@@ -68,12 +68,20 @@ User-facing theme choices are:
 
 Default light and dark CSS variables still exist as fallback foundations, but new UI should be validated against Zai Light and Zai Dark as the active light/dark experiences.
 
+Fungu identity: the neutral scale is overridden with warm gray (Tailwind stone) in
+`packages/ui/src/styles.css`, and the brand color is amber from the Fungu mushroom icon
+(`#b86f0c` in light themes, `#e59a2e` in dark themes). Backgrounds are warm — cream
+`#faf7f2` in light themes, warm dark `#1e1a16` in dark themes. See
+[docs/fungu/tema-warna.md](docs/fungu/tema-warna.md) for the palette and its boundaries.
+Functional colors (terminal ANSI, git/diff, status surfaces, categorical node colors) keep
+their original hues.
+
 ## Color Palette
 
 ### Core semantic colors
 
 - **Brand**: `--color-brand`
-  Use for key emphasis, important links, active indicators, and brand-accented actions. Never use as a full-page background.
+  Use for key emphasis, important links, active indicators, and brand-accented actions. Never use as a full-page background. Fungu brand is amber: `#b86f0c` in light themes and `#e59a2e` in dark themes (from the Fungu icon), replacing the sky and monochrome black/white of upstream ZCode.
 - **Icon Blue**: `--color-icon-blue`
   Use for browser-style links and blue icon emphasis that follows the Figma `icon/blue` role. Keep file-type icons on their own descriptor colors.
 - **Icon Purple**: `--color-icon-purple`
@@ -122,7 +130,7 @@ Default light and dark CSS variables still exist as fallback foundations, but ne
 
 ### Border colors
 
-- **Desktop Resize Handle**: `--color-resize-handle` uses sky-500 in light themes and sky-400 in dark themes. Use only for desktop workspace resize indicators; retain the existing geometry and interaction states.
+- **Desktop Resize Handle**: `--color-resize-handle` uses amber `#b86f0c` in light themes and amber `#e59a2e` in dark themes (Fungu brand). Use only for desktop workspace resize indicators; retain the existing geometry and interaction states.
 
 - **Voice Input Recording**: `--color-voice-input-surface` (sky-100 `#e0f2fe` in light themes, sky-950 `#082f49` in dark themes) and `--color-voice-input-wave` (sky-600 `#0284c7` light, sky-300 `#7dd3fc` dark). The tokens hold these hex values directly, because Tailwind 4's oklch sky palette renders slightly different colors. Use only for the composer voice input recording pill: the surface fills the pill, the wave colors the level bars and the stop square.
 
@@ -139,7 +147,7 @@ Default light and dark CSS variables still exist as fallback foundations, but ne
 ### Semantic feedback colors
 
 - **Workspace Admission Unread**: `--color-workspace-admission-unread`
-  Use for the Hook and MCP pending-review unread dots: sky-500 in light themes and sky-400 in dark themes. Keep this reminder accent independent of the monochrome brand color.
+  Use for the Hook and MCP pending-review unread dots: amber `#b86f0c` in light themes and amber `#e59a2e` in dark themes, matching the Fungu brand amber that is now stable across themes.
 - **Success**: `--color-success` with `--color-success-foreground`
 - **Warning**: `--color-warning` with `--color-warning-foreground`
 - **Destructive**: `--color-destructive` with `--color-destructive-foreground`

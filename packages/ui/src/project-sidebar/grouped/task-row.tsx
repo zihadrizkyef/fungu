@@ -147,10 +147,11 @@ function GroupedTaskRowComponent({
   const statusDotClassName =
     leadingIndicator === "error"
       ? "bg-destructive"
-      : leadingIndicator === "unread"
-        ? // Bugfix: grouped task 未读点需要和普通 task list 共用 sky 色，避免 brand 色在不同主题下表达漂移。
-          "bg-sky-500 dark:bg-sky-400"
-        : null;
+        : leadingIndicator === "unread"
+          ? // Fungu: brand kini amber stabil di semua tema, jadi titik unread boleh memakai bg-brand
+            // agar identik dengan token --color-workspace-admission-unread (docs/fungu/tema-warna.md).
+            "bg-brand"
+          : null;
   const canShowHoverActions = !dragOverlay;
   // 工作流运行行：分组行同样长在标题下；
   // drag overlay 只是纯展示，不挂确认副作用与点击入口。

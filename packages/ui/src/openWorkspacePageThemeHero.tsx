@@ -15,52 +15,54 @@ interface ThemeHeroPalette {
 }
 
 function getThemeHeroPalette(theme: Theme): ThemeHeroPalette {
+  // Fungu: hero login/open workspace pakai palet hangat amber-krem dari ikon Fungu
+  // (docs/fungu/tema-warna.md), menggantikan gradasi biru/sky milik ZCode.
   switch (theme) {
     case "light":
       return {
-        meshBase: "#eff6ff",
-        meshLight: "#7dd3fc",
+        meshBase: "#faf7f2",
+        meshLight: "#e59a2e",
         panel:
-          "bg-[linear-gradient(180deg,#eff6ff_0%,#dbeafe_34%,#bfdbfe_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_18%,rgba(255,255,255,0.9),transparent_24%),radial-gradient(circle_at_82%_16%,rgba(125,211,252,0.42),transparent_26%),radial-gradient(circle_at_68%_80%,rgba(96,165,250,0.24),transparent_28%)]",
-        glowPrimary: "bg-sky-200/70 mix-blend-screen",
-        glowSecondary: "bg-blue-200/70 mix-blend-multiply",
-        heading: "text-slate-900",
-        description: "text-slate-700/80",
+          "bg-[linear-gradient(180deg,#ffffff_0%,#faf7f2_34%,#f7ecd4_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_18%,rgba(255,255,255,0.9),transparent_24%),radial-gradient(circle_at_82%_16%,rgba(229,154,46,0.35),transparent_26%),radial-gradient(circle_at_68%_80%,rgba(184,111,12,0.2),transparent_28%)]",
+        glowPrimary: "bg-[#E59A2E]/30 mix-blend-multiply",
+        glowSecondary: "bg-[#F7ECD4]/70 mix-blend-multiply",
+        heading: "text-stone-900",
+        description: "text-stone-700/80",
       };
     case "zai-light":
       return {
-        meshBase: "#f8f8f8",
-        meshLight: "#80beff",
+        meshBase: "#faf7f2",
+        meshLight: "#e59a2e",
         panel:
-          "bg-[linear-gradient(180deg,#ffffff_0%,#f8f8f8_42%,#ebf4ff_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_20%,rgba(255,255,255,0.9),transparent_24%),radial-gradient(circle_at_82%_14%,rgba(11,127,255,0.2),transparent_26%),radial-gradient(circle_at_70%_84%,rgba(128,190,255,0.2),transparent_30%)]",
-        glowPrimary: "bg-[#80BEFF]/45 mix-blend-multiply",
-        glowSecondary: "bg-[#EBF4FF]/80 mix-blend-multiply",
+          "bg-[linear-gradient(180deg,#ffffff_0%,#faf7f2_42%,#f7ecd4_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_20%,rgba(255,255,255,0.9),transparent_24%),radial-gradient(circle_at_82%_14%,rgba(229,154,46,0.24),transparent_26%),radial-gradient(circle_at_70%_84%,rgba(184,111,12,0.16),transparent_30%)]",
+        glowPrimary: "bg-[#E59A2E]/30 mix-blend-multiply",
+        glowSecondary: "bg-[#F7ECD4]/80 mix-blend-multiply",
         heading: "text-[#0D0D0D]",
         description: "text-[#5C5C5C]",
       };
     case "zai-dark":
       return {
-        meshBase: "#001d3d",
-        meshLight: "#80beff",
+        meshBase: "#2e2414",
+        meshLight: "#e59a2e",
         panel:
-          "bg-[linear-gradient(180deg,#161616_0%,#202020_42%,#001d3d_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_18%,rgba(64,153,255,0.18),transparent_24%),radial-gradient(circle_at_82%_12%,rgba(128,190,255,0.2),transparent_26%),radial-gradient(circle_at_66%_84%,rgba(153,199,255,0.16),transparent_28%)]",
-        glowPrimary: "bg-[#4099FF]/22 mix-blend-screen",
-        glowSecondary: "bg-[#80BEFF]/16 mix-blend-screen",
-        heading: "text-[#F8F8F8]",
-        description: "text-[#ADADAD]",
+          "bg-[linear-gradient(180deg,#1e1a16_0%,#241f1a_42%,#2e2414_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_18%_18%,rgba(229,154,46,0.18),transparent_24%),radial-gradient(circle_at_82%_12%,rgba(229,154,46,0.16),transparent_26%),radial-gradient(circle_at_66%_84%,rgba(184,111,12,0.22),transparent_28%)]",
+        glowPrimary: "bg-[#E59A2E]/22 mix-blend-screen",
+        glowSecondary: "bg-[#B86F0C]/18 mix-blend-screen",
+        heading: "text-[#FAF7F2]",
+        description: "text-[#AFA69A]",
       };
     case "dark":
     case "system":
     default:
       return {
-        meshBase: "#060816",
-        meshLight: "#60a5fa",
+        meshBase: "#171310",
+        meshLight: "#e59a2e",
         panel:
-          "bg-[linear-gradient(180deg,#060816_0%,#0b1333_38%,#12245a_72%,#173474_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_16%_20%,rgba(165,243,252,0.14),transparent_22%),radial-gradient(circle_at_82%_14%,rgba(96,165,250,0.18),transparent_24%),radial-gradient(circle_at_68%_84%,rgba(56,189,248,0.14),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0))]",
-        glowPrimary: "bg-cyan-300/22 mix-blend-screen",
-        glowSecondary: "bg-blue-400/18 mix-blend-screen",
-        heading: "text-slate-50",
-        description: "text-slate-200/72",
+          "bg-[linear-gradient(180deg,#171310_0%,#1e1a16_38%,#241f1a_72%,#2e2414_100%)] before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_16%_20%,rgba(250,247,242,0.08),transparent_22%),radial-gradient(circle_at_82%_14%,rgba(229,154,46,0.18),transparent_24%),radial-gradient(circle_at_68%_84%,rgba(184,111,12,0.16),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0))]",
+        glowPrimary: "bg-[#E59A2E]/20 mix-blend-screen",
+        glowSecondary: "bg-[#B86F0C]/18 mix-blend-screen",
+        heading: "text-[#FAF7F2]",
+        description: "text-[#D6D3D1]/72",
       };
   }
 }

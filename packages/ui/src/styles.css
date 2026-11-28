@@ -275,15 +275,29 @@ body {
   --tracking-wf-label: 0.09em;
   /* iOS Safari 会缩放小于 16px 的聚焦输入；该平台下限不能跟随界面字号降低。 */
   --text-mobile-input-safe: 16px;
+  /* Fungu: identitas visual hangat — seluruh skala neutral diganti warm gray (stone),
+   * brand amber. Sumber warna: design/ikon/fungu-ikon.svg; spec: docs/fungu/tema-warna.md. */
+  --color-neutral-50: #fafaf9;
+  --color-neutral-100: #f5f5f4;
+  --color-neutral-200: #e7e5e4;
+  --color-neutral-300: #d6d3d1;
+  --color-neutral-400: #a8a29e;
+  --color-neutral-500: #78716c;
+  --color-neutral-600: #57534e;
+  --color-neutral-700: #44403c;
+  --color-neutral-800: #292524;
+  --color-neutral-900: #1c1917;
+  --color-neutral-950: #0c0a09;
   --animated-gradient-text-strong: rgba(10, 10, 10, 1);
   --animated-gradient-text-soft: rgba(10, 10, 10, 0.22);
-  --color-background: var(--color-neutral-50);
+  /* Fungu: background krem dan brand amber dari ikon; bukan neutral/sky bawaan ZCode. */
+  --color-background: #faf7f2;
   --color-background-alt: color-mix(in oklab, var(--color-neutral-100) 60%, transparent);
   --color-background-win-alt: var(--color-neutral-200);
-  --color-brand: var(--color-sky-400);
-  --color-resize-handle: var(--color-sky-500);
-  /* 未读提醒不能复用 brand：Zai 的黑白品牌色会丢失 Sky 提醒色。 */
-  --color-workspace-admission-unread: var(--color-sky-500);
+  --color-brand: #b86f0c;
+  --color-resize-handle: #b86f0c;
+  /* Fungu: brand kini amber di semua tema, jadi titik unread boleh memakai warna brand. */
+  --color-workspace-admission-unread: #b86f0c;
   /* Composer 语音输入录音胶囊：按设计稿取 sky 色系十六进制值（浅色底色 Sky 100、波形 Sky 600）。
      不引用 var(--color-sky-*)：Tailwind 4 的 sky 色板是 oklch，渲染值与设计稿有偏差（如 sky-600 为 #0084d1）。 */
   --color-voice-input-surface: #e0f2fe;
@@ -300,7 +314,7 @@ body {
   --color-workflow-rule: color-mix(in oklab, var(--color-neutral-950) 5.5%, transparent);
   --color-workflow-trace: color-mix(in oklab, var(--color-neutral-950) 30%, transparent);
   --color-workflow-trace-strong: color-mix(in oklab, var(--color-neutral-950) 55%, transparent);
-  --color-accent: var(--color-sky-50);
+  --color-accent: #f7ecd4;
   --color-find-highlight: #fde68a;
   --color-find-highlight-active: #facc15;
   --color-border: color-mix(in oklab, var(--color-neutral-950) 10%, transparent);
@@ -331,8 +345,8 @@ body {
   --color-terminal-fg: var(--color-neutral-950);
   --color-terminal-cursor: var(--color-neutral-950);
   --color-terminal-cursor-accent: var(--color-neutral-50);
-  --color-terminal-selection: color-mix(in oklab, var(--color-sky-500) 32%, transparent);
-  --color-terminal-selection-inactive: color-mix(in oklab, var(--color-sky-500) 22%, transparent);
+  --color-terminal-selection: color-mix(in oklab, #b86f0c 32%, transparent);
+  --color-terminal-selection-inactive: color-mix(in oklab, #b86f0c 22%, transparent);
   --color-terminal-black: var(--color-neutral-700);
   --color-terminal-red: var(--color-red-500);
   --color-terminal-green: var(--color-green-500);
@@ -461,9 +475,9 @@ body {
   --color-background: var(--color-neutral-900);
   --color-background-alt: color-mix(in oklab, var(--color-neutral-800) 60%, transparent);
   --color-background-win-alt: var(--color-neutral-800);
-  --color-brand: var(--color-sky-500);
-  --color-resize-handle: var(--color-sky-400);
-  --color-workspace-admission-unread: var(--color-sky-400);
+  --color-brand: #e59a2e;
+  --color-resize-handle: #e59a2e;
+  --color-workspace-admission-unread: #e59a2e;
   /* 深色主题：设计稿底色 Sky 950、波形 Sky 300 */
   --color-voice-input-surface: #082f49;
   --color-voice-input-wave: #7dd3fc;
@@ -475,7 +489,7 @@ body {
   --color-workflow-rule: color-mix(in oklab, var(--color-white) 6.5%, transparent);
   --color-workflow-trace: color-mix(in oklab, var(--color-white) 35%, transparent);
   --color-workflow-trace-strong: color-mix(in oklab, var(--color-white) 60%, transparent);
-  --color-accent: color-mix(in oklab, var(--color-sky-950) 50%, transparent);
+  --color-accent: color-mix(in oklab, #e59a2e 16%, transparent);
   --color-find-highlight: #713f12;
   --color-find-highlight-active: #a16207;
   --color-border: color-mix(in oklab, var(--color-neutral-50) 10%, transparent);
@@ -504,7 +518,7 @@ body {
   --color-terminal-fg: var(--color-neutral-50);
   --color-terminal-cursor: var(--color-neutral-50);
   --color-terminal-cursor-accent: var(--color-neutral-950);
-  --color-terminal-selection: color-mix(in oklab, var(--color-sky-500) 26%, transparent);
+  --color-terminal-selection: color-mix(in oklab, #e59a2e 26%, transparent);
   --color-terminal-selection-inactive: color-mix(
     in oklab,
     var(--color-neutral-50) 16%,
@@ -637,10 +651,11 @@ body {
   --shadow-composer-soft: 0 1px 3px rgb(0 0 0 / 4%), 0 6px 18px rgb(0 0 0 / 4%);
   --animated-gradient-text-strong: rgba(13, 13, 13, 1);
   --animated-gradient-text-soft: rgba(13, 13, 13, 0.22);
-  --color-background: #f8f8f8;
-  --color-background-win-alt: #ececee;
+  /* Fungu: tema terang pakai krem dan amber gelap dari ikon Fungu, bukan abu-abu/hitam ZCode. */
+  --color-background: #faf7f2;
+  --color-background-win-alt: #f1ece5;
   --color-background-alt: color-mix(in oklab, var(--color-background) 70%, transparent);
-  --color-brand: #000000;
+  --color-brand: #b86f0c;
   --color-trajectory-user: #2563eb;
   --color-trajectory-assistant: #0f766e;
   --color-trajectory-reasoning: #7c3aed;
@@ -649,7 +664,7 @@ body {
   --color-workflow-rule: rgba(13, 13, 13, 0.055);
   --color-workflow-trace: rgba(13, 13, 13, 0.3);
   --color-workflow-trace-strong: rgba(13, 13, 13, 0.55);
-  --color-accent: #ebf4ff;
+  --color-accent: #f7ecd4;
   --color-find-highlight: #fff4eb;
   --color-find-highlight-active: #ffb26b;
   --color-border: rgba(13, 13, 13, 0.1);
@@ -658,7 +673,7 @@ body {
   --color-selected: rgba(13, 13, 13, 0.05);
   --color-header: #ffffff;
   --color-panel: #ffffff;
-  --color-sidebar: #f0f0f0;
+  --color-sidebar: #f1ece4;
   --color-surface: rgba(13, 13, 13, 0.03);
   --color-user-message-bubble: rgba(13, 13, 13, 0.05);
   --color-surface-hover: rgba(13, 13, 13, 0.05);
@@ -667,7 +682,7 @@ body {
   --color-card-border: var(--color-border);
   --color-popover: #ffffff;
   --color-popover-foreground: var(--color-foreground);
-  --color-popover-header: #f8f8f8;
+  --color-popover-header: #faf7f2;
   --color-popover-border: var(--color-border);
   --color-input: #ffffff;
   --color-input-focused: var(--color-input);
@@ -678,7 +693,7 @@ body {
   --color-terminal-fg: var(--color-foreground);
   --color-terminal-cursor: #0d0d0d;
   --color-terminal-cursor-accent: var(--color-background);
-  --color-terminal-selection: rgba(11, 127, 255, 0.22);
+  --color-terminal-selection: rgba(184, 111, 12, 0.22);
   --color-terminal-selection-inactive: rgba(13, 13, 13, 0.1);
   --color-terminal-black: #5c5c5c;
   --color-terminal-red: #e03131;
@@ -714,14 +729,14 @@ body {
   --color-usage-heatmap-2: color-mix(in oklab, #0b7fff 36%, var(--color-surface));
   --color-usage-heatmap-3: color-mix(in oklab, #0b7fff 58%, var(--color-surface));
   --color-usage-heatmap-4: color-mix(in oklab, #0066dd 82%, var(--color-surface));
-  --color-tab: #f0f0f0;
+  --color-tab: #f1eee9;
   --color-tab-active: #ffffff;
   --color-tab-border: var(--color-border);
   --color-menu: #ffffff;
-  --color-menu-hover: #f0f0f0;
+  --color-menu-hover: #f1eee9;
   --color-primary: #000000;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #e6e6e6;
+  --color-secondary: #e7e3dc;
   --color-interaction-ask-surface: #ebf4ff;
   --color-interaction-ask-foreground: #0066dd;
   --color-interaction-ask-fill: rgba(70, 191, 114, 0.2);
@@ -763,11 +778,11 @@ body {
   --color-git-ignored: var(--color-foreground-subtlest);
   --color-git-descendant: #e07b00;
   --color-toast: #ffffff;
-  --color-tooltip: #f0f0f0;
+  --color-tooltip: #f1eee9;
   --color-tooltip-foreground: #0d0d0d;
-  --color-tooltip-tag: #e6e6e6;
+  --color-tooltip-tag: #e7e3dc;
   --color-tooltip-tag-foreground: #5c5c5c;
-  --color-tag: #e6e6e6;
+  --color-tag: #e7e3dc;
   --color-remote-ssh-surface: #ebf4ff;
   --color-remote-ssh-foreground: #0867ce;
   --color-remote-ssh-border: #bad9ff;
@@ -802,10 +817,12 @@ body {
 .theme-zai-dark {
   --animated-gradient-text-strong: rgba(255, 255, 255, 1);
   --animated-gradient-text-soft: rgba(255, 255, 255, 0.22);
-  --color-background: #161616;
-  --color-background-win-alt: #2b2b2b;
+  /* Fungu: tema gelap pakai coklat hangat (#2b2620 = warna badge ikon) dan amber terang.
+   * Trajectory/chart tetap palet data biru, karena itu warna fungsional bukan brand. */
+  --color-background: #1e1a16;
+  --color-background-win-alt: #2b2620;
   --color-background-alt: color-mix(in oklab, var(--color-background-win-alt) 60%, transparent);
-  --color-brand: #ffffff;
+  --color-brand: #e59a2e;
   --color-trajectory-user: #60a5fa;
   --color-trajectory-assistant: #2dd4bf;
   --color-trajectory-reasoning: #a78bfa;
@@ -814,27 +831,27 @@ body {
   --color-workflow-rule: rgba(255, 255, 255, 0.065);
   --color-workflow-trace: rgba(255, 255, 255, 0.35);
   --color-workflow-trace-strong: rgba(255, 255, 255, 0.6);
-  --color-accent: #001d3d;
+  --color-accent: #2e2414;
   --color-find-highlight: #542500;
   --color-find-highlight-active: #ff8a30;
   --color-border: rgba(255, 255, 255, 0.1);
   --color-border-hover: rgba(255, 255, 255, 0.15);
   --color-hover: rgba(255, 255, 255, 0.05);
   --color-selected: rgba(255, 255, 255, 0.1);
-  --color-header: #202020;
-  --color-panel: #202020;
-  --color-sidebar: #161616;
+  --color-header: #241f1a;
+  --color-panel: #241f1a;
+  --color-sidebar: #1e1a16;
   --color-surface: rgba(255, 255, 255, 0.05);
   --color-user-message-bubble: rgba(255, 255, 255, 0.08);
   --color-surface-hover: rgba(255, 255, 255, 0.1);
-  --color-card: #2b2b2b;
+  --color-card: #2b2620;
   --color-card-selected: var(--color-input);
   --color-card-border: var(--color-border);
-  --color-popover: #2b2b2b;
+  --color-popover: #2b2620;
   --color-popover-foreground: var(--color-foreground);
-  --color-popover-header: #202020;
+  --color-popover-header: #241f1a;
   --color-popover-border: var(--color-border);
-  --color-input: #2b2b2b;
+  --color-input: #2b2620;
   --color-input-focused: var(--color-input);
   --color-input-border: var(--color-border);
   --color-input-border-hover: var(--color-border-hover);
@@ -842,8 +859,8 @@ body {
   --color-terminal-bg: var(--color-background);
   --color-terminal-fg: var(--color-foreground);
   --color-terminal-cursor: #f8f8f8;
-  --color-terminal-cursor-accent: #161616;
-  --color-terminal-selection: rgba(64, 153, 255, 0.28);
+  --color-terminal-cursor-accent: #1e1a16;
+  --color-terminal-selection: rgba(229, 154, 46, 0.26);
   --color-terminal-selection-inactive: rgba(255, 255, 255, 0.1);
   --color-terminal-black: #363636;
   --color-terminal-red: #ff5c5c;
@@ -879,14 +896,14 @@ body {
   --color-usage-heatmap-2: color-mix(in oklab, #4099ff 42%, var(--color-surface));
   --color-usage-heatmap-3: color-mix(in oklab, #4099ff 62%, var(--color-surface));
   --color-usage-heatmap-4: color-mix(in oklab, #80beff 78%, var(--color-surface));
-  --color-tab: #202020;
-  --color-tab-active: #161616;
+  --color-tab: #241f1a;
+  --color-tab-active: #1e1a16;
   --color-tab-border: var(--color-border);
-  --color-menu: #2b2b2b;
-  --color-menu-hover: #363636;
+  --color-menu: #2b2620;
+  --color-menu-hover: #352e26;
   --color-primary: #ffffff;
   --color-primary-foreground: #000000;
-  --color-secondary: #363636;
+  --color-secondary: #352e26;
   --color-interaction-ask-surface: #001d3d;
   --color-interaction-ask-foreground: #80beff;
   --color-interaction-ask-fill: rgba(70, 191, 114, 0.24);
@@ -928,12 +945,12 @@ body {
   --color-git-untracked: #46bf72;
   --color-git-ignored: var(--color-foreground-subtlest);
   --color-git-descendant: #ff8a30;
-  --color-toast: #2b2b2b;
-  --color-tooltip: #2b2b2b;
+  --color-toast: #2b2620;
+  --color-tooltip: #2b2620;
   --color-tooltip-foreground: #f8f8f8;
-  --color-tooltip-tag: #363636;
+  --color-tooltip-tag: #352e26;
   --color-tooltip-tag-foreground: #adadad;
-  --color-tag: #363636;
+  --color-tag: #352e26;
   --color-remote-ssh-surface: rgba(64, 153, 255, 0.16);
   --color-remote-ssh-foreground: #8fc0ff;
   --color-remote-ssh-border: rgba(64, 153, 255, 0.42);

@@ -23,6 +23,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Claude subscription: chat with Claude models through the user's own Claude CLI (switch and model picks in Settings → Model, Claude group and effort in the composer, queue and steer during a running turn following Interaction behavior) | [docs/fungu/claude-subscription.md](docs/fungu/claude-subscription.md) | Desktop local |
 | Focus (always on): the sidebar shows only projects and chats in the focus list; what you create joins it automatically, Done removes a chat, and the Focus dialog picks the rest | [docs/project-focus.md](docs/project-focus.md) | Desktop and Web |
 | Fungu identity: every visible name and icon is Fungu; installed Fungu and Fungu Dev are separated (name, profile, data folder, protocol), installed with `pnpm fungu:install` | [docs/fungu/identitas-dan-isolasi.md](docs/fungu/identitas-dan-isolasi.md) | Windows desktop |
+| Fungu color theme: warm amber-cream palette from the mushroom icon (amber brand, cream/warm-dark backgrounds, warm gray scale) replacing ZCode's blue/monochrome colors | [docs/fungu/tema-warna.md](docs/fungu/tema-warna.md) | Desktop and Web |
 
 ### Syncing with upstream
 
