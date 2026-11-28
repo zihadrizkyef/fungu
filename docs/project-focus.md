@@ -27,6 +27,7 @@ Yang **tidak** otomatis masuk: project dan chat yang sudah ada sebelum fitur ini
 ### Masuk fokus secara manual
 
 - Tombol **Fokus** (ikon target) di header daftar sidebar membuka dialog **Fokus**: kolom cari, lalu semua project (tidak termasuk yang dihapus) dengan chat-nya (tidak termasuk yang diarsipkan), masing-masing dengan kotak centang. Centang/uncentang langsung berlaku; tidak ada tombol simpan.
+- Daftar bisa dilipat per project: tombol chevron di baris project menyembunyikan/menampilkan chat di bawahnya; ikon chevrons di samping kolom cari melipat/membuka semua grup sekaligus. Keadaan awal semua terbuka; saat mencari, semua grup dengan hasil ditampilkan terbuka. Keadaan lipatan tidak disimpan (hilang saat dialog ditutup). Project tanpa chat menampilkan keterangan kosong, tanpa tombol chevron.
 - Baris chat yang tampil karena sedang dibuka punya tombol **Fokuskan**.
 - Menu klik kanan project: **Fokuskan project**.
 
@@ -66,7 +67,7 @@ Deteksi chat baru (`useAutoFocusNewTasks`): kunci chat di tree pertama yang sele
 ## UI
 
 - Tombol Fokus: `Button variant="ghost" size="icon-sm"` dengan ikon `Target`, di samping tombol cari, tooltip "Fokus" (`sidebar-focus-open`).
-- Dialog Fokus memakai `Dialog` bersama (tanpa animasi tambahan); daftar bisa di-scroll, input cari mendapat fokus saat dibuka. Baris project tebal, chat menjorok di bawahnya; kotak centang `Checkbox` bersama (`focus-project-<projectId>`, `focus-task-<taskId>`).
+- Dialog Fokus memakai `Dialog` bersama (tanpa animasi tambahan); daftar bisa di-scroll, input cari mendapat fokus saat dibuka. Baris project tebal, chat menjorok di bawahnya; kotak centang `Checkbox` bersama (`focus-project-<projectId>`, `focus-task-<taskId>`). Tombol chevron grup (`focus-group-toggle-<projectKey>`, default terbuka) dan tombol lipat-semua (`focus-dialog-toggle-all`) hanya mengatur tampilan, tidak menyentuh preferensi fokus.
 - Baris chat yang difokuskan tidak diberi penanda (semua yang tampil memang fokus). Baris yang hanya tampil karena sedang dibuka diredupkan (`opacity-60`) dan tombol hovernya **Fokuskan** (ikon `Target`).
 
 ## Penerimaan (E2E `packages/desktop/test/e2e/conversation-session/task-management/fungu-project-focus.test.ts`)

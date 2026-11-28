@@ -1,8 +1,15 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Folder, MessagesSquare } from "lucide-react";
+import {
+  ChevronRight,
+  Folder,
+  ListChevronsDownUp,
+  ListChevronsUpDown,
+  MessagesSquare,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Button } from "@/components/ui/button.js";
+import { cn } from "@/components/lib/utils.js";
 import { SettingsSearchInput } from "@/settings/SettingsSearchInput.js";
 import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar/contract.js";
 import { taskFocusKey, type ProjectFocusState } from "@/project-sidebar/focus.js";
@@ -39,6 +46,8 @@ export function FocusDialog({
     intl.formatMessage({ id }, values);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  // Fungu: lipatan per grup hanya tampilan dialog (tidak disimpan); grup pencarian selalu terbuka.
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const focusedProjects = useMemo(() => new Set(focus.focusedProjects), [focus.focusedProjects]);
   const focusedTasks = useMemo(() => new Set(focus.focusedTasks), [focus.focusedTasks]);
 
@@ -76,6 +85,10 @@ export function FocusDialog({
       return nameMatches || tasks.length ? [{ ...group, tasks }] : [];
     });
   }, [groups, needle]);
+  // Saat mencari semua grup tampil terbuka, jadi tombol lipat-semua menganggap semua terbuka.
+  const allOpen = visible.every((group) => Boolean(needle) || !collapsed.has(group.key));
+  const toggleAll = () =>
+    setCollapsed(allOpen ? new Set(visible.map((group) => group.key)) : new Set());
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -89,23 +102,68 @@ export function FocusDialog({
             {msg("project.focusDialogDescription")}
           </DialogDescription>
         </div>
-        <SettingsSearchInput
-          autoFocus
-          value={query}
-          placeholder={msg("project.focusDialogSearch")}
-          onChange={(event) => setQuery(event.target.value)}
-          onClear={() => setQuery("")}
-          data-testid="focus-dialog-search"
-        />
+        <div className="flex items-center gap-1">
+          <SettingsSearchInput
+            autoFocus
+            className="min-w-0 flex-1"
+            value={query}
+            placeholder={msg("project.focusDialogSearch")}
+            onChange={(event) => setQuery(event.target.value)}
+            onClear={() => setQuery("")}
+            data-testid="focus-dialog-search"
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 text-foreground-subtle hover:text-foreground"
+            aria-label={msg(allOpen ? "project.focusDialogCollapseAll" : "project.focusDialogExpandAll")}
+            data-testid="focus-dialog-toggle-all"
+            disabled={!visible.length}
+            onClick={toggleAll}
+          >
+            {allOpen ? (
+              <ListChevronsDownUp className="size-3.5" aria-hidden />
+            ) : (
+              <ListChevronsUpDown className="size-3.5" aria-hidden />
+            )}
+          </Button>
+        </div>
         <div className="-mx-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2">
           {visible.length ? (
             <ul className="flex flex-col gap-3">
               {visible.map((group) => {
+                const open = !needle || !collapsed.has(group.key);
                 const showAll = Boolean(needle) || expanded.has(group.key);
-                const tasks = showAll ? group.tasks : group.tasks.slice(0, PAGE);
+                const tasks = open ? (showAll ? group.tasks : group.tasks.slice(0, PAGE)) : [];
                 const device = group.project
                   ? deviceNames.get(projectSourceServerId(group.project) ?? "")
                   : undefined;
+                const toggle = (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="-ml-1 shrink-0 text-foreground-subtle hover:text-foreground"
+                    aria-expanded={open}
+                    aria-label={msg(
+                      open ? "project.focusDialogCollapse" : "project.focusDialogExpand",
+                    )}
+                    data-testid={`focus-group-toggle-${group.key}`}
+                    onClick={() =>
+                      setCollapsed((previous) => {
+                        const next = new Set(previous);
+                        if (next.has(group.key)) next.delete(group.key);
+                        else next.add(group.key);
+                        return next;
+                      })
+                    }
+                  >
+                    <ChevronRight
+                      aria-hidden
+                      className={cn("size-3.5 transition-transform", open && "rotate-90")}
+                    />
+                  </Button>
+                );
+                const leading = group.tasks.length ? toggle : undefined;
                 return (
                   <li key={group.key} className="flex flex-col gap-0.5">
                     {group.project ? (
@@ -113,17 +171,24 @@ export function FocusDialog({
                         testId={`focus-project-${group.project.id}`}
                         checked={focusedProjects.has(group.key)}
                         onChange={(checked) => onProjectFocused(group.project!, checked)}
+                        leading={leading}
                         icon={<Folder className="size-4 text-foreground-subtle" aria-hidden />}
                         label={group.project.name}
                         detail={device}
                         strong
                       />
                     ) : (
-                      <div className="flex h-8 items-center gap-2 px-2 text-ui-base font-medium text-foreground-subtle">
+                      <div className="flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-ui-base font-medium text-foreground-subtle transition-[background-color] duration-150 hover:bg-surface-hover">
+                        {leading}
                         <MessagesSquare className="size-4" aria-hidden />
                         {msg("project.focusDialogUnassigned")}
                       </div>
                     )}
+                    {open && !group.tasks.length ? (
+                      <p className="pl-8 text-ui-sm text-foreground-subtle">
+                        {msg("project.focusDialogNoChats")}
+                      </p>
+                    ) : null}
                     {tasks.map((task) => {
                       const key = taskFocusKey(task);
                       return (
@@ -137,7 +202,7 @@ export function FocusDialog({
                         />
                       );
                     })}
-                    {!showAll && group.tasks.length > PAGE ? (
+                    {!open || showAll || group.tasks.length <= PAGE ? null : (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -146,7 +211,7 @@ export function FocusDialog({
                       >
                         {msg("project.focusDialogShowAll", { count: group.tasks.length })}
                       </Button>
-                    ) : null}
+                    )}
                   </li>
                 );
               })}
@@ -171,6 +236,7 @@ function FocusRow({
   detail,
   strong = false,
   indent = false,
+  leading,
 }: {
   testId: string;
   checked: boolean;
@@ -180,14 +246,14 @@ function FocusRow({
   detail?: string;
   strong?: boolean;
   indent?: boolean;
+  /** Fungu: tombol lipatan grup; diletakkan di LUAR label karena button di dalam label
+   * menjadi labeled control dan mengambil klik baris (baris tak lagi mencentang). */
+  leading?: ReactNode;
 }) {
   // Seluruh baris adalah label supaya target klik lebar; tekan memberi umpan balik kecil (scale 0.99).
-  return (
-    <label
-      data-testid={testId}
-      data-state={checked ? "checked" : "unchecked"}
-      className={`flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 transition-[background-color,transform] duration-150 ease-out hover:bg-surface-hover active:scale-[0.99] ${indent ? "pl-8" : ""}`}
-    >
+  const rowClass = `flex h-8 min-w-0 items-center gap-2 rounded-md px-2 transition-[background-color,transform] duration-150 ease-out hover:bg-surface-hover ${indent ? "pl-8" : ""}`;
+  const content = (
+    <>
       <Checkbox checked={checked} onCheckedChange={(value) => onChange(value === true)} />
       {icon}
       <span
@@ -198,6 +264,25 @@ function FocusRow({
       {detail ? (
         <span className="shrink-0 truncate text-ui-sm text-foreground-subtle">{detail}</span>
       ) : null}
-    </label>
+    </>
+  );
+  if (!leading) {
+    return (
+      <label
+        data-testid={testId}
+        data-state={checked ? "checked" : "unchecked"}
+        className={`${rowClass} cursor-pointer active:scale-[0.99]`}
+      >
+        {content}
+      </label>
+    );
+  }
+  return (
+    <div data-testid={testId} data-state={checked ? "checked" : "unchecked"} className={rowClass}>
+      {leading}
+      <label className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 active:scale-[0.99]">
+        {content}
+      </label>
+    </div>
   );
 }
