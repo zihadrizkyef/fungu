@@ -28,6 +28,17 @@ User yang punya langganan Claude (Pro/Max) bisa memakai Claude di Fungu tanpa AP
 - Daftar di-cache di layanan selama versi binary sama; **Periksa ulang** memaksa ambil ulang.
 - Bila belum login, baris status menampilkan tombol **Login**. Tombol menjalankan `claude auth login --claudeai` lewat `claude-cli-service` (`login()`). Browser terbuka, lalu Fungu mengecek `claude auth status` tiap 3 detik sampai login atau 5 menit. Tombol berubah menjadi "Menunggu login…" selama itu. Satu proses login per Host; klik lagi memakai proses yang sama.
 
+#### Penyimpanan sakelar (jangan diubah tanpa membaca ini)
+
+`setting.json` tinggal di HOME, jadi dipakai bersama Fungu dan aplikasi ZCode asli (`identitas-dan-isolasi.md`). Schema ZCode asli tidak mengenal kunci Fungu dan zod membuang kunci yang tidak dikenal, sehingga setiap penyimpanan ZCode (tab aktif, ukuran jendela, dan seterusnya) menghapus `claudeSubscriptionEnabled` / `claudeVisibleModels` — sakelar mati sendiri beberapa saat setelah dinyalakan.
+
+Karena itu setting service menyimpan kunci Fungu (`FUNGU_OWNED_SETTING_KEYS` di `packages/services/src/setting/settingService.ts`) di berkas data Fungu sendiri: `{dataBaseDir}/.zcode/v2/setting.fungu.json` (`~/.fungu/.zcode/v2/setting.fungu.json` untuk Fungu terpasang). Aturannya:
+
+- `get()` menumpuk berkas Fungu di atas `setting.json`; nilai di berkas Fungu menang.
+- `update()` menuliskan kunci Fungu ke berkas Fungu dan **tidak** menuliskannya ke `setting.json`; kunci upstream tetap seperti biasa.
+- Nilai lama yang masih ada di `setting.json` (dari build sebelum isolasi ini) disalin ke berkas Fungu pada pembacaan pertama, lalu dibuang dari `setting.json`.
+- Kunci Fungu baru di `AppSettings` wajib ditambahkan ke daftar itu; tanpa itu kunci akan hilang saat ZCode menyimpan setting.
+
 ### 2. Pemilih model di composer
 
 - Saat sakelar nyala dan minimal satu model dicentang, pemilih model menampilkan grup **Claude** berisi model yang dicentang.
@@ -98,14 +109,14 @@ Saat satu giliran Claude berjalan, pesan berikutnya tidak lagi menunggu diam-dia
 
 ## Pemilik state dan urutan event
 
-| State                                   | Pemilik tunggal                                                        | Pembaca                        |
-| --------------------------------------- | ---------------------------------------------------------------------- | ------------------------------ |
-| Sakelar dan daftar model tercentang     | `AppSettings` (setting service)                                        | UI pengaturan, composer        |
-| Status binary/login, daftar model CLI   | `claude-cli-service` (Host lokal, cache per versi binary)              | UI lewat RPC                   |
-| Proses `claude` per sesi, giliran aktif | `ClaudeChatSession` di zcode-cli (dibuat oleh `input-facade` per sesi) | runtime lewat `appendEvent`    |
-| Antrean item giliran Claude             | `ClaudeChatController` di zcode-cli (memori, per sesi)                 | proyeksi lewat event `TurnSteer*` |
-| Transcript, proyeksi v4, antrean        | runtime zcode-cli yang sudah ada                                       | UI v4                          |
-| `session_id` Claude                     | entri session store CLI                                                | `ClaudeChatSession` saat spawn |
+| State                                   | Pemilik tunggal                                                                                     | Pembaca                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Sakelar dan daftar model tercentang     | `AppSettings` (setting service; kuncinya dipersist di `{dataBaseDir}/.zcode/v2/setting.fungu.json`) | UI pengaturan, composer           |
+| Status binary/login, daftar model CLI   | `claude-cli-service` (Host lokal, cache per versi binary)                                           | UI lewat RPC                      |
+| Proses `claude` per sesi, giliran aktif | `ClaudeChatSession` di zcode-cli (dibuat oleh `input-facade` per sesi)                              | runtime lewat `appendEvent`       |
+| Antrean item giliran Claude             | `ClaudeChatController` di zcode-cli (memori, per sesi)                                              | proyeksi lewat event `TurnSteer*` |
+| Transcript, proyeksi v4, antrean        | runtime zcode-cli yang sudah ada                                                                    | UI v4                             |
+| `session_id` Claude                     | entri session store CLI                                                                             | `ClaudeChatSession` saat spawn    |
 
 Urutan satu giliran:
 

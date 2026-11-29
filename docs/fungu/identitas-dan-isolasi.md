@@ -24,6 +24,7 @@
 
 - Profil Fungu terpasang satu tingkat lebih dalam (`…\Fungu\desktop`) karena `%APPDATA%\fungu` dipakai Fungu legacy dan path Windows tidak membedakan huruf besar-kecil. Installer menggeser folder bawaan ke `…\Programs\Fungu Desktop` dengan alasan yang sama (`build/fungu-installer.nsh`).
 - Data root diatur di Main sebelum service apa pun membuat folder, lalu diteruskan ke Host dan agent CLI lewat `ZCODE_DATA_BASE_DIR`. Setting "folder data" di aplikasi tetap menang bila diisi.
+- Pengecualian yang disengaja: `setting.json` tetap di `~/.zcode/v2/setting.json` (perilaku upstream, karena berisi pilihan "folder data" itu sendiri). Kunci setting milik Fungu karena itu **tidak** disimpan di sana — ZCode asli membuang kunci yang tidak dikenal schema-nya setiap kali ia menyimpan berkas itu. Kunci Fungu disimpan di `{dataBaseDir}/.zcode/v2/setting.fungu.json` dan ditumpuk saat setting dibaca; daftar kuncinya `FUNGU_OWNED_SETTING_KEYS` (`packages/services/src/setting/settingService.ts`, penjelasan di [claude-subscription.md](claude-subscription.md#penyimpanan-sakelar-jangan-diubah-tanpa-membaca-ini)).
 
 ## Aturan anti-gangguan Fungu Dev
 

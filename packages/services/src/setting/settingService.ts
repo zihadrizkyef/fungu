@@ -22,6 +22,7 @@ import { normalizeSettingsPatch } from "#src/setting/normalizeSettingsPatch.js";
 import {
   copyDataDirectory,
   getAgentUserInstructionsFilePath,
+  getAppConfigDir,
   getDataBaseDir,
   validateDataBaseDirTarget,
 } from "../paths.js";
@@ -63,6 +64,82 @@ function resolveUserHomeDir() {
 
 function defaultSettings(): AppSettings {
   return appSettingsSchema.parse({});
+}
+
+/**
+ * Fungu: kunci setting milik Fungu tidak disimpan di `~/.zcode/v2/setting.json`.
+ *
+ * Bug 原因：setting.json tinggal di HOME, jadi dipakai bersama oleh Fungu dan aplikasi ZCode asli
+ * (spec: docs/fungu/identitas-dan-isolasi.md). Schema ZCode asli tidak mengenal kunci Fungu, dan
+ * zod membuang kunci yang tidak dikenal. Setiap kali ZCode menyimpan setting.json (tab aktif,
+ * ukuran jendela, dan seterusnya), `claudeSubscriptionEnabled` / `claudeVisibleModels` hilang,
+ * sehingga sakelar Langganan Claude mati sendiri tak lama setelah dinyalakan. Kunci Fungu kini
+ * disimpan di berkas data Fungu sendiri dan ditumpuk di atas setting.json saat dibaca; setting.json
+ * tetap hanya berisi kunci milik upstream.
+ */
+const FUNGU_OWNED_SETTING_KEYS = ["claudeSubscriptionEnabled", "claudeVisibleModels"] as const;
+type FunguOwnedSettingKey = (typeof FUNGU_OWNED_SETTING_KEYS)[number];
+type FunguOwnedSettings = Partial<Pick<AppSettings, FunguOwnedSettingKey>>;
+
+function pickFunguOwnedSettings(settings: Partial<AppSettings>): FunguOwnedSettings {
+  const picked: FunguOwnedSettings = {};
+  if (settings.claudeSubscriptionEnabled !== undefined) {
+    picked.claudeSubscriptionEnabled = settings.claudeSubscriptionEnabled;
+  }
+  if (settings.claudeVisibleModels !== undefined) {
+    picked.claudeVisibleModels = settings.claudeVisibleModels;
+  }
+  return picked;
+}
+
+function withoutFunguOwnedSettings(settings: AppSettings): AppSettings {
+  const {
+    claudeSubscriptionEnabled: _enabled,
+    claudeVisibleModels: _visibleModels,
+    ...upstreamOwned
+  } = settings;
+  return upstreamOwned;
+}
+
+function sameFunguOwnedSettings(left: FunguOwnedSettings, right: FunguOwnedSettings): boolean {
+  return FUNGU_OWNED_SETTING_KEYS.every(
+    (key) => JSON.stringify(left[key]) === JSON.stringify(right[key]),
+  );
+}
+
+function parseFunguOwnedSettings(raw: unknown): FunguOwnedSettings {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const record = raw as Record<string, unknown>;
+  const parsed: FunguOwnedSettings = {};
+  if (typeof record.claudeSubscriptionEnabled === "boolean") {
+    parsed.claudeSubscriptionEnabled = record.claudeSubscriptionEnabled;
+  }
+  // Daftar kosong sah dan berarti "semua model tidak dicentang"; jangan dianggap tidak diisi.
+  if (Array.isArray(record.claudeVisibleModels)) {
+    parsed.claudeVisibleModels = record.claudeVisibleModels
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+  }
+  return parsed;
+}
+
+async function readFunguOwnedSettingsFile(file: string): Promise<FunguOwnedSettings> {
+  try {
+    return parseFunguOwnedSettings(JSON.parse(await readFile(file, "utf-8")));
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code?: string }).code === "ENOENT"
+    ) {
+      // Belum pernah ada kunci Fungu yang tersimpan (mis. pertama kali setelah pembaruan).
+      return {};
+    }
+    log("read fungu settings failed, ignoring. error:", error);
+    return {};
+  }
 }
 
 function buildCorruptSettingsBackupPath(settingsFile: string): string {
@@ -253,6 +330,9 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
   // 原因：每次 IO 动态读 HOME 会让旧异步投影写进后来实例的目录。
   // 在实例创建时取值，既支持测试/Host 注入，也让读取、文件锁与替换始终同源。
   const settingsFile = join(resolveUserHomeDir(), ".zcode", "v2", "setting.json");
+  // Fungu-owned settings live in Fungu's own data root so the upstream ZCode app (which shares
+  // HOME's setting.json) cannot strip them; see FUNGU_OWNED_SETTING_KEYS.
+  const funguSettingsFile = join(getAppConfigDir(), "setting.fungu.json");
   // 个性化指令文件与 settingsFile 同理：实例创建时取值，读取与写入始终同源。
   const userInstructionsFile = getAgentUserInstructionsFilePath();
   // 修复原因（评审 CR-01）：atomicWriteText 只保证单次替换完整，不保证多次保存的提交顺序；
@@ -268,14 +348,55 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
   const getSettingsFile = () => settingsFile;
   const getSettingsDir = () => dirname(settingsFile);
   const readSettingsWithMeta = () => readSettingsWithMetaAt(settingsFile);
-  const readSettings = async () => (await readSettingsWithMeta()).settings;
-  const writeSettings = (
+  /** Tulis kunci Fungu ke berkasnya sendiri. Nilai yang sudah ada tidak pernah dihapus. */
+  const persistFunguOwnedSettings = async (patch: FunguOwnedSettings): Promise<void> => {
+    await mkdir(dirname(funguSettingsFile), { recursive: true });
+    // Main 与 Host 是不同进程；锁文件让读-合并-写不会互相覆盖。
+    await withAtomicFileLock(funguSettingsFile, async () => {
+      const stored = await readFunguOwnedSettingsFile(funguSettingsFile);
+      const merged: FunguOwnedSettings = { ...stored, ...patch };
+      if (sameFunguOwnedSettings(stored, merged)) return;
+      await atomicWriteText(funguSettingsFile, JSON.stringify(merged, null, 2), {
+        useFileLock: false,
+      });
+      log("write fungu settings done");
+    });
+  };
+  const writeSettings = async (
     settings: AppSettings,
     shouldCommit?: () => boolean,
     enterCommitPhase?: () => void,
     commitAccountSelection?: boolean,
-  ) =>
-    writeSettingsAt(settingsFile, settings, shouldCommit, enterCommitPhase, commitAccountSelection);
+  ) => {
+    const funguOwned = pickFunguOwnedSettings(settings);
+    // Penyimpanan basi (sudah ada tulisan lebih baru di antrean) tidak boleh ikut menimpa
+    // berkas Fungu; writeSettingsAt juga membatalkan tulisan setting.json di titik yang sama.
+    if (Object.keys(funguOwned).length > 0 && (shouldCommit?.() ?? true)) {
+      await persistFunguOwnedSettings(funguOwned);
+    }
+    await writeSettingsAt(
+      settingsFile,
+      withoutFunguOwnedSettings(settings),
+      shouldCommit,
+      enterCommitPhase,
+      commitAccountSelection,
+    );
+  };
+  const readSettingsWithMetaAndFunguOverlay = async () => {
+    const result = await readSettingsWithMeta();
+    const overlay = await readFunguOwnedSettingsFile(funguSettingsFile);
+    return {
+      result,
+      // Kunci Fungu dari berkas Fungu menang atas nilai (sisa) di setting.json.
+      settings: { ...result.settings, ...overlay } as AppSettings,
+      // Nilai lama yang masih ada di setting.json perlu disalin ke berkas Fungu sebelum
+      // penyimpanan berikutnya membuangnya dari setting.json.
+      needsFunguSeed: FUNGU_OWNED_SETTING_KEYS.some(
+        (key) => result.settings[key] !== undefined && overlay[key] === undefined,
+      ),
+    };
+  };
+  const readSettings = async () => (await readSettingsWithMetaAndFunguOverlay()).settings;
   let updateQueue = Promise.resolve();
   let writeQueueGeneration = 0;
   let workspaceProjection:
@@ -319,20 +440,22 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
       // 设置切换后可能立即创建或冷恢复 Session；读取若越过已入队写入，
       // runtime 会固定旧开关值。先等待现有写队列，保证启动偏好读取到已提交的选择。
       await updateQueue;
-      const result = await readSettingsWithMeta();
-      const projected = await projectSettings(result.settings);
+      const current = await readSettingsWithMetaAndFunguOverlay();
+      const projected = await projectSettings(current.settings);
       if (
-        !result.needsMigrationPersist &&
-        JSON.stringify(projected) === JSON.stringify(result.settings)
+        !current.result.needsMigrationPersist &&
+        !current.needsFunguSeed &&
+        JSON.stringify(projected) === JSON.stringify(current.settings)
       ) {
         return projected;
       }
 
       await enqueueSettingsWrite(async (shouldCommit, enterCommitPhase) => {
-        const latest = await readSettingsWithMeta();
+        const latest = await readSettingsWithMetaAndFunguOverlay();
         const projected = await projectSettings(latest.settings);
         if (
-          !latest.needsMigrationPersist &&
+          !latest.result.needsMigrationPersist &&
+          !latest.needsFunguSeed &&
           JSON.stringify(projected) === JSON.stringify(latest.settings)
         ) {
           return;
