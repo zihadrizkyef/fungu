@@ -20,6 +20,7 @@ import { cloneModelSelection } from "../model-selection.js";
 import { auxiliaryModelOptions } from "../../model/auxiliary-model-options.js";
 import { getOffPeakExecution } from "../off-peak/runtime.js";
 import { latestAnnouncedLanguage } from "./context-refresh.js";
+import { readableTitleText } from "../helpers/title-text.js";
 
 export interface TitleModelContext {
   selection: ModelSelection | undefined;
@@ -256,7 +257,8 @@ async function generateTitleCandidateImpl(
 }
 
 export function normalizeTitleInput(input: string): string {
-  const normalized = input.trim().replace(/\s+/g, " ");
+  // mention 语法（`[$skill](path)`）只对消息渲染有意义；作为标题素材会把路径带进标题。
+  const normalized = readableTitleText(input).trim().replace(/\s+/g, " ");
   return normalized.length > MAX_TITLE_INPUT_CHARS
     ? normalized.slice(0, MAX_TITLE_INPUT_CHARS)
     : normalized;

@@ -13,6 +13,7 @@ export * from "./model-errors.js";
 export * from "./model-anomaly.js";
 export * from "./turn-errors.js";
 export * from "./project.js";
+export * from "./title-text.js";
 export * from "./attachments.js";
 export * from "./streaming-tool-ledger.js";
 export * from "./media-budget.js";

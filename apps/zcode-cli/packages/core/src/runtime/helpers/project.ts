@@ -1,8 +1,9 @@
 import { createProjectId } from "../deps.js";
 import type { ProjectId } from "../deps.js";
+import { readableTitleText } from "./title-text.js";
 
 export function titleFromInput(input: string): string {
-  const compact = input.trim().replace(/\s+/g, " ");
+  const compact = readableTitleText(input).trim().replace(/\s+/g, " ");
   if (!compact) return "Untitled session";
   return compact.length <= 60 ? compact : `${compact.slice(0, 57)}...`;
 }
