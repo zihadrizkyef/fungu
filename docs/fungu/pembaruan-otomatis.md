@@ -103,6 +103,10 @@ Skrip menolak rilis bila worktree kotor atau HEAD belum sama dengan `origin/main
 HEAD origin). Butuh `gh` login dan Node/tar sesuai catatan di
 [docs/fungu/identitas-dan-isolasi.md](identitas-dan-isolasi.md) (tar.exe Windows harus di depan PATH).
 
+`gh` dipanggil dengan `--repo <owner>/<repo>` yang diambil dari remote `origin`. Ini wajib karena
+repo punya remote kedua `upstream` (zai-org/ZCode); tanpa `--repo`, `gh` memilih upstream dan rilis
+mendarat di repo ZCode (gejalanya: berhenti dengan `"workflow" scope may be required`).
+
 ## Verifikasi
 
 1. `pnpm typecheck`, `pnpm lint`, `pnpm test:engineering packages/desktop/test/manifestUpdateProvider.test.ts`.

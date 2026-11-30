@@ -178,11 +178,32 @@ if (head !== originMain) {
   process.exit(1);
 }
 
+// Repo git ini punya remote `upstream` (zai-org/ZCode); tanpa `--repo`, gh memilih upstream
+// dan rilis mendarat di repo yang salah (gejalanya: "workflow scope may be required").
+// Owner/nama repo diambil dari remote origin supaya selalu repo Fungu.
+const originUrl = (await runCapture("git", ["remote", "get-url", "origin"])).trim();
+const repoMatch = originUrl.match(/github\.com[:/]+([^/]+)\/([^/]+?)(?:\.git)?$/);
+if (!repoMatch) {
+  console.error(`fungu-release: tidak bisa menebak repo GitHub dari origin "${originUrl}".`);
+  process.exit(1);
+}
+const repoSlug = `${repoMatch[1]}/${repoMatch[2]}`;
+
 try {
-  await run("gh", ["release", "create", tag, ...assets, "--title", `Fungu ${version}`, "--generate-notes"]);
+  await run("gh", [
+    "release",
+    "create",
+    tag,
+    ...assets,
+    "--repo",
+    repoSlug,
+    "--title",
+    `Fungu ${version}`,
+    "--generate-notes",
+  ]);
 } catch (error) {
   console.error(
-    `fungu-release: gagal membuat release ${tag}. ` +
+    `fungu-release: gagal membuat release ${tag} di ${repoSlug}. ` +
       "Pastikan `gh auth status` berhasil, tag belum ada, dan commit versi sudah di-push ke origin.",
   );
   throw error;
