@@ -4,6 +4,7 @@
 // 每个命令组一个文件：handler 纯函数 (host, envelope) → CommandResult|undefined，
 // 决策逻辑直驱 core（app.setModel / app.setMode / runtime.emit*），不经旧协议 op。
 import type { CollaborationMode, ModelSelection } from "@zcode/contracts";
+import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
 import type {
   CommandEnvelope,
   CommandPayloadMap,
@@ -206,6 +207,11 @@ export async function applyRequestedSessionConfig(
       requestedSelection?.modelId ?? config.model?.trim() ?? previousSelection?.modelId;
     const targetThought =
       requestedSelection?.options?.reasoningLevel ?? config.thought?.trim() ?? "";
+    // Fungu: `claude-cli` bukan provider Registry ZCode; modelnya dipilih per giliran lewat
+    // input-facade. Jangan biarkan pemeriksaan Registry menggagalkan seluruh config, karena
+    // mode (izin) di bawah tetap harus diterapkan — kalau tidak, sesi Claude baru tersimpan
+    // sebagai `build` dan composer menampilkan "Ask before changes" walau dikirim Full access.
+    if (targetProvider === CLAUDE_CLI_PROVIDER_ID) return;
     const modelIdentityChanged =
       targetProvider !== previousSelection?.providerId ||
       targetModel !== previousSelection?.modelId;

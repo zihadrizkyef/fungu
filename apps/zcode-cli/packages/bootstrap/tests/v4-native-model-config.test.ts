@@ -464,6 +464,18 @@ describe("applyRequestedSessionConfig（createSession.config 消费）", () => {
     expect(app2.runtime.emitModeChanged).not.toHaveBeenCalled();
   });
 
+  it("Fungu: claude-cli 不在 Registry，跳过模型切换但 mode 仍原子应用", async () => {
+    const app = makeApp();
+    const record = makeRecord(app);
+    await applyRequestedSessionConfig(makeHost(record), record, {
+      modelSelection: { providerId: "claude-cli", modelId: "haiku" },
+      mode: "yolo",
+    });
+    expect(app.setModel).not.toHaveBeenCalled();
+    expect(app.runtime.emitModelSelected).not.toHaveBeenCalled();
+    expect(app.runtime.setExecutionState).toHaveBeenCalledWith({ mode: "yolo" }, TRACE);
+  });
+
   it("followupMode=guide 显式写；queue（缺省同值）跳过避免空转事件", async () => {
     const app = makeApp();
     const record = makeRecord(app);
