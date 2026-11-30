@@ -7,6 +7,7 @@ Fungu: runs a session's prompts through the user's own `claude` binary when the 
 - `ClaudeChatSession`: one long-lived `claude -p` stream-json process. Maps the stream to the same SessionEvents the ZCode runtime emits (`TurnStarted`, `ModelStreaming`, `ToolCall*`, `Permission*`, `ModelComplete`, `TurnComplete`/`TurnError`) through `runtime.appendEvent`, serialized in stream order.
 - `resolveClaudeInteraction` / `stopClaudeTurn`: hooks used by the v4 `resolveInteraction` and `stop` handlers. Interaction ids use the `claude:` prefix.
 - `readStoredClaudeSession` / `writeStoredClaudeSession`: Claude `session_id` as the generic session entry `fungu:claude-session-id` (for `--resume`).
+- `requestClaudeSessionTitle` (`claudeChatTitle.ts`): one-shot `claude -p --model haiku` with no tools and no session persistence, triggered by the controller for a session whose title is still `default`/`first_input` ([spec](../../../../../../docs/fungu/session-title-ai.md)). The title is written back by `runtime.setGeneratedSessionTitle` (core owns `titleSource`); this module never writes the title itself.
 
 Invariants:
 

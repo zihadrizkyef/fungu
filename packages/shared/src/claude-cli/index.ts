@@ -57,3 +57,11 @@ export {
   type ClaudeChatErrorContext,
   type ClaudeMessageAttachment,
 } from "./chat.js";
+export {
+  CLAUDE_TITLE_MAX_CHARS,
+  CLAUDE_TITLE_TIMEOUT_MS,
+  buildClaudeTitleArgs,
+  buildClaudeTitlePrompt,
+  cleanClaudeTitle,
+  readClaudeTitleResult,
+} from "./title.js";

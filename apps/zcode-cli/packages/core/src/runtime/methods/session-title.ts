@@ -2,7 +2,6 @@ import { SessionEventType, traceContextToLogContext } from "../deps.js";
 import type {
   MessageId,
   MessageWithParts,
-  ModelSelection,
   SessionInfo,
   SessionTitleSource,
   TraceContext,
@@ -257,7 +256,6 @@ async function generateAndPersistSessionTitle(
   if (shouldPersistSessionTitle) {
     await persistGeneratedSessionTitle.call(this, {
       messageID,
-      modelSelection: generated.modelSelection,
       title: generated.title,
       traceContext: generated.traceContext,
     });
@@ -302,11 +300,31 @@ export async function setCustomSessionTitle(
   );
 }
 
+/**
+ * setGeneratedSessionTitle：judul dari mesin eksternal (chat Claude lewat `claude -p`,
+ * docs/fungu/session-title-ai.md) ditulis lewat jalur yang sama dengan sidecar core:
+ * CAS `expectedTitleSources` (default/first_input) + event `SessionTitleUpdated(generated)`.
+ * Dengan begitu satu-satunya pemilik titleSource tetap core, dan custom/generated tidak
+ * pernah ditimpa.
+ */
+export async function setGeneratedSessionTitle(
+  this: AgentRuntimeInternal,
+  input: { title: string; traceContext: TraceContext; messageID?: MessageId },
+): Promise<void> {
+  if (this.config.titleGeneration?.enabled === false) return;
+  const title = input.title.trim();
+  if (title === "") return;
+  await persistGeneratedSessionTitle.call(this, {
+    messageID: input.messageID,
+    title,
+    traceContext: input.traceContext,
+  });
+}
+
 async function persistGeneratedSessionTitle(
   this: AgentRuntimeInternal,
   input: {
     messageID: MessageId | undefined;
-    modelSelection: ModelSelection;
     title: string;
     traceContext: TraceContext;
   },

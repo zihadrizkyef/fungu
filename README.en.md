@@ -30,6 +30,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Auto continue when the Claude quota returns: a 5-hour/weekly/Opus limit banner with a "continue automatically" checkbox; when the quota is back the session sends one "continue" turn by itself | [docs/fungu/claude-quota-continue.md](docs/fungu/claude-quota-continue.md) | Desktop and Web |
 | Sidebar loading while a subagent is working: the chat row keeps spinning while its subagent is still working (running/waiting/blocked), including after the main turn has finished | [docs/fungu/loading-subagent.md](docs/fungu/loading-subagent.md) | Desktop and Web |
 | Fungu auto-update: the same update chip as ZCode in the title bar, fed by a `latest.yml` from Fungu's GitHub Releases and published with `pnpm fungu:release` | [docs/fungu/pembaruan-otomatis.md](docs/fungu/pembaruan-otomatis.md) | Windows desktop |
+| AI session titles for Claude chats: the title is written by one `claude -p` call with the haiku model from the first message (not a prompt excerpt), never overwriting a title the user renamed | [docs/fungu/session-title-ai.md](docs/fungu/session-title-ai.md) | Desktop local |
 
 ### Syncing with upstream
 

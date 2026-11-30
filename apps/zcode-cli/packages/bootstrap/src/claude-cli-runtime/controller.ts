@@ -23,10 +23,12 @@ import {
   type SessionId,
   type SessionProjection,
   type SessionStorePort,
+  type SessionTitleSource,
   type TraceContext,
   type TurnId,
   type TurnInputIntentMetadata,
 } from "@zcode/contracts";
+import { readableTitleText } from "@zcode/shared/session-title-text";
 import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
 import type { ClaudeAdmitOptions, ClaudeModelSelection } from "./contract.js";
@@ -36,6 +38,15 @@ import { readStoredClaudeSession, writeStoredClaudeSession } from "./sessionResu
 
 /** Match Core's queue payload preview/size so the projection renders identical rows. */
 const PREVIEW_CHARS = 200;
+
+/**
+ * Judul hanya dibuat untuk sesi yang judulnya masih bawaan; `custom` (user menimpa) dan
+ * `generated` (sudah pernah dibuat) tidak disentuh — sama dengan sidecar core.
+ */
+const GENERATED_TITLE_EXPECTED_SOURCES: readonly SessionTitleSource[] = ["default", "first_input"];
+
+/** Input lebih pendek sudah terbaca sebagai judul; jangan bakar satu panggilan model. */
+const MIN_TITLE_INPUT_CHARS = 10;
 
 function previewInput(value: string): string {
   const normalized = value.replace(/\s+/g, " ").trim();
@@ -100,11 +111,23 @@ export function createClaudeChatController(deps: {
   readProjection: () => Promise<SessionProjection>;
   sessionStore?: SessionStorePort;
   logger: Logger;
+  /**
+   * Judul sesi dari AI untuk chat Claude (docs/fungu/session-title-ai.md). Absent = tidak
+   * pernah mencoba (host tanpa konfigurasi judul, mis. automation).
+   */
+  titleGeneration?: {
+    /** Satu panggilan `claude -p` model haiku; `null` = gagal / judul tidak terpakai. */
+    generate(input: { userText: string }): Promise<string | null>;
+    /** Tulis sebagai judul `generated` lewat core (CAS titleSource) + event judul. */
+    persist(title: string): Promise<void>;
+  };
 }): ClaudeChatController {
   let session: ClaudeChatSession | null = null;
   const pending: HeldItem[] = [];
   // Claude 消息早于此刻的部分已在 cold resume 时 hydrate 进 runtime，不需要再补给它。
   const runtimeSeenUntil = Date.now();
+  /** Judul dicoba sekali per sesi per proses; retry hanya terjadi setelah aplikasi dibuka ulang. */
+  let titleAttempted = false;
 
   /**
    * Serializes admission decisions and drain steps. Drain steps may await `quiesced` (which
@@ -204,6 +227,42 @@ export function createClaudeChatController(deps: {
     );
   };
 
+  /**
+   * Judul AI untuk pesan pertama (docs/fungu/session-title-ai.md). Dipicu saat giliran
+   * dimulai, bukan setelah selesai, supaya judul berganti selagi jawaban masih mengalir.
+   * Penjaga disinkronkan di depan: satu percobaan per sesi, input pendek tidak dihitung,
+   * dan sesi yang judulnya sudah `custom`/`generated` dilewati (store memeriksa ulang saat
+   * menulis, jadi rename di tengah permintaan tetap menang).
+   */
+  const maybeGenerateSessionTitle = (item: {
+    input: string;
+    options: ClaudeAdmitOptions;
+  }): void => {
+    const titleGeneration = deps.titleGeneration;
+    if (!titleGeneration || titleAttempted) return;
+    const seed = readableTitleText(item.options.displayInput ?? item.input)
+      .trim()
+      .replace(/\s+/g, " ");
+    if (Array.from(seed).length < MIN_TITLE_INPUT_CHARS) return;
+    titleAttempted = true;
+    void (async () => {
+      const store = deps.sessionStore;
+      if (!store) return;
+      const stored = await store.getSession(deps.sessionId);
+      if (!stored || stored.parentID) return;
+      if (!GENERATED_TITLE_EXPECTED_SOURCES.includes(stored.titleSource ?? "first_input")) return;
+      const title = await titleGeneration.generate({ userText: seed });
+      if (!title) return;
+      await titleGeneration.persist(title);
+    })().catch((error: unknown) =>
+      deps.logger.warn("Claude session title generation failed", {
+        module: "bootstrap.claude_cli_runtime",
+        sessionId: deps.sessionId,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      }),
+    );
+  };
+
   const startTurn = async (
     item: { input: string; selection: ClaudeModelSelection; mode: string | undefined; options: ClaudeAdmitOptions },
     ensured?: ClaudeChatSession,
@@ -217,6 +276,7 @@ export function createClaudeChatController(deps: {
       ...(item.selection.options?.reasoningLevel ? { effort: item.selection.options.reasoningLevel } : {}),
     });
     chainDrain(receipt);
+    if (receipt.kind === "started") maybeGenerateSessionTitle(item);
     return receipt;
   };
 

@@ -23,5 +23,8 @@ Saat skill dipanggil sebagai isi pertama sebuah sesi, teks mentah ini dipakai du
 
 ## Cakupan
 
-Berlaku untuk judul `first_input` dan seed pembuatan judul (`generated`, fallback goal summary).
+Berlaku untuk judul `first_input` dan seed pembuatan judul (`generated`, fallback goal summary),
+termasuk judul chat Claude yang dibuat lewat `claude -p` ([session-title-ai.md](session-title-ai.md)).
+Aturannya hanya ada satu: `readableTitleText` di `packages/shared/src/session-title-text.ts`
+(dipakai core dan bootstrap).
 Judul yang sudah tersimpan sebelum perbaikan ini tidak dimigrasi; ubah manual bila perlu.

@@ -74,6 +74,7 @@ claude -p --output-format stream-json --input-format stream-json --verbose
 - Izin alat: `control_request can_use_tool` menjadi `PermissionRequested` (dialog izin Fungu yang sama); jawaban UI dikirim balik sebagai `control_response` `allow`/`deny`.
 - Izin menggantung saat giliran berakhir: `can_use_tool` bisa tiba **sebelum** blok `tool_use` di-stream (CLI menahan pesan asisten sampai izin lolos), jadi interaksi izin bisa ada tanpa tool row. Pembersihan turn-end di projection (`closeOpenToolRows`) hanya menghapus interaksi yang `toolCallId`-nya cocok dengan tool row tertutup — tanpa row, dialog izin akan macet selamanya. Maka setiap izin yang belum dijawab wajib di-settle oleh runtime saat giliran berakhir (`finishTurn`, termasuk jalur kill/exit): handle cancel di `claudeChatControl.ts` mengirim `PermissionDenied` (sebelum `TurnComplete`) plus `control_response` `deny` ke CLI, lalu projector `settlePermission` menghapus interaksinya dan menutup tool row bila ada. Izin yang sudah dijawab tidak di-denied ulang.
 - Resume: `session_id` dari `system/init` disimpan sebagai entri `fungu:claude-session-id` di session store CLI; proses baru (mis. setelah aplikasi dibuka ulang) memakai `--resume`.
+- Judul sesi: giliran Claude tidak lewat sidecar judul core, jadi judul dibuat satu panggilan `claude -p --model haiku` dari pesan pertama ([session-title-ai.md](session-title-ai.md)).
 
 ### 5. Pakai Claude saja (tanpa provider ZCode)
 

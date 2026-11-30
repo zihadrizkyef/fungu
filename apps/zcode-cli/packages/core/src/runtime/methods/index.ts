@@ -203,7 +203,7 @@ import { persistAssistantTimelinePartForSession } from "./timeline-persistence.j
 import { generateWorkspaceText, testModelConnectivity } from "./workspace-generate-text.js";
 import { maybeStartGoalSummaryTitleGeneration } from "./goal-summary-title.js";
 import { maybeStartSessionTitleGenerationFromExternalInput } from "./session-title.js";
-import { setCustomSessionTitle } from "./session-title.js";
+import { setCustomSessionTitle, setGeneratedSessionTitle } from "./session-title.js";
 import {
   drainMemoryExtractions,
   isProjectMemoryEnabled,
@@ -228,6 +228,7 @@ export function installAgentRuntimeMethods(ctor: AgentRuntimeConstructor): void 
   proto.maybeStartSessionTitleGenerationFromExternalInput =
     maybeStartSessionTitleGenerationFromExternalInput;
   proto.setCustomSessionTitle = setCustomSessionTitle;
+  proto.setGeneratedSessionTitle = setGeneratedSessionTitle;
   proto.maybeStartGoalSummaryTitleGeneration = maybeStartGoalSummaryTitleGeneration;
   proto.testModelConnectivity = testModelConnectivity;
   proto.recordExternalUserPrompt = recordExternalUserPrompt;

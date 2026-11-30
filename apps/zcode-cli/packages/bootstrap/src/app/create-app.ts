@@ -89,7 +89,7 @@ import {
 } from "./session-store.js";
 import { createWorkflowFacade } from "./workflow-facade.js";
 import { createInputFacade } from "./input-facade.js";
-import { createClaudeChatController } from "../claude-cli-runtime/index.js";
+import { createClaudeChatController, requestClaudeSessionTitle } from "../claude-cli-runtime/index.js";
 import { createPluginFacadeForApp } from "./plugin-facade.js";
 import { resolvePluginRuntimeFeatures } from "./plugin-runtime-features.js";
 import { OFFICIAL_VISUALIZE_PLUGIN_ID } from "./official-plugin-definitions.js";
@@ -1112,6 +1112,24 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       readProjection: () => getRuntime().getProjection(),
       sessionStore,
       logger,
+      // Judul sesi dari AI (docs/fungu/session-title-ai.md): satu panggilan `claude -p` model
+      // haiku dari pesan pertama; penulisan tetap lewat core supaya titleSource satu pemilik.
+      ...(runtimeConfig.titleGeneration
+        ? {
+            titleGeneration: {
+              generate: ({ userText }: { userText: string }) =>
+                requestClaudeSessionTitle({
+                  userText,
+                  workingDirectory,
+                  env: options.env,
+                  sessionId,
+                  logger,
+                }),
+              persist: (title: string) =>
+                getRuntime().setGeneratedSessionTitle({ title, traceContext }),
+            },
+          }
+        : {}),
     });
     const inputFacade = createInputFacade({
       claudeChat,

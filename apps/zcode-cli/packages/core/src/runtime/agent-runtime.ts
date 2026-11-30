@@ -647,6 +647,15 @@ export interface AgentRuntime {
   ): void;
   /** renameSession：用户显式重命名（titleSource=custom，发 SessionTitleUpdated）。 */
   setCustomSessionTitle(input: { title: string; traceContext: TraceContext }): Promise<void>;
+  /**
+   * Judul dari mesin eksternal (chat Claude lewat `claude -p`, docs/fungu/session-title-ai.md):
+   * CAS default/first_input → generated, custom/generated tidak ditimpa.
+   */
+  setGeneratedSessionTitle(input: {
+    title: string;
+    traceContext: TraceContext;
+    messageID?: MessageId;
+  }): Promise<void>;
   maybeStartGoalSummaryTitleGeneration(
     input: string,
     targetID: string,

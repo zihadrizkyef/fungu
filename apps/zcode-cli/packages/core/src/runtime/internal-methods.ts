@@ -100,6 +100,11 @@ export interface AgentRuntimeCoreMethods {
     options?: { goalSummaryTargetID?: string; traceContext?: TraceContext },
   ): void;
   setCustomSessionTitle(input: { title: string; traceContext: TraceContext }): Promise<void>;
+  setGeneratedSessionTitle(input: {
+    title: string;
+    traceContext: TraceContext;
+    messageID?: MessageId;
+  }): Promise<void>;
   recordUserInputAutoResolutionUpdate(
     input: UserInputAutoResolutionUpdatedPayload & { traceContext?: TraceContext },
   ): Promise<void>;
