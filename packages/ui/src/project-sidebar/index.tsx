@@ -4,7 +4,7 @@ import { SortableProjects } from "@/project-sidebar/SortableProjects.js";
 export { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
 export { useWebRemoteControlRendererActions } from "@/project-sidebar/useWebRemoteControlRendererActions.js";
 export { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
 import { Button } from "@/components/ui/button.js";
 import { Target } from "lucide-react";
@@ -58,6 +58,7 @@ import { useManagedWorktreeService } from "@/project-sidebar/useManagedWorktrees
 import { RemoteProjectPicker } from "@/project-sidebar/RemoteProjectPicker.js";
 import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
 import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
+import { CanvasView } from "@/project-sidebar/canvas/CanvasView.js";
 import { ProjectSidebarNavigation } from "@/project-sidebar/ProjectSidebarNavigation.js";
 import { HomeOnlyWorkspaceRows } from "@/project-sidebar/HomeOnlyWorkspaceRows.js";
 import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
@@ -119,6 +120,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     [authoritativeTree, focus, visibleActive],
   );
   const [focusDialogOpen, setFocusDialogOpen] = useState(false);
+  const openFocusDialog = useCallback(() => setFocusDialogOpen(true), []);
   const remoteSync = useProjectRemoteSync(directory);
   const diagnostics = useProjectConnectionDiagnostics(directory, props, hostReadErrors);
   const navigateToTask = useProjectTaskNavigation(props, fullTree, remoteService);
@@ -134,6 +136,11 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const setTheme = useZCodeStore((state) => state.setTheme);
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
   const { view, setView } = preferences;
+  // Fungu: kanvas butuh ruang horizontal; minta Shell melebarkan panel saat tampilan aktif.
+  const requestSidebarWidth = props.onRequestSidebarWidth;
+  useEffect(() => {
+    if (view === "canvas") requestSidebarWidth?.(700);
+  }, [requestSidebarWidth, view]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [groupedToolbar, setGroupedToolbar] = useState<HTMLDivElement | null>(null);
   const [groupedSticky, setGroupedSticky] = useState<HTMLDivElement | null>(null);
@@ -299,12 +306,25 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   onOpenCommandCenter={props.onOpenCommandCenter}
                   view={view}
                   onViewChange={setView}
-                  onOpenFocus={() => setFocusDialogOpen(true)}
+                  onOpenFocus={openFocusDialog}
                   groupedActionsRef={setGroupedToolbar}
                 />
                 {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}
                 {/* 原因：项目侧栏迁移后普通滚动容器遗漏边缘渐隐；复用统一 mask，随实际滚动边界更新。 */}
                 <div className="relative flex min-h-0 flex-1 flex-col">
+                  {view === "canvas" ? (
+                    <CanvasView
+                      key={focusWorkspaceKey}
+                      tree={tree}
+                      projects={projects}
+                      workspaceKey={focusWorkspaceKey}
+                      loading={loading}
+                      error={error}
+                      onOpenFocus={openFocusDialog}
+                      onSelectTask={onSelectTask}
+                    />
+                  ) : (
+                    <>
                   <div ref={setGroupedSticky} />
                   <ScrollFadeViewport ref={scrollRef} className="overflow-x-hidden">
                     <div className="flex flex-col gap-3 pb-3">
@@ -410,6 +430,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       ) : null}
                     </div>
                   </ScrollFadeViewport>
+                    </>
+                  )}
                 </div>
               </div>
               <WorkspaceSidebarFooter

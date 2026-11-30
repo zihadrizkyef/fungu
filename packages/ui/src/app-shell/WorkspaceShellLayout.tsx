@@ -2336,6 +2336,18 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
 
   // 手机 home 与桌面 sidebar 共用同一个项目入口；Shell 只接收导航完成事件。
   // 侧栏不消费代码预览；该回调随 session 变化，传入会让无关列表穿透 memo。
+  // Fungu: tampilan Kanvas meminta panel yang lebih lebar; Shell tetap pemilik lebar/animasi.
+  const handleRequestWorkspaceSidebarWidth = useCallback((minWidthPx: number) => {
+    const currentWidthPx = workspaceSidebarPanelWidthPxRef.current;
+    if (currentWidthPx >= minWidthPx) return;
+    const nextWidthPx = clampWorkspaceSidebarWidth(
+      minWidthPx,
+      workspaceShellRef.current?.clientWidth,
+    );
+    workspaceSidebarPanelWidthPxRef.current = nextWidthPx;
+    setWorkspaceSidebarPanelWidthPx(nextWidthPx);
+    persistWorkspaceSidebarWidthPx(nextWidthPx);
+  }, []);
   const renderWorkspaceSidebar = (mobile?: {
     navigateToChat(): void;
     setSwitching(switching: boolean): void;
@@ -2410,6 +2422,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               mobile.setSwitching(switching);
             }
           : handleWebRemoteTaskSwitchingChange
+      }
+      onRequestSidebarWidth={
+        isWebRemoteControlShell ? undefined : handleRequestWorkspaceSidebarWidth
       }
     />
   );

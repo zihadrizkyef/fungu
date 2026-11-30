@@ -76,7 +76,7 @@ export interface ProjectAvailability {
   unresolved?: boolean;
 }
 export type { Locale, Theme };
-export type ProjectSidebarView = "projects" | "grouped" | "timeline" | "unread";
+export type ProjectSidebarView = "canvas" | "projects" | "grouped" | "timeline" | "unread";
 export interface SidebarFileTreeTarget {
   workspacePath: string;
   workspaceName: string;
@@ -173,4 +173,6 @@ export interface ProjectSidebarProps {
   onFileTreeOpenChange?: (open: boolean) => void;
   onWebRemoteTaskOpen?: (options: { crossWorkspace: boolean }) => void;
   onWebRemoteTaskSwitchingChange?: (switching: boolean) => void;
+  /** Fungu: minta Shell melebarkan panel saat tampilan Kanvas aktif (docs/fungu/kanvas.md). */
+  onRequestSidebarWidth?: (minWidthPx: number) => void;
 }

@@ -1,0 +1,421 @@
+/*
+ * Fungu canvas sidebar skin (docs/fungu/kanvas.md).
+ * Colors are local to the canvas; typography, toolbar and popovers reuse app tokens.
+ */
+
+.fungu-canvas {
+  --fungu-canvas-bg: #f4efe6;
+  --fungu-canvas-dot: rgba(43, 38, 32, 0.16);
+  --fungu-canvas-edge: rgba(43, 38, 32, 0.34);
+  --fungu-canvas-edge-arrow: rgba(43, 38, 32, 0.5);
+  --fungu-canvas-root: #6f52b0;
+  --fungu-canvas-root-fill: rgba(111, 82, 176, 0.1);
+  --fungu-canvas-project: #6f7d2f;
+  --fungu-canvas-project-fill: rgba(111, 125, 47, 0.1);
+  --fungu-canvas-task: #9a5f24;
+  --fungu-canvas-task-fill: rgba(154, 95, 36, 0.09);
+  --fungu-canvas-unassigned: #7c7466;
+  --fungu-canvas-unassigned-fill: rgba(124, 116, 102, 0.1);
+  --fungu-canvas-brand: #b86f0c;
+  --fungu-canvas-danger: #c0432f;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--fungu-canvas-bg);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.dark .fungu-canvas,
+.theme-zai-dark .fungu-canvas {
+  --fungu-canvas-bg: #191510;
+  --fungu-canvas-dot: rgba(250, 247, 242, 0.11);
+  --fungu-canvas-edge: rgba(214, 208, 197, 0.4);
+  --fungu-canvas-edge-arrow: rgba(214, 208, 197, 0.58);
+  --fungu-canvas-root: #8a6fc9;
+  --fungu-canvas-root-fill: rgba(138, 111, 201, 0.16);
+  --fungu-canvas-project: #8f9d48;
+  --fungu-canvas-project-fill: rgba(143, 157, 72, 0.13);
+  --fungu-canvas-task: #b4772f;
+  --fungu-canvas-task-fill: rgba(180, 119, 47, 0.13);
+  --fungu-canvas-unassigned: #8d867c;
+  --fungu-canvas-unassigned-fill: rgba(141, 134, 124, 0.12);
+  --fungu-canvas-brand: #e59a2e;
+  --fungu-canvas-danger: #e0604d;
+}
+
+.fungu-canvas.is-panning {
+  cursor: grabbing;
+}
+
+.fungu-canvas-dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--fungu-canvas-dot) 0 1px, transparent 1.15px);
+  background-repeat: repeat;
+}
+
+.fungu-canvas-scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.fungu-canvas-edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.fungu-canvas-edge {
+  fill: none;
+  stroke: var(--fungu-canvas-edge);
+  stroke-width: 1.6;
+  transition: opacity 0.15s;
+}
+
+.fungu-canvas-edge.is-dim {
+  opacity: 0.13;
+}
+
+.fungu-canvas-node {
+  --fungu-canvas-node-color: var(--fungu-canvas-task);
+  --fungu-canvas-node-fill: var(--fungu-canvas-task-fill);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 2px solid var(--fungu-canvas-node-color);
+  border-radius: 7px;
+  background: var(--fungu-canvas-node-fill);
+  color: var(--color-foreground);
+  text-align: start;
+  cursor: grab;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    opacity 0.15s;
+}
+
+.fungu-canvas-node:hover {
+  box-shadow:
+    0 0 0 1px var(--fungu-canvas-node-color),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.fungu-canvas-node:focus-visible,
+.fungu-canvas-node.is-selected,
+.fungu-canvas-node.is-active {
+  outline: 2px solid var(--fungu-canvas-brand);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+.fungu-canvas-node.is-active {
+  z-index: 2;
+}
+
+.fungu-canvas-node.is-dim {
+  opacity: 0.34;
+}
+
+.fungu-canvas-node.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  z-index: 4;
+}
+
+.fungu-canvas-node--root {
+  --fungu-canvas-node-color: var(--fungu-canvas-root);
+  --fungu-canvas-node-fill: var(--fungu-canvas-root-fill);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+}
+
+.fungu-canvas-node--project {
+  --fungu-canvas-node-color: var(--fungu-canvas-project);
+  --fungu-canvas-node-fill: var(--fungu-canvas-project-fill);
+}
+
+.fungu-canvas-node--unassigned {
+  --fungu-canvas-node-color: var(--fungu-canvas-unassigned);
+  --fungu-canvas-node-fill: var(--fungu-canvas-unassigned-fill);
+}
+
+.fungu-canvas-node--task {
+  --fungu-canvas-node-color: var(--fungu-canvas-task);
+  --fungu-canvas-node-fill: var(--fungu-canvas-task-fill);
+}
+
+.fungu-canvas-node--task.is-running {
+  border-color: color-mix(in srgb, var(--fungu-canvas-brand) 62%, var(--fungu-canvas-task));
+}
+
+.fungu-canvas-node--task.is-attention,
+.fungu-canvas-node--task.is-error {
+  border-color: color-mix(in srgb, var(--fungu-canvas-danger) 58%, var(--fungu-canvas-task));
+}
+
+.fungu-canvas-root-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: 0.1px;
+}
+
+.fungu-canvas-root-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--color-foreground-subtle);
+}
+
+.fungu-canvas-node-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.4px;
+  font-weight: 600;
+  line-height: 1.22;
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.fungu-canvas-node--project .fungu-canvas-node-title,
+.fungu-canvas-node--unassigned .fungu-canvas-node-title {
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.fungu-canvas-node--task .fungu-canvas-node-title {
+  color: color-mix(in srgb, var(--color-foreground) 92%, var(--fungu-canvas-task));
+}
+
+.fungu-canvas-status {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--fungu-canvas-brand);
+}
+
+.fungu-canvas-status.is-running {
+  animation: fungu-canvas-pulse 2.4s ease-out infinite;
+}
+
+.fungu-canvas-status.is-attention {
+  background: var(--fungu-canvas-danger);
+}
+
+.fungu-canvas-unread {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fungu-canvas-brand);
+  box-shadow: 0 0 0 2px var(--fungu-canvas-bg);
+}
+
+.fungu-canvas-count {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin-left: auto;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+  color: var(--color-foreground-subtle);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fungu-canvas-count:hover {
+  background: color-mix(in srgb, var(--color-foreground) 14%, transparent);
+  color: var(--color-foreground);
+}
+
+.fungu-canvas-count.is-static {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.fungu-canvas-count.is-static:hover {
+  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+  color: var(--color-foreground-subtle);
+}
+
+.fungu-canvas-chevron {
+  width: 9px;
+  height: 9px;
+  color: var(--color-foreground-subtlest);
+  transition: transform 0.15s;
+}
+
+.fungu-canvas-count.is-collapsed .fungu-canvas-chevron {
+  transform: rotate(-90deg);
+}
+
+.fungu-canvas-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+.fungu-canvas-empty p {
+  max-width: 250px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-foreground-muted, var(--color-foreground-subtle));
+}
+
+.fungu-canvas-error {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  z-index: 6;
+  margin: 0;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--fungu-canvas-danger) 36%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--fungu-canvas-danger) 9%, var(--fungu-canvas-bg));
+  color: var(--fungu-canvas-danger);
+  font-size: 10.5px;
+}
+
+.fungu-canvas-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 4;
+  max-width: calc(100% - 120px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  background: var(--color-popover);
+  color: var(--color-foreground-subtle);
+  font-size: 10.5px;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+
+.fungu-canvas-hint.is-hidden {
+  opacity: 0;
+}
+
+.fungu-canvas-toolbar {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-popover);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+
+.fungu-canvas-toolbar button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-foreground-subtle);
+  cursor: pointer;
+}
+
+.fungu-canvas-toolbar button:hover {
+  background: var(
+    --color-surface-hover,
+    color-mix(in srgb, var(--color-foreground) 8%, transparent)
+  );
+  color: var(--color-foreground);
+}
+
+.fungu-canvas-toolbar-separator {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--color-border);
+}
+
+.fungu-canvas-zoom {
+  min-width: 38px;
+  text-align: center;
+  color: var(--color-foreground-subtle);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fungu-canvas-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--fungu-canvas-brand) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fungu-canvas-status.is-running {
+    animation: none;
+  }
+  .fungu-canvas-node,
+  .fungu-canvas-edge,
+  .fungu-canvas-chevron,
+  .fungu-canvas-hint {
+    transition: none;
+  }
+}

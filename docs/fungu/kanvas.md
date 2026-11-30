@@ -1,0 +1,155 @@
+# Kanvas: panel kiri Fungu sebagai kanvas gaya Obsidian
+
+> **Status (2026-11-30): P1 selesai + sebagian P2, sudah dicoba di Fungu Dev.**
+> Dua keputusan utama sudah dipilih user: kanvas di panel kiri lebar, dan isinya hanya chat yang
+> difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
+> seleksi project + redup, lipat project, seret node, pan/zoom/fit, `Rapikan` (reset posisi), serta
+> posisi/lipatan/kamera tersimpan per workspace. Belum ada: menu node/kanvas, rename,
+> `Selesai`+Urungkan, Ctrl+K, culling, dan keputusan mobile remote (P3–P4).
+> Prototipe interaktif: [design/kanvas-sidebar.html](../../design/kanvas-sidebar.html)
+> Basis: Fungu v4.0.0 (ZCode v4). Sidebar sekarang adalah daftar **Fokus**
+> ([docs/project-focus.md](../project-focus.md)); kanvas Fungu lama di branch arsip **tidak** dipulihkan
+> karena model datanya berbeda.
+
+## Tujuan
+
+- Panel kiri bisa menampilkan project dan chat sebagai **node di kanvas**: node project, node chat,
+  dan garis berpanah dari project ke chat-nya.
+- Klik node chat membuka chat di area kanan. Klik node project menyorot chat-nya. Klik dua kali
+  project melipat/membuka chat-nya.
+- Terasa seperti Obsidian Canvas: latar titik, node berwarna dengan garis tepi, garis melengkung,
+  geser latar, zoom, dan node bisa diseret.
+- Semua data tetap milik upstream (project, task, fokus, aktivitas). Tidak ada perubahan DB,
+  protokol, Host, atau CLI.
+
+## Bukan tujuan
+
+- Mengganti area chat, composer, atau halaman pengaturan.
+- Memport kode kanvas Fungu lama (`app/src/renderer/kanvas/`) atau model `node`/`sesi` lama.
+- Menghapus tampilan daftar yang ada (Per project, Per grup, Terbaru, Belum dibaca). **Kanvas adalah
+  pilihan tampilan baru dan menjadi default**; pilihan lain tetap ada di menu tampilan yang sama.
+
+## Keputusan
+
+1. **Tempat (disetujui user 2026-11-30):** kanvas mengisi panel kiri; area chat tetap di kanan.
+   Lebar awal **700 px** saat tampilan Kanvas aktif, bisa ditarik **340 px sampai 50% jendela**
+   (batas yang sudah ada). Di jendela sempit, klik project akan memfokuskan (fit) subtree project.
+2. **Isi (disetujui user 2026-11-30):** kanvas menampilkan **daftar fokus** yang sama dengan sidebar
+   sekarang, ditambah chat yang sedang dibuka. Project tampil bila difokuskan atau memiliki chat
+   fokus; chat di bawahnya hanya chat fokus. Ini menjaga arti tombol **Selesai** (keluar fokus)
+   tetap sama.
+3. **Akar sintetis (default):** satu node akar **"Semua proyek"** sebagai pegangan visual (bukan
+   baris database, tidak disimpan). Bisa disembunyikan lewat menu kanvas.
+4. **Tata letak (default):** otomatis saat pertama dibuka (akar → project → chat). Setelah user
+   menyeret node, posisi itu yang dipakai; tombol **Rapikan tata letak** mengembalikan ke otomatis.
+5. **Warna (default):** otomatis menurut jenis dan status — belum ada pemilih warna manual seperti
+   palet Obsidian. Root ungu, project zaitun, chat amber; status tampil sebagai titik/border.
+6. **Garis:** hanya relasi struktur: akar → project, project → chat. Tidak ada garis antar-chat.
+
+## Pemetaan data
+
+| Kanvas | Sumber upstream | Catatan |
+| --- | --- | --- |
+| Node akar | Tidak ada | Sintetis; label "Semua proyek" (atau nama kanvas bila nanti bisa diganti). |
+| Node project | `VirtualProject` dari `useProjectDirectory()` | Kunci `projectKey` = `[hostId, projectId]`. Nama, pin, folder, status online. |
+| Node chat | `ProjectTask` yang lolos `applyProjectFocus` | Kunci `taskFocusKey` = `[hostId, workspaceKey, taskId]`. Judul, status, unread, draf. |
+| Isi kanvas | `preferences.focusedProjects` / `focusedTasks` | Aturan sama dengan `docs/project-focus.md`; chat yang sedang dibuka tetap tampil. |
+| Jumlah di node project | Jumlah chat yang tampil di kanvas | Bukan jumlah seluruh chat project. |
+| Status node | Sinyal aktivitas yang sudah dipakai sidebar | `running` (berjalan), `attention` (butuh kamu), `draft`, `idle`, unread. Tidak ada status baru. |
+| "Selesai" | `setTaskFocused(false)` | Node hilang dari kanvas + toast **Urungkan**. Bukan arsip. |
+| Project remote | `VirtualProject.hostId` / `directory.hosts` | Node tetap satu; beri badge perangkat dan buka lewat jalur remote yang sudah ada. |
+| Arsip/beres | `task.archived` dan aturan fokus | Tidak digambar (sama seperti sidebar). |
+
+**Yang disimpan Fungu (bukan upstream):** posisi node yang diseret, lipatan project, dan kamera.
+Tempatnya `localStorage` per workspace, misalnya
+`fungu:kanvas:v1:<workspaceIdentity||workspacePath>` berisi `{ positions, collapsed, camera }`.
+Kunci posisi memakai `projectKey`/`taskFocusKey`, bukan id mentah, supaya aman untuk remote.
+Tidak ada kolom baru di tabel upstream.
+
+## Interaksi
+
+| Aksi | Perilaku |
+| --- | --- |
+| Klik node chat | Buka chat di area kanan; node aktif diberi ring amber. |
+| Klik node project | Sorot project, redupkan project/chat lain; klik lagi melepas. Di panel sempit, kamera fit ke subtree project. |
+| Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
+| Klik dua kali latar | Menu cepat: Proyek baru, Chat baru, Rapikan. |
+| Klik kanan node | Menu yang sama dengan menu baris sidebar sekarang (ganti nama, selesai, salin ID, chat baru, lepas fokus project). |
+| Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
+| Seret latar | Geser kamera. |
+| Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
+| Tombol Kanvas bawah-kanan | Perkecil, persen, perbesar, muat semua (`F`). |
+| `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
+| `⋯` pada node | Menu aksi; pada chat termasuk **Selesai** (keluar fokus, bisa Urungkan). |
+| F2 / Enter / Esc | Ganti nama node / buka node / lepas pilihan. |
+
+Semua aksi pengelolaan memakai jalur yang sudah ada (navigasi chat, dialog Buat project, rename,
+fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
+
+## Tampilan
+
+- Latar kanvas: `#191510` (gelap) / `#f4efe6` (terang) dengan titik 22 px yang ikut pan/zoom.
+- Node: sudut 7 px, border 2 px warna jenis, isi 12–16% warna yang sama.
+  Ukuran awal: akar 176×56, project 170×48, chat 236×44; judul chat maksimal 2 baris.
+- Garis: bezier 1,6 px abu hangat + panah kecil di ujung; garis yang tidak terkait project terpilih
+  diredupkan.
+- Status: titik amber berdenyut = berjalan, titik merah = butuh kamu, border putus-putus = draf,
+  titik amber kecil di pojok = belum dibaca. Ringkasan status di node project (misalnya "2 berjalan")
+  bisa ditambahkan di P3 bila tidak terlalu ramai.
+- Warna mengikuti token Fungu ([tema-warna.md](tema-warna.md)); tidak menambah palet baru di luar
+  kanvas. Tema terang dan gelap sama-sama didukung.
+- `prefers-reduced-motion` mematikan denyut dan transisi.
+
+## Fase implementasi
+
+1. **P1 — kanvas baca (selesai 2026-11-30).** `"canvas"` di `ProjectSidebarView` + menu tampilan,
+   default untuk instalasi baru. Node/garis dari tree fokus, tata letak otomatis, pan/zoom/fit,
+   klik chat membuka chat, highlight node aktif, kamera tersimpan.
+2. **P2 — tata letak (sebagian selesai 2026-11-30).** Seret node + simpan posisi, lipat project,
+   `Rapikan`, sudah ada. Culling viewport dan fit ke subtree di panel sempit belum.
+3. **P3 — kelola.** Menu node/kanvas, rename inline, chat baru, `Selesai` + Urungkan, klik dua kali
+   latar, navigasi keyboard.
+4. **P4 — pencarian & poles.** Ctrl+K menyorot/memfokuskan node dari palet yang sudah ada, animasi
+   status, audit a11y, keputusan mobile remote (kemungkinan tetap daftar).
+
+Tempat kode: subfolder `packages/ui/src/project-sidebar/canvas/` di dalam modul `project-sidebar`
+yang sudah ada (satu modul, berkas < 800 baris, tanpa dependensi baru). Perubahan di berkas upstream
+dibatasi pada: tipe/pilihan view, satu cabang render di `ProjectSidebar`, satu baris di menu
+tampilan, dan callback lebar panel di Shell. Tidak ada modul baru dan tidak ada service baru.
+
+Bukti uji dev 2026-11-30: view Canvas aktif dengan sidebar 700 px; 4 node project + 3 node chat
+sesuai daftar fokus; klik chat membuka chat dan node aktif ditandai; klik project meredupkan yang
+lain; klik dua kali project menyembunyikan chat-nya; seret node, pan, zoom, fit, dan `Rapikan`
+bekerja; posisi, lipatan, dan kamera bertahan setelah reload. `pnpm typecheck`, `pnpm lint`, dan
+`architecture:check --changed` lulus.
+
+## Penerimaan
+
+1. Kanvas menjadi tampilan default; isinya sama persis dengan daftar fokus (project fokus, chat
+   fokus, chat yang sedang dibuka); project tanpa chat fokus tetap tampil kosong.
+2. Klik node chat membuka chat yang benar; node aktif ditandai; kamera tidak berubah saat chat
+   dibuka/ditutup.
+3. Seret node mengubah posisi dan bertahan setelah reload; `Rapikan` mengembalikan tata letak.
+4. Lipat project menyembunyikan chat-nya dan bertahan setelah reload; klik dua kali juga bekerja.
+5. `Selesai` menghilangkan node + Urungkan mengembalikannya; aturan fokus di `docs/project-focus.md`
+   tidak berubah.
+6. Chat fokus yang di-unfocus lewat dialog Fokus hilang dari kanvas (kecuali sedang dibuka).
+7. Zoom/pan/fit bekerja dengan mouse dan trackpad; tema terang dan gelap benar.
+8. Project remote tampil dengan badge perangkat dan membuka chat remote lewat jalur yang ada.
+9. Tidak ada perubahan DB, protokol, atau Host; `pnpm typecheck`, `pnpm lint`, dan architecture
+   check lulus; skenario E2E/browser di atas dijalankan.
+
+## Yang belum ada di prototipe
+
+- Palet cari Ctrl+K, dialog Fokus, dialog Buat project, dan chat sungguhan hanya disimulasikan
+  (tombolnya menampilkan catatan atau data contoh). Semua node contoh dianggap ada di daftar fokus.
+- Kanvas hanya satu workspace; remote/multi-host belum digambar.
+- Mobile remote dan mode panel sangat sempit belum diputuskan (lihat catatan di bawah).
+
+## Keputusan kecil yang masih terbuka
+
+1. **Akar:** default tampil sebagai "Semua proyek"; kalau lebih suka project langsung jadi akar,
+   tinggal bilang saat P1.
+2. **Warna:** default otomatis per jenis/status; pemilih warna manual bisa ditambah nanti.
+3. **Mobile remote:** default tetap memakai daftar (kanvas untuk desktop/web utama); kanvas dengan
+   pinch bisa ditambahkan di P4.

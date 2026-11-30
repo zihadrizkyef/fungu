@@ -9,7 +9,7 @@
 | Bagian | Isi | Status |
 | ------ | --- | ------ |
 | ZCode | Basis dari upstream (ZCode v4.0.0): agent, tool, MCP, plugin, desktop, web. Dipakai apa adanya. | Basis |
-| Project Management | User bisa melihat project mana dan task mana yang perlu dikerjakan, serta mana yang sudah dan belum selesai. | Belum ada spec |
+| Project Management | User bisa melihat project mana dan task mana yang perlu dikerjakan, serta mana yang sudah dan belum selesai. | Kanvas P1: [kanvas.md](kanvas.md) |
 | Langganan Claude | User bisa memakai langganan Claude (Pro/Max) di Fungu lewat Claude CLI mode `stream-json`, tanpa API key. | [claude-subscription.md](claude-subscription.md) |
 
 Fitur lain di luar dua pilar ini boleh ditambah, tapi harus mendukung salah satunya atau dicatat alasannya di sini.
