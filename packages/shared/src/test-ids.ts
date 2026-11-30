@@ -394,8 +394,6 @@ export const TID_TASK_NEW_BUTTON = "task-new-button";
 export const TID_TASK_ITEM = "task-item";
 /** 任务列表空状态 */
 export const TID_TASK_EMPTY = "task-empty";
-/** 任务归档按钮（动态后缀为 taskId） */
-export const TID_TASK_ARCHIVE = "task-archive";
 /** 任务列表下方设置入口按钮 */
 export const TID_TASK_SETTINGS_BUTTON = "task-settings-button";
 

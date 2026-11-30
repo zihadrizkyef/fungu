@@ -157,11 +157,13 @@ describe("虚拟项目升级顺序", () => {
       `[data-testid="conversation-section"] [data-testid="task-item-${CURRENT_IMPORTED_TASK_ID}"]`,
     );
     await unpinned.waitForExist();
-    // 取消置顶会把行移到任务区，需跟随新行 hover 才展示桌面归档操作。
-    await unpinned.moveTo();
-    await unpinned.$('button[data-testid^="task-archive-"]').click();
-    await $(`[data-archive-confirming-task-id="${CURRENT_IMPORTED_TASK_ID}"]`).waitForExist();
-    await unpinned.$('button[data-testid^="task-archive-"]').click();
+    // 取消置顶会把行移到任务区；归档入口在右键菜单（Fungu 已移除 hover 归档图标）。
+    await unpinned.click({ button: "right" });
+    const archive = $(
+      '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
+    );
+    await archive.waitForDisplayed({ timeout: 15_000 });
+    await archive.click();
     await unpinned.waitForExist({ reverse: true });
     const db = new DatabaseSync(
       join(process.env.ZCODE_E2E_HOME_DIR!, ".zcode/v2/tasks-index.sqlite"),

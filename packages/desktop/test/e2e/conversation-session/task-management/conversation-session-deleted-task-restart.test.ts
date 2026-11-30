@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
   TID_CONFIRM_DIALOG_CONFIRM,
-  TID_TASK_ARCHIVE,
   TID_TASK_ITEM,
   TID_V4_COMPOSER_INPUT,
   testId,
@@ -16,6 +15,7 @@ import {
 } from "#e2e/helpers/desktop-app";
 import { restartIntoWorkspacePreservingProfile } from "#e2e/helpers/model-provider-restart";
 import {
+  archiveV4TaskViaContextMenu,
   prepareV4ConversationE2E,
   sendV4Prompt,
   waitForV4Pane,
@@ -115,27 +115,8 @@ function requireTaskId(value: string | null): string {
 }
 
 async function archiveProjectTask(taskId: string) {
-  const row = await $(`[data-testid="${testId(TID_TASK_ITEM, taskId)}"]`);
-  await row.moveTo();
-  await clickTestIdByDom(testId(TID_TASK_ARCHIVE, taskId), {
-    timeout: 15_000,
-    timeoutMsg: "TSL20 归档按钮没有出现",
-  });
-  await browser.waitUntil(
-    () =>
-      browser.execute(
-        (id) => {
-          const button = document.querySelector(`[data-testid="${id}"]`);
-          return Boolean(button?.closest("[data-archive-confirming-task-id]"));
-        },
-        testId(TID_TASK_ARCHIVE, taskId),
-      ),
-    { timeout: 10_000, timeoutMsg: "TSL20 归档没有进入确认态" },
-  );
-  await clickTestIdByDom(testId(TID_TASK_ARCHIVE, taskId), {
-    timeout: 10_000,
-    timeoutMsg: "TSL20 归档确认按钮没有出现",
-  });
+  // Fungu: hover 区不再显示归档图标；侧栏归档改走右键菜单。
+  await archiveV4TaskViaContextMenu(taskId);
 }
 
 async function toggleArchivedView() {

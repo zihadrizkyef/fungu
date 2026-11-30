@@ -8,8 +8,8 @@ import { selectUpstreamModel } from "#e2e/helpers/upstream-provider";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseRemoteWorkspaceIdentity } from "@zcode/shared";
-import { TID_TASK_ARCHIVE, TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
-import { clearAppData, clickTestIdByDom } from "#e2e/helpers/desktop-app";
+import { TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
+import { clearAppData } from "#e2e/helpers/desktop-app";
 import {
   connectSSHWorkspaceAndSendFirstTurn,
   prepareSSHLifecycle,
@@ -158,12 +158,17 @@ describe(`${CASE_MARKER}: 多 Source task 的置顶/归档写操作命中原 Sou
     facts.unpinAvailable = unpinVisible;
     expect(unpinVisible).toBe(true);
 
-    // 归档 task B：归档按钮需二次确认（同一按钮再点一次）。
-    await clickTaskAction(taskB, "归档任务");
-    await clickTestIdByDom(testId(TID_TASK_ARCHIVE, taskB), {
-      timeout: 10_000,
-      timeoutMsg: `${CASE_MARKER}: 归档确认按钮没有出现`,
-    }).catch(() => undefined);
+    // 归档 task B：Fungu 已移除行内归档图标，侧栏归档改走右键菜单。
+    const taskBRow = $(`[data-testid="${testId(TID_TASK_ITEM, taskB)}"]`);
+    await taskBRow.click({ button: "right" });
+    const archiveItem = $(
+      '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
+    );
+    await archiveItem.waitForDisplayed({
+      timeout: 15_000,
+      timeoutMsg: `${CASE_MARKER}: 右键菜单没有归档项`,
+    });
+    await archiveItem.click();
     await browser.waitUntil(async () => !(await readTaskOrder()).includes(taskB), {
       timeout: 20_000,
       timeoutMsg: `${CASE_MARKER}: 归档后 B 仍在列表`,

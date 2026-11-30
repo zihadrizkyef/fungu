@@ -1,15 +1,11 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import {
-  TID_BROWSER_ADDRESS_INPUT,
-  TID_TASK_ARCHIVE,
-  TID_TASK_ITEM,
-  testId,
-} from "@zcode/shared/test-ids";
-import { DEFAULT_WORKSPACE, clearAppData, clickTestIdByDom } from "#e2e/helpers/desktop-app";
+import { TID_BROWSER_ADDRESS_INPUT, TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
+import { DEFAULT_WORKSPACE, clearAppData } from "#e2e/helpers/desktop-app";
 import { ensureProjectExpanded } from "#e2e/helpers/project-sidebar";
 import { openFirstBrowserTab } from "#e2e/helpers/browser-side-pane";
 import {
+  archiveV4TaskViaContextMenu,
   prepareV4ConversationE2E,
   sendV4Prompt,
   waitForV4AssistantMessageContaining,
@@ -106,27 +102,8 @@ async function waitForFixtureGuest(expected: boolean, timeoutMsg: string): Promi
 }
 
 async function archiveProjectTask(taskId: string): Promise<void> {
-  const row = await $(`[data-testid="${testId(TID_TASK_ITEM, taskId)}"]`);
-  await row.moveTo();
-  await clickTestIdByDom(testId(TID_TASK_ARCHIVE, taskId), {
-    timeout: 15_000,
-    timeoutMsg: "归档按钮没有出现",
-  });
-  await browser.waitUntil(
-    () =>
-      browser.execute(
-        (id) => {
-          const button = document.querySelector(`[data-testid="${id}"]`);
-          return Boolean(button?.closest("[data-archive-confirming-task-id]"));
-        },
-        testId(TID_TASK_ARCHIVE, taskId),
-      ),
-    { timeout: 10_000, timeoutMsg: "归档没有进入确认态" },
-  );
-  await clickTestIdByDom(testId(TID_TASK_ARCHIVE, taskId), {
-    timeout: 10_000,
-    timeoutMsg: "归档确认按钮没有出现",
-  });
+  // Fungu: hover 区不再显示归档图标；侧栏归档改走右键菜单。
+  await archiveV4TaskViaContextMenu(taskId);
 }
 
 async function openArchivedView(): Promise<void> {

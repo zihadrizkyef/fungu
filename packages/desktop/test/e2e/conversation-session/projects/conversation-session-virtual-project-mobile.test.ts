@@ -341,11 +341,9 @@ describe("虚拟项目手机 shared-host 导航", () => {
         .getByTestId("conversation-section")
         .getByTestId(`task-item-${CURRENT_IMPORTED_TASK_ID}`)
         .waitFor();
-      await imported.locator('button[data-testid^="task-archive-"]').tap();
-      await page
-        .locator(`[data-archive-confirming-task-id="${CURRENT_IMPORTED_TASK_ID}"]`)
-        .waitFor();
-      await imported.locator('button[data-testid^="task-archive-"]').tap();
+      // Fungu: hover 区不再显示归档图标；侧栏归档改走右键菜单。
+      await imported.click({ button: "right" });
+      await page.getByRole("menuitem", { name: /归档任务|Archive task/ }).tap();
       await imported.waitFor({ state: "detached" });
       enterStage("VP24/31 mobile project actions");
       const toggleAll = page.getByTestId("virtual-project-toggle-all");

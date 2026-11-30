@@ -3,12 +3,7 @@ import { join } from "node:path";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { ServiceChannels } from "@zcode/shared";
 import type { ProjectTask, ProjectTree } from "@zcode/services";
-import {
-  TID_TASK_ARCHIVE,
-  TID_TASK_ITEM,
-  TID_V4_SESSION_PANE,
-  testId,
-} from "@zcode/shared/test-ids";
+import { TID_TASK_ITEM, TID_V4_SESSION_PANE, testId } from "@zcode/shared/test-ids";
 import { clearAppData, DEFAULT_WORKSPACE } from "#e2e/helpers/desktop-app";
 import {
   buildReadonlyToolPrompt,
@@ -123,13 +118,13 @@ describe(`${CASE}: cross-project App search, read and explicit open`, () => {
     await renameV4Session(`${TITLE}（已归档草稿）`);
     const archivedRow = $(`[data-testid="${testId(TID_TASK_ITEM, archivedId)}"]`);
     await archivedRow.moveTo();
-    const archive = archivedRow.$(`[data-testid="${testId(TID_TASK_ARCHIVE, archivedId)}"]`);
+    // Fungu: hover 区不再显示归档图标；侧栏归档改走右键菜单。
+    await archivedRow.click({ button: "right" });
+    const archive = $(
+      '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
+    );
+    await archive.waitForDisplayed({ timeout: 15_000 });
     await archive.click();
-    if (
-      (await archivedRow.isExisting()) &&
-      (await archivedRow.getAttribute("data-archive-confirming-task-id")) === archivedId
-    )
-      await archive.click();
     await archivedRow.waitForExist({ reverse: true, timeout: 30_000 });
 
     await startDraftFromProject(DEFAULT_WORKSPACE);

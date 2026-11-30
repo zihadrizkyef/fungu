@@ -1,8 +1,8 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname } from "node:path";
-import { TID_TASK_ARCHIVE, TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
-import { DEFAULT_WORKSPACE, clearAppData, clickTestIdByDom } from "#e2e/helpers/desktop-app";
+import { TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
+import { DEFAULT_WORKSPACE, clearAppData } from "#e2e/helpers/desktop-app";
 import { getPassiveAgentStartupWorkspacePaths } from "#e2e/helpers/passive-agent-startup-fixture";
 import { waitForSuccessfulToolCallByToolCallId } from "#e2e/helpers/conversation-session-tool";
 import {
@@ -233,27 +233,12 @@ async function waitForFixtureGuests(
 async function archiveProjectTask(taskId: string): Promise<void> {
   const row = await $(`[data-testid="${testId(TID_TASK_ITEM, taskId)}"]`);
   await row.waitForDisplayed({ timeout: 15_000 });
-  await row.moveTo();
-  await clickTestIdByDom(testId(TID_TASK_ARCHIVE, taskId), {
-    timeout: 15_000,
-    timeoutMsg: "归档按钮没有出现",
-  });
-  await browser.waitUntil(
-    () =>
-      browser.execute(
-        (id) =>
-          Boolean(
-            document
-              .querySelector(`[data-testid="${id}"]`)
-              ?.closest("[data-archive-confirming-task-id]"),
-          ),
-        testId(TID_TASK_ARCHIVE, taskId),
-      ),
-    { timeout: 10_000, timeoutMsg: "归档没有进入确认态" },
+  // Fungu: hover 区不再显示归档图标；侧栏归档改走右键菜单。
+  await row.click({ button: "right" });
+  const archive = $(
+    '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
   );
-  await clickTestIdByDom(testId(TID_TASK_ARCHIVE, taskId), {
-    timeout: 10_000,
-    timeoutMsg: "归档确认按钮没有出现",
-  });
+  await archive.waitForDisplayed({ timeout: 15_000 });
+  await archive.click();
   await row.waitForExist({ reverse: true, timeout: 15_000 });
 }

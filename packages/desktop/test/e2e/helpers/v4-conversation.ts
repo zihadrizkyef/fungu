@@ -1234,6 +1234,18 @@ export async function clickV4BackgroundWorkCancel(workId: string) {
   }, workId);
 }
 
+/** 通过侧栏行的右键菜单归档任务。Fungu 已移除行内归档图标（docs/project-focus.md）。 */
+export async function archiveV4TaskViaContextMenu(taskId: string) {
+  const row = $(`[data-testid="${TID_TASK_ITEM}-${taskId}"]`);
+  await row.waitForDisplayed({ timeout: 15000 });
+  await row.click({ button: "right" });
+  const archive = $(
+    '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
+  );
+  await archive.waitForDisplayed({ timeout: 15000, timeoutMsg: "右键菜单没有归档项" });
+  await archive.click();
+}
+
 /** 通过侧栏归档，再从归档管理永久删除当前会话。 */
 export async function clickV4DeleteSession() {
   const { sessionId } = await getV4PaneSnapshot();

@@ -20,7 +20,6 @@ import { ServiceChannels } from "@zcode/shared";
 import {
   TID_TASK_SETTINGS_BUTTON,
   TID_TASK_ITEM,
-  TID_TASK_ARCHIVE,
   TID_V4_COMPOSER_INPUT,
   TID_V4_COMPOSER_SEND,
   TID_SETTINGS_SECTION_NAV,
@@ -1217,13 +1216,13 @@ describe("虚拟项目", () => {
       await taskRow.click();
       await $('//*[normalize-space(.)="E2E_VP18_READY" and not(*)]').waitForDisplayed();
       await taskRow.moveTo();
-      const archive = taskRow.$(`[data-testid="${testId(TID_TASK_ARCHIVE, remoteTaskId)}"]`);
+      // Fungu: hover 区不再显示归档图标；侧栏归档改走右键菜单。
+      await taskRow.click({ button: "right" });
+      const archive = $(
+        '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
+      );
+      await archive.waitForDisplayed({ timeout: 15_000 });
       await archive.click();
-      if (
-        (await taskRow.isExisting()) &&
-        (await taskRow.getAttribute("data-archive-confirming-task-id")) === remoteTaskId
-      )
-        await archive.click();
       await taskRow.waitForExist({ reverse: true });
       await $('//*[normalize-space(.)="E2E_VP18_READY" and not(*)]').waitForDisplayed({
         reverse: true,

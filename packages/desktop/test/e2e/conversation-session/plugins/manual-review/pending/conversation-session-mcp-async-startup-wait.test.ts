@@ -26,9 +26,7 @@ import {
   TID_CHAT_ASSISTANT_HISTORY_TRIGGER,
   TID_TASK_ITEM,
   TID_MCP_SERVER_ROW,
-  TID_TASK_ARCHIVE,
   TID_VIRTUAL_PROJECT_NEW_TASK,
-  TID_V4_SESSION_PANE,
   TID_MCP_OPEN_AUTHORIZATION_BUTTON,
   TID_SETTINGS_PAGE,
   testId,
@@ -49,7 +47,6 @@ import {
   sendV4Prompt,
   switchV4Model,
   startNewV4Draft,
-  V4_MAIN_PANE_ID,
   waitForV4AssistantMessageContaining,
   waitForV4ConversationState,
   waitForV4ComposerText,
@@ -125,7 +122,6 @@ const MCPW09_SEED_B = "E2E_MCPW09_SEED_B";
 const MCPW09_SHARED_A = "E2E_MCPW09_SHARED_A";
 const MCPW09_SHARED_B = "E2E_MCPW09_SHARED_B";
 const MCPW09_LATE_B = "E2E_MCPW09_LATE_B";
-const ARCHIVE_CONFIRMING_SELECTOR = "[data-archive-confirming-task-id]";
 const CONFIRM_DIALOG_CONFIRM = "confirm-dialog-confirm";
 const MOBILE_READY_SELECTOR = '[data-testid="sidebar"], [data-mobile-page="chat"]';
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -1557,29 +1553,16 @@ async function readMcpServerRow(serverName: string) {
 
 /** 归档只改任务索引、不关闭 Agent 会话；在归档管理里删除才关闭会话的运行实例。 */
 async function archiveAndDeleteTask(taskId: string): Promise<void> {
-  const archive = testId(TID_TASK_ARCHIVE, taskId);
-  // 归档按钮只在任务行 hover/focus 时挂载。指针可能已停在这一行的位置（前面步骤留下），
-  // 原地 moveTo 不产生 mouseenter，按钮不会挂载；先移到会话区，再移回任务行。
-  await browser
-    .$(`[data-testid="${testId(TID_V4_SESSION_PANE, V4_MAIN_PANE_ID)}"]`)
-    .moveTo({ xOffset: 20, yOffset: 20 });
-  await browser.$(`[data-testid="${testId(TID_TASK_ITEM, taskId)}"]`).moveTo();
-  await clickTestIdByDom(archive, {
-    timeout: 15_000,
-    timeoutMsg: `任务行 hover 后没有出现归档按钮: ${taskId}`,
-  });
-  await browser.waitUntil(
-    () =>
-      browser.execute(
-        (id, confirming) =>
-          Boolean(document.querySelector(`[data-testid="${id}"]`)?.closest(confirming)),
-        archive,
-        ARCHIVE_CONFIRMING_SELECTOR,
-      ),
-    { timeout: 10_000, timeoutMsg: `归档按钮没有进入确认状态: ${taskId}` },
+  // Fungu: hover 区不再显示归档图标；侧栏归档改走右键菜单。
+  const taskRow = browser.$(`[data-testid="${testId(TID_TASK_ITEM, taskId)}"]`);
+  await taskRow.waitForDisplayed({ timeout: 15_000 });
+  await taskRow.click({ button: "right" });
+  const archive = $(
+    '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
   );
-  await clickTestIdByDom(archive);
-  await browser.$(`[data-testid="${testId(TID_TASK_ITEM, taskId)}"]`).waitForExist({
+  await archive.waitForDisplayed({ timeout: 15_000 });
+  await archive.click();
+  await taskRow.waitForExist({
     reverse: true,
     timeout: 15_000,
     timeoutMsg: `归档后任务仍在列表中: ${taskId}`,

@@ -714,9 +714,13 @@ describe("虚拟项目旧产品体验", () => {
       .waitForExist();
     const archived = $('[data-testid="task-item-e2e-behavior-6"]');
     await archived.moveTo();
-    await archived.$('button[data-testid^="task-archive-"]').click();
-    await $('[data-archive-confirming-task-id="e2e-behavior-6"]').waitForExist();
-    await archived.$('button[data-testid^="task-archive-"]').click();
+    // Fungu: hover 区不再显示归档图标；侧栏归档改走右键菜单。
+    await archived.click({ button: "right" });
+    const archiveItem = $(
+      '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
+    );
+    await archiveItem.waitForDisplayed({ timeout: 15_000 });
+    await archiveItem.click();
     await archived.waitForExist({ reverse: true });
     expect(await timeline.$$(taskSelector).length).toBe(29);
     expect(await readNavigation()).toEqual(before);
@@ -859,7 +863,8 @@ describe("虚拟项目旧产品体验", () => {
     const ordinary = $(rowSelector).$(taskSelector);
     await ordinary.moveTo();
     expect(await ordinary.$('[data-testid^="task-files-"]').isExisting()).toBe(false);
-    expect(await ordinary.$('button[data-testid^="task-archive-"]').isExisting()).toBe(true);
+    // Fungu: hover 区只保留 Selesai，归档入口不再作为行内图标出现。
+    expect(await ordinary.$('button[data-testid^="task-archive-"]').isExisting()).toBe(false);
     await $(rowSelector).moveTo();
     for (const action of ["menu", "files", "create-task"])
       expect(await $(rowSelector).$(`[data-testid="virtual-project-${action}"]`).isExisting()).toBe(
