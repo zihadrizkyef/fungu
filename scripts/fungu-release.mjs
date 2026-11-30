@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { quoteArgsForWindowsShell } from "./spawn-command.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = join(repoRoot, "packages", "desktop", "dist");
@@ -16,7 +17,12 @@ const requestedVersion =
 
 function run(command, args, env = {}) {
   return new Promise((resolveRun, rejectRun) => {
-    const child = spawn(command, args, {
+    // shell:true 只按空格拼接参数（Node DEP0190）；`--title Fungu 4.0.2` 会被拆成
+    // `Fungu` + `4.0.2`，gh 把后半个当 asset 通配符并报 "no matches found for `4.0.2`"。
+    // 原因与修复同 scripts/dev-desktop-env.mjs：Windows 下先按 cmd.exe 规则补引号。
+    const spawnArgs =
+      process.platform === "win32" ? quoteArgsForWindowsShell(args) : args;
+    const child = spawn(command, spawnArgs, {
       cwd: repoRoot,
       env: { ...process.env, ...env },
       stdio: "inherit",
@@ -33,7 +39,9 @@ function run(command, args, env = {}) {
 
 function runCapture(command, args) {
   return new Promise((resolveRun, rejectRun) => {
-    const child = spawn(command, args, {
+    const spawnArgs =
+      process.platform === "win32" ? quoteArgsForWindowsShell(args) : args;
+    const child = spawn(command, spawnArgs, {
       cwd: repoRoot,
       stdio: ["ignore", "pipe", "pipe"],
       shell: process.platform === "win32",
