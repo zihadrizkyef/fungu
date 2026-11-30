@@ -61,6 +61,7 @@
     "bundle:desktop": "pnpm --filter @zcode/desktop run bundle --",
     "fungu:bundle": "node scripts/fungu-install.mjs",
     "fungu:install": "node scripts/fungu-install.mjs --install",
+    "fungu:release": "node scripts/fungu-release.mjs",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "knip": "knip",

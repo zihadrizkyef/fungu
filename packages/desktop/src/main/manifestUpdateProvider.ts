@@ -19,6 +19,7 @@ import {
 } from "electron-updater";
 import type { ProviderRuntimeOptions } from "electron-updater/out/providers/Provider.js";
 import { parse as parseYaml } from "yaml";
+import { resolveManifestFileBaseUrl } from "./manifestFileBaseUrl.js";
 
 export const ELECTRON_MANIFEST_API_PATH = "/api/v1/releases/electron/manifest";
 
@@ -33,6 +34,13 @@ export interface ManifestUpdateProviderOptions extends CustomPublishOptions {
   resolveEndpointOrigin?: () => string | Promise<string>;
   resolveReleaseChannel?: () => ElectronReleaseChannel | Promise<ElectronReleaseChannel>;
   resolveZcodeJwtToken?: () => Promise<string | null | undefined>;
+  /**
+   * Fungu: GitHub Release `latest.yml` lists the installer by file name, so files must resolve
+   * against the manifest directory. ZCode keeps origin-based resolution (CDN lives on another host).
+   */
+  resolveFilesRelativeToManifestDirectory?: boolean;
+  /** Fungu: the public GitHub manifest needs no token; never leak the ZCode JWT to another host. */
+  includeAuthorizationToken?: boolean;
 }
 
 function normalizeReleaseChannel(channel: string | null | undefined): ElectronReleaseChannel {
@@ -216,13 +224,18 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
       deviceMid: this.options.deviceMid,
       channel: releaseChannel,
     });
-    this.resolveBaseUrl = new URL("/", manifestUrl);
+    this.resolveBaseUrl = resolveManifestFileBaseUrl(
+      manifestUrl,
+      this.options.resolveFilesRelativeToManifestDirectory === true,
+    );
     const releaseChannelApiValue = mapReleaseChannelToApiValue(releaseChannel);
     // 更新器独立于业务 API 客户端，原先漏传登录凭据；每次读取当前 Token，避免换号或退出后复用旧值。
     // 只加到本次 manifest 请求，不设 updater 全局请求头，以免把登录凭据带到 CDN 下载。
     let authorization: string | null = null;
     try {
-      authorization = toBearerAuthorization(await this.options.resolveZcodeJwtToken?.());
+      if (this.options.includeAuthorizationToken !== false) {
+        authorization = toBearerAuthorization(await this.options.resolveZcodeJwtToken?.());
+      }
     } catch {
       // 登录凭据是可选信息；读取失败不能阻断更新恢复通道，也不能把异常中的凭据写入日志。
       this.logger?.warn(

@@ -20,7 +20,7 @@
 | Data (proyek, sesi, setting, agent CLI) | `~/.fungu/.zcode` | `~/.fungu-dev/.zcode` | `~/.zcode` |
 | Folder program | `%LOCALAPPDATA%\Programs\Fungu Desktop` | `node_modules/electron` | `%LOCALAPPDATA%\Programs\ZCode` |
 | Protokol `zcode://` | didaftarkan | tidak didaftarkan | didaftarkan |
-| Auto-update / force-update | mati (flavor `fungu`) | mati (dev) | aktif |
+| Auto-update / force-update | auto-update aktif dari GitHub Releases Fungu, force-update mati ([pembaruan-otomatis.md](pembaruan-otomatis.md)) | mati (dev) | aktif |
 
 - Profil Fungu terpasang satu tingkat lebih dalam (`…\Fungu\desktop`) karena `%APPDATA%\fungu` dipakai Fungu legacy dan path Windows tidak membedakan huruf besar-kecil. Installer menggeser folder bawaan ke `…\Programs\Fungu Desktop` dengan alasan yang sama (`build/fungu-installer.nsh`).
 - Data root diatur di Main sebelum service apa pun membuat folder, lalu diteruskan ke Host dan agent CLI lewat `ZCODE_DATA_BASE_DIR`. Setting "folder data" di aplikasi tetap menang bila diisi.

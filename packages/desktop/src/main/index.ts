@@ -93,6 +93,7 @@ import {
   ZCODE_PRODUCT_FLAVOR,
   ZCODE_AUTO_UPDATE_ENABLED,
   DEFAULT_ZCODE_ENDPOINT_ORIGIN,
+  FUNGU_UPDATE_MANIFEST_URL,
   DEFAULT_LOCALE,
   toZhOrEnLocale,
   TEST_ZCODE_ENDPOINT_ORIGIN,
@@ -2506,8 +2507,17 @@ app.whenReady().then(async () => {
   // Preview 身份无论连接哪个后端都不自动更新：stable feed 上只分发正式 ZCode 安装包，
   // 不向 Preview 渠道提供更新。构建期未启用自动更新时同样不更新
   // （见 docs/desktop/build-time-optional-capabilities.md）。
+  // Fungu: flavor `fungu` memakai feed sendiri (GitHub Releases) dan installer tanpa tanda tangan
+  // (lihat docs/fungu/pembaruan-otomatis.md).
+  const isFunguFlavor = ZCODE_PRODUCT_FLAVOR === "fungu";
   void initAutoUpdater({
-    enabled: ZCODE_PRODUCT_FLAVOR === "production" && ZCODE_AUTO_UPDATE_ENABLED,
+    enabled: (ZCODE_PRODUCT_FLAVOR === "production" || isFunguFlavor) && ZCODE_AUTO_UPDATE_ENABLED,
+    ...(isFunguFlavor
+      ? {
+          updateManifestUrl: FUNGU_UPDATE_MANIFEST_URL,
+          skipWindowsUpdateSignatureVerification: true,
+        }
+      : {}),
     onBeforeQuitAndInstall: async () => {
       notifyStabilityLifecycle("update_install");
       await prepareAppQuit("auto-update quitAndInstall", "update-install");

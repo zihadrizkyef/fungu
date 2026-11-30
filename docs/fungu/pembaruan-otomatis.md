@@ -1,0 +1,120 @@
+# Pembaruan otomatis Fungu
+
+Status: 2026-11-30 · Keputusan hosting: GitHub Releases publik `zihadrizkyef/fungu`.
+
+## Latar
+
+ZCode punya chip "update tersedia" di title bar (`UpdateStatusButton`) dan mesin
+`electron-updater` lengkap di `packages/desktop/src/main/autoUpdater.ts`. Fungu mewarisi
+semuanya, tetapi sengaja mematikan auto-update untuk flavor `fungu`
+(`index.ts`: `enabled: ZCODE_PRODUCT_FLAVOR === "production" && ZCODE_AUTO_UPDATE_ENABLED`),
+karena feed ZCode hanya mendistribusikan installer ZCode. Kalau dinyalakan tanpa feed sendiri,
+Fungu akan menawarkan installer ZCode ke pengguna Fungu.
+
+Tujuan: Fungu memasang update-nya sendiri dari installer Fungu terbaru, dengan chip yang sama
+seperti ZCode.
+
+## Keputusan
+
+1. **Host installer: GitHub Releases di repo publik `zihadrizkyef/fungu`.** Gratis, berversi,
+   unduhan tanpa login (updater tidak mengirim token ke host berkas), dan rollback = hapus rilis.
+2. **Tanpa sertifikat code-signing.** Installer Fungu belum ditandatangani, jadi cek Authenticode
+   di jalur update dilewati **hanya untuk flavor `fungu`**. Integritas berkas tetap diverifikasi
+   SHA-512 dari `latest.yml` yang diambil lewat HTTPS.
+3. **Feed dibakar saat build**, bukan bisa diubah lewat env/argv saat runtime. Build terpasang
+   tidak menerima URL feed dari luar agar sumber download tidak bisa dibajak argumen startup.
+4. Chip/UI tidak diubah; yang berubah hanya sumber feed dan gating.
+
+## Alur
+
+```text
+build rilis (FUNGU_PRODUCT_IDENTITY=1, ZCODE_ENV=production, ZCODE_AUTO_UPDATE=1)
+  └─ electron-builder → dist/Fungu-<versi>-win-x64.exe (+ .blockmap, latest.yml)
+  └─ scripts/fungu-release.mjs → gh release create v<versi> + unggah 3 berkas itu
+
+app terpasang (flavor fungu)
+  └─ initAutoUpdater(enabled: true, updateManifestUrl: FUNGU_UPDATE_MANIFEST_URL)
+      └─ cek tiap 15 menit / 2 menit saat jendela terlihat
+          HTTP GET https://github.com/zihadrizkyef/fungu/releases/latest/download/latest.yml
+          └─ YAML: version + files[].url (relatif) + sha512
+              └─ file di-resolve relatif ke direktori manifest (bukan origin)
+                  └─ versi lebih baru → state update-available → chip tampil
+                      └─ klik → unduh (delta via .blockmap) → update-downloaded
+                          └─ klik pasang → (Authenticode dilewati untuk fungu) → quitAndInstall
+```
+
+Kanal rilis: selalu `stable`. Parameter `platform`/`channel` yang ditambahkan provider diabaikan
+GitHub, dan `receivePreviewUpdates` tidak berpengaruh untuk Fungu.
+
+## Aset per rilis
+
+| Berkas | Isi |
+| --- | --- |
+| `Fungu-<versi>-win-x64.exe` | Installer NSIS |
+| `Fungu-<versi>-win-x64.exe.blockmap` | Delta download |
+| `latest.yml` | `version`, `files[].url` (nama berkas relatif), `sha512`, `size`, `releaseDate` |
+
+`latest.yml` sudah dihasilkan otomatis oleh electron-builder (lihat `packages/desktop/dist/latest.yml`).
+
+URL manifest yang dibakar di aplikasi:
+`https://github.com/zihadrizkyef/fungu/releases/latest/download/latest.yml`
+(`packages/shared/src/funguUpdateFeed.ts`).
+
+## Perubahan kode
+
+| Berkas | Perubahan |
+| --- | --- |
+| `packages/shared/src/funguUpdateFeed.ts` (baru) | Konstanta `FUNGU_UPDATE_MANIFEST_URL`. |
+| `packages/shared/src/index.ts` | Ekspor konstanta di atas. |
+| `packages/desktop/src/main/manifestUpdateProvider.ts` | Opsi `resolveFilesRelativeToManifestDirectory` (base = direktori manifest, bukan origin) dan `includeAuthorizationToken` (jangan kirim JWT ZCode ke GitHub). |
+| `packages/desktop/src/main/autoUpdater.ts` | Opsi `updateManifestUrl` + `skipWindowsUpdateSignatureVerification`; pakai URL manifest juga untuk build terpasang; lewati `verifyUpdateCodeSignature` dan cek Authenticode pra-install untuk flavor Fungu. |
+| `packages/desktop/src/main/index.ts` | Flavor `fungu` ikut memulai updater, dengan feed Fungu dan bypass signature. |
+| `scripts/fungu-install.mjs` | Build menyertakan `ZCODE_AUTO_UPDATE=1`. |
+| `scripts/fungu-release.mjs` (baru) + `package.json` | `pnpm fungu:release`: build, validasi `latest.yml` vs versi, buat GitHub Release + unggah aset. |
+
+## Keamanan
+
+- Berkas update diunduh dari HTTPS GitHub dan diverifikasi SHA-512 terhadap `latest.yml` sebelum dipasang.
+- Yang hilang untuk Fungu: bukti penerbit Authenticode. Konsekuensinya hanya relevan bila akun/repo
+  GitHub disusupi; untuk fork pribadi dinilai dapat diterima.
+- ZCode (`production`/`preview`) tetap memakai verifikasi Authenticode penuh.
+- Build terpasang Fungu **tidak** menerima `ZCODE_UPDATE_FEED_URL` / `--zcode-update-feed-url`;
+  feed hanya dari konstanta build. Override feed tetap tersedia untuk mode dev (`ZCODE_AUTO_UPDATE_DEV=1`).
+
+## Versi
+
+Versi aplikasi diambil dari `package.json` root (`build-metadata.mjs` → `extraMetadata.version`).
+Setiap rilis Fungu menaikkan versi patch di root agar semver naik, mis. `4.0.0` → `4.0.1`.
+Jangan memakai prerelease (`4.0.1-fungu.1`) karena semver menganggapnya lebih rendah dari `4.0.0`.
+
+## Cara rilis
+
+```bash
+# 1. naikkan versi root (package.json + package-lock.json), lalu commit + push
+pnpm fungu:release --version 4.0.1
+git commit -am "chore: Fungu 4.0.1" && git push
+
+# 2. build + buat release v<versi> + unggah exe/blockmap/latest.yml
+pnpm fungu:release
+pnpm fungu:release --dry-run  # build + validasi saja, tanpa menyentuh GitHub
+```
+
+Skrip menolak rilis bila worktree kotor atau HEAD belum sama dengan `origin/main` (tag dibuat di
+HEAD origin). Butuh `gh` login dan Node/tar sesuai catatan di
+[docs/fungu/identitas-dan-isolasi.md](identitas-dan-isolasi.md) (tar.exe Windows harus di depan PATH).
+
+## Verifikasi
+
+1. `pnpm typecheck`, `pnpm lint`, `pnpm test:engineering packages/desktop/test/manifestUpdateProvider.test.ts`.
+2. Rilis pertama (mis. `v4.0.1`), pasang build lama `4.0.0`.
+3. Buka Fungu terpasang → dalam ±2 menit chip update muncul dengan versi `4.0.1`.
+4. Klik → unduh → pasang → aplikasi restart dan melaporkan `4.0.1`.
+5. Pastikan `latest.yml` bisa diakses publik: `curl -L https://github.com/zihadrizkyef/fungu/releases/latest/download/latest.yml`.
+
+## Risiko / batasan
+
+- SmartScreen tetap memperingatkan saat install manual pertama (installer belum ditandatangani).
+- `releases/latest/download/...` menunjuk rilis terbaru non-draft; jangan membuat rilis aset lain
+  (mis. dokumen) yang menutupi tag aplikasi, karena `latest` bisa menunjuk rilis itu.
+- Auto-update hanya Windows x64 sampai target lain benar-benar dirilis (macOS butuh DMG+zip,
+  Linux mengikuti format paket).

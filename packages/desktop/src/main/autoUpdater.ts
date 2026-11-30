@@ -68,6 +68,9 @@ let autoUpdaterSettingService: SettingServiceLike | undefined;
 // （占位 feed、autoDownload 默认值）。任何漏改成按身份判断的入口若仍调用手动检查，
 // 都会对占位 feed 发真实请求。这里记住“本 flavor 已禁用”，让手动检查在模块内部 fail-closed。
 let autoUpdaterDisabledForProductFlavor = false;
+/** Fungu: packaged feed + signature policy latched by `initAutoUpdater`, read by install path. */
+let packagedUpdateManifestUrl: string | null = null;
+let skipWindowsUpdateSignatureVerification = false;
 
 type SettingServiceLike = Pick<ISettingService, "get" | "update">;
 
@@ -122,6 +125,17 @@ interface InitAutoUpdaterOptions {
   settingService?: SettingServiceLike;
   locale?: Locale;
   updateFeedSource?: RuntimeUpdateFeedSource;
+  /**
+   * Fungu: packaged builds read the fork's own manifest instead of the ZCode service manifest.
+   * Baked at startup from the build-time constant, never from env/argv (same rule as the
+   * debug feed rejection in `resolveUpdateFeedSourceFromStartupConfig`).
+   */
+  updateManifestUrl?: string;
+  /**
+   * Fungu: the fork's Windows installer is not Authenticode-signed, so the update install would
+   * always fail. Checksum (SHA-512 from latest.yml over HTTPS) still verifies file integrity.
+   */
+  skipWindowsUpdateSignatureVerification?: boolean;
   deviceMid?: string;
   resolveEndpointOrigin?: () => string | Promise<string>;
   resolveZcodeJwtToken?: () => Promise<string | null | undefined>;
@@ -571,7 +585,11 @@ async function quitAndInstallUpdate(rejectUnavailable = false, showLinuxAuthoriz
       return;
     }
   }
-  if (process.platform === "win32" && app.isPackaged) {
+  if (
+    process.platform === "win32" &&
+    app.isPackaged &&
+    !skipWindowsUpdateSignatureVerification
+  ) {
     try {
       // 6.8.10 命中已下载缓存时跳过下载 hook；在退出服务前复查实际待安装文件。
       // 读取既有 updater 的安装路径，避免另存一份路径导致 ready 与安装目标不同步。
@@ -921,12 +939,22 @@ async function syncAutoUpdateCheckChannelFromSettings(
 
 function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
   // 在更新器装配边界再次约束，避免内部调用绕过启动配置解析。
-  const manifestUrl = app.isPackaged ? undefined : options.updateFeedSource?.url.trim();
+  // Fungu: packaged builds may use the fork's own manifest; debug feed stays dev-only.
+  const manifestUrl = app.isPackaged
+    ? packagedUpdateManifestUrl ?? undefined
+    : options.updateFeedSource?.url.trim() ?? packagedUpdateManifestUrl ?? undefined;
+  // Fungu feed (static GitHub Release) butuh berkas relatif direktori dan tanpa token ZCode;
+  // override feed dev tetap memakai semantik asli supaya server lokal tidak berubah perilaku.
+  const usingFunguFeed =
+    Boolean(packagedUpdateManifestUrl) && manifestUrl === packagedUpdateManifestUrl;
   autoUpdater.setFeedURL({
     provider: "custom",
     updateProvider: ManifestUpdateProvider,
     endpointOrigin: DEFAULT_ZCODE_ENDPOINT_ORIGIN,
     ...(manifestUrl ? { manifestUrl } : {}),
+    ...(usingFunguFeed
+      ? { resolveFilesRelativeToManifestDirectory: true, includeAuthorizationToken: false }
+      : {}),
     releasePlatform: getElectronReleasePlatform(),
     deviceMid: options.deviceMid,
     resolveZcodeJwtToken: options.resolveZcodeJwtToken,
@@ -1738,6 +1766,9 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
   if (!canUseAutoUpdaterInCurrentRuntime()) return;
 
   onBeforeQuitAndInstall = options.onBeforeQuitAndInstall;
+  packagedUpdateManifestUrl = options.updateManifestUrl?.trim() || null;
+  skipWindowsUpdateSignatureVerification =
+    options.skipWindowsUpdateSignatureVerification === true;
   if (options.locale) {
     menuLocale = options.locale;
   }
@@ -1771,8 +1802,10 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
   autoUpdater.logger = logger;
   if (autoUpdater instanceof pkg.NsisUpdater) {
     // 保留包内 publisherName 来激活 NSIS hook，但不把旧 DN 当作未来换证的准入条件。
-    autoUpdater.verifyUpdateCodeSignature = (_publisherNames, filePath) =>
-      verifyWindowsAuthenticodeSignature(filePath);
+    // Fungu: installer belum bertanda tangan, jadi hook dilewati hanya untuk flavor ini.
+    autoUpdater.verifyUpdateCodeSignature = skipWindowsUpdateSignatureVerification
+      ? async () => null
+      : (_publisherNames, filePath) => verifyWindowsAuthenticodeSignature(filePath);
   }
   applyManifestUpdateProvider(options);
 

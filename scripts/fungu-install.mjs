@@ -51,6 +51,8 @@ if (!skipBuild) {
   await run("pnpm", ["bundle:desktop", "--os", "win", "--arch", "x64"], {
     FUNGU_PRODUCT_IDENTITY: "1",
     ZCODE_ENV: "production",
+    // Auto-update Fungu butuh flag build ini; feed-nya sudah dibakar dari konstanta flavor fungu.
+    ZCODE_AUTO_UPDATE: "1",
     [pathKey]: `${system32};${process.env[pathKey] ?? ""}`,
   });
 }

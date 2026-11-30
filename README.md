@@ -29,6 +29,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Auto retry error transient: giliran yang gagal karena concurrency/rate limit/jaringan diulang otomatis (5s, 10s, 20s) dengan input yang sama, jadi tidak ada pesan duplikat dan cache prompt tetap terpakai; ada hitung mundur dan tombol Batalkan | [docs/fungu/auto-retry-error.md](docs/fungu/auto-retry-error.md) | Desktop dan Web |
 | Lanjut otomatis saat kuota Claude: banner batas 5 jam/mingguan/Opus dengan centang "lanjutkan otomatis"; saat kuota kembali, sesi mengirim satu giliran "continue" sendiri | [docs/fungu/claude-quota-continue.md](docs/fungu/claude-quota-continue.md) | Desktop dan Web |
 | Loading sidebar saat subagent bekerja: baris chat tetap berputar selama subagent-nya masih bekerja (running/waiting/blocked), termasuk setelah giliran utama selesai | [docs/fungu/loading-subagent.md](docs/fungu/loading-subagent.md) | Desktop dan Web |
+| Pembaruan otomatis Fungu: chip update di title bar seperti ZCode, feed `latest.yml` dari GitHub Releases Fungu, dipublikasikan dengan `pnpm fungu:release` | [docs/fungu/pembaruan-otomatis.md](docs/fungu/pembaruan-otomatis.md) | Desktop Windows |
 
 ### Sinkronisasi dengan upstream
 
