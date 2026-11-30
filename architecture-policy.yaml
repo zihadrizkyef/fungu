@@ -1212,7 +1212,7 @@ modules:
   - id: marketing-touch-controller
     roots:
       - packages/ui/src/marketing-touch-contract
-      - packages/ui/src/components/marketing-touch/marketingTouchController.ts
+      - packages/ui/src/components/marketing-touch
     managed: true
     requires:
       - services

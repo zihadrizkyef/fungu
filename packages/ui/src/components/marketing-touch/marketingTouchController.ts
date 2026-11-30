@@ -23,6 +23,8 @@ export interface MarketingTouchState {
   phase: "idle" | "verifying" | "submitting" | "preparing";
   error: string | null;
   errorAction: MarketingAction["type"] | null;
+  /** Fungu: penanda klaim Coding Plan sukses yang belum ditutup user (docs/fungu/voucher-claimed-banner.md). */
+  claimNotice: { id: string } | null;
 }
 export type MarketingActionResult = {
   status: "success" | "cancelled" | "failure" | "uncertain";
@@ -65,6 +67,7 @@ export function createMarketingTouchController(options: {
     phase: "idle",
     error: null,
     errorAction: null,
+    claimNotice: null,
   }));
   let disposed = false;
   let generation = 0;
@@ -248,6 +251,17 @@ export function createMarketingTouchController(options: {
       report(candidate, "confirm");
       // 复制是可重复操作；不能沿用领取的完成清理，否则首次复制就会移除内容。
       if (action.type === "copy_text") return result;
+      // Fungu: klaim berjalan otomatis, jadi umpan balik sukses cukup banner "Voucher claimed"
+      // yang bisa ditutup user. Dialog hasil server tidak dibuka agar tidak menghalangi.
+      // Spec: docs/fungu/voucher-claimed-banner.md
+      if (action.type === "claim_zcode_plan") {
+        store.setState({ claimNotice: { id: `${key(candidate.delivery)}:${Date.now()}` } });
+        if (store.getState().dialog === candidate) {
+          store.setState({ dialog: null });
+          release(candidate);
+        }
+        return result;
+      }
       if (
         action.type !== "navigate" &&
         candidate.delivery.resource_position === "banner" &&
@@ -329,6 +343,9 @@ export function createMarketingTouchController(options: {
     clearError() {
       store.setState({ error: null, errorAction: null });
     },
+    dismissClaimNotice() {
+      store.setState({ claimNotice: null });
+    },
     dispose() {
       disposed = true;
       generation++;
@@ -338,7 +355,7 @@ export function createMarketingTouchController(options: {
       release(waitingPopup);
       release(waitingResult);
       release(deferredBanner);
-      store.setState({ banner: null, dialog: null, pending: false });
+      store.setState({ banner: null, dialog: null, pending: false, claimNotice: null });
     },
   };
 }

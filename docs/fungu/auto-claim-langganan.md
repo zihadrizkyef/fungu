@@ -28,7 +28,7 @@ Server ──marketing/touch──▶ poller (interval 10 mnt prod / 30 dtk dev)
                               ▼
                     controller.clickBanner()  ── jalur identik klik manual ──▶ klaim
                               │
-                  sukses: dialog hasil diantrikan (waitingResult)
+                  sukses: penanda banner "Voucher claimed" diisi (tanpa dialog)
                   gagal : state.error, banner kandidat sama tidak dicoba ulang
 ```
 
@@ -47,9 +47,10 @@ Server ──marketing/touch──▶ poller (interval 10 mnt prod / 30 dtk dev)
 5. **Background di desktop**: pada desktop, poller marketing-touch tetap berjalan saat
    `document.visibilityState === "hidden"` (jendela di-hide ke tray oleh close-to-tray, renderer
    tetap hidup). Di web tetap mengikuti perilaku upstream: polling berhenti saat tab hidden.
-6. **Dialog diantrikan saat hidden**: `canOpenMarketingPopup` menolak membuka popup saat
-   document hidden, jadi dialog sukses/gagal klaim background diantrikan dan muncul saat jendela
-   dibuka lagi. Klaim itu sendiri tidak tergantung visibilitas.
+6. **Penanda saat hidden**: klaim sukses mengisi penanda banner "Voucher claimed"
+   ([voucher-claimed-banner.md](voucher-claimed-banner.md)); banner itu terlihat begitu jendela
+   dibuka lagi. Dialog hasil server tidak dibuka untuk klaim sukses. Dialog **kegagalan** klaim
+   di background tetap diantrikan `canOpenMarketingPopup` dan muncul saat jendela dibuka.
 7. **Ditempat di root**: `MarketingAutoClaim` dirender di level `MarketingTouchProvider` (root
    React), bukan di slot sidebar `SidebarBottomActivity`, agar tidak bergantung pada UI mana yang
    sedang ter-mount.
@@ -57,8 +58,8 @@ Server ──marketing/touch──▶ poller (interval 10 mnt prod / 30 dtk dev)
 ## Skenario penerimaan
 
 - Banner klaim muncul saat jendela aktif → terklaim otomatis sekali, tanpa klik.
-- Jendela ditutup ke tray, banner klaim datang dari poller background → terklaim otomatis; dialog
-  hasil muncul saat jendela dibuka.
+- Jendela ditutup ke tray, banner klaim datang dari poller background → terklaim otomatis; banner
+  "Voucher claimed" tampil saat jendela dibuka.
 - Klaim gagal (mis. kuota habis) → tidak dicoba ulang pada kandidat yang sama; dialog kegagalan
   tampil saat jendela dibuka.
 - Belum login → tidak ada klik otomatis dan tidak ada dialog login liar.

@@ -6,14 +6,19 @@ import { MarketingTouchContext } from "@/components/marketing-touch/MarketingTou
 const subscribeNoop = () => () => {};
 
 /**
- * 仲裁层（SidebarBottomActivity）用它只读订阅左下角领 token banner 是否可见；
+ * 仲裁层（SidebarBottomActivity）用它只读订阅左下角活动槽位是否被营销系统占用：
+ * 领取成功提示（Fungu, docs/fungu/voucher-claimed-banner.md）或领 token banner 任一可见即占用。
  * 判断源仍是 controller.store，本 hook 不持有任何状态。
  */
 export function useMarketingBannerVisible(): boolean {
   const controller = useContext(MarketingTouchContext);
   return useSyncExternalStore(
     controller ? controller.store.subscribe : subscribeNoop,
-    () => (controller ? isMarketingBannerRenderable(controller.store.getState().banner) : false),
+    () =>
+      controller
+        ? controller.store.getState().claimNotice !== null ||
+          isMarketingBannerRenderable(controller.store.getState().banner)
+        : false,
     () => false,
   );
 }

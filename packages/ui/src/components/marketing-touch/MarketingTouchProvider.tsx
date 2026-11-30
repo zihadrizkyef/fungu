@@ -29,7 +29,10 @@ import { useCloudHeroEnvironment } from "@/components/cloud-content-dialog/useCl
 import { MarketingDialogs } from "@/components/marketing-touch/MarketingDialogs.js";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
-import { MarketingBannerView } from "@/components/marketing-touch/MarketingBanner.js";
+import {
+  MarketingBannerView,
+  MarketingClaimNoticeView,
+} from "@/components/marketing-touch/MarketingBanner.js";
 import {
   canOpenMarketingPopup,
   marketingLabel,
@@ -369,7 +372,25 @@ export function MarketingTouchProvider({
 
 export function MarketingBanner() {
   const controller = useContext(Context);
-  return controller ? <ConnectedBanner controller={controller} /> : null;
+  return controller ? <MarketingSlot controller={controller} /> : null;
+}
+// Fungu: penanda klaim Coding Plan sukses (docs/fungu/voucher-claimed-banner.md) memakai slot
+// aktivitas sidebar yang sama dengan banner marketing. Klaim berjalan otomatis, jadi penanda ini
+// menggantikan dialog hasil; klik mana saja pada kartu menutupnya.
+function MarketingSlot({ controller }: { controller: MarketingTouchController }) {
+  const claimNotice = useStore(controller.store, (state) => state.claimNotice);
+  const { intl } = useZCodeIntl();
+  if (claimNotice) {
+    return (
+      <MarketingClaimNoticeView
+        title={intl.formatMessage({ id: "manualClaimPlan.claim.notice.title" })}
+        description={intl.formatMessage({ id: "manualClaimPlan.claim.notice.description" })}
+        dismissLabel={intl.formatMessage({ id: "manualClaimPlan.claim.notice.dismiss" })}
+        onDismiss={() => controller.dismissClaimNotice()}
+      />
+    );
+  }
+  return <ConnectedBanner controller={controller} />;
 }
 // Fungu: auto-claim di level root, bukan slot sidebar (SidebarBottomActivity), supaya tidak
 // bergantung pada UI mana yang sedang ter-mount. Selama renderer hidup — termasuk saat jendela

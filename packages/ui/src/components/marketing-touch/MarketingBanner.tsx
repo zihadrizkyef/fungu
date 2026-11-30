@@ -1,4 +1,4 @@
-import { LoaderCircle, XIcon } from "lucide-react";
+import { GiftIcon, LoaderCircle, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { useEffect, useState } from "react";
 import { CloudInteractiveBundleHero } from "@/components/cloud-content-dialog/CloudDialogHero.js";
@@ -26,6 +26,45 @@ export function MarketingBannerView(props: MarketingBannerProps) {
       key={props.bundle?.resolvedUrl ?? props.video?.src ?? props.src}
       {...props}
     />
+  );
+}
+
+/**
+ * Fungu: kartu penanda klaim Coding Plan sukses (docs/fungu/voucher-claimed-banner.md).
+ * Seluruh kartu adalah tombol: satu-satunya aksi adalah menutup penanda, jadi tidak ada
+ * tombol bersarang dan tidak ada jalur tutup kedua.
+ */
+export function MarketingClaimNoticeView({
+  title,
+  description,
+  dismissLabel,
+  onDismiss,
+}: {
+  title: string;
+  description: string;
+  dismissLabel: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-testid="marketing-claim-notice"
+      aria-label={`${title}. ${dismissLabel}`}
+      onClick={onDismiss}
+      className="flex w-full items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
+    >
+      <span
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success/14 text-success dark:bg-success/18"
+        aria-hidden="true"
+      >
+        <GiftIcon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-foreground">{title}</span>
+        <span className="block truncate text-xs text-foreground-subtle">{description}</span>
+      </span>
+      <XIcon className="size-3.5 shrink-0 text-foreground-subtle" aria-hidden="true" />
+    </button>
   );
 }
 
