@@ -447,6 +447,12 @@ export interface ConversationComposerProps {
   modelSelectionPending?: boolean;
   onRetryInitialization?: () => void;
   onRetryError?: () => void;
+  /**
+   * Fungu: dipanggil setelah login Claude berhasil dari banner error
+   * `fungu.claude.loginRequired`. Tanpa ini banner hanya ditutup dan user harus mengirim ulang
+   * sendiri; dengan ini host mengirim ulang input yang gagal (docs/fungu/claude-subscription.md).
+   */
+  onClaudeLoggedIn?: () => void;
   /** 当前 Task 可用的 Highspeed 卡；只影响静态标识和模型锁定。 */
   highspeedCard?: HighspeedCardSnapshot | null;
   /**
@@ -609,6 +615,7 @@ function ConversationComposerImpl({
   modelSelectionPending = false,
   onRetryInitialization,
   onRetryError,
+  onClaudeLoggedIn,
   highspeedCard = null,
   highspeedActivationCardId = null,
   onHighspeedActivationApplied,
@@ -2980,8 +2987,9 @@ function ConversationComposerImpl({
             modelConfigTarget={modelConfigTarget}
             extraAction={
               // Fungu: login Claude langsung dari banner error, tanpa membuka terminal.
+              // Setelah login host bisa langsung melanjutkan giliran yang gagal.
               visibleError.code === CLAUDE_LOGIN_REQUIRED_ERROR_CODE ? (
-                <ClaudeLoginErrorAction onLoggedIn={onDismissError} />
+                <ClaudeLoginErrorAction onLoggedIn={onClaudeLoggedIn ?? onDismissError} />
               ) : undefined
             }
           />

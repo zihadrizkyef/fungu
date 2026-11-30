@@ -393,6 +393,7 @@ import {
   type ConversationSelectionReference,
 } from "@/lib/conversationSelectionReference.js";
 import {
+  CLAUDE_LOGIN_REQUIRED_ERROR_CODE,
   CLAUDE_QUOTA_CONTINUE_PROMPT,
   ClaudeQuotaContinueBanner,
   isClaudeCliProvider,
@@ -5956,6 +5957,65 @@ export function SessionPane({
     cancelAutoRetry();
     composerBanner?.dismiss();
   }, [cancelAutoRetry, composerBanner]);
+  // Fungu: setelah login Claude dari banner selesai, kirim ulang input user yang gagal supaya
+  // chat lanjut sendiri tanpa user menekan Kirim lagi (docs/fungu/claude-subscription.md).
+  // Engine claude-cli belum punya rewind/retry kanonik, jadi giliran diulang sebagai pesan baru
+  // berisi teks, lampiran, dan kutipan yang sama; biaya visualnya pesan user tampil dua kali.
+  const handleClaudeLoggedIn = useCallback(() => {
+    // Hanya lanjutkan bila error yang ditampilkan memang login Claude; login dari jalur lain
+    // (mis. Pengaturan) tidak boleh memicu kirim ulang.
+    const isLoginError = composerError?.code === CLAUDE_LOGIN_REQUIRED_ERROR_CODE;
+    handleDismissComposerError();
+    if (!isLoginError) return;
+    const current = snapshotRef.current;
+    if (!retryActionsEnabled || !sessionId || !current) return;
+    if (current.control.phase === "running" || current.control.canStop === true) return;
+    const row = current.rows.window.findLast(
+      (item) => item.kind === "userInput" && item.origin === "realUser",
+    );
+    if (!row || row.kind !== "userInput") return;
+    // Sama seperti retry lain: buang catatan engine (epilogue) supaya hanya input asli terkirim.
+    const text = row.epilogueStart === undefined ? row.text : row.text.slice(0, row.epilogueStart);
+    if (text.trim().length === 0 && (row.attachments?.length ?? 0) === 0) return;
+    const config = current.config;
+    const reasoningLevel = config.thought.trim();
+    void dispatchCommand(
+      "sendText",
+      {
+        text,
+        ...(row.attachments && row.attachments.length > 0
+          ? { attachments: row.attachments }
+          : {}),
+        requestedDelivery: "startNow",
+        // Pakai seleksi asli baris input; jatuh ke konfigurasi sesi bila baris lama tanpa intent.
+        modelSelection:
+          row.modelSelection ??
+          ({
+            providerId: config.provider,
+            modelId: config.model,
+            ...(reasoningLevel ? { options: { reasoningLevel } } : {}),
+          } as const),
+        mode: row.mode ?? config.mode,
+        ...(row.planEnabled === undefined ? {} : { planEnabled: row.planEnabled }),
+        ...(row.conversationQuotes && row.conversationQuotes.length > 0
+          ? { conversationQuotes: row.conversationQuotes }
+          : {}),
+      },
+      sessionId,
+      current.revision,
+      current.logEpoch,
+    )
+      .then((ack) => {
+        if (ack.status !== "accepted" && ack.status !== "duplicate") {
+          logger.warn(
+            `[claude-login] kirim ulang setelah login ditolak: ${ack.status} ${ack.reasonCode ?? ""}`,
+          );
+        }
+      })
+      .catch((error: unknown) => {
+        logger.warn("[claude-login] kirim ulang setelah login gagal", { error });
+      });
+  }, [composerError, dispatchCommand, handleDismissComposerError, retryActionsEnabled, sessionId]);
   // 远端 workspace 的模型目录来自远端 Registry；本机配置保存后由 Provisioning 自动下发，
   // 因此缺模型横幅只切换措辞，配置/升级动作仍统一指向本机。
   const modelConfigTarget: ChatErrorBannerModelConfigTarget = isRemoteWorkspaceIdentity(
@@ -6583,6 +6643,7 @@ export function SessionPane({
       modelGuide={modelGuide}
       error={composerError}
       onDismissError={handleDismissComposerError}
+      onClaudeLoggedIn={handleClaudeLoggedIn}
       onRetryInitialization={handleRetrySubscribe}
       // Fungu: tombol Retry banner juga menjalankan auto retry sekarang (docs/fungu/auto-retry-error.md).
       onRetryError={

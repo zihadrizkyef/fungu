@@ -45,7 +45,7 @@ Karena itu setting service menyimpan kunci Fungu (`FUNGU_OWNED_SETTING_KEYS` di 
 - Nilai pilihan memakai provider semu `claude-cli` dan `modelId` = nilai `--model` dari CLI (mis. `haiku`, `claude-opus-4-8`).
 - Memilih model Claude tidak lewat Provider Registry ZCode: preflight giliran di zcode-cli melewati pemeriksaan registry untuk provider `claude-cli`.
 - Pintasan login di composer: bila model Claude dipilih dan status `logged-out` atau `expired`, toolbar menampilkan tombol **Login Claude** di sebelah pemilih model. Status hanya dibaca saat model Claude dipilih, jadi chat lain tidak menjalankan `claude`. Tombol hilang sendiri setelah login berhasil. Status dibaca ulang saat jendela kembali fokus, supaya login yang kedaluwarsa di tengah sesi juga memunculkan tombol.
-- Banner error chat dengan kode `fungu.claude.loginRequired` (mis. CLI menjawab "Not logged in") menampilkan tombol **Login Claude** yang sama. Setelah login berhasil, banner ditutup dan user tinggal mengirim ulang.
+- Banner error chat dengan kode `fungu.claude.loginRequired` (mis. CLI menjawab "Not logged in") menampilkan tombol **Login Claude** yang sama. Setelah login berhasil, banner ditutup dan Fungu langsung mengirim ulang input user terakhir yang gagal (teks, lampiran, dan kutipan yang sama) supaya chat lanjut tanpa user menekan Kirim lagi. Engine `claude-cli` belum punya rewind/retry kanonik, jadi giliran diulang sebagai pesan baru: pesan user yang gagal tetap terlihat di transkrip dan muncul sekali lagi diikuti jawaban.
 - Banner error karena batas langganan memakai kode `fungu.claude.quotaExhausted` (waktu reset dibaca dari `rate_limit_event` CLI atau teks error). Banner-nya menawarkan **lanjut otomatis saat kuota kembali**; perilaku lengkap di [claude-quota-continue.md](claude-quota-continue.md).
 - Daftar model Claude di-cache di UI per service: saat composer dibuka lagi (mis. pindah sesi) grup langsung tampil dari cache, lalu disegarkan di latar.
 
@@ -166,7 +166,7 @@ UI sendText (busy) → admit controller
 8. Lanjutan skenario 7 setelah aplikasi dibuka ulang: DeepSeek lalu Haiku tetap menyebut A dan B, tanpa blok susulan ganda.
 9. Sakelar nyala, belum login → tombol **Login** muncul di Pengaturan dan **Login Claude** muncul di composer saat Haiku dipilih. Klik → browser terbuka. Setelah login di browser, status berubah hijau dan kedua tombol hilang tanpa muat ulang.
 10. Tombol login ditekan dua kali → hanya satu proses `claude auth login`.
-11. Belum login, kirim pesan ke Haiku → banner error menampilkan **Login Claude**; setelah login banner hilang.
+11. Belum login, kirim pesan ke Haiku → banner error menampilkan **Login Claude**; setelah login banner hilang dan input yang gagal terkirim ulang otomatis sehingga jawaban muncul tanpa menekan Kirim.
 12. Lampirkan gambar, kirim ke Haiku dan tanya isinya → Claude menjelaskan isi gambar, bukan hanya nama file.
 13. Giliran Haiku berjalan, mode queue, kirim dua pesan → keduanya tampil di panel antrean (ACK kirim cepat), jalan berurutan setelah giliran selesai, masing-masing sebagai giliran baru.
 14. Hapus salah satu item antrean → hilang dari panel dan tidak dijalankan.
