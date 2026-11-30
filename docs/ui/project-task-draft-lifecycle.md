@@ -49,6 +49,10 @@
 辅助对话不在主任务索引中，续发使用侧栏记录的所属主会话查询 Recent 项目归属，命令仍发送给辅助 child；普通会话和 fork 仍查询自身任务。
 发送前冻结归属与完整配置；迟到回执只更新该归属，不因当前导航变化改写其他项目。
 跨 Pane 按发起顺序保留最近已接纳提交，旧回执不能覆盖较新的已接纳配置。
+worktree 新建任务由 Host 编排，首发命令不进入 pending-command 回执账本：renderer 在创建开始即按项目暂存本次
+提交的模型与权限，创建被放弃（`dismissed`）时仅当记录仍是本次 order 才撤销；会话启动（`session-started`）
+视为已接纳。该路径的 `createSession` 还必须携带草稿 `config`，否则会话投影保留运行时缺省模型与 `build`
+权限，重开会话会把用户的模型/权限选择显示回默认（[worktree §8.1](../git/worktree.md#81-新建-worktree-任务)）。
 其他发送更新 Recent 时不覆盖正在编辑的草稿。
 ModelSelection 按当前 schema 保存 providerId/modelId/options；当前 options 为 reasoningLevel。followup 等 app 设置不并入 Recent。
 Plan 仍是草稿/运行态，不作为全新任务继承的开关。无有效模型时使用现有 ModelSelection View 校验规则，不把菜单第一项另存为默认值。

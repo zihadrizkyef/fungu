@@ -578,14 +578,15 @@ worktree 任务 ──[去审核]──► intent {section: hooks, scopeKey: 项
 
 ```text
 renderer 点发送（☑ worktree，分支 = staging）
- 1 managedWorktreeService.startNewTask({ projectId, ref, firstInput }) → Host
+ 1 managedWorktreeService.startNewTask({ projectId, ref, config, firstInput }) → Host
      Host：创建记录 phase = creating；上报阻止退出事项
      renderer：显示创建视图（用户气泡 + 进度卡片），订阅记录；侧栏显示"创建中"
+     renderer：首发配置作为该项目的 Recent 暂存（创建被放弃时撤销，见 §8.1 末）
  2 Host：预留 bucket → git worktree add --detach wt <sha>（输出实时写入记录）
      失败 → phase = failed（§3.5）；删除本次 bucket
  3 Host：phase = starting-session
      reserveCreatedTask(workspace_key = 项目, root_path = wt, worktree_root = wt 根, project_id, 显式附加目录)
-     → 项目 CLI：createSession(workspaceId = 项目, cwd = wt, worktreeCreation = { path, sha, ref, 输出末尾 })
+     → 项目 CLI：createSession(workspaceId = 项目, cwd = wt, config, worktreeCreation = { path, sha, ref, 输出末尾 })
      → 首条消息
  4 CLI：会话历史第一项为"已创建 worktree"；模型开始运行
  5 Host：删除创建记录；上报阻止退出事项
@@ -593,6 +594,12 @@ renderer 点发送（☑ worktree，分支 = staging）
 ```
 
 "不使用 worktree"：Host 删除残留 worktree，在项目主目录执行第 3 步（不带 cwd 与 `worktreeCreation`）。"放弃"：Host 删除残留 worktree 和记录，renderer 用记录中的首条消息恢复项目草稿。
+
+首发归属与配置：worktree 新建任务由 Host 编排，命令不经过 renderer 的 pending-command 回执账本。因此
+renderer 在创建开始时就按项目作用域暂存本次提交的模型与权限（Recent），创建以 `dismissed` 结束时撤销
+（期间更新过的记录不回滚），会话启动（`session-started`）即保留。`createSession.config` 必须随包一起
+交给 CLI：否则 `applyRequestedSessionConfig` 不运行，会话投影停留在运行时缺省模型与 `build` 权限，
+重开该会话时会显示「Ask before changes」。
 
 ### 8.2 fork 到新 worktree
 
@@ -716,7 +723,7 @@ forkAssistant: {
 
 ## 12. 验收场景
 
-桌面 E2E：`packages/desktop/test/e2e/git/worktrees/manual-review/pending/git-managed-worktree.test.ts` 覆盖 WT-01、WT-05、WT-08、WT-09、WT-29、WT-30、WT-34、WT-35，状态为 manual-review 待人工评审，评审后按 `e2e-case-lifecycle` 转正。回放命令：`ZCODE_E2E_MANUAL_REVIEW=1 E2E_PROVIDER_HTTP_MODE=replay E2E_PROVIDER_REPLAY_FIXTURE_PATH=packages/desktop/test/e2e/fixtures/upstream/git/managed-worktree.json pnpm --filter @zcode/desktop test:e2e -- --spec './test/e2e/git/worktrees/manual-review/pending/git-managed-worktree.test.ts'`；fixture 是合成的固定回复，用例不依赖模型内容。2026-11-04 macOS 回放 4/4 通过。其余场景尚无桌面 E2E；WT-31 / WT-32 的竞态只有 CLI 侧 `session/releaseUnderDirectory` 的独立测试，Host 租约未做并发 E2E。CLI 侧另有独立测试（会话 cwd、历史标记、fork 到 cwd、冷恢复、sessions-index、权限与记忆派生）。WT-36 / WT-37 / WT-38 由 CLI 集成测试 `apps/zcode-cli/packages/bootstrap/tests/v4-worktree-cwd.test.ts` 覆盖（WT-36 只在大小写不敏感的文件系统上执行）；WT-39 由 CLI 的 `official-mcp-auth-port`、`mcp-connection-pool`、`mcp-tool-bridge` 测试覆盖会话 key 的传递，Host 注入 workspace 的一侧没有自动化测试；这四项都没有桌面 E2E。未实跑 Windows / Linux，未做深浅主题视觉验收。
+桌面 E2E：`packages/desktop/test/e2e/git/worktrees/manual-review/pending/git-managed-worktree.test.ts` 覆盖 WT-01、WT-05、WT-08、WT-09、WT-29、WT-30、WT-34、WT-35，状态为 manual-review 待人工评审，评审后按 `e2e-case-lifecycle` 转正。回放命令：`ZCODE_E2E_MANUAL_REVIEW=1 E2E_PROVIDER_HTTP_MODE=replay E2E_PROVIDER_REPLAY_FIXTURE_PATH=packages/desktop/test/e2e/fixtures/upstream/git/managed-worktree.json pnpm --filter @zcode/desktop test:e2e -- --spec './test/e2e/git/worktrees/manual-review/pending/git-managed-worktree.test.ts'`；fixture 是合成的固定回复，用例不依赖模型内容。2026-11-04 macOS 回放 4/4 通过。其余场景尚无桌面 E2E；WT-31 / WT-32 的竞态只有 CLI 侧 `session/releaseUnderDirectory` 的独立测试，Host 租约未做并发 E2E。CLI 侧另有独立测试（会话 cwd、历史标记、fork 到 cwd、冷恢复、sessions-index、权限与记忆派生）。WT-36 / WT-37 / WT-38 由 CLI 集成测试 `apps/zcode-cli/packages/bootstrap/tests/v4-worktree-cwd.test.ts` 覆盖（WT-36 只在大小写不敏感的文件系统上执行）；WT-39 由 CLI 的 `official-mcp-auth-port`、`mcp-connection-pool`、`mcp-tool-bridge` 测试覆盖会话 key 的传递，Host 注入 workspace 的一侧没有自动化测试；这四项都没有桌面 E2E。WT-42（worktree 首发的模型/权限投影与下一次新建的继承）目前只有人工验收，尚无自动化桌面 E2E。未实跑 Windows / Linux，未做深浅主题视觉验收。
 
 | ID    | 场景                                                                | 预期                                                                                                              |
 | ----- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -761,6 +768,7 @@ forkAssistant: {
 | WT-39 | worktree 任务中使用官方 MCP                                         | 授权头请求通过 Host 路由，工具可用                                                                                |
 | WT-40 | 桌面连接远程项目并在两个目录的任务间切换                             | 本地 worktree 能力保留；创建记录与结束事件仍读取 base Host，远端不收到 `managed-worktrees` 请求；手机/Web 不暴露创建能力 |
 | WT-41 | worktree 中待审核的 Hook（WT-18），在任务中点「去审核」并信任        | 设置页按 worktree 列出该条并说明「及其 worktree」；信任后任务的待审核提示消失（§7.3）                                    |
+| WT-42 | 勾选 worktree，选好模型与完全访问后发送                              | 会话投影保留所选模型与权限，重开该会话仍显示同一模型与 Full access；接着新建任务时默认配置沿用同一模型与权限；创建失败后放弃不改变默认配置 |
 
 视觉验证：深色和浅色主题、中文和英文、桌面宽屏和窄屏。
 

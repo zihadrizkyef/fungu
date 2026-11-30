@@ -164,7 +164,7 @@ import {
 } from "@/lib/codingPlanFunnelTelemetry.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { parseModelPickerValue } from "@/lib/zcodeSessionProjection.js";
-import { prepareComposerRecentReceipt } from "@/lib/composerRecent.js";
+import { prepareComposerRecentReceipt, stageWorktreeComposerRecent } from "@/lib/composerRecent.js";
 import { useComposerClientNamespace } from "@/hooks/useServices.js";
 import {
   readPendingTaskDraft,
@@ -4096,11 +4096,15 @@ export function SessionPane({
           toast(intl.formatMessage({ id: "git.managedWorktree.error.slash-unsupported" }));
           return "blocked" as const;
         }
+        // Host 编排的 createSession 也要携带草稿 config：否则 CLI 不跑 applyRequestedSessionConfig，
+        // 会话投影停留在运行时缺省模型与 build 权限，重开该会话会回显「Ask before changes」。
+        const initialConfig = resolveInitialDraftConfig();
         const envelope = createCommandEnvelope({
           type: "createSession",
           sessionId: null,
           payload: {
             workspaceId: workspaceKey,
+            ...(initialConfig ? { config: initialConfig } : {}),
             firstInput: {
               text,
               ...(readyAttachments.length > 0 ? { attachments: readyAttachments } : {}),
@@ -4110,6 +4114,11 @@ export function SessionPane({
             },
           } as never,
         });
+        // Recent：该命令不进入 pending-command 回执账本，创建开始就暂存，creation settlement 再收口。
+        const recentReceipt = prepareComposerRecentReceipt(
+          { ...newTaskComposerScope, projectId },
+          submission,
+        );
         const started = await service.startNewTask({
           workspacePath,
           projectId,
@@ -4120,6 +4129,7 @@ export function SessionPane({
           toast(formatManagedWorktreeError(intl, started.error.code));
           return "blocked" as const;
         }
+        stageWorktreeComposerRecent(started.creationId, recentReceipt);
         onAcceptedSelection?.();
         viewWorktreeCreation(workspacePath, started.creationId, workspaceIdentity);
         return "sent" as const;
@@ -4302,6 +4312,11 @@ export function SessionPane({
       sessionId,
       settleCurrentQueueInputs,
       waitForDraftSession,
+      newTaskComposerScope,
+      workspaceKey,
+      workspacePath,
+      workspaceIdentity,
+      viewWorktreeCreation,
     ],
   );
 

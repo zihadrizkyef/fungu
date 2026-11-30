@@ -11,6 +11,7 @@ const COMPOSER_RECENT_KEY_PREFIX = "zcode-model-selection-recent-v1";
 interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 }
 
 interface ComposerRecent {
@@ -91,6 +92,62 @@ export function acceptComposerRecentReceipt(
 
 let submissionSequence = 0;
 const acceptedSequences = new WeakMap<StorageLike, Map<string, number>>();
+
+interface WorktreeRecentStage {
+  readonly key: string;
+  readonly receipt: ComposerRecentReceipt;
+  readonly previousRaw: string | null;
+}
+
+/**
+ * worktree 新建任务由 Host 编排，首发命令不进入 pending-command 回执账本（没有 accepted ACK 可等），
+ * 但用户点发送后经常立刻去开下一个新 chat。这里在创建开始时就按发起顺序暂存本次提交：
+ * 会话启动（outcome = session-started）即视为已接纳并保留，创建被放弃（dismissed）时按 order 撤销，
+ * 期间被更晚的真实发送/授权覆盖的记录不回滚。
+ */
+const worktreeStages = new Map<string, WorktreeRecentStage>();
+
+export function stageWorktreeComposerRecent(
+  creationId: string,
+  receipt: ComposerRecentReceipt,
+  storage: StorageLike | null = browserStorage(),
+): void {
+  if (!storage) return;
+  const key = resolveComposerRecentKey("", undefined, receipt.scope);
+  let previousRaw: string | null;
+  try {
+    previousRaw = storage.getItem(key);
+  } catch {
+    return;
+  }
+  worktreeStages.set(creationId, { key, receipt, previousRaw });
+  // 格式无效或加速 Provider 由 acceptComposerRecentReceipt 自己跳过，settle 仍按 order 判断。
+  acceptComposerRecentReceipt(receipt, storage);
+}
+
+export function settleWorktreeComposerRecent(
+  creationId: string,
+  outcome: "session-started" | "dismissed",
+  storage: StorageLike | null = browserStorage(),
+): void {
+  const stage = worktreeStages.get(creationId);
+  if (!stage) return;
+  worktreeStages.delete(creationId);
+  if (outcome === "session-started" || !storage) return;
+  try {
+    const current: unknown = JSON.parse(storage.getItem(stage.key) ?? "null");
+    const order =
+      current && typeof current === "object" && !Array.isArray(current)
+        ? (current as { order?: unknown }).order
+        : undefined;
+    // 撤销只针对仍是本次提交的记录；较新的真实发送必须保留。
+    if (order !== stage.receipt.order) return;
+    if (stage.previousRaw === null) storage.removeItem(stage.key);
+    else storage.setItem(stage.key, stage.previousRaw);
+  } catch (error) {
+    logger.warn("[ComposerRecent] 撤销 worktree 暂存配置失败", error);
+  }
+}
 
 function resolveComposerRecentKey(
   workspacePath: string,

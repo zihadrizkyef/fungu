@@ -60,6 +60,7 @@ import {
   useWorktreeSupport,
 } from "@/managed-worktrees/index.js";
 import type { ManagedWorktreeCreationSettlement } from "@zcode/shared";
+import { settleWorktreeComposerRecent } from "@/lib/composerRecent.js";
 import { ScopedErrorBoundary } from "@/ErrorBoundary.js";
 
 import { AUTOMATIONS_TOAST_ANCHOR_ID, AutomationsSection } from "@/settings/AutomationsSection.js";
@@ -1877,6 +1878,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // 创建结束：会话已启动则打开它；放弃则把首条消息放回新草稿（§3.5）。只处理当前展示的记录。
   const handleWorktreeSettlement = useCallback(
     (settlement: ManagedWorktreeCreationSettlement) => {
+      // worktree 首发的 Recent 暂存在创建开始时写入；这里按结局收口，放弃时撤销（不依赖当前焦点）。
+      settleWorktreeComposerRecent(settlement.creationId, settlement.outcome);
       const state = useZCodeSessionStore
         .getState()
         .getWorkspaceState(settlement.workspacePath, workspaceIdentity);
