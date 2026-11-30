@@ -5,9 +5,12 @@ import { useServices } from "@/hooks/useServices.js";
 import type { IntlInstance } from "@/i18n/index.js";
 import { logger } from "@/logger.js";
 import {
+  collectNewPendingInteractions,
   collectPendingInteractionNotificationPayloads,
   collectTerminalTaskNotificationPayloads,
+  pendingInteractionIdMap,
 } from "@/lib/taskNotificationOrchestrator.js";
+import { playTaskNotificationSoundForInteraction } from "@/lib/taskNotificationSound.js";
 import {
   acquireSessionsIndex,
   releaseSessionsIndex,
@@ -113,9 +116,14 @@ export function useWorkspaceTerminalTaskNotifications({
     status: "idle",
   });
   const previousBySessionIdRef = useRef<Map<string, SessionSummary> | null>(null);
+  // 交互卡片（permission / userInput）的提示音基线。与终态通知分开记录：
+  // 终态通知仍交给 platform 判断焦点，声音则由 renderer 在“新卡片出现”时直接播放，
+  // 这样用户正在看 app（窗口聚焦、系统通知被抑制）时也能听到。
+  const previousPendingInteractionBySessionIdRef = useRef<Map<string, string> | null>(null);
 
   useEffect(() => {
     previousBySessionIdRef.current = null;
+    previousPendingInteractionBySessionIdRef.current = null;
     setIndexState({ signature, sessions: [], status: "idle" });
   }, [signature]);
 
@@ -125,6 +133,7 @@ export function useWorkspaceTerminalTaskNotifications({
       // 只看用户开关就订阅 sessions-index，从而越过 conversation 的 readiness gate
       // 访问断连代理。这里共用 workspace rpcReady；本地 workspace 始终为 true。
       previousBySessionIdRef.current = null;
+      previousPendingInteractionBySessionIdRef.current = null;
       setIndexState({ signature, sessions: [], status: "idle" });
       return;
     }
@@ -176,6 +185,10 @@ export function useWorkspaceTerminalTaskNotifications({
     const nextBySessionId = toSessionMap(indexState.sessions);
     if (!previousBySessionId) {
       previousBySessionIdRef.current = nextBySessionId;
+      // 首个 live 帧只做基线：恢复/切 workspace 时不补响历史卡片。
+      previousPendingInteractionBySessionIdRef.current = pendingInteractionIdMap(
+        indexState.sessions,
+      );
       return;
     }
 
@@ -188,6 +201,30 @@ export function useWorkspaceTerminalTaskNotifications({
       showTaskNotification(platform, payload);
     }
     previousBySessionIdRef.current = nextBySessionId;
+
+    // 卡片提示音与系统通知分开：系统通知在任一窗口聚焦时被 platform 抑制，
+    // 而用户正在 app 里工作时同样需要听到“有新卡片在等我”。这里按会话的
+    // interactionId 边沿触发，并复用同一个通知音偏好开关。
+    const previousPendingInteractionBySessionId =
+      previousPendingInteractionBySessionIdRef.current;
+    if (previousPendingInteractionBySessionId) {
+      const appeared = collectNewPendingInteractions({
+        previousInteractionIdBySessionId: previousPendingInteractionBySessionId,
+        sessions: indexState.sessions,
+      });
+      for (const interaction of appeared) {
+        // 同一帧多个会话同时阻塞时，调用方共用同一个 Audio 实例，重复调用只会从头播放一次。
+        playTaskNotificationSoundForInteraction(interaction.interactionId);
+      }
+      if (appeared.length > 0) {
+        logger.debug("[task-notification] 新交互卡片提示音", {
+          sessionIds: appeared.map((interaction) => interaction.sessionId),
+        });
+      }
+    }
+    previousPendingInteractionBySessionIdRef.current = pendingInteractionIdMap(
+      indexState.sessions,
+    );
   }, [enabled, formatMessage, indexState, platform, signature]);
 }
 
@@ -230,6 +267,11 @@ export function usePendingInteractionTaskNotifications({
         formatMessage,
       });
       for (const payload of payloads) {
+        // 当前对话的卡片离用户最近，先在快照边沿响一次；sessions-index 稍后看到同一
+        // interactionId 时会因去重而不再响。系统通知本身是否展示仍交给 platform 判断。
+        if (payload.requestId) {
+          playTaskNotificationSoundForInteraction(payload.requestId);
+        }
         showTaskNotification(platform, payload);
       }
     }

@@ -77,6 +77,39 @@ export function collectTerminalTaskNotificationPayloads(params: {
   return payloads;
 }
 
+/**
+ * 交互卡片提示音的边沿判定。
+ *
+ * 只返回“已在册会话出现了新的 interactionId”的项：新出现的会话（首次加载、恢复、切换
+ * workspace）只入基线，不补响历史卡片；同一 interactionId 的重复帧也不重复响。
+ */
+export function collectNewPendingInteractions(params: {
+  previousInteractionIdBySessionId: ReadonlyMap<string, string>;
+  sessions: readonly SessionSummary[];
+}): Array<{ sessionId: string; interactionId: string }> {
+  const appeared: Array<{ sessionId: string; interactionId: string }> = [];
+  for (const session of params.sessions) {
+    const interactionId = session.pendingInteraction?.interactionId;
+    if (!interactionId) continue;
+    const previousInteractionId = params.previousInteractionIdBySessionId.get(session.sessionId);
+    if (previousInteractionId === undefined || previousInteractionId === interactionId) continue;
+    appeared.push({ sessionId: session.sessionId, interactionId });
+  }
+  return appeared;
+}
+
+/** sessions-index 中每个会话当前的阻塞交互 id 基线（仅 interactionId，不携带问题内容）。 */
+export function pendingInteractionIdMap(
+  sessions: readonly SessionSummary[],
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const session of sessions) {
+    const interactionId = session.pendingInteraction?.interactionId;
+    if (interactionId) map.set(session.sessionId, interactionId);
+  }
+  return map;
+}
+
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

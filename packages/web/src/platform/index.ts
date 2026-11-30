@@ -170,7 +170,11 @@ export function createWebPlatform(options?: {
           body: payload.body,
           silent: true,
         });
-        void playTaskNotificationSound();
+        // 交互卡片（permission/elicitation）的提示音由 renderer 直接播放，
+        // 不受窗口聚焦限制；这里再播一次会双响，只给终态通知留提示音。
+        if (payload.status === "completed" || payload.status === "failed") {
+          void playTaskNotificationSound();
+        }
       } catch {
         // 浏览器通知不可用时静默忽略，避免打断主流程
       }

@@ -40,3 +40,24 @@ export async function playTaskNotificationSound(): Promise<void> {
     // 音效属于增强体验，播放失败时不打断通知主流程。
   }
 }
+
+const MAX_ANNOUNCED_INTERACTION_SOUNDS = 200;
+// 同一张交互卡片会被两条链路先后看到：当前对话的快照（立即）与 sessions-index（含后台
+// 会话）。两处都可以请求提示音，用 interactionId 去重保证一张卡只响一次。
+const announcedInteractionSoundIds = new Set<string>();
+
+/** 新交互卡片出现时播放提示音；同一 interactionId 只响一次。 */
+export function playTaskNotificationSoundForInteraction(interactionId: string): void {
+  const id = interactionId.trim();
+  if (!id || announcedInteractionSoundIds.has(id)) {
+    return;
+  }
+  announcedInteractionSoundIds.add(id);
+  if (announcedInteractionSoundIds.size > MAX_ANNOUNCED_INTERACTION_SOUNDS) {
+    const oldest = announcedInteractionSoundIds.values().next().value;
+    if (oldest !== undefined) {
+      announcedInteractionSoundIds.delete(oldest);
+    }
+  }
+  void playTaskNotificationSound();
+}

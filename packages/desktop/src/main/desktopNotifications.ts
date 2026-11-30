@@ -167,7 +167,12 @@ export function dispatchTaskNotification(options: {
   });
 
   notification.show();
-  options.event.sender.send(PlatformChannels.TaskNotificationSound);
+  // 交互卡片（permission/elicitation）的提示音由 renderer 直接播放：
+  // 那条链路不受“窗口聚焦”抑制，用户正在看 app 时也能听到新卡片。
+  // main 若再发一次会双响，所以这里只给终态（完成/失败）通知发提示音。
+  if (status === "completed" || status === "failed") {
+    options.event.sender.send(PlatformChannels.TaskNotificationSound);
+  }
   return true;
 }
 

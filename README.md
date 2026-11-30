@@ -31,6 +31,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Loading sidebar saat subagent bekerja: baris chat tetap berputar selama subagent-nya masih bekerja (running/waiting/blocked), termasuk setelah giliran utama selesai | [docs/fungu/loading-subagent.md](docs/fungu/loading-subagent.md) | Desktop dan Web |
 | Pembaruan otomatis Fungu: chip update di title bar seperti ZCode, feed `latest.yml` dari GitHub Releases Fungu, dipublikasikan dengan `pnpm fungu:release` | [docs/fungu/pembaruan-otomatis.md](docs/fungu/pembaruan-otomatis.md) | Desktop Windows |
 | Judul sesi dari AI untuk chat Claude: judul dibuat satu panggilan `claude -p` model haiku dari pesan pertama (bukan potongan prompt), tanpa menimpa judul yang sudah diganti user | [docs/fungu/session-title-ai.md](docs/fungu/session-title-ai.md) | Desktop lokal |
+| Bunyi kartu pertanyaan: kartu izin/pertanyaan yang baru muncul berbunyi seperti "sesi selesai", termasuk saat jendela Fungu sedang fokus dan saat kartunya ada di chat lain | [docs/fungu/notifikasi-kartu-pertanyaan.md](docs/fungu/notifikasi-kartu-pertanyaan.md) | Desktop dan Web |
 
 ### Sinkronisasi dengan upstream
 

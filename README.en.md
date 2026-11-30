@@ -31,6 +31,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Sidebar loading while a subagent is working: the chat row keeps spinning while its subagent is still working (running/waiting/blocked), including after the main turn has finished | [docs/fungu/loading-subagent.md](docs/fungu/loading-subagent.md) | Desktop and Web |
 | Fungu auto-update: the same update chip as ZCode in the title bar, fed by a `latest.yml` from Fungu's GitHub Releases and published with `pnpm fungu:release` | [docs/fungu/pembaruan-otomatis.md](docs/fungu/pembaruan-otomatis.md) | Windows desktop |
 | AI session titles for Claude chats: the title is written by one `claude -p` call with the haiku model from the first message (not a prompt excerpt), never overwriting a title the user renamed | [docs/fungu/session-title-ai.md](docs/fungu/session-title-ai.md) | Desktop local |
+| Question card sound: a newly appearing permission/question card plays the same sound as "session finished", including while the Fungu window is focused and when the card belongs to another chat | [docs/fungu/notifikasi-kartu-pertanyaan.md](docs/fungu/notifikasi-kartu-pertanyaan.md) | Desktop and Web |
 
 ### Syncing with upstream
 
