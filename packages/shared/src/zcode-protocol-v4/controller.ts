@@ -81,6 +81,8 @@ export const windowHostControllerTaskActivitySchema = z
     phase: sessionPhaseSchema,
     lastActivityAt: z.number().finite().nonnegative(),
     hasBackgroundWork: z.boolean(),
+    // Fungu：有正在工作的子代理时侧栏显示 loading；缺席等同 false（docs/fungu/loading-subagent.md）。
+    hasRunningSubagent: z.boolean().optional(),
     pendingInteractions: pendingInteractionSummarySchema.optional(),
     // 侧栏工作流运行行；无 run 时缺席。
     workflowActivity: sessionWorkflowActivitySchema.optional(),

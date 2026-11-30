@@ -28,6 +28,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Claude quota: 5-hour and weekly meters (used percentage + reset time) in the composer context popover, in the same slot as the GLM quota | [docs/fungu/kuota-claude.md](docs/fungu/kuota-claude.md) | Desktop local |
 | Auto retry on transient errors: a turn that fails on concurrency/rate limit/network is retried automatically (5s, 10s, 20s) with the same input, so no duplicate message is added and the prompt cache is reused; shows a countdown and a Cancel button | [docs/fungu/auto-retry-error.md](docs/fungu/auto-retry-error.md) | Desktop and Web |
 | Auto continue when the Claude quota returns: a 5-hour/weekly/Opus limit banner with a "continue automatically" checkbox; when the quota is back the session sends one "continue" turn by itself | [docs/fungu/claude-quota-continue.md](docs/fungu/claude-quota-continue.md) | Desktop and Web |
+| Sidebar loading while a subagent is working: the chat row keeps spinning while its subagent is still working (running/waiting/blocked), including after the main turn has finished | [docs/fungu/loading-subagent.md](docs/fungu/loading-subagent.md) | Desktop and Web |
 
 ### Syncing with upstream
 

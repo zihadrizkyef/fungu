@@ -42,6 +42,9 @@ export const sessionSummarySchema = z.object({
   hasBackgroundWork: z.boolean(),
   // 独立 compact 不改变 phase；关闭保护需读取当前活跃工作，旧帧缺失按 false 处理。
   hasCompactWork: z.boolean().optional(),
+  // 有正在工作的子代理（running/waiting/blocked）。Fungu：侧栏在子代理工作时也显示 loading，
+  // 即使父回合已收口；来源是 conversations 的 subagents.running（docs/fungu/loading-subagent.md）。
+  hasRunningSubagent: z.boolean().optional(),
   // 侧栏工作流运行行：有界的 run 摘要，
   // 只装画迷你轨道要的字段；会话没有任何 run 时缺席。optional 兼容旧 frame / 旧 CLI。
   workflowActivity: sessionWorkflowActivitySchema.optional(),

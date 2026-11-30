@@ -13,6 +13,8 @@ export interface TaskListRowActivity {
   phase: SessionSummary["phase"];
   lastActivityAt: number;
   hasBackgroundWork: boolean;
+  /** Fungu：有正在工作的子代理；侧栏据此在父回合收口后继续显示 loading（docs/fungu/loading-subagent.md）。 */
+  hasRunningSubagent?: boolean;
   pendingInteractions?: PendingInteractionSummary;
   /** 侧栏工作流运行行的数据；无 run 时缺席。 */
   workflowActivity?: SessionWorkflowActivity;
@@ -44,15 +46,23 @@ export function isTaskListRowRunning(task: ZCodeTaskMeta): boolean {
 }
 
 /**
- * 列表运行层的成员判定：回合在跑（prewarming/running）**或**挂着后台工作（hasBackgroundWork）。
+ * 列表运行层的成员判定：回合在跑（prewarming/running）**或**挂着后台工作（hasBackgroundWork），
+ * Fungu 追加正在工作的子代理（hasRunningSubagent）。
  *
  * 动态工作流 run 是后台工作——启动轮收口后父会话 phase 已回到 completedSuccess，
  * 但每条 run 进度事件仍会推进 lastActivityAt。运行层若只看 phase，两个各跑一个 run 的会话
  * 都落在按 updatedAt 排序的非运行层，随进度事件互相换位。后台 bash / 分离子代理同理。
- * 转圈图标仍只认 phase（isTaskListRowRunning），这里只决定排序层。
+ * 转圈图标认 phase 或子代理工作态（deriveTaskLeadingIndicator），这里同时决定排序层。
  */
 export function isTaskListRowActive(task: ZCodeTaskMeta): boolean {
-  return isTaskListRowRunning(task) || getTaskListRowActivity(task)?.hasBackgroundWork === true;
+  const activity = getTaskListRowActivity(task);
+  return (
+    isTaskListRowRunning(task) ||
+    activity?.hasBackgroundWork === true ||
+    // Fungu：background work 已消失但 subagent 仍 running 时，spinner 行必须在运行层，
+    // 不能按 updatedAt 漂移（docs/fungu/loading-subagent.md）。
+    activity?.hasRunningSubagent === true
+  );
 }
 
 export function getTaskListAttention(

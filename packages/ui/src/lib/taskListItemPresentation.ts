@@ -45,6 +45,12 @@ export function deriveTaskLeadingIndicator(
     return "loading";
   }
 
+  // Fungu：父回合收口后子代理仍可能在后台工作（running/waiting/blocked），
+  // 侧栏要继续显示 spinner，与"agent 正在思考"一致（docs/fungu/loading-subagent.md）。
+  if (activity?.hasRunningSubagent === true) {
+    return "loading";
+  }
+
   // persisted status=running 只说明上次落盘时还没收到终态，不代表新进 app 后仍在实时运行。
   // loading 必须由当前 runtime 明确证明，否则历史列表会把上次未完成的 task 一直显示成转圈。
   return "none";

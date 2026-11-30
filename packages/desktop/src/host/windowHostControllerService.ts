@@ -125,6 +125,8 @@ function sessionOverlay(
       phase: summary.phase,
       lastActivityAt: summary.lastActivityAt,
       hasBackgroundWork: summary.hasBackgroundWork,
+      // Fungu：侧栏在子代理工作时显示 loading（docs/fungu/loading-subagent.md）。
+      ...(summary.hasRunningSubagent ? { hasRunningSubagent: true } : {}),
       ...(summary.pendingInteractionSummary
         ? { pendingInteractions: summary.pendingInteractionSummary }
         : {}),

@@ -43,6 +43,10 @@ export function deriveSessionSummary(
     if (lastAssistantPreview) break;
   }
   const hasBackgroundWork = snapshot.backgroundWorks.some((work) => work.status === "running");
+  // Fungu：子代理工作态单独派生，不能复用 hasBackgroundWork——background bash / workflow
+  // 也有后台工作，但只有 subagent 需要点亮侧栏 spinner（docs/fungu/loading-subagent.md）。
+  // running 已包含 waiting/blocked；cold recovery 的 seedSubagents 会把幽灵 child 归入 lost。
+  const hasRunningSubagent = (snapshot.subagents?.running.length ?? 0) > 0;
   // 侧栏工作流运行行的数据：
   // 同一 snapshot 的 workflowRuns + backgroundWorks 派生，侧栏不必订阅 run 进度。
   const workflowActivity = deriveSessionWorkflowActivity({
@@ -97,6 +101,7 @@ export function deriveSessionSummary(
     sessionEnded: snapshot.control.sessionEnded,
     hasBackgroundWork,
     hasCompactWork: snapshot.control.activeWorks.some((work) => work.kind === "compact"),
+    hasRunningSubagent,
     ...(workflowActivity === undefined ? {} : { workflowActivity }),
     ...(pendingInteraction ? { pendingInteraction } : {}),
     ...(permissionCount > 0 || userInputCount > 0
@@ -128,6 +133,8 @@ function summariesEqual(a: SessionSummary, b: SessionSummary): boolean {
     a.hasBackgroundWork === b.hasBackgroundWork &&
     // compact 不翻转 phase，必须单独判等，避免开始或结束被合流丢弃；旧帧缺失等同 false。
     Boolean(a.hasCompactWork) === Boolean(b.hasCompactWork) &&
+    // 子代理开始/结束同样不翻转 phase（父回合可能已收口），漏判等会让侧栏 spinner 卡住或漏帧。
+    Boolean(a.hasRunningSubagent) === Boolean(b.hasRunningSubagent) &&
     // phase 翻转 / 结算 / 在跑子代理数变化永不被 conflation 吃掉；反之只改 node 的事件在这里判等
     // （真实系统里它仍会因 lastActivityAt 推进而产帧——那是活动事实，语义不变）。
     JSON.stringify(a.workflowActivity ?? null) === JSON.stringify(b.workflowActivity ?? null) &&

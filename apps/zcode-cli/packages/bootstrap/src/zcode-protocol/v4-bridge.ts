@@ -1586,6 +1586,8 @@ export function createConversationV4Gateway(
         sessionEnded: true,
         hasBackgroundWork: false,
         hasCompactWork: false,
+        // 存储摘要只证明历史终态；子代理工作态必须由 live 投影证明（docs/fungu/loading-subagent.md）。
+        hasRunningSubagent: false,
         lastActivityAt: session.time?.updated ?? 0,
         createdAt: session.time?.created ?? 0,
       });

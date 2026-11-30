@@ -254,6 +254,69 @@ describe("SessionsIndexProjection 黄金测试（L1）", () => {
     expect(summary.hasBackgroundWork).toBe(true);
   });
 
+  it("hasRunningSubagent：子代理工作态独立于 phase，开始/结束都推进侧栏摘要", () => {
+    const events = buildEvents("s-sub", (push) => {
+      push(SessionEventType.SessionCreated, {
+        mode: "default",
+        contextWindow: 200_000,
+      });
+      push(SessionEventType.TurnStarted, { turnNumber: 1, input: "run in background" }, "t1");
+      push(
+        SessionEventType.SubagentSpawned,
+        {
+          agentId: "agent-1",
+          childSessionId: "child-1",
+          agentType: "Explore",
+          description: "inspect project",
+          background: true,
+        },
+        "t1",
+      );
+      // 主回合先收口，subagent 仍在后台工作：phase 已是终态，但侧栏仍要显示 loading。
+      push(
+        SessionEventType.TurnComplete,
+        {
+          response: "",
+          tokenCount: 0,
+          toolCallCount: 0,
+          duration: 0,
+          resultType: "success",
+          historyRoundCount: 1,
+        },
+        "t1",
+      );
+    });
+    const projection = projectionFor("s-sub", events);
+    const extra = { createdAt: 1, lastActivityAt: 2 };
+    const summary = deriveSessionSummary(projection.getSnapshot(), {
+      workspaceId: "ws-1",
+      ...extra,
+    });
+    expect(summary.phase).toBe("completedSuccess");
+    expect(summary.hasRunningSubagent).toBe(true);
+
+    const index = new SessionsIndexProjection("ws-1", "epoch-1");
+    expect(index.upsertFromConversation(projection.getSnapshot(), extra)[0]).toMatchObject({
+      op: "session.upserted",
+      session: { phase: "completedSuccess", hasRunningSubagent: true },
+    });
+    // 同一快照再进不重复产帧；子代理结束必须单独产帧，否则 spinner 会卡住。
+    expect(index.upsertFromConversation(projection.getSnapshot(), extra)).toEqual([]);
+    const [stopped] = buildEvents("s-sub", (push) =>
+      push(SessionEventType.SubagentStopped, {
+        agentId: "agent-1",
+        childSessionId: "child-1",
+        status: "success",
+        summaryText: "done",
+      }),
+    );
+    projection.applyEvent(stopped!);
+    expect(index.upsertFromConversation(projection.getSnapshot(), extra)[0]).toMatchObject({
+      op: "session.upserted",
+      session: { phase: "completedSuccess", hasRunningSubagent: false },
+    });
+  });
+
   it("workflowActivity：从 workflowRuns + workflow 后台工作派生；活动时间不变时只改 node 的事件判等，phase 翻转必产帧", () => {
     const runProgress = (
       push: (type: SessionEventTypeUnion, payload: unknown) => void,

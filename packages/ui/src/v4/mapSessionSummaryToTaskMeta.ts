@@ -95,6 +95,7 @@ export function mapSessionSummaryToTaskMeta(
       phase: summary.phase,
       lastActivityAt: summary.lastActivityAt,
       hasBackgroundWork: summary.hasBackgroundWork,
+      ...(summary.hasRunningSubagent ? { hasRunningSubagent: true } : {}),
       ...(summary.pendingInteractionSummary
         ? { pendingInteractions: summary.pendingInteractionSummary }
         : {}),
