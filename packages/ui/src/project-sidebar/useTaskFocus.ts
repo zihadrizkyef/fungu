@@ -29,11 +29,17 @@ export function useTaskFocus(
       known.current.add(key);
       fresh.current.add(key);
     }
-    const created = tree.tasks.find(
-      (task) => fresh.current.has(taskFocusKey(task)) && isActiveTask(task, active),
-    );
-    if (created) {
-      fresh.current.delete(taskFocusKey(created));
+    // Bug 原因：worktree 会话由 Host 异步创建，结束后才由 shell 打开；用户在创建期间
+    // 新建草稿会清空 draftWorktreeCreationId，shell 结束时的交接随之中止，会话不会成为
+    // active，于是“新会话且正在打开”这一条自动聚焦条件永远不成立，chat 从聚焦侧栏消失。
+    // 修复依据：worktree 任务只由用户操作产生（新建任务勾选 worktree / Fork 到 worktree），
+    // worktreeRoot 是任务行的稳定标记（docs/git/worktree.md §6.6.1），所以新出现的 worktree
+    // 任务直接视为用户开始的新 chat 加入聚焦，不依赖它是否被打开。
+    for (const created of tree.tasks) {
+      const key = taskFocusKey(created);
+      if (!fresh.current.has(key)) continue;
+      if (!isActiveTask(created, active) && !created.worktreeRoot) continue;
+      fresh.current.delete(key);
       setTaskFocused(created, true);
     }
   }, [tree, loading, active, setTaskFocused]);
