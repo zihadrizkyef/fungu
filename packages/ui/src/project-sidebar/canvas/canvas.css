@@ -17,6 +17,7 @@
   --fungu-canvas-unassigned: #7c7466;
   --fungu-canvas-unassigned-fill: rgba(124, 116, 102, 0.1);
   --fungu-canvas-brand: #b86f0c;
+  --fungu-canvas-brand-ink: #fff8ec;
   --fungu-canvas-danger: #c0432f;
   position: relative;
   flex: 1;
@@ -44,6 +45,7 @@
   --fungu-canvas-unassigned: #8d867c;
   --fungu-canvas-unassigned-fill: rgba(141, 134, 124, 0.12);
   --fungu-canvas-brand: #e59a2e;
+  --fungu-canvas-brand-ink: #241a0b;
   --fungu-canvas-danger: #e0604d;
 }
 
@@ -323,12 +325,142 @@
   font-size: 10.5px;
 }
 
-.fungu-canvas-hint {
+/* ---------- HUD mengambang (pengganti bar atas sidebar di mode kanvas) ---------- */
+
+.fungu-canvas-hud {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  transition: opacity 0.2s;
+}
+
+.fungu-canvas-hud.is-hidden,
+.fungu-canvas-settings.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fungu-canvas-hud-primary {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--fungu-canvas-brand);
+  color: var(--fungu-canvas-brand-ink);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+}
+
+.fungu-canvas-hud-primary:hover {
+  filter: brightness(1.07);
+}
+
+.fungu-canvas-hud-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-popover);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+
+.fungu-canvas-hud-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-foreground-subtle);
+  cursor: pointer;
+}
+
+.fungu-canvas-hud-icon:hover {
+  background: var(
+    --color-surface-hover,
+    color-mix(in srgb, var(--color-foreground) 8%, transparent)
+  );
+  color: var(--color-foreground);
+}
+
+.fungu-canvas-hud-view {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-popover);
+  color: var(--color-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+
+.fungu-canvas-hud-view:hover {
+  background: var(
+    --color-surface-hover,
+    color-mix(in srgb, var(--color-foreground) 8%, transparent)
+  );
+}
+
+.fungu-canvas-hud-view > svg:last-child {
+  color: var(--color-foreground-subtle);
+}
+
+/* ---------- Pengaturan di pojok kiri bawah kanvas ---------- */
+
+.fungu-canvas-settings {
   position: absolute;
   left: 10px;
   bottom: 10px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-popover);
+  color: var(--color-foreground-subtle);
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+  transition:
+    opacity 0.2s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.fungu-canvas-settings:hover {
+  background: color-mix(in srgb, var(--color-foreground) 8%, var(--color-popover));
+  color: var(--color-foreground);
+  border-color: var(--color-border-strong, color-mix(in srgb, var(--color-foreground) 30%, transparent));
+}
+
+.fungu-canvas-hint {
+  position: absolute;
+  left: 52px;
+  bottom: 10px;
   z-index: 4;
-  max-width: calc(100% - 120px);
+  max-width: calc(100% - 170px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -415,7 +547,9 @@
   .fungu-canvas-node,
   .fungu-canvas-edge,
   .fungu-canvas-chevron,
-  .fungu-canvas-hint {
+  .fungu-canvas-hint,
+  .fungu-canvas-hud,
+  .fungu-canvas-settings {
     transition: none;
   }
 }

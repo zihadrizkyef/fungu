@@ -1,0 +1,1809 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konsep Kanvas Penuh — Fungu</title>
+<style>
+  /* ============================================================
+     Konsep: panel kiri Fungu menjadi kanvas gaya Obsidian Canvas,
+     penuh dari atas sampai bawah, dengan pengaturan di pojok kiri bawah.
+     Prototipe interaktif — data contoh, bukan kode aplikasi.
+     ============================================================ */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    color:var(--fg);
+    font-family:"Segoe UI",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    background:var(--page-bg);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  button{font:inherit;color:inherit}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+  /* ---------- Token Fungu: gelap hangat & terang krem ---------- */
+  :root[data-theme="dark"]{
+    --page-bg:#100d0a;
+    --app-bg:#1e1a16;
+    --canvas-bg:#191510;
+    --panel:#211c17;
+    --panel-2:#26211b;
+    --card:#2b2620;
+    --bar-bg:#14110d;
+    --border:rgba(250,247,242,.09);
+    --border-strong:rgba(250,247,242,.17);
+    --fg:#ece7df;
+    --fg2:rgba(236,231,223,.64);
+    --fg3:rgba(236,231,223,.38);
+    --brand:#e59a2e;
+    --brand-ink:#241a0b;
+    --hover:rgba(250,247,242,.06);
+    --selected:rgba(250,247,242,.09);
+    --pill-bg:rgba(250,247,242,.07);
+    --dot:rgba(250,247,242,.11);
+    --edge:rgba(214,208,197,.40);
+    --edge-arrow:rgba(214,208,197,.58);
+    --root:#8a6fc9;   --root-fill:rgba(138,111,201,.16);
+    --proj:#8f9d48;   --proj-fill:rgba(143,157,72,.13);
+    --chat:#b4772f;   --chat-fill:rgba(180,119,47,.13);
+    --danger:#e0604d;
+    --shadow-menu:0 18px 48px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+    --shadow-app:0 34px 90px rgba(0,0,0,.55);
+    --user-bubble:rgba(229,154,46,.10);
+    --user-bubble-border:rgba(229,154,46,.28);
+    --stage-glow:radial-gradient(1100px 600px at 50% -10%,#2b231a,#100d0a);
+  }
+  :root[data-theme="light"]{
+    --page-bg:#efe9df;
+    --app-bg:#faf7f2;
+    --canvas-bg:#f4efe6;
+    --panel:#fffdf9;
+    --panel-2:#fbf7f0;
+    --card:#fffdf9;
+    --bar-bg:#f4eee4;
+    --border:rgba(43,38,32,.10);
+    --border-strong:rgba(43,38,32,.20);
+    --fg:#2b2620;
+    --fg2:rgba(43,38,32,.62);
+    --fg3:rgba(43,38,32,.40);
+    --brand:#b86f0c;
+    --brand-ink:#fff8ec;
+    --hover:rgba(43,38,32,.05);
+    --selected:rgba(43,38,32,.08);
+    --pill-bg:rgba(43,38,32,.06);
+    --dot:rgba(43,38,32,.15);
+    --edge:rgba(43,38,32,.34);
+    --edge-arrow:rgba(43,38,32,.50);
+    --root:#6f52b0;   --root-fill:rgba(111,82,176,.10);
+    --proj:#6f7d2f;   --proj-fill:rgba(111,125,47,.10);
+    --chat:#9a5f24;   --chat-fill:rgba(154,95,36,.09);
+    --danger:#c0432f;
+    --shadow-menu:0 18px 44px rgba(60,45,25,.18),0 2px 8px rgba(60,45,25,.10);
+    --shadow-app:0 34px 80px rgba(60,45,25,.22);
+    --user-bubble:rgba(184,111,12,.08);
+    --user-bubble-border:rgba(184,111,12,.22);
+    --stage-glow:radial-gradient(1100px 600px at 50% -10%,#fdfbf7,#efe9df);
+  }
+
+  /* ---------- Panggung: jendela aplikasi 1490x945 ---------- */
+  .stage-wrap{
+    margin:14px auto 56px;overflow:hidden;
+    border-radius:12px;box-shadow:var(--shadow-app);
+    background:var(--app-bg);
+  }
+  .stage{
+    width:1490px;height:945px;flex:none;
+    transform-origin:top left;
+    border:1px solid var(--border);
+    border-radius:12px;overflow:hidden;
+    background:var(--app-bg);
+    position:relative;
+    display:flex;flex-direction:column;
+  }
+  body{background:var(--stage-glow) fixed}
+  .ic{display:block;flex:none}
+
+  /* ---------- Title bar ---------- */
+  .titlebar{
+    height:44px;flex:none;display:flex;align-items:center;gap:10px;
+    padding-left:12px;background:var(--panel);
+    border-bottom:1px solid var(--border);
+    user-select:none;
+  }
+  .tb-brand{display:flex;align-items:center;gap:8px;min-width:210px}
+  .tb-logo{width:22px;height:22px;border-radius:6px;display:block}
+  .tb-name{font-size:13px;font-weight:650;letter-spacing:.1px}
+  .tb-crumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg2);white-space:nowrap}
+  .tb-crumb .sep{color:var(--fg3)}
+  .tb-center{flex:1;display:flex;justify-content:center}
+  .tb-search{
+    width:340px;height:28px;display:flex;align-items:center;gap:8px;
+    padding:0 10px;border:1px solid var(--border);border-radius:8px;
+    background:var(--panel-2);color:var(--fg3);font-size:11.5px;cursor:text;
+  }
+  .tb-search .kbd{margin-left:auto;display:flex;gap:3px}
+  .kbd kbd{
+    font:inherit;font-size:9.5px;padding:1px 4px;border:1px solid var(--border);
+    border-bottom-color:var(--border-strong);border-radius:4px;color:var(--fg3);background:var(--card);
+  }
+  .tb-right{display:flex;align-items:center;gap:2px;margin-left:auto}
+  .tb-icon{width:30px;height:30px;display:grid;place-items:center;border:0;background:transparent;color:var(--fg2);border-radius:7px;cursor:pointer}
+  .tb-icon:hover{background:var(--hover);color:var(--fg)}
+  .win{display:flex;align-items:center;margin-left:4px}
+  .win button{width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--fg2);cursor:pointer}
+  .win button:hover{background:var(--hover);color:var(--fg)}
+  .win button.close:hover{background:#c9452f;color:#fff}
+
+  /* ---------- Layout ---------- */
+  .layout{flex:1;min-height:0;display:flex}
+  .sidebar{
+    width:var(--sidebar-w,700px);flex:none;min-width:0;
+    display:flex;flex-direction:column;
+    background:var(--panel);position:relative;
+  }
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--app-bg);border-left:1px solid var(--border)}
+
+  /* Aksi kanvas mengambang: kanvas memenuhi panel dari atas sampai bawah,
+     jadi kontrol lama (bar atas + footer) dipindah ke atas kanvas. */
+  .canvas-hud{position:absolute;left:10px;top:10px;z-index:9;display:flex;align-items:center;gap:6px;max-width:calc(100% - 20px);transition:opacity .22s}
+  /* Saat kanvas digeser/di-zoom, HUD dan hint menyingkir dulu supaya pandangan bersih. */
+  .canvas.is-moving .canvas-hud,.canvas.is-moving .canvas-hint{opacity:0;pointer-events:none}
+  .canvas.is-moving{cursor:grabbing}
+  .hud-new{
+    height:30px;display:flex;align-items:center;gap:6px;padding:0 8px 0 10px;flex:none;
+    border:0;border-radius:7px;background:var(--brand);color:var(--brand-ink);
+    font-size:11.5px;font-weight:650;cursor:pointer;
+    box-shadow:0 8px 22px rgba(0,0,0,.24);
+  }
+  .hud-new:hover{filter:brightness(1.06)}
+  .hud-new .caret{opacity:.72;border-left:1px solid color-mix(in srgb,var(--brand-ink) 24%,transparent);padding-left:5px;display:flex}
+  .hud-group{
+    display:flex;align-items:center;gap:1px;padding:2px;flex:none;
+    border:1px solid var(--border);border-radius:8px;background:var(--panel);
+    box-shadow:0 8px 22px rgba(0,0,0,.22);
+  }
+  .hud-group button{
+    height:26px;min-width:26px;display:flex;align-items:center;justify-content:center;gap:5px;
+    border:0;border-radius:6px;background:transparent;color:var(--fg2);cursor:pointer;
+  }
+  .hud-group button:hover{background:var(--hover);color:var(--fg)}
+  .hud-view{font-size:11px;font-weight:600;color:var(--fg);padding:0 7px}
+  .hud-view .chev{color:var(--fg3);display:flex}
+  .mini-btn{width:24px;height:24px;display:grid;place-items:center;border:0;background:transparent;color:var(--fg2);border-radius:6px;cursor:pointer}
+  .mini-btn:hover{background:var(--hover);color:var(--fg)}
+
+  /* ---------- Kanvas ---------- */
+  .canvas{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--canvas-bg);touch-action:none;cursor:grab}
+  .canvas.panning{cursor:grabbing}
+  .dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,var(--dot) 0 1px,transparent 1.15px);background-size:22px 22px}
+  .scene{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0}
+  #edges{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+  #edges .edge{fill:none;stroke:var(--edge);stroke-width:1.6;transition:opacity .16s}
+  #edges .edge.dim{opacity:.13}
+  .nodes{position:absolute;left:0;top:0;width:1px;height:1px}
+
+  .node{
+    position:absolute;left:0;top:0;
+    display:flex;align-items:center;gap:7px;
+    padding:0 10px;border:2px solid var(--c);border-radius:7px;
+    color:var(--fg);cursor:default;user-select:none;
+    text-align:left;
+    box-shadow:0 1px 2px rgba(0,0,0,.14);
+    transition:border-color .15s,box-shadow .15s,opacity .18s;
+  }
+  .node:hover{border-color:var(--c-hover)}
+  .node.selected{outline:2px solid var(--brand);outline-offset:2px;z-index:6}
+  .node.dragging{transition:none;z-index:7;cursor:grabbing}
+  .node.dim{opacity:.34}
+  .node.removing{opacity:0;pointer-events:none}
+  .node:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+  .node.root{--c:var(--root);--c-hover:var(--root);--fill:var(--root-fill);background:var(--fill);flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+  .node.project{--c:var(--proj);--c-hover:var(--proj);--fill:var(--proj-fill);background:var(--fill)}
+  .node.chat{--c:var(--chat);--c-hover:var(--chat);--fill:var(--chat-fill);background:var(--fill)}
+  .node.chat.running{border-color:color-mix(in srgb,var(--brand) 62%,var(--chat))}
+  .node.chat.attention{border-color:color-mix(in srgb,var(--danger) 58%,var(--chat))}
+  .node.chat.draft{border-style:dashed}
+
+  .root .title{font-size:14px;font-weight:650;line-height:1.15;letter-spacing:.1px}
+  .root .sub{font-size:10px;color:var(--fg3);line-height:1.2}
+  .node-title{
+    flex:1;font-size:12.4px;font-weight:600;line-height:1.22;min-width:0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:pretty;
+  }
+  .project .node-title{font-size:13px;font-weight:620}
+  .chat .node-title{color:color-mix(in srgb,var(--fg) 92%,var(--chat))}
+
+  .dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--chat)}
+  .dot.running{background:var(--brand);animation:pulse 2.4s ease-out infinite}
+  .dot.attention{background:var(--danger)}
+  .unread-dot{position:absolute;top:7px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--canvas-bg)}
+
+  .count-pill{
+    margin-left:auto;display:flex;align-items:center;gap:2px;flex:none;
+    border:0;border-radius:99px;background:var(--pill-bg);color:var(--fg2);
+    font-size:10px;line-height:1;padding:2px 5px;cursor:pointer;
+  }
+  .count-pill:hover{background:var(--selected);color:var(--fg)}
+  .count-pill.static{cursor:default;opacity:.62}
+  .count-pill.static:hover{background:var(--pill-bg);color:var(--fg2)}
+  .count-pill .chev{transition:transform .15s;color:var(--fg3)}
+  .count-pill.collapsed .chev{transform:rotate(-90deg)}
+
+  .node-tools{position:absolute;top:-11px;right:-9px;display:flex;gap:3px;opacity:0;pointer-events:none;transition:opacity .12s}
+  .node:hover .node-tools,.node.selected .node-tools,.node:focus-within .node-tools{opacity:1;pointer-events:auto}
+  .node-tools button{
+    width:22px;height:22px;display:grid;place-items:center;
+    border:1px solid var(--border-strong);border-radius:6px;
+    background:var(--card);color:var(--fg2);cursor:pointer;
+    box-shadow:0 2px 8px rgba(0,0,0,.28);
+  }
+  .node-tools button:hover{color:var(--fg);border-color:var(--brand)}
+
+  .rename{
+    width:100%;min-width:40px;font:inherit;font-weight:600;
+    color:var(--fg);background:color-mix(in srgb,var(--canvas-bg) 60%,transparent);
+    border:1px dashed var(--brand);border-radius:4px;padding:1px 3px;outline:none;
+  }
+
+  .canvas-tools{
+    position:absolute;right:10px;bottom:10px;z-index:8;
+    display:flex;align-items:center;gap:1px;padding:3px;
+    background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    box-shadow:0 10px 28px rgba(0,0,0,.30);
+  }
+  .canvas-tools button{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--fg2);cursor:pointer}
+  .canvas-tools button:hover{background:var(--hover);color:var(--fg)}
+  #zoomPct{min-width:38px;text-align:center;font-size:10.5px;color:var(--fg2);font-variant-numeric:tabular-nums}
+  .canvas-hint{
+    position:absolute;left:52px;bottom:10px;z-index:7;
+    display:flex;align-items:center;gap:6px;padding:5px 10px;
+    background:var(--panel);border:1px solid var(--border);border-radius:99px;
+    font-size:10.5px;color:var(--fg2);box-shadow:0 8px 22px rgba(0,0,0,.22);
+    transition:opacity .35s;pointer-events:none;
+  }
+  .canvas-hint.gone{opacity:0}
+  body.narrow .canvas-hint{display:none}
+  .canvas-hint b{font-weight:600;color:var(--fg)}
+
+  /* ---------- Tombol pengaturan: pojok kiri bawah kanvas ----------
+     Avatar dan pengaturan digabung jadi satu tombol: avatar akun dengan
+     lencana gear kecil di sudutnya. Klik = buka menu pengaturan. */
+  .settings-fab{
+    position:absolute;left:10px;bottom:10px;z-index:9;
+    width:34px;height:34px;display:grid;place-items:center;
+    border:0;border-radius:50%;
+    background:var(--brand);color:var(--brand-ink);cursor:pointer;
+    font-size:12.5px;font-weight:700;letter-spacing:.2px;
+    box-shadow:0 10px 28px rgba(0,0,0,.30);
+    transition:filter .15s,box-shadow .15s;
+  }
+  .settings-fab:hover{filter:brightness(1.07)}
+  .settings-fab .fab-gear{
+    position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;
+    display:grid;place-items:center;border-radius:50%;
+    background:var(--panel-2);border:1px solid var(--border-strong);
+    color:var(--fg2);box-shadow:0 2px 6px rgba(0,0,0,.32);
+    transition:color .15s,border-color .15s;
+  }
+  .settings-fab:hover .fab-gear{color:var(--fg)}
+  .settings-fab.open .fab-gear{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 48%,var(--border))}
+  .settings-pop{
+    position:absolute;left:10px;bottom:50px;z-index:120;width:242px;padding:6px;
+    background:var(--panel-2);border:1px solid var(--border-strong);border-radius:10px;
+    box-shadow:var(--shadow-menu);
+  }
+  .settings-pop[hidden]{display:none}
+  .sp-head{display:flex;align-items:center;gap:9px;padding:7px 8px 8px}
+  .sp-head .avatar{width:26px;height:26px;font-size:11px}
+  .sp-id{min-width:0;line-height:1.25}
+  .sp-id strong{display:block;font-size:11.8px;font-weight:650}
+  .sp-id span{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--fg3)}
+  .sp-id .connect-dot{width:5px;height:5px;border-radius:50%;background:var(--proj);flex:none}
+  .sp-item{
+    width:100%;display:flex;align-items:center;gap:8px;text-align:left;
+    border:0;border-radius:6px;background:transparent;color:var(--fg);
+    font-size:11.8px;padding:6px 8px;cursor:pointer;white-space:nowrap;
+  }
+  .sp-item:hover{background:var(--selected)}
+  .sp-item .mi{width:14px;display:grid;place-items:center;color:var(--fg2);flex:none}
+  .sp-item .tail{margin-left:auto;font-size:9.5px;color:var(--fg3)}
+  .sp-item .tail.on{color:var(--brand)}
+  .sp-sep{height:1px;background:var(--border);margin:4px 2px}
+  .sp-foot{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 3px;font-size:9.5px;color:var(--fg3)}
+
+  .canvas-empty{
+    position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;
+  }
+  .canvas-empty[hidden]{display:none}
+  .canvas-empty img{width:46px;height:46px;border-radius:12px}
+  .canvas-empty h3{margin:2px 0 0;font-size:14px}
+  .canvas-empty p{margin:0;font-size:11.5px;color:var(--fg2);max-width:250px;line-height:1.45}
+
+  .avatar{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:var(--brand-ink);font-size:10px;font-weight:700}
+  .who{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+  .who strong{font-size:11.5px;font-weight:600}
+  .who span{font-size:9.5px;color:var(--fg3)}
+
+  .resizer{
+    position:absolute;top:0;bottom:0;right:-3px;width:7px;z-index:10;
+    cursor:col-resize;background:transparent;
+  }
+  .resizer::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:1px;background:transparent;transition:background .12s}
+  .resizer:hover::after,.resizer.active::after{background:var(--brand)}
+
+  /* ---------- Area chat ---------- */
+  .welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:40px}
+  .welcome[hidden]{display:none}
+  .welcome img{width:64px;height:64px;border-radius:16px;box-shadow:0 12px 34px rgba(0,0,0,.26)}
+  .welcome h1{margin:4px 0 0;font-size:19px;letter-spacing:.1px}
+  .welcome p{margin:0;font-size:12.5px;color:var(--fg2);max-width:380px;line-height:1.55}
+  .welcome-chips{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+  .welcome-chip{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--fg2);border:1px solid var(--border);border-radius:99px;padding:4px 9px;background:var(--panel)}
+
+  .convo{flex:1;min-height:0;display:flex;flex-direction:column}
+  .convo[hidden]{display:none}
+  .convo-head{
+    height:54px;flex:none;display:flex;align-items:center;gap:10px;
+    padding:0 16px;border-bottom:1px solid var(--border);background:var(--panel);
+  }
+  .ch-project{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--fg2);border:1px solid var(--border);border-radius:6px;padding:3px 6px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch-title{margin:0;font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .status-pill{display:flex;align-items:center;gap:5px;flex:none;font-size:10px;border-radius:99px;padding:3px 8px;border:1px solid var(--border);color:var(--fg2);background:var(--panel-2)}
+  .status-pill i{width:5px;height:5px;border-radius:50%;background:var(--fg3)}
+  .status-pill.running{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 36%,transparent);background:color-mix(in srgb,var(--brand) 10%,transparent)}
+  .status-pill.running i{background:var(--brand);animation:pulse 2.4s ease-out infinite}
+  .status-pill.attention{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 36%,transparent);background:color-mix(in srgb,var(--danger) 9%,transparent)}
+  .status-pill.attention i{background:var(--danger)}
+  .ch-actions{margin-left:auto;display:flex;align-items:center;gap:2px}
+
+  .messages{flex:1;min-height:0;overflow-y:auto;padding:22px 26px 10px;scrollbar-gutter:stable}
+  .messages-inner{max-width:660px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+  .msg{display:flex;gap:9px;font-size:12.8px;line-height:1.62}
+  .msg.user{justify-content:flex-end}
+  .msg.user .bubble{
+    max-width:86%;background:var(--user-bubble);border:1px solid var(--user-bubble-border);
+    border-radius:11px 11px 3px 11px;padding:9px 12px;white-space:pre-wrap;
+  }
+  .msg .avatar{width:24px;height:24px;border-radius:7px;flex:none;background:none;display:block;margin-top:2px}
+  .msg .body{min-width:0;flex:1}
+  .msg .who{font-size:10.5px;color:var(--fg3);margin-bottom:2px;font-weight:600;letter-spacing:.2px}
+  .msg p{margin:0;white-space:pre-wrap}
+  .msg p + p{margin-top:8px}
+  .msg code{font-family:"Cascadia Code",Consolas,monospace;font-size:11.5px;background:var(--pill-bg);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+
+  .tool-card{border:1px solid var(--border);border-radius:9px;background:var(--panel);overflow:hidden;margin-top:3px}
+  .tool-head{display:flex;align-items:center;gap:7px;padding:8px 10px;font-size:11.5px;border-bottom:1px solid var(--border)}
+  .tool-head .ticon{color:var(--brand);display:flex}
+  .tool-head strong{font-weight:600}
+  .tool-meta{margin-left:auto;color:var(--fg3);font-size:10.5px;font-variant-numeric:tabular-nums}
+  .tool-files{display:flex;flex-direction:column;gap:3px;padding:8px 10px;background:color-mix(in srgb,var(--canvas-bg) 45%,transparent)}
+  .tool-files code{font-family:"Cascadia Code",Consolas,monospace;font-size:10.5px;color:var(--fg2);background:none;border:0;padding:0}
+
+  .question-card{
+    border:1px solid color-mix(in srgb,var(--brand) 34%,var(--border));
+    background:color-mix(in srgb,var(--brand) 7%,var(--panel));
+    border-radius:11px;padding:12px 13px;margin-left:33px;
+  }
+  .q-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--brand);margin-bottom:6px}
+  .question-card h4{margin:0 0 3px;font-size:12.8px}
+  .question-card p{margin:0 0 10px;font-size:11.5px;color:var(--fg2);line-height:1.5}
+  .q-options{display:flex;flex-direction:column;gap:6px}
+  .q-options button{
+    display:flex;align-items:center;gap:8px;text-align:left;
+    border:1px solid var(--border-strong);border-radius:8px;background:var(--panel);
+    padding:8px 10px;font-size:12px;cursor:pointer;
+  }
+  .q-options button:hover{border-color:var(--brand);background:var(--panel-2)}
+  .q-options button:disabled{opacity:.55;cursor:default}
+  .q-options .q-tag{margin-left:auto;font-size:9.5px;color:var(--brand);border:1px solid color-mix(in srgb,var(--brand) 40%,transparent);border-radius:99px;padding:1px 6px}
+  .q-answer{margin-top:9px;font-size:10.5px;color:var(--fg2)}
+
+  .draft-note{
+    margin-left:33px;border:1px dashed var(--border-strong);border-radius:10px;
+    padding:12px 13px;font-size:12px;color:var(--fg2);background:var(--panel);
+  }
+  .draft-note strong{color:var(--fg);font-weight:600}
+
+  .composer{flex:none;padding:12px 20px 14px}
+  .composer-inner{max-width:660px;margin:0 auto}
+  .composer-box{
+    border:1px solid var(--border-strong);border-radius:12px;background:var(--panel);
+    padding:9px 10px 7px;box-shadow:0 8px 24px rgba(0,0,0,.12);
+  }
+  .composer-box:focus-within{border-color:color-mix(in srgb,var(--brand) 52%,var(--border-strong))}
+  .composer-box textarea{
+    display:block;width:100%;min-height:22px;max-height:120px;resize:none;border:0;outline:none;
+    background:transparent;color:var(--fg);font:inherit;font-size:12.8px;line-height:1.5;
+  }
+  .composer-box textarea::placeholder{color:var(--fg3)}
+  .composer-bar{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .chip{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--fg2);border:1px solid var(--border);border-radius:6px;padding:2px 6px;background:var(--panel-2);white-space:nowrap}
+  .chip.brand{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 30%,transparent)}
+  .send{
+    margin-left:auto;width:28px;height:28px;border:0;border-radius:8px;
+    background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;cursor:pointer;
+  }
+  .send:disabled{opacity:.32;cursor:default}
+  .composer-hint{margin:6px 2px 0;font-size:9.5px;color:var(--fg3);text-align:center}
+
+  /* ---------- Menu, toast ---------- */
+  .menu{
+    position:fixed;z-index:300;min-width:206px;padding:4px;
+    background:var(--panel-2);border:1px solid var(--border-strong);border-radius:9px;
+    box-shadow:var(--shadow-menu);
+  }
+  .menu[hidden]{display:none}
+  .menu-item{
+    width:100%;display:flex;align-items:center;gap:8px;text-align:left;
+    border:0;border-radius:6px;background:transparent;color:var(--fg);
+    font-size:12px;padding:6px 8px;cursor:pointer;white-space:nowrap;
+  }
+  .menu-item:hover{background:var(--selected)}
+  .menu-item .mi{width:14px;display:grid;place-items:center;color:var(--fg2)}
+  .menu-item .tail{margin-left:auto;color:var(--brand)}
+  .menu-item.danger{color:var(--danger)}
+  .menu-sep{height:1px;background:var(--border);margin:4px 2px}
+
+  .toast{
+    position:absolute;right:16px;bottom:104px;
+    z-index:90;display:flex;align-items:center;gap:12px;max-width:380px;
+    background:var(--card);border:1px solid var(--border-strong);border-radius:9px;
+    padding:9px 12px;font-size:11.5px;box-shadow:0 16px 40px rgba(0,0,0,.4);
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+    transform:translateY(8px);
+  }
+  .toast.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+  .toast button{border:0;background:transparent;color:var(--brand);font-weight:650;cursor:pointer;padding:0;white-space:nowrap}
+
+  /* ---------- Bar konsep (di luar jendela aplikasi) ---------- */
+  .demobar{
+    position:fixed;left:0;right:0;bottom:0;z-index:200;height:40px;
+    display:flex;align-items:center;gap:10px;padding:0 12px;
+    background:var(--bar-bg);border-top:1px solid var(--border);
+    font-size:10.8px;color:var(--fg2);
+  }
+  .demo-dot{width:6px;height:6px;border-radius:50%;background:var(--brand);flex:none}
+  .demo-title{color:var(--fg);font-weight:650;white-space:nowrap}
+  .demo-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .demo-spacer{flex:1}
+  .demo-group{display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--border);border-radius:7px;background:var(--panel)}
+  .demo-group > span{padding:0 5px;color:var(--fg3)}
+  .demo-btn{border:0;background:transparent;color:var(--fg2);font-size:10.2px;padding:3px 7px;border-radius:5px;cursor:pointer;white-space:nowrap}
+  .demo-btn:hover{color:var(--fg);background:var(--hover)}
+  .demo-btn.active{background:var(--brand);color:var(--brand-ink);font-weight:650}
+  .demo-action{border:1px solid var(--border);background:var(--panel);color:var(--fg2);border-radius:6px;padding:3px 8px;font-size:10.2px;cursor:pointer;white-space:nowrap}
+  .demo-action:hover{color:var(--fg);border-color:var(--border-strong)}
+
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 45%,transparent)}
+    70%{box-shadow:0 0 0 5px transparent}
+    100%{box-shadow:0 0 0 0 transparent}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  }
+  @media (max-width:1100px){
+    .demo-note{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="stage-wrap" id="stageWrap">
+  <div class="stage" id="stage">
+    <!-- ===== Title bar ===== -->
+    <header class="titlebar">
+      <div class="tb-brand">
+        <img class="tb-logo" src="ikon/fungu-ikon.svg" alt="">
+        <span class="tb-name">Fungu</span>
+        <span class="tb-crumb"><span class="sep">/</span><span>Kerjaan Kantor</span></span>
+      </div>
+      <div class="tb-center">
+        <div class="tb-search" id="globalSearch" role="button" tabindex="0" aria-label="Cari">
+          <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>Cari chat, proyek, isi percakapan…</span>
+          <span class="kbd"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+        </div>
+      </div>
+      <div class="tb-right">
+        <div class="win">
+          <button aria-label="Minimalkan"><svg class="ic" width="10" height="10" viewBox="0 0 10 10"><path d="M2 5h6" stroke="currentColor" stroke-width="1"/></svg></button>
+          <button aria-label="Maksimalkan"><svg class="ic" width="10" height="10" viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1"/></svg></button>
+          <button class="close" aria-label="Tutup"><svg class="ic" width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- ===== Sidebar ===== -->
+      <aside class="sidebar" id="sidebar" aria-label="Kanvas proyek dan chat">
+        <div class="canvas" id="canvas">
+          <div class="dots" id="dots"></div>
+          <div class="scene" id="scene">
+            <svg id="edges" aria-hidden="true">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+                  <path d="M0,0.6 L9,5 L0,9.4 Z" fill="var(--edge-arrow)"></path>
+                </marker>
+              </defs>
+              <g id="edgeGroup"></g>
+            </svg>
+            <div class="nodes" id="nodes"></div>
+          </div>
+
+          <div class="canvas-empty" id="canvasEmpty" hidden>
+            <img src="ikon/fungu-ikon.svg" alt="">
+            <h3>Belum ada yang difokuskan</h3>
+            <p>Kanvas menampilkan project dan chat yang ada di daftar fokus, sama seperti sidebar sekarang.</p>
+            <button class="demo-action" id="openFocusEmpty">Buka Fokus</button>
+          </div>
+
+          <!-- Aksi mengambang: pengganti bar atas sidebar yang dilebur ke kanvas -->
+          <div class="canvas-hud" aria-label="Aksi kanvas">
+            <button class="hud-new" id="newChatBtn">
+              <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Chat baru</span>
+              <span class="caret"><svg class="ic" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            </button>
+            <div class="hud-group">
+              <button id="searchBtn" title="Cari (Ctrl+K)" aria-label="Cari">
+                <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              </button>
+              <button id="newProjectBtn" title="Proyek baru" aria-label="Proyek baru">
+                <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <button id="focusBtn" title="Fokus" aria-label="Fokus">
+                <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="hud-group">
+              <button class="hud-view" id="viewSwitch">
+                <span>Kanvas</span>
+                <span class="chev"><svg class="ic" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-hint" id="canvasHint">
+            <svg class="ic" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9l4-4 4 4M9 5v14M15 15l4 4 4-4M19 19V5"/></svg>
+            <span><b>Seret</b> latar untuk geser · <b>Ctrl+roda</b> untuk zoom</span>
+          </div>
+
+          <div class="canvas-tools" aria-label="Kontrol kanvas">
+            <button id="zoomOut" title="Perkecil" aria-label="Perkecil">
+              <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+            </button>
+            <span id="zoomPct">100%</span>
+            <button id="zoomIn" title="Perbesar" aria-label="Perbesar">
+              <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button id="fitBtn" title="Muat semua (F)" aria-label="Muat semua">
+              <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            </button>
+          </div>
+
+          <!-- Tombol pengaturan di pojok kiri bawah kanvas -->
+          <button class="settings-fab" id="sideSettings" title="Pengaturan & akun" aria-label="Pengaturan dan akun" aria-expanded="false">
+            <span>Z</span>
+            <span class="fab-gear" aria-hidden="true">
+              <svg class="ic" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V22a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.36.4.66.74.86.29.17.62.26.95.26H22a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+            </span>
+          </button>
+
+          <div class="settings-pop" id="settingsPop" role="menu" aria-label="Pengaturan dan akun" hidden>
+            <div class="sp-head">
+              <span class="avatar">Z</span>
+              <div class="sp-id"><strong>zihad</strong><span><i class="connect-dot"></i> Connect · Fungu Pro</span></div>
+            </div>
+            <div class="sp-sep"></div>
+            <button class="sp-item" role="menuitem" data-sp="settings"><span class="mi"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>Pengaturan</button>
+            <button class="sp-item" role="menuitem" data-sp="automations"><span class="mi"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>Automations</button>
+            <button class="sp-item" role="menuitem" data-sp="plugins"><span class="mi"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span>Plugin Marketplace</button>
+            <div class="sp-sep"></div>
+            <button class="sp-item" role="menuitem" data-sp="theme"><span class="mi"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></span>Tema<span class="tail" id="themeTail">Gelap</span></button>
+            <button class="sp-item" role="menuitem" data-sp="shortcuts"><span class="mi"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>Pintasan keyboard</button>
+            <div class="sp-sep"></div>
+            <button class="sp-item" role="menuitem" data-sp="about"><span class="mi"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>Tentang Fungu<span class="tail">4.0.2 · DEV</span></button>
+            <div class="sp-foot"><span>Koneksi aman</span><span>v4.0.2</span></div>
+          </div>
+        </div>
+
+        <div class="resizer" id="resizer" title="Seret untuk melebarkan panel"></div>
+      </aside>
+
+      <!-- ===== Area chat ===== -->
+      <main class="main" id="main">
+        <section class="welcome" id="welcome">
+          <img src="ikon/fungu-ikon.svg" alt="">
+          <h1>Pilih chat di kanvas</h1>
+          <p>Klik node chat untuk membuka percakapannya di sini. Klik project untuk menyorot chat-nya, klik dua kali untuk melipat.</p>
+          <div class="welcome-chips">
+            <span class="welcome-chip"><span class="demo-dot"></span> 1 berjalan · 1 butuh kamu</span>
+            <span class="welcome-chip">4 proyek · 3 chat</span>
+            <span class="welcome-chip">Ctrl+roda = zoom</span>
+          </div>
+        </section>
+
+        <section class="convo" id="convo" hidden>
+          <header class="convo-head" id="convoHead"></header>
+          <div class="messages" id="messages"><div class="messages-inner" id="messagesInner"></div></div>
+          <div class="composer">
+            <div class="composer-inner">
+              <div class="composer-box">
+                <textarea id="composerInput" rows="1" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>
+                <div class="composer-bar">
+                  <div class="chips">
+                    <span class="chip brand">
+                      <svg class="ic" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v18M3 12h18"/></svg>
+                      Claude Sonnet 4.5
+                    </span>
+                    <span class="chip">Full access</span>
+                  </div>
+                  <button class="send" id="sendBtn" title="Kirim" aria-label="Kirim" disabled>
+                    <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <p class="composer-hint">Enter untuk kirim · Shift+Enter baris baru</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+
+<div class="menu" id="menu" hidden></div>
+
+<!-- ===== Bar konsep (di luar jendela app) ===== -->
+<div class="demobar">
+  <span class="demo-dot"></span>
+  <span class="demo-title">Prototipe konsep · Kanvas penuh</span>
+  <span class="demo-note">Panel kiri = kanvas penuh atas–bawah · avatar + gear di pojok kiri bawah · HUD menyingkir saat kanvas digeser</span>
+  <span class="demo-spacer"></span>
+  <div class="demo-group" role="group" aria-label="Tema">
+    <span>Tema</span>
+    <button class="demo-btn active" data-theme-set="dark">Gelap</button>
+    <button class="demo-btn" data-theme-set="light">Terang</button>
+  </div>
+  <div class="demo-group" role="group" aria-label="Lebar panel">
+    <span>Lebar</span>
+    <button class="demo-btn" data-width="380">Sempit</button>
+    <button class="demo-btn active" data-width="700">Lebar</button>
+    <button class="demo-btn" data-width="745">Setengah</button>
+  </div>
+  <button class="demo-action" id="tidyBtn">Rapikan tata letak</button>
+  <button class="demo-action" id="resetBtn">Reset</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- util ---------- */
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let seq = 0;
+  const uid = (prefix) => prefix + "-" + Date.now().toString(36) + "-" + (++seq);
+
+  const LOGO = "ikon/fungu-ikon.svg";
+  const STORE_KEY = "fungu:kanvas-full-mock:v1";
+  const ICONS = {
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+    pencil: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m14.5 5.5 3 3"/>',
+    check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
+    copy: '<rect x="9" y="9" width="10" height="10" rx="1.5"/><path d="M15 5H6a1 1 0 0 0-1 1v9"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+    message: '<path d="M21 12a8 8 0 0 1-8 8H8l-4 2 1.2-4.2A8 8 0 1 1 21 12Z"/>',
+    layout: '<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="10" rx="1"/><rect x="3" y="14" width="7" height="6" rx="1"/><rect x="14" y="18" width="7" height="2" rx="1"/>',
+    fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>'
+  };
+  function svg(name, size, extra){
+    const body = ICONS[name] || "";
+    const fill = (name === "more") ? "currentColor" : "none";
+    return '<svg class="ic" width="' + (size || 14) + '" height="' + (size || 14) + '" viewBox="0 0 24 24" fill="' + fill + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || "") + '>' + body + '</svg>';
+  }
+
+  /* ---------- data contoh (mengikuti papan user di app) ---------- */
+  const root = { id: "root", kind: "root", title: "All projects" };
+  const projects = [
+    { id: "p-olsera", kind: "project", name: "olsera-pos-android", folder: "olsera-pos-android" },
+    { id: "p-ngebrol", kind: "project", name: "Ngebrol", folder: "ngebrol" },
+    { id: "p-fungu", kind: "project", name: "Fungu", folder: "fungu" },
+    { id: "p-noproject", kind: "project", name: "No project", folder: "" }
+  ];
+  const chats = [
+    { id: "c-uji-konfig", projectId: "p-fungu", kind: "chat", title: "Uji konfigurasi worktree", status: "running", last: "12 mnt" },
+    { id: "c-uji-sesi", projectId: "p-fungu", kind: "chat", title: "Uji worktree: sesi untuk menguji fitur worktree Fungu", status: "attention", unread: true, last: "1 j lalu" },
+    { id: "c-cache", projectId: "p-noproject", kind: "chat", title: "Cache browser: Penyimpanan sementara di browser untuk file", status: "idle", last: "Kemarin" }
+  ];
+  const STATUS = {
+    running: { label: "Berjalan", cls: "running" },
+    attention: { label: "Butuh kamu", cls: "attention" },
+    draft: { label: "Draf", cls: "" },
+    idle: { label: "Siap", cls: "" }
+  };
+
+  /* ---------- state ---------- */
+  const SIZE = { rootW: 176, rootH: 56, projW: 176, projH: 48, chatW: 244, chatH: 50, chatGap: 6, blockGap: 40, rootX: 20, projX: 256, chatX: 486 };
+  const cam = { x: 0, y: 0, k: 1 };
+  let stageScale = 1;
+  let store = {};
+  let positions = {};
+  let collapsed = new Set();
+  let openChatId = null;
+  let selectedId = null;
+  let selectedProjectId = null;
+  let currentMenuItems = [];
+  let toastTimer = 0;
+  let hintTimer = 0;
+  let cameraTimer = 0;
+
+  const canvas = $("#canvas");
+  const sidebar = $("#sidebar");
+  const stage = $("#stage");
+  const stageWrap = $("#stageWrap");
+  const scene = $("#scene");
+  const nodesLayer = $("#nodes");
+  const edgeGroup = $("#edgeGroup");
+  const zoomPct = $("#zoomPct");
+  const menu = $("#menu");
+  const toastEl = $("#toast");
+  const welcome = $("#welcome");
+  const convo = $("#convo");
+  const convoHead = $("#convoHead");
+  const messages = $("#messages");
+  const messagesInner = $("#messagesInner");
+  const composerInput = $("#composerInput");
+  const sendBtn = $("#sendBtn");
+  const canvasEmpty = $("#canvasEmpty");
+  const hintEl = $("#canvasHint");
+
+  /* ---------- penyimpanan prototipe ---------- */
+  function readStore(){
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); }
+    catch (_) { return {}; }
+  }
+  function saveStore(){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (_) {}
+  }
+  function saveCameraSoon(){
+    clearTimeout(cameraTimer);
+    cameraTimer = setTimeout(function(){
+      store.camera = { x: Math.round(cam.x), y: Math.round(cam.y), k: Math.round(cam.k * 1000) / 1000 };
+      saveStore();
+    }, 220);
+  }
+
+  /* ---------- akses data ---------- */
+  function nodeById(id){
+    if (id === root.id) return root;
+    return projects.find((p) => p.id === id) || chats.find((c) => c.id === id) || null;
+  }
+  function chatsOf(projectId){ return chats.filter((c) => c.projectId === projectId); }
+  function visibleChatsOf(projectId){ return collapsed.has(projectId) ? [] : chatsOf(projectId); }
+  function projectOf(chat){ return projects.find((p) => p.id === chat.projectId) || null; }
+  function displayName(node){
+    if (!node) return "";
+    return node.kind === "project" ? node.name : node.title;
+  }
+  function countedChats(){ return chats.length; }
+
+  /* ---------- tata letak otomatis: akar → proyek → chat ---------- */
+  function layout(){
+    let y = 0;
+    projects.forEach(function(p){
+      const cs = chatsOf(p.id);
+      p.w = SIZE.projW; p.h = SIZE.projH; p.x = SIZE.projX; p.y = y;
+      cs.forEach(function(c, i){
+        c.kind = "chat";
+        c.w = SIZE.chatW; c.h = SIZE.chatH;
+        c.x = SIZE.chatX;
+        c.y = y + i * (SIZE.chatH + SIZE.chatGap);
+      });
+      const blockH = Math.max(SIZE.projH, cs.length ? cs.length * (SIZE.chatH + SIZE.chatGap) - SIZE.chatGap : 0);
+      y += blockH + SIZE.blockGap;
+    });
+    const total = Math.max(0, y - SIZE.blockGap);
+    root.w = SIZE.rootW; root.h = SIZE.rootH;
+    root.x = SIZE.rootX;
+    root.y = 0; // sejajar dengan project pertama, seperti papan Obsidian user
+    const all = [root].concat(projects, chats);
+    all.forEach(function(n){
+      const o = positions[n.id];
+      if (o){ n.x = o.x; n.y = o.y; }
+    });
+  }
+
+  /* ---------- markup node ---------- */
+  function transformOf(n){ return "translate(" + n.x + "px," + n.y + "px)"; }
+  function selectedClass(n){ return selectedId === n.id ? " selected" : ""; }
+
+  function rootMarkup(){
+    return '<div class="node root' + selectedClass(root) + '" data-id="' + root.id + '" tabindex="0" role="button" aria-label="' + esc(root.title) + '"' +
+      ' style="width:' + root.w + "px;height:" + root.h + "px;transform:" + transformOf(root) + '">' +
+      '<div class="title">' + esc(root.title) + "</div>" +
+      '<div class="sub">' + projects.length + " proyek · " + countedChats() + " chat</div>" +
+      '<div class="node-tools"><button data-act="new-project" title="Proyek baru" aria-label="Proyek baru">' + svg("plus", 12) + "</button></div>" +
+      "</div>";
+  }
+
+  function projectMarkup(p){
+    const count = chatsOf(p.id).length;
+    const isCollapsed = collapsed.has(p.id);
+    const dim = selectedProjectId && selectedProjectId !== p.id ? " dim" : "";
+    const pill = count > 0
+      ? '<button class="count-pill' + (isCollapsed ? " collapsed" : "") + '" data-act="toggle" title="' + (isCollapsed ? "Buka" : "Lipat") + " chat" + '" aria-label="Lipat atau buka chat">' + count + svg("chevron", 9) + "</button>"
+      : '<span class="count-pill static" title="Belum ada chat">0</span>';
+    return '<div class="node project' + selectedClass(p) + dim + '" data-id="' + p.id + '" tabindex="0" role="button" aria-label="Project ' + esc(p.name) + '"' +
+      ' style="width:' + p.w + "px;height:" + p.h + "px;transform:" + transformOf(p) + '">' +
+      '<span class="node-title">' + esc(p.name) + "</span>" +
+      pill +
+      '<div class="node-tools">' +
+        '<button data-act="new-chat" title="Chat baru di ' + esc(p.name) + '" aria-label="Chat baru">' + svg("plus", 12) + "</button>" +
+        '<button data-act="menu" title="Menu project" aria-label="Menu project">' + svg("more", 12) + "</button>" +
+      "</div></div>";
+  }
+
+  function chatMarkup(c){
+    const st = STATUS[c.status] || STATUS.idle;
+    const dim = selectedProjectId && selectedProjectId !== c.projectId ? " dim" : "";
+    const active = openChatId === c.id ? " selected" : "";
+    const dot = (c.status === "running" || c.status === "attention") ? '<span class="dot ' + c.status + '"></span>' : "";
+    return '<div class="node chat ' + st.cls + (c.status === "draft" ? " draft" : "") + selectedClass(c) + active + dim + '" data-id="' + c.id + '" tabindex="0" role="button" aria-label="Chat ' + esc(c.title) + '"' +
+      ' style="width:' + c.w + "px;height:" + c.h + "px;transform:" + transformOf(c) + '">' +
+      dot +
+      '<span class="node-title">' + esc(c.title) + "</span>" +
+      (c.unread ? '<span class="unread-dot" title="Belum dibaca"></span>' : "") +
+      '<div class="node-tools"><button data-act="menu" title="Menu chat" aria-label="Menu chat">' + svg("more", 12) + "</button></div>" +
+      "</div>";
+  }
+
+  function renderNodes(){
+    const visible = chats.filter(function(c){ return !collapsed.has(c.projectId); });
+    nodesLayer.innerHTML = rootMarkup() + projects.map(projectMarkup).join("") + visible.map(chatMarkup).join("");
+    drawEdges();
+    updateChrome();
+  }
+
+  function updateChrome(){
+    canvasEmpty.hidden = !(projects.length === 0 && chats.length === 0);
+  }
+
+  /* ---------- garis ---------- */
+  function edgeD(a, b){
+    const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+    const x2 = b.x, y2 = b.y + b.h / 2;
+    const dx = Math.max(36, (x2 - x1) * 0.45);
+    return "M " + x1 + " " + y1 + " C " + (x1 + dx) + " " + y1 + ", " + (x2 - dx) + " " + y2 + ", " + (x2 - 1.5) + " " + y2;
+  }
+  function drawEdges(){
+    const parts = [];
+    projects.forEach(function(p){
+      const dimRoot = selectedProjectId && selectedProjectId !== p.id ? " dim" : "";
+      parts.push('<path class="edge' + dimRoot + '" d="' + edgeD(root, p) + '" marker-end="url(#arrow)"></path>');
+      visibleChatsOf(p.id).forEach(function(c){
+        const dim = selectedProjectId && selectedProjectId !== c.projectId ? " dim" : "";
+        parts.push('<path class="edge' + dim + '" d="' + edgeD(p, c) + '" marker-end="url(#arrow)"></path>');
+      });
+    });
+    edgeGroup.innerHTML = parts.join("");
+  }
+
+  /* ---------- kamera ---------- */
+  function applyCamera(){
+    scene.style.transform = "translate(" + cam.x + "px," + cam.y + "px) scale(" + cam.k + ")";
+    const dots = $("#dots");
+    dots.style.backgroundSize = (22 * cam.k) + "px " + (22 * cam.k) + "px";
+    dots.style.backgroundPosition = cam.x + "px " + cam.y + "px";
+    zoomPct.textContent = Math.round(cam.k * 100) + "%";
+    saveCameraSoon();
+  }
+  function boundsOfList(list){
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    list.forEach(function(n){
+      minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + n.w); maxY = Math.max(maxY, n.y + n.h);
+    });
+    if (!isFinite(minX)) return { x: 0, y: 0, w: 1, h: 1 };
+    return { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+  }
+  function boundsOf(){
+    const visible = chats.filter(function(c){ return !collapsed.has(c.projectId); });
+    return boundsOfList([root].concat(projects, visible));
+  }
+  function fitBounds(b, minK){
+    const vw = canvas.clientWidth, vh = canvas.clientHeight;
+    if (!vw || !vh) return;
+    // Beri ruang untuk HUD mengambang di atas dan toolbar di bawah.
+    const padX = 26, padTop = 54, padBottom = 52;
+    const availW = vw - padX * 2, availH = vh - padTop - padBottom;
+    const k = clamp(Math.min(availW / b.w, availH / b.h), minK || 0.3, 1.3);
+    cam.k = k;
+    cam.x = padX + (availW - b.w * k) / 2 - b.x * k;
+    cam.y = padTop + (availH - b.h * k) / 2 - b.y * k;
+    applyCamera();
+  }
+  function fitView(){ fitBounds(boundsOf(), 0.3); }
+  function fitToProject(p){ fitBounds(boundsOfList([p].concat(visibleChatsOf(p.id))), 0.5); }
+  function isNarrow(){ return canvas.clientWidth < 560; }
+  function zoomAt(clientX, clientY, factor){
+    const rect = canvas.getBoundingClientRect();
+    const sx = (clientX - rect.left) / stageScale;
+    const sy = (clientY - rect.top) / stageScale;
+    const next = clamp(cam.k * factor, 0.28, 2);
+    cam.x = sx - (sx - cam.x) * (next / cam.k);
+    cam.y = sy - (sy - cam.y) * (next / cam.k);
+    cam.k = next;
+    applyCamera();
+  }
+
+  /* ---------- skala panggung ---------- */
+  function updateStageScale(){
+    const s = Math.min(1, (window.innerWidth - 24) / 1490, (window.innerHeight - 40 - 24) / 945);
+    stageScale = Math.max(0.3, s);
+    stage.style.transform = "scale(" + stageScale + ")";
+    stageWrap.style.width = (1490 * stageScale) + "px";
+    stageWrap.style.height = (945 * stageScale) + "px";
+    stageWrap.style.margin = "14px auto 56px";
+  }
+
+  /* ---------- menu ---------- */
+  function hideMenu(){ menu.hidden = true; menu.innerHTML = ""; currentMenuItems = []; }
+  function showMenu(x, y, items){
+    currentMenuItems = items;
+    const html = items.map(function(it, i){
+      if (it.sep) return '<div class="menu-sep"></div>';
+      const icon = it.icon ? '<span class="mi">' + svg(it.icon, 13) + "</span>" : '<span class="mi"></span>';
+      const tail = it.checked ? '<span class="tail">' + svg("check", 13) + "</span>" : "";
+      return '<button class="menu-item' + (it.danger ? " danger" : "") + '" data-i="' + i + '">' + icon + "<span>" + esc(it.label) + "</span>" + tail + "</button>";
+    }).join("");
+    menu.innerHTML = html;
+    menu.hidden = false;
+    menu.style.left = "0px";
+    menu.style.top = "0px";
+    const r = menu.getBoundingClientRect();
+    menu.style.left = clamp(x, 6, window.innerWidth - r.width - 8) + "px";
+    menu.style.top = clamp(y, 6, window.innerHeight - r.height - 8) + "px";
+  }
+  menu.addEventListener("click", function(e){
+    const btn = e.target.closest("[data-i]");
+    if (!btn) return;
+    const item = currentMenuItems[Number(btn.dataset.i)];
+    hideMenu();
+    if (item && typeof item.action === "function") item.action();
+  });
+
+  function menuItemsFor(n){
+    if (n.kind === "chat"){
+      return [
+        { label: "Buka chat", icon: "message", action: function(){ openChat(n); } },
+        { label: "Ganti nama", icon: "pencil", action: function(){ startRename(n); } },
+        { sep: true },
+        { label: "Selesaikan", icon: "check", action: function(){ finishChat(n); } },
+        { label: "Salin ID chat", icon: "copy", action: function(){ copyId(n.id); } }
+      ];
+    }
+    if (n.kind === "project"){
+      return [
+        { label: "Chat baru di sini", icon: "plus", action: function(){ addChat(n.id); } },
+        { label: "Ganti nama", icon: "pencil", action: function(){ startRename(n); } },
+        { sep: true },
+        { label: "Lepas fokus project", icon: "target", action: function(){ removeProject(n); } },
+        { label: "Salin ID project", icon: "copy", action: function(){ copyId(n.id); } }
+      ];
+    }
+    return [
+      { label: "Proyek baru", icon: "plus", action: addProject },
+      { label: "Rapikan tata letak", icon: "layout", action: tidy },
+      { sep: true },
+      { label: "Muat semua", icon: "fit", action: fitView }
+    ];
+  }
+
+  /* ---------- aksi ---------- */
+  function toast(text, undo){
+    toastEl.innerHTML = "<span>" + esc(text) + "</span>";
+    if (typeof undo === "function"){
+      const b = document.createElement("button");
+      b.textContent = "Urungkan";
+      b.addEventListener("click", function(){ undo(); hideToast(); });
+      toastEl.appendChild(b);
+    }
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 6200);
+  }
+  function hideToast(){ toastEl.classList.remove("show"); }
+
+  function copyId(id){
+    const done = function(){ toast("ID disalin: " + id); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(id).then(done, function(){ legacyCopy(id, done); });
+    } else {
+      legacyCopy(id, done);
+    }
+  }
+  function legacyCopy(text, done){
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove(); done();
+    } catch (_) { toast("Tidak bisa menyalin di prototipe ini"); }
+  }
+
+  function startRename(n){
+    const el = nodesLayer.querySelector('.node[data-id="' + n.id + '"]');
+    if (!el) return;
+    const titleEl = el.querySelector(".node-title, .title");
+    const input = document.createElement("input");
+    input.className = "rename";
+    input.value = displayName(n);
+    titleEl.replaceWith(input);
+    input.focus(); input.select();
+    let done = false;
+    function commit(){
+      if (done) return;
+      done = true;
+      const v = input.value.trim();
+      if (v){
+        if (n.kind === "project") n.name = v; else n.title = v;
+      }
+      renderNodes();
+      if (openChatId === n.id) renderConvo(n);
+    }
+    input.addEventListener("keydown", function(e){
+      if (e.key === "Enter"){ e.preventDefault(); commit(); }
+      else if (e.key === "Escape"){ done = true; renderNodes(); }
+    });
+    input.addEventListener("blur", commit);
+  }
+
+  function addChat(projectId){
+    const p = projects.find(function(x){ return x.id === projectId; });
+    if (!p) return;
+    collapsed.delete(p.id);
+    store.collapsed = Array.from(collapsed);
+    const c = { id: uid("c"), projectId: p.id, kind: "chat", title: "Chat baru", status: "draft", last: "Baru" };
+    chats.push(c);
+    layout();
+    renderNodes();
+    openChat(c);
+    toast('Chat baru dibuat di "' + p.name + '"');
+  }
+
+  function addProject(){
+    const p = { id: uid("p"), kind: "project", name: "Proyek baru", folder: "" };
+    projects.push(p);
+    layout();
+    selectedId = p.id;
+    selectedProjectId = p.id;
+    renderNodes();
+    toast("Proyek baru dibuat — ganti nama lewat menu ⋯");
+    setTimeout(function(){ startRename(p); }, 160);
+  }
+
+  function finishChat(c){
+    const idx = chats.findIndex(function(x){ return x.id === c.id; });
+    if (idx < 0) return;
+    const item = chats[idx];
+    const el = nodesLayer.querySelector('.node[data-id="' + c.id + '"]');
+    if (el) el.classList.add("removing");
+    const wasOpen = openChatId === c.id;
+    setTimeout(function(){
+      chats.splice(idx, 1);
+      if (wasOpen) closeChat();
+      layout();
+      renderNodes();
+      toast('"' + item.title + '" diselesaikan', function(){
+        chats.splice(Math.min(idx, chats.length), 0, item);
+        layout(); renderNodes();
+      });
+    }, 150);
+  }
+
+  function removeProject(p){
+    const pIdx = projects.findIndex(function(x){ return x.id === p.id; });
+    if (pIdx < 0) return;
+    const removedChats = chats.filter(function(c){ return c.projectId === p.id; });
+    const removedProject = projects[pIdx];
+    if (openChatId && removedChats.some(function(c){ return c.id === openChatId; })) closeChat();
+    projects.splice(pIdx, 1);
+    for (let i = chats.length - 1; i >= 0; i--){
+      if (chats[i].projectId === p.id) chats.splice(i, 1);
+    }
+    if (selectedProjectId === p.id){ selectedProjectId = null; selectedId = null; }
+    layout(); renderNodes();
+    toast('Fokus "' + removedProject.name + '" dilepas', function(){
+      projects.splice(Math.min(pIdx, projects.length), 0, removedProject);
+      removedChats.forEach(function(c){ chats.push(c); });
+      layout(); renderNodes();
+    });
+  }
+
+  function tidy(){
+    positions = {};
+    store.positions = {};
+    collapsed.clear();
+    store.collapsed = [];
+    layout(); renderNodes(); fitView();
+    toast("Tata letak dirapikan");
+  }
+
+  function applySelectionClasses(){
+    nodesLayer.querySelectorAll(".node").forEach(function(el){
+      const n = nodeById(el.dataset.id);
+      if (!n) return;
+      const selected = selectedId === n.id || (n.kind === "chat" && openChatId === n.id);
+      el.classList.toggle("selected", selected);
+      let dim = false;
+      if (selectedProjectId && n.kind === "project") dim = n.id !== selectedProjectId;
+      if (selectedProjectId && n.kind === "chat") dim = n.projectId !== selectedProjectId && n.id !== openChatId;
+      el.classList.toggle("dim", dim);
+    });
+    drawEdges();
+  }
+
+  function selectNode(n){
+    if (n.kind === "project"){
+      selectedProjectId = selectedProjectId === n.id ? null : n.id;
+      selectedId = selectedProjectId ? n.id : null;
+      if (selectedProjectId && isNarrow()) fitToProject(n);
+    } else {
+      selectedId = n.id;
+      selectedProjectId = null;
+    }
+    applySelectionClasses();
+  }
+
+  function activateNode(n){
+    if (n.kind === "chat"){ openChat(n); return; }
+    if (n.kind === "project"){ selectNode(n); return; }
+    selectedId = n.id; selectedProjectId = null; applySelectionClasses();
+  }
+
+  function toggleCollapse(p){
+    if (collapsed.has(p.id)) collapsed.delete(p.id); else collapsed.add(p.id);
+    store.collapsed = Array.from(collapsed);
+    saveStore();
+    layout();
+    renderNodes();
+  }
+
+  /* ---------- chat pane ---------- */
+  const SPECIAL = {
+    "c-uji-konfig": {
+      messages: [
+        { role: "user", text: "Uji konfigurasi worktree: pastikan sesi baru memakai worktree terpisah dan junction node_modules tidak ikut terhapus." },
+        { role: "assistant", text: "Aku cek tiga hal:\n1. Worktree baru dibuat dari branch kerja\n2. node_modules dipasang lewat junction\n3. Saat worktree dihapus, junction dilepas lebih dulu\n\nAku mulai dari skrip pembuatnya." },
+        { role: "tool", title: "Membaca 9 file", meta: "48 dtk", files: ["scripts/worktree.mjs", "docs/fungu/worktree.md", "packages/desktop/package.json"] },
+        { role: "assistant", text: "Konfigurasi jalan. Aku lanjut menguji sesi kedua supaya tidak bentrok dengan sesi yang sedang berjalan." }
+      ]
+    },
+    "c-uji-sesi": {
+      messages: [
+        { role: "user", text: "Uji worktree: buat sesi untuk menguji fitur worktree Fungu — satu sesi menulis, satu sesi membaca." },
+        { role: "assistant", text: "Sudah kusiapkan dua sesi. Sesi penulis memakai worktree sendiri, sesi pembaca menunggu hasilnya.\n\nSatu hal perlu kamu putuskan sebelum aku lanjut." }
+      ],
+      question: {
+        title: "Sesi uji dijalankan bersamaan?",
+        text: "Kalau bersamaan, dua sesi bisa menyentuh file yang sama. Kalau berurutan, waktu uji lebih lama tapi hasilnya mudah dilacak.",
+        options: [
+          { label: "Berurutan saja", tag: "Rekomendasi" },
+          { label: "Bersamaan, pantau bentrok" },
+          { label: "Hanya sesi penulis dulu" }
+        ]
+      }
+    }
+  };
+
+  function defaultMessages(c){
+    return [
+      { role: "user", text: c.title + ". Kerjakan sampai selesai, kabari kalau ada yang perlu diputuskan." },
+      { role: "assistant", text: "Siap. Aku mulai dari membaca struktur proyek dan mencari bagian yang paling dekat dengan permintaan ini." },
+      { role: "tool", title: "Menjelajah 24 file", meta: "2 mnt", files: ["src/app", "src/features", "test/"] },
+      { role: "assistant", text: "Rencana awal sudah siap. Berikutnya aku kerjakan bagian inti dan menjalankan pengecekan." }
+    ];
+  }
+
+  function messageHtml(m){
+    if (m.role === "user"){
+      return '<div class="msg user"><div class="bubble">' + esc(m.text) + "</div></div>";
+    }
+    if (m.role === "tool"){
+      return '<div class="msg assistant"><img class="avatar" src="' + LOGO + '" alt=""><div class="body"><div class="who">Fungu</div>' +
+        '<div class="tool-card"><div class="tool-head"><span class="ticon">' + svg("file", 13) + "</span><strong>" + esc(m.title) + "</strong>" +
+        (m.meta ? '<span class="tool-meta">' + esc(m.meta) + "</span>" : "") + "</div><div class=\"tool-files\">" +
+        (m.files || []).map(function(f){ return "<code>" + esc(f) + "</code>"; }).join("") + "</div></div></div></div>";
+    }
+    return '<div class="msg assistant"><img class="avatar" src="' + LOGO + '" alt=""><div class="body"><div class="who">Fungu</div><p>' + esc(m.text) + "</p></div></div>";
+  }
+
+  function renderConvo(c){
+    const p = projectOf(c);
+    const st = STATUS[c.status] || STATUS.idle;
+    convoHead.innerHTML =
+      '<span class="ch-project">' + svg("folder", 11) + esc(p ? p.name : "Tanpa proyek") + "</span>" +
+      '<h2 class="ch-title" title="' + esc(c.title) + '">' + esc(c.title) + "</h2>" +
+      '<span class="status-pill ' + st.cls + '"><i></i>' + st.label + "</span>" +
+      '<div class="ch-actions">' +
+        '<button class="mini-btn" data-chatact="focus" title="Fokuskan" aria-label="Fokuskan">' + svg("target", 13) + "</button>" +
+        '<button class="mini-btn" data-chatact="menu" title="Menu chat" aria-label="Menu chat">' + svg("more", 14) + "</button>" +
+      "</div>";
+
+    let body = "";
+    if (c.status === "draft" && !SPECIAL[c.id]){
+      body = '<div class="draft-note"><strong>Draf tersimpan.</strong><br>Belum ada pesan. Tulis pesan pertama, lalu Claude akan memberi judul otomatis.</div>';
+    } else {
+      const spec = SPECIAL[c.id];
+      const list = (spec ? spec.messages : defaultMessages(c));
+      body = list.map(messageHtml).join("");
+      if (spec && spec.question && !c.answered){
+        body += '<div class="question-card">' +
+          '<span class="q-badge">' + svg("message", 10) + " Butuh keputusan</span>" +
+          "<h4>" + esc(spec.question.title) + "</h4>" +
+          "<p>" + esc(spec.question.text) + "</p>" +
+          '<div class="q-options">' +
+          spec.question.options.map(function(o, i){
+            return '<button data-opt="' + i + '"><span>' + esc(o.label) + "</span>" + (o.tag ? '<span class="q-tag">' + esc(o.tag) + "</span>" : "") + "</button>";
+          }).join("") +
+          "</div></div>";
+      }
+      if (c.answered){
+        body += '<div class="q-answer">' + svg("check", 11) + " Pilihan terkirim: " + esc(c.answer || "") + "</div>";
+      }
+    }
+    messagesInner.innerHTML = body;
+    composerInput.value = "";
+    composerInput.placeholder = c.status === "running" ? "Antrikan pesan saat Claude bekerja…" : "Tulis pesan…";
+    composerInput.style.height = "auto";
+    sendBtn.disabled = true;
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function openChat(c){
+    if (!c) return;
+    c.unread = false;
+    openChatId = c.id;
+    selectedId = c.id;
+    selectedProjectId = null;
+    welcome.hidden = true;
+    convo.hidden = false;
+    renderNodes();
+    renderConvo(c);
+  }
+  function closeChat(){
+    openChatId = null;
+    selectedId = null;
+    selectedProjectId = null;
+    convo.hidden = true;
+    welcome.hidden = false;
+    renderNodes();
+  }
+
+  function renderHeadOnly(c){
+    const cur = convoHead.querySelector(".status-pill");
+    const st = STATUS[c.status] || STATUS.idle;
+    if (!cur) return;
+    cur.className = "status-pill " + st.cls;
+    cur.innerHTML = "<i></i>" + st.label;
+  }
+
+  /* ---------- interaksi kanvas ---------- */
+  // HUD atas dan hint menyingkir saat kanvas digeser/di-zoom, lalu kembali
+  // setelah kanvas diam sebentar supaya pandangan tetap bersih saat bekerja.
+  let hudIdleTimer = 0;
+  function hudMoving(){
+    canvas.classList.add("is-moving");
+    clearTimeout(hudIdleTimer);
+  }
+  function hudIdle(delay){
+    clearTimeout(hudIdleTimer);
+    hudIdleTimer = setTimeout(function(){ canvas.classList.remove("is-moving"); }, delay || 700);
+  }
+
+  function nodeFromEvent(e){
+    const el = e.target.closest ? e.target.closest(".node") : null;
+    if (!el) return null;
+    return nodeById(el.dataset.id);
+  }
+
+  canvas.addEventListener("pointerdown", function(e){
+    if (e.button !== 0) return;
+    if (e.target.closest(".node-tools button, .count-pill, .canvas-tools, .canvas-hint, .canvas-empty, .canvas-hud, .settings-fab, .settings-pop")) return;
+    const el = e.target.closest(".node");
+    if (el){ startNodeDrag(e, el); return; }
+    startPan(e);
+  });
+
+  function startNodeDrag(e, el){
+    const n = nodeById(el.dataset.id);
+    if (!n) return;
+    hideMenu();
+    const start = { cx: e.clientX, cy: e.clientY, nx: n.x, ny: n.y };
+    let moved = false;
+    function move(ev){
+      const dx = (ev.clientX - start.cx) / (cam.k * stageScale);
+      const dy = (ev.clientY - start.cy) / (cam.k * stageScale);
+      if (!moved && Math.hypot(ev.clientX - start.cx, ev.clientY - start.cy) < 3) return;
+      moved = true;
+      hudMoving();
+      el.classList.add("dragging");
+      n.x = start.nx + dx;
+      n.y = start.ny + dy;
+      el.style.transform = "translate(" + n.x + "px," + n.y + "px)";
+      drawEdges();
+    }
+    function up(){
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      el.classList.remove("dragging");
+      hudIdle(500);
+      if (moved){
+        positions[n.id] = { x: n.x, y: n.y };
+        store.positions = positions;
+        saveStore();
+      } else {
+        activateNode(n);
+      }
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  }
+
+  function startPan(e){
+    hideMenu();
+    canvas.classList.add("panning");
+    const start = { cx: e.clientX, cy: e.clientY, x: cam.x, y: cam.y };
+    let moved = false;
+    function move(ev){
+      const dx = (ev.clientX - start.cx) / stageScale;
+      const dy = (ev.clientY - start.cy) / stageScale;
+      if (!moved && Math.hypot(ev.clientX - start.cx, ev.clientY - start.cy) < 3) return;
+      moved = true;
+      hudMoving();
+      cam.x = start.x + dx;
+      cam.y = start.y + dy;
+      applyCamera();
+    }
+    function up(){
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      canvas.classList.remove("panning");
+      hudIdle(500);
+      if (!moved){
+        selectedId = null;
+        selectedProjectId = null;
+        applySelectionClasses();
+      }
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  }
+
+  canvas.addEventListener("click", function(e){
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    e.stopPropagation();
+    const el = btn.closest(".node");
+    const n = nodeById(el.dataset.id);
+    if (!n) return;
+    const act = btn.dataset.act;
+    if (act === "menu") openNodeMenuAt(n, btn);
+    else if (act === "toggle") toggleCollapse(n);
+    else if (act === "new-chat") addChat(n.id);
+    else if (act === "new-project") addProject();
+  });
+
+  canvas.addEventListener("dblclick", function(e){
+    if (e.target.closest(".node-tools, .count-pill, .canvas-tools, .canvas-hint, .canvas-empty, .canvas-hud, .settings-fab, .settings-pop")) return;
+    const n = nodeFromEvent(e);
+    if (n){
+      if (n.kind === "project"){
+        selectedProjectId = n.id;
+        selectedId = n.id;
+        toggleCollapse(n);
+      }
+      else if (n.kind === "chat") openChat(n);
+      return;
+    }
+    showMenu(e.clientX, e.clientY, [
+      { label: "Proyek baru", icon: "plus", action: addProject },
+      { label: "Chat baru" + (selectedProjectId ? " di " + displayName(nodeById(selectedProjectId)) : ""), icon: "message", action: function(){
+        const p = selectedProjectId || (projects[0] && projects[0].id);
+        if (p) addChat(p); else toast("Buat project dulu");
+      } },
+      { sep: true },
+      { label: "Rapikan tata letak", icon: "layout", action: tidy }
+    ]);
+  });
+
+  canvas.addEventListener("contextmenu", function(e){
+    const n = nodeFromEvent(e);
+    if (n){
+      e.preventDefault();
+      showMenu(e.clientX, e.clientY, menuItemsFor(n));
+      return;
+    }
+    e.preventDefault();
+    showMenu(e.clientX, e.clientY, [
+      { label: "Proyek baru", icon: "plus", action: addProject },
+      { label: "Chat baru" + (selectedProjectId ? " di " + displayName(nodeById(selectedProjectId)) : ""), icon: "message", action: function(){
+        const p = selectedProjectId || (projects[0] && projects[0].id);
+        if (p) addChat(p); else toast("Buat project dulu");
+      } },
+      { sep: true },
+      { label: "Rapikan tata letak", icon: "layout", action: tidy },
+      { label: "Muat semua", icon: "fit", action: fitView }
+    ]);
+  });
+
+  function openNodeMenuAt(n, btn){
+    const r = btn.getBoundingClientRect();
+    showMenu(r.right - 8, r.bottom + 4, menuItemsFor(n));
+  }
+
+  canvas.addEventListener("wheel", function(e){
+    if (e.target.closest(".menu")) return;
+    e.preventDefault();
+    hudMoving();
+    if (e.ctrlKey || e.metaKey){
+      const factor = Math.exp(-e.deltaY * 0.0024);
+      zoomAt(e.clientX, e.clientY, factor);
+      hudIdle(700);
+      return;
+    }
+    const dx = (e.shiftKey ? e.deltaY : e.deltaX) / stageScale;
+    const dy = (e.shiftKey ? 0 : e.deltaY) / stageScale;
+    cam.x -= dx;
+    cam.y -= dy;
+    applyCamera();
+    hudIdle(700);
+  }, { passive: false });
+
+  canvas.addEventListener("keydown", function(e){
+    const el = e.target.closest(".node");
+    if (!el) return;
+    const n = nodeById(el.dataset.id);
+    if (!n) return;
+    if (e.key === "Enter"){ e.preventDefault(); activateNode(n); }
+    else if (e.key === " "){ e.preventDefault(); selectNode(n); }
+    else if (e.key === "F2"){ e.preventDefault(); startRename(n); }
+  });
+
+  document.addEventListener("pointerdown", function(e){
+    if (!menu.hidden && !menu.contains(e.target)) hideMenu();
+  }, true);
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape"){
+      if (!menu.hidden){ hideMenu(); return; }
+      if (!settingsPop.hidden){ hideSettings(); return; }
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+      if (openChatId){ /* biarkan chat terbuka */ }
+      selectedId = null;
+      selectedProjectId = null;
+      renderNodes();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){
+      e.preventDefault();
+      toast("Palet cari Ctrl+K tetap dipakai; di prototipe ini belum dibuat.");
+    }
+    if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey){
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (tag !== "input" && tag !== "textarea") fitView();
+    }
+  });
+
+  /* ---------- kontrol kanvas ---------- */
+  $("#zoomIn").addEventListener("click", function(){
+    const r = canvas.getBoundingClientRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.2);
+  });
+  $("#zoomOut").addEventListener("click", function(){
+    const r = canvas.getBoundingClientRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.2);
+  });
+  $("#fitBtn").addEventListener("click", fitView);
+
+  // Petunjuk hilang sendiri setelah beberapa detik; "?" mengembalikannya lewat klik hint.
+  function hideHintSoon(){
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function(){ hintEl.classList.add("gone"); }, 7000);
+  }
+  canvas.addEventListener("pointerdown", function(){ hintEl.classList.add("gone"); }, { once: true });
+
+  /* ---------- chat interaksi ---------- */
+  convoHead.addEventListener("click", function(e){
+    const btn = e.target.closest("[data-chatact]");
+    if (!btn) return;
+    const c = nodeById(openChatId);
+    if (!c) return;
+    if (btn.dataset.chatact === "focus") toast('Chat difokuskan (sudah tampil di kanvas).');
+    else showMenu(btn.getBoundingClientRect().right - 8, btn.getBoundingClientRect().bottom + 4, menuItemsFor(c));
+  });
+
+  messages.addEventListener("click", function(e){
+    const opt = e.target.closest("[data-opt]");
+    if (!opt) return;
+    const c = nodeById(openChatId);
+    if (!c) return;
+    const spec = SPECIAL[c.id];
+    if (!spec || !spec.question) return;
+    const i = Number(opt.dataset.opt);
+    const choice = spec.question.options[i];
+    if (!choice) return;
+    c.answered = true;
+    c.answer = choice.label;
+    c.status = "running";
+    renderNodes();
+    renderHeadOnly(c);
+    Array.from(messagesInner.querySelectorAll("[data-opt]")).forEach(function(b){ b.disabled = true; });
+    const questionCard = messagesInner.querySelector(".question-card");
+    if (questionCard){
+      const ans = document.createElement("div");
+      ans.className = "q-answer";
+      ans.innerHTML = svg("check", 11) + " Pilihan terkirim: " + esc(choice.label);
+      questionCard.appendChild(ans);
+    }
+    setTimeout(function(){
+      const note = document.createElement("div");
+      note.className = "msg assistant";
+      note.innerHTML = '<img class="avatar" src="' + LOGO + '" alt=""><div class="body"><div class="who">Fungu</div><p>' + esc("Oke, aku mulai dari: " + choice.label + ". Aku kabari kalau ada temuan yang mengubah rencana.") + "</p></div>";
+      messagesInner.appendChild(note);
+      messages.scrollTop = messages.scrollHeight;
+    }, 600);
+    toast("Pilihan dikirim (mockup)");
+  });
+
+  composerInput.addEventListener("input", function(){
+    sendBtn.disabled = !composerInput.value.trim();
+    composerInput.style.height = "auto";
+    composerInput.style.height = Math.min(120, composerInput.scrollHeight) + "px";
+  });
+  composerInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+  });
+  sendBtn.addEventListener("click", sendMessage);
+
+  function sendMessage(){
+    const c = nodeById(openChatId);
+    const text = composerInput.value.trim();
+    if (!c || !text) return;
+    if (c.status === "draft"){
+      c.status = "running";
+      renderNodes();
+      renderHeadOnly(c);
+      composerInput.placeholder = "Antrikan pesan saat Claude bekerja…";
+    }
+    const userEl = document.createElement("div");
+    userEl.className = "msg user";
+    userEl.innerHTML = '<div class="bubble">' + esc(text) + "</div>";
+    messagesInner.appendChild(userEl);
+    composerInput.value = "";
+    composerInput.style.height = "auto";
+    sendBtn.disabled = true;
+    messages.scrollTop = messages.scrollHeight;
+    setTimeout(function(){
+      if (openChatId !== c.id) return;
+      const reply = document.createElement("div");
+      reply.className = "msg assistant";
+      reply.innerHTML = '<img class="avatar" src="' + LOGO + '" alt=""><div class="body"><div class="who">Fungu</div><p>' +
+        esc("Baik, aku kerjakan: “" + text + "”. Aku kabari kalau ada bagian yang perlu diputuskan.") + "</p></div>";
+      messagesInner.appendChild(reply);
+      messages.scrollTop = messages.scrollHeight;
+    }, 750);
+  }
+
+  /* ---------- chrome sidebar ---------- */
+  $("#newChatBtn").addEventListener("click", function(){
+    const p = selectedProjectId || (projects[0] && projects[0].id);
+    if (p) addChat(p); else addProject();
+  });
+  $("#newProjectBtn").addEventListener("click", addProject);
+  $("#searchBtn").addEventListener("click", function(){ toast("Palet cari Ctrl+K tetap dipakai; di prototipe ini belum dibuat."); });
+  $("#focusBtn").addEventListener("click", function(){ toast("Dialog Fokus tetap dipakai untuk mengatur isi kanvas."); });
+  $("#openFocusEmpty").addEventListener("click", function(){ toast("Dialog Fokus tetap dipakai untuk mengatur isi kanvas."); });
+
+  /* ---------- Pengaturan di pojok kiri bawah kanvas ---------- */
+  const sideSettings = $("#sideSettings");
+  const settingsPop = $("#settingsPop");
+  const themeTail = $("#themeTail");
+  function syncThemeTail(){
+    if (!themeTail) return;
+    const dark = document.documentElement.dataset.theme !== "light";
+    themeTail.textContent = dark ? "Gelap" : "Terang";
+    themeTail.classList.toggle("on", true);
+  }
+  function showSettings(){
+    settingsPop.hidden = false;
+    sideSettings.classList.add("open");
+    sideSettings.setAttribute("aria-expanded", "true");
+    syncThemeTail();
+  }
+  function hideSettings(){
+    settingsPop.hidden = true;
+    sideSettings.classList.remove("open");
+    sideSettings.setAttribute("aria-expanded", "false");
+  }
+  sideSettings.addEventListener("click", function(e){
+    e.stopPropagation();
+    if (settingsPop.hidden) showSettings(); else hideSettings();
+  });
+  settingsPop.addEventListener("click", function(e){
+    const btn = e.target.closest("[data-sp]");
+    if (!btn) return;
+    const key = btn.dataset.sp;
+    if (key === "theme"){
+      setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+      syncThemeTail();
+      toast("Tema " + (document.documentElement.dataset.theme === "light" ? "Terang" : "Gelap"));
+      return;
+    }
+    hideSettings();
+    if (key === "settings") toast("Pengaturan dibuka dari pojok kiri bawah kanvas.");
+    else if (key === "automations") toast("Automations pindah ke menu ini karena kanvas memenuhi panel.");
+    else if (key === "plugins") toast("Plugin Marketplace pindah ke menu ini.");
+    else if (key === "shortcuts") toast("Pintasan: Ctrl+K cari · F muat semua · Ctrl+roda zoom · Delete hapus.");
+    else if (key === "about") toast("Fungu 4.0.2 (DEV) · prototipe kanvas penuh.");
+  });
+  document.addEventListener("pointerdown", function(e){
+    if (settingsPop.hidden) return;
+    if (settingsPop.contains(e.target) || sideSettings.contains(e.target)) return;
+    hideSettings();
+  }, true);
+
+  $("#globalSearch").addEventListener("click", function(){ toast("Palet cari Ctrl+K tetap dipakai; di prototipe ini belum dibuat."); });
+  document.querySelectorAll("[data-note]").forEach(function(btn){
+    btn.addEventListener("click", function(){ toast(btn.dataset.note); });
+  });
+
+  $("#viewSwitch").addEventListener("click", function(e){
+    const r = e.currentTarget.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 4, [
+      { label: "Kanvas", icon: "layout", checked: true, action: function(){} },
+      { label: "Per project", icon: "folder", action: function(){ toast("Tampilan daftar tetap tersedia; prototipe hanya membuat Kanvas."); } },
+      { label: "Per grup", icon: "layout", action: function(){ toast("Tampilan daftar tetap tersedia; prototipe hanya membuat Kanvas."); } },
+      { label: "Terbaru", icon: "message", action: function(){ toast("Tampilan daftar tetap tersedia; prototipe hanya membuat Kanvas."); } },
+      { label: "Belum dibaca", icon: "target", action: function(){ toast("Tampilan daftar tetap tersedia; prototipe hanya membuat Kanvas."); } }
+    ]);
+  });
+
+  /* ---------- resizer ---------- */
+  const resizer = $("#resizer");
+  resizer.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    resizer.classList.add("active");
+    const startX = e.clientX;
+    const startW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sidebar-w")) || 700;
+    function move(ev){
+      setSidebarWidth(startW + (ev.clientX - startX) / stageScale, false);
+    }
+    function up(){
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      resizer.classList.remove("active");
+      fitView();
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  });
+
+  function setSidebarWidth(px, fit){
+    const w = clamp(Math.round(px), 340, 745);
+    document.documentElement.style.setProperty("--sidebar-w", w + "px");
+    store.width = w;
+    saveStore();
+    syncWidthButtons();
+    document.body.classList.toggle("narrow", w < 560);
+    if (fit) fitView();
+  }
+  function syncWidthButtons(){
+    const w = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sidebar-w")) || 700;
+    document.querySelectorAll("[data-width]").forEach(function(b){
+      b.classList.toggle("active", Math.abs(Number(b.dataset.width) - w) < 12);
+    });
+  }
+
+  /* ---------- bar konsep ---------- */
+  document.querySelectorAll("[data-theme-set]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      setTheme(btn.dataset.themeSet);
+      toast("Tema " + btn.dataset.themeSet + " (prototipe)");
+    });
+  });
+  document.querySelectorAll("[data-width]").forEach(function(btn){
+    btn.addEventListener("click", function(){ setSidebarWidth(Number(btn.dataset.width), true); });
+  });
+  $("#tidyBtn").addEventListener("click", tidy);
+  $("#resetBtn").addEventListener("click", function(){
+    try { localStorage.removeItem(STORE_KEY); } catch (_) {}
+    positions = {};
+    collapsed = new Set();
+    store = {};
+    setTheme("dark");
+    document.documentElement.style.setProperty("--sidebar-w", "700px");
+    layout(); renderNodes();
+    requestAnimationFrame(fitView);
+    toast("Prototipe direset");
+  });
+
+  function setTheme(theme){
+    document.documentElement.dataset.theme = theme;
+    store.theme = theme;
+    saveStore();
+    document.querySelectorAll("[data-theme-set]").forEach(function(b){
+      b.classList.toggle("active", b.dataset.themeSet === theme);
+    });
+    const tail = document.getElementById("themeTail");
+    if (tail) tail.textContent = theme === "light" ? "Terang" : "Gelap";
+  }
+
+  /* ---------- init ---------- */
+  function init(){
+    const params = new URLSearchParams(location.search);
+    const fresh = params.get("fresh") === "1";
+    store = fresh ? {} : readStore();
+    positions = store.positions || {};
+    collapsed = new Set(store.collapsed || []);
+
+    const theme = params.get("theme") || store.theme || "dark";
+    setTheme(theme);
+
+    const width = Number(params.get("width") || store.width || 700);
+    document.documentElement.style.setProperty("--sidebar-w", clamp(width, 340, 745) + "px");
+    syncWidthButtons();
+    document.body.classList.toggle("narrow", clamp(width, 340, 745) < 560);
+
+    updateStageScale();
+    layout();
+    renderNodes();
+
+    requestAnimationFrame(function(){
+      if (store.camera && !fresh){
+        cam.x = store.camera.x; cam.y = store.camera.y; cam.k = store.camera.k;
+        applyCamera();
+      } else {
+        fitView();
+      }
+      hideHintSoon();
+      if (params.get("settings") === "1") showSettings();
+      if (params.get("welcome") === "1") return;
+      const wanted = params.get("chat");
+      const c = wanted ? nodeById(wanted) : null;
+      if (c && c.kind === "chat") openChat(c);
+    });
+  }
+
+  let resizeRaf = 0;
+  window.addEventListener("resize", function(){
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(function(){
+      updateStageScale();
+      // Pertahankan kamera; pengguna bisa menekan fit.
+    });
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>

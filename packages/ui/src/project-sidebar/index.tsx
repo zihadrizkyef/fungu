@@ -136,6 +136,9 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const setTheme = useZCodeStore((state) => state.setTheme);
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
   const { view, setView } = preferences;
+  // Fungu: mode kanvas memakai panel penuh — nav atas, judul tampilan, dan footer tidak dirender.
+  // 手机远控仍保留原侧栏（导航/页脚承载连接入口），暂不套用全屏画布布局。
+  const isFullPanelCanvas = view === "canvas" && !props.isWebRemoteControl;
   // Fungu: kanvas butuh ruang horizontal; minta Shell melebarkan panel saat tampilan aktif.
   const requestSidebarWidth = props.onRequestSidebarWidth;
   useEffect(() => {
@@ -297,18 +300,27 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               className="absolute inset-0 flex min-h-0 flex-col"
             >
               {/* 原因：顶层新建显式传 null 会抹掉当前项目；省略归属，让 Root 与快捷键共用继承路径。 */}
-              <ProjectSidebarNavigation props={props} onCreate={props.onCreateTask} />
+              {/* Fungu: tampilan kanvas = panel penuh; navigasi atas pindah ke HUD di dalam kanvas. */}
+              {isFullPanelCanvas ? null : (
+                <ProjectSidebarNavigation props={props} onCreate={props.onCreateTask} />
+              )}
               <div
                 data-testid="sidebar-task-list-region"
-                className="flex min-h-0 flex-1 flex-col border-t border-border/50 pt-3 [anchor-name:--sidebar-task-list-divider]"
+                className={
+                  isFullPanelCanvas
+                    ? "flex min-h-0 flex-1 flex-col"
+                    : "flex min-h-0 flex-1 flex-col border-t border-border/50 pt-3 [anchor-name:--sidebar-task-list-divider]"
+                }
               >
-                <ProjectSidebarListHeader
-                  onOpenCommandCenter={props.onOpenCommandCenter}
-                  view={view}
-                  onViewChange={setView}
-                  onOpenFocus={openFocusDialog}
-                  groupedActionsRef={setGroupedToolbar}
-                />
+                {isFullPanelCanvas ? null : (
+                  <ProjectSidebarListHeader
+                    onOpenCommandCenter={props.onOpenCommandCenter}
+                    view={view}
+                    onViewChange={setView}
+                    onOpenFocus={openFocusDialog}
+                    groupedActionsRef={setGroupedToolbar}
+                  />
+                )}
                 {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}
                 {/* 原因：项目侧栏迁移后普通滚动容器遗漏边缘渐隐；复用统一 mask，随实际滚动边界更新。 */}
                 <div className="relative flex min-h-0 flex-1 flex-col">
@@ -320,8 +332,21 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       workspaceKey={focusWorkspaceKey}
                       loading={loading}
                       error={error}
+                      view={view}
+                      onViewChange={setView}
                       onOpenFocus={openFocusDialog}
                       onSelectTask={onSelectTask}
+                      onCreateTask={() => action(() => start())}
+                      onCreateProject={() => setCreating(true)}
+                      onOpenCommandCenter={props.onOpenCommandCenter}
+                      onOpenSettings={openSettings}
+                      // 远控主视图会把自动化和插件市场重置为聊天，入口同样隐藏。
+                      onOpenAutomations={
+                        props.isWebRemoteControl ? undefined : props.onOpenAutomations
+                      }
+                      onOpenPluginStore={
+                        props.isWebRemoteControl ? undefined : props.onOpenPluginStore
+                      }
                     />
                   ) : (
                     <>
@@ -434,25 +459,27 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   )}
                 </div>
               </div>
-              <WorkspaceSidebarFooter
-                className="pr-3"
-                theme={props.theme}
-                localeMenuValue={localePreference}
-                onLocaleChange={changeLocale}
-                onThemeChange={changeTheme}
-                onSettingsButtonClick={openSettings}
-                onUsageClick={openSettings}
-                onUpgradeClick={upgrade}
-                onLogin={props.onLogin}
-                onLogout={props.onLogout}
-                user={props.user}
-                workspacePath={props.workspacePath}
-                // 项目侧栏不再从 tab 反推身份；远控入口必须沿用当前 attachment 的精确 scope。
-                workspaceIdentity={props.workspaceIdentity}
-                workspaceRemoteSessionId={props.workspaceRemoteSessionId}
-                isDesktop={props.isDesktop}
-                banner={banner}
-              />
+              {isFullPanelCanvas ? null : (
+                <WorkspaceSidebarFooter
+                  className="pr-3"
+                  theme={props.theme}
+                  localeMenuValue={localePreference}
+                  onLocaleChange={changeLocale}
+                  onThemeChange={changeTheme}
+                  onSettingsButtonClick={openSettings}
+                  onUsageClick={openSettings}
+                  onUpgradeClick={upgrade}
+                  onLogin={props.onLogin}
+                  onLogout={props.onLogout}
+                  user={props.user}
+                  workspacePath={props.workspacePath}
+                  // 项目侧栏不再从 tab 反推身份；远控入口必须沿用当前 attachment 的精确 scope。
+                  workspaceIdentity={props.workspaceIdentity}
+                  workspaceRemoteSessionId={props.workspaceRemoteSessionId}
+                  isDesktop={props.isDesktop}
+                  banner={banner}
+                />
+              )}
             </div>
           </div>
           {creating && service && remoteService ? (

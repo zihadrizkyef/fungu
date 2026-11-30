@@ -20,6 +20,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type {
   ProjectSidebarProps,
+  ProjectSidebarView,
   ProjectTree,
   VirtualProject,
 } from "@/project-sidebar/contract.js";
@@ -37,6 +38,7 @@ import {
   writeCanvasState,
   type CanvasCamera,
 } from "@/project-sidebar/canvas/canvas-storage.js";
+import { CanvasHud, useCanvasHudAutoHide } from "@/project-sidebar/canvas/CanvasHud.js";
 import "@/project-sidebar/canvas/canvas.css";
 
 const CANVAS_NODE_DRAG_THRESHOLD_PX = 3;
@@ -68,8 +70,17 @@ export interface CanvasViewProps {
   workspaceKey: string;
   loading?: boolean;
   error?: string | null;
+  /** Mode kanvas penuh: sidebar tidak merender nav/judul/footer, aksinya lewat HUD ini. */
+  view: ProjectSidebarView;
+  onViewChange(view: ProjectSidebarView): void;
   onOpenFocus(): void;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
+  onCreateTask?(): void;
+  onCreateProject?(): void;
+  onOpenCommandCenter?(): void;
+  onOpenSettings?(): void;
+  onOpenAutomations?(): void;
+  onOpenPluginStore?(): void;
 }
 
 /**
@@ -85,8 +96,16 @@ export const CanvasView = memo(function CanvasView({
   workspaceKey,
   loading = false,
   error = null,
+  view,
+  onViewChange,
   onOpenFocus,
   onSelectTask,
+  onCreateTask,
+  onCreateProject,
+  onOpenCommandCenter,
+  onOpenSettings,
+  onOpenAutomations,
+  onOpenPluginStore,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(workspaceKey));
@@ -98,6 +117,8 @@ export const CanvasView = memo(function CanvasView({
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
   const [hintHidden, setHintHidden] = useState(false);
+  // HUD menyingkir saat kanvas digeser/di-zoom (bukan saat klik biasa) lalu kembali.
+  const { hidden: hudHidden, hold: holdHudAside, release: releaseHud } = useCanvasHudAutoHide();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef(camera);
@@ -148,19 +169,22 @@ export const CanvasView = memo(function CanvasView({
     if (!element) return;
     const bounds = canvasBounds(model);
     if (bounds.width <= 0 || bounds.height <= 0) return;
+    // HUD mengambang di atas; sisakan ruang ekstra supaya node tidak tertutup.
+    const padX = CANVAS_VIEW_PADDING_PX;
+    const padTop = CANVAS_VIEW_PADDING_PX + 26;
+    const padBottom = CANVAS_VIEW_PADDING_PX + 22;
+    const availWidth = element.clientWidth - padX * 2;
+    const availHeight = element.clientHeight - padTop - padBottom;
     const scale = clamp(
-      Math.min(
-        (element.clientWidth - CANVAS_VIEW_PADDING_PX * 2) / bounds.width,
-        (element.clientHeight - CANVAS_VIEW_PADDING_PX * 2) / bounds.height,
-      ),
+      Math.min(availWidth / bounds.width, availHeight / bounds.height),
       CANVAS_ZOOM_MIN,
       1.1,
     );
     userAdjustedRef.current = false;
     commitCamera({
       k: scale,
-      x: (element.clientWidth - bounds.width * scale) / 2 - bounds.x * scale,
-      y: (element.clientHeight - bounds.height * scale) / 2 - bounds.y * scale,
+      x: padX + (availWidth - bounds.width * scale) / 2 - bounds.x * scale,
+      y: padTop + (availHeight - bounds.height * scale) / 2 - bounds.y * scale,
     });
   }, [commitCamera, model]);
   fitViewRef.current = fitView;
@@ -294,6 +318,8 @@ export const CanvasView = memo(function CanvasView({
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       setHintHidden(true);
+      holdHudAside();
+      releaseHud(650);
       const unit = event.deltaMode === 1 ? 16 : 1;
       if (event.ctrlKey || event.metaKey) {
         zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * unit * 0.0024));
@@ -309,7 +335,7 @@ export const CanvasView = memo(function CanvasView({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, [commitCamera, zoomAt]);
+  }, [commitCamera, holdHudAside, releaseHud, zoomAt]);
 
   useEffect(() => {
     if (selectedKey === null && selectedProjectKey === null) return;
@@ -330,7 +356,8 @@ export const CanvasView = memo(function CanvasView({
     dragStateRef.current = null;
     setDraggingKey(null);
     setPanning(false);
-  }, []);
+    releaseHud(450);
+  }, [releaseHud]);
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -364,6 +391,7 @@ export const CanvasView = memo(function CanvasView({
         const deltaY = moveEvent.clientY - current.startClientY;
         if (!current.moved && Math.hypot(deltaX, deltaY) < CANVAS_NODE_DRAG_THRESHOLD_PX) return;
         current.moved = true;
+        holdHudAside();
         if (current.mode === "pan") {
           userAdjustedRef.current = true;
           commitCamera({
@@ -419,7 +447,7 @@ export const CanvasView = memo(function CanvasView({
         window.removeEventListener("blur", onBlur);
       };
     },
-    [activateNode, commitCamera, endDrag],
+    [activateNode, commitCamera, endDrag, holdHudAside],
   );
 
   const handleDoubleClick = useCallback(
@@ -614,6 +642,18 @@ export const CanvasView = memo(function CanvasView({
           backgroundSize: `${CANVAS_DOT_SIZE_PX * camera.k}px ${CANVAS_DOT_SIZE_PX * camera.k}px`,
           backgroundPosition: `${camera.x}px ${camera.y}px`,
         }}
+      />
+      <CanvasHud
+        view={view}
+        onViewChange={onViewChange}
+        hidden={hudHidden}
+        onCreateTask={onCreateTask}
+        onCreateProject={onCreateProject}
+        onOpenCommandCenter={onOpenCommandCenter}
+        onOpenFocus={onOpenFocus}
+        onOpenSettings={onOpenSettings}
+        onOpenAutomations={onOpenAutomations}
+        onOpenPluginStore={onOpenPluginStore}
       />
       <div
         className="fungu-canvas-scene"

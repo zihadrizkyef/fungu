@@ -1,6 +1,11 @@
 # Kanvas: panel kiri Fungu sebagai kanvas gaya Obsidian
 
-> **Status (2026-11-30): P1 selesai + sebagian P2, sudah dicoba di Fungu Dev.**
+> **Status (2026-11-30): P1 selesai, sebagian P2, dan panel penuh (kanvas dari atas sampai bawah).**
+> Saat tampilan Kanvas aktif, navigasi atas (New task/Automations/Plugin Marketplace), judul
+> "Canvas", dan footer akun disembunyikan supaya kanvas memenuhi panel dari bawah titlebar sampai
+> dasar jendela. Aksi yang hilang dipindah menjadi HUD mengambang: Chat baru, cari, proyek baru,
+> Fokus, dan menu tampilan; pengaturan ada di tombol gear pojok kiri bawah kanvas.
+> Sudah dicoba di Fungu Dev.
 > Dua keputusan utama sudah dipilih user: kanvas di panel kiri lebar, dan isinya hanya chat yang
 > difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
 > seleksi project + redup, lipat project, seret node, pan/zoom/fit, `Rapikan` (reset posisi), serta
@@ -31,7 +36,10 @@
 
 ## Keputusan
 
-1. **Tempat (disetujui user 2026-11-30):** kanvas mengisi panel kiri; area chat tetap di kanan.
+1. **Tempat (disetujui user 2026-11-30, diperbarui):** kanvas mengisi panel kiri **penuh dari atas
+   sampai bawah** saat tampilan Kanvas aktif; area chat tetap di kanan. Bar navigasi atas, judul
+   tampilan, dan footer sidebar tidak dirender di mode ini — penggantinya HUD mengambang dan tombol
+   pengaturan di pojok kiri bawah kanvas. Begitu pindah ke tampilan daftar, ketiganya kembali.
    Lebar awal **700 px** saat tampilan Kanvas aktif, bisa ditarik **340 px sampai 50% jendela**
    (batas yang sudah ada). Di jendela sempit, klik project akan memfokuskan (fit) subtree project.
 2. **Isi (disetujui user 2026-11-30):** kanvas menampilkan **daftar fokus** yang sama dengan sidebar
@@ -79,6 +87,8 @@ Tidak ada kolom baru di tabel upstream.
 | Seret latar | Geser kamera. |
 | Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
 | Tombol Kanvas bawah-kanan | Perkecil, persen, perbesar, muat semua (`F`). |
+| HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, Fokus, dan menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca). HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
+| Gear pojok kiri bawah | Menu pengaturan: Pengaturan, Automations, Plugin Marketplace. Menggantikan footer akun yang disembunyikan di mode kanvas. |
 | `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
 | `⋯` pada node | Menu aksi; pada chat termasuk **Selesai** (keluar fokus, bisa Urungkan). |
 | F2 / Enter / Esc | Ganti nama node / buka node / lepas pilihan. |
