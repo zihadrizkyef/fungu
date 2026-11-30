@@ -8,4 +8,6 @@ export const ALLOW_OPTION_IDS = new Set([
   "allowAlways",
   "allowSession",
   "fullAccess",
+  // Card "allow and switch to Guarded": izin ditambah ganti mode sesi.
+  "allowAndSwitchGuarded",
 ]);

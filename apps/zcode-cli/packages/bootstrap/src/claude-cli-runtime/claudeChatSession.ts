@@ -43,7 +43,7 @@ import {
 } from "@zcode/contracts";
 import type { PromptAdmissionReceipt, TurnResult } from "@zcode/core";
 import type { ClaudeAdmitOptions, ClaudeChatRuntime, ClaudeChatSessionOptions } from "./contract.js";
-import { registerClaudeStop } from "./interactionBridge.js";
+import { registerClaudeStop, syncClaudeLivePermissionMode } from "./interactionBridge.js";
 import { claudeAttachmentMetas } from "./transcriptPersistence.js";
 import {
   closeClaudeSegments,
@@ -96,8 +96,16 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private currentEffort: string | null;
   /** Permission mode the CLI process currently runs with (`null` = CLI default = Manual). */
   private currentPermissionMode: string | null;
+  /**
+   * Permission mode yang diminta sesi (`null` = default CLI). Berbeda dari
+   * `currentPermissionMode` selama masuk `bypassPermissions` masih menunggu spawn ulang:
+   * selisih itu ditutup dengan auto-allow `can_use_tool` (docs/fungu/claude-subscription.md §4).
+   */
+  private targetPermissionMode: string | null;
   private readonly tools = new Map<string, ClaudeToolRecord>();
   private readonly pendingInteractions = new Set<() => void>();
+  /** Izin menggantung yang bisa dijawab otomatis saat target berubah ke Full access. */
+  private readonly pendingApprovals = new Map<string, () => void>();
   /** Pending `set_permission_mode` acks keyed by request id. */
   private readonly pendingControlAcks = new Map<string, (ok: boolean) => void>();
   private readonly releaseStop: () => void;
@@ -118,6 +126,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     this.currentModel = options.model ?? null;
     this.currentEffort = options.effort ?? null;
     this.currentPermissionMode = options.permissionMode ?? null;
+    this.targetPermissionMode = options.permissionMode ?? null;
     this.claudeSessionId = options.resumeSessionId ?? null;
     this.transcript = {
       sessionStore: options.sessionStore,
@@ -194,6 +203,58 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   /** Permission mode the CLI process currently runs with (`null` = CLI default = Manual). */
   get claudePermissionMode(): string | null {
     return this.currentPermissionMode;
+  }
+
+  /** Permission mode yang diminta sesi; `null` = CLI default (Manual). */
+  get desiredPermissionMode(): string | null {
+    return this.targetPermissionMode;
+  }
+
+  /**
+   * Menetapkan mode target sesi. Transisi ke `bypassPermissions` langsung menjawab semua
+   * izin yang masih menggantung dengan allow — user sudah memilih Full access
+   * (docs/fungu/claude-subscription.md §4).
+   */
+  setDesiredPermissionMode(mode: string | null): void {
+    if (sameClaudePermissionMode(this.targetPermissionMode, mode)) return;
+    this.targetPermissionMode = mode;
+    if (mode === "bypassPermissions") {
+      for (const approve of [...this.pendingApprovals.values()]) approve();
+    }
+  }
+
+  /**
+   * Card "Allow and switch to …": izin dan ganti mode sesi dalam satu aksi. Event
+   * `SessionModeChanged` + `permissionGrant` membuat proyeksi/config dan chip composer
+   * mengikuti; controller (lewat bridge) menerapkan mode ke proses yang hidup.
+   */
+  grantPermissionMode(turn: ActiveTurn, interactionId: string, mode: "guarded" | "yolo"): void {
+    this.setDesiredPermissionMode(mode === "yolo" ? "bypassPermissions" : "acceptEdits");
+    syncClaudeLivePermissionMode(this.options.sessionId, mode);
+    void this.emitPermissionGrant(turn, interactionId, mode);
+  }
+
+  private async emitPermissionGrant(
+    turn: ActiveTurn,
+    interactionId: string,
+    mode: "guarded" | "yolo",
+  ): Promise<void> {
+    let previousMode = "build";
+    let planEnabled = false;
+    try {
+      const projection = await this.options.readProjection();
+      previousMode = projection.mode ?? previousMode;
+      planEnabled = projection.planEnabled ?? false;
+    } catch {
+      // Proyeksi belum tersedia (mis. test stub): pakai nilai default, event tetap terkirim.
+    }
+    this.emit(turn, SessionEventType.SessionModeChanged, {
+      mode,
+      previousMode,
+      planEnabled,
+      source: "command",
+      permissionGrant: { interactionId, queueItemIds: [] },
+    });
   }
 
   get busy(): boolean {
@@ -575,6 +636,10 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     write: (line) => this.write(line),
     emit: (turn, type, payload) => this.emit(turn, type, payload),
     pendingInteractions: this.pendingInteractions,
+    pendingApprovals: this.pendingApprovals,
+    shouldAutoAllow: () => this.targetPermissionMode === "bypassPermissions",
+    grantPermissionMode: (turn, interactionId, mode) =>
+      this.grantPermissionMode(turn, interactionId, mode),
   };
 
   private handleLine(line: string): void {
@@ -692,6 +757,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     // tidak boleh bertahan setelah turn berakhir). Urutan event dipertahankan oleh eventQueue.
     for (const cancel of this.pendingInteractions) cancel();
     this.pendingInteractions.clear();
+    this.pendingApprovals.clear();
     // Steers the CLI has not delivered yet either merge into this turn (no follow-up stream)
     // or start the next one almost immediately; the grace timer separates the two (§7).
     this.armSteerGraceTimer(steersBeforeEnd);

@@ -48,9 +48,34 @@ async function resolveInteraction(
   envelope: CommandEnvelope,
 ): Promise<CommandResult | undefined> {
   const payload = envelope.payload as CommandPayloadMap["resolveInteraction"];
-  // Fungu: Claude chat permissions are answered by the `claude` process over stdin.
-  if (resolveClaudeInteraction(payload.interactionId, payload.answer)) return undefined;
   const mode = permissionGrantMode(payload.answer.optionId);
+  // Fungu: Claude chat permissions are answered by the `claude` process over stdin.
+  if (resolveClaudeInteraction(payload.interactionId, payload.answer)) {
+    if (!mode) return undefined;
+    // Mode hasil card "Allow and switch to …" disimpan seperti jalur ZCode supaya bertahan
+    // setelah aplikasi dibuka ulang. Izin sudah dijawab di atas; kegagalan menyimpan mode
+    // tidak boleh membatalkan ACK-nya — cukup dicatat.
+    const record = envelope.sessionId ? host.getRecord(envelope.sessionId) : null;
+    if (record) {
+      try {
+        await record.app.setMode(mode);
+      } catch (error) {
+        host.logger?.warn?.("v4 claude permission grant mode persist failed", {
+          event: "zcode_protocol.v4.claude_permission_grant_mode_failed",
+          interactionId: payload.interactionId,
+          sessionId: envelope.sessionId,
+          mode,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+    // Opsi grant ("Allow and switch to …") pada card Claude juga tercatat sebagai resolvedBy,
+    // supaya bookkeeping grant terbaru di UI sama dengan jalur ZCode.
+    return {
+      type: "resolveInteraction",
+      resolvedBy: { clientId: envelope.clientId, optionId: payload.answer.optionId },
+    };
+  }
   const delivered = mode
     ? ((await host.interactions?.resolvePermissionMode(
         payload.interactionId,

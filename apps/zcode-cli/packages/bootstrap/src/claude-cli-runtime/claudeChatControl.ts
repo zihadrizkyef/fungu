@@ -8,6 +8,7 @@ import {
   claudeControlErrorLine,
   claudePermissionResponseLine,
 } from "@zcode/shared/claude-cli";
+import { permissionGrantMode } from "@zcode/shared/zcode-protocol-v4";
 import { SessionEventType, createToolCallId, type ToolCallId } from "@zcode/contracts";
 import type { ClaudeInteractionAnswer } from "./contract.js";
 import { registerClaudeInteraction } from "./interactionBridge.js";
@@ -23,6 +24,15 @@ export interface ClaudeControlPort {
    * v4 projection drops the stale dialog (docs/fungu/claude-subscription.md §4).
    */
   readonly pendingInteractions: Set<() => void>;
+  /**
+   * Izin yang masih menggantung, bisa dijawab otomatis saat sesi pindah ke Full access
+   * (docs/fungu/claude-subscription.md §4).
+   */
+  readonly pendingApprovals: Map<string, () => void>;
+  /** Target sesi sudah Full access walau proses CLI belum di-spawn ulang dengan bypass. */
+  shouldAutoAllow(): boolean;
+  /** Jawaban card "Allow and switch to …": izin + ganti mode sesi dalam satu aksi. */
+  grantPermissionMode(turn: ActiveTurn, interactionId: string, mode: "guarded" | "yolo"): void;
 }
 
 export function handleClaudeControlRequest(
@@ -57,12 +67,60 @@ export function handleClaudeControlRequest(
     ? request.permission_suggestions
     : [];
 
-  const release = registerClaudeInteraction(interactionId, (answer: ClaudeInteractionAnswer) => {
+  // Fungu: sesi sudah dipindah ke Full access tapi proses masih mode lama (masuk
+  // bypassPermissions hanya sah saat spawn). Jangan tampilkan card baru; jawab allow langsung.
+  if (port.shouldAutoAllow()) {
+    port.write(
+      claudePermissionResponseLine(requestId, { behavior: "allow", updatedInput: input }),
+    );
+    port.emit(turn, SessionEventType.PermissionResolved, {
+      requestId: interactionId,
+      toolCallId,
+      decision: "allow",
+    });
+    return;
+  }
+
+  let release = (): void => {};
+  // Card yang sudah tampil ikut dibereskan saat user memindah mode ke Full access di tengah run.
+  const autoApprove = (): void => {
+    port.pendingApprovals.delete(interactionId);
+    port.pendingInteractions.delete(cancel);
+    release();
+    port.write(
+      claudePermissionResponseLine(requestId, { behavior: "allow", updatedInput: input }),
+    );
+    port.emit(turn, SessionEventType.PermissionResolved, {
+      requestId: interactionId,
+      toolCallId,
+      decision: "allow",
+    });
+  };
+
+  const cancel = (): void => {
+    port.pendingInteractions.delete(cancel);
+    port.pendingApprovals.delete(interactionId);
+    release();
+    port.write(claudePermissionResponseLine(requestId, { behavior: "deny" }));
+    port.emit(turn, SessionEventType.PermissionDenied, {
+      toolCallId,
+      toolName,
+      reason: "Turn ended before approval",
+    });
+  };
+  release = registerClaudeInteraction(interactionId, (answer: ClaudeInteractionAnswer) => {
     release();
     port.pendingInteractions.delete(cancel);
+    port.pendingApprovals.delete(interactionId);
+    // "Allow and switch to Full access/Guarded" menjawab izin sekaligus mengganti mode sesi
+    // (docs/fungu/claude-subscription.md §4). Mode di-set sebelum baris allow ditulis supaya
+    // request berikutnya di giliran yang sama sudah memakai target baru.
+    const grantMode = permissionGrantMode(answer.optionId);
     const allowed =
       answer.action === "accept" ||
-      (answer.optionId !== undefined && ALLOW_OPTION_IDS.has(answer.optionId));
+      (answer.optionId !== undefined &&
+        (ALLOW_OPTION_IDS.has(answer.optionId) || grantMode !== undefined));
+    if (allowed && grantMode) port.grantPermissionMode(turn, interactionId, grantMode);
     const remember =
       (answer.optionId === "allowAlways" || answer.optionId === "allowSession") &&
       suggestions.length > 0;
@@ -88,6 +146,8 @@ export function handleClaudeControlRequest(
       });
     }
   });
+  port.pendingInteractions.add(cancel);
+  port.pendingApprovals.set(interactionId, autoApprove);
   // Fungu bugfix: can_use_tool tiba sebelum blok tool_use di-stream, jadi interaksi izin bisa
   // ada tanpa tool row. Turn-end dulu hanya melepas responder (release) tanpa mengirim event
   // apa pun; closeOpenToolRows di product-projection hanya menghapus interaksi yang
@@ -95,17 +155,6 @@ export function handleClaudeControlRequest(
   // ("no pending interaction (idempotent)" saat user menekan Allow). Handle cancel di bawah
   // mengirim PermissionDenied — jalur yang sama dengan penolakan oleh user — sehingga
   // settlePermission menghapus interaksinya (dan menutup tool row bila ada).
-  const cancel = (): void => {
-    port.pendingInteractions.delete(cancel);
-    release();
-    port.write(claudePermissionResponseLine(requestId, { behavior: "deny" }));
-    port.emit(turn, SessionEventType.PermissionDenied, {
-      toolCallId,
-      toolName,
-      reason: "Turn ended before approval",
-    });
-  };
-  port.pendingInteractions.add(cancel);
   port.emit(turn, SessionEventType.PermissionRequested, {
     requestId: interactionId,
     toolCallId,
@@ -113,6 +162,8 @@ export function handleClaudeControlRequest(
     riskLevel: "medium",
     reason: typeof request.description === "string" ? request.description : toolName,
     input,
-    fullAccessSupported: false,
+    // Fungu: UI boleh menawarkan "Allow and switch to Full access/Guarded" untuk chat Claude,
+    // sama seperti permintaan dari ZCode Agent (docs/fungu/claude-subscription.md §4).
+    fullAccessSupported: true,
   });
 }

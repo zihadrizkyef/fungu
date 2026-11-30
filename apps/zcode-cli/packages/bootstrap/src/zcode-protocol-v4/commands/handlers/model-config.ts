@@ -11,6 +11,7 @@ import type {
 } from "@zcode/shared/zcode-protocol-v4";
 import { V4CommandNoopError } from "../../v4-gateway.js";
 import { runSessionModelConfigMutation } from "../../model-config-mutation.js";
+import { syncClaudeLivePermissionMode } from "../../../claude-cli-runtime/index.js";
 import { requireRecord } from "../record-access.js";
 import type { V4CommandCoreHost, V4SessionRecordView } from "../types.js";
 
@@ -157,9 +158,15 @@ async function switchCollaborationMode(
   const mode = payload.mode as CollaborationMode;
   const previousMode = record.app.getMode();
   if (previousMode === mode && !record.app.runtime.getPlanEnabled()) {
+    // Sesi Claude bisa masih memakai mode proses lama walau config sesi sudah sama; tetap
+    // beri tahu controller sebelum ACK noop (idempoten: mode sama = tidak ada perubahan).
+    syncClaudeLivePermissionMode(record.app.sessionId, mode);
     throw new V4CommandNoopError(CONFIG_UNCHANGED);
   }
   await record.app.setMode(mode);
+  // Fungu: sesi Claude yang sedang hidup ikut pindah mode tanpa menunggu submission berikutnya
+  // (docs/fungu/claude-subscription.md §4). No-op bila sesi tidak punya proses Claude hidup.
+  syncClaudeLivePermissionMode(record.app.sessionId, mode);
   return undefined;
 }
 

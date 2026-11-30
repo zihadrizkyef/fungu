@@ -5318,12 +5318,24 @@ export function SessionPane({
     ],
   );
 
-  // 模式与模型一样属于下一次 Submission；选择时只更新 Composer。
+  // 模式与模型一样属于下一次 Submission；选择时只更新 Composer。Khusus chat Claude,
+  // perubahan permission juga dikirim sekarang supaya mode berlaku di tengah run
+  // (docs/fungu/claude-subscription.md §4); provider lain tetap menunggu submission berikutnya.
   const handleSwitchMode = useCallback(
     (mode: string) => {
       handleDraftSwitchMode(mode);
+      if (!sessionId || mode === "plan" || mode === "plan-off") return;
+      const provider =
+        draftConfigRef.current?.modelSelection?.providerId ??
+        snapshotRef.current?.config.modelSelection?.providerId;
+      if (!isClaudeCliProvider(provider)) return;
+      const parsed = submissionModeSchema.safeParse(mode);
+      if (!parsed.success) return;
+      void configCommandBarrier.enqueue(() =>
+        dispatchConfigCas("switchCollaborationMode", { mode: parsed.data }),
+      );
     },
-    [handleDraftSwitchMode],
+    [configCommandBarrier, dispatchConfigCas, draftConfigRef, handleDraftSwitchMode, sessionId],
   );
 
   // context usage 面板的压缩入口（命令文本 = "/compact"，复用 slash 解析路径）。

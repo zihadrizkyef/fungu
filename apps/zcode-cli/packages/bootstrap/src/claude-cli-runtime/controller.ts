@@ -33,6 +33,7 @@ import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
 import type { ClaudeAdmitOptions, ClaudeModelSelection } from "./contract.js";
 import { buildCatchUp } from "./contextCatchUp.js";
+import { registerClaudePermissionModeSync } from "./interactionBridge.js";
 import { claudeAttachmentMetas, saveClaudeUserMessage } from "./transcriptPersistence.js";
 import { readStoredClaudeSession, writeStoredClaudeSession } from "./sessionResume.js";
 
@@ -175,9 +176,13 @@ export function createClaudeChatController(deps: {
       // deferMode: a mid-turn admission (hold/steer) must never sync or respawn — that would
       // kill a running turn; the mode is applied when the next turn actually starts.
       if (deferMode) return session;
-      if (claudeMode === null || sameClaudePermissionMode(session.claudePermissionMode, claudeMode)) {
-        return session;
-      }
+      // `null` = mode absent/unknown: keep whatever the live process runs with.
+      if (claudeMode === null) return session;
+      // Niat sesi selalu mengikuti mode submission terbaru (termasuk hasil card
+      // "Allow and switch to …"). Bila target masih bypass dan proses belum, langkah di bawah
+      // tetap spawn ulang supaya fakta proses menyusul.
+      session.setDesiredPermissionMode(claudeMode);
+      if (sameClaudePermissionMode(session.claudePermissionMode, claudeMode)) return session;
       // Bug 根因：mode 只在 spawn 时生效，会话中途换 mode（如 Full access）对长活进程无效。
       // 修复：set_permission_mode 同步；进入 bypassPermissions 被 CLI 拒绝（bypass_not_launched），
       // 同步失败（旧版 CLI 不支持）也一样兜底——杀进程按目标 mode 重新 spawn（--resume 保上下文）。
@@ -373,6 +378,41 @@ export function createClaudeChatController(deps: {
     );
   };
 
+  /**
+   * `switchCollaborationMode` dari UI/ekstensi: terapkan mode permission ke sesi hidup
+   * (docs/fungu/claude-subscription.md §4). Giliran yang sedang berjalan tidak pernah di-respawn;
+   * masuk `bypassPermissions` menunggu giliran berikutnya, celahnya ditutup auto-allow.
+   * Item antrean yang belum jalan ikut mode terbaru.
+   */
+  const applySessionMode = (mode: string): void => {
+    void serialize(async () => {
+      const target = claudePermissionModeFromSessionMode(mode);
+      if (target === null) return;
+      for (const item of pending) item.mode = mode;
+      const current = session;
+      if (!current?.alive) return;
+      current.setDesiredPermissionMode(target);
+      if (sameClaudePermissionMode(current.claudePermissionMode, target)) return;
+      const busy = current.busy || current.pendingSteerCount > 0;
+      if (shouldRespawnForClaudePermissionMode(current.claudePermissionMode, target)) {
+        // bypass hanya sah saat spawn; giliran hidup tidak boleh dibunuh.
+        if (!busy) {
+          await current.close();
+          session = null;
+        }
+        return;
+      }
+      const switched = await current.syncPermissionMode(target);
+      // Gagal sinkron (CLI lama / busy): niat target tetap tersimpan dan dicoba lagi saat
+      // admission berikutnya; saat idle proses dibereskan agar spawn ulang memakai target.
+      if (!switched && !busy) {
+        await current.close();
+        session = null;
+      }
+    });
+  };
+  const releaseModeSync = registerClaudePermissionModeSync(deps.sessionId, applySessionMode);
+
   return {
     handles: (selection): selection is ClaudeModelSelection =>
       selection?.providerId === CLAUDE_CLI_PROVIDER_ID,
@@ -446,6 +486,7 @@ export function createClaudeChatController(deps: {
 
     runtimeCatchUp: () => buildCatchUp(deps.sessionStore, deps.sessionId, "runtime", runtimeSeenUntil),
     close: async () => {
+      releaseModeSync();
       await session?.close();
       session = null;
     },
