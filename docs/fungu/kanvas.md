@@ -104,6 +104,12 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
 - Latar kanvas: `#191510` (gelap) / `#f4efe6` (terang) dengan titik 22 px yang ikut pan/zoom.
 - Node: sudut 7 px, border 2 px warna jenis, isi 12–16% warna yang sama.
   Ukuran awal: akar 176×56, project 170×48, chat 236×44; judul chat maksimal 2 baris.
+- Node terpilih (dan chat yang sedang terbuka) menjadi **kartu solid brand**: border dan isi memakai
+  `--fungu-canvas-brand-strong`, teks/penanda/tombol `+` ikut `--fungu-canvas-brand-ink`. Ini
+  menggantikan outline brand di luar border — dua garis sejajar terbaca ramai dan tidak cukup
+  berbeda dari node biasa. Dipilih user 2026-12-01 (opsi E di
+  [design/canvas-selected-node-v2.html](../../design/canvas-selected-node-v2.html)); fokus keyboard
+  tetap memakai outline agar aksesibilitas tidak hilang.
 - Garis: bezier 1,6 px abu hangat + panah kecil di ujung; garis yang tidak terkait project terpilih
   diredupkan.
 - Status: titik amber berdenyut = berjalan, titik merah = butuh kamu, border putus-putus = draf,

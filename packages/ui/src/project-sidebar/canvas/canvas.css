@@ -17,6 +17,7 @@
   --fungu-canvas-unassigned: #7c7466;
   --fungu-canvas-unassigned-fill: rgba(124, 116, 102, 0.1);
   --fungu-canvas-brand: #b86f0c;
+  --fungu-canvas-brand-strong: #9d5a04;
   --fungu-canvas-brand-ink: #fff8ec;
   --fungu-canvas-danger: #c0432f;
   position: relative;
@@ -45,6 +46,7 @@
   --fungu-canvas-unassigned: #8d867c;
   --fungu-canvas-unassigned-fill: rgba(141, 134, 124, 0.12);
   --fungu-canvas-brand: #e59a2e;
+  --fungu-canvas-brand-strong: #e59a2e;
   --fungu-canvas-brand-ink: #241a0b;
   --fungu-canvas-danger: #e0604d;
 }
@@ -111,6 +113,8 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   transition:
     border-color 0.15s,
+    background-color 0.15s,
+    color 0.15s,
     box-shadow 0.15s,
     opacity 0.15s;
 }
@@ -121,9 +125,7 @@
     0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
-.fungu-canvas-node:focus-visible,
-.fungu-canvas-node.is-selected,
-.fungu-canvas-node.is-active {
+.fungu-canvas-node:focus-visible {
   outline: 2px solid var(--fungu-canvas-brand);
   outline-offset: 2px;
   z-index: 3;
@@ -174,6 +176,76 @@
 .fungu-canvas-node--task.is-attention,
 .fungu-canvas-node--task.is-error {
   border-color: color-mix(in srgb, var(--fungu-canvas-danger) 58%, var(--fungu-canvas-task));
+}
+
+/*
+ * Node terpilih (dan chat yang sedang terbuka) memakai kartu solid brand, bukan outline kedua.
+ * Alasan: border jenis node + outline brand = dua garis sejajar yang terbaca ramai dan tidak
+ * cukup berbeda dari node biasa. Dengan isi solid, kartu terpilih langsung menonjol dan tetap
+ * satu garis (border brand menyatu dengan isinya). Isi memakai --fungu-canvas-brand-strong supaya
+ * teks --fungu-canvas-brand-ink tetap >=4,5:1 di tema terang. Diletakkan setelah aturan status chat
+ * supaya menang dari border is-running/is-attention.
+ */
+.fungu-canvas-node.is-selected,
+.fungu-canvas-node.is-active {
+  border-color: var(--fungu-canvas-brand-strong);
+  background: var(--fungu-canvas-brand-strong);
+  color: var(--fungu-canvas-brand-ink);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--fungu-canvas-brand) 30%, transparent);
+}
+
+.fungu-canvas-node.is-selected {
+  z-index: 3;
+}
+
+.fungu-canvas-node.is-selected .fungu-canvas-node-title,
+.fungu-canvas-node.is-active .fungu-canvas-node-title,
+.fungu-canvas-node.is-selected .fungu-canvas-root-title,
+.fungu-canvas-node.is-active .fungu-canvas-root-title {
+  color: var(--fungu-canvas-brand-ink);
+}
+
+.fungu-canvas-node.is-selected .fungu-canvas-root-sub,
+.fungu-canvas-node.is-active .fungu-canvas-root-sub {
+  color: color-mix(in srgb, var(--fungu-canvas-brand-ink) 72%, transparent);
+}
+
+.fungu-canvas-node.is-selected .fungu-canvas-status,
+.fungu-canvas-node.is-active .fungu-canvas-status {
+  background: var(--fungu-canvas-brand-ink);
+}
+
+.fungu-canvas-node.is-selected .fungu-canvas-count,
+.fungu-canvas-node.is-active .fungu-canvas-count {
+  background: color-mix(in srgb, var(--fungu-canvas-brand-ink) 16%, transparent);
+  color: var(--fungu-canvas-brand-ink);
+}
+
+.fungu-canvas-node.is-selected .fungu-canvas-count:hover,
+.fungu-canvas-node.is-active .fungu-canvas-count:hover {
+  background: color-mix(in srgb, var(--fungu-canvas-brand-ink) 26%, transparent);
+  color: var(--fungu-canvas-brand-ink);
+}
+
+.fungu-canvas-node.is-selected .fungu-canvas-unread,
+.fungu-canvas-node.is-active .fungu-canvas-unread {
+  background: var(--fungu-canvas-brand-ink);
+  box-shadow: 0 0 0 2px var(--fungu-canvas-brand-strong);
+}
+
+/* Tombol chat baru ikut warna ink supaya tetap terbaca di atas kartu solid brand. */
+.fungu-canvas-node.is-selected .fungu-canvas-create,
+.fungu-canvas-node.is-active .fungu-canvas-create {
+  border-color: color-mix(in srgb, var(--fungu-canvas-brand-ink) 45%, transparent);
+  background: color-mix(in srgb, var(--fungu-canvas-brand-ink) 16%, transparent);
+  color: var(--fungu-canvas-brand-ink);
+}
+
+.fungu-canvas-node.is-selected .fungu-canvas-create:hover,
+.fungu-canvas-node.is-active .fungu-canvas-create:hover {
+  background: color-mix(in srgb, var(--fungu-canvas-brand-ink) 30%, transparent);
+  border-color: color-mix(in srgb, var(--fungu-canvas-brand-ink) 60%, transparent);
+  color: var(--fungu-canvas-brand-ink);
 }
 
 .fungu-canvas-root-title {

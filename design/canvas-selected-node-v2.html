@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="id" data-theme="gelap">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Node terpilih yang benar-benar menonjol — putaran 2</title>
+<style>
+  /* ============================================================
+     Putaran 2: seleksi node di kanvas Fungu.
+     Masalah putaran 1: cue seleksi bobotnya hampir sama dengan
+     border biasa, jadi tidak menonjol. Tiga opsi di sini memakai
+     mekanisme berbeda: lompatan isi, kartu solid, dan fokus
+     meredupkan yang lain. Node 1:1 dengan aplikasi.
+     ============================================================ */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--page-bg);color:var(--fg);
+    font-family:"Segoe UI",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;padding:36px 20px 72px;
+  }
+  button{font:inherit;color:inherit}
+
+  :root[data-theme="gelap"]{
+    --page-bg:#100d0a;
+    --canvas-bg:#191510;
+    --panel:#211c17;
+    --border:rgba(250,247,242,.10);
+    --border-strong:rgba(250,247,242,.18);
+    --fg:#ece7df;
+    --fg2:rgba(236,231,223,.64);
+    --fg3:rgba(236,231,223,.40);
+    --brand:#e59a2e;
+    --brand-ink:#241a0b;
+    --dot:rgba(250,247,242,.11);
+    --edge:rgba(214,208,197,.40);
+    --root:#8a6fc9;   --root-fill:rgba(138,111,201,.16);
+    --proj:#8f9d48;   --proj-fill:rgba(143,157,72,.13);
+    --chat:#b4772f;   --chat-fill:rgba(180,119,47,.13);
+    --danger:#e0604d;
+    --shadow-frame:0 26px 70px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35);
+    --lift:0 4px 16px rgba(0,0,0,.42);
+    --code-bg:rgba(0,0,0,.32);
+    --accent-chip:rgba(229,154,46,.14);
+  }
+  :root[data-theme="cerah"]{
+    --page-bg:#efe9df;
+    --canvas-bg:#f4efe6;
+    --panel:#fffdf9;
+    --border:rgba(43,38,32,.11);
+    --border-strong:rgba(43,38,32,.20);
+    --fg:#2b2620;
+    --fg2:rgba(43,38,32,.64);
+    --fg3:rgba(43,38,32,.42);
+    --brand:#b86f0c;
+    --brand-ink:#fff8ec;
+    --dot:rgba(43,38,32,.15);
+    --edge:rgba(43,38,32,.34);
+    --root:#6f52b0;   --root-fill:rgba(111,82,176,.10);
+    --proj:#6f7d2f;   --proj-fill:rgba(111,125,47,.10);
+    --chat:#9a5f24;   --chat-fill:rgba(154,95,36,.09);
+    --danger:#c0432f;
+    --shadow-frame:0 24px 60px rgba(60,45,25,.20),0 2px 8px rgba(60,45,25,.10);
+    --lift:0 4px 14px rgba(60,45,25,.18);
+    --code-bg:rgba(43,38,32,.05);
+    --accent-chip:rgba(184,111,12,.12);
+  }
+
+  .page{max-width:1160px;margin:0 auto}
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-weight:650;margin:0 0 10px}
+  h1{font-size:26px;line-height:1.2;margin:0 0 10px;letter-spacing:-.2px}
+  .lede{max-width:740px;margin:0;font-size:13.5px;line-height:1.55;color:var(--fg2);text-wrap:pretty}
+  .lede code,.notes code,.ref code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.92em;padding:1px 4px;border-radius:4px;background:var(--code-bg)}
+  .head-row{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .theme-toggle{display:flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--panel);flex:none}
+  .theme-toggle button{border:0;background:transparent;border-radius:6px;padding:6px 11px;font-size:11.5px;font-weight:600;color:var(--fg2);cursor:pointer}
+  .theme-toggle button[aria-pressed="true"]{background:var(--accent-chip);color:var(--fg)}
+  .theme-toggle button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+
+  .ref{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:26px 0 34px;padding:16px 18px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+  .ref-label{font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);flex:none}
+  .ref-body{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0}
+  .ref p{margin:0;font-size:12.5px;line-height:1.5;color:var(--fg2);max-width:560px;text-wrap:pretty}
+
+  .option{margin:0 0 40px}
+  .option-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  .option-head h2{font-size:16.5px;margin:0;letter-spacing:-.1px}
+  .chip{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:4px 8px;border-radius:6px;background:var(--accent-chip);color:var(--fg)}
+  .tag{flex:none;font-size:10.5px;font-weight:650;padding:4px 8px;border-radius:99px;border:1px solid var(--border-strong);color:var(--fg2)}
+  .tag.reco{border-color:color-mix(in srgb,var(--brand) 55%,transparent);color:var(--brand)}
+
+  .frame{display:flex;width:100%;height:680px;overflow:hidden;border:1px solid var(--border);border-radius:12px;background:var(--canvas-bg);box-shadow:var(--shadow-frame)}
+  .stage{position:relative;flex:1;min-width:0;overflow:hidden;background:var(--canvas-bg);touch-action:none}
+  .dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,var(--dot) 0 1px,transparent 1.15px);background-size:24px 24px}
+  .edges{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+  .edge{fill:none;stroke:var(--edge);stroke-width:1.6;transition:opacity .15s}
+  .scene-cap{position:absolute;left:21px;font-size:9.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--fg3)}
+
+  /* ---------- Node 1:1 dengan aplikasi ---------- */
+  .node{
+    position:absolute;display:flex;align-items:center;gap:7px;
+    padding:0 10px;border:2px solid var(--c);border-radius:7px;
+    background:var(--fill);color:var(--fg);text-align:start;
+    box-shadow:0 1px 2px rgba(0,0,0,.12);
+    cursor:grab;user-select:none;
+    transition:border-color .15s,box-shadow .15s,background .15s,color .15s,opacity .15s;
+  }
+  .node:hover{box-shadow:0 0 0 1px var(--c),0 1px 2px rgba(0,0,0,.12)}
+  .node:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .node--root{--c:var(--root);--fill:var(--root-fill);flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+  .node--project{--c:var(--proj);--fill:var(--proj-fill)}
+  .node--chat{--c:var(--chat);--fill:var(--chat-fill)}
+  .node-title{flex:1;min-width:0;overflow:hidden;font-size:12.4px;font-weight:600;line-height:1.22;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .node--project .node-title{font-size:13px;font-weight:620}
+  .node--chat .node-title{color:color-mix(in srgb,var(--fg) 92%,var(--chat))}
+  .root-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:650;line-height:1.15}
+  .root-sub{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:1.2;color:var(--fg3)}
+  .status{width:6px;height:6px;flex:none;border-radius:50%;background:var(--brand)}
+  .status.att{background:var(--danger)}
+  .count-pill{display:flex;align-items:center;gap:2px;flex:none;margin-left:auto;padding:2px 5px;border-radius:99px;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg3);font-size:10px;line-height:1}
+  .count-pill svg{width:9px;height:9px}
+  .unread{position:absolute;top:7px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--canvas-bg)}
+
+  /* ---------- Acuan: SEKARANG (dua garis) ---------- */
+  .now .node.is-selected{outline:2px solid var(--brand);outline-offset:2px;z-index:3}
+
+  /* ---------- Opsi D: isi menyala + satu garis brand ---------- */
+  .opt-d .node.is-selected{
+    border-color:var(--brand);
+    background:color-mix(in srgb,var(--brand) 42%,var(--canvas-bg));
+    box-shadow:var(--lift);
+    z-index:3;
+  }
+
+  /* ---------- Opsi E: kartu solid brand, teks kontras ---------- */
+  .opt-e .node.is-selected{
+    border-color:var(--brand);
+    background:var(--brand);
+    color:var(--brand-ink);
+    box-shadow:0 6px 22px color-mix(in srgb,var(--brand) 30%,transparent);
+    z-index:3;
+  }
+  .opt-e .node.is-selected .node-title,
+  .opt-e .node.is-selected .root-title{color:var(--brand-ink)}
+  .opt-e .node.is-selected .root-sub{color:color-mix(in srgb,var(--brand-ink) 72%,transparent)}
+  .opt-e .node.is-selected .status{background:var(--brand-ink)}
+  .opt-e .node.is-selected .count-pill{background:color-mix(in srgb,var(--brand-ink) 16%,transparent);color:var(--brand-ink)}
+  .opt-e .node.is-selected .unread{background:var(--brand-ink);box-shadow:0 0 0 2px var(--brand)}
+
+  /* ---------- Opsi F: fokus, sisanya meredup ---------- */
+  .opt-f .node.is-selected{
+    border-color:var(--brand);
+    box-shadow:var(--lift);
+    z-index:3;
+  }
+  .opt-f .stage .node:not(.is-selected){opacity:.24}
+  .opt-f .stage .edge{opacity:.12}
+
+  /* ---------- Pembanding 1,6x ---------- */
+  .stage-divider{position:absolute;left:20px;right:20px;top:404px;height:1px;background:var(--border)}
+  .zoom-cap{position:absolute;left:21px;top:418px;font-size:9.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--fg3)}
+  .zoom-cap b{color:var(--fg2);font-weight:700}
+  .zoom-clip{position:absolute;left:20px;right:0;top:442px;height:104px;overflow:hidden;pointer-events:none}
+  .zoom-inner{display:flex;gap:16px;transform:scale(1.6);transform-origin:0 0}
+  .zoom-inner .node{position:relative;left:auto;top:auto}
+  .scene-hint{position:absolute;left:21px;top:574px;max-width:520px;margin:0;font-size:11.5px;line-height:1.5;color:var(--fg3)}
+
+  /* ---------- Panel catatan ---------- */
+  .notes{flex:none;width:332px;padding:22px;background:var(--panel);border-left:1px solid var(--border);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+  .notes h3{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);margin:0 0 7px;font-weight:700}
+  .notes p{margin:0 0 18px;font-size:12.5px;line-height:1.55;color:var(--fg2);text-wrap:pretty}
+  .notes p strong{color:var(--fg);font-weight:650}
+  .notes pre{margin:0 0 18px;padding:11px 12px;border-radius:8px;background:var(--code-bg);border:1px solid var(--border);overflow-x:auto;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:11px;line-height:1.6;color:var(--fg)}
+  .notes pre .sel{color:var(--brand)}
+  .notes ul{margin:0;padding-left:16px;font-size:12px;line-height:1.6;color:var(--fg2)}
+  .notes li{margin-bottom:5px}
+
+  @media (max-width:900px){
+    .frame{flex-direction:column;height:auto}
+    .stage{height:680px;flex:none}
+    .notes{width:100%;border-left:0;border-top:1px solid var(--border)}
+  }
+
+  .summary{margin:8px 0 0;border:1px solid var(--border);border-radius:12px;background:var(--panel);overflow:hidden}
+  .summary table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .summary th,.summary td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+  .summary tr:last-child td{border-bottom:0}
+  .summary th{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--fg3);font-weight:700;background:var(--code-bg)}
+  .summary td:first-child{font-weight:650;white-space:nowrap}
+  .summary td{color:var(--fg2)}
+  .summary td em{font-style:normal;color:var(--fg)}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head-row">
+    <div>
+      <p class="eyebrow">Fungu · Kanvas · Putaran 2</p>
+      <h1>Seleksi yang benar-benar menonjol</h1>
+      <p class="lede">
+        Putaran pertama gagal karena cue-nya <strong>sebobot</strong> dengan border biasa: garis 2&nbsp;px
+        berganti warna, atau halo tipis — mata tetap membaca “kartu biasa”. Tiga opsi ini mengganti
+        mekanismenya: <em>isi kartu yang melompat</em>, <em>kartu solid</em>, atau <em>konteks yang
+        meredup</em>. Node 1:1, dan ada pembanding 1,6× di tiap frame.
+      </p>
+    </div>
+    <div class="theme-toggle" role="group" aria-label="Tema">
+      <button type="button" data-theme-btn="gelap" aria-pressed="true">Gelap</button>
+      <button type="button" data-theme-btn="cerah" aria-pressed="false">Cerah</button>
+    </div>
+  </div>
+
+  <div class="ref now">
+    <span class="ref-label">Sekarang</span>
+    <div class="ref-body">
+      <div class="node node--chat is-selected" style="position:relative;width:236px;height:44px">
+        <span class="status" aria-hidden="true"></span>
+        <span class="node-title">Perbaiki tombol simpan struk</span>
+      </div>
+      <p>
+        Dua garis sejajar (border chat + outline brand). Yang harus diperbaiki bukan cuma
+        jumlah garisnya, tapi <strong>besarnya beda</strong> antara terpilih dan tidak.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============ OPSI D ============ -->
+  <section class="option opt-d" id="d">
+    <div class="option-head">
+      <span class="chip">Opsi D</span>
+      <h2>Isi kartu menyala, garis tetap satu</h2>
+      <span class="tag reco">Rekomendasi</span>
+    </div>
+    <div class="frame">
+      <div class="stage">
+        <div class="dots"></div>
+        <svg class="edges" width="820" height="680" aria-hidden="true">
+          <path class="edge" d="M196,114 L252,114"/>
+          <path class="edge" d="M422,114 C450,114 448,64 476,64"/>
+          <path class="edge" d="M422,114 L476,114"/>
+          <path class="edge" d="M422,114 C450,114 448,164 476,164"/>
+          <path class="edge" d="M422,312 C450,312 448,262 476,262"/>
+          <path class="edge" d="M422,312 L476,312"/>
+          <path class="edge" d="M422,312 C450,312 448,362 476,362"/>
+        </svg>
+
+        <span class="scene-cap" style="top:24px">Contoh · proyek dipilih</span>
+
+        <div class="node node--root" data-selectable tabindex="0" role="button"
+             style="transform:translate(20px,86px);width:176px;height:56px" aria-label="Fungu">
+          <span class="root-title">Fungu</span>
+          <span class="root-sub">9 proyek · 152 chat</span>
+        </div>
+        <div class="node node--project is-selected" data-selectable tabindex="0" role="button"
+             style="transform:translate(252px,90px);width:170px;height:48px" aria-label="Aplikasi Kasir">
+          <span class="node-title">Aplikasi Kasir</span>
+          <span class="count-pill"><span>8</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg></span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,42px);width:236px;height:44px" aria-label="Perbaiki tombol simpan struk">
+          <span class="status" aria-hidden="true"></span>
+          <span class="node-title">Perbaiki tombol simpan struk</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,92px);width:236px;height:44px" aria-label="Rapikan halaman laporan harian">
+          <span class="node-title">Rapikan halaman laporan harian</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,142px);width:236px;height:44px" aria-label="Ekspor data ke Excel">
+          <span class="node-title">Ekspor data ke Excel</span>
+          <span class="unread" aria-hidden="true"></span>
+        </div>
+
+        <span class="scene-cap" style="top:222px">Contoh · chat dipilih</span>
+
+        <div class="node node--project" data-selectable tabindex="0" role="button"
+             style="transform:translate(252px,288px);width:170px;height:48px" aria-label="Aplikasi Kasir">
+          <span class="node-title">Aplikasi Kasir</span>
+          <span class="count-pill"><span>3</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg></span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,240px);width:236px;height:44px" aria-label="Perbaiki tombol simpan struk">
+          <span class="status" aria-hidden="true"></span>
+          <span class="node-title">Perbaiki tombol simpan struk</span>
+        </div>
+        <div class="node node--chat is-selected" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,290px);width:236px;height:44px" aria-label="Rapikan halaman laporan harian">
+          <span class="node-title">Rapikan halaman laporan harian</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,340px);width:236px;height:44px" aria-label="Ekspor data ke Excel">
+          <span class="node-title">Ekspor data ke Excel</span>
+          <span class="unread" aria-hidden="true"></span>
+        </div>
+
+        <div class="stage-divider"></div>
+        <span class="zoom-cap">Pembanding 1,6× · kiri <b>tidak dipilih</b> · kanan <b>dipilih</b></span>
+        <div class="zoom-clip">
+          <div class="zoom-inner">
+            <div class="node node--chat"><span class="node-title">Rapikan halaman laporan harian</span></div>
+            <div class="node node--chat is-selected"><span class="node-title">Rapikan halaman laporan harian</span></div>
+          </div>
+        </div>
+
+        <p class="scene-hint">Klik node mana pun untuk memindahkan keadaan terpilih.</p>
+      </div>
+
+      <aside class="notes">
+        <h3>Mekanisme</h3>
+        <p>
+          Bukan garis yang berubah, tapi <strong>isi kartunya</strong>: dari tint 9–13% jadi campuran
+          brand 42%. Di jarak baca normal kartu terpilih langsung terlihat lebih terang/hangat,
+          sementara garisnya tetap satu (border brand 2&nbsp;px).
+        </p>
+        <h3>Yang berubah</h3>
+<pre>.node.is-selected {
+  border-color: <span class="sel">var(--brand)</span>;
+  background:
+    color-mix(in srgb,
+      <span class="sel">var(--brand) 42%</span>,
+      var(--fungu-canvas-bg));
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+}</pre>
+        <h3>Efek samping</h3>
+        <ul>
+          <li>Isi kartu tidak lagi menunjukkan jenis node (akar/proyek/chat) saat terpilih — sementara saja.</li>
+          <li>Teks tetap warna biasa, jadi kontras aman di 42%; kalau dinaikkan ke 55% perlu dicek ulang.</li>
+          <li>Cue-nya “permukaan”, bukan bentuk: masih tenang untuk kanvas yang dilihat lama.</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ OPSI E ============ -->
+  <section class="option opt-e" id="e">
+    <div class="option-head">
+      <span class="chip">Opsi E</span>
+      <h2>Kartu solid brand, teks kontras</h2>
+      <span class="tag">Paling tegas</span>
+    </div>
+    <div class="frame">
+      <div class="stage">
+        <div class="dots"></div>
+        <svg class="edges" width="820" height="680" aria-hidden="true">
+          <path class="edge" d="M196,114 L252,114"/>
+          <path class="edge" d="M422,114 C450,114 448,64 476,64"/>
+          <path class="edge" d="M422,114 L476,114"/>
+          <path class="edge" d="M422,114 C450,114 448,164 476,164"/>
+          <path class="edge" d="M422,312 C450,312 448,262 476,262"/>
+          <path class="edge" d="M422,312 L476,312"/>
+          <path class="edge" d="M422,312 C450,312 448,362 476,362"/>
+        </svg>
+
+        <span class="scene-cap" style="top:24px">Contoh · proyek dipilih</span>
+
+        <div class="node node--root" data-selectable tabindex="0" role="button"
+             style="transform:translate(20px,86px);width:176px;height:56px" aria-label="Fungu">
+          <span class="root-title">Fungu</span>
+          <span class="root-sub">9 proyek · 152 chat</span>
+        </div>
+        <div class="node node--project is-selected" data-selectable tabindex="0" role="button"
+             style="transform:translate(252px,90px);width:170px;height:48px" aria-label="Aplikasi Kasir">
+          <span class="node-title">Aplikasi Kasir</span>
+          <span class="count-pill"><span>8</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg></span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,42px);width:236px;height:44px" aria-label="Perbaiki tombol simpan struk">
+          <span class="status" aria-hidden="true"></span>
+          <span class="node-title">Perbaiki tombol simpan struk</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,92px);width:236px;height:44px" aria-label="Rapikan halaman laporan harian">
+          <span class="node-title">Rapikan halaman laporan harian</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,142px);width:236px;height:44px" aria-label="Ekspor data ke Excel">
+          <span class="node-title">Ekspor data ke Excel</span>
+          <span class="unread" aria-hidden="true"></span>
+        </div>
+
+        <span class="scene-cap" style="top:222px">Contoh · chat dipilih</span>
+
+        <div class="node node--project" data-selectable tabindex="0" role="button"
+             style="transform:translate(252px,288px);width:170px;height:48px" aria-label="Aplikasi Kasir">
+          <span class="node-title">Aplikasi Kasir</span>
+          <span class="count-pill"><span>3</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg></span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,240px);width:236px;height:44px" aria-label="Perbaiki tombol simpan struk">
+          <span class="status" aria-hidden="true"></span>
+          <span class="node-title">Perbaiki tombol simpan struk</span>
+        </div>
+        <div class="node node--chat is-selected" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,290px);width:236px;height:44px" aria-label="Rapikan halaman laporan harian">
+          <span class="node-title">Rapikan halaman laporan harian</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,340px);width:236px;height:44px" aria-label="Ekspor data ke Excel">
+          <span class="node-title">Ekspor data ke Excel</span>
+          <span class="unread" aria-hidden="true"></span>
+        </div>
+
+        <div class="stage-divider"></div>
+        <span class="zoom-cap">Pembanding 1,6× · kiri <b>tidak dipilih</b> · kanan <b>dipilih</b></span>
+        <div class="zoom-clip">
+          <div class="zoom-inner">
+            <div class="node node--chat"><span class="node-title">Rapikan halaman laporan harian</span></div>
+            <div class="node node--chat is-selected"><span class="node-title">Rapikan halaman laporan harian</span></div>
+          </div>
+        </div>
+
+        <p class="scene-hint">Klik node mana pun untuk memindahkan keadaan terpilih.</p>
+      </div>
+
+      <aside class="notes">
+        <h3>Mekanisme</h3>
+        <p>
+          Kartu terpilih berubah jadi <strong>bidang brand penuh</strong> dengan teks gelap/terang
+          kontras — seperti tombol yang menyala. Tidak mungkin tertukar dengan node biasa, karena
+          bukan lagi “kartu dengan tanda”, tapi kartu dengan <em>identitas terbalik</em>.
+        </p>
+        <h3>Yang berubah</h3>
+<pre>.node.is-selected {
+  border-color: <span class="sel">var(--brand)</span>;
+  background: <span class="sel">var(--brand)</span>;
+  color: var(--brand-ink);
+}
+.node.is-selected .node-title {
+  color: var(--brand-ink);
+}</pre>
+        <h3>Efek samping</h3>
+        <ul>
+          <li>Paling menonjol dari ketiganya — cocok kalau prioritasnya “tidak mungkin salah lihat”.</li>
+          <li>Bisa terasa berat kalau seleksi sering berpindah-pindah; ini satu-satunya opsi yang “berteriak”.</li>
+          <li>Status (titik berjalan/butuh perhatian) harus ikut diwarnai ink supaya tidak hilang di atas brand.</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ OPSI F ============ -->
+  <section class="option opt-f" id="f">
+    <div class="option-head">
+      <span class="chip">Opsi F</span>
+      <h2>Fokus: yang dipilih tetap, sisanya meredup</h2>
+      <span class="tag">Paling tenang</span>
+    </div>
+    <div class="frame">
+      <div class="stage">
+        <div class="dots"></div>
+        <svg class="edges" width="820" height="680" aria-hidden="true">
+          <path class="edge" d="M196,114 L252,114"/>
+          <path class="edge" d="M422,114 C450,114 448,64 476,64"/>
+          <path class="edge" d="M422,114 L476,114"/>
+          <path class="edge" d="M422,114 C450,114 448,164 476,164"/>
+          <path class="edge" d="M422,312 C450,312 448,262 476,262"/>
+          <path class="edge" d="M422,312 L476,312"/>
+          <path class="edge" d="M422,312 C450,312 448,362 476,362"/>
+        </svg>
+
+        <span class="scene-cap" style="top:24px">Contoh · proyek dipilih</span>
+
+        <div class="node node--root" data-selectable tabindex="0" role="button"
+             style="transform:translate(20px,86px);width:176px;height:56px" aria-label="Fungu">
+          <span class="root-title">Fungu</span>
+          <span class="root-sub">9 proyek · 152 chat</span>
+        </div>
+        <div class="node node--project is-selected" data-selectable tabindex="0" role="button"
+             style="transform:translate(252px,90px);width:170px;height:48px" aria-label="Aplikasi Kasir">
+          <span class="node-title">Aplikasi Kasir</span>
+          <span class="count-pill"><span>8</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg></span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,42px);width:236px;height:44px" aria-label="Perbaiki tombol simpan struk">
+          <span class="status" aria-hidden="true"></span>
+          <span class="node-title">Perbaiki tombol simpan struk</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,92px);width:236px;height:44px" aria-label="Rapikan halaman laporan harian">
+          <span class="node-title">Rapikan halaman laporan harian</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,142px);width:236px;height:44px" aria-label="Ekspor data ke Excel">
+          <span class="node-title">Ekspor data ke Excel</span>
+          <span class="unread" aria-hidden="true"></span>
+        </div>
+
+        <span class="scene-cap" style="top:222px">Contoh · chat dipilih</span>
+
+        <div class="node node--project" data-selectable tabindex="0" role="button"
+             style="transform:translate(252px,288px);width:170px;height:48px" aria-label="Aplikasi Kasir">
+          <span class="node-title">Aplikasi Kasir</span>
+          <span class="count-pill"><span>3</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg></span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,240px);width:236px;height:44px" aria-label="Perbaiki tombol simpan struk">
+          <span class="status" aria-hidden="true"></span>
+          <span class="node-title">Perbaiki tombol simpan struk</span>
+        </div>
+        <div class="node node--chat is-selected" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,290px);width:236px;height:44px" aria-label="Rapikan halaman laporan harian">
+          <span class="node-title">Rapikan halaman laporan harian</span>
+        </div>
+        <div class="node node--chat" data-selectable tabindex="0" role="button"
+             style="transform:translate(476px,340px);width:236px;height:44px" aria-label="Ekspor data ke Excel">
+          <span class="node-title">Ekspor data ke Excel</span>
+          <span class="unread" aria-hidden="true"></span>
+        </div>
+
+        <div class="stage-divider"></div>
+        <span class="zoom-cap">Pembanding 1,6× · kiri <b>tetangga meredup</b> · kanan <b>dipilih</b></span>
+        <div class="zoom-clip">
+          <div class="zoom-inner">
+            <div class="node node--chat"><span class="node-title">Rapikan halaman laporan harian</span></div>
+            <div class="node node--chat is-selected"><span class="node-title">Rapikan halaman laporan harian</span></div>
+          </div>
+        </div>
+
+        <p class="scene-hint">Klik node mana pun untuk memindahkan keadaan terpilih.</p>
+      </div>
+
+      <aside class="notes">
+        <h3>Mekanisme</h3>
+        <p>
+          Node terpilih nyaris tidak diubah (border brand 2&nbsp;px + sedikit terangkat).
+          Yang bekerja adalah <strong>kontras</strong>: semua node lain dan garis penghubung meredup
+          ke 24%. Seleksi jadi jelas tanpa menambah satu pun garis baru.
+        </p>
+        <h3>Yang berubah</h3>
+<pre>.node.is-selected {
+  border-color: var(--brand);
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+}
+.stage .node:not(.is-selected) {
+  <span class="sel">opacity: .24</span>;
+}
+.stage .edge { opacity: .12 }</pre>
+        <h3>Efek samping</h3>
+        <ul>
+          <li>Seluruh kanvas berubah gelap tiap kali seleksi berpindah — bisa terasa “berkedip” kalau sering klik.</li>
+          <li>Bertabrakan dengan penyaringan proyek yang sudah meredupkan node lain; perlu aturan mana yang menang.</li>
+          <li>Node terpilih sendiri masih mirip node biasa — keunggulannya hanya muncul dari konteks.</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <div class="summary">
+    <table>
+      <thead>
+        <tr><th>Opsi</th><th>Kekuatan cue</th><th>Cue</th><th>Cocok kalau</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>D</td>
+          <td>Kuat</td>
+          <td>Isi kartu melompat ke brand 42%, border brand 2&nbsp;px</td>
+          <td>Ingin jelas terlihat tapi tetap tenang untuk pemakaian harian</td>
+        </tr>
+        <tr>
+          <td>E</td>
+          <td><em>Sangat kuat</em></td>
+          <td>Kartu solid brand, teks kontras</td>
+          <td>Tidak boleh ada kemungkinan salah lihat, walau terasa mencolok</td>
+        </tr>
+        <tr>
+          <td>F</td>
+          <td>Kuat lewat konteks</td>
+          <td>Node lain + garis meredup 24%, node terpilih tetap</td>
+          <td>Suka efek fokus dan tidak masalah kanvas meredup tiap seleksi</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll("[data-theme-btn]");
+
+    function setTheme(name) {
+      root.dataset.theme = name === "cerah" ? "cerah" : "gelap";
+      buttons.forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.dataset.themeBtn === root.dataset.theme));
+      });
+      try { localStorage.setItem("fungu:selected-node-theme", root.dataset.theme); } catch (e) {}
+    }
+
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () { setTheme(b.dataset.themeBtn); });
+    });
+
+    var param = new URLSearchParams(location.search).get("tema");
+    if (param) {
+      setTheme(param);
+    } else {
+      try {
+        var saved = localStorage.getItem("fungu:selected-node-theme");
+        if (saved) setTheme(saved);
+      } catch (e) {}
+    }
+
+    document.querySelectorAll(".stage").forEach(function (stage) {
+      stage.addEventListener("click", function (event) {
+        var node = event.target.closest(".node[data-selectable]");
+        stage.querySelectorAll(".node.is-selected").forEach(function (n) {
+          n.classList.remove("is-selected");
+        });
+        if (node) node.classList.add("is-selected");
+      });
+
+      stage.querySelectorAll(".node[data-selectable]").forEach(function (node) {
+        node.addEventListener("keydown", function (event) {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          node.click();
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
