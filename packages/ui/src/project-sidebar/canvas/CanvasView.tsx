@@ -170,7 +170,12 @@ export const CanvasView = memo(function CanvasView({
   const fitView = useCallback(() => {
     const element = containerRef.current;
     if (!element) return;
-    const bounds = canvasBounds(model);
+    // 用 modelRef 读取最新模型，使 fitView 标识稳定：父级每次渲染都会传入新的 projects
+    // 数组，model 随之重建；若依赖 model，fitView 每次渲染都换新引用，下面的初始化
+    // effect 就会反复执行。
+    const currentModel = modelRef.current;
+    if (!currentModel) return;
+    const bounds = canvasBounds(currentModel);
     if (bounds.width <= 0 || bounds.height <= 0) return;
     // HUD mengambang di atas; sisakan ruang ekstra supaya node tidak tertutup.
     const padX = CANVAS_VIEW_PADDING_PX;
@@ -189,10 +194,14 @@ export const CanvasView = memo(function CanvasView({
       x: padX + (availWidth - bounds.width * scale) / 2 - bounds.x * scale,
       y: padTop + (availHeight - bounds.height * scale) / 2 - bounds.y * scale,
     });
-  }, [commitCamera, model]);
+  }, [commitCamera]);
   fitViewRef.current = fitView;
 
   useLayoutEffect(() => {
+    // 只做一次初始取景（存盘 camera 或 fitView）。此前带存盘 camera 的分支没有
+    // didInitialFit 守卫，父级数据刷新重建 model 时本 effect 会重新执行，把用户刚
+    // 拖动后的视口套回挂载时的旧 camera（表现为松开鼠标约 1 秒后画布跳回原位）。
+    if (didInitialFitRef.current) return;
     if (initialState.camera) {
       cameraRef.current = initialState.camera;
       setCamera(initialState.camera);
@@ -200,7 +209,7 @@ export const CanvasView = memo(function CanvasView({
       didInitialFitRef.current = true;
       return;
     }
-    if (didInitialFitRef.current || model.projects.length === 0) return;
+    if (model.projects.length === 0) return;
     didInitialFitRef.current = true;
     fitView();
   }, [fitView, initialState.camera, model.projects.length]);
