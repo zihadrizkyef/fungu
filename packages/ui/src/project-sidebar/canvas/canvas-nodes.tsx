@@ -1,0 +1,197 @@
+import type {
+  CSSProperties,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+} from "react";
+import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
+import { cn } from "@/components/lib/utils.js";
+import type {
+  CanvasNode,
+  CanvasProjectNode,
+  CanvasTaskNode,
+} from "@/project-sidebar/canvas/canvas-model.js";
+
+/** Posisi/ukuran node di scene kanvas. */
+export function canvasNodeStyle(node: CanvasNode): CSSProperties {
+  return {
+    width: node.width,
+    height: node.height,
+    transform: `translate(${node.x}px, ${node.y}px)`,
+  };
+}
+
+export interface CanvasTaskNodeViewProps {
+  node: CanvasTaskNode;
+  active: boolean;
+  dim: boolean;
+  selected: boolean;
+  dragging: boolean;
+  title: string;
+  menuLabel: string;
+  menuOpen: boolean;
+  onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
+  onMenuClick(event: ReactMouseEvent<HTMLButtonElement>, node: CanvasTaskNode): void;
+}
+
+export function CanvasTaskNodeView({
+  node,
+  active,
+  dim,
+  selected,
+  dragging,
+  title,
+  menuLabel,
+  menuOpen,
+  onKeyDown,
+  onMenuClick,
+}: CanvasTaskNodeViewProps) {
+  return (
+    <div
+      key={node.key}
+      className={cn(
+        "fungu-canvas-node fungu-canvas-node--task",
+        node.status === "running" && "is-running",
+        node.status === "attention" && "is-attention",
+        node.status === "error" && "is-error",
+        selected && "is-selected",
+        active && "is-active",
+        dim && "is-dim",
+        dragging && "is-dragging",
+      )}
+      data-canvas-node-key={node.key}
+      data-testid={`fungu-canvas-task-${node.task.taskId}`}
+      style={canvasNodeStyle(node)}
+      role="button"
+      tabIndex={0}
+      aria-current={active ? "true" : undefined}
+      aria-label={title}
+      title={title}
+      onKeyDown={(event) => onKeyDown(event, node)}
+    >
+      {node.status === "running" ? (
+        <span className="fungu-canvas-status is-running" aria-hidden="true" />
+      ) : null}
+      {node.status === "attention" || node.status === "error" ? (
+        <span className="fungu-canvas-status is-attention" aria-hidden="true" />
+      ) : null}
+      <span className="fungu-canvas-node-title">{title}</span>
+      {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}
+      <span className="fungu-canvas-node-tools">
+        <button
+          type="button"
+          className="fungu-canvas-node-menu"
+          data-canvas-menu-trigger=""
+          data-testid={`fungu-canvas-menu-${node.task.taskId}`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label={menuLabel}
+          title={menuLabel}
+          onClick={(event) => onMenuClick(event, node)}
+        >
+          <MoreHorizontal className="size-3" aria-hidden="true" />
+        </button>
+      </span>
+    </div>
+  );
+}
+
+export interface CanvasProjectNodeViewProps {
+  node: CanvasProjectNode;
+  name: string;
+  countLabel: string;
+  newChatLabel: string;
+  toggleLabel: string;
+  selected: boolean;
+  dim: boolean;
+  dragging: boolean;
+  collapsed: boolean;
+  onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
+  onCreateChat?(node: CanvasProjectNode): void;
+  onToggleCollapse(node: CanvasProjectNode): void;
+}
+
+export function CanvasProjectNodeView({
+  node,
+  name,
+  countLabel,
+  newChatLabel,
+  toggleLabel,
+  selected,
+  dim,
+  dragging,
+  collapsed,
+  onKeyDown,
+  onCreateChat,
+  onToggleCollapse,
+}: CanvasProjectNodeViewProps) {
+  return (
+    <div
+      key={node.key}
+      className={cn(
+        "fungu-canvas-node",
+        node.kind === "unassigned" ? "fungu-canvas-node--unassigned" : "fungu-canvas-node--project",
+        selected && "is-selected",
+        dim && "is-dim",
+        dragging && "is-dragging",
+      )}
+      data-canvas-node-key={node.key}
+      data-testid={`fungu-canvas-project-${
+        node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
+      }`}
+      style={canvasNodeStyle(node)}
+      role="button"
+      tabIndex={0}
+      aria-label={`${name}, ${countLabel}`}
+      title={name}
+      onKeyDown={(event) => onKeyDown(event, node)}
+    >
+      <span className="fungu-canvas-node-title">{name}</span>
+      {node.hasAttention || node.hasRunning ? (
+        <span
+          className={cn("fungu-canvas-status", node.hasAttention ? "is-attention" : "is-running")}
+          aria-hidden="true"
+        />
+      ) : null}
+      {/* Fungu: node project/unassigned bisa langsung membuat chat baru; tombol muncul saat hover atau terpilih. */}
+      {onCreateChat ? (
+        <button
+          type="button"
+          className="fungu-canvas-create"
+          data-testid={`fungu-canvas-create-${
+            node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
+          }`}
+          aria-label={`${newChatLabel} · ${name}`}
+          title={`${newChatLabel} · ${name}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onCreateChat(node);
+          }}
+        >
+          <Plus aria-hidden="true" />
+        </button>
+      ) : null}
+      {node.totalTaskCount > 0 ? (
+        <button
+          type="button"
+          className={cn("fungu-canvas-count", collapsed && "is-collapsed")}
+          data-testid={`fungu-canvas-toggle-${
+            node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
+          }`}
+          aria-label={`${countLabel}, ${toggleLabel}`}
+          title={`${countLabel} · ${toggleLabel}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleCollapse(node);
+          }}
+        >
+          <span>{node.totalTaskCount}</span>
+          <ChevronDown className="fungu-canvas-chevron" aria-hidden="true" />
+        </button>
+      ) : (
+        <span className="fungu-canvas-count is-static" aria-label={countLabel}>
+          0
+        </span>
+      )}
+    </div>
+  );
+}

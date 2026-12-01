@@ -359,6 +359,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                         props.isWebRemoteControl ? undefined : props.onOpenPluginStore
                       }
                       onCreateTaskInProject={createTaskInProject}
+                      onSetTaskFocused={setTaskFocusedByUser}
                     />
                   ) : (
                     <>

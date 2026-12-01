@@ -409,6 +409,83 @@
   transform: rotate(-90deg);
 }
 
+/* Menu ⋯ node chat (docs/fungu/kanvas.md §Interaksi). */
+.fungu-canvas-node--task {
+  padding-inline-end: 32px;
+}
+
+.fungu-canvas-node-tools {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 5px;
+  display: flex;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.fungu-canvas-node:hover .fungu-canvas-node-tools,
+.fungu-canvas-node:focus-within .fungu-canvas-node-tools,
+.fungu-canvas-node.is-selected .fungu-canvas-node-tools,
+.fungu-canvas-node.is-active .fungu-canvas-node-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fungu-canvas-node-menu {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-popover);
+  color: var(--color-foreground-subtle);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.fungu-canvas-node-menu:hover {
+  border-color: var(--fungu-canvas-node-color);
+  color: var(--color-foreground);
+}
+
+.fungu-canvas-menu {
+  position: absolute;
+  z-index: 12;
+  min-width: 196px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-popover);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+}
+
+.fungu-canvas-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-foreground);
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.fungu-canvas-menu button:hover {
+  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+}
+
+.fungu-canvas-menu button.is-primary svg {
+  color: var(--fungu-canvas-brand);
+}
+
 .fungu-canvas-empty {
   position: absolute;
   inset: 0;
@@ -665,6 +742,7 @@
     animation: none;
   }
   .fungu-canvas-node,
+  .fungu-canvas-node-tools,
   .fungu-canvas-edge,
   .fungu-canvas-chevron,
   .fungu-canvas-hint,

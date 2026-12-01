@@ -8,12 +8,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { ChevronDown, LayoutGrid, Maximize2, Minus, Plus } from "lucide-react";
+import { LayoutGrid, Maximize2, Minus, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -21,6 +20,7 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type {
   ProjectSidebarProps,
   ProjectSidebarView,
+  ProjectTask,
   ProjectTree,
   VirtualProject,
 } from "@/project-sidebar/contract.js";
@@ -33,6 +33,12 @@ import {
   type CanvasProjectNode,
   type CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
+import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
+import {
+  CanvasProjectNodeView,
+  CanvasTaskNodeView,
+  canvasNodeStyle,
+} from "@/project-sidebar/canvas/canvas-nodes.js";
 import {
   readCanvasState,
   writeCanvasState,
@@ -83,6 +89,8 @@ export interface CanvasViewProps {
   onOpenPluginStore?(): void;
   /** Opsi A (docs/fungu/kanvas.md): chat baru langsung di project node; null = tanpa proyek. */
   onCreateTaskInProject?(project: VirtualProject | null): void;
+  /** Fungu: Selesai di menu node = keluar dari daftar fokus (bukan arsip), dengan Urungkan. */
+  onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
 }
 
 /**
@@ -109,6 +117,7 @@ export const CanvasView = memo(function CanvasView({
   onOpenAutomations,
   onOpenPluginStore,
   onCreateTaskInProject,
+  onSetTaskFocused,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(workspaceKey));
@@ -305,6 +314,18 @@ export const CanvasView = memo(function CanvasView({
     [onSelectTask],
   );
 
+  const handleMenuOpen = useCallback((node: CanvasTaskNode) => {
+    setSelectedKey(node.key);
+    setSelectedProjectKey(null);
+  }, []);
+  const { openMenu, closeMenu, isOpenFor, menuElement } = useCanvasTaskMenu({
+    containerRef,
+    nodeByKey: model.nodeByKey,
+    onMenuOpen: handleMenuOpen,
+    onOpenTask: activateNode,
+    onSetTaskFocused,
+  });
+
   const zoomAt = useCallback(
     (clientX: number, clientY: number, factor: number) => {
       const element = containerRef.current;
@@ -332,6 +353,7 @@ export const CanvasView = memo(function CanvasView({
       setHintHidden(true);
       holdHudAside();
       releaseHud(650);
+      closeMenu();
       const unit = event.deltaMode === 1 ? 16 : 1;
       if (event.ctrlKey || event.metaKey) {
         zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * unit * 0.0024));
@@ -347,7 +369,7 @@ export const CanvasView = memo(function CanvasView({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, [commitCamera, holdHudAside, releaseHud, zoomAt]);
+  }, [closeMenu, commitCamera, holdHudAside, releaseHud, zoomAt]);
 
   useEffect(() => {
     if (selectedKey === null && selectedProjectKey === null) return;
@@ -377,6 +399,7 @@ export const CanvasView = memo(function CanvasView({
       const target = event.target as HTMLElement;
       if (target.closest("button")) return;
       setHintHidden(true);
+      closeMenu();
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
       const key = nodeElement?.dataset.canvasNodeKey;
       const node = key ? (modelRef.current?.nodeByKey.get(key) ?? null) : null;
@@ -459,7 +482,7 @@ export const CanvasView = memo(function CanvasView({
         window.removeEventListener("blur", onBlur);
       };
     },
-    [activateNode, commitCamera, endDrag, holdHudAside],
+    [activateNode, closeMenu, commitCamera, endDrag, holdHudAside],
   );
 
   const handleDoubleClick = useCallback(
@@ -481,6 +504,8 @@ export const CanvasView = memo(function CanvasView({
 
   const handleNodeKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode) => {
+      // Tombol ⋯ (dan pill lipat) punya aksi sendiri; jangan ikut membuka node.
+      if (event.target !== event.currentTarget) return;
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       activateNode(node);
@@ -525,51 +550,24 @@ export const CanvasView = memo(function CanvasView({
   const tidyLabel = intl.formatMessage({ id: "project.canvasTidy" });
   const zoomInLabel = intl.formatMessage({ id: "project.canvasZoomIn" });
   const zoomOutLabel = intl.formatMessage({ id: "project.canvasZoomOut" });
-
-  const nodeStyle = (node: CanvasNode): CSSProperties => ({
-    width: node.width,
-    height: node.height,
-    transform: `translate(${node.x}px, ${node.y}px)`,
-  });
+  const nodeMenuLabel = intl.formatMessage({ id: "project.canvasNodeMenu" });
 
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
     const active = isTaskActive(node.task);
     const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
-    const title = node.task.title.trim() || untitledLabel;
     return (
-      <div
-        key={node.key}
-        className={cn(
-          "fungu-canvas-node fungu-canvas-node--task",
-          node.status === "running" && "is-running",
-          node.status === "attention" && "is-attention",
-          node.status === "error" && "is-error",
-          selectedKey === node.key && "is-selected",
-          active && "is-active",
-          dim && "is-dim",
-          draggingKey === node.key && "is-dragging",
-        )}
-        data-canvas-node-key={node.key}
-        data-testid={`fungu-canvas-task-${node.task.taskId}`}
-        style={nodeStyle(node)}
-        role="button"
-        tabIndex={0}
-        aria-current={active ? "true" : undefined}
-        aria-label={title}
-        title={title}
-        onKeyDown={(event) => handleNodeKeyDown(event, node)}
-      >
-        {node.status === "running" ? (
-          <span className="fungu-canvas-status is-running" aria-hidden="true" />
-        ) : null}
-        {node.status === "attention" || node.status === "error" ? (
-          <span className="fungu-canvas-status is-attention" aria-hidden="true" />
-        ) : null}
-        <span className="fungu-canvas-node-title">{title}</span>
-        {node.unread && !active ? (
-          <span className="fungu-canvas-unread" aria-hidden="true" />
-        ) : null}
-      </div>
+      <CanvasTaskNodeView
+        node={node}
+        active={active}
+        dim={dim}
+        selected={selectedKey === node.key}
+        dragging={draggingKey === node.key}
+        title={node.task.title.trim() || untitledLabel}
+        menuLabel={nodeMenuLabel}
+        menuOpen={isOpenFor(node.key)}
+        onKeyDown={handleNodeKeyDown}
+        onMenuClick={openMenu}
+      />
     );
   };
 
@@ -578,83 +576,28 @@ export const CanvasView = memo(function CanvasView({
       node.kind === "unassigned"
         ? intl.formatMessage({ id: "project.canvasNoProject" })
         : node.name;
-    const countLabel = chatCountLabel(node.totalTaskCount);
-    const newChatLabel = intl.formatMessage({ id: "project.canvasNewChat" });
-    const toggleLabel = intl.formatMessage({
-      id: collapsed.has(node.key) ? "project.canvasExpand" : "project.canvasCollapse",
-    });
-    const dim = Boolean(selectedProjectKey && selectedProjectKey !== node.key);
     return (
-      <div
-        key={node.key}
-        className={cn(
-          "fungu-canvas-node",
-          node.kind === "unassigned"
-            ? "fungu-canvas-node--unassigned"
-            : "fungu-canvas-node--project",
-          selectedKey === node.key && "is-selected",
-          dim && "is-dim",
-          draggingKey === node.key && "is-dragging",
-        )}
-        data-canvas-node-key={node.key}
-        data-testid={`fungu-canvas-project-${
-          node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
-        }`}
-        style={nodeStyle(node)}
-        role="button"
-        tabIndex={0}
-        aria-label={`${name}, ${countLabel}`}
-        title={name}
-        onKeyDown={(event) => handleNodeKeyDown(event, node)}
-      >
-        <span className="fungu-canvas-node-title">{name}</span>
-        {node.hasAttention || node.hasRunning ? (
-          <span
-            className={cn("fungu-canvas-status", node.hasAttention ? "is-attention" : "is-running")}
-            aria-hidden="true"
-          />
-        ) : null}
-        {/* Fungu: node project/unassigned bisa langsung membuat chat baru; tombol muncul saat hover atau terpilih. */}
-        {onCreateTaskInProject ? (
-          <button
-            type="button"
-            className="fungu-canvas-create"
-            data-testid={`fungu-canvas-create-${
-              node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
-            }`}
-            aria-label={`${newChatLabel} · ${name}`}
-            title={`${newChatLabel} · ${name}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onCreateTaskInProject(node.project);
-            }}
-          >
-            <Plus aria-hidden="true" />
-          </button>
-        ) : null}
-        {node.totalTaskCount > 0 ? (
-          <button
-            type="button"
-            className={cn("fungu-canvas-count", collapsed.has(node.key) && "is-collapsed")}
-            data-testid={`fungu-canvas-toggle-${
-              node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
-            }`}
-            aria-label={`${countLabel}, ${toggleLabel}`}
-            title={`${countLabel} · ${toggleLabel}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              toggleCollapsed(node.key);
-            }}
-          >
-            <span>{node.totalTaskCount}</span>
-            <ChevronDown className="fungu-canvas-chevron" aria-hidden="true" />
-          </button>
-        ) : (
-          <span className="fungu-canvas-count is-static" aria-label={countLabel}>
-            0
-          </span>
-        )}
-      </div>
+      <CanvasProjectNodeView
+        node={node}
+        name={name}
+        countLabel={chatCountLabel(node.totalTaskCount)}
+        newChatLabel={intl.formatMessage({ id: "project.canvasNewChat" })}
+        toggleLabel={intl.formatMessage({
+          id: collapsed.has(node.key) ? "project.canvasExpand" : "project.canvasCollapse",
+        })}
+        selected={selectedKey === node.key}
+        dim={Boolean(selectedProjectKey && selectedProjectKey !== node.key)}
+        dragging={draggingKey === node.key}
+        collapsed={collapsed.has(node.key)}
+        onKeyDown={handleNodeKeyDown}
+        {...(onCreateTaskInProject
+          ? {
+              onCreateChat: (projectNode: CanvasProjectNode) =>
+                onCreateTaskInProject(projectNode.project),
+            }
+          : {})}
+        onToggleCollapse={(projectNode) => toggleCollapsed(projectNode.key)}
+      />
     );
   };
 
@@ -735,7 +678,7 @@ export const CanvasView = memo(function CanvasView({
           )}
           data-canvas-node-key={model.root.key}
           data-testid="fungu-canvas-root"
-          style={nodeStyle(model.root)}
+          style={canvasNodeStyle(model.root)}
           role="button"
           tabIndex={0}
           aria-label={`${rootLabel}, ${summary}`}
@@ -752,6 +695,8 @@ export const CanvasView = memo(function CanvasView({
           </Fragment>
         ))}
       </div>
+
+      {menuElement}
 
       {model.projects.length === 0 ? (
         <div className="fungu-canvas-empty" data-testid="fungu-canvas-empty">

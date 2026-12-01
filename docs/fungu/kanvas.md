@@ -1,6 +1,6 @@
 # Kanvas: panel kiri Fungu sebagai kanvas gaya Obsidian
 
-> **Status (2026-11-30): P1 selesai, sebagian P2, dan panel penuh (kanvas dari atas sampai bawah).**
+> **Status (2026-12-01): P1 selesai, sebagian P2/P3, dan panel penuh (kanvas dari atas sampai bawah).**
 > Saat tampilan Kanvas aktif, navigasi atas (New task/Automations/Plugin Marketplace), judul
 > "Canvas", dan footer akun disembunyikan supaya kanvas memenuhi panel dari bawah titlebar sampai
 > dasar jendela. Aksi yang hilang dipindah menjadi HUD mengambang: Chat baru, cari, proyek baru,
@@ -9,10 +9,12 @@
 > Dua keputusan utama sudah dipilih user: kanvas di panel kiri lebar, dan isinya hanya chat yang
 > difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
 > seleksi project + redup, lipat project, seret node, pan/zoom/fit, `Rapikan` (reset posisi),
-> tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), serta
+> tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), menu **⋯** pada node chat
+> berisi **Buka chat** dan **Selesaikan chat** + **Urungkan** (2026-12-01), serta
 > posisi/lipatan/kamera tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
 > membuat chat tanpa proyek, sedangkan **+** di node langsung mengikat chat ke project node itu.
-> Belum ada: menu node/kanvas, rename, `Selesai`+Urungkan, culling, dan keputusan mobile remote (P3–P4).
+> Belum ada: rename inline, salin ID, menu kanvas/klik dua kali latar, Ctrl+K, culling, dan
+> keputusan mobile remote (P4).
 > Prototipe interaktif: [design/kanvas-sidebar.html](../../design/kanvas-sidebar.html)
 > Basis: Fungu v4.0.0 (ZCode v4). Sidebar sekarang adalah daftar **Fokus**
 > ([docs/project-focus.md](../project-focus.md)); kanvas Fungu lama di branch arsip **tidak** dipulihkan
@@ -85,7 +87,7 @@ Tidak ada kolom baru di tabel upstream.
 | Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. |
 | Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
 | Klik dua kali latar | Menu cepat: Proyek baru, Chat baru, Rapikan. |
-| Klik kanan node | Menu yang sama dengan menu baris sidebar sekarang (ganti nama, selesai, salin ID, chat baru, lepas fokus project). |
+| Klik kanan node | Rencana: menu yang sama dengan menu baris sidebar (ganti nama, selesai, salin ID). **Belum ada**; saat ini pakai tombol `⋯`. |
 | Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
 | Seret latar | Geser kamera. |
 | Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
@@ -93,7 +95,7 @@ Tidak ada kolom baru di tabel upstream.
 | HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, Fokus, dan menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca). HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
 | Gear pojok kiri bawah | Menu pengaturan: Pengaturan, Automations, Plugin Marketplace. Menggantikan footer akun yang disembunyikan di mode kanvas. |
 | `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
-| `⋯` pada node | Menu aksi; pada chat termasuk **Selesai** (keluar fokus, bisa Urungkan). |
+| `⋯` pada node chat | Menu aksi: **Buka chat**, **Selesaikan chat** (keluar fokus, ada Urungkan). Muncul saat hover, node dipilih, atau node aktif. |
 | F2 / Enter / Esc | Ganti nama node / buka node / lepas pilihan. |
 
 Semua aksi pengelolaan memakai jalur yang sudah ada (navigasi chat, dialog Buat project, rename,
@@ -126,8 +128,13 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
    klik chat membuka chat, highlight node aktif, kamera tersimpan.
 2. **P2 — tata letak (sebagian selesai 2026-11-30).** Seret node + simpan posisi, lipat project,
    `Rapikan`, sudah ada. Culling viewport dan fit ke subtree di panel sempit belum.
-3. **P3 — kelola.** Menu node/kanvas, rename inline, chat baru, `Selesai` + Urungkan, klik dua kali
-   latar, navigasi keyboard.
+3. **P3 — kelola (sebagian selesai 2026-12-01).** Menu **⋯** pada node chat (muncul saat hover,
+   node dipilih, atau node aktif) berisi `Buka chat` dan `Selesaikan chat`. Selesaikan memanggil
+   `setTaskFocused(task, false)` lewat jalur yang sama dengan baris sidebar, menghilangkan node,
+   dan menampilkan toast `Urungkan` selama 7 detik yang memanggil `setTaskFocused(task, true)`.
+   Chat yang sedang dibuka ikut hilang karena `useTaskFocus` menekan chat aktif yang baru
+   diselesaikan. Belum: rename inline, chat baru dari node, salin ID, menu kanvas/klik dua kali
+   latar, navigasi keyboard lanjutan.
 4. **P4 — pencarian & poles.** Ctrl+K menyorot/memfokuskan node dari palet yang sudah ada, animasi
    status, audit a11y, keputusan mobile remote (kemungkinan tetap daftar).
 
