@@ -236,6 +236,54 @@
   background: var(--fungu-canvas-danger);
 }
 
+/*
+ * Tombol chat baru di node project (docs/fungu/kanvas.md).
+ * Tersembunyi agar kanvas tetap tenang, tetapi bisa dijangkau Tab: focus-visible memunculkannya.
+ */
+.fungu-canvas-create {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--fungu-canvas-node-color) 70%, transparent);
+  border-radius: 5px;
+  background: var(--color-popover);
+  color: var(--fungu-canvas-node-color);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.13s,
+    background 0.13s,
+    color 0.13s,
+    border-color 0.13s;
+}
+
+.fungu-canvas-node:hover .fungu-canvas-create,
+.fungu-canvas-node:focus-within .fungu-canvas-create,
+.fungu-canvas-node.is-selected .fungu-canvas-create,
+.fungu-canvas-create:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fungu-canvas-create:hover {
+  background: var(--fungu-canvas-node-color);
+  border-color: var(--fungu-canvas-node-color);
+  color: var(--color-background);
+}
+
+.fungu-canvas-create:active {
+  transform: scale(0.94);
+}
+
+.fungu-canvas-create svg {
+  width: 12px;
+  height: 12px;
+}
+
 .fungu-canvas-unread {
   position: absolute;
   top: 7px;

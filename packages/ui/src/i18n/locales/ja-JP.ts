@@ -309,6 +309,7 @@ const jaJP: Record<string, string> = {
   "project.canvasZoomOut": "縮小",
   "project.canvasExpand": "チャットを展開",
   "project.canvasCollapse": "チャットを折りたたむ",
+  "project.canvasNewChat": "新しいチャット",
   "project.archived": "アーカイブ",
   "project.sort": "プロジェクトを並べ替え",
   "project.manual": "プロジェクトの順序",

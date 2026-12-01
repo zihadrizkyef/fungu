@@ -8,9 +8,11 @@
 > Sudah dicoba di Fungu Dev.
 > Dua keputusan utama sudah dipilih user: kanvas di panel kiri lebar, dan isinya hanya chat yang
 > difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
-> seleksi project + redup, lipat project, seret node, pan/zoom/fit, `Rapikan` (reset posisi), serta
-> posisi/lipatan/kamera tersimpan per workspace. Belum ada: menu node/kanvas, rename,
-> `Selesai`+Urungkan, Ctrl+K, culling, dan keputusan mobile remote (P3–P4).
+> seleksi project + redup, lipat project, seret node, pan/zoom/fit, `Rapikan` (reset posisi),
+> tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), serta
+> posisi/lipatan/kamera tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
+> membuat chat tanpa proyek, sedangkan **+** di node langsung mengikat chat ke project node itu.
+> Belum ada: menu node/kanvas, rename, `Selesai`+Urungkan, culling, dan keputusan mobile remote (P3–P4).
 > Prototipe interaktif: [design/kanvas-sidebar.html](../../design/kanvas-sidebar.html)
 > Basis: Fungu v4.0.0 (ZCode v4). Sidebar sekarang adalah daftar **Fokus**
 > ([docs/project-focus.md](../project-focus.md)); kanvas Fungu lama di branch arsip **tidak** dipulihkan
@@ -80,6 +82,7 @@ Tidak ada kolom baru di tabel upstream.
 | --- | --- |
 | Klik node chat | Buka chat di area kanan; node aktif diberi ring amber. |
 | Klik node project | Sorot project, redupkan project/chat lain; klik lagi melepas. Di panel sempit, kamera fit ke subtree project. |
+| Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. |
 | Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
 | Klik dua kali latar | Menu cepat: Proyek baru, Chat baru, Rapikan. |
 | Klik kanan node | Menu yang sama dengan menu baris sidebar sekarang (ganti nama, selesai, salin ID, chat baru, lepas fokus project). |

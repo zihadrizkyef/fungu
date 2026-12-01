@@ -197,31 +197,42 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     ],
   );
   const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
-  const start = async (projectId?: string, hostId?: string, taskGroupId?: string | null) => {
-    const activeTaskId = useZCodeSessionStore
-      .getState()
-      .getWorkspaceState(props.workspacePath, props.workspaceIdentity).activeTaskId;
-    const inheritedGroup =
-      view === "grouped" && !projectId && activeTaskId
-        ? (groups.parents.get(
-            taskGroupKey({
-              taskId: activeTaskId,
-              workspacePath: props.workspacePath,
-              workspaceIdentity: props.workspaceIdentity,
-            }),
-          ) ?? null)
-        : view === "grouped" && !projectId
-          ? (useZCodeSessionStore
-              .getState()
-              .getWorkspaceState(props.workspacePath, props.workspaceIdentity).draftTaskGroupId ??
-            null)
-          : null;
-    props.onCreateTask({
-      projectId: projectId ?? null,
-      taskGroupId: taskGroupId === undefined ? inheritedGroup : taskGroupId,
-      ...(hostId ? { hostId } : {}),
-    });
-  };
+  const onCreateTask = props.onCreateTask;
+  const workspacePath = props.workspacePath;
+  const workspaceIdentity = props.workspaceIdentity;
+  const start = useCallback(
+    async (projectId?: string, hostId?: string, taskGroupId?: string | null) => {
+      const activeTaskId = useZCodeSessionStore
+        .getState()
+        .getWorkspaceState(workspacePath, workspaceIdentity).activeTaskId;
+      const inheritedGroup =
+        view === "grouped" && !projectId && activeTaskId
+          ? (groups.parents.get(
+              taskGroupKey({
+                taskId: activeTaskId,
+                workspacePath,
+                workspaceIdentity,
+              }),
+            ) ?? null)
+          : view === "grouped" && !projectId
+            ? (useZCodeSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+                .draftTaskGroupId ?? null)
+            : null;
+      onCreateTask({
+        projectId: projectId ?? null,
+        taskGroupId: taskGroupId === undefined ? inheritedGroup : taskGroupId,
+        ...(hostId ? { hostId } : {}),
+      });
+    },
+    [groups, onCreateTask, workspaceIdentity, workspacePath, view],
+  );
+  // Fungu: kanvas memakai jalur yang sama dengan menu "Chat baru" pada baris project.
+  const createTaskInProject = useCallback(
+    (project: VirtualProject | null) => {
+      void start(project?.id, project?.hostId);
+    },
+    [start],
+  );
   const projects = preferences.sort(selectSortedProjects(tree));
   const expandableProjects = projects.filter(
     (project) => availability.get(projectKey(project))?.online !== false,
@@ -347,6 +358,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       onOpenPluginStore={
                         props.isWebRemoteControl ? undefined : props.onOpenPluginStore
                       }
+                      onCreateTaskInProject={createTaskInProject}
                     />
                   ) : (
                     <>

@@ -81,6 +81,8 @@ export interface CanvasViewProps {
   onOpenSettings?(): void;
   onOpenAutomations?(): void;
   onOpenPluginStore?(): void;
+  /** Opsi A (docs/fungu/kanvas.md): chat baru langsung di project node; null = tanpa proyek. */
+  onCreateTaskInProject?(project: VirtualProject | null): void;
 }
 
 /**
@@ -106,6 +108,7 @@ export const CanvasView = memo(function CanvasView({
   onOpenSettings,
   onOpenAutomations,
   onOpenPluginStore,
+  onCreateTaskInProject,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(workspaceKey));
@@ -567,6 +570,7 @@ export const CanvasView = memo(function CanvasView({
         ? intl.formatMessage({ id: "project.canvasNoProject" })
         : node.name;
     const countLabel = chatCountLabel(node.totalTaskCount);
+    const newChatLabel = intl.formatMessage({ id: "project.canvasNewChat" });
     const toggleLabel = intl.formatMessage({
       id: collapsed.has(node.key) ? "project.canvasExpand" : "project.canvasCollapse",
     });
@@ -600,6 +604,24 @@ export const CanvasView = memo(function CanvasView({
             className={cn("fungu-canvas-status", node.hasAttention ? "is-attention" : "is-running")}
             aria-hidden="true"
           />
+        ) : null}
+        {/* Fungu: node project/unassigned bisa langsung membuat chat baru; tombol muncul saat hover atau terpilih. */}
+        {onCreateTaskInProject ? (
+          <button
+            type="button"
+            className="fungu-canvas-create"
+            data-testid={`fungu-canvas-create-${
+              node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
+            }`}
+            aria-label={`${newChatLabel} · ${name}`}
+            title={`${newChatLabel} · ${name}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onCreateTaskInProject(node.project);
+            }}
+          >
+            <Plus aria-hidden="true" />
+          </button>
         ) : null}
         {node.totalTaskCount > 0 ? (
           <button

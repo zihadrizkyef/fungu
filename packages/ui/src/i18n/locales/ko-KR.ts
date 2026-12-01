@@ -299,6 +299,7 @@ const koKR: Record<string, string> = {
   "project.canvasZoomOut": "축소",
   "project.canvasExpand": "채팅 펼치기",
   "project.canvasCollapse": "채팅 접기",
+  "project.canvasNewChat": "새 채팅",
   "project.archived": "보관됨",
   "project.sort": "프로젝트 정렬",
   "project.manual": "프로젝트 순서",

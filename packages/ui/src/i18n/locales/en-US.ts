@@ -452,6 +452,7 @@ const enUS: Record<string, string> = {
   "project.canvasZoomOut": "Zoom out",
   "project.canvasExpand": "Expand chats",
   "project.canvasCollapse": "Collapse chats",
+  "project.canvasNewChat": "New chat",
   "project.archived": "Archived",
   "project.sort": "Sort projects",
   "project.manual": "Project order",
