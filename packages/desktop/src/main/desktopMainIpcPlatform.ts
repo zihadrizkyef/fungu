@@ -20,6 +20,7 @@ import {
   type OpenInEditorOptions,
   type SaveCliMcpToUserDirectoryRequest,
   type CreateTempTextAttachmentRequest,
+  type CreateTempPasteAttachmentRequest,
   type MaterializeWorkflowArtifactFileRequest,
   type UpdateStatePayload,
   type WebRemoteControlWorkspaceTarget,
@@ -61,7 +62,7 @@ import {
   migrateLegacyCommonMcp,
   saveCliMcpToUserDirectory,
 } from "./mcpUserDirectory/index.js";
-import { createTempTextAttachment } from "./tempTextAttachment.js";
+import { createTempPasteAttachment, createTempTextAttachment } from "./tempTextAttachment.js";
 import { materializeWorkflowArtifactFile } from "./workflowArtifactFile.js";
 import { registerDesktopSaveFileIpcHandler } from "./desktopSaveFile.js";
 import { registerDesktopPrintToPdfIpcHandler } from "./desktopPrintToPdf.js";
@@ -171,6 +172,13 @@ export function registerPlatformIpcHandlers(options: {
     PlatformChannels.CreateTempTextAttachment,
     async (_event, payload: CreateTempTextAttachmentRequest) => {
       return createTempTextAttachment(payload);
+    },
+  );
+
+  ipcMain.handle(
+    PlatformChannels.CreateTempPasteAttachment,
+    async (_event, payload: CreateTempPasteAttachmentRequest) => {
+      return createTempPasteAttachment(payload);
     },
   );
 

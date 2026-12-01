@@ -146,6 +146,10 @@ declare global {
       ): Promise<import("@zcode/shared").CaptureBrowserGuestPageResult>;
       /** 从系统拖拽/文件输入得到的 Web File 解析真实本地路径 */
       getPathForFile?(file: File): string | null;
+      /** 把粘贴的二进制附件（无本地路径的截图）落成宿主临时文件，返回其路径 */
+      createTempPasteAttachment?(
+        payload: import("@zcode/shared").CreateTempPasteAttachmentRequest,
+      ): Promise<import("@zcode/shared").CreateTempPasteAttachmentResult>;
       /** dwf 产物「作为文件打开」：把某一版的字节落成本机副本，返回其路径 */
       materializeWorkflowArtifactFile(
         payload: import("@zcode/shared").MaterializeWorkflowArtifactFileRequest,

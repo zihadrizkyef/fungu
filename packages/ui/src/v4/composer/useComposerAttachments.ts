@@ -245,6 +245,23 @@ function progressPercent(uploadedBytes: number, totalBytes: number): number {
   return Math.min(99, Math.max(0, Math.floor((uploadedBytes / totalBytes) * 99)));
 }
 
+/** File → base64（不含 data: 前缀）；落盘 IPC 只接受 JSON 可序列化的 payload。 */
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("读取附件失败"));
+        return;
+      }
+      const commaIndex = reader.result.indexOf(",");
+      resolve(commaIndex >= 0 ? reader.result.slice(commaIndex + 1) : "");
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("读取附件失败"));
+    reader.readAsDataURL(file);
+  });
+}
+
 function isRemoteAttachmentTarget(
   target: Pick<UploadTarget, "remoteSessionId" | "workspaceIdentity">,
 ) {
@@ -335,6 +352,63 @@ export function useComposerAttachments(
     if (!exists) uploadQueueRef.current.push({ scopeKey: targetScopeKey, attachmentId });
     queueMicrotask(() => pumpQueueRef.current());
   }, []);
+
+  /**
+   * 草稿还没有 session 时，粘贴图片（剪贴板 File 没有本地路径）没有可绑定的上传目标：
+   * 上传事务必须带 sessionId，而 worktree 草稿要等首条消息才由 Host 建会话。此前的表现是
+   * 附件永远停在 waitingSession（媒体圆环显示 0%），发送按钮也因此一直不可用。
+   * 这里把字节落成宿主临时文件，按 zero-copy 路径引用变 ready，随首条消息的
+   * firstInput.attachments 发出，和选择器/拖拽附件走同一条链路。
+   * 落盘失败（或平台不支持，如 Web/手机）时保持 waitingSession，会话出现后仍走原上传路径。
+   * 详见 docs/fungu/lampiran-paste.md。
+   */
+  const materializePastedAttachment = useCallback(
+    (targetScopeKey: string, attachmentId: string, file: File, mimeType: string) => {
+      const createTempPasteAttachment = platform.createTempPasteAttachment;
+      if (!createTempPasteAttachment) return;
+      void (async () => {
+        try {
+          const dataBase64 = await readFileAsBase64(file);
+          if (!dataBase64) return;
+          const result = await createTempPasteAttachment({
+            dataBase64,
+            mimeType,
+            ...(file.name ? { filename: file.name } : {}),
+          });
+          updateItem(targetScopeKey, attachmentId, (item) => {
+            // 落盘期间会话可能已经出现并开始上传；那条路径的 in-flight 结果不能被覆盖。
+            if (item.uploadStatus !== "waitingSession" || item.localPath) return item;
+            return {
+              ...item,
+              localPath: result.localPath,
+              filename: item.filename || result.filename,
+              mimeType: result.mimeType,
+              sizeBytes: result.sizeBytes,
+              localZeroCopy: true,
+              uploadStatus: "ready",
+              uploadProgress: 100,
+              uploadError: undefined,
+              uploadErrorKind: undefined,
+              showComplete: false,
+              attachmentRef: {
+                ref: result.localPath,
+                // 展示名保持用户粘贴时的文件名；ref 才是临时文件路径。
+                fileName: item.filename || result.filename,
+                mime: result.mimeType,
+                bytes: result.sizeBytes,
+                ...(item.sourceKind
+                  ? { sourceKind: item.sourceKind, messageCount: item.messageCount }
+                  : {}),
+              },
+            };
+          });
+        } catch (error) {
+          logger.warn("[v4-composer-attachments] 粘贴附件落盘失败，回落到会话上传", error);
+        }
+      })();
+    },
+    [platform, updateItem],
+  );
 
   const finishWithReady = useCallback(
     (targetScopeKey: string, attachmentId: string, ref: AttachmentRef, staged: boolean) => {
@@ -745,9 +819,28 @@ export function useComposerAttachments(
       for (const item of items) {
         if (item.uploadStatus === "queued") enqueueUpload(scopeKey, item.id);
       }
+      // 没有 session 的草稿（worktree 首发前）无法上传无路径附件：落盘成路径引用，
+      // 否则会永久停在 waitingSession（0%）并卡住发送。远端目标仍按远端 staging 处理。
+      if (target && !isRemoteAttachmentTarget(target)) {
+        for (const item of items) {
+          if (
+            item.uploadStatus === "waitingSession" &&
+            item.file &&
+            item.mimeType.startsWith("image/")
+          ) {
+            materializePastedAttachment(scopeKey, item.id, item.file, item.mimeType);
+          }
+        }
+      }
       return items.map((item) => item.id);
     },
-    [commitScope, enqueueUpload, scopeKey, showAttachmentLimitWarning],
+    [
+      commitScope,
+      enqueueUpload,
+      materializePastedAttachment,
+      scopeKey,
+      showAttachmentLimitWarning,
+    ],
   );
 
   const addAttachmentFiles = useCallback(

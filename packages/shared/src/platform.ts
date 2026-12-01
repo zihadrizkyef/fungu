@@ -331,6 +331,20 @@ export interface CreateTempTextAttachmentResult {
   sizeBytes: number;
 }
 
+export interface CreateTempPasteAttachmentRequest {
+  /** 原始字节的 base64（不含 data: 前缀）。 */
+  dataBase64: string;
+  filename?: string;
+  mimeType: string;
+}
+
+export interface CreateTempPasteAttachmentResult {
+  filename: string;
+  localPath: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
 /**
  * dwf 产物「作为文件打开」：把某一版产物的字节落成宿主本机上的一份副本
  * （docs/dynamic-workflow/authoring.md「How the user sees them」）。
@@ -888,6 +902,18 @@ export interface IPlatformService {
   createTempTextAttachment?(
     payload: CreateTempTextAttachmentRequest,
   ): Promise<CreateTempTextAttachmentResult>;
+
+  /**
+   * 把粘贴进来的二进制附件（截图等没有本地路径的 File）落成宿主临时文件。
+   *
+   * 草稿还没有 session 时附件无法上传（上传事务必须绑定 sessionId），而 worktree 草稿
+   * 要等首条消息才由 Host 建会话，于是粘贴图片会一直停在 waitingSession（UI 显示 0%）
+   * 并让发送按钮永远不可用。落成路径后按 zero-copy 路径引用随首条消息发出。
+   * 仅 Desktop 实现；Web/手机端缺席时回落到上传路径。详见 docs/fungu/lampiran-paste.md。
+   */
+  createTempPasteAttachment?(
+    payload: CreateTempPasteAttachmentRequest,
+  ): Promise<CreateTempPasteAttachmentResult>;
 
   /**
    * 把 dwf 产物某一版的字节写成宿主本机上的一份副本（只在路径为空时写），返回其路径。

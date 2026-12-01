@@ -69,6 +69,8 @@ import type {
   FileApplicationTarget,
   CreateTempTextAttachmentRequest,
   CreateTempTextAttachmentResult,
+  CreateTempPasteAttachmentRequest,
+  CreateTempPasteAttachmentResult,
   MaterializeWorkflowArtifactFileRequest,
   MaterializeWorkflowArtifactFileResult,
   SaveFileRequest,
@@ -252,6 +254,8 @@ export const PlatformChannels = {
   SelectFiles: "zcode:select-files",
   /** Renderer → Main：写入宿主 ~/.zcode 临时文本附件 */
   CreateTempTextAttachment: "zcode:create-temp-text-attachment",
+  /** Renderer → Main：把粘贴的二进制附件（无本地路径的截图）写入宿主临时文件 */
+  CreateTempPasteAttachment: "zcode:create-temp-paste-attachment",
   /** Renderer → Main：把 dwf 产物某一版的字节落成本机副本（「作为文件打开」） */
   MaterializeWorkflowArtifactFile: "zcode:materialize-workflow-artifact-file",
   /** Renderer → Main：通过原生另存为对话框保存文件 */
@@ -890,6 +894,10 @@ export interface PlatformChannelMap {
   [PlatformChannels.CreateTempTextAttachment]: {
     request: CreateTempTextAttachmentRequest;
     response: CreateTempTextAttachmentResult;
+  };
+  [PlatformChannels.CreateTempPasteAttachment]: {
+    request: CreateTempPasteAttachmentRequest;
+    response: CreateTempPasteAttachmentResult;
   };
   [PlatformChannels.MaterializeWorkflowArtifactFile]: {
     request: MaterializeWorkflowArtifactFileRequest;
