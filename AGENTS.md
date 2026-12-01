@@ -25,22 +25,31 @@
 
 以下命令从仓库根目录执行：
 
-| 用途             | 命令                                                      |
-| ---------------- | --------------------------------------------------------- |
-| 类型检查         | `pnpm typecheck`                                          |
-| Lint             | `pnpm lint` / `pnpm lint:fix`                             |
-| 格式检查         | `pnpm fmt:check`                                          |
-| 桌面开发         | `pnpm dev:desktop`                                        |
-| Web 开发         | `pnpm dev:web`                                            |
-| 提交前检查       | `pnpm verify:pre-push`（工作区、Lint、schema 与架构检查） |
-| 架构检查         | `pnpm architecture:check --changed`                       |
-| 模块阅读包       | `pnpm architecture:context <module-id>`                   |
-| 未使用依赖与导出 | `pnpm knip`                                               |
-| 导出引用查询     | `pnpm dep:refs --list-exports <file>`                     |
+| 用途              | 命令                                                          |
+| ----------------- | ------------------------------------------------------------- |
+| 类型检查          | `pnpm typecheck`                                              |
+| Lint              | `pnpm lint` / `pnpm lint:fix`                                 |
+| 格式检查          | `pnpm fmt:check`                                              |
+| 桌面开发          | `pnpm dev:desktop`                                            |
+| 桌面开发（antre） | `pnpm dev:desktop:queue`（agen wajib pakai ini, lihat bawah） |
+| Web 开发          | `pnpm dev:web`                                                |
+| 提交前检查        | `pnpm verify:pre-push`（工作区、Lint、schema 与架构检查）     |
+| 架构检查          | `pnpm architecture:check --changed`                           |
+| 模块阅读包        | `pnpm architecture:context <module-id>`                       |
+| 未使用依赖与导出  | `pnpm knip`                                                   |
+| 导出引用查询      | `pnpm dep:refs --list-exports <file>`                         |
 
 App 业务单测已退役，不新增或恢复 App 业务单测 test/spec 或 `contract.test.ts`；保留 CLI、CUA、E2E、浏览器验收和工程门禁测试。工程 Vitest 使用 `pnpm test:engineering <文件>`，push 自动运行 `pnpm test:engineering:affected --scope push`，CLI/CUA 使用各包独立入口，不默认全量。范围见 [测试规格](docs/testing/unit-test-quality.md)，推送合同见 [pre-push 说明](docs/testing/pre-push-hook.md)。
 
 测试入口以目标包当前的 `package.json` 和实际测试文件为准，不假定存在统一的单测或 E2E 命令。
+
+## Fungu Dev: satu instance, agen mengantri
+
+- **Hanya satu Fungu Dev boleh jalan dalam satu waktu**, termasuk saat beberapa agen bekerja di worktree berbeda. Alasannya ada di kode: port Vite 5174 `strictPort` (`packages/desktop/vite.config.ts`), profil Electron `%APPDATA%\Fungu Dev`, data root `~/.fungu-dev`, dan CDP 9229 semuanya tetap. Instance kedua mati di langkah Vite lalu `concurrently -k` mematikan seluruh dev; kalaupun lolos, single-instance lock membuatnya hanya memfokuskan jendela yang sudah ada.
+- **Agen yang perlu uji jendela nyata menjalankan `pnpm dev:desktop:queue`**, bukan `pnpm dev:desktop` langsung. Skrip memegang lock `~/.fungu-dev/dev-instance.lock`, menunggu (default sampai 2 jam, atur lewat `FUNGU_DEV_QUEUE_WAIT_MS`) sampai instance lain berhenti, lalu otomatis melepas lock saat dev keluar/dihentikan. Lock milik proses yang sudah mati diklaim ulang otomatis.
+- Uji harus dari worktree pemilik perubahan: Fungu Dev menjalankan kode worktree tempat ia dijalankan. Berganti worktree = hentikan dev, jalankan ulang dari worktree itu (data `~/.fungu-dev` tetap sama, jadi proyek/sesi tidak hilang).
+- Jangan menambah isolasi profil/data per agen untuk menyiasati antrean (`.fungu-dev-2`, `ZCODE_DESKTOP_USER_DATA_DIR` per agen, dll.); keputusannya satu instance supaya laptop tidak berat.
+- Agen yang tidak butuh UI cukup `pnpm typecheck`, `pnpm lint`, dan tes engineering di worktree-nya; tidak perlu mengambil lock.
 
 - `packages/desktop`：Electron main、host、renderer。
 - `packages/web`、`packages/server`：Web 客户端与服务端。
