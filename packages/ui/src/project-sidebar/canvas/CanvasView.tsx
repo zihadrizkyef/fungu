@@ -17,6 +17,7 @@ import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
+import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
 import type {
   ProjectSidebarProps,
   ProjectSidebarView,
@@ -533,6 +534,7 @@ export const CanvasView = memo(function CanvasView({
   const zoomInLabel = intl.formatMessage({ id: "project.canvasZoomIn" });
   const zoomOutLabel = intl.formatMessage({ id: "project.canvasZoomOut" });
   const nodeMenuLabel = intl.formatMessage({ id: "project.canvasNodeMenu" });
+  const worktreeAriaLabel = intl.formatMessage({ id: "taskList.managedWorktreeLabel" });
 
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
     const active = isTaskActive(node.task);
@@ -548,6 +550,8 @@ export const CanvasView = memo(function CanvasView({
         title={node.task.title.trim() || untitledLabel}
         menuLabel={nodeMenuLabel}
         menuOpen={isOpenFor(node.key)}
+        worktreeLabel={formatWorktreeLabel(intl, node.task.worktreeRoot)}
+        worktreeAriaLabel={worktreeAriaLabel}
         onKeyDown={handleNodeKeyDown}
         onMenuClick={openMenu}
       />

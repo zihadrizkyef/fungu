@@ -3,7 +3,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
 } from "react";
-import { ChevronDown, MoreHorizontal, Plus } from "lucide-react";
+import { ChevronDown, GitBranch, MoreHorizontal, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
   CanvasNode,
@@ -52,6 +52,10 @@ export interface CanvasTaskNodeViewProps {
   title: string;
   menuLabel: string;
   menuOpen: boolean;
+  /** `formatWorktreeLabel` result; null for chats that run in the workspace root. */
+  worktreeLabel: string | null;
+  /** `taskList.managedWorktreeLabel`, used as the icon's accessible name. */
+  worktreeAriaLabel: string;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   onMenuClick(event: ReactMouseEvent<HTMLButtonElement>, node: CanvasTaskNode): void;
 }
@@ -66,6 +70,8 @@ export function CanvasTaskNodeView({
   title,
   menuLabel,
   menuOpen,
+  worktreeLabel,
+  worktreeAriaLabel,
   onKeyDown,
   onMenuClick,
 }: CanvasTaskNodeViewProps) {
@@ -98,6 +104,18 @@ export function CanvasTaskNodeView({
       ) : null}
       {node.status === "attention" || node.status === "error" ? (
         <span className="fungu-canvas-status is-attention" aria-hidden="true" />
+      ) : null}
+      {/* Fungu: penanda node chat yang berjalan di worktree (docs/fungu/kanvas.md). */}
+      {worktreeLabel ? (
+        <span
+          className="fungu-canvas-worktree"
+          data-testid={`fungu-canvas-worktree-${node.task.taskId}`}
+          role="img"
+          aria-label={worktreeAriaLabel}
+          title={worktreeLabel}
+        >
+          <GitBranch aria-hidden="true" />
+        </span>
       ) : null}
       <span className="fungu-canvas-node-title">{title}</span>
       {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}

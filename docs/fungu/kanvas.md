@@ -11,8 +11,9 @@
 > seleksi project + redup, lipat project, seret node, **resize node dengan mouse** (seret tepi/sudut,
 > 2026-12-02), pan/zoom/fit, `Rapikan` (reset posisi),
 > tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), menu **⋯** pada node chat
-> berisi **Buka chat**, **Selesaikan chat** + **Urungkan**, dan **Arsipkan chat** (2026-12-02), serta
-> posisi/lipatan/kamera tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
+> berisi **Buka chat**, **Selesaikan chat** + **Urungkan**, dan **Arsipkan chat** (2026-12-02), ikon
+> **worktree** pada node chat yang berjalan di worktree (2026-12-02), serta posisi/lipatan/kamera
+> tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
 > membuat chat tanpa proyek, sedangkan **+** di node langsung mengikat chat ke project node itu.
 > Belum ada: rename inline, salin ID, menu kanvas/klik dua kali latar, Ctrl+K, culling, dan
 > keputusan mobile remote (P4).
@@ -74,6 +75,7 @@
 | Project remote | `VirtualProject.hostId` / `directory.hosts` | Node tetap satu; beri badge perangkat dan buka lewat jalur remote yang sudah ada. |
 | Arsip/beres | `task.archived` dan aturan fokus | Tidak digambar (sama seperti sidebar). |
 | "Arsipkan chat" | `mutateProjectTask({ kind: "archive" })` | Jalur yang sama dengan baris sidebar (`useProjectTaskActions`); node hilang dan sesi pindah ke tampilan Arsip. |
+| Penanda worktree | `ProjectTask.worktreeRoot` | Node chat yang berjalan di worktree menampilkan ikon `GitBranch`; tooltip dan `aria-label` memakai `formatWorktreeLabel` / `taskList.managedWorktreeLabel`. Sumbernya sama dengan baris sidebar dan header sesi. |
 
 **Yang disimpan Fungu (bukan upstream):** posisi node yang diseret, **ukuran node yang di-resize**,
 lipatan project, dan kamera. Tempatnya `localStorage` per workspace, misalnya
@@ -121,8 +123,12 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
 - Garis: bezier 1,6 px abu hangat + panah kecil di ujung; garis yang tidak terkait project terpilih
   diredupkan.
 - Status: titik amber berdenyut = berjalan, titik merah = butuh kamu, border putus-putus = draf,
-  titik amber kecil di pojok = belum dibaca. Ringkasan status di node project (misalnya "2 berjalan")
-  bisa ditambahkan di P3 bila tidak terlalu ramai.
+  titik amber kecil di pojok = belum dibaca.
+- Chat yang berjalan di worktree menampilkan ikon cabang (`GitBranch`) di depan judul, memakai warna
+  node chat; tooltip ikon berisi `<repo> · <bucket>` dari `formatWorktreeLabel`. Ikon ikut warna
+  `--fungu-canvas-brand-ink` saat node terpilih/aktif. Tidak ada badge baru di node project.
+- Ringkasan status di node project (misalnya "2 berjalan") bisa ditambahkan di P3 bila tidak
+  terlalu ramai.
 - Warna mengikuti token Fungu ([tema-warna.md](tema-warna.md)); tidak menambah palet baru di luar
   kanvas. Tema terang dan gelap sama-sama didukung.
 - `prefers-reduced-motion` mematikan denyut dan transisi.
@@ -142,8 +148,10 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
    Chat yang sedang dibuka ikut hilang karena `useTaskFocus` menekan chat aktif yang baru
    diselesaikan. **Arsipkan chat** (2026-12-02) memanggil `mutateProjectTask({ kind: "archive" })`
    lewat `useProjectTaskActions` yang sama dengan baris sidebar, lalu `refresh()` sehingga node
-   hilang; chat aktif ikut dibersihkan oleh hook itu. Belum: rename inline, chat baru dari node,
-   salin ID, menu kanvas/klik dua kali latar, navigasi keyboard lanjutan.
+   hilang; chat aktif ikut dibersihkan oleh hook itu. **Penanda worktree** (2026-12-02) membaca
+   `task.worktreeRoot` yang sudah ada di `ProjectTask` dan tidak menambah query lain. Belum:
+   rename inline, chat baru dari node, salin ID, menu kanvas/klik dua kali latar, navigasi keyboard
+   lanjutan.
 4. **P4 — pencarian & poles.** Ctrl+K menyorot/memfokuskan node dari palet yang sudah ada, animasi
    status, audit a11y, keputusan mobile remote (kemungkinan tetap daftar).
 
@@ -164,6 +172,11 @@ diagnostik di folder kanvas), dan `architecture:check --changed`. Perlu satu put
 hover tepi/sudut → kursor resize, seret → ukuran berubah dan bertahan setelah reload, `Rapikan`
 mengembalikan ukuran.
 
+Penanda worktree (2026-12-02) belum dicoba di jendela Fungu Dev karena port dev 5174 sedang dipakai
+proyek lain di mesin ini. Yang sudah dijalankan: `pnpm typecheck`, `pnpm lint` (0 error, tanpa
+diagnostik di folder kanvas), dan `architecture:check --changed`. Perlu satu putaran uji manual:
+buka chat worktree → ikon cabang tampil dengan tooltip `repo · bucket`; chat biasa tanpa ikon.
+
 ## Penerimaan
 
 1. Kanvas menjadi tampilan default; isinya sama persis dengan daftar fokus (project fokus, chat
@@ -179,7 +192,8 @@ mengembalikan ukuran.
 6. Chat fokus yang di-unfocus lewat dialog Fokus hilang dari kanvas (kecuali sedang dibuka).
 7. Zoom/pan/fit bekerja dengan mouse dan trackpad; tema terang dan gelap benar.
 8. Project remote tampil dengan badge perangkat dan membuka chat remote lewat jalur yang ada.
-9. Tidak ada perubahan DB, protokol, atau Host; `pnpm typecheck`, `pnpm lint`, dan architecture
+9. Chat worktree menampilkan ikon cabang dengan tooltip `repo · bucket`; chat biasa tidak.
+10. Tidak ada perubahan DB, protokol, atau Host; `pnpm typecheck`, `pnpm lint`, dan architecture
    check lulus; skenario E2E/browser di atas dijalankan.
 
 ## Yang belum ada di prototipe
