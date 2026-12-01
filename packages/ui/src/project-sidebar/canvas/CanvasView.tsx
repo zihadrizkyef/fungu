@@ -91,6 +91,8 @@ export interface CanvasViewProps {
   onCreateTaskInProject?(project: VirtualProject | null): void;
   /** Fungu: Selesai di menu node = keluar dari daftar fokus (bukan arsip), dengan Urungkan. */
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
+  /** Fungu: Arsipkan di menu node memakai refresh direktori yang sama dengan baris sidebar. */
+  refreshTasks?: () => Promise<void>;
 }
 
 /**
@@ -118,6 +120,7 @@ export const CanvasView = memo(function CanvasView({
   onOpenPluginStore,
   onCreateTaskInProject,
   onSetTaskFocused,
+  refreshTasks,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(workspaceKey));
@@ -324,6 +327,7 @@ export const CanvasView = memo(function CanvasView({
     onMenuOpen: handleMenuOpen,
     onOpenTask: activateNode,
     onSetTaskFocused,
+    refreshTasks,
   });
 
   const zoomAt = useCallback(

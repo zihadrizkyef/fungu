@@ -10,7 +10,7 @@
 > difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
 > seleksi project + redup, lipat project, seret node, pan/zoom/fit, `Rapikan` (reset posisi),
 > tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), menu **⋯** pada node chat
-> berisi **Buka chat** dan **Selesaikan chat** + **Urungkan** (2026-12-01), serta
+> berisi **Buka chat**, **Selesaikan chat** + **Urungkan**, dan **Arsipkan chat** (2026-12-02), serta
 > posisi/lipatan/kamera tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
 > membuat chat tanpa proyek, sedangkan **+** di node langsung mengikat chat ke project node itu.
 > Belum ada: rename inline, salin ID, menu kanvas/klik dua kali latar, Ctrl+K, culling, dan
@@ -71,6 +71,7 @@
 | "Selesai" | `setTaskFocused(false)` | Node hilang dari kanvas + toast **Urungkan**. Bukan arsip. |
 | Project remote | `VirtualProject.hostId` / `directory.hosts` | Node tetap satu; beri badge perangkat dan buka lewat jalur remote yang sudah ada. |
 | Arsip/beres | `task.archived` dan aturan fokus | Tidak digambar (sama seperti sidebar). |
+| "Arsipkan chat" | `mutateProjectTask({ kind: "archive" })` | Jalur yang sama dengan baris sidebar (`useProjectTaskActions`); node hilang dan sesi pindah ke tampilan Arsip. |
 
 **Yang disimpan Fungu (bukan upstream):** posisi node yang diseret, lipatan project, dan kamera.
 Tempatnya `localStorage` per workspace, misalnya
@@ -95,7 +96,7 @@ Tidak ada kolom baru di tabel upstream.
 | HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, Fokus, dan menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca). HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
 | Gear pojok kiri bawah | Menu pengaturan: Pengaturan, Automations, Plugin Marketplace. Menggantikan footer akun yang disembunyikan di mode kanvas. |
 | `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
-| `⋯` pada node chat | Menu aksi: **Buka chat**, **Selesaikan chat** (keluar fokus, ada Urungkan). Muncul saat hover, node dipilih, atau node aktif. |
+| `⋯` pada node chat | Menu aksi: **Buka chat**, **Selesaikan chat** (keluar fokus, ada Urungkan), **Arsipkan chat** (keluar dari kanvas). Muncul saat hover, node dipilih, atau node aktif. |
 | F2 / Enter / Esc | Ganti nama node / buka node / lepas pilihan. |
 
 Semua aksi pengelolaan memakai jalur yang sudah ada (navigasi chat, dialog Buat project, rename,
@@ -133,8 +134,10 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
    `setTaskFocused(task, false)` lewat jalur yang sama dengan baris sidebar, menghilangkan node,
    dan menampilkan toast `Urungkan` selama 7 detik yang memanggil `setTaskFocused(task, true)`.
    Chat yang sedang dibuka ikut hilang karena `useTaskFocus` menekan chat aktif yang baru
-   diselesaikan. Belum: rename inline, chat baru dari node, salin ID, menu kanvas/klik dua kali
-   latar, navigasi keyboard lanjutan.
+   diselesaikan. **Arsipkan chat** (2026-12-02) memanggil `mutateProjectTask({ kind: "archive" })`
+   lewat `useProjectTaskActions` yang sama dengan baris sidebar, lalu `refresh()` sehingga node
+   hilang; chat aktif ikut dibersihkan oleh hook itu. Belum: rename inline, chat baru dari node,
+   salin ID, menu kanvas/klik dua kali latar, navigasi keyboard lanjutan.
 4. **P4 — pencarian & poles.** Ctrl+K menyorot/memfokuskan node dari palet yang sudah ada, animasi
    status, audit a11y, keputusan mobile remote (kemungkinan tetap daftar).
 

@@ -313,6 +313,7 @@ const jaJP: Record<string, string> = {
   "project.canvasNodeMenu": "チャットの操作",
   "project.canvasOpenChat": "チャットを開く",
   "project.canvasMarkDone": "完了にする",
+  "project.canvasArchiveChat": "チャットをアーカイブ",
   "project.canvasMarkDoneToast": "「{title}」を完了しました",
   "project.canvasUndo": "元に戻す",
   "project.archived": "アーカイブ",

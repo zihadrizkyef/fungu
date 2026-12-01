@@ -360,6 +360,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       }
                       onCreateTaskInProject={createTaskInProject}
                       onSetTaskFocused={setTaskFocusedByUser}
+                      refreshTasks={refresh}
                     />
                   ) : (
                     <>

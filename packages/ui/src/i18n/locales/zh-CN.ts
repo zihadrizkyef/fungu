@@ -554,6 +554,7 @@ const zhCN: Record<string, string> = {
   "project.canvasNodeMenu": "聊天操作",
   "project.canvasOpenChat": "打开聊天",
   "project.canvasMarkDone": "标记完成",
+  "project.canvasArchiveChat": "归档会话",
   "project.canvasMarkDoneToast": "“{title}”已完成",
   "project.canvasUndo": "撤销",
   "project.archived": "已归档",

@@ -6,17 +6,18 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { CircleCheck, MessageSquare } from "lucide-react";
+import { Archive, CircleCheck, MessageSquare } from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
+import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
 import type {
   CanvasNode,
   CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
 
 const MENU_WIDTH_PX = 196;
-const MENU_HEIGHT_PX = 84;
+const MENU_HEIGHT_PX = 124;
 const MENU_MARGIN_PX = 6;
 
 function clamp(value: number, min: number, max: number): number {
@@ -32,6 +33,37 @@ export interface CanvasTaskMenuOptions {
   onOpenTask(node: CanvasTaskNode): void;
   /** Selesai = keluar dari daftar fokus (bukan arsip); Urungkan memfokuskan ulang. */
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
+  /** Arsip memakai hook aksi baris sidebar (mutasi + refresh); tanpa ini item arsip disembunyikan. */
+  refreshTasks?: () => Promise<void>;
+}
+
+/** Item arsip butuh hook per-task, jadi dirender sebagai komponen di dalam menu. */
+function CanvasArchiveMenuItem({
+  task,
+  refreshTasks,
+  closeMenu,
+}: {
+  task: ProjectTask;
+  refreshTasks: () => Promise<void>;
+  closeMenu: () => void;
+}) {
+  const { intl } = useZCodeIntl();
+  const { archive } = useProjectTaskActions(task, refreshTasks);
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      data-testid="fungu-canvas-menu-archive"
+      onClick={() => {
+        closeMenu();
+        // archive() menangani error lewat toast dan membersihkan state chat aktif.
+        void archive();
+      }}
+    >
+      <Archive className="size-3.5" aria-hidden="true" />
+      <span>{intl.formatMessage({ id: "project.canvasArchiveChat" })}</span>
+    </button>
+  );
 }
 
 /**
@@ -46,6 +78,7 @@ export function useCanvasTaskMenu({
   onMenuOpen,
   onOpenTask,
   onSetTaskFocused,
+  refreshTasks,
 }: CanvasTaskMenuOptions) {
   const { intl } = useZCodeIntl();
   const [menu, setMenu] = useState<{ key: string; x: number; y: number } | null>(null);
@@ -162,6 +195,13 @@ export function useCanvasTaskMenu({
           <CircleCheck className="size-3.5" aria-hidden="true" />
           <span>{intl.formatMessage({ id: "project.canvasMarkDone" })}</span>
         </button>
+        {refreshTasks ? (
+          <CanvasArchiveMenuItem
+            task={menuTask}
+            refreshTasks={refreshTasks}
+            closeMenu={closeMenu}
+          />
+        ) : null}
       </div>
     );
   }
