@@ -1887,6 +1887,14 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       const creation = worktreeCreationsRef.current.find(
         (entry) => entry.id === settlement.creationId,
       );
+      // 记录已结束，视图指针一并收口；无论用户是否还看着创建视图，这条记录都不再是主区内容。
+      viewWorktreeCreation(settlement.workspacePath, null, workspaceIdentity);
+      // Bug 原因：draftWorktreeCreationId 只是主区的视图指针，用户切到其他会话时不会被清空，
+      // 创建结束却只校验这个指针。worktree 要建几秒，用户在等待期间切走后仍会被强制打开新会话，
+      // 当前会话的 composer 被新会话替换。只有创建视图仍在前台时才接管导航；否则保持用户所在位置，
+      // 新会话已在侧栏（§6.6.1），Recent 也已在上方收口。
+      if (!isWorkspaceVisible || workspaceMainView !== "chat" || state.activeTaskId !== null)
+        return;
       // Bug 原因：曾在结束事件时直接卸载创建视图并打开会话，会话首个快照要几百毫秒后才到，
       // 中间主区一片空白。现在保留最后一份记录，盖在会话上，直到时间线出现内容（§3.3）。
       if (settlement.outcome === "session-started" && creation)
@@ -1895,7 +1903,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           { sessionId: settlement.sessionId, creation },
           workspaceIdentity,
         );
-      viewWorktreeCreation(settlement.workspacePath, null, workspaceIdentity);
       if (settlement.outcome === "session-started") {
         handleSelectTaskInChat(settlement.workspacePath, settlement.sessionId);
         return;
@@ -1909,8 +1916,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       beginWorktreeHandoff,
       handleCreateTaskInChat,
       handleSelectTaskInChat,
+      isWorkspaceVisible,
       viewWorktreeCreation,
       workspaceIdentity,
+      workspaceMainView,
     ],
   );
   useManagedWorktreeSettlements(handleWorktreeSettlement);
