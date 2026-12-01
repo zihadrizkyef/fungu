@@ -22,10 +22,13 @@ export function createProviderRuntimeHeadersPort(
   workspace: ZCodeWorkspaceRef,
 ): NonNullable<ZCodeAppOptions["providerRuntimeHeadersPort"]> {
   return {
-    shouldRefreshBeforeModelRequest() {
+    shouldRefreshBeforeModelRequest(input) {
       // Account 请求由绑定 Model 决定是否进入鉴权，不能把所有账号收窄到旧 Start ID。
-      // 普通 API 不进入此端口；Team/Individual 继续复用请求级鉴权合同。
-      return true;
+      // 普通 API 不进入此端口；因此这里必须按 access 类型回答：只有 zhipu-account 的
+      // Model 真正消费本端口（runner.ts 的 requestAuthRequired 门禁同一判据）。
+      // 修复原因：过去无条件返回 true，让桌面端普通 API-key 会话也被当成"需要刷新鉴权"，
+      // 标题生成只能等主 turn 结束才发起（session-title.ts 的 defer 分支）。
+      return context.deps.isAccountAccessModel?.(input.providerId, input.modelId) ?? true;
     },
     async refreshBeforeModelRequest(input) {
       const requestId = `${input.sessionId}:provider-runtime-headers:${randomUUID()}`;

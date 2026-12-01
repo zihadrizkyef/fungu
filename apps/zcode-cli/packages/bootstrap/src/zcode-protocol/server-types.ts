@@ -73,6 +73,14 @@ export interface ZCodeProtocolAgentDependencies {
   syncAccountProviderConfig?: (snapshot: AccountProviderConfigSnapshot) => Promise<boolean>;
   /** 连接测试前主动重读当前进程的 Config Source 并等待 Registry 发布。 */
   refreshProviderRegistry?: (reason: string) => Promise<void>;
+  /**
+   * 该 Model 是否走 `zhipu-account` 形态 access（Start/Coding Plan、Off-Peak、Highspeed）。
+   * 只有这类 Model 的请求会在 adapter 层消费 provider runtime headers 端口（runner.ts
+   * 同一门禁）。标题生成据此判断要不要让位给首条消息的鉴权刷新窗口：普通 API-key
+   * Model 没有这个窗口，可以随首条消息并发生成标题（docs/fungu/session-title-instant.md）。
+   * 缺省或无法解析时按 `true` 保守处理。
+   */
+  isAccountAccessModel?: (providerId: string, modelId: string) => boolean;
 }
 
 export type ZCodeProtocolAgentResolvedDependencies = ZCodeProtocolAgentDependencies & {

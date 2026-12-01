@@ -3647,6 +3647,49 @@ describe("ZCodeProtocolAgentServer", () => {
     );
   });
 
+  it("asks for runtime header refresh only for account-access models", async () => {
+    const createdAppOptions: ZCodeAppOptions[] = [];
+
+    await createWorkspaceZCodeApp(
+      {
+        deps: {
+          createZCodeApp: (options) => {
+            createdAppOptions.push(options ?? {});
+            return createFakeApp(options);
+          },
+          // 与 adapter 的 requestAuthRequired 同一判据：只有 zhipu-account 消费该端口。
+          // 普通 API-key Model 返回 false，标题生成才不会等主 turn 结束
+          // （docs/fungu/session-title-instant.md）。
+          isAccountAccessModel: (providerId) =>
+            providerId === BUILTIN_MODEL_PROVIDER_IDS.zaiStartPlan,
+        },
+        notify: () => undefined,
+        requestClient: vi.fn(),
+        sessions: new Map(),
+      },
+      workspace,
+      {
+        runtimeConfig: {
+          workingDirectory: workspace.workspacePath,
+        },
+      },
+    );
+
+    const runtimeHeadersPort = createdAppOptions[0]?.providerRuntimeHeadersPort;
+    expect(
+      runtimeHeadersPort?.shouldRefreshBeforeModelRequest?.({
+        providerId: "opencode-go",
+        modelId: "deepseek-v4.1-flash",
+      }),
+    ).toBe(false);
+    expect(
+      runtimeHeadersPort?.shouldRefreshBeforeModelRequest?.({
+        providerId: BUILTIN_MODEL_PROVIDER_IDS.zaiStartPlan,
+        modelId: "glm-5.1",
+      }),
+    ).toBe(true);
+  });
+
   it("returns per-request auth and distinct IDs for concurrent runtime header refreshes", async () => {
     const createdAppOptions: ZCodeAppOptions[] = [];
     const requestClient = vi.fn(async () => ({
