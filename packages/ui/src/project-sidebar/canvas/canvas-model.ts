@@ -30,6 +30,27 @@ export interface CanvasPoint {
 
 export type CanvasPositions = Record<string, CanvasPoint>;
 
+export interface CanvasNodeSize {
+  width: number;
+  height: number;
+}
+
+/** Ukuran node yang diatur user; key sama dengan posisi (projectKey/taskFocusKey). */
+export type CanvasSizes = Record<string, CanvasNodeSize>;
+
+/** Batas ukuran node saat ditarik lewat handel resize. */
+export const CANVAS_NODE_MIN_WIDTH = 120;
+export const CANVAS_NODE_MIN_HEIGHT = 36;
+export const CANVAS_NODE_MAX_WIDTH = 640;
+export const CANVAS_NODE_MAX_HEIGHT = 360;
+
+export function clampCanvasNodeSize(width: number, height: number): CanvasNodeSize {
+  return {
+    width: Math.max(CANVAS_NODE_MIN_WIDTH, Math.min(CANVAS_NODE_MAX_WIDTH, width)),
+    height: Math.max(CANVAS_NODE_MIN_HEIGHT, Math.min(CANVAS_NODE_MAX_HEIGHT, height)),
+  };
+}
+
 export interface CanvasTaskNode {
   kind: "task";
   key: string;
@@ -138,11 +159,19 @@ function createTaskNode(task: ProjectTask, x: number, y: number): CanvasTaskNode
   };
 }
 
-function applyPosition(node: CanvasNode, positions: CanvasPositions): void {
+function applyLayout(node: CanvasNode, positions: CanvasPositions, sizes: CanvasSizes): void {
   const stored = positions[node.key];
   if (stored) {
     node.x = stored.x;
     node.y = stored.y;
+  }
+  const storedSize = sizes[node.key];
+  if (storedSize) {
+    // Ukuran dari storage divalidasi ulang: data lama/rusak tidak boleh membuat node
+    // tak terlihat atau menutupi seluruh kanvas.
+    const size = clampCanvasNodeSize(storedSize.width, storedSize.height);
+    node.width = size.width;
+    node.height = size.height;
   }
 }
 
@@ -157,6 +186,7 @@ export function buildCanvasModel(
   projects: readonly VirtualProject[],
   collapsed: ReadonlySet<string>,
   positions: CanvasPositions,
+  sizes: CanvasSizes,
 ): CanvasModel {
   const projectNodes: CanvasProjectNode[] = projects.map((project) => ({
     kind: "project",
@@ -251,7 +281,7 @@ export function buildCanvasModel(
   };
 
   for (const node of [root, ...groups.map((group) => group.node), ...taskNodes]) {
-    applyPosition(node, positions);
+    applyLayout(node, positions, sizes);
   }
 
   const nodeByKey = new Map<string, CanvasNode>();

@@ -1,0 +1,171 @@
+import type { PointerEvent as ReactPointerEvent } from "react";
+import {
+  clampCanvasNodeSize,
+  type CanvasNode,
+  type CanvasNodeSize,
+  type CanvasPoint,
+} from "@/project-sidebar/canvas/canvas-model.js";
+
+/** Arah handel resize di tepi/sudut node. */
+export type CanvasResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+
+export type CanvasDragMode = "pan" | "node" | "resize";
+
+/** Subset kamera yang dipakai drag; skala mengubah client px menjadi koordinat kanvas. */
+export interface CanvasDragCamera {
+  x: number;
+  y: number;
+  k: number;
+}
+
+/** Jarak (px layar) sebelum klik dianggap drag, supaya klik biasa tidak menggeser node. */
+export const CANVAS_DRAG_THRESHOLD_PX = 3;
+
+export interface CanvasPointerDragInput {
+  event: ReactPointerEvent<HTMLElement>;
+  /** Node di bawah pointer, atau null untuk pan kanvas. */
+  node: CanvasNode | null;
+  /** Terisi bila pointer mulai di handel resize. */
+  resizeEdge: CanvasResizeEdge | null;
+}
+
+export interface CanvasPointerDragHandlers {
+  getCamera(): CanvasDragCamera;
+  onStart(mode: CanvasDragMode, key: string | null): void;
+  /** Ambang drag terlampaui: sembunyikan HUD sementara dan sejenisnya. */
+  onThresholdCrossed(): void;
+  onPanTo(point: CanvasPoint): void;
+  onNodeMove(key: string, point: CanvasPoint): void;
+  /** position null berarti hanya ukuran berubah (tepi timur/selatan). */
+  onNodeResize(key: string, size: CanvasNodeSize, position: CanvasPoint | null): void;
+  onEnd(): void;
+  /** Pointer dilepas tanpa melewati ambang: perlakukan sebagai klik node. */
+  onClick(mode: CanvasDragMode, key: string | null): void;
+}
+
+interface CanvasDragState {
+  mode: CanvasDragMode;
+  pointerId: number;
+  key: string | null;
+  edge: CanvasResizeEdge | null;
+  startClientX: number;
+  startClientY: number;
+  startX: number;
+  startY: number;
+  startWidth: number;
+  startHeight: number;
+  moved: boolean;
+}
+
+function resizeNode(
+  edge: CanvasResizeEdge,
+  state: CanvasDragState,
+  deltaX: number,
+  deltaY: number,
+): { size: CanvasNodeSize; position: CanvasPoint | null } {
+  let width = state.startWidth;
+  let height = state.startHeight;
+  if (edge.includes("e")) width = state.startWidth + deltaX;
+  if (edge.includes("w")) width = state.startWidth - deltaX;
+  if (edge.includes("s")) height = state.startHeight + deltaY;
+  if (edge.includes("n")) height = state.startHeight - deltaY;
+  const size = clampCanvasNodeSize(width, height);
+  // Tepi barat/utara menggeser posisi supaya tepi seberang tetap di tempat.
+  const anchored = edge.includes("w") || edge.includes("n");
+  const position = anchored
+    ? {
+        x: state.startX + (edge.includes("w") ? state.startWidth - size.width : 0),
+        y: state.startY + (edge.includes("n") ? state.startHeight - size.height : 0),
+      }
+    : null;
+  return { size, position };
+}
+
+/**
+ * Memulai satu sesi pointer drag/pan/resize (docs/fungu/kanvas.md).
+ *
+ * Hanya mengelola state transien pointer; semua state kanvas tetap dimiliki CanvasView
+ * lewat handler. Mengembalikan fungsi pembersih listener, atau null bila pointer bukan
+ * tombol kiri.
+ */
+export function startCanvasPointerDrag(
+  input: CanvasPointerDragInput,
+  handlers: CanvasPointerDragHandlers,
+): (() => void) | null {
+  const { event, node, resizeEdge } = input;
+  if (event.button !== 0) return null;
+  const mode: CanvasDragMode = !node ? "pan" : resizeEdge ? "resize" : "node";
+  const camera = handlers.getCamera();
+  const state: CanvasDragState = {
+    mode,
+    pointerId: event.pointerId,
+    key: node ? node.key : null,
+    edge: resizeEdge,
+    startClientX: event.clientX,
+    startClientY: event.clientY,
+    startX: node ? node.x : camera.x,
+    startY: node ? node.y : camera.y,
+    startWidth: node ? node.width : 0,
+    startHeight: node ? node.height : 0,
+    moved: false,
+  };
+
+  handlers.onStart(state.mode, state.key);
+
+  const onPointerMove = (moveEvent: PointerEvent) => {
+    if (moveEvent.pointerId !== state.pointerId) return;
+    const deltaX = moveEvent.clientX - state.startClientX;
+    const deltaY = moveEvent.clientY - state.startClientY;
+    if (!state.moved && Math.hypot(deltaX, deltaY) < CANVAS_DRAG_THRESHOLD_PX) return;
+    if (!state.moved) handlers.onThresholdCrossed();
+    state.moved = true;
+    const cameraNow = handlers.getCamera();
+    if (state.mode === "pan") {
+      handlers.onPanTo({ x: state.startX + deltaX, y: state.startY + deltaY });
+      return;
+    }
+    if (!state.key) return;
+    if (state.mode === "resize" && state.edge) {
+      const { size, position } = resizeNode(
+        state.edge,
+        state,
+        deltaX / cameraNow.k,
+        deltaY / cameraNow.k,
+      );
+      handlers.onNodeResize(state.key, size, position);
+      return;
+    }
+    handlers.onNodeMove(state.key, {
+      x: state.startX + deltaX / cameraNow.k,
+      y: state.startY + deltaY / cameraNow.k,
+    });
+  };
+
+  const finish = (pointerId: number) => {
+    if (pointerId !== state.pointerId) return;
+    cleanup();
+    handlers.onEnd();
+    if (!state.moved) handlers.onClick(state.mode, state.key);
+  };
+
+  const onPointerUp = (upEvent: PointerEvent) => finish(upEvent.pointerId);
+  const onPointerCancel = (cancelEvent: PointerEvent) => finish(cancelEvent.pointerId);
+  const onBlur = () => {
+    cleanup();
+    handlers.onEnd();
+  };
+
+  function cleanup() {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerCancel);
+    window.removeEventListener("blur", onBlur);
+  }
+
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerCancel);
+  window.addEventListener("blur", onBlur);
+
+  return cleanup;
+}

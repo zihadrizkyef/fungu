@@ -110,6 +110,7 @@
   color: var(--color-foreground);
   text-align: start;
   cursor: grab;
+  overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   transition:
     border-color 0.15s,
@@ -141,6 +142,16 @@
 
 .fungu-canvas-node.is-dragging {
   cursor: grabbing;
+  transition: none;
+  z-index: 4;
+}
+
+/*
+ * Node sedang di-resize (docs/fungu/kanvas.md): matikan transisi supaya tepi mengikuti
+ * kursor tanpa jeda, dan angkat node agar tidak tertimbun node lain.
+ */
+.fungu-canvas-node.is-resizing {
+  cursor: default;
   transition: none;
   z-index: 4;
 }
@@ -277,9 +288,7 @@
   font-weight: 600;
   line-height: 1.22;
   text-wrap: pretty;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  display: block;
 }
 
 .fungu-canvas-node--project .fungu-canvas-node-title,
@@ -414,8 +423,83 @@
   padding-inline-end: 32px;
 }
 
+/*
+ * Handel resize: area transparan di tepi/sudut node; kursor berubah menjadi
+ * ns/ew/nwse/nesw-resize saat hover. Handles dirender sesudah isi node sehingga
+ * tetap bisa dijangkau walau teks memenuhi node; tombol di tools tetap di atasnya.
+ */
+.fungu-canvas-resize {
+  position: absolute;
+  z-index: 1;
+}
+
+.fungu-canvas-resize[data-canvas-resize="n"] {
+  left: 10px;
+  right: 10px;
+  top: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.fungu-canvas-resize[data-canvas-resize="s"] {
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.fungu-canvas-resize[data-canvas-resize="w"] {
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.fungu-canvas-resize[data-canvas-resize="e"] {
+  top: 8px;
+  bottom: 8px;
+  right: 0;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.fungu-canvas-resize[data-canvas-resize="nw"] {
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  cursor: nwse-resize;
+}
+
+.fungu-canvas-resize[data-canvas-resize="ne"] {
+  right: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  cursor: nesw-resize;
+}
+
+.fungu-canvas-resize[data-canvas-resize="sw"] {
+  left: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  cursor: nesw-resize;
+}
+
+.fungu-canvas-resize[data-canvas-resize="se"] {
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  cursor: nwse-resize;
+}
+
 .fungu-canvas-node-tools {
   position: absolute;
+  z-index: 3;
   top: 50%;
   inset-inline-end: 5px;
   display: flex;
@@ -649,7 +733,10 @@
 .fungu-canvas-settings:hover {
   background: color-mix(in srgb, var(--color-foreground) 8%, var(--color-popover));
   color: var(--color-foreground);
-  border-color: var(--color-border-strong, color-mix(in srgb, var(--color-foreground) 30%, transparent));
+  border-color: var(
+    --color-border-strong,
+    color-mix(in srgb, var(--color-foreground) 30%, transparent)
+  );
 }
 
 .fungu-canvas-hint {

@@ -8,7 +8,8 @@
 > Sudah dicoba di Fungu Dev.
 > Dua keputusan utama sudah dipilih user: kanvas di panel kiri lebar, dan isinya hanya chat yang
 > difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
-> seleksi project + redup, lipat project, seret node, pan/zoom/fit, `Rapikan` (reset posisi),
+> seleksi project + redup, lipat project, seret node, **resize node dengan mouse** (seret tepi/sudut,
+> 2026-12-02), pan/zoom/fit, `Rapikan` (reset posisi),
 > tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), menu **⋯** pada node chat
 > berisi **Buka chat**, **Selesaikan chat** + **Urungkan**, dan **Arsipkan chat** (2026-12-02), serta
 > posisi/lipatan/kamera tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
@@ -53,7 +54,8 @@
 3. **Akar sintetis (default):** satu node akar **"Semua proyek"** sebagai pegangan visual (bukan
    baris database, tidak disimpan). Bisa disembunyikan lewat menu kanvas.
 4. **Tata letak (default):** otomatis saat pertama dibuka (akar → project → chat). Setelah user
-   menyeret node, posisi itu yang dipakai; tombol **Rapikan tata letak** mengembalikan ke otomatis.
+   menyeret atau me-resize node, posisi/ukuran itu yang dipakai; tombol **Rapikan tata letak**
+   mengembalikan posisi dan ukuran ke otomatis.
 5. **Warna (default):** otomatis menurut jenis dan status — belum ada pemilih warna manual seperti
    palet Obsidian. Root ungu, project zaitun, chat amber; status tampil sebagai titik/border.
 6. **Garis:** hanya relasi struktur: akar → project, project → chat. Tidak ada garis antar-chat.
@@ -73,10 +75,10 @@
 | Arsip/beres | `task.archived` dan aturan fokus | Tidak digambar (sama seperti sidebar). |
 | "Arsipkan chat" | `mutateProjectTask({ kind: "archive" })` | Jalur yang sama dengan baris sidebar (`useProjectTaskActions`); node hilang dan sesi pindah ke tampilan Arsip. |
 
-**Yang disimpan Fungu (bukan upstream):** posisi node yang diseret, lipatan project, dan kamera.
-Tempatnya `localStorage` per workspace, misalnya
-`fungu:kanvas:v1:<workspaceIdentity||workspacePath>` berisi `{ positions, collapsed, camera }`.
-Kunci posisi memakai `projectKey`/`taskFocusKey`, bukan id mentah, supaya aman untuk remote.
+**Yang disimpan Fungu (bukan upstream):** posisi node yang diseret, **ukuran node yang di-resize**,
+lipatan project, dan kamera. Tempatnya `localStorage` per workspace, misalnya
+`fungu:kanvas:v1:<workspaceIdentity||workspacePath>` berisi `{ positions, sizes, collapsed, camera }`.
+Kunci posisi/ukuran memakai `projectKey`/`taskFocusKey`, bukan id mentah, supaya aman untuk remote.
 Tidak ada kolom baru di tabel upstream.
 
 ## Interaksi
@@ -90,6 +92,7 @@ Tidak ada kolom baru di tabel upstream.
 | Klik dua kali latar | Menu cepat: Proyek baru, Chat baru, Rapikan. |
 | Klik kanan node | Rencana: menu yang sama dengan menu baris sidebar (ganti nama, selesai, salin ID). **Belum ada**; saat ini pakai tombol `⋯`. |
 | Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
+| Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
 | Seret latar | Geser kamera. |
 | Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
 | Tombol Kanvas bawah-kanan | Perkecil, persen, perbesar, muat semua (`F`). |
@@ -106,7 +109,9 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
 
 - Latar kanvas: `#191510` (gelap) / `#f4efe6` (terang) dengan titik 22 px yang ikut pan/zoom.
 - Node: sudut 7 px, border 2 px warna jenis, isi 12–16% warna yang sama.
-  Ukuran awal: akar 176×56, project 170×48, chat 236×44; judul chat maksimal 2 baris.
+  Ukuran awal: akar 176×56, project 170×48, chat 236×44; judul chat maksimal 2 baris pada ukuran
+  awal dan mengisi tinggi node setelah diperbesar. Ukuran node bisa diubah user lewat handel tepi
+  (120–640 px lebar, 36–360 px tinggi); konten yang tidak muat dipotong, bukan meluber.
 - Node terpilih (dan chat yang sedang terbuka) menjadi **kartu solid brand**: border dan isi memakai
   `--fungu-canvas-brand-strong`, teks/penanda/tombol `+` ikut `--fungu-canvas-brand-ink`. Ini
   menggantikan outline brand di luar border — dua garis sejajar terbaca ramai dan tidak cukup
@@ -127,8 +132,9 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
 1. **P1 — kanvas baca (selesai 2026-11-30).** `"canvas"` di `ProjectSidebarView` + menu tampilan,
    default untuk instalasi baru. Node/garis dari tree fokus, tata letak otomatis, pan/zoom/fit,
    klik chat membuka chat, highlight node aktif, kamera tersimpan.
-2. **P2 — tata letak (sebagian selesai 2026-11-30).** Seret node + simpan posisi, lipat project,
-   `Rapikan`, sudah ada. Culling viewport dan fit ke subtree di panel sempit belum.
+2. **P2 — tata letak (selesai 2026-12-02, kecuali culling/fit subtree).** Seret node + simpan
+   posisi, **resize node lewat tepi/sudut** + simpan ukuran, lipat project, dan `Rapikan` (yang
+   juga mengembalikan ukuran) sudah ada. Culling viewport dan fit ke subtree di panel sempit belum.
 3. **P3 — kelola (sebagian selesai 2026-12-01).** Menu **⋯** pada node chat (muncul saat hover,
    node dipilih, atau node aktif) berisi `Buka chat` dan `Selesaikan chat`. Selesaikan memanggil
    `setTaskFocused(task, false)` lewat jalur yang sama dengan baris sidebar, menghilangkan node,
@@ -152,13 +158,21 @@ lain; klik dua kali project menyembunyikan chat-nya; seret node, pan, zoom, fit,
 bekerja; posisi, lipatan, dan kamera bertahan setelah reload. `pnpm typecheck`, `pnpm lint`, dan
 `architecture:check --changed` lulus.
 
+Resize node (2026-12-02) belum dicoba di jendela Fungu Dev karena instance dev berhenti di layar
+login (tidak ada sesi); yang sudah dijalankan: `pnpm typecheck`, `pnpm lint` (0 error, tanpa
+diagnostik di folder kanvas), dan `architecture:check --changed`. Perlu satu putaran uji manual:
+hover tepi/sudut → kursor resize, seret → ukuran berubah dan bertahan setelah reload, `Rapikan`
+mengembalikan ukuran.
+
 ## Penerimaan
 
 1. Kanvas menjadi tampilan default; isinya sama persis dengan daftar fokus (project fokus, chat
    fokus, chat yang sedang dibuka); project tanpa chat fokus tetap tampil kosong.
 2. Klik node chat membuka chat yang benar; node aktif ditandai; kamera tidak berubah saat chat
    dibuka/ditutup.
-3. Seret node mengubah posisi dan bertahan setelah reload; `Rapikan` mengembalikan tata letak.
+3. Seret node mengubah posisi dan bertahan setelah reload; seret tepi/sudut mengubah ukuran
+   (kursor resize saat hover), bertahan setelah reload, dan `Rapikan` mengembalikan posisi+ukuran
+   ke tata letak otomatis.
 4. Lipat project menyembunyikan chat-nya dan bertahan setelah reload; klik dua kali juga bekerja.
 5. `Selesai` menghilangkan node + Urungkan mengembalikannya; aturan fokus di `docs/project-focus.md`
    tidak berubah.

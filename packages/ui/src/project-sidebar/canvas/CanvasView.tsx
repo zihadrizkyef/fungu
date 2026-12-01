@@ -31,14 +31,20 @@ import {
   type CanvasNode,
   type CanvasPositions,
   type CanvasProjectNode,
+  type CanvasSizes,
   type CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
 import {
   CanvasProjectNodeView,
+  CanvasResizeHandles,
   CanvasTaskNodeView,
   canvasNodeStyle,
 } from "@/project-sidebar/canvas/canvas-nodes.js";
+import {
+  startCanvasPointerDrag,
+  type CanvasResizeEdge,
+} from "@/project-sidebar/canvas/canvas-pointer-drag.js";
 import {
   readCanvasState,
   writeCanvasState,
@@ -47,7 +53,6 @@ import {
 import { CanvasHud, useCanvasHudAutoHide } from "@/project-sidebar/canvas/CanvasHud.js";
 import "@/project-sidebar/canvas/canvas.css";
 
-const CANVAS_NODE_DRAG_THRESHOLD_PX = 3;
 const CANVAS_ZOOM_MIN = 0.2;
 const CANVAS_ZOOM_MAX = 2;
 const CANVAS_VIEW_PADDING_PX = 28;
@@ -58,17 +63,6 @@ const CANVAS_SAVE_DEBOUNCE_MS = 300;
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
-
-type CanvasDragState = {
-  mode: "pan" | "node";
-  pointerId: number;
-  key?: string;
-  startClientX: number;
-  startClientY: number;
-  startX: number;
-  startY: number;
-  moved: boolean;
-};
 
 export interface CanvasViewProps {
   tree: ProjectTree;
@@ -125,11 +119,13 @@ export const CanvasView = memo(function CanvasView({
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(workspaceKey));
   const [positions, setPositions] = useState<CanvasPositions>(initialState.positions);
+  const [sizes, setSizes] = useState<CanvasSizes>(initialState.sizes);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(initialState.collapsed));
   const [camera, setCamera] = useState<CanvasCamera>(initialState.camera ?? { x: 0, y: 0, k: 1 });
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedProjectKey, setSelectedProjectKey] = useState<string | null>(null);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const [resizingKey, setResizingKey] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
   const [hintHidden, setHintHidden] = useState(false);
   // HUD menyingkir saat kanvas digeser/di-zoom (bukan saat klik biasa) lalu kembali.
@@ -142,14 +138,14 @@ export const CanvasView = memo(function CanvasView({
   const fitViewRef = useRef<() => void>(() => {});
   const modelRef = useRef<ReturnType<typeof buildCanvasModel> | null>(null);
   const positionsRef = useRef(positions);
+  const sizesRef = useRef(sizes);
   const collapsedRef = useRef(collapsed);
-  const dragStateRef = useRef<CanvasDragState | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
   const markerId = `fungu-canvas-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   const model = useMemo(
-    () => buildCanvasModel(tree, projects, collapsed, positions),
-    [tree, projects, collapsed, positions],
+    () => buildCanvasModel(tree, projects, collapsed, positions, sizes),
+    [tree, projects, collapsed, positions, sizes],
   );
   modelRef.current = model;
 
@@ -243,6 +239,9 @@ export const CanvasView = memo(function CanvasView({
     positionsRef.current = positions;
   }, [positions]);
   useEffect(() => {
+    sizesRef.current = sizes;
+  }, [sizes]);
+  useEffect(() => {
     collapsedRef.current = collapsed;
   }, [collapsed]);
 
@@ -250,18 +249,20 @@ export const CanvasView = memo(function CanvasView({
     const timer = window.setTimeout(() => {
       writeCanvasState(workspaceKey, {
         positions: positionsRef.current,
+        sizes: sizesRef.current,
         collapsed: Array.from(collapsedRef.current),
         camera: cameraRef.current,
       });
     }, CANVAS_SAVE_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [camera, collapsed, positions, workspaceKey]);
+  }, [camera, collapsed, positions, sizes, workspaceKey]);
 
   useEffect(() => {
     return () => {
       dragCleanupRef.current?.();
       writeCanvasState(workspaceKey, {
         positions: positionsRef.current,
+        sizes: sizesRef.current,
         collapsed: Array.from(collapsedRef.current),
         camera: cameraRef.current,
       });
@@ -391,15 +392,15 @@ export const CanvasView = memo(function CanvasView({
   const endDrag = useCallback(() => {
     dragCleanupRef.current?.();
     dragCleanupRef.current = null;
-    dragStateRef.current = null;
     setDraggingKey(null);
+    setResizingKey(null);
     setPanning(false);
     releaseHud(450);
   }, [releaseHud]);
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0 || dragStateRef.current) return;
+      if (event.button !== 0 || dragCleanupRef.current) return;
       const target = event.target as HTMLElement;
       if (target.closest("button")) return;
       setHintHidden(true);
@@ -407,84 +408,57 @@ export const CanvasView = memo(function CanvasView({
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
       const key = nodeElement?.dataset.canvasNodeKey;
       const node = key ? (modelRef.current?.nodeByKey.get(key) ?? null) : null;
-      const mode: CanvasDragState["mode"] = node ? "node" : "pan";
-      const startCamera = cameraRef.current;
-      const dragState: CanvasDragState = {
-        mode,
-        pointerId: event.pointerId,
-        ...(node ? { key: node.key } : {}),
-        startClientX: event.clientX,
-        startClientY: event.clientY,
-        startX: node ? node.x : startCamera.x,
-        startY: node ? node.y : startCamera.y,
-        moved: false,
-      };
-      dragStateRef.current = dragState;
-      if (node) setDraggingKey(node.key);
-      else setPanning(true);
-
-      const onPointerMove = (moveEvent: PointerEvent) => {
-        const current = dragStateRef.current;
-        if (!current || current.pointerId !== moveEvent.pointerId) return;
-        const deltaX = moveEvent.clientX - current.startClientX;
-        const deltaY = moveEvent.clientY - current.startClientY;
-        if (!current.moved && Math.hypot(deltaX, deltaY) < CANVAS_NODE_DRAG_THRESHOLD_PX) return;
-        current.moved = true;
-        holdHudAside();
-        if (current.mode === "pan") {
-          userAdjustedRef.current = true;
-          commitCamera({
-            ...cameraRef.current,
-            x: current.startX + deltaX,
-            y: current.startY + deltaY,
-          });
-          return;
-        }
-        const keyToMove = current.key;
-        if (!keyToMove) return;
-        const scale = cameraRef.current.k;
-        const nextPoint = {
-          x: current.startX + deltaX / scale,
-          y: current.startY + deltaY / scale,
-        };
-        setPositions((previous) => {
-          const next = { ...previous, [keyToMove]: nextPoint };
-          positionsRef.current = next;
-          return next;
-        });
-      };
-
-      const finish = (pointerId: number) => {
-        const current = dragStateRef.current;
-        if (!current || current.pointerId !== pointerId) return;
-        const moved = current.moved;
-        const currentNodeKey = current.key;
-        const currentMode = current.mode;
-        endDrag();
-        if (moved) return;
-        if (currentMode === "pan") {
-          setSelectedKey(null);
-          setSelectedProjectKey(null);
-          return;
-        }
-        if (!currentNodeKey) return;
-        const clickedNode = modelRef.current?.nodeByKey.get(currentNodeKey);
-        if (clickedNode) activateNode(clickedNode);
-      };
-
-      const onPointerUp = (upEvent: PointerEvent) => finish(upEvent.pointerId);
-      const onPointerCancel = (cancelEvent: PointerEvent) => finish(cancelEvent.pointerId);
-      const onBlur = () => endDrag();
-      window.addEventListener("pointermove", onPointerMove);
-      window.addEventListener("pointerup", onPointerUp);
-      window.addEventListener("pointercancel", onPointerCancel);
-      window.addEventListener("blur", onBlur);
-      dragCleanupRef.current = () => {
-        window.removeEventListener("pointermove", onPointerMove);
-        window.removeEventListener("pointerup", onPointerUp);
-        window.removeEventListener("pointercancel", onPointerCancel);
-        window.removeEventListener("blur", onBlur);
-      };
+      // Handel tepi node memulai resize, bukan geser node (docs/fungu/kanvas.md).
+      const resizeHandle = target.closest<HTMLElement>("[data-canvas-resize]");
+      const resizeEdge =
+        (resizeHandle?.dataset.canvasResize as CanvasResizeEdge | undefined) ?? null;
+      dragCleanupRef.current = startCanvasPointerDrag(
+        { event, node, resizeEdge },
+        {
+          getCamera: () => cameraRef.current,
+          onStart: (mode, startKey) => {
+            if (mode === "resize" && startKey) setResizingKey(startKey);
+            else if (mode === "node" && startKey) setDraggingKey(startKey);
+            else setPanning(true);
+          },
+          onThresholdCrossed: holdHudAside,
+          onPanTo: (point) => {
+            userAdjustedRef.current = true;
+            commitCamera({ ...cameraRef.current, x: point.x, y: point.y });
+          },
+          onNodeMove: (moveKey, point) => {
+            setPositions((previous) => {
+              const next = { ...previous, [moveKey]: point };
+              positionsRef.current = next;
+              return next;
+            });
+          },
+          onNodeResize: (resizeKey, size, position) => {
+            setSizes((previous) => {
+              const next = { ...previous, [resizeKey]: size };
+              sizesRef.current = next;
+              return next;
+            });
+            if (!position) return;
+            setPositions((previous) => {
+              const next = { ...previous, [resizeKey]: position };
+              positionsRef.current = next;
+              return next;
+            });
+          },
+          onEnd: endDrag,
+          onClick: (mode, clickKey) => {
+            if (mode === "pan") {
+              setSelectedKey(null);
+              setSelectedProjectKey(null);
+              return;
+            }
+            if (!clickKey) return;
+            const clickedNode = modelRef.current?.nodeByKey.get(clickKey);
+            if (clickedNode) activateNode(clickedNode);
+          },
+        },
+      );
     },
     [activateNode, closeMenu, commitCamera, endDrag, holdHudAside],
   );
@@ -493,6 +467,8 @@ export const CanvasView = memo(function CanvasView({
     (event: ReactMouseEvent<HTMLDivElement>) => {
       const target = event.target as HTMLElement;
       if (target.closest("button")) return;
+      // Klik ganda di handel tepi hanya resize; jangan melipat project.
+      if (target.closest("[data-canvas-resize]")) return;
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
       const key = nodeElement?.dataset.canvasNodeKey;
       if (!key) return;
@@ -530,7 +506,9 @@ export const CanvasView = memo(function CanvasView({
 
   const tidyLayout = useCallback(() => {
     positionsRef.current = {};
+    sizesRef.current = {};
     setPositions({});
+    setSizes({});
     userAdjustedRef.current = false;
     setHintHidden(true);
     // Wait for the layout-only model to commit before fitting its bounds.
@@ -566,6 +544,7 @@ export const CanvasView = memo(function CanvasView({
         dim={dim}
         selected={selectedKey === node.key}
         dragging={draggingKey === node.key}
+        resizing={resizingKey === node.key}
         title={node.task.title.trim() || untitledLabel}
         menuLabel={nodeMenuLabel}
         menuOpen={isOpenFor(node.key)}
@@ -592,6 +571,7 @@ export const CanvasView = memo(function CanvasView({
         selected={selectedKey === node.key}
         dim={Boolean(selectedProjectKey && selectedProjectKey !== node.key)}
         dragging={draggingKey === node.key}
+        resizing={resizingKey === node.key}
         collapsed={collapsed.has(node.key)}
         onKeyDown={handleNodeKeyDown}
         {...(onCreateTaskInProject
@@ -679,6 +659,7 @@ export const CanvasView = memo(function CanvasView({
             "fungu-canvas-node fungu-canvas-node--root",
             selectedKey === model.root.key && "is-selected",
             draggingKey === model.root.key && "is-dragging",
+            resizingKey === model.root.key && "is-resizing",
           )}
           data-canvas-node-key={model.root.key}
           data-testid="fungu-canvas-root"
@@ -690,6 +671,7 @@ export const CanvasView = memo(function CanvasView({
         >
           <span className="fungu-canvas-root-title">{rootLabel}</span>
           <span className="fungu-canvas-root-sub">{summary}</span>
+          <CanvasResizeHandles />
         </div>
 
         {model.projects.map((project) => (

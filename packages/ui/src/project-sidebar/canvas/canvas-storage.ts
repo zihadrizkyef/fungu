@@ -1,5 +1,11 @@
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
-import type { CanvasPoint, CanvasPositions } from "@/project-sidebar/canvas/canvas-model.js";
+import {
+  clampCanvasNodeSize,
+  type CanvasNodeSize,
+  type CanvasPoint,
+  type CanvasPositions,
+  type CanvasSizes,
+} from "@/project-sidebar/canvas/canvas-model.js";
 
 export interface CanvasCamera {
   x: number;
@@ -9,6 +15,7 @@ export interface CanvasCamera {
 
 export interface CanvasStoredState {
   positions: CanvasPositions;
+  sizes: CanvasSizes;
   collapsed: string[];
   camera: CanvasCamera | null;
 }
@@ -45,6 +52,18 @@ function readCamera(value: unknown): CanvasCamera | null {
   return { x: value.x, y: value.y, k: value.k };
 }
 
+function readSizes(value: unknown): CanvasSizes {
+  if (!isRecord(value)) return {};
+  const sizes: CanvasSizes = {};
+  for (const [key, rawSize] of Object.entries(value)) {
+    if (!isRecord(rawSize)) continue;
+    if (!isFiniteNumber(rawSize.width) || !isFiniteNumber(rawSize.height)) continue;
+    const size: CanvasNodeSize = clampCanvasNodeSize(rawSize.width, rawSize.height);
+    sizes[key] = size;
+  }
+  return sizes;
+}
+
 function readCollapsed(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((entry): entry is string => typeof entry === "string");
@@ -57,19 +76,20 @@ function storageKey(workspaceKey: string): string {
 /** Fungu canvas layout is renderer-local per workspace; no DB or Host state. */
 export function readCanvasState(workspaceKey: string): CanvasStoredState {
   const storage = getSafeLocalStorage();
-  if (!storage) return { positions: {}, collapsed: [], camera: null };
+  if (!storage) return { positions: {}, sizes: {}, collapsed: [], camera: null };
   try {
     const raw = storage.getItem(storageKey(workspaceKey));
-    if (!raw) return { positions: {}, collapsed: [], camera: null };
+    if (!raw) return { positions: {}, sizes: {}, collapsed: [], camera: null };
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return { positions: {}, collapsed: [], camera: null };
+    if (!isRecord(parsed)) return { positions: {}, sizes: {}, collapsed: [], camera: null };
     return {
       positions: readPositions(parsed.positions),
+      sizes: readSizes(parsed.sizes),
       collapsed: readCollapsed(parsed.collapsed),
       camera: readCamera(parsed.camera),
     };
   } catch {
-    return { positions: {}, collapsed: [], camera: null };
+    return { positions: {}, sizes: {}, collapsed: [], camera: null };
   }
 }
 
@@ -81,6 +101,7 @@ export function writeCanvasState(workspaceKey: string, state: CanvasStoredState)
       storageKey(workspaceKey),
       JSON.stringify({
         positions: state.positions,
+        sizes: state.sizes,
         collapsed: state.collapsed,
         camera: state.camera,
       }),

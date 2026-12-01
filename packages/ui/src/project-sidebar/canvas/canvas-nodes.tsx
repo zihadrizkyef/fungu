@@ -20,12 +20,35 @@ export function canvasNodeStyle(node: CanvasNode): CSSProperties {
   };
 }
 
+const CANVAS_RESIZE_EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;
+
+/**
+ * Handel resize di tepi/sudut node (docs/fungu/kanvas.md). Kursor berubah menjadi
+ * ns/ew/nwse/nesw-resize saat hover; diletakkan sesudah isi node supaya tepi tetap
+ * bisa dijangkau walau teks memenuhi node.
+ */
+export function CanvasResizeHandles() {
+  return (
+    <>
+      {CANVAS_RESIZE_EDGES.map((edge) => (
+        <span
+          key={edge}
+          className="fungu-canvas-resize"
+          data-canvas-resize={edge}
+          aria-hidden="true"
+        />
+      ))}
+    </>
+  );
+}
+
 export interface CanvasTaskNodeViewProps {
   node: CanvasTaskNode;
   active: boolean;
   dim: boolean;
   selected: boolean;
   dragging: boolean;
+  resizing: boolean;
   title: string;
   menuLabel: string;
   menuOpen: boolean;
@@ -39,6 +62,7 @@ export function CanvasTaskNodeView({
   dim,
   selected,
   dragging,
+  resizing,
   title,
   menuLabel,
   menuOpen,
@@ -57,6 +81,7 @@ export function CanvasTaskNodeView({
         active && "is-active",
         dim && "is-dim",
         dragging && "is-dragging",
+        resizing && "is-resizing",
       )}
       data-canvas-node-key={node.key}
       data-testid={`fungu-canvas-task-${node.task.taskId}`}
@@ -91,6 +116,7 @@ export function CanvasTaskNodeView({
           <MoreHorizontal className="size-3" aria-hidden="true" />
         </button>
       </span>
+      <CanvasResizeHandles />
     </div>
   );
 }
@@ -104,6 +130,7 @@ export interface CanvasProjectNodeViewProps {
   selected: boolean;
   dim: boolean;
   dragging: boolean;
+  resizing: boolean;
   collapsed: boolean;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   onCreateChat?(node: CanvasProjectNode): void;
@@ -119,6 +146,7 @@ export function CanvasProjectNodeView({
   selected,
   dim,
   dragging,
+  resizing,
   collapsed,
   onKeyDown,
   onCreateChat,
@@ -133,6 +161,7 @@ export function CanvasProjectNodeView({
         selected && "is-selected",
         dim && "is-dim",
         dragging && "is-dragging",
+        resizing && "is-resizing",
       )}
       data-canvas-node-key={node.key}
       data-testid={`fungu-canvas-project-${
@@ -192,6 +221,7 @@ export function CanvasProjectNodeView({
           0
         </span>
       )}
+      <CanvasResizeHandles />
     </div>
   );
 }
