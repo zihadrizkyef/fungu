@@ -26,7 +26,7 @@
 | --- | --- | --- | --- |
 | T0 | Probe ulang protokol opencode v2.4.3 | done | - |
 | T1 | Pulihkan dan perbarui spec | done | T0 |
-| T2 | Ekstrak helper generik external-engine (Claude tanpa ubah perilaku) | todo | - |
+| T2 | Ekstrak helper generik external-engine (Claude tanpa ubah perilaku) | done | - |
 | T3 | `shared/opencode`: klien ACP murni, filter model gratis, kebijakan, galat | todo | T1 |
 | T4 | `shared/opencode/node`: cari binary + spawn | todo | T3 |
 | T5 | `opencode-service` di Host lokal | todo | T4 |
@@ -265,3 +265,4 @@ Ambigu (tidak tertangkap pola lama, tanpa penanda harga di `configOptions`): `op
 | 2026-12-02 | - | - | Rencana dibuat. |
 | 2026-12-02 | T0 | 2dae332e | Probe `opencode acp` v2.4.3 selesai; temuan lengkap di "Temuan T0". Ringkas: `configOptions` kini punya `effort` dan provider baru `opencode-go`/`kenari`; model gratis 15 (pola lama masih berlaku) + 5 model `*-contributor` ambigu; `session/load` masih replay; `session/set_config_option` mengembalikan `configOptions`; `session/set_model` tetap tidak ada; format izin v1 `permission` juga berlaku; shim Windows tidak berubah. Tidak ada penyimpangan cakupan. |
 | 2026-12-02 | T1 | 119beebd | Spec `docs/fungu/opencode-subscription.md` dipulihkan dari `a92c4367` lalu disesuaikan ke v2.4.3: versi acuan, `effort` ada tapi diabaikan, `set_config_option` mengembalikan `configOptions`, varian `session/update` baru diabaikan, `rawInput` memakai `path` relatif, izin v2 `permissions` dipakai tanpa menimpa v1 `permission` user, `session/load` replay dibuang + `-32602 session not found` → sesi baru, daftar model gratis 15 (provider `opencode`/`opencode-go`/`kenari`), dan keputusan tidak menawarkan `*-contributor` tanpa penanda gratis. Bagian "Status implementasi" ditambahkan; baris fitur di README, README.en, dan docs/fungu/README. Penyimpangan: commit in-progress pertama sempat menyertakan berkas T2 yang sudah ter-stage sesi lain; diperbaiki dengan force-with-lease sehingga staging sesi lain utuh. |
+| 2026-12-02 | T2 | 1498b0d4 | Helper generik dipulihkan ke `external-engine` (`promptQueue`, `streamSegments`, `transcript`, `catchUp`, `sessionEntry`, `permissionAnswer`); `claudeChatStream`/`contextCatchUp`/`transcriptPersistence` didelegasikan tanpa ubah perilaku (berkas Claude tidak berubah sejak `b4b3ddc9`, hanya revert `02c030a5`). Verifikasi: typecheck, lint (0 error), `architecture:check --changed` 0 pelanggaran, 47 tes bootstrap Claude lolos; uji jendela Fungu Dev (kirim, antre, stop, buka ulang sesi) lolos. Untuk T6/T9/T10: `createExternalPromptQueue`, `saveExternal*` (agentName bebas), `readEngineSessionEntry`/`writeEngineSessionEntry`, `isAllowAnswer`/`isRememberAnswer` siap dipakai. |
