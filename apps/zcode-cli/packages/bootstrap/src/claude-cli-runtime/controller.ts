@@ -32,6 +32,7 @@ import { readableTitleText } from "@zcode/shared/session-title-text";
 import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
 import type { ClaudeAdmitOptions, ClaudeModelSelection } from "./contract.js";
+import type { ExternalEngineController } from "../external-engine/index.js";
 import { buildCatchUp } from "./contextCatchUp.js";
 import { registerClaudePermissionModeSync } from "./interactionBridge.js";
 import { claudeAttachmentMetas, saveClaudeUserMessage } from "./transcriptPersistence.js";
@@ -83,26 +84,8 @@ interface HeldItem {
   options: ClaudeAdmitOptions;
 }
 
-export interface ClaudeChatController {
-  /** `true` when this selection must run through the Claude CLI. */
-  handles(selection: { providerId?: string } | undefined): selection is ClaudeModelSelection;
-  admit(
-    input: string,
-    selection: ClaudeModelSelection,
-    mode: string | undefined,
-    options: ClaudeAdmitOptions,
-  ): Promise<PromptAdmissionReceipt>;
-  /** `true` when the pending input id belongs to this controller's Claude queue. */
-  ownsPendingInput(pendingInputId: string): boolean;
-  /** Remove a held queue item; emits `TurnSteerDiscarded`. `false` when not held here. */
-  discardPendingInput(pendingInputId: string, reason?: string): Promise<boolean>;
-  /**
-   * Catch-up block for a prompt about to run on the ZCode runtime: Claude turns the runtime has
-   * not seen (docs/claude-subscription.md §6). `undefined` when there are none.
-   */
-  runtimeCatchUp(): Promise<string | undefined>;
-  close(): Promise<void>;
-}
+/** Claude's per-session controller is the generic external-engine controller. */
+export type ClaudeChatController = ExternalEngineController;
 
 export function createClaudeChatController(deps: {
   sessionId: SessionId;

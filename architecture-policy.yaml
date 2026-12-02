@@ -2071,6 +2071,19 @@ modules:
     layers:
       ui: .
     owner: conversation
+  # external-engine: Fungu abstraksi mesin luar per providerId (Claude CLI dkk)
+  - id: external-engine
+    roots:
+      - apps/zcode-cli/packages/bootstrap/src/external-engine
+    managed: true
+    requires:
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/bootstrap/src/external-engine/index.ts
+      - apps/zcode-cli/packages/bootstrap/src/external-engine/contract.ts
+    layers:
+      app: .
+    owner: conversation
   # claude-cli-runtime: Fungu Claude subscription (docs/fungu/claude-subscription.md)
   - id: claude-cli-runtime
     roots:
@@ -2078,6 +2091,8 @@ modules:
     managed: true
     requires:
       - claude-cli
+      - external-engine
+      - shared
       - zcode-cli
     publicEntrypoints:
       - apps/zcode-cli/packages/bootstrap/src/claude-cli-runtime/index.ts

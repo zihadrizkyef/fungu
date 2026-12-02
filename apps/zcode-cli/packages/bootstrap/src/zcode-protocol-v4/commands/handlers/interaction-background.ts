@@ -18,7 +18,7 @@ import {
 } from "@zcode/shared/zcode-protocol-v4";
 import { requireRecord } from "../record-access.js";
 import type { V4CommandCoreHost } from "../types.js";
-import { resolveClaudeInteraction } from "../../../claude-cli-runtime/index.js";
+import { resolveExternalEngineInteraction } from "../../../external-engine/index.js";
 
 /**
  * 能力不支持错误：会话 runtime 未实现可选能力时抛出（对照旧 server-operations.ts
@@ -49,8 +49,8 @@ async function resolveInteraction(
 ): Promise<CommandResult | undefined> {
   const payload = envelope.payload as CommandPayloadMap["resolveInteraction"];
   const mode = permissionGrantMode(payload.answer.optionId);
-  // Fungu: Claude chat permissions are answered by the `claude` process over stdin.
-  if (resolveClaudeInteraction(payload.interactionId, payload.answer)) {
+  // Fungu: external-engine permissions are answered by the engine process (Claude: over stdin).
+  if (resolveExternalEngineInteraction(payload.interactionId, payload.answer)) {
     if (!mode) return undefined;
     // Mode hasil card "Allow and switch to …" disimpan seperti jalur ZCode supaya bertahan
     // setelah aplikasi dibuka ulang. Izin sudah dijawab di atas; kegagalan menyimpan mode

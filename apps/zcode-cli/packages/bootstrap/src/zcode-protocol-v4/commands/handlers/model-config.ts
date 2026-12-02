@@ -4,7 +4,6 @@
 // 每个命令组一个文件：handler 纯函数 (host, envelope) → CommandResult|undefined，
 // 决策逻辑直驱 core（app.setModel / app.setMode / runtime.emit*），不经旧协议 op。
 import type { CollaborationMode, ModelSelection } from "@zcode/contracts";
-import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
 import type {
   CommandEnvelope,
   CommandPayloadMap,
@@ -12,7 +11,10 @@ import type {
 } from "@zcode/shared/zcode-protocol-v4";
 import { V4CommandNoopError } from "../../v4-gateway.js";
 import { runSessionModelConfigMutation } from "../../model-config-mutation.js";
-import { syncClaudeLivePermissionMode } from "../../../claude-cli-runtime/index.js";
+import {
+  isExternalEngineProvider,
+  syncExternalEngineLivePermissionMode,
+} from "../../../external-engine/index.js";
 import { requireRecord } from "../record-access.js";
 import type { V4CommandCoreHost, V4SessionRecordView } from "../types.js";
 
@@ -161,13 +163,13 @@ async function switchCollaborationMode(
   if (previousMode === mode && !record.app.runtime.getPlanEnabled()) {
     // Sesi Claude bisa masih memakai mode proses lama walau config sesi sudah sama; tetap
     // beri tahu controller sebelum ACK noop (idempoten: mode sama = tidak ada perubahan).
-    syncClaudeLivePermissionMode(record.app.sessionId, mode);
+    syncExternalEngineLivePermissionMode(record.app.sessionId, mode);
     throw new V4CommandNoopError(CONFIG_UNCHANGED);
   }
   await record.app.setMode(mode);
   // Fungu: sesi Claude yang sedang hidup ikut pindah mode tanpa menunggu submission berikutnya
   // (docs/fungu/claude-subscription.md §4). No-op bila sesi tidak punya proses Claude hidup.
-  syncClaudeLivePermissionMode(record.app.sessionId, mode);
+  syncExternalEngineLivePermissionMode(record.app.sessionId, mode);
   return undefined;
 }
 
@@ -211,7 +213,7 @@ export async function applyRequestedSessionConfig(
     // input-facade. Jangan biarkan pemeriksaan Registry menggagalkan seluruh config, karena
     // mode (izin) di bawah tetap harus diterapkan — kalau tidak, sesi Claude baru tersimpan
     // sebagai `build` dan composer menampilkan "Ask before changes" walau dikirim Full access.
-    if (targetProvider === CLAUDE_CLI_PROVIDER_ID) return;
+    if (isExternalEngineProvider(targetProvider)) return;
     const modelIdentityChanged =
       targetProvider !== previousSelection?.providerId ||
       targetModel !== previousSelection?.modelId;

@@ -27,7 +27,7 @@ import {
 import { requireRecord } from "../record-access.js";
 import type { V4CommandCoreHost, V4SessionRecordView, V4TurnExecution } from "../types.js";
 import { V4CommandNoopError } from "../../v4-gateway.js";
-import { stopClaudeTurn } from "../../../claude-cli-runtime/index.js";
+import { stopExternalEngineTurn } from "../../../external-engine/index.js";
 
 /** 等 idle 轮询参数：25ms 间隔、5s 超时。 */
 const IDLE_POLL_INTERVAL_MS = 25;
@@ -310,8 +310,8 @@ async function stop(
 ): Promise<CommandResult | undefined> {
   const record = requireRecord(host, envelope.sessionId);
   const payload = envelope.payload as CommandPayloadMap["stop"];
-  // Fungu: a Claude chat turn is interrupted over its stdin; the process stays alive.
-  if (stopClaudeTurn(record.app.sessionId)) return undefined;
+  // Fungu: an external-engine turn (e.g. Claude over its stdin) is interrupted; the process stays alive.
+  if (stopExternalEngineTurn(record.app.sessionId)) return undefined;
   const runtimeStop = record.app.runtime?.stopActiveForegroundExecution?.({
     expectedForegroundExecutionId: payload.expectedForegroundExecutionId,
     reason: "v4 session stopped",

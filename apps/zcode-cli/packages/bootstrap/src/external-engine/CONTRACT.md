@@ -1,0 +1,14 @@
+# external-engine
+
+Fungu: generic "external engine" (mesin luar) abstraction. An engine runs a session's prompts outside the ZCode agent loop (today only the user's `claude` binary, provider `claude-cli`; see [claude-cli-runtime](../claude-cli-runtime/CONTRACT.md)) and maps its stream to the same SessionEvents.
+
+- `ExternalEngine` = one process-wide entry per `providerId`: `createController` (per session), plus the v4 hooks `resolveInteraction`, `stopTurn`, `syncLivePermissionMode`, and the `inlineArtifactAttachments` flag.
+- `registerExternalEngine` / `getExternalEngine` / `isExternalEngineProvider`: the registry. Join points never compare against a concrete provider id; they ask the registry. `resolveExternalEngineInteraction`, `stopExternalEngineTurn`, `syncExternalEngineLivePermissionMode` fan out to every engine.
+- `createExternalEngineHub` (one per session, built in `create-app`): a controller per registered engine. `input-facade` uses `resolve(selection)` for admission and the hub for catch-up / queue ownership / close.
+- Engines are registered by the composition root (`app/create-app.ts`), not by this module, so engine modules can depend on this contract without a cycle.
+
+Invariants:
+
+- Adding an engine = implement `ExternalEngine` + register it. No join point may gain an engine-specific branch.
+- `providerId` is unique; re-registering the same object is a no-op, a different object under the same id throws.
+- An engine must keep the event order and persistence of the ZCode runtime path (`TurnStarted`, ..., `TurnComplete`/`TurnError`; `TurnSteer*` for queue/steer) so projection and store need no engine awareness.

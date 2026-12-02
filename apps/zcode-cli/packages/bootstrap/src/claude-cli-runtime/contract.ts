@@ -6,31 +6,23 @@
  */
 import type {
   Logger,
-  MessageId,
-  QueryId,
   SessionEvent,
   SessionId,
   SessionProjection,
   SessionStorePort,
   TraceContext,
   TurnId,
-  TurnInputIntentMetadata,
 } from "@zcode/contracts";
-import type { PromptAdmissionReceipt, TurnAttachment } from "@zcode/core";
+import type { PromptAdmissionReceipt } from "@zcode/core";
+import type {
+  ExternalEngineAdmitOptions,
+  ExternalEngineInteractionAnswer,
+  ExternalEngineSelection,
+} from "../external-engine/index.js";
 
-/** Answer from the v4 `resolveInteraction` command, as much as the Claude bridge needs. */
-export interface ClaudeInteractionAnswer {
-  optionId?: string;
-  freeText?: string;
-  action?: "accept" | "decline" | "cancel";
-}
-
-/** Model selection as sent by the composer (`intent.modelSelection`). */
-export interface ClaudeModelSelection {
-  providerId: string;
-  modelId: string;
-  options?: { reasoningLevel?: string };
-}
+/** Claude's view of the generic external-engine shapes (see ../external-engine/contract.ts). */
+export type ClaudeInteractionAnswer = ExternalEngineInteractionAnswer;
+export type ClaudeModelSelection = ExternalEngineSelection;
 
 export interface ClaudeChatSessionOptions {
   sessionId: SessionId;
@@ -57,28 +49,7 @@ export interface ClaudeChatSessionOptions {
   onClaudeSessionId?: (claudeSessionId: string) => void;
 }
 
-export interface ClaudeAdmitOptions {
-  inputId?: string;
-  queryId?: QueryId;
-  traceContext: TraceContext;
-  /** Original text before slash-command resolution. */
-  displayInput?: string;
-  model?: string;
-  effort?: string;
-  attachments?: readonly TurnAttachment[];
-  /**
-   * Cross-engine catch-up block (docs/claude-subscription.md §6). Sent to the CLI in front of
-   * the prompt only; the stored and displayed user message keep the original text.
-   */
-  contextPrefix?: string;
-  /**
-   * Pre-assigned user message id. Queue drain emits `TurnSteerDrained` before the turn starts,
-   * so the drained row and the new turn must anchor to the same message (docs §7).
-   */
-  userMessageId?: MessageId;
-  /** Canonical intent metadata from v4 admission; drives delivery and the `TurnSteer*` payloads. */
-  intent?: TurnInputIntentMetadata;
-}
+export type ClaudeAdmitOptions = ExternalEngineAdmitOptions;
 
 /** Surface used by `input-facade`; implemented by `ClaudeChatSession`. */
 export interface ClaudeChatRuntime {

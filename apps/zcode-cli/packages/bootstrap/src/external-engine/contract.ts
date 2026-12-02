@@ -1,0 +1,123 @@
+/**
+ * Public contract of the "external engine" (mesin luar) abstraction inside zcode-cli.
+ * An external engine runs a session's prompts outside the ZCode agent loop (today: the user's
+ * own `claude` binary, provider `claude-cli`) while mapping its stream to the same SessionEvents,
+ * so the v4 projection, store, and permission dialog are reused. One engine = one `providerId`
+ * in `modelSelection.providerId`. A new engine only implements `ExternalEngine` and registers it.
+ */
+import type {
+  Logger,
+  MessageId,
+  QueryId,
+  SessionEvent,
+  SessionId,
+  SessionProjection,
+  SessionStorePort,
+  TraceContext,
+  TurnInputIntentMetadata,
+} from "@zcode/contracts";
+import type { PromptAdmissionReceipt, TurnAttachment } from "@zcode/core";
+
+/** Answer from the v4 `resolveInteraction` command, as much as an engine's bridge needs. */
+export interface ExternalEngineInteractionAnswer {
+  optionId?: string;
+  freeText?: string;
+  action?: "accept" | "decline" | "cancel";
+}
+
+/** Model selection as sent by the composer (`intent.modelSelection`). */
+export interface ExternalEngineSelection {
+  providerId: string;
+  modelId: string;
+  options?: { reasoningLevel?: string };
+}
+
+export interface ExternalEngineAdmitOptions {
+  inputId?: string;
+  queryId?: QueryId;
+  traceContext: TraceContext;
+  /** Original text before slash-command resolution. */
+  displayInput?: string;
+  model?: string;
+  effort?: string;
+  attachments?: readonly TurnAttachment[];
+  /**
+   * Cross-engine catch-up block (docs/claude-subscription.md §6). Sent to the engine in front of
+   * the prompt only; the stored and displayed user message keep the original text.
+   */
+  contextPrefix?: string;
+  /**
+   * Pre-assigned user message id. Queue drain emits `TurnSteerDrained` before the turn starts,
+   * so the drained row and the new turn must anchor to the same message (docs §7).
+   */
+  userMessageId?: MessageId;
+  /** Canonical intent metadata from v4 admission; drives delivery and the `TurnSteer*` payloads. */
+  intent?: TurnInputIntentMetadata;
+}
+
+/**
+ * Per-session owner of one engine's runtime. `input-facade` calls `admit` for prompts whose
+ * model selection belongs to the engine; everything else keeps the ZCode runtime path.
+ * The controller owns the engine's queue/steer admission (`queued` receipts) and its process.
+ */
+export interface ExternalEngineController {
+  /** `true` when this selection must run through this engine. */
+  handles(selection: { providerId?: string } | undefined): selection is ExternalEngineSelection;
+  admit(
+    input: string,
+    selection: ExternalEngineSelection,
+    mode: string | undefined,
+    options: ExternalEngineAdmitOptions,
+  ): Promise<PromptAdmissionReceipt>;
+  /** `true` when the pending input id belongs to this controller's queue. */
+  ownsPendingInput(pendingInputId: string): boolean;
+  /** Remove a held queue item; emits `TurnSteerDiscarded`. `false` when not held here. */
+  discardPendingInput(pendingInputId: string, reason?: string): Promise<boolean>;
+  /**
+   * Catch-up block for a prompt about to run on the ZCode runtime: engine turns the runtime has
+   * not seen (docs/claude-subscription.md §6). `undefined` when there are none.
+   */
+  runtimeCatchUp(): Promise<string | undefined>;
+  /** Stop the engine process/session; safe to call more than once. */
+  close(): Promise<void>;
+}
+
+/** Everything `createController` needs; all engines get the same session-scoped wiring. */
+export interface ExternalEngineControllerDeps {
+  sessionId: SessionId;
+  workingDirectory: string;
+  traceContext: TraceContext;
+  appendEvent: (event: SessionEvent, traceContext: TraceContext) => Promise<void>;
+  readProjection: () => Promise<SessionProjection>;
+  sessionStore?: SessionStorePort;
+  logger: Logger;
+  env?: NodeJS.ProcessEnv;
+  /**
+   * Writes an engine-generated session title through core (CAS titleSource, one owner).
+   * Absent = the host has no title generation configured (e.g. automation); the engine must
+   * never try to generate one.
+   */
+  persistGeneratedTitle?: (title: string) => Promise<void>;
+}
+
+/** One registered engine; process-wide, keyed by `providerId`. */
+export interface ExternalEngine {
+  /** Matches `modelSelection.providerId`. */
+  readonly providerId: string;
+  /**
+   * `true` when the engine needs image bytes inline: `zcode-artifact://` attachment URIs are
+   * replaced by artifact content before `admit`.
+   */
+  readonly inlineArtifactAttachments: boolean;
+  /** One controller per session, built by the session's hub. */
+  createController(deps: ExternalEngineControllerDeps): ExternalEngineController;
+  /**
+   * v4 `resolveInteraction` hook. `true` when the interaction belongs to this engine and the
+   * answer was delivered; the caller must then skip the upstream broker.
+   */
+  resolveInteraction(interactionId: string, answer: ExternalEngineInteractionAnswer): boolean;
+  /** v4 `stop` hook. `true` when this engine owns the session's running turn. */
+  stopTurn(sessionId: SessionId): boolean;
+  /** v4 `switchCollaborationMode` hook. `true` when the session has a live process of this engine. */
+  syncLivePermissionMode(sessionId: SessionId, mode: string): boolean;
+}

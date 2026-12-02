@@ -19,7 +19,7 @@ import {
 } from "./prompt-input.js";
 import type { PrepareUserExecutionBoundary, SubmitPromptOptions, ZCodeApp } from "./types.js";
 import type { CliDefaultSelection } from "./cli-default-selection.js";
-import type { ClaudeChatController } from "../claude-cli-runtime/index.js";
+import type { ExternalEngineHub } from "../external-engine/index.js";
 
 type InputFacade = Pick<
   ZCodeApp,
@@ -45,8 +45,8 @@ type InputFacade = Pick<
 >;
 
 interface CreateInputFacadeDeps {
-  /** Fungu: runs prompts whose model selection uses provider `claude-cli` (docs/claude-subscription.md). */
-  claudeChat?: ClaudeChatController;
+  /** Fungu: runs prompts whose model selection belongs to an external engine, e.g. `claude-cli` (docs/claude-subscription.md). */
+  externalEngines?: ExternalEngineHub;
   cliDefaultSelection?: CliDefaultSelection;
   artifactStore?: ToolArtifactStorePort;
   customCommandPromptResolver?: (
@@ -222,11 +222,11 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
         await preparePromptBoundary(options);
         options = deps.cliDefaultSelection?.prepareInput(options) ?? options;
         const prepared = await prepareRuntimePrompt(promptInput, options);
-        const claudeSelection = options?.intent?.modelSelection;
-        if (deps.claudeChat?.handles(claudeSelection)) {
-          const claudeResult = await deps.claudeChat.admit(
+        const externalEngine = deps.externalEngines?.resolve(options?.intent?.modelSelection);
+        if (externalEngine) {
+          const engineResult = await externalEngine.controller.admit(
             prepared.input,
-            claudeSelection,
+            externalEngine.selection,
             options?.intent?.mode,
             {
               inputId: options?.inputId,
@@ -234,27 +234,29 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
               traceContext: options?.traceContext ?? deps.traceContext,
               ...(prepared.input !== promptInput.text ? { displayInput: promptInput.text } : {}),
               ...(options?.intent ? { intent: options.intent } : {}),
-              // Claude CLI perlu isi gambar inline; URI artifact diganti data URL (lihat prompt-input.ts).
+              // Mesin luar tertentu (Claude CLI) perlu isi gambar inline; URI artifact diganti data URL (lihat prompt-input.ts).
               ...(prepared.storedAttachments
                 ? {
-                    attachments: await materializeArtifactAttachmentsForClaude(
-                      prepared.storedAttachments,
-                      deps.artifactStore,
-                    ),
+                    attachments: externalEngine.engine.inlineArtifactAttachments
+                      ? await materializeArtifactAttachmentsForClaude(
+                          prepared.storedAttachments,
+                          deps.artifactStore,
+                        )
+                      : prepared.storedAttachments,
                   }
                 : {}),
             },
           );
           // Antrean/steer saat giliran berjalan (docs/fungu/claude-subscription.md §7):
           // receipt queued langsung diteruskan; drain dilakukan controller di batas giliran.
-          if (claudeResult.kind !== "started") {
+          if (engineResult.kind !== "started") {
             await recordAcceptedInputHistory(
               promptInput.text,
               "steered_input",
               options?.traceContext ?? deps.traceContext,
               prepared.storedAttachments,
             );
-            return claudeResult;
+            return engineResult;
           }
           await recordAcceptedInputHistory(
             promptInput.text,
@@ -262,12 +264,12 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
             options?.traceContext ?? deps.traceContext,
             prepared.storedAttachments,
           );
-          if (unsubscribe) void claudeResult.completion.then(unsubscribe, unsubscribe);
-          return { completion: claudeResult.completion, kind: "started_turn", turnId: claudeResult.turnId };
+          if (unsubscribe) void engineResult.completion.then(unsubscribe, unsubscribe);
+          return { completion: engineResult.completion, kind: "started_turn", turnId: engineResult.turnId };
         }
-        // Fungu: giliran Claude yang belum dilihat runtime ikut masuk ke input model saja;
+        // Fungu: giliran mesin luar (Claude) yang belum dilihat runtime ikut masuk ke input model saja;
         // displayInput menjaga pesan tersimpan/tampil tetap teks asli (docs/claude-subscription.md §6).
-        const catchUp = await deps.claudeChat?.runtimeCatchUp();
+        const catchUp = await deps.externalEngines?.runtimeCatchUp();
         const runtimeInput = catchUp ? catchUp + prepared.input : prepared.input;
         const result = await deps.runtime.admitPrompt(runtimeInput, prepared.storedAttachments, {
           ...options,
@@ -361,10 +363,10 @@ export function createInputFacade(deps: CreateInputFacadeDeps): InputFacade {
       }
     },
     removeQueueItem: async (pendingInputId, options) => {
-      // Fungu: antrean Claude dimiliki ClaudeChatController (docs/fungu/claude-subscription.md §7);
+      // Fungu: antrean mesin luar dimiliki controller-nya (Claude: docs/fungu/claude-subscription.md §7);
       // TurnSteerDiscarded dipancarkan di sana, runtime ZCode tidak mengenal item ini.
-      if (deps.claudeChat?.ownsPendingInput(pendingInputId)) {
-        return deps.claudeChat.discardPendingInput(pendingInputId, options?.reason);
+      if (deps.externalEngines?.ownsPendingInput(pendingInputId)) {
+        return deps.externalEngines.discardPendingInput(pendingInputId, options?.reason);
       }
       // v4 queue 单项删除：把 v4 命令桥到 runtime 单项 pending-input 移除。
       return deps.runtime.removePendingInputById({

@@ -89,7 +89,8 @@ import {
 } from "./session-store.js";
 import { createWorkflowFacade } from "./workflow-facade.js";
 import { createInputFacade } from "./input-facade.js";
-import { createClaudeChatController, requestClaudeSessionTitle } from "../claude-cli-runtime/index.js";
+import { claudeExternalEngine } from "../claude-cli-runtime/index.js";
+import { createExternalEngineHub, registerExternalEngine } from "../external-engine/index.js";
 import { createPluginFacadeForApp } from "./plugin-facade.js";
 import { resolvePluginRuntimeFeatures } from "./plugin-runtime-features.js";
 import { OFFICIAL_VISUALIZE_PLUGIN_ID } from "./official-plugin-definitions.js";
@@ -1102,9 +1103,12 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       workingDirectory,
     });
     scheduleStartupLogRetentionCleanup(loggerFactory, logger);
-    // Fungu: prompts with provider `claude-cli` run through the user's `claude` binary
-    // (docs/claude-subscription.md); one controller per session owns that process.
-    const claudeChat = createClaudeChatController({
+    // Fungu: prompts whose provider belongs to an external engine (`claude-cli` runs through the
+    // user's `claude` binary, docs/claude-subscription.md); one hub per session owns the engines'
+    // controllers and processes.
+    // Composition root: a new engine is added here with one more `registerExternalEngine` call.
+    registerExternalEngine(claudeExternalEngine);
+    const externalEngines = createExternalEngineHub({
       sessionId,
       workingDirectory,
       traceContext,
@@ -1112,27 +1116,18 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       readProjection: () => getRuntime().getProjection(),
       sessionStore,
       logger,
-      // Judul sesi dari AI (docs/fungu/session-title-ai.md): satu panggilan `claude -p` model
-      // haiku dari pesan pertama; penulisan tetap lewat core supaya titleSource satu pemilik.
+      env: options.env,
+      // Judul sesi dari AI (docs/fungu/session-title-ai.md): penulisan tetap lewat core supaya
+      // titleSource satu pemilik; tanpa konfigurasi judul, mesin tidak pernah mencoba.
       ...(runtimeConfig.titleGeneration
         ? {
-            titleGeneration: {
-              generate: ({ userText }: { userText: string }) =>
-                requestClaudeSessionTitle({
-                  userText,
-                  workingDirectory,
-                  env: options.env,
-                  sessionId,
-                  logger,
-                }),
-              persist: (title: string) =>
-                getRuntime().setGeneratedSessionTitle({ title, traceContext }),
-            },
+            persistGeneratedTitle: (title: string) =>
+              getRuntime().setGeneratedSessionTitle({ title, traceContext }),
           }
         : {}),
     });
     const inputFacade = createInputFacade({
-      claudeChat,
+      externalEngines,
       cliDefaultSelection,
       artifactStore,
       customCommandPromptResolver: async (text, resolverOptions) => {
@@ -1508,7 +1503,7 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       },
       ...sessionFacade,
       close: async () => {
-        await claudeChat.close().catch(() => undefined);
+        await externalEngines.close().catch(() => undefined);
         try {
           // 先关闭 manager 准入并等后台根中断落盘，再让发起会话关闭其拥有的共享存储。
           try {

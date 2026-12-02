@@ -4,7 +4,7 @@
  */
 export const claudeCliRuntimeModule = {
   id: "claude-cli-runtime",
-  requires: ["claude-cli", "zcode-cli"],
+  requires: ["claude-cli", "external-engine", "shared", "zcode-cli"],
   provides: ["claude-cli-runtime"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;
