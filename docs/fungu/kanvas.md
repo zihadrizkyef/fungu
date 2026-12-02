@@ -11,7 +11,7 @@
 > seleksi project + redup, lipat project, seret node, **resize node dengan mouse** (seret tepi/sudut,
 > 2026-12-02), pan/zoom/fit, `Rapikan` (reset posisi),
 > tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), menu **⋯** pada node chat
-> berisi **Buka chat**, **Selesaikan chat** + **Urungkan**, dan **Arsipkan chat** (2026-12-02), ikon
+> berisi **Ganti nama**, **Selesaikan chat** + **Urungkan**, dan **Arsipkan chat** (2026-12-02), ikon
 > **worktree** pada node chat yang berjalan di worktree (2026-12-02), serta posisi/lipatan/kamera
 > tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
 > membuat chat tanpa proyek, sedangkan **+** di node langsung mengikat chat ke project node itu.
@@ -97,7 +97,7 @@ Tidak ada kolom baru di tabel upstream.
 | Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. |
 | Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
 | Klik dua kali latar | Menu cepat: Proyek baru, Chat baru, Rapikan. |
-| Klik kanan node | Rencana: menu yang sama dengan menu baris sidebar (ganti nama, selesai, salin ID). **Belum ada**; saat ini pakai tombol `⋯`. |
+| Klik kanan node | Rencana: menu yang sama dengan menu baris sidebar (ganti nama, selesai, salin ID). **Belum ada**; klik node chat sendiri sudah membuka chat, sedangkan ganti nama/selesai/arsip ada di tombol `⋯`. |
 | Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
 | Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
 | Seret latar | Geser kamera. |
@@ -106,7 +106,7 @@ Tidak ada kolom baru di tabel upstream.
 | HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, Fokus, dan menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca). HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
 | Gear pojok kiri bawah | Menu pengaturan: Pengaturan, Automations, Plugin Marketplace. Menggantikan footer akun yang disembunyikan di mode kanvas. |
 | `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
-| `⋯` pada node chat | Menu aksi: **Buka chat**, **Selesaikan chat** (keluar fokus, ada Urungkan), **Arsipkan chat** (keluar dari kanvas). Muncul saat hover, node dipilih, atau node aktif. |
+| `⋯` pada node chat | Menu aksi: **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Selesaikan chat** (keluar fokus, ada Urungkan), **Arsipkan chat** (keluar dari kanvas). Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". Muncul saat hover, node dipilih, atau node aktif. |
 | F2 / Enter / Esc | Ganti nama node / buka node / lepas pilihan. |
 
 Semua aksi pengelolaan memakai jalur yang sudah ada (navigasi chat, dialog Buat project, rename,
@@ -147,7 +147,11 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
    posisi, **resize node lewat tepi/sudut** + simpan ukuran, lipat project, dan `Rapikan` (yang
    juga mengembalikan ukuran) sudah ada. Culling viewport dan fit ke subtree di panel sempit belum.
 3. **P3 — kelola (sebagian selesai 2026-12-01).** Menu **⋯** pada node chat (muncul saat hover,
-   node dipilih, atau node aktif) berisi `Buka chat` dan `Selesaikan chat`. Selesaikan memanggil
+   node dipilih, atau node aktif) berisi `Ganti nama`, `Selesaikan chat`, dan `Arsipkan chat`.
+   **Ganti nama** (2026-12-02) membuka dialog rename yang sama dengan baris sidebar dan memanggil
+   `mutateProjectTask({ kind: "rename" })` lewat `useProjectTaskActions`, jadi node langsung
+   berganti judul setelah `refresh()`. Item `Buka chat` dihapus (2026-12-02) karena klik node sudah
+   membuka chat. Selesaikan memanggil
    `setTaskFocused(task, false)` lewat jalur yang sama dengan baris sidebar, menghilangkan node,
    dan menampilkan toast `Urungkan` selama 7 detik yang memanggil `setTaskFocused(task, true)`.
    Chat yang sedang dibuka ikut hilang karena `useTaskFocus` menekan chat aktif yang baru

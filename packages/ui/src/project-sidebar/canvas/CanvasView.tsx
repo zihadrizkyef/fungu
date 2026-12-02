@@ -332,11 +332,10 @@ export const CanvasView = memo(function CanvasView({
     setSelectedKey(node.key);
     setSelectedProjectKey(null);
   }, []);
-  const { openMenu, closeMenu, isOpenFor, menuElement } = useCanvasTaskMenu({
+  const { openMenu, closeMenu, isOpenFor, menuElement, renameElement } = useCanvasTaskMenu({
     containerRef,
     nodeByKey: model.nodeByKey,
     onMenuOpen: handleMenuOpen,
-    onOpenTask: activateNode,
     onSetTaskFocused,
     refreshTasks,
   });
@@ -696,6 +695,7 @@ export const CanvasView = memo(function CanvasView({
       </div>
 
       {menuElement}
+      {renameElement}
 
       {model.projects.length === 0 ? (
         <div className="fungu-canvas-empty" data-testid="fungu-canvas-empty">

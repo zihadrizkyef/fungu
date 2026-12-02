@@ -301,7 +301,6 @@ const koKR: Record<string, string> = {
   "project.canvasCollapse": "채팅 접기",
   "project.canvasNewChat": "새 채팅",
   "project.canvasNodeMenu": "채팅 작업",
-  "project.canvasOpenChat": "채팅 열기",
   "project.canvasMarkDone": "완료로 표시",
   "project.canvasArchiveChat": "채팅 보관",
   "project.canvasMarkDoneToast": "\"{title}\" 완료됨",

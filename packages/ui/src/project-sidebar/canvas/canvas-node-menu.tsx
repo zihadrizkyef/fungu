@@ -1,16 +1,18 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
-import { Archive, CircleCheck, MessageSquare } from "lucide-react";
+import { Archive, CircleCheck, Pencil } from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
+import { TaskRenameDialog } from "@/TaskRenameDialog.js";
 import type {
   CanvasNode,
   CanvasTaskNode,
@@ -29,12 +31,63 @@ export interface CanvasTaskMenuOptions {
   nodeByKey: ReadonlyMap<string, CanvasNode>;
   /** Sorot node saat menu dibuka (sama seperti klik node). */
   onMenuOpen(node: CanvasTaskNode): void;
-  /** Item "Buka chat" memakai jalur navigasi yang sama dengan klik node. */
-  onOpenTask(node: CanvasTaskNode): void;
   /** Selesai = keluar dari daftar fokus (bukan arsip); Urungkan memfokuskan ulang. */
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
-  /** Arsip memakai hook aksi baris sidebar (mutasi + refresh); tanpa ini item arsip disembunyikan. */
+  /** Rename/arsip memakai hook aksi baris sidebar (mutasi + refresh); tanpa ini itemnya disembunyikan. */
   refreshTasks?: () => Promise<void>;
+}
+
+/** Ganti nama judul chat lewat dialog rename yang sama dengan baris sidebar. */
+function CanvasRenameTaskDialog({
+  task,
+  refreshTasks,
+  onClose,
+}: {
+  task: ProjectTask;
+  refreshTasks: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const { intl } = useZCodeIntl();
+  const { rename } = useProjectTaskActions(task, refreshTasks);
+  const [draft, setDraft] = useState(task.title ?? "");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
+
+  const confirm = useCallback(() => {
+    const title = draft.trim();
+    // Judul kosong tidak dikirim (sama seperti rename baris sidebar) — cukup tutup.
+    if (!title) {
+      onClose();
+      return;
+    }
+    void (async () => {
+      try {
+        await rename(task.taskId, title);
+      } catch {
+        toast(intl.formatMessage({ id: "taskList.renameFailed" }));
+      }
+      onClose();
+    })();
+  }, [draft, intl, onClose, rename, task.taskId]);
+
+  return (
+    <TaskRenameDialog
+      open
+      value={draft}
+      inputRef={inputRef}
+      intl={intl}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onChange={setDraft}
+      onCancel={onClose}
+      onConfirm={confirm}
+    />
+  );
 }
 
 /** Item arsip butuh hook per-task, jadi dirender sebagai komponen di dalam menu. */
@@ -76,12 +129,12 @@ export function useCanvasTaskMenu({
   containerRef,
   nodeByKey,
   onMenuOpen,
-  onOpenTask,
   onSetTaskFocused,
   refreshTasks,
 }: CanvasTaskMenuOptions) {
   const { intl } = useZCodeIntl();
   const [menu, setMenu] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [renamingTask, setRenamingTask] = useState<CanvasTaskNode | null>(null);
 
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -173,18 +226,20 @@ export function useCanvasTaskMenu({
         aria-label={intl.formatMessage({ id: "project.canvasNodeMenu" })}
         style={{ left: menu.x, top: menu.y }}
       >
-        <button
-          type="button"
-          role="menuitem"
-          data-testid="fungu-canvas-menu-open"
-          onClick={() => {
-            onOpenTask(openNode);
-            closeMenu();
-          }}
-        >
-          <MessageSquare className="size-3.5" aria-hidden="true" />
-          <span>{intl.formatMessage({ id: "project.canvasOpenChat" })}</span>
-        </button>
+        {refreshTasks ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="fungu-canvas-menu-rename"
+            onClick={() => {
+              closeMenu();
+              setRenamingTask(openNode);
+            }}
+          >
+            <Pencil className="size-3.5" aria-hidden="true" />
+            <span>{intl.formatMessage({ id: "taskList.rename" })}</span>
+          </button>
+        ) : null}
         <button
           type="button"
           role="menuitem"
@@ -206,11 +261,21 @@ export function useCanvasTaskMenu({
     );
   }
 
+  const renameElement =
+    renamingTask && refreshTasks ? (
+      <CanvasRenameTaskDialog
+        task={renamingTask.task}
+        refreshTasks={refreshTasks}
+        onClose={() => setRenamingTask(null)}
+      />
+    ) : null;
+
   return {
     menu,
     openMenu,
     closeMenu,
     isOpenFor: (key: string) => menu?.key === key,
     menuElement,
+    renameElement,
   };
 }

@@ -300,7 +300,6 @@ const ruRU: Record<string, string> = {
   "project.canvasCollapse": "Свернуть чаты",
   "project.canvasNewChat": "Новый чат",
   "project.canvasNodeMenu": "Действия с чатом",
-  "project.canvasOpenChat": "Открыть чат",
   "project.canvasMarkDone": "Отметить выполненным",
   "project.canvasArchiveChat": "Архивировать чат",
   "project.canvasMarkDoneToast": "«{title}» отмечен выполненным",
