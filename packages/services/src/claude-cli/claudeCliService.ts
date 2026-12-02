@@ -123,22 +123,6 @@ interface RunningLogin {
   stop: () => void;
 }
 
-/**
- * Windows opener for `claude auth login`. The CLI's default opener is
- * `rundll32 url,OpenURL`, which is deprecated and silently does nothing in a lot of cases
- * (including when Fungu runs the CLI), leaving the button on "Menunggu login…" with no browser.
- * `explorer.exe <url>` hands the URL to the default browser reliably. A `BROWSER` the user set
- * (or Claude's own `browser` setting) still wins; we only fill the gap when none was chosen.
- */
-function claudeLoginEnv(): NodeJS.ProcessEnv {
-  const env = sanitizeClaudeChatEnv(process.env);
-  const existing = env.BROWSER ?? env.browser;
-  if (process.platform === "win32" && !existing) {
-    env.BROWSER = "explorer.exe";
-  }
-  return env;
-}
-
 export function createClaudeCliService(
   options: { command?: string } = {},
 ): IClaudeCliService {
@@ -187,17 +171,17 @@ export function createClaudeCliService(
    * 原因：用户不想为登录开终端。Fungu 只启动官方 `claude auth login`（它自己开浏览器并接收
    * 回调），不读 token 也不自建登录流程。进程只允许一个：登录中再次点击直接复用它。
    *
-   * 修复依据（2026-12-01，用户反馈"点 Login 后一直 Menunggu login，浏览器不弹"）：
-   * CLI 2.1.x 在 Windows 打开浏览器用的是 `rundll32 url,OpenURL`——已废弃，而且在子进程里
-   * 经常静默失败。日志证据：`claude login started` 之后只有 `getStatus` 轮询直到 5 分钟超时，
-   * Chrome 历史里也没有对应访问；同样的命令在普通终端里跑却能弹出浏览器。因此改为给登录子进程
-   * 注入 `BROWSER=explorer.exe`：CLI 会用 `explorer.exe <url>` 把网址交给默认浏览器，可靠得多。
-   * 用户自己设置的 `BROWSER`（或 Claude 自身配置的 browser）优先，不覆盖。
+   * 修复依据（2026-12-02，用户再次反馈"点 Login 后一直 Waiting for login，浏览器不弹"）：
+   * 上一版为了绕开 CLI 默认的 `rundll32 url,OpenURL`，注入 `BROWSER=explorer.exe`。实测在
+   * Windows 上 `explorer.exe <url>` 并不会把 URL 交给浏览器：它会打开一个资源管理器窗口并以
+   * exit 1 结束（同一台机器上 `rundll32 url,OpenURL <url>` 和 `cmd /c start "" <url>` 都能正常
+   * 打开 Chrome），于是登录进程永远等不到回调。CLI 自己选择的默认 opener 反而是可用的，因此
+   * 不再覆盖 `BROWSER`，登录环境与其它 claude 子进程一致（只做 sanitize，保留用户自己的设置）。
    */
   const login = async (): Promise<ClaudeCliLoginStart> => {
     if (runningLogin) return { started: true };
     const child = spawn(command, ["auth", "login", "--claudeai"], {
-      env: claudeLoginEnv(),
+      env: sanitizeClaudeChatEnv(process.env),
       stdio: "ignore",
       windowsHide: true,
       shell: false,
