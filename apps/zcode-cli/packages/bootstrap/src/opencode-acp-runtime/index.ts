@@ -11,3 +11,4 @@ export {
   stopOpencodeTurn,
   syncOpencodeLivePermissionMode,
 } from "./interactionBridge.js";
+export { normalizeOpencodeTool } from "./opencodeTools.js";

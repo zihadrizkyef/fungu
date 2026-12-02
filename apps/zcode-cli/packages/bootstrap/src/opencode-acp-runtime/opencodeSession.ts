@@ -2,14 +2,14 @@
  * opencode chat runtime (docs/fungu/opencode-subscription.md): one long-lived `opencode acp`
  * process per Fungu session, started lazily on the first prompt.
  *
- * T6 scope: spawn, `initialize`, `session/new`, `session/set_config_option` (model), prompt,
- * text/reasoning streaming, `ModelComplete`/`TurnComplete`, and the `fungu.opencode.*` errors.
- * It never reads opencode's auth files and never installs anything. Every observable fact goes
- * through `appendEvent`, in stream order, so the v4 projection and session store are reused.
+ * Scope: spawn, `initialize`, `session/new`, `session/set_config_option` (model), prompt,
+ * text/reasoning streaming, tool mapping (`ToolCall*`), `ModelComplete`/`TurnComplete`, and the
+ * `fungu.opencode.*` errors. It never reads opencode's auth files and never installs anything.
+ * Every observable fact goes through `appendEvent`, in stream order, so the v4 projection and
+ * session store are reused.
  *
- * TODO(T7): tool mapping (`tool_call`/`tool_call_update`).
  * TODO(T8): permission dialogs and mode policies; every `session/request_permission` is answered
- * cancelled for now so opencode never blocks.
+ * cancelled for now so opencode never blocks (its tool call is still tracked for the row).
  * TODO(T9): prompt queue / send-now (a second prompt while busy is rejected by the session).
  * TODO(T10): `session/load` resume and cross-engine catch-up; every process starts a fresh
  * opencode session and the id is stored for later.
@@ -53,6 +53,7 @@ import type { PromptAdmissionReceipt, TurnResult } from "@zcode/core";
 import {
   externalAttachmentMetas,
   saveExternalAssistantMessage,
+  saveExternalToolPart,
   saveExternalUserMessage,
   type ExternalEngineAdmitOptions,
 } from "../external-engine/index.js";
@@ -60,9 +61,10 @@ import { registerOpencodeStop } from "./interactionBridge.js";
 import {
   closeOpencodeSegments,
   handleAcpUpdate,
+  handlePermissionToolCall,
   type OpencodeStreamPort,
 } from "./opencodeStream.js";
-import type { OpencodeActiveTurn } from "./opencodeTurn.js";
+import type { OpencodeActiveTurn, OpencodeToolRecord } from "./opencodeTurn.js";
 
 /** Agent name stored on the messages this engine writes (catch-up and labels read it). */
 export const OPENCODE_AGENT_NAME = "opencode-acp";
@@ -133,6 +135,8 @@ export class OpencodeAcpSession {
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
   private closed = false;
   private eventQueue: Promise<void> = Promise.resolve();
+  /** Tool calls of the running turn (toolCallId -> record), cleared when the turn ends. */
+  private readonly tools = new Map<string, OpencodeToolRecord>();
   private readonly releaseStop: () => void;
   private readonly streamPort: OpencodeStreamPort;
 
@@ -140,7 +144,28 @@ export class OpencodeAcpSession {
     this.cwd = resolvePath(options.workingDirectory);
     this.releaseStop = registerOpencodeStop(options.sessionId, () => this.stopTurn());
     this.streamPort = {
+      workingDirectory: this.cwd,
+      tools: this.tools,
       emit: (turn, type, payload) => this.emit(turn, type, payload),
+      persist: (task, what) => this.persist(task, what),
+      saveToolPart: async (turn, key, status, output) => {
+        const store = this.options.sessionStore;
+        const record = this.tools.get(key);
+        if (!store || !record) return;
+        await saveExternalToolPart(store, {
+          sessionId: this.options.sessionId,
+          messageId: turn.assistantMessageId,
+          callId: key,
+          record: {
+            partId: record.partId,
+            startedAt: record.startedAt,
+            tool: record.tool,
+            input: record.input,
+          },
+          status,
+          output,
+        });
+      },
     };
   }
 
@@ -451,8 +476,11 @@ export class OpencodeAcpSession {
   private onRequest(method: string, params: unknown): Promise<unknown> {
     if (method === "session/request_permission") {
       // TODO(T8): answer the dialog by the session mode. Cancelling keeps opencode unblocked and
-      // the tool (if any) fails cleanly until permissions are implemented.
-      void params;
+      // the tool (if any) fails cleanly until permissions are implemented. The tool call is still
+      // registered here: the permission request can be the first message that carries its input.
+      const turn = this.turn;
+      const toolCall = asRecord(asRecord(params).toolCall);
+      if (turn) handlePermissionToolCall(this.streamPort, turn, toolCall);
       return Promise.resolve({ outcome: { outcome: "cancelled" } });
     }
     return Promise.reject(new AcpRpcError(-32601, `Unsupported request: ${method}`));
@@ -505,6 +533,7 @@ export class OpencodeAcpSession {
       resultType: cancelled ? "cancelled" : error ? "error_during_execution" : "success",
     });
     this.persist(() => this.saveAssistantRow(turn), "assistant message");
+    this.tools.clear();
 
     void this.eventQueue
       .then(() => this.buildTurnResult(turn, response))

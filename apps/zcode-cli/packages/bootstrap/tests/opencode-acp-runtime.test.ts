@@ -1,7 +1,9 @@
 // Fungu: opencode lewat ACP (docs/fungu/opencode-subscription.md). `opencode acp` dimock oleh
 // peer ACP tiruan (opencode-acp-fake-peer.ts); tidak ada proses nyata.
 // Cakupan T6: pong (stream teks), tolak model non-gratis, galat model/proses/tidak terpasang.
+// Cakupan T7: pemetaan tool (`Read`/`Edit`/`Write`/`Bash`/`Grep`/`WebFetch`) + path absolut.
 import { describe, expect, it } from "vitest";
+import { resolve } from "node:path";
 import {
   SessionEventType,
   type Logger,
@@ -207,6 +209,156 @@ describe("opencode runtime: errors", () => {
     expect(payload(ofType(events, SessionEventType.TurnError)[0]!).error.code).toBe(
       "fungu.opencode.processExited",
     );
+    await session.close();
+  });
+});
+
+describe("opencode runtime: tools (T7)", () => {
+  it("defers the tool row until the input exists and maps read to Read with an absolute path", async () => {
+    const peer = standardPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        p.update(sid, {
+          sessionUpdate: "agent_thought_chunk",
+          messageId: "msg_1:reasoning:0",
+          content: { type: "text", text: "thinking" },
+        });
+        // v2.4.3: announced before the input exists (`rawInput` is empty at this point).
+        p.update(sid, {
+          sessionUpdate: "tool_call",
+          toolCallId: "call_r",
+          name: "read",
+          title: "read",
+          kind: "read",
+          status: "pending",
+          locations: [],
+          rawInput: {},
+        });
+        p.update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: "call_r",
+          status: "in_progress",
+          name: "read",
+          kind: "read",
+          title: "read",
+          locations: [{ path: "hello.txt" }],
+          rawInput: { path: "hello.txt" },
+        });
+        p.update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: "call_r",
+          status: "completed",
+          content: [{ type: "content", content: { type: "text", text: "1: secret" } }],
+        });
+        p.update(sid, text(sid, "done"));
+        p.reply(m, promptResult());
+      },
+    });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("read it", { traceContext, model: FREE_MODEL });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const scheduled = ofType(events, SessionEventType.ToolCallScheduled);
+    expect(scheduled).toHaveLength(1);
+    expect(payload(scheduled[0]!).toolName).toBe("Read");
+    expect(payload(scheduled[0]!).input.file_path).toBe(resolve(process.cwd(), "hello.txt"));
+    expect(payload(ofType(events, SessionEventType.ToolCallStarted)[0]!).readOnly).toBe(true);
+    const result = payload(ofType(events, SessionEventType.ToolCallResult)[0]!);
+    expect(result.result).toMatchObject({ success: true, content: "1: secret" });
+    expect(payload(events.at(-1)!).toolCallCount).toBe(1);
+    // The tool is announced only after `reasoning_end` (input available), and the answer after
+    // the result starts a new text segment.
+    const streamingKinds = ofType(events, SessionEventType.ModelStreaming).map((e) => payload(e).kind);
+    expect(streamingKinds).toEqual([
+      "reasoning_start",
+      "reasoning_delta",
+      "reasoning_end",
+      "text_start",
+      "text_delta",
+      "text_end",
+    ]);
+    const allTypes = types(events);
+    expect(allTypes.indexOf(SessionEventType.ToolCallScheduled)).toBe(
+      allTypes.indexOf(SessionEventType.ToolCallStarted) - 1,
+    );
+    expect(allTypes.indexOf(SessionEventType.ToolCallScheduled)).toBeLessThan(
+      allTypes.indexOf(SessionEventType.ToolCallResult),
+    );
+    expect(payload(events[allTypes.indexOf(SessionEventType.ToolCallScheduled)]!).toolName).toBe(
+      "Read",
+    );
+    await session.close();
+  });
+
+  it("maps edit, write, execute, search and fetch inputs to the Fungu tools", async () => {
+    const calls: Array<[string, string, string, Record<string, unknown>]> = [
+      ["call_e", "edit", "edit", { path: "src/a.ts", oldString: "a", newString: "b" }],
+      ["call_w", "write", "edit", { path: "src/new.ts", content: "hello" }],
+      ["call_x", "bash", "execute", { command: "echo hi" }],
+      ["call_s", "grep", "search", { pattern: "needle", path: "src" }],
+      ["call_f", "webfetch", "fetch", { url: "https://example.com" }],
+    ];
+    const peer = standardPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        for (const [id, name, kind, rawInput] of calls) {
+          p.update(sid, {
+            sessionUpdate: "tool_call",
+            toolCallId: id,
+            name,
+            title: name,
+            kind,
+            status: "pending",
+            locations: [],
+            rawInput: {},
+          });
+          p.update(sid, {
+            sessionUpdate: "tool_call_update",
+            toolCallId: id,
+            status: "in_progress",
+            name,
+            kind,
+            title: name,
+            rawInput,
+          });
+          p.update(sid, {
+            sessionUpdate: "tool_call_update",
+            toolCallId: id,
+            status: "completed",
+            content: [{ type: "content", content: { type: "text", text: "ok" } }],
+          });
+        }
+        p.reply(m, promptResult());
+      },
+    });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("do things", { traceContext, model: FREE_MODEL });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const scheduled = ofType(events, SessionEventType.ToolCallScheduled);
+    expect(scheduled.map((e) => payload(e).toolName)).toEqual([
+      "Edit",
+      "Write",
+      "Bash",
+      "Grep",
+      "WebFetch",
+    ]);
+    const cwd = process.cwd();
+    expect(payload(scheduled[0]!).input).toMatchObject({
+      file_path: resolve(cwd, "src/a.ts"),
+      old_string: "a",
+      new_string: "b",
+    });
+    expect(payload(scheduled[1]!).input).toMatchObject({
+      file_path: resolve(cwd, "src/new.ts"),
+      content: "hello",
+    });
+    expect(payload(scheduled[1]!).input).not.toHaveProperty("old_string");
+    expect(payload(scheduled[2]!).input).toMatchObject({ command: "echo hi" });
+    expect(payload(scheduled[3]!).input).toMatchObject({ path: resolve(cwd, "src") });
+    expect(payload(scheduled[4]!).input).toMatchObject({ url: "https://example.com" });
+    expect(ofType(events, SessionEventType.ToolCallResult)).toHaveLength(calls.length);
+    expect(payload(events.at(-1)!).toolCallCount).toBe(calls.length);
     await session.close();
   });
 });
