@@ -64,6 +64,7 @@ import {
   ITerminalService,
   IDeviceSyncStateService,
   IClaudeCliService,
+  IOpencodeService,
   IProviderProvisioningStatusService,
   IExtensionsService,
   IExtensionViewsService,
@@ -104,6 +105,7 @@ import {
   createSettingServiceWithMigrations,
   createDeviceSyncStateService,
   createClaudeCliService,
+  createOpencodeService,
   createHostProviderProvisioningStatus,
   createWindowHostExtensions,
   getPluginUserOptionsReader,
@@ -4454,6 +4456,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         );
         // Fungu: Claude subscription (docs/claude-subscription.md) is local-only like device sync state.
         services.register(IClaudeCliService, createClaudeCliService());
+        // Fungu: opencode (docs/fungu/opencode-subscription.md) is local-only like the Claude service.
+        services.register(IOpencodeService, createOpencodeService());
         services.register(
           IProviderProvisioningStatusService,
           hostProviderProvisioningStatus.service,

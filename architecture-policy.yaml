@@ -2130,6 +2130,22 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # opencode-service: Fungu opencode via ACP (docs/fungu/opencode-subscription.md)
+  - id: opencode-service
+    roots:
+      - packages/services/src/opencode
+    managed: true
+    requires:
+      - opencode
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/opencode/index.ts
+      - packages/services/src/opencode/contract.ts
+      - packages/services/src/opencode/node.ts
+    layers:
+      adapters: .
+    owner: conversation
   # auto-retry: Fungu auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md)
   - id: auto-retry
     roots:
