@@ -72,4 +72,20 @@ describe("claude quota v4 projection (ModelComplete → snapshot.usage)", () => 
     expect(usage.claudeQuota).toBeUndefined();
     expect(usage.cumulative.inputTokens).toBe(17);
   });
+
+  it("projects payload.contextWindow so the composer token indicator renders", () => {
+    const projection = new ProductProjection("ses_1", "epoch-1");
+    projection.applyEvent(
+      modelComplete({
+        content: "oke",
+        stopReason: "end_turn",
+        contextWindow: 1_000_000,
+        usage: { inputTokens: 107_581, outputTokens: 6, totalTokens: 107_587 },
+      }),
+    );
+
+    const contextWindow = projection.getSnapshot().usage.contextWindow;
+    expect(contextWindow?.maxTokens).toBe(1_000_000);
+    expect(contextWindow?.usedTokens).toBe(107_587);
+  });
 });

@@ -97,6 +97,11 @@ export interface ClaudeTurnResult {
     cacheReadTokens: number;
     cacheWriteTokens: number;
   };
+  /**
+   * Context window (tokens) of the main model for this turn, read from
+   * `result.modelUsage[*].contextWindow`. `null` when the CLI did not report one.
+   */
+  contextWindow: number | null;
 }
 
 /** Streamed text / thinking delta from `stream_event content_block_delta`. */

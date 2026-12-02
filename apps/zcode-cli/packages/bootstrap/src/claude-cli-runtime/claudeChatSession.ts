@@ -782,20 +782,27 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       });
     }
     const usage = result?.usage;
+    // Fungu: `result.usage.input_tokens` dari CLI hanya input yang tidak di-cache. Meter konteks
+    // v4 memperlakukan `inputTokens` sebagai seluruh jendela input (seperti usage Anthropic di
+    // AI SDK v6), jadi cache read/write dilipat ke input di sini agar angka indikator token
+    // Claude tidak jatuh ke hitungan kecil (docs/fungu/indikator-konteks-claude.md).
+    const contextInputTokens = usage
+      ? usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens
+      : 0;
     this.emit(turn, SessionEventType.ModelComplete, {
       content: turn.text,
       stopReason: result?.stopReason ?? (cancelled ? "cancelled" : "end_turn"),
       // Fungu: kirim kuota terakhir bersama penutup giliran agar proyeksi v4 memutakhirkan
       // snapshot.usage.claudeQuota lewat jalur event yang sudah ada (docs/fungu/kuota-claude.md).
       ...(this.latestQuota ? { claudeQuota: this.latestQuota } : {}),
+      // Fungu: tanpa contextWindow, proyeksi v4 tidak membentuk snapshot.usage.contextWindow
+      // dan indikator token di composer hilang untuk sesi Claude
+      // (docs/fungu/indikator-konteks-claude.md).
+      ...(result?.contextWindow ? { contextWindow: result.contextWindow } : {}),
       usage: {
-        inputTokens: usage?.inputTokens ?? 0,
+        inputTokens: contextInputTokens,
         outputTokens: usage?.outputTokens ?? 0,
-        totalTokens:
-          (usage?.inputTokens ?? 0) +
-          (usage?.outputTokens ?? 0) +
-          (usage?.cacheReadTokens ?? 0) +
-          (usage?.cacheWriteTokens ?? 0),
+        totalTokens: contextInputTokens + (usage?.outputTokens ?? 0),
         cacheReadTokens: usage?.cacheReadTokens ?? 0,
         cacheWriteTokens: usage?.cacheWriteTokens ?? 0,
       },
@@ -803,7 +810,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     const response = errorText ?? turn.text;
     this.emit(turn, SessionEventType.TurnComplete, {
       response,
-      tokenCount: (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0),
+      tokenCount: contextInputTokens + (usage?.outputTokens ?? 0),
       toolCallCount: turn.toolCallCount,
       duration: Date.now() - turn.startedAt,
       inputId: turn.inputId,
@@ -859,6 +866,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
               error: error ?? "Claude process stopped",
               costUsd: null,
               usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+              contextWindow: null,
             },
         cancelled,
       );

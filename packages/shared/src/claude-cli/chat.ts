@@ -210,7 +210,8 @@ export function claudePermissionResponseLine(
     body.updatedInput = answer.updatedInput;
   }
   if (answer.behavior === "deny") {
-    body.message = answer.message ?? "The user denied this tool. Do not retry without a new reason.";
+    body.message =
+      answer.message ?? "The user denied this tool. Do not retry without a new reason.";
   }
   return `${JSON.stringify({
     type: "control_response",
@@ -288,6 +289,37 @@ export function readClaudeQuota(
   };
 }
 
+/**
+ * Context window of the turn's main model from `result.modelUsage[*].contextWindow`.
+ * A turn can list auxiliary models (subagents); the main model is the one that consumed the
+ * most input, so its window wins instead of a name/alias guess. `null` when not reported.
+ */
+function claudeContextWindowFromModelUsage(modelUsage: unknown): number | null {
+  if (typeof modelUsage !== "object" || modelUsage === null) return null;
+  let bestInputTokens = -1;
+  let bestContextWindow: number | null = null;
+  for (const entry of Object.values(modelUsage as Record<string, unknown>)) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const record = entry as Record<string, unknown>;
+    const contextWindow = record.contextWindow;
+    if (
+      typeof contextWindow !== "number" ||
+      !Number.isFinite(contextWindow) ||
+      contextWindow <= 0
+    ) {
+      continue;
+    }
+    const inputTokens = ["inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"]
+      .map((key) => record[key])
+      .reduce<number>((sum, value) => sum + (typeof value === "number" ? value : 0), 0);
+    if (inputTokens > bestInputTokens) {
+      bestInputTokens = inputTokens;
+      bestContextWindow = contextWindow;
+    }
+  }
+  return bestContextWindow;
+}
+
 /** End-of-turn marker: the `result` line. `system` lines after it do not end the turn. */
 export function readClaudeTurnResult(raw: Record<string, unknown>): ClaudeTurnResult | null {
   if (raw.type !== "result") return null;
@@ -318,6 +350,7 @@ export function readClaudeTurnResult(raw: Record<string, unknown>): ClaudeTurnRe
       cacheReadTokens: num("cache_read_input_tokens"),
       cacheWriteTokens: num("cache_creation_input_tokens"),
     },
+    contextWindow: claudeContextWindowFromModelUsage(raw.modelUsage),
   };
 }
 
