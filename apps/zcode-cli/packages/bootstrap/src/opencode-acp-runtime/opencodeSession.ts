@@ -2,14 +2,12 @@
  * opencode chat runtime (docs/fungu/opencode-subscription.md): one long-lived `opencode acp`
  * process per Fungu session, started lazily on the first prompt.
  *
- * Scope: spawn, `initialize`, `session/new`, `session/set_config_option` (model), prompt,
- * text/reasoning streaming, tool mapping (`ToolCall*`), `ModelComplete`/`TurnComplete`, and the
- * `fungu.opencode.*` errors. It never reads opencode's auth files and never installs anything.
- * Every observable fact goes through `appendEvent`, in stream order, so the v4 projection and
- * session store are reused.
+ * Scope: spawn, `initialize`, `session/new`, `session/set_config_option` (model + agent mode),
+ * prompt, text/reasoning streaming, tool mapping (`ToolCall*`), permission dialogs by session
+ * mode, `ModelComplete`/`TurnComplete`, and the `fungu.opencode.*` errors. It never reads
+ * opencode's auth files and never installs anything. Every observable fact goes through
+ * `appendEvent`, in stream order, so the v4 projection and session store are reused.
  *
- * TODO(T8): permission dialogs and mode policies; every `session/request_permission` is answered
- * cancelled for now so opencode never blocks (its tool call is still tracked for the row).
  * TODO(T9): prompt queue / send-now (a second prompt while busy is rejected by the session).
  * TODO(T10): `session/load` resume and cross-engine catch-up; every process starts a fresh
  * opencode session and the id is stored for later.
@@ -58,10 +56,10 @@ import {
   type ExternalEngineAdmitOptions,
 } from "../external-engine/index.js";
 import { registerOpencodeStop } from "./interactionBridge.js";
+import { handlePermissionRequest, type OpencodePermissionPort } from "./opencodePermission.js";
 import {
   closeOpencodeSegments,
   handleAcpUpdate,
-  handlePermissionToolCall,
   type OpencodeStreamPort,
 } from "./opencodeStream.js";
 import type { OpencodeActiveTurn, OpencodeToolRecord } from "./opencodeTurn.js";
@@ -137,8 +135,11 @@ export class OpencodeAcpSession {
   private eventQueue: Promise<void> = Promise.resolve();
   /** Tool calls of the running turn (toolCallId -> record), cleared when the turn ends. */
   private readonly tools = new Map<string, OpencodeToolRecord>();
+  private readonly pendingInteractions = new Set<() => void>();
+  private readonly pendingApprovals = new Map<string, () => void>();
   private readonly releaseStop: () => void;
   private readonly streamPort: OpencodeStreamPort;
+  private readonly permissionPort: OpencodePermissionPort;
 
   constructor(private readonly options: OpencodeSessionOptions) {
     this.cwd = resolvePath(options.workingDirectory);
@@ -167,6 +168,12 @@ export class OpencodeAcpSession {
         });
       },
     };
+    this.permissionPort = {
+      ...this.streamPort,
+      policy: () => this.policyState,
+      pendingInteractions: this.pendingInteractions,
+      pendingApprovals: this.pendingApprovals,
+    };
   }
 
   get busy(): boolean {
@@ -189,9 +196,16 @@ export class OpencodeAcpSession {
     return this.policyState;
   }
 
-  /** Sets the session policy; the agent mode (`build`/`plan`) applies on the next turn. */
+  /**
+   * Sets the session policy. Takes effect for the next permission request immediately (no
+   * respawn); the agent mode (`build`/`plan`) is applied when the next turn starts. Moving to
+   * full access approves the dialogs that are still open.
+   */
   setPolicy(policy: OpencodePolicy): void {
     this.policyState = policy;
+    if (policy.autoAllow === "all") {
+      for (const approve of [...this.pendingApprovals.values()]) approve();
+    }
   }
 
   admitPrompt(input: string, options: OpencodeAdmitOptions): PromptAdmissionReceipt {
@@ -274,13 +288,15 @@ export class OpencodeAcpSession {
   }
 
   /**
-   * Basic stop (T9 covers queue / send-now): `session/cancel` asks opencode to end the prompt
-   * (`stopReason: cancelled`). If it does not within the grace period the process is killed; the
-   * turn ends cancelled and the next prompt starts a fresh process.
+   * Basic stop (T9 covers queue / send-now): open permission dialogs are settled, then
+   * `session/cancel` asks opencode to end the prompt (`stopReason: cancelled`). If it does not
+   * within the grace period the process is killed; the turn ends cancelled and the next prompt
+   * starts a fresh process.
    */
   stopTurn(): void {
     if (!this.turn || this.stopRequested) return;
     this.stopRequested = true;
+    for (const cancel of [...this.pendingInteractions]) cancel();
     if (this.proc?.alive && this.acpSessionId) {
       this.proc.client.notify("session/cancel", { sessionId: this.acpSessionId });
     }
@@ -475,13 +491,7 @@ export class OpencodeAcpSession {
 
   private onRequest(method: string, params: unknown): Promise<unknown> {
     if (method === "session/request_permission") {
-      // TODO(T8): answer the dialog by the session mode. Cancelling keeps opencode unblocked and
-      // the tool (if any) fails cleanly until permissions are implemented. The tool call is still
-      // registered here: the permission request can be the first message that carries its input.
-      const turn = this.turn;
-      const toolCall = asRecord(asRecord(params).toolCall);
-      if (turn) handlePermissionToolCall(this.streamPort, turn, toolCall);
-      return Promise.resolve({ outcome: { outcome: "cancelled" } });
+      return handlePermissionRequest(this.permissionPort, () => this.turn, params);
     }
     return Promise.reject(new AcpRpcError(-32601, `Unsupported request: ${method}`));
   }
@@ -495,6 +505,10 @@ export class OpencodeAcpSession {
       clearTimeout(this.stopTimer);
       this.stopTimer = null;
     }
+    // Open dialogs are settled before the closing events so the projection drops them.
+    for (const cancel of [...this.pendingInteractions]) cancel();
+    this.pendingInteractions.clear();
+    this.pendingApprovals.clear();
     closeOpencodeSegments(this.streamPort, turn);
 
     const error = cancelled ? undefined : outcome.error;

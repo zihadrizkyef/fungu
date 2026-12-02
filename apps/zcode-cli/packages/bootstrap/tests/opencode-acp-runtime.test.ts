@@ -2,6 +2,7 @@
 // peer ACP tiruan (opencode-acp-fake-peer.ts); tidak ada proses nyata.
 // Cakupan T6: pong (stream teks), tolak model non-gratis, galat model/proses/tidak terpasang.
 // Cakupan T7: pemetaan tool (`Read`/`Edit`/`Write`/`Bash`/`Grep`/`WebFetch`) + path absolut.
+// Cakupan T8: izin (dialog/auto-allow/jawaban ACP) + mode (ask, guarded, full access, plan).
 import { describe, expect, it } from "vitest";
 import { resolve } from "node:path";
 import {
@@ -12,11 +13,13 @@ import {
   type TraceContext,
 } from "@zcode/contracts";
 import { OpencodeNotInstalledError } from "@zcode/shared/opencode/node";
+import { resolveOpencodeInteraction } from "../src/opencode-acp-runtime/interactionBridge.js";
 import { OpencodeAcpSession } from "../src/opencode-acp-runtime/opencodeSession.js";
 import {
   CONFIG_OPTIONS,
   FREE_MODEL,
   PAID_MODEL,
+  permissionParams,
   standardPeer,
   type FakePeer,
   type RpcMessage,
@@ -50,6 +53,13 @@ function createSession(peer: FakePeer) {
 }
 
 const types = (events: SessionEvent[]): string[] => events.map((event) => event.type as string);
+const until = async (check: () => boolean, label: string): Promise<void> => {
+  for (let i = 0; i < 400; i += 1) {
+    if (check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  throw new Error(`timed out waiting for ${label}`);
+};
 const ofType = (events: SessionEvent[], type: SessionEventType): SessionEvent[] =>
   events.filter((event) => event.type === type);
 const payload = (event: SessionEvent): Record<string, any> => event.payload as Record<string, any>;
@@ -359,6 +369,181 @@ describe("opencode runtime: tools (T7)", () => {
     expect(payload(scheduled[4]!).input).toMatchObject({ url: "https://example.com" });
     expect(ofType(events, SessionEventType.ToolCallResult)).toHaveLength(calls.length);
     expect(payload(events.at(-1)!).toolCallCount).toBe(calls.length);
+    await session.close();
+  });
+});
+
+/**
+ * Agent that asks permission for one tool call and reports the client's ACP answer.
+ * `kind` = `edit` (default) or `execute` (shell); the default tool call is an `edit` write.
+ */
+function permissionAgent(
+  outcomes: RpcMessage[],
+  kind: "edit" | "execute" = "edit",
+) {
+  const toolCall =
+    kind === "execute"
+      ? {
+          toolCallId: "call_x",
+          title: "echo hi",
+          kind: "execute",
+          status: "pending",
+          locations: [],
+          rawInput: { command: "echo hi" },
+        }
+      : undefined;
+  return async (p: FakePeer, m: RpcMessage) => {
+    const sid = String(m.params?.sessionId);
+    const answer = await p.ask(
+      "session/request_permission",
+      toolCall ? permissionParams(sid, toolCall) : permissionParams(sid),
+    );
+    outcomes.push(answer);
+    const outcome = (answer.result as { outcome?: { outcome?: string; optionId?: string } })?.outcome;
+    const allowed = outcome?.outcome === "selected" && outcome.optionId !== "reject";
+    p.reply(m, promptResult(allowed ? "end_turn" : "cancelled"));
+  };
+}
+
+describe("opencode runtime: permissions (T8)", () => {
+  it("asks the user, then allows once", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardPeer({ "session/prompt": permissionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("write", { traceContext, model: FREE_MODEL });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    const requested = payload(ofType(events, SessionEventType.PermissionRequested)[0]!);
+    expect(requested.requestId).toBe("opencode:tool_call_w");
+    expect(requested.toolName).toBe("Write");
+    expect(requested.input.content).toBe("x");
+
+    expect(resolveOpencodeInteraction("opencode:tool_call_w", { optionId: "allow" })).toBe(true);
+    if (receipt.kind === "started") await receipt.completion;
+
+    expect(outcomes[0]?.result).toEqual({ outcome: { outcome: "selected", optionId: "once" } });
+    expect(ofType(events, SessionEventType.PermissionResolved)).toHaveLength(1);
+    expect(payload(events.at(-1)!).resultType).toBe("success");
+    await session.close();
+  });
+
+  it("rejects: reject option, PermissionDenied, turn ends cancelled (not an error)", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardPeer({ "session/prompt": permissionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("write", { traceContext, model: FREE_MODEL });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    resolveOpencodeInteraction("opencode:tool_call_w", { optionId: "deny", freeText: "no thanks" });
+    if (receipt.kind === "started") await receipt.completion;
+
+    expect(outcomes[0]?.result).toEqual({ outcome: { outcome: "selected", optionId: "reject" } });
+    expect(payload(ofType(events, SessionEventType.PermissionDenied)[0]!).reason).toBe("no thanks");
+    expect(payload(events.at(-1)!).resultType).toBe("cancelled");
+    expect(ofType(events, SessionEventType.TurnError)).toHaveLength(0);
+    await session.close();
+  });
+
+  it("allow-always answers with the allow_always option", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardPeer({ "session/prompt": permissionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("write", { traceContext, model: FREE_MODEL });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    resolveOpencodeInteraction("opencode:tool_call_w", { optionId: "allowAlways" });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(outcomes[0]?.result).toEqual({ outcome: { outcome: "selected", optionId: "always" } });
+    await session.close();
+  });
+
+  it("auto-allows without a dialog in full access", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardPeer({ "session/prompt": permissionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    session.setPolicy({ agentMode: "build", autoAllow: "all" });
+    const receipt = session.admitPrompt("write", { traceContext, model: FREE_MODEL });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(ofType(events, SessionEventType.PermissionRequested)).toHaveLength(0);
+    expect(ofType(events, SessionEventType.PermissionResolved)).toHaveLength(1);
+    expect(outcomes[0]?.result).toEqual({ outcome: { outcome: "selected", optionId: "once" } });
+    await session.close();
+  });
+
+  it("guarded mode auto-allows edits but still asks for shell", async () => {
+    const editOutcomes: RpcMessage[] = [];
+    const editPeer = standardPeer({ "session/prompt": permissionAgent(editOutcomes) });
+    const edit = createSession(editPeer);
+    edit.session.setPolicy({ agentMode: "build", autoAllow: "edits" });
+    const editReceipt = edit.session.admitPrompt("write", { traceContext, model: FREE_MODEL });
+    if (editReceipt.kind === "started") await editReceipt.completion;
+    expect(ofType(edit.events, SessionEventType.PermissionRequested)).toHaveLength(0);
+    expect(editOutcomes[0]?.result).toEqual({ outcome: { outcome: "selected", optionId: "once" } });
+
+    const shellOutcomes: RpcMessage[] = [];
+    const shellPeer = standardPeer({ "session/prompt": permissionAgent(shellOutcomes, "execute") });
+    const shell = createSession(shellPeer);
+    shell.session.setPolicy({ agentMode: "build", autoAllow: "edits" });
+    const shellReceipt = shell.session.admitPrompt("run it", { traceContext, model: FREE_MODEL });
+    await until(
+      () => ofType(shell.events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested (shell)",
+    );
+    resolveOpencodeInteraction("opencode:tool_call_x", { optionId: "allow" });
+    if (shellReceipt.kind === "started") await shellReceipt.completion;
+    expect(shellOutcomes[0]?.result).toEqual({ outcome: { outcome: "selected", optionId: "once" } });
+    await edit.session.close();
+    await shell.session.close();
+  });
+
+  it("switching to full access approves a dialog that is already open", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardPeer({ "session/prompt": permissionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("write", { traceContext, model: FREE_MODEL });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    session.setPolicy({ agentMode: "build", autoAllow: "all" });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(outcomes[0]?.result).toEqual({ outcome: { outcome: "selected", optionId: "once" } });
+    await session.close();
+  });
+
+  it("plan mode sets the opencode agent mode before the prompt", async () => {
+    const peer = standardPeer({ "session/prompt": answering(["plan"]) });
+    const { session } = createSession(peer);
+    session.setPolicy({ agentMode: "plan", autoAllow: "none" });
+    const receipt = session.admitPrompt("plan it", { traceContext, model: FREE_MODEL });
+    if (receipt.kind === "started") await receipt.completion;
+    const modeCall = peer.received.find(
+      (m) => m.method === "session/set_config_option" && m.params?.configId === "mode",
+    );
+    expect(modeCall?.params?.value).toBe("plan");
+    await session.close();
+  });
+
+  it("stop answers the open permission as cancelled and ends the turn cancelled", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardPeer({ "session/prompt": permissionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("write", { traceContext, model: FREE_MODEL });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    session.stopTurn();
+    if (receipt.kind === "started") await receipt.completion;
+    expect(outcomes[0]?.result).toEqual({ outcome: { outcome: "cancelled" } });
+    expect(payload(events.at(-1)!).resultType).toBe("cancelled");
+    expect(ofType(events, SessionEventType.TurnError)).toHaveLength(0);
     await session.close();
   });
 });

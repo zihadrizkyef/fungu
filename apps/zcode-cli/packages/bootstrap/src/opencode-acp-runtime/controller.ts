@@ -12,6 +12,7 @@ import type {
   ExternalEngineControllerDeps,
   ExternalEngineSelection,
 } from "../external-engine/index.js";
+import { registerOpencodeModeSync } from "./interactionBridge.js";
 import { OpencodeAcpSession, type OpencodeSessionOptions } from "./opencodeSession.js";
 
 /** Test seams; the engine passes none, so production always starts the real `opencode acp`. */
@@ -48,6 +49,12 @@ export function createOpencodeController(
     return session;
   };
 
+  // `switchCollaborationMode`: the policy applies to the next permission request at once (no
+  // respawn). The agent mode (`build`/`plan`) still lands on the next turn.
+  const releaseModeSync = registerOpencodeModeSync(deps.sessionId, (mode) => {
+    session?.setPolicy(opencodePolicyFromSessionMode(mode));
+  });
+
   return {
     handles: (selection): selection is ExternalEngineSelection =>
       selection?.providerId === OPENCODE_PROVIDER_ID,
@@ -63,6 +70,7 @@ export function createOpencodeController(
     // TODO(T10): opencode turns the ZCode runtime has not seen.
     runtimeCatchUp: async () => undefined,
     close: async () => {
+      releaseModeSync();
       await session?.close();
       session = null;
     },

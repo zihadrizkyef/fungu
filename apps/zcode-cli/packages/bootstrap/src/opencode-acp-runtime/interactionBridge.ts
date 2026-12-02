@@ -5,9 +5,8 @@
  * - permission-mode switches (`switchCollaborationMode`) keyed by session id.
  * One zcode-cli process holds many sessions, so entries are keyed, never singletons.
  *
- * TODO(T8): permission dialogs and mode policies. The registries exist now so the engine's v4
- * hooks are wired; until T8 no opencode interaction is ever emitted, so `resolve` always misses.
- * TODO(T9): queue / send-now routing. The stop registry only implements the basic stop button.
+ * T8: permission answers and live mode switches are wired to the session. T9 still adds the
+ * queue / send-now routing; the stop registry only implements the basic stop button.
  */
 import { OPENCODE_INTERACTION_PREFIX } from "@zcode/shared/opencode";
 import type { SessionId } from "@zcode/contracts";

@@ -64,6 +64,29 @@ export function applyConfigOption(
   );
 }
 
+/** The three options opencode v2.4.3 offers on `session/request_permission` (T0). */
+export const PERMISSION_OPTIONS = [
+  { optionId: "once", kind: "allow_once", name: "Allow once" },
+  { optionId: "always", kind: "allow_always", name: "Always allow" },
+  { optionId: "reject", kind: "reject_once", name: "Reject" },
+];
+
+/** One `session/request_permission` params object; defaults to an edit (write) tool call. */
+export function permissionParams(
+  sessionId: string,
+  toolCall: Record<string, unknown> = {
+    toolCallId: "call_w",
+    title: "out.txt",
+    kind: "edit",
+    status: "pending",
+    locations: [{ path: "out.txt" }],
+    rawInput: { path: "out.txt", content: "x" },
+    content: [{ type: "diff", path: "out.txt", oldText: "", newText: "x" }],
+  },
+): Record<string, unknown> {
+  return { sessionId, toolCall, options: PERMISSION_OPTIONS };
+}
+
 type Handler = (peer: FakePeer, message: RpcMessage) => void | Promise<void>;
 
 /** A scripted agent. `received` records every client -> agent message in order. */

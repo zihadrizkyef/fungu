@@ -172,20 +172,8 @@ function infoFromUpdate(update: Record<string, unknown>): AcpToolInfo {
 }
 
 /**
- * Registers a permission request's tool call. `session/request_permission` is the second place
- * where the real input can arrive before the first `tool_call_update` (T8 answers the dialog).
+ * Handles one `session/update` of the running turn. Unknown update kinds are ignored.
  */
-export function handlePermissionToolCall(
-  port: OpencodeStreamPort,
-  turn: OpencodeActiveTurn,
-  toolCall: Record<string, unknown>,
-): void {
-  if (typeof toolCall.toolCallId !== "string") return;
-  const { key, record } = mergeToolInfo(port, turn, toolCall.toolCallId, infoFromUpdate(toolCall));
-  ensureToolStarted(port, turn, key, record);
-}
-
-/** Handles one `session/update` of the running turn. Unknown update kinds are ignored. */
 export function handleAcpUpdate(
   port: OpencodeStreamPort,
   turn: OpencodeActiveTurn,

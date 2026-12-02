@@ -3,7 +3,8 @@
 //   FUNGU_REAL_OPENCODE_PROBE=1 vitest run tests/opencode-real-probe.test.ts
 // Cakupan T6: pong mengalir + id sesi opencode terbentuk.
 // Cakupan T7: tool baca (`read` → baris `Read` dengan path absolut) + hasil dan jawaban isi berkas.
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+// Cakupan T8: izin nyata — allow membuat berkas (`success`), reject tidak membuat berkas (`cancelled`).
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -15,6 +16,7 @@ import {
   type TraceContext,
 } from "@zcode/contracts";
 import { fetchOpencodeFreeModels, readOpencodeStatus } from "@zcode/shared/opencode/node";
+import { resolveOpencodeInteraction } from "../src/opencode-acp-runtime/interactionBridge.js";
 import { OpencodeAcpSession } from "../src/opencode-acp-runtime/opencodeSession.js";
 
 const traceContext = { traceId: "trc_real_opencode" } as TraceContext;
@@ -31,6 +33,29 @@ const sessionId = "ses_real_opencode_probe" as SessionId;
 const payload = (event: SessionEvent): Record<string, any> => event.payload as Record<string, any>;
 const ofType = (events: SessionEvent[], type: SessionEventType): SessionEvent[] =>
   events.filter((event) => event.type === type);
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Answers each `PermissionRequested` once, until the turn is done. */
+function answerPermissions(
+  events: SessionEvent[],
+  isDone: () => boolean,
+  answer: { optionId: string; freeText?: string },
+): void {
+  const answered = new Set<string>();
+  void (async () => {
+    for (let i = 0; i < 3600; i += 1) {
+      for (const event of ofType(events, SessionEventType.PermissionRequested)) {
+        const requestId = String(payload(event).requestId);
+        if (answered.has(requestId)) continue;
+        answered.add(requestId);
+        resolveOpencodeInteraction(requestId, answer);
+      }
+      if (isDone()) return;
+      await delay(100);
+    }
+  })();
+}
 
 describe("opencode real binary (manual probe, T6 pong)", () => {
   it.skipIf(!process.env.FUNGU_REAL_OPENCODE_PROBE)(
@@ -148,6 +173,97 @@ describe("opencode real binary (manual probe, T6 pong)", () => {
         await session.close();
         await rm(work, { recursive: true, force: true });
       }
+    },
+  );
+
+  /**
+   * T8 skenario 3/4: minta model membuat berkas, lalu jawab dialog izinnya. Mengembalikan hasil
+   * nyata (berkas ada/tidak, resultType, jumlah TurnError) untuk laporan.
+   */
+  async function runPermissionProbe(answer: { optionId: string; freeText?: string }) {
+    const work = await mkdtemp(join(tmpdir(), "fungu-oc-real-perm-"));
+    const events: SessionEvent[] = [];
+    const session = new OpencodeAcpSession({
+      sessionId,
+      workingDirectory: work,
+      traceContext,
+      appendEvent: async (event) => {
+        events.push(event);
+      },
+      readProjection: async () => ({}) as never,
+      logger,
+    });
+    let done = false;
+    try {
+      const receipt = session.admitPrompt(
+        "Create a file named hello.txt in the current working directory containing exactly: hi from opencode. Use the write tool.",
+        { traceContext, model: MODEL },
+      );
+      if (receipt.kind !== "started") throw new Error("expected started");
+      void receipt.completion.then(
+        () => {
+          done = true;
+        },
+        () => {
+          done = true;
+        },
+      );
+      answerPermissions(events, () => done, answer);
+      await receipt.completion;
+
+      let fileContent: string | null = null;
+      try {
+        fileContent = await readFile(join(work, "hello.txt"), "utf8");
+      } catch {
+        fileContent = null;
+      }
+      const requested = ofType(events, SessionEventType.PermissionRequested).map(payload);
+      const denied = ofType(events, SessionEventType.PermissionDenied).map(payload);
+      const errors = ofType(events, SessionEventType.TurnError).map(payload);
+      const complete = payload(events.at(-1)!);
+      return {
+        report: [
+          `requested=${JSON.stringify(requested.map((r) => ({ id: r.requestId, tool: r.toolName })))}`,
+          `denied=${JSON.stringify(denied.map((d) => d.reason))}`,
+          `file=${JSON.stringify(fileContent)}`,
+          `resultType=${complete.resultType}`,
+          `turnErrors=${errors.length}`,
+          `response=${JSON.stringify(String(complete.response).slice(0, 160))}`,
+        ].join(" "),
+        requested,
+        fileContent,
+        resultType: complete.resultType as string,
+        turnErrors: errors.length,
+      };
+    } finally {
+      await session.close();
+      await rm(work, { recursive: true, force: true });
+    }
+  }
+
+  it.skipIf(!process.env.FUNGU_REAL_OPENCODE_PROBE)(
+    "T8 skenario 3: izin allow membuat berkas dan giliran success",
+    { timeout: 600_000 },
+    async () => {
+      const result = await runPermissionProbe({ optionId: "allow" });
+      console.log(`REAL_OPENCODE_PERMISSION_ALLOW_REPORT\n${result.report}`);
+      expect(result.requested.length).toBeGreaterThan(0);
+      expect(result.fileContent).toContain("hi from opencode");
+      expect(result.resultType).toBe("success");
+      expect(result.turnErrors).toBe(0);
+    },
+  );
+
+  it.skipIf(!process.env.FUNGU_REAL_OPENCODE_PROBE)(
+    "T8 skenario 4: izin reject tidak membuat berkas dan giliran cancelled (bukan error)",
+    { timeout: 600_000 },
+    async () => {
+      const result = await runPermissionProbe({ optionId: "deny", freeText: "no thanks" });
+      console.log(`REAL_OPENCODE_PERMISSION_DENY_REPORT\n${result.report}`);
+      expect(result.requested.length).toBeGreaterThan(0);
+      expect(result.fileContent).toBeNull();
+      expect(result.resultType).toBe("cancelled");
+      expect(result.turnErrors).toBe(0);
     },
   );
 });
