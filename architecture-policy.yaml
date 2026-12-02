@@ -2100,6 +2100,20 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # opencode: Fungu opencode via ACP, model gratis (docs/fungu/opencode-subscription.md)
+  - id: opencode
+    roots:
+      - packages/shared/src/opencode
+    managed: true
+    requires:
+      - claude-cli
+    publicEntrypoints:
+      - packages/shared/src/opencode/index.ts
+      - packages/shared/src/opencode/contract.ts
+      - packages/shared/src/opencode/node.ts
+    layers:
+      adapters: .
+    owner: conversation
   # auto-retry: Fungu auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md)
   - id: auto-retry
     roots:
