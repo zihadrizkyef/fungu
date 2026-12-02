@@ -2146,6 +2146,22 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # opencode-engine: Fungu opencode via ACP, UI composer (docs/fungu/opencode-subscription.md)
+  - id: opencode-engine
+    roots:
+      - packages/ui/src/opencode-engine
+    managed: true
+    requires:
+      - claude-cli
+      - opencode
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/opencode-engine/index.ts
+      - packages/ui/src/opencode-engine/contract.ts
+    layers:
+      ui: .
+    owner: conversation
   # auto-retry: Fungu auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md)
   - id: auto-retry
     roots:

@@ -27,7 +27,7 @@ import {
   testId,
 } from "@zcode/shared/test-ids";
 import type { QueueState } from "@zcode/shared/zcode-protocol-v4";
-import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
+import { isExternalEngineProvider } from "@/opencode-engine/index.js";
 import { ArrowUpFromLine, GripVertical, PencilIcon, Trash2Icon } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
@@ -36,11 +36,11 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { runUserAction, runUserActionAsync } from "@/lib/userActionTelemetry.js";
 
 /**
- * Fungu: item antrean giliran Claude (docs/fungu/claude-subscription.md §7) hanya mendukung
+ * Fungu: item antrean giliran mesin luar (Claude: docs/fungu/claude-subscription.md §7, opencode) hanya mendukung
  * tampil + hapus; edit/reorder/kirim-sekarang adalah tombol runtime ZCode dan disembunyikan.
  */
 function isClaudeQueueItem(item: QueueItem): boolean {
-  return item.modelSelection?.providerId === CLAUDE_CLI_PROVIDER_ID;
+  return isExternalEngineProvider(item.modelSelection?.providerId);
 }
 
 export interface ConversationQueuePanelProps {
