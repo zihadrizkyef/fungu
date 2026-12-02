@@ -2114,6 +2114,22 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # opencode-acp-runtime: Fungu opencode via ACP, runtime inti (docs/fungu/opencode-subscription.md)
+  - id: opencode-acp-runtime
+    roots:
+      - apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime
+    managed: true
+    requires:
+      - opencode
+      - external-engine
+      - shared
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime/index.ts
+      - apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
   # auto-retry: Fungu auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md)
   - id: auto-retry
     roots:

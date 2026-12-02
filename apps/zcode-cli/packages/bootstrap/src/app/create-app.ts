@@ -90,6 +90,7 @@ import {
 import { createWorkflowFacade } from "./workflow-facade.js";
 import { createInputFacade } from "./input-facade.js";
 import { claudeExternalEngine } from "../claude-cli-runtime/index.js";
+import { opencodeExternalEngine } from "../opencode-acp-runtime/index.js";
 import { createExternalEngineHub, registerExternalEngine } from "../external-engine/index.js";
 import { createPluginFacadeForApp } from "./plugin-facade.js";
 import { resolvePluginRuntimeFeatures } from "./plugin-runtime-features.js";
@@ -1108,6 +1109,8 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
     // controllers and processes.
     // Composition root: a new engine is added here with one more `registerExternalEngine` call.
     registerExternalEngine(claudeExternalEngine);
+    // Fungu: opencode (free models) over ACP, docs/fungu/opencode-subscription.md.
+    registerExternalEngine(opencodeExternalEngine);
     const externalEngines = createExternalEngineHub({
       sessionId,
       workingDirectory,
