@@ -25,6 +25,8 @@ export interface ClaudeSubscriptionState {
   /** Login browser flow (official `claude auth login`) is running. */
   loginPending: boolean;
   startLogin: () => void;
+  /** Stops the pending login process (Esc / Ctrl+C / Cancel). */
+  cancelLogin: () => void;
 }
 
 /** Group key of the Claude models in the composer model menu. */

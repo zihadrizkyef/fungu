@@ -1,4 +1,4 @@
-import { CircleIcon, LogInIcon, LoaderCircle, RefreshCwIcon } from "lucide-react";
+import { CircleIcon, LogInIcon, LoaderCircle, RefreshCwIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Switch } from "@/components/ui/switch.js";
@@ -70,20 +70,19 @@ export function ClaudeSubscriptionCard({ claude }: { claude: ClaudeSubscriptionS
               <div className="flex items-center gap-2">
                 {status && status.installed && status.login !== "logged-in" ? (
                   <Button
-                    variant="default"
+                    variant={claude.loginPending ? "outline" : "default"}
                     size="sm"
-                    disabled={claude.loginPending}
-                    onClick={claude.startLogin}
+                    onClick={claude.loginPending ? claude.cancelLogin : claude.startLogin}
                     data-testid="claude-subscription-login"
                   >
                     {claude.loginPending ? (
-                      <LoaderCircle className="animate-spin" aria-hidden="true" />
+                      <XIcon aria-hidden="true" />
                     ) : (
                       <LogInIcon aria-hidden="true" />
                     )}
                     {t(
                       claude.loginPending
-                        ? "settings.claudeSubscription.loginWaiting"
+                        ? "settings.claudeSubscription.loginCancel"
                         : "settings.claudeSubscription.login",
                     )}
                   </Button>

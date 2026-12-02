@@ -110,6 +110,7 @@ export function useClaudeSubscription(): ClaudeSubscriptionState {
       recheck,
       loginPending: login.pending,
       startLogin: login.start,
+      cancelLogin: login.cancel,
     }),
     [
       claudeCliService,
@@ -124,6 +125,7 @@ export function useClaudeSubscription(): ClaudeSubscriptionState {
       recheck,
       login.pending,
       login.start,
+      login.cancel,
     ],
   );
 }

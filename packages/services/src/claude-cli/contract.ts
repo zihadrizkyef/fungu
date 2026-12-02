@@ -23,6 +23,11 @@ export interface IClaudeCliService {
    */
   login(): Promise<ClaudeCliLoginStart>;
   /**
+   * Stops the `claude auth login` process started by `login()` (Esc / Ctrl+C / Cancel button in
+   * the UI). Does nothing when no login is running, so it is safe to call repeatedly.
+   */
+  cancelLogin(): Promise<void>;
+  /**
    * Model list from the CLI `initialize` response, cached per binary version. Falls back to
    * built-in aliases when the CLI does not answer. `refresh` ignores the cache.
    */

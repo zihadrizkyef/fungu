@@ -16,7 +16,7 @@
  * 三件套不能全部门控在 config!==null 上——草稿态会整体不渲染。
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlarmClockIcon, LoaderCircle, LogInIcon } from "lucide-react";
+import { AlarmClockIcon, LogInIcon, XIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
@@ -1451,17 +1451,16 @@ function V4ComposerModelControlsImpl({
           size="sm"
           className="h-7 px-2 text-ui-sm"
           data-testid="chat-claude-login"
-          disabled={claudeLogin.pending}
-          onClick={claudeLogin.start}
+          onClick={claudeLogin.pending ? claudeLogin.cancel : claudeLogin.start}
         >
           {claudeLogin.pending ? (
-            <LoaderCircle className="animate-spin" aria-hidden="true" />
+            <XIcon aria-hidden="true" />
           ) : (
             <LogInIcon aria-hidden="true" />
           )}
           {intl.formatMessage({
             id: claudeLogin.pending
-              ? "chat.toolbar.claudeLogin.waiting"
+              ? "chat.toolbar.claudeLogin.cancel"
               : "chat.toolbar.claudeLogin",
           })}
         </Button>

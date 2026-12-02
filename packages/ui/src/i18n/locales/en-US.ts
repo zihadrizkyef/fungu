@@ -4315,6 +4315,7 @@ const enUS: Record<string, string> = {
   "settings.claudeSubscription.recheck": "Recheck",
   "settings.claudeSubscription.login": "Login",
   "settings.claudeSubscription.loginWaiting": "Waiting for login…",
+  "settings.claudeSubscription.loginCancel": "Cancel",
   "settings.claudeSubscription.modelsLabel": "Models in the composer",
   "settings.claudeSubscription.modelsDescription": "Models reported by your Claude CLI. Checked models appear in the chat model picker.",
   "settings.claudeSubscription.modelsFallback": "The Claude CLI did not list its models; showing default aliases.",
@@ -6800,6 +6801,7 @@ const enUS: Record<string, string> = {
   "chat.toolbar.model.claudeGroup": "Claude (subscription)",
   "chat.toolbar.claudeLogin": "Login Claude",
   "chat.toolbar.claudeLogin.waiting": "Waiting for login…",
+  "chat.toolbar.claudeLogin.cancel": "Cancel",
   "chat.toolbar.draftConfigWriteFailed": "Failed to update configuration. Please try again.",
   "chat.toolbar.model.description":
     "Choose the model used by this task. The shortcut opens the model menu.",

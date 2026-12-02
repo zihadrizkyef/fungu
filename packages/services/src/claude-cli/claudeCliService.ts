@@ -191,11 +191,21 @@ export function createClaudeCliService(
       child.once("error", () => resolve(false));
     });
     if (!started) return { started: false };
+    let timer: NodeJS.Timeout | null = null;
+    /**
+     * 结束这次登录：清掉超时定时器、杀掉 CLI 进程树，并立刻释放单例状态，使下一次点击
+     * Login 能马上开启新进程（不等 exit 事件）。exit 回调会比对 stop，避免误清新一轮登录。
+     */
     const stop = (): void => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
       killTree(child);
+      if (runningLogin?.stop === stop) runningLogin = null;
     };
     runningLogin = { stop };
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       logger.warn(undefined, "claude login timed out");
       stop();
     }, LOGIN_TIMEOUT_MS);
@@ -204,7 +214,10 @@ export function createClaudeCliService(
       logger.warn(undefined, "claude login process error", { error: String(cause) });
     });
     child.once("exit", () => {
-      clearTimeout(timer);
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
       if (runningLogin?.stop === stop) runningLogin = null;
       logger.info(undefined, "claude login process finished");
     });
@@ -212,5 +225,16 @@ export function createClaudeCliService(
     return { started: true };
   };
 
-  return { getStatus, getModels, login };
+  /**
+   * 取消正在等待的登录（UI 的 Esc / Ctrl+C / Cancel）。没在登录时是空操作，可重复调用。
+   * 与 timeout 走同一个 stop()，所以进程、定时器和单例状态一起释放。
+   */
+  const cancelLogin = async (): Promise<void> => {
+    const active = runningLogin;
+    if (!active) return;
+    active.stop();
+    logger.info(undefined, "claude login cancelled");
+  };
+
+  return { getStatus, getModels, login, cancelLogin };
 }
