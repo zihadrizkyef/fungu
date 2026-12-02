@@ -196,8 +196,9 @@
  * menonjol dan tetap satu garis (border brand menyatu dengan isinya). Isi memakai
  * --fungu-canvas-brand-strong supaya teks --fungu-canvas-brand-ink tetap >=4,5:1 di tema terang.
  * Diletakkan setelah aturan status chat supaya menang dari border is-running/is-attention.
- * `is-active` hanya untuk chat aktif workspace yang sedang dibuka; workspace lain menyimpan
- * chat terakhirnya di store tanpa ikut menyala, jadi tidak ada dua kartu "terpilih" sekaligus.
+ * `is-active` hanya untuk chat yang sedang terbuka di chat room (workspace aktif); workspace
+ * lain menyimpan chat terakhirnya di store tanpa ikut menyala, dan draf tanpa sesi tidak
+ * menyalakan apa pun. Node project yang di-klik tetap memakai gaya solid ini sebagai mode sorot.
  */
 .fungu-canvas-node.is-selected,
 .fungu-canvas-node.is-active {

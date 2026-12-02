@@ -92,7 +92,7 @@ Tidak ada kolom baru di tabel upstream.
 
 | Aksi | Perilaku |
 | --- | --- |
-| Klik node chat | Buka chat di area kanan; chat itu satu-satunya node aktif yang menyala. Chat terakhir di workspace lain tetap tersimpan di store tetapi tidak ikut menyala. |
+| Klik node chat | Buka chat di area kanan; node itu menjadi satu-satunya penanda sesi aktif. Chat terakhir di workspace lain tetap tersimpan di store tetapi tidak ikut menyala; bila chat room tanpa sesi (draf), tidak ada node chat yang menyala. |
 | Klik node project | Sorot project, redupkan project/chat lain; klik lagi melepas. Di panel sempit, kamera fit ke subtree project. |
 | Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. |
 | Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
@@ -121,9 +121,13 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   (120–640 px lebar, 36–360 px tinggi); konten yang tidak muat dipotong, bukan meluber.
 - Node terpilih **dan** chat yang sedang terbuka di workspace aktif menjadi **kartu solid brand**:
   border dan isi memakai `--fungu-canvas-brand-strong`, teks/penanda/tombol `+` ikut
-  `--fungu-canvas-brand-ink`. Seleksi tetap tunggal; `is-active` hanya dipakai chat aktif milik
-  workspace jendela ini (`activeWorkspaceKey`), bukan `activeTaskId` tiap workspace — sebelumnya
-  semua workspace ikut menyala sehingga terlihat seperti beberapa node terpilih (2026-12-02). Ini
+  `--fungu-canvas-brand-ink`. Aturan penanda (2026-12-02): node solid merepresentasikan sesi yang
+  sedang aktif di chat room. `is-active` hanya untuk `activeTaskId` milik `activeWorkspaceKey`
+  (workspace jendela ini), jadi chat terakhir di workspace lain tidak ikut menyala; bila chat room
+  menampilkan draf/tanpa sesi, tidak ada node chat yang menyala. Node project yang di-klik tetap
+  memakai gaya solid ini sebagai mode sorot (bukan penanda sesi). Sebelumnya semua workspace ikut
+  menyala karena membaca `activeTaskId` tiap workspace, sehingga terlihat seperti beberapa node
+  terpilih. Ini
   menggantikan outline brand di luar border — dua garis sejajar terbaca ramai dan tidak cukup
   berbeda dari node biasa. Dipilih user 2026-12-01 (opsi E di
   [design/canvas-selected-node-v2.html](../../design/canvas-selected-node-v2.html)); fokus keyboard
@@ -189,10 +193,12 @@ proyek lain di mesin ini. Yang sudah dijalankan: `pnpm typecheck`, `pnpm lint` (
 diagnostik di folder kanvas), dan `architecture:check --changed`. Perlu satu putaran uji manual:
 buka chat worktree → ikon cabang tampil dengan tooltip `repo · bucket`; chat biasa tanpa ikon.
 
-Satu node aktif (2026-12-02): `is-active` dibatasi ke `activeTaskId` milik `activeWorkspaceKey`,
-bukan semua workspace, supaya kanvas tidak menyalakan beberapa chat sekaligus. Yang sudah
-dijalankan: `pnpm typecheck` dan `pnpm lint` (0 error). Perlu satu putaran uji manual: buka dua
-proyek berbeda di kanvas → hanya chat aktif workspace yang sedang dibuka yang solid.
+Satu penanda sesi (2026-12-02): `is-active` dibatasi ke `activeTaskId` milik `activeWorkspaceKey`,
+bukan semua workspace. Uji di Fungu Dev (worktree 79e9, data `~/.fungu-dev`): fokuskan tiga project,
+buka chat Fungu lalu chat Ngobrol → hanya chat terakhir yang solid (dua workspace tetap menyimpan
+`activeTaskId`-nya); saat chat room menampilkan draf tanpa sesi, tidak ada node chat yang menyala;
+klik node project tetap menyorot project dan meredupkan yang lain. `pnpm typecheck` dan `pnpm lint`
+lulus (0 error).
 
 ## Penerimaan
 
