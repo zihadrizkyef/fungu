@@ -226,6 +226,16 @@ export function useCanvasTaskMenu({
         aria-label={intl.formatMessage({ id: "project.canvasNodeMenu" })}
         style={{ left: menu.x, top: menu.y }}
       >
+        <button
+          type="button"
+          role="menuitem"
+          className="is-primary"
+          data-testid="fungu-canvas-menu-done"
+          onClick={() => markTaskDone(menuTask)}
+        >
+          <CircleCheck className="size-3.5" aria-hidden="true" />
+          <span>{intl.formatMessage({ id: "project.canvasMarkDone" })}</span>
+        </button>
         {refreshTasks ? (
           <button
             type="button"
@@ -240,16 +250,6 @@ export function useCanvasTaskMenu({
             <span>{intl.formatMessage({ id: "taskList.rename" })}</span>
           </button>
         ) : null}
-        <button
-          type="button"
-          role="menuitem"
-          className="is-primary"
-          data-testid="fungu-canvas-menu-done"
-          onClick={() => markTaskDone(menuTask)}
-        >
-          <CircleCheck className="size-3.5" aria-hidden="true" />
-          <span>{intl.formatMessage({ id: "project.canvasMarkDone" })}</span>
-        </button>
         {refreshTasks ? (
           <CanvasArchiveMenuItem
             task={menuTask}

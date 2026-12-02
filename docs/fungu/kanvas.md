@@ -11,7 +11,7 @@
 > seleksi project + redup, lipat project, seret node, **resize node dengan mouse** (seret tepi/sudut,
 > 2026-12-02), pan/zoom/fit, `Rapikan` (reset posisi),
 > tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), menu **⋯** pada node chat
-> berisi **Ganti nama**, **Selesaikan chat** + **Urungkan**, dan **Arsipkan chat** (2026-12-02), ikon
+> berisi **Selesaikan chat** + **Urungkan**, **Ganti nama**, dan **Arsipkan chat** (2026-12-02), ikon
 > **worktree** pada node chat yang berjalan di worktree (2026-12-02), serta posisi/lipatan/kamera
 > tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
 > membuat chat tanpa proyek, sedangkan **+** di node langsung mengikat chat ke project node itu.
@@ -106,7 +106,7 @@ Tidak ada kolom baru di tabel upstream.
 | HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, Fokus, dan menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca). HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
 | Gear pojok kiri bawah | Menu pengaturan: Pengaturan, Automations, Plugin Marketplace. Menggantikan footer akun yang disembunyikan di mode kanvas. |
 | `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
-| `⋯` pada node chat | Menu aksi: **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Selesaikan chat** (keluar fokus, ada Urungkan), **Arsipkan chat** (keluar dari kanvas). Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". Muncul saat hover, node dipilih, atau node aktif. |
+| `⋯` pada node chat | Menu aksi: **Selesaikan chat** (paling atas, keluar fokus, ada Urungkan), **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Arsipkan chat** (keluar dari kanvas). Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". Muncul saat hover, node dipilih, atau node aktif. |
 | F2 / Enter / Esc | Ganti nama node / buka node / lepas pilihan. |
 
 Semua aksi pengelolaan memakai jalur yang sudah ada (navigasi chat, dialog Buat project, rename,
@@ -150,7 +150,7 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
    posisi, **resize node lewat tepi/sudut** + simpan ukuran, lipat project, dan `Rapikan` (yang
    juga mengembalikan ukuran) sudah ada. Culling viewport dan fit ke subtree di panel sempit belum.
 3. **P3 — kelola (sebagian selesai 2026-12-01).** Menu **⋯** pada node chat (muncul saat hover,
-   node dipilih, atau node aktif) berisi `Ganti nama`, `Selesaikan chat`, dan `Arsipkan chat`.
+   node dipilih, atau node aktif) berisi `Selesaikan chat` (paling atas), `Ganti nama`, dan `Arsipkan chat`.
    **Ganti nama** (2026-12-02) membuka dialog rename yang sama dengan baris sidebar dan memanggil
    `mutateProjectTask({ kind: "rename" })` lewat `useProjectTaskActions`, jadi node langsung
    berganti judul setelah `refresh()`. Item `Buka chat` dihapus (2026-12-02) karena klik node sudah
