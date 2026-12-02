@@ -190,12 +190,14 @@
 }
 
 /*
- * Node terpilih (dan chat yang sedang terbuka) memakai kartu solid brand, bukan outline kedua.
- * Alasan: border jenis node + outline brand = dua garis sejajar yang terbaca ramai dan tidak
- * cukup berbeda dari node biasa. Dengan isi solid, kartu terpilih langsung menonjol dan tetap
- * satu garis (border brand menyatu dengan isinya). Isi memakai --fungu-canvas-brand-strong supaya
- * teks --fungu-canvas-brand-ink tetap >=4,5:1 di tema terang. Diletakkan setelah aturan status chat
- * supaya menang dari border is-running/is-attention.
+ * Node terpilih (dan chat yang terbuka di workspace aktif) memakai kartu solid brand, bukan
+ * outline kedua. Alasan: border jenis node + outline brand = dua garis sejajar yang terbaca
+ * ramai dan tidak cukup berbeda dari node biasa. Dengan isi solid, kartu terpilih langsung
+ * menonjol dan tetap satu garis (border brand menyatu dengan isinya). Isi memakai
+ * --fungu-canvas-brand-strong supaya teks --fungu-canvas-brand-ink tetap >=4,5:1 di tema terang.
+ * Diletakkan setelah aturan status chat supaya menang dari border is-running/is-attention.
+ * `is-active` hanya untuk chat aktif workspace yang sedang dibuka; workspace lain menyimpan
+ * chat terakhirnya di store tanpa ikut menyala, jadi tidak ada dua kartu "terpilih" sekaligus.
  */
 .fungu-canvas-node.is-selected,
 .fungu-canvas-node.is-active {
