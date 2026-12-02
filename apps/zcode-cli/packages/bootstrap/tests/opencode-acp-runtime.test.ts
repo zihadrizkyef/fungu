@@ -8,19 +8,28 @@ import { resolve } from "node:path";
 import {
   SessionEventType,
   type Logger,
+  type MessageWithParts,
   type SessionEvent,
   type SessionId,
+  type SessionStorePort,
   type TraceContext,
 } from "@zcode/contracts";
 import { OpencodeNotInstalledError } from "@zcode/shared/opencode/node";
 import { createOpencodeController } from "../src/opencode-acp-runtime/controller.js";
+import {
+  buildOpencodeCatchUp,
+  buildOpencodeRuntimeCatchUp,
+} from "../src/opencode-acp-runtime/contextCatchUp.js";
 import { resolveOpencodeInteraction } from "../src/opencode-acp-runtime/interactionBridge.js";
 import { OpencodeAcpSession } from "../src/opencode-acp-runtime/opencodeSession.js";
 import {
   CONFIG_OPTIONS,
   FREE_MODEL,
   PAID_MODEL,
+  REPLAYED_ANSWER,
+  REPLAYED_QUESTION,
   permissionParams,
+  replayHistory,
   standardPeer,
   type FakePeer,
   type RpcMessage,
@@ -35,12 +44,13 @@ const logger = {
 } as unknown as Logger;
 const sessionId = "ses_oc_1" as SessionId;
 
-function createSession(peer: FakePeer) {
+function createSession(peer: FakePeer, extra: { resume?: string } = {}) {
   const events: SessionEvent[] = [];
   const ids: string[] = [];
   const session = new OpencodeAcpSession({
     sessionId,
     workingDirectory: process.cwd(),
+    resumeSessionId: extra.resume ?? null,
     start: peer.start,
     traceContext,
     appendEvent: async (event) => {
@@ -567,7 +577,7 @@ const turnIntent = (
     admittedDelivery: requestedDelivery,
   }) as never;
 
-function createController(peer: FakePeer) {
+function createController(peer: FakePeer, sessionStore?: SessionStorePort) {
   const events: SessionEvent[] = [];
   const controller = createOpencodeController(
     {
@@ -579,11 +589,69 @@ function createController(peer: FakePeer) {
       },
       readProjection: async () => ({}) as never,
       logger,
+      ...(sessionStore ? { sessionStore } : {}),
     },
     { start: peer.start },
   );
   return { controller, events };
 }
+
+/** In-memory store: fixed history for catch-up plus captured writes (no schema work). */
+function memoryStore(history: readonly MessageWithParts[] = []) {
+  type Entry = { id: string; sessionID: SessionId; type: string; data: Record<string, unknown> };
+  const entries: Entry[] = [];
+  const savedMessages: Array<Record<string, unknown>> = [];
+  const savedParts: Array<Record<string, unknown>> = [];
+  const store = {
+    messages: async () => [...history],
+    saveMessage: async (message: Record<string, unknown>) => {
+      savedMessages.push(message);
+    },
+    savePart: async (part: Record<string, unknown>) => {
+      savedParts.push(part);
+    },
+    saveSessionEntry: async (entry: Entry) => {
+      const index = entries.findIndex((item) => item.id === entry.id);
+      if (index >= 0) entries[index] = entry;
+      else entries.push(entry);
+    },
+    sessionEntries: async ({ type }: { type?: string }) =>
+      entries.filter((entry) => !type || entry.type === type),
+  } as unknown as SessionStorePort;
+  return { store, entries, savedMessages, savedParts };
+}
+
+let messageSeq = 0;
+/** One stored transcript message, `agent` = who answered (`opencode-acp`, runtime, `claude-cli`). */
+function storedMessage(
+  agent: string,
+  role: "user" | "assistant",
+  text: string,
+  created = ++messageSeq,
+): MessageWithParts {
+  const id = `msg_store_${messageSeq}`;
+  return {
+    info: {
+      id,
+      sessionID: sessionId,
+      role,
+      time: { created },
+      agent,
+      semantics: {
+        origin: role === "user" ? "real_user" : "agent_runtime",
+        kind: role === "user" ? "user_prompt" : "assistant_response",
+        uiVisibility: "visible",
+        providerVisibility: "visible",
+        transcriptVisibility: "visible",
+      },
+    },
+    parts: [{ id: `prt_store_${messageSeq}`, sessionID: sessionId, messageID: id, type: "text", text }],
+  } as unknown as MessageWithParts;
+}
+
+/** The prompt text opencode received (catch-up block and input share the first text block). */
+const promptTextOf = (message: RpcMessage): string =>
+  (message.params?.prompt as Array<{ text?: string }> | undefined)?.[0]?.text ?? "";
 
 const promptText = (message: RpcMessage): string => {
   const blocks = message.params?.prompt;
@@ -782,6 +850,212 @@ describe("opencode runtime: queue & send-now (T9 scenario 8)", () => {
     expect(guided.kind).toBe("queued");
     expect(controller.ownsPendingInput("q5")).toBe(true);
     expect(prompts).toHaveLength(1);
+    await controller.close();
+  });
+});
+
+describe("opencode runtime: resume (T10 scenario 7)", () => {
+  it("loads the stored session with the same cwd and drops the replayed history", async () => {
+    const peer = standardPeer({
+      "session/load": (p, m) => {
+        replayHistory(p, String(m.params?.sessionId));
+        p.reply(m, { configOptions: CONFIG_OPTIONS });
+      },
+      "session/prompt": answering(["new answer"]),
+    });
+    const { session, events, ids } = createSession(peer, { resume: "ses_old" });
+    const receipt = session.admitPrompt("again", { traceContext, model: FREE_MODEL });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const load = peer.received.find((m) => m.method === "session/load")!;
+    expect(load.params).toMatchObject({
+      sessionId: "ses_old",
+      cwd: process.cwd(),
+      mcpServers: [],
+    });
+    expect(peer.methods()).not.toContain("session/new");
+    expect(ids).toEqual([]);
+    const response = payload(events.at(-1)!).response as string;
+    // Replay di v2.4.3 benar-benar dikirim, tetapi Fungu sudah punya transkrip: jangan digandakan.
+    expect(response).toBe("new answer");
+    expect(response).not.toContain(REPLAYED_QUESTION);
+    expect(response).not.toContain(REPLAYED_ANSWER);
+    // Hanya 3 event streaming dari jawaban baru (text_start/delta/end); replay tidak masuk.
+    expect(
+      ofType(events, SessionEventType.ModelStreaming).map((event) => payload(event).delta),
+    ).not.toContain(REPLAYED_ANSWER);
+    expect(session.resumeFailed).toBe(false);
+    const prompt = peer.received.find((m) => m.method === "session/prompt")!;
+    expect(prompt.params?.sessionId).toBe("ses_old");
+    await session.close();
+  });
+
+  it("falls back to a fresh session when session/load fails (-32602 session not found)", async () => {
+    const peer = standardPeer({
+      "session/load": (p, m) => p.fail(m, -32602, "Invalid params: session not found: ses_gone"),
+      "session/prompt": answering(["fresh"]),
+    });
+    const { session, events, ids } = createSession(peer, { resume: "ses_gone" });
+    const receipt = session.admitPrompt("again", { traceContext, model: FREE_MODEL });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(peer.methods()).toContain("session/new");
+    expect(session.resumeFailed).toBe(true);
+    expect(ids).toEqual(["ses_fake1"]);
+    expect(payload(events.at(-1)!).resultType).toBe("success");
+    await session.close();
+  });
+
+  it("restarts a process that died between turns with session/load", async () => {
+    const peer = standardPeer({ "session/prompt": answering(["a"]) });
+    const { session } = createSession(peer);
+    const first = session.admitPrompt("one", { traceContext, model: FREE_MODEL });
+    if (first.kind === "started") await first.completion;
+    peer.exit("opencode exited with code 1"); // crash while idle
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const second = session.admitPrompt("two", { traceContext, model: FREE_MODEL });
+    if (second.kind === "started") await second.completion;
+    expect(peer.spawns).toHaveLength(2);
+    expect(peer.methods().filter((m) => m === "session/load")).toHaveLength(1);
+    await session.close();
+  });
+
+  it("stores the opencode session id after session/new and reuses it on a new process", async () => {
+    const memory = memoryStore();
+    const peer = standardPeer({ "session/prompt": answering(["ok"]) });
+    const first = createController(peer, memory.store);
+    const firstTurn = await first.controller.admit("satu", selection, undefined, { traceContext });
+    if (firstTurn.kind === "started") await firstTurn.completion;
+    await until(() => memory.entries.length === 1, "stored opencode session id");
+    expect(memory.entries[0]!.data.opencodeSessionId).toBe("ses_fake1");
+    await first.controller.close();
+
+    // Proses baru (sesi dibuka ulang): id tersimpan dipakai lewat session/load, bukan session/new.
+    const second = createController(peer, memory.store);
+    const secondTurn = await second.controller.admit("dua", selection, undefined, { traceContext });
+    if (secondTurn.kind === "started") await secondTurn.completion;
+    const load = peer.received.filter((m) => m.method === "session/load");
+    expect(load).toHaveLength(1);
+    expect(load[0]!.params).toMatchObject({ sessionId: "ses_fake1", cwd: process.cwd() });
+    expect(peer.methods().filter((m) => m === "session/new")).toHaveLength(1);
+    await second.controller.close();
+  });
+});
+
+describe("opencode runtime: cross-engine catch-up (T10)", () => {
+  it("gives opencode the turns another engine answered after its last message", async () => {
+    const history = [
+      storedMessage("opencode-acp", "user", "ingat SAYA", 10),
+      storedMessage("opencode-acp", "assistant", "SAYA dicatat", 11),
+      storedMessage("build", "user", "ingat WARNA", 20),
+      storedMessage("build", "assistant", "WARNA dicatat", 21),
+    ];
+    const block = await buildOpencodeCatchUp(memoryStore(history).store, sessionId);
+    expect(block).toContain("<conversation_catch_up>");
+    expect(block).toContain("[User]\ningat WARNA");
+    expect(block).toContain("WARNA dicatat");
+    expect(block).not.toContain("ingat SAYA");
+  });
+
+  it("sends the whole Fungu history when opencode lost its context", async () => {
+    const history = [
+      storedMessage("opencode-acp", "user", "ingat SAYA", 10),
+      storedMessage("opencode-acp", "assistant", "SAYA dicatat", 11),
+      storedMessage("build", "user", "ingat WARNA", 20),
+    ];
+    const block = await buildOpencodeCatchUp(memoryStore(history).store, sessionId, true);
+    expect(block).toContain("ingat SAYA");
+    expect(block).toContain("ingat WARNA");
+  });
+
+  it("reports opencode turns the ZCode runtime has not seen (after process start)", async () => {
+    const history = [
+      storedMessage("build", "user", "lama", 10),
+      storedMessage("opencode-acp", "assistant", "jawaban lama", 11),
+      storedMessage("build", "user", "baru", 50),
+      storedMessage("opencode-acp", "assistant", "jawaban baru", 51),
+    ];
+    const block = await buildOpencodeRuntimeCatchUp(memoryStore(history).store, sessionId, 40);
+    expect(block).toContain("jawaban baru");
+    expect(block).not.toContain("jawaban lama");
+  });
+
+  it("prepends the catch-up block to the prompt but stores the original user text", async () => {
+    const memory = memoryStore([
+      storedMessage("claude-cli", "user", "ingat WARNA", 10),
+      storedMessage("claude-cli", "assistant", "WARNA dicatat", 11),
+    ]);
+    const prompts: RpcMessage[] = [];
+    const peer = standardPeer({
+      "session/prompt": (p, m) => {
+        prompts.push(m);
+        p.reply(m, promptResult());
+      },
+    });
+    const { controller, events } = createController(peer, memory.store);
+    const receipt = await controller.admit("apa warna tadi?", selection, undefined, {
+      traceContext,
+    });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const sent = promptTextOf(prompts[0]!);
+    expect(sent).toContain("<conversation_catch_up>");
+    expect(sent).toContain("WARNA dicatat");
+    expect(sent.endsWith("apa warna tadi?")).toBe(true);
+    // Transkrip menyimpan teks asli (tanpa blok) dan pratinjau giliran juga asli.
+    await until(
+      () => memory.savedParts.some((part) => part.type === "text"),
+      "stored user text",
+    );
+    const userText = memory.savedParts.find((part) => part.type === "text") as
+      | { text: string }
+      | undefined;
+    expect(userText?.text).toBe("apa warna tadi?");
+    expect(payload(ofType(events, SessionEventType.TurnStarted)[0]!).input).toBe(
+      "apa warna tadi?",
+    );
+    await controller.close();
+  });
+
+  it("resumes with an id, and the prompt after a failed load sends all history", async () => {
+    const memory = memoryStore([
+      storedMessage("opencode-acp", "user", "fakta BLUEBERRY-42", 10),
+      storedMessage("opencode-acp", "assistant", "dicatat", 11),
+    ]);
+    // Seed the stored engine id that no longer exists on opencode's side.
+    memory.entries.push({
+      id: "fungu:opencode-session-id:ses_oc_1",
+      sessionID: sessionId,
+      type: "fungu:opencode-session-id",
+      data: { opencodeSessionId: "ses_gone" },
+    });
+    const prompts: RpcMessage[] = [];
+    const peer = standardPeer({
+      "session/load": (p, m) => p.fail(m, -32602, "session not found"),
+      "session/prompt": (p, m) => {
+        prompts.push(m);
+        p.reply(m, promptResult());
+      },
+    });
+    const { controller } = createController(peer, memory.store);
+    const first = await controller.admit("satu", selection, undefined, { traceContext });
+    if (first.kind === "started") await first.completion;
+
+    expect(peer.methods()).toContain("session/load");
+    expect(peer.methods()).toContain("session/new");
+    // Giliran yang memicu fallback belum membawa catch-up (konteks hilang baru diketahui di boot).
+    expect(promptTextOf(prompts[0]!)).toBe("satu");
+    await until(
+      () => memory.entries.some((entry) => entry.data.opencodeSessionId === "ses_fake1"),
+      "new id",
+    );
+
+    // Spec §7: prompt berikutnya membawa seluruh riwayat Fungu karena opencode kehilangan konteks.
+    const second = await controller.admit("lanjut", selection, undefined, { traceContext });
+    if (second.kind === "started") await second.completion;
+    const sent = promptTextOf(prompts[1]!);
+    expect(sent).toContain("<conversation_catch_up>");
+    expect(sent).toContain("fakta BLUEBERRY-42");
+    expect(sent.endsWith("lanjut")).toBe(true);
     await controller.close();
   });
 });

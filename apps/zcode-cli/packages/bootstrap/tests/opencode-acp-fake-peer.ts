@@ -71,8 +71,24 @@ export const PERMISSION_OPTIONS = [
   { optionId: "reject", kind: "reject_once", name: "Reject" },
 ];
 
-/** One `session/request_permission` params object; defaults to an edit (write) tool call. */
-export function permissionParams(
+/** v2.4.3 `session/load` replays the history as `session/update` before its result (T0). */
+export const REPLAYED_QUESTION = "pertanyaan lama";
+export const REPLAYED_ANSWER = "jawaban lama";
+
+export function replayHistory(peer: FakePeer, sessionId: string): void {
+  peer.update(sessionId, {
+    sessionUpdate: "user_message_chunk",
+    messageId: "msg_old_u",
+    content: { type: "text", text: REPLAYED_QUESTION },
+  });
+  peer.update(sessionId, {
+    sessionUpdate: "agent_message_chunk",
+    messageId: "msg_old_a",
+    content: { type: "text", text: REPLAYED_ANSWER },
+  });
+}
+
+/** One `session/request_permission` params object; defaults to an edit (write) tool call. */export function permissionParams(
   sessionId: string,
   toolCall: Record<string, unknown> = {
     toolCallId: "call_w",
@@ -182,12 +198,14 @@ export class FakePeer {
   };
 }
 
-/** Handshake handlers: initialize, session/new, set_config_option. Prompt behavior is per test. */
+/** Handshake handlers: initialize, session/new, session/load, set_config_option. Prompt is per test. */
 export function standardPeer(overrides: Record<string, Handler> = {}): FakePeer {
   const peer = new FakePeer({
     initialize: (p, m) => p.reply(m, { protocolVersion: 1, agentCapabilities: { loadSession: true } }),
     "session/new": (p, m) =>
       p.reply(m, { sessionId: "ses_fake1", configOptions: CONFIG_OPTIONS }),
+    // v2.4.3 keeps the stored model and answers with the `model` + `mode` options (T0).
+    "session/load": (p, m) => p.reply(m, { configOptions: CONFIG_OPTIONS }),
     "session/set_config_option": (p, m) =>
       p.reply(m, {
         configOptions: applyConfigOption(

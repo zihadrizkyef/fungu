@@ -4,6 +4,7 @@
 // Cakupan T6: pong mengalir + id sesi opencode terbentuk.
 // Cakupan T7: tool baca (`read` → baris `Read` dengan path absolut) + hasil dan jawaban isi berkas.
 // Cakupan T8: izin nyata — allow membuat berkas (`success`), reject tidak membuat berkas (`cancelled`).
+// Cakupan T10: proses dibunuh lalu resume (`session/load`) — fakta diingat, replay tidak digandakan.
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -171,6 +172,93 @@ describe("opencode real binary (manual probe, T6 pong)", () => {
       } finally {
         console.log(`REAL_OPENCODE_READ_REPORT\n${report.join("\n")}`);
         await session.close();
+        await rm(work, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(!process.env.FUNGU_REAL_OPENCODE_PROBE)(
+    "T10 skenario 7: proses mati lalu resume — opencode mengingat fakta dan replay dibuang",
+    { timeout: 600_000 },
+    async () => {
+      const report: string[] = [];
+      const work = await mkdtemp(join(tmpdir(), "fungu-oc-real-resume-"));
+      const fact = "BLUEBERRY-42";
+      const firstAnswer = "PINEAPPLE-7";
+      let opencodeSessionId: string | null = null;
+      try {
+        // Proses 1: tanam fakta unik.
+        const firstEvents: SessionEvent[] = [];
+        const first = new OpencodeAcpSession({
+          sessionId,
+          workingDirectory: work,
+          traceContext,
+          appendEvent: async (event) => {
+            firstEvents.push(event);
+          },
+          readProjection: async () => ({}) as never,
+          logger,
+          onOpencodeSessionId: (id) => {
+            opencodeSessionId = id;
+          },
+        });
+        const firstReceipt = first.admitPrompt(
+          `Remember this secret code: ${fact}. Reply with exactly ${firstAnswer} and nothing else.`,
+          { traceContext, model: MODEL },
+        );
+        if (firstReceipt.kind !== "started") throw new Error("expected started");
+        await firstReceipt.completion;
+        const firstComplete = payload(firstEvents.at(-1)!);
+        report.push(
+          `first: resultType=${firstComplete.resultType} response=${JSON.stringify(String(firstComplete.response).slice(0, 80))} opencodeSessionId=${opencodeSessionId}`,
+        );
+        expect(firstComplete.resultType).toBe("success");
+        expect(opencodeSessionId).toMatch(/^ses_/);
+        // Tutup proses seperti menutup sesi (proses dibunuh), lalu buka lagi dengan id tersimpan.
+        await first.close();
+
+        const secondEvents: SessionEvent[] = [];
+        const second = new OpencodeAcpSession({
+          sessionId,
+          workingDirectory: work,
+          resumeSessionId: opencodeSessionId,
+          traceContext,
+          appendEvent: async (event) => {
+            secondEvents.push(event);
+          },
+          readProjection: async () => ({}) as never,
+          logger,
+        });
+        try {
+          const secondReceipt = second.admitPrompt(
+            "What was the secret code I asked you to remember? Reply with only the code.",
+            { traceContext, model: MODEL },
+          );
+          if (secondReceipt.kind !== "started") throw new Error("expected started");
+          await secondReceipt.completion;
+          const secondComplete = payload(secondEvents.at(-1)!);
+          const deltas = ofType(secondEvents, SessionEventType.ModelStreaming)
+            .map((event) => String(payload(event).delta ?? ""))
+            .join("");
+          report.push(
+            [
+              `second: resultType=${secondComplete.resultType}`,
+              `resumeFailed=${second.resumeFailed}`,
+              `response=${JSON.stringify(String(secondComplete.response).slice(0, 120))}`,
+              `replayedFirstAnswerInStream=${deltas.includes(firstAnswer)}`,
+            ].join(" "),
+          );
+          expect(second.resumeFailed).toBe(false);
+          expect(secondComplete.resultType).toBe("success");
+          // opencode mengingat fakta dari proses sebelumnya (session/load memulihkan konteks).
+          expect(String(secondComplete.response)).toContain(fact);
+          // Riwayat yang diputar ulang tidak boleh masuk transkrip/stream Fungu (tidak ada ganda).
+          expect(deltas).not.toContain(firstAnswer);
+        } finally {
+          await second.close();
+        }
+      } finally {
+        console.log(`REAL_OPENCODE_RESUME_REPORT\n${report.join("\n")}`);
         await rm(work, { recursive: true, force: true });
       }
     },

@@ -11,8 +11,9 @@
  * The held-prompt queue, send-now and discard live in the controller (T9); this class runs one
  * turn at a time and rejects a second `admitPrompt` while busy.
  *
- * TODO(T10): `session/load` resume and cross-engine catch-up; every process starts a fresh
- * opencode session and the id is stored for later.
+ * Resume (docs §7): a new process loads the stored opencode session (`session/load`) and drops
+ * the replayed history, because Fungu already has the transcript. When load fails the session is
+ * recreated and `resumeFailed` tells the controller to send the whole history as catch-up.
  */
 import { resolve as resolvePath } from "node:path";
 import {
@@ -86,6 +87,8 @@ class OpencodeTurnError extends Error {
 export interface OpencodeSessionOptions {
   sessionId: SessionId;
   workingDirectory: string;
+  /** opencode session id from a previous process (`session/load`). */
+  resumeSessionId?: string | null;
   env?: NodeJS.ProcessEnv;
   /** Explicit binary (tests, override); default = resolved from PATH. */
   command?: string;
@@ -122,11 +125,15 @@ export class OpencodeAcpSession {
   private readonly cwd: string;
   private proc: OpencodeAcpProcess | null = null;
   private ready: Promise<void> | null = null;
-  private acpSessionId: string | null = null;
+  private acpSessionId: string | null;
   private freeModels: OpencodeModel[] = [];
   private currentModel: string | null = null;
   private currentAgentMode: string | null = null;
   private policyState: OpencodePolicy = opencodePolicyFromSessionMode(undefined);
+  /** Set when `session/load` failed: opencode lost the history, so catch-up must send it all. */
+  private resumeFailedFlag = false;
+  /** While `session/load` replays history its updates are dropped: Fungu already has them. */
+  private replaying = false;
   private turn: OpencodeActiveTurn | null = null;
   private lastTurn: OpencodeActiveTurn | null = null;
   private turnDone: Promise<void> = Promise.resolve();
@@ -145,6 +152,7 @@ export class OpencodeAcpSession {
 
   constructor(private readonly options: OpencodeSessionOptions) {
     this.cwd = resolvePath(options.workingDirectory);
+    this.acpSessionId = options.resumeSessionId ?? null;
     this.releaseStop = registerOpencodeStop(options.sessionId, () => this.stopTurn());
     this.streamPort = {
       workingDirectory: this.cwd,
@@ -192,6 +200,11 @@ export class OpencodeAcpSession {
 
   get lastTurnId(): TurnId | undefined {
     return this.lastTurn?.turnId;
+  }
+
+  /** `true` after `session/load` failed and a fresh opencode session replaced it. */
+  get resumeFailed(): boolean {
+    return this.resumeFailedFlag;
   }
 
   get policy(): OpencodePolicy {
@@ -334,7 +347,7 @@ export class OpencodeAcpSession {
     return ready;
   }
 
-  /** Spawn, `initialize`, then `session/new` (T10 adds `session/load` of the stored id). */
+  /** Spawn, `initialize`, then `session/load` (stored id) or `session/new`. */
   private async boot(): Promise<void> {
     const start = this.options.start ?? startOpencodeAcp;
     const proc = await start({
@@ -351,17 +364,52 @@ export class OpencodeAcpSession {
     this.options.logger?.info("opencode process started", {
       module: LOG_MODULE,
       sessionId: this.options.sessionId,
+      resumed: this.acpSessionId !== null,
     });
 
     await proc.client.request("initialize", ACP_INITIALIZE_PARAMS, BOOT_TIMEOUT_MS);
-    // TODO(T10): `session/load {sessionId, cwd, mcpServers: []}` of a stored id before this.
-    const result = asRecord(
-      await proc.client.request("session/new", { cwd: this.cwd, mcpServers: [] }, BOOT_TIMEOUT_MS),
-    );
-    const created = result.sessionId;
-    if (typeof created !== "string") throw new Error("opencode session/new returned no sessionId");
-    this.acpSessionId = created;
-    this.options.onOpencodeSessionId?.(created);
+    let result: Record<string, unknown> | null = null;
+    if (this.acpSessionId) {
+      // Replayed history arrives as session/update before the result; Fungu already has the
+      // transcript, so those updates are dropped while `replaying` is set.
+      this.replaying = true;
+      try {
+        result = asRecord(
+          await proc.client.request(
+            "session/load",
+            { sessionId: this.acpSessionId, cwd: this.cwd, mcpServers: [] },
+            BOOT_TIMEOUT_MS,
+          ),
+        );
+      } catch (error) {
+        if (!proc.alive) throw error;
+        // Bug: v2.4.3 menjawab `-32602 session not found` bila sesi lama sudah hilang. Jangan
+        // gagalkan giliran: buat sesi baru dan beri tahu controller agar mengirim seluruh riwayat
+        // sebagai catch-up (spec §7).
+        this.options.logger?.warn("opencode session/load failed; starting a fresh session", {
+          module: LOG_MODULE,
+          sessionId: this.options.sessionId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        this.resumeFailedFlag = true;
+        this.acpSessionId = null;
+      } finally {
+        this.replaying = false;
+      }
+    }
+    if (result === null) {
+      result = asRecord(
+        await proc.client.request(
+          "session/new",
+          { cwd: this.cwd, mcpServers: [] },
+          BOOT_TIMEOUT_MS,
+        ),
+      );
+      const created = result.sessionId;
+      if (typeof created !== "string") throw new Error("opencode session/new returned no sessionId");
+      this.acpSessionId = created;
+      this.options.onOpencodeSessionId?.(created);
+    }
     const config = parseAcpConfigOptions(result.configOptions);
     this.freeModels = selectOpencodeFreeModels(config);
     this.currentModel = config.find((o) => o.id === "model")?.currentValue ?? null;
@@ -399,7 +447,10 @@ export class OpencodeAcpSession {
       const proc = this.proc;
       const sessionId = this.acpSessionId;
       if (!proc || !sessionId) throw new Error("opencode process stopped");
-      const prompt = acpPromptBlocks(input, options.attachments ?? []);
+      const prompt = acpPromptBlocks(
+        options.contextPrefix ? options.contextPrefix + input : input,
+        options.attachments ?? [],
+      );
       const response = asRecord(
         await proc.client.request("session/prompt", { sessionId, prompt }),
       );
@@ -484,7 +535,7 @@ export class OpencodeAcpSession {
   }
 
   private onNotification(method: string, params: unknown): void {
-    if (method !== "session/update") return;
+    if (method !== "session/update" || this.replaying) return;
     const turn = this.turn;
     if (!turn) return;
     const update = asRecord(asRecord(params).update);
@@ -493,7 +544,11 @@ export class OpencodeAcpSession {
 
   private onRequest(method: string, params: unknown): Promise<unknown> {
     if (method === "session/request_permission") {
-      return handlePermissionRequest(this.permissionPort, () => this.turn, params);
+      return handlePermissionRequest(
+        this.permissionPort,
+        () => (this.replaying ? null : this.turn),
+        params,
+      );
     }
     return Promise.reject(new AcpRpcError(-32601, `Unsupported request: ${method}`));
   }

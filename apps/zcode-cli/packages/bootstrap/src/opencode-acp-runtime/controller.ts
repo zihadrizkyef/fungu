@@ -6,7 +6,9 @@
  * send-now (preempt) or guide. ACP cannot insert input into a running turn, so `guide` is held
  * like `queue`. The generic `createExternalPromptQueue` owns the `TurnSteer*` event order.
  *
- * TODO(T10): cross-engine catch-up (`contextPrefix`) and `runtimeCatchUp` land in T10.
+ * Resume and cross-engine catch-up (docs §7): the stored opencode id is loaded with
+ * `session/load`; turns another engine answered since opencode's last turn are prepended via
+ * `contextPrefix`, and `runtimeCatchUp()` returns opencode turns the ZCode runtime has not seen.
  */
 import { OPENCODE_PROVIDER_ID, opencodePolicyFromSessionMode } from "@zcode/shared/opencode";
 import {
@@ -17,12 +19,14 @@ import {
   type ExternalEngineControllerDeps,
   type ExternalEngineSelection,
 } from "../external-engine/index.js";
+import { buildOpencodeCatchUp, buildOpencodeRuntimeCatchUp } from "./contextCatchUp.js";
 import { registerOpencodeModeSync } from "./interactionBridge.js";
 import {
   OPENCODE_AGENT_NAME,
   OpencodeAcpSession,
   type OpencodeSessionOptions,
 } from "./opencodeSession.js";
+import { readStoredOpencodeSession, writeStoredOpencodeSession } from "./sessionResume.js";
 
 const LOG_MODULE = "bootstrap.opencode_acp_runtime";
 
@@ -42,12 +46,16 @@ export function createOpencodeController(
   seams: OpencodeControllerSeams = {},
 ): ExternalEngineController {
   let session: OpencodeAcpSession | null = null;
+  // Turns older than this moment were hydrated into the ZCode runtime on cold resume.
+  const runtimeSeenUntil = Date.now();
 
-  const ensureSession = (): OpencodeAcpSession => {
+  const ensureSession = async (): Promise<OpencodeAcpSession> => {
     if (session) return session;
+    const stored = await readStoredOpencodeSession(deps.sessionStore, deps.sessionId);
     session = new OpencodeAcpSession({
       sessionId: deps.sessionId,
       workingDirectory: deps.workingDirectory,
+      resumeSessionId: stored?.opencodeSessionId ?? null,
       ...(deps.env ? { env: deps.env } : {}),
       ...(seams.start ? { start: seams.start } : {}),
       traceContext: deps.traceContext,
@@ -56,11 +64,15 @@ export function createOpencodeController(
       sessionStore: deps.sessionStore,
       logger: deps.logger,
       onOpencodeSessionId: (opencodeSessionId) => {
-        // TODO(T10): persist as `fungu:opencode-session-id` and resume with `session/load`.
-        deps.logger.info("opencode session created", {
-          module: LOG_MODULE,
+        // Disimpan segera setelah `session/new` supaya proses baru bisa `session/load`.
+        void writeStoredOpencodeSession(deps.sessionStore, deps.sessionId, {
           opencodeSessionId,
-        });
+        }).catch((error: unknown) =>
+          deps.logger.warn("opencode session id persistence failed", {
+            module: LOG_MODULE,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
       },
     });
     return session;
@@ -79,13 +91,21 @@ export function createOpencodeController(
       activeTurnId: () => session?.activeTurnId,
       lastTurnId: () => session?.lastTurnId,
       startTurn: async (input, payload, options) => {
-        const current = ensureSession();
+        const current = await ensureSession();
         // `undefined` = mode absent: keep the live policy, never silently downgrade or upgrade.
         if (payload.mode !== undefined) {
           current.setPolicy(opencodePolicyFromSessionMode(payload.mode));
         }
+        // Giliran yang dijawab mesin lain sejak giliran opencode terakhir; saat `session/load`
+        // gagal, seluruh riwayat Fungu dikirim karena opencode kehilangan konteksnya.
+        const contextPrefix = await buildOpencodeCatchUp(
+          deps.sessionStore,
+          deps.sessionId,
+          current.resumeFailed,
+        );
         return current.admitPrompt(input, {
           ...options,
+          ...(contextPrefix ? { contextPrefix } : {}),
           model: payload.selection.modelId,
         });
       },
@@ -118,8 +138,8 @@ export function createOpencodeController(
       queue.admit(input, { selection, mode }, options),
     ownsPendingInput: (pendingInputId) => queue.owns(pendingInputId),
     discardPendingInput: (pendingInputId, reason) => queue.discard(pendingInputId, reason),
-    // TODO(T10): opencode turns the ZCode runtime has not seen.
-    runtimeCatchUp: async () => undefined,
+    runtimeCatchUp: () =>
+      buildOpencodeRuntimeCatchUp(deps.sessionStore, deps.sessionId, runtimeSeenUntil),
     close: async () => {
       releaseModeSync();
       await session?.close();

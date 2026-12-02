@@ -12,3 +12,4 @@ export {
   syncOpencodeLivePermissionMode,
 } from "./interactionBridge.js";
 export { normalizeOpencodeTool } from "./opencodeTools.js";
+export { readStoredOpencodeSession, writeStoredOpencodeSession } from "./sessionResume.js";

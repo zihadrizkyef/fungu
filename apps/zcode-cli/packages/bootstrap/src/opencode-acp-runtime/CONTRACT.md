@@ -6,7 +6,7 @@ Implemented in T6 (core runtime):
 
 - `opencodeExternalEngine` (`engine.ts`): opencode registered as an [external engine](../external-engine/CONTRACT.md) for provider `opencode-acp`; the v4 join points reach it only through that registry.
 - `createOpencodeController` (one per session): `handles` / `admit` / `close`. `admit` starts the process lazily and calls the session.
-- `OpencodeAcpSession`: one long-lived `opencode acp` process, started lazily on the first prompt (`initialize`, then `session/new`), and restarted after a crash. Maps `session/update` text/reasoning chunks to the same SessionEvents the ZCode runtime emits (`ModelSelected`, `TurnStarted`, `ModelStreaming`, `ModelComplete`, `TurnComplete`/`TurnError`) through `appendEvent`, serialized in stream order. Before each prompt it sets the free model through `session/set_config_option` and reads the returned `configOptions` (v2.4.3, T0).
+- `OpencodeAcpSession`: one long-lived `opencode acp` process, started lazily on the first prompt (`initialize`, then `session/load` of the stored id or `session/new`), and restarted after a crash (T10). Maps `session/update` text/reasoning chunks to the same SessionEvents the ZCode runtime emits (`ModelSelected`, `TurnStarted`, `ModelStreaming`, `ModelComplete`, `TurnComplete`/`TurnError`) through `appendEvent`, serialized in stream order. Before each prompt it sets the free model through `session/set_config_option` and reads the returned `configOptions` (v2.4.3, T0).
 - Only free models are sent to opencode; any other model id ends the turn with `fungu.opencode.noFreeModel` before a prompt reaches opencode.
 
 Implemented in T7 (tool mapping):
@@ -25,9 +25,11 @@ Implemented in T9 (stop, queue, send-now):
 - `createOpencodeController` uses the generic `createExternalPromptQueue` (`../external-engine/promptQueue.ts`): idle → start; busy + queue (or `guide`, which opencode cannot steer mid-turn) → held with `TurnSteerQueued` and drained FIFO after the running turn ends (durable user row first, then `TurnSteerDrained`, then the new turn); busy + send-now → `stopTurn()` then the new prompt. `ownsPendingInput`/`discardPendingInput` expose and remove held items (`TurnSteerDiscarded`). `switchCollaborationMode` updates the held items' payload so they run with the newest mode.
 - `OpencodeAcpSession.stopTurn()`: answers open permission dialogs `{outcome:"cancelled"}` (+ `PermissionDenied`), sends `session/cancel {sessionId}`, and ends the turn `cancelled` when the prompt returns `stopReason:"cancelled"`. If opencode does not end the prompt within 5 s the whole process tree is killed (`taskkill /T /F` / SIGTERM); the turn still ends cancelled and the next prompt starts a fresh process.
 
-Not implemented here (separate tasks; the code has `TODO(T10)` markers):
+Implemented in T10 (resume + cross-engine catch-up):
 
-- T10 resume and cross-engine catch-up: every process starts a fresh `session/new`; the new id is reported through `onOpencodeSessionId` but not persisted/loaded yet.
+- `sessionResume.ts`: the opencode session id (`ses_...`) is stored right after `session/new` as the generic session entry `fungu:opencode-session-id` (`readStoredOpencodeSession` / `writeStoredOpencodeSession`).
+- `OpencodeAcpSession`: a new process resumes with `session/load {sessionId, cwd, mcpServers: []}` using the absolute workspace `cwd`; every `session/update` and permission request while loading is dropped because Fungu already has the transcript (no duplicate messages). When load fails (`-32602 session not found`, ...) the session starts a fresh `session/new`, stores the new id, and sets `resumeFailed`.
+- `contextCatchUp.ts`: turns another engine answered since opencode's last own message are prepended via `contextPrefix` (all history after a failed load); `runtimeCatchUp()` returns opencode turns the ZCode runtime has not seen (after its last non-opencode message, created after process start). Stored and displayed messages keep their original text.
 
 Invariants:
 
