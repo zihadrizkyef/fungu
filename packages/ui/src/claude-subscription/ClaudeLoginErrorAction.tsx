@@ -1,4 +1,4 @@
-import { XIcon, LogInIcon } from "lucide-react";
+import { LoaderCircle, LogInIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -29,16 +29,25 @@ export function ClaudeLoginErrorAction({ onLoggedIn }: { onLoggedIn?: () => void
       size="sm"
       className="shrink-0 gap-1.5"
       data-testid="chat-error-claude-login"
+      title={
+        login.pending ? intl.formatMessage({ id: "chat.toolbar.claudeLogin.cancel" }) : undefined
+      }
       onClick={login.pending ? login.cancel : login.start}
     >
       {login.pending ? (
-        <XIcon className="size-3.5" aria-hidden="true" />
+        <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
       ) : (
         <LogInIcon className="size-3.5" aria-hidden="true" />
       )}
       {intl.formatMessage({
-        id: login.pending ? "chat.toolbar.claudeLogin.cancel" : "chat.toolbar.claudeLogin",
+        id: login.pending ? "chat.toolbar.claudeLogin.waiting" : "chat.toolbar.claudeLogin",
       })}
+      {login.pending ? (
+        <XIcon
+          className="size-3 opacity-45 transition-opacity group-hover/button:opacity-100"
+          aria-hidden="true"
+        />
+      ) : null}
     </Button>
   );
 }

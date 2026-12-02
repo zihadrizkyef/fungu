@@ -16,7 +16,7 @@
  * 三件套不能全部门控在 config!==null 上——草稿态会整体不渲染。
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlarmClockIcon, LogInIcon, XIcon } from "lucide-react";
+import { AlarmClockIcon, LoaderCircle, LogInIcon, XIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
@@ -1449,20 +1449,31 @@ function V4ComposerModelControlsImpl({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-7 px-2 text-ui-sm"
+          className="h-7 px-2 text-ui-sm text-foreground-subtle hover:text-foreground"
           data-testid="chat-claude-login"
+          title={
+            claudeLogin.pending
+              ? intl.formatMessage({ id: "chat.toolbar.claudeLogin.cancel" })
+              : undefined
+          }
           onClick={claudeLogin.pending ? claudeLogin.cancel : claudeLogin.start}
         >
           {claudeLogin.pending ? (
-            <XIcon aria-hidden="true" />
+            <LoaderCircle className="animate-spin" aria-hidden="true" />
           ) : (
             <LogInIcon aria-hidden="true" />
           )}
           {intl.formatMessage({
             id: claudeLogin.pending
-              ? "chat.toolbar.claudeLogin.cancel"
+              ? "chat.toolbar.claudeLogin.waiting"
               : "chat.toolbar.claudeLogin",
           })}
+          {claudeLogin.pending ? (
+            <XIcon
+              className="ml-0.5 opacity-45 transition-opacity group-hover/button:opacity-100"
+              aria-hidden="true"
+            />
+          ) : null}
         </Button>
       ) : null}
       {highspeedPresented && highspeedExpiresAt !== undefined ? (

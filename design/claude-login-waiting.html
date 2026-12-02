@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fungu — status menunggu login Claude</title>
+    <style>
+      :root {
+        --bg: #1e1a16;
+        --card: #2b2620;
+        --secondary: #352e26;
+        --border: rgba(255, 255, 255, 0.1);
+        --border-strong: rgba(255, 255, 255, 0.18);
+        --fg: #f5f5f4;
+        --muted: color-mix(in oklab, #d6d3d1 60%, transparent);
+        --subtlest: color-mix(in oklab, #d6d3d1 30%, transparent);
+        --hover: rgba(255, 255, 255, 0.05);
+        --hover-strong: rgba(255, 255, 255, 0.09);
+        --brand: #e59a2e;
+        --warning: #ff8a30;
+        font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+        color: var(--fg);
+        background: var(--bg);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 28px 48px;
+        background: radial-gradient(1200px 500px at 50% -160px, #2a241d 0%, var(--bg) 60%);
+        min-height: 100vh;
+      }
+      h1 {
+        font-size: 17px;
+        font-weight: 600;
+        margin: 0 0 4px;
+        letter-spacing: -0.01em;
+      }
+      .sub {
+        margin: 0 0 28px;
+        font-size: 12.5px;
+        color: var(--muted);
+        line-height: 1.5;
+        max-width: 760px;
+      }
+      .board {
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+        max-width: 780px;
+      }
+      .option {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.16);
+        overflow: hidden;
+      }
+      .option-head {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 12px 16px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .tag {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--brand);
+      }
+      .option-name {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .option-note {
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-left: auto;
+        text-align: right;
+      }
+      .option-body {
+        padding: 18px 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .row-label {
+        font-size: 10.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--subtlest);
+        margin-bottom: -6px;
+      }
+
+      /* ---------- composer replica ---------- */
+      .composer {
+        width: 100%;
+        max-width: 660px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--card);
+        padding: 12px 14px 10px;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+      }
+      .crumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+      .pill-mini {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 7px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        color: var(--fg);
+        font-size: 11.5px;
+      }
+      .input-line {
+        font-size: 13.5px;
+        color: var(--subtlest);
+        padding: 2px 2px 14px;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .toolbar .push {
+        margin-left: auto;
+      }
+      .tool-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 6px;
+        border-radius: 7px;
+        color: var(--muted);
+      }
+      .send {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        background: var(--brand);
+        display: grid;
+        place-items: center;
+        color: #241c10;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .composer-pending {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* ---------- settings replica ---------- */
+      .settings {
+        width: 100%;
+        max-width: 660px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 14px 16px;
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .settings-copy {
+        min-width: 0;
+      }
+      .settings-title {
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 3px;
+      }
+      .settings-desc {
+        font-size: 11.5px;
+        color: var(--muted);
+        line-height: 1.45;
+        max-width: 360px;
+      }
+      .settings-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-top: 2px;
+      }
+      .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        color: var(--fg);
+        font-size: 12px;
+        background: transparent;
+        white-space: nowrap;
+      }
+
+      /* ---------- shared bits ---------- */
+      .spin {
+        width: 11px;
+        height: 11px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(229, 154, 46, 0.28);
+        border-top-color: var(--brand);
+        display: inline-block;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .x {
+        display: inline-grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        color: var(--muted);
+      }
+      .x svg {
+        width: 10px;
+        height: 10px;
+        stroke-width: 2;
+      }
+      .sep {
+        width: 1px;
+        height: 12px;
+        background: var(--border-strong);
+      }
+      kbd {
+        font-family: inherit;
+        font-size: 10px;
+        color: var(--subtlest);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 4px;
+      }
+
+      /* A: pill / chip */
+      .a-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 28px;
+        padding: 0 8px 0 10px;
+        border-radius: 999px;
+        background: var(--hover);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .a-pill:hover {
+        background: var(--hover-strong);
+        color: var(--fg);
+      }
+      .a-pill .x:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--fg);
+      }
+
+      /* B: plain text + icon button */
+      .b-text {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .b-x {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        color: var(--muted);
+      }
+      .b-x:hover {
+        background: var(--hover);
+        color: var(--fg);
+      }
+      .b-x svg {
+        width: 12px;
+        height: 12px;
+        stroke-width: 2;
+      }
+
+      /* C: text + trailing faint x */
+      .c-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .c-wrap .x {
+        opacity: 0.45;
+      }
+      .c-wrap:hover .x {
+        opacity: 1;
+        background: var(--hover);
+      }
+      .c-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-left: 2px;
+        opacity: 0;
+      }
+      .c-wrap:hover + .c-hint,
+      .c-hint:hover {
+        opacity: 1;
+      }
+      .foot {
+        max-width: 760px;
+        margin-top: 26px;
+        font-size: 11.5px;
+        color: var(--subtlest);
+        line-height: 1.6;
+      }
+      .foot b {
+        color: var(--muted);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Status menunggu login Claude</h1>
+    <p class="sub">
+      Tiga cara menampilkan "Menunggu login…" dengan tombol batal di ujungnya. Semua tombol tetap
+      bisa diklik untuk membatalkan; Esc juga membatalkan dari mana saja. Warna memakai token Fungu
+      (dark theme) yang sedang aktif.
+    </p>
+
+    <div class="board">
+      <!-- A -->
+      <section class="option">
+        <header class="option-head">
+          <span class="tag">A</span>
+          <span class="option-name">Pil status</span>
+          <span class="option-note">Paling jelas bisa diklik · membingkai spinner + ✕</span>
+        </header>
+        <div class="option-body">
+          <div class="row-label">Composer</div>
+          <div class="composer">
+            <div class="crumb">
+              <span class="pill-mini">▢ Fungu</span>
+              <span>⌘ main</span>
+            </div>
+            <div class="input-line">Ask Fungu anything. @ to add context…</div>
+            <div class="toolbar">
+              <span class="tool-btn">＋</span>
+              <span class="tool-btn">◔ Full access</span>
+              <span class="tool-btn">▤ Computer Use</span>
+              <span class="push"></span>
+              <span class="composer-pending a-pill" title="Batalkan login (Esc)">
+                <span class="spin"></span>
+                <span>Menunggu login…</span>
+                <span class="sep"></span>
+                <span class="x"
+                  ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 6l12 12M18 6L6 18"/></svg
+                ></span>
+              </span>
+              <span class="send">↑</span>
+            </div>
+          </div>
+          <div class="row-label">Settings — Claude subscription</div>
+          <div class="settings">
+            <div class="settings-copy">
+              <div class="settings-title">Claude CLI</div>
+              <div class="settings-desc">Not logged in. Press Login to sign in with your Claude account.</div>
+            </div>
+            <div class="settings-actions">
+              <span class="composer-pending a-pill" title="Batalkan login (Esc)">
+                <span class="spin"></span>
+                <span>Menunggu login…</span>
+                <span class="sep"></span>
+                <span class="x"
+                  ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 6l12 12M18 6L6 18"/></svg
+                ></span>
+              </span>
+              <span class="btn-outline">⟳ Recheck</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- B -->
+      <section class="option">
+        <header class="option-head">
+          <span class="tag">B</span>
+          <span class="option-name">Teks + tombol ✕ terpisah</span>
+          <span class="option-note">Paling tenang · ✕ punya target sendiri</span>
+        </header>
+        <div class="option-body">
+          <div class="row-label">Composer</div>
+          <div class="composer">
+            <div class="crumb">
+              <span class="pill-mini">▢ Fungu</span>
+              <span>⌘ main</span>
+            </div>
+            <div class="input-line">Ask Fungu anything. @ to add context…</div>
+            <div class="toolbar">
+              <span class="tool-btn">＋</span>
+              <span class="tool-btn">◔ Full access</span>
+              <span class="tool-btn">▤ Computer Use</span>
+              <span class="push"></span>
+              <span class="composer-pending">
+                <span class="spin"></span>
+                <span class="b-text">Menunggu login…</span>
+                <span class="b-x" title="Batalkan login (Esc)"
+                  ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 6l12 12M18 6L6 18"/></svg
+                ></span>
+              </span>
+              <span class="send">↑</span>
+            </div>
+          </div>
+          <div class="row-label">Settings — Claude subscription</div>
+          <div class="settings">
+            <div class="settings-copy">
+              <div class="settings-title">Claude CLI</div>
+              <div class="settings-desc">Not logged in. Press Login to sign in with your Claude account.</div>
+            </div>
+            <div class="settings-actions">
+              <span class="btn-outline">
+                <span class="spin"></span>
+                Menunggu login…
+                <span class="b-x"
+                  ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 6l12 12M18 6L6 18"/></svg
+                ></span>
+              </span>
+              <span class="btn-outline">⟳ Recheck</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- C -->
+      <section class="option">
+        <header class="option-head">
+          <span class="tag">C</span>
+          <span class="option-name">Teks + ✕ tipis di ujung</span>
+          <span class="option-note">Paling ringan · ✕ menebal saat hover</span>
+        </header>
+        <div class="option-body">
+          <div class="row-label">Composer</div>
+          <div class="composer">
+            <div class="crumb">
+              <span class="pill-mini">▢ Fungu</span>
+              <span>⌘ main</span>
+            </div>
+            <div class="input-line">Ask Fungu anything. @ to add context…</div>
+            <div class="toolbar">
+              <span class="tool-btn">＋</span>
+              <span class="tool-btn">◔ Full access</span>
+              <span class="tool-btn">▤ Computer Use</span>
+              <span class="push"></span>
+              <span class="composer-pending">
+                <span class="spin"></span>
+                <span class="c-wrap" title="Batalkan login (Esc)">
+                  <span>Menunggu login…</span>
+                  <span class="x"
+                    ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 6l12 12M18 6L6 18"/></svg
+                  ></span>
+                </span>
+                <span class="c-hint"><kbd>Esc</kbd></span>
+              </span>
+              <span class="send">↑</span>
+            </div>
+          </div>
+          <div class="row-label">Settings — Claude subscription</div>
+          <div class="settings">
+            <div class="settings-copy">
+              <div class="settings-title">Claude CLI</div>
+              <div class="settings-desc">Not logged in. Press Login to sign in with your Claude account.</div>
+            </div>
+            <div class="settings-actions">
+              <span class="btn-outline">
+                <span class="spin"></span>
+                Menunggu login…
+                <span class="x"
+                  ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 6l12 12M18 6L6 18"/></svg
+                ></span>
+              </span>
+              <span class="btn-outline">⟳ Recheck</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="foot">
+      Catatan teknis: semua varian memakai <b>satu</b> tombol yang sama (label + ikon ✕), jadi
+      klik di mana pun pada elemen membatalkan login. <b>Esc</b> dan <b>Ctrl+C</b> tetap berfungsi.
+      Status spinner tetap tampil supaya jelas proses login masih berjalan sampai dibatalkan.
+    </p>
+  </body>
+</html>

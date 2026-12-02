@@ -72,19 +72,30 @@ export function ClaudeSubscriptionCard({ claude }: { claude: ClaudeSubscriptionS
                   <Button
                     variant={claude.loginPending ? "outline" : "default"}
                     size="sm"
+                    title={
+                      claude.loginPending
+                        ? t("settings.claudeSubscription.loginCancel")
+                        : undefined
+                    }
                     onClick={claude.loginPending ? claude.cancelLogin : claude.startLogin}
                     data-testid="claude-subscription-login"
                   >
                     {claude.loginPending ? (
-                      <XIcon aria-hidden="true" />
+                      <LoaderCircle className="animate-spin" aria-hidden="true" />
                     ) : (
                       <LogInIcon aria-hidden="true" />
                     )}
                     {t(
                       claude.loginPending
-                        ? "settings.claudeSubscription.loginCancel"
+                        ? "settings.claudeSubscription.loginWaiting"
                         : "settings.claudeSubscription.login",
                     )}
+                    {claude.loginPending ? (
+                      <XIcon
+                        className="ml-0.5 opacity-45 transition-opacity group-hover/button:opacity-100"
+                        aria-hidden="true"
+                      />
+                    ) : null}
                   </Button>
                 ) : null}
                 <Button
