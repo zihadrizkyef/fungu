@@ -6352,6 +6352,7 @@ const zhCN: Record<string, string> = {
   "chat.toolbar.combined.selectModel": "选择模型",
   "chat.toolbar.model.label": "选择模型",
   "chat.toolbar.model.claudeGroup": "Claude（订阅）",
+  "chat.toolbar.model.opencodeGroup": "opencode（免费）",
   "chat.toolbar.claudeLogin": "登录 Claude",
   "chat.toolbar.claudeLogin.waiting": "等待登录…",
   "chat.toolbar.claudeLogin.cancel": "取消",

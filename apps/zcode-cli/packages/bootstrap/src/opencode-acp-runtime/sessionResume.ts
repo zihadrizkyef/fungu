@@ -1,0 +1,33 @@
+/**
+ * Stores the opencode session id (`ses_...`) for `session/load` as a generic session-store
+ * entry (`fungu:opencode-session-id`). A missing entry means a fresh opencode session.
+ */
+import { OPENCODE_SESSION_ENTRY_TYPE } from "@zcode/shared/opencode";
+import type { SessionId, SessionStorePort } from "@zcode/contracts";
+import { readEngineSessionEntry, writeEngineSessionEntry } from "../external-engine/index.js";
+
+export interface StoredOpencodeSession {
+  opencodeSessionId: string;
+  model?: string | null;
+  [key: string]: unknown;
+}
+
+const isStored = (data: unknown): data is StoredOpencodeSession =>
+  typeof data === "object" &&
+  data !== null &&
+  typeof (data as StoredOpencodeSession).opencodeSessionId === "string";
+
+export function readStoredOpencodeSession(
+  store: SessionStorePort | undefined,
+  sessionId: SessionId,
+): Promise<StoredOpencodeSession | null> {
+  return readEngineSessionEntry(store, sessionId, OPENCODE_SESSION_ENTRY_TYPE, isStored);
+}
+
+export function writeStoredOpencodeSession(
+  store: SessionStorePort | undefined,
+  sessionId: SessionId,
+  data: StoredOpencodeSession,
+): Promise<void> {
+  return writeEngineSessionEntry(store, sessionId, OPENCODE_SESSION_ENTRY_TYPE, data);
+}

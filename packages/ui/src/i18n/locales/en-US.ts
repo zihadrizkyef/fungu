@@ -6799,6 +6799,7 @@ const enUS: Record<string, string> = {
   "chat.toolbar.combined.selectModel": "Select model",
   "chat.toolbar.model.label": "Choose model",
   "chat.toolbar.model.claudeGroup": "Claude (subscription)",
+  "chat.toolbar.model.opencodeGroup": "opencode (free)",
   "chat.toolbar.claudeLogin": "Login Claude",
   "chat.toolbar.claudeLogin.waiting": "Waiting for login…",
   "chat.toolbar.claudeLogin.cancel": "Cancel",

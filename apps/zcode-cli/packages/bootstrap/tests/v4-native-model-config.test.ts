@@ -16,6 +16,14 @@ import type {
   V4CommandCoreHost,
   V4SessionRecordView,
 } from "../src/zcode-protocol-v4/commands/types.js";
+import { claudeExternalEngine } from "../src/claude-cli-runtime/index.js";
+import { registerExternalEngine } from "../src/external-engine/index.js";
+import { opencodeExternalEngine } from "../src/opencode-acp-runtime/index.js";
+
+// Fungu: mesin luar dikenali lewat registry yang diisi composition root (create-app); test ini
+// memakai handler langsung, jadi mendaftarkannya sendiri.
+registerExternalEngine(claudeExternalEngine);
+registerExternalEngine(opencodeExternalEngine);
 
 /** 切换前的结构化选型。 */
 const PREVIOUS_SELECTION = { providerId: "prov-a", modelId: "old-model" };
@@ -469,6 +477,18 @@ describe("applyRequestedSessionConfig（createSession.config 消费）", () => {
     const record = makeRecord(app);
     await applyRequestedSessionConfig(makeHost(record), record, {
       modelSelection: { providerId: "claude-cli", modelId: "haiku" },
+      mode: "yolo",
+    });
+    expect(app.setModel).not.toHaveBeenCalled();
+    expect(app.runtime.emitModelSelected).not.toHaveBeenCalled();
+    expect(app.runtime.setExecutionState).toHaveBeenCalledWith({ mode: "yolo" }, TRACE);
+  });
+
+  it("Fungu: opencode-acp juga mesin luar, dilewati registry dan mode tetap diterapkan", async () => {
+    const app = makeApp();
+    const record = makeRecord(app);
+    await applyRequestedSessionConfig(makeHost(record), record, {
+      modelSelection: { providerId: "opencode-acp", modelId: "opencode/big-pickle" },
       mode: "yolo",
     });
     expect(app.setModel).not.toHaveBeenCalled();

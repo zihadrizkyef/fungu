@@ -1,0 +1,634 @@
+/**
+ * opencode chat runtime (docs/fungu/opencode-subscription.md): one long-lived `opencode acp`
+ * process per Fungu session, started lazily on the first prompt and restarted (with
+ * `session/load`) when it died between turns.
+ *
+ * It never reads opencode's auth files and never installs anything. Every observable fact goes
+ * through `appendEvent`, in stream order, so the v4 projection, session store, and the
+ * permission dialog are reused as-is. Stream mapping and permission bridging live in sibling
+ * modules (`opencodeStream`, `opencodePermission`).
+ */
+import { resolve as resolvePath } from "node:path";
+import {
+  ACP_INITIALIZE_PARAMS,
+  AcpRpcError,
+  acpPromptBlocks,
+  classifyOpencodeError,
+  isOpencodeErrorRetryable,
+  opencodePolicyFromSessionMode,
+  parseAcpConfigOptions,
+  selectOpencodeFreeModels,
+  OPENCODE_PROVIDER_ID,
+  type OpencodeErrorCode,
+  type OpencodeModel,
+  type OpencodePolicy,
+} from "@zcode/shared/opencode";
+import {
+  OpencodeNotInstalledError,
+  startOpencodeAcp,
+  type OpencodeAcpProcess,
+  type StartOpencodeAcpOptions,
+} from "@zcode/shared/opencode/node";
+import {
+  SessionEventType,
+  createMessageId,
+  createQueryId,
+  createSessionEvent,
+  createTurnId,
+  type Logger,
+  type SessionEvent,
+  type SessionId,
+  type SessionProjection,
+  type SessionStorePort,
+  type TraceContext,
+  type TurnId,
+} from "@zcode/contracts";
+import type { PromptAdmissionReceipt, TurnResult } from "@zcode/core";
+import {
+  externalAttachmentMetas,
+  saveExternalAssistantMessage,
+  saveExternalToolPart,
+  saveExternalUserMessage,
+  type ExternalEngineAdmitOptions,
+} from "../external-engine/index.js";
+import { registerOpencodeStop } from "./interactionBridge.js";
+import {
+  closeOpencodeSegments,
+  handleAcpUpdate,
+  type OpencodeStreamPort,
+} from "./opencodeStream.js";
+import { handlePermissionRequest, type OpencodePermissionPort } from "./opencodePermission.js";
+import type { OpencodeActiveTurn, OpencodeToolRecord } from "./opencodeTurn.js";
+
+/** Agent name stored on the messages this engine writes (catch-up and labels read it). */
+export const OPENCODE_AGENT_NAME = "opencode-acp";
+const LOG_MODULE = "bootstrap.opencode_acp_runtime";
+/** How long to wait for the prompt to end after `session/cancel` before killing the process. */
+const STOP_GRACE_MS = 5_000;
+const BOOT_TIMEOUT_MS = 60_000;
+
+/** A failure with a stable Fungu code, thrown before the prompt reaches opencode. */
+class OpencodeTurnError extends Error {
+  constructor(
+    readonly code: OpencodeErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export interface OpencodeSessionOptions {
+  sessionId: SessionId;
+  workingDirectory: string;
+  /** opencode session id from a previous process (`session/load`). */
+  resumeSessionId?: string | null;
+  env?: NodeJS.ProcessEnv;
+  /** Explicit binary (tests, override); default = resolved from PATH. */
+  command?: string;
+  /** Test seam: replaces the real process start. */
+  start?: (options: StartOpencodeAcpOptions) => Promise<OpencodeAcpProcess>;
+  traceContext: TraceContext;
+  appendEvent: (event: SessionEvent, traceContext: TraceContext) => Promise<void>;
+  /** Projection returned in `TurnResult` after the turn's events are appended. */
+  readProjection: () => Promise<SessionProjection>;
+  sessionStore?: SessionStorePort;
+  logger?: Logger;
+  /** Called when a new opencode session id exists, so it can be stored for `session/load`. */
+  onOpencodeSessionId?: (opencodeSessionId: string) => void;
+}
+
+export interface OpencodeAdmitOptions extends ExternalEngineAdmitOptions {
+  /** Free model id from the composer; empty = first free model opencode offers. */
+  model?: string;
+}
+
+interface TurnOutcome {
+  stopReason: string;
+  usage?: { inputTokens: number; outputTokens: number; cacheReadTokens: number };
+  error?: { code: OpencodeErrorCode; message: string };
+}
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+const num = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+export class OpencodeAcpSession {
+  private readonly cwd: string;
+  private proc: OpencodeAcpProcess | null = null;
+  private ready: Promise<void> | null = null;
+  private acpSessionId: string | null;
+  private freeModels: OpencodeModel[] = [];
+  private currentModel: string | null = null;
+  private currentAgentMode: string | null = null;
+  private policyState: OpencodePolicy = opencodePolicyFromSessionMode(undefined);
+  /** Set when `session/load` failed: opencode lost the history, so catch-up must send it all. */
+  private resumeFailedFlag = false;
+  /** While `session/load` replays history its updates are dropped: Fungu already has them. */
+  private replaying = false;
+  private turn: OpencodeActiveTurn | null = null;
+  private lastTurn: OpencodeActiveTurn | null = null;
+  private turnDone: Promise<void> = Promise.resolve();
+  private turnNumber = 0;
+  private stopRequested = false;
+  private stopTimer: ReturnType<typeof setTimeout> | null = null;
+  private closed = false;
+  private eventQueue: Promise<void> = Promise.resolve();
+  private readonly tools = new Map<string, OpencodeToolRecord>();
+  private readonly pendingInteractions = new Set<() => void>();
+  private readonly pendingApprovals = new Map<string, () => void>();
+  private readonly releaseStop: () => void;
+  private readonly streamPort: OpencodeStreamPort;
+  private readonly permissionPort: OpencodePermissionPort;
+
+  constructor(private readonly options: OpencodeSessionOptions) {
+    this.cwd = resolvePath(options.workingDirectory);
+    this.acpSessionId = options.resumeSessionId ?? null;
+    this.releaseStop = registerOpencodeStop(options.sessionId, () => this.stopTurn());
+    this.streamPort = {
+      workingDirectory: this.cwd,
+      tools: this.tools,
+      emit: (turn, type, payload) => this.emit(turn, type, payload),
+      persist: (task, what) => this.persist(task, what),
+      saveToolPart: async (turn, key, status, output) => {
+        const store = this.options.sessionStore;
+        const record = this.tools.get(key);
+        if (!store || !record) return;
+        await saveExternalToolPart(store, {
+          sessionId: this.options.sessionId,
+          messageId: turn.assistantMessageId,
+          callId: key,
+          record: {
+            partId: record.partId,
+            startedAt: record.startedAt,
+            tool: record.tool,
+            input: record.input,
+          },
+          status,
+          output,
+        });
+      },
+    };
+    this.permissionPort = {
+      ...this.streamPort,
+      policy: () => this.policyState,
+      pendingInteractions: this.pendingInteractions,
+      pendingApprovals: this.pendingApprovals,
+    };
+  }
+
+  get busy(): boolean {
+    return this.turn !== null;
+  }
+
+  get idle(): Promise<void> {
+    return this.turnDone;
+  }
+
+  get activeTurnId(): TurnId | undefined {
+    return this.turn?.turnId;
+  }
+
+  get lastTurnId(): TurnId | undefined {
+    return this.lastTurn?.turnId;
+  }
+
+  /** `true` after `session/load` failed and a fresh opencode session replaced it. */
+  get resumeFailed(): boolean {
+    return this.resumeFailedFlag;
+  }
+
+  get policy(): OpencodePolicy {
+    return this.policyState;
+  }
+
+  /**
+   * Sets the session policy. Takes effect for the next permission request immediately (no
+   * respawn); the agent mode (`build`/`plan`) is applied when the next turn starts. Moving to
+   * full access approves the dialogs that are still open.
+   */
+  setPolicy(policy: OpencodePolicy): void {
+    this.policyState = policy;
+    if (policy.autoAllow === "all") {
+      for (const approve of [...this.pendingApprovals.values()]) approve();
+    }
+  }
+
+  admitPrompt(input: string, options: OpencodeAdmitOptions): PromptAdmissionReceipt {
+    if (this.closed) throw new Error("opencode session is closed");
+    if (this.turn) throw new Error("An opencode turn is still running");
+
+    const turnId = createTurnId();
+    const queryId = options.queryId ?? createQueryId();
+    const traceContext: TraceContext = { ...options.traceContext, turnId, queryId };
+    this.turnNumber += 1;
+    this.stopRequested = false;
+
+    let resolveTurn!: (result: TurnResult) => void;
+    let rejectTurn!: (error: unknown) => void;
+    const completion = new Promise<TurnResult>((resolve, reject) => {
+      resolveTurn = resolve;
+      rejectTurn = reject;
+    });
+    const turn: OpencodeActiveTurn = {
+      turnId,
+      inputId: options.inputId,
+      queryId,
+      // Caller-provided id keeps the TurnSteerDrained row and the new turn anchored to the same
+      // message; the caller then owns the store write.
+      userMessageId: options.userMessageId ?? createMessageId(),
+      assistantMessageId: createMessageId(),
+      traceContext,
+      text: "",
+      segments: [],
+      openText: null,
+      openThinking: null,
+      toolCallCount: 0,
+      startedAt: Date.now(),
+      resolve: resolveTurn,
+      reject: rejectTurn,
+    };
+    this.turn = turn;
+    this.lastTurn = turn;
+    this.turnDone = completion.then(
+      () => undefined,
+      () => undefined,
+    );
+
+    // ModelSelected must precede TurnStarted: the projection records the turn's model at
+    // TurnStarted from the config at that moment (same ordering rule as the Claude runtime).
+    if (options.model) {
+      this.emit(turn, SessionEventType.ModelSelected, {
+        modelSelection: { providerId: OPENCODE_PROVIDER_ID, modelId: options.model },
+      });
+    }
+    const attachmentMetas = externalAttachmentMetas(options.attachments ?? []);
+    if (options.userMessageId === undefined) {
+      this.persist(
+        () =>
+          this.options.sessionStore
+            ? saveExternalUserMessage(this.options.sessionStore, {
+                agentName: OPENCODE_AGENT_NAME,
+                sessionId: this.options.sessionId,
+                messageId: turn.userMessageId,
+                createdAt: turn.startedAt,
+                text: input,
+                attachments: attachmentMetas,
+              })
+            : Promise.resolve(),
+        "user message",
+      );
+    }
+    this.emit(turn, SessionEventType.TurnStarted, {
+      input: options.displayInput ?? input,
+      inputId: options.inputId,
+      queryId,
+      messageId: turn.userMessageId,
+      turnNumber: this.turnNumber,
+      inputOrigin: "desktop",
+      executionStartedAt: turn.startedAt,
+      ...(attachmentMetas.length > 0 ? { attachments: attachmentMetas } : {}),
+    });
+    void this.runTurn(turn, input, options);
+    return { kind: "started", completion, turnId };
+  }
+
+  /**
+   * Cancel: pending permission dialogs are settled, then `session/cancel` asks opencode to end
+   * the prompt (`stopReason: cancelled`). If it does not within the grace period the process is
+   * killed; the turn then ends as cancelled and the next prompt restarts it with `session/load`.
+   */
+  stopTurn(): void {
+    if (!this.turn || this.stopRequested) return;
+    this.stopRequested = true;
+    for (const cancel of [...this.pendingInteractions]) cancel();
+    if (this.proc?.alive && this.acpSessionId) {
+      this.proc.client.notify("session/cancel", { sessionId: this.acpSessionId });
+    }
+    this.stopTimer = setTimeout(() => {
+      this.stopTimer = null;
+      if (this.turn) this.proc?.kill();
+    }, STOP_GRACE_MS);
+  }
+
+  async close(): Promise<void> {
+    if (this.closed) return;
+    this.closed = true;
+    this.releaseStop();
+    const proc = this.proc;
+    this.proc = null;
+    this.ready = null;
+    if (this.stopTimer !== null) clearTimeout(this.stopTimer);
+    proc?.kill();
+    if (proc) await proc.exited;
+  }
+
+  // -- process ----------------------------------------------------------------
+
+  private ensureReady(): Promise<void> {
+    if (this.proc?.alive && this.ready) return this.ready;
+    const ready = this.boot().catch((error: unknown) => {
+      if (this.ready === ready) this.ready = null;
+      this.proc?.kill();
+      this.proc = null;
+      throw error;
+    });
+    this.ready = ready;
+    return ready;
+  }
+
+  /** Spawn, `initialize`, then `session/load` (stored id) or `session/new`. */
+  private async boot(): Promise<void> {
+    const start = this.options.start ?? startOpencodeAcp;
+    const proc = await start({
+      cwd: this.cwd,
+      ...(this.options.env ? { env: this.options.env } : {}),
+      ...(this.options.command ? { command: this.options.command } : {}),
+      onNotification: (method, params) => this.onNotification(method, params),
+      onRequest: (method, params) => this.onRequest(method, params),
+    });
+    this.proc = proc;
+    this.currentModel = null;
+    this.currentAgentMode = null;
+    void proc.exited.then(({ error }) => this.onExit(proc, error));
+    this.options.logger?.info("opencode process started", {
+      module: LOG_MODULE,
+      sessionId: this.options.sessionId,
+      resumed: this.acpSessionId !== null,
+    });
+
+    await proc.client.request("initialize", ACP_INITIALIZE_PARAMS, BOOT_TIMEOUT_MS);
+    let result: Record<string, unknown> | null = null;
+    if (this.acpSessionId) {
+      // Replayed history arrives as session/update before the result; Fungu already has the
+      // transcript, so those updates are dropped while `replaying` is set.
+      this.replaying = true;
+      try {
+        result = asRecord(
+          await proc.client.request(
+            "session/load",
+            { sessionId: this.acpSessionId, cwd: this.cwd, mcpServers: [] },
+            BOOT_TIMEOUT_MS,
+          ),
+        );
+      } catch (error) {
+        if (!proc.alive) throw error;
+        this.options.logger?.warn("opencode session/load failed; starting a fresh session", {
+          module: LOG_MODULE,
+          sessionId: this.options.sessionId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        this.resumeFailedFlag = true;
+        this.acpSessionId = null;
+      } finally {
+        this.replaying = false;
+      }
+    }
+    if (result === null) {
+      result = asRecord(
+        await proc.client.request(
+          "session/new",
+          { cwd: this.cwd, mcpServers: [] },
+          BOOT_TIMEOUT_MS,
+        ),
+      );
+      const created = result.sessionId;
+      if (typeof created !== "string") throw new Error("opencode session/new returned no sessionId");
+      this.acpSessionId = created;
+      this.options.onOpencodeSessionId?.(created);
+    }
+    const config = parseAcpConfigOptions(result.configOptions);
+    this.freeModels = selectOpencodeFreeModels(config);
+    this.currentModel = config.find((o) => o.id === "model")?.currentValue ?? null;
+    this.currentAgentMode = config.find((o) => o.id === "mode")?.currentValue ?? null;
+  }
+
+  private onExit(proc: OpencodeAcpProcess, error: string | null): void {
+    if (this.proc !== proc) return;
+    this.proc = null;
+    this.ready = null;
+    const turn = this.turn;
+    if (!turn) return;
+    if (this.stopRequested) {
+      this.finishTurn(turn, { stopReason: "cancelled" });
+      return;
+    }
+    const classified = classifyOpencodeError(error ?? "opencode process stopped");
+    this.finishTurn(turn, { stopReason: "error", error: classified });
+  }
+
+  // -- turn -------------------------------------------------------------------
+
+  private async runTurn(
+    turn: OpencodeActiveTurn,
+    input: string,
+    options: OpencodeAdmitOptions,
+  ): Promise<void> {
+    try {
+      await this.ensureReady();
+      if (this.stopRequested) {
+        this.finishTurn(turn, { stopReason: "cancelled" });
+        return;
+      }
+      await this.applyConfig(options.model);
+      const proc = this.proc;
+      const sessionId = this.acpSessionId;
+      if (!proc || !sessionId) throw new Error("opencode process stopped");
+      const prompt = acpPromptBlocks(
+        options.contextPrefix ? options.contextPrefix + input : input,
+        options.attachments ?? [],
+      );
+      const response = asRecord(
+        await proc.client.request("session/prompt", { sessionId, prompt }),
+      );
+      const usage = asRecord(response.usage);
+      this.finishTurn(turn, {
+        stopReason: typeof response.stopReason === "string" ? response.stopReason : "end_turn",
+        usage: {
+          inputTokens: num(usage.inputTokens),
+          outputTokens: num(usage.outputTokens),
+          cacheReadTokens: num(usage.cachedReadTokens),
+        },
+      });
+    } catch (error) {
+      if (this.turn !== turn) return;
+      if (this.stopRequested) {
+        this.finishTurn(turn, { stopReason: "cancelled" });
+        return;
+      }
+      this.finishTurn(turn, { stopReason: "error", error: this.describeError(error) });
+    }
+  }
+
+  private describeError(error: unknown): { code: OpencodeErrorCode; message: string } {
+    if (error instanceof OpencodeTurnError) return { code: error.code, message: error.message };
+    if (error instanceof OpencodeNotInstalledError) return classifyOpencodeError("ENOENT");
+    if (error instanceof AcpRpcError) return classifyOpencodeError(error.message, error.code);
+    return classifyOpencodeError(error instanceof Error ? error.message : String(error));
+  }
+
+  /** Applies the composer's model (free only) and the session's agent mode before a prompt. */
+  private async applyConfig(modelId: string | undefined): Promise<void> {
+    const proc = this.proc;
+    const sessionId = this.acpSessionId;
+    if (!proc || !sessionId) throw new Error("opencode process stopped");
+    if (this.freeModels.length === 0) {
+      throw new OpencodeTurnError(
+        "fungu.opencode.noFreeModel",
+        "opencode offers no free model right now. Check your opencode setup, then retry.",
+      );
+    }
+    const wanted = modelId && modelId !== "" ? modelId : (this.freeModels[0]?.value ?? "");
+    if (!this.freeModels.some((model) => model.value === wanted)) {
+      throw new OpencodeTurnError(
+        "fungu.opencode.noFreeModel",
+        "Fungu only uses free opencode models, and this one is not offered. Pick a free model.",
+      );
+    }
+    if (wanted !== this.currentModel) {
+      await proc.client.request("session/set_config_option", {
+        sessionId,
+        configId: "model",
+        value: wanted,
+      });
+      this.currentModel = wanted;
+    }
+    const mode = this.policyState.agentMode;
+    if (this.currentAgentMode !== null && mode !== this.currentAgentMode) {
+      await proc.client.request("session/set_config_option", {
+        sessionId,
+        configId: "mode",
+        value: mode,
+      });
+      this.currentAgentMode = mode;
+    }
+  }
+
+  private onNotification(method: string, params: unknown): void {
+    if (method !== "session/update" || this.replaying) return;
+    const turn = this.turn;
+    if (!turn) return;
+    const update = asRecord(asRecord(params).update);
+    handleAcpUpdate(this.streamPort, turn, update);
+  }
+
+  private onRequest(method: string, params: unknown): Promise<unknown> {
+    if (method === "session/request_permission") {
+      return handlePermissionRequest(
+        this.permissionPort,
+        () => (this.replaying ? null : this.turn),
+        params,
+      );
+    }
+    return Promise.reject(new AcpRpcError(-32601, `Unsupported request: ${method}`));
+  }
+
+  private finishTurn(turn: OpencodeActiveTurn, outcome: TurnOutcome): void {
+    if (this.turn !== turn) return;
+    this.turn = null;
+    const cancelled = outcome.stopReason === "cancelled" || this.stopRequested;
+    this.stopRequested = false;
+    if (this.stopTimer !== null) {
+      clearTimeout(this.stopTimer);
+      this.stopTimer = null;
+    }
+    // Open dialogs are settled before the closing events so the projection drops them.
+    for (const cancel of [...this.pendingInteractions]) cancel();
+    this.pendingInteractions.clear();
+    this.pendingApprovals.clear();
+    closeOpencodeSegments(this.streamPort, turn);
+
+    const error = cancelled ? undefined : outcome.error;
+    if (error) {
+      this.emit(turn, SessionEventType.TurnError, {
+        error: {
+          type: "fungu.opencode.error",
+          code: error.code,
+          message: error.message,
+          retryable: isOpencodeErrorRetryable(error.code),
+        },
+        turnPhase: "opencode_result",
+        ...(turn.inputId ? { inputId: turn.inputId } : {}),
+      });
+    }
+    const usage = outcome.usage;
+    this.emit(turn, SessionEventType.ModelComplete, {
+      content: turn.text,
+      stopReason: cancelled ? "cancelled" : outcome.stopReason,
+      usage: {
+        inputTokens: usage?.inputTokens ?? 0,
+        outputTokens: usage?.outputTokens ?? 0,
+        totalTokens: (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0) + (usage?.cacheReadTokens ?? 0),
+        cacheReadTokens: usage?.cacheReadTokens ?? 0,
+        cacheWriteTokens: 0,
+      },
+    });
+    const response = error?.message ?? turn.text;
+    this.emit(turn, SessionEventType.TurnComplete, {
+      response,
+      tokenCount: (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0),
+      toolCallCount: turn.toolCallCount,
+      duration: Date.now() - turn.startedAt,
+      inputId: turn.inputId,
+      resultType: cancelled ? "cancelled" : error ? "error_during_execution" : "success",
+    });
+    this.persist(() => this.saveAssistantRow(turn), "assistant message");
+    this.tools.clear();
+
+    void this.eventQueue
+      .then(() => this.buildTurnResult(turn, response))
+      .then(turn.resolve, turn.reject);
+  }
+
+  private async saveAssistantRow(turn: OpencodeActiveTurn): Promise<void> {
+    const store = this.options.sessionStore;
+    if (!store || (turn.segments.length === 0 && turn.toolCallCount === 0)) return;
+    await saveExternalAssistantMessage(store, {
+      agentName: OPENCODE_AGENT_NAME,
+      sessionId: this.options.sessionId,
+      messageId: turn.assistantMessageId,
+      parentId: turn.userMessageId,
+      workingDirectory: this.cwd,
+      createdAt: turn.startedAt,
+      costUsd: null,
+      segments: turn.segments,
+    });
+  }
+
+  private async buildTurnResult(turn: OpencodeActiveTurn, response: string): Promise<TurnResult> {
+    return {
+      response,
+      turnId: turn.turnId,
+      traceId: turn.traceContext.traceId,
+      events: [],
+      projection: await this.options.readProjection(),
+    };
+  }
+
+  // -- events -----------------------------------------------------------------
+
+  /** Serializes appends so event sequence follows the opencode stream order. */
+  private emit(turn: OpencodeActiveTurn, type: SessionEventType, payload: unknown): void {
+    const event: SessionEvent = createSessionEvent(type, this.options.sessionId, payload, {
+      turnId: turn.turnId,
+      traceId: turn.traceContext.traceId,
+    });
+    this.eventQueue = this.eventQueue
+      .then(() => this.options.appendEvent(event, turn.traceContext))
+      .catch((error: unknown) => {
+        this.options.logger?.warn("opencode session event append failed", {
+          module: LOG_MODULE,
+          error: error instanceof Error ? error.message : String(error),
+          sessionEventType: type,
+        });
+      });
+  }
+
+  private persist(task: () => Promise<void>, what: string): void {
+    void task().catch((error: unknown) =>
+      this.options.logger?.warn(`opencode ${what} persistence failed`, {
+        module: LOG_MODULE,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+  }
+}
