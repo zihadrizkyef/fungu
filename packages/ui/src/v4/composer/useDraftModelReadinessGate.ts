@@ -29,10 +29,17 @@ export interface DraftModelReadinessGate {
   markProviderNotReady(): void;
 }
 
+/** Kesiapan model dari mesin luar; `checking` berarti daftar model masih dibaca. */
+export type ExternalEngineModelReadiness = "checking" | "ready" | "missing";
+
 export function resolveModelSelectionReadinessStatus(
   view: ModelSelectionView,
-): Extract<DraftModelReadinessStatus, "ready" | "missing"> {
-  return view.providers.some((provider) => provider.models.length > 0) ? "ready" : "missing";
+  externalEngineReadiness: ExternalEngineModelReadiness = "missing",
+): Extract<DraftModelReadinessStatus, "ready" | "missing" | "checking"> {
+  if (view.providers.some((provider) => provider.models.length > 0)) return "ready";
+  // 注册表没有模型时，mesin luar yang masih memeriksa daftar model belum boleh dianggap tidak ada;
+  // 否则 onboarding "tambah provider" berkedip sebelum daftar opencode kembali.
+  return externalEngineReadiness === "checking" ? "checking" : "missing";
 }
 
 /**
@@ -48,8 +55,21 @@ export function useDraftModelReadinessGate(params: {
   provider?: ZCodeProvider;
   sessionId: string | null;
   modelSelectionService: Pick<IModelSelectionService, "getView" | "onDidChange">;
+  /**
+   * Kesiapan mesin luar pemilik model (saat ini opencode). Generik: gerbang tidak tahu mesinnya,
+   * hanya "ada sumber model lain selain registry". `checking` menahan banner, `ready` melewati
+   * gerbang registry.
+   */
+  externalEngineReadiness?: ExternalEngineModelReadiness;
 }): DraftModelReadinessGate {
-  const { workspacePath, workspaceIdentity, provider, sessionId, modelSelectionService } = params;
+  const {
+    workspacePath,
+    workspaceIdentity,
+    provider,
+    sessionId,
+    modelSelectionService,
+    externalEngineReadiness = "missing",
+  } = params;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const displayProvider = provider ?? ZCODE_AGENT_PROVIDER;
   // Fungu: on a local workspace an enabled Claude subscription is a usable model source on its
@@ -58,8 +78,14 @@ export function useDraftModelReadinessGate(params: {
   const claudeSubscriptionReady =
     baseSettings?.claudeSubscriptionEnabled === true &&
     !isRemoteWorkspaceIdentity(workspaceIdentity ?? "");
+  // Fungu: any external engine that offers models is also a usable source
+  // (docs/fungu/opencode-subscription.md § Gerbang kesiapan).
+  const externalEngineReady = externalEngineReadiness === "ready";
   const enabled =
-    sessionId === null && isZCodeAgentProvider(displayProvider) && !claudeSubscriptionReady;
+    sessionId === null &&
+    isZCodeAgentProvider(displayProvider) &&
+    !claudeSubscriptionReady &&
+    !externalEngineReady;
   const gateKey = `${workspaceKey}\u0000${displayProvider}`;
   const scope = useMemo(() => ({ gateKey }), [enabled, gateKey, modelSelectionService]);
   const [state, setState] = useState<DraftModelReadinessState>(() => ({
@@ -112,7 +138,7 @@ export function useDraftModelReadinessGate(params: {
     };
     const subscription = modelSelectionService.onDidChange((view) => {
       registryEventVersion += 1;
-      applyStatus(resolveModelSelectionReadinessStatus(view));
+      applyStatus(resolveModelSelectionReadinessStatus(view, externalEngineReadiness));
     });
     const initialReadVersion = registryEventVersion;
     void modelSelectionService
@@ -120,7 +146,7 @@ export function useDraftModelReadinessGate(params: {
       .then((view) => {
         // 读取在变更事件之前发起、之后才返回时，事件快照更新；禁止旧读取覆盖新状态。
         if (registryEventVersion !== initialReadVersion) return;
-        applyStatus(resolveModelSelectionReadinessStatus(view));
+        applyStatus(resolveModelSelectionReadinessStatus(view, externalEngineReadiness));
       })
       .catch((error) => {
         handleReadinessFailure(error);
@@ -141,7 +167,7 @@ export function useDraftModelReadinessGate(params: {
       disposed = true;
       subscription?.dispose();
     };
-  }, [commitStatus, enabled, modelSelectionService, workspaceKey]);
+  }, [commitStatus, enabled, externalEngineReadiness, modelSelectionService, workspaceKey]);
 
   const markProviderNotReady = useCallback(() => {
     commitStatus("missing", { revealMissing: true });
@@ -151,7 +177,7 @@ export function useDraftModelReadinessGate(params: {
     if (!enabled) return true;
     try {
       const view = await modelSelectionService.getView();
-      const status = resolveModelSelectionReadinessStatus(view);
+      const status = resolveModelSelectionReadinessStatus(view, externalEngineReadiness);
       commitStatus(status, { revealMissing: status === "missing" });
       if (status === "missing") {
         logger.info("[v4-draft-readiness] 无可用 provider/model，草稿首发在 UI admission 拒绝", {
@@ -171,7 +197,7 @@ export function useDraftModelReadinessGate(params: {
       });
       return true;
     }
-  }, [commitStatus, enabled, modelSelectionService, workspaceKey]);
+  }, [commitStatus, enabled, externalEngineReadiness, modelSelectionService, workspaceKey]);
 
   const error = useMemo(
     () =>

@@ -120,6 +120,7 @@ import { setSendFunnelArmsReporter } from "@/lib/sendFunnelArmsTelemetry.js";
 import { RootStartupLoading } from "@/root/RootStartupLoading.js";
 import { resolveProviderAvailabilityState } from "@/lib/modelProviderAvailability.js";
 import { useProviderAvailabilityLoginEntryGuard } from "@/root/useProviderAvailabilityLoginEntryGuard.js";
+import { useOpencodeModelReadiness } from "@/opencode-engine/index.js";
 import { ensureProviderFamilyDomainMigration } from "@/lib/providerFamilyDomainMigration.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { CLOSE_ACTIVE_CONTEXT_REQUEST_EVENT } from "@/lib/closeActiveContext.js";
@@ -601,6 +602,15 @@ function RootInner({
     shouldEnableProviderAvailabilityLoginEntryGuard({
       isWebRemoteControlRoot,
     });
+  // Fungu: baca daftar model opencode hanya bila dinding login memang akan terbuka
+  // (belum ada akun dan registry kosong). User biasa tidak memanggil opencode saat start.
+  const opencodeModelReadiness = useOpencodeModelReadiness({
+    enabled:
+      providerAvailabilityLoginEntryGuardEnabled &&
+      !user &&
+      rootProviderAvailability.hydrated &&
+      !rootProviderAvailability.hasUsableProvider,
+  });
   const { startupCheckCompleted: providerAvailabilityStartupCheckCompleted } =
     useProviderAvailabilityLoginEntryGuard({
       enabled: providerAvailabilityLoginEntryGuardEnabled,
@@ -612,6 +622,7 @@ function RootInner({
         rootModelSelectionRead.state.status === "error"
           ? rootModelSelectionRead.state.error
           : undefined,
+      externalEngineReadiness: opencodeModelReadiness,
       refreshProviderState,
       readModelSelectionView: readRootModelSelectionView,
       setLoginEntryOpen: (open) => {

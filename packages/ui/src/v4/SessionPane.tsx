@@ -399,7 +399,10 @@ import {
   isClaudeCliProvider,
   useClaudeQuotaContinue,
 } from "@/claude-subscription/index.js";
-import { isExternalEngineProvider } from "@/opencode-engine/index.js";
+import {
+  isExternalEngineProvider,
+  useOpencodeModelReadiness,
+} from "@/opencode-engine/index.js";
 // Fungu: auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md).
 import { AutoRetryNotice, useAutoRetryFailedTurn } from "@/auto-retry/index.js";
 
@@ -1857,6 +1860,9 @@ export function SessionPane({
     taskId: null,
   });
 
+  // Fungu: opencode models are a usable source without a ZCode provider or Claude
+  // (docs/fungu/opencode-subscription.md § Gerbang kesiapan). The gate stays generic.
+  const opencodeModelReadiness = useOpencodeModelReadiness();
   const {
     agentStartupAllowed: providerAgentStartupAllowed,
     error: draftModelReadinessError,
@@ -1869,6 +1875,7 @@ export function SessionPane({
     provider,
     sessionId,
     modelSelectionService,
+    externalEngineReadiness: opencodeModelReadiness,
   });
 
   // 冷恢复可能先连上远端、后恢复项目归属；此时预热会发出缺 projectId 的创建并反复失败。

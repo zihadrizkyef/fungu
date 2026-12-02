@@ -486,6 +486,7 @@ import { createBroadcastService } from "./broadcast/broadcastService.js";
 import {
   createZCodeAgentService,
   getInProcessPluginUserOptionsReader,
+  type ExternalEngineReadinessSource,
 } from "./zcode-agent/zcodeAgentService.js";
 import type { PluginUserOptionsReader } from "./zcode-agent/pluginHostQueriesClient.js";
 import type { ZCodeAgentCommandResolver } from "./zcode-agent/zcodeAgentProcessManager.js";
@@ -1272,6 +1273,11 @@ export function createLocalServices(options: {
   setWorkspaceProjection?: ReturnType<
     typeof createSettingServiceWithMigrations
   >["setWorkspaceProjection"];
+  /**
+   * Fungu: sumber kesiapan mesin luar selain AppSettings (mis. daftar model gratis opencode).
+   * Desktop Host lokal mengisinya; Web/remote tidak, sehingga perilaku lama tetap.
+   */
+  externalEngineReadinessSources?: ExternalEngineReadinessSource[];
   /** 与注入的本地 Setting 共用写队列；外部远端 Setting 不传，由其权威 Host 完成迁移。 */
   prepareLegacyAccountConnections?: ReturnType<
     typeof createSettingServiceWithMigrations
@@ -2408,6 +2414,21 @@ export function createLocalServices(options: {
   // primaryWindowCoordinator 创建并复用已有窗口，renderer 刷新复用原 Host。以后支持多个主窗口时，
   // 删除需要改由 main 跨 Host 协调（docs/git/worktree.md §8.3）。
   const worktreeRemovalGate = createWorktreeRemovalGate();
+  // Fungu: Claude subscription comes from AppSettings; other external engines (opencode) are
+  // injected by the desktop Host. One generic list, one readiness gate (T12).
+  const externalEngineReadinessSources: ExternalEngineReadinessSource[] = [
+    // Fungu: Claude subscription alone is enough to start the agent (docs/claude-subscription.md).
+    {
+      isReady: async () => (await settingService.get()).claudeSubscriptionEnabled === true,
+      onDidChange: (listener) => {
+        const unsubscribe = settingService.onDidUpdate((event) => {
+          if (event.keys.includes("claudeSubscriptionEnabled")) listener();
+        });
+        return { dispose: unsubscribe };
+      },
+    },
+    ...(options?.externalEngineReadinessSources ?? []),
+  ];
   const zcodeAgentService = createZCodeAgentService({
     credentialCipherProvider,
     reportPluginTelemetryEvent: options?.reportPluginTelemetryEvent,
@@ -2457,16 +2478,8 @@ export function createLocalServices(options: {
     readRequestVerificationConfig: () =>
       codingPlanSubscriptionService.getRequestVerificationConfig(),
     ...(modelSelectionReadinessSource ? { modelSelectionReadinessSource } : {}),
-    // Fungu: Claude subscription alone is enough to start the agent (docs/claude-subscription.md).
-    claudeSubscriptionReadinessSource: {
-      isEnabled: async () => (await settingService.get()).claudeSubscriptionEnabled === true,
-      onDidChange: (listener) => {
-        const unsubscribe = settingService.onDidUpdate((event) => {
-          if (event.keys.includes("claudeSubscriptionEnabled")) listener();
-        });
-        return { dispose: unsubscribe };
-      },
-    },
+    // Fungu: any ready external engine (Claude subscription, opencode) starts the agent.
+    externalEngineReadinessSources,
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
     ...offPeakToolWiring,
     // 动态工作流灰度：与 Off-Peak 不同，

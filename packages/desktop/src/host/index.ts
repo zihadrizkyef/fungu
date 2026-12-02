@@ -4086,6 +4086,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             caCertPath: settings.httpProxyCaCertPath,
           };
         });
+        // Fungu: satu instance opencode-service dipakai UI dan gerbang kesiapan Host (T12).
+        const opencodeService = createOpencodeService();
         // createLocalServices 交出的会话控制 facade：只交给扩展网关（docs/plugins/extension-host.md §17.2），
         // 不注册进 ServiceCollection，不在任何 RPC 频道上。
         let appControlForExtensions: AppControlServiceHandle | undefined;
@@ -4105,6 +4107,12 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               onAppControlServiceCreated: (handle) => {
                 appControlForExtensions = handle;
               },
+              // Fungu: opencode dengan model gratis adalah sumber model yang sah walau registry kosong.
+              externalEngineReadinessSources: [
+                {
+                  isReady: async () => (await opencodeService.getModels()).models.length > 0,
+                },
+              ],
               // 插件管理变更在 Window Host 成功返回后重推扩展进程的插件清单（§3.4），
               // 配置与重置另通知该插件的扩展设置订阅者（§16.7）。
               onPluginManagementMutated: (change) => windowHostExtensions?.refreshInventory(change),
@@ -4457,7 +4465,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         // Fungu: Claude subscription (docs/claude-subscription.md) is local-only like device sync state.
         services.register(IClaudeCliService, createClaudeCliService());
         // Fungu: opencode (docs/fungu/opencode-subscription.md) is local-only like the Claude service.
-        services.register(IOpencodeService, createOpencodeService());
+        // Instance yang sama sudah dipakai gerbang kesiapan Host sejak createLocalServices.
+        services.register(IOpencodeService, opencodeService);
         services.register(
           IProviderProvisioningStatusService,
           hostProviderProvisioningStatus.service,

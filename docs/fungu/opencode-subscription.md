@@ -124,6 +124,17 @@ Semua galat menjadi `TurnError` dengan `error.code` stabil (pesan berbahasa Ingg
 | `fungu.opencode.processExited` | proses mati di tengah giliran | ya |
 | `fungu.opencode.error` | galat lain (teks dipotong 500 karakter) | ya |
 
+### 9. Gerbang kesiapan
+
+Gerbang kesiapan model menjawab satu pertanyaan: **apakah user punya sumber model yang bisa dijalankan?** Sumbernya digeneralisasi, bukan cabang khusus opencode:
+
+- Sumber pertama: Provider Registry ZCode yang berisi minimal satu model.
+- Sumber kedua: mesin luar (external engine) yang aktif. Gerbang tidak menyebut nama mesin; ia menerima status kesiapan generik dari lapisan UI (`useDraftModelReadinessGate` → `externalEngineReadiness`) dan dari Host (`zcodeAgentService` → `externalEngineReadinessSources`). Saat ini sumber mesin luar terdiri dari: langganan Claude yang aktif (`claudeSubscriptionEnabled`) dan daftar model gratis opencode yang tidak kosong dari `opencode-service.getModels()`. Mesin luar berikutnya cukup menambah satu sumber, tanpa mengubah gerbang.
+- Composer hanya menampilkan onboarding "tambah provider" (`model_config_missing`) bila **ketiga** hal ini benar: registry kosong, tidak ada mesin luar yang siap, dan pemeriksaan tidak gagal. Selama daftar model opencode masih dibaca, gerbang tetap berstatus `checking` (tidak menampilkan onboarding), jadi tidak ada kedipan banner saat daftar belum kembali.
+- Gerbang yang sama dipakai untuk dinding login awal (`useProviderAvailabilityLoginEntryGuard` di Root): user tanpa akun dan tanpa provider tidak dibawa ke layar "Welcome" selama mesin luar masih `checking` atau sudah `ready`. Tanpa ini user opencode-only tidak pernah sampai ke composer. Daftar model opencode hanya dibaca di jalur ini bila memang belum ada akun dan registry kosong, jadi user biasa tidak membayar biaya pemanggilan opencode saat start.
+- Onboarding juga tidak muncul untuk sesi yang sudah berjalan (`sessionId !== null`) dan untuk provider yang bukan provider agen ZCode, sama seperti sebelumnya.
+- Perilaku untuk provider ZCode dan Claude yang sudah benar tidak berubah: registry siap tetap menang, dan Claude aktif tetap membuat gerbang siap tanpa memanggil `opencode-service`.
+
 ## Urutan dan pemilik (diagram)
 
 ```mermaid
@@ -185,8 +196,9 @@ Pengiriman: hanya jalur `desktop-continuous` (Host lokal). Remote/HP tidak memak
 7. **Resume**: tutup sesi (proses dibunuh), kirim pesan lagi → `session/load`, opencode mengingat percakapan, tidak ada pesan ganda di transkrip.
 8. **Antrean**: kirim dua prompt berturut-turut saat sibuk → yang kedua tampil di panel antrean, jalan setelah yang pertama; hapus dari antrean membuangnya.
 9. **Model berbayar**: id non-gratis yang dipaksa masuk → `fungu.opencode.noFreeModel`, tidak ada prompt ke opencode.
-10. **Tidak terpasang**: `FUNGU_OPENCODE_BIN` menunjuk file tidak ada (atau PATH tanpa opencode) → grup tidak muncul; bila giliran tetap dikirim, `fungu.opencode.notInstalled`.
+10. **Tidak terpasang**: `FUNGU_OPENCODE_BIN` menunjuk file tidak ada (atau PATH tanpa opencode) → grup tidak muncul; bila giliran tetap dikirim, `fungu.opencode.notInstalled`. Gerbang kesiapan kembali ke perilaku lama: tanpa registry, tanpa Claude, dan tanpa mesin luar, onboarding "tambah provider" tetap muncul.
 11. **Model tidak tersedia**: model gratis yang sedang gangguan → `fungu.opencode.modelUnavailable` dengan pesan yang bisa dibaca, user bisa memilih model lain.
+12. **Hanya opencode**: semua provider ZCode dimatikan dan `claudeSubscriptionEnabled` false, tetapi opencode menawarkan model gratis → layar "Welcome" tidak muncul saat start dan composer **tidak** menampilkan onboarding "tambah provider"; grup opencode bisa dipakai. (Kebalikannya, bila opencode tidak menawarkan model gratis, onboarding muncul seperti skenario 10.)
 
 Bukti: regresi `apps/zcode-cli/packages/bootstrap/tests/opencode-acp-*.test.ts` (peer ACP tiruan) dan probe nyata manual `tests/opencode-real-probe.test.ts` (`FUNGU_REAL_OPENCODE_PROBE=1`) terhadap `opencode acp` asli v2.4.3 dengan `opencode/mimo-v2.6-flash-free`.
 
@@ -195,7 +207,7 @@ Bukti: regresi `apps/zcode-cli/packages/bootstrap/tests/opencode-acp-*.test.ts` 
 - Tidak ada kontrol effort: `configOptions` v2.4.3 menyediakan `effort` (`thought_level`), tetapi Fungu belum memetakannya dan tidak menampilkan kontrolnya.
 - Model `*-contributor` yang tidak membawa penanda `-free`/`:free` dan bukan `opencode/big-pickle` tidak ditawarkan. Nama "contributor" kemungkinan gratis, tetapi tidak ada bukti harga di protokol, jadi Fungu memilih tidak menanggung risiko tagihan. Keputusan ini bisa dibuka bila kelak terbukti gratis (mis. ada penanda di `configOptions` atau dokumentasi resmi).
 - Tidak ada kuota, login, judul sesi dari AI (`session_info_update` diabaikan), tampilan biaya (`usage_update.cost` diabaikan), retry/rewind otomatis, steer di tengah giliran, dan kartu "Allow and switch to ...".
-- Tidak ada sakelar/kartu Pengaturan: grup muncul otomatis bila opencode terpasang dan menawarkan model gratis. Gerbang kesiapan model (`claudeSubscriptionReadinessSource` dan `useDraftModelReadinessGate`) belum diperluas; user yang **hanya** punya opencode (tanpa provider ZCode dan tanpa Claude aktif) tetap bisa dihalangi onboarding "tambah provider".
+- Tidak ada sakelar/kartu Pengaturan: grup muncul otomatis bila opencode terpasang dan menawarkan model gratis.
 - Daftar model di-cache per proses Host; versi binary baru butuh restart (belum ada tombol Periksa ulang).
 - `session/new` pembuatan daftar model membuat sesi sementara di opencode (dihapus lewat `session/delete`, best-effort).
 - Konfigurasi `permissions` (v2) milik user ditimpa oleh versi Fungu (edit/shell = ask) selama proses opencode dijalankan Fungu; kunci v1 `permission` milik user **tidak** ditimpa dan tetap berlaku di v2.4.3, sehingga keduanya bisa aktif bersamaan. Konfigurasi lain user tetap berlaku.

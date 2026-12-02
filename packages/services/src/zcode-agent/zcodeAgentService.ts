@@ -1011,25 +1011,29 @@ interface ZCodeAgentProviderReadinessSnapshot {
   };
 }
 
-/** Fungu: Claude subscription switch, read from AppSettings (docs/fungu/claude-subscription.md). */
-interface ClaudeSubscriptionReadinessSource {
-  isEnabled(): Promise<boolean>;
+/**
+ * Fungu: one readiness source per external engine (Claude subscription, opencode, ...). The gate
+ * only asks "can this engine serve a model turn without the ZCode Provider Registry?"; it never
+ * names a specific engine (docs/fungu/opencode-subscription.md § Gerbang kesiapan).
+ */
+export interface ExternalEngineReadinessSource {
+  isReady(): Promise<boolean>;
   onDidChange?: (listener: () => void) => IDisposable;
 }
 
 /**
- * Fungu: a ready registry wins; otherwise an enabled Claude subscription makes model execution
- * ready, because `claude-cli` chats never touch the ZCode Provider Registry.
+ * Fungu: a ready registry wins; otherwise any ready external engine makes model execution ready,
+ * because those chats never touch the ZCode Provider Registry.
  */
-function mergeClaudeSubscriptionReadiness(
+function mergeExternalEngineReadiness(
   registrySnapshot: ZCodeAgentProviderReadinessSnapshot | undefined,
-  claudeSubscriptionEnabled: boolean,
+  externalEngineReady: boolean,
 ): ZCodeAgentProviderReadinessSnapshot | undefined {
-  if (registrySnapshot?.readiness.ready || !claudeSubscriptionEnabled) return registrySnapshot;
+  if (registrySnapshot?.readiness.ready || !externalEngineReady) return registrySnapshot;
   return {
     providerCount: registrySnapshot?.providerCount ?? 0,
-    revision: `${registrySnapshot?.revision ?? "model-selection:none"}+claude-subscription`,
-    readiness: { ready: true, providerId: "claude-cli" },
+    revision: `${registrySnapshot?.revision ?? "model-selection:none"}+external-engine`,
+    readiness: { ready: true, providerId: "external-engine" },
   };
 }
 
@@ -1181,8 +1185,8 @@ interface CreateZCodeAgentServiceBaseOptions extends Omit<
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
   authorizeLocalMediaPreviewPath?: (path: string) => Promise<string>;
   modelSelectionReadinessSource?: ModelSelectionReadinessSource;
-  /** Fungu: an enabled Claude subscription counts as a usable model source. */
-  claudeSubscriptionReadinessSource?: ClaudeSubscriptionReadinessSource;
+  /** Fungu: external engines that count as usable model sources (Claude subscription, opencode). */
+  externalEngineReadinessSources?: ExternalEngineReadinessSource[];
   prepareRuntimeWorkspace?: (workspace: ZCodeAgentWorkspaceTarget) => Promise<void>;
   readSubagentRuntimeConfig?: (workspace: {
     workspacePath: string;
@@ -1757,7 +1761,8 @@ export function createZCodeAgentService(
   const accountRequestAuthService = options?.accountRequestAuthService;
   const accountProviderConfigSource = options?.accountProviderConfigSource;
   const modelSelectionReadinessSource = options?.modelSelectionReadinessSource;
-  const claudeSubscriptionReadinessSource = options?.claudeSubscriptionReadinessSource;
+  const externalEngineReadinessSources = options?.externalEngineReadinessSources ?? [];
+  const hasExternalEngineReadinessSources = externalEngineReadinessSources.length > 0;
   const sessionRuntimePreferencesAuthority = options?.sessionRuntimePreferencesAuthority ?? "local";
   const resolveSessionRuntimePreferences = options?.resolveSessionRuntimePreferences;
 
@@ -2018,16 +2023,23 @@ export function createZCodeAgentService(
       });
   }
 
+  async function resolveExternalEngineReady(): Promise<boolean> {
+    if (externalEngineReadinessSources.length === 0) return false;
+    const results = await Promise.all(
+      externalEngineReadinessSources.map((source) => source.isReady().catch(() => false)),
+    );
+    return results.some(Boolean);
+  }
+
   let modelSelectionSubscription = modelSelectionReadinessSource?.onDidChange?.((view) => {
     const registrySnapshot = createProviderReadinessSnapshotFromSelectionView(view);
-    // Fungu: an empty registry must not stop the agent while the Claude subscription is on.
+    // Fungu: an empty registry must not stop the agent while an external engine is ready.
     void (
-      registrySnapshot.readiness.ready || !claudeSubscriptionReadinessSource
+      registrySnapshot.readiness.ready || !hasExternalEngineReadinessSources
         ? Promise.resolve(registrySnapshot)
-        : claudeSubscriptionReadinessSource
-            .isEnabled()
-            .catch(() => false)
-            .then((enabled) => mergeClaudeSubscriptionReadiness(registrySnapshot, enabled) ?? registrySnapshot)
+        : resolveExternalEngineReady().then(
+            (ready) => mergeExternalEngineReadiness(registrySnapshot, ready) ?? registrySnapshot,
+          )
     )
       .then((snapshot) =>
         handleProviderReadinessChanged({ reason: "model_selection_changed", snapshot }),
@@ -2038,18 +2050,22 @@ export function createZCodeAgentService(
       });
     });
   });
-  let claudeSubscriptionSubscription = claudeSubscriptionReadinessSource?.onDidChange?.(() => {
-    void resolveStartupReadiness()
-      .then((snapshot) =>
-        snapshot
-          ? handleProviderReadinessChanged({ reason: "claude_subscription_changed", snapshot })
-          : undefined,
-      )
-      .catch((error) => {
-        logger.warn(undefined, "claude subscription readiness sync failed", {
-          message: error instanceof Error ? error.message : String(error),
+  // Setiap sumber mesin luar bisa berubah sendiri (sakelar Claude, daftar model opencode).
+  const externalEngineSubscriptions = externalEngineReadinessSources.flatMap((source) => {
+    const subscription = source.onDidChange?.(() => {
+      void resolveStartupReadiness()
+        .then((snapshot) =>
+          snapshot
+            ? handleProviderReadinessChanged({ reason: "external_engine_changed", snapshot })
+            : undefined,
+        )
+        .catch((error) => {
+          logger.warn(undefined, "external engine readiness sync failed", {
+            message: error instanceof Error ? error.message : String(error),
+          });
         });
-      });
+    });
+    return subscription ? [subscription] : [];
   });
   let accountProviderConfigUnsubscribe = accountProviderConfigSource?.onDidChange((reason) => {
     void handleAccountProviderConfigChanged(reason).catch((error) => {
@@ -4018,11 +4034,11 @@ export function createZCodeAgentService(
           await modelSelectionReadinessSource.getView(),
         )
       : undefined;
-    if (registrySnapshot?.readiness.ready || !claudeSubscriptionReadinessSource) {
+    if (registrySnapshot?.readiness.ready || !hasExternalEngineReadinessSources) {
       return registrySnapshot;
     }
-    const claudeEnabled = await claudeSubscriptionReadinessSource.isEnabled().catch(() => false);
-    return mergeClaudeSubscriptionReadiness(registrySnapshot, claudeEnabled);
+    const externalEngineReady = await resolveExternalEngineReady();
+    return mergeExternalEngineReadiness(registrySnapshot, externalEngineReady);
   }
 
   /**
@@ -4441,8 +4457,8 @@ export function createZCodeAgentService(
     accountProviderConfigUnsubscribe = undefined;
     modelSelectionSubscription?.dispose();
     modelSelectionSubscription = undefined;
-    claudeSubscriptionSubscription?.dispose();
-    claudeSubscriptionSubscription = undefined;
+    for (const subscription of externalEngineSubscriptions) subscription.dispose();
+    externalEngineSubscriptions.length = 0;
     memoryDiagnostics.dispose();
     for (const emitter of sessionEmitters.values()) {
       emitter.dispose();

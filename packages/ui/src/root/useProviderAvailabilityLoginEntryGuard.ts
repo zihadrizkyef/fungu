@@ -17,6 +17,7 @@ export function useProviderAvailabilityLoginEntryGuard({
   providerFamilyDomain,
   modelSelectionView,
   modelSelectionError,
+  externalEngineReadiness = "missing",
   refreshProviderState,
   readModelSelectionView,
   setLoginEntryOpen,
@@ -27,6 +28,12 @@ export function useProviderAvailabilityLoginEntryGuard({
   providerFamilyDomain: string | null | undefined;
   modelSelectionView: ModelSelectionView | null;
   modelSelectionError?: Error;
+  /**
+   * Fungu: mesin luar (opencode) yang punya model juga merupakan sumber model yang sah. Selama
+   * `checking`, gerbang menunggu; saat `ready`, dinding login tidak dibuka walau registry kosong
+   * (docs/fungu/opencode-subscription.md § Gerbang kesiapan).
+   */
+  externalEngineReadiness?: "checking" | "ready" | "missing";
   refreshProviderState: () => Promise<void>;
   readModelSelectionView: () => Promise<ModelSelectionView>;
   setLoginEntryOpen: (open: boolean) => void;
@@ -34,6 +41,16 @@ export function useProviderAvailabilityLoginEntryGuard({
   const [startupCheckCompleted, setStartupCheckCompleted] = useState(!enabled);
   const startupCheckCompletedRef = useRef(false);
   const providerAvailabilityHydrated = modelSelectionView !== null;
+  const currentAvailability = modelSelectionView
+    ? resolveProviderAvailabilityState({ modelSelectionView })
+    : null;
+  // 未登录、registry kosong, dan daftar model opencode belum kembali: jangan buka dinding login
+  // dulu, dan jangan tandai startup selesai sampai status mesin luar diketahui.
+  const waitingForExternalEngine =
+    !user &&
+    currentAvailability !== null &&
+    !currentAvailability.hasUsableProvider &&
+    externalEngineReadiness === "checking";
 
   const syncLoginEntryWithProviderAvailability = useCallback(
     async (options: { forceRefresh?: boolean; reason: string }) => {
@@ -54,7 +71,9 @@ export function useProviderAvailabilityLoginEntryGuard({
         : modelSelectionView;
       const availability = resolveProviderAvailabilityState({ modelSelectionView: refreshedView });
       const { hasUsableProvider, providerCount } = availability;
-      const shouldOpenLoginEntry = !providerFamilyDomain || (!user && !hasUsableProvider);
+      const shouldOpenLoginEntry =
+        !providerFamilyDomain ||
+        (!user && !hasUsableProvider && externalEngineReadiness === "missing");
 
       // 未登录且没有可用模型配置时必须引导用户连接账号或填写 API Key。
       // 启动检查、API Key 设置回流等入口统一走这里，避免各处复制判断后语义分叉。
@@ -76,6 +95,7 @@ export function useProviderAvailabilityLoginEntryGuard({
     },
     [
       enabled,
+      externalEngineReadiness,
       modelSelectionView,
       providerFamilyDomain,
       refreshProviderState,
@@ -103,7 +123,8 @@ export function useProviderAvailabilityLoginEntryGuard({
     if (
       startupCheckCompletedRef.current ||
       isRestoringOAuthSession ||
-      !providerAvailabilityHydrated
+      !providerAvailabilityHydrated ||
+      waitingForExternalEngine
     ) {
       return;
     }
@@ -120,6 +141,7 @@ export function useProviderAvailabilityLoginEntryGuard({
     modelSelectionError,
     providerAvailabilityHydrated,
     syncLoginEntryWithProviderAvailability,
+    waitingForExternalEngine,
   ]);
 
   return {
