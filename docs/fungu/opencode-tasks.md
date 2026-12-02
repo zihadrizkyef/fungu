@@ -30,7 +30,7 @@
 | T3 | `shared/opencode`: klien ACP murni, filter model gratis, kebijakan, galat | done | T1 |
 | T4 | `shared/opencode/node`: cari binary + spawn | done | T3 |
 | T5 | `opencode-service` di Host lokal | in-progress (2026-12-02, orchestrator-main) | T4 |
-| T6 | Runtime inti: sesi, stream teks, selesai/galat, registrasi engine | todo | T2, T4 |
+| T6 | Runtime inti: sesi, stream teks, selesai/galat, registrasi engine | in-progress (2026-12-02, orchestrator-main) | T2, T4 |
 | T7 | Pemetaan tool | todo | T6 |
 | T8 | Izin + mode | todo | T7 |
 | T9 | Batal, antrean, kirim sekarang | todo | T6 |
