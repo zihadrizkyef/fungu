@@ -547,6 +547,8 @@ export const CanvasView = memo(function CanvasView({
   const worktreeAriaLabel = intl.formatMessage({ id: "taskList.managedWorktreeLabel" });
 
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
+    // Satu-satunya penanda "terpilih": sesi yang sedang aktif di chat room. Saat chat room
+    // menampilkan draf (belum ada sesi), tidak ada node yang menyala (docs/fungu/kanvas.md).
     const active = isTaskActive(node.task);
     const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
     return (
