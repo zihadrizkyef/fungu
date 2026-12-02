@@ -352,6 +352,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       projects={projects}
                       storageScope={canvasStorageScope}
                       legacyStorageKeys={canvasLegacyStorageKeys}
+                      activeWorkspaceKey={focusWorkspaceKey}
                       loading={loading}
                       error={error}
                       view={view}

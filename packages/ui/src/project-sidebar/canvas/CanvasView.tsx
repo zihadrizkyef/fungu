@@ -77,6 +77,12 @@ export interface CanvasViewProps {
   legacyStorageKeys?: readonly string[];
   loading?: boolean;
   error?: string | null;
+  /**
+   * Workspace yang sedang dibuka jendela ini (`workspaceIdentity` atau `workspacePath`).
+   * Kanvas menampilkan semua project se-Host, tetapi hanya satu chat yang benar-benar
+   * terbuka di area kanan: chat aktif milik workspace ini (docs/fungu/kanvas.md).
+   */
+  activeWorkspaceKey: string;
   /** Mode kanvas penuh: sidebar tidak merender nav/judul/footer, aksinya lewat HUD ini. */
   view: ProjectSidebarView;
   onViewChange(view: ProjectSidebarView): void;
@@ -110,6 +116,7 @@ export const CanvasView = memo(function CanvasView({
   projects,
   storageScope,
   legacyStorageKeys,
+  activeWorkspaceKey,
   loading = false,
   error = null,
   view,
@@ -159,25 +166,19 @@ export const CanvasView = memo(function CanvasView({
   );
   modelRef.current = model;
 
-  const activeTaskKeysValue = useZCodeSessionStore((state) => {
-    const keys: string[] = [];
-    for (const [workspaceKeyValue, workspace] of Object.entries(state.workspaces)) {
-      if (workspace.activeTaskId) {
-        keys.push(`${workspaceKeyValue}\u0000${workspace.activeTaskId}`);
-      }
-    }
-    return keys.join("\u0001");
-  });
-  const activeTaskKeys = useMemo(
-    () => new Set(activeTaskKeysValue ? activeTaskKeysValue.split("\u0001") : []),
-    [activeTaskKeysValue],
+  // `activeTaskId` disimpan per workspace, jadi membaca semua workspace membuat beberapa
+  // chat solid sekaligus padahal hanya satu yang terbuka di area kanan (keluhan 2026-12-02).
+  // Kanvas menandai chat aktif workspace ini saja; pilihan (is-selected) tetap satu.
+  const activeTaskId = useZCodeSessionStore(
+    (state) => state.workspaces[activeWorkspaceKey]?.activeTaskId ?? null,
   );
   const isTaskActive = useCallback(
     (task: CanvasTaskNode["task"]) => {
+      if (!activeTaskId || task.taskId !== activeTaskId) return false;
       const workspaceKeyValue = task.workspaceIdentity?.trim() || task.workspacePath;
-      return activeTaskKeys.has(`${workspaceKeyValue}\u0000${task.taskId}`);
+      return workspaceKeyValue === activeWorkspaceKey;
     },
-    [activeTaskKeys],
+    [activeTaskId, activeWorkspaceKey],
   );
 
   const commitCamera = useCallback((next: CanvasCamera) => {
