@@ -263,4 +263,4 @@ Ambigu (tidak tertangkap pola lama, tanpa penanda harga di `configOptions`): `op
 | Tanggal | Task | Commit | Catatan |
 | --- | --- | --- | --- |
 | 2026-12-02 | - | - | Rencana dibuat. |
-| 2026-12-02 | T0 | 335d5d59 | Probe `opencode acp` v2.4.3 selesai; temuan lengkap di "Temuan T0". Ringkas: `configOptions` kini punya `effort` dan provider baru `opencode-go`/`kenari`; model gratis 15 (pola lama masih berlaku) + 5 model `*-contributor` ambigu; `session/load` masih replay; `session/set_config_option` mengembalikan `configOptions`; `session/set_model` tetap tidak ada; format izin v1 `permission` juga berlaku; shim Windows tidak berubah. Tidak ada penyimpangan cakupan. |
+| 2026-12-02 | T0 | 2dae332e | Probe `opencode acp` v2.4.3 selesai; temuan lengkap di "Temuan T0". Ringkas: `configOptions` kini punya `effort` dan provider baru `opencode-go`/`kenari`; model gratis 15 (pola lama masih berlaku) + 5 model `*-contributor` ambigu; `session/load` masih replay; `session/set_config_option` mengembalikan `configOptions`; `session/set_model` tetap tidak ada; format izin v1 `permission` juga berlaku; shim Windows tidak berubah. Tidak ada penyimpangan cakupan. |
