@@ -24,7 +24,7 @@
 
 | ID | Task | Status | Bergantung |
 | --- | --- | --- | --- |
-| T0 | Probe ulang protokol opencode v2.4.3 | in-progress (2026-12-02, orchestrator-main) | - |
+| T0 | Probe ulang protokol opencode v2.4.3 | done | - |
 | T1 | Pulihkan dan perbarui spec | todo | T0 |
 | T2 | Ekstrak helper generik external-engine (Claude tanpa ubah perilaku) | todo | - |
 | T3 | `shared/opencode`: klien ACP murni, filter model gratis, kebijakan, galat | todo | T1 |
@@ -55,6 +55,95 @@ T2 dan T0 bisa jalan paralel. Setelah T6, T7/T9/T10/T11 bisa paralel di worktree
 - Acuan: `git show a92c4367:apps/zcode-cli/packages/bootstrap/tests/opencode-real-probe.test.ts`.
 
 **Selesai bila:** Log T0 berisi daftar "sama / berubah" per poin di atas, plus daftar model gratis saat ini. Tidak ada kredensial atau isi auth di log.
+
+## Temuan T0 (2026-12-02)
+
+Probe langsung `opencode acp` v2.4.3 di Windows (binary `...\npm\node_modules\@opencode\cli\bin\opencode.exe`, JSON-RPC stdio). Skrip probe sementara di `%TEMP%\fungu-opencode-probe\` (di luar repo, tidak di-commit).
+
+### initialize
+
+- **Sama**: `protocolVersion: 1`. `agentCapabilities.loadSession: true`, `promptCapabilities.{embeddedContext,image}: true`.
+- **Berubah/baru**: ada `agentCapabilities.sessionCapabilities` (`additionalDirectories`, `close`, `delete`, `fork`, `list`, `resume`), `mcpCapabilities` (`http: true`, `sse: false`), `authMethods: [{id:"opencode-login", ...}]`, `agentInfo:{name:"OpenCode",version:"2.4.3"}`, dan `_meta.steering.supported: true`. Tidak ada kredensial di respons.
+
+### session/new
+
+- **Sama**: mengembalikan `{sessionId, configOptions}`; `configOptions` berisi `model` dan `mode` (`build`/`plan`) dengan `currentValue`; nilai `sessionId` berawalan `ses_`.
+- **Berubah**: kini ada tiga config option: `model`, `effort` (category `thought_level`, opsi `low/medium/high/xhigh/max/default`), `mode`. Spec lama menyatakan tidak ada kontrol effort — di protokol 2.4.3 opsinya **ada**, meski belum wajib dipetakan Fungu.
+- **Berubah**: daftar model 121 entri dari 4 provider: `anthropic`, `kenari`, `opencode`, dan `opencode-go` (dua provider terakhir baru/berbeda dari spec lama). Contoh default `currentValue` = `opencode-go/beam-contributor`.
+- Bentuk opsi tetap `{value, name}`; `name` berformat `"Provider / Model"`.
+
+### session/set_config_option
+
+- **Sama**: masih ada; request `{sessionId, configId, value}`; respons berisi `configOptions` lengkap yang sudah ter-update (`currentValue` berubah). Berlaku untuk `model` dan `mode`.
+- **Sama**: `session/set_model` tetap **tidak ada** (`-32601 Method not found`).
+- Tidak ada respons `{}`; klien harus membaca `configOptions` dari respons (bukan hanya menganggap sukses).
+
+### session/update
+
+Notifikasi berbentuk `{sessionId, update}`; varian `sessionUpdate` yang teramati:
+
+- **Sama**: `agent_message_chunk` dan `agent_thought_chunk` → `{messageId, content:{type:"text",text}}`.
+- **Sama**: `tool_call` → `{toolCallId, name, title, kind, status:"pending", locations:[], rawInput:{}}` (input belum ada).
+- **Sama**: `tool_call_update` → `{toolCallId, status: "in_progress"|"completed"|"failed", kind, title, locations:[{path}], rawInput, content:[{type:"content",content:{type:"text",text}}], rawOutput}`.
+- **Baru**: `session_info_update` (`{title}` — judul sesi dari AI), `usage_update` (`{used, size, cost:{amount,currency}}`), `available_commands_update`, dan `user_message_chunk` (hanya saat replay `session/load`).
+- **Perlu penyesuaian pemetaan**: `name` tool kini huruf kecil (`read`, `write`, …); `rawInput` memakai `path` **relatif** (`read`: `{path}`; `write`: `{path, content}`), bukan `file_path`/`old_string` seperti asumsi spec lama. `locations[].path` sudah absolut.
+- Hasil `session/prompt` tetap `{stopReason, usage:{inputTokens,outputTokens,totalTokens,cachedReadTokens?}, _meta}`.
+
+### session/request_permission
+
+- **Sama**: masih ada; `{sessionId, toolCall:{toolCallId,name,title,kind,status,locations,rawInput,content?}, options:[{optionId,kind,name}]}`. Opsi tetap `once`/`allow_once`, `always`/`allow_always`, `reject`/`reject_once`; `content` berisi `diff`.
+- **Sama**: menjawab `reject` → `session/prompt` selesai `stopReason:"cancelled"` dan tool `failed` (bukan error protokol).
+
+### session/cancel
+
+- **Sama**: notifikasi `session/cancel {sessionId}` mengakhiri prompt yang berjalan dengan `stopReason:"cancelled"` (teramati ~35 ms setelah notifikasi), tanpa `usage`.
+
+### session/load
+
+- **Sama**: masih **replay riwayat** sebelum hasil: `user_message_chunk`, `agent_thought_chunk`, `agent_message_chunk`, `available_commands_update`. Replay **harus tetap dibuang** oleh Fungu.
+- **Berubah**: respons `session/load` hanya memuat `configOptions` untuk `model` dan `mode` (tanpa `effort`); model aktif yang tersimpan dipertahankan. Konteks percakapan tetap pulih (uji: model mengingat angka dari giliran sebelumnya).
+- **Baru/berguna**: sesi tidak ada → `-32602 "Invalid params: session not found: <id>"`; `session/delete` untuk id tak dikenal mengembalikan `{}` (aman untuk best-effort).
+
+### Izin lewat `OPENCODE_CONFIG_CONTENT`
+
+- **Sama**: env `OPENCODE_CONFIG_CONTENT` dengan format v2 `{"permissions":[{"action":"edit","resource":"*","effect":"ask"}]}` memicu `session/request_permission`. Tanpa env, tidak ada permintaan izin.
+- **Berubah**: format v1 `{"permission":{"edit":"ask","bash":"ask"}}` **juga** memicu permintaan izin di 2.4.3 (spec lama menyebut kunci v1 tidak berlaku). T8 boleh tetap memakai v2, tetapi jangan mengandalkan perilaku "v1 diabaikan".
+
+### Model gratis saat ini (v2.4.3, `configOptions`)
+
+Pola lama (`-free` / `:free` / label "Free" / `opencode/big-pickle`) masih menangkap 15 model:
+
+- `kenari/glm-4-6v-flash:free` (nama tanpa "Free")
+- `kenari/glm-4-7-flash:free`
+- `kenari/nemotron-3-ultra-550b-a55b:free`
+- `kenari/solar-mini4:free`
+- `opencode/big-pickle`
+- `opencode/deepseek-v4.1-flash-free`
+- `opencode/flint-40b-free`
+- `opencode/hy4-flash-free`
+- `opencode/iceman-free`
+- `opencode/mimo-v2.6-flash-free`
+- `opencode/nemotron-3.5-lightning-free`
+- `opencode/nemotron-3.5-super-vl-free`
+- `opencode/seaglass-alpha-free`
+- `opencode/tidepool-alpha-free`
+- `opencode-go/iceman-contributor-free`
+
+Ambigu (tidak tertangkap pola lama, tanpa penanda harga di `configOptions`): `opencode-go/beam-contributor` (default opencode), `kenari/muse-spark-1-2-contributor`, `kenari/muse-spark-1-3-contributor`, `opencode-go/muse-spark-1.2-contributor`, `opencode-go/muse-spark-1.3-contributor`. Nama "contributor" kemungkinan gratis, tetapi tidak ada bukti di protokol; jangan diasumsikan gratis tanpa keputusan eksplisit.
+
+### Windows shim
+
+- **Sama**: `C:\Users\LENOVO\AppData\Roaming\npm\opencode.cmd` masih menunjuk `"%dp0%\node_modules\@opencode\cli\bin\opencode.exe"`; `.exe` ada dan berjalan dengan `shell: false`. Resolusi shim → `.exe` di spec lama tetap valid.
+
+### Implikasi untuk task berikutnya
+
+- **T3**: sesuaikan filter gratis dengan provider `opencode-go` dan pola `:free`/`-free` (bukan hanya label); putuskan perlakuan `*-contributor`; jangan mengasumsikan `configOptions` hanya `model`+`mode` (`effort` ada, boleh diabaikan tapi jangan crash); `set_config_option` mengembalikan `configOptions` baru — pakai itu sebagai sumber `currentValue`.
+- **T4**: tidak berubah; pertahankan resolusi `.cmd` → `.exe` + `shell:false`.
+- **T5**: daftar model gratis yang dilaporkan ke UI harus sama dengan daftar di atas; sertakan `opencode-go`.
+- **T8**: v2 `permissions` tetap dipakai; ketahui v1 `permission` juga berlaku. Opsi izin tetap `once/always/reject`. Deny → giliran `cancelled`.
+- **T10**: `session/load` masih replay → buang; respons load tanpa `effort`; `-32602 session not found` → buat sesi baru; `session/delete` idempoten.
+- **T7** (di luar cakupan T0, dicatat): `rawInput` tool memakai `path` relatif dan `content`; sesuaikan pemetaan `read`/`write` dan konversi path absolut.
+- **T9** (dicatat): `session/prompt` kedua saat sibuk ditolak `-32603 "Session already has an active ACP prompt"`; `_meta.steering.supported` ada tetapi mekanismenya belum diuji — antrean lama tetap aman.
 
 ## T1 — Pulihkan dan perbarui spec
 
@@ -174,3 +263,4 @@ T2 dan T0 bisa jalan paralel. Setelah T6, T7/T9/T10/T11 bisa paralel di worktree
 | Tanggal | Task | Commit | Catatan |
 | --- | --- | --- | --- |
 | 2026-12-02 | - | - | Rencana dibuat. |
+| 2026-12-02 | T0 | 335d5d59 | Probe `opencode acp` v2.4.3 selesai; temuan lengkap di "Temuan T0". Ringkas: `configOptions` kini punya `effort` dan provider baru `opencode-go`/`kenari`; model gratis 15 (pola lama masih berlaku) + 5 model `*-contributor` ambigu; `session/load` masih replay; `session/set_config_option` mengembalikan `configOptions`; `session/set_model` tetap tidak ada; format izin v1 `permission` juga berlaku; shim Windows tidak berubah. Tidak ada penyimpangan cakupan. |
