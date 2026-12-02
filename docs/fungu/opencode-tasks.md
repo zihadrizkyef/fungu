@@ -27,7 +27,7 @@
 | T0 | Probe ulang protokol opencode v2.4.3 | done | - |
 | T1 | Pulihkan dan perbarui spec | done | T0 |
 | T2 | Ekstrak helper generik external-engine (Claude tanpa ubah perilaku) | done | - |
-| T3 | `shared/opencode`: klien ACP murni, filter model gratis, kebijakan, galat | todo | T1 |
+| T3 | `shared/opencode`: klien ACP murni, filter model gratis, kebijakan, galat | in-progress (2026-12-02, orchestrator-main) | T1 |
 | T4 | `shared/opencode/node`: cari binary + spawn | todo | T3 |
 | T5 | `opencode-service` di Host lokal | todo | T4 |
 | T6 | Runtime inti: sesi, stream teks, selesai/galat, registrasi engine | todo | T2, T4 |
