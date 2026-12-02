@@ -5,8 +5,8 @@
  * - permission-mode switches (`switchCollaborationMode`) keyed by session id.
  * One zcode-cli process holds many sessions, so entries are keyed, never singletons.
  *
- * T8: permission answers and live mode switches are wired to the session. T9 still adds the
- * queue / send-now routing; the stop registry only implements the basic stop button.
+ * T8 wired permission answers and live mode switches. T9 uses the stop registry for the stop
+ * button and for send-now preemption (the held-prompt queue itself lives in the controller).
  */
 import { OPENCODE_INTERACTION_PREFIX } from "@zcode/shared/opencode";
 import type { SessionId } from "@zcode/contracts";

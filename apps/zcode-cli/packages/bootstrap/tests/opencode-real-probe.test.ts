@@ -255,6 +255,76 @@ describe("opencode real binary (manual probe, T6 pong)", () => {
   );
 
   it.skipIf(!process.env.FUNGU_REAL_OPENCODE_PROBE)(
+    "T9 skenario 6: stop saat esai panjang → cancelled dalam hitungan detik, lalu prompt lagi tetap jalan",
+    { timeout: 600_000 },
+    async () => {
+      const report: string[] = [];
+      const work = await mkdtemp(join(tmpdir(), "fungu-oc-real-stop-"));
+      const events: SessionEvent[] = [];
+      const session = new OpencodeAcpSession({
+        sessionId,
+        workingDirectory: work,
+        traceContext,
+        appendEvent: async (event) => {
+          events.push(event);
+        },
+        readProjection: async () => ({}) as never,
+        logger,
+      });
+
+      try {
+        const receipt = session.admitPrompt(
+          "Write a very long essay (at least 3000 words) about the history of computing. Do not stop early.",
+          { traceContext, model: MODEL },
+        );
+        if (receipt.kind !== "started") throw new Error("expected started");
+        // Tunggu jawaban benar-benar mulai mengalir, lalu tekan stop seperti tombol UI.
+        const startedAt = Date.now();
+        while (
+          !ofType(events, SessionEventType.ModelStreaming).some(
+            (event) => payload(event).kind === "text_delta",
+          )
+        ) {
+          if (Date.now() - startedAt > 120_000) throw new Error("no text before stop");
+          await delay(50);
+        }
+        const stopAt = Date.now();
+        session.stopTurn();
+        const timeout = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("turn did not end within 15s after stop")), 15_000),
+        );
+        await Promise.race([receipt.completion, timeout]);
+        const stopElapsedMs = Date.now() - stopAt;
+        const stopped = payload(events.at(-1)!);
+        report.push(
+          `stop: elapsedMs=${stopElapsedMs} resultType=${stopped.resultType} turnErrors=${ofType(events, SessionEventType.TurnError).length}`,
+        );
+        expect(stopped.resultType).toBe("cancelled");
+        expect(stopElapsedMs).toBeLessThan(10_000);
+        expect(ofType(events, SessionEventType.TurnError)).toHaveLength(0);
+
+        // Proses masih bisa dipakai: proses yang sama melanjutkan, atau proses baru memulai lagi.
+        const again = session.admitPrompt("balas dengan kata pong", {
+          traceContext,
+          model: MODEL,
+        });
+        if (again.kind !== "started") throw new Error("expected started");
+        await again.completion;
+        const after = payload(events.at(-1)!);
+        report.push(
+          `after-stop: resultType=${after.resultType} response=${JSON.stringify(String(after.response).slice(0, 80))} turnErrors=${ofType(events, SessionEventType.TurnError).length}`,
+        );
+        expect(after.resultType).toBe("success");
+        expect(String(after.response).toLowerCase()).toContain("pong");
+      } finally {
+        console.log(`REAL_OPENCODE_STOP_REPORT\n${report.join("\n")}`);
+        await session.close();
+        await rm(work, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(!process.env.FUNGU_REAL_OPENCODE_PROBE)(
     "T8 skenario 4: izin reject tidak membuat berkas dan giliran cancelled (bukan error)",
     { timeout: 600_000 },
     async () => {

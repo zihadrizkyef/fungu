@@ -8,7 +8,9 @@
  * opencode's auth files and never installs anything. Every observable fact goes through
  * `appendEvent`, in stream order, so the v4 projection and session store are reused.
  *
- * TODO(T9): prompt queue / send-now (a second prompt while busy is rejected by the session).
+ * The held-prompt queue, send-now and discard live in the controller (T9); this class runs one
+ * turn at a time and rejects a second `admitPrompt` while busy.
+ *
  * TODO(T10): `session/load` resume and cross-engine catch-up; every process starts a fresh
  * opencode session and the id is stored for later.
  */
@@ -288,10 +290,10 @@ export class OpencodeAcpSession {
   }
 
   /**
-   * Basic stop (T9 covers queue / send-now): open permission dialogs are settled, then
-   * `session/cancel` asks opencode to end the prompt (`stopReason: cancelled`). If it does not
-   * within the grace period the process is killed; the turn ends cancelled and the next prompt
-   * starts a fresh process.
+   * Stop / send-now preemption: open permission dialogs are settled (cancelled +
+   * `PermissionDenied`), then `session/cancel` asks opencode to end the prompt
+   * (`stopReason: cancelled`). If it does not within the grace period the whole process tree is
+   * killed; the turn still ends cancelled and the next prompt starts a fresh process.
    */
   stopTurn(): void {
     if (!this.turn || this.stopRequested) return;

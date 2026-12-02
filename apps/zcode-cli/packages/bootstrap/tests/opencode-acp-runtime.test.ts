@@ -3,7 +3,7 @@
 // Cakupan T6: pong (stream teks), tolak model non-gratis, galat model/proses/tidak terpasang.
 // Cakupan T7: pemetaan tool (`Read`/`Edit`/`Write`/`Bash`/`Grep`/`WebFetch`) + path absolut.
 // Cakupan T8: izin (dialog/auto-allow/jawaban ACP) + mode (ask, guarded, full access, plan).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { resolve } from "node:path";
 import {
   SessionEventType,
@@ -13,6 +13,7 @@ import {
   type TraceContext,
 } from "@zcode/contracts";
 import { OpencodeNotInstalledError } from "@zcode/shared/opencode/node";
+import { createOpencodeController } from "../src/opencode-acp-runtime/controller.js";
 import { resolveOpencodeInteraction } from "../src/opencode-acp-runtime/interactionBridge.js";
 import { OpencodeAcpSession } from "../src/opencode-acp-runtime/opencodeSession.js";
 import {
@@ -545,6 +546,243 @@ describe("opencode runtime: permissions (T8)", () => {
     expect(payload(events.at(-1)!).resultType).toBe("cancelled");
     expect(ofType(events, SessionEventType.TurnError)).toHaveLength(0);
     await session.close();
+  });
+});
+
+const selection = { providerId: "opencode-acp", modelId: FREE_MODEL };
+
+/** v4 admission intent; `queueItemId` becomes the pending input id the queue owns. */
+const turnIntent = (
+  requestedDelivery: "startNow" | "queue" | "guide",
+  queueItemId: string,
+) =>
+  ({
+    sourceCommandId: `cmd_${queueItemId}`,
+    queueItemId,
+    clientId: "cli",
+    kind: "sendText",
+    admissionSeq: 2,
+    admittedAt: Date.now(),
+    requestedDelivery,
+    admittedDelivery: requestedDelivery,
+  }) as never;
+
+function createController(peer: FakePeer) {
+  const events: SessionEvent[] = [];
+  const controller = createOpencodeController(
+    {
+      sessionId,
+      workingDirectory: process.cwd(),
+      traceContext,
+      appendEvent: async (event) => {
+        events.push(event);
+      },
+      readProjection: async () => ({}) as never,
+      logger,
+    },
+    { start: peer.start },
+  );
+  return { controller, events };
+}
+
+const promptText = (message: RpcMessage): string => {
+  const blocks = message.params?.prompt;
+  const first = Array.isArray(blocks) ? (blocks[0] as { text?: string }) : undefined;
+  return first?.text ?? "";
+};
+
+describe("opencode runtime: stop (T9 scenario 6)", () => {
+  it("kills the process tree when opencode ignores session/cancel after 5 seconds", async () => {
+    vi.useFakeTimers();
+    try {
+      let prompts = 0;
+      const peer = standardPeer({
+        "session/prompt": (_p, m) => {
+          prompts += 1;
+          // First prompt ignores `session/cancel` (no reply); the second answers normally.
+          if (prompts === 2) _p.reply(m, promptResult());
+        },
+      });
+      const { session, events } = createSession(peer);
+
+      const receipt = session.admitPrompt("write a long essay", {
+        traceContext,
+        model: FREE_MODEL,
+      });
+      for (let i = 0; i < 100 && !peer.methods().includes("session/prompt"); i += 1) {
+        await vi.advanceTimersByTimeAsync(1);
+      }
+      expect(peer.methods()).toContain("session/prompt");
+
+      session.stopTurn();
+      expect(peer.methods()).toContain("session/cancel");
+      await vi.advanceTimersByTimeAsync(4_900);
+      expect(peer.killed).toBe(0);
+      // Bug: prompt tertahan tanpa jawaban; setelah 5 detik pohon proses dibunuh.
+      await vi.advanceTimersByTimeAsync(200);
+      expect(peer.killed).toBe(1);
+      if (receipt.kind === "started") await receipt.completion;
+      expect(payload(events.at(-1)!).resultType).toBe("cancelled");
+      expect(ofType(events, SessionEventType.TurnError)).toHaveLength(0);
+
+      // Giliran berikutnya memulai proses baru dan tetap bisa dipakai.
+      const again = session.admitPrompt("try again", { traceContext, model: FREE_MODEL });
+      for (let i = 0; i < 100 && prompts < 2; i += 1) {
+        await vi.advanceTimersByTimeAsync(1);
+      }
+      expect(peer.spawns).toHaveLength(2);
+      expect(promptText(peer.received.filter((m) => m.method === "session/prompt").at(-1)!)).toBe(
+        "try again",
+      );
+      if (again.kind === "started") await again.completion;
+      expect(payload(events.at(-1)!).resultType).toBe("success");
+      await session.close();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("opencode runtime: queue & send-now (T9 scenario 8)", () => {
+  it("holds a follow-up, announces TurnSteerQueued, then drains it after the turn ends", async () => {
+    const prompts: RpcMessage[] = [];
+    const peer = standardPeer({
+      "session/prompt": (_p, m) => {
+        prompts.push(m);
+      },
+    });
+    const { controller, events } = createController(peer);
+
+    const first = await controller.admit("pertama", selection, undefined, { traceContext });
+    expect(first.kind).toBe("started");
+    await until(() => prompts.length === 1, "first prompt");
+
+    const held = await controller.admit("kedua", selection, undefined, {
+      traceContext,
+      intent: turnIntent("queue", "q2"),
+    });
+    expect(held.kind).toBe("queued");
+    if (held.kind === "queued") expect(held.queueLength).toBe(1);
+    expect(controller.ownsPendingInput("q2")).toBe(true);
+    await until(
+      () => ofType(events, SessionEventType.TurnSteerQueued).length === 1,
+      "TurnSteerQueued",
+    );
+
+    peer.reply(prompts[0]!, promptResult());
+    await until(() => prompts.length === 2, "drained prompt");
+
+    const drainedIndex = events.findIndex(
+      (event) => event.type === SessionEventType.TurnSteerDrained,
+    );
+    expect(drainedIndex).toBeGreaterThanOrEqual(0);
+    const turnStarts = ofType(events, SessionEventType.TurnStarted);
+    expect(turnStarts).toHaveLength(2);
+    const secondStart = events.lastIndexOf(turnStarts[1]!);
+    expect(secondStart).toBeGreaterThan(drainedIndex);
+    expect(promptText(prompts[1]!)).toBe("kedua");
+    const drained = payload(ofType(events, SessionEventType.TurnSteerDrained)[0]!);
+    expect(drained.drainedInputs[0]).toMatchObject({ text: "kedua", delivery: "queue" });
+    expect(payload(turnStarts[1]!).messageId).toBe(drained.drainedInputs[0].messageId);
+    expect(controller.ownsPendingInput("q2")).toBe(false);
+
+    peer.reply(prompts[1]!, promptResult());
+    await until(() => ofType(events, SessionEventType.TurnComplete).length === 2, "two turns");
+    await controller.close();
+  });
+
+  it("discards a held item so it never runs", async () => {
+    const prompts: RpcMessage[] = [];
+    const peer = standardPeer({
+      "session/prompt": (_p, m) => {
+        prompts.push(m);
+      },
+    });
+    const { controller, events } = createController(peer);
+    await controller.admit("pertama", selection, undefined, { traceContext });
+    await until(() => prompts.length === 1, "first prompt");
+
+    await controller.admit("kedua", selection, undefined, {
+      traceContext,
+      intent: turnIntent("queue", "q2"),
+    });
+    await controller.admit("ketiga", selection, undefined, {
+      traceContext,
+      intent: turnIntent("queue", "q3"),
+    });
+    expect(await controller.discardPendingInput("q2")).toBe(true);
+    expect(controller.ownsPendingInput("q2")).toBe(false);
+    await until(
+      () => ofType(events, SessionEventType.TurnSteerDiscarded).length === 1,
+      "TurnSteerDiscarded",
+    );
+
+    peer.reply(prompts[0]!, promptResult());
+    await until(() => prompts.length === 2, "drained prompt");
+    expect(promptText(prompts[1]!)).toBe("ketiga");
+    peer.reply(prompts[1]!, promptResult());
+    await until(() => ofType(events, SessionEventType.TurnComplete).length === 2, "two turns");
+    expect(events.map((event) => payload(event).response)).not.toContain("kedua");
+    await controller.close();
+  });
+
+  it("send-now stops the running turn (session/cancel) and starts the new prompt", async () => {
+    const prompts: RpcMessage[] = [];
+    let current: RpcMessage | null = null;
+    const peer = standardPeer({
+      "session/prompt": (_p, m) => {
+        prompts.push(m);
+        current = m;
+      },
+      // Real opencode ends the in-flight prompt as cancelled after `session/cancel`.
+      "session/cancel": (p) => {
+        if (!current) return;
+        p.reply(current, promptResult("cancelled"));
+        current = null;
+      },
+    });
+    const { controller, events } = createController(peer);
+    const first = await controller.admit("pertama", selection, undefined, { traceContext });
+    await until(() => prompts.length === 1, "first prompt");
+
+    const pendingStart = controller.admit("kirim sekarang", selection, undefined, {
+      traceContext,
+      intent: turnIntent("startNow", "q4"),
+    });
+    await until(() => prompts.length === 2, "second prompt");
+    const started = await pendingStart;
+    expect(started.kind).toBe("started");
+    expect(peer.methods()).toContain("session/cancel");
+    expect(promptText(prompts[1]!)).toBe("kirim sekarang");
+
+    const completed = ofType(events, SessionEventType.TurnComplete);
+    expect(completed[0] && payload(completed[0]).resultType).toBe("cancelled");
+    expect(payload(ofType(events, SessionEventType.TurnStarted)[1]!).input).toBe("kirim sekarang");
+    peer.reply(prompts[1]!, promptResult());
+    if (first.kind === "started") await first.completion;
+    await until(() => ofType(events, SessionEventType.TurnComplete).length === 2, "two turns");
+    await controller.close();
+  });
+
+  it("treats a guide delivery while busy as a queue item (no mid-turn steering)", async () => {
+    const prompts: RpcMessage[] = [];
+    const peer = standardPeer({
+      "session/prompt": (_p, m) => {
+        prompts.push(m);
+      },
+    });
+    const { controller, events } = createController(peer);
+    await controller.admit("pertama", selection, undefined, { traceContext });
+    await until(() => prompts.length === 1, "first prompt");
+
+    const guided = await controller.admit("arahkan", selection, undefined, {
+      traceContext,
+      intent: turnIntent("guide", "q5"),
+    });
+    expect(guided.kind).toBe("queued");
+    expect(controller.ownsPendingInput("q5")).toBe(true);
+    expect(prompts).toHaveLength(1);
+    await controller.close();
   });
 });
 

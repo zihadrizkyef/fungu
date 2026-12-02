@@ -20,9 +20,13 @@ Implemented in T8 (permissions + mode):
 - Modes (`opencodePolicyFromSessionMode`): Ask (default) asks; Guarded (`acceptEdits`) auto-allows `kind=edit` and still asks for shell; Full access (`bypassPermissions`/`auto`/`dontAsk`) auto-allows everything; Plan sets the opencode agent mode `plan` through `session/set_config_option` before the prompt.
 - `setPolicy` applies to the next permission request at once and approves dialogs already open when moving to full access; the agent mode lands on the next turn. `syncOpencodeLivePermissionMode` (registry `interactionBridge.ts`) wires the v4 `switchCollaborationMode`.
 
-Not implemented here (separate tasks; the code has `TODO(T9..T10)` markers):
+Implemented in T9 (stop, queue, send-now):
 
-- T9 queue / send-now: a prompt admitted while a turn is running is rejected; only the basic stop button is wired (it also answers an open permission dialog as cancelled).
+- `createOpencodeController` uses the generic `createExternalPromptQueue` (`../external-engine/promptQueue.ts`): idle → start; busy + queue (or `guide`, which opencode cannot steer mid-turn) → held with `TurnSteerQueued` and drained FIFO after the running turn ends (durable user row first, then `TurnSteerDrained`, then the new turn); busy + send-now → `stopTurn()` then the new prompt. `ownsPendingInput`/`discardPendingInput` expose and remove held items (`TurnSteerDiscarded`). `switchCollaborationMode` updates the held items' payload so they run with the newest mode.
+- `OpencodeAcpSession.stopTurn()`: answers open permission dialogs `{outcome:"cancelled"}` (+ `PermissionDenied`), sends `session/cancel {sessionId}`, and ends the turn `cancelled` when the prompt returns `stopReason:"cancelled"`. If opencode does not end the prompt within 5 s the whole process tree is killed (`taskkill /T /F` / SIGTERM); the turn still ends cancelled and the next prompt starts a fresh process.
+
+Not implemented here (separate tasks; the code has `TODO(T10)` markers):
+
 - T10 resume and cross-engine catch-up: every process starts a fresh `session/new`; the new id is reported through `onOpencodeSessionId` but not persisted/loaded yet.
 
 Invariants:
