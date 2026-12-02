@@ -110,13 +110,6 @@ import {
   isClaudeCliProvider,
   useClaudeComposerModels,
 } from "@/claude-subscription/index.js";
-// Fungu: opencode (free models) group and external-engine predicate (docs/fungu/opencode-subscription.md).
-import {
-  isExternalEngineProvider,
-  isOpencodeModelValue,
-  isOpencodeProvider,
-  useOpencodeComposerModels,
-} from "@/opencode-engine/index.js";
 import {
   buildCodingPlanUsageSources,
   type CodingPlanUsageSource,
@@ -919,20 +912,12 @@ function V4ComposerModelControlsImpl({
   });
   const claudeModelGroup = claudeComposer.group;
   const claudeLogin = claudeComposer.login;
-  // Fungu: "opencode (free)" group from the local opencode binary.
-  const opencodeModelGroup = useOpencodeComposerModels({
-    groupLabel: intl.formatMessage({ id: "chat.toolbar.model.opencodeGroup" }),
-  }).group;
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     const registryGroups = modelSelectionView
       ? buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels)
       : [];
-    return [
-      ...registryGroups,
-      ...(claudeModelGroup ? [claudeModelGroup] : []),
-      ...(opencodeModelGroup ? [opencodeModelGroup] : []),
-    ];
-  }, [claudeModelGroup, displayProvider, modelGroupLabels, modelSelectionView, opencodeModelGroup]);
+    return claudeModelGroup ? [...registryGroups, claudeModelGroup] : registryGroups;
+  }, [claudeModelGroup, displayProvider, modelGroupLabels, modelSelectionView]);
 
   // 修复：恢复「管理模型」入口（老版 onManageModels = 打开设置页并定位模型供应商区）。
   const handleOpenModelProviderSettings = useCallback(() => {
@@ -948,7 +933,7 @@ function V4ComposerModelControlsImpl({
   const rawModelValue = useMemo(() => {
     if (!effectiveConfig || !effectiveConfig.model) return "";
     const providerExists =
-      isExternalEngineProvider(effectiveConfig.provider) ||
+      isClaudeCliProvider(effectiveConfig.provider) ||
       modelSelectionView?.providers.some(
         (candidate) => candidate.providerId === effectiveConfig.provider,
       );
@@ -1147,8 +1132,6 @@ function V4ComposerModelControlsImpl({
   const thoughtOption = useMemo<ZCodeConfigOption | null>(() => {
     if (!effectiveConfig) return null;
     if (isClaudeCliProvider(effectiveConfig.provider)) return claudeThoughtOption;
-    // Fungu: opencode models have no effort control in v1.
-    if (isOpencodeProvider(effectiveConfig.provider)) return null;
     if (!draftModelThoughtOption) return null;
     return {
       ...draftModelThoughtOption,
@@ -1222,11 +1205,8 @@ function V4ComposerModelControlsImpl({
         onSelect: (group) => {
           // 原因：展示失败时设置可能已成功；已选连接仍须允许重试，不能被同 key 短路。
           if (group.key === selectedPlanKey && !connectionSwitch.error) return;
-          // Fungu: the Claude / opencode groups are not registry connections; pick the model directly.
-          if (
-            isClaudeCliModelValue(group.items[0]?.value ?? "") ||
-            isOpencodeModelValue(group.items[0]?.value ?? "")
-          ) {
+          // Fungu: the Claude group is not a registry connection; pick its model directly.
+          if (isClaudeCliModelValue(group.items[0]?.value ?? "")) {
             const model = chooseConnectionModel(
               group.items,
               decodeCustomModelValue(normalizedModelValue)?.modelName,

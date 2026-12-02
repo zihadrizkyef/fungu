@@ -4,8 +4,7 @@ import type { ModelSelectionView } from "@zcode/services";
 import { validateModelSelectionOptions } from "@zcode/provider";
 import type { ModelSelectionState } from "@/hooks/useModelSelectionView.js";
 import type { ZCodeUiError } from "@/lib/zcodeUiError.js";
-// Fungu: Claude and opencode are external engines outside the ZCode registry (docs/fungu/opencode-subscription.md).
-import { isExternalEngineProvider } from "@/opencode-engine/index.js";
+import { isClaudeCliProvider } from "@/claude-subscription/index.js";
 
 export interface ComposerSubmissionConfig {
   modelSelection: ModelSelection;
@@ -28,9 +27,9 @@ export function createComposerSubmissionConfig(
   }
   const selection = composer.modelSelection;
   const mode = submissionModeSchema.safeParse(composer.mode);
-  // Fungu: external-engine models (Claude subscription, opencode) are not in the ZCode registry;
-  // the engine binary validates them (docs/claude-subscription.md). Freeze the selection as-is.
-  if (mode.success && selection && isExternalEngineProvider(selection.providerId)) {
+  // Fungu: Claude subscription models are not in the ZCode registry; the `claude` binary
+  // validates them (docs/claude-subscription.md). Freeze the selection as-is.
+  if (mode.success && selection && isClaudeCliProvider(selection.providerId)) {
     const reasoningLevel = selection.options?.reasoningLevel;
     return Object.freeze({
       mode: mode.data === "plan" ? "build" : mode.data,
@@ -101,8 +100,8 @@ export function resolveSessionModelUnavailable(params: {
 }): SessionModelUnavailable | null {
   const { sessionId, modelSelection, modelSelectionState } = params;
   if (!sessionId || !modelSelection || modelSelectionState.status !== "ready") return null;
-  // Fungu: external-engine models (Claude, opencode) are intentionally absent from the registry view.
-  if (isExternalEngineProvider(modelSelection.providerId)) return null;
+  // Fungu: Claude subscription models are intentionally absent from the registry view.
+  if (isClaudeCliProvider(modelSelection.providerId)) return null;
   const issue = modelSelectionState.view.selectionIssue;
   if (!issue || !SESSION_MODEL_UNAVAILABLE_ISSUES.has(issue)) return null;
   return {

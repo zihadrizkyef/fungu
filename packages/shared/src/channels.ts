@@ -170,8 +170,6 @@ export const ServiceChannels = {
   ExtensionGrants: "extension-grants",
   /** Fungu: Claude subscription via the local `claude` binary (desktop local Host only). */
   ClaudeCli: "claude-cli-service",
-  /** Fungu: opencode (free models) via the local `opencode` binary (desktop local Host only). */
-  Opencode: "opencode-service",
   /** 本地 usage 统计服务 */
   UsageStats: "usage-stats",
   /** Coding Plan 订阅购买服务 */

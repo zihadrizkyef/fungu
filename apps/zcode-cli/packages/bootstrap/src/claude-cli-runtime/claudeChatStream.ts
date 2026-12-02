@@ -4,7 +4,6 @@
  */
 import { type ClaudeEvent } from "@zcode/shared/claude-cli";
 import { SessionEventType, createPartId, createToolCallId } from "@zcode/contracts";
-import { appendSegmentDelta, closeSegments } from "../external-engine/index.js";
 import { READ_ONLY_TOOLS } from "./claudeChatToolSets.js";
 import type { ActiveTurn, ClaudeToolRecord } from "./claudeChatTurn.js";
 
@@ -28,12 +27,47 @@ export function handleClaudeDelta(
   kind: "text" | "thinking",
   text: string,
 ): void {
-  appendSegmentDelta((t, type, payload) => port.emit(t, type, payload), turn, kind, text);
+  if (text === "") return;
+  const isText = kind === "text";
+  if (isText) turn.text += text;
+  let segment = isText ? turn.openText : turn.openThinking;
+  if (!segment) {
+    segment = { kind, partId: createPartId(), text: "" };
+    turn.segments.push(segment);
+    if (isText) turn.openText = segment;
+    else turn.openThinking = segment;
+    port.emit(turn, SessionEventType.ModelStreaming, {
+      delta: "",
+      done: false,
+      kind: isText ? "text_start" : "reasoning_start",
+      assistantMessageId: turn.assistantMessageId,
+      partId: segment.partId,
+    });
+  }
+  segment.text += text;
+  port.emit(turn, SessionEventType.ModelStreaming, {
+    delta: text,
+    done: false,
+    kind: isText ? "text_delta" : "reasoning_delta",
+    assistantMessageId: turn.assistantMessageId,
+    partId: segment.partId,
+  });
 }
 
 /** Ends the open text / reasoning parts so content after a tool call gets its own row. */
 export function closeClaudeSegments(port: ClaudeStreamPort, turn: ActiveTurn): void {
-  closeSegments((t, type, payload) => port.emit(t, type, payload), turn);
+  for (const segment of [turn.openThinking, turn.openText]) {
+    if (!segment) continue;
+    port.emit(turn, SessionEventType.ModelStreaming, {
+      delta: "",
+      done: true,
+      kind: segment.kind === "text" ? "text_end" : "reasoning_end",
+      assistantMessageId: turn.assistantMessageId,
+      partId: segment.partId,
+    });
+  }
+  turn.openText = null;
+  turn.openThinking = null;
 }
 
 function contentBlocks(raw: Record<string, unknown>): Array<Record<string, unknown>> {

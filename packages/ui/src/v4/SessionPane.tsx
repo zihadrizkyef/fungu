@@ -399,7 +399,6 @@ import {
   isClaudeCliProvider,
   useClaudeQuotaContinue,
 } from "@/claude-subscription/index.js";
-import { isExternalEngineProvider } from "@/opencode-engine/index.js";
 // Fungu: auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md).
 import { AutoRetryNotice, useAutoRetryFailedTurn } from "@/auto-retry/index.js";
 
@@ -5128,7 +5127,7 @@ export function SessionPane({
       }
       // Fungu: Claude subscription models are not registry models, so switchModelConfig would be
       // rejected; the selection travels with each prompt (docs/claude-subscription.md).
-      if (!sessionId || isExternalEngineProvider(resolvedProvider)) {
+      if (!sessionId || isClaudeCliProvider(resolvedProvider)) {
         handleDraftSelectModel(resolvedProvider, model, reasoningLevel);
         return;
       }
@@ -5214,7 +5213,7 @@ export function SessionPane({
 
   const handleSelectThought = useCallback(
     async (thought: string, modelContext: { provider: string; model: string }) => {
-      if (!sessionId || isExternalEngineProvider(modelContext.provider)) {
+      if (!sessionId || isClaudeCliProvider(modelContext.provider)) {
         handleDraftSelectThought(thought);
         return;
       }
@@ -5329,7 +5328,7 @@ export function SessionPane({
       const provider =
         draftConfigRef.current?.modelSelection?.providerId ??
         snapshotRef.current?.config.modelSelection?.providerId;
-      if (!isExternalEngineProvider(provider)) return;
+      if (!isClaudeCliProvider(provider)) return;
       const parsed = submissionModeSchema.safeParse(mode);
       if (!parsed.success) return;
       void configCommandBarrier.enqueue(() =>
@@ -5924,7 +5923,7 @@ export function SessionPane({
     sessionId,
     error: composerShowsSessionError ? projectedComposerError : null,
     // Engine claude-cli belum punya jalur rewind/retry kanonik; retry otomatis dilewati.
-    enabled: retryActionsEnabled && !isExternalEngineProvider(snapshot?.config.provider),
+    enabled: retryActionsEnabled && !isClaudeCliProvider(snapshot?.config.provider),
     phase: snapshot?.control.phase ?? null,
     canStop: snapshot?.control.canStop === true,
     apiRetryPending: snapshot?.control.apiRetry != null,

@@ -1,11 +1,10 @@
 # external-engine
 
-Fungu: generic "external engine" (mesin luar) abstraction. An engine runs a session's prompts outside the ZCode agent loop (the user's `claude` binary, provider `claude-cli`, see [claude-cli-runtime](../claude-cli-runtime/CONTRACT.md); the user's `opencode acp`, provider `opencode-acp`, free models only, see [opencode-acp-runtime](../opencode-acp-runtime/CONTRACT.md)) and maps its stream to the same SessionEvents.
+Fungu: generic "external engine" (mesin luar) abstraction. An engine runs a session's prompts outside the ZCode agent loop (today only the user's `claude` binary, provider `claude-cli`; see [claude-cli-runtime](../claude-cli-runtime/CONTRACT.md)) and maps its stream to the same SessionEvents.
 
 - `ExternalEngine` = one process-wide entry per `providerId`: `createController` (per session), plus the v4 hooks `resolveInteraction`, `stopTurn`, `syncLivePermissionMode`, and the `inlineArtifactAttachments` flag.
 - `registerExternalEngine` / `getExternalEngine` / `isExternalEngineProvider`: the registry. Join points never compare against a concrete provider id; they ask the registry. `resolveExternalEngineInteraction`, `stopExternalEngineTurn`, `syncExternalEngineLivePermissionMode` fan out to every engine.
 - `createExternalEngineHub` (one per session, built in `create-app`): a controller per registered engine. `input-facade` uses `resolve(selection)` for admission and the hub for catch-up / queue ownership / close.
-- Shared helpers for engines (no engine-specific branch inside): `createExternalPromptQueue` (held-prompt queue with the `TurnSteerQueued/Drained/Discarded` order, for engines that cannot take input mid-turn), `appendSegmentDelta`/`closeSegments` (text/reasoning `ModelStreaming` segments), `saveExternal*`/`externalAttachmentMetas` (transcript rows tagged with the engine's `agentName`), `selectMessagesAfterOwn`/`formatCatchUpEntries` (cross-engine catch-up block), `readEngineSessionEntry`/`writeEngineSessionEntry` (engine session id as a generic session entry), `isAllowAnswer`/`isRememberAnswer` (v4 permission answer).
 - Engines are registered by the composition root (`app/create-app.ts`), not by this module, so engine modules can depend on this contract without a cycle.
 
 Invariants:
