@@ -37,7 +37,7 @@
 | T10 | Resume + catch-up lintas mesin | done | T6 |
 | T11 | UI: grup "opencode (gratis)" di composer | done | T5, T6 |
 | T12 | Gerbang kesiapan untuk user yang hanya punya opencode | done | T11 |
-| T13 | Uji penerimaan penuh di Fungu Dev + rilis | todo | T7–T12 |
+| T13 | Uji penerimaan penuh di Fungu Dev + rilis | in-progress (2026-12-02, orchestrator-main) | T7–T12 |
 
 T2 dan T0 bisa jalan paralel. Setelah T6, T7/T9/T10/T11 bisa paralel di worktree berbeda (perhatikan file `opencodeSession.ts` yang dipakai bersama; gabungkan hati-hati).
 
