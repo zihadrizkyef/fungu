@@ -20,7 +20,17 @@ export interface CanvasStoredState {
   camera: CanvasCamera | null;
 }
 
-const CANVAS_STORAGE_KEY_PREFIX = "fungu:project-sidebar:canvas:v1:";
+/**
+ * Tata letak kanvas disimpan per **scope panel proyek** (Host), bukan per workspace aktif.
+ * Alasan (bug 2026-12-02): tombol + membuka tab workspace folder proyek, sehingga
+ * `workspacePath` aktif berubah; kunci per path membuat kanvas memuat state lain lalu
+ * fit/restore kamera — terlihat sebagai viewport yang bergeser setiap kali + diklik.
+ * Isi sidebar (daftar project) berasal dari Host yang sama untuk semua tab workspace lokal,
+ * jadi tata letak yang sama memang berlaku untuk semuanya.
+ */
+const CANVAS_STORAGE_KEY_PREFIX = "fungu:project-sidebar:canvas:v2:";
+/** Kunci lama per workspace; hanya dibaca sekali untuk memindahkan tata letak node. */
+const LEGACY_CANVAS_STORAGE_KEY_PREFIX = "fungu:project-sidebar:canvas:v1:";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -69,19 +79,15 @@ function readCollapsed(value: unknown): string[] {
   return value.filter((entry): entry is string => typeof entry === "string");
 }
 
-function storageKey(workspaceKey: string): string {
-  return `${CANVAS_STORAGE_KEY_PREFIX}${workspaceKey}`;
+function storageKey(scopeKey: string): string {
+  return `${CANVAS_STORAGE_KEY_PREFIX}${scopeKey}`;
 }
 
-/** Fungu canvas layout is renderer-local per workspace; no DB or Host state. */
-export function readCanvasState(workspaceKey: string): CanvasStoredState {
-  const storage = getSafeLocalStorage();
-  if (!storage) return { positions: {}, sizes: {}, collapsed: [], camera: null };
+function parseStoredState(raw: string | null): CanvasStoredState | null {
+  if (!raw) return null;
   try {
-    const raw = storage.getItem(storageKey(workspaceKey));
-    if (!raw) return { positions: {}, sizes: {}, collapsed: [], camera: null };
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return { positions: {}, sizes: {}, collapsed: [], camera: null };
+    if (!isRecord(parsed)) return null;
     return {
       positions: readPositions(parsed.positions),
       sizes: readSizes(parsed.sizes),
@@ -89,16 +95,50 @@ export function readCanvasState(workspaceKey: string): CanvasStoredState {
       camera: readCamera(parsed.camera),
     };
   } catch {
-    return { positions: {}, sizes: {}, collapsed: [], camera: null };
+    return null;
   }
 }
 
-export function writeCanvasState(workspaceKey: string, state: CanvasStoredState): void {
+function readStoredState(
+  storage: { getItem(key: string): string | null },
+  key: string,
+): CanvasStoredState | null {
+  try {
+    return parseStoredState(storage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fungu canvas layout is renderer-local per project-panel scope; no DB or Host state.
+ *
+ * `legacyKeys` adalah kunci per-workspace versi lama. Bila scope baru belum punya state,
+ * posisi/ukuran/lipatan dipindahkan sekali dari kunci lama, tetapi **kamera tidak**:
+ * kamera per workspace itulah yang membuat kanvas melompat saat pindah tab, sedangkan
+ * posisi node adalah tata letak yang sengaja diatur user.
+ */
+export function readCanvasState(
+  scopeKey: string,
+  legacyKeys: readonly string[] = [],
+): CanvasStoredState {
+  const storage = getSafeLocalStorage();
+  if (!storage) return { positions: {}, sizes: {}, collapsed: [], camera: null };
+  const scoped = readStoredState(storage, storageKey(scopeKey));
+  if (scoped) return scoped;
+  for (const legacyKey of legacyKeys) {
+    const legacy = readStoredState(storage, `${LEGACY_CANVAS_STORAGE_KEY_PREFIX}${legacyKey}`);
+    if (legacy) return { ...legacy, camera: null };
+  }
+  return { positions: {}, sizes: {}, collapsed: [], camera: null };
+}
+
+export function writeCanvasState(scopeKey: string, state: CanvasStoredState): void {
   const storage = getSafeLocalStorage();
   if (!storage) return;
   try {
     storage.setItem(
-      storageKey(workspaceKey),
+      storageKey(scopeKey),
       JSON.stringify({
         positions: state.positions,
         sizes: state.sizes,

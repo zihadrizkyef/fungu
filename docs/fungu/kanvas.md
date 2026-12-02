@@ -78,8 +78,13 @@
 | Penanda worktree | `ProjectTask.worktreeRoot` | Node chat yang berjalan di worktree menampilkan ikon `GitBranch`; tooltip dan `aria-label` memakai `formatWorktreeLabel` / `taskList.managedWorktreeLabel`. Sumbernya sama dengan baris sidebar dan header sesi. |
 
 **Yang disimpan Fungu (bukan upstream):** posisi node yang diseret, **ukuran node yang di-resize**,
-lipatan project, dan kamera. Tempatnya `localStorage` per workspace, misalnya
-`fungu:kanvas:v1:<workspaceIdentity||workspacePath>` berisi `{ positions, sizes, collapsed, camera }`.
+lipatan project, dan kamera. Tempatnya `localStorage`, satu state per **scope panel proyek (Host)**,
+misalnya `fungu:project-sidebar:canvas:v2:local` atau `fungu:project-sidebar:canvas:v2:host:<hostId>`,
+berisi `{ positions, sizes, collapsed, camera }`. Scope-nya bukan workspace aktif: tombol **+**
+membuka tab workspace folder proyek, dan kunci per path membuat kanvas memuat state lain lalu
+fit/restore kamera — terlihat sebagai viewport bergeser setiap kali **+** diklik (bug 2026-12-02).
+Kunci lama `fungu:project-sidebar:canvas:v1:<workspacePath>` dibaca sekali untuk memindahkan
+posisi/ukuran/lipatan; kamera lamanya dibuang karena justru sumber pergeseran itu.
 Kunci posisi/ukuran memakai `projectKey`/`taskFocusKey`, bukan id mentah, supaya aman untuk remote.
 Tidak ada kolom baru di tabel upstream.
 
@@ -182,7 +187,7 @@ buka chat worktree → ikon cabang tampil dengan tooltip `repo · bucket`; chat 
 1. Kanvas menjadi tampilan default; isinya sama persis dengan daftar fokus (project fokus, chat
    fokus, chat yang sedang dibuka); project tanpa chat fokus tetap tampil kosong.
 2. Klik node chat membuka chat yang benar; node aktif ditandai; kamera tidak berubah saat chat
-   dibuka/ditutup.
+   dibuka/ditutup, termasuk saat tombol **+** membuat chat dan membuka tab workspace proyek.
 3. Seret node mengubah posisi dan bertahan setelah reload; seret tepi/sudut mengubah ukuran
    (kursor resize saat hover), bertahan setelah reload, dan `Rapikan` mengembalikan posisi+ukuran
    ke tata letak otomatis.

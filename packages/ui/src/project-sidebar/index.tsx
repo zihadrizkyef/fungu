@@ -97,6 +97,16 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   // dialog Fokus, navigasi, dan composer tetap memakai tree lengkap.
   const { focus } = preferences;
   const focusWorkspaceKey = props.workspaceIdentity?.trim() || props.workspacePath;
+  // Fungu: kanvas adalah panel proyek se-Host, bukan milik satu folder workspace. Tombol +
+  // membuka tab workspace folder proyek; bila tata letak dikunci per workspace, kanvas
+  // ter-mount ulang lalu memuat state lain dan kamera bergeser (bug 2026-12-02). Kunci per
+  // Host membuat satu tata letak berlaku untuk semua tab workspace lokal di panel yang sama.
+  const canvasStorageScope = useMemo(() => {
+    const identity = props.workspaceIdentity?.trim();
+    if (!identity) return "local";
+    return `host:${remoteHostIdFromWorkspaceIdentity(identity) ?? identity}`;
+  }, [props.workspaceIdentity]);
+  const canvasLegacyStorageKeys = useMemo(() => [focusWorkspaceKey], [focusWorkspaceKey]);
   const focusActiveTaskId = useZCodeSessionStore(
     (state) => state.workspaces[focusWorkspaceKey]?.activeTaskId ?? null,
   );
@@ -337,10 +347,11 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                 <div className="relative flex min-h-0 flex-1 flex-col">
                   {view === "canvas" ? (
                     <CanvasView
-                      key={focusWorkspaceKey}
+                      key={canvasStorageScope}
                       tree={tree}
                       projects={projects}
-                      workspaceKey={focusWorkspaceKey}
+                      storageScope={canvasStorageScope}
+                      legacyStorageKeys={canvasLegacyStorageKeys}
                       loading={loading}
                       error={error}
                       view={view}

@@ -68,7 +68,13 @@ function clamp(value: number, min: number, max: number): number {
 export interface CanvasViewProps {
   tree: ProjectTree;
   projects: readonly VirtualProject[];
-  workspaceKey: string;
+  /**
+   * Kunci penyimpanan tata letak kanvas. Scope-nya panel proyek (Host), bukan workspace
+   * aktif — lihat `canvas-storage.ts`. Berubah hanya saat panel berpindah Host.
+   */
+  storageScope: string;
+  /** Kunci per-workspace versi lama; tata letak dipindahkan sekali bila scope belum ada. */
+  legacyStorageKeys?: readonly string[];
   loading?: boolean;
   error?: string | null;
   /** Mode kanvas penuh: sidebar tidak merender nav/judul/footer, aksinya lewat HUD ini. */
@@ -95,12 +101,15 @@ export interface CanvasViewProps {
  *
  * Reads the focus-filtered sidebar tree; writes only renderer-local layout state
  * (drag positions, collapsed projects, camera). Opening a chat uses the same
- * navigation path as a task row. No DB, protocol, or Host change.
+ * navigation path as a task row. No DB, protocol, or Host change. Layout is keyed
+ * by the project-panel scope (`storageScope`), not the active workspace tab, so
+ * opening a project chat (which switches tabs) does not re-fit the camera.
  */
 export const CanvasView = memo(function CanvasView({
   tree,
   projects,
-  workspaceKey,
+  storageScope,
+  legacyStorageKeys,
   loading = false,
   error = null,
   view,
@@ -118,7 +127,7 @@ export const CanvasView = memo(function CanvasView({
   refreshTasks,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
-  const [initialState] = useState(() => readCanvasState(workspaceKey));
+  const [initialState] = useState(() => readCanvasState(storageScope, legacyStorageKeys));
   const [positions, setPositions] = useState<CanvasPositions>(initialState.positions);
   const [sizes, setSizes] = useState<CanvasSizes>(initialState.sizes);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(initialState.collapsed));
@@ -248,7 +257,7 @@ export const CanvasView = memo(function CanvasView({
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      writeCanvasState(workspaceKey, {
+      writeCanvasState(storageScope, {
         positions: positionsRef.current,
         sizes: sizesRef.current,
         collapsed: Array.from(collapsedRef.current),
@@ -256,19 +265,19 @@ export const CanvasView = memo(function CanvasView({
       });
     }, CANVAS_SAVE_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [camera, collapsed, positions, sizes, workspaceKey]);
+  }, [camera, collapsed, positions, sizes, storageScope]);
 
   useEffect(() => {
     return () => {
       dragCleanupRef.current?.();
-      writeCanvasState(workspaceKey, {
+      writeCanvasState(storageScope, {
         positions: positionsRef.current,
         sizes: sizesRef.current,
         collapsed: Array.from(collapsedRef.current),
         camera: cameraRef.current,
       });
     };
-  }, [workspaceKey]);
+  }, [storageScope]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setHintHidden(true), CANVAS_HINT_VISIBLE_MS);
