@@ -56,8 +56,21 @@ import "@/project-sidebar/canvas/canvas.css";
 
 const CANVAS_ZOOM_MIN = 0.2;
 const CANVAS_ZOOM_MAX = 2;
+/** Kecepatan zoom pinch trackpad; Chromium melaporkan pinch sebagai Ctrl+roda. */
+const CANVAS_ZOOM_RATE_PINCH = 0.01;
+/** Kecepatan zoom roda mouse (Ctrl+roda); langkah per klik lebih kasar. */
+const CANVAS_ZOOM_RATE_WHEEL = 0.0024;
 const CANVAS_VIEW_PADDING_PX = 28;
 const CANVAS_DOT_SIZE_PX = 22;
+
+/**
+ * Tebak asal roda: roda mouse melapor delta bulat besar tanpa deltaX (atau per baris),
+ * trackpad/pinch melapor delta kecil atau pecahan. Sumbernya aturan kanvas lama.
+ */
+function isMouseWheel(event: WheelEvent): boolean {
+  if (event.deltaMode !== 0) return true;
+  return event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
+}
 const CANVAS_HINT_VISIBLE_MS = 9000;
 const CANVAS_SAVE_DEBOUNCE_MS = 300;
 
@@ -371,7 +384,8 @@ export const CanvasView = memo(function CanvasView({
       closeMenu();
       const unit = event.deltaMode === 1 ? 16 : 1;
       if (event.ctrlKey || event.metaKey) {
-        zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * unit * 0.0024));
+        const rate = isMouseWheel(event) ? CANVAS_ZOOM_RATE_WHEEL : CANVAS_ZOOM_RATE_PINCH;
+        zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * unit * rate));
         return;
       }
       const current = cameraRef.current;
