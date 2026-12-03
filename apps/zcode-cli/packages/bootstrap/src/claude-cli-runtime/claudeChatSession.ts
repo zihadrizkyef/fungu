@@ -71,6 +71,7 @@ import {
   type ClaudeTranscriptContext,
 } from "./claudeChatTranscript.js";
 import { killClaudeProcessTree, trackClaudeProcess } from "./claudeChatProcess.js";
+import { writeClaudeModelSelection } from "./sessionResume.js";
 
 /** How long to wait for `result` after `interrupt` before killing the process tree. */
 const STOP_GRACE_MS = 5_000;
@@ -385,6 +386,17 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     // 记录「本轮模型」并裁决 modelChange marker；若先 TurnStarted，首轮会被记成默认模型，
     // 下一轮就会误显示「Model switched 默认模型 → claude-cli/xxx」，而用户从头到尾只用 Claude。
     if (this.currentModel) {
+      // Cold restore membaca entry model sesi, bukan event ini (lihat writeClaudeModelSelection).
+      const persistedModel = this.currentModel;
+      const persistedEffort = this.currentEffort;
+      this.persist(
+        () =>
+          writeClaudeModelSelection(this.options.sessionStore, this.options.sessionId, {
+            modelId: persistedModel,
+            effort: persistedEffort,
+          }),
+        "model selection",
+      );
       this.emit(turn, SessionEventType.ModelSelected, {
         modelSelection: {
           providerId: CLAUDE_CLI_PROVIDER_ID,

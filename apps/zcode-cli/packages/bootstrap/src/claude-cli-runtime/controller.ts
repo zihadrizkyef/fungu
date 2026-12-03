@@ -51,6 +51,12 @@ const GENERATED_TITLE_EXPECTED_SOURCES: readonly SessionTitleSource[] = ["defaul
 /** Input lebih pendek sudah terbaca sebagai judul; jangan bakar satu panggilan model. */
 const MIN_TITLE_INPUT_CHARS = 10;
 
+/**
+ * Proses `claude` yang menganggur selama ini ditutup untuk membebaskan memori
+ * (docs/fungu/claude-subscription.md §"Proses idle"). Pesan berikutnya spawn ulang + `--resume`.
+ */
+export const CLAUDE_IDLE_PROCESS_TIMEOUT_MS = 10 * 60_000;
+
 function previewInput(value: string): string {
   const normalized = value.replace(/\s+/g, " ").trim();
   if (normalized.length <= PREVIEW_CHARS) return normalized;
@@ -106,6 +112,8 @@ export function createClaudeChatController(deps: {
     /** Tulis sebagai judul `generated` lewat core (CAS titleSource) + event judul. */
     persist(title: string): Promise<void>;
   };
+  /** Override batas idle proses (test); default {@link CLAUDE_IDLE_PROCESS_TIMEOUT_MS}. */
+  idleProcessTimeoutMs?: number;
 }): ClaudeChatController {
   let session: ClaudeChatSession | null = null;
   const pending: HeldItem[] = [];
@@ -212,13 +220,49 @@ export function createClaudeChatController(deps: {
     return session;
   };
 
+  // 内存问题根因：每个 Claude 会话常驻一个 `claude` 进程，只有关闭会话/退出应用才回收，
+  // 会话越多占用越大。修复：giliran selesai lalu menganggur sekian lama → proses ditutup;
+  // admission berikutnya lewat ensureSession spawn ulang dengan `--resume`, konteks tetap.
+  const idleProcessTimeoutMs = deps.idleProcessTimeoutMs ?? CLAUDE_IDLE_PROCESS_TIMEOUT_MS;
+  let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  const clearIdleTimer = (): void => {
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = null;
+  };
+  const armIdleReap = (): void => {
+    clearIdleTimer();
+    idleTimer = setTimeout(() => {
+      idleTimer = null;
+      void serialize(() => reapIfIdle());
+    }, idleProcessTimeoutMs);
+    idleTimer.unref?.();
+  };
+  /** Runs inside the gate, so no admission can spawn/use the process concurrently. */
+  const reapIfIdle = async (): Promise<void> => {
+    const current = session;
+    if (!current?.alive) return;
+    if (current.busy || current.pendingSteerCount > 0 || pending.length > 0) {
+      // Giliran (mis. steer yang dimulai CLI sendiri) masih jalan: hitung ulang setelah tenang.
+      void current.quiesced.then(armIdleReap, armIdleReap);
+      return;
+    }
+    deps.logger.info("Claude process idle; closing to free memory", {
+      module: "bootstrap.claude_cli_runtime",
+      sessionId: deps.sessionId,
+      idleProcessTimeoutMs,
+    });
+    session = null;
+    await current.close();
+  };
+
   /** Every turn the controller starts drains the queue again after it completes. */
   const chainDrain = (receipt: PromptAdmissionReceipt): void => {
     if (receipt.kind !== "started") return;
-    void receipt.completion.then(
-      () => void serialize(() => drainStep()),
-      () => void serialize(() => drainStep()),
-    );
+    const afterTurn = (): void => {
+      armIdleReap();
+      void serialize(() => drainStep());
+    };
+    void receipt.completion.then(afterTurn, afterTurn);
   };
 
   /**
@@ -475,6 +519,7 @@ export function createClaudeChatController(deps: {
 
     runtimeCatchUp: () => buildCatchUp(deps.sessionStore, deps.sessionId, "runtime", runtimeSeenUntil),
     close: async () => {
+      clearIdleTimer();
       releaseModeSync();
       await session?.close();
       session = null;

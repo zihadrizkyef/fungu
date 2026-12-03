@@ -137,18 +137,21 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   diredupkan.
 - Status: titik merah = butuh kamu, border putus-putus = draf, titik amber kecil di pojok = belum
   dibaca. Node berjalan tidak lagi memakai titik amber berdenyut ("radar", dihapus atas permintaan
-  user 2026-12-03); penandanya border amber + karakter kotak di bawah.
+  user 2026-12-03); penandanya cahaya berputar di border (di bawah).
 - Node bekerja: hanya node **chat** yang berjalan; node project tidak memakai penanda kerja (dipilih
-  user 2026-12-03). Penandanya satu kotak rounded amber polos (tanpa mata) di kanan judul yang
-  berganti keadaan acak tiap 1,6-2,8 dtk dari 15 keadaan yang dikenali dari gerak badan (lompat,
-  senang, marah, lari, lelah, pusing, girang, sedih, takut, berpikir, bangga, mengantuk, menari,
-  mencari, salto) dan terus meliuk lentur. Tiap keadaan diperkuat tepat satu bantuan: simbol,
-  warna, partikel, atau bayangan (tabel di komentar `canvas.css`). Desain mengikuti skill
-  create-icon: kotak 16px dijaga sekitar 16px di layar saat zoom-out (kompensasi `--fungu-canvas-k`
-  sampai 3x, kartu tidak memotong indikator), detail minimal 1/4 kotak, kontras >= 3:1, dan makna
-  dibawa gerak sehingga bantuan hanya penguat. Riwayat opsi yang dicoba ada di
-  [design/kanvas-indikator-kerja.html](../../design/kanvas-indikator-kerja.html) dan percakapan
-  2026-12-03 (cahaya berputar, aliran garis, titik mengetik, tuts, wajah, pensil, gir).
+  user 2026-12-03). Penandanya satu pita cahaya amber berpendar yang mengitari border kartu dengan
+  **laju tetap**, satu putaran tiap 2 dtk (opsi 4 di
+  [design/kanvas-border-berjalan-v2.html](../../design/kanvas-border-berjalan-v2.html)). Pita digambar
+  sebagai SVG `<rect pathLength="100">` di dalam kartu, sehingga lajunya sama di setiap sisi
+  berapa pun ukuran kartu; versi conic-gradient sebelumnya berputar per sudut dan terlihat
+  melesat-melambat. Border dasar kartu berjalan diredupkan supaya pita menonjol. Di kartu
+  terpilih/aktif (solid amber) pita memakai warna tinta kartu tanpa pendar. Tebal garis dan pendar
+  dikompensasi zoom kamera (`--fungu-canvas-k`). Tidak ada ikon tambahan di kartu.
+- Riwayat 2026-12-03: cahaya berputar → karakter kotak 15 keadaan acak → karakter kotak yang keluar
+  menyusuri tepi kartu ([v2](../../design/kanvas-indikator-kerja-v2.html),
+  [v3](../../design/kanvas-indikator-kerja-v3.html)) → ditolak (terlalu ramai, risiko menimpa kartu
+  lain) → 3 opsi border ([kanvas-border-berjalan.html](../../design/kanvas-border-berjalan.html)) →
+  komet dipilih tapi lajunya harus rata → opsi 4 laju rata + pendar.
 - Chat yang berjalan di worktree menampilkan ikon cabang (`GitBranch`) di depan judul, memakai warna
   node chat; tooltip ikon berisi `<repo> · <bucket>` dari `formatWorktreeLabel`. Ikon ikut warna
   `--fungu-canvas-brand-ink` saat node terpilih/aktif. Tidak ada badge baru di node project.
@@ -156,7 +159,7 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   terlalu ramai.
 - Warna mengikuti token Fungu ([tema-warna.md](tema-warna.md)); tidak menambah palet baru di luar
   kanvas. Tema terang dan gelap sama-sama didukung.
-- `prefers-reduced-motion` mematikan gerak karakter kotak dan transisi.
+- `prefers-reduced-motion` menyembunyikan pita berjalan (border kartu jadi amber diam) dan mematikan transisi.
 
 ## Fase implementasi
 
