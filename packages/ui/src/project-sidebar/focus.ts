@@ -29,8 +29,12 @@ export function isActiveTask(task: ProjectTask, activeTask: ActiveTaskRef | null
 
 /**
  * Menyaring tree untuk render sidebar saja. Dialog Fokus, navigasi, composer, dan pencarian
- * tetap memakai tree asli. Chat tampil bila difokuskan atau sedang dibuka (`activeTask`);
- * project tampil bila difokuskan atau memiliki chat yang tampil.
+ * tetap memakai tree asli. Chat tampil bila sedang dibuka (`activeTask`), atau bila difokuskan
+ * dan project-nya ikut difokuskan; project tampil bila difokuskan atau memiliki chat yang tampil.
+ *
+ * Fungu: centang chat di project yang tidak dicentang tetap tersimpan (dialog Fokus menonaktifkan
+ * kotaknya), tetapi tidak boleh membuat project itu muncul. Sebelumnya chat seperti ini ikut
+ * menarik project-nya ke sidebar dan kanvas (mis. project "Fungu" tanpa chat tampil).
  */
 export function applyProjectFocus(
   tree: ProjectTree,
@@ -39,8 +43,21 @@ export function applyProjectFocus(
 ): ProjectTree {
   const focusedProjects = new Set(focus.focusedProjects);
   const focusedTasks = new Set(focus.focusedTasks);
+  const knownProjects = new Set(tree.projects.map(projectKey));
+  // Project yang sudah tidak ada di tree (dihapus/hilang) tidak menahan chat fokusnya, sama
+  // seperti kanvas yang tetap menampilkan chat fokus tanpa baris project.
+  const projectGated = (task: ProjectTask) =>
+    task.projectId !== null &&
+    knownProjects.has(projectKey({ id: task.projectId, hostId: task.hostId })) &&
+    !focusedProjects.has(projectKey({ id: task.projectId, hostId: task.hostId }));
+  // Fungu: chat yang diarsip tidak pernah tampil dan tidak bisa diuncentang di dialog Fokus
+  // (dialog dan kanvas melewatinya). Jika masih menahan project di sidebar, project itu muncul
+  // tanpa chat dan user tidak punya jalan untuk melepasnya. Maka chat arsip dilewati di sini.
   const tasks = tree.tasks.filter(
-    (task) => focusedTasks.has(taskFocusKey(task)) || isActiveTask(task, activeTask),
+    (task) =>
+      !task.archived &&
+      (isActiveTask(task, activeTask) ||
+        (focusedTasks.has(taskFocusKey(task)) && !projectGated(task))),
   );
   const owners = new Set(
     tasks.flatMap((task) =>

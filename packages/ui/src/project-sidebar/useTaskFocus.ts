@@ -13,10 +13,21 @@ export function useTaskFocus(
   tree: ProjectTree,
   loading: boolean,
   active: ActiveTaskRef | null,
+  focusedTasks: readonly string[],
   setTaskFocused: (task: ProjectTask, focused: boolean) => void,
 ) {
   const known = useRef<Set<string> | null>(null);
   const fresh = useRef(new Set<string>());
+  // Fungu: chat yang diarsip otomatis keluar dari fokus. Arsip hanya bisa dilakukan user, dan
+  // chat arsip tidak bisa diuncentang di dialog Fokus, jadi tanpa ini ia menahan project-nya
+  // di sidebar. Pemeriksaan ini juga membersihkan entri lama yang sudah tersimpan.
+  useEffect(() => {
+    if (loading) return;
+    const focused = new Set(focusedTasks);
+    for (const task of tree.tasks) {
+      if (task.archived && focused.has(taskFocusKey(task))) setTaskFocused(task, false);
+    }
+  }, [tree, loading, focusedTasks, setTaskFocused]);
   useEffect(() => {
     if (loading) return;
     if (!known.current) {

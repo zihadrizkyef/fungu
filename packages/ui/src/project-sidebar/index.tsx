@@ -119,6 +119,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     fullTree,
     loading,
     focusActiveTask,
+    focus.focusedTasks,
     preferences.setTaskFocused,
   );
   const tree = useMemo(

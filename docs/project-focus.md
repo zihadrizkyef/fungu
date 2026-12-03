@@ -11,7 +11,7 @@ Fungu dibuat supaya user bisa fokus: tidak ada sisa pekerjaan lama yang memperke
 ### Yang tampil di sidebar
 
 1. Chat tampil bila ada di daftar fokus. Chat juga tampil selama **sedang dibuka** (misalnya dibuka dari pencarian), supaya user tahu sedang di mana; setelah pindah chat, ia hilang lagi bila tidak difokuskan.
-2. Project tampil bila ada di daftar fokus, atau bila memiliki chat yang tampil (chat fokus di project yang tidak difokuskan tetap tampil di bawah nama project-nya).
+2. Project tampil bila ada di daftar fokus, atau bila memiliki chat yang tampil karena sedang dibuka (chat sedang dibuka di project yang tidak difokuskan tetap tampil di bawah nama project-nya). Chat fokus di project yang tidak difokuskan **tidak** menarik project-nya: centangnya hanya disimpan (lihat aturan master–chat).
 3. Di bawah project hanya chat yang tampil menurut aturan 1. Project fokus tanpa chat fokus tetap tampil dengan daftar kosong, sampai user melepas fokusnya.
 4. Chat tanpa project dan chat tersemat mengikuti aturan 1.
 5. Aturan berlaku sama untuk semua tampilan (Per project, Per grup, Terbaru, Belum dibaca).
@@ -40,6 +40,7 @@ Yang **tidak** otomatis masuk: project dan chat yang sudah ada sebelum fitur ini
 - Chat: tombol hover **Selesai** (ikon centang lingkaran, `task-done-<taskId>`) atau klik kanan → **Selesai**, di semua tampilan termasuk Per grup (di Per grup tombolnya berada sebelum Pindah ke atas/Tutup, dan item menunya paling atas). Chat hilang dari sidebar, termasuk bila sedang dibuka (pengecualian "sedang dibuka" tidak berlaku untuk chat yang baru saja diselesaikan sampai user membukanya lagi).
 - Project: klik kanan / menu lainnya → **Lepas fokus project**.
 - Dialog Fokus: hapus centang.
+- Arsipkan chat (menu klik kanan, tombol arsip, atau dari kanvas): chat otomatis keluar fokus. Chat arsip tidak bisa diuncentang di dialog, jadi tidak boleh menahan project-nya di sidebar. Pemeriksaan ini juga membersihkan entri fokus lama untuk chat yang sudah diarsip.
 
 Membuka lagi: lewat dialog Fokus (centang lagi) atau pencarian Ctrl+K lalu **Fokuskan** di baris chat.
 
