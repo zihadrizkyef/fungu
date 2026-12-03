@@ -5,7 +5,7 @@ import {
   agentColor as workflowAgentColor,
   WorkflowAgentFace,
 } from "@/components/workflow-timeline/WorkflowAgentFace.js";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { MessageResponse } from "@/components/ai-elements/message.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
@@ -83,6 +83,7 @@ function AgentActivitySection({
   onOpenCodeViewer,
   onOpenFileLink,
   onOpenBrowserUrl,
+  autoScroll = false,
 }: {
   label: string;
   content: string;
@@ -92,14 +93,26 @@ function AgentActivitySection({
   onOpenCodeViewer?: ToolCallBlockRenderContext["onOpenCodeViewer"];
   onOpenFileLink?: ToolCallBlockRenderContext["onOpenFileLink"];
   onOpenBrowserUrl?: ToolCallBlockRenderContext["onOpenBrowserUrl"];
+  /** Aktivitas subagent yang masih berjalan: gulir ke baris terbaru setiap konten bertambah. */
+  autoScroll?: boolean;
 }) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!autoScroll) return;
+    const node = scrollRef.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [autoScroll, content]);
   return (
     <section className="space-y-2">
       <div className="rounded-lg border border-border bg-background-alt/40 flex flex-col">
         <h4 className="p-3 text-ui-base font-medium tracking-wide text-foreground-subtlest uppercase">
           {label}
         </h4>
-        <div className="overflow-auto max-h-64" data-markdown-table-sticky-scrollbar="disabled">
+        <div
+          ref={scrollRef}
+          className="overflow-auto max-h-64"
+          data-markdown-table-sticky-scrollbar="disabled"
+        >
           {/* Agent 活动内容同样可能包含长代码/路径，允许横向滚动避免窄屏截断。*/}
           <MessageResponse
             className="px-3 py-2 min-w-0 break-words text-ui-base [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
@@ -137,6 +150,16 @@ function AgentNameText({ name }: { name: string }) {
       {name.replace(/-/g, " ").replace(/\b\p{L}/gu, (letter) => letter.toUpperCase())}
     </span>
   );
+}
+
+/** Baris aktivitas terakhir untuk ringkasan kartu saat subagent masih berjalan. */
+function latestActivityLine(text: string): string {
+  const lines = text
+    .split("\n")
+    .map((line) => line.replace(/^[▸✗]\s*/u, "").trim())
+    .filter((line) => line !== "");
+  const last = lines.at(-1) ?? "";
+  return last.length > 160 ? `${last.slice(0, 160)}…` : last;
 }
 
 function BackgroundAgentProcessSection({
@@ -262,6 +285,17 @@ export function AgentToolCallBlock(context: ToolCallBlockRenderContext) {
   const backgroundAgentInfo = readBackgroundAgentInfo(toolCall);
   const activityContent = getAgentActivityContent(toolCall);
   const activityThought = toolCall.thought?.trim();
+  // Subagent engine (Claude): tidak ada child session, aktivitas live datang dari SubagentRow.
+  const subagentActivityText = context.subagentActivity?.text.trim() ?? "";
+  const subagentActivityRunning =
+    context.subagentActivity?.status === "running" && subagentActivityText !== "";
+  const hasSubagentActivity = subagentActivityText !== "";
+  // Snapshot/state bisa menumpuk panjang; yang dirender cukup ekor aktivitas terbaru.
+  const visibleSubagentActivity =
+    subagentActivityText.length > 8000 ? `…${subagentActivityText.slice(-8000)}` : subagentActivityText;
+  const liveActivityLine = subagentActivityRunning
+    ? latestActivityLine(visibleSubagentActivity)
+    : "";
   // Agent 块和它内部的子工具都已经通过层级表达了来源，
   // 继续显示子智能体来源 badge 会制造重复噪音。
   const sourceLabel = undefined;
@@ -273,12 +307,22 @@ export function AgentToolCallBlock(context: ToolCallBlockRenderContext) {
       ? context.statusLabel
       : ""
     : primaryText;
+  // 运行中优先显示 aktivitas terbaru agar terlihat apa yang sedang dikerjakan subagent;
+  // judul prompt tetap dipakai sebagai judul saat kartu dibuka.
   const collapsedPrimaryText = useMemo(
+    () =>
+      liveActivityLine !== "" ? (
+        <span className="truncate text-foreground-subtlest">{liveActivityLine}</span>
+      ) : summaryText ? (
+        <span className="truncate text-foreground-subtlest">{summaryText}</span>
+      ) : null,
+    [liveActivityLine, summaryText],
+  );
+  const expandedPrimaryText = useMemo(
     () =>
       summaryText ? <span className="truncate text-foreground-subtlest">{summaryText}</span> : null,
     [summaryText],
   );
-  const expandedPrimaryText = collapsedPrimaryText;
   const summaryAction = useMemo(
     () =>
       context.agentSummaryAction
@@ -339,6 +383,23 @@ export function AgentToolCallBlock(context: ToolCallBlockRenderContext) {
             onOpenBrowserUrl={context.onOpenBrowserUrl}
           />
         ) : null}
+        {hasSubagentActivity ? (
+          <AgentActivitySection
+            label={formatAgentMessage(
+              intl,
+              "chat.toolCall.agent.activity",
+              "Subagent activity",
+            )}
+            content={visibleSubagentActivity}
+            autoScroll={subagentActivityRunning}
+            workspacePath={context.workspacePath}
+            theme={context.theme}
+            codePreviewSettings={context.codePreviewSettings}
+            onOpenCodeViewer={context.onOpenCodeViewer}
+            onOpenFileLink={context.onOpenFileLink}
+            onOpenBrowserUrl={context.onOpenBrowserUrl}
+          />
+        ) : null}
         <AgentChildToolList
           nestedToolRenderer={context.nestedToolRenderer}
           childToolCalls={childToolCalls}
@@ -358,6 +419,9 @@ export function AgentToolCallBlock(context: ToolCallBlockRenderContext) {
       activityThought,
       backgroundAgentInfo,
       childToolCalls,
+      hasSubagentActivity,
+      subagentActivityRunning,
+      visibleSubagentActivity,
       context.codePreviewSettings,
       context.onLoadFullToolCallFields,
       context.onOpenBrowserUrl,
@@ -378,11 +442,13 @@ export function AgentToolCallBlock(context: ToolCallBlockRenderContext) {
         toolId={toolCall.toolId}
         icon={null}
         showIcon={false}
-        canToggle={false}
+        canToggle={hasSubagentActivity}
         forceOpen={false}
         summaryAction={summaryAction}
         // 产品边界：Agent/Task 在父对话中只保留单行摘要；完整 child timeline 统一从
-        // 右侧 tab / 手机抽屉查看，因此这里既不自动展开，也不提供手动展开入口。
+        // 右侧 tab / 手机抽屉查看，因此不自动展开。例外：subagent yang berjalan di dalam
+        // proses engine (Claude) tidak punya child session, jadi kartu boleh dibuka untuk
+        // melihat aktivitas live-nya (docs/fungu/subagent-aktivitas-claude.md).
         kindLabel={null}
         expandedKindLabel={null}
         kindDetail={agentNameDetail}
@@ -411,7 +477,8 @@ export function AgentToolCallBlock(context: ToolCallBlockRenderContext) {
         animateSummaryContent
         disableSummaryContentAnimation={context.disableSummaryContentAnimation}
         summaryContentKey={
-          collapsedChildSummary?.animationKey ?? `agent:${toolCall.toolId}:${primaryText}`
+          collapsedChildSummary?.animationKey ??
+          `agent:${toolCall.toolId}:${primaryText}:${liveActivityLine}`
         }
         // 运行与完成由行首头像 / 勾区分；仅等待、失败、停止保留状态文字。
         showStatusLabel={!showPendingInSummary && faceStatus !== "running" && faceStatus !== "done"}

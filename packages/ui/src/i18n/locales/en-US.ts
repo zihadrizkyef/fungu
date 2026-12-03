@@ -7764,6 +7764,7 @@ const enUS: Record<string, string> = {
   "chat.toolCall.agent.backgroundActivityWaiting": "Waiting for SubAgent output",
   "chat.toolCall.agent.outputFile": "Output file",
   "chat.toolCall.agent.thought": "SubAgent thought",
+  "chat.toolCall.agent.activity": "SubAgent activity",
   "chat.toolCall.agent.output": "SubAgent output",
   "chat.toolCall.agent.output.syncing": "Syncing",
   "chat.toolCall.agent.output.error": "Sync failed: {error}",

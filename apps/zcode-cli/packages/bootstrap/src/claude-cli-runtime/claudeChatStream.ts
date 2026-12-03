@@ -7,10 +7,13 @@ import { SessionEventType, createPartId, createToolCallId } from "@zcode/contrac
 import { appendSegmentDelta, closeSegments } from "../external-engine/index.js";
 import { READ_ONLY_TOOLS } from "./claudeChatToolSets.js";
 import type { ActiveTurn, ClaudeToolRecord } from "./claudeChatTurn.js";
+import type { ClaudeSubagentTracker } from "./claudeChatSubagent.js";
 
 export interface ClaudeStreamPort {
   emit(turn: ActiveTurn, type: SessionEventType, payload: unknown): void;
   persist(task: () => Promise<void>, what: string): void;
+  /** Subagent lifecycle/activity mapped from `parent_tool_use_id` lines. */
+  readonly subagents: ClaudeSubagentTracker;
   /** tool_use_id → record, shared with the turn store for cold resume. */
   readonly tools: Map<string, ClaudeToolRecord>;
   /** Persists one tool part row (no-op without a session store). */
@@ -58,6 +61,9 @@ export function handleClaudeToolUse(port: ClaudeStreamPort, turn: ActiveTurn, ev
     const startedAt = Date.now();
     port.tools.set(key, { partId: createPartId(), startedAt, tool, input });
     turn.toolCallCount += 1;
+    // Subagent (`Task`/`Agent`) → SubagentSpawned sebelum tool row: baris subagent dipasangkan
+    // lewat parentToolCallId, bukan urutan (docs/fungu/subagent-aktivitas-claude.md).
+    port.subagents.onToolUse(port, turn, block);
     port.emit(turn, SessionEventType.ToolCallScheduled, {
       toolCallId,
       toolName: tool,
@@ -114,5 +120,6 @@ export function handleClaudeToolResult(
       () => port.saveToolPart(turn, key, success ? "completed" : "error", text),
       "tool result",
     );
+    port.subagents.onToolResult(port, turn, key, record.tool, success, text);
   }
 }

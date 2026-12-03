@@ -1,0 +1,254 @@
+// Fungu: subagent Claude memakai proses CLI yang sama; baris ber-tanda `parent_tool_use_id`
+// dipetakan ke SubagentSpawned/SubagentMessage/SubagentStopped sesi induk sehingga kartu Agent
+// menampilkan aktivitas live (docs/fungu/subagent-aktivitas-claude.md).
+import { EventEmitter } from "node:events";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ChildProcess } from "node:child_process";
+import {
+  SessionEventType,
+  type SessionEvent,
+  type SessionId,
+  type TraceContext,
+} from "@zcode/contracts";
+import type { Logger } from "@zcode/contracts";
+import { ClaudeChatSession } from "../src/claude-cli-runtime/claudeChatSession.js";
+
+class FakeStdin {
+  readonly lines: string[] = [];
+  write(chunk: string): void {
+    this.lines.push(chunk);
+  }
+
+  end(): void {}
+  on(): void {}
+}
+
+class FakeChild extends EventEmitter {
+  readonly stdout = new EventEmitter();
+  readonly stderr = new EventEmitter();
+  readonly stdin = new FakeStdin();
+  pid = 4343;
+  exitCode = null as number | null;
+  killed = false;
+  kill(): boolean {
+    this.killed = true;
+    return true;
+  }
+}
+
+const spawned: FakeChild[] = [];
+
+vi.mock("node:child_process", () => ({
+  spawn: vi.fn((_command: string, _args: string[]) => {
+    const child = new FakeChild();
+    (child.stdout as unknown as { setEncoding(): void }).setEncoding = () => undefined;
+    (child.stderr as unknown as { setEncoding(): void }).setEncoding = () => undefined;
+    spawned.push(child);
+    return child as unknown as ChildProcess;
+  }),
+}));
+
+const traceContext = { traceId: "trc_subagent" } as TraceContext;
+const logger = {
+  debug: () => undefined,
+  info: () => undefined,
+  warn: () => undefined,
+  error: () => undefined,
+} as unknown as Logger;
+
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 12; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 4));
+  }
+};
+
+const taskToolUse = (toolUseId: string, parentToolUseId?: string) => ({
+  type: "assistant",
+  session_id: "claude_1",
+  ...(parentToolUseId ? { parent_tool_use_id: parentToolUseId } : {}),
+  message: {
+    id: "msg_task",
+    content: [
+      {
+        type: "tool_use",
+        id: toolUseId,
+        name: "Task",
+        input: {
+          description: "Cari berkas terkait",
+          prompt: "telusuri repo",
+          subagent_type: "Explore",
+        },
+      },
+    ],
+  },
+});
+
+const childText = (text: string, parentToolUseId: string) => ({
+  type: "assistant",
+  session_id: "claude_1",
+  parent_tool_use_id: parentToolUseId,
+  message: { id: "msg_child_text", content: [{ type: "text", text }] },
+});
+
+const childToolUse = (toolUseId: string, parentToolUseId: string) => ({
+  type: "assistant",
+  session_id: "claude_1",
+  parent_tool_use_id: parentToolUseId,
+  message: {
+    id: "msg_child_tool",
+    content: [
+      { type: "tool_use", id: toolUseId, name: "Read", input: { file_path: "src/a.ts" } },
+    ],
+  },
+});
+
+const toolResult = (toolUseId: string, text: string, parentToolUseId?: string) => ({
+  type: "user",
+  session_id: "claude_1",
+  ...(parentToolUseId ? { parent_tool_use_id: parentToolUseId } : {}),
+  message: {
+    content: [{ type: "tool_result", tool_use_id: toolUseId, content: text }],
+  },
+});
+
+const resultLine = {
+  type: "result",
+  subtype: "success",
+  is_error: false,
+  result: "selesai",
+  session_id: "claude_1",
+  total_cost_usd: 0,
+  usage: { input_tokens: 1, output_tokens: 2 },
+};
+
+const feed = (child: FakeChild, lines: object[]): void => {
+  child.stdout.emit("data", `${lines.map((line) => JSON.stringify(line)).join("\n")}\n`);
+};
+
+function createSession() {
+  const events: SessionEvent[] = [];
+  const session = new ClaudeChatSession({
+    sessionId: "ses_1" as SessionId,
+    workingDirectory: ".",
+    model: "haiku",
+    traceContext,
+    appendEvent: async (event) => {
+      events.push(event);
+    },
+    readProjection: async () => ({}) as never,
+    logger,
+  });
+  const child = spawned[spawned.length - 1];
+  return { session, events, child };
+}
+
+const payloadOf = (event: SessionEvent): Record<string, unknown> =>
+  event.payload as Record<string, unknown>;
+
+describe("claude chat subagent activity", () => {
+  beforeEach(() => {
+    spawned.length = 0;
+  });
+
+  it("Task top-level → SubagentSpawned, aktivitas anak → SubagentMessage, hasil → SubagentStopped", async () => {
+    const { session, events, child } = createSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+
+    const spawnedEvent = events.find((event) => event.type === SessionEventType.SubagentSpawned);
+    expect(spawnedEvent).toBeDefined();
+    expect(payloadOf(spawnedEvent!)).toMatchObject({
+      parentToolCallId: "tool_toolu_task",
+      agentType: "Explore",
+      description: "Cari berkas terkait",
+    });
+
+    feed(child, [
+      childText("Saya cek dulu.", "toolu_task"),
+      childToolUse("toolu_child", "toolu_task"),
+    ]);
+    await settle();
+
+    const messages = events
+      .filter((event) => event.type === SessionEventType.SubagentMessage)
+      .map((event) => String(payloadOf(event).text));
+    expect(messages.join("")).toContain("Saya cek dulu.");
+    expect(messages.join("")).toContain("▸ Read · src/a.ts");
+
+    feed(child, [toolResult("toolu_child", "isi berkas", "toolu_task")]);
+    feed(child, [toolResult("toolu_task", "hasil akhir subagent")]);
+    await settle();
+
+    const stopped = events.find((event) => event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toBeDefined();
+    expect(payloadOf(stopped!)).toMatchObject({
+      parentToolCallId: "tool_toolu_task",
+      status: "success",
+    });
+    // Ringkasan akhir tidak menimpa log aktivitas yang sudah terkumpul.
+    expect(payloadOf(stopped!)).not.toHaveProperty("summaryText");
+  });
+
+  it("pesan anak yang dikirim ulang tidak menggandakan teks", async () => {
+    const { session, events, child } = createSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+
+    feed(child, [childText("Halo dunia", "toolu_task")]);
+    await settle();
+    feed(child, [childText("Halo dunia", "toolu_task")]);
+    await settle();
+
+    const text = events
+      .filter((event) => event.type === SessionEventType.SubagentMessage)
+      .map((event) => String(payloadOf(event).text))
+      .join("");
+    expect(text.match(/Halo dunia/gu)).toHaveLength(1);
+  });
+
+  it("Task bersarang berbagi baris subagent induk", async () => {
+    const { session, events, child } = createSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+
+    feed(child, [taskToolUse("toolu_nested", "toolu_task")]);
+    await settle();
+    const spawnEvents = events.filter(
+      (event) => event.type === SessionEventType.SubagentSpawned,
+    );
+    // Hanya Task top-level yang punya baris; Task bersarang jadi baris log.
+    expect(spawnEvents).toHaveLength(1);
+
+    feed(child, [childText("teks dari subagent bersarang", "toolu_nested")]);
+    await settle();
+    const text = events
+      .filter((event) => event.type === SessionEventType.SubagentMessage)
+      .map((event) => String(payloadOf(event).text))
+      .join("");
+    expect(text).toContain("teks dari subagent bersarang");
+    expect(text).toContain("▸ Task");
+  });
+
+  it("giliran dihentikan saat subagent masih berjalan → SubagentStopped(cancelled)", async () => {
+    const { session, events, child } = createSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+
+    session.stopTurn();
+    feed(child, [resultLine]);
+    await settle();
+
+    const stopped = events.find((event) => event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toBeDefined();
+    expect(payloadOf(stopped!).status).toBe("cancelled");
+  });
+});

@@ -7235,6 +7235,7 @@ const koKR: Record<string, string> = {
   "chat.toolCall.agent.backgroundActivityWaiting": "하위 에이전트 출력 대기 중",
   "chat.toolCall.agent.outputFile": "출력 파일",
   "chat.toolCall.agent.thought": "하위 에이전트 생각",
+  "chat.toolCall.agent.activity": "하위 에이전트 활동",
   "chat.toolCall.agent.output": "하위 에이전트 출력",
   "chat.toolCall.agent.output.syncing": "동기화 중",
   "chat.toolCall.agent.output.error": "동기화 실패: {error}",

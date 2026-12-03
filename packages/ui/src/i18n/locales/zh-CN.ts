@@ -7363,6 +7363,7 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.agent.backgroundActivityWaiting": "等待子智能体回传",
   "chat.toolCall.agent.outputFile": "输出文件",
   "chat.toolCall.agent.thought": "子智能体思考",
+  "chat.toolCall.agent.activity": "子智能体活动",
   "chat.toolCall.agent.output": "子智能体输出",
   "chat.toolCall.agent.output.syncing": "同步中",
   "chat.toolCall.agent.output.error": "同步失败：{error}",

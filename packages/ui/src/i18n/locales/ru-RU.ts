@@ -7378,6 +7378,7 @@ const ruRU: Record<string, string> = {
   "chat.toolCall.agent.backgroundActivityWaiting": "Ожидание вывода субагента",
   "chat.toolCall.agent.outputFile": "Файл вывода",
   "chat.toolCall.agent.thought": "Размышления субагента",
+  "chat.toolCall.agent.activity": "Активность субагента",
   "chat.toolCall.agent.output": "Вывод субагента",
   "chat.toolCall.agent.output.syncing": "Синхронизация",
   "chat.toolCall.agent.output.error": "Ошибка синхронизации: {error}",

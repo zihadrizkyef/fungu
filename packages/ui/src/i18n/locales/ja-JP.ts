@@ -7406,6 +7406,7 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.agent.backgroundActivityWaiting": "サブエージェントの出力を待っています",
   "chat.toolCall.agent.outputFile": "出力ファイル",
   "chat.toolCall.agent.thought": "サブエージェントの思考",
+  "chat.toolCall.agent.activity": "サブエージェントのアクティビティ",
   "chat.toolCall.agent.output": "サブエージェントの出力",
   "chat.toolCall.agent.output.syncing": "同期中",
   "chat.toolCall.agent.output.error": "同期に失敗しました: {error}",

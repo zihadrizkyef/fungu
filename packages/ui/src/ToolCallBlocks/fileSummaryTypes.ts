@@ -256,6 +256,15 @@ export interface ToolCallBlockRenderContext {
   };
   /** v4 已配对 subagentRow 投影出的 runtime 权威类型；流式 input 尚未完整时优先使用。 */
   authoritativeAgentType?: string;
+  /**
+   * Subagent yang berjalan di dalam proses engine (provider Claude): tidak ada child session,
+   * jadi aktivitas live-nya datang dari `SubagentRow.summaryText` dan ditampilkan langsung di
+   * kartu Agent yang bisa dibuka (docs/fungu/subagent-aktivitas-claude.md).
+   */
+  subagentActivity?: {
+    text: string;
+    status: "running" | "success" | "failed" | "cancelled";
+  };
   /** ExitPlanMode 计划卡片：由会话宿主绑定 parent/session scope 后打开 Side Pane。 */
   onOpenPlanDetail?: (request: Omit<OpenPlanDetailSideTabRequest, "parentSessionId">) => void;
   /**

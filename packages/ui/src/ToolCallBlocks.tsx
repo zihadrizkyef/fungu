@@ -59,6 +59,7 @@ function ToolCallBlockComponent({
   animateDiffCountOnMount = false,
   agentSummaryAction,
   authoritativeAgentType,
+  subagentActivity,
 }: {
   toolCallNode: TaskChatToolCallTreeNode;
   depth?: number;
@@ -99,6 +100,7 @@ function ToolCallBlockComponent({
   animateDiffCountOnMount?: boolean;
   agentSummaryAction?: ToolCallBlockRenderContext["agentSummaryAction"];
   authoritativeAgentType?: ToolCallBlockRenderContext["authoritativeAgentType"];
+  subagentActivity?: ToolCallBlockRenderContext["subagentActivity"];
 }) {
   const presentationCapabilities = useToolPresentationHostCapabilities(workspacePath);
   const inheritedPluginUi = PluginUi.usePluginUiToolBinding(toolCallNode.toolCall.toolId);
@@ -222,6 +224,7 @@ function ToolCallBlockComponent({
       animateDiffCountOnMount,
       agentSummaryAction,
       authoritativeAgentType,
+      subagentActivity,
       onOpenCodeViewer: toolPreviewCodeViewer,
       onOpenFileLink,
       onOpenBrowserUrl,
@@ -268,6 +271,7 @@ function ToolCallBlockComponent({
       showTodoToolCalls,
       sourceLabel,
       statusLabel,
+      subagentActivity,
       suppressSourceLabel,
       theme,
       toolCallNode,

@@ -46,6 +46,19 @@ export function ConversationAgentToolCallRow({
   const toolCallNode = useMemo(() => toolCallRowToLegacyNode(item.row), [item.row]);
   const childSessionId = item.subagentRow.childSessionId;
   const subagentType = item.subagentRow.subagentType;
+  // Claude menjalankan subagent di proses yang sama: tidak ada child session, jadi aktivitas
+  // live-nya ditampilkan langsung di kartu (docs/fungu/subagent-aktivitas-claude.md).
+  // 引用稳定：下游 memo/useMemo 以对象身份为依赖，不能每次渲染都造新对象。
+  const subagentActivity = useMemo(
+    () =>
+      childSessionId
+        ? undefined
+        : {
+            text: item.subagentRow.summaryText,
+            status: item.subagentRow.status,
+          },
+    [childSessionId, item.subagentRow.summaryText, item.subagentRow.status],
+  );
   // 与 Agent 摘要行复用同一 title resolver，保证右侧 tab 和用户点击的可见标题逐字一致。
   const title = getAgentPrimaryText(toolCallNode.toolCall, "");
   const canOpenChildSession = Boolean(
@@ -91,6 +104,7 @@ export function ConversationAgentToolCallRow({
         onOpenAutomationsMain={context.onOpenAutomationsMain}
         agentSummaryAction={agentSummaryAction}
         authoritativeAgentType={subagentType}
+        subagentActivity={subagentActivity}
       />
     </div>
   );

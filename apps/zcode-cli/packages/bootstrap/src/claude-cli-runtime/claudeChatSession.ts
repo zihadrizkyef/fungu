@@ -61,6 +61,7 @@ import {
   type AutoStartPort,
 } from "./claudeChatAutoStart.js";
 import { ClaudeQuotaTracker } from "./claudeChatQuota.js";
+import { ClaudeSubagentTracker } from "./claudeChatSubagent.js";
 import type { ActiveTurn, ClaudeToolRecord } from "./claudeChatTurn.js";
 import {
   saveClaudeAssistantRow,
@@ -118,6 +119,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private latestQuota: ClaudeQuotaSnapshot | null = null;
   /** Fakta kuota giliran ini (docs/fungu/claude-quota-continue.md). */
   private readonly quota = new ClaudeQuotaTracker();
+  /** Subagent Claude berjalan di proses yang sama: aktivitasnya dipetakan ke baris induk. */
+  private readonly subagents = new ClaudeSubagentTracker();
   /** Konteks penulisan transkrip; `options` tetap privat. */
   private readonly transcript: ClaudeTranscriptContext;
   readonly exitedPromise: Promise<void>;
@@ -627,6 +630,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private readonly streamPort: ClaudeStreamPort = {
     emit: (turn, type, payload) => this.emit(turn, type, payload),
     persist: (task, what) => this.persist(task, what),
+    subagents: this.subagents,
     saveToolPart: (turn, key, status, output) =>
       saveClaudeToolRow(this.transcript, this.tools, turn, key, status, output),
     tools: this.tools,
@@ -679,8 +683,13 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       this.steer.consumeEcho();
       return;
     }
-    // Subagent output is not mapped yet; the parent tool row carries the final result.
-    if (event.parentToolId) return;
+    // Subagent Claude memakai proses yang sama; baris bertanda `parent_tool_use_id` dipetakan
+    // ke baris subagent sesi induk (docs/fungu/subagent-aktivitas-claude.md), bukan dibuang.
+    if (event.parentToolId) {
+      const activeTurn = this.turn;
+      if (activeTurn) this.subagents.onChildEvent(this.streamPort, activeTurn, event);
+      return;
+    }
 
     let turn = this.turn;
     if (!turn && this.steer.isModelOutputKind(event.kind)) {
@@ -764,6 +773,9 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     this.updateQuiesce();
 
     closeClaudeSegments(this.streamPort, turn);
+    // Baris subagent yang masih berjalan harus ditutup sebelum TurnComplete: hentikan pengguna =
+    // cancelled, akhir tak wajar = failed (tidak ada spinner yang tertinggal di sidebar).
+    this.subagents.closeRunning(this.streamPort, turn, cancelled ? "cancelled" : "failed");
 
     const errorText = !cancelled && result && !result.success ? (result.error ?? result.subtype) : null;
     if (errorText !== null) {
