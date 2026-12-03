@@ -67,5 +67,13 @@ composer ──sendText──> v4 startPromptTurn
 
 - Berlaku untuk chat Claude di desktop (jalur `claude-cli`). Chat berprovider ZCode tetap
   memakai sidecar core.
+- **opencode (fase D2):** tidak ada panggilan model kedua. Judul datang dari opencode sendiri
+  lewat `session_info_update` (`title` string tidak kosong). Cabang itu meneruskan judul
+  pertama ke `persistGeneratedTitle` **sekali per sesi Fungu** (flag di controller, bertahan
+  walau proses dibunuh oleh penutup idle; update berikutnya diabaikan). Replay `session/load`
+  tidak pernah diteruskan. Penulisan memakai jalur core yang sama (CAS, `titleSource: generated`).
+  Bila opencode tidak mengirim judul, judul `first_input` tetap. Lihat
+  [opencode-subscription.md §3](opencode-subscription.md#3-pemetaan-event-acp-ke-event-fungu).
+  Belum diverifikasi terhadap opencode v2.4.3 nyata: tes memakai peer ACP tiruan.
 - Judul yang sudah tersimpan tidak dimigrasi; chat lama berganti judul saat pesan berikutnya
   dikirim (selama judulnya masih `first_input`).

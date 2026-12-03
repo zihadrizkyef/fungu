@@ -42,7 +42,7 @@ protokol opencode (ACP) ──────► adapter opencode ───┘   an
 | `steer` | input "arahkan" bisa masuk ke giliran yang berjalan | ya | tidak (diperlakukan antre) |
 | `quota` | kuota langganan + lanjut otomatis saat kuota kembali | ya | tidak |
 | `login` | Fungu menyediakan tombol login | ya | tidak |
-| `autoTitle` | mesin membuat judul sesi | ya | tidak (fase D: ya) |
+| `autoTitle` | mesin membuat judul sesi | ya | ya (fase D2: judul dari `session_info_update`, lihat [session-title-ai.md](session-title-ai.md)) |
 | `idleReap` | proses idle ditutup setelah 10 menit | ya | ya (fase D1) |
 | `retry` | giliran gagal bisa di-retry kanonik | tidak | tidak |
 

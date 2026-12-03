@@ -2,7 +2,7 @@
 
 Fungu: registry UI untuk mesin luar ([spec](../../../../docs/fungu/mesin-luar-agnostik.md)). Hanya data statis dan predicate; tidak memegang status.
 
-- `EXTERNAL_ENGINE_UI_DESCRIPTORS`: descriptor per mesin (`providerId`, `capabilities`). Claude CLI: `effort`, `steer`, `quota`, `login`, `autoTitle`, `idleReap`. opencode: kosong.
+- `EXTERNAL_ENGINE_UI_DESCRIPTORS`: descriptor per mesin (`providerId`, `capabilities`). Claude CLI: `effort`, `steer`, `quota`, `login`, `autoTitle`, `idleReap`. opencode: `idleReap`, `autoTitle` (fase D2).
 - `isExternalEngineProvider(providerId)`: `true` untuk provider yang dijalankan mesin luar.
 - `externalEngineHas(providerId, capability)`: `false` untuk provider bukan mesin luar. Join point UI bertanya lewat capability, bukan membandingkan providerId konkret.
 - `getExternalEngineDescriptor(providerId)`: descriptor atau `undefined`.

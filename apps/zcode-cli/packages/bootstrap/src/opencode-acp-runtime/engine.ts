@@ -19,7 +19,8 @@ export const opencodeExternalEngine: ExternalEngine = {
   agentLabel: "opencode",
   // Image attachments are sent inline as ACP image blocks; artifact URIs are replaced by data URLs.
   inlineArtifactAttachments: true,
-  // No title generation: opencode has no cheap one-shot call; core's first-input title stays.
+  // Judul tidak dibuat ulang oleh Fungu: opencode sendiri mengirim judul lewat `session_info_update`,
+  // dan controller meneruskan `deps.persistGeneratedTitle` (docs/fungu/session-title-ai.md).
   createController: (deps) => createOpencodeController(deps),
   resolveInteraction: resolveOpencodeInteraction,
   stopTurn: stopOpencodeTurn,

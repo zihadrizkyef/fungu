@@ -32,6 +32,8 @@ export interface OpencodeStreamPort {
   readonly tools: Map<string, OpencodeToolRecord>;
   emit(turn: OpencodeActiveTurn, type: SessionEventType, payload: unknown): void;
   persist(task: () => Promise<void>, what: string): void;
+  /** Judul dari `session_info_update` (non-kosong); controller memastikan hanya sekali per sesi. */
+  onSessionTitle?(title: string): void;
   /** Persists one tool part row (no-op without a session store). */
   saveToolPart(
     turn: OpencodeActiveTurn,
@@ -50,6 +52,19 @@ const emitter = (port: OpencodeStreamPort) => (
 /** Ends the open text / reasoning parts so content after a tool call gets its own row. */
 export function closeOpencodeSegments(port: OpencodeStreamPort, turn: OpencodeActiveTurn): void {
   closeSegments(emitter(port), turn);
+}
+
+/**
+ * `session_info_update` membawa judul yang dibuat opencode (docs/fungu/opencode-subscription.md §3).
+ * Dipanggil dari `onNotification` sebelum cek giliran: judul bisa tiba setelah prompt selesai.
+ * Replay `session/load` tidak sampai ke sini (session membuang update saat `replaying`).
+ */
+export function handleSessionInfoUpdate(port: OpencodeStreamPort, update: Record<string, unknown>): void {
+  if (update.sessionUpdate !== "session_info_update") return;
+  if (typeof update.title !== "string") return;
+  const title = update.title.trim();
+  if (title === "") return;
+  port.onSessionTitle?.(title);
 }
 
 /** `true` once opencode has reported the tool's real input (path/command/pattern/diff). */

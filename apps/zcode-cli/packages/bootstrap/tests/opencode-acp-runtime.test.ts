@@ -1152,3 +1152,116 @@ describe("CONFIG_OPTIONS fixture", () => {
     expect(model.options.some((o) => o.value === PAID_MODEL)).toBe(true);
   });
 });
+
+describe("opencode runtime: judul dari session_info_update (fase D2)", () => {
+  const infoTitle = (title: string) => ({ sessionUpdate: "session_info_update", title });
+
+  function titleController(peer: FakePeer, persist?: (title: string) => Promise<void>) {
+    return createOpencodeController(
+      {
+        sessionId,
+        workingDirectory: process.cwd(),
+        traceContext,
+        appendEvent: async () => undefined,
+        readProjection: async () => ({}) as never,
+        logger,
+        ...(persist ? { persistGeneratedTitle: persist } : {}),
+      },
+      { start: peer.start },
+    );
+  }
+
+  it("forwards the first opencode title once per Fungu session", async () => {
+    const persisted: string[] = [];
+    const peer = standardPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        p.update(sid, infoTitle("Rencana fitur makan online"));
+        p.update(sid, infoTitle("Judul kedua"));
+        p.update(sid, text(sid, "ok"));
+        p.reply(m, promptResult());
+      },
+    });
+    const controller = titleController(peer, async (title) => {
+      persisted.push(title);
+    });
+    const first = await controller.admit("satu", selection, undefined, { traceContext });
+    if (first.kind === "started") await first.completion;
+    await controller.close();
+    expect(persisted).toEqual(["Rencana fitur makan online"]);
+  });
+
+  it("still forwards a title that arrives after the prompt has already finished", async () => {
+    const persisted: string[] = [];
+    const peer = standardPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        p.reply(m, promptResult());
+        p.update(sid, infoTitle("Judul setelah giliran"));
+      },
+    });
+    const controller = titleController(peer, async (title) => {
+      persisted.push(title);
+    });
+    const first = await controller.admit("satu", selection, undefined, { traceContext });
+    if (first.kind === "started") await first.completion;
+    await until(() => persisted.length === 1, "title after turn");
+    await controller.close();
+    expect(persisted).toEqual(["Judul setelah giliran"]);
+  });
+
+  it("ignores empty titles and never forwards without persistGeneratedTitle", async () => {
+    const persisted: string[] = [];
+    const peer = standardPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        p.update(sid, infoTitle("   "));
+        p.update(sid, { sessionUpdate: "session_info_update", title: null });
+        p.update(sid, text(sid, "ok"));
+        p.reply(m, promptResult());
+      },
+    });
+    const withoutDeps = titleController(peer);
+    const first = await withoutDeps.admit("satu", selection, undefined, { traceContext });
+    if (first.kind === "started") await first.completion;
+    await withoutDeps.close();
+    expect(first.kind).toBe("started");
+
+    const withDeps = titleController(peer, async (title) => {
+      persisted.push(title);
+    });
+    const second = await withDeps.admit("dua", selection, undefined, { traceContext });
+    if (second.kind === "started") await second.completion;
+    await withDeps.close();
+    expect(persisted).toEqual([]);
+  });
+
+  it("drops the title replayed by session/load", async () => {
+    const titles: string[] = [];
+    const peer = standardPeer({
+      "session/load": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        p.update(sid, infoTitle("Judul lama dari replay"));
+        replayHistory(p, sid);
+        p.reply(m, { configOptions: CONFIG_OPTIONS });
+      },
+      "session/prompt": answering(["baru"]),
+    });
+    const session = new OpencodeAcpSession({
+      sessionId,
+      workingDirectory: process.cwd(),
+      resumeSessionId: "ses_old",
+      start: peer.start,
+      traceContext,
+      appendEvent: async () => undefined,
+      readProjection: async () => ({}) as never,
+      logger,
+      onSessionTitle: (title) => titles.push(title),
+    });
+    const receipt = session.admitPrompt("lagi", { traceContext, model: FREE_MODEL });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(peer.methods()).toContain("session/load");
+    expect(titles).toEqual([]);
+    await session.close();
+  });
+});

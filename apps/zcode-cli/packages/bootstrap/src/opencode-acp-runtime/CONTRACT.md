@@ -39,3 +39,8 @@ Invariants:
 - `fullAccessSupported` is not set: opencode offers no "Allow and switch to ..." card.
 - The process tree is killed on session close and on zcode-cli exit.
 - Fungu never reads opencode's auth files, never installs opencode, and never writes opencode config into the workspace (the ask-permission config travels in `OPENCODE_CONFIG_CONTENT`).
+
+Implemented in D2 (session title):
+
+- `handleSessionInfoUpdate` (`opencodeStream.ts`): a non-empty `session_info_update.title` goes to `onSessionTitle` even outside a running turn. Replay during `session/load` never reaches it.
+- `createOpencodeController` forwards the first title once per Fungu session (`sessionTitleForwarded` lives in the controller, so it survives idle reap) to `deps.persistGeneratedTitle`, which core writes with the same CAS as the Claude title. Without that dep nothing is forwarded.

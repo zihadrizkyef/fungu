@@ -63,6 +63,7 @@ import { handlePermissionRequest, type OpencodePermissionPort } from "./opencode
 import {
   closeOpencodeSegments,
   handleAcpUpdate,
+  handleSessionInfoUpdate,
   type OpencodeStreamPort,
 } from "./opencodeStream.js";
 import type { OpencodeActiveTurn, OpencodeToolRecord } from "./opencodeTurn.js";
@@ -105,6 +106,8 @@ export interface OpencodeSessionOptions {
    * Called when a new opencode session id exists, so it can be stored for `session/load` (T10).
    */
   onOpencodeSessionId?: (opencodeSessionId: string) => void;
+  /** Judul pertama dari `session_info_update` (D2); controller membatasi jadi sekali per sesi. */
+  onSessionTitle?: (title: string) => void;
 }
 
 export interface OpencodeAdmitOptions extends ExternalEngineAdmitOptions {
@@ -160,6 +163,7 @@ export class OpencodeAcpSession {
       tools: this.tools,
       emit: (turn, type, payload) => this.emit(turn, type, payload),
       persist: (task, what) => this.persist(task, what),
+      onSessionTitle: (title) => this.options.onSessionTitle?.(title),
       saveToolPart: async (turn, key, status, output) => {
         const store = this.options.sessionStore;
         const record = this.tools.get(key);
@@ -565,9 +569,10 @@ export class OpencodeAcpSession {
 
   private onNotification(method: string, params: unknown): void {
     if (method !== "session/update" || this.replaying) return;
+    const update = asRecord(asRecord(params).update);
+    handleSessionInfoUpdate(this.streamPort, update);
     const turn = this.turn;
     if (!turn) return;
-    const update = asRecord(asRecord(params).update);
     handleAcpUpdate(this.streamPort, turn, update);
   }
 

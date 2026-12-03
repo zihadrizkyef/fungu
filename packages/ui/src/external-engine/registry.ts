@@ -21,7 +21,7 @@ export const EXTERNAL_ENGINE_UI_DESCRIPTORS: readonly ExternalEngineUiDescriptor
   },
   {
     providerId: OPENCODE_PROVIDER_ID,
-    capabilities: new Set<ExternalEngineCapability>(["idleReap"]),
+    capabilities: new Set<ExternalEngineCapability>(["idleReap", "autoTitle"]),
   },
 ];
 

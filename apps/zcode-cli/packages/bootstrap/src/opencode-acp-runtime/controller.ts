@@ -55,6 +55,19 @@ export function createOpencodeController(
   // Penutupan proses idle yang sedang berjalan; spawn baru menunggu dulu agar dua proses tidak
   // memakai id sesi yang sama bersamaan.
   let closing: Promise<void> = Promise.resolve();
+  // Judul dari opencode diteruskan sekali per sesi Fungu. Flag hidup di controller (bukan di
+  // proses), supaya tetap berlaku setelah penutup idle membuat proses baru.
+  let sessionTitleForwarded = false;
+  const onSessionTitle = (title: string): void => {
+    if (sessionTitleForwarded || !deps.persistGeneratedTitle) return;
+    sessionTitleForwarded = true;
+    void deps.persistGeneratedTitle(title).catch((error: unknown) =>
+      deps.logger.warn("opencode session title persistence failed", {
+        module: LOG_MODULE,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+  };
   // Turns older than this moment were hydrated into the ZCode runtime on cold resume.
   const runtimeSeenUntil = Date.now();
 
@@ -73,6 +86,7 @@ export function createOpencodeController(
       readProjection: deps.readProjection,
       sessionStore: deps.sessionStore,
       logger: deps.logger,
+      onSessionTitle,
       onOpencodeSessionId: (opencodeSessionId) => {
         // Disimpan segera setelah `session/new` supaya proses baru bisa `session/load`.
         void writeStoredOpencodeSession(deps.sessionStore, deps.sessionId, {
