@@ -105,18 +105,15 @@ import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogPr
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
+import { useClaudeComposerModels } from "@/claude-subscription/index.js";
+// Fungu: opencode (free models) group (docs/fungu/opencode-subscription.md).
+import { useOpencodeComposerModels } from "@/opencode-engine/index.js";
+// Fungu: registry mesin luar (docs/fungu/mesin-luar-agnostik.md), pengganti cabang per provider.
 import {
-  isClaudeCliModelValue,
-  isClaudeCliProvider,
-  useClaudeComposerModels,
-} from "@/claude-subscription/index.js";
-// Fungu: opencode (free models) group and external-engine predicate (docs/fungu/opencode-subscription.md).
-import {
-  isOpencodeModelValue,
-  isOpencodeProvider,
-  useOpencodeComposerModels,
-} from "@/opencode-engine/index.js";
-import { isExternalEngineProvider } from "@/external-engine/index.js";
+  externalEngineHas,
+  isExternalEngineModelValue,
+  isExternalEngineProvider,
+} from "@/external-engine/index.js";
 import {
   buildCodingPlanUsageSources,
   type CodingPlanUsageSource,
@@ -1146,9 +1143,10 @@ function V4ComposerModelControlsImpl({
   const claudeThoughtOption = claudeComposer.thoughtOption;
   const thoughtOption = useMemo<ZCodeConfigOption | null>(() => {
     if (!effectiveConfig) return null;
-    if (isClaudeCliProvider(effectiveConfig.provider)) return claudeThoughtOption;
-    // Fungu: opencode models have no effort control in v1.
-    if (isOpencodeProvider(effectiveConfig.provider)) return null;
+    if (isExternalEngineProvider(effectiveConfig.provider)) {
+      // Fungu: effort mesin luar hanya untuk mesin dengan capability `effort` (docs/fungu/mesin-luar-agnostik.md).
+      return externalEngineHas(effectiveConfig.provider, "effort") ? claudeThoughtOption : null;
+    }
     if (!draftModelThoughtOption) return null;
     return {
       ...draftModelThoughtOption,
@@ -1223,10 +1221,7 @@ function V4ComposerModelControlsImpl({
           // 原因：展示失败时设置可能已成功；已选连接仍须允许重试，不能被同 key 短路。
           if (group.key === selectedPlanKey && !connectionSwitch.error) return;
           // Fungu: the Claude / opencode groups are not registry connections; pick the model directly.
-          if (
-            isClaudeCliModelValue(group.items[0]?.value ?? "") ||
-            isOpencodeModelValue(group.items[0]?.value ?? "")
-          ) {
+          if (isExternalEngineModelValue(group.items[0]?.value ?? "")) {
             const model = chooseConnectionModel(
               group.items,
               decodeCustomModelValue(normalizedModelValue)?.modelName,
@@ -1361,7 +1356,7 @@ function V4ComposerModelControlsImpl({
           // (docs/fungu/kuota-claude.md); gate di sini memakai provider draft yang sama
           // dengan keputusan thought option, agar kuota lama tak tampil di sesi GLM.
           claudeQuota={
-            isClaudeCliProvider(effectiveConfig?.provider)
+            externalEngineHas(effectiveConfig?.provider, "quota")
               ? usage?.claudeQuota ?? null
               : null
           }

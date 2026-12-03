@@ -22,7 +22,7 @@
 | ID | Task | Status | Bergantung | Risiko |
 | --- | --- | --- | --- | --- |
 | A1 | Modul UI `external-engine`: registry descriptor + predicate | done | - | rendah |
-| A2 | Toolbar composer memakai registry (effort, pilih grup) | todo | A1 | sedang |
+| A2 | Toolbar composer memakai registry (effort, pilih grup) | done | A1 | sedang |
 | A3 | Gerbang kesiapan draft tanpa cabang Claude | todo | A1 | sedang |
 | B1 | Interaction bridge generik | todo | - | rendah |
 | B2 | Entry resume + model-selection generik | todo | - | rendah |
@@ -80,6 +80,8 @@ Paralel: fase A (UI) boleh jalan bersamaan dengan fase B/C (runtime) di worktree
 **Selesai bila:** typecheck, lint, architecture check lolos; `grep -rn "isExternalEngineProvider" packages/ui/src/opencode-engine` kosong; tidak ada perubahan perilaku (tidak perlu uji jendela).
 
 ## A2 — Toolbar composer memakai registry
+
+**Status:** done (2026-12-04; uji jendela belum dilakukan, masuk ke task Z)
 
 **Tujuan:** `V4ComposerToolbar.tsx` tidak lagi bercabang per provider untuk effort dan pemilihan grup.
 
@@ -290,3 +292,4 @@ Paralel: fase A (UI) boleh jalan bersamaan dengan fase B/C (runtime) di worktree
 | --- | --- | --- | --- |
 | 2026-12-04 | - | (commit ini) | Spec dan papan kerja dibuat dari audit kode `5d4559bd`. |
 | 2026-12-04 | A1 | (commit ini) | Modul `packages/ui/src/external-engine/` (contract, registry, index, module, contract.example, CONTRACT.md). `isExternalEngineProvider` pindah dari opencode-engine; 6 importir diganti; `ExternalEngineModelReadiness` diambil dari external-engine dan diteruskan lagi dari opencode-engine dan gerbang draft. Manifest `external-engine-ui` ditambah di YAML; `opencode-engine` kini `requires` external-engine-ui. Penyimpangan kecil: `contract.ts` hanya berisi tipe (impor konstanta providerId dipindah ke `registry.ts` agar tidak ada impor tak terpakai). `combineReadiness.ts` tidak dibuat (milik A3). Verifikasi: `pnpm typecheck` EXIT 0; `pnpm lint` exit 0, 0 error, 535 warning (warning di V4ComposerToolbar.tsx dan sekitarnya sudah ada; diff file itu hanya impor); `pnpm architecture:check --changed` OK, 0 violation, 0 new; `grep isExternalEngineProvider packages/ui/src/opencode-engine` kosong. Tidak ada perubahan perilaku; uji jendela tidak diperlukan. `pnpm install` di worktree menulis ulang hash `pnpm-lock.yaml`; perubahan itu dibuang dan tidak ikut commit. |
+| 2026-12-04 | A2 | (commit ini) | `V4ComposerToolbar.tsx`: cabang effort memakai `isExternalEngineProvider` + `externalEngineHas(provider, "effort")`; pemilihan grup memakai `isExternalEngineModelValue`; prop kuota memakai `externalEngineHas(provider, "quota")`; impor `isClaudeCliProvider`, `isClaudeCliModelValue`, `isOpencodeProvider`, `isOpencodeModelValue` dihapus. Penyimpangan kecil: langkah 1 menggabungkan dua cabang menjadi satu blok `isExternalEngineProvider`, dan nilai `null` untuk opencode kini datang dari `externalEngineHas` (hasil sama). Tidak ada perubahan perilaku yang disengaja. Verifikasi: `pnpm typecheck` EXIT 0; `pnpm lint` EXIT 0, 0 error, 535 warning (tidak ada warning di baris yang diubah); `pnpm architecture:check --changed` OK, 0 violation, 0 new; `pnpm install` dijalankan di worktree (lockfile churn dibuang). Uji jendela BELUM dilakukan (tidak menjalankan dev:desktop); skenario pilih model Claude/opencode/ZCode, effort, dan kuota masuk ke task Z. |
