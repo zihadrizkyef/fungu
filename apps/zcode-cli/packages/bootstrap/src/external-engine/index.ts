@@ -38,6 +38,7 @@ export {
   type ExternalToolPort,
   type ExternalToolRecord,
 } from "./toolLifecycle.js";
+export { createIdleReaper, type IdleReaper, type IdleReaperDeps } from "./idleReaper.js";
 export { isAllowAnswer, isRememberAnswer } from "./permissionAnswer.js";
 export {
   createEngineInteractionBridge,

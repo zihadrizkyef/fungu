@@ -13,6 +13,7 @@
 import { OPENCODE_PROVIDER_ID, opencodePolicyFromSessionMode } from "@zcode/shared/opencode";
 import {
   createExternalPromptQueue,
+  createIdleReaper,
   externalAttachmentMetas,
   saveExternalUserMessage,
   type ExternalEngineController,
@@ -30,6 +31,9 @@ import { readStoredOpencodeSession, writeStoredOpencodeSession } from "./session
 
 const LOG_MODULE = "bootstrap.opencode_acp_runtime";
 
+/** Proses `opencode acp` yang menganggur selama ini ditutup (docs/fungu/opencode-subscription.md §2). */
+export const OPENCODE_IDLE_PROCESS_TIMEOUT_MS = 10 * 60_000;
+
 /** Frozen at admission time: the selection and the session mode the held turn will run with. */
 interface OpencodeQueuePayload {
   selection: ExternalEngineSelection;
@@ -39,6 +43,8 @@ interface OpencodeQueuePayload {
 /** Test seams; the engine passes none, so production always starts the real `opencode acp`. */
 export interface OpencodeControllerSeams {
   start?: OpencodeSessionOptions["start"];
+  /** Override batas idle proses (test); default {@link OPENCODE_IDLE_PROCESS_TIMEOUT_MS}. */
+  idleProcessTimeoutMs?: number;
 }
 
 export function createOpencodeController(
@@ -46,10 +52,14 @@ export function createOpencodeController(
   seams: OpencodeControllerSeams = {},
 ): ExternalEngineController {
   let session: OpencodeAcpSession | null = null;
+  // Penutupan proses idle yang sedang berjalan; spawn baru menunggu dulu agar dua proses tidak
+  // memakai id sesi yang sama bersamaan.
+  let closing: Promise<void> = Promise.resolve();
   // Turns older than this moment were hydrated into the ZCode runtime on cold resume.
   const runtimeSeenUntil = Date.now();
 
   const ensureSession = async (): Promise<OpencodeAcpSession> => {
+    await closing;
     if (session) return session;
     const stored = await readStoredOpencodeSession(deps.sessionStore, deps.sessionId);
     session = new OpencodeAcpSession({
@@ -91,6 +101,8 @@ export function createOpencodeController(
       activeTurnId: () => session?.activeTurnId,
       lastTurnId: () => session?.lastTurnId,
       startTurn: async (input, payload, options) => {
+        // Giliran baru (admission atau drain) membatalkan hitungan idle; sebelum await apa pun.
+        idleReaper.clear();
         const current = await ensureSession();
         // `undefined` = mode absent: keep the live policy, never silently downgrade or upgrade.
         if (payload.mode !== undefined) {
@@ -103,11 +115,17 @@ export function createOpencodeController(
           deps.sessionId,
           current.resumeFailed,
         );
-        return current.admitPrompt(input, {
+        const receipt = current.admitPrompt(input, {
           ...options,
           ...(contextPrefix ? { contextPrefix } : {}),
           model: payload.selection.modelId,
         });
+        // Setiap giliran yang dimulai menghitung idle lagi setelah selesai.
+        if (receipt.kind === "started") {
+          const afterTurn = (): void => idleReaper.arm();
+          void receipt.completion.then(afterTurn, afterTurn);
+        }
+        return receipt;
       },
       persistDrainedMessage: async (input, options, messageId) => {
         const store = deps.sessionStore;
@@ -123,6 +141,32 @@ export function createOpencodeController(
           ...(options.inputId ? { sourceCommandId: options.inputId } : {}),
         });
       },
+    },
+  });
+
+  // Penutup proses idle (fase D1). Admission membatalkan hitungan; giliran yang selesai menghitung
+  // ulang. Gate tidak diperlukan: penutupan hanya terjadi saat tenang, dan `ensureSession`
+  // menunggu `closing` sebelum spawn baru.
+  const idleReaper = createIdleReaper({
+    timeoutMs: seams.idleProcessTimeoutMs ?? OPENCODE_IDLE_PROCESS_TIMEOUT_MS,
+    serialize: (task) => task(),
+    isQuiet: () => !(session?.busy ?? false) && queue.pendingCount() === 0,
+    waitQuiesced: () => session?.idle ?? Promise.resolve(),
+    close: async () => {
+      const current = session;
+      if (!current) return;
+      deps.logger.info("opencode process idle; closing to free memory", {
+        module: LOG_MODULE,
+        sessionId: deps.sessionId,
+      });
+      session = null;
+      closing = current.close().catch((error: unknown) =>
+        deps.logger.warn("opencode idle close failed", {
+          module: LOG_MODULE,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      await closing;
     },
   });
 
@@ -143,6 +187,7 @@ export function createOpencodeController(
     runtimeCatchUp: () =>
       buildOpencodeRuntimeCatchUp(deps.sessionStore, deps.sessionId, runtimeSeenUntil),
     close: async () => {
+      idleReaper.clear();
       releaseModeSync();
       await session?.close();
       session = null;

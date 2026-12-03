@@ -1067,6 +1067,85 @@ describe("opencode runtime: cross-engine catch-up (T10)", () => {
   });
 });
 
+describe("opencode runtime: idle reap (fase D1)", () => {
+  // Batas idle diperkecil lewat seam controller saja; produksi tetap 10 menit.
+  const IDLE_MS = 40;
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function idleController(peer: FakePeer, sessionStore?: SessionStorePort) {
+    return createOpencodeController(
+      {
+        sessionId,
+        workingDirectory: process.cwd(),
+        traceContext,
+        appendEvent: async () => undefined,
+        readProjection: async () => ({}) as never,
+        logger,
+        ...(sessionStore ? { sessionStore } : {}),
+      },
+      { start: peer.start, idleProcessTimeoutMs: IDLE_MS },
+    );
+  }
+
+  it("closes the idle process after a turn and resumes with session/load on the next prompt", async () => {
+    const memory = memoryStore();
+    const peer = standardPeer({ "session/prompt": answering(["ok"]) });
+    const controller = idleController(peer, memory.store);
+    const first = await controller.admit("satu", selection, undefined, { traceContext });
+    if (first.kind === "started") await first.completion;
+    await until(
+      () => memory.entries.some((entry) => entry.type === "fungu:opencode-session-id"),
+      "stored opencode session id",
+    );
+
+    await pause(IDLE_MS * 3);
+    expect(peer.killed).toBeGreaterThanOrEqual(1);
+
+    const second = await controller.admit("dua", selection, undefined, { traceContext });
+    if (second.kind === "started") await second.completion;
+    expect(peer.spawns).toHaveLength(2);
+    expect(peer.methods().filter((m) => m === "session/new")).toHaveLength(1);
+    const load = peer.received.filter((m) => m.method === "session/load");
+    expect(load).toHaveLength(1);
+    expect(load[0]!.params).toMatchObject({ sessionId: "ses_fake1", cwd: process.cwd() });
+    await controller.close();
+  });
+
+  it("never closes a process while a turn is still running, even past the idle limit", async () => {
+    const prompts: RpcMessage[] = [];
+    const peer = standardPeer({
+      "session/prompt": (_p, m) => {
+        prompts.push(m);
+      },
+    });
+    const controller = idleController(peer);
+    const first = await controller.admit("satu", selection, undefined, { traceContext });
+    expect(first.kind).toBe("started");
+    await until(() => prompts.length === 1, "running prompt");
+
+    await pause(IDLE_MS * 3);
+    expect(peer.killed).toBe(0);
+
+    peer.reply(prompts[0]!, promptResult());
+    if (first.kind === "started") await first.completion;
+    await pause(IDLE_MS * 3);
+    expect(peer.killed).toBeGreaterThanOrEqual(1);
+    await controller.close();
+  });
+
+  it("close() cancels a pending idle reap so nothing is closed afterwards", async () => {
+    const peer = standardPeer({ "session/prompt": answering(["ok"]) });
+    const controller = idleController(peer);
+    const turn = await controller.admit("satu", selection, undefined, { traceContext });
+    if (turn.kind === "started") await turn.completion;
+
+    await controller.close();
+    const killedAtClose = peer.killed;
+    await pause(IDLE_MS * 3);
+    expect(peer.killed).toBe(killedAtClose);
+  });
+});
+
 describe("CONFIG_OPTIONS fixture", () => {
   it("offers a paid model so the free filter is really exercised", () => {
     const model = CONFIG_OPTIONS.find((o) => o.id === "model")!;

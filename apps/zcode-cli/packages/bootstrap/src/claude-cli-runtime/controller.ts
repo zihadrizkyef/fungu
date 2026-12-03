@@ -33,7 +33,7 @@ import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
 import { unauthenticatedClaudeAiConnectors } from "./claudeMcpConnectors.js";
 import type { ClaudeAdmitOptions, ClaudeModelSelection } from "./contract.js";
-import type { ExternalEngineController } from "../external-engine/index.js";
+import { createIdleReaper, type ExternalEngineController } from "../external-engine/index.js";
 import { buildCatchUp } from "./contextCatchUp.js";
 import { registerClaudePermissionModeSync } from "./interactionBridge.js";
 import { claudeAttachmentMetas, saveClaudeUserMessage } from "./transcriptPersistence.js";
@@ -223,43 +223,37 @@ export function createClaudeChatController(deps: {
   // 内存问题根因：每个 Claude 会话常驻一个 `claude` 进程，只有关闭会话/退出应用才回收，
   // 会话越多占用越大。修复：giliran selesai lalu menganggur sekian lama → proses ditutup;
   // admission berikutnya lewat ensureSession spawn ulang dengan `--resume`, konteks tetap.
+  // Timer dan aturan tenang ada di helper bersama (external-engine/idleReaper.ts, fase D1).
   const idleProcessTimeoutMs = deps.idleProcessTimeoutMs ?? CLAUDE_IDLE_PROCESS_TIMEOUT_MS;
-  let idleTimer: ReturnType<typeof setTimeout> | null = null;
-  const clearIdleTimer = (): void => {
-    if (idleTimer) clearTimeout(idleTimer);
-    idleTimer = null;
-  };
-  const armIdleReap = (): void => {
-    clearIdleTimer();
-    idleTimer = setTimeout(() => {
-      idleTimer = null;
-      void serialize(() => reapIfIdle());
-    }, idleProcessTimeoutMs);
-    idleTimer.unref?.();
-  };
-  /** Runs inside the gate, so no admission can spawn/use the process concurrently. */
-  const reapIfIdle = async (): Promise<void> => {
-    const current = session;
-    if (!current?.alive) return;
-    if (current.busy || current.pendingSteerCount > 0 || pending.length > 0) {
-      // Giliran (mis. steer yang dimulai CLI sendiri) masih jalan: hitung ulang setelah tenang.
-      void current.quiesced.then(armIdleReap, armIdleReap);
-      return;
-    }
-    deps.logger.info("Claude process idle; closing to free memory", {
-      module: "bootstrap.claude_cli_runtime",
-      sessionId: deps.sessionId,
-      idleProcessTimeoutMs,
-    });
-    session = null;
-    await current.close();
-  };
+  const idleReaper = createIdleReaper({
+    timeoutMs: idleProcessTimeoutMs,
+    serialize,
+    // Tanpa proses hidup tidak ada yang perlu ditunggu atau ditutup (sama seperti sebelumnya).
+    isQuiet: () => {
+      const current = session;
+      if (!current?.alive) return true;
+      return !(current.busy || current.pendingSteerCount > 0 || pending.length > 0);
+    },
+    // Giliran (mis. steer yang dimulai CLI sendiri) masih jalan: hitung ulang setelah tenang.
+    waitQuiesced: () => session?.quiesced ?? Promise.resolve(),
+    close: async () => {
+      const current = session;
+      if (!current?.alive) return;
+      deps.logger.info("Claude process idle; closing to free memory", {
+        module: "bootstrap.claude_cli_runtime",
+        sessionId: deps.sessionId,
+        idleProcessTimeoutMs,
+      });
+      session = null;
+      await current.close();
+    },
+  });
 
   /** Every turn the controller starts drains the queue again after it completes. */
   const chainDrain = (receipt: PromptAdmissionReceipt): void => {
     if (receipt.kind !== "started") return;
     const afterTurn = (): void => {
-      armIdleReap();
+      idleReaper.arm();
       void serialize(() => drainStep());
     };
     void receipt.completion.then(afterTurn, afterTurn);
@@ -524,7 +518,7 @@ export function createClaudeChatController(deps: {
 
     runtimeCatchUp: () => buildCatchUp(deps.sessionStore, deps.sessionId, "runtime", runtimeSeenUntil),
     close: async () => {
-      clearIdleTimer();
+      idleReaper.clear();
       releaseModeSync();
       await session?.close();
       session = null;

@@ -97,6 +97,8 @@ export interface ExternalPromptQueue<TPayload> {
     options: ExternalEngineAdmitOptions,
   ): Promise<PromptAdmissionReceipt>;
   owns(pendingInputId: string): boolean;
+  /** Jumlah item yang masih ditahan (0 = antrean kosong; dipakai penutup proses idle). */
+  pendingCount(): number;
   discard(pendingInputId: string, reason?: string): Promise<boolean>;
   /** Held items take the newest payload (e.g. the latest permission mode) before they run. */
   updatePayloads(update: (payload: TPayload) => TPayload): void;
@@ -255,6 +257,8 @@ export function createExternalPromptQueue<TPayload>(
       }),
 
     owns: (pendingInputId) => pending.some((item) => item.pendingInputId === pendingInputId),
+
+    pendingCount: () => pending.length,
 
     discard: (pendingInputId, reason) =>
       serialize(async () => {

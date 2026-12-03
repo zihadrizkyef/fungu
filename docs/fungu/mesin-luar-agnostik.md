@@ -43,7 +43,7 @@ protokol opencode (ACP) ──────► adapter opencode ───┘   an
 | `quota` | kuota langganan + lanjut otomatis saat kuota kembali | ya | tidak |
 | `login` | Fungu menyediakan tombol login | ya | tidak |
 | `autoTitle` | mesin membuat judul sesi | ya | tidak (fase D: ya) |
-| `idleReap` | proses idle ditutup setelah 10 menit | ya | tidak (fase D: ya) |
+| `idleReap` | proses idle ditutup setelah 10 menit | ya | ya (fase D1) |
 | `retry` | giliran gagal bisa di-retry kanonik | tidak | tidak |
 
 Mengubah nilai di tabel = perubahan perilaku; wajib memperbarui spec mesin terkait.
@@ -86,6 +86,46 @@ Aturan:
 - Usage, `ModelComplete`, `TurnComplete`, dan galat tetap milik sesi engine.
 
 Union `EngineEvent` penuh (adapter hanya menghasilkan event, satu mapper menyusun semua `SessionEvent`) dicatat sebagai langkah lanjutan di papan kerja, dikerjakan hanya setelah fase C selesai dan bila masih ada duplikasi berarti.
+
+### Penutup proses idle bersama (fase D1)
+
+Fitur `idleReap`. Claude dan opencode sama-sama menutup proses yang menganggur 10 menit; logikanya hidup di `external-engine/idleReaper.ts` dan tidak menyebut providerId. Perilaku produk per mesin ada di [Langganan Claude § Proses idle](claude-subscription.md) dan [opencode § 2](opencode-subscription.md).
+
+```ts
+interface IdleReaperDeps {
+  /** Produksi 10 menit (`CLAUDE_IDLE_PROCESS_TIMEOUT_MS`, `OPENCODE_IDLE_PROCESS_TIMEOUT_MS`). Seam tes saja. */
+  timeoutMs: number;
+  /** Gate admission milik controller; tugas reap berjalan di dalamnya. */
+  serialize: <T>(task: () => Promise<T>) => Promise<T>;
+  /** `true` = tidak ada giliran berjalan maupun antrean; boleh ditutup. */
+  isQuiet(): boolean;
+  /** Selesai saat proses tenang; dipakai untuk menghitung ulang bila belum boleh ditutup. */
+  waitQuiesced(): Promise<unknown>;
+  /** Menutup proses. No-op bila tidak ada proses hidup (tidak menghitung ulang). */
+  close(): Promise<void>;
+}
+interface IdleReaper {
+  /** Mengulang hitungan dari nol (setelah giliran selesai). */
+  arm(): void;
+  /** Membatalkan hitungan (saat admission dan `close()` controller). */
+  clear(): void;
+}
+```
+
+Aturan:
+
+- `arm()` membatalkan timer lama, lalu memasang timer `unref` yang memanggil `serialize(reap)`.
+- `reap`: bila `!isQuiet()`, tunda dengan `waitQuiesced().then(arm, arm)` (proses tidak dibunuh di tengah giliran). Bila tenang, panggil `close()`.
+- Controller menjaga: `arm()` dipanggil setelah setiap giliran yang dimulai selesai; `clear()` sebelum setiap giliran dimulai (admission maupun drain) dan di `close()`.
+- Helper tidak mencatat log dan tidak tahu cara menutup proses; keduanya milik controller (`close` callback), sehingga log hanya muncul bila proses benar-benar ditutup.
+- Setelah ditutup, admission berikutnya membuka sesi baru lewat jalur resume yang sudah ada (`--resume` / `session/load`); helper tidak menyimpan status konteks.
+
+Skenario penerimaan:
+
+1. Giliran berjalan melewati batas idle → proses tetap hidup.
+2. Giliran selesai dan diam sampai batas → proses ditutup; prompt berikutnya memakai id resume tersimpan.
+3. Prompt baru tiba saat timer hampir habis → timer dibatalkan, proses tidak ditutup di tengah giliran.
+4. `close()` controller membatalkan timer; tidak ada penutupan tertunda setelah sesi ditutup.
 
 ## Aturan untuk fitur baru (setelah refaktor)
 
