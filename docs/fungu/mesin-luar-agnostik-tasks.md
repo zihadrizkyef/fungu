@@ -1,0 +1,289 @@
+# Rencana kerja: mesin luar agnostik
+
+> Papan progres lintas sesi untuk [mesin-luar-agnostik.md](mesin-luar-agnostik.md). File ini **satu-satunya sumber status**. Setiap agen membaca file ini dan spec-nya dulu, mengerjakan **satu task**, lalu memperbarui status dan Log di sini sebelum selesai.
+>
+> Task ditulis agar bisa dikerjakan model kecil (Haiku, DeepSeek Flash). Ikuti langkahnya apa adanya. Bila langkah tidak cocok dengan kode (nama file/fungsi berbeda), **berhenti dan tandai `blocked`**, jangan menebak.
+
+## Aturan untuk agen
+
+1. Pilih task teratas berstatus `todo` yang semua dependensinya `done`. Ubah statusnya jadi `in-progress (tgl, nama sesi/laptop)`, commit kecil, dan `git push` supaya sesi lain tidak mengambil task yang sama.
+2. Kerjakan **hanya** cakupan task itu. Temuan lain: tulis di **Catatan terbuka**.
+3. **Fase A–C tidak boleh mengubah perilaku.** Jangan mengubah ekspektasi tes yang sudah ada. Bila tes lama gagal setelah perubahanmu, perubahanmulah yang salah.
+4. Persiapan sekali per worktree: bila `node_modules` belum ada, jalankan `pnpm install`. Lalu `node scripts/check-workspace-freshness.mjs`.
+5. Sebelum commit kode: `pnpm typecheck`, `pnpm lint`, `pnpm architecture:check --changed`, ditambah tes yang disebut di task. Laporkan hasil sebenarnya di Log.
+6. Tes bootstrap dijalankan dari root repo: `pnpm --filter @zcode/bootstrap exec vitest run tests/<file>`. Jangan menjalankan tes `*-real-*` (`claude-cli-real-quota.test.ts`, `opencode-real-probe.test.ts`): tes itu butuh binary dan akun asli.
+7. Ikuti AGENTS.md: tanpa unit test App baru (tes bootstrap/CLI boleh), logger yang benar, bila menambah komentar pakai Bahasa Indonesia atau Mandarin. Jangan mengganti nama `@zcode/*`/`ZCODE_*`.
+8. Selesai: status `done`, isi baris Log (tanggal, commit, penyimpangan, catatan untuk task berikutnya), commit, lalu `git push` ke `main` (push cepat; cek lengkap pre-push hanya bila user memintanya).
+9. Buntu: status `blocked`, tulis alasannya di Log, commit + push, berhenti. Jangan menambal dengan bypass atau `--no-verify`.
+10. Uji jendela nyata (hanya task yang memintanya) lewat `pnpm dev:desktop:queue`, cek tema terang dan gelap.
+
+## Ringkasan status
+
+| ID | Task | Status | Bergantung | Risiko |
+| --- | --- | --- | --- | --- |
+| A1 | Modul UI `external-engine`: registry descriptor + predicate | todo | - | rendah |
+| A2 | Toolbar composer memakai registry (effort, pilih grup) | todo | A1 | sedang |
+| A3 | Gerbang kesiapan draft tanpa cabang Claude | todo | A1 | sedang |
+| B1 | Interaction bridge generik | todo | - | rendah |
+| B2 | Entry resume + model-selection generik | todo | - | rendah |
+| B3 | Catch-up generik + label agen dari registry | todo | B1 | sedang |
+| B4 | Tipe giliran dasar bersama | todo | - | rendah |
+| C1 | Helper siklus hidup tool (`toolLifecycle.ts`) + tes | todo | B4 | sedang |
+| C2 | opencode memakai helper tool | todo | C1 | sedang |
+| C3 | Claude memakai helper tool | todo | C1 | tinggi |
+| D1 | (fitur) Penutup proses idle generik, aktif juga untuk opencode | todo | C2, C3 | sedang |
+| D2 | (fitur) Judul sesi opencode dari `session_info_update` | todo | B3 | sedang |
+| Z | Uji penerimaan di Fungu Dev + rapikan dokumen | todo | A2, A3, C3 | rendah |
+
+Paralel: fase A (UI) boleh jalan bersamaan dengan fase B/C (runtime) di worktree berbeda. Di dalam fase B/C kerjakan **berurutan** (file yang disentuh tumpang tindih). Fase D mengubah perilaku: mulai **hanya bila user memintanya**.
+
+---
+
+## A1 — Modul UI `external-engine`
+
+**Tujuan:** satu tempat di UI yang tahu daftar mesin luar dan capability-nya. Belum ada perubahan perilaku.
+
+**File baru** di `packages/ui/src/external-engine/` (ikuti pola `packages/ui/src/opencode-engine/`):
+
+- `contract.ts`:
+  ```ts
+  import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
+  import { OPENCODE_PROVIDER_ID } from "@zcode/shared/opencode";
+
+  export type ExternalEngineCapability = "effort" | "steer" | "quota" | "login" | "autoTitle" | "idleReap" | "retry";
+  /** Kesiapan model dari mesin luar; `checking` berarti daftar model masih dibaca. */
+  export type ExternalEngineModelReadiness = "checking" | "ready" | "missing";
+  export interface ExternalEngineUiDescriptor {
+    providerId: string;
+    capabilities: ReadonlySet<ExternalEngineCapability>;
+  }
+  ```
+  Cek dulu nama konstanta providerId yang benar di `packages/shared/src/claude-cli/contract.ts` dan `packages/shared/src/opencode/contract.ts` (grep `PROVIDER_ID`).
+- `registry.ts`: array konstan `EXTERNAL_ENGINE_UI_DESCRIPTORS` berisi dua descriptor dengan capability persis seperti tabel Capability di spec (claude: `effort`, `steer`, `quota`, `login`, `autoTitle`, `idleReap`; opencode: kosong). Fungsi:
+  - `getExternalEngineDescriptor(providerId: string | null | undefined): ExternalEngineUiDescriptor | undefined`
+  - `isExternalEngineProvider(providerId: string | null | undefined): boolean`
+  - `externalEngineHas(providerId: string | null | undefined, capability: ExternalEngineCapability): boolean` (`false` untuk provider bukan mesin luar)
+  - `isExternalEngineModelValue(value: string): boolean`: `isExternalEngineProvider(decodeCustomModelValue(value)?.providerId)`. Impor `decodeCustomModelValue` dari `@/lib/zcodeCustomModelValue.js` (lihat cara impornya di `opencodeComposerOptions.ts`).
+- `index.ts`: ekspor semua yang di atas.
+- `module.ts`, `contract.example.ts`, `CONTRACT.md`: tiru bentuk di `opencode-engine/`. Id modul `external-engine-ui`, `requires: ["claude-cli", "opencode", "shared", "ui"]`.
+
+**Ubah:**
+
+- `architecture-policy.yaml`: tambah entri `external-engine-ui` (root `packages/ui/src/external-engine`, `requires` sama dengan `module.ts`, publicEntrypoints `index.ts` dan `contract.ts`, `layers: ui: .`, `owner: conversation`) tepat sebelum entri `opencode-engine`. Tambahkan `external-engine-ui` ke `requires` milik modul `opencode-engine` (dan juga di `opencode-engine/module.ts`).
+- `packages/ui/src/opencode-engine/opencodeComposerOptions.ts`: hapus fungsi `isExternalEngineProvider` beserta impor yang jadi tak terpakai. Hapus ekspornya dari `opencode-engine/index.ts`. Ganti definisi tipe `ExternalEngineModelReadiness` di `useOpencodeComposerModels.ts` dengan `import type { ExternalEngineModelReadiness } from "@/external-engine/index.js"` lalu re-export tipe itu dari `opencode-engine/index.ts` seperti sekarang (supaya importir lama tetap jalan).
+- Semua importir `isExternalEngineProvider` dari `@/opencode-engine/index.js` diganti ke `@/external-engine/index.js`: `v4/ConversationQueuePanel.tsx`, `v4/SessionPane.tsx`, `v4/composer/composerSubmissionConfig.ts`, `v4/composer/useDraftConfigControl.ts`, `v4/composer/V4ComposerToolbar.tsx`. Cek dengan `grep -rn "isExternalEngineProvider" packages/ui/src`.
+- `packages/ui/src/v4/composer/useDraftModelReadinessGate.ts`: hapus definisi lokal `ExternalEngineModelReadiness`, impor dari `@/external-engine/index.js`, lalu re-export (`export type { ExternalEngineModelReadiness }`) bila ada file lain yang mengimpornya dari gerbang (cek dengan grep).
+- Perbarui `packages/ui/src/opencode-engine/CONTRACT.md`: hapus poin `isExternalEngineProvider`, tambahkan rujukan ke `external-engine`.
+
+**Selesai bila:** typecheck, lint, architecture check lolos; `grep -rn "isExternalEngineProvider" packages/ui/src/opencode-engine` kosong; tidak ada perubahan perilaku (tidak perlu uji jendela).
+
+## A2 — Toolbar composer memakai registry
+
+**Tujuan:** `V4ComposerToolbar.tsx` tidak lagi bercabang per provider untuk effort dan pemilihan grup.
+
+**Ubah `packages/ui/src/v4/composer/V4ComposerToolbar.tsx`:**
+
+1. Blok `thoughtOption` (cari `if (isClaudeCliProvider(effectiveConfig.provider)) return claudeThoughtOption;`). Ganti dua cabang provider dengan:
+   ```ts
+   if (isExternalEngineProvider(effectiveConfig.provider)) {
+     // Fungu: effort mesin luar hanya untuk mesin dengan capability `effort` (docs/fungu/mesin-luar-agnostik.md).
+     return externalEngineHas(effectiveConfig.provider, "effort") ? claudeThoughtOption : null;
+   }
+   ```
+   (Saat ini hanya Claude yang punya `effort`, jadi hasilnya sama.)
+2. Di `onSelect` grup (cari `isClaudeCliModelValue(group.items[0]?.value ?? "") ||`): ganti kedua pemanggilan dengan satu `isExternalEngineModelValue(group.items[0]?.value ?? "")`.
+3. Prop `claudeQuota` (cari `isClaudeCliProvider(effectiveConfig?.provider)`): ganti dengan `externalEngineHas(effectiveConfig?.provider, "quota")`.
+4. Hapus impor yang jadi tidak terpakai (`isClaudeCliModelValue`, `isOpencodeModelValue`, `isOpencodeProvider`, mungkin `isClaudeCliProvider`). `useClaudeComposerModels` dan `useOpencodeComposerModels` **tetap** (keduanya membangun grup model, itu memang per mesin).
+
+**Selesai bila:** typecheck, lint lolos (cek tidak ada diagnosa `react/exhaustive-deps` baru di file ini); uji jendela di Fungu Dev: pilih model Claude → kontrol effort muncul dan bisa diganti; pilih model opencode → effort hilang; pindah grup Claude ↔ opencode ↔ provider ZCode memilih model dengan benar; popover kuota hanya tampil di sesi Claude.
+
+## A3 — Gerbang kesiapan draft tanpa cabang Claude
+
+**Tujuan:** `useDraftModelReadinessGate.ts` hanya menerima satu `externalEngineReadiness` generik; Claude menyuplai kesiapannya lewat hook seperti opencode.
+
+**Langkah:**
+
+1. Baru: `packages/ui/src/claude-subscription/useClaudeModelReadiness.ts`:
+   ```ts
+   /** Kesiapan Claude sebagai sumber model mesin luar: sakelar langganan hidup dan workspace lokal. */
+   export function useClaudeModelReadiness(params: { workspaceIdentity?: string }): ExternalEngineModelReadiness
+   ```
+   Isinya pindahan logika `claudeSubscriptionReady` dari gerbang: `useSettings({ services: useBaseWorkspaceServices() })`, lalu `"ready"` bila `settings?.claudeSubscriptionEnabled === true && !isRemoteWorkspaceIdentity(workspaceIdentity ?? "")`, selain itu `"missing"`. Salin impor yang sama dengan yang dipakai gerbang. Ekspor dari `claude-subscription/index.ts`. Tambah `external-engine-ui` ke `requires` modul `claude-subscription` (YAML + `module.ts`).
+2. Baru: `packages/ui/src/external-engine/combineReadiness.ts` (ekspor dari index): `combineExternalEngineReadiness(values: readonly ExternalEngineModelReadiness[]): ExternalEngineModelReadiness` → `"ready"` bila ada yang ready, else `"checking"` bila ada yang checking, else `"missing"`.
+3. `packages/ui/src/v4/SessionPane.tsx` (sekitar `const opencodeModelReadiness = useOpencodeModelReadiness();`): tambah `const claudeModelReadiness = useClaudeModelReadiness({ workspaceIdentity });`, lalu `const externalEngineReadiness = useMemo(() => combineExternalEngineReadiness([claudeModelReadiness, opencodeModelReadiness]), [claudeModelReadiness, opencodeModelReadiness]);` dan kirim `externalEngineReadiness` ke `useDraftModelReadinessGate`. Periksa variabel `workspaceIdentity` memang tersedia di scope itu (dipakai di argumen gerbang yang sama).
+4. `useDraftModelReadinessGate.ts`: hapus `useSettings`/`claudeSubscriptionReady` dan impor yang jadi tak terpakai; `enabled` menjadi `sessionId === null && isZCodeAgentProvider(displayProvider) && !externalEngineReady`. Perbarui komentar JSDoc parameter (`saat ini Claude dan opencode`).
+5. **Jangan ubah `Root.tsx`** (dinding login hanya memakai opencode hari ini; menambah Claude = perubahan perilaku). Tulis di Catatan terbuka bahwa Root belum memakai gabungan.
+6. Perbarui `docs/fungu/opencode-subscription.md` §9 kalimat "Saat ini sumber mesin luar terdiri dari..." agar menyebut bahwa Claude kini masuk lewat `useClaudeModelReadiness` dan gerbang tidak lagi membaca `claudeSubscriptionEnabled`.
+
+**Selesai bila:** typecheck, lint (tanpa diagnosa hooks baru), architecture check lolos; uji jendela: (a) registry kosong + Claude aktif → draft baru bisa langsung kirim, tanpa banner "tambah provider"; (b) registry kosong + hanya opencode aktif → sama; (c) registry kosong, Claude dan opencode mati → banner onboarding muncul. Bila menyiapkan (a)–(c) tidak mungkin di laptop ini, tulis di Log bagian mana yang tidak diuji.
+
+## B1 — Interaction bridge generik
+
+**Tujuan:** `claude-cli-runtime/interactionBridge.ts` dan `opencode-acp-runtime/interactionBridge.ts` hampir identik; pindahkan ke satu factory.
+
+**Langkah:**
+
+1. Baca kedua file sampai habis dan catat perbedaannya (prefix interaksi, tipe jawaban, nama fungsi). Bila ada perilaku yang hanya ada di satu file (selain nama), **tetap pertahankan** lewat parameter atau biarkan di file engine.
+2. Baru: `apps/zcode-cli/packages/bootstrap/src/external-engine/interactionBridge.ts`:
+   ```ts
+   export interface EngineInteractionBridge {
+     registerInteraction(interactionId: string, responder: (answer: ExternalEngineInteractionAnswer) => void): () => void;
+     resolveInteraction(interactionId: string, answer: ExternalEngineInteractionAnswer): boolean;
+     registerStop(sessionId: SessionId, stop: () => void): () => void;
+     stopTurn(sessionId: SessionId): boolean;
+     registerModeSync(sessionId: SessionId, sync: (mode: string) => void): () => void;
+     syncLivePermissionMode(sessionId: SessionId, mode: string): boolean;
+   }
+   export function createEngineInteractionBridge(interactionPrefix: string): EngineInteractionBridge
+   ```
+   Isi fungsinya disalin dari implementasi sekarang (Map per instance, bukan global modul). Ekspor dari `external-engine/index.ts`.
+3. Kedua file `interactionBridge.ts` engine menjadi tipis: `const bridge = createEngineInteractionBridge(CLAUDE_INTERACTION_PREFIX);` lalu ekspor nama lama sebagai alias (`export const registerClaudeInteraction = bridge.registerInteraction;` dst.), supaya pemanggil lain tidak perlu diubah. Untuk Claude: `ClaudeInteractionAnswer` harus kompatibel dengan `ExternalEngineInteractionAnswer`; bila tidak, berhenti dan tandai `blocked`.
+4. Perbarui `external-engine/CONTRACT.md` (daftar helper).
+
+**Tes:** `claude-chat-permission-grant.test.ts`, `claude-chat-permission-cancel.test.ts`, `claude-cli-permission-mode.test.ts`, `claude-chat-admission.test.ts`, `opencode-acp-runtime.test.ts`.
+
+**Selesai bila:** typecheck, lint, architecture check, dan tes di atas lolos.
+
+## B2 — Entry resume + model-selection generik
+
+**Tujuan:** `sessionResume.ts` kedua engine memakai helper yang sama.
+
+**Langkah:**
+
+1. `claude-cli-runtime/sessionResume.ts`: `readStoredClaudeSession` diganti agar memanggil `readEngineSessionEntry(store, sessionId, CLAUDE_SESSION_ENTRY_TYPE, isStored)` (contoh persis ada di `opencode-acp-runtime/sessionResume.ts`). `readEngineSessionEntry` mensyaratkan tipe ber-index signature, jadi tambahkan `[key: string]: unknown;` ke `StoredClaudeSession` (sama seperti `StoredOpencodeSession`). Pastikan perilaku saat galat tetap `null` (cek implementasi `external-engine/sessionEntry.ts`; bila `readEngineSessionEntry` tidak menelan galat seperti kode Claude sekarang, berhenti dan tandai `blocked`). Cari penulis entry Claude (`grep -rn "CLAUDE_SESSION_ENTRY_TYPE" apps/zcode-cli/packages/bootstrap/src`) dan pakai `writeEngineSessionEntry` bila bentuknya sama.
+2. Baru di `external-engine/sessionEntry.ts`: `writeEngineModelSelection(store, sessionId, providerId, selection: { modelId: string; effort?: string | null })`, isinya disalin dari `writeClaudeModelSelection` dengan `CLAUDE_CLI_PROVIDER_ID` diganti parameter `providerId`. Bandingkan dulu dengan `writeOpencodeModelSelection`; bila keduanya berbeda selain providerId/effort, pertahankan perbedaannya lewat parameter opsional.
+3. `writeClaudeModelSelection` dan `writeOpencodeModelSelection` menjadi pembungkus satu baris yang memanggil helper baru (nama lama tetap ada). Komentar bug lama (`Bug 根因`) dipindah ke helper, di file engine cukup rujukan.
+4. Perbarui `external-engine/CONTRACT.md`.
+
+**Tes:** `claude-chat-model-persistence.test.ts`, `opencode-model-persistence.test.ts`, `opencode-acp-runtime.test.ts`, `claude-chat-admission.test.ts`.
+
+**Selesai bila:** typecheck, lint, architecture check, tes di atas lolos.
+
+## B3 — Catch-up generik + label agen dari registry
+
+**Tujuan:** tidak ada literal `"claude-cli"` di runtime opencode; label "Assistant (Claude)" / "Assistant (opencode)" diambil dari registry; kedua `contextCatchUp.ts` memakai satu helper.
+
+**Langkah:**
+
+1. `external-engine/contract.ts`: tambah ke `ExternalEngine` dua field wajib: `readonly agentName: string;` (nilai `info.agent` di pesan tersimpan) dan `readonly agentLabel: string;` (mis. `"Claude"`, `"opencode"`). Isi di `claude-cli-runtime/engine.ts` (`CLAUDE_CLI_AGENT_NAME`, `"Claude"`) dan `opencode-acp-runtime/engine.ts` (`OPENCODE_AGENT_NAME`, `"opencode"`). Perbarui `contract.example.ts` bila ada objek `ExternalEngine` di sana, dan semua objek `ExternalEngine` di `tests/` (grep `ExternalEngine =` atau `inlineArtifactAttachments:`).
+2. `external-engine/registry.ts`: tambah `externalEngineLabelForAgent(agentName: string | undefined): string | undefined` yang mencari engine terdaftar dengan `agentName` itu.
+3. `external-engine/catchUp.ts`: tambah `catchUpLabel(message: MessageWithParts): string` dengan urutan: user → label user yang sama dengan sekarang; assistant dengan engine terdaftar → `Assistant (<agentLabel>)`; selain itu `Assistant (<model>)` atau `Assistant` (salin logika dari kedua `contextCatchUp.ts`; lihat label user yang dipakai di sana).
+4. Kedua `contextCatchUp.ts` memakai `catchUpLabel` dan menghapus fungsi label lokal + literal `"claude-cli"`. Logika "pesan mana yang milik engine" tetap per engine (memakai `agentName` masing-masing).
+5. **Perubahan kecil yang disengaja:** catch-up Claude kini melabeli giliran opencode `Assistant (opencode)` (sebelumnya `Assistant (<model>)`). Catat di `docs/fungu/claude-subscription.md` §6 satu kalimat. Bila tes `claude-cli-context-catch-up.test.ts` memeriksa label pesan dari mesin lain dan gagal karena ini saja, perbarui ekspektasi **hanya untuk label itu** dan sebutkan di Log.
+
+**Tes:** `claude-cli-context-catch-up.test.ts`, `opencode-acp-runtime.test.ts`, `claude-chat-admission.test.ts`.
+
+**Selesai bila:** typecheck, lint, architecture check, tes lolos; `grep -rn '"claude-cli"' apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime` kosong.
+
+## B4 — Tipe giliran dasar bersama
+
+**Tujuan:** `ActiveTurn` (Claude) dan `OpencodeActiveTurn` berbagi tipe dasar.
+
+**Langkah:**
+
+1. Baru `external-engine/turn.ts` (ekspor dari index):
+   ```ts
+   export interface ExternalActiveTurn {
+     turnId: TurnId; inputId?: string; queryId: QueryId;
+     userMessageId: MessageId; assistantMessageId: MessageId; traceContext: TraceContext;
+     text: string; segments: TranscriptSegment[];
+     openText: TranscriptSegment | null; openThinking: TranscriptSegment | null;
+     toolCallCount: number; startedAt: number;
+     resolve: (result: TurnResult) => void; reject: (error: unknown) => void;
+   }
+   ```
+   Salin komentar field dari `claude-cli-runtime/claudeChatTurn.ts`.
+2. `claudeChatTurn.ts`: `export interface ActiveTurn extends ExternalActiveTurn { lastCallUsage?: ...; userMessagePersisted: boolean; }` (hapus field yang sudah ada di dasar). `opencodeTurn.ts`: `export type OpencodeActiveTurn = ExternalActiveTurn;` (atau `interface ... extends` tanpa tambahan).
+3. Bila `streamSegments.ts` punya tipe turn sendiri yang setara, biarkan; jangan refaktor di luar dua file di atas.
+
+**Tes:** semua `tests/claude-chat-*.test.ts` dan `tests/opencode-acp-runtime.test.ts`.
+
+**Selesai bila:** typecheck, lint, architecture check, tes lolos.
+
+## C1 — Helper siklus hidup tool + tes
+
+**Tujuan:** buat `external-engine/toolLifecycle.ts` sesuai spec § "Siklus hidup tool bersama". Belum dipakai engine.
+
+**Langkah:**
+
+1. Buat file dengan `ExternalToolRecord`, `ExternalToolPort<T>`, `startExternalTool`, `finishExternalTool` persis seperti tanda tangan di spec. Isi:
+   - `startExternalTool`: bila `record.emitted` → return. Set `record.emitted = true`, `turn.toolCallCount += 1`, pancarkan `ToolCallScheduled` lalu `ToolCallStarted`, lalu `port.persist(() => port.saveToolPart(turn, key, "pending"), "tool part")`. Payload salin dari `ensureToolStarted` di `opencode-acp-runtime/opencodeStream.ts` (`toolCallId = createToolCallId(key)`, `readOnly` dari parameter).
+   - `finishExternalTool`: bila `record.finished` → return. Set `record.finished = true`; pancarkan `ToolCallResult` dan persist, salin dari `finishTool` di file yang sama **tanpa** default `"Tool failed"` (body = `content` apa adanya).
+2. Ekspor dari `external-engine/index.ts`; perbarui `CONTRACT.md`.
+3. Tes baru `apps/zcode-cli/packages/bootstrap/tests/external-engine-tool-lifecycle.test.ts` (tiru gaya impor tes bootstrap lain): port palsu yang mencatat panggilan `emit`/`saveToolPart`. Kasus: (a) start dua kali → Scheduled+Started sekali, `toolCallCount` 1, satu save `pending`; (b) finish sukses → `ToolCallResult` `success: true`, save `completed`; (c) finish gagal dengan teks 600 karakter → `error.message` panjang 500, save `error`; (d) finish dua kali → satu result.
+
+**Tes:** file baru di atas.
+
+**Selesai bila:** typecheck, lint, architecture check, tes baru lolos.
+
+## C2 — opencode memakai helper tool
+
+**Langkah (`opencode-acp-runtime/opencodeStream.ts`):**
+
+1. Pastikan `OpencodeToolRecord` kompatibel dengan `ExternalToolRecord` (field `partId`, `startedAt`, `tool`, `input`, `emitted`, `finished` sudah ada). Pastikan `OpencodeStreamPort` memenuhi `ExternalToolPort<OpencodeActiveTurn>`.
+2. Badan `ensureToolStarted` diganti `startExternalTool(port, turn, key, record, isReadOnlyOpencodeTool(record.tool))`. Nama dan tanda tangan `ensureToolStarted` tetap (dipakai `opencodePermission.ts`).
+3. Badan `finishTool` diganti: `const body = success ? text : text || "Tool failed"; finishExternalTool(port, turn, key, record, success, body);`.
+4. Hapus impor yang jadi tidak terpakai.
+
+**Tes:** `opencode-acp-runtime.test.ts`, `opencode-acp-pure.test.ts`, `external-engine-tool-lifecycle.test.ts`.
+
+**Selesai bila:** typecheck, lint, architecture check, tes lolos tanpa mengubah ekspektasi.
+
+## C3 — Claude memakai helper tool
+
+**Risiko tinggi:** jalur subagent Claude ikut lewat sini. Kerjakan pelan; bila ragu, `blocked`.
+
+**Langkah (`claude-cli-runtime/claudeChatStream.ts`):**
+
+1. `ClaudeToolRecord` (= `TranscriptTool`) belum punya `emitted`/`finished`. Karena field itu opsional di `ExternalToolRecord`, cukup pastikan tipenya kompatibel (jangan mengubah `TranscriptTool` bila tidak perlu).
+2. `handleClaudeToolUse`: setelah `port.subagents.onToolUse(port, turn, block);`, ganti dua `port.emit(...)` + `port.persist(...)` dan `turn.toolCallCount += 1` dengan `startExternalTool(port, turn, key, record, READ_ONLY_TOOLS.has(tool))`. Perhatikan urutan sekarang: `toolCallCount += 1` terjadi **sebelum** `onToolUse`. Periksa apakah `ClaudeSubagentTracker.onToolUse` membaca `turn.toolCallCount`; bila ya, berhenti dan tandai `blocked` dengan catatan (urutan tidak boleh berubah).
+3. `handleClaudeToolResult`: ganti `port.emit(ToolCallResult ...)` + `port.persist(...)` dengan `finishExternalTool(port, turn, key, record, success, text)`; `port.subagents.onToolResult(...)` tetap sesudahnya. Catatan: helper menolak hasil kedua untuk tool yang sama (`finished`); kode sekarang tidak. Cari di tes apakah ada kasus `tool_result` ganda; bila ada dan perilakunya berbeda, `blocked`.
+
+**Tes:** semua `tests/claude-chat-*.test.ts`, `claude-cli-context-catch-up.test.ts`, `external-engine-tool-lifecycle.test.ts`.
+
+**Selesai bila:** typecheck, lint, architecture check, tes lolos tanpa mengubah ekspektasi; uji jendela: satu chat Claude dengan tool Read + Bash + subagent (minta "pakai agent untuk mencari X") menampilkan baris tool dan kartu subagent seperti sebelumnya.
+
+## D1 — (fitur) Penutup proses idle generik
+
+**Mulai hanya bila user meminta fase D.** Perubahan perilaku: proses `opencode acp` yang idle 10 menit juga ditutup.
+
+**Langkah:**
+
+1. Spec dulu: tambah poin di `docs/fungu/opencode-subscription.md` §2 (proses idle 10 menit ditutup, prompt berikutnya `session/load`), ubah tabel capability di `mesin-luar-agnostik.md` (`idleReap` opencode: ya) dan descriptor UI A1.
+2. Baru `external-engine/idleReaper.ts`: `createIdleReaper({ timeoutMs, serialize, isQuiet, waitQuiesced, close, onReap })` dengan `arm()`, `clear()`. Logika disalin dari blok `armIdleReap`/`reapIfIdle` di `claude-cli-runtime/controller.ts`.
+3. Claude controller memakai helper (perilaku sama; `claude-chat-idle-process.test.ts` harus lolos tanpa diubah).
+4. opencode controller: arm setelah setiap giliran selesai (`receipt.completion`), clear saat admission dan `close()`; isQuiet = `!session.busy` dan antrean kosong. Tambah tes di `opencode-acp-runtime.test.ts` (tiru `claude-chat-idle-process.test.ts`).
+
+**Selesai bila:** typecheck, lint, architecture check, tes Claude idle + opencode lolos; uji jendela: chat opencode, tunggu (timeout diperkecil lewat seam tes saja, jangan di produksi), kirim lagi → konteks tetap.
+
+## D2 — (fitur) Judul sesi opencode dari `session_info_update`
+
+**Mulai hanya bila user meminta fase D.**
+
+**Langkah:**
+
+1. Spec dulu: `docs/fungu/opencode-subscription.md` §3 baris `session_info_update` diubah dari "diabaikan" menjadi "judul pertama diteruskan ke `persistGeneratedTitle` (sekali per sesi Fungu, hanya bila deps menyediakannya)"; `docs/fungu/session-title-ai.md` ditambah catatan opencode; capability `autoTitle` opencode: ya.
+2. `opencode-acp-runtime/engine.ts` meneruskan `deps.persistGeneratedTitle` ke controller → sesi. Di `opencodeStream.ts` cabang `session_info_update` dengan `title` string tidak kosong memanggil callback sekali (abaikan selama replay `session/load`; replay sudah dibuang di sesi, pastikan).
+3. Tes di `opencode-acp-runtime.test.ts` dengan `opencode-acp-fake-peer.ts`: peer mengirim `session_info_update {title}` → `persistGeneratedTitle` dipanggil sekali.
+
+**Selesai bila:** typecheck, lint, architecture check, tes lolos; uji jendela: chat opencode baru mendapat judul dari opencode.
+
+## Z — Uji penerimaan + rapikan dokumen
+
+1. Fungu Dev (`pnpm dev:desktop:queue`), tema terang + gelap: chat Claude (kirim, effort, tool, antre, stop, buka ulang sesi), chat opencode (kirim, tool + dialog izin, antre, stop, buka ulang), satu chat berganti Claude → opencode → Claude (catch-up: model tahu giliran sebelumnya).
+2. `grep -rnE "isClaudeCliProvider|isOpencodeProvider" packages/ui/src/v4`: sisanya hanya untuk fitur yang memang khusus satu mesin (kuota/login Claude). Catat sisa yang bisa diganti capability di Catatan terbuka.
+3. Perbarui spec bagian "Kondisi awal" → tambah bagian "Kondisi setelah refaktor"; perbarui baris README (`README.md`, `README.en.md`) bila status berubah.
+
+**Selesai bila:** semua skenario lolos atau kegagalannya tercatat di Log dengan langkah reproduksi.
+
+---
+
+## Catatan terbuka
+
+- (kosong)
+
+## Log
+
+| Tanggal | Task | Commit | Catatan |
+| --- | --- | --- | --- |
+| 2026-12-04 | - | (commit ini) | Spec dan papan kerja dibuat dari audit kode `5d4559bd`. |
