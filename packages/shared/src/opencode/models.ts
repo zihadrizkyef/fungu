@@ -1,9 +1,9 @@
 /**
- * Pure model helpers: reads the model list from ACP `configOptions` and keeps only free models.
- * The list is whatever the user's own opencode answers (it depends on their credentials), never
- * `opencode models` and never a list written in code.
+ * Pure model helpers: reads the model list from ACP `configOptions` and keeps only opencode zen
+ * free models. The list is whatever the user's own opencode answers (it depends on their
+ * credentials), never `opencode models` and never a list written in code.
  *
- * opencode v2.4.3 returns three config options (`model`, `effort` category `thought_level`,
+ * opencode v2.4.3/v2.4.4 returns three config options (`model`, `effort` category `thought_level`,
  * `mode`). Only `model` is read here; `effort` is tolerated and ignored, never an error.
  */
 import type {
@@ -17,6 +17,14 @@ const hasText = (v: unknown): v is string => typeof v === "string" && v.length >
 
 /** Models opencode itself offers for free although their id carries no `-free` marker. */
 const KNOWN_FREE_MODELS: ReadonlySet<string> = new Set(["opencode/big-pickle"]);
+
+/**
+ * Only the `opencode` provider (opencode zen) belongs in Fungu's "opencode (free)" group. Users
+ * may have other providers configured in their opencode (`kenari`, `deepseek`, an older
+ * `opencode-go`, …); their models are not the zen free list, may be stale after opencode removes
+ * them, and must never appear in Fungu (screenshot: opencode zen → Models → Free).
+ */
+const OPENCODE_ZEN_MODEL_PREFIX = "opencode/";
 
 /**
  * Free models must say so in the id (`-free` / `:free`) or in the label ("Free").
@@ -58,27 +66,27 @@ export function parseAcpConfigOptions(value: unknown): AcpConfigOption[] {
 }
 
 /**
- * `true` for models opencode offers without charge: an id ending in `-free` or `:free`, a label
- * that says "Free", or the known free `opencode/big-pickle`. Paid models never pass.
+ * `true` for free models of opencode's own zen provider: the id must start with `opencode/` and
+ * end in `-free`/`:free`, carry a label that says "Free", or be the known free
+ * `opencode/big-pickle`. Other providers and paid models never pass.
  */
 export function isOpencodeFreeModel(model: { value: string; label?: string }): boolean {
+  if (!model.value.startsWith(OPENCODE_ZEN_MODEL_PREFIX)) return false;
   if (KNOWN_FREE_MODELS.has(model.value)) return true;
   if (FREE_MODEL_ID_PATTERN.test(model.value)) return true;
   return model.label !== undefined && FREE_MODEL_LABEL_PATTERN.test(model.label.trim());
 }
 
 /**
- * Free models from the `model` config option, `opencode/*` first so the default is predictable
- * (opencode's own default may be a non-free `*-contributor` model in v2.4.3).
+ * Free zen models from the `model` config option, in opencode's own order (`opencode/*` is the
+ * only provider offered, so its default free model stays first).
  */
 export function selectOpencodeFreeModels(options: readonly AcpConfigOption[]): OpencodeModel[] {
   const select = options.find((option) => option.id === "model" || option.category === "model");
   if (!select) return [];
-  const free = select.options
+  return select.options
     .map((option) => ({ value: option.value, label: option.name }))
     .filter(isOpencodeFreeModel);
-  const own = free.filter((model) => model.value.startsWith("opencode/"));
-  return [...own, ...free.filter((model) => !model.value.startsWith("opencode/"))];
 }
 
 export function toOpencodeModelList(models: readonly OpencodeModel[] | null): OpencodeModelList {
