@@ -26,6 +26,8 @@ export async function saveClaudeUserRow(
     createdAt: number;
     text: string;
     attachments: readonly ClaudeAttachmentMeta[];
+    turnId: ActiveTurn["turnId"];
+    sourceCommandId?: string;
   },
 ): Promise<void> {
   if (!context.sessionStore) return;
@@ -35,6 +37,8 @@ export async function saveClaudeUserRow(
     createdAt: params.createdAt,
     text: params.text,
     attachments: params.attachments,
+    turnId: params.turnId,
+    ...(params.sourceCommandId ? { sourceCommandId: params.sourceCommandId } : {}),
   });
 }
 
@@ -73,5 +77,6 @@ export async function saveClaudeAssistantRow(
     createdAt: turn.startedAt,
     costUsd,
     segments: turn.segments,
+    turnId: turn.turnId,
   });
 }

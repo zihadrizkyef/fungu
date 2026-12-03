@@ -170,9 +170,16 @@ export function createExternalPromptQueue<TPayload>(
     const next = pending.shift();
     if (!next) return;
     const messageId = createMessageId();
+    // turnId pre-assigned so the row stored before the turn starts carries the same
+    // anchor.turnId as its TurnStarted (see externalMessageAnchor in transcript.ts).
+    const drainedOptions: ExternalEngineAdmitOptions = {
+      ...next.options,
+      userMessageId: messageId,
+      turnId: createTurnId(),
+    };
     // Durable row first: TurnSteerDrained releases the live-input pin, which must not outrun
     // the persisted transcript (same invariant as Core's session-input promotion).
-    await runner.persistDrainedMessage(next.input, next.options, messageId).catch((error: unknown) =>
+    await runner.persistDrainedMessage(next.input, drainedOptions, messageId).catch((error: unknown) =>
       deps.logger.warn("External engine queued message persistence failed", {
         module: deps.logModule,
         error: error instanceof Error ? error.message : String(error),
@@ -198,7 +205,7 @@ export function createExternalPromptQueue<TPayload>(
       },
       boundaryTurnId,
     );
-    await startNow(next.input, next.payload, { ...next.options, userMessageId: messageId });
+    await startNow(next.input, next.payload, drainedOptions);
   };
 
   const hold = (

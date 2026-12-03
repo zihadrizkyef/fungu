@@ -355,6 +355,9 @@ export function createClaudeChatController(deps: {
     if (!next) return;
 
     const messageId = createMessageId();
+    // turnId ditetapkan sekarang agar baris yang disimpan sebelum giliran mulai membawa
+    // anchor.turnId yang sama dengan TurnStarted-nya (lihat externalMessageAnchor).
+    const drainedTurnId = createTurnId();
     // Durable row first: TurnSteerDrained releases the live-input pin, which must not outrun
     // the persisted transcript (same invariant as Core's session-input promotion).
     if (deps.sessionStore) {
@@ -364,6 +367,8 @@ export function createClaudeChatController(deps: {
         createdAt: Date.now(),
         text: next.input,
         attachments: claudeAttachmentMetas(next.options.attachments ?? []),
+        turnId: drainedTurnId,
+        ...(next.options.inputId ? { sourceCommandId: next.options.inputId } : {}),
       }).catch((error: unknown) =>
         deps.logger.warn("Claude queued message persistence failed", {
           module: "bootstrap.claude_cli_runtime",
@@ -396,7 +401,7 @@ export function createClaudeChatController(deps: {
         input: next.input,
         selection: next.selection,
         mode: next.mode,
-        options: { ...next.options, userMessageId: messageId },
+        options: { ...next.options, userMessageId: messageId, turnId: drainedTurnId },
       },
       current,
     );

@@ -227,7 +227,7 @@ export class OpencodeAcpSession {
     if (this.closed) throw new Error("opencode session is closed");
     if (this.turn) throw new Error("An opencode turn is still running");
 
-    const turnId = createTurnId();
+    const turnId = options.turnId ?? createTurnId();
     const queryId = options.queryId ?? createQueryId();
     const traceContext: TraceContext = { ...options.traceContext, turnId, queryId };
     this.turnNumber += 1;
@@ -283,6 +283,8 @@ export class OpencodeAcpSession {
                 createdAt: turn.startedAt,
                 text: input,
                 attachments: attachmentMetas,
+                turnId: turn.turnId,
+                ...(options.inputId ? { sourceCommandId: options.inputId } : {}),
               })
             : Promise.resolve(),
         "user message",
@@ -623,6 +625,7 @@ export class OpencodeAcpSession {
       createdAt: turn.startedAt,
       costUsd: null,
       segments: turn.segments,
+      turnId: turn.turnId,
     });
   }
 

@@ -337,7 +337,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     if (!this.alive) throw new Error("Claude process has stopped");
     if (this.turn) throw new Error("A Claude turn is still running");
 
-    const turnId = createTurnId();
+    // Queue drain menulis baris user sebelum giliran mulai; turnId-nya ditetapkan di sana (anchor).
+    const turnId = options.turnId ?? createTurnId();
     const queryId = options.queryId ?? createQueryId();
     const traceContext: TraceContext = { ...options.traceContext, turnId, queryId };
     this.turnNumber += 1;
@@ -418,6 +419,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
             createdAt: turn.startedAt,
             text: input,
             attachments: attachmentMetas,
+            turnId: turn.turnId,
+            ...(options.inputId ? { sourceCommandId: options.inputId } : {}),
           }),
         "user message",
       );
@@ -473,6 +476,9 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       createdAt: Date.now(),
       text: input,
       attachments: attachmentMetas,
+      // Steer digabung ke giliran yang sedang berjalan; anchor ke giliran itu.
+      turnId: turn.turnId,
+      sourceCommandId,
     }).catch((error: unknown) =>
       this.options.logger?.warn("Claude steered message persistence failed", {
         module: LOG_MODULE,

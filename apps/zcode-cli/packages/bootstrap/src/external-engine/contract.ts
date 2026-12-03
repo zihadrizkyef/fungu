@@ -14,6 +14,7 @@ import type {
   SessionProjection,
   SessionStorePort,
   TraceContext,
+  TurnId,
   TurnInputIntentMetadata,
 } from "@zcode/contracts";
 import type { PromptAdmissionReceipt, TurnAttachment } from "@zcode/core";
@@ -51,6 +52,11 @@ export interface ExternalEngineAdmitOptions {
    * so the drained row and the new turn must anchor to the same message (docs §7).
    */
   userMessageId?: MessageId;
+  /**
+   * Pre-assigned turn id, set together with `userMessageId` by queue drain: the stored row is
+   * written before the turn starts and must carry the same `anchor.turnId` as its TurnStarted.
+   */
+  turnId?: TurnId;
   /** Canonical intent metadata from v4 admission; drives delivery and the `TurnSteer*` payloads. */
   intent?: TurnInputIntentMetadata;
 }

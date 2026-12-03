@@ -10,6 +10,7 @@ import {
   type PartId,
   type SessionId,
   type SessionStorePort,
+  type TurnId,
 } from "@zcode/contracts";
 
 const TOOL_ERROR_LIMIT = 500;
@@ -73,6 +74,30 @@ export function externalAttachmentMetas(
   });
 }
 
+/**
+ * 与 ZCode runtime（buildProjectionAnchor）相同的 projection anchor。
+ *
+ * Bug 根因（首条 prompt 显示两次，见 docs/fungu/claude-subscription.md）：外部引擎消息过去不写
+ * `anchor.turnId`。会话在 turn 进行中才被订阅（例如 worktree 会话在 Claude turn 开始后才打开）时，
+ * cold merge 只按 `anchor.turnId` 剔除仍在运行 turn 的 transcript 消息；缺少 anchor 时，这条 user
+ * 消息被合成为第二个 TurnStarted，与 live TurnStarted 并存 → 两个 user 气泡。写入 anchor 后，
+ * 运行中的 turn 只由 live 事件表示，与 runtime 路径一致。
+ */
+function externalMessageAnchor(
+  turnId: TurnId | undefined,
+  origin?: "realUser",
+  sourceCommandId?: string,
+): { anchor?: { turnId: TurnId; origin?: "realUser"; sourceCommandId?: string } } {
+  if (!turnId) return {};
+  return {
+    anchor: {
+      turnId,
+      ...(origin ? { origin } : {}),
+      ...(sourceCommandId ? { sourceCommandId } : {}),
+    },
+  };
+}
+
 export async function saveExternalUserMessage(
   store: SessionStorePort,
   params: {
@@ -82,6 +107,10 @@ export async function saveExternalUserMessage(
     createdAt: number;
     text: string;
     attachments?: readonly ExternalAttachmentMeta[];
+    /** Runtime turn the message starts (or is steered into); see `externalMessageAnchor`. */
+    turnId?: TurnId;
+    /** v4 command that submitted the message (`inputId`). */
+    sourceCommandId?: string;
   },
 ): Promise<void> {
   await store.saveMessage({
@@ -90,6 +119,7 @@ export async function saveExternalUserMessage(
     role: "user",
     time: { created: params.createdAt },
     agent: params.agentName,
+    ...externalMessageAnchor(params.turnId, "realUser", params.sourceCommandId),
     semantics: {
       origin: "real_user",
       kind: "user_prompt",
@@ -132,6 +162,7 @@ export async function saveExternalAssistantMessage(
     createdAt: number;
     costUsd: number | null;
     segments: readonly TranscriptSegment[];
+    turnId?: TurnId;
   },
 ): Promise<void> {
   const completed = Date.now();
@@ -143,6 +174,7 @@ export async function saveExternalAssistantMessage(
     parentID: params.parentId,
     mode: "build",
     agent: params.agentName,
+    ...externalMessageAnchor(params.turnId),
     path: { cwd: params.workingDirectory, root: params.workingDirectory },
     cost: params.costUsd ?? 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },

@@ -119,6 +119,8 @@ export function createOpencodeController(
           createdAt: Date.now(),
           text: input,
           attachments: externalAttachmentMetas(options.attachments ?? []),
+          ...(options.turnId ? { turnId: options.turnId } : {}),
+          ...(options.inputId ? { sourceCommandId: options.inputId } : {}),
         });
       },
     },
