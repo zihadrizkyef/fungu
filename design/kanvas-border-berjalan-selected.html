@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indikator selected — opsi 4 · Fungu</title>
+<style>
+  /* ============================================================
+     Variasi warna indikator berjalan opsi 4 (pita 25% + pendar 3px)
+     ketika node SEDANG SELECTED. Isi node selected berwarna oranye
+     penuh, jadi pita amber senada nyaris tak terlihat. Semua kartu
+     memakai geometri dan laju yang sama; yang berbeda hanya warna
+     pita dan pendar saat selected.
+     ============================================================ */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",ui-sans-serif,system-ui,sans-serif;background:var(--page);color:var(--fg);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit}
+  :root[data-theme="light"]{
+    --page:#e9e3d8;--bg:#f4efe6;--dot:rgba(43,38,32,.16);--fg:#2b2620;--fg2:rgba(43,38,32,.6);
+    --task:#9a5f24;--task-fill:rgba(154,95,36,.09);--brand:#b86f0c;--brand-strong:#9d5a04;--ink:#fff8ec;
+  }
+  :root[data-theme="dark"]{
+    --page:#100d0a;--bg:#191510;--dot:rgba(250,247,242,.11);--fg:#ece7df;--fg2:rgba(236,231,223,.6);
+    --task:#b4772f;--task-fill:rgba(180,119,47,.13);--brand:#e59a2e;--brand-strong:#e59a2e;--ink:#241a0b;
+  }
+
+  .bar{position:sticky;top:0;z-index:10;display:flex;gap:16px;align-items:center;padding:10px 18px;background:var(--page);border-bottom:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
+  .bar h1{font-size:13px;font-weight:600;margin:0 auto 0 0}
+  .seg{display:flex;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
+  .seg button{border:0;background:none;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;color:var(--fg2)}
+  .seg button.on{background:var(--bg);color:var(--fg)}
+
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px}
+  @media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:720px){.grid{grid-template-columns:1fr}}
+  .opt{border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid color-mix(in srgb,var(--fg) 8%,transparent)}
+  .opt header{padding:12px 14px 0}
+  .opt header b{display:block;font-size:13px}
+  .opt header span{font-size:12px;color:var(--fg2)}
+  .stage{position:relative;height:190px;overflow:hidden;
+    background-image:radial-gradient(circle,var(--dot) 0 1px,transparent 1.15px);background-size:16px 16px}
+  .scene{position:absolute;left:50%;top:50%;width:260px;height:90px;transform:translate(-50%,-50%) scale(var(--k));
+    --g:max(1, .8 / var(--k));--sw:calc(2px * var(--g))}
+  .scene svg.edges{position:absolute;inset:0;overflow:visible}
+  .scene svg.edges path{fill:none;stroke:color-mix(in srgb,var(--fg) 34%,transparent);stroke-width:1.6}
+
+  /* Node selected: isi oranye penuh — inilah latar yang membuat pita senada hilang. */
+  .node{position:absolute;display:flex;align-items:center;width:220px;height:48px;padding:0 12px;
+    border:2px solid var(--brand-strong);border-radius:7px;background:var(--brand-strong);color:var(--ink);
+    font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:0 6px 22px color-mix(in srgb,var(--brand) 30%,transparent)}
+  .n1{left:6px;top:2px;width:248px;white-space:normal;line-height:1.3}
+  .node .t{overflow:hidden;text-overflow:ellipsis}
+
+  /* Pita SVG: satu geometri, warna per varian. */
+  .trace{position:absolute;inset:calc(-1 * var(--sw));width:calc(100% + 2 * var(--sw));height:calc(100% + 2 * var(--sw));
+    overflow:visible;pointer-events:none;display:block;filter:var(--f,none)}
+  .trace rect{x:calc(var(--sw) / 2);y:calc(var(--sw) / 2);width:calc(100% - var(--sw));height:calc(100% - var(--sw));
+    rx:7px;fill:none;stroke:var(--band);stroke-width:var(--sw);stroke-linecap:round;
+    stroke-dasharray:25 75;opacity:var(--op);animation:go 2s linear infinite}
+  @keyframes go{from{stroke-dashoffset:112.5}to{stroke-dashoffset:12.5}}
+
+  /* ---- Varian warna saat selected (kartu 2–5) ---- */
+  /* 2 · Emas terang: pita lebih muda dari isi + pendar emas. */
+  .v2{--band:#ffce6b;
+      --f:drop-shadow(0 0 calc(3px * var(--g)) #ffb23c) drop-shadow(0 0 calc(8px * var(--g)) color-mix(in srgb,#ffb23c 55%,transparent))}
+  /* 3 · Cokelat tua: kontras gelap di atas oranye; di tema terang isi node gelap,
+         jadi warnanya dibalik jadi krem agar tetap terbaca. */
+  .v3{--band:#3d2206;--f:none}
+  :root[data-theme="light"] .v3{--band:#ffe0ae}
+  /* 4 · Dua lapis: inti emas dengan garis tepi gelap tipis (kontras di kedua tema). */
+  .v4{--band:#ffd479;
+      --f:drop-shadow(calc(1px * var(--g)) 0 0 #3d2206) drop-shadow(calc(-1px * var(--g)) 0 0 #3d2206)
+         drop-shadow(0 calc(1px * var(--g)) 0 #3d2206) drop-shadow(0 calc(-1px * var(--g)) 0 #3d2206)
+         drop-shadow(0 0 calc(3px * var(--g)) #ffb23c)}
+  /* 5 · Pendar lebar: pita emas dengan bloom lebih besar (terlihat saat zoom-out). */
+  .v5{--band:#ffd479;
+      --f:drop-shadow(0 0 calc(3px * var(--g)) #ffc35c) drop-shadow(0 0 calc(10px * var(--g)) color-mix(in srgb,#ffaa32 75%,transparent))
+         drop-shadow(0 0 calc(22px * var(--g)) color-mix(in srgb,#ff961e 40%,transparent))}
+  /* 1 · Referensi: amber senada seperti node tidak terpilih (sulit terlihat). */
+  .v1{--band:var(--brand);--f:drop-shadow(0 0 calc(3px * var(--g)) var(--brand))}
+
+  /* Lapis pita lembut: tepi terang di tengah, redup di pinggir. */
+  .paused *{animation-play-state:paused!important}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Indikator saat selected · opsi 4 · 5 variasi warna</h1>
+  <div class="seg" id="zoom">
+    <button data-k="1.6">160%</button><button data-k="1" class="on">100%</button><button data-k=".6">60%</button><button data-k=".35">35%</button>
+  </div>
+  <div class="seg" id="theme">
+    <button data-t="light">Terang</button><button data-t="dark" class="on">Gelap</button>
+  </div>
+  <div class="seg" id="play"><button data-p="1" class="on">Jalan</button><button data-p="0">Jeda</button></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<template id="scene">
+  <div class="stage"><div class="scene">
+    <svg class="edges"><path d="M6 26 C-18 26 -18 70 6 70"/></svg>
+    <div class="node n1 sel run"><span class="t">Uji kanvas zoom</span><svg class="trace"></svg></div>
+  </div></div>
+</template>
+
+<script>
+  /* Lapis paling redup digambar dulu supaya kepala terang ada di atas. */
+  const soft = [[25,1],[29,.5],[33,.25],[38,.12]];
+  const opts = [
+    {cls:"v1", name:"1 · Amber senada", desc:"warna pita sama dengan node tidak terpilih — hampir hilang di isi oranye"},
+    {cls:"v2", name:"2 · Emas terang", desc:"pita lebih muda dari isi + pendar emas"},
+    {cls:"v3", name:"3 · Cokelat tua", desc:"kontras gelap di atas oranye (tema terang otomatis jadi krem)"},
+    {cls:"v4", name:"4 · Dua lapis", desc:"inti emas dengan garis tepi gelap tipis + pendar"},
+    {cls:"v5", name:"5 · Pendar lebar", desc:"pita emas dengan bloom lebih besar, paling terlihat saat zoom-out"},
+  ];
+  const grid = document.getElementById("grid"), tpl = document.getElementById("scene");
+  for (const o of opts){
+    const el = document.createElement("section"); el.className = "opt " + o.cls;
+    el.innerHTML = `<header><b>${o.name}</b><span>${o.desc}</span></header>`;
+    const frag = tpl.content.cloneNode(true);
+    frag.querySelectorAll(".trace").forEach(svg => {
+      svg.innerHTML = [...soft].reverse().map(([len, op]) =>
+        `<rect pathLength="100" style="--op:${op};stroke-dasharray:${len} ${100 - len};animation-duration:2s"/>`
+      ).join("");
+    });
+    el.append(frag); grid.append(el);
+  }
+  const setK = k => document.querySelectorAll(".scene").forEach(s => s.style.setProperty("--k",k));
+  setK(1);
+  const seg = (id, fn) => document.getElementById(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x===b)); fn(b.dataset);
+  });
+  seg("zoom", d => setK(d.k));
+  seg("theme", d => document.documentElement.dataset.theme = d.t);
+  seg("play", d => document.body.classList.toggle("paused", d.p === "0"));
+</script>
+</body>
+</html>

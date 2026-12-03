@@ -77,13 +77,19 @@
   .trace rect{x:calc(var(--sw) / 2);y:calc(var(--sw) / 2);width:calc(100% - var(--sw));height:calc(100% - var(--sw));
     rx:7px;fill:none;stroke:var(--brand);stroke-width:var(--sw);stroke-linecap:round;
     stroke-dasharray:var(--dash);opacity:var(--op)}
-  .sel .trace rect{stroke:var(--ink)}
+  /* Node terpilih berlatar oranye penuh: pita amber senada hilang. Pakai emas
+     #ffd479 dengan bloom lebar (varian 5 di kanvas-border-berjalan-selected.html). */
+  .sel .trace rect{stroke:#ffd479}
   /* Keyframes per lapis dibuat di JS: var() di dalam @keyframes tidak dianimasikan andal. */
 
   /* Warna border dasar per opsi (sisi yang tidak dilewati cahaya). */
   .lane{--base:color-mix(in srgb,var(--task) 40%,transparent);--base-sel:var(--brand-strong)}
   .o4 .trace{filter:drop-shadow(0 0 calc(3px * max(1, .8 / var(--k))) var(--brand))}
-  .o4 .sel .trace{filter:none}
+  /* Varian 5: pendar lebar saat selected. */
+  .o4 .sel .trace{filter:
+    drop-shadow(0 0 calc(3px * max(1, .8 / var(--k))) #ffc35c)
+    drop-shadow(0 0 calc(10px * max(1, .8 / var(--k))) color-mix(in srgb, #ffaa32 75%, transparent))
+    drop-shadow(0 0 calc(22px * max(1, .8 / var(--k))) color-mix(in srgb, #ff961e 40%, transparent))}
 
   .paused *{animation-play-state:paused!important}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}

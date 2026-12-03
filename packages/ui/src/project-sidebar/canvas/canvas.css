@@ -217,9 +217,13 @@
   --fungu-canvas-sweep-ink: var(--fungu-canvas-brand);
   border-width: var(--fungu-canvas-sweep-width);
   border-color: color-mix(in srgb, var(--fungu-canvas-task) 40%, transparent);
-  /* Kartu memotong isinya; beri ruang supaya garis di border dan pendarnya tidak terpotong. */
+  /* Kartu memotong isinya; margin clip ikut radius pendar terbesar.
+     Bug 2026-12-03: margin lama (tebal + 6px ≈ 8px) lebih kecil dari sebaran drop-shadow,
+     jadi cahaya terpotong dan hanya tampak di dalam kartu. */
   overflow: clip;
-  overflow-clip-margin: calc(var(--fungu-canvas-sweep-width) + 6px);
+  overflow-clip-margin: calc(
+    var(--fungu-canvas-sweep-width) + 30px * max(1, 0.8 / var(--fungu-canvas-k, 1))
+  );
 }
 
 .fungu-canvas-sweep {
@@ -311,16 +315,29 @@
   z-index: 3;
 }
 
-/* Node terpilih/aktif yang berjalan: kartu tetap solid brand, pita memakai warna tinta tanpa pendar. */
+/*
+ * Node terpilih/aktif yang berjalan: kartu tetap solid brand. Pita memakai emas terang
+ * #ffd479 supaya tidak menyatu dengan isi oranye (varian 5 di
+ * design/kanvas-border-berjalan-selected.html), dengan pendar lebar yang tetap menyala.
+ */
 .fungu-canvas-node--task.is-running.is-selected,
 .fungu-canvas-node--task.is-running.is-active {
-  --fungu-canvas-sweep-ink: var(--fungu-canvas-brand-ink);
+  --fungu-canvas-sweep-ink: #ffd479;
   border-color: var(--fungu-canvas-brand-strong);
 }
 
 .fungu-canvas-node.is-selected .fungu-canvas-sweep,
 .fungu-canvas-node.is-active .fungu-canvas-sweep {
-  filter: none;
+  filter:
+    drop-shadow(0 0 calc(3px * max(1, 0.8 / var(--fungu-canvas-k, 1))) #ffc35c)
+    drop-shadow(
+      0 0 calc(10px * max(1, 0.8 / var(--fungu-canvas-k, 1)))
+        color-mix(in srgb, #ffaa32 75%, transparent)
+    )
+    drop-shadow(
+      0 0 calc(22px * max(1, 0.8 / var(--fungu-canvas-k, 1)))
+        color-mix(in srgb, #ff961e 40%, transparent)
+    );
 }
 
 .fungu-canvas-node.is-selected .fungu-canvas-node-title,

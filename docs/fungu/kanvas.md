@@ -145,13 +145,18 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   sebagai SVG `<rect pathLength="100">` di dalam kartu, sehingga lajunya sama di setiap sisi
   berapa pun ukuran kartu; versi conic-gradient sebelumnya berputar per sudut dan terlihat
   melesat-melambat. Border dasar kartu berjalan diredupkan supaya pita menonjol. Di kartu
-  terpilih/aktif (solid amber) pita memakai warna tinta kartu tanpa pendar. Tebal garis dan pendar
-  dikompensasi zoom kamera (`--fungu-canvas-k`). Tidak ada ikon tambahan di kartu.
+  terpilih/aktif (solid amber) pita memakai emas terang `#ffd479` dengan pendar lebar agar tidak
+  menyatu dengan isi kartu (varian 5 di
+  [design/kanvas-border-berjalan-selected.html](../../design/kanvas-border-berjalan-selected.html)).
+  Tebal garis dan pendar dikompensasi zoom kamera (`--fungu-canvas-k`). Margin clip kartu
+  diperlebar mengikuti radius pendar; sebelumnya pendar terpotong `overflow` sehingga cahaya hanya
+  terlihat di dalam kartu. Tidak ada ikon tambahan di kartu.
 - Riwayat 2026-12-03: cahaya berputar → karakter kotak 15 keadaan acak → karakter kotak yang keluar
   menyusuri tepi kartu ([v2](../../design/kanvas-indikator-kerja-v2.html),
   [v3](../../design/kanvas-indikator-kerja-v3.html)) → ditolak (terlalu ramai, risiko menimpa kartu
   lain) → 3 opsi border ([kanvas-border-berjalan.html](../../design/kanvas-border-berjalan.html)) →
-  komet dipilih tapi lajunya harus rata → opsi 4 laju rata + pendar.
+  komet dipilih tapi lajunya harus rata → opsi 4 laju rata + pendar → warna selected (emas +
+  bloom lebar) dipilih dari 5 varian.
 - Chat yang berjalan di worktree menampilkan ikon cabang (`GitBranch`) di depan judul, memakai warna
   node chat; tooltip ikon berisi `<repo> · <bucket>` dari `formatWorktreeLabel`. Ikon ikut warna
   `--fungu-canvas-brand-ink` saat node terpilih/aktif. Tidak ada badge baru di node project.
