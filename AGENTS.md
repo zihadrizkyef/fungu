@@ -43,6 +43,14 @@ App 业务单测已退役，不新增或恢复 App 业务单测 test/spec 或 `c
 
 测试入口以目标包当前的 `package.json` 和实际测试文件为准，不假定存在统一的单测或 E2E 命令。
 
+## Mesin luar (Claude, opencode) wajib agnostik
+
+- Claude dan opencode dipasang sebagai **mesin luar yang agnostik**, mengikuti [spec](docs/fungu/mesin-luar-agnostik.md) dan [papan kerja](docs/fungu/mesin-luar-agnostik-tasks.md). Papan kerja itu satu-satunya sumber status task; baca dulu sebelum menyentuh kode Claude/opencode.
+- Kode bersama (UI `packages/ui/src/external-engine/`, runtime `apps/zcode-cli/packages/bootstrap/src/external-engine/`) tidak boleh bercabang per provider. Perbedaan antar mesin dinyatakan lewat registry/capability, bukan `if (provider === "claude-cli")`.
+- Mesin baru harus bisa masuk hanya dengan mendaftarkan descriptor/engine; jangan menambah literal id provider di kode bersama.
+- Fase A-C tidak boleh mengubah perilaku; fase D hanya bila pengguna memintanya.
+- Satu task papan kerja = satu subagen; orkestrator tidak mengerjakan kode task sendiri.
+
 ## Fungu Dev: satu instance, agen mengantri
 
 - **Hanya satu Fungu Dev boleh jalan dalam satu waktu**, termasuk saat beberapa agen bekerja di worktree berbeda. Alasannya ada di kode: port Vite 5174 `strictPort` (`packages/desktop/vite.config.ts`), profil Electron `%APPDATA%\Fungu Dev`, data root `~/.fungu-dev`, dan CDP 9229 semuanya tetap. Instance kedua mati di langkah Vite lalu `concurrently -k` mematikan seluruh dev; kalaupun lolos, single-instance lock membuatnya hanya memfokuskan jendela yang sudah ada.
