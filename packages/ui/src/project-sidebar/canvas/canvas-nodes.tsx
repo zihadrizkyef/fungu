@@ -3,7 +3,6 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
 } from "react";
-import { useEffect, useState } from "react";
 import { ChevronDown, GitBranch, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
@@ -58,76 +57,6 @@ export interface CanvasTaskNodeViewProps {
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   /** Klik kanan pada node chat membuka menu aksi (docs/fungu/kanvas.md). */
   onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasTaskNode): void;
-}
-
-const CANVAS_BUDDY_STATES = [
-  "jump",
-  "happy",
-  "angry",
-  "run",
-  "squish",
-  "dizzy",
-  "excited",
-  "sad",
-  "scared",
-  "think",
-  "proud",
-  "sleepy",
-  "dance",
-  "search",
-  "flip",
-] as const;
-type CanvasBuddyState = (typeof CANVAS_BUDDY_STATES)[number];
-
-/*
- * Bantuan perasaan per keadaan, tepat satu per keadaan (aturan user 2026-12-03): simbol (emote,
- * di sini), warna, partikel, dan bayangan (ketiganya di CSS lewat data-state). Tabel pasangan ada
- * di komentar canvas.css.
- */
-const CANVAS_BUDDY_EMOTE: Partial<Record<CanvasBuddyState, string>> = {
-  happy: "♥",
-  angry: "#",
-  squish: "…",
-  dizzy: "✦",
-  scared: "!",
-  think: "?",
-  proud: "✧",
-  sleepy: "z",
-  dance: "♪",
-};
-
-/**
- * Penanda node yang sedang bekerja: satu kotak rounded polos (tanpa mata) yang berganti keadaan
- * secara acak (15 keadaan: lompat, senang, marah, lari, lelah, pusing, girang, sedih,
- * takut, berpikir, bangga, mengantuk, menari, mencari, salto) tiap 1,6-2,8 dtk (docs/fungu/kanvas.md). Keadaan hanya
- * state lokal tampilan; geraknya di CSS per `data-state`.
- */
-function CanvasWorkingIndicator(_props: { highlighted: boolean }) {
-  const [state, setState] = useState<CanvasBuddyState>("jump");
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const next = () => {
-      setState((current) => {
-        const options = CANVAS_BUDDY_STATES.filter((item) => item !== current);
-        return options[Math.floor(Math.random() * options.length)] ?? current;
-      });
-      timer = setTimeout(next, 1600 + Math.random() * 1200);
-    };
-    timer = setTimeout(next, 1600 + Math.random() * 1200);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <span className="fungu-canvas-working fungu-canvas-buddy" data-state={state} aria-hidden="true">
-      <span className="fungu-canvas-buddy-shadow" />
-      <span className="fungu-canvas-buddy-body" />
-      <span className="fungu-canvas-buddy-fx" />
-      {CANVAS_BUDDY_EMOTE[state] ? (
-        <span key={state} className="fungu-canvas-buddy-emote">
-          {CANVAS_BUDDY_EMOTE[state]}
-        </span>
-      ) : null}
-    </span>
-  );
 }
 
 export function CanvasTaskNodeView({
@@ -185,12 +114,25 @@ export function CanvasTaskNodeView({
       ) : null}
       <span className="fungu-canvas-node-title">{title}</span>
       {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}
-      {/* Fungu: node berjalan memakai karakter kotak berganti keadaan di kanan judul, bukan titik radar (docs/fungu/kanvas.md). */}
-      {node.status === "running" ? (
-        <CanvasWorkingIndicator highlighted={selected || active} />
-      ) : null}
+      {node.status === "running" ? <CanvasRunningSweep /> : null}
       <CanvasResizeHandles />
     </div>
+  );
+}
+
+/**
+ * Penanda node chat berjalan: pita cahaya yang mengitari border dengan laju tetap
+ * (docs/fungu/kanvas.md). Empat lapis garis bertumpuk membentuk pita bertepi lembut; geraknya
+ * di canvas.css (`.fungu-canvas-sweep`). pathLength 100 membuat laju sama di setiap sisi kartu.
+ */
+function CanvasRunningSweep() {
+  return (
+    <svg className="fungu-canvas-sweep" aria-hidden="true" focusable="false">
+      <rect pathLength={100} />
+      <rect pathLength={100} />
+      <rect pathLength={100} />
+      <rect pathLength={100} />
+    </svg>
   );
 }
 

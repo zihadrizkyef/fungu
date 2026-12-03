@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Border node berjalan — 3 opsi · Fungu</title>
+<style>
+  /* ============================================================
+     3 opsi animasi border untuk node chat yang sedang berjalan (kanvas sidebar).
+     Kartu, warna, dan tata letak disalin dari packages/ui/src/project-sidebar/canvas/canvas.css;
+     hanya gerak border yang berbeda. Tebal garis dikompensasi zoom seperti di app.
+     ============================================================ */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",ui-sans-serif,system-ui,sans-serif;background:var(--page);color:var(--fg);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit}
+  :root[data-theme="light"]{
+    --page:#e9e3d8;--bg:#f4efe6;--dot:rgba(43,38,32,.16);--fg:#2b2620;--fg2:rgba(43,38,32,.6);
+    --task:#9a5f24;--task-fill:rgba(154,95,36,.09);--brand:#b86f0c;--brand-strong:#9d5a04;--ink:#fff8ec;
+    --edge:rgba(43,38,32,.34);
+  }
+  :root[data-theme="dark"]{
+    --page:#100d0a;--bg:#191510;--dot:rgba(250,247,242,.11);--fg:#ece7df;--fg2:rgba(236,231,223,.6);
+    --task:#b4772f;--task-fill:rgba(180,119,47,.13);--brand:#e59a2e;--brand-strong:#e59a2e;--ink:#241a0b;
+    --edge:rgba(214,208,197,.4);
+  }
+
+  .bar{position:sticky;top:0;z-index:10;display:flex;gap:16px;align-items:center;padding:10px 18px;background:var(--page);border-bottom:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
+  .bar h1{font-size:13px;font-weight:600;margin:0 auto 0 0}
+  .seg{display:flex;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
+  .seg button{border:0;background:none;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;color:var(--fg2)}
+  .seg button.on{background:var(--bg);color:var(--fg)}
+
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px}
+  @media (max-width:960px){.grid{grid-template-columns:1fr}}
+  .opt{border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid color-mix(in srgb,var(--fg) 8%,transparent)}
+  .opt header{padding:12px 14px 0}
+  .opt header b{display:block;font-size:13px}
+  .opt header span{font-size:12px;color:var(--fg2)}
+  .stage{position:relative;height:260px;overflow:hidden;
+    background-image:radial-gradient(circle,var(--dot) 0 1px,transparent 1.15px);background-size:16px 16px}
+  .scene{position:absolute;left:50%;top:50%;width:240px;height:170px;transform:translate(-50%,-50%) scale(var(--k));
+    --sw:calc(2px * max(1, .8 / var(--k)))}
+  .scene svg.edges{position:absolute;inset:0;overflow:visible}
+  .scene svg.edges path{fill:none;stroke:var(--edge);stroke-width:1.6}
+
+  /* ---------- Kartu (sama dengan app) ---------- */
+  .node{position:absolute;display:flex;align-items:center;width:200px;height:44px;padding:0 12px;
+    border:2px solid var(--task);border-radius:7px;background:var(--task-fill);font-size:12.5px;font-weight:600;white-space:nowrap;
+    box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .node .t{overflow:hidden;text-overflow:ellipsis}
+  .node.sel{border-color:var(--brand-strong);background:var(--brand-strong);color:var(--ink);
+    box-shadow:0 6px 22px color-mix(in srgb,var(--brand) 30%,transparent)}
+  .n1{left:20px;top:0}.n2{left:20px;top:63px}.n3{left:20px;top:126px}
+
+  /* ===== A. Komet (saat ini) =====
+     Satu segmen terang berekor berputar lewat conic-gradient. Karena berputar per sudut,
+     di kartu lebar ia melesat di sisi panjang dan melambat di ujung. */
+  @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+  .oA .run{--head:var(--brand);--tail:color-mix(in srgb,var(--task) 40%,transparent);--base:var(--bg);
+    border-color:transparent;border-width:var(--sw);
+    background:
+      linear-gradient(var(--task-fill),var(--task-fill)) padding-box,
+      linear-gradient(var(--base),var(--base)) padding-box,
+      conic-gradient(from var(--ang),var(--head) 0 25%,var(--tail) 40% 85%,var(--head)) border-box;
+    animation:spin 1.6s linear infinite}
+  .oA .run.sel{--head:var(--ink);--tail:var(--brand-strong);
+    background:
+      linear-gradient(var(--brand-strong),var(--brand-strong)) padding-box,
+      conic-gradient(from var(--ang),var(--head) 0 25%,var(--tail) 40% 85%,var(--head)) border-box}
+  @keyframes spin{to{--ang:360deg}}
+
+  /* ===== Garis SVG bersama untuk B & C =====
+     Satu <rect> mengikuti border (sudut 7px). pathLength=100 membuat kecepatan sama di setiap
+     sisi, berapa pun ukuran kartu. */
+  .trace{position:absolute;inset:calc(-1 * var(--sw));width:calc(100% + 2 * var(--sw));height:calc(100% + 2 * var(--sw));
+    overflow:visible;pointer-events:none}
+  .trace rect{x:calc(var(--sw) / 2);y:calc(var(--sw) / 2);width:calc(100% - var(--sw));height:calc(100% - var(--sw));
+    rx:7px;fill:none;stroke-width:var(--sw);stroke-linecap:round}
+  .oB .run,.oC .run{border-width:var(--sw)}
+  .oB .trace,.oC .trace{display:block}
+  .trace{display:none}
+
+  /* ===== B. Pelari =====
+     Satu garis pendek terang dengan ekor memudar melaju dengan kecepatan tetap mengelilingi kartu.
+     Border dasar tetap terlihat, jadi kartu tidak "kosong" di sisi yang tidak dilewati. */
+  .oB .run{border-color:color-mix(in srgb,var(--task) 45%,transparent)}
+  .oB .run.sel{border-color:var(--brand-strong)}
+  .oB .trace rect{stroke:var(--brand);stroke-width:calc(var(--sw) * 1.25);stroke-dasharray:var(--len) calc(100 - var(--len));animation:run 2.2s linear infinite}
+  .oB .trace .h{--len:14}
+  .oB .trace .t1{--len:24;opacity:.45;animation-delay:-.11s}
+  .oB .trace .t2{--len:34;opacity:.18;animation-delay:-.22s}
+  .oB .sel .trace rect{stroke:var(--ink)}
+  @keyframes run{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+
+  /* ===== C. Garis menggambar =====
+     Border tergambar penuh mengelilingi kartu, lalu terhapus dari titik awal, berulang —
+     seperti loader progres. Tidak memakai garis putus-putus (itu penanda draf). */
+  .oC .run{border-color:color-mix(in srgb,var(--task) 45%,transparent)}
+  .oC .trace rect{stroke:var(--brand);stroke-dasharray:100 100;animation:draw 2.6s cubic-bezier(.55,0,.45,1) infinite}
+  .oC .sel .trace rect{stroke:var(--ink)}
+  @keyframes draw{0%{stroke-dashoffset:100}50%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
+
+  .paused *{animation-play-state:paused!important}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Border node berjalan · 3 opsi</h1>
+  <div class="seg" id="zoom">
+    <button data-k="1.6">160%</button><button data-k="1" class="on">100%</button><button data-k=".6">60%</button><button data-k=".35">35%</button>
+  </div>
+  <div class="seg" id="theme">
+    <button data-t="light">Terang</button><button data-t="dark" class="on">Gelap</button>
+  </div>
+  <div class="seg" id="play"><button data-p="1" class="on">Jalan</button><button data-p="0">Jeda</button></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<template id="scene">
+  <div class="stage"><div class="scene">
+    <svg class="edges"><path d="M0 22 C-14 22 -14 85 20 85"/><path d="M0 22 C-14 22 -14 148 20 148"/></svg>
+    <div class="node n1 run"><span class="t">Refactor login</span><svg class="trace" pathLength="100"></svg></div>
+    <div class="node n2"><span class="t">Catatan rapat</span></div>
+    <div class="node n3 run sel"><span class="t">Uji kanvas zoom</span><svg class="trace"></svg></div>
+  </div></div>
+</template>
+
+<script>
+  const opts = [
+    ["oA","A · Komet (saat ini)","segmen berekor berputar per sudut — cepat di sisi panjang, lambat di ujung", 1],
+    ["oB","B · Pelari","garis pendek berekor, kecepatan tetap di setiap sisi, border dasar tetap ada", 3],
+    ["oC","C · Garis menggambar","border tergambar penuh lalu terhapus, seperti loader progres", 1],
+  ];
+  const grid = document.getElementById("grid"), tpl = document.getElementById("scene");
+  for (const [cls,name,desc,rects] of opts){
+    const el = document.createElement("section"); el.className = "opt "+cls;
+    el.innerHTML = `<header><b>${name}</b><span>${desc}</span></header>`;
+    const frag = tpl.content.cloneNode(true);
+    const names = rects === 3 ? ["t2","t1","h"] : [""];
+    frag.querySelectorAll(".trace").forEach(svg => {
+      svg.innerHTML = names.map(n => `<rect class="${n}" pathLength="100"/>`).join("");
+    });
+    el.append(frag); grid.append(el);
+  }
+  const setK = k => document.querySelectorAll(".scene").forEach(s => s.style.setProperty("--k",k));
+  setK(1);
+  const seg = (id, fn) => document.getElementById(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x===b)); fn(b.dataset);
+  });
+  seg("zoom", d => setK(d.k));
+  seg("theme", d => document.documentElement.dataset.theme = d.t);
+  seg("play", d => document.body.classList.toggle("paused", d.p === "0"));
+</script>
+</body>
+</html>

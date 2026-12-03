@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indikator sesi berjalan — putaran 2 · Fungu</title>
+<style>
+  /* ============================================================
+     Putaran 2 indikator "sesi sedang berjalan" (node chat kanvas).
+     Masalah saat ini: kotak 15 keadaan acak + simbol/partikel terasa ramai.
+     Arah baru: satu gerak tetap, tenang, kontras, terbaca dari jauh (create-icon).
+     Ukuran dasar 16px, dikompensasi zoom seperti di app (sampai 3x).
+     Token warna disalin dari packages/ui/src/project-sidebar/canvas/canvas.css.
+     ============================================================ */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",ui-sans-serif,system-ui,sans-serif;background:var(--page);color:var(--fg);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit}
+  :root[data-theme="light"]{
+    --page:#e9e3d8;--bg:#f4efe6;--dot:rgba(43,38,32,.16);--fg:#2b2620;--fg2:rgba(43,38,32,.6);
+    --task:#9a5f24;--task-fill:rgba(154,95,36,.09);--brand:#b86f0c;--brand-strong:#9d5a04;--ink:#fff8ec;--danger:#c0432f;
+    --edge:rgba(43,38,32,.34);
+  }
+  :root[data-theme="dark"]{
+    --page:#100d0a;--bg:#191510;--dot:rgba(250,247,242,.11);--fg:#ece7df;--fg2:rgba(236,231,223,.6);
+    --task:#b4772f;--task-fill:rgba(180,119,47,.13);--brand:#e59a2e;--brand-strong:#e59a2e;--ink:#241a0b;--danger:#e0604d;
+    --edge:rgba(214,208,197,.4);
+  }
+
+  .bar{position:sticky;top:0;z-index:10;display:flex;gap:16px;align-items:center;padding:10px 18px;background:var(--page);border-bottom:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
+  .bar h1{font-size:13px;font-weight:600;margin:0 auto 0 0}
+  .seg{display:flex;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
+  .seg button{border:0;background:none;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;color:var(--fg2)}
+  .seg button.on{background:var(--bg);color:var(--fg)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:18px}
+  .opt{border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid color-mix(in srgb,var(--fg) 8%,transparent)}
+  .opt header{display:flex;gap:8px;align-items:baseline;padding:10px 12px 0}
+  .opt header b{font-size:12.5px}
+  .opt header span{font-size:11.5px;color:var(--fg2)}
+  .stage{position:relative;height:200px;overflow:hidden;
+    background-image:radial-gradient(circle,var(--dot) 0 1px,transparent 1.15px);background-size:16px 16px}
+  .scene{position:absolute;left:50%;top:50%;width:260px;height:140px;transform:translate(-50%,-50%) scale(var(--k));transform-origin:center;
+    --s:clamp(1,1/var(--k),3)}
+  .scene svg{position:absolute;inset:0;overflow:visible}
+  .scene path{fill:none;stroke:var(--edge);stroke-width:1.6}
+
+  .node{position:absolute;display:flex;align-items:center;gap:7px;width:160px;height:34px;padding:0 10px;
+    border:2px solid var(--task);border-radius:7px;background:var(--task-fill);font-size:12px;white-space:nowrap;
+    box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .node .t{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  .node.run{border-color:color-mix(in srgb,var(--brand) 62%,var(--task))}
+  .node.sel{border-color:var(--brand-strong);background:var(--brand-strong);color:var(--ink)}
+  .n1{left:0;top:0}.n2{left:100px;top:53px}.n3{left:0;top:106px}
+
+  /* Wadah indikator: 16px x skala zoom, warna ikut kartu terpilih. */
+  .w{--b:calc(16px*var(--s));--c:var(--brand);position:relative;flex:none;width:var(--b);height:var(--b);display:block}
+  .sel .w{--c:var(--ink)}
+  .w i{position:absolute;display:block;background:var(--c)}
+
+  /* ===== 0. Saat ini (diringkas): kotak ganti gaya acak + simbol ===== */
+  .o0 .w i{inset:0;border-radius:30%;animation:cur 2.4s ease-in-out infinite;transform-origin:50% 100%}
+  .o0 .w::after{content:"!";position:absolute;right:-60%;top:-70%;font:700 calc(var(--b)*.6)/1 sans-serif;color:var(--c);animation:curE 2.4s infinite}
+  @keyframes cur{0%,100%{transform:none}15%{transform:translateY(-45%) rotate(-12deg)}30%{transform:scale(1.2,.75)}45%{transform:rotate(180deg)}60%{transform:translateX(-25%) skewX(15deg)}75%{transform:translateX(25%) skewX(-15deg)}}
+  @keyframes curE{0%,40%{opacity:0}50%,70%{opacity:1}80%,100%{opacity:0}}
+
+  /* ===== A. Kotak melompat tenang =====
+     Karakter kotak dipertahankan, tapi hanya satu gerak: jongkok → lompat → mendarat. */
+  .oA .w i{inset:0;border-radius:30%;transform-origin:50% 100%;animation:hop 1.1s cubic-bezier(.3,0,.3,1) infinite}
+  @keyframes hop{
+    0%,100%{transform:scale(1.15,.82)}
+    35%{transform:translateY(-38%) scale(.9,1.12)}
+    55%{transform:translateY(-42%) scale(1,1)}
+    80%{transform:scale(1.08,.9)}}
+
+  /* ===== B. Kotak berguling =====
+     Satu kotak berputar 90° di tempat, berhenti sebentar tiap sisi — ritme "tik, tik". */
+  .oB .w i{inset:12%;border-radius:22%;animation:roll 1.6s cubic-bezier(.6,0,.3,1) infinite}
+  @keyframes roll{0%{transform:rotate(0)}25%{transform:rotate(90deg)}50%{transform:rotate(180deg)}75%{transform:rotate(270deg)}100%{transform:rotate(360deg)}}
+
+  /* ===== C. Tiga kotak mengetik =====
+     Tiga kotak kecil naik bergantian, seperti indikator mengetik tapi berbentuk kotak. */
+  .oC .w{width:calc(var(--b)*1.5)}
+  .oC .w i{width:26%;height:26%;bottom:30%;border-radius:25%;animation:type 1.2s ease-in-out infinite}
+  .oC .w i:nth-child(1){left:0}
+  .oC .w i:nth-child(2){left:37%;animation-delay:.15s}
+  .oC .w i:nth-child(3){left:74%;animation-delay:.3s}
+  @keyframes type{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-70%);opacity:1}}
+
+  /* ===== D. Bar ekualiser =====
+     Tiga batang naik-turun beda tempo. Terbaca "sedang memproses" dari jauh. */
+  .oD .w i{bottom:8%;width:24%;height:84%;border-radius:calc(var(--b)*.08);transform-origin:50% 100%;animation:eq .9s ease-in-out infinite}
+  .oD .w i:nth-child(1){left:4%;animation-duration:.8s}
+  .oD .w i:nth-child(2){left:38%;animation-duration:1.05s;animation-delay:-.3s}
+  .oD .w i:nth-child(3){left:72%;animation-duration:.9s;animation-delay:-.6s}
+  @keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+  /* ===== E. Kotak ↔ bulat =====
+     Satu bentuk pelan berubah dari kotak ke bulat sambil berputar. Tenang, tidak berpindah tempat. */
+  .oE .w i{inset:6%;animation:morph 2s ease-in-out infinite}
+  @keyframes morph{0%,100%{border-radius:18%;transform:rotate(0) scale(1)}50%{border-radius:50%;transform:rotate(180deg) scale(.72)}}
+
+  /* ===== F. Kilau menyapu kartu =====
+     Tanpa ikon: pita terang menyapu seluruh kartu. Paling mudah terlihat saat zoom-out. */
+  .oF .w{display:none}
+  .oF .run{overflow:hidden}
+  .oF .run::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--brand) 40%,transparent) 50%,transparent 70%) -150% 0/60% 100% no-repeat;
+    animation:sweep 1.8s ease-in-out infinite}
+  .oF .run.sel::after{background-image:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--ink) 35%,transparent) 50%,transparent 70%)}
+  @keyframes sweep{to{background-position:250% 0}}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Indikator sesi berjalan · putaran 2</h1>
+  <div class="seg" id="zoom">
+    <button data-k="1" class="on">100%</button><button data-k=".6">60%</button><button data-k=".35">35%</button>
+  </div>
+  <div class="seg" id="theme">
+    <button data-t="light">Terang</button><button data-t="dark" class="on">Gelap</button>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<template id="scene">
+  <div class="stage"><div class="scene">
+    <svg><path d="M80 34 C80 52 180 35 180 53"/><path d="M180 87 C180 105 80 88 80 106"/></svg>
+    <div class="node n1 run"><span class="t">Refactor login</span><span class="w"><i></i><i></i><i></i></span></div>
+    <div class="node n2"><span class="t">Catatan rapat</span></div>
+    <div class="node n3 run sel"><span class="t">Uji kanvas zoom</span><span class="w"><i></i><i></i><i></i></span></div>
+  </div></div>
+</template>
+
+<script>
+  const opts = [
+    ["o0","Saat ini","kotak ganti gaya acak + simbol (diringkas)"],
+    ["oA","A · Kotak melompat","karakter tetap, satu gerak lompat tenang"],
+    ["oB","B · Kotak berguling","putar 90° berhenti tiap sisi"],
+    ["oC","C · Tiga kotak mengetik","naik bergantian"],
+    ["oD","D · Ekualiser","tiga batang naik-turun"],
+    ["oE","E · Kotak ↔ bulat","berubah bentuk pelan sambil berputar"],
+    ["oF","F · Kilau menyapu kartu","tanpa ikon, seluruh kartu"],
+  ];
+  const grid = document.getElementById("grid"), tpl = document.getElementById("scene");
+  for (const [cls,name,desc] of opts){
+    const el = document.createElement("section"); el.className = "opt "+cls;
+    el.innerHTML = `<header><b>${name}</b><span>${desc}</span></header>`;
+    const frag = tpl.content.cloneNode(true);
+    // Opsi satu-bentuk cukup satu <i>.
+    if (!["oC","oD"].includes(cls)) frag.querySelectorAll(".w").forEach(w => w.replaceChildren(document.createElement("i")));
+    el.append(frag); grid.append(el);
+  }
+  const setK = k => document.querySelectorAll(".scene").forEach(s => s.style.setProperty("--k",k));
+  setK(1);
+  const seg = (id, fn) => document.getElementById(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x===b)); fn(b.dataset);
+  });
+  seg("zoom", d => setK(d.k));
+  seg("theme", d => document.documentElement.dataset.theme = d.t);
+</script>
+</body>
+</html>

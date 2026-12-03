@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Border node berjalan — 5 opsi laju rata · Fungu</title>
+<style>
+  /* ============================================================
+     Putaran 2 border node berjalan. User suka opsi A (komet) tapi lajunya berubah-ubah:
+     conic-gradient berputar per sudut, jadi di kartu lebar segmen melesat di sisi panjang dan
+     melambat di ujung. Semua opsi di sini menjalankan garis SVG <rect pathLength="100">
+     sepanjang tepi, sehingga lajunya sama di setiap sisi berapa pun ukuran kartu.
+     Ujung lembut dibuat dari beberapa garis bertumpuk dengan opasitas menurun.
+     ============================================================ */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",ui-sans-serif,system-ui,sans-serif;background:var(--page);color:var(--fg);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit}
+  :root[data-theme="light"]{
+    --page:#e9e3d8;--bg:#f4efe6;--dot:rgba(43,38,32,.16);--fg:#2b2620;--fg2:rgba(43,38,32,.6);
+    --task:#9a5f24;--task-fill:rgba(154,95,36,.09);--brand:#b86f0c;--brand-strong:#9d5a04;--ink:#fff8ec;
+    --edge:rgba(43,38,32,.34);
+  }
+  :root[data-theme="dark"]{
+    --page:#100d0a;--bg:#191510;--dot:rgba(250,247,242,.11);--fg:#ece7df;--fg2:rgba(236,231,223,.6);
+    --task:#b4772f;--task-fill:rgba(180,119,47,.13);--brand:#e59a2e;--brand-strong:#e59a2e;--ink:#241a0b;
+    --edge:rgba(214,208,197,.4);
+  }
+
+  .bar{position:sticky;top:0;z-index:10;display:flex;gap:16px;align-items:center;padding:10px 18px;background:var(--page);border-bottom:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
+  .bar h1{font-size:13px;font-weight:600;margin:0 auto 0 0}
+  .seg{display:flex;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
+  .seg button{border:0;background:none;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;color:var(--fg2)}
+  .seg button.on{background:var(--bg);color:var(--fg)}
+
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px}
+  @media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:720px){.grid{grid-template-columns:1fr}}
+  .opt{border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid color-mix(in srgb,var(--fg) 8%,transparent)}
+  .opt.ref{opacity:.8}
+  .opt header{padding:12px 14px 0}
+  .opt header b{display:block;font-size:13px}
+  .opt header span{font-size:12px;color:var(--fg2)}
+  .stage{position:relative;height:250px;overflow:hidden;
+    background-image:radial-gradient(circle,var(--dot) 0 1px,transparent 1.15px);background-size:16px 16px}
+  .scene{position:absolute;left:50%;top:50%;width:240px;height:170px;transform:translate(-50%,-50%) scale(var(--k));
+    --sw:calc(2px * max(1, .8 / var(--k)))}
+  .scene svg.edges{position:absolute;inset:0;overflow:visible}
+  .scene svg.edges path{fill:none;stroke:var(--edge);stroke-width:1.6}
+
+  .node{position:absolute;display:flex;align-items:center;width:200px;height:44px;padding:0 12px;
+    border:2px solid var(--task);border-radius:7px;background:var(--task-fill);font-size:12.5px;font-weight:600;white-space:nowrap;
+    box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .node.wide{width:240px;height:60px;white-space:normal;line-height:1.3}
+  .node .t{overflow:hidden;text-overflow:ellipsis}
+  .node.sel{border-color:var(--brand-strong);background:var(--brand-strong);color:var(--ink);
+    box-shadow:0 6px 22px color-mix(in srgb,var(--brand) 30%,transparent)}
+  .n1{left:0;top:-8px}.n2{left:20px;top:70px}.n3{left:20px;top:130px}
+
+  /* ===== Referensi: A lama (conic, laju berubah) ===== */
+  @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+  .ref .run{--head:var(--brand);--tail:color-mix(in srgb,var(--task) 40%,transparent);
+    border-color:transparent;border-width:var(--sw);
+    background:linear-gradient(var(--task-fill),var(--task-fill)) padding-box,linear-gradient(var(--bg),var(--bg)) padding-box,
+      conic-gradient(from var(--ang),var(--head) 0 25%,var(--tail) 40% 85%,var(--head)) border-box;
+    animation:spin 1.6s linear infinite}
+  .ref .run.sel{--head:var(--ink);--tail:var(--brand-strong);
+    background:linear-gradient(var(--brand-strong),var(--brand-strong)) padding-box,
+      conic-gradient(from var(--ang),var(--head) 0 25%,var(--tail) 40% 85%,var(--head)) border-box}
+  @keyframes spin{to{--ang:360deg}}
+
+  /* ===== Garis SVG bersama (opsi 1–5) ===== */
+  .trace{position:absolute;inset:calc(-1 * var(--sw));width:calc(100% + 2 * var(--sw));height:calc(100% + 2 * var(--sw));
+    overflow:visible;pointer-events:none;display:none}
+  .lane .trace{display:block}
+  .lane .run{border-width:var(--sw);border-color:var(--base)}
+  .lane .run.sel{border-color:var(--base-sel)}
+  .trace rect{x:calc(var(--sw) / 2);y:calc(var(--sw) / 2);width:calc(100% - var(--sw));height:calc(100% - var(--sw));
+    rx:7px;fill:none;stroke:var(--brand);stroke-width:var(--sw);stroke-linecap:round;
+    stroke-dasharray:var(--dash);opacity:var(--op)}
+  .sel .trace rect{stroke:var(--ink)}
+  /* Keyframes per lapis dibuat di JS: var() di dalam @keyframes tidak dianimasikan andal. */
+
+  /* Warna border dasar per opsi (sisi yang tidak dilewati cahaya). */
+  .lane{--base:color-mix(in srgb,var(--task) 40%,transparent);--base-sel:var(--brand-strong)}
+  .o4 .trace{filter:drop-shadow(0 0 calc(3px * max(1, .8 / var(--k))) var(--brand))}
+  .o4 .sel .trace{filter:none}
+
+  .paused *{animation-play-state:paused!important}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Border node berjalan · 5 opsi laju rata</h1>
+  <div class="seg" id="zoom">
+    <button data-k="1.6">160%</button><button data-k="1" class="on">100%</button><button data-k=".6">60%</button><button data-k=".35">35%</button>
+  </div>
+  <div class="seg" id="theme">
+    <button data-t="light">Terang</button><button data-t="dark" class="on">Gelap</button>
+  </div>
+  <div class="seg" id="play"><button data-p="1" class="on">Jalan</button><button data-p="0">Jeda</button></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<template id="scene">
+  <div class="stage"><div class="scene">
+    <svg class="edges"><path d="M0 22 C-14 22 -14 92 20 92"/><path d="M0 22 C-14 22 -14 152 20 152"/></svg>
+    <div class="node n1 run wide"><span class="t">Refactor login dan rapikan sesi pengguna lama</span><svg class="trace"></svg></div>
+    <div class="node n2"><span class="t">Catatan rapat</span></div>
+    <div class="node n3 run sel"><span class="t">Uji kanvas zoom</span><svg class="trace"></svg></div>
+  </div></div>
+</template>
+
+<script>
+  /*
+   * Tiap opsi = daftar lapis garis. len = panjang (% keliling), op = opasitas,
+   * align "center" = ujung lembut di kedua sisi, "head" = semua lapis berbagi ujung depan (ekor).
+   * copies = jumlah komet di satu keliling.
+   */
+  const soft = [[25,1],[29,.5],[33,.25],[38,.12]];               // pita 25% dengan tepi lembut, seperti A
+  const tail = [[6,1],[12,.55],[20,.3],[30,.16],[42,.08]];        // kepala tajam, ekor memudar panjang
+  const opts = [
+    {cls:"ref", name:"Referensi · A lama", desc:"conic per sudut — laju berubah-ubah (yang tidak disukai)"},
+    {cls:"lane o1", name:"1 · A rata", desc:"pita 25% bertepi lembut, sama seperti A, laju rata 2 dtk", layers:soft, align:"center", dur:"2s"},
+    {cls:"lane o2", name:"2 · Komet berekor", desc:"kepala tajam di depan, ekor memudar panjang di belakang", layers:tail, align:"head", dur:"2s"},
+    {cls:"lane o3", name:"3 · Dua komet", desc:"dua pita kecil di sisi berlawanan, lebih pelan 3 dtk", layers:[[12,1],[16,.4],[20,.15]], align:"center", dur:"3s", copies:2},
+    {cls:"lane o4", name:"4 · A rata + cahaya", desc:"seperti 1, plus pendar lembut — paling terlihat saat zoom-out", layers:soft, align:"center", dur:"2s"},
+    {cls:"lane o5", name:"5 · A tenang", desc:"pita lebih pendek 15%, laju pelan 3,2 dtk", layers:[[15,1],[19,.45],[24,.18]], align:"center", dur:"3.2s"},
+  ];
+  const dashFor = (len, copies) => {
+    const gap = 100 / copies - len;
+    return Array.from({length:copies}, () => `${len} ${gap}`).join(" ");
+  };
+  const kf = new Map();
+  const anim = (off, dur) => {
+    const name = "go" + String(off).replace(".", "_");
+    if (!kf.has(name)) kf.set(name, `@keyframes ${name}{from{stroke-dashoffset:${100 + off}}to{stroke-dashoffset:${off}}}`);
+    return `${name} ${dur} linear infinite`;
+  };
+  const grid = document.getElementById("grid"), tpl = document.getElementById("scene");
+  for (const o of opts){
+    const el = document.createElement("section"); el.className = "opt " + o.cls;
+    el.innerHTML = `<header><b>${o.name}</b><span>${o.desc}</span></header>`;
+    const frag = tpl.content.cloneNode(true);
+    if (o.layers) frag.querySelectorAll(".trace").forEach(svg => {
+      // Lapis paling redup digambar dulu supaya kepala terang ada di atas.
+      svg.innerHTML = [...o.layers].reverse().map(([len, op]) => {
+        const off = o.align === "head" ? len : len / 2;
+        return `<rect pathLength="100" style="--dash:${dashFor(len, o.copies || 1)};--op:${op};--o:${off};animation:${anim(off, o.dur)}"/>`;
+      }).join("");
+    });
+    el.append(frag); grid.append(el);
+  }
+  const st = document.createElement("style"); st.textContent = [...kf.values()].join(" "); document.head.append(st);
+  const setK = k => document.querySelectorAll(".scene").forEach(s => s.style.setProperty("--k",k));
+  setK(1);
+  const seg = (id, fn) => document.getElementById(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x===b)); fn(b.dataset);
+  });
+  seg("zoom", d => setK(d.k));
+  seg("theme", d => document.documentElement.dataset.theme = d.t);
+  seg("play", d => document.body.classList.toggle("paused", d.p === "0"));
+</script>
+</body>
+</html>
