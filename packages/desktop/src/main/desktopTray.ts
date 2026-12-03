@@ -1,4 +1,4 @@
-import { app, Menu, Tray } from "electron";
+import { app, Menu, Tray, type MenuItemConstructorOptions } from "electron";
 import { join } from "node:path";
 import {
   DesktopCommandIds,
@@ -8,6 +8,7 @@ import {
   type DesktopCommandId,
   type Locale,
 } from "@zcode/shared";
+import { runtimeApplicationName } from "./desktopRuntimeEnv.js";
 
 let desktopTray: Tray | null = null;
 let rebuildDesktopTrayContextMenu: (() => void) | null = null;
@@ -66,9 +67,18 @@ export function createDesktopTray(options: {
       });
   };
   const rebuildContextMenu = () => {
-    desktopTray?.setToolTip(getLabel(desktopMenuMessageIds.trayTooltip));
+    // Fungu Dev dan Fungu terpasang sama-sama bernama "Fungu" di tooltip, jadi tidak bisa dibedakan
+    // di tray. Build dev (belum dipaketkan) memakai nama runtime "Fungu Dev" agar terlihat jelas.
+    desktopTray?.setToolTip(
+      app.isPackaged ? getLabel(desktopMenuMessageIds.trayTooltip) : runtimeApplicationName,
+    );
     desktopTray?.setContextMenu(
       Menu.buildFromTemplate([
+        // tooltip 只有在通知区域悬停时才出现，开发态在菜单里再放一行不可点击的名称，
+        // 右键即可分清弹出的托盘属于已安装的 Fungu 还是开发用的 Fungu Dev。
+        ...((app.isPackaged
+          ? []
+          : [{ label: runtimeApplicationName, enabled: false }]) satisfies MenuItemConstructorOptions[]),
         {
           label: getLabel(desktopMenuMessageIds.trayOpenZCode),
           click: showTrayWindow,
