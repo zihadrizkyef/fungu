@@ -732,6 +732,8 @@ export const TID_V4_COMPOSER_EDIT_SWITCH_DIALOG = "v4-composer-edit-switch-dialo
 export const TID_V4_COMPOSER_EDIT_APPLY_QUEUE_DIALOG = "v4-composer-edit-apply-queue-dialog";
 /** v4 被编辑 user 行的「正在下方编辑」占位（动态后缀为 rowId） */
 export const TID_V4_EDIT_IN_COMPOSER_HINT = "v4-edit-in-composer-hint";
+// 首发被 Esc 停止且尚无回复时，在该用户消息下提供「取消并编辑」入口（复用 editUserQuery）。
+export const TID_V4_STOPPED_CANCEL_AND_EDIT = "v4-stopped-cancel-and-edit";
 /** v4 文件摘要「撤销」因 session 锁禁用时承接 hover 提示的外层 */
 export const TID_V4_FILE_SUMMARY_UNDO_LOCKED = "v4-file-summary-undo-locked";
 /** v4 文件撤销弹窗「撤销文件」因 session 锁禁用时承接 hover 提示的外层 */

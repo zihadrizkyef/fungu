@@ -6245,6 +6245,7 @@ const ruRU: Record<string, string> = {
   "chat.topicPreparation.retry": "Повторить",
   "chat.history.topicInterrupted": "Прервано новым сообщением",
   "chat.history.stopped": "Остановлено",
+  "chat.history.cancelAndEdit": "Отменить и изменить",
   "chat.history.duration.day": "д",
   "chat.history.duration.hour": "ч",
   "chat.history.duration.minute": "мин",

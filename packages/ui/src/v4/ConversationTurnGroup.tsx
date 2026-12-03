@@ -28,6 +28,7 @@ import {
   TID_CHAT_ASSISTANT_HISTORY_TRIGGER,
   TID_CHAT_BACKGROUND_RESULT_TITLE,
   TID_CHAT_LOADING,
+  TID_V4_STOPPED_CANCEL_AND_EDIT,
   testId,
 } from "@zcode/shared/test-ids";
 import type { ApiRetryState, ConversationRowTarget } from "@zcode/shared/zcode-protocol-v4";
@@ -717,6 +718,7 @@ function ConversationWorkSegmentFlow({
 }) {
   // 外层过程收纳由工作段独立控制，不能由内部工具分组隐藏入口或强制展开。
   const [historyOpen, setHistoryOpen] = useState(segment.assistantHistoryDefaultOpen);
+  const { intl } = useZCodeIntl();
   const flowItemKeys = useContinuousGroupKeys(segment.flowItems, (item) =>
     item.kind === "userInput" || item.kind === "assistantText"
       ? { kind: item.kind, rowIds: [item.row.rowId], key: `${item.kind}:${item.row.rowId}` }
@@ -733,6 +735,17 @@ function ConversationWorkSegmentFlow({
   const firstAssistantFlowItemIndex = segment.flowItems.findIndex(
     (item) => item.kind !== "userInput",
   );
+  // 被停止且完全没有助手文本回复时，允许把该轮用户消息撤回到输入框重新编辑（editUserQuery 会回滚整轮）。
+  // 有过回复的轮次不提供此入口，避免丢弃已经给用户看过的内容。
+  const stoppedWithoutReply =
+    segment.workStatus?.state === "interrupted" &&
+    !segment.flowItems.some((item) => item.kind === "assistantText");
+  const cancelAndEditInputIndex = stoppedWithoutReply
+    ? segment.flowItems.findIndex(
+        (item) =>
+          item.kind === "userInput" && item.row.actions?.canEdit === true && !!item.row.entityId,
+      )
+    : -1;
   let historyChunkIndex = 0;
   const open = turnRunning || segment.assistantHistoryDefaultOpen || historyOpen;
 
@@ -758,7 +771,23 @@ function ConversationWorkSegmentFlow({
               editWorkspaceRewindAvailability={editWorkspaceRewindAvailability}
             />
           );
-          content = userRow;
+          const entityId = item.row.entityId;
+          content =
+            index === cancelAndEditInputIndex && onEdit && entityId ? (
+              <div className="flex flex-col items-end gap-1">
+                {userRow}
+                <button
+                  type="button"
+                  data-testid={testId(TID_V4_STOPPED_CANCEL_AND_EDIT, String(item.row.rowId))}
+                  className="rounded-md px-1.5 py-0.5 text-ui-sm text-foreground-subtle hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)]"
+                  onClick={() => void onEdit({ rowId: item.row.rowId, entityId })}
+                >
+                  {intl.formatMessage({ id: "chat.history.cancelAndEdit" })}
+                </button>
+              </div>
+            ) : (
+              userRow
+            );
         } else if (item.kind === "assistantHistory") {
           const chunkKey =
             historyChunkIndex === 0 ? segment.key : `${segment.key}:chunk-${historyChunkIndex}`;

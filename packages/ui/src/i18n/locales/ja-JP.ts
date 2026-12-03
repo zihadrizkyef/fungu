@@ -6268,6 +6268,7 @@ const jaJP: Record<string, string> = {
   "chat.topicPreparation.retry": "再試行",
   "chat.history.topicInterrupted": "新しいメッセージにより中断されました",
   "chat.history.stopped": "停止しました",
+  "chat.history.cancelAndEdit": "取り消して編集",
   "chat.history.duration.day": "日",
   "chat.history.duration.hour": "時間",
   "chat.history.duration.minute": "分",

@@ -6122,6 +6122,7 @@ const koKR: Record<string, string> = {
   "chat.topicPreparation.retry": "다시 시도",
   "chat.history.topicInterrupted": "새 메시지로 중단됨",
   "chat.history.stopped": "중지됨",
+  "chat.history.cancelAndEdit": "취소하고 편집",
   "chat.history.duration.day": "일",
   "chat.history.duration.hour": "시간",
   "chat.history.duration.minute": "분",
