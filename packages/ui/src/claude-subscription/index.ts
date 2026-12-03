@@ -31,6 +31,7 @@ export {
 } from "./useClaudeQuotaContinue.js";
 export { useClaudeComposerModels } from "./useClaudeComposerModels.js";
 export { useClaudeLogin, type ClaudeLogin } from "./useClaudeLogin.js";
+export { useClaudeModelReadiness } from "./useClaudeModelReadiness.js";
 export {
   buildClaudeModelSelectGroup,
   buildClaudeThoughtOption,

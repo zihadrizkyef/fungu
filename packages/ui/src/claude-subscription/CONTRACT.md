@@ -5,6 +5,7 @@ Fungu: Claude subscription UI ([spec](../../../../docs/claude-subscription.md)).
 - `ClaudeSubscriptionCard`: Settings → Model card. Switch (`AppSettings.claudeSubscriptionEnabled`), CLI status with **Recheck**, and model checkboxes (`AppSettings.claudeVisibleModels`; missing = all visible). Renders nothing when the local Host has no `claude-cli-service`.
 - `useClaudeLogin`: starts `login()` and polls `getStatus()` until logged in (or 5 min). Used by the Settings card (**Login** button) and the composer shortcut (**Login Claude**, shown only for a Claude model that is logged out or expired).
 - `ClaudeLoginErrorAction`: Login button passed to `ChatErrorBanner` (`extraAction`) for error code `fungu.claude.loginRequired`; dismisses the banner once logged in.
+- `useClaudeModelReadiness({ workspaceIdentity })`: kesiapan Claude sebagai sumber model mesin luar untuk gerbang draft (`ready` bila sakelar langganan hidup dan workspace lokal; selain itu `missing`). Gabungan dengan sumber lain lewat `combineExternalEngineReadiness`.
 - `useClaudeComposerModels`: composer "Claude" model group (checked models only) and the effort option of the selected Claude model (levels from the CLI, default `medium`).
 - `buildClaudeModelSelectGroup` / `buildClaudeThoughtOption` / `isClaudeCli*`: pure builders into the existing `ModelSelectGroup` / `ZCodeConfigOption` shapes.
 

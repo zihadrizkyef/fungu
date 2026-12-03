@@ -2063,6 +2063,7 @@ modules:
     managed: true
     requires:
       - claude-cli
+      - external-engine-ui
       - shared
       - ui
     publicEntrypoints:

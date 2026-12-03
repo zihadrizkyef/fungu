@@ -6,9 +6,6 @@ import {
   type ModelConfigMissingUiError,
 } from "@/lib/chatPrepareError.js";
 import { logger } from "@/logger.js";
-import { useSettings } from "@/hooks/useSettingService.js";
-import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { isRemoteWorkspaceIdentity } from "@zcode/shared";
 import type { ExternalEngineModelReadiness } from "@/external-engine/index.js";
 
 type DraftModelReadinessStatus = "checking" | "ready" | "missing" | "check-failed";
@@ -56,9 +53,10 @@ export function useDraftModelReadinessGate(params: {
   sessionId: string | null;
   modelSelectionService: Pick<IModelSelectionService, "getView" | "onDidChange">;
   /**
-   * Kesiapan mesin luar pemilik model (saat ini opencode). Generik: gerbang tidak tahu mesinnya,
-   * hanya "ada sumber model lain selain registry". `checking` menahan banner, `ready` melewati
-   * gerbang registry.
+   * Kesiapan mesin luar sebagai sumber model (saat ini Claude dan opencode, digabung pemanggil
+   * lewat `combineExternalEngineReadiness`). Generik: gerbang tidak tahu mesinnya, hanya
+   * "ada sumber model lain selain registry". `checking` menahan banner, `ready` melewati gerbang
+   * registry.
    */
   externalEngineReadiness?: ExternalEngineModelReadiness;
 }): DraftModelReadinessGate {
@@ -72,20 +70,10 @@ export function useDraftModelReadinessGate(params: {
   } = params;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const displayProvider = provider ?? ZCODE_AGENT_PROVIDER;
-  // Fungu: on a local workspace an enabled Claude subscription is a usable model source on its
-  // own (docs/claude-subscription.md); the registry gate must not block the first send.
-  const { settings: baseSettings } = useSettings({ services: useBaseWorkspaceServices() });
-  const claudeSubscriptionReady =
-    baseSettings?.claudeSubscriptionEnabled === true &&
-    !isRemoteWorkspaceIdentity(workspaceIdentity ?? "");
-  // Fungu: any external engine that offers models is also a usable source
-  // (docs/fungu/opencode-subscription.md § Gerbang kesiapan).
+  // Fungu: any external engine that offers models is a usable source, Claude included
+  // (docs/fungu/opencode-subscription.md § Gerbang kesiapan; docs/fungu/mesin-luar-agnostik.md).
   const externalEngineReady = externalEngineReadiness === "ready";
-  const enabled =
-    sessionId === null &&
-    isZCodeAgentProvider(displayProvider) &&
-    !claudeSubscriptionReady &&
-    !externalEngineReady;
+  const enabled = sessionId === null && isZCodeAgentProvider(displayProvider) && !externalEngineReady;
   const gateKey = `${workspaceKey}\u0000${displayProvider}`;
   const scope = useMemo(() => ({ gateKey }), [enabled, gateKey, modelSelectionService]);
   const [state, setState] = useState<DraftModelReadinessState>(() => ({

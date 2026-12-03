@@ -8,5 +8,6 @@ Fungu: registry UI untuk mesin luar ([spec](../../../../docs/fungu/mesin-luar-ag
 - `getExternalEngineDescriptor(providerId)`: descriptor atau `undefined`.
 - `isExternalEngineModelValue(value)`: decode nilai model composer lalu cek providerId.
 - Tipe `ExternalEngineModelReadiness` (`checking | ready | missing`) dan `ExternalEngineCapability` didefinisikan di `contract.ts`.
+- `combineExternalEngineReadiness(values)`: gabungan kesiapan beberapa sumber model. `ready` bila ada yang ready; selain itu `checking` bila ada yang checking; selain itu `missing`.
 
 Mengubah capability = perubahan perilaku; perbarui spec mesin terkait dan tabel di spec mesin luar agnostik.

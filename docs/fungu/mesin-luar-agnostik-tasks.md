@@ -23,7 +23,7 @@
 | --- | --- | --- | --- | --- |
 | A1 | Modul UI `external-engine`: registry descriptor + predicate | done | - | rendah |
 | A2 | Toolbar composer memakai registry (effort, pilih grup) | done | A1 | sedang |
-| A3 | Gerbang kesiapan draft tanpa cabang Claude | todo | A1 | sedang |
+| A3 | Gerbang kesiapan draft tanpa cabang Claude | done | A1 | sedang |
 | B1 | Interaction bridge generik | todo | - | rendah |
 | B2 | Entry resume + model-selection generik | todo | - | rendah |
 | B3 | Catch-up generik + label agen dari registry | todo | B1 | sedang |
@@ -102,6 +102,8 @@ Paralel: fase A (UI) boleh jalan bersamaan dengan fase B/C (runtime) di worktree
 **Selesai bila:** typecheck, lint lolos (cek tidak ada diagnosa `react/exhaustive-deps` baru di file ini); uji jendela di Fungu Dev: pilih model Claude → kontrol effort muncul dan bisa diganti; pilih model opencode → effort hilang; pindah grup Claude ↔ opencode ↔ provider ZCode memilih model dengan benar; popover kuota hanya tampil di sesi Claude.
 
 ## A3 — Gerbang kesiapan draft tanpa cabang Claude
+
+**Status:** done (2026-12-04; uji jendela belum dilakukan, skenario (a)–(c) masuk ke task Z)
 
 **Tujuan:** `useDraftModelReadinessGate.ts` hanya menerima satu `externalEngineReadiness` generik; Claude menyuplai kesiapannya lewat hook seperti opencode.
 
@@ -284,7 +286,9 @@ Paralel: fase A (UI) boleh jalan bersamaan dengan fase B/C (runtime) di worktree
 
 ## Catatan terbuka
 
-- (kosong)
+- Root.tsx belum memakai `combineExternalEngineReadiness` / `useClaudeModelReadiness`. Dinding login hanya memakai opencode hari ini; menambah Claude di sana adalah perubahan perilaku, sengaja tidak dikerjakan di A3 (langkah 5).
+- Diagnosa lint yang sudah ada sebelum A3 (bukan dari A3): `useDraftModelReadinessGate.ts` baris `useMemo` untuk `scope` melaporkan dependensi `enabled` dan `modelSelectionService` tidak perlu. Baris itu tidak berubah. Menghapus `enabled` mengubah reset lifecycle draft, jadi belum diubah; perlu keputusan terpisah.
+- `pnpm architecture:check --changed` melaporkan `max-file-lines` untuk `packages/ui/src/project-sidebar/canvas/CanvasView.tsx` (823 baris > 800). File ini tidak disentuh A3; berasal dari commit kanvas yang sudah ada di cabang ini. Belum diperbaiki.
 
 ## Log
 
@@ -293,3 +297,4 @@ Paralel: fase A (UI) boleh jalan bersamaan dengan fase B/C (runtime) di worktree
 | 2026-12-04 | - | (commit ini) | Spec dan papan kerja dibuat dari audit kode `5d4559bd`. |
 | 2026-12-04 | A1 | (commit ini) | Modul `packages/ui/src/external-engine/` (contract, registry, index, module, contract.example, CONTRACT.md). `isExternalEngineProvider` pindah dari opencode-engine; 6 importir diganti; `ExternalEngineModelReadiness` diambil dari external-engine dan diteruskan lagi dari opencode-engine dan gerbang draft. Manifest `external-engine-ui` ditambah di YAML; `opencode-engine` kini `requires` external-engine-ui. Penyimpangan kecil: `contract.ts` hanya berisi tipe (impor konstanta providerId dipindah ke `registry.ts` agar tidak ada impor tak terpakai). `combineReadiness.ts` tidak dibuat (milik A3). Verifikasi: `pnpm typecheck` EXIT 0; `pnpm lint` exit 0, 0 error, 535 warning (warning di V4ComposerToolbar.tsx dan sekitarnya sudah ada; diff file itu hanya impor); `pnpm architecture:check --changed` OK, 0 violation, 0 new; `grep isExternalEngineProvider packages/ui/src/opencode-engine` kosong. Tidak ada perubahan perilaku; uji jendela tidak diperlukan. `pnpm install` di worktree menulis ulang hash `pnpm-lock.yaml`; perubahan itu dibuang dan tidak ikut commit. |
 | 2026-12-04 | A2 | (commit ini) | `V4ComposerToolbar.tsx`: cabang effort memakai `isExternalEngineProvider` + `externalEngineHas(provider, "effort")`; pemilihan grup memakai `isExternalEngineModelValue`; prop kuota memakai `externalEngineHas(provider, "quota")`; impor `isClaudeCliProvider`, `isClaudeCliModelValue`, `isOpencodeProvider`, `isOpencodeModelValue` dihapus. Penyimpangan kecil: langkah 1 menggabungkan dua cabang menjadi satu blok `isExternalEngineProvider`, dan nilai `null` untuk opencode kini datang dari `externalEngineHas` (hasil sama). Tidak ada perubahan perilaku yang disengaja. Verifikasi: `pnpm typecheck` EXIT 0; `pnpm lint` EXIT 0, 0 error, 535 warning (tidak ada warning di baris yang diubah); `pnpm architecture:check --changed` OK, 0 violation, 0 new; `pnpm install` dijalankan di worktree (lockfile churn dibuang). Uji jendela BELUM dilakukan (tidak menjalankan dev:desktop); skenario pilih model Claude/opencode/ZCode, effort, dan kuota masuk ke task Z. |
+| 2026-12-04 | A3 | (commit ini) | Baru: `claude-subscription/useClaudeModelReadiness.ts` (pindahan logika `claudeSubscriptionReady`) dan `external-engine/combineReadiness.ts` (`combineExternalEngineReadiness`, keduanya diekspor). `SessionPane.tsx` menggabung kesiapan Claude dan opencode lalu mengirim satu nilai ke gerbang. `useDraftModelReadinessGate.ts` tidak lagi memanggil `useSettings` atau membaca `claudeSubscriptionEnabled`; `enabled` = sesi kosong, provider agen ZCode, dan belum ada sumber mesin luar `ready`. Manifest `claude-subscription` kini `requires` `external-engine-ui` (YAML dan `module.ts`). `opencode-subscription.md` §9 diperbarui. Penyimpangan: `Root.tsx` tidak diubah (sesuai langkah 5); commit `in-progress` dan push dilewati atas permintaan user; `useClaudeModelReadiness` hanya mengembalikan `ready` atau `missing` (tidak ada `checking`, sama seperti logika lama). Verifikasi: `pnpm typecheck` EXIT 0 (sempat gagal karena ekspor ganda di `claude-subscription/index.ts`, sudah diperbaiki); `pnpm lint` EXIT 0, 0 error, 535 warning (jumlah sama seperti A2); tidak ada diagnosa `react/exhaustive-deps` atau `rules-of-hooks` baru di baris yang diubah (diagnosa `useDraftModelReadinessGate.ts:78` sudah ada sebelumnya, lihat Catatan terbuka); `pnpm architecture:check --changed` EXIT 1: 1 violation `max-file-lines` di `CanvasView.tsx` (bukan dari A3, lihat Catatan terbuka). Uji jendela TIDAK dilakukan; skenario (a) registry kosong + Claude aktif, (b) registry kosong + hanya opencode aktif, dan (c) keduanya mati masuk ke task Z. |
