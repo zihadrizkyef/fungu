@@ -32,6 +32,12 @@ export {
   type ExternalQueueRunner,
 } from "./promptQueue.js";
 export type { ExternalActiveTurn } from "./turn.js";
+export {
+  finishExternalTool,
+  startExternalTool,
+  type ExternalToolPort,
+  type ExternalToolRecord,
+} from "./toolLifecycle.js";
 export { isAllowAnswer, isRememberAnswer } from "./permissionAnswer.js";
 export {
   createEngineInteractionBridge,
