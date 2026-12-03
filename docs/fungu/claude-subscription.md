@@ -159,6 +159,11 @@ UI sendText (busy) → admit controller
 - Tidak mendukung remote workspace.
 - Pilihan model Claude untuk sesi yang sudah ada hanya disimpan di draft composer (dikirim bersama setiap pesan), tidak lewat `switchModelConfig`, karena registry ZCode tidak mengenal provider `claude-cli`. Setiap giliran Claude menulis `ModelSelected` (provider `claude-cli`) ke event sesi, sehingga config sesi menunjuk model Claude yang terakhir dipakai.
 - Binary dijalankan tanpa shell, jadi di Windows harus berupa `claude.exe` (installer resmi). Shim npm `claude.cmd` belum didukung.
+- **Bug diketahui (belum dipastikan): prompt pertama tampil dua kali saat composer mencentang worktree dan model Claude.** Terlihat 2026-12-03 (build terpasang 4.0.7, sesi `sess_78f461b5…`, worktree `69c7`): dua bubble user identik, satu giliran Claude berjalan. Dugaan user: Claude sudah di-prompt, lalu worktree selesai dibuat, lalu Claude di-prompt ulang. Jejak log `~/.fungu/.zcode/v2/logs/2026-12-03.log`:
+  - 15:30:58 renderer membuat sesi draft `sess_01355ed4…` di folder project; 15:31:03 ada satu `sendConversationCommandV4` lagi ke sesi draft itu (jenis command tidak tercatat di log).
+  - 15:31:04 `managed-worktrees.startNewTask`; 15:31:20 worktree selesai; 15:31:24 Host mengirim `createSession` + `firstInput` ke sesi baru `sess_78f461b5…` (§3.3 `docs/git/worktree.md`). Di sesi ini hanya ada satu giliran (`turn_c9f723f0…`), tetapi giliran itu menerima dua `turn-ended` (failed lalu completed) pada 15:35:22.
+  - Temuan kode terkait: jalur mesin luar di `input-facade.sendInput` tidak memanggil `persistPendingWorktreeCreationTimeline`, jadi penanda "worktree dibuat" sesi Claude tidak pernah tersimpan dan tetap tertunda di runtime.
+  - Yang perlu dibuktikan: apakah command 15:31:03 adalah `sendText` ke sesi draft (Claude ter-prompt di folder project sebelum worktree ada), atau duplikat berasal dari pesan user yang disimpan dua kali (runtime + `saveExternal*`) pada `createSession.firstInput`. Repro: centang worktree, pilih model Claude, kirim prompt, lalu cek jumlah pesan user di session store dan sesi draft di folder project.
 
 ## Skenario uji
 
