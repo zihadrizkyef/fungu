@@ -520,45 +520,6 @@
   cursor: nwse-resize;
 }
 
-.fungu-canvas-node-tools {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  inset-inline-end: 5px;
-  display: flex;
-  transform: translateY(-50%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.12s;
-}
-
-.fungu-canvas-node:hover .fungu-canvas-node-tools,
-.fungu-canvas-node:focus-within .fungu-canvas-node-tools,
-.fungu-canvas-node.is-selected .fungu-canvas-node-tools,
-.fungu-canvas-node.is-active .fungu-canvas-node-tools {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.fungu-canvas-node-menu {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 5px;
-  background: var(--color-popover);
-  color: var(--color-foreground-subtle);
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
-}
-
-.fungu-canvas-node-menu:hover {
-  border-color: var(--fungu-canvas-node-color);
-  color: var(--color-foreground);
-}
-
 .fungu-canvas-menu {
   position: absolute;
   z-index: 12;
@@ -852,7 +813,6 @@
     animation: none;
   }
   .fungu-canvas-node,
-  .fungu-canvas-node-tools,
   .fungu-canvas-edge,
   .fungu-canvas-chevron,
   .fungu-canvas-hint,

@@ -346,7 +346,7 @@ export const CanvasView = memo(function CanvasView({
     setSelectedKey(node.key);
     setSelectedProjectKey(null);
   }, []);
-  const { openMenu, closeMenu, isOpenFor, menuElement, renameElement } = useCanvasTaskMenu({
+  const { openMenu, closeMenu, menuElement, renameElement } = useCanvasTaskMenu({
     containerRef,
     nodeByKey: model.nodeByKey,
     onMenuOpen: handleMenuOpen,
@@ -508,7 +508,7 @@ export const CanvasView = memo(function CanvasView({
 
   const handleNodeKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode) => {
-      // Tombol ⋯ (dan pill lipat) punya aksi sendiri; jangan ikut membuka node.
+      // Tombol di dalam node (pill lipat, +) punya aksi sendiri; jangan ikut membuka node.
       if (event.target !== event.currentTarget) return;
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
@@ -556,7 +556,6 @@ export const CanvasView = memo(function CanvasView({
   const tidyLabel = intl.formatMessage({ id: "project.canvasTidy" });
   const zoomInLabel = intl.formatMessage({ id: "project.canvasZoomIn" });
   const zoomOutLabel = intl.formatMessage({ id: "project.canvasZoomOut" });
-  const nodeMenuLabel = intl.formatMessage({ id: "project.canvasNodeMenu" });
   const worktreeAriaLabel = intl.formatMessage({ id: "taskList.managedWorktreeLabel" });
 
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
@@ -573,12 +572,10 @@ export const CanvasView = memo(function CanvasView({
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         title={node.task.title.trim() || untitledLabel}
-        menuLabel={nodeMenuLabel}
-        menuOpen={isOpenFor(node.key)}
         worktreeLabel={formatWorktreeLabel(intl, node.task.worktreeRoot)}
         worktreeAriaLabel={worktreeAriaLabel}
         onKeyDown={handleNodeKeyDown}
-        onMenuClick={openMenu}
+        onContextMenu={openMenu}
       />
     );
   };

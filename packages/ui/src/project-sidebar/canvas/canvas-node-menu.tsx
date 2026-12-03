@@ -146,7 +146,7 @@ export function useCanvasTaskMenu({
     if (!menu) return;
     const closeOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest("[data-canvas-menu], [data-canvas-menu-trigger]")) return;
+      if (target?.closest("[data-canvas-menu]")) return;
       setMenu(null);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -162,11 +162,12 @@ export function useCanvasTaskMenu({
   }, [menu]);
 
   const openMenu = useCallback(
-    (event: ReactMouseEvent<HTMLButtonElement>, node: CanvasTaskNode) => {
+    (event: ReactMouseEvent<HTMLElement>, node: CanvasTaskNode) => {
+      // Klik kanan membuka menu node (docs/fungu/kanvas.md): default browser diganti menu ini.
+      event.preventDefault();
       event.stopPropagation();
       const canvas = containerRef.current;
       if (!canvas) return;
-      const triggerRect = event.currentTarget.getBoundingClientRect();
       const canvasRect = canvas.getBoundingClientRect();
       const maxX = Math.max(
         MENU_MARGIN_PX,
@@ -176,15 +177,20 @@ export function useCanvasTaskMenu({
         MENU_MARGIN_PX,
         canvas.clientHeight - MENU_HEIGHT_PX - MENU_MARGIN_PX,
       );
+      // Menu dibuka di titik kursor; event keyboard (tombol Menu / Shift+F10) tidak punya
+      // koordinat, jadi pakai sudut kanan-bawah node yang sedang fokus.
+      const hasPointerPosition = event.clientX !== 0 || event.clientY !== 0;
+      const anchor = hasPointerPosition
+        ? { x: event.clientX, y: event.clientY }
+        : (() => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            return { x: rect.right, y: rect.bottom };
+          })();
       onMenuOpen(node);
       setMenu({
         key: node.key,
-        x: clamp(
-          triggerRect.right - canvasRect.left - MENU_WIDTH_PX,
-          MENU_MARGIN_PX,
-          maxX,
-        ),
-        y: clamp(triggerRect.bottom - canvasRect.top + 4, MENU_MARGIN_PX, maxY),
+        x: clamp(anchor.x - canvasRect.left, MENU_MARGIN_PX, maxX),
+        y: clamp(anchor.y - canvasRect.top, MENU_MARGIN_PX, maxY),
       });
     },
     [containerRef, onMenuOpen],
@@ -274,7 +280,6 @@ export function useCanvasTaskMenu({
     menu,
     openMenu,
     closeMenu,
-    isOpenFor: (key: string) => menu?.key === key,
     menuElement,
     renameElement,
   };

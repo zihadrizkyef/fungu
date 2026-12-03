@@ -3,7 +3,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
 } from "react";
-import { ChevronDown, GitBranch, MoreHorizontal, Plus } from "lucide-react";
+import { ChevronDown, GitBranch, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
   CanvasNode,
@@ -50,14 +50,13 @@ export interface CanvasTaskNodeViewProps {
   dragging: boolean;
   resizing: boolean;
   title: string;
-  menuLabel: string;
-  menuOpen: boolean;
   /** `formatWorktreeLabel` result; null for chats that run in the workspace root. */
   worktreeLabel: string | null;
   /** `taskList.managedWorktreeLabel`, used as the icon's accessible name. */
   worktreeAriaLabel: string;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
-  onMenuClick(event: ReactMouseEvent<HTMLButtonElement>, node: CanvasTaskNode): void;
+  /** Klik kanan pada node chat membuka menu aksi (docs/fungu/kanvas.md). */
+  onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasTaskNode): void;
 }
 
 export function CanvasTaskNodeView({
@@ -68,12 +67,10 @@ export function CanvasTaskNodeView({
   dragging,
   resizing,
   title,
-  menuLabel,
-  menuOpen,
   worktreeLabel,
   worktreeAriaLabel,
   onKeyDown,
-  onMenuClick,
+  onContextMenu,
 }: CanvasTaskNodeViewProps) {
   return (
     <div
@@ -98,6 +95,7 @@ export function CanvasTaskNodeView({
       aria-label={title}
       title={title}
       onKeyDown={(event) => onKeyDown(event, node)}
+      onContextMenu={(event) => onContextMenu(event, node)}
     >
       {node.status === "running" ? (
         <span className="fungu-canvas-status is-running" aria-hidden="true" />
@@ -119,21 +117,6 @@ export function CanvasTaskNodeView({
       ) : null}
       <span className="fungu-canvas-node-title">{title}</span>
       {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}
-      <span className="fungu-canvas-node-tools">
-        <button
-          type="button"
-          className="fungu-canvas-node-menu"
-          data-canvas-menu-trigger=""
-          data-testid={`fungu-canvas-menu-${node.task.taskId}`}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          aria-label={menuLabel}
-          title={menuLabel}
-          onClick={(event) => onMenuClick(event, node)}
-        >
-          <MoreHorizontal className="size-3" aria-hidden="true" />
-        </button>
-      </span>
       <CanvasResizeHandles />
     </div>
   );
