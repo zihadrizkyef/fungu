@@ -11,9 +11,12 @@ import {
   stopOpencodeTurn,
   syncOpencodeLivePermissionMode,
 } from "./interactionBridge.js";
+import { OPENCODE_AGENT_NAME } from "./opencodeSession.js";
 
 export const opencodeExternalEngine: ExternalEngine = {
   providerId: OPENCODE_PROVIDER_ID,
+  agentName: OPENCODE_AGENT_NAME,
+  agentLabel: "opencode",
   // Image attachments are sent inline as ACP image blocks; artifact URIs are replaced by data URLs.
   inlineArtifactAttachments: true,
   // No title generation: opencode has no cheap one-shot call; core's first-input title stays.

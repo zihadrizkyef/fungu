@@ -12,9 +12,12 @@ import {
   stopClaudeTurn,
   syncClaudeLivePermissionMode,
 } from "./interactionBridge.js";
+import { CLAUDE_CLI_AGENT_NAME } from "./transcriptPersistence.js";
 
 export const claudeExternalEngine: ExternalEngine = {
   providerId: CLAUDE_CLI_PROVIDER_ID,
+  agentName: CLAUDE_CLI_AGENT_NAME,
+  agentLabel: "Claude",
   // Claude CLI perlu isi gambar inline; URI artifact diganti data URL (lihat prompt-input.ts).
   inlineArtifactAttachments: true,
   createController: (deps) =>

@@ -110,6 +110,10 @@ export interface ExternalEngineControllerDeps {
 export interface ExternalEngine {
   /** Matches `modelSelection.providerId`. */
   readonly providerId: string;
+  /** Nilai `info.agent` pada pesan tersimpan milik engine ini (dipakai catch-up untuk mengenali giliran). */
+  readonly agentName: string;
+  /** Nama tampilan engine di label catch-up, mis. `Claude` atau `opencode`. */
+  readonly agentLabel: string;
   /**
    * `true` when the engine needs image bytes inline: `zcode-artifact://` attachment URIs are
    * replaced by artifact content before `admit`.

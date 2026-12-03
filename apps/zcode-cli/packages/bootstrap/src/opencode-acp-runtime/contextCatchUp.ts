@@ -6,6 +6,7 @@
  */
 import type { MessageWithParts, SessionId, SessionStorePort } from "@zcode/contracts";
 import {
+  catchUpLabel,
   catchUpMessageText,
   formatCatchUpEntries,
   selectMessagesAfterOwn,
@@ -15,20 +16,11 @@ import { OPENCODE_AGENT_NAME } from "./opencodeSession.js";
 const isOpencodeMessage = (message: MessageWithParts): boolean =>
   message.info.agent === OPENCODE_AGENT_NAME;
 
-function entryLabel(message: MessageWithParts): string {
-  const { info } = message;
-  if (info.role === "user") return "User";
-  if (isOpencodeMessage(message)) return "Assistant (opencode)";
-  if (info.agent === "claude-cli") return "Assistant (Claude)";
-  const model = [info.providerId, info.modelId].filter(Boolean).join("/");
-  return model ? `Assistant (${model})` : "Assistant";
-}
-
 function format(messages: readonly MessageWithParts[]): string | undefined {
   return formatCatchUpEntries(
     messages.flatMap((message) => {
       const text = catchUpMessageText(message);
-      return text ? [{ label: entryLabel(message), text }] : [];
+      return text ? [{ label: catchUpLabel(message), text }] : [];
     }),
   );
 }

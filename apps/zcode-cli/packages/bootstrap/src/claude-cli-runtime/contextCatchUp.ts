@@ -8,6 +8,7 @@
  */
 import type { MessageWithParts, SessionId, SessionStorePort } from "@zcode/contracts";
 import {
+  catchUpLabel,
   catchUpMessageText,
   formatCatchUpEntries,
   selectMessagesAfterOwn,
@@ -18,14 +19,6 @@ export type CatchUpTarget = "claude" | "runtime";
 
 const isClaudeMessage = (message: MessageWithParts): boolean =>
   message.info.agent === CLAUDE_CLI_AGENT_NAME;
-
-function entryLabel(message: MessageWithParts): string {
-  const { info } = message;
-  if (info.role === "user") return "User";
-  if (isClaudeMessage(message)) return "Assistant (Claude)";
-  const model = [info.providerId, info.modelId].filter(Boolean).join("/");
-  return model ? `Assistant (${model})` : "Assistant";
-}
 
 /**
  * Messages the target engine has not seen, oldest first.
@@ -51,7 +44,7 @@ export function formatCatchUp(messages: readonly MessageWithParts[]): string | u
   return formatCatchUpEntries(
     messages.flatMap((message) => {
       const text = catchUpMessageText(message);
-      return text ? [{ label: entryLabel(message), text }] : [];
+      return text ? [{ label: catchUpLabel(message), text }] : [];
     }),
   );
 }

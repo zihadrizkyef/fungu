@@ -9,6 +9,7 @@ export type {
 export type { ExternalEngineHub } from "./registry.js";
 export {
   createExternalEngineHub,
+  externalEngineLabelForAgent,
   getExternalEngine,
   isExternalEngineProvider,
   registerExternalEngine,
@@ -17,6 +18,7 @@ export {
   syncExternalEngineLivePermissionMode,
 } from "./registry.js";
 export {
+  catchUpLabel,
   catchUpMessageText,
   formatCatchUpEntries,
   isConversationMessage,

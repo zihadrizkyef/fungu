@@ -93,7 +93,7 @@ claude -p --output-format stream-json --input-format stream-json --verbose
 Satu chat bisa berganti antara model Claude (proses `claude`) dan model provider ZCode (runtime zcode-cli). Kedua mesin punya riwayat model sendiri, jadi tanpa jembatan konteks terbelah: Claude tidak tahu giliran DeepSeek dan sebaliknya. Aturan:
 
 - Pindah antar model Claude (Haiku ↔ Sonnet) tetap lewat `set_model` di proses yang sama, tanpa susulan.
-- Saat giliran masuk ke satu mesin, giliran dari mesin lain yang belum pernah dilihatnya disisipkan di depan prompt sebagai blok **susulan konteks** (`<conversation_catch_up>`). Isinya teks pesan user dan teks jawaban asisten (tanpa reasoning dan hasil alat), berurutan, berlabel modelnya.
+- Saat giliran masuk ke satu mesin, giliran dari mesin lain yang belum pernah dilihatnya disisipkan di depan prompt sebagai blok **susulan konteks** (`<conversation_catch_up>`). Isinya teks pesan user dan teks jawaban asisten (tanpa reasoning dan hasil alat), berurutan, berlabel modelnya. Giliran mesin luar memakai label dari registry: `Assistant (Claude)` dan, sejak B3 (mesin-luar-agnostik), `Assistant (opencode)` untuk giliran opencode (sebelumnya nama modelnya).
 - Sumber susulan adalah session store CLI (pesan yang terlihat di UI). Tidak ada state baru yang disimpan.
 - Yang belum dilihat Claude: pesan non-Claude yang dibuat setelah pesan Claude terakhir. Belum ada pesan Claude sama sekali = seluruh riwayat.
 - Yang belum dilihat runtime: pesan Claude yang dibuat setelah pesan non-Claude terakhir **dan** setelah proses zcode-cli sesi ini dibuat. Pesan Claude yang lebih lama sudah dimuat runtime saat cold resume (hydration).

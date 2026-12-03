@@ -8,6 +8,7 @@
  * caller's decision (`isOwn`), so the same code serves Claude, opencode and the runtime.
  */
 import type { MessageWithParts } from "@zcode/contracts";
+import { externalEngineLabelForAgent } from "./registry.js";
 
 const MAX_CATCH_UP_MESSAGES = 40;
 const MAX_CATCH_UP_CHARS = 24_000;
@@ -35,6 +36,19 @@ export function catchUpMessageText(message: MessageWithParts): string {
     .flatMap((part) => (part.type === "text" && !part.synthetic && !part.ignored ? [part.text] : []))
     .join("\n")
     .trim();
+}
+
+/**
+ * Label satu pesan di blok catch-up. Giliran mesin luar mana pun memakai label dari registry
+ * (`Assistant (Claude)`, `Assistant (opencode)`), sisanya `Assistant (<provider/model>)`.
+ */
+export function catchUpLabel(message: MessageWithParts): string {
+  const { info } = message;
+  if (info.role === "user") return "User";
+  const engineLabel = externalEngineLabelForAgent(info.agent);
+  if (engineLabel) return `Assistant (${engineLabel})`;
+  const model = [info.providerId, info.modelId].filter(Boolean).join("/");
+  return model ? `Assistant (${model})` : "Assistant";
 }
 
 /**

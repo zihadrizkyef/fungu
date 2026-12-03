@@ -49,6 +49,20 @@ export function isExternalEngineProvider(providerId: string | undefined): boolea
   return getExternalEngine(providerId) !== undefined;
 }
 
+/** Engine yang menulis pesan dengan `info.agent` itu; `undefined` untuk agen ZCode biasa. */
+export function externalEngineForAgent(agentName: string | undefined): ExternalEngine | undefined {
+  if (agentName === undefined) return undefined;
+  for (const engine of engines.values()) {
+    if (engine.agentName === agentName) return engine;
+  }
+  return undefined;
+}
+
+/** Label tampilan engine untuk `info.agent` itu, mis. `Claude`; `undefined` bila bukan engine terdaftar. */
+export function externalEngineLabelForAgent(agentName: string | undefined): string | undefined {
+  return externalEngineForAgent(agentName)?.agentLabel;
+}
+
 /** v4 `resolveInteraction`: `true` when some engine owns the interaction and took the answer. */
 export function resolveExternalEngineInteraction(
   interactionId: string,
