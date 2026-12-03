@@ -372,6 +372,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                         props.isWebRemoteControl ? undefined : props.onOpenPluginStore
                       }
                       onCreateTaskInProject={createTaskInProject}
+                      onSetProjectFocused={preferences.setProjectFocused}
                       onSetTaskFocused={setTaskFocusedByUser}
                       refreshTasks={refresh}
                     />
@@ -569,6 +570,11 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               onProjectFocused={preferences.setProjectFocused}
               onTaskFocused={setTaskFocusedByUser}
               onClose={() => setFocusDialogOpen(false)}
+              // Dialog Fokus ditutup dulu supaya dialog Buat project tidak bertumpuk.
+              onCreateProject={() => {
+                setFocusDialogOpen(false);
+                setCreating(true);
+              }}
             />
           ) : null}
           {remoteSync.dialog}

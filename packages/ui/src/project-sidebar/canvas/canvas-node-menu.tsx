@@ -10,21 +10,58 @@ import {
 import { Archive, CircleCheck, Pencil } from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import type { ProjectTask } from "@/project-sidebar/contract.js";
+import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
 import type {
   CanvasNode,
+  CanvasProjectNode,
   CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
 
 const MENU_WIDTH_PX = 196;
 const MENU_HEIGHT_PX = 124;
+/** Menu node project hanya berisi satu item (Unfocus project). */
+const PROJECT_MENU_HEIGHT_PX = 44;
+/** Menu latar berisi Focus dan Add project. */
+const BACKGROUND_MENU_HEIGHT_PX = 84;
 const MENU_MARGIN_PX = 6;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
+
+/**
+ * Posisi menu di dalam kanvas (relatif ke kanvas, bukan viewport). Dibuka di titik kursor;
+ * event keyboard (tombol Menu / Shift+F10) tidak punya koordinat, jadi pakai sudut kanan-bawah
+ * elemen yang menerima event.
+ */
+function placeMenu(
+  canvas: HTMLElement,
+  event: ReactMouseEvent<HTMLElement>,
+  heightPx: number,
+): { x: number; y: number } {
+  const canvasRect = canvas.getBoundingClientRect();
+  const maxX = Math.max(MENU_MARGIN_PX, canvas.clientWidth - MENU_WIDTH_PX - MENU_MARGIN_PX);
+  const maxY = Math.max(MENU_MARGIN_PX, canvas.clientHeight - heightPx - MENU_MARGIN_PX);
+  const hasPointerPosition = event.clientX !== 0 || event.clientY !== 0;
+  const anchor = hasPointerPosition
+    ? { x: event.clientX, y: event.clientY }
+    : (() => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        return { x: rect.right, y: rect.bottom };
+      })();
+  return {
+    x: clamp(anchor.x - canvasRect.left, MENU_MARGIN_PX, maxX),
+    y: clamp(anchor.y - canvasRect.top, MENU_MARGIN_PX, maxY),
+  };
+}
+
+/** State menu kanvas: satu menu terbuka sekaligus; kind menentukan isi menu. */
+type CanvasMenuState =
+  | { kind: "task"; key: string; x: number; y: number }
+  | { kind: "project"; key: string; x: number; y: number }
+  | { kind: "background"; x: number; y: number };
 
 export interface CanvasTaskMenuOptions {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -35,6 +72,12 @@ export interface CanvasTaskMenuOptions {
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
   /** Rename/arsip memakai hook aksi baris sidebar (mutasi + refresh); tanpa ini itemnya disembunyikan. */
   refreshTasks?: () => Promise<void>;
+  /** Fungu: Unfocus project dari menu node project (keluar dari daftar fokus). */
+  onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
+  /** Fungu: Focus dari menu latar kanvas; sama dengan tombol Focus di HUD. */
+  onOpenFocus?: () => void;
+  /** Fungu: Add project dari menu latar kanvas; sama dengan tombol di HUD. */
+  onCreateProject?: () => void;
 }
 
 /** Ganti nama judul chat lewat dialog rename yang sama dengan baris sidebar. */
@@ -131,15 +174,19 @@ export function useCanvasTaskMenu({
   onMenuOpen,
   onSetTaskFocused,
   refreshTasks,
+  onSetProjectFocused,
+  onOpenFocus,
+  onCreateProject,
 }: CanvasTaskMenuOptions) {
   const { intl } = useZCodeIntl();
-  const [menu, setMenu] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<CanvasMenuState | null>(null);
   const [renamingTask, setRenamingTask] = useState<CanvasTaskNode | null>(null);
 
   const closeMenu = useCallback(() => setMenu(null), []);
 
+  // Menu latar tidak terikat node, jadi hanya menu task/project yang ditutup saat node hilang.
   useEffect(() => {
-    if (menu && !nodeByKey.has(menu.key)) setMenu(null);
+    if (menu && menu.kind !== "background" && !nodeByKey.has(menu.key)) setMenu(null);
   }, [menu, nodeByKey]);
 
   useEffect(() => {
@@ -168,32 +215,44 @@ export function useCanvasTaskMenu({
       event.stopPropagation();
       const canvas = containerRef.current;
       if (!canvas) return;
-      const canvasRect = canvas.getBoundingClientRect();
-      const maxX = Math.max(
-        MENU_MARGIN_PX,
-        canvas.clientWidth - MENU_WIDTH_PX - MENU_MARGIN_PX,
-      );
-      const maxY = Math.max(
-        MENU_MARGIN_PX,
-        canvas.clientHeight - MENU_HEIGHT_PX - MENU_MARGIN_PX,
-      );
-      // Menu dibuka di titik kursor; event keyboard (tombol Menu / Shift+F10) tidak punya
-      // koordinat, jadi pakai sudut kanan-bawah node yang sedang fokus.
-      const hasPointerPosition = event.clientX !== 0 || event.clientY !== 0;
-      const anchor = hasPointerPosition
-        ? { x: event.clientX, y: event.clientY }
-        : (() => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            return { x: rect.right, y: rect.bottom };
-          })();
+      const position = placeMenu(canvas, event, MENU_HEIGHT_PX);
       onMenuOpen(node);
-      setMenu({
-        key: node.key,
-        x: clamp(anchor.x - canvasRect.left, MENU_MARGIN_PX, maxX),
-        y: clamp(anchor.y - canvasRect.top, MENU_MARGIN_PX, maxY),
-      });
+      setMenu({ kind: "task", key: node.key, ...position });
     },
     [containerRef, onMenuOpen],
+  );
+
+  // Fungu: klik kanan latar kanvas (atau node akar / tanpa proyek) membuka menu latar.
+  const openBackgroundMenu = useCallback(
+    (event: ReactMouseEvent<HTMLElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const canvas = containerRef.current;
+      if (!canvas) return;
+      setMenu({ kind: "background", ...placeMenu(canvas, event, BACKGROUND_MENU_HEIGHT_PX) });
+    },
+    [containerRef],
+  );
+
+  // Fungu: klik kanan node project membuka menu project; node tanpa project (tanpa proyek)
+  // memakai menu latar karena tidak ada yang bisa di-unfocus.
+  const openProjectMenu = useCallback(
+    (event: ReactMouseEvent<HTMLElement>, node: CanvasProjectNode) => {
+      if (!node.project) {
+        openBackgroundMenu(event);
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      const canvas = containerRef.current;
+      if (!canvas) return;
+      setMenu({
+        kind: "project",
+        key: node.key,
+        ...placeMenu(canvas, event, PROJECT_MENU_HEIGHT_PX),
+      });
+    },
+    [containerRef, openBackgroundMenu],
   );
 
   const markTaskDone = useCallback(
@@ -217,10 +276,10 @@ export function useCanvasTaskMenu({
     [intl, onSetTaskFocused],
   );
 
-  const menuNode = menu ? (nodeByKey.get(menu.key) ?? null) : null;
+  const menuNode = menu && menu.kind !== "background" ? (nodeByKey.get(menu.key) ?? null) : null;
 
   let menuElement: ReactNode = null;
-  if (menu && menuNode?.kind === "task") {
+  if (menu?.kind === "task" && menuNode?.kind === "task") {
     const openNode = menuNode;
     const menuTask = openNode.task;
     menuElement = (
@@ -265,6 +324,64 @@ export function useCanvasTaskMenu({
         ) : null}
       </div>
     );
+  } else if (menu?.kind === "project" && menuNode?.kind === "project" && menuNode.project) {
+    const menuProject = menuNode.project;
+    menuElement = (
+      <div
+        className="fungu-canvas-menu"
+        data-canvas-menu=""
+        role="menu"
+        aria-label={intl.formatMessage({ id: "project.canvasMenu" })}
+        style={{ left: menu.x, top: menu.y }}
+      >
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="fungu-canvas-menu-unfocus-project"
+          onClick={() => {
+            closeMenu();
+            onSetProjectFocused?.(menuProject, false);
+          }}
+        >
+          <span>{intl.formatMessage({ id: "project.unfocus" })}</span>
+        </button>
+      </div>
+    );
+  } else if (menu?.kind === "background") {
+    menuElement = (
+      <div
+        className="fungu-canvas-menu"
+        data-canvas-menu=""
+        role="menu"
+        aria-label={intl.formatMessage({ id: "project.canvasMenu" })}
+        style={{ left: menu.x, top: menu.y }}
+      >
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="fungu-canvas-menu-focus"
+          onClick={() => {
+            closeMenu();
+            onOpenFocus?.();
+          }}
+        >
+          <span>{intl.formatMessage({ id: "project.focusDialogTitle" })}</span>
+        </button>
+        {onCreateProject ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="fungu-canvas-menu-add-project"
+            onClick={() => {
+              closeMenu();
+              onCreateProject();
+            }}
+          >
+            <span>{intl.formatMessage({ id: "workspaceSidebar.addProject" })}</span>
+          </button>
+        ) : null}
+      </div>
+    );
   }
 
   const renameElement =
@@ -279,6 +396,8 @@ export function useCanvasTaskMenu({
   return {
     menu,
     openMenu,
+    openProjectMenu,
+    openBackgroundMenu,
     closeMenu,
     menuElement,
     renameElement,

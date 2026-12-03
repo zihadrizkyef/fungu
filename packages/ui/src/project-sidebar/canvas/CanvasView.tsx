@@ -114,6 +114,8 @@ export interface CanvasViewProps {
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
   /** Fungu: Arsipkan di menu node memakai refresh direktori yang sama dengan baris sidebar. */
   refreshTasks?: () => Promise<void>;
+  /** Fungu: Unfocus project di menu klik kanan node project (keluar dari daftar fokus). */
+  onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
 }
 
 /**
@@ -146,6 +148,7 @@ export const CanvasView = memo(function CanvasView({
   onCreateTaskInProject,
   onSetTaskFocused,
   refreshTasks,
+  onSetProjectFocused,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(storageScope, legacyStorageKeys));
@@ -375,13 +378,50 @@ export const CanvasView = memo(function CanvasView({
     setSelectedKey(node.key);
     setSelectedProjectKey(null);
   }, []);
-  const { openMenu, closeMenu, menuElement, renameElement } = useCanvasTaskMenu({
+  const {
+    openMenu,
+    openProjectMenu,
+    openBackgroundMenu,
+    closeMenu,
+    menuElement,
+    renameElement,
+  } = useCanvasTaskMenu({
     containerRef,
     nodeByKey: model.nodeByKey,
     onMenuOpen: handleMenuOpen,
     onSetTaskFocused,
     refreshTasks,
+    onSetProjectFocused,
+    onOpenFocus,
+    onCreateProject,
   });
+
+  // Klik kanan di kanvas (docs/fungu/kanvas.md): node project -> menu project; node chat
+  // ditangani handler node sendiri (stopPropagation); latar, node akar, dan "Tanpa proyek"
+  // -> menu latar. Kontrol HUD/toolbar dan menu yang sudah terbuka dibiarkan memakai default.
+  const handleContextMenu = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest(
+          "button, input, textarea, [data-canvas-menu], .fungu-canvas-hud, .fungu-canvas-toolbar",
+        )
+      ) {
+        return;
+      }
+      const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
+      const key = nodeElement?.dataset.canvasNodeKey;
+      const node = key ? (modelRef.current?.nodeByKey.get(key) ?? null) : null;
+      if (node?.kind === "task") return;
+      event.preventDefault();
+      if (node?.kind === "project") {
+        openProjectMenu(event, node);
+        return;
+      }
+      openBackgroundMenu(event);
+    },
+    [openBackgroundMenu, openProjectMenu],
+  );
 
   const zoomAt = useCallback(
     (clientX: number, clientY: number, factor: number) => {
@@ -649,6 +689,7 @@ export const CanvasView = memo(function CanvasView({
       data-testid="fungu-canvas"
       onPointerDown={handlePointerDown}
       onDoubleClick={handleDoubleClick}
+      onContextMenu={handleContextMenu}
     >
       <div
         className="fungu-canvas-dots"

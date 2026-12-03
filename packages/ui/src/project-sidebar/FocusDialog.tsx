@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Folder, MessagesSquare } from "lucide-react";
+import { Folder, MessagesSquare, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Button } from "@/components/ui/button.js";
@@ -26,6 +26,7 @@ const badgeClass =
  * centang yang sudah ada tetap tersimpan (preferensi chat tidak diubah).
  * Centang langsung menulis ke pemilik preferensi, tanpa draf/tombol simpan.
  * Tanpa animasi tambahan: dialog ini dibuka berulang kali sepanjang hari.
+ * Header punya tombol Add project yang menutup dialog ini lalu membuka dialog Buat project.
  */
 export function FocusDialog({
   tree,
@@ -33,12 +34,14 @@ export function FocusDialog({
   onProjectFocused,
   onTaskFocused,
   onClose,
+  onCreateProject,
 }: {
   tree: ProjectTree;
   focus: ProjectFocusState;
   onProjectFocused(project: VirtualProject, focused: boolean): void;
   onTaskFocused(task: ProjectTask, focused: boolean): void;
   onClose(): void;
+  onCreateProject?(): void;
 }) {
   const { intl } = useZCodeIntl();
   const msg = (id: string, values?: Record<string, string | number>) =>
@@ -236,11 +239,25 @@ export function FocusDialog({
         className="flex h-[min(560px,80vh)] max-w-lg flex-col gap-3 sm:max-w-2xl"
         data-testid="focus-dialog"
       >
-        <div className="flex flex-col gap-1 pr-8">
-          <DialogTitle>{msg("project.focusDialogTitle")}</DialogTitle>
-          <DialogDescription className="text-ui-sm text-foreground-subtle">
-            {msg("project.focusDialogDescription")}
-          </DialogDescription>
+        <div className="flex items-start gap-2 pr-8">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <DialogTitle>{msg("project.focusDialogTitle")}</DialogTitle>
+            <DialogDescription className="text-ui-sm text-foreground-subtle">
+              {msg("project.focusDialogDescription")}
+            </DialogDescription>
+          </div>
+          {onCreateProject ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              data-testid="focus-dialog-add-project"
+              onClick={onCreateProject}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              {msg("workspaceSidebar.addProject")}
+            </Button>
+          ) : null}
         </div>
         <SettingsSearchInput
           autoFocus

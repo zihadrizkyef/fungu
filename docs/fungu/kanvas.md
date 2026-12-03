@@ -16,7 +16,7 @@
 > **worktree** pada node chat yang berjalan di worktree (2026-12-02), serta posisi/lipatan/kamera
 > tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
 > membuat chat tanpa proyek, sedangkan **+** di node langsung mengikat chat ke project node itu.
-> Belum ada: rename inline, salin ID, menu kanvas/klik dua kali latar, Ctrl+K, culling, dan
+> Belum ada: rename inline, salin ID, klik dua kali latar, Ctrl+K, culling, dan
 > keputusan mobile remote (P4).
 > Prototipe interaktif: [design/kanvas-sidebar.html](../../design/kanvas-sidebar.html)
 > Basis: Fungu v4.0.0 (ZCode v4). Sidebar sekarang adalah daftar **Fokus**
@@ -98,7 +98,9 @@ Tidak ada kolom baru di tabel upstream.
 | Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. |
 | Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
 | Klik dua kali latar | Menu cepat: Proyek baru, Chat baru, Rapikan. |
-| Klik kanan node chat | Buka menu aksi node chat di titik kursor: **Selesaikan chat** (paling atas, keluar fokus, ada Urungkan), **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Arsipkan chat** (keluar dari kanvas). Menu juga bisa dibuka dari keyboard lewat tombol Menu/Shift+F10 saat node fokus (diposisikan di sudut node). Menutup saat klik luar, pan/zoom, atau Esc. Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". Node project/akar belum punya menu klik kanan. 2026-12-03: tombol `⋯` di node chat dihapus, diganti klik kanan. |
+| Klik kanan node project | Buka menu project di titik kursor dengan satu aksi: **Lepas fokus** (`Unfocus project`). Memanggil `setProjectFocused(project, false)` lewat jalur yang sama dengan kotak centang dialog Fokus: node project dan chat-nya hilang dari kanvas, sedangkan preferensi centang chat tetap disimpan. Node **Tanpa proyek** dan node akar tidak punya project untuk dilepas, jadi memakai menu latar. 2026-12-04. |
+| Klik kanan latar kanvas | Buka menu kanvas di titik kursor: **Fokus** (membuka dialog Fokus) dan **Tambah project** (dialog Buat project, sama dengan tombol **+** di HUD). Menu juga dibuka dari klik kanan node akar atau node Tanpa proyek. Klik kanan pada tombol/HUD/toolbar tidak membuka menu ini. 2026-12-04. |
+| Klik kanan node chat | Buka menu aksi node chat di titik kursor: **Selesaikan chat** (paling atas, keluar fokus, ada Urungkan), **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Arsipkan chat** (keluar dari kanvas). Menu juga bisa dibuka dari keyboard lewat tombol Menu/Shift+F10 saat node fokus (diposisikan di sudut node). Menutup saat klik luar, pan/zoom, atau Esc. Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". 2026-12-04: node project punya menu `Lepas fokus`, latar kanvas punya menu `Fokus` + `Tambah project` (lihat baris di atas). 2026-12-03: tombol `⋯` di node chat dihapus, diganti klik kanan. |
 | Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
 | Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
 | Seret latar | Geser kamera. |
@@ -189,8 +191,11 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
    lewat `useProjectTaskActions` yang sama dengan baris sidebar, lalu `refresh()` sehingga node
    hilang; chat aktif ikut dibersihkan oleh hook itu. **Penanda worktree** (2026-12-02) membaca
    `task.worktreeRoot` yang sudah ada di `ProjectTask` dan tidak menambah query lain. Belum:
-   rename inline, chat baru dari node, salin ID, menu kanvas/klik dua kali latar, navigasi keyboard
-   lanjutan.
+   rename inline, chat baru dari node, salin ID, klik dua kali latar, navigasi keyboard lanjutan.
+   **Menu latar dan project** (2026-12-04): klik kanan latar memberi `Fokus` dan `Tambah project`;
+   klik kanan node project memberi `Lepas fokus`. `Tambah project` di dialog Fokus memakai
+   `onCreateProject` yang sama. Dialog Fokus menutup dulu sebelum dialog Buat project terbuka,
+   supaya tidak ada dua modal bertumpuk.
 4. **P4 — pencarian & poles.** Ctrl+K menyorot/memfokuskan node dari palet yang sudah ada, animasi
    status, audit a11y, keputusan mobile remote (kemungkinan tetap daftar).
 
