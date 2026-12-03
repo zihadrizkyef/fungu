@@ -925,8 +925,15 @@ describe("opencode runtime: resume (T10 scenario 7)", () => {
     const first = createController(peer, memory.store);
     const firstTurn = await first.controller.admit("satu", selection, undefined, { traceContext });
     if (firstTurn.kind === "started") await firstTurn.completion;
-    await until(() => memory.entries.length === 1, "stored opencode session id");
-    expect(memory.entries[0]!.data.opencodeSessionId).toBe("ses_fake1");
+    // Sesi juga menulis entry `runtime/model_selection`; cari entry id sesi secara spesifik.
+    await until(
+      () => memory.entries.some((entry) => entry.type === "fungu:opencode-session-id"),
+      "stored opencode session id",
+    );
+    expect(
+      memory.entries.find((entry) => entry.type === "fungu:opencode-session-id")!.data
+        .opencodeSessionId,
+    ).toBe("ses_fake1");
     await first.controller.close();
 
     // Proses baru (sesi dibuka ulang): id tersimpan dipakai lewat session/load, bukan session/new.

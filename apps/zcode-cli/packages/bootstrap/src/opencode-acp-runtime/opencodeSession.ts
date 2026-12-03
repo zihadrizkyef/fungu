@@ -66,6 +66,7 @@ import {
   type OpencodeStreamPort,
 } from "./opencodeStream.js";
 import type { OpencodeActiveTurn, OpencodeToolRecord } from "./opencodeTurn.js";
+import { writeOpencodeModelSelection } from "./sessionResume.js";
 
 /** Agent name stored on the messages this engine writes (catch-up and labels read it). */
 export const OPENCODE_AGENT_NAME = "opencode-acp";
@@ -267,6 +268,17 @@ export class OpencodeAcpSession {
     // ModelSelected must precede TurnStarted: the projection records the turn's model at
     // TurnStarted from the config at that moment (same ordering rule as the Claude runtime).
     if (options.model) {
+      // Cold restore membaca entry model sesi, bukan event ini (lihat writeOpencodeModelSelection).
+      const persistedModel = options.model;
+      this.persist(
+        () =>
+          writeOpencodeModelSelection(
+            this.options.sessionStore,
+            this.options.sessionId,
+            persistedModel,
+          ),
+        "model selection",
+      );
       this.emit(turn, SessionEventType.ModelSelected, {
         modelSelection: { providerId: OPENCODE_PROVIDER_ID, modelId: options.model },
       });
@@ -446,6 +458,21 @@ export class OpencodeAcpSession {
         return;
       }
       await this.applyConfig(options.model);
+      // model kosong = opencode memakai model gratis pertama; simpan hasil efektifnya supaya
+      // sesi yang dibuka ulang dingin tidak kembali ke model default sesi (lihat
+      // writeOpencodeModelSelection).
+      if (!options.model && this.currentModel) {
+        const effectiveModel = this.currentModel;
+        this.persist(
+          () =>
+            writeOpencodeModelSelection(
+              this.options.sessionStore,
+              this.options.sessionId,
+              effectiveModel,
+            ),
+          "model selection",
+        );
+      }
       const proc = this.proc;
       const sessionId = this.acpSessionId;
       if (!proc || !sessionId) throw new Error("opencode process stopped");
