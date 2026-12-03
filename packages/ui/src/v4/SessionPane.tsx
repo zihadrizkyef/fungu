@@ -399,10 +399,8 @@ import {
   isClaudeCliProvider,
   useClaudeQuotaContinue,
 } from "@/claude-subscription/index.js";
-import {
-  isExternalEngineProvider,
-  useOpencodeModelReadiness,
-} from "@/opencode-engine/index.js";
+import { useOpencodeModelReadiness } from "@/opencode-engine/index.js";
+import { isExternalEngineProvider } from "@/external-engine/index.js";
 // Fungu: auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md).
 import { AutoRetryNotice, useAutoRetryFailedTurn } from "@/auto-retry/index.js";
 

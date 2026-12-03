@@ -5,7 +5,7 @@ import { validateModelSelectionOptions } from "@zcode/provider";
 import type { ModelSelectionState } from "@/hooks/useModelSelectionView.js";
 import type { ZCodeUiError } from "@/lib/zcodeUiError.js";
 // Fungu: Claude and opencode are external engines outside the ZCode registry (docs/fungu/opencode-subscription.md).
-import { isExternalEngineProvider } from "@/opencode-engine/index.js";
+import { isExternalEngineProvider } from "@/external-engine/index.js";
 
 export interface ComposerSubmissionConfig {
   modelSelection: ModelSelection;

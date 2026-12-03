@@ -27,7 +27,7 @@ import {
   testId,
 } from "@zcode/shared/test-ids";
 import type { QueueState } from "@zcode/shared/zcode-protocol-v4";
-import { isExternalEngineProvider } from "@/opencode-engine/index.js";
+import { isExternalEngineProvider } from "@/external-engine/index.js";
 import { ArrowUpFromLine, GripVertical, PencilIcon, Trash2Icon } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";

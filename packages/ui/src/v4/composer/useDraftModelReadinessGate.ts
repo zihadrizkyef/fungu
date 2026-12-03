@@ -9,6 +9,7 @@ import { logger } from "@/logger.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { isRemoteWorkspaceIdentity } from "@zcode/shared";
+import type { ExternalEngineModelReadiness } from "@/external-engine/index.js";
 
 type DraftModelReadinessStatus = "checking" | "ready" | "missing" | "check-failed";
 
@@ -29,8 +30,7 @@ export interface DraftModelReadinessGate {
   markProviderNotReady(): void;
 }
 
-/** Kesiapan model dari mesin luar; `checking` berarti daftar model masih dibaca. */
-export type ExternalEngineModelReadiness = "checking" | "ready" | "missing";
+export type { ExternalEngineModelReadiness };
 
 export function resolveModelSelectionReadinessStatus(
   view: ModelSelectionView,

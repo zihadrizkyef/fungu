@@ -3,15 +3,13 @@ import type { OpencodeModelList } from "@zcode/shared/opencode";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import type { ExternalEngineModelReadiness } from "@/external-engine/index.js";
 import { buildOpencodeModelSelectGroup } from "./opencodeComposerOptions.js";
 
 type OpencodeService = NonNullable<ReturnType<typeof useBaseWorkspaceServices>["opencodeService"]>;
 
-/**
- * Readiness of external-engine models for the composer gate. `checking` while the model list is
- * still being read, so the gate keeps waiting instead of showing the "add provider" onboarding.
- */
-export type ExternalEngineModelReadiness = "checking" | "ready" | "missing";
+// Tipe kesiapan mesin luar didefinisikan di external-engine; diteruskan di sini agar importir lama tetap jalan.
+export type { ExternalEngineModelReadiness };
 
 interface OpencodeModelListState {
   list: OpencodeModelList | null;

@@ -1,0 +1,12 @@
+# external-engine (UI)
+
+Fungu: registry UI untuk mesin luar ([spec](../../../../docs/fungu/mesin-luar-agnostik.md)). Hanya data statis dan predicate; tidak memegang status.
+
+- `EXTERNAL_ENGINE_UI_DESCRIPTORS`: descriptor per mesin (`providerId`, `capabilities`). Claude CLI: `effort`, `steer`, `quota`, `login`, `autoTitle`, `idleReap`. opencode: kosong.
+- `isExternalEngineProvider(providerId)`: `true` untuk provider yang dijalankan mesin luar.
+- `externalEngineHas(providerId, capability)`: `false` untuk provider bukan mesin luar. Join point UI bertanya lewat capability, bukan membandingkan providerId konkret.
+- `getExternalEngineDescriptor(providerId)`: descriptor atau `undefined`.
+- `isExternalEngineModelValue(value)`: decode nilai model composer lalu cek providerId.
+- Tipe `ExternalEngineModelReadiness` (`checking | ready | missing`) dan `ExternalEngineCapability` didefinisikan di `contract.ts`.
+
+Mengubah capability = perubahan perilaku; perbarui spec mesin terkait dan tabel di spec mesin luar agnostik.

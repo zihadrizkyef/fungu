@@ -112,11 +112,11 @@ import {
 } from "@/claude-subscription/index.js";
 // Fungu: opencode (free models) group and external-engine predicate (docs/fungu/opencode-subscription.md).
 import {
-  isExternalEngineProvider,
   isOpencodeModelValue,
   isOpencodeProvider,
   useOpencodeComposerModels,
 } from "@/opencode-engine/index.js";
+import { isExternalEngineProvider } from "@/external-engine/index.js";
 import {
   buildCodingPlanUsageSources,
   type CodingPlanUsageSource,

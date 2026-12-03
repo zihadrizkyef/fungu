@@ -2146,6 +2146,22 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # external-engine-ui: registry UI mesin luar (descriptor + capability) (docs/fungu/mesin-luar-agnostik.md)
+  - id: external-engine-ui
+    roots:
+      - packages/ui/src/external-engine
+    managed: true
+    requires:
+      - claude-cli
+      - opencode
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/external-engine/index.ts
+      - packages/ui/src/external-engine/contract.ts
+    layers:
+      ui: .
+    owner: conversation
   # opencode-engine: Fungu opencode via ACP, UI composer (docs/fungu/opencode-subscription.md)
   - id: opencode-engine
     roots:
@@ -2153,6 +2169,7 @@ modules:
     managed: true
     requires:
       - claude-cli
+      - external-engine-ui
       - opencode
       - shared
       - ui

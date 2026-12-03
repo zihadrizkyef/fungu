@@ -21,7 +21,7 @@
 
 | ID | Task | Status | Bergantung | Risiko |
 | --- | --- | --- | --- | --- |
-| A1 | Modul UI `external-engine`: registry descriptor + predicate | todo | - | rendah |
+| A1 | Modul UI `external-engine`: registry descriptor + predicate | done | - | rendah |
 | A2 | Toolbar composer memakai registry (effort, pilih grup) | todo | A1 | sedang |
 | A3 | Gerbang kesiapan draft tanpa cabang Claude | todo | A1 | sedang |
 | B1 | Interaction bridge generik | todo | - | rendah |
@@ -40,6 +40,8 @@ Paralel: fase A (UI) boleh jalan bersamaan dengan fase B/C (runtime) di worktree
 ---
 
 ## A1 — Modul UI `external-engine`
+
+**Status:** done (2026-12-04, subagen)
 
 **Tujuan:** satu tempat di UI yang tahu daftar mesin luar dan capability-nya. Belum ada perubahan perilaku.
 
@@ -287,3 +289,4 @@ Paralel: fase A (UI) boleh jalan bersamaan dengan fase B/C (runtime) di worktree
 | Tanggal | Task | Commit | Catatan |
 | --- | --- | --- | --- |
 | 2026-12-04 | - | (commit ini) | Spec dan papan kerja dibuat dari audit kode `5d4559bd`. |
+| 2026-12-04 | A1 | (commit ini) | Modul `packages/ui/src/external-engine/` (contract, registry, index, module, contract.example, CONTRACT.md). `isExternalEngineProvider` pindah dari opencode-engine; 6 importir diganti; `ExternalEngineModelReadiness` diambil dari external-engine dan diteruskan lagi dari opencode-engine dan gerbang draft. Manifest `external-engine-ui` ditambah di YAML; `opencode-engine` kini `requires` external-engine-ui. Penyimpangan kecil: `contract.ts` hanya berisi tipe (impor konstanta providerId dipindah ke `registry.ts` agar tidak ada impor tak terpakai). `combineReadiness.ts` tidak dibuat (milik A3). Verifikasi: `pnpm typecheck` EXIT 0; `pnpm lint` exit 0, 0 error, 535 warning (warning di V4ComposerToolbar.tsx dan sekitarnya sudah ada; diff file itu hanya impor); `pnpm architecture:check --changed` OK, 0 violation, 0 new; `grep isExternalEngineProvider packages/ui/src/opencode-engine` kosong. Tidak ada perubahan perilaku; uji jendela tidak diperlukan. `pnpm install` di worktree menulis ulang hash `pnpm-lock.yaml`; perubahan itu dibuang dan tidak ikut commit. |
