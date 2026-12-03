@@ -13,6 +13,10 @@ import type { ToolCallBlockRenderContext } from "../shared.js";
 
 const EXECUTE_TOOL_ICON = <SquareTerminalIcon className="size-4 shrink-0 text-foreground-subtle" />;
 
+// 带 description 字段的 shell 工具名：Bash 来自 ZCode/Claude POSIX 端，PowerShell 来自
+// Claude CLI 的 Windows 端（docs/fungu/claude-subscription.md）。
+const SHELL_TOOLS_WITH_DESCRIPTION = new Set(["Bash", "PowerShell"]);
+
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -271,8 +275,11 @@ export function ExecuteToolCallBlock(context: ToolCallBlockRenderContext) {
   const { toolCallNode, isRunning, statusLabel, errorText, isOfficeMode = false } = context;
   const { toolCall } = toolCallNode;
   // 摘要展示调用意图，详情仍从原始 input 读取命令，避免 description 替代真实执行内容。
+  // Claude CLI 在 Windows 用 PowerShell 工具跑 shell，input 同样带 description；
+  // 只认 Bash 会让这些行只剩原始命令，丢掉与 Bash 相同的意图摘要。
   const description =
-    (toolCall.toolName ?? toolCall.kind) === "Bash" && isPlainRecord(toolCall.input)
+    SHELL_TOOLS_WITH_DESCRIPTION.has(toolCall.toolName ?? toolCall.kind ?? "") &&
+    isPlainRecord(toolCall.input)
       ? readFirstStringField(toolCall.input, ["description"])
       : undefined;
   const secondaryText = description ?? getExecuteSecondaryText(toolCall.input);
