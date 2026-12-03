@@ -148,9 +148,10 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   terpilih/aktif (solid amber) pita memakai emas terang `#ffd479` dengan pendar lebar agar tidak
   menyatu dengan isi kartu (varian 5 di
   [design/kanvas-border-berjalan-selected.html](../../design/kanvas-border-berjalan-selected.html)).
-  Tebal garis dan pendar dikompensasi zoom kamera (`--fungu-canvas-k`). Margin clip kartu
-  diperlebar mengikuti radius pendar; sebelumnya pendar terpotong `overflow` sehingga cahaya hanya
-  terlihat di dalam kartu. Tidak ada ikon tambahan di kartu.
+  Tebal garis dan pendar dikompensasi zoom kamera (`--fungu-canvas-k`). Kartu berjalan memakai
+  `overflow: visible`: `overflow-clip-margin` berbasis `calc()` dibaca 0 px oleh Electron 44
+  sehingga pendar terpotong dan cahaya hanya terlihat di dalam kartu. Tidak ada ikon tambahan di
+  kartu.
 - Riwayat 2026-12-03: cahaya berputar → karakter kotak 15 keadaan acak → karakter kotak yang keluar
   menyusuri tepi kartu ([v2](../../design/kanvas-indikator-kerja-v2.html),
   [v3](../../design/kanvas-indikator-kerja-v3.html)) → ditolak (terlalu ramai, risiko menimpa kartu

@@ -217,13 +217,11 @@
   --fungu-canvas-sweep-ink: var(--fungu-canvas-brand);
   border-width: var(--fungu-canvas-sweep-width);
   border-color: color-mix(in srgb, var(--fungu-canvas-task) 40%, transparent);
-  /* Kartu memotong isinya; margin clip ikut radius pendar terbesar.
-     Bug 2026-12-03: margin lama (tebal + 6px ≈ 8px) lebih kecil dari sebaran drop-shadow,
-     jadi cahaya terpotong dan hanya tampak di dalam kartu. */
-  overflow: clip;
-  overflow-clip-margin: calc(
-    var(--fungu-canvas-sweep-width) + 30px * max(1, 0.8 / var(--fungu-canvas-k, 1))
-  );
+  /* Bug 2026-12-03: pendar drop-shadow terpotong sehingga cahaya hanya tampak di dalam kartu.
+     Penyebabnya overflow-clip-margin berbasis calc() dibaca 0 px oleh Electron 44 (properti ini
+     hanya menerima panjang literal / var berisi panjang), jadi clip-nya menempel ke kartu.
+     Kartu berjalan dibiarkan visible; judul dan kontrol node sudah memotong dirinya sendiri. */
+  overflow: visible;
 }
 
 .fungu-canvas-sweep {
