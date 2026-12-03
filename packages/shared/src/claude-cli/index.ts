@@ -53,6 +53,7 @@ export {
   claudePermissionResponseLine,
   claudeUserMessageLine,
   classifyClaudeChatError,
+  readClaudeAssistantCallUsage,
   readClaudeQuota,
   readClaudeStreamDelta,
   readClaudeTurnResult,

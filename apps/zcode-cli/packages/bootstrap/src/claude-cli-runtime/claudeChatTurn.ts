@@ -4,6 +4,7 @@
  */
 import type { MessageId, QueryId, TraceContext, TurnId } from "@zcode/contracts";
 import type { TurnResult } from "@zcode/core";
+import type { ClaudeTurnResult } from "@zcode/shared/claude-cli";
 import type { TranscriptSegment, TranscriptTool } from "./transcriptPersistence.js";
 
 export type ClaudeSegment = TranscriptSegment;
@@ -24,6 +25,8 @@ export interface ActiveTurn {
   openText: ClaudeSegment | null;
   openThinking: ClaudeSegment | null;
   toolCallCount: number;
+  /** Usage panggilan API utama terakhir (bukan jumlah giliran); sumber meter konteks. */
+  lastCallUsage?: ClaudeTurnResult["usage"];
   startedAt: number;
   /** `false` for CLI auto-started turns synthesized from steered stdin writes. */
   userMessagePersisted: boolean;

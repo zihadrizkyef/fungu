@@ -323,6 +323,31 @@ function claudeContextWindowFromModelUsage(modelUsage: unknown): number | null {
   return bestContextWindow;
 }
 
+/**
+ * Ukuran konteks dari SATU panggilan API: `message.usage` pada baris `assistant`. Berbeda dari
+ * `result.usage` yang menjumlahkan semua panggilan dalam giliran (satu giliran agentik bisa puluhan
+ * panggilan, tiap panggilan membaca ulang cache yang sama), angka ini adalah isi jendela konteks
+ * yang sebenarnya dilihat model. `null` bila baris bukan `assistant` atau tak membawa usage.
+ */
+export function readClaudeAssistantCallUsage(
+  raw: Record<string, unknown>,
+): ClaudeTurnResult["usage"] | null {
+  if (raw.type !== "assistant") return null;
+  const message = raw.message;
+  if (typeof message !== "object" || message === null) return null;
+  const usage = (message as { usage?: unknown }).usage;
+  if (typeof usage !== "object" || usage === null) return null;
+  const record = usage as Record<string, unknown>;
+  const num = (key: string): number =>
+    typeof record[key] === "number" && Number.isFinite(record[key]) ? (record[key] as number) : 0;
+  return {
+    inputTokens: num("input_tokens"),
+    outputTokens: num("output_tokens"),
+    cacheReadTokens: num("cache_read_input_tokens"),
+    cacheWriteTokens: num("cache_creation_input_tokens"),
+  };
+}
+
 /** End-of-turn marker: the `result` line. `system` lines after it do not end the turn. */
 export function readClaudeTurnResult(raw: Record<string, unknown>): ClaudeTurnResult | null {
   if (raw.type !== "result") return null;

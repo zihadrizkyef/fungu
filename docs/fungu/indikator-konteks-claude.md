@@ -29,6 +29,15 @@ meter konteks v4 membaca `usage.inputTokens` sebagai seluruh jendela input (sema
 Anthropic di AI SDK v6). Menjumlahkan `input_tokens + output_tokens` saja akan menghasilkan angka
 jauh lebih kecil dari konteks sebenarnya.
 
+### Bug: used melebihi total (2.7M/1M)
+
+`result.usage` menjumlahkan usage **semua panggilan API** dalam satu giliran. Giliran agentik
+dengan banyak tool membaca ulang cache yang sama di tiap panggilan, jadi `cache_read` terhitung
+berkali-kali dan `used` bisa jauh melewati jendela model. Isi konteks yang sebenarnya adalah usage
+**panggilan model utama terakhir** (`message.usage` pada baris `assistant` terakhir, tanpa
+`parent_tool_use_id`). `result.usage` hanya dipakai sebagai cadangan bila tidak ada baris
+`assistant` pada giliran itu.
+
 ## Sumber data dan pemilik state
 
 Baris `result` CLI juga membawa `modelUsage`, yaitu peta nama model → `contextWindow` (token).
@@ -53,7 +62,8 @@ service/UI dan tidak ada panggilan tambahan ke CLI.
 1. **Syarat tampil**: provider aktif `claude-cli` dan `snapshot.usage.contextWindow` sudah ada
    (setelah giliran Claude pertama). Sebelum itu indikator tidak dirender, sama seperti kuota.
 2. **Angka used**: `input_tokens + cache_read_input_tokens + cache_creation_input_tokens +
-output_tokens`, yaitu seluruh konteks yang dilihat model pada giliran itu.
+output_tokens` dari **panggilan API utama terakhir** giliran itu (`readClaudeAssistantCallUsage`),
+yaitu isi konteks yang dilihat model; bukan jumlah semua panggilan.
 3. **Angka total**: `modelUsage[model utama].contextWindow` dari CLI, bukan konstanta di UI.
    Bila CLI tidak mengirim `modelUsage`, `contextWindow` tidak dikirim dan indikator tetap
    memakai state sebelumnya (tidak dikarang).

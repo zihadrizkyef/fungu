@@ -19,6 +19,7 @@ import {
   claudeControlRequestLine,
   claudeUserMessageLine,
   parseClaudeLine,
+  readClaudeAssistantCallUsage,
   readClaudeQuota,
   readClaudeStreamDelta,
   readClaudeTurnResult,
@@ -701,6 +702,12 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     }
     if (!turn) return;
 
+    // Fungu: ukuran konteks = usage panggilan API utama TERAKHIR. `result.usage` menjumlahkan semua
+    // panggilan dalam giliran, sehingga cache read terhitung berkali-kali (2.7M dari jendela 1M).
+    // Baris subagent sudah keluar lebih awal di atas, jadi hanya panggilan model utama yang masuk.
+    const callUsage = readClaudeAssistantCallUsage(raw);
+    if (callUsage) turn.lastCallUsage = callUsage;
+
     const delta = readClaudeStreamDelta(raw);
     if (delta) handleClaudeDelta(this.streamPort, turn, delta.kind, delta.text);
     if (event.kind === "tool_use") handleClaudeToolUse(this.streamPort, turn, event);
@@ -794,8 +801,10 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
         ...(turn.inputId ? { inputId: turn.inputId } : {}),
       });
     }
-    const usage = result?.usage;
-    // Fungu: `result.usage.input_tokens` dari CLI hanya input yang tidak di-cache. Meter konteks
+    // Fungu: pakai usage panggilan terakhir bila ada; `result.usage` hanya cadangan (jumlah semua
+    // panggilan giliran, membengkak pada giliran dengan banyak tool).
+    const usage = result ? (turn.lastCallUsage ?? result.usage) : undefined;
+    // Fungu: `input_tokens` dari CLI hanya input yang tidak di-cache. Meter konteks
     // v4 memperlakukan `inputTokens` sebagai seluruh jendela input (seperti usage Anthropic di
     // AI SDK v6), jadi cache read/write dilipat ke input di sini agar angka indikator token
     // Claude tidak jatuh ke hitungan kecil (docs/fungu/indikator-konteks-claude.md).
