@@ -12,7 +12,8 @@ export interface ExternalToolRecord {
   startedAt: number;
   /** Nama tool Fungu (Read, Bash, Edit, ...). */
   tool: string;
-  input: Record<string, unknown>;
+  /** Diteruskan apa adanya ke payload `ToolCallScheduled`; engine boleh menyimpan bentuk apa pun. */
+  input: unknown;
   /** Scheduled/Started sudah dipancarkan. */
   emitted?: boolean;
   /** ToolCallResult sudah dipancarkan. */

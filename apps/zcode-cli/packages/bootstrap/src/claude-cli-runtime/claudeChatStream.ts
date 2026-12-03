@@ -4,7 +4,12 @@
  */
 import { type ClaudeEvent } from "@zcode/shared/claude-cli";
 import { SessionEventType, createPartId, createToolCallId } from "@zcode/contracts";
-import { appendSegmentDelta, closeSegments } from "../external-engine/index.js";
+import {
+  appendSegmentDelta,
+  closeSegments,
+  finishExternalTool,
+  startExternalTool,
+} from "../external-engine/index.js";
 import { READ_ONLY_TOOLS } from "./claudeChatToolSets.js";
 import type { ActiveTurn, ClaudeToolRecord } from "./claudeChatTurn.js";
 import type { ClaudeSubagentTracker } from "./claudeChatSubagent.js";
@@ -59,25 +64,14 @@ export function handleClaudeToolUse(port: ClaudeStreamPort, turn: ActiveTurn, ev
     const tool = typeof block.name === "string" ? block.name : "tool";
     const input = typeof block.input === "object" && block.input !== null ? block.input : {};
     const startedAt = Date.now();
-    port.tools.set(key, { partId: createPartId(), startedAt, tool, input });
-    turn.toolCallCount += 1;
+    const record: ClaudeToolRecord = { partId: createPartId(), startedAt, tool, input };
+    port.tools.set(key, record);
     // Subagent (`Task`/`Agent`) → SubagentSpawned sebelum tool row: baris subagent dipasangkan
-    // lewat parentToolCallId, bukan urutan (docs/fungu/subagent-aktivitas-claude.md).
+    // lewat parentToolCallId, bukan urutan (docs/fungu/subagent-aktivitas-claude.md). Hook ini
+    // tidak membaca `turn.toolCallCount`, jadi kenaikannya boleh pindah ke dalam helper.
     port.subagents.onToolUse(port, turn, block);
-    port.emit(turn, SessionEventType.ToolCallScheduled, {
-      toolCallId,
-      toolName: tool,
-      assistantMessageId: turn.assistantMessageId,
-      input,
-      schedule: { parallelGroups: [[toolCallId]], executionOrder: [toolCallId] },
-    });
-    port.emit(turn, SessionEventType.ToolCallStarted, {
-      toolCallId,
-      toolName: tool,
-      startedAt: new Date(startedAt),
-      readOnly: READ_ONLY_TOOLS.has(tool),
-    });
-    port.persist(() => port.saveToolPart(turn, key, "pending"), "tool part");
+    // Scheduled + Started + baris pending lewat helper bersama (docs/fungu/mesin-luar-agnostik.md).
+    startExternalTool(port, turn, key, record, READ_ONLY_TOOLS.has(tool));
   }
 }
 
@@ -107,19 +101,9 @@ export function handleClaudeToolResult(
               )
               .join("\n")
           : JSON.stringify(content ?? "");
-    port.emit(turn, SessionEventType.ToolCallResult, {
-      toolCallId,
-      result: {
-        success,
-        content: text,
-        ...(success ? {} : { error: { type: "tool_error", message: text.slice(0, 500) } }),
-      },
-      duration: Math.max(0, Date.now() - record.startedAt),
-    });
-    port.persist(
-      () => port.saveToolPart(turn, key, success ? "completed" : "error", text),
-      "tool result",
-    );
+    // ToolCallResult + baris completed/error lewat helper; hasil kedua untuk tool yang sama diabaikan
+    // helper (`finished`), sedangkan `onToolResult` tetap idempoten lewat `running.delete`.
+    finishExternalTool(port, turn, key, record, success, text);
     port.subagents.onToolResult(port, turn, key, record.tool, success, text);
   }
 }
