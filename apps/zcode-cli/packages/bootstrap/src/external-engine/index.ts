@@ -31,6 +31,7 @@ export {
   type ExternalPromptQueueDeps,
   type ExternalQueueRunner,
 } from "./promptQueue.js";
+export type { ExternalActiveTurn } from "./turn.js";
 export { isAllowAnswer, isRememberAnswer } from "./permissionAnswer.js";
 export {
   createEngineInteractionBridge,
