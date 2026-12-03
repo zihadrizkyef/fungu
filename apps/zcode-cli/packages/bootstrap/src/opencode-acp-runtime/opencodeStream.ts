@@ -9,7 +9,12 @@
  * permission request / the result) so the row shows the real command or path from the start.
  */
 import { SessionEventType, createPartId, createToolCallId } from "@zcode/contracts";
-import { appendSegmentDelta, closeSegments } from "../external-engine/index.js";
+import {
+  appendSegmentDelta,
+  closeSegments,
+  finishExternalTool,
+  startExternalTool,
+} from "../external-engine/index.js";
 import {
   isReadOnlyOpencodeTool,
   normalizeOpencodeTool,
@@ -114,24 +119,8 @@ export function ensureToolStarted(
   key: string,
   record: OpencodeToolRecord,
 ): void {
-  if (record.emitted) return;
-  record.emitted = true;
-  const toolCallId = createToolCallId(key);
-  turn.toolCallCount += 1;
-  port.emit(turn, SessionEventType.ToolCallScheduled, {
-    toolCallId,
-    toolName: record.tool,
-    assistantMessageId: turn.assistantMessageId,
-    input: record.input,
-    schedule: { parallelGroups: [[toolCallId]], executionOrder: [toolCallId] },
-  });
-  port.emit(turn, SessionEventType.ToolCallStarted, {
-    toolCallId,
-    toolName: record.tool,
-    startedAt: new Date(record.startedAt),
-    readOnly: isReadOnlyOpencodeTool(record.tool),
-  });
-  port.persist(() => port.saveToolPart(turn, key, "pending"), "tool part");
+  // Siklus hidup tool bersama (Scheduled/Started sekali, baris pending) ada di helper external-engine.
+  startExternalTool(port, turn, key, record, isReadOnlyOpencodeTool(record.tool));
 }
 
 function finishTool(
@@ -142,19 +131,9 @@ function finishTool(
   success: boolean,
   text: string,
 ): void {
-  if (record.finished) return;
-  record.finished = true;
+  // Teks default kegagalan tetap milik opencode; helper memakai `body` apa adanya.
   const body = success ? text : text || "Tool failed";
-  port.emit(turn, SessionEventType.ToolCallResult, {
-    toolCallId: createToolCallId(key),
-    result: {
-      success,
-      content: body,
-      ...(success ? {} : { error: { type: "tool_error", message: body.slice(0, 500) } }),
-    },
-    duration: Math.max(0, Date.now() - record.startedAt),
-  });
-  port.persist(() => port.saveToolPart(turn, key, success ? "completed" : "error", body), "tool result");
+  finishExternalTool(port, turn, key, record, success, body);
 }
 
 const asRecord = (value: unknown): Record<string, unknown> =>
