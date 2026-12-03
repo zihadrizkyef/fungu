@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -641,7 +642,13 @@ export const CanvasView = memo(function CanvasView({
       />
       <div
         className="fungu-canvas-scene"
-        style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.k})` }}
+        style={
+          {
+            transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.k})`,
+            // Fungu: zoom kamera untuk CSS agar border node berjalan menebal saat zoom-out.
+            "--fungu-canvas-k": camera.k,
+          } as CSSProperties
+        }
       >
         <svg className="fungu-canvas-edges" aria-hidden="true">
           <defs>

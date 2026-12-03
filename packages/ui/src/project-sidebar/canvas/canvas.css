@@ -180,8 +180,47 @@
   --fungu-canvas-node-fill: var(--fungu-canvas-task-fill);
 }
 
+/*
+ * Node chat berjalan: segmen cahaya amber berputar mengitari border (opsi B di
+ * design/kanvas-indikator-kerja.html). Titik 6px berdenyut saja hilang saat zoom-out, jadi
+ * seluruh tepi kartu yang bergerak. Border digambar dengan conic-gradient di border-box; dua
+ * lapis padding-box (latar kanvas + tint node) menjaga isi kartu tetap sama dengan node biasa.
+ * Tebal border dikompensasi zoom kamera (--fungu-canvas-k) supaya tidak menipis di bawah ~2px.
+ */
+@property --fungu-canvas-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .fungu-canvas-node--task.is-running {
-  border-color: color-mix(in srgb, var(--fungu-canvas-brand) 62%, var(--fungu-canvas-task));
+  --fungu-canvas-sweep-head: var(--fungu-canvas-brand);
+  --fungu-canvas-sweep-tail: color-mix(in srgb, var(--fungu-canvas-task) 40%, transparent);
+  --fungu-canvas-sweep-base: var(--fungu-canvas-bg);
+  border-color: transparent;
+  border-width: calc(2px * max(1, 0.8 / var(--fungu-canvas-k, 1)));
+  background:
+    linear-gradient(var(--fungu-canvas-node-fill), var(--fungu-canvas-node-fill)) padding-box,
+    linear-gradient(var(--fungu-canvas-sweep-base), var(--fungu-canvas-sweep-base)) padding-box,
+    conic-gradient(
+        from var(--fungu-canvas-sweep),
+        var(--fungu-canvas-sweep-head) 0 25%,
+        var(--fungu-canvas-sweep-tail) 40% 85%,
+        var(--fungu-canvas-sweep-head)
+      )
+      border-box;
+  animation: fungu-canvas-sweep 1.6s linear infinite;
+}
+
+/* Titik status ikut diam; satu gerakan per kartu sudah cukup. */
+.fungu-canvas-node--task.is-running .fungu-canvas-status.is-running {
+  animation: none;
+}
+
+@keyframes fungu-canvas-sweep {
+  to {
+    --fungu-canvas-sweep: 360deg;
+  }
 }
 
 .fungu-canvas-node--task.is-attention,
@@ -210,6 +249,25 @@
 
 .fungu-canvas-node.is-selected {
   z-index: 3;
+}
+
+/* Node terpilih/aktif yang berjalan: kartu tetap solid brand, segmen berputar memakai warna ink. */
+.fungu-canvas-node--task.is-running.is-selected,
+.fungu-canvas-node--task.is-running.is-active {
+  --fungu-canvas-node-fill: var(--fungu-canvas-brand-strong);
+  --fungu-canvas-sweep-head: var(--fungu-canvas-brand-ink);
+  --fungu-canvas-sweep-tail: var(--fungu-canvas-brand-strong);
+  --fungu-canvas-sweep-base: var(--fungu-canvas-brand-strong);
+  border-color: transparent;
+  background:
+    linear-gradient(var(--fungu-canvas-node-fill), var(--fungu-canvas-node-fill)) padding-box,
+    conic-gradient(
+        from var(--fungu-canvas-sweep),
+        var(--fungu-canvas-sweep-head) 0 25%,
+        var(--fungu-canvas-sweep-tail) 40% 85%,
+        var(--fungu-canvas-sweep-head)
+      )
+      border-box;
 }
 
 .fungu-canvas-node.is-selected .fungu-canvas-node-title,
@@ -809,7 +867,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fungu-canvas-status.is-running {
+  .fungu-canvas-status.is-running,
+  .fungu-canvas-node--task.is-running {
     animation: none;
   }
   .fungu-canvas-node,
