@@ -158,6 +158,9 @@ export const CanvasView = memo(function CanvasView({
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [resizingKey, setResizingKey] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
+  // Scene memakai will-change hanya selama pan/zoom; lihat catatan di canvas.css.
+  const [sceneMoving, setSceneMoving] = useState(false);
+  const [rasterTick, setRasterTick] = useState(0);
   const [hintHidden, setHintHidden] = useState(false);
   // HUD menyingkir saat kanvas digeser/di-zoom (bukan saat klik biasa) lalu kembali.
   const { hidden: hudHidden, hold: holdHudAside, release: releaseHud } = useCanvasHudAutoHide();
@@ -200,6 +203,30 @@ export const CanvasView = memo(function CanvasView({
     setCamera(next);
   }, []);
 
+  const sceneMoveTimerRef = useRef<number | null>(null);
+  /*
+   * Menandai scene sedang bergerak (pan/zoom): will-change dipasang supaya interaksi tetap
+   * halus, lalu dilepas setelah jeda. Saat lepas, rasterTick berganti untuk memaksa repaint
+   * layer scene, sehingga Chromium meraster ulang pada skala zoom terbaru (tanpa ini teks
+   * tetap buram sampai ada hover/repaint lain — keluhan 2026-12-03).
+   */
+  const markSceneMoving = useCallback(() => {
+    setSceneMoving(true);
+    if (sceneMoveTimerRef.current !== null) window.clearTimeout(sceneMoveTimerRef.current);
+    sceneMoveTimerRef.current = window.setTimeout(() => {
+      sceneMoveTimerRef.current = null;
+      setSceneMoving(false);
+      setRasterTick((tick) => (tick + 1) % 2);
+    }, 180);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (sceneMoveTimerRef.current !== null) window.clearTimeout(sceneMoveTimerRef.current);
+    },
+    [],
+  );
+
   const fitView = useCallback(() => {
     const element = containerRef.current;
     if (!element) return;
@@ -227,7 +254,8 @@ export const CanvasView = memo(function CanvasView({
       x: padX + (availWidth - bounds.width * scale) / 2 - bounds.x * scale,
       y: padTop + (availHeight - bounds.height * scale) / 2 - bounds.y * scale,
     });
-  }, [commitCamera]);
+    markSceneMoving();
+  }, [commitCamera, markSceneMoving]);
   fitViewRef.current = fitView;
 
   useLayoutEffect(() => {
@@ -370,8 +398,9 @@ export const CanvasView = memo(function CanvasView({
         x: localX - (localX - current.x) * (nextScale / current.k),
         y: localY - (localY - current.y) * (nextScale / current.k),
       });
+      markSceneMoving();
     },
-    [commitCamera],
+    [commitCamera, markSceneMoving],
   );
 
   useEffect(() => {
@@ -383,6 +412,7 @@ export const CanvasView = memo(function CanvasView({
       holdHudAside();
       releaseHud(650);
       closeMenu();
+      markSceneMoving();
       const unit = event.deltaMode === 1 ? 16 : 1;
       if (event.ctrlKey || event.metaKey) {
         const rate = isMouseWheel(event) ? CANVAS_ZOOM_RATE_WHEEL : CANVAS_ZOOM_RATE_PINCH;
@@ -399,7 +429,7 @@ export const CanvasView = memo(function CanvasView({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, [closeMenu, commitCamera, holdHudAside, releaseHud, zoomAt]);
+  }, [closeMenu, commitCamera, holdHudAside, markSceneMoving, releaseHud, zoomAt]);
 
   useEffect(() => {
     if (selectedKey === null && selectedProjectKey === null) return;
@@ -641,7 +671,11 @@ export const CanvasView = memo(function CanvasView({
         onOpenPluginStore={onOpenPluginStore}
       />
       <div
-        className="fungu-canvas-scene"
+        className={cn(
+          "fungu-canvas-scene",
+          (panning || sceneMoving) && "is-moving",
+          rasterTick === 0 ? "is-reraster-a" : "is-reraster-b",
+        )}
         style={
           {
             transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.k})`,

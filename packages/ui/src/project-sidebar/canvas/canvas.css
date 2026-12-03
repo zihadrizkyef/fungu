@@ -70,7 +70,29 @@
   width: 1px;
   height: 1px;
   transform-origin: 0 0;
+}
+
+/*
+ * will-change hanya selama pan/zoom. Kalau dipasang permanen, Chromium menyimpan tekstur
+ * scene pada skala lama lalu hanya menskalakannya di kompositor: setelah zoom teks terlihat
+ * buram sampai ada repaint (mis. hover node). Saat interaksi selesai kelas dilepas supaya
+ * scene diraster ulang pada skala baru dan tampil tajam.
+ */
+.fungu-canvas-scene.is-moving {
   will-change: transform;
+}
+
+/*
+ * Dua latar transparan yang hanya berbeda arah gradien: dipakai bergantian setiap zoom
+ * selesai untuk memicu invalidasi paint scene (tanpa efek visual) sehingga tekstur
+ * diraster ulang pada skala terbaru.
+ */
+.fungu-canvas-scene.is-reraster-a {
+  background-image: linear-gradient(0deg, transparent, transparent);
+}
+
+.fungu-canvas-scene.is-reraster-b {
+  background-image: linear-gradient(180deg, transparent, transparent);
 }
 
 .fungu-canvas-edges {
