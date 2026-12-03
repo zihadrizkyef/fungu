@@ -31,6 +31,10 @@ export {
 } from "./promptQueue.js";
 export { isAllowAnswer, isRememberAnswer } from "./permissionAnswer.js";
 export {
+  createEngineInteractionBridge,
+  type EngineInteractionBridge,
+} from "./interactionBridge.js";
+export {
   appendSegmentDelta,
   closeSegments,
   type SegmentEmit,
