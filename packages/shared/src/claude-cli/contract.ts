@@ -116,6 +116,8 @@ export interface ClaudeChatArgsOptions {
   model?: string | null;
   effort?: string | null;
   permissionMode?: string | null;
+  /** Server MCP yang diblokir lewat `--settings deniedMcpServers` (lihat `mcp.ts`). */
+  deniedMcpServers?: readonly string[];
 }
 
 /** Answer to a `can_use_tool` control request. */

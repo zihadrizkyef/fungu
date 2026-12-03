@@ -36,6 +36,12 @@ export {
   resolveClaudeEffort,
   toClaudeModelList,
 } from "./models.js";
+export {
+  CLAUDE_MCP_STATUS_REQUEST_ID,
+  claudeDeniedMcpSettings,
+  claudeMcpStatusLine,
+  parseUnauthenticatedClaudeAiConnectors,
+} from "./mcp.js";
 export { parseClaudeLoginStatus, parseClaudeVersion } from "./status.js";
 export {
   CLAUDE_INTERACTION_PREFIX,

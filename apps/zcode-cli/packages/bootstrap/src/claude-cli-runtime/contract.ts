@@ -36,6 +36,8 @@ export interface ClaudeChatSessionOptions {
    * `claudePermissionModeFromSessionMode`. `null` = no flag; `claude -p` starts in Manual.
    */
   permissionMode?: string | null;
+  /** Konektor claude.ai `needs-auth` yang diblokir (`--settings deniedMcpServers`). */
+  deniedMcpServers?: readonly string[];
   /** Claude `session_id` from a previous process (`--resume`). */
   resumeSessionId?: string | null;
   env?: NodeJS.ProcessEnv;

@@ -143,6 +143,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
         model: options.model,
         effort: options.effort,
         permissionMode: options.permissionMode,
+        deniedMcpServers: options.deniedMcpServers,
       }),
       {
         cwd: options.workingDirectory,

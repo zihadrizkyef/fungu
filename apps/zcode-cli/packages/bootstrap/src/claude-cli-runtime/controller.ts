@@ -31,6 +31,7 @@ import {
 import { readableTitleText } from "@zcode/shared/session-title-text";
 import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
+import { unauthenticatedClaudeAiConnectors } from "./claudeMcpConnectors.js";
 import type { ClaudeAdmitOptions, ClaudeModelSelection } from "./contract.js";
 import type { ExternalEngineController } from "../external-engine/index.js";
 import { buildCatchUp } from "./contextCatchUp.js";
@@ -178,12 +179,17 @@ export function createClaudeChatController(deps: {
     }
     const stored = await readStoredClaudeSession(deps.sessionStore, deps.sessionId);
     const effort = selection.options?.reasoningLevel ?? null;
+    // Konektor claude.ai needs-auth menutupi MCP plugin/user ber-URL sama di `-p`; blokir.
+    const deniedMcpServers = await unauthenticatedClaudeAiConnectors({
+      workingDirectory: deps.workingDirectory,
+    });
     session = new ClaudeChatSession({
       sessionId: deps.sessionId,
       workingDirectory: deps.workingDirectory,
       model: selection.modelId,
       effort,
       permissionMode: claudeMode,
+      deniedMcpServers,
       resumeSessionId: stored?.claudeSessionId ?? null,
       traceContext: deps.traceContext,
       appendEvent: deps.appendEvent,

@@ -16,6 +16,7 @@ import {
   isClaudeQuotaLimitText,
   parseClaudeQuotaReset,
 } from "./quota.js";
+import { claudeDeniedMcpSettings } from "./mcp.js";
 
 /** Generic session-store entry type that stores the Claude `session_id` (no schema change). */
 export const CLAUDE_SESSION_ENTRY_TYPE = "fungu:claude-session-id";
@@ -50,6 +51,8 @@ export function buildClaudeChatArgs(options: ClaudeChatArgsOptions = {}): string
   if (options.resumeSessionId) args.push("--resume", options.resumeSessionId);
   if (options.model) args.push("--model", options.model);
   if (options.effort) args.push("--effort", options.effort);
+  const deniedMcp = claudeDeniedMcpSettings(options.deniedMcpServers ?? []);
+  if (deniedMcp) args.push("--settings", deniedMcp);
   return args;
 }
 
