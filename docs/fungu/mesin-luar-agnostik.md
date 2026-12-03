@@ -21,6 +21,35 @@ Yang belum agnostik (alasan refaktor):
 3. **Pemetaan stream ganda.** Setiap engine memetakan protokolnya langsung ke `SessionEvent` (`claudeChatStream.ts`, `opencodeStream.ts`), jadi aturan tool row, hasil tool, dan segmen teks diulang.
 4. **Fitur hanya di Claude:** judul AI, proses idle 10 menit, kuota, subagent, konektor MCP, effort.
 
+## Kondisi setelah refaktor (2026-12-04)
+
+Fase A–D sudah dikerjakan di kode (papan: [mesin-luar-agnostik-tasks.md](mesin-luar-agnostik-tasks.md)). Yang sekarang generik:
+
+| Area | Lokasi | Isi |
+| --- | --- | --- |
+| Registry UI | `packages/ui/src/external-engine/` | descriptor per mesin (providerId, capability), `isExternalEngineProvider`, `externalEngineHas`, `isExternalEngineModelValue`, tipe `ExternalEngineModelReadiness`, `combineExternalEngineReadiness` |
+| Kesiapan model | `claude-subscription/useClaudeModelReadiness.ts`, `opencode-engine/` | `SessionPane` menggabung kesiapan semua sumber mesin luar; gerbang draft hanya menerima satu nilai |
+| Interaction bridge | `external-engine/interactionBridge.ts` | `createEngineInteractionBridge(prefix)`; kedua engine memakai wrapper tipis |
+| Session entry | `external-engine/sessionEntry.ts` | `readEngineSessionEntry`, `writeEngineSessionEntry`, `writeEngineModelSelection` |
+| Catch-up | `external-engine/catchUp.ts` | `catchUpLabel` memakai `agentLabel` dari registry; tidak ada literal `"claude-cli"` di runtime opencode |
+| Tipe giliran dasar | `external-engine/turn.ts` | `ExternalActiveTurn` |
+| Siklus hidup tool | `external-engine/toolLifecycle.ts` | `startExternalTool`, `finishExternalTool`; dipakai Claude dan opencode |
+| Penutup proses idle | `external-engine/idleReaper.ts` | `createIdleReaper`; aktif untuk Claude dan opencode (capability `idleReap`) |
+| Judul sesi otomatis | `opencode-acp-runtime/opencodeStream.ts` | `session_info_update` opencode diteruskan ke `persistGeneratedTitle`, sekali per sesi Fungu (capability `autoTitle`) |
+
+Yang sengaja tetap per mesin:
+
+- Adapter protokol: proses, handshake, kirim prompt, batal, jawab izin, dan terjemahan stream.
+- Fitur khusus Claude: kuota dan lanjut otomatis, login, subagent, konektor MCP.
+- Kontrol effort (capability `effort`) dan grup model (`useClaudeComposerModels`, `useOpencodeComposerModels`).
+
+Yang belum selesai:
+
+- `Root.tsx` belum memakai gabungan kesiapan (lihat Catatan terbuka di papan).
+- Union `EngineEvent` belum ada; dari pemetaan stream hanya siklus hidup tool yang diangkat.
+- Gerbang kuota di `SessionPane.tsx` masih memakai `isClaudeCliProvider`. Penggantinya adalah `externalEngineHas(provider, "quota")`, tetapi belum diganti.
+- Uji jendela untuk seluruh fase belum dilakukan; status lengkapnya ada di Log papan (task Z).
+
 ## Arsitektur sasaran
 
 ```
