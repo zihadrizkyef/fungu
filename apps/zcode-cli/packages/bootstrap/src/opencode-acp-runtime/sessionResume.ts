@@ -3,12 +3,12 @@
  * entry (`fungu:opencode-session-id`). A missing entry means a fresh opencode session.
  */
 import { OPENCODE_PROVIDER_ID, OPENCODE_SESSION_ENTRY_TYPE } from "@zcode/shared/opencode";
+import type { SessionId, SessionStorePort } from "@zcode/contracts";
 import {
-  SESSION_ENTRY_MODEL_SELECTION,
-  type SessionId,
-  type SessionStorePort,
-} from "@zcode/contracts";
-import { readEngineSessionEntry, writeEngineSessionEntry } from "../external-engine/index.js";
+  readEngineSessionEntry,
+  writeEngineModelSelection,
+  writeEngineSessionEntry,
+} from "../external-engine/index.js";
 
 export interface StoredOpencodeSession {
   opencodeSessionId: string;
@@ -46,19 +46,10 @@ export function writeStoredOpencodeSession(
  * Registry ZCode tidak mengenal `opencode-acp`, jadi restore hanya menyimpannya sebagai niat
  * (`restoredModelSelection`) dan tidak mengikatnya ke runtime — itu memang yang diinginkan.
  */
-export async function writeOpencodeModelSelection(
+export function writeOpencodeModelSelection(
   store: SessionStorePort | undefined,
   sessionId: SessionId,
   modelId: string,
 ): Promise<void> {
-  if (!store?.saveSessionEntry) return;
-  const now = Date.now();
-  await store.saveSessionEntry({
-    id: `${sessionId}:runtime-model-selection`,
-    sessionID: sessionId,
-    type: SESSION_ENTRY_MODEL_SELECTION,
-    touchSession: false,
-    time: { created: now, updated: now },
-    data: { providerId: OPENCODE_PROVIDER_ID, modelId },
-  });
+  return writeEngineModelSelection(store, sessionId, OPENCODE_PROVIDER_ID, { modelId });
 }

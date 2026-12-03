@@ -50,4 +50,8 @@ export {
   type TranscriptSegment,
   type TranscriptTool,
 } from "./transcript.js";
-export { readEngineSessionEntry, writeEngineSessionEntry } from "./sessionEntry.js";
+export {
+  readEngineSessionEntry,
+  writeEngineModelSelection,
+  writeEngineSessionEntry,
+} from "./sessionEntry.js";
