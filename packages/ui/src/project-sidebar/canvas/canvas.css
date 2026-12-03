@@ -202,47 +202,8 @@
   --fungu-canvas-node-fill: var(--fungu-canvas-task-fill);
 }
 
-/*
- * Node chat berjalan: segmen cahaya amber berputar mengitari border (opsi B di
- * design/kanvas-indikator-kerja.html). Titik 6px berdenyut saja hilang saat zoom-out, jadi
- * seluruh tepi kartu yang bergerak. Border digambar dengan conic-gradient di border-box; dua
- * lapis padding-box (latar kanvas + tint node) menjaga isi kartu tetap sama dengan node biasa.
- * Tebal border dikompensasi zoom kamera (--fungu-canvas-k) supaya tidak menipis di bawah ~2px.
- */
-@property --fungu-canvas-sweep {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 .fungu-canvas-node--task.is-running {
-  --fungu-canvas-sweep-head: var(--fungu-canvas-brand);
-  --fungu-canvas-sweep-tail: color-mix(in srgb, var(--fungu-canvas-task) 40%, transparent);
-  --fungu-canvas-sweep-base: var(--fungu-canvas-bg);
-  border-color: transparent;
-  border-width: calc(2px * max(1, 0.8 / var(--fungu-canvas-k, 1)));
-  background:
-    linear-gradient(var(--fungu-canvas-node-fill), var(--fungu-canvas-node-fill)) padding-box,
-    linear-gradient(var(--fungu-canvas-sweep-base), var(--fungu-canvas-sweep-base)) padding-box,
-    conic-gradient(
-        from var(--fungu-canvas-sweep),
-        var(--fungu-canvas-sweep-head) 0 25%,
-        var(--fungu-canvas-sweep-tail) 40% 85%,
-        var(--fungu-canvas-sweep-head)
-      )
-      border-box;
-  animation: fungu-canvas-sweep 1.6s linear infinite;
-}
-
-/* Titik status ikut diam; satu gerakan per kartu sudah cukup. */
-.fungu-canvas-node--task.is-running .fungu-canvas-status.is-running {
-  animation: none;
-}
-
-@keyframes fungu-canvas-sweep {
-  to {
-    --fungu-canvas-sweep: 360deg;
-  }
+  border-color: color-mix(in srgb, var(--fungu-canvas-brand) 62%, var(--fungu-canvas-task));
 }
 
 .fungu-canvas-node--task.is-attention,
@@ -271,25 +232,6 @@
 
 .fungu-canvas-node.is-selected {
   z-index: 3;
-}
-
-/* Node terpilih/aktif yang berjalan: kartu tetap solid brand, segmen berputar memakai warna ink. */
-.fungu-canvas-node--task.is-running.is-selected,
-.fungu-canvas-node--task.is-running.is-active {
-  --fungu-canvas-node-fill: var(--fungu-canvas-brand-strong);
-  --fungu-canvas-sweep-head: var(--fungu-canvas-brand-ink);
-  --fungu-canvas-sweep-tail: var(--fungu-canvas-brand-strong);
-  --fungu-canvas-sweep-base: var(--fungu-canvas-brand-strong);
-  border-color: transparent;
-  background:
-    linear-gradient(var(--fungu-canvas-node-fill), var(--fungu-canvas-node-fill)) padding-box,
-    conic-gradient(
-        from var(--fungu-canvas-sweep),
-        var(--fungu-canvas-sweep-head) 0 25%,
-        var(--fungu-canvas-sweep-tail) 40% 85%,
-        var(--fungu-canvas-sweep-head)
-      )
-      border-box;
 }
 
 .fungu-canvas-node.is-selected .fungu-canvas-node-title,
@@ -392,12 +334,584 @@
   background: var(--fungu-canvas-brand);
 }
 
-.fungu-canvas-status.is-running {
-  animation: fungu-canvas-pulse 2.4s ease-out infinite;
-}
-
 .fungu-canvas-status.is-attention {
   background: var(--fungu-canvas-danger);
+}
+
+/*
+ * Node bekerja: indikator mini di kanan judul (lihat varian di bawah). Ukuran dibesarkan terbalik terhadap zoom kamera (--fungu-canvas-k) sampai 2x.
+ */
+.fungu-canvas-working {
+  --fungu-canvas-work-scale: clamp(1, 1 / var(--fungu-canvas-k, 1), 3);
+  --fungu-canvas-work-ink: var(--fungu-canvas-brand);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.fungu-canvas-node.is-selected .fungu-canvas-working,
+.fungu-canvas-node.is-active .fungu-canvas-working {
+  --fungu-canvas-work-ink: var(--fungu-canvas-brand-ink);
+}
+
+/*
+ * Kartu yang memuat indikator tidak memotong isinya: saat zoom-out indikator dijaga ~16px di
+ * layar sehingga bisa lebih tinggi dari kartu. Judul tetap memotong teksnya sendiri.
+ */
+.fungu-canvas-node:has(> .fungu-canvas-working) {
+  overflow: visible;
+}
+
+/* Titik belum-dibaca ada di pojok kanan atas; beri jarak supaya tidak menempel. */
+.fungu-canvas-unread + .fungu-canvas-working {
+  margin-inline-end: 6px;
+}
+
+/*
+ * Karakter kotak: satu kotak rounded polos tanpa mata. Keadaannya (data-state) diacak dari React;
+ * tiap keadaan hanya satu gerak sederhana pada badan kotak.
+ */
+.fungu-canvas-buddy-body {
+  --b: calc(16px * var(--fungu-canvas-work-scale));
+  position: relative;
+  display: block;
+  width: var(--b);
+  height: var(--b);
+  transform-origin: 50% 100%;
+}
+
+/*
+ * Bentuk kotak digambar di ::before supaya bisa meliuk (sudut berubah lentur + condong ringan)
+ * terus-menerus, terpisah dari gerak keadaan yang memakai transform di badan.
+ */
+.fungu-canvas-buddy-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--b) * 0.32);
+  background: var(--fungu-canvas-work-ink);
+  animation: fungu-canvas-buddy-wobble 1.3s ease-in-out infinite;
+}
+
+@keyframes fungu-canvas-buddy-wobble {
+  0%,
+  100% {
+    border-radius: 30%;
+    transform: skew(0deg, 0deg);
+  }
+  33% {
+    border-radius: 40% 24% 36% 26%;
+    transform: skew(4deg, -2deg);
+  }
+  66% {
+    border-radius: 26% 38% 24% 40%;
+    transform: skew(-3deg, 2deg);
+  }
+}
+
+/*
+ * Bantuan perasaan. Tiap keadaan memakai tepat satu dari: simbol, warna, partikel, bayangan
+ * (aturan user 2026-12-03).
+ * Mengikuti skill create-icon: kotak 16px dijaga ~16px di layar saat zoom-out, detail minimal
+ * 1/4 kotak, kontras >= 3:1, dan makna dibawa gerak badan (bantuan hanya penguat).
+ *   simbol:   happy hati, squish elipsis, dizzy bintang, scared !, think ?, proud kilau,
+ *             sleepy z, dance nada
+ *   warna:    angry merah
+ *   partikel: run debu, excited kilau, sad air mata
+ *   bayangan: jump, search, flip
+ */
+.fungu-canvas-buddy {
+  --fungu-canvas-buddy-color: var(--fungu-canvas-work-ink);
+  position: relative;
+}
+
+.fungu-canvas-buddy-body::before {
+  background: var(--fungu-canvas-buddy-color);
+  transition: background-color 0.3s;
+}
+
+.fungu-canvas-buddy[data-state="angry"] {
+  --fungu-canvas-buddy-color: color-mix(in srgb, var(--fungu-canvas-work-ink) 30%, #e5402e);
+}
+
+/* Simbol: melayang di atas kotak, muncul ulang setiap kali keadaan berganti (key={state}). */
+.fungu-canvas-buddy-emote {
+  position: absolute;
+  left: 60%;
+  bottom: calc(16px * var(--fungu-canvas-work-scale) * 0.85);
+  font-size: calc(12px * var(--fungu-canvas-work-scale));
+  font-weight: 800;
+  paint-order: stroke fill;
+  -webkit-text-stroke: calc(2px * var(--fungu-canvas-work-scale)) var(--fungu-canvas-bg);
+  line-height: 1;
+  color: var(--fungu-canvas-work-ink);
+  pointer-events: none;
+  animation: fungu-canvas-buddy-emote 1.4s ease-out infinite;
+}
+
+.fungu-canvas-buddy[data-state="happy"] .fungu-canvas-buddy-emote {
+  color: #e5486b;
+}
+
+.fungu-canvas-buddy[data-state="dizzy"] .fungu-canvas-buddy-emote {
+  animation: fungu-canvas-buddy-emote-spin 0.8s linear infinite;
+}
+
+@keyframes fungu-canvas-buddy-emote {
+  0% {
+    opacity: 0;
+    transform: translateY(2px) scale(0.6);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3px) scale(1);
+  }
+}
+
+@keyframes fungu-canvas-buddy-emote-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* Bayangan: elips di bawah kotak, mengecil saat kotak naik. Hanya untuk keadaan yang memakainya. */
+.fungu-canvas-buddy-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-4px * var(--fungu-canvas-work-scale));
+  width: calc(16px * var(--fungu-canvas-work-scale));
+  height: calc(3px * var(--fungu-canvas-work-scale));
+  margin-left: calc(-8px * var(--fungu-canvas-work-scale));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-foreground) 35%, transparent);
+  opacity: 0;
+}
+
+.fungu-canvas-buddy:is(
+    [data-state="jump"],
+    [data-state="search"],
+    [data-state="flip"]
+  )
+  .fungu-canvas-buddy-shadow {
+  opacity: 1;
+}
+
+.fungu-canvas-buddy[data-state="jump"] .fungu-canvas-buddy-shadow {
+  animation: fungu-canvas-buddy-shadow 0.55s ease-in-out infinite;
+}
+
+.fungu-canvas-buddy[data-state="flip"] .fungu-canvas-buddy-shadow {
+  animation: fungu-canvas-buddy-shadow 1.1s ease-in-out infinite;
+}
+
+@keyframes fungu-canvas-buddy-shadow {
+  0%,
+  100% {
+    transform: scaleX(1.1);
+    opacity: 1;
+  }
+  45%,
+  55% {
+    transform: scaleX(0.5);
+    opacity: 0.45;
+  }
+}
+
+/* Partikel: dua butir (::before/::after) yang bentuk dan arah geraknya ikut keadaan. */
+.fungu-canvas-buddy-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fungu-canvas-buddy-fx::before,
+.fungu-canvas-buddy-fx::after {
+  content: "";
+  position: absolute;
+  width: calc(4px * var(--fungu-canvas-work-scale));
+  height: calc(4px * var(--fungu-canvas-work-scale));
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* Debu di kaki (lari). */
+.fungu-canvas-buddy[data-state="run"] .fungu-canvas-buddy-fx::before,
+.fungu-canvas-buddy[data-state="run"] .fungu-canvas-buddy-fx::after {
+  bottom: 0;
+  left: -20%;
+  background: color-mix(in srgb, var(--color-foreground) 55%, transparent);
+  animation: fungu-canvas-buddy-dust 0.55s ease-out infinite;
+}
+
+.fungu-canvas-buddy[data-state="run"] .fungu-canvas-buddy-fx::after {
+  left: auto;
+  right: -20%;
+  animation-name: fungu-canvas-buddy-dust-r;
+}
+
+/* Kilau (girang). */
+.fungu-canvas-buddy[data-state="excited"] .fungu-canvas-buddy-fx::before,
+.fungu-canvas-buddy[data-state="excited"] .fungu-canvas-buddy-fx::after {
+  top: 0;
+  left: -25%;
+  background: #ffd23f;
+  animation: fungu-canvas-buddy-sparkle 0.6s ease-out infinite;
+}
+
+.fungu-canvas-buddy[data-state="excited"] .fungu-canvas-buddy-fx::after {
+  left: 110%;
+  animation-delay: 0.3s;
+}
+
+/* Air mata jatuh (sedih). */
+.fungu-canvas-buddy[data-state="sad"] .fungu-canvas-buddy-fx::before,
+.fungu-canvas-buddy[data-state="sad"] .fungu-canvas-buddy-fx::after {
+  top: 40%;
+  left: 20%;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: #5b8fd9;
+  animation: fungu-canvas-buddy-tear 1s ease-in infinite;
+}
+
+.fungu-canvas-buddy[data-state="sad"] .fungu-canvas-buddy-fx::after {
+  left: 65%;
+  animation-delay: 0.5s;
+}
+
+@keyframes fungu-canvas-buddy-dust {
+  0% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-6px * var(--fungu-canvas-work-scale)), calc(-3px * var(--fungu-canvas-work-scale))) scale(0.3);
+  }
+}
+
+@keyframes fungu-canvas-buddy-dust-r {
+  0% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(6px * var(--fungu-canvas-work-scale)), calc(-3px * var(--fungu-canvas-work-scale))) scale(0.3);
+  }
+}
+
+@keyframes fungu-canvas-buddy-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-6px * var(--fungu-canvas-work-scale))) scale(0.4);
+  }
+}
+
+@keyframes fungu-canvas-buddy-tear {
+  0% {
+    opacity: 0.95;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(9px * var(--fungu-canvas-work-scale)));
+  }
+}
+
+/* Lompat: badan naik-turun dengan sedikit pipih saat mendarat. */
+.fungu-canvas-buddy[data-state="jump"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-jump 0.55s ease-in-out infinite;
+}
+
+/* Senang: dua lompatan kecil riang sambil miring kiri-kanan. */
+.fungu-canvas-buddy[data-state="happy"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-sway 0.7s ease-in-out infinite;
+}
+
+/* Marah: badan mengembang dan bergetar keras. */
+.fungu-canvas-buddy[data-state="angry"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-shake 0.09s linear infinite;
+}
+
+/* Lari: badan condong ke depan, maju-mundur cepat sambil memantul. */
+.fungu-canvas-buddy[data-state="run"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-run 0.4s linear infinite;
+}
+
+/* Lelah: badan pelan memipih lalu kembali, seperti menghela napas. */
+.fungu-canvas-buddy[data-state="squish"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-squish 1.4s ease-in-out infinite;
+}
+
+/* Pusing: berputar goyah di tempat. */
+.fungu-canvas-buddy[data-state="dizzy"] .fungu-canvas-buddy-body {
+  transform-origin: 50% 50%;
+  animation: fungu-canvas-buddy-dizzy 1.2s ease-in-out infinite;
+}
+
+/* Girang: lompatan kecil sangat cepat berulang. */
+.fungu-canvas-buddy[data-state="excited"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-excited 0.22s ease-in-out infinite;
+}
+
+/* Sedih: pelan merosot pendek dan lesu. */
+.fungu-canvas-buddy[data-state="sad"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-sad 2s ease-in-out infinite;
+}
+
+/* Takut: meloncat mundur lalu gemetar kecil. */
+.fungu-canvas-buddy[data-state="scared"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-scared 1.4s ease-out infinite;
+}
+
+/* Berpikir: miring pelan ke satu sisi dan diam sejenak, lalu ke sisi lain. */
+.fungu-canvas-buddy[data-state="think"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-think 2.4s ease-in-out infinite;
+}
+
+/* Bangga: meninggi tegak lalu bertahan. */
+.fungu-canvas-buddy[data-state="proud"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-proud 1.8s ease-in-out infinite;
+}
+
+/* Mengantuk: perlahan rebah ke samping lalu tersentak bangun. */
+.fungu-canvas-buddy[data-state="sleepy"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-sleepy 2.2s ease-in infinite;
+}
+
+/* Menari: geser kiri-kanan berirama sambil memutar. */
+.fungu-canvas-buddy[data-state="dance"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-dance 0.8s ease-in-out infinite;
+}
+
+/* Mencari: bergeser ke kiri, berhenti, ke kanan, berhenti. */
+.fungu-canvas-buddy[data-state="search"] .fungu-canvas-buddy-body {
+  animation: fungu-canvas-buddy-search 2s ease-in-out infinite;
+}
+
+/* Salto: lompat sambil berputar penuh. */
+.fungu-canvas-buddy[data-state="flip"] .fungu-canvas-buddy-body {
+  transform-origin: 50% 50%;
+  animation: fungu-canvas-buddy-flip 1.1s ease-in-out infinite;
+}
+
+@keyframes fungu-canvas-buddy-dizzy {
+  0%,
+  100% {
+    transform: rotate(0) translateX(0);
+  }
+  25% {
+    transform: rotate(-25deg) translateX(calc(var(--b) * -0.1));
+  }
+  50% {
+    transform: rotate(20deg) translateX(calc(var(--b) * 0.1));
+  }
+  75% {
+    transform: rotate(-12deg);
+  }
+}
+
+@keyframes fungu-canvas-buddy-excited {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+  50% {
+    transform: translateY(calc(var(--b) * -0.2)) scale(0.96, 1.04);
+  }
+}
+
+@keyframes fungu-canvas-buddy-sad {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.08, 0.72) rotate(-4deg);
+  }
+}
+
+@keyframes fungu-canvas-buddy-scared {
+  0% {
+    transform: translateX(0);
+  }
+  12% {
+    transform: translate(calc(var(--b) * -0.35), calc(var(--b) * -0.25)) scale(0.9);
+  }
+  20%,
+  30%,
+  40%,
+  50%,
+  60% {
+    transform: translateX(calc(var(--b) * -0.3)) scale(0.88);
+  }
+  25%,
+  35%,
+  45%,
+  55% {
+    transform: translateX(calc(var(--b) * -0.24)) scale(0.88);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fungu-canvas-buddy-think {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20%,
+  40% {
+    transform: rotate(-18deg);
+  }
+  60%,
+  80% {
+    transform: rotate(18deg);
+  }
+}
+
+@keyframes fungu-canvas-buddy-proud {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30%,
+  75% {
+    transform: scale(0.88, 1.3);
+  }
+}
+
+@keyframes fungu-canvas-buddy-sleepy {
+  0% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(-40deg) translateY(calc(var(--b) * 0.1));
+  }
+  86% {
+    transform: rotate(6deg) translateY(calc(var(--b) * -0.15));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes fungu-canvas-buddy-dance {
+  0%,
+  100% {
+    transform: translateX(calc(var(--b) * -0.2)) rotate(-15deg);
+  }
+  50% {
+    transform: translateX(calc(var(--b) * 0.2)) rotate(15deg);
+  }
+}
+
+@keyframes fungu-canvas-buddy-search {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  40% {
+    transform: translateX(calc(var(--b) * -0.3));
+  }
+  60%,
+  80% {
+    transform: translateX(calc(var(--b) * 0.3));
+  }
+}
+
+@keyframes fungu-canvas-buddy-flip {
+  0%,
+  15% {
+    transform: translateY(0) rotate(0) scale(1.1, 0.88);
+  }
+  55% {
+    transform: translateY(calc(var(--b) * -0.55)) rotate(-180deg);
+  }
+  90%,
+  100% {
+    transform: translateY(0) rotate(-360deg) scale(1, 1);
+  }
+}
+
+@keyframes fungu-canvas-buddy-jump {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+  45% {
+    transform: translateY(calc(var(--b) * -0.45)) scale(0.95, 1.05);
+  }
+}
+
+@keyframes fungu-canvas-buddy-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  25% {
+    transform: translateY(calc(var(--b) * -0.3)) rotate(-14deg);
+  }
+  50% {
+    transform: translateY(0) rotate(0);
+  }
+  75% {
+    transform: translateY(calc(var(--b) * -0.3)) rotate(14deg);
+  }
+}
+
+@keyframes fungu-canvas-buddy-shake {
+  0%,
+  100% {
+    transform: translateX(calc(var(--b) * -0.1)) scale(1.12);
+  }
+  50% {
+    transform: translateX(calc(var(--b) * 0.1)) scale(1.12);
+  }
+}
+
+@keyframes fungu-canvas-buddy-run {
+  0%,
+  100% {
+    transform: translateX(calc(var(--b) * -0.2)) translateY(0) skewX(-14deg);
+  }
+  25% {
+    transform: translateX(0) translateY(calc(var(--b) * -0.18)) skewX(-14deg);
+  }
+  50% {
+    transform: translateX(calc(var(--b) * 0.2)) translateY(0) skewX(-14deg);
+  }
+  75% {
+    transform: translateX(0) translateY(calc(var(--b) * -0.18)) skewX(-14deg);
+  }
+}
+
+@keyframes fungu-canvas-buddy-squish {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  40% {
+    transform: scale(1.25, 0.7);
+  }
+  70% {
+    transform: scale(0.92, 1.1);
+  }
 }
 
 /* Penanda node chat yang berjalan di worktree (docs/fungu/kanvas.md). */
@@ -876,22 +1390,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes fungu-canvas-pulse {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--fungu-canvas-brand) 45%, transparent);
-  }
-  70% {
-    box-shadow: 0 0 0 5px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .fungu-canvas-status.is-running,
-  .fungu-canvas-node--task.is-running {
-    animation: none;
+  .fungu-canvas-buddy-body,
+  .fungu-canvas-buddy-body::before,
+  .fungu-canvas-buddy-shadow,
+  .fungu-canvas-buddy-emote,
+  .fungu-canvas-buddy-fx::before,
+  .fungu-canvas-buddy-fx::after {
+    animation: none !important;
   }
   .fungu-canvas-node,
   .fungu-canvas-edge,

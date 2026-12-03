@@ -3,6 +3,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
 } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, GitBranch, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
@@ -59,6 +60,76 @@ export interface CanvasTaskNodeViewProps {
   onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasTaskNode): void;
 }
 
+const CANVAS_BUDDY_STATES = [
+  "jump",
+  "happy",
+  "angry",
+  "run",
+  "squish",
+  "dizzy",
+  "excited",
+  "sad",
+  "scared",
+  "think",
+  "proud",
+  "sleepy",
+  "dance",
+  "search",
+  "flip",
+] as const;
+type CanvasBuddyState = (typeof CANVAS_BUDDY_STATES)[number];
+
+/*
+ * Bantuan perasaan per keadaan, tepat satu per keadaan (aturan user 2026-12-03): simbol (emote,
+ * di sini), warna, partikel, dan bayangan (ketiganya di CSS lewat data-state). Tabel pasangan ada
+ * di komentar canvas.css.
+ */
+const CANVAS_BUDDY_EMOTE: Partial<Record<CanvasBuddyState, string>> = {
+  happy: "♥",
+  angry: "#",
+  squish: "…",
+  dizzy: "✦",
+  scared: "!",
+  think: "?",
+  proud: "✧",
+  sleepy: "z",
+  dance: "♪",
+};
+
+/**
+ * Penanda node yang sedang bekerja: satu kotak rounded polos (tanpa mata) yang berganti keadaan
+ * secara acak (15 keadaan: lompat, senang, marah, lari, lelah, pusing, girang, sedih,
+ * takut, berpikir, bangga, mengantuk, menari, mencari, salto) tiap 1,6-2,8 dtk (docs/fungu/kanvas.md). Keadaan hanya
+ * state lokal tampilan; geraknya di CSS per `data-state`.
+ */
+function CanvasWorkingIndicator(_props: { highlighted: boolean }) {
+  const [state, setState] = useState<CanvasBuddyState>("jump");
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      setState((current) => {
+        const options = CANVAS_BUDDY_STATES.filter((item) => item !== current);
+        return options[Math.floor(Math.random() * options.length)] ?? current;
+      });
+      timer = setTimeout(next, 1600 + Math.random() * 1200);
+    };
+    timer = setTimeout(next, 1600 + Math.random() * 1200);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <span className="fungu-canvas-working fungu-canvas-buddy" data-state={state} aria-hidden="true">
+      <span className="fungu-canvas-buddy-shadow" />
+      <span className="fungu-canvas-buddy-body" />
+      <span className="fungu-canvas-buddy-fx" />
+      {CANVAS_BUDDY_EMOTE[state] ? (
+        <span key={state} className="fungu-canvas-buddy-emote">
+          {CANVAS_BUDDY_EMOTE[state]}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export function CanvasTaskNodeView({
   node,
   active,
@@ -97,9 +168,6 @@ export function CanvasTaskNodeView({
       onKeyDown={(event) => onKeyDown(event, node)}
       onContextMenu={(event) => onContextMenu(event, node)}
     >
-      {node.status === "running" ? (
-        <span className="fungu-canvas-status is-running" aria-hidden="true" />
-      ) : null}
       {node.status === "attention" || node.status === "error" ? (
         <span className="fungu-canvas-status is-attention" aria-hidden="true" />
       ) : null}
@@ -117,6 +185,10 @@ export function CanvasTaskNodeView({
       ) : null}
       <span className="fungu-canvas-node-title">{title}</span>
       {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}
+      {/* Fungu: node berjalan memakai karakter kotak berganti keadaan di kanan judul, bukan titik radar (docs/fungu/kanvas.md). */}
+      {node.status === "running" ? (
+        <CanvasWorkingIndicator highlighted={selected || active} />
+      ) : null}
       <CanvasResizeHandles />
     </div>
   );
@@ -176,11 +248,8 @@ export function CanvasProjectNodeView({
       onKeyDown={(event) => onKeyDown(event, node)}
     >
       <span className="fungu-canvas-node-title">{name}</span>
-      {node.hasAttention || node.hasRunning ? (
-        <span
-          className={cn("fungu-canvas-status", node.hasAttention ? "is-attention" : "is-running")}
-          aria-hidden="true"
-        />
+      {node.hasAttention ? (
+        <span className="fungu-canvas-status is-attention" aria-hidden="true" />
       ) : null}
       {/* Fungu: node project/unassigned bisa langsung membuat chat baru; tombol muncul saat hover atau terpilih. */}
       {onCreateChat ? (

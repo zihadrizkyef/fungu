@@ -135,12 +135,20 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   tetap memakai outline agar aksesibilitas tidak hilang.
 - Garis: bezier 1,6 px abu hangat + panah kecil di ujung; garis yang tidak terkait project terpilih
   diredupkan.
-- Status: node chat berjalan = segmen cahaya amber berputar mengitari border (opsi B di
-  [design/kanvas-indikator-kerja.html](../../design/kanvas-indikator-kerja.html), dipilih user
-  2026-12-03) plus titik amber diam; titik merah = butuh kamu, border putus-putus = draf, titik
-  amber kecil di pojok = belum dibaca. Alasan: titik berdenyut 6px hilang saat zoom-out. Tebal
-  border berjalan dikompensasi zoom (`--fungu-canvas-k` dari kamera) supaya tetap terlihat di
-  zoom kecil. Node project yang punya chat berjalan tetap memakai titik berdenyut.
+- Status: titik merah = butuh kamu, border putus-putus = draf, titik amber kecil di pojok = belum
+  dibaca. Node berjalan tidak lagi memakai titik amber berdenyut ("radar", dihapus atas permintaan
+  user 2026-12-03); penandanya border amber + karakter kotak di bawah.
+- Node bekerja: hanya node **chat** yang berjalan; node project tidak memakai penanda kerja (dipilih
+  user 2026-12-03). Penandanya satu kotak rounded amber polos (tanpa mata) di kanan judul yang
+  berganti keadaan acak tiap 1,6-2,8 dtk dari 15 keadaan yang dikenali dari gerak badan (lompat,
+  senang, marah, lari, lelah, pusing, girang, sedih, takut, berpikir, bangga, mengantuk, menari,
+  mencari, salto) dan terus meliuk lentur. Tiap keadaan diperkuat tepat satu bantuan: simbol,
+  warna, partikel, atau bayangan (tabel di komentar `canvas.css`). Desain mengikuti skill
+  create-icon: kotak 16px dijaga sekitar 16px di layar saat zoom-out (kompensasi `--fungu-canvas-k`
+  sampai 3x, kartu tidak memotong indikator), detail minimal 1/4 kotak, kontras >= 3:1, dan makna
+  dibawa gerak sehingga bantuan hanya penguat. Riwayat opsi yang dicoba ada di
+  [design/kanvas-indikator-kerja.html](../../design/kanvas-indikator-kerja.html) dan percakapan
+  2026-12-03 (cahaya berputar, aliran garis, titik mengetik, tuts, wajah, pensil, gir).
 - Chat yang berjalan di worktree menampilkan ikon cabang (`GitBranch`) di depan judul, memakai warna
   node chat; tooltip ikon berisi `<repo> · <bucket>` dari `formatWorktreeLabel`. Ikon ikut warna
   `--fungu-canvas-brand-ink` saat node terpilih/aktif. Tidak ada badge baru di node project.
@@ -148,7 +156,7 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   terlalu ramai.
 - Warna mengikuti token Fungu ([tema-warna.md](tema-warna.md)); tidak menambah palet baru di luar
   kanvas. Tema terang dan gelap sama-sama didukung.
-- `prefers-reduced-motion` mematikan denyut, putaran border, dan transisi.
+- `prefers-reduced-motion` mematikan gerak karakter kotak dan transisi.
 
 ## Fase implementasi
 

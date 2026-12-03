@@ -679,7 +679,7 @@ export const CanvasView = memo(function CanvasView({
         style={
           {
             transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.k})`,
-            // Fungu: zoom kamera untuk CSS agar border node berjalan menebal saat zoom-out.
+            // Fungu: zoom kamera untuk CSS agar titik mengetik di node berjalan membesar saat zoom-out.
             "--fungu-canvas-k": camera.k,
           } as CSSProperties
         }
