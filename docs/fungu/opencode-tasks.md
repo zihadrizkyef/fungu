@@ -37,7 +37,7 @@
 | T10 | Resume + catch-up lintas mesin | done | T6 |
 | T11 | UI: grup "opencode (gratis)" di composer | done | T5, T6 |
 | T12 | Gerbang kesiapan untuk user yang hanya punya opencode | done | T11 |
-| T13 | Uji penerimaan penuh di Fungu Dev + rilis | in-progress (2026-12-02, orchestrator-main) | T7–T12 |
+| T13 | Uji penerimaan penuh di Fungu Dev + rilis | done (2026-12-03) | T7–T12 |
 
 T2 dan T0 bisa jalan paralel. Setelah T6, T7/T9/T10/T11 bisa paralel di worktree berbeda (perhatikan file `opencodeSession.ts` yang dipakai bersama; gabungkan hati-hati).
 
@@ -256,7 +256,8 @@ Ambigu (tidak tertangkap pola lama, tanpa penanda harga di `configOptions`): `op
 
 ## Catatan terbuka
 
-- (kosong)
+- (T13, di luar cakupan opencode) `tool` part mesin luar gagal disimpan ke session store dengan `FOREIGN KEY constraint failed`; terjadi juga pada Claude sejak sebelum T13. Baris tool hilang saat sesi dibuka ulang/dingin. Perbaikan menyentuh `external-engine` bersama Claude → perlu task tersendiri + uji ulang Claude.
+- (T13, UI bersama) Prompt antrean yang sudah di-drain tampil dua kali di transkrip (baris event antrean + baris pesan user). Hanya satu pesan tersimpan; duplikat bersifat tampilan dan juga berlaku untuk Claude.
 
 ## Log
 
@@ -276,3 +277,25 @@ Ambigu (tidak tertangkap pola lama, tanpa penanda harga di `configOptions`): `op
 | 2026-12-02 | T9 | 906a0c99 | `controller.ts` kini memakai `createExternalPromptQueue` (T2): idle → mulai; sibuk + antre/`guide` → `TurnSteerQueued` dan drain FIFO setelah giliran (baris user → `TurnSteerDrained` → giliran baru); sibuk + send-now → `stopTurn()` lalu mulai; `ownsPendingInput`/`discardPendingInput` aktif (`TurnSteerDiscarded`); item antrean ikut membawa `selection`+`mode` terbaru. Jalur stop inti (tutup dialog izin + `session/cancel` + kill 5 detik + restart) sudah ada sejak T6/T8; T9 menambah tes pembuktian kill-fake-timer + restart. Verifikasi: typecheck, lint 0 error, architecture 0 pelanggaran; 23/23 tes runtime + 13 pure + 6 node lolos; probe nyata `stop: elapsedMs=31 resultType=cancelled`, `after-stop: success "pong"`. Catatan T10: `runtimeCatchUp` masih `undefined`, `ensureSession` belum memakai resume id. |
 | 2026-12-02 | T10 | 055df006 | `sessionResume.ts` (id `fungu:opencode-session-id` lewat helper generik T2) + `contextCatchUp.ts` (`buildOpencodeCatchUp` giliran mesin lain sejak giliran opencode terakhir / seluruh riwayat saat fallback; `buildOpencodeRuntimeCatchUp` giliran opencode yang belum dilihat runtime). `opencodeSession` kini punya `resumeSessionId`, `resumeFailed`, flag `replaying`: boot memakai `session/load` (cwd absolut sama) dan membuang semua `session/update` + permintaan izin selama load; gagal → `session/new` + simpan id baru + `<conversation_catch_up>` pada prompt berikutnya. `controller.ensureSession` async membaca id tersimpan, `contextPrefix` di `startTurn`, `runtimeCatchUp` aktif. Verifikasi: typecheck, lint 0 error, architecture 0 pelanggaran; 32/32 tes runtime + 13 pure lolos; probe nyata: fakta `BLUEBERRY-42` diingat setelah proses dibunuh + resume, `replayedFirstAnswerInStream=false`. Catatan: giliran yang memicu fallback belum membawa catch-up (spec §7), prompt berikutnya yang membawa. |
 | 2026-12-02 | T12 | fd03fa8d | Gerbang kesiapan dibuat generik: `ClaudeSubscriptionReadinessSource` → `ExternalEngineReadinessSource[]` (`isReady`) di `zcodeAgentService`/`services/node` + `useDraftModelReadinessGate` menerima `externalEngineReadiness`; `useOpencodeComposerModels` mendapat store per instance service (`useSyncExternalStore`) + `useOpencodeModelReadiness()` (`checking`/`ready`/`missing`, opsi `enabled`), satu instance `opencodeService` dipakai UI dan Host. Cakupan melebar ke `Root.tsx`/`useProviderAvailabilityLoginEntryGuard` agar user opencode-only bisa melewati dinding login (tanpa itu tujuan T12 tak tercapai). Spec: §9 Gerbang kesiapan + skenario 12; butir keterbatasan lama dihapus. Verifikasi: typecheck, lint 0 error, architecture 0 pelanggaran; Fungu Dev opencode-only (semua provider ZCode + Claude off) → Welcome tidak muncul, composer tampil dengan grup opencode 10 model, tanpa banner; tanpa opencode → onboarding lama muncul; setting dev dipulihkan, dev dimatikan rapi. |
+| 2026-12-03 | T13 | (lihat commit) | Uji penerimaan penuh 1–12 di Fungu Dev nyata (`pnpm dev:desktop:queue`, model `opencode/mimo-v2.6-flash-free`). Hasil rinci di "Hasil T13 per skenario". Tidak ada perubahan kode: semua skenario yang bisa dipicu lolos; dua cacat yang ditemukan (tool part gagal disimpan karena FK, prompt antrean tampil dua kali) sudah ada pada jalur `external-engine`/UI bersama Claude sebelum T13, jadi dicatat di Keterbatasan spec, bukan diubah tanpa uji ulang Claude. Skenario 11 tidak terpicu alami (dibuktikan tes peer). Tema terang + gelap dicek untuk pemilih model, panel antrean, dan dialog izin. Setting uji (semua provider ZCode + Claude off, `FUNGU_OPENCODE_BIN` tidak ada, `zcodeInteractionBehavior` queue) dipulihkan dari backup setelah uji; dev dimatikan dan lock dibersihkan. Saran user: jalankan cek lengkap pre-push karena fitur menyentuh protokol/arsitektur (walau commit ini dokumen saja). |
+
+### Hasil T13 per skenario (2026-12-03)
+
+Sesi uji: `opencode-uji-T13` (`sess_d7c672fa-ae42-4c2a-9a44-25aa579184f8`) di proyek Fungu, model `MiMo-V2.6-Flash Free` (`opencode/mimo-v2.6-flash-free`), opencode v2.4.3. Tempat uji berkas: `%TEMP%\fungu-t13\ws` (di luar repo).
+
+| # | Hasil | Bukti singkat |
+| --- | --- | --- |
+| 1 | lolos | Jawaban "pong" mengalir, giliran "Worked for 7s"; entri `fungu:opencode-session-id` tersimpan (`ses_dc7231c9effeAEj0v7bAnYLunJ`) di session store CLI. |
+| 2 | lolos (dengan catatan) | Tool `Read` jalan, detail menampilkan `D:\Dev\Claude\Projects\Fungu\README.md`, jawaban mengutip isi asli (`# Fungu 🍄`, `<p align="center">`). Ringkasan baris memakai basename `README.md`, bukan path absolut. |
+| 3 | lolos | Mode "Ask before changes": dialog izin `Write` + path absolut muncul; Allow → `s3.txt` berisi `halo dari S3.`, giliran selesai sukses. |
+| 4 | lolos | Dialog `Write` → Deny → berkas `s4.txt` tidak dibuat, event `permission_denied` tercatat di log, giliran "Stopped" (cancelled), bukan error. |
+| 5 | lolos | Full access: tulis + `echo SHELL-OK` tanpa dialog. Guarded: edit otomatis, shell bertanya lalu jalan. Plan: penanda Plan aktif, hanya rencana, `s5p.txt` tidak dibuat. |
+| 6 | lolos | Stop saat esai panjang: turn berhenti ~1,4 dtk setelah klik (3,4 dtk termasuk jeda ukur), label "Stopped"; dialog izin tertutup. |
+| 7 | lolos (resume proses) | Proses `opencode acp` dibunuh (tree kill), kirim lagi → log `opened: resumed:true`; angka rahasia `7391` diingat; transkrip tidak menggandakan pesan. Catch-up lintas mesin tidak diuji ulang di jendela. |
+| 8 | lolos (dengan catatan) | Dua prompt saat sibuk: item tampil di `v4-queue`, drain FIFO (`QUEUE-OK`). Hapus membuang (prompt tidak pernah jalan). Kirim sekarang lewat Ctrl+Enter saat setting interaction=queue: turn lama "Stopped", turn baru langsung jalan (`SENDNOW-OK`). Catatan: prompt antrean tampil dua kali setelah drain; tombol send-now per-item disembunyikan untuk mesin luar. |
+| 9 | lolos | Model dipaksa `opencode/deepseek-v4.1-flash` → galat "Fungu only uses free opencode models…", giliran 1 dtk, tidak ada prompt ke opencode. |
+| 10 | lolos | `FUNGU_OPENCODE_BIN` ke berkas tidak ada: grup opencode tidak muncul; kirim dari sesi opencode → "opencode is not installed. Install opencode, then retry." Tanpa provider/Claude/openCode, Welcome/login lama muncul. |
+| 11 | tidak terpicu | Model gratis yang dicoba tetap menjawab; `fungu.opencode.modelUnavailable` tidak muncul alami. Pemetaan galat dibuktikan tes peer `opencode-acp-runtime.test.ts`. |
+| 12 | lolos | Semua provider ZCode + Claude off, opencode ada: tidak ada Welcome, composer tampil, grup "opencode (free)" 15 model, kirim pesan → "pong". Tanpa opencode (negatif) → Welcome/login lama muncul. |
+
+Tema: pemilih model, panel antrean, dan dialog izin dicek di tema gelap dan terang (screenshot `21-light-modelmenu.png`, `22-light-queue.png`, `23-light-permission.png` di `%TEMP%\fungu-t13`).
