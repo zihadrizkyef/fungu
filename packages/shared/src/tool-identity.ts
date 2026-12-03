@@ -4,6 +4,10 @@ export const ZCODE_KNOWN_TOOL_NAMES = [
   "Edit",
   "ApplyPatch",
   "Bash",
+  // Claude CLI di Windows memakai nama tool "PowerShell" (bukan "Bash") untuk perintah shell.
+  // Tanpa entri ini, baris transkrip Claude jatuh ke renderer fallback "… Tool call" dan tidak
+  // ikut dikelompokkan sebagai aktivitas "Ran N commands" (docs/fungu/claude-subscription.md).
+  "PowerShell",
   "Glob",
   "Grep",
   "WebFetch",
@@ -64,6 +68,7 @@ const TOOL_FAMILY_BY_NAME: Record<ZCodeKnownToolName, ZCodeToolFamily> = {
   Edit: "file-write",
   ApplyPatch: "file-write",
   Bash: "shell",
+  PowerShell: "shell",
   Glob: "search",
   Grep: "search",
   WebFetch: "web-fetch",
