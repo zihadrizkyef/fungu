@@ -77,7 +77,12 @@ function defaultSettings(): AppSettings {
  * disimpan di berkas data Fungu sendiri dan ditumpuk di atas setting.json saat dibaca; setting.json
  * tetap hanya berisi kunci milik upstream.
  */
-const FUNGU_OWNED_SETTING_KEYS = ["claudeSubscriptionEnabled", "claudeVisibleModels"] as const;
+const FUNGU_OWNED_SETTING_KEYS = [
+  "claudeSubscriptionEnabled",
+  "claudeVisibleModels",
+  "opencodeFreeEnabled",
+  "opencodeVisibleModels",
+] as const;
 type FunguOwnedSettingKey = (typeof FUNGU_OWNED_SETTING_KEYS)[number];
 type FunguOwnedSettings = Partial<Pick<AppSettings, FunguOwnedSettingKey>>;
 
@@ -89,6 +94,12 @@ function pickFunguOwnedSettings(settings: Partial<AppSettings>): FunguOwnedSetti
   if (settings.claudeVisibleModels !== undefined) {
     picked.claudeVisibleModels = settings.claudeVisibleModels;
   }
+  if (settings.opencodeFreeEnabled !== undefined) {
+    picked.opencodeFreeEnabled = settings.opencodeFreeEnabled;
+  }
+  if (settings.opencodeVisibleModels !== undefined) {
+    picked.opencodeVisibleModels = settings.opencodeVisibleModels;
+  }
   return picked;
 }
 
@@ -96,6 +107,8 @@ function withoutFunguOwnedSettings(settings: AppSettings): AppSettings {
   const {
     claudeSubscriptionEnabled: _enabled,
     claudeVisibleModels: _visibleModels,
+    opencodeFreeEnabled: _opencodeEnabled,
+    opencodeVisibleModels: _opencodeVisibleModels,
     ...upstreamOwned
   } = settings;
   return upstreamOwned;
@@ -114,9 +127,18 @@ function parseFunguOwnedSettings(raw: unknown): FunguOwnedSettings {
   if (typeof record.claudeSubscriptionEnabled === "boolean") {
     parsed.claudeSubscriptionEnabled = record.claudeSubscriptionEnabled;
   }
+  if (typeof record.opencodeFreeEnabled === "boolean") {
+    parsed.opencodeFreeEnabled = record.opencodeFreeEnabled;
+  }
   // Daftar kosong sah dan berarti "semua model tidak dicentang"; jangan dianggap tidak diisi.
   if (Array.isArray(record.claudeVisibleModels)) {
     parsed.claudeVisibleModels = record.claudeVisibleModels
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+  }
+  if (Array.isArray(record.opencodeVisibleModels)) {
+    parsed.opencodeVisibleModels = record.opencodeVisibleModels
       .filter((value): value is string => typeof value === "string")
       .map((value) => value.trim())
       .filter((value) => value.length > 0);

@@ -919,7 +919,7 @@ function V4ComposerModelControlsImpl({
   });
   const claudeModelGroup = claudeComposer.group;
   const claudeLogin = claudeComposer.login;
-  // Fungu: "opencode (free)" group from the local opencode binary.
+  // Fungu: "Opencode (Free)" group from the local opencode binary (Settings → Model switch on).
   const opencodeModelGroup = useOpencodeComposerModels({
     groupLabel: intl.formatMessage({ id: "chat.toolbar.model.opencodeGroup" }),
   }).group;

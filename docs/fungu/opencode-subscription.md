@@ -21,6 +21,8 @@ User yang sudah memasang `opencode` bisa memilih model gratis opencode di compos
 | --- | --- |
 | Provider semu di `modelSelection.providerId` | `opencode-acp` |
 | `modelId` | nilai `provider/model` dari opencode, mis. `opencode/mimo-v2.6-flash-free` |
+| Sakelar kartu Pengaturan | `opencodeFreeEnabled` (AppSettings, milik Fungu) |
+| Daftar model dicentang | `opencodeVisibleModels` (AppSettings, milik Fungu; absen = semua) |
 | Prefiks interaksi izin | `opencode:` + id tool call |
 | Entri resume | `fungu:opencode-session-id` (`{opencodeSessionId}`) |
 | Nama agen pada pesan tersimpan | `opencode-acp` (dipakai catch-up dan label) |
@@ -35,12 +37,14 @@ Pemilik status (satu pemilik per hal, tidak ada salinan kedua):
 - **Session store**: transkrip (pesan user/asisten/tool) dan entri id sesi opencode.
 - **opencode**: riwayat modelnya sendiri dan izin yang "diingat" (`allow_always`).
 - **`opencode-service`** (Host): status binary dan daftar model gratis (cache per versi), hanya untuk UI.
+- **AppSettings** (`opencodeFreeEnabled`, `opencodeVisibleModels`): sakelar dan centang model, satu pemilik. Disimpan di berkas Fungu (`setting.fungu.json`), bukan `setting.json` upstream, sehingga tidak dibuang aplikasi ZCode asli.
 
 ## Perilaku produk
 
 ### 1. Memilih opencode di composer
 
-- Tidak ada kartu Pengaturan dan tidak ada sakelar. Bila Host lokal melaporkan model gratis, pemilih model composer menampilkan grup **opencode (gratis)** (`opencode (free)`) setelah grup Claude, isinya model gratis dari opencode user. Label disingkat (awalan `provider/` dibuang karena nama grup sudah menyebut opencode).
+- **Kartu Pengaturan.** Settings → Model punya entri **Opencode (Free)** di grup *Providers*, setelah Langganan Claude. Bentuknya mengikuti kartu Langganan Claude: satu sakelar (default **mati**), baris status binary (`opencode --version`), tombol **Periksa ulang**, dan daftar model gratis dengan kotak centang. Sakelar mati = tidak ada baris model dan grup opencode tidak pernah muncul di composer. Sakelar hidup = model yang dicentang ditampilkan; belum pernah mengubah centang berarti semua model gratis terlihat. Tanpa tombol login (login urusan opencode sendiri).
+- Bila Host lokal melaporkan model gratis **dan** sakelar hidup, pemilih model composer menampilkan grup **Opencode (Free)** setelah grup Claude, isinya model tercentang dari opencode user. Label disingkat (awalan `provider/` dibuang karena nama grup sudah menyebut opencode). Status kartu: hijau bila binary ada dan daftar model terbaca, merah bila binary tidak ditemukan/gagal, netral saat mati atau sedang diperiksa.
 - Nilai pilihan memakai provider semu `opencode-acp`. Memilih model ini tidak lewat Provider Registry ZCode: preflight giliran, config model, kunci pengiriman composer, dan antrean melewati pemeriksaan registry untuk setiap provider mesin luar (`isExternalEngineProvider`).
 - Tanpa kontrol effort/tingkat berpikir. Di v2.4.3 `configOptions` juga memuat opsi `effort` (kategori `thought_level`), tetapi Fungu belum memetakannya dan tidak menampilkan kontrolnya; opsi itu dibaca lalu diabaikan, tidak boleh membuat runtime gagal. Tanpa kuota, tanpa tombol login, tanpa retry otomatis (mesin luar belum punya jalur rewind/retry kanonik).
 - Bila opencode tidak terpasang atau tidak menawarkan model gratis, grup tidak muncul. Daftar di-cache di UI per layanan (tampil langsung saat composer dibuka lagi, lalu disegarkan di latar).
@@ -130,7 +134,7 @@ Semua galat menjadi `TurnError` dengan `error.code` stabil (pesan berbahasa Ingg
 Gerbang kesiapan model menjawab satu pertanyaan: **apakah user punya sumber model yang bisa dijalankan?** Sumbernya digeneralisasi, bukan cabang khusus opencode:
 
 - Sumber pertama: Provider Registry ZCode yang berisi minimal satu model.
-- Sumber kedua: mesin luar (external engine) yang aktif. Gerbang tidak menyebut nama mesin; ia menerima status kesiapan generik dari lapisan UI (`useDraftModelReadinessGate` → `externalEngineReadiness`) dan dari Host (`zcodeAgentService` → `externalEngineReadinessSources`). Saat ini sumber mesin luar terdiri dari: langganan Claude yang aktif (`claudeSubscriptionEnabled`) dan daftar model gratis opencode yang tidak kosong dari `opencode-service.getModels()`. Mesin luar berikutnya cukup menambah satu sumber, tanpa mengubah gerbang.
+- Sumber kedua: mesin luar (external engine) yang aktif. Gerbang tidak menyebut nama mesin; ia menerima status kesiapan generik dari lapisan UI (`useDraftModelReadinessGate` → `externalEngineReadiness`) dan dari Host (`zcodeAgentService` → `externalEngineReadinessSources`). Saat ini sumber mesin luar terdiri dari: langganan Claude yang aktif (`claudeSubscriptionEnabled`) dan opencode yang aktif (`opencodeFreeEnabled === true`) **dan** menawarkan model gratis dari `opencode-service.getModels()`. Sakelar opencode mati tidak dihitung sebagai sumber, jadi tidak membuka gerbang. Mesin luar berikutnya cukup menambah satu sumber, tanpa mengubah gerbang.
 - Composer hanya menampilkan onboarding "tambah provider" (`model_config_missing`) bila **ketiga** hal ini benar: registry kosong, tidak ada mesin luar yang siap, dan pemeriksaan tidak gagal. Selama daftar model opencode masih dibaca, gerbang tetap berstatus `checking` (tidak menampilkan onboarding), jadi tidak ada kedipan banner saat daftar belum kembali.
 - Gerbang yang sama dipakai untuk dinding login awal (`useProviderAvailabilityLoginEntryGuard` di Root): user tanpa akun dan tanpa provider tidak dibawa ke layar "Welcome" selama mesin luar masih `checking` atau sudah `ready`. Tanpa ini user opencode-only tidak pernah sampai ke composer. Daftar model opencode hanya dibaca di jalur ini bila memang belum ada akun dan registry kosong, jadi user biasa tidak membayar biaya pemanggilan opencode saat start.
 - Onboarding juga tidak muncul untuk sesi yang sudah berjalan (`sessionId !== null`) dan untuk provider yang bukan provider agen ZCode, sama seperti sebelumnya.
@@ -208,8 +212,8 @@ Bukti: regresi `apps/zcode-cli/packages/bootstrap/tests/opencode-acp-*.test.ts` 
 - Tidak ada kontrol effort: `configOptions` v2.4.3 menyediakan `effort` (`thought_level`), tetapi Fungu belum memetakannya dan tidak menampilkan kontrolnya.
 - Model `*-contributor` yang tidak membawa penanda `-free`/`:free` dan bukan `opencode/big-pickle` tidak ditawarkan. Nama "contributor" kemungkinan gratis, tetapi tidak ada bukti harga di protokol, jadi Fungu memilih tidak menanggung risiko tagihan. Keputusan ini bisa dibuka bila kelak terbukti gratis (mis. ada penanda di `configOptions` atau dokumentasi resmi).
 - Tidak ada kuota, login, judul sesi dari AI (`session_info_update` diabaikan), tampilan biaya (`usage_update.cost` diabaikan), retry/rewind otomatis, steer di tengah giliran, dan kartu "Allow and switch to ...".
-- Tidak ada sakelar/kartu Pengaturan: grup muncul otomatis bila opencode terpasang dan menawarkan model gratis.
-- Daftar model di-cache per proses Host; versi binary baru butuh restart (belum ada tombol Periksa ulang).
+- Kartu Pengaturan hanya ada di Host lokal (desktop), sama seperti Langganan Claude; Web/HP/remote tidak menampilkannya.
+- Daftar model di-cache per proses Host; tombol **Periksa ulang** membaca ulang (`getModels(true)`) tanpa restart.
 - `session/new` pembuatan daftar model membuat sesi sementara di opencode (dihapus lewat `session/delete`, best-effort).
 - Konfigurasi `permissions` (v2) milik user ditimpa oleh versi Fungu (edit/shell = ask) selama proses opencode dijalankan Fungu; kunci v1 `permission` milik user **tidak** ditimpa dan tetap berlaku di v2.4.3, sehingga keduanya bisa aktif bersamaan. Konfigurasi lain user tetap berlaku.
 - Catch-up lintas mesin mengasumsikan dua mesin bergantian; pergantian tiga mesin (Claude → opencode → runtime ZCode) bisa melewatkan satu giliran Claude bagi runtime.

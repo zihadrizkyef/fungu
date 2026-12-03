@@ -13,6 +13,7 @@ import {
   type UsageEntitlementSnapshot,
 } from "@zcode/shared";
 import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
+import type { OpencodeFreeTone } from "@/opencode-engine/contract.js";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 import { getProviderFormLabel } from "@/lib/providerSettingsFormTypes.js";
 
@@ -140,6 +141,13 @@ export type ModelProviderNavItem =
       type: "claudeSubscription";
       label: string;
       tone: ClaudeSubscriptionTone;
+    }
+  | {
+      /** Opencode (Free) (docs/fungu/opencode-subscription.md): titik status dari binary opencode. */
+      key: string;
+      type: "opencodeFree";
+      label: string;
+      tone: OpencodeFreeTone;
     }
   | {
       key: string;

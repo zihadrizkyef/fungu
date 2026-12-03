@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import type { OpencodeModelList } from "@zcode/shared/opencode";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
+import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { buildOpencodeModelSelectGroup } from "./opencodeComposerOptions.js";
 
@@ -88,19 +89,26 @@ function useOpencodeModelListState(
 }
 
 /**
- * Composer side of opencode: the "opencode (free)" model group. `null` when the local Host has no
- * `opencode-service` (Web, phone, remote), opencode is not installed, or it offers no free model.
+ * Composer side of opencode: the "Opencode (Free)" model group (checked models only). `null` when
+ * the switch is off, the local Host has no `opencode-service` (Web, phone, remote), opencode is
+ * not installed, or it offers no free model.
  */
 export function useOpencodeComposerModels(params: { groupLabel: string }): {
   group: ModelSelectGroup | null;
 } {
   const { groupLabel } = params;
   const services = useBaseWorkspaceServices();
-  const state = useOpencodeModelListState(services.opencodeService);
+  const { settings } = useSettings({ services });
+  const enabled = settings?.opencodeFreeEnabled === true;
+  const visibleModels = settings?.opencodeVisibleModels;
+  const state = useOpencodeModelListState(services.opencodeService, enabled);
 
   const group = useMemo(
-    () => (state.list ? buildOpencodeModelSelectGroup(state.list, groupLabel) : null),
-    [state.list, groupLabel],
+    () =>
+      enabled && state.list
+        ? buildOpencodeModelSelectGroup(state.list, groupLabel, visibleModels)
+        : null,
+    [enabled, state.list, groupLabel, visibleModels],
   );
   return { group };
 }
@@ -114,15 +122,32 @@ export function useOpencodeModelReadiness(params?: {
   /** Root hanya perlu membaca daftar saat belum ada akun dan registry kosong. */
   enabled?: boolean;
 }): ExternalEngineModelReadiness {
-  const enabled = params?.enabled ?? true;
+  const requested = params?.enabled ?? true;
   const services = useBaseWorkspaceServices();
-  const state = useOpencodeModelListState(services.opencodeService, enabled);
+  const { settings, loading: settingsLoading } = useSettings({ services });
+  // Settings → Model "Opencode (Free)" switch: an off switch is not a model source at all.
+  const enabledSetting = settings?.opencodeFreeEnabled === true;
+  const active = requested && enabledSetting;
+  const state = useOpencodeModelListState(services.opencodeService, active);
   return useMemo(() => {
     if (!services.opencodeService) return "missing";
+    // 设置仍在读取时先保持 checking，避免开关其实已开却先闪出 onboarding "tambah provider"。
+    // 读取失败（loading=false, settings=null）则按未开启处理，不能永远卡在 checking。
+    if (requested && settings === null) return settingsLoading ? "checking" : "missing";
+    if (!enabledSetting) return "missing";
     if (!state.list) {
       if (state.loaded) return "missing";
-      return enabled ? "checking" : "missing";
+      return active ? "checking" : "missing";
     }
     return state.list.models.length > 0 ? "ready" : "missing";
-  }, [enabled, services.opencodeService, state.list, state.loaded]);
+  }, [
+    active,
+    enabledSetting,
+    requested,
+    services.opencodeService,
+    settings,
+    settingsLoading,
+    state.list,
+    state.loaded,
+  ]);
 }

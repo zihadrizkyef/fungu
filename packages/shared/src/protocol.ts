@@ -372,6 +372,10 @@ export interface AppSettings {
   claudeSubscriptionEnabled?: boolean;
   /** Fungu: Claude model values shown in the composer. Missing = all models from the CLI. */
   claudeVisibleModels?: string[];
+  /** Fungu: free opencode models through the user's own `opencode` binary (docs/fungu/opencode-subscription.md). */
+  opencodeFreeEnabled?: boolean;
+  /** Fungu: opencode model values shown in the composer. Missing = all free models. */
+  opencodeVisibleModels?: string[];
   /** token 预算提醒；新建或冷恢复时读取，已有 Runtime 保持原值。默认关闭。 */
   totalTokensReminderEnabled?: boolean;
   /** Agent 是否总在后台运行；新建或冷恢复时读取，已有 Runtime 保持原值。默认开启。 */

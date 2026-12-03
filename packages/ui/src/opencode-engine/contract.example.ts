@@ -9,6 +9,6 @@ export function exampleOpencodeGroup() {
       source: "opencode",
       models: [{ value: "opencode/big-pickle", label: "opencode/Big Pickle" }],
     },
-    "opencode (free)",
+    "Opencode (Free)",
   );
 }

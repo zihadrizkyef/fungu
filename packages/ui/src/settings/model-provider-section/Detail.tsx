@@ -833,6 +833,10 @@ export function ModelProviderSectionDetail({
     // Langganan Claude 由 ModelProviderSection 渲染 ClaudeSubscriptionCard，这里不是 provider 表单。
     return null;
   }
+  if (selectedNavItem.type === "opencodeFree") {
+    // Opencode (Free) 由 ModelProviderSection 渲染 OpencodeFreeCard，这里不是 provider 表单。
+    return null;
+  }
 
   if (!selectedNavItem.provider) {
     return <ModelProviderLoadingCard loadingLabel={loadingLabel} />;

@@ -4107,10 +4107,17 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               onAppControlServiceCreated: (handle) => {
                 appControlForExtensions = handle;
               },
-              // Fungu: opencode dengan model gratis adalah sumber model yang sah walau registry kosong.
+              // Fungu: opencode dengan model gratis adalah sumber model yang sah walau registry kosong,
+              // tetapi hanya setelah user menyalakan sakelar Opencode (Free) di Settings → Model.
               externalEngineReadinessSources: [
                 {
-                  isReady: async () => (await opencodeService.getModels()).models.length > 0,
+                  isReady: async () => {
+                    const settings = await settingService.get();
+                    return (
+                      settings.opencodeFreeEnabled === true &&
+                      (await opencodeService.getModels()).models.length > 0
+                    );
+                  },
                 },
               ],
               // 插件管理变更在 Window Host 成功返回后重推扩展进程的插件清单（§3.4），

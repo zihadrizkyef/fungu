@@ -3,7 +3,11 @@
  * the model menu renders opencode without new components.
  */
 import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
-import { OPENCODE_PROVIDER_ID, type OpencodeModelList } from "@zcode/shared/opencode";
+import {
+  filterVisibleOpencodeModels,
+  OPENCODE_PROVIDER_ID,
+  type OpencodeModelList,
+} from "@zcode/shared/opencode";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { OPENCODE_MODEL_GROUP_KEY } from "./contract.js";
@@ -27,16 +31,18 @@ export function isOpencodeModelValue(value: string): boolean {
 /** "opencode/MiMo-V2.6-Flash Free" -> "MiMo-V2.6-Flash Free": the group label already says opencode. */
 const shortLabel = (label: string): string => label.replace(/^[^/]+\//, "");
 
-/** "opencode (free)" group for the composer model menu; `null` when no model is offered. */
+/** "Opencode (Free)" group for the composer model menu; `null` when no model is visible. */
 export function buildOpencodeModelSelectGroup(
   list: OpencodeModelList,
   label: string,
+  visibleModels?: readonly string[] | null,
 ): ModelSelectGroup | null {
-  if (list.models.length === 0) return null;
+  const models = filterVisibleOpencodeModels(list.models, visibleModels);
+  if (models.length === 0) return null;
   return {
     key: OPENCODE_MODEL_GROUP_KEY,
     label,
-    items: list.models.map((model) => ({
+    items: models.map((model) => ({
       key: `${OPENCODE_MODEL_GROUP_KEY}:${model.value}`,
       value: encodeCustomModelValue(OPENCODE_PROVIDER_ID, model.value),
       name: shortLabel(model.label),

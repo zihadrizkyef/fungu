@@ -27,8 +27,10 @@ import {
   createCodingPlanProviderNodeKey,
   createCustomProviderNodeKey,
   createPresetProviderNodeKey,
+  OPENCODE_FREE_NODE_KEY,
 } from "@/settings/model-provider-section/utils.js";
 import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
+import type { OpencodeFreeTone } from "@/opencode-engine/contract.js";
 import {
   sortModelProvidersForDisplay,
   type ProviderOrderView,
@@ -68,6 +70,9 @@ interface UseModelProviderNavigationOptions {
   /** 「Claude 订阅」入口是否显示（仅桌面本地 Host 有 claude-cli-service）。 */
   claudeSubscriptionAvailable?: boolean;
   claudeSubscriptionTone?: ClaudeSubscriptionTone;
+  /** 「Opencode (Free)」入口是否显示（仅桌面本地 Host 有 opencode-service）。 */
+  opencodeFreeAvailable?: boolean;
+  opencodeFreeTone?: OpencodeFreeTone;
   selectedNodeKey: string | null;
   setSelectedNodeKey: (key: string | null) => void;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
@@ -91,6 +96,8 @@ export function useModelProviderNavigation({
   showPurchasedTeamPlanFallback = false,
   claudeSubscriptionAvailable = false,
   claudeSubscriptionTone = "neutral",
+  opencodeFreeAvailable = false,
+  opencodeFreeTone = "neutral",
   selectedNodeKey,
   setSelectedNodeKey,
   intl,
@@ -215,6 +222,17 @@ export function useModelProviderNavigation({
                 },
               ]
             : []),
+          // Opencode (Free) menyusul setelah Langganan Claude (docs/fungu/opencode-subscription.md).
+          ...(opencodeFreeAvailable
+            ? [
+                {
+                  key: OPENCODE_FREE_NODE_KEY,
+                  type: "opencodeFree" as const,
+                  label: intl.formatMessage({ id: "settings.opencodeFree.title" }),
+                  tone: opencodeFreeTone,
+                },
+              ]
+            : []),
           ...presetProviders.map(({ id, displayName, provider }) => {
             const statusProvider = resolvePresetFamilyStatusProvider({
               presetId: id,
@@ -261,6 +279,8 @@ export function useModelProviderNavigation({
     codingPlanItems,
     claudeSubscriptionAvailable,
     claudeSubscriptionTone,
+    opencodeFreeAvailable,
+    opencodeFreeTone,
     connectionModeCodingPlanItems,
     // 左侧导航分组标题在这个 memo 内格式化。
     // 语言切换时 provider/权益引用可能不变，必须依赖 intl 才能刷新旧 locale 的文案。
@@ -594,8 +614,14 @@ export function connectionSelectionMatchesNavigationItem(
   selection: ProviderFamilyConnectionSelection,
   item: Exclude<ModelProviderNavGroup["items"][number], { type: "codingPlanLoading" }>,
 ): boolean {
-  // Langganan Claude 不是 provider 家族，不参与连接选择匹配。
-  if (item.type === "custom" || item.type === "claudeSubscription") return false;
+  // Langganan Claude / Opencode (Free) 不是 provider 家族，不参与连接选择匹配。
+  if (
+    item.type === "custom" ||
+    item.type === "claudeSubscription" ||
+    item.type === "opencodeFree"
+  ) {
+    return false;
+  }
   const familySpec = resolveModelProviderFamilySpecByProviderId(item.presetId ?? "");
   if (familySpec?.id !== family) return false;
   if (selection.kind === "start-plan") {

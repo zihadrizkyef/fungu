@@ -23,6 +23,7 @@ export {
   type AcpPromptAttachment,
 } from "./acp.js";
 export {
+  filterVisibleOpencodeModels,
   isOpencodeFreeModel,
   parseAcpConfigOptions,
   selectOpencodeFreeModels,

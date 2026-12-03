@@ -93,3 +93,11 @@ export function toOpencodeModelList(models: readonly OpencodeModel[] | null): Op
   if (models && models.length > 0) return { source: "opencode", models: [...models] };
   return { source: "unavailable", models: [] };
 }
+
+/** Models shown in the composer. `visible` undefined = all free models (user never changed it). */
+export function filterVisibleOpencodeModels(
+  models: readonly OpencodeModel[],
+  visible: readonly string[] | null | undefined,
+): OpencodeModel[] {
+  return visible ? models.filter((model) => visible.includes(model.value)) : [...models];
+}
