@@ -21,7 +21,7 @@
 | --- | --- | --- | --- |
 | K1 | Parser murni `parseClaudeUsageText` | done | - |
 | K2 | `getUsage` di `IClaudeCliService` (spawn, single-flight, throttle) | done | K1 |
-| K3 | Hook `useClaudeAccountUsage` | todo | K2 |
+| K3 | Hook `useClaudeAccountUsage` | done | K2 |
 | K4 | Pasang di toolbar/popover (+ hover refresh, cadangan snapshot) | todo | K3 |
 
 ---
@@ -104,7 +104,7 @@ getUsage(options?: { refresh?: boolean }): Promise<ClaudeCliUsage>;
 
 ## K3 — Hook `useClaudeAccountUsage`
 
-**Status:** todo
+**Status:** done
 
 **Bergantung:** K2 done.
 
@@ -131,7 +131,12 @@ export function useClaudeAccountUsage(enabled: boolean): {
 
 **Verifikasi:** `pnpm typecheck`, `pnpm lint` (wajib untuk hooks: periksa `react/exhaustive-deps` dan `react/rules-of-hooks`; tangani diagnosis yang relevan, jangan menonaktifkan aturan).
 
-**Log:** -
+**Log:**
+- 2026-12-04, commit diisi setelah commit (lihat `git log`). Kode: `packages/ui/src/claude-subscription/useClaudeAccountUsage.ts` (`useClaudeAccountUsage(enabled)` → `{ quota, refresh }`), diekspor dari `index.ts`, satu baris di `CONTRACT.md`. Hook membaca `claudeSubscriptionEnabled` sendiri lewat `useSettings` (tanpa state baru). Aktif = `enabled` && sakelar && `claudeCliService` ada; tidak aktif → `quota: null` dan tanpa panggilan. Mount: satu `getUsage({ refresh: false })`; timer 5 menit (konstanta `CLAUDE_ACCOUNT_USAGE_POLL_MS`) hanya memanggil saat `visibilityState === "visible"` dan `document.hasFocus()`, dibersihkan di cleanup. `refresh()` memanggil `getUsage` (throttle service). Hasil setelah unmount diabaikan (`mountedRef`). `quota: null` dari service tidak menimpa state. Error → `logger.warn` tanpa data akun.
+- `pnpm typecheck`: lulus (exit 0, dijalankan ulang setelah format). `pnpm lint`: exit 0, 0 error, 535 warning (jumlah sama dengan K1; tidak ada di file yang disentuh). Diagnosis hooks pada file baru: `oxlint` langsung pada `useClaudeAccountUsage.ts` → 0 warning, 0 error (`react/exhaustive-deps` dan `react/rules-of-hooks` aktif untuk `**/*.ts` di `.oxlintrc.json`; dependensi hanya `active`, `fetchUsage`, `claudeCliService`, `enabled`, tanpa objek `services`). `pnpm architecture:check --changed`: exit 1, hanya 1 pelanggaran `max-file-lines` `CanvasView.tsx` (864 > 800), sama seperti K1/K2; tidak diperbaiki.
+- Penyimpangan: (1) oxfmt dijalankan pada file baru (format saja). (2) Polling "saat jendela fokus": timer tetap berjalan dan memeriksa `visibilityState`/`hasFocus()` pada tiap tick, tidak memasang listener focus/visibility; jadi tidak ada panggilan saat tersembunyi, tetapi tidak ada refresh instan saat jendela kembali terlihat (belum diatur spec).
+- Belum diuji: perilaku runtime (mount, timer, unmount) belum dijalankan; verifikasi jendela dilakukan di K4 lewat `pnpm dev:desktop:queue`.
+- Catatan untuk K4: pemanggilan `const { quota, refresh } = useClaudeAccountUsage(claudeQuotaEnabled)` di `V4ComposerToolbar.tsx`; `quota` sudah `null` bila capability/sakelar mati, jadi prop `claudeQuota` cukup `account.quota ?? usage?.claudeQuota ?? null` dengan gerbang `claudeQuotaEnabled`. `refresh` stabil (`useCallback`) dan aman dipanggil dari `onAccess` popover. Hook memanggil `getUsage` lewat `useBaseWorkspaceServices()`, jadi pemanggilan dari komponen tidak perlu service tambahan.
 
 ---
 
