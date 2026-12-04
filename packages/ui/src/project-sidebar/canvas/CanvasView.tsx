@@ -320,11 +320,8 @@ export const CanvasView = memo(function CanvasView({
     [onSelectTask],
   );
 
-  const handleMenuOpen = useCallback((node: CanvasTaskNode) => {
-    setSelectedKey(node.key);
-    setSelectedProjectKey(null);
-  }, []);
   const {
+    menu,
     openMenu,
     handleContextMenu,
     closeMenu,
@@ -333,7 +330,6 @@ export const CanvasView = memo(function CanvasView({
   } = useCanvasTaskMenu({
     containerRef,
     nodeByKey: model.nodeByKey,
-    onMenuOpen: handleMenuOpen,
     onSetTaskFocused,
     laterTaskKeys,
     onSetTaskLater,
@@ -549,6 +545,11 @@ export const CanvasView = memo(function CanvasView({
   const zoomOutLabel = intl.formatMessage({ id: "project.canvasZoomOut" });
   const worktreeAriaLabel = intl.formatMessage({ id: "taskList.managedWorktreeLabel" });
 
+  // Klik kanan hanya meminjamkan gaya terpilih selama menu terbuka. selectedKey tidak
+  // disentuh: terpilih = sesi aktif di panel kanan, jadi node kembali semula saat menu
+  // dipilih atau ditutup (docs/fungu/kanvas.md).
+  const menuTaskKey = menu?.kind === "task" ? menu.key : null;
+
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
     // Satu-satunya penanda "terpilih": sesi yang sedang aktif di chat room. Saat chat room
     // menampilkan draf (belum ada sesi), tidak ada node yang menyala (docs/fungu/kanvas.md).
@@ -560,7 +561,7 @@ export const CanvasView = memo(function CanvasView({
         active={active}
         dim={dim}
         later={laterTaskKeys?.has(node.key) ?? false}
-        selected={selectedKey === node.key}
+        selected={selectedKey === node.key || menuTaskKey === node.key}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         title={node.task.title.trim() || untitledLabel}

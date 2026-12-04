@@ -67,8 +67,6 @@ type CanvasMenuState =
 export interface CanvasTaskMenuOptions {
   containerRef: RefObject<HTMLDivElement | null>;
   nodeByKey: ReadonlyMap<string, CanvasNode>;
-  /** Sorot node saat menu dibuka (sama seperti klik node). */
-  onMenuOpen(node: CanvasTaskNode): void;
   /** Selesai = keluar dari daftar fokus (bukan arsip); Urungkan memfokuskan ulang. */
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
   /** Fungu: kunci chat "Nanti" untuk memilih label item (Tandai nanti / Fokuskan lagi). */
@@ -176,7 +174,6 @@ function CanvasArchiveMenuItem({
 export function useCanvasTaskMenu({
   containerRef,
   nodeByKey,
-  onMenuOpen,
   onSetTaskFocused,
   laterTaskKeys,
   onSetTaskLater,
@@ -223,10 +220,9 @@ export function useCanvasTaskMenu({
       const canvas = containerRef.current;
       if (!canvas) return;
       const position = placeMenu(canvas, event, MENU_HEIGHT_PX);
-      onMenuOpen(node);
       setMenu({ kind: "task", key: node.key, ...position });
     },
-    [containerRef, onMenuOpen],
+    [containerRef],
   );
 
   // Fungu: klik kanan latar kanvas (atau node akar / tanpa proyek) membuka menu latar.
