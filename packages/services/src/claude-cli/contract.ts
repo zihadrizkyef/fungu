@@ -3,7 +3,11 @@
  * `claude` binary and the model list from the CLI. Registered only on the desktop local Host.
  */
 import { ServiceChannels } from "@zcode/shared";
-import type { ClaudeCliModelList, ClaudeCliStatus } from "@zcode/shared/claude-cli";
+import type {
+  ClaudeCliModelList,
+  ClaudeCliStatus,
+  ClaudeQuotaSnapshot,
+} from "@zcode/shared/claude-cli";
 import { createServiceDescriptor } from "#src/descriptors.js";
 
 export type { ClaudeCliModelList, ClaudeCliStatus } from "@zcode/shared/claude-cli";
@@ -11,6 +15,14 @@ export type { ClaudeCliModelList, ClaudeCliStatus } from "@zcode/shared/claude-c
 /** Result of starting the login: `started` = the official `claude auth login` process is running. */
 export interface ClaudeCliLoginStart {
   started: boolean;
+}
+
+/** Account-level quota from `claude -p /usage` (docs/fungu/kuota-claude-akun.md). */
+export interface ClaudeCliUsage {
+  /** Last successful parse; `null` when it has never succeeded. */
+  quota: ClaudeQuotaSnapshot | null;
+  /** `true` when the last attempt failed and `quota` is the previous value (or null). */
+  stale: boolean;
 }
 
 export interface IClaudeCliService {
@@ -32,6 +44,12 @@ export interface IClaudeCliService {
    * built-in aliases when the CLI does not answer. `refresh` ignores the cache.
    */
   getModels(refresh?: boolean): Promise<ClaudeCliModelList>;
+  /**
+   * Account quota from `claude -p /usage` (one short-lived process, no model turn, no token read).
+   * Single-flight; a success younger than 30 s is served from cache unless `refresh` is set.
+   * Never throws: a failed attempt returns the previous value with `stale: true`.
+   */
+  getUsage(options?: { refresh?: boolean }): Promise<ClaudeCliUsage>;
 }
 
 export const IClaudeCliService = createServiceDescriptor<IClaudeCliService>(

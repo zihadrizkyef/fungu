@@ -24,6 +24,7 @@ export {
   parseClaudeQuotaReset,
   readClaudeQuotaEvent,
 } from "./quota.js";
+export { parseClaudeUsageText } from "./usage.js";
 export { ClaudeLineSplitter, parseClaudeLine } from "./parser.js";
 export {
   CLAUDE_EFFORT_LEVELS,

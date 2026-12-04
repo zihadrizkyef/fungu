@@ -105,7 +105,7 @@ import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogPr
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
-import { useClaudeComposerModels } from "@/claude-subscription/index.js";
+import { useClaudeAccountUsage, useClaudeComposerModels } from "@/claude-subscription/index.js";
 // Fungu: opencode (free models) group (docs/fungu/opencode-subscription.md).
 import { useOpencodeComposerModels } from "@/opencode-engine/index.js";
 // Fungu: registry mesin luar (docs/fungu/mesin-luar-agnostik.md), pengganti cabang per provider.
@@ -920,6 +920,10 @@ function V4ComposerModelControlsImpl({
   const opencodeModelGroup = useOpencodeComposerModels({
     groupLabel: intl.formatMessage({ id: "chat.toolbar.model.opencodeGroup" }),
   }).group;
+  // Fungu: kuota akun Claude hanya bila provider aktif punya capability `quota`
+  // (docs/fungu/kuota-claude-akun.md). Gerbang lewat registry, tanpa literal id provider.
+  const claudeQuotaEnabled = externalEngineHas(effectiveConfig?.provider, "quota");
+  const claudeAccountUsage = useClaudeAccountUsage(claudeQuotaEnabled);
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     const registryGroups = modelSelectionView
       ? buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels)
@@ -1352,14 +1356,13 @@ function V4ComposerModelControlsImpl({
           codingPlanUsageRemaining={codingPlanUsageRemaining}
           taskUsage={taskUsage}
           startPlanBalance={contextStartPlanBalance}
-          // Fungu: kuota langganan Claude hanya untuk sesi provider claude-cli aktif
-          // (docs/fungu/kuota-claude.md); gate di sini memakai provider draft yang sama
-          // dengan keputusan thought option, agar kuota lama tak tampil di sesi GLM.
+          // Fungu: kuota akun Claude (docs/fungu/kuota-claude-akun.md). Sumber utama getUsage
+          // akun; snapshot sesi hanya cadangan. Gate capability memakai provider draft yang sama
+          // dengan keputusan thought option, agar kuota tak tampil di provider lain.
           claudeQuota={
-            externalEngineHas(effectiveConfig?.provider, "quota")
-              ? usage?.claudeQuota ?? null
-              : null
+            claudeQuotaEnabled ? (claudeAccountUsage.quota ?? usage?.claudeQuota ?? null) : null
           }
+          claudeQuotaOnAccess={claudeAccountUsage.refresh}
           selectedProvider={displayProvider}
           intl={intl}
           locale={locale}

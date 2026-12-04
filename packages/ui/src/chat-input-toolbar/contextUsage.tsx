@@ -270,6 +270,7 @@ export function ChatContextUsage({
   startPlanBalance,
   taskUsage,
   claudeQuota,
+  claudeQuotaOnAccess,
   selectedProvider: _selectedProvider,
   intl,
   locale,
@@ -282,9 +283,12 @@ export function ChatContextUsage({
     cache?: { hitRate: number | null };
     breakdown?: ZCodeContextUsageBreakdownItem[];
   } | null;
-  // Fungu: kuota Claude sesi ini dari snapshot.usage; dipanggil sudah meng-gate provider
-  // claude-cli sehingga panel hanya butuh cek data (docs/fungu/kuota-claude.md).
+  // Fungu: kuota akun Claude dari getUsage (docs/fungu/kuota-claude-akun.md), dengan cadangan
+  // snapshot sesi bila getUsage belum punya nilai. Pemanggil sudah meng-gate capability `quota`.
   claudeQuota?: ChatClaudeQuotaSnapshot | null;
+  // Fungu: dipanggil saat popover context dibuka (hover/sentuh) untuk memperbarui kuota akun.
+  // Terpisah dari onAccess Coding Plan/Start Plan agar perilaku mereka tidak berubah.
+  claudeQuotaOnAccess?: () => void;
   selectedProvider: ZCodeProvider;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
   locale: string;
@@ -308,6 +312,8 @@ export function ChatContextUsage({
         return;
       }
       setContextOpen(open);
+      // Fungu: kuota akun Claude diperbarui saat popover dibuka; throttle ada di service.
+      if (open) claudeQuotaOnAccess?.();
       // hover 刷新入口不能只认 Coding Plan 的 onAccess：Start Plan（今日余额）与
       // Coding Plan 连接方式互斥，start plan 用户 hover 时整条刷新链路都不触发，余额只能被动等
       // 设置页/侧栏刷新。改为两段配置任一提供 onAccess 即发起本次静默 access 刷新（互斥下实际只有一个存在）。
@@ -327,7 +333,7 @@ export function ChatContextUsage({
         }
       });
     },
-    [codingPlanUsageRemaining?.onAccess, startPlanBalance?.onAccess],
+    [claudeQuotaOnAccess, codingPlanUsageRemaining?.onAccess, startPlanBalance?.onAccess],
   );
   const handleQuotaResetDialogOpenChange = useCallback((open: boolean) => {
     quotaResetDialogOpenRef.current = open;

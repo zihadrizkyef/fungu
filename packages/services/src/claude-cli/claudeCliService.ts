@@ -9,20 +9,29 @@ import {
   claudeInitializeLine,
   parseClaudeLoginStatus,
   parseClaudeModelListLine,
+  parseClaudeUsageText,
   parseClaudeVersion,
   sanitizeClaudeChatEnv,
   toClaudeModelList,
   type ClaudeCliModel,
   type ClaudeCliModelList,
   type ClaudeCliStatus,
+  type ClaudeQuotaSnapshot,
 } from "@zcode/shared/claude-cli";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
-import type { ClaudeCliLoginStart, IClaudeCliService } from "./contract.js";
+import type { ClaudeCliLoginStart, ClaudeCliUsage, IClaudeCliService } from "./contract.js";
 
 const COMMAND_TIMEOUT_MS = 15_000;
 const MODEL_LIST_TIMEOUT_MS = 30_000;
 /** Browser login must finish within this time; after that the login process is stopped. */
 const LOGIN_TIMEOUT_MS = 5 * 60_000;
+/** A successful `/usage` answer is reused for this long; hover within it spawns no process. */
+const USAGE_THROTTLE_MS = 30_000;
+/**
+ * 原因：`/usage` 失败（超时、解析不到）时没有成功值可用于节流，每次 hover 都会新开一个 `claude`
+ * 进程。失败后的冷却期内直接返回旧值（stale），不再启动进程；`refresh: true` 仍会强制执行。
+ */
+const USAGE_FAILURE_BACKOFF_MS = 60_000;
 
 const logger = createServiceLogger("claude-cli-service");
 
@@ -32,7 +41,16 @@ interface CommandResult {
   failed: boolean;
 }
 
-function runClaude(command: string, args: string[]): Promise<CommandResult> {
+interface CommandOptions {
+  /** Working directory; `/usage` runs in the temp dir so no project MCP/settings are loaded. */
+  cwd?: string;
+}
+
+function runClaude(
+  command: string,
+  args: string[],
+  options: CommandOptions = {},
+): Promise<CommandResult> {
   return new Promise((resolve) => {
     execFile(
       command,
@@ -41,6 +59,7 @@ function runClaude(command: string, args: string[]): Promise<CommandResult> {
         windowsHide: true,
         timeout: COMMAND_TIMEOUT_MS,
         env: sanitizeClaudeChatEnv(process.env),
+        cwd: options.cwd,
         // Windows: `claude` may be a .cmd shim; .exe installs work without a shell.
         shell: false,
       },
@@ -123,14 +142,84 @@ interface RunningLogin {
   stop: () => void;
 }
 
-export function createClaudeCliService(
-  options: { command?: string } = {},
-): IClaudeCliService {
+export function createClaudeCliService(options: { command?: string } = {}): IClaudeCliService {
   const command = options.command ?? "claude";
   let lastVersion: string | null = null;
   let cachedModels: { version: string | null; list: ClaudeCliModelList } | null = null;
   let pendingModels: Promise<ClaudeCliModelList> | null = null;
   let runningLogin: RunningLogin | null = null;
+  // Usage state lives only here (Host = single owner). `usageFetchedAt` is set on success only,
+  // so the 30 s throttle measures the age of the value that is actually shown.
+  let usageQuota: ClaudeQuotaSnapshot | null = null;
+  let usageFetchedAt = 0;
+  // Waktu percobaan gagal terakhir; dipakai untuk jeda 60 dtk (`USAGE_FAILURE_BACKOFF_MS`). 0 = tidak ada.
+  let usageFailedAt = 0;
+  let pendingUsage: Promise<ClaudeCliUsage> | null = null;
+  let lastUsageOutcome: string | null = null;
+
+  /** Logs once per outcome change (not per call); no percentages or account data. */
+  const logUsageOutcome = (outcome: string): void => {
+    if (outcome === lastUsageOutcome) return;
+    lastUsageOutcome = outcome;
+    logger.info(undefined, "claude usage query outcome changed", { outcome });
+  };
+
+  /**
+   * 原因：UI 要显示账号级配额，但 `rate_limit_event` 只在模型回合结束后才出现，而且每个会话各自
+   * 持有一份。`claude -p /usage` 不消耗模型回合，直接返回账号配额。
+   * 失败（超时、解析不到两行）时保留旧值并标记 stale，避免 UI 因一次失败闪成空白。
+   * ENOENT 表示 CLI 已不存在，旧值也不再有效，因此清空缓存。
+   */
+  const fetchUsage = async (): Promise<ClaudeCliUsage> => {
+    try {
+      const result = await runClaude(command, ["-p", "/usage"], { cwd: tmpdir() });
+      if (result.notFound) {
+        usageQuota = null;
+        usageFetchedAt = 0;
+        usageFailedAt = 0;
+        logUsageOutcome("not-found");
+        return { quota: null, stale: false };
+      }
+      // A failed or timed-out run may leave partial stdout; only a clean exit is parsed.
+      const parsed = result.failed ? null : parseClaudeUsageText(result.stdout, new Date());
+      if (parsed) {
+        usageQuota = parsed;
+        usageFetchedAt = Date.now();
+        usageFailedAt = 0;
+        logUsageOutcome("ok");
+        return { quota: parsed, stale: false };
+      }
+      usageFailedAt = Date.now();
+      logUsageOutcome("failed");
+      return { quota: usageQuota, stale: true };
+    } catch (cause) {
+      // Defensive: runClaude and the parser do not throw; keep the contract "never throws".
+      usageFailedAt = Date.now();
+      logger.warn(undefined, "claude usage query threw", { error: String(cause) });
+      return { quota: usageQuota, stale: true };
+    }
+  };
+
+  const getUsage = (options: { refresh?: boolean } = {}): Promise<ClaudeCliUsage> => {
+    if (
+      !options.refresh &&
+      usageQuota !== null &&
+      Date.now() - usageFetchedAt < USAGE_THROTTLE_MS
+    ) {
+      return Promise.resolve({ quota: usageQuota, stale: false });
+    }
+    // Jeda gagal: hover berikutnya dalam 60 dtk setelah percobaan gagal tidak menjalankan `claude` lagi.
+    if (!options.refresh && Date.now() - usageFailedAt < USAGE_FAILURE_BACKOFF_MS) {
+      return Promise.resolve({ quota: usageQuota, stale: true });
+    }
+    // Single-flight: concurrent callers (several hovers, mount + timer) share one process.
+    if (!pendingUsage) {
+      pendingUsage = fetchUsage().finally(() => {
+        pendingUsage = null;
+      });
+    }
+    return pendingUsage;
+  };
 
   const getStatus = async (): Promise<ClaudeCliStatus> => {
     const version = await runClaude(command, ["--version"]);
@@ -236,5 +325,5 @@ export function createClaudeCliService(
     logger.info(undefined, "claude login cancelled");
   };
 
-  return { getStatus, getModels, login, cancelLogin };
+  return { getStatus, getModels, getUsage, login, cancelLogin };
 }

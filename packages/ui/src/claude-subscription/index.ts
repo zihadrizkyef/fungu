@@ -29,6 +29,7 @@ export {
   type ClaudeQuotaContinueState,
   type UseClaudeQuotaContinueInput,
 } from "./useClaudeQuotaContinue.js";
+export { useClaudeAccountUsage } from "./useClaudeAccountUsage.js";
 export { useClaudeComposerModels } from "./useClaudeComposerModels.js";
 export { useClaudeLogin, type ClaudeLogin } from "./useClaudeLogin.js";
 export { useClaudeModelReadiness } from "./useClaudeModelReadiness.js";

@@ -1,5 +1,7 @@
 # Kuota langganan Claude di popover context composer
 
+> **Sebagian digantikan** oleh [kuota-claude-akun.md](kuota-claude-akun.md) (2026-12-04): sumber utama kuota kini getter `/usage` level akun, bukan snapshot sesi. Aturan 3 (syarat tampil) dan 6 (tanpa jalur kedua) berubah; alur `rate_limit_event` → snapshot di bawah tetap ada sebagai cadangan.
+
 ## Ringkasan
 
 Popover context di atas input chat (trigger lingkaran di samping model selector, komponen
