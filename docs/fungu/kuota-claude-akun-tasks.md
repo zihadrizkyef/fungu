@@ -23,6 +23,7 @@
 | K2 | `getUsage` di `IClaudeCliService` (spawn, single-flight, throttle) | done | K1 |
 | K3 | Hook `useClaudeAccountUsage` | done | K2 |
 | K4 | Pasang di toolbar/popover (+ hover refresh, cadangan snapshot) | done | K3 |
+| K5 | Jeda gagal 60 dtk di `getUsage` (tanpa spawn setelah `/usage` gagal) | done | K2 |
 
 ---
 
@@ -166,3 +167,24 @@ export function useClaudeAccountUsage(enabled: boolean): {
 - Penyimpangan: (1) `oxfmt` pada `contextUsage.tsx` mengubah sekitar 200 baris di luar perubahan; file dikembalikan ke HEAD dan keempat perubahan diterapkan manual tanpa formatter. `V4ComposerToolbar.tsx` diformat, dan diff-nya hanya memuat baris yang diubah. (2) Tidak ada penyimpangan lain dari langkah K4.
 - Belum teruji di jendela (tidak dijalankan, sesuai aturan task): skenario 1-8 spec (popover menampilkan meter tanpa giliran, dua sesi sama, hover dalam 30 dtk tidak memunculkan proses `claude` baru, draft baru, timeout dengan nilai lama, GLM tanpa `/usage`, sakelar mati, format berubah), serta tema terang dan gelap. Perilaku runtime hook (mount, timer, unmount) juga belum dijalankan (catatan K3).
 - Catatan untuk orkestrator: verifikasi jendela lewat `pnpm dev:desktop:queue` dari worktree ini; `refresh` dari hook stabil (`useCallback` dengan dependensi `active` dan `fetchUsage`).
+
+---
+
+## K5 — Jeda gagal di `getUsage`
+
+**Status:** done
+
+**Bergantung:** K2 done.
+
+**Masalah:** throttle 30 dtk hanya berlaku bila ada nilai sukses. Saat `/usage` gagal/timeout/tidak terbaca, setiap hover memicu proses `claude` baru.
+
+**File:** `packages/services/src/claude-cli/claudeCliService.ts`; spec aturan 3 di `docs/fungu/kuota-claude-akun.md`; satu baris di `packages/services/src/claude-cli/CONTRACT.md`.
+
+**Perubahan:** `usageFailedAt` (dicatat di jalur `failed` dan `catch` `fetchUsage`; reset ke 0 saat sukses dan ENOENT). Konstanta `USAGE_FAILURE_BACKOFF_MS = 60_000`. `getUsage` tanpa `refresh` dan dalam 60 dtk setelah gagal mengembalikan `{ quota: usageQuota, stale: true }` tanpa spawn. Jalur sukses, single-flight, ENOENT, dan `refresh: true` tidak berubah.
+
+**Verifikasi:** skrip sekali pakai di `$env:TEMP\k5-verify` (tidak di-commit). `createClaudeCliService({ command: process.execPath })` dengan preload `NODE_OPTIONS` yang menulis penanda tiap proses jalan. Hasil: panggilan pertama `runs: 1` (gagal, `quota: null`, `stale: true`); panggilan kedua beruntun `runs: 1`; dua panggilan paralel `runs: 1`; `refresh: true` `runs: 2`. `pnpm typecheck` exit 0; `pnpm lint` exit 0 (535 warning, 0 error, sama dengan K1-K4; tidak ada di `claudeCliService.ts`); `oxfmt --check` pada file yang diubah lulus.
+
+**Log:**
+- 2026-12-04, commit diisi setelah commit (lihat `git log`). Perubahan sesuai task. Spec aturan 3 dan tabel TTL diperbarui; `CONTRACT.md` modul diperbarui satu baris.
+- Penyimpangan: (1) Jalur "gagal setelah ada nilai lama" (`stale: true` dengan `quota` non-null) belum diuji langsung, sama seperti K2; skrip hanya memicu gagal tanpa nilai lama. (2) Verifikasi memakai `command: process.execPath` dengan argumen tetap `-p /usage` (node gagal parse), sehingga jalur yang diuji adalah gagal-tanpa-nilai. (3) `pnpm architecture:check --changed` tidak dijalankan (tidak diwajibkan task K5).
+- Catatan: `sameObj` pada panggilan paralel false karena jalur backoff mengembalikan objek baru per panggilan; tidak mengganggu single-flight (proses tetap satu).

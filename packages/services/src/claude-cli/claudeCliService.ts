@@ -27,6 +27,11 @@ const MODEL_LIST_TIMEOUT_MS = 30_000;
 const LOGIN_TIMEOUT_MS = 5 * 60_000;
 /** A successful `/usage` answer is reused for this long; hover within it spawns no process. */
 const USAGE_THROTTLE_MS = 30_000;
+/**
+ * 原因：`/usage` 失败（超时、解析不到）时没有成功值可用于节流，每次 hover 都会新开一个 `claude`
+ * 进程。失败后的冷却期内直接返回旧值（stale），不再启动进程；`refresh: true` 仍会强制执行。
+ */
+const USAGE_FAILURE_BACKOFF_MS = 60_000;
 
 const logger = createServiceLogger("claude-cli-service");
 
@@ -147,6 +152,8 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
   // so the 30 s throttle measures the age of the value that is actually shown.
   let usageQuota: ClaudeQuotaSnapshot | null = null;
   let usageFetchedAt = 0;
+  // Waktu percobaan gagal terakhir; dipakai untuk jeda 60 dtk (`USAGE_FAILURE_BACKOFF_MS`). 0 = tidak ada.
+  let usageFailedAt = 0;
   let pendingUsage: Promise<ClaudeCliUsage> | null = null;
   let lastUsageOutcome: string | null = null;
 
@@ -169,6 +176,7 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
       if (result.notFound) {
         usageQuota = null;
         usageFetchedAt = 0;
+        usageFailedAt = 0;
         logUsageOutcome("not-found");
         return { quota: null, stale: false };
       }
@@ -177,13 +185,16 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
       if (parsed) {
         usageQuota = parsed;
         usageFetchedAt = Date.now();
+        usageFailedAt = 0;
         logUsageOutcome("ok");
         return { quota: parsed, stale: false };
       }
+      usageFailedAt = Date.now();
       logUsageOutcome("failed");
       return { quota: usageQuota, stale: true };
     } catch (cause) {
       // Defensive: runClaude and the parser do not throw; keep the contract "never throws".
+      usageFailedAt = Date.now();
       logger.warn(undefined, "claude usage query threw", { error: String(cause) });
       return { quota: usageQuota, stale: true };
     }
@@ -196,6 +207,10 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
       Date.now() - usageFetchedAt < USAGE_THROTTLE_MS
     ) {
       return Promise.resolve({ quota: usageQuota, stale: false });
+    }
+    // Jeda gagal: hover berikutnya dalam 60 dtk setelah percobaan gagal tidak menjalankan `claude` lagi.
+    if (!options.refresh && Date.now() - usageFailedAt < USAGE_FAILURE_BACKOFF_MS) {
+      return Promise.resolve({ quota: usageQuota, stale: true });
     }
     // Single-flight: concurrent callers (several hovers, mount + timer) share one process.
     if (!pendingUsage) {

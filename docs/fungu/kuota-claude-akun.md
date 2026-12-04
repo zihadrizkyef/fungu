@@ -54,7 +54,7 @@ Sesi Claude tetap punya proses sendiri (percakapan). Getter akun bukan proses pa
 | --- | --- | --- |
 | versi, login | `--version`, `auth status` (`getStatus`) | tanpa cache; dipanggil saat Recheck dan cek login |
 | model | `initialize` CLI (`getModels`) | per versi binary; `refresh` mengabaikan |
-| **kuota (baru)** | `/usage` (`getUsage`) | throttle 30 dtk; single-flight |
+| **kuota (baru)** | `/usage` (`getUsage`) | throttle 30 dtk; jeda gagal 60 dtk; single-flight |
 
 Getter berikutnya ditambahkan di service yang sama dengan pola ini; belum ada yang direncanakan di luar tabel.
 
@@ -62,7 +62,7 @@ Getter berikutnya ditambahkan di service yang sama dengan pola ini; belum ada ya
 
 1. **Jalankan**: `claude -p /usage` dengan `sanitizeClaudeChatEnv`, cwd = direktori temp (hindari memuat MCP/proyek), timeout 15 detik, `shell: false`, `windowsHide`. Tanpa `--output-format`; teks biasa dibaca.
 2. **Single-flight**: panggilan saat satu `/usage` masih berjalan memakai promise yang sama.
-3. **Throttle**: bila hasil terakhir berumur < 30 detik, `getUsage` mengembalikan cache. `refresh: true` hanya melewati throttle untuk aksi manual eksplisit (belum ada tombolnya; hover memakai throttle biasa).
+3. **Throttle**: bila hasil terakhir berumur < 30 detik, `getUsage` mengembalikan cache. **Jeda gagal**: bila percobaan terakhir gagal kurang dari 60 detik yang lalu (termasuk timeout saat belum pernah berhasil), `getUsage` mengembalikan nilai lama dengan `stale: true` tanpa menjalankan `claude`. `refresh: true` melewati throttle dan jeda gagal untuk aksi manual eksplisit (belum ada tombolnya; hover memakai throttle biasa).
 4. **Gagal tidak menghapus**: gagal spawn, timeout, atau parse tidak menemukan baris kuota → `quota` tetap nilai lama, `stale: true`. Belum pernah berhasil → `quota: null`. CLI tidak terpasang atau belum login → `quota: null`, tanpa galat ke UI.
 5. **Pemetaan**: `Current session` → `fiveHour`; `Current week (all models)` → `sevenDay`. Baris lain (mis. per-model) diabaikan. Persen di-clamp 0–100. `status` = `"rejected"` bila persen ≥ 100, selain itu `"allowed"`. `updatedAt` = waktu parse.
 6. **Waktu reset** (`resets Dec 4, 9:20am (Asia/Jakarta)`): zona IANA diambil dari kurung, tanggal tanpa tahun diambil sebagai kejadian terdekat **di masa depan** (maks ±1 tahun), `9:20am`/`11pm` dibaca sebagai 12 jam. Bentuk tanpa tanggal (`resets 9:20am (Zona)`) berarti hari ini, atau besok bila sudah lewat. Gagal parse waktu → `resetAt: null`; persen tetap tampil.
