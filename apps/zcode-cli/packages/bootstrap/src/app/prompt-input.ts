@@ -85,14 +85,15 @@ export async function externalizePromptAttachments(
 export async function materializeArtifactAttachmentsForClaude(
   attachments: TurnAttachment[],
   artifactStore: ToolArtifactStorePort | undefined,
-): Promise<TurnAttachment[]> {
+): Promise<Array<TurnAttachment & { artifactRef?: string }>> {
   return await Promise.all(
-    attachments.map(async (attachment): Promise<TurnAttachment> => {
+    attachments.map(async (attachment): Promise<TurnAttachment & { artifactRef?: string }> => {
       if (!attachment.content?.startsWith("zcode-artifact://")) return attachment;
       if (!artifactStore) return attachmentWithoutInlineContent(attachment);
       try {
         const artifact = await artifactStore.readToolResultArtifact({ uri: attachment.content });
-        return { ...attachment, content: artifact.content };
+        // Simpan URI asal agar thumbnail pesan terkirim tidak kehilangan ref (lihat transcript.ts).
+        return { ...attachment, content: artifact.content, artifactRef: attachment.content };
       } catch {
         return attachmentWithoutInlineContent(attachment);
       }
