@@ -19,7 +19,7 @@
 
 | ID | Task | Status | Bergantung |
 | --- | --- | --- | --- |
-| K1 | Parser murni `parseClaudeUsageText` | todo | - |
+| K1 | Parser murni `parseClaudeUsageText` | done | - |
 | K2 | `getUsage` di `IClaudeCliService` (spawn, single-flight, throttle) | todo | K1 |
 | K3 | Hook `useClaudeAccountUsage` | todo | K2 |
 | K4 | Pasang di toolbar/popover (+ hover refresh, cadangan snapshot) | todo | K3 |
@@ -28,7 +28,7 @@
 
 ## K1 — Parser murni `parseClaudeUsageText`
 
-**Status:** todo
+**Status:** done
 
 **File:** baru `packages/shared/src/claude-cli/usage.ts`; ekspor di `packages/shared/src/claude-cli/index.ts` (ikuti pola ekspor `quota.js`). Tipe `ClaudeQuotaSnapshot`/`ClaudeQuotaWindow` sudah ada di `contract.ts` (jangan diubah).
 
@@ -52,7 +52,11 @@ export function parseClaudeUsageText(text: string, now: Date): ClaudeQuotaSnapsh
 
 **Verifikasi:** skrip sekali pakai di `$env:TEMP` yang mengimpor fungsi dan mencetak hasil untuk: contoh di atas dengan `now` = 2026-12-04T09:00:00+07:00; reset hari ini yang sudah lewat; reset di akhir tahun (tahun berikutnya); teks acak; kosong; `100% used`. Lalu `pnpm typecheck`, `pnpm lint`. Keluaran asli juga boleh diuji dengan `claude -p "/usage"` di folder temp.
 
-**Log:** -
+**Log:**
+- 2026-12-04, commit `00507477` (kode + ekspor). Verifikasi lewat skrip sekali pakai di `$env:TEMP` (tidak di-commit) memakai `now` = 2026-12-04T09:00+07:00 dan kasus lain: contoh papan → fiveHour 33% reset 2026-12-04T02:20Z, sevenDay 4% reset 2026-12-10T16:00Z, `allowed`; reset hari ini sudah lewat (tanpa tanggal) → besok 02:20Z; reset belum lewat → hari ini; akhir tahun `Jan 2, 9am` → 2027-01-02T02:00Z; `Jan 1, 12pm` → 2027-01-01T05:00Z; teks acak, kosong, input non-string, `now` tidak valid → `null`; `100% used` → `rejected`; `150%` dijepit ke 100; zona tak dikenal dan `Feb 30` → `resetAt: null`, persen tetap; hanya baris minggu → `fiveHour: null`; baris per-model diabaikan; `12am`/`12pm` benar.
+- `pnpm typecheck`: lulus (exit 0). `pnpm lint`: exit 0, 535 warning dan 0 error; tidak ada warning di file yang disentuh (warning lama ada di file lain).
+- Penyimpangan: (1) `pnpm architecture:check --changed` gagal pada `max-file-lines` `packages/ui/src/project-sidebar/canvas/CanvasView.tsx` (863 baris > 800). File itu tidak disentuh K1; baseline di skrip tampak tidak cocok dengan cabang ini. Tidak diperbaiki, perlu ditinjau sebelum K4 (K4 menyentuh `packages/ui`). (2) Format: `usage.ts` diformat dengan `oxfmt` sebelum commit.
+- Catatan untuk K2: ekspor `parseClaudeUsageText` tersedia dari modul `claude-cli` (`index.ts`). Parser mengembalikan `null` bila kedua jendela tidak ada; `getUsage` harus memetakan `null` ke jalur gagal (`stale: true`), bukan menimpa nilai lama.
 
 ---
 
