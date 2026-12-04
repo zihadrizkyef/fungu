@@ -20,7 +20,7 @@
 | ID | Task | Status | Bergantung |
 | --- | --- | --- | --- |
 | K1 | Parser murni `parseClaudeUsageText` | done | - |
-| K2 | `getUsage` di `IClaudeCliService` (spawn, single-flight, throttle) | todo | K1 |
+| K2 | `getUsage` di `IClaudeCliService` (spawn, single-flight, throttle) | done | K1 |
 | K3 | Hook `useClaudeAccountUsage` | todo | K2 |
 | K4 | Pasang di toolbar/popover (+ hover refresh, cadangan snapshot) | todo | K3 |
 
@@ -62,7 +62,7 @@ export function parseClaudeUsageText(text: string, now: Date): ClaudeQuotaSnapsh
 
 ## K2 — `getUsage` di `IClaudeCliService`
 
-**Status:** todo
+**Status:** done
 
 **Bergantung:** K1 done.
 
@@ -91,7 +91,14 @@ getUsage(options?: { refresh?: boolean }): Promise<ClaudeCliUsage>;
 
 **Verifikasi:** skrip sekali pakai di `$env:TEMP` yang membuat `createClaudeCliService()` lalu memanggil `getUsage()` dua kali beruntun (kedua harus sama, hanya satu proses `claude` menurut waktu) dan sekali dengan `command` palsu (harus `quota: null`, tanpa lempar). Lalu `pnpm typecheck`, `pnpm lint`.
 
-**Log:** -
+**Log:**
+- 2026-12-04, commit diisi setelah commit (lihat `git log`). Kode: `ClaudeCliUsage` + `getUsage(options?: { refresh? })` di `contract.ts` (ekspor juga dari `index.ts`), implementasi di `claudeCliService.ts`: `runClaude` mendapat opsi `cwd` (tidak diduplikasi), `claude -p /usage` dengan `cwd = tmpdir()`, timeout 15 dtk dari `runClaude`, parse `parseClaudeUsageText`, single-flight, throttle 30 dtk (hanya dari keberhasilan), `refresh` melewati throttle, gagal → nilai lama + `stale: true`, ENOENT → `{ quota: null, stale: false }` dan cache dikosongkan, tidak melempar, log `info` hanya saat hasil berubah (tanpa persen). `CONTRACT.md` modul diberi satu baris.
+- Implementor: hanya `claudeCliService.ts`. Proxy klien `remoteServiceAccess.ts` memakai `ProxyChannel.toService` generik, jadi tidak perlu diubah; tidak ada mock. Tidak ada registrasi channel baru.
+- Verifikasi lewat skrip sekali pakai di `$TEMP\k2-verify\verify.mts` (dijalankan dengan tsx dari root; tidak di-commit). Hasil: dua panggilan paralel → satu hasil bersama (single-flight: referensi objek sama), 7,6 dtk; panggilan berikutnya → cache 0 ms (throttle); `refresh: true` → proses baru, 6,9 dtk; `claude -p /usage` nyata → sesi 47%, minggu 5%, `allowed`, kedua reset terisi; command tidak ada → `{ quota: null, stale: false }` dalam 4 ms tanpa lempar; command yang jalan tanpa baris kuota (`node`) → `{ quota: null, stale: true }`, tanpa lempar.
+- Belum diuji langsung: jalur "gagal setelah ada nilai lama" (`stale: true` dengan `quota` non-null). Logikanya sederhana (`return { quota: usageQuota, stale: true }`), tetapi tidak ada cara memicu kegagalan nyata di instance yang sama tanpa mengganti binary; ditinjau lewat kode.
+- `pnpm typecheck`: lulus (exit 0). `pnpm lint`: exit 0, 7 baris warning dan tidak ada di `claude-cli`. `pnpm architecture:check --changed`: exit 1, hanya 1 pelanggaran, yaitu `max-file-lines` `CanvasView.tsx` (864 > 800), sama seperti K1; tidak diperbaiki.
+- Penyimpangan: (1) oxfmt dijalankan pada 3 file yang disentuh; itu juga merapikan signature `createClaudeCliService` yang tidak disentuh. (2) Bentuk log: spec menyebut `info` sekali per perubahan; diikuti. (3) Pada ENOENT cache dikosongkan (spec tidak menyebut; dianggap konsisten dengan "CLI tidak ada").
+- Catatan untuk K3: panggil `claudeCliService.getUsage({ refresh? })` lewat `useBaseWorkspaceServices().claudeCliService`. Nama method: `getUsage`; tipe hasil: `ClaudeCliUsage` (`{ quota, stale }`, diekspor dari `@zcode/services/...` index). Channel: tidak ada channel baru; memakai `ServiceChannels.ClaudeCli` yang sudah ada. Hook harus memakai `quota` dan tidak menimpa nilai lama saat `quota: null` (aturan K3 5). Panggilan dari UI harus lewat `useClaudeAccountUsage`, bukan langsung ke service.
 
 ---
 
