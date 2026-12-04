@@ -5,6 +5,7 @@ import type {
   ProjectTree,
   VirtualProject,
 } from "@/project-sidebar/contract.js";
+import type { PromptDraft } from "@/store/promptDraftStore.js";
 
 export const CANVAS_ZOOM_MIN = 0.2;
 export const CANVAS_ZOOM_MAX = 2;
@@ -71,4 +72,10 @@ export interface CanvasViewProps {
   refreshTasks?: () => Promise<void>;
   /** Fungu: Unfocus project di menu klik kanan node project (keluar dari daftar fokus). */
   onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
+  /** Fungu: draf prompt (docs/fungu/draft-prompt.md); kanvas hanya menampilkan draf project yang difokuskan. */
+  promptDrafts?: readonly PromptDraft[];
+  /** Fungu: Jalankan draf (klik node atau menu); sama dengan aksi di sidebar. */
+  runDraft?: (draft: PromptDraft) => void;
+  /** Fungu: Hapus draf dari menu node; memakai toast Urungkan yang sama dengan sidebar. */
+  deleteDraft?: (draft: PromptDraft) => void;
 }

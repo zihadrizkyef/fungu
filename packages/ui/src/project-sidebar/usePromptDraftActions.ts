@@ -1,0 +1,60 @@
+import { useCallback } from "react";
+import { toast } from "@/components/ui/toast.js";
+import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { usePromptDraftStore, type PromptDraft } from "@/store/promptDraftStore.js";
+
+/**
+ * Fungu: 新建 chat 入口（index.tsx 的 start），草稿与普通新建共用同一条路径，只多带 initialPrompt。
+ * 预填只写 composer，不发送；门禁（登录、额度）沿用新建 chat 的既有逻辑。
+ */
+export type StartDraftChat = (
+  projectId: string | undefined,
+  hostId: string | undefined,
+  taskGroupId: undefined,
+  initialPrompt: string,
+) => unknown;
+
+/**
+ * Fungu: 草稿的唯一动作入口（docs/fungu/draft-prompt.md §3–4）。侧栏与画布都调用这里，
+ * 不各自实现 onCreateTask 或撤销 toast。返回的回调引用稳定，可直接放进 context。
+ */
+export function usePromptDraftActions(startChat: StartDraftChat) {
+  const { intl } = useZCodeIntl();
+  const removeDraft = usePromptDraftStore((state) => state.removeDraft);
+  const restoreDraft = usePromptDraftStore((state) => state.restoreDraft);
+
+  // 每次操作单独一条 toast（不用 dedupeKey），否则连续移动两个草稿时第一个的撤销会被覆盖。
+  const showUndoToast = useCallback(
+    (message: string, draft: PromptDraft) => {
+      toast(message, {
+        position: "bottom-center",
+        variant: "info",
+        dismissible: true,
+        dismissLabel: intl.formatMessage({ id: "projectManagement.dismiss" }),
+        actionLabel: intl.formatMessage({ id: "promptDraft.undo" }),
+        onAction: () => restoreDraft(draft),
+      });
+    },
+    [intl, restoreDraft],
+  );
+
+  // 先交给新建 chat 预填，成功调用后才移出草稿；撤销放回原草稿（composer 内的文本仍可编辑）。
+  const runDraft = useCallback(
+    (draft: PromptDraft) => {
+      startChat(draft.projectId ?? undefined, draft.hostId, undefined, draft.text);
+      const removed = removeDraft(draft.id);
+      if (removed) showUndoToast(intl.formatMessage({ id: "promptDraft.moved" }), removed);
+    },
+    [intl, removeDraft, showUndoToast, startChat],
+  );
+
+  const deleteDraft = useCallback(
+    (draft: PromptDraft) => {
+      const removed = removeDraft(draft.id);
+      if (removed) showUndoToast(intl.formatMessage({ id: "promptDraft.deleted" }), removed);
+    },
+    [intl, removeDraft, showUndoToast],
+  );
+
+  return { runDraft, deleteDraft };
+}

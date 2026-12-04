@@ -47,6 +47,9 @@ import { useTaskFocus } from "@/project-sidebar/useTaskFocus.js";
 import { FocusDialog } from "@/project-sidebar/FocusDialog.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
+import { usePromptDraftActions } from "@/project-sidebar/usePromptDraftActions.js";
+import { usePromptDraftStore, draftProjectKey } from "@/store/promptDraftStore.js";
+import type { PromptDraft } from "@/store/promptDraftStore.js";
 import {
   ProjectSidebarNode,
   runProjectAction as action,
@@ -188,35 +191,18 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const focusedTaskSet = useMemo(() => new Set(focus.focusedTasks), [focus.focusedTasks]);
   // Fungu: chat "Nanti" (docs/fungu/chat-nanti.md) diredupkan di kanvas dan daftar fokus.
   const laterTaskSet = useMemo(() => new Set(preferences.laterTasks), [preferences.laterTasks]);
-  const taskPresentation = useMemo(
-    () => ({
-      isWebRemoteControl: props.isWebRemoteControl,
-      activeWorkspaceKey: props.workspaceIdentity?.trim() || props.workspacePath,
-      mobileActiveTaskKey,
-      onPin: pin,
-      onOpenTaskFiles: openTaskFiles,
-      focusedTasks: focusedTaskSet,
-      laterTasks: laterTaskSet,
-      onSetTaskFocused: setTaskFocusedByUser,
-    }),
-    [
-      props.isWebRemoteControl,
-      props.workspacePath,
-      props.workspaceIdentity,
-      mobileActiveTaskKey,
-      pin,
-      openTaskFiles,
-      focusedTaskSet,
-      laterTaskSet,
-      setTaskFocusedByUser,
-    ],
-  );
-  const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
+  const msg =(id: string) => intl.formatMessage({ id: `project.${id}` });
   const onCreateTask = props.onCreateTask;
   const workspacePath = props.workspacePath;
   const workspaceIdentity = props.workspaceIdentity;
   const start = useCallback(
-    async (projectId?: string, hostId?: string, taskGroupId?: string | null) => {
+    async (
+      projectId?: string,
+      hostId?: string,
+      taskGroupId?: string | null,
+      // Fungu: draf prompt dijalankan lewat jalur ini hanya untuk mengisi composer (tidak dikirim).
+      initialPrompt?: string,
+    ) => {
       const activeTaskId = useZCodeSessionStore
         .getState()
         .getWorkspaceState(workspacePath, workspaceIdentity).activeTaskId;
@@ -237,6 +223,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
         projectId: projectId ?? null,
         taskGroupId: taskGroupId === undefined ? inheritedGroup : taskGroupId,
         ...(hostId ? { hostId } : {}),
+        ...(initialPrompt ? { initialPrompt } : {}),
       });
     },
     [groups, onCreateTask, workspaceIdentity, workspacePath, view],
@@ -247,6 +234,49 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       void start(project?.id, project?.hostId);
     },
     [start],
+  );
+  // Fungu: draf prompt (docs/fungu/draft-prompt.md). Satu langganan store di sini; baris project
+  // hanya membaca Map yang sudah dikelompokkan, sehingga array per project tidak baru setiap render.
+  const promptDrafts = usePromptDraftStore((state) => state.drafts);
+  const { runDraft, deleteDraft } = usePromptDraftActions(start);
+  // Draf tanpa project (projectId null) tidak tampil di sidebar; kanvas menampilkannya di node "tanpa proyek".
+  const promptDraftsByProject = useMemo(() => {
+    const byProject = new Map<string, PromptDraft[]>();
+    for (const draft of promptDrafts) {
+      if (!draft.projectId) continue;
+      const key = draftProjectKey(draft);
+      byProject.set(key, [...(byProject.get(key) ?? []), draft]);
+    }
+    return byProject;
+  }, [promptDrafts]);
+  const taskPresentation = useMemo(
+    () => ({
+      isWebRemoteControl: props.isWebRemoteControl,
+      activeWorkspaceKey: props.workspaceIdentity?.trim() || props.workspacePath,
+      mobileActiveTaskKey,
+      onPin: pin,
+      onOpenTaskFiles: openTaskFiles,
+      focusedTasks: focusedTaskSet,
+      laterTasks: laterTaskSet,
+      onSetTaskFocused: setTaskFocusedByUser,
+      promptDraftsByProject,
+      onRunPromptDraft: runDraft,
+      onDeletePromptDraft: deleteDraft,
+    }),
+    [
+      props.isWebRemoteControl,
+      props.workspacePath,
+      props.workspaceIdentity,
+      mobileActiveTaskKey,
+      pin,
+      openTaskFiles,
+      focusedTaskSet,
+      laterTaskSet,
+      setTaskFocusedByUser,
+      promptDraftsByProject,
+      runDraft,
+      deleteDraft,
+    ],
   );
   const projects = preferences.sort(selectSortedProjects(tree));
   const expandableProjects = projects.filter(
@@ -381,6 +411,9 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       laterTaskKeys={laterTaskSet}
                       onSetTaskLater={preferences.setTaskLater}
                       refreshTasks={refresh}
+                      promptDrafts={promptDrafts}
+                      runDraft={runDraft}
+                      deleteDraft={deleteDraft}
                     />
                   ) : (
                     <>

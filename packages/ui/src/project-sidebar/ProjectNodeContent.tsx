@@ -1,7 +1,7 @@
 import { SidebarNativeTooltip, ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { ProjectIdentityHoverCard } from "@/project-sidebar/ProjectIdentityHoverCard.js";
 import { remoteHostLabel } from "@/project-sidebar/RemoteHostSection.js";
-import { memo } from "react";
+import { memo, useContext } from "react";
 import type { useSortable } from "@dnd-kit/sortable";
 import {
   Ellipsis,
@@ -44,6 +44,9 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
+import { ProjectPromptDrafts } from "@/project-sidebar/PromptDraftRow.js";
+import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
+import { projectKey } from "@/project-sidebar/view.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { resolveRemoteConnectionPresentation } from "@/lib/remoteConnectionPresentation.js";
 import { RemoteConnectionStateIcon } from "@/remote-connection/RemoteConnectionStateIcon.js";
@@ -117,6 +120,11 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
   }) {
   const { intl } = useZCodeIntl();
   const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
+  // Fungu: draf milik project dibaca dari konteks yang sama dengan ProjectPromptDrafts.
+  const taskListPresentation = useContext(ProjectTaskListContext);
+  const hasPromptDrafts = Boolean(
+    taskListPresentation.promptDraftsByProject?.get(projectKey(project))?.length,
+  );
   // 修复原因：新项目行曾无条件显示本地文件夹；远程图标只读 Host 现有投影，复用统一五态。
   const remotePresentation = remoteHost
     ? resolveRemoteConnectionPresentation({
@@ -419,7 +427,15 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
         <div className="pl-2 pt-1">
           {/* 正在新 worktree 中启动的任务排在真实任务前面（docs/git/worktree.md §3.3）。 */}
           <ManagedWorktreeCreatingRows projectId={project.id} />
-          <ProjectTaskRows tasks={tasks} onSelect={onSelect} refresh={refresh} />
+          {/* Fungu: draf prompt milik project ini tampil di atas chat (docs/fungu/draft-prompt.md §2). */}
+          <ProjectPromptDrafts project={project} />
+          {/* Fungu: saat ada draf, placeholder "No tasks yet" tidak ditampilkan di bawahnya. */}
+          <ProjectTaskRows
+            tasks={tasks}
+            onSelect={onSelect}
+            refresh={refresh}
+            showEmptyState={!hasPromptDrafts}
+          />
         </div>
       </CollapsibleContent>
     </>

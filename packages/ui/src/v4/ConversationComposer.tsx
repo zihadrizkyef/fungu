@@ -49,6 +49,7 @@ import { useHighspeedComposerEntrance } from "@/highspeed/useHighspeedComposerEn
 import {
   type HighspeedCardSnapshot,
   type PlanIdentitySnapshot,
+  remoteHostIdFromWorkspaceIdentity,
   type ZCodeProvider,
 } from "@zcode/shared";
 import {
@@ -73,6 +74,7 @@ import type {
 } from "@zcode/shared/zcode-protocol-v4";
 import {
   ArrowUpIcon,
+  BookmarkPlusIcon,
   ClipboardPenLineIcon,
   InfoIcon,
   RotateCcwIcon,
@@ -80,6 +82,8 @@ import {
   XIcon,
 } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+import { toast } from "@/components/ui/toast.js";
+import { usePromptDraftStore } from "@/store/promptDraftStore.js";
 import {
   ChatErrorBanner,
   resolveChatErrorBannerDisplayMessage,
@@ -696,6 +700,8 @@ function ConversationComposerImpl({
     draftScopeIdProp ??
     sessionId ??
     (rootDraftScopeKey ? `${V4_DRAFT_SCOPE_ROOT}:${rootDraftScopeKey}` : V4_DRAFT_SCOPE_ROOT);
+  // Fungu「Draf prompt」：无会话且非编辑态才是「新建 chat」composer，只有它显示「保存草稿」。
+  const isNewChatComposer = !sessionId && !draftScopeIdProp;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const configPickerScopeKey = `${workspaceKey}\0${draftScopeId}`;
   const [reloadText, setReloadText] = useState(false);
@@ -2126,6 +2132,51 @@ function ConversationComposerImpl({
     });
   }, [onStop]);
 
+  // Fungu「Draf prompt」：新建 chat 把当前文本存为草稿，不发送（spec: docs/fungu/draft-prompt.md §1）。
+  // 草稿只记录 host / project / workspace / 文本，附件存不下，所以有附件时拒绝并保留输入框内容。
+  // 成功后清空编辑器并立即持久化空草稿，行为与发送成功后的清理一致。
+  const saveDraftTitle = intl.formatMessage({ id: "promptDraft.save" });
+  const handleSaveDraft = useCallback(() => {
+    if (!isNewChatComposer) return;
+    if (hasAttachments) {
+      toast(intl.formatMessage({ id: "promptDraft.attachmentsUnsupported" }));
+      return;
+    }
+    const { text } = snapshotDraftOfEditor();
+    if (!text.trim()) return;
+    // 远程 workspace 的 host 写在 identity 里；本地 workspace 没有 identity，与 project.hostId 的 "local" 约定一致。
+    const hostId =
+      (workspaceIdentity?.trim()
+        ? remoteHostIdFromWorkspaceIdentity(workspaceIdentity.trim())
+        : null) ?? "local";
+    // 未提交草稿的项目选择；无项目时为 null，草稿挂在「无项目」下。
+    const projectId =
+      useZCodeSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+        .draftProjectId ?? null;
+    const saved = usePromptDraftStore.getState().addDraft({
+      hostId,
+      projectId,
+      workspacePath,
+      ...(workspaceIdentity ? { workspaceIdentity } : {}),
+      text,
+    });
+    if (!saved) return;
+    inputApiRef.current?.clear();
+    updateText("");
+    persistDraftNow(draftScopeId);
+    toast(intl.formatMessage({ id: "promptDraft.saved" }));
+  }, [
+    draftScopeId,
+    hasAttachments,
+    intl,
+    isNewChatComposer,
+    persistDraftNow,
+    snapshotDraftOfEditor,
+    updateText,
+    workspaceIdentity,
+    workspacePath,
+  ]);
+
   // 发送键是 type="submit"，与 Enter 共用 handleEditorSubmit；DOM 事件顺序保证 click 早于
   // submit，故这里只置标记，由 submit() 读取并复位。
   const handleSendButtonClick = useCallback(
@@ -2758,6 +2809,22 @@ function ConversationComposerImpl({
             disabled={voiceInputBlocked}
           />
         ) : null}
+        {isNewChatComposer ? (
+          <ControlHintTooltip title={saveDraftTitle}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-md"
+              disabled={!hasText}
+              onClick={handleSaveDraft}
+              aria-label={saveDraftTitle}
+              className="cursor-pointer rounded-full"
+            >
+              <BookmarkPlusIcon className="size-4" />
+              <span className="sr-only">{saveDraftTitle}</span>
+            </Button>
+          </ControlHintTooltip>
+        ) : null}
         {showStopControl ? (
           <ControlHintTooltip title={stopTooltipTitle} shortcut="Esc">
             <Button
@@ -2816,6 +2883,10 @@ function ConversationComposerImpl({
       draftMode,
       handleStopClick,
       handleSendButtonClick,
+      handleSaveDraft,
+      hasText,
+      isNewChatComposer,
+      saveDraftTitle,
       handleConfigPickerOpenChange,
       highspeedCard,
       highspeedEntranceAnimated,
@@ -3098,6 +3169,7 @@ function ConversationComposerImpl({
           }
           enterSubmits={enterSubmits}
           onModifiedSubmit={modifiedEnterSubmits ? handleModifiedEditorSubmit : undefined}
+          onSaveDraftShortcut={isNewChatComposer ? handleSaveDraft : undefined}
           submitLabel={sendTooltipTitle}
           showSlashButton
           // @ 是 Plugin / 文件 / 对话 / 画板主入口；# 会话与 $ / ¥ / ￥ Skills
