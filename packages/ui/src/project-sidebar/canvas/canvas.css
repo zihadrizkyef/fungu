@@ -112,6 +112,11 @@
   transition: opacity 0.15s;
 }
 
+.fungu-canvas-edge.is-later {
+  stroke-dasharray: 5 4;
+  opacity: 0.45;
+}
+
 .fungu-canvas-edge.is-dim {
   opacity: 0.13;
 }
@@ -161,7 +166,8 @@
 /* Fungu: chat "Nanti" = kebutuhan fokus 50% (docs/fungu/chat-nanti.md). Diletakkan sebelum
    is-dim supaya redup project tetap menang saat keduanya berlaku. */
 .fungu-canvas-node.is-later {
-  opacity: 0.5;
+  border-style: dashed;
+  opacity: 0.32;
 }
 
 .fungu-canvas-node.is-dim {

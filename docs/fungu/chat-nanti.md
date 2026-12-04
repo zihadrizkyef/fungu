@@ -13,7 +13,7 @@ diredupkan, tanda "tunda dulu, jangan hilang".
 | Keadaan | Tampilan | Asal |
 | --- | --- | --- |
 | Normal | Penuh (100%) | Ada di daftar fokus, tidak ditandai Nanti |
-| Nanti | Redup (50%) | Ada di daftar fokus dan ditandai Nanti |
+| Nanti | Redup (opacity 0.32), border dan garis penghubung putus-putus | Ada di daftar fokus dan ditandai Nanti |
 | Selesai | Hilang dari kanvas (0%) | Keluar dari daftar fokus (tombol Selesai) |
 
 ## Aturan

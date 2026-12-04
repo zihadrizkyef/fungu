@@ -673,7 +673,11 @@ export const CanvasView = memo(function CanvasView({
                 {project.tasks.map((task) => (
                   <path
                     key={`edge-${task.key}`}
-                    className={cn("fungu-canvas-edge", dim && "is-dim")}
+                    className={cn(
+                      "fungu-canvas-edge",
+                      laterTaskKeys?.has(task.key) && "is-later",
+                      dim && "is-dim",
+                    )}
                     d={canvasEdgePath(project, task)}
                     markerEnd={`url(#${markerId})`}
                   />
