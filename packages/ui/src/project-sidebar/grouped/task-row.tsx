@@ -312,6 +312,8 @@ function GroupedTaskRowComponent({
   // Fungu: Selesai mengeluarkan chat dari daftar fokus; baris yang belum difokuskan
   // (hanya tampil karena sedang dibuka) diredupkan dan menawarkan Fokuskan (docs/project-focus.md).
   const focused = presentation.focusedTasks?.has(taskFocusKey(task)) ?? true;
+  // Fungu: chat Nanti tetap di daftar fokus tetapi diredupkan (docs/fungu/chat-nanti.md).
+  const later = presentation.laterTasks?.has(taskFocusKey(task)) ?? false;
   const onSetTaskFocused = presentation.onSetTaskFocused;
   const toggleFocus = onSetTaskFocused ? () => onSetTaskFocused(task, !focused) : undefined;
   const handleToggleFocus = (event: MouseEvent<HTMLButtonElement>) => {
@@ -418,6 +420,7 @@ function GroupedTaskRowComponent({
         "cursor-pointer",
         isActive ? "bg-selected" : "hover:bg-surface-hover",
         !focused && "opacity-60",
+        focused && later && "opacity-50",
         dragging && "opacity-0",
       )}
     >

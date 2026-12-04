@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Archive, CircleCheck, Pencil } from "lucide-react";
+import { Archive, CircleCheck, Clock, Pencil } from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
@@ -20,7 +20,8 @@ import type {
 } from "@/project-sidebar/canvas/canvas-model.js";
 
 const MENU_WIDTH_PX = 196;
-const MENU_HEIGHT_PX = 124;
+/** Menu node chat: Selesai, Nanti, Ganti nama, Arsipkan (empat item). */
+const MENU_HEIGHT_PX = 156;
 /** Menu node project hanya berisi satu item (Unfocus project). */
 const PROJECT_MENU_HEIGHT_PX = 44;
 /** Menu latar berisi Focus dan Add project. */
@@ -70,6 +71,10 @@ export interface CanvasTaskMenuOptions {
   onMenuOpen(node: CanvasTaskNode): void;
   /** Selesai = keluar dari daftar fokus (bukan arsip); Urungkan memfokuskan ulang. */
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
+  /** Fungu: kunci chat "Nanti" untuk memilih label item (Tandai nanti / Fokuskan lagi). */
+  laterTaskKeys?: ReadonlySet<string>;
+  /** Fungu: Tandai nanti / Fokuskan lagi; tanpa ini itemnya disembunyikan. */
+  onSetTaskLater?: (task: ProjectTask, later: boolean) => void;
   /** Rename/arsip memakai hook aksi baris sidebar (mutasi + refresh); tanpa ini itemnya disembunyikan. */
   refreshTasks?: () => Promise<void>;
   /** Fungu: Unfocus project dari menu node project (keluar dari daftar fokus). */
@@ -173,6 +178,8 @@ export function useCanvasTaskMenu({
   nodeByKey,
   onMenuOpen,
   onSetTaskFocused,
+  laterTaskKeys,
+  onSetTaskLater,
   refreshTasks,
   onSetProjectFocused,
   onOpenFocus,
@@ -255,6 +262,33 @@ export function useCanvasTaskMenu({
     [containerRef, openBackgroundMenu],
   );
 
+  // Klik kanan di kanvas (docs/fungu/kanvas.md): node project -> menu project; node chat
+  // ditangani handler node sendiri (stopPropagation); latar, node akar, dan "Tanpa proyek"
+  // -> menu latar. Kontrol HUD/toolbar dan menu yang sudah terbuka dibiarkan memakai default.
+  const handleContextMenu = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest(
+          "button, input, textarea, [data-canvas-menu], .fungu-canvas-hud, .fungu-canvas-toolbar",
+        )
+      ) {
+        return;
+      }
+      const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
+      const key = nodeElement?.dataset.canvasNodeKey;
+      const node = key ? (nodeByKey.get(key) ?? null) : null;
+      if (node?.kind === "task") return;
+      event.preventDefault();
+      if (node?.kind === "project") {
+        openProjectMenu(event, node);
+        return;
+      }
+      openBackgroundMenu(event);
+    },
+    [nodeByKey, openBackgroundMenu, openProjectMenu],
+  );
+
   const markTaskDone = useCallback(
     (task: ProjectTask) => {
       setMenu(null);
@@ -301,6 +335,26 @@ export function useCanvasTaskMenu({
           <CircleCheck className="size-3.5" aria-hidden="true" />
           <span>{intl.formatMessage({ id: "project.canvasMarkDone" })}</span>
         </button>
+        {onSetTaskLater ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="fungu-canvas-menu-later"
+            onClick={() => {
+              closeMenu();
+              onSetTaskLater(menuTask, !laterTaskKeys?.has(openNode.key));
+            }}
+          >
+            <Clock className="size-3.5" aria-hidden="true" />
+            <span>
+              {intl.formatMessage({
+                id: laterTaskKeys?.has(openNode.key)
+                  ? "project.canvasResumeFocus"
+                  : "project.canvasMarkLater",
+              })}
+            </span>
+          </button>
+        ) : null}
         {refreshTasks ? (
           <button
             type="button"
@@ -396,8 +450,7 @@ export function useCanvasTaskMenu({
   return {
     menu,
     openMenu,
-    openProjectMenu,
-    openBackgroundMenu,
+    handleContextMenu,
     closeMenu,
     menuElement,
     renameElement,

@@ -10,5 +10,7 @@ export const ProjectTaskListContext = createContext<{
   onPin?: (task: ProjectTask, pinned: boolean, commit: () => Promise<unknown>) => Promise<void>;
   /** Fungu: kunci taskFocusKey chat di daftar fokus dan perintah ubahnya (docs/project-focus.md). */
   focusedTasks?: ReadonlySet<string>;
+  /** Fungu: chat "Nanti" (docs/fungu/chat-nanti.md); hanya redup, tidak mengubah fokus. */
+  laterTasks?: ReadonlySet<string>;
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
 }>({});

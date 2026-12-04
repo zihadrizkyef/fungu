@@ -186,6 +186,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       ? `${mobileView.activeWorkspaceKey}:${mobileView.activeTaskId}`
       : null;
   const focusedTaskSet = useMemo(() => new Set(focus.focusedTasks), [focus.focusedTasks]);
+  // Fungu: chat "Nanti" (docs/fungu/chat-nanti.md) diredupkan di kanvas dan daftar fokus.
+  const laterTaskSet = useMemo(() => new Set(preferences.laterTasks), [preferences.laterTasks]);
   const taskPresentation = useMemo(
     () => ({
       isWebRemoteControl: props.isWebRemoteControl,
@@ -194,6 +196,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       onPin: pin,
       onOpenTaskFiles: openTaskFiles,
       focusedTasks: focusedTaskSet,
+      laterTasks: laterTaskSet,
       onSetTaskFocused: setTaskFocusedByUser,
     }),
     [
@@ -204,6 +207,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       pin,
       openTaskFiles,
       focusedTaskSet,
+      laterTaskSet,
       setTaskFocusedByUser,
     ],
   );
@@ -374,6 +378,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       onCreateTaskInProject={createTaskInProject}
                       onSetProjectFocused={preferences.setProjectFocused}
                       onSetTaskFocused={setTaskFocusedByUser}
+                      laterTaskKeys={laterTaskSet}
+                      onSetTaskLater={preferences.setTaskLater}
                       refreshTasks={refresh}
                     />
                   ) : (

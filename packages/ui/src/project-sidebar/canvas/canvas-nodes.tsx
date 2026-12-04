@@ -46,6 +46,8 @@ export interface CanvasTaskNodeViewProps {
   node: CanvasTaskNode;
   active: boolean;
   dim: boolean;
+  /** Fungu: chat "Nanti" (docs/fungu/chat-nanti.md); hanya redup, tanpa ikon/teks tambahan. */
+  later: boolean;
   selected: boolean;
   dragging: boolean;
   resizing: boolean;
@@ -63,6 +65,7 @@ export function CanvasTaskNodeView({
   node,
   active,
   dim,
+  later,
   selected,
   dragging,
   resizing,
@@ -82,6 +85,7 @@ export function CanvasTaskNodeView({
         node.status === "error" && "is-error",
         selected && "is-selected",
         active && "is-active",
+        later && "is-later",
         dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",

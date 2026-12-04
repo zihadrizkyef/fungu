@@ -19,13 +19,6 @@ import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
-import type {
-  ProjectSidebarProps,
-  ProjectSidebarView,
-  ProjectTask,
-  ProjectTree,
-  VirtualProject,
-} from "@/project-sidebar/contract.js";
 import {
   buildCanvasModel,
   canvasBounds,
@@ -55,68 +48,19 @@ import {
 import { CanvasHud, useCanvasHudAutoHide } from "@/project-sidebar/canvas/CanvasHud.js";
 import "@/project-sidebar/canvas/canvas.css";
 
-const CANVAS_ZOOM_MIN = 0.2;
-const CANVAS_ZOOM_MAX = 2;
-/** Kecepatan zoom pinch trackpad; Chromium melaporkan pinch sebagai Ctrl+roda. */
-const CANVAS_ZOOM_RATE_PINCH = 0.01;
-/** Kecepatan zoom roda mouse (Ctrl+roda); langkah per klik lebih kasar. */
-const CANVAS_ZOOM_RATE_WHEEL = 0.0024;
-const CANVAS_VIEW_PADDING_PX = 28;
-const CANVAS_DOT_SIZE_PX = 22;
-
-/**
- * Tebak asal roda: roda mouse melapor delta bulat besar tanpa deltaX (atau per baris),
- * trackpad/pinch melapor delta kecil atau pecahan. Sumbernya aturan kanvas lama.
- */
-function isMouseWheel(event: WheelEvent): boolean {
-  if (event.deltaMode !== 0) return true;
-  return event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
-}
-const CANVAS_HINT_VISIBLE_MS = 9000;
-const CANVAS_SAVE_DEBOUNCE_MS = 300;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
-
-export interface CanvasViewProps {
-  tree: ProjectTree;
-  projects: readonly VirtualProject[];
-  /**
-   * Kunci penyimpanan tata letak kanvas. Scope-nya panel proyek (Host), bukan workspace
-   * aktif — lihat `canvas-storage.ts`. Berubah hanya saat panel berpindah Host.
-   */
-  storageScope: string;
-  /** Kunci per-workspace versi lama; tata letak dipindahkan sekali bila scope belum ada. */
-  legacyStorageKeys?: readonly string[];
-  loading?: boolean;
-  error?: string | null;
-  /**
-   * Workspace yang sedang dibuka jendela ini (`workspaceIdentity` atau `workspacePath`).
-   * Kanvas menampilkan semua project se-Host, tetapi hanya satu chat yang benar-benar
-   * terbuka di area kanan: chat aktif milik workspace ini (docs/fungu/kanvas.md).
-   */
-  activeWorkspaceKey: string;
-  /** Mode kanvas penuh: sidebar tidak merender nav/judul/footer, aksinya lewat HUD ini. */
-  view: ProjectSidebarView;
-  onViewChange(view: ProjectSidebarView): void;
-  onOpenFocus(): void;
-  onSelectTask: ProjectSidebarProps["onSelectTask"];
-  onCreateTask?(): void;
-  onCreateProject?(): void;
-  onOpenCommandCenter?(): void;
-  onOpenSettings?(): void;
-  onOpenAutomations?(): void;
-  onOpenPluginStore?(): void;
-  /** Opsi A (docs/fungu/kanvas.md): chat baru langsung di project node; null = tanpa proyek. */
-  onCreateTaskInProject?(project: VirtualProject | null): void;
-  /** Fungu: Selesai di menu node = keluar dari daftar fokus (bukan arsip), dengan Urungkan. */
-  onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
-  /** Fungu: Arsipkan di menu node memakai refresh direktori yang sama dengan baris sidebar. */
-  refreshTasks?: () => Promise<void>;
-  /** Fungu: Unfocus project di menu klik kanan node project (keluar dari daftar fokus). */
-  onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
-}
+import {
+  CANVAS_DOT_SIZE_PX,
+  CANVAS_HINT_VISIBLE_MS,
+  CANVAS_SAVE_DEBOUNCE_MS,
+  CANVAS_VIEW_PADDING_PX,
+  CANVAS_ZOOM_MAX,
+  CANVAS_ZOOM_MIN,
+  CANVAS_ZOOM_RATE_PINCH,
+  CANVAS_ZOOM_RATE_WHEEL,
+  clamp,
+  isMouseWheel,
+  type CanvasViewProps,
+} from "@/project-sidebar/canvas/canvas-view-config.js";
 
 /**
  * Fungu canvas view (docs/fungu/kanvas.md).
@@ -147,6 +91,8 @@ export const CanvasView = memo(function CanvasView({
   onOpenPluginStore,
   onCreateTaskInProject,
   onSetTaskFocused,
+  laterTaskKeys,
+  onSetTaskLater,
   refreshTasks,
   onSetProjectFocused,
 }: CanvasViewProps) {
@@ -380,8 +326,7 @@ export const CanvasView = memo(function CanvasView({
   }, []);
   const {
     openMenu,
-    openProjectMenu,
-    openBackgroundMenu,
+    handleContextMenu,
     closeMenu,
     menuElement,
     renameElement,
@@ -390,38 +335,13 @@ export const CanvasView = memo(function CanvasView({
     nodeByKey: model.nodeByKey,
     onMenuOpen: handleMenuOpen,
     onSetTaskFocused,
+    laterTaskKeys,
+    onSetTaskLater,
     refreshTasks,
     onSetProjectFocused,
     onOpenFocus,
     onCreateProject,
   });
-
-  // Klik kanan di kanvas (docs/fungu/kanvas.md): node project -> menu project; node chat
-  // ditangani handler node sendiri (stopPropagation); latar, node akar, dan "Tanpa proyek"
-  // -> menu latar. Kontrol HUD/toolbar dan menu yang sudah terbuka dibiarkan memakai default.
-  const handleContextMenu = useCallback(
-    (event: ReactMouseEvent<HTMLDivElement>) => {
-      const target = event.target as HTMLElement;
-      if (
-        target.closest(
-          "button, input, textarea, [data-canvas-menu], .fungu-canvas-hud, .fungu-canvas-toolbar",
-        )
-      ) {
-        return;
-      }
-      const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
-      const key = nodeElement?.dataset.canvasNodeKey;
-      const node = key ? (modelRef.current?.nodeByKey.get(key) ?? null) : null;
-      if (node?.kind === "task") return;
-      event.preventDefault();
-      if (node?.kind === "project") {
-        openProjectMenu(event, node);
-        return;
-      }
-      openBackgroundMenu(event);
-    },
-    [openBackgroundMenu, openProjectMenu],
-  );
 
   const zoomAt = useCallback(
     (clientX: number, clientY: number, factor: number) => {
@@ -639,6 +559,7 @@ export const CanvasView = memo(function CanvasView({
         node={node}
         active={active}
         dim={dim}
+        later={laterTaskKeys?.has(node.key) ?? false}
         selected={selectedKey === node.key}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}

@@ -456,6 +456,8 @@ const enUS: Record<string, string> = {
   "project.canvasNodeMenu": "Chat actions",
   "project.canvasMenu": "Canvas menu",
   "project.canvasMarkDone": "Mark done",
+  "project.canvasMarkLater": "Mark for later",
+  "project.canvasResumeFocus": "Focus again",
   "project.canvasArchiveChat": "Archive chat",
   "project.canvasMarkDoneToast": "\"{title}\" marked done",
   "project.canvasUndo": "Undo",

@@ -1,0 +1,74 @@
+import type {
+  ProjectSidebarProps,
+  ProjectSidebarView,
+  ProjectTask,
+  ProjectTree,
+  VirtualProject,
+} from "@/project-sidebar/contract.js";
+
+export const CANVAS_ZOOM_MIN = 0.2;
+export const CANVAS_ZOOM_MAX = 2;
+/** Kecepatan zoom pinch trackpad; Chromium melaporkan pinch sebagai Ctrl+roda. */
+export const CANVAS_ZOOM_RATE_PINCH = 0.01;
+/** Kecepatan zoom roda mouse (Ctrl+roda); langkah per klik lebih kasar. */
+export const CANVAS_ZOOM_RATE_WHEEL = 0.0024;
+export const CANVAS_VIEW_PADDING_PX = 28;
+export const CANVAS_DOT_SIZE_PX = 22;
+
+/**
+ * Tebak asal roda: roda mouse melapor delta bulat besar tanpa deltaX (atau per baris),
+ * trackpad/pinch melapor delta kecil atau pecahan. Sumbernya aturan kanvas lama.
+ */
+export function isMouseWheel(event: WheelEvent): boolean {
+  if (event.deltaMode !== 0) return true;
+  return event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
+}
+export const CANVAS_HINT_VISIBLE_MS = 9000;
+export const CANVAS_SAVE_DEBOUNCE_MS = 300;
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+export interface CanvasViewProps {
+  tree: ProjectTree;
+  projects: readonly VirtualProject[];
+  /**
+   * Kunci penyimpanan tata letak kanvas. Scope-nya panel proyek (Host), bukan workspace
+   * aktif — lihat `canvas-storage.ts`. Berubah hanya saat panel berpindah Host.
+   */
+  storageScope: string;
+  /** Kunci per-workspace versi lama; tata letak dipindahkan sekali bila scope belum ada. */
+  legacyStorageKeys?: readonly string[];
+  loading?: boolean;
+  error?: string | null;
+  /**
+   * Workspace yang sedang dibuka jendela ini (`workspaceIdentity` atau `workspacePath`).
+   * Kanvas menampilkan semua project se-Host, tetapi hanya satu chat yang benar-benar
+   * terbuka di area kanan: chat aktif milik workspace ini (docs/fungu/kanvas.md).
+   */
+  activeWorkspaceKey: string;
+  /** Mode kanvas penuh: sidebar tidak merender nav/judul/footer, aksinya lewat HUD ini. */
+  view: ProjectSidebarView;
+  onViewChange(view: ProjectSidebarView): void;
+  onOpenFocus(): void;
+  onSelectTask: ProjectSidebarProps["onSelectTask"];
+  onCreateTask?(): void;
+  onCreateProject?(): void;
+  onOpenCommandCenter?(): void;
+  onOpenSettings?(): void;
+  onOpenAutomations?(): void;
+  onOpenPluginStore?(): void;
+  /** Opsi A (docs/fungu/kanvas.md): chat baru langsung di project node; null = tanpa proyek. */
+  onCreateTaskInProject?(project: VirtualProject | null): void;
+  /** Fungu: Selesai di menu node = keluar dari daftar fokus (bukan arsip), dengan Urungkan. */
+  onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
+  /** Fungu: kunci chat "Nanti" (docs/fungu/chat-nanti.md); node ini diredupkan. */
+  laterTaskKeys?: ReadonlySet<string>;
+  /** Fungu: Tandai nanti / Fokuskan lagi di menu node; tidak mengubah daftar fokus. */
+  onSetTaskLater?: (task: ProjectTask, later: boolean) => void;
+  /** Fungu: Arsipkan di menu node memakai refresh direktori yang sama dengan baris sidebar. */
+  refreshTasks?: () => Promise<void>;
+  /** Fungu: Unfocus project di menu klik kanan node project (keluar dari daftar fokus). */
+  onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
+}

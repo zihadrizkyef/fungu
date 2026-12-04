@@ -48,6 +48,8 @@ export const ProjectTaskRow = memo(function Row({
   // 原因：内联 JSX 每次都会创建新引用，导致 TaskList 的 memo 比较失效。
   // Fungu: baris yang tampil tapi tidak difokuskan berarti chat yang sedang dibuka.
   const focused = presentation.focusedTasks?.has(taskFocusKey(task)) ?? true;
+  // Fungu: chat Nanti tetap di daftar fokus tetapi diredupkan (docs/fungu/chat-nanti.md).
+  const later = presentation.laterTasks?.has(taskFocusKey(task)) ?? false;
   const onSetTaskFocused = presentation.onSetTaskFocused;
   const toggleFocus = useMemo(
     () => (onSetTaskFocused ? () => onSetTaskFocused(task, !focused) : undefined),
@@ -67,7 +69,7 @@ export const ProjectTaskRow = memo(function Row({
     // 每行独立渲染 TaskList，外层留白避免选中和悬停背景粘连。
     // Fungu: chat yang hanya tampil karena sedang dibuka (belum difokuskan) diredupkan.
     <div
-      className={focused ? "py-px" : "py-px opacity-60"}
+      className={focused ? (later ? "py-px opacity-50" : "py-px") : "py-px opacity-60"}
       data-task-unfocused={focused ? undefined : true}
     >
       <TaskList

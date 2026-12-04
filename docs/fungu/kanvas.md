@@ -101,6 +101,7 @@ Tidak ada kolom baru di tabel upstream.
 | Klik kanan node project | Buka menu project di titik kursor dengan satu aksi: **Lepas fokus** (`Unfocus project`). Memanggil `setProjectFocused(project, false)` lewat jalur yang sama dengan kotak centang dialog Fokus: node project dan chat-nya hilang dari kanvas, sedangkan preferensi centang chat tetap disimpan. Node **Tanpa proyek** dan node akar tidak punya project untuk dilepas, jadi memakai menu latar. 2026-12-04. |
 | Klik kanan latar kanvas | Buka menu kanvas di titik kursor: **Fokus** (membuka dialog Fokus) dan **Tambah project** (dialog Buat project, sama dengan tombol **+** di HUD). Menu juga dibuka dari klik kanan node akar atau node Tanpa proyek. Klik kanan pada tombol/HUD/toolbar tidak membuka menu ini. 2026-12-04. |
 | Klik kanan node chat | Buka menu aksi node chat di titik kursor: **Selesaikan chat** (paling atas, keluar fokus, ada Urungkan), **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Arsipkan chat** (keluar dari kanvas). Menu juga bisa dibuka dari keyboard lewat tombol Menu/Shift+F10 saat node fokus (diposisikan di sudut node). Menutup saat klik luar, pan/zoom, atau Esc. Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". 2026-12-04: node project punya menu `Lepas fokus`, latar kanvas punya menu `Fokus` + `Tambah project` (lihat baris di atas). 2026-12-03: tombol `⋯` di node chat dihapus, diganti klik kanan. |
+| Menu node chat: **Tandai nanti** / **Fokuskan lagi** | Item tepat di bawah **Selesai chat**. Mengubah tanda Nanti saja (node tetap di kanvas dan diredupkan, lihat [chat-nanti.md](chat-nanti.md)); tidak mengubah daftar fokus. 2026-12-04. |
 | Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
 | Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
 | Seret latar | Geser kamera. |
@@ -229,6 +230,9 @@ klik node project tetap menyorot project dan meredupkan yang lain. `pnpm typeche
 lulus (0 error).
 
 ## Penerimaan
+
+Catatan 2026-12-04: tanda Nanti (`docs/fungu/chat-nanti.md`) menambah keadaan ketiga pada node chat
+(redup 50%); tidak mengubah butir penerimaan di bawah.
 
 1. Kanvas menjadi tampilan default; isinya sama persis dengan daftar fokus (project fokus, chat
    fokus, chat yang sedang dibuka); project tanpa chat fokus tetap tampil kosong.
