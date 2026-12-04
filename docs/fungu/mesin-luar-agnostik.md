@@ -45,10 +45,8 @@ Yang sengaja tetap per mesin:
 
 Yang belum selesai:
 
-- `Root.tsx` belum memakai gabungan kesiapan (lihat Catatan terbuka di papan).
 - Union `EngineEvent` belum ada; dari pemetaan stream hanya siklus hidup tool yang diangkat.
-- Gerbang kuota di `SessionPane.tsx` masih memakai `isClaudeCliProvider`. Penggantinya adalah `externalEngineHas(provider, "quota")`, tetapi belum diganti.
-- Uji jendela untuk seluruh fase belum dilakukan; status lengkapnya ada di Log papan (task Z).
+- Uji jendela jalur opencode ACP (tool + dialog izin, judul sesi, idle reap) belum selesai; kuota gratis opencode habis saat uji 2026-12-04. Status lengkap ada di Log papan (task Z).
 
 ## Arsitektur sasaran
 
