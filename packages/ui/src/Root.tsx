@@ -121,6 +121,8 @@ import { RootStartupLoading } from "@/root/RootStartupLoading.js";
 import { resolveProviderAvailabilityState } from "@/lib/modelProviderAvailability.js";
 import { useProviderAvailabilityLoginEntryGuard } from "@/root/useProviderAvailabilityLoginEntryGuard.js";
 import { useOpencodeModelReadiness } from "@/opencode-engine/index.js";
+import { combineExternalEngineReadiness } from "@/external-engine/index.js";
+import { useClaudeModelReadiness } from "@/claude-subscription/index.js";
 import { ensureProviderFamilyDomainMigration } from "@/lib/providerFamilyDomainMigration.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { CLOSE_ACTIVE_CONTEXT_REQUEST_EVENT } from "@/lib/closeActiveContext.js";
@@ -611,6 +613,15 @@ function RootInner({
       rootProviderAvailability.hydrated &&
       !rootProviderAvailability.hasUsableProvider,
   });
+  // Fungu: Claude subscription juga sumber model mesin luar; dinding login tidak boleh terbuka
+  // bila salah satu mesin siap (docs/fungu/mesin-luar-agnostik.md).
+  const claudeModelReadiness = useClaudeModelReadiness({
+    workspaceIdentity: workspaceShellIdentity,
+  });
+  const externalEngineReadiness = useMemo(
+    () => combineExternalEngineReadiness([claudeModelReadiness, opencodeModelReadiness]),
+    [claudeModelReadiness, opencodeModelReadiness],
+  );
   const { startupCheckCompleted: providerAvailabilityStartupCheckCompleted } =
     useProviderAvailabilityLoginEntryGuard({
       enabled: providerAvailabilityLoginEntryGuardEnabled,
@@ -622,7 +633,7 @@ function RootInner({
         rootModelSelectionRead.state.status === "error"
           ? rootModelSelectionRead.state.error
           : undefined,
-      externalEngineReadiness: opencodeModelReadiness,
+      externalEngineReadiness,
       refreshProviderState,
       readModelSelectionView: readRootModelSelectionView,
       setLoginEntryOpen: (open) => {

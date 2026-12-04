@@ -396,12 +396,15 @@ import {
   CLAUDE_LOGIN_REQUIRED_ERROR_CODE,
   CLAUDE_QUOTA_CONTINUE_PROMPT,
   ClaudeQuotaContinueBanner,
-  isClaudeCliProvider,
   useClaudeModelReadiness,
   useClaudeQuotaContinue,
 } from "@/claude-subscription/index.js";
 import { useOpencodeModelReadiness } from "@/opencode-engine/index.js";
-import { combineExternalEngineReadiness, isExternalEngineProvider } from "@/external-engine/index.js";
+import {
+  combineExternalEngineReadiness,
+  externalEngineHas,
+  isExternalEngineProvider,
+} from "@/external-engine/index.js";
 // Fungu: auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md).
 import { AutoRetryNotice, useAutoRetryFailedTurn } from "@/auto-retry/index.js";
 
@@ -5953,7 +5956,9 @@ export function SessionPane({
     const current = snapshotRef.current;
     if (!current || !sessionId) return false;
     const config = current.config;
-    if (!isClaudeCliProvider(config.provider)) return false;
+    // Fungu: gerbang fitur kuota memakai capability `quota` (docs/fungu/mesin-luar-agnostik.md),
+    // bukan id provider; saat ini hanya Claude yang punya capability ini.
+    if (!externalEngineHas(config.provider, "quota")) return false;
     const reasoningLevel = config.thought.trim();
     const ack = await dispatchCommand(
       "sendText",
@@ -5980,7 +5985,7 @@ export function SessionPane({
   }, [dispatchCommand, sessionId]);
   const claudeQuotaContinue = useClaudeQuotaContinue({
     sessionId,
-    isClaudeSession: isClaudeCliProvider(snapshot?.config.provider),
+    isClaudeSession: externalEngineHas(snapshot?.config.provider, "quota"),
     error: projectedComposerError,
     errorKey: controlLastErrorKey,
     phase: snapshot?.control.phase ?? null,
