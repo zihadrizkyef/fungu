@@ -196,3 +196,12 @@ Fungu Dev dijalankan dari worktree ini dengan profil terisolasi (`~/.fungu-isola
 - **Lolos (skenario 1 dan 4):** draft sesi baru (belum ada giliran) dengan model Haiku 5.5 dipilih → hover/klik lingkaran context langsung menampilkan "Claude subscription": 5-hour 51% used (resets 09:20), Weekly 6% used (resets Dec 10). `claude -p /usage` asli pada saat yang sama: 52% / 4-6%, jadi cocok. Log Host: `claude usage query outcome changed {"outcome":"ok"}` (satu kali), proses dijalankan oleh Host lokal.
 - **Belum diuji di jendela:** skenario 2 (dua sesi sama angka), 3 (hover berulang tanpa proses baru; dibuktikan lewat skrip K2/K5, bukan di jendela), 5 (CLI dimatikan), 6 (model GLM tanpa section; kode GLM tidak berubah), 7 (sakelar mati), 8 (format berubah), tema terang.
 - Catatan: waktu reset ditampilkan sebagai `09:20` (jam) untuk hari ini dan `Dec 10` untuk tanggal lain, memakai helper reset-time yang sama dengan meter GLM.
+
+### Uji jendela lanjutan (2026-12-04)
+
+Profil terisolasi, CDP, tema gelap, dev dari worktree `kuota-claude-probe-akun`.
+
+- **Skenario 3 lolos:** poller proses `claude.exe` yang cmdline-nya memuat `/usage` selama 28 detik dengan 6 kali buka popover -> hanya 1 proses `/usage` (throttle + single-flight bekerja).
+- **Skenario 2 (sebagian):** draft kedua ("New task") dengan Haiku 5.5 menampilkan kuota langsung (53% used, resets 09:20 / 6%, resets Dec 10) dari sumber Host yang sama; dua panel tidak dibuka bersamaan.
+- **Skenario 6 lolos (provider non-Claude):** model opencode (DeepSeek V4.1 Flash Free, provider `opencode-acp`) dipilih -> section "Claude subscription" tidak tampil. Draft tanpa model juga tidak menampilkan section. Model GLM tidak tersedia di profil terisolasi; gerbangnya capability `quota`, sama untuk semua provider non-Claude.
+- **Belum diuji:** skenario 5 (CLI dimatikan), 7 (sakelar langganan mati; Settings aplikasi tidak terbuka dari tombol gear kanvas), 8 (format `/usage` berubah), tema terang.
