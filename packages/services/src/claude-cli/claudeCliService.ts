@@ -4,7 +4,9 @@
  * tokens or login files, never makes API calls itself (docs/claude-subscription.md).
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   claudeInitializeLine,
   parseClaudeLoginStatus,
@@ -32,6 +34,9 @@ const USAGE_THROTTLE_MS = 30_000;
  * 进程。失败后的冷却期内直接返回旧值（stale），不再启动进程；`refresh: true` 仍会强制执行。
  */
 const USAGE_FAILURE_BACKOFF_MS = 60_000;
+/** How long `login()` waits for the CLI to hand over the OAuth URL before returning without it. */
+const LOGIN_URL_WAIT_MS = 15_000;
+const LOGIN_URL_POLL_MS = 250;
 
 const logger = createServiceLogger("claude-cli-service");
 
@@ -137,8 +142,49 @@ function fetchClaudeModels(command: string): Promise<ClaudeCliModel[] | null> {
   });
 }
 
+/**
+ * 原因（2026-12-04，用户第三次反馈"Waiting for login…但登录页不出现"）：日志显示
+ * `claude login started` 后 5 分钟超时，CLI 进程正常，但它默认的 opener（Windows 上
+ * `rundll32 url,OpenURL`）从 Fungu Host 这种隐藏窗口的后台进程里调用时会静默失败。
+ * 实测 CLI 每次都会把带 localhost 回调的 OAuth URL 交给 `BROWSER` 指向的程序。
+ *
+ * 修复：用户没有自己设置 `BROWSER` 时，指向一个只把 URL 写进临时文件的 .cmd，由 Fungu
+ * 读出 URL 交给 UI，UI 再用平台的 openExternal（Electron shell，前台进程）打开浏览器。
+ * OAuth 本身仍完全由 CLI 处理（回调监听、写凭据），Fungu 只负责"打开这个网址"。
+ */
+async function createLoginUrlCapture(): Promise<{
+  env: NodeJS.ProcessEnv;
+  readUrl: () => Promise<string | undefined>;
+  dispose: () => void;
+} | null> {
+  if (process.platform !== "win32" || process.env.BROWSER) return null;
+  try {
+    const dir = await mkdtemp(join(tmpdir(), "fungu-claude-login-"));
+    const urlFile = join(dir, "url.txt");
+    const opener = join(dir, "open-url.cmd");
+    // %1 保留 CLI 传入的双引号，URL 里的 & 不会被 cmd 当成命令分隔符；读取时再去掉引号。
+    await writeFile(opener, `@echo %1> "${urlFile}"\r\n`, "utf8");
+    return {
+      env: { BROWSER: opener },
+      readUrl: async () => {
+        const text = await readFile(urlFile, "utf8").catch(() => "");
+        const url = text.trim().replace(/^"|"$/g, "");
+        return url.startsWith("https://") ? url : undefined;
+      },
+      dispose: () => {
+        void rm(dir, { recursive: true, force: true }).catch(() => undefined);
+      },
+    };
+  } catch (cause) {
+    logger.warn(undefined, "claude login url capture unavailable", { error: String(cause) });
+    return null;
+  }
+}
+
 /** One running login process; `stop` ends it (timeout, or replaced by a later click). */
 interface RunningLogin {
+  /** OAuth URL handed over by the CLI, once captured; returned again when Login is clicked twice. */
+  url?: string;
   stop: () => void;
 }
 
@@ -268,9 +314,10 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
    * 不再覆盖 `BROWSER`，登录环境与其它 claude 子进程一致（只做 sanitize，保留用户自己的设置）。
    */
   const login = async (): Promise<ClaudeCliLoginStart> => {
-    if (runningLogin) return { started: true };
+    if (runningLogin) return { started: true, url: runningLogin.url };
+    const capture = await createLoginUrlCapture();
     const child = spawn(command, ["auth", "login", "--claudeai"], {
-      env: sanitizeClaudeChatEnv(process.env),
+      env: { ...sanitizeClaudeChatEnv(process.env), ...capture?.env },
       stdio: "ignore",
       windowsHide: true,
       shell: false,
@@ -279,8 +326,12 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
       child.once("spawn", () => resolve(true));
       child.once("error", () => resolve(false));
     });
-    if (!started) return { started: false };
+    if (!started) {
+      capture?.dispose();
+      return { started: false };
+    }
     let timer: NodeJS.Timeout | null = null;
+    let exited = false;
     /**
      * 结束这次登录：清掉超时定时器、杀掉 CLI 进程树，并立刻释放单例状态，使下一次点击
      * Login 能马上开启新进程（不等 exit 事件）。exit 回调会比对 stop，避免误清新一轮登录。
@@ -293,7 +344,8 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
       killTree(child);
       if (runningLogin?.stop === stop) runningLogin = null;
     };
-    runningLogin = { stop };
+    const current: RunningLogin = { stop };
+    runningLogin = current;
     timer = setTimeout(() => {
       logger.warn(undefined, "claude login timed out");
       stop();
@@ -303,15 +355,30 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
       logger.warn(undefined, "claude login process error", { error: String(cause) });
     });
     child.once("exit", () => {
+      exited = true;
       if (timer !== null) {
         clearTimeout(timer);
         timer = null;
       }
       if (runningLogin?.stop === stop) runningLogin = null;
+      capture?.dispose();
       logger.info(undefined, "claude login process finished");
     });
     logger.info(undefined, "claude login started");
-    return { started: true };
+    if (!capture) return { started: true };
+    // CLI 启动后很快就会调用 BROWSER；等到 URL 出现（或进程结束 / 被取消）再返回。
+    for (let waited = 0; waited < LOGIN_URL_WAIT_MS; waited += LOGIN_URL_POLL_MS) {
+      const url = await capture.readUrl();
+      if (url) {
+        current.url = url;
+        logger.info(undefined, "claude login url captured");
+        return { started: runningLogin === current, url };
+      }
+      if (exited || runningLogin !== current) break;
+      await new Promise((resolve) => setTimeout(resolve, LOGIN_URL_POLL_MS));
+    }
+    logger.warn(undefined, "claude login url not captured");
+    return { started: runningLogin === current };
   };
 
   /**

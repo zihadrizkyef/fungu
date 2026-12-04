@@ -15,6 +15,11 @@ export type { ClaudeCliModelList, ClaudeCliStatus } from "@zcode/shared/claude-c
 /** Result of starting the login: `started` = the official `claude auth login` process is running. */
 export interface ClaudeCliLoginStart {
   started: boolean;
+  /**
+   * OAuth URL the CLI wants opened, when Fungu captured it (Windows, user has no own `BROWSER`).
+   * The UI opens it with the platform's openExternal; without it the CLI opened the browser itself.
+   */
+  url?: string;
 }
 
 /** Account-level quota from `claude -p /usage` (docs/fungu/kuota-claude-akun.md). */
@@ -29,7 +34,8 @@ export interface IClaudeCliService {
   /** Runs `claude --version` and `claude auth status`. Never reads tokens. */
   getStatus(): Promise<ClaudeCliStatus>;
   /**
-   * Starts the official `claude auth login --claudeai` in the background (it opens the browser).
+   * Starts the official `claude auth login --claudeai` in the background. Returns the OAuth URL
+   * when it was captured, so the UI opens the browser; otherwise the CLI opens it itself.
    * Fungu does not handle the login itself; the caller polls `getStatus` until it is logged in.
    * A login already in progress is reused.
    */

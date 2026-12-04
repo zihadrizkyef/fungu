@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClaudeCliStatus } from "@zcode/shared/claude-cli";
+import { usePlatform } from "@/hooks/usePlatform.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
 
@@ -39,6 +40,9 @@ export function useClaudeLogin(params: {
   const runRef = useRef(0);
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
+  const platform = usePlatform();
+  const platformRef = useRef(platform);
+  platformRef.current = platform;
 
   useEffect(() => {
     mounted.current = true;
@@ -72,6 +76,9 @@ export function useClaudeLogin(params: {
           logger.warn("[claude-subscription] login could not start");
           return;
         }
+        // 原因：CLI 自带的 opener 在 Host 后台进程里会静默失败（"Waiting for login" 但浏览器不弹）。
+        // Host 截到 OAuth URL 时由前台平台层打开；没有 URL 表示 CLI 已自己打开（用户设置了 BROWSER）。
+        if (begun.url) platformRef.current.openExternal(begun.url);
         for (
           let attempt = 0;
           attempt < LOGIN_POLL_ATTEMPTS && mounted.current && runRef.current === run;
