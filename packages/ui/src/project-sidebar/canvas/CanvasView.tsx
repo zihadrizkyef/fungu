@@ -574,8 +574,10 @@ export const CanvasView = memo(function CanvasView({
     // menampilkan draf (belum ada sesi), tidak ada node yang menyala (docs/fungu/kanvas.md).
     const active = isTaskActive(node.task);
     const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
+    // key wajib: elemen ini dipetakan sebagai array di dalam Fragment project (lihat render di bawah).
     return (
       <CanvasTaskNodeView
+        key={node.key}
         node={node}
         active={active}
         dim={dim}
@@ -595,8 +597,10 @@ export const CanvasView = memo(function CanvasView({
   // Fungu: draf mengikuti redup project seperti chat-nya; tidak ada state terpilih permanen.
   const renderDraft = (node: CanvasDraftNode, projectKeyValue: string) => {
     const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
+    // key wajib: sama seperti renderTask, elemen ini dipetakan sebagai array di dalam Fragment project.
     return (
       <CanvasDraftNodeView
+        key={node.key}
         node={node}
         dim={dim}
         selected={menuDraftKey === node.key}

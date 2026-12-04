@@ -75,7 +75,8 @@ export function ProjectPromptDrafts({ project }: { project: VirtualProject }) {
   const drafts = presentation.promptDraftsByProject?.get(projectKey(project));
   if (!drafts?.length) return null;
   return (
-    <div data-testid="project-prompt-drafts" className="flex flex-col gap-0.5">
+    // 原因：与 ProjectTaskRows 的任务行/空态对齐（容器 pl-2 + px-8.5 = 42px），草稿不再贴左缘。
+    <div data-testid="project-prompt-drafts" className="flex flex-col gap-0.5 pl-8.5">
       {drafts.map((draft) => (
         <PromptDraftRow
           key={draft.id}

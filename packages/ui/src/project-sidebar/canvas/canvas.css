@@ -167,10 +167,15 @@
 
 /* Fungu: chat "Nanti" = kebutuhan fokus 50% (docs/fungu/chat-nanti.md). Diletakkan sebelum
    is-dim supaya redup project tetap menang saat keduanya berlaku. */
-.fungu-canvas-node.is-later,
-.fungu-canvas-node.is-draft {
+.fungu-canvas-node.is-later {
   border-style: dashed;
   opacity: 0.32;
+}
+
+/* Draf dibuat lebih terbaca dari Chat Nanti (teks tetap jelas di tema terang dan gelap). */
+.fungu-canvas-node.is-draft {
+  border-style: dashed;
+  opacity: 0.6;
 }
 
 .fungu-canvas-node.is-dim {
@@ -180,6 +185,12 @@
 /* Chat Nanti yang sedang dipilih atau dibuka tetap penuh supaya tidak "hilang" saat dikerjakan. */
 .fungu-canvas-node.is-later.is-selected,
 .fungu-canvas-node.is-later.is-active {
+  opacity: 1;
+}
+
+/* Draf yang sedang dipilih lewat menu juga penuh, sama seperti Chat Nanti yang terpilih. */
+.fungu-canvas-node.is-draft.is-selected,
+.fungu-canvas-node.is-draft.is-active {
   opacity: 1;
 }
 

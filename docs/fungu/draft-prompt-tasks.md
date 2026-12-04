@@ -8,4 +8,4 @@ Spec: [draft-prompt.md](draft-prompt.md). Satu task = satu subagen. Urutan: T1 â
 | T2 | Tombol **Simpan draf** + `Ctrl/Cmd+Shift+Enter` di composer chat baru | `packages/ui/src/v4/ConversationComposer.tsx` | selesai |
 | T3 | Baris draf di sidebar Fokus + hook aksi Jalankan/Hapus (Urungkan) | `packages/ui/src/project-sidebar/usePromptDraftActions.ts`, `ProjectTaskRows.tsx`, `grouped/*`, `index.tsx` | selesai |
 | T4 | Node draf di kanvas + menu klik kanan Jalankan/Hapus | `packages/ui/src/project-sidebar/canvas/*` | selesai |
-| T5 | Verifikasi: typecheck, lint, uji jendela dua tema | - | belum |
+| T5 | Verifikasi: typecheck, lint, uji jendela dua tema | - | selesai |

@@ -1,6 +1,6 @@
 # Draf prompt
 
-Status: 2026-12-04, versi pertama sedang dikerjakan ([papan task](draft-prompt-tasks.md)).
+Status: 2026-12-04, versi pertama diterapkan dan diuji di Fungu Dev ([papan task](draft-prompt-tasks.md)).
 Keputusan terbuka diambil sesuai usulan (lihat bagian akhir).
 
 ## Masalah
