@@ -39,6 +39,11 @@ export interface ExternalTurnAttachment {
   filename?: string;
   mimeType?: string;
   sizeBytes?: number;
+  /**
+   * URI `zcode-artifact://` asal lampiran sebelum `content` diganti data URL untuk mesin yang butuh
+   * gambar inline. Dipakai sebagai ref stabil agar thumbnail pesan terkirim tetap bisa dibaca.
+   */
+  artifactRef?: string;
 }
 
 /** Shape of `TurnAttachmentMeta` (contracts) for TurnStarted and the session file part. */
@@ -69,7 +74,15 @@ export function externalAttachmentMetas(
     const bytes =
       attachment.sizeBytes ??
       (attachment.content !== undefined ? Buffer.byteLength(attachment.content, "utf8") : 0);
-    const ref = path && !NO_STABLE_REF_PREFIX.test(path) ? path : undefined;
+    // Bug 根因：gambar yang ditempel (Ctrl+V) tidak punya path; isinya hanya di `content`
+    // (URI artifact, atau data URL setelah di-materialize untuk Claude). Tanpa ref, file part
+    // tersimpan dengan url kosong sehingga thumbnail di bubble pesan terkirim tampil blank
+    // walau model tetap membaca gambarnya. Ref diambil dari artifactRef/content artifact.
+    const artifactRef =
+      attachment.artifactRef ??
+      (attachment.content?.startsWith("zcode-artifact://") ? attachment.content : undefined);
+    const ref =
+      artifactRef ?? (path && !NO_STABLE_REF_PREFIX.test(path) ? path : undefined);
     return { fileName, mime, bytes, ...(ref ? { ref } : {}) };
   });
 }
