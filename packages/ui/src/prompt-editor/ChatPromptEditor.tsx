@@ -85,6 +85,7 @@ export function ChatPromptEditor({
   onUserInputStart,
   onSubmit,
   onModifiedSubmit,
+  onSaveDraftShortcut,
   onCancel,
   onFocus,
   onWhiteboardMentionSelected,
@@ -156,6 +157,8 @@ export function ChatPromptEditor({
   // 适配：返回 false 表示业务层拒绝/延迟本次提交，Lexical 不自行 reset（草稿保留）。
   onSubmit: (value: string) => boolean | void;
   onModifiedSubmit?: (value: string) => boolean | void;
+  /** Fungu：透传 LexicalChatInput，Ctrl/Cmd+Shift+Enter 保存草稿。 */
+  onSaveDraftShortcut?: () => void;
   onCancel?: () => void;
   onFocus?: () => void;
   onWhiteboardMentionSelected?: (boardId: string) => void | Promise<void>;
@@ -366,6 +369,7 @@ export function ChatPromptEditor({
         enterSubmits={enterSubmits}
         onSubmit={handleEditorSubmit}
         onModifiedSubmit={onModifiedSubmit}
+        onSaveDraftShortcut={onSaveDraftShortcut}
         onChange={handleTextChange}
         onUserInputClear={onUserInputClear}
         onUserInputPresenceChange={onUserInputPresenceChange}

@@ -23,6 +23,8 @@ import {
   buildCanvasModel,
   canvasBounds,
   canvasEdgePath,
+  firstPromptLine,
+  type CanvasDraftNode,
   type CanvasNode,
   type CanvasPositions,
   type CanvasProjectNode,
@@ -31,6 +33,7 @@ import {
 } from "@/project-sidebar/canvas/canvas-model.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
 import {
+  CanvasDraftNodeView,
   CanvasProjectNodeView,
   CanvasResizeHandles,
   CanvasTaskNodeView,
@@ -47,6 +50,7 @@ import {
 } from "@/project-sidebar/canvas/canvas-storage.js";
 import { CanvasHud, useCanvasHudAutoHide } from "@/project-sidebar/canvas/CanvasHud.js";
 import "@/project-sidebar/canvas/canvas.css";
+import type { PromptDraft } from "@/store/promptDraftStore.js";
 
 import {
   CANVAS_DOT_SIZE_PX,
@@ -61,6 +65,9 @@ import {
   isMouseWheel,
   type CanvasViewProps,
 } from "@/project-sidebar/canvas/canvas-view-config.js";
+
+/** Stabil antar render agar useMemo model tidak dibangun ulang saat prop draf tidak diberikan. */
+const NO_PROMPT_DRAFTS: readonly PromptDraft[] = [];
 
 /**
  * Fungu canvas view (docs/fungu/kanvas.md).
@@ -95,6 +102,9 @@ export const CanvasView = memo(function CanvasView({
   onSetTaskLater,
   refreshTasks,
   onSetProjectFocused,
+  promptDrafts = NO_PROMPT_DRAFTS,
+  runDraft,
+  deleteDraft,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(storageScope, legacyStorageKeys));
@@ -127,8 +137,8 @@ export const CanvasView = memo(function CanvasView({
   const markerId = `fungu-canvas-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   const model = useMemo(
-    () => buildCanvasModel(tree, projects, collapsed, positions, sizes),
-    [tree, projects, collapsed, positions, sizes],
+    () => buildCanvasModel(tree, projects, collapsed, positions, sizes, promptDrafts),
+    [tree, projects, collapsed, positions, sizes, promptDrafts],
   );
   modelRef.current = model;
 
@@ -309,6 +319,11 @@ export const CanvasView = memo(function CanvasView({
         );
         return;
       }
+      // Fungu: klik (atau Enter) pada draf menjalankannya; tidak memilih node dan tidak melipat project.
+      if (node.kind === "draft") {
+        runDraft?.(node.draft);
+        return;
+      }
       if (node.kind === "root") {
         setSelectedKey(node.key);
         setSelectedProjectKey(null);
@@ -317,12 +332,13 @@ export const CanvasView = memo(function CanvasView({
       setSelectedProjectKey((current) => (current === node.key ? null : node.key));
       setSelectedKey((current) => (current === node.key ? null : node.key));
     },
-    [onSelectTask],
+    [onSelectTask, runDraft],
   );
 
   const {
     menu,
     openMenu,
+    openDraftMenu,
     handleContextMenu,
     closeMenu,
     menuElement,
@@ -337,6 +353,8 @@ export const CanvasView = memo(function CanvasView({
     onSetProjectFocused,
     onOpenFocus,
     onCreateProject,
+    onRunDraft: runDraft,
+    onDeleteDraft: deleteDraft,
   });
 
   const zoomAt = useCallback(
@@ -484,7 +502,7 @@ export const CanvasView = memo(function CanvasView({
       const key = nodeElement?.dataset.canvasNodeKey;
       if (!key) return;
       const node = modelRef.current?.nodeByKey.get(key);
-      if (!node || node.kind === "task" || node.kind === "root") return;
+      if (!node || node.kind === "task" || node.kind === "draft" || node.kind === "root") return;
       event.preventDefault();
       setSelectedKey(node.key);
       setSelectedProjectKey(node.key);
@@ -549,6 +567,7 @@ export const CanvasView = memo(function CanvasView({
   // disentuh: terpilih = sesi aktif di panel kanan, jadi node kembali semula saat menu
   // dipilih atau ditutup (docs/fungu/kanvas.md).
   const menuTaskKey = menu?.kind === "task" ? menu.key : null;
+  const menuDraftKey = menu?.kind === "draft" ? menu.key : null;
 
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
     // Satu-satunya penanda "terpilih": sesi yang sedang aktif di chat room. Saat chat room
@@ -569,6 +588,23 @@ export const CanvasView = memo(function CanvasView({
         worktreeAriaLabel={worktreeAriaLabel}
         onKeyDown={handleNodeKeyDown}
         onContextMenu={openMenu}
+      />
+    );
+  };
+
+  // Fungu: draf mengikuti redup project seperti chat-nya; tidak ada state terpilih permanen.
+  const renderDraft = (node: CanvasDraftNode, projectKeyValue: string) => {
+    const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
+    return (
+      <CanvasDraftNodeView
+        node={node}
+        dim={dim}
+        selected={menuDraftKey === node.key}
+        dragging={draggingKey === node.key}
+        resizing={resizingKey === node.key}
+        title={firstPromptLine(node.draft.text) || untitledLabel}
+        onKeyDown={handleNodeKeyDown}
+        onContextMenu={openDraftMenu}
       />
     );
   };
@@ -683,6 +719,14 @@ export const CanvasView = memo(function CanvasView({
                     markerEnd={`url(#${markerId})`}
                   />
                 ))}
+                {project.drafts.map((draft) => (
+                  <path
+                    key={`edge-${draft.key}`}
+                    className={cn("fungu-canvas-edge is-draft", dim && "is-dim")}
+                    d={canvasEdgePath(project, draft)}
+                    markerEnd={`url(#${markerId})`}
+                  />
+                ))}
               </Fragment>
             );
           })}
@@ -712,6 +756,7 @@ export const CanvasView = memo(function CanvasView({
           <Fragment key={project.key}>
             {renderProject(project)}
             {project.tasks.map((task) => renderTask(task, project.key))}
+            {project.drafts.map((draft) => renderDraft(draft, project.key))}
           </Fragment>
         ))}
       </div>

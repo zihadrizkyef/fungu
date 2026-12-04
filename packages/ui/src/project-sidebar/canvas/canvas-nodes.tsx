@@ -6,6 +6,7 @@ import type {
 import { ChevronDown, GitBranch, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
+  CanvasDraftNode,
   CanvasNode,
   CanvasProjectNode,
   CanvasTaskNode,
@@ -119,6 +120,59 @@ export function CanvasTaskNodeView({
       <span className="fungu-canvas-node-title">{title}</span>
       {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}
       {node.status === "running" ? <CanvasRunningSweep /> : null}
+      <CanvasResizeHandles />
+    </div>
+  );
+}
+
+export interface CanvasDraftNodeViewProps {
+  node: CanvasDraftNode;
+  dim: boolean;
+  selected: boolean;
+  dragging: boolean;
+  resizing: boolean;
+  /** Baris pertama prompt, sudah dipotong; kosong memakai label tanpa judul. */
+  title: string;
+  onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
+  /** Klik kanan pada draf membuka menu Jalankan/Hapus. */
+  onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasDraftNode): void;
+}
+
+/**
+ * Fungu: node draf prompt (docs/fungu/draft-prompt.md §2). Memakai gaya node chat dengan
+ * `is-draft` (putus-putus, redup seperti Chat Nanti); tanpa ikon atau teks tambahan.
+ */
+export function CanvasDraftNodeView({
+  node,
+  dim,
+  selected,
+  dragging,
+  resizing,
+  title,
+  onKeyDown,
+  onContextMenu,
+}: CanvasDraftNodeViewProps) {
+  return (
+    <div
+      key={node.key}
+      className={cn(
+        "fungu-canvas-node fungu-canvas-node--task is-draft",
+        selected && "is-selected",
+        dim && "is-dim",
+        dragging && "is-dragging",
+        resizing && "is-resizing",
+      )}
+      data-canvas-node-key={node.key}
+      data-testid={`fungu-canvas-draft-${node.draft.id}`}
+      style={canvasNodeStyle(node)}
+      role="button"
+      tabIndex={0}
+      aria-label={title}
+      title={title}
+      onKeyDown={(event) => onKeyDown(event, node)}
+      onContextMenu={(event) => onContextMenu(event, node)}
+    >
+      <span className="fungu-canvas-node-title">{title}</span>
       <CanvasResizeHandles />
     </div>
   );

@@ -7,13 +7,15 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Archive, CircleCheck, Clock, Pencil } from "lucide-react";
+import { Archive, CircleCheck, Clock, Pencil, Play, Trash2 } from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
+import type { PromptDraft } from "@/store/promptDraftStore.js";
 import type {
+  CanvasDraftNode,
   CanvasNode,
   CanvasProjectNode,
   CanvasTaskNode,
@@ -26,6 +28,8 @@ const MENU_HEIGHT_PX = 156;
 const PROJECT_MENU_HEIGHT_PX = 44;
 /** Menu latar berisi Focus dan Add project. */
 const BACKGROUND_MENU_HEIGHT_PX = 84;
+/** Fungu: menu draf berisi Jalankan dan Hapus (dua item). */
+const DRAFT_MENU_HEIGHT_PX = 84;
 const MENU_MARGIN_PX = 6;
 
 function clamp(value: number, min: number, max: number): number {
@@ -62,6 +66,7 @@ function placeMenu(
 type CanvasMenuState =
   | { kind: "task"; key: string; x: number; y: number }
   | { kind: "project"; key: string; x: number; y: number }
+  | { kind: "draft"; key: string; x: number; y: number }
   | { kind: "background"; x: number; y: number };
 
 export interface CanvasTaskMenuOptions {
@@ -81,6 +86,9 @@ export interface CanvasTaskMenuOptions {
   onOpenFocus?: () => void;
   /** Fungu: Add project dari menu latar kanvas; sama dengan tombol di HUD. */
   onCreateProject?: () => void;
+  /** Fungu: Jalankan / Hapus draf dari menu draf; keduanya memakai aksi draf dari index.tsx. */
+  onRunDraft?: (draft: PromptDraft) => void;
+  onDeleteDraft?: (draft: PromptDraft) => void;
 }
 
 /** Ganti nama judul chat lewat dialog rename yang sama dengan baris sidebar. */
@@ -181,6 +189,8 @@ export function useCanvasTaskMenu({
   onSetProjectFocused,
   onOpenFocus,
   onCreateProject,
+  onRunDraft,
+  onDeleteDraft,
 }: CanvasTaskMenuOptions) {
   const { intl } = useZCodeIntl();
   const [menu, setMenu] = useState<CanvasMenuState | null>(null);
@@ -221,6 +231,18 @@ export function useCanvasTaskMenu({
       if (!canvas) return;
       const position = placeMenu(canvas, event, MENU_HEIGHT_PX);
       setMenu({ kind: "task", key: node.key, ...position });
+    },
+    [containerRef],
+  );
+
+  // Fungu: klik kanan draf membuka menu Jalankan/Hapus (docs/fungu/draft-prompt.md §4).
+  const openDraftMenu = useCallback(
+    (event: ReactMouseEvent<HTMLElement>, node: CanvasDraftNode) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const canvas = containerRef.current;
+      if (!canvas) return;
+      setMenu({ kind: "draft", key: node.key, ...placeMenu(canvas, event, DRAFT_MENU_HEIGHT_PX) });
     },
     [containerRef],
   );
@@ -274,7 +296,7 @@ export function useCanvasTaskMenu({
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
       const key = nodeElement?.dataset.canvasNodeKey;
       const node = key ? (nodeByKey.get(key) ?? null) : null;
-      if (node?.kind === "task") return;
+      if (node?.kind === "task" || node?.kind === "draft") return;
       event.preventDefault();
       if (node?.kind === "project") {
         openProjectMenu(event, node);
@@ -397,6 +419,45 @@ export function useCanvasTaskMenu({
         </button>
       </div>
     );
+  } else if (menu?.kind === "draft" && menuNode?.kind === "draft") {
+    // Fungu: memakai shell menu yang sama dengan menu chat/latar; hanya isinya berbeda.
+    const menuDraft = menuNode.draft;
+    menuElement = (
+      <div
+        className="fungu-canvas-menu"
+        data-canvas-menu=""
+        data-testid="fungu-canvas-menu-draft"
+        role="menu"
+        aria-label={intl.formatMessage({ id: "project.canvasNodeMenu" })}
+        style={{ left: menu.x, top: menu.y }}
+      >
+        <button
+          type="button"
+          role="menuitem"
+          className="is-primary"
+          data-testid="fungu-canvas-menu-run-draft"
+          onClick={() => {
+            closeMenu();
+            onRunDraft?.(menuDraft);
+          }}
+        >
+          <Play className="size-3.5" aria-hidden="true" />
+          <span>{intl.formatMessage({ id: "promptDraft.run" })}</span>
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="fungu-canvas-menu-delete-draft"
+          onClick={() => {
+            closeMenu();
+            onDeleteDraft?.(menuDraft);
+          }}
+        >
+          <Trash2 className="size-3.5" aria-hidden="true" />
+          <span>{intl.formatMessage({ id: "promptDraft.delete" })}</span>
+        </button>
+      </div>
+    );
   } else if (menu?.kind === "background") {
     menuElement = (
       <div
@@ -446,6 +507,7 @@ export function useCanvasTaskMenu({
   return {
     menu,
     openMenu,
+    openDraftMenu,
     handleContextMenu,
     closeMenu,
     menuElement,

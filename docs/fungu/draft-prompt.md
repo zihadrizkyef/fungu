@@ -1,6 +1,7 @@
 # Draf prompt
 
-Status: 2026-12-04, konsep (belum diterapkan). Keputusan terbuka di bagian akhir.
+Status: 2026-12-04, versi pertama sedang dikerjakan ([papan task](draft-prompt-tasks.md)).
+Keputusan terbuka diambil sesuai usulan (lihat bagian akhir).
 
 ## Masalah
 
@@ -43,8 +44,9 @@ dijalankan.
 
 - Di composer **chat baru**, tombol kecil **Simpan draf** di samping tombol kirim.
   Pintasan: `Ctrl/Cmd+Shift+Enter`.
-- Yang disimpan: project/workspace tujuan, teks prompt, model, mode (build/plan dll).
-  Lampiran tidak ikut di versi pertama (lihat keputusan terbuka).
+- Yang disimpan: host, project, workspace tujuan, dan teks prompt. Model dan mode tidak disimpan;
+  saat dijalankan composer memakai pilihan terakhir seperti chat baru biasa.
+- Ada lampiran: tombol menolak dengan pesan singkat (lampiran tidak ikut di versi pertama).
 - Setelah disimpan: composer dikosongkan, muncul toast singkat **Draf disimpan**.
 - Di composer chat yang sudah berjalan, tombol ini **tidak** tampil. Draf selalu calon chat baru.
 
@@ -60,10 +62,12 @@ dijalankan.
 ### 3. Menjalankan draf
 
 - Klik node/baris draf, atau klik kanan → **Jalankan**.
-- Hasilnya: composer chat baru untuk project itu terbuka dan **terisi** teks, model, dan mode
-  dari draf. User masih bisa mengedit, lalu tekan Enter seperti biasa.
-- Draf dihapus **saat chat berhasil terkirim**, bukan saat composer dibuka. Kalau user batal,
-  draf tetap ada.
+- Hasilnya: composer chat baru untuk project itu terbuka dan **terisi** teks draf (jalur
+  `onCreateTask({ projectId, hostId, initialPrompt })` yang sudah ada). User masih bisa mengedit,
+  lalu tekan Enter seperti biasa.
+- Draf dipindah ke composer: draf hilang dari daftar, toast **Urungkan** mengembalikannya.
+  Teksnya tetap aman di draf composer (sudah tersimpan otomatis), jadi batal kirim tidak
+  menghilangkan prompt.
 - Pengecekan kuota/login berjalan seperti chat biasa (gerbang yang sudah ada), karena pengiriman
   lewat jalur yang sama.
 
@@ -72,33 +76,31 @@ dijalankan.
 Klik kanan node/baris draf:
 
 - **Jalankan**
-- **Ubah**: sama dengan Jalankan, tetapi tombol utama composer menjadi **Simpan draf**
-  (memperbarui draf yang sama, bukan membuat baru).
 - **Hapus** (dengan **Urungkan** di toast, seperti Selesai chat).
+
+Mengubah draf = Jalankan, edit, lalu **Simpan draf** lagi (versi pertama tidak punya mode Ubah).
 
 ## Penyimpanan
 
-- Preferensi UI per perangkat, di kunci yang sama dengan `focusedTasks` / `laterTasks`:
-  `zcode-project-sidebar-preferences`, field baru `drafts: PromptDraft[]`.
+- Store Zustand `packages/ui/src/store/promptDraftStore.ts`, satu-satunya penulis draf. Composer
+  (membuat) dan sidebar/kanvas (menjalankan, menghapus) sama-sama memanggil store ini, jadi tidak
+  memakai `useProjectSidebarPreferences` (hook itu hanya hidup di dalam sidebar).
+- Persisten di localStorage per perangkat, kunci `fungu-prompt-drafts`; jendela lain ikut lewat
+  event `storage` tanpa menulis balik.
 
   ```ts
   interface PromptDraft {
-    id: string;              // uuid
+    id: string;
     hostId: string;
-    workspaceKey: string;    // workspaceIdentity?.trim() || workspacePath
-    projectId?: string;      // project tujuan bila ada
+    projectId: string | null;   // null = tanpa proyek
+    workspacePath: string;
+    workspaceIdentity?: string;
     text: string;
-    modelSelection?: ModelSelection;
-    mode?: string;
     createdAt: number;
-    updatedAt: number;
   }
   ```
 
-- Penulis tunggal: `useProjectSidebarPreferences` (`addDraft`, `updateDraft`, `removeDraft`).
-  Composer hanya memanggil fungsi itu, tidak menulis storage sendiri.
-- Penghapusan setelah terkirim dipicu dari titik yang sama dengan penyelesaian draf composer
-  (`completePendingTaskDraft`), dengan membawa `draftId` lewat konfigurasi awal composer.
+- Kecocokan draf dengan node project: `projectKey({ hostId, id: projectId })`.
 - Tidak ada perubahan DB, protokol, Host, CLI, atau mesin luar.
 
 ## Bukan tujuan
@@ -113,20 +115,17 @@ Klik kanan node/baris draf:
    di bawah project A di kanvas dan sidebar, tidak ada chat/proses agen baru.
 2. Simpan dua draf berturut-turut: keduanya ada, tidak saling menimpa.
 3. Reload app: draf tetap ada.
-4. Klik draf: composer chat baru project A terisi teks, model, dan mode yang sama.
-5. Kirim: chat baru berjalan, draf hilang. Tutup composer tanpa kirim: draf tetap ada.
-6. **Ubah** lalu **Simpan draf**: draf yang sama berubah, jumlah draf tidak bertambah.
-7. **Hapus** lalu **Urungkan**: draf kembali.
+4. Klik draf: composer chat baru project A terbuka terisi teks draf; draf hilang dari daftar dan
+   toast Urungkan muncul.
+5. Kirim: chat baru berjalan seperti biasa.
+6. **Hapus** lalu **Urungkan**: draf kembali.
+7. Ada lampiran: Simpan draf menolak dengan pesan singkat.
 8. Tema terang dan gelap sama-sama terbaca.
 
-## Keputusan terbuka
+## Keputusan (2026-12-04)
 
-1. **Lampiran** (gambar/file paste): ikut disimpan atau tidak? Usulan: tidak di versi pertama,
-   karena perlu menyalin file ke penyimpanan lokal; tombol Simpan draf menolak dengan pesan
-   singkat bila ada lampiran.
-2. **Sinkron dua laptop**: per perangkat (usulan, sama dengan fokus/Nanti) atau ikut tersimpan di
-   data root agar bisa dibawa? Per perangkat paling sederhana.
-3. **Jalankan langsung**: perlu item menu tambahan yang langsung mengirim tanpa membuka composer?
-   Usulan: tidak dulu; selalu lewat composer supaya user sempat meninjau.
-4. **Draf tanpa project**: boleh (menempel ke node "tanpa proyek")? Usulan: boleh, mengikuti
-   tombol Chat baru di HUD.
+1. Lampiran tidak ikut disimpan di versi pertama.
+2. Draf per perangkat (tidak sinkron antar laptop).
+3. Tidak ada "jalankan langsung"; selalu lewat composer.
+4. Draf tanpa project boleh, menempel ke node "tanpa proyek".
+5. Model/mode dan mode Ubah ditunda ke versi berikutnya.

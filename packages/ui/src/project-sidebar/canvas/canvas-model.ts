@@ -2,6 +2,7 @@ import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar
 import { taskFocusKey } from "@/project-sidebar/focus.js";
 import { compareProjectTaskRows, projectKey } from "@/project-sidebar/view.js";
 import { getTaskListAttention, isTaskListRowActive } from "@/v4/taskListRowActivity.js";
+import { draftProjectKey, type PromptDraft } from "@/store/promptDraftStore.js";
 
 /** Synthetic nodes; their keys never collide with project/task storage keys. */
 export const CANVAS_ROOT_KEY = "__fungu_canvas_root__";
@@ -63,6 +64,21 @@ export interface CanvasTaskNode {
   height: number;
 }
 
+/**
+ * Fungu: draf prompt (docs/fungu/draft-prompt.md §2). Node ini hanya tampilan; klik = jalankan
+ * draf lewat composer, klik kanan = Jalankan/Hapus. Tidak masuk hitungan chat.
+ */
+export interface CanvasDraftNode {
+  kind: "draft";
+  /** `draft:<id>`; kunci posisi/ukuran tersimpan memakai kunci ini juga. */
+  key: string;
+  draft: PromptDraft;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface CanvasProjectNode {
   kind: "project" | "unassigned";
   key: string;
@@ -70,6 +86,8 @@ export interface CanvasProjectNode {
   project: VirtualProject | null;
   /** Visible tasks only; a collapsed project keeps them in totalTaskCount. */
   tasks: CanvasTaskNode[];
+  /** Fungu: draf milik project ini, sesudah chat-nya; ikut disembunyikan saat dilipat. */
+  drafts: CanvasDraftNode[];
   totalTaskCount: number;
   hasRunning: boolean;
   hasAttention: boolean;
@@ -89,13 +107,15 @@ export interface CanvasRootNode {
   height: number;
 }
 
-export type CanvasNode = CanvasRootNode | CanvasProjectNode | CanvasTaskNode;
+export type CanvasNode = CanvasRootNode | CanvasProjectNode | CanvasTaskNode | CanvasDraftNode;
 
 export interface CanvasModel {
   root: CanvasRootNode;
   projects: CanvasProjectNode[];
   /** Visible task nodes, in render order. */
   tasks: CanvasTaskNode[];
+  /** Fungu: visible draft nodes, in render order. */
+  drafts: CanvasDraftNode[];
   totalTaskCount: number;
   nodeByKey: Map<string, CanvasNode>;
 }
@@ -112,6 +132,17 @@ export function canvasTaskStatus(task: ProjectTask): CanvasTaskStatus {
   if (isTaskListRowActive(task)) return "running";
   if (task.status === "error") return "error";
   return "idle";
+}
+
+/** Fungu: judul node draf = baris pertama prompt yang tidak kosong, dipotong agar node tetap ringkas. */
+export function firstPromptLine(text: string, maxChars = 120): string {
+  const line = text.split("\n").find((part) => part.trim().length > 0)?.trim() ?? "";
+  return line.length > maxChars ? `${line.slice(0, maxChars - 1)}…` : line;
+}
+
+/** Fungu: kunci node project untuk draf; null (tanpa proyek) memakai node unassigned. */
+export function canvasDraftGroupKey(draft: Pick<PromptDraft, "hostId" | "projectId">): string {
+  return draft.projectId === null ? CANVAS_UNASSIGNED_KEY : draftProjectKey(draft);
 }
 
 function groupTasks(
@@ -159,6 +190,18 @@ function createTaskNode(task: ProjectTask, x: number, y: number): CanvasTaskNode
   };
 }
 
+function createDraftNode(draft: PromptDraft, x: number, y: number): CanvasDraftNode {
+  return {
+    kind: "draft",
+    key: `draft:${draft.id}`,
+    draft,
+    x,
+    y,
+    width: CANVAS_SIZES.taskWidth,
+    height: CANVAS_SIZES.taskHeight,
+  };
+}
+
 function applyLayout(node: CanvasNode, positions: CanvasPositions, sizes: CanvasSizes): void {
   const stored = positions[node.key];
   if (stored) {
@@ -180,6 +223,9 @@ function applyLayout(node: CanvasNode, positions: CanvasPositions, sizes: Canvas
  *
  * Layout is a horizontal tree: root → project column → chat column. Stored drag
  * positions are applied on top; they never change focus, ownership, or order.
+ *
+ * Fungu: draf prompt (docs/fungu/draft-prompt.md §2) ikut di kolom chat, sesudah chat
+ * project-nya. Draf untuk project yang tidak sedang difokuskan tidak ditampilkan.
  */
 export function buildCanvasModel(
   tree: ProjectTree,
@@ -187,6 +233,7 @@ export function buildCanvasModel(
   collapsed: ReadonlySet<string>,
   positions: CanvasPositions,
   sizes: CanvasSizes,
+  drafts: readonly PromptDraft[] = [],
 ): CanvasModel {
   const projectNodes: CanvasProjectNode[] = projects.map((project) => ({
     kind: "project",
@@ -194,6 +241,7 @@ export function buildCanvasModel(
     name: project.name,
     project,
     tasks: [],
+    drafts: [],
     totalTaskCount: 0,
     hasRunning: false,
     hasAttention: false,
@@ -205,6 +253,16 @@ export function buildCanvasModel(
   }));
 
   const { byProject, unassigned } = groupTasks(tree, projectNodes);
+  const projectKeys = new Set(projectNodes.map((node) => node.key));
+  const draftsByGroup = new Map<string, PromptDraft[]>();
+  for (const draft of drafts) {
+    const key = canvasDraftGroupKey(draft);
+    // Draf untuk project yang tidak ada di kanvas (tidak difokuskan) tidak ditampilkan.
+    if (key !== CANVAS_UNASSIGNED_KEY && !projectKeys.has(key)) continue;
+    const current = draftsByGroup.get(key);
+    if (current) current.push(draft);
+    else draftsByGroup.set(key, [draft]);
+  }
   const groups: Array<{
     node: CanvasProjectNode;
     tasks: ProjectTask[];
@@ -216,7 +274,7 @@ export function buildCanvasModel(
     kind: node.kind,
     name: node.name,
   }));
-  if (unassigned.length > 0) {
+  if (unassigned.length > 0 || draftsByGroup.has(CANVAS_UNASSIGNED_KEY)) {
     groups.push({
       node: {
         kind: "unassigned",
@@ -224,6 +282,7 @@ export function buildCanvasModel(
         name: "",
         project: null,
         tasks: [],
+        drafts: [],
         totalTaskCount: 0,
         hasRunning: false,
         hasAttention: false,
@@ -240,6 +299,8 @@ export function buildCanvasModel(
   }
 
   const taskNodes: CanvasTaskNode[] = [];
+  const draftNodes: CanvasDraftNode[] = [];
+  const stride = CANVAS_SIZES.taskHeight + CANVAS_SIZES.taskGap;
   let y = 0;
   for (const group of groups) {
     const { node, tasks } = group;
@@ -252,21 +313,28 @@ export function buildCanvasModel(
     node.x = CANVAS_SIZES.projectX;
     node.y = y;
 
-    const visibleTasks = collapsed.has(node.key) ? [] : tasks;
+    const isCollapsed = collapsed.has(node.key);
+    const visibleTasks = isCollapsed ? [] : tasks;
     node.tasks = visibleTasks.map((task, index) => {
-      const taskNode = createTaskNode(
-        task,
-        CANVAS_SIZES.taskX,
-        y + index * (CANVAS_SIZES.taskHeight + CANVAS_SIZES.taskGap),
-      );
+      const taskNode = createTaskNode(task, CANVAS_SIZES.taskX, y + index * stride);
       taskNodes.push(taskNode);
       return taskNode;
     });
 
-    const taskColumnHeight = visibleTasks.length
-      ? visibleTasks.length * (CANVAS_SIZES.taskHeight + CANVAS_SIZES.taskGap) -
-        CANVAS_SIZES.taskGap
-      : 0;
+    // Fungu: draf dijajar sesudah chat dengan stride yang sama, jadi kolom tetap satu daftar.
+    const visibleDrafts = isCollapsed ? [] : (draftsByGroup.get(node.key) ?? []);
+    node.drafts = visibleDrafts.map((draft, index) => {
+      const draftNode = createDraftNode(
+        draft,
+        CANVAS_SIZES.taskX,
+        y + (visibleTasks.length + index) * stride,
+      );
+      draftNodes.push(draftNode);
+      return draftNode;
+    });
+
+    const columnCount = visibleTasks.length + visibleDrafts.length;
+    const taskColumnHeight = columnCount ? columnCount * stride - CANVAS_SIZES.taskGap : 0;
     const blockHeight = Math.max(CANVAS_SIZES.projectHeight, taskColumnHeight);
     y += blockHeight + CANVAS_SIZES.blockGap;
   }
@@ -280,7 +348,7 @@ export function buildCanvasModel(
     height: CANVAS_SIZES.rootHeight,
   };
 
-  for (const node of [root, ...groups.map((group) => group.node), ...taskNodes]) {
+  for (const node of [root, ...groups.map((group) => group.node), ...taskNodes, ...draftNodes]) {
     applyLayout(node, positions, sizes);
   }
 
@@ -288,18 +356,20 @@ export function buildCanvasModel(
   nodeByKey.set(root.key, root);
   for (const group of groups) nodeByKey.set(group.node.key, group.node);
   for (const task of taskNodes) nodeByKey.set(task.key, task);
+  for (const draft of draftNodes) nodeByKey.set(draft.key, draft);
 
   return {
     root,
     projects: groups.map((group) => group.node),
     tasks: taskNodes,
+    drafts: draftNodes,
     totalTaskCount: groups.reduce((total, group) => total + group.node.totalTaskCount, 0),
     nodeByKey,
   };
 }
 
 export function canvasBounds(model: CanvasModel): CanvasBounds {
-  const nodes: CanvasNode[] = [model.root, ...model.projects, ...model.tasks];
+  const nodes: CanvasNode[] = [model.root, ...model.projects, ...model.tasks, ...model.drafts];
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;

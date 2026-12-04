@@ -44,6 +44,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
+import { ProjectPromptDrafts } from "@/project-sidebar/PromptDraftRow.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { resolveRemoteConnectionPresentation } from "@/lib/remoteConnectionPresentation.js";
 import { RemoteConnectionStateIcon } from "@/remote-connection/RemoteConnectionStateIcon.js";
@@ -419,6 +420,8 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
         <div className="pl-2 pt-1">
           {/* 正在新 worktree 中启动的任务排在真实任务前面（docs/git/worktree.md §3.3）。 */}
           <ManagedWorktreeCreatingRows projectId={project.id} />
+          {/* Fungu: draf prompt milik project ini tampil di atas chat (docs/fungu/draft-prompt.md §2). */}
+          <ProjectPromptDrafts project={project} />
           <ProjectTaskRows tasks={tasks} onSelect={onSelect} refresh={refresh} />
         </div>
       </CollapsibleContent>

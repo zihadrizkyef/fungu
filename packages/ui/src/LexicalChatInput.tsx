@@ -735,6 +735,7 @@ function selectAfterPromptMentionById(mentionId: string): boolean {
 function KeyboardPlugin({
   onSubmit,
   onModifiedSubmit,
+  onSaveDraftShortcut,
   disabled,
   submitDisabled,
   allowSubmitWhenEmpty,
@@ -742,6 +743,8 @@ function KeyboardPlugin({
 }: {
   onSubmit: (text: string) => LexicalSubmitResult;
   onModifiedSubmit?: (text: string) => LexicalSubmitResult;
+  /** Fungu：Ctrl/Cmd+Shift+Enter 的「保存草稿」，命中时不发送、不换行。 */
+  onSaveDraftShortcut?: () => void;
   disabled?: boolean;
   submitDisabled?: boolean;
   allowSubmitWhenEmpty?: boolean;
@@ -773,6 +776,14 @@ function KeyboardPlugin({
         // IME 正在组合中（如中文输入法），不拦截
         if (event.isComposing) {
           return false;
+        }
+
+        // Fungu「Draf prompt」：Ctrl/Cmd+Shift+Enter 只保存草稿。必须先于下方的修饰键分支，
+        // 否则 shift 组合会落到换行逻辑；命中后直接返回，既不发送也不插入换行。
+        if (onSaveDraftShortcut && event.shiftKey && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          onSaveDraftShortcut();
+          return true;
         }
 
         const text = getEditorMarkdown(editor.getEditorState());
@@ -1021,6 +1032,7 @@ function KeyboardPlugin({
     editor,
     enterSubmits,
     onModifiedSubmit,
+    onSaveDraftShortcut,
     onSubmit,
     submitDisabled,
   ]);
@@ -1671,6 +1683,8 @@ interface LexicalChatInputProps {
   enterSubmits?: boolean;
   onSubmit: (text: string) => LexicalSubmitResult;
   onModifiedSubmit?: (text: string) => LexicalSubmitResult;
+  /** Fungu：Ctrl/Cmd+Shift+Enter 保存草稿（仅新建 chat composer 传入）。 */
+  onSaveDraftShortcut?: () => void;
   onChange?: (text: string) => void;
   onUserInputClear?: () => void;
   onUserInputPresenceChange?: (presence: UserInputPresence) => void;
@@ -1710,6 +1724,7 @@ export function LexicalChatInput({
   enterSubmits = true,
   onSubmit,
   onModifiedSubmit,
+  onSaveDraftShortcut,
   onChange,
   onUserInputClear,
   onUserInputPresenceChange,
@@ -1865,6 +1880,7 @@ export function LexicalChatInput({
           <KeyboardPlugin
             onSubmit={handleSubmit}
             onModifiedSubmit={onModifiedSubmit}
+            onSaveDraftShortcut={onSaveDraftShortcut}
             disabled={disabled}
             submitDisabled={submitDisabled}
             allowSubmitWhenEmpty={allowSubmitWhenEmpty}
