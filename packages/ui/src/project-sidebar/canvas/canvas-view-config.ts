@@ -1,6 +1,5 @@
 import type {
   ProjectSidebarProps,
-  ProjectSidebarView,
   ProjectTask,
   ProjectTree,
   VirtualProject,
@@ -49,9 +48,6 @@ export interface CanvasViewProps {
    * terbuka di area kanan: chat aktif milik workspace ini (docs/fungu/kanvas.md).
    */
   activeWorkspaceKey: string;
-  /** Mode kanvas penuh: sidebar tidak merender nav/judul/footer, aksinya lewat HUD ini. */
-  view: ProjectSidebarView;
-  onViewChange(view: ProjectSidebarView): void;
   onOpenFocus(): void;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   onCreateTask?(): void;

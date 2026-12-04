@@ -4,7 +4,8 @@
 > Saat tampilan Kanvas aktif, navigasi atas (New task/Automations/Plugin Marketplace), judul
 > "Canvas", dan footer akun disembunyikan supaya kanvas memenuhi panel dari bawah titlebar sampai
 > dasar jendela. Aksi yang hilang dipindah menjadi HUD mengambang: Chat baru, cari, proyek baru,
-> Fokus, dan menu tampilan; pengaturan ada di tombol gear pojok kiri bawah kanvas.
+> dan Fokus; pengaturan ada di tombol gear pojok kiri bawah kanvas. Menu ganti tampilan di HUD
+> **dihapus 2026-12-04** karena kanvas adalah satu-satunya tampilan yang dipakai di Fungu.
 > Sudah dicoba di Fungu Dev.
 > Dua keputusan utama sudah dipilih user: kanvas di panel kiri lebar, dan isinya hanya chat yang
 > difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
@@ -38,15 +39,17 @@
 
 - Mengganti area chat, composer, atau halaman pengaturan.
 - Memport kode kanvas Fungu lama (`app/src/renderer/kanvas/`) atau model `node`/`sesi` lama.
-- Menghapus tampilan daftar yang ada (Per project, Per grup, Terbaru, Belum dibaca). **Kanvas adalah
-  pilihan tampilan baru dan menjadi default**; pilihan lain tetap ada di menu tampilan yang sama.
+- Menghapus kode tampilan daftar upstream (Per project, Per grup, Terbaru, Belum dibaca). **Kanvas
+  adalah satu-satunya tampilan yang dipakai di Fungu sejak 2026-12-04**; kode tampilan daftar tetap
+  ada untuk sinkron upstream, tetapi tidak diekspos dari kanvas (menu tampilan HUD dihapus).
 
 ## Keputusan
 
 1. **Tempat (disetujui user 2026-11-30, diperbarui):** kanvas mengisi panel kiri **penuh dari atas
    sampai bawah** saat tampilan Kanvas aktif; area chat tetap di kanan. Bar navigasi atas, judul
    tampilan, dan footer sidebar tidak dirender di mode ini — penggantinya HUD mengambang dan tombol
-   pengaturan di pojok kiri bawah kanvas. Begitu pindah ke tampilan daftar, ketiganya kembali.
+   pengaturan di pojok kiri bawah kanvas. Bila preferensi lama masih menunjuk tampilan daftar,
+   ketiganya kembali dan judul tampilan tetap punya menu untuk memilih Kanvas.
    Lebar awal **700 px** saat tampilan Kanvas aktif, bisa ditarik **340 px sampai 50% jendela**
    (batas yang sudah ada). Di jendela sempit, klik project akan memfokuskan (fit) subtree project.
 2. **Isi (disetujui user 2026-11-30):** kanvas menampilkan **daftar fokus** yang sama dengan sidebar
@@ -107,7 +110,7 @@ Tidak ada kolom baru di tabel upstream.
 | Seret latar | Geser kamera. |
 | Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
 | Tombol Kanvas bawah-kanan | Perkecil, persen, perbesar, muat semua (`F`). |
-| HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, Fokus, dan menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca). HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
+| HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, dan Fokus. Menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca) **dihapus 2026-12-04**: kanvas satu-satunya tampilan yang dipakai. HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
 | Gear pojok kiri bawah | Menu pengaturan: Pengaturan, Automations, Plugin Marketplace. Menggantikan footer akun yang disembunyikan di mode kanvas. |
 | `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
 | `⋯` pada node chat | **Dihapus 2026-12-03**: aksi yang sama sekarang ada di menu klik kanan node chat (lihat baris "Klik kanan node chat"). |

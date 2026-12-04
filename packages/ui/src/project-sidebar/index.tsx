@@ -390,8 +390,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       activeWorkspaceKey={focusWorkspaceKey}
                       loading={loading}
                       error={error}
-                      view={view}
-                      onViewChange={setView}
                       onOpenFocus={openFocusDialog}
                       onSelectTask={onSelectTask}
                       onCreateTask={() => action(() => start())}

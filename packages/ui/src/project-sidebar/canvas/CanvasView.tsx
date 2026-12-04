@@ -86,8 +86,6 @@ export const CanvasView = memo(function CanvasView({
   activeWorkspaceKey,
   loading = false,
   error = null,
-  view,
-  onViewChange,
   onOpenFocus,
   onSelectTask,
   onCreateTask,
@@ -662,8 +660,6 @@ export const CanvasView = memo(function CanvasView({
         }}
       />
       <CanvasHud
-        view={view}
-        onViewChange={onViewChange}
         hidden={hudHidden}
         onCreateTask={onCreateTask}
         onCreateProject={onCreateProject}

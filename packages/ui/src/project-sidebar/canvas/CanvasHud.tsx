@@ -1,31 +1,21 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import type { LucideIcon } from "lucide-react";
 import {
-  Bell,
   Blocks,
   CalendarClock,
-  ChevronDown,
-  Clock,
-  Folder,
-  Hash,
   Plus,
   Search,
   Settings,
   Target,
-  Waypoints,
 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import type { ProjectSidebarView } from "@/project-sidebar/contract.js";
 
 /** HUD menyingkir selama kanvas digeser/di-zoom, lalu kembali setelah diam sebentar. */
 export function useCanvasHudAutoHide() {
@@ -48,17 +38,7 @@ export function useCanvasHudAutoHide() {
   return { hidden, hold, release } as const;
 }
 
-const CANVAS_VIEWS: readonly { view: ProjectSidebarView; icon: LucideIcon; labelId: string }[] = [
-  { view: "canvas", icon: Waypoints, labelId: "project.viewCanvas" },
-  { view: "projects", icon: Folder, labelId: "project.viewByProject" },
-  { view: "grouped", icon: Hash, labelId: "taskGroup.view" },
-  { view: "timeline", icon: Clock, labelId: "project.viewRecentlyUpdated" },
-  { view: "unread", icon: Bell, labelId: "project.viewUnread" },
-];
-
 export interface CanvasHudProps {
-  view: ProjectSidebarView;
-  onViewChange(view: ProjectSidebarView): void;
   /** Sembunyikan HUD saat kanvas sedang digeser/di-zoom supaya pandangan bersih. */
   hidden?: boolean;
   onCreateTask?(): void;
@@ -78,8 +58,6 @@ export interface CanvasHudProps {
  * bawah, sehingga kanvas tetap memenuhi panel dari atas sampai bawah.
  */
 export const CanvasHud = memo(function CanvasHud({
-  view,
-  onViewChange,
   hidden = false,
   onCreateTask,
   onCreateProject,
@@ -91,12 +69,6 @@ export const CanvasHud = memo(function CanvasHud({
 }: CanvasHudProps) {
   const { intl } = useZCodeIntl();
   const label = (id: string) => intl.formatMessage({ id });
-  const currentView = CANVAS_VIEWS.find((item) => item.view === view) ?? {
-    view: "canvas" as const,
-    icon: Waypoints,
-    labelId: "project.viewCanvas",
-  };
-  const CurrentViewIcon = currentView.icon;
 
   return (
     <>
@@ -153,37 +125,6 @@ export const CanvasHud = memo(function CanvasHud({
             </button>
           ) : null}
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="fungu-canvas-hud-view"
-              data-testid="fungu-canvas-view"
-              aria-label={label("project.view")}
-            >
-              <CurrentViewIcon className="size-3.5" aria-hidden="true" />
-              <span>{label(currentView.labelId)}</span>
-              <ChevronDown className="size-3" aria-hidden="true" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-44">
-            <DropdownMenuRadioGroup
-              value={view}
-              onValueChange={(value) => onViewChange(value as ProjectSidebarView)}
-            >
-              {CANVAS_VIEWS.map(({ view: value, icon: Icon, labelId }) => (
-                <DropdownMenuRadioItem
-                  key={value}
-                  value={value}
-                  data-testid={`fungu-canvas-view-${value}`}
-                >
-                  <Icon className="size-4 text-foreground-subtle" aria-hidden="true" />
-                  {label(labelId)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
 
       <DropdownMenu>
