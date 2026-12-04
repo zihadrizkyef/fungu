@@ -2635,6 +2635,7 @@ const koKR: Record<string, string> = {
     "워크스페이스 디렉터리가 존재하지 않거나 액세스할 수 없습니다. 지금은 기록만 볼 수 있습니다. 계속하려면 디렉터리를 복원하고 Fungu를 다시 시작하세요.",
   "workspaceSidebar.toggleSidebar": "사이드바 전환",
   "workspaceSidebar.resizeSidebar": "사이드바 크기 조정",
+  "workspaceSidebar.resizeChatPanel": "채팅 패널 크기 조정",
   "workspaceSidebar.showFileTree": "파일 표시",
   "workspaceFileTree.title": "워크스페이스",
   "workspaceFileTree.backToTasks": "작업으로 돌아가기",

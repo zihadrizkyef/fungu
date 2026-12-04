@@ -2843,6 +2843,7 @@ const zhCN: Record<string, string> = {
     "工作区目录不存在或无法访问，当前仅可查看历史记录。恢复该目录后重启 Fungu 即可继续使用。",
   "workspaceSidebar.toggleSidebar": "切换侧边栏",
   "workspaceSidebar.resizeSidebar": "调整侧边栏宽度",
+  "workspaceSidebar.resizeChatPanel": "调整聊天面板宽度",
   "workspaceSidebar.showFileTree": "查看文件",
   "workspaceFileTree.title": "Workspace",
   "workspaceFileTree.backToTasks": "返回任务",

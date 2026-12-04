@@ -45,7 +45,11 @@ import {
   useRemotePaneSessionLookup,
 } from "@/v4/usePaneSessionPersistence.js";
 import { requestV4ComposerDraftWorkspaceTransfer } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
-import { ProjectComposerMenu, ProjectDirectoryProvider } from "@/project-sidebar/index.js";
+import {
+  ProjectComposerMenu,
+  ProjectDirectoryProvider,
+  readProjectSidebarView,
+} from "@/project-sidebar/index.js";
 import { DesktopTopOverlay } from "@/DesktopTopOverlay.js";
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
 import { WorkspacePluginPreview } from "@/workspace-plugin-preview/index.js";
@@ -247,6 +251,69 @@ function persistWorkspaceSidebarWidthPx(widthPx: number) {
 
   try {
     window.localStorage.setItem(WORKSPACE_SIDEBAR_WIDTH_STORAGE_KEY, String(Math.round(widthPx)));
+  } catch {
+    // ignore
+  }
+}
+
+// Fungu 2026-12-04: kanvas memakai seluruh jendela; kolom chat menjadi kartu mengambang di kanan
+// (docs/fungu/kanvas.md § Kanvas layar penuh). Lebar disimpan sebagai piksel supaya hasil seret
+// bertahan persis; bila belum pernah diseret, CSS memakai 30% lebar jendela.
+const CHAT_FLOAT_WIDTH_STORAGE_KEY = "fungu:workspace-shell:chat-float-width-px";
+const CHAT_FLOAT_WIDTH_CSS_VAR = "--workspace-chat-float-width";
+const CHAT_FLOAT_WIDTH_DEFAULT = "30%";
+/** Lebar awal 30% jendela; dipakai saat kartu belum pernah diseret (CSS memakai persen). */
+const CHAT_DEFAULT_WIDTH_RATIO = 0.3;
+const CHAT_FLOAT_MIN_WIDTH_PX = 360;
+const CHAT_FLOAT_MAX_WIDTH_RATIO = 0.7;
+// Sisa ruang kanvas di kiri kartu chat supaya node project masih bisa diklik saat jendela sempit.
+const CHAT_FLOAT_RESERVED_CANVAS_PX = 280;
+const CHAT_FLOAT_RESIZE_KEYBOARD_STEP_PX = 24;
+
+type ChatFloatResizeSession = {
+  containerWidthPx: number;
+  pointerId: number;
+  startWidthPx: number;
+  startX: number;
+};
+
+function clampChatFloatWidth(widthPx: number, containerWidthPx?: number) {
+  const maxByRatio =
+    containerWidthPx && containerWidthPx > 0
+      ? containerWidthPx * CHAT_FLOAT_MAX_WIDTH_RATIO
+      : Number.POSITIVE_INFINITY;
+  const maxByReserve =
+    containerWidthPx && containerWidthPx > 0
+      ? containerWidthPx - CHAT_FLOAT_RESERVED_CANVAS_PX
+      : Number.POSITIVE_INFINITY;
+  const maxWidthPx = Math.max(CHAT_FLOAT_MIN_WIDTH_PX, Math.min(maxByRatio, maxByReserve));
+  return Math.round(Math.max(CHAT_FLOAT_MIN_WIDTH_PX, Math.min(widthPx, maxWidthPx)));
+}
+
+function readStoredChatFloatWidthPx(): number | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(CHAT_FLOAT_WIDTH_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+function persistChatFloatWidthPx(widthPx: number) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(CHAT_FLOAT_WIDTH_STORAGE_KEY, String(Math.round(widthPx)));
   } catch {
     // ignore
   }
@@ -795,6 +862,20 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     () => readStoredWorkspaceSidebarWidthPx() ?? WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX,
   );
   const workspaceSidebarPanelWidthPxRef = useRef(workspaceSidebarPanelWidthPx);
+  // Fungu 2026-12-04: kanvas jadi view utama. Nilai awal dibaca dari preferensi tampilan supaya
+  // reload saat tampilan Kanvas aktif tidak sempat memperlihatkan tata letak lama; setelah itu
+  // sidebar melaporkan perubahan lewat `onCanvasShellModeChange`.
+  const [canvasShellModeActive, setCanvasShellModeActive] = useState(
+    () => readProjectSidebarView() === "canvas",
+  );
+  const handleCanvasShellModeChange = useCallback((active: boolean) => {
+    setCanvasShellModeActive((current) => (current === active ? current : active));
+  }, []);
+  const chatFloatResizeSessionRef = useRef<ChatFloatResizeSession | null>(null);
+  const [chatFloatWidthPx, setChatFloatWidthPx] = useState<number | null>(() =>
+    readStoredChatFloatWidthPx(),
+  );
+  const chatFloatWidthPxRef = useRef<number | null>(chatFloatWidthPx);
   const openWorkspaceKeys = useMemo(
     () => workspaceTabs.map((tab) => tab.workspaceIdentity?.trim() || tab.workspacePath),
     [workspaceTabs],
@@ -842,6 +923,13 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     activeTaskTitle?.trim() || intl.formatMessage({ id: "taskList.untitled" });
   // 完整视图保留左侧任务列表与左上角按钮组，侧栏显隐只由用户开关决定。
   const isSidebarPanelVisible = isSidebarVisible;
+  // Fungu 2026-12-04: kanvas memakai seluruh jendela dan kolom chat mengambang di kanan
+  // (docs/fungu/kanvas.md § Kanvas layar penuh). Saat sidebar disembunyikan, tata letak lama
+  // kembali supaya tidak ada kartu mengambang di atas ruang kosong.
+  const isCanvasFullWindowLayout =
+    canvasShellModeActive && !isWebRemoteControlShell && isSidebarPanelVisible;
+  // Automations/plugin store tetap memakai kolom penuh; hanya chat yang mengambang di kanan.
+  const isFloatingChatPanel = isCanvasFullWindowLayout && workspaceMainView === "chat";
   const {
     panelRef: terminalPanelRef,
     panelElementRef: terminalPanelElementRef,
@@ -874,6 +962,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const showTopOverlayNewTaskButton = !isSidebarVisible;
   const workspaceSidebarResizeLabel = intl.formatMessage({
     id: "workspaceSidebar.resizeSidebar",
+  });
+  // Fungu: handel lebar kartu chat mengambang di atas kanvas.
+  const chatFloatResizeLabel = intl.formatMessage({
+    id: "workspaceSidebar.resizeChatPanel",
   });
 
   useEffect(() => {
@@ -1166,6 +1258,119 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   }, []);
 
   useEffect(() => {
+    chatFloatWidthPxRef.current = chatFloatWidthPx;
+  }, [chatFloatWidthPx]);
+
+  // Fungu 2026-12-04: seret tepi kiri kartu chat. Seperti resize sidebar, lebar hanya ditulis ke
+  // CSS variable selama drag supaya pohon chat tidak re-render tiap pointermove; state dan
+  // localStorage diperbarui saat pointer dilepas.
+  const applyChatFloatWidthDuringDrag = useCallback((nextWidthPx: number) => {
+    chatFloatWidthPxRef.current = nextWidthPx;
+    workspaceShellRef.current?.style.setProperty(CHAT_FLOAT_WIDTH_CSS_VAR, `${nextWidthPx}px`);
+  }, []);
+
+  const handleChatFloatResizeStart = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!isFloatingChatPanel || (event.pointerType === "mouse" && event.button !== 0)) {
+        return;
+      }
+
+      const containerWidthPx = workspaceShellRef.current?.getBoundingClientRect().width;
+      if (!containerWidthPx || containerWidthPx <= 0) {
+        return;
+      }
+
+      chatFloatResizeSessionRef.current = {
+        containerWidthPx,
+        pointerId: event.pointerId,
+        // Belum pernah diseret: kartu sedang memakai 30% jendela, jadi mulai dari lebar itu.
+        startWidthPx:
+          chatFloatWidthPxRef.current ?? Math.round(containerWidthPx * CHAT_DEFAULT_WIDTH_RATIO),
+        startX: event.clientX,
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    },
+    [isFloatingChatPanel],
+  );
+
+  const handleChatFloatResizeMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const resizeSession = chatFloatResizeSessionRef.current;
+      if (!resizeSession || resizeSession.pointerId !== event.pointerId) {
+        return;
+      }
+
+      event.preventDefault();
+      // Tepi kiri kartu: menggeser ke kiri melebarkan panel, jadi selisihnya dibalik.
+      const nextWidthPx = clampChatFloatWidth(
+        resizeSession.startWidthPx - (event.clientX - resizeSession.startX),
+        resizeSession.containerWidthPx,
+      );
+      applyChatFloatWidthDuringDrag(nextWidthPx);
+      event.currentTarget.setAttribute("aria-valuenow", String(nextWidthPx));
+    },
+    [applyChatFloatWidthDuringDrag],
+  );
+
+  const finishChatFloatResize = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>, cancelled = false) => {
+      const resizeSession = chatFloatResizeSessionRef.current;
+      if (!resizeSession || resizeSession.pointerId !== event.pointerId) {
+        return;
+      }
+
+      chatFloatResizeSessionRef.current = null;
+      setChatFloatWidthPx(chatFloatWidthPxRef.current);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      if (!cancelled && chatFloatWidthPxRef.current !== null) {
+        persistChatFloatWidthPx(chatFloatWidthPxRef.current);
+      }
+    },
+    [],
+  );
+
+  const handleChatFloatResizeKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (!isFloatingChatPanel) {
+        return;
+      }
+
+      const containerWidthPx = workspaceShellRef.current?.getBoundingClientRect().width;
+      if (!containerWidthPx || containerWidthPx <= 0) {
+        return;
+      }
+
+      const currentWidthPx =
+        chatFloatWidthPxRef.current ?? Math.round(containerWidthPx * CHAT_DEFAULT_WIDTH_RATIO);
+      let nextWidthPx: number | null = null;
+
+      if (event.key === "ArrowLeft") {
+        nextWidthPx = currentWidthPx + CHAT_FLOAT_RESIZE_KEYBOARD_STEP_PX;
+      } else if (event.key === "ArrowRight") {
+        nextWidthPx = currentWidthPx - CHAT_FLOAT_RESIZE_KEYBOARD_STEP_PX;
+      } else if (event.key === "Home") {
+        nextWidthPx = CHAT_FLOAT_MIN_WIDTH_PX;
+      } else if (event.key === "End") {
+        nextWidthPx = containerWidthPx;
+      }
+
+      if (nextWidthPx === null) {
+        return;
+      }
+
+      event.preventDefault();
+      const resolvedWidthPx = clampChatFloatWidth(nextWidthPx, containerWidthPx);
+      applyChatFloatWidthDuringDrag(resolvedWidthPx);
+      setChatFloatWidthPx(resolvedWidthPx);
+      persistChatFloatWidthPx(resolvedWidthPx);
+    },
+    [applyChatFloatWidthDuringDrag, isFloatingChatPanel],
+  );
+
+  useEffect(() => {
     webRemoteControlNavigationHeightRef.current = webRemoteControlNavigationHeightPx;
     webRemoteControlNavigationCollapsedRef.current = isWebRemoteControlNavigationCollapsed;
   }, [isWebRemoteControlNavigationCollapsed, webRemoteControlNavigationHeightPx]);
@@ -1395,8 +1600,12 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         "--workspace-sidebar-width": `${workspaceSidebarPanelWidthPx}px`,
         "--workspace-panel-radius": `${workspacePanelRadiusPx}px`,
         "--workspace-resize-handle-inset": `${workspaceResizeHandleInsetPx}px`,
+        // Fungu: lebar kartu chat mengambang; persen saat belum pernah diseret.
+        [CHAT_FLOAT_WIDTH_CSS_VAR]:
+          chatFloatWidthPx !== null ? `${chatFloatWidthPx}px` : CHAT_FLOAT_WIDTH_DEFAULT,
       }) as CSSProperties,
     [
+      chatFloatWidthPx,
       collapsedSidebarWidthPx,
       isSidebarPanelVisible,
       workspacePanelRadiusPx,
@@ -2435,6 +2644,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       onRequestSidebarWidth={
         isWebRemoteControlShell ? undefined : handleRequestWorkspaceSidebarWidth
       }
+      // Fungu: sidebar melaporkan kapan kanvas memakai seluruh jendela (chat jadi kartu mengambang).
+      onCanvasShellModeChange={handleCanvasShellModeChange}
     />
   );
 
@@ -2700,7 +2911,12 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           data-workspace-sidebar-panel="true"
           id="sidebar"
           className={cn(
-            "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] flex-none overflow-hidden duration-200 ease-out transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity motion-reduce:transition-none",
+            "flex-none overflow-hidden duration-200 ease-out motion-reduce:transition-none",
+            // Fungu: tampilan Kanvas memakai seluruh jendela; panel chat yang mengambang di atasnya
+            // (lihat kolom #content). Di mode ini lebar 264/700 px tidak dipakai lagi.
+            isCanvasFullWindowLayout
+              ? "absolute inset-0 z-0 w-full max-w-none"
+              : "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity",
             // Bugfix：性能优化曾删掉展开/收起的宽度过渡，导致侧栏瞬切。
             // 恢复原动画；拖动仍直接跟手，不把指针位移变成延迟的尺寸过渡。
             isWebRemoteControlShell &&
@@ -2745,7 +2961,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           </aside>
         </div>
 
-        {isSidebarPanelVisible && renderWebRemoteNavigationPanel ? (
+        {isSidebarPanelVisible && renderWebRemoteNavigationPanel && !isCanvasFullWindowLayout ? (
           <div
             role="separator"
             tabIndex={0}
@@ -2769,7 +2985,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             )}
           />
         ) : null}
-        {isSidebarPanelVisible && renderWebRemoteNavigationPanel ? (
+        {isSidebarPanelVisible && renderWebRemoteNavigationPanel && !isCanvasFullWindowLayout ? (
           // 原因：侧栏 overflow 裁掉横线末端；延伸装饰放在共同布局容器，不改变拖拽命中区。
           <span
             aria-hidden="true"
@@ -2785,12 +3001,41 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           data-panel=""
           id="content"
           className={cn(
-            "flex min-w-[320px] flex-1 flex-col",
-            hasDesktopPanelInset ? (isWindowsDesktop ? "pr-1.5 pb-1.5" : "pr-1 pb-1") : "p-0",
+            "flex flex-col",
+            // Fungu 2026-12-04: di atas kanvas layar penuh, kolom chat jadi kartu mengambang di
+            // kanan. Lebarnya dari CSS var (default 30% jendela) dan selalu menyisakan ruang
+            // kanvas di kiri supaya node masih bisa diklik.
+            isFloatingChatPanel
+              ? "absolute inset-y-0 right-0 z-20 w-[var(--workspace-chat-float-width)] min-w-[360px] max-w-[calc(100%-280px)] flex-none p-1.5"
+              : cn(
+                  "min-w-[320px] flex-1",
+                  hasDesktopPanelInset ? (isWindowsDesktop ? "pr-1.5 pb-1.5" : "pr-1 pb-1") : "p-0",
+                ),
             isWebRemoteControlShell &&
               "max-md:!w-full max-md:!min-w-0 max-md:!flex-1 max-md:!basis-0",
           )}
         >
+          {isFloatingChatPanel ? (
+            <div
+              role="separator"
+              tabIndex={0}
+              aria-controls="content"
+              aria-label={chatFloatResizeLabel}
+              aria-orientation="vertical"
+              aria-valuemin={CHAT_FLOAT_MIN_WIDTH_PX}
+              aria-valuenow={chatFloatWidthPx ?? undefined}
+              onKeyDown={handleChatFloatResizeKeyDown}
+              onPointerCancel={(event) => finishChatFloatResize(event, true)}
+              onPointerDown={handleChatFloatResizeStart}
+              onPointerMove={handleChatFloatResizeMove}
+              onPointerUp={(event) => finishChatFloatResize(event)}
+              className={cn(
+                "group/handle absolute inset-y-2 -left-1 z-30 w-2 touch-none cursor-ew-resize outline-none [app-region:no-drag] focus:outline-none focus-visible:ring-0",
+                "after:pointer-events-none after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-foreground-subtlest/50 after:opacity-0 after:transition-opacity after:content-['']",
+                "hover:after:opacity-100 focus-visible:after:opacity-100",
+              )}
+            />
+          ) : null}
           {
             hasDesktopPanelInset && (
               <div className={cn("w-full [app-region:drag]", isWindowsDesktop ? "h-1.5" : "h-1")} />
@@ -2807,6 +3052,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               // 之和作为 group 尺寸，面板从收起展开时两者皆为 0，resize 得到 NaN，面板一直停在收起态。
               // 这里不改库管理的 flex，已保存的面板占比也不写入。
               isFullView && "relative",
+              // Fungu: bingkai kartu chat mengambang (border, radius, shadow) dipasang di sini;
+              // frame percakapan di dalamnya tidak lagi menggambar kartu sendiri.
+              isFloatingChatPanel &&
+                "overflow-hidden rounded-[var(--workspace-panel-radius)] border-[0.5px] border-border bg-background shadow-lg",
             )}
           >
             <ResizablePanel
@@ -2862,6 +3111,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                           "max-md:rounded-none max-md:border-x-0 max-md:border-b-0",
                         // 完整视图由面板外框或浮窗外框承担边框与圆角，对话 frame 不再叠一层。
                         isFullView && "rounded-none border-0",
+                        // Fungu: kartu chat mengambang sudah menggambar border/radius/shadow di
+                        // group pembungkus, jadi frame percakapan jangan menambah lapisan kedua.
+                        isFloatingChatPanel && "rounded-none border-0 shadow-none",
                       )}
                     >
                       {shouldRenderWorkspaceHeader && !isFullView ? (

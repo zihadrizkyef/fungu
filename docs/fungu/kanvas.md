@@ -45,13 +45,14 @@
 
 ## Keputusan
 
-1. **Tempat (disetujui user 2026-11-30, diperbarui):** kanvas mengisi panel kiri **penuh dari atas
-   sampai bawah** saat tampilan Kanvas aktif; area chat tetap di kanan. Bar navigasi atas, judul
-   tampilan, dan footer sidebar tidak dirender di mode ini — penggantinya HUD mengambang dan tombol
+1. **Tempat (disetujui user 2026-11-30; diubah user 2026-12-04):** saat tampilan Kanvas aktif,
+   kanvas mengisi **seluruh jendela** — bukan lagi panel kiri yang lebarnya 700 px. Panel chat
+   menjadi **kartu mengambang di kanan**: lebar awal **30% lebar jendela**, bisa ditarik dari tepi
+   kirinya (min 360 px, maks 70% jendela), dan lebarnya disimpan. Bar navigasi atas, judul tampilan,
+   dan footer sidebar tetap tidak dirender di mode ini — penggantinya HUD mengambang dan tombol
    pengaturan di pojok kiri bawah kanvas. Bila preferensi lama masih menunjuk tampilan daftar,
-   ketiganya kembali dan judul tampilan tetap punya menu untuk memilih Kanvas.
-   Lebar awal **700 px** saat tampilan Kanvas aktif, bisa ditarik **340 px sampai 50% jendela**
-   (batas yang sudah ada). Di jendela sempit, klik project akan memfokuskan (fit) subtree project.
+   tata letak lama (sidebar kiri + chat kanan) kembali dan judul tampilan tetap punya menu untuk
+   memilih Kanvas. Di jendela sempit, klik project akan memfokuskan (fit) subtree project.
 2. **Isi (disetujui user 2026-11-30):** kanvas menampilkan **daftar fokus** yang sama dengan sidebar
    sekarang, ditambah chat yang sedang dibuka. Project tampil bila difokuskan atau memiliki chat
    fokus; chat di bawahnya hanya chat fokus. Ini menjaga arti tombol **Selesai** (keluar fokus)
@@ -173,7 +174,44 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   kanvas. Tema terang dan gelap sama-sama didukung.
 - `prefers-reduced-motion` menyembunyikan pita berjalan (border kartu jadi amber diam) dan mematikan transisi.
 
-## Fase implementasi
+## Kanvas layar penuh dan panel chat mengambang (2026-12-04)
+
+Permintaan user: "aku pengin canvas adalah view utama fungu. sehingga panel chat cuma jadi UI
+floating aja di kanan dan lebarnya 30% tapi tetep bisa di resize".
+
+- **Pemilik tata letak:** Shell (`WorkspaceShellLayout`), bukan `ProjectSidebar`. Sidebar tetap
+  pemilik data kanvas (tree fokus, preferensi, kamera); Shell hanya menerima sinyal "mode kanvas
+  layar penuh" dan mengatur posisi panel.
+- **Sinyal:** prop baru `onCanvasShellModeChange(active)` di `ProjectSidebarProps`. Nilai awalnya
+  dibaca dari preferensi tampilan (`readProjectSidebarView()`), jadi tidak ada kedipan saat reload.
+  Mode ini **tidak** aktif di mobile/web remote control (kanvas di sana belum diputuskan).
+- **Kanvas:** panel proyek direntangkan `absolute inset-0` selebar jendela (bukan lagi
+  `w-[var(--workspace-sidebar-panel-width)] max-w-[50%]`), tanpa handel resize sidebar. Lebar 700 px
+  yang dulu diminta lewat `onRequestSidebarWidth` tidak dipakai lagi di mode ini.
+- **Panel chat:** kolom `#content` menjadi kartu mengambang `position: absolute` di kanan dengan
+  lebar `var(--workspace-chat-float-width)` (default `30%` jendela), margin kecil dari tepi atas /
+  kanan / bawah, `rounded`, border, dan shadow. Isinya tidak berubah: header sesi, percakapan,
+  composer, terminal, dan side pane (browser / code viewer) tetap di kolom yang sama.
+- **Resize:** handel tipis di tepi kiri kartu chat (pointer + keyboard ←/→), lebar disimpan di
+  `localStorage` kunci `fungu:workspace-shell:chat-float-width-px`. Batas: min 360 px (lebar minimum
+  composer), maks 70% lebar jendela dan selalu menyisakan ≥ 280 px kanvas di kiri.
+- **Saat sidebar disembunyikan** (tombol Ctrl/⌘+B), kanvas ikut hilang dan kolom chat kembali
+  selebar jendela (tata letak lama), supaya tidak ada kartu mengambang di atas ruang kosong.
+- **Bukan sasaran:** tampilan daftar (Per project/Per grup/Terbaru/Belum dibaca), pengaturan,
+  automations, plugin store, dan mobile remote tidak berubah.
+
+Penerimaan:
+
+1. Dengan tampilan Kanvas aktif, kanvas memenuhi jendela; panel chat mengambang di kanan dengan
+   lebar awal ±30% jendela, membentuk kartu (border + radius + shadow).
+2. Menyeret tepi kiri panel chat mengubah lebarnya, tidak di bawah 360 px / di atas 70% jendela,
+   dan lebarnya bertahan setelah reload.
+3. Klik node chat / node project, pan, zoom, fit, drag node, dan HUD kanvas tetap bekerja karena
+   panel chat hanya menutupi sisi kanan.
+4. Terminal dan side pane (browser / code viewer) tetap bisa dibuka di dalam panel chat.
+5. Pindah ke tampilan daftar mengembalikan tata letak lama; mobile remote tidak berubah.
+
+
 
 1. **P1 — kanvas baca (selesai 2026-11-30).** `"canvas"` di `ProjectSidebarView` + menu tampilan,
    default untuk instalasi baru. Node/garis dari tree fokus, tata letak otomatis, pan/zoom/fit,

@@ -2708,6 +2708,7 @@ const jaJP: Record<string, string> = {
     "ワークスペースのディレクトリが存在しないか、アクセスできません。現在は履歴の閲覧のみ可能です。続行するにはディレクトリを復元して Fungu を再起動してください。",
   "workspaceSidebar.toggleSidebar": "サイドバーの表示切り替え",
   "workspaceSidebar.resizeSidebar": "サイドバーのサイズを変更",
+  "workspaceSidebar.resizeChatPanel": "チャットパネルの幅を変更",
   "workspaceSidebar.showFileTree": "ファイルを表示",
   "workspaceFileTree.title": "ワークスペース",
   "workspaceFileTree.backToTasks": "タスクに戻る",

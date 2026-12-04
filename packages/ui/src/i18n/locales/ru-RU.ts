@@ -2680,6 +2680,7 @@ const ruRU: Record<string, string> = {
     "Папка рабочего пространства не существует или недоступна. Сейчас можно только просматривать историю. Восстановите папку и перезапустите Fungu, чтобы продолжить.",
   "workspaceSidebar.toggleSidebar": "Показать/скрыть боковую панель",
   "workspaceSidebar.resizeSidebar": "Изменить ширину боковой панели",
+  "workspaceSidebar.resizeChatPanel": "Изменить ширину панели чата",
   "workspaceSidebar.showFileTree": "Показать файлы",
   "workspaceFileTree.title": "Рабочее пространство",
   "workspaceFileTree.backToTasks": "Назад к задачам",

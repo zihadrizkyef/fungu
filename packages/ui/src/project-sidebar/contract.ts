@@ -175,4 +175,9 @@ export interface ProjectSidebarProps {
   onWebRemoteTaskSwitchingChange?: (switching: boolean) => void;
   /** Fungu: minta Shell melebarkan panel saat tampilan Kanvas aktif (docs/fungu/kanvas.md). */
   onRequestSidebarWidth?: (minWidthPx: number) => void;
+  /**
+   * Fungu: beri tahu Shell bahwa kanvas sedang memakai seluruh jendela sehingga panel chat harus
+   * mengambang di kanan (docs/fungu/kanvas.md § Kanvas layar penuh, 2026-12-04).
+   */
+  onCanvasShellModeChange?: (active: boolean) => void;
 }

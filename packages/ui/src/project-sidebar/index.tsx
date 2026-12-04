@@ -153,11 +153,16 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   // Fungu: mode kanvas memakai panel penuh — nav atas, judul tampilan, dan footer tidak dirender.
   // 手机远控仍保留原侧栏（导航/页脚承载连接入口），暂不套用全屏画布布局。
   const isFullPanelCanvas = view === "canvas" && !props.isWebRemoteControl;
-  // Fungu: kanvas butuh ruang horizontal; minta Shell melebarkan panel saat tampilan aktif.
-  const requestSidebarWidth = props.onRequestSidebarWidth;
+  // Fungu 2026-12-04: kanvas mengisi seluruh jendela; Shell mengubah kolom chat menjadi kartu
+  // mengambang di kanan (docs/fungu/kanvas.md § Kanvas layar penuh). Dulu di sini kanvas hanya
+  // meminta panel selebar 700 px — batas 50% jendela membuat kanvas tidak bisa jadi view utama.
+  const reportCanvasShellMode = props.onCanvasShellModeChange;
   useEffect(() => {
-    if (view === "canvas") requestSidebarWidth?.(700);
-  }, [requestSidebarWidth, view]);
+    reportCanvasShellMode?.(isFullPanelCanvas);
+  }, [reportCanvasShellMode, isFullPanelCanvas]);
+  // Shell bisa mendaratkan panel chat mengambang sebelum efek di atas jalan (reload dengan
+  // tampilan Kanvas): nilai awal Shell dibaca dari preferensi tampilan, bukan dari render ini.
+  useEffect(() => () => reportCanvasShellMode?.(false), [reportCanvasShellMode]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [groupedToolbar, setGroupedToolbar] = useState<HTMLDivElement | null>(null);
   const [groupedSticky, setGroupedSticky] = useState<HTMLDivElement | null>(null);

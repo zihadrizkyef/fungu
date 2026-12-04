@@ -3070,6 +3070,7 @@ const enUS: Record<string, string> = {
     "The workspace directory does not exist or cannot be accessed. You can only view history for now. Restore the directory and restart Fungu to continue.",
   "workspaceSidebar.toggleSidebar": "Toggle sidebar",
   "workspaceSidebar.resizeSidebar": "Resize sidebar",
+  "workspaceSidebar.resizeChatPanel": "Resize chat panel",
   "workspaceSidebar.showFileTree": "Show files",
   "workspaceFileTree.title": "Workspace",
   "workspaceFileTree.backToTasks": "Back to tasks",
