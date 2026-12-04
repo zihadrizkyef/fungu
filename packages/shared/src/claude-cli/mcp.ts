@@ -21,11 +21,31 @@ export function claudeMcpStatusLine(): string {
   })}\n`;
 }
 
+/** Isi balasan `mcp_status` yang relevan untuk blokir konektor claude.ai. */
+export interface ClaudeAiConnectorStatus {
+  /**
+   * `true` bila daftar konektor claude.ai sudah dimuat CLI (ada minimal satu entri claude.ai).
+   * 根因：CLI 异步加载 claude.ai 连接器列表，首个 mcp_status 常常还没有这些条目；此时判定会漏掉
+   * needs-auth 的连接器，随后它们加载完毕又遮住同 URL 的插件 MCP。调用方据此继续轮询。
+   */
+  claudeAiLoaded: boolean;
+  /** Nama konektor claude.ai berstatus `needs-auth`. */
+  unauthenticated: string[];
+}
+
+function isClaudeAiConnector(entry: { scope?: unknown; config?: unknown }): boolean {
+  const configType =
+    typeof entry.config === "object" && entry.config !== null
+      ? (entry.config as { type?: unknown }).type
+      : undefined;
+  return entry.scope === "claudeai" || configType === "claudeai-proxy";
+}
+
 /**
- * Nama konektor claude.ai berstatus `needs-auth` dari balasan `mcp_status`. `null` bila baris
- * bukan balasan itu (baris lain di stream diabaikan pemanggil).
+ * Status konektor claude.ai dari balasan `mcp_status`. `null` bila baris bukan balasan itu
+ * (baris lain di stream diabaikan pemanggil).
  */
-export function parseUnauthenticatedClaudeAiConnectors(line: string): string[] | null {
+export function parseClaudeAiConnectorStatus(line: string): ClaudeAiConnectorStatus | null {
   let data: unknown;
   try {
     data = JSON.parse(line);
@@ -39,21 +59,21 @@ export function parseUnauthenticatedClaudeAiConnectors(line: string): string[] |
   if (typeof outer !== "object" || outer === null) return null;
   if (outer.request_id !== CLAUDE_MCP_STATUS_REQUEST_ID) return null;
   const body = outer.response as { mcpServers?: unknown } | undefined;
-  if (typeof body !== "object" || body === null || !Array.isArray(body.mcpServers)) return [];
+  if (typeof body !== "object" || body === null || !Array.isArray(body.mcpServers)) {
+    return { claudeAiLoaded: false, unauthenticated: [] };
+  }
 
-  const names: string[] = [];
+  let claudeAiLoaded = false;
+  const unauthenticated: string[] = [];
   for (const entry of body.mcpServers) {
     if (typeof entry !== "object" || entry === null) continue;
     const r = entry as { name?: unknown; status?: unknown; scope?: unknown; config?: unknown };
+    if (!isClaudeAiConnector(r)) continue;
+    claudeAiLoaded = true;
     if (typeof r.name !== "string" || r.name.length === 0 || r.status !== "needs-auth") continue;
-    const configType =
-      typeof r.config === "object" && r.config !== null
-        ? (r.config as { type?: unknown }).type
-        : undefined;
-    if (r.scope !== "claudeai" && configType !== "claudeai-proxy") continue;
-    if (!names.includes(r.name)) names.push(r.name);
+    if (!unauthenticated.includes(r.name)) unauthenticated.push(r.name);
   }
-  return names;
+  return { claudeAiLoaded, unauthenticated };
 }
 
 /** Nilai `--settings` yang memblokir server MCP per nama; `null` bila daftar kosong. */

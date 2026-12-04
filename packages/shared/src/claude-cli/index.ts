@@ -41,7 +41,8 @@ export {
   CLAUDE_MCP_STATUS_REQUEST_ID,
   claudeDeniedMcpSettings,
   claudeMcpStatusLine,
-  parseUnauthenticatedClaudeAiConnectors,
+  parseClaudeAiConnectorStatus,
+  type ClaudeAiConnectorStatus,
 } from "./mcp.js";
 export { parseClaudeLoginStatus, parseClaudeVersion } from "./status.js";
 export {

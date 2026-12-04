@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   CLAUDE_MCP_STATUS_REQUEST_ID,
   buildClaudeChatArgs,
-  parseUnauthenticatedClaudeAiConnectors,
+  parseClaudeAiConnectorStatus,
 } from "@zcode/shared/claude-cli";
 
 const statusLine = (mcpServers: unknown[]): string =>
@@ -17,7 +17,7 @@ const statusLine = (mcpServers: unknown[]): string =>
     },
   });
 
-describe("parseUnauthenticatedClaudeAiConnectors", () => {
+describe("parseClaudeAiConnectorStatus", () => {
   it("returns only claude.ai connectors that need auth", () => {
     const line = statusLine([
       { name: "claude.ai Sera-App", status: "needs-auth", scope: "claudeai" },
@@ -25,15 +25,26 @@ describe("parseUnauthenticatedClaudeAiConnectors", () => {
       { name: "plugin:engineering:datadog", status: "needs-auth", scope: "dynamic" },
       { name: "claude.ai Proxy", status: "needs-auth", config: { type: "claudeai-proxy" } },
     ]);
-    expect(parseUnauthenticatedClaudeAiConnectors(line)).toEqual([
-      "claude.ai Sera-App",
-      "claude.ai Proxy",
+    expect(parseClaudeAiConnectorStatus(line)).toEqual({
+      claudeAiLoaded: true,
+      unauthenticated: ["claude.ai Sera-App", "claude.ai Proxy"],
+    });
+  });
+
+  // Regresi race: balasan pertama belum memuat konektor claude.ai; probe harus bertanya lagi.
+  it("reports the claude.ai list as not loaded when no claude.ai entry exists yet", () => {
+    const line = statusLine([
+      { name: "plugin:sera-scrum:sera-app", status: "pending", scope: "dynamic" },
     ]);
+    expect(parseClaudeAiConnectorStatus(line)).toEqual({
+      claudeAiLoaded: false,
+      unauthenticated: [],
+    });
   });
 
   it("ignores other stream lines", () => {
-    expect(parseUnauthenticatedClaudeAiConnectors('{"type":"system"}')).toBeNull();
-    expect(parseUnauthenticatedClaudeAiConnectors("not json")).toBeNull();
+    expect(parseClaudeAiConnectorStatus('{"type":"system"}')).toBeNull();
+    expect(parseClaudeAiConnectorStatus("not json")).toBeNull();
   });
 });
 
