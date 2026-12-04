@@ -188,3 +188,11 @@ export function useClaudeAccountUsage(enabled: boolean): {
 - 2026-12-04, commit diisi setelah commit (lihat `git log`). Perubahan sesuai task. Spec aturan 3 dan tabel TTL diperbarui; `CONTRACT.md` modul diperbarui satu baris.
 - Penyimpangan: (1) Jalur "gagal setelah ada nilai lama" (`stale: true` dengan `quota` non-null) belum diuji langsung, sama seperti K2; skrip hanya memicu gagal tanpa nilai lama. (2) Verifikasi memakai `command: process.execPath` dengan argumen tetap `-p /usage` (node gagal parse), sehingga jalur yang diuji adalah gagal-tanpa-nilai. (3) `pnpm architecture:check --changed` tidak dijalankan (tidak diwajibkan task K5).
 - Catatan: `sameObj` pada panggilan paralel false karena jalur backoff mengembalikan objek baru per panggilan; tidak mengganggu single-flight (proses tetap satu).
+
+## Uji jendela (2026-12-04, orkestrator)
+
+Fungu Dev dijalankan dari worktree ini dengan profil terisolasi (`~/.fungu-isolated-home`, tanpa akun asli) lewat `pnpm dev:desktop:queue`, dikendalikan via CDP 9229, tema gelap.
+
+- **Lolos (skenario 1 dan 4):** draft sesi baru (belum ada giliran) dengan model Haiku 5.5 dipilih → hover/klik lingkaran context langsung menampilkan "Claude subscription": 5-hour 51% used (resets 09:20), Weekly 6% used (resets Dec 10). `claude -p /usage` asli pada saat yang sama: 52% / 4-6%, jadi cocok. Log Host: `claude usage query outcome changed {"outcome":"ok"}` (satu kali), proses dijalankan oleh Host lokal.
+- **Belum diuji di jendela:** skenario 2 (dua sesi sama angka), 3 (hover berulang tanpa proses baru; dibuktikan lewat skrip K2/K5, bukan di jendela), 5 (CLI dimatikan), 6 (model GLM tanpa section; kode GLM tidak berubah), 7 (sakelar mati), 8 (format berubah), tema terang.
+- Catatan: waktu reset ditampilkan sebagai `09:20` (jam) untuk hari ini dan `Dec 10` untuk tanggal lain, memakai helper reset-time yang sama dengan meter GLM.
