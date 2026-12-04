@@ -22,7 +22,7 @@
 | K1 | Parser murni `parseClaudeUsageText` | done | - |
 | K2 | `getUsage` di `IClaudeCliService` (spawn, single-flight, throttle) | done | K1 |
 | K3 | Hook `useClaudeAccountUsage` | done | K2 |
-| K4 | Pasang di toolbar/popover (+ hover refresh, cadangan snapshot) | todo | K3 |
+| K4 | Pasang di toolbar/popover (+ hover refresh, cadangan snapshot) | done | K3 |
 
 ---
 
@@ -142,7 +142,7 @@ export function useClaudeAccountUsage(enabled: boolean): {
 
 ## K4 — Pasang di toolbar/popover
 
-**Status:** todo
+**Status:** done
 
 **Bergantung:** K3 done.
 
@@ -159,4 +159,10 @@ export function useClaudeAccountUsage(enabled: boolean): {
 
 **Verifikasi jendela (bukan tugas agen ini):** diserahkan ke orkestrator/pengguna lewat `pnpm dev:desktop:queue` (skenario 1-7 spec).
 
-**Log:** -
+**Log:**
+- 2026-12-04, commit diisi setelah commit (lihat `git log`). Kode: `V4ComposerToolbar.tsx` memanggil `useClaudeAccountUsage(claudeQuotaEnabled)` dengan `claudeQuotaEnabled = externalEngineHas(effectiveConfig?.provider, "quota")` (tanpa literal id provider). Prop `claudeQuota` = `account.quota ?? usage?.claudeQuota ?? null` bila gerbang aktif, selain itu `null`; `claudeQuotaOnAccess={account.refresh}`. `contextUsage.tsx`: prop opsional `claudeQuotaOnAccess`, dipanggil di `handleContextOpenChange` saat `open`, sebelum blok `accessRefresh` Coding Plan/Start Plan yang tidak diubah; `claudeQuotaOnAccess` ditambahkan ke deps `useCallback`. Komentar "kuota sesi ini" diperbarui; spec tidak perlu diubah karena tidak ada penyimpangan dari rencana.
+- `pnpm typecheck`: lulus (exit 0). `pnpm lint`: exit 0, 535 warning dan 0 error (sama dengan K3). Diagnosis `react/exhaustive-deps` / `react/rules-of-hooks` baru: tidak ada pada baris yang diubah (`V4ComposerToolbar.tsx` sekitar 923-926 dan 1358; `contextUsage.tsx` sekitar 285-340). Diagnosis yang muncul ada di baris lain yang tidak disentuh.
+- `pnpm architecture:check --changed`: exit 1, hanya 1 pelanggaran, yaitu `max-file-lines` `CanvasView.tsx` (864 > 800), sama seperti K1-K3; tidak ada pelanggaran baru. Ukuran: `V4ComposerToolbar.tsx` 1520 -> 1523 baris, `contextUsage.tsx` 1135 -> 1141 baris. Keduanya sudah di atas 800 di HEAD dan header file memuat disable `max-lines`; kode baru ditaruh di file yang sudah ada karena tidak ada file kecil yang cocok.
+- Penyimpangan: (1) `oxfmt` pada `contextUsage.tsx` mengubah sekitar 200 baris di luar perubahan; file dikembalikan ke HEAD dan keempat perubahan diterapkan manual tanpa formatter. `V4ComposerToolbar.tsx` diformat, dan diff-nya hanya memuat baris yang diubah. (2) Tidak ada penyimpangan lain dari langkah K4.
+- Belum teruji di jendela (tidak dijalankan, sesuai aturan task): skenario 1-8 spec (popover menampilkan meter tanpa giliran, dua sesi sama, hover dalam 30 dtk tidak memunculkan proses `claude` baru, draft baru, timeout dengan nilai lama, GLM tanpa `/usage`, sakelar mati, format berubah), serta tema terang dan gelap. Perilaku runtime hook (mount, timer, unmount) juga belum dijalankan (catatan K3).
+- Catatan untuk orkestrator: verifikasi jendela lewat `pnpm dev:desktop:queue` dari worktree ini; `refresh` dari hook stabil (`useCallback` dengan dependensi `active` dan `fetchUsage`).
