@@ -43,6 +43,9 @@ openclaw/
 packages/stream-animate/dist-server/
 packages/stream-animate/.stream-animate-data/
 .claude/worktrees/
+# 2026-12-04：.claude/skills/ 里是指向 .agents/skills/ 的 Windows junction，
+# 让 Claude Code 也能读到同一份 skill；junction 不该入库（源文件在 .agents/skills/）。
+.claude/skills/
 .codegraph
 .mimosa/
 # 2026-08-20：集成分支曾混入 node-gyp 构建产物与 .playwright-mcp 临时快照；
