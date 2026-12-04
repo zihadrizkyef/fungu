@@ -16,7 +16,7 @@ Semua state tetap milik controller marketing-touch upstream (`createMarketingTou
 auto-claim tidak menambah state baru dan tidak memiliki jalur tulis kedua:
 
 - `store.banner` / `store.pending` / `store.dialog`: satu-satunya sumber kebenaran banner dan klaim.
-- Ref `autoClaimedRef` di komponen `MarketingAutoClaim`: hanya memori "kandidat banner ini sudah
+- Ref `autoClaimedCampaignsRef` di komponen `MarketingAutoClaim`: hanya memori "kampanye ini sudah
   dicoba" (penjaga anti-loop), bukan state bisnis; hidup selama komponen ter-mount.
 
 ```text
@@ -24,21 +24,25 @@ Server ──marketing/touch──▶ poller (interval 10 mnt prod / 30 dtk dev)
                               │  refresh() + showPending()
                               ▼
                     controller.store.banner ──▶ MarketingAutoClaim (root, selalu ter-mount)
-                              │  banner klaim + login + !pending + belum dicoba
+                              │  banner klaim + login + !pending + campaign_id belum dicoba
                               ▼
                     controller.clickBanner()  ── jalur identik klik manual ──▶ klaim
                               │
                   sukses: penanda banner "Voucher claimed" diisi (tanpa dialog)
-                  gagal : state.error, banner kandidat sama tidak dicoba ulang
+                  gagal : state.error, kampanye sama tidak dicoba ulang
 ```
 
 ## Aturan perilaku
 
 1. **Apa yang diklaim**: banner renderable (`isMarketingBannerRenderable`) dengan tombol utama
    (bukan `close`) bertipe `claim_zcode_plan`. Hanya tombol utama yang dipertimbangkan.
-2. **Sekali per kandidat**: satu kandidat banner (identifikasi via referensi `banner.release`)
-   hanya dicoba sekali. Gagal tidak diulang untuk kandidat yang sama sehingga tidak menjadi loop
-   klaim; kandidat baru dari server (delivery JSON berubah) dianggap kandidat lain.
+2. **Sekali per kampanye**: auto-claim mencatat `campaign_id` yang sudah dicoba dan tidak
+   mengulanginya selama runtime hidup, baik klaim sukses maupun gagal. Kunci ini harus
+   `campaign_id` — bukan referensi `banner.release` — karena setelah klaim gagal (mis. kuota
+   klaim sudah habis) server mengirim ulang kampanye dengan `campaign_id` yang sama, sedangkan
+   setiap `prepare()` menghasilkan `release` baru; memakai `release` membuat auto-claim dan
+   dialog kegagalannya berulang tiap polling. Klik manual pada banner tetap tersedia bila user
+   ingin mencoba lagi, dan kampanye dengan `campaign_id` baru tetap diklaim otomatis.
 3. **Wajib login**: tanpa sesi user tidak ada klik otomatis (mencegah dialog login muncul sendiri
    di background). Setelah login, banner berikutnya diklaim otomatis.
 4. **Jalur klik manual**: auto-claim memanggil `controller.clickBanner()`, jadi verifikasi
@@ -60,7 +64,10 @@ Server ──marketing/touch──▶ poller (interval 10 mnt prod / 30 dtk dev)
 - Banner klaim muncul saat jendela aktif → terklaim otomatis sekali, tanpa klik.
 - Jendela ditutup ke tray, banner klaim datang dari poller background → terklaim otomatis; banner
   "Voucher claimed" tampil saat jendela dibuka.
-- Klaim gagal (mis. kuota habis) → tidak dicoba ulang pada kandidat yang sama; dialog kegagalan
-  tampil saat jendela dibuka.
+- Klaim gagal (mis. kuota habis) → tidak dicoba ulang pada kampanye yang sama; dialog kegagalan
+  tampil sekali saat jendela dibuka.
+- Kampanye yang gagal dikirim ulang server dengan `campaign_id` sama pada polling berikutnya (dan
+  banner hasil `prepare()` punya `release` baru) → auto-claim tetap tidak berjalan, jadi dialog
+  kegagalan tidak muncul berulang.
 - Belum login → tidak ada klik otomatis dan tidak ada dialog login liar.
 - Banner non-klaim (navigasi/open_url) → tidak diklik otomatis; hanya tombol Claim.

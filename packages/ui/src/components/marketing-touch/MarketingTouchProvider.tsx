@@ -395,8 +395,8 @@ function MarketingSlot({ controller }: { controller: MarketingTouchController })
 // Fungu: auto-claim di level root, bukan slot sidebar (SidebarBottomActivity), supaya tidak
 // bergantung pada UI mana yang sedang ter-mount. Selama renderer hidup — termasuk saat jendela
 // di-hide ke tray (close-to-tray) — banner klaim yang baru masuk diklik otomatis sekali per
-// kandidat via jalur klik manual; dialog hasil diantrikan canOpenMarketingPopup dan tampil saat
-// jendela dibuka lagi. Kandidat yang sama tidak dicoba ulang bila gagal, supaya tidak loop.
+// kampanye via jalur klik manual; dialog hasil diantrikan canOpenMarketingPopup dan tampil saat
+// jendela dibuka lagi. Kampanye yang sama tidak dicoba ulang bila gagal, supaya tidak loop.
 function MarketingAutoClaim({
   controller,
   loggedIn,
@@ -414,15 +414,19 @@ function MarketingAutoClaim({
         .type === "claim_zcode_plan",
     ),
   );
-  const autoClaimedRef = useRef<unknown>(null);
+  // 去重键必须是服务端稳定的 campaign_id，不能是 banner.release：领取失败（例如配额已耗尽）
+  // 后服务端会以同一 campaign_id 重新下发，而每次 prepare() 都生成新的 release 引用。用引用
+  // 做键时防重失效，自动领取会在每次轮询后重复提交，失败弹窗也随之反复出现。
+  const autoClaimedCampaignsRef = useRef(new Set<string>());
   const autoClaimable =
     isMarketingBannerRenderable(banner) &&
     banner.delivery.banner.buttons.find((button) => button.action.type !== "close")?.action.type ===
       "claim_zcode_plan";
   useEffect(() => {
     if (!autoClaimable || !banner || !loggedIn || state.pending) return;
-    if (autoClaimedRef.current === banner.release) return;
-    autoClaimedRef.current = banner.release;
+    const campaignId = banner.delivery.campaign_id;
+    if (autoClaimedCampaignsRef.current.has(campaignId)) return;
+    autoClaimedCampaignsRef.current.add(campaignId);
     void controller.clickBanner().catch(() => logger.warn("[marketing-touch] auto claim failed"));
   }, [autoClaimable, banner, loggedIn, state.pending, controller]);
   return null;
