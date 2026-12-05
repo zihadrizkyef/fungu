@@ -76,7 +76,7 @@ export interface ProjectAvailability {
   unresolved?: boolean;
 }
 export type { Locale, Theme };
-export type ProjectSidebarView = "canvas" | "projects" | "grouped" | "timeline" | "unread";
+export type ProjectSidebarView = "projects" | "grouped" | "timeline" | "unread";
 export interface SidebarFileTreeTarget {
   workspacePath: string;
   workspaceName: string;
@@ -176,8 +176,14 @@ export interface ProjectSidebarProps {
   /** Fungu: minta Shell melebarkan panel saat tampilan Kanvas aktif (docs/fungu/kanvas.md). */
   onRequestSidebarWidth?: (minWidthPx: number) => void;
   /**
-   * Fungu: beri tahu Shell bahwa kanvas sedang memakai seluruh jendela sehingga panel chat harus
-   * mengambang di kanan (docs/fungu/kanvas.md § Kanvas layar penuh, 2026-12-04).
+   * Fungu: Shell adalah pemilik tata letak dan menentukan kapan kanvas menjadi lapisan utama
+   * jendela (docs/fungu/kanvas.md § Kanvas sebagai lapisan utama, 2026-12-06). Saat aktif,
+   * sidebar merender `CanvasView` ke host yang disediakan Shell, bukan ke dalam dirinya sendiri.
    */
-  onCanvasShellModeChange?: (active: boolean) => void;
+  canvasSurfaceMode?: boolean;
+  /**
+   * Fungu: elemen host lapisan utama milik Shell (di luar panel sidebar). Saat `canvasSurfaceMode`
+   * aktif, `CanvasView` dipindahkan ke elemen ini lewat portal; `null` sebelum host terpasang.
+   */
+  canvasSurfaceHost?: HTMLElement | null;
 }

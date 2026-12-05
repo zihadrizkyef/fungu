@@ -295,7 +295,6 @@ const jaJP: Record<string, string> = {
   "project.viewByProject": "プロジェクト別",
   "project.viewRecentlyUpdated": "最近更新",
   "project.viewUnread": "未読",
-  "project.viewCanvas": "キャンバス",
   "project.canvasAllProjects": "すべてのプロジェクト",
   "project.canvasNoProject": "プロジェクトなし",
   "project.canvasProjectCount": "{count} プロジェクト",

@@ -11,8 +11,10 @@ export function readProjectSidebarView(
     }
   };
   const current = read("zcode-project-sidebar-preferences").view;
+  // Fungu 2026-12-06: kanvas bukan lagi nilai tampilan sidebar (docs/fungu/kanvas.md
+  // § Kanvas sebagai lapisan utama). Preferensi lama "canvas" dan instalasi baru sama-sama
+  // membuka daftar fokus; kanvas sekarang selalu menjadi lapisan utama jendela.
   if (
-    current === "canvas" ||
     current === "projects" ||
     current === "grouped" ||
     current === "timeline" ||
@@ -21,7 +23,6 @@ export function readProjectSidebarView(
     return current;
   // 原因：重构换了偏好 key；忽略旧 organizeBy 会让原本选分组的用户升级后跳回项目。
   // 只在没有有效新选择时迁移，不能在以后重启时覆盖用户的新选择。
-  // Fungu: instalasi baru langsung memakai Kanvas; pilihan daftar lama tetap dihormati.
   const legacy = read("zcode-sidebar-task-preferences").organizeBy;
-  return legacy === "grouped" ? "grouped" : legacy === "chronological" ? "timeline" : "canvas";
+  return legacy === "grouped" ? "grouped" : legacy === "chronological" ? "timeline" : "projects";
 }

@@ -285,7 +285,6 @@ const koKR: Record<string, string> = {
   "project.viewByProject": "프로젝트별",
   "project.viewRecentlyUpdated": "최근 업데이트",
   "project.viewUnread": "읽지 않음",
-  "project.viewCanvas": "캔버스",
   "project.canvasAllProjects": "모든 프로젝트",
   "project.canvasNoProject": "프로젝트 없음",
   "project.canvasProjectCount": "{count}개 프로젝트",

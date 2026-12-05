@@ -284,7 +284,6 @@ const ruRU: Record<string, string> = {
   "project.viewByProject": "По проектам",
   "project.viewRecentlyUpdated": "Недавно обновлённые",
   "project.viewUnread": "Непрочитанные",
-  "project.viewCanvas": "Холст",
   "project.canvasAllProjects": "Все проекты",
   "project.canvasNoProject": "Без проекта",
   "project.canvasProjectCount": "{count} проектов",

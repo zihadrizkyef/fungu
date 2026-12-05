@@ -1,5 +1,5 @@
 import { memo, type Ref } from "react";
-import { Bell, Clock, Folder, Hash, ListFilter, Search, Target, Waypoints } from "lucide-react";
+import { Bell, Clock, Folder, Hash, ListFilter, Search, Target } from "lucide-react";
 import type { ProjectSidebarProps, ProjectSidebarView } from "@/project-sidebar/contract.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -39,7 +39,7 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
         data-testid="sidebar-list-title"
         className="min-w-0 flex-1 truncate px-2.5 text-ui-base font-medium text-foreground-subtle"
       >
-        {intl.formatMessage({ id: view === "canvas" ? "project.viewCanvas" : "taskList.title" })}
+        {intl.formatMessage({ id: "taskList.title" })}
       </span>
       <div
         ref={groupedActionsRef}
@@ -94,7 +94,6 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
             value={view}
             onValueChange={(value) => {
               if (
-                value === "canvas" ||
                 value === "projects" ||
                 value === "grouped" ||
                 value === "timeline" ||
@@ -103,10 +102,6 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
                 onViewChange(value);
             }}
           >
-            <DropdownMenuRadioItem data-testid="sidebar-view-canvas" value="canvas">
-              <Waypoints className="size-4 text-foreground-subtle" aria-hidden="true" />
-              {intl.formatMessage({ id: "project.viewCanvas" })}
-            </DropdownMenuRadioItem>
             <DropdownMenuRadioItem data-testid="sidebar-view-projects" value="projects">
               <Folder className="size-4 text-foreground-subtle" aria-hidden="true" />
               {intl.formatMessage({ id: "project.viewByProject" })}
