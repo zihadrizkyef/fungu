@@ -3754,6 +3754,22 @@ const jaJP: Record<string, string> = {
   "settings.notificationSound": "通知音",
   "settings.notificationSoundDescription":
     "通知が有効な場合、タスク通知の音だけを個別にミュートできます。",
+  "settings.notificationSoundTone": "通知サウンド",
+  "settings.notificationSoundToneDescription":
+    "内蔵サウンドを選ぶか、自分の音声ファイルを使用します。",
+  "settings.notificationSound.option.pop": "ポップ（既定）",
+  "settings.notificationSound.option.chime": "チャイム",
+  "settings.notificationSound.option.bubble": "バブル",
+  "settings.notificationSound.option.bell": "ベル",
+  "settings.notificationSound.option.custom": "自分のファイル",
+  "settings.notificationSound.chooseFile": "ファイルを選択…",
+  "settings.notificationSound.preview": "再生",
+  "settings.notificationSound.remove": "削除",
+  "settings.notificationSound.fileTooLarge": "音声ファイルが大きすぎます（最大 5 MB）。",
+  "settings.notificationSound.unsupportedFile":
+    "対応していない形式です。音声ファイル（mp3、wav、m4a、ogg、opus、flac）を選択してください。",
+  "settings.notificationSound.saveFailed":
+    "音声ファイルを保存できませんでした。別のファイルをお試しください。",
   "settings.mobilePush": "モバイルプッシュ通知",
   "settings.mobilePushDescription":
     "デスクトップから離れているとき、タスクの完了・失敗・確認待ちをサインイン中の Fungu App にプッシュします。",

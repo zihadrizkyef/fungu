@@ -3660,6 +3660,22 @@ const koKR: Record<string, string> = {
   "settings.notificationSound": "알림 소리",
   "settings.notificationSoundDescription":
     "알림이 켜져 있을 때 작업 알림 소리만 따로 끌 수 있습니다.",
+  "settings.notificationSoundTone": "알림 소리",
+  "settings.notificationSoundToneDescription":
+    "내장 소리를 선택하거나 직접 오디오 파일을 사용하세요.",
+  "settings.notificationSound.option.pop": "팝(기본)",
+  "settings.notificationSound.option.chime": "차임",
+  "settings.notificationSound.option.bubble": "버블",
+  "settings.notificationSound.option.bell": "벨",
+  "settings.notificationSound.option.custom": "내 파일",
+  "settings.notificationSound.chooseFile": "파일 선택…",
+  "settings.notificationSound.preview": "재생",
+  "settings.notificationSound.remove": "삭제",
+  "settings.notificationSound.fileTooLarge": "오디오 파일이 너무 큽니다(최대 5MB).",
+  "settings.notificationSound.unsupportedFile":
+    "지원하지 않는 파일 형식입니다. 오디오 파일(mp3, wav, m4a, ogg, opus, flac)을 선택하세요.",
+  "settings.notificationSound.saveFailed":
+    "오디오 파일을 저장하지 못했습니다. 다른 파일을 사용해 보세요.",
   "settings.mobilePush": "모바일 푸시 알림",
   "settings.mobilePushDescription":
     "데스크톱에서 떨어져 있을 때 작업 완료, 실패 또는 확인 대기를 로그인된 Fungu App으로 푸시합니다.",

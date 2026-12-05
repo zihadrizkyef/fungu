@@ -4102,6 +4102,21 @@ const enUS: Record<string, string> = {
   "settings.notificationSound": "Notification sound",
   "settings.notificationSoundDescription":
     "When notifications are enabled, you can mute the task notification sound separately.",
+  "settings.notificationSoundTone": "Notification tone",
+  "settings.notificationSoundToneDescription":
+    "Choose a built-in sound or use your own audio file.",
+  "settings.notificationSound.option.pop": "Pop (default)",
+  "settings.notificationSound.option.chime": "Chime",
+  "settings.notificationSound.option.bubble": "Bubble",
+  "settings.notificationSound.option.bell": "Bell",
+  "settings.notificationSound.option.custom": "Custom file",
+  "settings.notificationSound.chooseFile": "Choose file…",
+  "settings.notificationSound.preview": "Play",
+  "settings.notificationSound.remove": "Remove",
+  "settings.notificationSound.fileTooLarge": "The audio file is too large (5 MB maximum).",
+  "settings.notificationSound.unsupportedFile":
+    "Unsupported file format. Choose an audio file (mp3, wav, m4a, ogg, opus, flac).",
+  "settings.notificationSound.saveFailed": "Could not save the audio file. Try another file.",
   "settings.mobilePush": "Mobile push notifications",
   "settings.mobilePushDescription":
     "When you are away from this desktop, completed, failed, or waiting tasks are pushed to the signed-in Fungu App.",

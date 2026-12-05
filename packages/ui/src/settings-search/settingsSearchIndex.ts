@@ -103,6 +103,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
+    id: "settings.notificationSoundTone",
+    section: "general",
+    description: "settings.notificationSoundToneDescription",
+    visibility: "all",
+  },
+  {
     id: "settings.mobilePush",
     section: "general",
     description: "settings.mobilePushDescription",

@@ -43,6 +43,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | AI session titles for Claude chats: the title is written by one `claude -p` call with the haiku model from the first message (not a prompt excerpt), never overwriting a title the user renamed | [docs/fungu/session-title-ai.md](docs/fungu/session-title-ai.md) | Desktop local |
 | AI title right away: for API-key provider sessions the AI title replaces the prompt placeholder while the first answer is still running, instead of waiting for the turn to finish (account-plan providers keep the deferred path) | [docs/fungu/session-title-instant.md](docs/fungu/session-title-instant.md) | Desktop and Web |
 | Question card sound: a newly appearing permission/question card plays the same sound as "session finished", including while the Fungu window is focused and when the card belongs to another chat | [docs/fungu/notifikasi-kartu-pertanyaan.md](docs/fungu/notifikasi-kartu-pertanyaan.md) | Desktop and Web |
+| Selectable notification sound: several built-in sounds (Pop, Chime, Bubble, Bell) or the user's own audio file, with a test playback button in Settings → General | [docs/fungu/suara-notifikasi.md](docs/fungu/suara-notifikasi.md) | Desktop and Web |
 
 ### Syncing with upstream
 

@@ -3727,6 +3727,22 @@ const ruRU: Record<string, string> = {
   "settings.notificationSound": "Звук уведомлений",
   "settings.notificationSoundDescription":
     "При включённых уведомлениях можно отдельно отключить звук уведомлений о задачах.",
+  "settings.notificationSoundTone": "Звук уведомления",
+  "settings.notificationSoundToneDescription":
+    "Выберите встроенный звук или используйте свой аудиофайл.",
+  "settings.notificationSound.option.pop": "Поп (по умолчанию)",
+  "settings.notificationSound.option.chime": "Перезвон",
+  "settings.notificationSound.option.bubble": "Пузырь",
+  "settings.notificationSound.option.bell": "Колокол",
+  "settings.notificationSound.option.custom": "Свой файл",
+  "settings.notificationSound.chooseFile": "Выбрать файл…",
+  "settings.notificationSound.preview": "Прослушать",
+  "settings.notificationSound.remove": "Удалить",
+  "settings.notificationSound.fileTooLarge": "Аудиофайл слишком большой (не более 5 МБ).",
+  "settings.notificationSound.unsupportedFile":
+    "Неподдерживаемый формат. Выберите аудиофайл (mp3, wav, m4a, ogg, opus, flac).",
+  "settings.notificationSound.saveFailed":
+    "Не удалось сохранить аудиофайл. Попробуйте другой файл.",
   "settings.mobilePush": "Push-уведомления на телефон",
   "settings.mobilePushDescription":
     "Когда вы не у компьютера, уведомления о завершении, ошибке или ожидании подтверждения задачи отправляются в Fungu App, где выполнен вход.",
