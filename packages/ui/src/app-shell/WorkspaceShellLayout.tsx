@@ -45,11 +45,7 @@ import {
   useRemotePaneSessionLookup,
 } from "@/v4/usePaneSessionPersistence.js";
 import { requestV4ComposerDraftWorkspaceTransfer } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
-import {
-  ProjectComposerMenu,
-  ProjectDirectoryProvider,
-  readProjectSidebarView,
-} from "@/project-sidebar/index.js";
+import { ProjectComposerMenu, ProjectDirectoryProvider } from "@/project-sidebar/index.js";
 import { DesktopTopOverlay } from "@/DesktopTopOverlay.js";
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
 import { WorkspacePluginPreview } from "@/workspace-plugin-preview/index.js";
@@ -862,15 +858,11 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     () => readStoredWorkspaceSidebarWidthPx() ?? WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX,
   );
   const workspaceSidebarPanelWidthPxRef = useRef(workspaceSidebarPanelWidthPx);
-  // Fungu 2026-12-04: kanvas jadi view utama. Nilai awal dibaca dari preferensi tampilan supaya
-  // reload saat tampilan Kanvas aktif tidak sempat memperlihatkan tata letak lama; setelah itu
-  // sidebar melaporkan perubahan lewat `onCanvasShellModeChange`.
-  const [canvasShellModeActive, setCanvasShellModeActive] = useState(
-    () => readProjectSidebarView() === "canvas",
-  );
-  const handleCanvasShellModeChange = useCallback((active: boolean) => {
-    setCanvasShellModeActive((current) => (current === active ? current : active));
-  }, []);
+  // Fungu 2026-12-06: kanvas adalah lapisan utama jendela, bukan isi sidebar. Shell pemilik
+  // tata letak: ia menyediakan host `absolute` dan memberi tahu sidebar lewat `canvasSurfaceMode`
+  // (docs/fungu/kanvas.md § Kanvas sebagai lapisan utama).
+  const canvasSurfaceMode = !isWebRemoteControlShell && workspaceMainView === "chat";
+  const [canvasSurfaceHost, setCanvasSurfaceHost] = useState<HTMLDivElement | null>(null);
   const chatFloatResizeSessionRef = useRef<ChatFloatResizeSession | null>(null);
   const [chatFloatWidthPx, setChatFloatWidthPx] = useState<number | null>(() =>
     readStoredChatFloatWidthPx(),
@@ -923,11 +915,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     activeTaskTitle?.trim() || intl.formatMessage({ id: "taskList.untitled" });
   // 完整视图保留左侧任务列表与左上角按钮组，侧栏显隐只由用户开关决定。
   const isSidebarPanelVisible = isSidebarVisible;
-  // Fungu 2026-12-04: kanvas memakai seluruh jendela dan kolom chat mengambang di kanan
-  // (docs/fungu/kanvas.md § Kanvas layar penuh). Saat sidebar disembunyikan, tata letak lama
-  // kembali supaya tidak ada kartu mengambang di atas ruang kosong.
-  const isCanvasFullWindowLayout =
-    canvasShellModeActive && !isWebRemoteControlShell && isSidebarPanelVisible;
+  // Fungu 2026-12-06: kanvas lapisan utama tidak bergantung pada visibilitas sidebar. Sidebar
+  // hanya panel sekunder yang mengambang di atas kanvas saat dibuka.
+  const isCanvasFullWindowLayout = canvasSurfaceMode;
   // Automations/plugin store tetap memakai kolom penuh; hanya chat yang mengambang di kanan.
   const isFloatingChatPanel = isCanvasFullWindowLayout && workspaceMainView === "chat";
   const {
@@ -2644,8 +2634,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       onRequestSidebarWidth={
         isWebRemoteControlShell ? undefined : handleRequestWorkspaceSidebarWidth
       }
-      // Fungu: sidebar melaporkan kapan kanvas memakai seluruh jendela (chat jadi kartu mengambang).
-      onCanvasShellModeChange={handleCanvasShellModeChange}
+      // Fungu: Shell menentukan kapan kanvas menjadi lapisan utama dan menyediakan host-nya.
+      canvasSurfaceMode={canvasSurfaceMode}
+      canvasSurfaceHost={canvasSurfaceHost}
     />
   );
 
@@ -2905,6 +2896,18 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           isWebRemoteControlShell && "max-md:flex-col",
         )}
       >
+        {/* Fungu: host lapisan utama untuk kanvas. Portal dari ProjectSidebar mendarat di sini,
+            jadi kanvas tidak lagi berada di dalam sidebar (docs/fungu/kanvas.md). Tepi atas
+            dimulai di bawah DesktopTopOverlay supaya HUD kanvas tidak menabrak tombol jendela. */}
+        <div
+          ref={setCanvasSurfaceHost}
+          data-fungu-canvas-surface="true"
+          className={cn(
+            "absolute inset-x-0 bottom-0 z-0",
+            isDesktop ? "top-[64px]" : "top-0",
+            !canvasSurfaceMode && "hidden",
+          )}
+        />
         <div
           ref={workspaceSidebarPanelElementRef}
           data-panel=""
@@ -2912,10 +2915,15 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           id="sidebar"
           className={cn(
             "flex-none overflow-hidden duration-200 ease-out motion-reduce:transition-none",
-            // Fungu: tampilan Kanvas memakai seluruh jendela; panel chat yang mengambang di atasnya
-            // (lihat kolom #content). Di mode ini lebar 264/700 px tidak dipakai lagi.
+            // Fungu 2026-12-06: kanvas kini lapisan utama di luar sidebar. Sidebar menjadi panel
+            // sekunder yang mengambang di kiri atas kanvas, bukan wadah kanvas; menutupnya tidak
+            // mengubah ukuran maupun keberadaan kanvas (docs/fungu/kanvas.md).
             isCanvasFullWindowLayout
-              ? "absolute inset-0 z-0 w-full max-w-none"
+              ? cn(
+                  // Panel sekunder: batasi lebarnya supaya tidak menutupi sebagian besar kanvas.
+                  "absolute left-3 bottom-3 z-10 w-[var(--workspace-sidebar-panel-width)] max-w-[320px] rounded-xl border border-border bg-sidebar shadow-lg",
+                  isDesktop ? "top-[64px]" : "top-3",
+                )
               : "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity",
             // Bugfix：性能优化曾删掉展开/收起的宽度过渡，导致侧栏瞬切。
             // 恢复原动画；拖动仍直接跟手，不把指针位移变成延迟的尺寸过渡。
@@ -3002,13 +3010,14 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           id="content"
           className={cn(
             "flex flex-col",
-            // Fungu 2026-12-04: di atas kanvas layar penuh, kolom chat jadi kartu mengambang di
-            // kanan. Lebarnya dari CSS var (default 30% jendela) dan selalu menyisakan ruang
-            // kanvas di kiri supaya node masih bisa diklik.
-            // Fungu 2026-12-05: inset 12px rata di atas/kanan/bawah. Sebelumnya kanan/bawah 6px
-            // tapi atas 12px karena strip drag ikut dihitung, jadi kartu terlihat menempel tepi.
+            // Fungu 2026-12-06: kartu chat mengambang dengan margin 12 px (p-3) di atas/kanan/bawah.
+            // Tepi atas kolom dimulai di bawah DesktopTopOverlay (64 px) supaya tombol jendela tidak
+            // menutupi kartu; di web tanpa overlay cukup margin 12 px dari tepi atas.
             isFloatingChatPanel
-              ? "absolute inset-y-0 right-0 z-20 w-[var(--workspace-chat-float-width)] min-w-[360px] max-w-[calc(100%-280px)] flex-none p-3"
+              ? cn(
+                  "absolute right-0 bottom-0 z-20 w-[var(--workspace-chat-float-width)] min-w-[360px] max-w-[calc(100%-280px)] flex-none p-3",
+                  isDesktop ? "top-[64px]" : "top-0",
+                )
               : cn(
                   "min-w-[320px] flex-1",
                   hasDesktopPanelInset ? (isWindowsDesktop ? "pr-1.5 pb-1.5" : "pr-1 pb-1") : "p-0",

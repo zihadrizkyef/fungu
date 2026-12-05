@@ -536,7 +536,6 @@ const zhCN: Record<string, string> = {
   "project.viewByProject": "按项目",
   "project.viewRecentlyUpdated": "最近更新",
   "project.viewUnread": "按未读",
-  "project.viewCanvas": "画布",
   "project.canvasAllProjects": "所有项目",
   "project.canvasNoProject": "无项目",
   "project.canvasProjectCount": "{count} 个项目",

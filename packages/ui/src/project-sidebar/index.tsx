@@ -4,7 +4,8 @@ import { SortableProjects } from "@/project-sidebar/SortableProjects.js";
 export { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
 export { useWebRemoteControlRendererActions } from "@/project-sidebar/useWebRemoteControlRendererActions.js";
 export { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
 import { Button } from "@/components/ui/button.js";
 import { Target } from "lucide-react";
@@ -150,19 +151,12 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const setTheme = useZCodeStore((state) => state.setTheme);
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
   const { view, setView } = preferences;
-  // Fungu: mode kanvas memakai panel penuh — nav atas, judul tampilan, dan footer tidak dirender.
-  // 手机远控仍保留原侧栏（导航/页脚承载连接入口），暂不套用全屏画布布局。
-  const isFullPanelCanvas = view === "canvas" && !props.isWebRemoteControl;
-  // Fungu 2026-12-04: kanvas mengisi seluruh jendela; Shell mengubah kolom chat menjadi kartu
-  // mengambang di kanan (docs/fungu/kanvas.md § Kanvas layar penuh). Dulu di sini kanvas hanya
-  // meminta panel selebar 700 px — batas 50% jendela membuat kanvas tidak bisa jadi view utama.
-  const reportCanvasShellMode = props.onCanvasShellModeChange;
-  useEffect(() => {
-    reportCanvasShellMode?.(isFullPanelCanvas);
-  }, [reportCanvasShellMode, isFullPanelCanvas]);
-  // Shell bisa mendaratkan panel chat mengambang sebelum efek di atas jalan (reload dengan
-  // tampilan Kanvas): nilai awal Shell dibaca dari preferensi tampilan, bukan dari render ini.
-  useEffect(() => () => reportCanvasShellMode?.(false), [reportCanvasShellMode]);
+  // Fungu 2026-12-06: Shell pemilik tata letak dan menentukan kapan kanvas menjadi lapisan utama
+  // jendela (docs/fungu/kanvas.md § Kanvas sebagai lapisan utama). Sidebar hanya merender isi
+  // kanvas lalu memindahkannya ke host Shell lewat portal, sehingga kanvas tidak lagi berada di
+  // dalam sidebar dan tetap tampil saat sidebar ditutup.
+  const canvasSurfaceMode = Boolean(props.canvasSurfaceMode);
+  const canvasSurfaceHost = props.canvasSurfaceHost ?? null;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [groupedToolbar, setGroupedToolbar] = useState<HTMLDivElement | null>(null);
   const [groupedSticky, setGroupedSticky] = useState<HTMLDivElement | null>(null);
@@ -196,7 +190,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const focusedTaskSet = useMemo(() => new Set(focus.focusedTasks), [focus.focusedTasks]);
   // Fungu: chat "Nanti" (docs/fungu/chat-nanti.md) diredupkan di kanvas dan daftar fokus.
   const laterTaskSet = useMemo(() => new Set(preferences.laterTasks), [preferences.laterTasks]);
-  const msg =(id: string) => intl.formatMessage({ id: `project.${id}` });
+  const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
   const onCreateTask = props.onCreateTask;
   const workspacePath = props.workspacePath;
   const workspaceIdentity = props.workspaceIdentity;
@@ -351,9 +345,13 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     <ProjectTaskListContext.Provider value={taskPresentation}>
       <SidebarTooltipProvider>
         <aside data-testid={TID_SIDEBAR} className="flex h-full min-h-0 flex-col overflow-hidden">
-          <div
-            className={`h-12 shrink-0 [app-region:drag] ${props.isWebRemoteControl ? "max-md:hidden" : ""}`}
-          />
+          {/* Fungu: di mode kanvas sidebar adalah panel mengambang yang sudah berada di bawah top
+              overlay, jadi strip drag setinggi title bar tidak diperlukan. */}
+          {canvasSurfaceMode ? null : (
+            <div
+              className={`h-12 shrink-0 [app-region:drag] ${props.isWebRemoteControl ? "max-md:hidden" : ""}`}
+            />
+          )}
           {/* 内联改名聚焦曾把 hidden 容器横向滚动，导致手机整栏左移；滑动面板只裁切，不允许焦点滚动。 */}
           <div className="relative min-h-0 flex-1 overflow-clip">
             <div
@@ -361,65 +359,60 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               className="absolute inset-0 flex min-h-0 flex-col"
             >
               {/* 原因：顶层新建显式传 null 会抹掉当前项目；省略归属，让 Root 与快捷键共用继承路径。 */}
-              {/* Fungu: tampilan kanvas = panel penuh; navigasi atas pindah ke HUD di dalam kanvas. */}
-              {isFullPanelCanvas ? null : (
-                <ProjectSidebarNavigation props={props} onCreate={props.onCreateTask} />
-              )}
+              <ProjectSidebarNavigation props={props} onCreate={props.onCreateTask} />
               <div
                 data-testid="sidebar-task-list-region"
-                className={
-                  isFullPanelCanvas
-                    ? "flex min-h-0 flex-1 flex-col"
-                    : "flex min-h-0 flex-1 flex-col border-t border-border/50 pt-3 [anchor-name:--sidebar-task-list-divider]"
-                }
+                className="flex min-h-0 flex-1 flex-col border-t border-border/50 pt-3 [anchor-name:--sidebar-task-list-divider]"
               >
-                {isFullPanelCanvas ? null : (
-                  <ProjectSidebarListHeader
-                    onOpenCommandCenter={props.onOpenCommandCenter}
-                    view={view}
-                    onViewChange={setView}
-                    onOpenFocus={openFocusDialog}
-                    groupedActionsRef={setGroupedToolbar}
-                  />
-                )}
+                <ProjectSidebarListHeader
+                  onOpenCommandCenter={props.onOpenCommandCenter}
+                  view={view}
+                  onViewChange={setView}
+                  onOpenFocus={openFocusDialog}
+                  groupedActionsRef={setGroupedToolbar}
+                />
                 {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}
                 {/* 原因：项目侧栏迁移后普通滚动容器遗漏边缘渐隐；复用统一 mask，随实际滚动边界更新。 */}
                 <div className="relative flex min-h-0 flex-1 flex-col">
-                  {view === "canvas" ? (
-                    <CanvasView
-                      key={canvasStorageScope}
-                      tree={tree}
-                      projects={projects}
-                      storageScope={canvasStorageScope}
-                      legacyStorageKeys={canvasLegacyStorageKeys}
-                      activeWorkspaceKey={focusWorkspaceKey}
-                      loading={loading}
-                      error={error}
-                      onOpenFocus={openFocusDialog}
-                      onSelectTask={onSelectTask}
-                      onCreateTask={() => action(() => start())}
-                      onCreateProject={() => setCreating(true)}
-                      onOpenCommandCenter={props.onOpenCommandCenter}
-                      onOpenSettings={openSettings}
-                      // 远控主视图会把自动化和插件市场重置为聊天，入口同样隐藏。
-                      onOpenAutomations={
-                        props.isWebRemoteControl ? undefined : props.onOpenAutomations
-                      }
-                      onOpenPluginStore={
-                        props.isWebRemoteControl ? undefined : props.onOpenPluginStore
-                      }
-                      onCreateTaskInProject={createTaskInProject}
-                      onSetProjectFocused={preferences.setProjectFocused}
-                      onSetTaskFocused={setTaskFocusedByUser}
-                      laterTaskKeys={laterTaskSet}
-                      onSetTaskLater={preferences.setTaskLater}
-                      refreshTasks={refresh}
-                      promptDrafts={promptDrafts}
-                      runDraft={runDraft}
-                      deleteDraft={deleteDraft}
-                    />
-                  ) : (
-                    <>
+                  {/* Fungu 2026-12-06: kanvas adalah lapisan utama jendela, bukan isi sidebar.
+                      Shell menyediakan host-nya; portal menjaga satu pemilik data kanvas. */}
+                  {canvasSurfaceMode && canvasSurfaceHost
+                    ? createPortal(
+                        <CanvasView
+                          key={canvasStorageScope}
+                          tree={tree}
+                          projects={projects}
+                          storageScope={canvasStorageScope}
+                          legacyStorageKeys={canvasLegacyStorageKeys}
+                          activeWorkspaceKey={focusWorkspaceKey}
+                          loading={loading}
+                          error={error}
+                          onOpenFocus={openFocusDialog}
+                          onSelectTask={onSelectTask}
+                          onCreateTask={() => action(() => start())}
+                          onCreateProject={() => setCreating(true)}
+                          onOpenCommandCenter={props.onOpenCommandCenter}
+                          onOpenSettings={openSettings}
+                          // 远控主视图会把自动化和插件市场重置为聊天，入口同样隐藏。
+                          onOpenAutomations={
+                            props.isWebRemoteControl ? undefined : props.onOpenAutomations
+                          }
+                          onOpenPluginStore={
+                            props.isWebRemoteControl ? undefined : props.onOpenPluginStore
+                          }
+                          onCreateTaskInProject={createTaskInProject}
+                          onSetProjectFocused={preferences.setProjectFocused}
+                          onSetTaskFocused={setTaskFocusedByUser}
+                          laterTaskKeys={laterTaskSet}
+                          onSetTaskLater={preferences.setTaskLater}
+                          refreshTasks={refresh}
+                          promptDrafts={promptDrafts}
+                          runDraft={runDraft}
+                          deleteDraft={deleteDraft}
+                        />,
+                        canvasSurfaceHost,
+                      )
+                    : null}
                   <div ref={setGroupedSticky} />
                   <ScrollFadeViewport ref={scrollRef} className="overflow-x-hidden">
                     <div className="flex flex-col gap-3 pb-3">
@@ -525,31 +518,27 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                       ) : null}
                     </div>
                   </ScrollFadeViewport>
-                    </>
-                  )}
                 </div>
               </div>
-              {isFullPanelCanvas ? null : (
-                <WorkspaceSidebarFooter
-                  className="pr-3"
-                  theme={props.theme}
-                  localeMenuValue={localePreference}
-                  onLocaleChange={changeLocale}
-                  onThemeChange={changeTheme}
-                  onSettingsButtonClick={openSettings}
-                  onUsageClick={openSettings}
-                  onUpgradeClick={upgrade}
-                  onLogin={props.onLogin}
-                  onLogout={props.onLogout}
-                  user={props.user}
-                  workspacePath={props.workspacePath}
-                  // 项目侧栏不再从 tab 反推身份；远控入口必须沿用当前 attachment 的精确 scope。
-                  workspaceIdentity={props.workspaceIdentity}
-                  workspaceRemoteSessionId={props.workspaceRemoteSessionId}
-                  isDesktop={props.isDesktop}
-                  banner={banner}
-                />
-              )}
+              <WorkspaceSidebarFooter
+                className="pr-3"
+                theme={props.theme}
+                localeMenuValue={localePreference}
+                onLocaleChange={changeLocale}
+                onThemeChange={changeTheme}
+                onSettingsButtonClick={openSettings}
+                onUsageClick={openSettings}
+                onUpgradeClick={upgrade}
+                onLogin={props.onLogin}
+                onLogout={props.onLogout}
+                user={props.user}
+                workspacePath={props.workspacePath}
+                // 项目侧栏不再从 tab 反推身份；远控入口必须沿用当前 attachment 的精确 scope。
+                workspaceIdentity={props.workspaceIdentity}
+                workspaceRemoteSessionId={props.workspaceRemoteSessionId}
+                isDesktop={props.isDesktop}
+                banner={banner}
+              />
             </div>
           </div>
           {creating && service && remoteService ? (

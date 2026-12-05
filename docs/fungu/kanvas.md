@@ -1,11 +1,11 @@
 # Kanvas: panel kiri Fungu sebagai kanvas gaya Obsidian
 
-> **Status (2026-12-01): P1 selesai, sebagian P2/P3, dan panel penuh (kanvas dari atas sampai bawah).**
-> Saat tampilan Kanvas aktif, navigasi atas (New task/Automations/Plugin Marketplace), judul
-> "Canvas", dan footer akun disembunyikan supaya kanvas memenuhi panel dari bawah titlebar sampai
-> dasar jendela. Aksi yang hilang dipindah menjadi HUD mengambang: Chat baru, cari, proyek baru,
-> dan Fokus; pengaturan ada di tombol gear pojok kiri bawah kanvas. Menu ganti tampilan di HUD
-> **dihapus 2026-12-04** karena kanvas adalah satu-satunya tampilan yang dipakai di Fungu.
+> **Status (2026-12-01): P1 selesai, sebagian P2/P3, dan kanvas jadi lapisan utama jendela.**
+> Sejak 2026-12-06 kanvas bukan lagi isi panel sidebar: Shell merendernya sebagai lapisan dasar
+> (`absolute`) dan sidebar menjadi panel fokus sekunder yang mengambang di kiri saat dibuka.
+> HUD mengambang tetap menjadi chrome kanvas: Chat baru, cari, proyek baru, dan Fokus; pengaturan ada
+> di tombol gear pojok kiri bawah kanvas. Menu ganti tampilan di HUD **dihapus 2026-12-04**, dan nilai
+> tampilan `Canvas` di sidebar **dihapus 2026-12-06** karena kanvas adalah tampilan utama Fungu.
 > Sudah dicoba di Fungu Dev.
 > Dua keputusan utama sudah dipilih user: kanvas di panel kiri lebar, dan isinya hanya chat yang
 > difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
@@ -45,14 +45,16 @@
 
 ## Keputusan
 
-1. **Tempat (disetujui user 2026-11-30; diubah user 2026-12-04):** saat tampilan Kanvas aktif,
-   kanvas mengisi **seluruh jendela** — bukan lagi panel kiri yang lebarnya 700 px. Panel chat
-   menjadi **kartu mengambang di kanan**: lebar awal **30% lebar jendela**, bisa ditarik dari tepi
-   kirinya (min 360 px, maks 70% jendela), dan lebarnya disimpan. Bar navigasi atas, judul tampilan,
-   dan footer sidebar tetap tidak dirender di mode ini — penggantinya HUD mengambang dan tombol
-   pengaturan di pojok kiri bawah kanvas. Bila preferensi lama masih menunjuk tampilan daftar,
-   tata letak lama (sidebar kiri + chat kanan) kembali dan judul tampilan tetap punya menu untuk
-   memilih Kanvas. Di jendela sempit, klik project akan memfokuskan (fit) subtree project.
+1. **Tempat (disetujui user 2026-11-30; diubah user 2026-12-04 dan 2026-12-06):** kanvas adalah
+   **lapisan utama jendela**, bukan lagi isi panel sidebar. Shell merendernya sebagai permukaan dasar
+   (`absolute`) sehingga kanvas tetap tampil walau sidebar ditutup. Panel chat menjadi **kartu
+   mengambang di kanan**: lebar awal **30% lebar jendela**, bisa ditarik dari tepi kirinya (min 360 px,
+   maks 70% jendela), lebarnya disimpan, dan kartunya diberi **margin 12 px di atas, kanan, dan bawah**.
+   Tepi atas kartu dimulai di bawah `DesktopTopOverlay` (top 64 px + margin), jadi tidak tertutup
+   tombol jendela. Sidebar tidak lagi memuat kanvas; ia menjadi **panel sekunder opsional** (daftar
+   fokus, navigasi, footer) yang mengambang di kiri atas kanvas saat dibuka, dan hilang saat ditutup
+   (Ctrl/⌘+B) tanpa memengaruhi kanvas. HUD tetap menjadi chrome utama kanvas. Di jendela sempit,
+   klik project akan memfokuskan (fit) subtree project.
 2. **Isi (disetujui user 2026-11-30):** kanvas menampilkan **daftar fokus** yang sama dengan sidebar
    sekarang, ditambah chat yang sedang dibuka. Project tampil bila difokuskan atau memiliki chat
    fokus; chat di bawahnya hanya chat fokus. Ini menjaga arti tombol **Selesai** (keluar fokus)
@@ -177,46 +179,51 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   kanvas. Tema terang dan gelap sama-sama didukung.
 - `prefers-reduced-motion` menyembunyikan pita berjalan (border kartu jadi amber diam) dan mematikan transisi.
 
-## Kanvas layar penuh dan panel chat mengambang (2026-12-04)
+## Kanvas sebagai lapisan utama, sidebar panel sekunder (2026-12-06)
 
-Permintaan user: "aku pengin canvas adalah view utama fungu. sehingga panel chat cuma jadi UI
-floating aja di kanan dan lebarnya 30% tapi tetep bisa di resize".
+Permintaan user: "canvas view ini akan jadi view utama kita. sehingga sepertinya aneh kalo canvas
+masuk ke sidebar... aku juga pengin kartu chat mengambang diberi margin di kanan, atas, dan
+bawah. terutama bagian atas harus berada di bawah desktop top overlay."
 
-- **Pemilik tata letak:** Shell (`WorkspaceShellLayout`), bukan `ProjectSidebar`. Sidebar tetap
-  pemilik data kanvas (tree fokus, preferensi, kamera); Shell hanya menerima sinyal "mode kanvas
-  layar penuh" dan mengatur posisi panel.
-- **Sinyal:** prop baru `onCanvasShellModeChange(active)` di `ProjectSidebarProps`. Nilai awalnya
-  dibaca dari preferensi tampilan (`readProjectSidebarView()`), jadi tidak ada kedipan saat reload.
-  Mode ini **tidak** aktif di mobile/web remote control (kanvas di sana belum diputuskan).
-- **Kanvas:** panel proyek direntangkan `absolute inset-0` selebar jendela (bukan lagi
-  `w-[var(--workspace-sidebar-panel-width)] max-w-[50%]`), tanpa handel resize sidebar. Lebar 700 px
-  yang dulu diminta lewat `onRequestSidebarWidth` tidak dipakai lagi di mode ini.
-- **Panel chat:** kolom `#content` menjadi kartu mengambang `position: absolute` di kanan dengan
-  lebar `var(--workspace-chat-float-width)` (default `30%` jendela), **inset 12 px rata di atas,
-  kanan, dan bawah**, `rounded-xl` (12 px), border, dan shadow. Strip drag ekstra di atas kartu
-  dihapus karena header sesi sudah menjadi area drag; sebelumnya strip itu membuat jarak atas 12 px
-  sementara kanan/bawah 6 px sehingga kartu terlihat menempel tepi. Isinya tidak berubah: header
-  sesi, percakapan, composer, terminal, dan side pane (browser / code viewer) tetap di kolom yang
-  sama.
-- **Resize:** handel tipis di tepi kiri kartu chat (pointer + keyboard ←/→), garis handel tepat di
-  tepi kartu mengikuti inset 12 px, lebar disimpan di
-  `localStorage` kunci `fungu:workspace-shell:chat-float-width-px`. Batas: min 360 px (lebar minimum
-  composer), maks 70% lebar jendela dan selalu menyisakan ≥ 280 px kanvas di kiri.
-- **Saat sidebar disembunyikan** (tombol Ctrl/⌘+B), kanvas ikut hilang dan kolom chat kembali
-  selebar jendela (tata letak lama), supaya tidak ada kartu mengambang di atas ruang kosong.
-- **Bukan sasaran:** tampilan daftar (Per project/Per grup/Terbaru/Belum dibaca), pengaturan,
-  automations, plugin store, dan mobile remote tidak berubah.
+- **Pemilik tata letak:** Shell (`WorkspaceShellLayout`). Sidebar tetap pemilik data kanvas (tree
+  fokus, preferensi, kamera) dan merender isi kanvas, tetapi hasilnya dipindahkan ke lapisan utama
+  Shell lewat React portal (`createPortal`) ke host `absolute` milik Shell. Jadi secara DOM kanvas
+  bukan lagi anak sidebar; satu pemilik data, tanpa hook fokus ganda.
+- **Sinyal mode:** Shell menentukan sendiri kapan kanvas jadi lapisan utama
+  (`workspaceMainView === "chat"` dan bukan mobile remote) dan mengirim `canvasSurfaceMode` serta
+  `canvasSurfaceHost` ke sidebar. Sidebar tidak lagi melaporkan mode lewat
+  `onCanvasShellModeChange`, dan tidak lagi menyembunyikan navigasi/judul/footer saat kanvas aktif.
+- **Tidak bergantung sidebar:** menutup sidebar (Ctrl/⌘+B) hanya menyembunyikan panel sekunder;
+  kanvas tetap di tempatnya. Sebelumnya kanvas ikut hilang karena berada di dalam sidebar.
+- **Sidebar:** saat terlihat di mode kanvas ia menjadi kartu mengambang (`absolute left-3
+  bottom-3 top-[64px]`, lebar panel dibatasi 320 px, radius 12 px, border, shadow) berisi navigasi,
+  daftar fokus, dan footer. Handel resize sidebar tetap disembunyikan di mode ini.
+- **Panel chat:** kolom `#content` menjadi kartu `absolute right-0 bottom-0 top-[64px]` (top 0 untuk
+  web tanpa `DesktopTopOverlay`) dengan `p-3`, jadi margin 12 px rata di atas/kanan/bawah. Kartu
+  dimulai di bawah top overlay desktop sehingga tombol jendela tidak menutupinya. Isinya tidak
+  berubah: header sesi, percakapan, composer, terminal, dan side pane.
+- **Resize kartu:** handel tipis di tepi kiri kartu (pointer + keyboard ←/→); lebar disimpan di
+  `localStorage` `fungu:workspace-shell:chat-float-width-px`. Batas: min 360 px, maks 70% jendela,
+  dan selalu menyisakan ≥280 px kanvas di kiri.
+- **Tampilan "Canvas" dihapus dari sidebar:** `ProjectSidebarView` tidak lagi punya nilai `canvas`,
+  item radio "Canvas" di dropdown header daftar dihapus, dan preferensi tersimpan `canvas` dimigrasi
+  ke `projects`. Daftar fokus menjadi isi panel sekunder, bukan pilihan tampilan utama.
+- **Bukan sasaran:** pengaturan, automations, plugin store, mobile remote, dan kode tampilan daftar
+  upstream tidak berubah.
 
 Penerimaan:
 
-1. Dengan tampilan Kanvas aktif, kanvas memenuhi jendela; panel chat mengambang di kanan dengan
-   lebar awal ±30% jendela, membentuk kartu (border + radius + shadow).
-2. Menyeret tepi kiri panel chat mengubah lebarnya, tidak di bawah 360 px / di atas 70% jendela,
+1. Kanvas menutupi jendela sebagai lapisan utama dan tetap tampil saat sidebar ditutup/dibuka.
+2. Sidebar muncul sebagai panel mengambang di kiri atas kanvas (bukan wadah kanvas), di bawah top
+   overlay, dan tidak mengubah ukuran kanvas.
+3. Panel chat mengambang punya margin 12 px di atas/kanan/bawah dan tepi atasnya di bawah
+   `DesktopTopOverlay`.
+4. Menyeret tepi kiri panel chat mengubah lebarnya, tidak di bawah 360 px / di atas 70% jendela,
    dan lebarnya bertahan setelah reload.
-3. Klik node chat / node project, pan, zoom, fit, drag node, dan HUD kanvas tetap bekerja karena
-   panel chat hanya menutupi sisi kanan.
-4. Terminal dan side pane (browser / code viewer) tetap bisa dibuka di dalam panel chat.
-5. Pindah ke tampilan daftar mengembalikan tata letak lama; mobile remote tidak berubah.
+5. Klik node chat / node project, pan, zoom, fit, drag node, dan HUD kanvas tetap bekerja.
+6. Tidak ada item "Canvas" di menu tampilan sidebar; preferensi lama `canvas` membuka daftar
+   `projects`.
+7. Mobile remote, automations, plugin store, dan halaman pengaturan tidak berubah.
 
 
 

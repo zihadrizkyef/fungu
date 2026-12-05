@@ -438,7 +438,6 @@ const enUS: Record<string, string> = {
   "project.viewByProject": "By project",
   "project.viewRecentlyUpdated": "Recently updated",
   "project.viewUnread": "Unread",
-  "project.viewCanvas": "Canvas",
   "project.canvasAllProjects": "All projects",
   "project.canvasNoProject": "No project",
   "project.canvasProjectCount": "{count} projects",
