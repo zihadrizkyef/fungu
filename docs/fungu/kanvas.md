@@ -2,7 +2,8 @@
 
 > **Status (2026-12-01): P1 selesai, sebagian P2/P3, dan kanvas jadi lapisan utama jendela.**
 > Sejak 2026-12-06 kanvas bukan lagi isi panel sidebar: Shell merendernya sebagai lapisan dasar
-> (`absolute`) dan sidebar menjadi panel fokus sekunder yang mengambang di kiri saat dibuka.
+> (`absolute`) dan **tidak menampilkan side panel kiri** di layar utama Fungu. Title bar memakai
+> avatar menu profil bawaan ZCode + teks "Fungu"; toggle sidebar dan panah back/forward dihapus.
 > HUD mengambang tetap menjadi chrome kanvas: Chat baru, cari, proyek baru, dan Fokus; pengaturan ada
 > di tombol gear pojok kiri bawah kanvas. Menu ganti tampilan di HUD **dihapus 2026-12-04**, dan nilai
 > tampilan `Canvas` di sidebar **dihapus 2026-12-06** karena kanvas adalah tampilan utama Fungu.
@@ -51,10 +52,10 @@
    mengambang di kanan**: lebar awal **30% lebar jendela**, bisa ditarik dari tepi kirinya (min 360 px,
    maks 70% jendela), lebarnya disimpan, dan kartunya diberi **margin 12 px di atas, kanan, dan bawah**.
    Tepi atas kartu dimulai di bawah `DesktopTopOverlay` (top 64 px + margin), jadi tidak tertutup
-   tombol jendela. Sidebar tidak lagi memuat kanvas; ia menjadi **panel sekunder opsional** (daftar
-   fokus, navigasi, footer) yang mengambang di kiri atas kanvas saat dibuka, dan hilang saat ditutup
-   (Ctrl/⌘+B) tanpa memengaruhi kanvas. HUD tetap menjadi chrome utama kanvas. Di jendela sempit,
-   klik project akan memfokuskan (fit) subtree project.
+   tombol jendela. **Tidak ada side panel kiri** di layar utama Fungu; sidebar tidak dirender,
+   dan title bar memakai avatar menu profil bawaan ZCode + teks "Fungu" (tanpa toggle sidebar atau
+   panah back/forward). HUD tetap menjadi chrome utama kanvas. Di jendela sempit, klik project akan
+   memfokuskan (fit) subtree project.
 2. **Isi (disetujui user 2026-11-30):** kanvas menampilkan **daftar fokus** yang sama dengan sidebar
    sekarang, ditambah chat yang sedang dibuka. Project tampil bila difokuskan atau memiliki chat
    fokus; chat di bawahnya hanya chat fokus. Ini menjaga arti tombol **Selesai** (keluar fokus)
@@ -179,7 +180,7 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   kanvas. Tema terang dan gelap sama-sama didukung.
 - `prefers-reduced-motion` menyembunyikan pita berjalan (border kartu jadi amber diam) dan mematikan transisi.
 
-## Kanvas sebagai lapisan utama, sidebar panel sekunder (2026-12-06)
+## Kanvas lapisan utama tanpa side panel (2026-12-06)
 
 Permintaan user: "canvas view ini akan jadi view utama kita. sehingga sepertinya aneh kalo canvas
 masuk ke sidebar... aku juga pengin kartu chat mengambang diberi margin di kanan, atas, dan
@@ -193,11 +194,18 @@ bawah. terutama bagian atas harus berada di bawah desktop top overlay."
   (`workspaceMainView === "chat"` dan bukan mobile remote) dan mengirim `canvasSurfaceMode` serta
   `canvasSurfaceHost` ke sidebar. Sidebar tidak lagi melaporkan mode lewat
   `onCanvasShellModeChange`, dan tidak lagi menyembunyikan navigasi/judul/footer saat kanvas aktif.
-- **Tidak bergantung sidebar:** menutup sidebar (Ctrl/⌘+B) hanya menyembunyikan panel sekunder;
-  kanvas tetap di tempatnya. Sebelumnya kanvas ikut hilang karena berada di dalam sidebar.
-- **Sidebar:** saat terlihat di mode kanvas ia menjadi kartu mengambang (`absolute left-3
-  bottom-3 top-[64px]`, lebar panel dibatasi 320 px, radius 12 px, border, shadow) berisi navigasi,
-  daftar fokus, dan footer. Handel resize sidebar tetap disembunyikan di mode ini.
+- **Tidak ada side panel kiri (2026-12-06, lanjutan):** di layar utama Fungu `ProjectSidebar`
+  tetap ter-mount (pemilik data + isi kanvas) tetapi panelnya tidak ditampilkan. Tombol toggle
+  sidebar dan panah back/forward dihapus dari `DesktopTopOverlay`.
+- **Title bar:** pojok kiri atas memakai avatar profil yang membuka menu profil bawaan ZCode
+  (`WorkspaceProfileMenu`, dipakai juga oleh footer sidebar): bahasa, tema, mode antarmuka, zoom,
+  usage, upgrade, referral, dan keluar. Di sebelahnya ada teks **Fungu**, lalu badge Dev dan status
+  pembaruan. Menu profil dipakai satu implementasi oleh footer dan title bar.
+- **Aksi header pindah ke toolbar app:** tombol bantuan, terminal, side pane, aksi editor, dan
+  kontrol jendela tidak lagi dirender di header kartu chat. Saat kartu mengambang, Shell merender
+  `WorkspaceHeaderActionSection` di overlay kanan atas (`absolute right-0 top-0`, tinggi 48 px) dan
+  header kartu memakai `hideActions`. State editor dikendalikan Shell supaya judul header tetap
+  sinkron.
 - **Panel chat:** kolom `#content` menjadi kartu `absolute right-0 bottom-0 top-[64px]` (top 0 untuk
   web tanpa `DesktopTopOverlay`) dengan `p-3`, jadi margin 12 px rata di atas/kanan/bawah. Kartu
   dimulai di bawah top overlay desktop sehingga tombol jendela tidak menutupinya. Isinya tidak
@@ -207,15 +215,17 @@ bawah. terutama bagian atas harus berada di bawah desktop top overlay."
   dan selalu menyisakan ≥280 px kanvas di kiri.
 - **Tampilan "Canvas" dihapus dari sidebar:** `ProjectSidebarView` tidak lagi punya nilai `canvas`,
   item radio "Canvas" di dropdown header daftar dihapus, dan preferensi tersimpan `canvas` dimigrasi
-  ke `projects`. Daftar fokus menjadi isi panel sekunder, bukan pilihan tampilan utama.
+  ke `projects`.
 - **Bukan sasaran:** pengaturan, automations, plugin store, mobile remote, dan kode tampilan daftar
   upstream tidak berubah.
 
 Penerimaan:
 
-1. Kanvas menutupi jendela sebagai lapisan utama dan tetap tampil saat sidebar ditutup/dibuka.
-2. Sidebar muncul sebagai panel mengambang di kiri atas kanvas (bukan wadah kanvas), di bawah top
-   overlay, dan tidak mengubah ukuran kanvas.
+1. Kanvas menutupi jendela sebagai lapisan utama; tidak ada panel kiri yang tampil.
+2. Pojok kiri atas: avatar membuka menu profil bawaan ZCode (bahasa/tema/mode/zoom/usage/upgrade/
+   referral/keluar), diikuti teks "Fungu"; tidak ada tombol toggle sidebar atau panah back/forward.
+3. Tombol bantuan, terminal, side pane, dan kontrol jendela ada di toolbar kanan atas jendela,
+   bukan di dalam kartu chat.
 3. Panel chat mengambang punya margin 12 px di atas/kanan/bawah dan tepi atasnya di bawah
    `DesktopTopOverlay`.
 4. Menyeret tepi kiri panel chat mengubah lebarnya, tidak di bawah 360 px / di atas 70% jendela,

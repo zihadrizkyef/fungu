@@ -59,7 +59,7 @@ import {
   useManagedWorktreeSettlements,
   useWorktreeSupport,
 } from "@/managed-worktrees/index.js";
-import type { ManagedWorktreeCreationSettlement } from "@zcode/shared";
+import type { ManagedWorktreeCreationSettlement, EditorInfo } from "@zcode/shared";
 import { settleWorktreeComposerRecent } from "@/lib/composerRecent.js";
 import { ScopedErrorBoundary } from "@/ErrorBoundary.js";
 
@@ -74,6 +74,7 @@ import { PluginStorePage } from "@/settings/PluginStorePage.js";
 import { TaskFindDialog } from "@/quickpick/TaskFindDialog.js";
 import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
 import { resolveTopOverlayLeadingPaddingClass, WorkspaceHeader } from "@/WorkspaceHeader.js";
+import { WorkspaceHeaderActionSection } from "@/WorkspaceHeaderSections.js";
 import { WorkspaceSidebar, type SidebarFileTreeOpenRequest } from "@/WorkspaceSidebar.js";
 import { AnimatedSidePanePanel } from "@/app-shell/AnimatedSidePanePanel.js";
 import {
@@ -132,6 +133,8 @@ import type { WorkspaceShellLayoutProps } from "@/app-shell/types.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 import { isSameWorkspaceTab } from "@/store/tabWorkspaceIdentity.js";
 import { useTabStore, useTabStoreApi } from "@/store/TabStoreProvider.js";
+import { useZCodeStore } from "@/store/StoreProvider.js";
+import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type {
   ComposerMentionPrefill,
@@ -430,8 +433,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   goForwardShortcutLabel,
   toggleSidePaneShortcutLabel,
   toggleSidePaneFullViewShortcutLabel,
-  canGoBack,
-  canGoForward,
+  canGoBack: _canGoBack,
+  canGoForward: _canGoForward,
   canTaskNavBack,
   canTaskNavForward,
   isTerminalOpen,
@@ -528,7 +531,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   setGitSelectedSourceId,
   taskFindDialogProps,
 }: WorkspaceShellLayoutProps) {
-  const { intl } = useZCodeIntl();
+  const { intl, localePreference, setLocalePreference } = useZCodeIntl();
+  const setTheme = useZCodeStore((state) => state.setTheme);
+  const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
   const isOfficeMode = useIsOfficeMode();
   const baseServices = useBaseWorkspaceServices();
   const tabStoreApi = useTabStoreApi();
@@ -863,6 +868,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // (docs/fungu/kanvas.md § Kanvas sebagai lapisan utama).
   const canvasSurfaceMode = !isWebRemoteControlShell && workspaceMainView === "chat";
   const [canvasSurfaceHost, setCanvasSurfaceHost] = useState<HTMLDivElement | null>(null);
+  // Fungu: aksi header (help/terminal/side pane/editor/window controls) dirender di toolbar app,
+  // bukan di kartu chat. State editor dikendalikan di sini supaya judul header tetap sinkron.
+  const [appToolbarSelectedEditor, setAppToolbarSelectedEditor] = useState<EditorInfo | null>(null);
   const chatFloatResizeSessionRef = useRef<ChatFloatResizeSession | null>(null);
   const [chatFloatWidthPx, setChatFloatWidthPx] = useState<number | null>(() =>
     readStoredChatFloatWidthPx(),
@@ -914,7 +922,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const fullViewConversationTitle =
     activeTaskTitle?.trim() || intl.formatMessage({ id: "taskList.untitled" });
   // 完整视图保留左侧任务列表与左上角按钮组，侧栏显隐只由用户开关决定。
-  const isSidebarPanelVisible = isSidebarVisible;
+  // Fungu 2026-12-06: di layar utama Fungu tidak ada side panel; ProjectSidebar tetap
+  // ter-mount (opacity-0) karena ia pemilik data dan isi kanvas yang dipindah ke host.
+  const isSidebarPanelVisible = isSidebarVisible && !canvasSurfaceMode;
   // Fungu 2026-12-06: kanvas lapisan utama tidak bergantung pada visibilitas sidebar. Sidebar
   // hanya panel sekunder yang mengambang di atas kanvas saat dibuka.
   const isCanvasFullWindowLayout = canvasSurfaceMode;
@@ -2908,6 +2918,35 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             !canvasSurfaceMode && "hidden",
           )}
         />
+        {/* Fungu: toolbar app untuk aksi header. Kartu chat tidak lagi memuat help/terminal/
+            side pane atau tombol jendela, jadi area itu tetap bersih (docs/fungu/kanvas.md). */}
+        {isFloatingChatPanel ? (
+          <div
+            data-testid="fungu-app-toolbar-actions"
+            className="absolute right-0 top-0 z-30 flex h-12 items-center [app-region:no-drag]"
+          >
+            <WorkspaceHeaderActionSection
+              variant={activeTaskId === null ? "draft" : "task"}
+              activeTaskId={activeTaskId}
+              user={user}
+              readOnlyReason={workspaceReadOnlyReason}
+              workspaceAbsPath={workspaceAbsPath}
+              workspaceIdentity={workspaceIdentity}
+              remoteSessionId={workspaceRemoteSessionId}
+              remoteTarget={workspaceRemoteTarget}
+              isWebRemoteControl={isWebRemoteControlShell}
+              isDesktop={isDesktop}
+              isTerminalOpen={isTerminalOpen}
+              isSidePaneOpen={isSidePaneOpen}
+              onToggleTerminal={handleToggleTerminal}
+              onToggleSidePane={handleToggleSidePane}
+              toggleSidePaneShortcutLabel={toggleSidePaneShortcutLabel}
+              simplifyForNarrowRemote={simplifyHeaderForNarrowRemote}
+              showWindowControls={isWindowsDesktop || Boolean(isDesktop && !isMacDesktop)}
+              onSelectedEditorChange={setAppToolbarSelectedEditor}
+            />
+          </div>
+        ) : null}
         <div
           ref={workspaceSidebarPanelElementRef}
           data-panel=""
@@ -3143,6 +3182,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                         >
                           <WorkspaceHeader
                             reserveWindowControls={!isSidePaneVisible}
+                            hideActions={isFloatingChatPanel}
+                            selectedEditor={appToolbarSelectedEditor}
+                            onSelectedEditorChange={setAppToolbarSelectedEditor}
                             variant={activeTaskId === null ? "draft" : "task"}
                             draftDropTargetController={
                               activeTaskId === null ? draftHeaderDropTargetController : undefined
@@ -3464,22 +3506,25 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             isSidebarVisible={isSidebarVisible}
             updateReadyVersion={updateReadyVersion}
             updateState={updateState}
-            toggleSidebarShortcutLabel={toggleSidebarShortcutLabel}
             newTaskShortcutLabel={newTaskShortcutLabel}
-            goBackShortcutLabel={goBackShortcutLabel}
-            goForwardShortcutLabel={goForwardShortcutLabel}
-            canTaskNavBack={canPrimaryNavigationBack}
-            canTaskNavForward={canTaskNavForward}
-            canGoBack={canGoBack}
-            canGoForward={canGoForward}
-            showNewTaskButton={showTopOverlayNewTaskButton}
+            // Fungu: kanvas punya HUD sendiri, jadi tombol New task tidak perlu dobel.
+            showNewTaskButton={canvasSurfaceMode ? false : showTopOverlayNewTaskButton}
             appLogoUrl={appLogoUrl}
             platform={platform}
-            onToggleSidebar={handleToggleSidebar}
             onCreateTask={handleCreateTaskInChat}
-            onGoBack={primaryNavigationBack}
-            onGoForward={handleTaskNavForward}
-            hideTaskNavigationButtons={simplifyHeaderForNarrowRemote}
+            user={user}
+            theme={theme}
+            localeMenuValue={localePreference}
+            onLocaleChange={setLocalePreference}
+            onThemeChange={setTheme}
+            onUsageClick={() => tabStoreApi.getState().openSettingsTab()}
+            onUpgradeClick={(providerId, funnelContext) =>
+              openCodingPlanUpgrade({ providerId, funnelContext })
+            }
+            onLogin={onLogin}
+            onLogout={onLogout}
+            workspacePath={workspaceAbsPath}
+            workspaceIdentity={workspaceIdentity}
           />
         </ScopedErrorBoundary>
 

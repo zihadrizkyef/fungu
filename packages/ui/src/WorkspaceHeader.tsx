@@ -44,6 +44,9 @@ export function resolveTopOverlayLeadingPaddingClass({
 export function WorkspaceHeader({
   variant = "task",
 
+  hideActions = false,
+  selectedEditor: externalSelectedEditor,
+  onSelectedEditorChange,
   draftDropTargetController,
   readOnlyReason,
   workspaceAbsPath,
@@ -144,8 +147,15 @@ export function WorkspaceHeader({
   onCreateTask: () => void;
   onOpenWorkspace: () => void;
   allowOpenWorkspace?: boolean;
+  /** Fungu: aksi header dirender di toolbar app, bukan di kartu chat (docs/fungu/kanvas.md). */
+  hideActions?: boolean;
+  /** Fungu: state editor boleh dikendalikan pemilik toolbar supaya judul header tetap sinkron. */
+  selectedEditor?: EditorInfo | null;
+  onSelectedEditorChange?: (editor: EditorInfo | null) => void;
 }) {
-  const [selectedEditor, setSelectedEditor] = useState<EditorInfo | null>(null);
+  const [internalSelectedEditor, setInternalSelectedEditor] = useState<EditorInfo | null>(null);
+  const selectedEditor = externalSelectedEditor ?? internalSelectedEditor;
+  const setSelectedEditor = onSelectedEditorChange ?? setInternalSelectedEditor;
   // Linux 与 Windows 共用内联窗控，不再预留旧悬浮窗控的标题栏区域。
   const usesInlineWindowControls = Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop));
   const headerWindowControlsPaddingClass = resolveTopOverlayLeadingPaddingClass({
@@ -223,28 +233,32 @@ export function WorkspaceHeader({
         ) : (
           <div className="min-w-0 flex-1" aria-hidden="true" />
         )}
-        <WorkspaceHeaderActionSection
-          variant={variant}
-          activeTaskId={activeTaskId}
-          user={user}
-          readOnlyReason={readOnlyReason}
-          workspaceAbsPath={workspaceAbsPath}
-          workspaceIdentity={workspaceIdentity}
-          remoteSessionId={remoteSessionId}
-          remoteTarget={remoteTarget}
-          isWebRemoteControl={isWebRemoteControl}
-          isDesktop={isDesktop}
-          isTerminalOpen={isTerminalOpen}
-          isSidePaneOpen={isSidePaneOpen}
-          onToggleTerminal={onToggleTerminal}
-          onToggleSidePane={onToggleSidePane}
-          toggleSidePaneShortcutLabel={toggleSidePaneShortcutLabel}
-          simplifyForNarrowRemote={simplifyForNarrowRemote}
-          hideHelpMenu={false}
-          showWindowControls={usesInlineWindowControls}
-          // 面板操作按钮沿用 macOS 紧凑样式，Windows/Linux 窗控跟随最右侧 Header。
-          onSelectedEditorChange={setSelectedEditor}
-        />
+        {hideActions ? (
+          <div className="min-w-0 flex-1" aria-hidden="true" />
+        ) : (
+          <WorkspaceHeaderActionSection
+            variant={variant}
+            activeTaskId={activeTaskId}
+            user={user}
+            readOnlyReason={readOnlyReason}
+            workspaceAbsPath={workspaceAbsPath}
+            workspaceIdentity={workspaceIdentity}
+            remoteSessionId={remoteSessionId}
+            remoteTarget={remoteTarget}
+            isWebRemoteControl={isWebRemoteControl}
+            isDesktop={isDesktop}
+            isTerminalOpen={isTerminalOpen}
+            isSidePaneOpen={isSidePaneOpen}
+            onToggleTerminal={onToggleTerminal}
+            onToggleSidePane={onToggleSidePane}
+            toggleSidePaneShortcutLabel={toggleSidePaneShortcutLabel}
+            simplifyForNarrowRemote={simplifyForNarrowRemote}
+            hideHelpMenu={false}
+            showWindowControls={usesInlineWindowControls}
+            // 面板操作按钮沿用 macOS 紧凑样式，Windows/Linux 窗控跟随最右侧 Header。
+            onSelectedEditorChange={setSelectedEditor}
+          />
+        )}
       </div>
     </header>
   );

@@ -1,17 +1,19 @@
 import { SidebarTooltipProvider } from "@/ControlHintTooltip.js";
-import type { IPlatformService, UpdateStatePayload } from "@zcode/shared";
+import type { IPlatformService, Locale, UpdateStatePayload, UserInfo } from "@zcode/shared";
 import { cn } from "@/components/lib/utils.js";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  MessageCirclePlus,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { Button } from "@/components/ui/button.js";
+import { MessageCirclePlus } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { useZCodeStore } from "@/store/StoreProvider.js";
 import { UpdateStatusButton } from "@/UpdateStatusButton.js";
 import { DesktopTopOverlayActionButton } from "@/DesktopTopOverlayActionButton.js";
-import { ZCodeStartupLogoBadge } from "@/root/RootStartupLoading.js";
+import {
+  WorkspaceProfileAvatar,
+  WorkspaceProfileMenu,
+  getSidebarProfileBadge,
+} from "@/WorkspaceProfileMenu.js";
+import type { WorkspaceSidebarFooterUsageSummaryContent } from "@/WorkspaceSidebarFooterUsageSummary.js";
+import type { Theme } from "@/useTheme.js";
 import {
   createWindowsCaptionControlsStyle,
   WINDOWS_CAPTION_CONTROLS_RIGHT_INSET_VAR,
@@ -28,25 +30,34 @@ interface DesktopTopOverlayProps {
   isSidebarVisible: boolean;
   updateReadyVersion: string | null;
   updateState: UpdateStatePayload | null;
-  toggleSidebarShortcutLabel: string;
   newTaskShortcutLabel: string;
-  goBackShortcutLabel: string;
-  goForwardShortcutLabel: string;
-  canTaskNavBack: boolean;
-  canTaskNavForward: boolean;
-  canGoBack: boolean;
-  canGoForward: boolean;
   showNewTaskButton?: boolean;
   appLogoUrl: string;
   platform: IPlatformService;
-  onToggleSidebar: () => void;
   onCreateTask: () => void;
-  onGoBack: () => void;
-  onGoForward: () => void;
-  hideTaskNavigationButtons?: boolean;
   newTaskDisabledReason?: string;
+  // Fungu: menu profil bawaan ZCode dipakai di title bar karena sidebar tidak dirender
+  // (docs/fungu/kanvas.md § Sidebar panel sekunder).
+  user?: UserInfo | null;
+  theme: Theme;
+  localeMenuValue: Locale | "system";
+  onLocaleChange(value: string): void;
+  onThemeChange(value: string): void;
+  onUsageClick?(): void;
+  onUpgradeClick?: Parameters<
+    typeof WorkspaceSidebarFooterUsageSummaryContent
+  >[0]["onUpgradeClick"];
+  onLogin?(): void;
+  onLogout?(): void;
+  workspacePath?: string;
+  workspaceIdentity?: string;
 }
 
+/**
+ * Overlay desktop kiri atas. Fungu 2026-12-06: tombol logo/toggle sidebar dan panah
+ * back-forward dihapus; yang tersisa adalah menu profil bawaan ZCode, teks "Fungu",
+ * badge build dev, dan status pembaruan.
+ */
 export function DesktopTopOverlay({
   workspaceAbsPath: _workspaceAbsPath,
   isMacDesktop,
@@ -58,35 +69,31 @@ export function DesktopTopOverlay({
   isSidebarVisible,
   updateReadyVersion,
   updateState,
-  toggleSidebarShortcutLabel,
   newTaskShortcutLabel,
-  goBackShortcutLabel,
-  goForwardShortcutLabel,
-  canTaskNavBack,
-  canTaskNavForward,
-  canGoBack: _canGoBack,
-  canGoForward: _canGoForward,
   showNewTaskButton,
   appLogoUrl: _appLogoUrl,
   platform,
-  onToggleSidebar,
   onCreateTask,
-  onGoBack,
-  onGoForward,
-  hideTaskNavigationButtons = false,
   newTaskDisabledReason,
+  user,
+  theme,
+  localeMenuValue,
+  onLocaleChange,
+  onThemeChange,
+  onUsageClick,
+  onUpgradeClick,
+  onLogin,
+  onLogout,
+  workspacePath,
+  workspaceIdentity,
 }: DesktopTopOverlayProps) {
   const { intl } = useZCodeIntl();
-  const SidebarToggleIcon = isSidebarVisible ? PanelLeftClose : PanelLeftOpen;
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
   const usesCustomCaptionArea = isWindowsDesktop || isLinuxDesktop;
-  const toggleSidebarTitle = intl.formatMessage({
-    id: "workspaceSidebar.toggleSidebar",
-  });
   const newTaskTitle = intl.formatMessage({ id: "sidebar.newTask" });
-  const taskBackTitle = intl.formatMessage({ id: "taskNav.back" });
-  const taskForwardTitle = intl.formatMessage({ id: "taskNav.forward" });
   const isNewTaskButtonVisible = showNewTaskButton ?? !isSidebarVisible;
+  const profileBadge = getSidebarProfileBadge(user, intl.formatMessage);
+  const isRestoringOAuthSession = useZCodeStore((state) => state.isRestoringOAuthSession);
   const macTopOverlayPaddingStyle =
     isMacDesktop && !isMacFullscreen && Number.isFinite(macWindowControlsLeftPaddingPx)
       ? { paddingLeft: `${Math.round(macWindowControlsLeftPaddingPx ?? 96)}px` }
@@ -131,65 +138,42 @@ export function DesktopTopOverlay({
             className={cn(
               // 顶部浮层按钮虽然单个按钮打了 no-drag，但外层容器本身仍悬在窗口标题区上方。
               // Electron 在这类覆盖层上会优先按父级命中拖拽区域，导致点击被窗口拖动吞掉。
-              // 这里把整块交互容器一起标成 no-drag，确保展开/收起和新建 task 都能稳定点击。
-              "pointer-events-auto flex items-center gap-1 shrink-0 [app-region:no-drag]",
+              // 这里把整块交互容器一起标成 no-drag，确保菜单能稳定点击。
+              "pointer-events-auto flex items-center gap-1.5 shrink-0 [app-region:no-drag]",
             )}
           >
-            {usesCustomCaptionArea && (
-              <DesktopTopOverlayActionButton
-                title={toggleSidebarTitle}
-                shortcut={toggleSidebarShortcutLabel}
-                ariaLabel={toggleSidebarTitle}
-                testId="desktop-top-logo-sidebar-toggle"
-                buttonClassName="group relative overflow-hidden rounded-lg"
-                onClick={onToggleSidebar}
-              >
-                <span
-                  aria-hidden="true"
-                  data-desktop-logo-visual
-                  className="flex size-5 items-center justify-center transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+            <WorkspaceProfileMenu
+              user={user}
+              theme={theme}
+              localeMenuValue={localeMenuValue}
+              onLocaleChange={onLocaleChange}
+              onThemeChange={onThemeChange}
+              onUsageClick={onUsageClick}
+              onUpgradeClick={onUpgradeClick}
+              onLogin={onLogin}
+              onLogout={onLogout}
+              isDesktop={isDesktop}
+              workspacePath={workspacePath}
+              workspaceIdentity={workspaceIdentity}
+              trigger={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-6 rounded-full p-0 [app-region:no-drag]"
+                  aria-label={profileBadge}
+                  title={profileBadge}
                 >
-                  <ZCodeStartupLogoBadge size="titlebar" animated={false} />
-                </span>
-                <SidebarToggleIcon className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
-              </DesktopTopOverlayActionButton>
-            )}
-
-            {isMacDesktop && (
-              <DesktopTopOverlayActionButton
-                title={toggleSidebarTitle}
-                shortcut={toggleSidebarShortcutLabel}
-                ariaLabel={toggleSidebarTitle}
-                onClick={onToggleSidebar}
-              >
-                <SidebarToggleIcon className="size-4" />
-              </DesktopTopOverlayActionButton>
-            )}
-
-            {/* 远程控制移动端左上角空间有限，任务前进/后退在这里会与主操作拥挤重叠。*/}
-            {hideTaskNavigationButtons ? null : (
-              <>
-                <DesktopTopOverlayActionButton
-                  title={taskBackTitle}
-                  shortcut={goBackShortcutLabel}
-                  ariaLabel={taskBackTitle}
-                  testId="desktop-top-nav-back"
-                  disabled={!canTaskNavBack}
-                  onClick={onGoBack}
-                >
-                  <ArrowLeftIcon className="size-4" />
-                </DesktopTopOverlayActionButton>
-                <DesktopTopOverlayActionButton
-                  title={taskForwardTitle}
-                  shortcut={goForwardShortcutLabel}
-                  ariaLabel={taskForwardTitle}
-                  disabled={!canTaskNavForward}
-                  onClick={onGoForward}
-                >
-                  <ArrowRightIcon className="size-4" />
-                </DesktopTopOverlayActionButton>
-              </>
-            )}
+                  <WorkspaceProfileAvatar user={user} loading={isRestoringOAuthSession} size="sm" />
+                </Button>
+              }
+            />
+            <span
+              data-testid="fungu-titlebar-brand"
+              className="select-none text-ui-base font-semibold text-foreground"
+            >
+              Fungu
+            </span>
 
             <div
               aria-hidden={!isNewTaskButtonVisible}
@@ -210,7 +194,6 @@ export function DesktopTopOverlay({
               </DesktopTopOverlayActionButton>
             </div>
 
-            {/* <div className="flex items-center [app-region:no-drag]"> */}
             {/* 侧栏收起后，更新按钮之前会跟着“展开态的容器宽度阈值”一起被隐藏。
                   但收起态本身已经改成把操作集中到顶部浮层里，如果这里还继续依赖侧栏宽度判断，
                   用户就会在最需要全局入口的时候反而看不到更新按钮。
@@ -235,7 +218,6 @@ export function DesktopTopOverlay({
               isMacDesktop={isMacDesktop}
               isWindowsDesktop={isWindowsDesktop}
             />
-            {/* </div> */}
           </div>
         </div>
       </div>
