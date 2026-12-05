@@ -306,7 +306,12 @@ export const CanvasView = memo(function CanvasView({
   const activateNode = useCallback(
     (node: CanvasNode) => {
       if (node.kind === "task") {
-        setSelectedKey(node.key);
+        // Fungu: node chat tidak menyimpan selectedKey sendiri. Penanda solid-nya diturunkan dari
+        // sesi aktif di chat room (`activeTaskId` workspace ini). Kalau selectedKey tetap diisi,
+        // membuka draf lewat tombol + (yang mengosongkan activeTaskId) meninggalkan chat lama
+        // solid padahal composer masih kosong (keluhan 2026-12-06). selectedKey hanya untuk sorot
+        // node project/akar; di sini justru harus dilepas.
+        setSelectedKey(null);
         setSelectedProjectKey(null);
         void onSelectTask(
           node.task.workspacePath,
@@ -580,7 +585,9 @@ export const CanvasView = memo(function CanvasView({
         active={active}
         dim={dim}
         later={laterTaskKeys?.has(node.key) ?? false}
-        selected={selectedKey === node.key || menuTaskKey === node.key}
+        // `active` sudah memberi gaya solid; `selected` hanya dipinjam selama menu klik kanan
+        // terbuka sebagai penanda target (docs/fungu/kanvas.md).
+        selected={menuTaskKey === node.key}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         title={node.task.title.trim() || untitledLabel}

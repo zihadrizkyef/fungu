@@ -99,7 +99,7 @@ Tidak ada kolom baru di tabel upstream.
 | --- | --- |
 | Klik node chat | Buka chat di area kanan; node itu menjadi satu-satunya penanda sesi aktif. Chat terakhir di workspace lain tetap tersimpan di store tetapi tidak ikut menyala; bila chat room tanpa sesi (draf), tidak ada node chat yang menyala. |
 | Klik node project | Sorot project, redupkan project/chat lain; klik lagi melepas. Di panel sempit, kamera fit ke subtree project. |
-| Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. |
+| Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. 2026-12-06: setelah **+** tidak ada node chat yang solid—chat yang tadi dibuka berhenti menyala begitu chat room menampilkan draf kosong, karena pilihan chat tidak lagi disimpan terpisah dari sesi aktif. |
 | Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
 | Klik dua kali latar | Menu cepat: Proyek baru, Chat baru, Rapikan. |
 | Klik kanan node project | Buka menu project di titik kursor dengan satu aksi: **Lepas fokus** (`Unfocus project`). Memanggil `setProjectFocused(project, false)` lewat jalur yang sama dengan kotak centang dialog Fokus: node project dan chat-nya hilang dari kanvas, sedangkan preferensi centang chat tetap disimpan. Node **Tanpa proyek** dan node akar tidak punya project untuk dilepas, jadi memakai menu latar. 2026-12-04. |
@@ -132,7 +132,10 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   `--fungu-canvas-brand-ink`. Aturan penanda (2026-12-02): node solid merepresentasikan sesi yang
   sedang aktif di chat room. `is-active` hanya untuk `activeTaskId` milik `activeWorkspaceKey`
   (workspace jendela ini), jadi chat terakhir di workspace lain tidak ikut menyala; bila chat room
-  menampilkan draf/tanpa sesi, tidak ada node chat yang menyala. Node project yang di-klik tetap
+  menampilkan draf/tanpa sesi, tidak ada node chat yang menyala. Node chat tidak punya state
+  "terpilih" terpisah: `selectedKey` hanya untuk node project/akar, sedangkan node chat memakai
+  `activeTaskId` (2026-12-06, sebelumnya `selectedKey` tidak ikut dilepas saat draf dibuka sehingga
+  chat lama tetap solid). Node project yang di-klik tetap
   memakai gaya solid ini sebagai mode sorot (bukan penanda sesi). Sebelumnya semua workspace ikut
   menyala karena membaca `activeTaskId` tiap workspace, sehingga terlihat seperti beberapa node
   terpilih. Ini
