@@ -3005,8 +3005,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             // Fungu 2026-12-04: di atas kanvas layar penuh, kolom chat jadi kartu mengambang di
             // kanan. Lebarnya dari CSS var (default 30% jendela) dan selalu menyisakan ruang
             // kanvas di kiri supaya node masih bisa diklik.
+            // Fungu 2026-12-05: inset 12px rata di atas/kanan/bawah. Sebelumnya kanan/bawah 6px
+            // tapi atas 12px karena strip drag ikut dihitung, jadi kartu terlihat menempel tepi.
             isFloatingChatPanel
-              ? "absolute inset-y-0 right-0 z-20 w-[var(--workspace-chat-float-width)] min-w-[360px] max-w-[calc(100%-280px)] flex-none p-1.5"
+              ? "absolute inset-y-0 right-0 z-20 w-[var(--workspace-chat-float-width)] min-w-[360px] max-w-[calc(100%-280px)] flex-none p-3"
               : cn(
                   "min-w-[320px] flex-1",
                   hasDesktopPanelInset ? (isWindowsDesktop ? "pr-1.5 pb-1.5" : "pr-1 pb-1") : "p-0",
@@ -3030,14 +3032,19 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               onPointerMove={handleChatFloatResizeMove}
               onPointerUp={(event) => finishChatFloatResize(event)}
               className={cn(
-                "group/handle absolute inset-y-2 -left-1 z-30 w-2 touch-none cursor-ew-resize outline-none [app-region:no-drag] focus:outline-none focus-visible:ring-0",
+                // Fungu 2026-12-05: inset-y-3/left-3 + translate menaruh garis handel tepat di
+                // tepi kiri kartu (p-3), bukan di tepi kolom #content seperti sebelumnya.
+                "group/handle absolute inset-y-3 left-3 z-30 w-2 -translate-x-1/2 touch-none cursor-ew-resize outline-none [app-region:no-drag] focus:outline-none focus-visible:ring-0",
                 "after:pointer-events-none after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-foreground-subtlest/50 after:opacity-0 after:transition-opacity after:content-['']",
                 "hover:after:opacity-100 focus-visible:after:opacity-100",
               )}
             />
           ) : null}
           {
-            hasDesktopPanelInset && (
+            // Fungu 2026-12-05: strip drag ekstra hanya untuk panel yang menempel tepi. Kartu
+            // chat mengambang sudah punya header `[app-region:drag]`, dan strip ini membuat jarak
+            // atas kartu 6px lebih besar dari kanan/bawah.
+            hasDesktopPanelInset && !isFloatingChatPanel && (
               <div className={cn("w-full [app-region:drag]", isWindowsDesktop ? "h-1.5" : "h-1")} />
             ) /* 修复 macOS 顶部窗口控制按钮被 header 遮挡无法点击的问题 */
           }
@@ -3054,8 +3061,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               isFullView && "relative",
               // Fungu: bingkai kartu chat mengambang (border, radius, shadow) dipasang di sini;
               // frame percakapan di dalamnya tidak lagi menggambar kartu sendiri.
+              // Fungu 2026-12-05: radius 12px (bukan --workspace-panel-radius 6px Windows) supaya
+              // sudut kartu terbaca sebagai elemen mengambang, bukan panel yang menempel tepi.
               isFloatingChatPanel &&
-                "overflow-hidden rounded-[var(--workspace-panel-radius)] border-[0.5px] border-border bg-background shadow-lg",
+                "overflow-hidden rounded-xl border-[0.5px] border-border bg-background shadow-lg",
             )}
           >
             <ResizablePanel

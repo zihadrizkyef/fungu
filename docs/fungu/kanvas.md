@@ -189,10 +189,14 @@ floating aja di kanan dan lebarnya 30% tapi tetep bisa di resize".
   `w-[var(--workspace-sidebar-panel-width)] max-w-[50%]`), tanpa handel resize sidebar. Lebar 700 px
   yang dulu diminta lewat `onRequestSidebarWidth` tidak dipakai lagi di mode ini.
 - **Panel chat:** kolom `#content` menjadi kartu mengambang `position: absolute` di kanan dengan
-  lebar `var(--workspace-chat-float-width)` (default `30%` jendela), margin kecil dari tepi atas /
-  kanan / bawah, `rounded`, border, dan shadow. Isinya tidak berubah: header sesi, percakapan,
-  composer, terminal, dan side pane (browser / code viewer) tetap di kolom yang sama.
-- **Resize:** handel tipis di tepi kiri kartu chat (pointer + keyboard ←/→), lebar disimpan di
+  lebar `var(--workspace-chat-float-width)` (default `30%` jendela), **inset 12 px rata di atas,
+  kanan, dan bawah**, `rounded-xl` (12 px), border, dan shadow. Strip drag ekstra di atas kartu
+  dihapus karena header sesi sudah menjadi area drag; sebelumnya strip itu membuat jarak atas 12 px
+  sementara kanan/bawah 6 px sehingga kartu terlihat menempel tepi. Isinya tidak berubah: header
+  sesi, percakapan, composer, terminal, dan side pane (browser / code viewer) tetap di kolom yang
+  sama.
+- **Resize:** handel tipis di tepi kiri kartu chat (pointer + keyboard ←/→), garis handel tepat di
+  tepi kartu mengikuti inset 12 px, lebar disimpan di
   `localStorage` kunci `fungu:workspace-shell:chat-float-width-px`. Batas: min 360 px (lebar minimum
   composer), maks 70% lebar jendela dan selalu menyisakan ≥ 280 px kanvas di kiri.
 - **Saat sidebar disembunyikan** (tombol Ctrl/⌘+B), kanvas ikut hilang dan kolom chat kembali
