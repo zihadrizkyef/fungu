@@ -219,16 +219,17 @@ export function useRootWorkspaceActions({
           projectId,
           taskGroupId,
         });
-      // 附件交接：项目创建沿用旧草稿 handoff；草稿 prompt 走 initialAttachments（见
-      // docs/fungu/draft-prompt.md §3）。两者都只在 renderer 内存中暂存 File/路径。
-      const stagedAttachments = options?.initialComposerDraft?.attachments ?? options?.initialAttachments;
-      if (stagedAttachments?.length) {
+      // 附件交接：项目创建沿用旧草稿 handoff（空数组也要清空目标输入区的旧附件）；草稿
+      // prompt 走 initialAttachments。两者都只在 renderer 内存中暂存 File/路径。
+      const handoffAttachments = options?.initialComposerDraft?.attachments;
+      const stagedAttachments = handoffAttachments ?? options?.initialAttachments;
+      if (handoffAttachments !== undefined || stagedAttachments?.length) {
         stageV4ComposerDraftAttachments(
           workspacePath,
           workspaceIdentity,
           useZCodeSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
             .draftFocusVersion,
-          stagedAttachments,
+          stagedAttachments ?? [],
         );
       }
       // 项目草稿只由接收目录的 Root 初始化；mention 的尾空格属于编辑内容。
