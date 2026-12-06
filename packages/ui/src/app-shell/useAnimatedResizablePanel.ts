@@ -98,10 +98,15 @@ export function useAnimatedResizablePanel({
   };
 }
 
+// 2026-12-06: `ease-out` bawaan terlalu cepat di awal lalu menyisakan ekor panjang, sehingga
+// panel kanan terasa "patah" saat dibuka. Pakai kurva drawer ala iOS (0.32, 0.72, 0, 1) dengan
+// 260 ms: mulai pelan, jarak terbesar jatuh di 10-25 frame, dan berhenti tanpa overshoot.
+// Durasi dan kurva harus sama dengan animasi lebar `#content` di WorkspaceShellLayout
+// (useToggleWidthAnimation) agar kedua kartu bergerak sebagai satu kesatuan.
 const WIDTH_TRANSITION_CLASSES = [
   "transition-[flex-grow]",
-  "duration-200",
-  "ease-out",
+  "duration-[260ms]",
+  "ease-[cubic-bezier(0.32,0.72,0,1)]",
   "motion-reduce:transition-none",
 ];
 

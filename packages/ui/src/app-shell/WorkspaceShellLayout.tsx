@@ -85,6 +85,7 @@ import {
 import { AnimatedTerminalPanel } from "@/app-shell/AnimatedTerminalPanel.js";
 import { SIDE_PANE_DEFAULT_EXPANDED_SIZE } from "@/app-shell/sidePaneLayout.js";
 import { useAnimatedResizablePanel } from "@/app-shell/useAnimatedResizablePanel.js";
+import { useToggleWidthAnimation } from "@/app-shell/useToggleWidthAnimation.js";
 import { ensureTaskNavigationWorkspace } from "@/app-shell/taskNavigationWorkspace.js";
 
 import {
@@ -954,6 +955,12 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     rememberExpandedSize: true,
     resizeOnInitialVisibleMount: false,
     animateWidth: true,
+  });
+  // Fungu 2026-12-06: kolom pembungkus dua kartu mengambang ikut dianimasikan lebarnya saat
+  // toggle, supaya kartu chat tidak melompat sebelum kartu side pane sempat memanjang.
+  const chatFloatColumnRef = useRef<HTMLDivElement | null>(null);
+  useToggleWidthAnimation(chatFloatColumnRef, isSidePaneVisible, {
+    enabled: isFloatingChatPanel,
   });
   const mobileSidePanePanelRef = useRef<PanelImperativeHandle | null>(null);
   const mobileSidePanePanelElementRef = useRef<HTMLDivElement | null>(null);
@@ -3074,6 +3081,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         ) : null}
         {/* 右侧主工作区：上方 header，下面左侧会话+终端，右侧共享 browser/code-viewer 槽位 */}
         <div
+          ref={chatFloatColumnRef}
           data-panel=""
           id="content"
           className={cn(
