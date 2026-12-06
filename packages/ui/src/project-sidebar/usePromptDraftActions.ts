@@ -1,17 +1,20 @@
 import { useCallback } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import type { ChatComposerAttachment } from "@/lib/chatAttachments.js";
+import { composerAttachmentsFromDraft } from "@/lib/promptDraftAttachments.js";
 import { usePromptDraftStore, type PromptDraft } from "@/store/promptDraftStore.js";
 
 /**
- * Fungu: 新建 chat 入口（index.tsx 的 start），草稿与普通新建共用同一条路径，只多带 initialPrompt。
- * 预填只写 composer，不发送；门禁（登录、额度）沿用新建 chat 的既有逻辑。
+ * Fungu: 新建 chat 入口（index.tsx 的 start），草稿与普通新建共用同一条路径，只多带 initialPrompt
+ * 和草稿附件；附件由 Root 在内存中交给新 composer，不进入 localStorage 之外的任何通道。
  */
 export type StartDraftChat = (
   projectId: string | undefined,
   hostId: string | undefined,
   taskGroupId: undefined,
   initialPrompt: string,
+  initialAttachments?: readonly ChatComposerAttachment[],
 ) => unknown;
 
 /**
@@ -38,10 +41,13 @@ export function usePromptDraftActions(startChat: StartDraftChat) {
     [intl, restoreDraft],
   );
 
-  // 先交给新建 chat 预填，成功调用后才移出草稿；撤销放回原草稿（composer 内的文本仍可编辑）。
+  // 先交给新建 chat 预填（文本 + 附件），成功调用后才移出草稿；撤销放回原草稿。
   const runDraft = useCallback(
     (draft: PromptDraft) => {
-      startChat(draft.projectId ?? undefined, draft.hostId, undefined, draft.text);
+      const attachments = draft.attachments?.length
+        ? composerAttachmentsFromDraft(draft.attachments)
+        : undefined;
+      startChat(draft.projectId ?? undefined, draft.hostId, undefined, draft.text, attachments);
       const removed = removeDraft(draft.id);
       if (removed) showUndoToast(intl.formatMessage({ id: "promptDraft.moved" }), removed);
     },

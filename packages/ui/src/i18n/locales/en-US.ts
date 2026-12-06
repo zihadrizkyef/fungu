@@ -463,7 +463,7 @@ const enUS: Record<string, string> = {
   "promptDraft.deleted": "Draft deleted",
   "promptDraft.moved": "Draft moved to composer",
   "promptDraft.undo": "Undo",
-  "promptDraft.attachmentsUnsupported": "Drafts can't keep attachments yet",
+  "promptDraft.attachmentsUnsupported": "This attachment can't be saved in a draft",
   "project.canvasResumeFocus": "Focus again",
   "project.canvasArchiveChat": "Archive chat",
   "project.canvasMarkDoneToast": "\"{title}\" marked done",

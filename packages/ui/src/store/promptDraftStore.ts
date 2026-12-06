@@ -6,6 +6,10 @@
  */
 import { create } from "zustand";
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
+import {
+  isPromptDraftAttachment,
+  type PromptDraftAttachment,
+} from "@/lib/promptDraftAttachments.js";
 
 export interface PromptDraft {
   id: string;
@@ -15,6 +19,8 @@ export interface PromptDraft {
   workspacePath: string;
   workspaceIdentity?: string;
   text: string;
+  /** 附件只存路径引用，不存 File/base64；旧草稿可能没有该字段。 */
+  attachments?: PromptDraftAttachment[];
   createdAt: number;
 }
 
@@ -38,6 +44,8 @@ function isPromptDraft(value: unknown): value is PromptDraft {
     typeof draft.workspacePath === "string" &&
     (draft.workspaceIdentity === undefined || typeof draft.workspaceIdentity === "string") &&
     typeof draft.text === "string" &&
+    (draft.attachments === undefined ||
+      (Array.isArray(draft.attachments) && draft.attachments.every(isPromptDraftAttachment))) &&
     typeof draft.createdAt === "number" &&
     Number.isFinite(draft.createdAt)
   );
@@ -102,6 +110,9 @@ export const usePromptDraftStore = create<PromptDraftState>()((set, get) => {
           ? { workspaceIdentity: input.workspaceIdentity }
           : {}),
         text: input.text,
+        ...(input.attachments !== undefined && input.attachments.length > 0
+          ? { attachments: input.attachments }
+          : {}),
         createdAt: Date.now(),
       };
       commit(sortDrafts([...get().drafts, draft]));

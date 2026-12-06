@@ -319,7 +319,7 @@ const jaJP: Record<string, string> = {
   "promptDraft.deleted": "下書きを削除しました",
   "promptDraft.moved": "下書きを入力欄に移動しました",
   "promptDraft.undo": "元に戻す",
-  "promptDraft.attachmentsUnsupported": "下書きにはまだ添付ファイルを保存できません",
+  "promptDraft.attachmentsUnsupported": "この添付ファイルは下書きに保存できません",
   "project.canvasResumeFocus": "再度フォーカス",
   "project.canvasArchiveChat": "チャットをアーカイブ",
   "project.canvasMarkDoneToast": "「{title}」を完了しました",

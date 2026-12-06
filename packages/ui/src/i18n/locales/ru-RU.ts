@@ -308,7 +308,7 @@ const ruRU: Record<string, string> = {
   "promptDraft.deleted": "Черновик удалён",
   "promptDraft.moved": "Черновик перенесён в поле ввода",
   "promptDraft.undo": "Отменить",
-  "promptDraft.attachmentsUnsupported": "Черновики пока не могут сохранять вложения",
+  "promptDraft.attachmentsUnsupported": "Это вложение нельзя сохранить в черновике",
   "project.canvasResumeFocus": "Вернуть в фокус",
   "project.canvasArchiveChat": "Архивировать чат",
   "project.canvasMarkDoneToast": "«{title}» отмечен выполненным",
