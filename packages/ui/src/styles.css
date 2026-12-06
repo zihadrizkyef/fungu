@@ -94,6 +94,9 @@ body,
      batas atas kanvas, panel sidebar, dan kartu chat. 40px mengikuti toolbar aplikasi
      desktop pada umumnya; jangan menulis 40px/64px langsung di komponen lain. */
   --fungu-app-toolbar-height: 40px;
+  /* Fungu: lebar satu tombol caption Windows 11. Dipakai DesktopWindowControls supaya
+     minimize/maximize/close rata kanan tanpa celah, sama seperti jendela native. */
+  --fungu-caption-button-width: 46px;
   --color-remote-continuity-panel: #202124;
   --color-remote-continuity-panel-surface: #2c2d30;
   --color-remote-continuity-panel-foreground: #f8f8f8;

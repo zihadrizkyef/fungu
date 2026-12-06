@@ -47,6 +47,7 @@ import {
 import { requestV4ComposerDraftWorkspaceTransfer } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
 import { ProjectComposerMenu, ProjectDirectoryProvider } from "@/project-sidebar/index.js";
 import { DesktopTopOverlay } from "@/DesktopTopOverlay.js";
+import { FunguTitleBarBreadcrumb } from "@/FunguTitleBarBreadcrumb.js";
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
 import { WorkspacePluginPreview } from "@/workspace-plugin-preview/index.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
@@ -2938,6 +2939,11 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             data-testid="fungu-app-toolbar-drag-region"
             className="absolute inset-x-0 top-0 z-10 h-[var(--fungu-app-toolbar-height)] [app-region:drag]"
           />
+        ) : null}
+        {/* Fungu 2026-12-06 (redesign toolbar): konteks proyek/sesi mengisi ruang tengah
+            bar supaya tidak terasa kosong. Desktop-only; web memakai header biasa. */}
+        {isDesktop ? (
+          <FunguTitleBarBreadcrumb projectName={projectName} taskTitle={activeTaskTitle} />
         ) : null}
         {/* Fungu: toolbar app untuk aksi header. Kartu chat tidak lagi memuat help/terminal/
             side pane atau tombol jendela, jadi area itu tetap bersih (docs/fungu/kanvas.md). */}

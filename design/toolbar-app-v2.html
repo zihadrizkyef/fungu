@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu — Redesign Toolbar App (v2)</title>
+<style>
+  /* ---------- tokens: Fungu Zai Light / Zai Dark (dari packages/ui/src/styles.css) ---------- */
+  :root {
+    --ui-font: 13.5px;
+    --radius-control: 6px;
+    --toolbar-h: 40px;
+    --caption-w: 46px;
+    --pad-x: 14px;
+    --font: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1e1a16;
+    --bg-alt: #2b2620;
+    --header: #241f1a;
+    --card: #2b2620;
+    --border: rgba(255,255,255,.10);
+    --border-soft: rgba(255,255,255,.06);
+    --fg: #f5f5f4;
+    --fg-subtle: rgba(214,211,209,.62);
+    --fg-subtlest: rgba(214,211,209,.36);
+    --hover: rgba(255,255,255,.055);
+    --hover-strong: rgba(255,255,255,.09);
+    --brand: #e59a2e;
+    --brand-ink: #2b2620;
+    --danger: #c42b1c;
+    --danger-soft: rgba(255,92,92,.16);
+    --dev: #d93a30;
+    --shadow: 0 18px 46px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.35);
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg: #faf7f2;
+    --bg-alt: #f1ece5;
+    --header: #ffffff;
+    --card: #ffffff;
+    --border: rgba(13,13,13,.10);
+    --border-soft: rgba(13,13,13,.06);
+    --fg: #171412;
+    --fg-subtle: rgba(23,20,18,.60);
+    --fg-subtlest: rgba(23,20,18,.38);
+    --hover: rgba(13,13,13,.05);
+    --hover-strong: rgba(13,13,13,.085);
+    --brand: #b86f0c;
+    --brand-ink: #ffffff;
+    --danger: #c42b1c;
+    --danger-soft: rgba(224,49,49,.12);
+    --dev: #d93a30;
+    --shadow: 0 18px 46px rgba(60,44,20,.18), 0 2px 6px rgba(60,44,20,.10);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--font);
+    background:
+      radial-gradient(1200px 700px at 18% -10%, color-mix(in oklab, var(--brand) 9%, var(--bg)) 0%, transparent 60%),
+      #12100e;
+    color: #e9e4dd;
+    min-height: 100vh;
+    padding: 28px 24px 56px;
+  }
+  html[data-theme="light"] body {
+    background:
+      radial-gradient(1200px 700px at 18% -10%, color-mix(in oklab, var(--brand) 12%, #f3efe8) 0%, transparent 60%),
+      #ece7df;
+    color: #2a2520;
+  }
+
+  .page-head {
+    max-width: 1180px; margin: 0 auto 22px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  }
+  .page-title { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+  .page-sub { font-size: var(--ui-font); opacity: .62; margin-top: 5px; max-width: 640px; line-height: 1.5; }
+  .theme-switch {
+    display: inline-flex; padding: 3px; gap: 2px; border-radius: 8px;
+    border: 1px solid rgba(128,128,128,.28); background: rgba(128,128,128,.12);
+  }
+  .theme-switch button {
+    font: inherit; font-size: 12.5px; color: inherit; background: transparent; border: 0;
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; opacity: .7;
+  }
+  .theme-switch button[aria-pressed="true"] { background: var(--header); opacity: 1; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+
+  .stack { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 34px; }
+
+  .variant { }
+  .variant-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .variant-no {
+    font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--brand, #e59a2e); background: rgba(229,154,46,.14);
+    border: 1px solid rgba(229,154,46,.28); padding: 3px 8px; border-radius: 999px;
+  }
+  .variant-name { font-size: 14px; font-weight: 620; color: #efe9e1; }
+  html[data-theme="light"] .variant-name { color: #231f1b; }
+  .variant-note { font-size: 12.5px; opacity: .55; }
+
+  /* ---------- window frame ---------- */
+  .window {
+    border-radius: 12px; overflow: hidden; background: var(--bg);
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    /* mockup meniru jendela: caption flush ke tepi kanan */
+  }
+  .toolbar {
+    position: relative; height: var(--toolbar-h); display: flex; align-items: center;
+    background: var(--header); border-bottom: 1px solid var(--border-soft);
+    user-select: none;
+  }
+
+  /* sisi kiri */
+  .brand { display: flex; align-items: center; gap: 8px; padding-left: var(--pad-x); min-width: 0; }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 999px; flex: none;
+    display: grid; place-items: center; background: var(--bg-alt);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .avatar img { width: 18px; height: 18px; display: block; border-radius: 6px; }
+  .wordmark { font-size: 13.5px; font-weight: 650; letter-spacing: -0.005em; color: var(--fg); }
+  .dev {
+    display: inline-flex; align-items: center; height: 18px; padding: 0 7px;
+    border-radius: 999px; background: var(--dev); color: #fff;
+    font-size: 9.5px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase;
+    box-shadow: 0 1px 5px rgba(217,58,48,.4), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .divider-v { width: 1px; height: 18px; background: var(--border); margin: 0 4px; flex: none; }
+
+  /* tengah */
+  .center { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; }
+  .crumb {
+    display: flex; align-items: center; gap: 6px; height: 28px; max-width: 520px;
+    padding: 0 10px; border-radius: var(--radius-control); color: var(--fg-subtle);
+    font-size: 12.5px; white-space: nowrap; overflow: hidden;
+  }
+  .crumb .proj { color: var(--fg); font-weight: 560; }
+  .crumb .sep { color: var(--fg-subtlest); }
+  .crumb .task { overflow: hidden; text-overflow: ellipsis; }
+  .crumb .chev { color: var(--fg-subtlest); flex: none; }
+
+  .command {
+    display: flex; align-items: center; gap: 8px; width: min(420px, 38vw); height: 28px;
+    padding: 0 10px; border-radius: 8px; background: var(--bg-alt);
+    border: 1px solid var(--border); color: var(--fg-subtlest); font-size: 12.5px;
+  }
+  .command .kbd {
+    margin-left: auto; font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
+    padding: 2px 6px; border-radius: 5px; color: var(--fg-subtle);
+    background: var(--hover-strong); border: 1px solid var(--border);
+  }
+
+  /* sisi kanan */
+  .actions { margin-left: auto; display: flex; align-items: center; gap: 2px; padding-right: 2px; }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: var(--radius-control); border: 0; background: transparent;
+    color: var(--fg-subtle); display: grid; place-items: center; cursor: pointer; padding: 0;
+  }
+  .icon-btn:hover { background: var(--hover); color: var(--fg); }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .icon-btn.paired {
+    width: auto; padding: 0 6px 0 8px; gap: 5px; display: flex; align-items: center;
+    border: 1px solid var(--border); background: transparent;
+  }
+  .icon-btn.paired:hover { background: var(--hover); }
+  .icon-btn.paired svg:last-child { width: 14px; height: 14px; color: var(--fg-subtlest); }
+
+  .actions .divider-v { margin: 0 6px; height: 16px; }
+
+  /* kontrol jendela native Windows */
+  .caption-group { display: flex; align-self: stretch; }
+  .caption {
+    width: var(--caption-w); height: 100%; border: 0; background: transparent;
+    display: grid; place-items: center; color: var(--fg); cursor: pointer; padding: 0;
+  }
+  .caption svg { width: 10px; height: 10px; }
+  .caption:hover { background: var(--hover-strong); }
+  .caption.close:hover { background: var(--danger); color: #fff; }
+  .caption-group .caption:first-child { margin-left: 0; }
+
+  /* konten contoh di bawah toolbar */
+  .canvas {
+    position: relative; height: 132px; overflow: hidden;
+    background:
+      linear-gradient(var(--border-soft) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, var(--border-soft) 1px, transparent 1px) 0 0 / 24px 24px,
+      var(--bg);
+  }
+  .canvas::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(600px 200px at 50% 0%, color-mix(in oklab, var(--brand) 5%, transparent), transparent 70%);
+    pointer-events: none;
+  }
+  .float-card {
+    position: absolute; right: 12px; top: 12px; width: 300px; height: 96px;
+    border-radius: 10px; background: var(--card); border: 1px solid var(--border);
+    box-shadow: 0 8px 22px rgba(0,0,0,.14); padding: 12px;
+  }
+  .float-card .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--brand); display: inline-block; margin-right: 7px; }
+  .float-card .t { height: 8px; border-radius: 4px; background: var(--hover-strong); }
+  .float-card .t.short { width: 62%; margin-top: 9px; opacity: .7; }
+  .canvas .tag {
+    position: absolute; left: 14px; top: 14px; font-size: 11.5px; color: var(--fg-subtlest);
+    letter-spacing: .04em;
+  }
+
+  .spec { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .spec span {
+    font-size: 11.5px; color: var(--fg-subtle);
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px;
+    background: var(--header);
+  }
+  html[data-theme="dark"] .spec span { background: #241f1a; }
+  html[data-theme="light"] .spec span { background: #fff; }
+
+  .hint { max-width: 1180px; margin: 26px auto 0; font-size: 12px; opacity: .45; line-height: 1.6; }
+  .hint code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 11.5px; }
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <div>
+    <div class="page-title">Toolbar Fungu — tiga arah redesign</div>
+    <div class="page-sub">
+      Semua varian memakai tinggi 40&nbsp;px, tombol jendela native Windows (46&nbsp;×&nbsp;40, sudut lurus, flush kanan),
+      dan padding kiri 14&nbsp;px. Yang berbeda hanya cara mengisi ruang tengah.
+    </div>
+  </div>
+  <div class="theme-switch" role="group" aria-label="Tema">
+    <button id="btn-dark" aria-pressed="true">Dark</button>
+    <button id="btn-light" aria-pressed="false">Light</button>
+  </div>
+</div>
+
+<div class="stack">
+
+  <!-- ================= VARIANT 1 ================= -->
+  <section class="variant">
+    <div class="variant-head">
+      <span class="variant-no">01</span>
+      <span class="variant-name">Konservatif</span>
+      <span class="variant-note">— struktur sekarang, dirapikan. Ruang tengah dibiarkan kosong.</span>
+    </div>
+    <div class="window">
+      <div class="toolbar">
+        <div class="brand">
+          <span class="avatar"><img src="../packages/ui/src/assets/fungu-logo.svg" alt="" /></span>
+          <span class="wordmark">Fungu</span>
+          <span class="dev">Dev</span>
+        </div>
+        <div class="actions">
+          <button class="icon-btn paired" title="Workspace">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <span class="divider-v"></span>
+          <button class="icon-btn" title="Bagikan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></button>
+          <button class="icon-btn" title="Bantuan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.4"/><path d="M12 17h.01"/></svg></button>
+          <button class="icon-btn" title="Terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></button>
+          <button class="icon-btn" title="Panel samping"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+          <span class="divider-v"></span>
+          <div class="caption-group">
+            <button class="caption" title="Minimize"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="M1 5.5h8"/></svg></button>
+            <button class="caption" title="Maximize"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="1.5" y="1.5" width="7" height="7"/></svg></button>
+            <button class="caption close" title="Close"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="m1.5 1.5 7 7"/><path d="m8.5 1.5-7 7"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="canvas">
+        <span class="tag">KANVAS</span>
+        <div class="float-card">
+          <div><span class="dot"></span><span style="font-size:12px;color:var(--fg)">Sesi aktif</span></div>
+          <div class="t" style="margin-top:10px"></div>
+          <div class="t short"></div>
+        </div>
+      </div>
+    </div>
+    <div class="spec">
+      <span>padding kiri 14 px</span>
+      <span>ikon aksi 28 px, gap 2 px</span>
+      <span>divider sebelum caption</span>
+      <span>caption 46 × 40, close merah</span>
+    </div>
+  </section>
+
+  <!-- ================= VARIANT 2 ================= -->
+  <section class="variant">
+    <div class="variant-head">
+      <span class="variant-no">02</span>
+      <span class="variant-name">Breadcrumb tengah</span>
+      <span class="variant-note">— rekomendasi. Proyek › sesi aktif mengisi tengah, tetap tenang.</span>
+    </div>
+    <div class="window">
+      <div class="toolbar">
+        <div class="brand">
+          <span class="avatar"><img src="../packages/ui/src/assets/fungu-logo.svg" alt="" /></span>
+          <span class="wordmark">Fungu</span>
+          <span class="dev">Dev</span>
+        </div>
+        <div class="center">
+          <div class="crumb">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand);flex:none"><path d="M4 7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/></svg>
+            <span class="proj">Fungu</span>
+            <span class="sep">/</span>
+            <span class="task">Redesign toolbar jendela</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="icon-btn paired" title="Workspace">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <span class="divider-v"></span>
+          <button class="icon-btn" title="Bagikan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></button>
+          <button class="icon-btn" title="Bantuan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.4"/><path d="M12 17h.01"/></svg></button>
+          <button class="icon-btn" title="Terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></button>
+          <button class="icon-btn" title="Panel samping"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+          <span class="divider-v"></span>
+          <div class="caption-group">
+            <button class="caption" title="Minimize"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="M1 5.5h8"/></svg></button>
+            <button class="caption" title="Maximize"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="1.5" y="1.5" width="7" height="7"/></svg></button>
+            <button class="caption close" title="Close"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="m1.5 1.5 7 7"/><path d="m8.5 1.5-7 7"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="canvas">
+        <span class="tag">KANVAS</span>
+        <div class="float-card">
+          <div><span class="dot"></span><span style="font-size:12px;color:var(--fg)">Sesi aktif</span></div>
+          <div class="t" style="margin-top:10px"></div>
+          <div class="t short"></div>
+        </div>
+      </div>
+    </div>
+    <div class="spec">
+      <span>breadcrumb proyek › sesi</span>
+      <span>truncate di tengah</span>
+      <span>non-interaktif (judul dokumen)</span>
+      <span>caption native</span>
+    </div>
+  </section>
+
+  <!-- ================= VARIANT 3 ================= -->
+  <section class="variant">
+    <div class="variant-head">
+      <span class="variant-no">03</span>
+      <span class="variant-name">Command center</span>
+      <span class="variant-note">— pola title bar VS Code/Chrome. Butuh perilaku pencarian baru.</span>
+    </div>
+    <div class="window">
+      <div class="toolbar">
+        <div class="brand">
+          <span class="avatar"><img src="../packages/ui/src/assets/fungu-logo.svg" alt="" /></span>
+          <span class="wordmark">Fungu</span>
+          <span class="dev">Dev</span>
+        </div>
+        <div class="center">
+          <div class="command">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+            <span>Cari proyek, sesi, atau perintah…</span>
+            <span class="kbd">Ctrl K</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="icon-btn paired" title="Workspace">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <span class="divider-v"></span>
+          <button class="icon-btn" title="Bagikan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></button>
+          <button class="icon-btn" title="Bantuan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.4"/><path d="M12 17h.01"/></svg></button>
+          <button class="icon-btn" title="Terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></button>
+          <button class="icon-btn" title="Panel samping"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+          <span class="divider-v"></span>
+          <div class="caption-group">
+            <button class="caption" title="Minimize"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="M1 5.5h8"/></svg></button>
+            <button class="caption" title="Maximize"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="1.5" y="1.5" width="7" height="7"/></svg></button>
+            <button class="caption close" title="Close"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="m1.5 1.5 7 7"/><path d="m8.5 1.5-7 7"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="canvas">
+        <span class="tag">KANVAS</span>
+        <div class="float-card">
+          <div><span class="dot"></span><span style="font-size:12px;color:var(--fg)">Sesi aktif</span></div>
+          <div class="t" style="margin-top:10px"></div>
+          <div class="t short"></div>
+        </div>
+      </div>
+    </div>
+    <div class="spec">
+      <span>pill 28 px</span>
+      <span>shortcut Ctrl K</span>
+      <span>butuh state &amp; menu command baru</span>
+    </div>
+  </section>
+
+</div>
+
+<p class="hint">
+  Catatan ukuran: bar 40&nbsp;px, tombol jendela 46&nbsp;×&nbsp;40&nbsp;px mengikuti proporsi caption Windows 11
+  (ikon 10&nbsp;px, stroke 1). Tombol aksi 28&nbsp;px; seluruh target tetap ≥ 28&nbsp;px karena tinggi bar terbatas.
+</p>
+
+<script>
+  const html = document.documentElement;
+  const dark = document.getElementById("btn-dark");
+  const light = document.getElementById("btn-light");
+  function setTheme(theme) {
+    html.dataset.theme = theme;
+    dark.setAttribute("aria-pressed", String(theme === "dark"));
+    light.setAttribute("aria-pressed", String(theme === "light"));
+    try { localStorage.setItem("fungu-toolbar-mockup-theme", theme); } catch {}
+  }
+  dark.addEventListener("click", () => setTheme("dark"));
+  light.addEventListener("click", () => setTheme("light"));
+  const paramTheme = new URLSearchParams(location.search).get("theme");
+  if (paramTheme === "light" || paramTheme === "dark") {
+    setTheme(paramTheme);
+  } else {
+    try {
+      const saved = localStorage.getItem("fungu-toolbar-mockup-theme");
+      if (saved === "light" || saved === "dark") setTheme(saved);
+    } catch {}
+  }
+</script>
+</body>
+</html>

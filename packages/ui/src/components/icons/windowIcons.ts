@@ -7,30 +7,24 @@ import { createLucideIcon } from "lucide-react";
  */
 export const DEFAULT_LUCIDE_STROKE_WIDTH = 1.5;
 
-// 用户提供的窗口图形使用 Lucide 渲染，去掉白底并继承主题前景色及全局线宽。
+// Fungu 2026-12-06 (redesign toolbar): keempat ikon caption memakai geometri Windows 11
+// (kotak sudut lurus 10 px, garis 1 px pada render 12 px). Path ditulis dalam viewBox 24
+// supaya tetap bisa dipakai `createLucideIcon`; DesktopWindowControls merender `size-3`
+// (12 px) dengan strokeWidth 2, sehingga garis di layar tetap ±1 px.
 export const WindowMaximizeIcon = createLucideIcon("WindowMaximize", [
-  [
-    "path",
-    {
-      d: "M17.4444 5H6.55556C5.69645 5 5 5.69645 5 6.55556V17.4444C5 18.3036 5.69645 19 6.55556 19H17.4444C18.3036 19 19 18.3036 19 17.4444V6.55556C19 5.69645 18.3036 5 17.4444 5Z",
-      key: "frame",
-    },
-  ],
+  ["rect", { x: "2", y: "2", width: "20", height: "20", key: "frame" }],
 ]);
 
 export const WindowRestoreIcon = createLucideIcon("WindowRestore", [
-  ["path", { d: "M9 5H13C16.3137 5 19 7.68629 19 11V15", key: "back" }],
-  ["rect", { x: "5", y: "9", width: "10", height: "10", rx: "2", key: "front" }],
+  ["path", { d: "M8 3h13v13", key: "back" }],
+  ["rect", { x: "3", y: "8", width: "13", height: "13", key: "front" }],
 ]);
 
-// Fungu 2026-12-06: Minimize dan Close memakai glif caption aplikasi desktop pada umumnya
-// (garis tipis ±10 px) supaya tombol jendela terasa native, bukan ikon Lucide umum.
-// Lucide default stroke 1.5 terlalu tebal; DesktopWindowControls memakai strokeWidth 1.
 export const WindowMinimizeIcon = createLucideIcon("WindowMinimize", [
-  ["path", { d: "M5 12h14", key: "line" }],
+  ["path", { d: "M2 12h20", key: "line" }],
 ]);
 
 export const WindowCloseIcon = createLucideIcon("WindowClose", [
-  ["path", { d: "M5.5 5.5 18.5 18.5", key: "first" }],
-  ["path", { d: "M18.5 5.5 5.5 18.5", key: "second" }],
+  ["path", { d: "M2 2 22 22", key: "first" }],
+  ["path", { d: "M22 2 2 22", key: "second" }],
 ]);

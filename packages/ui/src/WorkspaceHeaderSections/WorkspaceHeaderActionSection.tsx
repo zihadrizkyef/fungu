@@ -82,7 +82,11 @@ export function WorkspaceHeaderActionSection({
         />
       ) : null}
       {showWindowControls && (!isSidePaneOpen || showPanelControlsWhenSidePaneOpen) ? (
-        <DesktopWindowControls />
+        <>
+          {/* Fungu: pemisah tipis antara aksi toolbar dan caption Windows yang rata kanan. */}
+          <span aria-hidden="true" className="mx-1.5 h-4 w-px shrink-0 bg-border" />
+          <DesktopWindowControls />
+        </>
       ) : null}
     </div>
   );
