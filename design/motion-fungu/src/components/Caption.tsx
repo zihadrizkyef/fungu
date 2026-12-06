@@ -149,3 +149,65 @@ export const SceneRail: React.FC<{
     </div>
   );
 };
+
+export type ChipState = 'idle' | 'active' | 'done';
+
+const CHIPS = ['Fokus', 'Bekerja', 'Nanti', 'Selesai', 'Draf'] as const;
+
+/**
+ * Rel status node: penunjuk keadaan yang sedang didemokan. Mengikuti bahasa visual
+ * node (bukan kartu fitur) supaya terasa satu sistem dengan kanvas.
+ */
+export const StatusRail: React.FC<{
+  states: Partial<Record<(typeof CHIPS)[number], ChipState>>;
+  scale?: number;
+  appear?: number;
+}> = ({states, scale = 1, appear = 1}) => (
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 7 * scale,
+      flexWrap: 'wrap',
+      opacity: appear,
+      fontFamily: FONT.ui,
+    }}
+  >
+    {CHIPS.map((chip) => {
+      const state = states[chip] ?? 'idle';
+      const active = state === 'active';
+      const done = state === 'done';
+      return (
+        <div
+          key={chip}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6 * scale,
+            height: 26 * scale,
+            padding: `0 ${10 * scale}px`,
+            borderRadius: 99,
+            border: `1px solid ${active ? 'rgba(229,154,46,0.85)' : done ? 'rgba(229,154,46,0.35)' : C.border}`,
+            background: active ? C.amber : 'rgba(250,247,242,0.03)',
+            color: active ? '#241a0b' : done ? C.inkMuted : C.inkFaint,
+            fontSize: 11.5 * scale,
+            fontWeight: active ? 650 : 500,
+            letterSpacing: '0.01em',
+            transform: `scale(${active ? 1.04 : 1})`,
+            boxShadow: active ? '0 4px 14px rgba(229,154,46,0.28)' : 'none',
+          }}
+        >
+          <span
+            style={{
+              width: 5 * scale,
+              height: 5 * scale,
+              borderRadius: 99,
+              background: active ? '#241a0b' : done ? C.amber : C.inkGhost,
+            }}
+          />
+          {chip}
+        </div>
+      );
+    })}
+  </div>
+);

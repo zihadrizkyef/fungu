@@ -3,9 +3,8 @@ import {AbsoluteFill, Composition, Still} from 'remotion';
 import './fonts';
 import {FunguDemo, FunguLogoOnly, totalFrames} from './FunguDemo';
 import {SceneLogo} from './scenes/SceneLogo';
-import {SceneKanvas} from './scenes/SceneKanvas';
+import {ScenePeta} from './scenes/ScenePeta';
 import {SceneClaude} from './scenes/SceneClaude';
-import {SceneSelesai} from './scenes/SceneSelesai';
 import {SceneOutro} from './scenes/SceneOutro';
 import {Backdrop} from './components/Backdrop';
 import {Format} from './layout';
@@ -29,13 +28,16 @@ const Frame: React.FC<{
 );
 
 /** Still untuk audit visual per scene tanpa render video penuh. */
-const StillLogo: React.FC = () => <Frame scene={SceneLogo} at={70} duration={108} format="wide" />;
-const StillKanvas: React.FC = () => <Frame scene={SceneKanvas} at={190} duration={225} format="wide" />;
-const StillClaude: React.FC = () => <Frame scene={SceneClaude} at={206} duration={225} format="wide" />;
-const StillSelesai: React.FC = () => <Frame scene={SceneSelesai} at={66} duration={154} format="wide" />;
-const StillOutro: React.FC = () => <Frame scene={SceneOutro} at={120} duration={160} format="wide" />;
-const StillKanvasTall: React.FC = () => <Frame scene={SceneKanvas} at={190} duration={225} format="tall" />;
-const StillClaudeTall: React.FC = () => <Frame scene={SceneClaude} at={206} duration={225} format="tall" />;
+const StillLogo: React.FC = () => <Frame scene={SceneLogo} at={62} duration={90} format="wide" />;
+const StillPetaAwal: React.FC = () => <Frame scene={ScenePeta} at={80} duration={720} format="wide" />;
+const StillPetaFokus: React.FC = () => <Frame scene={ScenePeta} at={236} duration={720} format="wide" />;
+const StillPetaNanti: React.FC = () => <Frame scene={ScenePeta} at={430} duration={720} format="wide" />;
+const StillPetaSelesai: React.FC = () => <Frame scene={ScenePeta} at={572} duration={720} format="wide" />;
+const StillPetaDraf: React.FC = () => <Frame scene={ScenePeta} at={700} duration={720} format="wide" />;
+const StillClaude: React.FC = () => <Frame scene={SceneClaude} at={108} duration={135} format="wide" />;
+const StillOutro: React.FC = () => <Frame scene={SceneOutro} at={104} duration={135} format="wide" />;
+const StillPetaTall: React.FC = () => <Frame scene={ScenePeta} at={236} duration={720} format="tall" />;
+const StillPetaSelesaiTall: React.FC = () => <Frame scene={ScenePeta} at={572} duration={720} format="tall" />;
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -58,11 +60,14 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="FunguLogo" component={Logo} durationInFrames={108} fps={FPS} width={1920} height={1080} />
 
     <Still id="still-logo" component={StillLogo} width={1920} height={1080} />
-    <Still id="still-kanvas" component={StillKanvas} width={1920} height={1080} />
+    <Still id="still-peta-awal" component={StillPetaAwal} width={1920} height={1080} />
+    <Still id="still-peta-fokus" component={StillPetaFokus} width={1920} height={1080} />
+    <Still id="still-peta-nanti" component={StillPetaNanti} width={1920} height={1080} />
+    <Still id="still-peta-selesai" component={StillPetaSelesai} width={1920} height={1080} />
+    <Still id="still-peta-draf" component={StillPetaDraf} width={1920} height={1080} />
     <Still id="still-claude" component={StillClaude} width={1920} height={1080} />
-    <Still id="still-selesai" component={StillSelesai} width={1920} height={1080} />
     <Still id="still-outro" component={StillOutro} width={1920} height={1080} />
-    <Still id="still-kanvas-tall" component={StillKanvasTall} width={1080} height={1920} />
-    <Still id="still-claude-tall" component={StillClaudeTall} width={1080} height={1920} />
+    <Still id="still-peta-tall" component={StillPetaTall} width={1080} height={1920} />
+    <Still id="still-peta-selesai-tall" component={StillPetaSelesaiTall} width={1080} height={1920} />
   </>
 );

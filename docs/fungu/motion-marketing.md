@@ -7,39 +7,61 @@ perubahan perilaku aplikasi, protokol, atau skema data.
 
 | Berkas | Ukuran | Durasi | Pakai untuk |
 | --- | --- | --- | --- |
-| `design/motion-fungu/out/fungu-demo.mp4` | 1920×1080, 30 fps | 29,1 dtk | YouTube, situs, presentasi |
-| `design/motion-fungu/out/fungu-demo-vertikal.mp4` | 1080×1920, 30 fps | 29,1 dtk | Reels, Shorts, TikTok |
-| `design/motion-fungu/out/fungu-logo.mp4` | 1920×1080, 30 fps | 3,6 dtk | Sting pembuka/penutup |
+| `design/motion-fungu/out/fungu-demo.mp4` | 1920×1080, 30 fps | 36 dtk | YouTube, situs, presentasi |
+| `design/motion-fungu/out/fungu-demo-vertikal.mp4` | 1080×1920, 30 fps | 36 dtk | Reels, Shorts, TikTok |
+| `design/motion-fungu/out/fungu-logo.mp4` | 1920×1080, 30 fps | 3 dtk | Sting pembuka/penutup |
 
 Still per scene untuk thumbnail atau review ada di
-`design/motion-fungu/out/stills/` (tujuh berkas: lima landscape, dua vertikal).
+`design/motion-fungu/out/stills/`.
 
 ## Alur
 
-| Mulai | Scene | Isi | Copy |
-| --- | --- | --- | --- |
-| 0:00,0 | Logo | Jamur digambar bertahap (topi, batang, garis node, node), wordmark naik dari balik garis | "Ruang kerja AI dengan peta proyek." |
-| 0:03,6 | Kanvas | Node akar → proyek → chat muncul berurutan, garis relasi menggambar, panel chat masuk dari kanan dan kamera menyusut | "Semua proyek, satu peta." |
-| 0:11,1 | Langganan Claude | Riwayat chat yang sama, pemilih model dibuka lalu memilih model dari langganan, prompt diketik, kirim, dialog izin, tool berjalan, diff dan test | "Bawa langganan Claude-mu." |
-| 0:18,6 | Selesai | Klik kanan node chat → "Selesaikan chat"; node memudar dengan tanda centang, garis ke induk hilang, hitungan proyek turun 3 → 2 | "Tandai selesai. Lihat sisanya." |
-| 0:23,7 | Penutup | Wordmark besar, tiga pilar sebagai catatan margin | "ZCode + Project Management + Langganan Claude." |
+Inti film adalah **satu shot peta yang berubah keadaan**, bukan kumpulan scene
+fitur terpisah. Peta yang sama dipakai dari awal sampai akhir, jadi penonton
+melihat kanvas sebagai sistem kerja.
 
-Transisi memakai fade ke latar ambient yang sama, bukan tumpang tindih dua scene,
-supaya tidak terjadi double exposure.
+| Mulai | Bagian | Yang terjadi | Copy |
+| --- | --- | --- | --- |
+| 0:00,0 | Logo | Jamur digambar bertahap, wordmark naik dari balik garis | "Ruang kerja AI dengan peta proyek." (di layar pembuka) |
+| 0:03,0 | Peta | Node proyek dan chat muncul berurutan dengan spring | "Semua proyek. Satu peta." |
+| 0:06,6 | Fokus + bekerja | Kursor klik chat → node jadi **kartu amber solid**, panel chat masuk, prompt dikirim, lalu **pita cahaya** mengitari node selama bekerja | "Klik. Fokus. Lalu bekerja." |
+| 0:12,4 | Nanti | Klik kanan → **Tandai nanti** → node **redup 0.32 + border dan garis putus-putus**, tetap di peta | "Tunda dulu. Jangan hilang." |
+| 0:17,1 | Selesai | Klik kanan → **Selesaikan chat** → node **mengecil lalu hilang**, garis ke induk memudar, hitungan proyek turun 3 → 2, toast "Chat selesai · Urungkan" | "Selesai. Hilang." |
+| 0:20,5 | Draf | Node draf **putus-putus** muncul di slot yang kosong → diklik → pindah ke composer terisi → Enter → node lahir sebagai chat berjalan | "Ide sekarang. Jalan nanti." |
+| 0:24,0 | Peta akhir | Kamera menarik keluar: satu chat bekerja, satu ditandai nanti, satu sudah hilang, satu chat baru dari draf | "Semua keadaan. Satu peta." |
+| 0:30,0 | Langganan Claude | Pemilih model dari akun, prompt dikirim, test berjalan | "Mesinnya? Langgananmu." |
+| 0:34,5 | Penutup | Wordmark, tiga pilar, rel status | "Semua proyek, semua keadaan, satu peta." |
+
+## Keadaan node (harus sama dengan aplikasi)
+
+Sumber perilaku: [chat-nanti.md](chat-nanti.md) dan [draft-prompt.md](draft-prompt.md);
+sumber visual: `packages/ui/src/project-sidebar/canvas/canvas.css`.
+
+| Keadaan | Tampilan di video | Aturan asli |
+| --- | --- | --- |
+| Fokus / terpilih | Kartu **solid amber** `#e59a2e`, teks `#241a0b`, pendar amber | `.is-selected` / `.is-active` |
+| Bekerja | **Pita cahaya** empat lapis mengitari border, laju tetap 2 detik per putaran, pendar amber | `CanvasRunningSweep` + `.fungu-canvas-sweep` (rect `pathLength=100`, dashoffset 112,5 → 12,5) |
+| Nanti | Opacity **0.32**, border **putus-putus**, garis penghubung putus-putus | `.is-later` |
+| Draf | Opacity **0.6**, border putus-putus, tanpa ikon/teks tambahan | `.is-draft` |
+| Selesai | Node **hilang** dari peta (skala turun + blur + memudar), garis memudar, hitungan proyek turun | "Selesai = keluar dari daftar fokus" |
+
+Yang **tidak** boleh terjadi di demo: node selesai tetap tampil redup, node nanti
+hilang, atau draf langsung menjadi chat tanpa lewat composer.
 
 ## Bahasa visual
 
 - Palet dan token dari [tema-warna.md](tema-warna.md): gelap hangat `#100d0a`/`#191510`,
   amber `#e59a2e`, krem `#faf7f2`.
 - Warna node mengikuti [kanvas.md](kanvas.md): akar ungu `#8a6fc9`, proyek zaitun
-  `#8f9d48`, chat amber `#b4772f`, lebar border 2 px, radius 7 px.
-- Bentuk antarmuka yang ditampilkan adalah tiruan setia jendela Fungu: title bar
-  40 px, HUD kanvas, kartu chat mengambang, composer, dialog izin tool, dan baris
-  tool call. Tidak ada permukaan atau fitur yang tidak ada di aplikasi.
-- Tipografi: Sora untuk kepala, Inter untuk teks antarmuka. Berkas WOFF2 (lisensi
-  OFL) dibundel di `public/fonts/` supaya render deterministik tanpa jaringan.
+  `#8f9d48`, chat amber `#b4772f`, border 2 px, radius 7 px.
+- Bentuk antarmuka adalah tiruan jendela Fungu: title bar 40 px, HUD kanvas, kartu
+  chat mengambang, composer, menu klik kanan 196 px, toast urungkan.
+- Rel status (Fokus · Bekerja · Nanti · Selesai · Draf) di kolom kiri menunjukkan
+  keadaan mana yang sedang didemokan dan menumpuk sepanjang film.
+- Tipografi: Sora untuk kepala, Inter untuk teks antarmuka. Berkas WOFF2 (OFL)
+  dibundel di `public/fonts/` supaya render deterministik tanpa jaringan.
 - Tidak memakai gradien biru/ungu, glassmorphism, kartu fitur berikon, atau angka
-  statistik karangan. Klaim di copy hanya yang tertulis di dokumen fitur.
+  statistik karangan.
 
 ## Menjalankan
 
@@ -57,13 +79,12 @@ npm run typecheck              # tsc --noEmit
 ```
 
 Komposisi dan still terdaftar di `src/Root.tsx`; urutan scene dan durasinya di
-`src/FunguDemo.tsx`.
+`src/FunguDemo.tsx`; timeline aksi dan kamera di `src/scenes/ScenePeta.tsx`.
 
 ## Batasan
 
-- Video vertikal memakai tata letak bertumpuk (copy di atas, jendela di bawah).
-  Kartu chat di sana lebih sempit dari lebar jendela karena itu lebar bawaan
-  panel Fungu; teks di dalam kanvas kecil bila diputar di layar ponsel.
+- Video vertikal memakai kamera diskalakan 0,8 dan kartu chat 356 px supaya kanvas
+  tidak tertutup panel. Teks di kanvas jadi kecil bila diputar di layar ponsel.
 - Tidak ada trek audio. Menambahkan musik berarti menambah berkas dan `Audio`
   di komposisi, lalu mengatur ulang tempo.
 - `node_modules/` dan `out/` tidak di-commit; hasil render dibuat ulang dengan

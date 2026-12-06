@@ -45,7 +45,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Question card sound: a newly appearing permission/question card plays the same sound as "session finished", including while the Fungu window is focused and when the card belongs to another chat | [docs/fungu/notifikasi-kartu-pertanyaan.md](docs/fungu/notifikasi-kartu-pertanyaan.md) | Desktop and Web |
 | Selectable notification sound: several built-in sounds (Pop, Chime, Bubble, Bell) or the user's own audio file, with a test playback button in Settings → General | [docs/fungu/suara-notifikasi.md](docs/fungu/suara-notifikasi.md) | Desktop and Web |
 | Fungu window toolbar: a 40 px bar with a 14 px brand inset, a project › session breadcrumb in the center, and Windows 11-style minimize/maximize/close caption buttons (46 × 40 px, flush right, red close) | [docs/fungu/toolbar-jendela.md](docs/fungu/toolbar-jendela.md) | Windows/Linux desktop |
-| Marketing motion (Remotion): a 29-second product demo video (landscape + vertical) and a logo sting, reconstructing the canvas, Claude subscription, and work status from the app | [docs/fungu/motion-marketing.md](docs/fungu/motion-marketing.md) | Design asset |
+| Marketing motion (Remotion): a 36-second demo (landscape + vertical) and a logo sting; one continuous project-map shot that moves through focus, working (light sweep), later (dimmed dashed), done (node disappears), and draft (born as a chat) | [docs/fungu/motion-marketing.md](docs/fungu/motion-marketing.md) | Design asset |
 
 ### Syncing with upstream
 

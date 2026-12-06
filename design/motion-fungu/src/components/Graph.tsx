@@ -1,8 +1,9 @@
 import React from 'react';
+import {useCurrentFrame} from 'remotion';
 import {C, FONT, SHADOW} from '../theme';
+import {clamp01} from '../anim';
 
-export type NodeKind = 'root' | 'project' | 'chat';
-export type NodeStatus = 'idle' | 'running' | 'unread' | 'done';
+export type NodeKind = 'root' | 'project' | 'chat' | 'draft';
 
 export type GraphNode = {
   id: string;
@@ -12,7 +13,7 @@ export type GraphNode = {
   title: string;
   sub?: string;
   count?: number;
-  status?: NodeStatus;
+  unread?: boolean;
   parent?: string;
 };
 
@@ -20,14 +21,16 @@ export const NODE_SIZE: Record<NodeKind, {w: number; h: number}> = {
   root: {w: 176, h: 56},
   project: {w: 170, h: 48},
   chat: {w: 236, h: 44},
+  draft: {w: 236, h: 44},
 };
 
+/** Tata letak dunia kanvas (satuan px aplikasi, kamera yang memperbesar). */
 export const GRAPH_NODES: GraphNode[] = [
   {id: 'root', kind: 'root', x: 20, y: 272, title: 'Semua proyek', sub: '7 chat fokus'},
 
   {id: 'p-a', kind: 'project', x: 250, y: 144, title: 'Klinik Sehat', count: 3, parent: 'root'},
-  {id: 'c-a1', kind: 'chat', x: 460, y: 96, title: 'Perbaiki tombol simpan struk', parent: 'p-a', status: 'running'},
-  {id: 'c-a2', kind: 'chat', x: 460, y: 146, title: 'Form pendaftaran pasien baru', parent: 'p-a', status: 'unread'},
+  {id: 'c-a1', kind: 'chat', x: 460, y: 96, title: 'Perbaiki tombol simpan struk', parent: 'p-a'},
+  {id: 'c-a2', kind: 'chat', x: 460, y: 146, title: 'Form pendaftaran pasien baru', parent: 'p-a', unread: true},
   {id: 'c-a3', kind: 'chat', x: 460, y: 196, title: 'Revisi jadwal dokter', parent: 'p-a'},
 
   {id: 'p-b', kind: 'project', x: 250, y: 315, title: 'Toko Roti Arum', count: 2, parent: 'root'},
@@ -39,32 +42,85 @@ export const GRAPH_NODES: GraphNode[] = [
   {id: 'c-c2', kind: 'chat', x: 460, y: 508, title: 'Perbaiki layout halaman proyek', parent: 'p-c'},
 ];
 
+/** Node draf hanya hidup selama scene draf. */
+export const DRAFT_NODE: GraphNode = {
+  id: 'draft-1',
+  kind: 'draft',
+  x: 460,
+  y: 196,
+  title: 'Rapikan onboarding minggu depan',
+  parent: 'p-a',
+};
+
 export const WORLD = {w: 720, h: 584};
 
-const statusColor = (s?: NodeStatus) => (s === 'unread' || s === 'running' ? C.amber : C.inkFaint);
+export type NodeVisual = {
+  appear?: number;
+  /** 0..1 — kartu solid brand (terpilih / chat yang dibuka). */
+  selected?: number;
+  /** 0..1 — "Nanti": putus-putus + redup 0.32. */
+  later?: number;
+  /** 0..1 — draf: putus-putus + redup 0.6. */
+  draft?: number;
+  /** 0..1 — pita cahaya berjalan. */
+  running?: number;
+  /** 0..1 — node menghilang (Selesai). */
+  exit?: number;
+  /** Redup karena proyek lain yang disorot. */
+  dim?: number;
+};
 
-const NodeShell: React.FC<{
+const FX = {
+  brand: C.amber,
+  brandInk: '#241a0b',
+  baseShadow: '0 1px 2px rgba(0, 0, 0, 0.18)',
+};
+
+const mix = (a: string, b: string, p: number) => `color-mix(in srgb, ${a} ${Math.round(p * 100)}%, ${b})`;
+
+const nodeColor = (kind: NodeKind) =>
+  kind === 'root' ? C.root : kind === 'project' ? C.project : C.chat;
+
+const nodeFill = (kind: NodeKind) =>
+  kind === 'root' ? C.rootFill : kind === 'project' ? C.projectFill : C.chatFill;
+
+/**
+ * Gaya node mengikuti canvas.css Fungu:
+ * terpilih = kartu solid brand, Nanti = putus-putus + 0.32, draf = putus-putus + 0.6,
+ * Selesai = node keluar (skala turun + memudar).
+ */
+function visualStyle(kind: NodeKind, v: NodeVisual): React.CSSProperties {
+  const appearRaw = v.appear ?? 1;
+  const appear = clamp01(appearRaw);
+  const sel = clamp01(v.selected ?? 0);
+  const later = clamp01(v.later ?? 0) * (1 - sel);
+  const draft = clamp01(v.draft ?? 0) * (1 - sel);
+  const exit = clamp01(v.exit ?? 0);
+  const dim = clamp01(v.dim ?? 0);
+
+  const opacity = appear * (1 - 0.68 * later) * (1 - 0.4 * draft) * (1 - exit) * (1 - 0.66 * dim);
+  const dashed = later > 0.02 || draft > 0.02;
+
+  return {
+    opacity,
+    borderStyle: dashed ? 'dashed' : 'solid',
+    borderColor: mix(FX.brand, nodeColor(kind), sel),
+    background: sel > 0.01 ? mix(FX.brand, nodeFill(kind), sel) : nodeFill(kind),
+    color: mix(FX.brandInk, C.ink, sel),
+    boxShadow: sel > 0.01 ? `0 6px 22px rgba(229, 154, 46, ${0.34 * sel}), ${FX.baseShadow}` : FX.baseShadow,
+    transform: `translateY(${(1 - appear) * 12}px) scale(${(0.92 + 0.08 * appearRaw) * (1 - 0.18 * exit)})`,
+    filter: exit > 0.01 ? `blur(${1.4 * exit}px)` : undefined,
+  };
+}
+
+const Shell: React.FC<{
   node: GraphNode;
-  /** 0..1 progres muncul. */
-  appear: number;
-  selected?: boolean;
-  done?: boolean;
-  doneProgress?: number;
-  opacity?: number;
-  scale?: number;
-  children?: React.ReactNode;
-}> = ({node, appear, selected = false, done = false, doneProgress = 0, opacity = 1, scale = 1, children}) => {
+  visual: NodeVisual;
+  children: React.ReactNode;
+  sweep?: React.ReactNode;
+}> = ({node, visual, children, sweep}) => {
   const size = NODE_SIZE[node.kind];
   const isRoot = node.kind === 'root';
-  const borderColor = done
-    ? `rgba(250,247,242,${0.18 + 0.12 * (1 - doneProgress)})`
-    : node.kind === 'root'
-      ? C.root
-      : node.kind === 'project'
-        ? C.project
-        : C.chat;
-  const fill = node.kind === 'root' ? C.rootFill : node.kind === 'project' ? C.projectFill : C.chatFill;
-
   return (
     <div
       style={{
@@ -80,41 +136,96 @@ const NodeShell: React.FC<{
         justifyContent: isRoot ? 'center' : 'flex-start',
         gap: isRoot ? 1 : 7,
         padding: isRoot ? '0 12px' : '0 10px',
-        border: `2px solid ${borderColor}`,
+        border: `2px solid ${nodeColor(node.kind)}`,
         borderRadius: 7,
-        background: fill,
-        boxShadow: selected ? `0 0 0 3px rgba(229,154,46,0.22), 0 4px 16px rgba(0,0,0,0.42)` : SHADOW.node,
-        opacity: appear * opacity * (1 - 0.55 * doneProgress),
-        transform: `translateY(${(1 - appear) * 10}px) scale(${(0.94 + 0.06 * appear) * scale})`,
-        filter: done ? `grayscale(${0.7 * doneProgress})` : undefined,
         fontFamily: FONT.ui,
-        overflow: 'hidden',
+        overflow: 'visible',
+        zIndex: visual.selected && visual.selected > 0.4 ? 3 : 1,
+        ...visualStyle(node.kind, visual),
       }}
     >
       {children}
+      {sweep}
     </div>
   );
 };
 
-/** Node chat dengan status: berjalan, belum dibaca, atau selesai. */
-export const ChatNode: React.FC<{
-  node: GraphNode;
-  appear: number;
-  selected?: boolean;
-  done?: boolean;
-  doneProgress?: number;
-  opacity?: number;
-}> = ({node, appear, selected, done, doneProgress = 0, opacity = 1}) => {
-  const running = node.status === 'running' && !done;
-  const unread = node.status === 'unread' && !done;
+/**
+ * Pita cahaya node berjalan: empat rect pathLength=100 dengan dashoffset turun 100 per 2 dtk,
+ * persis keyframes fungu-canvas-sweep-1..4 di canvas.css.
+ */
+export const RunningSweep: React.FC<{width: number; height: number; selected?: number; strength?: number}> = ({
+  width,
+  height,
+  selected = 0,
+  strength = 1,
+}) => {
+  const frame = useCurrentFrame();
+  const CYCLE = 60;
+  const t = (frame % CYCLE) / CYCLE;
+  const ink = selected > 0.5 ? '#ffd479' : C.amber;
+  const layers = [
+    {dash: '25 75', from: 112.5, to: 12.5, opacity: 1},
+    {dash: '29 71', from: 114.5, to: 14.5, opacity: 0.5},
+    {dash: '33 67', from: 116.5, to: 16.5, opacity: 0.25},
+    {dash: '38 62', from: 119, to: 19, opacity: 0.12},
+  ];
   return (
-    <NodeShell
+    <svg
+      width={width + 4}
+      height={height + 4}
+      style={{
+        position: 'absolute',
+        left: -3,
+        top: -3,
+        overflow: 'visible',
+        pointerEvents: 'none',
+        opacity: strength,
+        filter:
+          selected > 0.5
+            ? 'drop-shadow(0 0 3px #ffc35c) drop-shadow(0 0 12px rgba(255,170,50,0.75)) drop-shadow(0 0 22px rgba(255,150,30,0.4))'
+            : 'drop-shadow(0 0 4px rgba(229,154,46,0.9))',
+      }}
+    >
+      {layers.map((layer) => (
+        <rect
+          key={layer.dash}
+          x="2"
+          y="2"
+          width={width}
+          height={height}
+          rx="6"
+          fill="none"
+          stroke={ink}
+          strokeWidth="2"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={layer.dash}
+          strokeDashoffset={layer.from + (layer.to - layer.from) * t}
+          opacity={layer.opacity}
+        />
+      ))}
+    </svg>
+  );
+};
+
+export const ChatNode: React.FC<{node: GraphNode; visual: NodeVisual}> = ({node, visual}) => {
+  const size = NODE_SIZE.chat;
+  const running = (visual.running ?? 0) > 0.01;
+  return (
+    <Shell
       node={node}
-      appear={appear}
-      selected={selected}
-      done={done}
-      doneProgress={doneProgress}
-      opacity={opacity}
+      visual={visual}
+      sweep={
+        running ? (
+          <RunningSweep
+            width={size.w}
+            height={size.h}
+            selected={visual.selected}
+            strength={visual.running}
+          />
+        ) : null
+      }
     >
       <div
         style={{
@@ -127,25 +238,12 @@ export const ChatNode: React.FC<{
           fontSize: 12.4,
           fontWeight: 600,
           lineHeight: 1.22,
-          color: done ? C.inkFaint : C.ink,
-          textDecoration: done ? `line-through rgba(236,231,223,${0.35})` : undefined,
+          color: 'inherit',
         }}
       >
         {node.title}
       </div>
-      {running ? (
-        <div
-          style={{
-            width: 7,
-            height: 7,
-            flex: 'none',
-            borderRadius: 99,
-            background: C.amber,
-            boxShadow: '0 0 0 3px rgba(229,154,46,0.18)',
-          }}
-        />
-      ) : null}
-      {unread ? (
+      {node.unread ? (
         <div
           style={{
             position: 'absolute',
@@ -154,44 +252,42 @@ export const ChatNode: React.FC<{
             width: 5,
             height: 5,
             borderRadius: 99,
-            background: C.amber,
+            background: (visual.selected ?? 0) > 0.5 ? FX.brandInk : C.amber,
           }}
         />
       ) : null}
-      {done && doneProgress > 0.4 ? (
-        <div
-          style={{
-            width: 14,
-            height: 14,
-            flex: 'none',
-            borderRadius: 99,
-            background: C.success,
-            display: 'grid',
-            placeItems: 'center',
-            opacity: doneProgress,
-            transform: `scale(${0.6 + 0.4 * doneProgress})`,
-          }}
-        >
-          <svg width="8" height="8" viewBox="0 0 10 10" fill="none">
-            <path d="M1.6 5.2 4 7.4 8.4 2.6" stroke="#14110d" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-      ) : null}
-    </NodeShell>
+    </Shell>
   );
 };
 
-/** Node proyek: nama + jumlah chat fokus. */
+export const DraftNode: React.FC<{node: GraphNode; visual: NodeVisual}> = ({node, visual}) => (
+  <Shell node={node} visual={{...visual, draft: visual.draft ?? 1}}>
+    <div
+      style={{
+        flex: 1,
+        minWidth: 0,
+        overflow: 'hidden',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        fontSize: 12.4,
+        fontWeight: 600,
+        lineHeight: 1.22,
+        color: 'inherit',
+      }}
+    >
+      {node.title}
+    </div>
+  </Shell>
+);
+
 export const ProjectNode: React.FC<{
   node: GraphNode;
-  appear: number;
-  selected?: boolean;
+  visual: NodeVisual;
   count?: number;
-  showCount?: number;
-  /** 0..1 untuk animasi angka turun saat satu chat diselesaikan. */
-  opacity?: number;
-}> = ({node, appear, selected, count, showCount = 1, opacity = 1}) => (
-  <NodeShell node={node} appear={appear} selected={selected} opacity={opacity}>
+  countPop?: number;
+}> = ({node, visual, count, countPop = 0}) => (
+  <Shell node={node} visual={visual}>
     <div
       style={{
         flex: 1,
@@ -201,7 +297,7 @@ export const ProjectNode: React.FC<{
         textOverflow: 'ellipsis',
         fontSize: 13,
         fontWeight: 620,
-        color: C.ink,
+        color: 'inherit',
       }}
     >
       {node.title}
@@ -216,11 +312,11 @@ export const ProjectNode: React.FC<{
           marginLeft: 'auto',
           padding: '2px 5px',
           borderRadius: 99,
-          background: 'color-mix(in srgb, #faf7f2 8%, transparent)',
-          color: C.inkFaint,
+          background: 'rgba(250,247,242,0.08)',
+          color: (visual.selected ?? 0) > 0.5 ? 'rgba(36,26,11,0.6)' : C.inkFaint,
           fontSize: 10,
           lineHeight: 1,
-          opacity: showCount,
+          transform: `scale(${1 + 0.4 * countPop})`,
         }}
       >
         <span>{count}</span>
@@ -229,28 +325,31 @@ export const ProjectNode: React.FC<{
         </svg>
       </div>
     ) : null}
-  </NodeShell>
+  </Shell>
 );
 
-export const RootNode: React.FC<{node: GraphNode; appear: number; opacity?: number}> = ({
-  node,
-  appear,
-  opacity = 1,
-}) => (
-  <NodeShell node={node} appear={appear} opacity={opacity}>
-    <div style={{fontSize: 14, fontWeight: 650, lineHeight: 1.15, color: C.ink}}>{node.title}</div>
-    {node.sub ? <div style={{fontSize: 10, lineHeight: 1.2, color: C.inkFaint, marginTop: 1}}>{node.sub}</div> : null}
-  </NodeShell>
+export const RootNode: React.FC<{node: GraphNode; visual: NodeVisual}> = ({node, visual}) => (
+  <Shell node={node} visual={visual}>
+    <div style={{fontSize: 14, fontWeight: 650, lineHeight: 1.15, color: 'inherit'}}>{node.title}</div>
+    {node.sub ? (
+      <div style={{fontSize: 10, lineHeight: 1.2, color: 'rgba(236,231,223,0.55)', marginTop: 1}}>
+        {node.sub}
+      </div>
+    ) : null}
+  </Shell>
 );
 
-/** Garis relasi: bezier halus dari tepi kanan induk ke tepi kiri anak. */
+/** Garis relasi: bezier dari tepi kanan induk ke tepi kiri anak. */
 export const Edge: React.FC<{
   parent: GraphNode;
   child: GraphNode;
-  draw: number;
-  opacity?: number;
+  draw?: number;
+  /** 0..1 — garis putus-putus (Nanti / draf). */
+  dashed?: number;
+  /** 0..1 — garis menghilang bersama node. */
   faded?: number;
-}> = ({parent, child, draw, opacity = 1, faded = 0}) => {
+  dim?: number;
+}> = ({parent, child, draw = 1, dashed = 0, faded = 0, dim = 0}) => {
   const ps = NODE_SIZE[parent.kind];
   const cs = NODE_SIZE[child.kind];
   const x1 = parent.x + ps.w;
@@ -259,6 +358,7 @@ export const Edge: React.FC<{
   const y2 = child.y + cs.h / 2;
   const dx = Math.max(28, (x2 - x1) * 0.5);
   const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+  const isDashed = dashed > 0.02;
 
   return (
     <path
@@ -267,15 +367,15 @@ export const Edge: React.FC<{
       stroke={C.edge}
       strokeWidth={1.6}
       pathLength={1}
-      strokeDasharray={1}
-      strokeDashoffset={1 - draw + faded}
-      opacity={opacity * (1 - faded)}
+      strokeDasharray={isDashed ? '0.035 0.028' : 1}
+      strokeDashoffset={isDashed ? 0 : 1 - draw + faded}
+      opacity={(1 - faded) * (1 - 0.75 * dim) * (isDashed ? 0.45 : 0.9)}
       strokeLinecap="round"
     />
   );
 };
 
-/** HUD kanvas: chrome mengambang yang selalu ada di Fungu. */
+/** HUD kanvas: chrome mengambang Fungu. */
 export const CanvasHud: React.FC<{appear: number; scale?: number}> = ({appear, scale = 1}) => (
   <div
     style={{
@@ -305,7 +405,6 @@ export const CanvasHud: React.FC<{appear: number; scale?: number}> = ({appear, s
           color: i === 0 ? C.ink : C.inkMuted,
           background: i === 0 ? C.amberSoft : 'rgba(250,247,242,0.05)',
           border: `1px solid ${i === 0 ? 'rgba(229,154,46,0.28)' : C.border}`,
-          backdropFilter: 'blur(8px)',
         }}
       >
         {i === 0 ? (
@@ -318,3 +417,82 @@ export const CanvasHud: React.FC<{appear: number; scale?: number}> = ({appear, s
     ))}
   </div>
 );
+
+/** Ikon menu kanvas (lucide set yang dipakai aplikasi). */
+export const MenuIcon: React.FC<{name: 'check' | 'clock' | 'pencil' | 'archive' | 'play' | 'trash'; color: string}> = ({
+  name,
+  color,
+}) => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {name === 'check' ? <path d="M20 6 9 17l-5-5" /> : null}
+    {name === 'clock' ? <><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2" /></> : null}
+    {name === 'pencil' ? <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /> : null}
+    {name === 'archive' ? <><path d="M3 6h18v4H3zM5 10v9h14v-9M10 14h4" /></> : null}
+    {name === 'play' ? <path d="M7 4l13 8-13 8V4Z" /> : null}
+    {name === 'trash' ? <path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15" /> : null}
+  </svg>
+);
+
+export type MenuItem = {label: string; icon: 'check' | 'clock' | 'pencil' | 'archive' | 'play' | 'trash'};
+
+/** Menu klik kanan node chat / draf, 196 px seperti MENU_WIDTH_PX di aplikasi. */
+export const NodeMenu: React.FC<{
+  x: number;
+  y: number;
+  open: number;
+  items: MenuItem[];
+  highlight: number;
+  width?: number;
+  scale?: number;
+}> = ({x, y, open, items, highlight, width = 196, scale = 1}) => {
+  if (open <= 0.001) {
+    return null;
+  }
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: x,
+        top: y,
+        width,
+        borderRadius: 9,
+        border: `1px solid ${C.borderStrong}`,
+        background: C.panel,
+        boxShadow: SHADOW.pop,
+        overflow: 'hidden',
+        padding: '4px 0',
+        opacity: open,
+        transform: `translateY(${(1 - open) * -6}px) scale(${0.94 + 0.06 * open})`,
+        transformOrigin: 'top left',
+        zIndex: 6,
+        fontFamily: FONT.ui,
+      }}
+    >
+      {items.map((item, i) => {
+        const active = i === highlight;
+        const separated = item.icon === 'archive' || item.icon === 'trash';
+        return (
+          <div
+            key={item.label}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: `${6 * scale}px ${10 * scale}px`,
+              marginTop: separated ? 4 * scale : 0,
+              paddingTop: separated ? 8 * scale : 6 * scale,
+              borderTop: separated ? `1px solid ${C.border}` : 'none',
+              fontSize: 12 * scale,
+              fontWeight: 500,
+              color: active ? C.ink : C.inkMuted,
+              background: active ? 'rgba(229,154,46,0.14)' : 'transparent',
+            }}
+          >
+            <MenuIcon name={item.icon} color={active ? C.amber : C.inkFaint} />
+            {item.label}
+          </div>
+        );
+      })}
+    </div>
+  );
+};

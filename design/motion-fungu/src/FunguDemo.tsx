@@ -3,9 +3,8 @@ import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remo
 import {Backdrop} from './components/Backdrop';
 import {Format} from './layout';
 import {SceneLogo} from './scenes/SceneLogo';
-import {SceneKanvas} from './scenes/SceneKanvas';
+import {ScenePeta} from './scenes/ScenePeta';
 import {SceneClaude} from './scenes/SceneClaude';
-import {SceneSelesai} from './scenes/SceneSelesai';
 import {SceneOutro} from './scenes/SceneOutro';
 
 type SceneComponent = React.FC<{frame: number; duration: number; format: Format}>;
@@ -18,11 +17,10 @@ type SceneDef = {
 
 /** Urutan dan tempo film. Tiap scene punya fade keluar sendiri. */
 export const SCENES: SceneDef[] = [
-  {id: 'logo', duration: 108, Component: SceneLogo},
-  {id: 'kanvas', duration: 225, Component: SceneKanvas},
-  {id: 'claude', duration: 225, Component: SceneClaude},
-  {id: 'selesai', duration: 154, Component: SceneSelesai},
-  {id: 'outro', duration: 160, Component: SceneOutro},
+  {id: 'logo', duration: 90, Component: SceneLogo},
+  {id: 'peta', duration: 720, Component: ScenePeta},
+  {id: 'claude', duration: 135, Component: SceneClaude},
+  {id: 'outro', duration: 135, Component: SceneOutro},
 ];
 
 export const OVERLAP = 0;

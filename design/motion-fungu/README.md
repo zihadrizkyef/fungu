@@ -22,7 +22,7 @@ src/
   FunguDemo.tsx       urutan scene, transisi, durasi
   theme.ts            token warna/tipe dari DESIGN.md dan docs/fungu/tema-warna.md
   layout.ts           geometri landscape vs vertikal
-  components/         mark, backdrop, kanvas + node, chat UI, caption
-  scenes/             logo, kanvas, claude, selesai, outro
+  components/         mark, backdrop, Stage kamera, node + pita cahaya, chat UI
+  scenes/             logo, peta (fokus/bekerja/nanti/selesai/draf), claude, outro
 public/fonts/         Sora + Inter (OFL), dibundel lokal
 ```
