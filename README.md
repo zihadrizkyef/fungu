@@ -45,6 +45,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Bunyi kartu pertanyaan: kartu izin/pertanyaan yang baru muncul berbunyi seperti "sesi selesai", termasuk saat jendela Fungu sedang fokus dan saat kartunya ada di chat lain | [docs/fungu/notifikasi-kartu-pertanyaan.md](docs/fungu/notifikasi-kartu-pertanyaan.md) | Desktop dan Web |
 | Suara notifikasi bisa dipilih: beberapa bunyi bawaan (Pop, Chime, Bubble, Bell) atau file audio milik user sendiri, dengan tombol putar percobaan di Pengaturan → Umum | [docs/fungu/suara-notifikasi.md](docs/fungu/suara-notifikasi.md) | Desktop dan Web |
 | Toolbar jendela Fungu: bar 40 px dengan brand berjarak 14 px, breadcrumb proyek › sesi di tengah, dan tombol minimize/maximize/close bergaya caption Windows 11 (46 × 40 px, rata kanan, close merah) | [docs/fungu/toolbar-jendela.md](docs/fungu/toolbar-jendela.md) | Desktop Windows/Linux |
+| Motion marketing (Remotion): video demo 29 detik untuk produk (landscape + vertikal) dan sting logo, dengan kanvas, langganan Claude, dan status pekerjaan direkonstruksi dari aplikasi | [docs/fungu/motion-marketing.md](docs/fungu/motion-marketing.md) | Aset desain |
 
 ### Sinkronisasi dengan upstream
 

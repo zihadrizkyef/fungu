@@ -1,0 +1,28 @@
+# Fungu Motion
+
+Proyek [Remotion](https://remotion.dev) untuk video demo marketing Fungu.
+Berdiri sendiri: bukan anggota workspace pnpm repo ini.
+
+```bash
+npm install
+npm run studio           # pratinjau
+npm run render           # out/fungu-demo.mp4 (1920×1080)
+npm run render:vertical  # out/fungu-demo-vertikal.mp4 (1080×1920)
+npm run render:logo      # out/fungu-logo.mp4
+```
+
+Isi scene, alasan visual, dan batasan dijelaskan di
+[`docs/fungu/motion-marketing.md`](../../docs/fungu/motion-marketing.md).
+
+Struktur:
+
+```text
+src/
+  Root.tsx            komposisi + still
+  FunguDemo.tsx       urutan scene, transisi, durasi
+  theme.ts            token warna/tipe dari DESIGN.md dan docs/fungu/tema-warna.md
+  layout.ts           geometri landscape vs vertikal
+  components/         mark, backdrop, kanvas + node, chat UI, caption
+  scenes/             logo, kanvas, claude, selesai, outro
+public/fonts/         Sora + Inter (OFL), dibundel lokal
+```

@@ -1,0 +1,151 @@
+import React from 'react';
+import {C, FONT} from '../theme';
+import {progress, riseIn} from '../anim';
+
+type CaptionProps = {
+  frame: number;
+  eyebrow: string;
+  headline: React.ReactNode;
+  sub?: string;
+  /** Lebar blok teks. */
+  width: number;
+  /** Skala untuk format vertikal. */
+  scale?: number;
+  align?: 'left';
+  tone?: 'cream' | 'amber';
+};
+
+/**
+ * Blok copy: eyebrow mono-spaced + kepala dua baris + satu kalimat pendukung.
+ * Satu ide per scene; tidak ada paragraf kedua.
+ */
+export const Caption: React.FC<CaptionProps> = ({
+  frame,
+  eyebrow,
+  headline,
+  sub,
+  width,
+  scale = 1,
+  tone = 'cream',
+}) => {
+  const rulesIn = progress(frame, 2, 20);
+  return (
+    <div style={{width, display: 'flex', flexDirection: 'column'}}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 14 * scale,
+          opacity: progress(frame, 0, 12),
+          marginBottom: 26 * scale,
+        }}
+      >
+        <div
+          style={{
+            width: 46 * scale * rulesIn,
+            height: 2,
+            background: C.amber,
+            borderRadius: 2,
+          }}
+        />
+        <span
+          style={{
+            fontFamily: FONT.ui,
+            fontSize: 13 * scale,
+            fontWeight: 600,
+            letterSpacing: '0.2em',
+            textTransform: 'uppercase',
+            color: C.amber,
+          }}
+        >
+          {eyebrow}
+        </span>
+      </div>
+
+      {/* Kepala muncul dengan fade + naik 18px. Mask per-baris akan memotong
+          glyph saat animasi berjalan (dua baris bergerak bersama), jadi tidak dipakai. */}
+      <div
+        style={{
+          fontFamily: FONT.display,
+          fontSize: 62 * scale,
+          lineHeight: 1.06,
+          fontWeight: 600,
+          letterSpacing: '-0.035em',
+          color: tone === 'amber' ? C.amber : C.cream,
+          textWrap: 'pretty',
+          ...riseIn(frame, 6, 26),
+        }}
+      >
+        {headline}
+      </div>
+
+      {sub ? (
+        <div
+          style={{
+            marginTop: 24 * scale,
+            fontFamily: FONT.ui,
+            fontSize: 19 * scale,
+            lineHeight: 1.55,
+            fontWeight: 400,
+            color: C.inkMuted,
+            maxWidth: width * 0.95,
+            textWrap: 'pretty',
+            ...riseIn(frame, 20, 22),
+          }}
+        >
+          {sub}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+/** Rail bawah: indeks scene + label pilar. Memberi ritme deck tanpa kotak. */
+export const SceneRail: React.FC<{
+  frame: number;
+  index: string;
+  label: string;
+  scale?: number;
+  width: number;
+}> = ({frame, index, label, scale = 1, width}) => {
+  const p = progress(frame, 4, 16);
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: 96 * scale,
+        bottom: 48 * scale,
+        width,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 14 * scale,
+        opacity: p * 0.9,
+      }}
+    >
+      <span
+        style={{
+          fontFamily: FONT.ui,
+          fontSize: 11.5 * scale,
+          fontWeight: 700,
+          letterSpacing: '0.16em',
+          color: C.amber,
+        }}
+      >
+        {index}
+      </span>
+      <span style={{width: 26 * scale * p, height: 1, background: C.borderStrong}} />
+      <span
+        style={{
+          fontFamily: FONT.ui,
+          fontSize: 11.5 * scale,
+          fontWeight: 500,
+          letterSpacing: '0.16em',
+          textTransform: 'uppercase',
+          color: C.inkFaint,
+        }}
+      >
+        {label}
+      </span>
+    </div>
+  );
+};

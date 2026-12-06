@@ -1,0 +1,30 @@
+{
+  "name": "fungu-motion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Motion design Fungu untuk demo marketing (Remotion)",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render FunguDemo out/fungu-demo.mp4",
+    "render:vertical": "remotion render FunguDemoVertical out/fungu-demo-vertikal.mp4",
+    "render:logo": "remotion render FunguLogo out/fungu-logo.mp4",
+    "stills": "remotion still FunguDemo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/fonts": "4.0.548",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.7",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  }
+}
