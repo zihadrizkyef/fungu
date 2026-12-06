@@ -649,6 +649,49 @@ export const CanvasView = memo(function CanvasView({
     );
   };
 
+  const toolbar = (
+    <div className="fungu-canvas-toolbar" data-testid="fungu-canvas-toolbar">
+      <button
+        type="button"
+        aria-label={zoomOutLabel}
+        title={zoomOutLabel}
+        data-testid="fungu-canvas-zoom-out"
+        onClick={() => zoomFromCenter(1 / 1.2)}
+      >
+        <Minus className="size-3.5" />
+      </button>
+      <span className="fungu-canvas-zoom">{Math.round(camera.k * 100)}%</span>
+      <button
+        type="button"
+        aria-label={zoomInLabel}
+        title={zoomInLabel}
+        data-testid="fungu-canvas-zoom-in"
+        onClick={() => zoomFromCenter(1.2)}
+      >
+        <Plus className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        aria-label={fitLabel}
+        title={fitLabel}
+        data-testid="fungu-canvas-fit"
+        onClick={fitView}
+      >
+        <Maximize2 className="size-3.5" />
+      </button>
+      <span className="fungu-canvas-toolbar-separator" aria-hidden="true" />
+      <button
+        type="button"
+        aria-label={tidyLabel}
+        title={tidyLabel}
+        data-testid="fungu-canvas-tidy"
+        onClick={tidyLayout}
+      >
+        <LayoutGrid className="size-3.5" />
+      </button>
+    </div>
+  );
+
   return (
     <div
       ref={containerRef}
@@ -668,6 +711,7 @@ export const CanvasView = memo(function CanvasView({
       />
       <CanvasHud
         hidden={hudHidden}
+        trailing={toolbar}
         onCreateTask={onCreateTask}
         onCreateProject={onCreateProject}
         onOpenCommandCenter={onOpenCommandCenter}
@@ -794,47 +838,6 @@ export const CanvasView = memo(function CanvasView({
 
       <div className={cn("fungu-canvas-hint", hintHidden && "is-hidden")} aria-hidden={hintHidden}>
         {intl.formatMessage({ id: "project.canvasHint" })}
-      </div>
-
-      <div className="fungu-canvas-toolbar" data-testid="fungu-canvas-toolbar">
-        <button
-          type="button"
-          aria-label={zoomOutLabel}
-          title={zoomOutLabel}
-          data-testid="fungu-canvas-zoom-out"
-          onClick={() => zoomFromCenter(1 / 1.2)}
-        >
-          <Minus className="size-3.5" />
-        </button>
-        <span className="fungu-canvas-zoom">{Math.round(camera.k * 100)}%</span>
-        <button
-          type="button"
-          aria-label={zoomInLabel}
-          title={zoomInLabel}
-          data-testid="fungu-canvas-zoom-in"
-          onClick={() => zoomFromCenter(1.2)}
-        >
-          <Plus className="size-3.5" />
-        </button>
-        <button
-          type="button"
-          aria-label={fitLabel}
-          title={fitLabel}
-          data-testid="fungu-canvas-fit"
-          onClick={fitView}
-        >
-          <Maximize2 className="size-3.5" />
-        </button>
-        <span className="fungu-canvas-toolbar-separator" aria-hidden="true" />
-        <button
-          type="button"
-          aria-label={tidyLabel}
-          title={tidyLabel}
-          data-testid="fungu-canvas-tidy"
-          onClick={tidyLayout}
-        >
-          <LayoutGrid className="size-3.5" />
-        </button>
       </div>
     </div>
   );

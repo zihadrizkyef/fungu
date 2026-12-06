@@ -1,12 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import {
-  Blocks,
-  CalendarClock,
-  Plus,
-  Search,
-  Settings,
-  Target,
-} from "lucide-react";
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Blocks, CalendarClock, Plus, Search, Settings, Target } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +34,8 @@ export function useCanvasHudAutoHide() {
 export interface CanvasHudProps {
   /** Sembunyikan HUD saat kanvas sedang digeser/di-zoom supaya pandangan bersih. */
   hidden?: boolean;
+  /** Fungu: kontrol tambahan yang diletakkan di baris HUD, mis. toolbar zoom kanvas. */
+  trailing?: ReactNode;
   onCreateTask?(): void;
   onCreateProject?(): void;
   onOpenCommandCenter?(): void;
@@ -59,6 +54,7 @@ export interface CanvasHudProps {
  */
 export const CanvasHud = memo(function CanvasHud({
   hidden = false,
+  trailing,
   onCreateTask,
   onCreateProject,
   onOpenCommandCenter,
@@ -72,10 +68,7 @@ export const CanvasHud = memo(function CanvasHud({
 
   return (
     <>
-      <div
-        className={cn("fungu-canvas-hud", hidden && "is-hidden")}
-        data-testid="fungu-canvas-hud"
-      >
+      <div className={cn("fungu-canvas-hud", hidden && "is-hidden")} data-testid="fungu-canvas-hud">
         {onCreateTask ? (
           <button
             type="button"
@@ -125,6 +118,7 @@ export const CanvasHud = memo(function CanvasHud({
             </button>
           ) : null}
         </div>
+        {trailing}
       </div>
 
       <DropdownMenu>

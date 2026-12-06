@@ -2421,16 +2421,26 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       services={services}
       isDesktop={isDesktop}
       isWindowsDesktop={isWindowsDesktop}
-      frameClassName={resolveWorkspaceShellWindowChromeClass({
-        isMacDesktop,
-        isWindowsDesktop,
-        isLinuxDesktop,
-        macOSMajorVersion: desktopWindowChromeState?.macOSMajorVersion,
-        isWindowsMaximized: desktopWindowChromeState?.isMaximized ?? false,
-        supportsNativeRoundedCorners:
-          desktopWindowChromeState?.supportsNativeRoundedCorners ?? null,
-      })}
-      showWindowControls={!options.mobileOverlay && usesInlineWindowControls}
+      frameClassName={
+        isFloatingChatPanel && !options.mobileOverlay
+          ? // Fungu: side pane di mode kanvas adalah kartu mengambang kedua, sejajar kartu chat.
+            "rounded-xl border-[0.5px] border-border"
+          : resolveWorkspaceShellWindowChromeClass({
+              isMacDesktop,
+              isWindowsDesktop,
+              isLinuxDesktop,
+              macOSMajorVersion: desktopWindowChromeState?.macOSMajorVersion,
+              isWindowsMaximized: desktopWindowChromeState?.isMaximized ?? false,
+              supportsNativeRoundedCorners:
+                desktopWindowChromeState?.supportsNativeRoundedCorners ?? null,
+            })
+      }
+      showWindowControls={
+        !options.mobileOverlay && usesInlineWindowControls && !isFloatingChatPanel
+      }
+      // Fungu: toggle dan kontrol jendela sudah ada di toolbar app; jangan digambar ulang di kartu.
+      hideHeaderActions={isFloatingChatPanel && !options.mobileOverlay}
+      floatingCard={isFloatingChatPanel && !options.mobileOverlay}
       // 工作区保活与侧栏动画会保留 DOM；独立 guest 浮层必须同步服从当前页面的展示状态。
       isVisible={
         isWorkspaceVisible &&
@@ -2943,6 +2953,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               toggleSidePaneShortcutLabel={toggleSidePaneShortcutLabel}
               simplifyForNarrowRemote={simplifyHeaderForNarrowRemote}
               showWindowControls={isWindowsDesktop || Boolean(isDesktop && !isMacDesktop)}
+              // Fungu: toolbar app adalah satu-satunya tempat tombol ini; jangan sembunyikan saat panel terbuka.
+              showPanelControlsWhenSidePaneOpen
               onSelectedEditorChange={setAppToolbarSelectedEditor}
             />
           </div>
@@ -3054,8 +3066,14 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             // menutupi kartu; di web tanpa overlay cukup margin 12 px dari tepi atas.
             isFloatingChatPanel
               ? cn(
-                  "absolute right-0 bottom-0 z-20 w-[var(--workspace-chat-float-width)] min-w-[360px] max-w-[calc(100%-280px)] flex-none p-3",
+                  "absolute right-0 bottom-0 z-20 flex-none p-3",
                   isDesktop ? "top-[64px]" : "top-0",
+                  // Fungu: saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane
+                  // muncul di kanannya (dua kartu beriringan di atas kanvas).
+                  isSidePaneVisible
+                    ? "w-[min(calc(var(--workspace-chat-float-width)+38%),calc(100%-280px))]"
+                    : "w-[var(--workspace-chat-float-width)]",
+                  "min-w-[360px] max-w-[calc(100%-280px)]",
                 )
               : cn(
                   "min-w-[320px] flex-1",
@@ -3107,12 +3125,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               // 之和作为 group 尺寸，面板从收起展开时两者皆为 0，resize 得到 NaN，面板一直停在收起态。
               // 这里不改库管理的 flex，已保存的面板占比也不写入。
               isFullView && "relative",
-              // Fungu: bingkai kartu chat mengambang (border, radius, shadow) dipasang di sini;
-              // frame percakapan di dalamnya tidak lagi menggambar kartu sendiri.
-              // Fungu 2026-12-05: radius 12px (bukan --workspace-panel-radius 6px Windows) supaya
-              // sudut kartu terbaca sebagai elemen mengambang, bukan panel yang menempel tepi.
-              isFloatingChatPanel &&
-                "overflow-hidden rounded-xl border-[0.5px] border-border bg-background shadow-lg",
+              // Fungu: dua kartu mengambang (chat + side pane) di atas kanvas. Bingkai kartu
+              // dipasang per panel, bukan di group, supaya ada jarak 12 px di antaranya.
+              isFloatingChatPanel && "gap-3 bg-transparent",
             )}
           >
             <ResizablePanel
@@ -3120,11 +3135,14 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               // 对话列给浏览器、预览让位：按能放下输入框的宽度兜底，不按窗口比例卡死（11-11 用户反馈 35% 拖不动）
               minSize={isWebRemoteControlShell ? "0px" : "360px"}
               defaultSize={isSidePaneVisible ? "52%" : undefined}
-              className={
+              className={cn(
                 isWebRemoteControlShell
                   ? "max-md:!w-full max-md:!min-w-0 max-md:!flex-1 max-md:!basis-0"
-                  : undefined
-              }
+                  : undefined,
+                // Fungu: kartu chat mengambang membawa bingkainya sendiri.
+                isFloatingChatPanel &&
+                  "overflow-hidden rounded-xl border-[0.5px] border-border bg-background shadow-lg",
+              )}
             >
               <SidePaneFullViewConversationHost
                 mode={fullViewMode}
@@ -3468,6 +3486,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                 desktopWindowChromeState?.supportsNativeRoundedCorners ?? null,
                             }),
                         "rounded-t-[var(--workspace-panel-radius)] border-t",
+                        // Fungu: terminal di dalam kartu chat mengambang tidak menggambar bingkai
+                        // kedua; pembatas atasnya cukup.
+                        isFloatingChatPanel && "rounded-none border-0 border-t",
                       )}
                       services={services}
                       workspaceAbsPath={workspaceAbsPath}

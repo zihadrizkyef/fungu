@@ -372,6 +372,10 @@ export function AnimatedSidePanePanel({
   frameClassName = "rounded-xl border border-border",
   captionControlsStyle,
   showWindowControls,
+  /** Fungu: aksi panel (toggle + kontrol jendela) sudah ada di toolbar app, jangan digambar lagi. */
+  hideHeaderActions = false,
+  /** Fungu: panel ini adalah kartu mengambang di atas kanvas (shadow di panel, bukan frame). */
+  floatingCard = false,
   onCloseSidePane,
   toggleSidePaneShortcutLabel,
   fullViewToggle,
@@ -384,6 +388,8 @@ export function AnimatedSidePanePanel({
   frameClassName?: string;
   captionControlsStyle?: CSSProperties;
   showWindowControls?: boolean;
+  hideHeaderActions?: boolean;
+  floatingCard?: boolean;
   onCloseSidePane?: () => void;
   toggleSidePaneShortcutLabel?: string;
   /** 桌面端「进入 / 退出完整视图」按钮；缺省不渲染（Web、手机远控）。 */
@@ -811,7 +817,7 @@ export function AnimatedSidePanePanel({
     .filter((itemId) => !isOfficeMode || (itemId !== "terminal" && itemId !== "review"))
     .map((itemId) => openTabLauncherItemById[itemId]);
   const closeSidePaneButton =
-    isVisible && !mobileOverlay && onCloseSidePane ? (
+    !hideHeaderActions && isVisible && !mobileOverlay && onCloseSidePane ? (
       <div className="flex shrink-0 items-center gap-0.5 [app-region:no-drag]">
         {fullViewToggle ? (
           <SidePaneFullViewToggleButton
@@ -1558,6 +1564,8 @@ export function AnimatedSidePanePanel({
         disabled={isResizeDisabled}
         className={cn(
           "!overflow-hidden transition-opacity duration-200 ease-out motion-reduce:transition-none",
+          // Fungu: kartu mengambang menarik shadow di panel (frame di dalamnya ter-clip).
+          floatingCard && "rounded-xl shadow-lg",
           mobileOverlay &&
             "max-md:!h-full max-md:!w-full max-md:!min-w-0 max-md:!max-w-none max-md:!flex-1 max-md:!basis-auto max-md:border-l",
           mobileStacked &&

@@ -79,5 +79,7 @@ export interface WorkspaceHeaderActionSectionProps {
   simplifyForNarrowRemote?: boolean;
   hideHelpMenu?: boolean;
   showWindowControls?: boolean;
+  /** Fungu: toolbar app tetap menampilkan toggle side pane + kontrol jendela walau side pane terbuka. */
+  showPanelControlsWhenSidePaneOpen?: boolean;
   useWindowsCaptionSpacing?: boolean;
 }

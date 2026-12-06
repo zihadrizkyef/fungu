@@ -113,7 +113,7 @@ Tidak ada kolom baru di tabel upstream.
 | Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
 | Seret latar | Geser kamera. |
 | Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
-| Tombol Kanvas bawah-kanan | Perkecil, persen, perbesar, muat semua (`F`). |
+| Tombol Kanvas di HUD atas kiri (kanan tombol Fokus) | Perkecil, persen, perbesar, muat semua (`F`), rapikan. Sejak 2026-12-06 menumpang baris HUD karena pojok kanan bawah tertutup kartu chat; ikut menyingkir saat HUD auto-hide. |
 | HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, dan Fokus. Menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca) **dihapus 2026-12-04**: kanvas satu-satunya tampilan yang dipakai. HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
 | Gear pojok kiri bawah | Menu pengaturan: Pengaturan, Automations, Plugin Marketplace. Menggantikan footer akun yang disembunyikan di mode kanvas. |
 | `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
@@ -206,6 +206,11 @@ bawah. terutama bagian atas harus berada di bawah desktop top overlay."
   `WorkspaceHeaderActionSection` di overlay kanan atas (`absolute right-0 top-0`, tinggi 48 px) dan
   header kartu memakai `hideActions`. State editor dikendalikan Shell supaya judul header tetap
   sinkron.
+- **Dua kartu mengambang (2026-12-06):** saat side pane dibuka, kolom `#content` melebar
+  (`chat + 38%`, dibatasi `100% - 280px`) sehingga kartu chat bergeser ke kiri dan kartu side pane
+  muncul di kanannya, dengan jarak 12 px. Bingkai/radius/shadow dipasang per panel (bukan di group),
+  dan kanvas tetap menjadi latar di sekeliling keduanya. Tombol toggle panel serta kontrol jendela
+  tidak digambar ulang di kartu side pane (`hideHeaderActions`), karena sudah ada di toolbar app.
 - **Panel chat:** kolom `#content` menjadi kartu `absolute right-0 bottom-0 top-[64px]` (top 0 untuk
   web tanpa `DesktopTopOverlay`) dengan `p-3`, jadi margin 12 px rata di atas/kanan/bawah. Kartu
   dimulai di bawah top overlay desktop sehingga tombol jendela tidak menutupinya. Isinya tidak
@@ -225,7 +230,9 @@ Penerimaan:
 2. Pojok kiri atas: avatar membuka menu profil bawaan ZCode (bahasa/tema/mode/zoom/usage/upgrade/
    referral/keluar), diikuti teks "Fungu"; tidak ada tombol toggle sidebar atau panah back/forward.
 3. Tombol bantuan, terminal, side pane, dan kontrol jendela ada di toolbar kanan atas jendela,
-   bukan di dalam kartu chat.
+   bukan di dalam kartu chat; membuka side pane tidak memindahkan tombol itu ke kartu baru.
+4. Saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane muncul di kanannya
+   (dua kartu beriringan) dengan kanvas tetap terlihat di latar.
 3. Panel chat mengambang punya margin 12 px di atas/kanan/bawah dan tepi atasnya di bawah
    `DesktopTopOverlay`.
 4. Menyeret tepi kiri panel chat mengubah lebarnya, tidak di bawah 360 px / di atas 70% jendela,
