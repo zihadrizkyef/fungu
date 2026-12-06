@@ -44,10 +44,16 @@ dijalankan.
 
 - Di composer **chat baru**, tombol kecil **Simpan draf** di samping tombol kirim.
   Pintasan: `Ctrl/Cmd+Shift+Enter`.
-- Yang disimpan: host, project, workspace tujuan, dan teks prompt. Model dan mode tidak disimpan;
-  saat dijalankan composer memakai pilihan terakhir seperti chat baru biasa.
-- Ada lampiran: tombol menolak dengan pesan singkat (lampiran tidak ikut di versi pertama).
-- Setelah disimpan: composer dikosongkan, muncul toast singkat **Draf disimpan**.
+- Yang disimpan: host, project, workspace tujuan, teks prompt, dan **lampiran**. Model dan mode
+  tidak disimpan; saat dijalankan composer memakai pilihan terakhir seperti chat baru biasa.
+- Lampiran disimpan sebagai **rujukan path**, bukan salinan byte: `localPath`, nama, MIME, ukuran,
+  dan metadata chips (clipboard-text: jumlah baris/karakter). File yang belum punya path (paste
+  gambar, export whiteboard, picker Web) didiamkan ke file sementara host lewat
+  `platform.createTempPasteAttachment` sebelum disimpan; hanya Desktop yang bisa.
+- Bila ada lampiran yang tetap tidak punya path (platform tanpa dukungan, atau `File` gagal
+  dibaca), Simpan draf menolak dengan pesan singkat dan composer tidak dikosongkan supaya isi
+  tidak hilang. Batas jumlah lampiran mengikuti composer (maks. 8).
+- Setelah disimpan: composer dikosongkan (teks dan lampiran), muncul toast singkat **Draf disimpan**.
 - Di composer chat yang sudah berjalan, tombol ini **tidak** tampil. Draf selalu calon chat baru.
 
 ### 2. Melihat draf
@@ -62,9 +68,12 @@ dijalankan.
 ### 3. Menjalankan draf
 
 - Klik node/baris draf, atau klik kanan → **Jalankan**.
-- Hasilnya: composer chat baru untuk project itu terbuka dan **terisi** teks draf (jalur
-  `onCreateTask({ projectId, hostId, initialPrompt })` yang sudah ada). User masih bisa mengedit,
-  lalu tekan Enter seperti biasa.
+- Hasilnya: composer chat baru untuk project itu terbuka dan **terisi** teks serta lampiran draf
+  (jalur `onCreateTask({ projectId, hostId, initialPrompt, initialAttachments })`). Lampiran
+  dipulihkan sebagai lampiran path; chip tampil dan siap dikirim seperti lampiran biasa. User
+  masih bisa mengedit, lalu tekan Enter seperti biasa. Gambar/video dari draf menampilkan ikon
+  jenis berkas (bukan thumbnail), karena yang tersimpan hanya path dan preview media lokal butuh
+  otorisasi Host untuk path tersebut.
 - Draf dipindah ke composer: draf hilang dari daftar, toast **Urungkan** mengembalikannya.
   Teksnya tetap aman di draf composer (sudah tersimpan otomatis), jadi batal kirim tidak
   menghilangkan prompt.
@@ -96,7 +105,20 @@ Mengubah draf = Jalankan, edit, lalu **Simpan draf** lagi (versi pertama tidak p
     workspacePath: string;
     workspaceIdentity?: string;
     text: string;
+    /** Lampiran sebagai rujukan path; tidak ada byte/base64 yang disimpan. */
+    attachments?: PromptDraftAttachment[];
     createdAt: number;
+  }
+
+  interface PromptDraftAttachment {
+    filename: string;
+    mimeType: string;
+    sizeBytes: number;
+    localPath: string;
+    sourceKind?: "clipboard-text" | "topic-history";
+    messageCount?: number;
+    lineCount?: number;
+    charCount?: number;
   }
   ```
 
@@ -119,12 +141,15 @@ Mengubah draf = Jalankan, edit, lalu **Simpan draf** lagi (versi pertama tidak p
    toast Urungkan muncul.
 5. Kirim: chat baru berjalan seperti biasa.
 6. **Hapus** lalu **Urungkan**: draf kembali.
-7. Ada lampiran: Simpan draf menolak dengan pesan singkat.
+7. Ada lampiran (gambar/kertas/berkas): Simpan draf menyimpan teks dan lampiran; reload app lalu
+   Jalankan draf, lampiran muncul kembali di composer dan bisa dikirim. Lampiran tanpa path yang
+   tidak bisa didiamkan ke file host ditolak dengan pesan singkat tanpa mengosongkan composer.
 8. Tema terang dan gelap sama-sama terbaca.
 
-## Keputusan (2026-12-04)
+## Keputusan
 
-1. Lampiran tidak ikut disimpan di versi pertama.
+1. Lampiran ikut disimpan sebagai rujukan path sejak 2026-12-06 (versi pertama menolak lampiran).
+   File tanpa path didiamkan ke file sementara host saat menyimpan; tidak ada byte di localStorage.
 2. Draf per perangkat (tidak sinkron antar laptop).
 3. Tidak ada "jalankan langsung"; selalu lewat composer.
 4. Draf tanpa project boleh, menempel ke node "tanpa proyek".

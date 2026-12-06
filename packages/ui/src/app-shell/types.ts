@@ -1,4 +1,5 @@
 import type { FileManagerTarget } from "@/lib/workspaceSidePane.js";
+import type { ChatComposerAttachment } from "@/lib/chatAttachments.js";
 import type { ComposerDraftHandoff } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
 import type { RefObject } from "react";
 import type {
@@ -80,6 +81,8 @@ export interface CreateTaskOptions {
   initialPrompt?: string;
   /** 创建项目后的当前草稿交接，仅在 renderer 内存中传递。 */
   initialComposerDraft?: ComposerDraftHandoff;
+  /** 草稿带附件时与新草稿文本一起交接，仅在 renderer 内存中传递（docs/fungu/draft-prompt.md §3）。 */
+  initialAttachments?: readonly ChatComposerAttachment[];
   /**
    * 在新的受管 worktree 中准备草稿（docs/git/worktree.md §3.2）：Host 立即创建 worktree，
    * 草稿迁入后由用户照常发送。仅本地项目；远程由 Host 拒绝。

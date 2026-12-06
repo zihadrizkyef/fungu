@@ -49,6 +49,7 @@ import { FocusDialog } from "@/project-sidebar/FocusDialog.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import { usePromptDraftActions } from "@/project-sidebar/usePromptDraftActions.js";
+import type { ChatComposerAttachment } from "@/lib/chatAttachments.js";
 import { usePromptDraftStore, draftProjectKey } from "@/store/promptDraftStore.js";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 import {
@@ -201,6 +202,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       taskGroupId?: string | null,
       // Fungu: draf prompt dijalankan lewat jalur ini hanya untuk mengisi composer (tidak dikirim).
       initialPrompt?: string,
+      // Fungu: lampiran draf dipulihkan sebagai attachment composer (hanya di memori renderer).
+      initialAttachments?: readonly ChatComposerAttachment[],
     ) => {
       const activeTaskId = useZCodeSessionStore
         .getState()
@@ -223,6 +226,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
         taskGroupId: taskGroupId === undefined ? inheritedGroup : taskGroupId,
         ...(hostId ? { hostId } : {}),
         ...(initialPrompt ? { initialPrompt } : {}),
+        ...(initialAttachments?.length ? { initialAttachments } : {}),
       });
     },
     [groups, onCreateTask, workspaceIdentity, workspacePath, view],

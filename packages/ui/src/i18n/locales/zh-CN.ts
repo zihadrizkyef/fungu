@@ -560,7 +560,7 @@ const zhCN: Record<string, string> = {
   "promptDraft.deleted": "草稿已删除",
   "promptDraft.moved": "草稿已移到输入框",
   "promptDraft.undo": "撤销",
-  "promptDraft.attachmentsUnsupported": "草稿暂时无法保存附件",
+  "promptDraft.attachmentsUnsupported": "该附件无法保存到草稿",
   "project.canvasResumeFocus": "重新聚焦",
   "project.canvasArchiveChat": "归档会话",
   "project.canvasMarkDoneToast": "“{title}”已完成",

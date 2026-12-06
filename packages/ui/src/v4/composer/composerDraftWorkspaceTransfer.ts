@@ -55,11 +55,11 @@ export function stageV4ComposerDraftAttachments(
   workspacePath: string,
   workspaceIdentity: string | undefined,
   draftFocusVersion: number,
-  handoff: ComposerDraftHandoff,
+  attachments: readonly ChatComposerAttachment[],
 ): void {
   const targetKey = getWorkspaceKey(workspacePath, workspaceIdentity);
   // 同目录的新项目也有独立的附件 scope；显式创建交接不能因 cwd 相同而跳过。
-  incomingAttachments.set(targetKey, { draftFocusVersion, attachments: handoff.attachments });
+  incomingAttachments.set(targetKey, { draftFocusVersion, attachments });
 }
 
 export function consumeV4ComposerDraftAttachments(

@@ -9,3 +9,4 @@ Spec: [draft-prompt.md](draft-prompt.md). Satu task = satu subagen. Urutan: T1 �
 | T3 | Baris draf di sidebar Fokus + hook aksi Jalankan/Hapus (Urungkan) | `packages/ui/src/project-sidebar/usePromptDraftActions.ts`, `ProjectTaskRows.tsx`, `grouped/*`, `index.tsx` | selesai |
 | T4 | Node draf di kanvas + menu klik kanan Jalankan/Hapus | `packages/ui/src/project-sidebar/canvas/*` | selesai |
 | T5 | Verifikasi: typecheck, lint, uji jendela dua tema | - | selesai |
+| T6 | Draf menyimpan lampiran sebagai rujukan path + restore ke composer saat Jalankan | `packages/ui/src/store/promptDraftStore.ts`, `packages/ui/src/lib/promptDraftAttachments.ts`, `packages/ui/src/v4/ConversationComposer.tsx`, `packages/ui/src/root/useRootWorkspaceActions.ts` | selesai (uji Fungu Dev: simpan → reload → Jalankan, chip `ready`) |

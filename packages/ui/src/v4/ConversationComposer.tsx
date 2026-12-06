@@ -84,6 +84,8 @@ import {
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { toast } from "@/components/ui/toast.js";
 import { usePromptDraftStore } from "@/store/promptDraftStore.js";
+import { capturePromptDraftAttachments } from "@/lib/promptDraftAttachments.js";
+import { usePlatform } from "@/hooks/usePlatform.js";
 import {
   ChatErrorBanner,
   resolveChatErrorBannerDisplayMessage,
@@ -2132,18 +2134,24 @@ function ConversationComposerImpl({
     });
   }, [onStop]);
 
-  // Fungu「Draf prompt」：新建 chat 把当前文本存为草稿，不发送（spec: docs/fungu/draft-prompt.md §1）。
-  // 草稿只记录 host / project / workspace / 文本，附件存不下，所以有附件时拒绝并保留输入框内容。
-  // 成功后清空编辑器并立即持久化空草稿，行为与发送成功后的清理一致。
+  // Fungu「Draf prompt」：新建 chat 把当前文本和附件存为草稿，不发送（spec: docs/fungu/draft-prompt.md §1）。
+  // 附件按路径引用持久化；没有路径的 File 先经平台落成宿主临时文件，平台不支持时拒绝保存并保留内容。
+  // 成功后清空编辑器与附件并立即持久化空草稿，行为与发送成功后的清理一致。
+  const platform = usePlatform();
   const saveDraftTitle = intl.formatMessage({ id: "promptDraft.save" });
-  const handleSaveDraft = useCallback(() => {
+  const handleSaveDraft = useCallback(async () => {
     if (!isNewChatComposer) return;
-    if (hasAttachments) {
+    const { text } = snapshotDraftOfEditor();
+    if (!text.trim()) return;
+    const currentAttachments = attachmentsApi.attachments;
+    const attachments =
+      currentAttachments.length > 0
+        ? await capturePromptDraftAttachments(currentAttachments, platform)
+        : [];
+    if (attachments === null) {
       toast(intl.formatMessage({ id: "promptDraft.attachmentsUnsupported" }));
       return;
     }
-    const { text } = snapshotDraftOfEditor();
-    if (!text.trim()) return;
     // 远程 workspace 的 host 写在 identity 里；本地 workspace 没有 identity，与 project.hostId 的 "local" 约定一致。
     const hostId =
       (workspaceIdentity?.trim()
@@ -2159,18 +2167,21 @@ function ConversationComposerImpl({
       workspacePath,
       ...(workspaceIdentity ? { workspaceIdentity } : {}),
       text,
+      ...(attachments.length > 0 ? { attachments } : {}),
     });
     if (!saved) return;
     inputApiRef.current?.clear();
+    attachmentsApi.clearAttachments();
     updateText("");
     persistDraftNow(draftScopeId);
     toast(intl.formatMessage({ id: "promptDraft.saved" }));
   }, [
+    attachmentsApi,
     draftScopeId,
-    hasAttachments,
     intl,
     isNewChatComposer,
     persistDraftNow,
+    platform,
     snapshotDraftOfEditor,
     updateText,
     workspaceIdentity,
