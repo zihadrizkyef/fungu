@@ -22,3 +22,15 @@ export const WindowRestoreIcon = createLucideIcon("WindowRestore", [
   ["path", { d: "M9 5H13C16.3137 5 19 7.68629 19 11V15", key: "back" }],
   ["rect", { x: "5", y: "9", width: "10", height: "10", rx: "2", key: "front" }],
 ]);
+
+// Fungu 2026-12-06: Minimize dan Close memakai glif caption aplikasi desktop pada umumnya
+// (garis tipis ±10 px) supaya tombol jendela terasa native, bukan ikon Lucide umum.
+// Lucide default stroke 1.5 terlalu tebal; DesktopWindowControls memakai strokeWidth 1.
+export const WindowMinimizeIcon = createLucideIcon("WindowMinimize", [
+  ["path", { d: "M5 12h14", key: "line" }],
+]);
+
+export const WindowCloseIcon = createLucideIcon("WindowClose", [
+  ["path", { d: "M5.5 5.5 18.5 18.5", key: "first" }],
+  ["path", { d: "M18.5 5.5 5.5 18.5", key: "second" }],
+]);

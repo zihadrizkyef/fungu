@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { DesktopCommandIds } from "@zcode/shared";
-import { MinusIcon, XIcon } from "lucide-react";
-import { WindowMaximizeIcon, WindowRestoreIcon } from "@/components/icons/windowIcons.js";
+import {
+  WindowCloseIcon,
+  WindowMaximizeIcon,
+  WindowMinimizeIcon,
+  WindowRestoreIcon,
+} from "@/components/icons/windowIcons.js";
 import { Button } from "@/components/ui/button.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -35,27 +39,31 @@ export function DesktopWindowControls() {
       id: "minimize",
       label: "titleBar.window.minimize",
       command: DesktopCommandIds.MinimizeWindow,
-      Icon: MinusIcon,
+      Icon: WindowMinimizeIcon,
+      // Glif caption native memakai garis 1 px; ikon Lucide bulat tetap 1.5.
+      strokeWidth: 1,
     },
     {
       id: "maximize",
       label: "titleBar.window.toggleMaximize",
       command: DesktopCommandIds.ToggleMaximizeWindow,
       Icon: maximized ? WindowRestoreIcon : WindowMaximizeIcon,
+      strokeWidth: undefined,
     },
     {
       id: "close",
       label: "titleBar.menu.file.closeWindow",
       command: DesktopCommandIds.CloseWindow,
-      Icon: XIcon,
+      Icon: WindowCloseIcon,
+      strokeWidth: 1,
     },
   ] as const;
   return (
     <div
       data-testid="desktop-window-controls"
-      className="flex shrink-0 items-center gap-0.5 [app-region:no-drag]"
+      className="flex shrink-0 items-center [app-region:no-drag]"
     >
-      {items.map(({ id, label, command, Icon }) => (
+      {items.map(({ id, label, command, Icon, strokeWidth }) => (
         <Button
           key={id}
           type="button"
@@ -71,7 +79,7 @@ export function DesktopWindowControls() {
               .catch((error) => logger.warn("执行窗口操作失败", { command, error }));
           }}
         >
-          <Icon className="size-4" />
+          <Icon className="size-4" strokeWidth={strokeWidth} />
         </Button>
       ))}
     </div>

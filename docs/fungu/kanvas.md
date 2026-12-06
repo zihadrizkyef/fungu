@@ -51,8 +51,8 @@
    (`absolute`) sehingga kanvas tetap tampil walau sidebar ditutup. Panel chat menjadi **kartu
    mengambang di kanan**: lebar awal **30% lebar jendela**, bisa ditarik dari tepi kirinya (min 360 px,
    maks 70% jendela), lebarnya disimpan, dan kartunya diberi **margin 12 px di atas, kanan, dan bawah**.
-   Tepi atas kartu dimulai di bawah `DesktopTopOverlay` (top 64 px + margin), jadi tidak tertutup
-   tombol jendela. **Tidak ada side panel kiri** di layar utama Fungu; sidebar tidak dirender,
+   Tepi atas kartu dimulai di bawah toolbar app (`--fungu-app-toolbar-height`, 40 px + margin),
+   jadi tidak tertutup tombol jendela. **Tidak ada side panel kiri** di layar utama Fungu; sidebar tidak dirender,
    dan title bar memakai avatar menu profil bawaan ZCode + teks "Fungu" (tanpa toggle sidebar atau
    panah back/forward). HUD tetap menjadi chrome utama kanvas. Di jendela sempit, klik project akan
    memfokuskan (fit) subtree project.
@@ -201,18 +201,27 @@ bawah. terutama bagian atas harus berada di bawah desktop top overlay."
   (`WorkspaceProfileMenu`, dipakai juga oleh footer sidebar): bahasa, tema, mode antarmuka, zoom,
   usage, upgrade, referral, dan keluar. Di sebelahnya ada teks **Fungu**, lalu badge Dev dan status
   pembaruan. Menu profil dipakai satu implementasi oleh footer dan title bar.
+- **Tinggi toolbar & drag jendela (2026-12-06):** satu variabel
+  `--fungu-app-toolbar-height` (40 px, tinggi toolbar aplikasi desktop pada umumnya) menentukan tinggi
+  bar atas, batas atas kanvas, panel sidebar, dan kartu chat; nilai 64 px lama dibuang. Bar atas
+  sebelumnya seluruhnya `[app-region:no-drag]` sehingga tidak ada titik untuk menyeret jendela
+  selain header kartu chat. Shell kini merender strip drag selebar jendela setinggi toolbar
+  (`[app-region:drag]`), sedangkan brand, menu profil, aksi header, dan tombol jendela tetap
+  `[app-region:no-drag]` di atasnya. Ikon **minimize** dan **close** memakai glif caption bawaan
+  aplikasi desktop (garis 1 px), bukan ikon Lucide default.
 - **Aksi header pindah ke toolbar app:** tombol bantuan, terminal, side pane, aksi editor, dan
   kontrol jendela tidak lagi dirender di header kartu chat. Saat kartu mengambang, Shell merender
-  `WorkspaceHeaderActionSection` di overlay kanan atas (`absolute right-0 top-0`, tinggi 48 px) dan
-  header kartu memakai `hideActions`. State editor dikendalikan Shell supaya judul header tetap
-  sinkron.
+  `WorkspaceHeaderActionSection` di overlay kanan atas (`absolute right-0 top-0`, tinggi
+  `--fungu-app-toolbar-height`) dan header kartu memakai `hideActions`. State editor dikendalikan
+  Shell supaya judul header tetap sinkron.
 - **Dua kartu mengambang (2026-12-06):** saat side pane dibuka, kolom `#content` melebar
   (`chat + 38%`, dibatasi `100% - 280px`) sehingga kartu chat bergeser ke kiri dan kartu side pane
   muncul di kanannya, dengan jarak 12 px. Bingkai/radius/shadow dipasang per panel (bukan di group),
   dan kanvas tetap menjadi latar di sekeliling keduanya. Tombol toggle panel serta kontrol jendela
   tidak digambar ulang di kartu side pane (`hideHeaderActions`), karena sudah ada di toolbar app.
-- **Panel chat:** kolom `#content` menjadi kartu `absolute right-0 bottom-0 top-[64px]` (top 0 untuk
-  web tanpa `DesktopTopOverlay`) dengan `p-3`, jadi margin 12 px rata di atas/kanan/bawah. Kartu
+- **Panel chat:** kolom `#content` menjadi kartu
+  `absolute right-0 bottom-0 top-[var(--fungu-app-toolbar-height)]` (top 0 untuk web tanpa
+  `DesktopTopOverlay`) dengan `p-3`, jadi margin 12 px rata di atas/kanan/bawah. Kartu
   dimulai di bawah top overlay desktop sehingga tombol jendela tidak menutupinya. Isinya tidak
   berubah: header sesi, percakapan, composer, terminal, dan side pane.
 - **Resize kartu:** handel tipis di tepi kiri kartu (pointer + keyboard ←/→); lebar disimpan di
@@ -231,16 +240,18 @@ Penerimaan:
    referral/keluar), diikuti teks "Fungu"; tidak ada tombol toggle sidebar atau panah back/forward.
 3. Tombol bantuan, terminal, side pane, dan kontrol jendela ada di toolbar kanan atas jendela,
    bukan di dalam kartu chat; membuka side pane tidak memindahkan tombol itu ke kartu baru.
-4. Saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane muncul di kanannya
+4. Bar atas setinggi 40 px dan bisa dipakai menyeret jendela dari area kosongnya; tombol dan menu
+   di bar tetap dapat diklik.
+5. Saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane muncul di kanannya
    (dua kartu beriringan) dengan kanvas tetap terlihat di latar.
-3. Panel chat mengambang punya margin 12 px di atas/kanan/bawah dan tepi atasnya di bawah
-   `DesktopTopOverlay`.
-4. Menyeret tepi kiri panel chat mengubah lebarnya, tidak di bawah 360 px / di atas 70% jendela,
+6. Panel chat mengambang punya margin 12 px di atas/kanan/bawah dan tepi atasnya di bawah
+   toolbar app.
+7. Menyeret tepi kiri panel chat mengubah lebarnya, tidak di bawah 360 px / di atas 70% jendela,
    dan lebarnya bertahan setelah reload.
-5. Klik node chat / node project, pan, zoom, fit, drag node, dan HUD kanvas tetap bekerja.
-6. Tidak ada item "Canvas" di menu tampilan sidebar; preferensi lama `canvas` membuka daftar
+8. Klik node chat / node project, pan, zoom, fit, drag node, dan HUD kanvas tetap bekerja.
+9. Tidak ada item "Canvas" di menu tampilan sidebar; preferensi lama `canvas` membuka daftar
    `projects`.
-7. Mobile remote, automations, plugin store, dan halaman pengaturan tidak berubah.
+10. Mobile remote, automations, plugin store, dan halaman pengaturan tidak berubah.
 
 
 

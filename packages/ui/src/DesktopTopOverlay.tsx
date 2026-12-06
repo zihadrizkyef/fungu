@@ -57,6 +57,11 @@ interface DesktopTopOverlayProps {
  * Overlay desktop kiri atas. Fungu 2026-12-06: tombol logo/toggle sidebar dan panah
  * back-forward dihapus; yang tersisa adalah menu profil bawaan ZCode, teks "Fungu",
  * badge build dev, dan status pembaruan.
+ *
+ * Fungu 2026-12-06 (toolbar jendela): tinggi bar mengikuti
+ * `--fungu-app-toolbar-height` supaya setara toolbar aplikasi desktop pada umumnya.
+ * Area kosong bar ini dipakai untuk menyeret jendela (lihat strip drag di
+ * `WorkspaceShellLayout`); yang dapat diklik tetap ditandai `[app-region:no-drag]`.
  */
 export function DesktopTopOverlay({
   workspaceAbsPath: _workspaceAbsPath,
@@ -113,10 +118,7 @@ export function DesktopTopOverlay({
       <div
         style={topOverlayWidthStyle}
         className={cn(
-          "@container/topoverlayer pointer-events-none absolute h-14 flex left-0 top-0 z-20 w-fit",
-          // 工具组计入各平台顶部留白和 1px 边框，与 Header 中心线对齐。
-          usesCustomCaptionArea && "mt-px",
-          isWindowsDesktop ? "top-1.5" : isLinuxDesktop && "top-1",
+          "@container/topoverlayer pointer-events-none absolute left-0 top-0 z-20 flex h-[var(--fungu-app-toolbar-height)] w-fit",
         )}
       >
         <div
@@ -125,13 +127,10 @@ export function DesktopTopOverlay({
             ...windowsTopOverlayPaddingStyle,
           }}
           className={cn(
-            "flex items-center",
-            isMacDesktop && "h-14",
-            usesCustomCaptionArea && "h-12",
+            "flex h-[var(--fungu-app-toolbar-height)] items-center",
             // Windows/Linux 工具组计入 4px 外沿留白和 1px 边框，较 8px 左边距右移 5px。
             usesCustomCaptionArea && "pl-3 ml-px",
-            isMacDesktop &&
-              (isMacFullscreen ? (!isSidebarVisible ? "pl-5 pt-1" : "pl-3 pt-1") : "pt-1"),
+            isMacDesktop && (isMacFullscreen ? (!isSidebarVisible ? "pl-5 pt-1" : "pl-3 pt-1") : "pt-1"),
           )}
         >
           <div

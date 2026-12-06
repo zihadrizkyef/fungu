@@ -2924,16 +2924,27 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           data-fungu-canvas-surface="true"
           className={cn(
             "absolute inset-x-0 bottom-0 z-0",
-            isDesktop ? "top-[64px]" : "top-0",
+            isDesktop ? "top-[var(--fungu-app-toolbar-height)]" : "top-0",
             !canvasSurfaceMode && "hidden",
           )}
         />
+        {/* Fungu 2026-12-06: strip drag jendela untuk bar atas. Dulu seluruh bar atas adalah
+            overlay `[app-region:no-drag]`, jadi tidak ada satu pun titik untuk menyeret jendela
+            selain header kartu chat. Strip ini selebar jendela setinggi toolbar; isi interaktif
+            (brand, profil, aksi, tombol jendela) berada di z-20/z-30 dengan no-drag sendiri. */}
+        {isDesktop ? (
+          <div
+            aria-hidden="true"
+            data-testid="fungu-app-toolbar-drag-region"
+            className="absolute inset-x-0 top-0 z-10 h-[var(--fungu-app-toolbar-height)] [app-region:drag]"
+          />
+        ) : null}
         {/* Fungu: toolbar app untuk aksi header. Kartu chat tidak lagi memuat help/terminal/
             side pane atau tombol jendela, jadi area itu tetap bersih (docs/fungu/kanvas.md). */}
         {isFloatingChatPanel ? (
           <div
             data-testid="fungu-app-toolbar-actions"
-            className="absolute right-0 top-0 z-30 flex h-12 items-center [app-region:no-drag]"
+            className="absolute right-0 top-0 z-30 flex h-[var(--fungu-app-toolbar-height)] items-center [app-region:no-drag]"
           >
             <WorkspaceHeaderActionSection
               variant={activeTaskId === null ? "draft" : "task"}
@@ -2973,7 +2984,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               ? cn(
                   // Panel sekunder: batasi lebarnya supaya tidak menutupi sebagian besar kanvas.
                   "absolute left-3 bottom-3 z-10 w-[var(--workspace-sidebar-panel-width)] max-w-[320px] rounded-xl border border-border bg-sidebar shadow-lg",
-                  isDesktop ? "top-[64px]" : "top-3",
+                  isDesktop ? "top-[var(--fungu-app-toolbar-height)]" : "top-3",
                 )
               : "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity",
             // Bugfix：性能优化曾删掉展开/收起的宽度过渡，导致侧栏瞬切。
@@ -3062,12 +3073,12 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           className={cn(
             "flex flex-col",
             // Fungu 2026-12-06: kartu chat mengambang dengan margin 12 px (p-3) di atas/kanan/bawah.
-            // Tepi atas kolom dimulai di bawah DesktopTopOverlay (64 px) supaya tombol jendela tidak
-            // menutupi kartu; di web tanpa overlay cukup margin 12 px dari tepi atas.
+            // Tepi atas kolom dimulai di bawah toolbar app (`--fungu-app-toolbar-height`) supaya
+            // tombol jendela tidak menutupi kartu; di web tanpa overlay cukup margin 12 px dari tepi atas.
             isFloatingChatPanel
               ? cn(
                   "absolute right-0 bottom-0 z-20 flex-none p-3",
-                  isDesktop ? "top-[64px]" : "top-0",
+                  isDesktop ? "top-[var(--fungu-app-toolbar-height)]" : "top-0",
                   // Fungu: saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane
                   // muncul di kanannya (dua kartu beriringan di atas kanvas).
                   isSidePaneVisible

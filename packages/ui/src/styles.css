@@ -90,6 +90,10 @@ body,
   --shadow-composer-soft: 0 0 #0000;
   --shadow-status-panel: 0 4px 20px rgb(0 0 0 / 8%);
   --ui-font-size: 14px;
+  /* Fungu: satu-satunya tinggi bar atas jendela (brand, aksi, tombol jendela) sekaligus
+     batas atas kanvas, panel sidebar, dan kartu chat. 40px mengikuti toolbar aplikasi
+     desktop pada umumnya; jangan menulis 40px/64px langsung di komponen lain. */
+  --fungu-app-toolbar-height: 40px;
   --color-remote-continuity-panel: #202124;
   --color-remote-continuity-panel-surface: #2c2d30;
   --color-remote-continuity-panel-foreground: #f8f8f8;
