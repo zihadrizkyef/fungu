@@ -28,6 +28,7 @@ export const claudeExternalEngine: ExternalEngine = {
       appendEvent: deps.appendEvent,
       readProjection: deps.readProjection,
       sessionStore: deps.sessionStore,
+      openChildSession: deps.openChildSession,
       logger: deps.logger,
       // Judul sesi dari AI (docs/fungu/session-title-ai.md): satu panggilan `claude -p` model
       // haiku dari pesan pertama; penulisan tetap lewat core supaya titleSource satu pemilik.

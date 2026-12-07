@@ -88,6 +88,21 @@ export interface ExternalEngineController {
   close(): Promise<void>;
 }
 
+/** Masukan pembuatan sesi anak read-only untuk subagent mesin luar (docs/fungu/subagent-panel-claude.md). */
+export interface ExternalChildSessionInput {
+  childSessionId: SessionId;
+  parentToolCallId: string;
+  agentType: string;
+  title: string;
+  traceContext: TraceContext;
+}
+
+/** Sesi anak yang sudah dibuat host; event dengan sessionId anak disimpan lalu diteruskan ke v4. */
+export interface ExternalChildSessionHandle {
+  readonly sessionId: SessionId;
+  appendEvent(event: SessionEvent, traceContext: TraceContext): Promise<void>;
+}
+
 /** Everything `createController` needs; all engines get the same session-scoped wiring. */
 export interface ExternalEngineControllerDeps {
   sessionId: SessionId;
@@ -104,6 +119,11 @@ export interface ExternalEngineControllerDeps {
    * never try to generate one.
    */
   persistGeneratedTitle?: (title: string) => Promise<void>;
+  /**
+   * Membuat sesi anak `subagent_child` untuk satu subagent. Tidak ada = host tidak mendukung;
+   * mesin memakai ringkasan di kartu seperti sebelumnya. Menolak (reject) = gagal untuk subagent itu saja.
+   */
+  openChildSession?: (input: ExternalChildSessionInput) => Promise<ExternalChildSessionHandle>;
 }
 
 /** One registered engine; process-wide, keyed by `providerId`. */
