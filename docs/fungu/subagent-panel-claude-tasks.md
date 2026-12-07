@@ -21,7 +21,7 @@
 | ID | Task | Status | Bergantung |
 | --- | --- | --- | --- |
 | P0 | Spike: rekam stream asli + kunci API host | done | - |
-| H1 | Kontrak port `openChildSession` | in-progress (2026-12-07, subagent-panel-claude) | - |
+| H1 | Kontrak port `openChildSession` | done | - |
 | H2 | Ringkasan kartu: buang bingkai hand-back, pakai laporan `SubagentHandback` | todo | - |
 | H3 | Implementasi port di host (`externalChildSession.ts` + `create-app.ts`) | todo | H1 |
 | H4 | Helper generik `childTranscript.ts` + tes | todo | H1 |
@@ -491,3 +491,4 @@ Aturan:
 | --- | --- | --- | --- |
 | 2026-12-07 | P0 | (commit ini) | Stream direkam dengan Claude Code 2.1.335 + model haiku; fixture disamarkan. Jawaban ada di "Fakta dari P0". P3 lama diubah menjadi H3 (Haiku) setelah jalur `appendEvent` induk terverifikasi. |
 | 2026-12-07 | P0b | (commit ini) | opencode 2.4.3 direkam lewat ACP. Tanpa opt-in `_meta`, isi anak tidak dikirim (`session/load` hanya memutar ulang riwayat). Dengan opt-in, isi anak datang live per token lewat `opencode/session/child_update`. Task O1–O4 ditambahkan; H4 mendapat API tingkat rendah. |
+| 2026-12-07 | H1 | 65acfc29 (mulai: ce6b42d6) | Tipe `ExternalChildSessionInput`/`ExternalChildSessionHandle` + `ExternalEngineControllerDeps.openChildSession` (opsional), diekspor dari `external-engine/index.ts`, dicatat di `CONTRACT.md`. Port diteruskan `ClaudeChatSessionOptions` → `ClaudeChatSession`. Penyimpangan: `createClaudeChatController` memiliki tipe deps inline sendiri (bukan `ExternalEngineControllerDeps`), jadi field `openChildSession` ikut ditambahkan di sana dan di `engine.ts` (wiring `createController`) agar langkah 7 bisa di-typecheck. `pnpm typecheck` 0, `pnpm --dir apps/zcode-cli typecheck` 0, `pnpm lint` 0 error (538 warning lama), `pnpm architecture:check --changed` 0 pelanggaran. Catatan H3: `create-app.ts` cukup mengisi `openChildSession`; tidak perlu mengubah jalur port lagi. Catatan H5: `openChildSession` sudah tersedia di `ClaudeChatSessionOptions`. |
