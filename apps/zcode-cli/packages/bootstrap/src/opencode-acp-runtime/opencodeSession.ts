@@ -24,7 +24,9 @@ import {
   isOpencodeErrorRetryable,
   opencodePolicyFromSessionMode,
   parseAcpConfigOptions,
+  parseOpencodeChildUpdate,
   selectOpencodeModels,
+  OPENCODE_CHILD_UPDATE_METHOD,
   OPENCODE_PROVIDER_ID,
   type OpencodeErrorCode,
   type OpencodeModel,
@@ -57,8 +59,13 @@ import {
   saveExternalToolPart,
   saveExternalUserMessage,
   type ExternalEngineAdmitOptions,
+  type ExternalEngineControllerDeps,
 } from "../external-engine/index.js";
 import { registerOpencodeStop } from "./interactionBridge.js";
+import {
+  OpencodeSubagentTracker,
+  type OpencodeSubagentPort,
+} from "./opencodeSubagent.js";
 import { handlePermissionRequest, type OpencodePermissionPort } from "./opencodePermission.js";
 import {
   closeOpencodeSegments,
@@ -102,6 +109,11 @@ export interface OpencodeSessionOptions {
   /** Projection returned in `TurnResult` after the turn's events are appended. */
   readProjection: () => Promise<SessionProjection>;
   sessionStore?: SessionStorePort;
+  /**
+   * Diteruskan dari ExternalEngineControllerDeps; bila ada, subagent opencode mendapat sesi anak
+   * (docs/fungu/subagent-panel-claude.md, bagian opencode).
+   */
+  openChildSession?: ExternalEngineControllerDeps["openChildSession"];
   logger?: Logger;
   /**
    * Called when a new opencode session id exists, so it can be stored for `session/load` (T10).
@@ -155,11 +167,25 @@ export class OpencodeAcpSession {
   private readonly releaseStop: () => void;
   private readonly streamPort: OpencodeStreamPort;
   private readonly permissionPort: OpencodePermissionPort;
+  /** Tracker subagent; cwd baru diketahui di konstruktor, jadi dibuat di sana. */
+  private readonly subagents: OpencodeSubagentTracker;
+  private readonly subagentPort: OpencodeSubagentPort;
 
   constructor(private readonly options: OpencodeSessionOptions) {
     this.cwd = resolvePath(options.workingDirectory);
     this.acpSessionId = options.resumeSessionId ?? null;
     this.releaseStop = registerOpencodeStop(options.sessionId, () => this.stopTurn());
+    this.subagents = new OpencodeSubagentTracker({
+      openChildSession: () => this.options.openChildSession,
+      sessionStore: () => this.options.sessionStore,
+      workingDirectory: this.cwd,
+      logger: this.options.logger,
+    });
+    this.subagentPort = {
+      emit: (turn, type, payload) => this.emit(turn, type, payload),
+      enqueue: (task) => this.enqueue(task),
+      appendNow: (turn, type, payload) => this.appendNow(turn, type, payload),
+    };
     this.streamPort = {
       workingDirectory: this.cwd,
       tools: this.tools,
@@ -345,6 +371,8 @@ export class OpencodeAcpSession {
     if (this.closed) return;
     this.closed = true;
     this.releaseStop();
+    // Subagent latar bisa masih berjalan saat sesi ditutup; tutup juga transkrip anaknya.
+    this.subagents.closeAll(this.subagentPort, "cancelled");
     const proc = this.proc;
     this.proc = null;
     this.ready = null;
@@ -440,6 +468,8 @@ export class OpencodeAcpSession {
     if (this.proc !== proc) return;
     this.proc = null;
     this.ready = null;
+    // Proses mati = semua subagent yang masih berjalan tidak akan pernah selesai.
+    this.subagents.closeAll(this.subagentPort, "cancelled");
     const turn = this.turn;
     if (!turn) return;
     if (this.stopRequested) {
@@ -573,11 +603,22 @@ export class OpencodeAcpSession {
   }
 
   private onNotification(method: string, params: unknown): void {
+    // Kanal anak opencode memakai method sendiri, bisa tiba tanpa giliran induk aktif
+    // (subagent latar selesai setelah prompt induk). docs/fungu/subagent-panel-claude.md.
+    if (method === OPENCODE_CHILD_UPDATE_METHOD) {
+      if (this.replaying) return;
+      const child = parseOpencodeChildUpdate(params);
+      if (child) this.subagents.onChildUpdate(this.subagentPort, child);
+      return;
+    }
     if (method !== "session/update" || this.replaying) return;
     const update = asRecord(asRecord(params).update);
     handleSessionInfoUpdate(this.streamPort, update);
     const turn = this.turn;
     if (!turn) return;
+    // Tracker mengenali tool `subagent` dan penghubung `rawOutput.metadata.sessionID` sebelum
+    // update dipetakan ke giliran induk.
+    this.subagents.onParentUpdate(this.subagentPort, turn, update);
     handleAcpUpdate(this.streamPort, turn, update);
   }
 
@@ -678,12 +719,17 @@ export class OpencodeAcpSession {
 
   // -- events -----------------------------------------------------------------
 
-  /** Serializes appends so event sequence follows the opencode stream order. */
-  private emit(turn: OpencodeActiveTurn, type: SessionEventType, payload: unknown): void {
-    const event: SessionEvent = createSessionEvent(type, this.options.sessionId, payload, {
+  /** Membuat event sesi induk; dipakai `emit` dan `appendNow` (subagent sesi anak, O3). */
+  private buildEvent(turn: OpencodeActiveTurn, type: SessionEventType, payload: unknown): SessionEvent {
+    return createSessionEvent(type, this.options.sessionId, payload, {
       turnId: turn.turnId,
       traceId: turn.traceContext.traceId,
     });
+  }
+
+  /** Serializes appends so event sequence follows the opencode stream order. */
+  private emit(turn: OpencodeActiveTurn, type: SessionEventType, payload: unknown): void {
+    const event = this.buildEvent(turn, type, payload);
     this.eventQueue = this.eventQueue
       .then(() => this.options.appendEvent(event, turn.traceContext))
       .catch((error: unknown) => {
@@ -693,6 +739,28 @@ export class OpencodeAcpSession {
           sessionEventType: type,
         });
       });
+  }
+
+  /**
+   * Menjalankan tugas async di antrean event sesi induk. Dipakai tracker subagent agar
+   * `openChildSession` + `SubagentSpawned` berurutan dengan event giliran lain (O3).
+   */
+  private enqueue(task: () => Promise<void>): void {
+    this.eventQueue = this.eventQueue.then(task).catch((error: unknown) => {
+      this.options.logger?.warn("opencode session event append failed", {
+        module: LOG_MODULE,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    });
+  }
+
+  /** Append langsung tanpa antre; hanya dipanggil dari dalam `enqueue`. */
+  private appendNow(
+    turn: OpencodeActiveTurn,
+    type: SessionEventType,
+    payload: unknown,
+  ): Promise<void> {
+    return this.options.appendEvent(this.buildEvent(turn, type, payload), turn.traceContext);
   }
 
   private persist(task: () => Promise<void>, what: string): void {
