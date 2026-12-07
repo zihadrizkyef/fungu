@@ -13,6 +13,7 @@ import {
 import type { Logger } from "@zcode/contracts";
 import { ClaudeChatSession } from "../src/claude-cli-runtime/claudeChatSession.js";
 import { stripSubagentHandBack } from "../src/claude-cli-runtime/claudeChatSubagent.js";
+import type { ExternalChildSessionInput } from "../src/external-engine/index.js";
 
 class FakeStdin {
   readonly lines: string[] = [];
@@ -251,6 +252,190 @@ describe("claude chat subagent activity", () => {
     const stopped = events.find((event) => event.type === SessionEventType.SubagentStopped);
     expect(stopped).toBeDefined();
     expect(payloadOf(stopped!).status).toBe("cancelled");
+  });
+});
+
+describe("sesi anak subagent Claude (H5)", () => {
+  beforeEach(() => {
+    spawned.length = 0;
+  });
+
+  const childSessionIdOf = (agentId: string) => `sess_subagent_${agentId}`;
+
+  /**
+   * Sesi induk dengan `openChildSession` palsu. Pembukaan sesi ditahan sampai tes memanggil
+   * `resolveOpen()`/`rejectOpen()`, supaya urutan penahanan bisa diperiksa.
+   */
+  function createChildSession(options: { failOpen?: boolean } = {}) {
+    const events: SessionEvent[] = [];
+    const childEvents: SessionEvent[] = [];
+    const opens: Array<{
+      input: ExternalChildSessionInput;
+      resolve: () => void;
+      reject: (error: unknown) => void;
+    }> = [];
+    const session = new ClaudeChatSession({
+      sessionId: "ses_1" as SessionId,
+      workingDirectory: ".",
+      model: "haiku",
+      traceContext,
+      appendEvent: async (event) => {
+        events.push(event);
+      },
+      readProjection: async () => ({}) as never,
+      logger,
+      openChildSession: (input) =>
+        new Promise((resolve, reject) => {
+          opens.push({
+            input,
+            resolve: () =>
+              resolve({
+                sessionId: input.childSessionId,
+                appendEvent: async (event) => {
+                  childEvents.push(event);
+                },
+              }),
+            reject,
+          });
+          if (options.failOpen) reject(new Error("open gagal"));
+        }),
+    });
+    const child = spawned[spawned.length - 1];
+    return {
+      session,
+      events,
+      child,
+      childEvents,
+      opens,
+      resolveOpen: () => opens[0]?.resolve(),
+    };
+  }
+
+  const childAssistantText = (messageId: string, text: string, parentToolUseId: string) => ({
+    type: "assistant",
+    session_id: "claude_1",
+    parent_tool_use_id: parentToolUseId,
+    message: { id: messageId, content: [{ type: "text", text }] },
+  });
+
+  const childAssistantTool = (
+    messageId: string,
+    toolUseId: string,
+    parentToolUseId: string,
+  ) => ({
+    type: "assistant",
+    session_id: "claude_1",
+    parent_tool_use_id: parentToolUseId,
+    message: {
+      id: messageId,
+      content: [
+        { type: "tool_use", id: toolUseId, name: "Read", input: { file_path: "src/a.ts" } },
+      ],
+    },
+  });
+
+  it("SubagentSpawned membawa childSessionId dan di-append setelah openChildSession selesai", async () => {
+    const { session, events, child, opens } = createChildSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+
+    expect(opens).toHaveLength(1);
+    expect(opens[0]!.input.childSessionId).toBe(childSessionIdOf("tool_toolu_task"));
+    // Record sesi anak belum ada, jadi SubagentSpawned belum boleh terkirim.
+    expect(events.some((event) => event.type === SessionEventType.SubagentSpawned)).toBe(false);
+
+    opens[0]!.resolve();
+    await settle();
+
+    const spawnedEvent = events.find((event) => event.type === SessionEventType.SubagentSpawned);
+    expect(spawnedEvent).toBeDefined();
+    expect(payloadOf(spawnedEvent!)).toMatchObject({
+      parentToolCallId: "tool_toolu_task",
+      childSessionId: childSessionIdOf("tool_toolu_task"),
+    });
+  });
+
+  it("teks dan tool anak masuk ke handle anak, tanpa SubagentMessage di sesi induk", async () => {
+    const { session, events, child, childEvents, resolveOpen } = createChildSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+    resolveOpen();
+    await settle();
+
+    feed(child, [childAssistantText("msg_child_1", "Saya cek dulu.", "toolu_task")]);
+    await settle();
+    feed(child, [childAssistantTool("msg_child_2", "toolu_child", "toolu_task")]);
+    await settle();
+    feed(child, [toolResult("toolu_child", "isi berkas", "toolu_task")]);
+    await settle();
+
+    expect(events.filter((event) => event.type === SessionEventType.SubagentMessage)).toHaveLength(
+      0,
+    );
+    expect(childEvents.length).toBeGreaterThan(0);
+    expect(
+      childEvents.every((event) => event.sessionId === childSessionIdOf("tool_toolu_task")),
+    ).toBe(true);
+    const types = childEvents.map((event) => event.type);
+    expect(types).toContain(SessionEventType.TurnStarted);
+    expect(types).toContain(SessionEventType.ToolCallScheduled);
+    expect(types).toContain(SessionEventType.ToolCallResult);
+
+    const streamingText = childEvents
+      .filter((event) => event.type === SessionEventType.ModelStreaming)
+      .map((event) => String(payloadOf(event).delta ?? ""))
+      .join("");
+    expect(streamingText).toBe("Saya cek dulu.");
+  });
+
+  it("SubagentStopped membawa childSessionId dan menutup transkrip anak", async () => {
+    const { session, events, child, childEvents, resolveOpen } = createChildSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+    resolveOpen();
+    await settle();
+
+    feed(child, [childAssistantText("msg_child_1", "laporan kecil", "toolu_task")]);
+    await settle();
+    feed(child, [toolResult("toolu_task", "hasil akhir subagent")]);
+    await settle();
+
+    const stopped = events.find((event) => event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toBeDefined();
+    expect(payloadOf(stopped!)).toMatchObject({
+      parentToolCallId: "tool_toolu_task",
+      status: "success",
+      childSessionId: childSessionIdOf("tool_toolu_task"),
+    });
+    expect(childEvents.at(-1)?.type).toBe(SessionEventType.TurnComplete);
+  });
+
+  it("openChildSession menolak → SubagentSpawned tanpa childSessionId dan aktivitas kembali ke SubagentMessage", async () => {
+    const { session, events, child, childEvents } = createChildSession({ failOpen: true });
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+    feed(child, [childAssistantText("msg_child_1", "aktivitas lama", "toolu_task")]);
+    await settle();
+
+    const spawnedEvent = events.find((event) => event.type === SessionEventType.SubagentSpawned);
+    expect(spawnedEvent).toBeDefined();
+    expect(payloadOf(spawnedEvent!)).not.toHaveProperty("childSessionId");
+    expect(childEvents).toHaveLength(0);
+    const messages = events
+      .filter((event) => event.type === SessionEventType.SubagentMessage)
+      .map((event) => String(payloadOf(event).text))
+      .join("");
+    expect(messages).toContain("aktivitas lama");
   });
 });
 

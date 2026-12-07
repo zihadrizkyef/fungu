@@ -122,7 +122,12 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   /** Fakta kuota giliran ini (docs/fungu/claude-quota-continue.md). */
   private readonly quota = new ClaudeQuotaTracker();
   /** Subagent Claude berjalan di proses yang sama: aktivitasnya dipetakan ke baris induk. */
-  private readonly subagents = new ClaudeSubagentTracker();
+  private readonly subagents = new ClaudeSubagentTracker({
+    openChildSession: () => this.options.openChildSession,
+    sessionStore: () => this.options.sessionStore,
+    workingDirectory: () => this.options.workingDirectory,
+    logger: () => this.options.logger,
+  });
   /** Konteks penulisan transkrip; `options` tetap privat. */
   private readonly transcript: ClaudeTranscriptContext;
   readonly exitedPromise: Promise<void>;
@@ -621,12 +626,17 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
 
   // ── events ─────────────────────────────────────────────────────────────
 
-  /** Serializes appends so event sequence follows the Claude stream order. */
-  private emit(turn: ActiveTurn, type: SessionEventType, payload: unknown): void {
-    const event: SessionEvent = createSessionEvent(type, this.options.sessionId, payload, {
+  /** Membuat event sesi induk; dipakai `emit` dan `appendNow` (subagent sesi anak, H5). */
+  private buildEvent(turn: ActiveTurn, type: SessionEventType, payload: unknown): SessionEvent {
+    return createSessionEvent(type, this.options.sessionId, payload, {
       turnId: turn.turnId,
       traceId: turn.traceContext.traceId,
     });
+  }
+
+  /** Serializes appends so event sequence follows the Claude stream order. */
+  private emit(turn: ActiveTurn, type: SessionEventType, payload: unknown): void {
+    const event = this.buildEvent(turn, type, payload);
     this.eventQueue = this.eventQueue
       .then(() => this.options.appendEvent(event, turn.traceContext))
       .catch((error: unknown) => {
@@ -636,6 +646,24 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
           sessionEventType: type,
         });
       });
+  }
+
+  /**
+   * Menjalankan tugas async di antrean event sesi induk. Dipakai tracker subagent agar
+   * `openChildSession` + `SubagentSpawned` berurutan dengan event giliran lain (H5).
+   */
+  private enqueue(task: () => Promise<void>): void {
+    this.eventQueue = this.eventQueue.then(task).catch((error: unknown) => {
+      this.options.logger?.warn("Claude session event append failed", {
+        module: LOG_MODULE,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    });
+  }
+
+  /** Append langsung tanpa antre; hanya dipanggil dari dalam `enqueue`. */
+  private appendNow(turn: ActiveTurn, type: SessionEventType, payload: unknown): Promise<void> {
+    return this.options.appendEvent(this.buildEvent(turn, type, payload), turn.traceContext);
   }
 
   private persist(task: () => Promise<void>, what: string): void {
@@ -649,6 +677,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
 
   private readonly streamPort: ClaudeStreamPort = {
     emit: (turn, type, payload) => this.emit(turn, type, payload),
+    enqueue: (task) => this.enqueue(task),
+    appendNow: (turn, type, payload) => this.appendNow(turn, type, payload),
     persist: (task, what) => this.persist(task, what),
     subagents: this.subagents,
     saveToolPart: (turn, key, status, output) =>
