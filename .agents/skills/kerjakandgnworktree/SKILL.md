@@ -5,13 +5,36 @@ description: Kelola pekerjaan Fungu lewat git worktree: kerjakan task di worktre
 
 # Kerjakan dengan worktree
 
-ROOT = `C:\Users\zihad\Documents\Claude\Fungu-worktrees` (di luar repo). Jangan buat worktree di tempat lain.
+ROOT = `%USERPROFILE%\Documents\Claude\Fungu-worktrees` (di luar repo). Jangan hardcode nama user
+dan jangan buat worktree di tempat lain. Di PowerShell `$root = Join-Path $env:USERPROFILE "Documents\Claude\Fungu-worktrees"`; di Git Bash `root="$HOME/Documents/Claude/Fungu-worktrees"`.
 
 ```
 ROOT\INDEKS.md        # | Slug | Branch | Dibuat | Status |
 ROOT\<slug>\          # worktree, branch fitur/<slug>
 ROOT\_prompt\<slug>.md
 ```
+
+## 0. Discovery per mesin
+
+Skill ini dipakai dari tiga mesin Fungu; pastikan masing-masing bisa menemukannya:
+
+| Mesin | Folder yang dibaca | Tindakan |
+| --- | --- | --- |
+| ZCode (provider custom) | `<repo>/.agents/skills` | tidak perlu apa-apa |
+| opencode | `<repo>/.agents/skills` (kompatibilitas) + `.opencode/skills` | tidak perlu apa-apa |
+| Claude Code | `<repo>/.claude/skills` saja | buat junction bila belum ada |
+
+Claude saja yang butuh junction. `.claude/skills/` di-gitignore, jadi worktree baru tidak mewarisinya:
+
+```powershell
+$repo = (git rev-parse --show-toplevel)
+New-Item -ItemType Directory -Force "$repo\.claude\skills" | Out-Null
+cmd /c mklink /J "$repo\.claude\skills\kerjakandgnworktree" "$repo\.agents\skills\kerjakandgnworktree"
+```
+
+Bila junction sudah ada, `mklink` menolak — abaikan. Junction tidak butuh admin. Mention skill
+(`[$slug](path)`) tetap membawa path `SKILL.md`, jadi mesin yang belum menemukannya pun bisa
+membaca skill lewat link di pesan.
 
 Tentukan mode dari prompt pengguna: **baru**, **lanjut**, **daftar**, atau **hapus**. Bila tidak jelas, tanya satu kali.
 
@@ -20,10 +43,12 @@ Tentukan mode dari prompt pengguna: **baru**, **lanjut**, **daftar**, atau **hap
 1. Turunkan `<slug>` (kebab-case, singkat) dari prompt. Bila sudah ada di `INDEKS.md`, pakai mode **lanjut**.
 2. Buat worktree dari repo utama:
    ```powershell
-   $root = "C:\Users\zihad\Documents\Claude\Fungu-worktrees"
+   $root = Join-Path $env:USERPROFILE "Documents\Claude\Fungu-worktrees"
    New-Item -ItemType Directory -Force "$root\_prompt" | Out-Null
    git worktree add -b "fitur/<slug>" "$root\<slug>" main
    ```
+   Di Git Bash sama saja: `root="$HOME/Documents/Claude/Fungu-worktrees"; mkdir -p "$root/_prompt"; git worktree add -b "fitur/<slug>" "$root/<slug>" main`.
+   Sesudah worktree jadi, ulangi langkah 0 untuk workspace baru (junction `.claude/skills`).
 3. Tulis `_prompt\<slug>.md` sebelum bekerja: tanggal, branch, `## Prompt asli` (salin persis, tanpa kredensial/data pelanggan), `## Log`. Tambah baris `berjalan` ke `INDEKS.md`.
 4. Kerjakan semuanya dari dalam `$root\<slug>` (`pnpm install` bila perlu). Ikuti [AGENTS.md](../../../AGENTS.md); uji jendela nyata lewat `pnpm dev:desktop:queue`.
 5. Selesai: commit, gabung ke `main`, push sesuai aturan AGENTS.md. Status `INDEKS.md` jadi `selesai (<hash>)`.
