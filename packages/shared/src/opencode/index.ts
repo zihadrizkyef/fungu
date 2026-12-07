@@ -20,8 +20,12 @@ export {
   AcpClient,
   AcpRpcError,
   acpPromptBlocks,
+  OPENCODE_CHILD_SESSION_UPDATES,
+  OPENCODE_CHILD_UPDATE_METHOD,
+  parseOpencodeChildUpdate,
   type AcpClientOptions,
   type AcpPromptAttachment,
+  type OpencodeChildUpdate,
 } from "./acp.js";
 export {
   filterVisibleOpencodeModels,
