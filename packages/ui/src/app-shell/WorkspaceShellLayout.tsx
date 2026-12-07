@@ -3168,7 +3168,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               isFullView && "relative",
               // Fungu: dua kartu mengambang (chat + side pane) di atas kanvas. Bingkai kartu
               // dipasang per panel, bukan di group, supaya ada jarak 12 px di antaranya.
-              isFloatingChatPanel && "gap-3 bg-transparent",
+              // 修复原因：side pane 收起时它的面板仍然是 flex 子项（宽 0），`gap-3` 会在它前面
+              // 留下 12 px 空隙，聊天卡片右侧因此比上/下多出 12 px。只有 side pane 真正显示时
+              // 才需要卡片间距。
+              isFloatingChatPanel && cn("bg-transparent", isSidePaneVisible && "gap-3"),
             )}
           >
             <ResizablePanel

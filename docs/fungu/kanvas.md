@@ -230,6 +230,10 @@ bawah. terutama bagian atas harus berada di bawah desktop top overlay."
   `DesktopTopOverlay`) dengan `p-3`, jadi margin 12 px rata di atas/kanan/bawah. Kartu
   dimulai di bawah top overlay desktop sehingga tombol jendela tidak menutupinya. Isinya tidak
   berubah: header sesi, percakapan, composer, terminal, dan side pane.
+- **Margin kanan hanya 12 px (2026-12-07):** `gap-3` antar kartu di group hanya dipasang saat
+  side pane benar-benar tampil. Saat side pane tertutup, panelnya tetap menjadi anak flex berlebar 0,
+  sehingga gap sebelumnya meninggalkan pita 12 px kosong di kanan kartu chat dan margin kanan
+  menjadi 24 px (atas/bawah tetap 12 px).
 - **Resize kartu:** handel tipis di tepi kiri kartu (pointer + keyboard ←/→); lebar disimpan di
   `localStorage` `fungu:workspace-shell:chat-float-width-px`. Batas: min 360 px, maks 70% jendela,
   dan selalu menyisakan ≥280 px kanvas di kiri.
