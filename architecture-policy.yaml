@@ -2076,6 +2076,8 @@ modules:
   - id: external-engine
     roots:
       - apps/zcode-cli/packages/bootstrap/src/external-engine
+      # Implementasi port `openChildSession` di sisi host (docs/fungu/subagent-panel-claude.md, H3).
+      - apps/zcode-cli/packages/bootstrap/src/app/externalChildSession.ts
     managed: true
     requires:
       - zcode-cli
