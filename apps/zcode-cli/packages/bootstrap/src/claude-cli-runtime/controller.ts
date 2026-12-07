@@ -33,7 +33,11 @@ import type { PromptAdmissionReceipt } from "@zcode/core";
 import { ClaudeChatSession } from "./claudeChatSession.js";
 import { unauthenticatedClaudeAiConnectors } from "./claudeMcpConnectors.js";
 import type { ClaudeAdmitOptions, ClaudeModelSelection } from "./contract.js";
-import { createIdleReaper, type ExternalEngineController } from "../external-engine/index.js";
+import {
+  createIdleReaper,
+  type ExternalEngineController,
+  type ExternalEngineControllerDeps,
+} from "../external-engine/index.js";
 import { buildCatchUp } from "./contextCatchUp.js";
 import { registerClaudePermissionModeSync } from "./interactionBridge.js";
 import { claudeAttachmentMetas, saveClaudeUserMessage } from "./transcriptPersistence.js";
@@ -101,6 +105,8 @@ export function createClaudeChatController(deps: {
   appendEvent: (event: SessionEvent, traceContext: TraceContext) => Promise<void>;
   readProjection: () => Promise<SessionProjection>;
   sessionStore?: SessionStorePort;
+  /** Port sesi anak subagent (docs/fungu/subagent-panel-claude.md); diteruskan ke sesi. */
+  openChildSession?: ExternalEngineControllerDeps["openChildSession"];
   logger: Logger;
   /**
    * Judul sesi dari AI untuk chat Claude (docs/fungu/session-title-ai.md). Absent = tidak
@@ -203,6 +209,7 @@ export function createClaudeChatController(deps: {
       appendEvent: deps.appendEvent,
       readProjection: deps.readProjection,
       sessionStore: deps.sessionStore,
+      openChildSession: deps.openChildSession,
       logger: deps.logger,
       onClaudeSessionId: (claudeSessionId) => {
         void writeStoredClaudeSession(deps.sessionStore, deps.sessionId, {

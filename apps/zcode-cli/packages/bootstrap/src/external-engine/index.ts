@@ -1,4 +1,6 @@
 export type {
+  ExternalChildSessionHandle,
+  ExternalChildSessionInput,
   ExternalEngine,
   ExternalEngineAdmitOptions,
   ExternalEngineController,

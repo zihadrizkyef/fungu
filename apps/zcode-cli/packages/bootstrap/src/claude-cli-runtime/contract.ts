@@ -16,6 +16,7 @@ import type {
 import type { PromptAdmissionReceipt } from "@zcode/core";
 import type {
   ExternalEngineAdmitOptions,
+  ExternalEngineControllerDeps,
   ExternalEngineInteractionAnswer,
   ExternalEngineSelection,
 } from "../external-engine/index.js";
@@ -46,6 +47,8 @@ export interface ClaudeChatSessionOptions {
   /** Projection returned in `TurnResult` after the turn's events are appended. */
   readProjection: () => Promise<SessionProjection>;
   sessionStore?: SessionStorePort;
+  /** Diteruskan dari ExternalEngineControllerDeps; lihat docs/fungu/subagent-panel-claude.md. */
+  openChildSession?: ExternalEngineControllerDeps["openChildSession"];
   logger?: Logger;
   /** Called when a new Claude `session_id` is seen, so it can be stored for `--resume`. */
   onClaudeSessionId?: (claudeSessionId: string) => void;
