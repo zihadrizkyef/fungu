@@ -96,6 +96,7 @@ import { createPluginFacadeForApp } from "./plugin-facade.js";
 import { resolvePluginRuntimeFeatures } from "./plugin-runtime-features.js";
 import { OFFICIAL_VISUALIZE_PLUGIN_ID } from "./official-plugin-definitions.js";
 import { createSessionFacade } from "./session-facade.js";
+import { createExternalChildSessionOpener } from "./externalChildSession.js";
 import { resolveAppRuntimeConfig, runtimeConfigLogContext } from "./runtime-config.js";
 import { resolveBundledSkillRoots } from "./bundled-skills.js";
 import { resolveMcpNodeFallbackProvider } from "./mcp-node-fallback.js";
@@ -1126,6 +1127,17 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
         ? {
             persistGeneratedTitle: (title: string) =>
               getRuntime().setGeneratedSessionTitle({ title, traceContext }),
+          }
+        : {}),
+      // Panel kanan subagent mesin luar (docs/fungu/subagent-panel-claude.md).
+      ...(sessionStore
+        ? {
+            openChildSession: createExternalChildSessionOpener({
+              parentSessionId: sessionId,
+              sessionStore,
+              appendEvent: (event, eventTraceContext) =>
+                getRuntime().appendEvent(event, eventTraceContext),
+            }),
           }
         : {}),
     });
