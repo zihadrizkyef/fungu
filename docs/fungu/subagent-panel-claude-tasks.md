@@ -28,7 +28,7 @@
 | H5 | Tracker Claude menulis ke sesi anak | todo | H2, H4 |
 | H6 | Tes replay fixture stream asli | todo | H5 |
 | P0b | Spike opencode: rekam ACP asli + temukan kanal anak | done | - |
-| O1 | opencode: opt-in `child-session-updates` + parser `child_update` | todo | - |
+| O1 | opencode: opt-in `child-session-updates` + parser `child_update` | in-progress (2026-12-07, subagent-panel-claude) | - |
 | O2 | opencode: `OpencodeSubagentTracker` + tes | todo | H4, O1 |
 | O3 | opencode: pasang tracker di `opencodeSession.ts` | todo | O2, H1 |
 | O4 | opencode: tes replay fixture ACP asli | todo | O3 |
