@@ -12,6 +12,7 @@ import {
 } from "@zcode/contracts";
 import type { Logger } from "@zcode/contracts";
 import { ClaudeChatSession } from "../src/claude-cli-runtime/claudeChatSession.js";
+import { stripSubagentHandBack } from "../src/claude-cli-runtime/claudeChatSubagent.js";
 
 class FakeStdin {
   readonly lines: string[] = [];
@@ -250,5 +251,73 @@ describe("claude chat subagent activity", () => {
     const stopped = events.find((event) => event.type === SessionEventType.SubagentStopped);
     expect(stopped).toBeDefined();
     expect(payloadOf(stopped!).status).toBe("cancelled");
+  });
+});
+
+describe("ringkasan kartu subagent Claude", () => {
+  beforeEach(() => {
+    spawned.length = 0;
+  });
+
+  const handbackToolUse = (message: string, parentToolUseId: string) => ({
+    type: "assistant",
+    session_id: "claude_1",
+    parent_tool_use_id: parentToolUseId,
+    message: {
+      id: "msg_child_handback",
+      content: [
+        {
+          type: "tool_use",
+          id: "toolu_handback",
+          name: "SubagentHandback",
+          input: { message },
+        },
+      ],
+    },
+  });
+
+  const handbackPointer = (agentId: string) =>
+    `  This agent's report was delivered to you as a message from "${agentId}" (its ` +
+    `SubagentHandback call). Read it there; it is not repeated here.\n  agentId: ${agentId}\n  <usage>1</usage>`;
+
+  it("stripSubagentHandBack membuang bingkai dan indentasi laporan", () => {
+    const framed =
+      "<agent-message from='x'>\n[Subagent hand-back] The text below is the final report of a " +
+      "subagent.\nThe report follows:\n  Baris satu\n  Baris dua\n</agent-message>";
+    expect(stripSubagentHandBack(framed)).toBe("Baris satu\nBaris dua");
+  });
+
+  it("stripSubagentHandBack mengembalikan teks tanpa bingkai apa adanya", () => {
+    const plain = "Laporan biasa tanpa bingkai.";
+    expect(stripSubagentHandBack(plain)).toBe(plain);
+  });
+
+  it("stripSubagentHandBack mengembalikan teks apa adanya bila penanda akhir hilang", () => {
+    const partial = "[Subagent hand-back] Teks tanpa penanda akhir";
+    expect(stripSubagentHandBack(partial)).toBe(partial);
+  });
+
+  it("laporan SubagentHandback menjadi ringkasan kartu, bukan baris tool", async () => {
+    const { session, events, child } = createSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+
+    feed(child, [handbackToolUse("LAPORAN", "toolu_task")]);
+    await settle();
+
+    feed(child, [toolResult("toolu_task", handbackPointer("tool_toolu_task"))]);
+    await settle();
+
+    const stopped = events.find((event) => event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toBeDefined();
+    expect(payloadOf(stopped!).result).toBe("LAPORAN");
+
+    const messages = events
+      .filter((event) => event.type === SessionEventType.SubagentMessage)
+      .map((event) => String(payloadOf(event).text));
+    expect(messages.join("")).not.toContain("SubagentHandback");
   });
 });

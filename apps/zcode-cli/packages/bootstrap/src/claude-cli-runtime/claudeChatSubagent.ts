@@ -11,6 +11,10 @@ import type { ClaudeEvent } from "@zcode/shared/claude-cli";
 import type { ActiveTurn } from "./claudeChatTurn.js";
 
 const SUBAGENT_TOOL_NAMES = new Set(["Task", "Agent"]);
+const HANDBACK_TOOL_NAME = "SubagentHandback";
+const HANDBACK_FRAME_START = "[Subagent hand-back]";
+const HANDBACK_FRAME_END = "The report follows:";
+const HANDBACK_POINTER = "This agent's report was delivered to you as a message from";
 const TEXT_LIMIT = 1_200;
 /** Batas total aktivitas yang dikirim ke baris subagent (snapshot ikut membawa teks ini). */
 const SUMMARY_LIMIT = 12_000;
@@ -41,6 +45,25 @@ function normalizeToolCallId(rawId: string): string {
 
 function truncate(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text;
+}
+
+/**
+ * Membuang bingkai harness Claude Code di depan laporan subagent; teks lain dikembalikan apa adanya.
+ * Bingkai bisa didahului teks lain (mis. `<agent-message …>`), jadi penanda dicari di mana saja.
+ */
+export function stripSubagentHandBack(text: string): string {
+  const start = text.indexOf(HANDBACK_FRAME_START);
+  if (start === -1) return text;
+  const end = text.indexOf(HANDBACK_FRAME_END, start + HANDBACK_FRAME_START.length);
+  if (end === -1) return text;
+  const report = text
+    .slice(end + HANDBACK_FRAME_END.length)
+    .replace(/<\/agent-message>\s*$/u, "")
+    // Harness meng-indentasi setiap baris laporan; buang indentasi itu.
+    .split("\n")
+    .map((line) => line.replace(/^ {1,2}/u, ""))
+    .join("\n");
+  return report.trim();
 }
 
 function contentBlocks(raw: Record<string, unknown>): Array<Record<string, unknown>> {
@@ -92,6 +115,8 @@ export class ClaudeSubagentTracker {
   private readonly seenToolCallIds = new Set<string>();
   /** agentId → panjang summaryText yang sudah dikirim (untuk batas SUMMARY_LIMIT). */
   private readonly summaryLength = new Map<string, number>();
+  /** agentId → laporan akhir dari tool `SubagentHandback` (dipakai sebagai ringkasan kartu). */
+  private readonly handbackByAgentId = new Map<string, string>();
   private anonCounter = 0;
 
   /** Top-level `Task`/`Agent` tool_use → `SubagentSpawned` on the parent session. */
@@ -118,11 +143,19 @@ export class ClaudeSubagentTracker {
     if (!SUBAGENT_TOOL_NAMES.has(toolName)) return;
     const agentId = this.agentIdByToolCallId.get(toolCallId) ?? toolCallId;
     if (!this.running.delete(agentId)) return;
+    // Ringkasan kartu: pakai laporan `SubagentHandback` bila ada; kalau tidak, buang bingkai
+    // harness dari tool_result (Claude bisa mengirim laporan lewat salah satu dari keduanya).
+    const report = this.handbackByAgentId.get(agentId);
+    this.handbackByAgentId.delete(agentId);
+    const summary =
+      text.trimStart().startsWith(HANDBACK_POINTER) && report
+        ? report
+        : stripSubagentHandBack(text);
     port.emit(turn, SessionEventType.SubagentStopped, {
       agentId,
       parentToolCallId: toolCallId,
       status: success ? "success" : "failed",
-      result: truncate(text, RESULT_LIMIT),
+      result: truncate(summary, RESULT_LIMIT),
     });
   }
 
@@ -138,6 +171,13 @@ export class ClaudeSubagentTracker {
     if (!agentId) return;
     const messageId = messageIdOf(event.raw, () => `anon-${(this.anonCounter += 1)}`);
     contentBlocks(event.raw).forEach((block, index) => {
+      // Laporan akhir subagent bukan aktivitas yang perlu ditampilkan; simpan untuk ringkasan kartu.
+      if (block.type === "tool_use" && toolNameOf(block) === HANDBACK_TOOL_NAME) {
+        const input = isRecord(block.input) ? block.input : {};
+        const message = nonEmptyString(input.message);
+        if (message) this.handbackByAgentId.set(agentId, message);
+        return;
+      }
       switch (block.type) {
         case "text":
           this.appendText(port, turn, agentId, messageId, index, textOfBlock(block));
@@ -169,6 +209,7 @@ export class ClaudeSubagentTracker {
     }
     this.running.clear();
     this.summaryLength.clear();
+    this.handbackByAgentId.clear();
   }
 
   private spawn(
