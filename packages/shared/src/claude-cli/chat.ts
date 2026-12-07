@@ -75,8 +75,15 @@ export function claudePermissionModeFromSessionMode(
     case "read-only":
     case "read_only":
       return "plan";
+    // guarded（Autonomous mode）= "Ask when there's risk": jalankan tanpa izin rutin,
+    // classifier Claude menahan aksi yang tidak selaras dengan permintaan user. Itu
+    // semantik `auto`; `acceptEdits` hanya membebaskan edit file sehingga setiap perintah
+    // shell sepele (npm, node, git) tetap memunculkan kartu izin — keluhan "Autonomous
+    // masih minta izin hal sepele". Verified 2026-12: acceptEdits → can_use_tool untuk
+    // `node -e`, `auto` → langsung jalan; `auto` juga sah lewat set_permission_mode.
     case "guarded":
-    // guarded（Autonomous mode）= 自主改文件、风险命令才询问，acceptEdits 语义最接近。
+    case "auto":
+      return "auto";
     case "acceptEdits":
     case "accept_edits":
     case "accept-edits":
@@ -85,8 +92,6 @@ export function claudePermissionModeFromSessionMode(
     case "auto-edit":
     case "edit":
       return "acceptEdits";
-    case "auto":
-      return "auto";
     case "dontAsk":
       return "dontAsk";
     case "yolo":

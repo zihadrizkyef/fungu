@@ -17,6 +17,7 @@ import {
   buildClaudeChatArgs,
   classifyClaudeChatError,
   claudeControlRequestLine,
+  claudePermissionModeFromSessionMode,
   claudeUserMessageLine,
   parseClaudeLine,
   readClaudeAssistantCallUsage,
@@ -240,7 +241,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
    * mengikuti; controller (lewat bridge) menerapkan mode ke proses yang hidup.
    */
   grantPermissionMode(turn: ActiveTurn, interactionId: string, mode: "guarded" | "yolo"): void {
-    this.setDesiredPermissionMode(mode === "yolo" ? "bypassPermissions" : "acceptEdits");
+    // Satu sumber pemetaan (shared/claude-cli): guarded = `auto`, bukan `acceptEdits`.
+    this.setDesiredPermissionMode(claudePermissionModeFromSessionMode(mode));
     syncClaudeLivePermissionMode(this.options.sessionId, mode);
     void this.emitPermissionGrant(turn, interactionId, mode);
   }

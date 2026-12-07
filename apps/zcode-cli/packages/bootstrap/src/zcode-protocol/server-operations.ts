@@ -31,6 +31,7 @@ import type { SendInputOptions } from "../app/types.js";
 import { repairPersistedRemoteSessionPaths, type TurnAttachment } from "@zcode/core";
 import {
   CoreErrorType,
+  SESSION_ENTRY_EXECUTION_STATE,
   SESSION_ENTRY_TARGET_COMPLETION_VERIFICATION,
   createMessageId,
   createPartId,
@@ -1561,7 +1562,10 @@ export async function activateSessionRuntime(
   });
   let persistedMessages =
     options.persistedMessages ?? (await readPersistedSessionMessages(context, params.sessionId));
-  const mode = derivePersistedSessionMode(persistedMessages);
+  // Mode tersimpan sesi (execution state) menang atas hint transkrip; lihat derivePersistedSessionMode.
+  const mode = (await hasPersistedExecutionState(context, params.sessionId as SessionId))
+    ? undefined
+    : derivePersistedSessionMode(persistedMessages);
   // resume 请求不携带 shell 设置；冷恢复由 app 的 resume 入口向 Host 读取当前设置。
   const record = await materializeSessionRecord(
     context,
@@ -4056,7 +4060,14 @@ async function readPersistedSessionMessages(
   }) ?? []);
 }
 
-function derivePersistedSessionMode(
+/**
+ * Mode sesi untuk cold resume. `runtime/execution_state` adalah pemilik otoritatif mode sesi
+ * (ditulis setiap `setMode`); hint dari `info.mode` pesan asisten hanya dipakai untuk sesi lama
+ * yang belum punya entri tersebut. Dulu hint selalu dipasang sebagai override eksplisit sehingga
+ * mengalahkan execution state: sesi Claude ditutup dalam Full access terbuka lagi sebagai
+ * "Ask before changes" karena pesan asisten mesin luar selalu ditulis `mode: "build"`.
+ */
+export function derivePersistedSessionMode(
   messages: readonly MessageWithParts[],
 ): ZCodeSessionCreateParams["mode"] | undefined {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
@@ -4064,6 +4075,23 @@ function derivePersistedSessionMode(
     if (info?.role === "assistant" && isZCodeSessionMode(info.mode)) return info.mode;
   }
   return undefined;
+}
+
+/** `true` bila sesi sudah punya execution state tersimpan (sumber mode saat resume). */
+async function hasPersistedExecutionState(
+  context: ZCodeProtocolAgentServerContext,
+  sessionId: SessionId,
+): Promise<boolean> {
+  try {
+    const entries = await context.deps.sessionStore?.sessionEntries?.({
+      sessionID: sessionId,
+      type: SESSION_ENTRY_EXECUTION_STATE,
+    });
+    return (entries?.length ?? 0) > 0;
+  } catch {
+    // 读失败时保留旧行为（pakai hint transkrip），不能因为诊断读取让 resume 失败。
+    return false;
+  }
 }
 
 function isZCodeSessionMode(

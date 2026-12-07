@@ -172,7 +172,9 @@ describe("claude chat permission grant", () => {
       (event) => event.type === SessionEventType.SessionModeChanged,
     );
     expect(modeChange!.payload).toMatchObject({ mode: "guarded", source: "command" });
-    expect(session.desiredPermissionMode).toBe("acceptEdits");
+    // Guarded = `auto`: sesi tetap interaktif untuk aksi yang ditahan classifier risiko,
+    // tapi bukan `acceptEdits` (yang juga menanyakan perintah shell rutin).
+    expect(session.desiredPermissionMode).toBe("auto");
 
     feed(child, [canUseToolLine("req_2", "toolu_2")]);
     await settle();

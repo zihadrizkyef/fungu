@@ -51,6 +51,7 @@ import {
   workspaceConfigTopic,
 } from "@zcode/shared/zcode-protocol-v4";
 import {
+  SESSION_ENTRY_EXECUTION_STATE,
   SessionEventType,
   createTraceId,
   type BackgroundTaskInfo,
@@ -4892,6 +4893,76 @@ describe("ZCodeProtocolAgentServer", () => {
         params: { sessionId, content: "continue" },
       });
       expect(sendResult).toMatchObject({ id: 2, result: expect.any(Object) });
+    } finally {
+      store.close();
+    }
+  });
+
+  // Regresi: chat Claude ditutup dalam Full access terbuka lagi sebagai "Ask before changes".
+  // Pesan asisten mesin luar selalu disimpan `mode: "build"`; hint itu tidak boleh menjadi
+  // override eksplisit yang mengalahkan runtime/execution_state (mode sesi yang sesungguhnya).
+  it("cold resume memakai execution state, bukan hint mode transkrip mesin luar", async () => {
+    const store = await createSqliteSessionStore({ dbPath: ":memory:" });
+    const sessionId = "sess_external_mode" as SessionId;
+    const userMessageId = "msg_user_external" as MessageId;
+    try {
+      await store.createSession({
+        id: sessionId,
+        projectID: "project_external_mode" as ProjectId,
+        slug: "external-mode",
+        directory: workspace.workspacePath,
+        path: workspace.workspacePath,
+        title: "External mode",
+        version: "test-version",
+        time: { created: 1, updated: 4 },
+      });
+      await store.saveMessage({
+        id: userMessageId,
+        sessionID: sessionId,
+        role: "user",
+        time: { created: 2 },
+        agent: "zcode-agent",
+        tools: {},
+      });
+      await store.saveMessage({
+        id: "msg_assistant_external" as MessageId,
+        sessionID: sessionId,
+        role: "assistant",
+        time: { created: 3, completed: 4 },
+        parentID: userMessageId,
+        mode: "build",
+        agent: "claude-cli",
+        path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
+        cost: 0,
+        tokens: { input: 1, output: 1, reasoning: 0, cache: { read: 0, write: 0 } },
+      });
+      await store.saveSessionEntry?.({
+        id: `${sessionId}:runtime-execution-state`,
+        sessionID: sessionId,
+        type: SESSION_ENTRY_EXECUTION_STATE,
+        touchSession: false,
+        time: { created: 5, updated: 5 },
+        data: { mode: "yolo", planEnabled: false },
+      });
+
+      const appOptions: ZCodeAppOptions[] = [];
+      const server = new ZCodeProtocolAgentServer({
+        createZCodeApp: (options) => {
+          appOptions.push(options ?? {});
+          return createFakeApp(options);
+        },
+        cwd: workspace.workspacePath,
+        sessionStore: store,
+      });
+
+      await requestResult(server, {
+        id: 1,
+        method: zcodeProtocolMethods.sessionResume,
+        params: { sessionId, workspace },
+      });
+
+      // Tanpa override, runtime.resume memulihkan yolo dari execution state.
+      expect(appOptions[0]?.runtimeConfig?.mode).toBeUndefined();
     } finally {
       store.close();
     }

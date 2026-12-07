@@ -13,7 +13,7 @@ describe("claudePermissionModeFromSessionMode", () => {
   it("maps the composer catalog (build/plan/guarded/yolo)", () => {
     expect(claudePermissionModeFromSessionMode("build")).toBe("default");
     expect(claudePermissionModeFromSessionMode("plan")).toBe("plan");
-    expect(claudePermissionModeFromSessionMode("guarded")).toBe("acceptEdits");
+    expect(claudePermissionModeFromSessionMode("guarded")).toBe("auto");
     expect(claudePermissionModeFromSessionMode("yolo")).toBe("bypassPermissions");
   });
 

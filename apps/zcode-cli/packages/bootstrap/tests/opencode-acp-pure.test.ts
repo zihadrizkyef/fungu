@@ -175,7 +175,9 @@ describe("policy, env and errors", () => {
     expect(opencodePolicyFromSessionMode("build")).toEqual({ agentMode: "build", autoAllow: "none" });
     expect(opencodePolicyFromSessionMode(undefined)).toEqual({ agentMode: "build", autoAllow: "none" });
     expect(opencodePolicyFromSessionMode("plan")).toEqual({ agentMode: "plan", autoAllow: "none" });
-    expect(opencodePolicyFromSessionMode("guarded")).toEqual({ agentMode: "build", autoAllow: "edits" });
+    // guarded (Autonomous) = `auto` di peta bersama: tanpa izin rutin. opencode tidak punya
+    // classifier risiko, jadi efeknya sama dengan Full access (autoAllow "all").
+    expect(opencodePolicyFromSessionMode("guarded")).toEqual({ agentMode: "build", autoAllow: "all" });
     expect(opencodePolicyFromSessionMode("yolo")).toEqual({ agentMode: "build", autoAllow: "all" });
     expect(opencodeAutoAllows({ agentMode: "build", autoAllow: "edits" }, "edit")).toBe(true);
     expect(opencodeAutoAllows({ agentMode: "build", autoAllow: "edits" }, "execute")).toBe(false);
