@@ -233,6 +233,10 @@ bawah. terutama bagian atas harus berada di bawah desktop top overlay."
 - **Resize kartu:** handel tipis di tepi kiri kartu (pointer + keyboard ←/→); lebar disimpan di
   `localStorage` `fungu:workspace-shell:chat-float-width-px`. Batas: min 360 px, maks 70% jendela,
   dan selalu menyisakan ≥280 px kanvas di kiri.
+- **Area kanvas yang terlihat (2026-12-07):** Shell mengekspos CSS var `--fungu-canvas-safe-right`
+  berisi lebar kolom kartu saat mengambang (ikut bertambah 38% saat side pane terbuka, `0px` bila
+  tidak mengambang). Pesan kosong "Nothing in focus…" dan petunjuk bawah di kanvas memakai var ini
+  supaya tetap terlihat walau kartu chat ditarik lebar.
 - **Tampilan "Canvas" dihapus dari sidebar:** `ProjectSidebarView` tidak lagi punya nilai `canvas`,
   item radio "Canvas" di dropdown header daftar dihapus, dan preferensi tersimpan `canvas` dimigrasi
   ke `projects`.
@@ -260,6 +264,8 @@ Penerimaan:
 9. Tidak ada item "Canvas" di menu tampilan sidebar; preferensi lama `canvas` membuka daftar
    `projects`.
 10. Mobile remote, automations, plugin store, dan halaman pengaturan tidak berubah.
+11. Pesan kosong "Nothing in focus…" dan petunjuk bawah kanvas tetap terlihat (tidak tertutup
+    kartu chat) walaupun kartu chat ditarik lebar atau side pane dibuka.
 
 
 

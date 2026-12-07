@@ -711,6 +711,9 @@
 .fungu-canvas-empty {
   position: absolute;
   inset: 0;
+  /* Fungu 2026-12-07: kartu chat mengambang menutupi sisi kanan kanvas layar penuh. Sisakan sisi
+     kanan selebar kartu supaya pesan "belum ada fokus" tetap terpusat di area yang terlihat. */
+  right: var(--fungu-canvas-safe-right, 0px);
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -854,7 +857,8 @@
   left: 52px;
   bottom: 10px;
   z-index: 4;
-  max-width: calc(100% - 170px);
+  /* Fungu 2026-12-07: jangan memanjang ke area yang tertutup kartu chat mengambang. */
+  max-width: calc(100% - 170px - var(--fungu-canvas-safe-right, 0px));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

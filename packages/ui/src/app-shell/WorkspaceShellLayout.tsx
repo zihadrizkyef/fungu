@@ -262,6 +262,9 @@ function persistWorkspaceSidebarWidthPx(widthPx: number) {
 // bertahan persis; bila belum pernah diseret, CSS memakai 30% lebar jendela.
 const CHAT_FLOAT_WIDTH_STORAGE_KEY = "fungu:workspace-shell:chat-float-width-px";
 const CHAT_FLOAT_WIDTH_CSS_VAR = "--workspace-chat-float-width";
+// Fungu 2026-12-07: lebar kanvas yang tertutup kartu chat mengambang. Elemen kanvas yang menempel
+// di tepi kanan (pesan kosong, toolbar, hint) memakai var ini supaya tidak tersembunyi di balik kartu.
+const CANVAS_SAFE_RIGHT_CSS_VAR = "--fungu-canvas-safe-right";
 const CHAT_FLOAT_WIDTH_DEFAULT = "30%";
 /** Lebar awal 30% jendela; dipakai saat kartu belum pernah diseret (CSS memakai persen). */
 const CHAT_DEFAULT_WIDTH_RATIO = 0.3;
@@ -1611,10 +1614,23 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         // Fungu: lebar kartu chat mengambang; persen saat belum pernah diseret.
         [CHAT_FLOAT_WIDTH_CSS_VAR]:
           chatFloatWidthPx !== null ? `${chatFloatWidthPx}px` : CHAT_FLOAT_WIDTH_DEFAULT,
+        // Fungu 2026-12-07: lebar area kanvas yang tertutup kartu chat (0 saat tidak mengambang).
+        // Nilainya mengikuti batas min/max kolom #content supaya elemen kanvas tahu area terlihat.
+        // Saat side pane terbuka, kolom ikut melebar 38% (dua kartu beriringan) — lihat kelas
+        // `isSidePaneVisible` pada kolom #content.
+        [CANVAS_SAFE_RIGHT_CSS_VAR]: isFloatingChatPanel
+          ? `min(max(${CHAT_FLOAT_MIN_WIDTH_PX}px, ${
+              isSidePaneVisible
+                ? `min(calc(var(${CHAT_FLOAT_WIDTH_CSS_VAR}) + 38%), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
+                : `var(${CHAT_FLOAT_WIDTH_CSS_VAR})`
+            }), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
+          : "0px",
       }) as CSSProperties,
     [
       chatFloatWidthPx,
       collapsedSidebarWidthPx,
+      isFloatingChatPanel,
+      isSidePaneVisible,
       isSidebarPanelVisible,
       workspacePanelRadiusPx,
       workspaceResizeHandleInsetPx,
