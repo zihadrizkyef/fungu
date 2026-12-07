@@ -4,28 +4,40 @@
 // mati di langkah Vite (port dipakai) dan `concurrently -k` mematikan seluruh proses dev,
 // sementara data root yang sama membuat sesi/proyek saling mengotori.
 // Skrip ini memegang lock per-user supaya agen/terminal mengantri, bukan menabrak.
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// Mode: (default) antre lalu jalankan dev, --check probe sekali, --status lihat pemegang,
+// --stop hentikan dev beserta pohon prosesnya. Kontrak agen: docs/fungu/dev-queue.md.
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { request } from "node:http";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import {
+  DEFAULT_STALE_LOCK_MAX_AGE_MS,
+  isProcessAlive,
+  isStaleLock,
+  parseQueueArgs,
+  readLockFile,
+  removeLockFileIfMatches,
+  resolveLockFile,
+  tryCreateLockFile,
+} from "./dev-queue-lock.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const lockFile =
-  process.env.FUNGU_DEV_LOCK_FILE?.trim() || join(homedir(), ".fungu-dev", "dev-instance.lock");
+const lockFile = resolveLockFile();
 // Port harus sama dengan packages/desktop/vite.config.ts (port 5174, strictPort).
 const VITE_PORT = 5174;
 const pollIntervalMs = 5_000;
 const announceIntervalMs = 30_000;
-// Lock tanpa proses hidup, atau lebih tua dari ini, dianggap basi (mis. TaskStop membunuh
-// wrapper tanpa sempat melepas lock).
-const staleLockMaxAgeMs = 12 * 60 * 60 * 1_000;
+const staleLockMaxAgeMs = DEFAULT_STALE_LOCK_MAX_AGE_MS;
 const waitTimeoutMs = Number.parseInt(process.env.FUNGU_DEV_QUEUE_WAIT_MS ?? "", 10);
 const waitForever = waitTimeoutMs === 0;
 const effectiveWaitMs = Number.isFinite(waitTimeoutMs) ? waitTimeoutMs : 2 * 60 * 60 * 1_000;
-const checkOnly = process.argv.includes("--check");
+const stopWaitMs = 20_000;
+
+function currentHost() {
+  return process.env.COMPUTERNAME ?? process.env.HOSTNAME ?? "unknown";
+}
 
 function probeHttpUrl(url) {
   return new Promise((resolveProbe) => {
@@ -57,73 +69,172 @@ async function isViteDevServerListening() {
   return false;
 }
 
-function isProcessAlive(pid) {
+function normalizePath(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replaceAll("\\", "/");
+}
+
+// Cari PID yang mendengarkan port Vite. Dipakai hanya untuk laporan/--force; instans normal
+// dicatat di lock.
+function findPortOwnerPid() {
+  try {
+    if (process.platform === "win32") {
+      const output = execFileSync("netstat", ["-ano", "-p", "TCP"], {
+        encoding: "utf8",
+        timeout: 10_000,
+        windowsHide: true,
+      });
+      for (const line of output.split(/\r?\n/u)) {
+        const parts = line.trim().split(/\s+/u);
+        if (parts.length < 5 || parts[0] !== "TCP" || parts[3] !== "LISTENING") {
+          continue;
+        }
+        if (parts[1].endsWith(`:${VITE_PORT}`)) {
+          const pid = Number.parseInt(parts[4], 10);
+          if (Number.isInteger(pid)) {
+            return pid;
+          }
+        }
+      }
+      return null;
+    }
+    const output = execFileSync("lsof", ["-ti", `tcp:${VITE_PORT}`, "-sTCP:LISTEN"], {
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    const pid = Number.parseInt(output.trim().split(/\r?\n/u)[0] ?? "", 10);
+    return Number.isInteger(pid) ? pid : null;
+  } catch {
+    return null;
+  }
+}
+
+function getProcessCommandLine(pid) {
   if (!Number.isInteger(pid) || pid <= 0) {
-    return false;
+    return "";
   }
   try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    // EPERM = proses ada tapi bukan milik kita; tetap dianggap hidup.
-    return error?.code === "EPERM";
+    if (process.platform === "win32") {
+      const output = execFileSync(
+        "powershell",
+        [
+          "-NoLogo",
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
+        ],
+        { encoding: "utf8", timeout: 10_000, windowsHide: true },
+      );
+      return output.trim();
+    }
+    return execFileSync("ps", ["-o", "command=", "-p", String(pid)], {
+      encoding: "utf8",
+      timeout: 10_000,
+    }).trim();
+  } catch {
+    return "";
   }
+}
+
+// Sebelum membunuh PID dari lock, pastikan command line-nya memang wrapper antrean dari
+// worktree yang tercatat. Ini mencegah PID yang sudah dipakai ulang proses lain ikut mati.
+function isQueueWrapperCommandLine(commandLine, worktree) {
+  const normalized = normalizePath(commandLine);
+  if (!normalized.includes("dev-desktop-queue.mjs")) {
+    return false;
+  }
+  const root = normalizePath(worktree);
+  return root === "" || normalized.includes(root);
+}
+
+// Instans manual (tanpa lock) hanya boleh dihentikan dengan --force bila prosesnya jelas dev
+// Fungu: hidup di pohon folder Fungu dan menjalankan Vite/dev desktop.
+function isFunguDevServerCommandLine(commandLine) {
+  const normalized = normalizePath(commandLine);
+  const inFunguTree =
+    normalized.includes("/fungu/") ||
+    normalized.includes("/fungu-worktrees/") ||
+    normalized.endsWith("/fungu");
+  const isDevServer =
+    normalized.includes("vite") ||
+    normalized.includes("dev.mjs") ||
+    normalized.includes("dev-desktop-env.mjs");
+  return inFunguTree && isDevServer;
+}
+
+function killProcessTree(pid, signal = "SIGTERM") {
+  if (process.platform === "win32") {
+    // Windows tidak meneruskan sinyal ke seluruh pohon; taskkill /T yang menutup
+    // concurrently/Electron/Host.
+    spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    return;
+  }
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    try {
+      process.kill(pid, signal);
+    } catch {
+      // Proses sudah berhenti.
+    }
+  }
+}
+
+async function waitForPortFree(timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await isViteDevServerListening())) {
+      return true;
+    }
+    await sleep(500);
+  }
+  return !(await isViteDevServerListening());
 }
 
 function readLock() {
-  if (!existsSync(lockFile)) {
-    return null;
-  }
-  try {
-    return JSON.parse(readFileSync(lockFile, "utf8"));
-  } catch {
-    return { corrupt: true };
-  }
+  return readLockFile(lockFile);
 }
 
 function isStale(lock) {
-  if (!lock || lock.corrupt) {
-    return true;
+  return isStaleLock(lock, staleLockMaxAgeMs);
+}
+
+function formatDuration(ms) {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) {
+    return `${Math.max(1, Math.round(ms / 1_000))} detik`;
   }
-  if (!isProcessAlive(lock.pid)) {
-    return true;
+  if (minutes < 60) {
+    return `${minutes} menit`;
   }
-  const startedAt = Date.parse(lock.startedAt ?? "");
-  if (!Number.isFinite(startedAt)) {
-    return true;
-  }
-  return Date.now() - startedAt > staleLockMaxAgeMs;
+  return `${Math.floor(minutes / 60)} jam ${minutes % 60} menit`;
 }
 
 function describeHolder(lock) {
   if (!lock || lock.corrupt) {
     return "instance manual tanpa lock (bukan dari dev:desktop:queue)";
   }
-  return `pid ${lock.pid} · ${lock.worktree ?? "worktree tidak tercatat"} · sejak ${lock.startedAt}`;
+  const startedAt = Date.parse(lock.startedAt ?? "");
+  const held = Number.isFinite(startedAt)
+    ? `, ${formatDuration(Date.now() - startedAt)}`
+    : "";
+  return `pid ${lock.pid} · ${lock.worktree ?? "worktree tidak tercatat"} · sejak ${
+    lock.startedAt ?? "?"
+  }${held}`;
 }
 
 function tryAcquire() {
-  mkdirSync(dirname(lockFile), { recursive: true });
-  const payload = JSON.stringify(
-    {
-      pid: process.pid,
-      worktree: repoRoot,
-      startedAt: new Date().toISOString(),
-      host: process.env.COMPUTERNAME ?? process.env.HOSTNAME ?? "unknown",
-    },
-    null,
-    2,
-  );
-  try {
-    // flag "wx": hanya satu proses yang boleh membuat berkas ini.
-    writeFileSync(lockFile, payload, { flag: "wx" });
-    return true;
-  } catch (error) {
-    if (error?.code === "EEXIST") {
-      return false;
-    }
-    throw error;
-  }
+  return tryCreateLockFile(lockFile, {
+    pid: process.pid,
+    worktree: repoRoot,
+    startedAt: new Date().toISOString(),
+    host: currentHost(),
+  });
 }
 
 function releaseLock() {
@@ -146,9 +257,11 @@ async function acquireLock() {
     }
 
     if (lock && isStale(lock)) {
-      // Pemilik lama sudah mati / terlalu tua: klaim ulang. Kalau ada instance manual yang
-      // tidak memakai lock tapi masih memegang port, putaran berikutnya tetap menunggu.
-      rmSync(lockFile, { force: true });
+      // Pemilik lama sudah mati / terlalu tua: klaim ulang. Hapus hanya bila isi lock masih
+      // sama dengan yang dibaca, supaya penunggu lain yang menang race `wx` tidak kehilangan
+      // lock barunya. Kalau ada instance manual tanpa lock yang masih memegang port, putaran
+      // berikutnya tetap menunggu.
+      removeLockFileIfMatches(lockFile, lock);
       continue;
     }
 
@@ -156,8 +269,10 @@ async function acquireLock() {
     if (now - lastAnnounceAt >= announceIntervalMs || lastAnnounceAt === 0) {
       lastAnnounceAt = now;
       console.log(`[dev-queue] Fungu Dev sedang dipakai: ${describeHolder(lock)}. Menunggu...`);
+      console.log(`[dev-queue] Lock: ${lockFile}`);
       console.log(
-        `[dev-queue] Lock: ${lockFile}. Uji harus dari worktree pemilik perubahan; hentikan dev lama dulu.`,
+        "[dev-queue] Bebaskan dengan `pnpm dev:desktop:stop` di worktree pemilik, lalu ulangi. " +
+          "Penunggu tidak membunuh dev secara otomatis.",
       );
     }
 
@@ -167,8 +282,11 @@ async function acquireLock() {
           ? `${Math.round(effectiveWaitMs / 1_000)} detik`
           : `${Math.round(effectiveWaitMs / 60_000)} menit`;
       console.error(
-        `[dev-queue] Batas tunggu ${waitLabel} habis; Fungu Dev masih dipakai (${describeHolder(lock)}).`,
+        `[dev-queue] Batas tunggu ${waitLabel} habis; Fungu Dev masih dipakai (${describeHolder(
+          lock,
+        )}).`,
       );
+      console.error("[dev-queue] Hentikan pemilik lama dengan `pnpm dev:desktop:stop`.");
       return false;
     }
     await sleep(pollIntervalMs);
@@ -190,19 +308,152 @@ function forwardSignalToChild(child, signal) {
   child.kill(signal);
 }
 
+function printStatus(lock, portBusy, ownerPid) {
+  console.log(`[dev-queue] Lock: ${lockFile}`);
+  if (!lock) {
+    console.log("[dev-queue] Pemilik: tidak ada lock");
+  } else if (lock.corrupt) {
+    console.log("[dev-queue] Pemilik: lock rusak (akan dianggap basi)");
+  } else {
+    const alive = isProcessAlive(lock.pid);
+    console.log(`[dev-queue] Pemilik: ${describeHolder(lock)} · ${alive ? "proses hidup" : "proses sudah mati (lock basi)"}`);
+    if (lock.host) {
+      console.log(`[dev-queue] Host: ${lock.host}`);
+    }
+  }
+  if (!portBusy) {
+    console.log(`[dev-queue] Port ${VITE_PORT}: bebas`);
+  } else {
+    const commandLine = ownerPid ? getProcessCommandLine(ownerPid) : "";
+    const detail = commandLine ? ` · ${commandLine.slice(0, 160)}` : "";
+    console.log(
+      `[dev-queue] Port ${VITE_PORT}: dipakai${ownerPid ? ` oleh pid ${ownerPid}` : ""}${detail}`,
+    );
+  }
+  console.log("[dev-queue] Hentikan dengan: pnpm dev:desktop:stop");
+}
+
+async function runStatus() {
+  const lock = readLock();
+  const portBusy = await isViteDevServerListening();
+  printStatus(lock, portBusy, portBusy ? findPortOwnerPid() : null);
+  return 0;
+}
+
+async function runCheck() {
+  const lock = readLock();
+  const portBusy = await isViteDevServerListening();
+  if (!portBusy && (!lock || isStale(lock))) {
+    console.log(`[dev-queue] Lock tersedia dan bisa diambil: ${lockFile}`);
+    return 0;
+  }
+  console.log(`[dev-queue] Fungu Dev sedang dipakai: ${describeHolder(lock)}`);
+  if (portBusy) {
+    console.log(`[dev-queue] Port ${VITE_PORT} juga sedang dipakai.`);
+  }
+  return 1;
+}
+
+async function runStop(force) {
+  const lock = readLock();
+  if (lock && !lock.corrupt && isProcessAlive(lock.pid)) {
+    if (lock.host && lock.host !== currentHost()) {
+      console.error(
+        `[dev-queue] Lock milik host ${lock.host}, bukan ${currentHost()}; tidak dihentikan dari sini.`,
+      );
+      return 1;
+    }
+    const commandLine = getProcessCommandLine(lock.pid);
+    if (!isQueueWrapperCommandLine(commandLine, lock.worktree)) {
+      console.error(
+        `[dev-queue] pid ${lock.pid} tidak terverifikasi sebagai dev-desktop-queue.mjs dari ` +
+          `${lock.worktree ?? "worktree tidak tercatat"}${commandLine ? ` (command: ${commandLine.slice(0, 160)})` : ""}.`,
+      );
+      console.error("[dev-queue] Tidak ada proses yang dihentikan. Periksa dengan --status.");
+      return 1;
+    }
+    console.log(
+      `[dev-queue] Menghentikan Fungu Dev (pid ${lock.pid} · ${
+        lock.worktree ?? "worktree tidak tercatat"
+      })...`,
+    );
+    killProcessTree(lock.pid);
+    const freed = await waitForPortFree(stopWaitMs);
+    removeLockFileIfMatches(lockFile, lock);
+    if (!freed) {
+      console.error(`[dev-queue] Port ${VITE_PORT} masih dipakai setelah proses dihentikan.`);
+      return 1;
+    }
+    console.log("[dev-queue] Fungu Dev berhenti dan lock dilepas.");
+    return 0;
+  }
+
+  if (lock) {
+    const removed = removeLockFileIfMatches(lockFile, lock);
+    console.log(
+      removed
+        ? "[dev-queue] Lock basi/rusak dihapus."
+        : "[dev-queue] Lock berubah saat akan dihapus; cek ulang dengan --status.",
+    );
+  }
+
+  if (!(await isViteDevServerListening())) {
+    console.log("[dev-queue] Tidak ada Fungu Dev berjalan.");
+    return 0;
+  }
+
+  const ownerPid = findPortOwnerPid();
+  const commandLine = ownerPid ? getProcessCommandLine(ownerPid) : "";
+  if (force && ownerPid && isFunguDevServerCommandLine(commandLine)) {
+    console.log(`[dev-queue] Menghentikan instance manual tanpa lock (pid ${ownerPid})...`);
+    killProcessTree(ownerPid);
+    if (!(await waitForPortFree(stopWaitMs))) {
+      console.error(`[dev-queue] Port ${VITE_PORT} masih dipakai setelah proses dihentikan.`);
+      return 1;
+    }
+    console.log("[dev-queue] Port bebas.");
+    return 0;
+  }
+
+  console.error(
+    `[dev-queue] Port ${VITE_PORT} dipakai tanpa lock${
+      ownerPid ? ` (pid ${ownerPid})` : ""
+    }; tidak dihentikan otomatis.`,
+  );
+  console.error(
+    "[dev-queue] Tutup jendela Fungu Dev / hentikan task dev-nya, lalu ulangi. " +
+      "Pakai --force hanya bila yakin proses itu dev Fungu dari repo ini.",
+  );
+  return 1;
+}
+
+let options;
+try {
+  options = parseQueueArgs(process.argv.slice(2));
+} catch (error) {
+  console.error(`[dev-queue] ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(2);
+}
+
+if (options.mode === "status") {
+  process.exit(await runStatus());
+}
+if (options.mode === "check") {
+  process.exit(await runCheck());
+}
+if (options.mode === "stop") {
+  process.exit(await runStop(options.force));
+}
+
 if (!(await acquireLock())) {
   process.exit(1);
-}
-if (checkOnly) {
-  console.log(`[dev-queue] Lock tersedia dan bisa diambil: ${lockFile}`);
-  releaseLock();
-  process.exit(0);
 }
 
 console.log(`[dev-queue] Lock dipegang. Worktree: ${repoRoot}`);
 console.log(
   `[dev-queue] Data root bersama: ~/.fungu-dev (lihat docs/fungu/identitas-dan-isolasi.md)`,
 );
+console.log("[dev-queue] Setelah selesai uji: pnpm dev:desktop:stop.");
 
 const child = spawn(
   process.execPath,

@@ -178,6 +178,7 @@
   "packages/zcode-server-cli/test/verifyRemoteSshTarget.test.ts",
   "scripts/check-document-libreoffice.test.ts",
   "scripts/check-document-python.test.ts",
+  "scripts/dev-queue-lock.test.ts",
   "packages/desktop/test/credential-keyring-assets.test.ts",
   "packages/desktop/test/stdioTapCredentialRedaction.test.ts",
   "scripts/preinstalled-tools/catalog.test.ts",

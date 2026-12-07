@@ -50,7 +50,7 @@ Tentukan mode dari prompt pengguna: **baru**, **lanjut**, **daftar**, atau **hap
    Di Git Bash sama saja: `root="$HOME/Documents/Claude/Fungu-worktrees"; mkdir -p "$root/_prompt"; git worktree add -b "fitur/<slug>" "$root/<slug>" main`.
    Sesudah worktree jadi, ulangi langkah 0 untuk workspace baru (junction `.claude/skills`).
 3. Tulis `_prompt\<slug>.md` sebelum bekerja: tanggal, branch, `## Prompt asli` (salin persis, tanpa kredensial/data pelanggan), `## Log`. Tambah baris `berjalan` ke `INDEKS.md`.
-4. Kerjakan semuanya dari dalam `$root\<slug>` (`pnpm install` bila perlu). Ikuti [AGENTS.md](../../../AGENTS.md); uji jendela nyata lewat `pnpm dev:desktop:queue`.
+4. Kerjakan semuanya dari dalam `$root\<slug>` (`pnpm install` bila perlu). Ikuti [AGENTS.md](../../../AGENTS.md); uji jendela nyata lewat `pnpm dev:desktop:queue`, lalu **wajib** `pnpm dev:desktop:stop` begitu uji selesai supaya antrean agen lain tidak macet (`pnpm dev:desktop:status` untuk melihat pemegang lock).
 5. Selesai: commit, gabung ke `main`, push sesuai aturan AGENTS.md. Status `INDEKS.md` jadi `selesai (<hash>)`.
 
 ## 2. Lanjut

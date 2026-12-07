@@ -32,6 +32,8 @@
 | 格式检查          | `pnpm fmt:check`                                              |
 | 桌面开发          | `pnpm dev:desktop`                                            |
 | 桌面开发（antre） | `pnpm dev:desktop:queue`（agen wajib pakai ini, lihat bawah） |
+| 桌面开发状态      | `pnpm dev:desktop:status`（siapa memegang lock, port 5174）   |
+| Hentikan dev      | `pnpm dev:desktop:stop`（wajib setelah uji jendela selesai）  |
 | Web 开发          | `pnpm dev:web`                                                |
 | 提交前检查        | `pnpm verify:pre-push`（工作区、Lint、schema 与架构检查）     |
 | 架构检查          | `pnpm architecture:check --changed`                           |
@@ -55,6 +57,7 @@ App 业务单测已退役，不新增或恢复 App 业务单测 test/spec 或 `c
 
 - **Hanya satu Fungu Dev boleh jalan dalam satu waktu**, termasuk saat beberapa agen bekerja di worktree berbeda. Alasannya ada di kode: port Vite 5174 `strictPort` (`packages/desktop/vite.config.ts`), profil Electron `%APPDATA%\Fungu Dev`, data root `~/.fungu-dev`, dan CDP 9229 semuanya tetap. Instance kedua mati di langkah Vite lalu `concurrently -k` mematikan seluruh dev; kalaupun lolos, single-instance lock membuatnya hanya memfokuskan jendela yang sudah ada.
 - **Agen yang perlu uji jendela nyata menjalankan `pnpm dev:desktop:queue`**, bukan `pnpm dev:desktop` langsung. Skrip memegang lock `~/.fungu-dev/dev-instance.lock`, menunggu (default sampai 2 jam, atur lewat `FUNGU_DEV_QUEUE_WAIT_MS`) sampai instance lain berhenti, lalu otomatis melepas lock saat dev keluar/dihentikan. Lock milik proses yang sudah mati diklaim ulang otomatis.
+- **Setelah selesai memakai jendela nyata, agen wajib menutup dev dengan `pnpm dev:desktop:stop` di worktree yang sama** sebelum melapor selesai atau lanjut task lain. Jangan meninggalkan Fungu Dev hidup: lock tetap dianggap sah selama prosesnya hidup, sehingga agen berikutnya menunggu sia-sia. Cek pemegang lock dengan `pnpm dev:desktop:status`. Mekanisme lengkap ada di [spec](docs/fungu/dev-queue.md).
 - Uji harus dari worktree pemilik perubahan: Fungu Dev menjalankan kode worktree tempat ia dijalankan. Berganti worktree = hentikan dev, jalankan ulang dari worktree itu (data `~/.fungu-dev` tetap sama, jadi proyek/sesi tidak hilang).
 - Jangan menambah isolasi profil/data per agen untuk menyiasati antrean (`.fungu-dev-2`, `ZCODE_DESKTOP_USER_DATA_DIR` per agen, dll.); keputusannya satu instance supaya laptop tidak berat.
 - Agen yang tidak butuh UI cukup `pnpm typecheck`, `pnpm lint`, dan tes engineering di worktree-nya; tidak perlu mengambil lock.
