@@ -30,7 +30,7 @@
 | P0b | Spike opencode: rekam ACP asli + temukan kanal anak | done | - |
 | O1 | opencode: opt-in `child-session-updates` + parser `child_update` | done | - |
 | O2 | opencode: `OpencodeSubagentTracker` + tes | done | H4, O1 |
-| O3 | opencode: pasang tracker di `opencodeSession.ts` | todo | O2, H1 |
+| O3 | opencode: pasang tracker di `opencodeSession.ts` | in-progress (2026-12-07, subagent-panel-claude) | O2, H1 |
 | O4 | opencode: tes replay fixture ACP asli | todo | O3 |
 | Z | Uji jendela (Claude + opencode) + rapikan dokumen | todo | H3, H5, O3 |
 
