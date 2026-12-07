@@ -67,10 +67,11 @@ import {
   type OpencodeStreamPort,
 } from "./opencodeStream.js";
 import type { OpencodeActiveTurn, OpencodeToolRecord } from "./opencodeTurn.js";
+import { OPENCODE_AGENT_NAME } from "./opencodeTurn.js";
 import { writeOpencodeModelSelection } from "./sessionResume.js";
 
 /** Agent name stored on the messages this engine writes (catch-up and labels read it). */
-export const OPENCODE_AGENT_NAME = "opencode-acp";
+export { OPENCODE_AGENT_NAME };
 const LOG_MODULE = "bootstrap.opencode_acp_runtime";
 /** How long to wait for the prompt to end after `session/cancel` before killing the process. */
 const STOP_GRACE_MS = 5_000;

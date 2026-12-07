@@ -5,6 +5,13 @@
 import type { PartId } from "@zcode/contracts";
 import type { ExternalActiveTurn } from "../external-engine/index.js";
 
+/**
+ * Agent name stored on the messages this engine writes (catch-up and labels read it).
+ * Dipindah dari `opencodeSession.ts` agar tracker subagent tidak mengimpor sesi (hindari siklus);
+ * `opencodeSession.ts` mengekspor ulang nama ini untuk pemanggil lama.
+ */
+export const OPENCODE_AGENT_NAME = "opencode-acp";
+
 /** One tracked opencode turn: the shared external-engine turn shape (external-engine/turn.ts). */
 export type OpencodeActiveTurn = ExternalActiveTurn;
 
