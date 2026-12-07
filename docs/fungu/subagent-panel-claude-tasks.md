@@ -484,13 +484,30 @@ Aturan:
 - Untuk opencode, subagent bersarang (`depth > 1`) diabaikan pada versi ini.
 - `recordToolUsageFromEvent` mencatat tool anak dengan `sessionId` induk (`runtime.sessionId`). Ini tidak mengganggu tampilan; biarkan dulu.
 - Baris `system` `task_progress` bisa dipakai nanti untuk label aktivitas terbaru di kartu.
-- **Blocker Z (2026-12-07):** panel anak Claude hanya memuat prompt pengguna dan header
-  "Worked for …"; `assistantWorkRows` kosong (tidak ada teks, tool, atau laporan) sehingga isi
-  panel tidak bertambah dan cold resume juga kosong. Bukti: fiber `ConversationTurnGroupImpl`
-  pada tab anak berisi `visibleUserInputs` + header selesai, tetapi semua array baris asisten
-  kosong; tidak ada `chat-tool-call-block` di tabpanel. Perlu task lanjutan untuk menelusuri
-  persistensi `ExternalChildTranscript` (dugaan: `saveAssistantRow` melewati karena
-  `segments`/`toolCallCount` nol, atau child line tiba setelah `finish`).
+- **Blocker Z (2026-12-07, diperbarui dengan bukti runtime):** panel anak Claude hanya memuat
+  prompt pengguna dan header "Worked for …". Instrumentasi sementara (tulis ke
+  `%TEMP%/fungu-debug.log`, sudah di-revert) pada Haiku 5.5 menunjukkan urutan nyata:
+  1. `Agent` tool_use terdeteksi; `openChildSession` tersedia dan session store ada.
+  2. Baris anak yang diterima tracker hanya **empat**: baris `user` prompt, `assistant`
+     `tool_use` Read, `user` `tool_result`, lalu selesai. **Tidak ada** baris teks jawaban anak
+     dan **tidak ada** `tool_use SubagentHandback` sebagai baris anak.
+  3. Event anak yang ter-append: `turn_started`, `tool_call_scheduled`, `tool_call_started`,
+     `tool_call_result`, `turn_complete` — tanpa `ModelStreaming` sama sekali.
+  4. `saveAssistantRow` berjalan (`hasStore: true`, `segments: 0`, `tools: 1`, `textLength: 0`),
+     jadi baris asisten tersimpan dengan satu tool dan tanpa teks.
+  Artinya laporan subagent di Claude Code 2.1.335 dikirim sebagai baris **induk** berbingkai
+  `[Subagent hand-back] …` (tanpa `parent_tool_use_id`), bukan sebagai baris anak. Akibatnya
+  (a) transkrip anak tidak pernah menerima teks laporan, dan (b) `finish()` dipanggil saat
+  `tool_result` induk, sebelum baris handback induk diproses.
+- **Hipotesis kedua yang perlu diverifikasi:** `ExternalChildTranscript` menyimpan part tool
+  dengan `callID` = id mentah (`toolu_…`) sementara event `ToolCallScheduled` memakai id
+  ternormalisasi (`tool_toolu_…`). Pada cold resume, baris tool anak bisa gagal dipasangkan
+  sehingga panel kosong walau part tersimpan. Ini juga berlaku untuk baris tool Claude di sesi
+  induk sejak perbaikan id di task Z.
+- **Rencana perbaikan (task lanjutan):** tangkap baris handback induk di `handleLine` (deteksi
+  bingkai `[Subagent hand-back]`), petakan ke subagent terakhir yang belum ditutup, tulis teksnya
+  ke transkrip anak sebelum `finish`; samakan `callID` part dengan id event
+  (`createToolCallId(key)`) di `childTranscript.ts` dan `claudeChatTranscript.ts`; lalu ulangi Z.
 - **Temuan Z:** grup provider `Opencode CLI · opencode` (model `opencode/*-free`) tidak muncul
   lagi di model picker setelah dev dijalankan ulang; yang tersedia hanya `opencode-go`,
   `anthropic`, `kenari`, `opencode-go`. Uji opencode per token belum dijalankan.
