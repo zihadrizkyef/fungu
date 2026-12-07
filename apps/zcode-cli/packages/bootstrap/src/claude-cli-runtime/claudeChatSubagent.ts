@@ -418,8 +418,10 @@ export class ClaudeSubagentTracker {
           const rawId = nonEmptyString(block.id);
           if (!rawId) continue;
           const name = toolNameOf(block);
+          // Id mentah: helper transkrip anak menambahkan awalan `tool_` sendiri, sehingga
+          // ToolCallScheduled dan callID tersimpan memakai id yang sama.
           transcript.toolStart(
-            normalizeToolCallId(rawId),
+            rawId,
             name,
             isRecord(block.input) ? block.input : {},
             READ_ONLY_TOOLS.has(name),
@@ -429,10 +431,9 @@ export class ClaudeSubagentTracker {
         case "tool_result": {
           const rawId = nonEmptyString(block.tool_use_id);
           if (!rawId) continue;
-          const key = normalizeToolCallId(rawId);
-          if (this.handbackToolIds.has(key)) continue;
+          if (this.handbackToolIds.has(normalizeToolCallId(rawId))) continue;
           ensureStarted();
-          transcript.toolFinish(key, block.is_error !== true, toolResultContentText(block));
+          transcript.toolFinish(rawId, block.is_error !== true, toolResultContentText(block));
           continue;
         }
         default:

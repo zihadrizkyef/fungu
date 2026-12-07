@@ -358,6 +358,29 @@ describe("sesi anak subagent Claude (H5)", () => {
     });
   });
 
+  it("id ToolCallScheduled Agent sama dengan parentToolCallId subagent (bukan awalan ganda)", async () => {
+    const { session, events, child, resolveOpen } = createChildSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+    resolveOpen();
+    await settle();
+
+    const spawned = events.find((event) => event.type === SessionEventType.SubagentSpawned);
+    const scheduled = events.find(
+      (event) =>
+        event.type === SessionEventType.ToolCallScheduled &&
+        payloadOf(event).toolName === "Task",
+    );
+    expect(spawned).toBeDefined();
+    expect(scheduled).toBeDefined();
+    // Regresi: dulu id baris tool Agent menjadi `tool_tool_toolu_task` (awalan dobel)
+    // sehingga proyeksi tidak bisa memasangkan baris subagent dan kartu tidak bisa dibuka.
+    expect(payloadOf(scheduled!).toolCallId).toBe("tool_toolu_task");
+    expect(payloadOf(scheduled!).toolCallId).toBe(payloadOf(spawned!).parentToolCallId);
+  });
+
   it("teks dan tool anak masuk ke handle anak, tanpa SubagentMessage di sesi induk", async () => {
     const { session, events, child, childEvents, resolveOpen } = createChildSession();
     session.admitPrompt("pakai subagent", { traceContext });

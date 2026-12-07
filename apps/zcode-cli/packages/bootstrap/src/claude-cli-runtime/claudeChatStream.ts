@@ -61,8 +61,14 @@ function contentBlocks(raw: Record<string, unknown>): Array<Record<string, unkno
 export function handleClaudeToolUse(port: ClaudeStreamPort, turn: ActiveTurn, event: ClaudeEvent): void {
   for (const block of contentBlocks(event.raw)) {
     if (block.type !== "tool_use") continue;
-    const toolCallId = createToolCallId(typeof block.id === "string" ? block.id : undefined);
-    const key = String(toolCallId);
+    // Map tool memakai id mentah dari Claude (callID), sedangkan helper lifecycle yang
+    // menambahkan awalan `tool_`. Menormalkan di sini membuat awalan dobel
+    // (`tool_tool_toolu_…`) sehingga parentToolCallId milik subagent tidak lagi cocok dengan
+    // id baris tool Agent (bug ditemukan saat uji jendela task Z).
+    const key =
+      typeof block.id === "string" && block.id.trim() !== ""
+        ? block.id
+        : String(createToolCallId());
     if (port.tools.has(key)) continue;
     closeClaudeSegments(port, turn);
     const tool = typeof block.name === "string" ? block.name : "tool";
@@ -86,9 +92,7 @@ export function handleClaudeToolResult(
 ): void {
   for (const block of contentBlocks(event.raw)) {
     if (block.type !== "tool_result") continue;
-    const id = typeof block.tool_use_id === "string" ? block.tool_use_id : "";
-    const toolCallId = createToolCallId(id);
-    const key = String(toolCallId);
+    const key = typeof block.tool_use_id === "string" ? block.tool_use_id : "";
     const record = port.tools.get(key);
     if (!record) continue;
     const success = block.is_error !== true;
@@ -108,6 +112,8 @@ export function handleClaudeToolResult(
     // ToolCallResult + baris completed/error lewat helper; hasil kedua untuk tool yang sama diabaikan
     // helper (`finished`), sedangkan `onToolResult` tetap idempoten lewat `running.delete`.
     finishExternalTool(port, turn, key, record, success, text);
-    port.subagents.onToolResult(port, turn, key, record.tool, success, text);
+    // Tracker menyimpan agentId dalam bentuk id ternormalisasi (`tool_…`), sama dengan
+    // ToolCallScheduled; map tool di atas memakai id mentah, jadi normalkan di sini.
+    port.subagents.onToolResult(port, turn, String(createToolCallId(key)), record.tool, success, text);
   }
 }

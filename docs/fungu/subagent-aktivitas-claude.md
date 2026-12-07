@@ -47,6 +47,11 @@ tool anak, dan indikator loading sidebar (`SessionSummary.hasRunningSubagent`) t
 
 ## Tampilan
 
+> Bagian ini menggambarkan perilaku sebelum panel kanan untuk mesin luar. Rancangan pengganti
+> (kartu `Agent` membuka panel kanan berisi transkrip anak, indikator berjalan di sidebar) ada di
+> [subagent-panel-claude.md](subagent-panel-claude.md). Bagian ini dipertahankan sebagai catatan
+> perilaku lama dan sumber kartu ringkasan `summaryText`.
+
 - Kartu `Agent`/`Task` di sesi induk memakai baris subagent yang dipasangkan lewat
   `parentToolCallId` (mekanisme yang sudah ada: `conversationAssistantWorkItems.ts`).
 - Tanpa `childSessionId` (kasus Claude), kartu menjadi **bisa dibuka** dan menampilkan bagian
