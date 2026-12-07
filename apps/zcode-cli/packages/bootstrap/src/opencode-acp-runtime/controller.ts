@@ -85,6 +85,8 @@ export function createOpencodeController(
       appendEvent: deps.appendEvent,
       readProjection: deps.readProjection,
       sessionStore: deps.sessionStore,
+      // Panel kanan subagent mesin luar (docs/fungu/subagent-panel-claude.md).
+      openChildSession: deps.openChildSession,
       logger: deps.logger,
       onSessionTitle,
       onOpencodeSessionId: (opencodeSessionId) => {
