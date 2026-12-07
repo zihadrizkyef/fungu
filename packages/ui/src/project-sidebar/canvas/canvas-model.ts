@@ -4,22 +4,18 @@ import { compareProjectTaskRows, projectKey } from "@/project-sidebar/view.js";
 import { getTaskListAttention, isTaskListRowActive } from "@/v4/taskListRowActivity.js";
 import { draftProjectKey, type PromptDraft } from "@/store/promptDraftStore.js";
 
-/** Synthetic nodes; their keys never collide with project/task storage keys. */
-export const CANVAS_ROOT_KEY = "__fungu_canvas_root__";
+/** Synthetic node; its key never collides with project/task storage keys. */
 export const CANVAS_UNASSIGNED_KEY = "__fungu_canvas_unassigned__";
 
 export const CANVAS_SIZES = {
-  rootWidth: 176,
-  rootHeight: 56,
   projectWidth: 170,
   projectHeight: 48,
   taskWidth: 236,
   taskHeight: 44,
   taskGap: 6,
   blockGap: 40,
-  rootX: 20,
-  projectX: 252,
-  taskX: 476,
+  projectX: 20,
+  taskX: 244,
 } as const;
 
 export type CanvasTaskStatus = "idle" | "running" | "attention" | "error";
@@ -98,19 +94,9 @@ export interface CanvasProjectNode {
   height: number;
 }
 
-export interface CanvasRootNode {
-  kind: "root";
-  key: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export type CanvasNode = CanvasRootNode | CanvasProjectNode | CanvasTaskNode | CanvasDraftNode;
+export type CanvasNode = CanvasProjectNode | CanvasTaskNode | CanvasDraftNode;
 
 export interface CanvasModel {
-  root: CanvasRootNode;
   projects: CanvasProjectNode[];
   /** Visible task nodes, in render order. */
   tasks: CanvasTaskNode[];
@@ -221,7 +207,8 @@ function applyLayout(node: CanvasNode, positions: CanvasPositions, sizes: Canvas
 /**
  * Builds the canvas projection from the focus-filtered sidebar tree.
  *
- * Layout is a horizontal tree: root → project column → chat column. Stored drag
+ * Layout is a horizontal tree: project column → chat column. Setiap project (dan node
+ * Tanpa proyek) menjadi akar kolom chat-nya; tidak ada node akar sintetis. Stored drag
  * positions are applied on top; they never change focus, ownership, or order.
  *
  * Fungu: draf prompt (docs/fungu/draft-prompt.md §2) ikut di kolom chat, sesudah chat
@@ -339,27 +326,16 @@ export function buildCanvasModel(
     y += blockHeight + CANVAS_SIZES.blockGap;
   }
 
-  const root: CanvasRootNode = {
-    kind: "root",
-    key: CANVAS_ROOT_KEY,
-    x: CANVAS_SIZES.rootX,
-    y: 0,
-    width: CANVAS_SIZES.rootWidth,
-    height: CANVAS_SIZES.rootHeight,
-  };
-
-  for (const node of [root, ...groups.map((group) => group.node), ...taskNodes, ...draftNodes]) {
+  for (const node of [...groups.map((group) => group.node), ...taskNodes, ...draftNodes]) {
     applyLayout(node, positions, sizes);
   }
 
   const nodeByKey = new Map<string, CanvasNode>();
-  nodeByKey.set(root.key, root);
   for (const group of groups) nodeByKey.set(group.node.key, group.node);
   for (const task of taskNodes) nodeByKey.set(task.key, task);
   for (const draft of draftNodes) nodeByKey.set(draft.key, draft);
 
   return {
-    root,
     projects: groups.map((group) => group.node),
     tasks: taskNodes,
     drafts: draftNodes,
@@ -369,7 +345,7 @@ export function buildCanvasModel(
 }
 
 export function canvasBounds(model: CanvasModel): CanvasBounds {
-  const nodes: CanvasNode[] = [model.root, ...model.projects, ...model.tasks, ...model.drafts];
+  const nodes: CanvasNode[] = [...model.projects, ...model.tasks, ...model.drafts];
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;

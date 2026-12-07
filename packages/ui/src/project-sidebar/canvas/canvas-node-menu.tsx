@@ -247,7 +247,7 @@ export function useCanvasTaskMenu({
     [containerRef],
   );
 
-  // Fungu: klik kanan latar kanvas (atau node akar / tanpa proyek) membuka menu latar.
+  // Fungu: klik kanan latar kanvas (atau node tanpa proyek) membuka menu latar.
   const openBackgroundMenu = useCallback(
     (event: ReactMouseEvent<HTMLElement>) => {
       event.preventDefault();
@@ -281,8 +281,8 @@ export function useCanvasTaskMenu({
   );
 
   // Klik kanan di kanvas (docs/fungu/kanvas.md): node project -> menu project; node chat
-  // ditangani handler node sendiri (stopPropagation); latar, node akar, dan "Tanpa proyek"
-  // -> menu latar. Kontrol HUD/toolbar dan menu yang sudah terbuka dibiarkan memakai default.
+  // ditangani handler node sendiri (stopPropagation); latar dan "Tanpa proyek" -> menu latar.
+  // Kontrol HUD/toolbar dan menu yang sudah terbuka dibiarkan memakai default.
   const handleContextMenu = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
       const target = event.target as HTMLElement;
@@ -476,7 +476,7 @@ export function useCanvasTaskMenu({
             onOpenFocus?.();
           }}
         >
-          <span>{intl.formatMessage({ id: "project.focusDialogTitle" })}</span>
+          <span>{`${intl.formatMessage({ id: "project.focusDialogTitle" })}...`}</span>
         </button>
         {onCreateProject ? (
           <button

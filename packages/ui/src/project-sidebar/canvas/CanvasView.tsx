@@ -35,9 +35,7 @@ import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js"
 import {
   CanvasDraftNodeView,
   CanvasProjectNodeView,
-  CanvasResizeHandles,
   CanvasTaskNodeView,
-  canvasNodeStyle,
 } from "@/project-sidebar/canvas/canvas-nodes.js";
 import {
   startCanvasPointerDrag,
@@ -310,7 +308,7 @@ export const CanvasView = memo(function CanvasView({
         // sesi aktif di chat room (`activeTaskId` workspace ini). Kalau selectedKey tetap diisi,
         // membuka draf lewat tombol + (yang mengosongkan activeTaskId) meninggalkan chat lama
         // solid padahal composer masih kosong (keluhan 2026-12-06). selectedKey hanya untuk sorot
-        // node project/akar; di sini justru harus dilepas.
+        // node project; di sini justru harus dilepas.
         setSelectedKey(null);
         setSelectedProjectKey(null);
         void onSelectTask(
@@ -325,11 +323,6 @@ export const CanvasView = memo(function CanvasView({
       // Fungu: klik (atau Enter) pada draf menjalankannya; tidak memilih node dan tidak melipat project.
       if (node.kind === "draft") {
         runDraft?.(node.draft);
-        return;
-      }
-      if (node.kind === "root") {
-        setSelectedKey(node.key);
-        setSelectedProjectKey(null);
         return;
       }
       setSelectedProjectKey((current) => (current === node.key ? null : node.key));
@@ -505,7 +498,7 @@ export const CanvasView = memo(function CanvasView({
       const key = nodeElement?.dataset.canvasNodeKey;
       if (!key) return;
       const node = modelRef.current?.nodeByKey.get(key);
-      if (!node || node.kind === "task" || node.kind === "draft" || node.kind === "root") return;
+      if (!node || node.kind === "task" || node.kind === "draft") return;
       event.preventDefault();
       setSelectedKey(node.key);
       setSelectedProjectKey(node.key);
@@ -549,14 +542,8 @@ export const CanvasView = memo(function CanvasView({
     });
   }, []);
 
-  const rootLabel = intl.formatMessage({ id: "project.canvasAllProjects" });
   const countText = (baseId: string, oneId: string, count: number) =>
     intl.formatMessage({ id: count === 1 ? oneId : baseId }, { count: String(count) });
-  const summary = `${countText(
-    "project.canvasProjectCount",
-    "project.canvasProjectCountOne",
-    model.projects.length,
-  )} · ${countText("project.canvasChatCount", "project.canvasChatCountOne", model.totalTaskCount)}`;
   const chatCountLabel = (count: number) =>
     countText("project.canvasChatCount", "project.canvasChatCountOne", count);
   const untitledLabel = intl.formatMessage({ id: "taskList.untitled" });
@@ -753,11 +740,6 @@ export const CanvasView = memo(function CanvasView({
             const dim = Boolean(selectedProjectKey && selectedProjectKey !== project.key);
             return (
               <Fragment key={`edges-${project.key}`}>
-                <path
-                  className={cn("fungu-canvas-edge", dim && "is-dim")}
-                  d={canvasEdgePath(model.root, project)}
-                  markerEnd={`url(#${markerId})`}
-                />
                 {project.tasks.map((task) => (
                   <path
                     key={`edge-${task.key}`}
@@ -782,26 +764,6 @@ export const CanvasView = memo(function CanvasView({
             );
           })}
         </svg>
-
-        <div
-          className={cn(
-            "fungu-canvas-node fungu-canvas-node--root",
-            selectedKey === model.root.key && "is-selected",
-            draggingKey === model.root.key && "is-dragging",
-            resizingKey === model.root.key && "is-resizing",
-          )}
-          data-canvas-node-key={model.root.key}
-          data-testid="fungu-canvas-root"
-          style={canvasNodeStyle(model.root)}
-          role="button"
-          tabIndex={0}
-          aria-label={`${rootLabel}, ${summary}`}
-          onKeyDown={(event) => handleNodeKeyDown(event, model.root)}
-        >
-          <span className="fungu-canvas-root-title">{rootLabel}</span>
-          <span className="fungu-canvas-root-sub">{summary}</span>
-          <CanvasResizeHandles />
-        </div>
 
         {model.projects.map((project) => (
           <Fragment key={project.key}>

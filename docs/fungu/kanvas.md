@@ -60,20 +60,19 @@
    sekarang, ditambah chat yang sedang dibuka. Project tampil bila difokuskan atau memiliki chat
    fokus; chat di bawahnya hanya chat fokus. Ini menjaga arti tombol **Selesai** (keluar fokus)
    tetap sama.
-3. **Akar sintetis (default):** satu node akar **"Semua proyek"** sebagai pegangan visual (bukan
-   baris database, tidak disimpan). Bisa disembunyikan lewat menu kanvas.
-4. **Tata letak (default):** otomatis saat pertama dibuka (akar → project → chat). Setelah user
+3. **Tanpa akar sintetis (diubah user 2026-12-08):** tidak ada node akar **"Semua proyek"**.
+   Setiap node project (dan node **Tanpa proyek**) langsung menjadi akar kolom chat-nya.
+4. **Tata letak (default):** otomatis saat pertama dibuka (project → chat). Setelah user
    menyeret atau me-resize node, posisi/ukuran itu yang dipakai; tombol **Rapikan tata letak**
    mengembalikan posisi dan ukuran ke otomatis.
 5. **Warna (default):** otomatis menurut jenis dan status — belum ada pemilih warna manual seperti
-   palet Obsidian. Root ungu, project zaitun, chat amber; status tampil sebagai titik/border.
-6. **Garis:** hanya relasi struktur: akar → project, project → chat. Tidak ada garis antar-chat.
+   palet Obsidian. Project zaitun, chat amber; status tampil sebagai titik/border.
+6. **Garis:** hanya relasi struktur: project → chat. Tidak ada garis antar-chat.
 
 ## Pemetaan data
 
 | Kanvas | Sumber upstream | Catatan |
 | --- | --- | --- |
-| Node akar | Tidak ada | Sintetis; label "Semua proyek" (atau nama kanvas bila nanti bisa diganti). |
 | Node project | `VirtualProject` dari `useProjectDirectory()` | Kunci `projectKey` = `[hostId, projectId]`. Nama, pin, folder, status online. |
 | Node chat | `ProjectTask` yang lolos `applyProjectFocus` | Kunci `taskFocusKey` = `[hostId, workspaceKey, taskId]`. Judul, status, unread, draf. |
 | Isi kanvas | `preferences.focusedProjects` / `focusedTasks` | Aturan sama dengan `docs/project-focus.md`; chat yang sedang dibuka tetap tampil. |
@@ -105,9 +104,9 @@ Tidak ada kolom baru di tabel upstream.
 | Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. 2026-12-06: setelah **+** tidak ada node chat yang solid—chat yang tadi dibuka berhenti menyala begitu chat room menampilkan draf kosong, karena pilihan chat tidak lagi disimpan terpisah dari sesi aktif. |
 | Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
 | Klik dua kali latar | Menu cepat: Proyek baru, Chat baru, Rapikan. |
-| Klik kanan node project | Buka menu project di titik kursor dengan satu aksi: **Lepas fokus** (`Unfocus project`). Memanggil `setProjectFocused(project, false)` lewat jalur yang sama dengan kotak centang dialog Fokus: node project dan chat-nya hilang dari kanvas, sedangkan preferensi centang chat tetap disimpan. Node **Tanpa proyek** dan node akar tidak punya project untuk dilepas, jadi memakai menu latar. 2026-12-04. |
-| Klik kanan latar kanvas | Buka menu kanvas di titik kursor: **Fokus** (membuka dialog Fokus) dan **Tambah project** (dialog Buat project, sama dengan tombol **+** di HUD). Menu juga dibuka dari klik kanan node akar atau node Tanpa proyek. Klik kanan pada tombol/HUD/toolbar tidak membuka menu ini. 2026-12-04. |
-| Klik kanan node chat | Buka menu aksi node chat di titik kursor: **Selesaikan chat** (paling atas, keluar fokus, ada Urungkan), **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Arsipkan chat** (keluar dari kanvas). Menu juga bisa dibuka dari keyboard lewat tombol Menu/Shift+F10 saat node fokus (diposisikan di sudut node). Menutup saat klik luar, pan/zoom, atau Esc. Selama menu terbuka node itu tampil terpilih (solid) sebagai penanda target; begitu menu dipilih atau ditutup, tampilan kembali semula karena penanda terpilih hanya milik sesi aktif di panel kanan (klik kanan tidak mengubah pilihan, 2026-12-04). Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". 2026-12-04: node project punya menu `Lepas fokus`, latar kanvas punya menu `Fokus` + `Tambah project` (lihat baris di atas). 2026-12-03: tombol `⋯` di node chat dihapus, diganti klik kanan. |
+| Klik kanan node project | Buka menu project di titik kursor dengan satu aksi: **Lepas fokus** (`Unfocus project`). Memanggil `setProjectFocused(project, false)` lewat jalur yang sama dengan kotak centang dialog Fokus: node project dan chat-nya hilang dari kanvas, sedangkan preferensi centang chat tetap disimpan. Node **Tanpa proyek** tidak punya project untuk dilepas, jadi memakai menu latar. 2026-12-04. |
+| Klik kanan latar kanvas | Buka menu kanvas di titik kursor: **Fokus...** (membuka dialog Fokus) dan **Tambah project** (dialog Buat project, sama dengan tombol **+** di HUD). Menu juga dibuka dari klik kanan node Tanpa proyek. Klik kanan pada tombol/HUD/toolbar tidak membuka menu ini. 2026-12-04; **Fokus** diberi elipsis 2026-12-08 karena membuka dialog. |
+| Klik kanan node chat | Buka menu aksi node chat di titik kursor: **Selesaikan chat** (paling atas, keluar fokus, ada Urungkan), **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Arsipkan chat** (keluar dari kanvas). Menu juga bisa dibuka dari keyboard lewat tombol Menu/Shift+F10 saat node fokus (diposisikan di sudut node). Menutup saat klik luar, pan/zoom, atau Esc. Selama menu terbuka node itu tampil terpilih (solid) sebagai penanda target; begitu menu dipilih atau ditutup, tampilan kembali semula karena penanda terpilih hanya milik sesi aktif di panel kanan (klik kanan tidak mengubah pilihan, 2026-12-04). Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". 2026-12-04: node project punya menu `Lepas fokus`, latar kanvas punya menu `Fokus...` + `Tambah project` (lihat baris di atas). 2026-12-03: tombol `⋯` di node chat dihapus, diganti klik kanan. |
 | Menu node chat: **Tandai nanti** / **Fokuskan lagi** | Item tepat di bawah **Selesai chat**. Mengubah tanda Nanti saja (node tetap di kanvas dan diredupkan, lihat [chat-nanti.md](chat-nanti.md)); tidak mengubah daftar fokus. 2026-12-04. |
 | Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
 | Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
@@ -127,7 +126,7 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
 
 - Latar kanvas: `#191510` (gelap) / `#f4efe6` (terang) dengan titik 22 px yang ikut pan/zoom.
 - Node: sudut 7 px, border 2 px warna jenis, isi 12–16% warna yang sama.
-  Ukuran awal: akar 176×56, project 170×48, chat 236×44; judul chat maksimal 2 baris pada ukuran
+  Ukuran awal: project 170×48, chat 236×44; judul chat maksimal 2 baris pada ukuran
   awal dan mengisi tinggi node setelah diperbesar. Ukuran node bisa diubah user lewat handel tepi
   (120–640 px lebar, 36–360 px tinggi); konten yang tidak muat dipotong, bukan meluber.
 - Node terpilih **dan** chat yang sedang terbuka di workspace aktif menjadi **kartu solid brand**:
@@ -136,7 +135,7 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   sedang aktif di chat room. `is-active` hanya untuk `activeTaskId` milik `activeWorkspaceKey`
   (workspace jendela ini), jadi chat terakhir di workspace lain tidak ikut menyala; bila chat room
   menampilkan draf/tanpa sesi, tidak ada node chat yang menyala. Node chat tidak punya state
-  "terpilih" terpisah: `selectedKey` hanya untuk node project/akar, sedangkan node chat memakai
+  "terpilih" terpisah: `selectedKey` hanya untuk node project, sedangkan node chat memakai
   `activeTaskId` (2026-12-06, sebelumnya `selectedKey` tidak ikut dilepas saat draf dibuka sehingga
   chat lama tetap solid). Node project yang di-klik tetap
   memakai gaya solid ini sebagai mode sorot (bukan penanda sesi). Sebelumnya semua workspace ikut
@@ -361,8 +360,6 @@ Catatan 2026-12-04: tanda Nanti (`docs/fungu/chat-nanti.md`) menambah keadaan ke
 
 ## Keputusan kecil yang masih terbuka
 
-1. **Akar:** default tampil sebagai "Semua proyek"; kalau lebih suka project langsung jadi akar,
-   tinggal bilang saat P1.
-2. **Warna:** default otomatis per jenis/status; pemilih warna manual bisa ditambah nanti.
-3. **Mobile remote:** default tetap memakai daftar (kanvas untuk desktop/web utama); kanvas dengan
+1. **Warna:** default otomatis per jenis/status; pemilih warna manual bisa ditambah nanti.
+2. **Mobile remote:** default tetap memakai daftar (kanvas untuk desktop/web utama); kanvas dengan
    pinch bisa ditambahkan di P4.
