@@ -27,9 +27,14 @@
 | H4 | Helper generik `childTranscript.ts` + tes | todo | H1 |
 | H5 | Tracker Claude menulis ke sesi anak | todo | H2, H4 |
 | H6 | Tes replay fixture stream asli | todo | H5 |
-| Z | Uji jendela + rapikan dokumen | todo | H3, H5 |
+| P0b | Spike opencode: rekam ACP asli + temukan kanal anak | done | - |
+| O1 | opencode: opt-in `child-session-updates` + parser `child_update` | todo | - |
+| O2 | opencode: `OpencodeSubagentTracker` + tes | todo | H4, O1 |
+| O3 | opencode: pasang tracker di `opencodeSession.ts` | todo | O2, H1 |
+| O4 | opencode: tes replay fixture ACP asli | todo | O3 |
+| Z | Uji jendela (Claude + opencode) + rapikan dokumen | todo | H3, H5, O3 |
 
-H1 dan H2 boleh dikerjakan paralel. H3 dan H4 boleh paralel setelah H1. Sisanya berurutan.
+H1, H2, dan O1 boleh dikerjakan paralel. H3 dan H4 boleh paralel setelah H1. Jalur Claude (H5, H6) dan jalur opencode (O2–O4) boleh paralel setelah H4, tapi di dalam tiap jalur kerjakan berurutan.
 
 ---
 
@@ -224,7 +229,19 @@ Langkah:
 4. **Segmen dan tool.** `delta` memanggil `appendSegmentDelta(emit, turn, kind, text)`. `toolStart` memanggil `closeSegments(emit, turn)`, membuat record `{ partId: createPartId(), startedAt: Date.now(), tool, input }` dan menyimpannya di `Map<string, ExternalToolRecord>`, lalu `startExternalTool(port, turn, key, record, readOnly)`. `toolFinish` memanggil `finishExternalTool(port, turn, key, record, success, content)`; abaikan bila key tidak dikenal. `port` adalah objek `ExternalToolPort` dengan `emit`, `persist`, dan `saveToolPart` yang memanggil `saveExternalToolPart`. Lihat `claude-cli-runtime/claudeChatTranscript.ts` dan `transcriptPersistence.ts` (pembungkus `saveExternal*`) untuk cara memanggilnya, lalu tiru polanya dengan `sessionId` anak.
 5. **Persistensi pesan.** Bila `sessionStore` ada: `start` memanggil `saveExternalUserMessage`, dan `finish` memanggil `saveExternalAssistantMessage` setelah `closeSegments`. Tiru argumen dari `claudeChatTranscript.ts`. Nama agen **jangan** diimpor dari Claude: tambahkan field `agentName: string` ke `ExternalChildTranscriptOptions`, lalu pakai nilai itu. Jalankan penyimpanan lewat antrean yang sama (setelah handle siap) supaya record anak sudah ada.
 6. `finish` hanya berlaku sekali; panggilan berikutnya diabaikan. Panggilan method lain sesudah `finish` juga diabaikan.
-7. Ekspor `ExternalChildTranscript` dan tipe options dari `external-engine/index.ts`.
+7. **Akses tingkat rendah untuk mesin yang punya pemeta stream sendiri** (dipakai opencode di O2). Tambahkan anggota publik:
+   ```ts
+   /** Giliran anak; mesin boleh memberinya ke helper bersama (appendSegmentDelta, startExternalTool, …). */
+   readonly turn: ExternalActiveTurn;
+   /** sessionId anak; `undefined` sampai handle siap. */
+   get sessionId(): SessionId | undefined;
+   /** Emit satu event anak lewat antrean yang sama (no-op setelah finish atau bila handle gagal). */
+   emitEvent(type: SessionEventType, payload: unknown): void;
+   /** Jalankan tugas persistensi setelah handle siap, di antrean yang sama; error di-log `warn`. */
+   persistAfterOpen(task: () => Promise<void>, what: string): void;
+   ```
+   Method `delta`/`toolStart`/`toolFinish` di atas harus memakai `emitEvent` dan `persistAfterOpen` ini juga, supaya hanya ada satu jalur.
+8. Ekspor `ExternalChildTranscript` dan tipe options dari `external-engine/index.ts`.
 8. **Tes baru** `apps/zcode-cli/packages/bootstrap/tests/external-child-transcript.test.ts` dengan handle palsu yang mencatat event. Cek:
    - urutan `TurnStarted → ModelStreaming… → ToolCallScheduled → ToolCallStarted → ToolCallResult → TurnComplete`;
    - semua event memakai `sessionId` anak;
@@ -315,12 +332,145 @@ Langkah:
 
 ---
 
+## Fakta dari P0b (opencode)
+
+Direkam dengan **opencode 2.4.3** lewat `opencode acp` dan model gratis `opencode/deepseek-v4.1-flash-free`. Fixture tersimpan di `apps/zcode-cli/packages/bootstrap/tests/fixtures/opencode-subagent-acp.jsonl` (42 notifikasi; path disamarkan). Isinya hanya pesan masuk dari opencode.
+
+1. **Isi anak harus diminta.** opencode mengiklankan `agentCapabilities._meta["opencode/child-session-updates"] = true`. Klien wajib mengirim `clientCapabilities._meta: { "opencode/child-session-updates": true }` di `initialize`. Tanpa opt-in ini, isi subagent tidak dikirim sama sekali, dan `session/load` ke sesi anak hanya memutar ulang riwayat tanpa update live.
+2. **Kanal anak = notifikasi `opencode/session/child_update`** (bukan `session/update`). Params: `{ rootSessionId, childSessionId, parentSessionId, depth, title, type, … }`.
+   - `type: "status"` + `status`: `created` → `running` → `completed`. Status gagal/batal tidak muncul di rekaman; anggap nilai lain selain `created`/`running`/`completed` sebagai gagal.
+   - `type: "update"` + `update`: bentuk ACP `SessionUpdate` biasa (`agent_message_chunk`, `agent_thought_chunk`, `tool_call`, `tool_call_update`, …), **per token**. `toolCallId` anak diberi awalan `<childSessionId>:`.
+3. **Subagent opencode selalu berjalan di latar.** Nama tool-nya `subagent` (bukan `task`), dengan `rawInput: { agent, description, prompt }`. `tool_call_update` induk langsung `completed` dengan `rawOutput.metadata = { sessionID: <childSessionId>, status: "running" }`. **Ini satu-satunya penghubung** antara tool call induk dan sesi anak.
+4. **Urutan:** `child_update status:created` tiba ~1 ms **sebelum** `tool_call_update` induk yang membawa `sessionID`. Update anak harus ditahan sampai penghubungnya diketahui.
+5. **Giliran induk selesai sebelum anak selesai.** Notifikasi anak terus datang setelah `session/prompt` selesai (tanpa giliran aktif). Setelah anak selesai, opencode memulai pesan induk baru dengan sendirinya (background-result). Lihat Catatan terbuka.
+6. Tidak ada `user_message_chunk` untuk prompt anak di kanal live. Prompt anak diambil dari `rawInput.prompt` tool `subagent` induk.
+
+---
+
+## O1 — opt-in + parser `child_update`
+
+1. `packages/shared/src/opencode/acp.ts`: ubah `ACP_INITIALIZE_PARAMS.clientCapabilities` menjadi
+   ```ts
+   clientCapabilities: {
+     fs: { readTextFile: false, writeTextFile: false },
+     terminal: false,
+     // Fungu: minta isi subagent dikirim live (docs/fungu/subagent-panel-claude.md, opencode).
+     _meta: { [OPENCODE_CHILD_SESSION_UPDATES]: true },
+   },
+   ```
+   dengan konstanta yang diekspor: `export const OPENCODE_CHILD_SESSION_UPDATES = "opencode/child-session-updates";` dan `export const OPENCODE_CHILD_UPDATE_METHOD = "opencode/session/child_update";`.
+2. Di file yang sama, tambahkan tipe dan parser murni yang diekspor:
+   ```ts
+   export interface OpencodeChildUpdate {
+     childSessionId: string;
+     parentSessionId: string;
+     depth: number;
+     title: string;
+     kind: "status" | "update";
+     /** Ada bila kind = status. */
+     status?: string;
+     /** Ada bila kind = update (bentuk ACP SessionUpdate). */
+     update?: Record<string, unknown>;
+   }
+   /** `null` bila params tidak valid (field wajib hilang atau type tak dikenal). */
+   export function parseOpencodeChildUpdate(params: unknown): OpencodeChildUpdate | null
+   ```
+   Field wajib: `childSessionId`, `parentSessionId` (string tidak kosong), `type` (`status`/`update`). Default: `depth` 1, `title` "".
+3. Ekspor ketiganya dari `packages/shared/src/opencode/index.ts`.
+4. Tes engineering: cari tes yang sudah ada untuk `acp.ts` (`grep -rln "ACP_INITIALIZE_PARAMS\|parseAcpConfigOptions" packages/shared apps/zcode-cli/packages/bootstrap/tests`). Tambahkan kasus `parseOpencodeChildUpdate` di sana, atau buat `apps/zcode-cli/packages/bootstrap/tests/opencode-child-update.test.ts`, dengan contoh yang disalin dari fixture: status, update, dan params rusak → `null`.
+
+**Selesai bila:** tes lolos, `pnpm typecheck`, `pnpm lint`, dan architecture check lolos. Perilaku yang terlihat belum berubah: opencode mulai mengirim notifikasi baru, tapi `onNotification` masih membuangnya karena method-nya bukan `session/update`. Cek ini di kode.
+
+---
+
+## O2 — `OpencodeSubagentTracker`
+
+**File baru** `apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime/opencodeSubagent.ts`. Pola mengikuti tracker Claude (`claude-cli-runtime/claudeChatSubagent.ts`), tapi formatnya opencode.
+
+```ts
+export interface OpencodeSubagentPort {
+  emit(turn: OpencodeActiveTurn, type: SessionEventType, payload: unknown): void;
+  enqueue(task: () => Promise<void>): void;
+  appendNow(turn: OpencodeActiveTurn, type: SessionEventType, payload: unknown): Promise<void>;
+}
+export interface OpencodeSubagentDeps {
+  openChildSession: () => ExternalEngineControllerDeps["openChildSession"];
+  sessionStore: () => SessionStorePort | undefined;
+  workingDirectory: string;
+  logger?: Logger;
+}
+export class OpencodeSubagentTracker {
+  constructor(deps: OpencodeSubagentDeps);
+  /** Dipanggil untuk setiap `session/update` induk (sebelum handleAcpUpdate). */
+  onParentUpdate(port: OpencodeSubagentPort, turn: OpencodeActiveTurn, update: Record<string, unknown>): void;
+  /** Dipanggil untuk setiap notifikasi `opencode/session/child_update`, ada giliran atau tidak. */
+  onChildUpdate(port: OpencodeSubagentPort, child: OpencodeChildUpdate): void;
+  /** Proses mati / sesi ditutup: semua subagent yang masih jalan ditutup. */
+  closeAll(port: OpencodeSubagentPort, status: "cancelled" | "failed"): void;
+}
+```
+
+Aturan:
+
+1. **Kenali tool subagent** di `onParentUpdate`: `update.sessionUpdate` `tool_call`/`tool_call_update` dengan `title`/`name` `subagent` (simpan sebagai konstanta `SUBAGENT_TOOL_NAMES = new Set(["subagent", "task"])`). Simpan `rawInput` terakhir yang tidak kosong per `toolCallId` (berisi `agent`, `description`, `prompt`).
+2. **Penghubung:** saat `tool_call_update` tool subagent membawa `rawOutput.metadata.sessionID` (string), catat `childSessionId (opencode) → { toolCallId, turn, rawInput }`, lalu panggil `spawn`.
+3. **`spawn`:** `agentId` = `String(createToolCallId(toolCallId))` (sama dengan id tool row; cek cara opencode membuat id tool di `opencodeStream.ts`/`toolLifecycle.ts` lalu pakai fungsi yang sama). `childSessionId` Fungu = `createSessionId(\`subagent_${agentId}\`)`. Ikuti pola H5 langkah 3 persis: `port.enqueue(async () => { open… ; await port.appendNow(turn, SubagentSpawned, { agentId, parentToolCallId: agentId, agentType: rawInput.agent ?? "general", description: rawInput.description ?? title, background: true, ...(opened ? { childSessionId } : {}) }) })`. Buat `ExternalChildTranscript` (agentName = `OPENCODE_AGENT_NAME` dari `./opencodeSession.js`; bila impor itu membuat impor melingkar, pindahkan konstanta ke `opencodeTurn.ts` dan ekspor ulang dari `opencodeSession.ts`) lalu panggil `child.start(rawInput.prompt ?? description)`.
+4. **Tahan update yang datang lebih awal:** `onChildUpdate` untuk `childSessionId` yang belum terhubung disimpan di `Map<string, OpencodeChildUpdate[]>`, lalu diputar ulang berurutan tepat setelah `spawn`. Batasi 500 item per anak; kelebihannya dibuang dengan log `warn` sekali.
+5. **Update anak** (`kind: "update"`, `depth === 1`): buat satu `OpencodeStreamPort` per anak, lalu panggil `handleAcpUpdate(childPort, child.turn, update)` dari `opencodeStream.ts`. Dengan begitu pemetaan teks, thinking, dan tool sama persis dengan sesi induk. `childPort`:
+   - `workingDirectory`: dari deps; `tools`: `Map` baru per anak;
+   - `emit: (_turn, type, payload) => child.emitEvent(type, payload)`;
+   - `persist: (task, what) => child.persistAfterOpen(task, what)`;
+   - `saveToolPart`: tiru `streamPort.saveToolPart` di `opencodeSession.ts` (sekitar baris 168), tapi `sessionId: child.sessionId` (lewati bila `undefined`) dan `tools` milik anak.
+   `depth > 1` (cucu) diabaikan dengan log `debug`.
+6. **Status anak:** `completed` → `child.finish("success")`, lalu `port.emit(spawnTurn, SessionEventType.SubagentStopped, { agentId, parentToolCallId: agentId, status: "success", result: <teks jawaban anak terakhir, maks 600 karakter>, childSessionId })`. `spawnTurn` = giliran induk saat subagent dimulai (boleh sudah selesai). Status selain `created`/`running`/`completed` → `finish("failed")` + `SubagentStopped` berstatus `failed`.
+7. Tanpa `openChildSession` (atau bila gagal): tetap emit `SubagentSpawned`/`SubagentStopped` tanpa `childSessionId`, dan update anak diabaikan. Kartu menampilkan status saja.
+8. **Tes** `apps/zcode-cli/packages/bootstrap/tests/opencode-subagent-tracker.test.ts` dengan port palsu (antrean = rantai promise sungguhan) dan handle palsu:
+   - update anak yang datang sebelum penghubung tetap masuk ke sesi anak, berurutan;
+   - `SubagentSpawned` membawa `childSessionId` dan di-append setelah `openChildSession` selesai;
+   - teks anak per token → event `ModelStreaming` di sesi anak; tool anak → `ToolCallScheduled`/`ToolCallResult` di sesi anak;
+   - status `completed` → `TurnComplete` anak + `SubagentStopped` success di induk;
+   - `openChildSession` menolak → `SubagentSpawned` tanpa `childSessionId`, tidak ada event anak.
+
+**Selesai bila:** tes lolos, typecheck, lint, dan architecture check lolos. File ini tidak mengimpor apa pun dari `claude-cli-runtime/`.
+
+---
+
+## O3 — Pasang tracker di sesi opencode
+
+1. `opencode-acp-runtime/contract.ts` (opsi sesi opencode): tambahkan `openChildSession?: ExternalEngineControllerDeps["openChildSession"];` seperti H1 langkah 6. Di `controller.ts`, teruskan `openChildSession: deps.openChildSession` ke konstruktor sesi (dekat `sessionStore: deps.sessionStore`, sekitar baris 87).
+2. `opencodeSession.ts`:
+   - Tambahkan method `enqueue` dan `appendNow` seperti H5 langkah 1, di samping `emit` (sekitar baris 681), dengan memecah pembuatan event ke `buildEvent`.
+   - Buat field `private readonly subagents = new OpencodeSubagentTracker({ openChildSession: () => this.options.openChildSession, sessionStore: () => this.options.sessionStore, workingDirectory: <cwd yang sama dengan streamPort>, logger: this.options.logger })`. Bila `this.cwd` baru diisi di konstruktor, buat tracker di konstruktor **sebelum** `streamPort` diisi.
+   - Port tracker = `{ emit: (t, ty, p) => this.emit(t, ty, p), enqueue: (task) => this.enqueue(task), appendNow: (t, ty, p) => this.appendNow(t, ty, p) }`.
+   - `onNotification` (sekitar baris 574): **sebelum** pengecekan `method !== "session/update"`, tangani `OPENCODE_CHILD_UPDATE_METHOD`: bila `this.replaying` lewati; `const child = parseOpencodeChildUpdate(params); if (child) this.subagents.onChildUpdate(port, child); return;`. Ini berjalan **tanpa** syarat giliran aktif.
+   - Untuk `session/update` saat ada giliran, panggil `this.subagents.onParentUpdate(port, turn, update)` sebelum `handleAcpUpdate`.
+   - Saat proses opencode mati atau sesi ditutup (cari method close/exit di file ini), panggil `this.subagents.closeAll(port, "cancelled")`.
+3. Tes: jalankan tes opencode yang sudah ada (`ls apps/zcode-cli/packages/bootstrap/tests | grep opencode`, kecuali `*-real-*`). Semuanya harus tetap lolos tanpa mengubah ekspektasi.
+
+**Selesai bila:** typecheck, lint, architecture check, dan semua tes opencode lolos.
+
+---
+
+## O4 — Tes replay fixture ACP opencode
+
+1. Buat `apps/zcode-cli/packages/bootstrap/tests/opencode-subagent-replay.test.ts`. Cari cara tes opencode yang sudah ada memalsukan proses ACP (`grep -ln "session/update" apps/zcode-cli/packages/bootstrap/tests/opencode*.test.ts`), lalu tiru polanya. Baca `tests/fixtures/opencode-subagent-acp.jsonl` dan kirim tiap baris sebagai notifikasi setelah `session/prompt` dikirim. Selesaikan prompt sesudah notifikasi induk pertama yang berisi `usage_update`; notifikasi anak berikutnya tetap dikirim setelah prompt selesai.
+2. Pasang `openChildSession` palsu, lalu cek:
+   - satu `SubagentSpawned` dengan `childSessionId` dan `background: true`;
+   - handle anak menerima `TurnStarted`, dua `ToolCallScheduled`, teks yang memuat `Fungu adalah fork ZCode`, lalu `TurnComplete`;
+   - `SubagentStopped` status `success` datang **setelah** giliran induk selesai;
+   - tidak ada event anak yang hilang meski `child_update status:created` datang sebelum penghubung.
+
+**Selesai bila:** tes lolos.
+
+---
+
 ## Z — Uji jendela + dokumen
 
 1. `pnpm dev:desktop:queue`. Pilih model Claude, lalu kirim prompt yang memakai subagent (misalnya "pakai Agent tool untuk membaca README.md lalu ringkas").
 2. Pastikan di **tema terang dan gelap**: kartu `Agent` bisa diklik; panel kanan menampilkan prompt, tool, dan laporan yang bertambah selama berjalan (per pesan); tidak ada composer di panel; sidebar menampilkan indikator berjalan; ringkasan kartu tanpa `[Subagent hand-back]`/`This agent's report`.
 3. Tutup aplikasi, jalankan lagi, lalu buka sesi yang sama dan klik kartu. Panel harus tetap berisi.
-4. `pnpm dev:desktop:stop`.
+4. Ulangi langkah 1–3 dengan model opencode gratis (misalnya `opencode/deepseek-v4.1-flash-free`) dan prompt "use the subagent tool to read README.md and summarize". Di sini teks panel bertambah **per token**, dan subagent tetap berjalan setelah giliran induk selesai.
+5. `pnpm dev:desktop:stop`.
 5. Perbarui bagian "Tampilan" di `docs/fungu/subagent-aktivitas-claude.md` dengan rujukan ke spec ini. Ubah status baris README.md dan README.en.md untuk fitur ini.
 
 **Selesai bila:** semua cek lulus dan tercatat di Log (sertakan screenshot bila memungkinkan). Bila ada yang gagal, tulis gejala dan langkah reproduksinya di Log, tandai `blocked`, lalu berhenti.
@@ -330,7 +480,8 @@ Langkah:
 ## Catatan terbuka
 
 - Sesi cucu (subagent di dalam subagent) belum didukung; ditampilkan sebagai baris tool di transkrip anak.
-- opencode belum memakai port ini; nanti cukup memanggil `deps.openChildSession` + `ExternalChildTranscript`.
+- **Bug terpisah (opencode, belum dikerjakan):** `opencodeSession.ts` `onNotification` membuang `session/update` induk saat tidak ada giliran aktif. Setelah subagent latar selesai, opencode memulai pesan induk baru sendiri (background-result, terlihat di fixture setelah status `completed`), dan jawaban itu tidak pernah tampil di Fungu. Ini perlu task tersendiri karena menyangkut giliran sintetis (bandingkan `claudeChatAutoStart.ts`).
+- Untuk opencode, subagent bersarang (`depth > 1`) diabaikan pada versi ini.
 - `recordToolUsageFromEvent` mencatat tool anak dengan `sessionId` induk (`runtime.sessionId`). Ini tidak mengganggu tampilan; biarkan dulu.
 - Baris `system` `task_progress` bisa dipakai nanti untuk label aktivitas terbaru di kartu.
 
@@ -339,3 +490,4 @@ Langkah:
 | Tanggal | Task | Commit | Catatan |
 | --- | --- | --- | --- |
 | 2026-12-07 | P0 | (commit ini) | Stream direkam dengan Claude Code 2.1.335 + model haiku; fixture disamarkan. Jawaban ada di "Fakta dari P0". P3 lama diubah menjadi H3 (Haiku) setelah jalur `appendEvent` induk terverifikasi. |
+| 2026-12-07 | P0b | (commit ini) | opencode 2.4.3 direkam lewat ACP. Tanpa opt-in `_meta`, isi anak tidak dikirim (`session/load` hanya memutar ulang riwayat). Dengan opt-in, isi anak datang live per token lewat `opencode/session/child_update`. Task O1–O4 ditambahkan; H4 mendapat API tingkat rendah. |

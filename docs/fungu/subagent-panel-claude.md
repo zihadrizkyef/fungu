@@ -1,4 +1,4 @@
-# Panel kanan untuk subagent mesin luar (Claude)
+# Panel kanan untuk subagent mesin luar (Claude dan opencode)
 
 > Papan kerja: [subagent-panel-claude-tasks.md](subagent-panel-claude-tasks.md). Menggantikan bagian "Tampilan" di [subagent-aktivitas-claude.md](subagent-aktivitas-claude.md) setelah selesai.
 
@@ -87,6 +87,17 @@ stopTurn ───────────────────→ child: Tur
 
 - `openChildSession` bersifat async dan dijalankan **di antrean event induk**: `SubagentSpawned{childSessionId}` baru di-append setelah record anak ada (syarat `seedSubagents` di `product-projection.ts`). Event anak diserialkan dalam satu rantai promise per subagent yang menunggu handle. Jangan memakai timer.
 - Gagal membuat sesi anak: log `warn`, lalu subagent itu kembali ke perilaku lama (ringkasan di kartu). Giliran induk tidak boleh gagal.
+
+## opencode
+
+Kontrak `openChildSession`, host, dan `ExternalChildTranscript` sama persis dengan Claude. Yang berbeda hanya pemeta stream di `opencode-acp-runtime/opencodeSubagent.ts`:
+
+- Fungu mengirim opt-in `clientCapabilities._meta["opencode/child-session-updates"] = true` saat `initialize`. Isi anak lalu datang live, **per token**, lewat notifikasi `opencode/session/child_update` (`type: status` atau `update`).
+- Subagent opencode (tool `subagent`) selalu berjalan di latar. Tool call induk langsung selesai dengan `rawOutput.metadata.sessionID` = id sesi anak opencode, yang menjadi penghubung ke kartu. Update anak yang datang sebelum penghubung ditahan dulu.
+- Update anak dipetakan dengan `handleAcpUpdate` yang sama dengan sesi induk, lewat port yang menulis ke sesi anak. Tidak ada pemetaan kedua.
+- `SubagentStopped` biasanya datang setelah giliran induk selesai (status `completed` dari kanal anak).
+
+Fakta mentah dan langkah kerja: [papan kerja, bagian P0b dan O1–O4](subagent-panel-claude-tasks.md).
 
 ## Verifikasi
 
