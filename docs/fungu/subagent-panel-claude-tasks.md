@@ -22,7 +22,7 @@
 | --- | --- | --- | --- |
 | P0 | Spike: rekam stream asli + kunci API host | done | - |
 | H1 | Kontrak port `openChildSession` | done | - |
-| H2 | Ringkasan kartu: buang bingkai hand-back, pakai laporan `SubagentHandback` | todo | - |
+| H2 | Ringkasan kartu: buang bingkai hand-back, pakai laporan `SubagentHandback` | in-progress (2026-12-07, subagent-panel-claude) | - |
 | H3 | Implementasi port di host (`externalChildSession.ts` + `create-app.ts`) | todo | H1 |
 | H4 | Helper generik `childTranscript.ts` + tes | todo | H1 |
 | H5 | Tracker Claude menulis ke sesi anak | todo | H2, H4 |
