@@ -19,7 +19,8 @@ Panel kanan (`openSubagentSessionFromSummary` di `packages/ui/src/v4/Conversatio
 
 - Klik kartu `Agent`/`Task` dari giliran Claude membuka panel kanan dengan transkrip subagent, sama seperti provider ZCode. Panel itu hanya bisa dibaca, tanpa composer.
 - Isi panel: teks jawaban, thinking (bila CLI mengirimnya), setiap tool call beserta input dan hasilnya, serta status akhir.
-- Isi panel bertambah selama subagent berjalan. Satuan tambahnya mengikuti CLI: per token bila CLI mengirim `stream_event` bertanda `parent_tool_use_id`, per pesan utuh bila tidak (lihat P0).
+- Isi panel bertambah selama subagent berjalan, **per pesan utuh**: Claude Code 2.1.335 tidak mengirim `stream_event` (delta per token) untuk subagent.
+- Laporan akhir subagent datang lewat tool `SubagentHandback` (`input.message`). Laporan itu tampil sebagai jawaban terakhir di panel, bukan sebagai baris tool, dan juga menjadi ringkasan di kartu.
 - Indikator loading di sidebar menyala selama ada subagent yang berjalan, karena kini ada `childSessionId`.
 - Panel tetap bisa dibuka setelah aplikasi dimulai ulang (cold resume dari session store).
 - Ringkasan hasil di kartu tidak memuat bingkai harness `[Subagent hand-back]`.
@@ -32,7 +33,7 @@ Panel kanan (`openSubagentSessionFromSummary` di `packages/ui/src/v4/Conversatio
 
 | Bagian | Pemilik | Lokasi |
 | --- | --- | --- |
-| Membuat record sesi anak, menyimpan event anak, meneruskan event ke v4 | Host (composition root) | `apps/zcode-cli/packages/bootstrap/src/app/create-app.ts` (implementasi port) |
+| Membuat record sesi anak, menyimpan event anak, meneruskan event ke v4 | Host (composition root) | `app/externalChildSession.ts` (baru), dipasang di `app/create-app.ts`. `appendEvent` memakai `appendEvent` runtime induk: event store berkunci per `sessionId`, dan sink bootstrap merutekan event anak ke `ingestDetachedLiveSession`, sama seperti subagent ZCode |
 | Kontrak port `openChildSession` | Modul `external-engine` | `apps/zcode-cli/packages/bootstrap/src/external-engine/contract.ts` |
 | Siklus giliran anak generik (TurnStarted, segmen teks/thinking, tool, TurnComplete) | Modul `external-engine` | `external-engine/childTranscript.ts` (baru) |
 | Memetakan baris stream Claude bertanda `parent_tool_use_id` | Mesin Claude | `claude-cli-runtime/claudeChatSubagent.ts` |
@@ -84,7 +85,7 @@ tool_result Task (top-level)→ child: TurnComplete/TurnError
 stopTurn ───────────────────→ child: TurnError(cancelled) + SubagentStopped(cancelled)
 ```
 
-- `openChildSession` bersifat async. Semua event anak diserialkan dalam satu rantai promise per subagent, jadi tidak ada event yang mendahului pembuatan record. Jangan memakai timer.
+- `openChildSession` bersifat async dan dijalankan **di antrean event induk**: `SubagentSpawned{childSessionId}` baru di-append setelah record anak ada (syarat `seedSubagents` di `product-projection.ts`). Event anak diserialkan dalam satu rantai promise per subagent yang menunggu handle. Jangan memakai timer.
 - Gagal membuat sesi anak: log `warn`, lalu subagent itu kembali ke perilaku lama (ringkasan di kartu). Giliran induk tidak boleh gagal.
 
 ## Verifikasi
