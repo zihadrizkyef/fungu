@@ -33,6 +33,7 @@
 | O3 | opencode: pasang tracker di `opencodeSession.ts` | done | O2, H1 |
 | O4 | opencode: tes replay fixture ACP asli | done | O3 |
 | Z | Uji jendela (Claude + opencode) + rapikan dokumen | blocked (2026-12-07, subagent-panel-claude): panel anak kosong; kuota Claude habis | H3, H5, O3 |
+| H7 | Panel anak Claude: laporan dari baris induk `[Subagent hand-back]` + samakan `callID` part | todo | Z |
 
 H1, H2, dan O1 boleh dikerjakan paralel. H3 dan H4 boleh paralel setelah H1. Jalur Claude (H5, H6) dan jalur opencode (O2–O4) boleh paralel setelah H4, tapi di dalam tiap jalur kerjakan berurutan.
 
@@ -477,6 +478,60 @@ Aturan:
 
 ---
 
+## H7 — Panel anak Claude: laporan dari baris induk `[Subagent hand-back]` + samakan `callID` part
+
+**Latar:** temuan runtime 2026-12-07 (lihat "Blocker Z" di Catatan terbuka). Di Claude Code 2.1.335, laporan
+subagent datang sebagai baris **induk** berbingkai `[Subagent hand-back]` tanpa `parent_tool_use_id`,
+bukan sebagai `tool_use SubagentHandback` di baris anak seperti di fixture P0. Akibatnya transkrip anak
+tidak pernah menerima teks laporan dan panel kanan kosong.
+
+**Ubah `claude-cli-runtime/claudeChatSession.ts` (`handleLine`):**
+
+1. Sebelum cabang `if (event.parentToolId)`, deteksi baris induk `type: "user"` yang berisi blok `text`
+   dengan awal `[Subagent hand-back]`. Teruskan teks utuh ke tracker lewat method baru
+   `this.subagents.onParentHandback(this.streamPort, activeTurn, text)`.
+2. Baris itu tetap tidak boleh dipetakan sebagai pesan user biasa di sesi induk (atau, bila produk
+   memang ingin menampilkannya, putuskan di spec dulu; minimum: jangan digandakan ke kartu).
+
+**Ubah `claude-cli-runtime/claudeChatSubagent.ts`:**
+
+3. Tambah `onParentHandback(port, turn, text)`:
+   - ambil laporan dengan `stripSubagentHandBack(text)`;
+   - bila hasil kosong, abaikan;
+   - tentukan subagent target: subagent terakhir di `running` yang masih punya transkrip anak dan
+     belum menerima teks;
+   - tulis laporan sebagai `child.delta("text", report)`, simpan juga ke `handbackByAgentId` agar
+     `SubagentStopped.result` memakainya, lalu `child.finish("success")` + hapus dari
+     `childByAgentId` (jangan hapus `running` sebelum `SubagentStopped` dikirim).
+4. Di `onToolResult`: bila subagent punya transkrip anak **dan** `child.turn.segments` masih kosong,
+   jangan `finish` di sini — tandai `pendingFinish` dan tunggu handback atau akhir giliran
+   (`closeRunning`). Bila transkrip anak tidak ada, perilaku lama dipertahankan.
+5. `closeRunning` menutup transkrip anak yang masih `pendingFinish` (status mengikuti hasil giliran).
+
+**Samakan id part (cold resume):**
+
+6. `external-engine/childTranscript.ts` `saveToolRow`: tulis `callId: String(createToolCallId(key))`
+   (id yang sama dengan `ToolCallScheduled`), bukan key mentah.
+7. `claude-cli-runtime/claudeChatTranscript.ts` `saveClaudeToolRow`: lakukan hal yang sama untuk baris
+   tool sesi induk, supaya part tersimpan bisa dipasangkan dengan event saat restore.
+8. Periksa pemakai lain `saveExternalToolPart` (opencode) — jangan mengubah ekspektasi tes lama;
+   tambahkan tes baru bila bentuk id berubah.
+
+**Tes:**
+
+9. `claude-chat-subagent.test.ts`: blok baru — baris induk `[Subagent hand-back] …` setelah
+   `tool_result` Agent menghasilkan teks laporan di handle anak, `TurnComplete` anak success, dan
+   `SubagentStopped.result` berisi laporan tanpa bingkai; jalur fixture (handback sebagai baris anak)
+   tetap lolos.
+10. Tes baru di `external-child-transcript.test.ts` / `claude-chat-subagent.test.ts`: `callID` part
+    tersimpan sama dengan `toolCallId` di event `ToolCallScheduled`.
+
+**Selesai bila:** tes di atas lolos, `pnpm typecheck`, `pnpm lint`, `pnpm architecture:check --changed`
+lolos, lalu **ulangi Z** (panel anak terisi teks/tool, cold resume terisi, tema terang + gelap) dan
+perbarui status README bila lulus.
+
+---
+
 ## Catatan terbuka
 
 - Sesi cucu (subagent di dalam subagent) belum didukung; ditampilkan sebagai baris tool di transkrip anak.
@@ -534,4 +589,4 @@ Aturan:
 
 | 2026-12-07 | O4 | commit ini (mulai: d90a9892) | Tes replay fixture ACP asli `tests/opencode-subagent-replay.test.ts` (file baru). Fixture 42 notifikasi dibaca lewat `readFile(new URL("./fixtures/opencode-subagent-acp.jsonl", import.meta.url))` lalu diumpankan apa adanya ke `FakePeer` lewat method publik baru `notify(method, params)` (aditif di `opencode-acp-fake-peer.ts`; `update`/perilaku lama tidak berubah). Handler `session/prompt` mengirim notifikasi induk sampai (termasuk) `usage_update` pertama, lalu `reply`; sisa notifikasi (anak lanjut + induk background-result) dikirim **setelah** `receipt.completion` selesai. `openChildSession` palsu mengembalikan handle ber-`sessionId` anak dan menampung event. Assertion: (1) tepat satu `SubagentSpawned` dengan `childSessionId` dan `background: true`; (2) event anak semua ber-`sessionId` anak, diawali `TurnStarted`, dua `ToolCallScheduled` (`Read` + `Bash`; urutan aktual `Bash` sebelum `Read` sehingga tes membandingkan secara terurut, bukan posisi), teks `ModelStreaming` gabungan memuat `Fungu adalah fork ZCode`, diakhiri `TurnComplete` `resultType: "success"` yang `response`-nya memuat teks itu; (3) `SubagentStopped` `status: "success"` + `childSessionId` berada **setelah** `TurnComplete` induk; (4) update anak yang tiba sebelum penghubung tidak hilang (semua teks/tool fixture masuk). Hasil nyata: tes baru 1/1 lolos; semua tes opencode non-`*-real-*` + `opencode-subagent-tracker` 70 lolos + 1 skip (7 file). `pnpm typecheck` exit 0, `pnpm lint` exit 0 (538 warning lama, 0 error), `pnpm architecture:check --changed` exit 0 (`violations: 0`; `CanvasView.tsx` tidak muncul). Penyimpangan: (a) penambahan kecil `FakePeer.notify` (diizinkan petunjuk); (b) urutan `ToolCallScheduled` di event anak ternyata `Bash` lalu `Read` walau fixture mengirim `tool_call` read lebih dulu — tes tidak mengikat urutan tool. Catatan Z: tes ini hanya memeriksa event (tanpa session store), jadi persistensi dan tampilan panel anak opencode tetap perlu diverifikasi di jendela nyata, termasuk notifikasi anak yang datang setelah giliran induk selesai. |
 | 2026-12-07 | Z | commit ini (mulai: 48f58bef) | **Status blocked.** Lingkungan: dev queue `pnpm dev:desktop:queue`, data `~/.fungu-dev`, Claude CLI 2.1.335 dan opencode 2.4.3. Saat start, app menampilkan layar "Welcome to Fungu" (dev profile tidak punya sesi Z.ai); tidak ada OAuth/login yang dilakukan — memakai jalur "Use API key → Skip for now" yang sudah ada di `fungu-cdp/bypass-login.mjs` agar provider CLI lokal bisa dipakai. Uji Claude (tema gelap karena default dev dark): prompt "pakai Agent tool untuk membaca README.md lalu ringkas" dengan model Claude Haiku 4.5. **Bug ditemukan+diperbaiki:** `handleClaudeToolUse` memberi `createToolCallId` sebelum `startExternalTool` sehingga id baris Agent menjadi `tool_tool_toolu_…` sementara `SubagentSpawned.parentToolCallId` = `tool_toolu_…`; proyeksi tidak bisa memasangkan dan kartu tidak punya aksi buka panel (`v4-subagent-open-side-pane` absen). Perbaikan: `claudeChatStream.ts` memakai id mentah sebagai key map (helper yang menambahkan awalan `tool_`), `handleClaudeToolResult` menormalkan hanya untuk `subagents.onToolResult`, dan tool anak di `claudeChatSubagent.ts` memakai id mentah. Tes regresi baru "id ToolCallScheduled Agent sama dengan parentToolCallId subagent (bukan awalan ganda)" → `claude-chat-subagent.test.ts` 13/13, `claude-subagent-replay.test.ts` 1/1, `external-child-transcript.test.ts` 6/6. `pnpm typecheck` exit 0 (setelah `tsc -b --force` untuk output desktop yang dihapus `pre-dev`), `pnpm --filter @zcode/bootstrap typecheck` exit 0, `pnpm lint` 0 error (538 warning lama). Setelah rebuild+restart: id kartu = `tool_toolu_01R9…`, child = `sess_subagent_tool_toolu_01R9…`, aksi buka panel muncul, klik membuka tab anak (screenshot `z2-claude-running.png`, `z2-panel-running.png`). **Blocker:** isi tab anak hanya prompt + "Worked for 12s"; `assistantWorkRows`/`assistantHistoryRows`/tool rows kosong (fiber `ConversationTurnGroupImpl`), tidak ada `chat-tool-call-block`, jadi teks/tool/laporan tidak tampil dan tidak bertambah; cold resume sesi induk setelah restart memuat jawaban induk tetapi tab anak tetap kosong (`z2-panel-expanded.png`, `z2-cold-resume.png`). Tidak ada composer di tab anak (benar). Indikator berjalan tampak di status panel induk ("Active 1") selama run. Tema terang belum diuji. Setelah run pertama, kuota Claude 5 jam habis ("Claude 5-hour limit reached", reset 01:50 PM) sehingga run berikutnya tidak bisa memakai subagent (`z3-state.png`). Uji opencode tidak dijalankan: grup provider `Opencode CLI · opencode` (model `opencode/*-free`) tidak muncul di picker setelah restart, hanya `opencode-go`/`anthropic`/`kenari`. Dokumen: `subagent-aktivitas-claude.md` bagian Tampilan diberi rujukan ke `subagent-panel-claude.md`. Status README.md/README.en.md **tidak** diubah ke "Desktop local" karena Z belum lulus. Catatan untuk task lanjutan: telusuri persistensi `ExternalChildTranscript` (dugaan `saveAssistantRow` skip karena `segments`/`toolCallCount` nol atau child line tiba setelah `finish`), lalu ulangi Z. Dev ditutup dengan `window.close()` lewat CDP karena `pnpm dev:desktop:stop` menolak memverifikasi proses wrapper (cmdline relatif `node  scripts/dev-desktop-queue.mjs` tidak memuat path worktree); setelah itu `pnpm dev:desktop:stop` melaporkan "Tidak ada Fungu Dev berjalan" dan status lock bersih. |
-
+| 2026-12-07 | H7 | (belum dikerjakan) | Task dibuat dari temuan runtime 2026-12-07: laporan subagent Claude 2.1.335 datang sebagai baris induk `[Subagent hand-back]` (tanpa `parent_tool_use_id`), sehingga transkrip anak tidak pernah menerima teks dan `finish()` mendahului handback. H7 mencakup: hook `onParentHandback`, penundaan `finish` bila transkrip anak belum berteks, dan penyamaan `callID` part dengan id event (child + sesi induk). Bukti runtime lengkap ada di Catatan terbuka "Blocker Z". |
