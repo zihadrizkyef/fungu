@@ -6,8 +6,21 @@
  * activity is mapped onto the parent session's `SubagentRow` (spawn / message / stop) — the same
  * events the ZCode runtime emits for its own subagents. The UI renders them in the `Agent` card.
  */
-import { SessionEventType, createToolCallId } from "@zcode/contracts";
+import {
+  SessionEventType,
+  createSessionId,
+  createToolCallId,
+  type Logger,
+  type SessionStorePort,
+} from "@zcode/contracts";
 import type { ClaudeEvent } from "@zcode/shared/claude-cli";
+import {
+  ExternalChildTranscript,
+  type ExternalChildSessionHandle,
+  type ExternalEngineControllerDeps,
+} from "../external-engine/index.js";
+import { READ_ONLY_TOOLS } from "./claudeChatToolSets.js";
+import { CLAUDE_CLI_AGENT_NAME } from "./transcriptPersistence.js";
 import type { ActiveTurn } from "./claudeChatTurn.js";
 
 const SUBAGENT_TOOL_NAMES = new Set(["Task", "Agent"]);
@@ -23,11 +36,31 @@ const RESULT_LIMIT = 600;
 
 export interface ClaudeSubagentPort {
   emit(turn: ActiveTurn, type: SessionEventType, payload: unknown): void;
+  /** Menjalankan tugas async di antrean event sesi induk (urutan tetap sama dengan emit). */
+  enqueue(task: () => Promise<void>): void;
+  /** Append langsung tanpa antre; hanya boleh dipanggil dari dalam `enqueue`. */
+  appendNow(turn: ActiveTurn, type: SessionEventType, payload: unknown): Promise<void>;
+}
+
+/** Sumber fakta host untuk sesi anak; getter supaya tracker tidak menangkap nilai basi. */
+export interface ClaudeSubagentTrackerDeps {
+  openChildSession?: () => ExternalEngineControllerDeps["openChildSession"];
+  sessionStore?: () => SessionStorePort | undefined;
+  workingDirectory?: () => string | undefined;
+  logger?: () => Logger | undefined;
 }
 
 interface RunningSubagent {
   agentType: string;
   description: string;
+}
+
+/** Sesi anak milik satu subagent Claude (docs/fungu/subagent-panel-claude.md). */
+interface ChildTranscriptEntry {
+  readonly transcript: ExternalChildTranscript;
+  readonly childSessionId: string;
+  readonly description: string;
+  started: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -96,6 +129,18 @@ function textOfBlock(block: Record<string, unknown>): string {
   return nonEmptyString(block.text) ?? "";
 }
 
+/** Teks tool_result (string atau gabungan blok `text`) untuk transkrip sesi anak. */
+function toolResultContentText(block: Record<string, unknown>): string {
+  const content = block.content;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((item) => (isRecord(item) && typeof item.text === "string" ? item.text : ""))
+      .join("\n");
+  }
+  return "";
+}
+
 function toolNameOf(block: Record<string, unknown>): string {
   return nonEmptyString(block.name) ?? "tool";
 }
@@ -117,7 +162,13 @@ export class ClaudeSubagentTracker {
   private readonly summaryLength = new Map<string, number>();
   /** agentId → laporan akhir dari tool `SubagentHandback` (dipakai sebagai ringkasan kartu). */
   private readonly handbackByAgentId = new Map<string, string>();
+  /** id tool `SubagentHandback` (ternormalisasi) — tool_result-nya bukan tool row transkrip anak. */
+  private readonly handbackToolIds = new Set<string>();
+  /** agentId → transkrip sesi anak; hanya terisi bila host mendukung `openChildSession`. */
+  private readonly childByAgentId = new Map<string, ChildTranscriptEntry>();
   private anonCounter = 0;
+
+  constructor(private readonly deps: ClaudeSubagentTrackerDeps = {}) {}
 
   /** Top-level `Task`/`Agent` tool_use → `SubagentSpawned` on the parent session. */
   onToolUse(port: ClaudeSubagentPort, turn: ActiveTurn, block: Record<string, unknown>): void {
@@ -151,11 +202,18 @@ export class ClaudeSubagentTracker {
       text.trimStart().startsWith(HANDBACK_POINTER) && report
         ? report
         : stripSubagentHandBack(text);
+    // Tutup transkrip sesi anak sebelum SubagentStopped agar panel kanan menerima akhir giliran.
+    const entry = this.childByAgentId.get(agentId);
+    if (entry) {
+      entry.transcript.finish(success ? "success" : "failed", success ? undefined : summary);
+      this.childByAgentId.delete(agentId);
+    }
     port.emit(turn, SessionEventType.SubagentStopped, {
       agentId,
       parentToolCallId: toolCallId,
       status: success ? "success" : "failed",
       result: truncate(summary, RESULT_LIMIT),
+      ...(entry ? { childSessionId: entry.childSessionId } : {}),
     });
   }
 
@@ -169,6 +227,13 @@ export class ClaudeSubagentTracker {
     if (!parentToolId) return;
     const agentId = this.agentIdByToolCallId.get(normalizeToolCallId(parentToolId));
     if (!agentId) return;
+    // Ada sesi anak: tulis ke transkrip anak, tanpa SubagentMessage di sesi induk. Tanpa sesi
+    // anak (host lama / openChildSession gagal), perilaku ringkasan kartu dipertahankan persis.
+    const child = this.childByAgentId.get(agentId);
+    if (child) {
+      this.writeChildEvent(child, agentId, event);
+      return;
+    }
     const messageId = messageIdOf(event.raw, () => `anon-${(this.anonCounter += 1)}`);
     contentBlocks(event.raw).forEach((block, index) => {
       // Laporan akhir subagent bukan aktivitas yang perlu ditampilkan; simpan untuk ringkasan kartu.
@@ -201,15 +266,23 @@ export class ClaudeSubagentTracker {
    */
   closeRunning(port: ClaudeSubagentPort, turn: ActiveTurn, status: "cancelled" | "failed"): void {
     for (const agentId of [...this.running.keys()]) {
+      const child = this.childByAgentId.get(agentId);
+      if (child) {
+        child.transcript.finish(status);
+        this.childByAgentId.delete(agentId);
+      }
       port.emit(turn, SessionEventType.SubagentStopped, {
         agentId,
         parentToolCallId: agentId,
         status,
+        ...(child ? { childSessionId: child.childSessionId } : {}),
       });
     }
     this.running.clear();
     this.summaryLength.clear();
     this.handbackByAgentId.clear();
+    this.handbackToolIds.clear();
+    this.childByAgentId.clear();
   }
 
   private spawn(
@@ -227,13 +300,145 @@ export class ClaudeSubagentTracker {
     const description =
       nonEmptyString(input.description) ?? truncate(nonEmptyString(input.prompt) ?? agentType, 160);
     this.running.set(agentId, { agentType, description });
-    port.emit(turn, SessionEventType.SubagentSpawned, {
-      agentId,
-      parentToolCallId: toolCallId,
-      agentType,
-      description,
-      ...(input.run_in_background === true ? { background: true } : {}),
+    const background = input.run_in_background === true ? { background: true } : {};
+    const open = this.deps.openChildSession?.();
+    if (!open) {
+      // Host tanpa session store: ringkasan di kartu seperti sebelumnya.
+      port.emit(turn, SessionEventType.SubagentSpawned, {
+        agentId,
+        parentToolCallId: toolCallId,
+        agentType,
+        description,
+        ...background,
+      });
+      return;
+    }
+    // Identitas sesi anak sama dengan fallback subagent-session-query (H5 / spec §Identitas).
+    const childSessionId = createSessionId(`subagent_${agentId}`);
+    let resolveHandle!: (handle: ExternalChildSessionHandle) => void;
+    let rejectHandle!: (error: unknown) => void;
+    const handlePromise = new Promise<ExternalChildSessionHandle>((resolve, reject) => {
+      resolveHandle = resolve;
+      rejectHandle = reject;
     });
+    const transcript = new ExternalChildTranscript({
+      handle: handlePromise,
+      traceContext: turn.traceContext,
+      sessionStore: this.deps.sessionStore?.(),
+      workingDirectory: this.deps.workingDirectory?.() ?? "",
+      logger: this.deps.logger?.(),
+      agentName: CLAUDE_CLI_AGENT_NAME,
+    });
+    this.childByAgentId.set(agentId, { transcript, childSessionId, description, started: false });
+    // Record sesi anak harus ada sebelum SubagentSpawned (syarat `seedSubagents` di proyeksi),
+    // jadi pembukaan sesi dan append-nya berjalan di antrean event induk yang sama.
+    port.enqueue(async () => {
+      let opened = false;
+      try {
+        resolveHandle(await open({
+          childSessionId,
+          parentToolCallId: toolCallId,
+          agentType,
+          title: description,
+          traceContext: turn.traceContext,
+        }));
+        opened = true;
+      } catch (error) {
+        rejectHandle(error);
+        // Gagal untuk subagent ini saja: kembali ke ringkasan kartu, aktivitas anak tetap dipetakan.
+        this.childByAgentId.delete(agentId);
+        this.deps.logger?.()?.warn("Claude subagent child session failed", {
+          module: "bootstrap.claude_cli_runtime",
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+      await port.appendNow(turn, SessionEventType.SubagentSpawned, {
+        agentId,
+        parentToolCallId: toolCallId,
+        agentType,
+        description,
+        ...background,
+        ...(opened ? { childSessionId } : {}),
+      });
+    });
+  }
+
+  /** Menulis satu baris stream anak ke transkrip sesi anak (bukan ringkasan sesi induk). */
+  private writeChildEvent(
+    entry: ChildTranscriptEntry,
+    agentId: string,
+    event: ClaudeEvent,
+  ): void {
+    const transcript = entry.transcript;
+    const ensureStarted = (): void => {
+      if (entry.started) return;
+      entry.started = true;
+      transcript.start(entry.description);
+    };
+    const messageId = messageIdOf(event.raw, () => `anon-${(this.anonCounter += 1)}`);
+    for (const [index, block] of contentBlocks(event.raw).entries()) {
+      // Laporan akhir tetap disimpan untuk ringkasan kartu, lalu tampil sebagai jawaban anak.
+      if (block.type === "tool_use" && toolNameOf(block) === HANDBACK_TOOL_NAME) {
+        const input = isRecord(block.input) ? block.input : {};
+        const message = nonEmptyString(input.message);
+        if (message) this.handbackByAgentId.set(agentId, message);
+        const rawId = nonEmptyString(block.id);
+        if (rawId) this.handbackToolIds.add(normalizeToolCallId(rawId));
+        ensureStarted();
+        if (message) transcript.delta("text", message);
+        continue;
+      }
+      switch (block.type) {
+        case "text": {
+          const text = textOfBlock(block);
+          // Baris `user` pertama = prompt subagent; jangan tampil sebagai teks jawaban.
+          if (event.raw.type === "user" && !entry.started) {
+            if (text.trim() !== "") {
+              entry.started = true;
+              transcript.start(text);
+            }
+            continue;
+          }
+          ensureStarted();
+          const delta = this.suffixOf(`${messageId}:${index}`, text);
+          if (delta !== "") transcript.delta("text", delta);
+          continue;
+        }
+        case "thinking": {
+          const thinking = typeof block.thinking === "string" ? block.thinking : "";
+          // Thinking kosong (hanya signature) tidak punya teks untuk ditampilkan.
+          if (thinking.trim() === "") continue;
+          ensureStarted();
+          const delta = this.suffixOf(`${messageId}:${index}:thinking`, thinking);
+          if (delta !== "") transcript.delta("thinking", delta);
+          continue;
+        }
+        case "tool_use": {
+          ensureStarted();
+          const rawId = nonEmptyString(block.id);
+          if (!rawId) continue;
+          const name = toolNameOf(block);
+          transcript.toolStart(
+            normalizeToolCallId(rawId),
+            name,
+            isRecord(block.input) ? block.input : {},
+            READ_ONLY_TOOLS.has(name),
+          );
+          continue;
+        }
+        case "tool_result": {
+          const rawId = nonEmptyString(block.tool_use_id);
+          if (!rawId) continue;
+          const key = normalizeToolCallId(rawId);
+          if (this.handbackToolIds.has(key)) continue;
+          ensureStarted();
+          transcript.toolFinish(key, block.is_error !== true, toolResultContentText(block));
+          continue;
+        }
+        default:
+          break;
+      }
+    }
   }
 
   private appendText(
@@ -245,13 +450,21 @@ export class ClaudeSubagentTracker {
     text: string,
   ): void {
     if (text === "") return;
-    const key = `${messageId}:${blockIndex}`;
+    const delta = this.suffixOf(`${messageId}:${blockIndex}`, text);
+    if (delta === "") return;
+    this.append(port, turn, agentId, `\n\n${truncate(delta, TEXT_LIMIT)}`);
+  }
+
+  /**
+   * Sufiks teks yang belum pernah dikirim untuk satu blok. CLI bisa mengirim ulang pesan yang
+   * sama saat blok bertambah; hanya bagian baru yang dihitung (dipakai jalur ringkasan dan anak).
+   */
+  private suffixOf(key: string, text: string): string {
     const already = this.emittedTextLength.get(key) ?? 0;
     // The CLI can re-send the same assistant message as blocks grow; only the new suffix counts.
     const delta = text.length > already ? text.slice(already) : "";
     this.emittedTextLength.set(key, Math.max(already, text.length));
-    if (delta === "") return;
-    this.append(port, turn, agentId, `\n\n${truncate(delta, TEXT_LIMIT)}`);
+    return delta;
   }
 
   private appendToolUse(

@@ -16,6 +16,10 @@ import type { ClaudeSubagentTracker } from "./claudeChatSubagent.js";
 
 export interface ClaudeStreamPort {
   emit(turn: ActiveTurn, type: SessionEventType, payload: unknown): void;
+  /** Menjalankan tugas async di antrean event sesi induk (urutan tetap sama dengan emit). */
+  enqueue(task: () => Promise<void>): void;
+  /** Append langsung tanpa antre; hanya boleh dipanggil dari dalam `enqueue`. */
+  appendNow(turn: ActiveTurn, type: SessionEventType, payload: unknown): Promise<void>;
   persist(task: () => Promise<void>, what: string): void;
   /** Subagent lifecycle/activity mapped from `parent_tool_use_id` lines. */
   readonly subagents: ClaudeSubagentTracker;
