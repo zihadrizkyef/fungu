@@ -26,7 +26,7 @@
 | H3 | Implementasi port di host (`externalChildSession.ts` + `create-app.ts`) | done | H1 |
 | H4 | Helper generik `childTranscript.ts` + tes | done | H1 |
 | H5 | Tracker Claude menulis ke sesi anak | done | H2, H4 |
-| H6 | Tes replay fixture stream asli | todo | H5 |
+| H6 | Tes replay fixture stream asli | in-progress (2026-12-07, subagent-panel-claude) | H5 |
 | P0b | Spike opencode: rekam ACP asli + temukan kanal anak | done | - |
 | O1 | opencode: opt-in `child-session-updates` + parser `child_update` | done | - |
 | O2 | opencode: `OpencodeSubagentTracker` + tes | todo | H4, O1 |
