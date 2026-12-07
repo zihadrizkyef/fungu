@@ -135,6 +135,11 @@ export class FakePeer {
     this.push({ jsonrpc: "2.0", method: "session/update", params: { sessionId, update } });
   }
 
+  /** Mengirim satu notifikasi apa adanya (method + params), mis. `opencode/session/child_update`. */
+  notify(method: string, params: Record<string, unknown>): void {
+    this.push({ jsonrpc: "2.0", method, params });
+  }
+
   /** Agent -> client request; resolves with the client's response message. */
   ask(method: string, params: Record<string, unknown>): Promise<RpcMessage> {
     const id = this.nextAgentRequestId++;
