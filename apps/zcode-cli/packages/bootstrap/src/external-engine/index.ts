@@ -35,6 +35,10 @@ export {
 } from "./promptQueue.js";
 export type { ExternalActiveTurn } from "./turn.js";
 export {
+  ExternalChildTranscript,
+  type ExternalChildTranscriptOptions,
+} from "./childTranscript.js";
+export {
   finishExternalTool,
   startExternalTool,
   type ExternalToolPort,
