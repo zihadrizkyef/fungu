@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ACP_INITIALIZE_PARAMS } from "@zcode/shared/opencode";
 import {
   OpencodeNotInstalledError,
-  fetchOpencodeFreeModels,
+  fetchOpencodeModels,
   readOpencodeStatus,
   resolveOpencodeCommand,
   startOpencodeAcp,
@@ -81,7 +81,7 @@ describe("opencode not installed", () => {
 
 describe("opencode real binary (manual probe)", () => {
   it.skipIf(!process.env.FUNGU_REAL_OPENCODE_PROBE)(
-    "finds the binary, answers initialize and lists free models",
+    "finds the binary, answers initialize and lists models",
     { timeout: 180_000 },
     async () => {
       const command = await resolveOpencodeCommand();
@@ -107,7 +107,7 @@ describe("opencode real binary (manual probe)", () => {
         proc.kill();
       }
 
-      const models = await fetchOpencodeFreeModels();
+      const models = await fetchOpencodeModels();
       expect(Array.isArray(models)).toBe(true);
       expect(models?.length ?? 0).toBeGreaterThan(0);
       for (const model of models ?? []) expect(model.value).toMatch(/^[\w.-]+\/[\w.:-]+$/);

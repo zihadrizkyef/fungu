@@ -1,6 +1,6 @@
-// Fungu: bagian murni opencode (docs/fungu/opencode-subscription.md): klien ACP, filter model gratis,
-// kebijakan mode, env, klasifikasi error. Bagian node/spawn (T4), pemetaan tool (T7), dan runtime (T6)
-// punya tes masing-masing dan tidak diimpor di sini.
+// Fungu: bagian murni opencode (docs/fungu/opencode-subscription.md): klien ACP, daftar + grouping
+// model (semua provider), kebijakan mode, env, klasifikasi error. Bagian node/spawn (T4), pemetaan
+// tool (T7), dan runtime (T6) punya tes masing-masing dan tidak diimpor di sini.
 import { describe, expect, it } from "vitest";
 import {
   AcpClient,
@@ -9,20 +9,20 @@ import {
   acpPromptBlocks,
   buildOpencodeEnv,
   classifyOpencodeError,
-  isOpencodeFreeModel,
+  groupOpencodeModels,
   opencodeAutoAllows,
+  opencodeModelProvider,
   opencodePolicyFromSessionMode,
   parseAcpConfigOptions,
   parseOpencodeVersion,
-  selectOpencodeFreeModels,
+  selectOpencodeModels,
 } from "@zcode/shared/opencode";
 
 /**
  * `configOptions` seperti yang dilaporkan opencode v2.4.3 (Temuan T0): tiga opsi (`model`,
- * `effort`, `mode`), default model opencode sendiri adalah `opencode-go/beam-contributor`
- * (bukan model gratis). Hanya provider `opencode` (zen) yang boleh lolos; `kenari`/`opencode-go`
- * milik konfigurasi user lain tidak ditawarkan walau id-nya `:free`, dan `*-contributor` tanpa
- * penanda `-free`/`:free` juga tidak boleh lolos.
+ * `effort`, `mode`), default model opencode sendiri adalah `opencode-go/beam-contributor`.
+ * Semua provider yang dilaporkan (`opencode-go`, `kenari`, `opencode`) ikut ditawarkan dan
+ * dikelompokkan per provider; model berbayar pun ikut karena harga milik akun opencode user.
  */
 const CONFIG_OPTIONS = [
   {
@@ -117,34 +117,37 @@ describe("AcpClient", () => {
   });
 });
 
-describe("free model filter", () => {
-  it("keeps only free zen models, in opencode's order, never paid or foreign providers", () => {
-    const models = selectOpencodeFreeModels(parseAcpConfigOptions(CONFIG_OPTIONS));
+describe("model list and provider grouping", () => {
+  it("offers every reported model, free or paid, in opencode's order", () => {
+    const models = selectOpencodeModels(parseAcpConfigOptions(CONFIG_OPTIONS));
     expect(models.map((m) => m.value)).toEqual([
+      "opencode-go/beam-contributor",
+      "opencode-go/iceman-contributor-free",
+      "kenari/glm-4-7-flash:free",
+      "kenari/muse-spark-1-2-contributor",
       "opencode/big-pickle",
       "opencode/mimo-v2.6-flash-free",
+      "opencode/gpt-5.5",
     ]);
+    // Harga bukan urusan Fungu: model berbayar tetap ditawarkan.
+    expect(models.map((m) => m.value)).toContain("opencode/gpt-5.5");
   });
 
-  it("ignores providers the user configured in opencode that are not zen", () => {
-    // opencode v2.4.4 reports `kenari` (:free ids) and `deepseek` too; only `opencode/*` is the
-    // zen free list shown by opencode.ai, so those must not leak into Fungu's group.
-    const values = selectOpencodeFreeModels(parseAcpConfigOptions(CONFIG_OPTIONS)).map(
-      (m) => m.value,
-    );
-    expect(values).not.toContain("kenari/glm-4-7-flash:free");
-    expect(values).not.toContain("opencode-go/iceman-contributor-free");
-  });
-
-  it("does not offer *-contributor models without a free marker (v2.4.3 default included)", () => {
-    const values = selectOpencodeFreeModels(parseAcpConfigOptions(CONFIG_OPTIONS)).map(
-      (m) => m.value,
-    );
-    expect(values).not.toContain("opencode-go/beam-contributor");
-    expect(values).not.toContain("kenari/muse-spark-1-2-contributor");
-    expect(isOpencodeFreeModel({ value: "opencode-go/beam-contributor", label: "Beam Contributor" })).toBe(
-      false,
-    );
+  it("derives the provider prefix and groups in first-appearance order", () => {
+    const models = selectOpencodeModels(parseAcpConfigOptions(CONFIG_OPTIONS));
+    expect(opencodeModelProvider("anthropic/claude-sonnet-4-5")).toBe("anthropic");
+    expect(opencodeModelProvider("bare-model")).toBe("bare-model");
+    const groups = groupOpencodeModels(models);
+    expect(groups.map((group) => group.provider)).toEqual(["opencode-go", "kenari", "opencode"]);
+    expect(groups[0]?.models.map((model) => model.value)).toEqual([
+      "opencode-go/beam-contributor",
+      "opencode-go/iceman-contributor-free",
+    ]);
+    expect(groups[2]?.models.map((model) => model.value)).toEqual([
+      "opencode/big-pickle",
+      "opencode/mimo-v2.6-flash-free",
+      "opencode/gpt-5.5",
+    ]);
   });
 
   it("tolerates the extra effort option and unknown categories", () => {
@@ -152,20 +155,7 @@ describe("free model filter", () => {
     expect(options.map((option) => option.id)).toEqual(["model", "effort", "mode"]);
     expect(options.find((option) => option.id === "effort")?.category).toBe("thought_level");
     // `effort` must not shadow the model select, even though it also has options.
-    expect(selectOpencodeFreeModels(options).length).toBeGreaterThan(0);
-  });
-
-  it("recognizes -free / :free ids and Free labels on zen, and rejects look-alikes", () => {
-    expect(isOpencodeFreeModel({ value: "opencode/deepseek-v4.1-flash-free" })).toBe(true);
-    expect(isOpencodeFreeModel({ value: "opencode/mimo-v2.6-flash-free:free" })).toBe(true);
-    expect(isOpencodeFreeModel({ value: "opencode/big-pickle", label: "opencode/Big Pickle" })).toBe(
-      true,
-    );
-    expect(isOpencodeFreeModel({ value: "opencode/x", label: "x/Y (Free)" })).toBe(true);
-    expect(isOpencodeFreeModel({ value: "kenari/glm-4-7-flash:free" })).toBe(false);
-    expect(isOpencodeFreeModel({ value: "opencode-go/iceman-contributor-free" })).toBe(false);
-    expect(isOpencodeFreeModel({ value: "opencode/gpt-5.5", label: "opencode/GPT-5.5" })).toBe(false);
-    expect(isOpencodeFreeModel({ value: "opencode/freedom-pro", label: "Freedom Pro" })).toBe(false);
+    expect(selectOpencodeModels(options).length).toBeGreaterThan(0);
   });
 
   it("flattens grouped selects and skips malformed entries", () => {
@@ -174,8 +164,8 @@ describe("free model filter", () => {
       { id: "model", category: "model", currentValue: "a/b", options: [{ group: "g", options: [{ value: "opencode/c-free", name: "C Free" }] }] },
       { nope: true },
     ]);
-    expect(selectOpencodeFreeModels(options)).toEqual([
-      { value: "opencode/c-free", label: "C Free" },
+    expect(selectOpencodeModels(options)).toEqual([
+      { value: "opencode/c-free", label: "C Free", provider: "opencode" },
     ]);
   });
 });

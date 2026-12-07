@@ -24,7 +24,7 @@ import {
   isOpencodeErrorRetryable,
   opencodePolicyFromSessionMode,
   parseAcpConfigOptions,
-  selectOpencodeFreeModels,
+  selectOpencodeModels,
   OPENCODE_PROVIDER_ID,
   type OpencodeErrorCode,
   type OpencodeModel,
@@ -111,7 +111,7 @@ export interface OpencodeSessionOptions {
 }
 
 export interface OpencodeAdmitOptions extends ExternalEngineAdmitOptions {
-  /** Free model id from the composer; empty = first free model opencode offers. */
+  /** Model id from the composer; empty = keep opencode's active model, else its first model. */
   model?: string;
 }
 
@@ -130,7 +130,8 @@ export class OpencodeAcpSession {
   private proc: OpencodeAcpProcess | null = null;
   private ready: Promise<void> | null = null;
   private acpSessionId: string | null;
-  private freeModels: OpencodeModel[] = [];
+  /** Every model opencode reports (all providers); kept to validate the composer's pick. */
+  private availableModels: OpencodeModel[] = [];
   private currentModel: string | null = null;
   private currentAgentMode: string | null = null;
   private policyState: OpencodePolicy = opencodePolicyFromSessionMode(undefined);
@@ -429,7 +430,7 @@ export class OpencodeAcpSession {
       this.options.onOpencodeSessionId?.(created);
     }
     const config = parseAcpConfigOptions(result.configOptions);
-    this.freeModels = selectOpencodeFreeModels(config);
+    this.availableModels = selectOpencodeModels(config);
     this.currentModel = config.find((o) => o.id === "model")?.currentValue ?? null;
     this.currentAgentMode = config.find((o) => o.id === "mode")?.currentValue ?? null;
   }
@@ -462,8 +463,8 @@ export class OpencodeAcpSession {
         return;
       }
       await this.applyConfig(options.model);
-      // model kosong = opencode memakai model gratis pertama; simpan hasil efektifnya supaya
-      // sesi yang dibuka ulang dingin tidak kembali ke model default sesi (lihat
+      // model kosong = pakai model aktif opencode; simpan hasil efektifnya supaya sesi yang
+      // dibuka ulang dingin tidak kembali ke model default sesi (lihat
       // writeOpencodeModelSelection).
       if (!options.model && this.currentModel) {
         const effectiveModel = this.currentModel;
@@ -513,22 +514,25 @@ export class OpencodeAcpSession {
     return classifyOpencodeError(error instanceof Error ? error.message : String(error));
   }
 
-  /** Applies the composer's model (free only) and the session's agent mode before a prompt. */
+  /** Applies the composer's model (any provider opencode reports) and the session's agent mode. */
   private async applyConfig(modelId: string | undefined): Promise<void> {
     const proc = this.proc;
     const sessionId = this.acpSessionId;
     if (!proc || !sessionId) throw new Error("opencode process stopped");
-    if (this.freeModels.length === 0) {
+    if (this.availableModels.length === 0) {
       throw new OpencodeTurnError(
-        "fungu.opencode.noFreeModel",
-        "opencode offers no free model right now. Check your opencode setup, then retry.",
+        "fungu.opencode.modelNotFound",
+        "opencode did not report any model. Check your opencode setup, then retry.",
       );
     }
-    const wanted = modelId && modelId !== "" ? modelId : (this.freeModels[0]?.value ?? "");
-    if (!this.freeModels.some((model) => model.value === wanted)) {
+    const wanted =
+      modelId && modelId !== ""
+        ? modelId
+        : (this.currentModel ?? this.availableModels[0]?.value ?? "");
+    if (!this.availableModels.some((model) => model.value === wanted)) {
       throw new OpencodeTurnError(
-        "fungu.opencode.noFreeModel",
-        "Fungu only uses free opencode models, and this one is not offered. Pick a free model.",
+        "fungu.opencode.modelNotFound",
+        "This model is not offered by your opencode. Pick another model and retry.",
       );
     }
     if (wanted !== this.currentModel) {
@@ -558,11 +562,11 @@ export class OpencodeAcpSession {
     }
   }
 
-  /** Reads a fresh `configOptions` response (T0) without losing the free-model list. */
+  /** Reads a fresh `configOptions` response (T0) without losing the available-model list. */
   private applyConfigOptions(value: unknown): void {
     const config = parseAcpConfigOptions(value);
     if (config.length === 0) return;
-    this.freeModels = selectOpencodeFreeModels(config);
+    this.availableModels = selectOpencodeModels(config);
     this.currentModel = config.find((o) => o.id === "model")?.currentValue ?? this.currentModel;
     this.currentAgentMode = config.find((o) => o.id === "mode")?.currentValue ?? this.currentAgentMode;
   }

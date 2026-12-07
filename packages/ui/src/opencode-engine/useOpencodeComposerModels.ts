@@ -4,7 +4,7 @@ import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import type { ExternalEngineModelReadiness } from "@/external-engine/index.js";
-import { buildOpencodeModelSelectGroup } from "./opencodeComposerOptions.js";
+import { buildOpencodeModelSelectGroups } from "./opencodeComposerOptions.js";
 
 type OpencodeService = NonNullable<ReturnType<typeof useBaseWorkspaceServices>["opencodeService"]>;
 
@@ -60,11 +60,7 @@ function useOpencodeModelListState(
     [store],
   );
   const getSnapshot = useCallback(() => (store ? store.state : EMPTY_STATE), [store]);
-  const state = useSyncExternalStore(
-    store ? subscribe : EMPTY_SUBSCRIBE,
-    getSnapshot,
-    getSnapshot,
-  );
+  const state = useSyncExternalStore(store ? subscribe : EMPTY_SUBSCRIBE, getSnapshot, getSnapshot);
 
   useEffect(() => {
     if (!enabled || !service || !store) return;
@@ -87,12 +83,15 @@ function useOpencodeModelListState(
 }
 
 /**
- * Composer side of opencode: the "Opencode (Free)" model group (checked models only). `null` when
- * the switch is off, the local Host has no `opencode-service` (Web, phone, remote), opencode is
- * not installed, or it offers no free model.
+ * Composer side of opencode: one "Opencode CLI · <provider>" group per provider opencode reports
+ * (checked models only), mirroring the opencode CLI model picker. Empty when the switch is off,
+ * the local Host has no `opencode-service` (Web, phone, remote), opencode is not installed, or
+ * it offers no model.
  */
-export function useOpencodeComposerModels(params: { groupLabel: string }): {
-  group: ModelSelectGroup | null;
+export function useOpencodeComposerModels(params: {
+  groupLabel: (provider: string) => string;
+}): {
+  groups: ModelSelectGroup[];
 } {
   const { groupLabel } = params;
   const services = useBaseWorkspaceServices();
@@ -101,14 +100,14 @@ export function useOpencodeComposerModels(params: { groupLabel: string }): {
   const visibleModels = settings?.opencodeVisibleModels;
   const state = useOpencodeModelListState(services.opencodeService, enabled);
 
-  const group = useMemo(
+  const groups = useMemo(
     () =>
       enabled && state.list
-        ? buildOpencodeModelSelectGroup(state.list, groupLabel, visibleModels)
-        : null,
+        ? buildOpencodeModelSelectGroups(state.list, groupLabel, visibleModels)
+        : [],
     [enabled, state.list, groupLabel, visibleModels],
   );
-  return { group };
+  return { groups };
 }
 
 /**

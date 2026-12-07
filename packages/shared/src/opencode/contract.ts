@@ -22,12 +22,20 @@ export type OpencodeStatus =
   | { installed: false; reason: "not-found" | "failed" }
   | { installed: true; version: string | null };
 
-/** One model the composer can offer (free models only). */
+/** One model opencode reports for the composer (free and paid alike). */
 export interface OpencodeModel {
   /** `provider/model` value for `session/set_config_option` (`model`). */
   value: string;
   /** Display name from opencode, e.g. "opencode/MiMo-V2.6-Flash Free". */
   label: string;
+  /** Provider prefix of `value` (`opencode`, `anthropic`, `deepseek`, …), used for grouping. */
+  provider: string;
+}
+
+/** Models of one provider, mirroring the provider groups of the opencode CLI model picker. */
+export interface OpencodeModelGroup {
+  provider: string;
+  models: OpencodeModel[];
 }
 
 /** Model list for the composer. `source` tells whether opencode answered. */
@@ -88,7 +96,6 @@ export type OpencodeErrorCode =
   | "fungu.opencode.authRequired"
   | "fungu.opencode.modelUnavailable"
   | "fungu.opencode.modelNotFound"
-  | "fungu.opencode.noFreeModel"
   | "fungu.opencode.processExited"
   | "fungu.opencode.error";
 

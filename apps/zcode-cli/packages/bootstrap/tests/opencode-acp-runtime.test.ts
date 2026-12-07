@@ -96,7 +96,7 @@ function answering(chunks: string[]) {
 }
 
 describe("opencode runtime: basic turn", () => {
-  it("streams a free-model answer in event order and stores the opencode session id", async () => {
+  it("streams an answer in event order and stores the opencode session id", async () => {
     const peer = standardPeer({ "session/prompt": answering(["po", "ng"]) });
     const { session, events, ids } = createSession(peer);
 
@@ -139,29 +139,41 @@ describe("opencode runtime: basic turn", () => {
     await session.close();
   });
 
-  it("defaults to the first free model when no model is given and never sends a paid one", async () => {
+  it("keeps opencode's active model when no model is given", async () => {
     const peer = standardPeer({ "session/prompt": answering(["ok"]) });
     const { session } = createSession(peer);
     const receipt = session.admitPrompt("hi", { traceContext });
     if (receipt.kind === "started") await receipt.completion;
-    const setModel = peer.received.find((m) => m.method === "session/set_config_option")!;
-    expect(setModel.params?.value).toBe("opencode/big-pickle");
+    // Default opencode sendiri (`opencode-go/beam-contributor`) kini ikut ditawarkan, jadi tidak
+    // perlu berpindah model: yang aktif dipakai apa adanya.
+    expect(peer.methods()).not.toContain("session/set_config_option");
     await session.close();
   });
 
-  it("refuses a paid model with fungu.opencode.noFreeModel and never prompts", async () => {
+  it("accepts a paid model opencode reports (billing belongs to the user's opencode)", async () => {
+    const peer = standardPeer({ "session/prompt": answering(["ok"]) });
+    const { session } = createSession(peer);
+    const receipt = session.admitPrompt("hi", { traceContext, model: PAID_MODEL });
+    if (receipt.kind === "started") await receipt.completion;
+    const setModel = peer.received.find((m) => m.method === "session/set_config_option")!;
+    expect(setModel.params).toMatchObject({ configId: "model", value: PAID_MODEL });
+    expect(peer.methods()).toContain("session/prompt");
+    await session.close();
+  });
+
+  it("refuses a model outside opencode's list with fungu.opencode.modelNotFound", async () => {
     const peer = standardPeer({ "session/prompt": answering(["no"]) });
     const { session, events } = createSession(peer);
-    const receipt = session.admitPrompt("hi", { traceContext, model: PAID_MODEL });
+    const receipt = session.admitPrompt("hi", { traceContext, model: "opencode/not-listed" });
     if (receipt.kind === "started") await receipt.completion;
     expect(peer.methods()).not.toContain("session/prompt");
     expect(payload(ofType(events, SessionEventType.TurnError)[0]!).error.code).toBe(
-      "fungu.opencode.noFreeModel",
+      "fungu.opencode.modelNotFound",
     );
     await session.close();
   });
 
-  it("skips the model switch when the current model is already the requested free one", async () => {
+  it("skips the model switch when the current model is already the requested one", async () => {
     const peer = standardPeer({
       "session/new": (p, m) =>
         p.reply(m, {
@@ -1147,7 +1159,7 @@ describe("opencode runtime: idle reap (fase D1)", () => {
 });
 
 describe("CONFIG_OPTIONS fixture", () => {
-  it("offers a paid model so the free filter is really exercised", () => {
+  it("offers a paid model so selecting any reported model is really exercised", () => {
     const model = CONFIG_OPTIONS.find((o) => o.id === "model")!;
     expect(model.options.some((o) => o.value === PAID_MODEL)).toBe(true);
   });

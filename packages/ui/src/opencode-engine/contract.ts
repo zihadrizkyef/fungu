@@ -1,13 +1,13 @@
 /**
  * Public contract of the Fungu opencode UI (docs/fungu/opencode-subscription.md): the
- * Settings → Model "Opencode (Free)" card and the composer model group of free opencode models.
+ * Settings → Model "Opencode CLI" card and the composer model groups (one per provider).
  */
 import type { OpencodeModelList, OpencodeStatus } from "@zcode/shared/opencode";
 
-/** Group key of the opencode models in the composer model menu. */
-export const OPENCODE_MODEL_GROUP_KEY = "opencode-acp-free";
+/** Base key of the opencode model groups in the composer model menu (suffix = provider). */
+export const OPENCODE_MODEL_GROUP_KEY = "opencode-acp";
 
-/** Fixed nav key of the "Opencode (Free)" entry in Settings → Model (not a provider). */
+/** Fixed nav key of the "Opencode CLI" entry in Settings → Model (not a provider). */
 export const OPENCODE_FREE_NODE_KEY = "opencode-free";
 
 /** Status dot of the settings card. Mirrors the Claude subscription card. */

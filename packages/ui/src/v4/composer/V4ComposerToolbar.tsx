@@ -907,7 +907,7 @@ function V4ComposerModelControlsImpl({
     }),
     [intl],
   );
-  // Fungu: "Claude (subscription)" group and effort from the local Claude CLI.
+  // Fungu: "Claude CLI" group and effort from the local Claude CLI.
   const claudeComposer = useClaudeComposerModels({
     groupLabel: intl.formatMessage({ id: "chat.toolbar.model.claudeGroup" }),
     providerId: effectiveConfig?.provider,
@@ -916,10 +916,16 @@ function V4ComposerModelControlsImpl({
   });
   const claudeModelGroup = claudeComposer.group;
   const claudeLogin = claudeComposer.login;
-  // Fungu: "Opencode (Free)" group from the local opencode binary (Settings → Model switch on).
-  const opencodeModelGroup = useOpencodeComposerModels({
-    groupLabel: intl.formatMessage({ id: "chat.toolbar.model.opencodeGroup" }),
-  }).group;
+  // Fungu: one "Opencode CLI · <provider>" group per provider from the local opencode binary
+  // (Settings → Model switch on), mirroring the opencode CLI model picker.
+  const opencodeGroupLabel = useCallback(
+    (provider: string) =>
+      intl.formatMessage({ id: "chat.toolbar.model.opencodeGroupItem" }, { provider }),
+    [intl],
+  );
+  const opencodeModelGroups = useOpencodeComposerModels({
+    groupLabel: opencodeGroupLabel,
+  }).groups;
   // Fungu: kuota akun Claude hanya bila provider aktif punya capability `quota`
   // (docs/fungu/kuota-claude-akun.md). Gerbang lewat registry, tanpa literal id provider.
   const claudeQuotaEnabled = externalEngineHas(effectiveConfig?.provider, "quota");
@@ -931,9 +937,15 @@ function V4ComposerModelControlsImpl({
     return [
       ...registryGroups,
       ...(claudeModelGroup ? [claudeModelGroup] : []),
-      ...(opencodeModelGroup ? [opencodeModelGroup] : []),
+      ...opencodeModelGroups,
     ];
-  }, [claudeModelGroup, displayProvider, modelGroupLabels, modelSelectionView, opencodeModelGroup]);
+  }, [
+    claudeModelGroup,
+    displayProvider,
+    modelGroupLabels,
+    modelSelectionView,
+    opencodeModelGroups,
+  ]);
 
   // 修复：恢复「管理模型」入口（老版 onManageModels = 打开设置页并定位模型供应商区）。
   const handleOpenModelProviderSettings = useCallback(() => {

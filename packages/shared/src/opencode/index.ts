@@ -9,6 +9,7 @@ export {
   type AcpSessionUpdateNotification,
   type OpencodeErrorCode,
   type OpencodeModel,
+  type OpencodeModelGroup,
   type OpencodeModelList,
   type OpencodePolicy,
   type OpencodeStatus,
@@ -24,9 +25,10 @@ export {
 } from "./acp.js";
 export {
   filterVisibleOpencodeModels,
-  isOpencodeFreeModel,
+  groupOpencodeModels,
+  opencodeModelProvider,
   parseAcpConfigOptions,
-  selectOpencodeFreeModels,
+  selectOpencodeModels,
   toOpencodeModelList,
 } from "./models.js";
 export {

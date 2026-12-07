@@ -1,14 +1,18 @@
 /**
- * opencode-engine usage example: map the free-model list into the composer model group.
+ * opencode-engine usage example: map the reported models into one composer group per provider,
+ * like the opencode CLI model picker.
  */
-import { buildOpencodeModelSelectGroup } from "./opencodeComposerOptions.js";
+import { buildOpencodeModelSelectGroups } from "./opencodeComposerOptions.js";
 
-export function exampleOpencodeGroup() {
-  return buildOpencodeModelSelectGroup(
+export function exampleOpencodeGroups() {
+  return buildOpencodeModelSelectGroups(
     {
       source: "opencode",
-      models: [{ value: "opencode/big-pickle", label: "opencode/Big Pickle" }],
+      models: [
+        { value: "opencode/big-pickle", label: "opencode/Big Pickle", provider: "opencode" },
+        { value: "anthropic/claude-sonnet-4-5", label: "anthropic/Claude Sonnet", provider: "anthropic" },
+      ],
     },
-    "Opencode (Free)",
+    (provider) => `Opencode CLI · ${provider}`,
   );
 }

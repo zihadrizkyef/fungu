@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { ACP_INITIALIZE_PARAMS, AcpClient, type AcpClientOptions } from "./acp.js";
 import { OPENCODE_BINARY_ENV, type OpencodeModel, type OpencodeStatus } from "./contract.js";
-import { parseAcpConfigOptions, selectOpencodeFreeModels } from "./models.js";
+import { parseAcpConfigOptions, selectOpencodeModels } from "./models.js";
 import { buildOpencodeEnv, parseOpencodeVersion } from "./policy.js";
 
 const COMMAND_TIMEOUT_MS = 15_000;
@@ -239,11 +239,11 @@ export function readOpencodeStatus(
 }
 
 /**
- * Asks the user's opencode for its models: one short-lived `acp` process, `initialize` +
- * `session/new` in a scratch directory, free models out of `configOptions`, then the scratch
- * session is deleted and the process killed. `null` on failure or timeout.
+ * Asks the user's opencode for its model list: one short-lived `acp` process, `initialize` +
+ * `session/new` in a scratch directory, every model out of `configOptions` (all providers),
+ * then the scratch session is deleted and the process killed. `null` on failure or timeout.
  */
-export async function fetchOpencodeFreeModels(
+export async function fetchOpencodeModels(
   env: NodeJS.ProcessEnv = process.env,
   command?: string | null,
 ): Promise<OpencodeModel[] | null> {
@@ -263,7 +263,7 @@ export async function fetchOpencodeFreeModels(
       { cwd: tmpdir(), mcpServers: [] },
       MODEL_LIST_TIMEOUT_MS,
     );
-    const models = selectOpencodeFreeModels(parseAcpConfigOptions(created.configOptions));
+    const models = selectOpencodeModels(parseAcpConfigOptions(created.configOptions));
     if (typeof created.sessionId === "string") {
       // Best effort: do not leave a scratch session in the user's opencode history.
       await proc.client

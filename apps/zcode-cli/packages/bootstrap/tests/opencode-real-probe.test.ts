@@ -16,7 +16,7 @@ import {
   type SessionId,
   type TraceContext,
 } from "@zcode/contracts";
-import { fetchOpencodeFreeModels, readOpencodeStatus } from "@zcode/shared/opencode/node";
+import { fetchOpencodeModels, readOpencodeStatus } from "@zcode/shared/opencode/node";
 import { resolveOpencodeInteraction } from "../src/opencode-acp-runtime/interactionBridge.js";
 import { OpencodeAcpSession } from "../src/opencode-acp-runtime/opencodeSession.js";
 
@@ -66,8 +66,8 @@ describe("opencode real binary (manual probe, T6 pong)", () => {
       const report: string[] = [];
       const status = await readOpencodeStatus();
       report.push(`status=${JSON.stringify(status)}`);
-      const models = await fetchOpencodeFreeModels();
-      report.push(`freeModels=${models?.length ?? "null"} first=${models?.[0]?.value}`);
+      const models = await fetchOpencodeModels();
+      report.push(`models=${models?.length ?? "null"} first=${models?.[0]?.value}`);
       expect(models?.some((m) => m.value === MODEL)).toBe(true);
 
       const work = await mkdtemp(join(tmpdir(), "fungu-oc-real-"));

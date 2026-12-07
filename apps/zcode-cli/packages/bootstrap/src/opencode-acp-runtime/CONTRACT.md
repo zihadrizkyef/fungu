@@ -1,13 +1,13 @@
 # opencode-acp-runtime
 
-Fungu: runs a session's prompts through the user's own `opencode acp` process when the model selection uses provider `opencode-acp` ([spec](../../../../../../docs/fungu/opencode-subscription.md)). Free models only.
+Fungu: runs a session's prompts through the user's own `opencode acp` process when the model selection uses provider `opencode-acp` ([spec](../../../../../../docs/fungu/opencode-subscription.md)). Every model opencode reports (all providers) may be selected.
 
 Implemented in T6 (core runtime):
 
 - `opencodeExternalEngine` (`engine.ts`): opencode registered as an [external engine](../external-engine/CONTRACT.md) for provider `opencode-acp`; the v4 join points reach it only through that registry.
 - `createOpencodeController` (one per session): `handles` / `admit` / `close`. `admit` starts the process lazily and calls the session.
-- `OpencodeAcpSession`: one long-lived `opencode acp` process, started lazily on the first prompt (`initialize`, then `session/load` of the stored id or `session/new`), and restarted after a crash (T10). Maps `session/update` text/reasoning chunks to the same SessionEvents the ZCode runtime emits (`ModelSelected`, `TurnStarted`, `ModelStreaming`, `ModelComplete`, `TurnComplete`/`TurnError`) through `appendEvent`, serialized in stream order. Before each prompt it sets the free model through `session/set_config_option` and reads the returned `configOptions` (v2.4.3, T0).
-- Only free models are sent to opencode; any other model id ends the turn with `fungu.opencode.noFreeModel` before a prompt reaches opencode.
+- `OpencodeAcpSession`: one long-lived `opencode acp` process, started lazily on the first prompt (`initialize`, then `session/load` of the stored id or `session/new`), and restarted after a crash (T10). Maps `session/update` text/reasoning chunks to the same SessionEvents the ZCode runtime emits (`ModelSelected`, `TurnStarted`, `ModelStreaming`, `ModelComplete`, `TurnComplete`/`TurnError`) through `appendEvent`, serialized in stream order. Before each prompt it sets the chosen model (any provider opencode reports) through `session/set_config_option` and reads the returned `configOptions` (v2.4.3, T0).
+- Any model id outside opencode's reported list ends the turn with `fungu.opencode.modelNotFound` before a prompt reaches opencode.
 
 Implemented in T7 (tool mapping):
 

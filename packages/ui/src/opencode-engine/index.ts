@@ -13,7 +13,7 @@ export {
   type ExternalEngineModelReadiness,
 } from "./useOpencodeComposerModels.js";
 export {
-  buildOpencodeModelSelectGroup,
+  buildOpencodeModelSelectGroups,
   isOpencodeModelValue,
   isOpencodeProvider,
 } from "./opencodeComposerOptions.js";

@@ -4,7 +4,7 @@
  * credentials or auth files, never installs opencode.
  */
 import {
-  fetchOpencodeFreeModels,
+  fetchOpencodeModels,
   readOpencodeStatus,
   resolveOpencodeCommand,
 } from "@zcode/shared/opencode/node";
@@ -40,7 +40,7 @@ export function createOpencodeService(options: { env?: NodeJS.ProcessEnv } = {})
         const version = lastVersion;
         const command = await resolveOpencodeCommand(env);
         if (!command) return toOpencodeModelList(null);
-        const list = toOpencodeModelList(await fetchOpencodeFreeModels(env, command));
+        const list = toOpencodeModelList(await fetchOpencodeModels(env, command));
         // Only a real opencode answer is cached; a failure is retried the next time.
         cached = list.source === "opencode" ? { version, list } : null;
         logger.info(undefined, "opencode model list loaded", {
