@@ -32,7 +32,7 @@
 | O2 | opencode: `OpencodeSubagentTracker` + tes | done | H4, O1 |
 | O3 | opencode: pasang tracker di `opencodeSession.ts` | done | O2, H1 |
 | O4 | opencode: tes replay fixture ACP asli | done | O3 |
-| Z | Uji jendela (Claude + opencode) + rapikan dokumen | todo | H3, H5, O3 |
+| Z | Uji jendela (Claude + opencode) + rapikan dokumen | in-progress (2026-12-07, subagent-panel-claude) | H3, H5, O3 |
 
 H1, H2, dan O1 boleh dikerjakan paralel. H3 dan H4 boleh paralel setelah H1. Jalur Claude (H5, H6) dan jalur opencode (O2–O4) boleh paralel setelah H4, tapi di dalam tiap jalur kerjakan berurutan.
 
