@@ -45,11 +45,13 @@ App 业务单测已退役，不新增或恢复 App 业务单测 test/spec 或 `c
 
 测试入口以目标包当前的 `package.json` 和实际测试文件为准，不假定存在统一的单测或 E2E 命令。
 
-## Mesin luar (Claude, opencode) wajib agnostik
+## Mesin luar (Claude, opencode) dipanggil lewat satu jembatan
 
-- Claude dan opencode dipasang sebagai **mesin luar yang agnostik**, mengikuti [spec](docs/fungu/mesin-luar-agnostik.md) dan [papan kerja](docs/fungu/mesin-luar-agnostik-tasks.md). Papan kerja itu satu-satunya sumber status task; baca dulu sebelum menyentuh kode Claude/opencode.
-- Kode bersama (UI `packages/ui/src/external-engine/`, runtime `apps/zcode-cli/packages/bootstrap/src/external-engine/`) tidak boleh bercabang per provider. Perbedaan antar mesin dinyatakan lewat registry/capability, bukan `if (provider === "claude-cli")`.
+- Fungu memanggil **Claude (`claude-cli`) dan opencode (`opencode-acp`) lewat satu jembatan yang sama**, bukan dua jalur terpisah. Jembatannya adalah registry engine + lapisan bersama `external-engine/`: runtime `apps/zcode-cli/packages/bootstrap/src/external-engine/`, UI `packages/ui/src/external-engine/`. Adapter per mesin (`claude-cli-runtime/`, `opencode-acp-runtime/`) hanya menerjemahkan protokolnya (proses, handshake, kirim prompt, batal, jawab izin, stream).
+- **Setiap fitur mesin luar baru wajib ditulis sekali di lapisan bersama dan diperiksa untuk kedua CLI** (Claude dan opencode). Bila fitur memang hanya masuk akal untuk satu mesin, nyatakan lewat capability di registry dengan alasan di spec — bukan dengan cabang `if (provider === "claude-cli")` / `if (provider === "opencode")`.
+- Kode bersama tidak boleh bercabang per provider. Perbedaan antar mesin dinyatakan lewat registry/capability.
 - Mesin baru harus bisa masuk hanya dengan mendaftarkan descriptor/engine; jangan menambah literal id provider di kode bersama.
+- Spec dan papan kerja: [spec](docs/fungu/mesin-luar-agnostik.md), [papan kerja](docs/fungu/mesin-luar-agnostik-tasks.md). Papan kerja satu-satunya sumber status task; baca dulu sebelum menyentuh kode Claude/opencode.
 - Fase A-C tidak boleh mengubah perilaku; fase D hanya bila pengguna memintanya.
 - Satu task papan kerja = satu subagen; orkestrator tidak mengerjakan kode task sendiri.
 

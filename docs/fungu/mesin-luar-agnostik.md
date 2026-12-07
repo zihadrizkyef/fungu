@@ -156,9 +156,11 @@ Skenario penerimaan:
 
 ## Aturan untuk fitur baru (setelah refaktor)
 
-1. Fitur yang tidak bergantung protokol ditulis di `external-engine/` (runtime) atau `packages/ui/src/external-engine/` (UI), dengan capability bila tidak semua mesin mendukung.
-2. Join point UI/runtime tidak boleh membandingkan dengan providerId konkret; pakai registry/capability.
-3. Adapter hanya menerjemahkan protokol. Bila adapter butuh cabang perilaku, itu tanda logikanya belum diangkat ke lapisan bersama.
+1. **Satu jembatan, dua mesin.** Claude dan opencode dipanggil lewat satu jembatan yang sama; jangan membuat jalur kedua untuk salah satu mesin. Setiap fitur mesin luar baru ditulis sekali di lapisan bersama dan diperiksa untuk kedua CLI.
+2. Fitur yang tidak bergantung protokol ditulis di `external-engine/` (runtime) atau `packages/ui/src/external-engine/` (UI), dengan capability bila tidak semua mesin mendukung.
+3. Bila fitur memang hanya untuk satu mesin, nyatakan lewat capability di tabel Capability beserta alasannya di spec mesin terkait — bukan cabang providerId di kode bersama.
+4. Join point UI/runtime tidak boleh membandingkan dengan providerId konkret; pakai registry/capability.
+5. Adapter hanya menerjemahkan protokol. Bila adapter butuh cabang perilaku, itu tanda logikanya belum diangkat ke lapisan bersama.
 
 ## Pemilik status (tidak berubah)
 

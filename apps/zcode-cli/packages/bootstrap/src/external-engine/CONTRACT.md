@@ -14,6 +14,7 @@ Fungu: generic "external engine" (mesin luar) abstraction. An engine runs a sess
 
 Invariants:
 
+- One bridge: every external engine (Claude CLI, opencode) is registered and dispatched through this registry + shared layer; do not add a second path for one engine. A new engine-aware feature belongs in the shared layer and must be checked for every engine — gate it with a capability when only one engine supports it.
 - Adding an engine = implement `ExternalEngine` + register it. No join point may gain an engine-specific branch.
 - `providerId` is unique; re-registering the same object is a no-op, a different object under the same id throws.
 - An engine must keep the event order and persistence of the ZCode runtime path (`TurnStarted`, ..., `TurnComplete`/`TurnError`; `TurnSteer*` for queue/steer) so projection and store need no engine awareness.
