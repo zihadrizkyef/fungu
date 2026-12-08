@@ -13,13 +13,27 @@ import type {
   CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
 
+/** Tinggi satu baris judul tertinggi (project 13 px / task 12.4 px, line-height 1.22) + cadangan. */
+const CANVAS_TITLE_LINE_HEIGHT = 16;
+
+/**
+ * Jumlah baris judul yang muat di dalam node (docs/fungu/kanvas.md): maksimal 2 baris pada
+ * ukuran awal dan bertambah saat node diperbesar. Dipakai `.fungu-canvas-node-title` sebagai
+ * `-webkit-line-clamp` supaya sisa teks dipotong dengan elipsis, bukan terpotong mentah.
+ */
+export function canvasTitleLineClamp(height: number): number {
+  // Kurangi border 2 px atas-bawah; padding node hanya horizontal (`0 10px`).
+  return Math.max(1, Math.floor((height - 4) / CANVAS_TITLE_LINE_HEIGHT));
+}
+
 /** Posisi/ukuran node di scene kanvas. */
 export function canvasNodeStyle(node: CanvasNode): CSSProperties {
   return {
     width: node.width,
     height: node.height,
     transform: `translate(${node.x}px, ${node.y}px)`,
-  };
+    "--fungu-canvas-title-lines": canvasTitleLineClamp(node.height),
+  } as CSSProperties;
 }
 
 const CANVAS_RESIZE_EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;

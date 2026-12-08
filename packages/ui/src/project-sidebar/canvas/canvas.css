@@ -431,7 +431,12 @@
   font-weight: 600;
   line-height: 1.22;
   text-wrap: pretty;
-  display: block;
+  /* Fungu: judul panjang dipotong dengan elipsis pada jumlah baris yang muat di tinggi node
+     (docs/fungu/kanvas.md). `--fungu-canvas-title-lines` dihitung di canvasNodeStyle dari
+     tinggi node; teks lengkap tetap ada di tooltip native `title`. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--fungu-canvas-title-lines, 2);
 }
 
 .fungu-canvas-node--project .fungu-canvas-node-title,

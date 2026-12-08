@@ -130,6 +130,9 @@ fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
   Ukuran awal: project 170×48, chat 236×44; judul chat maksimal 2 baris pada ukuran
   awal dan mengisi tinggi node setelah diperbesar. Ukuran node bisa diubah user lewat handel tepi
   (120–640 px lebar, 36–360 px tinggi); konten yang tidak muat dipotong, bukan meluber.
+  Judul yang lebih panjang dipotong dengan **elipsis** pada jumlah baris yang muat di tinggi node
+  (`-webkit-line-clamp` dihitung dari tinggi node); teks lengkap tetap tersedia lewat tooltip
+  native `title` saat kursor di atas node.
 - Node terpilih **dan** chat yang sedang terbuka di workspace aktif menjadi **kartu solid brand**:
   border dan isi memakai `--fungu-canvas-brand-strong`, teks/penanda/tombol `+` ikut
   `--fungu-canvas-brand-ink`. Aturan penanda (2026-12-02): node solid merepresentasikan sesi yang
