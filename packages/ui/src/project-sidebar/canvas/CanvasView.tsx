@@ -1,5 +1,4 @@
 import {
-  Fragment,
   memo,
   useCallback,
   useEffect,
@@ -8,35 +7,26 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { LayoutGrid, Maximize2, Minus, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
-import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
 import {
   buildCanvasModel,
   canvasBounds,
-  canvasEdgePath,
-  firstPromptLine,
-  type CanvasDraftNode,
   type CanvasNode,
   type CanvasPositions,
   type CanvasProjectNode,
   type CanvasSizes,
   type CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
+import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
+import { useCanvasPeek } from "@/project-sidebar/canvas/useCanvasPeek.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
-import {
-  CanvasDraftNodeView,
-  CanvasProjectNodeView,
-  CanvasTaskNodeView,
-} from "@/project-sidebar/canvas/canvas-nodes.js";
 import {
   startCanvasPointerDrag,
   type CanvasResizeEdge,
@@ -79,6 +69,10 @@ const NO_PROMPT_DRAFTS: readonly PromptDraft[] = [];
 export const CanvasView = memo(function CanvasView({
   tree,
   projects,
+  fullTree,
+  fullProjects,
+  focusedTaskKeys,
+  focusedProjectKeys,
   storageScope,
   legacyStorageKeys,
   activeWorkspaceKey,
@@ -132,12 +126,6 @@ export const CanvasView = memo(function CanvasView({
   const dragCleanupRef = useRef<(() => void) | null>(null);
   const markerId = `fungu-canvas-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
-  const model = useMemo(
-    () => buildCanvasModel(tree, projects, collapsed, positions, sizes, promptDrafts),
-    [tree, projects, collapsed, positions, sizes, promptDrafts],
-  );
-  modelRef.current = model;
-
   // `activeTaskId` disimpan per workspace, jadi membaca semua workspace membuat beberapa
   // chat solid sekaligus padahal hanya satu yang terbuka di area kanan (keluhan 2026-12-02).
   // Kanvas menandai chat aktif workspace ini saja; pilihan (is-selected) tetap satu.
@@ -152,6 +140,52 @@ export const CanvasView = memo(function CanvasView({
     },
     [activeTaskId, activeWorkspaceKey],
   );
+
+  const {
+    peek,
+    peekProjection,
+    peekDrafts,
+    focusedTaskKeySet,
+    focusedProjectKeySet,
+    togglePeek,
+    loadMore,
+    focusTask: focusPeekTask,
+    focusProject: focusPeekProject,
+  } = useCanvasPeek({
+    fullTree,
+    fullProjects,
+    promptDrafts,
+    focusedTaskKeys,
+    focusedProjectKeys,
+    isActiveTask: isTaskActive,
+    onSetTaskFocused,
+    onSetProjectFocused,
+  });
+
+  const model = useMemo(
+    () =>
+      buildCanvasModel(
+        peekProjection ? peekProjection.tree : tree,
+        peekProjection ? fullProjects : projects,
+        collapsed,
+        positions,
+        sizes,
+        peekProjection ? peekDrafts : promptDrafts,
+        peekProjection ? peekProjection.hiddenByGroup : undefined,
+      ),
+    [
+      peekProjection,
+      tree,
+      fullProjects,
+      projects,
+      collapsed,
+      positions,
+      sizes,
+      peekDrafts,
+      promptDrafts,
+    ],
+  );
+  modelRef.current = model;
 
   const commitCamera = useCallback((next: CanvasCamera) => {
     cameraRef.current = next;
@@ -301,8 +335,15 @@ export const CanvasView = memo(function CanvasView({
     });
   }, []);
 
+  // Fungu: mode Lihat semua (docs/project-focus.md); state dan batas muat ada di useCanvasPeek.
+  const handleTogglePeek = useCallback(() => {
+    togglePeek();
+    setHintHidden(true);
+  }, [togglePeek]);
+
   const activateNode = useCallback(
     (node: CanvasNode) => {
+      if (node.kind === "more") return;
       if (node.kind === "task") {
         // Fungu: node chat tidak menyimpan selectedKey sendiri. Penanda solid-nya diturunkan dari
         // sesi aktif di chat room (`activeTaskId` workspace ini). Kalau selectedKey tetap diisi,
@@ -413,6 +454,16 @@ export const CanvasView = memo(function CanvasView({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedKey, selectedProjectKey]);
+
+  // Menyalakan/mematikan mode mengubah isi kanvas; bingkai ulang supaya semua node terlihat.
+  const peekFitRef = useRef(false);
+  useEffect(() => {
+    if (peekFitRef.current === peek) return;
+    peekFitRef.current = peek;
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => fitViewRef.current());
+    });
+  }, [peek]);
 
   const endDrag = useCallback(() => {
     dragCleanupRef.current?.();
@@ -542,142 +593,11 @@ export const CanvasView = memo(function CanvasView({
     });
   }, []);
 
-  const countText = (baseId: string, oneId: string, count: number) =>
-    intl.formatMessage({ id: count === 1 ? oneId : baseId }, { count: String(count) });
-  const chatCountLabel = (count: number) =>
-    countText("project.canvasChatCount", "project.canvasChatCountOne", count);
-  const untitledLabel = intl.formatMessage({ id: "taskList.untitled" });
-  const fitLabel = intl.formatMessage({ id: "project.canvasFit" });
-  const tidyLabel = intl.formatMessage({ id: "project.canvasTidy" });
-  const zoomInLabel = intl.formatMessage({ id: "project.canvasZoomIn" });
-  const zoomOutLabel = intl.formatMessage({ id: "project.canvasZoomOut" });
-  const worktreeAriaLabel = intl.formatMessage({ id: "taskList.managedWorktreeLabel" });
-
   // Klik kanan hanya meminjamkan gaya terpilih selama menu terbuka. selectedKey tidak
   // disentuh: terpilih = sesi aktif di panel kanan, jadi node kembali semula saat menu
   // dipilih atau ditutup (docs/fungu/kanvas.md).
   const menuTaskKey = menu?.kind === "task" ? menu.key : null;
   const menuDraftKey = menu?.kind === "draft" ? menu.key : null;
-
-  const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
-    // Satu-satunya penanda "terpilih": sesi yang sedang aktif di chat room. Saat chat room
-    // menampilkan draf (belum ada sesi), tidak ada node yang menyala (docs/fungu/kanvas.md).
-    const active = isTaskActive(node.task);
-    const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
-    // key wajib: elemen ini dipetakan sebagai array di dalam Fragment project (lihat render di bawah).
-    return (
-      <CanvasTaskNodeView
-        key={node.key}
-        node={node}
-        active={active}
-        dim={dim}
-        later={laterTaskKeys?.has(node.key) ?? false}
-        // `active` sudah memberi gaya solid; `selected` hanya dipinjam selama menu klik kanan
-        // terbuka sebagai penanda target (docs/fungu/kanvas.md).
-        selected={menuTaskKey === node.key}
-        dragging={draggingKey === node.key}
-        resizing={resizingKey === node.key}
-        title={node.task.title.trim() || untitledLabel}
-        worktreeLabel={formatWorktreeLabel(intl, node.task.worktreeRoot)}
-        worktreeAriaLabel={worktreeAriaLabel}
-        onKeyDown={handleNodeKeyDown}
-        onContextMenu={openMenu}
-      />
-    );
-  };
-
-  // Fungu: draf mengikuti redup project seperti chat-nya; tidak ada state terpilih permanen.
-  const renderDraft = (node: CanvasDraftNode, projectKeyValue: string) => {
-    const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
-    // key wajib: sama seperti renderTask, elemen ini dipetakan sebagai array di dalam Fragment project.
-    return (
-      <CanvasDraftNodeView
-        key={node.key}
-        node={node}
-        dim={dim}
-        selected={menuDraftKey === node.key}
-        dragging={draggingKey === node.key}
-        resizing={resizingKey === node.key}
-        title={firstPromptLine(node.draft.text) || untitledLabel}
-        onKeyDown={handleNodeKeyDown}
-        onContextMenu={openDraftMenu}
-      />
-    );
-  };
-
-  const renderProject = (node: CanvasProjectNode) => {
-    const name =
-      node.kind === "unassigned"
-        ? intl.formatMessage({ id: "project.canvasNoProject" })
-        : node.name;
-    return (
-      <CanvasProjectNodeView
-        node={node}
-        name={name}
-        countLabel={chatCountLabel(node.totalTaskCount)}
-        newChatLabel={intl.formatMessage({ id: "project.canvasNewChat" })}
-        toggleLabel={intl.formatMessage({
-          id: collapsed.has(node.key) ? "project.canvasExpand" : "project.canvasCollapse",
-        })}
-        selected={selectedKey === node.key}
-        dim={Boolean(selectedProjectKey && selectedProjectKey !== node.key)}
-        dragging={draggingKey === node.key}
-        resizing={resizingKey === node.key}
-        collapsed={collapsed.has(node.key)}
-        onKeyDown={handleNodeKeyDown}
-        {...(onCreateTaskInProject
-          ? {
-              onCreateChat: (projectNode: CanvasProjectNode) =>
-                onCreateTaskInProject(projectNode.project),
-            }
-          : {})}
-        onToggleCollapse={(projectNode) => toggleCollapsed(projectNode.key)}
-      />
-    );
-  };
-
-  const toolbar = (
-    <div className="fungu-canvas-toolbar" data-testid="fungu-canvas-toolbar">
-      <button
-        type="button"
-        aria-label={zoomOutLabel}
-        title={zoomOutLabel}
-        data-testid="fungu-canvas-zoom-out"
-        onClick={() => zoomFromCenter(1 / 1.2)}
-      >
-        <Minus className="size-3.5" />
-      </button>
-      <span className="fungu-canvas-zoom">{Math.round(camera.k * 100)}%</span>
-      <button
-        type="button"
-        aria-label={zoomInLabel}
-        title={zoomInLabel}
-        data-testid="fungu-canvas-zoom-in"
-        onClick={() => zoomFromCenter(1.2)}
-      >
-        <Plus className="size-3.5" />
-      </button>
-      <button
-        type="button"
-        aria-label={fitLabel}
-        title={fitLabel}
-        data-testid="fungu-canvas-fit"
-        onClick={fitView}
-      >
-        <Maximize2 className="size-3.5" />
-      </button>
-      <span className="fungu-canvas-toolbar-separator" aria-hidden="true" />
-      <button
-        type="button"
-        aria-label={tidyLabel}
-        title={tidyLabel}
-        data-testid="fungu-canvas-tidy"
-        onClick={tidyLayout}
-      >
-        <LayoutGrid className="size-3.5" />
-      </button>
-    </div>
-  );
 
   return (
     <div
@@ -698,7 +618,17 @@ export const CanvasView = memo(function CanvasView({
       />
       <CanvasHud
         hidden={hudHidden}
-        trailing={toolbar}
+        trailing={
+          <CanvasToolbar
+            zoomPercent={Math.round(camera.k * 100)}
+            onZoomOut={() => zoomFromCenter(1 / 1.2)}
+            onZoomIn={() => zoomFromCenter(1.2)}
+            onFit={fitView}
+            onTidy={tidyLayout}
+          />
+        }
+        showAll={peek}
+        onToggleShowAll={handleTogglePeek}
         onCreateTask={onCreateTask}
         onCreateProject={onCreateProject}
         onOpenCommandCenter={onOpenCommandCenter}
@@ -707,72 +637,47 @@ export const CanvasView = memo(function CanvasView({
         onOpenAutomations={onOpenAutomations}
         onOpenPluginStore={onOpenPluginStore}
       />
-      <div
-        className={cn(
-          "fungu-canvas-scene",
-          (panning || sceneMoving) && "is-moving",
-          rasterTick === 0 ? "is-reraster-a" : "is-reraster-b",
-        )}
-        style={
-          {
-            transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.k})`,
-            // Fungu: zoom kamera untuk CSS agar titik mengetik di node berjalan membesar saat zoom-out.
-            "--fungu-canvas-k": camera.k,
-          } as CSSProperties
-        }
-      >
-        <svg className="fungu-canvas-edges" aria-hidden="true">
-          <defs>
-            <marker
-              id={markerId}
-              viewBox="0 0 10 10"
-              refX="8.4"
-              refY="5"
-              markerWidth="7"
-              markerHeight="7"
-              orient="auto-start-reverse"
-              markerUnits="userSpaceOnUse"
-            >
-              <path d="M0,0.6 L9,5 L0,9.4 Z" fill="var(--fungu-canvas-edge-arrow)" />
-            </marker>
-          </defs>
-          {model.projects.map((project) => {
-            const dim = Boolean(selectedProjectKey && selectedProjectKey !== project.key);
-            return (
-              <Fragment key={`edges-${project.key}`}>
-                {project.tasks.map((task) => (
-                  <path
-                    key={`edge-${task.key}`}
-                    className={cn(
-                      "fungu-canvas-edge",
-                      laterTaskKeys?.has(task.key) && "is-later",
-                      dim && "is-dim",
-                    )}
-                    d={canvasEdgePath(project, task)}
-                    markerEnd={`url(#${markerId})`}
-                  />
-                ))}
-                {project.drafts.map((draft) => (
-                  <path
-                    key={`edge-${draft.key}`}
-                    className={cn("fungu-canvas-edge is-draft", dim && "is-dim")}
-                    d={canvasEdgePath(project, draft)}
-                    markerEnd={`url(#${markerId})`}
-                  />
-                ))}
-              </Fragment>
-            );
-          })}
-        </svg>
+      {peek ? (
+        <div className="fungu-canvas-peek-banner" data-testid="fungu-canvas-peek-banner">
+          <span>{intl.formatMessage({ id: "project.canvasShowAllActive" })}</span>
+          <button type="button" data-testid="fungu-canvas-peek-exit" onClick={handleTogglePeek}>
+            {intl.formatMessage({ id: "project.canvasShowAllExit" })}
+          </button>
+        </div>
+      ) : null}
 
-        {model.projects.map((project) => (
-          <Fragment key={project.key}>
-            {renderProject(project)}
-            {project.tasks.map((task) => renderTask(task, project.key))}
-            {project.drafts.map((draft) => renderDraft(draft, project.key))}
-          </Fragment>
-        ))}
-      </div>
+      <CanvasScene
+        model={model}
+        camera={camera}
+        panning={panning}
+        sceneMoving={sceneMoving}
+        rasterTick={rasterTick}
+        markerId={markerId}
+        peek={peek}
+        laterTaskKeys={laterTaskKeys}
+        focusedTaskKeySet={focusedTaskKeySet}
+        focusedProjectKeySet={focusedProjectKeySet}
+        collapsed={collapsed}
+        selectedKey={selectedKey}
+        selectedProjectKey={selectedProjectKey}
+        draggingKey={draggingKey}
+        resizingKey={resizingKey}
+        menuTaskKey={menuTaskKey}
+        menuDraftKey={menuDraftKey}
+        isTaskActive={isTaskActive}
+        onNodeKeyDown={handleNodeKeyDown}
+        onOpenTaskMenu={openMenu}
+        onOpenDraftMenu={openDraftMenu}
+        {...(onCreateTaskInProject
+          ? {
+              onCreateChat: (node: CanvasProjectNode) => onCreateTaskInProject(node.project),
+            }
+          : {})}
+        onToggleCollapse={(node) => toggleCollapsed(node.key)}
+        onFocusTask={focusPeekTask}
+        onFocusProject={focusPeekProject}
+        onLoadMore={loadMore}
+      />
 
       {menuElement}
       {renameElement}

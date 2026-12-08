@@ -3,10 +3,11 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
 } from "react";
-import { ChevronDown, GitBranch, Plus } from "lucide-react";
+import { ChevronDown, GitBranch, Plus, Target } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
   CanvasDraftNode,
+  CanvasMoreNode,
   CanvasNode,
   CanvasProjectNode,
   CanvasTaskNode,
@@ -49,10 +50,15 @@ export interface CanvasTaskNodeViewProps {
   dim: boolean;
   /** Fungu: chat "Nanti" (docs/fungu/chat-nanti.md); hanya redup, tanpa ikon/teks tambahan. */
   later: boolean;
+  /** Fungu: mode Lihat semua menandai chat yang belum difokuskan (docs/project-focus.md). */
+  ghost?: boolean;
   selected: boolean;
   dragging: boolean;
   resizing: boolean;
   title: string;
+  /** Fungu: aksi Fokuskan pada node redup di mode Lihat semua. */
+  onFocus?: () => void;
+  focusLabel?: string;
   /** `formatWorktreeLabel` result; null for chats that run in the workspace root. */
   worktreeLabel: string | null;
   /** `taskList.managedWorktreeLabel`, used as the icon's accessible name. */
@@ -67,10 +73,13 @@ export function CanvasTaskNodeView({
   active,
   dim,
   later,
+  ghost = false,
   selected,
   dragging,
   resizing,
   title,
+  onFocus,
+  focusLabel,
   worktreeLabel,
   worktreeAriaLabel,
   onKeyDown,
@@ -87,6 +96,7 @@ export function CanvasTaskNodeView({
         selected && "is-selected",
         active && "is-active",
         later && "is-later",
+        ghost && "is-ghost",
         dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",
@@ -120,6 +130,21 @@ export function CanvasTaskNodeView({
       <span className="fungu-canvas-node-title">{title}</span>
       {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}
       {node.status === "running" ? <CanvasRunningSweep /> : null}
+      {onFocus ? (
+        <button
+          type="button"
+          className="fungu-canvas-focus"
+          data-testid={`fungu-canvas-task-focus-${node.task.taskId}`}
+          aria-label={focusLabel}
+          title={focusLabel}
+          onClick={(event) => {
+            event.stopPropagation();
+            onFocus();
+          }}
+        >
+          <Target aria-hidden="true" />
+        </button>
+      ) : null}
       <CanvasResizeHandles />
     </div>
   );
@@ -198,8 +223,12 @@ export interface CanvasProjectNodeViewProps {
   node: CanvasProjectNode;
   name: string;
   countLabel: string;
+  /** Fungu: teks angka saat mode Lihat semua menampilkan `tampil / total`. */
+  countText?: string;
   newChatLabel: string;
   toggleLabel: string;
+  /** Fungu: project belum difokuskan pada mode Lihat semua. */
+  ghost?: boolean;
   selected: boolean;
   dim: boolean;
   dragging: boolean;
@@ -208,14 +237,19 @@ export interface CanvasProjectNodeViewProps {
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   onCreateChat?(node: CanvasProjectNode): void;
   onToggleCollapse(node: CanvasProjectNode): void;
+  /** Fungu: aksi Fokuskan pada node project redup di mode Lihat semua. */
+  onFocus?(): void;
+  focusLabel?: string;
 }
 
 export function CanvasProjectNodeView({
   node,
   name,
   countLabel,
+  countText,
   newChatLabel,
   toggleLabel,
+  ghost = false,
   selected,
   dim,
   dragging,
@@ -224,6 +258,8 @@ export function CanvasProjectNodeView({
   onKeyDown,
   onCreateChat,
   onToggleCollapse,
+  onFocus,
+  focusLabel,
 }: CanvasProjectNodeViewProps) {
   return (
     <div
@@ -231,6 +267,7 @@ export function CanvasProjectNodeView({
       className={cn(
         "fungu-canvas-node",
         node.kind === "unassigned" ? "fungu-canvas-node--unassigned" : "fungu-canvas-node--project",
+        ghost && "is-ghost",
         selected && "is-selected",
         dim && "is-dim",
         dragging && "is-dragging",
@@ -269,6 +306,23 @@ export function CanvasProjectNodeView({
           <Plus aria-hidden="true" />
         </button>
       ) : null}
+      {onFocus ? (
+        <button
+          type="button"
+          className="fungu-canvas-focus"
+          data-testid={`fungu-canvas-project-focus-${
+            node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
+          }`}
+          aria-label={focusLabel}
+          title={focusLabel}
+          onClick={(event) => {
+            event.stopPropagation();
+            onFocus();
+          }}
+        >
+          <Target aria-hidden="true" />
+        </button>
+      ) : null}
       {node.totalTaskCount > 0 ? (
         <button
           type="button"
@@ -276,14 +330,14 @@ export function CanvasProjectNodeView({
           data-testid={`fungu-canvas-toggle-${
             node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
           }`}
-          aria-label={`${countLabel}, ${toggleLabel}`}
-          title={`${countLabel} · ${toggleLabel}`}
+          aria-label={`${countText ?? countLabel}, ${toggleLabel}`}
+          title={`${countText ?? countLabel} · ${toggleLabel}`}
           onClick={(event) => {
             event.stopPropagation();
             onToggleCollapse(node);
           }}
         >
-          <span>{node.totalTaskCount}</span>
+          <span>{countText ?? node.totalTaskCount}</span>
           <ChevronDown className="fungu-canvas-chevron" aria-hidden="true" />
         </button>
       ) : (
@@ -293,5 +347,33 @@ export function CanvasProjectNodeView({
       )}
       <CanvasResizeHandles />
     </div>
+  );
+}
+
+/** Fungu: tombol "Muat lagi" di mode Lihat semua (docs/project-focus.md). */
+export function CanvasMoreNodeView({
+  node,
+  label,
+  onClick,
+}: {
+  node: CanvasMoreNode;
+  label: string;
+  onClick(): void;
+}) {
+  return (
+    <button
+      type="button"
+      className="fungu-canvas-more"
+      data-testid={`fungu-canvas-more-${node.groupKey}`}
+      style={canvasNodeStyle(node)}
+      aria-label={label}
+      title={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+    >
+      {label}
+    </button>
   );
 }

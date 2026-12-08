@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow Fokus — 4 Opsi (Fungu)</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--fg);font-family:"Segoe UI",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    background:radial-gradient(1200px 620px at 50% -10%,var(--bg-stage1),var(--bg-stage2)) fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  [hidden]{display:none !important}
+  button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer}
+  .list,.pal-list,.clusters{scrollbar-width:thin;scrollbar-color:var(--border-hover) transparent}
+  .list::-webkit-scrollbar,.pal-list::-webkit-scrollbar,.clusters::-webkit-scrollbar{width:9px}
+  .list::-webkit-scrollbar-thumb,.pal-list::-webkit-scrollbar-thumb,.clusters::-webkit-scrollbar-thumb{
+    background:var(--border-hover);border-radius:9px;border:2px solid transparent;background-clip:content-box
+  }
+  :where(button,input,[tabindex]):focus-visible{outline:2px solid color-mix(in oklab,var(--brand) 65%,transparent);outline-offset:1px}
+
+  /* ---------- Tokens (Fungu warm palette) ---------- */
+  :root[data-theme="dark"]{
+    --bg-stage1:#2a241c;--bg-stage2:#16120e;
+    --app:#1e1a16;--appbar:#241f1a;--panel:#241f1a;--popover:#2b2620;
+    --canvas:#191510;--dot:rgba(255,255,255,.055);
+    --border:rgba(255,255,255,.10);--border-hover:rgba(255,255,255,.20);--border-strong:rgba(255,255,255,.28);
+    --fg:#e7e5e4;--fg2:rgba(231,229,228,.64);--fg3:rgba(231,229,228,.36);
+    --surface:rgba(255,255,255,.05);--surface-hover:rgba(255,255,255,.09);--selected:rgba(255,255,255,.11);
+    --input:#241f1a;--brand:#e59a2e;--brand-soft:rgba(229,154,46,.13);--brand-line:rgba(229,154,46,.55);
+    --on-brand:#231a0c;--danger:#e06c5a;
+    --shadow:0 28px 70px rgba(0,0,0,.5),0 4px 14px rgba(0,0,0,.34);
+  }
+  :root[data-theme="light"]{
+    --bg-stage1:#fdfbf7;--bg-stage2:#efe8dc;
+    --app:#faf7f2;--appbar:#f4efe6;--panel:#ffffff;--popover:#ffffff;
+    --canvas:#fbf8f2;--dot:rgba(28,25,23,.10);
+    --border:rgba(28,25,23,.10);--border-hover:rgba(28,25,23,.22);--border-strong:rgba(28,25,23,.30);
+    --fg:#1c1917;--fg2:rgba(28,25,23,.66);--fg3:rgba(28,25,23,.42);
+    --surface:rgba(28,25,23,.04);--surface-hover:rgba(28,25,23,.07);--selected:rgba(28,25,23,.07);
+    --input:#ffffff;--brand:#b86f0c;--brand-soft:rgba(184,111,12,.10);--brand-line:rgba(184,111,12,.55);
+    --on-brand:#ffffff;--danger:#b4432f;
+    --shadow:0 28px 70px rgba(40,32,20,.18),0 4px 14px rgba(40,32,20,.10);
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:18px;
+    padding:10px 20px;border-bottom:1px solid var(--border);
+    background:color-mix(in oklab,var(--bg-stage2) 76%,transparent);backdrop-filter:blur(10px);
+  }
+  .brand{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .brand .dot{width:9px;height:9px;border-radius:999px;background:var(--brand);flex:none}
+  .badge{font-size:9px;font-weight:700;letter-spacing:.4px;color:var(--brand);border:1px solid var(--border);border-radius:4px;padding:1px 4px}
+  .tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    border:1px solid transparent;border-radius:8px;color:var(--fg2);font-size:12.5px;font-weight:500;
+    padding:6px 11px;white-space:nowrap;transition:background 120ms,color 120ms,border-color 120ms;
+  }
+  .tab:hover{background:var(--surface-hover);color:var(--fg)}
+  .tab.active{background:var(--selected);border-color:var(--border);color:var(--fg)}
+  .tab .k{font-family:ui-monospace,Consolas,monospace;font-size:10px;color:var(--fg3);margin-right:6px}
+  .tab.active .k{color:var(--brand)}
+  .theme-btn{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:999px;color:var(--fg2)}
+  .theme-btn:hover{background:var(--surface-hover);color:var(--fg)}
+  .theme-btn svg{width:15px;height:15px}
+
+  /* ---------- Page ---------- */
+  .stage{max-width:1440px;margin:0 auto;padding:22px 20px 40px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:0 2px 14px}
+  .page-head h1{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .page-head p{margin:3px 0 0;font-size:11.5px;color:var(--fg3)}
+  .legend-mode{font-size:10.5px;color:var(--fg3);white-space:nowrap;font-family:ui-monospace,Consolas,monospace}
+
+  /* ---------- App frame ---------- */
+  .app{
+    position:relative;display:flex;flex-direction:column;overflow:hidden;
+    height:min(720px,74vh);min-height:560px;background:var(--app);
+    border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);
+  }
+  .appbar{
+    flex:none;display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;
+    background:var(--appbar);border-bottom:1px solid var(--border);font-size:11px;color:var(--fg2);
+  }
+  .appbar .logo{width:14px;height:14px;border-radius:999px;background:var(--brand);opacity:.9;flex:none}
+  .appbar .appname{font-size:11.5px;font-weight:600;color:var(--fg)}
+  .appbar .crumb{margin:0 auto;display:flex;align-items:center;gap:6px;color:var(--fg2)}
+  .appbar .crumb svg{width:12px;height:12px;color:var(--brand)}
+  .appbar .win{display:flex;align-items:center;gap:10px;color:var(--fg3)}
+  .appbar .win svg{width:12px;height:12px}
+  .appbody{position:relative;display:flex;flex:1;min-height:0}
+
+  /* ---------- Canvas ---------- */
+  .canvas{position:relative;flex:1;min-width:0;overflow:hidden;background:
+    radial-gradient(circle,var(--dot) 1px,transparent 1px) 0 0/22px 22px,var(--canvas)}
+  .hud{position:absolute;top:14px;left:14px;z-index:5;display:flex;align-items:center;gap:8px}
+  .hud-btn{
+    display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;
+    border:1px solid var(--border);background:color-mix(in oklab,var(--app) 72%,transparent);
+    color:var(--fg);font-size:11.5px;backdrop-filter:blur(4px);transition:background 120ms,border-color 120ms;
+  }
+  .hud-btn:hover{background:var(--surface-hover);border-color:var(--border-hover)}
+  .hud-btn svg{width:13px;height:13px}
+  .hud-btn.primary{border-color:var(--brand-line);color:var(--brand);background:transparent}
+  .hud-btn.primary:hover{background:var(--brand-soft)}
+  .hud-btn.icon{width:30px;padding:0;justify-content:center;color:var(--fg2)}
+  .hud-btn.icon:hover{color:var(--fg)}
+  .hud-btn.active{border-color:var(--brand-line);color:var(--brand);background:var(--brand-soft)}
+  .hud-sep{width:1px;height:18px;background:var(--border);margin:0 2px}
+  .zoom{display:flex;align-items:center;height:30px;border:1px solid var(--border);border-radius:7px;
+    background:color-mix(in oklab,var(--app) 72%,transparent);overflow:hidden}
+  .zoom span{font-size:11px;color:var(--fg2);padding:0 8px;font-variant-numeric:tabular-nums}
+  .zoom button{width:26px;height:28px;display:grid;place-items:center;color:var(--fg2)}
+  .zoom button:hover{background:var(--surface-hover);color:var(--fg)}
+  .zoom svg{width:12px;height:12px}
+
+  .clusters{position:relative;display:flex;flex-wrap:wrap;gap:44px 56px;padding:74px 34px 40px;height:100%;align-content:flex-start;overflow:auto}
+  .cluster{display:flex;flex-direction:column;gap:7px;min-width:216px;max-width:228px}
+  .cluster-head{
+    display:flex;align-items:center;gap:7px;height:24px;padding:0 8px;border-radius:6px;
+    font-size:10.5px;font-weight:600;color:var(--fg2);letter-spacing:.01em;width:fit-content;max-width:100%;
+    border:1px dashed transparent;transition:opacity 120ms,color 120ms,border-color 120ms;
+  }
+  .cluster-head svg{width:12px;height:12px;color:var(--fg3);flex:none}
+  .cluster-head .n{margin-left:2px;font-size:9.5px;color:var(--fg3);font-variant-numeric:tabular-nums}
+  .cluster.ghost .cluster-head{opacity:.55;border-color:var(--border)}
+  .cluster.ghost .cluster-head:hover{opacity:1;color:var(--fg);border-color:var(--border-hover)}
+  .card{
+    position:relative;width:100%;text-align:left;padding:8px 10px;border-radius:7px;
+    background:var(--brand-soft);border:1px solid var(--brand-line);
+    font-size:11.5px;line-height:1.35;color:var(--fg);
+    transition:background 120ms,border-color 120ms,opacity 120ms,transform 120ms;
+    display:block;
+  }
+  .card:hover{background:color-mix(in oklab,var(--brand) 18%,transparent)}
+  .card:active{transform:scale(.995)}
+  .card.active{background:color-mix(in oklab,var(--brand) 24%,transparent);border-color:var(--brand)}
+  .card.ghost{opacity:.42;border-style:dashed;background:transparent}
+  .card.ghost:hover{opacity:1;background:var(--brand-soft);border-style:solid}
+  /* Node chat yang sedang dibuka tapi belum difokuskan: ada karena aturan "sedang dibuka". */
+  .card.temp{opacity:.72;border-style:dashed;background:transparent;padding-bottom:28px}
+  .card.temp:hover{opacity:1;background:var(--brand-soft);border-style:solid}
+  .card.temp .focus-pill{display:inline-flex;top:auto;bottom:6px;right:7px;background:transparent;color:var(--brand);border:1px solid var(--brand-line);box-shadow:none}
+  .card.temp .focus-pill svg{width:9px;height:9px}
+  .card .focus-pill{
+    position:absolute;top:-9px;right:6px;display:none;align-items:center;gap:4px;height:19px;padding:0 7px;
+    border-radius:999px;background:var(--brand);color:var(--on-brand);font-size:9.5px;font-weight:600;
+    box-shadow:0 2px 8px rgba(0,0,0,.35);
+  }
+  .card .focus-pill svg{width:10px;height:10px}
+  .card.ghost:hover .focus-pill,.card.ghost:focus-visible .focus-pill{display:inline-flex}
+  .cluster-head .focus-pill{
+    display:none;align-items:center;gap:4px;margin-left:auto;height:18px;padding:0 6px;border-radius:999px;
+    background:var(--brand);color:var(--on-brand);font-size:9px;font-weight:600;
+  }
+  .cluster.ghost .cluster-head:hover .focus-pill{display:inline-flex}
+  .cluster.ghost .cluster-head .focus-pill{display:inline-flex;opacity:.72}
+  .cluster.ghost .cluster-head:hover .focus-pill{opacity:1}
+  .empty-note{font-size:10.5px;color:var(--fg3);border:1px dashed var(--border);border-radius:7px;padding:10px;text-align:center}
+
+  .peek-banner{
+    position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;
+    padding:6px 8px 6px 12px;border-radius:999px;border:1px solid var(--brand-line);background:var(--app);
+    font-size:11px;color:var(--fg2);box-shadow:0 6px 20px rgba(0,0,0,.24);white-space:nowrap;
+  }
+  .peek-banner strong{color:var(--brand);font-weight:600}
+  .peek-banner button{font-size:10.5px;color:var(--fg2);padding:3px 8px;border-radius:999px;border:1px solid var(--border)}
+  .peek-banner button:hover{color:var(--fg);border-color:var(--border-hover);background:var(--surface-hover)}
+  .more-row{
+    width:100%;padding:7px 10px;border:1px dashed var(--border);border-radius:7px;
+    color:var(--brand);font-size:10.5px;text-align:left;background:transparent;
+    transition:background 120ms,border-color 120ms;
+  }
+  .more-row:hover{background:var(--brand-soft);border-color:var(--brand-line)}
+
+  .toast{
+    position:absolute;left:14px;bottom:14px;z-index:8;display:flex;align-items:center;gap:7px;
+    padding:7px 11px;border-radius:7px;border:1px solid var(--border);background:var(--popover);
+    font-size:11px;color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.28);
+  }
+  .toast svg{width:12px;height:12px;color:var(--brand)}
+
+  /* ---------- E: quick popover (non-modal) ---------- */
+  .quickpop{
+    position:absolute;top:52px;left:14px;z-index:12;width:326px;max-height:66%;
+    display:flex;flex-direction:column;background:var(--popover);border:1px solid var(--border-strong);
+    border-radius:10px;box-shadow:var(--shadow);overflow:hidden;
+  }
+  .quick-head{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-bottom:1px solid var(--border);
+    font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--fg3)}
+  .quick-count{margin-left:auto;font-size:9.5px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--fg3)}
+  .quick-list{flex:1;min-height:0;overflow:auto;padding:5px;display:flex;flex-direction:column;gap:1px}
+  .q-row{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:3px 8px;border-radius:6px;text-align:left;transition:background 100ms}
+  .q-row:hover{background:var(--surface-hover)}
+  .q-row .ico{width:20px;height:20px;flex:none;display:grid;place-items:center;border-radius:5px;background:var(--surface);color:var(--fg3)}
+  .q-row .ico svg{width:11px;height:11px}
+  .q-row .txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+  .q-row .ttl{font-size:11.5px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+  .q-row .meta{font-size:9.5px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .q-row .plus{width:20px;height:20px;flex:none;display:grid;place-items:center;border-radius:5px;color:var(--fg3);opacity:0;transition:opacity 100ms,background 100ms,color 100ms}
+  .q-row .plus svg{width:12px;height:12px}
+  .q-row:hover .plus{opacity:1;color:var(--brand);background:var(--brand-soft)}
+  .quick-foot{flex:none;display:flex;align-items:center;gap:8px;min-height:32px;padding:5px 10px;border-top:1px solid var(--border);font-size:9.5px;color:var(--fg3)}
+  .quick-foot button{margin-left:auto;font-size:9.5px;color:var(--brand);white-space:nowrap;padding:2px 5px;border-radius:4px}
+  .quick-foot button:hover{background:var(--brand-soft)}
+
+  /* ---------- Chat pane ---------- */
+  .chatpane{flex:none;width:322px;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--border)}
+  .chat-head{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-bottom:1px solid var(--border);font-size:11.5px;color:var(--fg2)}
+  .chat-head .name{min-width:0;flex:1;truncate;color:var(--fg);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-head svg{width:12px;height:12px;color:var(--fg3);flex:none}
+  .chat-body{flex:1;display:grid;place-items:center;padding:20px;text-align:center}
+  .chat-body p{font-size:11px;color:var(--fg3);max-width:210px;line-height:1.5;margin:0}
+  .composer{margin:10px 12px 12px;flex:none;min-height:64px;border:1px solid var(--border);border-radius:9px;padding:10px;font-size:11px;color:var(--fg3);background:var(--input)}
+  .composer .row{margin-top:18px;display:flex;align-items:center;gap:6px;color:var(--fg3);font-size:10.5px}
+
+  /* ---------- Overlay backdrop ---------- */
+  .backdrop{position:absolute;inset:0;z-index:20;background:rgba(9,7,5,.5)}
+
+  /* ---------- A: Focus dialog ---------- */
+  .dialog{
+    position:absolute;z-index:30;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:min(94%,636px);height:min(86%,486px);display:flex;flex-direction:column;
+    background:var(--popover);border:1px solid var(--border-strong);border-radius:14px;box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .dlg-head{flex:none;display:flex;align-items:flex-start;gap:10px;padding:16px 18px 0}
+  .dlg-head .txt{min-width:0;flex:1}
+  .dlg-title{font-size:14.5px;font-weight:600}
+  .dlg-desc{font-size:11px;color:var(--fg2);margin-top:3px;line-height:1.45}
+  .x-btn{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:6px;color:var(--fg3)}
+  .x-btn:hover{background:var(--surface-hover);color:var(--fg)}
+  .x-btn svg{width:14px;height:14px}
+  .dlg-search{padding:12px 18px 2px;flex:none}
+  .search-wrap{position:relative}
+  .search-wrap svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--fg3)}
+  .search-wrap input{
+    width:100%;height:32px;background:var(--input);border:1px solid var(--border);border-radius:7px;
+    padding:0 10px 0 30px;font-size:12px;color:var(--fg);outline:none;
+  }
+  .search-wrap input::placeholder{color:var(--fg3)}
+  .search-wrap input:focus{border-color:var(--border-hover)}
+  .dlg-grid{flex:1;min-height:0;display:grid;grid-template-columns:206px minmax(0,1fr);gap:10px;padding:10px 14px 14px}
+  .dlg-col{min-height:0;display:flex;flex-direction:column}
+  .dlg-col.left{border-right:1px solid var(--border);padding-right:8px}
+  .col-head{flex:none;display:flex;align-items:center;gap:6px;height:26px;padding:0 6px;font-size:10px;font-weight:600;color:var(--fg3);letter-spacing:.03em;text-transform:uppercase}
+  .col-head .hint{margin-left:auto;font-size:9.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--fg3)}
+  .list{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px;padding:0 2px 4px;scrollbar-width:thin}
+  .p-row{
+    display:flex;align-items:center;gap:7px;width:100%;height:32px;padding:0 6px;border-radius:6px;
+    font-size:12px;color:var(--fg);text-align:left;transition:background 100ms;
+  }
+  .p-row:hover{background:var(--surface-hover)}
+  .p-row.sel{background:var(--selected)}
+  .p-row svg{width:13px;height:13px;color:var(--fg3);flex:none}
+  .p-row .nm{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-row .cnt{font-size:9.5px;color:var(--fg3);background:var(--surface);border-radius:999px;padding:1px 6px;font-variant-numeric:tabular-nums}
+  .cb{width:15px;height:15px;flex:none;border-radius:4px;border:1.5px solid var(--fg3);display:grid;place-items:center;transition:background 120ms,border-color 120ms}
+  .cb.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+  .cb svg{width:10px;height:10px;color:var(--on-brand);display:none}
+  .cb.on svg{display:block}
+  .c-row{
+    display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 6px;border-radius:6px;
+    font-size:12px;color:var(--fg);text-align:left;transition:background 100ms;
+  }
+  .c-row:hover{background:var(--surface-hover)}
+  .c-row .ttl{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .c-row .proj{font-size:9.5px;color:var(--fg3);flex:none;max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dlg-note{flex:none;margin:0 18px 12px;padding:6px 9px;border-radius:6px;background:var(--brand-soft);border:1px solid var(--brand-line);font-size:10.5px;color:var(--fg2)}
+  .dlg-note b{color:var(--brand);font-weight:600}
+  .empty{font-size:11px;color:var(--fg3);text-align:center;padding:18px 8px}
+
+  /* ---------- B: command palette ---------- */
+  .palette-wrap{position:absolute;inset:0;z-index:30;display:flex;justify-content:center;align-items:flex-start;padding-top:9%;background:rgba(9,7,5,.42)}
+  .palette{
+    width:min(92%,604px);background:var(--popover);border:1px solid var(--border-strong);border-radius:12px;
+    box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;max-height:70%;
+  }
+  .pal-input{display:flex;align-items:center;gap:9px;height:46px;padding:0 14px;border-bottom:1px solid var(--border);flex:none}
+  .pal-input svg{width:14px;height:14px;color:var(--fg3);flex:none}
+  .pal-input input{flex:1;min-width:0;background:none;border:none;outline:none;font-size:13px;color:var(--fg)}
+  .pal-input input::placeholder{color:var(--fg3)}
+  .pal-input .scope{font-size:9.5px;color:var(--fg3);border:1px solid var(--border);border-radius:4px;padding:2px 5px;white-space:nowrap}
+  .pal-list{flex:1;min-height:0;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:1px}
+  .pal-row{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:0 8px;border-radius:6px;text-align:left}
+  .pal-row:hover,.pal-row.sel{background:var(--surface-hover)}
+  .pal-row .ico{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:5px;background:var(--surface);color:var(--fg2)}
+  .pal-row .ico svg{width:12px;height:12px}
+  .pal-row .body{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+  .pal-row .ttl{font-size:12.5px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pal-row .meta{font-size:10px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pal-row .act{display:flex;align-items:center;gap:6px;flex:none;font-size:10.5px;color:var(--brand)}
+  .pal-row .act kbd{font-family:ui-monospace,Consolas,monospace;font-size:9px;border:1px solid var(--border);border-radius:3px;padding:1px 4px;color:var(--fg2);background:var(--surface)}
+  .pal-row .state{font-size:10px;color:var(--fg3);flex:none}
+  .pal-foot{flex:none;display:flex;align-items:center;gap:12px;height:32px;padding:0 12px;border-top:1px solid var(--border);font-size:10px;color:var(--fg3)}
+  .pal-foot kbd{font-family:ui-monospace,Consolas,monospace;font-size:9px;border:1px solid var(--border);border-radius:3px;padding:1px 4px;color:var(--fg2);background:var(--surface)}
+  .pal-foot .sp{margin-left:auto;color:var(--brand)}
+
+  /* ---------- Legend ---------- */
+  .legend{margin-top:14px;border:1px solid var(--border);border-radius:10px;background:color-mix(in oklab,var(--panel) 55%,transparent);padding:14px 16px}
+  .legend-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .opt-tag{font-size:9.5px;font-weight:700;letter-spacing:.06em;color:var(--brand);border:1px solid var(--brand-line);border-radius:4px;padding:2px 6px}
+  .legend-head h2{margin:0;font-size:13px;font-weight:600}
+  .legend-head .metric{margin-left:auto;font-size:10.5px;color:var(--fg2);border:1px solid var(--border);border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .legend-head .metric b{color:var(--brand);font-weight:600}
+  .flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:11px;font-size:10px;color:var(--fg3)}
+  .flow-label{font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--fg3);min-width:58px}
+  .chip{font-size:10.5px;color:var(--fg2);border:1px solid var(--border);border-radius:999px;padding:2px 8px;background:var(--surface)}
+  .chip.hot{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}
+  .chip.dead{color:var(--fg3);text-decoration:line-through;opacity:.65}
+  .arrow{color:var(--fg3);margin:0 4px}
+  .tradeoff{margin:9px 0 0;font-size:10.5px;color:var(--fg3);line-height:1.5}
+  .tradeoff b{color:var(--fg2);font-weight:500}
+
+  @media (max-width: 900px){
+    .chatpane{display:none}
+    .stage{padding:16px 12px 30px}
+    .dialog{width:96%}
+    .dlg-grid{grid-template-columns:180px minmax(0,1fr)}
+    .page-head{display:none}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span>Fungu <span class="badge">PREVIEW</span></div>
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-opt="a"><span class="k">A</span>Dialog satu-klik</button>
+    <button class="tab" data-opt="b"><span class="k">B</span>Fokuskan dari Ctrl K</button>
+    <button class="tab" data-opt="c"><span class="k">C</span>Lihat semua di kanvas</button>
+    <button class="tab" data-opt="d"><span class="k">D</span>Popover cepat</button>
+  </nav>
+  <button class="theme-btn" id="themeBtn" aria-label="Ganti tema" title="Ganti tema"></button>
+</header>
+
+<main class="stage">
+  <div class="page-head">
+    <div>
+      <h1>Flow Fokus — 4 opsi</h1>
+      <p>Pratinjau interaktif. State demo hanya hidup di halaman ini; tidak ada data nyata.</p>
+    </div>
+    <span class="legend-mode" id="modeLabel">opsi a</span>
+  </div>
+
+  <div class="app" id="app">
+    <div class="appbar">
+      <span class="logo"></span>
+      <span class="appname">Fungu</span>
+      <span class="crumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="crumbText">Fungu / M4-1 Kerangka UI</span></span>
+      <span class="win"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+    </div>
+
+    <div class="appbody">
+      <section class="canvas">
+        <div class="hud" id="hud"></div>
+        <div class="peek-banner" id="peekBanner" hidden>
+          <span><strong>Lihat semua</strong> · tidak mengubah fokus</span>
+          <button id="peekExit">Keluar</button>
+        </div>
+        <div class="clusters" id="clusters"></div>
+        <div class="quickpop" id="quickPop" hidden>
+          <div class="quick-head">
+            <span>Belum difokuskan</span>
+            <span class="quick-count" id="quickCount"></span>
+          </div>
+          <div class="quick-list" id="quickList"></div>
+          <div class="quick-foot">
+            <span>Klik item = langsung fokus, popover tetap terbuka</span>
+            <button id="quickAll">Dialog lengkap…</button>
+          </div>
+        </div>
+        <div class="toast" id="toast" hidden></div>
+      </section>
+
+      <aside class="chatpane">
+        <div class="chat-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="name" id="chatName">M4-1 Kerangka UI</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+        </div>
+        <div class="chat-body"><p>Panel percakapan tetap seperti sekarang. Mockup ini hanya mengubah jalur fokus.</p></div>
+        <div class="composer">Tanyakan perubahan lanjutan…<div class="row">+ &nbsp; Mode: Ask before changes</div></div>
+      </aside>
+    </div>
+
+    <div class="backdrop" id="backdrop" hidden></div>
+
+    <!-- Opsi A -->
+    <div class="dialog" id="focusDialog" role="dialog" aria-label="Fokus" hidden>
+      <div class="dlg-head">
+        <div class="txt">
+          <div class="dlg-title">Fokus</div>
+          <div class="dlg-desc">Klik baris mana pun untuk langsung memfokuskan. Chat otomatis memfokuskan project-nya.</div>
+        </div>
+        <button class="x-btn" id="dlgClose" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="dlg-search">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+          <input id="dlgSearch" placeholder="Cari project atau chat">
+        </div>
+      </div>
+      <div class="dlg-grid">
+        <div class="dlg-col left">
+          <div class="col-head">Projects <span class="hint">klik = fokus</span></div>
+          <div class="list" id="dlgProjects"></div>
+        </div>
+        <div class="dlg-col">
+          <div class="col-head">Chats <span class="hint">klik = fokus</span></div>
+          <div class="list" id="dlgChats"></div>
+        </div>
+      </div>
+      <div class="dlg-note"><b>Baru:</b> tidak perlu memilih project dulu. Chat yang difokuskan mencentang project-nya sendiri, dan centang chat lama tetap tersimpan.</div>
+    </div>
+
+    <!-- Opsi B -->
+    <div class="palette-wrap" id="paletteWrap" hidden>
+      <div class="palette" role="dialog" aria-label="Command center">
+        <div class="pal-input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+          <input id="palInput" placeholder="Cari chat atau project…" autocomplete="off">
+          <span class="scope">Ctrl K</span>
+        </div>
+        <div class="pal-list" id="palList"></div>
+        <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> pilih</span><span><kbd>⇧ Enter</kbd> fokuskan</span><span><kbd>Esc</kbd> tutup</span><span class="sp">Fokuskan tanpa dialog</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="legend" id="legend"></section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var projects = [
+    {id:"p1", name:"SipilOne"},
+    {id:"p2", name:"Fungu"},
+    {id:"p3", name:"Skripsi"},
+    {id:"p4", name:"Klien Lama"}
+  ];
+  var tasks = [
+    {id:"t1", projectId:"p1", title:"M2-2 UI kolaborasi anggota proyek & penanda tangan lisani"},
+    {id:"t2", projectId:"p1", title:"M2 backend (Anggota & peran proyek)"},
+    {id:"t3", projectId:"p1", title:"Tambah kewajiban claude-design di skill mulai-sesi"},
+    {id:"t4", projectId:"p2", title:"M4-1 Kerangka UI"},
+    {id:"t5", projectId:"p2", title:"M1-4 Kerangka UI"},
+    {id:"t6", projectId:"p2", title:"Ambil ikon Tanpa Bikin Ulang"},
+    {id:"t7", projectId:"p3", title:"Cek file commit atau push"},
+    {id:"t8", projectId:"p3", title:"Import skill dari Repo GitHub"},
+    {id:"t9", projectId:null, title:"Mulai sesi SipilOne"},
+    {id:"t10", projectId:null, title:"Sebutkan 100 Kata Indonesia"},
+    {id:"t11", projectId:null, title:"hi"},
+    {id:"t12", projectId:null, title:"hai"}
+  ];
+  // Data uji skala: satu project berisi 300 chat, untuk melihat perilaku C saat daftar panjang.
+  for(var ai = 1; ai <= 300; ai++){
+    tasks.push({
+      id:"a"+ai,
+      projectId:"p4",
+      title:"Sesi arsip "+("000"+ai).slice(-3)+" — revisi desain klien"
+    });
+  }
+
+  var state = {
+    opt:"a",
+    focusedProjects:new Set(["p2"]),
+    focusedTasks:new Set(["t4"]),
+    activeTask:"t4",
+    dialogOpen:false,
+    dialogProject:"p2",
+    dlgQuery:"",
+    peek:false,
+    peekLimit:{},
+    dlgShowAll:false,
+    paletteOpen:false,
+    palQuery:"",
+    palIndex:0,
+    quickOpen:false,
+    toastTimer:null
+  };
+
+  var ICONS = {
+    target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>',
+    folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    message:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>',
+    search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>',
+    plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+    fit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>',
+    sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
+    moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>'
+  };
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function projectOf(task){ return projects.filter(function(p){ return p.id === task.projectId; })[0] || null; }
+  function taskById(id){ return tasks.filter(function(t){ return t.id === id; })[0] || null; }
+  function projectById(id){ return projects.filter(function(p){ return p.id === id; })[0] || null; }
+  function projectName(task){ var p = projectOf(task); return p ? p.name : "Tanpa project"; }
+
+  // ---------- HUD ----------
+  function renderHud(){
+    var h = '<button class="hud-btn primary">'+ICONS.plus+' New task</button>'+
+            '<button class="hud-btn icon" title="Cari">'+ICONS.search+'</button>'+
+            '<button class="hud-btn icon'+(state.opt==="d"&&state.quickOpen?" active":"")+'" id="hudTarget" title="Fokus" data-testid="hud-focus">'+ICONS.target+'</button>';
+    if(state.opt === "c"){
+      h += '<button class="hud-btn icon'+(state.peek?" active":"")+'" id="hudEye" title="Lihat semua">'+ICONS.eye+'</button>';
+    }
+    h += '<span class="hud-sep"></span>'+
+         '<div class="zoom"><button title="Perkecil">'+ICONS.minus+'</button><span>97%</span><button title="Perbesar">'+ICONS.plus+'</button><button title="Pas kanvas">'+ICONS.fit+'</button></div>';
+    $("hud").innerHTML = h;
+
+    var target = $("hudTarget");
+    if(target) target.onclick = function(){
+      if(state.opt === "a") openDialog();
+      else if(state.opt === "b") openPalette();
+      else if(state.opt === "d"){ state.quickOpen = !state.quickOpen; renderAll(); }
+    };
+    var eye = $("hudEye");
+    if(eye) eye.onclick = function(){
+      state.peek = !state.peek;
+      if(!state.peek) state.peekLimit = {};
+      renderAll();
+    };
+  }
+
+  // ---------- Canvas ----------
+  function setActive(id){
+    var t = taskById(id); if(!t) return;
+    state.activeTask = id;
+    $("chatName").textContent = t.title;
+    $("crumbText").textContent = projectName(t) + " / " + t.title;
+  }
+
+  // Mode Lihat semua tidak merender seluruh isi project sekaligus: tiap cluster mulai dari
+  // PEEK_LIMIT node, lalu "Muat lagi" menambah PEEK_PAGE. Tanpa batas, project 300 chat
+  // membuat kolom sangat panjang dan render berat di frame pertama.
+  var PEEK_LIMIT = 8;
+  var PEEK_PAGE = 20;
+
+  function cardHtml(t, showAll){
+    var focused = state.focusedTasks.has(t.id);
+    var temp = !focused && t.id === state.activeTask;
+    var cardGhost = showAll && !focused && !temp;
+    var cls = "card" + (cardGhost?" ghost":"") + (temp?" temp":"") +
+              (state.activeTask===t.id && !cardGhost && !temp ? " active":"");
+    var pill = (cardGhost || temp) ? '<span class="focus-pill" data-focus-task="'+t.id+'">'+ICONS.target+' Fokuskan</span>' : '';
+    return '<button class="'+cls+'" data-task="'+t.id+'" title="'+esc(t.title)+(temp?" — sedang dibuka, belum difokuskan":"")+'">'+esc(t.title)+pill+
+           '</button>';
+  }
+
+  function moreRowHtml(key, hidden){
+    return '<button class="more-row" data-more-project="'+key+'">Muat lagi '+
+      Math.min(PEEK_PAGE, hidden)+' · sisa '+hidden+'</button>';
+  }
+
+  function renderCanvas(){
+    var showAll = state.peek;
+    var html = "";
+
+    projects.forEach(function(p){
+      var projFocused = state.focusedProjects.has(p.id);
+      var items = tasks.filter(function(t){ return t.projectId === p.id; });
+      // Chat yang sedang dibuka tetap tampil walau belum difokuskan (aturan "sedang dibuka"),
+      // jadi node sementara ini memang ada di kanvas dan bisa diberi aksi Fokuskan.
+      var activeTemp = items.some(function(t){ return t.id === state.activeTask && !state.focusedTasks.has(t.id); });
+      var visible = items.filter(function(t){
+        return showAll || state.focusedTasks.has(t.id) || t.id === state.activeTask;
+      });
+      if(!showAll && !projFocused && !activeTemp) return;
+
+      var limit = showAll ? (state.peekLimit[p.id] || PEEK_LIMIT) : Infinity;
+      var hidden = Math.max(0, visible.length - limit);
+      var shown = visible.slice(0, limit);
+      var ghost = showAll ? !projFocused : (!projFocused && activeTemp);
+      var countLabel = showAll ? (shown.length + " / " + items.length) : items.length;
+      html += '<div class="cluster'+(ghost?" ghost":"")+'" data-project="'+p.id+'">';
+      html += '<div class="cluster-head" data-project="'+p.id+'" title="'+(ghost?"Fokuskan project":"")+'">'+ICONS.folder+
+              '<span class="nm">'+esc(p.name)+'</span><span class="n">'+countLabel+'</span>'+
+              (ghost ? '<span class="focus-pill" data-focus-project="'+p.id+'">'+ICONS.target+' Fokuskan</span>' : '')+
+              '</div>';
+
+      if(!shown.length){
+        html += '<div class="empty-note">Belum ada chat difokuskan</div>';
+      } else {
+        shown.forEach(function(t){ html += cardHtml(t, showAll); });
+        if(hidden > 0) html += moreRowHtml(p.id, hidden);
+      }
+      html += '</div>';
+    });
+
+    // Tanpa project
+    var unassigned = tasks.filter(function(t){ return t.projectId === null; });
+    var visibleU = unassigned.filter(function(t){
+      return showAll || state.focusedTasks.has(t.id) || t.id === state.activeTask;
+    });
+    var activeTempU = unassigned.some(function(t){ return t.id === state.activeTask && !state.focusedTasks.has(t.id); });
+    if(showAll || visibleU.length){
+      var limitU = showAll ? (state.peekLimit.none || PEEK_LIMIT) : Infinity;
+      var hiddenU = Math.max(0, visibleU.length - limitU);
+      var shownU = visibleU.slice(0, limitU);
+      html += '<div class="cluster'+(showAll || activeTempU ? " ghost":"")+'">';
+      html += '<div class="cluster-head">'+ICONS.message+'<span class="nm">Tanpa project</span><span class="n">'+
+              (showAll ? shownU.length + " / " + unassigned.length : unassigned.length)+'</span></div>';
+      if(!shownU.length){
+        html += '<div class="empty-note">Belum ada chat difokuskan</div>';
+      } else {
+        shownU.forEach(function(t){ html += cardHtml(t, showAll); });
+        if(hiddenU > 0) html += moreRowHtml("none", hiddenU);
+      }
+      html += '</div>';
+    }
+
+    $("clusters").innerHTML = html;
+    $("peekBanner").hidden = !(state.opt === "c" && state.peek);
+  }
+
+  $("clusters").addEventListener("click", function(e){
+    var more = e.target.closest("[data-more-project]");
+    if(more){
+      var key = more.getAttribute("data-more-project");
+      var y = $("clusters").scrollTop;
+      state.peekLimit[key] = (state.peekLimit[key] || PEEK_LIMIT) + PEEK_PAGE;
+      renderCanvas();
+      $("clusters").scrollTop = y;
+      return;
+    }
+    var focusTaskBtn = e.target.closest("[data-focus-task]");
+    if(focusTaskBtn){
+      e.stopPropagation();
+      focusTask(focusTaskBtn.getAttribute("data-focus-task"));
+      return;
+    }
+    var focusProjectBtn = e.target.closest("[data-focus-project]");
+    if(focusProjectBtn){
+      e.stopPropagation();
+      focusProject(focusProjectBtn.getAttribute("data-focus-project"));
+      return;
+    }
+    var head = e.target.closest(".cluster-head[data-project]");
+    if(head && state.peek){
+      focusProject(head.getAttribute("data-project"));
+      return;
+    }
+    var card = e.target.closest(".card[data-task]");
+    if(card){
+      setActive(card.getAttribute("data-task"));
+      renderCanvas();
+    }
+  });
+
+  // ---------- Mutations ----------
+  function focusTask(id){
+    var t = taskById(id); if(!t) return;
+    state.focusedTasks.add(id);
+    if(t.projectId) state.focusedProjects.add(t.projectId);
+    setActive(id);
+    renderAll();
+    flash(t.title + " difokuskan");
+  }
+  function focusProject(id){
+    var p = projectById(id); if(!p) return;
+    state.focusedProjects.add(id);
+    if(state.opt === "a") state.dialogProject = id;
+    renderAll();
+    flash("Project " + p.name + " difokuskan");
+  }
+  function toggleProject(id){
+    if(state.focusedProjects.has(id)) state.focusedProjects.delete(id);
+    else state.focusedProjects.add(id);
+    state.dialogProject = id;
+    renderAll();
+  }
+  function toggleTask(id){
+    if(state.focusedTasks.has(id)){
+      state.focusedTasks.delete(id);
+    } else {
+      state.focusedTasks.add(id);
+      var t = taskById(id);
+      if(t && t.projectId) state.focusedProjects.add(t.projectId);
+    }
+    renderAll();
+  }
+  function flash(msg){
+    var el = $("toast");
+    el.innerHTML = ICONS.check + "<span>" + esc(msg) + "</span>";
+    el.hidden = false;
+    if(state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function(){ el.hidden = true; }, 2200);
+  }
+
+  // ---------- A: dialog ----------
+  function openDialog(){
+    state.dialogOpen = true;
+    renderDialog();
+  }
+  function closeDialog(){
+    state.dialogOpen = false;
+    renderAll();
+  }
+  function renderDialog(){
+    if(state.opt !== "a" || !state.dialogOpen){ $("focusDialog").hidden = true; $("backdrop").hidden = true; return; }
+    $("focusDialog").hidden = false;
+    $("backdrop").hidden = false;
+
+    var q = state.dlgQuery.trim().toLowerCase();
+    var projHtml = "";
+    projects.forEach(function(p){
+      if(q && p.name.toLowerCase().indexOf(q) < 0){
+        var has = tasks.some(function(t){ return t.projectId === p.id && t.title.toLowerCase().indexOf(q) >= 0; });
+        if(!has) return;
+      }
+      var cnt = tasks.filter(function(t){ return t.projectId === p.id; }).length;
+      var on = state.focusedProjects.has(p.id);
+      projHtml += '<button class="p-row'+(state.dialogProject===p.id?" sel":"")+'" data-dlg-project="'+p.id+'">'+
+        ICONS.folder+'<span class="nm">'+esc(p.name)+'</span><span class="cnt">'+cnt+'</span>'+
+        '<span class="cb'+(on?" on":"")+'">'+ICONS.check+'</span></button>';
+    });
+    projHtml += '<button class="p-row'+(state.dialogProject==="none"?" sel":"")+'" data-dlg-project="none">'+
+      ICONS.message+'<span class="nm">Tanpa project</span><span class="cnt">'+tasks.filter(function(t){return t.projectId===null;}).length+'</span></button>';
+    $("dlgProjects").innerHTML = projHtml || '<div class="empty">Tidak ada project</div>';
+
+    var chatSource;
+    if(q){
+      chatSource = tasks.filter(function(t){ return t.title.toLowerCase().indexOf(q) >= 0; });
+    } else if(state.dialogProject === "none"){
+      chatSource = tasks.filter(function(t){ return t.projectId === null; });
+    } else {
+      chatSource = tasks.filter(function(t){ return t.projectId === state.dialogProject; });
+    }
+    var chatHtml = "";
+    var shown = state.dlgShowAll ? chatSource : chatSource.slice(0, 20);
+    shown.forEach(function(t){
+      var on = state.focusedTasks.has(t.id);
+      chatHtml += '<button class="c-row" data-dlg-task="'+t.id+'">'+
+        '<span class="ttl">'+esc(t.title)+'</span>'+
+        (q ? '<span class="proj">'+esc(projectName(t))+'</span>' : '')+
+        '<span class="cb'+(on?" on":"")+'">'+ICONS.check+'</span></button>';
+    });
+    if(!state.dlgShowAll && chatSource.length > 20){
+      chatHtml += '<button class="more-row" data-dlg-showall>'+
+        (chatSource.length - 20)+' chat lain · tampilkan semua</button>';
+    }
+    $("dlgChats").innerHTML = chatHtml || '<div class="empty">'+(q?"Tidak ada hasil":"Belum ada chat")+'</div>';
+  }
+
+  $("dlgProjects").addEventListener("click", function(e){
+    var row = e.target.closest("[data-dlg-project]");
+    if(!row) return;
+    state.dlgShowAll = false;
+    var id = row.getAttribute("data-dlg-project");
+    if(id === "none"){ state.dialogProject = "none"; renderDialog(); return; }
+    toggleProject(id);
+  });
+  $("dlgChats").addEventListener("click", function(e){
+    if(e.target.closest("[data-dlg-showall]")){ state.dlgShowAll = true; renderDialog(); return; }
+    var row = e.target.closest("[data-dlg-task]");
+    if(!row) return;
+    toggleTask(row.getAttribute("data-dlg-task"));
+  });
+  $("dlgSearch").addEventListener("input", function(e){ state.dlgShowAll = false; state.dlgQuery = e.target.value; renderDialog(); });
+  $("dlgClose").onclick = closeDialog;
+  $("backdrop").onclick = function(){ if(state.opt === "a") closeDialog(); };
+
+  // ---------- B: palette ----------
+  function openPalette(){
+    state.paletteOpen = true;
+    $("palInput").value = state.palQuery;
+    renderPalette();
+    setTimeout(function(){ $("palInput").focus(); }, 20);
+  }
+  function closePalette(){
+    state.paletteOpen = false;
+    renderPalette();
+  }
+  function palResults(){
+    var q = state.palQuery.trim().toLowerCase();
+    return tasks.filter(function(t){
+      return !q || t.title.toLowerCase().indexOf(q) >= 0 || projectName(t).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function renderPalette(){
+    if(state.opt !== "b" || !state.paletteOpen){ $("paletteWrap").hidden = true; return; }
+    $("paletteWrap").hidden = false;
+    var results = palResults();
+    if(state.palIndex >= results.length) state.palIndex = Math.max(0, results.length - 1);
+    var html = "";
+    results.forEach(function(t, i){
+      var on = state.focusedTasks.has(t.id);
+      html += '<button class="pal-row'+(i===state.palIndex?" sel":"")+'" data-pal-task="'+t.id+'" data-pal-index="'+i+'">'+
+        '<span class="ico">'+(t.projectId?ICONS.folder:ICONS.message)+'</span>'+
+        '<span class="body"><span class="ttl">'+esc(t.title)+'</span><span class="meta">'+esc(projectName(t))+'</span></span>'+
+        (on ? '<span class="state">'+'Terfokus'+'</span>' : '<span class="act">Fokuskan <kbd>⇧↵</kbd></span>')+
+        '</button>';
+    });
+    $("palList").innerHTML = html || '<div class="empty">Tidak ada hasil</div>';
+  }
+  $("palList").addEventListener("click", function(e){
+    var row = e.target.closest("[data-pal-task]");
+    if(!row) return;
+    var id = row.getAttribute("data-pal-task");
+    state.palIndex = Number(row.getAttribute("data-pal-index"));
+    focusTask(id);
+    closePalette();
+  });
+  $("palInput").addEventListener("input", function(e){
+    state.palQuery = e.target.value;
+    state.palIndex = 0;
+    renderPalette();
+  });
+  $("palInput").addEventListener("keydown", function(e){
+    var results = palResults();
+    if(e.key === "ArrowDown"){ e.preventDefault(); state.palIndex = Math.min(results.length-1, state.palIndex+1); renderPalette(); }
+    else if(e.key === "ArrowUp"){ e.preventDefault(); state.palIndex = Math.max(0, state.palIndex-1); renderPalette(); }
+    else if(e.key === "Enter"){
+      e.preventDefault();
+      if(e.shiftKey && results[state.palIndex]){
+        var t = results[state.palIndex];
+        focusTask(t.id);
+        closePalette();
+      } else if(results[state.palIndex]){
+        setActive(results[state.palIndex].id);
+        closePalette();
+        renderCanvas();
+      }
+    }
+    else if(e.key === "Escape"){ closePalette(); }
+  });
+  $("paletteWrap").addEventListener("click", function(e){ if(e.target === $("paletteWrap")) closePalette(); });
+
+  // ---------- E: quick popover ----------
+  $("quickList").addEventListener("click", function(e){
+    var row = e.target.closest("[data-quick-task]");
+    if(!row) return;
+    focusTask(row.getAttribute("data-quick-task"));
+  });
+  $("quickAll").onclick = function(){ setOption("a"); };
+  document.addEventListener("pointerdown", function(e){
+    if(state.opt !== "d" || !state.quickOpen) return;
+    if(e.target.closest("#quickPop") || e.target.closest("#hudTarget")) return;
+    state.quickOpen = false;
+    renderAll();
+  });
+
+  // ---------- Quick popover (D) ----------
+  function renderQuick(){
+    var el = $("quickPop");
+    if(state.opt !== "d" || !state.quickOpen){ el.hidden = true; return; }
+    el.hidden = false;
+    var remaining = tasks.filter(function(t){ return !state.focusedTasks.has(t.id); });
+    $("quickCount").textContent = remaining.length + " chat";
+    var items = remaining.slice(0, 8);
+    var html = "";
+    items.forEach(function(t){
+      html += '<button class="q-row" data-quick-task="'+t.id+'">'+
+        '<span class="ico">'+(t.projectId?ICONS.folder:ICONS.message)+'</span>'+
+        '<span class="txt"><span class="ttl">'+esc(t.title)+'</span><span class="meta">'+esc(projectName(t))+'</span></span>'+
+        '<span class="plus">'+ICONS.plus+'</span></button>';
+    });
+    $("quickList").innerHTML = html || '<div class="empty">Semua chat sudah difokuskan</div>';
+  }
+
+  // ---------- Legend ----------
+  function legendHtml(){
+    var before = '<span class="flow-label">Sebelum</span>'+
+      '<span class="chip">Buka dialog</span><span class="chip">Pilih project</span><span class="chip">Centang project</span><span class="chip">Centang chat</span><span class="chip">Esc</span>';
+
+    if(state.opt === "a"){
+      return '<div class="legend-head"><span class="opt-tag">OPSI A</span><h2>Dialog satu-klik</h2>'+
+        '<span class="metric">di dalam dialog: <b>3 klik → 1 klik</b></span></div>'+
+        '<div class="flow">'+before+'<span class="arrow">→</span><span class="flow-label">Sesudah</span>'+
+        '<span class="chip hot">Buka dialog</span><span class="chip hot">Klik chat</span><span class="chip hot">Esc</span></div>'+
+        '<p class="tradeoff"><b>Yang berubah:</b> tidak ada lagi langkah "pilih project" dan gate master–chat. Klik baris langsung men-toggle fokus, dan chat yang difokuskan mencentang project-nya. Centang chat lama tetap tersimpan. <b>Risiko:</b> klik tak sengaja langsung mengubah fokus; perlu target klik yang jelas.</p>';
+    }
+    if(state.opt === "b"){
+      return '<div class="legend-head"><span class="opt-tag">OPSI B</span><h2>Fokuskan dari Ctrl K</h2>'+
+        '<span class="metric">dialog: <b>0× buka</b></span></div>'+
+        '<div class="flow">'+before+'<span class="arrow">→</span><span class="flow-label">Sesudah</span>'+
+        '<span class="chip hot">Ctrl K</span><span class="chip hot">Ketik nama</span><span class="chip hot">⇧ Enter</span></div>'+
+        '<p class="tradeoff"><b>Yang berubah:</b> Command Center mendapat aksi Fokuskan, jadi chat yang namanya sudah diketahui tidak perlu melewati dialog. Sama-sama keyboard-first seperti pencarian sekarang. <b>Batas:</b> tidak membantu saat user ingin menjelajah daftar; tetap perlu dialog untuk itu.</p>';
+    }
+    if(state.opt === "d"){
+      return '<div class="legend-head"><span class="opt-tag">OPSI D</span><h2>Popover cepat</h2>'+
+        '<span class="metric">non-modal · <b>multi-fokus</b></span></div>'+
+        '<div class="flow">'+before+'<span class="arrow">→</span><span class="flow-label">Sesudah</span>'+
+        '<span class="chip hot">Klik Fokus di HUD</span><span class="chip hot">Klik item</span><span class="chip hot">Klik item lain</span></div>'+
+        '<p class="tradeoff"><b>Yang berubah:</b> tombol Fokus membuka popover kecil non-modal berisi chat terbaru yang belum difokuskan. Klik item = langsung fokus dan popover tetap terbuka, jadi beberapa item bisa difokuskan berturut-turut tanpa buka-tutup. <b>Batas:</b> daftar dibatasi item terbaru; pencarian dan arsip tetap lewat dialog lengkap.</p>';
+    }
+    return '<div class="legend-head"><span class="opt-tag">OPSI C</span><h2>Lihat semua di kanvas</h2>'+
+      '<span class="metric">2 klik · tetap ringan di 300 chat</span></div>'+
+      '<div class="flow">'+before+'<span class="arrow">→</span><span class="flow-label">Sesudah</span>'+
+      '<span class="chip hot">Lihat semua</span><span class="chip hot">Klik Fokuskan</span></div>'+
+      '<p class="tradeoff"><b>Yang berubah:</b> kanvas menampilkan project/chat sebagai node redup sementara; tiap node punya tombol Fokuskan. <b>Skala:</b> tiap project mulai dari <b>8 chat</b>; baris <b>“Muat lagi 20 · sisa N”</b> menambah bertahap tanpa memuat seluruh project di frame pertama (project <b>Klien Lama</b> berisi 300 chat sebagai data uji). <b>Risiko:</b> kepadatan kanvas naik saat mode ini aktif, dan state tampilan sementara tidak boleh tersimpan sebagai preferensi.</p>';
+  }
+
+  // ---------- Options / chrome ----------
+  function applyOption(){
+    document.querySelectorAll(".tab").forEach(function(t){ t.classList.toggle("active", t.getAttribute("data-opt") === state.opt); });
+    $("modeLabel").textContent = "opsi " + state.opt;
+    state.dialogOpen = state.opt === "a";
+    state.paletteOpen = state.opt === "b";
+    state.peek = state.opt === "c";
+    state.peekLimit = {};
+    state.dlgShowAll = false;
+    state.quickOpen = state.opt === "d";
+    state.dlgQuery = ""; $("dlgSearch").value = "";
+    state.palQuery = ""; if($("palInput")) $("palInput").value = "";
+    state.palIndex = 0;
+    renderAll();
+    if(state.opt === "b") setTimeout(function(){ $("palInput").focus(); }, 30);
+    if(state.opt === "c") flash("Lihat semua aktif — klik Fokuskan pada node");
+  }
+
+  function renderAll(){
+    renderHud();
+    renderCanvas();
+    renderDialog();
+    renderPalette();
+    renderQuick();
+    $("legend").innerHTML = legendHtml();
+  }
+
+  var tabs = $("tabs");
+  tabs.addEventListener("click", function(e){
+    var tab = e.target.closest(".tab"); if(!tab) return;
+    setOption(tab.getAttribute("data-opt"));
+  });
+  function setOption(opt){
+    state.opt = opt;
+    location.hash = opt;
+    applyOption();
+  }
+  function optionFromHash(){
+    var h = (location.hash || "").replace("#","");
+    return h === "a" || h === "b" || h === "c" || h === "d" ? h : "a";
+  }
+  window.addEventListener("hashchange", function(){
+    var next = optionFromHash();
+    if(next !== state.opt){ state.opt = next; applyOption(); }
+  });
+
+  // Theme
+  function applyTheme(theme){
+    document.documentElement.setAttribute("data-theme", theme);
+    $("themeBtn").innerHTML = theme === "dark" ? ICONS.sun : ICONS.moon;
+    try{ localStorage.setItem("fungu-focus-mockup-theme", theme); }catch(e){}
+  }
+  $("themeBtn").onclick = function(){
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  };
+
+  // Global keys
+  document.addEventListener("keydown", function(e){
+    if((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K") && state.opt === "b"){
+      e.preventDefault();
+      if(state.paletteOpen){ $("palInput").focus(); } else { openPalette(); }
+      return;
+    }
+    if(e.key === "Escape"){
+      if(state.opt === "a" && state.dialogOpen) closeDialog();
+      else if(state.opt === "b" && state.paletteOpen) closePalette();
+      else if(state.opt === "c" && state.peek){
+        state.peek = false;
+        state.peekLimit = {};
+        renderAll();
+      }
+      else if(state.opt === "d" && state.quickOpen){ state.quickOpen = false; renderAll(); }
+    }
+  });
+
+  $("peekExit").onclick = function(){
+    state.peek = false;
+    state.peekLimit = {};
+    renderAll();
+  };
+
+  // Boot
+  var savedTheme = "dark";
+  try{ savedTheme = localStorage.getItem("fungu-focus-mockup-theme") || "dark"; }catch(e){}
+  var themeParam = new URLSearchParams(location.search).get("theme");
+  if(themeParam === "light" || themeParam === "dark") savedTheme = themeParam;
+  applyTheme(savedTheme);
+  state.opt = optionFromHash();
+  applyOption();
+})();
+</script>
+</body>
+</html>

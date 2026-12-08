@@ -161,7 +161,9 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const scrollRef = useRef<HTMLDivElement>(null);
   const [groupedToolbar, setGroupedToolbar] = useState<HTMLDivElement | null>(null);
   const [groupedSticky, setGroupedSticky] = useState<HTMLDivElement | null>(null);
-  const [editor, setEditor] = useState<{ project: VirtualProject | null } | null>(null);
+  const [editor, setEditor] = useState<{
+    project: VirtualProject | null;
+  } | null>(null);
   const [creating, setCreating] = useState(false);
   const [worktreeProject, setWorktreeProject] = useState<VirtualProject | null>(null);
   const managedWorktreeService = useManagedWorktreeService();
@@ -282,6 +284,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     ],
   );
   const projects = preferences.sort(selectSortedProjects(tree));
+  // Fungu: mode Lihat semua di kanvas memakai tree/project lengkap (docs/project-focus.md).
+  const allProjects = preferences.sort(selectSortedProjects(fullTree));
   const expandableProjects = projects.filter(
     (project) => availability.get(projectKey(project))?.online !== false,
   );
@@ -386,6 +390,10 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           key={canvasStorageScope}
                           tree={tree}
                           projects={projects}
+                          fullTree={fullTree}
+                          fullProjects={allProjects}
+                          focusedTaskKeys={focus.focusedTasks}
+                          focusedProjectKeys={focus.focusedProjects}
                           storageScope={canvasStorageScope}
                           legacyStorageKeys={canvasLegacyStorageKeys}
                           activeWorkspaceKey={focusWorkspaceKey}
@@ -439,7 +447,9 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                             onClick={() => setFocusDialogOpen(true)}
                           >
                             <Target className="size-3.5" aria-hidden />
-                            {intl.formatMessage({ id: "project.focusEmptyAction" })}
+                            {intl.formatMessage({
+                              id: "project.focusEmptyAction",
+                            })}
                           </Button>
                         </div>
                       ) : null}

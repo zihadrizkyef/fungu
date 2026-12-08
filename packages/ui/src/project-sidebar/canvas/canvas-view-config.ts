@@ -33,6 +33,14 @@ export function clamp(value: number, min: number, max: number): number {
 export interface CanvasViewProps {
   tree: ProjectTree;
   projects: readonly VirtualProject[];
+  /** Fungu: tree lengkap untuk mode Lihat semua (docs/project-focus.md); tetap memakai fokus untuk normal. */
+  fullTree: ProjectTree;
+  /** Fungu: project dari tree lengkap (termasuk yang tidak difokuskan) untuk mode Lihat semua. */
+  fullProjects: readonly VirtualProject[];
+  /** Fungu: kunci fokus untuk menandai node redup di mode Lihat semua (`taskFocusKey`). */
+  focusedTaskKeys: readonly string[];
+  /** Fungu: kunci fokus project (`projectKey`) untuk mode Lihat semua. */
+  focusedProjectKeys: readonly string[];
   /**
    * Kunci penyimpanan tata letak kanvas. Scope-nya panel proyek (Host), bukan workspace
    * aktif — lihat `canvas-storage.ts`. Berubah hanya saat panel berpindah Host.

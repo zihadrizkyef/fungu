@@ -16,6 +16,8 @@ export const CANVAS_SIZES = {
   blockGap: 40,
   projectX: 20,
   taskX: 244,
+  /** Tinggi baris "Muat lagi" di mode Lihat semua. */
+  moreHeight: 30,
 } as const;
 
 export type CanvasTaskStatus = "idle" | "running" | "attention" | "error";
@@ -85,6 +87,8 @@ export interface CanvasProjectNode {
   /** Fungu: draf milik project ini, sesudah chat-nya; ikut disembunyikan saat dilipat. */
   drafts: CanvasDraftNode[];
   totalTaskCount: number;
+  /** Fungu: chat yang belum dirender karena batas mode Lihat semua (docs/project-focus.md). */
+  hiddenTaskCount: number;
   hasRunning: boolean;
   hasAttention: boolean;
   hasUnread: boolean;
@@ -94,7 +98,23 @@ export interface CanvasProjectNode {
   height: number;
 }
 
-export type CanvasNode = CanvasProjectNode | CanvasTaskNode | CanvasDraftNode;
+export type CanvasNode = CanvasProjectNode | CanvasTaskNode | CanvasDraftNode | CanvasMoreNode;
+
+/**
+ * Fungu: baris "Muat lagi" di bawah kolom chat saat mode Lihat semua membatasi jumlah node.
+ * Bukan node selectable/draggable; hanya titik layout untuk tombol.
+ */
+export interface CanvasMoreNode {
+  kind: "more";
+  key: string;
+  /** Kunci grup chat (projectKey atau CANVAS_UNASSIGNED_KEY). */
+  groupKey: string;
+  hiddenCount: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export interface CanvasModel {
   projects: CanvasProjectNode[];
@@ -102,6 +122,8 @@ export interface CanvasModel {
   tasks: CanvasTaskNode[];
   /** Fungu: visible draft nodes, in render order. */
   drafts: CanvasDraftNode[];
+  /** Fungu: baris "Muat lagi" per grup yang masih punya chat tersembunyi. */
+  more: CanvasMoreNode[];
   totalTaskCount: number;
   nodeByKey: Map<string, CanvasNode>;
 }
@@ -122,7 +144,11 @@ export function canvasTaskStatus(task: ProjectTask): CanvasTaskStatus {
 
 /** Fungu: judul node draf = baris pertama prompt yang tidak kosong, dipotong agar node tetap ringkas. */
 export function firstPromptLine(text: string, maxChars = 120): string {
-  const line = text.split("\n").find((part) => part.trim().length > 0)?.trim() ?? "";
+  const line =
+    text
+      .split("\n")
+      .find((part) => part.trim().length > 0)
+      ?.trim() ?? "";
   return line.length > maxChars ? `${line.slice(0, maxChars - 1)}…` : line;
 }
 
@@ -221,6 +247,8 @@ export function buildCanvasModel(
   positions: CanvasPositions,
   sizes: CanvasSizes,
   drafts: readonly PromptDraft[] = [],
+  /** Fungu: jumlah chat tersembunyi per grup (mode Lihat semua); kosong di mode normal. */
+  hiddenByGroup?: ReadonlyMap<string, number>,
 ): CanvasModel {
   const projectNodes: CanvasProjectNode[] = projects.map((project) => ({
     kind: "project",
@@ -230,6 +258,7 @@ export function buildCanvasModel(
     tasks: [],
     drafts: [],
     totalTaskCount: 0,
+    hiddenTaskCount: 0,
     hasRunning: false,
     hasAttention: false,
     hasUnread: false,
@@ -271,6 +300,7 @@ export function buildCanvasModel(
         tasks: [],
         drafts: [],
         totalTaskCount: 0,
+        hiddenTaskCount: 0,
         hasRunning: false,
         hasAttention: false,
         hasUnread: false,
@@ -287,13 +317,18 @@ export function buildCanvasModel(
 
   const taskNodes: CanvasTaskNode[] = [];
   const draftNodes: CanvasDraftNode[] = [];
+  const moreNodes: CanvasMoreNode[] = [];
   const stride = CANVAS_SIZES.taskHeight + CANVAS_SIZES.taskGap;
   let y = 0;
   for (const group of groups) {
     const { node, tasks } = group;
     node.kind = group.kind;
     node.name = group.name;
-    node.totalTaskCount = tasks.length;
+    // `tasks` sudah dibatasi oleh proyeksi Lihat semua; total tetap jumlah sebenarnya
+    // supaya header bisa menampilkan "tampil / total".
+    const hiddenTaskCount = hiddenByGroup?.get(node.key) ?? 0;
+    node.hiddenTaskCount = hiddenTaskCount;
+    node.totalTaskCount = tasks.length + hiddenTaskCount;
     node.hasAttention = tasks.some((task) => canvasTaskStatus(task) === "attention");
     node.hasRunning = tasks.some((task) => canvasTaskStatus(task) === "running");
     node.hasUnread = tasks.some((task) => Boolean(task.unreadAt));
@@ -321,8 +356,23 @@ export function buildCanvasModel(
     });
 
     const columnCount = visibleTasks.length + visibleDrafts.length;
+    // Baris "Muat lagi" mengikuti kolom seperti satu baris chat lagi (docs/project-focus.md).
+    const showMore = hiddenTaskCount > 0 && !isCollapsed;
+    if (showMore) {
+      moreNodes.push({
+        kind: "more",
+        key: `more:${node.key}`,
+        groupKey: node.key,
+        hiddenCount: hiddenTaskCount,
+        x: CANVAS_SIZES.taskX,
+        y: y + columnCount * stride,
+        width: CANVAS_SIZES.taskWidth,
+        height: CANVAS_SIZES.moreHeight,
+      });
+    }
     const taskColumnHeight = columnCount ? columnCount * stride - CANVAS_SIZES.taskGap : 0;
-    const blockHeight = Math.max(CANVAS_SIZES.projectHeight, taskColumnHeight);
+    const moreHeight = showMore ? CANVAS_SIZES.moreHeight + CANVAS_SIZES.taskGap : 0;
+    const blockHeight = Math.max(CANVAS_SIZES.projectHeight, taskColumnHeight + moreHeight);
     y += blockHeight + CANVAS_SIZES.blockGap;
   }
 
@@ -339,13 +389,14 @@ export function buildCanvasModel(
     projects: groups.map((group) => group.node),
     tasks: taskNodes,
     drafts: draftNodes,
+    more: moreNodes,
     totalTaskCount: groups.reduce((total, group) => total + group.node.totalTaskCount, 0),
     nodeByKey,
   };
 }
 
 export function canvasBounds(model: CanvasModel): CanvasBounds {
-  const nodes: CanvasNode[] = [...model.projects, ...model.tasks, ...model.drafts];
+  const nodes: CanvasNode[] = [...model.projects, ...model.tasks, ...model.drafts, ...model.more];
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
@@ -357,7 +408,12 @@ export function canvasBounds(model: CanvasModel): CanvasBounds {
     maxY = Math.max(maxY, node.y + node.height);
   }
   if (!Number.isFinite(minX)) return { x: 0, y: 0, width: 0, height: 0 };
-  return { x: minX, y: minY, width: Math.max(0, maxX - minX), height: Math.max(0, maxY - minY) };
+  return {
+    x: minX,
+    y: minY,
+    width: Math.max(0, maxX - minX),
+    height: Math.max(0, maxY - minY),
+  };
 }
 
 export function canvasEdgePath(
