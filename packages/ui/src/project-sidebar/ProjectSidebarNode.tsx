@@ -49,6 +49,8 @@ type Props = Pick<
     onExpandedChange(project: VirtualProject, expanded: boolean): void;
     /** Fungu: tanda fokus project (docs/project-focus.md). */
     focused?: boolean;
+    /** Fungu: project "Nanti" (docs/fungu/chat-nanti.md); baris project diredupkan. */
+    later?: boolean;
     onFocusedChange?(project: VirtualProject, focused: boolean): void;
     onEdit(value: { project: VirtualProject }): void;
     onViewFiles(project: VirtualProject, rootPath: string): Promise<void>;
@@ -75,6 +77,7 @@ export const ProjectSidebarNode = memo(
     remoteActions,
     onOpenWorktrees,
     focused = false,
+    later = false,
     onFocusedChange,
     ...display
   }: Props) {
@@ -92,6 +95,7 @@ export const ProjectSidebarNode = memo(
     return (
       <ProjectNode
         {...display}
+        later={later}
         project={project}
         remoteHost={remoteHost}
         hideDeviceName={hideDeviceName}

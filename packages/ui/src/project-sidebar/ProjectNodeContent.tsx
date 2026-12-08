@@ -63,6 +63,8 @@ export type ProjectNodeProps = {
   hideDeviceName?: boolean;
   diagnostics?: { error?: string };
   expanded: boolean;
+  /** Fungu: project "Nanti" (docs/fungu/chat-nanti.md); baris project diredupkan. */
+  later?: boolean;
   onExpandedChange(value: boolean): void;
   tasks: ProjectTask[];
   hasUnread?: boolean;

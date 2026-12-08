@@ -24,8 +24,8 @@ import type {
 const MENU_WIDTH_PX = 196;
 /** Menu node chat: Selesai, Nanti, Ganti nama, Arsipkan (empat item). */
 const MENU_HEIGHT_PX = 156;
-/** Menu node project hanya berisi satu item (Unfocus project). */
-const PROJECT_MENU_HEIGHT_PX = 44;
+/** Menu node project: Tandai nanti / Fokuskan lagi, lalu Unfocus project (dua item). */
+const PROJECT_MENU_HEIGHT_PX = 88;
 /** Menu latar berisi Focus dan Add project. */
 const BACKGROUND_MENU_HEIGHT_PX = 84;
 /** Fungu: menu draf berisi Jalankan dan Hapus (dua item). */
@@ -82,6 +82,10 @@ export interface CanvasTaskMenuOptions {
   refreshTasks?: () => Promise<void>;
   /** Fungu: Unfocus project dari menu node project (keluar dari daftar fokus). */
   onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
+  /** Fungu: kunci project "Nanti" untuk memilih label item (Tandai nanti / Fokuskan lagi). */
+  laterProjectKeys?: ReadonlySet<string>;
+  /** Fungu: Tandai nanti / Fokuskan lagi untuk project; tanpa ini itemnya disembunyikan. */
+  onSetProjectLater?: (project: VirtualProject, later: boolean) => void;
   /** Fungu: Focus dari menu latar kanvas; sama dengan tombol Focus di HUD. */
   onOpenFocus?: () => void;
   /** Fungu: Add project dari menu latar kanvas; sama dengan tombol di HUD. */
@@ -187,6 +191,8 @@ export function useCanvasTaskMenu({
   onSetTaskLater,
   refreshTasks,
   onSetProjectFocused,
+  laterProjectKeys,
+  onSetProjectLater,
   onOpenFocus,
   onCreateProject,
   onRunDraft,
@@ -406,6 +412,26 @@ export function useCanvasTaskMenu({
         aria-label={intl.formatMessage({ id: "project.canvasMenu" })}
         style={{ left: menu.x, top: menu.y }}
       >
+        {onSetProjectLater ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="fungu-canvas-menu-later-project"
+            onClick={() => {
+              closeMenu();
+              onSetProjectLater(menuProject, !laterProjectKeys?.has(menuNode.key));
+            }}
+          >
+            <Clock className="size-3.5" aria-hidden="true" />
+            <span>
+              {intl.formatMessage({
+                id: laterProjectKeys?.has(menuNode.key)
+                  ? "project.canvasResumeFocus"
+                  : "project.canvasMarkLater",
+              })}
+            </span>
+          </button>
+        ) : null}
         <button
           type="button"
           role="menuitem"

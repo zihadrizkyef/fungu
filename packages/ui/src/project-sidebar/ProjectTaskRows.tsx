@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useContext, useMemo, useState } from "reac
 import type { ProjectTask, ProjectSidebarProps } from "@/project-sidebar/contract.js";
 import { TaskGroupTaskMenu } from "@/project-sidebar/TaskGroupTaskMenu.js";
 import { TaskDoneMenuItem } from "@/project-sidebar/TaskDoneMenuItem.js";
-import { taskFocusKey } from "@/project-sidebar/focus.js";
+import { taskFocusKey, taskProjectKey } from "@/project-sidebar/focus.js";
 import { TaskList } from "@/TaskList.js";
 import { Button } from "@/components/ui/button.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
@@ -49,7 +49,11 @@ export const ProjectTaskRow = memo(function Row({
   // Fungu: baris yang tampil tapi tidak difokuskan berarti chat yang sedang dibuka.
   const focused = presentation.focusedTasks?.has(taskFocusKey(task)) ?? true;
   // Fungu: chat Nanti tetap di daftar fokus tetapi diredupkan (docs/fungu/chat-nanti.md).
-  const later = presentation.laterTasks?.has(taskFocusKey(task)) ?? false;
+  // Chat di project "Nanti" ikut redup karena seluruh klaster project ditunda.
+  const laterProjectKey = taskProjectKey(task);
+  const later =
+    (presentation.laterTasks?.has(taskFocusKey(task)) ?? false) ||
+    (laterProjectKey !== null && (presentation.laterProjects?.has(laterProjectKey) ?? false));
   const onSetTaskFocused = presentation.onSetTaskFocused;
   const toggleFocus = useMemo(
     () => (onSetTaskFocused ? () => onSetTaskFocused(task, !focused) : undefined),

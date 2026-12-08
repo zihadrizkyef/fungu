@@ -13,6 +13,8 @@ export const ProjectTaskListContext = createContext<{
   focusedTasks?: ReadonlySet<string>;
   /** Fungu: chat "Nanti" (docs/fungu/chat-nanti.md); hanya redup, tidak mengubah fokus. */
   laterTasks?: ReadonlySet<string>;
+  /** Fungu: project "Nanti" (projectKey); chat di dalamnya ikut redup di daftar fokus. */
+  laterProjects?: ReadonlySet<string>;
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
   /** Fungu: 草稿按 project 分组（docs/fungu/draft-prompt.md），无项目草稿不在此出现。 */
   promptDraftsByProject?: ReadonlyMap<string, readonly PromptDraft[]>;

@@ -34,6 +34,8 @@ export interface CanvasSceneProps {
   markerId: string;
   peek: boolean;
   laterTaskKeys?: ReadonlySet<string>;
+  /** Fungu: project "Nanti" (docs/fungu/chat-nanti.md); seluruh klaster diredupkan. */
+  laterProjectKeys?: ReadonlySet<string>;
   focusedTaskKeySet: ReadonlySet<string>;
   focusedProjectKeySet: ReadonlySet<string>;
   collapsed: ReadonlySet<string>;
@@ -67,6 +69,7 @@ export function CanvasScene({
   markerId,
   peek,
   laterTaskKeys,
+  laterProjectKeys,
   focusedTaskKeySet,
   focusedProjectKeySet,
   collapsed,
@@ -112,7 +115,7 @@ export function CanvasScene({
         node={node}
         active={active}
         dim={dim}
-        later={laterTaskKeys?.has(node.key) ?? false}
+        later={(laterTaskKeys?.has(node.key) ?? false) || (laterProjectKeys?.has(projectKeyValue) ?? false)}
         ghost={ghost}
         selected={menuTaskKey === node.key}
         dragging={draggingKey === node.key}
@@ -133,7 +136,10 @@ export function CanvasScene({
   };
 
   const renderDraft = (node: CanvasDraftNode, projectKeyValue: string) => {
-    const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
+    // Draf sudah putus-putus; redup project Nanti memakai is-dim yang menang atas is-draft.
+    const dim =
+      Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue) ||
+      (laterProjectKeys?.has(projectKeyValue) ?? false);
     return (
       <CanvasDraftNodeView
         key={node.key}
@@ -174,6 +180,7 @@ export function CanvasScene({
         ghost={ghost}
         selected={selectedKey === node.key}
         dim={Boolean(selectedProjectKey && selectedProjectKey !== node.key)}
+        later={laterProjectKeys?.has(node.key) ?? false}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         collapsed={collapsed.has(node.key)}
@@ -221,6 +228,7 @@ export function CanvasScene({
         </defs>
         {model.projects.map((project) => {
           const dim = Boolean(selectedProjectKey && selectedProjectKey !== project.key);
+          const projectLater = laterProjectKeys?.has(project.key) ?? false;
           const ghostProject =
             peek && project.kind !== "unassigned" && !focusedProjectKeySet.has(project.key);
           return (
@@ -230,7 +238,7 @@ export function CanvasScene({
                   key={`edge-${task.key}`}
                   className={cn(
                     "fungu-canvas-edge",
-                    laterTaskKeys?.has(task.key) && "is-later",
+                    (projectLater || laterTaskKeys?.has(task.key)) && "is-later",
                     (dim || (ghostProject && !focusedTaskKeySet.has(task.key))) && "is-dim",
                   )}
                   d={canvasEdgePath(project, task)}
@@ -240,7 +248,11 @@ export function CanvasScene({
               {project.drafts.map((draft) => (
                 <path
                   key={`edge-${draft.key}`}
-                  className={cn("fungu-canvas-edge is-draft", (dim || ghostProject) && "is-dim")}
+                  className={cn(
+                    "fungu-canvas-edge is-draft",
+                    projectLater && "is-later",
+                    (dim || ghostProject) && "is-dim",
+                  )}
                   d={canvasEdgePath(project, draft)}
                   markerEnd={`url(#${markerId})`}
                 />

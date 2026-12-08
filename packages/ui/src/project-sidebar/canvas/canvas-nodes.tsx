@@ -245,6 +245,8 @@ export interface CanvasProjectNodeViewProps {
   ghost?: boolean;
   selected: boolean;
   dim: boolean;
+  /** Fungu: project "Nanti" (docs/fungu/chat-nanti.md); redup seperti chat Nanti. */
+  later: boolean;
   dragging: boolean;
   resizing: boolean;
   collapsed: boolean;
@@ -266,6 +268,7 @@ export function CanvasProjectNodeView({
   ghost = false,
   selected,
   dim,
+  later,
   dragging,
   resizing,
   collapsed,
@@ -283,6 +286,7 @@ export function CanvasProjectNodeView({
         node.kind === "unassigned" ? "fungu-canvas-node--unassigned" : "fungu-canvas-node--project",
         ghost && "is-ghost",
         selected && "is-selected",
+        later && "is-later",
         dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",

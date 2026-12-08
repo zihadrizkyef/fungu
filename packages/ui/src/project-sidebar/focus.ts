@@ -19,6 +19,14 @@ export function taskFocusKey(
   ]);
 }
 
+/**
+ * Fungu: kunci project pemilik chat, dipakai untuk mewarisi tanda Nanti project ke chat-nya
+ * (docs/fungu/chat-nanti.md). Chat tanpa project mengembalikan null.
+ */
+export function taskProjectKey(task: Pick<ProjectTask, "hostId" | "projectId">): string | null {
+  return task.projectId === null ? null : projectKey({ id: task.projectId, hostId: task.hostId });
+}
+
 export function isActiveTask(task: ProjectTask, activeTask: ActiveTaskRef | null): boolean {
   return Boolean(
     activeTask &&

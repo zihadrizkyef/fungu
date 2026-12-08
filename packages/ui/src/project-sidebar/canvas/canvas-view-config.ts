@@ -76,6 +76,10 @@ export interface CanvasViewProps {
   refreshTasks?: () => Promise<void>;
   /** Fungu: Unfocus project di menu klik kanan node project (keluar dari daftar fokus). */
   onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
+  /** Fungu: kunci project "Nanti" (docs/fungu/chat-nanti.md); seluruh klaster project diredupkan. */
+  laterProjectKeys?: ReadonlySet<string>;
+  /** Fungu: Tandai nanti / Fokuskan lagi untuk project di menu node project. */
+  onSetProjectLater?: (project: VirtualProject, later: boolean) => void;
   /** Fungu: draf prompt (docs/fungu/draft-prompt.md); kanvas hanya menampilkan draf project yang difokuskan. */
   promptDrafts?: readonly PromptDraft[];
   /** Fungu: Jalankan draf (klik node atau menu); sama dengan aksi di sidebar. */

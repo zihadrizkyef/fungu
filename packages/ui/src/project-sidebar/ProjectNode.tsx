@@ -9,7 +9,7 @@ import { projectKey } from "@/project-sidebar/view.js";
 import { parseWorkbenchSessionDragPayload } from "@/v4/workbenchDragDrop.js";
 
 export function ProjectNode(props: ProjectNodeProps) {
-  const { project, expanded, onExpandedChange, onMove } = props;
+  const { project, expanded, later, onExpandedChange, onMove } = props;
   const { isWebRemoteControl = false } = useContext(ProjectTaskListContext);
   const online = props.availability?.online ?? true;
   const editable = online && !project.legacySingleRoot;
@@ -99,7 +99,7 @@ export function ProjectNode(props: ProjectNodeProps) {
         data-connection-state={props.remoteHost?.connectionStatus}
         data-project-name={project.name}
         data-primary-root-status={project.primaryRootStatus}
-        className={`min-w-0 rounded-xl ${sessionDropTarget ? "bg-accent" : ""}`}
+        className={`min-w-0 rounded-xl ${sessionDropTarget ? "bg-accent" : ""} ${later ? "opacity-50" : ""}`}
         onDragEnter={(event) => {
           if (!editable || !parseWorkbenchSessionDragPayload(event.dataTransfer)) return;
           dragDepth.current++;

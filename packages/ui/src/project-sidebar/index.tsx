@@ -193,6 +193,11 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const focusedTaskSet = useMemo(() => new Set(focus.focusedTasks), [focus.focusedTasks]);
   // Fungu: chat "Nanti" (docs/fungu/chat-nanti.md) diredupkan di kanvas dan daftar fokus.
   const laterTaskSet = useMemo(() => new Set(preferences.laterTasks), [preferences.laterTasks]);
+  // Fungu: project "Nanti" meredupkan seluruh klaster (node, chat, draf, garis) dan baris sidebar.
+  const laterProjectSet = useMemo(
+    () => new Set(preferences.laterProjects),
+    [preferences.laterProjects],
+  );
   const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
   const onCreateTask = props.onCreateTask;
   const workspacePath = props.workspacePath;
@@ -263,6 +268,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       onOpenTaskFiles: openTaskFiles,
       focusedTasks: focusedTaskSet,
       laterTasks: laterTaskSet,
+      laterProjects: laterProjectSet,
       onSetTaskFocused: setTaskFocusedByUser,
       promptDraftsByProject,
       onRunPromptDraft: runDraft,
@@ -277,6 +283,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       openTaskFiles,
       focusedTaskSet,
       laterTaskSet,
+      laterProjectSet,
       setTaskFocusedByUser,
       promptDraftsByProject,
       runDraft,
@@ -310,6 +317,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       expanded={preferences.isExpanded(project)}
       onExpandedChange={preferences.setExpanded}
       focused={preferences.focus.focusedProjects.includes(projectKey(project))}
+      later={laterProjectSet.has(projectKey(project))}
       onFocusedChange={preferences.setProjectFocused}
       hasUnread={projectHasUnread(authoritativeTree, project)}
       availability={availability.get(projectKey(project))}
@@ -414,6 +422,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           }
                           onCreateTaskInProject={createTaskInProject}
                           onSetProjectFocused={preferences.setProjectFocused}
+                          laterProjectKeys={laterProjectSet}
+                          onSetProjectLater={preferences.setProjectLater}
                           onSetTaskFocused={setTaskFocusedByUser}
                           laterTaskKeys={laterTaskSet}
                           onSetTaskLater={preferences.setTaskLater}

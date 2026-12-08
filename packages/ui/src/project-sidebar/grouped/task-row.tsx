@@ -39,7 +39,7 @@ import {
 import { GroupedTaskContextMenuContent } from "@/project-sidebar/grouped/task-context-menu-content.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
 import { TaskDoneMenuItem } from "@/project-sidebar/TaskDoneMenuItem.js";
-import { taskFocusKey } from "@/project-sidebar/focus.js";
+import { taskFocusKey, taskProjectKey } from "@/project-sidebar/focus.js";
 import { TaskRowActionButton } from "@/workspace-grouped-tasks/task-row-action-button.js";
 import { TaskInteractionBadge } from "@/TaskInteractionBadge.js";
 import { TaskRowIdentityHoverCard } from "@/task-row-hover/index.js";
@@ -313,7 +313,11 @@ function GroupedTaskRowComponent({
   // (hanya tampil karena sedang dibuka) diredupkan dan menawarkan Fokuskan (docs/project-focus.md).
   const focused = presentation.focusedTasks?.has(taskFocusKey(task)) ?? true;
   // Fungu: chat Nanti tetap di daftar fokus tetapi diredupkan (docs/fungu/chat-nanti.md).
-  const later = presentation.laterTasks?.has(taskFocusKey(task)) ?? false;
+  // Chat di project "Nanti" ikut redup karena seluruh klaster project ditunda.
+  const laterProjectKey = taskProjectKey(task);
+  const later =
+    (presentation.laterTasks?.has(taskFocusKey(task)) ?? false) ||
+    (laterProjectKey !== null && (presentation.laterProjects?.has(laterProjectKey) ?? false));
   const onSetTaskFocused = presentation.onSetTaskFocused;
   const toggleFocus = onSetTaskFocused ? () => onSetTaskFocused(task, !focused) : undefined;
   const handleToggleFocus = (event: MouseEvent<HTMLButtonElement>) => {

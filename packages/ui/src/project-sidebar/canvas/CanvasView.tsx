@@ -92,6 +92,8 @@ export const CanvasView = memo(function CanvasView({
   onSetTaskLater,
   refreshTasks,
   onSetProjectFocused,
+  laterProjectKeys,
+  onSetProjectLater,
   promptDrafts = NO_PROMPT_DRAFTS,
   runDraft,
   deleteDraft,
@@ -388,6 +390,8 @@ export const CanvasView = memo(function CanvasView({
     onSetTaskLater,
     refreshTasks,
     onSetProjectFocused,
+    laterProjectKeys,
+    onSetProjectLater,
     onOpenFocus,
     onCreateProject,
     onRunDraft: runDraft,
@@ -655,6 +659,7 @@ export const CanvasView = memo(function CanvasView({
         markerId={markerId}
         peek={peek}
         laterTaskKeys={laterTaskKeys}
+        laterProjectKeys={laterProjectKeys}
         focusedTaskKeySet={focusedTaskKeySet}
         focusedProjectKeySet={focusedProjectKeySet}
         collapsed={collapsed}

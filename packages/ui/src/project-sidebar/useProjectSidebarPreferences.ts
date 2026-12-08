@@ -25,6 +25,11 @@ interface Preferences {
   focusedTasks: string[];
   /** Fungu: chat "Nanti" di kanvas (tetap tampil, diredupkan); sibling focusedTasks, kunci sama. */
   laterTasks: string[];
+  /**
+   * Fungu: project "Nanti" di kanvas (tetap tampil, seluruh klasternya diredupkan);
+   * sibling focusedProjects, kunci sama (projectKey). Lihat docs/fungu/chat-nanti.md.
+   */
+  laterProjects: string[];
   /** Project yang sudah pernah terlihat; project baru di luar daftar ini otomatis difokuskan. null = belum pernah dimuat. */
   seenProjects: string[] | null;
 }
@@ -90,6 +95,7 @@ export function useProjectSidebarPreferences(
       focusedProjects: readStringList(saved.focusedProjects),
       focusedTasks: readStringList(saved.focusedTasks),
       laterTasks: readStringList(saved.laterTasks),
+      laterProjects: readStringList(saved.laterProjects),
       seenProjects: Array.isArray(saved.seenProjects) ? readStringList(saved.seenProjects) : null,
     };
   });
@@ -119,6 +125,7 @@ export function useProjectSidebarPreferences(
           focusedProjects: readStringList(value.focusedProjects),
           focusedTasks: readStringList(value.focusedTasks),
           laterTasks: readStringList(value.laterTasks),
+          laterProjects: readStringList(value.laterProjects),
           seenProjects: Array.isArray(value.seenProjects)
             ? readStringList(value.seenProjects)
             : previous.seenProjects,
@@ -211,9 +218,25 @@ export function useProjectSidebarPreferences(
   const setProjectFocused = useCallback(
     (project: VirtualProject, focused: boolean) =>
       setPreferences((previous) => {
+        const key = projectKey(project);
         const next = {
           ...previous,
-          focusedProjects: toggleKey(previous.focusedProjects, projectKey(project), focused),
+          focusedProjects: toggleKey(previous.focusedProjects, key, focused),
+          // Unfocus (keluar dari daftar fokus) juga menghapus tanda Nanti project, sejajar
+          // dengan setTaskFocused; Urungkan tidak mengembalikannya.
+          laterProjects: focused ? previous.laterProjects : toggleKey(previous.laterProjects, key, false),
+        };
+        write(KEY, next);
+        return next;
+      }),
+    [],
+  );
+  const setProjectLater = useCallback(
+    (project: VirtualProject, later: boolean) =>
+      setPreferences((previous) => {
+        const next = {
+          ...previous,
+          laterProjects: toggleKey(previous.laterProjects, projectKey(project), later),
         };
         write(KEY, next);
         return next;
@@ -262,6 +285,8 @@ export function useProjectSidebarPreferences(
       setTaskFocused,
       laterTasks: preferences.laterTasks,
       setTaskLater,
+      laterProjects: preferences.laterProjects,
+      setProjectLater,
       order: preferences.order,
       prepend: (project: VirtualProject) =>
         changeOrder((order) => [
@@ -312,6 +337,7 @@ export function useProjectSidebarPreferences(
       setProjectFocused,
       setTaskFocused,
       setTaskLater,
+      setProjectLater,
     ],
   );
 }
