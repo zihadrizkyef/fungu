@@ -1,6 +1,8 @@
 # Qwen Code CLI lewat ACP
 
 > Fitur Fungu (rencana). Mesin luar ketiga setelah [Claude CLI](claude-subscription.md) dan [opencode](opencode-subscription.md), lewat jembatan yang sama ([mesin-luar-agnostik.md](mesin-luar-agnostik.md)). Papan kerja: [qwen-cli-tasks.md](qwen-cli-tasks.md).
+>
+> Spec ini dikunci (Q1, 2026-12-10) dari **Temuan Q0** terhadap binary `qwen` 0.29.8 yang terpasang; perbedaan perilaku terhadap opencode ada di tabel [Beda opencode vs Qwen](qwen-cli-tasks.md#beda-opencode-vs-qwen).
 
 ## Tujuan
 
@@ -24,35 +26,35 @@ User yang sudah memasang Qwen Code (`qwen`, paket npm `@qwen-code/qwen-code`) da
 | Proses dan giliran | sesi engine ACP generik per sesi Fungu |
 | Resume id | session entry lewat `writeEngineSessionEntry` |
 
-## Capability (dari source Qwen Code, dipastikan probe Q0)
+## Capability (dari source Qwen Code, dipastikan probe Q0; keputusan Q1)
 
 | Capability | qwen-cli | Alasan |
 | --- | --- | --- |
-| `effort` | tidak | ACP tidak menyediakan effort |
+| `effort` | tidak | 0.29.8 menyediakan `reasoning_effort` (category `thought_level`, opsi none/low/medium/high, per-model) di configOptions, tapi **tidak dipetakan dulu** (keputusan Q1); bila nanti dipakai, jalurnya `session/set_config_option` yang sama dengan model/mode |
 | `steer` | tidak | sama dengan opencode, input diantre |
-| `quota` | tidak | kuota Qwen OAuth tidak terbaca lewat ACP |
+| `quota` | tidak | tidak ada sinyal kuota/rate-limit di jalur ACP (Q0 menguatkan); ledger lokal `~/.qwen/usage/token-usage-*.jsonl` bukan protokol, `usage_update {used,size}` = pemakaian context window |
 | `login` | tidak | login di terminal |
-| `autoTitle` | ya | Qwen memancarkan `session_info_update` dengan `title` |
+| `autoTitle` | ya (berisiko, wajib verifikasi Q7/Q10) | emitter `session_info_update` ada di source tapi **tidak teramati saat probe Q0** (judul malah tercatat ke `chats/<sessionId>.title.json`, `source:"prompt"`); jalur autoTitle perlu **fallback judul dari prompt pertama** bila update tidak pernah datang |
 | `idleReap` | ya | helper bersama |
 | `retry` | tidak | |
 
-Baris ini ditambahkan ke tabel Capability di [mesin-luar-agnostik.md](mesin-luar-agnostik.md) saat Q6.
+Baris ini ditambahkan ke tabel Capability di [mesin-luar-agnostik.md](mesin-luar-agnostik.md) saat Q14.
 
 ## Perilaku produk
 
-1. **Composer.** Grup "Qwen" muncul bila `qwen` ditemukan dan sakelar aktif. Model diambil dari `models.availableModels` di hasil `session/new`; ganti model lewat `session/set_config_option` (`configId: "model"`).
-2. **Proses.** Satu proses `qwen --acp` per sesi Fungu, cwd = `workspacePath`. Spawn Windows memakai resolver shim npm yang sama dengan opencode. Idle 10 menit → ditutup (`idleReap`).
-3. **Stream.** `session/update` → segmen teks, thinking, tool, lewat adapter ACP generik + `toolLifecycle`. Nama tool Qwen ada di `_meta.toolName` (`read_file`, `run_shell_command`, `edit`, `write_file`, `glob`, `grep_search`, `list_directory`, `web_fetch`, `web_search`, `todo_write`, `agent`, `skill`, `exit_plan_mode`) dipetakan ke tool Fungu di `qwenTools.ts`.
-4. **Izin.** `session/request_permission` → kartu izin Fungu; jawab lewat interaction bridge bersama. Mode Fungu dipetakan ke mode Qwen (`plan`, `default`, `auto-edit`, `auto`, `yolo`) lewat `session/set_config_option` (`configId: "mode"`).
-5. **Batal.** `session/cancel`.
-6. **Resume.** `session/load` (Qwen mengiklankan `loadSession: true` dan me-replay riwayat sebagai `session/update`); sesi hilang (`-32002`) → sesi baru + catch-up bersama.
-7. **Galat.** Belum login (`-32000` "Use /auth to sign in…") / binary hilang / kuota habis → pesan galat jelas di giliran, bukan crash. Teks galat dari Qwen diteruskan.
+1. **Composer.** Grup "Qwen" muncul bila `qwen` ditemukan dan sakelar aktif. Model diambil dari `models.availableModels` di hasil `session/new` (configOptions `model` memuat daftar yang sama); **modelId berlangganan berformat `<base>(<authType>)`**, mis. `qwen4-max(qwen-subscription)` — diperlakukan sebagai opaque string (tanda kurung aman di `encodeCustomModelValue`). Ganti model lewat `session/set_config_option` (`configId: "model"`); result-nya memuat **daftar `configOptions` penuh terbaru** dan itu satu-satunya sumber `currentValue` (jangan mengasumsikan sukses). ConfigOptions tak dikenal (`workflow_mode`, `reasoning_effort`) ditoleransi, tidak pernah error.
+2. **Proses.** Satu proses ACP per sesi Fungu, cwd = `workspacePath`. Di Windows `spawn('qwen')` tanpa shell → **ENOENT** (shim `qwen.cmd` = `node "%~dp0\node_modules\@qwen-code\qwen-code\cli-entry.js" %*`): resolver shim (Q5) menarget `cli-entry.js` lalu spawn `node <cli-entry.js> --acp` — pola baca shim sama dengan opencode, tapi targetnya file JS + node, bukan `.exe`. Jangan memakai `--experimental-acp` (usang). Warning stderr Node 24 ("high temporary memory usage…", upstream #15165) bukan galat. **Mode default ACP = `auto`** (classifier auto-approve aksi aman → tanpa kartu izin), jadi setelah `session/new` Fungu **wajib menyetel mode eksplisit** sesuai policy sesi — tidak mengandalkan default. Idle 10 menit → ditutup (`idleReap`).
+3. **Stream.** `session/update` → segmen teks, thinking, tool, lewat adapter ACP generik. Nama tool Qwen ada di **`_meta.toolName`** (bukan field `name` top-level seperti opencode; fallback `kind`): `read_file`, `run_shell_command`, `edit`, `write_file`, `glob`, `grep_search`, `list_directory`, `web_fetch`, `web_search`, `todo_write`, `agent`, `skill`, `exit_plan_mode` — dipetakan ke tool Fungu di `qwenTools.ts` (Q8). `tool_call` awal bisa `status:"pending"` dengan `rawInput:{}` dan `_meta.phase:"preparing"`; `rawInput`/`locations`/title lengkap baru tiba di `tool_call_update`. **`tool_call_update` bisa datang tanpa `status`** (hanya `_meta.toolLifecycle`) — adapter tidak boleh mengasumsikan setiap update membawa status.
+4. **Izin.** `session/request_permission` → kartu izin Fungu; jawab lewat interaction bridge bersama dengan `{outcome:{outcome:"selected",optionId}}`. **optionId selalu dipilih dari `options` yang benar-benar dikirim** (pilih by `kind`, seperti opencode); optionId yang tidak ditawarkan membuat Qwen melempar galat. Exec (mode `default`) mengirim persis 4: `proceed_always_project`, `proceed_always_user` (allow_always), `proceed_once` (allow_once), `cancel` (reject_once). Mode Fungu dipetakan ke mode Qwen (`plan`, `default`, `auto-edit`, `auto`, `yolo`) lewat `session/set_config_option` (`configId: "mode"`); mode "tanya biasa" → `default` (bukan `auto`).
+5. **Batal.** `session/cancel`; prompt berakhir `{stopReason:"cancelled"}` (tanpa `_meta`). Hasil `end_turn` bisa membawa `_meta.qwen.branchPoint`; result prompt Qwen tidak teramati membawa `usage` → pembacaan usage harus lenient.
+6. **Resume.** `session/load {sessionId, cwd, mcpServers: []}` (Qwen mengiklankan `loadSession: true`). Qwen me-replay seluruh riwayat sebagai `session/update` **sebelum** result (termasuk `user_message_chunk`; update replay membawa `_meta.qwenTranscript.sourceRecordIds`; `tool_call` replay sudah bentuk gabungan) — adapter wajib menelan semuanya (mekanisme flag replay yang sama dengan opencode). Result `session/load` **bukan kosong**: `{modes, models}` lengkap. Riwayat hidup di `~/.qwen/projects/<project_id>/chats/<sessionId>.jsonl` (+ `.title.json`). Sesi hilang → **`-32002`** (perhatikan: opencode memakai `-32602`) → sesi baru + catch-up bersama.
+7. **Galat.** `initialize` **tidak pernah menolak** walau belum login; galat auth baru muncul di **`session/new`**: `-32000` berprefiks "Authentication required: " (+ `data.authMethods`); refresh gagal → `-32000` "Authentication failed: …". **Jebakan (Q0):** file kredensial (`~/.qwen/subscription_credentials.json`) saja tidak cukup — ACP juga mewajibkan `~/.qwen/settings.json` berisi `security.auth.selectedType`; keduanya dibaca oleh Qwen, Fungu tidak menyentuhnya. Deteksi `needsLogin` (Q6) = `-32000` dari `session/new`; petunjuk login (Q13) harus menyebut **memilih model/provider di `/auth`**, bukan hanya sign-in. Binary hilang / galat lain → pesan jelas di giliran, bukan crash; teks galat dari Qwen diteruskan. Tidak ada sinyal kuota khusus (lihat capability `quota`).
 8. **Gerbang kesiapan.** Qwen menjadi `ExternalEngineReadinessSource` yang sah.
 
 ## Skenario penerimaan
 
 1. Qwen terpasang + login → grup Qwen muncul, kirim prompt, jawaban stream.
-2. Prompt yang membaca file dan menjalankan perintah → baris tool tampil, kartu izin muncul, izinkan/tolak bekerja.
+2. Prompt yang membaca file dan menjalankan perintah → baris tool tampil, kartu izin muncul **pada mode Fungu yang meminta izin** (disesuaikan Q1 dari fakta Q0: mode bawaan Qwen `auto` menyetujui sendiri aksi aman sehingga `request_permission` tidak muncul; uji memakai mode Fungu yang dipetakan ke `default`), izinkan/tolak bekerja.
 3. Stop di tengah giliran → giliran berhenti, prompt berikutnya jalan.
 4. Dua prompt saat sibuk → masuk antrean, dijalankan berurutan.
 5. Tutup app, buka lagi, lanjut sesi → konteks tersambung (resume atau catch-up).
