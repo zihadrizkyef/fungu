@@ -133,9 +133,16 @@ lulus.
   (perlu `tsc -b --force packages/desktop/tsconfig.app-navigation.json` karena artefak `out/`
   worktree basi — bukan perubahan kode), `pnpm lint` 0 error, `architecture:check --changed`
   violations 0. Penyimpangan: submenu memakai gaya inline karena `canvas.css` di luar cakupan;
-  item Tempel disembunyikan bila tidak ada project yang tampil; catatan yang project-nya terhapus
-  masih menampilkan **Lepas dari project** (projectId belum null) sesuai aturan literal task,
-  lalu bisa **Tempel ke project…** setelah dilepas.
+  item Tempel disembunyikan bila tidak ada project yang tampil. Catatan project terhapus awalnya
+  masih menampilkan **Lepas dari project**; diperbaiki di follow-up di bawah.
+- 2026-12-09: **N1 follow-up (temuan uji jendela).** `canvas-node-menu.tsx`: item Lepas/Tempel
+  ditentukan dari keadaan yang dirender, yaitu `menuNode.projectNodeKey !== null`, bukan
+  `note.projectId` mentah. Catatan orphan yang tampil bebas kini menampilkan **Tempel ke
+  project…**; setelah ditempel ke project nyata barulah muncul **Lepas dari project**. Submenu,
+  urutan item, dan `setNoteProject` tidak berubah. Gate: `pnpm typecheck` exit 0, `pnpm lint`
+  0 error, `architecture:check --changed` violations 0. (Artefak `out/app-control-navigation`
+  hilang lagi sebelum typecheck dan dibangun ulang dengan `tsc -b --force` — bukan perubahan
+  kode.)
 - 2026-12-09: **N2 selesai.** Berkas: `canvas-scene.tsx` saja — helper `isNoteDimmed` dipakai node
   dan garis: catatan menempel redup saat project lain disorot (perilaku lama, dipertahankan) atau
   saat project pemempelnya ada di `laterProjectKeys`; catatan bebas (`projectNodeKey === null`)

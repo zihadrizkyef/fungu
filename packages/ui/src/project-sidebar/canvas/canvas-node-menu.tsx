@@ -606,11 +606,13 @@ export function useCanvasTaskMenu({
     // Fungu: menu catatan = Edit, Lepas/Tempel project, Hapus. Tidak ada "Jadikan draf"
     // (docs/fungu/catatan-kanvas.md): catatan tidak pernah dikirim ke agen, beda dari draf prompt.
     const menuNote = menuNode.note;
+    // Fungu: item Lepas/Tempel mengikuti keadaan yang benar-benar dirender, bukan projectId
+    // mentah. Catatan yang project-nya sudah dihapus dirender bebas (projectNodeKey null), jadi
+    // menunya harus menawarkan Tempel, bukan Lepas (temuan uji jendela 2026-12-09).
+    const noteAttached = menuNode.projectNodeKey !== null;
     const attachProjects = canvasProjects ?? [];
     const showAttach =
-      onSetNoteProject !== undefined &&
-      menuNote.projectId === null &&
-      attachProjects.length > 0;
+      onSetNoteProject !== undefined && !noteAttached && attachProjects.length > 0;
     // Submenu dibuka di samping menu; bila tidak cukup ruang di kanan, buka ke kiri.
     const canvasWidth = containerRef.current?.clientWidth ?? 0;
     const submenuOnLeft =
@@ -644,7 +646,7 @@ export function useCanvasTaskMenu({
           <Pencil className="size-3.5" aria-hidden="true" />
           <span>{intl.formatMessage({ id: "project.canvasNoteEdit" })}</span>
         </button>
-        {onSetNoteProject && menuNote.projectId !== null ? (
+        {onSetNoteProject && noteAttached ? (
           <button
             type="button"
             role="menuitem"
