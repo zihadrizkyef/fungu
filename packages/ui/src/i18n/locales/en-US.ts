@@ -482,6 +482,8 @@ const enUS: Record<string, string> = {
   "project.canvasNoteMenu": "Note actions",
   "project.canvasNoteEdit": "Edit",
   "project.canvasNoteDelete": "Delete",
+  "project.canvasNoteDetach": "Detach from project",
+  "project.canvasNoteAttachTo": "Attach to project…",
   "project.canvasNoteDeleted": "Note deleted",
   "project.canvasNotePlaceholder": "Write a note…",
   "project.archived": "Archived",

@@ -112,6 +112,13 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     return `host:${remoteHostIdFromWorkspaceIdentity(identity) ?? identity}`;
   }, [props.workspaceIdentity]);
   const canvasLegacyStorageKeys = useMemo(() => [focusWorkspaceKey], [focusWorkspaceKey]);
+  // Fungu: catatan yang project-nya sudah dihapus tampil sebagai catatan bebas. Daftar project
+  // lengkap (bukan tree fokus) membedakan "project hanya lepas fokus" dari "project sudah dihapus"
+  // (docs/fungu/catatan-kanvas.md §Penyimpanan).
+  const canvasKnownProjectIds = useMemo(
+    () => new Set(fullTree.projects.map((project) => project.id)),
+    [fullTree.projects],
+  );
   const focusActiveTaskId = useZCodeSessionStore(
     (state) => state.workspaces[focusWorkspaceKey]?.activeTaskId ?? null,
   );
@@ -402,6 +409,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           tree={tree}
                           projects={projects}
                           storageScope={canvasStorageScope}
+                          knownProjectIds={canvasKnownProjectIds}
                           legacyStorageKeys={canvasLegacyStorageKeys}
                           activeWorkspaceKey={focusWorkspaceKey}
                           loading={loading}

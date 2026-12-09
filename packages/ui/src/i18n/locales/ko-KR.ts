@@ -304,6 +304,8 @@ const koKR: Record<string, string> = {
   "project.canvasNoteMenu": "메모 작업",
   "project.canvasNoteEdit": "편집",
   "project.canvasNoteDelete": "삭제",
+  "project.canvasNoteDetach": "프로젝트에서 분리",
+  "project.canvasNoteAttachTo": "프로젝트에 붙이기…",
   "project.canvasNoteDeleted": "메모 삭제됨",
   "project.canvasNotePlaceholder": "메모 작성…",
   "promptDraft.save": "초안 저장",

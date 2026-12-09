@@ -303,6 +303,8 @@ const ruRU: Record<string, string> = {
   "project.canvasNoteMenu": "Действия с заметкой",
   "project.canvasNoteEdit": "Изменить",
   "project.canvasNoteDelete": "Удалить",
+  "project.canvasNoteDetach": "Отвязать от проекта",
+  "project.canvasNoteAttachTo": "Привязать к проекту…",
   "project.canvasNoteDeleted": "Заметка удалена",
   "project.canvasNotePlaceholder": "Напишите заметку…",
   "promptDraft.save": "Сохранить черновик",

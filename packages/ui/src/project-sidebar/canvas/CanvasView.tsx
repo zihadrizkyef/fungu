@@ -104,6 +104,7 @@ export const CanvasView = memo(function CanvasView({
   promptDrafts = NO_PROMPT_DRAFTS,
   runDraft,
   deleteDraft,
+  knownProjectIds,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(storageScope, legacyStorageKeys));
@@ -200,6 +201,7 @@ export const CanvasView = memo(function CanvasView({
     createNote,
     startNoteEdit,
     commitNoteEdit,
+    setNoteProject,
     deleteNote,
   } = useCanvasNoteActions({
     storageScope,
@@ -216,8 +218,17 @@ export const CanvasView = memo(function CanvasView({
 
   const model = useMemo(
     () =>
-      buildCanvasModel(tree, projects, collapsed, positions, sizes, promptDrafts, notes),
-    [tree, projects, collapsed, positions, sizes, promptDrafts, notes],
+      buildCanvasModel(
+        tree,
+        projects,
+        collapsed,
+        positions,
+        sizes,
+        promptDrafts,
+        notes,
+        knownProjectIds,
+      ),
+    [tree, projects, collapsed, positions, sizes, promptDrafts, notes, knownProjectIds],
   );
   modelRef.current = model;
 
@@ -438,6 +449,10 @@ export const CanvasView = memo(function CanvasView({
     onCreateNoteInProject: (node) => createNote(node),
     onStartNoteEdit: startNoteEdit,
     onDeleteNote: deleteNote,
+    onSetNoteProject: setNoteProject,
+    // Submenu Tempel hanya berisi project yang benar-benar dirender (node kind "project");
+    // node Tanpa proyek tidak pernah masuk daftar.
+    canvasProjects: model.projects.filter((node) => node.kind === "project"),
   });
 
   const zoomAt = useCallback(

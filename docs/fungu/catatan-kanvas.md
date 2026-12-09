@@ -73,19 +73,30 @@ dilakukan manual (pilih teks → tempel di composer).
 | Klik catatan | Memilih (outline fokus). **Tidak** membuka chat dan tidak mengubah panel kanan. |
 | Klik dua kali / Enter / F2 | Mode edit: isi node menjadi `textarea` polos. Esc atau klik di luar menyimpan. Isi kosong saat keluar edit = catatan dihapus (tanpa toast; tidak ada yang hilang). |
 | Seret / resize | Sama dengan node lain. Batas ukuran sama (120×36 – 640×360). |
-| Klik kanan catatan | **Edit**, **Hapus** (toast **Urungkan** 7 dtk, seperti Selesaikan chat). **Lepas dari project** / **Tempel ke project…** menyusul di P2 — itu satu-satunya cara menyelamatkan catatan yang project-nya dihapus. |
+| Klik kanan catatan | **Edit**, lalu **Lepas dari project** (hanya bila menempel) atau **Tempel ke project…** (hanya bila bebas), lalu **Hapus** (toast **Urungkan** 7 dtk, seperti Selesaikan chat). |
+| **Lepas dari project** | `projectId` jadi `null`; catatan menjadi bebas di posisi yang sama. Garis putus-putus hilang. |
+| **Tempel ke project…** | Submenu berisi project yang **tampil di kanvas** (bukan node Tanpa proyek). Memilih satu menyetel `projectId` catatan ke project itu. Posisi catatan **tidak dipindah** (barang user tidak digeser diam-diam); garis putus-putus muncul mengikuti posisi barunya. |
 | **Rapikan tata letak** | Tidak memindahkan catatan. Catatan selalu diletakkan user, jadi tidak punya posisi otomatis yang bisa dikembalikan. |
 | Muat semua (`F`) | Ikut memperhitungkan catatan yang tampil. Karena bounds jadi lebih lebar, kadang kolom project bergeser ke kanan; itu perilaku fit yang sudah ada (memusatkan seluruh graf), bukan khusus catatan. |
+| **Ctrl+K** | Palet perintah yang sudah ada menampilkan bagian **Catatan** berisi catatan yang tampil di kanvas ini (scope Host aktif), dicocokkan ke teks catatan. Memilih satu menyorot node-nya dan memusatkan kamera ke sana (tanpa masuk mode edit). |
 
 ## Tampilan
 
 - Gaya "kertas" netral: border 1 px warna teks redup, isi sedikit lebih terang/gelap dari latar
   kanvas, sudut 7 px seperti node lain. Bukan zaitun (project) atau amber (chat), supaya jelas
   bukan pekerjaan. Tanpa ikon dan tanpa judul terpisah.
-- Ukuran awal 220×96. Teks ditampilkan apa adanya (baris baru dipertahankan, tanpa render
-  Markdown di versi pertama), dipotong dengan elipsis bila tidak muat; teks lengkap di tooltip.
+- Ukuran awal 220×96. Teks ditampilkan apa adanya (baris baru dipertahankan), dipotong dengan
+  elipsis bila tidak muat; teks lengkap di tooltip.
+- **P3 — Markdown ringan (baca saja, edit tetap teks polos):**
+  - `[teks](url)` dan URL polos (`https://…`) menjadi tautan yang bisa diklik; klik membuka
+    browser lewat platform yang ada, tidak memilih/menggeser node.
+  - Baris `- [ ]` / `- [x]` menjadi kotak centang; klik membalik tanda di teks catatan (tersimpan
+    seperti edit biasa). Baris `- ` menjadi butir.
+  - Tidak ada heading, tebal/miring, atau tabel: node terlalu kecil dan itu bukan tujuan P3.
 - Garis ke project: putus-putus 1 px tanpa panah (beda dengan garis struktur project → chat).
 - Saat project dipilih (mode sorot), catatan project lain ikut diredupkan seperti chat lain.
+- Saat sebuah project ditandai **Nanti**, catatan yang menempel padanya ikut redup (sama seperti
+  chat dan draf di klaster itu).
 - Bila kanvas tidak menampilkan project tetapi ada catatan bebas, pesan "belum ada fokus" tidak
   ditampilkan supaya catatan tetap terlihat dan bisa diedit.
 - Tema terang dan gelap memakai token kanvas yang sudah ada ([tema-warna.md](tema-warna.md)).
@@ -116,18 +127,26 @@ dilakukan manual (pilih teks → tempel di composer).
   satu pemilik data per catatan, dan **Rapikan** (yang mengosongkan `positions`/`sizes`) tidak
   perlu tahu soal catatan. Seret/resize pada node catatan menulis ke store catatan.
 - Kunci node `note:<id>`, tidak bentrok dengan `projectKey`/`taskFocusKey`/`draft:<id>`.
-- Catatan hanya ditampilkan saat project-nya tampil di kanvas. Bila project tidak difokuskan,
-  dilipat, atau sudah dihapus, catatan ikut tersembunyi — **datanya tidak dibuang**. Catatan
-  bebas (`projectId: null`) selalu tampil. P2 menambah **Lepas dari project** untuk menyelamatkan
-  catatan dari project yang dihapus.
+- Catatan mengikuti keberadaan project-nya:
+  - Project **ada** tetapi tidak tampil di kanvas (lepas fokus atau dilipat) → catatan ikut
+    tersembunyi; datanya tetap tersimpan dan kembali saat project tampil lagi.
+  - Project **sudah dihapus** (tidak ada lagi di daftar project Host) → catatan ditampilkan sebagai
+    catatan bebas ber-posisi lama, supaya bisa di-**Lepas dari project** / ditempel ulang, bukan
+    hilang diam-diam. Kanvas perlu `knownProjectIds` (semua project Host, bukan hanya yang
+    difokuskan) untuk membedakan dua keadaan ini.
+  - Catatan bebas (`projectId: null`) selalu tampil.
 - Tidak ada kolom DB, perintah protokol, atau state Host baru.
 
 ## Rencana
 
-1. **P1 — dasar.** Store + `kind: "note"` + render + buat dari menu latar/project + edit inline +
+1. **P1 — dasar** ✅. Store + `kind: "note"` + render + buat dari menu latar/project + edit inline +
    seret/resize + hapus dengan Urungkan.
-2. **P2 — penghubung.** Lepas/tempel ke project, catatan ikut redup saat project disorot.
-3. **P3 — opsional.** Render Markdown ringan (link, daftar centang), cari catatan dari Ctrl+K.
+2. **P2 — penghubung.** Lepas/tempel ke project, catatan redup mengikuti mode sorot dan tanda
+   **Nanti**, catatan project yang dihapus tampil sebagai catatan bebas.
+3. **P3 — pencarian & tampilan.** Markdown ringan (tautan, daftar centang) dan cari catatan dari
+   Ctrl+K memakai palet perintah yang sudah ada.
+
+Papan kerja P2/P3: [catatan-kanvas-tasks.md](catatan-kanvas-tasks.md).
 
 ## Bukan tujuan
 
@@ -148,8 +167,15 @@ dilakukan manual (pilih teks → tempel di composer).
 8. Tanpa catatan, kanvas dan semua fitur asli tidak berubah. Tema terang dan gelap benar.
 9. `pnpm typecheck`, `pnpm lint`, dan `architecture:check --changed` lulus; tidak ada perubahan
    DB, protokol, Host, atau CLI.
-10. Menu catatan hanya **Edit** dan **Hapus** — tidak ada **Jadikan draf**; catatan tidak pernah
-    menyentuh store draf, composer, atau agen.
+10. Menu catatan: **Edit**, **Lepas dari project** (bila menempel) atau **Tempel ke project…**
+    (bila bebas), **Hapus**. Tidak ada **Jadikan draf**; catatan tidak pernah menyentuh store
+    draf, composer, atau agen.
+11. **P2:** Lepas/tempel mengubah `projectId` saja, posisi catatan tidak bergeser; submenu hanya
+    berisi project yang tampil. Catatan project yang dihapus tampil sebagai catatan bebas. Catatan
+    ikut redup saat project lain disorot atau project-nya ditandai **Nanti**.
+12. **P3:** Tautan `[teks](url)` dan URL polos bisa diklik tanpa memindah/memilih node; baris
+    `- [ ]`/`- [x]` jadi kotak centang yang bisa diklik dan hasilnya tersimpan; Ctrl+K menemukan
+    catatan di kanvas aktif dan memilihnya lalu memusatkan kamera.
 
 ## Keputusan
 

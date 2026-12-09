@@ -114,6 +114,12 @@ export interface CanvasNoteState {
   /** Teks catatan baru biasanya masih kosong: node langsung masuk mode edit. */
   addNote: (input: Omit<CanvasNote, "id" | "createdAt" | "updatedAt">) => CanvasNote;
   updateText: (id: string, text: string) => void;
+  /**
+   * Fungu: lepas/tempel project (docs/fungu/catatan-kanvas.md §Interaksi). Hanya `projectId`
+   * yang berubah; posisi/ukuran/teks dibiarkan supaya barang user tidak bergeser diam-diam.
+   * `null` = lepas menjadi catatan bebas.
+   */
+  setNoteProject: (id: string, projectId: string | null) => void;
   updateGeometry: (id: string, geometry: CanvasNoteGeometry) => void;
   /** 返回被移除的记录，便于调用方提供「撤销」。 */
   removeNote: (id: string) => CanvasNote | null;
@@ -147,6 +153,16 @@ export const useCanvasNoteStore = create<CanvasNoteState>()((set, get) => {
       commit(
         current.map((note) =>
           note.id === id ? { ...note, ...geometry, updatedAt: Date.now() } : note,
+        ),
+      );
+    },
+    setNoteProject: (id, projectId) => {
+      const current = get().notes;
+      // Nilai sama = tidak ada perubahan; jangan sentuh updatedAt dengan sia-sia.
+      if (!current.some((note) => note.id === id && note.projectId !== projectId)) return;
+      commit(
+        current.map((note) =>
+          note.id === id ? { ...note, projectId, updatedAt: Date.now() } : note,
         ),
       );
     },

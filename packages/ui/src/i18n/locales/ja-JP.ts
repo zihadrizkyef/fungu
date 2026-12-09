@@ -314,6 +314,8 @@ const jaJP: Record<string, string> = {
   "project.canvasNoteMenu": "メモの操作",
   "project.canvasNoteEdit": "編集",
   "project.canvasNoteDelete": "削除",
+  "project.canvasNoteDetach": "プロジェクトから外す",
+  "project.canvasNoteAttachTo": "プロジェクトに添付…",
   "project.canvasNoteDeleted": "メモを削除しました",
   "project.canvasNotePlaceholder": "メモを書く…",
   "promptDraft.save": "下書きを保存",

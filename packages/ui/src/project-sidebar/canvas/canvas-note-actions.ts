@@ -48,6 +48,8 @@ export interface CanvasNoteActions {
   createNote(projectNode: CanvasProjectNode | null, world?: CanvasPoint): void;
   startNoteEdit(note: CanvasNote): void;
   commitNoteEdit(note: CanvasNote, text: string): void;
+  /** Lepas (`null`) atau tempel catatan ke project; posisi catatan tidak dipindah. */
+  setNoteProject(note: CanvasNote, projectId: string | null): void;
   deleteNote(note: CanvasNote): void;
 }
 
@@ -73,6 +75,7 @@ export function useCanvasNoteActions({
   const storedNotes = useCanvasNoteStore((state) => state.notes);
   const addNote = useCanvasNoteStore((state) => state.addNote);
   const updateNoteText = useCanvasNoteStore((state) => state.updateText);
+  const setStoredNoteProject = useCanvasNoteStore((state) => state.setNoteProject);
   const removeNote = useCanvasNoteStore((state) => state.removeNote);
   const restoreNote = useCanvasNoteStore((state) => state.restoreNote);
 
@@ -182,6 +185,14 @@ export function useCanvasNoteActions({
     [removeNote, setSelectedKey, updateNoteText],
   );
 
+  const setNoteProject = useCallback(
+    (note: CanvasNote, projectId: string | null) => {
+      // Posisi/ukuran/teks di record catatan tidak disentuh; store hanya mengganti projectId.
+      setStoredNoteProject(note.id, projectId);
+    },
+    [setStoredNoteProject],
+  );
+
   const deleteNote = useCallback(
     (note: CanvasNote) => {
       const removed = removeNote(note.id);
@@ -210,6 +221,7 @@ export function useCanvasNoteActions({
     createNote,
     startNoteEdit,
     commitNoteEdit,
+    setNoteProject,
     deleteNote,
   };
 }

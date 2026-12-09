@@ -556,6 +556,8 @@ const zhCN: Record<string, string> = {
   "project.canvasNoteMenu": "便签操作",
   "project.canvasNoteEdit": "编辑",
   "project.canvasNoteDelete": "删除",
+  "project.canvasNoteDetach": "取消关联项目",
+  "project.canvasNoteAttachTo": "关联到项目…",
   "project.canvasNoteDeleted": "便签已删除",
   "project.canvasNotePlaceholder": "写点便签…",
   "promptDraft.save": "保存草稿",
