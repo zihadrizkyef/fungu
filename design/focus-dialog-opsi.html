@@ -1,0 +1,1405 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dialog Fokus — 5 Opsi (Fungu)</title>
+<style>
+  *{box-sizing:border-box}
+  html{color-scheme:dark}
+  html[data-theme="light"]{color-scheme:light}
+  body{
+    margin:0;min-height:100vh;color:var(--fg);
+    font-family:"Segoe UI",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit}
+  button:disabled{cursor:not-allowed}
+  ::selection{background:color-mix(in oklab,var(--brand) 30%,transparent)}
+
+  /* ---------- Token Fungu (Zai Light / Zai Dark) ---------- */
+  :root[data-theme="dark"]{
+    --canvas:#191510; --dot:rgba(250,247,242,.11);
+    --popover:#2b2620; --pop-head:#241f1a;
+    --border:rgba(255,255,255,.10); --border-hover:rgba(255,255,255,.17);
+    --fg:#f1ede7; --fg2:rgba(241,237,231,.64); --fg3:rgba(241,237,231,.36);
+    --surface:rgba(255,255,255,.05); --surface-hover:rgba(255,255,255,.09); --selected:rgba(255,255,255,.10);
+    --input:#241f1a;
+    --brand:#e59a2e; --accent:#2e2414; --on-brand:#241a0b;
+    --mark:rgba(229,154,46,.26);
+    --shadow:0 28px 74px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.35);
+  }
+  :root[data-theme="light"]{
+    --canvas:#f4efe6; --dot:rgba(43,38,32,.16);
+    --popover:#ffffff; --pop-head:#faf7f2;
+    --border:rgba(13,13,13,.10); --border-hover:rgba(13,13,13,.18);
+    --fg:#1c1917; --fg2:rgba(28,25,23,.66); --fg3:rgba(28,25,23,.38);
+    --surface:rgba(13,13,13,.03); --surface-hover:rgba(13,13,13,.06); --selected:rgba(13,13,13,.055);
+    --input:#ffffff;
+    --brand:#b86f0c; --accent:#f7ecd4; --on-brand:#ffffff;
+    --mark:rgba(184,111,12,.18);
+    --shadow:0 26px 64px rgba(28,25,23,.18),0 3px 10px rgba(28,25,23,.07);
+  }
+
+  body{
+    background-color:var(--canvas);
+    background-image:radial-gradient(circle, var(--dot) 0 1px, transparent 1.15px);
+    background-size:18px 18px;
+  }
+  :where(button,input,[tabindex]):focus-visible{
+    outline:2px solid color-mix(in oklab,var(--brand) 62%,transparent);
+    outline-offset:1px;
+  }
+
+  /* ---------- Chrome mockup (di luar produk) ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;
+    height:46px;padding:0 16px;border-bottom:1px solid var(--border);
+    background:var(--popover);
+  }
+  .brand{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .brand .dot{width:9px;height:9px;border-radius:999px;background:var(--brand);flex:none}
+  .brand .muted{color:var(--fg3);font-weight:400}
+  .opts{display:flex;gap:3px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .opts::-webkit-scrollbar{display:none}
+  .opt{
+    display:flex;align-items:center;gap:6px;white-space:nowrap;
+    border:1px solid transparent;background:none;color:var(--fg2);
+    font-size:11.5px;font-weight:500;padding:5px 9px;border-radius:7px;cursor:pointer;
+    transition:background 110ms ease,color 110ms ease,border-color 110ms ease;
+  }
+  .opt:hover{background:var(--surface-hover);color:var(--fg)}
+  .opt.on{background:var(--selected);border-color:var(--border);color:var(--fg)}
+  .opt .k{font:10px/1 ui-monospace,Consolas,monospace;color:var(--fg3)}
+  .opt.on .k{color:var(--brand)}
+  .hint-keys{font-size:10.5px;color:var(--fg3);white-space:nowrap}
+  .theme-btn{
+    width:30px;height:30px;flex:none;display:grid;place-items:center;
+    border:1px solid transparent;border-radius:7px;background:none;color:var(--fg2);cursor:pointer;
+  }
+  .theme-btn:hover{background:var(--surface-hover);color:var(--fg)}
+  .theme-btn svg{width:15px;height:15px}
+
+  .stage{display:flex;justify-content:center;align-items:flex-start;padding:24px 16px 10px}
+  .caption{max-width:780px;margin:0 auto 22px;padding:0 20px}
+
+  /* ---------- Dialog ---------- */
+  .dlg{
+    width:min(94vw,var(--dlg-w,600px));height:560px;flex:none;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:var(--popover);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);
+  }
+  .dlg svg{width:15px;height:15px;flex:none}
+  .dlg-head{display:flex;align-items:flex-start;gap:12px;padding:16px 16px 9px}
+  .head-main{min-width:0;flex:1}
+  .head-main h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+  .head-main p{margin:3px 0 0;font-size:11.5px;line-height:1.5;color:var(--fg2);max-width:52ch}
+  .head-actions{display:flex;align-items:center;gap:5px;flex:none;margin-top:1px}
+  .count{
+    font-size:10px;color:var(--fg2);background:var(--surface);border:1px solid var(--border);
+    border-radius:999px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  .btn{
+    display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;
+    border-radius:7px;border:1px solid transparent;background:none;color:var(--fg);
+    font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;
+    transition:background 110ms ease,border-color 110ms ease,transform 110ms ease;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn svg{width:13px;height:13px}
+  .btn-outline{border-color:var(--border);color:var(--fg)}
+  .btn-outline:hover{background:var(--surface-hover)}
+  .btn-ghost{color:var(--fg2)}
+  .btn-ghost:hover{background:var(--surface-hover);color:var(--fg)}
+  .icon-btn{
+    width:26px;height:26px;display:grid;place-items:center;border:none;border-radius:7px;
+    background:none;color:var(--fg3);cursor:pointer;flex:none;
+  }
+  .icon-btn:hover{background:var(--surface-hover);color:var(--fg)}
+  .icon-btn svg{width:14px;height:14px}
+
+  /* Pencarian */
+  .search{position:relative;width:100%;min-width:0}
+  .search .sicon{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--fg3);pointer-events:none}
+  .search input{
+    width:100%;height:32px;border-radius:8px;border:1px solid var(--border);
+    background:var(--input);color:var(--fg);padding:0 30px 0 30px;
+    font:inherit;font-size:12.5px;outline:none;
+    transition:border-color 110ms ease,box-shadow 110ms ease;
+  }
+  .search input::placeholder{color:var(--fg3)}
+  .search input:hover{border-color:var(--border-hover)}
+  .search input:focus{
+    border-color:color-mix(in oklab,var(--brand) 52%,var(--border));
+    box-shadow:0 0 0 2px color-mix(in oklab,var(--brand) 16%,transparent);
+  }
+  .search .clear{
+    position:absolute;right:3px;top:50%;transform:translateY(-50%);
+    width:24px;height:24px;display:grid;place-items:center;border:none;border-radius:6px;
+    background:none;color:var(--fg3);cursor:pointer;
+  }
+  .search .clear:hover{background:var(--surface-hover);color:var(--fg)}
+  .search .clear svg{width:12px;height:12px}
+
+  /* Panel */
+  .panes{display:grid;flex:1;min-height:0}
+  .panes.a{grid-template-columns:272px minmax(0,1fr)}
+  .panes.e{grid-template-columns:196px minmax(0,1fr)}
+  .pane{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .pane + .pane{border-left:1px solid var(--border)}
+  .pane-head{display:flex;align-items:center;gap:4px;padding:8px 10px 5px;min-height:30px}
+  .pane-label{
+    flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:10px;font-weight:600;letter-spacing:.075em;text-transform:uppercase;color:var(--fg3);
+  }
+  .mini-btn{
+    flex:none;background:none;border:none;border-radius:5px;color:var(--fg2);
+    font-size:10.5px;padding:3px 6px;cursor:pointer;white-space:nowrap;
+    transition:background 100ms ease,color 100ms ease;
+  }
+  .mini-btn:hover{background:var(--surface-hover);color:var(--fg)}
+  .mini-btn:disabled{opacity:.38}
+  .pane-search{padding:0 10px 6px}
+  .list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:1px 8px 10px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--border-hover) transparent}
+  .list::-webkit-scrollbar{width:8px}
+  .list::-webkit-scrollbar-thumb{background:var(--border-hover);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+
+  /* Checkbox */
+  .cbx{
+    width:16px;height:16px;flex:none;display:grid;place-items:center;padding:0;
+    border-radius:4px;border:1.5px solid var(--fg3);background:transparent;cursor:pointer;
+    transition:background 110ms ease,border-color 110ms ease,opacity 110ms ease;
+  }
+  .cbx svg{width:11px;height:11px;color:var(--on-brand);opacity:0;transition:opacity 100ms ease}
+  .cbx[aria-checked="true"]{background:var(--brand);border-color:var(--brand)}
+  .cbx[aria-checked="true"] svg{opacity:1}
+  .cbx[aria-checked="true"]:disabled{background:color-mix(in oklab,var(--brand) 52%,transparent);border-color:transparent;opacity:.75}
+  .cbx:disabled{opacity:.4}
+  .cbx:hover:not(:disabled){border-color:var(--brand)}
+
+  /* Baris */
+  .prow{
+    display:flex;align-items:center;gap:7px;min-height:32px;padding:0 5px 0 7px;
+    border-radius:7px;cursor:pointer;user-select:none;
+    transition:background 100ms ease;
+  }
+  .prow:hover{background:var(--surface-hover)}
+  .prow.active{background:var(--selected)}
+  .prow.active .pname{color:var(--fg)}
+  .prow svg{color:var(--fg3)}
+  .prow .pcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .prow .pname{font-size:12.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prow .meta{font-size:10px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prow.two{min-height:38px;padding-top:4px;padding-bottom:4px}
+  .prow .n{font-size:10.5px;color:var(--fg3);font-variant-numeric:tabular-nums;flex:none}
+  .prow .tag{
+    font-size:9px;letter-spacing:.04em;text-transform:uppercase;color:var(--brand);
+    background:var(--accent);border-radius:4px;padding:1px 4px;flex:none;
+  }
+  .prow.master-off .pname{color:var(--fg2)}
+  .nocb{width:16px;flex:none}
+
+  .crow{
+    display:flex;align-items:center;gap:8px;min-height:28px;padding:0 6px;
+    border-radius:6px;cursor:pointer;user-select:none;
+    transition:background 100ms ease;
+  }
+  .crow:hover{background:var(--surface-hover)}
+  .crow .t{flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .crow.dis{cursor:not-allowed;color:var(--fg3)}
+  .crow.dis:hover{background:none}
+  .crow.dis .t{color:var(--fg3)}
+  .crow.res-chat{padding-left:18px}
+  .crow .crumb{font-size:9.5px;color:var(--fg3);flex:none;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* Header grup hasil pencarian */
+  .ghead{
+    display:flex;align-items:center;gap:6px;min-height:26px;padding:0 6px;margin-top:6px;
+    font-size:10.5px;font-weight:600;color:var(--fg2);
+    position:sticky;top:0;z-index:1;background:var(--popover);
+  }
+  .ghead:first-child{margin-top:0}
+  .ghead svg{color:var(--fg3);width:13px;height:13px}
+  .ghead .gname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ghead .n{font-size:10px;color:var(--fg3);font-variant-numeric:tabular-nums}
+  .ghead .tag{font-size:8.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--brand);background:var(--accent);border-radius:4px;padding:1px 4px;flex:none}
+  .ghead .cbx{margin-left:auto}
+  .ghint{font-size:10.5px;color:var(--fg3);padding:2px 6px 5px 25px;line-height:1.45}
+  .lock{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:500;color:var(--fg3);white-space:nowrap}
+  .lock svg{width:10px;height:10px}
+
+  .lrow-all{
+    display:flex;align-items:center;gap:8px;min-height:30px;padding:0 7px;border-radius:7px;
+    font-size:11.5px;color:var(--fg2);cursor:pointer;margin-bottom:2px;
+  }
+  .lrow-all:hover{background:var(--surface-hover)}
+  .lrow-all.active{background:var(--selected);color:var(--fg)}
+  .lrow-all .n{margin-left:auto;font-size:10px;color:var(--fg3);font-variant-numeric:tabular-nums}
+  .mini-empty{font-size:10.5px;color:var(--fg3);padding:5px 8px;line-height:1.45}
+  .mini-empty.pad{padding:14px 8px}
+  .none-line{font-size:10.5px;color:var(--fg3);padding:4px 8px 6px 26px;line-height:1.4}
+
+  .note{
+    display:flex;align-items:flex-start;gap:6px;margin:0 8px 6px;padding:5px 8px;
+    border-radius:6px;background:var(--accent);color:var(--fg2);
+    font-size:10.5px;line-height:1.45;
+  }
+  .note svg{width:12px;height:12px;color:var(--brand);flex:none;margin-top:1px}
+
+  /* Footer dialog */
+  .dlg-foot{
+    display:flex;align-items:center;gap:10px;padding:8px 15px;
+    border-top:1px solid var(--border);font-size:10px;color:var(--fg3);
+  }
+  .dlg-foot .hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dlg-foot .sum{margin-left:auto;color:var(--fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  kbd{
+    font:9.5px/1 ui-monospace,Consolas,monospace;color:var(--fg2);
+    border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;
+    padding:1.5px 4px;background:var(--surface);
+  }
+
+  /* Empty state */
+  .empty{display:flex;flex-direction:column;align-items:center;gap:5px;padding:42px 20px;text-align:center}
+  .empty svg{width:18px;height:18px;color:var(--fg3)}
+  .empty strong{font-size:12.5px;font-weight:600;color:var(--fg)}
+  .empty p{margin:0;font-size:11px;line-height:1.5;color:var(--fg2);max-width:36ch}
+  .empty .btn{margin-top:5px}
+
+  /* ---------- Opsi B: command palette ---------- */
+  .cmd-band{padding:0 16px}
+  .cmd{
+    display:flex;align-items:center;gap:9px;height:40px;padding:0 10px;
+    border:1px solid var(--border);border-radius:10px;background:var(--input);
+    transition:border-color 110ms ease,box-shadow 110ms ease;
+  }
+  .cmd:focus-within{
+    border-color:color-mix(in oklab,var(--brand) 52%,var(--border));
+    box-shadow:0 0 0 2px color-mix(in oklab,var(--brand) 16%,transparent);
+  }
+  .cmd > svg{width:15px;height:15px;color:var(--fg3)}
+  .cmd input{flex:1;min-width:0;border:none;background:none;outline:none;color:var(--fg);font:inherit;font-size:13.5px}
+  .cmd input::placeholder{color:var(--fg3)}
+  .cmd .clear{width:22px;height:22px;display:grid;place-items:center;border:none;border-radius:6px;background:none;color:var(--fg3);cursor:pointer}
+  .cmd .clear:hover{background:var(--surface-hover);color:var(--fg)}
+  .cmd .clear svg{width:12px;height:12px}
+  .bulk{display:flex;align-items:center;gap:4px;padding:8px 16px 5px;flex-wrap:wrap}
+  .bulk-label{font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--fg3);margin-right:2px}
+  .bulk .mini-btn{border:1px solid var(--border);border-radius:6px;padding:3px 7px}
+  .scope{margin-left:auto;font-size:10px;color:var(--fg3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .klist{flex:1;min-height:0;overflow-y:auto;padding:2px 10px 10px;scrollbar-width:thin;scrollbar-color:var(--border-hover) transparent}
+  .klist::-webkit-scrollbar{width:8px}
+  .klist::-webkit-scrollbar-thumb{background:var(--border-hover);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+  .sec{display:flex;align-items:center;gap:7px;padding:9px 6px 4px;font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+  .sec .n{font-size:9.5px;color:var(--fg3);font-variant-numeric:tabular-nums}
+  .sec i{flex:1;height:1px;background:var(--border)}
+  .krow{
+    display:flex;align-items:center;gap:8px;min-height:33px;padding:0 7px;border-radius:7px;
+    cursor:pointer;user-select:none;
+  }
+  .krow:hover{background:var(--surface-hover)}
+  .krow.cursor{background:var(--selected);box-shadow:inset 0 0 0 1px var(--border-hover)}
+  .krow svg{color:var(--fg3)}
+  .krow .pcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .krow .pname{font-size:12.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .krow .meta{font-size:10px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .krow .n{font-size:10px;color:var(--fg3);font-variant-numeric:tabular-nums}
+  .krow.pj{padding-top:4px;padding-bottom:4px}
+  .krow.ck{padding-left:29px;min-height:30px}
+  .krow.ck .t{flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .krow.dis{cursor:not-allowed;color:var(--fg3)}
+  .krow.dis:hover{background:none}
+  .krow.dis .t{color:var(--fg3)}
+  .gline{
+    display:flex;align-items:center;gap:6px;padding:8px 7px 2px;
+    font-size:10.5px;font-weight:600;color:var(--fg2);
+  }
+  .gline svg{width:13px;height:13px;color:var(--fg3)}
+  .gline .gname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gline .cbx{margin-left:auto}
+  .more-line{
+    display:block;margin-left:26px;background:none;border:none;color:var(--fg2);
+    font-size:10.5px;padding:4px 7px;border-radius:5px;cursor:pointer;text-align:left;
+  }
+  .more-line:hover{background:var(--surface-hover);color:var(--fg)}
+
+  /* ---------- Opsi C: tab + rail ---------- */
+  .search-band{padding:0 16px 8px}
+  .c-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 224px}
+  .c-main{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .c-toolbar{display:flex;align-items:center;gap:6px;padding:0 12px 7px;flex-wrap:wrap}
+  .tabs{display:flex;gap:2px;padding:2px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+  .tab{
+    display:flex;align-items:center;gap:6px;border:none;background:none;color:var(--fg2);
+    font-size:11px;font-weight:500;padding:4px 10px;border-radius:6px;cursor:pointer;
+    transition:background 100ms ease,color 100ms ease;
+  }
+  .tab:hover{color:var(--fg)}
+  .tab.on{background:var(--popover);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+  .tab .n{font-size:9.5px;color:var(--fg3);background:var(--surface);border-radius:999px;padding:0 5px;font-variant-numeric:tabular-nums}
+  .tab.on .n{color:var(--brand);background:var(--accent)}
+  .c-toolbar .spacer{flex:1}
+  .c-sum{display:flex;align-items:center;gap:6px;padding:0 12px 7px;font-size:10.5px;color:var(--fg3);flex-wrap:wrap}
+  .sum-bit{background:none;border:none;padding:1px 3px;border-radius:4px;color:var(--fg2);font-size:10.5px;cursor:pointer}
+  .sum-bit:hover{background:var(--surface-hover);color:var(--fg)}
+  .sum-bit strong{color:var(--brand);font-weight:600;font-variant-numeric:tabular-nums}
+  .c-list{flex:1;min-height:0;overflow-y:auto;padding:0 10px 10px;scrollbar-width:thin;scrollbar-color:var(--border-hover) transparent}
+  .c-list::-webkit-scrollbar{width:8px}
+  .c-list::-webkit-scrollbar-thumb{background:var(--border-hover);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+  .rail{border-left:1px solid var(--border);padding:14px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .rail-label{font-size:9.5px;font-weight:600;letter-spacing:.075em;text-transform:uppercase;color:var(--fg3)}
+  .rail-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rail-metric{display:flex;align-items:baseline;gap:5px;font-size:10.5px;color:var(--fg2);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+  .rail-metric .num{font-size:17px;font-weight:600;color:var(--fg);line-height:1}
+  .rail-metric .dot{color:var(--fg3)}
+  .rail-sep{height:1px;background:var(--border);margin:2px 0}
+  .rail-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+  .rail-list li{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--fg2);min-width:0}
+  .rail-list li span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rail-list .n{color:var(--fg3);font-variant-numeric:tabular-nums}
+  .rail-list .muted{color:var(--fg3)}
+  .rail-check{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--fg2);padding:5px 6px;border-radius:6px;background:var(--surface);line-height:1.35}
+  .rail-btn{width:100%;justify-content:center;margin-top:2px}
+  .rail-note{margin:2px 0 0;font-size:10px;line-height:1.5;color:var(--fg3)}
+
+  /* ---------- Opsi D: accordion ---------- */
+  .d-toolbar{display:flex;flex-direction:column;gap:7px;padding:0 14px 6px}
+  .d-bulk{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .d-bulk .mini-btn{border:1px solid var(--border);border-radius:6px;padding:3px 7px}
+  .d-bulk .scope{margin-left:auto}
+  .one-list{flex:1;min-height:0;overflow-y:auto;padding:2px 12px 10px;scrollbar-width:thin;scrollbar-color:var(--border-hover) transparent}
+  .one-list::-webkit-scrollbar{width:8px}
+  .one-list::-webkit-scrollbar-thumb{background:var(--border-hover);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+  .acc-group{margin-bottom:2px}
+  .chev{width:14px;height:14px;flex:none;display:grid;place-items:center;color:var(--fg3);transition:transform 150ms cubic-bezier(.23,1,.32,1)}
+  .chev svg{width:12px;height:12px}
+  .chev.open{transform:rotate(90deg)}
+  .acc-body{padding:1px 0 3px 22px}
+  .acc-body .crow{padding-left:12px}
+  .acc-group .note{margin:2px 4px 6px 22px}
+
+  /* ---------- Opsi E: nav kiri ---------- */
+  .nrow{
+    display:flex;align-items:center;gap:7px;min-height:32px;padding:0 6px;border-radius:7px;
+    cursor:pointer;user-select:none;color:var(--fg2);
+  }
+  .nrow:hover{background:var(--surface-hover);color:var(--fg)}
+  .nrow.active{background:var(--selected);color:var(--fg)}
+  .nrow svg{color:var(--fg3)}
+  .nrow .nname{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nrow .n,.nrow .nhit{font-size:10px;color:var(--fg3);font-variant-numeric:tabular-nums;flex:none}
+  .nrow .nhit.zero{opacity:.45}
+  .nrow .nhit:not(.zero){color:var(--brand)}
+  .e-search{padding:0 12px 6px}
+  .e-head{gap:6px}
+  .master{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--fg2);white-space:nowrap;flex:none}
+  .scope-hint{font-size:9.5px;color:var(--fg3);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+
+  /* ---------- Caption opsi (di luar dialog) ---------- */
+  .cap{
+    border:1px solid var(--border);border-radius:12px;padding:12px 15px;
+    background:var(--pop-head);display:grid;gap:5px;
+  }
+  .cap-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .cap-k{
+    font:10px/1 ui-monospace,Consolas,monospace;color:var(--brand);
+    border:1px solid color-mix(in oklab,var(--brand) 42%,var(--border));
+    border-radius:5px;padding:2px 6px;
+  }
+  .cap-name{font-size:13px;font-weight:600}
+  .cap-tag{font-size:9.5px;color:var(--fg2);background:var(--surface);border-radius:999px;padding:2px 8px}
+  .cap-why{margin:0;font-size:11.5px;line-height:1.5;color:var(--fg2)}
+  .cap-trade{margin:0;font-size:10.5px;line-height:1.5;color:var(--fg3)}
+  .cap-trade strong{color:var(--fg2);font-weight:600}
+  .cap-common{
+    margin:1px 0 0;padding-top:6px;border-top:1px dashed var(--border);
+    font-size:10px;line-height:1.5;color:var(--fg3);
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,8px);
+    background:var(--pop-head);border:1px solid var(--border);border-radius:9px;
+    box-shadow:var(--shadow);padding:7px 12px;font-size:11px;color:var(--fg);
+    opacity:0;pointer-events:none;transition:opacity 140ms ease,transform 140ms ease;z-index:60;
+    max-width:80vw;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+
+  @media (max-width:760px){
+    .hint-keys{display:none}
+    .cap{display:none}
+    .panes.a,.panes.e{grid-template-columns:1fr;grid-template-rows:minmax(0,180px) minmax(0,1fr)}
+    .pane + .pane{border-left:none;border-top:1px solid var(--border)}
+    .c-body{grid-template-columns:1fr}
+    .rail{display:none}
+    .dlg{height:min(620px,82vh)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span>Fungu <span class="muted">· Dialog Fokus, 5 opsi</span></div>
+    <nav class="opts" id="opts" aria-label="Pilih opsi tata letak">
+      <button class="opt" data-opt="a"><span class="k">A</span>Cari di kiri</button>
+      <button class="opt" data-opt="b"><span class="k">B</span>Palette terpadu</button>
+      <button class="opt" data-opt="c"><span class="k">C</span>Tab + ringkasan</button>
+      <button class="opt" data-opt="d"><span class="k">D</span>Accordion</button>
+      <button class="opt" data-opt="e"><span class="k">E</span>Navigasi + cari</button>
+    </nav>
+    <span class="hint-keys">1–5 ganti opsi · / cari</span>
+    <button class="theme-btn" id="themeBtn" aria-label="Ganti tema"></button>
+  </header>
+
+  <main class="stage" id="stage"></main>
+  <section class="caption" id="caption" aria-live="polite"></section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------------
+ * Data contoh: nama project & judul chat realistis.
+ * "Tanpa project" tidak punya master (tanpa kotak project).
+ * --------------------------------------------------------------- */
+const DATA = { projects: [
+  { id:"fungu", name:"Fungu", chats:[
+    { id:"f1", title:"Perbaiki login setelah token kedaluwarsa" },
+    { id:"f2", title:"Riset provider AI untuk klien" },
+    { id:"f3", title:"Dialog Fokus: pencarian lintas project" },
+    { id:"f4", title:"Sinkron worktree gagal di laptop kedua" },
+    { id:"f5", title:"Kanvas: zoom macet di 40%" },
+    { id:"f6", title:"Indikator konteks Claude tidak akurat" },
+    { id:"f7", title:"Kuota Claude 5 jam tidak muncul" },
+    { id:"f8", title:"Tombol Selesai menghapus chat dari sidebar" },
+  ]},
+  { id:"sera", name:"Sera App", chats:[
+    { id:"s1", title:"Login OTP tidak terkirim" },
+    { id:"s2", title:"Halaman invoice belum update" },
+    { id:"s3", title:"Import data pelanggan dari Excel" },
+    { id:"s4", title:"Deploy staging gagal" },
+    { id:"s5", title:"Warna tombol tidak konsisten" },
+  ]},
+  { id:"provider", name:"Provider Lokal", chats:[
+    { id:"pr1", title:"Tes model Ollama" },
+    { id:"pr2", title:"Konfigurasi endpoint lokal" },
+    { id:"pr3", title:"Bandingkan biaya token" },
+  ]},
+  { id:"kopi", name:"Kopi Nusantara", chats:[
+    { id:"k1", title:"Landing page menu baru" },
+    { id:"k2", title:"Form kontak error 500" },
+    { id:"k3", title:"Ganti foto hero" },
+  ]},
+  { id:"md", name:"MD Editor", chats:[
+    { id:"m1", title:"Undo redo hilang saat pindah tab" },
+    { id:"m2", title:"Preview markdown lambat" },
+  ]},
+  { id:"affiliate", name:"Affiliate", chats:[] },
+  { id:"unassigned", name:"Tanpa project", unassigned:true, chats:[
+    { id:"u1", title:"Ide cepat: pencarian global" },
+    { id:"u2", title:"Catatan rilis v4.0" },
+    { id:"u3", title:"Perbaiki login biometrik di HP" },
+  ]},
+]};
+
+/* Preferensi fokus contoh. m1 sengaja tercentang padahal project MD Editor
+   belum dicentang: memperlihatkan aturan "centang lama tetap tampil, kotak nonaktif". */
+const F = {
+  projects: new Set(["fungu", "sera"]),
+  chats: new Set(["f1", "f3", "s1", "s2", "m1"]),
+};
+
+const params = new URLSearchParams(location.search);
+const UI = {
+  q: params.get("q") || "",
+  a: { filter:null, sel:"fungu" },
+  b: { cursor:0, expanded:new Set() },
+  c: { tab:"project", sel:"fungu", filter:null },
+  d: { expanded:new Set(["fungu", "md"]) },
+  e: { sel:"fungu", filter:null },
+  scope: [],
+};
+
+/* ---------------- ikon (Lucide inline) ---------------- */
+const svg = (d, cls="") =>
+  `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  search: svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'),
+  folder: svg('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>'),
+  msg: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+  msgPlus: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 8v6M9 11h6"/>'),
+  chev: svg('<path d="m9 18 6-6-6-6"/>', "chev-i"),
+  check: svg('<path d="M20 6 9 17l-5-5"/>'),
+  x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  plus: svg('<path d="M5 12h14M12 5v14"/>'),
+  lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'),
+  moon: svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+};
+
+/* ---------------- util ---------------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const qv = () => UI.q.trim().toLowerCase();
+const P = id => DATA.projects.find(p => p.id === id);
+const isLocked = p => !p.unassigned && !F.projects.has(p.id);
+const totalChats = () => DATA.projects.reduce((n,p) => n + p.chats.length, 0);
+const focusedProjectList = () => DATA.projects.filter(p => !p.unassigned && F.projects.has(p.id));
+const statsLabel = () => `${focusedProjectList().length} project · ${F.chats.size} chat`;
+const projectIcon = p => p.unassigned ? IC.msg : IC.folder;
+
+function hl(text) {
+  const needle = qv();
+  if (!needle) return esc(text);
+  const lower = text.toLowerCase();
+  let out = "", i = 0;
+  while (true) {
+    const j = lower.indexOf(needle, i);
+    if (j < 0) { out += esc(text.slice(i)); break; }
+    out += esc(text.slice(i, j)) + "<mark>" + esc(text.slice(j, j + needle.length)) + "</mark>";
+    i = j + needle.length;
+  }
+  return out;
+}
+
+function searchResults() {
+  const needle = qv();
+  return DATA.projects.map(p => {
+    const nameMatch = p.name.toLowerCase().includes(needle);
+    const chats = p.chats.filter(c => c.title.toLowerCase().includes(needle));
+    return { p, nameMatch, chats };
+  }).filter(r => r.nameMatch || r.chats.length);
+}
+
+function searchStats() {
+  const results = searchResults();
+  return {
+    groups: results.length,
+    projects: results.filter(r => r.nameMatch).length,
+    chats: results.reduce((n,r) => n + r.chats.length, 0),
+  };
+}
+
+function cbx(act, id, checked, disabled, label) {
+  return `<button type="button" class="cbx" role="checkbox" aria-checked="${checked}"
+    aria-label="${esc(label || "Fokus")}" data-act="${disabled ? "" : act}" data-id="${id}"
+    ${disabled ? 'disabled aria-disabled="true"' : ""}>${IC.check}</button>`;
+}
+
+function searchInput(placeholder) {
+  return `<div class="search">
+    <span class="sicon">${IC.search}</span>
+    <input data-input="query" type="text" value="${esc(UI.q)}"
+      placeholder="${esc(placeholder || "Cari project atau chat…")}"
+      aria-label="Cari project atau chat" autocomplete="off" spellcheck="false">
+    ${UI.q ? `<button class="clear" data-act="clear" aria-label="Hapus pencarian">${IC.x}</button>` : ""}
+  </div>`;
+}
+
+function chatRow(c, p, opts = {}) {
+  const locked = isLocked(p);
+  const checked = F.chats.has(c.id);
+  return `<div class="crow${locked ? " dis" : ""}${opts.res ? " res-chat" : ""}" data-kind="chat" data-chat="${c.id}"
+    ${locked ? 'aria-disabled="true" title="Centang project dulu"' : `data-act="toggle-chat" data-id="${c.id}" role="button" tabindex="0"`}>
+    <span class="t">${hl(c.title)}</span>
+    ${opts.crumb ? `<span class="crumb">${esc(p.name)}</span>` : ""}
+    ${cbx("toggle-chat", c.id, checked, locked, "Fokus chat " + c.title)}
+  </div>`;
+}
+
+function prowBrowse(p, active, act) {
+  const checked = !p.unassigned && F.projects.has(p.id);
+  return `<div class="prow${active ? " active" : ""}" data-kind="project" data-project="${p.id}" data-act="${act}" data-id="${p.id}" role="button" tabindex="0" aria-current="${active ? "true" : "false"}">
+    ${projectIcon(p)}
+    <span class="pname">${hl(p.name)}</span>
+    <span class="n">${p.chats.length}</span>
+    ${p.unassigned ? '<span class="nocb"></span>' : cbx("toggle-project", p.id, checked, false, "Fokus project " + p.name)}
+  </div>`;
+}
+
+function groupBlock(r) {
+  const locked = isLocked(r.p);
+  const head = `<div class="ghead">
+    ${projectIcon(r.p)}
+    <span class="gname">${hl(r.p.name)}</span>
+    ${r.nameMatch ? '<span class="tag">project</span>' : ""}
+    <span class="n">${r.chats.length}</span>
+    ${locked ? `<span class="lock">${IC.lock}terkunci</span>` : ""}
+    ${r.p.unassigned ? '<span class="nocb"></span>' : cbx("toggle-project", r.p.id, F.projects.has(r.p.id), false, "Fokus project " + r.p.name)}
+  </div>`;
+  const hint = r.nameMatch && !r.chats.length
+    ? `<div class="ghint">Nama project cocok · ${r.p.chats.length} chat lain tidak cocok kata kunci</div>`
+    : "";
+  return head + r.chats.map(c => chatRow(c, r.p, { res:true })).join("") + hint;
+}
+
+function bulkProject() {
+  const projects = DATA.projects.filter(p => !p.unassigned);
+  const all = projects.length > 0 && projects.every(p => F.projects.has(p.id));
+  return `<button class="mini-btn" data-act="all-projects">${all ? "Lepas semua" : "Pilih semua"}</button>`;
+}
+function bulkProjectExplicit() {
+  const projects = DATA.projects.filter(p => !p.unassigned);
+  const all = projects.length > 0 && projects.every(p => F.projects.has(p.id));
+  return `<button class="mini-btn" data-act="all-projects">${all ? "Lepas semua project" : "Pilih semua project"}</button>`;
+}
+function chatScopeState(scope) {
+  // Chat di project yang belum dicentang terkunci: dianggap "sudah" untuk label,
+  // tetapi hanya bisa dilepas, bukan ditambah. Scope tanpa chat yang bisa diubah
+  // (semua terkunci dan tidak ada centang lama) menonaktifkan tombol.
+  const actionable = scope.some(({ c, p }) => !isLocked(p) || F.chats.has(c.id));
+  const all = actionable && scope.every(({ c, p }) => F.chats.has(c.id) || isLocked(p));
+  return { actionable, all };
+}
+function bulkChat(scope) {
+  const { actionable, all } = chatScopeState(scope);
+  return `<button class="mini-btn" data-act="all-chats" ${actionable ? "" : "disabled"}>${all ? "Lepas semua" : "Pilih semua"}</button>`;
+}
+function bulkChatExplicit(scope) {
+  const { actionable, all } = chatScopeState(scope);
+  return `<button class="mini-btn" data-act="all-chats" ${actionable ? "" : "disabled"}>${all ? "Lepas semua chat" : "Pilih semua chat"}</button>`;
+}
+
+function noteStrip(text) {
+  return `<div class="note">${IC.lock}<span>${text}</span></div>`;
+}
+
+function emptyBlock(title, body, actionAct, actionLabel, icon) {
+  return `<div class="empty">
+    ${icon || IC.search}
+    <strong>${title}</strong>
+    <p>${body}</p>
+    ${actionLabel ? `<button class="btn btn-outline" data-act="${actionAct}">${actionLabel}</button>` : ""}
+  </div>`;
+}
+
+function head(desc, opts = {}) {
+  return `<div class="dlg-head">
+    <div class="head-main">
+      <h2>Fokus</h2>
+      ${desc ? `<p>${desc}</p>` : ""}
+    </div>
+    <div class="head-actions">
+      <span class="count">${statsLabel()}</span>
+      ${opts.newChat ? `<button class="icon-btn" data-act="new-chat" aria-label="Chat baru" title="Chat baru">${IC.msgPlus}</button>` : ""}
+      <button class="btn btn-outline" data-act="add-project">${IC.plus}Add project</button>
+      <button class="icon-btn" data-act="close" aria-label="Tutup dialog">${IC.x}</button>
+    </div>
+  </div>`;
+}
+
+function footer(hint) {
+  return `<div class="dlg-foot">
+    <span class="hint">${hint}</span>
+    <span class="sum">${statsLabel()} difokuskan</span>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+ * A — dua panel, pencarian di kolom kiri
+ * --------------------------------------------------------------- */
+function renderA() {
+  const o = UI.a, needle = qv(), res = needle ? searchResults() : null;
+  const active = P(o.sel) || DATA.projects[0];
+  let left = "", right = "", rightLabel = "", note = "", scope = [];
+
+  if (needle) {
+    const hits = res.reduce((n,r) => n + r.chats.length, 0);
+    const shown = o.filter ? res.filter(r => r.p.id === o.filter) : res;
+    scope = shown.flatMap(r => r.chats.map(c => ({ c, p:r.p })));
+
+    left = `<div class="lrow-all${o.filter ? "" : " active"}" data-act="filter-all" role="button" tabindex="0">
+        <span>Semua hasil</span><span class="n">${hits}</span>
+      </div>`
+      + (res.length ? res.map(r => {
+          const isActive = r.p.id === o.filter;
+          const meta = r.nameMatch
+            ? `Nama project cocok${r.chats.length ? ` · ${r.chats.length} chat` : ""}`
+            : `${r.chats.length} chat cocok`;
+          return `<div class="prow two${isActive ? " active" : ""}" data-kind="project" data-project="${r.p.id}" data-act="filter" data-id="${r.p.id}" role="button" tabindex="0">
+            ${projectIcon(r.p)}
+            <span class="pcol"><span class="pname">${hl(r.p.name)}</span><span class="meta">${meta}</span></span>
+            ${r.nameMatch ? '<span class="tag">project</span>' : ""}
+            ${r.p.unassigned ? '<span class="nocb"></span>' : cbx("toggle-project", r.p.id, F.projects.has(r.p.id), false, "Fokus project " + r.p.name)}
+          </div>`;
+        }).join("")
+        : `<div class="mini-empty">Tidak ada project yang cocok.</div>`);
+
+    if (o.filter) {
+      const r = shown[0];
+      rightLabel = r ? `Chat · ${r.p.name}` : "Chat";
+      right = r && r.chats.length
+        ? r.chats.map(c => chatRow(c, r.p)).join("")
+        : `<div class="mini-empty pad">Tidak ada chat yang cocok di project ini.</div>`;
+    } else {
+      rightLabel = `Hasil chat · ${hits}`;
+      right = res.length
+        ? res.map(r => groupBlock(r)).join("")
+        : emptyBlock("Tidak ada hasil", `Tidak ada project atau chat yang cocok dengan <strong>“${esc(UI.q.trim())}”</strong>.`, "clear", "Hapus pencarian");
+    }
+  } else {
+    left = DATA.projects.map(p => prowBrowse(p, p.id === o.sel, "select")).join("");
+    scope = active.chats.map(c => ({ c, p:active }));
+    rightLabel = active.name;
+    note = isLocked(active)
+      ? noteStrip("Project ini belum dicentang. Chat-nya terkunci sampai project dicentang; centang lama tetap tersimpan.")
+      : "";
+    right = active.chats.length
+      ? active.chats.map(c => chatRow(c, active)).join("")
+      : emptyBlock("Belum ada chat", "Project ini belum punya chat. Buat chat baru untuk mulai mengerjakan sesuatu di project ini.", "new-chat", "Chat baru", IC.msg);
+  }
+
+  UI.scope = scope;
+  return `<div class="dlg" style="--dlg-w:800px">
+    ${head("Centang project atau chat supaya tampil di kanvas dan sidebar.")}
+    <div class="panes a">
+      <section class="pane">
+        <div class="pane-head"><span class="pane-label">Project</span>${bulkProject()}</div>
+        <div class="pane-search">${searchInput()}</div>
+        <div class="list">${left}</div>
+      </section>
+      <section class="pane">
+        <div class="pane-head">
+          <span class="pane-label">${rightLabel}</span>
+          <button class="mini-btn" data-act="new-chat">+ Chat baru</button>
+          ${bulkChat(scope)}
+        </div>
+        ${note}
+        <div class="list">${right}</div>
+      </section>
+    </div>
+    ${footer("Kotak project mengunci chat-nya · semua centang langsung tersimpan")}
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+ * B — satu kolom command palette, hasil project & chat terpisah
+ * --------------------------------------------------------------- */
+function renderB() {
+  const needle = qv(), res = needle ? searchResults() : null;
+  let order = 0, body = "", scope = [];
+
+  const projectRow = (p, meta) => {
+    const checked = !p.unassigned && F.projects.has(p.id);
+    return `<div class="krow pj" data-kind="project" data-project="${p.id}" data-act="toggle-project" data-id="${p.id}" data-k="${order++}" role="button" tabindex="-1">
+      ${projectIcon(p)}
+      <span class="pcol"><span class="pname">${hl(p.name)}</span>${meta ? `<span class="meta">${meta}</span>` : ""}</span>
+      <span class="n">${p.chats.length}</span>
+      ${p.unassigned ? '<span class="nocb"></span>' : cbx("toggle-project", p.id, checked, false, "Fokus project " + p.name)}
+    </div>`;
+  };
+
+  const chatRowB = (p, c) => {
+    const locked = isLocked(p);
+    const checked = F.chats.has(c.id);
+    return `<div class="krow ck${locked ? " dis" : ""}" data-kind="chat" data-chat="${c.id}" data-act="${locked ? "" : "toggle-chat"}" data-id="${c.id}" data-k="${order++}" role="button" tabindex="-1" ${locked ? 'aria-disabled="true" title="Centang project dulu"' : ""}>
+      <span class="t">${hl(c.title)}</span>
+      ${cbx("toggle-chat", c.id, checked, locked, "Fokus chat " + c.title)}
+    </div>`;
+  };
+
+  if (needle) {
+    const nameHits = res.filter(r => r.nameMatch);
+    const chatHits = res.filter(r => r.chats.length);
+    if (!res.length) {
+      body = emptyBlock("Tidak ada hasil", `Tidak ada project atau chat yang cocok dengan <strong>“${esc(UI.q.trim())}”</strong>.`, "clear", "Hapus pencarian");
+    } else {
+      body += `<div class="sec">Project <span class="n">${nameHits.length}</span><i></i></div>`;
+      body += nameHits.length
+        ? nameHits.map(r => projectRow(r.p, `${r.p.chats.length} chat`)).join("")
+        : `<div class="none-line">Tidak ada nama project yang cocok</div>`;
+      body += `<div class="sec">Chat <span class="n">${chatHits.reduce((n,r) => n + r.chats.length, 0)}</span><i></i></div>`;
+      if (chatHits.length) {
+        body += chatHits.map(r => {
+          scope.push(...r.chats.map(c => ({ c, p:r.p })));
+          return `<div class="gline">${projectIcon(r.p)}<span class="gname">${hl(r.p.name)}</span>
+              ${isLocked(r.p) ? '<span class="lock">terkunci</span>' : ""}
+              ${r.p.unassigned ? '<span class="nocb" style="margin-left:auto"></span>' : cbx("toggle-project", r.p.id, F.projects.has(r.p.id), false, "Fokus project " + r.p.name)}
+            </div>` + r.chats.map(c => chatRowB(r.p, c)).join("");
+        }).join("");
+      } else {
+        body += `<div class="none-line">Tidak ada judul chat yang cocok</div>`;
+      }
+    }
+  } else {
+    body = DATA.projects.map(p => {
+      scope.push(...p.chats.map(c => ({ c, p })));
+      const open = UI.b.expanded.has(p.id);
+      const shown = open ? p.chats : p.chats.slice(0, 4);
+      const more = !open && p.chats.length > 4
+        ? `<button class="more-line" data-act="expand" data-id="${p.id}">Tampilkan ${p.chats.length - 4} chat lain</button>`
+        : "";
+      return projectRow(p)
+        + (shown.length ? shown.map(c => chatRowB(p, c)).join("") : `<div class="none-line">Belum ada chat di project ini</div>`)
+        + more;
+    }).join("");
+  }
+
+  UI.scope = scope;
+  return `<div class="dlg" style="--dlg-w:620px">
+    ${head("Satu pencarian untuk project dan chat. Baris project dan baris chat memakai checkbox yang sama.", { newChat:true })}
+    <div class="cmd-band">
+      <div class="cmd">
+        ${IC.search}
+        <input data-input="query" type="text" value="${esc(UI.q)}" placeholder="Cari project atau chat…"
+          aria-label="Cari project atau chat" autocomplete="off" spellcheck="false">
+        ${UI.q ? `<button class="clear" data-act="clear" aria-label="Hapus pencarian">${IC.x}</button>` : `<kbd>esc</kbd>`}
+      </div>
+    </div>
+    <div class="bulk">
+      <span class="bulk-label">Level</span>
+      ${bulkProjectExplicit()}
+      ${bulkChatExplicit(scope)}
+      <span class="scope">${needle
+        ? `${searchStats().projects} project · ${searchStats().chats} chat cocok`
+        : `${DATA.projects.length} project · ${totalChats()} chat`}</span>
+    </div>
+    <div class="klist">${body || emptyBlock("Tidak ada hasil", `Tidak ada project atau chat yang cocok dengan <strong>“${esc(UI.q.trim())}”</strong>.`, "clear", "Hapus pencarian")}</div>
+    ${footer("↑↓ pindah baris · Enter centang · Esc hapus pencarian")}
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+ * C — tab Project | Chat + rail ringkasan di kanan
+ * --------------------------------------------------------------- */
+function renderC() {
+  const o = UI.c, needle = qv(), res = needle ? searchResults() : null;
+  const tab = o.tab;
+  const base = res || [];
+  const involved = o.filter ? base.filter(r => r.p.id === o.filter) : base;
+  const chatGroups = involved.filter(r => r.chats.length);
+  const allChatHits = involved.reduce((n,r) => n + r.chats.length, 0);
+  let list = "", scope = [];
+
+  if (tab === "project") {
+    if (needle) {
+      list = involved.length
+        ? involved.map(r => {
+            const isActive = needle ? r.p.id === o.filter : r.p.id === o.sel;
+            const meta = r.nameMatch
+              ? `Nama project cocok${r.chats.length ? ` · ${r.chats.length} chat cocok` : ""}`
+              : `${r.chats.length} chat cocok`;
+            const projectRow = `<div class="prow two${isActive ? " active" : ""}" data-kind="project" data-project="${r.p.id}" data-act="${needle ? "filter" : "select"}" data-id="${r.p.id}" role="button" tabindex="0">
+              ${projectIcon(r.p)}
+              <span class="pcol"><span class="pname">${hl(r.p.name)}</span><span class="meta">${meta}</span></span>
+              ${r.chats.length ? `<span class="n">${r.chats.length}</span>` : ""}
+              ${r.p.unassigned ? '<span class="nocb"></span>' : cbx("toggle-project", r.p.id, F.projects.has(r.p.id), false, "Fokus project " + r.p.name)}
+            </div>`;
+            // Saat mencari, tab Project menampilkan project cocok beserta chat yang cocok
+            // di bawahnya, supaya hasil dua dimensi tetap terlihat dalam satu daftar.
+            const chatRows = r.chats.map(c => chatRow(c, r.p, { res:true })).join("");
+            const hint = r.nameMatch && !r.chats.length
+              ? `<div class="ghint">Nama project cocok · ${r.p.chats.length} chat lain tidak cocok kata kunci</div>`
+              : "";
+            return projectRow + chatRows + hint;
+          }).join("")
+        : emptyBlock("Tidak ada hasil", `Tidak ada project atau chat yang cocok dengan <strong>“${esc(UI.q.trim())}”</strong>.`, "clear", "Hapus pencarian");
+      scope = involved.flatMap(r => r.chats.map(c => ({ c, p:r.p })));
+    } else {
+      list = DATA.projects.map(p => prowBrowse(p, p.id === o.sel, "select")).join("");
+      const selected = P(o.sel) || DATA.projects[0];
+      scope = selected.chats.map(c => ({ c, p:selected }));
+    }
+  } else {
+    if (needle) {
+      list = chatGroups.length
+        ? chatGroups.map(r => {
+            scope.push(...r.chats.map(c => ({ c, p:r.p })));
+            return groupBlock(r);
+          }).join("")
+        : emptyBlock("Tidak ada hasil", `Tidak ada project atau chat yang cocok dengan <strong>“${esc(UI.q.trim())}”</strong>.`, "clear", "Hapus pencarian");
+    } else {
+      list = DATA.projects.map(p => {
+        scope.push(...p.chats.map(c => ({ c, p })));
+        const headRow = `<div class="ghead">${projectIcon(p)}<span class="gname">${esc(p.name)}</span>
+          <span class="n">${p.chats.length}</span>
+          ${p.unassigned ? '<span class="nocb"></span>' : cbx("toggle-project", p.id, F.projects.has(p.id), false, "Fokus project " + p.name)}
+        </div>`;
+        const rows = p.chats.length
+          ? p.chats.map(c => chatRow(c, p, { res:true })).join("")
+          : `<div class="ghint">Belum ada chat di project ini</div>`;
+        return headRow + rows;
+      }).join("");
+    }
+  }
+
+  const selected = P(o.sel) || DATA.projects[0];
+  let rail;
+  if (needle) {
+    const s = searchStats();
+    rail = `<aside class="rail">
+      <div class="rail-label">Ringkasan pencarian</div>
+      <div class="rail-metric"><span class="num">${s.projects}</span><span>nama project cocok</span></div>
+      <div class="rail-metric"><span class="num">${s.chats}</span><span>chat cocok</span></div>
+      <div class="rail-metric"><span class="num">${s.groups}</span><span>project terlibat</span></div>
+      <div class="rail-sep"></div>
+      <div class="rail-label">Project terlibat</div>
+      <ul class="rail-list">
+        ${involved.length ? involved.slice(0, 5).map(r => `<li><span>${hl(r.p.name)}</span><span class="n">${r.chats.length}</span></li>`).join("") : '<li class="muted">—</li>'}
+      </ul>
+      <p class="rail-note">Klik baris project untuk menyaring hasil. Angka di tab mengikuti saringan yang sama.</p>
+    </aside>`;
+  } else {
+    const focusedCount = selected.chats.filter(c => F.chats.has(c.id)).length;
+    rail = `<aside class="rail">
+      <div class="rail-label">Project terpilih</div>
+      <div class="rail-name">${esc(selected.name)}</div>
+      <div class="rail-metric"><span class="num">${selected.chats.length}</span><span>chat</span><span class="dot">·</span><span class="num">${focusedCount}</span><span>difokuskan</span></div>
+      ${selected.unassigned
+        ? `<div class="rail-check"><span>Tanpa project selalu tampil dan tidak punya kotak project.</span></div>`
+        : `<div class="rail-check">${cbx("toggle-project", selected.id, F.projects.has(selected.id), false, "Fokus project " + selected.name)}<span>Tampilkan project di kanvas</span></div>`}
+      <button class="btn btn-outline rail-btn" data-act="new-chat">${IC.plus}Chat baru</button>
+      <p class="rail-note">${isLocked(selected)
+        ? "Project belum dicentang, chat-nya terkunci sampai project dicentang."
+        : "Centang chat di daftar untuk menampilkannya di kanvas."}</p>
+    </aside>`;
+  }
+
+  const pc = needle ? involved.length : DATA.projects.length;
+  const cc = needle ? allChatHits : totalChats();
+  UI.scope = scope;
+
+  return `<div class="dlg" style="--dlg-w:740px">
+    ${head("Tab memilih objek yang diatur; pencarian tetap mencakup project dan chat sekaligus.")}
+    <div class="search-band">${searchInput()}</div>
+    ${needle ? `<div class="c-sum">
+      <button class="sum-bit" data-act="tab-project"><strong>${searchStats().projects}</strong> nama project cocok</button>
+      <span>·</span>
+      <button class="sum-bit" data-act="tab-chat"><strong>${searchStats().chats}</strong> chat cocok</button>
+      ${o.filter ? `<button class="sum-bit" data-act="filter-all">× Semua project</button>` : ""}
+    </div>` : ""}
+    <div class="c-body">
+      <div class="c-main">
+        <div class="c-toolbar">
+          <div class="tabs" role="tablist" aria-label="Jenis objek">
+            <button class="tab${tab === "project" ? " on" : ""}" data-act="tab-project" role="tab" aria-selected="${tab === "project"}">Project <span class="n">${pc}</span></button>
+            <button class="tab${tab === "chat" ? " on" : ""}" data-act="tab-chat" role="tab" aria-selected="${tab === "chat"}">Chat <span class="n">${cc}</span></button>
+          </div>
+          <span class="spacer"></span>
+          <button class="mini-btn" data-act="new-chat">+ Chat</button>
+          ${bulkProjectExplicit()}
+          ${bulkChatExplicit(scope)}
+        </div>
+        <div class="c-list">${list}</div>
+      </div>
+      ${rail}
+    </div>
+    ${footer("Pencarian menyaring Project dan Chat sekaligus · tab hanya mengganti tampilan")}
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+ * D — accordion inline, pencarian membuka grup yang cocok
+ * --------------------------------------------------------------- */
+function renderD() {
+  const needle = qv(), res = needle ? searchResults() : null;
+  const groups = res || DATA.projects.map(p => ({ p, nameMatch:false, chats:p.chats }));
+  let body = "", scope = [];
+
+  groups.forEach(r => {
+    const open = needle ? true : UI.d.expanded.has(r.p.id);
+    const chats = needle ? r.chats : r.p.chats;
+    const locked = isLocked(r.p);
+    const meta = needle
+      ? (r.nameMatch ? `Nama project cocok${r.chats.length ? ` · ${r.chats.length} chat cocok` : ""}` : `${r.chats.length} chat cocok`)
+      : "";
+    if (open) scope.push(...chats.map(c => ({ c, p:r.p })));
+
+    const headRow = `<div class="prow two${locked ? " master-off" : ""}" data-kind="project" data-project="${r.p.id}" data-act="expand" data-id="${r.p.id}" role="button" tabindex="0" aria-expanded="${open}">
+      <span class="chev${open ? " open" : ""}">${IC.chev}</span>
+      ${projectIcon(r.p)}
+      <span class="pcol"><span class="pname">${hl(r.p.name)}</span>${meta ? `<span class="meta">${meta}</span>` : ""}</span>
+      <span class="n">${r.p.chats.length}</span>
+      ${r.p.unassigned ? '<span class="nocb"></span>' : cbx("toggle-project", r.p.id, F.projects.has(r.p.id), false, "Fokus project " + r.p.name)}
+    </div>`;
+
+    let inner = "";
+    if (open) {
+      inner = `<div class="acc-body">${
+        chats.length
+          ? chats.map(c => chatRow(c, r.p)).join("")
+          : `<div class="ghint">${needle ? "Nama project cocok, tetapi tidak ada judul chat yang cocok." : "Belum ada chat di project ini."}</div>`
+      }</div>`;
+      if (locked) inner += noteStrip("Project belum dicentang. Chat terkunci sampai project dicentang; centang lama tetap tampil.");
+    }
+    body += `<div class="acc-group">${headRow}${inner}</div>`;
+  });
+
+  if (needle && !groups.length) {
+    body = emptyBlock("Tidak ada hasil", `Tidak ada project atau chat yang cocok dengan <strong>“${esc(UI.q.trim())}”</strong>.`, "clear", "Hapus pencarian");
+  }
+
+  UI.scope = scope;
+  return `<div class="dlg" style="--dlg-w:660px">
+    ${head("Buka project untuk melihat chat-nya. Pencarian menyaring dan membuka grup yang cocok.", { newChat:true })}
+    <div class="d-toolbar">
+      ${searchInput()}
+      <div class="d-bulk">
+        <span class="bulk-label">Level</span>
+        ${bulkProjectExplicit()}
+        ${bulkChatExplicit(scope)}
+        <span class="scope">${needle ? `${searchStats().groups} project terlibat · ${searchStats().chats} chat cocok` : `${DATA.projects.length} project · ${totalChats()} chat`}</span>
+      </div>
+    </div>
+    <div class="one-list">${body}</div>
+    ${footer("Klik baris project untuk buka/tutup · kotak di kanan mengunci chat")}
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+ * E — nav kiri tanpa checkbox, pencarian tetap di panel kanan
+ * --------------------------------------------------------------- */
+function renderE() {
+  const o = UI.e, needle = qv(), res = needle ? searchResults() : null;
+  const active = P(o.sel) || DATA.projects[0];
+  let right = "", scope = [], rightLabel = "", headerExtra = "", note = "";
+
+  const nav = DATA.projects.map(p => {
+    const result = needle ? res.find(r => r.p.id === p.id) : null;
+    const hits = result ? result.chats.length : 0;
+    const activeRow = needle ? o.filter === p.id : o.sel === p.id;
+    return `<div class="nrow${activeRow ? " active" : ""}" data-kind="nav" data-project="${p.id}" data-act="${needle ? "filter" : "select"}" data-id="${p.id}" role="button" tabindex="0">
+      ${projectIcon(p)}
+      <span class="nname">${hl(p.name)}</span>
+      ${needle
+        ? `<span class="nhit${hits ? "" : " zero"}">${hits || "—"}</span>`
+        : `<span class="n">${p.chats.length}</span>`}
+    </div>`;
+  }).join("");
+
+  if (needle) {
+    const shown = o.filter ? res.filter(r => r.p.id === o.filter) : res;
+    const hits = shown.reduce((n,r) => n + r.chats.length, 0);
+    const s = searchStats();
+    rightLabel = o.filter ? `Hasil · ${(P(o.filter) || {}).name || ""}` : "Hasil di semua project";
+    headerExtra = `<span class="scope-hint">${s.projects} nama project · ${s.chats} chat cocok</span>
+      ${o.filter ? '<button class="mini-btn" data-act="filter-all">× Semua</button>' : ""}`;
+    right = shown.length
+      ? shown.map(r => {
+          scope.push(...r.chats.map(c => ({ c, p:r.p })));
+          return groupBlock(r);
+        }).join("")
+      : emptyBlock("Tidak ada hasil", `Tidak ada project atau chat yang cocok dengan <strong>“${esc(UI.q.trim())}”</strong>.`, "clear", "Hapus pencarian");
+    if (!hits && shown.length) {
+      note = noteStrip("Project cocok lewat nama, tetapi tidak ada judul chat yang cocok di dalamnya.");
+    }
+  } else {
+    rightLabel = active.name;
+    headerExtra = active.unassigned
+      ? '<span class="scope-hint">Tanpa project selalu tampil</span>'
+      : `<span class="master">${cbx("toggle-project", active.id, F.projects.has(active.id), false, "Fokus project " + active.name)}<span>${F.projects.has(active.id) ? "Tampil" : "Disembunyikan"}</span></span>`;
+    right = active.chats.length
+      ? active.chats.map(c => chatRow(c, active)).join("")
+      : emptyBlock("Belum ada chat", "Project ini belum punya chat. Buat chat baru untuk mulai mengerjakan sesuatu di project ini.", "new-chat", "Chat baru", IC.msg);
+    scope = active.chats.map(c => ({ c, p:active }));
+    note = isLocked(active)
+      ? noteStrip("Project ini belum dicentang. Chat-nya terkunci sampai project dicentang; centang lama tetap tersimpan.")
+      : "";
+  }
+
+  UI.scope = scope;
+  return `<div class="dlg" style="--dlg-w:820px">
+    ${head("Kiri untuk berpindah project; pencarian dan checkbox project ada di panel kanan.")}
+    <div class="panes e">
+      <section class="pane">
+        <div class="pane-head"><span class="pane-label">Project</span>${bulkProject()}</div>
+        <div class="list">${nav}</div>
+      </section>
+      <section class="pane">
+        <div class="pane-head e-head">
+          <span class="pane-label">${esc(rightLabel)}</span>
+          ${headerExtra}
+          <button class="mini-btn" data-act="new-chat">+ Chat</button>
+          ${bulkChat(scope)}
+        </div>
+        <div class="e-search">${searchInput("Cari di semua project…")}</div>
+        ${note}
+        <div class="list">${right}</div>
+      </section>
+    </div>
+    ${footer("Pencarian tetap terlihat saat berpindah project · hasil lintas project dikelompokkan")}
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+ * Caption di luar dialog
+ * --------------------------------------------------------------- */
+const OPTION_META = {
+  a: {
+    name: "Panel Cari di Kiri",
+    tag: "Master–detail",
+    why: "Pencarian ditaruh di kolom project, jadi hasil chat lintas project mengisi panel kanan tanpa kehilangan konteks project mana yang sedang dipilih.",
+    trade: "Kolom kiri hanya 272px, sehingga meta hasil pencarian harus dua baris; di layar sempit panel menumpuk.",
+  },
+  b: {
+    name: "Command Palette Terpadu",
+    tag: "Satu kolom",
+    why: "Satu kolom menjadikan pencarian sebagai permukaan utama: nama project cocok muncul lebih dulu, lalu judul chat cocok dikelompokkan per project, semuanya dengan checkbox inline.",
+    trade: "Daftar tanpa pencarian sedikit lebih panjang dari dialog dua panel; perlu kebiasaan scroll dan tombol Enter.",
+  },
+  c: {
+    name: "Tab + Ringkasan",
+    tag: "Tab & rail",
+    why: "Tab Project dan Chat memisahkan dua jenis objek, sementara strip hasil selalu menunjukkan jumlah cocok di keduanya dan rail kanan merangkum project terpilih.",
+    trade: "Satu dimensi hasil selalu tersembunyi di balik tab, meski angka dan strip hasil tetap menampilkannya.",
+  },
+  d: {
+    name: "Accordion Inline",
+    tag: "Satu daftar",
+    why: "Semua project ada dalam satu daftar yang bisa dibuka di tempat; mengetik kata kunci langsung membuka grup yang cocok dan menyorot nama project maupun judul chat.",
+    trade: "Project dengan banyak chat membuat daftar panjang; checkbox chat baru terlihat setelah grup dibuka.",
+  },
+  e: {
+    name: "Navigasi Kiri, Cari di Kanan",
+    tag: "Nav + hasil",
+    why: "Kiri murni navigasi tanpa checkbox, sehingga kotak project pindah ke header hasil di kanan tempat pencarian tinggal; hasil lintas project tetap terlihat saat berpindah project.",
+    trade: "Aksi fokus project tersebar di header grup, tidak lagi satu baris master yang selalu terlihat.",
+  },
+};
+
+/* ---------------------------------------------------------------
+ * Aksi
+ * --------------------------------------------------------------- */
+function toggleProject(id) {
+  const p = P(id);
+  if (!p || p.unassigned) return;
+  F.projects.has(id) ? F.projects.delete(id) : F.projects.add(id);
+}
+function toggleChat(id) {
+  const p = DATA.projects.find(x => x.chats.some(c => c.id === id));
+  if (!p) return;
+  if (isLocked(p) && !F.chats.has(id)) return;
+  F.chats.has(id) ? F.chats.delete(id) : F.chats.add(id);
+}
+function allProjects() {
+  const projects = DATA.projects.filter(p => !p.unassigned);
+  const target = !projects.every(p => F.projects.has(p.id));
+  projects.forEach(p => {
+    if (F.projects.has(p.id) !== target) F.projects.has(p.id)
+      ? F.projects.delete(p.id)
+      : F.projects.add(p.id);
+  });
+}
+function allChats(scope) {
+  if (!scope.length) return;
+  const { all } = chatScopeState(scope);
+  const target = !all;
+  scope.forEach(({ c, p }) => {
+    if (F.chats.has(c.id) === target) return;
+    if (target && isLocked(p)) return;
+    target ? F.chats.add(c.id) : F.chats.delete(c.id);
+  });
+}
+function toggleExpand(id) {
+  const opt = current();
+  const set = UI[opt] && UI[opt].expanded;
+  if (!set) return;
+  set.has(id) ? set.delete(id) : set.add(id);
+}
+
+let toastTimer;
+function toast(text) {
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("on"), 2200);
+}
+
+/* ---------------------------------------------------------------
+ * Render & routing
+ * --------------------------------------------------------------- */
+const stage = document.getElementById("stage");
+const caption = document.getElementById("caption");
+const optsNav = document.getElementById("opts");
+const ORDER = ["a", "b", "c", "d", "e"];
+
+function current() {
+  const h = location.hash.replace("#", "").toLowerCase();
+  return ORDER.includes(h) ? h : "a";
+}
+
+function renderOption(opt) {
+  if (opt === "b") return renderB();
+  if (opt === "c") return renderC();
+  if (opt === "d") return renderD();
+  if (opt === "e") return renderE();
+  return renderA();
+}
+
+function render() {
+  const activeEl = document.activeElement;
+  const wasSearch = Boolean(activeEl && activeEl.matches && activeEl.matches('[data-input="query"]'));
+  const caretStart = wasSearch ? activeEl.selectionStart : 0;
+  const caretEnd = wasSearch ? activeEl.selectionEnd : 0;
+  const opt = current();
+
+  stage.innerHTML = renderOption(opt);
+  [...optsNav.querySelectorAll("[data-opt]")].forEach(btn =>
+    btn.classList.toggle("on", btn.dataset.opt === opt),
+  );
+  renderCaption(opt);
+
+  if (opt === "b") {
+    [...stage.querySelectorAll("[data-k]")].forEach((el, i) =>
+      el.classList.toggle("cursor", i === UI.b.cursor),
+    );
+  }
+  if (wasSearch) {
+    const input = stage.querySelector('[data-input="query"]');
+    if (input) {
+      input.focus();
+      try { input.setSelectionRange(caretStart, caretEnd); } catch (e) { /* file:// aman */ }
+    }
+  }
+}
+
+function renderCaption(opt) {
+  const m = OPTION_META[opt];
+  caption.innerHTML = `<div class="cap">
+    <div class="cap-top">
+      <span class="cap-k">${opt.toUpperCase()}</span>
+      <span class="cap-name">${m.name}</span>
+      <span class="cap-tag">${m.tag}</span>
+    </div>
+    <p class="cap-why">${m.why}</p>
+    <p class="cap-trade"><strong>Trade-off:</strong> ${m.trade}</p>
+    <p class="cap-common">Berlaku di semua opsi: “Tanpa project” tidak punya master; chat hanya bisa dicentang setelah project-nya dicentang; centang lama tetap tampil tetapi nonaktif saat project dilepas.</p>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+ * Event
+ * --------------------------------------------------------------- */
+stage.addEventListener("click", event => {
+  const el = event.target.closest("[data-act]");
+  if (!el || el.disabled) return;
+  const act = el.dataset.act;
+  if (!act) return;
+  const id = el.dataset.id;
+  const opt = current();
+
+  switch (act) {
+    case "toggle-project": toggleProject(id); break;
+    case "toggle-chat": toggleChat(id); break;
+    case "select": if (UI[opt]) UI[opt].sel = id; break;
+    case "filter":
+      if (UI[opt]) {
+        UI[opt].filter = UI[opt].filter === id ? null : id;
+        UI[opt].sel = id;
+      }
+      break;
+    case "filter-all": if (UI[opt]) UI[opt].filter = null; break;
+    case "tab-project": UI.c.tab = "project"; break;
+    case "tab-chat": UI.c.tab = "chat"; break;
+    case "expand": toggleExpand(id); break;
+    case "all-projects": allProjects(); break;
+    case "all-chats": allChats(UI.scope); break;
+    case "clear": UI.q = ""; break;
+    case "add-project": toast("Mockup: dialog Add project dibuka."); return;
+    case "new-chat": {
+      const project = current() === "e" ? (P(UI.e.sel) || DATA.projects[0]) : (P(UI.c.sel) || DATA.projects[0]);
+      toast(`Mockup: chat baru dibuat di ${project.name}.`);
+      return;
+    }
+    case "close": toast("Mockup: dialog Fokus ditutup."); return;
+    default: return;
+  }
+  render();
+});
+
+stage.addEventListener("input", event => {
+  const input = event.target.closest('[data-input="query"]');
+  if (!input) return;
+  UI.q = input.value;
+  if (current() === "a" && UI.a.filter) UI.a.filter = null;
+  if (current() === "c" && UI.c.filter) UI.c.filter = null;
+  if (current() === "e" && UI.e.filter) UI.e.filter = null;
+  if (current() === "b") UI.b.cursor = 0;
+  render();
+});
+
+stage.addEventListener("keydown", event => {
+  const input = event.target.closest('[data-input="query"]');
+  if (input) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      UI.q = "";
+      render();
+      return;
+    }
+    if (current() === "b" && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      const rows = [...stage.querySelectorAll("[data-k]")];
+      if (!rows.length) return;
+      UI.b.cursor = Math.max(0, Math.min(rows.length - 1, UI.b.cursor + (event.key === "ArrowDown" ? 1 : -1)));
+      render();
+      return;
+    }
+    if (current() === "b" && event.key === "Enter") {
+      const rows = [...stage.querySelectorAll("[data-k]")];
+      const row = rows[UI.b.cursor];
+      if (row) { event.preventDefault(); row.click(); }
+      return;
+    }
+    return;
+  }
+  if ((event.key === "Enter" || event.key === " ") && event.target.matches('[role="button"][data-act]')) {
+    event.preventDefault();
+    event.target.click();
+  }
+});
+
+document.addEventListener("keydown", event => {
+  const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches("input, textarea");
+  if (event.key === "/" && !typing) {
+    event.preventDefault();
+    const input = stage.querySelector('[data-input="query"]');
+    if (input) input.focus();
+    return;
+  }
+  if (!typing && /^[1-5]$/.test(event.key)) {
+    location.hash = ORDER[Number(event.key) - 1];
+  }
+});
+
+optsNav.addEventListener("click", event => {
+  const btn = event.target.closest("[data-opt]");
+  if (!btn) return;
+  location.hash = btn.dataset.opt;
+});
+
+window.addEventListener("hashchange", () => {
+  UI.b.cursor = 0;
+  render();
+});
+
+/* Tema: default gelap; ?theme=light untuk terang */
+const themeBtn = document.getElementById("themeBtn");
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeBtn.innerHTML = theme === "dark" ? IC.sun : IC.moon;
+  themeBtn.setAttribute("aria-label", theme === "dark" ? "Pakai mode terang" : "Pakai mode gelap");
+  themeBtn.title = themeBtn.getAttribute("aria-label");
+}
+let theme = params.get("theme") === "light" ? "light" : "dark";
+applyTheme(theme);
+themeBtn.addEventListener("click", () => {
+  theme = theme === "dark" ? "light" : "dark";
+  applyTheme(theme);
+  const url = new URL(location.href);
+  url.searchParams.set("theme", theme);
+  history.replaceState(null, "", url);
+});
+
+/* Inisialisasi */
+if (!ORDER.includes(location.hash.replace("#", "").toLowerCase())) {
+  history.replaceState(null, "", location.pathname + location.search + "#a");
+}
+render();
+</script>
+</body>
+</html>
