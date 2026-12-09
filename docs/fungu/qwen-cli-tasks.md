@@ -24,11 +24,13 @@
 | Q0 | Probe singkat: pastikan fakta source pada binary terpasang | done (2026-12-10) | - | rendah |
 | Q1 | Kunci spec + daftar beda opencode vs Qwen | done (2026-12-10) | Q0 | rendah |
 | Q2 | Angkat klien ACP murni dari `shared/opencode` ke `shared/acp` | done (2026-12-10) | Q1 | sedang |
-| Q3 | Angkat sesi ACP runtime ke `acp-engine/` (opencode jadi descriptor) | todo | Q2 | tinggi |
+| Q3 | Angkat sesi ACP runtime ke `acp-engine/` (opencode jadi descriptor) | **dipecah (2026-12-10) → Q3a + Q3b** (estimasi diff ~2.900 baris > 600) | Q2 | tinggi |
+| Q3a | Angkat stream ACP ke `acp-engine/` (hook toolInfo/mapTool/judul per engine) | in-progress (2026-12-10, sesi orkestrator qwen-cli-impl) | Q2 | sedang |
+| Q3b | Angkat sesi + controller ACP ke `acp-engine/` + `AcpEngineDescriptor` (opencode menyusut jadi descriptor) | todo | Q3a | tinggi |
 | Q4 | `shared/qwen-cli`: contract, policy, model value | todo | Q1 | rendah |
 | Q5 | `shared/qwen-cli/node`: cari binary + spawn (Windows shim) | todo | Q4 | sedang |
 | Q6 | `qwen-cli-service` di Host + sumber kesiapan | todo | Q5 | sedang |
-| Q7 | Runtime: daftarkan engine `qwen-cli` di atas `acp-engine` | todo | Q3, Q5 | sedang |
+| Q7 | Runtime: daftarkan engine `qwen-cli` di atas `acp-engine` | todo | Q3b, Q5 | sedang |
 | Q8 | Pemetaan tool Qwen → tool Fungu | todo | Q7 | sedang |
 | Q9 | Izin + mode | todo | Q7 | sedang |
 | Q10 | Resume + catch-up + label agen | todo | Q7 | rendah |
@@ -109,6 +111,8 @@ Diisi Q1 (2026-12-10). Kolom opencode diverifikasi dari kode nyata (`shared/open
 
 ## Q3 — Angkat sesi ACP runtime ke `acp-engine/`
 
+> **Dipecah (2026-12-10):** estimasi diff whole-Q3 ~2.900 baris (>600), jadi Q3 dipecah sesuai aturan pecah: **Q3a (stream)** — angkat `opencodeStream.ts` + tipe turn/tool record + pembaca ACP generik (`AcpToolInfo`, teks hasil tool) ke `acp-engine/` dengan hook per engine (`toolInfo`, `mapTool`, `isPlaceholderTitle`); **Q3b (sesi+controller)** — angkat `opencodeSession.ts` + `controller.ts`, definisikan `AcpEngineDescriptor` lengkap (spawn, initializeParams, selectModel, permissionConfig, klasifikasi galat, capability, hook subagent), susut `opencode-acp-runtime/` jadi descriptor, lalu uji jendela opencode. Sisa bagian Q3 di bawah berlaku untuk Q3b.
+
 **Tujuan:** tanpa perubahan perilaku opencode. Buat `apps/zcode-cli/packages/bootstrap/src/acp-engine/` berisi sesi + controller + stream ACP generik yang hari ini ada di `opencode-acp-runtime/opencodeSession.ts`, `controller.ts`, `opencodeStream.ts`.
 
 - Definisikan `AcpEngineDescriptor` (isi final dari daftar beda di Q1), kira-kira: `providerId`, `agentLabel`, `spawn(cwd, env)`, `selectModel(conn, sessionId, modelId)`, `mapTool(update) → { tool, input, readOnly }`, `permissionConfig(mode)`, capability.
@@ -117,6 +121,14 @@ Diisi Q1 (2026-12-10). Kolom opencode diverifikasi dari kode nyata (`shared/open
 - Pecah bila diff >600 baris: Q3a (stream), Q3b (sesi+controller). Tambahkan baris ke tabel bila dipecah.
 
 **Selesai bila:** semua tes bootstrap opencode lolos tanpa diubah; `grep -rn "opencode" apps/zcode-cli/packages/bootstrap/src/acp-engine` kosong; uji jendela singkat opencode (satu prompt + satu tool + izin) di Fungu Dev.
+
+### Q3a — stream (bagian pecahan Q3)
+
+Buat modul `apps/zcode-cli/packages/bootstrap/src/acp-engine/` (daftarkan di `architecture-policy.yaml`) berisi stream ACP generik hasil angkat `opencodeStream.ts`: `AcpStreamPort` + `closeAcpSegments`, `handleSessionInfoUpdate`, `mergeToolInfo`, `ensureToolStarted`, `handleAcpUpdate`; tipe turn/tool record generik (`AcpActiveTurn`, `AcpToolRecord`); pembaca ACP generik (`AcpToolInfo`, teks hasil tool). Perbedaan per engine lewat hook di port: `toolInfo(update)` (sumber nama tool), `mapTool(info, cwd) → {tool, input, readOnly}`, `isPlaceholderTitle(title)`. `opencodeStream.ts` menyusut jadi hook opencode + alias/re-export; sesi, izin, dan subagent opencode memakai stream generik tanpa perubahan perilaku. `AcpEngineDescriptor` utuh didefinisikan di Q3b (hook Q3a adalah kandidat field `mapTool`/filter judul). **Selesai bila:** typecheck/lint/architecture lolos; semua tes bootstrap opencode lolos tanpa diubah (import path boleh berubah, catat); grep `opencode` di `acp-engine/` kosong. Tanpa uji jendela (ditunda ke Q3b).
+
+### Q3b — sesi + controller + descriptor (bagian pecahan Q3)
+
+Angkat `opencodeSession.ts` + `controller.ts` ke `acp-engine/` sebagai sesi/controller generik; definisikan `AcpEngineDescriptor` final (dari tabel beda Q1): `providerId`, `agentLabel`, `spawn(cwd, env)`, `initializeParams`, `selectModel(conn, sessionId, modelId)`, `mapTool`, `permissionConfig(mode)`, klasifikasi galat sesi-hilang (opencode `-32602`) dan auth, capability, hook opsional subagent; hook stream Q3a disuplai dari descriptor. `opencode-acp-runtime/` menyusut jadi descriptor opencode + `opencodeTools.ts`, `opencodePermission.ts`, `opencodeSubagent.ts`; registry engine tetap sama perilakunya. Perilaku generik Q1 yang harus hidup di sesi generik: telan replay `session/load` (flag `replaying`), pilih-izin-by-kind + `{outcome:{outcome:"selected",optionId}}` (angkat `opencodePermission.ts` bila memungkinkan tanpa perubahan perilaku), `tool_call_update` tanpa `status` aman, usage result prompt lenient. **Selesai bila:** syarat "Selesai bila" Q3 di atas (termasuk uji jendela opencode).
 
 ## Q4 — `shared/qwen-cli` (bagian murni)
 
