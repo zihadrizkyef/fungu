@@ -9,19 +9,23 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
 import {
   canvasEdgePath,
+  canvasNoteEdgePath,
   firstPromptLine,
   type CanvasDraftNode,
   type CanvasModel,
   type CanvasNode,
+  type CanvasNoteNode,
   type CanvasProjectNode,
   type CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
 import {
   CanvasDraftNodeView,
+  CanvasNoteNodeView,
   CanvasProjectNodeView,
   CanvasTaskNodeView,
 } from "@/project-sidebar/canvas/canvas-nodes.js";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
+import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 
 export interface CanvasSceneProps {
   model: CanvasModel;
@@ -40,10 +44,15 @@ export interface CanvasSceneProps {
   resizingKey: string | null;
   menuTaskKey: string | null;
   menuDraftKey: string | null;
+  /** Fungu: id catatan yang sedang diedit inline (docs/fungu/catatan-kanvas.md). */
+  editingNoteId: string | null;
+  menuNoteKey: string | null;
   isTaskActive(task: ProjectTask): boolean;
   onNodeKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   onOpenTaskMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasTaskNode): void;
   onOpenDraftMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasDraftNode): void;
+  onOpenNoteMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasNoteNode): void;
+  onNoteCommit(note: CanvasNote, text: string): void;
   onCreateChat?(node: CanvasProjectNode): void;
   onToggleCollapse(node: CanvasProjectNode): void;
 }
@@ -68,15 +77,20 @@ export function CanvasScene({
   resizingKey,
   menuTaskKey,
   menuDraftKey,
+  editingNoteId,
+  menuNoteKey,
   isTaskActive,
   onNodeKeyDown,
   onOpenTaskMenu,
   onOpenDraftMenu,
+  onOpenNoteMenu,
+  onNoteCommit,
   onCreateChat,
   onToggleCollapse,
 }: CanvasSceneProps) {
   const { intl } = useZCodeIntl();
   const untitledLabel = intl.formatMessage({ id: "taskList.untitled" });
+  const notePlaceholder = intl.formatMessage({ id: "project.canvasNotePlaceholder" });
   const worktreeAriaLabel = intl.formatMessage({
     id: "taskList.managedWorktreeLabel",
   });
@@ -123,8 +137,31 @@ export function CanvasScene({
     );
   };
 
-  const renderProject = (node: CanvasProjectNode) => {
-    const name =
+  const renderNote = (node: CanvasNoteNode) => {
+    // Saat satu project disorot, catatan project lain ikut diredupkan seperti chat lain.
+    const dim = Boolean(
+      selectedProjectKey &&
+        node.projectNodeKey !== null &&
+        selectedProjectKey !== node.projectNodeKey,
+    );
+    return (
+      <CanvasNoteNodeView
+        key={node.key}
+        node={node}
+        dim={dim}
+        selected={selectedKey === node.key || menuNoteKey === node.key}
+        editing={editingNoteId === node.note.id}
+        dragging={draggingKey === node.key}
+        resizing={resizingKey === node.key}
+        placeholder={notePlaceholder}
+        onKeyDown={onNodeKeyDown}
+        onContextMenu={onOpenNoteMenu}
+        onCommit={onNoteCommit}
+      />
+    );
+  };
+
+  const renderProject = (node: CanvasProjectNode) => {    const name =
       node.kind === "unassigned"
         ? intl.formatMessage({ id: "project.canvasNoProject" })
         : node.name;
@@ -217,6 +254,21 @@ export function CanvasScene({
             </Fragment>
           );
         })}
+        {/* Fungu: garis project → catatan putus-putus tipis tanpa panah (docs/fungu/catatan-kanvas.md). */}
+        {model.notes.map((note) => {
+          const project = note.projectNodeKey
+            ? (model.nodeByKey.get(note.projectNodeKey) ?? null)
+            : null;
+          if (!project || project.kind !== "project") return null;
+          const dim = Boolean(selectedProjectKey && selectedProjectKey !== project.key);
+          return (
+            <path
+              key={`edge-${note.key}`}
+              className={cn("fungu-canvas-edge is-note", dim && "is-dim")}
+              d={canvasNoteEdgePath(project, note)}
+            />
+          );
+        })}
       </svg>
 
       {model.projects.map((project) => (
@@ -226,6 +278,7 @@ export function CanvasScene({
           {project.drafts.map((draft) => renderDraft(draft, project.key))}
         </Fragment>
       ))}
+      {model.notes.map(renderNote)}
     </div>
   );
 }

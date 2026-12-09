@@ -3,14 +3,17 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
 } from "react";
+import { useRef } from "react";
 import { ChevronDown, GitBranch, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
   CanvasDraftNode,
   CanvasNode,
+  CanvasNoteNode,
   CanvasProjectNode,
   CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
+import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 
 /** Tinggi satu baris judul tertinggi (project 13 px / task 12.4 px, line-height 1.22) + cadangan. */
 const CANVAS_TITLE_LINE_HEIGHT = 16;
@@ -33,6 +36,11 @@ export function canvasNodeStyle(node: CanvasNode): CSSProperties {
     transform: `translate(${node.x}px, ${node.y}px)`,
     "--fungu-canvas-title-lines": canvasTitleLineClamp(node.height),
   } as CSSProperties;
+}
+
+/** Baris teks catatan yang muat: padding 8 px atas-bawah + border 1 px, baris 18 px. */
+export function canvasNoteLineClamp(height: number): number {
+  return Math.max(1, Math.floor((height - 20) / 18));
 }
 
 const CANVAS_RESIZE_EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;
@@ -192,13 +200,126 @@ export function CanvasDraftNodeView({
   );
 }
 
+export interface CanvasNoteNodeViewProps {
+  node: CanvasNoteNode;
+  dim: boolean;
+  selected: boolean;
+  editing: boolean;
+  dragging: boolean;
+  resizing: boolean;
+  /** `project.canvasNotePlaceholder`; ditampilkan bila teks masih kosong. */
+  placeholder: string;
+  onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
+  /** Klik kanan catatan membuka menu Edit/Hapus. */
+  onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasNoteNode): void;
+  /** Dipanggil sekali saat keluar edit; teks kosong ditangani pemanggil (hapus catatan). */
+  onCommit(note: CanvasNote, text: string): void;
+}
+
+/**
+ * Fungu: node catatan (docs/fungu/catatan-kanvas.md §Tampilan). Kertas netral — bukan zaitun
+ * project atau amber chat — tanpa ikon dan tanpa judul terpisah. Teks apa adanya (baris baru
+ * dipertahankan, tanpa Markdown di versi pertama).
+ */
+export function CanvasNoteNodeView({
+  node,
+  dim,
+  selected,
+  editing,
+  dragging,
+  resizing,
+  placeholder,
+  onKeyDown,
+  onContextMenu,
+  onCommit,
+}: CanvasNoteNodeViewProps) {
+  const empty = node.note.text.trim().length === 0;
+  return (
+    <div
+      key={node.key}
+      className={cn(
+        "fungu-canvas-node fungu-canvas-node--note",
+        selected && "is-selected",
+        dim && "is-dim",
+        dragging && "is-dragging",
+        resizing && "is-resizing",
+        editing && "is-editing",
+      )}
+      data-canvas-node-key={node.key}
+      data-testid={`fungu-canvas-note-${node.note.id}`}
+      style={
+        {
+          ...canvasNodeStyle(node),
+          "--fungu-canvas-note-lines": canvasNoteLineClamp(node.height),
+        } as CSSProperties
+      }
+      role="button"
+      tabIndex={0}
+      aria-label={empty ? placeholder : node.note.text}
+      title={node.note.text}
+      onKeyDown={(event) => onKeyDown(event, node)}
+      onContextMenu={(event) => onContextMenu(event, node)}
+    >
+      {editing ? (
+        <CanvasNoteEditor note={node.note} placeholder={placeholder} onCommit={onCommit} />
+      ) : (
+        <span className={cn("fungu-canvas-note-text", empty && "is-empty")}>
+          {empty ? placeholder : node.note.text}
+        </span>
+      )}
+      <CanvasResizeHandles />
+    </div>
+  );
+}
+
+/**
+ * Editor inline catatan: textarea polos yang mengisi seluruh node. Esc atau klik di luar
+ * menyimpan; keluar edit dipicu pemanggil. `committedRef` mencegah simpan ganda karena
+ * unmount textarea ikut memicu blur.
+ */
+function CanvasNoteEditor({
+  note,
+  placeholder,
+  onCommit,
+}: {
+  note: CanvasNote;
+  placeholder: string;
+  onCommit(note: CanvasNote, text: string): void;
+}) {
+  const committedRef = useRef(false);
+  const commit = (element: HTMLTextAreaElement) => {
+    if (committedRef.current) return;
+    committedRef.current = true;
+    onCommit(note, element.value);
+  };
+  return (
+    <textarea
+      className="fungu-canvas-note-input"
+      data-testid={`fungu-canvas-note-input-${note.id}`}
+      defaultValue={note.text}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      autoFocus
+      onPointerDown={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onBlur={(event) => commit(event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        // Esc menyimpan (bukan membatalkan); jangan biarkan handler kanvas ikut melepas pilihan.
+        event.preventDefault();
+        event.stopPropagation();
+        commit(event.currentTarget);
+      }}
+    />
+  );
+}
+
 /**
  * Penanda node chat berjalan: pita cahaya yang mengitari border dengan laju tetap
  * (docs/fungu/kanvas.md). Empat lapis garis bertumpuk membentuk pita bertepi lembut; geraknya
  * di canvas.css (`.fungu-canvas-sweep`). pathLength 100 membuat laju sama di setiap sisi kartu.
  */
-function CanvasRunningSweep() {
-  return (
+function CanvasRunningSweep() {  return (
     <svg className="fungu-canvas-sweep" aria-hidden="true" focusable="false">
       <rect pathLength={100} />
       <rect pathLength={100} />
