@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draf prompt — 3 opsi flow (mockup Fungu)</title>
+<style>
+  /* ============================================================
+     Token warna Fungu (Zai Dark / Zai Light, netral warm stone)
+     ============================================================ */
+  :root[data-theme="dark"]{
+    --bg:#16120e; --bg-soft:#1b1713; --app:#1e1a16; --sidebar:#191512;
+    --panel:#241f1a; --card:#2b2620; --card-2:#322b24;
+    --border:rgba(255,255,255,.09); --border-strong:rgba(255,255,255,.17);
+    --fg:#e9e6e2; --fg2:rgba(233,230,226,.66); --fg3:rgba(233,230,226,.42);
+    --hover:rgba(255,255,255,.055); --selected:rgba(255,255,255,.085);
+    --brand:#e59a2e; --on-brand:#231a0c;
+    --accent:rgba(229,154,46,.13); --accent-brd:rgba(229,154,46,.30);
+    --ok:#65c97e; --danger:#e0776b; --danger-bg:rgba(224,119,107,.12);
+    --draft-bg:rgba(229,154,46,.055); --draft-brd:rgba(229,154,46,.30);
+    --shadow:0 18px 46px rgba(0,0,0,.42);
+  }
+  :root[data-theme="light"]{
+    --bg:#efe9df; --bg-soft:#f6f1e9; --app:#faf7f2; --sidebar:#f5f0e7;
+    --panel:#fffdfa; --card:#ffffff; --card-2:#faf7f2;
+    --border:rgba(28,25,23,.10); --border-strong:rgba(28,25,23,.19);
+    --fg:#1c1917; --fg2:rgba(28,25,23,.66); --fg3:rgba(28,25,23,.44);
+    --hover:rgba(28,25,23,.045); --selected:rgba(28,25,23,.07);
+    --brand:#b86f0c; --on-brand:#ffffff;
+    --accent:#f7ecd4; --accent-brd:rgba(184,111,12,.28);
+    --ok:#2f9e56; --danger:#b4443a; --danger-bg:rgba(180,68,58,.08);
+    --draft-bg:rgba(184,111,12,.05); --draft-brd:rgba(184,111,12,.32);
+    --shadow:0 18px 46px rgba(40,30,15,.15);
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html{scrollbar-gutter:stable}
+  body{
+    margin:0;min-height:100vh;color:var(--fg);background:var(--bg);
+    font-family:"Segoe UI Variable Text","Segoe UI",ui-sans-serif,system-ui,-apple-system,
+      "Helvetica Neue",Arial,sans-serif;
+    font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none !important}
+  :where(button,input,textarea,[tabindex]):focus-visible{
+    outline:2px solid color-mix(in oklab,var(--brand) 62%,transparent);outline-offset:1px;
+  }
+  svg{width:13px;height:13px;display:block;flex:none}
+  .grow{flex:1}
+
+  /* ============================================================
+     Topbar + tab opsi
+     ============================================================ */
+  .topbar{
+    position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:16px;
+    padding:10px 22px;border-bottom:1px solid var(--border);
+    background:color-mix(in oklab,var(--bg) 86%,transparent);backdrop-filter:blur(8px);
+  }
+  .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;white-space:nowrap}
+  .brand .dot{width:9px;height:9px;border-radius:999px;background:var(--brand);flex:none}
+  .brand .muted{color:var(--fg3);font-weight:400}
+  .tabs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    border:1px solid transparent;background:none;color:var(--fg2);
+    font-size:12.5px;font-weight:550;padding:6px 11px;border-radius:999px;white-space:nowrap;
+    transition:background 120ms ease,color 120ms ease,border-color 120ms ease;
+  }
+  .tab:hover{background:var(--hover);color:var(--fg)}
+  .tab.is-active{background:var(--accent);border-color:var(--accent-brd);color:var(--fg)}
+  .top-actions{display:flex;align-items:center;gap:6px}
+  .ghost{
+    border:1px solid var(--border);background:transparent;color:var(--fg2);
+    border-radius:8px;padding:5px 9px;font-size:11.5px;
+  }
+  .ghost:hover{background:var(--hover);color:var(--fg)}
+
+  main{max-width:1360px;margin:0 auto;padding:22px 22px 60px}
+  .intro{margin:0 0 20px;color:var(--fg2);font-size:12.5px;line-height:1.6;max-width:108ch}
+  .intro strong{color:var(--fg);font-weight:600}
+  .intro .sep{color:var(--fg3);margin:0 4px}
+
+  /* ============================================================
+     Kepala opsi + strip alur
+     ============================================================ */
+  .opt{display:none}
+  .opt.is-active{display:block}
+  .opt-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+  .opt-num{
+    width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;
+    border:1px solid var(--accent-brd);background:var(--accent);color:var(--brand);
+    font-weight:700;font-size:14px;
+  }
+  .opt-head h1{margin:0;font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.01em}
+  .opt-head p{margin:4px 0 0;color:var(--fg2);font-size:12.5px;max-width:72ch}
+  .opt-tags{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end;max-width:320px}
+  .opt-tags span{
+    border:1px solid var(--border);background:var(--panel);color:var(--fg3);
+    border-radius:999px;padding:3px 9px;font-size:11px;white-space:nowrap;
+  }
+
+  .flow{
+    list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:8px;padding:0;margin:0 0 18px;
+  }
+  .flow li{
+    position:relative;border:1px solid var(--border);background:var(--panel);
+    border-radius:10px;padding:9px 11px;min-width:0;
+  }
+  .flow .n{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+  .flow .t{font-size:12.5px;font-weight:600;margin-top:2px}
+  .flow .d{font-size:11.5px;color:var(--fg2);margin-top:2px;line-height:1.45}
+  .flow li:not(:last-child)::after{
+    content:"";position:absolute;top:50%;right:-6px;width:5px;height:5px;
+    border-top:1px solid var(--border-strong);border-right:1px solid var(--border-strong);
+    transform:rotate(45deg);
+  }
+  body.hide-flow .flow{display:none}
+
+  /* ============================================================
+     Jendela aplikasi (sidebar + pane)
+     ============================================================ */
+  .appwin{
+    display:grid;grid-template-columns:268px minmax(0,1fr);
+    min-height:600px;max-height:760px;overflow:hidden;
+    border:1px solid var(--border-strong);border-radius:14px;
+    background:var(--app);box-shadow:var(--shadow);
+  }
+  .sidebar{
+    display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;
+    background:var(--sidebar);border-right:1px solid var(--border);padding:10px 8px 14px;
+  }
+  .ws-head{padding:4px 6px 8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:1px}
+  .ws-name{font-size:12.5px;font-weight:650}
+  .ws-sub{font-size:10.5px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tree{display:flex;flex-direction:column;gap:2px;min-height:0}
+  .proj-row{
+    display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:7px;
+    color:var(--fg);font-size:12px;font-weight:600;
+  }
+  .proj-row:hover{background:var(--hover)}
+  .proj-row .chev{color:var(--fg3);font-size:10px;width:10px}
+  .proj-row .meta{margin-left:auto;color:var(--fg3);font-size:10.5px;font-weight:400}
+  .tree-body{display:flex;flex-direction:column;gap:1px;padding-left:2px}
+  .chat-row{
+    display:flex;align-items:center;gap:6px;height:27px;padding:0 7px;border-radius:7px;
+    color:var(--fg2);font-size:12px;white-space:nowrap;overflow:hidden;
+    background:none;border:1px solid transparent;text-align:left;width:100%;
+  }
+  .chat-row:hover{background:var(--hover);color:var(--fg)}
+  .chat-row .tt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .chat-row.is-active{background:var(--selected);color:var(--fg)}
+  .new-row{color:var(--fg2);border-style:dashed;border-color:var(--border-strong)}
+  .draft-wrap{display:flex;flex-direction:column;gap:3px;margin-top:5px;padding-top:6px;border-top:1px solid var(--border)}
+  .draft-cap{font-size:10px;color:var(--fg3);padding:0 7px 2px;letter-spacing:.02em}
+
+  /* baris draf (Opsi A) */
+  .draft{border-radius:8px}
+  .draft-main{
+    display:flex;align-items:center;gap:7px;width:100%;height:29px;padding:0 6px 0 8px;
+    background:var(--draft-bg);border:1px dashed var(--draft-brd);border-radius:8px;
+    color:var(--fg2);font-size:11.5px;text-align:left;
+  }
+  .draft-main:hover{background:color-mix(in oklab,var(--brand) 10%,transparent)}
+  .draft.is-open .draft-main{border-radius:8px 8px 0 0;border-bottom-color:transparent}
+  .draft-main .dt{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .draft-main .chev{color:var(--fg3);font-size:9px;width:9px;text-align:center}
+  .dash{width:6px;height:6px;flex:none;border-radius:999px;border:1px solid var(--brand);opacity:.75}
+  .used{
+    flex:none;border:1px solid var(--accent-brd);background:var(--accent);color:var(--brand);
+    border-radius:999px;padding:0 5px;font-size:9.5px;line-height:15px;
+  }
+  .peek{
+    display:none;border:1px dashed var(--draft-brd);border-top:0;border-radius:0 0 8px 8px;
+    background:var(--draft-bg);padding:7px 8px 8px;
+  }
+  .draft.is-open .peek{display:block}
+  .peek-text{
+    margin:0 0 5px;color:var(--fg2);font-size:11.5px;line-height:1.5;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .peek-meta{margin:0 0 7px;color:var(--fg3);font-size:10.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .peek-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .peek-hint{color:var(--fg3);font-size:10px;margin-left:auto}
+
+  /* rak draf (Opsi B) */
+  .shelf{display:flex;flex-direction:column;gap:4px;padding:0 2px 9px;border-bottom:1px solid var(--border)}
+  .shelf-head{display:flex;align-items:center;gap:6px;padding:0 5px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}
+  .shelf-head .count{
+    border:1px solid var(--border);border-radius:999px;padding:0 5px;font-size:10px;line-height:15px;
+    letter-spacing:0;color:var(--fg2);
+  }
+  .shelf-head .add{
+    margin-left:auto;border:1px solid var(--border);background:var(--panel);color:var(--fg2);
+    border-radius:6px;width:21px;height:21px;line-height:1;font-size:14px;display:grid;place-items:center;
+  }
+  .shelf-head .add:hover{background:var(--hover);color:var(--fg)}
+  .shelf-search{
+    background:var(--card);border:1px solid var(--border);border-radius:7px;
+    padding:4px 7px;font-size:11px;width:100%;color:var(--fg);outline:none;
+  }
+  .shelf-search::placeholder{color:var(--fg3)}
+  .shelf-search:focus{border-color:var(--accent-brd)}
+  .shelf-cards{display:flex;flex-direction:column;gap:4px}
+  .dcard{
+    display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;
+    padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card);
+    color:var(--fg);font-size:11.5px;
+  }
+  .dcard:hover{background:var(--card-2);border-color:var(--border-strong)}
+  .dcard.is-active{border-color:var(--accent-brd);background:var(--accent)}
+  .dcard-title{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:5px;align-items:center}
+  .dcard-title .opened{
+    margin-left:auto;color:var(--brand);font-size:9.5px;font-weight:500;
+    border:1px solid var(--accent-brd);border-radius:999px;padding:0 5px;line-height:14px;flex:none;
+  }
+  .dcard-meta{display:flex;align-items:center;gap:4px;color:var(--fg3);font-size:10px;white-space:nowrap;overflow:hidden}
+  .dcard-snip{
+    color:var(--fg2);font-size:10.5px;line-height:1.45;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .shelf-empty{padding:6px;color:var(--fg3);font-size:10.5px}
+
+  /* ============================================================
+     Pane kanan
+     ============================================================ */
+  .pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--app);position:relative}
+  .pane-head{
+    display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);
+    min-height:41px;flex:none;
+  }
+  .crumbs{font-size:11.5px;color:var(--fg3);display:flex;align-items:center;gap:6px;min-width:0}
+  .crumbs b{color:var(--fg);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pane-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .chip-static{
+    border:1px solid var(--border);background:var(--panel);border-radius:999px;
+    padding:3px 9px;font-size:10.5px;color:var(--fg2);white-space:nowrap;
+  }
+
+  .empty-stage{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;padding:22px;min-height:0;overflow:auto}
+  .empty-hint{display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center;color:var(--fg3);padding-top:40px}
+  .empty-hint .big{font-size:14px;color:var(--fg2);font-weight:500}
+  .empty-hint .small{font-size:11.5px;max-width:44ch;line-height:1.55}
+
+  .composer-area{display:flex;flex-direction:column;gap:7px;width:100%;max-width:760px;margin:0 auto}
+  .link-banner{
+    display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:9px;
+    border:1px dashed var(--draft-brd);background:var(--draft-bg);color:var(--fg2);font-size:11px;
+  }
+  .link-banner strong{color:var(--fg);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34ch}
+  .link-banner .link-note{color:var(--fg3);margin-left:auto;white-space:nowrap}
+  .composer{
+    border:1px solid var(--border-strong);background:var(--card);border-radius:12px;
+    padding:10px 11px 9px;display:flex;flex-direction:column;gap:7px;
+    transition:border-color 120ms ease;
+  }
+  .composer:focus-within{border-color:var(--accent-brd)}
+  .composer textarea{
+    width:100%;min-height:88px;resize:none;border:0;outline:none;background:transparent;
+    color:var(--fg);font-size:13px;line-height:1.6;
+  }
+  .composer textarea::placeholder{color:var(--fg3)}
+  .composer-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ctx-pill{
+    display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);
+    background:var(--panel);border-radius:999px;padding:2px 8px;font-size:10.5px;color:var(--fg2);
+  }
+  .hint-row{margin:0;color:var(--fg3);font-size:10.5px;text-align:center}
+
+  /* tombol */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    border:1px solid var(--border);background:var(--card);color:var(--fg2);
+    border-radius:8px;padding:5px 10px;font-size:11.5px;white-space:nowrap;
+    transition:background 110ms ease,color 110ms ease,border-color 110ms ease;
+  }
+  .btn:hover{background:var(--card-2);color:var(--fg);border-color:var(--border-strong)}
+  .btn.primary{background:var(--brand);border-color:transparent;color:var(--on-brand);font-weight:600}
+  .btn.primary:hover{background:color-mix(in oklab,var(--brand) 88%,#fff)}
+  .btn.danger{color:var(--danger);border-color:color-mix(in oklab,var(--danger) 34%,transparent);background:var(--danger-bg)}
+  .btn.mini{padding:3px 8px;font-size:10.5px;border-radius:7px}
+  .btn.ghost{background:transparent}
+  .send{
+    width:29px;height:29px;flex:none;border:0;border-radius:9px;background:var(--brand);
+    color:var(--on-brand);display:grid;place-items:center;
+  }
+  .send:hover{background:color-mix(in oklab,var(--brand) 88%,#fff)}
+  .icon-btn{
+    width:27px;height:27px;border:1px solid transparent;border-radius:7px;background:transparent;
+    color:var(--fg2);display:grid;place-items:center;
+  }
+  .icon-btn:hover{background:var(--hover);color:var(--fg)}
+
+  /* ============================================================
+     Panel baca penuh (Opsi B)
+     ============================================================ */
+  .doc-scroll{flex:1;overflow:auto;padding:22px 24px 10px;min-height:0}
+  .doc{max-width:640px;margin:0 auto}
+  .doc-kicker{
+    font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--fg3);
+    display:flex;align-items:center;gap:6px;margin-bottom:8px;
+  }
+  .doc-kicker .dash{opacity:1}
+  .doc-title{margin:0;font-size:19px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+  .doc-meta{margin-top:6px;color:var(--fg3);font-size:11px;display:flex;gap:8px;flex-wrap:wrap}
+  .doc-body{margin-top:16px;color:var(--fg);font-size:13px;line-height:1.7}
+  .doc-body p{margin:0 0 11px;white-space:pre-wrap}
+  .doc-atch{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+  .atch{
+    display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);
+    background:var(--panel);border-radius:7px;padding:3px 8px;font-size:10.5px;color:var(--fg2);
+  }
+  .doc-actions{
+    display:flex;align-items:center;gap:7px;padding:11px 16px;border-top:1px solid var(--border);
+    background:var(--panel);flex:none;flex-wrap:wrap;
+  }
+  .doc-note{margin-left:auto;color:var(--fg3);font-size:10.5px}
+
+  /* ============================================================
+     Bar parkir (Opsi C)
+     ============================================================ */
+  .park-wrap{position:relative;max-width:760px;margin:0 auto;width:100%}
+  .park-wrap.flash .park-bar{box-shadow:0 0 0 2px var(--accent-brd)}
+  .park-bar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    border:1px dashed var(--draft-brd);background:var(--draft-bg);border-radius:10px;
+    padding:6px 8px;min-height:34px;transition:box-shadow 160ms ease;
+  }
+  .park-label{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--fg3);white-space:nowrap}
+  .park-label .count{
+    border:1px solid var(--border);border-radius:999px;padding:0 5px;line-height:15px;
+    color:var(--fg2);font-size:10px;background:var(--panel);
+  }
+  .chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+  .chips-empty{font-size:10.5px;color:var(--fg3)}
+  .chip{
+    display:inline-flex;align-items:center;gap:2px;max-width:260px;
+    border:1px dashed var(--draft-brd);background:var(--card);border-radius:999px;
+    padding:1px 3px 1px 8px;font-size:10.5px;color:var(--fg2);
+  }
+  .chip.in-composer{border-style:solid;border-color:var(--accent-brd);background:var(--accent);color:var(--fg)}
+  .chip-title{
+    border:0;background:none;padding:2px 4px;min-width:0;font-size:10.5px;color:inherit;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .chip-state{font-size:9.5px;color:var(--brand);white-space:nowrap;padding-right:2px}
+  .chip-icon{
+    width:20px;height:20px;border:0;border-radius:999px;background:transparent;color:var(--fg3);
+    display:grid;place-items:center;flex:none;
+  }
+  .chip-icon:hover{background:var(--hover);color:var(--fg)}
+  .chip-icon svg{width:12px;height:12px}
+
+  .peek-pop{
+    position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;
+    border:1px solid var(--border-strong);background:var(--card);border-radius:12px;
+    padding:10px 12px;box-shadow:var(--shadow);
+  }
+  .pop-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .pop-head .t{font-size:11px;font-weight:600;color:var(--fg)}
+  .pop-head .m{margin-left:auto;color:var(--fg3);font-size:10px}
+  .pop-body{
+    margin:0 0 8px;max-height:170px;overflow:auto;color:var(--fg);font-size:12px;line-height:1.6;
+    white-space:pre-wrap;
+  }
+  .pop-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--fg3);font-size:10px;margin-bottom:9px}
+  .pop-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+  /* ============================================================
+     Catatan kelebihan / risiko + tabel perbandingan
+     ============================================================ */
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .note{border:1px solid var(--border);border-radius:11px;background:var(--panel);padding:11px 13px}
+  .note h3{
+    margin:0 0 5px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);
+    font-weight:600;
+  }
+  .note ul{margin:0;padding-left:15px}
+  .note li{font-size:11.5px;color:var(--fg2);line-height:1.55;margin:3px 0}
+  .note li strong{color:var(--fg);font-weight:550}
+
+  .compare{margin-top:26px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--panel)}
+  .compare h2{margin:0;padding:12px 14px;font-size:12.5px;font-weight:600;border-bottom:1px solid var(--border)}
+  .compare .scroll{overflow:auto}
+  table{border-collapse:collapse;width:100%;min-width:640px}
+  th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:11.5px;vertical-align:top}
+  thead th{color:var(--fg3);font-weight:550;font-size:10.5px;letter-spacing:.03em;background:var(--card-2)}
+  tbody th{font-weight:550;color:var(--fg2);width:180px;background:var(--card-2)}
+  td{color:var(--fg2)}
+  td b{color:var(--fg);font-weight:550}
+  .rec{margin:12px 0 0;padding:11px 13px;border:1px solid var(--accent-brd);background:var(--accent);border-radius:11px;color:var(--fg2);font-size:12px;line-height:1.6}
+  .rec b{color:var(--fg)}
+  footer.page{margin-top:26px;color:var(--fg3);font-size:10.5px;text-align:center}
+
+  /* ============================================================
+     Toast
+     ============================================================ */
+  .toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none}
+  .toast{
+    pointer-events:auto;display:flex;align-items:center;gap:10px;max-width:520px;
+    border:1px solid var(--border-strong);background:var(--card);color:var(--fg);
+    border-radius:10px;padding:8px 12px;font-size:11.5px;box-shadow:var(--shadow);
+    animation:toast-in 160ms ease-out;
+  }
+  .toast button{border:0;background:none;color:var(--brand);font-weight:600;font-size:11.5px;padding:0 2px}
+  @keyframes toast-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+
+  @media (max-width:980px){
+    .appwin{grid-template-columns:1fr;max-height:none}
+    .sidebar{border-right:0;border-bottom:1px solid var(--border);max-height:300px}
+    .pane{min-height:520px}
+    .flow{grid-template-columns:1fr 1fr}
+    .flow li:nth-child(2)::after{display:none}
+    .opt-tags{display:none}
+    .notes{grid-template-columns:1fr}
+  }
+  @media (max-width:620px){
+    main{padding:16px 12px 40px}
+    .topbar{flex-wrap:wrap;gap:8px;padding:9px 12px}
+    .flow{grid-template-columns:1fr}
+    .flow li::after{display:none}
+    .doc-note{display:none}
+    .pane-head{flex-wrap:wrap;row-gap:6px}
+    .pane-actions{margin-left:0}
+    .pane-head .chip-static{display:none}
+    .doc-actions{gap:6px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="dot"></span>Fungu <span class="muted">/ draf prompt</span></div>
+  <nav class="tabs" role="tablist" aria-label="Opsi flow draf">
+    <button class="tab" role="tab" data-go="a" aria-controls="opt-a">A · Intip di tempat</button>
+    <button class="tab" role="tab" data-go="b" aria-controls="opt-b">B · Rak draf</button>
+    <button class="tab" role="tab" data-go="c" aria-controls="opt-c">C · Parkir composer</button>
+  </nav>
+  <div class="top-actions">
+    <button class="ghost" id="flowToggle" type="button">Alur: tampil</button>
+    <button class="ghost" id="themeToggle" type="button">Mode terang</button>
+  </div>
+</header>
+
+<main>
+  <p class="intro">
+    <strong>Tiga model flow.</strong> Semua menjawab hal yang sama: draf bisa disimpan, dibaca, dan tidak
+    hilang hanya karena dilihat.
+    <span class="sep">·</span> Komponen di dalam jendela bisa diklik — ini prototype, bukan gambar.
+    <span class="sep">·</span> Garis putus-putus = draf yang belum jadi chat.
+  </p>
+
+  <!-- =========================================================
+       OPSI A — intip di tempat
+       ========================================================= -->
+  <section class="opt" id="opt-a" data-opt="a" role="tabpanel" aria-labelledby="tab-a">
+    <div class="opt-head">
+      <div class="opt-num">A</div>
+      <div>
+        <h1>Intip di tempat</h1>
+        <p>Baris draf tetap di pohon project. Klik = pratinjau pendek di bawah barisnya. Jalankan hanya
+          menyalin teks ke composer; draf tetap tersimpan sampai kamu hapus sendiri.</p>
+      </div>
+      <div class="opt-tags"><span>Perubahan paling kecil</span><span>Draf = template</span></div>
+    </div>
+
+    <ol class="flow">
+      <li><div class="n">1 · Tulis</div><div class="t">Composer biasa</div><div class="d">Tulis prompt seperti sekarang.</div></li>
+      <li><div class="n">2 · Simpan</div><div class="t">Jadi baris putus-putus</div><div class="d">Composer kosong lagi, ide aman di sidebar.</div></li>
+      <li><div class="n">3 · Baca</div><div class="t">Klik baris = intip</div><div class="d">Pratinjau inline; baris tetap di tempat.</div></li>
+      <li><div class="n">4 · Jalankan</div><div class="t">Salin ke composer</div><div class="d">Draf tetap ada, ditandai “dipakai”.</div></li>
+    </ol>
+
+    <div class="appwin">
+      <aside class="sidebar" aria-label="Sidebar project">
+        <div class="ws-head">
+          <span class="ws-name">Fungu</span>
+          <span class="ws-sub">D:\Dev\Claude\Projects\Fungu</span>
+        </div>
+        <div class="tree">
+          <div class="proj-row"><span class="chev">▾</span>Fungu<span class="meta" id="aCount">3 draf</span></div>
+          <div class="tree-body">
+            <div class="chat-row new-row is-active"><span class="tt">＋ Chat baru</span></div>
+            <div class="chat-row"><span class="tt">Panel subagent Claude tahan handback</span></div>
+            <div class="chat-row"><span class="tt">Judul chat dari judul sesi</span></div>
+            <div class="chat-row"><span class="tt">Dialog Fokus jadi accordion</span></div>
+            <div class="draft-wrap">
+              <div class="draft-cap">Draf — belum jadi chat</div>
+              <div id="aDrafts"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="pane" aria-label="Composer chat baru">
+        <div class="pane-head">
+          <div class="crumbs">Fungu <span>/</span> <b>Chat baru</b></div>
+          <div class="pane-actions"><span class="chip-static">Claude Sonnet · Full access</span></div>
+        </div>
+        <div class="empty-stage">
+          <div class="empty-hint">
+            <div class="big">Chat baru di Fungu</div>
+            <div class="small">Belum ada yang dikirim. Simpan teks sebagai draf kalau belum mau menjalankan agen.</div>
+          </div>
+          <div class="composer-area">
+            <div class="link-banner" id="aBanner" hidden>
+              <span>Dari draf · <strong id="aBannerTitle"></strong></span>
+              <span class="link-note">draf tetap di sidebar</span>
+              <button class="btn mini ghost" id="aLepas" type="button">Lepas</button>
+            </div>
+            <div class="composer">
+              <div><span class="ctx-pill">Fungu</span></div>
+              <textarea id="aInput" aria-label="Prompt chat baru">Tambah pintasan Ctrl+Shift+Enter untuk menyimpan draf, lalu pastikan tombol Simpan draf tetap terlihat saat ada lampiran.</textarea>
+              <div class="composer-bar">
+                <button class="icon-btn" type="button" title="Lampiran" aria-label="Lampiran">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 10 6a2 2 0 0 1 2.8 2.8l-4.4 4.4a3.2 3.2 0 0 1-4.5-4.5l4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                </button>
+                <span class="grow"></span>
+                <button class="btn" id="aSave" type="button">Simpan draf</button>
+                <button class="send" id="aSend" type="button" title="Kirim" aria-label="Kirim">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.3 8 3.5l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+            <p class="hint-row">Ctrl/Cmd + Shift + Enter juga menyimpan draf. Baca draf dengan mengklik barisnya.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <h3>Kenapa cocok</h3>
+        <ul>
+          <li><strong>Hampir tidak ada perubahan kebiasaan.</strong> Baris dan gaya putus-putusnya tetap.</li>
+          <li><strong>Baca tidak menghilangkan apa pun.</strong> Klik hanya membuka pratinjau.</li>
+          <li><strong>Satu draf bisa dipakai berkali-kali</strong> karena Jalankan hanya menyalin.</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3>Yang perlu dijaga</h3>
+        <ul>
+          <li>Kalau draf banyak, pohon project jadi panjang — perlu lipat per project.</li>
+          <li>Setelah dikirim, draf lama tetap ada; beri label pemakaian atau tawarkan arsip.</li>
+          <li>Pratinjau sempit untuk prompt panjang; tombol “buka penuh” bisa memakai panel Opsi B.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       OPSI B — rak draf
+       ========================================================= -->
+  <section class="opt" id="opt-b" data-opt="b" role="tabpanel" aria-labelledby="tab-b">
+    <div class="opt-head">
+      <div class="opt-num">B</div>
+      <div>
+        <h1>Rak draf</h1>
+        <p>Draf pindah ke rak sendiri di atas daftar project. Klik kartu = panel baca penuh; draf baru
+          hilang kalau kamu menekan Hapus. Pohon project tetap bersih, hanya menampilkan jumlah draf.</p>
+      </div>
+      <div class="opt-tags"><span>Baca paling enak</span><span>Cocok kalau draf banyak</span></div>
+    </div>
+
+    <ol class="flow">
+      <li><div class="n">1 · Tulis</div><div class="t">Composer biasa</div><div class="d">Sama seperti chat baru.</div></li>
+      <li><div class="n">2 · Simpan</div><div class="t">Masuk rak</div><div class="d">Kartu baru di bagian “Draf”.</div></li>
+      <li><div class="n">3 · Baca</div><div class="t">Panel baca penuh</div><div class="d">Teks utuh, lampiran, umur draf.</div></li>
+      <li><div class="n">4 · Pakai</div><div class="t">Buka / hapus</div><div class="d">Dua aksi eksplisit; baca tidak menghapus.</div></li>
+    </ol>
+
+    <div class="appwin">
+      <aside class="sidebar" aria-label="Sidebar dengan rak draf">
+        <div class="ws-head">
+          <span class="ws-name">Fungu</span>
+          <span class="ws-sub">D:\Dev\Claude\Projects\Fungu</span>
+        </div>
+        <section class="shelf" aria-label="Rak draf">
+          <div class="shelf-head">Draf <span class="count" id="bCount">3</span>
+            <button class="add" id="bNew" type="button" title="Draf baru" aria-label="Draf baru">＋</button>
+          </div>
+          <input class="shelf-search" id="bSearch" type="search" placeholder="Cari draf…" aria-label="Cari draf">
+          <div class="shelf-cards" id="bCards"></div>
+        </section>
+        <div class="tree">
+          <div class="proj-row"><span class="chev">▾</span>Fungu<span class="meta">3 draf</span></div>
+          <div class="tree-body">
+            <div class="chat-row is-active"><span class="tt">＋ Chat baru</span></div>
+            <div class="chat-row"><span class="tt">Panel subagent Claude tahan handback</span></div>
+            <div class="chat-row"><span class="tt">Judul chat dari judul sesi</span></div>
+            <div class="chat-row"><span class="tt">Dialog Fokus jadi accordion</span></div>
+          </div>
+        </div>
+      </aside>
+      <section class="pane" id="bPane" aria-label="Panel draf"></section>
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <h3>Kenapa cocok</h3>
+        <ul>
+          <li><strong>Membaca jadi kegiatan penuh:</strong> panel lebar, teks utuh, lampiran terlihat.</li>
+          <li><strong>Kuat untuk banyak draf</strong> dan lintas project; ada pencarian.</li>
+          <li><strong>Pohon project tetap bersih</strong> — draf tidak bercampur dengan chat.</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3>Yang perlu dijaga</h3>
+        <ul>
+          <li>Dua tempat menyebut draf (rak dan badge project) harus jelas mana sumbernya.</li>
+          <li>Butuh satu klik ekstra untuk kembali menulis; jangan sampai rak terasa jauh.</li>
+          <li>Perlu aturan saat project dihapus atau draf menjadi yatim.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       OPSI C — parkir di atas composer
+       ========================================================= -->
+  <section class="opt" id="opt-c" data-opt="c" role="tabpanel" aria-labelledby="tab-c">
+    <div class="opt-head">
+      <div class="opt-num">C</div>
+      <div>
+        <h1>Parkir composer</h1>
+        <p>Draf menempel di atas kotak tulis sebagai chip. Simpan tanpa meninggalkan composer, intip lewat
+          popover, muat kembali tanpa melepas chip. Chip baru lepas saat pesan benar-benar dikirim.</p>
+      </div>
+      <div class="opt-tags"><span>Paling dekat dengan alur menulis</span><span>Divergen</span></div>
+    </div>
+
+    <ol class="flow">
+      <li><div class="n">1 · Tulis</div><div class="t">Sedang menulis</div><div class="d">Ide baru muncul di tengah jalan.</div></li>
+      <li><div class="n">2 · Parkir</div><div class="t">Jadi chip</div><div class="d">Teks pindah ke bar di atas composer.</div></li>
+      <li><div class="n">3 · Intip</div><div class="t">Popover</div><div class="d">Baca tanpa memuat, chip tetap.</div></li>
+      <li><div class="n">4 · Muat / kirim</div><div class="t">Kembali ke composer</div><div class="d">Chip lepas setelah terkirim.</div></li>
+    </ol>
+
+    <div class="appwin">
+      <aside class="sidebar" aria-label="Sidebar project">
+        <div class="ws-head">
+          <span class="ws-name">Fungu</span>
+          <span class="ws-sub">D:\Dev\Claude\Projects\Fungu</span>
+        </div>
+        <div class="tree">
+          <div class="proj-row"><span class="chev">▾</span>Fungu</div>
+          <div class="tree-body">
+            <div class="chat-row new-row is-active"><span class="tt">＋ Chat baru</span></div>
+            <button class="chat-row" id="cNav" type="button">
+              <span class="tt">Draf parkir</span>
+              <span class="used" id="cNavCount" style="margin-left:auto">2</span>
+            </button>
+            <div class="chat-row"><span class="tt">Panel subagent Claude tahan handback</span></div>
+            <div class="chat-row"><span class="tt">Judul chat dari judul sesi</span></div>
+            <div class="chat-row"><span class="tt">Dialog Fokus jadi accordion</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="pane" aria-label="Composer dengan draf parkir">
+        <div class="pane-head">
+          <div class="crumbs">Fungu <span>/</span> <b>Chat baru</b></div>
+          <div class="pane-actions"><span class="chip-static">Claude Sonnet · Full access</span></div>
+        </div>
+        <div class="empty-stage">
+          <div class="empty-hint">
+            <div class="big">Chat baru di Fungu</div>
+            <div class="small">Draf di atas bisa dibaca kapan saja; memuatnya tidak menghapus chip.</div>
+          </div>
+          <div class="park-wrap" id="cParkWrap">
+            <div class="peek-pop" id="cPop" hidden></div>
+            <div class="park-bar">
+              <span class="park-label">Draf parkir <span class="count" id="cCount">2</span></span>
+              <div class="chips" id="cChips"></div>
+            </div>
+          </div>
+          <div class="composer-area">
+            <div class="composer">
+              <div><span class="ctx-pill">Fungu</span></div>
+              <textarea id="cInput" aria-label="Prompt chat baru" placeholder="Tulis prompt, lalu parkir kalau belum mau dijalankan…">Jelaskan kenapa notifikasi draf harus tetap muncul setelah aplikasi di-reload.</textarea>
+              <div class="composer-bar">
+                <button class="icon-btn" type="button" title="Lampiran" aria-label="Lampiran">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 10 6a2 2 0 0 1 2.8 2.8l-4.4 4.4a3.2 3.2 0 0 1-4.5-4.5l4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                </button>
+                <span class="grow"></span>
+                <button class="btn" id="cSave" type="button">Parkir</button>
+                <button class="send" id="cSend" type="button" title="Kirim" aria-label="Kirim">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.3 8 3.5l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+            <p class="hint-row">Ctrl/Cmd + Shift + Enter memarkir. Membaca chip tidak mengubah isi composer.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <h3>Kenapa cocok</h3>
+        <ul>
+          <li><strong>Tidak meninggalkan alur menulis:</strong> simpan, lanjut mengetik.</li>
+          <li><strong>Baca cepat lewat popover</strong> tanpa panel, tanpa pindah layar.</li>
+          <li><strong>Melepas chip hanya saat kirim</strong> — tidak ada draf yang hilang diam-diam.</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3>Yang perlu dijaga</h3>
+        <ul>
+          <li>Chip hanya selebar composer; draf panjang tidak nyaman dibaca di sini.</li>
+          <li>Draf tidak terlihat di kanvas/pohon project — perlu pintu masuk lain.</li>
+          <li>Banyak chip bisa mendorong composer turun; batasi atau lipat jadi hitungan.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       Tabel perbandingan
+       ========================================================= -->
+  <section class="compare" aria-label="Perbandingan tiga opsi">
+    <h2>Bandingkan cepat</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Kriteria</th><th scope="col">A · Intip di tempat</th><th scope="col">B · Rak draf</th><th scope="col">C · Parkir composer</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Cara membaca</th><td>Klik baris → pratinjau inline</td><td>Klik kartu → panel baca penuh</td><td>Klik chip → popover</td></tr>
+          <tr><th scope="row">Draf hilang saat dibaca?</th><td><b>Tidak</b> — baris tetap</td><td><b>Tidak</b> — kartu tetap</td><td><b>Tidak</b> — chip tetap</td></tr>
+          <tr><th scope="row">Setelah Jalankan</th><td>Disalin ke composer; draf tetap, berlabel “dipakai”</td><td>Composer terisi; kartu tetap di rak</td><td>Dimuat; chip bertanda “di composer”</td></tr>
+          <tr><th scope="row">Setelah pesan dikirim</th><td>Draf tetap; arsip manual</td><td>Draf tetap; hapus manual</td><td>Chip dilepas otomatis, ada Urungkan</td></tr>
+          <tr><th scope="row">Paling nyaman untuk</th><td>3–10 draf per project</td><td>10+ draf, lintas project</td><td>1–5 draf cepat saat menulis</td></tr>
+          <tr><th scope="row">Besarnya perubahan UI</th><td>Kecil</td><td>Sedang (rak + panel baca)</td><td>Kecil–sedang (bar parkir)</td></tr>
+          <tr><th scope="row">Tempat draf tinggal</th><td>Pohon project + kanvas</td><td>Rak draf di sidebar</td><td>Bar di atas composer</td></tr>
+          <tr><th scope="row">Risiko utama</th><td>Pohon project menumpuk</td><td>Rak terasa jauh dari tulisan</td><td>Draf tidak terlihat di kanvas</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="rec">
+    <b>Saranku:</b> ambil <b>A</b> sebagai langkah pertama karena cocok dengan yang sudah ada dan langsung
+    memperbaiki “baca jadi hilang”. Kalau draf akan jadi kebiasaan, <b>B</b> adalah bentuk jangka panjangnya —
+    dan pratinjau di A bisa membuka panel B. <b>C</b> paling pas kalau masalahmu justru “dapat ide baru saat
+    sedang menulis ide lain”.
+  </p>
+
+  <footer class="page">Mockup lokal · 9 Desember 2026 · untuk keputusan flow, belum implementasi</footer>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var ICONS = {
+    eye: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2c3 0 5.2 2.2 6 4.8-.8 2.6-3 4.8-6 4.8S2.8 10.6 2 8c.8-2.6 3-4.8 6-4.8Z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.9" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+    x: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    clip: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 10 6a2 2 0 0 1 2.8 2.8l-4.4 4.4a3.2 3.2 0 0 1-4.5-4.5l4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+  };
+
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function esc(value){
+    return String(value).replace(/[&<>"']/g, function(ch){
+      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch];
+    });
+  }
+
+  function paras(text){
+    return text.split(/\n{2,}/).map(function(p){ return "<p>" + esc(p) + "</p>"; }).join("");
+  }
+
+  function firstLine(text){
+    var line = text.trim().split("\n")[0] || "Draf tanpa judul";
+    return line.length > 62 ? line.slice(0, 62) + "…" : line;
+  }
+
+  // Isi composer selalu ditampilkan dari awal teks; tanpa ini caret di akhir membuat
+  // browser menggulir textarea ke paragraf terakhir dan paragraf pertama tidak terlihat.
+  function fillComposer(input, text){
+    input.value = text;
+    input.focus();
+    if (typeof input.setSelectionRange === "function") input.setSelectionRange(0, 0);
+    input.scrollTop = 0;
+  }
+
+  /* ------------------------------------------------------------
+     Toast
+     ------------------------------------------------------------ */
+  function toast(message, undo){
+    var host = $("#toasts");
+    // Batasi tumpukan toast supaya beberapa aksi beruntun tidak menutupi halaman.
+    while (host.children.length >= 3) host.firstElementChild.remove();
+    var node = document.createElement("div");
+    node.className = "toast";
+    node.innerHTML = "<span>" + esc(message) + "</span>";
+    var timer;
+    if (undo){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Urungkan";
+      btn.addEventListener("click", function(){
+        clearTimeout(timer);
+        node.remove();
+        undo();
+      });
+      node.appendChild(btn);
+    }
+    host.appendChild(node);
+    timer = setTimeout(function(){ node.remove(); }, undo ? 6500 : 3600);
+  }
+
+  /* ------------------------------------------------------------
+     Data awal
+     ------------------------------------------------------------ */
+  function seedDrafts(){
+    return [
+      {
+        id: "d1",
+        title: "Perbaiki composer draf",
+        body: "Di composer chat baru, tombol Simpan draf harus tetap terlihat saat ada lampiran gambar.\n\nSekarang tombol pindah ke menu + ketika ada gambar, jadi tidak ketemu. Tambahkan juga pintasan Ctrl+Shift+Enter di tooltip tombol.\n\nCek dua tema sebelum push.",
+        meta: "disimpan kemarin",
+        attachments: ["composer.tsx", "catatan-ui.png"]
+      },
+      {
+        id: "d2",
+        title: "Cek migrasi tasks-index.sqlite",
+        body: "Buka salinan tasks-index.sqlite dari laptop kedua, lalu jalankan migrasi terbaru di salinan itu.\n\nKalau ada baris yatim, catat id-nya dulu sebelum dibersihkan. Jangan sentuh database asli.",
+        meta: "disimpan 3 hari lalu",
+        attachments: ["tasks-index.sqlite"]
+      },
+      {
+        id: "d3",
+        title: "Notifikasi suara task selesai",
+        body: "Rancang notifikasi suara untuk task selesai: satu nada pendek, hanya saat jendela tidak fokus.\n\nSuara tidak boleh dobel dengan notifikasi kartu pertanyaan. Beri pilihan mati per jenis.",
+        meta: "disimpan minggu lalu",
+        attachments: []
+      }
+    ];
+  }
+
+  /* ------------------------------------------------------------
+     OPSI A — intip di tempat
+     ------------------------------------------------------------ */
+  var A = {
+    drafts: seedDrafts().map(function(d, i){ return Object.assign({}, d, { open: i === 0, used: false }); }),
+    activeId: null
+  };
+
+  function renderA(){
+    var host = $("#aDrafts");
+    host.innerHTML = A.drafts.map(function(d){
+      return '<div class="draft' + (d.open ? " is-open" : "") + '" data-id="' + d.id + '">' +
+        '<button class="draft-main" type="button" aria-expanded="' + d.open + '">' +
+          '<span class="dash" aria-hidden="true"></span>' +
+          '<span class="dt" title="' + esc(d.title) + '">' + esc(d.title) + "</span>" +
+          (d.used ? '<span class="used">dipakai</span>' : "") +
+          '<span class="chev" aria-hidden="true">' + (d.open ? "▾" : "▸") + "</span>" +
+        "</button>" +
+        '<div class="peek">' +
+          '<p class="peek-text">' + esc(d.body.replace(/\n+/g, " ")) + "</p>" +
+          '<p class="peek-meta">' + esc(d.meta) +
+            (d.attachments.length ? " · " + d.attachments.length + " lampiran" : "") + "</p>" +
+          '<div class="peek-actions">' +
+            '<button class="btn primary mini" type="button" data-act="run">Jalankan</button>' +
+            '<button class="btn mini" type="button" data-act="del">Hapus</button>' +
+            '<span class="peek-hint">Draf tetap tersimpan</span>' +
+          "</div>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+    $("#aCount").textContent = A.drafts.length + " draf";
+  }
+
+  function findA(id){
+    for (var i = 0; i < A.drafts.length; i++){ if (A.drafts[i].id === id) return i; }
+    return -1;
+  }
+
+  function bannerA(draft){
+    var banner = $("#aBanner");
+    if (!draft){ banner.hidden = true; $("#aBannerTitle").textContent = ""; return; }
+    $("#aBannerTitle").textContent = draft.title;
+    banner.hidden = false;
+  }
+
+  $("#aDrafts").addEventListener("click", function(event){
+    var row = event.target.closest(".draft");
+    if (!row) return;
+    var id = row.dataset.id;
+    var act = event.target.closest("[data-act]");
+    if (act){
+      if (act.dataset.act === "run") runA(id);
+      else if (act.dataset.act === "del") deleteA(id);
+      return;
+    }
+    if (event.target.closest(".draft-main")) toggleA(id);
+  });
+
+  function toggleA(id){
+    var draft = A.drafts[findA(id)];
+    var next = !draft.open;
+    A.drafts.forEach(function(d){ d.open = false; });
+    draft.open = next;
+    renderA();
+  }
+
+  function runA(id){
+    var draft = A.drafts[findA(id)];
+    if (!draft) return;
+    A.activeId = id;
+    draft.used = true;
+    draft.open = false;
+    fillComposer($("#aInput"), draft.body);
+    bannerA(draft);
+    renderA();
+    toast("Draf disalin ke composer. Draf tetap tersimpan di sidebar.");
+  }
+
+  function deleteA(id){
+    var index = findA(id);
+    if (index < 0) return;
+    var removed = A.drafts[index];
+    A.drafts.splice(index, 1);
+    if (A.activeId === id){ A.activeId = null; bannerA(null); }
+    renderA();
+    toast("Draf dihapus.", function(){
+      A.drafts.splice(index, 0, removed);
+      if (removed.open) A.drafts.forEach(function(d){ if (d !== removed) d.open = false; });
+      renderA();
+    });
+  }
+
+  $("#aSave").addEventListener("click", function(){
+    var value = $("#aInput").value;
+    if (!value.trim()){ toast("Tulis prompt dulu — draf kosong tidak disimpan."); return; }
+    A.drafts.unshift({
+      id: "a-" + Date.now(),
+      title: firstLine(value),
+      body: value,
+      meta: "baru saja",
+      attachments: [],
+      open: false,
+      used: false
+    });
+    $("#aInput").value = "";
+    A.activeId = null;
+    bannerA(null);
+    renderA();
+    toast("Draf disimpan. Klik barisnya untuk membaca tanpa menghilangkannya.");
+  });
+
+  $("#aLepas").addEventListener("click", function(){
+    A.activeId = null;
+    bannerA(null);
+    $("#aInput").value = "";
+  });
+
+  $("#aSend").addEventListener("click", function(){
+    if (!$("#aInput").value.trim()){ toast("Tidak ada teks untuk dikirim."); return; }
+    toast("Kalau dikirim, chat baru berjalan. Draf di sidebar tidak ikut terhapus.");
+  });
+
+  renderA();
+  bannerA(null);
+
+  /* ------------------------------------------------------------
+     OPSI B — rak draf
+     ------------------------------------------------------------ */
+  var B = {
+    drafts: seedDrafts().map(function(d){ return Object.assign({}, d, { opened: false }); }),
+    selectedId: "d1",
+    view: "preview",
+    sourceId: null,
+    query: ""
+  };
+
+  function filteredB(){
+    var q = B.query.trim().toLowerCase();
+    if (!q) return B.drafts;
+    return B.drafts.filter(function(d){
+      return (d.title + " " + d.body).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderBCards(){
+    var host = $("#bCards");
+    var list = filteredB();
+    if (!list.length){
+      host.innerHTML = '<div class="shelf-empty">' + (B.query ? "Tidak ada draf yang cocok." : "Belum ada draf. Tekan ＋ untuk menulis.") + "</div>";
+    } else {
+      host.innerHTML = list.map(function(d){
+        var active = B.view === "preview" && d.id === B.selectedId;
+        return '<button class="dcard' + (active ? " is-active" : "") + '" type="button" data-id="' + d.id + '">' +
+          '<span class="dcard-title">' + esc(d.title) +
+            (d.opened ? '<span class="opened">dibuka</span>' : "") +
+          "</span>" +
+          '<span class="dcard-meta">Fungu · ' + esc(d.meta) + "</span>" +
+          '<span class="dcard-snip">' + esc(d.body.replace(/\n+/g, " ")) + "</span>" +
+        "</button>";
+      }).join("");
+    }
+    $("#bCount").textContent = String(B.drafts.length);
+  }
+
+  function renderBPane(){
+    var pane = $("#bPane");
+    if (B.view === "composer"){
+      var source = B.sourceId ? B.drafts.filter(function(d){ return d.id === B.sourceId; })[0] : null;
+      pane.innerHTML =
+        '<div class="pane-head">' +
+          '<div class="crumbs">Fungu <span>/</span> <b>Chat baru</b></div>' +
+          '<div class="pane-actions">' +
+            '<button class="btn mini ghost" type="button" data-act="back">Kembali</button>' +
+            '<span class="chip-static">Claude Sonnet · Full access</span>' +
+          "</div>" +
+        "</div>" +
+        '<div class="empty-stage">' +
+          '<div class="empty-hint">' +
+            '<div class="big">' + (source ? "Dari rak draf" : "Draf baru") + "</div>" +
+            '<div class="small">' + (source
+              ? "Draf sumber tetap di rak. Mengirim tidak menghapusnya — teks ini hanya disalin."
+              : "Simpan dari sini akan menambah kartu baru di rak.") + "</div>" +
+          "</div>" +
+          '<div class="composer-area">' +
+            (source
+              ? '<div class="link-banner"><span>Dari draf · <strong>' + esc(source.title) + "</strong></span>" +
+                '<span class="link-note">tetap di rak</span></div>'
+              : "") +
+            '<div class="composer">' +
+              '<div><span class="ctx-pill">Fungu</span></div>' +
+              '<textarea id="bInput" aria-label="Prompt chat baru" placeholder="Tulis prompt…"></textarea>' +
+              '<div class="composer-bar">' +
+                '<span class="grow"></span>' +
+                '<button class="btn" type="button" data-act="save">Simpan ke rak</button>' +
+                '<button class="send" type="button" data-act="send" title="Kirim" aria-label="Kirim">' +
+                  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.3 8 3.5l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+                "</button>" +
+              "</div>" +
+            "</div>" +
+            '<p class="hint-row">' + (source
+              ? "Menyimpan lagi memperbarui draf ini, bukan membuat salinan."
+              : "Menyimpan menambah draf baru di rak.") + "</p>" +
+          "</div>" +
+        "</div>";
+      var input = $("#bInput");
+      input.value = source ? source.body : "";
+      if (source) fillComposer(input, source.body);
+      else input.focus();
+      return;
+    }
+
+    if (B.view === "empty" || !B.drafts.length){
+      pane.innerHTML =
+        '<div class="pane-head"><div class="crumbs">Rak draf <span>/</span> <b>Kosong</b></div></div>' +
+        '<div class="empty-stage"><div class="empty-hint">' +
+          '<div class="big">Belum ada draf</div>' +
+          '<div class="small">Draf yang kamu simpan akan muncul di rak, bukan di pohon project.</div>' +
+          '<div style="margin-top:10px"><button class="btn primary" type="button" data-act="new">Tulis draf</button></div>' +
+        "</div></div>";
+      return;
+    }
+
+    var draft = B.drafts.filter(function(d){ return d.id === B.selectedId; })[0] || B.drafts[0];
+    B.selectedId = draft.id;
+    pane.innerHTML =
+      '<div class="pane-head">' +
+        '<div class="crumbs">Rak draf <span>/</span> <b>' + esc(draft.title) + "</b></div>" +
+        '<div class="pane-actions">' +
+          '<span class="chip-static">' + esc(draft.meta) + "</span>" +
+          '<button class="btn primary mini" type="button" data-act="open">Buka di composer</button>' +
+        "</div>" +
+      "</div>" +
+      '<div class="doc-scroll"><article class="doc">' +
+        '<div class="doc-kicker"><span class="dash"></span>Draf · belum jadi chat</div>' +
+        '<h2 class="doc-title">' + esc(draft.title) + "</h2>" +
+        '<div class="doc-meta"><span>' + esc(draft.meta) + "</span><span>·</span><span>" +
+          draft.attachments.length + " lampiran</span><span>·</span><span>tidak menghabiskan kuota</span></div>" +
+        '<div class="doc-body">' + paras(draft.body) + "</div>" +
+        (draft.attachments.length
+          ? '<div class="doc-atch">' + draft.attachments.map(function(name){
+              return '<span class="atch">' + ICONS.clip + esc(name) + "</span>";
+            }).join("") + "</div>"
+          : "") +
+      "</article></div>" +
+      '<div class="doc-actions">' +
+        '<button class="btn danger" type="button" data-act="del">Hapus draf</button>' +
+        '<span class="grow"></span>' +
+        '<span class="doc-note">Baca dan buka tidak menghapus draf.</span>' +
+      "</div>";
+  }
+
+  function renderB(){
+    renderBCards();
+    renderBPane();
+  }
+
+  $("#bCards").addEventListener("click", function(event){
+    var card = event.target.closest(".dcard");
+    if (!card) return;
+    B.selectedId = card.dataset.id;
+    B.view = "preview";
+    B.sourceId = null;
+    renderB();
+  });
+
+  $("#bSearch").addEventListener("input", function(event){
+    B.query = event.target.value;
+    renderBCards();
+  });
+
+  $("#bNew").addEventListener("click", function(){
+    B.view = "composer";
+    B.sourceId = null;
+    B.selectedId = null;
+    renderB();
+  });
+
+  $("#bPane").addEventListener("click", function(event){
+    var act = event.target.closest("[data-act]");
+    if (!act) return;
+    var action = act.dataset.act;
+    if (action === "back"){
+      B.view = B.selectedId ? "preview" : "empty";
+      B.sourceId = null;
+      renderB();
+      return;
+    }
+    if (action === "new"){
+      B.view = "composer";
+      B.sourceId = null;
+      renderB();
+      return;
+    }
+    if (action === "open"){
+      var draft = B.drafts.filter(function(d){ return d.id === B.selectedId; })[0];
+      if (!draft) return;
+      draft.opened = true;
+      B.view = "composer";
+      B.sourceId = draft.id;
+      renderB();
+      toast("Draf dibuka di composer. Kartu tetap ada di rak.");
+      return;
+    }
+    if (action === "del"){
+      var index = B.drafts.findIndex(function(d){ return d.id === B.selectedId; });
+      if (index < 0) return;
+      var removed = B.drafts[index];
+      B.drafts.splice(index, 1);
+      var hasNext = B.drafts.length > 0;
+      if (hasNext) B.selectedId = B.drafts[Math.min(index, B.drafts.length - 1)].id;
+      B.view = hasNext ? "preview" : "empty";
+      B.sourceId = null;
+      renderB();
+      toast("Draf dihapus.", function(){
+        B.drafts.splice(index, 0, removed);
+        B.selectedId = removed.id;
+        B.view = "preview";
+        renderB();
+      });
+      return;
+    }
+    if (action === "save"){
+      var input = $("#bInput");
+      var value = input.value;
+      if (!value.trim()){ toast("Tulis dulu sebelum menyimpan ke rak."); return; }
+      if (B.sourceId){
+        var source = B.drafts.filter(function(d){ return d.id === B.sourceId; })[0];
+        if (source){
+          source.body = value;
+          source.title = firstLine(value);
+          source.meta = "diperbarui baru saja";
+          B.selectedId = source.id;
+        }
+      } else {
+        var created = {
+          id: "b-" + Date.now(),
+          title: firstLine(value),
+          body: value,
+          meta: "baru saja",
+          attachments: [],
+          opened: false
+        };
+        B.drafts.unshift(created);
+        B.selectedId = created.id;
+      }
+      B.view = "preview";
+      B.sourceId = null;
+      B.query = "";
+      $("#bSearch").value = "";
+      renderB();
+      toast("Tersimpan di rak. Tidak ada chat yang dijalankan.");
+      return;
+    }
+    if (action === "send"){
+      var text = $("#bInput").value;
+      if (!text.trim()){ toast("Tidak ada teks untuk dikirim."); return; }
+      toast("Terkirim sebagai chat baru. Draf sumber tetap di rak.");
+    }
+  });
+
+  renderB();
+
+  /* ------------------------------------------------------------
+     OPSI C — parkir composer
+     ------------------------------------------------------------ */
+  var C = {
+    parked: [
+      {
+        id: "p1",
+        title: "Perbaiki composer draf",
+        body: "Di composer chat baru, tombol Simpan draf harus tetap terlihat saat ada lampiran gambar.\n\nTambahkan pintasan Ctrl+Shift+Enter di tooltip tombol.",
+        meta: "diparkir kemarin",
+        attachments: ["composer.tsx"],
+        state: "parked"
+      },
+      {
+        id: "p2",
+        title: "Cek migrasi tasks-index.sqlite",
+        body: "Buka salinan tasks-index.sqlite dari laptop kedua, lalu jalankan migrasi terbaru di salinan itu.\n\nJangan sentuh database asli.",
+        meta: "diparkir 2 hari lalu",
+        attachments: [],
+        state: "parked"
+      }
+    ],
+    previewId: null
+  };
+
+  function renderChipsC(){
+    var host = $("#cChips");
+    if (!C.parked.length){
+      host.innerHTML = '<span class="chips-empty">Belum ada draf parkir — tekan Parkir untuk menyimpan teks di sini.</span>';
+    } else {
+      host.innerHTML = C.parked.map(function(item){
+        return '<span class="chip' + (item.state === "in-composer" ? " in-composer" : "") + '" data-id="' + item.id + '">' +
+          '<button class="chip-title" type="button" data-act="peek" title="Intip draf">' + esc(item.title) + "</button>" +
+          (item.state === "in-composer" ? '<span class="chip-state">di composer</span>' : "") +
+          '<button class="chip-icon" type="button" data-act="peek" aria-label="Intip draf">' + ICONS.eye + "</button>" +
+          '<button class="chip-icon" type="button" data-act="del" aria-label="Hapus draf">' + ICONS.x + "</button>" +
+        "</span>";
+      }).join("");
+    }
+    $("#cCount").textContent = String(C.parked.length);
+    var nav = $("#cNavCount");
+    if (nav) nav.textContent = String(C.parked.length);
+  }
+
+  function renderPopC(){
+    var pop = $("#cPop");
+    var item = C.parked.filter(function(p){ return p.id === C.previewId; })[0];
+    if (!item){ pop.hidden = true; pop.innerHTML = ""; return; }
+    pop.innerHTML =
+      '<div class="pop-head">' +
+        '<span class="dash"></span><span class="t">' + esc(item.title) + "</span>" +
+        '<span class="m">' + esc(item.meta) + "</span>" +
+        '<button class="chip-icon" type="button" data-act="close" aria-label="Tutup" style="margin-left:2px">' + ICONS.x + "</button>" +
+      "</div>" +
+      '<p class="pop-body">' + esc(item.body) + "</p>" +
+      '<div class="pop-meta"><span>' + item.attachments.length + " lampiran</span><span>·</span><span>tidak menghabiskan kuota</span></div>" +
+      '<div class="pop-actions">' +
+        '<button class="btn primary mini" type="button" data-act="load">Muat ke composer</button>' +
+        '<button class="btn mini" type="button" data-act="del">Hapus</button>' +
+        '<span class="peek-hint">Chip tetap sampai dikirim</span>' +
+      "</div>";
+    pop.hidden = false;
+  }
+
+  function renderC(){
+    renderChipsC();
+    renderPopC();
+  }
+
+  $("#cChips").addEventListener("click", function(event){
+    var chip = event.target.closest(".chip");
+    if (!chip) return;
+    var id = chip.dataset.id;
+    var act = event.target.closest("[data-act]");
+    if (!act) return;
+    if (act.dataset.act === "peek"){
+      C.previewId = C.previewId === id ? null : id;
+      renderPopC();
+      return;
+    }
+    if (act.dataset.act === "del"){
+      var index = C.parked.findIndex(function(p){ return p.id === id; });
+      if (index < 0) return;
+      var removed = C.parked[index];
+      C.parked.splice(index, 1);
+      if (C.previewId === id) C.previewId = null;
+      renderC();
+      toast("Draf dilepas dari parkir.", function(){
+        C.parked.splice(index, 0, removed);
+        renderC();
+      });
+    }
+  });
+
+  $("#cPop").addEventListener("click", function(event){
+    var act = event.target.closest("[data-act]");
+    if (!act) return;
+    var item = C.parked.filter(function(p){ return p.id === C.previewId; })[0];
+    if (!item) return;
+    if (act.dataset.act === "close"){
+      C.previewId = null;
+      renderPopC();
+      return;
+    }
+    if (act.dataset.act === "load"){
+      fillComposer($("#cInput"), item.body);
+      item.state = "in-composer";
+      C.previewId = null;
+      renderC();
+      toast("Dimuat ke composer. Chip tetap ada dan bertanda “di composer”.");
+      return;
+    }
+    if (act.dataset.act === "del"){
+      var index = C.parked.indexOf(item);
+      var removed = C.parked.splice(index, 1)[0];
+      C.previewId = null;
+      renderC();
+      toast("Draf dilepas dari parkir.", function(){
+        C.parked.splice(index, 0, removed);
+        renderC();
+      });
+    }
+  });
+
+  $("#cSave").addEventListener("click", function(){
+    var value = $("#cInput").value;
+    if (!value.trim()){ toast("Tulis dulu sebelum memarkir."); return; }
+    C.parked.unshift({
+      id: "p-" + Date.now(),
+      title: firstLine(value),
+      body: value,
+      meta: "baru diparkir",
+      attachments: [],
+      state: "parked"
+    });
+    $("#cInput").value = "";
+    C.previewId = null;
+    renderC();
+    toast("Diparkir di atas composer. Klik judulnya untuk membaca tanpa memuat.");
+  });
+
+  $("#cSend").addEventListener("click", function(){
+    var input = $("#cInput");
+    if (!input.value.trim()){ toast("Tidak ada teks untuk dikirim."); return; }
+    input.value = "";
+    var index = C.parked.findIndex(function(p){ return p.state === "in-composer"; });
+    if (index >= 0){
+      var removed = C.parked.splice(index, 1)[0];
+      renderC();
+      toast("Terkirim. Draf dilepas dari parkir.", function(){
+        C.parked.splice(index, 0, removed);
+        renderC();
+      });
+    } else {
+      toast("Terkirim. Tidak ada chip yang dilepas.");
+    }
+  });
+
+  $("#cNav").addEventListener("click", function(){
+    var wrap = $("#cParkWrap");
+    wrap.classList.add("flash");
+    setTimeout(function(){ wrap.classList.remove("flash"); }, 900);
+    toast("Draf parkir menempel di atas kotak tulis chat baru.");
+  });
+
+  renderC();
+
+  /* ------------------------------------------------------------
+     Tab, tema, toggle alur
+     ------------------------------------------------------------ */
+  function activate(which, push){
+    $$(".opt").forEach(function(section){
+      section.classList.toggle("is-active", section.dataset.opt === which);
+    });
+    $$(".tab").forEach(function(tab){
+      var on = tab.dataset.go === which;
+      tab.classList.toggle("is-active", on);
+      tab.setAttribute("aria-selected", String(on));
+    });
+    if (push && location.hash !== "#" + which){
+      history.replaceState(null, "", "#" + which);
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  $$(".tab").forEach(function(tab){
+    tab.addEventListener("click", function(){ activate(tab.dataset.go, true); });
+  });
+
+  window.addEventListener("hashchange", function(){
+    var which = (location.hash || "#a").slice(1);
+    if (["a","b","c"].indexOf(which) >= 0) activate(which, false);
+  });
+
+  function setTheme(theme){
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("fungu-draf-mockup-theme", theme); } catch (err) {}
+    $("#themeToggle").textContent = theme === "dark" ? "Mode terang" : "Mode gelap";
+  }
+
+  // ?theme=light|dark memudahkan screenshot & tautan langsung tanpa mengubah pilihan tersimpan.
+  var params = new URLSearchParams(location.search);
+  var storedTheme = null;
+  if (params.get("theme") !== "light" && params.get("theme") !== "dark"){
+    try { storedTheme = localStorage.getItem("fungu-draf-mockup-theme"); } catch (err) {}
+  }
+  setTheme(params.get("theme") === "light" ? "light" : params.get("theme") === "dark" ? "dark" : storedTheme === "light" ? "light" : "dark");
+  $("#themeToggle").addEventListener("click", function(){
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
+
+  var flowHidden = false;
+  try { flowHidden = localStorage.getItem("fungu-draf-mockup-flow") === "hidden"; } catch (err) {}
+  function applyFlow(){
+    document.body.classList.toggle("hide-flow", flowHidden);
+    $("#flowToggle").textContent = flowHidden ? "Alur: sembunyi" : "Alur: tampil";
+  }
+  applyFlow();
+  $("#flowToggle").addEventListener("click", function(){
+    flowHidden = !flowHidden;
+    try { localStorage.setItem("fungu-draf-mockup-flow", flowHidden ? "hidden" : "shown"); } catch (err) {}
+    applyFlow();
+  });
+
+  var initial = (location.hash || "#a").slice(1);
+  activate(["a","b","c"].indexOf(initial) >= 0 ? initial : "a", false);
+})();
+</script>
+</body>
+</html>
