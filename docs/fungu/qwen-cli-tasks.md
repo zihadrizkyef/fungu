@@ -26,7 +26,7 @@
 | Q2 | Angkat klien ACP murni dari `shared/opencode` ke `shared/acp` | done (2026-12-10) | Q1 | sedang |
 | Q3 | Angkat sesi ACP runtime ke `acp-engine/` (opencode jadi descriptor) | **dipecah (2026-12-10) → Q3a + Q3b** (estimasi diff ~2.900 baris > 600) | Q2 | tinggi |
 | Q3a | Angkat stream ACP ke `acp-engine/` (hook toolInfo/mapTool/judul per engine) | done (2026-12-10) | Q2 | sedang |
-| Q3b | Angkat sesi + controller ACP ke `acp-engine/` + `AcpEngineDescriptor` (opencode menyusut jadi descriptor) | todo | Q3a | tinggi |
+| Q3b | Angkat sesi + controller ACP ke `acp-engine/` + `AcpEngineDescriptor` (opencode menyusut jadi descriptor) | in-progress (2026-12-10, sesi orkestrator qwen-cli-impl) | Q3a | tinggi |
 | Q4 | `shared/qwen-cli`: contract, policy, model value | todo | Q1 | rendah |
 | Q5 | `shared/qwen-cli/node`: cari binary + spawn (Windows shim) | todo | Q4 | sedang |
 | Q6 | `qwen-cli-service` di Host + sumber kesiapan | todo | Q5 | sedang |
