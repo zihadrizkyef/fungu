@@ -271,6 +271,8 @@ export function ChatContextUsage({
   taskUsage,
   claudeQuota,
   claudeQuotaOnAccess,
+  claudeQuotaOnRefresh,
+  claudeQuotaRefreshing = false,
   selectedProvider: _selectedProvider,
   intl,
   locale,
@@ -289,6 +291,9 @@ export function ChatContextUsage({
   // Fungu: dipanggil saat popover context dibuka (hover/sentuh) untuk memperbarui kuota akun.
   // Terpisah dari onAccess Coding Plan/Start Plan agar perilaku mereka tidak berubah.
   claudeQuotaOnAccess?: () => void;
+  // Fungu: tombol refresh manual di section kuota (docs/fungu/kuota-claude-akun.md aturan 13).
+  claudeQuotaOnRefresh?: () => void;
+  claudeQuotaRefreshing?: boolean;
   selectedProvider: ZCodeProvider;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
   locale: string;
@@ -1127,6 +1132,8 @@ export function ChatContextUsage({
               quota={claudeQuota}
               intl={intl}
               locale={locale}
+              onRefresh={claudeQuotaOnRefresh}
+              refreshing={claudeQuotaRefreshing}
               separated={Boolean(
                 (renderableTaskUsage && compactTokenUsageLabel) ||
                 hasCodingPlanUsageRemaining ||

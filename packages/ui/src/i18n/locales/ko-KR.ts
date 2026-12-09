@@ -6234,6 +6234,7 @@ const koKR: Record<string, string> = {
   "chat.claudeQuota.weekly": "주간 창",
   "chat.claudeQuota.resets": "{reset}에 리셋",
   "chat.claudeQuota.used": "사용률 {percent}%",
+  "chat.claudeQuota.refresh": "할당량 새로고침",
   "chat.contextUsage.breakdown": "컨텍스트 출처",
   "chat.contextUsage.breakdown.messages": "메시지",
   "chat.contextUsage.breakdown.systemPrompt": "시스템 프롬프트",

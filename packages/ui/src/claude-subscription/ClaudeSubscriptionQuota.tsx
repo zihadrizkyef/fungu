@@ -1,9 +1,9 @@
 /**
  * Fungu: Claude subscription quota meters in the context popover (docs/fungu/kuota-claude.md).
- * Read-only projection of `usage.claudeQuota`; the percent shown is utilization (used) — the
- * shape the Claude CLI reports — not the remaining-style GLM meters beside it. No fetch, no
- * second state copy: the session usage state on the v4 snapshot is the only owner.
+ * Panel is a projection of account quota (`getUsage`) with the session snapshot as fallback
+ * (docs/fungu/kuota-claude-akun.md); the refresh button is the only manual write trigger.
  */
+import { RefreshCwIcon } from "lucide-react";
 import type { SessionUsageState } from "@zcode/shared/zcode-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
 import type { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -91,11 +91,17 @@ export function ChatClaudeQuotaPanel({
   intl,
   locale,
   separated = false,
+  onRefresh,
+  refreshing = false,
 }: {
   quota: ChatClaudeQuotaSnapshot;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
   locale: string;
   separated?: boolean;
+  /** Refresh manual (`getUsage({ refresh: true })`); tanpa prop ini tombol tidak dirender. */
+  onRefresh?: () => void;
+  /** `true` selama refresh manual berjalan: ikon berputar dan tombol disabled (anti spam klik). */
+  refreshing?: boolean;
 }) {
   const meters: Array<{
     key: string;
@@ -123,6 +129,30 @@ export function ChatClaudeQuotaPanel({
         <span className="min-w-0 truncate text-ui-base font-medium text-foreground">
           {intl.formatMessage({ id: "chat.claudeQuota.title" })}
         </span>
+        {onRefresh ? (
+          <button
+            type="button"
+            aria-busy={refreshing}
+            aria-label={intl.formatMessage({ id: "chat.claudeQuota.refresh" })}
+            // Spam klik: `disabled` selama request berjalan menutup klik beruntun sebelum
+            // hook sempat menggabungkannya; hook tetap meng-coalesce + cooldown (aturan 13).
+            disabled={refreshing}
+            className="ml-auto inline-flex size-6 shrink-0 items-center justify-center rounded text-foreground-subtle transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-70"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onRefresh();
+            }}
+          >
+            <RefreshCwIcon
+              aria-hidden="true"
+              className={cn(
+                "size-3.5",
+                refreshing && "animate-spin motion-reduce:animate-none",
+              )}
+            />
+          </button>
+        ) : null}
       </div>
       {/* 列间距放到 16px：两条 bar 在 8px 间距下几乎接在一起，读起来像一个双色进度条。 */}
       <div className={cn("grid gap-x-4 gap-y-2", getContextQuotaMeterGridClass(meters.length))}>

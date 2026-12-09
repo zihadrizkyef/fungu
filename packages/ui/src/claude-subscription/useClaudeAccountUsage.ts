@@ -13,6 +13,13 @@ function isWindowLive(): boolean {
 }
 
 /**
+ * Jeda minimum setelah refresh manual selesai (sukses atau gagal). Klik beruntun saat proses
+ * masih jalan sudah digabung ke promise yang sama (aturan 13 kuota-claude-akun.md); cooldown ini
+ * mencegah klik cepat berikutnya membuka proses `claude` baru untuk nilai yang baru saja diambil.
+ */
+const MANUAL_REFRESH_COOLDOWN_MS = 1_000;
+
+/**
  * Kuota langganan Claude level akun. Hook ini hanya proyeksi baca: fakta kuota dimiliki
  * `claudeCliService.getUsage()` di Host lokal, yang sudah men-throttle dan single-flight.
  * Hasil `quota: null` dari service tidak menghapus nilai yang sudah ada di state.
@@ -24,6 +31,10 @@ export function useClaudeAccountUsage(enabled: boolean): {
   quota: ClaudeQuotaSnapshot | null;
   /** Dipanggil saat popover dibuka; dibatasi throttle service. */
   refresh: () => void;
+  /** Tombol refresh manual: melewati throttle, coalesce saat masih jalan, cooldown sesudahnya. */
+  refreshNow: () => void;
+  /** `true` selama refresh manual berjalan; dipakai spinner + `disabled` tombol. */
+  refreshing: boolean;
 } {
   const services = useBaseWorkspaceServices();
   const { settings } = useSettings({ services });
@@ -32,6 +43,10 @@ export function useClaudeAccountUsage(enabled: boolean): {
   const active = enabled && switchOn && Boolean(claudeCliService);
 
   const [quota, setQuota] = useState<ClaudeQuotaSnapshot | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  // Promise refresh manual yang masih jalan; klik lain selama ini memakai promise yang sama.
+  const manualRefreshRef = useRef<Promise<void> | null>(null);
+  const manualDoneAtRef = useRef(0);
   // Hasil panggilan yang tiba setelah unmount diabaikan, tidak menyentuh state.
   const mountedRef = useRef(false);
   useEffect(() => {
@@ -70,5 +85,21 @@ export function useClaudeAccountUsage(enabled: boolean): {
     if (active) void fetchUsage(false);
   }, [active, fetchUsage]);
 
-  return { quota: active ? quota : null, refresh };
+  const refreshNow = useCallback(() => {
+    if (!active) return;
+    // Spam klik selama request manual berjalan: gabung ke promise yang sama, jangan spawn proses baru.
+    if (manualRefreshRef.current) return;
+    // Cooldown sesudah request selesai (aturan 13): nilai baru saja diambil, klik berikutnya
+    // dalam 1 detik tidak perlu membuka proses `claude` lagi.
+    if (Date.now() - manualDoneAtRef.current < MANUAL_REFRESH_COOLDOWN_MS) return;
+    setRefreshing(true);
+    const task = fetchUsage(true).finally(() => {
+      manualRefreshRef.current = null;
+      manualDoneAtRef.current = Date.now();
+      if (mountedRef.current) setRefreshing(false);
+    });
+    manualRefreshRef.current = task;
+  }, [active, fetchUsage]);
+
+  return { quota: active ? quota : null, refresh, refreshNow, refreshing };
 }

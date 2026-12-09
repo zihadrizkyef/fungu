@@ -6363,6 +6363,7 @@ const ruRU: Record<string, string> = {
   "chat.claudeQuota.weekly": "Недельное окно",
   "chat.claudeQuota.resets": "сброс {reset}",
   "chat.claudeQuota.used": "Использовано {percent}%",
+  "chat.claudeQuota.refresh": "Обновить квоту",
   "chat.contextUsage.breakdown": "Источники контекста",
   "chat.contextUsage.breakdown.messages": "Сообщения",
   "chat.contextUsage.breakdown.systemPrompt": "Системный промпт",

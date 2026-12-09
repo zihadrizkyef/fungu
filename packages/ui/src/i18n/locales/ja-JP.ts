@@ -6385,6 +6385,7 @@ const jaJP: Record<string, string> = {
   "chat.claudeQuota.weekly": "週間ウィンドウ",
   "chat.claudeQuota.resets": "{reset} にリセット",
   "chat.claudeQuota.used": "使用率 {percent}%",
+  "chat.claudeQuota.refresh": "クォータを更新",
   "chat.contextUsage.breakdown": "コンテキストのソース",
   "chat.contextUsage.breakdown.messages": "メッセージ",
   "chat.contextUsage.breakdown.systemPrompt": "システムプロンプト",

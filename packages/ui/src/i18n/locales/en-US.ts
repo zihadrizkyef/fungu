@@ -6755,6 +6755,7 @@ const enUS: Record<string, string> = {
   "chat.claudeQuota.weekly": "Weekly window",
   "chat.claudeQuota.resets": "resets {reset}",
   "chat.claudeQuota.used": "{percent}% used",
+  "chat.claudeQuota.refresh": "Refresh quota",
   "chat.contextUsage.breakdown": "Context sources",
   "chat.contextUsage.breakdown.messages": "Messages",
   "chat.contextUsage.breakdown.systemPrompt": "System prompt",

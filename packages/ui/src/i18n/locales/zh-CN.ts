@@ -6299,6 +6299,7 @@ const zhCN: Record<string, string> = {
   "chat.claudeQuota.weekly": "每周窗口",
   "chat.claudeQuota.resets": "{reset} 重置",
   "chat.claudeQuota.used": "已用 {percent}%",
+  "chat.claudeQuota.refresh": "刷新额度",
   "chat.contextUsage.breakdown": "上下文来源",
   "chat.contextUsage.breakdown.messages": "消息",
   "chat.contextUsage.breakdown.systemPrompt": "系统提示词",

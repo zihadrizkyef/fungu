@@ -1375,6 +1375,10 @@ function V4ComposerModelControlsImpl({
             claudeQuotaEnabled ? (claudeAccountUsage.quota ?? usage?.claudeQuota ?? null) : null
           }
           claudeQuotaOnAccess={claudeAccountUsage.refresh}
+          claudeQuotaOnRefresh={
+            claudeQuotaEnabled ? claudeAccountUsage.refreshNow : undefined
+          }
+          claudeQuotaRefreshing={claudeQuotaEnabled && claudeAccountUsage.refreshing}
           selectedProvider={displayProvider}
           intl={intl}
           locale={locale}

@@ -25,6 +25,12 @@ import type { ClaudeCliLoginStart, ClaudeCliUsage, IClaudeCliService } from "./c
 
 const COMMAND_TIMEOUT_MS = 15_000;
 const MODEL_LIST_TIMEOUT_MS = 30_000;
+/**
+ * `/usage` kadang butuh ~15 detik saat CLI cold start/ jaringan lambat (terukur 14,9 dtk di
+ * Windows), jadi timeout umum 15 dtk membuat percobaan gagal tepat di ambang. 30 dtk memberi
+ * ruang untuk variasi itu tanpa menahan UI: hasil sudah di-cache dan selalu ada nilai lama.
+ */
+const USAGE_TIMEOUT_MS = 30_000;
 /** Browser login must finish within this time; after that the login process is stopped. */
 const LOGIN_TIMEOUT_MS = 5 * 60_000;
 /** A successful `/usage` answer is reused for this long; hover within it spawns no process. */
@@ -49,6 +55,8 @@ interface CommandResult {
 interface CommandOptions {
   /** Working directory; `/usage` runs in the temp dir so no project MCP/settings are loaded. */
   cwd?: string;
+  /** Perintah ini butuh waktu lebih dari default (mis. `/usage` saat CLI cold start). */
+  timeoutMs?: number;
 }
 
 function runClaude(
@@ -62,7 +70,7 @@ function runClaude(
       args,
       {
         windowsHide: true,
-        timeout: COMMAND_TIMEOUT_MS,
+        timeout: options.timeoutMs ?? COMMAND_TIMEOUT_MS,
         env: sanitizeClaudeChatEnv(process.env),
         cwd: options.cwd,
         // Windows: `claude` may be a .cmd shim; .exe installs work without a shell.
@@ -218,7 +226,10 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
    */
   const fetchUsage = async (): Promise<ClaudeCliUsage> => {
     try {
-      const result = await runClaude(command, ["-p", "/usage"], { cwd: tmpdir() });
+      const result = await runClaude(command, ["-p", "/usage"], {
+        cwd: tmpdir(),
+        timeoutMs: USAGE_TIMEOUT_MS,
+      });
       if (result.notFound) {
         usageQuota = null;
         usageFetchedAt = 0;
