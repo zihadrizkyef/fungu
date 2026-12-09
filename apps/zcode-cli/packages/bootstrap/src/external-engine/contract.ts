@@ -24,6 +24,8 @@ export interface ExternalEngineInteractionAnswer {
   optionId?: string;
   freeText?: string;
   action?: "accept" | "decline" | "cancel";
+  /** Jawaban kartu pertanyaan (`AskUserQuestion`): `{ answers, annotations? }`. */
+  content?: Record<string, unknown>;
 }
 
 /** Model selection as sent by the composer (`intent.modelSelection`). */

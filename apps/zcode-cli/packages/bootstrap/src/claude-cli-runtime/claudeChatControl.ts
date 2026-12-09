@@ -10,6 +10,11 @@ import {
 } from "@zcode/shared/claude-cli";
 import { permissionGrantMode } from "@zcode/shared/zcode-protocol-v4";
 import { SessionEventType, createToolCallId, type ToolCallId } from "@zcode/contracts";
+import {
+  applyQuestionAnswersToInput,
+  firstQuestionText,
+  isAskUserQuestionToolName,
+} from "../external-engine/index.js";
 import type { ClaudeInteractionAnswer } from "./contract.js";
 import { registerClaudeInteraction } from "./interactionBridge.js";
 import { ALLOW_OPTION_IDS } from "./claudeChatToolSets.js";
@@ -66,10 +71,15 @@ export function handleClaudeControlRequest(
   const suggestions = Array.isArray(request.permission_suggestions)
     ? request.permission_suggestions
     : [];
+  // AskUserQuestion bukan izin: CLI selalu menunggu jawaban (`requires_user_interaction`)
+  // dan menjalankan tool setelah `updatedInput.answers` diterima, bahkan di bypassPermissions.
+  const isQuestion = isAskUserQuestionToolName(toolName);
 
   // Fungu: sesi sudah dipindah ke Full access tapi proses masih mode lama (masuk
   // bypassPermissions hanya sah saat spawn). Jangan tampilkan card baru; jawab allow langsung.
-  if (port.shouldAutoAllow()) {
+  // Khusus pertanyaan: kartu tetap wajib tampil — auto-allow membuat Claude menerima
+  // "user did not answer" tanpa user pernah melihat pertanyaannya.
+  if (!isQuestion && port.shouldAutoAllow()) {
     port.write(
       claudePermissionResponseLine(requestId, { behavior: "allow", updatedInput: input }),
     );
@@ -114,20 +124,27 @@ export function handleClaudeControlRequest(
     port.pendingApprovals.delete(interactionId);
     // "Allow and switch to Full access/Guarded" menjawab izin sekaligus mengganti mode sesi
     // (docs/fungu/claude-subscription.md §4). Mode di-set sebelum baris allow ditulis supaya
-    // request berikutnya di giliran yang sama sudah memakai target baru.
-    const grantMode = permissionGrantMode(answer.optionId);
+    // request berikutnya di giliran yang sama sudah memakai target baru. Kartu pertanyaan tidak
+    // punya aksi mode, jadi option id-nya tidak pernah diperlakukan sebagai grant.
+    const grantMode = isQuestion ? undefined : permissionGrantMode(answer.optionId);
     const allowed =
       answer.action === "accept" ||
       (answer.optionId !== undefined &&
         (ALLOW_OPTION_IDS.has(answer.optionId) || grantMode !== undefined));
     if (allowed && grantMode) port.grantPermissionMode(turn, interactionId, grantMode);
+    // Jawaban kartu pertanyaan dikirim sebagai `updatedInput.answers`; CLI baru menjalankan
+    // AskUserQuestion setelah menerimanya (docs/fungu/kartu-pertanyaan-claude.md).
+    const updatedInput = isQuestion
+      ? (applyQuestionAnswersToInput(input, answer.content) ?? input)
+      : input;
     const remember =
+      !isQuestion &&
       (answer.optionId === "allowAlways" || answer.optionId === "allowSession") &&
       suggestions.length > 0;
     port.write(
       claudePermissionResponseLine(requestId, {
         behavior: allowed ? "allow" : "deny",
-        ...(allowed ? { updatedInput: input } : {}),
+        ...(allowed ? { updatedInput } : {}),
         ...(remember ? { updatedPermissions: suggestions } : {}),
         ...(!allowed && answer.freeText ? { message: answer.freeText } : {}),
       }),
@@ -147,7 +164,9 @@ export function handleClaudeControlRequest(
     }
   });
   port.pendingInteractions.add(cancel);
-  port.pendingApprovals.set(interactionId, autoApprove);
+  // Pertanyaan tidak ikut auto-approve saat sesi pindah ke Full access di tengah run; user
+  // tetap harus melihat dan menjawabnya.
+  if (!isQuestion) port.pendingApprovals.set(interactionId, autoApprove);
   // Fungu bugfix: can_use_tool tiba sebelum blok tool_use di-stream, jadi interaksi izin bisa
   // ada tanpa tool row. Turn-end dulu hanya melepas responder (release) tanpa mengirim event
   // apa pun; closeOpenToolRows di product-projection hanya menghapus interaksi yang
@@ -159,11 +178,16 @@ export function handleClaudeControlRequest(
     requestId: interactionId,
     toolCallId,
     toolName,
-    riskLevel: "medium",
-    reason: typeof request.description === "string" ? request.description : toolName,
+    riskLevel: isQuestion ? "low" : "medium",
+    reason: isQuestion
+      ? (firstQuestionText(input) ?? toolName)
+      : typeof request.description === "string"
+        ? request.description
+        : toolName,
     input,
     // Fungu: UI boleh menawarkan "Allow and switch to Full access/Guarded" untuk chat Claude,
     // sama seperti permintaan dari ZCode Agent (docs/fungu/claude-subscription.md §4).
-    fullAccessSupported: true,
+    // Kartu pertanyaan bukan izin alat, jadi tanpa tawaran ganti mode.
+    fullAccessSupported: !isQuestion,
   });
 }

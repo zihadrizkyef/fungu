@@ -47,6 +47,12 @@ export {
 export { createIdleReaper, type IdleReaper, type IdleReaperDeps } from "./idleReaper.js";
 export { isAllowAnswer, isRememberAnswer } from "./permissionAnswer.js";
 export {
+  applyQuestionAnswersToInput,
+  ASK_USER_QUESTION_TOOL_NAME,
+  firstQuestionText,
+  isAskUserQuestionToolName,
+} from "./questionAnswer.js";
+export {
   createEngineInteractionBridge,
   type EngineInteractionBridge,
 } from "./interactionBridge.js";
