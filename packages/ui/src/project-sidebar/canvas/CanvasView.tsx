@@ -29,11 +29,9 @@ import {
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
 import {
-  CANVAS_READ_CARD_GAP_PX,
-  CANVAS_READ_CARD_MAX_HEIGHT_PX,
-  CANVAS_READ_CARD_WIDTH_PX,
   cameraForBounds,
   draftCardBounds,
+  placeDraftCard,
   readCanvasReservedRightPx,
 } from "@/project-sidebar/canvas/canvas-fit.js";
 import { CanvasDraftReadCard } from "@/project-sidebar/canvas/canvas-draft-read-card.js";
@@ -655,7 +653,6 @@ export const CanvasView = memo(function CanvasView({
   const menuDraftKey = menu?.kind === "draft" ? menu.key : null;
 
   // Kartu baca menempel di kanan node (koordinat viewport, bukan scene) dan mengikuti pan/zoom.
-  // Posisi di-clamp supaya tetap di dalam kanvas; kamera sudah memuat node+kartu saat dibuka.
   const readCardProjectName = useMemo(() => {
     if (!readingDraftNode) return "";
     const groupKey = canvasDraftGroupKey(readingDraftNode.draft);
@@ -665,19 +662,7 @@ export const CanvasView = memo(function CanvasView({
       : intl.formatMessage({ id: "project.canvasNoProject" });
   }, [intl, model.projects, readingDraftNode]);
   const readCardPosition = readingDraftNode
-    ? {
-        left: clamp(
-          camera.x + (readingDraftNode.x + readingDraftNode.width) * camera.k + CANVAS_READ_CARD_GAP_PX,
-          8,
-          Math.max(8, viewportSize.width - CANVAS_READ_CARD_WIDTH_PX - 8),
-        ),
-        top: clamp(
-          camera.y + readingDraftNode.y * camera.k,
-          8,
-          Math.max(8, viewportSize.height - CANVAS_READ_CARD_MAX_HEIGHT_PX - 8),
-        ),
-        maxHeight: Math.max(120, Math.min(CANVAS_READ_CARD_MAX_HEIGHT_PX, viewportSize.height - 16)),
-      }
+    ? placeDraftCard(readingDraftNode, camera, viewportSize)
     : null;
 
   return (

@@ -80,3 +80,38 @@ export function draftCardBounds(node: CanvasDraftNode): CanvasBounds {
     height: Math.max(node.height, CANVAS_READ_CARD_MAX_HEIGHT_PX),
   };
 }
+
+export interface CanvasViewportSize {
+  width: number;
+  height: number;
+}
+
+export interface CanvasDraftCardPlacement {
+  left: number;
+  top: number;
+  maxHeight: number;
+}
+
+/**
+ * Posisi kartu baca di koordinat viewport kanvas (bukan scene), dihitung dari posisi node saat
+ * ini sehingga kartu ikut pan/zoom. Nilai di-clamp agar kartu tidak keluar dari kanvas.
+ */
+export function placeDraftCard(
+  node: CanvasDraftNode,
+  camera: CanvasCamera,
+  viewport: CanvasViewportSize,
+): CanvasDraftCardPlacement {
+  return {
+    left: clamp(
+      camera.x + (node.x + node.width) * camera.k + CANVAS_READ_CARD_GAP_PX,
+      8,
+      Math.max(8, viewport.width - CANVAS_READ_CARD_WIDTH_PX - 8),
+    ),
+    top: clamp(
+      camera.y + node.y * camera.k,
+      8,
+      Math.max(8, viewport.height - CANVAS_READ_CARD_MAX_HEIGHT_PX - 8),
+    ),
+    maxHeight: Math.max(120, Math.min(CANVAS_READ_CARD_MAX_HEIGHT_PX, viewport.height - 16)),
+  };
+}
