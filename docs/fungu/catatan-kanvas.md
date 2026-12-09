@@ -128,10 +128,15 @@ tidak menyentuh Host, CLI, mesin luar, DB, atau protokol. Satu catatan bisa:
 9. `pnpm typecheck`, `pnpm lint`, dan `architecture:check --changed` lulus; tidak ada perubahan
    DB, protokol, Host, atau CLI.
 
+## Keputusan
+
+1. **Tempat simpan (diputuskan user 2026-12-09):** localStorage per perangkat, "cukup di laptop
+   ini". Catatan tidak ikut ke laptop kedua; tidak ada sinkron lewat file/Host.
+
 ## Keputusan terbuka
 
-1. **Tempat simpan.** Usulan: localStorage per perangkat (paling kecil, sama dengan draf).
-   Konsekuensinya catatan **tidak ikut** ke laptop kedua. Alternatif bila perlu sinkron: file
-   `.zcode/fungu-notes.json` per project lewat Host (lebih besar, menyentuh jalur file Host).
+1. **Beda catatan vs draf.** Draf = prompt yang akan dikirim ke agen; catatan = untuk user sendiri,
+   tidak pernah dikirim. Pilihan: (a) pertahankan keduanya dan pertegas bedanya (buang
+   **Jadikan draf**), atau (b) gabung: draf = catatan yang punya **Jalankan**. Usulan: (a).
 2. **Catatan bebas per Host atau global.** Usulan: per Host, sama dengan scope tata letak kanvas.
 3. **Markdown.** Usulan: teks polos dulu; Markdown di P3 bila memang dipakai.
