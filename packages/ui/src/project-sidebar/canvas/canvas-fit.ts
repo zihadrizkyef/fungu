@@ -1,0 +1,82 @@
+import type {
+  CanvasBounds,
+  CanvasDraftNode,
+} from "@/project-sidebar/canvas/canvas-model.js";
+import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
+import {
+  CANVAS_VIEW_PADDING_PX,
+  CANVAS_ZOOM_MIN,
+  clamp,
+} from "@/project-sidebar/canvas/canvas-view-config.js";
+
+/**
+ * Kartu baca draf (flow A, docs/fungu/draft-prompt.md §2). Lebar/tinggi dipakai juga oleh
+ * perhitungan kamera supaya node + kartu muat di area kanvas yang tidak tertutup panel chat.
+ */
+export const CANVAS_READ_CARD_WIDTH_PX = 400;
+export const CANVAS_READ_CARD_GAP_PX = 14;
+export const CANVAS_READ_CARD_MAX_HEIGHT_PX = 340;
+
+/**
+ * Lebar area kanvas di sisi kanan yang tertutup panel chat mengambang.
+ *
+ * Shell menaruh panel chat sebagai elemen `#content` yang mengambang di kanan (lihat
+ * `WorkspaceShellLayout.tsx`), jadi CSS `--fungu-canvas-safe-right` tidak bisa dibaca sebagai
+ * angka dari sini (custom property tetap token mentah). Mengukur langsung kotak panel memberi
+ * angka yang sama untuk kamera tanpa menambah state atau protokol baru.
+ */
+export function readCanvasReservedRightPx(container: HTMLElement): number {
+  if (typeof document === "undefined") return 0;
+  const panel = document.getElementById("content");
+  if (!panel) return 0;
+  const containerRect = container.getBoundingClientRect();
+  const panelRect = panel.getBoundingClientRect();
+  if (panelRect.width <= 0 || panelRect.height <= 0) return 0;
+  const overlap = containerRect.right - panelRect.left;
+  if (overlap <= 0) return 0;
+  // Kanvas harus tetap punya area klik; bila "panel" ternyata bukan kartu di kanan (mis. lebar
+  // jendela ekstrem), abaikan pengukuran dan kembali ke kanvas penuh.
+  const maxReserved = Math.max(0, containerRect.width - 240);
+  return Math.round(Math.min(overlap, maxReserved));
+}
+
+/**
+ * Kamera untuk memuat `bounds` di area kanvas, menyisihkan lebar panel chat di kanan.
+ * `reservedRight` 0 berarti kanvas penuh (dipakai Fit bawaan).
+ */
+export function cameraForBounds(
+  container: HTMLElement,
+  bounds: CanvasBounds,
+  reservedRight = 0,
+  maxScale = 1.1,
+): CanvasCamera | null {
+  if (bounds.width <= 0 || bounds.height <= 0) return null;
+  const padX = CANVAS_VIEW_PADDING_PX;
+  // HUD mengambang di atas; sisakan ruang ekstra supaya node tidak tertutup.
+  const padTop = CANVAS_VIEW_PADDING_PX + 26;
+  const padBottom = CANVAS_VIEW_PADDING_PX + 22;
+  const availWidth = container.clientWidth - reservedRight - padX * 2;
+  const availHeight = container.clientHeight - padTop - padBottom;
+  if (availWidth <= 0 || availHeight <= 0) return null;
+  const scale = clamp(
+    Math.min(availWidth / bounds.width, availHeight / bounds.height),
+    CANVAS_ZOOM_MIN,
+    maxScale,
+  );
+  return {
+    k: scale,
+    x: padX + (availWidth - bounds.width * scale) / 2 - bounds.x * scale,
+    y: padTop + (availHeight - bounds.height * scale) / 2 - bounds.y * scale,
+  };
+}
+
+/** Bounds gabungan node draf + kartu baca yang diletakkan di kanan node (Keputusan 7). */
+export function draftCardBounds(node: CanvasDraftNode): CanvasBounds {
+  const cardX = node.x + node.width + CANVAS_READ_CARD_GAP_PX;
+  return {
+    x: node.x,
+    y: node.y,
+    width: cardX + CANVAS_READ_CARD_WIDTH_PX - node.x,
+    height: Math.max(node.height, CANVAS_READ_CARD_MAX_HEIGHT_PX),
+  };
+}

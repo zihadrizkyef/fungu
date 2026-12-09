@@ -25,8 +25,9 @@ export function usePromptDraftActions(startChat: StartDraftChat) {
   const { intl } = useZCodeIntl();
   const removeDraft = usePromptDraftStore((state) => state.removeDraft);
   const restoreDraft = usePromptDraftStore((state) => state.restoreDraft);
+  const markDraftUsed = usePromptDraftStore((state) => state.markDraftUsed);
 
-  // 每次操作单独一条 toast（不用 dedupeKey），否则连续移动两个草稿时第一个的撤销会被覆盖。
+  // 每次操作单独一条 toast（不用 dedupeKey），否则连续删除两个草稿时第一个的撤销会被覆盖。
   const showUndoToast = useCallback(
     (message: string, draft: PromptDraft) => {
       toast(message, {
@@ -41,17 +42,17 @@ export function usePromptDraftActions(startChat: StartDraftChat) {
     [intl, restoreDraft],
   );
 
-  // 先交给新建 chat 预填（文本 + 附件），成功调用后才移出草稿；撤销放回原草稿。
+  // Flow A（docs/fungu/draft-prompt.md §3, Keputusan 6/8）：Jalankan hanya mengisi composer chat
+  // baru; 草稿保留在原地并加一次 useCount。只有这条路径增加计数，Baca/保存都不加。
   const runDraft = useCallback(
     (draft: PromptDraft) => {
       const attachments = draft.attachments?.length
         ? composerAttachmentsFromDraft(draft.attachments)
         : undefined;
       startChat(draft.projectId ?? undefined, draft.hostId, undefined, draft.text, attachments);
-      const removed = removeDraft(draft.id);
-      if (removed) showUndoToast(intl.formatMessage({ id: "promptDraft.moved" }), removed);
+      markDraftUsed(draft.id);
     },
-    [intl, removeDraft, showUndoToast, startChat],
+    [markDraftUsed, startChat],
   );
 
   const deleteDraft = useCallback(

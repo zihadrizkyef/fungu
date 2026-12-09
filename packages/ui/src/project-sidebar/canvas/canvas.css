@@ -689,6 +689,211 @@
   color: var(--fungu-canvas-brand);
 }
 
+/* ============================================================
+   Kartu baca draf (flow A, docs/fungu/draft-prompt.md §2)
+   Menempel di samping kanan node; satu lapis di atas node lain, di bawah menu/HUD.
+   ============================================================ */
+.fungu-canvas-readcard {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--fungu-canvas-brand) 34%, var(--color-border));
+  border-radius: 12px;
+  background: var(--color-popover);
+  color: var(--color-foreground);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  /* Kanvas melarang seleksi; teks draf justru harus bisa dibaca/diseleksi. */
+  user-select: text;
+  cursor: default;
+}
+
+.fungu-canvas-readcard:focus-visible {
+  outline: 2px solid var(--fungu-canvas-brand);
+  outline-offset: 2px;
+}
+
+.fungu-canvas-readcard-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-foreground-subtle);
+  font-size: 10.5px;
+}
+
+.fungu-canvas-readcard-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: 1px dashed var(--fungu-canvas-brand);
+  border-radius: 999px;
+}
+
+.fungu-canvas-readcard-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-foreground-subtle);
+  cursor: pointer;
+}
+
+.fungu-canvas-readcard-close:hover {
+  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+  color: var(--color-foreground);
+}
+
+.fungu-canvas-readcard-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  overflow: hidden;
+}
+
+.fungu-canvas-readcard-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.fungu-canvas-readcard-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 5px 0 9px;
+  color: var(--color-foreground-subtle);
+  font-size: 10.5px;
+}
+
+.fungu-canvas-readcard-text {
+  min-height: 0;
+  max-height: 220px;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--color-foreground);
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.fungu-canvas-readcard-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--color-border);
+}
+
+.fungu-canvas-readcard-atchip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-popover);
+  color: var(--color-foreground-subtle);
+  font-size: 10px;
+}
+
+.fungu-canvas-readcard-atchip svg {
+  flex: none;
+}
+
+.fungu-canvas-readcard-atchip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fungu-canvas-readcard-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 11px;
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-foreground) 4%, transparent);
+}
+
+.fungu-canvas-readcard-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-foreground);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.fungu-canvas-readcard-foot button:hover {
+  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+}
+
+.fungu-canvas-readcard-foot button.is-primary {
+  border-color: transparent;
+  background: var(--fungu-canvas-brand);
+  color: var(--fungu-canvas-brand-ink);
+  font-weight: 650;
+}
+
+.fungu-canvas-readcard-foot button.is-primary:hover {
+  background: var(--fungu-canvas-brand-strong);
+}
+
+.fungu-canvas-readcard-foot button.is-danger {
+  border-color: color-mix(in srgb, var(--fungu-canvas-danger) 32%, var(--color-border));
+  color: var(--fungu-canvas-danger);
+}
+
+.fungu-canvas-readcard-hint {
+  margin-left: auto;
+  color: var(--color-foreground-subtle);
+  font-size: 10px;
+}
+
+/* Badge "dipakai": draf sudah pernah disalin ke composer (Keputusan 8). */
+.fungu-canvas-node-badge {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--fungu-canvas-brand);
+  font-size: 9px;
+  line-height: 14px;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.fungu-canvas-node.is-draft.is-selected .fungu-canvas-node-badge {
+  /* Node terpilih berlatar brand; badge harus ikut warna teks node, bukan brand. */
+  color: var(--fungu-canvas-brand-ink);
+}
+
 .fungu-canvas-empty {
   position: absolute;
   inset: 0;

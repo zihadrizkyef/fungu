@@ -21,6 +21,13 @@ export interface PromptDraft {
   text: string;
   /** 附件只存路径引用，不存 File/base64；旧草稿可能没有该字段。 */
   attachments?: PromptDraftAttachment[];
+  /**
+   * Flow A（docs/fungu/draft-prompt.md §3）：Jalankan 只把草稿复制进 composer，草稿本身保留。
+   * useCount 记录被复制的次数（节点「dipakai」），lastUsedAt 记录最后一次时间。
+   * 旧草稿没有这两个字段，按 0 / 未使用处理。
+   */
+  useCount?: number;
+  lastUsedAt?: number;
   createdAt: number;
 }
 
@@ -46,6 +53,12 @@ function isPromptDraft(value: unknown): value is PromptDraft {
     typeof draft.text === "string" &&
     (draft.attachments === undefined ||
       (Array.isArray(draft.attachments) && draft.attachments.every(isPromptDraftAttachment))) &&
+    (draft.useCount === undefined ||
+      (typeof draft.useCount === "number" &&
+        Number.isFinite(draft.useCount) &&
+        draft.useCount >= 0)) &&
+    (draft.lastUsedAt === undefined ||
+      (typeof draft.lastUsedAt === "number" && Number.isFinite(draft.lastUsedAt))) &&
     typeof draft.createdAt === "number" &&
     Number.isFinite(draft.createdAt)
   );
@@ -84,12 +97,19 @@ function persistDrafts(drafts: PromptDraft[]): void {
 
 export interface PromptDraftState {
   drafts: PromptDraft[];
-  /** 空白文本不保存，返回 null。 */
-  addDraft: (input: Omit<PromptDraft, "id" | "createdAt">) => PromptDraft | null;
+  /** 空白文本不保存，返回 null。计数只由 markDraftUsed 写入，调用方不能自带。 */
+  addDraft: (
+    input: Omit<PromptDraft, "id" | "createdAt" | "useCount" | "lastUsedAt">,
+  ) => PromptDraft | null;
   /** 返回被移除的草稿，便于调用方提供「撤销」。 */
   removeDraft: (id: string) => PromptDraft | null;
-  /** 撤销删除或移入 composer 时放回；id 已存在则不重复插入。 */
+  /** 撤销删除时放回；id 已存在则不重复插入。 */
   restoreDraft: (draft: PromptDraft) => void;
+  /**
+   * Flow A：Jalankan 把草稿复制进 composer 时调用（Keputusan 8），只做计数，不删除草稿。
+   * 不在这里发送文本/附件，也不触碰 Host。
+   */
+  markDraftUsed: (id: string) => void;
 }
 
 export const usePromptDraftStore = create<PromptDraftState>()((set, get) => {
@@ -129,6 +149,22 @@ export const usePromptDraftStore = create<PromptDraftState>()((set, get) => {
       const current = get().drafts;
       if (current.some((item) => item.id === draft.id)) return;
       commit(sortDrafts([...current, draft]));
+    },
+    markDraftUsed: (id) => {
+      const current = get().drafts;
+      if (!current.some((draft) => draft.id === id)) return;
+      commit(
+        current.map((draft) =>
+          draft.id === id
+            ? {
+                ...draft,
+                // 旧草稿没有字段：按 0 起算，避免出现 NaN 徽标。
+                useCount: Math.max(0, Math.floor(draft.useCount ?? 0)) + 1,
+                lastUsedAt: Date.now(),
+              }
+            : draft,
+        ),
+      );
     },
   };
 });

@@ -18,6 +18,8 @@ import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import {
   buildCanvasModel,
   canvasBounds,
+  canvasDraftGroupKey,
+  type CanvasDraftNode,
   type CanvasNode,
   type CanvasPositions,
   type CanvasProjectNode,
@@ -26,6 +28,15 @@ import {
 } from "@/project-sidebar/canvas/canvas-model.js";
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
+import {
+  CANVAS_READ_CARD_GAP_PX,
+  CANVAS_READ_CARD_MAX_HEIGHT_PX,
+  CANVAS_READ_CARD_WIDTH_PX,
+  cameraForBounds,
+  draftCardBounds,
+  readCanvasReservedRightPx,
+} from "@/project-sidebar/canvas/canvas-fit.js";
+import { CanvasDraftReadCard } from "@/project-sidebar/canvas/canvas-draft-read-card.js";
 import {
   startCanvasPointerDrag,
   type CanvasResizeEdge,
@@ -43,7 +54,6 @@ import {
   CANVAS_DOT_SIZE_PX,
   CANVAS_HINT_VISIBLE_MS,
   CANVAS_SAVE_DEBOUNCE_MS,
-  CANVAS_VIEW_PADDING_PX,
   CANVAS_ZOOM_MAX,
   CANVAS_ZOOM_MIN,
   CANVAS_ZOOM_RATE_PINCH,
@@ -102,6 +112,10 @@ export const CanvasView = memo(function CanvasView({
   const [camera, setCamera] = useState<CanvasCamera>(initialState.camera ?? { x: 0, y: 0, k: 1 });
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedProjectKey, setSelectedProjectKey] = useState<string | null>(null);
+  // Flow A: node draf yang kartu bacanya sedang terbuka (null = tidak ada). Klik node draf
+  // hanya membuka kartu, bukan menjalankan draf (docs/fungu/draft-prompt.md §2).
+  const [readDraftKey, setReadDraftKey] = useState<string | null>(null);
+  const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [resizingKey, setResizingKey] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
@@ -122,6 +136,8 @@ export const CanvasView = memo(function CanvasView({
   const sizesRef = useRef(sizes);
   const collapsedRef = useRef(collapsed);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+  // Node yang harus menerima fokus lagi setelah kartu baca ditutup (aksesibilitas keyboard).
+  const restoreDraftFocusRef = useRef<string | null>(null);
   const markerId = `fungu-canvas-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   // `activeTaskId` disimpan per workspace, jadi membaca semua workspace membuat beberapa
@@ -186,28 +202,35 @@ export const CanvasView = memo(function CanvasView({
     // effect 就会反复执行。
     const currentModel = modelRef.current;
     if (!currentModel) return;
-    const bounds = canvasBounds(currentModel);
-    if (bounds.width <= 0 || bounds.height <= 0) return;
-    // HUD mengambang di atas; sisakan ruang ekstra supaya node tidak tertutup.
-    const padX = CANVAS_VIEW_PADDING_PX;
-    const padTop = CANVAS_VIEW_PADDING_PX + 26;
-    const padBottom = CANVAS_VIEW_PADDING_PX + 22;
-    const availWidth = element.clientWidth - padX * 2;
-    const availHeight = element.clientHeight - padTop - padBottom;
-    const scale = clamp(
-      Math.min(availWidth / bounds.width, availHeight / bounds.height),
-      CANVAS_ZOOM_MIN,
-      1.1,
-    );
+    const next = cameraForBounds(element, canvasBounds(currentModel));
+    if (!next) return;
     userAdjustedRef.current = false;
-    commitCamera({
-      k: scale,
-      x: padX + (availWidth - bounds.width * scale) / 2 - bounds.x * scale,
-      y: padTop + (availHeight - bounds.height * scale) / 2 - bounds.y * scale,
-    });
+    commitCamera(next);
     markSceneMoving();
   }, [commitCamera, markSceneMoving]);
   fitViewRef.current = fitView;
+
+  /**
+   * Flow A: kamera memuat node draf (opsional beserta kartu bacanya) sambil menyisihkan lebar
+   * panel chat di kanan. Panel tidak ditutup (Keputusan 7); pada jendela sempit zoom yang
+   * mengecil, bukan panel yang hilang.
+   */
+  const focusDraftNode = useCallback(
+    (node: CanvasDraftNode, includeCard: boolean) => {
+      const element = containerRef.current;
+      if (!element) return;
+      const next = cameraForBounds(
+        element,
+        includeCard ? draftCardBounds(node) : node,
+        readCanvasReservedRightPx(element),
+      );
+      if (!next) return;
+      userAdjustedRef.current = true;
+      commitCamera(next);
+      markSceneMoving();
+    },
+    [commitCamera, markSceneMoving],
+  );
 
   useLayoutEffect(() => {
     // 只做一次初始取景（存盘 camera 或 fitView）。此前带存盘 camera 的分支没有
@@ -229,7 +252,11 @@ export const CanvasView = memo(function CanvasView({
   useEffect(() => {
     const element = containerRef.current;
     if (!element) return;
+    const measure = () =>
+      setViewportSize({ width: element.clientWidth, height: element.clientHeight });
+    measure();
     const observer = new ResizeObserver(() => {
+      measure();
       if (!userAdjustedRef.current) fitViewRef.current();
     });
     observer.observe(element);
@@ -293,7 +320,46 @@ export const CanvasView = memo(function CanvasView({
     if (selectedKey && !model.nodeByKey.has(selectedKey)) {
       setSelectedKey(null);
     }
-  }, [model.nodeByKey, selectedKey, selectedProjectKey]);
+    // Draf bisa hilang dari kanvas (dihapus/Urungkan di tempat lain, project tidak fokus):
+    // kartu harus ikut tutup tanpa menyisakan fokus ke node yang sudah tidak ada.
+    if (readDraftKey && !model.nodeByKey.has(readDraftKey)) {
+      restoreDraftFocusRef.current = null;
+      setReadDraftKey(null);
+    }
+  }, [model.nodeByKey, readDraftKey, selectedKey, selectedProjectKey]);
+
+  const readingDraftNode = useMemo(
+    () => (readDraftKey ? (model.drafts.find((node) => node.key === readDraftKey) ?? null) : null),
+    [model.drafts, readDraftKey],
+  );
+
+  /** Tutup kartu baca; `restoreFocus` mengembalikan fokus ke node draf setelah render. */
+  const closeReadCard = useCallback(
+    (restoreFocus = true) => {
+      if (!readDraftKey) return;
+      if (restoreFocus) {
+        restoreDraftFocusRef.current = readDraftKey;
+        // Penutupan oleh pengguna: kamera kembali ke fit node saja (§2). Navigasi lain
+        // (Jalankan/Hapus/buka chat) tidak menggeser kamera.
+        const node = modelRef.current?.nodeByKey.get(readDraftKey);
+        if (node?.kind === "draft") focusDraftNode(node, false);
+      }
+      setReadDraftKey(null);
+    },
+    [focusDraftNode, readDraftKey],
+  );
+
+  // Fokus kembali ke node draf setelah kartu ditutup (Keputusan flow A §2: keyboard).
+  useEffect(() => {
+    if (readDraftKey !== null) return;
+    const key = restoreDraftFocusRef.current;
+    if (!key) return;
+    restoreDraftFocusRef.current = null;
+    const element = containerRef.current?.querySelector<HTMLElement>(
+      `[data-canvas-node-key="${CSS.escape(key)}"]`,
+    );
+    element?.focus({ preventScroll: true });
+  }, [readDraftKey]);
 
   const toggleCollapsed = useCallback((key: string) => {
     setCollapsed((current) => {
@@ -313,6 +379,7 @@ export const CanvasView = memo(function CanvasView({
         // membuka draf lewat tombol + (yang mengosongkan activeTaskId) meninggalkan chat lama
         // solid padahal composer masih kosong (keluhan 2026-12-06). selectedKey hanya untuk sorot
         // node project; di sini justru harus dilepas.
+        closeReadCard(false);
         setSelectedKey(null);
         setSelectedProjectKey(null);
         void onSelectTask(
@@ -324,15 +391,37 @@ export const CanvasView = memo(function CanvasView({
         );
         return;
       }
-      // Fungu: klik (atau Enter) pada draf menjalankannya; tidak memilih node dan tidak melipat project.
+      // Flow A (docs/fungu/draft-prompt.md §2, Keputusan 6): klik/Enter pada draf membuka kartu
+      // baca, bukan menjalankan. Klik node yang sama lagi menutupnya (toggle).
       if (node.kind === "draft") {
-        runDraft?.(node.draft);
+        setSelectedKey(null);
+        setSelectedProjectKey(null);
+        if (readDraftKey === node.key) {
+          closeReadCard();
+          return;
+        }
+        setReadDraftKey(node.key);
+        focusDraftNode(node, true);
         return;
       }
+      closeReadCard(false);
       setSelectedProjectKey((current) => (current === node.key ? null : node.key));
       setSelectedKey((current) => (current === node.key ? null : node.key));
     },
-    [onSelectTask, runDraft],
+    [closeReadCard, focusDraftNode, onSelectTask, readDraftKey],
+  );
+
+  // Menu klik kanan → Baca: buka kartu tanpa mengubah pilihan node project/chat.
+  const openDraftCard = useCallback(
+    (draft: PromptDraft) => {
+      const key = `draft:${draft.id}`;
+      const node = modelRef.current?.nodeByKey.get(key);
+      setSelectedKey(null);
+      setSelectedProjectKey(null);
+      setReadDraftKey(key);
+      if (node?.kind === "draft") focusDraftNode(node, true);
+    },
+    [focusDraftNode],
   );
 
   const {
@@ -355,6 +444,7 @@ export const CanvasView = memo(function CanvasView({
     onSetProjectLater,
     onOpenFocus,
     onCreateProject,
+    onReadDraft: openDraftCard,
     onRunDraft: runDraft,
     onDeleteDraft: deleteDraft,
   });
@@ -383,6 +473,9 @@ export const CanvasView = memo(function CanvasView({
     const element = containerRef.current;
     if (!element) return;
     const onWheel = (event: WheelEvent) => {
+      // Kartu baca draf punya teks yang harus bisa digulir; roda di atas kartu bukan zoom/pan.
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-canvas-readcard]")) return;
       event.preventDefault();
       setHintHidden(true);
       holdHudAside();
@@ -408,17 +501,22 @@ export const CanvasView = memo(function CanvasView({
   }, [closeMenu, commitCamera, holdHudAside, markSceneMoving, releaseHud, zoomAt]);
 
   useEffect(() => {
-    if (selectedKey === null && selectedProjectKey === null) return;
+    if (selectedKey === null && selectedProjectKey === null && readDraftKey === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       const target = event.target;
       if (target instanceof HTMLElement && target.closest("input, textarea")) return;
+      // Esc menutup kartu baca lebih dulu dan mengembalikan fokus ke node draf.
+      if (readDraftKey !== null) {
+        closeReadCard();
+        return;
+      }
       setSelectedKey(null);
       setSelectedProjectKey(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedKey, selectedProjectKey]);
+  }, [closeReadCard, readDraftKey, selectedKey, selectedProjectKey]);
 
   const endDrag = useCallback(() => {
     dragCleanupRef.current?.();
@@ -480,6 +578,8 @@ export const CanvasView = memo(function CanvasView({
           onEnd: endDrag,
           onClick: (mode, clickKey) => {
             if (mode === "pan") {
+              // Klik latar kanvas menutup kartu baca (flow A) sekaligus melepas sorotan node.
+              closeReadCard();
               setSelectedKey(null);
               setSelectedProjectKey(null);
               return;
@@ -491,7 +591,7 @@ export const CanvasView = memo(function CanvasView({
         },
       );
     },
-    [activateNode, closeMenu, commitCamera, endDrag, holdHudAside],
+    [activateNode, closeMenu, closeReadCard, commitCamera, endDrag, holdHudAside],
   );
 
   const handleDoubleClick = useCallback(
@@ -554,6 +654,32 @@ export const CanvasView = memo(function CanvasView({
   const menuTaskKey = menu?.kind === "task" ? menu.key : null;
   const menuDraftKey = menu?.kind === "draft" ? menu.key : null;
 
+  // Kartu baca menempel di kanan node (koordinat viewport, bukan scene) dan mengikuti pan/zoom.
+  // Posisi di-clamp supaya tetap di dalam kanvas; kamera sudah memuat node+kartu saat dibuka.
+  const readCardProjectName = useMemo(() => {
+    if (!readingDraftNode) return "";
+    const groupKey = canvasDraftGroupKey(readingDraftNode.draft);
+    const group = model.projects.find((project) => project.key === groupKey);
+    return group && group.kind !== "unassigned"
+      ? group.name
+      : intl.formatMessage({ id: "project.canvasNoProject" });
+  }, [intl, model.projects, readingDraftNode]);
+  const readCardPosition = readingDraftNode
+    ? {
+        left: clamp(
+          camera.x + (readingDraftNode.x + readingDraftNode.width) * camera.k + CANVAS_READ_CARD_GAP_PX,
+          8,
+          Math.max(8, viewportSize.width - CANVAS_READ_CARD_WIDTH_PX - 8),
+        ),
+        top: clamp(
+          camera.y + readingDraftNode.y * camera.k,
+          8,
+          Math.max(8, viewportSize.height - CANVAS_READ_CARD_MAX_HEIGHT_PX - 8),
+        ),
+        maxHeight: Math.max(120, Math.min(CANVAS_READ_CARD_MAX_HEIGHT_PX, viewportSize.height - 16)),
+      }
+    : null;
+
   return (
     <div
       ref={containerRef}
@@ -607,6 +733,7 @@ export const CanvasView = memo(function CanvasView({
         resizingKey={resizingKey}
         menuTaskKey={menuTaskKey}
         menuDraftKey={menuDraftKey}
+        readingDraftKey={readDraftKey}
         isTaskActive={isTaskActive}
         onNodeKeyDown={handleNodeKeyDown}
         onOpenTaskMenu={openMenu}
@@ -618,6 +745,29 @@ export const CanvasView = memo(function CanvasView({
           : {})}
         onToggleCollapse={(node) => toggleCollapsed(node.key)}
       />
+
+      {readingDraftNode && readCardPosition ? (
+        <CanvasDraftReadCard
+          draft={readingDraftNode.draft}
+          projectName={readCardProjectName}
+          left={readCardPosition.left}
+          top={readCardPosition.top}
+          maxHeight={readCardPosition.maxHeight}
+          onClose={() => closeReadCard()}
+          // Jalankan menutup kartu tanpa mengembalikan fokus ke node: fokus pindah ke composer
+          // chat baru yang baru diisi (docs/fungu/draft-prompt.md §3).
+          onRun={() => {
+            if (!readingDraftNode) return;
+            closeReadCard(false);
+            runDraft?.(readingDraftNode.draft);
+          }}
+          onDelete={() => {
+            if (!readingDraftNode) return;
+            closeReadCard(false);
+            deleteDraft?.(readingDraftNode.draft);
+          }}
+        />
+      ) : null}
 
       {menuElement}
       {renameElement}

@@ -40,6 +40,8 @@ export interface CanvasSceneProps {
   resizingKey: string | null;
   menuTaskKey: string | null;
   menuDraftKey: string | null;
+  /** Flow A: node draf yang kartu bacanya terbuka; node lain + garis lain diredupkan. */
+  readingDraftKey: string | null;
   isTaskActive(task: ProjectTask): boolean;
   onNodeKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   onOpenTaskMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasTaskNode): void;
@@ -68,6 +70,7 @@ export function CanvasScene({
   resizingKey,
   menuTaskKey,
   menuDraftKey,
+  readingDraftKey,
   isTaskActive,
   onNodeKeyDown,
   onOpenTaskMenu,
@@ -80,10 +83,13 @@ export function CanvasScene({
   const worktreeAriaLabel = intl.formatMessage({
     id: "taskList.managedWorktreeLabel",
   });
+  const usedLabel = intl.formatMessage({ id: "promptDraft.usedBadge" });
 
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
     const active = isTaskActive(node.task);
-    const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
+    const dim =
+      Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue) ||
+      readingDraftKey !== null;
     return (
       <CanvasTaskNodeView
         key={node.key}
@@ -105,18 +111,27 @@ export function CanvasScene({
 
   const renderDraft = (node: CanvasDraftNode, projectKeyValue: string) => {
     // Draf sudah putus-putus; redup project Nanti memakai is-dim yang menang atas is-draft.
+    // Saat kartu baca terbuka, hanya node yang dibaca yang tetap solid.
     const dim =
       Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue) ||
-      (laterProjectKeys?.has(projectKeyValue) ?? false);
+      (laterProjectKeys?.has(projectKeyValue) ?? false) ||
+      (readingDraftKey !== null && readingDraftKey !== node.key);
+    const usedCount = node.draft.useCount ?? 0;
     return (
       <CanvasDraftNodeView
         key={node.key}
         node={node}
         dim={dim}
-        selected={menuDraftKey === node.key}
+        selected={menuDraftKey === node.key || readingDraftKey === node.key}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         title={firstPromptLine(node.draft.text) || untitledLabel}
+        usedCount={usedCount}
+        usedLabel={usedLabel}
+        usedTitle={intl.formatMessage(
+          { id: "promptDraft.usedTooltip" },
+          { count: String(usedCount) },
+        )}
         onKeyDown={onNodeKeyDown}
         onContextMenu={onOpenDraftMenu}
       />
@@ -144,7 +159,10 @@ export function CanvasScene({
           id: collapsed.has(node.key) ? "project.canvasExpand" : "project.canvasCollapse",
         })}
         selected={selectedKey === node.key}
-        dim={Boolean(selectedProjectKey && selectedProjectKey !== node.key)}
+        dim={
+          Boolean(selectedProjectKey && selectedProjectKey !== node.key) ||
+          readingDraftKey !== null
+        }
         later={laterProjectKeys?.has(node.key) ?? false}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
@@ -186,7 +204,9 @@ export function CanvasScene({
           </marker>
         </defs>
         {model.projects.map((project) => {
-          const dim = Boolean(selectedProjectKey && selectedProjectKey !== project.key);
+          const dim =
+            Boolean(selectedProjectKey && selectedProjectKey !== project.key) ||
+            readingDraftKey !== null;
           const projectLater = laterProjectKeys?.has(project.key) ?? false;
           return (
             <Fragment key={`edges-${project.key}`}>
@@ -208,7 +228,8 @@ export function CanvasScene({
                   className={cn(
                     "fungu-canvas-edge is-draft",
                     projectLater && "is-later",
-                    dim && "is-dim",
+                    // Garis ke draf yang dibaca tetap terang (mockup flow A).
+                    dim && readingDraftKey !== draft.key && "is-dim",
                   )}
                   d={canvasEdgePath(project, draft)}
                   markerEnd={`url(#${markerId})`}
