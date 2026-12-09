@@ -7,7 +7,7 @@ import type {
   RemoteTarget,
   UserInfo,
 } from "@zcode/shared";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TID_WORKSPACE_HEADER } from "@zcode/shared/test-ids";
 import type { ConversationDropTargetController } from "@/v4/composer/conversationDropTarget.js";
 import { cn } from "@/components/lib/utils.js";
@@ -45,6 +45,7 @@ export function WorkspaceHeader({
   variant = "task",
 
   hideActions = false,
+  trailingActions,
   selectedEditor: externalSelectedEditor,
   onSelectedEditorChange,
   draftDropTargetController,
@@ -149,6 +150,12 @@ export function WorkspaceHeader({
   allowOpenWorkspace?: boolean;
   /** Fungu: aksi header dirender di toolbar app, bukan di kartu chat (docs/fungu/kanvas.md). */
   hideActions?: boolean;
+  /**
+   * Fungu 2026-12-09: aksi tambahan di ujung kanan baris header (mis. X penutup panel chat).
+   * Dirender DI DALAM elemen `[app-region:drag]` karena Chromium hanya mengukir area no-drag
+   * untuk keturunan elemen drag; tombol sibling di atas header ikut ditelan sebagai drag jendela.
+   */
+  trailingActions?: ReactNode;
   /** Fungu: state editor boleh dikendalikan pemilik toolbar supaya judul header tetap sinkron. */
   selectedEditor?: EditorInfo | null;
   onSelectedEditorChange?: (editor: EditorInfo | null) => void;
@@ -259,6 +266,11 @@ export function WorkspaceHeader({
             onSelectedEditorChange={setSelectedEditor}
           />
         )}
+        {trailingActions ? (
+          // Pembungkus no-drag ini keturunan langsung baris `[app-region:drag]`, jadi area klik
+          // tombol benar-benar diukir dari region drag jendela.
+          <div className="flex shrink-0 items-center [app-region:no-drag]">{trailingActions}</div>
+        ) : null}
       </div>
     </header>
   );

@@ -3289,25 +3289,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                         isFloatingChatPanel && "rounded-none border-0 shadow-none",
                       )}
                     >
-                      {isFloatingChatPanel && !isFullView ? (
-                        // Fungu 2026-12-09: X menutup panel chat (animasi lebar yang sama dengan
-                        // toggle side pane); kanvas tampil penuh tanpa node tersorot.
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          data-testid="fungu-chat-panel-close"
-                          aria-label={intl.formatMessage({
-                            id: "workspaceSidebar.closeChatPanel",
-                          })}
-                          title={intl.formatMessage({ id: "workspaceSidebar.closeChatPanel" })}
-                          className="absolute right-1.5 top-1.5 z-40 [app-region:no-drag]"
-                          onPointerDown={(event) => event.stopPropagation()}
-                          onClick={hideChatPanel}
-                        >
-                          <XIcon className="size-4" aria-hidden="true" />
-                        </Button>
-                      ) : null}
                       {shouldRenderWorkspaceHeader && !isFullView ? (
                         <ScopedErrorBoundary
                           scope="workspace-header"
@@ -3318,6 +3299,33 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                           <WorkspaceHeader
                             reserveWindowControls={!isSidePaneVisible}
                             hideActions={isFloatingChatPanel}
+                            // Fungu 2026-12-09: X penutup panel chat dirender sebagai trailing
+                            // action DI DALAM baris header yang `[app-region:drag]`. Sebelumnya
+                            // tombol ini sibling absolute di atas header, dan Chromium hanya
+                            // mengukir no-drag untuk keturunan elemen drag, sehingga klik mouse
+                            // asli ditelan sebagai drag jendela (klik sintetis CDP lolos, klik
+                            // pengguna tidak — laporan "X tidak bisa diklik").
+                            trailingActions={
+                              isFloatingChatPanel && !isFullView ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  data-testid="fungu-chat-panel-close"
+                                  aria-label={intl.formatMessage({
+                                    id: "workspaceSidebar.closeChatPanel",
+                                  })}
+                                  title={intl.formatMessage({
+                                    id: "workspaceSidebar.closeChatPanel",
+                                  })}
+                                  className="-mr-0.5 [app-region:no-drag]"
+                                  onPointerDown={(event) => event.stopPropagation()}
+                                  onClick={hideChatPanel}
+                                >
+                                  <XIcon className="size-4" aria-hidden="true" />
+                                </Button>
+                              ) : undefined
+                            }
                             selectedEditor={appToolbarSelectedEditor}
                             onSelectedEditorChange={setAppToolbarSelectedEditor}
                             variant={activeTaskId === null ? "draft" : "task"}
