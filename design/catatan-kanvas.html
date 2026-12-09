@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Fungu — Catatan di kanvas (mockup)</title>
+<style>
+  :root {
+    --bg: #f4efe6; --dot: rgba(43,38,32,.16); --edge: rgba(43,38,32,.34);
+    --project: #6f7d2f; --project-fill: rgba(111,125,47,.1);
+    --task: #9a5f24; --task-fill: rgba(154,95,36,.09);
+    --ink: #2b2620; --muted: rgba(43,38,32,.55);
+    --note: rgba(43,38,32,.38); --note-fill: #fbf8f2;
+    --menu: #fffdf9; --menu-border: rgba(43,38,32,.14); --brand: #b86f0c;
+  }
+  body.dark {
+    --bg: #191510; --dot: rgba(250,247,242,.11); --edge: rgba(214,208,197,.4);
+    --project: #8f9d48; --project-fill: rgba(143,157,72,.13);
+    --task: #b4772f; --task-fill: rgba(180,119,47,.13);
+    --ink: #ece6dc; --muted: rgba(236,230,220,.55);
+    --note: rgba(236,230,220,.36); --note-fill: #231e17;
+    --menu: #241f18; --menu-border: rgba(236,230,220,.14); --brand: #e59a2e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  .canvas {
+    position: relative; height: 100vh; overflow: hidden;
+    background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px); background-size: 22px 22px;
+  }
+  .toggle { position: fixed; top: 12px; right: 12px; z-index: 9; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid var(--menu-border); background: var(--menu); color: var(--ink); cursor: pointer; }
+  .node { position: absolute; border-radius: 7px; border: 2px solid; padding: 8px 10px;
+    display: flex; align-items: center; overflow: hidden; }
+  .project { border-color: var(--project); background: var(--project-fill); width: 170px; height: 48px; font-weight: 600; }
+  .task { border-color: var(--task); background: var(--task-fill); width: 236px; height: 44px; }
+  .draft { border: 2px dashed var(--task); background: transparent; width: 236px; height: 44px; opacity: .7; }
+  .note { border: 1px solid var(--note); background: var(--note-fill); width: 220px; height: 96px;
+    align-items: flex-start; white-space: pre-wrap; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .note.editing { outline: 2px solid var(--brand); outline-offset: 2px; padding: 0; }
+  .note textarea { width: 100%; height: 100%; border: 0; resize: none; padding: 8px 10px;
+    background: transparent; color: inherit; font: inherit; outline: none; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .menu { position: absolute; min-width: 180px; padding: 4px; border-radius: 8px; background: var(--menu);
+    border: 1px solid var(--menu-border); box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+  .menu div { padding: 6px 10px; border-radius: 5px; }
+  .menu div.hl { background: color-mix(in srgb, var(--brand) 16%, transparent); }
+  .menu hr { border: 0; border-top: 1px solid var(--menu-border); margin: 4px 0; }
+  .label { position: absolute; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<button class="toggle" onclick="document.body.classList.toggle('dark')">Terang / Gelap</button>
+<div class="canvas">
+  <svg>
+    <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8z" fill="var(--edge)"/></marker></defs>
+    <!-- struktur project -> chat (berpanah) -->
+    <path d="M230 144 C 260 144, 260 110, 284 110" stroke="var(--edge)" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+    <path d="M230 144 C 260 144, 260 160, 284 160" stroke="var(--edge)" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+    <path d="M230 144 C 260 144, 260 210, 284 210" stroke="var(--edge)" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+    <!-- catatan menempel: putus-putus, tanpa panah -->
+    <path d="M520 110 C 560 110, 560 160, 590 160" stroke="var(--note)" stroke-width="1" stroke-dasharray="4 4" fill="none"/>
+  </svg>
+
+  <div class="node project" style="left:60px;top:120px">Fungu</div>
+  <div class="node task" style="left:284px;top:88px">Kanvas: catatan sebagai node</div>
+  <div class="node task" style="left:284px;top:138px">Notifikasi pengaturan</div>
+  <div class="node draft" style="left:284px;top:188px">Draf: refactor store fokus…</div>
+
+  <div class="node note" style="left:590px;top:112px">Ide: catatan bisa "Jadikan draf".
+Tanya: sinkron dua laptop?</div>
+
+  <div class="node note editing" style="left:120px;top:330px"><textarea>Belanja domain fungu.dev
+- cek harga
+- </textarea></div>
+  <span class="label" style="left:120px;top:436px">Catatan bebas · mode edit (Esc / klik luar = simpan)</span>
+
+  <span class="label" style="left:590px;top:214px">Catatan menempel ke project</span>
+
+  <div class="menu" style="left:470px;top:320px">
+    <div>Fokus…</div>
+    <div>Tambah project</div>
+    <div class="hl">Catatan baru</div>
+  </div>
+  <span class="label" style="left:470px;top:420px">Klik kanan latar</span>
+
+  <div class="menu" style="left:760px;top:320px">
+    <div>Edit</div>
+    <div>Jadikan draf</div>
+    <hr/>
+    <div>Hapus</div>
+  </div>
+  <span class="label" style="left:760px;top:430px">Klik kanan catatan</span>
+</div>
+</body>
+</html>
