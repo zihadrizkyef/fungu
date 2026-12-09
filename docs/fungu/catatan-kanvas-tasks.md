@@ -22,7 +22,7 @@
 | ID | Task | Status | Bergantung |
 | --- | --- | --- | --- |
 | N1 | P2: Lepas/Tempel project + catatan project terhapus tampil bebas | done (2026-12-09) | - |
-| N2 | P2: redup catatan ikut mode sorot dan tanda Nanti | todo | - |
+| N2 | P2: redup catatan ikut mode sorot dan tanda Nanti | done (2026-12-09) | - |
 | N3 | P3: Markdown ringan (tautan + daftar centang) | todo | - |
 | N4 | P3: cari catatan dari Ctrl+K | todo | - |
 
@@ -136,3 +136,17 @@ lulus.
   item Tempel disembunyikan bila tidak ada project yang tampil; catatan yang project-nya terhapus
   masih menampilkan **Lepas dari project** (projectId belum null) sesuai aturan literal task,
   lalu bisa **Tempel ke project…** setelah dilepas.
+- 2026-12-09: **N2 selesai.** Berkas: `canvas-scene.tsx` saja — helper `isNoteDimmed` dipakai node
+  dan garis: catatan menempel redup saat project lain disorot (perilaku lama, dipertahankan) atau
+  saat project pemempelnya ada di `laterProjectKeys`; catatan bebas (`projectNodeKey === null`)
+  tidak pernah redup; garis putus-putus project → catatan ikut `is-dim`. Tanpa perubahan
+  `canvas.css` (`.fungu-canvas-edge.is-dim` sudah menang atas `is-note`). Gate: `pnpm typecheck`
+  lulus (perlu `tsc -b --force` untuk `desktop/tsconfig.app-navigation.json` dan `packages/ui`
+  karena artefak `out/` worktree basi — bukan perubahan kode), `pnpm lint` 0 error,
+  `architecture:check --changed` violations 0.
+- 2026-12-09: **N2 follow-up.** `canvas.css`: node catatan yang redup (`is-dim`) kembali penuh
+  (opacity 1) saat `is-selected` atau `is-editing` (selector `--note.is-dim.is-selected` /
+  `--note.is-dim.is-editing`, 0,3,0 menang atas `.is-dim` 0,2,0); textarea tidak lagi 34% opacity.
+  Opasitas node chat/project dan garis putus-putus tidak berubah (garis tetap redup bersama
+  project). Gate ulang: `pnpm typecheck` lulus, `pnpm lint` 0 error, `architecture:check --changed`
+  violations 0.
