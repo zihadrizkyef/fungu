@@ -18,7 +18,7 @@ import {
   type ExternalEngineControllerDeps,
 } from "../external-engine/index.js";
 import { readRawInput } from "./opencodeTools.js";
-import { handleAcpUpdate, type OpencodeStreamPort } from "./opencodeStream.js";
+import { handleAcpUpdate, opencodeStreamHooks, type OpencodeStreamPort } from "./opencodeStream.js";
 import { OPENCODE_AGENT_NAME, type OpencodeActiveTurn, type OpencodeToolRecord } from "./opencodeTurn.js";
 
 const SUBAGENT_TOOL_NAMES = new Set(["subagent", "task"]);
@@ -238,6 +238,8 @@ export class OpencodeSubagentTracker {
     });
     const tools = new Map<string, OpencodeToolRecord>();
     const streamPort: OpencodeStreamPort = {
+      // Update anak dipetakan persis seperti sesi induk, jadi hook-nya sama.
+      ...opencodeStreamHooks,
       workingDirectory: this.deps.workingDirectory,
       tools,
       emit: (_turn, type, payload) => transcript.emitEvent(type, payload),

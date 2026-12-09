@@ -70,6 +70,7 @@ import {
   closeOpencodeSegments,
   handleAcpUpdate,
   handleSessionInfoUpdate,
+  opencodeStreamHooks,
   type OpencodeStreamPort,
 } from "./opencodeStream.js";
 import type { OpencodeActiveTurn, OpencodeToolRecord } from "./opencodeTurn.js";
@@ -186,6 +187,8 @@ export class OpencodeAcpSession {
       appendNow: (turn, type, payload) => this.appendNow(turn, type, payload),
     };
     this.streamPort = {
+      // Hook khusus opencode (sumber nama tool, pemetaan, filter judul) untuk stream generik.
+      ...opencodeStreamHooks,
       workingDirectory: this.cwd,
       tools: this.tools,
       emit: (turn, type, payload) => this.emit(turn, type, payload),

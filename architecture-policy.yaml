@@ -2137,6 +2137,7 @@ modules:
     managed: true
     requires:
       - acp
+      - acp-engine
       - opencode
       - external-engine
       - shared
@@ -2209,6 +2210,21 @@ modules:
       - packages/ui/src/auto-retry/contract.ts
     layers:
       ui: .
+    owner: conversation
+  # acp-engine: lapisan ACP generik (Q3a: stream; Q3b: sesi+controller+descriptor) untuk mesin
+  # luar ACP (docs/fungu/mesin-luar-agnostik.md, docs/fungu/qwen-cli.md)
+  - id: acp-engine
+    roots:
+      - apps/zcode-cli/packages/bootstrap/src/acp-engine
+    managed: true
+    requires:
+      - external-engine
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/bootstrap/src/acp-engine/index.ts
+      - apps/zcode-cli/packages/bootstrap/src/acp-engine/contract.ts
+    layers:
+      adapters: .
     owner: conversation
 
 global:

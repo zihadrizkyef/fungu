@@ -11,8 +11,8 @@ Implemented in T6 (core runtime):
 
 Implemented in T7 (tool mapping):
 
-- `opencodeTools.ts`: pure mapping of ACP tool info onto the Fungu tool names/inputs (`read`→`Read`, `edit`/`write`→`Edit`/`Write`, `execute`/`bash`→`Bash`, `search`/`grep`/`glob`/`list`→`Grep`/`Glob`/`LS`, `fetch`→`WebFetch`, otherwise the title). v2.4.3 `rawInput.path` is relative and is resolved against the session `cwd`; `locations[].path` is already absolute.
-- `opencodeStream.ts`: `tool_call` closes the open text/reasoning segments (like a `tool_use` block) but `ToolCallScheduled`/`ToolCallStarted` are deferred until the real input exists (first `tool_call_update`, a permission request, or a final result). `completed`/`failed` emit `ToolCallResult` (`success` from the status, text from `content`/`rawOutput`). Tool parts are saved through `saveExternalToolPart` when a session store exists.
+- `opencodeTools.ts`: pure mapping of ACP tool info onto the Fungu tool names/inputs (`read`→`Read`, `edit`/`write`→`Edit`/`Write`, `execute`/`bash`→`Bash`, `search`/`grep`/`glob`/`list`→`Grep`/`Glob`/`LS`, `fetch`→`WebFetch`, otherwise the title). v2.4.3 `rawInput.path` is relative and is resolved against the session `cwd`; `locations[].path` is already absolute. The generic tool-info shape (`AcpToolInfo`) and result-text reading live in [`../acp-engine/`](../acp-engine/CONTRACT.md) (Q3a).
+- `opencodeStream.ts` (Q3a): the stream adapter itself is generic and lives in [`../acp-engine/`](../acp-engine/CONTRACT.md) (`handleAcpUpdate`, `mergeToolInfo`, `ensureToolStarted`, `closeAcpSegments`, `handleSessionInfoUpdate`); this file only supplies the opencode hooks via `opencodeStreamHooks` — tool identity from the top-level lowercase `name` (v2.4.3), `mapTool` = `normalizeOpencodeTool` + `isReadOnlyOpencodeTool`, and the placeholder-title filter. Deferred `ToolCallScheduled`/`Started`, `ToolCallResult` on `completed`/`failed`, and `saveExternalToolPart` behavior are unchanged (see the generic contract).
 
 Implemented in T8 (permissions + mode):
 
@@ -42,5 +42,5 @@ Invariants:
 
 Implemented in D2 (session title):
 
-- `handleSessionInfoUpdate` (`opencodeStream.ts`): a non-empty `session_info_update.title` that is not opencode's new-session placeholder (`New session - <ISO>`) goes to `onSessionTitle` even outside a running turn. Replay during `session/load` never reaches it.
+- `handleSessionInfoUpdate` (`../acp-engine/acpStream.ts`, generic since Q3a): a non-empty `session_info_update.title` that is not the engine's new-session placeholder goes to `onSessionTitle` even outside a running turn; opencode's placeholder (`New session - <ISO>`) is filtered by the `isPlaceholderTitle` hook (`isOpencodePlaceholderTitle`). Replay during `session/load` never reaches it.
 - `createOpencodeController` forwards the first real title once per Fungu session (`sessionTitleForwarded` lives in the controller, so it survives idle reap) to `deps.persistGeneratedTitle`, which core writes with the same CAS as the Claude title. Without that dep nothing is forwarded.

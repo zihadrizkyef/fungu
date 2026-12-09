@@ -1,9 +1,8 @@
 /**
- * Turn-shape types of the opencode runtime: the tracked turn (anchor for every event emitted
- * from its stream) and one tool call as opencode reports it over ACP.
+ * Turn-shape types of the opencode runtime: alias ke bentuk generik ACP di `../acp-engine/`
+ * (bentuknya identik, pemanggil dan tes lama tidak berubah) + nama agen opencode.
  */
-import type { PartId } from "@zcode/contracts";
-import type { ExternalActiveTurn } from "../external-engine/index.js";
+import type { AcpActiveTurn, AcpToolRecord } from "../acp-engine/index.js";
 
 /**
  * Agent name stored on the messages this engine writes (catch-up and labels read it).
@@ -12,24 +11,8 @@ import type { ExternalActiveTurn } from "../external-engine/index.js";
  */
 export const OPENCODE_AGENT_NAME = "opencode-acp";
 
-/** One tracked opencode turn: the shared external-engine turn shape (external-engine/turn.ts). */
-export type OpencodeActiveTurn = ExternalActiveTurn;
+/** One tracked opencode turn: bentuk giliran generik ACP (acp-engine/acpTurn.ts). */
+export type OpencodeActiveTurn = AcpActiveTurn;
 
-/** A tool call as tracked between `tool_call`, its updates, and the permission request. */
-export interface OpencodeToolRecord {
-  partId: PartId;
-  startedAt: number;
-  /** Fungu tool name (`Read`, `Bash`, ...) once known. */
-  tool: string;
-  input: Record<string, unknown>;
-  /** v2.4.3 lowercase `name`, plus ACP `kind`/title kept to re-normalize when input arrives. */
-  name: string | undefined;
-  kind: string | undefined;
-  title: string | undefined;
-  rawInput: Record<string, unknown>;
-  locations: string[];
-  /** `ToolCallScheduled`/`Started` already emitted; deferred until the real input is known. */
-  emitted: boolean;
-  /** `ToolCallResult` already emitted. */
-  finished: boolean;
-}
+/** A tool call as opencode reports it over ACP: record generik ACP (acp-engine/acpTurn.ts). */
+export type OpencodeToolRecord = AcpToolRecord;
