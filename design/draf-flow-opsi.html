@@ -197,6 +197,14 @@
     flex:none;font-size:9px;line-height:14px;padding:0 5px;border-radius:999px;
     border:1px solid currentColor;opacity:.8;
   }
+  .cnode-drafts{
+    flex:none;display:inline-flex;align-items:center;gap:3px;font-size:9px;line-height:14px;
+    padding:0 5px;border-radius:999px;border:1px dashed var(--brand);color:var(--brand);
+    background:var(--draft-bg);white-space:nowrap;
+  }
+  .cnode.is-selected .cnode-drafts{
+    border-color:currentColor;color:var(--on-brand);background:transparent;
+  }
   .cnode-status{width:6px;height:6px;flex:none;border-radius:50%;background:var(--brand)}
   .cnode-status.is-attention{background:var(--danger)}
   .cnode.is-selected .cnode-status{background:var(--on-brand)}
@@ -278,6 +286,7 @@
     padding:0 8px;font-size:10.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
   }
   .hud-text:hover{background:var(--hover);color:var(--fg)}
+  .hud-text.is-new{background:var(--accent);color:var(--brand);box-shadow:0 0 0 1px var(--accent-brd)}
   .hud-text .num{
     border:1px solid var(--border);border-radius:999px;padding:0 5px;font-size:9.5px;line-height:14px;
   }
@@ -601,8 +610,9 @@
       <div class="opt-num">B</div>
       <div>
         <h1>Papan draf</h1>
-        <p>Tombol “Papan draf” di HUD mengganti kanvas project dengan papan kartu draf. Klik kartu =
-          panel baca penuh di kanan; kanvas project tetap utuh di belakang. Draf hilang hanya lewat Hapus.</p>
+        <p>Draf <strong>tidak tampil di kolom project</strong>; satu-satunya tempatnya papan draf.
+          Pintu masuknya tombol “Papan draf” di HUD dan badge ✎ di node project. Klik kartu = panel
+          baca penuh di kanan; draf hilang hanya lewat Hapus.</p>
       </div>
       <div class="opt-tags"><span>Baca paling enak</span><span>Cocok kalau draf banyak</span></div>
     </div>
@@ -625,7 +635,7 @@
         <div class="hud" id="bHud"></div>
         <button class="canvas-gear" type="button" data-act="gear" title="Pengaturan kanvas" aria-label="Pengaturan kanvas">⚙</button>
         <aside class="chatcard" id="bPanel" aria-label="Panel draf atau chat"></aside>
-        <div class="canvas-hint">Papan draf: klik kartu untuk membaca · kembali ke kanvas lewat HUD</div>
+        <div class="canvas-hint" id="bHint">Draf tidak tampil di kolom project · buka Papan draf di HUD atau klik badge ✎ di node project</div>
       </div>
     </div>
 
@@ -641,9 +651,10 @@
       <div class="note">
         <h3>Yang perlu dijaga</h3>
         <ul>
+          <li><strong>Draf tidak terlihat sampai papan dibuka.</strong> Badge ✎ di node project dan
+            hitungan di HUD harus selalu tampil, kalau tidak draf mudah terlupakan.</li>
           <li>Dua mode kanvas (project/papan) harus jelas; jangan sampai user “tersesat”.</li>
           <li>Kembali menulis butuh satu langkah; tombol Buka di composer harus menonjol.</li>
-          <li>Perlu aturan saat project dihapus atau draf menjadi yatim.</li>
         </ul>
       </div>
     </div>
@@ -719,7 +730,7 @@
           <tr><th scope="row">Draf hilang saat dibaca?</th><td><b>Tidak</b> — node tetap</td><td><b>Tidak</b> — kartu tetap</td><td><b>Tidak</b> — chip tetap</td></tr>
           <tr><th scope="row">Setelah Jalankan</th><td>Disalin ke panel chat; node tetap, berlabel “dipakai”</td><td>Panel chat terisi; kartu tetap di papan</td><td>Dimuat; chip bertanda “di composer”</td></tr>
           <tr><th scope="row">Setelah pesan dikirim</th><td>Node draf tetap; arsip manual</td><td>Kartu tetap; hapus manual</td><td>Chip dilepas otomatis, ada Urungkan</td></tr>
-          <tr><th scope="row">Tempat draf tinggal</th><td>Kolom node di kanvas</td><td>Papan draf di kanvas</td><td>Chip di panel chat</td></tr>
+          <tr><th scope="row">Tempat draf tinggal</th><td>Kolom node di kanvas</td><td>Papan draf (tidak di kolom project)</td><td>Chip di panel chat</td></tr>
           <tr><th scope="row">Paling nyaman untuk</th><td>3–10 draf per project</td><td>10+ draf, lintas project</td><td>1–5 draf cepat saat menulis</td></tr>
           <tr><th scope="row">Besarnya perubahan UI</th><td>Kecil</td><td>Sedang (papan + panel baca)</td><td>Kecil (bar chip di panel)</td></tr>
           <tr><th scope="row">Risiko utama</th><td>Kolom project memanjang</td><td>Dua mode kanvas membingungkan</td><td>Draf tidak terlihat di kanvas</td></tr>
@@ -974,11 +985,14 @@
   function columnNodes(state, opt){
     var nodes = [];
     var projectChats = state.chats;
+    var projectDrafts = state.drafts.filter(function(d){ return d.project !== null; });
     nodes.push({
       key: "project:fungu", kind: "project", title: "Fungu", x: NODE.projectX, y: 0,
       w: NODE.projectW, h: NODE.projectH,
-      // Opsi C tidak menggambar node draf, jadi hitungan node project hanya chat.
-      count: projectChats.length + (opt === "c" ? 0 : state.drafts.filter(function(d){ return d.project !== null; }).length)
+      // Hanya Opsi A yang menggambar draf sebagai node di kolom project. Di Opsi B draf
+      // tinggal di papan (HUD) dan node project hanya menampilkan jumlahnya sebagai pintu masuk.
+      count: projectChats.length + (opt === "a" ? projectDrafts.length : 0),
+      draftCount: opt === "b" ? projectDrafts.length : 0
     });
     var y = 0;
     projectChats.forEach(function(chat, i){
@@ -989,14 +1003,14 @@
       });
     });
     y = projectChats.length * (NODE.rowH + NODE.gap);
-    if (opt !== "c"){
-      state.drafts.filter(function(d){ return d.project !== null; }).forEach(function(draft, i){
+    if (opt === "a"){
+      projectDrafts.forEach(function(draft, i){
         nodes.push({
           key: "draft:" + draft.id, kind: "draft", title: draft.title,
           x: NODE.colX, y: y + i * (NODE.rowH + NODE.gap), w: NODE.colW, h: NODE.rowH, draft: draft
         });
       });
-      var assigned = state.drafts.filter(function(d){ return d.project !== null; }).length;
+      var assigned = projectDrafts.length;
       var loose = state.drafts.filter(function(d){ return d.project === null; });
       var looseY = y + assigned * (NODE.rowH + NODE.gap) + NODE.blockGap;
       nodes.push({
@@ -1033,6 +1047,9 @@
         ' title="' + esc(node.title) + '">' +
         '<span class="cnode-title">' + esc(node.title) + "</span>" +
         (node.count ? '<span class="cnode-count">' + node.count + "</span>" : "") +
+        (node.draftCount
+          ? '<span class="cnode-drafts" title="' + node.draftCount + ' draf di papan draf">✎ ' + node.draftCount + "</span>"
+          : "") +
       "</div>";
     }
     if (node.kind === "task"){
@@ -1159,6 +1176,14 @@
 
     renderHud(opt);
     renderPanel(opt);
+    if (opt === "b"){
+      var hint = document.getElementById("bHint");
+      if (hint){
+        hint.textContent = state.board
+          ? "Papan draf: klik kartu untuk membaca · kembali ke kanvas lewat HUD"
+          : "Draf tidak tampil di kolom project · buka Papan draf di HUD atau klik badge ✎ di node project";
+      }
+    }
     persist(opt);
   }
 
@@ -1531,8 +1556,17 @@
     renderAll(opt);
     fit(opt);
     focusComposer(opt);
+    if (opt === "b"){
+      // Draf tidak lagi punya node di kanvas project; tandai tombol HUD sebentar supaya
+      // user melihat ke mana draf barunya pergi.
+      var boardBtn = document.querySelector('#bHud [data-act="toggle-board"]');
+      if (boardBtn){
+        boardBtn.classList.add("is-new");
+        setTimeout(function(){ boardBtn.classList.remove("is-new"); }, 1800);
+      }
+    }
     toast(opt === "b"
-      ? "Draf masuk papan. Buka “Papan draf” di HUD untuk membaca."
+      ? "Draf masuk papan. Badge draf di node project dan tombol HUD menunjukkan jumlahnya."
       : "Draf tampil sebagai node di kanvas. Klik node untuk membaca.");
   }
 
@@ -1729,6 +1763,16 @@
         return;
       }
       if (key.indexOf("project:") === 0){
+        // Opsi B: node project adalah pintu masuk papan draf; draf tidak digambar sebagai node.
+        if (opt === "b" && key === "project:fungu" && state.drafts.length){
+          state.board = true;
+          state.selectedDraftId = null;
+          state.panelOpen = false;
+          renderAll(opt);
+          fit(opt);
+          toast("Papan draf dibuka: " + state.drafts.length + " draf.");
+          return;
+        }
         toast("Node project menandai kelompok draf dan chat. Klik node draf untuk membaca.");
         return;
       }
