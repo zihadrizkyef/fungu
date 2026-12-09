@@ -78,7 +78,7 @@ dilakukan manual (pilih teks → tempel di composer).
 | **Tempel ke project…** | Submenu berisi project yang **tampil di kanvas** (bukan node Tanpa proyek). Memilih satu menyetel `projectId` catatan ke project itu. Posisi catatan **tidak dipindah** (barang user tidak digeser diam-diam); garis putus-putus muncul mengikuti posisi barunya. |
 | **Rapikan tata letak** | Tidak memindahkan catatan. Catatan selalu diletakkan user, jadi tidak punya posisi otomatis yang bisa dikembalikan. |
 | Muat semua (`F`) | Ikut memperhitungkan catatan yang tampil. Karena bounds jadi lebih lebar, kadang kolom project bergeser ke kanan; itu perilaku fit yang sudah ada (memusatkan seluruh graf), bukan khusus catatan. |
-| **Ctrl+K** | Palet perintah yang sudah ada menampilkan bagian **Catatan** berisi catatan yang tampil di kanvas ini (scope Host aktif), dicocokkan ke teks catatan. Memilih satu menyorot node-nya dan memusatkan kamera ke sana (tanpa masuk mode edit). |
+| **Ctrl+K** | Palet perintah yang sudah ada menampilkan bagian **Catatan** berisi catatan yang **tampil** di kanvas ini (scope Host aktif; catatan project yang belum difokuskan atau terlipat tidak ikut), dicocokkan ke teks catatan. Memilih satu menyorot node-nya dan memusatkan kamera ke sana (tanpa masuk mode edit). Bila kanvas sedang tidak tampil (tab lain), semua catatan Host bisa dicari dan fokusnya menunggu diterapkan saat kanvas kembali. |
 
 ## Tampilan
 

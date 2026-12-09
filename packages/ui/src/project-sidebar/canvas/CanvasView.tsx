@@ -141,6 +141,12 @@ export const CanvasView = memo(function CanvasView({
 
   // Seret/resize catatan menulis geometri ke store catatan; peta tata letak kanvas tidak ikut.
   const updateNoteGeometry = useCanvasNoteStore((state) => state.updateGeometry);
+  // Fungu: permintaan fokus dari palet perintah (Ctrl+K), dikonsumsi efek di bawah.
+  const focusNoteRequest = useCanvasNoteStore((state) => state.focusRequest);
+  const clearNoteFocus = useCanvasNoteStore((state) => state.clearNoteFocus);
+  // Fungu: id catatan yang tampil dipublikasikan supaya palet tidak menawarkan catatan
+  // tersembunyi (project tidak difokuskan/dilipat) yang tidak bisa disorot.
+  const setVisibleNoteIds = useCanvasNoteStore((state) => state.setVisibleNoteIds);
 
   // `activeTaskId` disimpan per workspace, jadi membaca semua workspace membuat beberapa
   // chat solid sekaligus padahal hanya satu yang terbuka di area kanan (keluhan 2026-12-02).
@@ -354,7 +360,45 @@ export const CanvasView = memo(function CanvasView({
     }
   }, [clearEditingNote, editingNoteId, model.nodeByKey, selectedKey, selectedProjectKey]);
 
+  useEffect(() => {
+    // Fungu: memilih catatan di palet Ctrl+K menyorot node dan memusatkan kamera
+    // (docs/fungu/catatan-kanvas.md §Interaksi). Bila node belum ada di model — kanvas belum
+    // tampil atau project pemempelnya tidak difokuskan — permintaan dibiarkan menunggu dan
+    // diproses saat node-nya muncul, bukan dibuang.
+    if (!focusNoteRequest) return;
+    const node = model.nodeByKey.get(`note:${focusNoteRequest.noteId}`);
+    if (!node || node.kind !== "note") return;
+    setSelectedProjectKey(null);
+    setSelectedKey(node.key);
+    const element = containerRef.current;
+    if (element) {
+      const cam = cameraRef.current;
+      // Kamera hanya digeser, skala zoom dipertahankan; node ditaruh di tengah area yang terlihat.
+      userAdjustedRef.current = true;
+      commitCamera({
+        k: cam.k,
+        x: element.clientWidth / 2 - (node.x + node.width / 2) * cam.k,
+        y: element.clientHeight / 2 - (node.y + node.height / 2) * cam.k,
+      });
+      markSceneMoving();
+    }
+    clearNoteFocus(focusNoteRequest.nonce);
+  }, [clearNoteFocus, commitCamera, focusNoteRequest, markSceneMoving, model.nodeByKey]);
 
+  useEffect(() => {
+    // Fungu: palet Ctrl+K hanya menawarkan catatan yang benar-benar dirender; `model.notes`
+    // sudah mengecualikan catatan project yang tidak difokuskan atau dilipat.
+    setVisibleNoteIds(model.notes.map((node) => node.note.id));
+  }, [model.notes, setVisibleNoteIds]);
+
+  useEffect(
+    () => () => {
+      // Kanvas unmount (mode non-kanvas): palet kembali menampilkan semua catatan Host.
+      setVisibleNoteIds(null);
+    },
+    [setVisibleNoteIds],
+  );
+>>>>>>> 357e07f4 (Fungu: cari catatan dari Ctrl+K (P3, N4))
 
   const toggleCollapsed = useCallback((key: string) => {
     setCollapsed((current) => {

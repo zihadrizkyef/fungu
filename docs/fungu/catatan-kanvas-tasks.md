@@ -23,8 +23,8 @@
 | --- | --- | --- | --- |
 | N1 | P2: Lepas/Tempel project + catatan project terhapus tampil bebas | done (2026-12-09) | - |
 | N2 | P2: redup catatan ikut mode sorot dan tanda Nanti | done (2026-12-09) | - |
-| N3 | P3: Markdown ringan (tautan + daftar centang) | todo | - |
-| N4 | P3: cari catatan dari Ctrl+K | todo | - |
+| N3 | P3: Markdown ringan (tautan + daftar centang) | done (2026-12-09) | - |
+| N4 | P3: cari catatan dari Ctrl+K | done (2026-12-09) | - |
 
 Dikerjakan **berurutan** N1 → N2 → N3 → N4 (berkas bertumpuk di `CanvasView.tsx`/`canvas.css`).
 
@@ -150,3 +150,33 @@ lulus.
   Opasitas node chat/project dan garis putus-putus tidak berubah (garis tetap redup bersama
   project). Gate ulang: `pnpm typecheck` lulus, `pnpm lint` 0 error, `architecture:check --changed`
   violations 0.
+- 2026-12-09: **N3 selesai.** Berkas baru `canvas-note-markdown.tsx` (parser inline tanpa
+  dependensi: `[teks](url)` + URL polos → tombol tautan lewat `useOptionalPlatform().openExternal`;
+  `- [ ]`/`- [x]` → kotak centang `role=checkbox`; `- ` → butir; teks lain apa adanya, baris baru
+  dipertahankan). `canvas-nodes.tsx` merender mode baca lewat komponen itu (edit tetap textarea);
+  `canvas.css` menambah gaya tautan/centang/butir inline dengan token kanvas (terang & gelap);
+  i18n 5 locale menambah `project.canvasNoteToggleCheckbox`. Kotak centang memanggil
+  `updateText` store (aksi teks yang sudah ada) dengan teks terbaru dari store; tautan/centang
+  menghentikan pointerdown/klik/dblclick sehingga node tidak terpilih, bergeser, atau masuk edit.
+  Gate: `pnpm typecheck` lulus, `pnpm lint` 0 error, `architecture:check --changed` violations 0.
+  Catatan: worktree sedang dipakai agen N4; error typecheck sementara di `project-sidebar/index.tsx`
+  hilang setelah edit mereka selesai, bukan dari berkas N3.
+- 2026-12-09: **N4 selesai.** Berkas: `canvas-note-store.ts` (`focusRequest` + `requestNoteFocus`
+  + `clearNoteFocus`, tidak dipersist), baru `canvas-scope.ts` (helper `canvasStorageScopeKey`)
+  dan `canvas-note-search.ts` (`useCanvasNoteSearchItems`, `requestCanvasNoteFocus`),
+  `CanvasView.tsx` (efek konsumsi fokus: `selectedKey` + kamera ke tengah, dilewati bila node
+  belum ada), `project-sidebar/index.tsx` (pakai helper scope + ekspor helper lewat entrypoint),
+  `CommandCenterDialog.tsx` (bagian **Catatan** khusus scope "Semua", Enter/mouse memanggil
+  `requestCanvasNoteFocus`), i18n 5 locale (`commandCenter.section.notes`,
+  `commandCenter.noteSnippetEmpty`; label bebas memakai `project.canvasNoProject`). Gate:
+  `pnpm typecheck` lulus, `pnpm lint` 0 error, `architecture:check --changed` violations 0.
+- 2026-12-09: **N4 follow-up.** Lubang UX: palet menampilkan semua catatan Host, padahal catatan
+  yang menempel ke project tidak difokuskan/dilipat tidak dirender — memilihnya tidak melakukan
+  apa-apa. Perbaikan: `canvas-note-store.ts` menambah state non-persisted
+  `visibleNoteIds: ReadonlySet<string> | null` + `setVisibleNoteIds` (idempoten, tidak ditulis ke
+  localStorage); `CanvasView.tsx` mem-publish `model.notes` saat model berubah dan mengirim `null`
+  saat unmount; `canvas-note-search.ts` menyaring hasil ke `visibleNoteIds` bila bukan null
+  (tetap scope Host + query). `focusRequest` yang menunggu saat node belum ada tidak berubah
+  (dipakai saat kanvas tidak mounted / mode non-kanvas). Gate ulang: `pnpm typecheck` lulus,
+  `pnpm lint` 0 error, `architecture:check --changed` violations 0.
+

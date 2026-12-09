@@ -109,8 +109,33 @@ function flushPendingPersist(): void {
 
 export type CanvasNoteGeometry = Partial<Pick<CanvasNote, "x" | "y" | "width" | "height">>;
 
+/**
+ * Fungu: permintaan memusatkan kamera ke satu catatan, dikirim dari Ctrl+K
+ * (docs/fungu/catatan-kanvas.md §Interaksi). Tidak dipersist ke localStorage: ini perintah
+ * antar-komponen, bukan data catatan. `nonce` naik setiap permintaan supaya CanvasView tidak
+ * menghapus permintaan yang lebih baru saat efeknya berjalan terlambat.
+ */
+export interface CanvasNoteFocusRequest {
+  noteId: string;
+  nonce: number;
+}
+
 export interface CanvasNoteState {
   notes: CanvasNote[];
+  /** Permintaan fokus dari palet perintah; dikonsumsi CanvasView lalu dibersihkan. */
+  focusRequest: CanvasNoteFocusRequest | null;
+  /**
+   * Fungu: id catatan yang sedang dirender kanvas. `null` = kanvas tidak mounted (mode lain),
+   * sehingga palet boleh menampilkan semua catatan Host dan fokusnya menunggu. Tidak dipersist:
+   * ini fakta sesi render, bukan data catatan.
+   */
+  visibleNoteIds: ReadonlySet<string> | null;
+  /** Publikasikan catatan yang tampil; `null` saat kanvas unmount. */
+  setVisibleNoteIds: (ids: string[] | null) => void;
+  /** Minta kanvas menyorot dan memusatkan catatan ini saat node-nya tersedia. */
+  requestNoteFocus: (noteId: string) => void;
+  /** Hapus permintaan hanya bila `nonce`-nya masih yang terakhir diproses. */
+  clearNoteFocus: (nonce: number) => void;
   /** Teks catatan baru biasanya masih kosong: node langsung masuk mode edit. */
   addNote: (input: Omit<CanvasNote, "id" | "createdAt" | "updatedAt">) => CanvasNote;
   updateText: (id: string, text: string) => void;
@@ -132,8 +157,31 @@ export const useCanvasNoteStore = create<CanvasNoteState>()((set, get) => {
     set({ notes });
     schedulePersist(notes);
   };
+  // Penghitung nonce per modul: unik lintas jendela tidak perlu karena konsumennya jendela ini.
+  let focusNonce = 0;
   return {
     notes: readStoredNotes(),
+    focusRequest: null,
+    visibleNoteIds: null,
+    setVisibleNoteIds: (ids) => {
+      const current = get().visibleNoteIds;
+      if (ids === null) {
+        if (current === null) return;
+        set({ visibleNoteIds: null });
+        return;
+      }
+      // Isi sama = jangan ganti referensi; model kanvas dibangun ulang sering (posisi, kamera,
+      // data Host) dan tanpa penjagaan ini setiap render memicu langganan palet.
+      if (current && current.size === ids.length && ids.every((id) => current.has(id))) return;
+      set({ visibleNoteIds: new Set(ids) });
+    },
+    requestNoteFocus: (noteId) => {
+      focusNonce += 1;
+      set({ focusRequest: { noteId, nonce: focusNonce } });
+    },
+    clearNoteFocus: (nonce) => {
+      set((state) => (state.focusRequest?.nonce === nonce ? { focusRequest: null } : state));
+    },
     addNote: (input) => {
       const now = Date.now();
       const note: CanvasNote = { ...input, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
