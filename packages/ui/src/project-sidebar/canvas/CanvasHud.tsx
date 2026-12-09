@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Blocks, CalendarClock, Eye, Plus, Search, Settings, Target } from "lucide-react";
+import { Blocks, CalendarClock, Plus, Search, Settings, Target } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,9 +40,6 @@ export interface CanvasHudProps {
   onCreateProject?(): void;
   onOpenCommandCenter?(): void;
   onOpenFocus?(): void;
-  /** Fungu: mode Lihat semua (docs/project-focus.md) beserta statusnya. */
-  showAll?: boolean;
-  onToggleShowAll?(): void;
   onOpenSettings?(): void;
   onOpenAutomations?(): void;
   onOpenPluginStore?(): void;
@@ -62,8 +59,6 @@ export const CanvasHud = memo(function CanvasHud({
   onCreateProject,
   onOpenCommandCenter,
   onOpenFocus,
-  showAll = false,
-  onToggleShowAll,
   onOpenSettings,
   onOpenAutomations,
   onOpenPluginStore,
@@ -120,19 +115,6 @@ export const CanvasHud = memo(function CanvasHud({
               onClick={onOpenFocus}
             >
               <Target className="size-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-          {onToggleShowAll ? (
-            <button
-              type="button"
-              className={cn("fungu-canvas-hud-icon", showAll && "is-active")}
-              data-testid="fungu-canvas-show-all"
-              aria-label={label(showAll ? "project.canvasShowAllExit" : "project.canvasShowAll")}
-              aria-pressed={showAll}
-              title={label(showAll ? "project.canvasShowAllExit" : "project.canvasShowAll")}
-              onClick={onToggleShowAll}
-            >
-              <Eye className="size-3.5" aria-hidden="true" />
             </button>
           ) : null}
         </div>

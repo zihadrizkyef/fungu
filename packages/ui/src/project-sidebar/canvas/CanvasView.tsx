@@ -25,7 +25,6 @@ import {
   type CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
-import { useCanvasPeek } from "@/project-sidebar/canvas/useCanvasPeek.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
 import {
   startCanvasPointerDrag,
@@ -69,10 +68,6 @@ const NO_PROMPT_DRAFTS: readonly PromptDraft[] = [];
 export const CanvasView = memo(function CanvasView({
   tree,
   projects,
-  fullTree,
-  fullProjects,
-  focusedTaskKeys,
-  focusedProjectKeys,
   storageScope,
   legacyStorageKeys,
   activeWorkspaceKey,
@@ -147,49 +142,10 @@ export const CanvasView = memo(function CanvasView({
     [activeTaskId, activeWorkspaceKey, chatPanelHidden],
   );
 
-  const {
-    peek,
-    peekProjection,
-    peekDrafts,
-    focusedTaskKeySet,
-    focusedProjectKeySet,
-    togglePeek,
-    loadMore,
-    focusTask: focusPeekTask,
-    focusProject: focusPeekProject,
-  } = useCanvasPeek({
-    fullTree,
-    fullProjects,
-    promptDrafts,
-    focusedTaskKeys,
-    focusedProjectKeys,
-    isActiveTask: isTaskActive,
-    onSetTaskFocused,
-    onSetProjectFocused,
-  });
-
   const model = useMemo(
     () =>
-      buildCanvasModel(
-        peekProjection ? peekProjection.tree : tree,
-        peekProjection ? fullProjects : projects,
-        collapsed,
-        positions,
-        sizes,
-        peekProjection ? peekDrafts : promptDrafts,
-        peekProjection ? peekProjection.hiddenByGroup : undefined,
-      ),
-    [
-      peekProjection,
-      tree,
-      fullProjects,
-      projects,
-      collapsed,
-      positions,
-      sizes,
-      peekDrafts,
-      promptDrafts,
-    ],
+      buildCanvasModel(tree, projects, collapsed, positions, sizes, promptDrafts),
+    [tree, projects, collapsed, positions, sizes, promptDrafts],
   );
   modelRef.current = model;
 
@@ -349,15 +305,8 @@ export const CanvasView = memo(function CanvasView({
     });
   }, []);
 
-  // Fungu: mode Lihat semua (docs/project-focus.md); state dan batas muat ada di useCanvasPeek.
-  const handleTogglePeek = useCallback(() => {
-    togglePeek();
-    setHintHidden(true);
-  }, [togglePeek]);
-
   const activateNode = useCallback(
     (node: CanvasNode) => {
-      if (node.kind === "more") return;
       if (node.kind === "task") {
         // Fungu: node chat tidak menyimpan selectedKey sendiri. Penanda solid-nya diturunkan dari
         // sesi aktif di chat room (`activeTaskId` workspace ini). Kalau selectedKey tetap diisi,
@@ -470,16 +419,6 @@ export const CanvasView = memo(function CanvasView({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedKey, selectedProjectKey]);
-
-  // Menyalakan/mematikan mode mengubah isi kanvas; bingkai ulang supaya semua node terlihat.
-  const peekFitRef = useRef(false);
-  useEffect(() => {
-    if (peekFitRef.current === peek) return;
-    peekFitRef.current = peek;
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => fitViewRef.current());
-    });
-  }, [peek]);
 
   const endDrag = useCallback(() => {
     dragCleanupRef.current?.();
@@ -643,8 +582,6 @@ export const CanvasView = memo(function CanvasView({
             onTidy={tidyLayout}
           />
         }
-        showAll={peek}
-        onToggleShowAll={handleTogglePeek}
         onCreateTask={onCreateTask}
         onCreateProject={onCreateProject}
         onOpenCommandCenter={onOpenCommandCenter}
@@ -653,14 +590,6 @@ export const CanvasView = memo(function CanvasView({
         onOpenAutomations={onOpenAutomations}
         onOpenPluginStore={onOpenPluginStore}
       />
-      {peek ? (
-        <div className="fungu-canvas-peek-banner" data-testid="fungu-canvas-peek-banner">
-          <span>{intl.formatMessage({ id: "project.canvasShowAllActive" })}</span>
-          <button type="button" data-testid="fungu-canvas-peek-exit" onClick={handleTogglePeek}>
-            {intl.formatMessage({ id: "project.canvasShowAllExit" })}
-          </button>
-        </div>
-      ) : null}
 
       <CanvasScene
         model={model}
@@ -669,11 +598,8 @@ export const CanvasView = memo(function CanvasView({
         sceneMoving={sceneMoving}
         rasterTick={rasterTick}
         markerId={markerId}
-        peek={peek}
         laterTaskKeys={laterTaskKeys}
         laterProjectKeys={laterProjectKeys}
-        focusedTaskKeySet={focusedTaskKeySet}
-        focusedProjectKeySet={focusedProjectKeySet}
         collapsed={collapsed}
         selectedKey={selectedKey}
         selectedProjectKey={selectedProjectKey}
@@ -691,9 +617,6 @@ export const CanvasView = memo(function CanvasView({
             }
           : {})}
         onToggleCollapse={(node) => toggleCollapsed(node.key)}
-        onFocusTask={focusPeekTask}
-        onFocusProject={focusPeekProject}
-        onLoadMore={loadMore}
       />
 
       {menuElement}

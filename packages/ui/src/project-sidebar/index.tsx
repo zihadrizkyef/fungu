@@ -296,8 +296,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     ],
   );
   const projects = preferences.sort(selectSortedProjects(tree));
-  // Fungu: mode Lihat semua di kanvas memakai tree/project lengkap (docs/project-focus.md).
-  const allProjects = preferences.sort(selectSortedProjects(fullTree));
   const expandableProjects = projects.filter(
     (project) => availability.get(projectKey(project))?.online !== false,
   );
@@ -403,10 +401,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           key={canvasStorageScope}
                           tree={tree}
                           projects={projects}
-                          fullTree={fullTree}
-                          fullProjects={allProjects}
-                          focusedTaskKeys={focus.focusedTasks}
-                          focusedProjectKeys={focus.focusedProjects}
                           storageScope={canvasStorageScope}
                           legacyStorageKeys={canvasLegacyStorageKeys}
                           activeWorkspaceKey={focusWorkspaceKey}

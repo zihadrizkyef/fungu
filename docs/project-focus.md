@@ -35,18 +35,6 @@ Yang **tidak** otomatis masuk: project dan chat yang sudah ada sebelum fitur ini
 - Baris chat yang tampil karena sedang dibuka punya tombol **Fokuskan**.
 - Menu klik kanan project: **Fokuskan project**.
 
-### Mode "Lihat semua" di kanvas
-
-- Tombol **mata** di HUD kanvas mengaktifkan mode tampilan sementara. Mode ini tidak mengubah daftar fokus dan tidak disimpan: kamera, posisi/ukuran node tetap memakai penyimpanan kanvas yang sudah ada, sedangkan status mode dan batas muat hanya hidup di `CanvasView` (hilang saat dimatikan atau jendela dimuat ulang).
-- Sumber datanya tree lengkap, bukan tree fokus: semua project (termasuk yang tidak difokuskan) tampil sebagai node dengan garis putus-putus dan opacity lebih rendah beserta chat-nya; project dan chat yang sudah difokuskan tampil normal.
-- Setiap chat redup punya tombol **Fokuskan** yang muncul saat node di-hover atau difokuskan lewat keyboard. Aksi ini menambahkan chat ke daftar fokus **dan** memfokuskan project-nya; tanpa project fokus, chat itu tidak akan tampil lagi setelah mode ditutup.
-- Setiap project redup punya tombol **Fokuskan** pada node project. Chat di dalamnya tetap redup sampai difokuskan sendiri; memfokuskan project saja menampilkan project kosong di kanvas normal.
-- Skala: satu project menampilkan maksimal **8 chat** pada tampilan awal, dengan urutan yang sama seperti daftar project (`compareProjectTaskRows`). Chat yang sudah difokuskan dan chat yang sedang dibuka selalu ikut tampil walau berada di luar batas tersebut.
-- Di bawah kolom chat tampil baris **Muat lagi 20 · sisa N** untuk project yang punya chat tersembunyi. Klik menambah 20 chat berikutnya untuk project itu tanpa menggeser kamera atau mengubah posisi node. Baris ini tidak tampil saat project dilipat.
-- Header project menampilkan jumlah `tampil / total` selama mode aktif. Jumlah total tetap jumlah chat sebenarnya (bukan jumlah yang sedang dirender).
-- Keluar: tombol **Keluar** di banner, tombol mata lagi, atau `Esc`. Saat keluar, batas muat per project direset; node yang tidak difokuskan hilang dari kanvas.
-- Mode ini tidak menambah, menghapus, atau mengurutkan ulang data; tidak ada perubahan protokol, Host, atau skema DB.
-
 ### Keluar fokus (hanya oleh user)
 
 - Chat: tombol hover **Selesai** (ikon centang lingkaran, `task-done-<taskId>`) atau klik kanan → **Selesai**, di semua tampilan termasuk Per grup (di Per grup tombolnya berada sebelum Pindah ke atas/Tutup, dan item menunya paling atas). Chat hilang dari sidebar, termasuk bila sedang dibuka (pengecualian "sedang dibuka" tidak berlaku untuk chat yang baru saja diselesaikan sampai user membukanya lagi).
@@ -64,7 +52,6 @@ Membuka lagi: lewat dialog Fokus (centang lagi) atau pencarian Ctrl+K lalu **Fok
 ## Pemilik state dan penyimpanan
 
 - Pemilik tunggal: `useProjectSidebarPreferences` (preferensi sidebar milik renderer), objek yang sama dengan urutan dan status buka/tutup project, `localStorage` key `zcode-project-sidebar-preferences`.
-- Mode Lihat semua dan batas muat per project adalah state tampilan `CanvasView` (`peek`, `peekLimits`), bukan preferensi. Batas memakai kunci grup kanvas (`projectKey`, atau `__fungu_canvas_unassigned__` untuk "Tanpa project"), dimulai 8 dan bertambah 20 per klik; tidak ditulis ke `localStorage`.
 - Field: `focusedProjects: string[]` (kunci `projectKey` = `[hostId, projectId]`), `focusedTasks: string[]` (kunci `taskFocusKey` = `[hostId, workspaceKey, taskId]`). Field lama `doneTasks`/`showHidden`/`focusMode` diabaikan.
 - Sinkron antarjendela lewat event `storage`; penerima tidak menulis balik.
 - Per perangkat: tidak ikut ke laptop lain atau ke HP. Tidak ada perubahan protokol, Host, CLI, atau skema DB.
@@ -98,4 +85,3 @@ Deteksi chat baru (`useTaskFocus`): kunci chat di tree pertama yang selesai dimu
 5. Project yang dibuat lewat Fungu tampil; project yang ada di Host tapi belum difokuskan tidak tampil; centang di dialog → tampil; **Lepas fokus project** → hilang.
 6. Dialog Fokus: bila project tidak tercentang, kotak centang chat-nya nonaktif; centang chat yang sudah ada tetap tersimpan (baris tetap tercentang, hanya nonaktif) dan aktif kembali saat project dicentang lagi. Chat "Tanpa project" tidak terpengaruh aturan ini.
 7. Tombol Pilih semua/Lepas semua level project mengcentang/melepas semua project; level chat mengcentang/melepas chat pada lingkup panel kanan (chat project terpilih, atau hasil pencarian) dengan mengikuti aturan master–chat saat mencentang. Label tombol berubah mengikuti keadaan lingkup masing-masing.
-8. Mode Lihat semua (`fungu-canvas-show-all`): project dan chat yang tidak difokuskan tampil redup (`fungu-canvas-node.is-ghost`); tombol `fungu-canvas-task-focus-<taskId>` menambahkan chat itu dan project-nya ke fokus sehingga tampil normal; baris `fungu-canvas-more-<groupKey>` menambah 20 chat berikutnya dan menampilkan `tampil / total`; `Esc` menutup mode dan node yang tidak difokuskan hilang.

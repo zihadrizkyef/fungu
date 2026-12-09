@@ -18,12 +18,10 @@ import {
 } from "@/project-sidebar/canvas/canvas-model.js";
 import {
   CanvasDraftNodeView,
-  CanvasMoreNodeView,
   CanvasProjectNodeView,
   CanvasTaskNodeView,
 } from "@/project-sidebar/canvas/canvas-nodes.js";
-import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
-import { CANVAS_PEEK_PAGE } from "@/project-sidebar/canvas/canvas-peek.js";
+import type { ProjectTask } from "@/project-sidebar/contract.js";
 
 export interface CanvasSceneProps {
   model: CanvasModel;
@@ -32,12 +30,9 @@ export interface CanvasSceneProps {
   sceneMoving: boolean;
   rasterTick: number;
   markerId: string;
-  peek: boolean;
   laterTaskKeys?: ReadonlySet<string>;
   /** Fungu: project "Nanti" (docs/fungu/chat-nanti.md); seluruh klaster diredupkan. */
   laterProjectKeys?: ReadonlySet<string>;
-  focusedTaskKeySet: ReadonlySet<string>;
-  focusedProjectKeySet: ReadonlySet<string>;
   collapsed: ReadonlySet<string>;
   selectedKey: string | null;
   selectedProjectKey: string | null;
@@ -51,14 +46,11 @@ export interface CanvasSceneProps {
   onOpenDraftMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasDraftNode): void;
   onCreateChat?(node: CanvasProjectNode): void;
   onToggleCollapse(node: CanvasProjectNode): void;
-  onFocusTask(task: ProjectTask): void;
-  onFocusProject(project: VirtualProject): void;
-  onLoadMore(groupKey: string): void;
 }
 
 /**
- * Fungu: edges + node project/chat/draf + baris Muat lagi. Dipisah dari CanvasView supaya
- * view tetap di bawah batas file dan logika kamera/state tidak bercampur dengan markup besar.
+ * Fungu: edges + node project/chat/draf. Dipisah dari CanvasView supaya view tetap di bawah
+ * batas file dan logika kamera/state tidak bercampur dengan markup besar.
  */
 export function CanvasScene({
   model,
@@ -67,11 +59,8 @@ export function CanvasScene({
   sceneMoving,
   rasterTick,
   markerId,
-  peek,
   laterTaskKeys,
   laterProjectKeys,
-  focusedTaskKeySet,
-  focusedProjectKeySet,
   collapsed,
   selectedKey,
   selectedProjectKey,
@@ -85,30 +74,16 @@ export function CanvasScene({
   onOpenDraftMenu,
   onCreateChat,
   onToggleCollapse,
-  onFocusTask,
-  onFocusProject,
-  onLoadMore,
 }: CanvasSceneProps) {
   const { intl } = useZCodeIntl();
   const untitledLabel = intl.formatMessage({ id: "taskList.untitled" });
-  const focusTaskLabel = intl.formatMessage({ id: "taskList.focusTask" });
-  const focusProjectLabel = intl.formatMessage({
-    id: "project.canvasFocusProject",
-  });
   const worktreeAriaLabel = intl.formatMessage({
     id: "taskList.managedWorktreeLabel",
   });
-  const loadMoreLabel = (hidden: number) =>
-    intl.formatMessage(
-      { id: "project.canvasLoadMore" },
-      { count: Math.min(CANVAS_PEEK_PAGE, hidden), rest: hidden },
-    );
 
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
     const active = isTaskActive(node.task);
     const dim = Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue);
-    // Mode Lihat semua: chat yang belum masuk daftar fokus digambar redup + tombol Fokuskan.
-    const ghost = peek && !focusedTaskKeySet.has(node.key);
     return (
       <CanvasTaskNodeView
         key={node.key}
@@ -116,19 +91,12 @@ export function CanvasScene({
         active={active}
         dim={dim}
         later={(laterTaskKeys?.has(node.key) ?? false) || (laterProjectKeys?.has(projectKeyValue) ?? false)}
-        ghost={ghost}
         selected={menuTaskKey === node.key}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         title={node.task.title.trim() || untitledLabel}
         worktreeLabel={formatWorktreeLabel(intl, node.task.worktreeRoot)}
         worktreeAriaLabel={worktreeAriaLabel}
-        {...(ghost
-          ? {
-              onFocus: () => onFocusTask(node.task),
-              focusLabel: focusTaskLabel,
-            }
-          : {})}
         onKeyDown={onNodeKeyDown}
         onContextMenu={onOpenTaskMenu}
       />
@@ -160,7 +128,6 @@ export function CanvasScene({
       node.kind === "unassigned"
         ? intl.formatMessage({ id: "project.canvasNoProject" })
         : node.name;
-    const ghost = peek && (node.kind === "unassigned" ? true : !focusedProjectKeySet.has(node.key));
     return (
       <CanvasProjectNodeView
         node={node}
@@ -172,12 +139,10 @@ export function CanvasScene({
           },
           { count: String(node.totalTaskCount) },
         )}
-        {...(peek ? { countText: `${node.tasks.length} / ${node.totalTaskCount}` } : {})}
         newChatLabel={intl.formatMessage({ id: "project.canvasNewChat" })}
         toggleLabel={intl.formatMessage({
           id: collapsed.has(node.key) ? "project.canvasExpand" : "project.canvasCollapse",
         })}
-        ghost={ghost}
         selected={selectedKey === node.key}
         dim={Boolean(selectedProjectKey && selectedProjectKey !== node.key)}
         later={laterProjectKeys?.has(node.key) ?? false}
@@ -185,12 +150,6 @@ export function CanvasScene({
         resizing={resizingKey === node.key}
         collapsed={collapsed.has(node.key)}
         onKeyDown={onNodeKeyDown}
-        {...(ghost && node.project
-          ? {
-              onFocus: () => onFocusProject(node.project!),
-              focusLabel: focusProjectLabel,
-            }
-          : {})}
         {...(onCreateChat ? { onCreateChat } : {})}
         onToggleCollapse={onToggleCollapse}
       />
@@ -229,8 +188,6 @@ export function CanvasScene({
         {model.projects.map((project) => {
           const dim = Boolean(selectedProjectKey && selectedProjectKey !== project.key);
           const projectLater = laterProjectKeys?.has(project.key) ?? false;
-          const ghostProject =
-            peek && project.kind !== "unassigned" && !focusedProjectKeySet.has(project.key);
           return (
             <Fragment key={`edges-${project.key}`}>
               {project.tasks.map((task) => (
@@ -239,7 +196,7 @@ export function CanvasScene({
                   className={cn(
                     "fungu-canvas-edge",
                     (projectLater || laterTaskKeys?.has(task.key)) && "is-later",
-                    (dim || (ghostProject && !focusedTaskKeySet.has(task.key))) && "is-dim",
+                    dim && "is-dim",
                   )}
                   d={canvasEdgePath(project, task)}
                   markerEnd={`url(#${markerId})`}
@@ -251,7 +208,7 @@ export function CanvasScene({
                   className={cn(
                     "fungu-canvas-edge is-draft",
                     projectLater && "is-later",
-                    (dim || ghostProject) && "is-dim",
+                    dim && "is-dim",
                   )}
                   d={canvasEdgePath(project, draft)}
                   markerEnd={`url(#${markerId})`}
@@ -268,15 +225,6 @@ export function CanvasScene({
           {project.tasks.map((task) => renderTask(task, project.key))}
           {project.drafts.map((draft) => renderDraft(draft, project.key))}
         </Fragment>
-      ))}
-
-      {model.more.map((node) => (
-        <CanvasMoreNodeView
-          key={node.key}
-          node={node}
-          label={loadMoreLabel(node.hiddenCount)}
-          onClick={() => onLoadMore(node.groupKey)}
-        />
       ))}
     </div>
   );

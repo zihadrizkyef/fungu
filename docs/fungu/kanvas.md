@@ -4,7 +4,7 @@
 > Sejak 2026-12-06 kanvas bukan lagi isi panel sidebar: Shell merendernya sebagai lapisan dasar
 > (`absolute`) dan **tidak menampilkan side panel kiri** di layar utama Fungu. Title bar memakai
 > avatar menu profil bawaan ZCode + teks "Fungu"; toggle sidebar dan panah back/forward dihapus.
-> HUD mengambang tetap menjadi chrome kanvas: Chat baru, cari, proyek baru, Fokus, dan Lihat semua; pengaturan ada
+> HUD mengambang tetap menjadi chrome kanvas: Chat baru, cari, proyek baru, dan Fokus; pengaturan ada
 > di tombol gear pojok kiri bawah kanvas. Menu ganti tampilan di HUD **dihapus 2026-12-04**, dan nilai
 > tampilan `Canvas` di sidebar **dihapus 2026-12-06** karena kanvas adalah tampilan utama Fungu.
 > Sudah dicoba di Fungu Dev.
@@ -113,8 +113,7 @@ Tidak ada kolom baru di tabel upstream.
 | Seret latar | Geser kamera. |
 | Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
 | Tombol Kanvas di HUD atas kiri (kanan tombol Fokus) | Perkecil, persen, perbesar, muat semua (`F`), rapikan. Sejak 2026-12-06 menumpang baris HUD karena pojok kanan bawah tertutup kartu chat; ikut menyingkir saat HUD auto-hide. |
-| HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, Fokus, dan Lihat semua (mata). Menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca) **dihapus 2026-12-04**: kanvas satu-satunya tampilan yang dipakai. HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
-| Tombol mata **Lihat semua** | Mode tampilan sementara (docs/project-focus.md § Mode "Lihat semua" di kanvas): seluruh project dan chat dari tree lengkap tampil, yang belum difokuskan diredupkan dengan garis putus-putus. Node chat redup punya tombol **Fokuskan** (muncul saat hover/fokus) yang memfokuskan chat sekaligus project-nya; node project redup punya **Fokuskan** sendiri. Tiap project mulai dari 8 chat dan baris **Muat lagi 20 · sisa N** menambah bertahap tanpa menggeser kamera; header menampilkan `tampil / total`. Keluar lewat tombol mata, tombol **Keluar** di banner, atau `Esc`. Batas muat hanya state tampilan `CanvasView`, tidak disimpan. 2026-12-08. |
+| HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, dan Fokus. Menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca) **dihapus 2026-12-04**: kanvas satu-satunya tampilan yang dipakai. HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
 | Gear pojok kiri bawah | Menu pengaturan: Pengaturan, Automations, Plugin Marketplace. Menggantikan footer akun yang disembunyikan di mode kanvas. |
 | Tombol **X** di kartu chat | Menutup panel chat (kolom kanan beserta side pane yang sedang terbuka) sehingga kanvas tampil penuh. Animasi memakai animasi lebar yang sama dengan toggle panel kanan (260 ms, kurva drawer). Setelah ditutup tidak ada node yang tersorot: penanda chat aktif berhenti ditampilkan dan pilihan node project/chat dilepas. Kolom tetap ter-mount supaya isi chat/draf tidak hilang; membuka atau membuat chat lagi (klik node, **+**, **Chat baru**, atau membuka side pane) menampilkan panel kembali. Berganti workspace juga menampilkan panel kembali. 2026-12-09. |
 | `+` pada project | Chat baru di project itu, memakai `onCreateTask` yang sudah ada. |
