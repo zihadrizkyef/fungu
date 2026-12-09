@@ -783,9 +783,10 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     }
     // Subagent Claude memakai proses yang sama; baris bertanda `parent_tool_use_id` dipetakan
     // ke baris subagent sesi induk (docs/fungu/subagent-aktivitas-claude.md), bukan dibuang.
+    // Baris anak bisa datang setelah `result` induk (subagent latar), jadi tracker tetap dipanggil
+    // tanpa giliran aktif; transkrip anak memakai `entry.turn` yang disimpan saat spawn.
     if (event.parentToolId) {
-      const activeTurn = this.turn;
-      if (activeTurn) this.subagents.onChildEvent(this.streamPort, activeTurn, event);
+      this.subagents.onChildEvent(this.streamPort, this.turn, event);
       return;
     }
 
@@ -793,19 +794,14 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     // `[Subagent hand-back]`. Rutekan ke tracker dan jangan pernah tampilkan sebagai pesan user.
     const parentHandback = parentHandbackText(raw);
     if (parentHandback !== null) {
-      const activeTurn = this.turn;
-      if (activeTurn) {
-        this.subagents.onParentHandback(this.streamPort, activeTurn, parentHandback);
-      }
+      this.subagents.onParentHandback(this.streamPort, this.turn, parentHandback);
       return;
     }
     // Cadangan laporan (Claude 2.1.335): `system/task_notification` membawa `handback_report.text`
     // yang sama dengan tool_use `SubagentHandback` anak (docs/fungu/subagent-panel-claude.md).
+    // Laporan ini juga bisa tiba setelah giliran induk selesai.
     if (raw.type === "system" && raw.subtype === "task_notification") {
-      const activeTurn = this.turn;
-      if (activeTurn) {
-        this.subagents.onTaskNotification(this.streamPort, activeTurn, raw);
-      }
+      this.subagents.onTaskNotification(this.streamPort, this.turn, raw);
       return;
     }
 
@@ -992,8 +988,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     this.steer.clear();
     this.updateQuiesce();
     const turn = this.turn;
+    const cancelled = this.killed && this.stopRequested;
     if (turn) {
-      const cancelled = this.killed && this.stopRequested;
       this.finishTurn(
         turn,
         cancelled
@@ -1010,6 +1006,12 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
         cancelled,
       );
     }
+    // Proses mati = tidak ada baris anak lagi. Tutup sisa transkrip anak (termasuk yang menunggu
+    // laporan setelah `result` induk) supaya baris subagent tidak menggantung.
+    this.subagents.closeAllOnExit(
+      cancelled ? "cancelled" : "failed",
+      error ?? "Claude process stopped",
+    );
     this.options.logger?.info("Claude chat process exited", {
       module: LOG_MODULE,
       sessionId: this.options.sessionId,

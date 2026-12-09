@@ -124,6 +124,67 @@ function parentResultBeforeHandback(lines: string[]): string[] {
   return [...rest.slice(0, handbackIndex), parentResult, ...rest.slice(handbackIndex)];
 }
 
+/**
+ * Urutan subagent latar: `tool_result` Agent (pointer) lalu `result` induk SELESAI lebih dulu,
+ * baru semua baris anak (tool, handback, task_notification) menyusul.
+ */
+function lateChildLinesAfterParentResult(lines: string[]): string[] {
+  const head: string[] = [];
+  const late: string[] = [];
+  let parentResult = "";
+  let resultLine = "";
+  for (const line of lines) {
+    const raw = JSON.parse(line) as {
+      type?: string;
+      subtype?: string;
+      parent_tool_use_id?: string | null;
+      message?: {
+        content?: Array<{ type?: string; name?: string; tool_use_id?: string }>;
+      };
+    };
+    const blocks = raw.message?.content ?? [];
+    const isParent = (raw.parent_tool_use_id ?? null) === null;
+    if (
+      raw.type === "assistant" &&
+      isParent &&
+      blocks.some((block) => block.type === "tool_use" && block.name === "Agent")
+    ) {
+      head.push(line);
+      continue;
+    }
+    if (raw.type === "system" && raw.subtype === "task_started") {
+      head.push(line);
+      continue;
+    }
+    if (
+      raw.type === "user" &&
+      !isParent &&
+      blocks.some((block) => block.type === "text")
+    ) {
+      head.push(line);
+      continue;
+    }
+    if (
+      raw.type === "user" &&
+      isParent &&
+      blocks.some(
+        (block) => block.type === "tool_result" && block.tool_use_id === "toolu_builtin_agent",
+      )
+    ) {
+      parentResult = line;
+      continue;
+    }
+    if (raw.type === "result") {
+      resultLine = line;
+      continue;
+    }
+    late.push(line);
+  }
+  expect(parentResult).not.toBe("");
+  expect(resultLine).not.toBe("");
+  return [...head, parentResult, resultLine, ...late];
+}
+
 function createSession(options: { sessionStore?: SessionStorePort } = {}) {
   const events: SessionEvent[] = [];
   const childEvents: SessionEvent[] = [];
@@ -296,5 +357,66 @@ describe("replay stream subagent Claude built-in (H7)", () => {
           payloadOf(event).toolCallId === "tool_toolu_builtin_agent",
       ),
     ).toBe(true);
+  });
+
+  it("baris anak + handback setelah result induk → laporan masuk, stopped setelah TurnComplete induk", async () => {
+    const lines = lateChildLinesAfterParentResult(await readFixtureLines());
+    const { events, childEvents } = await replay(lines);
+
+    const text = childTextOf(childEvents);
+    expect(text).toContain(REPORT);
+    expect(text.split(REPORT)).toHaveLength(2);
+
+    const scheduled = childEvents
+      .filter((event) => event.type === SessionEventType.ToolCallScheduled)
+      .map((event) => String(payloadOf(event).toolName));
+    expect(scheduled).toEqual(["Glob", "Read"]);
+
+    const childComplete = childEvents.at(-1);
+    expect(childComplete?.type).toBe(SessionEventType.TurnComplete);
+    expect(payloadOf(childComplete!).resultType).toBe("success");
+    expect(String(payloadOf(childComplete!).response)).toContain(REPORT);
+
+    const parentCompleteIndex = events.findIndex(
+      (event) => event.type === SessionEventType.TurnComplete,
+    );
+    const stoppedIndexes = events
+      .map((event, index) => (event.type === SessionEventType.SubagentStopped ? index : -1))
+      .filter((index) => index >= 0);
+    expect(parentCompleteIndex).toBeGreaterThanOrEqual(0);
+    expect(stoppedIndexes).toHaveLength(1);
+    expect(stoppedIndexes[0]!).toBeGreaterThan(parentCompleteIndex);
+    expect(payloadOf(events[stoppedIndexes[0]!]!)).toMatchObject({
+      status: "success",
+      childSessionId: CHILD_SESSION_ID,
+    });
+    expect(String(payloadOf(events[stoppedIndexes[0]!]!).result)).toContain(REPORT);
+  });
+
+  it("hanya task_notification setelah result induk → laporan dari handback_report, tanpa event ganda", async () => {
+    const lines = lateChildLinesAfterParentResult(
+      withoutHandbackChildLines(await readFixtureLines()),
+    );
+    const { events, childEvents } = await replay(lines);
+
+    expect(lines.some((line) => line.includes('"name":"SubagentHandback"'))).toBe(false);
+
+    const text = childTextOf(childEvents);
+    expect(text).toContain(REPORT);
+    expect(text.split(REPORT)).toHaveLength(2);
+
+    const childComplete = childEvents.at(-1);
+    expect(childComplete?.type).toBe(SessionEventType.TurnComplete);
+    expect(String(payloadOf(childComplete!).response)).toContain(REPORT);
+
+    const parentCompleteIndex = events.findIndex(
+      (event) => event.type === SessionEventType.TurnComplete,
+    );
+    const stopped = events
+      .map((event, index) => ({ event, index }))
+      .filter((entry) => entry.event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toHaveLength(1);
+    expect(stopped[0]!.index).toBeGreaterThan(parentCompleteIndex);
+    expect(payloadOf(stopped[0]!.event)).toMatchObject({ status: "success" });
   });
 });

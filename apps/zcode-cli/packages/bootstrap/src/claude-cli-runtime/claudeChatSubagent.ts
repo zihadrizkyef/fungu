@@ -53,6 +53,9 @@ export interface ClaudeSubagentTrackerDeps {
 interface RunningSubagent {
   agentType: string;
   description: string;
+  /** Port/giliran saat spawn; dipakai penutupan saat proses mati walau tidak ada giliran aktif. */
+  readonly port: ClaudeSubagentPort;
+  readonly turn: ActiveTurn;
 }
 
 /** Sesi anak milik satu subagent Claude (docs/fungu/subagent-panel-claude.md). */
@@ -248,8 +251,8 @@ export class ClaudeSubagentTracker {
    * `handbackDelivered` mencegah teks yang sama ditulis dua kali.
    */
   onTaskNotification(
-    port: ClaudeSubagentPort,
-    turn: ActiveTurn,
+    _port: ClaudeSubagentPort,
+    _turn: ActiveTurn | null,
     raw: Record<string, unknown>,
   ): void {
     const toolUseId = nonEmptyString(raw.tool_use_id);
@@ -266,7 +269,24 @@ export class ClaudeSubagentTracker {
       this.ensureChildStarted(entry);
       entry.transcript.delta("text", report);
     }
-    if (report || this.handbackDelivered.has(agentId)) this.completePending(agentId);
+    if (this.pendingFinishByAgentId.has(agentId)) {
+      this.completePending(agentId);
+      return;
+    }
+    // Laporan bisa tiba setelah giliran induk selesai tanpa pernah ada tool_result Agent
+    // (subagent latar). Status terminal adalah sinyal selesai; tutup transkrip dengan entry.turn.
+    const status = nonEmptyString(raw.status);
+    if (report && (status === "completed" || status === "failed")) {
+      this.stopChild(
+        entry,
+        agentId,
+        entry.port,
+        entry.turn,
+        normalizeToolCallId(toolUseId),
+        status !== "failed",
+        report,
+      );
+    }
   }
 
   /**
@@ -274,7 +294,7 @@ export class ClaudeSubagentTracker {
    * `[Subagent hand-back] …` tanpa `parent_tool_use_id`. Target = subagent terakhir yang masih
    * berjalan, punya transkrip anak, dan belum menerima teks laporan.
    */
-  onParentHandback(port: ClaudeSubagentPort, turn: ActiveTurn, text: string): void {
+  onParentHandback(_port: ClaudeSubagentPort, _turn: ActiveTurn | null, text: string): void {
     const report = stripSubagentHandBack(text);
     if (report === "") return;
     const agentId = [...this.running.keys()]
@@ -302,18 +322,21 @@ export class ClaudeSubagentTracker {
    * trusting the line kind: one assistant message can carry text and tool_use together, and the
    * parser classifies such a line as `tool_use` only.
    */
-  onChildEvent(port: ClaudeSubagentPort, turn: ActiveTurn, event: ClaudeEvent): void {
+  onChildEvent(port: ClaudeSubagentPort, turn: ActiveTurn | null, event: ClaudeEvent): void {
     const parentToolId = event.parentToolId;
     if (!parentToolId) return;
     const agentId = this.agentIdByToolCallId.get(normalizeToolCallId(parentToolId));
     if (!agentId) return;
-    // Ada sesi anak: tulis ke transkrip anak, tanpa SubagentMessage di sesi induk. Tanpa sesi
-    // anak (host lama / openChildSession gagal), perilaku ringkasan kartu dipertahankan persis.
+    // Ada sesi anak: tulis ke transkrip anak, tanpa SubagentMessage di sesi induk. Baris anak
+    // boleh datang setelah giliran induk selesai (subagent latar); transkrip anak memakai
+    // `entry.turn` sendiri sehingga tidak butuh `this.turn`. Tanpa sesi anak (host lama /
+    // openChildSession gagal), ringkasan kartu tetap butuh giliran aktif.
     const child = this.childByAgentId.get(agentId);
     if (child) {
       this.writeChildEvent(child, agentId, event);
       return;
     }
+    if (!turn) return;
     const messageId = messageIdOf(event.raw, () => `anon-${(this.anonCounter += 1)}`);
     contentBlocks(event.raw).forEach((block, index) => {
       // Laporan akhir subagent bukan aktivitas yang perlu ditampilkan; simpan untuk ringkasan kartu.
@@ -342,12 +365,15 @@ export class ClaudeSubagentTracker {
 
   /**
    * Turn end: no subagent may keep a row spinning. Status follows the turn outcome —
-   * user stop = cancelled, abnormal end = failed.
+   * user stop = cancelled, abnormal end = failed. Entry `pendingFinish` sengaja dibiarkan
+   * terbuka saat giliran non-cancelled: laporan subagent latar bisa datang setelah `result`
+   * induk, dan `completePending` menutupnya saat laporan tiba.
    */
   closeRunning(port: ClaudeSubagentPort, turn: ActiveTurn, status: "cancelled" | "failed"): void {
     for (const agentId of [...this.running.keys()]) {
       const child = this.childByAgentId.get(agentId);
       const pending = this.pendingFinishByAgentId.get(agentId);
+      if (status !== "cancelled" && pending) continue;
       // Penutupan tertunda yang sudah tahu hasil tool Agent tetap success/failed walau giliran
       // induk berakhir normal; hentikan pengguna tetap cancelled.
       const finalStatus =
@@ -370,6 +396,39 @@ export class ClaudeSubagentTracker {
         agentId,
         parentToolCallId: pending?.toolCallId ?? agentId,
         status: finalStatus,
+        ...(summary ? { result: truncate(summary, RESULT_LIMIT) } : {}),
+        ...(child ? { childSessionId: child.childSessionId } : {}),
+      });
+      this.running.delete(agentId);
+      this.pendingFinishByAgentId.delete(agentId);
+      this.handbackByAgentId.delete(agentId);
+      this.handbackDelivered.delete(agentId);
+    }
+    this.summaryLength.clear();
+    this.handbackToolIds.clear();
+  }
+
+  /**
+   * Proses CLI mati: tidak ada baris anak lagi, jadi semua sisa anak harus ditutup. Memakai
+   * port/giliran saat spawn (`entry.turn`) karena saat ini bisa tidak ada giliran aktif.
+   */
+  closeAllOnExit(status: "cancelled" | "failed", errorMessage?: string): void {
+    for (const agentId of [...this.running.keys()]) {
+      const run = this.running.get(agentId);
+      if (!run) continue;
+      const child = this.childByAgentId.get(agentId);
+      const pending = this.pendingFinishByAgentId.get(agentId);
+      const summary = pending?.summary;
+      if (child) {
+        child.transcript.finish(
+          status,
+          status === "failed" ? (errorMessage ?? summary ?? "Subagent did not report") : undefined,
+        );
+      }
+      run.port.emit(run.turn, SessionEventType.SubagentStopped, {
+        agentId,
+        parentToolCallId: pending?.toolCallId ?? agentId,
+        status,
         ...(summary ? { result: truncate(summary, RESULT_LIMIT) } : {}),
         ...(child ? { childSessionId: child.childSessionId } : {}),
       });
@@ -397,7 +456,7 @@ export class ClaudeSubagentTracker {
       nonEmptyString(input.subagent_type) ?? nonEmptyString(input.subagentType) ?? "general-purpose";
     const description =
       nonEmptyString(input.description) ?? truncate(nonEmptyString(input.prompt) ?? agentType, 160);
-    this.running.set(agentId, { agentType, description });
+    this.running.set(agentId, { agentType, description, port, turn });
     const background = input.run_in_background === true ? { background: true } : {};
     const open = this.deps.openChildSession?.();
     if (!open) {

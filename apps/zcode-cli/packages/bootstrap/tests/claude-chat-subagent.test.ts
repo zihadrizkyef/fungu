@@ -513,6 +513,81 @@ describe("sesi anak subagent Claude (H5)", () => {
       .join("");
     expect(messages).toContain("aktivitas lama");
   });
+
+  it("hentikan pengguna tetap menutup transkrip anak yang pendingFinish", async () => {
+    const { session, events, child, childEvents, resolveOpen } = createChildSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+    resolveOpen();
+    await settle();
+
+    // tool_result induk hanya pointer → pendingFinish (transkrip anak belum berteks).
+    feed(child, [toolResult("toolu_task", "  This agent's report was delivered as a message.")]);
+    await settle();
+    expect(events.some((event) => event.type === SessionEventType.SubagentStopped)).toBe(false);
+
+    session.stopTurn();
+    feed(child, [resultLine]);
+    await settle();
+
+    const stopped = events.filter((event) => event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toHaveLength(1);
+    expect(payloadOf(stopped[0]!).status).toBe("cancelled");
+    const complete = childEvents.at(-1);
+    expect(complete?.type).toBe(SessionEventType.TurnComplete);
+    expect(payloadOf(complete!).resultType).toBe("cancelled");
+
+    // Baris laporan yang telat tidak boleh menulis ulang ke transkrip yang sudah ditutup.
+    const countAfterCancel = childEvents.length;
+    feed(child, [
+      {
+        type: "assistant",
+        session_id: "claude_1",
+        parent_tool_use_id: "toolu_task",
+        message: {
+          id: "msg_late_handback",
+          content: [
+            { type: "tool_use", id: "toolu_late", name: "SubagentHandback", input: { message: "TELAT" } },
+          ],
+        },
+      },
+    ]);
+    await settle();
+    expect(childEvents).toHaveLength(countAfterCancel);
+    expect(events.filter((event) => event.type === SessionEventType.SubagentStopped)).toHaveLength(
+      1,
+    );
+  });
+
+  it("proses CLI mati menutup sisa anak yang menunggu laporan setelah result induk", async () => {
+    const { session, events, child, childEvents, resolveOpen } = createChildSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+    resolveOpen();
+    await settle();
+
+    feed(child, [toolResult("toolu_task", "  This agent's report was delivered as a message.")]);
+    feed(child, [resultLine]);
+    await settle();
+
+    // Giliran induk selesai tanpa menutup transkrip anak (laporan bisa datang setelah result).
+    expect(events.filter((event) => event.type === SessionEventType.TurnComplete)).toHaveLength(1);
+    expect(events.some((event) => event.type === SessionEventType.SubagentStopped)).toBe(false);
+    expect(childEvents.at(-1)?.type).not.toBe(SessionEventType.TurnComplete);
+
+    child.emit("close", 1, null);
+    await settle();
+
+    const stopped = events.filter((event) => event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toHaveLength(1);
+    expect(payloadOf(stopped[0]!).status).toBe("failed");
+    const lastChild = childEvents.at(-1);
+    expect(lastChild?.type).toBe(SessionEventType.TurnError);
+  });
 });
 
 describe("ringkasan kartu subagent Claude", () => {

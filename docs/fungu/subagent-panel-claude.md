@@ -22,7 +22,8 @@ Panel kanan (`openSubagentSessionFromSummary` di `packages/ui/src/v4/Conversatio
 - Isi panel bertambah selama subagent berjalan, **per pesan utuh**: Claude Code 2.1.335 tidak mengirim `stream_event` (delta per token) untuk subagent.
 - Laporan akhir subagent datang lewat tool `SubagentHandback` (`input.message`). Laporan itu tampil sebagai jawaban terakhir di panel, bukan sebagai baris tool, dan juga menjadi ringkasan di kartu.
 - Sumber laporan berurutan: (1) baris anak `tool_use SubagentHandback`; (2) `system/task_notification.handback_report.text` dengan `tool_use_id` induk (cadangan bila baris anak tidak ada/terlambat); (3) baris induk berbingkai `[Subagent hand-back]` (CLI lama). Teks yang sudah masuk tidak ditulis dua kali, dan baris induk itu tidak ditampilkan sebagai pesan user.
-- Bila `tool_result` induk (hanya pointer) tiba sebelum laporan, transkrip anak tidak ditutup dulu; penutupan menunggu laporan/teks anak atau akhir giliran (`pendingFinish`).
+- Bila `tool_result` induk (hanya pointer) tiba sebelum laporan, transkrip anak tidak ditutup dulu (`pendingFinish`); penutupan menunggu laporan/teks anak, hentikan pengguna, atau proses CLI mati.
+- Subagent latar bisa membuat giliran induk selesai (`TurnComplete`/`result`) lebih dulu. Baris anak, handback, dan `task_notification` yang datang sesudahnya tetap ditulis ke transkrip anak memakai giliran saat spawn; `SubagentStopped` boleh terbit setelah `TurnComplete` induk. Transkrip anak hanya ditutup oleh laporan/status terminal, hentikan pengguna, atau proses CLI mati — bukan oleh akhir giliran induk.
 - Indikator loading di sidebar menyala selama ada subagent yang berjalan, karena kini ada `childSessionId`.
 - Panel tetap bisa dibuka setelah aplikasi dimulai ulang (cold resume dari session store).
 - Ringkasan hasil di kartu tidak memuat bingkai harness `[Subagent hand-back]`.
