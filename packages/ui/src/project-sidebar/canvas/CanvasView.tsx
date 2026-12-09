@@ -15,6 +15,8 @@ import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
+import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.js";
+import { useCanvasNoteActions } from "@/project-sidebar/canvas/canvas-note-actions.js";
 import {
   buildCanvasModel,
   canvasBounds,
@@ -138,6 +140,9 @@ export const CanvasView = memo(function CanvasView({
   const restoreDraftFocusRef = useRef<string | null>(null);
   const markerId = `fungu-canvas-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
+  // Seret/resize catatan menulis geometri ke store catatan; peta tata letak kanvas tidak ikut.
+  const updateNoteGeometry = useCanvasNoteStore((state) => state.updateGeometry);
+
   // `activeTaskId` disimpan per workspace, jadi membaca semua workspace membuat beberapa
   // chat solid sekaligus padahal hanya satu yang terbuka di area kanan (keluhan 2026-12-02).
   // Kanvas menandai chat aktif workspace ini saja; pilihan (is-selected) tetap satu.
@@ -155,13 +160,6 @@ export const CanvasView = memo(function CanvasView({
     },
     [activeTaskId, activeWorkspaceKey, chatPanelHidden],
   );
-
-  const model = useMemo(
-    () =>
-      buildCanvasModel(tree, projects, collapsed, positions, sizes, promptDrafts),
-    [tree, projects, collapsed, positions, sizes, promptDrafts],
-  );
-  modelRef.current = model;
 
   const commitCamera = useCallback((next: CanvasCamera) => {
     cameraRef.current = next;
@@ -191,6 +189,39 @@ export const CanvasView = memo(function CanvasView({
     },
     [],
   );
+
+  // Fungu: catatan kanvas (docs/fungu/catatan-kanvas.md). Scope kanvas = Host, nilai yang sama
+  // dengan kunci tata letak; kanvas hanya menampilkan catatan milik scope ini.
+  const markUserAdjusted = useCallback(() => {
+    userAdjustedRef.current = true;
+  }, []);
+  const {
+    notes,
+    editingNoteId,
+    clearEditingNote,
+    createNote,
+    startNoteEdit,
+    commitNoteEdit,
+    deleteNote,
+  } = useCanvasNoteActions({
+    storageScope,
+    containerRef,
+    cameraRef,
+    commitCamera,
+    markUserAdjusted,
+    markSceneMoving,
+    collapsedRef,
+    setCollapsed,
+    setSelectedKey,
+    setSelectedProjectKey,
+  });
+
+  const model = useMemo(
+    () =>
+      buildCanvasModel(tree, projects, collapsed, positions, sizes, promptDrafts, notes),
+    [tree, projects, collapsed, positions, sizes, promptDrafts, notes],
+  );
+  modelRef.current = model;
 
   const fitView = useCallback(() => {
     const element = containerRef.current;
@@ -324,7 +355,11 @@ export const CanvasView = memo(function CanvasView({
       restoreDraftFocusRef.current = null;
       setReadDraftKey(null);
     }
-  }, [model.nodeByKey, readDraftKey, selectedKey, selectedProjectKey]);
+    // Catatan yang disembunyikan (project lepas fokus/dilipat) atau dihapus harus keluar dari mode edit.
+    if (editingNoteId && !model.nodeByKey.has(`note:${editingNoteId}`)) {
+      clearEditingNote();
+    }
+  }, [clearEditingNote, editingNoteId, model.nodeByKey, readDraftKey, selectedKey, selectedProjectKey]);
 
   const readingDraftNode = useMemo(
     () => (readDraftKey ? (model.drafts.find((node) => node.key === readDraftKey) ?? null) : null),
@@ -358,6 +393,7 @@ export const CanvasView = memo(function CanvasView({
     );
     element?.focus({ preventScroll: true });
   }, [readDraftKey]);
+
 
   const toggleCollapsed = useCallback((key: string) => {
     setCollapsed((current) => {
@@ -402,7 +438,14 @@ export const CanvasView = memo(function CanvasView({
         focusDraftNode(node, true);
         return;
       }
+      // Fungu: klik catatan hanya memilih; tidak membuka chat dan tidak mengubah panel kanan.
+      if (node.kind === "note") {
+        setSelectedProjectKey(null);
+        setSelectedKey((current) => (current === node.key ? null : node.key));
+        return;
+      }
       closeReadCard(false);
+
       setSelectedProjectKey((current) => (current === node.key ? null : node.key));
       setSelectedKey((current) => (current === node.key ? null : node.key));
     },
@@ -426,6 +469,7 @@ export const CanvasView = memo(function CanvasView({
     menu,
     openMenu,
     openDraftMenu,
+    openNoteMenu,
     handleContextMenu,
     closeMenu,
     menuElement,
@@ -433,6 +477,7 @@ export const CanvasView = memo(function CanvasView({
   } = useCanvasTaskMenu({
     containerRef,
     nodeByKey: model.nodeByKey,
+    getCamera: () => cameraRef.current,
     onSetTaskFocused,
     laterTaskKeys,
     onSetTaskLater,
@@ -445,6 +490,10 @@ export const CanvasView = memo(function CanvasView({
     onReadDraft: openDraftCard,
     onRunDraft: runDraft,
     onDeleteDraft: deleteDraft,
+    onCreateNote: (world) => createNote(null, world),
+    onCreateNoteInProject: (node) => createNote(node),
+    onStartNoteEdit: startNoteEdit,
+    onDeleteNote: deleteNote,
   });
 
   const zoomAt = useCallback(
@@ -529,7 +578,8 @@ export const CanvasView = memo(function CanvasView({
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (event.button !== 0 || dragCleanupRef.current) return;
       const target = event.target as HTMLElement;
-      if (target.closest("button")) return;
+      // Tombol node punya aksi sendiri; textarea catatan harus menerima klik/seleksi teks.
+      if (target.closest("button, input, textarea")) return;
       setHintHidden(true);
       closeMenu();
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
@@ -554,6 +604,12 @@ export const CanvasView = memo(function CanvasView({
             commitCamera({ ...cameraRef.current, x: point.x, y: point.y });
           },
           onNodeMove: (moveKey, point) => {
+            // Fungu: posisi catatan dimiliki store catatan, bukan peta tata letak kanvas, supaya
+            // Rapikan tidak ikut memindahkannya (docs/fungu/catatan-kanvas.md §Penyimpanan).
+            if (moveKey.startsWith("note:")) {
+              updateNoteGeometry(moveKey.slice("note:".length), point);
+              return;
+            }
             setPositions((previous) => {
               const next = { ...previous, [moveKey]: point };
               positionsRef.current = next;
@@ -561,6 +617,14 @@ export const CanvasView = memo(function CanvasView({
             });
           },
           onNodeResize: (resizeKey, size, position) => {
+            if (resizeKey.startsWith("note:")) {
+              updateNoteGeometry(resizeKey.slice("note:".length), {
+                width: size.width,
+                height: size.height,
+                ...position,
+              });
+              return;
+            }
             setSizes((previous) => {
               const next = { ...previous, [resizeKey]: size };
               sizesRef.current = next;
@@ -589,7 +653,8 @@ export const CanvasView = memo(function CanvasView({
         },
       );
     },
-    [activateNode, closeMenu, closeReadCard, commitCamera, endDrag, holdHudAside],
+    [activateNode, closeMenu, closeReadCard, commitCamera, endDrag, holdHudAside, updateNoteGeometry],
+
   );
 
   const handleDoubleClick = useCallback(
@@ -604,22 +669,33 @@ export const CanvasView = memo(function CanvasView({
       const node = modelRef.current?.nodeByKey.get(key);
       if (!node || node.kind === "task" || node.kind === "draft") return;
       event.preventDefault();
+      // Fungu: klik ganda catatan = edit inline (docs/fungu/catatan-kanvas.md).
+      if (node.kind === "note") {
+        startNoteEdit(node.note);
+        return;
+      }
       setSelectedKey(node.key);
       setSelectedProjectKey(node.key);
       toggleCollapsed(node.key);
     },
-    [toggleCollapsed],
+    [startNoteEdit, toggleCollapsed],
   );
 
   const handleNodeKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode) => {
       // Tombol di dalam node (pill lipat, +) punya aksi sendiri; jangan ikut membuka node.
       if (event.target !== event.currentTarget) return;
+      // Fungu: Enter/F2 pada catatan membuka edit inline; Spasi tetap hanya memilih.
+      if (node.kind === "note" && (event.key === "Enter" || event.key === "F2")) {
+        event.preventDefault();
+        startNoteEdit(node.note);
+        return;
+      }
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       activateNode(node);
     },
-    [activateNode],
+    [activateNode, startNoteEdit],
   );
 
   const zoomFromCenter = useCallback(
@@ -651,6 +727,7 @@ export const CanvasView = memo(function CanvasView({
   // dipilih atau ditutup (docs/fungu/kanvas.md).
   const menuTaskKey = menu?.kind === "task" ? menu.key : null;
   const menuDraftKey = menu?.kind === "draft" ? menu.key : null;
+  const menuNoteKey = menu?.kind === "note" ? menu.key : null;
 
   // Kartu baca menempel di kanan node (koordinat viewport, bukan scene) dan mengikuti pan/zoom.
   const readCardProjectName = useMemo(() => {
@@ -719,10 +796,15 @@ export const CanvasView = memo(function CanvasView({
         menuTaskKey={menuTaskKey}
         menuDraftKey={menuDraftKey}
         readingDraftKey={readDraftKey}
+        editingNoteId={editingNoteId}
+        menuNoteKey={menuNoteKey}
+
         isTaskActive={isTaskActive}
         onNodeKeyDown={handleNodeKeyDown}
         onOpenTaskMenu={openMenu}
         onOpenDraftMenu={openDraftMenu}
+        onOpenNoteMenu={openNoteMenu}
+        onNoteCommit={commitNoteEdit}
         {...(onCreateTaskInProject
           ? {
               onCreateChat: (node: CanvasProjectNode) => onCreateTaskInProject(node.project),
@@ -757,7 +839,7 @@ export const CanvasView = memo(function CanvasView({
       {menuElement}
       {renameElement}
 
-      {model.projects.length === 0 ? (
+      {model.projects.length === 0 && model.notes.length === 0 ? (
         <div className="fungu-canvas-empty" data-testid="fungu-canvas-empty">
           {loading ? (
             <p>{intl.formatMessage({ id: "common.loading" })}</p>

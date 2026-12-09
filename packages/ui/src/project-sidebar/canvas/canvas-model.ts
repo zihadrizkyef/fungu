@@ -2,6 +2,7 @@ import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar
 import { taskFocusKey } from "@/project-sidebar/focus.js";
 import { compareProjectTaskRows, projectKey } from "@/project-sidebar/view.js";
 import { getTaskListAttention, isTaskListRowActive } from "@/v4/taskListRowActivity.js";
+import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import { draftProjectKey, type PromptDraft } from "@/store/promptDraftStore.js";
 
 /** Synthetic node; its key never collides with project/task storage keys. */
@@ -16,7 +17,15 @@ export const CANVAS_SIZES = {
   blockGap: 40,
   projectX: 20,
   taskX: 244,
+  /** Fungu: ukuran awal catatan (docs/fungu/catatan-kanvas.md). */
+  noteWidth: 220,
+  noteHeight: 96,
 } as const;
+
+/** Fungu: catatan project diletakkan di kiri node project dengan jarak ini (px kanvas). */
+export const CANVAS_NOTE_LEFT_GAP = 50;
+/** Fungu: jarak antar catatan yang menumpuk di project yang sama. */
+export const CANVAS_NOTE_STACK_GAP = 14;
 
 export type CanvasTaskStatus = "idle" | "running" | "attention" | "error";
 
@@ -94,7 +103,25 @@ export interface CanvasProjectNode {
   height: number;
 }
 
-export type CanvasNode = CanvasProjectNode | CanvasTaskNode | CanvasDraftNode;
+export type CanvasNode = CanvasProjectNode | CanvasTaskNode | CanvasDraftNode | CanvasNoteNode;
+
+/**
+ * Fungu: catatan kanvas (docs/fungu/catatan-kanvas.md). Node ini murni tampilan user: bukan chat,
+ * bukan draf, dan tidak pernah menyentuh Host/CLI. Posisi/ukuran ada di record catatan, jadi
+ * `Rapikan` tidak memindahkannya.
+ */
+export interface CanvasNoteNode {
+  kind: "note";
+  /** `note:<id>`; tidak bentrok dengan projectKey/taskFocusKey/draft:<id>. */
+  key: string;
+  note: CanvasNote;
+  /** Kunci node project tempat catatan menempel; null = catatan bebas. */
+  projectNodeKey: string | null;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export interface CanvasModel {
   projects: CanvasProjectNode[];
@@ -102,6 +129,8 @@ export interface CanvasModel {
   tasks: CanvasTaskNode[];
   /** Fungu: visible draft nodes, in render order. */
   drafts: CanvasDraftNode[];
+  /** Fungu: visible note nodes (bebas + yang project-nya tampil). */
+  notes: CanvasNoteNode[];
   totalTaskCount: number;
   nodeByKey: Map<string, CanvasNode>;
 }
@@ -225,6 +254,7 @@ export function buildCanvasModel(
   positions: CanvasPositions,
   sizes: CanvasSizes,
   drafts: readonly PromptDraft[] = [],
+  notes: readonly CanvasNote[] = [],
 ): CanvasModel {
   const projectNodes: CanvasProjectNode[] = projects.map((project) => ({
     kind: "project",
@@ -334,22 +364,49 @@ export function buildCanvasModel(
     applyLayout(node, positions, sizes);
   }
 
+  // Fungu: catatan (docs/fungu/catatan-kanvas.md). Satu Host = satu daftar project, jadi
+  // projectId unik di sini. Catatan yang project-nya tidak tampil (tidak difokuskan atau sudah
+  // dihapus) ikut tersembunyi tanpa membuang datanya; catatan bebas selalu tampil.
+  const projectNodeById = new Map<string, CanvasProjectNode>();
+  for (const group of groups) {
+    if (group.node.project) projectNodeById.set(group.node.project.id, group.node);
+  }
+  const noteNodes: CanvasNoteNode[] = [];
+  for (const note of notes) {
+    const attached = note.projectId ? (projectNodeById.get(note.projectId) ?? null) : null;
+    if (note.projectId && !attached) continue;
+    if (attached && collapsed.has(attached.key)) continue;
+    const size = clampCanvasNodeSize(note.width, note.height);
+    noteNodes.push({
+      kind: "note",
+      key: `note:${note.id}`,
+      note,
+      projectNodeKey: attached ? attached.key : null,
+      x: note.x,
+      y: note.y,
+      width: size.width,
+      height: size.height,
+    });
+  }
+
   const nodeByKey = new Map<string, CanvasNode>();
   for (const group of groups) nodeByKey.set(group.node.key, group.node);
   for (const task of taskNodes) nodeByKey.set(task.key, task);
   for (const draft of draftNodes) nodeByKey.set(draft.key, draft);
+  for (const note of noteNodes) nodeByKey.set(note.key, note);
 
   return {
     projects: groups.map((group) => group.node),
     tasks: taskNodes,
     drafts: draftNodes,
+    notes: noteNodes,
     totalTaskCount: groups.reduce((total, group) => total + group.node.totalTaskCount, 0),
     nodeByKey,
   };
 }
 
 export function canvasBounds(model: CanvasModel): CanvasBounds {
-  const nodes: CanvasNode[] = [...model.projects, ...model.tasks, ...model.drafts];
+  const nodes: CanvasNode[] = [...model.projects, ...model.tasks, ...model.drafts, ...model.notes];
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
@@ -379,4 +436,22 @@ export function canvasEdgePath(
   const y2 = to.y + to.height / 2;
   const curve = Math.max(36, (x2 - x1) * 0.45);
   return `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2 - 1.5} ${y2}`;
+}
+
+/**
+ * Fungu: garis project → catatan (docs/fungu/catatan-kanvas.md §Tampilan). Catatan biasanya
+ * diletakkan di kiri project, jadi arahnya bisa berlawanan dengan garis struktur chat yang selalu
+ * kiri→kanan. Sisi yang dipakai adalah sisi project dan sisi catatan yang saling berhadapan.
+ */
+export function canvasNoteEdgePath(
+  from: Pick<CanvasNode, "x" | "y" | "width" | "height">,
+  to: Pick<CanvasNode, "x" | "y" | "width" | "height">,
+): string {
+  const noteOnLeft = to.x + to.width / 2 < from.x + from.width / 2;
+  const x1 = noteOnLeft ? from.x : from.x + from.width;
+  const y1 = from.y + from.height / 2;
+  const x2 = noteOnLeft ? to.x + to.width : to.x;
+  const y2 = to.y + to.height / 2;
+  const curve = Math.max(24, Math.abs(x2 - x1) * 0.45) * (noteOnLeft ? -1 : 1);
+  return `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2 + (noteOnLeft ? 1.5 : -1.5)} ${y2}`;
 }

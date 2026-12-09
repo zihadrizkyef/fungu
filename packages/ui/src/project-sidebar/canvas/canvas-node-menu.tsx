@@ -7,16 +7,20 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Archive, BookOpen, CircleCheck, Clock, Pencil, Play, Trash2 } from "lucide-react";
+import { Archive, BookOpen, CircleCheck, Clock, Pencil, Play, StickyNote, Trash2 } from "lucide-react";
+
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
+import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 import type {
   CanvasDraftNode,
   CanvasNode,
+  CanvasNoteNode,
+  CanvasPoint,
   CanvasProjectNode,
   CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
@@ -24,16 +28,43 @@ import type {
 const MENU_WIDTH_PX = 196;
 /** Menu node chat: Selesai, Nanti, Ganti nama, Arsipkan (empat item). */
 const MENU_HEIGHT_PX = 156;
-/** Menu node project: Tandai nanti / Fokuskan lagi, lalu Unfocus project (dua item). */
-const PROJECT_MENU_HEIGHT_PX = 88;
-/** Menu latar berisi Focus dan Add project. */
-const BACKGROUND_MENU_HEIGHT_PX = 84;
+/** Menu node project: Tandai nanti / Fokuskan lagi, Unfocus project, Tambah catatan. */
+const PROJECT_MENU_HEIGHT_PX = 128;
+/** Menu latar: Focus, Add project, Catatan baru. */
+const BACKGROUND_MENU_HEIGHT_PX = 124;
 /** Fungu: menu draf berisi Baca, Jalankan, dan Hapus (tiga item). */
 const DRAFT_MENU_HEIGHT_PX = 112;
+/** Fungu: menu catatan berisi Edit dan Hapus (dua item). */
+const NOTE_MENU_HEIGHT_PX = 84;
+
 const MENU_MARGIN_PX = 6;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * Titik kanvas (koordinat scene, bukan layar) di bawah kursor saat menu dibuka. Dipakai node
+ * catatan baru supaya lahir tepat di tempat klik kanan (docs/fungu/catatan-kanvas.md).
+ * Event keyboard tidak punya koordinat: pakai sudut kanan-bawah elemen pemicu.
+ */
+function pointerCanvasPoint(
+  canvas: HTMLElement,
+  event: ReactMouseEvent<HTMLElement>,
+  camera: { x: number; y: number; k: number },
+): CanvasPoint {
+  const rect = canvas.getBoundingClientRect();
+  const hasPointerPosition = event.clientX !== 0 || event.clientY !== 0;
+  const anchor = hasPointerPosition
+    ? { x: event.clientX, y: event.clientY }
+    : (() => {
+        const targetRect = event.currentTarget.getBoundingClientRect();
+        return { x: targetRect.right, y: targetRect.bottom };
+      })();
+  return {
+    x: (anchor.x - rect.left - camera.x) / camera.k,
+    y: (anchor.y - rect.top - camera.y) / camera.k,
+  };
 }
 
 /**
@@ -65,13 +96,16 @@ function placeMenu(
 /** State menu kanvas: satu menu terbuka sekaligus; kind menentukan isi menu. */
 type CanvasMenuState =
   | { kind: "task"; key: string; x: number; y: number }
-  | { kind: "project"; key: string; x: number; y: number }
+  | { kind: "project"; key: string; x: number; y: number; world: CanvasPoint }
   | { kind: "draft"; key: string; x: number; y: number }
-  | { kind: "background"; x: number; y: number };
+  | { kind: "note"; key: string; x: number; y: number }
+  | { kind: "background"; x: number; y: number; world: CanvasPoint };
 
 export interface CanvasTaskMenuOptions {
   containerRef: RefObject<HTMLDivElement | null>;
   nodeByKey: ReadonlyMap<string, CanvasNode>;
+  /** Fungu: kamera kanvas untuk menerjemahkan titik klik menjadi koordinat catatan baru. */
+  getCamera?: () => { x: number; y: number; k: number };
   /** Selesai = keluar dari daftar fokus (bukan arsip); Urungkan memfokuskan ulang. */
   onSetTaskFocused?: (task: ProjectTask, focused: boolean) => void;
   /** Fungu: kunci chat "Nanti" untuk memilih label item (Tandai nanti / Fokuskan lagi). */
@@ -94,6 +128,13 @@ export interface CanvasTaskMenuOptions {
   onReadDraft?: (draft: PromptDraft) => void;
   onRunDraft?: (draft: PromptDraft) => void;
   onDeleteDraft?: (draft: PromptDraft) => void;
+  /** Fungu: Catatan baru di menu latar, di titik kursor (docs/fungu/catatan-kanvas.md). */
+  onCreateNote?: (world: CanvasPoint) => void;
+  /** Fungu: Tambah catatan di menu node project; catatan ditempel ke project itu. */
+  onCreateNoteInProject?: (node: CanvasProjectNode) => void;
+  /** Fungu: Edit / Hapus di menu catatan. */
+  onStartNoteEdit?: (note: CanvasNote) => void;
+  onDeleteNote?: (note: CanvasNote) => void;
 }
 
 /** Ganti nama judul chat lewat dialog rename yang sama dengan baris sidebar. */
@@ -187,6 +228,7 @@ function CanvasArchiveMenuItem({
 export function useCanvasTaskMenu({
   containerRef,
   nodeByKey,
+  getCamera,
   onSetTaskFocused,
   laterTaskKeys,
   onSetTaskLater,
@@ -199,6 +241,10 @@ export function useCanvasTaskMenu({
   onReadDraft,
   onRunDraft,
   onDeleteDraft,
+  onCreateNote,
+  onCreateNoteInProject,
+  onStartNoteEdit,
+  onDeleteNote,
 }: CanvasTaskMenuOptions) {
   const { intl } = useZCodeIntl();
   const [menu, setMenu] = useState<CanvasMenuState | null>(null);
@@ -262,9 +308,14 @@ export function useCanvasTaskMenu({
       event.stopPropagation();
       const canvas = containerRef.current;
       if (!canvas) return;
-      setMenu({ kind: "background", ...placeMenu(canvas, event, BACKGROUND_MENU_HEIGHT_PX) });
+      const world = pointerCanvasPoint(canvas, event, getCamera?.() ?? { x: 0, y: 0, k: 1 });
+      setMenu({
+        kind: "background",
+        ...placeMenu(canvas, event, BACKGROUND_MENU_HEIGHT_PX),
+        world,
+      });
     },
-    [containerRef],
+    [containerRef, getCamera],
   );
 
   // Fungu: klik kanan node project membuka menu project; node tanpa project (tanpa proyek)
@@ -283,9 +334,22 @@ export function useCanvasTaskMenu({
         kind: "project",
         key: node.key,
         ...placeMenu(canvas, event, PROJECT_MENU_HEIGHT_PX),
+        world: pointerCanvasPoint(canvas, event, getCamera?.() ?? { x: 0, y: 0, k: 1 }),
       });
     },
-    [containerRef, openBackgroundMenu],
+    [containerRef, getCamera, openBackgroundMenu],
+  );
+
+  // Fungu: klik kanan catatan membuka menu Edit/Hapus (docs/fungu/catatan-kanvas.md).
+  const openNoteMenu = useCallback(
+    (event: ReactMouseEvent<HTMLElement>, node: CanvasNoteNode) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const canvas = containerRef.current;
+      if (!canvas) return;
+      setMenu({ kind: "note", key: node.key, ...placeMenu(canvas, event, NOTE_MENU_HEIGHT_PX) });
+    },
+    [containerRef],
   );
 
   // Klik kanan di kanvas (docs/fungu/kanvas.md): node project -> menu project; node chat
@@ -304,7 +368,7 @@ export function useCanvasTaskMenu({
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
       const key = nodeElement?.dataset.canvasNodeKey;
       const node = key ? (nodeByKey.get(key) ?? null) : null;
-      if (node?.kind === "task" || node?.kind === "draft") return;
+      if (node?.kind === "task" || node?.kind === "draft" || node?.kind === "note") return;
       event.preventDefault();
       if (node?.kind === "project") {
         openProjectMenu(event, node);
@@ -445,6 +509,20 @@ export function useCanvasTaskMenu({
         >
           <span>{intl.formatMessage({ id: "project.unfocus" })}</span>
         </button>
+        {onCreateNoteInProject ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="fungu-canvas-menu-add-note-project"
+            onClick={() => {
+              closeMenu();
+              onCreateNoteInProject(menuNode);
+            }}
+          >
+            <StickyNote className="size-3.5" aria-hidden="true" />
+            <span>{intl.formatMessage({ id: "project.canvasAddNote" })}</span>
+          </button>
+        ) : null}
       </div>
     );
   } else if (menu?.kind === "draft" && menuNode?.kind === "draft") {
@@ -498,6 +576,46 @@ export function useCanvasTaskMenu({
         </button>
       </div>
     );
+  } else if (menu?.kind === "note" && menuNode?.kind === "note") {
+    // Fungu: menu catatan hanya Edit dan Hapus. Tidak ada "Jadikan draf" (docs/fungu/catatan-kanvas.md):
+    // catatan tidak pernah dikirim ke agen, beda dari draf prompt.
+    const menuNote = menuNode.note;
+    menuElement = (
+      <div
+        className="fungu-canvas-menu"
+        data-canvas-menu=""
+        data-testid="fungu-canvas-menu-note"
+        role="menu"
+        aria-label={intl.formatMessage({ id: "project.canvasNoteMenu" })}
+        style={{ left: menu.x, top: menu.y }}
+      >
+        <button
+          type="button"
+          role="menuitem"
+          className="is-primary"
+          data-testid="fungu-canvas-menu-edit-note"
+          onClick={() => {
+            closeMenu();
+            onStartNoteEdit?.(menuNote);
+          }}
+        >
+          <Pencil className="size-3.5" aria-hidden="true" />
+          <span>{intl.formatMessage({ id: "project.canvasNoteEdit" })}</span>
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="fungu-canvas-menu-delete-note"
+          onClick={() => {
+            closeMenu();
+            onDeleteNote?.(menuNote);
+          }}
+        >
+          <Trash2 className="size-3.5" aria-hidden="true" />
+          <span>{intl.formatMessage({ id: "project.canvasNoteDelete" })}</span>
+        </button>
+      </div>
+    );
   } else if (menu?.kind === "background") {
     menuElement = (
       <div
@@ -531,6 +649,20 @@ export function useCanvasTaskMenu({
             <span>{intl.formatMessage({ id: "workspaceSidebar.addProject" })}</span>
           </button>
         ) : null}
+        {onCreateNote ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="fungu-canvas-menu-new-note"
+            onClick={() => {
+              closeMenu();
+              onCreateNote(menu.world);
+            }}
+          >
+            <StickyNote className="size-3.5" aria-hidden="true" />
+            <span>{intl.formatMessage({ id: "project.canvasNewNote" })}</span>
+          </button>
+        ) : null}
       </div>
     );
   }
@@ -548,6 +680,7 @@ export function useCanvasTaskMenu({
     menu,
     openMenu,
     openDraftMenu,
+    openNoteMenu,
     handleContextMenu,
     closeMenu,
     menuElement,
