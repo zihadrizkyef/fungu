@@ -1,7 +1,8 @@
 # Catatan di kanvas
 
-Status: 2026-12-09, **konsep** (belum diimplementasikan). Mockup:
-[design/catatan-kanvas.html](../../design/catatan-kanvas.html).
+Status: 2026-12-09, **konsep** (belum diimplementasikan). Mockup interaktif:
+[design/catatan-kanvas.html](../../design/catatan-kanvas.html) — buka di browser; data contoh
+tersimpan di localStorage mockup, tombol **Reset mockup** mengembalikannya.
 
 ## Masalah
 
@@ -37,7 +38,7 @@ tidak menyentuh Host, CLI, mesin luar, DB, atau protokol. Satu catatan bisa:
 
 ```text
  Klik kanan latar ──► "Catatan baru"          ──► catatan bebas di titik kursor, langsung mode edit
- Klik kanan project ──► "Tambah catatan"      ──► catatan menempel, ditaruh di kanan kolom chat-nya
+ Klik kanan project ──► "Tambah catatan"      ──► catatan menempel, ditaruh di kiri node project
                                                      │
                      ┌─────────────────┬─────────────┼───────────────┐
                      ▼                 ▼             ▼               ▼
@@ -52,7 +53,7 @@ tidak menyentuh Host, CLI, mesin luar, DB, atau protokol. Satu catatan bisa:
 | Aksi | Perilaku |
 | --- | --- |
 | Klik kanan latar → **Catatan baru** | Membuat catatan bebas di titik kursor dan langsung masuk mode edit. Item baru di menu latar, di bawah **Tambah project**. |
-| Klik kanan node project → **Tambah catatan** | Membuat catatan menempel ke project itu, di kanan kolom chat-nya, lalu mode edit. Node **Tanpa proyek** tidak punya item ini (pakai menu latar). |
+| Klik kanan node project → **Tambah catatan** | Membuat catatan menempel ke project itu, di **kiri** node project (catatan berikutnya menumpuk ke bawah) supaya garisnya tidak menembus kolom chat, lalu mode edit. Node **Tanpa proyek** tidak punya item ini (pakai menu latar). |
 | Klik catatan | Memilih (outline fokus). **Tidak** membuka chat dan tidak mengubah panel kanan. |
 | Klik dua kali / Enter / F2 | Mode edit: isi node menjadi `textarea` polos. Esc atau klik di luar menyimpan. Isi kosong saat keluar edit = catatan dihapus (tanpa toast; tidak ada yang hilang). |
 | Seret / resize | Sama dengan node lain. Batas ukuran sama (120×36 – 640×360). |

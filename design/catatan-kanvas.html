@@ -2,94 +2,488 @@
 <html lang="id">
 <head>
 <meta charset="utf-8" />
-<title>Fungu — Catatan di kanvas (mockup)</title>
+<title>Fungu — Catatan di kanvas (mockup interaktif)</title>
 <style>
   :root {
-    --bg: #f4efe6; --dot: rgba(43,38,32,.16); --edge: rgba(43,38,32,.34);
+    --bg: #f4efe6; --dot: rgba(43,38,32,.16); --edge: rgba(43,38,32,.34); --edge-arrow: rgba(43,38,32,.5);
     --project: #6f7d2f; --project-fill: rgba(111,125,47,.1);
     --task: #9a5f24; --task-fill: rgba(154,95,36,.09);
     --ink: #2b2620; --muted: rgba(43,38,32,.55);
     --note: rgba(43,38,32,.38); --note-fill: #fbf8f2;
-    --menu: #fffdf9; --menu-border: rgba(43,38,32,.14); --brand: #b86f0c;
+    --menu: #fffdf9; --menu-border: rgba(43,38,32,.14);
+    --brand: #b86f0c; --brand-strong: #9d5a04; --brand-ink: #fff8ec; --danger: #c0432f;
   }
   body.dark {
-    --bg: #191510; --dot: rgba(250,247,242,.11); --edge: rgba(214,208,197,.4);
+    --bg: #191510; --dot: rgba(250,247,242,.11); --edge: rgba(214,208,197,.4); --edge-arrow: rgba(214,208,197,.58);
     --project: #8f9d48; --project-fill: rgba(143,157,72,.13);
     --task: #b4772f; --task-fill: rgba(180,119,47,.13);
     --ink: #ece6dc; --muted: rgba(236,230,220,.55);
     --note: rgba(236,230,220,.36); --note-fill: #231e17;
-    --menu: #241f18; --menu-border: rgba(236,230,220,.14); --brand: #e59a2e;
+    --menu: #241f18; --menu-border: rgba(236,230,220,.14);
+    --brand: #e59a2e; --brand-strong: #e59a2e; --brand-ink: #241a0b; --danger: #e0604d;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 13px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
-  .canvas {
-    position: relative; height: 100vh; overflow: hidden;
-    background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px); background-size: 22px 22px;
-  }
-  .toggle { position: fixed; top: 12px; right: 12px; z-index: 9; padding: 6px 10px; border-radius: 6px;
-    border: 1px solid var(--menu-border); background: var(--menu); color: var(--ink); cursor: pointer; }
-  .node { position: absolute; border-radius: 7px; border: 2px solid; padding: 8px 10px;
-    display: flex; align-items: center; overflow: hidden; }
-  .project { border-color: var(--project); background: var(--project-fill); width: 170px; height: 48px; font-weight: 600; }
-  .task { border-color: var(--task); background: var(--task-fill); width: 236px; height: 44px; }
-  .draft { border: 2px dashed var(--task); background: transparent; width: 236px; height: 44px; opacity: .7; }
-  .note { border: 1px solid var(--note); background: var(--note-fill); width: 220px; height: 96px;
-    align-items: flex-start; white-space: pre-wrap; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-  .note.editing { outline: 2px solid var(--brand); outline-offset: 2px; padding: 0; }
-  .note textarea { width: 100%; height: 100%; border: 0; resize: none; padding: 8px 10px;
-    background: transparent; color: inherit; font: inherit; outline: none; }
-  svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .menu { position: absolute; min-width: 180px; padding: 4px; border-radius: 8px; background: var(--menu);
-    border: 1px solid var(--menu-border); box-shadow: 0 8px 24px rgba(0,0,0,.14); }
-  .menu div { padding: 6px 10px; border-radius: 5px; }
-  .menu div.hl { background: color-mix(in srgb, var(--brand) 16%, transparent); }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); user-select: none; }
+  #canvas { position: absolute; inset: 0; overflow: hidden; cursor: default; touch-action: none; }
+  #canvas.panning { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+
+  .node { position: absolute; border-radius: 7px; border: 2px solid; padding: 6px 10px; display: flex;
+    align-items: center; overflow: hidden; transition: opacity .15s; }
+  .node .t { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; word-break: break-word; }
+  .project { border-color: var(--project); background: var(--project-fill); font-weight: 600; justify-content: space-between; gap: 6px; }
+  .project .count { font-weight: 500; font-size: 11px; padding: 0 6px; border-radius: 9px; background: var(--project-fill); color: var(--muted); }
+  .task { border-color: var(--task); background: var(--task-fill); }
+  .task .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-right: 7px; flex: none; }
+  .draft { border-style: dashed; border-color: var(--task); background: transparent; opacity: .72; }
+  .note { border: 1px solid var(--note); background: var(--note-fill); align-items: flex-start; padding: 8px 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .note .t { white-space: pre-wrap; }
+  .note textarea { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; resize: none; padding: 8px 10px;
+    background: transparent; color: inherit; font: inherit; outline: none; user-select: text; }
+  .note.empty .t { color: var(--muted); }
+  .is-solid { background: var(--brand-strong) !important; border-color: var(--brand-strong) !important; color: var(--brand-ink); }
+  .is-solid .count { color: var(--brand-ink); background: rgba(255,255,255,.16); }
+  .is-picked { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .is-editing { outline: 2px solid var(--brand); outline-offset: 2px; cursor: text; }
+  .dim { opacity: .32; }
+  .rz { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+  .node:hover .rz::after { content: ""; position: absolute; right: 2px; bottom: 2px; width: 6px; height: 6px;
+    border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); }
+
+  .hud { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; z-index: 5; }
+  .hud button, .hud span { height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--menu-border);
+    background: var(--menu); color: var(--ink); font: inherit; display: inline-flex; align-items: center; }
+  .hud button { cursor: pointer; }
+  .hud button:hover { border-color: var(--brand); }
+  .hud .sep { width: 6px; border: 0; background: none; padding: 0; }
+  .hint { position: absolute; left: 12px; bottom: 12px; color: var(--muted); font-size: 12px; z-index: 5; max-width: 760px; }
+  .hint b { color: var(--ink); font-weight: 600; }
+
+  .menu { position: fixed; z-index: 20; min-width: 190px; padding: 4px; border-radius: 8px; background: var(--menu);
+    border: 1px solid var(--menu-border); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  .menu .it { padding: 6px 10px; border-radius: 5px; cursor: pointer; }
+  .menu .it:hover { background: color-mix(in srgb, var(--brand) 16%, transparent); }
+  .menu .it.danger { color: var(--danger); }
+  .menu .it.off { opacity: .45; pointer-events: none; }
   .menu hr { border: 0; border-top: 1px solid var(--menu-border); margin: 4px 0; }
-  .label { position: absolute; color: var(--muted); font-size: 12px; }
+  .menu .lbl { padding: 4px 10px 2px; font-size: 11px; color: var(--muted); }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; display: flex; gap: 12px;
+    align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 13px; }
+  .toast button { border: 0; background: none; color: var(--brand); font: inherit; font-weight: 600; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .node { transition: none; } }
 </style>
 </head>
 <body>
-<button class="toggle" onclick="document.body.classList.toggle('dark')">Terang / Gelap</button>
-<div class="canvas">
-  <svg>
-    <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0L8 4L0 8z" fill="var(--edge)"/></marker></defs>
-    <!-- struktur project -> chat (berpanah) -->
-    <path d="M230 144 C 260 144, 260 110, 284 110" stroke="var(--edge)" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
-    <path d="M230 144 C 260 144, 260 160, 284 160" stroke="var(--edge)" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
-    <path d="M230 144 C 260 144, 260 210, 284 210" stroke="var(--edge)" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
-    <!-- catatan menempel: putus-putus, tanpa panah -->
-    <path d="M520 110 C 560 110, 560 160, 590 160" stroke="var(--note)" stroke-width="1" stroke-dasharray="4 4" fill="none"/>
-  </svg>
-
-  <div class="node project" style="left:60px;top:120px">Fungu</div>
-  <div class="node task" style="left:284px;top:88px">Kanvas: catatan sebagai node</div>
-  <div class="node task" style="left:284px;top:138px">Notifikasi pengaturan</div>
-  <div class="node draft" style="left:284px;top:188px">Draf: refactor store fokus…</div>
-
-  <div class="node note" style="left:590px;top:112px">Ide: catatan bisa "Jadikan draf".
-Tanya: sinkron dua laptop?</div>
-
-  <div class="node note editing" style="left:120px;top:330px"><textarea>Belanja domain fungu.dev
-- cek harga
-- </textarea></div>
-  <span class="label" style="left:120px;top:436px">Catatan bebas · mode edit (Esc / klik luar = simpan)</span>
-
-  <span class="label" style="left:590px;top:214px">Catatan menempel ke project</span>
-
-  <div class="menu" style="left:470px;top:320px">
-    <div>Fokus…</div>
-    <div>Tambah project</div>
-    <div class="hl">Catatan baru</div>
-  </div>
-  <span class="label" style="left:470px;top:420px">Klik kanan latar</span>
-
-  <div class="menu" style="left:760px;top:320px">
-    <div>Edit</div>
-    <div>Jadikan draf</div>
-    <hr/>
-    <div>Hapus</div>
-  </div>
-  <span class="label" style="left:760px;top:430px">Klik kanan catatan</span>
+<div id="canvas">
+  <div id="world"><svg id="edges"></svg></div>
 </div>
+<div class="hud">
+  <button id="zout" title="Perkecil">−</button><span id="zpct">100%</span><button id="zin" title="Perbesar">+</button>
+  <button id="fit" title="Muat semua (F)">Muat semua</button>
+  <button id="tidy" title="Rapikan tata letak (catatan tidak ikut)">Rapikan</button>
+  <span class="sep"></span>
+  <button id="theme">Terang / Gelap</button>
+  <button id="reset" title="Kembalikan data contoh">Reset mockup</button>
+</div>
+<div class="hint">
+  <b>Klik kanan latar</b> → Catatan baru · <b>klik kanan project</b> → Tambah catatan · <b>klik dua kali catatan</b> / Enter = edit,
+  Esc / klik luar = simpan (kosong = hapus) · <b>klik kanan catatan</b> → Jadikan draf, Tempel/Lepas, Hapus · seret = pindah ·
+  pojok kanan bawah = ubah ukuran · seret latar = geser · Ctrl+roda = zoom · Delete = hapus catatan terpilih
+</div>
+
+<script>
+(() => {
+  const STORE = "fungu-mockup-catatan-v2";
+  const SZ = { pw: 170, ph: 48, tw: 236, th: 44, gap: 6, block: 40, px: 40, tx: 290, nw: 220, nh: 96 };
+  const clampSize = (w, h) => ({ w: Math.max(120, Math.min(640, w)), h: Math.max(36, Math.min(360, h)) });
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  const seed = () => ({
+    projects: [
+      { id: "fungu", name: "Fungu" },
+      { id: "pos", name: "Olsera POS" },
+    ],
+    tasks: [
+      { id: "t1", projectId: "fungu", title: "Kanvas: catatan sebagai node" },
+      { id: "t2", projectId: "fungu", title: "Notifikasi pengaturan", attention: true },
+      { id: "t3", projectId: "pos", title: "Perbaiki sinkron stok cabang" },
+      { id: "t4", projectId: "pos", title: "Laporan shift kasir" },
+    ],
+    drafts: [{ id: "d1", projectId: "fungu", text: "Refactor store fokus jadi satu pemilik" }],
+    notes: [
+      { id: "n1", projectId: "fungu", text: "Ide: catatan bisa \"Jadikan draf\".\nTanya: perlu sinkron dua laptop?", x: -280, y: 0, w: 220, h: 96 },
+      { id: "n2", projectId: null, text: "Minggu ini:\n- rilis kanvas\n- beres kuota Claude", x: 40, y: 380, w: 220, h: 96 },
+    ],
+    positions: {}, sizes: {}, collapsed: [], hidden: [],
+    cam: { x: 320, y: 70, k: 1 },
+  });
+
+  let S;
+  try { S = JSON.parse(localStorage.getItem(STORE)) || seed(); } catch { S = seed(); }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
+
+  const ui = { pickedProject: null, pickedNote: null, activeTask: null, editing: null };
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("canvas"), world = $("world"), edges = $("edges");
+  const els = new Map();
+
+  if (matchMedia("(prefers-color-scheme: dark)").matches) document.body.classList.add("dark");
+
+  // ---------- layout ----------
+  function layout() {
+    const nodes = [];
+    let y = 0;
+    for (const p of S.projects) {
+      if (S.hidden.includes(p.id)) continue;
+      const collapsed = S.collapsed.includes(p.id);
+      const tasks = S.tasks.filter((t) => t.projectId === p.id);
+      const drafts = S.drafts.filter((d) => d.projectId === p.id);
+      const pk = "project:" + p.id;
+      nodes.push({ key: pk, kind: "project", ref: p, projectId: p.id, x: SZ.px, y, w: SZ.pw, h: SZ.ph,
+        count: tasks.length });
+      const kids = collapsed ? [] : [
+        ...tasks.map((t) => ({ key: "task:" + t.id, kind: "task", ref: t })),
+        ...drafts.map((d) => ({ key: "draft:" + d.id, kind: "draft", ref: d })),
+      ];
+      kids.forEach((k, i) => nodes.push({ ...k, projectId: p.id, parent: pk, x: SZ.tx, y: y + i * (SZ.th + SZ.gap), w: SZ.tw, h: SZ.th }));
+      y += Math.max(1, kids.length) * (SZ.th + SZ.gap) + SZ.block;
+    }
+    for (const n of nodes) {
+      const pos = S.positions[n.key]; if (pos) { n.x = pos.x; n.y = pos.y; }
+      const s = S.sizes[n.key]; if (s) { n.w = s.w; n.h = s.h; }
+    }
+    const visibleProjects = new Set(nodes.filter((n) => n.kind === "project").map((n) => n.projectId));
+    const known = new Set(S.projects.map((p) => p.id));
+    for (const note of S.notes) {
+      // Project yang sudah tidak ada = catatan bebas; project lepas fokus/dilipat = catatan ikut tersembunyi.
+      const pid = note.projectId && known.has(note.projectId) ? note.projectId : null;
+      if (pid && (!visibleProjects.has(pid) || S.collapsed.includes(pid))) continue;
+      nodes.push({ key: "note:" + note.id, kind: "note", ref: note, projectId: pid,
+        parent: pid ? "project:" + pid : null, x: note.x, y: note.y, w: note.w, h: note.h });
+    }
+    return nodes;
+  }
+
+  // ---------- render ----------
+  let current = [];
+  function render() {
+    current = layout();
+    world.style.transform = `translate(${S.cam.x}px, ${S.cam.y}px) scale(${S.cam.k})`;
+    canvas.style.backgroundImage = `radial-gradient(var(--dot) ${1.2 * S.cam.k}px, transparent ${1.2 * S.cam.k}px)`;
+    canvas.style.backgroundSize = `${22 * S.cam.k}px ${22 * S.cam.k}px`;
+    canvas.style.backgroundPosition = `${S.cam.x}px ${S.cam.y}px`;
+    $("zpct").textContent = Math.round(S.cam.k * 100) + "%";
+
+    const byKey = new Map(current.map((n) => [n.key, n]));
+    for (const [key, el] of els) if (!byKey.has(key)) { el.remove(); els.delete(key); }
+
+    for (const n of current) {
+      let el = els.get(n.key);
+      if (!el) {
+        el = document.createElement("div");
+        el.dataset.key = n.key;
+        world.appendChild(el);
+        els.set(n.key, el);
+      }
+      el.className = "node " + n.kind;
+      el.style.left = n.x + "px"; el.style.top = n.y + "px";
+      el.style.width = n.w + "px"; el.style.height = n.h + "px";
+      const dim = ui.pickedProject && n.projectId !== ui.pickedProject;
+      el.classList.toggle("dim", Boolean(dim));
+      el.classList.toggle("is-solid", (n.kind === "project" && ui.pickedProject === n.projectId) || (n.kind === "task" && ui.activeTask === n.key));
+      el.classList.toggle("is-picked", n.kind === "note" && ui.pickedNote === n.ref.id && ui.editing !== n.ref.id);
+      el.classList.toggle("is-editing", n.kind === "note" && ui.editing === n.ref.id);
+
+      if (n.kind === "note" && ui.editing === n.ref.id) {
+        if (!el.querySelector("textarea")) {
+          el.innerHTML = "";
+          const ta = document.createElement("textarea");
+          ta.value = n.ref.text;
+          ta.placeholder = "Tulis catatan…";
+          ta.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); commitEdit(); }
+            e.stopPropagation();
+          });
+          ta.addEventListener("blur", () => commitEdit());
+          el.appendChild(ta);
+          const rz = document.createElement("div"); rz.className = "rz"; el.appendChild(rz);
+          requestAnimationFrame(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+        }
+        continue;
+      }
+      const lines = Math.max(1, Math.floor((n.h - (n.kind === "note" ? 16 : 12)) / 18));
+      let html = "";
+      let title = "";
+      if (n.kind === "project") { title = n.ref.name; html = `<span class="t" style="-webkit-line-clamp:${lines}">${esc(n.ref.name)}</span><span class="count">${n.count}</span>`; }
+      if (n.kind === "task") { title = n.ref.title; html = `${n.ref.attention ? '<span class="dot"></span>' : ""}<span class="t" style="-webkit-line-clamp:${lines}">${esc(n.ref.title)}</span>`; }
+      if (n.kind === "draft") { title = n.ref.text; html = `<span class="t" style="-webkit-line-clamp:${lines}">${esc(n.ref.text.split("\n")[0])}</span>`; }
+      if (n.kind === "note") { title = n.ref.text; html = `<span class="t" style="-webkit-line-clamp:${lines}">${esc(n.ref.text)}</span>`; }
+      el.title = title;
+      el.innerHTML = html + '<div class="rz"></div>';
+    }
+
+    // Edges: struktur project → chat/draf berpanah; project → catatan putus-putus tanpa panah.
+    const out = [`<defs><marker id="arw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--edge-arrow)"/></marker></defs>`];
+    for (const n of current) {
+      if (!n.parent) continue;
+      const p = byKey.get(n.parent); if (!p) continue;
+      // Anak di kanan: keluar dari tepi kanan project. Catatan di kiri: keluar dari tepi kiri.
+      const right = n.x + n.w / 2 >= p.x + p.w / 2;
+      const x1 = right ? p.x + p.w : p.x, y1 = p.y + p.h / 2;
+      const x2 = right ? n.x : n.x + n.w, y2 = n.y + n.h / 2;
+      const c = Math.max(30, Math.abs(x2 - x1) / 2) * (right ? 1 : -1);
+      const d = `M${x1} ${y1} C ${x1 + c} ${y1}, ${x2 - c} ${y2}, ${x2} ${y2}`;
+      const dim = ui.pickedProject && n.projectId !== ui.pickedProject ? ' opacity=".32"' : "";
+      out.push(n.kind === "note"
+        ? `<path d="${d}" stroke="var(--note)" stroke-width="1" stroke-dasharray="4 4" fill="none"${dim}/>`
+        : `<path d="${d}" stroke="var(--edge)" stroke-width="1.6" fill="none" marker-end="url(#arw)"${dim}/>`);
+    }
+    edges.innerHTML = out.join("");
+  }
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- helpers ----------
+  const toWorld = (cx, cy) => { const r = canvas.getBoundingClientRect(); return { x: (cx - r.left - S.cam.x) / S.cam.k, y: (cy - r.top - S.cam.y) / S.cam.k }; };
+  const nodeOf = (key) => current.find((n) => n.key === key);
+  const noteById = (id) => S.notes.find((n) => n.id === id);
+  const projectName = (id) => S.projects.find((p) => p.id === id)?.name ?? "";
+
+  function createNote(x, y, projectId) {
+    const note = { id: uid(), projectId, text: "", x, y, w: SZ.nw, h: SZ.nh };
+    S.notes.push(note);
+    ui.pickedNote = note.id; ui.editing = note.id;
+    save(); render();
+  }
+  function addNoteToProject(pid) {
+    const proj = nodeOf("project:" + pid);
+    // Catatan project ditaruh di kiri node project, supaya garisnya tidak menembus kolom chat.
+    const stack = S.notes.filter((n) => n.projectId === pid).length;
+    createNote(proj.x - 50 - SZ.nw, proj.y + stack * (SZ.nh + 14), pid);
+  }
+  function commitEdit() {
+    const id = ui.editing; if (!id) return;
+    const note = noteById(id);
+    const ta = els.get("note:" + id)?.querySelector("textarea");
+    ui.editing = null;
+    if (note && ta) {
+      const text = ta.value.replace(/\s+$/, "");
+      // Isi kosong = catatan dihapus tanpa toast (tidak ada isi yang hilang).
+      if (!text.trim()) { S.notes = S.notes.filter((n) => n.id !== id); ui.pickedNote = null; }
+      else { note.text = text; }
+    }
+    const el = els.get("note:" + id); if (el) el.innerHTML = "";
+    save(); render();
+  }
+  function startEdit(id) { ui.pickedNote = id; ui.editing = id; render(); }
+  function deleteNote(id) {
+    const i = S.notes.findIndex((n) => n.id === id); if (i < 0) return;
+    const [removed] = S.notes.splice(i, 1);
+    if (ui.pickedNote === id) ui.pickedNote = null;
+    save(); render();
+    toast("Catatan dihapus", () => { S.notes.splice(i, 0, removed); save(); render(); });
+  }
+
+  // ---------- toast ----------
+  let toastEl, toastTimer;
+  function toast(msg, undo) {
+    toastEl?.remove(); clearTimeout(toastTimer);
+    toastEl = document.createElement("div"); toastEl.className = "toast";
+    toastEl.innerHTML = `<span>${esc(msg)}</span>`;
+    if (undo) {
+      const b = document.createElement("button"); b.textContent = "Urungkan";
+      b.onclick = () => { undo(); toastEl.remove(); };
+      toastEl.appendChild(b);
+    }
+    document.body.appendChild(toastEl);
+    toastTimer = setTimeout(() => toastEl?.remove(), undo ? 7000 : 2600);
+  }
+
+  // ---------- context menu ----------
+  let menuEl;
+  function closeMenu() { menuEl?.remove(); menuEl = null; }
+  function openMenu(cx, cy, items) {
+    closeMenu();
+    menuEl = document.createElement("div"); menuEl.className = "menu";
+    for (const it of items) {
+      if (it === "-") { menuEl.appendChild(document.createElement("hr")); continue; }
+      const d = document.createElement("div");
+      if (it.label && !it.run) { d.className = "lbl"; d.textContent = it.label; menuEl.appendChild(d); continue; }
+      d.className = "it" + (it.danger ? " danger" : "") + (it.off ? " off" : "");
+      d.textContent = it.text;
+      d.onclick = () => { closeMenu(); it.run(); };
+      menuEl.appendChild(d);
+    }
+    document.body.appendChild(menuEl);
+    const r = menuEl.getBoundingClientRect();
+    menuEl.style.left = Math.min(cx, innerWidth - r.width - 8) + "px";
+    menuEl.style.top = Math.min(cy, innerHeight - r.height - 8) + "px";
+  }
+  const sim = (what) => () => toast(`Simulasi: ${what} (fitur yang sudah ada)`);
+
+  canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if (ui.editing) commitEdit();
+    const el = e.target.closest(".node");
+    const n = el && nodeOf(el.dataset.key);
+    if (!n) {
+      const w = toWorld(e.clientX, e.clientY);
+      openMenu(e.clientX, e.clientY, [
+        { text: "Fokus…", run: sim("dialog Fokus") },
+        { text: "Tambah project", run: sim("dialog Buat project") },
+        { text: "Catatan baru", run: () => createNote(w.x, w.y, null) },
+      ]);
+    } else if (n.kind === "project") {
+      const pid = n.projectId;
+      openMenu(e.clientX, e.clientY, [
+        { text: "Tandai nanti", run: sim("Tandai nanti") },
+        { text: "Tambah catatan", run: () => addNoteToProject(pid) },
+        "-",
+        { text: "Lepas fokus", run: () => {
+          S.hidden.push(pid); if (ui.pickedProject === pid) ui.pickedProject = null; save(); render();
+          toast(`${projectName(pid)} dilepas dari fokus — catatannya ikut tersembunyi`, () => { S.hidden = S.hidden.filter((h) => h !== pid); save(); render(); });
+        } },
+      ]);
+    } else if (n.kind === "note") {
+      const note = n.ref; ui.pickedNote = note.id; render();
+      const items = [{ text: "Edit", run: () => startEdit(note.id) }];
+      if (n.projectId) items.push({ text: "Jadikan draf", run: () => {
+        S.drafts.push({ id: uid(), projectId: n.projectId, text: note.text });
+        save(); render(); toast(`Draf dibuat di ${projectName(n.projectId)}; catatan tetap ada`);
+      } });
+      items.push("-");
+      if (n.projectId) items.push({ text: "Lepas dari project", run: () => { note.projectId = null; save(); render(); } });
+      const others = S.projects.filter((p) => p.id !== n.projectId && !S.hidden.includes(p.id));
+      if (others.length) {
+        items.push({ label: "Tempel ke project" });
+        for (const p of others) items.push({ text: p.name, run: () => { note.projectId = p.id; save(); render(); } });
+      }
+      items.push("-", { text: "Hapus", danger: true, run: () => deleteNote(note.id) });
+      openMenu(e.clientX, e.clientY, items);
+    } else if (n.kind === "task") {
+      openMenu(e.clientX, e.clientY, [
+        { text: "Selesaikan chat", run: sim("Selesaikan chat") },
+        { text: "Tandai nanti", run: sim("Tandai nanti") },
+        { text: "Ganti nama", run: sim("Ganti nama") },
+        { text: "Arsipkan chat", run: sim("Arsipkan chat") },
+      ]);
+    } else if (n.kind === "draft") {
+      openMenu(e.clientX, e.clientY, [
+        { text: "Jalankan", run: sim("draf dibuka di composer") },
+        { text: "Hapus", danger: true, run: () => {
+          const i = S.drafts.indexOf(n.ref); S.drafts.splice(i, 1); save(); render();
+          toast("Draf dihapus", () => { S.drafts.splice(i, 0, n.ref); save(); render(); });
+        } },
+      ]);
+    }
+  });
+
+  // ---------- pointer: pan / drag / resize / click ----------
+  let drag = null;
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    closeMenu();
+    if (e.target.closest("textarea")) return;
+    if (ui.editing) commitEdit();
+    const el = e.target.closest(".node");
+    const start = { sx: e.clientX, sy: e.clientY, moved: false };
+    if (!el) { drag = { ...start, mode: "pan", ox: S.cam.x, oy: S.cam.y }; canvas.classList.add("panning"); return; }
+    const n = nodeOf(el.dataset.key);
+    drag = { ...start, mode: e.target.classList.contains("rz") ? "resize" : "drag", key: n.key, ox: n.x, oy: n.y, ow: n.w, oh: n.h };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+    drag.moved = true;
+    if (drag.mode === "pan") { S.cam.x = drag.ox + dx; S.cam.y = drag.oy + dy; render(); return; }
+    const wx = dx / S.cam.k, wy = dy / S.cam.k;
+    const isNote = drag.key.startsWith("note:");
+    const note = isNote && noteById(drag.key.slice(5));
+    if (drag.mode === "drag") {
+      // Catatan menyimpan posisi di record-nya sendiri; node lain di peta posisi kanvas.
+      if (note) { note.x = drag.ox + wx; note.y = drag.oy + wy; }
+      else S.positions[drag.key] = { x: drag.ox + wx, y: drag.oy + wy };
+    } else {
+      const s = clampSize(drag.ow + wx, drag.oh + wy);
+      if (note) { note.w = s.w; note.h = s.h; } else S.sizes[drag.key] = s;
+    }
+    render();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!drag) return;
+    const d = drag; drag = null; canvas.classList.remove("panning");
+    if (d.moved) { save(); return; }
+    if (d.mode === "pan") { ui.pickedProject = null; ui.pickedNote = null; render(); return; }
+    if (d.mode !== "drag") return;
+    const n = nodeOf(d.key);
+    if (n.kind === "project") { ui.pickedProject = ui.pickedProject === n.projectId ? null : n.projectId; ui.pickedNote = null; }
+    if (n.kind === "task") { ui.activeTask = n.key; ui.pickedNote = null; }
+    if (n.kind === "draft") sim("draf dibuka di composer")();
+    // Klik catatan hanya memilih; tidak membuka chat dan tidak mengubah panel kanan.
+    if (n.kind === "note") { ui.pickedNote = n.ref.id; }
+    render();
+  });
+  canvas.addEventListener("dblclick", (e) => {
+    const el = e.target.closest(".node"); if (!el || e.target.closest("textarea")) return;
+    const n = nodeOf(el.dataset.key);
+    if (n.kind === "note") startEdit(n.ref.id);
+    if (n.kind === "project") {
+      const pid = n.projectId;
+      S.collapsed = S.collapsed.includes(pid) ? S.collapsed.filter((c) => c !== pid) : [...S.collapsed, pid];
+      save(); render();
+    }
+  });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      const r = canvas.getBoundingClientRect();
+      const k = Math.max(0.3, Math.min(2.5, S.cam.k * Math.exp(-e.deltaY * 0.0022)));
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      S.cam.x = mx - (mx - S.cam.x) * (k / S.cam.k); S.cam.y = my - (my - S.cam.y) * (k / S.cam.k); S.cam.k = k;
+    } else { S.cam.x -= e.deltaX; S.cam.y -= e.deltaY; }
+    save(); render();
+  }, { passive: false });
+
+  // ---------- keyboard ----------
+  window.addEventListener("keydown", (e) => {
+    if (ui.editing) return;
+    if (e.key === "Escape") { closeMenu(); ui.pickedNote = null; ui.pickedProject = null; render(); }
+    if ((e.key === "Enter" || e.key === "F2") && ui.pickedNote) { e.preventDefault(); startEdit(ui.pickedNote); }
+    if ((e.key === "Delete" || e.key === "Backspace") && ui.pickedNote) deleteNote(ui.pickedNote);
+    if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey) fit();
+  });
+
+  // ---------- HUD ----------
+  function zoomBy(f) {
+    const r = canvas.getBoundingClientRect(), mx = r.width / 2, my = r.height / 2;
+    const k = Math.max(0.3, Math.min(2.5, S.cam.k * f));
+    S.cam.x = mx - (mx - S.cam.x) * (k / S.cam.k); S.cam.y = my - (my - S.cam.y) * (k / S.cam.k); S.cam.k = k;
+    save(); render();
+  }
+  function fit() {
+    if (!current.length) return;
+    const r = canvas.getBoundingClientRect();
+    const x0 = Math.min(...current.map((n) => n.x)), y0 = Math.min(...current.map((n) => n.y));
+    const x1 = Math.max(...current.map((n) => n.x + n.w)), y1 = Math.max(...current.map((n) => n.y + n.h));
+    const pad = 70;
+    const k = Math.max(0.3, Math.min(1.4, (r.width - pad * 2) / (x1 - x0), (r.height - pad * 2) / (y1 - y0)));
+    S.cam = { k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k };
+    save(); render();
+  }
+  $("zin").onclick = () => zoomBy(1.2);
+  $("zout").onclick = () => zoomBy(1 / 1.2);
+  $("fit").onclick = fit;
+  // Rapikan hanya mengosongkan posisi/ukuran tata letak otomatis; catatan tidak ikut dipindah.
+  $("tidy").onclick = () => { S.positions = {}; S.sizes = {}; save(); render(); toast("Tata letak dirapikan — catatan tetap di tempatnya"); };
+  $("theme").onclick = () => document.body.classList.toggle("dark");
+  $("reset").onclick = () => { S = seed(); Object.assign(ui, { pickedProject: null, pickedNote: null, activeTask: null, editing: null }); save(); render(); };
+
+  render();
+})();
+</script>
 </body>
 </html>
