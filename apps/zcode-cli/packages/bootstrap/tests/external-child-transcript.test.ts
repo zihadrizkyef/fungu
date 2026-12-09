@@ -6,6 +6,7 @@ import {
   SessionEventType,
   type SessionEvent,
   type SessionId,
+  type SessionStorePort,
   type TraceContext,
 } from "@zcode/contracts";
 import { ExternalChildTranscript } from "../src/external-engine/childTranscript.js";
@@ -189,5 +190,36 @@ describe("ExternalChildTranscript", () => {
 
     expect(events).toHaveLength(countAfterFinish);
     expect(transcript.sessionId).toBe(childSessionId);
+  });
+
+  it("callID part tool sama dengan toolCallId event ToolCallScheduled", async () => {
+    const events: SessionEvent[] = [];
+    const parts: Array<Record<string, unknown>> = [];
+    const store = {
+      saveMessage: async () => undefined,
+      savePart: async (part: Record<string, unknown>) => {
+        parts.push(part);
+      },
+    } as unknown as SessionStorePort;
+    const transcript = new ExternalChildTranscript({
+      handle: Promise.resolve(fakeHandle(events)),
+      traceContext,
+      sessionStore: store,
+      workingDirectory: "/tmp/child",
+      agentName: "test-agent",
+    });
+
+    // Key mentah (Claude): event memakai id ternormalisasi, part harus memakai id yang sama.
+    transcript.start("halo");
+    transcript.toolStart("toolu_raw", "Read", { file_path: "a.ts" }, true);
+    transcript.toolFinish("toolu_raw", true, "isi");
+    await settle();
+
+    const scheduledId = events
+      .filter((event) => event.type === SessionEventType.ToolCallScheduled)
+      .map((event) => String((event.payload as Record<string, unknown>).toolCallId));
+    expect(scheduledId).toEqual(["tool_toolu_raw"]);
+    const toolPart = parts.find((part) => part.type === "tool");
+    expect(toolPart?.callID).toBe("tool_toolu_raw");
   });
 });

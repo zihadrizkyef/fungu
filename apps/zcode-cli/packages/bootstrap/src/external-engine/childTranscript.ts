@@ -13,6 +13,7 @@ import {
   createPartId,
   createQueryId,
   createSessionEvent,
+  createToolCallId,
   createTurnId,
   type Logger,
   type SessionId,
@@ -253,7 +254,9 @@ export class ExternalChildTranscript {
     await saveExternalToolPart(store, {
       sessionId,
       messageId: this.turn.assistantMessageId,
-      callId: key,
+      // Sama dengan id event (`startExternalTool`/`finishExternalTool` memakai
+      // `createToolCallId(key)`); tanpa ini part tidak bisa dipasangkan saat cold resume.
+      callId: String(createToolCallId(key)),
       record,
       status,
       output,

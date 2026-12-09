@@ -4,7 +4,7 @@
  * Guard "tanpa store / tanpa isi" tinggal di sini supaya `claudeChatSession` cukup memanggil
  * satu fungsi per baris dan tetap di bawah batas ukuran file modul.
  */
-import type { SessionId, SessionStorePort } from "@zcode/contracts";
+import { createToolCallId, type SessionId, type SessionStorePort } from "@zcode/contracts";
 import {
   saveClaudeAssistantMessage,
   saveClaudeToolPart,
@@ -55,7 +55,9 @@ export async function saveClaudeToolRow(
   await saveClaudeToolPart(context.sessionStore, {
     sessionId: context.sessionId,
     messageId: turn.assistantMessageId,
-    callId: key,
+    // Id yang sama dengan event ToolCallScheduled/ToolCallResult (`createToolCallId(key)`);
+    // map `tools` memakai id mentah, jadi part lama tidak bisa dipasangkan saat cold resume.
+    callId: String(createToolCallId(key)),
     record,
     status,
     output,

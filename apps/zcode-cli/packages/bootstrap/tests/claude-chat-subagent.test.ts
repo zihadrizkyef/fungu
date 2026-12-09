@@ -440,6 +440,59 @@ describe("sesi anak subagent Claude (H5)", () => {
     expect(childEvents.at(-1)?.type).toBe(SessionEventType.TurnComplete);
   });
 
+  it("baris induk [Subagent hand-back] (CLI lama) → laporan ke transkrip anak, bukan pesan user", async () => {
+    const { session, events, child, childEvents, resolveOpen } = createChildSession();
+    session.admitPrompt("pakai subagent", { traceContext });
+    await settle();
+    feed(child, [taskToolUse("toolu_task")]);
+    await settle();
+    resolveOpen();
+    await settle();
+
+    // tool_result induk hanya pointer dan datang sebelum laporan → penutupan ditunda.
+    feed(child, [toolResult("toolu_task", "  This agent's report was delivered as a message.")]);
+    await settle();
+    expect(events.some((event) => event.type === SessionEventType.SubagentStopped)).toBe(false);
+
+    // Versi CLI lama mengirim laporan sebagai baris INDUK berbingkai, tanpa parent_tool_use_id.
+    feed(child, [
+      {
+        type: "user",
+        session_id: "claude_1",
+        message: {
+          content: [
+            {
+              type: "text",
+              text:
+                "<agent-message from='x'>\n[Subagent hand-back] The text below is the final report " +
+                "of a subagent.\nThe report follows:\n  LAPORAN LAMA\n</agent-message>",
+            },
+          ],
+        },
+      },
+    ]);
+    await settle();
+
+    const streamingText = childEvents
+      .filter((event) => event.type === SessionEventType.ModelStreaming)
+      .map((event) => String(payloadOf(event).delta ?? ""))
+      .join("");
+    expect(streamingText).toContain("LAPORAN LAMA");
+    // Baris handback induk tidak boleh menjadi pesan user biasa / ringkasan kartu.
+    expect(events.filter((event) => event.type === SessionEventType.SubagentMessage)).toHaveLength(
+      0,
+    );
+
+    const stopped = events.filter((event) => event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toHaveLength(1);
+    expect(payloadOf(stopped[0]!)).toMatchObject({
+      status: "success",
+      childSessionId: childSessionIdOf("tool_toolu_task"),
+    });
+    expect(String(payloadOf(stopped[0]!).result)).toBe("LAPORAN LAMA");
+    expect(childEvents.at(-1)?.type).toBe(SessionEventType.TurnComplete);
+  });
+
   it("openChildSession menolak → SubagentSpawned tanpa childSessionId dan aktivitas kembali ke SubagentMessage", async () => {
     const { session, events, child, childEvents } = createChildSession({ failOpen: true });
     session.admitPrompt("pakai subagent", { traceContext });

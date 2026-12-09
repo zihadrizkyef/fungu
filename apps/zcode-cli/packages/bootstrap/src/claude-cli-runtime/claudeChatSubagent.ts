@@ -60,7 +60,17 @@ interface ChildTranscriptEntry {
   readonly transcript: ExternalChildTranscript;
   readonly childSessionId: string;
   readonly description: string;
+  /** Port/giliran induk saat spawn; dipakai penutupan tertunda untuk emit SubagentStopped. */
+  readonly port: ClaudeSubagentPort;
+  readonly turn: ActiveTurn;
   started: boolean;
+}
+
+/** Penutupan SubagentStopped yang ditunda sampai laporan anak benar-benar masuk. */
+interface PendingFinish {
+  success: boolean;
+  toolCallId: string;
+  summary: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -97,6 +107,20 @@ export function stripSubagentHandBack(text: string): string {
     .map((line) => line.replace(/^ {1,2}/u, ""))
     .join("\n");
   return report.trim();
+}
+
+/**
+ * Baris INDUK `user` berbingkai `[Subagent hand-back]` (versi CLI lama). Mengembalikan teks utuh
+ * bila ada, supaya sesi induk bisa merutekannya ke tracker dan tidak menampilkannya sebagai pesan
+ * user biasa.
+ */
+export function parentHandbackText(raw: Record<string, unknown>): string | null {
+  if (raw.type !== "user") return null;
+  const text = contentBlocks(raw)
+    .filter((block) => block.type === "text")
+    .map(textOfBlock)
+    .join("\n");
+  return text.includes(HANDBACK_FRAME_START) ? text : null;
 }
 
 function contentBlocks(raw: Record<string, unknown>): Array<Record<string, unknown>> {
@@ -162,6 +186,10 @@ export class ClaudeSubagentTracker {
   private readonly summaryLength = new Map<string, number>();
   /** agentId → laporan akhir dari tool `SubagentHandback` (dipakai sebagai ringkasan kartu). */
   private readonly handbackByAgentId = new Map<string, string>();
+  /** agentId yang laporannya sudah ditulis ke transkrip anak (dedup task_notification). */
+  private readonly handbackDelivered = new Set<string>();
+  /** agentId → penutupan tertunda karena tool_result induk datang sebelum laporan anak. */
+  private readonly pendingFinishByAgentId = new Map<string, PendingFinish>();
   /** id tool `SubagentHandback` (ternormalisasi) — tool_result-nya bukan tool row transkrip anak. */
   private readonly handbackToolIds = new Set<string>();
   /** agentId → transkrip sesi anak; hanya terisi bila host mendukung `openChildSession`. */
@@ -193,28 +221,80 @@ export class ClaudeSubagentTracker {
   ): void {
     if (!SUBAGENT_TOOL_NAMES.has(toolName)) return;
     const agentId = this.agentIdByToolCallId.get(toolCallId) ?? toolCallId;
-    if (!this.running.delete(agentId)) return;
+    if (!this.running.has(agentId)) return;
     // Ringkasan kartu: pakai laporan `SubagentHandback` bila ada; kalau tidak, buang bingkai
     // harness dari tool_result (Claude bisa mengirim laporan lewat salah satu dari keduanya).
     const report = this.handbackByAgentId.get(agentId);
-    this.handbackByAgentId.delete(agentId);
     const summary =
       text.trimStart().startsWith(HANDBACK_POINTER) && report
         ? report
         : stripSubagentHandBack(text);
-    // Tutup transkrip sesi anak sebelum SubagentStopped agar panel kanan menerima akhir giliran.
     const entry = this.childByAgentId.get(agentId);
-    if (entry) {
-      entry.transcript.finish(success ? "success" : "failed", success ? undefined : summary);
-      this.childByAgentId.delete(agentId);
+    // Bug 根因 (H7): Claude 2.1.335 mengirim tool_result induk (hanya pointer) SEBELUM baris
+    // laporan anak pada beberapa urutan. Menutup transkrip di sini membuat `finish()` menang
+    // sebelum laporan masuk, sehingga baris asisten tersimpan tanpa teks dan panel kanan kosong.
+    // Tunda penutupan selama belum ada teks laporan; handback/teks anak atau closeRunning
+    // (akhir giliran) yang menyelesaikannya.
+    if (entry && !this.hasChildText(entry) && !this.handbackDelivered.has(agentId)) {
+      this.pendingFinishByAgentId.set(agentId, { success, toolCallId, summary });
+      return;
     }
-    port.emit(turn, SessionEventType.SubagentStopped, {
-      agentId,
-      parentToolCallId: toolCallId,
-      status: success ? "success" : "failed",
-      result: truncate(summary, RESULT_LIMIT),
-      ...(entry ? { childSessionId: entry.childSessionId } : {}),
-    });
+    this.stopChild(entry, agentId, port, turn, toolCallId, success, summary);
+  }
+
+  /**
+   * Cadangan laporan: `system/task_notification` membawa `handback_report.text` (isi laporan yang
+   * sama dengan tool_use `SubagentHandback` anak). Dipakai bila baris anak tidak ada/terlambat;
+   * `handbackDelivered` mencegah teks yang sama ditulis dua kali.
+   */
+  onTaskNotification(
+    port: ClaudeSubagentPort,
+    turn: ActiveTurn,
+    raw: Record<string, unknown>,
+  ): void {
+    const toolUseId = nonEmptyString(raw.tool_use_id);
+    if (!toolUseId) return;
+    const agentId = this.agentIdByToolCallId.get(normalizeToolCallId(toolUseId));
+    if (!agentId) return;
+    const entry = this.childByAgentId.get(agentId);
+    if (!entry) return;
+    const handbackReport = isRecord(raw.handback_report) ? raw.handback_report : undefined;
+    const report = nonEmptyString(handbackReport?.text);
+    if (report && !this.handbackDelivered.has(agentId)) {
+      this.handbackByAgentId.set(agentId, report);
+      this.handbackDelivered.add(agentId);
+      this.ensureChildStarted(entry);
+      entry.transcript.delta("text", report);
+    }
+    if (report || this.handbackDelivered.has(agentId)) this.completePending(agentId);
+  }
+
+  /**
+   * Jalur cadangan versi CLI lama: laporan datang sebagai baris INDUK `user` berbingkai
+   * `[Subagent hand-back] …` tanpa `parent_tool_use_id`. Target = subagent terakhir yang masih
+   * berjalan, punya transkrip anak, dan belum menerima teks laporan.
+   */
+  onParentHandback(port: ClaudeSubagentPort, turn: ActiveTurn, text: string): void {
+    const report = stripSubagentHandBack(text);
+    if (report === "") return;
+    const agentId = [...this.running.keys()]
+      .reverse()
+      .find((candidate) => {
+        const entry = this.childByAgentId.get(candidate);
+        return (
+          entry !== undefined &&
+          !this.hasChildText(entry) &&
+          !this.handbackDelivered.has(candidate)
+        );
+      });
+    if (!agentId) return;
+    const entry = this.childByAgentId.get(agentId);
+    if (!entry) return;
+    this.handbackByAgentId.set(agentId, report);
+    this.handbackDelivered.add(agentId);
+    this.ensureChildStarted(entry);
+    entry.transcript.delta("text", report);
+    this.completePending(agentId);
   }
 
   /**
@@ -267,20 +347,38 @@ export class ClaudeSubagentTracker {
   closeRunning(port: ClaudeSubagentPort, turn: ActiveTurn, status: "cancelled" | "failed"): void {
     for (const agentId of [...this.running.keys()]) {
       const child = this.childByAgentId.get(agentId);
+      const pending = this.pendingFinishByAgentId.get(agentId);
+      // Penutupan tertunda yang sudah tahu hasil tool Agent tetap success/failed walau giliran
+      // induk berakhir normal; hentikan pengguna tetap cancelled.
+      const finalStatus =
+        status === "cancelled"
+          ? "cancelled"
+          : pending
+            ? pending.success
+              ? "success"
+              : "failed"
+            : status;
+      const summary = pending?.summary;
       if (child) {
-        child.transcript.finish(status);
+        child.transcript.finish(
+          finalStatus,
+          finalStatus === "failed" ? (summary ?? "Subagent did not report") : undefined,
+        );
         this.childByAgentId.delete(agentId);
       }
       port.emit(turn, SessionEventType.SubagentStopped, {
         agentId,
-        parentToolCallId: agentId,
-        status,
+        parentToolCallId: pending?.toolCallId ?? agentId,
+        status: finalStatus,
+        ...(summary ? { result: truncate(summary, RESULT_LIMIT) } : {}),
         ...(child ? { childSessionId: child.childSessionId } : {}),
       });
     }
     this.running.clear();
     this.summaryLength.clear();
     this.handbackByAgentId.clear();
+    this.handbackDelivered.clear();
+    this.pendingFinishByAgentId.clear();
     this.handbackToolIds.clear();
     this.childByAgentId.clear();
   }
@@ -329,7 +427,14 @@ export class ClaudeSubagentTracker {
       logger: this.deps.logger?.(),
       agentName: CLAUDE_CLI_AGENT_NAME,
     });
-    this.childByAgentId.set(agentId, { transcript, childSessionId, description, started: false });
+    this.childByAgentId.set(agentId, {
+      transcript,
+      childSessionId,
+      description,
+      port,
+      turn,
+      started: false,
+    });
     // Record sesi anak harus ada sebelum SubagentSpawned (syarat `seedSubagents` di proyeksi),
     // jadi pembukaan sesi dan append-nya berjalan di antrean event induk yang sama.
     port.enqueue(async () => {
@@ -370,22 +475,23 @@ export class ClaudeSubagentTracker {
     event: ClaudeEvent,
   ): void {
     const transcript = entry.transcript;
-    const ensureStarted = (): void => {
-      if (entry.started) return;
-      entry.started = true;
-      transcript.start(entry.description);
-    };
+    const ensureStarted = (): void => this.ensureChildStarted(entry);
     const messageId = messageIdOf(event.raw, () => `anon-${(this.anonCounter += 1)}`);
     for (const [index, block] of contentBlocks(event.raw).entries()) {
       // Laporan akhir tetap disimpan untuk ringkasan kartu, lalu tampil sebagai jawaban anak.
       if (block.type === "tool_use" && toolNameOf(block) === HANDBACK_TOOL_NAME) {
         const input = isRecord(block.input) ? block.input : {};
         const message = nonEmptyString(input.message);
-        if (message) this.handbackByAgentId.set(agentId, message);
+        if (message) {
+          this.handbackByAgentId.set(agentId, message);
+          this.handbackDelivered.add(agentId);
+        }
         const rawId = nonEmptyString(block.id);
         if (rawId) this.handbackToolIds.add(normalizeToolCallId(rawId));
         ensureStarted();
         if (message) transcript.delta("text", message);
+        // tool_result induk bisa datang lebih dulu; laporan yang baru tiba menyelesaikan penutupan.
+        if (message) this.completePending(agentId);
         continue;
       }
       switch (block.type) {
@@ -401,7 +507,10 @@ export class ClaudeSubagentTracker {
           }
           ensureStarted();
           const delta = this.suffixOf(`${messageId}:${index}`, text);
-          if (delta !== "") transcript.delta("text", delta);
+          if (delta !== "") {
+            transcript.delta("text", delta);
+            this.completePending(agentId);
+          }
           continue;
         }
         case "thinking": {
@@ -440,6 +549,68 @@ export class ClaudeSubagentTracker {
           break;
       }
     }
+  }
+
+  private ensureChildStarted(entry: ChildTranscriptEntry): void {
+    if (entry.started) return;
+    entry.started = true;
+    entry.transcript.start(entry.description);
+  }
+
+  /** `true` bila transkrip anak sudah punya teks jawaban (thinking saja tidak dihitung). */
+  private hasChildText(entry: ChildTranscriptEntry): boolean {
+    return entry.transcript.turn.segments.some(
+      (segment) => segment.kind === "text" && segment.text.trim() !== "",
+    );
+  }
+
+  /** Menyelesaikan SubagentStopped yang ditunda setelah laporan/teks anak masuk. */
+  private completePending(agentId: string): void {
+    const pending = this.pendingFinishByAgentId.get(agentId);
+    if (!pending) return;
+    const entry = this.childByAgentId.get(agentId);
+    if (!entry) {
+      this.pendingFinishByAgentId.delete(agentId);
+      this.running.delete(agentId);
+      return;
+    }
+    const report = this.handbackByAgentId.get(agentId);
+    this.stopChild(
+      entry,
+      agentId,
+      entry.port,
+      entry.turn,
+      pending.toolCallId,
+      pending.success,
+      report ?? pending.summary,
+    );
+  }
+
+  /** Menutup transkrip anak + SubagentStopped sekali untuk satu agentId. */
+  private stopChild(
+    entry: ChildTranscriptEntry | undefined,
+    agentId: string,
+    port: ClaudeSubagentPort,
+    turn: ActiveTurn,
+    toolCallId: string,
+    success: boolean,
+    summary: string,
+  ): void {
+    if (entry) {
+      entry.transcript.finish(success ? "success" : "failed", success ? undefined : summary);
+      this.childByAgentId.delete(agentId);
+    }
+    this.running.delete(agentId);
+    this.pendingFinishByAgentId.delete(agentId);
+    this.handbackByAgentId.delete(agentId);
+    this.handbackDelivered.delete(agentId);
+    port.emit(turn, SessionEventType.SubagentStopped, {
+      agentId,
+      parentToolCallId: toolCallId,
+      status: success ? "success" : "failed",
+      result: truncate(summary, RESULT_LIMIT),
+      ...(entry ? { childSessionId: entry.childSessionId } : {}),
+    });
   }
 
   private appendText(

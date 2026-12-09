@@ -63,7 +63,7 @@ import {
   type AutoStartPort,
 } from "./claudeChatAutoStart.js";
 import { ClaudeQuotaTracker } from "./claudeChatQuota.js";
-import { ClaudeSubagentTracker } from "./claudeChatSubagent.js";
+import { ClaudeSubagentTracker, parentHandbackText } from "./claudeChatSubagent.js";
 import type { ActiveTurn, ClaudeToolRecord } from "./claudeChatTurn.js";
 import {
   saveClaudeAssistantRow,
@@ -740,6 +740,26 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     if (event.parentToolId) {
       const activeTurn = this.turn;
       if (activeTurn) this.subagents.onChildEvent(this.streamPort, activeTurn, event);
+      return;
+    }
+
+    // Versi CLI lama mengirim laporan subagent sebagai baris INDUK `user` berbingkai
+    // `[Subagent hand-back]`. Rutekan ke tracker dan jangan pernah tampilkan sebagai pesan user.
+    const parentHandback = parentHandbackText(raw);
+    if (parentHandback !== null) {
+      const activeTurn = this.turn;
+      if (activeTurn) {
+        this.subagents.onParentHandback(this.streamPort, activeTurn, parentHandback);
+      }
+      return;
+    }
+    // Cadangan laporan (Claude 2.1.335): `system/task_notification` membawa `handback_report.text`
+    // yang sama dengan tool_use `SubagentHandback` anak (docs/fungu/subagent-panel-claude.md).
+    if (raw.type === "system" && raw.subtype === "task_notification") {
+      const activeTurn = this.turn;
+      if (activeTurn) {
+        this.subagents.onTaskNotification(this.streamPort, activeTurn, raw);
+      }
       return;
     }
 
