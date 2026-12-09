@@ -89,6 +89,31 @@ function withoutHandbackChildLines(lines: string[]): string[] {
   );
 }
 
+/** Buang baris `system/task_notification` (untuk menguji penutupan oleh handback saja). */
+function withoutTaskNotification(lines: string[]): string[] {
+  return lines.filter((line) => {
+    const raw = JSON.parse(line) as { type?: string; subtype?: string };
+    return !(raw.type === "system" && raw.subtype === "task_notification");
+  });
+}
+
+function hasParentAgentResult(lines: string[]): boolean {
+  return lines.some((line) => {
+    const raw = JSON.parse(line) as {
+      type?: string;
+      parent_tool_use_id?: string | null;
+      message?: { content?: Array<{ type?: string; tool_use_id?: string }> };
+    };
+    return (
+      raw.type === "user" &&
+      (raw.parent_tool_use_id ?? null) === null &&
+      (raw.message?.content ?? []).some(
+        (block) => block.type === "tool_result" && block.tool_use_id === "toolu_builtin_agent",
+      )
+    );
+  });
+}
+
 /** Pindahkan tool_result induk ke sebelum baris handback anak (urutan pendingFinish). */
 function parentResultBeforeHandback(lines: string[]): string[] {
   const parentResultIndex = lines.findIndex((line) => {
@@ -128,7 +153,11 @@ function parentResultBeforeHandback(lines: string[]): string[] {
  * Urutan subagent latar: `tool_result` Agent (pointer) lalu `result` induk SELESAI lebih dulu,
  * baru semua baris anak (tool, handback, task_notification) menyusul.
  */
-function lateChildLinesAfterParentResult(lines: string[]): string[] {
+function lateChildLinesAfterParentResult(
+  lines: string[],
+  options: { includeParentResult?: boolean } = {},
+): string[] {
+  const includeParentResult = options.includeParentResult ?? true;
   const head: string[] = [];
   const late: string[] = [];
   let parentResult = "";
@@ -180,8 +209,9 @@ function lateChildLinesAfterParentResult(lines: string[]): string[] {
     }
     late.push(line);
   }
-  expect(parentResult).not.toBe("");
   expect(resultLine).not.toBe("");
+  if (!includeParentResult) return [...head, resultLine, ...late];
+  expect(parentResult).not.toBe("");
   return [...head, parentResult, resultLine, ...late];
 }
 
@@ -400,6 +430,70 @@ describe("replay stream subagent Claude built-in (H7)", () => {
     const { events, childEvents } = await replay(lines);
 
     expect(lines.some((line) => line.includes('"name":"SubagentHandback"'))).toBe(false);
+
+    const text = childTextOf(childEvents);
+    expect(text).toContain(REPORT);
+    expect(text.split(REPORT)).toHaveLength(2);
+
+    const childComplete = childEvents.at(-1);
+    expect(childComplete?.type).toBe(SessionEventType.TurnComplete);
+    expect(String(payloadOf(childComplete!).response)).toContain(REPORT);
+
+    const parentCompleteIndex = events.findIndex(
+      (event) => event.type === SessionEventType.TurnComplete,
+    );
+    const stopped = events
+      .map((event, index) => ({ event, index }))
+      .filter((entry) => entry.event.type === SessionEventType.SubagentStopped);
+    expect(stopped).toHaveLength(1);
+    expect(stopped[0]!.index).toBeGreaterThan(parentCompleteIndex);
+    expect(payloadOf(stopped[0]!.event)).toMatchObject({ status: "success" });
+  });
+
+  it("tanpa tool_result Agent: handback anak setelah result menutup transkrip (laporan masuk sekali)", async () => {
+    const lines = lateChildLinesAfterParentResult(
+      withoutTaskNotification(await readFixtureLines()),
+      { includeParentResult: false },
+    );
+    // Urutan yang diuji benar-benar tidak punya tool_result Agent.
+    expect(hasParentAgentResult(lines)).toBe(false);
+    expect(lines.some((line) => line.includes('"name":"SubagentHandback"'))).toBe(true);
+
+    const { events, childEvents } = await replay(lines);
+
+    const text = childTextOf(childEvents);
+    expect(text).toContain(REPORT);
+    expect(text.split(REPORT)).toHaveLength(2);
+
+    const childComplete = childEvents.at(-1);
+    expect(childComplete?.type).toBe(SessionEventType.TurnComplete);
+    expect(payloadOf(childComplete!).resultType).toBe("success");
+    expect(String(payloadOf(childComplete!).response)).toContain(REPORT);
+
+    const parentCompleteIndex = events.findIndex(
+      (event) => event.type === SessionEventType.TurnComplete,
+    );
+    const stopped = events
+      .map((event, index) => ({ event, index }))
+      .filter((entry) => entry.event.type === SessionEventType.SubagentStopped);
+    expect(parentCompleteIndex).toBeGreaterThanOrEqual(0);
+    expect(stopped).toHaveLength(1);
+    expect(stopped[0]!.index).toBeGreaterThan(parentCompleteIndex);
+    expect(payloadOf(stopped[0]!.event)).toMatchObject({
+      status: "success",
+      childSessionId: CHILD_SESSION_ID,
+    });
+  });
+
+  it("tanpa tool_result Agent: hanya task_notification terminal yang menutup transkrip", async () => {
+    const lines = lateChildLinesAfterParentResult(
+      withoutHandbackChildLines(await readFixtureLines()),
+      { includeParentResult: false },
+    );
+    expect(hasParentAgentResult(lines)).toBe(false);
+    expect(lines.some((line) => line.includes('"name":"SubagentHandback"'))).toBe(false);
+
+    const { events, childEvents } = await replay(lines);
 
     const text = childTextOf(childEvents);
     expect(text).toContain(REPORT);

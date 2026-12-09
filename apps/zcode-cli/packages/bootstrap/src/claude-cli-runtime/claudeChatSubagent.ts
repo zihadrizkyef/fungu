@@ -314,7 +314,8 @@ export class ClaudeSubagentTracker {
     this.handbackDelivered.add(agentId);
     this.ensureChildStarted(entry);
     entry.transcript.delta("text", report);
-    this.completePending(agentId);
+    if (this.pendingFinishByAgentId.has(agentId)) this.completePending(agentId);
+    else this.stopChild(entry, agentId, entry.port, entry.turn, agentId, true, report);
   }
 
   /**
@@ -373,7 +374,11 @@ export class ClaudeSubagentTracker {
     for (const agentId of [...this.running.keys()]) {
       const child = this.childByAgentId.get(agentId);
       const pending = this.pendingFinishByAgentId.get(agentId);
-      if (status !== "cancelled" && pending) continue;
+      // Bug 根因 (uji jendela 2026-12-09): subagent latar bisa selesai TANPA `tool_result` Agent,
+      // sehingga `pendingFinish` tidak pernah terisi; menutup entry di akhir giliran induk membuat
+      // laporan yang datang sesudahnya hilang. Selama masih ada transkrip anak, tunggu sinyal
+      // selesai eksplisit: handback anak, task_notification terminal, atau proses mati.
+      if (status !== "cancelled" && child) continue;
       // Penutupan tertunda yang sudah tahu hasil tool Agent tetap success/failed walau giliran
       // induk berakhir normal; hentikan pengguna tetap cancelled.
       const finalStatus =
@@ -549,8 +554,12 @@ export class ClaudeSubagentTracker {
         if (rawId) this.handbackToolIds.add(normalizeToolCallId(rawId));
         ensureStarted();
         if (message) transcript.delta("text", message);
-        // tool_result induk bisa datang lebih dulu; laporan yang baru tiba menyelesaikan penutupan.
-        if (message) this.completePending(agentId);
+        // Handback = laporan final = sinyal selesai eksplisit. Bila tool_result induk sudah lebih
+        // dulu, completePending yang menutup; bila tidak pernah ada (subagent latar), tutup di sini.
+        if (message) {
+          if (this.pendingFinishByAgentId.has(agentId)) this.completePending(agentId);
+          else this.stopChild(entry, agentId, entry.port, entry.turn, agentId, true, message);
+        }
         continue;
       }
       switch (block.type) {
