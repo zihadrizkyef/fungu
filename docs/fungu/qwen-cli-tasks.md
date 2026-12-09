@@ -21,7 +21,7 @@
 
 | ID | Task | Status | Bergantung | Risiko |
 | --- | --- | --- | --- | --- |
-| Q0 | Probe singkat: pastikan fakta source pada binary terpasang | in-progress (2026-12-10, sesi orkestrator qwen-cli-impl) | - | rendah |
+| Q0 | Probe singkat: pastikan fakta source pada binary terpasang | done (2026-12-10) | - | rendah |
 | Q1 | Kunci spec + daftar beda opencode vs Qwen | todo | Q0 | rendah |
 | Q2 | Angkat klien ACP murni dari `shared/opencode` ke `shared/acp` | todo | Q1 | sedang |
 | Q3 | Angkat sesi ACP runtime ke `acp-engine/` (opencode jadi descriptor) | todo | Q2 | tinggi |
@@ -46,21 +46,21 @@ Source: `https://github.com/QwenLM/qwen-code` (Apache-2.0), dipetakan dari commi
 | Topik | Fakta | Lokasi di repo Qwen |
 | --- | --- | --- |
 | Flag | `qwen --acp` (`--experimental-acp` alias usang, mencetak warning). Lain: `--model`, `--approval-mode` (tidak boleh bersama `--yolo`), `--auth-type`. Tidak ada flag cwd: cwd dikirim per `session/new`. | `packages/cli/src/config/parse-arguments.ts` (~:69–:106, :223, :432) |
-| Bin | npm bin `qwen` → `dist/index.js` (paket cli); Windows memakai shim `qwen.cmd`/`qwen.ps1` → node | `packages/cli/package.json` bin |
-| initialize | `agentInfo {name:'qwen-code'}`; `loadSession: true`; `promptCapabilities {image, audio, embeddedContext}`; `sessionCapabilities {list, resume}`; `mcpCapabilities {sse, http}` | `packages/cli/src/acp-integration/acpAgent.ts` `initialize` (~:5937) |
-| Auth | `authMethods` hanya `openai`. Login OAuth Qwen dilakukan user di terminal; kredensial `~/.qwen/oauth_creds.json`, setting `~/.qwen/settings.json`. Belum login → error `-32000` "Use /auth to sign in or configure a model first." dengan `data.authMethods`; refresh gagal → `-32000` "Authentication failed: …". `authenticate` tidak wajib dipanggil. | `acp-integration/authMethods.ts`, `errorCodes.ts`, `acpAgent.ts` `ensureAuthenticated`; `packages/core/src/config/storage.ts` |
+| Bin | **(dikoreksi Q0)** npm bin `qwen` → `cli-entry.js` (paket `@qwen-code/qwen-code`), bukan `dist/index.js`. Shim Windows `qwen.cmd` = `node "%~dp0\node_modules\@qwen-code\qwen-code\cli-entry.js" %*`. Node `spawn('qwen')` tanpa shell → `ENOENT` (terverifikasi); spawn aman = resolve shim → `node <cli-entry.js> --acp` | `packages/cli/package.json` bin; `%APPDATA%\npm\qwen.cmd` |
+| initialize | **(dikoreksi Q0)** `agentInfo {name:'qwen-code', title:'Qwen Code', version}`; `loadSession: true`; `promptCapabilities {image, audio, embeddedContext}`; `sessionCapabilities {list:{}, resume:{}}` (objek, bukan boolean); `mcpCapabilities {sse, http}`; plus `_meta.imageCapability {autoHandlesWrongModel, maxBytes, maxImagesPerTurn}`. `initialize` **tidak pernah menolak** walau belum login | `packages/cli/src/acp-integration/acpAgent.ts` `initialize`; diverifikasi probe Q0 |
+| Auth | **(dikoreksi Q0)** `authMethods` hanya `openai` (`_meta {type:'terminal', args:['--auth-type=openai']}`). Login Qwen Subscription (jalur user) menulis kredensial ke `~/.qwen/subscription_credentials.json` (bukan `oauth_creds.json`; itu jalur `qwen-oauth`). **ACP juga wajib `~/.qwen/settings.json` berisi `security.auth.selectedType`** (mis. `"qwen-subscription"`) + `model.name`/`model.baseUrl`; kredensial saja tanpa selectedType → tetap ditolak. Belum login → `session/new` error `-32000` "Authentication required: Use /auth to sign in or configure a model first." dengan `data.authMethods`; refresh gagal → `-32000` "Authentication failed: …". `authenticate` tidak wajib dipanggil. | `acp-integration/authMethods.ts`, `acpAgent.ts` `ensureAuthenticated` (~:18431–:18465, cek `getCurrentAuthType()` dari settings); UI persist selectedType di `ui/opentui/dialog-data.ts` (~:743–:746) |
 | Metode | `initialize`, `authenticate`, `session/new`, `session/load`, `session/prompt`, `session/cancel`, `session/set_mode`, `session/set_config_option`, `unstable_setSessionModel`, `unstable_resumeSession`, `unstable_listSessions` + ext `qwen/...` (tidak dipakai Fungu) | `acpAgent.ts` `newSession`, `loadSession`, `prompt`, `cancel`, `setSessionConfigOption` |
-| session/new | `{sessionId, models:{currentModelId, availableModels}, modes:{currentModeId, availableModes}, configOptions}`; configOptions: `mode`, `model`, opsional `workflow_mode` | `acpAgent.ts` `buildAvailableModels` dan builder modes/configOptions (~:19174–:19233) |
-| Mode | `plan`, `default`, `auto-edit`, `auto`, `yolo` | `packages/core/src/config/approval-mode.ts` |
-| session/update | `agent_message_chunk`, `agent_thought_chunk`, `user_message_chunk` (replay), `tool_call`, `tool_call_update`, `plan`, `available_commands_update`, `current_mode_update`, `config_option_update`, `session_info_update` (judul), `usage_update` | `acp-integration/session/emitters/` (`MessageEmitter.ts`, `PlanEmitter.ts`, `tool-call-emitter.ts`); judul di `session/Session.ts` (~:14095) |
-| tool_call | `title` = `displayName: description`; `kind` via `KIND_MAP`; `_meta.toolName` = nama tool internal, `_meta.provenance` = builtin/mcp/subagent | `session/emitters/tool-call-emitter.ts` (`KIND_MAP` ~:57, `mapToolKind`) |
+| session/new | **(dikoreksi Q0)** `{sessionId, _meta.generatedUi, models:{currentModelId, availableModels}, modes:{currentModeId, availableModes}, configOptions}`; modelId berlangganan berformat `<base>(qwen-subscription)` dengan `_meta {contextLimit, authType, baseModelId, modalities, baseUrl}`; configOptions: `mode`, `model`, `workflow_mode` (selalu ada, `_meta.qwen.workflowMode.available:false`), **`reasoning_effort`** (category `thought_level`, opsi none/low/medium/high) — tidak ada di tabel 0.29.7 | `acpAgent.ts` `buildAvailableModels` dan builder modes/configOptions; diverifikasi probe Q0 |
+| Mode | `plan`, `default`, `auto-edit`, `auto`, `yolo`; **default ACP = `auto`** (classifier auto-approve aksi aman → tanpa `request_permission` untuk tool aman) | `packages/core/src/config/approval-mode.ts`; diverifikasi probe Q0 |
+| session/update | `agent_message_chunk`, `agent_thought_chunk`, `user_message_chunk` (replay), `tool_call`, `tool_call_update`, `plan`, `available_commands_update`, `current_mode_update`, `config_option_update`, `session_info_update` (judul), `usage_update` `{used, size}` (pemakaian context window, bukan kuota). Teramati probe: agent_message_chunk, agent_thought_chunk, tool_call, tool_call_update, available_commands_update, usage_update, user_message_chunk (replay). `session_info_update` ada di source (dipicu `setTitleRecordedCallback`) tapi **tidak teramati** di probe — judul malah tercatat ke `chats/<id>.title.json` (`source:"prompt"`); verifikasi ulang di Q7 | `acp-integration/session/emitters/` (`MessageEmitter.ts`, `PlanEmitter.ts`, `tool-call-emitter.ts`); judul di `session/Session.ts` (~:14088–:14101) |
+| tool_call | **(dikoreksi Q0)** `tool_call` awal: `status:"pending"`, `title` = displayName saja ("ReadFile"/"Shell"), `rawInput:{}`, `_meta {toolName, provenance:"builtin", phase:"preparing"}`. Baru di `tool_call_update`: `title` = `DisplayName: description`, `rawInput` terisi, `locations`, `kind` via `KIND_MAP` (read/execute), `status:"in_progress"`→`"completed"` + `content[]`, `_meta {toolName, provenance, startedAt, durationMs, titleIsMachine}` dan `_meta.toolLifecycle {v:1, phase:started/ended, executionStatus, executionDurationMs}` | `session/emitters/tool-call-emitter.ts` (`KIND_MAP`, `mapToolKind`); diverifikasi probe Q0 |
 | Nama tool | lihat tabel Q8 | `packages/core/src/tools/tool-names.ts` |
-| Izin | optionId = `ToolConfirmationOutcome`: `proceed_once` (allow_once), `cancel` (reject_once), `proceed_always` (allow_always, edit), `proceed_always_project`/`proceed_always_user` (allow_always, exec/mcp/info), `proceed_once_and_switch_to_default`, `restore_previous`. Keluar plan: `restore_previous`, `proceed_always` ("auto-accept edits"), `proceed_once` ("manually approve"), `cancel` ("keep planning"). optionId tak dikenal → error. | `acp-integration/session/permissionUtils.ts`; `packages/core/src/tools/tools.ts` `ToolConfirmationOutcome` |
-| Cancel | `session/cancel` → prompt berakhir `stopReason: "cancelled"` (lain: `end_turn`, `max_tokens`) | `acpAgent.ts` `cancel`; `session/Session.ts` |
-| Resume | riwayat di `~/.qwen/tmp/<project_id>/chats/`; `session/load` me-replay riwayat sebagai `session/update`; sesi hilang → `-32002` | `acp-integration/session/history-replayer.ts`; `packages/core/src/services/chatRecordingService.ts` |
+| Izin | optionId = `ToolConfirmationOutcome`: `proceed_once` (allow_once), `cancel` (reject_once), `proceed_always` (allow_always, edit), `proceed_always_project`/`proceed_always_user` (allow_always, exec/mcp/info), `proceed_once_and_switch_to_default`, `restore_previous`. Keluar plan: `restore_previous`, `proceed_always` ("auto-accept edits"), `proceed_once` ("manually approve"), `cancel` ("keep planning"). optionId tak dikenal → error. **Teramati probe (exec, mode `default`):** opsi persis `proceed_always_project` ("Always Allow in project: dir"), `proceed_always_user` ("Always Allow for user: dir"), `proceed_once` ("Allow"), `cancel` ("Reject"); `request_permission` datang sebagai request agent→klien (punya `id`), dijawab `{outcome:{outcome:"selected", optionId}}` | `acp-integration/session/permissionUtils.ts`; `packages/core/src/tools/tools.ts` `ToolConfirmationOutcome` |
+| Cancel | `session/cancel` → prompt berakhir `stopReason: "cancelled"` (lain: `end_turn`, `max_tokens`). Hasil prompt `end_turn` membawa `_meta.qwen.branchPoint {assistantRecordUuid, checkpointUuid}` | `acpAgent.ts` `cancel`; `session/Session.ts`; diverifikasi probe Q0 |
+| Resume | **(dikoreksi Q0)** riwayat di `~/.qwen/projects/<project_id>/chats/<sessionId>.jsonl` (+ `.title.json`), **bukan** `~/.qwen/tmp/<project_id>/chats/`; `session/load` me-replay riwayat sebagai `session/update` **sebelum** result (teramati: `user_message_chunk`, `agent_thought_chunk`, `agent_message_chunk`, `tool_call`, `tool_call_update` gabungan dengan `_meta.qwenTranscript.sourceRecordIds`), lalu result `{modes, models}` (bukan kosong); sesi hilang → `-32002` | `acp-integration/session/history-replayer.ts`; `packages/core/src/services/chatRecordingService.ts`; diverifikasi probe Q0 |
 | Subagent | tool `agent` (kind `other`); progres anak = `tool_call_update` pada `toolCallId` induk dengan `_meta {subagentType, provenance:'subagent', subagentProgress:true}` | `tool-call-emitter.ts` (~:350–:385), `session/SubAgentTracker.ts` |
 | fs klien | `fs/read_text_file`/`fs/write_text_file` hanya bila klien mengiklankannya; selain itu baca/tulis disk lokal. Tidak ada `terminal/*`: shell jalan lokal. **Fungu tidak mengiklankan `fs`** (cek sama seperti opencode). | `acp-integration/service/filesystem.ts` |
-| Kuota | tidak ada kode khusus kuota/rate limit di jalur ACP; galat model muncul sebagai galat prompt biasa → capability `quota` tidak | — |
+| Kuota | tidak ada kode khusus kuota/rate limit di jalur ACP; galat model muncul sebagai galat prompt biasa → capability `quota` tidak. **(tambahan Q0)** ada ledger pemakaian lokal `~/.qwen/usage/token-usage-YYYY-MM.jsonl` (total token per model/sesi, tanpa batas kuota) — bukan jalur ACP; `usage_update` = pemakaian context window | — |
 
 ## Q0 — Probe singkat pada binary terpasang
 
@@ -182,15 +182,198 @@ Jalankan 8 skenario di [qwen-cli.md](qwen-cli.md#skenario-penerimaan) di Fungu D
 
 ## Temuan Q0
 
-_(diisi oleh Q0)_
+Probe 2026-12-10 terhadap binary `qwen` 0.29.8 (npm global Windows, `agentInfo.version` = "0.29.8") dari worktree `qwen-cli-impl`. Skrip probe di `Fungu-worktrees\_scratch-q0` (di luar repo); profil terisolasi `_profil-qwen-uji` (HOME + USERPROFILE), akun qwen-subscription. Sumber pembanding: tag `v0.29.8` repo QwenLM/qwen-code (clone dangkal, hanya dibaca). Total 3 prompt model: 2 sesuai rencana (qwen4-max) + 1 prompt kecil tambahan (qwen3.8-flash, mode `default`) karena mode default ACP = `auto` sehingga `request_permission` tidak muncul di prompt pertama — lihat Log.
+
+### Shim Windows
+
+- `spawn('qwen', ...)` tanpa `shell:true` → **`ENOENT`** (terverifikasi empiris). `qwen` di PATH adalah `qwen.cmd`.
+- Isi `qwen.cmd` menjalankan: `node "%~dp0\node_modules\@qwen-code\qwen-code\cli-entry.js" %*` → resolver shim (Q5) harus menarget `cli-entry.js`, **bukan** `dist/index.js`.
+- Probe memakai `spawn(process.execPath, [cli-entry.js, '--acp'])` tanpa shell; stdio JSON-RPC (newline-delimited) bekerja normal.
+- stderr sekali cetak warning: "Node.js 24.22.1 can cause high temporary memory usage during shell safety checks…" (isu upstream #15165; tidak memengaruhi protokol).
+
+### initialize (clientCapabilities fs false/false)
+
+```json
+{
+  "protocolVersion": 1,
+  "agentInfo": { "name": "qwen-code", "title": "Qwen Code", "version": "0.29.8" },
+  "authMethods": [
+    { "id": "openai", "name": "Use OpenAI API key",
+      "description": "Requires setting the `OPENAI_API_KEY` environment variable",
+      "_meta": { "type": "terminal", "args": ["--auth-type=openai"] } }
+  ],
+  "agentCapabilities": {
+    "loadSession": true,
+    "promptCapabilities": { "image": true, "audio": true, "embeddedContext": true },
+    "sessionCapabilities": { "list": {}, "resume": {} },
+    "mcpCapabilities": { "sse": true, "http": true },
+    "_meta": { "imageCapability": { "autoHandlesWrongModel": true, "maxBytes": 10380902, "maxImagesPerTurn": 4 } }
+  }
+}
+```
+
+`initialize` **tidak pernah menolak** walau HOME belum login (galat auth baru muncul di `session/new`).
+
+### session/new (singkat)
+
+```json
+{
+  "sessionId": "19f93791-…",
+  "_meta": { "generatedUi": { "version": 1, "enabled": false, "reason": "unsupported-client" } },
+  "models": {
+    "currentModelId": "qwen4-max(qwen-subscription)",
+    "availableModels": [
+      { "modelId": "qwen4-max(qwen-subscription)", "name": "Qwen4-Max", "description": "…",
+        "_meta": { "contextLimit": 1000000, "authType": "qwen-subscription", "baseModelId": "qwen4-max",
+                   "modalities": { "image": true, "video": true }, "baseUrl": "https://api.qwen.ai/compatible-mode/v1", "isRuntime": false } },
+      { "modelId": "qwen3.8-max(qwen-subscription)", "…": "…" },
+      { "modelId": "qwen3.8-flash(qwen-subscription)", "…": "…" }
+    ]
+  },
+  "modes": {
+    "currentModeId": "auto",
+    "availableModes": [ {"id":"plan","…":"…"}, {"id":"default","…":"…"}, {"id":"auto-edit","…":"…"}, {"id":"auto","…":"…"}, {"id":"yolo","…":"…"} ]
+  },
+  "configOptions": [
+    { "id": "mode", "category": "mode", "type": "select", "currentValue": "auto", "options": ["plan","default","auto-edit","auto","yolo"] },
+    { "id": "model", "category": "model", "type": "select", "currentValue": "qwen4-max(qwen-subscription)", "options": ["…3 model…"] },
+    { "id": "workflow_mode", "type": "select", "currentValue": "off", "_meta": { "qwen.workflowMode": { "available": false, "effective": false, "reason": "workflow_unavailable" } } },
+    { "id": "reasoning_effort", "category": "thought_level", "type": "select", "currentValue": "medium",
+      "options": ["none","low","medium","high"], "_meta": { "qwenCode/reasoning": { "defaultEffort": "medium" } } }
+  ]
+}
+```
+
+Penting untuk Q1/Q4: **modelId berlangganan = `<baseModelId>(qwen-subscription)`** (bukan id polos), ada **`reasoning_effort`** di configOptions (spec lama menyebut capability `effort` = tidak — perlu diputuskan Q1), dan mode default = `auto`.
+
+`session/set_config_option {configId:"model", value:"qwen4-max(qwen-subscription)"}` → result `{configOptions: […daftar penuh terbaru…]}` (bukan kosong). Set `model` ke `qwen3.8-flash(qwen-subscription)` dan `mode` ke `default` juga berhasil dengan bentuk result sama.
+
+### tool_call / tool_call_update (read_file)
+
+```json
+{ "sessionUpdate": "tool_call", "toolCallId": "call_f23a…", "status": "pending",
+  "title": "ReadFile", "content": [], "locations": [], "kind": "read", "rawInput": {},
+  "_meta": { "toolName": "read_file", "provenance": "builtin", "phase": "preparing" } }
+```
+```json
+{ "sessionUpdate": "tool_call_update", "toolCallId": "call_f23a…", "status": "in_progress",
+  "title": "ReadFile: README.md",
+  "locations": [{ "path": "C:\\…\\workspace-uji\\README.md", "line": null }], "kind": "read",
+  "rawInput": { "file_path": "C:\\…\\workspace-uji\\README.md" },
+  "_meta": { "toolName": "read_file", "provenance": "builtin", "startedAt": 1796855663656, "titleIsMachine": true } }
+```
+```json
+{ "sessionUpdate": "tool_call_update", "toolCallId": "call_f23a…", "status": "completed",
+  "content": [{ "type": "content", "content": { "type": "text", "text": "# Workspace uji Q0\n" } }],
+  "_meta": { "toolName": "read_file", "provenance": "builtin", "startedAt": 1796855663656, "durationMs": 1574 },
+  "rawOutput": "" }
+```
+
+### tool_call / tool_call_update (run_shell_command)
+
+```json
+{ "sessionUpdate": "tool_call", "toolCallId": "call_75bc…", "status": "pending",
+  "title": "Shell", "kind": "execute", "rawInput": {},
+  "_meta": { "toolName": "run_shell_command", "provenance": "builtin", "phase": "preparing" } }
+```
+```json
+{ "sessionUpdate": "tool_call_update", "toolCallId": "call_75bc…", "status": "in_progress",
+  "title": "Shell: dir (Menjalankan perintah dir di direktori kerja)", "kind": "execute",
+  "rawInput": { "command": "dir", "description": "Menjalankan perintah dir di direktori kerja" },
+  "_meta": { "toolName": "run_shell_command", "provenance": "builtin", "titleIsMachine": false } }
+```
+
+Di antara keduanya ada dua `tool_call_update` berisi hanya `_meta.toolLifecycle` (tanpa `status`):
+
+```json
+{ "sessionUpdate": "tool_call_update", "toolCallId": "call_f23a…",
+  "_meta": { "toolLifecycle": { "v": 1, "kind": "tool", "sessionId": "19f93791-…", "executionId": "5eb36b4f-…",
+    "callId": "call_f23a…", "toolName": "read_file", "phase": "started", "executionStatus": "running", "startedAt": 1796855665219 } } }
+```
+```json
+{ "…": "…", "_meta": { "toolLifecycle": { "v": 1, "phase": "ended", "outcome": "success",
+    "executionStatus": "success", "executionDurationMs": 9, "…": "…" } } }
+```
+
+Pola lifecycle per tool: `tool_call` (pending, rawInput kosong) → `tool_call_update` in_progress (rawInput/title/locations terisi) → `toolLifecycle` started → `toolLifecycle` ended → `tool_call_update` completed (+content). Adapter Q8 harus siap `tool_call_update` **tanpa** `status` (hanya `_meta`).
+
+### Update lain yang teramati
+
+- `usage_update`: `{ "used": 10846, "size": 1000000 }` (pemakaian context window; teramati 2×, bukan kuota).
+- `available_commands_update`: daftar slash command (`status`, `advisor`, `tasks`, `workflows`, …) dengan `_meta.source:"builtin-command"`.
+- `session_info_update`: **tidak teramati** di probe. Judul sesi tercatat ke `~/.qwen/projects/<project_id>/chats/<sessionId>.title.json`: `{"version":1,"displayName":"Baca README.md lalu jalankan perintah `dir`. Jawab singkat saja.","source":"prompt","updatedAt":"…"}`. Emitter ada di `session/Session.ts` ~:14088–:14101 (`setTitleRecordedCallback` → `session_info_update` + ext `qwen/notify/session/title-update`), kemungkinan terpicu di luar jendela hidup proses probe. Capability `autoTitle` tetap "ya" tapi wajib diverifikasi runtime di Q7/Q10.
+- Tidak teramati: `plan`, `current_mode_update`, `config_option_update` (mode/model diganti lewat `set_config_option` yang result-nya sudah memuat daftar terbaru).
+
+### session/request_permission (run_shell_command, mode `default`) + jawaban
+
+Datang sebagai **request agent→klien** (`id` dari sisi agen, teramati `id:0`):
+
+```json
+{
+  "sessionId": "19f93791-…",
+  "options": [
+    { "optionId": "proceed_always_project", "name": "Always Allow in project: dir", "kind": "allow_always" },
+    { "optionId": "proceed_always_user", "name": "Always Allow for user: dir", "kind": "allow_always" },
+    { "optionId": "proceed_once", "name": "Allow", "kind": "allow_once" },
+    { "optionId": "cancel", "name": "Reject", "kind": "reject_once" }
+  ],
+  "toolCall": { "toolCallId": "call_e100…", "status": "pending",
+    "title": "dir (Menjalankan perintah dir di direktori kerja)", "kind": "execute",
+    "rawInput": { "command": "dir", "description": "…" },
+    "_meta": { "toolName": "run_shell_command" } }
+}
+```
+
+Dijawab `{ "outcome": { "outcome": "selected", "optionId": "proceed_once" } }` → tool jalan → prompt selesai `stopReason: "end_turn"`. Catatan: title di `toolCall` izin = `command (description)` tanpa prefiks "Shell: ".
+
+### stopReason setelah cancel
+
+Prompt kedua (qwen4-max, mode `auto`) dibatalkan dengan `session/cancel` setelah `agent_message_chunk` pertama: result prompt = `{ "stopReason": "cancelled" }` (tanpa `_meta`).
+
+### session/load (proses baru, replay)
+
+Result **bukan kosong** — memuat `{modes, models}` lengkap seperti `session/new`. Replay 12 update datang **sebelum** result: `user_message_chunk` ×2, `agent_thought_chunk` ×2, `agent_message_chunk` ×4, `tool_call` ×2, `tool_call_update` ×2. `tool_call` replay sudah bentuk gabungan (status `in_progress`, rawInput terisi, `_meta.titleIsMachine`) — bukan urutan pending→lengkap seperti live. Setiap update replay membawa `_meta.qwenTranscript.sourceRecordIds`:
+
+```json
+{ "sessionId": "19f93791-…",
+  "update": { "sessionUpdate": "user_message_chunk",
+    "content": { "type": "text", "text": "Baca README.md lalu jalankan perintah `dir`. Jawab singkat saja." },
+    "_meta": { "timestamp": 1796855660039,
+      "qwenTranscript": { "sourceRecordIds": ["2347b8a8-…"], "segmentId": "2347b8a8-…:0" } } } }
+```
+
+Replay tuntas ~105 ms. Adapter Q10 wajib menelan semua update antara `session/load` dikirim dan result diterima.
+
+### Galat belum login (HOME kosong)
+
+`initialize` sukses normal; yang menolak `session/new`:
+
+```json
+{ "code": -32000,
+  "message": "Authentication required: Use /auth to sign in or configure a model first.",
+  "data": { "authMethods": [ { "id": "openai", "name": "Use OpenAI API key", "…": "…" } ] } }
+```
+
+**Jebakan terkonfirmasi:** profil uji yang sudah punya `subscription_credentials.json` pun tetap ditolak dengan galat yang sama selama `~/.qwen/settings.json` (berisi `security.auth.selectedType`) tidak ada. `ensureAuthenticated` (acpAgent.ts ~:18436) membaca auth type dari settings, bukan mendeteksi file kredensial. Probe harus melengkapi `settings.json` (`{"security":{"auth":{"selectedType":"qwen-subscription"}},"model":{"name":"qwen4-max","baseUrl":"https://api.qwen.ai/compatible-mode/v1"}}` — struktur yang sama dengan yang ditulis UI interaktif di `dialog-data.ts` ~:743–:746) sebelum `session/new` diterima. Profil asli user punya berkas ini; profil uji tadinya tidak. Implikasi Q6: deteksi `needsLogin` = `-32000`; implikasi Q13: petunjuk login harus menyebut memilih model/provider di `/auth`, bukan hanya login.
+
+### Riwayat & data di profil
+
+- Riwayat chat: `~/.qwen/projects/<project_id>/chats/<sessionId>.jsonl` (+ `.title.json`, `.prompt-time.json`) — bukan di `~/.qwen/tmp` seperti dugaan tabel lama.
+- Ledger token: `~/.qwen/usage/token-usage-YYYY-MM.jsonl` per model (`inputTokens`, `outputTokens`, `cachedTokens`, `thoughtsTokens`, `totalTokens`, `apiDurationMs`; tanpa field batas kuota). Tidak ada sinyal kuota/rate-limit yang terbaca lewat ACP selama probe.
+- Flag `--help`: `--acp` ada; `--experimental-acp` tersembunyi tapi masih ada di `parse-arguments.ts` (:100–:106) dengan warning deprecation (:432–:435); `--approval-mode` choices persis 5 mode; `--auth-type` choices termasuk `qwen-subscription`.
 
 ## Catatan terbuka
 
-- Qwen OAuth gratis punya batas harian; jalur ACP tidak punya sinyal kuota khusus (dicek di source). Capability `quota` = tidak.
+- Qwen OAuth gratis punya batas harian; jalur ACP tidak punya sinyal kuota khusus (dicek di source). Capability `quota` = tidak. Q0 menguatkan: selama probe tidak ada sinyal kuota; ledger token lokal `~/.qwen/usage/token-usage-*.jsonl` hanya total pemakaian tanpa batas, dan `usage_update` = konteks window.
 - Panel subagent penuh untuk Qwen (`_meta.subagentProgress`) = fitur lanjutan, ikut [subagent-panel-claude.md](subagent-panel-claude.md).
-- `usage_update` bisa dipakai indikator konteks nanti ([indikator-konteks-claude.md](indikator-konteks-claude.md)).
+- `usage_update` bisa dipakai indikator konteks nanti ([indikator-konteks-claude.md](indikator-konteks-claude.md)). Q0: bentuknya `{used, size}`.
+- **(Q0) `reasoning_effort` ada di configOptions 0.29.8** (category `thought_level`, opsi none/low/medium/high, per-model). Spec `qwen-cli.md` menyebut capability `effort` = tidak — Q1 harus memutuskan apakah ini berubah; bila dipakai, jalurnya `session/set_config_option` yang sama dengan model/mode.
+- **(Q0) `session_info_update` tidak teramati di probe** walau emitter-nya ada dan judul tercatat di `.title.json`. Q7/Q10 wajib verifikasi runtime sebelum mengandalkan `autoTitle`; siapkan fallback (judul dari prompt pertama) bila update tidak pernah datang.
+- **(Q0) Warning stderr qwen di Node 24** ("high temporary memory usage during shell safety checks", upstream #15165) — jangan diperlakukan sebagai galat oleh spawn wrapper Q5.
+- **(Q0) Mode default ACP = `auto`** (classifier auto-approve aksi aman). Pemetaan mode Fungu (Q9) harus eksplisit menyetel mode, tidak mengandalkan default, bila ingin kartu izin selalu muncul.
 
 ## Log
 
 | Tanggal | Task | Commit | Catatan |
 | --- | --- | --- | --- |
+| 2026-12-10 | Q0 | _(commit ini)_ | **done.** Probe binary 0.29.8 lewat `node cli-entry.js --acp` (spawn `qwen` tanpa shell = ENOENT). 3 prompt model: 2 sesuai rencana + 1 prompt kecil flash (penyimpangan: mode default `auto` membuat `request_permission` tidak muncul di prompt 1, jadi perlu 1 prompt mode `default` untuk menangkap bentuk izin — tetap hemat, tanpa retry/loop). Penyimpangan lain: agen menambahkan `settings.json` (selectedType `qwen-subscription` + model) ke profil uji `_profil-qwen-uji` karena kredensial saja ditolak ACP (-32000); struktur meniru yang ditulis UI interaktif. Tabel rujukan dikoreksi di baris: Bin, initialize, Auth, session/new, Mode, session/update, tool_call, Izin, Cancel, Resume, Kuota. Untuk Q1: modelId berformat `<base>(qwen-subscription)`, configOptions memuat `reasoning_effort`, result `session/load` = `{modes, models}`, replay wajib ditelan adapter, `set_config_option` result memuat daftar configOptions penuh. Tidak ada perubahan kode produk; hanya file papan ini. |
