@@ -1,7 +1,7 @@
 # Draf prompt
 
-Status: 2026-12-04 versi pertama; **2026-12-09 flow A (intip node) dipilih** dan siap diimplementasikan
-([papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
+Status: 2026-12-04 versi pertama; **2026-12-09 flow A (intip node) dipilih dan diimplementasikan**
+(commit `a658995f`; [papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
 
 ## Masalah
 

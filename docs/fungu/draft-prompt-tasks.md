@@ -11,8 +11,8 @@ Versi pertama: T1 → (T2 ∥ T3) → T4 → T5 (selesai). Versi flow A: T7 ∥ 
 | T4 | Node draf di kanvas + menu klik kanan Jalankan/Hapus | `packages/ui/src/project-sidebar/canvas/*` | selesai |
 | T5 | Verifikasi: typecheck, lint, uji jendela dua tema | - | selesai |
 | T6 | Draf menyimpan lampiran sebagai rujukan path + restore ke composer saat Jalankan | `packages/ui/src/store/promptDraftStore.ts`, `packages/ui/src/lib/promptDraftAttachments.ts`, `packages/ui/src/v4/ConversationComposer.tsx`, `packages/ui/src/root/useRootWorkspaceActions.ts` | selesai (uji Fungu Dev: simpan → reload → Jalankan, chip `ready`) |
-| T7 | `useCount`/`lastUsedAt` di store + validasi data lama; increment hanya di jalur Jalankan | `packages/ui/src/store/promptDraftStore.ts`, `packages/ui/src/project-sidebar/usePromptDraftActions.ts` | belum |
-| T8 | Komponen kartu baca draf (judul, teks utuh, meta, lampiran, Jalankan/Hapus/X) + gaya kanvas | `packages/ui/src/project-sidebar/canvas/canvas-draft-read-card.tsx`, `canvas.css` | belum |
-| T9 | Wiring kanvas: klik node = buka kartu, Enter/Space, Esc/klik latar/X, camera fit node+kartu dengan panel disisihkan, badge “dipakai”, menu klik kanan **Baca** | `packages/ui/src/project-sidebar/canvas/CanvasView.tsx`, `canvas-nodes.tsx`, `canvas-node-menu.tsx` | belum |
-| T10 | Teks i18n 5 bahasa: judul kartu, meta, tombol Baca/Jalankan/Hapus, tooltip dipakai | `packages/ui/src/i18n/locales/*` | belum |
-| T11 | Verifikasi: typecheck, lint, architecture check, uji Fungu Dev dua tema (baca → tutup → Jalankan → reload), `dev:desktop:stop` | - | belum |
+| T7 | `useCount`/`lastUsedAt` di store + validasi data lama; increment hanya di jalur Jalankan | `packages/ui/src/store/promptDraftStore.ts`, `packages/ui/src/project-sidebar/usePromptDraftActions.ts` | selesai (a658995f) |
+| T8 | Komponen kartu baca draf (judul, teks utuh, meta, lampiran, Jalankan/Hapus/X) + gaya kanvas | `packages/ui/src/project-sidebar/canvas/canvas-draft-read-card.tsx`, `canvas.css` | selesai (a658995f) |
+| T9 | Wiring kanvas: klik node = buka kartu, Enter/Space, Esc/klik latar/X, camera fit node+kartu dengan panel disisihkan, badge “dipakai”, menu klik kanan **Baca** | `packages/ui/src/project-sidebar/canvas/CanvasView.tsx`, `canvas-nodes.tsx`, `canvas-node-menu.tsx` | selesai (a658995f) |
+| T10 | Teks i18n 5 bahasa: judul kartu, meta, tombol Baca/Jalankan/Hapus, tooltip dipakai | `packages/ui/src/i18n/locales/*` | selesai (a658995f) |
+| T11 | Verifikasi: typecheck, lint, architecture check, uji Fungu Dev dua tema (baca → tutup → Jalankan → reload), `dev:desktop:stop` | - | selesai (uji Fungu Dev terang/gelap: buka kartu, Esc, X, klik latar, Jalankan, kirim, reload; badge “dipakai” tetap) |
