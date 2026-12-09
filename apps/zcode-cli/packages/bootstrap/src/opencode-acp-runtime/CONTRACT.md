@@ -42,5 +42,5 @@ Invariants:
 
 Implemented in D2 (session title):
 
-- `handleSessionInfoUpdate` (`opencodeStream.ts`): a non-empty `session_info_update.title` goes to `onSessionTitle` even outside a running turn. Replay during `session/load` never reaches it.
-- `createOpencodeController` forwards the first title once per Fungu session (`sessionTitleForwarded` lives in the controller, so it survives idle reap) to `deps.persistGeneratedTitle`, which core writes with the same CAS as the Claude title. Without that dep nothing is forwarded.
+- `handleSessionInfoUpdate` (`opencodeStream.ts`): a non-empty `session_info_update.title` that is not opencode's new-session placeholder (`New session - <ISO>`) goes to `onSessionTitle` even outside a running turn. Replay during `session/load` never reaches it.
+- `createOpencodeController` forwards the first real title once per Fungu session (`sessionTitleForwarded` lives in the controller, so it survives idle reap) to `deps.persistGeneratedTitle`, which core writes with the same CAS as the Claude title. Without that dep nothing is forwarded.

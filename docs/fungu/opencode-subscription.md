@@ -74,8 +74,8 @@ Urutan event sama dengan jalur runtime ZCode dan Claude (`ModelSelected` sebelum
 | `tool_call` (status `pending`, `rawInput` kosong) | hanya dicatat; segmen teks/reasoning yang terbuka ditutup (`*_end`) |
 | `tool_call_update` pertama (input sudah ada) | `ToolCallScheduled` + `ToolCallStarted` |
 | `tool_call_update` `completed` / `failed` | `ToolCallResult` (`success` true/false, teks dari `content`) |
-| `session_info_update` dengan `title` string tidak kosong (di luar replay `session/load`) | judul pertama diteruskan ke `persistGeneratedTitle` **sekali per sesi Fungu** (lihat [session-title-ai.md](session-title-ai.md#cakupan)). Tidak bergantung giliran aktif, karena judul bisa tiba setelah `session/prompt` selesai. Hanya bila deps menyediakan `persistGeneratedTitle`; tanpa itu diabaikan. Tulisan tetap lewat core (CAS: judul `custom`/`generated` tidak ditimpa). |
-| `usage_update` (`used`/`size`/`cost`), `available_commands_update`, `plan`, `user_message_chunk` (hanya saat replay `session/load`), `session_info_update` saat replay atau `title` kosong | diabaikan |
+| `session_info_update` dengan `title` string tidak kosong (di luar replay `session/load`) | judul pertama yang bukan placeholder (`New session - <ISO>`) diteruskan ke `persistGeneratedTitle` **sekali per sesi Fungu** (lihat [session-title-ai.md](session-title-ai.md#cakupan)). Tidak bergantung giliran aktif, karena judul bisa tiba setelah `session/prompt` selesai. Hanya bila deps menyediakan `persistGeneratedTitle`; tanpa itu diabaikan. Tulisan tetap lewat core (CAS: judul `custom`/`generated` tidak ditimpa). |
+| `usage_update` (`used`/`size`/`cost`), `available_commands_update`, `plan`, `user_message_chunk` (hanya saat replay `session/load`), `session_info_update` saat replay / `title` kosong / judul placeholder `New session - <ISO>` | diabaikan |
 | hasil `session/prompt` `{stopReason, usage}` | `ModelComplete` + `TurnComplete` (`resultType`: `success` / `cancelled`) |
 | error JSON-RPC / proses mati | `TurnError` + `ModelComplete` + `TurnComplete` (`error_during_execution`) |
 

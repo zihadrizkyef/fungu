@@ -78,6 +78,8 @@ import { writeClaudeModelSelection } from "./sessionResume.js";
 const STOP_GRACE_MS = 5_000;
 /** How long to wait for a `set_permission_mode` ack before treating the switch as failed. */
 const PERMISSION_SWITCH_TIMEOUT_MS = 5_000;
+/** How long to wait for the CLI's own title generator (docs/fungu/session-title-ai.md). */
+const SESSION_TITLE_TIMEOUT_MS = 45_000;
 const STDERR_LIMIT = 2_000;
 
 export class ClaudeChatSession implements ClaudeChatRuntime {
@@ -110,8 +112,11 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   private readonly pendingInteractions = new Set<() => void>();
   /** Izin menggantung yang bisa dijawab otomatis saat target berubah ke Full access. */
   private readonly pendingApprovals = new Map<string, () => void>();
-  /** Pending `set_permission_mode` acks keyed by request id. */
-  private readonly pendingControlAcks = new Map<string, (ok: boolean) => void>();
+  /** Pending control_request responses keyed by request id (permission acks and title replies). */
+  private readonly pendingControlResponses = new Map<
+    string,
+    (response: Record<string, unknown> | null) => void
+  >();
   private readonly releaseStop: () => void;
   private readonly steer: SteerDeliveryBook;
   private steerGraceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -579,19 +584,19 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   }
 
   /**
-   * Resolves a pending `set_permission_mode` ack from a `control_response` line. Acks for
+   * Resolves a pending `control_request` from a `control_response` line. Acks for
    * fire-and-forget requests (`set_model`, `apply_flag_settings`) have no entry and are ignored.
    */
-  private resolveControlAck(raw: Record<string, unknown>): void {
+  private resolveControlResponse(raw: Record<string, unknown>): void {
     const response =
       typeof raw.response === "object" && raw.response !== null
         ? (raw.response as Record<string, unknown>)
         : null;
     const requestId = typeof response?.request_id === "string" ? response.request_id : "";
-    const settle = requestId !== "" ? this.pendingControlAcks.get(requestId) : undefined;
+    const settle = requestId !== "" ? this.pendingControlResponses.get(requestId) : undefined;
     if (!settle) return;
-    this.pendingControlAcks.delete(requestId);
-    settle(response?.subtype === "success");
+    this.pendingControlResponses.delete(requestId);
+    settle(response);
   }
 
   /**
@@ -610,13 +615,13 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       resolveAck = resolve;
     });
     const timer = setTimeout(() => {
-      this.pendingControlAcks.delete(requestId);
+      this.pendingControlResponses.delete(requestId);
       resolveAck(false);
     }, PERMISSION_SWITCH_TIMEOUT_MS);
-    this.pendingControlAcks.set(requestId, (ok) => {
+    this.pendingControlResponses.set(requestId, (response) => {
       clearTimeout(timer);
-      this.pendingControlAcks.delete(requestId);
-      resolveAck(ok);
+      this.pendingControlResponses.delete(requestId);
+      resolveAck(response?.subtype === "success");
     });
     this.write(
       claudeControlRequestLine(requestId, { subtype: "set_permission_mode", mode: targetMode }),
@@ -624,6 +629,47 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     const ok = await acked;
     if (ok) this.currentPermissionMode = targetMode;
     return ok;
+  }
+
+  /**
+   * Minta judul sesi ke generator judul milik CLI sendiri (docs/fungu/session-title-ai.md).
+   * `persist: true` membuat CLI menulis `ai-title` ke transkrip sesinya, jadi judul di Fungu
+   * sama dengan yang ditampilkan Claude CLI. `null` = CLI tidak mendukung / gagal / batas waktu;
+   * percakapan tidak boleh ikut gagal.
+   */
+  async generateSessionTitle(description: string): Promise<string | null> {
+    if (!this.alive) return null;
+    const requestId = `fungu-title-${++this.requestSeq}`;
+    let resolveTitle!: (title: string | null) => void;
+    const answered = new Promise<string | null>((resolve) => {
+      resolveTitle = resolve;
+    });
+    const timer = setTimeout(() => {
+      this.pendingControlResponses.delete(requestId);
+      resolveTitle(null);
+    }, SESSION_TITLE_TIMEOUT_MS);
+    this.pendingControlResponses.set(requestId, (response) => {
+      clearTimeout(timer);
+      this.pendingControlResponses.delete(requestId);
+      if (response?.subtype !== "success") {
+        resolveTitle(null);
+        return;
+      }
+      const body =
+        typeof response.response === "object" && response.response !== null
+          ? (response.response as Record<string, unknown>)
+          : null;
+      const title = typeof body?.title === "string" ? body.title.trim() : "";
+      resolveTitle(title === "" ? null : title);
+    });
+    this.write(
+      claudeControlRequestLine(requestId, {
+        subtype: "generate_session_title",
+        description,
+        persist: true,
+      }),
+    );
+    return answered;
   }
 
   // ── events ─────────────────────────────────────────────────────────────
@@ -710,7 +756,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     }
     if (raw.type === "keep_alive") return;
     if (raw.type === "control_response") {
-      this.resolveControlAck(raw);
+      this.resolveControlResponse(raw);
       return;
     }
     if (raw.type === "control_cancel_request") return;
@@ -938,9 +984,10 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     if (this.exited) return;
     this.exited = true;
     this.releaseStop();
-    // Pending mode switch can never be acked now; settle so callers respawn instead of waiting.
-    for (const settle of this.pendingControlAcks.values()) settle(false);
-    this.pendingControlAcks.clear();
+    // Pending mode switch / title request can never be acked now; settle so callers respawn
+    // instead of waiting.
+    for (const settle of this.pendingControlResponses.values()) settle(null);
+    this.pendingControlResponses.clear();
     this.cancelSteerGraceTimer();
     this.steer.clear();
     this.updateQuiesce();

@@ -109,15 +109,12 @@ export function createClaudeChatController(deps: {
   openChildSession?: ExternalEngineControllerDeps["openChildSession"];
   logger: Logger;
   /**
-   * Judul sesi dari AI untuk chat Claude (docs/fungu/session-title-ai.md). Absent = tidak
-   * pernah mencoba (host tanpa konfigurasi judul, mis. automation).
+   * Judul sesi dari mesin (docs/fungu/session-title-ai.md). Absent = tidak pernah mencoba
+   * (host tanpa konfigurasi judul, mis. automation). Judul diminta ke proses chat yang hidup
+   * lewat control request `generate_session_title`, jadi teksnya sama dengan judul sesi Claude
+   * CLI; penulisan tetap lewat core (CAS titleSource).
    */
-  titleGeneration?: {
-    /** Satu panggilan `claude -p` model haiku; `null` = gagal / judul tidak terpakai. */
-    generate(input: { userText: string }): Promise<string | null>;
-    /** Tulis sebagai judul `generated` lewat core (CAS titleSource) + event judul. */
-    persist(title: string): Promise<void>;
-  };
+  persistGeneratedTitle?: ExternalEngineControllerDeps["persistGeneratedTitle"];
   /** Override batas idle proses (test); default {@link CLAUDE_IDLE_PROCESS_TIMEOUT_MS}. */
   idleProcessTimeoutMs?: number;
 }): ClaudeChatController {
@@ -267,18 +264,20 @@ export function createClaudeChatController(deps: {
   };
 
   /**
-   * Judul AI untuk pesan pertama (docs/fungu/session-title-ai.md). Dipicu saat giliran
-   * dimulai, bukan setelah selesai, supaya judul berganti selagi jawaban masih mengalir.
-   * Penjaga disinkronkan di depan: satu percobaan per sesi, input pendek tidak dihitung,
-   * dan sesi yang judulnya sudah `custom`/`generated` dilewati (store memeriksa ulang saat
-   * menulis, jadi rename di tengah permintaan tetap menang).
+   * Judul sesi dari Claude CLI untuk pesan pertama (docs/fungu/session-title-ai.md). Dipicu
+   * saat giliran dimulai, bukan setelah selesai, supaya judul berganti selagi jawaban masih
+   * mengalir. Judul diminta ke proses chat yang hidup (`generate_session_title`), jadi teksnya
+   * sama dengan judul sesi yang ditampilkan Claude CLI. Penjaga disinkronkan di depan: satu
+   * percobaan per sesi, input pendek tidak dihitung, dan sesi yang judulnya sudah
+   * `custom`/`generated` dilewati (store memeriksa ulang saat menulis, jadi rename di tengah
+   * permintaan tetap menang).
    */
-  const maybeGenerateSessionTitle = (item: {
-    input: string;
-    options: ClaudeAdmitOptions;
-  }): void => {
-    const titleGeneration = deps.titleGeneration;
-    if (!titleGeneration || titleAttempted) return;
+  const maybeGenerateSessionTitle = (
+    item: { input: string; options: ClaudeAdmitOptions },
+    current: ClaudeChatSession,
+  ): void => {
+    const persist = deps.persistGeneratedTitle;
+    if (!persist || titleAttempted) return;
     const seed = readableTitleText(item.options.displayInput ?? item.input)
       .trim()
       .replace(/\s+/g, " ");
@@ -290,9 +289,9 @@ export function createClaudeChatController(deps: {
       const stored = await store.getSession(deps.sessionId);
       if (!stored || stored.parentID) return;
       if (!GENERATED_TITLE_EXPECTED_SOURCES.includes(stored.titleSource ?? "first_input")) return;
-      const title = await titleGeneration.generate({ userText: seed });
+      const title = await current.generateSessionTitle(seed);
       if (!title) return;
-      await titleGeneration.persist(title);
+      await persist(title);
     })().catch((error: unknown) =>
       deps.logger.warn("Claude session title generation failed", {
         module: "bootstrap.claude_cli_runtime",
@@ -315,7 +314,7 @@ export function createClaudeChatController(deps: {
       ...(item.selection.options?.reasoningLevel ? { effort: item.selection.options.reasoningLevel } : {}),
     });
     chainDrain(receipt);
-    if (receipt.kind === "started") maybeGenerateSessionTitle(item);
+    if (receipt.kind === "started") maybeGenerateSessionTitle(item, current);
     return receipt;
   };
 

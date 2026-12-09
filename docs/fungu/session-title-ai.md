@@ -1,39 +1,55 @@
-# Judul sesi dari AI (chat Claude)
+# Judul sesi dari mesin luar (chat Claude CLI dan opencode)
 
 ## Masalah
 
-Saat chat Fungu dijalankan lewat Claude CLI (langganan Claude), tidak ada yang membuat judul
-semi-otomatis. Runtime zcode-cli punya sidecar judul (`title-generation-sidecar.ts`), tetapi
-sidecar itu hanya berjalan di jalur `runtime.executeTurn`; giliran berprovider `claude-cli`
-dilewati ke proses `claude` anak (`input-facade` → `claudeChat.admit`). Akibatnya judul tetap
-`first_input` — potongan query user (maks 60 karakter) yang dipotong di tengah kalimat,
-misalnya `buatkan fitur makan online di room berdagang saat user se...`.
+Saat chat Fungu dijalankan lewat mesin luar, runtime core tidak membuat judul: giliran
+berprovider `claude-cli`/`opencode` dilewati ke proses mesin (input-facade), sedangkan sidecar
+judul core hanya berjalan di jalur `runtime.executeTurn`. Dua mesin itu sudah punya judul sesi
+sendiri:
+
+- Claude CLI menyimpan nama sesi di transkrip (`custom-title` untuk rename user, `ai-title`
+  untuk judul buatan AI) dan menampilkannya di prompt box, `/resume` picker, dan judul terminal.
+- opencode menyimpan `title` sesi dan mengirim perubahannya lewat `session_info_update` (ACP).
+
+Fungu dulu tidak memakai judul mesin untuk Claude: judul dibuat sidecar `claude -p --model
+haiku` (prompt sendiri), sehingga judul di Fungu dan judul sesi di Claude CLI bisa berbeda.
+Untuk opencode, judul mesin sudah diteruskan, tetapi judul placeholder opencode (`New session -
+<ISO>`) belum disaring.
 
 ## Aturan
 
-- Judul dibuat oleh AI, bukan potongan prompt: satu panggilan kecil ke binary `claude` resmi
-  milik user (`claude -p`), dengan model `haiku`, tanpa alat, tanpa menyimpan sesi
-  (`--no-session-persistence`), batas 45 detik. Binary tidak dibundel dan tidak dimodifikasi
-  (aturan yang sama dengan [claude-subscription.md](claude-subscription.md)).
-- Pemicu: setelah giliran **pertama** sebuah sesi Claude diterima (`startTurn`), bukan setelah
-  giliran selesai — supaya judul muncul saat jawaban masih berjalan. Materi judul = teks
-  pesan user (sebelum ekspansi slash command / blok susulan konteks), dengan sintaks mention
-  dibaca sebagai label (`readableTitleText`, lihat
-  [session-title-skill-mention.md](session-title-skill-mention.md)).
-- Hanya untuk sesi root interaktif yang judulnya masih `default`/`first_input`. Judul
-  `custom` (user menimpa manual) dan `generated` tidak pernah ditimpa: penulisan memakai CAS
+- Judul chat Fungu diambil dari judul sesi mesin itu sendiri, bukan judul buatan Fungu.
+- **Claude CLI:** Fungu meminta judul ke proses chat yang sedang berjalan lewat control request
+  `{"subtype":"generate_session_title","description":<pesan user pertama>,"persist":true}`.
+  CLI memakai generator judulnya sendiri (model kecil internal, bahasa mengikuti pesan) dan
+  menjawab `{title}` di `control_response`; dengan `persist: true` CLI juga menulis
+  `{"type":"ai-title","aiTitle":...}` ke transkrip sesi Claude. Jadi judul di Fungu dan judul
+  yang ditampilkan Claude CLI adalah teks yang sama. Tidak ada proses `claude` kedua dan tidak
+  ada prompt judul buatan Fungu. Binary tidak dibundel dan tidak dimodifikasi (aturan yang
+  sama dengan [claude-subscription.md](claude-subscription.md)).
+- **opencode:** judul datang dari `session_info_update` (tidak ada panggilan model kedua).
+  Judul placeholder `New session - <ISO>` diabaikan; judul pertama yang bukan placeholder
+  diteruskan sekali per sesi Fungu.
+- Pemicu Claude: saat giliran **pertama** diterima (`startTurn`), bukan setelah selesai —
+  supaya judul berganti saat jawaban masih mengalir. Control request boleh dikirim selagi
+  giliran berjalan (diuji pada CLI 2.1.335).
+- Hanya untuk sesi root interaktif yang judulnya masih `default`/`first_input`. Judul `custom`
+  (user menimpa manual) dan `generated` tidak pernah ditimpa: penulisan memakai CAS
   `expectedTitleSources` yang sama dengan sidecar core.
-- Panjang isi yang dicoba minimal 10 karakter; input lebih pendek sudah terbaca sebagai judul
-  (sama dengan aturan sidecar core), jadi tidak dibakar satu panggilan model.
+- Materi judul Claude = teks pesan user (sebelum ekspansi slash command), dengan sintaks
+  mention dibaca sebagai label (`readableTitleText`, lihat
+  [session-title-skill-mention.md](session-title-skill-mention.md)). Panjang isi yang dicoba
+  minimal 10 karakter; input lebih pendek sudah terbaca sebagai judul.
 - Hasil ditulis lewat `runtime.setGeneratedSessionTitle` (core): store berubah
   `titleSource: "generated"` dan event `SessionTitleUpdated` dipancarkan, sehingga sidebar,
   header, dan session list ikut berganti lewat proyeksi yang sudah ada. Tidak ada tabel atau
   kolom baru.
-- Gagal (CLI tidak ada, keluar bukan 0, JSON tidak terbaca, judul kosong, batas waktu) =
-  judul `first_input` dipertahankan. Percakapan tidak pernah gagal karena judul.
+- Gagal (proses mati, CLI lama tanpa control request ini, JSON tidak terbaca, judul kosong,
+  batas waktu 45 detik) = judul `first_input` dipertahankan. Percakapan tidak pernah gagal
+  karena judul.
 - Dimatikan bila `runtimeConfig.titleGeneration.enabled === false` (jalur yang sama dengan
-  sidecar core, mis. automation). Jalur provider ZCode tidak berubah: sidecar core tetap
-  yang membuat judul.
+  sidecar core, mis. automation). Tanpa `persistGeneratedTitle`, mesin tidak pernah mencoba
+  judul. Jalur provider ZCode tidak berubah: sidecar core tetap yang membuat judul.
 
 ## Alur
 
@@ -43,37 +59,49 @@ composer ──sendText──> v4 startPromptTurn
                          ▼
                    input-facade ──> ClaudeChatController.startTurn
                          │                 ├─ admitPrompt (turn pertama, judul first_input)
-                         │                 └─ (async) generateTitle
-                         │                        │ spawn: claude -p --model haiku ...
+                         │                 └─ (async) generateSessionTitle
+                         │                        │ control_request ke proses chat yang hidup
                          │                        ▼
+                         │                 control_response {title}
+                         │                 (+ CLI menulis ai-title ke transkrip sesinya)
+                         │                        │
                          │                 runtime.setGeneratedSessionTitle
                          │                        │ CAS titleSource default|first_input
-                         │                        ▼
-                         │                 SessionTitleUpdated(source=generated)
-                         ▼                        │
-                   proyeksi v4 / sessions-index ──┘
+                         ▼                        ▼
+                   proyeksi v4 / sessions-index <── SessionTitleUpdated(source=generated)
+```
+
+opencode:
+
+```
+opencode acp ──session_info_update{title}──> controller.onSessionTitle
+                                                │ saring "New session - ..."
+                                                │ sekali per sesi Fungu
+                                                ▼
+                                        persistGeneratedTitle (core, CAS sama)
 ```
 
 ## Pemilik state
 
-| State                         | Pemilik                                                |
-| ----------------------------- | ------------------------------------------------------ |
-| Teks judul + `titleSource`    | session store (satu jalur tulis: core runtime)          |
-| Kapan judul dicoba            | `ClaudeChatController` (sekali per sesi per proses)     |
-| Proses `claude` untuk judul   | `claude-cli-runtime/claudeChatTitle.ts` (sekali pakai)  |
-| Tampilan judul                | proyeksi v4 yang sudah ada (tidak ada jalur tulis baru) |
+| State                          | Pemilik                                                             |
+| ------------------------------ | ------------------------------------------------------------------- |
+| Teks judul + `titleSource`     | session store (satu jalur tulis: core runtime)                       |
+| Judul sesi Claude (`ai-title`) | CLI `claude` (ditulis saat `generate_session_title` dengan persist)  |
+| Kapan judul Claude dicoba      | `ClaudeChatController` (sekali per sesi per proses)                  |
+| Permintaan judul ke CLI        | `claudeChatSession.generateSessionTitle` (control request)           |
+| Judul opencode                 | opencode (dikirim via `session_info_update`), diteruskan controller  |
+| Tampilan judul                 | proyeksi v4 yang sudah ada (tidak ada jalur tulis baru)              |
 
 ## Cakupan
 
-- Berlaku untuk chat Claude di desktop (jalur `claude-cli`). Chat berprovider ZCode tetap
-  memakai sidecar core.
-- **opencode (fase D2):** tidak ada panggilan model kedua. Judul datang dari opencode sendiri
-  lewat `session_info_update` (`title` string tidak kosong). Cabang itu meneruskan judul
-  pertama ke `persistGeneratedTitle` **sekali per sesi Fungu** (flag di controller, bertahan
-  walau proses dibunuh oleh penutup idle; update berikutnya diabaikan). Replay `session/load`
-  tidak pernah diteruskan. Penulisan memakai jalur core yang sama (CAS, `titleSource: generated`).
-  Bila opencode tidak mengirim judul, judul `first_input` tetap. Lihat
+- Berlaku untuk chat Claude dan opencode di desktop. Chat berprovider ZCode tetap memakai
+  sidecar core (`title-generation-sidecar.ts`).
+- opencode: replay `session/load` tidak pernah diteruskan; flag "sudah diteruskan" hidup di
+  controller supaya tetap berlaku setelah penutup idle membuat proses baru. Bila opencode tidak
+  mengirim judul, judul `first_input` tetap. Lihat
   [opencode-subscription.md §3](opencode-subscription.md#3-pemetaan-event-acp-ke-event-fungu).
-  Belum diverifikasi terhadap opencode v2.4.3 nyata: tes memakai peer ACP tiruan.
 - Judul yang sudah tersimpan tidak dimigrasi; chat lama berganti judul saat pesan berikutnya
   dikirim (selama judulnya masih `first_input`).
+- Diverifikasi 2026-12-09 terhadap Claude CLI 2.1.335 (`generate_session_title` menjawab judul
+  dan menulis `ai-title`) dan opencode v2.4.3 (probe ACP `deepseek-v4.1-flash`: judul asli
+  datang lewat `session_info_update`, placeholder `New session - ...` tidak dikirim).

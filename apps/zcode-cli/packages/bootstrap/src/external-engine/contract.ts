@@ -116,9 +116,9 @@ export interface ExternalEngineControllerDeps {
   logger: Logger;
   env?: NodeJS.ProcessEnv;
   /**
-   * Writes an engine-generated session title through core (CAS titleSource, one owner).
-   * Absent = the host has no title generation configured (e.g. automation); the engine must
-   * never try to generate one.
+   * Writes the engine's own session title (Claude CLI `ai-title`, opencode `session_info_update`)
+   * through core (CAS titleSource, one owner). Absent = the host has no title generation
+   * configured (e.g. automation); the engine must never generate a title itself.
    */
   persistGeneratedTitle?: (title: string) => Promise<void>;
   /**

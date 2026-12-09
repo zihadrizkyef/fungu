@@ -5,7 +5,6 @@
  */
 import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
 import type { ExternalEngine } from "../external-engine/index.js";
-import { requestClaudeSessionTitle } from "./claudeChatTitle.js";
 import { createClaudeChatController } from "./controller.js";
 import {
   resolveClaudeInteraction,
@@ -30,23 +29,10 @@ export const claudeExternalEngine: ExternalEngine = {
       sessionStore: deps.sessionStore,
       openChildSession: deps.openChildSession,
       logger: deps.logger,
-      // Judul sesi dari AI (docs/fungu/session-title-ai.md): satu panggilan `claude -p` model
-      // haiku dari pesan pertama; penulisan tetap lewat core supaya titleSource satu pemilik.
-      ...(deps.persistGeneratedTitle
-        ? {
-            titleGeneration: {
-              generate: ({ userText }: { userText: string }) =>
-                requestClaudeSessionTitle({
-                  userText,
-                  workingDirectory: deps.workingDirectory,
-                  env: deps.env,
-                  sessionId: deps.sessionId,
-                  logger: deps.logger,
-                }),
-              persist: deps.persistGeneratedTitle,
-            },
-          }
-        : {}),
+      // Judul sesi dari mesin (docs/fungu/session-title-ai.md): controller memintanya ke proses
+      // chat yang hidup (`generate_session_title`), penulisan tetap lewat core supaya titleSource
+      // satu pemilik. Absent = host tanpa konfigurasi judul, mesin tidak pernah mencoba.
+      ...(deps.persistGeneratedTitle ? { persistGeneratedTitle: deps.persistGeneratedTitle } : {}),
     }),
   resolveInteraction: resolveClaudeInteraction,
   stopTurn: stopClaudeTurn,

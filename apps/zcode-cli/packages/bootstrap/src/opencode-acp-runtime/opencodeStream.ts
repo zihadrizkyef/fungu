@@ -55,6 +55,16 @@ export function closeOpencodeSegments(port: OpencodeStreamPort, turn: OpencodeAc
 }
 
 /**
+ * Judul placeholder yang dibuat opencode saat sesi baru (`New session - <ISO>`); bukan judul
+ * yang ditampilkan sebagai nama sesi yang bermakna. Controller hanya meneruskan judul pertama
+ * sekali per sesi, jadi placeholder harus dilewati supaya judul asli tidak terkunci
+ * (docs/fungu/session-title-ai.md).
+ */
+export function isOpencodePlaceholderTitle(title: string): boolean {
+  return /^new session\s*[-–]\s*\d{4}-\d{2}-\d{2}T/i.test(title.trim());
+}
+
+/**
  * `session_info_update` membawa judul yang dibuat opencode (docs/fungu/opencode-subscription.md §3).
  * Dipanggil dari `onNotification` sebelum cek giliran: judul bisa tiba setelah prompt selesai.
  * Replay `session/load` tidak sampai ke sini (session membuang update saat `replaying`).
@@ -63,7 +73,7 @@ export function handleSessionInfoUpdate(port: OpencodeStreamPort, update: Record
   if (update.sessionUpdate !== "session_info_update") return;
   if (typeof update.title !== "string") return;
   const title = update.title.trim();
-  if (title === "") return;
+  if (title === "" || isOpencodePlaceholderTitle(title)) return;
   port.onSessionTitle?.(title);
 }
 

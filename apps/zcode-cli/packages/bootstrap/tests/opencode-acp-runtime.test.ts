@@ -1203,9 +1203,28 @@ describe("opencode runtime: judul dari session_info_update (fase D2)", () => {
     expect(persisted).toEqual(["Rencana fitur makan online"]);
   });
 
-  it("still forwards a title that arrives after the prompt has already finished", async () => {
+  it("skips opencode's placeholder title for a new session", async () => {
     const persisted: string[] = [];
     const peer = standardPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        p.update(sid, infoTitle("New session - 2026-12-09T04:00:00.000Z"));
+        p.update(sid, infoTitle("Login Google di aplikasi mobile"));
+        p.update(sid, text(sid, "ok"));
+        p.reply(m, promptResult());
+      },
+    });
+    const controller = titleController(peer, async (title) => {
+      persisted.push(title);
+    });
+    const first = await controller.admit("satu", selection, undefined, { traceContext });
+    if (first.kind === "started") await first.completion;
+    await controller.close();
+    expect(persisted).toEqual(["Login Google di aplikasi mobile"]);
+  });
+
+  it("still forwards a title that arrives after the prompt has already finished", async () => {
+    const persisted: string[] = [];    const peer = standardPeer({
       "session/prompt": (p, m) => {
         const sid = String(m.params?.sessionId);
         p.reply(m, promptResult());
