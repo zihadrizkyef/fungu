@@ -32,6 +32,7 @@
     "./workspace-hook-trust-store-file": "./src/workspace-hook-trust-store-file.ts",
     "./managed-worktree": "./src/managed-worktree/index.ts",
     "./claude-cli": "./src/claude-cli/index.ts",
+    "./acp": "./src/acp/index.ts",
     "./opencode": "./src/opencode/index.ts",
     "./opencode/node": "./src/opencode/node.ts",
     "./session-title-text": "./src/session-title-text.ts",

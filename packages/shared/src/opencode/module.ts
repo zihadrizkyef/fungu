@@ -5,7 +5,7 @@
  */
 export const opencodeModule = {
   id: "opencode",
-  requires: ["claude-cli"],
+  requires: ["acp", "claude-cli"],
   provides: ["opencode"],
   publicEntrypoints: ["index.ts", "contract.ts", "node.ts"],
 } as const;

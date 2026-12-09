@@ -2,7 +2,7 @@
 
 Fungu: pure helpers for running chats through the user's own `opencode acp` process ([spec](../../../../docs/fungu/opencode-subscription.md)). Every model opencode reports (all providers) is offered; Fungu never reads opencode's auth files, never reads prices, and never installs anything. Process spawning lives in `node.ts` (task T4) and is the only file allowed to touch IO.
 
-- `AcpClient` / `AcpRpcError`: transport-agnostic ACP JSON-RPC 2.0 client (newline-delimited). The owner feeds stdout chunks with `push` and supplies `write`; no IO inside, so tests drive it with a fake peer.
+- The pure ACP client (`AcpClient` / `AcpRpcError` / `acpPromptBlocks`) lives in the shared [`acp` module](../acp/CONTRACT.md); this module keeps only the opencode-specific protocol parts (`ACP_INITIALIZE_PARAMS`, `opencode/session/child_update`).
 - `parseAcpConfigOptions` / `selectOpencodeModels` / `groupOpencodeModels` / `opencodeModelProvider`: the model list is whatever `configOptions` of the user's opencode says (never `opencode models`). Every provider the user configured is offered (`opencode`, `anthropic`, `deepseek`, `kenari`, `opencode-go`, …) and grouped by the `provider` prefix of `provider/model`, mirroring the opencode CLI model picker.
 - `opencodePolicyFromSessionMode` / `opencodeAutoAllows` / `buildOpencodeEnv`: Fungu mode -> opencode agent mode + who answers permission requests. `buildOpencodeEnv` injects the ask-permission config through `OPENCODE_CONFIG_CONTENT` (nothing is written to the workspace).
 - `classifyOpencodeError`: stable `fungu.opencode.*` codes (notInstalled, authRequired, modelUnavailable, modelNotFound, processExited, error).
