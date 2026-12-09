@@ -2136,6 +2136,7 @@ modules:
       - apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime
     managed: true
     requires:
+      - acp
       - opencode
       - external-engine
       - shared

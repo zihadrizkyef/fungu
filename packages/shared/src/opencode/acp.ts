@@ -4,17 +4,6 @@
  * client (JSON-RPC stdio) lives in the `shared/acp` module.
  */
 
-// Re-export migrasi (Q2): klien ACP murni pindah ke `shared/acp`; importir lama lewat
-// `@zcode/shared/opencode` tetap jalan sampai semua sudah dipindah ke `@zcode/shared/acp`.
-export {
-  ACP_METHOD_NOT_FOUND,
-  AcpClient,
-  AcpRpcError,
-  acpPromptBlocks,
-  type AcpClientOptions,
-  type AcpPromptAttachment,
-} from "../acp/index.js";
-
 // Fungu: kapabilitas klien untuk meminta isi subagent dikirim live lewat ACP
 // (docs/fungu/subagent-panel-claude.md, bagian opencode).
 export const OPENCODE_CHILD_SESSION_UPDATES = "opencode/child-session-updates";

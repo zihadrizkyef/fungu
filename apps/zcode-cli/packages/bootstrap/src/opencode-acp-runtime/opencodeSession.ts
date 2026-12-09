@@ -16,10 +16,9 @@
  * recreated and `resumeFailed` tells the controller to send the whole history as catch-up.
  */
 import { resolve as resolvePath } from "node:path";
+import { AcpRpcError, acpPromptBlocks } from "@zcode/shared/acp";
 import {
   ACP_INITIALIZE_PARAMS,
-  AcpRpcError,
-  acpPromptBlocks,
   classifyOpencodeError,
   isOpencodeErrorRetryable,
   opencodePolicyFromSessionMode,

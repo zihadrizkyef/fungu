@@ -4,7 +4,7 @@
  */
 export const opencodeAcpRuntimeModule = {
   id: "opencode-acp-runtime",
-  requires: ["opencode", "external-engine", "shared", "zcode-cli"],
+  requires: ["acp", "opencode", "external-engine", "shared", "zcode-cli"],
   provides: ["opencode-acp-runtime"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;
