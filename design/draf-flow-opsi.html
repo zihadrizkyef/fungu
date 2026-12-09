@@ -3,34 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Draf prompt — 3 opsi flow (mockup Fungu)</title>
+<title>Draf prompt — sandbox kanvas 3 opsi (Fungu)</title>
 <style>
   /* ============================================================
      Token warna Fungu (Zai Dark / Zai Light, netral warm stone)
      ============================================================ */
   :root[data-theme="dark"]{
-    --bg:#16120e; --bg-soft:#1b1713; --app:#1e1a16; --sidebar:#191512;
-    --panel:#241f1a; --card:#2b2620; --card-2:#322b24;
+    --bg:#16120e; --app:#1e1a16; --panel:#241f1a; --card:#2b2620; --card-2:#322b24;
     --border:rgba(255,255,255,.09); --border-strong:rgba(255,255,255,.17);
     --fg:#e9e6e2; --fg2:rgba(233,230,226,.66); --fg3:rgba(233,230,226,.42);
     --hover:rgba(255,255,255,.055); --selected:rgba(255,255,255,.085);
     --brand:#e59a2e; --on-brand:#231a0c;
     --accent:rgba(229,154,46,.13); --accent-brd:rgba(229,154,46,.30);
-    --ok:#65c97e; --danger:#e0776b; --danger-bg:rgba(224,119,107,.12);
+    --danger:#e0776b; --danger-bg:rgba(224,119,107,.12);
     --draft-bg:rgba(229,154,46,.055); --draft-brd:rgba(229,154,46,.30);
     --shadow:0 18px 46px rgba(0,0,0,.42);
+    /* kanvas */
+    --canvas-bg:#191510;
+    --canvas-dot:rgba(250,247,242,.10);
+    --canvas-edge:rgba(214,208,197,.38);
+    --canvas-edge-arrow:rgba(214,208,197,.56);
+    --canvas-project:#8f9d48; --canvas-project-fill:rgba(143,157,72,.13);
+    --canvas-task:#b4772f; --canvas-task-fill:rgba(180,119,47,.13);
+    --canvas-unassigned:#8d867c; --canvas-unassigned-fill:rgba(141,134,124,.12);
+    --canvas-ink:#241a0b;
   }
   :root[data-theme="light"]{
-    --bg:#efe9df; --bg-soft:#f6f1e9; --app:#faf7f2; --sidebar:#f5f0e7;
-    --panel:#fffdfa; --card:#ffffff; --card-2:#faf7f2;
+    --bg:#efe9df; --app:#faf7f2; --panel:#fffdfa; --card:#ffffff; --card-2:#faf7f2;
     --border:rgba(28,25,23,.10); --border-strong:rgba(28,25,23,.19);
     --fg:#1c1917; --fg2:rgba(28,25,23,.66); --fg3:rgba(28,25,23,.44);
     --hover:rgba(28,25,23,.045); --selected:rgba(28,25,23,.07);
     --brand:#b86f0c; --on-brand:#ffffff;
     --accent:#f7ecd4; --accent-brd:rgba(184,111,12,.28);
-    --ok:#2f9e56; --danger:#b4443a; --danger-bg:rgba(180,68,58,.08);
+    --danger:#b4443a; --danger-bg:rgba(180,68,58,.08);
     --draft-bg:rgba(184,111,12,.05); --draft-brd:rgba(184,111,12,.32);
     --shadow:0 18px 46px rgba(40,30,15,.15);
+    --canvas-bg:#f4efe6;
+    --canvas-dot:rgba(43,38,32,.15);
+    --canvas-edge:rgba(43,38,32,.34);
+    --canvas-edge-arrow:rgba(43,38,32,.5);
+    --canvas-project:#6f7d2f; --canvas-project-fill:rgba(111,125,47,.10);
+    --canvas-task:#9a5f24; --canvas-task-fill:rgba(154,95,36,.09);
+    --canvas-unassigned:#7c7466; --canvas-unassigned-fill:rgba(124,116,102,.10);
+    --canvas-ink:#fff8ec;
   }
 
   *,*::before,*::after{box-sizing:border-box}
@@ -51,7 +66,7 @@
   .grow{flex:1}
 
   /* ============================================================
-     Topbar + tab opsi
+     Topbar mockup
      ============================================================ */
   .topbar{
     position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:16px;
@@ -73,7 +88,7 @@
   .top-actions{display:flex;align-items:center;gap:6px}
   .ghost{
     border:1px solid var(--border);background:transparent;color:var(--fg2);
-    border-radius:8px;padding:5px 9px;font-size:11.5px;
+    border-radius:8px;padding:5px 9px;font-size:11.5px;white-space:nowrap;
   }
   .ghost:hover{background:var(--hover);color:var(--fg)}
 
@@ -120,156 +135,227 @@
   body.hide-flow .flow{display:none}
 
   /* ============================================================
-     Jendela aplikasi (sidebar + pane)
+     Jendela kanvas
      ============================================================ */
   .appwin{
-    display:grid;grid-template-columns:268px minmax(0,1fr);
-    min-height:600px;max-height:760px;overflow:hidden;
-    border:1px solid var(--border-strong);border-radius:14px;
-    background:var(--app);box-shadow:var(--shadow);
+    position:relative;border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;
+    background:var(--canvas-bg);box-shadow:var(--shadow);
   }
-  .sidebar{
-    display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;
-    background:var(--sidebar);border-right:1px solid var(--border);padding:10px 8px 14px;
+  .canvas{
+    position:relative;height:660px;overflow:hidden;background:var(--canvas-bg);
+    touch-action:none;user-select:none;cursor:grab;
   }
-  .ws-head{padding:4px 6px 8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:1px}
-  .ws-name{font-size:12.5px;font-weight:650}
-  .ws-sub{font-size:10.5px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tree{display:flex;flex-direction:column;gap:2px;min-height:0}
-  .proj-row{
-    display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:7px;
-    color:var(--fg);font-size:12px;font-weight:600;
+  .canvas.is-panning{cursor:grabbing}
+  .canvas-dots{
+    position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(circle,var(--canvas-dot) 0 1px,transparent 1.15px);
+    background-size:16px 16px;background-position:8px 8px;
   }
-  .proj-row:hover{background:var(--hover)}
-  .proj-row .chev{color:var(--fg3);font-size:10px;width:10px}
-  .proj-row .meta{margin-left:auto;color:var(--fg3);font-size:10.5px;font-weight:400}
-  .tree-body{display:flex;flex-direction:column;gap:1px;padding-left:2px}
-  .chat-row{
-    display:flex;align-items:center;gap:6px;height:27px;padding:0 7px;border-radius:7px;
-    color:var(--fg2);font-size:12px;white-space:nowrap;overflow:hidden;
-    background:none;border:1px solid transparent;text-align:left;width:100%;
+  .scene{position:absolute;left:0;top:0;transform-origin:0 0}
+  .edges{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+  .edge{
+    fill:none;stroke:var(--canvas-edge);stroke-width:1.6;
+    marker-end:url(#canvas-arrow);transition:opacity .15s;
   }
-  .chat-row:hover{background:var(--hover);color:var(--fg)}
-  .chat-row .tt{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .chat-row.is-active{background:var(--selected);color:var(--fg)}
-  .new-row{color:var(--fg2);border-style:dashed;border-color:var(--border-strong)}
-  .draft-wrap{display:flex;flex-direction:column;gap:3px;margin-top:5px;padding-top:6px;border-top:1px solid var(--border)}
-  .draft-cap{font-size:10px;color:var(--fg3);padding:0 7px 2px;letter-spacing:.02em}
+  .edge.is-draft{stroke-dasharray:5 4;opacity:.45}
+  .edge.is-dim{opacity:.12}
+  .edge.is-link{stroke:var(--brand);stroke-dasharray:5 4;opacity:.8}
 
-  /* baris draf (Opsi A) */
-  .draft{border-radius:8px}
-  .draft-main{
-    display:flex;align-items:center;gap:7px;width:100%;height:29px;padding:0 6px 0 8px;
-    background:var(--draft-bg);border:1px dashed var(--draft-brd);border-radius:8px;
-    color:var(--fg2);font-size:11.5px;text-align:left;
+  /* node kanvas */
+  .cnode{
+    position:absolute;display:flex;align-items:center;gap:7px;
+    padding:0 10px;border:2px solid var(--node-color);border-radius:7px;
+    background:var(--node-fill);color:var(--fg);text-align:left;
+    box-shadow:0 1px 2px rgba(0,0,0,.12);
+    transition:opacity .15s,background-color .15s,border-color .15s;
   }
-  .draft-main:hover{background:color-mix(in oklab,var(--brand) 10%,transparent)}
-  .draft.is-open .draft-main{border-radius:8px 8px 0 0;border-bottom-color:transparent}
-  .draft-main .dt{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .draft-main .chev{color:var(--fg3);font-size:9px;width:9px;text-align:center}
-  .dash{width:6px;height:6px;flex:none;border-radius:999px;border:1px solid var(--brand);opacity:.75}
-  .used{
-    flex:none;border:1px solid var(--accent-brd);background:var(--accent);color:var(--brand);
-    border-radius:999px;padding:0 5px;font-size:9.5px;line-height:15px;
+  .cnode:hover{box-shadow:0 0 0 1px var(--node-color),0 1px 2px rgba(0,0,0,.12)}
+  .cnode--project,
+  .cnode--unassigned{--node-color:var(--canvas-project);--node-fill:var(--canvas-project-fill)}
+  .cnode--unassigned{--node-color:var(--canvas-unassigned);--node-fill:var(--canvas-unassigned-fill)}
+  .cnode--task{--node-color:var(--canvas-task);--node-fill:var(--canvas-task-fill)}
+  .cnode--draft{--node-color:var(--canvas-task);--node-fill:var(--canvas-task-fill);border-style:dashed;opacity:.6}
+  .cnode--draft.is-selected,
+  .cnode--draft:hover{opacity:1}
+  .cnode.is-dim{opacity:.22}
+  .cnode.is-selected{
+    border-color:var(--brand);background:var(--brand);color:var(--on-brand);
+    box-shadow:0 6px 22px color-mix(in srgb,var(--brand) 30%,transparent);z-index:3;
   }
-  .peek{
-    display:none;border:1px dashed var(--draft-brd);border-top:0;border-radius:0 0 8px 8px;
-    background:var(--draft-bg);padding:7px 8px 8px;
+  .cnode-title{
+    flex:1;min-width:0;overflow:hidden;font-size:12.4px;font-weight:600;line-height:1.22;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
   }
-  .draft.is-open .peek{display:block}
-  .peek-text{
-    margin:0 0 5px;color:var(--fg2);font-size:11.5px;line-height:1.5;
-    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  .cnode--project .cnode-title,
+  .cnode--unassigned .cnode-title{font-size:13px;font-weight:620}
+  .cnode-count{
+    flex:none;border-radius:999px;padding:0 6px;background:color-mix(in srgb,var(--node-color) 16%,transparent);
+    color:var(--fg2);font-size:10px;line-height:16px;
   }
-  .peek-meta{margin:0 0 7px;color:var(--fg3);font-size:10.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-  .peek-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-  .peek-hint{color:var(--fg3);font-size:10px;margin-left:auto}
+  .cnode.is-selected .cnode-count{background:color-mix(in srgb,var(--on-brand) 18%,transparent);color:var(--on-brand)}
+  .cnode-badge{
+    flex:none;font-size:9px;line-height:14px;padding:0 5px;border-radius:999px;
+    border:1px solid currentColor;opacity:.8;
+  }
+  .cnode-status{width:6px;height:6px;flex:none;border-radius:50%;background:var(--brand)}
+  .cnode-status.is-attention{background:var(--danger)}
+  .cnode.is-selected .cnode-status{background:var(--on-brand)}
 
-  /* rak draf (Opsi B) */
-  .shelf{display:flex;flex-direction:column;gap:4px;padding:0 2px 9px;border-bottom:1px solid var(--border)}
-  .shelf-head{display:flex;align-items:center;gap:6px;padding:0 5px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}
-  .shelf-head .count{
-    border:1px solid var(--border);border-radius:999px;padding:0 5px;font-size:10px;line-height:15px;
-    letter-spacing:0;color:var(--fg2);
+  /* kartu baca yang menempel di node (Opsi A) */
+  .readcard{
+    position:absolute;width:400px;border:1px solid var(--border-strong);border-radius:12px;
+    background:var(--panel);box-shadow:var(--shadow);z-index:4;display:flex;flex-direction:column;
+    overflow:hidden;
   }
-  .shelf-head .add{
-    margin-left:auto;border:1px solid var(--border);background:var(--panel);color:var(--fg2);
-    border-radius:6px;width:21px;height:21px;line-height:1;font-size:14px;display:grid;place-items:center;
+  .readcard-head{
+    display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);
+    font-size:10.5px;color:var(--fg3);
   }
-  .shelf-head .add:hover{background:var(--hover);color:var(--fg)}
-  .shelf-search{
-    background:var(--card);border:1px solid var(--border);border-radius:7px;
-    padding:4px 7px;font-size:11px;width:100%;color:var(--fg);outline:none;
+  .readcard-head .dotline{width:6px;height:6px;border-radius:999px;border:1px dashed var(--brand)}
+  .readcard-head .x{margin-left:auto}
+  .readcard-body{padding:10px 12px 12px;overflow:auto;max-height:240px}
+  .readcard h3{margin:0;font-size:15px;line-height:1.35;font-weight:650}
+  .readcard-meta{display:flex;gap:7px;flex-wrap:wrap;color:var(--fg3);font-size:10.5px;margin:5px 0 9px}
+  .readcard-text{color:var(--fg);font-size:12.5px;line-height:1.65;margin:0;white-space:pre-wrap}
+  .readcard-atch{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid var(--border)}
+  .atch{
+    display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);
+    background:var(--panel);border-radius:7px;padding:2px 7px;font-size:10px;color:var(--fg2);
   }
-  .shelf-search::placeholder{color:var(--fg3)}
-  .shelf-search:focus{border-color:var(--accent-brd)}
-  .shelf-cards{display:flex;flex-direction:column;gap:4px}
-  .dcard{
-    display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;
-    padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card);
-    color:var(--fg);font-size:11.5px;
+  .readcard-foot{
+    display:flex;align-items:center;gap:6px;padding:9px 11px;border-top:1px solid var(--border);
+    background:var(--card-2);flex-wrap:wrap;
   }
-  .dcard:hover{background:var(--card-2);border-color:var(--border-strong)}
-  .dcard.is-active{border-color:var(--accent-brd);background:var(--accent)}
-  .dcard-title{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:5px;align-items:center}
-  .dcard-title .opened{
-    margin-left:auto;color:var(--brand);font-size:9.5px;font-weight:500;
-    border:1px solid var(--accent-brd);border-radius:999px;padding:0 5px;line-height:14px;flex:none;
+  .readcard-foot .hint{margin-left:auto;color:var(--fg3);font-size:10px}
+
+  /* papan draf (Opsi B) */
+  .dboard-card{
+    position:absolute;display:flex;flex-direction:column;gap:5px;text-align:left;
+    border:1px solid var(--border-strong);border-radius:11px;background:var(--panel);
+    padding:11px 12px;color:var(--fg);box-shadow:0 2px 10px rgba(0,0,0,.10);
+    transition:border-color .15s,background-color .15s,transform .12s;
   }
-  .dcard-meta{display:flex;align-items:center;gap:4px;color:var(--fg3);font-size:10px;white-space:nowrap;overflow:hidden}
-  .dcard-snip{
-    color:var(--fg2);font-size:10.5px;line-height:1.45;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  .dboard-card:hover{border-color:var(--accent-brd);background:var(--card)}
+  .dboard-card.is-selected{
+    border-color:var(--brand);box-shadow:0 0 0 1px var(--brand),0 10px 26px color-mix(in srgb,var(--brand) 24%,transparent);
   }
-  .shelf-empty{padding:6px;color:var(--fg3);font-size:10.5px}
+  .dboard-title{font-size:13px;font-weight:620;line-height:1.3;display:flex;gap:6px;align-items:center}
+  .dboard-title .pin{
+    margin-left:auto;flex:none;font-size:9.5px;color:var(--brand);border:1px solid var(--accent-brd);
+    border-radius:999px;padding:0 5px;line-height:14px;font-weight:500;
+  }
+  .dboard-meta{display:flex;gap:5px;align-items:center;color:var(--fg3);font-size:10px;flex-wrap:wrap}
+  .dboard-snip{
+    color:var(--fg2);font-size:11.5px;line-height:1.5;flex:1;min-height:0;max-height:6.1em;
+    display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .dboard-foot{display:flex;align-items:center;gap:6px;color:var(--fg3);font-size:10px;margin-top:auto}
+  .dboard-foot .open{margin-left:auto;color:var(--brand);font-weight:600}
+
+  /* HUD kanvas */
+  .hud{
+    position:absolute;left:10px;top:10px;z-index:6;display:flex;align-items:center;gap:6px;
+    max-width:calc(100% - 20px);flex-wrap:wrap;
+  }
+  .hud-primary{
+    display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;
+    border:0;border-radius:7px;background:var(--brand);color:var(--on-brand);
+    font-size:11.5px;font-weight:650;box-shadow:0 8px 22px rgba(0,0,0,.24);
+  }
+  .hud-primary:hover{filter:brightness(1.07)}
+  .hud-group{
+    display:flex;align-items:center;gap:1px;padding:2px;border:1px solid var(--border);
+    border-radius:8px;background:var(--panel);box-shadow:0 8px 22px rgba(0,0,0,.18);
+  }
+  .hud-btn{
+    width:26px;height:26px;border:0;border-radius:6px;background:transparent;
+    color:var(--fg2);display:grid;place-items:center;font-size:12px;
+  }
+  .hud-btn:hover{background:var(--hover);color:var(--fg)}
+  .hud-btn.is-on{background:var(--accent);color:var(--brand)}
+  .hud-text{
+    height:26px;border:0;border-radius:6px;background:transparent;color:var(--fg2);
+    padding:0 8px;font-size:10.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  }
+  .hud-text:hover{background:var(--hover);color:var(--fg)}
+  .hud-text .num{
+    border:1px solid var(--border);border-radius:999px;padding:0 5px;font-size:9.5px;line-height:14px;
+  }
+  .hud-zoom{min-width:40px;text-align:center;color:var(--fg2);font-size:10px}
+  .canvas-gear{
+    position:absolute;left:10px;bottom:10px;z-index:6;width:30px;height:30px;
+    display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;
+    background:var(--panel);color:var(--fg2);
+  }
+  .canvas-hint{
+    position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;
+    color:var(--fg3);font-size:10px;background:color-mix(in oklab,var(--panel) 78%,transparent);
+    border:1px solid var(--border);border-radius:999px;padding:3px 10px;white-space:nowrap;
+  }
 
   /* ============================================================
-     Pane kanan
+     Panel chat mengambang
      ============================================================ */
-  .pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--app);position:relative}
-  .pane-head{
-    display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);
-    min-height:41px;flex:none;
+  .chatcard{
+    position:absolute;right:12px;top:12px;bottom:12px;z-index:7;
+    width:34%;min-width:340px;max-width:470px;display:flex;flex-direction:column;
+    background:var(--app);border:1px solid var(--border-strong);border-radius:12px;
+    box-shadow:var(--shadow);overflow:hidden;
   }
-  .crumbs{font-size:11.5px;color:var(--fg3);display:flex;align-items:center;gap:6px;min-width:0}
-  .crumbs b{color:var(--fg);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pane-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
-  .chip-static{
-    border:1px solid var(--border);background:var(--panel);border-radius:999px;
-    padding:3px 9px;font-size:10.5px;color:var(--fg2);white-space:nowrap;
+  .chatcard-head{
+    display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);
+    min-height:40px;flex:none;
   }
+  .chatcard-title{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px;font-weight:600}
+  .chatcard-title .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .proj-pill{
+    flex:none;border:1px solid var(--border);background:var(--panel);border-radius:999px;
+    padding:1px 7px;font-size:9.5px;color:var(--fg3);font-weight:400;
+  }
+  .chatcard-actions{margin-left:auto;display:flex;gap:2px;flex:none}
+  .icon-btn{
+    width:26px;height:26px;border:1px solid transparent;border-radius:7px;background:transparent;
+    color:var(--fg2);display:grid;place-items:center;
+  }
+  .icon-btn:hover{background:var(--hover);color:var(--fg)}
 
-  .empty-stage{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;padding:22px;min-height:0;overflow:auto}
-  .empty-hint{display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center;color:var(--fg3);padding-top:40px}
-  .empty-hint .big{font-size:14px;color:var(--fg2);font-weight:500}
-  .empty-hint .small{font-size:11.5px;max-width:44ch;line-height:1.55}
-
-  .composer-area{display:flex;flex-direction:column;gap:7px;width:100%;max-width:760px;margin:0 auto}
-  .link-banner{
-    display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:9px;
-    border:1px dashed var(--draft-brd);background:var(--draft-bg);color:var(--fg2);font-size:11px;
+  .chatcard-body{
+    flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;
   }
-  .link-banner strong{color:var(--fg);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34ch}
-  .link-banner .link-note{color:var(--fg3);margin-left:auto;white-space:nowrap}
+  .chat-empty{
+    margin:auto;max-width:34ch;text-align:center;color:var(--fg3);font-size:11px;line-height:1.6;
+  }
+  .chat-empty .big{color:var(--fg2);font-size:12.5px;margin-bottom:4px}
+  .msg{border-radius:11px;padding:8px 10px;font-size:12px;line-height:1.6}
+  .msg.user{background:var(--card);border:1px solid var(--border)}
+  .msg.ai{background:var(--panel);border:1px dashed var(--border-strong)}
+  .msg-label{
+    font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);
+    margin-bottom:3px;font-weight:600;
+  }
+  .msg p{margin:0 0 6px;white-space:pre-wrap}
+  .msg p:last-child{margin-bottom:0}
+  .msg .muted-p{color:var(--fg3);font-size:10.5px}
+  .draft-note{color:var(--fg3);font-size:10px;text-align:center;padding:1px 0}
+
+  .chatcard-foot{flex:none;padding:9px 10px 10px;border-top:1px solid var(--border);background:var(--panel)}
   .composer{
-    border:1px solid var(--border-strong);background:var(--card);border-radius:12px;
-    padding:10px 11px 9px;display:flex;flex-direction:column;gap:7px;
-    transition:border-color 120ms ease;
+    border:1px solid var(--border-strong);background:var(--card);border-radius:10px;
+    padding:8px 9px 7px;display:flex;flex-direction:column;gap:6px;
   }
   .composer:focus-within{border-color:var(--accent-brd)}
   .composer textarea{
-    width:100%;min-height:88px;resize:none;border:0;outline:none;background:transparent;
-    color:var(--fg);font-size:13px;line-height:1.6;
+    width:100%;min-height:54px;max-height:150px;resize:none;border:0;outline:none;
+    background:transparent;color:var(--fg);font-size:12.5px;line-height:1.55;overflow:auto;
   }
   .composer textarea::placeholder{color:var(--fg3)}
-  .composer-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .composer-bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
   .ctx-pill{
     display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);
-    background:var(--panel);border-radius:999px;padding:2px 8px;font-size:10.5px;color:var(--fg2);
+    background:var(--panel);border-radius:999px;padding:1px 7px;font-size:9.5px;color:var(--fg2);
   }
-  .hint-row{margin:0;color:var(--fg3);font-size:10.5px;text-align:center}
+  .hint-row{margin:5px 0 0;color:var(--fg3);font-size:9.5px;text-align:center;line-height:1.5}
 
-  /* tombol */
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:5px;
     border:1px solid var(--border);background:var(--card);color:var(--fg2);
@@ -281,95 +367,88 @@
   .btn.primary:hover{background:color-mix(in oklab,var(--brand) 88%,#fff)}
   .btn.danger{color:var(--danger);border-color:color-mix(in oklab,var(--danger) 34%,transparent);background:var(--danger-bg)}
   .btn.mini{padding:3px 8px;font-size:10.5px;border-radius:7px}
-  .btn.ghost{background:transparent}
   .send{
-    width:29px;height:29px;flex:none;border:0;border-radius:9px;background:var(--brand);
+    width:28px;height:28px;flex:none;border:0;border-radius:8px;background:var(--brand);
     color:var(--on-brand);display:grid;place-items:center;
   }
   .send:hover{background:color-mix(in oklab,var(--brand) 88%,#fff)}
-  .icon-btn{
-    width:27px;height:27px;border:1px solid transparent;border-radius:7px;background:transparent;
-    color:var(--fg2);display:grid;place-items:center;
-  }
-  .icon-btn:hover{background:var(--hover);color:var(--fg)}
+  .send svg{width:12px;height:12px}
 
-  /* ============================================================
-     Panel baca penuh (Opsi B)
-     ============================================================ */
-  .doc-scroll{flex:1;overflow:auto;padding:22px 24px 10px;min-height:0}
-  .doc{max-width:640px;margin:0 auto}
-  .doc-kicker{
-    font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--fg3);
-    display:flex;align-items:center;gap:6px;margin-bottom:8px;
+  .link-banner{
+    display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:6px;
+    border-radius:8px;border:1px dashed var(--draft-brd);background:var(--draft-bg);
+    color:var(--fg2);font-size:10px;
   }
-  .doc-kicker .dash{opacity:1}
-  .doc-title{margin:0;font-size:19px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
-  .doc-meta{margin-top:6px;color:var(--fg3);font-size:11px;display:flex;gap:8px;flex-wrap:wrap}
-  .doc-body{margin-top:16px;color:var(--fg);font-size:13px;line-height:1.7}
-  .doc-body p{margin:0 0 11px;white-space:pre-wrap}
-  .doc-atch{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
-  .atch{
-    display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);
-    background:var(--panel);border-radius:7px;padding:3px 8px;font-size:10.5px;color:var(--fg2);
-  }
-  .doc-actions{
-    display:flex;align-items:center;gap:7px;padding:11px 16px;border-top:1px solid var(--border);
-    background:var(--panel);flex:none;flex-wrap:wrap;
-  }
-  .doc-note{margin-left:auto;color:var(--fg3);font-size:10.5px}
+  .link-banner strong{color:var(--fg);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
+  .link-banner .note{margin-left:auto;color:var(--fg3);white-space:nowrap;font-size:9.5px}
+  .link-banner .unlink{border:0;background:none;color:var(--brand);font-size:9.5px;padding:0 2px}
 
-  /* ============================================================
-     Bar parkir (Opsi C)
-     ============================================================ */
-  .park-wrap{position:relative;max-width:760px;margin:0 auto;width:100%}
+  /* bar parkir (Opsi C) */
+  .park-wrap{position:relative;margin-bottom:7px}
   .park-wrap.flash .park-bar{box-shadow:0 0 0 2px var(--accent-brd)}
   .park-bar{
-    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-    border:1px dashed var(--draft-brd);background:var(--draft-bg);border-radius:10px;
-    padding:6px 8px;min-height:34px;transition:box-shadow 160ms ease;
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    border:1px dashed var(--draft-brd);background:var(--draft-bg);border-radius:9px;
+    padding:5px 7px;min-height:30px;
   }
-  .park-label{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--fg3);white-space:nowrap}
+  .park-label{display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--fg3);white-space:nowrap}
   .park-label .count{
-    border:1px solid var(--border);border-radius:999px;padding:0 5px;line-height:15px;
-    color:var(--fg2);font-size:10px;background:var(--panel);
+    border:1px solid var(--border);border-radius:999px;padding:0 5px;line-height:14px;
+    color:var(--fg2);font-size:9.5px;background:var(--panel);
   }
-  .chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
-  .chips-empty{font-size:10.5px;color:var(--fg3)}
+  .chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+  .chips-empty{font-size:9.5px;color:var(--fg3);line-height:1.45}
   .chip{
-    display:inline-flex;align-items:center;gap:2px;max-width:260px;
+    display:inline-flex;align-items:center;gap:1px;max-width:100%;
     border:1px dashed var(--draft-brd);background:var(--card);border-radius:999px;
-    padding:1px 3px 1px 8px;font-size:10.5px;color:var(--fg2);
+    padding:0 2px 0 7px;font-size:10px;color:var(--fg2);
   }
   .chip.in-composer{border-style:solid;border-color:var(--accent-brd);background:var(--accent);color:var(--fg)}
   .chip-title{
-    border:0;background:none;padding:2px 4px;min-width:0;font-size:10.5px;color:inherit;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    border:0;background:none;padding:2px 3px;min-width:0;font-size:10px;color:inherit;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch;
   }
-  .chip-state{font-size:9.5px;color:var(--brand);white-space:nowrap;padding-right:2px}
+  .chip-state{font-size:9px;color:var(--brand);white-space:nowrap;padding-right:2px}
   .chip-icon{
-    width:20px;height:20px;border:0;border-radius:999px;background:transparent;color:var(--fg3);
+    width:18px;height:18px;border:0;border-radius:999px;background:transparent;color:var(--fg3);
     display:grid;place-items:center;flex:none;
   }
   .chip-icon:hover{background:var(--hover);color:var(--fg)}
-  .chip-icon svg{width:12px;height:12px}
+  .chip-icon svg{width:11px;height:11px}
 
   .peek-pop{
-    position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;
-    border:1px solid var(--border-strong);background:var(--card);border-radius:12px;
-    padding:10px 12px;box-shadow:var(--shadow);
+    position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:30;
+    border:1px solid var(--border-strong);background:var(--card);border-radius:11px;
+    padding:9px 10px;box-shadow:var(--shadow);
   }
-  .pop-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-  .pop-head .t{font-size:11px;font-weight:600;color:var(--fg)}
-  .pop-head .m{margin-left:auto;color:var(--fg3);font-size:10px}
+  .pop-head{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+  .pop-head .t{font-size:10.5px;font-weight:600;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pop-head .m{margin-left:auto;color:var(--fg3);font-size:9.5px;white-space:nowrap}
   .pop-body{
-    margin:0 0 8px;max-height:170px;overflow:auto;color:var(--fg);font-size:12px;line-height:1.6;
+    margin:0 0 6px;max-height:150px;overflow:auto;color:var(--fg);font-size:11.5px;line-height:1.6;
     white-space:pre-wrap;
   }
-  .pop-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--fg3);font-size:10px;margin-bottom:9px}
-  .pop-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .pop-meta{display:flex;gap:6px;flex-wrap:wrap;color:var(--fg3);font-size:9.5px;margin-bottom:7px}
+  .pop-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .pop-actions .hint{margin-left:auto;color:var(--fg3);font-size:9px}
+
+  /* panel baca draf (Opsi B) */
+  .readpanel-scroll{flex:1;min-height:0;overflow:auto;padding:14px 16px}
+  .readpanel-kicker{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--fg3);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .readpanel-kicker .dotline{width:6px;height:6px;border-radius:999px;border:1px dashed var(--brand)}
+  .readpanel-title{margin:0;font-size:16px;line-height:1.35;font-weight:650}
+  .readpanel-meta{display:flex;gap:7px;flex-wrap:wrap;color:var(--fg3);font-size:10.5px;margin:6px 0 12px}
+  .readpanel-body{color:var(--fg);font-size:12.5px;line-height:1.7}
+  .readpanel-body p{margin:0 0 10px;white-space:pre-wrap}
+  .readpanel-atch{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+  .readpanel-actions{
+    display:flex;align-items:center;gap:6px;padding:9px 12px;border-top:1px solid var(--border);
+    background:var(--panel);flex:none;flex-wrap:wrap;
+  }
+  .readpanel-actions .hint{margin-left:auto;color:var(--fg3);font-size:9.5px}
 
   /* ============================================================
-     Catatan kelebihan / risiko + tabel perbandingan
+     Catatan + tabel
      ============================================================ */
   .notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .note{border:1px solid var(--border);border-radius:11px;background:var(--panel);padding:11px 13px}
@@ -411,210 +490,159 @@
     *{animation-duration:.01ms !important;transition-duration:.01ms !important}
   }
 
+  @media (max-width:1100px){
+    .chatcard{width:40%;min-width:320px}
+    .readcard{width:360px}
+  }
   @media (max-width:980px){
-    .appwin{grid-template-columns:1fr;max-height:none}
-    .sidebar{border-right:0;border-bottom:1px solid var(--border);max-height:300px}
-    .pane{min-height:520px}
+    .canvas{height:600px}
+    .chatcard{width:46%;min-width:300px}
     .flow{grid-template-columns:1fr 1fr}
     .flow li:nth-child(2)::after{display:none}
     .opt-tags{display:none}
     .notes{grid-template-columns:1fr}
   }
-  @media (max-width:620px){
+  @media (max-width:760px){
     main{padding:16px 12px 40px}
     .topbar{flex-wrap:wrap;gap:8px;padding:9px 12px}
+    .canvas{height:560px}
+    .chatcard{left:10px;right:10px;top:auto;bottom:10px;width:auto;max-width:none;height:56%;min-width:0}
+    .readcard{width:min(340px,80vw)}
     .flow{grid-template-columns:1fr}
     .flow li::after{display:none}
-    .doc-note{display:none}
-    .pane-head{flex-wrap:wrap;row-gap:6px}
-    .pane-actions{margin-left:0}
-    .pane-head .chip-static{display:none}
-    .doc-actions{gap:6px}
+    .canvas-hint{display:none}
   }
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span>Fungu <span class="muted">/ draf prompt</span></div>
+  <div class="brand"><span class="dot"></span>Fungu <span class="muted">/ draf di kanvas · sandbox</span></div>
   <nav class="tabs" role="tablist" aria-label="Opsi flow draf">
-    <button class="tab" role="tab" data-go="a" aria-controls="opt-a">A · Intip di tempat</button>
-    <button class="tab" role="tab" data-go="b" aria-controls="opt-b">B · Rak draf</button>
-    <button class="tab" role="tab" data-go="c" aria-controls="opt-c">C · Parkir composer</button>
+    <button class="tab" role="tab" data-go="a" aria-controls="opt-a">A · Intip node</button>
+    <button class="tab" role="tab" data-go="b" aria-controls="opt-b">B · Papan draf</button>
+    <button class="tab" role="tab" data-go="c" aria-controls="opt-c">C · Parkir di panel</button>
   </nav>
   <div class="top-actions">
     <button class="ghost" id="flowToggle" type="button">Alur: tampil</button>
+    <button class="ghost" id="resetAll" type="button">Reset data</button>
     <button class="ghost" id="themeToggle" type="button">Mode terang</button>
   </div>
 </header>
 
 <main>
   <p class="intro">
-    <strong>Tiga model flow.</strong> Semua menjawab hal yang sama: draf bisa disimpan, dibaca, dan tidak
-    hilang hanya karena dilihat.
-    <span class="sep">·</span> Komponen di dalam jendela bisa diklik — ini prototype, bukan gambar.
-    <span class="sep">·</span> Garis putus-putus = draf yang belum jadi chat.
+    <strong>Tiga flow draf, langsung di kanvas.</strong> Klik node draf putus-putus, buka papan draf, atau
+    simpan ide sebagai chip di panel chat. Semua bisa dicoba: ketik, Enter untuk kirim, simpan, baca,
+    hapus/urungkan, pan/zoom kanvas.
+    <span class="sep">·</span> Data tiap opsi tersimpan di browser; “Reset data” mengembalikan contoh awal.
   </p>
 
   <!-- =========================================================
-       OPSI A — intip di tempat
+       OPSI A — intip node
        ========================================================= -->
   <section class="opt" id="opt-a" data-opt="a" role="tabpanel" aria-labelledby="tab-a">
     <div class="opt-head">
       <div class="opt-num">A</div>
       <div>
-        <h1>Intip di tempat</h1>
-        <p>Baris draf tetap di pohon project. Klik = pratinjau pendek di bawah barisnya. Jalankan hanya
-          menyalin teks ke composer; draf tetap tersimpan sampai kamu hapus sendiri.</p>
+        <h1>Intip node</h1>
+        <p>Node draf tetap di kanvas. Klik = kartu baca menempel di samping node; node lain meredup.
+          Jalankan menyalin isi ke panel chat, draf tetap ada dan ditandai “dipakai”.</p>
       </div>
       <div class="opt-tags"><span>Perubahan paling kecil</span><span>Draf = template</span></div>
     </div>
 
     <ol class="flow">
-      <li><div class="n">1 · Tulis</div><div class="t">Composer biasa</div><div class="d">Tulis prompt seperti sekarang.</div></li>
-      <li><div class="n">2 · Simpan</div><div class="t">Jadi baris putus-putus</div><div class="d">Composer kosong lagi, ide aman di sidebar.</div></li>
-      <li><div class="n">3 · Baca</div><div class="t">Klik baris = intip</div><div class="d">Pratinjau inline; baris tetap di tempat.</div></li>
-      <li><div class="n">4 · Jalankan</div><div class="t">Salin ke composer</div><div class="d">Draf tetap ada, ditandai “dipakai”.</div></li>
+      <li><div class="n">1 · Tulis</div><div class="t">Di panel chat</div><div class="d">Composer mengambang seperti biasa.</div></li>
+      <li><div class="n">2 · Simpan</div><div class="t">Node putus-putus</div><div class="d">Node muncul di kolom project.</div></li>
+      <li><div class="n">3 · Baca</div><div class="t">Kartu di samping node</div><div class="d">Node tetap; isi draf terbaca utuh.</div></li>
+      <li><div class="n">4 · Jalankan</div><div class="t">Salin ke panel chat</div><div class="d">Draf tetap, ditandai “dipakai”.</div></li>
     </ol>
 
     <div class="appwin">
-      <aside class="sidebar" aria-label="Sidebar project">
-        <div class="ws-head">
-          <span class="ws-name">Fungu</span>
-          <span class="ws-sub">D:\Dev\Claude\Projects\Fungu</span>
+      <div class="canvas" id="aCanvas">
+        <div class="canvas-dots"></div>
+        <div class="scene" id="aScene">
+          <svg class="edges" id="aEdges" aria-hidden="true"></svg>
+          <div id="aNodes"></div>
         </div>
-        <div class="tree">
-          <div class="proj-row"><span class="chev">▾</span>Fungu<span class="meta" id="aCount">3 draf</span></div>
-          <div class="tree-body">
-            <div class="chat-row new-row is-active"><span class="tt">＋ Chat baru</span></div>
-            <div class="chat-row"><span class="tt">Panel subagent Claude tahan handback</span></div>
-            <div class="chat-row"><span class="tt">Judul chat dari judul sesi</span></div>
-            <div class="chat-row"><span class="tt">Dialog Fokus jadi accordion</span></div>
-            <div class="draft-wrap">
-              <div class="draft-cap">Draf — belum jadi chat</div>
-              <div id="aDrafts"></div>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <section class="pane" aria-label="Composer chat baru">
-        <div class="pane-head">
-          <div class="crumbs">Fungu <span>/</span> <b>Chat baru</b></div>
-          <div class="pane-actions"><span class="chip-static">Claude Sonnet · Full access</span></div>
-        </div>
-        <div class="empty-stage">
-          <div class="empty-hint">
-            <div class="big">Chat baru di Fungu</div>
-            <div class="small">Belum ada yang dikirim. Simpan teks sebagai draf kalau belum mau menjalankan agen.</div>
-          </div>
-          <div class="composer-area">
-            <div class="link-banner" id="aBanner" hidden>
-              <span>Dari draf · <strong id="aBannerTitle"></strong></span>
-              <span class="link-note">draf tetap di sidebar</span>
-              <button class="btn mini ghost" id="aLepas" type="button">Lepas</button>
-            </div>
-            <div class="composer">
-              <div><span class="ctx-pill">Fungu</span></div>
-              <textarea id="aInput" aria-label="Prompt chat baru">Tambah pintasan Ctrl+Shift+Enter untuk menyimpan draf, lalu pastikan tombol Simpan draf tetap terlihat saat ada lampiran.</textarea>
-              <div class="composer-bar">
-                <button class="icon-btn" type="button" title="Lampiran" aria-label="Lampiran">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 10 6a2 2 0 0 1 2.8 2.8l-4.4 4.4a3.2 3.2 0 0 1-4.5-4.5l4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-                </button>
-                <span class="grow"></span>
-                <button class="btn" id="aSave" type="button">Simpan draf</button>
-                <button class="send" id="aSend" type="button" title="Kirim" aria-label="Kirim">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.3 8 3.5l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-              </div>
-            </div>
-            <p class="hint-row">Ctrl/Cmd + Shift + Enter juga menyimpan draf. Baca draf dengan mengklik barisnya.</p>
-          </div>
-        </div>
-      </section>
+        <div class="hud" id="aHud"></div>
+        <button class="canvas-gear" type="button" data-act="gear" title="Pengaturan kanvas" aria-label="Pengaturan kanvas">⚙</button>
+        <aside class="chatcard" id="aPanel" aria-label="Panel chat"></aside>
+        <div class="canvas-hint">Klik node draf untuk membaca · geser latar untuk pan · roda untuk zoom</div>
+      </div>
     </div>
 
     <div class="notes">
       <div class="note">
         <h3>Kenapa cocok</h3>
         <ul>
-          <li><strong>Hampir tidak ada perubahan kebiasaan.</strong> Baris dan gaya putus-putusnya tetap.</li>
-          <li><strong>Baca tidak menghilangkan apa pun.</strong> Klik hanya membuka pratinjau.</li>
+          <li><strong>Baca tanpa pindah layar.</strong> Kartu muncul di kanvas, node tetap di tempatnya.</li>
+          <li><strong>Paling dekat dengan kanvas hari ini.</strong> Hanya node draf yang berubah perilaku.</li>
           <li><strong>Satu draf bisa dipakai berkali-kali</strong> karena Jalankan hanya menyalin.</li>
         </ul>
       </div>
       <div class="note">
         <h3>Yang perlu dijaga</h3>
         <ul>
-          <li>Kalau draf banyak, pohon project jadi panjang — perlu lipat per project.</li>
-          <li>Setelah dikirim, draf lama tetap ada; beri label pemakaian atau tawarkan arsip.</li>
-          <li>Pratinjau sempit untuk prompt panjang; tombol “buka penuh” bisa memakai panel Opsi B.</li>
+          <li>Kartu baca menutup panel chat sementara; pastikan isi composer tidak hilang.</li>
+          <li>Node draf menambah panjang kolom project; perlu lipat atau batas tampil.</li>
+          <li>Setelah dikirim, draf tetap ada; beri label pemakaian atau tawarkan arsip.</li>
         </ul>
       </div>
     </div>
   </section>
 
   <!-- =========================================================
-       OPSI B — rak draf
+       OPSI B — papan draf
        ========================================================= -->
   <section class="opt" id="opt-b" data-opt="b" role="tabpanel" aria-labelledby="tab-b">
     <div class="opt-head">
       <div class="opt-num">B</div>
       <div>
-        <h1>Rak draf</h1>
-        <p>Draf pindah ke rak sendiri di atas daftar project. Klik kartu = panel baca penuh; draf baru
-          hilang kalau kamu menekan Hapus. Pohon project tetap bersih, hanya menampilkan jumlah draf.</p>
+        <h1>Papan draf</h1>
+        <p>Tombol “Papan draf” di HUD mengganti kanvas project dengan papan kartu draf. Klik kartu =
+          panel baca penuh di kanan; kanvas project tetap utuh di belakang. Draf hilang hanya lewat Hapus.</p>
       </div>
       <div class="opt-tags"><span>Baca paling enak</span><span>Cocok kalau draf banyak</span></div>
     </div>
 
     <ol class="flow">
-      <li><div class="n">1 · Tulis</div><div class="t">Composer biasa</div><div class="d">Sama seperti chat baru.</div></li>
-      <li><div class="n">2 · Simpan</div><div class="t">Masuk rak</div><div class="d">Kartu baru di bagian “Draf”.</div></li>
-      <li><div class="n">3 · Baca</div><div class="t">Panel baca penuh</div><div class="d">Teks utuh, lampiran, umur draf.</div></li>
-      <li><div class="n">4 · Pakai</div><div class="t">Buka / hapus</div><div class="d">Dua aksi eksplisit; baca tidak menghapus.</div></li>
+      <li><div class="n">1 · Tulis</div><div class="t">Di panel chat</div><div class="d">Sama seperti chat baru.</div></li>
+      <li><div class="n">2 · Simpan</div><div class="t">Masuk papan draf</div><div class="d">Kartu muncul di papan, bukan di kolom project.</div></li>
+      <li><div class="n">3 · Baca</div><div class="t">Panel baca</div><div class="d">Teks utuh, lampiran, project asal.</div></li>
+      <li><div class="n">4 · Pakai</div><div class="t">Buka / hapus</div><div class="d">Aksi eksplisit; baca tidak menghapus.</div></li>
     </ol>
 
     <div class="appwin">
-      <aside class="sidebar" aria-label="Sidebar dengan rak draf">
-        <div class="ws-head">
-          <span class="ws-name">Fungu</span>
-          <span class="ws-sub">D:\Dev\Claude\Projects\Fungu</span>
+      <div class="canvas" id="bCanvas">
+        <div class="canvas-dots"></div>
+        <div class="scene" id="bScene">
+          <svg class="edges" id="bEdges" aria-hidden="true"></svg>
+          <div id="bNodes"></div>
+          <div id="bBoard"></div>
         </div>
-        <section class="shelf" aria-label="Rak draf">
-          <div class="shelf-head">Draf <span class="count" id="bCount">3</span>
-            <button class="add" id="bNew" type="button" title="Draf baru" aria-label="Draf baru">＋</button>
-          </div>
-          <input class="shelf-search" id="bSearch" type="search" placeholder="Cari draf…" aria-label="Cari draf">
-          <div class="shelf-cards" id="bCards"></div>
-        </section>
-        <div class="tree">
-          <div class="proj-row"><span class="chev">▾</span>Fungu<span class="meta">3 draf</span></div>
-          <div class="tree-body">
-            <div class="chat-row is-active"><span class="tt">＋ Chat baru</span></div>
-            <div class="chat-row"><span class="tt">Panel subagent Claude tahan handback</span></div>
-            <div class="chat-row"><span class="tt">Judul chat dari judul sesi</span></div>
-            <div class="chat-row"><span class="tt">Dialog Fokus jadi accordion</span></div>
-          </div>
-        </div>
-      </aside>
-      <section class="pane" id="bPane" aria-label="Panel draf"></section>
+        <div class="hud" id="bHud"></div>
+        <button class="canvas-gear" type="button" data-act="gear" title="Pengaturan kanvas" aria-label="Pengaturan kanvas">⚙</button>
+        <aside class="chatcard" id="bPanel" aria-label="Panel draf atau chat"></aside>
+        <div class="canvas-hint">Papan draf: klik kartu untuk membaca · kembali ke kanvas lewat HUD</div>
+      </div>
     </div>
 
     <div class="notes">
       <div class="note">
         <h3>Kenapa cocok</h3>
         <ul>
-          <li><strong>Membaca jadi kegiatan penuh:</strong> panel lebar, teks utuh, lampiran terlihat.</li>
-          <li><strong>Kuat untuk banyak draf</strong> dan lintas project; ada pencarian.</li>
-          <li><strong>Pohon project tetap bersih</strong> — draf tidak bercampur dengan chat.</li>
+          <li><strong>Membaca jadi ruang sendiri:</strong> kartu besar dan panel baca lebar.</li>
+          <li><strong>Kuat untuk banyak draf</strong> lintas project tanpa memanjangkan kolom node.</li>
+          <li><strong>Kanvas project tetap bersih</strong> — draf tidak bercampur dengan chat.</li>
         </ul>
       </div>
       <div class="note">
         <h3>Yang perlu dijaga</h3>
         <ul>
-          <li>Dua tempat menyebut draf (rak dan badge project) harus jelas mana sumbernya.</li>
-          <li>Butuh satu klik ekstra untuk kembali menulis; jangan sampai rak terasa jauh.</li>
+          <li>Dua mode kanvas (project/papan) harus jelas; jangan sampai user “tersesat”.</li>
+          <li>Kembali menulis butuh satu langkah; tombol Buka di composer harus menonjol.</li>
           <li>Perlu aturan saat project dihapus atau draf menjadi yatim.</li>
         </ul>
       </div>
@@ -622,83 +650,38 @@
   </section>
 
   <!-- =========================================================
-       OPSI C — parkir di atas composer
+       OPSI C — parkir di panel
        ========================================================= -->
   <section class="opt" id="opt-c" data-opt="c" role="tabpanel" aria-labelledby="tab-c">
     <div class="opt-head">
       <div class="opt-num">C</div>
       <div>
-        <h1>Parkir composer</h1>
-        <p>Draf menempel di atas kotak tulis sebagai chip. Simpan tanpa meninggalkan composer, intip lewat
-          popover, muat kembali tanpa melepas chip. Chip baru lepas saat pesan benar-benar dikirim.</p>
+        <h1>Parkir di panel</h1>
+        <p>Draf menempel di atas composer sebagai chip di dalam panel chat. Simpan tanpa meninggalkan
+          kanvas, intip lewat popover, muat kembali tanpa melepas chip. Chip baru lepas saat dikirim.</p>
       </div>
       <div class="opt-tags"><span>Paling dekat dengan alur menulis</span><span>Divergen</span></div>
     </div>
 
     <ol class="flow">
-      <li><div class="n">1 · Tulis</div><div class="t">Sedang menulis</div><div class="d">Ide baru muncul di tengah jalan.</div></li>
+      <li><div class="n">1 · Tulis</div><div class="t">Di panel chat</div><div class="d">Ide baru muncul di tengah jalan.</div></li>
       <li><div class="n">2 · Parkir</div><div class="t">Jadi chip</div><div class="d">Teks pindah ke bar di atas composer.</div></li>
-      <li><div class="n">3 · Intip</div><div class="t">Popover</div><div class="d">Baca tanpa memuat, chip tetap.</div></li>
+      <li><div class="n">3 · Intip</div><div class="t">Popover di panel</div><div class="d">Baca tanpa memuat, chip tetap.</div></li>
       <li><div class="n">4 · Muat / kirim</div><div class="t">Kembali ke composer</div><div class="d">Chip lepas setelah terkirim.</div></li>
     </ol>
 
     <div class="appwin">
-      <aside class="sidebar" aria-label="Sidebar project">
-        <div class="ws-head">
-          <span class="ws-name">Fungu</span>
-          <span class="ws-sub">D:\Dev\Claude\Projects\Fungu</span>
+      <div class="canvas" id="cCanvas">
+        <div class="canvas-dots"></div>
+        <div class="scene" id="cScene">
+          <svg class="edges" id="cEdges" aria-hidden="true"></svg>
+          <div id="cNodes"></div>
         </div>
-        <div class="tree">
-          <div class="proj-row"><span class="chev">▾</span>Fungu</div>
-          <div class="tree-body">
-            <div class="chat-row new-row is-active"><span class="tt">＋ Chat baru</span></div>
-            <button class="chat-row" id="cNav" type="button">
-              <span class="tt">Draf parkir</span>
-              <span class="used" id="cNavCount" style="margin-left:auto">2</span>
-            </button>
-            <div class="chat-row"><span class="tt">Panel subagent Claude tahan handback</span></div>
-            <div class="chat-row"><span class="tt">Judul chat dari judul sesi</span></div>
-            <div class="chat-row"><span class="tt">Dialog Fokus jadi accordion</span></div>
-          </div>
-        </div>
-      </aside>
-
-      <section class="pane" aria-label="Composer dengan draf parkir">
-        <div class="pane-head">
-          <div class="crumbs">Fungu <span>/</span> <b>Chat baru</b></div>
-          <div class="pane-actions"><span class="chip-static">Claude Sonnet · Full access</span></div>
-        </div>
-        <div class="empty-stage">
-          <div class="empty-hint">
-            <div class="big">Chat baru di Fungu</div>
-            <div class="small">Draf di atas bisa dibaca kapan saja; memuatnya tidak menghapus chip.</div>
-          </div>
-          <div class="park-wrap" id="cParkWrap">
-            <div class="peek-pop" id="cPop" hidden></div>
-            <div class="park-bar">
-              <span class="park-label">Draf parkir <span class="count" id="cCount">2</span></span>
-              <div class="chips" id="cChips"></div>
-            </div>
-          </div>
-          <div class="composer-area">
-            <div class="composer">
-              <div><span class="ctx-pill">Fungu</span></div>
-              <textarea id="cInput" aria-label="Prompt chat baru" placeholder="Tulis prompt, lalu parkir kalau belum mau dijalankan…">Jelaskan kenapa notifikasi draf harus tetap muncul setelah aplikasi di-reload.</textarea>
-              <div class="composer-bar">
-                <button class="icon-btn" type="button" title="Lampiran" aria-label="Lampiran">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 10 6a2 2 0 0 1 2.8 2.8l-4.4 4.4a3.2 3.2 0 0 1-4.5-4.5l4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-                </button>
-                <span class="grow"></span>
-                <button class="btn" id="cSave" type="button">Parkir</button>
-                <button class="send" id="cSend" type="button" title="Kirim" aria-label="Kirim">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.3 8 3.5l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-              </div>
-            </div>
-            <p class="hint-row">Ctrl/Cmd + Shift + Enter memarkir. Membaca chip tidak mengubah isi composer.</p>
-          </div>
-        </div>
-      </section>
+        <div class="hud" id="cHud"></div>
+        <button class="canvas-gear" type="button" data-act="gear" title="Pengaturan kanvas" aria-label="Pengaturan kanvas">⚙</button>
+        <aside class="chatcard" id="cPanel" aria-label="Panel chat dengan draf parkir"></aside>
+        <div class="canvas-hint">Draf tinggal di panel ini · kanvas project tidak bertambah node draf</div>
+      </div>
     </div>
 
     <div class="notes">
@@ -706,16 +689,16 @@
         <h3>Kenapa cocok</h3>
         <ul>
           <li><strong>Tidak meninggalkan alur menulis:</strong> simpan, lanjut mengetik.</li>
-          <li><strong>Baca cepat lewat popover</strong> tanpa panel, tanpa pindah layar.</li>
+          <li><strong>Baca cepat lewat popover</strong> tanpa panel tambahan atau pindah layar.</li>
           <li><strong>Melepas chip hanya saat kirim</strong> — tidak ada draf yang hilang diam-diam.</li>
         </ul>
       </div>
       <div class="note">
         <h3>Yang perlu dijaga</h3>
         <ul>
-          <li>Chip hanya selebar composer; draf panjang tidak nyaman dibaca di sini.</li>
-          <li>Draf tidak terlihat di kanvas/pohon project — perlu pintu masuk lain.</li>
-          <li>Banyak chip bisa mendorong composer turun; batasi atau lipat jadi hitungan.</li>
+          <li>Chip hanya selebar panel; draf panjang tidak nyaman dibaca di sini.</li>
+          <li>Draf tidak terlihat di kanvas — butuh pintu masuk lain (mis. badge Draf di HUD).</li>
+          <li>Banyak chip mendorong composer turun; batasi atau lipat jadi hitungan.</li>
         </ul>
       </div>
     </div>
@@ -729,30 +712,30 @@
     <div class="scroll">
       <table>
         <thead>
-          <tr><th scope="col">Kriteria</th><th scope="col">A · Intip di tempat</th><th scope="col">B · Rak draf</th><th scope="col">C · Parkir composer</th></tr>
+          <tr><th scope="col">Kriteria</th><th scope="col">A · Intip node</th><th scope="col">B · Papan draf</th><th scope="col">C · Parkir di panel</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Cara membaca</th><td>Klik baris → pratinjau inline</td><td>Klik kartu → panel baca penuh</td><td>Klik chip → popover</td></tr>
-          <tr><th scope="row">Draf hilang saat dibaca?</th><td><b>Tidak</b> — baris tetap</td><td><b>Tidak</b> — kartu tetap</td><td><b>Tidak</b> — chip tetap</td></tr>
-          <tr><th scope="row">Setelah Jalankan</th><td>Disalin ke composer; draf tetap, berlabel “dipakai”</td><td>Composer terisi; kartu tetap di rak</td><td>Dimuat; chip bertanda “di composer”</td></tr>
-          <tr><th scope="row">Setelah pesan dikirim</th><td>Draf tetap; arsip manual</td><td>Draf tetap; hapus manual</td><td>Chip dilepas otomatis, ada Urungkan</td></tr>
+          <tr><th scope="row">Cara membaca</th><td>Klik node → kartu baca di kanvas</td><td>Papan draf → panel baca</td><td>Klik chip → popover di panel</td></tr>
+          <tr><th scope="row">Draf hilang saat dibaca?</th><td><b>Tidak</b> — node tetap</td><td><b>Tidak</b> — kartu tetap</td><td><b>Tidak</b> — chip tetap</td></tr>
+          <tr><th scope="row">Setelah Jalankan</th><td>Disalin ke panel chat; node tetap, berlabel “dipakai”</td><td>Panel chat terisi; kartu tetap di papan</td><td>Dimuat; chip bertanda “di composer”</td></tr>
+          <tr><th scope="row">Setelah pesan dikirim</th><td>Node draf tetap; arsip manual</td><td>Kartu tetap; hapus manual</td><td>Chip dilepas otomatis, ada Urungkan</td></tr>
+          <tr><th scope="row">Tempat draf tinggal</th><td>Kolom node di kanvas</td><td>Papan draf di kanvas</td><td>Chip di panel chat</td></tr>
           <tr><th scope="row">Paling nyaman untuk</th><td>3–10 draf per project</td><td>10+ draf, lintas project</td><td>1–5 draf cepat saat menulis</td></tr>
-          <tr><th scope="row">Besarnya perubahan UI</th><td>Kecil</td><td>Sedang (rak + panel baca)</td><td>Kecil–sedang (bar parkir)</td></tr>
-          <tr><th scope="row">Tempat draf tinggal</th><td>Pohon project + kanvas</td><td>Rak draf di sidebar</td><td>Bar di atas composer</td></tr>
-          <tr><th scope="row">Risiko utama</th><td>Pohon project menumpuk</td><td>Rak terasa jauh dari tulisan</td><td>Draf tidak terlihat di kanvas</td></tr>
+          <tr><th scope="row">Besarnya perubahan UI</th><td>Kecil</td><td>Sedang (papan + panel baca)</td><td>Kecil (bar chip di panel)</td></tr>
+          <tr><th scope="row">Risiko utama</th><td>Kolom project memanjang</td><td>Dua mode kanvas membingungkan</td><td>Draf tidak terlihat di kanvas</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
   <p class="rec">
-    <b>Saranku:</b> ambil <b>A</b> sebagai langkah pertama karena cocok dengan yang sudah ada dan langsung
-    memperbaiki “baca jadi hilang”. Kalau draf akan jadi kebiasaan, <b>B</b> adalah bentuk jangka panjangnya —
-    dan pratinjau di A bisa membuka panel B. <b>C</b> paling pas kalau masalahmu justru “dapat ide baru saat
-    sedang menulis ide lain”.
+    <b>Saranku:</b> ambil <b>A</b> sebagai langkah pertama karena cocok dengan kanvas yang sudah ada dan
+    langsung memperbaiki “baca jadi hilang”. Kalau draf akan jadi kebiasaan, <b>B</b> adalah bentuk jangka
+    panjangnya — dan kartu baca di A bisa menjadi pintu ke papan B. <b>C</b> paling pas kalau masalahmu
+    justru “dapat ide baru saat sedang menulis ide lain”.
   </p>
 
-  <footer class="page">Mockup lokal · 9 Desember 2026 · untuk keputusan flow, belum implementasi</footer>
+  <footer class="page">Sandbox interaktif · 9 Desember 2026 · data tersimpan lokal di browser, tidak ada agen yang berjalan</footer>
 </main>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -764,42 +747,205 @@
   var ICONS = {
     eye: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2c3 0 5.2 2.2 6 4.8-.8 2.6-3 4.8-6 4.8S2.8 10.6 2 8c.8-2.6 3-4.8 6-4.8Z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.9" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
     x: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
-    clip: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 10 6a2 2 0 0 1 2.8 2.8l-4.4 4.4a3.2 3.2 0 0 1-4.5-4.5l4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+    clip: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 10 6a2 2 0 0 1 2.8 2.8l-4.4 4.4a3.2 3.2 0 0 1-4.5-4.5l4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+    arrow: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.3 8 3.5l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
   var $ = function(sel, root){ return (root || document).querySelector(sel); };
-  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
   function esc(value){
     return String(value).replace(/[&<>"']/g, function(ch){
       return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch];
     });
   }
-
   function paras(text){
     return text.split(/\n{2,}/).map(function(p){ return "<p>" + esc(p) + "</p>"; }).join("");
   }
-
   function firstLine(text){
     var line = text.trim().split("\n")[0] || "Draf tanpa judul";
     return line.length > 62 ? line.slice(0, 62) + "…" : line;
   }
-
-  // Isi composer selalu ditampilkan dari awal teks; tanpa ini caret di akhir membuat
-  // browser menggulir textarea ke paragraf terakhir dan paragraf pertama tidak terlihat.
-  function fillComposer(input, text){
-    input.value = text;
-    input.focus();
-    if (typeof input.setSelectionRange === "function") input.setSelectionRange(0, 0);
-    input.scrollTop = 0;
+  function clipLine(text, max){
+    var flat = text.replace(/\s+/g, " ").trim();
+    return flat.length > max ? flat.slice(0, max) + "…" : flat;
   }
 
-  /* ------------------------------------------------------------
+  /* ============================================================
+     Data awal
+     ============================================================ */
+  function seedDrafts(){
+    return [
+      {
+        id: "d1", project: "Fungu",
+        title: "Perbaiki composer draf",
+        body: "Di composer chat baru, tombol Simpan draf harus tetap terlihat saat ada lampiran gambar.\n\nSekarang tombol pindah ke menu + ketika ada gambar, jadi tidak ketemu. Tambahkan juga pintasan Ctrl+Shift+Enter di tooltip tombol.\n\nCek dua tema sebelum push.",
+        meta: "disimpan kemarin", attachments: ["composer.tsx", "catatan-ui.png"], used: 0
+      },
+      {
+        id: "d2", project: "Fungu",
+        title: "Cek migrasi tasks-index.sqlite",
+        body: "Buka salinan tasks-index.sqlite dari laptop kedua, lalu jalankan migrasi terbaru di salinan itu.\n\nKalau ada baris yatim, catat id-nya dulu sebelum dibersihkan. Jangan sentuh database asli.",
+        meta: "disimpan 3 hari lalu", attachments: ["tasks-index.sqlite"], used: 0
+      },
+      {
+        id: "d3", project: "Fungu",
+        title: "Notifikasi suara task selesai",
+        body: "Rancang notifikasi suara untuk task selesai: satu nada pendek, hanya saat jendela tidak fokus.\n\nSuara tidak boleh dobel dengan notifikasi kartu pertanyaan. Beri pilihan mati per jenis.",
+        meta: "disimpan minggu lalu", attachments: [], used: 0
+      },
+      {
+        id: "d4", project: null,
+        title: "Catatan lepas: cek build macOS",
+        body: "Coba build macOS di laptop kedua, catat langkah yang gagal, lalu tulis ulang panduan singkatnya.",
+        meta: "disimpan 4 hari lalu", attachments: [], used: 0
+      }
+    ];
+  }
+
+  function seedChats(){
+    return [
+      {
+        id: "h1",
+        title: "Panel subagent Claude tahan handback",
+        messages: [
+          { role: "user", text: "Panel subagent menutup terlalu cepat saat handback tertunda." },
+          { role: "ai", text: "Sudah kucek: panel menutup karena giliran dianggap selesai. Aku tahan sampai handback benar-benar diterima." }
+        ]
+      },
+      {
+        id: "h2",
+        title: "Judul chat dari judul sesi",
+        messages: [
+          { role: "user", text: "Judul chat harus mengikuti judul sesi dari mesin luar." },
+          { role: "ai", text: "Oke. Aku pakai judul sesi mesin luar sebagai sumber, baris pertama prompt hanya cadangan." }
+        ]
+      },
+      {
+        id: "h3",
+        title: "Dialog Fokus jadi accordion",
+        messages: [
+          { role: "user", text: "Dialog Fokus perlu tombol buka/tutup semua bagian." },
+          { role: "ai", text: "Sudah terpasang sebagai accordion; pilihan warna menyusul terpisah." }
+        ]
+      }
+    ];
+  }
+
+  function seedParked(){
+    return [
+      {
+        id: "p1", project: "Fungu",
+        title: "Perbaiki composer draf",
+        body: "Di composer chat baru, tombol Simpan draf harus tetap terlihat saat ada lampiran gambar.\n\nTambahkan pintasan Ctrl+Shift+Enter di tooltip tombol.",
+        meta: "diparkir kemarin", attachments: ["composer.tsx"], state: "parked"
+      },
+      {
+        id: "p2", project: "Fungu",
+        title: "Cek migrasi tasks-index.sqlite",
+        body: "Buka salinan tasks-index.sqlite dari laptop kedua, lalu jalankan migrasi terbaru di salinan itu.\n\nJangan sentuh database asli.",
+        meta: "diparkir 2 hari lalu", attachments: [], state: "parked"
+      }
+    ];
+  }
+
+  function makeState(opt){
+    var state = {
+      drafts: opt === "c" ? seedParked() : seedDrafts(),
+      chats: seedChats(),
+      composerText: "",
+      panelOpen: true,
+      threadId: null,
+      linkedDraftId: null,
+      readingDraftId: null,
+      selectedDraftId: null,
+      previewDraftId: null,
+      board: false,
+      panelBeforeRead: true
+    };
+    if (opt === "a"){
+      state.composerText = "Tambah pintasan Ctrl+Shift+Enter untuk menyimpan draf, lalu pastikan tombol Simpan draf tetap terlihat saat ada lampiran.";
+    }
+    if (opt === "b"){
+      state.composerText = "";
+    }
+    if (opt === "c"){
+      state.composerText = "Jelaskan kenapa notifikasi draf harus tetap muncul setelah aplikasi di-reload.";
+    }
+    return state;
+  }
+
+  var KEYS = { a: "fungu-draf-canvas-a", b: "fungu-draf-canvas-b", c: "fungu-draf-canvas-c" };
+  var S = { a: null, b: null, c: null };
+  var CAM = { a: { x: 40, y: 60, k: 1 }, b: { x: 40, y: 60, k: 1 }, c: { x: 40, y: 60, k: 1 } };
+
+  function loadState(opt){
+    var fallback = makeState(opt);
+    try {
+      var raw = localStorage.getItem(KEYS[opt]);
+      if (!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.drafts) || !Array.isArray(parsed.chats)) return fallback;
+      var state = Object.assign(fallback, parsed);
+      state.drafts = state.drafts.filter(function(d){
+        return d && typeof d.id === "string" && typeof d.body === "string";
+      }).map(function(d){
+        return Object.assign({ attachments: [], used: 0, project: "Fungu", meta: "draf" }, d, {
+          attachments: Array.isArray(d.attachments) ? d.attachments : []
+        });
+      });
+      state.chats = state.chats.filter(function(c){
+        return c && typeof c.id === "string" && Array.isArray(c.messages);
+      });
+      if (state.threadId && !state.chats.some(function(c){ return c.id === state.threadId; })){
+        state.threadId = null;
+      }
+      if (state.linkedDraftId && !state.drafts.some(function(d){ return d.id === state.linkedDraftId; })){
+        state.linkedDraftId = null;
+      }
+      if (state.readingDraftId && !state.drafts.some(function(d){ return d.id === state.readingDraftId; })){
+        state.readingDraftId = null;
+      }
+      if (state.selectedDraftId && !state.drafts.some(function(d){ return d.id === state.selectedDraftId; })){
+        state.selectedDraftId = null;
+      }
+      if (state.previewDraftId && !state.drafts.some(function(d){ return d.id === state.previewDraftId; })){
+        state.previewDraftId = null;
+      }
+      return state;
+    } catch (err){
+      return fallback;
+    }
+  }
+
+  function persist(opt){
+    try { localStorage.setItem(KEYS[opt], JSON.stringify(S[opt])); } catch (err) {}
+  }
+
+  function findDraft(state, id){
+    for (var i = 0; i < state.drafts.length; i++){
+      if (state.drafts[i].id === id) return state.drafts[i];
+    }
+    return null;
+  }
+  function findChat(state, id){
+    for (var i = 0; i < state.chats.length; i++){
+      if (state.chats[i].id === id) return state.chats[i];
+    }
+    return null;
+  }
+  function threadChat(state){
+    return state.threadId ? findChat(state, state.threadId) : null;
+  }
+  function currentDraft(opt){
+    var state = S[opt];
+    return state.selectedDraftId ? findDraft(state, state.selectedDraftId) : null;
+  }
+
+  /* ============================================================
      Toast
-     ------------------------------------------------------------ */
+     ============================================================ */
   function toast(message, undo){
     var host = $("#toasts");
-    // Batasi tumpukan toast supaya beberapa aksi beruntun tidak menutupi halaman.
     while (host.children.length >= 3) host.firstElementChild.remove();
     var node = document.createElement("div");
     node.className = "toast";
@@ -820,572 +966,899 @@
     timer = setTimeout(function(){ node.remove(); }, undo ? 6500 : 3600);
   }
 
-  /* ------------------------------------------------------------
-     Data awal
-     ------------------------------------------------------------ */
-  function seedDrafts(){
-    return [
-      {
-        id: "d1",
-        title: "Perbaiki composer draf",
-        body: "Di composer chat baru, tombol Simpan draf harus tetap terlihat saat ada lampiran gambar.\n\nSekarang tombol pindah ke menu + ketika ada gambar, jadi tidak ketemu. Tambahkan juga pintasan Ctrl+Shift+Enter di tooltip tombol.\n\nCek dua tema sebelum push.",
-        meta: "disimpan kemarin",
-        attachments: ["composer.tsx", "catatan-ui.png"]
-      },
-      {
-        id: "d2",
-        title: "Cek migrasi tasks-index.sqlite",
-        body: "Buka salinan tasks-index.sqlite dari laptop kedua, lalu jalankan migrasi terbaru di salinan itu.\n\nKalau ada baris yatim, catat id-nya dulu sebelum dibersihkan. Jangan sentuh database asli.",
-        meta: "disimpan 3 hari lalu",
-        attachments: ["tasks-index.sqlite"]
-      },
-      {
-        id: "d3",
-        title: "Notifikasi suara task selesai",
-        body: "Rancang notifikasi suara untuk task selesai: satu nada pendek, hanya saat jendela tidak fokus.\n\nSuara tidak boleh dobel dengan notifikasi kartu pertanyaan. Beri pilihan mati per jenis.",
-        meta: "disimpan minggu lalu",
-        attachments: []
-      }
-    ];
+  /* ============================================================
+     Tata letak kanvas
+     ============================================================ */
+  var NODE = { projectX: 20, projectW: 170, projectH: 48, colX: 244, colW: 236, rowH: 44, gap: 6, blockGap: 40 };
+
+  function columnNodes(state, opt){
+    var nodes = [];
+    var projectChats = state.chats;
+    nodes.push({
+      key: "project:fungu", kind: "project", title: "Fungu", x: NODE.projectX, y: 0,
+      w: NODE.projectW, h: NODE.projectH,
+      // Opsi C tidak menggambar node draf, jadi hitungan node project hanya chat.
+      count: projectChats.length + (opt === "c" ? 0 : state.drafts.filter(function(d){ return d.project !== null; }).length)
+    });
+    var y = 0;
+    projectChats.forEach(function(chat, i){
+      nodes.push({
+        key: "chat:" + chat.id, kind: "task", title: chat.title,
+        x: NODE.colX, y: i * (NODE.rowH + NODE.gap), w: NODE.colW, h: NODE.rowH,
+        chat: chat, active: state.threadId === chat.id
+      });
+    });
+    y = projectChats.length * (NODE.rowH + NODE.gap);
+    if (opt !== "c"){
+      state.drafts.filter(function(d){ return d.project !== null; }).forEach(function(draft, i){
+        nodes.push({
+          key: "draft:" + draft.id, kind: "draft", title: draft.title,
+          x: NODE.colX, y: y + i * (NODE.rowH + NODE.gap), w: NODE.colW, h: NODE.rowH, draft: draft
+        });
+      });
+      var assigned = state.drafts.filter(function(d){ return d.project !== null; }).length;
+      var loose = state.drafts.filter(function(d){ return d.project === null; });
+      var looseY = y + assigned * (NODE.rowH + NODE.gap) + NODE.blockGap;
+      nodes.push({
+        key: "project:none", kind: "unassigned", title: "Tanpa proyek",
+        x: NODE.projectX, y: looseY, w: NODE.projectW, h: NODE.projectH, count: loose.length
+      });
+      loose.forEach(function(draft, i){
+        nodes.push({
+          key: "draft:" + draft.id, kind: "draft", title: draft.title,
+          x: NODE.colX, y: looseY + i * (NODE.rowH + NODE.gap), w: NODE.colW, h: NODE.rowH, draft: draft
+        });
+      });
+    }
+    return nodes;
   }
 
-  /* ------------------------------------------------------------
-     OPSI A — intip di tempat
-     ------------------------------------------------------------ */
-  var A = {
-    drafts: seedDrafts().map(function(d, i){ return Object.assign({}, d, { open: i === 0, used: false }); }),
-    activeId: null
-  };
+  function edgePath(a, b){
+    var ax = a.x + a.w, ay = a.y + a.h / 2, bx = b.x, by = b.y + b.h / 2;
+    var mx = (ax + bx) / 2;
+    return "M " + ax + " " + ay + " C " + mx + " " + ay + ", " + mx + " " + by + ", " + bx + " " + by;
+  }
 
-  function renderA(){
-    var host = $("#aDrafts");
-    host.innerHTML = A.drafts.map(function(d){
-      return '<div class="draft' + (d.open ? " is-open" : "") + '" data-id="' + d.id + '">' +
-        '<button class="draft-main" type="button" aria-expanded="' + d.open + '">' +
-          '<span class="dash" aria-hidden="true"></span>' +
-          '<span class="dt" title="' + esc(d.title) + '">' + esc(d.title) + "</span>" +
-          (d.used ? '<span class="used">dipakai</span>' : "") +
-          '<span class="chev" aria-hidden="true">' + (d.open ? "▾" : "▸") + "</span>" +
-        "</button>" +
-        '<div class="peek">' +
-          '<p class="peek-text">' + esc(d.body.replace(/\n+/g, " ")) + "</p>" +
-          '<p class="peek-meta">' + esc(d.meta) +
-            (d.attachments.length ? " · " + d.attachments.length + " lampiran" : "") + "</p>" +
-          '<div class="peek-actions">' +
-            '<button class="btn primary mini" type="button" data-act="run">Jalankan</button>' +
-            '<button class="btn mini" type="button" data-act="del">Hapus</button>' +
-            '<span class="peek-hint">Draf tetap tersimpan</span>' +
-          "</div>" +
-        "</div>" +
+  function nodeHtml(node, state, opt){
+    var cls = "cnode cnode--" + node.kind;
+    if (node.kind === "draft"){
+      if (state.readingDraftId === node.draft.id) cls += " is-selected";
+      else if (state.readingDraftId) cls += " is-dim";
+    } else if (state.readingDraftId){
+      cls += " is-dim";
+    }
+    if (node.kind === "project" || node.kind === "unassigned"){
+      return '<div class="' + cls + '" role="button" tabindex="0" data-node="' + node.key + '"' +
+        ' style="left:' + node.x + "px;top:" + node.y + "px;width:" + node.w + "px;height:" + node.h + 'px"' +
+        ' title="' + esc(node.title) + '">' +
+        '<span class="cnode-title">' + esc(node.title) + "</span>" +
+        (node.count ? '<span class="cnode-count">' + node.count + "</span>" : "") +
       "</div>";
-    }).join("");
-    $("#aCount").textContent = A.drafts.length + " draf";
-  }
-
-  function findA(id){
-    for (var i = 0; i < A.drafts.length; i++){ if (A.drafts[i].id === id) return i; }
-    return -1;
-  }
-
-  function bannerA(draft){
-    var banner = $("#aBanner");
-    if (!draft){ banner.hidden = true; $("#aBannerTitle").textContent = ""; return; }
-    $("#aBannerTitle").textContent = draft.title;
-    banner.hidden = false;
-  }
-
-  $("#aDrafts").addEventListener("click", function(event){
-    var row = event.target.closest(".draft");
-    if (!row) return;
-    var id = row.dataset.id;
-    var act = event.target.closest("[data-act]");
-    if (act){
-      if (act.dataset.act === "run") runA(id);
-      else if (act.dataset.act === "del") deleteA(id);
-      return;
     }
-    if (event.target.closest(".draft-main")) toggleA(id);
-  });
-
-  function toggleA(id){
-    var draft = A.drafts[findA(id)];
-    var next = !draft.open;
-    A.drafts.forEach(function(d){ d.open = false; });
-    draft.open = next;
-    renderA();
-  }
-
-  function runA(id){
-    var draft = A.drafts[findA(id)];
-    if (!draft) return;
-    A.activeId = id;
-    draft.used = true;
-    draft.open = false;
-    fillComposer($("#aInput"), draft.body);
-    bannerA(draft);
-    renderA();
-    toast("Draf disalin ke composer. Draf tetap tersimpan di sidebar.");
-  }
-
-  function deleteA(id){
-    var index = findA(id);
-    if (index < 0) return;
-    var removed = A.drafts[index];
-    A.drafts.splice(index, 1);
-    if (A.activeId === id){ A.activeId = null; bannerA(null); }
-    renderA();
-    toast("Draf dihapus.", function(){
-      A.drafts.splice(index, 0, removed);
-      if (removed.open) A.drafts.forEach(function(d){ if (d !== removed) d.open = false; });
-      renderA();
-    });
-  }
-
-  $("#aSave").addEventListener("click", function(){
-    var value = $("#aInput").value;
-    if (!value.trim()){ toast("Tulis prompt dulu — draf kosong tidak disimpan."); return; }
-    A.drafts.unshift({
-      id: "a-" + Date.now(),
-      title: firstLine(value),
-      body: value,
-      meta: "baru saja",
-      attachments: [],
-      open: false,
-      used: false
-    });
-    $("#aInput").value = "";
-    A.activeId = null;
-    bannerA(null);
-    renderA();
-    toast("Draf disimpan. Klik barisnya untuk membaca tanpa menghilangkannya.");
-  });
-
-  $("#aLepas").addEventListener("click", function(){
-    A.activeId = null;
-    bannerA(null);
-    $("#aInput").value = "";
-  });
-
-  $("#aSend").addEventListener("click", function(){
-    if (!$("#aInput").value.trim()){ toast("Tidak ada teks untuk dikirim."); return; }
-    toast("Kalau dikirim, chat baru berjalan. Draf di sidebar tidak ikut terhapus.");
-  });
-
-  renderA();
-  bannerA(null);
-
-  /* ------------------------------------------------------------
-     OPSI B — rak draf
-     ------------------------------------------------------------ */
-  var B = {
-    drafts: seedDrafts().map(function(d){ return Object.assign({}, d, { opened: false }); }),
-    selectedId: "d1",
-    view: "preview",
-    sourceId: null,
-    query: ""
-  };
-
-  function filteredB(){
-    var q = B.query.trim().toLowerCase();
-    if (!q) return B.drafts;
-    return B.drafts.filter(function(d){
-      return (d.title + " " + d.body).toLowerCase().indexOf(q) >= 0;
-    });
-  }
-
-  function renderBCards(){
-    var host = $("#bCards");
-    var list = filteredB();
-    if (!list.length){
-      host.innerHTML = '<div class="shelf-empty">' + (B.query ? "Tidak ada draf yang cocok." : "Belum ada draf. Tekan ＋ untuk menulis.") + "</div>";
-    } else {
-      host.innerHTML = list.map(function(d){
-        var active = B.view === "preview" && d.id === B.selectedId;
-        return '<button class="dcard' + (active ? " is-active" : "") + '" type="button" data-id="' + d.id + '">' +
-          '<span class="dcard-title">' + esc(d.title) +
-            (d.opened ? '<span class="opened">dibuka</span>' : "") +
-          "</span>" +
-          '<span class="dcard-meta">Fungu · ' + esc(d.meta) + "</span>" +
-          '<span class="dcard-snip">' + esc(d.body.replace(/\n+/g, " ")) + "</span>" +
-        "</button>";
-      }).join("");
+    if (node.kind === "task"){
+      var taskCls = cls + (!state.readingDraftId && node.chat && state.threadId === node.chat.id ? " is-selected" : "");
+      return '<div class="' + taskCls + '" role="button" tabindex="0" data-node="' + node.key + '"' +
+        ' style="left:' + node.x + "px;top:" + node.y + "px;width:" + node.w + "px;height:" + node.h + 'px"' +
+        ' title="' + esc(node.title) + '">' +
+        '<span class="cnode-title">' + esc(node.title) + "</span>" +
+      "</div>";
     }
-    $("#bCount").textContent = String(B.drafts.length);
+    return '<div class="' + cls + '" role="button" tabindex="0" data-node="' + node.key + '"' +
+      ' style="left:' + node.x + "px;top:" + node.y + "px;width:" + node.w + "px;height:" + node.h + 'px"' +
+      ' title="' + esc(node.title) + '">' +
+      '<span class="cnode-title">' + esc(node.title) + "</span>" +
+      (node.draft.used ? '<span class="cnode-badge">dipakai' + (node.draft.used > 1 ? " " + node.draft.used + "×" : "") + "</span>" : "") +
+    "</div>";
   }
 
-  function renderBPane(){
-    var pane = $("#bPane");
-    if (B.view === "composer"){
-      var source = B.sourceId ? B.drafts.filter(function(d){ return d.id === B.sourceId; })[0] : null;
-      pane.innerHTML =
-        '<div class="pane-head">' +
-          '<div class="crumbs">Fungu <span>/</span> <b>Chat baru</b></div>' +
-          '<div class="pane-actions">' +
-            '<button class="btn mini ghost" type="button" data-act="back">Kembali</button>' +
-            '<span class="chip-static">Claude Sonnet · Full access</span>' +
-          "</div>" +
-        "</div>" +
-        '<div class="empty-stage">' +
-          '<div class="empty-hint">' +
-            '<div class="big">' + (source ? "Dari rak draf" : "Draf baru") + "</div>" +
-            '<div class="small">' + (source
-              ? "Draf sumber tetap di rak. Mengirim tidak menghapusnya — teks ini hanya disalin."
-              : "Simpan dari sini akan menambah kartu baru di rak.") + "</div>" +
-          "</div>" +
-          '<div class="composer-area">' +
-            (source
-              ? '<div class="link-banner"><span>Dari draf · <strong>' + esc(source.title) + "</strong></span>" +
-                '<span class="link-note">tetap di rak</span></div>'
-              : "") +
-            '<div class="composer">' +
-              '<div><span class="ctx-pill">Fungu</span></div>' +
-              '<textarea id="bInput" aria-label="Prompt chat baru" placeholder="Tulis prompt…"></textarea>' +
-              '<div class="composer-bar">' +
-                '<span class="grow"></span>' +
-                '<button class="btn" type="button" data-act="save">Simpan ke rak</button>' +
-                '<button class="send" type="button" data-act="send" title="Kirim" aria-label="Kirim">' +
-                  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.3 8 3.5l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-                "</button>" +
-              "</div>" +
-            "</div>" +
-            '<p class="hint-row">' + (source
-              ? "Menyimpan lagi memperbarui draf ini, bukan membuat salinan."
-              : "Menyimpan menambah draf baru di rak.") + "</p>" +
-          "</div>" +
-        "</div>";
-      var input = $("#bInput");
-      input.value = source ? source.body : "";
-      if (source) fillComposer(input, source.body);
-      else input.focus();
-      return;
+  function readCardHtml(state, nodes){
+    var node = null;
+    for (var i = 0; i < nodes.length; i++){
+      if (nodes[i].kind === "draft" && state.readingDraftId === nodes[i].draft.id) node = nodes[i];
     }
-
-    if (B.view === "empty" || !B.drafts.length){
-      pane.innerHTML =
-        '<div class="pane-head"><div class="crumbs">Rak draf <span>/</span> <b>Kosong</b></div></div>' +
-        '<div class="empty-stage"><div class="empty-hint">' +
-          '<div class="big">Belum ada draf</div>' +
-          '<div class="small">Draf yang kamu simpan akan muncul di rak, bukan di pohon project.</div>' +
-          '<div style="margin-top:10px"><button class="btn primary" type="button" data-act="new">Tulis draf</button></div>' +
-        "</div></div>";
-      return;
-    }
-
-    var draft = B.drafts.filter(function(d){ return d.id === B.selectedId; })[0] || B.drafts[0];
-    B.selectedId = draft.id;
-    pane.innerHTML =
-      '<div class="pane-head">' +
-        '<div class="crumbs">Rak draf <span>/</span> <b>' + esc(draft.title) + "</b></div>" +
-        '<div class="pane-actions">' +
-          '<span class="chip-static">' + esc(draft.meta) + "</span>" +
-          '<button class="btn primary mini" type="button" data-act="open">Buka di composer</button>' +
-        "</div>" +
+    if (!node) return { html: "", top: 0, y: 0 };
+    var draft = node.draft;
+    var top = Math.max(0, Math.min(node.y - 70, 300));
+    var html = '<div class="readcard" data-readcard="' + draft.id + '" style="left:500px;top:' + top + 'px">' +
+      '<div class="readcard-head"><span class="dotline"></span>Draf · belum jadi chat' +
+        '<button class="icon-btn x" type="button" data-act="close-read" aria-label="Tutup">' + ICONS.x + "</button>" +
       "</div>" +
-      '<div class="doc-scroll"><article class="doc">' +
-        '<div class="doc-kicker"><span class="dash"></span>Draf · belum jadi chat</div>' +
-        '<h2 class="doc-title">' + esc(draft.title) + "</h2>" +
-        '<div class="doc-meta"><span>' + esc(draft.meta) + "</span><span>·</span><span>" +
-          draft.attachments.length + " lampiran</span><span>·</span><span>tidak menghabiskan kuota</span></div>" +
-        '<div class="doc-body">' + paras(draft.body) + "</div>" +
+      '<div class="readcard-body">' +
+        "<h3>" + esc(draft.title) + "</h3>" +
+        '<div class="readcard-meta"><span>' + esc(draft.meta) + "</span><span>·</span><span>" +
+          (draft.attachments.length ? draft.attachments.length + " lampiran" : "tanpa lampiran") +
+          "</span><span>·</span><span>" + esc(draft.project || "Tanpa proyek") + "</span></div>" +
+        '<p class="readcard-text">' + esc(draft.body) + "</p>" +
         (draft.attachments.length
-          ? '<div class="doc-atch">' + draft.attachments.map(function(name){
+          ? '<div class="readcard-atch">' + draft.attachments.map(function(name){
               return '<span class="atch">' + ICONS.clip + esc(name) + "</span>";
             }).join("") + "</div>"
           : "") +
-      "</article></div>" +
-      '<div class="doc-actions">' +
-        '<button class="btn danger" type="button" data-act="del">Hapus draf</button>' +
-        '<span class="grow"></span>' +
-        '<span class="doc-note">Baca dan buka tidak menghapus draf.</span>' +
-      "</div>";
+      "</div>" +
+      '<div class="readcard-foot">' +
+        '<button class="btn primary mini" type="button" data-act="run">Jalankan</button>' +
+        '<button class="btn danger mini" type="button" data-act="del">Hapus</button>' +
+        '<span class="hint">Draf tetap di kanvas</span>' +
+      "</div>" +
+    "</div>";
+    return { html: html, y: top + 150 };
   }
 
-  function renderB(){
-    renderBCards();
-    renderBPane();
+  function boardCardHtml(draft, index, state){
+    var col = index % 2, row = Math.floor(index / 2);
+    var x = 40 + col * 330, y = 40 + row * 206;
+    return '<button class="dboard-card' + (state.selectedDraftId === draft.id ? " is-selected" : "") +
+      '" type="button" data-card="' + draft.id + '" style="left:' + x + "px;top:" + y + 'px;width:300px;height:176px">' +
+      '<span class="dboard-title">' + esc(draft.title) +
+        (draft.project === null ? '<span class="pin">Tanpa proyek</span>' : "") + "</span>" +
+      '<span class="dboard-meta"><span>' + esc(draft.project || "Tanpa proyek") + "</span><span>·</span><span>" +
+        esc(draft.meta) + "</span><span>·</span><span>" +
+        (draft.attachments.length ? draft.attachments.length + " lampiran" : "tanpa lampiran") + "</span></span>" +
+      '<span class="dboard-snip">' + esc(clipLine(draft.body, 210)) + "</span>" +
+      '<span class="dboard-foot"><span>Klik untuk membaca</span><span class="open">Baca →</span></span>' +
+    "</button>";
   }
 
-  $("#bCards").addEventListener("click", function(event){
-    var card = event.target.closest(".dcard");
-    if (!card) return;
-    B.selectedId = card.dataset.id;
-    B.view = "preview";
-    B.sourceId = null;
-    renderB();
-  });
+  /* ============================================================
+     Render kanvas
+     ============================================================ */
+  function renderCanvas(opt){
+    var state = S[opt];
+    var scene = $("#" + opt + "Scene");
+    var nodesHost = $("#" + opt + "Nodes");
+    var boardHost = $("#" + opt + "Board");
+    var edges = $("#" + opt + "Edges");
+    var boardMode = opt === "b" && state.board;
 
-  $("#bSearch").addEventListener("input", function(event){
-    B.query = event.target.value;
-    renderBCards();
-  });
+    var nodes = boardMode ? [] : columnNodes(state, opt);
+    nodesHost.innerHTML = boardMode ? "" : nodes.map(function(node){
+      return nodeHtml(node, state, opt);
+    }).join("");
 
-  $("#bNew").addEventListener("click", function(){
-    B.view = "composer";
-    B.sourceId = null;
-    B.selectedId = null;
-    renderB();
-  });
-
-  $("#bPane").addEventListener("click", function(event){
-    var act = event.target.closest("[data-act]");
-    if (!act) return;
-    var action = act.dataset.act;
-    if (action === "back"){
-      B.view = B.selectedId ? "preview" : "empty";
-      B.sourceId = null;
-      renderB();
-      return;
-    }
-    if (action === "new"){
-      B.view = "composer";
-      B.sourceId = null;
-      renderB();
-      return;
-    }
-    if (action === "open"){
-      var draft = B.drafts.filter(function(d){ return d.id === B.selectedId; })[0];
-      if (!draft) return;
-      draft.opened = true;
-      B.view = "composer";
-      B.sourceId = draft.id;
-      renderB();
-      toast("Draf dibuka di composer. Kartu tetap ada di rak.");
-      return;
-    }
-    if (action === "del"){
-      var index = B.drafts.findIndex(function(d){ return d.id === B.selectedId; });
-      if (index < 0) return;
-      var removed = B.drafts[index];
-      B.drafts.splice(index, 1);
-      var hasNext = B.drafts.length > 0;
-      if (hasNext) B.selectedId = B.drafts[Math.min(index, B.drafts.length - 1)].id;
-      B.view = hasNext ? "preview" : "empty";
-      B.sourceId = null;
-      renderB();
-      toast("Draf dihapus.", function(){
-        B.drafts.splice(index, 0, removed);
-        B.selectedId = removed.id;
-        B.view = "preview";
-        renderB();
-      });
-      return;
-    }
-    if (action === "save"){
-      var input = $("#bInput");
-      var value = input.value;
-      if (!value.trim()){ toast("Tulis dulu sebelum menyimpan ke rak."); return; }
-      if (B.sourceId){
-        var source = B.drafts.filter(function(d){ return d.id === B.sourceId; })[0];
-        if (source){
-          source.body = value;
-          source.title = firstLine(value);
-          source.meta = "diperbarui baru saja";
-          B.selectedId = source.id;
-        }
+    if (boardHost){
+      if (boardMode){
+        boardHost.hidden = false;
+        boardHost.innerHTML = state.drafts.map(function(draft, i){
+          return boardCardHtml(draft, i, state);
+        }).join("");
       } else {
-        var created = {
-          id: "b-" + Date.now(),
-          title: firstLine(value),
-          body: value,
-          meta: "baru saja",
-          attachments: [],
-          opened: false
-        };
-        B.drafts.unshift(created);
-        B.selectedId = created.id;
+        boardHost.hidden = true;
+        boardHost.innerHTML = "";
       }
-      B.view = "preview";
-      B.sourceId = null;
-      B.query = "";
-      $("#bSearch").value = "";
-      renderB();
-      toast("Tersimpan di rak. Tidak ada chat yang dijalankan.");
-      return;
     }
-    if (action === "send"){
-      var text = $("#bInput").value;
-      if (!text.trim()){ toast("Tidak ada teks untuk dikirim."); return; }
-      toast("Terkirim sebagai chat baru. Draf sumber tetap di rak.");
-    }
-  });
 
-  renderB();
+    // Garis relasi project → chat/draf, plus garis ke kartu baca bila terbuka.
+    var paths = [];
+    var project = nodes.filter(function(n){ return n.kind === "project"; })[0];
+    var loose = nodes.filter(function(n){ return n.kind === "unassigned"; })[0];
+    nodes.forEach(function(node){
+      if (node.kind !== "task" && node.kind !== "draft") return;
+      var parent = node.draft && node.draft.project === null ? loose : project;
+      if (!parent) return;
+      var cls = "edge" + (node.kind === "draft" ? " is-draft" : "");
+      if (state.readingDraftId && !(node.kind === "draft" && node.draft.id === state.readingDraftId)) cls += " is-dim";
+      paths.push('<path class="' + cls + '" d="' + edgePath(parent, node) + '" />');
+    });
 
-  /* ------------------------------------------------------------
-     OPSI C — parkir composer
-     ------------------------------------------------------------ */
-  var C = {
-    parked: [
-      {
-        id: "p1",
-        title: "Perbaiki composer draf",
-        body: "Di composer chat baru, tombol Simpan draf harus tetap terlihat saat ada lampiran gambar.\n\nTambahkan pintasan Ctrl+Shift+Enter di tooltip tombol.",
-        meta: "diparkir kemarin",
-        attachments: ["composer.tsx"],
-        state: "parked"
-      },
-      {
-        id: "p2",
-        title: "Cek migrasi tasks-index.sqlite",
-        body: "Buka salinan tasks-index.sqlite dari laptop kedua, lalu jalankan migrasi terbaru di salinan itu.\n\nJangan sentuh database asli.",
-        meta: "diparkir 2 hari lalu",
-        attachments: [],
-        state: "parked"
+    var card = boardMode ? { html: "" } : readCardHtml(state, nodes);
+    if (card.html && !boardMode){
+      nodesHost.innerHTML += card.html;
+      var sel = null;
+      for (var i = 0; i < nodes.length; i++){
+        if (nodes[i].kind === "draft" && nodes[i].draft.id === state.readingDraftId) sel = nodes[i];
       }
-    ],
-    previewId: null
-  };
-
-  function renderChipsC(){
-    var host = $("#cChips");
-    if (!C.parked.length){
-      host.innerHTML = '<span class="chips-empty">Belum ada draf parkir — tekan Parkir untuk menyimpan teks di sini.</span>';
-    } else {
-      host.innerHTML = C.parked.map(function(item){
-        return '<span class="chip' + (item.state === "in-composer" ? " in-composer" : "") + '" data-id="' + item.id + '">' +
-          '<button class="chip-title" type="button" data-act="peek" title="Intip draf">' + esc(item.title) + "</button>" +
-          (item.state === "in-composer" ? '<span class="chip-state">di composer</span>' : "") +
-          '<button class="chip-icon" type="button" data-act="peek" aria-label="Intip draf">' + ICONS.eye + "</button>" +
-          '<button class="chip-icon" type="button" data-act="del" aria-label="Hapus draf">' + ICONS.x + "</button>" +
-        "</span>";
-      }).join("");
+      if (sel){
+        paths.push('<path class="edge is-link" d="M ' + (sel.x + sel.w) + " " + (sel.y + sel.h / 2) +
+          " C " + (sel.x + sel.w + 40) + " " + (sel.y + sel.h / 2) + ", 480 " + (card.y) + ", 500 " + card.y + '" />');
+      }
     }
-    $("#cCount").textContent = String(C.parked.length);
-    var nav = $("#cNavCount");
-    if (nav) nav.textContent = String(C.parked.length);
+
+    edges.innerHTML = '<defs><marker id="canvas-arrow" viewBox="0 0 8 8" refX="7" refY="4" ' +
+      'markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+      '<path d="M0 0 L8 4 L0 8 z" fill="var(--canvas-edge-arrow)"></path></marker></defs>' + paths.join("");
+
+    renderHud(opt);
+    renderPanel(opt);
+    persist(opt);
   }
 
-  function renderPopC(){
-    var pop = $("#cPop");
-    var item = C.parked.filter(function(p){ return p.id === C.previewId; })[0];
-    if (!item){ pop.hidden = true; pop.innerHTML = ""; return; }
-    pop.innerHTML =
-      '<div class="pop-head">' +
-        '<span class="dash"></span><span class="t">' + esc(item.title) + "</span>" +
+  function renderHud(opt){
+    var state = S[opt];
+    var hud = $("#" + opt + "Hud");
+    var boardBtn = "";
+    if (opt === "b"){
+      boardBtn = '<button class="hud-text" type="button" data-act="toggle-board">' +
+        (state.board ? "← Kanvas" : "▦ Papan draf") +
+        '<span class="num">' + state.drafts.length + "</span></button>";
+    }
+    var draftInfo = opt === "c"
+      ? '<button class="hud-text" type="button" data-act="show-park" title="Buka draf parkir di panel">Draf <span class="num">' +
+        state.drafts.length + "</span></button>"
+      : "";
+    hud.innerHTML =
+      '<button class="hud-primary" type="button" data-act="new-chat">＋ Chat baru</button>' +
+      '<div class="hud-group">' + boardBtn + draftInfo +
+        '<button class="hud-btn" type="button" data-act="zoom-out" title="Perkecil" aria-label="Perkecil">−</button>' +
+        '<span class="hud-zoom" id="' + opt + 'Zoom">100%</span>' +
+        '<button class="hud-btn" type="button" data-act="zoom-in" title="Perbesar" aria-label="Perbesar">＋</button>' +
+        '<button class="hud-text" type="button" data-act="fit" title="Muat semua (F)">Fit</button>' +
+      "</div>";
+    applyCamera(opt);
+  }
+
+  /* ============================================================
+     Panel chat / panel baca
+     ============================================================ */
+  function messagesHtml(chat){
+    if (!chat) return "";
+    return chat.messages.map(function(m){
+      return '<div class="msg ' + (m.role === "ai" ? "ai" : "user") + '">' +
+        '<div class="msg-label">' + (m.role === "ai" ? "Claude · mock" : "Kamu") + "</div>" +
+        paras(m.text) + "</div>";
+    }).join("");
+  }
+
+  function parkBarHtml(state){
+    var chips = state.drafts.length
+      ? state.drafts.map(function(item){
+          return '<span class="chip' + (item.state === "in-composer" ? " in-composer" : "") +
+            '" data-id="' + item.id + '">' +
+            '<button class="chip-title" type="button" data-act="peek" title="Intip draf">' + esc(item.title) + "</button>" +
+            (item.state === "in-composer" ? '<span class="chip-state">di composer</span>' : "") +
+            '<button class="chip-icon" type="button" data-act="peek" aria-label="Intip draf">' + ICONS.eye + "</button>" +
+            '<button class="chip-icon" type="button" data-act="del" aria-label="Hapus draf">' + ICONS.x + "</button>" +
+          "</span>";
+        }).join("")
+      : '<span class="chips-empty">Belum ada draf parkir — tekan Parkir untuk menyimpan teks di sini.</span>';
+    return '<div class="park-bar">' +
+      '<span class="park-label">Draf parkir <span class="count">' + state.drafts.length + "</span></span>" +
+      '<div class="chips" id="cChips">' + chips + "</div>" +
+    "</div>";
+  }
+
+  function popoverHtml(state){
+    if (!state.previewDraftId) return "";
+    var item = findDraft(state, state.previewDraftId);
+    if (!item) return "";
+    return '<div class="peek-pop" id="cPop">' +
+      '<div class="pop-head"><span class="dotline" style="width:6px;height:6px;border-radius:999px;border:1px dashed var(--brand)"></span>' +
+        '<span class="t">' + esc(item.title) + "</span>" +
         '<span class="m">' + esc(item.meta) + "</span>" +
-        '<button class="chip-icon" type="button" data-act="close" aria-label="Tutup" style="margin-left:2px">' + ICONS.x + "</button>" +
+        '<button class="chip-icon" type="button" data-act="close" aria-label="Tutup">' + ICONS.x + "</button>" +
       "</div>" +
       '<p class="pop-body">' + esc(item.body) + "</p>" +
-      '<div class="pop-meta"><span>' + item.attachments.length + " lampiran</span><span>·</span><span>tidak menghabiskan kuota</span></div>" +
+      '<div class="pop-meta"><span>' + (item.attachments.length ? item.attachments.length + " lampiran" : "tanpa lampiran") +
+        "</span><span>·</span><span>tidak menghabiskan kuota</span></div>" +
       '<div class="pop-actions">' +
         '<button class="btn primary mini" type="button" data-act="load">Muat ke composer</button>' +
         '<button class="btn mini" type="button" data-act="del">Hapus</button>' +
-        '<span class="peek-hint">Chip tetap sampai dikirim</span>' +
+        '<span class="hint">Chip tetap sampai dikirim</span>' +
+      "</div>" +
+    "</div>";
+  }
+
+  function composerHtml(opt, state, saveLabel, hint){
+    return '<div class="composer">' +
+      '<div><span class="ctx-pill">Fungu</span></div>' +
+      '<textarea data-input="' + opt + '" id="' + opt + 'Input" aria-label="Prompt chat" placeholder="' +
+        esc(opt === "c" ? "Tulis prompt, lalu parkir kalau belum mau dijalankan…" : "Tulis prompt, lalu simpan kalau belum mau dijalankan…") +
+        '">' + esc(state.composerText) + "</textarea>" +
+      '<div class="composer-bar">' +
+        '<button class="icon-btn" type="button" data-act="attach" title="Lampiran" aria-label="Lampiran">' + ICONS.clip + "</button>" +
+        '<span class="grow"></span>' +
+        '<button class="btn" type="button" data-act="save">' + esc(saveLabel) + "</button>" +
+        '<button class="send" type="button" data-act="send" title="Kirim (Enter)" aria-label="Kirim">' + ICONS.arrow + "</button>" +
+      "</div>" +
+    "</div>" +
+    '<p class="hint-row">' + esc(hint) + "</p>";
+  }
+
+  function readPanelHtml(state){
+    var draft = currentDraft("b");
+    if (!draft) return "";
+    return '<div class="chatcard-head">' +
+        '<div class="chatcard-title"><span class="tt">Baca draf</span>' +
+          '<span class="proj-pill">' + esc(draft.project || "Tanpa proyek") + "</span></div>" +
+        '<div class="chatcard-actions">' +
+          '<button class="icon-btn" type="button" data-act="close-read-panel" aria-label="Tutup">' + ICONS.x + "</button>" +
+        "</div>" +
+      "</div>" +
+      '<div class="readpanel-scroll">' +
+        '<div class="readpanel-kicker"><span class="dotline"></span>Draf · belum jadi chat</div>' +
+        '<h2 class="readpanel-title">' + esc(draft.title) + "</h2>" +
+        '<div class="readpanel-meta"><span>' + esc(draft.meta) + "</span><span>·</span><span>" +
+          (draft.attachments.length ? draft.attachments.length + " lampiran" : "tanpa lampiran") +
+          "</span><span>·</span><span>tidak menghabiskan kuota</span></div>" +
+        '<div class="readpanel-body">' + paras(draft.body) + "</div>" +
+        (draft.attachments.length
+          ? '<div class="readpanel-atch">' + draft.attachments.map(function(name){
+              return '<span class="atch">' + ICONS.clip + esc(name) + "</span>";
+            }).join("") + "</div>"
+          : "") +
+      "</div>" +
+      '<div class="readpanel-actions">' +
+        '<button class="btn primary" type="button" data-act="open-composer">Buka di composer</button>' +
+        '<button class="btn danger" type="button" data-act="del">Hapus</button>' +
+        '<span class="hint">Kartu tetap di papan</span>' +
       "</div>";
-    pop.hidden = false;
   }
 
-  function renderC(){
-    renderChipsC();
-    renderPopC();
+  function renderPanel(opt){
+    var state = S[opt];
+    var panel = document.getElementById(opt + "Panel");
+
+    if (opt === "b" && state.board){
+      if (!state.selectedDraftId){ panel.hidden = true; panel.innerHTML = ""; return; }
+      panel.hidden = false;
+      panel.innerHTML = readPanelHtml(state);
+      return;
+    }
+    if (!state.panelOpen){ panel.hidden = true; panel.innerHTML = ""; return; }
+    panel.hidden = false;
+
+    var chat = threadChat(state);
+    var title = chat ? chat.title : "Chat baru";
+    var emptyCopy = opt === "c"
+      ? "Tulis prompt di bawah. Kalau belum mau dijalankan, tekan Parkir untuk menyimpannya sebagai chip di atas composer."
+      : opt === "b"
+        ? "Simpan prompt sebagai draf dari sini, lalu buka “Papan draf” di HUD untuk membacanya."
+        : "Klik node draf untuk membaca, atau simpan prompt sebagai draf dari sini.";
+    var body = chat && chat.messages.length
+      ? messagesHtml(chat)
+      : '<div class="chat-empty"><div class="big">Chat baru di Fungu</div>' + emptyCopy + "</div>";
+    var linked = state.linkedDraftId ? findDraft(state, state.linkedDraftId) : null;
+    var banner = linked
+      ? '<div class="link-banner"><span>Dari draf · <strong>' + esc(linked.title) + "</strong></span>" +
+        '<span class="note">' + (opt === "c" ? "chip tetap" : opt === "b" ? "tetap di papan" : "node tetap") + "</span>" +
+        '<button class="unlink" type="button" data-act="unlink">Lepas</button></div>'
+      : "";
+    var saveLabel = opt === "c" ? "Parkir" : "Simpan draf";
+    var hint = opt === "c"
+      ? "Enter mengirim · Ctrl/Cmd + Shift + Enter memarkir"
+      : "Enter mengirim · Ctrl/Cmd + Shift + Enter menyimpan draf";
+
+    panel.innerHTML = '<div class="chatcard-head">' +
+        '<div class="chatcard-title"><span class="tt">' + esc(title) + '</span><span class="proj-pill">Fungu</span></div>' +
+        '<div class="chatcard-actions">' +
+          '<button class="icon-btn" type="button" data-act="close-panel" aria-label="Tutup panel">' + ICONS.x + "</button>" +
+        "</div>" +
+      "</div>" +
+      '<div class="chatcard-body">' + (chat ? messagesHtml(chat) : body) +
+        (chat && chat.draftNote ? '<div class="draft-note">' + esc(chat.draftNote) + "</div>" : "") +
+      "</div>" +
+      '<div class="chatcard-foot">' +
+        (opt === "c" ? (popoverHtml(state) ? '<div class="park-wrap">' + popoverHtml(state) + parkBarHtml(state) + "</div>" : '<div class="park-wrap">' + parkBarHtml(state) + "</div>") : "") +
+        banner +
+        composerHtml(opt, state, saveLabel, hint) +
+      "</div>";
   }
 
-  $("#cChips").addEventListener("click", function(event){
-    var chip = event.target.closest(".chip");
-    if (!chip) return;
-    var id = chip.dataset.id;
-    var act = event.target.closest("[data-act]");
-    if (!act) return;
-    if (act.dataset.act === "peek"){
-      C.previewId = C.previewId === id ? null : id;
-      renderPopC();
-      return;
-    }
-    if (act.dataset.act === "del"){
-      var index = C.parked.findIndex(function(p){ return p.id === id; });
-      if (index < 0) return;
-      var removed = C.parked[index];
-      C.parked.splice(index, 1);
-      if (C.previewId === id) C.previewId = null;
-      renderC();
-      toast("Draf dilepas dari parkir.", function(){
-        C.parked.splice(index, 0, removed);
-        renderC();
-      });
-    }
-  });
+  function renderAll(opt){
+    renderCanvas(opt);
+  }
 
-  $("#cPop").addEventListener("click", function(event){
-    var act = event.target.closest("[data-act]");
-    if (!act) return;
-    var item = C.parked.filter(function(p){ return p.id === C.previewId; })[0];
-    if (!item) return;
-    if (act.dataset.act === "close"){
-      C.previewId = null;
-      renderPopC();
-      return;
-    }
-    if (act.dataset.act === "load"){
-      fillComposer($("#cInput"), item.body);
-      item.state = "in-composer";
-      C.previewId = null;
-      renderC();
-      toast("Dimuat ke composer. Chip tetap ada dan bertanda “di composer”.");
-      return;
-    }
-    if (act.dataset.act === "del"){
-      var index = C.parked.indexOf(item);
-      var removed = C.parked.splice(index, 1)[0];
-      C.previewId = null;
-      renderC();
-      toast("Draf dilepas dari parkir.", function(){
-        C.parked.splice(index, 0, removed);
-        renderC();
-      });
-    }
-  });
+  /* ============================================================
+     Kamera
+     ============================================================ */
+  function applyCamera(opt){
+    var cam = CAM[opt];
+    var scene = document.getElementById(opt + "Scene");
+    if (scene) scene.style.transform = "translate(" + cam.x + "px," + cam.y + "px) scale(" + cam.k + ")";
+    var label = document.getElementById(opt + "Zoom");
+    if (label) label.textContent = Math.round(cam.k * 100) + "%";
+  }
 
-  $("#cSave").addEventListener("click", function(){
-    var value = $("#cInput").value;
-    if (!value.trim()){ toast("Tulis dulu sebelum memarkir."); return; }
-    C.parked.unshift({
-      id: "p-" + Date.now(),
-      title: firstLine(value),
-      body: value,
-      meta: "baru diparkir",
-      attachments: [],
-      state: "parked"
+  function currentBounds(opt){
+    var state = S[opt];
+    var boardMode = opt === "b" && state.board;
+    if (boardMode){
+      var cols = Math.min(2, Math.max(1, state.drafts.length));
+      var rows = Math.ceil(state.drafts.length / 2) || 1;
+      return { x: 30, y: 30, w: cols * 330 + 10, h: rows * 206 + 10 };
+    }
+    var nodes = columnNodes(state, opt);
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    nodes.forEach(function(n){
+      minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + n.w); maxY = Math.max(maxY, n.y + n.h);
     });
-    $("#cInput").value = "";
-    C.previewId = null;
-    renderC();
-    toast("Diparkir di atas composer. Klik judulnya untuk membaca tanpa memuat.");
-  });
+    if (state.readingDraftId){
+      maxX = Math.max(maxX, 900);
+      maxY = Math.max(maxY, 380);
+    }
+    if (!isFinite(minX)) return { x: 0, y: 0, w: 500, h: 300 };
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  }
 
-  $("#cSend").addEventListener("click", function(){
-    var input = $("#cInput");
-    if (!input.value.trim()){ toast("Tidak ada teks untuk dikirim."); return; }
-    input.value = "";
-    var index = C.parked.findIndex(function(p){ return p.state === "in-composer"; });
-    if (index >= 0){
-      var removed = C.parked.splice(index, 1)[0];
-      renderC();
-      toast("Terkirim. Draf dilepas dari parkir.", function(){
-        C.parked.splice(index, 0, removed);
-        renderC();
+  function fit(opt){
+    var canvas = document.getElementById(opt + "Canvas");
+    if (!canvas || !canvas.clientWidth) return;
+    var state = S[opt];
+    var panel = document.getElementById(opt + "Panel");
+    // Di layar sempit panel menempel di bawah (bukan di kanan), jadi lebarnya tidak memakan kanvas.
+    var sideDocked = canvas.clientWidth > 760;
+    var panelW = sideDocked && panel && !panel.hidden ? panel.getBoundingClientRect().width + 24 : 0;
+    var availW = Math.max(240, canvas.clientWidth - panelW - 40);
+    var availH = sideDocked
+      ? Math.max(220, canvas.clientHeight - 70)
+      : Math.max(180, canvas.clientHeight * 0.42);
+    var bounds = currentBounds(opt);
+    var k = Math.min(1.15, availW / bounds.w, availH / bounds.h);
+    k = Math.max(0.4, Math.min(1.6, k));
+    CAM[opt].k = k;
+    CAM[opt].x = 20 + (availW - bounds.w * k) / 2 - bounds.x * k;
+    CAM[opt].y = 46 + (availH - bounds.h * k) / 2 - bounds.y * k;
+    applyCamera(opt);
+  }
+
+  function zoomAt(opt, factor, clientX, clientY){
+    var canvas = document.getElementById(opt + "Canvas");
+    var rect = canvas.getBoundingClientRect();
+    var cx = typeof clientX === "number" ? clientX - rect.left : rect.width / 2;
+    var cy = typeof clientY === "number" ? clientY - rect.top : rect.height / 2;
+    var cam = CAM[opt];
+    var k = Math.max(0.35, Math.min(2, cam.k * factor));
+    var wx = (cx - cam.x) / cam.k;
+    var wy = (cy - cam.y) / cam.k;
+    cam.k = k;
+    cam.x = cx - wx * k;
+    cam.y = cy - wy * k;
+    applyCamera(opt);
+  }
+
+  /* ============================================================
+     Aksi draf & chat
+     ============================================================ */
+  function syncHeight(el){
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = Math.min(Math.max(el.scrollHeight, 54), 150) + "px";
+  }
+  function focusComposer(opt, atStart){
+    var el = document.getElementById(opt + "Input");
+    if (!el) return;
+    el.focus();
+    if (atStart && typeof el.setSelectionRange === "function") el.setSelectionRange(0, 0);
+    el.scrollTop = 0;
+    syncHeight(el);
+  }
+
+  function openRead(opt, draftId){
+    var state = S[opt];
+    state.readingDraftId = state.readingDraftId === draftId ? null : draftId;
+    if (opt === "a"){
+      if (state.readingDraftId){
+        state.panelBeforeRead = state.panelOpen;
+        state.panelOpen = false;
+      } else {
+        state.panelOpen = state.panelBeforeRead;
+      }
+    }
+    renderAll(opt);
+    fit(opt);
+  }
+
+  function closeRead(opt){
+    var state = S[opt];
+    state.readingDraftId = null;
+    if (opt === "a") state.panelOpen = state.panelBeforeRead;
+    renderAll(opt);
+    fit(opt);
+  }
+
+  function runDraft(opt, draftId){
+    var state = S[opt];
+    var draft = findDraft(state, draftId);
+    if (!draft) return;
+    draft.used = (draft.used || 0) + 1;
+    state.linkedDraftId = draft.id;
+    state.composerText = draft.body;
+    state.readingDraftId = null;
+    state.threadId = null;
+    state.panelOpen = true;
+    state.panelBeforeRead = true;
+    renderAll(opt);
+    fit(opt);
+    focusComposer(opt, true);
+    toast("Draf disalin ke panel chat. " + (opt === "a" ? "Node tetap di kanvas." : "Draf tetap tersimpan."));
+  }
+
+  function openDraftInComposer(opt, draftId){
+    var state = S[opt];
+    var draft = findDraft(state, draftId);
+    if (!draft) return;
+    state.selectedDraftId = null;
+    state.board = false;
+    state.linkedDraftId = draft.id;
+    state.composerText = draft.body;
+    state.panelOpen = true;
+    state.threadId = null;
+    renderAll(opt);
+    fit(opt);
+    focusComposer(opt, true);
+    toast("Draf dibuka di composer. " + (opt === "b" ? "Kartu tetap di papan." : "Draf tetap tersimpan."));
+  }
+
+  function deleteDraft(opt, draftId){
+    var state = S[opt];
+    var index = -1;
+    for (var i = 0; i < state.drafts.length; i++){
+      if (state.drafts[i].id === draftId) index = i;
+    }
+    if (index < 0) return;
+    var removed = state.drafts[index];
+    state.drafts.splice(index, 1);
+    if (state.readingDraftId === draftId) state.readingDraftId = null;
+    if (state.selectedDraftId === draftId) state.selectedDraftId = null;
+    if (state.previewDraftId === draftId) state.previewDraftId = null;
+    if (state.linkedDraftId === draftId) state.linkedDraftId = null;
+    if (opt === "a" && !state.readingDraftId) state.panelOpen = state.panelBeforeRead;
+    renderAll(opt);
+    fit(opt);
+    toast("Draf dihapus.", function(){
+      state.drafts.splice(index, 0, removed);
+      renderAll(opt);
+      fit(opt);
+    });
+  }
+
+  function saveDraft(opt){
+    var state = S[opt];
+    var el = document.getElementById(opt + "Input");
+    var text = el ? el.value : state.composerText;
+    if (!text.trim()){ toast(opt === "c" ? "Tulis dulu sebelum memarkir." : "Tulis prompt dulu — draf kosong tidak disimpan."); return; }
+
+    if (opt === "c"){
+      state.drafts.unshift({
+        id: "p-" + Date.now(), project: "Fungu", title: firstLine(text), body: text,
+        meta: "baru diparkir", attachments: [], state: "parked"
       });
-    } else {
-      toast("Terkirim. Tidak ada chip yang dilepas.");
+      state.composerText = "";
+      state.previewDraftId = null;
+      renderAll(opt);
+      focusComposer(opt);
+      toast("Diparkir di panel. Klik judul chip untuk membaca tanpa memuat.");
+      return;
+    }
+
+    state.drafts.unshift({
+      id: (opt === "b" ? "b-" : "a-") + Date.now(),
+      project: "Fungu", title: firstLine(text), body: text, meta: "baru saja",
+      attachments: [], used: 0
+    });
+    state.composerText = "";
+    state.linkedDraftId = null;
+    renderAll(opt);
+    fit(opt);
+    focusComposer(opt);
+    toast(opt === "b"
+      ? "Draf masuk papan. Buka “Papan draf” di HUD untuk membaca."
+      : "Draf tampil sebagai node di kanvas. Klik node untuk membaca.");
+  }
+
+  function send(opt){
+    var state = S[opt];
+    var el = document.getElementById(opt + "Input");
+    var text = el ? el.value : state.composerText;
+    if (!text.trim()){ toast("Tulis dulu sebelum mengirim."); return; }
+
+    var chat = threadChat(state);
+    var isNew = !chat;
+    if (!chat){
+      chat = { id: "chat-" + Date.now(), title: firstLine(text), messages: [] };
+      state.chats.unshift(chat);
+      state.threadId = chat.id;
+    }
+    chat.messages.push({ role: "user", text: text });
+    chat.messages.push({
+      role: "ai",
+      text: "Siap, aku mulai dari instruksi ini. Ini simulasi: tidak ada agen, kuota, atau berkas yang berubah."
+    });
+
+    var note = "";
+    var removedC = null;
+    var removedIndex = -1;
+
+    if (opt === "c"){
+      for (var i = 0; i < state.drafts.length; i++){
+        if (state.drafts[i].state === "in-composer"){
+          removedIndex = i; removedC = state.drafts[i]; break;
+        }
+      }
+      if (removedC){
+        state.drafts.splice(removedIndex, 1);
+        note = "Chip draf dilepas dari parkir setelah terkirim.";
+      }
+      state.previewDraftId = null;
+    }
+    if (opt === "a" && state.linkedDraftId){
+      var used = findDraft(state, state.linkedDraftId);
+      note = used ? "Draf “" + used.title + "” tetap di kanvas." : "";
+    }
+    if (opt === "b" && state.linkedDraftId){
+      var usedB = findDraft(state, state.linkedDraftId);
+      note = usedB ? "Draf “" + usedB.title + "” tetap di papan." : "";
+    }
+    if (note) chat.draftNote = note;
+
+    state.composerText = "";
+    state.linkedDraftId = null;
+    state.panelOpen = true;
+    renderAll(opt);
+    if (isNew) fit(opt);
+    focusComposer(opt);
+    toast(note ? "Terkirim. " + note : "Terkirim. Tidak ada draf yang dihapus.",
+      removedC ? function(){
+        removedC.state = "parked";
+        state.drafts.splice(removedIndex, 0, removedC);
+        renderAll("c");
+      } : null);
+  }
+
+  function newChat(opt){
+    var state = S[opt];
+    state.threadId = null;
+    state.composerText = "";
+    state.linkedDraftId = null;
+    state.previewDraftId = null;
+    state.panelOpen = true;
+    if (opt === "b"){ state.board = false; state.selectedDraftId = null; }
+    if (opt === "a") { state.readingDraftId = null; state.panelBeforeRead = true; }
+    renderAll(opt);
+    fit(opt);
+    focusComposer(opt);
+  }
+
+  function openChat(opt, chatId){
+    var state = S[opt];
+    state.threadId = chatId;
+    state.panelOpen = true;
+    state.readingDraftId = null;
+    if (opt === "b"){ state.board = false; state.selectedDraftId = null; }
+    renderAll(opt);
+    fit(opt);
+  }
+
+  /* ============================================================
+     Event: klik
+     ============================================================ */
+  document.addEventListener("click", function(event){
+    var section = event.target.closest(".opt");
+    if (!section) return;
+    var opt = section.dataset.opt;
+    var state = S[opt];
+    // Klik pertama setelah pan/geser latar diabaikan supaya tidak dianggap klik node/latar.
+    if (suppressClick[opt]){ suppressClick[opt] = false; return; }
+    var actEl = event.target.closest("[data-act]");
+
+    if (actEl){
+      var act = actEl.dataset.act;
+
+      if (act === "gear"){ toast("Pengaturan kanvas tidak termasuk dalam sandbox flow draf."); return; }
+      if (act === "attach"){ toast("Lampiran tidak disimulasikan di sandbox ini — fokusnya flow simpan/baca draf."); return; }
+      if (act === "zoom-in"){ zoomAt(opt, 1.2); return; }
+      if (act === "zoom-out"){ zoomAt(opt, 1 / 1.2); return; }
+      if (act === "fit"){ fit(opt); return; }
+      if (act === "new-chat"){ newChat(opt); return; }
+      if (act === "close-panel"){ state.panelOpen = false; renderAll(opt); return; }
+      if (act === "close-read"){ closeRead(opt); return; }
+      if (act === "close-read-panel"){ state.selectedDraftId = null; renderAll(opt); fit(opt); return; }
+      if (act === "unlink"){
+        state.linkedDraftId = null;
+        state.composerText = "";
+        renderAll(opt);
+        focusComposer(opt);
+        return;
+      }
+      if (act === "save"){ saveDraft(opt); return; }
+      if (act === "send"){ send(opt); return; }
+
+      if (act === "toggle-board"){
+        state.board = !state.board;
+        state.selectedDraftId = null;
+        state.previewDraftId = null;
+        state.readingDraftId = null;
+        state.panelOpen = !state.board;
+        renderAll(opt);
+        fit(opt);
+        return;
+      }
+
+      if (act === "run"){
+        if (opt === "a" && state.readingDraftId){ runDraft(opt, state.readingDraftId); return; }
+        if (opt === "b" && state.selectedDraftId){ runDraft(opt, state.selectedDraftId); return; }
+        return;
+      }
+      if (act === "open-composer"){
+        if (state.selectedDraftId){ openDraftInComposer(opt, state.selectedDraftId); return; }
+        return;
+      }
+      if (act === "del"){
+        var chip = actEl.closest(".chip");
+        var target = chip ? chip.dataset.id
+          : (opt === "a" ? state.readingDraftId
+            : opt === "b" ? state.selectedDraftId
+            : state.previewDraftId);
+        if (target){ deleteDraft(opt, target); return; }
+      }
+
+      if (opt === "c"){
+        var chipEl = actEl.closest(".chip");
+        var chipId = chipEl ? chipEl.dataset.id : state.previewDraftId;
+        if (act === "peek" && chipId){
+          state.previewDraftId = state.previewDraftId === chipId ? null : chipId;
+          renderAll(opt);
+          return;
+        }
+        if (act === "close"){ state.previewDraftId = null; renderAll(opt); return; }
+        if (act === "load"){
+          var item = state.previewDraftId ? findDraft(state, state.previewDraftId) : null;
+          if (!item) return;
+          item.state = "in-composer";
+          state.composerText = item.body;
+          state.previewDraftId = null;
+          renderAll(opt);
+          focusComposer(opt, true);
+          toast("Dimuat ke composer. Chip tetap ada dan bertanda “di composer”.");
+          return;
+        }
+        if (act === "show-park"){
+          state.panelOpen = true;
+          renderAll(opt);
+          var wrap = document.querySelector("#cPanel .park-wrap");
+          if (wrap){
+            wrap.classList.add("flash");
+            setTimeout(function(){ wrap.classList.remove("flash"); }, 900);
+          }
+          toast("Draf parkir ada di panel chat, di atas composer.");
+          return;
+        }
+      }
+      return;
+    }
+
+    var nodeEl = event.target.closest("[data-node]");
+    if (nodeEl){
+      var key = nodeEl.dataset.node;
+      if (key.indexOf("draft:") === 0){
+        openRead(opt, key.slice(6));
+        return;
+      }
+      if (key.indexOf("chat:") === 0){
+        openChat(opt, key.slice(5));
+        return;
+      }
+      if (key.indexOf("project:") === 0){
+        toast("Node project menandai kelompok draf dan chat. Klik node draf untuk membaca.");
+        return;
+      }
+    }
+
+    var card = event.target.closest("[data-card]");
+    if (card && opt === "b"){
+      var id = card.dataset.card;
+      state.selectedDraftId = state.selectedDraftId === id ? null : id;
+      renderAll(opt);
+      fit(opt);
+      return;
+    }
+
+    // Klik latar kanvas: tutup kartu baca / pilihan papan, bukan saat selesai pan.
+    if (event.target.closest(".canvas") && !event.target.closest(".chatcard") &&
+        !event.target.closest(".hud") && !event.target.closest(".canvas-gear")){
+      if (state.readingDraftId){ closeRead(opt); return; }
+      if (opt === "b" && state.selectedDraftId){
+        state.selectedDraftId = null;
+        renderAll(opt);
+        fit(opt);
+      }
     }
   });
 
-  $("#cNav").addEventListener("click", function(){
-    var wrap = $("#cParkWrap");
-    wrap.classList.add("flash");
-    setTimeout(function(){ wrap.classList.remove("flash"); }, 900);
-    toast("Draf parkir menempel di atas kotak tulis chat baru.");
+  document.addEventListener("input", function(event){
+    var field = event.target.closest("[data-input]");
+    if (!field) return;
+    var opt = field.dataset.input;
+    S[opt].composerText = field.value;
+    syncHeight(field);
+    persist(opt);
   });
 
-  renderC();
+  document.addEventListener("keydown", function(event){
+    var field = event.target.closest("[data-input]");
+    if (field){
+      var opt = field.dataset.input;
+      if (event.key !== "Enter") return;
+      var withModifier = event.ctrlKey || event.metaKey;
+      if (event.shiftKey && withModifier){
+        event.preventDefault();
+        saveDraft(opt);
+        return;
+      }
+      if (!event.shiftKey && !withModifier && !event.altKey){
+        event.preventDefault();
+        send(opt);
+      }
+      return;
+    }
+    var nodeEl = event.target.closest("[data-node]");
+    if (nodeEl && (event.key === "Enter" || event.key === " ")){
+      event.preventDefault();
+      nodeEl.click();
+    }
+  });
 
-  /* ------------------------------------------------------------
-     Tab, tema, toggle alur
-     ------------------------------------------------------------ */
+  /* ============================================================
+     Pan & zoom
+     ============================================================ */
+  var suppressClick = { a: false, b: false, c: false };
+
+  ["a", "b", "c"].forEach(function(opt){
+    var canvas = document.getElementById(opt + "Canvas");
+    var pan = null;
+
+    canvas.addEventListener("pointerdown", function(event){
+      if (event.button !== 0) return;
+      if (event.target.closest(".cnode, .readcard, .dboard-card, .chatcard, .hud, .canvas-gear")) return;
+      pan = { x: event.clientX, y: event.clientY, camX: CAM[opt].x, camY: CAM[opt].y, moved: false };
+      canvas.classList.add("is-panning");
+      canvas.setPointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", function(event){
+      if (!pan) return;
+      var dx = event.clientX - pan.x, dy = event.clientY - pan.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true;
+      CAM[opt].x = pan.camX + dx;
+      CAM[opt].y = pan.camY + dy;
+      applyCamera(opt);
+    });
+
+    function endPan(){
+      if (!pan) return;
+      suppressClick[opt] = pan.moved;
+      pan = null;
+      canvas.classList.remove("is-panning");
+    }
+    canvas.addEventListener("pointerup", endPan);
+    canvas.addEventListener("pointercancel", endPan);
+
+    canvas.addEventListener("wheel", function(event){
+      event.preventDefault();
+      if (event.ctrlKey || event.metaKey){
+        zoomAt(opt, event.deltaY < 0 ? 1.1 : 1 / 1.1, event.clientX, event.clientY);
+      } else {
+        CAM[opt].x -= event.deltaX;
+        CAM[opt].y -= event.deltaY;
+        applyCamera(opt);
+      }
+    }, { passive: false });
+  });
+
+  /* ============================================================
+     Inisialisasi
+     ============================================================ */
+  S.a = loadState("a");
+  S.b = loadState("b");
+  S.c = loadState("c");
+
+  renderAll("a");
+  renderAll("b");
+  renderAll("c");
+
+  ["a", "b", "c"].forEach(function(opt){
+    var el = document.getElementById(opt + "Input");
+    if (el) syncHeight(el);
+  });
+
+  /* ============================================================
+     Tab, tema, alur, reset
+     ============================================================ */
   function activate(which, push){
-    $$(".opt").forEach(function(section){
+    Array.prototype.forEach.call(document.querySelectorAll(".opt"), function(section){
       section.classList.toggle("is-active", section.dataset.opt === which);
     });
-    $$(".tab").forEach(function(tab){
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(tab){
       var on = tab.dataset.go === which;
       tab.classList.toggle("is-active", on);
       tab.setAttribute("aria-selected", String(on));
@@ -1394,36 +1867,50 @@
       history.replaceState(null, "", "#" + which);
     }
     window.scrollTo({ top: 0, behavior: "auto" });
+    // Kanvas yang baru tampil belum punya ukuran; fit setelah layout selesai.
+    requestAnimationFrame(function(){ fit(which); });
   }
 
-  $$(".tab").forEach(function(tab){
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(tab){
     tab.addEventListener("click", function(){ activate(tab.dataset.go, true); });
   });
 
   window.addEventListener("hashchange", function(){
     var which = (location.hash || "#a").slice(1);
-    if (["a","b","c"].indexOf(which) >= 0) activate(which, false);
+    if (["a", "b", "c"].indexOf(which) >= 0) activate(which, false);
+  });
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      var active = document.querySelector(".opt.is-active");
+      if (active) fit(active.dataset.opt);
+    }, 120);
   });
 
   function setTheme(theme){
     document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem("fungu-draf-mockup-theme", theme); } catch (err) {}
+    try { localStorage.setItem("fungu-draf-canvas-theme", theme); } catch (err) {}
     $("#themeToggle").textContent = theme === "dark" ? "Mode terang" : "Mode gelap";
   }
 
-  // ?theme=light|dark memudahkan screenshot & tautan langsung tanpa mengubah pilihan tersimpan.
   var params = new URLSearchParams(location.search);
   var storedTheme = null;
   if (params.get("theme") !== "light" && params.get("theme") !== "dark"){
-    try { storedTheme = localStorage.getItem("fungu-draf-mockup-theme"); } catch (err) {}
+    try { storedTheme = localStorage.getItem("fungu-draf-canvas-theme"); } catch (err) {}
   }
-  setTheme(params.get("theme") === "light" ? "light" : params.get("theme") === "dark" ? "dark" : storedTheme === "light" ? "light" : "dark");
+  setTheme(
+    params.get("theme") === "light" ? "light"
+      : params.get("theme") === "dark" ? "dark"
+      : storedTheme === "light" ? "light" : "dark"
+  );
   $("#themeToggle").addEventListener("click", function(){
     setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
 
   var flowHidden = false;
-  try { flowHidden = localStorage.getItem("fungu-draf-mockup-flow") === "hidden"; } catch (err) {}
+  try { flowHidden = localStorage.getItem("fungu-draf-canvas-flow") === "hidden"; } catch (err) {}
   function applyFlow(){
     document.body.classList.toggle("hide-flow", flowHidden);
     $("#flowToggle").textContent = flowHidden ? "Alur: sembunyi" : "Alur: tampil";
@@ -1431,12 +1918,25 @@
   applyFlow();
   $("#flowToggle").addEventListener("click", function(){
     flowHidden = !flowHidden;
-    try { localStorage.setItem("fungu-draf-mockup-flow", flowHidden ? "hidden" : "shown"); } catch (err) {}
+    try { localStorage.setItem("fungu-draf-canvas-flow", flowHidden ? "hidden" : "shown"); } catch (err) {}
     applyFlow();
   });
 
+  $("#resetAll").addEventListener("click", function(){
+    try { Object.keys(KEYS).forEach(function(opt){ localStorage.removeItem(KEYS[opt]); }); } catch (err) {}
+    S.a = makeState("a");
+    S.b = makeState("b");
+    S.c = makeState("c");
+    renderAll("a");
+    renderAll("b");
+    renderAll("c");
+    var active = document.querySelector(".opt.is-active");
+    if (active) fit(active.dataset.opt);
+    toast("Data sandbox direset ke contoh awal.");
+  });
+
   var initial = (location.hash || "#a").slice(1);
-  activate(["a","b","c"].indexOf(initial) >= 0 ? initial : "a", false);
+  activate(["a", "b", "c"].indexOf(initial) >= 0 ? initial : "a", false);
 })();
 </script>
 </body>
