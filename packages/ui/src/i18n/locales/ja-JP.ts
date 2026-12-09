@@ -361,7 +361,8 @@ const jaJP: Record<string, string> = {
   "project.focusDialogDescription": "チェックしたプロジェクトとチャットだけがサイドバーに表示されます。",
   "project.focusDialogSearch": "プロジェクトとチャットを検索",
   "project.focusDialogUnassigned": "プロジェクトなし",
-  "project.focusDialogShowAll": "すべて表示（{count}）",
+  "project.focusDialogExpandAll": "すべて展開",
+  "project.focusDialogCollapseAll": "すべて折りたたむ",
   "project.focusDialogNoMatch": "一致なし",
   "project.focusDialogEmpty": "プロジェクトやチャットはまだありません",
   "project.focusDialogMasterOffNote":

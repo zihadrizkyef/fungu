@@ -349,7 +349,8 @@ const ruRU: Record<string, string> = {
   "project.focusDialogDescription": "На боковой панели показываются только отмеченные проекты и чаты.",
   "project.focusDialogSearch": "Поиск проектов и чатов",
   "project.focusDialogUnassigned": "Без проекта",
-  "project.focusDialogShowAll": "Показать все ({count})",
+  "project.focusDialogExpandAll": "Развернуть все",
+  "project.focusDialogCollapseAll": "Свернуть все",
   "project.focusDialogNoMatch": "Ничего не найдено",
   "project.focusDialogEmpty": "Пока нет проектов и чатов",
   "project.focusDialogMasterOffNote":

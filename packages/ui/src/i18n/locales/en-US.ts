@@ -591,7 +591,8 @@ const enUS: Record<string, string> = {
   "project.focusDialogDescription": "Only checked projects and chats appear in the sidebar.",
   "project.focusDialogSearch": "Search projects and chats",
   "project.focusDialogUnassigned": "No project",
-  "project.focusDialogShowAll": "Show all ({count})",
+  "project.focusDialogExpandAll": "Expand all",
+  "project.focusDialogCollapseAll": "Collapse all",
   "project.focusDialogNoMatch": "No matches",
   "project.focusDialogEmpty": "No projects or chats yet",
   "project.focusDialogMasterOffNote":

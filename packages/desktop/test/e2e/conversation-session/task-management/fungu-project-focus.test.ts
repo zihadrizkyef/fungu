@@ -127,8 +127,9 @@ async function refocusTask(taskRowId: string, dialogMarker: string) {
   await closeFocusDialog();
 }
 
-// Fungu 对话框改为 master–detail（docs/project-focus.md）：右侧面板只显示左侧选中项目的会话，
-// 用搜索把目标会话带到右侧；标题来自 case-local fixture 固定的 "Fungu Focus"。
+// Fungu 对话框是单列 accordion（docs/project-focus.md）：项目是分组头，会话是组内行。
+// 用搜索把目标会话所在组带出来（搜索自动展开匹配组）；标题来自 case-local fixture 固定的
+// "Fungu Focus"。
 const DIALOG_MARKER = "Fungu Focus";
 const UNASSIGNED_KEY = "unassigned";
 
@@ -297,8 +298,8 @@ describe("Fungu：侧栏聚焦列表", () => {
     await closeFocusDialog();
     await projectRow(FOCUS_PROJECT).waitForDisplayed({ timeout: 15_000 });
 
-    // 6. Pilih semua/Lepas semua per level（docs/project-focus.md 验收 7）：chat 作用于搜索
-    //    可见范围，project 作用于左栏全部项目；标签随各自状态切换。
+    // 6. Pilih semua/Lepas semua per level（docs/project-focus.md 验收 7）：chat 作用于打开的
+    //    分组（搜索结果自动展开），project 作用于所有项目；标签随各自状态切换。
     await openFocusDialog();
     const selectAllChats = $('[data-testid="focus-dialog-select-all-chats"]');
     await selectAllChats.waitForDisplayed({ timeout: 15_000 });
@@ -315,6 +316,35 @@ describe("Fungu：侧栏聚焦列表", () => {
     await selectAllProjects.click();
     if (hasProject && dialogProjectRow) {
       expect(await dialogProjectRow.getAttribute("data-state")).toBe("unchecked");
+    }
+
+    // 6b. Accordion：Buka/Tutup semua 作用于当前结果组；点分组头只折叠，不改项目勾选。
+    const groupHeader = $('[data-testid^="focus-group-"]');
+    await groupHeader.waitForDisplayed({ timeout: 15_000 });
+    expect(await groupHeader.getAttribute("aria-expanded")).toBe("true");
+    const projectCheckedBefore = dialogProjectRow
+      ? await dialogProjectRow.getAttribute("data-state")
+      : null;
+    const toggleAll = $('[data-testid="focus-dialog-toggle-all"]');
+    expect(await toggleAll.getAttribute("aria-expanded")).toBe("true");
+    await toggleAll.click();
+    await browser.waitUntil(
+      async () => (await toggleAll.getAttribute("aria-expanded")) === "false",
+      { timeout: 15_000, timeoutMsg: "点击“收起全部”后分组没有收起" },
+    );
+    expect(await groupHeader.getAttribute("aria-expanded")).toBe("false");
+    await toggleAll.click();
+    await browser.waitUntil(
+      async () => (await groupHeader.getAttribute("aria-expanded")) === "true",
+      { timeout: 15_000, timeoutMsg: "点击“展开全部”后分组没有展开" },
+    );
+    await groupHeader.click();
+    await browser.waitUntil(
+      async () => (await groupHeader.getAttribute("aria-expanded")) === "false",
+      { timeout: 15_000, timeoutMsg: "点击分组头后分组没有收起" },
+    );
+    if (dialogProjectRow) {
+      expect(await dialogProjectRow.getAttribute("data-state")).toBe(projectCheckedBefore);
     }
     await closeFocusDialog();
   });

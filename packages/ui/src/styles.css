@@ -2552,3 +2552,31 @@ body {
   + :is(.summary-hover-text, :has(.summary-hover-text)):not([data-consecutive-summary-group]) {
   padding-top: 0;
 }
+
+/* Fungu: aksen dialog Fokus (docs/project-focus.md). Semua warna aksen dialog memakai
+ * variabel lokal di blok ini; varian Biru/Hijau/Netral nanti cukup mengganti tiga nilai
+ * di .fungu-focus-dialog tanpa menyentuh struktur komponen. Jangan menambah nilai varian
+ * yang belum dipakai. */
+.fungu-focus-dialog {
+  --fungu-focus-accent: var(--color-brand);
+  --fungu-focus-accent-surface: var(--color-accent);
+  --fungu-focus-accent-foreground: var(--color-neutral-950);
+}
+
+.fungu-focus-dialog .fungu-focus-accent-icon {
+  color: var(--fungu-focus-accent);
+}
+
+.fungu-focus-dialog .fungu-focus-note {
+  background-color: var(--fungu-focus-accent-surface);
+}
+
+.fungu-focus-dialog [data-slot="checkbox"][data-state="checked"] {
+  border-color: var(--fungu-focus-accent);
+  background-color: var(--fungu-focus-accent);
+  color: var(--fungu-focus-accent-foreground);
+}
+
+.fungu-focus-dialog [data-slot="checkbox"]:not(:disabled):hover {
+  border-color: var(--fungu-focus-accent);
+}

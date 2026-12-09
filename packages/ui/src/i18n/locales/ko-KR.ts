@@ -351,7 +351,8 @@ const koKR: Record<string, string> = {
   "project.focusDialogDescription": "체크한 프로젝트와 채팅만 사이드바에 표시됩니다.",
   "project.focusDialogSearch": "프로젝트 및 채팅 검색",
   "project.focusDialogUnassigned": "프로젝트 없음",
-  "project.focusDialogShowAll": "모두 보기 ({count})",
+  "project.focusDialogExpandAll": "모두 펼치기",
+  "project.focusDialogCollapseAll": "모두 접기",
   "project.focusDialogNoMatch": "일치 항목 없음",
   "project.focusDialogEmpty": "아직 프로젝트나 채팅이 없습니다",
   "project.focusDialogMasterOffNote":
