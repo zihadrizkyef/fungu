@@ -21,7 +21,7 @@
 
 | ID | Task | Status | Bergantung | Risiko |
 | --- | --- | --- | --- | --- |
-| Q0 | Probe singkat: pastikan fakta source pada binary terpasang | todo | - | rendah |
+| Q0 | Probe singkat: pastikan fakta source pada binary terpasang | in-progress (2026-12-10, sesi orkestrator qwen-cli-impl) | - | rendah |
 | Q1 | Kunci spec + daftar beda opencode vs Qwen | todo | Q0 | rendah |
 | Q2 | Angkat klien ACP murni dari `shared/opencode` ke `shared/acp` | todo | Q1 | sedang |
 | Q3 | Angkat sesi ACP runtime ke `acp-engine/` (opencode jadi descriptor) | todo | Q2 | tinggi |
