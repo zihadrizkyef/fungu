@@ -2637,6 +2637,7 @@ const koKR: Record<string, string> = {
   "workspaceSidebar.toggleSidebar": "사이드바 전환",
   "workspaceSidebar.resizeSidebar": "사이드바 크기 조정",
   "workspaceSidebar.resizeChatPanel": "채팅 패널 크기 조정",
+  "workspaceSidebar.closeChatPanel": "채팅 패널 닫기",
   "workspaceSidebar.showFileTree": "파일 표시",
   "workspaceFileTree.title": "워크스페이스",
   "workspaceFileTree.backToTasks": "작업으로 돌아가기",

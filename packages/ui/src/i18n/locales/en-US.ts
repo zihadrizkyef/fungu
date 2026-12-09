@@ -3072,6 +3072,7 @@ const enUS: Record<string, string> = {
   "workspaceSidebar.toggleSidebar": "Toggle sidebar",
   "workspaceSidebar.resizeSidebar": "Resize sidebar",
   "workspaceSidebar.resizeChatPanel": "Resize chat panel",
+  "workspaceSidebar.closeChatPanel": "Close chat panel",
   "workspaceSidebar.showFileTree": "Show files",
   "workspaceFileTree.title": "Workspace",
   "workspaceFileTree.backToTasks": "Back to tasks",

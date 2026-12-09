@@ -141,11 +141,14 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const diagnostics = useProjectConnectionDiagnostics(directory, props, hostReadErrors);
   const navigateToTask = useProjectTaskNavigation(props, fullTree, remoteService);
   useAppControlNavigation(props, fullTree, navigateToTask);
+  const requestChatPanelVisible = props.onRequestChatPanelVisible;
   const onSelectTask = useCallback<ProjectSidebarProps["onSelectTask"]>(
     (...args) => {
+      // Fungu: membuka chat dari daftar/kanvas menampilkan lagi panel chat yang ditutup tombol X.
+      requestChatPanelVisible?.();
       void navigateToTask(...args);
     },
-    [navigateToTask],
+    [navigateToTask, requestChatPanelVisible],
   );
   const { intl, localePreference, setLocalePreference } = useZCodeIntl();
   const tabStore = useTabStoreApi();
@@ -212,6 +215,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       // Fungu: lampiran draf dipulihkan sebagai attachment composer (hanya di memori renderer).
       initialAttachments?: readonly ChatComposerAttachment[],
     ) => {
+      // Fungu: membuat chat dari mana pun (HUD, + node project, draf) menampilkan panel chat lagi.
+      requestChatPanelVisible?.();
       const activeTaskId = useZCodeSessionStore
         .getState()
         .getWorkspaceState(workspacePath, workspaceIdentity).activeTaskId;
@@ -236,7 +241,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
         ...(initialAttachments?.length ? { initialAttachments } : {}),
       });
     },
-    [groups, onCreateTask, workspaceIdentity, workspacePath, view],
+    [groups, onCreateTask, requestChatPanelVisible, workspaceIdentity, workspacePath, view],
   );
   // Fungu: kanvas memakai jalur yang sama dengan menu "Chat baru" pada baris project.
   const createTaskInProject = useCallback(
@@ -407,6 +412,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           activeWorkspaceKey={focusWorkspaceKey}
                           loading={loading}
                           error={error}
+                          chatPanelHidden={props.canvasChatPanelHidden ?? false}
                           onOpenFocus={openFocusDialog}
                           onSelectTask={onSelectTask}
                           onCreateTask={() => action(() => start())}

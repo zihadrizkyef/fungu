@@ -94,6 +94,7 @@ export const CanvasView = memo(function CanvasView({
   onSetProjectFocused,
   laterProjectKeys,
   onSetProjectLater,
+  chatPanelHidden = false,
   promptDrafts = NO_PROMPT_DRAFTS,
   runDraft,
   deleteDraft,
@@ -136,11 +137,14 @@ export const CanvasView = memo(function CanvasView({
   );
   const isTaskActive = useCallback(
     (task: CanvasTaskNode["task"]) => {
+      // Fungu: panel chat yang disembunyikan berarti tidak ada chat yang terbuka di area kanan,
+      // jadi tidak ada node yang menyala (docs/fungu/kanvas.md).
+      if (chatPanelHidden) return false;
       if (!activeTaskId || task.taskId !== activeTaskId) return false;
       const workspaceKeyValue = task.workspaceIdentity?.trim() || task.workspacePath;
       return workspaceKeyValue === activeWorkspaceKey;
     },
-    [activeTaskId, activeWorkspaceKey],
+    [activeTaskId, activeWorkspaceKey, chatPanelHidden],
   );
 
   const {
@@ -317,6 +321,14 @@ export const CanvasView = memo(function CanvasView({
     const timer = window.setTimeout(() => setHintHidden(true), CANVAS_HINT_VISIBLE_MS);
     return () => window.clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    // Fungu: menutup panel chat melepas pilihan node di kanvas, sehingga tampilan menjadi
+    // kanvas penuh tanpa node tersorot (docs/fungu/kanvas.md).
+    if (!chatPanelHidden) return;
+    setSelectedKey(null);
+    setSelectedProjectKey(null);
+  }, [chatPanelHidden]);
 
   useEffect(() => {
     if (selectedProjectKey && !model.nodeByKey.has(selectedProjectKey)) {

@@ -80,6 +80,12 @@ export interface CanvasViewProps {
   laterProjectKeys?: ReadonlySet<string>;
   /** Fungu: Tandai nanti / Fokuskan lagi untuk project di menu node project. */
   onSetProjectLater?: (project: VirtualProject, later: boolean) => void;
+  /**
+   * Fungu: panel chat disembunyikan lewat tombol X di kartu chat (docs/fungu/kanvas.md).
+   * Selama tersembunyi tidak ada chat yang benar-benar terbuka, jadi kanvas berhenti menandai
+   * node chat aktif dan melepas pilihan node project/chat.
+   */
+  chatPanelHidden?: boolean;
   /** Fungu: draf prompt (docs/fungu/draft-prompt.md); kanvas hanya menampilkan draf project yang difokuskan. */
   promptDrafts?: readonly PromptDraft[];
   /** Fungu: Jalankan draf (klik node atau menu); sama dengan aksi di sidebar. */

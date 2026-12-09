@@ -2710,6 +2710,7 @@ const jaJP: Record<string, string> = {
   "workspaceSidebar.toggleSidebar": "サイドバーの表示切り替え",
   "workspaceSidebar.resizeSidebar": "サイドバーのサイズを変更",
   "workspaceSidebar.resizeChatPanel": "チャットパネルの幅を変更",
+  "workspaceSidebar.closeChatPanel": "チャットパネルを閉じる",
   "workspaceSidebar.showFileTree": "ファイルを表示",
   "workspaceFileTree.title": "ワークスペース",
   "workspaceFileTree.backToTasks": "タスクに戻る",

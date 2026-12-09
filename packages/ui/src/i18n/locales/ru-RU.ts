@@ -2682,6 +2682,7 @@ const ruRU: Record<string, string> = {
   "workspaceSidebar.toggleSidebar": "Показать/скрыть боковую панель",
   "workspaceSidebar.resizeSidebar": "Изменить ширину боковой панели",
   "workspaceSidebar.resizeChatPanel": "Изменить ширину панели чата",
+  "workspaceSidebar.closeChatPanel": "Закрыть панель чата",
   "workspaceSidebar.showFileTree": "Показать файлы",
   "workspaceFileTree.title": "Рабочее пространство",
   "workspaceFileTree.backToTasks": "Назад к задачам",

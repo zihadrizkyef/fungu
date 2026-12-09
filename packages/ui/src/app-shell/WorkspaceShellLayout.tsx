@@ -10,7 +10,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import type { PanelImperativeHandle } from "react-resizable-panels";
-import { GripHorizontal, LoaderCircle } from "lucide-react";
+import { GripHorizontal, LoaderCircle, XIcon } from "lucide-react";
 import { TID_APP_HEADER } from "@zcode/shared/test-ids";
 // 保活：workspace tab 真正关闭时，按 workspaceKey 回收 side pane terminal 的常驻 PTY/xterm。
 // 对称下侧 Terminal.tsx 的 openWorkspaceKeys 回收。
@@ -881,6 +881,17 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     readStoredChatFloatWidthPx(),
   );
   const chatFloatWidthPxRef = useRef<number | null>(chatFloatWidthPx);
+  // Fungu 2026-12-09: tombol X di kartu chat menyembunyikan seluruh kolom panel kanan (chat +
+  // side pane) supaya kanvas tampil penuh (docs/fungu/kanvas.md § Tombol tutup panel chat).
+  // Kolom tetap ter-mount seperti panel side pane, jadi isi chat/draf tidak hilang saat dibuka lagi.
+  const [isChatPanelHidden, setIsChatPanelHidden] = useState(false);
+  const revealChatPanel = useCallback(() => setIsChatPanelHidden(false), []);
+  const hideChatPanel = useCallback(() => {
+    setIsChatPanelHidden(true);
+    // Side pane menumpang di kolom yang sama; tutup juga supaya kanvas benar-benar penuh dan
+    // tombol toggle di toolbar tidak terasa tidak bereaksi saat panel sedang tersembunyi.
+    if (isSidePaneOpen) handleToggleSidePane();
+  }, [handleToggleSidePane, isSidePaneOpen]);
   const openWorkspaceKeys = useMemo(
     () => workspaceTabs.map((tab) => tab.workspaceIdentity?.trim() || tab.workspacePath),
     [workspaceTabs],
@@ -935,6 +946,27 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const isCanvasFullWindowLayout = canvasSurfaceMode;
   // Automations/plugin store tetap memakai kolom penuh; hanya chat yang mengambang di kanan.
   const isFloatingChatPanel = isCanvasFullWindowLayout && workspaceMainView === "chat";
+  // Fungu 2026-12-09: X menutup panel chat; kanvas penuh dan tidak ada node chat yang aktif.
+  const isChatPanelHiddenNow = isFloatingChatPanel && isChatPanelHidden;
+  // Membuka chat (sesi atau draf) menampilkan lagi panel yang sedang disembunyikan. Efek ini
+  // menangkap jalur di luar kanvas (menu Cmd+N, sesi dari tempat lain); klik node ditangani
+  // lewat `onRequestChatPanelVisible` dari sidebar.
+  const chatPanelRevealKey = `${activeTaskId ?? "draft"}:${workspaceShellZCodeState.draftFocusVersion}`;
+  const previousChatPanelRevealKeyRef = useRef(chatPanelRevealKey);
+  useEffect(() => {
+    if (previousChatPanelRevealKeyRef.current === chatPanelRevealKey) return;
+    previousChatPanelRevealKeyRef.current = chatPanelRevealKey;
+    setIsChatPanelHidden(false);
+  }, [chatPanelRevealKey]);
+  // Berganti workspace menampilkan panel kembali, supaya jendela baru tidak terbuka tanpa chat.
+  useEffect(() => {
+    setIsChatPanelHidden(false);
+  }, [workspaceKey]);
+  // Meninggalkan tampilan chat (Pengaturan/Automations/Plugin Store) juga melepas status sembunyi,
+  // supaya kembali ke chat tidak tiba-tiba tanpa panel.
+  useEffect(() => {
+    if (workspaceMainView !== "chat") setIsChatPanelHidden(false);
+  }, [workspaceMainView]);
   const {
     panelRef: terminalPanelRef,
     panelElementRef: terminalPanelElementRef,
@@ -962,9 +994,16 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // Fungu 2026-12-06: kolom pembungkus dua kartu mengambang ikut dianimasikan lebarnya saat
   // toggle, supaya kartu chat tidak melompat sebelum kartu side pane sempat memanjang.
   const chatFloatColumnRef = useRef<HTMLDivElement | null>(null);
-  useToggleWidthAnimation(chatFloatColumnRef, isSidePaneVisible, {
+  // Fungu 2026-12-09: tutup panel chat memakai animasi lebar yang sama dengan toggle side pane
+  // (260 ms, kurva drawer), jadi trigger menyertakan status tersembunyi.
+  useToggleWidthAnimation(chatFloatColumnRef, `${isSidePaneVisible}:${isChatPanelHiddenNow}`, {
     enabled: isFloatingChatPanel,
   });
+  // Membuka side pane dari toolbar adalah permintaan melihat konten kanan, jadi panel chat yang
+  // ditutup tombol X harus tampil lagi (side pane berada di kolom yang sama).
+  useEffect(() => {
+    if (isSidePaneVisible) revealChatPanel();
+  }, [isSidePaneVisible, revealChatPanel]);
   const mobileSidePanePanelRef = useRef<PanelImperativeHandle | null>(null);
   const mobileSidePanePanelElementRef = useRef<HTMLDivElement | null>(null);
   const workspaceSessionActionDisabled =
@@ -1619,16 +1658,19 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         // Saat side pane terbuka, kolom ikut melebar 38% (dua kartu beriringan) — lihat kelas
         // `isSidePaneVisible` pada kolom #content.
         [CANVAS_SAFE_RIGHT_CSS_VAR]: isFloatingChatPanel
-          ? `min(max(${CHAT_FLOAT_MIN_WIDTH_PX}px, ${
-              isSidePaneVisible
-                ? `min(calc(var(${CHAT_FLOAT_WIDTH_CSS_VAR}) + 38%), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
-                : `var(${CHAT_FLOAT_WIDTH_CSS_VAR})`
-            }), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
+          ? isChatPanelHiddenNow
+            ? "0px"
+            : `min(max(${CHAT_FLOAT_MIN_WIDTH_PX}px, ${
+                isSidePaneVisible
+                  ? `min(calc(var(${CHAT_FLOAT_WIDTH_CSS_VAR}) + 38%), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
+                  : `var(${CHAT_FLOAT_WIDTH_CSS_VAR})`
+              }), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
           : "0px",
       }) as CSSProperties,
     [
       chatFloatWidthPx,
       collapsedSidebarWidthPx,
+      isChatPanelHiddenNow,
       isFloatingChatPanel,
       isSidePaneVisible,
       isSidebarPanelVisible,
@@ -2681,6 +2723,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       // Fungu: Shell menentukan kapan kanvas menjadi lapisan utama dan menyediakan host-nya.
       canvasSurfaceMode={canvasSurfaceMode}
       canvasSurfaceHost={canvasSurfaceHost}
+      canvasChatPanelHidden={isChatPanelHiddenNow}
+      onRequestChatPanelVisible={revealChatPanel}
     />
   );
 
@@ -3100,6 +3144,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           ref={chatFloatColumnRef}
           data-panel=""
           id="content"
+          data-chat-panel-hidden={isChatPanelHiddenNow ? "true" : undefined}
+          aria-hidden={isChatPanelHiddenNow ? true : undefined}
+          inert={isChatPanelHiddenNow ? true : undefined}
           className={cn(
             "flex flex-col",
             // Fungu 2026-12-06: kartu chat mengambang dengan margin 12 px (p-3) di atas/kanan/bawah.
@@ -3109,12 +3156,19 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               ? cn(
                   "absolute right-0 bottom-0 z-20 flex-none p-3",
                   isDesktop ? "top-[var(--fungu-app-toolbar-height)]" : "top-0",
-                  // Fungu: saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane
-                  // muncul di kanannya (dua kartu beriringan di atas kanvas).
-                  isSidePaneVisible
-                    ? "w-[min(calc(var(--workspace-chat-float-width)+38%),calc(100%-280px))]"
-                    : "w-[var(--workspace-chat-float-width)]",
-                  "min-w-[360px] max-w-[calc(100%-280px)]",
+                  // Fungu 2026-12-09: panel ditutup lewat X — lebarnya dianimasikan ke 0 oleh
+                  // useToggleWidthAnimation; p-3 tetap (transparan) dan isinya dipotong overflow.
+                  // `w-0` saja tanpa max-w-0: max-width 0 akan mengunci lebar dan mematikan animasi.
+                  isChatPanelHiddenNow
+                    ? "w-0 overflow-hidden pointer-events-none"
+                    : cn(
+                        // Fungu: saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane
+                        // muncul di kanannya (dua kartu beriringan di atas kanvas).
+                        isSidePaneVisible
+                          ? "w-[min(calc(var(--workspace-chat-float-width)+38%),calc(100%-280px))]"
+                          : "w-[var(--workspace-chat-float-width)]",
+                        "min-w-[360px] max-w-[calc(100%-280px)]",
+                      ),
                 )
               : cn(
                   "min-w-[320px] flex-1",
@@ -3124,7 +3178,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               "max-md:!w-full max-md:!min-w-0 max-md:!flex-1 max-md:!basis-0",
           )}
         >
-          {isFloatingChatPanel ? (
+          {isFloatingChatPanel && !isChatPanelHiddenNow ? (
             <div
               role="separator"
               tabIndex={0}
@@ -3235,6 +3289,25 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                         isFloatingChatPanel && "rounded-none border-0 shadow-none",
                       )}
                     >
+                      {isFloatingChatPanel && !isFullView ? (
+                        // Fungu 2026-12-09: X menutup panel chat (animasi lebar yang sama dengan
+                        // toggle side pane); kanvas tampil penuh tanpa node tersorot.
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          data-testid="fungu-chat-panel-close"
+                          aria-label={intl.formatMessage({
+                            id: "workspaceSidebar.closeChatPanel",
+                          })}
+                          title={intl.formatMessage({ id: "workspaceSidebar.closeChatPanel" })}
+                          className="absolute right-1.5 top-1.5 z-40 [app-region:no-drag]"
+                          onPointerDown={(event) => event.stopPropagation()}
+                          onClick={hideChatPanel}
+                        >
+                          <XIcon className="size-4" aria-hidden="true" />
+                        </Button>
+                      ) : null}
                       {shouldRenderWorkspaceHeader && !isFullView ? (
                         <ScopedErrorBoundary
                           scope="workspace-header"

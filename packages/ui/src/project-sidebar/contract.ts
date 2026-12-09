@@ -186,4 +186,14 @@ export interface ProjectSidebarProps {
    * aktif, `CanvasView` dipindahkan ke elemen ini lewat portal; `null` sebelum host terpasang.
    */
   canvasSurfaceHost?: HTMLElement | null;
+  /**
+   * Fungu: panel chat sedang disembunyikan lewat tombol X di kartu chat (docs/fungu/kanvas.md).
+   * Kanvas memakai ini untuk berhenti menandai chat aktif dan melepas pilihan node.
+   */
+  canvasChatPanelHidden?: boolean;
+  /**
+   * Fungu: pengguna membuka/membuat chat dari kanvas atau sidebar; Shell menampilkan lagi
+   * panel chat yang sedang disembunyikan.
+   */
+  onRequestChatPanelVisible?: () => void;
 }

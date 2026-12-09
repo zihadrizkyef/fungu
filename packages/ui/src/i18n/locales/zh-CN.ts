@@ -2845,6 +2845,7 @@ const zhCN: Record<string, string> = {
   "workspaceSidebar.toggleSidebar": "切换侧边栏",
   "workspaceSidebar.resizeSidebar": "调整侧边栏宽度",
   "workspaceSidebar.resizeChatPanel": "调整聊天面板宽度",
+  "workspaceSidebar.closeChatPanel": "关闭聊天面板",
   "workspaceSidebar.showFileTree": "查看文件",
   "workspaceFileTree.title": "Workspace",
   "workspaceFileTree.backToTasks": "返回任务",
