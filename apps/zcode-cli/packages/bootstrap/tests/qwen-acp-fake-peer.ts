@@ -64,19 +64,63 @@ export const QWEN_PLAN_PERMISSION_OPTIONS = [
 
 export const REPLAYED_QUESTION = "pertanyaan lama";
 export const REPLAYED_ANSWER = "jawaban lama";
+export const REPLAYED_THOUGHT = "pikiran lama";
+export const REPLAYED_TOOL_TITLE = "ReadFile: README.md";
 
-/** Q0: replay `session/load` tiba sebagai `session/update` SEBELUM result, dengan `_meta.qwenTranscript`. */
+/**
+ * Q0 (probe 0.29.8): replay `session/load` tiba sebagai 12 `session/update` SEBELUM result —
+ * `user_message_chunk` ×2, `agent_thought_chunk` ×2, `agent_message_chunk` ×4, `tool_call` ×2,
+ * `tool_call_update` ×2, setiap update membawa `_meta.qwenTranscript.sourceRecordIds`.
+ * `tool_call` replay sudah bentuk gabungan (status `in_progress`, `rawInput` terisi) — bukan
+ * urutan pending→lengkap seperti live. Adapter wajib menelan semuanya (Fungu sudah punya
+ * transkripnya; flag `replaying` di acp-engine/acpSession.ts).
+ */
 export function replayQwenHistory(peer: QwenFakePeer, sessionId: string): void {
-  peer.update(sessionId, {
-    sessionUpdate: "user_message_chunk",
-    content: { type: "text", text: REPLAYED_QUESTION },
-    _meta: { qwenTranscript: { sourceRecordIds: ["rec_u1"] } },
+  const transcriptMeta = (recordId: string) => ({
+    timestamp: 1796855660039,
+    qwenTranscript: { sourceRecordIds: [recordId], segmentId: `${recordId}:0` },
   });
-  peer.update(sessionId, {
-    sessionUpdate: "agent_message_chunk",
-    content: { type: "text", text: REPLAYED_ANSWER },
-    _meta: { qwenTranscript: { sourceRecordIds: ["rec_a1"] } },
-  });
+  for (const cycle of ["1", "2"]) {
+    peer.update(sessionId, {
+      sessionUpdate: "user_message_chunk",
+      content: { type: "text", text: REPLAYED_QUESTION },
+      _meta: transcriptMeta(`rec_u${cycle}`),
+    });
+    peer.update(sessionId, {
+      sessionUpdate: "agent_thought_chunk",
+      content: { type: "text", text: REPLAYED_THOUGHT },
+      _meta: transcriptMeta(`rec_t${cycle}`),
+    });
+    peer.update(sessionId, {
+      sessionUpdate: "agent_message_chunk",
+      content: { type: "text", text: REPLAYED_ANSWER },
+      _meta: transcriptMeta(`rec_a${cycle}`),
+    });
+    peer.update(sessionId, {
+      sessionUpdate: "tool_call",
+      toolCallId: `call_replay_${cycle}`,
+      status: "in_progress",
+      title: REPLAYED_TOOL_TITLE,
+      kind: "read",
+      content: [],
+      locations: [{ path: "C:\\w\\README.md", line: null }],
+      rawInput: { file_path: "C:\\w\\README.md" },
+      _meta: { toolName: "read_file", titleIsMachine: true, ...transcriptMeta(`rec_tc${cycle}`) },
+    });
+    peer.update(sessionId, {
+      sessionUpdate: "tool_call_update",
+      toolCallId: `call_replay_${cycle}`,
+      status: "completed",
+      content: [{ type: "content", content: { type: "text", text: "# riwayat lama" } }],
+      rawOutput: "",
+      _meta: { toolName: "read_file", durationMs: 9, ...transcriptMeta(`rec_tu${cycle}`) },
+    });
+    peer.update(sessionId, {
+      sessionUpdate: "agent_message_chunk",
+      content: { type: "text", text: REPLAYED_ANSWER },
+      _meta: transcriptMeta(`rec_a2${cycle}`),
+    });
+  }
 }
 
 /** Result `initialize` nyata qwen 0.29.8 (disederhanakan; `initialize` tidak pernah menolak). */

@@ -13,7 +13,13 @@
 // allow_always PERTAMA yang benar-benar dikirim, tolak → `cancel`, keluar plan setuju →
 // `proceed_once` bukan `restore_previous`, keluar plan tolak/masukan → `cancel`), optionId
 // yang tidak ditawarkan tidak pernah dikirim, dan pemetaan mode final Fungu → Qwen
-// (termasuk guarded → `auto` dan mode tanpa padanan → `default`). Resume penuh = Q10.
+// (termasuk guarded → `auto` dan mode tanpa padanan → `default`).
+// Cakupan Q10: resume + catch-up + label agen — replay `session/load` bentuk Q0 penuh
+// (12 update termasuk `user_message_chunk`, `tool_call` gabungan, `_meta.qwenTranscript`)
+// ditelan tanpa satu pun baris transkrip, request izin saat replay dijawab `cancelled`
+// tanpa kartu, sesi hilang `-32002` → `session/new` + catch-up seluruh riwayat berlabel
+// benar per engine (`Assistant (Qwen)` / `Assistant (Claude)` lewat registry), dan giliran
+// Qwen tersimpan dengan `info.agent = qwen-cli`.
 import { describe, expect, it } from "vitest";
 import {
   SessionEventType,
@@ -27,6 +33,11 @@ import {
 import { QWEN_PERMISSION_OPTION_FALLBACKS } from "@zcode/shared/qwen-cli";
 import { QwenNotInstalledError } from "@zcode/shared/qwen-cli/node";
 import { AcpEngineSession, createAcpController } from "../src/acp-engine/index.js";
+import { claudeExternalEngine } from "../src/claude-cli-runtime/engine.js";
+import {
+  externalEngineLabelForAgent,
+  registerExternalEngine,
+} from "../src/external-engine/index.js";
 import { qwenExternalEngine } from "../src/qwen-cli-runtime/engine.js";
 import { parseQwenConfig, qwenDescriptor } from "../src/qwen-cli-runtime/index.js";
 import { resolveQwenInteraction } from "../src/qwen-cli-runtime/interactionBridge.js";
@@ -39,11 +50,18 @@ import {
   QWEN_PLAN_PERMISSION_OPTIONS,
   REPLAYED_ANSWER,
   REPLAYED_QUESTION,
+  REPLAYED_THOUGHT,
+  REPLAYED_TOOL_TITLE,
   replayQwenHistory,
   standardQwenPeer,
   type QwenFakePeer,
   type RpcMessage,
 } from "./qwen-acp-fake-peer.js";
+
+// Label catch-up dibaca dari registry engine (produksi mendaftarkannya di app/create-app.ts).
+// Registrasi idempotent untuk objek yang sama; hanya tes catch-up/label Q10 yang membacanya.
+registerExternalEngine(qwenExternalEngine);
+registerExternalEngine(claudeExternalEngine);
 
 const traceContext = { traceId: "trc_q1" } as TraceContext;
 const logger = {
@@ -102,14 +120,20 @@ function answering(chunks: string[]) {
   };
 }
 
-/** In-memory store minimal: cukup untuk entri id sesi engine (pola tes opencode). */
+/** In-memory store minimal: entri id sesi engine + riwayat tetap + rekaman tulis (pola tes opencode). */
 function memoryStore(history: readonly MessageWithParts[] = []) {
   type Entry = { id: string; sessionID: SessionId; type: string; data: Record<string, unknown> };
   const entries: Entry[] = [];
+  const savedMessages: Array<Record<string, unknown>> = [];
+  const savedParts: Array<Record<string, unknown>> = [];
   const store = {
     messages: async () => [...history],
-    saveMessage: async () => undefined,
-    savePart: async () => undefined,
+    saveMessage: async (message: Record<string, unknown>) => {
+      savedMessages.push(message);
+    },
+    savePart: async (part: Record<string, unknown>) => {
+      savedParts.push(part);
+    },
     saveSessionEntry: async (entry: Entry) => {
       const index = entries.findIndex((item) => item.id === entry.id);
       if (index >= 0) entries[index] = entry;
@@ -118,8 +142,40 @@ function memoryStore(history: readonly MessageWithParts[] = []) {
     sessionEntries: async ({ type }: { type?: string }) =>
       entries.filter((entry) => !type || entry.type === type),
   } as unknown as SessionStorePort;
-  return { store, entries };
+  return { store, entries, savedMessages, savedParts };
 }
+
+let messageSeq = 0;
+/** Satu pesan transkrip tersimpan; `agent` = siapa yang menulis (catch-up dan label membacanya). */
+function storedMessage(
+  agent: string,
+  role: "user" | "assistant",
+  text: string,
+  created = ++messageSeq,
+): MessageWithParts {
+  const id = `msg_store_${messageSeq}`;
+  return {
+    info: {
+      id,
+      sessionID: sessionId,
+      role,
+      time: { created },
+      agent,
+      semantics: {
+        origin: role === "user" ? "real_user" : "agent_runtime",
+        kind: role === "user" ? "user_prompt" : "assistant_response",
+        uiVisibility: "visible",
+        providerVisibility: "visible",
+        transcriptVisibility: "visible",
+      },
+    },
+    parts: [{ id: `prt_store_${messageSeq}`, sessionID: sessionId, messageID: id, type: "text", text }],
+  } as unknown as MessageWithParts;
+}
+
+/** Teks prompt yang diterima peer (blok catch-up dan input berbagi text block pertama). */
+const promptTextOf = (message: RpcMessage): string =>
+  (message.params?.prompt as Array<{ text?: string }> | undefined)?.[0]?.text ?? "";
 
 const selection = { providerId: "qwen-cli", modelId: QWEN_MAX_MODEL };
 
@@ -1218,5 +1274,207 @@ describe("qwen runtime: izin + mode final (Q9)", () => {
       peer.methods().indexOf("session/prompt"),
     );
     await session.close();
+  });
+});
+
+describe("qwen runtime: resume + catch-up + label agen (Q10)", () => {
+  it("swallows the full Q0 replay shape (12 updates) without a single transcript row", async () => {
+    const peer = standardQwenPeer({
+      "session/load": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        // Bentuk nyata Q0: 12 update (termasuk user_message_chunk + tool_call gabungan dengan
+        // `_meta.qwenTranscript`) tiba SEBELUM result `{modes, models}`.
+        replayQwenHistory(p, sid);
+        p.reply(m, p.loadResult());
+      },
+      "session/prompt": answering(["new answer"]),
+    });
+    const { session, events } = createSession(peer, { resume: "qwen-ses-old" });
+    const receipt = session.admitPrompt("lanjutkan", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+
+    // Tidak ada baris tool dari replay: `tool_call`/`tool_call_update` gabungan ditelan utuh.
+    expect(ofType(events, SessionEventType.ToolCallScheduled)).toHaveLength(0);
+    expect(ofType(events, SessionEventType.ToolCallStarted)).toHaveLength(0);
+    expect(ofType(events, SessionEventType.ToolCallResult)).toHaveLength(0);
+    // `user_message_chunk` replay tidak pernah membuka giliran/baris input kedua.
+    expect(ofType(events, SessionEventType.TurnStarted)).toHaveLength(1);
+    expect(payload(ofType(events, SessionEventType.TurnStarted)[0]!).input).toBe("lanjutkan");
+    // Urutan event = persis giliran live tanpa replay (text_start, satu delta, text_end).
+    expect(types(events)).toEqual([
+      SessionEventType.TurnStarted,
+      SessionEventType.ModelStreaming,
+      SessionEventType.ModelStreaming,
+      SessionEventType.ModelStreaming,
+      SessionEventType.ModelComplete,
+      SessionEventType.TurnComplete,
+    ]);
+    // Tidak ada teks replay yang bocor ke event mana pun (termasuk thought/tool title).
+    const serialized = JSON.stringify(events.map(payload));
+    expect(serialized).not.toContain(REPLAYED_QUESTION);
+    expect(serialized).not.toContain(REPLAYED_ANSWER);
+    expect(serialized).not.toContain(REPLAYED_THOUGHT);
+    expect(serialized).not.toContain(REPLAYED_TOOL_TITLE);
+    expect(payload(events.at(-1)!).response).toBe("new answer");
+    expect(session.resumeFailed).toBe(false);
+    await session.close();
+  });
+
+  it("answers a permission request that arrives during replay as cancelled, without a card", async () => {
+    const answers: RpcMessage[] = [];
+    const peer = standardQwenPeer({
+      "session/load": async (p, m) => {
+        const sid = String(m.params?.sessionId);
+        replayQwenHistory(p, sid);
+        // Q9: selama `replaying`, `getTurn()` mengembalikan null → request izin dari riwayat
+        // dijawab `cancelled` dengan aman (tanpa kartu, tanpa event giliran).
+        const answer = await p.ask("session/request_permission", {
+          sessionId: sid,
+          options: [...QWEN_PERMISSION_OPTIONS],
+          toolCall: {
+            toolCallId: "call_replay_perm",
+            status: "pending",
+            title: "dir (Menjalankan perintah dir di direktori kerja)",
+            kind: "execute",
+            rawInput: { command: "dir" },
+            _meta: { toolName: "run_shell_command" },
+          },
+        });
+        answers.push(answer);
+        p.reply(m, p.loadResult());
+      },
+      "session/prompt": answering(["aman"]),
+    });
+    const { session, events } = createSession(peer, { resume: "qwen-ses-old" });
+    const receipt = session.admitPrompt("lanjutkan", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+
+    expect(answers).toHaveLength(1);
+    expect(answers[0]!.result).toEqual({ outcome: { outcome: "cancelled" } });
+    expect(ofType(events, SessionEventType.PermissionRequested)).toHaveLength(0);
+    expect(ofType(events, SessionEventType.PermissionDenied)).toHaveLength(0);
+    expect(ofType(events, SessionEventType.PermissionResolved)).toHaveLength(0);
+    expect(payload(events.at(-1)!).resultType).toBe("success");
+    await session.close();
+  });
+
+  it("prepends turns another engine answered, labelled from the registry (Assistant (Claude))", async () => {
+    const history = [
+      storedMessage("qwen-cli", "user", "ingat SAYA", 10),
+      storedMessage("qwen-cli", "assistant", "SAYA dicatat", 11),
+      storedMessage("claude-cli", "user", "ingat WARNA", 20),
+      storedMessage("claude-cli", "assistant", "WARNA dicatat", 21),
+    ];
+    const memory = memoryStore(history);
+    const prompts: RpcMessage[] = [];
+    const peer = standardQwenPeer({
+      "session/prompt": (p, m) => {
+        prompts.push(m);
+        const sid = String(m.params?.sessionId);
+        p.update(sid, text(sid, "ok"));
+        p.reply(m, promptResult());
+      },
+    });
+    const { controller } = createController(peer, { sessionStore: memory.store });
+    const receipt = await controller.admit("apa warna tadi?", selection, undefined, {
+      traceContext,
+    });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const sent = promptTextOf(prompts[0]!);
+    expect(sent).toContain("<conversation_catch_up>");
+    // Giliran mesin lain berlabel dari registry (agentLabel engine Claude), bukan agentName.
+    expect(sent).toContain("[User]\ningat WARNA");
+    expect(sent).toContain("[Assistant (Claude)]\nWARNA dicatat");
+    // Giliran Qwen sendiri tidak dikirim ulang (sesinya masih memegang konteks itu).
+    expect(sent).not.toContain("SAYA dicatat");
+    expect(sent.endsWith("apa warna tadi?")).toBe(true);
+    // Transkrip menyimpan teks asli user tanpa blok catch-up.
+    await until(
+      () => memory.savedParts.some((part) => part.type === "text"),
+      "stored user text",
+    );
+    const userText = memory.savedParts.find((part) => part.type === "text") as
+      | { text: string }
+      | undefined;
+    expect(userText?.text).toBe("apa warna tadi?");
+    await controller.close();
+  });
+
+  it("session lost (-32002): session/new, then the next prompt carries the whole history with per-engine labels", async () => {
+    const memory = memoryStore([
+      storedMessage("qwen-cli", "user", "fakta BLUEBERRY-42", 10),
+      storedMessage("qwen-cli", "assistant", "dicatat qwen", 11),
+      storedMessage("claude-cli", "assistant", "dicatat claude", 12),
+    ]);
+    // Id engine lama yang sudah tidak dikenal Qwen (mis. riwayat `~/.qwen/projects/...` dibersihkan).
+    memory.entries.push({
+      id: "fungu:qwen-cli-session-id:ses_qw_1",
+      sessionID: sessionId,
+      type: "fungu:qwen-cli-session-id",
+      data: { qwenSessionId: "qwen-ses-gone" },
+    });
+    const prompts: RpcMessage[] = [];
+    const peer = standardQwenPeer({
+      "session/load": (p, m) => p.fail(m, -32002, "Session not found: qwen-ses-gone"),
+      "session/prompt": (p, m) => {
+        prompts.push(m);
+        p.reply(m, promptResult());
+      },
+    });
+    const { controller } = createController(peer, { sessionStore: memory.store });
+    const first = await controller.admit("satu", selection, undefined, { traceContext });
+    if (first.kind === "started") await first.completion;
+
+    expect(peer.methods()).toContain("session/load");
+    expect(peer.methods()).toContain("session/new");
+    // Giliran yang memicu fallback hanya membawa catch-up lintas engine biasa (giliran Claude);
+    // riwayat Qwen sendiri belum ikut karena kehilangan konteks baru diketahui saat boot.
+    const firstSent = promptTextOf(prompts[0]!);
+    expect(firstSent).toContain("[Assistant (Claude)]\ndicatat claude");
+    expect(firstSent).not.toContain("BLUEBERRY-42");
+    expect(firstSent).not.toContain("dicatat qwen");
+    expect(firstSent.endsWith("satu")).toBe(true);
+    // Id sesi baru tersimpan menggantikan id lama di entri yang sama.
+    await until(
+      () => memory.entries.some((entry) => entry.data.qwenSessionId === "qwen-ses-fake1"),
+      "new stored qwen session id",
+    );
+
+    // Prompt berikutnya membawa SELURUH riwayat Fungu (engine kehilangan konteks lamanya):
+    // giliran Qwen sendiri berlabel Qwen, giliran mesin lain berlabel Claude.
+    const second = await controller.admit("lanjut", selection, undefined, { traceContext });
+    if (second.kind === "started") await second.completion;
+    const sent = promptTextOf(prompts[1]!);
+    expect(sent).toContain("<conversation_catch_up>");
+    expect(sent).toContain("[User]\nfakta BLUEBERRY-42");
+    expect(sent).toContain("[Assistant (Qwen)]\ndicatat qwen");
+    expect(sent).toContain("[Assistant (Claude)]\ndicatat claude");
+    expect(sent.endsWith("lanjut")).toBe(true);
+    await controller.close();
+  });
+
+  it("stores transcript rows under agent qwen-cli and exposes the Qwen label via the registry", async () => {
+    const memory = memoryStore();
+    const peer = standardQwenPeer({ "session/prompt": answering(["jawaban qwen"]) });
+    const { controller } = createController(peer, { sessionStore: memory.store });
+    const receipt = await controller.admit("prompt user", selection, undefined, { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+    await until(
+      () => memory.savedMessages.some((message) => message.role === "assistant"),
+      "stored assistant row",
+    );
+
+    // `info.agent` = descriptor.agentName: catch-up (isOwn) dan label UI/cold resume membacanya.
+    expect(memory.savedMessages.length).toBeGreaterThan(0);
+    for (const message of memory.savedMessages) {
+      expect(message.agent).toBe("qwen-cli");
+    }
+    expect(memory.savedMessages.some((message) => message.role === "user")).toBe(true);
+    expect(memory.savedMessages.some((message) => message.role === "assistant")).toBe(true);
+    // Label agen registry = `Qwen` (dipakai catch-up engine lain dan `catchUpLabel`).
+    expect(externalEngineLabelForAgent("qwen-cli")).toBe("Qwen");
+    expect(qwenExternalEngine.agentLabel).toBe("Qwen");
+    await controller.close();
   });
 });
