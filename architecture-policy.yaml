@@ -2222,6 +2222,7 @@ modules:
     requires:
       - claude-cli
       - opencode
+      - qwen-cli
       - shared
       - ui
     publicEntrypoints:
@@ -2244,6 +2245,21 @@ modules:
     publicEntrypoints:
       - packages/ui/src/opencode-engine/index.ts
       - packages/ui/src/opencode-engine/contract.ts
+    layers:
+      ui: .
+    owner: conversation
+  # qwen-cli-engine: Fungu Qwen Code CLI via ACP, UI composer (docs/fungu/qwen-cli.md, Q12)
+  - id: qwen-cli-engine
+    roots:
+      - packages/ui/src/qwen-cli-engine
+    managed: true
+    requires:
+      - external-engine-ui
+      - qwen-cli
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/qwen-cli-engine/index.ts
+      - packages/ui/src/qwen-cli-engine/contract.ts
     layers:
       ui: .
     owner: conversation

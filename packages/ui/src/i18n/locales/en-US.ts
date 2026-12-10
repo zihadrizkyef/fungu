@@ -6873,6 +6873,7 @@ const enUS: Record<string, string> = {
   "chat.toolbar.model.claudeGroup": "Claude CLI",
   "chat.toolbar.model.opencodeGroup": "Opencode CLI",
   "chat.toolbar.model.opencodeGroupItem": "Opencode CLI · {provider}",
+  "chat.toolbar.model.qwenGroup": "Qwen CLI",
   "chat.toolbar.claudeLogin": "Login Claude",
   "chat.toolbar.claudeLogin.waiting": "Waiting for login…",
   "chat.toolbar.claudeLogin.cancel": "Cancel",

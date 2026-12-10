@@ -6350,6 +6350,7 @@ const koKR: Record<string, string> = {
   "chat.toolbar.combined.effort": "강도",
   "chat.toolbar.combined.selectModel": "모델 선택",
   "chat.toolbar.model.label": "모델 선택",
+  "chat.toolbar.model.qwenGroup": "Qwen CLI",
   "chat.toolbar.draftConfigWriteFailed": "구성을 업데이트하지 못했습니다. 다시 시도하세요.",
   "chat.toolbar.model.description":
     "이 작업에 사용할 모델을 선택합니다. 단축키로 모델 메뉴를 열 수 있습니다.",

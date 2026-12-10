@@ -6502,6 +6502,7 @@ const jaJP: Record<string, string> = {
   "chat.toolbar.combined.effort": "強度",
   "chat.toolbar.combined.selectModel": "モデルを選択",
   "chat.toolbar.model.label": "モデルを選択",
+  "chat.toolbar.model.qwenGroup": "Qwen CLI",
   "chat.toolbar.draftConfigWriteFailed": "構成の更新に失敗しました。もう一度お試しください。",
   "chat.toolbar.model.description":
     "このタスクで使用するモデルを選択します。ショートカットでモデルメニューを開けます。",

@@ -6421,6 +6421,7 @@ const zhCN: Record<string, string> = {
   "chat.toolbar.model.claudeGroup": "Claude CLI",
   "chat.toolbar.model.opencodeGroup": "Opencode CLI",
   "chat.toolbar.model.opencodeGroupItem": "Opencode CLI · {provider}",
+  "chat.toolbar.model.qwenGroup": "Qwen CLI",
   "chat.toolbar.claudeLogin": "登录 Claude",
   "chat.toolbar.claudeLogin.waiting": "等待登录…",
   "chat.toolbar.claudeLogin.cancel": "取消",

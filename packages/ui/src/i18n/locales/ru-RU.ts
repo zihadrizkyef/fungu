@@ -6480,6 +6480,7 @@ const ruRU: Record<string, string> = {
   "chat.toolbar.combined.effort": "Рассуждение",
   "chat.toolbar.combined.selectModel": "Выбрать модель",
   "chat.toolbar.model.label": "Выбор модели",
+  "chat.toolbar.model.qwenGroup": "Qwen CLI",
   "chat.toolbar.draftConfigWriteFailed": "Не удалось обновить конфигурацию. Повторите попытку.",
   "chat.toolbar.model.description":
     "Выберите модель для этой задачи. Сочетание клавиш открывает меню моделей.",
