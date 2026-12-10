@@ -2180,6 +2180,22 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # qwen-cli-service: Fungu Qwen Code CLI via ACP, service Host (docs/fungu/qwen-cli.md, Q6)
+  - id: qwen-cli-service
+    roots:
+      - packages/services/src/qwen-cli
+    managed: true
+    requires:
+      - qwen-cli
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/qwen-cli/index.ts
+      - packages/services/src/qwen-cli/contract.ts
+      - packages/services/src/qwen-cli/node.ts
+    layers:
+      adapters: .
+    owner: conversation
   # external-engine-ui: registry UI mesin luar (descriptor + capability) (docs/fungu/mesin-luar-agnostik.md)
   - id: external-engine-ui
     roots:

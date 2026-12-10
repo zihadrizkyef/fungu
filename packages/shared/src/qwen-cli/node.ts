@@ -14,12 +14,21 @@
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { access, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
-import { AcpClient, type AcpClientOptions } from "../acp/index.js";
-import { QWEN_CLI_BINARY_ENV, type QwenStatus } from "./contract.js";
+import { AcpClient, AcpRpcError, type AcpClientOptions } from "../acp/index.js";
+import {
+  QWEN_ACP_INITIALIZE_PARAMS,
+  QWEN_AUTH_ERROR_CODE,
+  QWEN_CLI_BINARY_ENV,
+  type QwenModelList,
+  type QwenStatus,
+} from "./contract.js";
+import { selectQwenModels, toQwenModelList } from "./models.js";
 import { parseQwenVersion } from "./policy.js";
 
 const COMMAND_TIMEOUT_MS = 15_000;
+const MODEL_LIST_TIMEOUT_MS = 30_000;
 const STDERR_LIMIT = 2_000;
 
 /** Pasangan spawn proses qwen: `command` plus args awal sebelum subcommand (`--acp`/`--version`). */
@@ -296,4 +305,51 @@ export function readQwenStatus(
       );
     })();
   });
+}
+
+/**
+ * Membaca daftar model dari `qwen` milik user (pola `fetchOpencodeModels`): satu proses
+ * `qwen --acp` berumur pendek, `initialize` + `session/new` di folder sementara, daftar model
+ * dibaca dari `models.availableModels` (bentuk nyata probe Q0), lalu proses ditutup.
+ *
+ * Invariant (probe Q0):
+ * - `initialize` tidak pernah menolak walau belum login; galat auth baru muncul di
+ *   `session/new` sebagai `-32000` → `source: "needs-login"` (status, bukan galat).
+ * - Qwen TIDAK punya `session/delete` (beda dari opencode yang menghapus sesi scratch
+ *   best-effort); sesi scratch cukup ditinggal saat proses dimatikan — riwayatnya di
+ *   `~/.qwen/projects/<project_id>/chats/` milik folder sementara dan tidak terlihat UI.
+ * - Timeout/kegagalan apa pun → `source: "unavailable"` (tidak pernah melempar).
+ */
+export async function fetchQwenModels(
+  env: NodeJS.ProcessEnv = process.env,
+  command?: QwenCommand | null,
+): Promise<QwenModelList> {
+  let proc: QwenAcpProcess | null = null;
+  const timer = setTimeout(() => proc?.kill(), MODEL_LIST_TIMEOUT_MS);
+  try {
+    proc = await spawnQwenAcp({
+      cwd: tmpdir(),
+      env,
+      ...(command ? { command } : {}),
+      onNotification: () => undefined,
+      onRequest: () => Promise.reject(new Error("unsupported")),
+    });
+    await proc.client.request("initialize", QWEN_ACP_INITIALIZE_PARAMS, MODEL_LIST_TIMEOUT_MS);
+    const created = await proc.client.request(
+      "session/new",
+      { cwd: tmpdir(), mcpServers: [] },
+      MODEL_LIST_TIMEOUT_MS,
+    );
+    return toQwenModelList(selectQwenModels(created));
+  } catch (cause) {
+    // -32000 hanya datang dari `session/new` (auth); sinyal lain (tidak terpasang, timeout,
+    // proses mati) semuanya "unavailable" — pemanggil tidak boleh crash karena fetch model.
+    if (cause instanceof AcpRpcError && cause.code === QWEN_AUTH_ERROR_CODE) {
+      return { source: "needs-login", models: [] };
+    }
+    return { source: "unavailable", models: [] };
+  } finally {
+    clearTimeout(timer);
+    proc?.kill();
+  }
 }

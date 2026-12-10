@@ -8,7 +8,8 @@ Fungu: helper untuk menjalankan chat lewat proses `qwen --acp` milik user ([spec
 - `qwenPolicyFromSessionMode` / `qwenAutoAllows`: mode Fungu -> approval mode Qwen (`plan`, `default`, `auto-edit`, `auto`, `yolo`) + siapa menjawab izin. Pemetaan final diverifikasi Q9.
 - `QWEN_PERMISSION_OPTION_IDS` / `QWEN_PERMISSION_OPTION_FALLBACKS`: literal optionId izin (`ToolConfirmationOutcome`); pemilihan sebenarnya by `kind` dari `options` yang dikirim di lapisan ACP generik.
 - `classifyQwenError` / `isQwenErrorRetryable` / `isQwenSessionLostError` / `parseQwenVersion`: kode stabil `fungu.qwen.*` (notInstalled, authRequired, modelNotFound, processExited, error).
-- `node.ts`: `resolveQwenCommand` (Windows: parse shim `qwen.cmd` → `cli-entry.js`, spawn `node <entry> --acp`; `FUNGU_QWEN_BIN` meng-override — file `.js` lewat node, selain itu langsung), `spawnQwenAcp` (proses + `AcpClient`; flag `--acp`, bukan `--experimental-acp`; warning stderr Node 24 bukan galat), `readQwenStatus` (`--version` → `QwenStatus`), `QwenNotInstalledError`.
+- `QWEN_ACP_INITIALIZE_PARAMS`: params `initialize` Fungu (tanpa capability `fs`/`terminal`, tanpa `_meta` child-session); dipakai fetch daftar model (Q6) dan descriptor engine (Q7).
+- `node.ts`: `resolveQwenCommand` (Windows: parse shim `qwen.cmd` → `cli-entry.js`, spawn `node <entry> --acp`; `FUNGU_QWEN_BIN` meng-override — file `.js` lewat node, selain itu langsung), `spawnQwenAcp` (proses + `AcpClient`; flag `--acp`, bukan `--experimental-acp`; warning stderr Node 24 bukan galat), `readQwenStatus` (`--version` → `QwenStatus`), `fetchQwenModels` (satu proses pendek: `initialize` + `session/new` di folder sementara → `QwenModelList`; `-32000` = `needs-login`, kegagalan lain = `unavailable`, tidak pernah melempar; Qwen tidak punya `session/delete` sehingga sesi scratch cukup ditinggal saat proses ditutup), `QwenNotInstalledError`.
 
 ## Aturan yang dipaku probe Q0 (qwen 0.29.8, 2026-12-10)
 

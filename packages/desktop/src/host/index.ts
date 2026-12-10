@@ -65,6 +65,7 @@ import {
   IDeviceSyncStateService,
   IClaudeCliService,
   IOpencodeService,
+  IQwenCliService,
   IProviderProvisioningStatusService,
   IExtensionsService,
   IExtensionViewsService,
@@ -106,6 +107,7 @@ import {
   createDeviceSyncStateService,
   createClaudeCliService,
   createOpencodeService,
+  createQwenCliService,
   createHostProviderProvisioningStatus,
   createWindowHostExtensions,
   getPluginUserOptionsReader,
@@ -4088,6 +4090,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         });
         // Fungu: satu instance opencode-service dipakai UI dan gerbang kesiapan Host (T12).
         const opencodeService = createOpencodeService();
+        // Fungu: satu instance qwen-cli-service dipakai UI (Q12) dan gerbang kesiapan Host (Q6).
+        const qwenCliService = createQwenCliService();
         // createLocalServices 交出的会话控制 facade：只交给扩展网关（docs/plugins/extension-host.md §17.2），
         // 不注册进 ServiceCollection，不在任何 RPC 频道上。
         let appControlForExtensions: AppControlServiceHandle | undefined;
@@ -4118,6 +4122,14 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                       (await opencodeService.getModels()).models.length > 0
                     );
                   },
+                },
+                // Fungu (Q6): qwen terpasang + login (daftar model tidak kosong, termasuk
+                // status needs-login yang tidak dihitung) = sumber kesiapan yang sah
+                // (docs/fungu/qwen-cli.md §Perilaku produk 8). Sakelar AppSettings
+                // `qwenCliEnabled` baru ada di Q11 — saat itu gerbang ini wajib diberi
+                // gate `settings.qwenCliEnabled === true` seperti opencode di atas.
+                {
+                  isReady: async () => (await qwenCliService.getModels()).models.length > 0,
                 },
               ],
               // 插件管理变更在 Window Host 成功返回后重推扩展进程的插件清单（§3.4），
@@ -4474,6 +4486,9 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         // Fungu: opencode (docs/fungu/opencode-subscription.md) is local-only like the Claude service.
         // Instance yang sama sudah dipakai gerbang kesiapan Host sejak createLocalServices.
         services.register(IOpencodeService, opencodeService);
+        // Fungu: qwen-cli (docs/fungu/qwen-cli.md) is local-only like the opencode service.
+        // Instance yang sama sudah dipakai gerbang kesiapan Host sejak createLocalServices.
+        services.register(IQwenCliService, qwenCliService);
         services.register(
           IProviderProvisioningStatusService,
           hostProviderProvisioningStatus.service,

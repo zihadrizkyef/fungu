@@ -45,6 +45,21 @@ export const QWEN_AUTH_ERROR_CODE = -32000;
 /** Kode JSON-RPC `session/load` saat sesi sudah tidak ada (bandingkan: opencode `-32602`). */
 export const QWEN_SESSION_LOST_CODE = -32002;
 
+/**
+ * Params `initialize` yang dikirim Fungu (dipakai fetch daftar model Q6 dan descriptor engine Q7).
+ * Tanpa capability `fs`/`terminal`: Qwen membaca/menulis disk lokal sendiri dan shell jalan
+ * lokal (sama dengan opencode, probe Q0). Tanpa `_meta` child-session: Qwen tidak punya kanal
+ * sesi anak — progres subagent datang sebagai `tool_call_update` induk (`_meta.subagentProgress`).
+ */
+export const QWEN_ACP_INITIALIZE_PARAMS = {
+  protocolVersion: 1,
+  clientCapabilities: {
+    fs: { readTextFile: false, writeTextFile: false },
+    terminal: false,
+  },
+  clientInfo: { name: "fungu", version: "1" },
+} as const;
+
 /** Satu model Qwen untuk composer (dari `models.availableModels`). */
 export interface QwenModel {
   /**
@@ -61,9 +76,14 @@ export interface QwenModel {
   authType: string | null;
 }
 
-/** Daftar model untuk composer. `source` menandakan apakah Qwen menjawab. */
+/**
+ * Daftar model untuk composer. `source` menandakan bagaimana daftar diperoleh:
+ * `qwen` = jawaban nyata; `needs-login` = `session/new` menolak dengan `-32000` (user belum
+ * login atau belum memilih model/provider lewat `/auth` — status, bukan galat; probe Q0);
+ * `unavailable` = tidak terpasang, tidak menjawab, atau timeout.
+ */
 export interface QwenModelList {
-  source: "qwen" | "unavailable";
+  source: "qwen" | "needs-login" | "unavailable";
   models: QwenModel[];
 }
 
