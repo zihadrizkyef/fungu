@@ -2130,6 +2130,20 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # qwen-cli: Fungu Qwen Code CLI via ACP, bagian murni (docs/fungu/qwen-cli.md); node.ts menyusul Q5
+  - id: qwen-cli
+    roots:
+      - packages/shared/src/qwen-cli
+    managed: true
+    requires:
+      - claude-cli
+      - shared
+    publicEntrypoints:
+      - packages/shared/src/qwen-cli/index.ts
+      - packages/shared/src/qwen-cli/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
   # opencode-acp-runtime: Fungu opencode via ACP, runtime inti (docs/fungu/opencode-subscription.md)
   - id: opencode-acp-runtime
     roots:

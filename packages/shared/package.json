@@ -35,6 +35,7 @@
     "./acp": "./src/acp/index.ts",
     "./opencode": "./src/opencode/index.ts",
     "./opencode/node": "./src/opencode/node.ts",
+    "./qwen-cli": "./src/qwen-cli/index.ts",
     "./session-title-text": "./src/session-title-text.ts",
     "./gen-ui": "./src/gen-ui/index.ts",
     "./testing/fake-relay-v2": "./test/fixtures/fake-relay-v2.ts",
