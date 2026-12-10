@@ -2,11 +2,13 @@
 
 Fungu: runs a session's prompts through the user's own `opencode acp` process when the model selection uses provider `opencode-acp` ([spec](../../../../../../docs/fungu/opencode-subscription.md)). Every model opencode reports (all providers) may be selected.
 
+Sejak Q3b (docs/fungu/qwen-cli-tasks.md) mekanik generiknya — sesi (spawn/initialize/`session/new`/`load`+replay/prompt/stop), controller (antrean, idle reaper, judul sekali, catch-up), izin (pilih-by-kind + outcome ACP), dan stream — hidup di [`../acp-engine/`](../acp-engine/CONTRACT.md). Modul ini tinggal: `opencodeDescriptor.ts` (semua fakta khusus opencode untuk `AcpEngineDescriptor`), `engine.ts` (registrasi), `opencodeSession.ts`/`controller.ts` (fasad bernama lama), `opencodeTools.ts` + `opencodeStream.ts` (pemetaan tool + hook stream), `opencodePermission.ts` (fallback optionId), `opencodeSubagent.ts` (tracker kanal anak), `sessionResume.ts`, `contextCatchUp.ts`, `interactionBridge.ts`. Perilaku tidak berubah.
+
 Implemented in T6 (core runtime):
 
 - `opencodeExternalEngine` (`engine.ts`): opencode registered as an [external engine](../external-engine/CONTRACT.md) for provider `opencode-acp`; the v4 join points reach it only through that registry.
 - `createOpencodeController` (one per session): `handles` / `admit` / `close`. `admit` starts the process lazily and calls the session.
-- `OpencodeAcpSession`: one long-lived `opencode acp` process, started lazily on the first prompt (`initialize`, then `session/load` of the stored id or `session/new`), and restarted after a crash (T10). Maps `session/update` text/reasoning chunks to the same SessionEvents the ZCode runtime emits (`ModelSelected`, `TurnStarted`, `ModelStreaming`, `ModelComplete`, `TurnComplete`/`TurnError`) through `appendEvent`, serialized in stream order. Before each prompt it sets the chosen model (any provider opencode reports) through `session/set_config_option` and reads the returned `configOptions` (v2.4.3, T0).
+- `OpencodeAcpSession` (fasad di atas `AcpEngineSession` generik): one long-lived `opencode acp` process, started lazily on the first prompt (`initialize`, then `session/load` of the stored id or `session/new`), and restarted after a crash (T10). Maps `session/update` text/reasoning chunks to the same SessionEvents the ZCode runtime emits (`ModelSelected`, `TurnStarted`, `ModelStreaming`, `ModelComplete`, `TurnComplete`/`TurnError`) through `appendEvent`, serialized in stream order. Before each prompt it sets the chosen model (any provider opencode reports) through `session/set_config_option` and reads the returned `configOptions` (v2.4.3, T0) — sejak Q3b lewat hook descriptor `selectModel`/`parseConfig`.
 - Any model id outside opencode's reported list ends the turn with `fungu.opencode.modelNotFound` before a prompt reaches opencode.
 
 Implemented in T7 (tool mapping):
@@ -16,7 +18,7 @@ Implemented in T7 (tool mapping):
 
 Implemented in T8 (permissions + mode):
 
-- `opencodePermission.ts`: `session/request_permission` becomes `PermissionRequested` (id `opencode:<toolCallId>`, so the v4 dialog answers it) or is auto-allowed by the session policy (`PermissionResolved`). Allow → `allow_once`, allow always/session → `allow_always`, deny → `reject_once` + `PermissionDenied` (opencode then ends the turn as `cancelled`, not `TurnError`). The permission message's tool call is merged and announced before the dialog refers to it.
+- `opencodePermission.ts` (Q3b: handler generiknya `handleAcpPermissionRequest` di `../acp-engine/acpPermission.ts`; file ini menyuplai fallback optionId `once`/`always`/`reject` lewat descriptor): `session/request_permission` becomes `PermissionRequested` (id `opencode:<toolCallId>`, so the v4 dialog answers it) or is auto-allowed by the session policy (`PermissionResolved`). Allow → `allow_once`, allow always/session → `allow_always`, deny → `reject_once` + `PermissionDenied` (opencode then ends the turn as `cancelled`, not `TurnError`). The permission message's tool call is merged and announced before the dialog refers to it.
 - Modes (`opencodePolicyFromSessionMode`): Ask (default) asks; Guarded (`acceptEdits`) auto-allows `kind=edit` and still asks for shell; Full access (`bypassPermissions`/`auto`/`dontAsk`) auto-allows everything; Plan sets the opencode agent mode `plan` through `session/set_config_option` before the prompt.
 - `setPolicy` applies to the next permission request at once and approves dialogs already open when moving to full access; the agent mode lands on the next turn. `syncOpencodeLivePermissionMode` (registry `interactionBridge.ts`) wires the v4 `switchCollaborationMode`.
 
@@ -30,7 +32,7 @@ Implemented in T10 (resume + cross-engine catch-up):
 
 - `sessionResume.ts`: the opencode session id (`ses_...`) is stored right after `session/new` as the generic session entry `fungu:opencode-session-id` (`readStoredOpencodeSession` / `writeStoredOpencodeSession`).
 - `OpencodeAcpSession`: a new process resumes with `session/load {sessionId, cwd, mcpServers: []}` using the absolute workspace `cwd`; every `session/update` and permission request while loading is dropped because Fungu already has the transcript (no duplicate messages). When load fails (`-32602 session not found`, ...) the session starts a fresh `session/new`, stores the new id, and sets `resumeFailed`.
-- `contextCatchUp.ts`: turns another engine answered since opencode's last own message are prepended via `contextPrefix` (all history after a failed load); `runtimeCatchUp()` returns opencode turns the ZCode runtime has not seen (after its last non-opencode message, created after process start). Stored and displayed messages keep their original text.
+- `contextCatchUp.ts` (Q3b: pembungkus `buildAcpCatchUp`/`buildAcpRuntimeCatchUp` generik dengan agent name opencode): turns another engine answered since opencode's last own message are prepended via `contextPrefix` (all history after a failed load); `runtimeCatchUp()` returns opencode turns the ZCode runtime has not seen (after its last non-opencode message, created after process start). Stored and displayed messages keep their original text.
 
 Invariants:
 

@@ -8,22 +8,21 @@
  * `rawInput` are resolved against the session working directory; `locations[].path` from opencode
  * is already absolute (resolving an absolute path is a no-op).
  *
- * Bentuk info tool generik (`AcpToolInfo`) dan pembacaan teks hasil tool hidup di
- * `../acp-engine/toolInfo.ts` (Q3a); yang di sini khusus pemetaan opencode → baris Fungu.
+ * Bentuk info tool generik (`AcpToolInfo`), pembaca field ACP standar (`readRawInput`,
+ * `readLocations`, `readDiff` — diekspor ulang di sini untuk pemanggil lama) dan pembacaan teks
+ * hasil tool hidup di `../acp-engine/toolInfo.ts`; yang di sini khusus pemetaan opencode → baris
+ * Fungu.
  */
 import { resolve } from "node:path";
 import type { AcpToolInfo } from "../acp-engine/index.js";
+
+export { readDiff, readLocations, readRawInput } from "../acp-engine/index.js";
 
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(["Read", "Grep", "Glob", "LS", "WebFetch"]);
 
 export function isReadOnlyOpencodeTool(tool: string): boolean {
   return READ_ONLY_TOOLS.has(tool);
 }
-
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
 
 const firstString = (record: Record<string, unknown>, keys: readonly string[]): string | undefined => {
   for (const key of keys) {
@@ -32,35 +31,6 @@ const firstString = (record: Record<string, unknown>, keys: readonly string[]): 
   }
   return undefined;
 };
-
-/** Reads a `rawInput`-like value: only plain objects count. */
-export function readRawInput(value: unknown): Record<string, unknown> {
-  return asRecord(value);
-}
-
-/** Reads ACP `locations` (`[{path}]`) into a path list. */
-export function readLocations(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry) => {
-    const path = asRecord(entry).path;
-    return typeof path === "string" ? [path] : [];
-  });
-}
-
-/** Reads the first `diff` item of ACP tool content. */
-export function readDiff(content: unknown): AcpToolInfo["diff"] {
-  if (!Array.isArray(content)) return null;
-  for (const entry of content) {
-    const item = asRecord(entry);
-    if (item.type !== "diff" || typeof item.path !== "string") continue;
-    return {
-      path: item.path,
-      oldText: typeof item.oldText === "string" ? item.oldText : null,
-      newText: typeof item.newText === "string" ? item.newText : "",
-    };
-  }
-  return null;
-}
 
 /**
  * The token used to pick the Fungu tool. v2.4.3 `name` is authoritative; `kind` is the fallback

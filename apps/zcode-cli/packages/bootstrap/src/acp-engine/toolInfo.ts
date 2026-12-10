@@ -2,7 +2,8 @@
  * Pembacaan tool call ACP yang sama untuk semua mesin (docs/fungu/mesin-luar-agnostik.md).
  * Sumber nama tool beda per mesin (ada yang menaruhnya di field top-level, ada yang di
  * `_meta`), jadi ekstraksi nama adalah hook engine (`AcpStreamPort.toolInfo`); bentuk info
- * yang dipakai hook dan pembacaan teks hasil tool generik dan hidup di sini.
+ * yang dipakai hook, pembaca field ACP standar (`rawInput`/`locations`/`diff`) dan pembacaan
+ * teks hasil tool generik dan hidup di sini.
  */
 
 export interface AcpToolInfo {
@@ -29,6 +30,35 @@ const firstString = (record: Record<string, unknown>, keys: readonly string[]): 
   }
   return undefined;
 };
+
+/** Reads a `rawInput`-like value: only plain objects count. */
+export function readRawInput(value: unknown): Record<string, unknown> {
+  return asRecord(value);
+}
+
+/** Reads ACP `locations` (`[{path}]`) into a path list. */
+export function readLocations(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const path = asRecord(entry).path;
+    return typeof path === "string" ? [path] : [];
+  });
+}
+
+/** Reads the first `diff` item of ACP tool content. */
+export function readDiff(content: unknown): AcpToolInfo["diff"] {
+  if (!Array.isArray(content)) return null;
+  for (const entry of content) {
+    const item = asRecord(entry);
+    if (item.type !== "diff" || typeof item.path !== "string") continue;
+    return {
+      path: item.path,
+      oldText: typeof item.oldText === "string" ? item.oldText : null,
+      newText: typeof item.newText === "string" ? item.newText : "",
+    };
+  }
+  return null;
+}
 
 /** Text of an ACP tool result: text content items joined, diffs summarized. */
 export function readToolResultText(content: unknown, rawOutput: unknown): string {

@@ -28,7 +28,21 @@ export interface AcpToolMapping {
   readOnly: boolean;
 }
 
-export interface AcpStreamPort {
+/**
+ * Hook stream per engine. Disuplai lewat `AcpEngineDescriptor.streamHooks` dan di-spread ke
+ * setiap stream port: sesi induk dan (bila engine punya kanal anak) stream port subagent —
+ * keduanya harus memakai hook dari descriptor yang sama.
+ */
+export interface AcpEngineStreamHooks {
+  /** Per engine: baca identitas tool dari satu update mentah (sumber nama beda per mesin). */
+  toolInfo(update: Record<string, unknown>): AcpToolInfo;
+  /** Per engine: info tool terakumulasi → nama + input baris Fungu. */
+  mapTool(info: AcpToolInfo, workingDirectory: string): AcpToolMapping;
+  /** Per engine: `true` bila judul adalah placeholder otomatis sesi baru, bukan judul nyata. */
+  isPlaceholderTitle?(title: string): boolean;
+}
+
+export interface AcpStreamPort extends AcpEngineStreamHooks {
   readonly workingDirectory: string;
   /** toolCallId -> record; the session clears it at the end of each turn. */
   readonly tools: Map<string, AcpToolRecord>;
@@ -43,12 +57,6 @@ export interface AcpStreamPort {
     status: "pending" | "completed" | "error",
     output?: string,
   ): Promise<void>;
-  /** Per engine: baca identitas tool dari satu update mentah (sumber nama beda per mesin). */
-  toolInfo(update: Record<string, unknown>): AcpToolInfo;
-  /** Per engine: info tool terakumulasi → nama + input baris Fungu. */
-  mapTool(info: AcpToolInfo, workingDirectory: string): AcpToolMapping;
-  /** Per engine: `true` bila judul adalah placeholder otomatis sesi baru, bukan judul nyata. */
-  isPlaceholderTitle?(title: string): boolean;
 }
 
 const emitter = (port: AcpStreamPort) => (
@@ -94,7 +102,7 @@ export function mergeToolInfo(
   const key = String(createToolCallId(toolCallId));
   let record = port.tools.get(key);
   if (!record) {
-    // A tool call closes the open text/reasoning part, like a `tool_use` block does for Claude.
+    // A tool call closes the open text/reasoning part so content after it gets its own row.
     closeAcpSegments(port, turn);
     record = {
       partId: createPartId(),

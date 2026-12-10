@@ -2218,6 +2218,7 @@ modules:
       - apps/zcode-cli/packages/bootstrap/src/acp-engine
     managed: true
     requires:
+      - acp
       - external-engine
       - zcode-cli
     publicEntrypoints:

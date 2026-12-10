@@ -4,7 +4,7 @@
  */
 export const acpEngineModule = {
   id: "acp-engine",
-  requires: ["external-engine", "zcode-cli"],
+  requires: ["acp", "external-engine", "zcode-cli"],
   provides: ["acp-engine"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;
