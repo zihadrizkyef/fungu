@@ -13,11 +13,17 @@ import { SessionEventType, createToolCallId } from "@zcode/contracts";
 import {
   isAllowAnswer,
   isRememberAnswer,
+  planApprovalFeedback,
   type ExternalEngineInteractionAnswer,
 } from "../external-engine/index.js";
 import { ensureToolStarted, mergeToolInfo, type AcpStreamPort } from "./acpStream.js";
 import type { AcpActiveTurn } from "./acpTurn.js";
-import type { AcpPermissionOptionFallbacks, AcpPolicy } from "./descriptor.js";
+import type {
+  AcpPermissionOption,
+  AcpPermissionOptionFallbacks,
+  AcpPermissionOptionSelection,
+  AcpPolicy,
+} from "./descriptor.js";
 import { readDiff, readLocations, readRawInput } from "./toolInfo.js";
 
 export interface AcpPermissionPort extends AcpStreamPort {
@@ -29,6 +35,8 @@ export interface AcpPermissionPort extends AcpStreamPort {
   interactionPrefix: string;
   /** Per engine: literal optionId fallback bila `kind` tidak tersedia. */
   optionFallbacks: AcpPermissionOptionFallbacks;
+  /** Per engine (opsional): penyempurnaan pilihan opsi dari opsi nyata (hook descriptor). */
+  selectPermissionOption?(selection: AcpPermissionOptionSelection): string | undefined;
   /** Per engine: daftarkan penjawab kartu izin di jembatan v4; mengembalikan release. */
   registerInteraction(
     interactionId: string,
@@ -65,11 +73,21 @@ export function handleAcpPermissionRequest(
   const callId = typeof toolCall.toolCallId === "string" ? toolCall.toolCallId : "";
   if (!turn || callId === "") return Promise.resolve(CANCELLED);
 
-  const options = (Array.isArray(request.options) ? request.options : []).map(asRecord);
-  const optionFor = (kind: string, fallback: string): string => {
-    const found = options.find((option) => option.kind === kind);
-    return typeof found?.optionId === "string" ? found.optionId : fallback;
-  };
+  // Hanya opsi dengan optionId string yang dianggap "benar-benar dikirim" (fakta Q0: optionId
+  // yang tidak ditawarkan membuat agen melempar galat, jadi jawaban tak pernah mengarang id).
+  const offered: AcpPermissionOption[] = (
+    Array.isArray(request.options) ? request.options : []
+  ).flatMap((raw) => {
+    const option = asRecord(raw);
+    return typeof option.optionId === "string" && option.optionId !== ""
+      ? [
+          {
+            optionId: option.optionId,
+            ...(typeof option.kind === "string" ? { kind: option.kind } : {}),
+          },
+        ]
+      : [];
+  });
   const { allowOnce, allowAlways, rejectOnce } = port.optionFallbacks;
 
   // The permission message carries the richest view (diff, final input): merge it, then make
@@ -82,6 +100,15 @@ export function handleAcpPermissionRequest(
     diff: readDiff(toolCall.content),
   });
   ensureToolStarted(port, turn, key, record);
+
+  const optionFor = (kind: string, fallback: string): string => {
+    const byKind = offered.find((option) => option.kind === kind)?.optionId ?? fallback;
+    const refined = port.selectPermissionOption?.({ kind, byKind, options: offered, toolName: record.tool });
+    // Invariant: hasil hook engine hanya dipakai bila id-nya benar-benar ditawarkan agen.
+    return refined !== undefined && offered.some((option) => option.optionId === refined)
+      ? refined
+      : byKind;
+  };
 
   const toolCallId = createToolCallId(key);
   const interactionId = `${port.interactionPrefix}${key}`;
@@ -135,7 +162,11 @@ export function handleAcpPermissionRequest(
       resolve(CANCELLED);
     };
     release = port.registerInteraction(interactionId, (answer: ExternalEngineInteractionAnswer) => {
-      if (isAllowAnswer(answer)) allow(isRememberAnswer(answer));
+      // Kartu persetujuan plan menjawab accept+content untuk "Approve" DAN untuk masukan teks;
+      // hanya nilai `approve` yang berarti setuju — masukan = tolak dengan reason (broker v3).
+      const feedback = planApprovalFeedback(record.tool, answer);
+      if (feedback !== null) deny(feedback);
+      else if (isAllowAnswer(answer)) allow(isRememberAnswer(answer));
       else deny(answer.freeText || "Denied by user");
     });
     port.pendingInteractions.add(cancel);

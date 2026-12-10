@@ -35,6 +35,7 @@ import {
   registerQwenModeSync,
   registerQwenStop,
 } from "./interactionBridge.js";
+import { qwenSelectPermissionOption } from "./qwenPermission.js";
 import { qwenStreamHooks } from "./qwenStream.js";
 import { readStoredQwenSession, writeStoredQwenSession } from "./sessionResume.js";
 
@@ -137,11 +138,16 @@ export const qwenDescriptor: AcpEngineDescriptor = {
   // Invariant (Q0): mode default binary ACP = `auto` (auto-approve aksi aman). Lapisan generik
   // menyetel mode policy secara eksplisit lewat `session/set_config_option` sebelum prompt
   // pertama karena `parseQwenConfig` melaporkan `currentModeId: "auto"` dari `session/new` —
-  // tidak pernah mengandalkan default binary. Pemetaan final mode diverifikasi Q9.
+  // tidak pernah mengandalkan default binary. Pemetaan final mode dikunci Q9 (policy Q4):
+  // tanya→`default`, terima edit→`auto-edit`, guarded→`auto`, full access→`yolo`, plan→`plan`.
   policyFromSessionMode: (mode) => qwenPolicyFromSessionMode(mode),
   // Policy generik selalu berasal dari `qwenPolicyFromSessionMode`, jadi cast ini hanya
   // menyempitkan kembali tipe generik untuk helper shared (pola descriptor opencode).
   autoAllows: (policy, kind) => qwenAutoAllows(policy as QwenPolicy, kind),
+  // Q9: allow_once dimenangkan ke `proceed_once` — `restore_previous` (allow_once pertama di
+  // request keluar-plan) tidak pernah dipilih karena mode adalah wilayah Fungu (lihat invariant
+  // di qwenPermission.ts). Pilihan lain cukup pilih-by-kind generik dari opsi nyata.
+  selectPermissionOption: qwenSelectPermissionOption,
   parseConfig: (result, previous) => parseQwenConfig(result, previous),
   selectModel: async ({ client, sessionId, requestedModelId, config, applyResult }) => {
     if (config.modelIds.length === 0) {

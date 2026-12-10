@@ -200,6 +200,10 @@ export class AcpEngineSession {
       autoAllows: (policy, kind) => descriptor.autoAllows(policy, kind),
       interactionPrefix: descriptor.interactionPrefix,
       optionFallbacks: descriptor.permissionOptionFallbacks,
+      // Hook opsional descriptor: penyempurnaan pilihan opsi izin dari opsi nyata (Q9).
+      ...(descriptor.selectPermissionOption
+        ? { selectPermissionOption: descriptor.selectPermissionOption }
+        : {}),
       registerInteraction: (interactionId, responder) =>
         descriptor.registerInteraction(interactionId, responder),
       pendingInteractions: this.pendingInteractions,

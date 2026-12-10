@@ -38,12 +38,20 @@ export const QWEN_PERMISSION_OPTION_FALLBACKS = {
 /**
  * Mode composer -> policy Qwen. Mode tak dikenal/absen = tanya (`default`), tidak pernah diam-
  * diam akses penuh. Kosakata mode dan alias dibagi dengan engine Claude
- * (`claudePermissionModeFromSessionMode`). Pemetaan final diverifikasi Q9.
+ * (`claudePermissionModeFromSessionMode`).
  *
- * Beda dengan opencode: opencode tidak punya classifier sisi engine sehingga `guarded`
- * (Autonomous) jatuh ke auto-allow klien; Qwen punya mode `auto` ("auto-approve aksi aman,
- * tanya aksi berisiko") yang semantiknya persis `guarded`, jadi `guarded` dipetakan ke `auto`
- * dan hanya dontAsk/bypassPermissions (Full access) yang memakai `yolo`.
+ * Pemetaan final (dikunci Q9): tanya biasa -> `default`, terima edit otomatis -> `auto-edit`,
+ * guarded/Autonomous -> `auto`, izinkan semua (dontAsk/yolo/full access) -> `yolo`,
+ * plan -> `plan`; mode tanpa padanan -> `default` (dicatat di docs/fungu/qwen-cli.md §Izin).
+ *
+ * Keputusan Q9 `guarded` -> `auto` (mempertahankan keputusan sementara Q4): opencode memetakan
+ * guarded ke auto-allow sisi KLIEN (`autoAllow:"all"`) karena tidak punya classifier sisi
+ * engine — aproksimasi, bukan semantik asli. Qwen seperti Claude: mode `auto` = classifier
+ * sisi engine (aksi aman lolos tanpa kartu, aksi berisiko tetap tanya) = persis semantik
+ * guarded "Ask when there's risk" (lihat komentar `claudePermissionModeFromSessionMode`).
+ * Probe Q0 mengonfirmasi: mode `auto` menyetujui sendiri aksi aman (tanpa `request_permission`)
+ * dan `auto` termasuk dalam 5 approval-mode `--approval-mode`. Karena classifier Qwen yang
+ * menyaring, `autoAllow` tetap `"none"` — Fungu tidak menambah auto-allow klien di atasnya.
  */
 export function qwenPolicyFromSessionMode(mode: string | null | undefined): QwenPolicy {
   switch (claudePermissionModeFromSessionMode(mode)) {

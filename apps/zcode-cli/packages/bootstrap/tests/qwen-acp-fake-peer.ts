@@ -40,6 +40,28 @@ export const QWEN_PERMISSION_OPTIONS = [
   { optionId: "cancel", name: "Reject", kind: "reject_once" },
 ];
 
+/**
+ * Opsi izin edit (qwen-code v0.29.8 `permissionUtils.ts` case `edit`): `proceed_always` adalah
+ * allow_always untuk edit (bukan `proceed_always_project` milik exec/mcp).
+ */
+export const QWEN_EDIT_PERMISSION_OPTIONS = [
+  { optionId: "proceed_always", name: "Always allow edits", kind: "allow_always" },
+  { optionId: "proceed_once", name: "Allow", kind: "allow_once" },
+  { optionId: "cancel", name: "Reject", kind: "reject_once" },
+];
+
+/**
+ * Opsi keluar plan (qwen-code v0.29.8 `permissionUtils.ts` case `plan`) — perangkap Q9:
+ * `restore_previous` adalah opsi allow_once PERTAMA, padahal papan Q9 menetapkan
+ * "keluar plan, setujui → `proceed_once`" (mode adalah wilayah Fungu, lihat qwenPermission.ts).
+ */
+export const QWEN_PLAN_PERMISSION_OPTIONS = [
+  { optionId: "restore_previous", name: "Yes, restore previous mode (default)", kind: "allow_once" },
+  { optionId: "proceed_always", name: "Yes, and auto-accept edits", kind: "allow_always" },
+  { optionId: "proceed_once", name: "Yes, and manually approve edits", kind: "allow_once" },
+  { optionId: "cancel", name: "No, keep planning (esc)", kind: "reject_once" },
+];
+
 export const REPLAYED_QUESTION = "pertanyaan lama";
 export const REPLAYED_ANSWER = "jawaban lama";
 

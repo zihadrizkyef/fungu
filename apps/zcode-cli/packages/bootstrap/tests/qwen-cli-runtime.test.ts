@@ -8,7 +8,12 @@
 // ditulis engine bila absen (fallback judul dari prompt pertama tetap milik core).
 // Cakupan Q8: pemetaan tool final `_meta.toolName` → tool Fungu per baris tabel Q8
 // (qwenTools.ts), fallback `kind`, baris generik/MCP, dan `_meta.subagentProgress` tidak
-// pernah menjadi tool baru. Izin/mode final = Q9, resume penuh = Q10.
+// pernah menjadi tool baru.
+// Cakupan Q9: tabel jawaban izin (izinkan sekali → `proceed_once`, izinkan selalu → opsi
+// allow_always PERTAMA yang benar-benar dikirim, tolak → `cancel`, keluar plan setuju →
+// `proceed_once` bukan `restore_previous`, keluar plan tolak/masukan → `cancel`), optionId
+// yang tidak ditawarkan tidak pernah dikirim, dan pemetaan mode final Fungu → Qwen
+// (termasuk guarded → `auto` dan mode tanpa padanan → `default`). Resume penuh = Q10.
 import { describe, expect, it } from "vitest";
 import {
   SessionEventType,
@@ -19,14 +24,19 @@ import {
   type SessionStorePort,
   type TraceContext,
 } from "@zcode/contracts";
+import { QWEN_PERMISSION_OPTION_FALLBACKS } from "@zcode/shared/qwen-cli";
 import { QwenNotInstalledError } from "@zcode/shared/qwen-cli/node";
 import { AcpEngineSession, createAcpController } from "../src/acp-engine/index.js";
 import { qwenExternalEngine } from "../src/qwen-cli-runtime/engine.js";
 import { parseQwenConfig, qwenDescriptor } from "../src/qwen-cli-runtime/index.js";
+import { resolveQwenInteraction } from "../src/qwen-cli-runtime/interactionBridge.js";
 import {
   QWEN_AVAILABLE_MODELS,
+  QWEN_EDIT_PERMISSION_OPTIONS,
   QWEN_FLASH_MODEL,
   QWEN_MAX_MODEL,
+  QWEN_PERMISSION_OPTIONS,
+  QWEN_PLAN_PERMISSION_OPTIONS,
   REPLAYED_ANSWER,
   REPLAYED_QUESTION,
   replayQwenHistory,
@@ -913,6 +923,300 @@ describe("qwen runtime: judul sesi", () => {
     if (receipt.kind === "started") await receipt.completion;
     expect(peer.methods()).toContain("session/load");
     expect(titles).toEqual([]);
+    await session.close();
+  });
+});
+
+describe("qwen runtime: izin + mode final (Q9)", () => {
+  /**
+   * Agen qwen tiruan yang meminta izin satu tool call lewat `session/request_permission`
+   * (request agen→klien, bentuk nyata Q0) dan merekam jawaban klien di `outcomes`.
+   */
+  function permissionAgent(
+    outcomes: RpcMessage[],
+    opts: {
+      toolName: string;
+      kind: string;
+      title: string;
+      rawInput: Record<string, unknown>;
+      options: ReadonlyArray<Record<string, unknown>>;
+    },
+  ) {
+    return async (p: QwenFakePeer, m: RpcMessage) => {
+      const sid = String(m.params?.sessionId);
+      const answer = await p.ask("session/request_permission", {
+        sessionId: sid,
+        options: [...opts.options],
+        toolCall: {
+          toolCallId: "call_p1",
+          status: "pending",
+          title: opts.title,
+          kind: opts.kind,
+          rawInput: opts.rawInput,
+          _meta: { toolName: opts.toolName },
+        },
+      });
+      outcomes.push(answer);
+      const outcome = (answer.result as { outcome?: { outcome?: string; optionId?: string } })
+        ?.outcome;
+      const allowed = outcome?.outcome === "selected" && outcome.optionId !== "cancel";
+      p.reply(m, promptResult(allowed ? "end_turn" : "cancelled"));
+    };
+  }
+
+  const optionIdOf = (outcomes: RpcMessage[]): string => {
+    const outcome = (outcomes[0]!.result as { outcome: { outcome: string; optionId?: string } })
+      .outcome;
+    expect(outcome.outcome).toBe("selected");
+    return outcome.optionId!;
+  };
+
+  const execAgent = (outcomes: RpcMessage[]) =>
+    permissionAgent(outcomes, {
+      toolName: "run_shell_command",
+      kind: "execute",
+      title: "dir (Menjalankan perintah dir di direktori kerja)",
+      rawInput: { command: "dir" },
+      options: QWEN_PERMISSION_OPTIONS,
+    });
+
+  const editAgent = (outcomes: RpcMessage[]) =>
+    permissionAgent(outcomes, {
+      toolName: "edit",
+      kind: "edit",
+      title: "Edit: c.md",
+      rawInput: { file_path: "C:\\w\\c.md", old_string: "a", new_string: "b" },
+      options: QWEN_EDIT_PERMISSION_OPTIONS,
+    });
+
+  const planAgent = (outcomes: RpcMessage[]) =>
+    permissionAgent(outcomes, {
+      toolName: "exit_plan_mode",
+      kind: "other",
+      title: "ExitPlanMode",
+      rawInput: { plan: "langkah 1" },
+      options: QWEN_PLAN_PERMISSION_OPTIONS,
+    });
+
+  /** Isi `content` nyata kartu plan_approval v4 (`buildElicitationResponseContent`). */
+  const planContent = (value: string) => ({
+    answers: { "Review this implementation plan.": value },
+    answer_0: value,
+    answer: value,
+  });
+
+  it("allow once: card qwen: prefix, answered with proceed_once from the real exec options", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": execAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("run dir", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    const requested = payload(ofType(events, SessionEventType.PermissionRequested)[0]!);
+    expect(requested.requestId).toBe("qwen:tool_call_p1");
+    expect(requested.toolName).toBe("Bash");
+
+    expect(resolveQwenInteraction("qwen:tool_call_p1", { optionId: "allow" })).toBe(true);
+    if (receipt.kind === "started") await receipt.completion;
+
+    expect(optionIdOf(outcomes)).toBe("proceed_once");
+    expect(ofType(events, SessionEventType.PermissionResolved)).toHaveLength(1);
+    expect(payload(events.at(-1)!).resultType).toBe("success");
+    await session.close();
+  });
+
+  it("allow always (exec): first allow_always actually offered, never the unoffered fallback literal", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": execAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("run dir", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    resolveQwenInteraction("qwen:tool_call_p1", { optionId: "allowAlways" });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const chosen = optionIdOf(outcomes);
+    // "Izinkan selalu" = opsi allow_always PERTAMA yang dikirim (exec: project, bukan user).
+    expect(chosen).toBe("proceed_always_project");
+    // Invariant Q0: optionId yang tidak ditawarkan membuat Qwen melempar galat. Fallback
+    // literal `proceed_always` tidak ada di opsi exec — tidak boleh pernah terkirim.
+    expect(chosen).not.toBe(QWEN_PERMISSION_OPTION_FALLBACKS.allowAlways);
+    expect(QWEN_PERMISSION_OPTIONS.map((option) => option.optionId)).toContain(chosen);
+    await session.close();
+  });
+
+  it("allow always (edit): picks proceed_always from the edit options", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": editAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("edit it", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    expect(payload(ofType(events, SessionEventType.PermissionRequested)[0]!).toolName).toBe("Edit");
+    resolveQwenInteraction("qwen:tool_call_p1", { optionId: "allowAlways" });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(optionIdOf(outcomes)).toBe("proceed_always");
+    await session.close();
+  });
+
+  it("deny: cancel option, PermissionDenied carries the reason, turn ends cancelled", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": execAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("run dir", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    resolveQwenInteraction("qwen:tool_call_p1", { optionId: "deny", freeText: "jangan dijalankan" });
+    if (receipt.kind === "started") await receipt.completion;
+
+    expect(optionIdOf(outcomes)).toBe("cancel");
+    expect(payload(ofType(events, SessionEventType.PermissionDenied)[0]!).reason).toBe(
+      "jangan dijalankan",
+    );
+    expect(payload(events.at(-1)!).resultType).toBe("cancelled");
+    expect(ofType(events, SessionEventType.TurnError)).toHaveLength(0);
+    await session.close();
+  });
+
+  it("exit plan, approve: proceed_once — never restore_previous (Fungu owns the mode)", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": planAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("plan it", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    // Kartu izin ExitPlanMode diproyeksikan v4 sebagai persetujuan plan.
+    expect(payload(ofType(events, SessionEventType.PermissionRequested)[0]!).toolName).toBe(
+      "ExitPlanMode",
+    );
+    resolveQwenInteraction("qwen:tool_call_p1", { action: "accept", content: planContent("approve") });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const chosen = optionIdOf(outcomes);
+    // Perangkap: `restore_previous` adalah allow_once PERTAMA di opsi keluar-plan; pilih-by-kind
+    // generik akan mengambilnya. Q9: setujui = `proceed_once` (edit tetap minta izin).
+    expect(chosen).toBe("proceed_once");
+    expect(chosen).not.toBe("restore_previous");
+    expect(QWEN_PLAN_PERMISSION_OPTIONS.map((option) => option.optionId)).toContain(chosen);
+    await session.close();
+  });
+
+  it("exit plan, decline: cancel (keep planning), turn ends cancelled", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": planAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("plan it", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    resolveQwenInteraction("qwen:tool_call_p1", { action: "decline" });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(optionIdOf(outcomes)).toBe("cancel");
+    expect(payload(events.at(-1)!).resultType).toBe("cancelled");
+    await session.close();
+  });
+
+  it("exit plan with feedback text: a deny with the feedback as reason, not an approval", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": planAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("plan it", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    // Kartu plan menjawab accept+content untuk "Approve" DAN untuk masukan teks bebas;
+    // hanya nilai `approve` yang setuju (semantik plan_approval_feedback broker v3).
+    resolveQwenInteraction("qwen:tool_call_p1", {
+      action: "accept",
+      content: planContent("ubah langkah 2"),
+    });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(optionIdOf(outcomes)).toBe("cancel");
+    expect(payload(ofType(events, SessionEventType.PermissionDenied)[0]!).reason).toBe(
+      "ubah langkah 2",
+    );
+    await session.close();
+  });
+
+  it("auto-edit policy auto-allows edits without a dialog (answered proceed_once)", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": editAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    session.setPolicy(qwenDescriptor.policyFromSessionMode("acceptEdits"));
+    const receipt = session.admitPrompt("edit it", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(ofType(events, SessionEventType.PermissionRequested)).toHaveLength(0);
+    expect(ofType(events, SessionEventType.PermissionResolved)).toHaveLength(1);
+    expect(optionIdOf(outcomes)).toBe("proceed_once");
+    await session.close();
+  });
+
+  it("locks the final Fungu → Qwen mode mapping; unmatched modes fall back to default", () => {
+    const mode = (value: string | undefined) =>
+      qwenDescriptor.policyFromSessionMode(value).agentMode;
+    // Tanya biasa → `default` (bukan `auto` bawaan binary); mode tanpa padanan → `default`.
+    expect(mode("default")).toBe("default");
+    expect(mode("build")).toBe("default");
+    expect(mode(undefined)).toBe("default");
+    expect(mode("mode-tanpa-padanan")).toBe("default");
+    // Plan → `plan`.
+    expect(mode("plan")).toBe("plan");
+    expect(mode("read-only")).toBe("plan");
+    // Terima edit otomatis → `auto-edit`.
+    expect(mode("acceptEdits")).toBe("auto-edit");
+    expect(mode("auto-edit")).toBe("auto-edit");
+    // Keputusan final Q9: guarded/Autonomous → classifier `auto` Qwen (aksi aman lolos, aksi
+    // berisiko tetap tanya) — opencode memetakan guarded ke auto-allow klien HANYA karena
+    // tidak punya classifier; Qwen punya, seperti Claude `auto`.
+    expect(mode("guarded")).toBe("auto");
+    expect(mode("auto")).toBe("auto");
+    // Izinkan semua → `yolo`.
+    expect(mode("dontAsk")).toBe("yolo");
+    expect(mode("yolo")).toBe("yolo");
+    expect(mode("bypassPermissions")).toBe("yolo");
+    // autoAllow klien: guarded mengandalkan classifier engine, bukan auto-allow klien.
+    expect(qwenDescriptor.policyFromSessionMode("guarded")).toEqual({
+      agentMode: "auto",
+      autoAllow: "none",
+    });
+    expect(qwenDescriptor.policyFromSessionMode("acceptEdits")).toEqual({
+      agentMode: "auto-edit",
+      autoAllow: "edits",
+    });
+    expect(qwenDescriptor.policyFromSessionMode("yolo")).toEqual({
+      agentMode: "yolo",
+      autoAllow: "all",
+    });
+  });
+
+  it("sends the mapped mode via set_config_option before the prompt (guarded → auto)", async () => {
+    const peer = standardQwenPeer({ "session/prompt": answering(["ok"]) });
+    // Mode awal `default` supaya switch ke `auto` benar-benar terkirim (bukan kebetulan sama
+    // dengan default binary).
+    peer.currentModeId = "default";
+    const { session } = createSession(peer);
+    session.setPolicy(qwenDescriptor.policyFromSessionMode("guarded"));
+    const receipt = session.admitPrompt("hi", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+    const modeCall = peer.received.find(
+      (m) => m.method === "session/set_config_option" && m.params?.configId === "mode",
+    );
+    expect(modeCall?.params).toMatchObject({ configId: "mode", value: "auto" });
+    expect(peer.methods().indexOf("session/set_config_option")).toBeLessThan(
+      peer.methods().indexOf("session/prompt"),
+    );
     await session.close();
   });
 });

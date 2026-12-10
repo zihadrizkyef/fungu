@@ -138,6 +138,26 @@ export interface AcpPermissionOptionFallbacks {
   rejectOnce: string;
 }
 
+/** Satu opsi izin yang benar-benar dikirim agen di `session/request_permission`. */
+export interface AcpPermissionOption {
+  readonly optionId: string;
+  readonly kind?: string;
+}
+
+/**
+ * Konteks hook engine {@link AcpEngineDescriptor.selectPermissionOption}: kind yang sedang
+ * dipilih, hasil generik pilih-by-kind, dan daftar opsi nyata dari agen.
+ */
+export interface AcpPermissionOptionSelection {
+  /** Kind yang sedang dipilih: `allow_once` / `allow_always` / `reject_once`. */
+  readonly kind: string;
+  /** Hasil generik: optionId pertama ber-kind itu, atau fallback literal bila kind absen. */
+  readonly byKind: string;
+  readonly options: readonly AcpPermissionOption[];
+  /** Nama tool Fungu hasil `mapTool` engine (mis. `Bash`, `Edit`, `ExitPlanMode`). */
+  readonly toolName: string;
+}
+
 export interface AcpEngineDescriptor {
   /** Cocok dengan `modelSelection.providerId` (sama dengan `ExternalEngine.providerId`). */
   readonly providerId: string;
@@ -177,6 +197,13 @@ export interface AcpEngineDescriptor {
   policyFromSessionMode(mode: string | null | undefined): AcpPolicy;
   /** `true` bila policy menjawab request izin dengan ACP tool kind ini tanpa bertanya. */
   autoAllows(policy: AcpPolicy, kind: string | undefined): boolean;
+  /**
+   * Hook opsional: penyempurnaan pilihan opsi izin dari opsi yang benar-benar dikirim agen,
+   * dipakai bila satu `kind` ditawarkan beberapa kali dengan semantik berbeda (mis. kartu
+   * keluar-plan). `undefined` = pakai hasil generik pilih-by-kind. Lapisan generik memvalidasi
+   * hasilnya terhadap opsi nyata: optionId yang tidak ditawarkan agen tidak pernah dikirim.
+   */
+  selectPermissionOption?(selection: AcpPermissionOptionSelection): string | undefined;
   /**
    * Baca state config dari hasil `session/new`/`session/load` atau respons
    * `session/set_config_option`; `previous` dipakai bila hasil tidak memuat info usable.
