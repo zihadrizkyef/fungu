@@ -28,7 +28,7 @@
 | Q3a | Angkat stream ACP ke `acp-engine/` (hook toolInfo/mapTool/judul per engine) | done (2026-12-10) | Q2 | sedang |
 | Q3b | Angkat sesi + controller ACP ke `acp-engine/` + `AcpEngineDescriptor` (opencode menyusut jadi descriptor) | done (2026-12-10) | Q3a | tinggi |
 | Q4 | `shared/qwen-cli`: contract, policy, model value | done (2026-12-10) | Q1 | rendah |
-| Q5 | `shared/qwen-cli/node`: cari binary + spawn (Windows shim) | todo | Q4 | sedang |
+| Q5 | `shared/qwen-cli/node`: cari binary + spawn (Windows shim) | in-progress (2026-12-10, sesi orkestrator qwen-cli-impl) | Q4 | sedang |
 | Q6 | `qwen-cli-service` di Host + sumber kesiapan | todo | Q5 | sedang |
 | Q7 | Runtime: daftarkan engine `qwen-cli` di atas `acp-engine` | todo | Q3b, Q5 | sedang |
 | Q8 | Pemetaan tool Qwen → tool Fungu | todo | Q7 | sedang |
