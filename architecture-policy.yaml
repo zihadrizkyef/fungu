@@ -2164,6 +2164,24 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # qwen-cli-runtime: Fungu Qwen Code CLI via ACP, runtime inti di atas acp-engine (docs/fungu/qwen-cli.md, Q7)
+  - id: qwen-cli-runtime
+    roots:
+      - apps/zcode-cli/packages/bootstrap/src/qwen-cli-runtime
+    managed: true
+    requires:
+      - acp
+      - acp-engine
+      - qwen-cli
+      - external-engine
+      - shared
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/bootstrap/src/qwen-cli-runtime/index.ts
+      - apps/zcode-cli/packages/bootstrap/src/qwen-cli-runtime/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
   # opencode-service: Fungu opencode via ACP (docs/fungu/opencode-subscription.md)
   - id: opencode-service
     roots:
