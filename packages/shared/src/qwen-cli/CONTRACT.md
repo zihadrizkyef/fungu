@@ -1,6 +1,6 @@
 # qwen-cli
 
-Fungu: helper murni untuk menjalankan chat lewat proses `qwen --acp` milik user ([spec](../../../../docs/fungu/qwen-cli.md); fakta protokol dari probe binary 0.29.8 di [Temuan Q0](../../../../docs/fungu/qwen-cli-tasks.md#temuan-q0)). Daftar model = apa pun yang dilaporkan akun user lewat `models.availableModels`; Fungu tidak pernah membaca berkas auth Qwen, tidak menulis konfigurasi Qwen, dan tidak memasang apa pun. Bagian node (resolver binary, spawn, shim Windows) menyusul di `node.ts` (Q5) dan akan menjadi satu-satunya file yang boleh menyentuh IO.
+Fungu: helper untuk menjalankan chat lewat proses `qwen --acp` milik user ([spec](../../../../docs/fungu/qwen-cli.md); fakta protokol dari probe binary 0.29.8 di [Temuan Q0](../../../../docs/fungu/qwen-cli-tasks.md#temuan-q0)). Daftar model = apa pun yang dilaporkan akun user lewat `models.availableModels`; Fungu tidak pernah membaca berkas auth Qwen, tidak menulis konfigurasi Qwen, dan tidak memasang apa pun. Bagian murni hidup di `contract.ts`/`policy.ts`/`models.ts`; bagian node (`node.ts`, Q5) adalah satu-satunya file yang boleh menyentuh IO.
 
 - Klien ACP murni (`AcpClient` / `AcpRpcError` / `acpPromptBlocks`) hidup di modul [`acp`](../acp/CONTRACT.md); sesi/controller/stream generik hidup di `acp-engine` (bootstrap). Modul ini hanya menyimpan fakta khusus Qwen.
 - `QWEN_CLI_PROVIDER_ID` (`qwen-cli`): id provider pseudo di `modelSelection.providerId`; nilai model composer lewat `encodeQwenModelValue`/`decodeQwenModelValue` (format custom-model-value yang sama dengan opencode).
@@ -8,6 +8,7 @@ Fungu: helper murni untuk menjalankan chat lewat proses `qwen --acp` milik user 
 - `qwenPolicyFromSessionMode` / `qwenAutoAllows`: mode Fungu -> approval mode Qwen (`plan`, `default`, `auto-edit`, `auto`, `yolo`) + siapa menjawab izin. Pemetaan final diverifikasi Q9.
 - `QWEN_PERMISSION_OPTION_IDS` / `QWEN_PERMISSION_OPTION_FALLBACKS`: literal optionId izin (`ToolConfirmationOutcome`); pemilihan sebenarnya by `kind` dari `options` yang dikirim di lapisan ACP generik.
 - `classifyQwenError` / `isQwenErrorRetryable` / `isQwenSessionLostError` / `parseQwenVersion`: kode stabil `fungu.qwen.*` (notInstalled, authRequired, modelNotFound, processExited, error).
+- `node.ts`: `resolveQwenCommand` (Windows: parse shim `qwen.cmd` → `cli-entry.js`, spawn `node <entry> --acp`; `FUNGU_QWEN_BIN` meng-override — file `.js` lewat node, selain itu langsung), `spawnQwenAcp` (proses + `AcpClient`; flag `--acp`, bukan `--experimental-acp`; warning stderr Node 24 bukan galat), `readQwenStatus` (`--version` → `QwenStatus`), `QwenNotInstalledError`.
 
 ## Aturan yang dipaku probe Q0 (qwen 0.29.8, 2026-12-10)
 
@@ -17,4 +18,4 @@ Fungu: helper murni untuk menjalankan chat lewat proses `qwen --acp` milik user 
 - **Izin.** optionId selalu dipilih dari `options` yang benar-benar dikirim; optionId yang tidak ditawarkan membuat Qwen melempar galat. Exec (mode `default`) mengirim persis 4 opsi: `proceed_always_project`, `proceed_always_user` (allow_always), `proceed_once` (allow_once), `cancel` (reject_once). Keluar plan: `restore_previous`, `proceed_always`, `proceed_once`, `cancel`.
 - **Capability.** `effort` = tidak (`reasoning_effort` ada di configOptions 0.29.8 tapi tidak dipetakan, keputusan Q1); `quota` = tidak (tidak ada sinyal kuota di jalur ACP; `usage_update {used,size}` = pemakaian context window).
 
-Invariant: `index.ts` browser-safe (tanpa import node); setelah Q5 hanya `node.ts` yang menyentuh proses dan file. Proses anak dimatikan saat host keluar.
+Invariant: `index.ts` browser-safe (tanpa import node); hanya `node.ts` yang menyentuh proses dan file. Proses anak dimatikan saat host keluar.

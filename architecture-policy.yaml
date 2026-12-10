@@ -2130,17 +2130,19 @@ modules:
     layers:
       adapters: .
     owner: conversation
-  # qwen-cli: Fungu Qwen Code CLI via ACP, bagian murni (docs/fungu/qwen-cli.md); node.ts menyusul Q5
+  # qwen-cli: Fungu Qwen Code CLI via ACP (docs/fungu/qwen-cli.md); node.ts = resolver binary + spawn (Q5)
   - id: qwen-cli
     roots:
       - packages/shared/src/qwen-cli
     managed: true
     requires:
+      - acp
       - claude-cli
       - shared
     publicEntrypoints:
       - packages/shared/src/qwen-cli/index.ts
       - packages/shared/src/qwen-cli/contract.ts
+      - packages/shared/src/qwen-cli/node.ts
     layers:
       adapters: .
     owner: conversation
