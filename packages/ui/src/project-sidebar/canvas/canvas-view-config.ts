@@ -78,6 +78,8 @@ export interface CanvasViewProps {
    * node chat aktif dan melepas pilihan node project/chat.
    */
   chatPanelHidden?: boolean;
+  /** Fungu: klik latar kanvas menyembunyikan panel chat (fungsi yang sama dengan tombol X). */
+  onRequestChatPanelHidden?: () => void;
   /** Fungu: draf prompt (docs/fungu/draft-prompt.md); kanvas hanya menampilkan draf project yang difokuskan. */
   promptDrafts?: readonly PromptDraft[];
   /** Fungu: Jalankan draf (klik node atau menu); sama dengan aksi di sidebar. */

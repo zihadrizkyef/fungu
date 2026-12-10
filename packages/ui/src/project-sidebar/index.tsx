@@ -407,6 +407,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           loading={loading}
                           error={error}
                           chatPanelHidden={props.canvasChatPanelHidden ?? false}
+                          onRequestChatPanelHidden={props.onRequestChatPanelHidden}
                           onOpenFocus={openFocusDialog}
                           onSelectTask={onSelectTask}
                           onCreateTask={() => action(() => start())}
