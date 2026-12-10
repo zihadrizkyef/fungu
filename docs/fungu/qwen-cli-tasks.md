@@ -34,7 +34,7 @@
 | Q8 | Pemetaan tool Qwen → tool Fungu | done (2026-12-10) | Q7 | sedang |
 | Q9 | Izin + mode | done (2026-12-10) | Q7 | sedang |
 | Q10 | Resume + catch-up + label agen | done (2026-12-10) | Q7 | rendah |
-| Q11 | AppSettings `qwenCliEnabled` / `qwenVisibleModels` | todo | Q4 | rendah |
+| Q11 | AppSettings `qwenCliEnabled` / `qwenVisibleModels` | in-progress (2026-12-10, sesi orkestrator qwen-cli-impl) | Q4 | rendah |
 | Q12 | UI: descriptor registry + grup model composer | todo | Q6, Q11 | sedang |
 | Q13 | UI: kartu pengaturan Qwen | todo | Q11 | rendah |
 | Q14 | Uji penerimaan penuh + README | todo | Q8–Q10, Q12, Q13 | sedang |
