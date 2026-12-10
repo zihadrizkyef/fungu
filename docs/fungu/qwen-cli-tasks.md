@@ -33,7 +33,7 @@
 | Q7 | Runtime: daftarkan engine `qwen-cli` di atas `acp-engine` | done (2026-12-10) | Q3b, Q5 | sedang |
 | Q8 | Pemetaan tool Qwen → tool Fungu | done (2026-12-10) | Q7 | sedang |
 | Q9 | Izin + mode | done (2026-12-10) | Q7 | sedang |
-| Q10 | Resume + catch-up + label agen | todo | Q7 | rendah |
+| Q10 | Resume + catch-up + label agen | in-progress (2026-12-10, sesi orkestrator qwen-cli-impl) | Q7 | rendah |
 | Q11 | AppSettings `qwenCliEnabled` / `qwenVisibleModels` | todo | Q4 | rendah |
 | Q12 | UI: descriptor registry + grup model composer | todo | Q6, Q11 | sedang |
 | Q13 | UI: kartu pengaturan Qwen | todo | Q11 | rendah |
