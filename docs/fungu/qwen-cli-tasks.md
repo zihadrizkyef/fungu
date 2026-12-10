@@ -30,7 +30,7 @@
 | Q4 | `shared/qwen-cli`: contract, policy, model value | done (2026-12-10) | Q1 | rendah |
 | Q5 | `shared/qwen-cli/node`: cari binary + spawn (Windows shim) | done (2026-12-10) | Q4 | sedang |
 | Q6 | `qwen-cli-service` di Host + sumber kesiapan | done (2026-12-10) | Q5 | sedang |
-| Q7 | Runtime: daftarkan engine `qwen-cli` di atas `acp-engine` | todo | Q3b, Q5 | sedang |
+| Q7 | Runtime: daftarkan engine `qwen-cli` di atas `acp-engine` | in-progress (2026-12-10, sesi orkestrator qwen-cli-impl) | Q3b, Q5 | sedang |
 | Q8 | Pemetaan tool Qwen → tool Fungu | todo | Q7 | sedang |
 | Q9 | Izin + mode | todo | Q7 | sedang |
 | Q10 | Resume + catch-up + label agen | todo | Q7 | rendah |
