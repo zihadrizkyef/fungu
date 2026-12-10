@@ -111,6 +111,7 @@ Tidak ada kolom baru di tabel upstream.
 | Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
 | Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
 | Seret latar | Geser kamera. |
+| Klik latar (bukan node) | Menyembunyikan panel chat memakai fungsi yang sama dengan tombol X di kartu chat (`hideChatPanel` di Shell). Hanya saat X tampil: panel chat terbuka dan tidak sedang full view. Klik node tidak menyembunyikan panel (membuka chat menampilkannya lagi). Animasi geser memakai `transform` (bukan lebar) supaya isi chat tidak di-layout ulang tiap frame. |
 | Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
 | Tombol Kanvas di HUD atas kiri (kanan tombol Fokus) | Perkecil, persen, perbesar, muat semua (`F`), rapikan. Sejak 2026-12-06 menumpang baris HUD karena pojok kanan bawah tertutup kartu chat; ikut menyingkir saat HUD auto-hide. |
 | HUD atas kiri | Chat baru, cari (Ctrl+K), proyek baru, dan Fokus. Menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca) **dihapus 2026-12-04**: kanvas satu-satunya tampilan yang dipakai. HUD menyingkir saat kanvas digeser/di-zoom lalu kembali. |
