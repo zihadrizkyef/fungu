@@ -6,6 +6,7 @@ export {
   qwenDescriptor,
 } from "./qwenDescriptor.js";
 export { qwenMapTool, qwenStreamHooks, qwenToolInfo } from "./qwenStream.js";
+export { normalizeQwenTool } from "./qwenTools.js";
 export {
   resolveQwenInteraction,
   stopQwenTurn,

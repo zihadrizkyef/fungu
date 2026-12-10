@@ -6,7 +6,9 @@
 // auth `-32000` → needsLogin, parser config bentuk Qwen (`session/load` = `{modes, models}`),
 // replay load ditelan, dan judul: diteruskan bila `session_info_update` tiba, tidak pernah
 // ditulis engine bila absen (fallback judul dari prompt pertama tetap milik core).
-// Pemetaan tool final = Q8, izin/mode final = Q9, resume penuh = Q10.
+// Cakupan Q8: pemetaan tool final `_meta.toolName` → tool Fungu per baris tabel Q8
+// (qwenTools.ts), fallback `kind`, baris generik/MCP, dan `_meta.subagentProgress` tidak
+// pernah menjadi tool baru. Izin/mode final = Q9, resume penuh = Q10.
 import { describe, expect, it } from "vitest";
 import {
   SessionEventType,
@@ -377,17 +379,366 @@ describe("qwen runtime: stream tool (pola Q0)", () => {
     const receipt = session.admitPrompt("read it", { traceContext });
     if (receipt.kind === "started") await receipt.completion;
 
-    // Mapping sementara Q7: semua tool → baris generik dengan nama dari `_meta.toolName`
-    // (pemetaan ke tool Fungu = Q8). Update tanpa status tidak membuat baris kedua.
+    // Pemetaan final Q8: `read_file` → baris `Read` Fungu (tabel Q8). Update tanpa status
+    // tidak membuat baris kedua.
     const scheduled = ofType(events, SessionEventType.ToolCallScheduled);
     expect(scheduled).toHaveLength(1);
-    expect(payload(scheduled[0]!).toolName).toBe("read_file");
+    expect(payload(scheduled[0]!).toolName).toBe("Read");
     expect(payload(scheduled[0]!).input.file_path).toBe(absPath);
     expect(payload(ofType(events, SessionEventType.ToolCallStarted)[0]!).readOnly).toBe(true);
     const result = payload(ofType(events, SessionEventType.ToolCallResult)[0]!);
     expect(result.result).toMatchObject({ success: true, content: "# Workspace uji" });
     expect(payload(events.at(-1)!).toolCallCount).toBe(1);
     expect(payload(events.at(-1)!).resultType).toBe("success");
+    await session.close();
+  });
+});
+
+describe("qwen runtime: pemetaan tool Q8 (tabel `_meta.toolName` → tool Fungu)", () => {
+  interface MappingCase {
+    toolName: string;
+    kind: string;
+    title: string;
+    rawInput: Record<string, unknown>;
+    tool: string;
+    input: Record<string, unknown>;
+    readOnly: boolean;
+  }
+
+  // Satu kasus per baris tabel Q8 (docs/fungu/qwen-cli-tasks.md). `rawInput` sengaja memuat
+  // kunci di luar daftar pemetaan (pages/directory/ignore/format/extra) untuk membuktikan
+  // kunci itu tidak bocor ke baris Fungu; `input` = hasil transformasi final.
+  const CASES: MappingCase[] = [
+    {
+      toolName: "read_file",
+      kind: "read",
+      title: "ReadFile: README.md",
+      rawInput: { file_path: "C:\\w\\README.md", offset: 3, limit: 20, pages: "1-2" },
+      tool: "Read",
+      input: { file_path: "C:\\w\\README.md", offset: 3, limit: 20 },
+      readOnly: true,
+    },
+    {
+      toolName: "write_file",
+      kind: "edit",
+      title: "WriteFile: b.md",
+      rawInput: { file_path: "C:\\w\\b.md", content: "isi", extra: 1 },
+      tool: "Write",
+      input: { file_path: "C:\\w\\b.md", content: "isi" },
+      readOnly: false,
+    },
+    {
+      toolName: "edit",
+      kind: "edit",
+      title: "Edit: c.md",
+      rawInput: { file_path: "C:\\w\\c.md", old_string: "a", new_string: "b", replace_all: true },
+      tool: "Edit",
+      input: { file_path: "C:\\w\\c.md", old_string: "a", new_string: "b", replace_all: true },
+      readOnly: false,
+    },
+    {
+      toolName: "run_shell_command",
+      kind: "execute",
+      title: "Shell: dir",
+      rawInput: {
+        command: "dir",
+        description: "d",
+        timeout: 5000,
+        is_background: true,
+        directory: "C:\\other",
+      },
+      tool: "Bash",
+      input: { command: "dir", description: "d", timeout: 5000, run_in_background: true },
+      readOnly: false,
+    },
+    {
+      toolName: "glob",
+      kind: "search",
+      title: "Glob: **/*.ts",
+      rawInput: { pattern: "**/*.ts", path: "C:\\w" },
+      tool: "Glob",
+      input: { pattern: "**/*.ts", path: "C:\\w" },
+      readOnly: true,
+    },
+    {
+      toolName: "grep_search",
+      kind: "search",
+      title: "SearchText: x",
+      rawInput: { pattern: "x", path: "C:\\w", glob: "*.ts", limit: 10 },
+      tool: "Grep",
+      input: { pattern: "x", path: "C:\\w", glob: "*.ts", head_limit: 10 },
+      readOnly: true,
+    },
+    {
+      toolName: "list_directory",
+      kind: "search",
+      title: "ListDirectory: C:\\w",
+      rawInput: { path: "C:\\w", ignore: ["node_modules"] },
+      tool: "LS",
+      input: { path: "C:\\w" },
+      readOnly: true,
+    },
+    {
+      toolName: "web_fetch",
+      kind: "fetch",
+      title: "WebFetch: example.com",
+      rawInput: { url: "https://example.com", prompt: "ringkas", format: "auto" },
+      tool: "WebFetch",
+      input: { url: "https://example.com", prompt: "ringkas" },
+      readOnly: true,
+    },
+    {
+      toolName: "web_search",
+      kind: "search",
+      title: "WebSearch: cuaca",
+      rawInput: { query: "cuaca" },
+      tool: "WebSearch",
+      input: { query: "cuaca" },
+      readOnly: true,
+    },
+    {
+      toolName: "todo_write",
+      kind: "other",
+      title: "TodoWrite",
+      // Bentuk item todo qwen (content/status/priority) sudah dibaca adapter plan Fungu apa adanya.
+      rawInput: { todos: [{ id: 1, content: "langkah", status: "pending", priority: "high" }] },
+      tool: "TodoWrite",
+      input: { todos: [{ id: 1, content: "langkah", status: "pending", priority: "high" }] },
+      readOnly: true,
+    },
+    {
+      toolName: "agent",
+      kind: "other",
+      title: "Agent: riset",
+      rawInput: { description: "d", prompt: "p", subagent_type: "general-purpose", model: "m" },
+      tool: "Agent",
+      input: { description: "d", prompt: "p", subagent_type: "general-purpose", model: "m" },
+      readOnly: true,
+    },
+    {
+      toolName: "skill",
+      kind: "other",
+      title: "Skill: pdf",
+      rawInput: { skill: "pdf", args: "a" },
+      tool: "Skill",
+      input: { skill: "pdf", args: "a" },
+      readOnly: true,
+    },
+    {
+      toolName: "exit_plan_mode",
+      kind: "other",
+      title: "ExitPlanMode",
+      rawInput: { plan: "langkah 1" },
+      tool: "ExitPlanMode",
+      input: { plan: "langkah 1" },
+      readOnly: true,
+    },
+  ];
+
+  /** Siklus hidup tool lengkap pola Q0: pending (rawInput kosong) → in_progress → completed. */
+  function emitToolLifecycle(
+    p: QwenFakePeer,
+    sid: string,
+    id: string,
+    opts: { toolName?: string; kind: string; title: string; rawInput: Record<string, unknown>; meta?: Record<string, unknown> },
+  ): void {
+    const meta: Record<string, unknown> = { provenance: "builtin", ...(opts.meta ?? {}) };
+    if (opts.toolName !== undefined) meta.toolName = opts.toolName;
+    p.update(sid, {
+      sessionUpdate: "tool_call",
+      toolCallId: id,
+      status: "pending",
+      title: opts.title.split(":")[0]!,
+      content: [],
+      locations: [],
+      kind: opts.kind,
+      rawInput: {},
+      _meta: { ...meta, phase: "preparing" },
+    });
+    p.update(sid, {
+      sessionUpdate: "tool_call_update",
+      toolCallId: id,
+      status: "in_progress",
+      title: opts.title,
+      kind: opts.kind,
+      rawInput: opts.rawInput,
+      _meta: meta,
+    });
+    p.update(sid, {
+      sessionUpdate: "tool_call_update",
+      toolCallId: id,
+      status: "completed",
+      content: [{ type: "content", content: { type: "text", text: "ok" } }],
+      _meta: meta,
+      rawOutput: "",
+    });
+  }
+
+  it("maps every Q8 table row onto its Fungu tool, transformed input, and readOnly", async () => {
+    const peer = standardQwenPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        CASES.forEach((c, index) => {
+          emitToolLifecycle(p, sid, `call_q8_${index}`, {
+            toolName: c.toolName,
+            kind: c.kind,
+            title: c.title,
+            rawInput: c.rawInput,
+          });
+        });
+        p.update(sid, text(sid, "done"));
+        p.reply(m, promptResult());
+      },
+    });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("use every tool", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const scheduled = ofType(events, SessionEventType.ToolCallScheduled).map(payload);
+    expect(scheduled.map((s) => s.toolName)).toEqual(CASES.map((c) => c.tool));
+    scheduled.forEach((s, index) => expect(s.input).toEqual(CASES[index]!.input));
+    const started = ofType(events, SessionEventType.ToolCallStarted).map(payload);
+    expect(started.map((s) => s.readOnly)).toEqual(CASES.map((c) => c.readOnly));
+    expect(ofType(events, SessionEventType.ToolCallResult)).toHaveLength(CASES.length);
+    expect(payload(events.at(-1)!).toolCallCount).toBe(CASES.length);
+    await session.close();
+  });
+
+  it("falls back to `kind` when `_meta.toolName` is absent", async () => {
+    const peer = standardQwenPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        emitToolLifecycle(p, sid, "call_k1", {
+          kind: "execute",
+          title: "Shell: dir",
+          rawInput: { command: "dir" },
+        });
+        emitToolLifecycle(p, sid, "call_k2", {
+          kind: "read",
+          title: "ReadFile: x.md",
+          rawInput: { file_path: "C:\\w\\x.md" },
+        });
+        p.update(sid, text(sid, "done"));
+        p.reply(m, promptResult());
+      },
+    });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("fallback", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const scheduled = ofType(events, SessionEventType.ToolCallScheduled).map(payload);
+    expect(scheduled.map((s) => s.toolName)).toEqual(["Bash", "Read"]);
+    // Fallback kind tidak tahu bentuk input pasti per tool — rawInput diteruskan apa adanya.
+    expect(scheduled[0]!.input).toEqual({ command: "dir" });
+    expect(scheduled[1]!.input).toEqual({ file_path: "C:\\w\\x.md" });
+    const started = ofType(events, SessionEventType.ToolCallStarted).map(payload);
+    expect(started.map((s) => s.readOnly)).toEqual([false, true]);
+    await session.close();
+  });
+
+  it("renders MCP and unknown tools as a generic row named after the ACP title", async () => {
+    const peer = standardQwenPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        emitToolLifecycle(p, sid, "call_mcp", {
+          toolName: "mcp__notes__add_note",
+          kind: "other",
+          title: "AddNote: simpan catatan",
+          rawInput: { text: "catatan", tag: 2 },
+          meta: { provenance: "mcp" },
+        });
+        emitToolLifecycle(p, sid, "call_unknown", {
+          toolName: "save_memory",
+          kind: "other",
+          title: "SaveMemory",
+          rawInput: { memory: "x" },
+        });
+        p.update(sid, text(sid, "done"));
+        p.reply(m, promptResult());
+      },
+    });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("mcp", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const scheduled = ofType(events, SessionEventType.ToolCallScheduled).map(payload);
+    // Baris generik: nama dari `title` ACP, rawInput apa adanya, readOnly selalu false.
+    expect(scheduled.map((s) => s.toolName)).toEqual(["AddNote: simpan catatan", "SaveMemory"]);
+    expect(scheduled[0]!.input).toEqual({ text: "catatan", tag: 2 });
+    expect(scheduled[1]!.input).toEqual({ memory: "x" });
+    const started = ofType(events, SessionEventType.ToolCallStarted).map(payload);
+    expect(started.map((s) => s.readOnly)).toEqual([false, false]);
+    await session.close();
+  });
+
+  it("never turns subagentProgress updates into a tool or an identity change on the Agent card", async () => {
+    const peer = standardQwenPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        const id = "call_agent";
+        p.update(sid, {
+          sessionUpdate: "tool_call",
+          toolCallId: id,
+          status: "pending",
+          title: "Agent",
+          content: [],
+          locations: [],
+          kind: "other",
+          rawInput: {},
+          _meta: { toolName: "agent", provenance: "builtin", phase: "preparing" },
+        });
+        p.update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: id,
+          status: "in_progress",
+          title: "Agent: riset",
+          kind: "other",
+          rawInput: { description: "d", prompt: "p", subagent_type: "general-purpose" },
+          _meta: { toolName: "agent", provenance: "builtin" },
+        });
+        // Q0: progres anak menumpang toolCallId induk dengan `_meta.subagentProgress:true`;
+        // title/rawInput/kind/toolName milik tool anak tidak boleh menimpa kartu Agent induk.
+        p.update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: id,
+          title: "ReadFile: child.md",
+          kind: "read",
+          rawInput: { file_path: "C:\\w\\child.md" },
+          _meta: {
+            toolName: "read_file",
+            provenance: "subagent",
+            subagentProgress: true,
+            subagentType: "general-purpose",
+          },
+        });
+        p.update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: id,
+          status: "completed",
+          content: [{ type: "content", content: { type: "text", text: "hasil anak" } }],
+          _meta: { toolName: "agent", provenance: "builtin" },
+          rawOutput: "",
+        });
+        p.update(sid, text(sid, "done"));
+        p.reply(m, promptResult());
+      },
+    });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("delegate", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const scheduled = ofType(events, SessionEventType.ToolCallScheduled).map(payload);
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0]!.toolName).toBe("Agent");
+    expect(scheduled[0]!.input).toEqual({
+      description: "d",
+      prompt: "p",
+      subagent_type: "general-purpose",
+    });
+    expect(payload(ofType(events, SessionEventType.ToolCallStarted)[0]!).readOnly).toBe(true);
+    const result = payload(ofType(events, SessionEventType.ToolCallResult)[0]!);
+    expect(result.result).toMatchObject({ success: true, content: "hasil anak" });
+    expect(payload(events.at(-1)!).toolCallCount).toBe(1);
     await session.close();
   });
 });

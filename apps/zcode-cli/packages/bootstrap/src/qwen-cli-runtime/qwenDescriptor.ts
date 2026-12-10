@@ -182,5 +182,6 @@ export const qwenDescriptor: AcpEngineDescriptor = {
   writeStoredEngineSessionId: (store, sessionId, engineSessionId) =>
     writeStoredQwenSession(store, sessionId, { qwenSessionId: engineSessionId }),
   // Tanpa `createSubagents`: Qwen tidak punya kanal sesi anak — progres subagent datang sebagai
-  // `tool_call_update` induk dengan `_meta.subagentProgress` dan dipetakan Q8 sebagai tool biasa.
+  // `tool_call_update` induk dengan `_meta.subagentProgress` dan disaring `qwenStream.qwenToolInfo`
+  // (tidak pernah menjadi tool baru; kartu `Agent` induk tetap utuh).
 };

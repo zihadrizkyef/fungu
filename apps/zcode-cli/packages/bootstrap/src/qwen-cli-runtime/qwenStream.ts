@@ -4,11 +4,12 @@
  * di acp-engine; file ini hanya mengisi bagian khusus Qwen:
  *
  * - sumber nama tool: **`_meta.toolName`** (`read_file`, `run_shell_command`, ...; probe Q0 —
- *   bukan field `name` top-level seperti opencode); fallback `kind`/`title` sudah ditangani
- *   pemetaan;
- * - pemetaan tool **sementara** (Q7): semua tool menjadi baris tool generik dengan nama apa
- *   adanya dan `rawInput` diteruskan apa adanya (path Qwen sudah absolut, tidak dinormalkan
- *   ulang). Pemetaan penuh ke tool Fungu (`Read`/`Bash`/...) = tugas Q8 (`qwenTools.ts`);
+ *   bukan field `name` top-level seperti opencode); fallback `kind` ditangani pemetaan;
+ * - pemetaan tool ke baris Fungu (`Read`/`Bash`/...) = tabel Q8 di `qwenTools.ts`; tool tak
+ *   dikenal (termasuk MCP) jatuh ke baris generik dengan nama dari `title` ACP;
+ * - progres subagent anak (`_meta.subagentProgress`) bukan tool baru: update semacam itu
+ *   menumpang `toolCallId` induk milik tool `agent` dan disaring di `qwenToolInfo` agar tidak
+ *   menimpa identitas kartu induk (panel subagent penuh = Catatan terbuka di papan kerja);
  * - tanpa hook `isPlaceholderTitle`: bentuk placeholder judul Qwen belum teramati (Q0);
  *   `session_info_update` juga belum teramati, jadi judul biasanya jatuh ke jalur fallback
  *   judul-dari-prompt-pertama milik core (titleSource `first_input`).
@@ -21,6 +22,7 @@ import {
   type AcpToolInfo,
   type AcpToolMapping,
 } from "../acp-engine/index.js";
+import { normalizeQwenTool } from "./qwenTools.js";
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
@@ -28,6 +30,11 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 /** qwen 0.29.8: identitas tool ada di `_meta.toolName`; `kind`/`title` field top-level biasa. */
 export function qwenToolInfo(update: Record<string, unknown>): AcpToolInfo {
   const meta = asRecord(update._meta);
+  // Invariant (Q0/Q8): progres anak subagent tiba sebagai `tool_call_update` pada `toolCallId`
+  // induk dengan `_meta.subagentProgress:true`. Info kosong membuat merge generik mempertahankan
+  // record induk apa adanya (nama/input kartu `Agent` tidak tertimpa tool anak), dan karena id-nya
+  // milik induk, update ini tidak pernah membuat baris tool kedua.
+  if (meta.subagentProgress === true) return {};
   const name = typeof meta.toolName === "string" && meta.toolName !== "" ? meta.toolName : undefined;
   return {
     // Fallback nama: `kind` (KIND_MAP read/execute/...) bila `_meta.toolName` absen.
@@ -40,19 +47,9 @@ export function qwenToolInfo(update: Record<string, unknown>): AcpToolInfo {
   };
 }
 
-/**
- * Pemetaan sementara (Q7): baris tool generik — nama = `_meta.toolName` (fallback `kind`,
- * `title`), input = `rawInput` apa adanya. `readOnly` diturunkan dari `kind === "read"` hanya
- * untuk indikator UI; pemetaan per tool yang sesungguhnya (termasuk readOnly per nama tool)
- * dikerjakan Q8.
- */
+/** Pemetaan final (Q8): tabel `_meta.toolName` → tool Fungu di `qwenTools.ts`. */
 export function qwenMapTool(info: AcpToolInfo): AcpToolMapping {
-  const tool = info.name || info.kind || info.title || "tool";
-  return {
-    tool,
-    input: { ...(info.rawInput ?? {}) },
-    readOnly: info.kind === "read",
-  };
+  return normalizeQwenTool(info);
 }
 
 /** Hook yang di-spread ke setiap stream port Qwen (hari ini hanya sesi induk; Qwen tanpa kanal anak). */
