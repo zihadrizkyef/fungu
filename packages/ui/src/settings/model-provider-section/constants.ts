@@ -14,6 +14,7 @@ import {
 } from "@zcode/shared";
 import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
 import type { OpencodeFreeTone } from "@/opencode-engine/contract.js";
+import type { QwenCliTone } from "@/qwen-cli-engine/contract.js";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 import { getProviderFormLabel } from "@/lib/providerSettingsFormTypes.js";
 
@@ -148,6 +149,13 @@ export type ModelProviderNavItem =
       type: "opencodeFree";
       label: string;
       tone: OpencodeFreeTone;
+    }
+  | {
+      /** Qwen CLI (docs/fungu/qwen-cli.md): titik status dari binary qwen, bukan provider. */
+      key: string;
+      type: "qwenCli";
+      label: string;
+      tone: QwenCliTone;
     }
   | {
       key: string;

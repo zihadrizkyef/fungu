@@ -6481,6 +6481,25 @@ const ruRU: Record<string, string> = {
   "chat.toolbar.combined.selectModel": "Выбрать модель",
   "chat.toolbar.model.label": "Выбор модели",
   "chat.toolbar.model.qwenGroup": "Qwen CLI",
+
+  "settings.qwenCli.title": "Qwen CLI",
+  "settings.qwenCli.description":
+    "Используйте модели, которые сообщает установленный qwen. Fungu запускает команду qwen и никогда не читает ваш аккаунт или учётные данные.",
+  "settings.qwenCli.statusLabel": "qwen",
+  "settings.qwenCli.status.checking": "Проверка команды qwen…",
+  "settings.qwenCli.status.ready": "Версия {version}.",
+  "settings.qwenCli.status.notFound":
+    "Команда qwen не найдена. Установите qwen, затем повторите проверку.",
+  "settings.qwenCli.status.failed": "Команду qwen не удалось запустить.",
+  "settings.qwenCli.recheck": "Проверить снова",
+  "settings.qwenCli.loginLabel": "Вход",
+  "settings.qwenCli.loginHint":
+    "Запустите `qwen` в терминале, затем выполните `/auth`. Важно: выберите модель/провайдера внутри `/auth` — одних учётных данных недостаточно.",
+  "settings.qwenCli.modelsLabel": "Модели в поле ввода",
+  "settings.qwenCli.modelsDescription":
+    "Модели, о которых сообщает ваш аккаунт Qwen. Отмеченные модели появятся в выборе модели чата.",
+  "settings.qwenCli.modelsUnavailable":
+    "qwen не сообщил ни одной модели. Повторите проверку или переустановите qwen.",
   "chat.toolbar.draftConfigWriteFailed": "Не удалось обновить конфигурацию. Повторите попытку.",
   "chat.toolbar.model.description":
     "Выберите модель для этой задачи. Сочетание клавиш открывает меню моделей.",

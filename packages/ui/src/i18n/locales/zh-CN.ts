@@ -4103,6 +4103,21 @@ const zhCN: Record<string, string> = {
     "来自 opencode 的模型列表，按供应商分组。勾选的模型会出现在聊天模型选择器中。",
   "settings.opencodeFree.modelsUnavailable":
     "opencode 未提供任何模型。请先在 opencode 中登录后重新检查。",
+  "settings.qwenCli.title": "Qwen CLI",
+  "settings.qwenCli.description":
+    "使用你本机已安装的 qwen 报告的模型。Fungu 只调用 qwen 命令，不读取你的账号或凭据。",
+  "settings.qwenCli.statusLabel": "qwen",
+  "settings.qwenCli.status.checking": "正在检查 qwen 命令…",
+  "settings.qwenCli.status.ready": "版本 {version}。",
+  "settings.qwenCli.status.notFound": "未找到 qwen 命令。请安装 qwen 后重新检查。",
+  "settings.qwenCli.status.failed": "qwen 命令无法运行。",
+  "settings.qwenCli.recheck": "重新检查",
+  "settings.qwenCli.loginLabel": "登录",
+  "settings.qwenCli.loginHint":
+    "在终端运行 `qwen`，再执行 `/auth` 登录。重要：必须在 `/auth` 里选择模型/提供商——只有凭据是不够的。",
+  "settings.qwenCli.modelsLabel": "在输入框显示的模型",
+  "settings.qwenCli.modelsDescription": "来自你 Qwen 账号的模型列表。勾选的模型会出现在聊天模型选择器中。",
+  "settings.qwenCli.modelsUnavailable": "qwen 未提供任何模型。请重新检查，必要时重新安装 qwen。",
   "settings.browser.control.description":
     "启用 Browser Use 官方插件，让新会话可以通过内置浏览器访问和操作网页。",
   "settings.browser.control.enabledToast": "已开启内置浏览器控制",

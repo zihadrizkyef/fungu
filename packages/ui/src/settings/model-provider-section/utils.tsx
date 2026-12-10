@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type BuiltinModelProviderId, type OAuthProviderId } from "@zcode/shared";
-import { PackageIcon, SparklesIcon, TerminalIcon } from "lucide-react";
+import { BotIcon, PackageIcon, SparklesIcon, TerminalIcon } from "lucide-react";
 import { ProviderLogo } from "./ProviderLogo.js";
 import {
   CODING_PLAN_PROVIDER_SPECS,
@@ -13,6 +13,9 @@ export const CLAUDE_SUBSCRIPTION_NODE_KEY = "claude-subscription";
 
 /** 左侧导航中「Opencode (Free)」入口的固定 key；定义在 opencode-engine 合同里避免重复。 */
 export { OPENCODE_FREE_NODE_KEY } from "@/opencode-engine/contract.js";
+
+/** 左侧导航中「Qwen CLI」入口的固定 key；定义在 qwen-cli-engine 合同里避免重复。 */
+export { QWEN_CLI_NODE_KEY } from "@/qwen-cli-engine/contract.js";
 
 export function createPresetProviderNodeKey(id: BuiltinModelProviderId): string {
   return `preset:${id}`;
@@ -48,6 +51,9 @@ export function renderModelProviderNavIcon(item: ModelProviderNavItem): ReactNod
   }
   if (item.type === "opencodeFree") {
     return <TerminalIcon className="size-4 shrink-0" />;
+  }
+  if (item.type === "qwenCli") {
+    return <BotIcon className="size-4 shrink-0" />;
   }
   if ("provider" in item && item.provider) {
     return <ProviderLogo logo={resolveModelProviderNavLogo(item)} className="size-4" />;

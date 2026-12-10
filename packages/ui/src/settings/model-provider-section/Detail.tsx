@@ -837,6 +837,10 @@ export function ModelProviderSectionDetail({
     // Opencode (Free) 由 ModelProviderSection 渲染 OpencodeFreeCard，这里不是 provider 表单。
     return null;
   }
+  if (selectedNavItem.type === "qwenCli") {
+    // Qwen CLI 由 ModelProviderSection 渲染 QwenCliCard，这里不是 provider 表单。
+    return null;
+  }
 
   if (!selectedNavItem.provider) {
     return <ModelProviderLoadingCard loadingLabel={loadingLabel} />;

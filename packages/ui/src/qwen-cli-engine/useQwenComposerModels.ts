@@ -6,13 +6,15 @@ import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import type { ExternalEngineModelReadiness } from "@/external-engine/index.js";
 import { buildQwenModelSelectGroups } from "./qwenComposerOptions.js";
 
-type QwenCliService = NonNullable<ReturnType<typeof useBaseWorkspaceServices>["qwenCliService"]>;
+export type QwenCliService = NonNullable<
+  ReturnType<typeof useBaseWorkspaceServices>["qwenCliService"]
+>;
 
 // Tipe kesiapan mesin luar dimiliki external-engine; di-re-export agar importir modul ini
 // tidak perlu menarik dua modul untuk satu gate.
 export type { ExternalEngineModelReadiness };
 
-interface QwenModelListState {
+export interface QwenModelListState {
   list: QwenModelList | null;
   /** `false` selama pembacaan pertama berjalan; baca gagal berakhir `loaded` dengan `list: null`. */
   loaded: boolean;
@@ -47,7 +49,26 @@ function publish(store: QwenModelListStore, state: QwenModelListState): void {
   for (const listener of store.listeners) listener();
 }
 
-function useQwenModelListState(
+/**
+ * Refresh paksa daftar model (tombol "Recheck" kartu pengaturan Q13) ke store yang sama
+ * dengan composer — satu pemilik, satu jalur RPC. `getModels(true)` mengabaikan cache
+ * service; kegagalan transport RPC tidak menimpa daftar yang sudah ada.
+ */
+export async function refreshQwenModelList(service: QwenCliService): Promise<void> {
+  const store = getStore(service);
+  try {
+    const next = await service.getModels(true);
+    publish(store, { list: next, loaded: true });
+  } catch {
+    if (!store.state.list) publish(store, { list: null, loaded: true });
+  }
+}
+
+/**
+ * Langganan store daftar model Qwen. Dipakai composer (`useQwenComposerModels`) dan kartu
+ * pengaturan Q13 (`useQwenCliSettings`) supaya keduanya membaca sumber yang sama.
+ */
+export function useQwenModelListState(
   service: QwenCliService | undefined,
   enabled = true,
 ): QwenModelListState {
