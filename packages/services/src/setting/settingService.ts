@@ -82,6 +82,8 @@ const FUNGU_OWNED_SETTING_KEYS = [
   "claudeVisibleModels",
   "opencodeFreeEnabled",
   "opencodeVisibleModels",
+  "qwenCliEnabled",
+  "qwenVisibleModels",
 ] as const;
 type FunguOwnedSettingKey = (typeof FUNGU_OWNED_SETTING_KEYS)[number];
 type FunguOwnedSettings = Partial<Pick<AppSettings, FunguOwnedSettingKey>>;
@@ -100,6 +102,12 @@ function pickFunguOwnedSettings(settings: Partial<AppSettings>): FunguOwnedSetti
   if (settings.opencodeVisibleModels !== undefined) {
     picked.opencodeVisibleModels = settings.opencodeVisibleModels;
   }
+  if (settings.qwenCliEnabled !== undefined) {
+    picked.qwenCliEnabled = settings.qwenCliEnabled;
+  }
+  if (settings.qwenVisibleModels !== undefined) {
+    picked.qwenVisibleModels = settings.qwenVisibleModels;
+  }
   return picked;
 }
 
@@ -109,6 +117,8 @@ function withoutFunguOwnedSettings(settings: AppSettings): AppSettings {
     claudeVisibleModels: _visibleModels,
     opencodeFreeEnabled: _opencodeEnabled,
     opencodeVisibleModels: _opencodeVisibleModels,
+    qwenCliEnabled: _qwenEnabled,
+    qwenVisibleModels: _qwenVisibleModels,
     ...upstreamOwned
   } = settings;
   return upstreamOwned;
@@ -130,6 +140,9 @@ function parseFunguOwnedSettings(raw: unknown): FunguOwnedSettings {
   if (typeof record.opencodeFreeEnabled === "boolean") {
     parsed.opencodeFreeEnabled = record.opencodeFreeEnabled;
   }
+  if (typeof record.qwenCliEnabled === "boolean") {
+    parsed.qwenCliEnabled = record.qwenCliEnabled;
+  }
   // Daftar kosong sah dan berarti "semua model tidak dicentang"; jangan dianggap tidak diisi.
   if (Array.isArray(record.claudeVisibleModels)) {
     parsed.claudeVisibleModels = record.claudeVisibleModels
@@ -139,6 +152,13 @@ function parseFunguOwnedSettings(raw: unknown): FunguOwnedSettings {
   }
   if (Array.isArray(record.opencodeVisibleModels)) {
     parsed.opencodeVisibleModels = record.opencodeVisibleModels
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+  }
+  // modelId Qwen opaque (mis. `qwen4-max(qwen-subscription)`); hanya trim tepi, isi tidak diubah.
+  if (Array.isArray(record.qwenVisibleModels)) {
+    parsed.qwenVisibleModels = record.qwenVisibleModels
       .filter((value): value is string => typeof value === "string")
       .map((value) => value.trim())
       .filter((value) => value.length > 0);

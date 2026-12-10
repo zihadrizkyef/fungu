@@ -4123,13 +4123,19 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                     );
                   },
                 },
-                // Fungu (Q6): qwen terpasang + login (daftar model tidak kosong, termasuk
-                // status needs-login yang tidak dihitung) = sumber kesiapan yang sah
-                // (docs/fungu/qwen-cli.md §Perilaku produk 8). Sakelar AppSettings
-                // `qwenCliEnabled` baru ada di Q11 — saat itu gerbang ini wajib diberi
-                // gate `settings.qwenCliEnabled === true` seperti opencode di atas.
+                // Fungu (Q6+Q11): qwen hanya dihitung sebagai sumber kesiapan bila sakelar
+                // AppSettings hidup DAN binary terpasang + login (daftar model tidak kosong;
+                // status needs-login menghasilkan models kosong sehingga tidak dihitung) —
+                // docs/fungu/qwen-cli.md §Perilaku produk 8. Sakelar dibaca pada setiap
+                // pemeriksaan (pola opencode di atas) agar toggle langsung berlaku.
                 {
-                  isReady: async () => (await qwenCliService.getModels()).models.length > 0,
+                  isReady: async () => {
+                    const settings = await settingService.get();
+                    return (
+                      settings.qwenCliEnabled === true &&
+                      (await qwenCliService.getModels()).models.length > 0
+                    );
+                  },
                 },
               ],
               // 插件管理变更在 Window Host 成功返回后重推扩展进程的插件清单（§3.4），
