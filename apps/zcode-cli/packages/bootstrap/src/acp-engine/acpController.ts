@@ -118,8 +118,15 @@ export function createAcpController(
         // Giliran baru (admission atau drain) membatalkan hitungan idle; sebelum await apa pun.
         idleReaper.clear();
         const current = await ensureSession();
+        // Fungu: Plan adalah flag overlay submission (`intent.planEnabled`), bukan nilai
+        // `switchCollaborationMode` — UI return early untuk plan (SessionPane handleSwitchMode)
+        // supaya mode berlaku lewat submission berikutnya, jadi mesin ACP wajib membaca flag itu
+        // dari intent di sini. Tanpa ini mode engine tetap mode dasar saat session Plan aktif dan
+        // alur plan milik engine (mis. `exit_plan_mode` Qwen) tidak pernah terpicu.
         // `undefined` = mode absent: keep the live policy, never silently downgrade or upgrade.
-        if (payload.mode !== undefined) {
+        if (options?.intent?.planEnabled === true) {
+          current.setPolicy(descriptor.policyFromSessionMode("plan"));
+        } else if (payload.mode !== undefined) {
           current.setPolicy(descriptor.policyFromSessionMode(payload.mode));
         }
         // Giliran yang dijawab mesin lain sejak giliran engine ini terakhir; saat `session/load`

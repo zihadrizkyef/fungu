@@ -1275,6 +1275,25 @@ describe("qwen runtime: izin + mode final (Q9)", () => {
     );
     await session.close();
   });
+
+  // Temuan Q14 (app hidup): UI tidak mengirim `switchCollaborationMode` untuk Plan — flagnya
+  // ikut submission (`intent.planEnabled`), jadi controller wajib membacanya supaya mode engine
+  // benar-benar `plan` saat session Plan aktif (tanpa ini `exit_plan_mode` Qwen tidak terpicu).
+  it("applies intent.planEnabled from admission as engine mode plan (controller level)", async () => {
+    const peer = standardQwenPeer({ "session/prompt": answering(["ok"]) });
+    peer.currentModeId = "default";
+    const { controller } = createController(peer);
+    const receipt = await controller.admit("buat rencana dulu", selection, undefined, {
+      traceContext,
+      intent: { planEnabled: true },
+    });
+    if (receipt.kind === "started") await receipt.completion;
+    const modeCall = peer.received.find(
+      (m) => m.method === "session/set_config_option" && m.params?.configId === "mode",
+    );
+    expect(modeCall?.params).toMatchObject({ configId: "mode", value: "plan" });
+    void controller.close();
+  });
 });
 
 describe("qwen runtime: resume + catch-up + label agen (Q10)", () => {
