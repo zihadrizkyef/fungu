@@ -1,7 +1,7 @@
 # Draf prompt
 
 Status: 2026-12-04 versi pertama; **2026-12-09 flow A (intip node) dipilih dan diimplementasikan**
-(commit `a658995f`; [papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
+(commit `a658995f`; **2026-12-11: draf bisa diedit di kartu, dan Jalankan langsung menghapus draf**; [papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
 
 ## Masalah
 
@@ -39,10 +39,9 @@ dijalankan.
                  Jalankan             Hapus               Tutup
                      │                   │                   │
    composer chat baru terisi       toast Urungkan      draf tetap, node utuh
-   (project, teks, lampiran)             │
+   (project, teks, lampiran)             │             (teks hasil edit tersimpan)
                      │                   │
-           user tekan Enter ──► chat biasa; draf TETAP di kanvas,
-                                node ditandai "dipakai"
+   draf LANGSUNG hilang dari kanvas; user tekan Enter ──► chat biasa
 ```
 
 ### 1. Membuat draf
@@ -66,7 +65,8 @@ dijalankan.
 - **Kanvas**: node draf menempel ke node project-nya, border putus-putus, judul = baris pertama
   prompt (dipotong). Mengikuti gaya [Chat Nanti](chat-nanti.md): putus-putus = belum aktif.
 - **Klik node draf = membaca, bukan menjalankan.** Kartu baca muncul di samping kanan node
-  (lebar ±400 px): judul, teks prompt utuh (bisa digulir), umur draf, jumlah lampiran, nama
+  (lebar ±400 px): judul, teks prompt **yang bisa diedit di tempat** (textarea, bisa digulir),
+  umur draf, jumlah lampiran, nama
   project, chip lampiran, dan tombol **Jalankan** + **Hapus** + **X**.
 - Node yang dibaca menjadi solid; node dan garis lain diredupkan (pola yang sama dengan
   memilih node project). Node draf **tetap** di tempatnya; tidak ada chat, Host, atau kuota
@@ -75,6 +75,10 @@ dijalankan.
   melakukan fit ke node + kartu dengan lebar panel chat disisihkan, jadi kartu tidak tertutup
   panel. (Mockup menyembunyikan panel agar kartu lega; implementasi memilih tidak menyembunyikan
   panel supaya composer dan konteks chat tidak hilang — lihat Keputusan 6.)
+- **Edit**: teks di kartu langsung bisa diubah dan tersimpan otomatis ke store setiap berubah
+  (judul node ikut berubah). Teks tidak boleh kosong: bila dikosongkan, draf tetap menyimpan teks
+  terakhir yang valid dan **Jalankan** nonaktif sampai teks terisi lagi. Lampiran belum bisa
+  diubah di kartu.
 - Menutup kartu: **X**, tombol **Esc**, klik latar kanvas, atau klik node itu lagi. Setelah
   ditutup, kamera kembali ke fit node saja.
 - Keyboard: node draf bisa difokus dengan Tab; **Enter/Space** membuka kartu; difokus kembali
@@ -87,17 +91,18 @@ dijalankan.
 ### 3. Menjalankan draf
 
 - Dari kartu baca → **Jalankan**, dari menu klik kanan → **Jalankan**, atau dari baris sidebar.
+- Jalankan memakai teks hasil edit terakhir.
 - Hasilnya: composer chat baru untuk project itu terbuka dan **terisi** teks serta lampiran draf
   (jalur `onCreateTask({ projectId, hostId, initialPrompt, initialAttachments })`). Lampiran
   dipulihkan sebagai lampiran path; chip tampil dan siap dikirim seperti lampiran biasa. User
   masih bisa mengedit, lalu tekan Enter seperti biasa. Gambar/video dari draf menampilkan ikon
   jenis berkas (bukan thumbnail), karena yang tersimpan hanya path dan preview media lokal butuh
   otorisasi Host untuk path tersebut.
-- **Draf tidak dihapus dan tidak dipindah.** Kartu baca menutup, node tetap di kanvas, dan
-  `useCount` bertambah. Node menampilkan label **dipakai** (tooltip “dipakai N×”) supaya jelas
-  draf ini sudah pernah disalin ke composer.
+- **Draf langsung dihapus dari kanvas** begitu Jalankan ditekan: kartu baca menutup dan node
+  hilang. Tidak ada penanda "dipakai" dan tidak ada toast Urungkan, karena teks dan lampiran sudah
+  pindah ke composer.
 - Pengecekan kuota/login berjalan seperti chat biasa (gerbang yang sudah ada), karena pengiriman
-  lewat jalur yang sama. Setelah user menekan Enter, chat berjalan normal; draf tetap tersimpan.
+  lewat jalur yang sama. Setelah user menekan Enter, chat berjalan normal.
 
 ### 4. Mengelola draf
 
@@ -107,7 +112,7 @@ Klik kanan node/baris draf:
 - **Jalankan**
 - **Hapus** (dengan **Urungkan** di toast, seperti Selesai chat).
 
-Mengubah draf = Baca/Jalankan, edit di composer, lalu **Simpan draf** lagi (belum ada mode Ubah).
+Mengubah teks draf = edit langsung di kartu baca (tersimpan otomatis).
 
 ## Penyimpanan
 
@@ -127,10 +132,6 @@ Mengubah draf = Baca/Jalankan, edit di composer, lalu **Simpan draf** lagi (belu
     text: string;
     /** Lampiran sebagai rujukan path; tidak ada byte/base64 yang disimpan. */
     attachments?: PromptDraftAttachment[];
-    /** Jumlah kali draf disalin ke composer lewat Jalankan (badge "dipakai"). */
-    useCount?: number;
-    /** Waktu Jalankan terakhir, untuk tooltip "dipakai N× · <waktu>". */
-    lastUsedAt?: number;
     createdAt: number;
   }
 
@@ -166,9 +167,10 @@ Mengubah draf = Baca/Jalankan, edit di composer, lalu **Simpan draf** lagi (belu
    terbuka. Kartu tidak tertutup panel pada lebar jendela Desktop normal.
 5. **Esc**, klik latar, X, atau klik node lagi: kartu menutup; draf masih ada tanpa perubahan.
    Kamera kembali ke fit node.
-6. **Jalankan** dari kartu: composer chat baru project A terisi teks + lampiran; kartu menutup;
-   node tetap dan menampilkan badge **dipakai**. Kirim: chat berjalan biasa, draf tetap ada.
-7. Reload setelah Jalankan: badge "dipakai" dan `useCount` tetap.
+6. **Edit** teks di kartu: judul node ikut berubah, reload app tetap menyimpan hasil edit;
+   mengosongkan teks menonaktifkan Jalankan dan tidak menimpa draf.
+7. **Jalankan** dari kartu: composer chat baru project A terisi teks hasil edit + lampiran; kartu
+   menutup dan node draf **langsung hilang** (tanpa label "dipakai"). Reload: draf tetap tidak ada.
 8. Menu klik kanan node: **Baca**, **Jalankan**, **Hapus**. **Hapus** lalu **Urungkan**: draf
    kembali.
 9. Ada lampiran (gambar/kertas/berkas): Simpan draf menyimpan teks dan lampiran; reload app lalu
@@ -183,14 +185,16 @@ Mengubah draf = Baca/Jalankan, edit di composer, lalu **Simpan draf** lagi (belu
 2. Draf per perangkat (tidak sinkron antar laptop).
 3. Tidak ada "jalankan langsung"; selalu lewat composer.
 4. Draf tanpa project boleh, menempel ke node "tanpa proyek".
-5. Model/mode dan mode Ubah ditunda ke versi berikutnya.
+5. Model/mode ditunda ke versi berikutnya. Edit teks sudah ada sejak 2026-12-11; edit lampiran belum.
 6. **Flow dipilih 2026-12-09: A — Intip node** (dari [mockup kanvas](../../design/draf-flow-opsi.html)).
-   Klik node = baca di kartu samping, bukan langsung menjalankan; Jalankan menyalin dan draf tetap.
+   Klik node = baca/edit di kartu samping, bukan langsung menjalankan; Jalankan menyalin ke composer (draf lalu dihapus, lihat Keputusan 8).
    Alasan: perubahan paling kecil, node draf yang sudah ada dipakai apa adanya, dan “baca” tidak
    menghilangkan draf. Opsi B (papan draf) dan C (chip parkir) ditunda.
 7. Kartu baca **tidak menyembunyikan panel chat**. Mockup menyembunyikannya agar kartu lega;
    implementasi memilih panel tetap terbuka supaya composer/konteks tidak hilang, dengan kamera
    fit ke node + kartu dan lebar panel disisihkan. Bila pada lebar jendela sempit kartu tetap
    bertabrakan, kecilkan zoom kamera, bukan menutup panel.
-8. `useCount`/`lastUsedAt` bertambah **hanya** di jalur Jalankan (kartu, klik kanan, baris sidebar),
-   bukan saat Simpan draf atau saat Baca.
+8. **Diubah 2026-12-11**: Jalankan (kartu, klik kanan, baris sidebar) menghapus draf langsung.
+   Keputusan 6 awal menyimpan draf dengan badge "dipakai"; pengguna menilai itu tidak perlu.
+   `useCount`/`lastUsedAt`/`markDraftUsed` dihapus. Data lama yang masih membawa dua field itu tetap
+   terbaca (field tak dikenal diabaikan).

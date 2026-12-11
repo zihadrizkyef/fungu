@@ -99,7 +99,6 @@ export function CanvasScene({
   const worktreeAriaLabel = intl.formatMessage({
     id: "taskList.managedWorktreeLabel",
   });
-  const usedLabel = intl.formatMessage({ id: "promptDraft.usedBadge" });
 
   const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
     const active = isTaskActive(node.task);
@@ -132,7 +131,6 @@ export function CanvasScene({
       Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue) ||
       (laterProjectKeys?.has(projectKeyValue) ?? false) ||
       (readingDraftKey !== null && readingDraftKey !== node.key);
-    const usedCount = node.draft.useCount ?? 0;
     return (
       <CanvasDraftNodeView
         key={node.key}
@@ -142,12 +140,6 @@ export function CanvasScene({
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         title={firstPromptLine(node.draft.text) || untitledLabel}
-        usedCount={usedCount}
-        usedLabel={usedLabel}
-        usedTitle={intl.formatMessage(
-          { id: "promptDraft.usedTooltip" },
-          { count: String(usedCount) },
-        )}
         onKeyDown={onNodeKeyDown}
         onContextMenu={onOpenDraftMenu}
       />

@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Paperclip, Play, Trash2, X } from "lucide-react";
 import { useZCodeIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
 import { firstPromptLine } from "@/project-sidebar/canvas/canvas-model.js";
-import type { PromptDraft } from "@/store/promptDraftStore.js";
+import { usePromptDraftStore, type PromptDraft } from "@/store/promptDraftStore.js";
 
 /**
  * Umur draf untuk meta kartu baca. Dibuat di sini (bukan di store) supaya nilai selalu dihitung
@@ -45,8 +45,10 @@ export interface CanvasDraftReadCardProps {
  * Fungu: kartu baca draf (flow A, docs/fungu/draft-prompt.md §2, Keputusan 6–7).
  *
  * Klik node draf hanya membuka kartu ini — tidak ada chat, Host, atau kuota yang tersentuh.
- * Teks prompt dibaca utuh dan bisa digulir; Jalankan/Hapus tetap aksi eksplisit. Kartu fokus
- * sendiri saat dibuka supaya pengguna keyboard bisa langsung Tab ke tombolnya.
+ * Teks prompt bisa diedit di tempat dan tersimpan otomatis ke store setiap berubah; Jalankan/Hapus
+ * tetap aksi eksplisit. Teks tidak boleh kosong: bila dikosongkan, draf tetap menyimpan teks
+ * terakhir yang valid dan Jalankan dinonaktifkan. Kartu fokus sendiri saat dibuka supaya pengguna
+ * keyboard bisa langsung Tab ke tombolnya.
  */
 export function CanvasDraftReadCard({
   draft,
@@ -60,6 +62,9 @@ export function CanvasDraftReadCard({
 }: CanvasDraftReadCardProps) {
   const { intl } = useZCodeIntl();
   const rootRef = useRef<HTMLElement | null>(null);
+  const updateDraftText = usePromptDraftStore((state) => state.updateDraftText);
+  // Salinan lokal supaya pengguna bisa mengosongkan textarea sementara tanpa menimpa draf.
+  const [text, setText] = useState(draft.text);
   const title = firstPromptLine(draft.text) || intl.formatMessage({ id: "taskList.untitled" });
   const attachments = draft.attachments ?? [];
   const attachmentLabel =
@@ -115,7 +120,21 @@ export function CanvasDraftReadCard({
           <span aria-hidden="true">·</span>
           <span>{projectName}</span>
         </div>
-        <p className="fungu-canvas-readcard-text">{draft.text}</p>
+        <textarea
+          className="fungu-canvas-readcard-text"
+          data-testid={`fungu-canvas-draft-card-text-${draft.id}`}
+          aria-label={intl.formatMessage({ id: "promptDraft.textLabel" })}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            updateDraftText(draft.id, event.target.value);
+          }}
+          onKeyDown={(event) => {
+            // Ketikan tidak boleh sampai ke pintasan kanvas; Esc tetap menutup kartu.
+            event.stopPropagation();
+            if (event.key === "Escape") onClose();
+          }}
+        />
         {attachments.length > 0 ? (
           <div className="fungu-canvas-readcard-attachments">
             {attachments.map((attachment, index) => (
@@ -138,6 +157,7 @@ export function CanvasDraftReadCard({
           type="button"
           className="is-primary"
           data-testid={`fungu-canvas-draft-card-run-${draft.id}`}
+          disabled={!text.trim()}
           onClick={onRun}
         >
           <Play className="size-3.5" aria-hidden="true" />
@@ -152,9 +172,6 @@ export function CanvasDraftReadCard({
           <Trash2 className="size-3.5" aria-hidden="true" />
           <span>{intl.formatMessage({ id: "promptDraft.delete" })}</span>
         </button>
-        <span className="fungu-canvas-readcard-hint">
-          {intl.formatMessage({ id: "promptDraft.staysOnCanvas" })}
-        </span>
       </footer>
     </section>
   );

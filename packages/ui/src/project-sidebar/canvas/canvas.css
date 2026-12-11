@@ -946,9 +946,16 @@
 }
 
 .fungu-canvas-readcard-text {
-  min-height: 0;
+  width: 100%;
+  min-height: 96px;
   max-height: 220px;
   margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  resize: vertical;
   overflow: auto;
   overscroll-behavior: contain;
   color: var(--color-foreground);
@@ -1033,30 +1040,6 @@
 .fungu-canvas-readcard-foot button.is-danger {
   border-color: color-mix(in srgb, var(--fungu-canvas-danger) 32%, var(--color-border));
   color: var(--fungu-canvas-danger);
-}
-
-.fungu-canvas-readcard-hint {
-  margin-left: auto;
-  color: var(--color-foreground-subtle);
-  font-size: 10px;
-}
-
-/* Badge "dipakai": draf sudah pernah disalin ke composer (Keputusan 8). */
-.fungu-canvas-node-badge {
-  flex: none;
-  padding: 0 5px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  color: var(--fungu-canvas-brand);
-  font-size: 9px;
-  line-height: 14px;
-  opacity: 0.85;
-  white-space: nowrap;
-}
-
-.fungu-canvas-node.is-draft.is-selected .fungu-canvas-node-badge {
-  /* Node terpilih berlatar brand; badge harus ikut warna teks node, bukan brand. */
-  color: var(--fungu-canvas-brand-ink);
 }
 
 .fungu-canvas-empty {
