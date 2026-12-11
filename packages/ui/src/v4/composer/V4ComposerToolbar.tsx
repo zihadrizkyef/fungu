@@ -108,6 +108,8 @@ import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import { useClaudeAccountUsage, useClaudeComposerModels } from "@/claude-subscription/index.js";
 // Fungu: opencode (free models) group (docs/fungu/opencode-subscription.md).
 import { useOpencodeComposerModels } from "@/opencode-engine/index.js";
+// Fungu: grup model Qwen Code CLI (docs/fungu/qwen-cli.md).
+import { useQwenComposerModels } from "@/qwen-cli-engine/index.js";
 // Fungu: registry mesin luar (docs/fungu/mesin-luar-agnostik.md), pengganti cabang per provider.
 import {
   externalEngineHas,
@@ -926,6 +928,11 @@ function V4ComposerModelControlsImpl({
   const opencodeModelGroups = useOpencodeComposerModels({
     groupLabel: opencodeGroupLabel,
   }).groups;
+  // Fungu: satu grup "Qwen CLI" dari binary qwen lokal (sakelar Settings → Model ON);
+  // grup hanya muncul bila service siap — needs-login/unavailable tanpa grup (Q12).
+  const qwenModelGroups = useQwenComposerModels({
+    groupLabel: intl.formatMessage({ id: "chat.toolbar.model.qwenGroup" }),
+  }).groups;
   // Fungu: kuota akun Claude hanya bila provider aktif punya capability `quota`
   // (docs/fungu/kuota-claude-akun.md). Gerbang lewat registry, tanpa literal id provider.
   const claudeQuotaEnabled = externalEngineHas(effectiveConfig?.provider, "quota");
@@ -938,6 +945,7 @@ function V4ComposerModelControlsImpl({
       ...registryGroups,
       ...(claudeModelGroup ? [claudeModelGroup] : []),
       ...opencodeModelGroups,
+      ...qwenModelGroups,
     ];
   }, [
     claudeModelGroup,
@@ -945,6 +953,7 @@ function V4ComposerModelControlsImpl({
     modelGroupLabels,
     modelSelectionView,
     opencodeModelGroups,
+    qwenModelGroups,
   ]);
 
   // 修复：恢复「管理模型」入口（老版 onManageModels = 打开设置页并定位模型供应商区）。

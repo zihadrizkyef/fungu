@@ -172,6 +172,8 @@ export const ServiceChannels = {
   ClaudeCli: "claude-cli-service",
   /** Fungu: opencode (free models) via the local `opencode` binary (desktop local Host only). */
   Opencode: "opencode-service",
+  /** Fungu: Qwen Code CLI via the local `qwen` binary (desktop local Host only). */
+  QwenCli: "qwen-cli-service",
   /** 本地 usage 统计服务 */
   UsageStats: "usage-stats",
   /** Coding Plan 订阅购买服务 */

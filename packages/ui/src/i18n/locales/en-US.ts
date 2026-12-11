@@ -4389,6 +4389,23 @@ const enUS: Record<string, string> = {
     "Models reported by opencode, grouped by provider. Checked models appear in the chat model picker.",
   "settings.opencodeFree.modelsUnavailable":
     "opencode did not report any model. Sign in to opencode and recheck.",
+  "settings.qwenCli.title": "Qwen CLI",
+  "settings.qwenCli.description":
+    "Use the models your installed qwen reports. Fungu runs the qwen command and never reads your account or credentials.",
+  "settings.qwenCli.statusLabel": "qwen",
+  "settings.qwenCli.status.checking": "Checking the qwen command…",
+  "settings.qwenCli.status.ready": "Version {version}.",
+  "settings.qwenCli.status.notFound": "The qwen command was not found. Install qwen, then recheck.",
+  "settings.qwenCli.status.failed": "The qwen command could not run.",
+  "settings.qwenCli.recheck": "Recheck",
+  "settings.qwenCli.loginLabel": "Sign in",
+  "settings.qwenCli.loginHint":
+    "Run `qwen` in a terminal, then `/auth` to sign in. Important: also select your model/provider inside `/auth` — credentials alone are not enough.",
+  "settings.qwenCli.modelsLabel": "Models in the composer",
+  "settings.qwenCli.modelsDescription":
+    "Models reported by your Qwen account. Checked models appear in the chat model picker.",
+  "settings.qwenCli.modelsUnavailable":
+    "qwen did not report any model. Recheck, or reinstall qwen if needed.",
   "settings.browser.control.description":
     "Enable the official Browser Use plugin so new sessions can access and control web pages in the built-in browser.",
   "settings.browser.control.enabledToast": "Built-in browser control enabled",
@@ -6873,6 +6890,7 @@ const enUS: Record<string, string> = {
   "chat.toolbar.model.claudeGroup": "Claude CLI",
   "chat.toolbar.model.opencodeGroup": "Opencode CLI",
   "chat.toolbar.model.opencodeGroupItem": "Opencode CLI · {provider}",
+  "chat.toolbar.model.qwenGroup": "Qwen CLI",
   "chat.toolbar.claudeLogin": "Login Claude",
   "chat.toolbar.claudeLogin.waiting": "Waiting for login…",
   "chat.toolbar.claudeLogin.cancel": "Cancel",

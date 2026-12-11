@@ -376,6 +376,10 @@ export interface AppSettings {
   opencodeFreeEnabled?: boolean;
   /** Fungu: opencode model values shown in the composer. Missing = all free models. */
   opencodeVisibleModels?: string[];
+  /** Fungu: Qwen Code CLI through the user's own `qwen` binary (docs/fungu/qwen-cli.md). */
+  qwenCliEnabled?: boolean;
+  /** Fungu: opaque Qwen model ids (`QwenModel.value`) shown in the composer. Missing = all models. */
+  qwenVisibleModels?: string[];
   /** token 预算提醒；新建或冷恢复时读取，已有 Runtime 保持原值。默认关闭。 */
   totalTokensReminderEnabled?: boolean;
   /** Agent 是否总在后台运行；新建或冷恢复时读取，已有 Runtime 保持原值。默认开启。 */

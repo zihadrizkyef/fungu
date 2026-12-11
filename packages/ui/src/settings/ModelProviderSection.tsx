@@ -48,6 +48,8 @@ import { ClaudeSubscriptionCard } from "@/claude-subscription/index.js";
 import { useClaudeSubscription } from "@/claude-subscription/useClaudeSubscription.js";
 import { OpencodeFreeCard } from "@/opencode-engine/index.js";
 import { useOpencodeFreeSettings } from "@/opencode-engine/index.js";
+import { QwenCliCard } from "@/qwen-cli-engine/index.js";
+import { useQwenCliSettings } from "@/qwen-cli-engine/index.js";
 import { ProviderTemplatePicker } from "./model-provider-section/ProviderTemplatePicker.js";
 import type { CodingPlanLoginOptions } from "./model-provider-section/codingPlanPricingCards.js";
 import { useModelProviderNavigation } from "./model-provider-section/useModelProviderNavigation.js";
@@ -683,6 +685,8 @@ export function ModelProviderSection({
   const claudeSubscription = useClaudeSubscription();
   // Opencode (Free): pola yang sama, tetap satu pemilik state (docs/fungu/opencode-subscription.md).
   const opencodeFree = useOpencodeFreeSettings();
+  // Qwen CLI: pola yang sama, satu pemilik state (docs/fungu/qwen-cli.md).
+  const qwenCli = useQwenCliSettings();
   const { navigationGroups, navigationItems, selectedNavItem, navigationUnavailable } =
     useModelProviderNavigation({
       presetProviders,
@@ -691,6 +695,8 @@ export function ModelProviderSection({
       claudeSubscriptionTone: claudeSubscription.tone,
       opencodeFreeAvailable: opencodeFree.available,
       opencodeFreeTone: opencodeFree.tone,
+      qwenCliAvailable: qwenCli.available,
+      qwenCliTone: qwenCli.tone,
       entitledAccountProviderIds,
       modelProvidersLoading: loading,
       displayOrder,
@@ -1200,6 +1206,8 @@ export function ModelProviderSection({
         <ClaudeSubscriptionCard claude={claudeSubscription} />
       ) : selectedNavItem?.type === "opencodeFree" ? (
         <OpencodeFreeCard opencode={opencodeFree} />
+      ) : selectedNavItem?.type === "qwenCli" ? (
+        <QwenCliCard qwen={qwenCli} />
       ) : (
         <ModelProviderSectionDetail
           connectionSelections={effectiveConnectionSelections}

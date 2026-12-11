@@ -2,11 +2,9 @@
 // model (semua provider), kebijakan mode, env, klasifikasi error. Bagian node/spawn (T4), pemetaan
 // tool (T7), dan runtime (T6) punya tes masing-masing dan tidak diimpor di sini.
 import { describe, expect, it } from "vitest";
+import { AcpClient, AcpRpcError, acpPromptBlocks } from "@zcode/shared/acp";
 import {
-  AcpClient,
-  AcpRpcError,
   OPENCODE_ASK_CONFIG,
-  acpPromptBlocks,
   buildOpencodeEnv,
   classifyOpencodeError,
   groupOpencodeModels,

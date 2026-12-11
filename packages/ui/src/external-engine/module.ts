@@ -4,7 +4,7 @@
  */
 export const externalEngineUiModule = {
   id: "external-engine-ui",
-  requires: ["claude-cli", "opencode", "shared", "ui"],
+  requires: ["claude-cli", "opencode", "qwen-cli", "shared", "ui"],
   provides: ["external-engine-ui"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;

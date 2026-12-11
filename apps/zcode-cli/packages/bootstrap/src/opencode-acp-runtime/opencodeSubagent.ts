@@ -11,6 +11,7 @@
  */
 import { SessionEventType, createSessionId, createToolCallId, type Logger, type SessionStorePort } from "@zcode/contracts";
 import type { OpencodeChildUpdate } from "@zcode/shared/opencode";
+import type { AcpEngineStreamHooks } from "../acp-engine/index.js";
 import {
   ExternalChildTranscript,
   saveExternalToolPart,
@@ -18,7 +19,7 @@ import {
   type ExternalEngineControllerDeps,
 } from "../external-engine/index.js";
 import { readRawInput } from "./opencodeTools.js";
-import { handleAcpUpdate, type OpencodeStreamPort } from "./opencodeStream.js";
+import { handleAcpUpdate, opencodeStreamHooks, type OpencodeStreamPort } from "./opencodeStream.js";
 import { OPENCODE_AGENT_NAME, type OpencodeActiveTurn, type OpencodeToolRecord } from "./opencodeTurn.js";
 
 const SUBAGENT_TOOL_NAMES = new Set(["subagent", "task"]);
@@ -42,6 +43,11 @@ export interface OpencodeSubagentDeps {
   sessionStore: () => SessionStorePort | undefined;
   workingDirectory: string;
   logger?: Logger;
+  /**
+   * Hook stream dari descriptor engine (Q3b): update anak dipetakan persis seperti sesi induk,
+   * jadi keduanya wajib memakai hook yang sama. Default = `opencodeStreamHooks` (pemanggil lama).
+   */
+  streamHooks?: AcpEngineStreamHooks;
 }
 
 /** Fakta peluncuran tool `subagent` induk, juga saat rawInput belum lengkap. */
@@ -238,6 +244,8 @@ export class OpencodeSubagentTracker {
     });
     const tools = new Map<string, OpencodeToolRecord>();
     const streamPort: OpencodeStreamPort = {
+      // Update anak dipetakan persis seperti sesi induk, jadi hook-nya dari descriptor yang sama.
+      ...(this.deps.streamHooks ?? opencodeStreamHooks),
       workingDirectory: this.deps.workingDirectory,
       tools,
       emit: (_turn, type, payload) => transcript.emitEvent(type, payload),

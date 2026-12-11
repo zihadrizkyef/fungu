@@ -36,6 +36,7 @@ import {
   IVoiceInputService,
   IClaudeCliService,
   IOpencodeService,
+  IQwenCliService,
   IUsageStatsService,
   ICodingPlanSubscriptionService,
   IClientConfigService,
@@ -120,6 +121,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
   /** Fungu: desktop base attachment only, same switch as device sync state. */
   readonly claudeCliService?: IClaudeCliService;
   readonly opencodeService?: IOpencodeService;
+  readonly qwenCliService?: IQwenCliService;
   readonly usageStatsService: IUsageStatsService;
   readonly codingPlanSubscriptionService: ICodingPlanSubscriptionService;
   readonly clientConfigService: IClientConfigService;
@@ -313,6 +315,12 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.opencodeService = options.deviceSyncStateService
       ? ProxyChannel.toService<IOpencodeService>(
           channelClient.getChannel(IOpencodeService.channelName),
+        )
+      : undefined;
+    // Fungu: Qwen Code CLI menjalankan binary `qwen` lokal; sakelar sama dengan claudeCliService.
+    this.qwenCliService = options.deviceSyncStateService
+      ? ProxyChannel.toService<IQwenCliService>(
+          channelClient.getChannel(IQwenCliService.channelName),
         )
       : undefined;
     this.usageStatsService = ProxyChannel.toService<IUsageStatsService>(

@@ -21,6 +21,7 @@ import { CircleIcon, LoaderCircle } from "lucide-react";
 import { ProviderStatusIndicator } from "./ProviderStatusIndicator.js";
 import { CLAUDE_SUBSCRIPTION_TONE_CLASS } from "@/claude-subscription/contract.js";
 import { OPENCODE_FREE_TONE_CLASS } from "@/opencode-engine/contract.js";
+import { QWEN_CLI_TONE_CLASS } from "@/qwen-cli-engine/contract.js";
 import { cn } from "@/components/lib/utils.js";
 
 import {
@@ -83,18 +84,21 @@ export function resolveModelProviderSideNavLabel(item: ModelProviderNavItem): st
   return item.label;
 }
 
-/** 右侧状态点：Claude 订阅 / Opencode (Free) 显示二进制状态，其余 provider 显示连接状态。 */
+/** 右侧状态点：Claude 订阅 / Opencode (Free) / Qwen CLI 显示二进制状态，其余 provider 显示连接状态。 */
 function ModelProviderNavStatus({ item }: { item: ModelProviderNavItem }) {
-  if (item.type === "claudeSubscription" || item.type === "opencodeFree") {
+  if (item.type === "claudeSubscription" || item.type === "opencodeFree" || item.type === "qwenCli") {
     const toneClass =
       item.type === "claudeSubscription"
         ? CLAUDE_SUBSCRIPTION_TONE_CLASS[item.tone]
-        : OPENCODE_FREE_TONE_CLASS[item.tone];
+        : item.type === "opencodeFree"
+          ? OPENCODE_FREE_TONE_CLASS[item.tone]
+          : QWEN_CLI_TONE_CLASS[item.tone];
     return (
       <CircleIcon
         aria-hidden="true"
         data-claude-status={item.type === "claudeSubscription" ? item.tone : undefined}
         data-opencode-status={item.type === "opencodeFree" ? item.tone : undefined}
+        data-qwen-status={item.type === "qwenCli" ? item.tone : undefined}
         className={cn(
           "size-2 shrink-0 fill-current max-md:absolute max-md:right-1 max-md:bottom-1 max-md:rounded-full max-md:ring-2 max-md:ring-card",
           toneClass,

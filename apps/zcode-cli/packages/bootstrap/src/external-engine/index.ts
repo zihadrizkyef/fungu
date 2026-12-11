@@ -45,7 +45,7 @@ export {
   type ExternalToolRecord,
 } from "./toolLifecycle.js";
 export { createIdleReaper, type IdleReaper, type IdleReaperDeps } from "./idleReaper.js";
-export { isAllowAnswer, isRememberAnswer } from "./permissionAnswer.js";
+export { isAllowAnswer, isRememberAnswer, planApprovalFeedback } from "./permissionAnswer.js";
 export {
   applyQuestionAnswersToInput,
   ASK_USER_QUESTION_TOOL_NAME,
