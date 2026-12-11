@@ -196,4 +196,9 @@ export interface ProjectSidebarProps {
    * panel chat yang sedang disembunyikan.
    */
   onRequestChatPanelVisible?: () => void;
+  /**
+   * Fungu: klik latar kanvas menyembunyikan panel chat. Shell memberi fungsi yang sama dengan tombol X
+   * di kartu chat; `undefined` saat X tidak tampil (mis. full view atau panel sudah tersembunyi).
+   */
+  onRequestChatPanelHidden?: () => void;
 }

@@ -95,6 +95,7 @@ export const CanvasView = memo(function CanvasView({
   laterProjectKeys,
   onSetProjectLater,
   chatPanelHidden = false,
+  onRequestChatPanelHidden,
   promptDrafts = NO_PROMPT_DRAFTS,
   runDraft,
   deleteDraft,
@@ -503,6 +504,9 @@ export const CanvasView = memo(function CanvasView({
       setHintHidden(true);
       closeMenu();
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
+      // Fungu: klik latar (bukan node) menyembunyikan panel chat, sama seperti tombol X. Klik node
+      // dilewati karena membuka chat akan menampilkan panel lagi (tidak berkedip).
+      if (!nodeElement) onRequestChatPanelHidden?.();
       const key = nodeElement?.dataset.canvasNodeKey;
       const node = key ? (modelRef.current?.nodeByKey.get(key) ?? null) : null;
       // Handel tepi node memulai resize, bukan geser node (docs/fungu/kanvas.md).
@@ -580,6 +584,7 @@ export const CanvasView = memo(function CanvasView({
       commitCamera,
       endDrag,
       holdHudAside,
+      onRequestChatPanelHidden,
       updateNoteGeometry,
     ],
   );
