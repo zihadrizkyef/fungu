@@ -40,6 +40,7 @@ import type { ISkillSyncService } from "./skill-sync/skillSync.js";
 import type { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
 import type { IClaudeCliService } from "./claude-cli/index.js";
 import type { IOpencodeService } from "./opencode/index.js";
+import type { IQwenCliService } from "./qwen-cli/index.js";
 import type { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 import type {
   IExtensionGrantsService,
@@ -111,6 +112,8 @@ export interface IServiceAccessor {
   readonly claudeCliService?: IClaudeCliService;
   /** Fungu: desktop local Host only — opencode (free models) via the local `opencode` binary. */
   readonly opencodeService?: IOpencodeService;
+  /** Fungu: desktop local Host only — Qwen Code CLI via the local `qwen` binary. */
+  readonly qwenCliService?: IQwenCliService;
   /** 仅桌面本机 Host 注册：数据同步页模型提供商的 Provisioning lane 状态与重试。 */
   readonly providerProvisioningStatusService?: IProviderProvisioningStatusService;
   /** 仅桌面本机 Host 注册：扩展（docs/plugins/extension-host.md）。Web / 手机 / 远端不提供。 */

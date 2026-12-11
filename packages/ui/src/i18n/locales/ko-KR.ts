@@ -304,6 +304,9 @@ const koKR: Record<string, string> = {
   "project.canvasNoteMenu": "메모 작업",
   "project.canvasNoteEdit": "편집",
   "project.canvasNoteDelete": "삭제",
+  "project.canvasNoteDetach": "프로젝트에서 분리",
+  "project.canvasNoteAttachTo": "프로젝트에 붙이기…",
+  "project.canvasNoteToggleCheckbox": "체크박스 전환",
   "project.canvasNoteDeleted": "메모 삭제됨",
   "project.canvasNotePlaceholder": "메모 작성…",
   "promptDraft.save": "초안 저장",
@@ -1244,6 +1247,8 @@ const koKR: Record<string, string> = {
   "commandCenter.section.commands": "빠른 동작",
   "commandCenter.section.conversations": "작업",
   "commandCenter.section.files": "파일",
+  "commandCenter.section.notes": "메모",
+  "commandCenter.noteSnippetEmpty": "빈 메모",
   "commandCenter.empty.recentChanges": "현재 작업에 최근 변경 사항이 없습니다",
   "commandCenter.empty.recentTasks": "최근 작업이 없습니다",
   "commandCenter.moreResults": "결과 더 보기",
@@ -6354,6 +6359,25 @@ const koKR: Record<string, string> = {
   "chat.toolbar.combined.effort": "강도",
   "chat.toolbar.combined.selectModel": "모델 선택",
   "chat.toolbar.model.label": "모델 선택",
+  "chat.toolbar.model.qwenGroup": "Qwen CLI",
+
+  "settings.qwenCli.title": "Qwen CLI",
+  "settings.qwenCli.description":
+    "설치된 qwen이 보고하는 모델을 사용합니다. Fungu는 qwen 명령만 실행하며 계정이나 자격 증명은 절대 읽지 않습니다.",
+  "settings.qwenCli.statusLabel": "qwen",
+  "settings.qwenCli.status.checking": "qwen 명령 확인 중…",
+  "settings.qwenCli.status.ready": "버전 {version}.",
+  "settings.qwenCli.status.notFound": "qwen 명령을 찾을 수 없습니다. qwen을 설치한 후 다시 확인하세요.",
+  "settings.qwenCli.status.failed": "qwen 명령을 실행할 수 없습니다.",
+  "settings.qwenCli.recheck": "다시 확인",
+  "settings.qwenCli.loginLabel": "로그인",
+  "settings.qwenCli.loginHint":
+    "터미널에서 `qwen`을 실행한 뒤 `/auth`로 로그인하세요. 중요: `/auth` 안에서 모델/제공자도 선택해야 합니다. 자격 증명만으로는 부족합니다.",
+  "settings.qwenCli.modelsLabel": "입력창에 표시할 모델",
+  "settings.qwenCli.modelsDescription":
+    "Qwen 계정이 보고한 모델입니다. 체크한 모델은 채팅 모델 선택기에 표시됩니다.",
+  "settings.qwenCli.modelsUnavailable":
+    "qwen이 모델을 보고하지 않았습니다. 다시 확인하거나 필요하면 qwen을 다시 설치하세요.",
   "chat.toolbar.draftConfigWriteFailed": "구성을 업데이트하지 못했습니다. 다시 시도하세요.",
   "chat.toolbar.model.description":
     "이 작업에 사용할 모델을 선택합니다. 단축키로 모델 메뉴를 열 수 있습니다.",

@@ -4,6 +4,7 @@
  */
 import { CLAUDE_CLI_PROVIDER_ID } from "@zcode/shared/claude-cli";
 import { OPENCODE_PROVIDER_ID } from "@zcode/shared/opencode";
+import { QWEN_CLI_PROVIDER_ID } from "@zcode/shared/qwen-cli";
 import { decodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import type { ExternalEngineCapability, ExternalEngineUiDescriptor } from "./contract.js";
 
@@ -21,6 +22,13 @@ export const EXTERNAL_ENGINE_UI_DESCRIPTORS: readonly ExternalEngineUiDescriptor
   },
   {
     providerId: OPENCODE_PROVIDER_ID,
+    capabilities: new Set<ExternalEngineCapability>(["idleReap", "autoTitle"]),
+  },
+  {
+    // Capability persis tabel docs/fungu/qwen-cli.md §Capability (keputusan Q1): effort/quota/
+    // login/steer/retry tidak; autoTitle ya (jalur `session_info_update`, berisiko — probe Q0/Q7
+    // tidak mengamati update judul, fallback judul prompt pertama milik core); idleReap ya.
+    providerId: QWEN_CLI_PROVIDER_ID,
     capabilities: new Set<ExternalEngineCapability>(["idleReap", "autoTitle"]),
   },
 ];

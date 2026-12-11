@@ -279,6 +279,7 @@ export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/ind
 export type { IDataSyncCategoryService } from "./data-sync/index.js";
 export { IClaudeCliService } from "./claude-cli/index.js";
 export { IOpencodeService } from "./opencode/index.js";
+export { IQwenCliService } from "./qwen-cli/index.js";
 export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 export {
   IExtensionGrantsService,

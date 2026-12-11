@@ -86,4 +86,10 @@ export interface CanvasViewProps {
   runDraft?: (draft: PromptDraft) => void;
   /** Fungu: Hapus draf dari menu node; memakai toast Urungkan yang sama dengan sidebar. */
   deleteDraft?: (draft: PromptDraft) => void;
+  /**
+   * Fungu: semua project milik Host (bukan hanya yang difokuskan). Catatan yang project-nya tidak
+   * ada lagi di sini tampil sebagai catatan bebas, bukan tersembunyi (docs/fungu/catatan-kanvas.md
+   * §Penyimpanan). Tanpa prop ini perilaku lama (tersembunyi) tetap berlaku.
+   */
+  knownProjectIds?: ReadonlySet<string>;
 }

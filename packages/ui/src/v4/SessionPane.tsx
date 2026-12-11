@@ -400,6 +400,7 @@ import {
   useClaudeQuotaContinue,
 } from "@/claude-subscription/index.js";
 import { useOpencodeModelReadiness } from "@/opencode-engine/index.js";
+import { useQwenModelReadiness } from "@/qwen-cli-engine/index.js";
 import {
   combineExternalEngineReadiness,
   externalEngineHas,
@@ -1865,10 +1866,17 @@ export function SessionPane({
   // Fungu: opencode models are a usable source without a ZCode provider or Claude
   // (docs/fungu/opencode-subscription.md § Gerbang kesiapan). The gate stays generic.
   const opencodeModelReadiness = useOpencodeModelReadiness();
+  // Fungu: Qwen juga sumber model mesin luar (docs/fungu/qwen-cli.md); gate tetap generik.
+  const qwenModelReadiness = useQwenModelReadiness();
   const claudeModelReadiness = useClaudeModelReadiness({ workspaceIdentity });
   const externalEngineReadiness = useMemo(
-    () => combineExternalEngineReadiness([claudeModelReadiness, opencodeModelReadiness]),
-    [claudeModelReadiness, opencodeModelReadiness],
+    () =>
+      combineExternalEngineReadiness([
+        claudeModelReadiness,
+        opencodeModelReadiness,
+        qwenModelReadiness,
+      ]),
+    [claudeModelReadiness, opencodeModelReadiness, qwenModelReadiness],
   );
   const {
     agentStartupAllowed: providerAgentStartupAllowed,

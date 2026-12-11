@@ -1,0 +1,1518 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fokus di Kanvas — 5 Opsi (Fungu)</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--fg);
+    font-family:"Segoe UI","Segoe UI Symbol",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    background:var(--stage);
+    -webkit-font-smoothing:antialiased;
+  }
+  [hidden]{display:none !important}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  /* Ikon inline selalu diperkecil; tanpa ini SVG tanpa atribut width memakai 300×150. */
+  svg{display:block;width:14px;height:14px;flex:none}
+  :where(button,[tabindex]):focus-visible{outline:2px solid var(--brand-line);outline-offset:2px}
+
+  /* ---------- Tokens: Fungu warm palette ---------- */
+  :root[data-theme="dark"]{
+    --stage:#13100d;--stage2:#191510;
+    --app:#1e1a16;--titlebar:#241f1a;--canvas:#191510;--dot:rgba(250,247,242,.11);
+    --panel:#241f1a;--popover:#2a241d;--card:#221d18;
+    --border:rgba(250,247,242,.10);--border-strong:rgba(250,247,242,.20);
+    --edge:rgba(214,208,197,.32);
+    --fg:#efece7;--fg2:rgba(239,236,231,.66);--fg3:rgba(239,236,231,.40);
+    --surface:rgba(250,247,242,.05);--surface2:rgba(250,247,242,.09);
+    --brand:#e59a2e;--brand-soft:rgba(229,154,46,.13);--brand-line:rgba(229,154,46,.52);--brand-ink:#241a0b;
+    --proj:#8f9d48;--proj-soft:rgba(143,157,72,.13);
+    --task:#b4772f;--task-soft:rgba(180,119,47,.13);
+    --danger:#e0604d;--ok:#8fb56a;
+    --shadow:0 26px 64px rgba(0,0,0,.52),0 4px 14px rgba(0,0,0,.32);
+    --scrim:rgba(12,9,6,.42);
+  }
+  :root[data-theme="light"]{
+    --stage:#ece5d9;--stage2:#f6f1e8;
+    --app:#faf7f2;--titlebar:#f4efe6;--canvas:#f4efe6;--dot:rgba(43,38,32,.16);
+    --panel:#ffffff;--popover:#ffffff;--card:#fffdf9;
+    --border:rgba(43,38,32,.12);--border-strong:rgba(43,38,32,.24);
+    --edge:rgba(43,38,32,.3);
+    --fg:#2b2620;--fg2:rgba(43,38,32,.64);--fg3:rgba(43,38,32,.42);
+    --surface:rgba(43,38,32,.04);--surface2:rgba(43,38,32,.08);
+    --brand:#b86f0c;--brand-soft:rgba(184,111,12,.10);--brand-line:rgba(184,111,12,.5);--brand-ink:#fff8ec;
+    --proj:#6f7d2f;--proj-soft:rgba(111,125,47,.10);
+    --task:#9a5f24;--task-soft:rgba(154,95,36,.09);
+    --danger:#b4432f;--ok:#5d7d3a;
+    --shadow:0 26px 60px rgba(50,40,24,.20),0 4px 12px rgba(50,40,24,.10);
+    --scrim:rgba(70,58,40,.20);
+  }
+
+  /* ---------- Board chrome ---------- */
+  .board{
+    position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;
+    height:44px;padding:0 18px;border-bottom:1px solid var(--border);
+    background:color-mix(in oklab,var(--stage) 84%,transparent);backdrop-filter:blur(10px);
+  }
+  .board .mark{width:18px;height:18px;border-radius:6px;background:var(--brand);position:relative;flex:none}
+  .board .mark::after{content:"";position:absolute;inset:5px 4px 4px;border-radius:4px 4px 2px 2px;background:var(--brand-ink);opacity:.85}
+  .board b{font-size:12px;font-weight:650;letter-spacing:.01em}
+  .board .sep{width:1px;height:16px;background:var(--border)}
+  .board .meta{font-size:11px;color:var(--fg3)}
+  .board .sp{flex:1}
+  .theme-btn{
+    width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--fg2);
+    border:1px solid var(--border);
+  }
+  .theme-btn:hover{background:var(--surface);color:var(--fg)}
+  .theme-btn svg{width:15px;height:15px}
+
+  .page{max-width:1500px;margin:0 auto;padding:20px 18px 36px}
+  .intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:2px 2px 14px}
+  .intro h1{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .intro p{margin:4px 0 0;font-size:11.5px;line-height:1.55;color:var(--fg2);max-width:760px}
+  .intro .tip{font-size:10.5px;color:var(--fg3);white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .intro .tip i{width:6px;height:6px;border-radius:50%;background:var(--brand);display:inline-block}
+
+  /* ---------- Option tabs ---------- */
+  .tabs{display:flex;gap:6px;margin-bottom:16px}
+  .tab{
+    flex:1;min-width:0;display:flex;align-items:flex-start;gap:9px;text-align:left;
+    padding:9px 11px;border:1px solid transparent;border-radius:9px;color:var(--fg2);
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  .tab:hover{background:var(--surface);color:var(--fg)}
+  .tab .k{
+    flex:none;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;
+    font-family:ui-monospace,Consolas,monospace;font-size:10px;font-weight:700;
+    border:1px solid var(--border);color:var(--fg3);margin-top:1px;
+  }
+  .tab .tx{min-width:0}
+  .tab b{display:block;font-size:12px;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tab small{display:block;font-size:10px;color:var(--fg3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tab.on{background:var(--panel);border-color:var(--border-strong);box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
+  .tab.on .k{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+
+  /* ---------- Stage head ---------- */
+  .stagebar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 2px 10px}
+  .stagebar .opt-head{display:flex;align-items:baseline;gap:9px;min-width:0}
+  .tag{
+    font-family:ui-monospace,Consolas,monospace;font-size:9.5px;font-weight:700;letter-spacing:.08em;
+    color:var(--brand);background:var(--brand-soft);border:1px solid var(--brand-line);
+    border-radius:4px;padding:2px 6px;white-space:nowrap;
+  }
+  .stagebar h2{margin:0;font-size:13.5px;font-weight:650;white-space:nowrap}
+  .stagebar .kind{font-size:10.5px;color:var(--fg3);white-space:nowrap}
+  .stagebar .tagline{font-size:11px;color:var(--fg2);margin:5px 0 0}
+  .head-l{min-width:0}
+  .seg{display:flex;gap:2px;padding:2px;background:var(--surface);border:1px solid var(--border);border-radius:8px;flex:none}
+  .seg button{padding:5px 10px;border-radius:6px;font-size:10.5px;color:var(--fg2);white-space:nowrap}
+  .seg button:hover{color:var(--fg);background:var(--surface2)}
+  .seg button.on{background:var(--panel);color:var(--fg);border:1px solid var(--border);padding:4px 9px}
+
+  /* ---------- App frame ---------- */
+  .vp{
+    position:relative;border:1px solid var(--border);border-radius:14px;overflow:hidden;
+    background:var(--stage2);box-shadow:var(--shadow);
+  }
+  .app-outer{position:relative;width:100%;overflow:hidden}
+  .app{
+    position:absolute;left:0;top:0;width:1440px;height:800px;display:flex;flex-direction:column;
+    background:var(--app);transform-origin:0 0;
+  }
+  .titlebar{
+    flex:none;height:40px;display:flex;align-items:center;gap:9px;padding:0 12px;
+    background:var(--titlebar);border-bottom:1px solid var(--border);font-size:11.5px;
+  }
+  .avatar{width:17px;height:17px;border-radius:50%;background:var(--brand);display:grid;place-items:center;flex:none}
+  .avatar span{width:7px;height:7px;border-radius:2px;background:var(--brand-ink);opacity:.9}
+  .titlebar b{font-size:11.5px;font-weight:600}
+  .titlebar .crumb{color:var(--fg3);font-size:10.5px;display:flex;align-items:center;gap:6px}
+  .titlebar .sp{flex:1}
+  .winctl{display:flex;align-items:center;gap:13px;color:var(--fg3)}
+  .winctl svg{width:11px;height:11px}
+
+  .surface{position:relative;flex:1;min-height:0;display:flex}
+  .canvas{
+    position:absolute;inset:0;overflow:hidden;background:var(--canvas);touch-action:none;
+    background-image:radial-gradient(circle,var(--dot) 0 1px,transparent 1.15px);
+    background-size:22px 22px;
+  }
+  .scene{position:absolute;inset:0}
+  .edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .edges path{fill:none;stroke:var(--edge);stroke-width:1.6}
+
+  /* ---------- Nodes ---------- */
+  .node{
+    position:absolute;display:flex;align-items:center;gap:7px;padding:0 9px;
+    border:2px solid var(--task);border-radius:7px;background:var(--task-soft);
+    color:var(--fg);font-size:12.4px;font-weight:600;line-height:1.22;
+    box-shadow:0 1px 2px rgba(0,0,0,.16);transition:opacity .15s,box-shadow .15s,background .15s,border-color .15s;
+    text-align:left;
+  }
+  .node.proj{border-color:var(--proj);background:var(--proj-soft);font-size:13px;font-weight:620}
+  .node .t{min-width:0;flex:1;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .node.proj .t{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}
+  .node .count{
+    flex:none;margin-left:auto;padding:2px 5px;border-radius:99px;font-size:9.5px;line-height:1;
+    color:var(--fg2);background:color-mix(in srgb,var(--fg) 8%,transparent);font-variant-numeric:tabular-nums;
+  }
+  .node .chev{width:9px;height:9px;flex:none;color:var(--fg3)}
+  .node .dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--brand)}
+  .node .dot.attn{background:var(--danger)}
+  .node .unread{position:absolute;top:7px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--canvas)}
+  .node.ghost{border-style:dashed;opacity:.55}
+  .node.ghost:hover{opacity:.92}
+  .node.later{border-style:dashed;opacity:.34}
+  .node.dimmed{opacity:.5}
+  .node.dimmed:hover{opacity:.78}
+  .node.faded{opacity:.16}
+  .node.active{border-color:var(--brand);background:var(--brand);color:var(--brand-ink);box-shadow:0 6px 22px color-mix(in srgb,var(--brand) 32%,transparent)}
+  .node.active .t,.node.active .chev{color:inherit}
+  .node.active .cb{background:var(--brand-ink);border-color:var(--brand-ink);color:var(--brand)}
+  .node.spot{box-shadow:0 0 0 1px var(--brand),0 0 34px color-mix(in srgb,var(--brand) 55%,transparent),0 10px 30px rgba(0,0,0,.4);z-index:3}
+
+  .sweep{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);overflow:visible;pointer-events:none;filter:drop-shadow(0 0 3px var(--brand))}
+  .sweep rect{fill:none;stroke:var(--brand);stroke-width:2;rx:7}
+  .sweep rect:nth-child(1){stroke-dasharray:25 75;animation:sweep 2.4s linear infinite}
+  .sweep rect:nth-child(2){stroke-dasharray:29 71;opacity:.5;animation:sweep 2.4s linear infinite}
+  .sweep rect:nth-child(3){stroke-dasharray:33 67;opacity:.25;animation:sweep 2.4s linear infinite}
+  .sweep rect:nth-child(4){stroke-dasharray:38 62;opacity:.12;animation:sweep 2.4s linear infinite}
+  @keyframes sweep{from{stroke-dashoffset:112.5}to{stroke-dashoffset:12.5}}
+  .node.active .sweep rect{stroke:#ffd479}
+
+  .addbtn{
+    position:absolute;right:-8px;top:-8px;width:19px;height:19px;border-radius:50%;z-index:2;
+    display:grid;place-items:center;background:var(--brand);color:var(--brand-ink);
+    box-shadow:0 2px 8px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;
+  }
+  .addbtn svg{width:11px;height:11px}
+  .addbtn:hover{transform:scale(1.08)}
+  .node:hover .addbtn,.addbtn.force{opacity:1;pointer-events:auto}
+  .cb{
+    position:absolute;right:-8px;top:-8px;width:18px;height:18px;border-radius:5px;z-index:2;
+    display:grid;place-items:center;border:1.5px solid var(--border-strong);background:var(--popover);
+    color:transparent;box-shadow:0 2px 8px rgba(0,0,0,.28);
+  }
+  .cb svg{width:11px;height:11px}
+  .cb.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+  .node.ghost .cb{border-style:dashed}
+  .more{
+    position:absolute;display:flex;align-items:center;justify-content:center;
+    border:1.5px dashed var(--brand-line);border-radius:7px;color:var(--brand);
+    font-size:10.5px;font-weight:600;background:transparent;white-space:nowrap;
+  }
+
+  /* ---------- HUD ---------- */
+  .hud{position:absolute;left:16px;top:14px;z-index:6;display:flex;align-items:center;gap:6px}
+  .hud-primary{
+    height:30px;padding:0 11px;border-radius:7px;background:var(--brand);color:var(--brand-ink);
+    display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;
+    box-shadow:0 8px 22px rgba(0,0,0,.24);
+  }
+  .hud-primary svg{width:12px;height:12px}
+  .hud-group{
+    display:flex;align-items:center;gap:1px;padding:2px;border:1px solid var(--border);
+    border-radius:8px;background:var(--popover);box-shadow:0 8px 22px rgba(0,0,0,.22);
+  }
+  .hud-icon{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--fg2)}
+  .hud-icon svg{width:13px;height:13px}
+  .hud-icon:hover{background:var(--surface2);color:var(--fg)}
+  .hud-icon.on{background:var(--brand-soft);color:var(--brand)}
+  .hud-text{height:26px;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--fg2)}
+  .hud-text:hover{background:var(--surface2);color:var(--fg)}
+  .hud-text svg{width:12px;height:12px}
+  .hud-text .kbd,.kbd{
+    font-family:ui-monospace,Consolas,monospace;font-size:9px;color:var(--fg3);
+    border:1px solid var(--border);border-radius:4px;padding:0 4px;line-height:14px;background:var(--surface);
+  }
+  .hud-text b{color:var(--brand);font-weight:650}
+  .zoom{display:flex;align-items:center;height:30px;border:1px solid var(--border);border-radius:8px;background:var(--popover);overflow:hidden}
+  .zoom span{font-size:10.5px;color:var(--fg2);padding:0 6px;font-variant-numeric:tabular-nums}
+  .zoom button{width:24px;height:28px;display:grid;place-items:center;color:var(--fg2)}
+  .zoom button:hover{background:var(--surface2);color:var(--fg)}
+  .zoom svg{width:11px;height:11px}
+  .zoom .sep{width:1px;height:14px;background:var(--border);margin:0 2px}
+
+  /* ---------- Focus bar (A) ---------- */
+  .focusbar{
+    position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:7;
+    display:flex;align-items:center;height:32px;border:1px solid var(--brand-line);
+    border-radius:999px;background:var(--popover);box-shadow:0 10px 26px rgba(0,0,0,.26);overflow:hidden;
+  }
+  .focusbar .fb-main{display:flex;align-items:center;gap:7px;height:100%;padding:0 13px 0 11px;font-size:11px}
+  .focusbar .fb-main svg{width:13px;height:13px;color:var(--brand)}
+  .focusbar .fb-label{font-weight:650;font-size:11.5px}
+  .focusbar .fb-count{color:var(--fg3);font-variant-numeric:tabular-nums}
+  .focusbar .fb-btn{
+    display:flex;align-items:center;gap:5px;height:100%;padding:0 11px;border-left:1px solid var(--border);
+    font-size:10.5px;color:var(--fg2);
+  }
+  .focusbar .fb-btn:hover{background:var(--surface2);color:var(--fg)}
+  .focusbar .fb-btn svg{width:12px;height:12px}
+  .focusbar.mode{background:var(--brand-soft)}
+  .focusbar.mode .fb-label{color:var(--brand)}
+
+  .modebar{
+    position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:7;
+    display:flex;align-items:center;gap:9px;height:32px;padding:0 5px 0 12px;
+    border:1px solid var(--brand-line);border-radius:999px;background:var(--popover);
+    box-shadow:0 10px 26px rgba(0,0,0,.26);font-size:11px;color:var(--fg2);white-space:nowrap;
+  }
+  .modebar b{color:var(--brand);font-weight:650}
+  .modebar button{
+    height:23px;display:flex;align-items:center;gap:5px;padding:0 9px;border:1px solid var(--border);
+    border-radius:999px;font-size:10.5px;color:var(--fg2);
+  }
+  .modebar button:hover{background:var(--surface2);color:var(--fg)}
+  .modebar button svg{width:11px;height:11px}
+
+  /* ---------- Scrim, popover shell ---------- */
+  .scrim{position:absolute;inset:0;z-index:8;background:var(--scrim)}
+  .pop{
+    position:absolute;z-index:9;background:var(--popover);border:1px solid var(--border-strong);
+    border-radius:12px;box-shadow:var(--shadow);overflow:hidden;
+  }
+  .pop-head{display:flex;align-items:flex-start;gap:10px;padding:11px 12px 9px}
+  .pop-head .h{flex:1;min-width:0}
+  .pop-head h3{margin:0;font-size:12.5px;font-weight:650}
+  .pop-head p{margin:2px 0 0;font-size:10.5px;color:var(--fg3);line-height:1.4}
+  .btn{
+    height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 10px;border-radius:7px;
+    font-size:10.8px;border:1px solid var(--border);color:var(--fg2);white-space:nowrap;
+  }
+  .btn:hover{background:var(--surface2);color:var(--fg)}
+  .btn svg{width:12px;height:12px}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:650}
+  .btn.primary:hover{filter:brightness(1.06);background:var(--brand);color:var(--brand-ink)}
+  .btn.sm{height:24px;padding:0 8px;font-size:10px;border-radius:6px}
+  .search{
+    display:flex;align-items:center;gap:7px;height:30px;padding:0 9px;margin:0 12px 9px;
+    border:1px solid var(--border);border-radius:7px;background:var(--canvas);color:var(--fg3);font-size:11px;
+  }
+  .search svg{width:12px;height:12px;flex:none}
+  .search .ph{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ---------- A: focus panel ---------- */
+  .fpanel{left:50%;top:58px;transform:translateX(-50%);width:672px}
+  .fp-body{display:grid;grid-template-columns:238px 1fr;height:296px;border-top:1px solid var(--border)}
+  .fp-col{overflow:hidden;padding:5px 6px 8px}
+  .fp-col+.fp-col{border-left:1px solid var(--border)}
+  .fp-label{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:4px 6px 5px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);
+  }
+  .fp-label button{font-size:9.5px;letter-spacing:0;text-transform:none;color:var(--brand)}
+  .row{display:flex;align-items:center;gap:7px;height:28px;padding:0 6px;border-radius:6px;font-size:11px}
+  .row:hover{background:var(--surface)}
+  .row.sel{background:var(--surface2)}
+  .row .ico{width:13px;height:13px;flex:none;color:var(--fg3)}
+  .row .rname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .pill{flex:none;font-size:9px;color:var(--fg3);background:var(--surface2);padding:1px 5px;border-radius:99px;font-variant-numeric:tabular-nums}
+  .row.off{color:var(--fg3)}
+  .cbox{
+    width:15px;height:15px;flex:none;border-radius:4px;border:1.5px solid var(--border-strong);
+    display:grid;place-items:center;color:transparent;background:transparent;
+  }
+  .cbox svg{width:10px;height:10px}
+  .cbox.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+  .cbox.dis{border-style:dashed;opacity:.55}
+  .note{
+    margin:5px 4px 0;padding:5px 8px;border-radius:6px;background:var(--brand-soft);
+    color:var(--fg2);font-size:9.8px;line-height:1.45;
+  }
+  .fp-foot{
+    display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid var(--border);
+    font-size:9.5px;color:var(--fg3);
+  }
+  .fp-foot .sp{flex:1}
+
+  /* ---------- B: gudang ---------- */
+  .gudang{
+    position:absolute;left:52px;right:384px;bottom:12px;z-index:7;background:var(--popover);
+    border:1px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;
+  }
+  .gbar{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 11px;font-size:10.5px;color:var(--fg2);text-align:left}
+  .gbar b{font-size:11px;color:var(--fg);font-weight:650}
+  .gbar .n{font-variant-numeric:tabular-nums;color:var(--fg3)}
+  .gbar .sp{flex:1}
+  .gbar .mini{
+    height:22px;padding:0 8px;border:1px solid var(--border);border-radius:99px;
+    display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--fg2);
+  }
+  .gbar svg{width:11px;height:11px}
+  .gbody{padding:8px 10px 10px;border-top:1px solid var(--border)}
+  .ghead{display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--fg3);margin:1px 2px 7px}
+  .ghead .sp{flex:1}
+  .gcards{display:flex;gap:8px;overflow:hidden}
+  .gcard{
+    width:156px;flex:none;text-align:left;border:1px dashed var(--border-strong);border-radius:8px;
+    padding:7px 8px 6px;background:var(--surface);color:var(--fg2);
+  }
+  .gcard:hover{border-color:var(--brand-line);background:var(--brand-soft)}
+  .gcard b{display:block;font-size:10.6px;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gcard .proj{display:block;margin:1px 0 6px;font-size:9px;color:var(--fg3)}
+  .gcard .plus{display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--brand)}
+  .gcard .plus svg{width:10px;height:10px}
+  .gcard.drag{transform:rotate(-2.5deg) translateY(-8px);border-style:solid;border-color:var(--brand-line);background:var(--popover);box-shadow:0 14px 30px rgba(0,0,0,.36);z-index:3}
+  .dropzone{
+    position:absolute;z-index:2;display:grid;place-items:center;border:2px dashed var(--brand-line);
+    border-radius:9px;background:var(--brand-soft);color:var(--brand);font-size:10.5px;font-weight:600;
+  }
+  .meja-chip{
+    position:absolute;left:16px;top:56px;z-index:5;display:flex;align-items:center;gap:6px;
+    font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);
+    background:var(--popover);border:1px solid var(--border);border-radius:99px;padding:3px 9px;
+  }
+  .meja-chip i{width:5px;height:5px;border-radius:50%;background:var(--ok);display:inline-block}
+
+  /* ---------- C: strip ---------- */
+  .strip{
+    position:absolute;left:52px;right:384px;bottom:12px;z-index:7;background:var(--popover);
+    border:1px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow);padding:8px 10px 10px;
+  }
+  .strip-head{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--fg3)}
+  .strip-head .n{font-variant-numeric:tabular-nums;color:var(--brand)}
+  .strip-head .sp{flex:1}
+  .strip-head button{font-size:9.5px;letter-spacing:0;text-transform:none;color:var(--brand);display:flex;align-items:center;gap:3px}
+  .strip-head svg{width:10px;height:10px}
+  .scards{display:flex;gap:8px;overflow:hidden}
+  .scard{
+    position:relative;width:154px;flex:none;text-align:left;border:1px solid var(--border);border-radius:8px;
+    background:var(--surface);padding:7px 8px;color:var(--fg2);
+  }
+  .scard b{display:block;font-size:10.6px;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .scard .proj{display:block;margin-top:2px;font-size:9px;color:var(--fg3)}
+  .scard.on{border-color:var(--brand);background:var(--brand-soft)}
+  .scard.on b{color:var(--brand)}
+  .scard .d{position:absolute;right:8px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--brand)}
+  .scard.add{display:grid;place-items:center;border-style:dashed;color:var(--brand);font-size:10px;font-weight:600;min-height:46px}
+
+  /* ---------- D: palette ---------- */
+  .palette{left:50%;top:64px;transform:translateX(-50%);width:604px;max-width:calc(100% - 430px)}
+  .pal-in{display:flex;align-items:center;gap:9px;padding:12px 13px;border-bottom:1px solid var(--border);font-size:12px;color:var(--fg2)}
+  .pal-in svg{width:14px;height:14px;color:var(--fg3)}
+  .pal-in .caret{width:1.5px;height:15px;background:var(--brand);animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .pal-in .ph{flex:1;color:var(--fg3)}
+  .pal-presets{display:flex;align-items:center;gap:6px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:9.5px;color:var(--fg3)}
+  .pal-presets .sp{flex:1}
+  .chip{
+    display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;
+    border:1px solid var(--border);font-size:9.5px;color:var(--fg2);white-space:nowrap;
+  }
+  .chip.on{border-color:var(--brand-line);background:var(--brand-soft);color:var(--brand)}
+  .chip.dash{border-style:dashed;color:var(--fg3)}
+  .pal-body{max-height:318px;overflow:hidden;padding:3px 6px 7px}
+  .pal-group header{display:flex;align-items:center;justify-content:space-between;padding:6px 7px 4px;font-size:8.8px;letter-spacing:.09em;text-transform:uppercase;color:var(--fg3)}
+  .pal-row{display:flex;align-items:center;gap:8px;height:28px;padding:0 7px;border-radius:6px;font-size:11.2px}
+  .pal-row:hover,.pal-row.sel{background:var(--surface2)}
+  .pal-row .ico{width:12px;height:12px;flex:none;color:var(--fg3)}
+  .pal-row .rname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pal-row .sub{flex:none;font-size:9px;color:var(--fg3)}
+  .pal-row.off{color:var(--fg3)}
+  .pal-foot{display:flex;align-items:center;gap:13px;padding:8px 12px;border-top:1px solid var(--border);font-size:9px;color:var(--fg3)}
+  .pal-foot .sp{flex:1}
+
+  /* ---------- E: edit mode ---------- */
+  .editbanner{
+    position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:8;
+    display:flex;align-items:center;gap:8px;height:34px;padding:0 5px 0 12px;
+    border:1px solid var(--brand-line);border-radius:999px;background:var(--popover);
+    box-shadow:0 10px 26px rgba(0,0,0,.28);font-size:10.8px;color:var(--fg2);white-space:nowrap;
+  }
+  .editbanner .live{width:6px;height:6px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px var(--brand-soft);flex:none}
+  .editbanner b{color:var(--fg);font-size:11.5px}
+  .editbanner .cnt{color:var(--brand);font-weight:650;font-variant-numeric:tabular-nums}
+  .editbanner .vsep{width:1px;height:16px;background:var(--border)}
+  .editbanner .mini{
+    height:23px;padding:0 8px;border:1px solid var(--border);border-radius:999px;
+    display:flex;align-items:center;font-size:9.8px;color:var(--fg2);
+  }
+  .editbanner .mini:hover{background:var(--surface2);color:var(--fg)}
+  .editbanner .mini.done{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:650;padding:0 10px}
+  .editbanner .mini.done:hover{background:var(--brand);color:var(--brand-ink);filter:brightness(1.06)}
+  .edithint{
+    position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:7;
+    display:flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--border);
+    border-radius:99px;background:var(--popover);font-size:10px;color:var(--fg2);box-shadow:0 8px 20px rgba(0,0,0,.2);
+  }
+  .edithint svg{width:11px;height:11px;color:var(--brand)}
+
+  .canvashint{
+    position:absolute;left:52px;bottom:14px;z-index:4;display:flex;align-items:center;gap:7px;
+    max-width:calc(100% - 440px);padding:5px 10px;border:1px solid var(--border);border-radius:99px;
+    background:var(--popover);font-size:10px;color:var(--fg3);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .canvashint svg{width:11px;height:11px}
+  .canvasgear{
+    position:absolute;left:12px;bottom:10px;z-index:6;width:30px;height:30px;display:grid;place-items:center;
+    border:1px solid var(--border);border-radius:8px;background:var(--popover);color:var(--fg3);
+    box-shadow:0 10px 28px rgba(0,0,0,.3);
+  }
+  .canvasgear svg{width:14px;height:14px}
+
+  /* ---------- Empty ---------- */
+  .empty{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding-bottom:46px}
+  .empty-card{width:336px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px}
+  .glyph{position:relative;width:142px;height:66px;margin-bottom:2px;opacity:.9}
+  .glyph .g1{position:absolute;left:0;top:12px;width:64px;height:34px;border:2px dashed var(--proj);border-radius:7px;background:var(--proj-soft);opacity:.7}
+  .glyph .g2{position:absolute;right:0;top:0;width:88px;height:26px;border:2px dashed var(--task);border-radius:7px;background:var(--task-soft);opacity:.7}
+  .glyph .g3{position:absolute;right:0;top:36px;width:88px;height:26px;border:2px dashed var(--task);border-radius:7px;background:var(--task-soft);opacity:.45}
+  .glyph .g4{position:absolute;left:64px;top:26px;width:36px;height:1.5px;background:var(--edge)}
+  .empty-card h3{margin:0;font-size:12.5px;font-weight:650}
+  .empty-card p{margin:0;font-size:10.5px;line-height:1.55;color:var(--fg3);max-width:252px}
+  .empty-card .row-btn{display:flex;align-items:center;gap:7px;margin-top:5px;flex-wrap:wrap;justify-content:center}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:absolute;left:50%;bottom:18px;transform:translate(-50%,8px);z-index:20;
+    display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;border-radius:9px;
+    background:var(--popover);border:1px solid var(--border-strong);box-shadow:0 12px 30px rgba(0,0,0,.34);
+    font-size:10.5px;color:var(--fg2);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;
+  }
+  .toast.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+  .toast b{color:var(--fg);font-weight:600}
+  .toast button{font-size:10px;color:var(--brand);font-weight:650;padding:3px 7px;border-radius:5px}
+  .toast button:hover{background:var(--brand-soft)}
+
+  /* ---------- Notes ---------- */
+  .notes{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:12px;margin-top:14px}
+  .ncard{border:1px solid var(--border);border-radius:10px;background:var(--card);padding:11px 13px}
+  .ncard h4{margin:0 0 7px;font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--fg3)}
+  .ncard ul{margin:0;padding-left:15px;color:var(--fg2);font-size:11px;line-height:1.55}
+  .ncard li+li{margin-top:4px}
+  .ncard li::marker{color:var(--brand)}
+  .meters{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .meter{display:flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid var(--border);border-radius:99px;font-size:9.5px;color:var(--fg3)}
+  .meter b{color:var(--fg2);font-weight:600}
+
+  .recommend{
+    display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:11px 13px;
+    border:1px solid var(--brand-line);border-radius:10px;background:var(--brand-soft);
+    font-size:11px;line-height:1.55;color:var(--fg2);
+  }
+  .recommend .ttl{flex:none;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);font-weight:700;padding-top:1px}
+  .recommend b{color:var(--fg);font-weight:650}
+
+  @media (max-width:980px){
+    .tabs{flex-wrap:wrap}
+    .tab{flex:1 1 30%}
+    .notes{grid-template-columns:1fr}
+    .intro .tip{display:none}
+    .stagebar{flex-direction:column;align-items:flex-start}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<header class="board">
+  <span class="mark" aria-hidden="true"></span>
+  <b>Fungu</b>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="meta">Rombak flow Fokus · kanvas</span>
+  <span class="sp"></span>
+  <span class="meta" id="hashhint">#a · #b · #c · #d · #e</span>
+  <button class="theme-btn" id="themeBtn" aria-label="Ganti tema" title="Ganti tema">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg>
+  </button>
+</header>
+
+<main class="page">
+  <div class="intro">
+    <div>
+      <h1>Lima arah untuk fokus di kanvas</h1>
+      <p>Fokus sekarang punya dua wajah yang terpisah: dialog centang dua panel, dan mode Lihat semua dengan node redup. Opsi di bawah menyatukan “mengatur fokus” dengan bahasa kanvas — node, ruang, dan aksi langsung. Setiap state bisa diklik.</p>
+    </div>
+    <div class="tip"><i></i>Klik node redup untuk mencoba aksi fokus</div>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Opsi desain"></nav>
+
+  <div class="stagebar">
+    <div class="head-l">
+      <div class="opt-head"><span class="tag" id="optTag">OPSI A</span><h2 id="optName"></h2><span class="kind" id="optKind"></span></div>
+      <p class="tagline" id="optTagline"></p>
+    </div>
+    <div class="seg" id="states" role="tablist" aria-label="State mockup"></div>
+  </div>
+
+  <div class="vp" id="vp">
+    <div class="app-outer" id="appouter"></div>
+  </div>
+
+  <div class="notes" id="notes"></div>
+
+  <div class="recommend">
+    <span class="ttl">Pendapat awal</span>
+    <span><b>E</b> paling langsung menjawab keluhan “dialog jauh dari kanvas” dengan biaya terkecil; <b>A</b> paling aman bila ingin rilis cepat tanpa mengubah kebiasaan; <b>B/C/D</b> memindahkan produk ke model baru (spasial, antrean, keyboard) sehingga sebaiknya dipilih sebagai arah, bukan tambalan.</span>
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------------- Icons ---------------- */
+  const svg = (d, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    plus: svg('<path d="M12 5v14M5 12h14"/>', 2.2),
+    search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>'),
+    target: svg('<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6"/>'),
+    eye: svg('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.4"/>'),
+    check: svg('<path d="M5 12.5l4.4 4.4L19 7.2"/>', 2.4),
+    chevD: svg('<path d="M6 9l6 6 6-6"/>', 2),
+    chevR: svg('<path d="M9 6l6 6-6 6"/>', 2),
+    folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>'),
+    message: svg('<path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-4.4A8 8 0 1 1 21 12Z"/>'),
+    settings: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
+    minus: svg('<path d="M5 12h14"/>', 2.2),
+    fit: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+    tidy: svg('<path d="M4 6h7M4 12h16M13 18h7"/>'),
+    x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 2),
+    undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+    spark: svg('<path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/>'),
+    mouse: svg('<path d="M9 3l10 8-4.2.9L17 18l-2.3 1.2-2.2-6.1L9 16Z"/>'),
+    layers: svg('<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/>'),
+  };
+
+  /* ---------------- Data ---------------- */
+  const PROJECTS = [
+    {
+      id: "fungu", name: "Fungu", x: 60, y: 100, focused: true,
+      chats: [
+        { id: "f1", t: "Rapikan dialog Fokus", status: "running", focused: true },
+        { id: "f2", t: "Ikon mesin luar di HUD", focused: true },
+        { id: "f3", t: "Bug tata letak kanvas", status: "attention", focused: true },
+        { id: "f4", t: "Eksperimen tema gelap", focused: false },
+      ],
+      total: 21,
+    },
+    {
+      id: "nusa", name: "Nusantara App", x: 560, y: 100, focused: true,
+      chats: [
+        { id: "n1", t: "Onboarding klien baru", active: true, focused: true },
+        { id: "n2", t: "Harga langganan Claude", focused: true },
+      ],
+    },
+    { id: "riset", name: "Riset Pasar", x: 560, y: 300, focused: true, chats: [] },
+    {
+      id: "tanpa", name: "Tanpa proyek", x: 60, y: 370, focused: false,
+      chats: [
+        { id: "t1", t: "Catatan rilis 4.0.16" },
+        { id: "t2", t: "Ide automasi pagi" },
+        { id: "t3", t: "Landing page klien" },
+      ],
+    },
+    {
+      id: "klien", name: "Klien Lawas", x: 560, y: 500, focused: false,
+      chats: [
+        { id: "k1", t: "Revisi halaman harga" },
+        { id: "k2", t: "Follow-up kontrak Q4" },
+      ],
+    },
+  ];
+
+  const ACTIVE_CHAT = "n1";
+
+  /* ---------------- Option definitions ---------------- */
+  const OPTIONS = [
+    {
+      id: "a", letter: "A", name: "Bilah Fokus", kind: "Dialog inline",
+      tagline: "Fokus jadi kontrol kecil di kanvas, bukan dialog yang menutup kanvas.",
+      states: [["normal", "Normal"], ["atur", "Bilah terbuka"], ["semua", "Lihat semua"], ["kosong", "Kosong"]],
+      how: [
+        "Bar tipis di tengah atas selalu menunjukkan status: 3 project · 5 chat.",
+        "Klik bar → panel dua kolom menempel di kanvas; centang langsung tersimpan.",
+        "Item yang tidak difokuskan hanya muncul saat Lihat semua; tambah lewat + di node.",
+      ],
+      changes: [
+        "Dialog Fokus bermigrasi ke panel inline; komponen baru, data tetap.",
+        "Tombol Target di HUD dihapus — buka juga dari bar.",
+        "Badge jumlah membuat status fokus terbaca tanpa membuka apa pun.",
+      ],
+      risks: [
+        "Biaya rendah, risiko rendah.",
+        "Aturan master–chat tetap ada; panel masih kompleks.",
+        "Bar bisa bertabrakan dengan HUD di jendela sempit.",
+      ],
+      meters: [["Biaya", "Rendah"], ["Risiko", "Rendah"], ["Model", "Kontrol"]],
+    },
+    {
+      id: "b", letter: "B", name: "Meja & Gudang", kind: "Spasial · seret",
+      tagline: "Fokus = apa yang ada di meja. Sisanya tersimpan di laci gudang.",
+      states: [["normal", "Normal"], ["atur", "Gudang terbuka"], ["kosong", "Kosong"]],
+      how: [
+        "Kanvas punya dua zona: meja kerja (fokus) dan gudang (belum fokus) di bawah.",
+        "Seret kartu dari gudang ke meja untuk memfokuskan; seret keluar untuk melepas.",
+        "Tidak ada dialog centang — mengatur fokus terasa seperti menata meja.",
+      ],
+      changes: [
+        "Butuh semantik seret antar-zona dan render node non-fokus (jalur Lihat semua).",
+        "Gudang memuat item non-fokus selalu; batas muat 8/20 tetap dipakai.",
+        "Tidak ada perubahan data, protokol, atau skema.",
+      ],
+      risks: [
+        "Biaya sedang–tinggi; drag adalah target kecil di banyak node.",
+        "Butuh jalur keyboard sebagai alternatif (aksesibilitas).",
+        "Sangat cocok untuk user mouse, asing untuk keyboard-first.",
+      ],
+      meters: [["Biaya", "Sedang"], ["Risiko", "Sedang"], ["Model", "Spasial"]],
+    },
+    {
+      id: "c", letter: "C", name: "Sorot", kind: "Antrean fokus",
+      tagline: "Fokus bukan filter, tapi antrean: satu chat disorot, sisanya menunggu di strip.",
+      states: [["normal", "Normal"], ["atur", "Atur antrean"], ["sorot", "Sorot aktif"], ["kosong", "Kosong"]],
+      how: [
+        "Strip di bawah menampung chat fokus sebagai kartu berurutan.",
+        "Klik kartu → node disorot penuh, sisa kanvas meredup.",
+        "Tambah dari kanvas lewat mode atur, atau tombol + di strip.",
+      ],
+      changes: [
+        "Fokus mendapat urutan dan state “sedang disorot” — konsep baru.",
+        "Perlu spec + penyimpanan urutan; preferensi fokus tetap sumber anggota.",
+        "Judul chat muncul dua kali (node + strip) — harus dijaga agar tidak ramai.",
+      ],
+      risks: [
+        "Biaya sedang–tinggi karena konsep baru, bukan sekadar UI.",
+        "Kuat untuk sesi kerja panjang; bisa terasa seperti sidebar kedua.",
+        "Butuh keputusan: strip = daftar fokus, atau daftar kerja terpisah?",
+      ],
+      meters: [["Biaya", "Sedang"], ["Risiko", "Sedang+"], ["Model", "Operate"]],
+    },
+    {
+      id: "d", letter: "D", name: "Palet Fokus", kind: "Keyboard-first",
+      tagline: "Satu palet untuk mencari, memilih, dan menyimpan sesi fokus.",
+      states: [["normal", "Normal"], ["atur", "Palet Ctrl+Shift+F"], ["semua", "Lihat semua"], ["kosong", "Kosong"]],
+      how: [
+        "Ctrl+Shift+F membuka palet di atas kanvas; cari project atau chat.",
+        "Space mencentang, Enter membuka chat, Esc menutup.",
+        "Baris preset menyimpan kombinasi fokus (Pagi, Klien) untuk dipakai ulang.",
+      ],
+      changes: [
+        "Butuh palet baru + shortcut; HUD memakai chip teks, bukan ikon Target.",
+        "“Sesi fokus” = preferensi tersimpan di localStorage; tanpa perubahan protokol.",
+        "Palet menggantikan dialog, tetapi tetap butuh jalur mouse untuk semua aksi.",
+      ],
+      risks: [
+        "Biaya sedang; preset menambah konsep yang harus dijelaskan.",
+        "Paling cepat untuk power user, paling asing untuk user mouse.",
+        "Kalau preset tidak dipakai, opsi ini hanya dialog dengan gaya lain.",
+      ],
+      meters: [["Biaya", "Sedang"], ["Risiko", "Sedang"], ["Model", "Command"]],
+    },
+    {
+      id: "e", letter: "E", name: "Mode Atur", kind: "Edit langsung",
+      tagline: "Klik Fokus → kanvas jadi mode edit; klik node untuk masuk atau keluar.",
+      states: [["normal", "Normal"], ["atur", "Mode atur"], ["kosong", "Kosong"]],
+      how: [
+        "Semua node tetap di tempatnya dan mendapat badge centang.",
+        "Klik node = toggle fokus; banner menghitung pilihan.",
+        "Selesai menyimpan dan menyembunyikan yang tidak dipilih.",
+      ],
+      changes: [
+        "Tidak ada perubahan data; dialog Fokus tidak lagi jalur utama.",
+        "CanvasView menambah mode sementara + badge pada node.",
+        "Selesai memberi Urungkan agar salah klik murah.",
+      ],
+      risks: [
+        "Biaya rendah–sedang, risiko rendah.",
+        "Kurang efisien untuk chat yang jauh di luar pandangan (perlu zoom/fit).",
+        "Cara paling langsung menjawab keluhan “dialog jauh dari kanvas”.",
+      ],
+      meters: [["Biaya", "Rendah"], ["Risiko", "Rendah"], ["Model", "Direct"]],
+    },
+  ];
+
+  /* ---------------- State ---------------- */
+  const state = {
+    optId: "a",
+    mode: "normal",
+    overrides: new Map(),
+    panelSel: "fungu",
+    toast: null,
+    undoSnapshot: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const opt = () => OPTIONS.find((o) => o.id === state.optId);
+
+  function isProjectFocused(p) {
+    if (p.id === "tanpa") return false;
+    return state.overrides.has("p:" + p.id) ? state.overrides.get("p:" + p.id) : p.focused;
+  }
+  function isChatFocused(c) {
+    return state.overrides.has("c:" + c.id) ? state.overrides.get("c:" + c.id) : c.focused === true;
+  }
+  function projectHasFocusedChat(p) {
+    return p.chats.some((c) => isChatFocused(c));
+  }
+  function focusCounts() {
+    let projects = 0, chats = 0;
+    for (const p of PROJECTS) {
+      if (p.id !== "tanpa" && isProjectFocused(p)) projects++;
+      for (const c of p.chats) if (isChatFocused(c) && (p.id === "tanpa" || isProjectFocused(p))) chats++;
+    }
+    return { projects, chats };
+  }
+
+  /* ---------------- Scene ---------------- */
+  const PW = 170, PH = 48, CW = 236, CH = 44, CX = 224, CGAP = 50;
+
+  function projectCountLabel(p, mode) {
+    if (mode === "all") return `${p.chats.length} / ${p.total || p.chats.length}`;
+    if (mode === "edit") return String(p.chats.length);
+    return String(p.chats.filter((c) => c.active || isChatFocused(c)).length);
+  }
+
+  function chatHTML(c, p, o) {
+    const cls = ["node", "chat"];
+    if (o.ghost) cls.push("ghost");
+    if (o.dimmed) cls.push("dimmed");
+    if (o.faded) cls.push("faded");
+    if (o.spot) cls.push("spot");
+    if (c.active) cls.push("active");
+    const y = o.y;
+    let inner = "";
+    if (c.status === "attention") inner += `<span class="dot attn"></span>`;
+    inner += `<span class="t">${c.t}</span>`;
+    if (c.active) inner += `<span class="unread" aria-hidden="true"></span>`;
+    if (c.status === "running") {
+      inner += `<svg class="sweep" aria-hidden="true"><rect pathLength="100"/><rect pathLength="100"/><rect pathLength="100"/><rect pathLength="100"/></svg>`;
+    }
+    if (o.add) inner += `<button class="addbtn${o.forceAdd ? " force" : ""}" data-act="focus-chat:${c.id}" title="Fokuskan ${c.t}" aria-label="Fokuskan ${c.t}">${IC.plus}</button>`;
+    if (o.checkbox) {
+      const on = isChatFocused(c) && (p.id === "tanpa" || isProjectFocused(p));
+      inner += `<span class="cb${on ? " on" : ""}" aria-hidden="true">${IC.check}</span>`;
+    }
+    return `<div class="${cls.join(" ")}" style="left:${o.x}px;top:${y}px;width:${CW}px;height:${CH}px" title="${c.t}">${inner}</div>`;
+  }
+
+  function projectHTML(p, o) {
+    const cls = ["node", "proj"];
+    if (o.ghost) cls.push("ghost");
+    if (o.dimmed) cls.push("dimmed");
+    if (o.faded) cls.push("faded");
+    if (o.checkbox) {
+      const on = p.id === "tanpa" ? projectHasFocusedChat(p) : isProjectFocused(p);
+      return `<div class="${cls.join(" ")}" style="left:${p.x}px;top:${p.y}px;width:${PW}px;height:${PH}px" title="${p.name}">
+        <span class="t">${p.name}</span>
+        <span class="count">${o.count}</span>
+        <span class="cb${on ? " on" : ""}" aria-hidden="true">${IC.check}</span>
+        <button class="node-hit" data-act="toggle-project:${p.id}" aria-label="Toggle ${p.name}" style="position:absolute;inset:0;border-radius:7px"></button>
+      </div>`;
+    }
+    return `<div class="${cls.join(" ")}" style="left:${p.x}px;top:${p.y}px;width:${PW}px;height:${PH}px" title="${p.name}">
+      <span class="t">${p.name}</span>
+      <span class="count">${o.count}</span>
+      <span class="chev">${IC.chevR}</span>
+    </div>`;
+  }
+
+  /** Builds visible projects/chats plus the edge paths for a scene mode. */
+  function buildScene(mode) {
+    if (mode === "none") return { html: "", edges: "" };
+    const fragments = [];
+    const edges = [];
+
+    for (const p of PROJECTS) {
+      const pf = p.id === "tanpa" ? projectHasFocusedChat(p) : isProjectFocused(p);
+      let visibleChats = p.chats;
+
+      if (mode !== "all" && mode !== "edit") {
+        visibleChats = p.chats.filter((c) => c.active || (isChatFocused(c) && (p.id === "tanpa" || pf)));
+      }
+
+      const projectVisible = (mode === "all" || mode === "edit") ? true : (p.id === "tanpa" ? visibleChats.length > 0 : (pf || visibleChats.length > 0));
+      if (!projectVisible) continue;
+
+      const ghostProject = mode === "all" && !(p.id === "tanpa" ? projectHasFocusedChat(p) : pf);
+      const dimProject = mode === "edit" && !(p.id === "tanpa" ? projectHasFocusedChat(p) : pf);
+      const fadedProject = mode === "spot" && p.id !== "nusa";
+
+      fragments.push(projectHTML(p, {
+        ghost: ghostProject,
+        dimmed: dimProject,
+        faded: fadedProject,
+        count: projectCountLabel(p, mode),
+        checkbox: mode === "edit",
+      }));
+
+      visibleChats.forEach((c, i) => {
+        const y = p.y + i * CGAP;
+        const active = c.active;
+        const focused = active || (isChatFocused(c) && (p.id === "tanpa" || pf));
+        fragments.push(chatHTML(c, p, {
+          x: p.x + CX,
+          y,
+          ghost: mode === "all" && !focused,
+          dimmed: mode === "edit" && !focused,
+          add: (mode === "all" || mode === "add") && !focused,
+          forceAdd: c.id === "f4" && (mode === "all" || mode === "add"),
+          checkbox: mode === "edit",
+          spot: mode === "spot" && c.id === ACTIVE_CHAT,
+          faded: mode === "spot" && c.id !== ACTIVE_CHAT,
+        }));
+        if (!(mode === "spot" && c.id !== ACTIVE_CHAT)) {
+          const x1 = p.x + PW, y1 = p.y + PH / 2, x2 = p.x + CX, y2 = y + CH / 2;
+          edges.push(`<path d="M${x1} ${y1} C${x1 + 34} ${y1} ${x2 - 34} ${y2} ${x2} ${y2}"${mode === "spot" ? ' opacity=".18"' : ""}/>`);
+        }
+      });
+
+      // Mode Lihat semua: baris "Muat lagi" untuk project yang punya chat tersembunyi.
+      if (mode === "all" && p.total && p.total > p.chats.length) {
+        const moreY = p.y + visibleChats.length * CGAP;
+        const rest = p.total - visibleChats.length;
+        fragments.push(`<div class="more" style="left:${p.x + CX}px;top:${moreY}px;width:${CW}px;height:30px">Muat lagi 20 · sisa ${rest}</div>`);
+      }
+
+    }
+
+    return {
+      html: fragments.join(""),
+      edges: `<svg class="edges" aria-hidden="true">${edges.join("")}</svg>`,
+    };
+  }
+
+  /* ---------------- HUD ---------------- */
+  function hudHTML(kind, mode) {
+    const zoom = `<div class="zoom" aria-hidden="true">
+      <button tabindex="-1">${IC.minus}</button><span>100%</span><button tabindex="-1">${IC.plus}</button>
+      <span class="sep"></span><button tabindex="-1" title="Muat semua">${IC.fit}</button><button tabindex="-1" title="Rapikan">${IC.tidy}</button>
+    </div>`;
+
+    const group = [];
+    group.push(`<button class="hud-icon" title="Cari (Ctrl+K)" aria-label="Cari">${IC.search}</button>`);
+    group.push(`<button class="hud-icon" title="Project baru" aria-label="Project baru">${IC.plus}</button>`);
+
+    if (kind === "default" || kind === "edit") {
+      group.push(`<button class="hud-icon" title="Fokus" aria-label="Fokus" data-act="open-atur">${IC.target}</button>`);
+      group.push(`<button class="hud-icon${mode === "semua" ? " on" : ""}" title="Lihat semua" aria-label="Lihat semua" data-act="mode:semua">${IC.eye}</button>`);
+    } else if (kind === "spot") {
+      group.push(`<button class="hud-icon on" title="Sorot" aria-label="Sorot">${IC.target}</button>`);
+      group.push(`<button class="hud-icon" title="Tambah ke antrean" aria-label="Tambah ke antrean" data-act="mode:atur">${IC.plus}</button>`);
+    } else if (kind === "eye") {
+      group.push(`<button class="hud-icon" title="Lihat semua" aria-label="Lihat semua" data-act="mode:semua">${IC.eye}</button>`);
+    } else if (kind === "palette") {
+      group.push(`<button class="hud-text" title="Fokus" data-act="open-atur">${IC.target}<span>Fokus</span><b>${mode === "kosong" ? 0 : focusCounts().chats}</b><span class="kbd">Ctrl+Shift+F</span></button>`);
+      group.push(`<button class="hud-icon" title="Lihat semua" aria-label="Lihat semua" data-act="mode:semua">${IC.eye}</button>`);
+    }
+
+    return `<div class="hud">
+      <button class="hud-primary">${IC.plus}<span>Chat baru</span></button>
+      <div class="hud-group">${group.join("")}</div>
+      ${zoom}
+    </div>`;
+  }
+
+  /* ---------------- Chat card (context) ---------------- */
+  function chatCardHTML() {
+    return `<aside class="chatcard" aria-hidden="true">
+      <div class="chatcard-head">
+        <div class="cc-t"><b>Onboarding klien baru</b><span>${IC.folder} Nusantara App</span></div>
+        <span class="cc-ic">${IC.settings}</span>
+      </div>
+      <div class="cc-body">
+        <div class="msg user"><p>Aku mau onboarding klien baru minggu depan. Bantu susun alurnya?</p></div>
+        <div class="msg ai">
+          <div class="who"><span class="dot"></span>Fungu</div>
+          <p>Bisa. Aku mulai dari tiga blok: tujuan onboarding, data yang perlu dikumpulkan, lalu checklist hari-H.</p>
+          <div class="tools"><span>${IC.check} Mem baca project</span><span>${IC.check} Menyusun 6 langkah</span></div>
+        </div>
+        <div class="composer"><span>Balas atau minta perubahan…</span><span class="send">${IC.chevR}</span></div>
+      </div>
+      <span class="cc-grip" aria-hidden="true"></span>
+    </aside>`;
+  }
+
+  /* ---------------- Empty state ---------------- */
+  function emptyHTML(copy) {
+    const chips = copy.presets
+      ? `<div class="row-btn">${copy.presets.map((x) => `<span class="chip${x[1] ? " on" : ""}">${x[0]}</span>`).join("")}</div>`
+      : "";
+    return `<div class="empty"><div class="empty-card">
+      <div class="glyph" aria-hidden="true"><span class="g1"></span><span class="g2"></span><span class="g3"></span><span class="g4"></span></div>
+      <h3>${copy.h}</h3>
+      <p>${copy.p}</p>
+      <div class="row-btn"><button class="btn primary" data-act="${copy.act}">${copy.cta}</button></div>
+      ${chips}
+    </div></div>`;
+  }
+
+  /* ---------------- Per-option chrome ---------------- */
+  function focusBarHTML(mode) {
+    const counts = mode === "kosong" ? { projects: 0, chats: 0 } : focusCounts();
+    const { projects, chats } = counts;
+    if (mode === "semua") {
+      return `<div class="focusbar mode">
+        <span class="fb-main">${IC.eye}<span class="fb-label">Lihat semua</span><span class="fb-count">${projects} project · ${chats} chat fokus</span></span>
+        <button class="fb-btn" data-act="mode:normal">${IC.x} Keluar</button>
+      </div>`;
+    }
+    return `<div class="focusbar">
+      <button class="fb-main" data-act="open-atur" title="Atur fokus">${IC.target}<span class="fb-label">Fokus</span><span class="fb-count">${projects} project · ${chats} chat</span></button>
+      <button class="fb-btn" data-act="mode:semua" title="Lihat semua">${IC.eye} Lihat semua</button>
+    </div>`;
+  }
+
+  function focusPanelHTML() {
+    const sel = PROJECTS.find((p) => p.id === state.panelSel) || PROJECTS[0];
+    const selFocused = sel.id === "tanpa" ? true : isProjectFocused(sel);
+
+    const projectRows = PROJECTS.map((p) => {
+      const pf = p.id === "tanpa" ? projectHasFocusedChat(p) : isProjectFocused(p);
+      const selected = p.id === sel.id;
+      const ico = p.id === "tanpa" ? IC.message : IC.folder;
+      return `<div class="row${selected ? " sel" : ""}" data-act="panel-select:${p.id}">
+        <span class="ico">${ico}</span>
+        <span class="rname">${p.name}</span>
+        <span class="pill">${p.chats.length}</span>
+        ${p.id === "tanpa"
+          ? `<span style="width:15px;flex:none"></span>`
+          : `<button class="cbox${pf ? " on" : ""}" data-act="toggle-project:${p.id}" aria-label="Fokuskan ${p.name}">${IC.check}</button>`}
+      </div>`;
+    }).join("");
+
+    const chatRows = sel.chats.length
+      ? sel.chats.map((c) => {
+          const cf = isChatFocused(c);
+          const disabled = sel.id !== "tanpa" && !selFocused;
+          return `<div class="row${disabled ? " off" : ""}">
+            <span class="rname">${c.t}</span>
+            <button class="cbox${cf ? " on" : ""}${disabled ? " dis" : ""}" data-act="toggle-chat:${c.id}" aria-label="Fokuskan ${c.t}" ${disabled ? 'aria-disabled="true"' : ""}>${IC.check}</button>
+          </div>`;
+        }).join("")
+      : `<p style="margin:10px 8px;font-size:10px;color:var(--fg3)">Project ini belum punya chat.</p>`;
+
+    return `<div class="scrim" data-act="mode:normal"></div>
+    <div class="pop fpanel" role="dialog" aria-label="Fokus">
+      <div class="pop-head">
+        <div class="h"><h3>Fokus</h3><p>Centang yang ingin kamu lihat di kanvas. Perubahan langsung tersimpan.</p></div>
+        <button class="btn sm">${IC.plus} Tambah project</button>
+      </div>
+      <div class="search">${IC.search}<span class="ph">Cari project atau chat…</span></div>
+      <div class="fp-body">
+        <div class="fp-col">
+          <div class="fp-label"><span>Project</span><button>Pilih semua</button></div>
+          ${projectRows}
+        </div>
+        <div class="fp-col">
+          <div class="fp-label"><span>Chat · ${sel.name}</span><button>Pilih semua</button></div>
+          ${chatRows}
+          ${sel.id !== "tanpa" && !selFocused ? `<p class="note">Chat hanya bisa dicentang bila project-nya dicentang. Centang lama tetap tersimpan.</p>` : ""}
+          ${sel.id === "fungu" ? `<p class="note">${sel.chats.length - 1} chat difokuskan. “Eksperimen tema gelap” masih belum.</p>` : ""}
+        </div>
+      </div>
+      <div class="fp-foot"><span>${IC.check} Tersimpan otomatis</span><span class="sp"></span><span>Esc untuk menutup</span></div>
+    </div>`;
+  }
+
+  function gudangHTML(open) {
+    const un = [];
+    for (const p of PROJECTS) {
+      const pf = p.id === "tanpa" ? projectHasFocusedChat(p) : isProjectFocused(p);
+      for (const c of p.chats) {
+        if (c.active) continue;
+        if (!isChatFocused(c) || !(pf || p.id === "tanpa")) un.push({ c, p });
+      }
+    }
+    if (!open) {
+      return `<div class="gudang"><button class="gbar" data-act="open-atur">
+        ${IC.chevR}<b>Gudang</b><span class="n">${un.length} chat belum difokuskan</span><span class="sp"></span>
+        <span class="mini">Tampilkan</span>
+      </button></div>`;
+    }
+    const cards = un.slice(0, 4).map(({ c, p }, i) => `
+      <button class="gcard${i === 0 ? " drag" : ""}" data-act="focus-chat:${c.id}">
+        <b>${c.t}</b><span class="proj">${p.name}</span><span class="plus">${IC.plus} Fokuskan</span>
+      </button>`).join("");
+    const rest = un.length - 4;
+    return `<div class="gudang">
+      <button class="gbar" data-act="mode:normal">${IC.chevD}<b>Gudang</b><span class="n">${un.length} chat belum difokuskan</span><span class="sp"></span><span class="mini">Tutup</span></button>
+      <div class="gbody">
+        <div class="ghead"><span>Seret ke meja · atau klik Fokuskan</span><span class="sp"></span><span>${un.length} item</span></div>
+        <div class="gcards">${cards}${rest > 0 ? `<button class="gcard"><b>+ ${rest} lainnya</b><span class="proj">Lihat semua</span><span class="plus">Buka</span></button>` : ""}</div>
+      </div>
+    </div>`;
+  }
+
+  function stripHTML(mode) {
+    const focused = [];
+    for (const p of PROJECTS) {
+      const pf = p.id === "tanpa" ? projectHasFocusedChat(p) : isProjectFocused(p);
+      for (const c of p.chats) if (isChatFocused(c) && (pf || p.id === "tanpa")) focused.push({ c, p });
+    }
+    const cards = focused.slice(0, mode === "atur" ? 4 : 5).map(({ c, p }) => `
+      <button class="scard${c.active ? " on" : ""}" data-act="focus-chat:${c.id}">
+        ${c.active ? '<span class="d"></span>' : ""}
+        <b>${c.t}</b><span class="proj">${p.name}</span>
+      </button>`).join("");
+    const add = mode === "atur" || mode === "kosong"
+      ? `<button class="scard add" data-act="mode:atur">${IC.plus} Tambah</button>` : "";
+    const empty = focused.length === 0
+      ? `<div class="scard add" style="width:220px">Antrean kosong — tambah chat pertama</div>` : "";
+    return `<div class="strip">
+      <div class="strip-head"><span>Antrean sorot</span><span class="n">${focused.length}</span><span class="sp"></span>
+        <button data-act="mode:atur">${IC.plus} Atur</button>
+      </div>
+      <div class="scards">${cards}${empty}${add}</div>
+    </div>`;
+  }
+
+  function paletteHTML() {
+    const { projects } = focusCounts();
+    const rows = [];
+    rows.push(`<div class="pal-group"><header><span>Project</span><span>${projects} fokus</span></header>`);
+    PROJECTS.slice(0, 4).forEach((p) => {
+      const pf = p.id === "tanpa" ? projectHasFocusedChat(p) : isProjectFocused(p);
+      rows.push(`<div class="pal-row">
+        <span class="ico">${p.id === "tanpa" ? IC.message : IC.folder}</span>
+        <span class="rname">${p.name}</span>
+        <span class="sub">${p.chats.length} chat</span>
+        <button class="cbox${pf ? " on" : ""}" data-act="toggle-project:${p.id}">${IC.check}</button>
+      </div>`);
+    });
+    rows.push(`</div><div class="pal-group"><header><span>Chat</span><span>Enter untuk buka</span></header>`);
+    rows.push(`<div class="pal-row sel" style="background:var(--surface2)">
+      <span class="ico">${IC.message}</span><span class="rname">Onboarding klien baru</span><span class="sub">Nusantara App</span>
+      <span class="cbox on">${IC.check}</span></div>`);
+    rows.push(`<div class="pal-row">
+      <span class="ico">${IC.message}</span><span class="rname">Rapikan dialog Fokus</span><span class="sub">Fungu</span>
+      <span class="cbox on">${IC.check}</span></div>`);
+    rows.push(`<div class="pal-row off">
+      <span class="ico">${IC.message}</span><span class="rname">Eksperimen tema gelap</span><span class="sub">Fungu</span>
+      <span class="cbox" data-act="focus-chat:f4"></span></div>`);
+    rows.push(`</div>`);
+
+    return `<div class="scrim" data-act="mode:normal"></div>
+    <div class="pop palette" role="dialog" aria-label="Palet Fokus">
+      <div class="pal-in">${IC.search}<span class="ph">Cari project atau chat…</span><span class="caret"></span><span class="kbd">esc</span></div>
+      <div class="pal-presets"><span>Sesi</span>
+        <span class="chip on">${IC.spark} Pagi</span>
+        <span class="chip">Klien</span>
+        <span class="chip dash">+ Simpan sesi</span>
+      </div>
+      <div class="pal-body">${rows.join("")}</div>
+      <div class="pal-foot"><span><span class="kbd">↑↓</span> pilih</span><span><span class="kbd">space</span> fokus</span><span><span class="kbd">Enter</span> buka chat</span><span class="sp"></span><span>Fokus tersimpan otomatis</span></div>
+    </div>`;
+  }
+
+  function editBannerHTML(count) {
+    return `<div class="editbanner">
+      <span class="live"></span><b>Mode atur</b><span class="cnt">${count} dipilih</span>
+      <span class="vsep"></span>
+      <button class="mini" data-act="select-all">Pilih semua</button>
+      <button class="mini" data-act="clear-all">Lepas semua</button>
+      <button class="mini done" data-act="mode:normal">Selesai</button>
+    </div>`;
+  }
+
+  function toastHTML() {
+    if (!state.toast) return `<div class="toast" id="toast"></div>`;
+    return `<div class="toast show" id="toast"><span>${state.toast.msg}</span><button data-act="undo">Urungkan</button></div>`;
+  }
+
+  /* ---------------- App renderer ---------------- */
+  function renderApp() {
+    const o = opt();
+    const mode = state.mode;
+    const { projects, chats } = focusCounts();
+
+    let sceneMode = "focus";
+    let hudKind = "default";
+    let chrome = "";
+    let extraScrim = "";
+
+    if (o.id === "a") {
+      hudKind = "eye";
+      chrome = focusBarHTML(mode === "semua" ? "semua" : (mode === "kosong" ? "kosong" : "normal"));
+      if (mode === "atur") { sceneMode = "focus"; chrome += focusPanelHTML(); extraScrim = "dim"; }
+      if (mode === "semua") sceneMode = "all";
+      if (mode === "kosong") {
+        sceneMode = "none";
+        chrome += emptyHTML({
+          h: "Belum ada yang difokuskan",
+          p: "Pilih project dan chat yang ingin kamu lihat setiap hari. Kanvas hanya menampilkan itu.",
+          cta: "Buka Bilah Fokus", act: "open-atur",
+        });
+      }
+    }
+
+    if (o.id === "b") {
+      hudKind = "eye";
+      if (mode === "atur") {
+        sceneMode = "drop";
+        chrome = gudangHTML(true);
+        chrome += `<div class="dropzone" style="left:300px;top:362px;width:248px;height:52px">lepas di meja</div>`;
+      } else {
+        chrome = gudangHTML(false);
+      }
+      chrome = `<div class="meja-chip"><i></i>Meja kerja</div>` + chrome;
+      if (mode === "kosong") {
+        sceneMode = "none";
+        chrome = gudangHTML(false) + emptyHTML({
+          h: "Meja masih kosong",
+          p: "Buka gudang, lalu seret project atau chat ke meja. Yang ada di meja itulah kanvasmu.",
+          cta: "Buka gudang", act: "open-atur",
+        });
+      }
+    }
+
+    if (o.id === "c") {
+      hudKind = "spot";
+      sceneMode = mode === "kosong" ? "none" : (mode === "atur" ? "all" : (mode === "sorot" ? "spot" : "focus"));
+      if (mode === "sorot") {
+        chrome = `<div class="modebar"><b>Sorot</b><span>Onboarding klien baru</span><button data-act="mode:normal">${IC.x} Keluar</button></div>`;
+      }
+      chrome += stripHTML(mode);
+      if (mode === "kosong") {
+        chrome += emptyHTML({
+          h: "Antrean sorot kosong",
+          p: "Tambahkan chat ke antrean untuk memulai sesi fokus satu per satu.",
+          cta: "Tambah ke antrean", act: "mode:atur",
+        });
+      }
+    }
+
+    if (o.id === "d") {
+      hudKind = "palette";
+      sceneMode = mode === "semua" ? "all" : (mode === "kosong" ? "none" : "focus");
+      if (mode === "atur") {
+        chrome = paletteHTML();
+      } else if (mode === "semua") {
+        chrome = `<div class="modebar"><b>Lihat semua</b><span>${projects} project · ${chats} chat fokus</span><button data-act="mode:normal">${IC.x} Keluar</button></div>`;
+        chrome += `<div class="edithint">${IC.target} <span><span class="kbd">Ctrl+Shift+F</span> untuk mengatur fokus</span></div>`;
+      } else if (mode === "kosong") {
+        chrome = emptyHTML({
+          h: "Mulai sesi fokus",
+          p: "Buka palet dan pilih project atau chat, atau langsung pakai sesi yang sudah tersimpan.",
+          cta: "Buka palet", act: "open-atur",
+          presets: [["Pagi", true], ["Klien", false]],
+        });
+      }
+    }
+
+    if (o.id === "e") {
+      hudKind = "edit";
+      sceneMode = mode === "atur" ? "edit" : (mode === "kosong" ? "none" : "focus");
+      if (mode === "atur") {
+        chrome = editBannerHTML(chats);
+        chrome += `<div class="edithint">${IC.mouse} <span>Klik node untuk memasukkan atau mengeluarkan dari kanvas</span></div>`;
+      }
+      if (mode === "kosong") {
+        chrome = emptyHTML({
+          h: "Kanvas kosong",
+          p: "Masuk mode atur untuk memilih node langsung di kanvas, atau buka daftar fokus.",
+          cta: "Masuk mode atur", act: "open-atur",
+        });
+      }
+    }
+
+    const scene = buildScene(sceneMode);
+    const hint = (o.id === "b" || o.id === "c") ? "" : `<div class="canvashint">
+      ${o.id === "b" ? `${IC.mouse} Seret node untuk memindahkan · seret ke gudang untuk melepas` : `${IC.mouse} Geser latar untuk menggeser kanvas · klik dua kali project untuk melipat`}
+    </div>`;
+    const gear = `<button class="canvasgear" aria-label="Pengaturan">${IC.settings}</button>`;
+
+    $("appouter").innerHTML = `<div class="app">
+      <div class="titlebar">
+        <span class="avatar"><span></span></span><b>Fungu</b>
+        <span class="crumb">${IC.folder} local · Fungu</span>
+        <span class="sp"></span>
+        <span class="winctl">${IC.minus}${IC.fit}${IC.x}</span>
+      </div>
+      <div class="surface">
+        <div class="canvas">
+          <div class="scene">${scene.edges}${scene.html}</div>
+          ${hudHTML(hudKind, mode)}
+          ${extraScrim === "dim" ? `<div style="position:absolute;inset:0;background:var(--scrim);z-index:5"></div>` : ""}
+          ${chrome}
+          ${hint}
+          ${gear}
+          ${toastHTML()}
+        </div>
+        ${chatCardHTML()}
+      </div>
+    </div>`;
+
+    fit();
+    wireToast();
+  }
+
+  /* ---------------- Notes / tabs / state UI ---------------- */
+  function renderTabs() {
+    $("tabs").innerHTML = OPTIONS.map((o) => `
+      <button class="tab${o.id === state.optId ? " on" : ""}" data-act="opt:${o.id}" role="tab" aria-selected="${o.id === state.optId}">
+        <span class="k">${o.letter}</span><span class="tx"><b>${o.name}</b><small>${o.kind}</small></span>
+      </button>`).join("");
+  }
+
+  function renderStageHead() {
+    const o = opt();
+    $("optTag").textContent = `OPSI ${o.letter}`;
+    $("optName").textContent = o.name;
+    $("optKind").textContent = `· ${o.kind}`;
+    $("optTagline").textContent = o.tagline;
+    $("states").innerHTML = o.states.map(([id, label]) =>
+      `<button class="${state.mode === id ? "on" : ""}" data-act="mode:${id}" role="tab" aria-selected="${state.mode === id}">${label}</button>`
+    ).join("");
+  }
+
+  function renderNotes() {
+    const o = opt();
+    const list = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+    $("notes").innerHTML = `
+      <div class="ncard"><h4>Cara kerja</h4>${list(o.how)}</div>
+      <div class="ncard"><h4>Yang berubah</h4>${list(o.changes)}</div>
+      <div class="ncard"><h4>Risiko &amp; biaya</h4>${list(o.risks)}
+        <div class="meters">${o.meters.map(([k, v]) => `<span class="meter">${k} <b>${v}</b></span>`).join("")}</div>
+      </div>`;
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderStageHead();
+    renderNotes();
+    renderApp();
+    if (state.hashEnabled) {
+      const next = `#${state.optId}/${state.mode}`;
+      if (location.hash !== next) history.replaceState(null, "", next);
+    }
+  }
+
+  /* ---------------- Scaling ---------------- */
+  function fit() {
+    const outer = $("appouter");
+    const app = outer.querySelector(".app");
+    if (!app) return;
+    const vp = $("vp");
+    const width = vp.clientWidth;
+    const s = Math.min(1, width / 1440);
+    app.style.transform = `scale(${s})`;
+    outer.style.height = `${800 * s}px`;
+  }
+
+  /* ---------------- Toast ---------------- */
+  let toastTimer = null;
+  function wireToast() {
+    if (!state.toast) return;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { state.toast = null; renderApp(); }, 3800);
+  }
+
+  function showToast(msg, snapshot) {
+    state.toast = { msg };
+    state.undoSnapshot = snapshot;
+    renderApp();
+  }
+
+  /* ---------------- Actions ---------------- */
+  document.addEventListener("click", (event) => {
+    const el = event.target.closest("[data-act]");
+    if (!el) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const [act, arg] = el.dataset.act.split(":");
+
+    if (act === "opt") {
+      if (state.optId === arg) return;
+      state.optId = arg;
+      state.mode = "normal";
+      state.overrides.clear();
+      state.panelSel = "fungu";
+      state.toast = null;
+      renderAll();
+      return;
+    }
+
+    if (act === "mode") {
+      state.mode = arg;
+      state.toast = null;
+      renderAll();
+      return;
+    }
+
+    if (act === "open-atur") {
+      state.mode = "atur";
+      renderAll();
+      return;
+    }
+
+    if (act === "panel-select") {
+      state.panelSel = arg;
+      renderAll();
+      return;
+    }
+
+    if (act === "toggle-project") {
+      const p = PROJECTS.find((x) => x.id === arg);
+      if (!p || p.id === "tanpa") return;
+      const next = !isProjectFocused(p);
+      state.overrides.set("p:" + p.id, next);
+      renderAll();
+      return;
+    }
+
+    if (act === "toggle-chat") {
+      const c = findChat(arg);
+      if (!c) return;
+      const p = c.p;
+      if (p.id !== "tanpa" && !isProjectFocused(p)) return; // aturan master–chat di panel
+      state.overrides.set("c:" + c.c.id, !isChatFocused(c.c));
+      renderAll();
+      return;
+    }
+
+    if (act === "focus-chat") {
+      const found = findChat(arg);
+      if (!found) return;
+      const { c, p } = found;
+      const snapshot = new Map(state.overrides);
+      if (isChatFocused(c) && (p.id === "tanpa" || isProjectFocused(p))) {
+        state.overrides.set("c:" + c.id, false);
+        showToast(`${c.t} dikeluarkan dari fokus`, snapshot);
+      } else {
+        state.overrides.set("c:" + c.id, true);
+        if (p.id !== "tanpa") state.overrides.set("p:" + p.id, true);
+        showToast(`${c.t} difokuskan`, snapshot);
+      }
+      return;
+    }
+
+    if (act === "select-all") {
+      for (const p of PROJECTS) if (p.id !== "tanpa") state.overrides.set("p:" + p.id, true);
+      for (const p of PROJECTS) for (const c of p.chats) state.overrides.set("c:" + c.id, true);
+      renderAll();
+      return;
+    }
+
+    if (act === "clear-all") {
+      for (const p of PROJECTS) if (p.id !== "tanpa") state.overrides.set("p:" + p.id, false);
+      for (const p of PROJECTS) for (const c of p.chats) state.overrides.set("c:" + c.id, false);
+      renderAll();
+      return;
+    }
+
+    if (act === "undo") {
+      state.toast = null;
+      if (state.undoSnapshot) state.overrides = state.undoSnapshot;
+      state.undoSnapshot = null;
+      renderAll();
+      return;
+    }
+  });
+
+  function findChat(id) {
+    for (const p of PROJECTS) {
+      const c = p.chats.find((x) => x.id === id);
+      if (c) return { c, p };
+    }
+    return null;
+  }
+
+  /* ---------------- Theme + hash + keys ---------------- */
+  const root = document.documentElement;
+  function setTheme(t) {
+    root.dataset.theme = t;
+    try { localStorage.setItem("fungu-focus-board-theme", t); } catch (_) {}
+  }
+  $("themeBtn").addEventListener("click", () => {
+    setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+  });
+  try {
+    const saved = localStorage.getItem("fungu-focus-board-theme");
+    if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+  } catch (_) {}
+  const qtheme = new URLSearchParams(location.search).get("theme");
+  if (qtheme === "light" || qtheme === "dark") root.dataset.theme = qtheme;
+
+  function fromHash() {
+    const raw = location.hash.replace(/^#/, "");
+    if (!raw) return false;
+    const [oid, mode] = raw.split("/");
+    const o = OPTIONS.find((x) => x.id === oid);
+    if (!o) return false;
+    state.optId = o.id;
+    state.mode = o.states.some(([id]) => id === mode) ? mode : "normal";
+    return true;
+  }
+
+  window.addEventListener("hashchange", () => {
+    if (fromHash()) renderAll();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && state.mode !== "normal") {
+      state.mode = "normal";
+      renderAll();
+      return;
+    }
+    if (event.target.matches("input, textarea")) return;
+    const n = Number(event.key);
+    if (n >= 1 && n <= 5) {
+      const o = OPTIONS[n - 1];
+      if (o && o.id !== state.optId) {
+        state.optId = o.id;
+        state.mode = "normal";
+        state.overrides.clear();
+        state.panelSel = "fungu";
+        renderAll();
+      }
+    }
+  });
+
+  let resizeRaf = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(fit);
+  });
+
+  /* ---------------- Boot ---------------- */
+  state.hashEnabled = true;
+  fromHash();
+  if (!location.hash) history.replaceState(null, "", `#${state.optId}/${state.mode}`);
+  renderAll();
+})();
+</script>
+
+<style>
+  /* ---------- Chat card context (compact) ---------- */
+  .chatcard{
+    position:absolute;right:12px;top:12px;bottom:12px;width:360px;z-index:3;
+    display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);
+    border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.30);overflow:hidden;
+  }
+  .chatcard-head{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}
+  .chatcard-head .cc-t{flex:1;min-width:0}
+  .chatcard-head b{display:block;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chatcard-head .cc-t span{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:9.5px;color:var(--fg3)}
+  .chatcard-head .cc-t svg{width:10px;height:10px}
+  .chatcard-head .cc-ic{width:22px;height:22px;display:grid;place-items:center;color:var(--fg3)}
+  .chatcard-head .cc-ic svg{width:13px;height:13px}
+  .cc-body{flex:1;min-height:0;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  .msg{max-width:88%;font-size:10.8px;line-height:1.5;border-radius:9px;padding:7px 9px;color:var(--fg2)}
+  .msg p{margin:0}
+  .msg.user{align-self:flex-end;background:var(--surface2);color:var(--fg)}
+  .msg.ai{align-self:flex-start;background:var(--surface);border:1px solid var(--border)}
+  .msg.ai .who{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--fg3);margin-bottom:4px}
+  .msg.ai .who .dot{width:5px;height:5px;border-radius:50%;background:var(--brand)}
+  .tools{display:flex;flex-direction:column;gap:4px;margin-top:7px}
+  .tools span{display:flex;align-items:center;gap:5px;font-size:9.2px;color:var(--fg3);border:1px solid var(--border);border-radius:5px;padding:3px 6px;background:var(--canvas)}
+  .tools svg{width:10px;height:10px;color:var(--ok)}
+  .composer{
+    margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    border:1px solid var(--border);border-radius:9px;padding:8px 9px;font-size:9.8px;color:var(--fg3);
+    background:var(--canvas);
+  }
+  .composer .send{width:20px;height:20px;display:grid;place-items:center;border-radius:5px;background:var(--brand);color:var(--brand-ink)}
+  .composer .send svg{width:10px;height:10px}
+  .cc-grip{position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:4px;height:38px;border-radius:0 3px 3px 0;background:var(--border-strong);opacity:.5}
+</style>
+</body>
+</html>

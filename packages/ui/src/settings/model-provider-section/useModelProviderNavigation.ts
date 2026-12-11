@@ -28,9 +28,11 @@ import {
   createCustomProviderNodeKey,
   createPresetProviderNodeKey,
   OPENCODE_FREE_NODE_KEY,
+  QWEN_CLI_NODE_KEY,
 } from "@/settings/model-provider-section/utils.js";
 import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
 import type { OpencodeFreeTone } from "@/opencode-engine/contract.js";
+import type { QwenCliTone } from "@/qwen-cli-engine/contract.js";
 import {
   sortModelProvidersForDisplay,
   type ProviderOrderView,
@@ -73,6 +75,9 @@ interface UseModelProviderNavigationOptions {
   /** 「Opencode (Free)」入口是否显示（仅桌面本地 Host 有 opencode-service）。 */
   opencodeFreeAvailable?: boolean;
   opencodeFreeTone?: OpencodeFreeTone;
+  /** 「Qwen CLI」入口是否显示（仅桌面本地 Host 有 qwen-cli-service）。 */
+  qwenCliAvailable?: boolean;
+  qwenCliTone?: QwenCliTone;
   selectedNodeKey: string | null;
   setSelectedNodeKey: (key: string | null) => void;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
@@ -98,6 +103,8 @@ export function useModelProviderNavigation({
   claudeSubscriptionTone = "neutral",
   opencodeFreeAvailable = false,
   opencodeFreeTone = "neutral",
+  qwenCliAvailable = false,
+  qwenCliTone = "neutral",
   selectedNodeKey,
   setSelectedNodeKey,
   intl,
@@ -233,6 +240,17 @@ export function useModelProviderNavigation({
                 },
               ]
             : []),
+          // Qwen CLI menyusul setelah Opencode (Free) (docs/fungu/qwen-cli.md).
+          ...(qwenCliAvailable
+            ? [
+                {
+                  key: QWEN_CLI_NODE_KEY,
+                  type: "qwenCli" as const,
+                  label: intl.formatMessage({ id: "settings.qwenCli.title" }),
+                  tone: qwenCliTone,
+                },
+              ]
+            : []),
           ...presetProviders.map(({ id, displayName, provider }) => {
             const statusProvider = resolvePresetFamilyStatusProvider({
               presetId: id,
@@ -281,6 +299,8 @@ export function useModelProviderNavigation({
     claudeSubscriptionTone,
     opencodeFreeAvailable,
     opencodeFreeTone,
+    qwenCliAvailable,
+    qwenCliTone,
     connectionModeCodingPlanItems,
     // 左侧导航分组标题在这个 memo 内格式化。
     // 语言切换时 provider/权益引用可能不变，必须依赖 intl 才能刷新旧 locale 的文案。
@@ -614,11 +634,12 @@ export function connectionSelectionMatchesNavigationItem(
   selection: ProviderFamilyConnectionSelection,
   item: Exclude<ModelProviderNavGroup["items"][number], { type: "codingPlanLoading" }>,
 ): boolean {
-  // Langganan Claude / Opencode (Free) 不是 provider 家族，不参与连接选择匹配。
+  // Langganan Claude / Opencode (Free) / Qwen CLI 不是 provider 家族，不参与连接选择匹配。
   if (
     item.type === "custom" ||
     item.type === "claudeSubscription" ||
-    item.type === "opencodeFree"
+    item.type === "opencodeFree" ||
+    item.type === "qwenCli"
   ) {
     return false;
   }

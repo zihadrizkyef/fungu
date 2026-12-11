@@ -32,6 +32,14 @@ export {
   useOptionalProjectSelectionDirectory,
 } from "@/project-sidebar/ProjectDirectoryProvider.js";
 export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
+// Fungu: palet Ctrl+K memakai scope + hasil pencarian catatan dari modul project-sidebar
+// (docs/fungu/catatan-kanvas.md §Interaksi); helper baru ada di folder canvas yang managed.
+export {
+  requestCanvasNoteFocus,
+  useCanvasNoteSearchItems,
+  type CanvasNoteSearchItem,
+} from "@/project-sidebar/canvas/canvas-note-search.js";
+export { canvasStorageScopeKey } from "@/project-sidebar/canvas/canvas-scope.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
 import { useAppControlNavigation } from "@/project-sidebar/useAppControlNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
@@ -64,6 +72,7 @@ import { RemoteProjectPicker } from "@/project-sidebar/RemoteProjectPicker.js";
 import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
 import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
 import { CanvasView } from "@/project-sidebar/canvas/CanvasView.js";
+import { canvasStorageScopeKey } from "@/project-sidebar/canvas/canvas-scope.js";
 import { ProjectSidebarNavigation } from "@/project-sidebar/ProjectSidebarNavigation.js";
 import { HomeOnlyWorkspaceRows } from "@/project-sidebar/HomeOnlyWorkspaceRows.js";
 import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
@@ -106,12 +115,18 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   // membuka tab workspace folder proyek; bila tata letak dikunci per workspace, kanvas
   // ter-mount ulang lalu memuat state lain dan kamera bergeser (bug 2026-12-02). Kunci per
   // Host membuat satu tata letak berlaku untuk semua tab workspace lokal di panel yang sama.
-  const canvasStorageScope = useMemo(() => {
-    const identity = props.workspaceIdentity?.trim();
-    if (!identity) return "local";
-    return `host:${remoteHostIdFromWorkspaceIdentity(identity) ?? identity}`;
-  }, [props.workspaceIdentity]);
+  const canvasStorageScope = useMemo(
+    () => canvasStorageScopeKey(props.workspaceIdentity),
+    [props.workspaceIdentity],
+  );
   const canvasLegacyStorageKeys = useMemo(() => [focusWorkspaceKey], [focusWorkspaceKey]);
+  // Fungu: catatan yang project-nya sudah dihapus tampil sebagai catatan bebas. Daftar project
+  // lengkap (bukan tree fokus) membedakan "project hanya lepas fokus" dari "project sudah dihapus"
+  // (docs/fungu/catatan-kanvas.md §Penyimpanan).
+  const canvasKnownProjectIds = useMemo(
+    () => new Set(fullTree.projects.map((project) => project.id)),
+    [fullTree.projects],
+  );
   const focusActiveTaskId = useZCodeSessionStore(
     (state) => state.workspaces[focusWorkspaceKey]?.activeTaskId ?? null,
   );
@@ -402,6 +417,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           tree={tree}
                           projects={projects}
                           storageScope={canvasStorageScope}
+                          knownProjectIds={canvasKnownProjectIds}
                           legacyStorageKeys={canvasLegacyStorageKeys}
                           activeWorkspaceKey={focusWorkspaceKey}
                           loading={loading}

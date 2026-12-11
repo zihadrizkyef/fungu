@@ -314,6 +314,9 @@ const jaJP: Record<string, string> = {
   "project.canvasNoteMenu": "メモの操作",
   "project.canvasNoteEdit": "編集",
   "project.canvasNoteDelete": "削除",
+  "project.canvasNoteDetach": "プロジェクトから外す",
+  "project.canvasNoteAttachTo": "プロジェクトに添付…",
+  "project.canvasNoteToggleCheckbox": "チェックボックスを切り替え",
   "project.canvasNoteDeleted": "メモを削除しました",
   "project.canvasNotePlaceholder": "メモを書く…",
   "promptDraft.save": "下書きを保存",
@@ -1280,6 +1283,8 @@ const jaJP: Record<string, string> = {
   "commandCenter.section.commands": "クイックアクション",
   "commandCenter.section.conversations": "タスク",
   "commandCenter.section.files": "ファイル",
+  "commandCenter.section.notes": "メモ",
+  "commandCenter.noteSnippetEmpty": "空のメモ",
   "commandCenter.empty.recentChanges": "現在のタスクに最近の変更はありません",
   "commandCenter.empty.recentTasks": "最近のタスクはありません",
   "commandCenter.moreResults": "さらに結果を表示",
@@ -6506,6 +6511,26 @@ const jaJP: Record<string, string> = {
   "chat.toolbar.combined.effort": "強度",
   "chat.toolbar.combined.selectModel": "モデルを選択",
   "chat.toolbar.model.label": "モデルを選択",
+  "chat.toolbar.model.qwenGroup": "Qwen CLI",
+
+  "settings.qwenCli.title": "Qwen CLI",
+  "settings.qwenCli.description":
+    "インストール済みの qwen が報告するモデルを使用します。Fungu は qwen コマンドを実行するだけで、アカウントや認証情報は一切読み取りません。",
+  "settings.qwenCli.statusLabel": "qwen",
+  "settings.qwenCli.status.checking": "qwen コマンドを確認中…",
+  "settings.qwenCli.status.ready": "バージョン {version}。",
+  "settings.qwenCli.status.notFound":
+    "qwen コマンドが見つかりません。qwen をインストールしてから再確認してください。",
+  "settings.qwenCli.status.failed": "qwen コマンドを実行できませんでした。",
+  "settings.qwenCli.recheck": "再確認",
+  "settings.qwenCli.loginLabel": "サインイン",
+  "settings.qwenCli.loginHint":
+    "ターミナルで `qwen` を実行し、`/auth` でサインインしてください。重要：`/auth` の中でモデル／プロバイダーも選択してください。認証情報だけでは不十分です。",
+  "settings.qwenCli.modelsLabel": "入力欄に表示するモデル",
+  "settings.qwenCli.modelsDescription":
+    "Qwen アカウントが報告したモデルです。チェックしたモデルはチャットのモデル選択に表示されます。",
+  "settings.qwenCli.modelsUnavailable":
+    "qwen はモデルを報告しませんでした。再確認するか、必要に応じて qwen を再インストールしてください。",
   "chat.toolbar.draftConfigWriteFailed": "構成の更新に失敗しました。もう一度お試しください。",
   "chat.toolbar.model.description":
     "このタスクで使用するモデルを選択します。ショートカットでモデルメニューを開けます。",

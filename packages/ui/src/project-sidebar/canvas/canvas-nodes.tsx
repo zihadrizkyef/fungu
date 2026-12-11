@@ -14,6 +14,7 @@ import type {
   CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
+import { CanvasNoteMarkdown } from "@/project-sidebar/canvas/canvas-note-markdown.js";
 
 /** Tinggi satu baris judul tertinggi (project 13 px / task 12.4 px, line-height 1.22) + cadangan. */
 const CANVAS_TITLE_LINE_HEIGHT = 16;
@@ -238,8 +239,8 @@ export interface CanvasNoteNodeViewProps {
 
 /**
  * Fungu: node catatan (docs/fungu/catatan-kanvas.md §Tampilan). Kertas netral — bukan zaitun
- * project atau amber chat — tanpa ikon dan tanpa judul terpisah. Teks apa adanya (baris baru
- * dipertahankan, tanpa Markdown di versi pertama).
+ * project atau amber chat — tanpa ikon dan tanpa judul terpisah. Mode baca memakai Markdown
+ * ringan (tautan/butir/kotak centang); mode edit tetap textarea polos.
  */
 export function CanvasNoteNodeView({
   node,
@@ -284,7 +285,7 @@ export function CanvasNoteNodeView({
         <CanvasNoteEditor note={node.note} placeholder={placeholder} onCommit={onCommit} />
       ) : (
         <span className={cn("fungu-canvas-note-text", empty && "is-empty")}>
-          {empty ? placeholder : node.note.text}
+          {empty ? placeholder : <CanvasNoteMarkdown note={node.note} />}
         </span>
       )}
       <CanvasResizeHandles />

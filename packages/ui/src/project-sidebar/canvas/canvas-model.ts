@@ -255,6 +255,12 @@ export function buildCanvasModel(
   sizes: CanvasSizes,
   drafts: readonly PromptDraft[] = [],
   notes: readonly CanvasNote[] = [],
+  /**
+   * Fungu: semua project milik Host (bukan hanya yang difokuskan). Dipakai membedakan project
+   * yang hanya lepas fokus (catatan ikut tersembunyi) dari project yang sudah dihapus (catatan
+   * tampil sebagai catatan bebas). Tanpa prop ini perilaku lama dipertahankan: tersembunyi.
+   */
+  knownProjectIds?: ReadonlySet<string>,
 ): CanvasModel {
   const projectNodes: CanvasProjectNode[] = projects.map((project) => ({
     kind: "project",
@@ -365,8 +371,10 @@ export function buildCanvasModel(
   }
 
   // Fungu: catatan (docs/fungu/catatan-kanvas.md). Satu Host = satu daftar project, jadi
-  // projectId unik di sini. Catatan yang project-nya tidak tampil (tidak difokuskan atau sudah
-  // dihapus) ikut tersembunyi tanpa membuang datanya; catatan bebas selalu tampil.
+  // projectId unik di sini. Catatan yang project-nya tidak tampil karena hanya lepas fokus atau
+  // dilipat ikut tersembunyi tanpa membuang datanya; catatan yang project-nya sudah dihapus tetap
+  // tampil sebagai catatan bebas ber-posisi lama supaya bisa dilepas/ditempel ulang.
+  // Catatan bebas selalu tampil.
   const projectNodeById = new Map<string, CanvasProjectNode>();
   for (const group of groups) {
     if (group.node.project) projectNodeById.set(group.node.project.id, group.node);
@@ -374,7 +382,11 @@ export function buildCanvasModel(
   const noteNodes: CanvasNoteNode[] = [];
   for (const note of notes) {
     const attached = note.projectId ? (projectNodeById.get(note.projectId) ?? null) : null;
-    if (note.projectId && !attached) continue;
+    if (note.projectId && !attached) {
+      // Project tidak ada di kanvas: sembunyikan bila masih terdaftar di Host; tampilkan sebagai
+      // catatan bebas bila sudah dihapus. Tanpa `knownProjectIds` perilaku lama (tersembunyi).
+      if (!knownProjectIds || knownProjectIds.has(note.projectId)) continue;
+    }
     if (attached && collapsed.has(attached.key)) continue;
     const size = clampCanvasNodeSize(note.width, note.height);
     noteNodes.push({

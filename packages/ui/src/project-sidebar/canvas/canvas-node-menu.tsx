@@ -3,12 +3,24 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
-import { Archive, BookOpen, CircleCheck, Clock, Pencil, Play, StickyNote, Trash2 } from "lucide-react";
-
+import {
+  Archive,
+  BookOpen,
+  ChevronRight,
+  CircleCheck,
+  Clock,
+  FolderPlus,
+  Pencil,
+  Play,
+  StickyNote,
+  Trash2,
+  Unlink,
+} from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
@@ -34,9 +46,8 @@ const PROJECT_MENU_HEIGHT_PX = 128;
 const BACKGROUND_MENU_HEIGHT_PX = 124;
 /** Fungu: menu draf berisi Baca, Jalankan, dan Hapus (tiga item). */
 const DRAFT_MENU_HEIGHT_PX = 112;
-/** Fungu: menu catatan berisi Edit dan Hapus (dua item). */
-const NOTE_MENU_HEIGHT_PX = 84;
-
+/** Fungu: menu catatan berisi Edit, Lepas/Tempel project, dan Hapus (tiga item). */
+const NOTE_MENU_HEIGHT_PX = 124;
 const MENU_MARGIN_PX = 6;
 
 function clamp(value: number, min: number, max: number): number {
@@ -135,6 +146,13 @@ export interface CanvasTaskMenuOptions {
   /** Fungu: Edit / Hapus di menu catatan. */
   onStartNoteEdit?: (note: CanvasNote) => void;
   onDeleteNote?: (note: CanvasNote) => void;
+  /** Fungu: Lepas (`null`) / Tempel project dari menu catatan; posisi catatan tidak dipindah. */
+  onSetNoteProject?: (note: CanvasNote, projectId: string | null) => void;
+  /**
+   * Fungu: project yang tampil di kanvas (node `kind: "project"`, tanpa node Tanpa proyek) untuk
+   * submenu **Tempel ke project…**. Datang dari model, jadi isinya sama dengan yang dirender.
+   */
+  canvasProjects?: readonly CanvasProjectNode[];
 }
 
 /** Ganti nama judul chat lewat dialog rename yang sama dengan baris sidebar. */
@@ -245,12 +263,19 @@ export function useCanvasTaskMenu({
   onCreateNoteInProject,
   onStartNoteEdit,
   onDeleteNote,
+  onSetNoteProject,
+  canvasProjects,
 }: CanvasTaskMenuOptions) {
   const { intl } = useZCodeIntl();
   const [menu, setMenu] = useState<CanvasMenuState | null>(null);
   const [renamingTask, setRenamingTask] = useState<CanvasTaskNode | null>(null);
+  // Fungu: submenu "Tempel ke project…" dibuka di samping menu catatan; satu submenu sekaligus.
+  const [noteAttachOpen, setNoteAttachOpen] = useState(false);
 
-  const closeMenu = useCallback(() => setMenu(null), []);
+  const closeMenu = useCallback(() => {
+    setMenu(null);
+    setNoteAttachOpen(false);
+  }, []);
 
   // Menu latar tidak terikat node, jadi hanya menu task/project yang ditutup saat node hilang.
   useEffect(() => {
@@ -340,13 +365,14 @@ export function useCanvasTaskMenu({
     [containerRef, getCamera, openBackgroundMenu],
   );
 
-  // Fungu: klik kanan catatan membuka menu Edit/Hapus (docs/fungu/catatan-kanvas.md).
+  // Fungu: klik kanan catatan membuka menu Edit/Lepas-Tempel/Hapus (docs/fungu/catatan-kanvas.md).
   const openNoteMenu = useCallback(
     (event: ReactMouseEvent<HTMLElement>, node: CanvasNoteNode) => {
       event.preventDefault();
       event.stopPropagation();
       const canvas = containerRef.current;
       if (!canvas) return;
+      setNoteAttachOpen(false);
       setMenu({ kind: "note", key: node.key, ...placeMenu(canvas, event, NOTE_MENU_HEIGHT_PX) });
     },
     [containerRef],
@@ -577,9 +603,27 @@ export function useCanvasTaskMenu({
       </div>
     );
   } else if (menu?.kind === "note" && menuNode?.kind === "note") {
-    // Fungu: menu catatan hanya Edit dan Hapus. Tidak ada "Jadikan draf" (docs/fungu/catatan-kanvas.md):
-    // catatan tidak pernah dikirim ke agen, beda dari draf prompt.
+    // Fungu: menu catatan = Edit, Lepas/Tempel project, Hapus. Tidak ada "Jadikan draf"
+    // (docs/fungu/catatan-kanvas.md): catatan tidak pernah dikirim ke agen, beda dari draf prompt.
     const menuNote = menuNode.note;
+    // Fungu: item Lepas/Tempel mengikuti keadaan yang benar-benar dirender, bukan projectId
+    // mentah. Catatan yang project-nya sudah dihapus dirender bebas (projectNodeKey null), jadi
+    // menunya harus menawarkan Tempel, bukan Lepas (temuan uji jendela 2026-12-09).
+    const noteAttached = menuNode.projectNodeKey !== null;
+    const attachProjects = canvasProjects ?? [];
+    const showAttach =
+      onSetNoteProject !== undefined && !noteAttached && attachProjects.length > 0;
+    // Submenu dibuka di samping menu; bila tidak cukup ruang di kanan, buka ke kiri.
+    const canvasWidth = containerRef.current?.clientWidth ?? 0;
+    const submenuOnLeft =
+      canvasWidth > 0 && menu.x + MENU_WIDTH_PX * 2 + MENU_MARGIN_PX > canvasWidth;
+    const submenuStyle: CSSProperties = {
+      top: 32,
+      minWidth: MENU_WIDTH_PX,
+      maxHeight: 240,
+      overflowY: "auto",
+      ...(submenuOnLeft ? { right: "calc(100% + 2px)" } : { left: "calc(100% + 2px)" }),
+    };
     menuElement = (
       <div
         className="fungu-canvas-menu"
@@ -602,6 +646,59 @@ export function useCanvasTaskMenu({
           <Pencil className="size-3.5" aria-hidden="true" />
           <span>{intl.formatMessage({ id: "project.canvasNoteEdit" })}</span>
         </button>
+        {onSetNoteProject && noteAttached ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="fungu-canvas-menu-detach-note"
+            onClick={() => {
+              closeMenu();
+              onSetNoteProject(menuNote, null);
+            }}
+          >
+            <Unlink className="size-3.5" aria-hidden="true" />
+            <span>{intl.formatMessage({ id: "project.canvasNoteDetach" })}</span>
+          </button>
+        ) : showAttach ? (
+          <button
+            type="button"
+            role="menuitem"
+            aria-haspopup="menu"
+            aria-expanded={noteAttachOpen}
+            data-testid="fungu-canvas-menu-attach-note"
+            onClick={() => setNoteAttachOpen((open) => !open)}
+          >
+            <FolderPlus className="size-3.5" aria-hidden="true" />
+            <span>{intl.formatMessage({ id: "project.canvasNoteAttachTo" })}</span>
+            <ChevronRight className="ml-auto size-3.5" aria-hidden="true" />
+          </button>
+        ) : null}
+        {noteAttachOpen && showAttach ? (
+          <div
+            className="fungu-canvas-menu"
+            data-canvas-menu=""
+            data-testid="fungu-canvas-menu-attach-note-projects"
+            role="menu"
+            aria-label={intl.formatMessage({ id: "project.canvasNoteAttachTo" })}
+            style={submenuStyle}
+          >
+            {attachProjects.map((projectNode) => (
+              <button
+                key={projectNode.key}
+                type="button"
+                role="menuitem"
+                data-testid={`fungu-canvas-menu-attach-note-${projectNode.key}`}
+                onClick={() => {
+                  closeMenu();
+                  // Hanya projectId yang berubah; posisi catatan tetap di tempatnya.
+                  if (projectNode.project) onSetNoteProject?.(menuNote, projectNode.project.id);
+                }}
+              >
+                <span>{projectNode.name}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         <button
           type="button"
           role="menuitem"

@@ -2103,17 +2103,46 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # acp: klien ACP (Agent Client Protocol) murni, dipakai bersama mesin luar ACP (docs/fungu/mesin-luar-agnostik.md)
+  - id: acp
+    roots:
+      - packages/shared/src/acp
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/shared/src/acp/index.ts
+      - packages/shared/src/acp/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
   # opencode: Fungu opencode via ACP, model gratis (docs/fungu/opencode-subscription.md)
   - id: opencode
     roots:
       - packages/shared/src/opencode
     managed: true
     requires:
+      - acp
       - claude-cli
     publicEntrypoints:
       - packages/shared/src/opencode/index.ts
       - packages/shared/src/opencode/contract.ts
       - packages/shared/src/opencode/node.ts
+    layers:
+      adapters: .
+    owner: conversation
+  # qwen-cli: Fungu Qwen Code CLI via ACP (docs/fungu/qwen-cli.md); node.ts = resolver binary + spawn (Q5)
+  - id: qwen-cli
+    roots:
+      - packages/shared/src/qwen-cli
+    managed: true
+    requires:
+      - acp
+      - claude-cli
+      - shared
+    publicEntrypoints:
+      - packages/shared/src/qwen-cli/index.ts
+      - packages/shared/src/qwen-cli/contract.ts
+      - packages/shared/src/qwen-cli/node.ts
     layers:
       adapters: .
     owner: conversation
@@ -2123,6 +2152,8 @@ modules:
       - apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime
     managed: true
     requires:
+      - acp
+      - acp-engine
       - opencode
       - external-engine
       - shared
@@ -2130,6 +2161,24 @@ modules:
     publicEntrypoints:
       - apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime/index.ts
       - apps/zcode-cli/packages/bootstrap/src/opencode-acp-runtime/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
+  # qwen-cli-runtime: Fungu Qwen Code CLI via ACP, runtime inti di atas acp-engine (docs/fungu/qwen-cli.md, Q7)
+  - id: qwen-cli-runtime
+    roots:
+      - apps/zcode-cli/packages/bootstrap/src/qwen-cli-runtime
+    managed: true
+    requires:
+      - acp
+      - acp-engine
+      - qwen-cli
+      - external-engine
+      - shared
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/bootstrap/src/qwen-cli-runtime/index.ts
+      - apps/zcode-cli/packages/bootstrap/src/qwen-cli-runtime/contract.ts
     layers:
       adapters: .
     owner: conversation
@@ -2149,6 +2198,22 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # qwen-cli-service: Fungu Qwen Code CLI via ACP, service Host (docs/fungu/qwen-cli.md, Q6)
+  - id: qwen-cli-service
+    roots:
+      - packages/services/src/qwen-cli
+    managed: true
+    requires:
+      - qwen-cli
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/qwen-cli/index.ts
+      - packages/services/src/qwen-cli/contract.ts
+      - packages/services/src/qwen-cli/node.ts
+    layers:
+      adapters: .
+    owner: conversation
   # external-engine-ui: registry UI mesin luar (descriptor + capability) (docs/fungu/mesin-luar-agnostik.md)
   - id: external-engine-ui
     roots:
@@ -2157,6 +2222,7 @@ modules:
     requires:
       - claude-cli
       - opencode
+      - qwen-cli
       - shared
       - ui
     publicEntrypoints:
@@ -2182,6 +2248,21 @@ modules:
     layers:
       ui: .
     owner: conversation
+  # qwen-cli-engine: Fungu Qwen Code CLI via ACP, UI composer (docs/fungu/qwen-cli.md, Q12)
+  - id: qwen-cli-engine
+    roots:
+      - packages/ui/src/qwen-cli-engine
+    managed: true
+    requires:
+      - external-engine-ui
+      - qwen-cli
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/qwen-cli-engine/index.ts
+      - packages/ui/src/qwen-cli-engine/contract.ts
+    layers:
+      ui: .
+    owner: conversation
   # auto-retry: Fungu auto retry giliran setelah error transient (docs/fungu/auto-retry-error.md)
   - id: auto-retry
     roots:
@@ -2195,6 +2276,22 @@ modules:
       - packages/ui/src/auto-retry/contract.ts
     layers:
       ui: .
+    owner: conversation
+  # acp-engine: lapisan ACP generik (Q3a: stream; Q3b: sesi+controller+descriptor) untuk mesin
+  # luar ACP (docs/fungu/mesin-luar-agnostik.md, docs/fungu/qwen-cli.md)
+  - id: acp-engine
+    roots:
+      - apps/zcode-cli/packages/bootstrap/src/acp-engine
+    managed: true
+    requires:
+      - acp
+      - external-engine
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/bootstrap/src/acp-engine/index.ts
+      - apps/zcode-cli/packages/bootstrap/src/acp-engine/contract.ts
+    layers:
+      adapters: .
     owner: conversation
 
 global:

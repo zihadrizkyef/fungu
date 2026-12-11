@@ -154,13 +154,19 @@ export function CanvasScene({
     );
   };
 
+  /**
+   * Fungu: aturan redup catatan (docs/fungu/catatan-kanvas.md §Tampilan) — dipakai node dan garis
+   * putus-putusnya. Catatan bebas (`projectNodeKey === null`) tidak pernah redup; catatan yang
+   * menempel ikut redup saat project lain disorot atau project pemempelnya ditandai Nanti,
+   * sama seperti chat/draf di klaster itu.
+   */
+  const isNoteDimmed = (projectNodeKey: string | null) =>
+    projectNodeKey !== null &&
+    ((selectedProjectKey !== null && selectedProjectKey !== projectNodeKey) ||
+      (laterProjectKeys?.has(projectNodeKey) ?? false));
+
   const renderNote = (node: CanvasNoteNode) => {
-    // Saat satu project disorot, catatan project lain ikut diredupkan seperti chat lain.
-    const dim = Boolean(
-      selectedProjectKey &&
-        node.projectNodeKey !== null &&
-        selectedProjectKey !== node.projectNodeKey,
-    );
+    const dim = isNoteDimmed(node.projectNodeKey);
     return (
       <CanvasNoteNodeView
         key={node.key}
@@ -283,7 +289,8 @@ export function CanvasScene({
             ? (model.nodeByKey.get(note.projectNodeKey) ?? null)
             : null;
           if (!project || project.kind !== "project") return null;
-          const dim = Boolean(selectedProjectKey && selectedProjectKey !== project.key);
+          // Garis ikut redup bersama nodenya (mode sorot maupun tanda Nanti project).
+          const dim = isNoteDimmed(project.key);
           return (
             <path
               key={`edge-${note.key}`}

@@ -1,56 +1,32 @@
 /**
- * Cross-engine context bridge for opencode (docs/fungu/opencode-subscription.md §7, generic
- * helpers in ../external-engine/catchUp.ts). opencode keeps its own history inside its session;
- * turns another engine answered since its last turn are prepended to the next prompt as one
- * `<conversation_catch_up>` block. Nothing new is stored.
+ * Cross-engine context bridge for opencode (docs/fungu/opencode-subscription.md §7). Sejak Q3b
+ * logikanya generik di `../acp-engine/acpCatchUp.ts` (pesan milik engine dikenali dari
+ * `info.agent`); file ini mempertahankan nama ekspor lama dengan agent name opencode.
  */
-import type { MessageWithParts, SessionId, SessionStorePort } from "@zcode/contracts";
-import {
-  catchUpLabel,
-  catchUpMessageText,
-  formatCatchUpEntries,
-  selectMessagesAfterOwn,
-} from "../external-engine/index.js";
-import { OPENCODE_AGENT_NAME } from "./opencodeSession.js";
-
-const isOpencodeMessage = (message: MessageWithParts): boolean =>
-  message.info.agent === OPENCODE_AGENT_NAME;
-
-function format(messages: readonly MessageWithParts[]): string | undefined {
-  return formatCatchUpEntries(
-    messages.flatMap((message) => {
-      const text = catchUpMessageText(message);
-      return text ? [{ label: catchUpLabel(message), text }] : [];
-    }),
-  );
-}
+import type { SessionId, SessionStorePort } from "@zcode/contracts";
+import { buildAcpCatchUp, buildAcpRuntimeCatchUp } from "../acp-engine/index.js";
+import { OPENCODE_AGENT_NAME } from "./opencodeTurn.js";
 
 /**
  * Turns opencode has not seen: everything after its last own message, or the whole history when
  * `includeAll` (a failed `session/load` left opencode without its old context).
  */
-export async function buildOpencodeCatchUp(
+export function buildOpencodeCatchUp(
   store: SessionStorePort | undefined,
   sessionId: SessionId,
   includeAll = false,
 ): Promise<string | undefined> {
-  if (!store) return undefined;
-  const messages = await store.messages({ sessionID: sessionId });
-  return format(selectMessagesAfterOwn(messages, (m) => !includeAll && isOpencodeMessage(m)));
+  return buildAcpCatchUp(store, sessionId, OPENCODE_AGENT_NAME, includeAll);
 }
 
 /**
  * opencode turns the ZCode runtime has not seen: opencode messages after the last message of
  * any other engine, created after `runtimeSeenUntil` (older ones were hydrated on cold resume).
  */
-export async function buildOpencodeRuntimeCatchUp(
+export function buildOpencodeRuntimeCatchUp(
   store: SessionStorePort | undefined,
   sessionId: SessionId,
   runtimeSeenUntil: number,
 ): Promise<string | undefined> {
-  if (!store) return undefined;
-  const messages = await store.messages({ sessionID: sessionId });
-  return format(
-    selectMessagesAfterOwn(messages, (m) => !isOpencodeMessage(m), runtimeSeenUntil, true),
-  );
+  return buildAcpRuntimeCatchUp(store, sessionId, OPENCODE_AGENT_NAME, runtimeSeenUntil);
 }

@@ -14,6 +14,7 @@ import {
   MessagesSquareIcon,
   RocketIcon,
   SearchIcon,
+  StickyNoteIcon,
   Trash2Icon,
 } from "lucide-react";
 import type { WorkspaceFileEntry, ZCodeTaskChangeSummary, ZCodeTaskMeta } from "@zcode/shared";
@@ -36,6 +37,11 @@ import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
 import { toWorkspaceRelativePath } from "@/lib/taskChangeSummary.js";
 import { getPathLeaf } from "@/lib/path.js";
 import { logger } from "@/logger.js";
+import {
+  requestCanvasNoteFocus,
+  useCanvasNoteSearchItems,
+  type CanvasNoteSearchItem,
+} from "@/project-sidebar/index.js";
 import { HighlightedMatchText } from "@/quickpick/HighlightedMatchText.js";
 import { QUICK_PICK_SECTION_ORDER, type QuickPickCommand } from "@/quickpick/quickPickCommands.js";
 import { QUICK_PICK_ICON_BY_KIND } from "@/quickpick/quickPickCommandIcons.js";
@@ -530,6 +536,10 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
     () => filterWorkspaceFileEntries(workspaceFiles, searchQuery),
     [searchQuery, workspaceFiles],
   );
+  // Fungu: bagian Catatan hanya relevan di scope "Semua"; tab lain tetap hanya menampilkan
+  // hasil jenisnya sendiri supaya perilaku pencarian yang lama tidak berubah.
+  const noteSearchEnabled = open && hasSearchQuery && activeScope === "all";
+  const noteRows = useCanvasNoteSearchItems(workspaceIdentity, searchQuery, noteSearchEnabled);
   const recentChangeRows = useMemo(
     () => [...(effectiveActiveTaskChangeSummary?.files ?? [])].sort(compareRecentChangedFiles),
     [effectiveActiveTaskChangeSummary],
@@ -707,6 +717,18 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
     [closeDialog, onSelectTask],
   );
 
+  // Fungu: memilih catatan menyorot node-nya dan memusatkan kamera lewat store catatan
+  // (docs/fungu/catatan-kanvas.md §Interaksi). Bila kanvas sedang tidak tampil, permintaan
+  // disimpan dan dipakai saat kanvas tampil.
+  const selectNote = useCallback(
+    (row: CanvasNoteSearchItem) => {
+      rememberSearch("all");
+      requestCanvasNoteFocus(row.id);
+      closeDialog();
+    },
+    [closeDialog, rememberSearch],
+  );
+
   const setScope = useCallback(
     (scope: CommandCenterSearchScope) => {
       setManualScope(scope);
@@ -721,7 +743,6 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
   const shouldShowConversationSection = activeScope === "all" || activeScope === "conversations";
   const shouldShowFileSection = activeScope === "all" || activeScope === "files";
   const showHistory = !hasSearchQuery && historyEntries.length > 0;
-
   const renderMoreRow = (sectionId: CommandCenterSectionId, count: number) => {
     if (expandedSections.has(sectionId) || count <= COMMAND_CENTER_SECTION_LIMIT) {
       return null;
@@ -918,6 +939,38 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
     );
   };
 
+  const renderNoteSection = () => {
+    if (!noteSearchEnabled || noteRows.length === 0) {
+      return null;
+    }
+
+    const noProjectLabel = intl.formatMessage({ id: "project.canvasNoProject" });
+    return (
+      <CommandGroup heading={intl.formatMessage({ id: "commandCenter.section.notes" })}>
+        {noteRows.map((row) => (
+          <CommandItem
+            key={row.id}
+            // Kunci baris memakai id catatan; teks judul boleh berulang antar catatan.
+            value={`note-result:${row.id}`}
+            className={quickPickItemClassName}
+            onSelect={() => selectNote(row)}
+          >
+            <StickyNoteIcon className="size-3.5 text-foreground-subtle" />
+            <span className="min-w-0 flex-1 truncate">
+              <HighlightedMatchText
+                text={row.snippet || intl.formatMessage({ id: "commandCenter.noteSnippetEmpty" })}
+                query={searchQuery}
+              />
+            </span>
+            <CommandShortcut className={quickPickMetadataClassName}>
+              {row.projectName ?? noProjectLabel}
+            </CommandShortcut>
+          </CommandItem>
+        ))}
+      </CommandGroup>
+    );
+  };
+
   const renderFileSection = () => {
     if (
       !hasSearchQuery ||
@@ -970,6 +1023,7 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
   const hasAnySearchResults =
     (shouldShowCommandSection && commandOptions.length > 0) ||
     (shouldShowConversationSection && conversationRows.length > 0) ||
+    (noteSearchEnabled && noteRows.length > 0) ||
     (shouldShowFileSection && fileRows.length > 0);
   const hasSearchStatus =
     taskList.loading ||
@@ -1056,6 +1110,7 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
             <>
               {renderCommandSections()}
               {renderConversationSection()}
+              {renderNoteSection()}
               {renderFileSection()}
             </>
           ) : (

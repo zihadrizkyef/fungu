@@ -2,7 +2,7 @@
 // It speaks ACP JSON-RPC through the same AcpClient the engine uses, with no real process.
 // Mirrors opencode v2.4.3 (T0): three config options (`model`, `effort`, `mode`) and
 // `session/set_config_option` answers with the full, updated `configOptions`.
-import { AcpClient } from "@zcode/shared/opencode";
+import { AcpClient } from "@zcode/shared/acp";
 import type { OpencodeAcpProcess, StartOpencodeAcpOptions } from "@zcode/shared/opencode/node";
 
 export interface RpcMessage {

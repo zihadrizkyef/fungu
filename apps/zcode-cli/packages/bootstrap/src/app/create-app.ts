@@ -91,6 +91,7 @@ import { createWorkflowFacade } from "./workflow-facade.js";
 import { createInputFacade } from "./input-facade.js";
 import { claudeExternalEngine } from "../claude-cli-runtime/index.js";
 import { opencodeExternalEngine } from "../opencode-acp-runtime/index.js";
+import { qwenExternalEngine } from "../qwen-cli-runtime/index.js";
 import { createExternalEngineHub, registerExternalEngine } from "../external-engine/index.js";
 import { createPluginFacadeForApp } from "./plugin-facade.js";
 import { resolvePluginRuntimeFeatures } from "./plugin-runtime-features.js";
@@ -1112,6 +1113,8 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
     registerExternalEngine(claudeExternalEngine);
     // Fungu: opencode (free models) over ACP, docs/fungu/opencode-subscription.md.
     registerExternalEngine(opencodeExternalEngine);
+    // Fungu: Qwen Code CLI (`qwen --acp`) di atas lapisan ACP generik, docs/fungu/qwen-cli.md.
+    registerExternalEngine(qwenExternalEngine);
     const externalEngines = createExternalEngineHub({
       sessionId,
       workingDirectory,

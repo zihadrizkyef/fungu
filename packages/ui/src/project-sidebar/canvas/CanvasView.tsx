@@ -7,8 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { cn } from "@/components/lib/utils.js";
@@ -20,20 +18,16 @@ import { useCanvasNoteActions } from "@/project-sidebar/canvas/canvas-note-actio
 import {
   buildCanvasModel,
   canvasBounds,
-  type CanvasDraftNode,
-  type CanvasNode,
   type CanvasPositions,
   type CanvasProjectNode,
   type CanvasSizes,
   type CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
+import { useCanvasNodeInteractions } from "@/project-sidebar/canvas/canvas-node-interactions.js";
+import { useCanvasNotePaletteSync } from "@/project-sidebar/canvas/canvas-note-palette.js";
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
-import {
-  cameraForBounds,
-  draftCardBounds,
-  readCanvasReservedRightPx,
-} from "@/project-sidebar/canvas/canvas-fit.js";
+import { cameraForBounds } from "@/project-sidebar/canvas/canvas-fit.js";
 import {
   CanvasDraftReadCardLayer,
   useDraftReadCard,
@@ -105,6 +99,7 @@ export const CanvasView = memo(function CanvasView({
   promptDrafts = NO_PROMPT_DRAFTS,
   runDraft,
   deleteDraft,
+  knownProjectIds,
 }: CanvasViewProps) {
   const { intl } = useZCodeIntl();
   const [initialState] = useState(() => readCanvasState(storageScope, legacyStorageKeys));
@@ -135,8 +130,6 @@ export const CanvasView = memo(function CanvasView({
   const sizesRef = useRef(sizes);
   const collapsedRef = useRef(collapsed);
   const dragCleanupRef = useRef<(() => void) | null>(null);
-  // Node yang harus menerima fokus lagi setelah kartu baca ditutup (aksesibilitas keyboard).
-  const restoreDraftFocusRef = useRef<string | null>(null);
   const markerId = `fungu-canvas-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   // Seret/resize catatan menulis geometri ke store catatan; peta tata letak kanvas tidak ikut.
@@ -201,6 +194,7 @@ export const CanvasView = memo(function CanvasView({
     createNote,
     startNoteEdit,
     commitNoteEdit,
+    setNoteProject,
     deleteNote,
   } = useCanvasNoteActions({
     storageScope,
@@ -217,8 +211,17 @@ export const CanvasView = memo(function CanvasView({
 
   const model = useMemo(
     () =>
-      buildCanvasModel(tree, projects, collapsed, positions, sizes, promptDrafts, notes),
-    [tree, projects, collapsed, positions, sizes, promptDrafts, notes],
+      buildCanvasModel(
+        tree,
+        projects,
+        collapsed,
+        positions,
+        sizes,
+        promptDrafts,
+        notes,
+        knownProjectIds,
+      ),
+    [tree, projects, collapsed, positions, sizes, promptDrafts, notes, knownProjectIds],
   );
   modelRef.current = model;
 
@@ -237,7 +240,6 @@ export const CanvasView = memo(function CanvasView({
     markSceneMoving();
   }, [commitCamera, markSceneMoving]);
   fitViewRef.current = fitView;
-
 
   // Flow A: seluruh status kartu baca (node yang dibaca, tutup, fokus kembali) ada di hook.
   const { readDraftKey, readingDraftNode, closeReadCard, showDraftCard, toggleDraftCard } =
@@ -344,7 +346,17 @@ export const CanvasView = memo(function CanvasView({
     }
   }, [clearEditingNote, editingNoteId, model.nodeByKey, selectedKey, selectedProjectKey]);
 
-
+  // Fungu: palet Ctrl+K (fokus catatan + daftar catatan yang tampil) dikelola hook sendiri.
+  useCanvasNotePaletteSync({
+    containerRef,
+    cameraRef,
+    userAdjustedRef,
+    commitCamera,
+    markSceneMoving,
+    model,
+    setSelectedKey,
+    setSelectedProjectKey,
+  });
 
   const toggleCollapsed = useCallback((key: string) => {
     setCollapsed((current) => {
@@ -356,59 +368,19 @@ export const CanvasView = memo(function CanvasView({
     });
   }, []);
 
-  const activateNode = useCallback(
-    (node: CanvasNode) => {
-      if (node.kind === "task") {
-        // Fungu: node chat tidak menyimpan selectedKey sendiri. Penanda solid-nya diturunkan dari
-        // sesi aktif di chat room (`activeTaskId` workspace ini). Kalau selectedKey tetap diisi,
-        // membuka draf lewat tombol + (yang mengosongkan activeTaskId) meninggalkan chat lama
-        // solid padahal composer masih kosong (keluhan 2026-12-06). selectedKey hanya untuk sorot
-        // node project; di sini justru harus dilepas.
-        closeReadCard(false);
-        setSelectedKey(null);
-        setSelectedProjectKey(null);
-        void onSelectTask(
-          node.task.workspacePath,
-          node.task.taskId,
-          node.task.workspaceIdentity,
-          undefined,
-          node.task.unreadAt,
-        );
-        return;
-      }
-      // Flow A (docs/fungu/draft-prompt.md §2, Keputusan 6): klik/Enter pada draf membuka kartu
-      // baca, bukan menjalankan. Klik node yang sama lagi menutupnya (toggle).
-      if (node.kind === "draft") {
-        setSelectedKey(null);
-        setSelectedProjectKey(null);
-        toggleDraftCard(node);
-        return;
-      }
-      // Fungu: klik catatan hanya memilih; tidak membuka chat dan tidak mengubah panel kanan.
-      if (node.kind === "note") {
-        setSelectedProjectKey(null);
-        setSelectedKey((current) => (current === node.key ? null : node.key));
-        return;
-      }
-      closeReadCard(false);
-
-      setSelectedProjectKey((current) => (current === node.key ? null : node.key));
-      setSelectedKey((current) => (current === node.key ? null : node.key));
-    },
-    [closeReadCard, onSelectTask, toggleDraftCard],
-  );
-
-  // Menu klik kanan → Baca: buka kartu tanpa mengubah pilihan node project/chat.
-  const openDraftCard = useCallback(
-    (draft: PromptDraft) => {
-      const key = `draft:${draft.id}`;
-      const node = modelRef.current?.nodeByKey.get(key);
-      setSelectedKey(null);
-      setSelectedProjectKey(null);
-      if (node?.kind === "draft") showDraftCard(node);
-    },
-    [modelRef, showDraftCard],
-  );
+  // Aksi node (klik, klik ganda, keyboard) dipisah ke hook; aturannya sama untuk semua jenis node.
+  const { activateNode, openDraftCard, handleDoubleClick, handleNodeKeyDown } =
+    useCanvasNodeInteractions({
+      modelRef,
+      closeReadCard,
+      showDraftCard,
+      toggleDraftCard,
+      startNoteEdit,
+      toggleCollapsed,
+      onSelectTask,
+      setSelectedKey,
+      setSelectedProjectKey,
+    });
 
   const {
     menu,
@@ -439,6 +411,10 @@ export const CanvasView = memo(function CanvasView({
     onCreateNoteInProject: (node) => createNote(node),
     onStartNoteEdit: startNoteEdit,
     onDeleteNote: deleteNote,
+    onSetNoteProject: setNoteProject,
+    // Submenu Tempel hanya berisi project yang benar-benar dirender (node kind "project");
+    // node Tanpa proyek tidak pernah masuk daftar.
+    canvasProjects: model.projects.filter((node) => node.kind === "project"),
   });
 
   const zoomAt = useCallback(
@@ -613,47 +589,6 @@ export const CanvasView = memo(function CanvasView({
     ],
   );
 
-  const handleDoubleClick = useCallback(
-    (event: ReactMouseEvent<HTMLDivElement>) => {
-      const target = event.target as HTMLElement;
-      if (target.closest("button")) return;
-      // Klik ganda di handel tepi hanya resize; jangan melipat project.
-      if (target.closest("[data-canvas-resize]")) return;
-      const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
-      const key = nodeElement?.dataset.canvasNodeKey;
-      if (!key) return;
-      const node = modelRef.current?.nodeByKey.get(key);
-      if (!node || node.kind === "task" || node.kind === "draft") return;
-      event.preventDefault();
-      // Fungu: klik ganda catatan = edit inline (docs/fungu/catatan-kanvas.md).
-      if (node.kind === "note") {
-        startNoteEdit(node.note);
-        return;
-      }
-      setSelectedKey(node.key);
-      setSelectedProjectKey(node.key);
-      toggleCollapsed(node.key);
-    },
-    [startNoteEdit, toggleCollapsed],
-  );
-
-  const handleNodeKeyDown = useCallback(
-    (event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode) => {
-      // Tombol di dalam node (pill lipat, +) punya aksi sendiri; jangan ikut membuka node.
-      if (event.target !== event.currentTarget) return;
-      // Fungu: Enter/F2 pada catatan membuka edit inline; Spasi tetap hanya memilih.
-      if (node.kind === "note" && (event.key === "Enter" || event.key === "F2")) {
-        event.preventDefault();
-        startNoteEdit(node.note);
-        return;
-      }
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      activateNode(node);
-    },
-    [activateNode, startNoteEdit],
-  );
-
   const zoomFromCenter = useCallback(
     (factor: number) => {
       const element = containerRef.current;
@@ -684,7 +619,6 @@ export const CanvasView = memo(function CanvasView({
   const menuTaskKey = menu?.kind === "task" ? menu.key : null;
   const menuDraftKey = menu?.kind === "draft" ? menu.key : null;
   const menuNoteKey = menu?.kind === "note" ? menu.key : null;
-
 
   return (
     <div
@@ -742,7 +676,6 @@ export const CanvasView = memo(function CanvasView({
         readingDraftKey={readDraftKey}
         editingNoteId={editingNoteId}
         menuNoteKey={menuNoteKey}
-
         isTaskActive={isTaskActive}
         onNodeKeyDown={handleNodeKeyDown}
         onOpenTaskMenu={openMenu}

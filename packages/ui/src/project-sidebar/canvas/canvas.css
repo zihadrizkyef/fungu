@@ -206,6 +206,18 @@
   opacity: 1;
 }
 
+/*
+ * Fungu: catatan yang redup (project lain disorot atau project ditandai Nanti) tetap penuh saat
+ * dipilih atau diedit — textarea 34% tidak terbaca saat menulis (docs/fungu/catatan-kanvas.md
+ * §Tampilan, sama dengan Chat Nanti/draf terpilih). Selector khusus note (0,3,0) menang atas
+ * `.fungu-canvas-node.is-dim` (0,2,0) tanpa mengubah opasitas node chat/project. Garis penghubung
+ * sengaja tidak ikut: tetap redup bersama project-nya.
+ */
+.fungu-canvas-node--note.is-dim.is-selected,
+.fungu-canvas-node--note.is-dim.is-editing {
+  opacity: 1;
+}
+
 .fungu-canvas-node.is-dragging {
   cursor: grabbing;
   transition: none;
@@ -269,6 +281,69 @@
 
 .fungu-canvas-note-text.is-empty {
   color: var(--color-foreground-muted, var(--color-foreground-subtle));
+}
+
+/*
+ * Fungu: Markdown ringan tampilan baca catatan (docs/fungu/catatan-kanvas.md §Tampilan P3).
+ * Tautan dan kotak centang tetap inline supaya `-webkit-line-clamp` di atas masih memotong
+ * dengan elipsis. Warna memakai token kanvas yang sudah ada, jadi tema terang/gelap ikut.
+ */
+.fungu-canvas-note-link {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fungu-canvas-brand-strong);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.fungu-canvas-note-link:hover {
+  color: var(--fungu-canvas-brand);
+}
+
+.fungu-canvas-note-link:focus-visible,
+.fungu-canvas-note-checkbox:focus-visible {
+  outline: 2px solid var(--fungu-canvas-brand);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.fungu-canvas-note-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -2px;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px 0 0;
+  padding: 0;
+  border: 1px solid var(--fungu-canvas-note);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--fungu-canvas-brand-ink);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fungu-canvas-note-checkbox.is-checked {
+  border-color: var(--fungu-canvas-brand-strong);
+  background: var(--fungu-canvas-brand-strong);
+}
+
+/* Centang hanya muncul saat tercentang; kotak kosong memakai border sebagai penanda. */
+.fungu-canvas-note-checkbox.is-checked::after {
+  content: "✓";
+}
+
+.fungu-canvas-note-bullet {
+  color: var(--color-foreground-muted, var(--fungu-canvas-note));
 }
 
 /* Editor inline: textarea polos mengisi seluruh node, tanpa memicu seret/pan kanvas. */
