@@ -3766,6 +3766,15 @@ const jaJP: Record<string, string> = {
   "settings.autoDownloadAndInstallUpdatesDescription":
     "有効にすると、更新が見つかり次第ダウンロードを開始します。タスクの実行中は、再起動の前に確認が必要です。",
   "settings.notification": "タスクの通知",
+  "settings.notifications.title": "通知",
+  "settings.quietHours": "静かな時間",
+  "settings.quietHoursDescription": "この時間帯はタスク通知と通知音を出しません。権限や質問のカードは Fungu 内に引き続き表示されます。",
+  "settings.quietHoursRange": "静かな時間帯",
+  "settings.quietHoursRangeDescription": "開始と終了の時刻。深夜をまたぐ設定もできます。",
+  "settings.quietHoursFrom": "静かな時間の開始",
+  "settings.quietHoursTo": "から",
+  "settings.quietHoursUntil": "静かな時間の終了",
+  "settings.quietHoursSameTime": "開始と終了を同じ時刻にはできません。異なる時刻にすると有効になります。",
   "settings.notificationDescription":
     "タスクの完了、失敗、承認が必要なときにデスクトップ通知を送信します。",
   "settings.notificationSound": "通知音",

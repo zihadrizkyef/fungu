@@ -10,6 +10,7 @@ import {
   collectTerminalTaskNotificationPayloads,
   pendingInteractionIdMap,
 } from "@/lib/taskNotificationOrchestrator.js";
+import { isTaskNotificationQuietNow } from "@/lib/taskNotificationPreferences.js";
 import { playTaskNotificationSoundForInteraction } from "@/lib/taskNotificationSound.js";
 import {
   acquireSessionsIndex,
@@ -69,6 +70,10 @@ function showTaskNotification(
   platform: TaskNotificationPlatform,
   payload: TaskNotificationPayload,
 ): void {
+  // Jam tenang: notifikasi sistem dilewati (tidak ditunda). Kartu di dalam app tetap tampil.
+  if (isTaskNotificationQuietNow()) {
+    return;
+  }
   try {
     platform.showTaskNotification(payload);
   } catch (error) {

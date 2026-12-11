@@ -3672,6 +3672,15 @@ const koKR: Record<string, string> = {
   "settings.autoDownloadAndInstallUpdatesDescription":
     "켜면 업데이트가 발견되는 즉시 다운로드가 시작됩니다. 작업이 실행 중일 때는 다시 시작하기 전에 확인이 필요합니다.",
   "settings.notification": "작업 알림",
+  "settings.notifications.title": "알림",
+  "settings.quietHours": "방해 금지 시간",
+  "settings.quietHoursDescription": "이 시간에는 작업 알림과 알림음이 표시되지 않습니다. 권한 및 질문 카드는 Fungu에 계속 표시됩니다.",
+  "settings.quietHoursRange": "방해 금지 시간대",
+  "settings.quietHoursRangeDescription": "시작 시간과 종료 시간. 자정을 넘겨도 됩니다.",
+  "settings.quietHoursFrom": "방해 금지 시작",
+  "settings.quietHoursTo": "~",
+  "settings.quietHoursUntil": "방해 금지 종료",
+  "settings.quietHoursSameTime": "시작과 종료 시간은 같을 수 없습니다. 서로 다르면 적용됩니다.",
   "settings.notificationDescription":
     "작업이 완료되거나 실패하거나 승인이 필요할 때 데스크톱 알림을 보냅니다.",
   "settings.notificationSound": "알림 소리",

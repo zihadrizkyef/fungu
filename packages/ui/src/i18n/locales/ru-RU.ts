@@ -3739,6 +3739,15 @@ const ruRU: Record<string, string> = {
   "settings.autoDownloadAndInstallUpdatesDescription":
     "Если включено, обновления начинают загружаться сразу после обнаружения. Перезапуск при выполняемых задачах по-прежнему требует подтверждения.",
   "settings.notification": "Уведомления о задачах",
+  "settings.notifications.title": "Уведомления",
+  "settings.quietHours": "Тихие часы",
+  "settings.quietHoursDescription": "В это время уведомления о задачах и звуки не показываются. Карточки разрешений и вопросов по-прежнему появляются в Fungu.",
+  "settings.quietHoursRange": "Тихое время",
+  "settings.quietHoursRangeDescription": "Время начала и окончания. Период может проходить через полночь.",
+  "settings.quietHoursFrom": "Начало тихого времени",
+  "settings.quietHoursTo": "—",
+  "settings.quietHoursUntil": "Конец тихого времени",
+  "settings.quietHoursSameTime": "Начало и конец не могут совпадать. Тихие часы включатся, когда время будет разным.",
   "settings.notificationDescription":
     "Отправлять уведомления на рабочий стол, когда задача завершена, завершилась с ошибкой или требует одобрения.",
   "settings.notificationSound": "Звук уведомлений",

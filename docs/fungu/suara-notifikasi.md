@@ -1,7 +1,7 @@
 # Suara notifikasi yang bisa dipilih
 
 Bunyi notifikasi Fungu tidak lagi terkunci pada satu file. User bisa memilih beberapa bunyi
-bawaan, atau memakai file audio miliknya sendiri, lewat **Pengaturan → Umum → Suara notifikasi**.
+bawaan, atau memakai file audio miliknya sendiri, lewat **Pengaturan → Notifikasi → Suara notifikasi**.
 
 ## Masalah
 
@@ -64,7 +64,7 @@ notifikasi muncul
 
 ## Skenario
 
-1. Pengaturan → Suara notifikasi → pilih **Chime** → notifikasi sesi selesai berikutnya memutar
+1. Pengaturan → Notifikasi → Suara notifikasi → pilih **Chime** → notifikasi sesi selesai berikutnya memutar
    Chime.
 2. Pilih **File sendiri…** → pilih `nada-kantor.m4a` → nama file tampil, tombol Putar memutar file
    itu, dan notifikasi berikutnya memakai file yang sama setelah app dibuka ulang.

@@ -1,5 +1,6 @@
 import {
   Archive,
+  Bell,
   Share2,
   Folders,
   Monitor,
@@ -66,6 +67,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "general",
     icon: Settings2,
     titleId: "settings.systemTitle",
+    groupId: "basics",
+  },
+  // 通知设置独立成页：任务通知、提示音与 jam tenang（docs/fungu/notifikasi-pengaturan.md）。
+  {
+    id: "notifications",
+    icon: Bell,
+    titleId: "settings.notifications.title",
     groupId: "basics",
   },
   {

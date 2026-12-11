@@ -4114,6 +4114,15 @@ const enUS: Record<string, string> = {
   "settings.autoDownloadAndInstallUpdatesDescription":
     "When enabled, updates start downloading as soon as they are found. Restart still requires confirmation when tasks are running.",
   "settings.notification": "Task notifications",
+  "settings.notifications.title": "Notifications",
+  "settings.quietHours": "Quiet hours",
+  "settings.quietHoursDescription": "Hide task notifications and sounds during these hours. Permission and question cards still appear in Fungu.",
+  "settings.quietHoursRange": "Quiet time",
+  "settings.quietHoursRangeDescription": "From and until. The range can cross midnight.",
+  "settings.quietHoursFrom": "Quiet time start",
+  "settings.quietHoursTo": "to",
+  "settings.quietHoursUntil": "Quiet time end",
+  "settings.quietHoursSameTime": "Start and end cannot be the same. Quiet hours stay off until they differ.",
   "settings.notificationDescription":
     "Send desktop notifications when a task completes, fails, or needs approval.",
   "settings.notificationSound": "Notification sound",

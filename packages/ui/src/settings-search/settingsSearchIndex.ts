@@ -92,20 +92,26 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "settings.notification",
-    section: "general",
+    section: "notifications",
     description: "settings.notificationDescription",
     visibility: "all",
   },
   {
     id: "settings.notificationSound",
-    section: "general",
+    section: "notifications",
     description: "settings.notificationSoundDescription",
     visibility: "all",
   },
   {
     id: "settings.notificationSoundTone",
-    section: "general",
+    section: "notifications",
     description: "settings.notificationSoundToneDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.quietHours",
+    section: "notifications",
+    description: "settings.quietHoursDescription",
     visibility: "all",
   },
   {

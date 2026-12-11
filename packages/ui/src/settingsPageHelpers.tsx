@@ -42,7 +42,6 @@ import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { DataBaseDirControl } from "@/settings/DataBaseDirControl.js";
-import { NotificationSoundPicker } from "@/settings/NotificationSoundPicker.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
@@ -148,8 +147,6 @@ export function GeneralSectionContent({
   localePreference,
   interfaceMode = "coding",
   setInterfaceMode = () => {},
-  notificationEnabled,
-  notificationSoundEnabled,
   closeToTrayOnWindows,
   keepAwakeWhileRunning = false,
   mobilePushEnabled = true,
@@ -172,8 +169,6 @@ export function GeneralSectionContent({
   linuxCloseToTray,
   showIntegratedTerminalShell = false,
   setLocalePreference,
-  setNotificationEnabled,
-  setNotificationSoundEnabled,
   onDataBaseDirChange,
   onSelectDataBaseDir,
   onTerminalInheritSystemProfileChange = async () => {},
@@ -192,8 +187,6 @@ export function GeneralSectionContent({
   localePreference: LocalePreference;
   interfaceMode?: InterfaceMode;
   setInterfaceMode?: (mode: InterfaceMode) => void;
-  notificationEnabled: boolean;
-  notificationSoundEnabled: boolean;
   closeToTrayOnWindows: boolean;
   keepAwakeWhileRunning?: boolean;
   /** 本机 offline push 上报开关（spec：docs/web-remote-control/mobile-event-push.md 6.4），仅桌面端展示 */
@@ -227,8 +220,6 @@ export function GeneralSectionContent({
   showIntegratedTerminalShell?: boolean;
   platform?: IPlatformService;
   setLocalePreference: (locale: LocalePreference) => void;
-  setNotificationEnabled: (enabled: boolean) => void;
-  setNotificationSoundEnabled: (enabled: boolean) => void;
   onDataBaseDirChange: (dir: string) => Promise<void>;
   onSelectDataBaseDir: () => Promise<string | null>;
   onTerminalInheritSystemProfileChange: (enabled: boolean) => Promise<void>;
@@ -673,39 +664,6 @@ export function GeneralSectionContent({
             />
           </>
         ) : null}
-        <SettingsRow
-          searchId="settings.notification"
-          label={intl.formatMessage({ id: "settings.notification" })}
-          description={intl.formatMessage({
-            id: "settings.notificationDescription",
-          })}
-          control={
-            <Switch checked={notificationEnabled} onCheckedChange={setNotificationEnabled} />
-          }
-        />
-        <SettingsRow
-          searchId="settings.notificationSound"
-          label={intl.formatMessage({ id: "settings.notificationSound" })}
-          description={intl.formatMessage({
-            id: "settings.notificationSoundDescription",
-          })}
-          control={
-            <Switch
-              checked={notificationSoundEnabled}
-              disabled={!notificationEnabled}
-              onCheckedChange={setNotificationSoundEnabled}
-            />
-          }
-        />
-        <SettingsRow
-          searchId="settings.notificationSoundTone"
-          controlLayout="wide"
-          label={intl.formatMessage({ id: "settings.notificationSoundTone" })}
-          description={intl.formatMessage({
-            id: "settings.notificationSoundToneDescription",
-          })}
-          control={<NotificationSoundPicker disabled={!notificationEnabled} />}
-        />
         {isDesktop ? (
           <SettingsRow
             searchId="settings.mobilePush"
