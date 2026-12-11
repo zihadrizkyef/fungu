@@ -14,10 +14,12 @@ import {
   ChevronRight,
   CircleCheck,
   Clock,
+  EyeOff,
   FolderPlus,
   Pencil,
   Play,
   StickyNote,
+  Target,
   Trash2,
   Unlink,
 } from "lucide-react";
@@ -533,6 +535,7 @@ export function useCanvasTaskMenu({
             onSetProjectFocused?.(menuProject, false);
           }}
         >
+          <EyeOff className="size-3.5" aria-hidden="true" />
           <span>{intl.formatMessage({ id: "project.unfocus" })}</span>
         </button>
         {onCreateNoteInProject ? (
@@ -731,6 +734,7 @@ export function useCanvasTaskMenu({
             onOpenFocus?.();
           }}
         >
+          <Target className="size-3.5" aria-hidden="true" />
           <span>{`${intl.formatMessage({ id: "project.focusDialogTitle" })}...`}</span>
         </button>
         {onCreateProject ? (
@@ -743,6 +747,7 @@ export function useCanvasTaskMenu({
               onCreateProject();
             }}
           >
+            <FolderPlus className="size-3.5" aria-hidden="true" />
             <span>{intl.formatMessage({ id: "workspaceSidebar.addProject" })}</span>
           </button>
         ) : null}
