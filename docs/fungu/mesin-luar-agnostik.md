@@ -63,15 +63,15 @@ protokol opencode (ACP) ──────► adapter opencode ───┘   an
 
 ### Capability (nama tetap, dipakai UI dan runtime)
 
-| Capability | Arti | claude-cli | opencode-acp |
-| --- | --- | --- | --- |
-| `effort` | composer menampilkan kontrol effort/tingkat berpikir | ya | tidak |
-| `steer` | input "arahkan" bisa masuk ke giliran yang berjalan | ya | tidak (diperlakukan antre) |
-| `quota` | kuota langganan + lanjut otomatis saat kuota kembali | ya | tidak |
-| `login` | Fungu menyediakan tombol login | ya | tidak |
-| `autoTitle` | mesin membuat judul sesi | ya | ya (fase D2: judul dari `session_info_update`, lihat [session-title-ai.md](session-title-ai.md)) |
-| `idleReap` | proses idle ditutup setelah 10 menit | ya | ya (fase D1) |
-| `retry` | giliran gagal bisa di-retry kanonik | tidak | tidak |
+| Capability | Arti | claude-cli | opencode-acp | qwen-cli |
+| --- | --- | --- | --- | --- |
+| `effort` | composer menampilkan kontrol effort/tingkat berpikir | ya | tidak | tidak (0.29.8 punya `reasoning_effort` di configOptions tapi tidak dipetakan dulu, keputusan Q1) |
+| `steer` | input "arahkan" bisa masuk ke giliran yang berjalan | ya | tidak (diperlakukan antre) | tidak (diperlakukan antre) |
+| `quota` | kuota langganan + lanjut otomatis saat kuota kembali | ya | tidak | tidak (tidak ada sinyal kuota di jalur ACP; ledger lokal bukan protokol) |
+| `login` | Fungu menyediakan tombol login | ya | tidak | tidak (login di terminal: `qwen` → `/auth` → pilih model/provider) |
+| `autoTitle` | mesin membuat judul sesi | ya | ya (fase D2: judul dari `session_info_update`, lihat [session-title-ai.md](session-title-ai.md)) | ya dengan catatan: emitter `session_info_update` tidak teramati di 0.29.8 (probe Q0/Q7), jalur nyata = fallback judul dari prompt pertama |
+| `idleReap` | proses idle ditutup setelah 10 menit | ya | ya (fase D1) | ya |
+| `retry` | giliran gagal bisa di-retry kanonik | tidak | tidak | tidak |
 
 Mengubah nilai di tabel = perubahan perilaku; wajib memperbarui spec mesin terkait.
 

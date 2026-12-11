@@ -37,7 +37,7 @@
 | Q11 | AppSettings `qwenCliEnabled` / `qwenVisibleModels` | done (2026-12-10) | Q4 | rendah |
 | Q12 | UI: descriptor registry + grup model composer | done (2026-12-11) | Q6, Q11 | sedang |
 | Q13 | UI: kartu pengaturan Qwen | done (2026-12-11) | Q11 | rendah |
-| Q14 | Uji penerimaan penuh + README | todo | Q8–Q10, Q12, Q13 | sedang |
+| Q14 | Uji penerimaan penuh + README | done (2026-12-11) | Q8–Q10, Q12, Q13 | sedang |
 
 Bisa paralel setelah Q1: jalur **Q2→Q3** dan jalur **Q4→Q5→Q6**, plus Q11. Setelah Q7: Q8, Q9, Q10 paralel (file berbeda). Q12 dan Q13 paralel.
 
@@ -400,6 +400,10 @@ Replay tuntas ~105 ms. Adapter Q10 wajib menelan semua update antara `session/lo
 - **(Q0) Warning stderr qwen di Node 24** ("high temporary memory usage during shell safety checks", upstream #15165) — jangan diperlakukan sebagai galat oleh spawn wrapper Q5.
 - **(Q0) Mode default ACP = `auto`** (classifier auto-approve aksi aman). Pemetaan mode Fungu (Q9) harus eksplisit menyetel mode, tidak mengandalkan default, bila ingin kartu izin selalu muncul.
 - **(Q9) Qwen punya tipe konfirmasi `ask_user_question`** (qwen-code v0.29.8 `permissionUtils.ts`; opsi `proceed_once`/`cancel`) yang belum dipetakan ke kartu pertanyaan Fungu (`AskUserQuestion`) — saat ini jatuh ke kartu izin generik. Verifikasi di penerimaan Q14; bila butuh kartu pertanyaan sungguhan, jadikan fitur lanjutan (jalur `isAskUserQuestionToolName`/`applyQuestionAnswersToInput` di `external-engine` sudah ada untuk Claude).
+- **(Q14) Mode `default` Qwen 0.29.8 tidak menjamin kartu izin untuk semua perintah shell**: `echo satu` lolos otomatis tanpa `request_permission`, sedangkan `dir`/`ping` selalu meminta kartu (teramati di app hidup). Uji penerimaan/demo izin harus memakai perintah yang terbukti memancing kartu; jangan menganggap absennya kartu sebagai kegagalan pemetaan mode.
+- **(Q14) Plan adalah flag overlay submission (`intent.planEnabled`), bukan nilai `switchCollaborationMode`** — UI return early untuk plan (`SessionPane.handleSwitchMode`) supaya berlaku lewat submission berikutnya. Mesin ACP tadinya mengabaikan flag ini sehingga mode engine tetap mode dasar saat session Plan (bug ditemukan Q14, diperbaiki generik di `acpController.startTurn`, commit `e7139655`; Claude sudah membaca `planEnabled` dari proyeksi v4 sejak awal).
+- **(Q14) Resep profil terisolasi + data root salinan**: entri OS keyring bersifat per-path file kredensial, jadi root hasil salinan gagal dekripsi dan di-auto-reset (backup `.key-unavailable-*.bak` + clear). Supaya profil salinan bisa login: duplikat entri Credential Manager `<sha256(resolve(credentials.json))>.ZCode Credential Encryption` ke hash path baru (CredRead/CredWrite same-user), pulihkan `credentials.json` dari backup itu, dan tulis `credential-source` berisi `os\n` (newline wajib — tanpa itu stage `source` gagal). Jebakan terkait: menulis `setting.fungu.json` lewat PowerShell `Set-Content -Encoding UTF8` menambah BOM → `settingService` gagal parse (gejala: app jatuh ke layar login); tulis tanpa BOM.
+- **(Q14) Kartu `LS` tidak teramati live**: model flash memilih `glob` (kartu Glob render normal) dan menolak memanggil `list_directory`; pemetaan `list_directory`→`LS` tetap terkunci tes unit Q8. Kartu `Skill` teramati live (model memanggil skill `agent-delegation`); `ask_user_question` tidak muncul (catatan Q9 tetap terbuka).
 
 ## Log
 
