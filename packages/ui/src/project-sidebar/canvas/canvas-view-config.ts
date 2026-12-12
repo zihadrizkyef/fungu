@@ -51,7 +51,6 @@ export interface CanvasViewProps {
   onOpenFocus(): void;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   onCreateTask?(): void;
-  onCreateProject?(): void;
   onOpenCommandCenter?(): void;
   onOpenSettings?(): void;
   onOpenAutomations?(): void;
