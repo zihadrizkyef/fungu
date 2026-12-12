@@ -1,7 +1,8 @@
 # Draf prompt
 
 Status: 2026-12-04 versi pertama; **2026-12-09 flow A (intip node) dipilih dan diimplementasikan**
-(commit `a658995f`; **2026-12-11: draf bisa diedit di kartu, dan Jalankan langsung menghapus draf**; [papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
+(commit `a658995f`; **2026-12-11: draf bisa diedit di kartu, dan Jalankan langsung menghapus draf`;
+**2026-12-13: lampiran gambar draf tampil sebagai thumbnail dan bisa dibuka preview**; [papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
 
 ## Masalah
 
@@ -95,9 +96,11 @@ dijalankan.
 - Hasilnya: composer chat baru untuk project itu terbuka dan **terisi** teks serta lampiran draf
   (jalur `onCreateTask({ projectId, hostId, initialPrompt, initialAttachments })`). Lampiran
   dipulihkan sebagai lampiran path; chip tampil dan siap dikirim seperti lampiran biasa. User
-  masih bisa mengedit, lalu tekan Enter seperti biasa. Gambar/video dari draf menampilkan ikon
-  jenis berkas (bukan thumbnail), karena yang tersimpan hanya path dan preview media lokal butuh
-  otorisasi Host untuk path tersebut.
+  masih bisa mengedit, lalu tekan Enter seperti biasa. **Gambar** dari draf dibaca ulang lewat
+  `fileService.readMediaPreview` milik Host lalu tampil sebagai thumbnail; klik kartu membuka
+  galeri preview gambar yang sama seperti lampiran gambar biasa. Pembacaan ini hanya untuk
+  tampilan: bytes tetap tidak disalin ke localStorage dan pengiriman tetap memakai referensi
+  path. Video tetap menampilkan ikon jenis berkas (butuh URL streaming Host, belum dikerjakan).
 - **Draf langsung dihapus dari kanvas** begitu Jalankan ditekan: kartu baca menutup dan node
   hilang. Tidak ada penanda "dipakai" dan tidak ada toast Urungkan, karena teks dan lampiran sudah
   pindah ke composer.
@@ -177,6 +180,9 @@ Mengubah teks draf = edit langsung di kartu baca (tersimpan otomatis).
    Jalankan draf, lampiran muncul kembali di composer dan bisa dikirim. Lampiran tanpa path yang
    tidak bisa didiamkan ke file host ditolak dengan pesan singkat tanpa mengosongkan composer.
 10. Tema terang dan gelap sama-sama terbaca; node bisa dibuka dengan keyboard (Tab + Enter/Space).
+11. **Jalankan draf yang berisi gambar**: setelah composer chat baru terbuka, kartu lampiran
+    menampilkan thumbnail gambar asli (bukan ikon placeholder) dan klik kartu membuka galeri
+    preview gambar; setelah dikirim, isi chat tetap menerima lampiran yang sama.
 
 ## Keputusan
 
@@ -198,3 +204,11 @@ Mengubah teks draf = edit langsung di kartu baca (tersimpan otomatis).
    Keputusan 6 awal menyimpan draf dengan badge "dipakai"; pengguna menilai itu tidak perlu.
    `useCount`/`lastUsedAt`/`markDraftUsed` dihapus. Data lama yang masih membawa dua field itu tetap
    terbaca (field tak dikenal diabaikan).
+9. **Diubah 2026-12-13**: lampiran gambar dari draf dipulihkan sebagai thumbnail dan bisa dibuka
+   di galeri preview. Root cause: `restoreDraftAttachments` hanya membuat chip path tanpa
+   `objectUrl`, sedangkan composer memakai `objectUrl` sebagai sumber `<img>` dan syarat membuka
+   preview; akibatnya gambar tampil sebagai ikon placeholder dan klik tidak berbuat apa-apa.
+   Solusinya membaca preview dari Host lewat `fileService.readMediaPreview` tepat setelah chip
+   dipulihkan (batas 8 MiB) dan menulis hasilnya ke `objectUrl` chip; bila Host tidak bisa membaca
+   path (Web/HP atau berkas hilang), chip tetap memakai ikon seperti sebelumnya. Video belum
+   ditangani karena butuh URL streaming Host terpisah.

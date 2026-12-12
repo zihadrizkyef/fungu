@@ -54,6 +54,11 @@ export const COMPOSER_ATTACHMENT_COMPLETE_VISIBLE_MS = 300;
 export const COMPOSER_ATTACHMENT_REBUILD_RETRY_LIMIT = 5;
 const EMPTY_COMPOSER_ATTACHMENTS: ComposerAttachmentUploadItem[] = [];
 const REMOTE_ATTACHMENT_NOT_STAGED_ERROR_CODE = "remoteAttachmentNotStaged";
+/**
+ * 草稿只保存附件路径（见 docs/fungu/draft-prompt.md §Penyimpanan）。恢复成 chip 时从 Host
+ * 读回缩略图的上限，与 fileService.readMediaPreview 的上限保持一致；更大的图片保留图标占位。
+ */
+const LOCAL_IMAGE_PREVIEW_MAX_BYTES = 8 * 1024 * 1024;
 export type {
   ComposerAttachmentUploadItem,
   ComposerAttachmentUploadStatus,
@@ -287,7 +292,7 @@ export function useComposerAttachments(
     listenAddToChatEvents = true,
   } = options;
   const platform = usePlatform();
-  const { promptAttachmentTransferService } = useServices();
+  const { fileService, promptAttachmentTransferService } = useServices();
   const { intl } = useZCodeIntl();
   const scopeKey = buildScopeKey(workspacePath, workspaceIdentity, scopeId);
   exposeComposerAttachmentScopeKeyForE2E(scopeKey);
@@ -771,6 +776,43 @@ export function useComposerAttachments(
     );
   }, [intl, scopeKey]);
 
+  /**
+   * 修复原因：draf prompt 只保存附件的 path 引用，restoreDraftAttachments 之后 chip 上没有
+   * objectUrl；而 composer 图片卡片用 objectUrl 作为 <img> 来源，「点击打开预览」也只在
+   * objectUrl 存在时才启用。结果从 draf Jalankan 出来的图片只显示 placeholder 图标，点击也
+   * 没有 galeri。这里在 chip 写入 store 后按 Host 侧文件预览读回一次图片字节，转成 data URL
+   * 补进 objectUrl；发送链路仍然只发 localPath，字节不会进入 localStorage 或草稿。
+   * 读失败（Web/手机、远端 Host 看不到该路径、临时文件被删、超过上限）时保留原图标。
+   */
+  const hydrateImagePreviewUrls = useCallback(
+    (items: readonly ComposerAttachmentUploadItem[]) => {
+      for (const item of items) {
+        if (item.objectUrl || !item.localPath) continue;
+        if (!item.mimeType.trim().toLowerCase().startsWith("image/")) continue;
+        const localPath = item.localPath;
+        void fileService
+          .readMediaPreview({ path: localPath, maxBytes: LOCAL_IMAGE_PREVIEW_MAX_BYTES })
+          .then((preview) => {
+            setComposerAttachmentPreviewUrlForScope(
+              workspacePath,
+              workspaceIdentity,
+              scopeId,
+              item.id,
+              `data:${preview.mediaType};base64,${preview.dataBase64}`,
+            );
+          })
+          .catch((error: unknown) => {
+            logger.debug("[v4-composer-attachments] 读取图片附件缩略图失败，保留占位图标", {
+              attachmentId: item.id,
+              error: error instanceof Error ? error.message : String(error),
+              scopeKey,
+            });
+          });
+      }
+    },
+    [fileService, scopeId, scopeKey, workspaceIdentity, workspacePath],
+  );
+
   const addPreparedAttachments = useCallback(
     (selectedAttachments: ChatComposerAttachment[]): string[] => {
       if (selectedAttachments.length === 0) return [];
@@ -832,11 +874,13 @@ export function useComposerAttachments(
           }
         }
       }
+      hydrateImagePreviewUrls(items);
       return items.map((item) => item.id);
     },
     [
       commitScope,
       enqueueUpload,
+      hydrateImagePreviewUrls,
       materializePastedAttachment,
       scopeKey,
       showAttachmentLimitWarning,
@@ -1162,15 +1206,23 @@ export function useComposerAttachments(
   const restoreDraftAttachments = useCallback(
     (source: readonly ChatComposerAttachment[]) => {
       // 新项目可能使用另一 Host/session；保留原始 File/路径，重新生成预览和上传归属。
-      const restored = source.map((item) => ({
-        sourceKind: item.sourceKind,
-        messageCount: item.messageCount,
-        lineCount: item.lineCount,
-        charCount: item.charCount,
-        ...(item.file
+      const restored = source.map((item) => {
+        // 修复原因：path 恢复只按 localPath 猜文件名/MIME，会丢掉草稿保存的展示名与 MIME；
+        // 临时文件扩展名一旦缺失，图片就被当成普通文件而不显示缩略图。草稿里的元数据是权威值。
+        const base = item.file
           ? createChatComposerAttachment(item.file, item.localPath)
-          : createChatComposerPathAttachment(item.localPath!)),
-      }));
+          : createChatComposerPathAttachment(item.localPath!);
+        return {
+          ...base,
+          filename: item.filename || base.filename,
+          mimeType: item.mimeType || base.mimeType,
+          sizeBytes: item.sizeBytes,
+          ...(item.sourceKind ? { sourceKind: item.sourceKind } : {}),
+          ...(item.messageCount !== undefined ? { messageCount: item.messageCount } : {}),
+          ...(item.lineCount !== undefined ? { lineCount: item.lineCount } : {}),
+          ...(item.charCount !== undefined ? { charCount: item.charCount } : {}),
+        };
+      });
       clearAttachments();
       addPreparedAttachments(restored);
     },
