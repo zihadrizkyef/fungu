@@ -135,8 +135,6 @@ export interface CanvasTaskMenuOptions {
   onSetProjectLater?: (project: VirtualProject, later: boolean) => void;
   /** Fungu: Focus dari menu latar kanvas; sama dengan tombol Focus di HUD. */
   onOpenFocus?: () => void;
-  /** Fungu: Add project dari menu latar kanvas; sama dengan tombol di HUD. */
-  onCreateProject?: () => void;
   /** Fungu: Baca / Jalankan / Hapus draf dari menu draf; dipakai kanvas lewat callback. */
   onReadDraft?: (draft: PromptDraft) => void;
   onRunDraft?: (draft: PromptDraft) => void;
@@ -257,7 +255,6 @@ export function useCanvasTaskMenu({
   laterProjectKeys,
   onSetProjectLater,
   onOpenFocus,
-  onCreateProject,
   onReadDraft,
   onRunDraft,
   onDeleteDraft,
@@ -737,20 +734,6 @@ export function useCanvasTaskMenu({
           <Target className="size-3.5" aria-hidden="true" />
           <span>{`${intl.formatMessage({ id: "project.focusDialogTitle" })}...`}</span>
         </button>
-        {onCreateProject ? (
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="fungu-canvas-menu-add-project"
-            onClick={() => {
-              closeMenu();
-              onCreateProject();
-            }}
-          >
-            <FolderPlus className="size-3.5" aria-hidden="true" />
-            <span>{intl.formatMessage({ id: "workspaceSidebar.addProject" })}</span>
-          </button>
-        ) : null}
         {onCreateNote ? (
           <button
             type="button"

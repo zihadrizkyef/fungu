@@ -427,7 +427,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           onOpenFocus={openFocusDialog}
                           onSelectTask={onSelectTask}
                           onCreateTask={() => action(() => start())}
-                          onCreateProject={() => setCreating(true)}
                           onOpenCommandCenter={props.onOpenCommandCenter}
                           onOpenSettings={openSettings}
                           // 远控主视图会把自动化和插件市场重置为聊天，入口同样隐藏。

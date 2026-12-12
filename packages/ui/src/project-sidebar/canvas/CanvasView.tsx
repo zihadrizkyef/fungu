@@ -81,7 +81,6 @@ export const CanvasView = memo(function CanvasView({
   onOpenFocus,
   onSelectTask,
   onCreateTask,
-  onCreateProject,
   onOpenCommandCenter,
   onOpenSettings,
   onOpenAutomations,
@@ -403,7 +402,6 @@ export const CanvasView = memo(function CanvasView({
     laterProjectKeys,
     onSetProjectLater,
     onOpenFocus,
-    onCreateProject,
     onReadDraft: openDraftCard,
     onRunDraft: runDraft,
     onDeleteDraft: deleteDraft,
@@ -649,7 +647,6 @@ export const CanvasView = memo(function CanvasView({
           />
         }
         onCreateTask={onCreateTask}
-        onCreateProject={onCreateProject}
         onOpenCommandCenter={onOpenCommandCenter}
         onOpenFocus={onOpenFocus}
         onOpenSettings={onOpenSettings}
