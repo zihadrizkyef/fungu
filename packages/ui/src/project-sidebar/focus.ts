@@ -79,3 +79,30 @@ export function applyProjectFocus(
   if (projects.length === tree.projects.length && tasks.length === tree.tasks.length) return tree;
   return { ...tree, projects, tasks };
 }
+
+/**
+ * Fungu: aturan fokus khusus kanvas (docs/fungu/kanvas.md §Isi).
+ *
+ * `applyProjectFocus` sengaja masih membawa chat yang sedang dibuka beserta project pemiliknya
+ * supaya sidebar bisa menunjukkan posisi user. Kanvas tidak memakai pengecualian itu: project yang
+ * tidak difokuskan harus hilang bersama node chat-nya. Sebelumnya chat yang sedang dibuka menahan
+ * project tidak-fokus di kanvas (node project muncul lagi lewat pemilik chat), sehingga kanvas
+ * tidak lagi mencerminkan daftar fokus.
+ */
+export function applyCanvasProjectFocus(
+  tree: ProjectTree,
+  focusedProjects: readonly string[],
+): ProjectTree {
+  const focused = new Set(focusedProjects);
+  const knownProjects = new Set(tree.projects.map(projectKey));
+  const tasks = tree.tasks.filter((task) => {
+    if (task.projectId === null) return true;
+    const key = projectKey({ id: task.projectId, hostId: task.hostId });
+    // Project yang sudah dihapus tidak punya baris yang bisa difokuskan; chat-nya tetap tampil di
+    // node "Tanpa proyek" seperti perilaku kanvas sebelumnya.
+    return focused.has(key) || !knownProjects.has(key);
+  });
+  const projects = tree.projects.filter((project) => focused.has(projectKey(project)));
+  if (projects.length === tree.projects.length && tasks.length === tree.tasks.length) return tree;
+  return { ...tree, projects, tasks };
+}
