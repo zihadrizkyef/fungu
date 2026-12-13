@@ -3163,17 +3163,20 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                   "absolute right-0 bottom-0 z-20 flex-none p-3",
                   isDesktop ? "top-[var(--fungu-app-toolbar-height)]" : "top-0",
                   // Fungu 2026-12-10: saat tersembunyi, kartu digeser keluar lewat transform
-                  // (useChatPanelSlideAnimation) dan lebarnya tetap; pointer-events dimatikan.
-                  isChatPanelHiddenNow
-                    ? "pointer-events-none"
-                    : cn(
-                        // Fungu: saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane
-                        // muncul di kanannya (dua kartu beriringan di atas kanvas).
-                        isSidePaneVisible
-                          ? "w-[min(calc(var(--workspace-chat-float-width)+38%),calc(100%-280px))]"
-                          : "w-[var(--workspace-chat-float-width)]",
-                        "min-w-[360px] max-w-[calc(100%-280px)]",
-                      ),
+                  // (useChatPanelSlideAnimation); pointer-events dimatikan.
+                  isChatPanelHiddenNow && "pointer-events-none",
+                  // Fungu 2026-12-13: kelas lebar harus tetap terpasang saat tersembunyi.
+                  // Bug: dulu kelas lebar/min-w dilepas begitu panel disembunyikan, sehingga kolom
+                  // absolute ini menyusut seketika ke lebar isinya sebelum animasi geser mulai,
+                  // lalu translateX(100%) hanya menggeser lebar sempit itu — sembunyi terlihat
+                  // melompat (10 → 2 → 1) sementara tampil halus. Lebar tetap membuat geser
+                  // keluar menempuh jarak penuh yang sama dengan geser masuk.
+                  // Fungu: saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane
+                  // muncul di kanannya (dua kartu beriringan di atas kanvas).
+                  isSidePaneVisible
+                    ? "w-[min(calc(var(--workspace-chat-float-width)+38%),calc(100%-280px))]"
+                    : "w-[var(--workspace-chat-float-width)]",
+                  "min-w-[360px] max-w-[calc(100%-280px)]",
                 )
               : cn(
                   "min-w-[320px] flex-1",
