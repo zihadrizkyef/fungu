@@ -854,6 +854,12 @@
   color: var(--fungu-canvas-brand);
 }
 
+/* Fungu: Hapus project di menu node project (docs/fungu/proyek-ganda.md) — bahaya, warna merah. */
+.fungu-canvas-menu button.is-destructive,
+.fungu-canvas-menu button.is-destructive svg {
+  color: var(--color-destructive);
+}
+
 /* ============================================================
    Kartu baca draf (flow A, docs/fungu/draft-prompt.md §2)
    Menempel di samping kanan node; satu lapis di atas node lain, di bawah menu/HUD.

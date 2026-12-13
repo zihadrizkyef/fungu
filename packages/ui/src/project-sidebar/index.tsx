@@ -372,6 +372,18 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     (providerId, funnelContext) => openCodingPlanUpgrade({ providerId, funnelContext }),
     [openCodingPlanUpgrade],
   );
+  // Fungu: Hapus project dari menu node kanvas memakai jalur baris sidebar — soft delete lalu
+  // refresh daftar (docs/fungu/proyek-ganda.md). Konfirmasi sudah diminta oleh menu kanvas.
+  const deleteProjectFromCanvas = useCallback(
+    (project: VirtualProject) => {
+      if (!service) return;
+      action(async () => {
+        await service.deleteProject(project.id, project.hostId);
+        await refresh();
+      });
+    },
+    [refresh, service],
+  );
   const banner = useMemo(() => <SidebarBottomActivity />, []);
   // 手机远控 home-only 没有 base attachment，也就没有项目契约；改用 relay 层工作区列表与重连入口。
   const homeOnlySwitcher = service ? undefined : props.webRemoteControlWorkspaceSwitcher;
@@ -438,6 +450,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           }
                           onCreateTaskInProject={createTaskInProject}
                           onSetProjectFocused={preferences.setProjectFocused}
+                          onDeleteProject={deleteProjectFromCanvas}
                           laterProjectKeys={laterProjectSet}
                           onSetProjectLater={preferences.setProjectLater}
                           onSetTaskFocused={setTaskFocusedByUser}

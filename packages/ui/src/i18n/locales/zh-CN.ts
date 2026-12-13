@@ -560,6 +560,12 @@ const zhCN: Record<string, string> = {
   "project.canvasNoteAttachTo": "关联到项目…",
   "project.canvasNoteToggleCheckbox": "切换复选框",
   "project.canvasNoteDeleted": "便签已删除",
+  "project.existsTitle": "项目已存在",
+  "project.existsDescription": "此文件夹已属于项目“{name}”。请使用该项目，不要再创建一个新的。",
+  "project.useExisting": "使用该项目",
+  "project.canvasDeleteProjectConfirmTitle": "删除项目“{name}”？",
+  "project.canvasDeleteProjectConfirmDescription":
+    "项目将从焦点列表和画布中消失。文件夹不会被删除，之后可以在 设置 › 项目 中恢复。",
   "project.canvasNotePlaceholder": "写点便签…",
   "promptDraft.save": "保存草稿",
   "promptDraft.saved": "草稿已保存",

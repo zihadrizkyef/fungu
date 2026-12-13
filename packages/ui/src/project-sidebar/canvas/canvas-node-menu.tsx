@@ -28,6 +28,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
+import { CanvasDeleteProjectMenuItem } from "@/project-sidebar/canvas/canvas-project-delete-item.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 import type {
@@ -42,8 +43,8 @@ import type {
 const MENU_WIDTH_PX = 196;
 /** Menu node chat: Selesai, Nanti, Ganti nama, Arsipkan (empat item). */
 const MENU_HEIGHT_PX = 156;
-/** Menu node project: Tandai nanti / Fokuskan lagi, Unfocus project, Tambah catatan. */
-const PROJECT_MENU_HEIGHT_PX = 128;
+/** Menu node project: Tandai nanti / Fokuskan lagi, Unfocus project, Tambah catatan, Hapus project. */
+const PROJECT_MENU_HEIGHT_PX = 156;
 /** Menu latar: Focus, Add project, Catatan baru. */
 const BACKGROUND_MENU_HEIGHT_PX = 124;
 /** Fungu: menu draf berisi Baca, Jalankan, dan Hapus (tiga item). */
@@ -129,6 +130,11 @@ export interface CanvasTaskMenuOptions {
   refreshTasks?: () => Promise<void>;
   /** Fungu: Unfocus project dari menu node project (keluar dari daftar fokus). */
   onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
+  /**
+   * Fungu: Hapus project dari menu node project (docs/fungu/proyek-ganda.md). Jalurnya sama dengan
+   * baris sidebar (`service.deleteProject` + refresh); menu hanya meminta konfirmasi lebih dulu.
+   */
+  onDeleteProject?: (project: VirtualProject) => void;
   /** Fungu: kunci project "Nanti" untuk memilih label item (Tandai nanti / Fokuskan lagi). */
   laterProjectKeys?: ReadonlySet<string>;
   /** Fungu: Tandai nanti / Fokuskan lagi untuk project; tanpa ini itemnya disembunyikan. */
@@ -252,6 +258,7 @@ export function useCanvasTaskMenu({
   onSetTaskLater,
   refreshTasks,
   onSetProjectFocused,
+  onDeleteProject,
   laterProjectKeys,
   onSetProjectLater,
   onOpenFocus,
@@ -548,6 +555,13 @@ export function useCanvasTaskMenu({
             <StickyNote className="size-3.5" aria-hidden="true" />
             <span>{intl.formatMessage({ id: "project.canvasAddNote" })}</span>
           </button>
+        ) : null}
+        {onDeleteProject ? (
+          <CanvasDeleteProjectMenuItem
+            project={menuProject}
+            onDismiss={closeMenu}
+            onDelete={onDeleteProject}
+          />
         ) : null}
       </div>
     );
