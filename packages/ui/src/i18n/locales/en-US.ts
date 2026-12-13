@@ -484,6 +484,13 @@ const enUS: Record<string, string> = {
   "project.canvasNoteAttachTo": "Attach to project…",
   "project.canvasNoteToggleCheckbox": "Toggle checkbox",
   "project.canvasNoteDeleted": "Note deleted",
+  "project.existsTitle": "Project already exists",
+  "project.existsDescription":
+    "This folder is already used by project \"{name}\". Use that project instead of creating a new one.",
+  "project.useExisting": "Use this project",
+  "project.canvasDeleteProjectConfirmTitle": "Delete project \"{name}\"?",
+  "project.canvasDeleteProjectConfirmDescription":
+    "It disappears from the focus list and the canvas. Your folders are not deleted, and you can restore the project from Settings › Projects.",
   "project.canvasNotePlaceholder": "Write a note…",
   "project.archived": "Archived",
   "project.sort": "Sort projects",

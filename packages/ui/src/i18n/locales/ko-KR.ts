@@ -308,6 +308,13 @@ const koKR: Record<string, string> = {
   "project.canvasNoteAttachTo": "프로젝트에 붙이기…",
   "project.canvasNoteToggleCheckbox": "체크박스 전환",
   "project.canvasNoteDeleted": "메모 삭제됨",
+  "project.existsTitle": "프로젝트가 이미 있습니다",
+  "project.existsDescription":
+    "이 폴더는 이미 프로젝트 \"{name}\"에서 사용 중입니다. 새로 만들지 말고 그 프로젝트를 사용하세요.",
+  "project.useExisting": "이 프로젝트 사용",
+  "project.canvasDeleteProjectConfirmTitle": "프로젝트 \"{name}\"을(를) 삭제할까요?",
+  "project.canvasDeleteProjectConfirmDescription":
+    "포커스 목록과 캔버스에서 사라집니다. 폴더는 삭제되지 않으며 나중에 설정 › 프로젝트에서 복원할 수 있습니다.",
   "project.canvasNotePlaceholder": "메모 작성…",
   "promptDraft.save": "초안 저장",
   "promptDraft.saved": "초안 저장됨",

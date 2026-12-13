@@ -318,6 +318,13 @@ const jaJP: Record<string, string> = {
   "project.canvasNoteAttachTo": "プロジェクトに添付…",
   "project.canvasNoteToggleCheckbox": "チェックボックスを切り替え",
   "project.canvasNoteDeleted": "メモを削除しました",
+  "project.existsTitle": "プロジェクトは既に存在します",
+  "project.existsDescription":
+    "このフォルダは既にプロジェクト「{name}」で使われています。新しく作らず、そのプロジェクトを使ってください。",
+  "project.useExisting": "このプロジェクトを使う",
+  "project.canvasDeleteProjectConfirmTitle": "プロジェクト「{name}」を削除しますか？",
+  "project.canvasDeleteProjectConfirmDescription":
+    "フォーカス一覧とキャンバスから消えます。フォルダは削除されず、後で 設定 › プロジェクト から復元できます。",
   "project.canvasNotePlaceholder": "メモを書く…",
   "promptDraft.save": "下書きを保存",
   "promptDraft.saved": "下書きを保存しました",

@@ -307,6 +307,13 @@ const ruRU: Record<string, string> = {
   "project.canvasNoteAttachTo": "Привязать к проекту…",
   "project.canvasNoteToggleCheckbox": "Переключить флажок",
   "project.canvasNoteDeleted": "Заметка удалена",
+  "project.existsTitle": "Проект уже существует",
+  "project.existsDescription":
+    "Эта папка уже используется проектом «{name}». Используйте этот проект вместо создания нового.",
+  "project.useExisting": "Использовать этот проект",
+  "project.canvasDeleteProjectConfirmTitle": "Удалить проект «{name}»?",
+  "project.canvasDeleteProjectConfirmDescription":
+    "Он исчезнет из списка фокуса и с холста. Папки не удаляются, проект можно восстановить в Настройки › Проекты.",
   "project.canvasNotePlaceholder": "Напишите заметку…",
   "promptDraft.save": "Сохранить черновик",
   "promptDraft.saved": "Черновик сохранён",
