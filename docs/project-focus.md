@@ -17,6 +17,8 @@ Fungu dibuat supaya user bisa fokus: tidak ada sisa pekerjaan lama yang memperke
 5. Aturan berlaku sama untuk semua tampilan (Per project, Per grup, Terbaru, Belum dibaca).
 6. Bila tidak ada yang tampil, sidebar menampilkan keadaan kosong dengan ajakan membuka **Fokus**.
 
+Pengecualian "sedang dibuka" di atas hanya milik sidebar. **Kanvas lebih ketat**: project yang tidak difokuskan tidak digambar sama sekali, termasuk chat yang sedang dibuka di dalamnya (lihat [kanvas.md](fungu/kanvas.md) §Isi).
+
 ### Masuk fokus otomatis (karena user sendiri yang membuatnya)
 
 - Project yang user buat atau tambahkan lewat Fungu (dialog Buat project / tambah project remote / dari composer).
@@ -62,10 +64,11 @@ project dibuat lewat Fungu (onSaved) ──────────────�
 chat baru muncul di tree lalu dibuka (useAutoFocusNewTasks) ──────┘        │
                                                                            ▼
 Host readTree ─▶ ProjectDirectory tree ─▶ applyProjectFocus(tree, focus, chat aktif) ─▶ render sidebar
+                                       │                              └─▶ applyCanvasProjectFocus ─▶ kanvas
                                        └─▶ dialog Fokus / navigasi / composer / pencarian (tree lengkap)
 ```
 
-`applyProjectFocus` adalah fungsi murni di `packages/ui/src/project-sidebar/focus.ts`. Status fokus sampai ke baris lewat `ProjectTaskListContext` supaya pembaruan aktivitas tidak me-render ulang semua baris.
+`applyProjectFocus` adalah fungsi murni di `packages/ui/src/project-sidebar/focus.ts`. Status fokus sampai ke baris lewat `ProjectTaskListContext` supaya pembaruan aktivitas tidak me-render ulang semua baris. `applyCanvasProjectFocus` (fungsi murni yang sama-sama ada di `focus.ts`) membuang project yang tidak difokuskan beserta chat-nya sebelum tree diberikan ke kanvas, sehingga kanvas tidak mewarisi pengecualian "chat sedang dibuka" milik sidebar.
 
 Deteksi chat baru (`useTaskFocus`): kunci chat di tree pertama yang selesai dimuat dicatat sebagai "lama". Chat yang muncul sesudahnya dicatat "baru"; chat baru yang menjadi chat aktif **atau** memiliki `worktreeRoot` dimasukkan ke fokus satu kali. Chat lama yang dibuka tidak dimasukkan.
 
