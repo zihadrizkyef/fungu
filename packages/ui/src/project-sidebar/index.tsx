@@ -51,7 +51,7 @@ import {
   projectSourceServerId,
 } from "@/project-sidebar/view.js";
 import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
-import { applyProjectFocus } from "@/project-sidebar/focus.js";
+import { applyCanvasProjectFocus, applyProjectFocus } from "@/project-sidebar/focus.js";
 import { useTaskFocus } from "@/project-sidebar/useTaskFocus.js";
 import { FocusDialog } from "@/project-sidebar/FocusDialog.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
@@ -145,6 +145,13 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const tree = useMemo(
     () => applyProjectFocus(fullTree, focus, visibleActive),
     [fullTree, focus, visibleActive],
+  );
+  // Fungu: kanvas lebih ketat daripada sidebar (docs/fungu/kanvas.md §Isi). Sidebar boleh
+  // menampilkan chat yang sedang dibuka walau project-nya tidak difokuskan; kanvas tidak, jadi
+  // node chat itu beserta project pemiliknya tidak boleh tergambar di kanvas.
+  const canvasTree = useMemo(
+    () => applyCanvasProjectFocus(tree, focus.focusedProjects),
+    [tree, focus.focusedProjects],
   );
   const unreadTree = useMemo(
     () => applyProjectFocus(authoritativeTree, focus, visibleActive),
@@ -311,6 +318,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     ],
   );
   const projects = preferences.sort(selectSortedProjects(tree));
+  // Fungu: kanvas memakai daftar project yang sudah disaring fokus (lihat `canvasTree`).
+  const canvasProjects = preferences.sort(selectSortedProjects(canvasTree));
   const expandableProjects = projects.filter(
     (project) => availability.get(projectKey(project))?.online !== false,
   );
@@ -426,8 +435,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                     ? createPortal(
                         <CanvasView
                           key={canvasStorageScope}
-                          tree={tree}
-                          projects={projects}
+                          tree={canvasTree}
+                          projects={canvasProjects}
                           storageScope={canvasStorageScope}
                           knownProjectIds={canvasKnownProjectIds}
                           legacyStorageKeys={canvasLegacyStorageKeys}

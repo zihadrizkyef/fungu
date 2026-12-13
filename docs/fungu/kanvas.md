@@ -58,10 +58,15 @@
    dan title bar memakai avatar menu profil bawaan ZCode + teks "Fungu" (tanpa toggle sidebar atau
    panah back/forward). HUD tetap menjadi chrome utama kanvas. Di jendela sempit, klik project akan
    memfokuskan (fit) subtree project.
-2. **Isi (disetujui user 2026-11-30):** kanvas menampilkan **daftar fokus** yang sama dengan sidebar
-   sekarang, ditambah chat yang sedang dibuka. Project tampil bila difokuskan atau memiliki chat
-   fokus; chat di bawahnya hanya chat fokus. Ini menjaga arti tombol **Selesai** (keluar fokus)
-   tetap sama.
+2. **Isi (disetujui user 2026-11-30; diperketat 2026-12-13):** kanvas menampilkan **daftar fokus**:
+   project hanya bila difokuskan, chat hanya bila difokuskan **dan** project-nya difokuskan (chat
+   tanpa project mengikuti aturan fokus chat). Node **Tanpa proyek** menjadi tempat chat tanpa
+   project yang difokuskan. Ini menjaga arti tombol **Selesai** (keluar fokus) tetap sama.
+   **Kanvas lebih ketat daripada sidebar**: sidebar masih menampilkan chat yang sedang dibuka
+   beserta project pemiliknya (`docs/project-focus.md` aturan 1–2), sedangkan kanvas menyembunyikan
+   keduanya bila project-nya tidak difokuskan — sebelumnya chat terbuka menahan node project
+   tidak-fokus tetap tergambar. Chat yang project-nya sudah dihapus tidak bisa difokuskan, jadi
+   tetap tampil di node **Tanpa proyek** seperti sebelumnya.
 3. **Tanpa akar sintetis (diubah user 2026-12-08):** tidak ada node akar **"Semua proyek"**.
    Setiap node project (dan node **Tanpa proyek**) langsung menjadi akar kolom chat-nya.
 4. **Tata letak (default):** otomatis saat pertama dibuka (project → chat). Setelah user
@@ -76,8 +81,8 @@
 | Kanvas | Sumber upstream | Catatan |
 | --- | --- | --- |
 | Node project | `VirtualProject` dari `useProjectDirectory()` | Kunci `projectKey` = `[hostId, projectId]`. Nama, pin, folder, status online. |
-| Node chat | `ProjectTask` yang lolos `applyProjectFocus` | Kunci `taskFocusKey` = `[hostId, workspaceKey, taskId]`. Judul, status, unread, draf. |
-| Isi kanvas | `preferences.focusedProjects` / `focusedTasks` | Aturan sama dengan `docs/project-focus.md`; chat yang sedang dibuka tetap tampil. |
+| Node chat | `ProjectTask` yang lolos `applyCanvasProjectFocus` | Kunci `taskFocusKey` = `[hostId, workspaceKey, taskId]`. Judul, status, unread, draf. |
+| Isi kanvas | `preferences.focusedProjects` / `focusedTasks` | Project harus difokuskan; chat yang sedang dibuka tidak menarik project tidak-fokus ke kanvas (`applyCanvasProjectFocus` di `focus.ts`). |
 | Jumlah di node project | Jumlah chat yang tampil di kanvas | Bukan jumlah seluruh chat project. |
 | Status node | Sinyal aktivitas yang sudah dipakai sidebar | `running` (berjalan), `attention` (butuh kamu), `draft`, `idle`, unread. Tidak ada status baru. |
 | "Selesai" | `setTaskFocused(false)` | Node hilang dari kanvas + toast **Urungkan**. Bukan arsip. |
@@ -344,8 +349,9 @@ lulus (0 error).
 Catatan 2026-12-04: tanda Nanti (`docs/fungu/chat-nanti.md`) menambah keadaan ketiga pada node chat
 (redup 50%); tidak mengubah butir penerimaan di bawah.
 
-1. Kanvas menjadi tampilan default; isinya sama persis dengan daftar fokus (project fokus, chat
-   fokus, chat yang sedang dibuka); project tanpa chat fokus tetap tampil kosong.
+1. Kanvas menjadi tampilan default; isinya sama dengan daftar fokus (project fokus, chat fokus
+   yang project-nya difokuskan, chat tanpa project yang difokuskan); project tanpa chat fokus tetap
+   tampil kosong; chat yang sedang dibuka di project tidak-fokus **tidak** tergambar.
 2. Klik node chat membuka chat yang benar; node aktif ditandai; kamera tidak berubah saat chat
    dibuka/ditutup, termasuk saat tombol **+** membuat chat dan membuka tab workspace proyek.
 3. Seret node mengubah posisi dan bertahan setelah reload; seret tepi/sudut mengubah ukuran
@@ -354,7 +360,9 @@ Catatan 2026-12-04: tanda Nanti (`docs/fungu/chat-nanti.md`) menambah keadaan ke
 4. Lipat project menyembunyikan chat-nya dan bertahan setelah reload; klik dua kali juga bekerja.
 5. `Selesai` menghilangkan node + Urungkan mengembalikannya; aturan fokus di `docs/project-focus.md`
    tidak berubah.
-6. Chat fokus yang di-unfocus lewat dialog Fokus hilang dari kanvas (kecuali sedang dibuka).
+6. Chat fokus yang di-unfocus lewat dialog Fokus hilang dari kanvas (termasuk bila sedang dibuka);
+   melepas fokus project juga menghilangkan seluruh klaster project-nya, termasuk chat yang sedang
+   dibuka di project itu.
 7. Zoom/pan/fit bekerja dengan mouse dan trackpad; tema terang dan gelap benar.
 8. Project remote tampil dengan badge perangkat dan membuka chat remote lewat jalur yang ada.
 9. Chat worktree menampilkan ikon cabang dengan tooltip `repo · bucket`; chat biasa tidak.
