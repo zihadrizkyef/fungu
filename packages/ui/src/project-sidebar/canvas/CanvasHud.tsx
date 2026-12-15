@@ -37,7 +37,6 @@ export interface CanvasHudProps {
   /** Fungu: kontrol tambahan yang diletakkan di baris HUD, mis. toolbar zoom kanvas. */
   trailing?: ReactNode;
   onCreateTask?(): void;
-  onCreateProject?(): void;
   onOpenCommandCenter?(): void;
   onOpenFocus?(): void;
   onOpenSettings?(): void;
@@ -56,7 +55,6 @@ export const CanvasHud = memo(function CanvasHud({
   hidden = false,
   trailing,
   onCreateTask,
-  onCreateProject,
   onOpenCommandCenter,
   onOpenFocus,
   onOpenSettings,
@@ -91,18 +89,6 @@ export const CanvasHud = memo(function CanvasHud({
               onClick={onOpenCommandCenter}
             >
               <Search className="size-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-          {onCreateProject ? (
-            <button
-              type="button"
-              className="fungu-canvas-hud-icon"
-              data-testid="fungu-canvas-new-project"
-              aria-label={label("workspaceSidebar.addProject")}
-              title={label("workspaceSidebar.addProject")}
-              onClick={onCreateProject}
-            >
-              <Plus className="size-3.5" aria-hidden="true" />
             </button>
           ) : null}
           {onOpenFocus ? (

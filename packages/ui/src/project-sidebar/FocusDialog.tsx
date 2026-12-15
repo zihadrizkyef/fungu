@@ -229,7 +229,7 @@ export function FocusDialog({
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent
-        className="fungu-focus-dialog flex h-[min(560px,80vh)] max-w-lg flex-col gap-3 sm:max-w-2xl"
+        className="fungu-focus-dialog flex h-[min(560px,80vh)] max-w-lg flex-col gap-3 sm:max-w-5xl"
         data-testid="focus-dialog"
       >
         <div className="flex items-start gap-2 pr-8">

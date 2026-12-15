@@ -51,7 +51,6 @@ export interface CanvasViewProps {
   onOpenFocus(): void;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   onCreateTask?(): void;
-  onCreateProject?(): void;
   onOpenCommandCenter?(): void;
   onOpenSettings?(): void;
   onOpenAutomations?(): void;
@@ -68,6 +67,12 @@ export interface CanvasViewProps {
   refreshTasks?: () => Promise<void>;
   /** Fungu: Unfocus project di menu klik kanan node project (keluar dari daftar fokus). */
   onSetProjectFocused?: (project: VirtualProject, focused: boolean) => void;
+  /**
+   * Fungu: Hapus project di menu klik kanan node project (docs/fungu/proyek-ganda.md) — dipakai
+   * untuk membuang project duplikat. Menu sudah meminta konfirmasi; jalurnya sama dengan baris
+   * sidebar (`service.deleteProject` lalu refresh).
+   */
+  onDeleteProject?: (project: VirtualProject) => void;
   /** Fungu: kunci project "Nanti" (docs/fungu/chat-nanti.md); seluruh klaster project diredupkan. */
   laterProjectKeys?: ReadonlySet<string>;
   /** Fungu: Tandai nanti / Fokuskan lagi untuk project di menu node project. */

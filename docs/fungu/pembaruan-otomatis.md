@@ -24,6 +24,10 @@ seperti ZCode.
 3. **Feed dibakar saat build**, bukan bisa diubah lewat env/argv saat runtime. Build terpasang
    tidak menerima URL feed dari luar agar sumber download tidak bisa dibajak argumen startup.
 4. Chip/UI tidak diubah; yang berubah hanya sumber feed dan gating.
+5. Entri manual "Check for updates" (menu Help, dropdown Help di title bar, tray) ikut tampil untuk
+   flavor `fungu`. Gating UI sebelumnya hanya `production`, sehingga entri manual tidak pernah
+   muncul di Fungu. Gating ada di `shouldShowDesktopUpdateEntry` (`packages/ui/src/lib/desktopUpdateMenu.ts`),
+   `desktopApplicationMenu.ts`, `desktopTray.ts`, dan `desktopCommandHandlers.ts`. Preview tetap tidak.
 
 ## Alur
 
@@ -34,7 +38,7 @@ build rilis (FUNGU_PRODUCT_IDENTITY=1, ZCODE_ENV=production, ZCODE_AUTO_UPDATE=1
 
 app terpasang (flavor fungu)
   └─ initAutoUpdater(enabled: true, updateManifestUrl: FUNGU_UPDATE_MANIFEST_URL)
-      └─ cek tiap 15 menit / 2 menit saat jendela terlihat
+      └─ cek saat startup, lalu tiap 15 menit (2 menit bila chip update sudah tampil)
           HTTP GET https://github.com/zihadrizkyef/fungu/releases/latest/download/latest.yml
           └─ YAML: version + files[].url (relatif) + sha512
               └─ file di-resolve relatif ke direktori manifest (bukan origin)

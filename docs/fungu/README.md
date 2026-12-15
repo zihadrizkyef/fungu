@@ -16,6 +16,8 @@
 
 Fitur lain di luar dua pilar ini boleh ditambah, tapi harus mendukung salah satunya atau dicatat alasannya di sini.
 
+Referensi kode (bukan fitur): salinan lokal repo opencode untuk dibaca sebagai contoh, peta file di [referensi-opencode.md](referensi-opencode.md).
+
 ## Aturan dokumen Fungu
 
 - Semua spec fitur Fungu ada di `docs/fungu/<nama-fitur>.md`.

@@ -696,8 +696,8 @@ export async function executeDesktopCommand(options: {
       );
       return;
     case DesktopCommandIds.CheckForUpdates:
-      // 按产品身份而不是后端环境放行：生产后端的 Preview 同样没有更新器。
-      if (ZCODE_PRODUCT_FLAVOR === "production") {
+      // 按产品身份而不是后端环境放行：生产后端的 Preview 同样没有更新器。Fungu 身份有自己的更新源，同样放行。
+      if (ZCODE_PRODUCT_FLAVOR === "production" || ZCODE_PRODUCT_FLAVOR === "fungu") {
         checkForUpdateMenuClick(targetWindow);
       } else {
         options.logger.info("[auto-update] Preview 已禁用手动更新检查");
