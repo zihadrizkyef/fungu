@@ -103,6 +103,20 @@ pnpm fungu:release
 pnpm fungu:release --dry-run  # build + validasi saja, tanpa menyentuh GitHub
 ```
 
+### Rilis sekali klik
+
+Klik 2x `rilis-fungu.cmd` di root repo. Skrip (`scripts/fungu-rilis-sekali-klik.ps1`) membuat atau
+memakai worktree khusus `Documents\Claude\Fungu-worktrees\_rilis`, menyamakannya dengan
+`origin/main`, menjalankan `pnpm install`, lalu:
+
+1. Bila `v<versi>` di `package.json` sudah ada di GitHub Releases, versi patch dinaikkan, di-commit
+   (`chore: Fungu <versi>`), dan di-push ke `main`.
+2. `pnpm fungu:release` membangun dan menerbitkan rilis.
+
+Perubahan lokal yang belum di-commit di folder kerja tidak ikut terbuild. Log ada di
+`Fungu-worktrees\_rilis.log`. Jalankan dari jendela sendiri, bukan dari sesi agen: proses build yang
+dijalankan agen di latar bisa mati di tengah jalan (exit `0xC0000142`) saat sesi agen berganti.
+
 Skrip menolak rilis bila worktree kotor atau HEAD belum sama dengan `origin/main` (tag dibuat di
 HEAD origin). Butuh `gh` login dan Node/tar sesuai catatan di
 [docs/fungu/identitas-dan-isolasi.md](identitas-dan-isolasi.md) (tar.exe Windows harus di depan PATH).

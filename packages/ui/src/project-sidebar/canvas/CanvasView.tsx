@@ -42,6 +42,10 @@ import {
   type CanvasCamera,
 } from "@/project-sidebar/canvas/canvas-storage.js";
 import { CanvasHud, useCanvasHudAutoHide } from "@/project-sidebar/canvas/CanvasHud.js";
+import {
+  isPaletteSeedKey,
+  requestPaletteSeedQuery,
+} from "@/project-sidebar/canvas/canvas-palette-seed.js";
 import "@/project-sidebar/canvas/canvas.css";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 
@@ -485,6 +489,23 @@ export const CanvasView = memo(function CanvasView({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [closeReadCard, readDraftKey, selectedKey, selectedProjectKey]);
+
+  // Fungu: mengetik satu karakter saat kanvas tampil membuka palet Ctrl+K dengan karakter itu sebagai
+  // query awal (docs/fungu/cari-langsung-kanvas.md, keputusan 4). Listener window hanya hidup selama
+  // CanvasView ter-mount, yaitu saat kanvas menjadi lapisan utama (`canvasSurfaceMode`), dan tidak
+  // bergantung pada fokus node. Sengaja fase bubble: pintasan window (`useAppKeyboard`, capture)
+  // sudah `preventDefault` lebih dulu, sehingga pintasan yang ada tetap menang.
+  useEffect(() => {
+    if (!onOpenCommandCenter) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isPaletteSeedKey(event)) return;
+      event.preventDefault();
+      requestPaletteSeedQuery(event.key);
+      onOpenCommandCenter();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onOpenCommandCenter]);
 
   const endDrag = useCallback(() => {
     dragCleanupRef.current?.();

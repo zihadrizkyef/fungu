@@ -1649,9 +1649,12 @@ const enUS: Record<string, string> = {
   "commandCenter.section.recentTasks": "Recent tasks",
   "commandCenter.section.commands": "Quick actions",
   "commandCenter.section.conversations": "Tasks",
+  // Fungu: bagian Project di palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md §Interaksi).
+  "commandCenter.section.projects": "Projects",
   "commandCenter.section.files": "Files",
   "commandCenter.section.notes": "Notes",
   "commandCenter.noteSnippetEmpty": "Empty note",
+  "commandCenter.projectNewChat": "New chat in {name}",
   "commandCenter.empty.recentChanges": "No recent changes in current task",
   "commandCenter.empty.recentTasks": "No recent tasks",
   "commandCenter.moreResults": "Show more results",

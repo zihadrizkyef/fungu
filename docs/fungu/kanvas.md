@@ -131,6 +131,8 @@ Tidak ada kolom baru di tabel upstream.
 Semua aksi pengelolaan memakai jalur yang sudah ada (navigasi chat, dialog Buat project, rename,
 fokus, arsip). Kanvas tidak menambah jalur tulis data baru.
 
+Rencana pencarian langsung dari kanvas (Ctrl+K untuk project dan chat, mengetik huruf membuka palet): lihat [cari-langsung-kanvas.md](cari-langsung-kanvas.md).
+
 ## Tampilan
 
 - Latar kanvas: `#191510` (gelap) / `#f4efe6` (terang) dengan titik 22 px yang ikut pan/zoom.

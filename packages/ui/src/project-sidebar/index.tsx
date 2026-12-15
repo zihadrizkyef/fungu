@@ -40,6 +40,23 @@ export {
   type CanvasNoteSearchItem,
 } from "@/project-sidebar/canvas/canvas-note-search.js";
 export { canvasStorageScopeKey } from "@/project-sidebar/canvas/canvas-scope.js";
+// Fungu: bagian Project di palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md §Interaksi).
+export {
+  useCanvasProjectSearchItems,
+  type CanvasProjectSearchItem,
+} from "@/project-sidebar/canvas/canvas-project-search.js";
+// Fungu: palet Ctrl+K meminta sidebar memfokuskan project/chat lewat jembatan ini; preferensi
+// fokus tetap hanya ditulis ProjectSidebar (docs/fungu/cari-langsung-kanvas.md).
+export {
+  requestCanvasShowProject,
+  requestCanvasNewChat,
+  requestCanvasPinTask,
+} from "@/project-sidebar/canvas/canvas-search-intent.js";
+// Fungu: kanvas membuka palet dengan query awal (docs/fungu/cari-langsung-kanvas.md, keputusan 4).
+export {
+  requestPaletteSeedQuery,
+  consumePaletteSeedQuery,
+} from "@/project-sidebar/canvas/canvas-palette-seed.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
 import { useAppControlNavigation } from "@/project-sidebar/useAppControlNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
@@ -73,6 +90,11 @@ import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
 import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
 import { CanvasView } from "@/project-sidebar/canvas/CanvasView.js";
 import { canvasStorageScopeKey } from "@/project-sidebar/canvas/canvas-scope.js";
+import { useCanvasSearchIntent } from "@/project-sidebar/canvas/canvas-search-intent.js";
+import {
+  useCanvasProjectCatalogPublisher,
+  type CanvasProjectCatalogItem,
+} from "@/project-sidebar/canvas/canvas-project-catalog.js";
 import { ProjectSidebarNavigation } from "@/project-sidebar/ProjectSidebarNavigation.js";
 import { HomeOnlyWorkspaceRows } from "@/project-sidebar/HomeOnlyWorkspaceRows.js";
 import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
@@ -272,6 +294,27 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     },
     [start],
   );
+  // Fungu: permintaan dari palet Ctrl+K diterapkan di sini (satu-satunya pemilik preferensi fokus).
+  useCanvasSearchIntent({
+    tree: fullTree,
+    loading,
+    setProjectFocused: preferences.setProjectFocused,
+    setTaskFocused: setTaskFocusedByUser,
+    createTaskInProject,
+  });
+  // Fungu: palet Ctrl+K dirender di App.tsx di luar ProjectDirectoryProvider, sehingga tidak bisa
+  // membaca daftar project lewat context (bagian Project palet selalu kosong). Sidebar ini pemilik
+  // tunggal daftar project yang sudah berada di dalam provider, jadi ia menerbitkan katalog
+  // baca-saja ke store kecil; palet hanya membaca store itu. Project yang sudah dihapus dilewati
+  // karena tidak bisa difokuskan lagi.
+  const canvasProjectCatalog = useMemo<readonly CanvasProjectCatalogItem[]>(
+    () =>
+      fullTree.projects
+        .filter((project) => !project.deleted)
+        .map((project) => ({ hostId: project.hostId, projectId: project.id, name: project.name })),
+    [fullTree.projects],
+  );
+  useCanvasProjectCatalogPublisher(canvasProjectCatalog);
   // Fungu: draf prompt (docs/fungu/draft-prompt.md). Satu langganan store di sini; baris project
   // hanya membaca Map yang sudah dikelompokkan, sehingga array per project tidak baru setiap render.
   const promptDrafts = usePromptDraftStore((state) => state.drafts);

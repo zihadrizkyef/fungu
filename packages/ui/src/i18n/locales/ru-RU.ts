@@ -1269,9 +1269,12 @@ const ruRU: Record<string, string> = {
   "commandCenter.section.recentTasks": "Недавние задачи",
   "commandCenter.section.commands": "Быстрые действия",
   "commandCenter.section.conversations": "Задачи",
+  // Fungu: bagian Project di palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md §Interaksi).
+  "commandCenter.section.projects": "Проекты",
   "commandCenter.section.files": "Файлы",
   "commandCenter.section.notes": "Заметки",
   "commandCenter.noteSnippetEmpty": "Пустая заметка",
+  "commandCenter.projectNewChat": "Новый чат в «{name}»",
   "commandCenter.empty.recentChanges": "В текущей задаче нет недавних изменений",
   "commandCenter.empty.recentTasks": "Нет недавних задач",
   "commandCenter.moreResults": "Показать больше результатов",
