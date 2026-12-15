@@ -51,7 +51,7 @@ import {
   projectSourceServerId,
 } from "@/project-sidebar/view.js";
 import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
-import { applyProjectFocus } from "@/project-sidebar/focus.js";
+import { applyCanvasProjectFocus, applyProjectFocus } from "@/project-sidebar/focus.js";
 import { useTaskFocus } from "@/project-sidebar/useTaskFocus.js";
 import { FocusDialog } from "@/project-sidebar/FocusDialog.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
@@ -145,6 +145,13 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const tree = useMemo(
     () => applyProjectFocus(fullTree, focus, visibleActive),
     [fullTree, focus, visibleActive],
+  );
+  // Fungu: kanvas lebih ketat daripada sidebar (docs/fungu/kanvas.md §Isi). Sidebar boleh
+  // menampilkan chat yang sedang dibuka walau project-nya tidak difokuskan; kanvas tidak, jadi
+  // node chat itu beserta project pemiliknya tidak boleh tergambar di kanvas.
+  const canvasTree = useMemo(
+    () => applyCanvasProjectFocus(tree, focus.focusedProjects),
+    [tree, focus.focusedProjects],
   );
   const unreadTree = useMemo(
     () => applyProjectFocus(authoritativeTree, focus, visibleActive),
@@ -311,6 +318,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     ],
   );
   const projects = preferences.sort(selectSortedProjects(tree));
+  // Fungu: kanvas memakai daftar project yang sudah disaring fokus (lihat `canvasTree`).
+  const canvasProjects = preferences.sort(selectSortedProjects(canvasTree));
   const expandableProjects = projects.filter(
     (project) => availability.get(projectKey(project))?.online !== false,
   );
@@ -372,6 +381,18 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     (providerId, funnelContext) => openCodingPlanUpgrade({ providerId, funnelContext }),
     [openCodingPlanUpgrade],
   );
+  // Fungu: Hapus project dari menu node kanvas memakai jalur baris sidebar — soft delete lalu
+  // refresh daftar (docs/fungu/proyek-ganda.md). Konfirmasi sudah diminta oleh menu kanvas.
+  const deleteProjectFromCanvas = useCallback(
+    (project: VirtualProject) => {
+      if (!service) return;
+      action(async () => {
+        await service.deleteProject(project.id, project.hostId);
+        await refresh();
+      });
+    },
+    [refresh, service],
+  );
   const banner = useMemo(() => <SidebarBottomActivity />, []);
   // 手机远控 home-only 没有 base attachment，也就没有项目契约；改用 relay 层工作区列表与重连入口。
   const homeOnlySwitcher = service ? undefined : props.webRemoteControlWorkspaceSwitcher;
@@ -414,8 +435,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                     ? createPortal(
                         <CanvasView
                           key={canvasStorageScope}
-                          tree={tree}
-                          projects={projects}
+                          tree={canvasTree}
+                          projects={canvasProjects}
                           storageScope={canvasStorageScope}
                           knownProjectIds={canvasKnownProjectIds}
                           legacyStorageKeys={canvasLegacyStorageKeys}
@@ -427,7 +448,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           onOpenFocus={openFocusDialog}
                           onSelectTask={onSelectTask}
                           onCreateTask={() => action(() => start())}
-                          onCreateProject={() => setCreating(true)}
                           onOpenCommandCenter={props.onOpenCommandCenter}
                           onOpenSettings={openSettings}
                           // 远控主视图会把自动化和插件市场重置为聊天，入口同样隐藏。
@@ -439,6 +459,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           }
                           onCreateTaskInProject={createTaskInProject}
                           onSetProjectFocused={preferences.setProjectFocused}
+                          onDeleteProject={deleteProjectFromCanvas}
                           laterProjectKeys={laterProjectSet}
                           onSetProjectLater={preferences.setProjectLater}
                           onSetTaskFocused={setTaskFocusedByUser}

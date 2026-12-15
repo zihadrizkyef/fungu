@@ -17,6 +17,8 @@ Fungu dibuat supaya user bisa fokus: tidak ada sisa pekerjaan lama yang memperke
 5. Aturan berlaku sama untuk semua tampilan (Per project, Per grup, Terbaru, Belum dibaca).
 6. Bila tidak ada yang tampil, sidebar menampilkan keadaan kosong dengan ajakan membuka **Fokus**.
 
+Pengecualian "sedang dibuka" di atas hanya milik sidebar. **Kanvas lebih ketat**: project yang tidak difokuskan tidak digambar sama sekali, termasuk chat yang sedang dibuka di dalamnya (lihat [kanvas.md](fungu/kanvas.md) §Isi).
+
 ### Masuk fokus otomatis (karena user sendiri yang membuatnya)
 
 - Project yang user buat atau tambahkan lewat Fungu (dialog Buat project / tambah project remote / dari composer).
@@ -62,17 +64,18 @@ project dibuat lewat Fungu (onSaved) ──────────────�
 chat baru muncul di tree lalu dibuka (useAutoFocusNewTasks) ──────┘        │
                                                                            ▼
 Host readTree ─▶ ProjectDirectory tree ─▶ applyProjectFocus(tree, focus, chat aktif) ─▶ render sidebar
+                                       │                              └─▶ applyCanvasProjectFocus ─▶ kanvas
                                        └─▶ dialog Fokus / navigasi / composer / pencarian (tree lengkap)
 ```
 
-`applyProjectFocus` adalah fungsi murni di `packages/ui/src/project-sidebar/focus.ts`. Status fokus sampai ke baris lewat `ProjectTaskListContext` supaya pembaruan aktivitas tidak me-render ulang semua baris.
+`applyProjectFocus` adalah fungsi murni di `packages/ui/src/project-sidebar/focus.ts`. Status fokus sampai ke baris lewat `ProjectTaskListContext` supaya pembaruan aktivitas tidak me-render ulang semua baris. `applyCanvasProjectFocus` (fungsi murni yang sama-sama ada di `focus.ts`) membuang project yang tidak difokuskan beserta chat-nya sebelum tree diberikan ke kanvas, sehingga kanvas tidak mewarisi pengecualian "chat sedang dibuka" milik sidebar.
 
 Deteksi chat baru (`useTaskFocus`): kunci chat di tree pertama yang selesai dimuat dicatat sebagai "lama". Chat yang muncul sesudahnya dicatat "baru"; chat baru yang menjadi chat aktif **atau** memiliki `worktreeRoot` dimasukkan ke fokus satu kali. Chat lama yang dibuka tidak dimasukkan.
 
 ## UI
 
 - Tombol Fokus: `Button variant="ghost" size="icon-sm"` dengan ikon `Target`, di samping tombol cari, tooltip "Fokus" (`sidebar-focus-open`).
-- Dialog Fokus memakai `Dialog` bersama (tanpa animasi tambahan) dengan lebar `sm:max-w-2xl` dan tinggi `max-h-[80vh]`; input cari mendapat fokus saat dibuka. Daftar berupa accordion satu kolom: header grup adalah `<button>` (`focus-group-<projectKey>`, `aria-expanded`, `aria-controls`) berisi chevron, ikon folder/chat, nama, jumlah chat, dengan kotak centang project (`focus-project-<projectId>`) terpisah di ujung kanan baris. Baris chat di dalam grup memakai kotak centang `Checkbox` bersama (`focus-task-<taskId>`, kotak di ujung kanan baris) dan `data-owner-key`/`data-owner-project-id`. Saat project tidak tercentang, kotak centang chat-nya diberi `disabled` dan barisnya `aria-disabled="true"` tanpa mengubah preferensi chat, plus catatan singkat di grupnya. Tombol Pilih semua/Lepas semua level project memakai testid `focus-dialog-select-all-projects`, level chat `focus-dialog-select-all-chats`, dan Buka/Tutup semua grup `focus-dialog-toggle-all`; label level ("Projects"/"Chats") menjadi penanda lingkup tombol. State buka/tutup grup hanya tampilan dialog, tidak menyentuh preferensi fokus.
+- Dialog Fokus memakai `Dialog` bersama (tanpa animasi tambahan) dengan lebar `max-w-lg sm:max-w-5xl` dan tinggi `h-[min(560px,80vh)]`; input cari mendapat fokus saat dibuka. Lebar `sm:max-w-5xl` dipakai supaya dialog nyaman dibaca di halaman kanvas yang lebar, sementara layar sempit tetap memakai lebar bawaan `Dialog` (`max-w-[calc(100%-2rem)]`). Daftar berupa accordion satu kolom: header grup adalah `<button>` (`focus-group-<projectKey>`, `aria-expanded`, `aria-controls`) berisi chevron, ikon folder/chat, nama, jumlah chat, dengan kotak centang project (`focus-project-<projectId>`) terpisah di ujung kanan baris. Baris chat di dalam grup memakai kotak centang `Checkbox` bersama (`focus-task-<taskId>`, kotak di ujung kanan baris) dan `data-owner-key`/`data-owner-project-id`. Saat project tidak tercentang, kotak centang chat-nya diberi `disabled` dan barisnya `aria-disabled="true"` tanpa mengubah preferensi chat, plus catatan singkat di grupnya. Tombol Pilih semua/Lepas semua level project memakai testid `focus-dialog-select-all-projects`, level chat `focus-dialog-select-all-chats`, dan Buka/Tutup semua grup `focus-dialog-toggle-all`; label level ("Projects"/"Chats") menjadi penanda lingkup tombol. State buka/tutup grup hanya tampilan dialog, tidak menyentuh preferensi fokus.
 - Aksen dialog (ikon grup, ikon catatan, kotak centang tercentang, catatan master) memakai brand Fungu lewat satu blok CSS `.fungu-focus-dialog` di `styles.css`, supaya varian warna lain nanti cukup mengganti variabel lokal di blok itu tanpa mengubah struktur komponen.
 - Baris chat yang difokuskan tidak diberi penanda (semua yang tampil memang fokus). Baris yang hanya tampil karena sedang dibuka diredupkan (`opacity-60`) dan tombol hovernya **Fokuskan** (ikon `Target`).
 - Baris chat tidak menampilkan tombol hover **Arsipkan**; Fungu memakai **Selesai** sebagai cara utama mengeluarkan chat dari sidebar. Di Per project tombol hover yang tersisa adalah **Selesai** dan, untuk chat tersemat, **Lihat file**. Menu klik kanan tetap menyediakan **Arsipkan**, dan tampilan Per grup tetap punya **Tutup**; halaman Arsip tidak berubah.

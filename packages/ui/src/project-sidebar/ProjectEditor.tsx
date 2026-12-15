@@ -1,6 +1,6 @@
 import { formatProjectError } from "@/project-sidebar/view.js";
 import { useOptionalProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronRight,
   Folder,
@@ -9,6 +9,8 @@ import {
   Monitor,
   Plus,
   Server,
+  Target,
+  TriangleAlert,
   X,
 } from "lucide-react";
 import type {
@@ -188,6 +190,25 @@ export function ProjectEditor({
     }
   }, [suspended]);
   const current = (request: number) => alive.current && epoch.current === request;
+  /*
+   * Fungu: project ganda (docs/fungu/proyek-ganda.md). Folder yang sudah dimiliki project aktif
+   * lain di Host yang sama tidak boleh membuat project kedua — pengguna dulu tidak tahu dan
+   * mendapat dua node project identik di kanvas. Dibandingkan saat folder dipilih, bukan saat
+   * Simpan, dan project yang sudah dihapus dilewati karena punya jalur Pulihkan sendiri.
+   */
+  const duplicateProject = useMemo(() => {
+    if (project || !roots.length) return null;
+    const targetHost = hostId ?? "local";
+    return (
+      projects.find(
+        (candidate) =>
+          !candidate.deleted &&
+          candidate.hostId === targetHost &&
+          candidate.roots.length === roots.length &&
+          candidate.roots.every((root) => roots.includes(root.rootPath)),
+      ) ?? null
+    );
+  }, [hostId, project, projects, roots]);
   const selectedDevice = devices?.find((device) => device.id === selectedDeviceId);
   const changeDevice = async (next: string) => {
     if (next === selectedDeviceId) return;
@@ -261,6 +282,9 @@ export function ProjectEditor({
   };
   const save = async () => {
     if (saveFlight.current || suspendedRef.current || !isCurrent()) return;
+    // Fungu: folder sudah dimiliki project lain; dialog menawarkan project itu, bukan membuat
+    // project kedua (docs/fungu/proyek-ganda.md). Penjaga kedua selain tombol yang dinonaktifkan.
+    if (!project && duplicateProject) return;
     const flight: { cancelTrust?: () => void } = {};
     saveFlight.current = flight;
     const request = epoch.current;
@@ -671,6 +695,46 @@ export function ProjectEditor({
                     {msg("legacyUpgradeRequired")}
                   </p>
                 ) : null}
+                {/* Fungu: folder milik project lain — beri tahu dan tawarkan project itu
+                    (docs/fungu/proyek-ganda.md), supaya tidak ada project ganda di kanvas. */}
+                {duplicateProject ? (
+                  <div
+                    role="status"
+                    data-testid="virtual-project-duplicate"
+                    className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface px-3 py-2.5"
+                  >
+                    <div className="flex min-w-0 items-start gap-2">
+                      <TriangleAlert
+                        className="mt-0.5 size-4 shrink-0 text-foreground-subtle"
+                        aria-hidden="true"
+                      />
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-ui-base font-medium">{msg("existsTitle")}</span>
+                        <span className="text-ui-sm text-foreground-subtle">
+                          {intl.formatMessage(
+                            { id: "project.existsDescription" },
+                            { name: duplicateProject.name },
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                      data-testid="virtual-project-use-existing"
+                      onClick={() => {
+                        // Jalur fokus yang sama dengan kotak centang dialog Fokus: project langsung
+                        // muncul di kanvas tanpa mencari lagi.
+                        sidebar?.preferences.setProjectFocused(duplicateProject, true);
+                        onClose();
+                      }}
+                    >
+                      <Target className="size-3.5" aria-hidden="true" />
+                      {msg("useExisting")}
+                    </Button>
+                  </div>
+                ) : null}
                 {error ? (
                   <p role="alert" className="text-ui-sm text-destructive">
                     {error}
@@ -699,7 +763,11 @@ export function ProjectEditor({
                     onClick={() => {
                       void save();
                     }}
-                    disabled={busy || (remote && (roots.length !== 1 || legacyDeviceId === hostId))}
+                    disabled={
+                      busy ||
+                      Boolean(duplicateProject) ||
+                      (remote && (roots.length !== 1 || legacyDeviceId === hostId))
+                    }
                   >
                     {project ? msg("save") : msg("create")}
                   </Button>

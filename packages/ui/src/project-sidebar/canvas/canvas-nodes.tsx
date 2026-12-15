@@ -156,12 +156,6 @@ export interface CanvasDraftNodeViewProps {
   resizing: boolean;
   /** Baris pertama prompt, sudah dipotong; kosong memakai label tanpa judul. */
   title: string;
-  /** Flow A: jumlah kali draf disalin ke composer (0 = belum pernah, badge disembunyikan). */
-  usedCount: number;
-  /** Label badge "dipakai" (i18n). */
-  usedLabel: string;
-  /** Tooltip "dipakai N×" (i18n). */
-  usedTitle: string;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   /** Klik kanan pada draf membuka menu Baca/Jalankan/Hapus. */
   onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasDraftNode): void;
@@ -169,8 +163,8 @@ export interface CanvasDraftNodeViewProps {
 
 /**
  * Fungu: node draf prompt (docs/fungu/draft-prompt.md §2). Memakai gaya node chat dengan
- * `is-draft` (putus-putus, redup seperti Chat Nanti). Badge "dipakai" menandai draf yang sudah
- * pernah disalin ke composer; node tetap di tempatnya (flow A).
+ * `is-draft` (putus-putus, redup seperti Chat Nanti). Draf yang dijalankan langsung hilang dari
+ * kanvas, jadi node tidak punya penanda "dipakai".
  */
 export function CanvasDraftNodeView({
   node,
@@ -179,9 +173,6 @@ export function CanvasDraftNodeView({
   dragging,
   resizing,
   title,
-  usedCount,
-  usedLabel,
-  usedTitle,
   onKeyDown,
   onContextMenu,
 }: CanvasDraftNodeViewProps) {
@@ -206,16 +197,6 @@ export function CanvasDraftNodeView({
       onContextMenu={(event) => onContextMenu(event, node)}
     >
       <span className="fungu-canvas-node-title">{title}</span>
-      {usedCount > 0 ? (
-        <span
-          className="fungu-canvas-node-badge"
-          data-testid={`fungu-canvas-draft-used-${node.draft.id}`}
-          title={usedTitle}
-          aria-label={usedTitle}
-        >
-          {usedLabel}
-        </span>
-      ) : null}
       <CanvasResizeHandles />
     </div>
   );
