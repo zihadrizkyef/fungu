@@ -2293,6 +2293,20 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # claude-agent-model: Claude sebagai model biasa lewat SDK Claude Agent (docs/fungu/claude-sebagai-model.md)
+  - id: claude-agent-model
+    roots:
+      - apps/zcode-cli/packages/adapters/src/model/claude-agent
+    managed: true
+    requires:
+      - claude-cli
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/adapters/src/model/claude-agent/index.ts
+      - apps/zcode-cli/packages/adapters/src/model/claude-agent/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。

@@ -1,14 +1,14 @@
 // ============================================================
-// PROBE C0 (docs/fungu/claude-sebagai-model.md): Claude Agent SDK sebagai `LanguageModel` ai v6
+// Claude Agent SDK sebagai `LanguageModel` ai v6 (docs/fungu/claude-sebagai-model.md)
 // ============================================================
 //
-// Terisolasi: tidak ada kode bersama yang menyebut model ini. Satu prompt, tanpa tool.
+// Modul managed `claude-agent-model`. Tahap C0/C1: satu prompt, tanpa tool; C2 melengkapinya.
 // Pembungkus `LanguageModelV3` yang menjalankan `claude` milik user lewat SDK resmi;
 // login langganan dipakai apa adanya (tanpa API key, token tidak pernah dibaca Fungu).
 
 import type { LanguageModel } from "ai";
 import type { Logger } from "@zcode/contracts";
-import { sanitizeClaudeChatEnv } from "@zcode/shared/claude-cli";
+import { CLAUDE_AGENT_PROVIDER_ID, sanitizeClaudeChatEnv } from "@zcode/shared/claude-cli";
 import {
   createClaudeStreamConverter,
   type ClaudeAgentStreamPart,
@@ -19,8 +19,6 @@ import type {
   LanguageModelV3,
   LanguageModelV3CallOptions,
 } from "./types.js";
-
-export const CLAUDE_AGENT_PROVIDER_ID = "claude-agent";
 
 /** Giliran maksimum: tanpa tool, satu jawaban sudah cukup. */
 const CLAUDE_AGENT_PROBE_MAX_TURNS = 1;
@@ -39,7 +37,7 @@ const CLAUDE_AGENT_ISOLATION_ENV: Readonly<Record<string, string | undefined>> =
 };
 
 export interface ClaudeAgentModelDependencies {
-  /** `query()` dari `@anthropic-ai/claude-agent-sdk`, disuntikkan (dependensi diputuskan di C1). */
+  /** `query()` dari `@anthropic-ai/claude-agent-sdk`; pemanggil memuatnya lewat `loadClaudeAgentSdk()`, tes menyuntik tiruan. */
   readonly query: ClaudeAgentQuery;
   /** Path binary `claude` milik user (dicari di PATH oleh pemanggil). */
   readonly executable: string;

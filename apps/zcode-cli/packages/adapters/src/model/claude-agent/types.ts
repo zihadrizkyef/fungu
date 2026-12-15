@@ -1,11 +1,11 @@
 // ============================================================
-// PROBE C0 (docs/fungu/claude-sebagai-model.md): tipe minimal untuk SDK Claude Agent.
+// Tipe minimal untuk SDK Claude Agent (probe C0; docs/fungu/claude-sebagai-model.md).
 // ============================================================
 //
-// Sengaja TIDAK mengimpor `@anthropic-ai/claude-agent-sdk`: keputusan dependensi (R6)
-// milik task C1. Probe menerima fungsi `query` lewat injeksi dan hanya mendeklarasikan
-// subset pesan yang dibaca. Bentuknya mengikuti SDK 0.3.347 (`sdk.d.ts`); C1 mengganti
-// tipe-tipe ini dengan tipe resmi SDK.
+// Modul ini menerima fungsi `query` lewat injeksi dan hanya mendeklarasikan subset pesan yang
+// dibaca. Bentuknya mengikuti SDK 0.3.347 (`sdk.d.ts`). Dependensi SDK sudah ada sejak C1
+// (`@zcode/adapters`, lihat `sdk-loader.ts`); C2 mengganti tipe tangan ini dengan tipe resmi
+// SDK (`SDKMessage`, `Options`) bersamaan dengan fitur tool.
 
 /** Pesan `system` subtype `init` — membawa sumber kredensial yang dipakai CLI. */
 import type { LanguageModel } from "ai";
@@ -119,7 +119,7 @@ export type ClaudeAgentQuery = (params: {
 
 // ------------------------------------------------------------
 // Tipe spesifikasi `ai` v6, diturunkan dari `LanguageModel` supaya tidak perlu menambah
-// dependensi `@ai-sdk/provider` (keputusan C1). `ai` 6.0.193 menerima `specificationVersion` "v3".
+// dependensi `@ai-sdk/provider` (keputusan C1: tidak ditambah, cukup turunan dari `ai`). `ai` 6.0.193 menerima `specificationVersion` "v3".
 // ------------------------------------------------------------
 export type LanguageModelV3 = Extract<LanguageModel, { specificationVersion: "v3" }>;
 export type LanguageModelV3CallOptions = Parameters<LanguageModelV3["doStream"]>[0];

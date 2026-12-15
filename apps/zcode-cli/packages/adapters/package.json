@@ -110,6 +110,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "3.0.81",
+    "@anthropic-ai/claude-agent-sdk": "0.3.347",
     "@ai-sdk/openai": "^3.0.58",
     "@ai-sdk/openai-compatible": "^2.0.58",
     "@modelcontextprotocol/client": "2.0.0",

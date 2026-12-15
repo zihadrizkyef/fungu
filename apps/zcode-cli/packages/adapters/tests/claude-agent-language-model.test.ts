@@ -1,12 +1,11 @@
 // Probe C0 (docs/fungu/claude-sebagai-model.md): R1 dan R2.
 // R1 (selalu jalan): LanguageModelV3 buatan kita lolos lewat `ai` v6 dan runner stream ZCode
 //   (`AiSdkModelAdapter` -> `runStreamText` -> `ModelStreamEvent`) dengan `query` tiruan.
-// R2 (hanya bila FUNGU_CLAUDE_AGENT_PROBE_SDK diisi): run nyata ke `claude` yang sudah login,
-//   tanpa ANTHROPIC_API_KEY. Memakai kuota langganan, jadi tidak jalan otomatis.
+// R2 (hanya bila FUNGU_CLAUDE_AGENT_LIVE=1): run nyata ke `claude` yang sudah login, tanpa
+//   ANTHROPIC_API_KEY, SDK dimuat lewat pemuat final (`loadClaudeAgentSdk`, keputusan C1).
+//   Memakai kuota langganan, jadi tidak jalan otomatis.
 import { execFileSync } from "node:child_process";
 import os from "node:os";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { streamText as aiStreamText } from "ai";
 import type { ModelStreamEvent } from "@zcode/contracts";
@@ -19,6 +18,7 @@ import {
   type ClaudeAgentQuery,
   type ClaudeAgentQueryOptions,
 } from "../src/model/claude-agent/index.js";
+import { loadClaudeAgentSdk } from "../src/model/claude-agent/sdk-loader.js";
 import { executeAdapterStreamText } from "./test-adapter-model.js";
 import { TestAiSdkModelAdapter, TestProviderConfigFixture } from "./test-provider-config.js";
 
@@ -229,15 +229,11 @@ describe("R2: env anak untuk login langganan", () => {
   });
 });
 
-// Run nyata: node tests dijalankan dengan FUNGU_CLAUDE_AGENT_PROBE_SDK=<folder node_modules SDK>.
-// Sengaja di luar repo: dependensi SDK belum diputuskan (C1).
-const probeSdkRoot = process.env.FUNGU_CLAUDE_AGENT_PROBE_SDK;
-describe.skipIf(!probeSdkRoot)("R2 live: claude asli, login langganan, tanpa API key", () => {
+// Run nyata: jalankan dengan FUNGU_CLAUDE_AGENT_LIVE=1 (butuh `claude` di PATH yang sudah login).
+describe.skipIf(process.env.FUNGU_CLAUDE_AGENT_LIVE !== "1")("R2 live: claude asli, login langganan, tanpa API key", () => {
   it("menjawab satu prompt dengan apiKeySource none", { timeout: 180_000 }, async () => {
-    const sdkEntry = pathToFileURL(
-      path.join(probeSdkRoot!, "node_modules", "@anthropic-ai", "claude-agent-sdk", "sdk.mjs"),
-    ).href;
-    const sdk = (await import(/* @vite-ignore */ sdkEntry)) as { query: ClaudeAgentQuery };
+    // Tipe tangan C0 lebih sempit dari `Options` resmi SDK; C2 menggantinya dengan tipe resmi.
+    const sdk = (await loadClaudeAgentSdk()) as unknown as { query: ClaudeAgentQuery };
     const executable = execFileSync(process.platform === "win32" ? "where" : "which", ["claude"], {
       encoding: "utf8",
     })
@@ -249,7 +245,7 @@ describe.skipIf(!probeSdkRoot)("R2 live: claude asli, login langganan, tanpa API
     delete source.ANTHROPIC_API_KEY;
     let init: { model: string; apiKeySource: string } | undefined;
     const model = createClaudeAgentLanguageModel(
-      process.env.FUNGU_CLAUDE_AGENT_PROBE_MODEL ?? MODEL_ID,
+      process.env.FUNGU_CLAUDE_AGENT_LIVE_MODEL ?? MODEL_ID,
       {
         query: sdk.query,
         executable,

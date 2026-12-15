@@ -1,10 +1,11 @@
-// PROBE C0: titik masuk modul terisolasi. Belum diekspor dari `model/index.ts` (keputusan C1).
+// Titik masuk modul `claude-agent-model`. Belum diekspor dari `model/index.ts`: case di factory model milik C2.
 export {
-  CLAUDE_AGENT_PROVIDER_ID,
   ClaudeAgentLanguageModel,
   buildClaudeAgentEnv,
   createClaudeAgentLanguageModel,
   type ClaudeAgentModelDependencies,
 } from "./claude-agent-language-model.js";
 export { ClaudeAgentRequestError, createClaudeStreamConverter } from "./convert-claude-stream.js";
+export { loadClaudeAgentSdk, type ClaudeAgentSdkModule } from "./sdk-loader.js";
+export type { ClaudeAgentModelContract } from "./contract.js";
 export type * from "./types.js";
