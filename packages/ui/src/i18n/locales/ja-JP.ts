@@ -1282,9 +1282,12 @@ const jaJP: Record<string, string> = {
   "commandCenter.section.recentTasks": "最近のタスク",
   "commandCenter.section.commands": "クイックアクション",
   "commandCenter.section.conversations": "タスク",
+  // Fungu: bagian Project di palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md §Interaksi).
+  "commandCenter.section.projects": "プロジェクト",
   "commandCenter.section.files": "ファイル",
   "commandCenter.section.notes": "メモ",
   "commandCenter.noteSnippetEmpty": "空のメモ",
+  "commandCenter.projectNewChat": "{name} で新しいチャット",
   "commandCenter.empty.recentChanges": "現在のタスクに最近の変更はありません",
   "commandCenter.empty.recentTasks": "最近のタスクはありません",
   "commandCenter.moreResults": "さらに結果を表示",

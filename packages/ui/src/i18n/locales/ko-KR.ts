@@ -1246,9 +1246,12 @@ const koKR: Record<string, string> = {
   "commandCenter.section.recentTasks": "최근 작업",
   "commandCenter.section.commands": "빠른 동작",
   "commandCenter.section.conversations": "작업",
+  // Fungu: bagian Project di palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md §Interaksi).
+  "commandCenter.section.projects": "프로젝트",
   "commandCenter.section.files": "파일",
   "commandCenter.section.notes": "메모",
   "commandCenter.noteSnippetEmpty": "빈 메모",
+  "commandCenter.projectNewChat": "{name}에서 새 채팅",
   "commandCenter.empty.recentChanges": "현재 작업에 최근 변경 사항이 없습니다",
   "commandCenter.empty.recentTasks": "최근 작업이 없습니다",
   "commandCenter.moreResults": "결과 더 보기",

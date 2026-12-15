@@ -1508,9 +1508,12 @@ const zhCN: Record<string, string> = {
   "commandCenter.section.recentTasks": "最近任务",
   "commandCenter.section.commands": "快捷入口",
   "commandCenter.section.conversations": "任务",
+  // Fungu: bagian Project di palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md §Interaksi).
+  "commandCenter.section.projects": "项目",
   "commandCenter.section.files": "文件",
   "commandCenter.section.notes": "便签",
   "commandCenter.noteSnippetEmpty": "空白便签",
+  "commandCenter.projectNewChat": "在{name}中新建聊天",
   "commandCenter.empty.recentChanges": "当前任务暂无最近变更",
   "commandCenter.empty.recentTasks": "暂无最近任务",
   "commandCenter.moreResults": "查看更多结果",

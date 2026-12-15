@@ -2,10 +2,10 @@
  * Fungu: pencarian catatan untuk palet perintah Ctrl+K (docs/fungu/catatan-kanvas.md
  * §Interaksi). Hasil hanya catatan milik scope Host aktif yang sedang tampil di kanvas — saat
  * kanvas tidak mounted, semua catatan Host boleh muncul dan fokusnya menunggu. Nama project
- * diambil dari direktori project Host agar label baris sesuai nama yang dilihat user.
+ * diambil dari katalog project (ProjectSidebar) agar label baris sesuai nama yang dilihat user.
  */
 import { useMemo } from "react";
-import { useOptionalProjectSelectionDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
+import { useCanvasProjectCatalog } from "@/project-sidebar/canvas/canvas-project-catalog.js";
 import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.js";
 import { canvasStorageScopeKey } from "@/project-sidebar/canvas/canvas-scope.js";
 
@@ -41,17 +41,17 @@ export function useCanvasNoteSearchItems(
   // null = kanvas tidak mounted (mode lain): semua catatan Host boleh muncul dan fokusnya
   // menunggu sampai kanvas tampil. Selain null, hanya catatan yang sedang dirender.
   const visibleNoteIds = useCanvasNoteStore((state) => state.visibleNoteIds);
-  const directory = useOptionalProjectSelectionDirectory();
-  const allProjects = directory?.allProjects;
+  // Nama project dari katalog yang diterbitkan ProjectSidebar. Palet dirender di luar
+  // ProjectDirectoryProvider, jadi direktori project tidak bisa dibaca dari sini (lihat
+  // canvas-project-catalog.ts).
+  const catalog = useCanvasProjectCatalog();
   const storageScope = canvasStorageScopeKey(workspaceIdentity);
 
   return useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     if (!enabled || !normalizedQuery) return EMPTY_NOTE_SEARCH_ITEMS;
     const parts = normalizedQuery.split(/\s+/).filter(Boolean);
-    const projectNameById = new Map(
-      (allProjects ?? []).map((project) => [project.id, project.name]),
-    );
+    const projectNameById = new Map(catalog.map((project) => [project.projectId, project.name]));
     const items: CanvasNoteSearchItem[] = [];
     for (const note of notes) {
       if (note.scope !== storageScope) continue;
@@ -68,7 +68,7 @@ export function useCanvasNoteSearchItems(
       if (items.length >= CANVAS_NOTE_SEARCH_LIMIT) break;
     }
     return items;
-  }, [allProjects, enabled, notes, query, storageScope, visibleNoteIds]);
+  }, [catalog, enabled, notes, query, storageScope, visibleNoteIds]);
 }
 
 /**

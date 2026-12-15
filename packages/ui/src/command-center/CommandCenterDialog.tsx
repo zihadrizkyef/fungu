@@ -2,16 +2,26 @@ import { getRemoteConnectionFailureCode } from "@/lib/remoteWorkspaceServiceErro
 import { formatRemoteConnectionError } from "@/lib/remoteConnectionPresentation.js";
 import { isRemoteConversationWorkspace } from "@/conversation-workspace-target/purpose.js";
 /* eslint-disable max-lines -- 聚合命令、任务、文件三类搜索结果，后续可按 result section 拆分。 */
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { unpackWorkspaceFileEntries } from "@zcode/shared/workspaceFileEntriesCodec";
 import { fetchWorkspaceFileEntriesPacked } from "@/workspace-file-search/fetchWorkspaceFileEntries.js";
 import { Command as CommandPrimitive } from "cmdk";
 import {
   ChevronDownIcon,
   FileIcon,
+  FolderIcon,
   ListIcon,
   MessageSquareIcon,
   MessagesSquareIcon,
+  PlusIcon,
   RocketIcon,
   SearchIcon,
   StickyNoteIcon,
@@ -38,9 +48,15 @@ import { toWorkspaceRelativePath } from "@/lib/taskChangeSummary.js";
 import { getPathLeaf } from "@/lib/path.js";
 import { logger } from "@/logger.js";
 import {
+  consumePaletteSeedQuery,
+  requestCanvasNewChat,
   requestCanvasNoteFocus,
+  requestCanvasPinTask,
+  requestCanvasShowProject,
   useCanvasNoteSearchItems,
+  useCanvasProjectSearchItems,
   type CanvasNoteSearchItem,
+  type CanvasProjectSearchItem,
 } from "@/project-sidebar/index.js";
 import { HighlightedMatchText } from "@/quickpick/HighlightedMatchText.js";
 import { QUICK_PICK_SECTION_ORDER, type QuickPickCommand } from "@/quickpick/quickPickCommands.js";
@@ -540,6 +556,9 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
   // hasil jenisnya sendiri supaya perilaku pencarian yang lama tidak berubah.
   const noteSearchEnabled = open && hasSearchQuery && activeScope === "all";
   const noteRows = useCanvasNoteSearchItems(workspaceIdentity, searchQuery, noteSearchEnabled);
+  // Fungu: bagian Project juga hanya di scope "Semua" (docs/fungu/cari-langsung-kanvas.md §Keputusan 2).
+  const projectSearchEnabled = open && hasSearchQuery && activeScope === "all";
+  const projectRows = useCanvasProjectSearchItems(searchQuery, projectSearchEnabled);
   const recentChangeRows = useMemo(
     () => [...(effectiveActiveTaskChangeSummary?.files ?? [])].sort(compareRecentChangedFiles),
     [effectiveActiveTaskChangeSummary],
@@ -559,6 +578,10 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
   useEffect(() => {
     if (open) {
       setHistoryEntries(readCommandCenterSearchHistory(workspaceKey));
+      // Fungu: karakter yang diketik di kanvas menjadi query awal (cari-langsung-kanvas, keputusan 4).
+      // Dibaca sekali saat terbuka; reset di cabang tutup tidak dijalankan di sini, jadi tidak menimpanya.
+      const seed = consumePaletteSeedQuery();
+      if (seed !== null) setRawQuery(seed);
       return;
     }
 
@@ -678,6 +701,13 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
         snippetIndex: row.snippetIndex,
       });
       onSelectTask(row.task.workspacePath, row.task.taskId, row.task.workspaceIdentity);
+      // Fungu: chat yang dipilih dari palet juga difokuskan supaya menetap di kanvas sampai
+      // Selesai (docs/fungu/cari-langsung-kanvas.md §Keputusan 3). Kunci workspace memakai rumus
+      // identitas yang sama dengan ProjectSidebar (AGENTS.md, Workspace Identity).
+      requestCanvasPinTask(
+        row.task.workspaceIdentity?.trim() || row.task.workspacePath,
+        row.task.taskId,
+      );
       closeDialog();
     },
     [closeDialog, onSearchResultHighlightRequest, onSelectTask, rememberSearch, searchQuery],
@@ -712,6 +742,8 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
   const selectRecentTask = useCallback(
     (task: ZCodeTaskMeta) => {
       onSelectTask(task.workspacePath, task.taskId, task.workspaceIdentity);
+      // Fungu: sama seperti hasil Percakapan, chat terbaru dari palet ikut difokuskan dan menetap.
+      requestCanvasPinTask(task.workspaceIdentity?.trim() || task.workspacePath, task.taskId);
       closeDialog();
     },
     [closeDialog, onSelectTask],
@@ -724,6 +756,26 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
     (row: CanvasNoteSearchItem) => {
       rememberSearch("all");
       requestCanvasNoteFocus(row.id);
+      closeDialog();
+    },
+    [closeDialog, rememberSearch],
+  );
+
+  // Fungu: memilih project atau "Chat baru di" lewat jembatan permintaan ProjectSidebar; palet
+  // tidak menulis preferensi fokus sendiri (docs/fungu/cari-langsung-kanvas.md §Diagram urutan).
+  const selectProject = useCallback(
+    (row: CanvasProjectSearchItem) => {
+      rememberSearch("all");
+      requestCanvasShowProject(row.hostId, row.projectId);
+      closeDialog();
+    },
+    [closeDialog, rememberSearch],
+  );
+
+  const selectProjectNewChat = useCallback(
+    (row: CanvasProjectSearchItem) => {
+      rememberSearch("all");
+      requestCanvasNewChat(row.hostId, row.projectId);
       closeDialog();
     },
     [closeDialog, rememberSearch],
@@ -879,6 +931,44 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
     ));
   };
 
+  // Fungu: bagian Project tampil di atas Percakapan (docs/fungu/cari-langsung-kanvas.md §Keputusan 2),
+  // karena alur utama "ketik nama project lalu Enter" dimulai dari sini.
+  const renderProjectSection = () => {
+    if (!projectSearchEnabled || projectRows.length === 0) {
+      return null;
+    }
+
+    return (
+      <CommandGroup heading={intl.formatMessage({ id: "commandCenter.section.projects" })}>
+        {projectRows.map((row) => (
+          <Fragment key={`${row.hostId}:${row.projectId}`}>
+            <CommandItem
+              // Kunci memakai host + id project; nama boleh sama di host berbeda.
+              value={`project-result:${row.hostId}:${row.projectId}`}
+              className={quickPickItemClassName}
+              onSelect={() => selectProject(row)}
+            >
+              <FolderIcon className="size-3.5 text-foreground-subtle" />
+              <span className="min-w-0 flex-1 truncate">
+                <HighlightedMatchText text={row.name} query={searchQuery} />
+              </span>
+            </CommandItem>
+            <CommandItem
+              value={`project-new-chat:${row.hostId}:${row.projectId}`}
+              className={quickPickItemClassName}
+              onSelect={() => selectProjectNewChat(row)}
+            >
+              <PlusIcon className="size-3.5 text-foreground-subtle" />
+              <span className="min-w-0 flex-1 truncate">
+                {intl.formatMessage({ id: "commandCenter.projectNewChat" }, { name: row.name })}
+              </span>
+            </CommandItem>
+          </Fragment>
+        ))}
+      </CommandGroup>
+    );
+  };
+
   const renderConversationSection = () => {
     if (
       !hasSearchQuery ||
@@ -1022,6 +1112,7 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
 
   const hasAnySearchResults =
     (shouldShowCommandSection && commandOptions.length > 0) ||
+    (projectSearchEnabled && projectRows.length > 0) ||
     (shouldShowConversationSection && conversationRows.length > 0) ||
     (noteSearchEnabled && noteRows.length > 0) ||
     (shouldShowFileSection && fileRows.length > 0);
@@ -1064,6 +1155,17 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
             <CommandPrimitive.Input
               value={rawQuery}
               onValueChange={setRawQuery}
+              onFocus={(event) => {
+                // Fungu: Radix FocusScope memanggil focus() lalu select() pada input pertama saat dialog
+                // dibuka, sehingga query awal dari kanvas (cari-langsung-kanvas, keputusan 4) ikut terpilih
+                // dan huruf berikutnya menimpanya. Kursor dipindah ke akhir lewat microtask, yang berjalan
+                // setelah select() selesai, supaya ketikan berikutnya menyambung.
+                const input = event.currentTarget;
+                queueMicrotask(() => {
+                  const end = input.value.length;
+                  input.setSelectionRange(end, end);
+                });
+              }}
               placeholder={intl.formatMessage({ id: "commandCenter.placeholder" })}
               className="min-w-0 flex-1 bg-transparent text-ui-base leading-5 text-foreground outline-none placeholder:text-foreground-subtlest"
             />
@@ -1109,6 +1211,7 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
           ) : hasAnySearchResults || hasSearchStatus ? (
             <>
               {renderCommandSections()}
+              {renderProjectSection()}
               {renderConversationSection()}
               {renderNoteSection()}
               {renderFileSection()}
