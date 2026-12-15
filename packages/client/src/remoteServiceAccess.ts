@@ -34,6 +34,7 @@ import {
   IExtensionViewsService,
   IExtensionGrantsService,
   IVoiceInputService,
+  IClaudeAgentService,
   IClaudeCliService,
   IOpencodeService,
   IQwenCliService,
@@ -120,6 +121,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly voiceInputService?: IVoiceInputService;
   /** Fungu: desktop base attachment only, same switch as device sync state. */
   readonly claudeCliService?: IClaudeCliService;
+  readonly claudeAgentService?: IClaudeAgentService;
   readonly opencodeService?: IOpencodeService;
   readonly qwenCliService?: IQwenCliService;
   readonly usageStatsService: IUsageStatsService;
@@ -309,6 +311,12 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.claudeCliService = options.deviceSyncStateService
       ? ProxyChannel.toService<IClaudeCliService>(
           channelClient.getChannel(IClaudeCliService.channelName),
+        )
+      : undefined;
+    // Fungu: Claude Agent (Claude as a plain model) runs the same local `claude` binary; same switch.
+    this.claudeAgentService = options.deviceSyncStateService
+      ? ProxyChannel.toService<IClaudeAgentService>(
+          channelClient.getChannel(IClaudeAgentService.channelName),
         )
       : undefined;
     // Fungu: opencode (free models) runs the local `opencode` binary; same switch as claudeCliService.

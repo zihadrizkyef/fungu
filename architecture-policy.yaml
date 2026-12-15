@@ -2056,6 +2056,39 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # claude-agent: Fungu Claude Agent, Claude sebagai model biasa; status binary + resolver (docs/fungu/claude-sebagai-model.md, C4)
+  - id: claude-agent
+    roots:
+      - packages/shared/src/claude-agent
+    managed: true
+    requires:
+      - claude-cli
+      - shared
+    publicEntrypoints:
+      - packages/shared/src/claude-agent/index.ts
+      - packages/shared/src/claude-agent/contract.ts
+      - packages/shared/src/claude-agent/node.ts
+    layers:
+      adapters: .
+    owner: conversation
+  # claude-agent-service: Fungu Claude Agent, status/login/model Host (docs/fungu/claude-sebagai-model.md, C4)
+  - id: claude-agent-service
+    roots:
+      - packages/services/src/claude-agent
+    managed: true
+    requires:
+      - claude-agent
+      - claude-cli
+      - claude-cli-service
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/claude-agent/index.ts
+      - packages/services/src/claude-agent/contract.ts
+      - packages/services/src/claude-agent/node.ts
+    layers:
+      adapters: .
+    owner: conversation
   # claude-subscription: Fungu Claude subscription (docs/fungu/claude-subscription.md)
   - id: claude-subscription
     roots:
