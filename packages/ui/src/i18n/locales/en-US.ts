@@ -4391,6 +4391,21 @@ const enUS: Record<string, string> = {
     "Models reported by your Claude CLI. Checked models appear in the chat model picker.",
   "settings.claudeSubscription.modelsFallback":
     "The Claude CLI did not list its models; showing default aliases.",
+  "settings.claudeAgent.title": "Claude Agent",
+  "settings.claudeAgent.description":
+    "Use Claude as a model in Fungu's own agent, with Fungu's tools, permissions and subagents. Runs your own logged-in claude command; Fungu never reads your login.",
+  "settings.claudeAgent.statusLabel": "claude",
+  "settings.claudeAgent.status.checking": "Checking the claude command…",
+  "settings.claudeAgent.status.ready": "Version {version}, logged in.",
+  "settings.claudeAgent.status.needsLogin":
+    "Not logged in. Press Login to sign in with your Claude account.",
+  "settings.claudeAgent.status.needsUpdate":
+    "The claude command is too old. Update it to {minVersion} or newer, then recheck.",
+  "settings.claudeAgent.status.notFound": "The claude command was not found. Install it, then recheck.",
+  "settings.claudeAgent.status.failed": "The claude command could not run.",
+  "settings.claudeAgent.status.unknown": "Version {version}. Login status could not be read.",
+  "settings.claudeAgent.modelsDescription":
+    "Models reported by your claude command. Checked models appear in the chat model picker under Claude Agent.",
   "settings.opencodeFree.title": "Opencode CLI",
   "settings.opencodeFree.description":
     "Use the models your installed opencode reports. Fungu runs the opencode command and never reads your account or credentials.",

@@ -47,6 +47,7 @@ export interface ProviderRegistryFacadeSource {
 
 export interface ProviderSettingsMutationTarget {
   createPersonalProvider(input?: {
+    readonly providerId?: ProviderId;
     readonly templateId?: ProviderTemplateId;
     readonly providerName?: string;
     readonly locale?: ProviderTemplateLocale;
@@ -302,6 +303,7 @@ export class ProviderSettingsFacade {
   }
 
   createPersonalProvider(input?: {
+    readonly providerId?: ProviderId;
     readonly templateId?: ProviderTemplateId;
     readonly providerName?: string;
     readonly locale?: ProviderTemplateLocale;
@@ -309,6 +311,7 @@ export class ProviderSettingsFacade {
   }): Promise<ProviderSettingsCreationResult> {
     return this.#mutateWithResult("create-provider", (target) =>
       target.createPersonalProvider({
+        ...(input?.providerId ? { providerId: input.providerId } : {}),
         ...(input?.templateId ? { templateId: input.templateId } : {}),
         ...(input?.providerName ? { providerName: input.providerName } : {}),
         ...(input?.locale ? { locale: input.locale } : {}),

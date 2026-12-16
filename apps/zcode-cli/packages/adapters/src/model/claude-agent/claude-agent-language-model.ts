@@ -36,6 +36,7 @@ import {
   buildFreshContent,
   splitPrompt,
   toClaudeToolResult,
+  toolCallIdsInHistory,
   trailingToolResults,
 } from "./convert-to-claude-prompt.js";
 import { loadClaudeAgentSdk } from "./sdk-loader.js";
@@ -416,6 +417,11 @@ async function acquireSession(input: {
   }
   // Request segar untuk sesi ini membatalkan putaran tool yang tertinggal.
   if (request.sessionKey) registry.stopSessionKey(request.sessionKey);
+  // Tool yang sudah ada di riwayat padahal hasilnya bukan ekor prompt telah ditutup ZCode (dibatalkan,
+  // gagal, atau giliran berikutnya sudah berjalan); prosesnya tidak akan pernah dilanjutkan, jadi
+  // ditutup sekarang. Batal giliran tidak sampai ke model (sinyalnya dilepas saat langkah selesai),
+  // jadi tanpa ini proses induk yang menunggu tool/subagent hidup sampai TTL (C3).
+  if (results.size === 0) registry.stopAnswered(toolCallIdsInHistory(request.conversation));
   const session = await startSession(input);
   registry.stats.starts += 1;
   input.onSession(session);
@@ -558,7 +564,12 @@ async function collectStream(
           reasoning.set(part.id, (reasoning.get(part.id) ?? "") + part.delta);
           break;
         case "reasoning-end":
-          content.push({ type: "reasoning", text: reasoning.get(part.id) ?? "" });
+          content.push({
+            type: "reasoning",
+            text: reasoning.get(part.id) ?? "",
+            // Penanda "tidak bisa diputar ulang" (convert-claude-stream.ts) ikut ke jalur generate.
+            ...(part.providerMetadata ? { providerMetadata: part.providerMetadata } : {}),
+          });
           break;
         case "tool-call":
           content.push({

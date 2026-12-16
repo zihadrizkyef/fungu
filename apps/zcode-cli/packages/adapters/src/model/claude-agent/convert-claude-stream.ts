@@ -51,6 +51,17 @@ interface RawStreamEvent {
 
 type BlockKind = "text" | "reasoning";
 
+/**
+ * Penanda reasoning Claude Agent (C6). Thinking Claude tidak punya tanda tangan yang bisa diputar
+ * ulang (terikat pada proses/prompt asal) dan Claude Agent sendiri tidak membacanya dari riwayat.
+ * Tanpa penanda, adapter provider Anthropic mengirimnya dengan signature kosong dan server menolaknya.
+ * `replayable: false` dibaca generik oleh `removeNonReplayableReasoning`
+ * (reasoning-history-normalization.ts): blok ini hanya tampil di UI, tidak pernah dikirim ulang.
+ */
+const REASONING_METADATA: NonNullable<
+  Extract<ClaudeAgentStreamPart, { type: "reasoning-start" }>["providerMetadata"]
+> = { [CLAUDE_AGENT_PROVIDER_ID]: { replayable: false } };
+
 export interface ClaudeToolCallRecord {
   readonly id: string;
   /** Nama tool ZCode (bukan nama MCP). */
@@ -148,9 +159,9 @@ export function createClaudeStreamConverter(
             parts.push({ type: "text-delta", id, delta: block.text });
             parts.push({ type: "text-end", id });
           } else if (block.type === "thinking" && block.thinking) {
-            parts.push({ type: "reasoning-start", id });
+            parts.push({ type: "reasoning-start", id, providerMetadata: REASONING_METADATA });
             parts.push({ type: "reasoning-delta", id, delta: block.thinking });
-            parts.push({ type: "reasoning-end", id });
+            parts.push({ type: "reasoning-end", id, providerMetadata: REASONING_METADATA });
           }
         }
       }
@@ -177,7 +188,11 @@ export function createClaudeStreamConverter(
             if (block.text) parts.push({ type: "text-delta", id: blockId(index), delta: block.text });
           } else if (block.type === "thinking") {
             blocks.set(index, "reasoning");
-            parts.push({ type: "reasoning-start", id: blockId(index) });
+            parts.push({
+              type: "reasoning-start",
+              id: blockId(index),
+              providerMetadata: REASONING_METADATA,
+            });
             if (block.thinking) {
               parts.push({ type: "reasoning-delta", id: blockId(index), delta: block.thinking });
             }
@@ -197,7 +212,11 @@ export function createClaudeStreamConverter(
         case "content_block_stop": {
           const index = event.index ?? 0;
           const kind = blocks.get(index);
-          if (kind) parts.push({ type: `${kind}-end`, id: blockId(index) });
+          if (kind === "reasoning") {
+            parts.push({ type: "reasoning-end", id: blockId(index), providerMetadata: REASONING_METADATA });
+          } else if (kind) {
+            parts.push({ type: "text-end", id: blockId(index) });
+          }
           blocks.delete(index);
           break;
         }

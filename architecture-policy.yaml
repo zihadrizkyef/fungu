@@ -2095,6 +2095,7 @@ modules:
       - packages/ui/src/claude-subscription
     managed: true
     requires:
+      - claude-agent
       - claude-cli
       - external-engine-ui
       - shared

@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ClaudeCliStatus } from "@zcode/shared/claude-cli";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
 
 // Bug 根因：UI 层直接 import "@zcode/services" 违反 ui-implementation-import/module-dependency
-// 两条架构规则；改为从 workspace services hook 的返回类型派生服务类型，与 useClaudeSubscription
-// /useClaudeComposerModels 的访问方式一致（结构类型不变，运行时零改动）。
-type ClaudeCliService = ReturnType<typeof useBaseWorkspaceServices>["claudeCliService"];
+// 两条架构规则；改为用结构类型描述登录所需的最小服务面。Langganan Claude（claudeCliService）
+// dan Claude Agent（claudeAgentService）都是同一个 `claude auth login`，共用本 hook，
+// 状态类型由调用方决定（只要求 installed 与 login）。
+interface ClaudeLoginStatus {
+  installed: boolean;
+  login?: string | null;
+}
+interface ClaudeLoginService<TStatus extends ClaudeLoginStatus> {
+  login(): Promise<{ started: boolean; url?: string }>;
+  cancelLogin(): Promise<void>;
+  getStatus(): Promise<TStatus>;
+}
 
 /** Polling after the login starts: every 3 s for at most 5 min (same limit as the service). */
 const LOGIN_POLL_INTERVAL_MS = 3_000;
@@ -30,9 +37,9 @@ export interface ClaudeLogin {
  * 取消：用户可能不想继续登录（关掉浏览器、改主意）。`cancel()` 停掉 CLI 进程并让轮询立即
  * 退出；`runRef` 是这一轮登录的令牌，取消后旧轮询不会再写回 status 或改 pending。
  */
-export function useClaudeLogin(params: {
-  service: ClaudeCliService;
-  onStatus: (status: ClaudeCliStatus) => void;
+export function useClaudeLogin<TStatus extends ClaudeLoginStatus>(params: {
+  service: ClaudeLoginService<TStatus> | undefined;
+  onStatus: (status: TStatus) => void;
 }): ClaudeLogin {
   const { service, onStatus } = params;
   const [pending, setPending] = useState(false);

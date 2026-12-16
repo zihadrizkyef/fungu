@@ -8,7 +8,12 @@
 // asal). Menyambung proses yang sudah hidup (hasil tool) tidak memakai transkrip sama sekali:
 // hanya hasil tool yang dikirim lewat server MCP.
 //
-// Sinkronisasi riwayat yang lebih rapi (resume/fork sesi Claude, checkpoint) adalah C6.
+// Ganti model di tengah sesi (C6): ZCode memiliki riwayat kanonis, jadi proses `claude` selalu bisa dibangun
+// ulang dari prompt ini, apa pun provider yang menulis riwayatnya. Reasoning dari siapa pun (Claude Agent
+// sendiri, Anthropic bertanda tangan, GLM) tidak dikirim ulang; lampiran non-gambar dan gambar di riwayat
+// lama menjadi catatan teks; hanya gambar di pesan user TERAKHIR (dan di hasil tool yang dikirim langsung ke
+// proses hidup, `toClaudeToolResult`) yang diteruskan sebagai gambar.
+// Proses hidup tidak dipakai ulang lintas giliran pengguna (keputusan dan alasan di spec, Log C6).
 
 import type {
   ClaudeAgentUserContent,
@@ -54,6 +59,18 @@ export function trailingToolResults(
     }
   }
   return results;
+}
+
+/** Semua `toolCallId` yang sudah dipanggil model pada riwayat (pesan assistant). */
+export function toolCallIdsInHistory(conversation: readonly LanguageModelV3Message[]): Set<string> {
+  const ids = new Set<string>();
+  for (const message of conversation) {
+    if (message.role !== "assistant") continue;
+    for (const part of message.content) {
+      if (part.type === "tool-call") ids.add(part.toolCallId);
+    }
+  }
+  return ids;
 }
 
 const TRANSCRIPT_PREAMBLE =

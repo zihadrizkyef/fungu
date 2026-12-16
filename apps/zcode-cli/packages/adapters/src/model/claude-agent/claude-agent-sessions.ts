@@ -94,6 +94,22 @@ export class ClaudeAgentSessionRegistry {
     return undefined;
   }
 
+  /**
+   * Matikan proses yang diparkir untuk tool yang sudah tercatat di riwayat tanpa hasilnya di ekor
+   * prompt: ZCode sudah menutup panggilan itu (batal/gagal), jadi tidak ada yang akan melanjutkannya.
+   */
+  stopAnswered(toolCallIds: ReadonlySet<string>): void {
+    if (toolCallIds.size === 0) return;
+    for (const entry of this.parked) {
+      if (!entry.waiting.some((id) => toolCallIds.has(id))) continue;
+      this.release(entry);
+      this.logger?.info("Claude Agent parked session closed: its tool call was closed by ZCode", {
+        waiting: entry.waiting.length,
+      });
+      entry.session.stop();
+    }
+  }
+
   /** Request segar untuk sesi ZCode ini membatalkan putaran tool yang tertinggal. */
   stopSessionKey(sessionKey: string): void {
     for (const entry of this.parked) {

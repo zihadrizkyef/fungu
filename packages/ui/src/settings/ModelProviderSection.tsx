@@ -44,7 +44,8 @@ import {
 } from "./model-provider-section/constants.js";
 import { ModelProviderSectionDetail } from "./model-provider-section/Detail.js";
 import { ModelProviderSectionLayout } from "./model-provider-section/SectionLayout.js";
-import { ClaudeSubscriptionCard } from "@/claude-subscription/index.js";
+import { ClaudeAgentCard, ClaudeSubscriptionCard } from "@/claude-subscription/index.js";
+import { useClaudeAgent } from "@/claude-subscription/useClaudeAgent.js";
 import { useClaudeSubscription } from "@/claude-subscription/useClaudeSubscription.js";
 import { OpencodeFreeCard } from "@/opencode-engine/index.js";
 import { useOpencodeFreeSettings } from "@/opencode-engine/index.js";
@@ -683,6 +684,8 @@ export function ModelProviderSection({
 
   // Langganan Claude: satu pemilik state; dipakai daftar nav (titik status) dan panel detail.
   const claudeSubscription = useClaudeSubscription();
+  // Claude Agent (Claude sebagai model): pola yang sama (docs/fungu/claude-sebagai-model.md).
+  const claudeAgent = useClaudeAgent();
   // Opencode (Free): pola yang sama, tetap satu pemilik state (docs/fungu/opencode-subscription.md).
   const opencodeFree = useOpencodeFreeSettings();
   // Qwen CLI: pola yang sama, satu pemilik state (docs/fungu/qwen-cli.md).
@@ -693,6 +696,8 @@ export function ModelProviderSection({
       modelProviders,
       claudeSubscriptionAvailable: claudeSubscription.available,
       claudeSubscriptionTone: claudeSubscription.tone,
+      claudeAgentAvailable: claudeAgent.available,
+      claudeAgentTone: claudeAgent.tone,
       opencodeFreeAvailable: opencodeFree.available,
       opencodeFreeTone: opencodeFree.tone,
       qwenCliAvailable: qwenCli.available,
@@ -1204,6 +1209,8 @@ export function ModelProviderSection({
         />
       ) : selectedNavItem?.type === "claudeSubscription" ? (
         <ClaudeSubscriptionCard claude={claudeSubscription} />
+      ) : selectedNavItem?.type === "claudeAgent" ? (
+        <ClaudeAgentCard claude={claudeAgent} />
       ) : selectedNavItem?.type === "opencodeFree" ? (
         <OpencodeFreeCard opencode={opencodeFree} />
       ) : selectedNavItem?.type === "qwenCli" ? (

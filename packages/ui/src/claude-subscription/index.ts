@@ -1,9 +1,12 @@
 export {
   CLAUDE_MODEL_GROUP_KEY,
+  type ClaudeAgentUiState,
   type ClaudeSubscriptionState,
   type ClaudeSubscriptionTone,
 } from "./contract.js";
 export { ClaudeSubscriptionCard } from "./ClaudeSubscriptionCard.js";
+export { ClaudeAgentCard } from "./ClaudeAgentCard.js";
+export { isClaudeAgentProvider, usesClaudeSubscriptionQuota } from "./claudeAgentProvider.js";
 // Fungu: kuota langganan Claude di popover context (docs/fungu/kuota-claude.md).
 export {
   ChatClaudeQuotaPanel,

@@ -4105,6 +4105,19 @@ const zhCN: Record<string, string> = {
   "settings.claudeSubscription.modelsDescription":
     "来自 Claude CLI 的模型列表。勾选的模型会出现在聊天模型选择器中。",
   "settings.claudeSubscription.modelsFallback": "Claude CLI 未返回模型列表，暂显示默认别名。",
+  "settings.claudeAgent.title": "Claude Agent",
+  "settings.claudeAgent.description":
+    "把 Claude 当作 Fungu 自带智能体的模型，使用 Fungu 的工具、权限和子智能体。运行你本机已登录的 claude 命令，Fungu 不读取登录信息。",
+  "settings.claudeAgent.statusLabel": "claude",
+  "settings.claudeAgent.status.checking": "正在检查 claude 命令…",
+  "settings.claudeAgent.status.ready": "版本 {version}，已登录。",
+  "settings.claudeAgent.status.needsLogin": "未登录。点击“登录”用你的 Claude 账号登录即可。",
+  "settings.claudeAgent.status.needsUpdate": "claude 命令版本过旧。请升级到 {minVersion} 或更高版本后重新检查。",
+  "settings.claudeAgent.status.notFound": "未找到 claude 命令。请安装后重新检查。",
+  "settings.claudeAgent.status.failed": "claude 命令无法运行。",
+  "settings.claudeAgent.status.unknown": "版本 {version}，无法读取登录状态。",
+  "settings.claudeAgent.modelsDescription":
+    "来自 claude 命令的模型列表。勾选的模型会出现在聊天模型选择器的 Claude Agent 分组中。",
   "settings.opencodeFree.title": "Opencode CLI",
   "settings.opencodeFree.description":
     "使用你本机已安装的 opencode 报告的模型。Fungu 只调用 opencode 命令，不读取你的账号或凭据。",

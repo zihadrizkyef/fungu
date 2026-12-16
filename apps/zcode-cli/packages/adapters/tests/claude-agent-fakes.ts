@@ -62,6 +62,47 @@ export function textReply(id: string, text: string, usage = USAGE): ClaudeAgentM
   ];
 }
 
+/** Satu jawaban dengan blok thinking lalu teks (satu pesan API), seperti model dengan effort aktif. */
+export function thinkingReply(
+  id: string,
+  thinking: string,
+  text: string,
+  usage = USAGE,
+): ClaudeAgentMessage[] {
+  return [
+    streamEvent({ type: "message_start", message: { id, model: "claude-haiku", usage } }),
+    streamEvent({
+      type: "content_block_start",
+      index: 0,
+      content_block: { type: "thinking", thinking: "" },
+    }),
+    streamEvent({
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "thinking_delta", thinking },
+    }),
+    streamEvent({ type: "content_block_stop", index: 0 }),
+    streamEvent({ type: "content_block_start", index: 1, content_block: { type: "text", text: "" } }),
+    streamEvent({ type: "content_block_delta", index: 1, delta: { type: "text_delta", text } }),
+    asSdk({
+      type: "assistant",
+      ...base,
+      uuid: uuid(),
+      message: {
+        id,
+        content: [
+          { type: "thinking", thinking },
+          { type: "text", text },
+        ],
+        usage: { ...usage, output_tokens: 7 },
+      },
+    }),
+    streamEvent({ type: "content_block_stop", index: 1 }),
+    streamEvent({ type: "message_delta", usage: { ...usage, output_tokens: 7 } }),
+    streamEvent({ type: "message_stop" }),
+  ];
+}
+
 /** Pesan API yang memanggil tool (satu atau beberapa), tanpa teks. */
 export function toolUseReply(
   id: string,
