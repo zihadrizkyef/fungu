@@ -111,6 +111,11 @@ const PROD_REVIEWED = [
     "libvips 以独立、可替换的共享库随 sharp 分发，仅真实 Computer Use 截图使用；声明附 LGPL-3.0 原文",
   ],
   [
+    /^@anthropic-ai\/claude-agent-sdk$/,
+    "unresolved",
+    "专有许可（All rights reserved，受 Anthropic Commercial Terms 约束）；Fungu 的 Claude Agent 模型路径使用，用户已于 2026-12-16 接受条款，见 docs/fungu/claude-sebagai-model.md",
+  ],
+  [
     /^elkjs$/,
     "yellow-weak",
     "仅内部开发文档站 apps/dev-docs 使用，不随产品分发、不部署；按 EPL-2.0 使用",
@@ -133,7 +138,7 @@ if (command === "check") {
     // 已登记 WEAK_ALLOW 复核结论的构建依赖允许 missing/unresolved 桶：这类包的 license 字段
     // 常缺失或写成 SEE LICENSE IN <file>，无法自动归入 yellow；人工复核记录本身就是放行结论。
     if (!r.isProd && weakAllowReason(r)) continue;
-    if (r.bucket.startsWith("yellow") && weakAllowReason(r)) continue;
+    if ((r.bucket.startsWith("yellow") || r.bucket === "unresolved") && weakAllowReason(r)) continue;
     bad.push(r);
   }
   if (bad.length) {
