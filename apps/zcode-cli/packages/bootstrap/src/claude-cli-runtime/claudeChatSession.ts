@@ -62,6 +62,11 @@ import {
   steeredWrite,
   type AutoStartPort,
 } from "./claudeChatAutoStart.js";
+import {
+  backgroundTaskPayload,
+  ClaudeBackgroundTasks,
+  type ClaudeBackgroundTaskChange,
+} from "./claudeBackgroundTasks.js";
 import { ClaudeQuotaTracker } from "./claudeChatQuota.js";
 import { ClaudeSubagentTracker, parentHandbackText } from "./claudeChatSubagent.js";
 import type { ActiveTurn, ClaudeToolRecord } from "./claudeChatTurn.js";
@@ -134,6 +139,8 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     workingDirectory: () => this.options.workingDirectory,
     logger: () => this.options.logger,
   });
+  /** Task background (Bash/subagent `run_in_background`) dari `background_tasks_changed`; per proses. */
+  private readonly backgroundTasks = new ClaudeBackgroundTasks();
   /** Konteks penulisan transkrip; `options` tetap privat. */
   private readonly transcript: ClaudeTranscriptContext;
   readonly exitedPromise: Promise<void>;
@@ -296,6 +303,23 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
   /** Steered stdin writes the CLI still owes delivery for. */
   get pendingSteerCount(): number {
     return this.steer.pendingCount;
+  }
+
+  /**
+   * Pekerjaan background Claude masih menahan proses (docs/fungu/claude-subscription.md,
+   * "Pekerjaan background menahan penutupan"). Task yang melewati batas tahan dicatat sekali di log
+   * lalu tidak lagi menahan proses.
+   */
+  get holdsBackgroundWork(): boolean {
+    for (const task of this.backgroundTasks.takeNewlyStale()) {
+      this.options.logger?.warn("Claude background task exceeded hold limit; no longer blocks idle close", {
+        module: LOG_MODULE,
+        sessionId: this.options.sessionId,
+        taskId: task.taskId,
+        taskType: task.taskType,
+      });
+    }
+    return this.backgroundTasks.holdsProcess();
   }
 
   /**
@@ -714,6 +738,45 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     return this.options.appendEvent(this.buildEvent(turn, type, payload), turn.traceContext);
   }
 
+  /**
+   * Menerjemahkan perubahan task background Claude menjadi event sesi yang sama dengan runtime ZCode
+   * (`BackgroundTaskStarted` / `BackgroundTaskCompleted`), supaya `snapshot.backgroundWorks` dan
+   * `hasBackgroundWork` benar dan kartu kanvas/sidebar tetap berkilau selama task berjalan
+   * (docs/fungu/claude-subscription.md, "Pekerjaan background menahan penutupan").
+   *
+   * Perubahan sering tiba setelah `result` (tidak ada giliran aktif), jadi event memakai giliran
+   * terakhir yang diketahui, seperti tracker subagent memakai giliran saat spawn. Lewat `emit`, jadi
+   * tetap berurutan di antrean event sesi.
+   */
+  private emitBackgroundTaskChange(
+    change: ClaudeBackgroundTaskChange,
+    endStatus: "completed" | "cancelled" = "completed",
+  ): void {
+    if (change.started.length === 0 && change.ended.length === 0) return;
+    const turn = this.turn ?? this.lastTurn;
+    if (!turn) {
+      // Belum pernah ada giliran (mis. pesan datang sebelum prompt pertama): tidak ada konteks trace.
+      this.options.logger?.warn("Claude background task change dropped: no turn context", {
+        module: LOG_MODULE,
+        sessionId: this.options.sessionId,
+        started: change.started.length,
+        ended: change.ended.length,
+      });
+      return;
+    }
+    for (const task of change.started) {
+      this.emit(turn, SessionEventType.BackgroundTaskStarted, backgroundTaskPayload(task, "running"));
+    }
+    const completedAt = new Date();
+    for (const task of change.ended) {
+      this.emit(
+        turn,
+        SessionEventType.BackgroundTaskCompleted,
+        backgroundTaskPayload(task, endStatus, completedAt),
+      );
+    }
+  }
+
   private persist(task: () => Promise<void>, what: string): void {
     void task().catch((error: unknown) =>
       this.options.logger?.warn(`Claude ${what} persistence failed`, {
@@ -796,6 +859,15 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     if (parentHandback !== null) {
       this.subagents.onParentHandback(this.streamPort, this.turn, parentHandback);
       return;
+    }
+    // Daftar task background lengkap (docs/fungu/claude-subscription.md): setiap pesan mengganti himpunan
+    // task proses ini; pesan ini tidak pernah masuk ke transkrip.
+    if (raw.type === "system") {
+      const change = this.backgroundTasks.apply(raw);
+      if (change !== null) {
+        this.emitBackgroundTaskChange(change);
+        return;
+      }
     }
     // Cadangan laporan (Claude 2.1.335): `system/task_notification` membawa `handback_report.text`
     // yang sama dengan tool_use `SubagentHandback` anak (docs/fungu/subagent-panel-claude.md).
@@ -1012,6 +1084,9 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       cancelled ? "cancelled" : "failed",
       error ?? "Claude process stopped",
     );
+    // Proses sudah keluar: task background yang tersisa tidak lagi berjalan. Laporkan dibatalkan
+    // lewat antrean event yang sama (urutan di belakang event giliran/subagent di atas).
+    this.emitBackgroundTaskChange({ started: [], ended: this.backgroundTasks.clear() }, "cancelled");
     this.options.logger?.info("Claude chat process exited", {
       module: LOG_MODULE,
       sessionId: this.options.sessionId,

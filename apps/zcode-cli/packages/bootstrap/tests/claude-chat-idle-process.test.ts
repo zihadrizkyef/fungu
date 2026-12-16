@@ -106,4 +106,31 @@ describe("claude chat idle process", () => {
     claudeChildren()[1].emit("close", null, "SIGTERM");
     await closing;
   });
+
+  it("keeps the process while a background task runs, closes it after the task ends", async () => {
+    const controller = createController();
+    await controller.admit("jalankan di latar", selection, undefined, { traceContext });
+    const first = claudeChildren()[0];
+
+    // Task background (Bash run_in_background) tercatat saat giliran masih berjalan.
+    const backgroundOn = {
+      type: "system",
+      subtype: "background_tasks_changed",
+      tasks: [{ task_id: "b4t85t9vt", task_type: "local_bash", description: "sleep" }],
+    };
+    first.stdout.emit("data", `${JSON.stringify(backgroundOn)}\n`);
+    first.stdout.emit("data", `${JSON.stringify(resultLine)}\n`);
+
+    // Giliran sudah selesai, tetapi task background masih berjalan: proses tidak boleh ditutup.
+    await wait(IDLE_MS * 3);
+    expect(killRequested(first)).toBe(false);
+
+    // Task selesai (daftar kosong): hitung idle dimulai lagi dan proses ditutup setelahnya.
+    const backgroundOff = { type: "system", subtype: "background_tasks_changed", tasks: [] };
+    first.stdout.emit("data", `${JSON.stringify(backgroundOff)}\n`);
+    await wait(IDLE_MS * 3);
+    expect(killRequested(first)).toBe(true);
+    first.emit("close", null, "SIGTERM");
+    await controller.close();
+  });
 });

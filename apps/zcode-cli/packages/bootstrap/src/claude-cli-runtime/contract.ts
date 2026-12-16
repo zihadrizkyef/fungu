@@ -61,6 +61,8 @@ export interface ClaudeChatRuntime {
   readonly busy: boolean;
   /** Settles when the running turn (if any) ends. */
   readonly idle: Promise<void>;
+  /** Task background Claude masih berjalan sehingga proses tidak boleh ditutup idle reaper. */
+  readonly holdsBackgroundWork: boolean;
   /** Turn id of the running turn, for `TurnSteer*` payloads; `undefined` when idle. */
   readonly activeTurnId: TurnId | undefined;
   admitPrompt(input: string, options: ClaudeAdmitOptions): PromptAdmissionReceipt;

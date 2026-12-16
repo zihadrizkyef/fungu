@@ -116,7 +116,7 @@ Union `EngineEvent` penuh (adapter hanya menghasilkan event, satu mapper menyusu
 
 ### Penutup proses idle bersama (fase D1)
 
-Fitur `idleReap`. Claude dan opencode sama-sama menutup proses yang menganggur 10 menit; logikanya hidup di `external-engine/idleReaper.ts` dan tidak menyebut providerId. Perilaku produk per mesin ada di [Langganan Claude § Proses idle](claude-subscription.md) dan [opencode § 2](opencode-subscription.md).
+Fitur `idleReap`. Claude dan opencode sama-sama menutup proses yang menganggur 10 menit; logikanya hidup di `external-engine/idleReaper.ts` dan tidak menyebut providerId. Perilaku produk per mesin ada di [Langganan Claude § Proses idle](claude-subscription.md) dan [opencode § 2](opencode-subscription.md). Adapter boleh menambahkan pekerjaan background ke `isQuiet` (Claude: task background dari stream `background_tasks_changed`, lihat [claude-subscription.md](claude-subscription.md#pekerjaan-background-menahan-penutupan)).
 
 ```ts
 interface IdleReaperDeps {

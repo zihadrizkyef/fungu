@@ -236,6 +236,10 @@ export function createClaudeChatController(deps: {
     isQuiet: () => {
       const current = session;
       if (!current?.alive) return true;
+      // 后台任务（background Bash / 后台子代理）在回合结束后仍在运行；原先只看回合与队列，
+      // 空闲回收会杀掉进程连带后台任务。修复：后台任务未结束视为不空闲
+      // （docs/fungu/claude-subscription.md, "Pekerjaan background menahan penutupan"）。
+      if (current.holdsBackgroundWork) return false;
       return !(current.busy || current.pendingSteerCount > 0 || pending.length > 0);
     },
     // Giliran (mis. steer yang dimulai CLI sendiri) masih jalan: hitung ulang setelah tenang.

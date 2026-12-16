@@ -85,6 +85,22 @@ claude -p --output-format stream-json --input-format stream-json --verbose
 - Judul sesi: giliran Claude tidak lewat sidecar judul core, jadi judul diminta ke generator judul milik CLI sendiri lewat `control_request generate_session_title` (`persist: true`) pada proses chat yang hidup — teksnya sama dengan judul sesi yang ditampilkan Claude CLI ([session-title-ai.md](session-title-ai.md)).
 - Tampilan baris tool mengikuti nama tool Claude apa adanya (`tool_use.name`). Setiap nama yang dikenal tabel tool ZCode (`packages/shared/src/tool-identity.ts`) memakai renderer dan ringkasan aktivitas yang sama dengan provider ZCode. Di Windows Claude CLI menjalankan perintah shell lewat tool **`PowerShell`** (bukan `Bash` dari CLI `/bin/sh`); nama itu wajib terdaftar sebagai family `shell`, supaya barisnya tampil "Ran <description>" dan ikut grup "Ran N commands" alih-alih kartu fallback "… Tool call". Ringkasan intent diambil dari `input.description`, sama seperti `Bash`.
 
+#### Pekerjaan background menahan penutupan
+
+- Claude CLI melaporkan daftar pekerjaan background lewat pesan `system` subtype `background_tasks_changed` berisi daftar **lengkap** yang sedang berjalan: `tasks: [{task_id, task_type, description, subagent_type?}]`. Daftar kosong berarti tidak ada yang berjalan. `task_type` bernilai `local_agent` (subagent Agent tool `run_in_background: true`) atau `local_bash` (Bash `run_in_background: true`).
+- Adapter Claude menjadikan pesan itu sumber kebenaran: setiap pesan mengganti himpunan task background proses dengan daftar tersebut. Task yang hilang dari daftar dianggap selesai. Pesan `task_started` / `task_notification` tidak dipakai untuk melacak.
+- Proses dianggap tenang hanya bila tidak ada giliran berjalan, antrean kosong, DAN himpunan task background kosong. Selama masih ada task, hitung mundur 10 menit diulang (proses tidak ditutup).
+- Setelah pekerjaan background selesai, CLI memulai giliran baru sendiri untuk melaporkan hasilnya. Giliran itu diperlakukan seperti giliran biasa (ditampilkan di chat, lalu hitungan idle dimulai lagi setelah selesai).
+- Batas aman: task yang masih tercatat lebih dari 3 jam tanpa hilang dari daftar tidak lagi menahan penutupan. Ini mencegah proses hidup selamanya bila sinyal hilang. Kejadian ini dicatat di log `warn`.
+- Setiap perubahan himpunan dilaporkan sebagai event sesi `BackgroundTaskStarted` (task baru) dan `BackgroundTaskCompleted` (task hilang), event yang sama dengan runtime ZCode. Dengan begitu `backgroundWorks` dan `hasBackgroundWork` di sessions index ikut benar, dan kartu kanvas serta sidebar tetap berkilau selama pekerjaan background berjalan. Tidak ada perubahan di kode UI.
+- Saat proses ditutup atau keluar, semua task background yang masih tercatat dilaporkan selesai dengan status dibatalkan, supaya UI tidak berkilau selamanya.
+- Jalur `opencode-acp` tidak berubah. Deteksi background adalah bagian adapter Claude (penerjemahan protokol); aturan tenang tetap di `external-engine/idleReaper.ts` lewat `isQuiet`.
+- Fixture referensi: `apps/zcode-cli/packages/bootstrap/tests/fixtures/claude-background-bash-stream.jsonl` dan `claude-background-agent-stream.jsonl`.
+- Acceptance:
+  - (a) Prompt yang menjalankan Bash background lebih dari 10 menit tidak membuat proses ditutup sampai Bash selesai.
+  - (b) Subagent background tetap hidup setelah giliran induk selesai, dan kartu kanvas tetap berkilau.
+  - (c) Setelah semua selesai, proses ditutup 10 menit kemudian seperti biasa.
+
 ### 5. Pakai Claude saja (tanpa provider ZCode)
 
 - Bila sakelar nyala, Host menganggap model siap walau Provider Registry ZCode kosong (`claudeSubscriptionReadinessSource` di `zcodeAgentService`), jadi agent zcode-cli tetap dinyalakan.
