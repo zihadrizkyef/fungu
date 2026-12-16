@@ -2,50 +2,106 @@
 // Claude Agent SDK sebagai `LanguageModel` ai v6 (docs/fungu/claude-sebagai-model.md)
 // ============================================================
 //
-// Modul managed `claude-agent-model`. Tahap C0/C1: satu prompt, tanpa tool; C2 melengkapinya.
-// Pembungkus `LanguageModelV3` yang menjalankan `claude` milik user lewat SDK resmi;
-// login langganan dipakai apa adanya (tanpa API key, token tidak pernah dibaca Fungu).
+// Modul managed `claude-agent-model`. Pembungkus `LanguageModelV3` yang menjalankan `claude`
+// milik user lewat SDK resmi; login langganan dipakai apa adanya (tanpa API key, token tidak
+// pernah dibaca Fungu). Tool ZCode diberikan lewat server MCP in-process dan panggilannya
+// ditahan sampai runtime ZCode mengeksekusinya (lihat `claude-agent-sessions.ts` untuk alurnya).
 
+import { tmpdir } from "node:os";
 import type { LanguageModel } from "ai";
 import type { Logger } from "@zcode/contracts";
 import { CLAUDE_AGENT_PROVIDER_ID, sanitizeClaudeChatEnv } from "@zcode/shared/claude-cli";
+import { resolveClaudeExecutable } from "@zcode/shared/claude-agent/node";
 import {
-  createClaudeStreamConverter,
-  type ClaudeAgentStreamPart,
-} from "./convert-claude-stream.js";
+  ClaudeAgentRequestError,
+  classifyClaudeAgentThrown,
+  isClaudeAgentRequestError,
+} from "./claude-agent-error.js";
+import { ClaudeAgentSession } from "./claude-agent-session.js";
+import {
+  defaultClaudeAgentSessions,
+  type ClaudeAgentSessionRegistry,
+  type RestartReason,
+} from "./claude-agent-sessions.js";
+import {
+  CLAUDE_AGENT_MCP_SERVER_NAME,
+  CLAUDE_AGENT_TOOL_PREFIX,
+  PendingToolCalls,
+  createToolNameResolver,
+  createToolServer,
+  type ClaudeAgentCreateSdkMcpServer,
+} from "./claude-agent-tools.js";
+import { createClaudeStreamConverter, type ClaudeAgentStreamPart } from "./convert-claude-stream.js";
+import {
+  buildFreshContent,
+  splitPrompt,
+  toClaudeToolResult,
+  trailingToolResults,
+} from "./convert-to-claude-prompt.js";
+import { loadClaudeAgentSdk } from "./sdk-loader.js";
 import type {
   ClaudeAgentMessage,
   ClaudeAgentQuery,
+  ClaudeAgentQueryOptions,
+  ClaudeToolResult,
   LanguageModelV3,
   LanguageModelV3CallOptions,
+  LanguageModelV3FunctionTool,
+  LanguageModelV3GenerateResult,
+  LanguageModelV3Warning,
 } from "./types.js";
-
-/** Giliran maksimum: tanpa tool, satu jawaban sudah cukup. */
-const CLAUDE_AGENT_PROBE_MAX_TURNS = 1;
 
 /**
  * Setting Claude Code yang menduplikasi milik runtime ZCode dimatikan (aturan 4 spec).
- * Daftar ini subset dari isolasi opencode; C1/C2 memfinalkannya. `undefined` = hapus dari env.
+ * Subset isolasi opencode yang relevan untuk jalur ini. `undefined` = hapus dari env.
  */
 const CLAUDE_AGENT_ISOLATION_ENV: Readonly<Record<string, string | undefined>> = {
   CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1",
   CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
   DISABLE_AUTO_COMPACT: "1",
   CLAUDE_CODE_ENABLE_AWAY_SUMMARY: "0",
+  // Tool kita selalu dimuat penuh; pencarian tool menunda tool MCP di balik tool tambahan.
+  ENABLE_TOOL_SEARCH: "false",
+  CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1",
+  CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK: "1",
+  CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK: "1",
+  // Pemotongan keluaran tool milik ZCode, bukan milik `claude`.
+  MAX_MCP_OUTPUT_TOKENS: "200000",
+  // Batas waktu tool dari shell user akan menggagalkan tool ZCode yang menunggu izin atau berjalan lama.
+  MCP_TOOL_TIMEOUT: undefined,
+  // Override effort/jendela konteks dari shell user akan mengalahkan opsi per request.
+  CLAUDE_CODE_EFFORT_LEVEL: undefined,
+  CLAUDE_CODE_AUTO_COMPACT_WINDOW: undefined,
   // `CLAUDE_CODE_SIMPLE` melewati OAuth, sehingga langganan tidak terpakai.
   CLAUDE_CODE_SIMPLE: undefined,
 };
 
-export interface ClaudeAgentModelDependencies {
-  /** `query()` dari `@anthropic-ai/claude-agent-sdk`; pemanggil memuatnya lewat `loadClaudeAgentSdk()`, tes menyuntik tiruan. */
+/** Level effort yang diterima SDK (`supportedEffortLevels` model). */
+const CLAUDE_AGENT_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+type ClaudeAgentEffort = (typeof CLAUDE_AGENT_EFFORTS)[number];
+
+/** Subset SDK yang dipakai model; `typeof` modul SDK asli memenuhinya. */
+export interface ClaudeAgentSdkSurface {
   readonly query: ClaudeAgentQuery;
-  /** Path binary `claude` milik user (dicari di PATH oleh pemanggil). */
-  readonly executable: string;
-  /** Folder kerja proses `claude`; tanpa tool jadi tidak dibaca, tapi wajib ada. */
-  readonly cwd: string;
+  readonly createSdkMcpServer?: ClaudeAgentCreateSdkMcpServer;
+}
+
+export interface ClaudeAgentModelDependencies {
+  /** `query()` suntikan (tes). Tanpa ini SDK dimuat lewat `loadClaudeAgentSdk()`. */
+  readonly query?: ClaudeAgentQuery;
+  /** `createSdkMcpServer()` suntikan (tes). Bersama `query`; tanpa ini tool tidak bisa ditawarkan dan request gagal. */
+  readonly createSdkMcpServer?: ClaudeAgentCreateSdkMcpServer;
+  /** Pemuat SDK pengganti; default `loadClaudeAgentSdk`. */
+  readonly loadSdk?: () => Promise<ClaudeAgentSdkSurface>;
+  /** Path binary `claude` milik user. Default: `FUNGU_CLAUDE_BIN` lalu `PATH`. */
+  readonly executable?: string;
+  /** Folder kerja proses `claude`; tool bawaannya mati jadi tidak dibaca. Default: folder sementara OS. */
+  readonly cwd?: string;
   /** Env sumber sebelum dibersihkan; default `process.env`. */
   readonly env?: NodeJS.ProcessEnv;
   readonly logger?: Logger;
+  /** Registri proses yang diparkir; default bersama seluruh proses (model dibuat ulang per request). */
+  readonly sessions?: ClaudeAgentSessionRegistry;
   /** Dipanggil untuk pesan `system/init`; probe memakainya membuktikan sumber kredensial. */
   readonly onInit?: (init: { model: string; apiKeySource: string }) => void;
 }
@@ -64,6 +120,18 @@ export function buildClaudeAgentEnv(source: NodeJS.ProcessEnv): Record<string, s
   return env;
 }
 
+interface PreparedRequest {
+  readonly tools: readonly LanguageModelV3FunctionTool[];
+  readonly system: string;
+  readonly conversation: ReturnType<typeof splitPrompt>["conversation"];
+  readonly effort?: ClaudeAgentEffort;
+  readonly maxOutputTokens?: number;
+  readonly sessionKey?: string;
+  /** Opsi yang hanya berlaku saat proses dimulai; berubah di tengah putaran tool berarti restart (R4). */
+  readonly signature: string;
+  readonly warnings: LanguageModelV3Warning[];
+}
+
 export class ClaudeAgentLanguageModel implements LanguageModelV3 {
   readonly specificationVersion = "v3" as const;
   readonly provider = CLAUDE_AGENT_PROVIDER_ID;
@@ -74,69 +142,117 @@ export class ClaudeAgentLanguageModel implements LanguageModelV3 {
     private readonly dependencies: ClaudeAgentModelDependencies,
   ) {}
 
-  async doGenerate(_options: LanguageModelV3CallOptions): Promise<never> {
-    throw new Error("Claude Agent models only support streaming");
+  /** Mengumpulkan stream (ZCode memakai `generateText` untuk judul, compact, verifier). */
+  async doGenerate(options: LanguageModelV3CallOptions): Promise<LanguageModelV3GenerateResult> {
+    const { stream } = await this.doStream(options);
+    return collectStream(stream);
   }
 
   async doStream(options: LanguageModelV3CallOptions) {
-    // Satu AbortController milik request: abort dari pemanggil atau cancel stream
-    // sama-sama membatalkan query SDK (dan membunuh proses `claude`).
-    const abort = new AbortController();
-    if (options.abortSignal?.aborted) abort.abort();
-    else options.abortSignal?.addEventListener("abort", () => abort.abort(), { once: true });
-    const { system, user } = promptText(options.prompt);
+    const request = prepareRequest(options, this.modelId);
     const { dependencies, modelId } = this;
-    const convert = createClaudeStreamConverter();
+    const registry = dependencies.sessions ?? defaultClaudeAgentSessions;
+    const signal = options.abortSignal;
+    let session: ClaudeAgentSession | undefined;
+    let parked = false;
     let cancelled = false;
-    let handleClose: (() => void) | undefined;
+    let converter: ReturnType<typeof createClaudeStreamConverter> | undefined;
+
+    // Abort dari pemanggil mematikan proses `claude` (kecuali sudah diparkir menunggu tool:
+    // proses itu bukan milik request ini lagi dan dibersihkan TTL registri).
+    const onAbort = () => {
+      if (!parked) session?.stop();
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     const stream = new ReadableStream<ClaudeAgentStreamPart>({
       start: (controller) => {
-        controller.enqueue({ type: "stream-start", warnings: [] });
+        controller.enqueue({ type: "stream-start", warnings: request.warnings });
         void (async () => {
           try {
-            const handle = dependencies.query({
-              prompt: user,
-              options: {
-                pathToClaudeCodeExecutable: dependencies.executable,
-                env: buildClaudeAgentEnv(dependencies.env ?? process.env),
-                cwd: dependencies.cwd,
-                model: modelId,
-                systemPrompt: system,
-                settingSources: [],
-                settings: { disableAllHooks: true },
-                settingsDelivery: "initialize",
-                strictMcpConfig: true,
-                skills: [],
-                tools: [],
-                permissionMode: "dontAsk",
-                persistSession: false,
-                includePartialMessages: true,
-                verbatimPrompts: true,
-                maxTurns: CLAUDE_AGENT_PROBE_MAX_TURNS,
-                abortController: abort,
+            const sdk = await resolveSdk(dependencies);
+            if (signal?.aborted) throw abortError(signal);
+            const results = trailingToolResults(request.conversation);
+            const outcome = await acquireSession({
+              request,
+              results,
+              registry,
+              dependencies,
+              modelId,
+              sdk,
+              onSession: (created) => {
+                session = created;
+                // Abort yang datang saat proses masih dimulai.
+                if (signal?.aborted) created.stop();
               },
             });
-            handleClose = handle.close?.bind(handle);
-            for await (const message of handle) {
+            session = outcome.session;
+            converter = createClaudeStreamConverter({
+              resolveToolName: createToolNameResolver(request.tools),
+            });
+            let reported = 0;
+            let initChecked = false;
+            while (converter.outcome === undefined) {
+              const message = await session.next();
               if (cancelled) return;
-              observe(message, dependencies);
-              for (const part of convert(message)) controller.enqueue(part);
+              if (!initChecked && message.type === "system" && message.subtype === "init") {
+                initChecked = true;
+                observeInit(message, {
+                  dependencies,
+                  registry,
+                  session,
+                  restart: outcome.restart,
+                  expectTools: request.tools.length > 0,
+                });
+              }
+              for (const part of converter.push(message)) {
+                controller.enqueue(part);
+                if (part.type === "error" && isClaudeAgentRequestError(part.error)) {
+                  // Teks mentah Claude hanya ada di `cause`; runner ZCode membungkus ulang errornya.
+                  dependencies.logger?.warn("Claude Agent request failed", {
+                    model: modelId,
+                    code: part.error.code,
+                    claudeMessage: part.error.cause?.message,
+                  });
+                }
+              }
+              // Tool yang baru dilaporkan: tandai menunggu hasil sebelum handler MCP-nya dipanggil.
+              for (; reported < converter.toolCalls.length; reported++) {
+                session.pending.expect(converter.toolCalls[reported]!.id);
+              }
+            }
+            if (converter.outcome === "tools") {
+              registry.park({
+                session,
+                signature: request.signature,
+                waiting: converter.toolCalls.map((call) => call.id),
+                ...(request.sessionKey ? { sessionKey: request.sessionKey } : {}),
+              });
+              parked = true;
+            } else {
+              session.stop();
             }
             if (!cancelled) controller.close();
           } catch (error) {
+            if (!parked) session?.stop();
+            if (cancelled) return;
+            const failure = signal?.aborted
+              ? abortError(signal)
+              : classifyClaudeAgentThrown(error, converter?.quota);
             dependencies.logger?.warn("Claude Agent query failed", {
               model: modelId,
               error: error instanceof Error ? error.message : String(error),
             });
-            if (!cancelled) controller.error(error);
+            controller.error(failure);
+          } finally {
+            signal?.removeEventListener("abort", onAbort);
           }
         })();
       },
       cancel: () => {
         cancelled = true;
-        abort.abort();
-        handleClose?.();
+        signal?.removeEventListener("abort", onAbort);
+        if (!parked) session?.stop();
       },
     });
     return { stream };
@@ -146,39 +262,331 @@ export class ClaudeAgentLanguageModel implements LanguageModelV3 {
 /** Bungkus sebagai `LanguageModel` ai v6 (alias tipe union string | V2 | V3). */
 export function createClaudeAgentLanguageModel(
   modelId: string,
-  dependencies: ClaudeAgentModelDependencies,
+  dependencies: ClaudeAgentModelDependencies = {},
 ): LanguageModel {
   return new ClaudeAgentLanguageModel(modelId, dependencies);
 }
 
-function observe(message: ClaudeAgentMessage, dependencies: ClaudeAgentModelDependencies): void {
+// ------------------------------------------------------------
+// Persiapan request
+// ------------------------------------------------------------
+
+function prepareRequest(options: LanguageModelV3CallOptions, modelId: string): PreparedRequest {
+  const warnings: LanguageModelV3Warning[] = [];
+  const offered =
+    options.toolChoice?.type === "none"
+      ? []
+      : (options.tools ?? []).filter(
+          (tool): tool is LanguageModelV3FunctionTool => tool.type === "function",
+        );
+  if ((options.tools ?? []).some((tool) => tool.type !== "function")) {
+    warnings.push({ type: "unsupported", feature: "provider-defined tools" });
+  }
+  if (options.toolChoice?.type === "required" || options.toolChoice?.type === "tool") {
+    warnings.push({ type: "unsupported", feature: "toolChoice", details: "Claude Agent decides tool use itself" });
+  }
+  for (const feature of [
+    "temperature",
+    "topP",
+    "topK",
+    "seed",
+    "presencePenalty",
+    "frequencyPenalty",
+  ] as const) {
+    if (options[feature] !== undefined) warnings.push({ type: "unsupported", feature });
+  }
+  if (options.stopSequences?.length) warnings.push({ type: "unsupported", feature: "stopSequences" });
+
+  const { system: baseSystem, conversation } = splitPrompt(options.prompt);
+  const system = withJsonInstruction(baseSystem, options.responseFormat);
+  const settings = options.providerOptions?.[CLAUDE_AGENT_PROVIDER_ID];
+  const effort = parseEffort(settings?.effort);
+  const sessionKey = typeof settings?.sessionKey === "string" ? settings.sessionKey : undefined;
+  const signature = JSON.stringify([
+    modelId,
+    system,
+    effort ?? null,
+    options.maxOutputTokens ?? null,
+    offered.map((tool) => [tool.name, tool.description ?? "", tool.inputSchema]),
+  ]);
+  return {
+    tools: offered,
+    system,
+    conversation,
+    ...(effort ? { effort } : {}),
+    ...(options.maxOutputTokens !== undefined ? { maxOutputTokens: options.maxOutputTokens } : {}),
+    ...(sessionKey ? { sessionKey } : {}),
+    signature,
+    warnings,
+  };
+}
+
+function withJsonInstruction(
+  system: string,
+  format: LanguageModelV3CallOptions["responseFormat"],
+): string {
+  if (format?.type !== "json") return system;
+  const schema = format.schema ? ` that matches this JSON schema: ${JSON.stringify(format.schema)}` : "";
+  const instruction = `Reply with a single JSON value${schema} and nothing else: no prose, no code fences.`;
+  return system ? `${system}\n\n${instruction}` : instruction;
+}
+
+function parseEffort(value: unknown): ClaudeAgentEffort | undefined {
+  if (value === undefined) return undefined;
+  const effort = CLAUDE_AGENT_EFFORTS.find((level) => level === value);
+  if (effort) return effort;
+  throw new Error(`Claude Agent effort must be one of: ${CLAUDE_AGENT_EFFORTS.join(", ")}`);
+}
+
+function abortError(signal: AbortSignal): Error {
+  const reason: unknown = signal.reason;
+  if (reason instanceof Error) return reason;
+  const error = new Error("Claude Agent request was aborted");
+  error.name = "AbortError";
+  return error;
+}
+
+// ------------------------------------------------------------
+// Memperoleh proses `claude`: lanjutkan yang diparkir, atau mulai baru
+// ------------------------------------------------------------
+
+async function resolveSdk(dependencies: ClaudeAgentModelDependencies): Promise<ClaudeAgentSdkSurface> {
+  if (dependencies.query) {
+    return { query: dependencies.query, createSdkMcpServer: dependencies.createSdkMcpServer };
+  }
+  const load = dependencies.loadSdk ?? loadClaudeAgentSdk;
+  return load();
+}
+
+async function resolveExecutable(dependencies: ClaudeAgentModelDependencies): Promise<string> {
+  if (dependencies.executable) return dependencies.executable;
+  const executable = await resolveClaudeExecutable(dependencies.env ?? process.env);
+  if (!executable) {
+    throw new ClaudeAgentRequestError(
+      "Claude CLI is not installed. Install it and run `claude auth login`, then retry.",
+      { code: "fungu.claude.cliNotFound", cause: new Error("claude binary not found") },
+    );
+  }
+  return executable;
+}
+
+interface AcquiredSession {
+  readonly session: ClaudeAgentSession;
+  /** Alasan proses lama tidak bisa dilanjutkan, bila request ini memulai proses baru karenanya. */
+  readonly restart?: RestartReason;
+}
+
+async function acquireSession(input: {
+  readonly request: PreparedRequest;
+  readonly results: ReturnType<typeof trailingToolResults>;
+  readonly registry: ClaudeAgentSessionRegistry;
+  readonly dependencies: ClaudeAgentModelDependencies;
+  readonly modelId: string;
+  readonly sdk: ClaudeAgentSdkSurface;
+  readonly onSession: (session: ClaudeAgentSession) => void;
+}): Promise<AcquiredSession> {
+  const { request, results, registry, dependencies } = input;
+  let restart: RestartReason | undefined;
+  if (results.size > 0) {
+    const taken = registry.take(new Set(results.keys()));
+    if (!taken) {
+      restart = "no-live-process";
+    } else if (!taken.complete) {
+      taken.parked.session.stop();
+      restart = "incomplete-results";
+    } else if (taken.parked.signature !== request.signature) {
+      taken.parked.session.stop();
+      restart = "launch-changed";
+    } else {
+      // Putaran tool yang sama: kirim hasil ke handler MCP, `claude` melanjutkan di proses yang sama.
+      const delivered = new Map<string, ClaudeToolResult>();
+      for (const id of taken.parked.waiting) {
+        delivered.set(id, toClaudeToolResult(results.get(id)!.output));
+      }
+      registry.stats.continuations += 1;
+      taken.parked.session.resume(delivered);
+      input.onSession(taken.parked.session);
+      return { session: taken.parked.session };
+    }
+    if (taken) registry.stats.restarts += 1;
+    dependencies.logger?.info("Claude Agent rebuilding process from transcript", {
+      model: input.modelId,
+      reason: restart,
+    });
+  }
+  // Request segar untuk sesi ini membatalkan putaran tool yang tertinggal.
+  if (request.sessionKey) registry.stopSessionKey(request.sessionKey);
+  const session = await startSession(input);
+  registry.stats.starts += 1;
+  input.onSession(session);
+  return { session, ...(restart ? { restart } : {}) };
+}
+
+async function startSession(input: {
+  readonly request: PreparedRequest;
+  readonly dependencies: ClaudeAgentModelDependencies;
+  readonly modelId: string;
+  readonly sdk: ClaudeAgentSdkSurface;
+}): Promise<ClaudeAgentSession> {
+  const { request, dependencies, sdk } = input;
+  const executable = await resolveExecutable(dependencies);
+  const abort = new AbortController();
+  const pending = new PendingToolCalls();
+  let session: ClaudeAgentSession | undefined;
+  const options: ClaudeAgentQueryOptions = {
+    pathToClaudeCodeExecutable: executable,
+    env: buildClaudeAgentEnv(dependencies.env ?? process.env),
+    cwd: dependencies.cwd ?? tmpdir(),
+    model: input.modelId,
+    systemPrompt: request.system,
+    settingSources: [],
+    settings: { disableAllHooks: true },
+    settingsDelivery: "initialize",
+    strictMcpConfig: true,
+    skills: [],
+    // Tool bawaan Claude mati; hanya tool ZCode (server MCP di bawah) yang boleh dipakai, tanpa dialog izin
+    // karena izin milik runtime ZCode. `dontAsk` menolak apa pun di luar `allowedTools`.
+    tools: [],
+    permissionMode: "dontAsk",
+    allowedTools: request.tools.length > 0 ? [`${CLAUDE_AGENT_TOOL_PREFIX}*`] : [],
+    persistSession: false,
+    includePartialMessages: true,
+    verbatimPrompts: true,
+    abortController: abort,
+    ...(request.tools.length === 0 ? { maxTurns: 1 } : {}),
+    ...(request.effort
+      ? { effort: request.effort, thinking: { type: "adaptive", display: "summarized" } }
+      : {}),
+  };
+  if (request.maxOutputTokens !== undefined) {
+    options.env = { ...options.env, CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(request.maxOutputTokens) };
+  }
+  if (request.tools.length > 0) {
+    // Tool tidak bisa ditawarkan = request gagal; tidak pernah jatuh ke tool bawaan Claude (aturan 2).
+    if (!sdk.createSdkMcpServer) {
+      throw new Error("Claude Agent cannot offer ZCode tools: the SDK MCP server factory is unavailable");
+    }
+    options.mcpServers = {
+      [CLAUDE_AGENT_MCP_SERVER_NAME]: createToolServer({
+        createSdkMcpServer: sdk.createSdkMcpServer,
+        tools: request.tools,
+        pending,
+        onProtocolError: (error) => session?.fail(error),
+      }),
+    };
+  }
+  session = new ClaudeAgentSession({
+    query: sdk.query,
+    options,
+    content: buildFreshContent(request.conversation),
+    pending,
+    abort,
+  });
+  return session;
+}
+
+/** Catat biaya start dan pastikan server tool ZCode tersambung (tanpa itu request gagal). */
+function observeInit(
+  message: ClaudeAgentMessage,
+  context: {
+    readonly dependencies: ClaudeAgentModelDependencies;
+    readonly registry: ClaudeAgentSessionRegistry;
+    readonly session: ClaudeAgentSession;
+    readonly restart?: RestartReason;
+    readonly expectTools: boolean;
+  },
+): void {
   if (message.type !== "system" || message.subtype !== "init") return;
+  const { dependencies, registry } = context;
+  const startupMs = Date.now() - context.session.startedAt;
+  registry.stats.lastStartupMs = startupMs;
+  if (context.restart) registry.stats.lastRestartStartupMs = startupMs;
   dependencies.logger?.info("Claude Agent session initialized", {
     model: message.model,
     apiKeySource: message.apiKeySource,
+    startupMs,
+    ...(context.restart ? { restartReason: context.restart } : {}),
   });
   dependencies.onInit?.({ model: message.model, apiKeySource: message.apiKeySource });
+  if (!context.expectTools) return;
+  const connected = message.mcp_servers?.some(
+    (server) => server.name === CLAUDE_AGENT_MCP_SERVER_NAME && server.status === "connected",
+  );
+  if (!connected) {
+    throw new Error("Claude Agent could not connect to the ZCode tool server");
+  }
 }
 
-/**
- * Probe: hanya pesan user terakhir yang dikirim (satu prompt, tanpa riwayat).
- * Riwayat multi-giliran dan ganti model di tengah sesi adalah C2/C6.
- */
-function promptText(prompt: LanguageModelV3CallOptions["prompt"]): {
-  system: string;
-  user: string;
-} {
-  const system: string[] = [];
-  let user = "";
-  for (const message of prompt) {
-    if (message.role === "system") {
-      system.push(message.content);
-      continue;
+// ------------------------------------------------------------
+// doGenerate: kumpulkan stream
+// ------------------------------------------------------------
+
+async function collectStream(
+  stream: ReadableStream<ClaudeAgentStreamPart>,
+): Promise<LanguageModelV3GenerateResult> {
+  const content: LanguageModelV3GenerateResult["content"] = [];
+  const text = new Map<string, string>();
+  const reasoning = new Map<string, string>();
+  let warnings: LanguageModelV3Warning[] = [];
+  let finish: Extract<ClaudeAgentStreamPart, { type: "finish" }> | undefined;
+  let response: { id?: string; modelId?: string } | undefined;
+  const reader = stream.getReader();
+  try {
+    while (true) {
+      const { done, value: part } = await reader.read();
+      if (done) break;
+      switch (part.type) {
+        case "stream-start":
+          warnings = part.warnings;
+          break;
+        case "response-metadata":
+          response = { id: part.id, modelId: part.modelId };
+          break;
+        case "text-start":
+          text.set(part.id, "");
+          break;
+        case "text-delta":
+          text.set(part.id, (text.get(part.id) ?? "") + part.delta);
+          break;
+        case "text-end":
+          content.push({ type: "text", text: text.get(part.id) ?? "" });
+          break;
+        case "reasoning-start":
+          reasoning.set(part.id, "");
+          break;
+        case "reasoning-delta":
+          reasoning.set(part.id, (reasoning.get(part.id) ?? "") + part.delta);
+          break;
+        case "reasoning-end":
+          content.push({ type: "reasoning", text: reasoning.get(part.id) ?? "" });
+          break;
+        case "tool-call":
+          content.push({
+            type: "tool-call",
+            toolCallId: part.toolCallId,
+            toolName: part.toolName,
+            input: part.input,
+          });
+          break;
+        case "error":
+          throw part.error instanceof Error ? part.error : new Error(String(part.error));
+        case "finish":
+          finish = part;
+          break;
+        default:
+          break;
+      }
     }
-    if (message.role !== "user") continue;
-    user = message.content
-      .flatMap((part) => (part.type === "text" ? [part.text] : []))
-      .join("\n");
+  } finally {
+    reader.releaseLock();
   }
-  return { system: system.join("\n\n"), user };
+  if (!finish) throw new Error("Claude Agent stream ended without a finish part");
+  return {
+    content,
+    finishReason: finish.finishReason,
+    usage: finish.usage,
+    warnings,
+    ...(finish.providerMetadata ? { providerMetadata: finish.providerMetadata } : {}),
+    ...(response ? { response } : {}),
+  };
 }

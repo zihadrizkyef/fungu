@@ -4,7 +4,7 @@
  */
 export const claudeAgentModelModule = {
   id: "claude-agent-model",
-  requires: ["claude-cli", "zcode-cli"],
+  requires: ["claude-agent", "claude-cli", "zcode-cli"],
   provides: ["claude-agent-model"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;

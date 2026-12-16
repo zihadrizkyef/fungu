@@ -2332,6 +2332,7 @@ modules:
       - apps/zcode-cli/packages/adapters/src/model/claude-agent
     managed: true
     requires:
+      - claude-agent
       - claude-cli
       - zcode-cli
     publicEntrypoints:

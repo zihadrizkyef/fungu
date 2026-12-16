@@ -22,6 +22,8 @@ import {
 } from "@zcode/contracts";
 import type { RegistryProviderConfig } from "@zcode/provider";
 import { withOpenRouterAttributionHeaders } from "@zcode/shared";
+import { CLAUDE_AGENT_PROVIDER_ID } from "@zcode/shared/claude-cli";
+import { createClaudeAgentLanguageModel } from "./claude-agent/index.js";
 import { createAnthropicCompatFetch } from "./anthropic-stream-compat.js";
 import { createModelRequestSecurityState } from "./request-security-edition/index.js";
 import type { ModelRequestSecurityState, ModelRequestSecurityPort } from "./request-security.js";
@@ -36,7 +38,7 @@ import {
   withoutContextOwnedModelHeaders,
 } from "./model-request-headers.js";
 
-export type AiSdkProviderKind = "openai" | "anthropic" | "openai-compatible";
+export type AiSdkProviderKind = "openai" | "anthropic" | "openai-compatible" | "claude-agent";
 
 const OPENAI_ENCRYPTED_REASONING_INCLUDE = "reasoning.encrypted_content";
 
@@ -367,6 +369,13 @@ export class AiSdkModelExecution {
         });
         return provider as LanguageModelFactory;
       }
+
+      case "claude-agent": {
+        // Fungu: Claude sebagai model biasa lewat SDK Claude Agent (docs/fungu/claude-sebagai-model.md).
+        // Tidak memakai fetch/API key di atas: proses `claude` milik user yang login langganan.
+        return (modelId) =>
+          createClaudeAgentLanguageModel(modelId, { env: this.env, logger: this.logger });
+      }
     }
   }
 
@@ -413,6 +422,8 @@ function toAiSdkProviderConfig(
     providerOptions: { apiFormat: config.api.type },
     access: config.access,
   };
+  // Fungu: provider Claude Agent dikenali dari id-nya, api.type hanya pengisi skema registri.
+  if (providerId === CLAUDE_AGENT_PROVIDER_ID) return { kind: "claude-agent", ...common };
   switch (config.api.type) {
     case "anthropic-messages":
       return { kind: "anthropic", ...common };
