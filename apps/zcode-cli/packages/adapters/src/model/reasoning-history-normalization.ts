@@ -86,7 +86,37 @@ function removeReasoningBeforeRepairMarker(
 }
 
 export function removeRejectedReasoning(messages: ModelInputMessage[]): ModelInputMessage[] {
-  const filtered = filterReasoningBlocks(messages, isSignedOrRedactedReasoning);
+  return removeReasoningBlocksWhere(messages, isSignedOrRedactedReasoning);
+}
+
+/**
+ * Fungu (C6, docs/fungu/claude-sebagai-model.md): reasoning yang ditandai `replayable: false` oleh
+ * provider asalnya (Claude Agent: thinking tanpa tanda tangan yang bisa diputar ulang) hanya untuk
+ * tampilan. Dikirim ke provider mana pun ia tidak berguna, dan ke Anthropic ditolak (signature kosong),
+ * jadi dibuang dari setiap request apa pun provider tujuannya. Aturan generik: penandanya ada di
+ * `providerOptions[<namespace provider>].replayable`, tanpa id provider tertentu di sini. Perlakuan
+ * struktur (placeholder, blok kosong) sama dengan reasoning yang ditolak.
+ */
+export function removeNonReplayableReasoning(messages: ModelInputMessage[]): ModelInputMessage[] {
+  return removeReasoningBlocksWhere(messages, isNonReplayableReasoning);
+}
+
+function isNonReplayableReasoning(block: ModelReasoningContentBlock): boolean {
+  const options = block.providerOptions;
+  if (!options || typeof options !== "object" || Array.isArray(options)) return false;
+  return Object.values(options as Record<string, unknown>).some(
+    (namespace) =>
+      !!namespace &&
+      typeof namespace === "object" &&
+      (namespace as Record<string, unknown>).replayable === false,
+  );
+}
+
+function removeReasoningBlocksWhere(
+  messages: ModelInputMessage[],
+  shouldRemove: (block: ModelReasoningContentBlock) => boolean,
+): ModelInputMessage[] {
+  const filtered = filterReasoningBlocks(messages, shouldRemove);
   if (filtered === messages) return messages;
 
   const result = filtered.slice();

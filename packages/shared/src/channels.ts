@@ -170,6 +170,8 @@ export const ServiceChannels = {
   ExtensionGrants: "extension-grants",
   /** Fungu: Claude subscription via the local `claude` binary (desktop local Host only). */
   ClaudeCli: "claude-cli-service",
+  /** Fungu: Claude Agent (Claude as a plain model of the ZCode agent) via the local `claude` binary (desktop local Host only). */
+  ClaudeAgent: "claude-agent-service",
   /** Fungu: opencode (free models) via the local `opencode` binary (desktop local Host only). */
   Opencode: "opencode-service",
   /** Fungu: Qwen Code CLI via the local `qwen` binary (desktop local Host only). */

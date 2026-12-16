@@ -80,6 +80,8 @@ function defaultSettings(): AppSettings {
 const FUNGU_OWNED_SETTING_KEYS = [
   "claudeSubscriptionEnabled",
   "claudeVisibleModels",
+  "claudeAgentEnabled",
+  "claudeAgentVisibleModels",
   "opencodeFreeEnabled",
   "opencodeVisibleModels",
   "qwenCliEnabled",
@@ -95,6 +97,12 @@ function pickFunguOwnedSettings(settings: Partial<AppSettings>): FunguOwnedSetti
   }
   if (settings.claudeVisibleModels !== undefined) {
     picked.claudeVisibleModels = settings.claudeVisibleModels;
+  }
+  if (settings.claudeAgentEnabled !== undefined) {
+    picked.claudeAgentEnabled = settings.claudeAgentEnabled;
+  }
+  if (settings.claudeAgentVisibleModels !== undefined) {
+    picked.claudeAgentVisibleModels = settings.claudeAgentVisibleModels;
   }
   if (settings.opencodeFreeEnabled !== undefined) {
     picked.opencodeFreeEnabled = settings.opencodeFreeEnabled;
@@ -115,6 +123,8 @@ function withoutFunguOwnedSettings(settings: AppSettings): AppSettings {
   const {
     claudeSubscriptionEnabled: _enabled,
     claudeVisibleModels: _visibleModels,
+    claudeAgentEnabled: _claudeAgentEnabled,
+    claudeAgentVisibleModels: _claudeAgentVisibleModels,
     opencodeFreeEnabled: _opencodeEnabled,
     opencodeVisibleModels: _opencodeVisibleModels,
     qwenCliEnabled: _qwenEnabled,
@@ -137,6 +147,9 @@ function parseFunguOwnedSettings(raw: unknown): FunguOwnedSettings {
   if (typeof record.claudeSubscriptionEnabled === "boolean") {
     parsed.claudeSubscriptionEnabled = record.claudeSubscriptionEnabled;
   }
+  if (typeof record.claudeAgentEnabled === "boolean") {
+    parsed.claudeAgentEnabled = record.claudeAgentEnabled;
+  }
   if (typeof record.opencodeFreeEnabled === "boolean") {
     parsed.opencodeFreeEnabled = record.opencodeFreeEnabled;
   }
@@ -146,6 +159,12 @@ function parseFunguOwnedSettings(raw: unknown): FunguOwnedSettings {
   // Daftar kosong sah dan berarti "semua model tidak dicentang"; jangan dianggap tidak diisi.
   if (Array.isArray(record.claudeVisibleModels)) {
     parsed.claudeVisibleModels = record.claudeVisibleModels
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+  }
+  if (Array.isArray(record.claudeAgentVisibleModels)) {
+    parsed.claudeAgentVisibleModels = record.claudeAgentVisibleModels
       .filter((value): value is string => typeof value === "string")
       .map((value) => value.trim())
       .filter((value) => value.length > 0);

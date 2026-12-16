@@ -105,7 +105,11 @@ import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogPr
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
-import { useClaudeAccountUsage, useClaudeComposerModels } from "@/claude-subscription/index.js";
+import {
+  useClaudeAccountUsage,
+  useClaudeComposerModels,
+  usesClaudeSubscriptionQuota,
+} from "@/claude-subscription/index.js";
 // Fungu: opencode (free models) group (docs/fungu/opencode-subscription.md).
 import { useOpencodeComposerModels } from "@/opencode-engine/index.js";
 // Fungu: grup model Qwen Code CLI (docs/fungu/qwen-cli.md).
@@ -935,7 +939,7 @@ function V4ComposerModelControlsImpl({
   }).groups;
   // Fungu: kuota akun Claude hanya bila provider aktif punya capability `quota`
   // (docs/fungu/kuota-claude-akun.md). Gerbang lewat registry, tanpa literal id provider.
-  const claudeQuotaEnabled = externalEngineHas(effectiveConfig?.provider, "quota");
+  const claudeQuotaEnabled = usesClaudeSubscriptionQuota(effectiveConfig?.provider);
   const claudeAccountUsage = useClaudeAccountUsage(claudeQuotaEnabled);
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     const registryGroups = modelSelectionView

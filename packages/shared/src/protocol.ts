@@ -372,6 +372,10 @@ export interface AppSettings {
   claudeSubscriptionEnabled?: boolean;
   /** Fungu: Claude model values shown in the composer. Missing = all models from the CLI. */
   claudeVisibleModels?: string[];
+  /** Fungu: Claude Agent, Claude as a plain model of the ZCode agent through the user's own `claude` binary (docs/fungu/claude-sebagai-model.md). */
+  claudeAgentEnabled?: boolean;
+  /** Fungu: Claude Agent model values shown in the composer. Missing = all models from the CLI. */
+  claudeAgentVisibleModels?: string[];
   /** Fungu: free opencode models through the user's own `opencode` binary (docs/fungu/opencode-subscription.md). */
   opencodeFreeEnabled?: boolean;
   /** Fungu: opencode model values shown in the composer. Missing = all free models. */

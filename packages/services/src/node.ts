@@ -331,6 +331,7 @@ export { createClientScenesService } from "./client-scenes/clientScenesService.j
 export { createSkillsService } from "./skills/skillsService.js";
 export { createSkillSyncService } from "./skill-sync/skillSyncService.js";
 export { createDeviceSyncStateService, createUserConfigSyncService } from "./data-sync/node.js";
+export { createClaudeAgentService } from "./claude-agent/node.js";
 export { createClaudeCliService } from "./claude-cli/node.js";
 export { createOpencodeService } from "./opencode/node.js";
 export { createQwenCliService } from "./qwen-cli/node.js";

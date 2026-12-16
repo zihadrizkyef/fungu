@@ -63,6 +63,7 @@ import {
   ISourceServerManagementService,
   ITerminalService,
   IDeviceSyncStateService,
+  IClaudeAgentService,
   IClaudeCliService,
   IOpencodeService,
   IQwenCliService,
@@ -105,6 +106,7 @@ import {
   createHostApiNetworkTransport,
   createSettingServiceWithMigrations,
   createDeviceSyncStateService,
+  createClaudeAgentService,
   createClaudeCliService,
   createOpencodeService,
   createQwenCliService,
@@ -4489,6 +4491,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         );
         // Fungu: Claude subscription (docs/claude-subscription.md) is local-only like device sync state.
         services.register(IClaudeCliService, createClaudeCliService());
+        // Fungu: Claude Agent (docs/fungu/claude-sebagai-model.md) is local-only like the Claude service.
+        services.register(IClaudeAgentService, createClaudeAgentService());
         // Fungu: opencode (docs/fungu/opencode-subscription.md) is local-only like the Claude service.
         // Instance yang sama sudah dipakai gerbang kesiapan Host sejak createLocalServices.
         services.register(IOpencodeService, opencodeService);

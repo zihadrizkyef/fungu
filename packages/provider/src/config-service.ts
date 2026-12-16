@@ -53,6 +53,11 @@ export interface PersonalProviderCreation {
 }
 
 export interface CreatePersonalProviderInput {
+  /**
+   * Fungu: id tetap untuk provider yang dikelola Fungu sendiri (mis. Claude Agent,
+   * docs/fungu/claude-sebagai-model.md). Id yang sudah dipakai ditolak, bukan diberi sufiks.
+   */
+  readonly providerId?: ProviderId;
   readonly templateId?: ProviderTemplateId;
   readonly providerName?: string;
   readonly locale?: ProviderTemplateLocale;
@@ -236,7 +241,11 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     let createdProviderId: ProviderId | undefined;
     await this.#updatePersonal((current) => {
       const occupied = new Set([...zcodeBuiltin.providers.keys(), ...current.providers.keys()]);
-      const providerId = nextPersonalProviderId(occupied, templateId);
+      const requestedId = input.providerId?.trim();
+      if (requestedId && occupied.has(requestedId)) {
+        throw new Error(`Provider sudah ada: ${requestedId}`);
+      }
+      const providerId = requestedId || nextPersonalProviderId(occupied, templateId);
       createdProviderId = providerId;
       const effectiveProviders = resolvePersonalProviderBaselines(zcodeBuiltin, current.providers);
       const label = nextPersonalProviderLabel(

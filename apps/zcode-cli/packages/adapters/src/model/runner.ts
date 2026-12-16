@@ -39,6 +39,7 @@ import { runStreamText } from "./runner-stream.js";
 import {
   normalizeOpenAiReasoningHistory,
   normalizeReasoningHistory,
+  removeNonReplayableReasoning,
 } from "./reasoning-history-normalization.js";
 import {
   defaultRuntime,
@@ -398,9 +399,16 @@ function assertSameBoundModel(
 }
 
 function projectRequestHistory(
-  request: AiSdkModelTextRequest,
+  originalRequest: AiSdkModelTextRequest,
   resolved: ResolvedAiSdkModel,
 ): AiSdkModelTextRequest {
+  // Fungu (C6): reasoning yang ditandai tidak bisa diputar ulang (mis. thinking Claude Agent) dibuang
+  // untuk provider mana pun, sebelum aturan reasoning milik provider tujuan.
+  const replayable = removeNonReplayableReasoning(originalRequest.messages);
+  const request =
+    replayable === originalRequest.messages
+      ? originalRequest
+      : { ...originalRequest, messages: replayable };
   const targetModel = { providerId: resolved.providerId, modelId: resolved.modelId };
   if (resolved.providerKind === "openai") {
     const messages = normalizeOpenAiReasoningHistory(request.messages, targetModel);

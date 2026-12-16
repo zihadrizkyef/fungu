@@ -5,6 +5,7 @@ import {
   type ZCodeProviderAccountAccess,
   type ZCodeProvider,
 } from "@zcode/shared";
+import { CLAUDE_AGENT_PROVIDER_ID } from "@zcode/shared/claude-cli";
 import type { ModelSelectionView } from "@zcode/services";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
@@ -46,10 +47,13 @@ export function buildRegistryModelSelectGroups(
       : null;
 
     // 合并菜单仍需区分同名供应商的接入方式；API 标识直接来自 access，不能从名称猜测。
+    // Fungu: Claude Agent memakai kunci pengisi di Registry (login langganan lewat `claude`);
+    // lencana "API" menyesatkan, jadi tidak ditampilkan (docs/fungu/claude-sebagai-model.md).
     const labelBadge =
       accountPresentation?.labelBadge ??
+      (provider.providerId !== CLAUDE_AGENT_PROVIDER_ID &&
       (provider.config.access?.type === "api-key" ||
-      provider.config.access?.type === "zhipu-coding-plan-api-key"
+        provider.config.access?.type === "zhipu-coding-plan-api-key")
         ? (labels.apiKeyBadgeLabel ?? "API")
         : undefined);
 

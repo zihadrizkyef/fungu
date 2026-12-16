@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
@@ -14,6 +16,7 @@ import {
   resolveBuildOptions,
   resolveBuildExternal,
 } from "../scripts/build.mjs";
+import { createClaudeAgentSdkImportMetaPlugin } from "../scripts/claude-agent-sdk-bundle.mjs";
 
 async function withZodFixture(run) {
   const directory = await mkdtemp(join(tmpdir(), "zcode-zod-bundle-"));
@@ -281,4 +284,43 @@ test("request security subpath bundles through its edition entry", async () => {
 
 test("CLI leaves system keyring native loading to the runtime", () => {
   assert.ok(resolveBuildExternal().includes("@napi-rs/keyring"));
+});
+
+test("Claude Agent SDK dimuat malas di bundel CJS tanpa import.meta.url kosong", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "zcode-claude-agent-sdk-"));
+  try {
+    const bundle = (plugins) =>
+      build({
+        stdin: {
+          contents: `
+            const load = () => import("@anthropic-ai/claude-agent-sdk");
+            load().then((sdk) => process.stdout.write("query:" + typeof sdk.query));
+          `,
+          resolveDir: fileURLToPath(new URL("..", import.meta.url)),
+        },
+        bundle: true,
+        write: false,
+        platform: "node",
+        format: "cjs",
+        target: "node22",
+        logLevel: "silent",
+        plugins,
+      });
+    const run = async (result, name) => {
+      const file = join(directory, name);
+      await writeFile(file, result.outputFiles[0].text);
+      return promisify(execFile)(process.execPath, [file]).then(
+        ({ stdout }) => stdout,
+        (error) => error.stderr,
+      );
+    };
+    // Tanpa plugin, createRequire(undefined) milik SDK melempar saat modul dievaluasi.
+    assert.match(await run(await bundle([]), "tanpa-plugin.cjs"), /ERR_INVALID_ARG_VALUE/);
+    assert.equal(
+      await run(await bundle([createClaudeAgentSdkImportMetaPlugin()]), "dengan-plugin.cjs"),
+      "query:function",
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

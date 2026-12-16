@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type BuiltinModelProviderId, type OAuthProviderId } from "@zcode/shared";
-import { BotIcon, PackageIcon, SparklesIcon, TerminalIcon } from "lucide-react";
+import { BotIcon, CpuIcon, PackageIcon, SparklesIcon, TerminalIcon } from "lucide-react";
 import { ProviderLogo } from "./ProviderLogo.js";
 import {
   CODING_PLAN_PROVIDER_SPECS,
@@ -10,6 +10,9 @@ import {
 
 /** 左侧导航中「Claude 订阅」入口的固定 key（不属于任何 provider）。 */
 export const CLAUDE_SUBSCRIPTION_NODE_KEY = "claude-subscription";
+
+/** Kunci tetap entri "Claude Agent" di navigasi kiri (bukan provider). */
+export const CLAUDE_AGENT_NODE_KEY = "claude-agent";
 
 /** 左侧导航中「Opencode (Free)」入口的固定 key；定义在 opencode-engine 合同里避免重复。 */
 export { OPENCODE_FREE_NODE_KEY } from "@/opencode-engine/contract.js";
@@ -48,6 +51,9 @@ export function resolveModelProviderNavLogo(item: ModelProviderNavItem) {
 export function renderModelProviderNavIcon(item: ModelProviderNavItem): ReactNode {
   if (item.type === "claudeSubscription") {
     return <SparklesIcon className="size-4 shrink-0" />;
+  }
+  if (item.type === "claudeAgent") {
+    return <CpuIcon className="size-4 shrink-0" />;
   }
   if (item.type === "opencodeFree") {
     return <TerminalIcon className="size-4 shrink-0" />;

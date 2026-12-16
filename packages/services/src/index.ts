@@ -277,6 +277,7 @@ export { ISkillsService } from "./skills/skills.js";
 export { ISkillSyncService } from "./skill-sync/skillSync.js";
 export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
 export type { IDataSyncCategoryService } from "./data-sync/index.js";
+export { IClaudeAgentService } from "./claude-agent/index.js";
 export { IClaudeCliService } from "./claude-cli/index.js";
 export { IOpencodeService } from "./opencode/index.js";
 export { IQwenCliService } from "./qwen-cli/index.js";

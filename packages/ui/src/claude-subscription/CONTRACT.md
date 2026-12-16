@@ -10,4 +10,7 @@ Fungu: Claude subscription UI ([spec](../../../../docs/claude-subscription.md)).
 - `useClaudeComposerModels`: composer "Claude" model group (checked models only) and the effort option of the selected Claude model (levels from the CLI, default `medium`).
 - `buildClaudeModelSelectGroup` / `buildClaudeThoughtOption` / `isClaudeCli*`: pure builders into the existing `ModelSelectGroup` / `ZCodeConfigOption` shapes.
 
+- `ClaudeAgentCard` + `useClaudeAgent`: Settings → Model → **Claude Agent** (Claude as a plain model of the ZCode agent, [spec](../../../../docs/fungu/claude-sebagai-model.md)). Switch `AppSettings.claudeAgentEnabled`, status dot from `ClaudeAgentStatus` (`claude-agent-service`; hidden when the service is absent), Login / Recheck, model checkboxes `AppSettings.claudeAgentVisibleModels`.
+- `claudeAgentProvider`: the checked models are written to the Registry as the personal provider `claude-agent` (`syncClaudeAgentProvider`, one queue), so the composer model menu and effort control read it through the normal registry path. `usesClaudeSubscriptionQuota` gates the quota banner/meter for both Claude engines.
+
 Invariants: AppSettings is the single owner of the switch and the visible-model list; status and model list are read from the base (local) services only, never from a remote workspace.

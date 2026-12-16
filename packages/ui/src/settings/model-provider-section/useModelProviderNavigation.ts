@@ -23,6 +23,7 @@ import {
 } from "@/settings/model-provider-section/constants.js";
 import { pickCodingPlanEntitlementProvider } from "@/lib/codingPlanProvider.js";
 import {
+  CLAUDE_AGENT_NODE_KEY,
   CLAUDE_SUBSCRIPTION_NODE_KEY,
   createCodingPlanProviderNodeKey,
   createCustomProviderNodeKey,
@@ -31,6 +32,7 @@ import {
   QWEN_CLI_NODE_KEY,
 } from "@/settings/model-provider-section/utils.js";
 import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
+import { isClaudeAgentProvider } from "@/claude-subscription/index.js";
 import type { OpencodeFreeTone } from "@/opencode-engine/contract.js";
 import type { QwenCliTone } from "@/qwen-cli-engine/contract.js";
 import {
@@ -72,6 +74,9 @@ interface UseModelProviderNavigationOptions {
   /** 「Claude 订阅」入口是否显示（仅桌面本地 Host 有 claude-cli-service）。 */
   claudeSubscriptionAvailable?: boolean;
   claudeSubscriptionTone?: ClaudeSubscriptionTone;
+  /** 「Claude Agent」入口是否显示（仅桌面本地 Host 有 claude-agent-service）。 */
+  claudeAgentAvailable?: boolean;
+  claudeAgentTone?: ClaudeSubscriptionTone;
   /** 「Opencode (Free)」入口是否显示（仅桌面本地 Host 有 opencode-service）。 */
   opencodeFreeAvailable?: boolean;
   opencodeFreeTone?: OpencodeFreeTone;
@@ -101,6 +106,8 @@ export function useModelProviderNavigation({
   showPurchasedTeamPlanFallback = false,
   claudeSubscriptionAvailable = false,
   claudeSubscriptionTone = "neutral",
+  claudeAgentAvailable = false,
+  claudeAgentTone = "neutral",
   opencodeFreeAvailable = false,
   opencodeFreeTone = "neutral",
   qwenCliAvailable = false,
@@ -111,7 +118,9 @@ export function useModelProviderNavigation({
 }: UseModelProviderNavigationOptions) {
   const customProviders = useMemo(() => {
     const allCustomProviders = modelProviders.filter(
-      (provider) => provider.config.group === "standard-personal",
+      // Provider Registry milik Claude Agent dikelola dari panelnya sendiri, bukan daftar custom.
+      (provider) =>
+        provider.config.group === "standard-personal" && !isClaudeAgentProvider(provider.providerId),
     );
     // 这里复用模型菜单的展示排序，确保设置页和聊天框供应商顺序一致。
     return sortModelProvidersForDisplay(allCustomProviders, displayOrder);
@@ -229,6 +238,17 @@ export function useModelProviderNavigation({
                 },
               ]
             : []),
+          // Claude Agent (Claude sebagai model) menyusul Claude CLI (docs/fungu/claude-sebagai-model.md).
+          ...(claudeAgentAvailable
+            ? [
+                {
+                  key: CLAUDE_AGENT_NODE_KEY,
+                  type: "claudeAgent" as const,
+                  label: intl.formatMessage({ id: "settings.claudeAgent.title" }),
+                  tone: claudeAgentTone,
+                },
+              ]
+            : []),
           // Opencode (Free) menyusul setelah Langganan Claude (docs/fungu/opencode-subscription.md).
           ...(opencodeFreeAvailable
             ? [
@@ -297,6 +317,8 @@ export function useModelProviderNavigation({
     codingPlanItems,
     claudeSubscriptionAvailable,
     claudeSubscriptionTone,
+    claudeAgentAvailable,
+    claudeAgentTone,
     opencodeFreeAvailable,
     opencodeFreeTone,
     qwenCliAvailable,
@@ -638,6 +660,7 @@ export function connectionSelectionMatchesNavigationItem(
   if (
     item.type === "custom" ||
     item.type === "claudeSubscription" ||
+    item.type === "claudeAgent" ||
     item.type === "opencodeFree" ||
     item.type === "qwenCli"
   ) {

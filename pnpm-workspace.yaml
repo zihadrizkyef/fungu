@@ -30,3 +30,25 @@ allowBuilds:
   protobufjs: true
   ssh2: true
   unsafe-pointer: true
+
+# Fungu (docs/fungu/claude-sebagai-model.md, R6): SDK Claude Agent selalu menjalankan binary `claude`
+# milik user (pathToClaudeCodeExecutable), jadi 8 binary per platform di optionalDependencies
+# (~315 MB per satu) tidak boleh terpasang. Tanpa ini `supportedArchitectures` di atas menarik semuanya.
+ignoredOptionalDependencies:
+  - "@anthropic-ai/claude-agent-sdk-darwin-arm64"
+  - "@anthropic-ai/claude-agent-sdk-darwin-x64"
+  - "@anthropic-ai/claude-agent-sdk-linux-arm64"
+  - "@anthropic-ai/claude-agent-sdk-linux-arm64-musl"
+  - "@anthropic-ai/claude-agent-sdk-linux-x64"
+  - "@anthropic-ai/claude-agent-sdk-linux-x64-musl"
+  - "@anthropic-ai/claude-agent-sdk-win32-arm64"
+  - "@anthropic-ai/claude-agent-sdk-win32-x64"
+# Peer `@anthropic-ai/sdk` dan `@modelcontextprotocol/sdk` hanya dipakai untuk tipe (.d.ts); kode
+# runtime SDK sudah membundel MCP sendiri. Dijadikan opsional agar `autoInstallPeers` tidak memasangnya.
+packageExtensions:
+  "@anthropic-ai/claude-agent-sdk@*":
+    peerDependenciesMeta:
+      "@anthropic-ai/sdk":
+        optional: true
+      "@modelcontextprotocol/sdk":
+        optional: true

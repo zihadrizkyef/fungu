@@ -38,6 +38,7 @@ import type { IClientScenesService } from "./client-scenes/clientScenes.js";
 import type { ISkillsService } from "./skills/skills.js";
 import type { ISkillSyncService } from "./skill-sync/skillSync.js";
 import type { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
+import type { IClaudeAgentService } from "./claude-agent/index.js";
 import type { IClaudeCliService } from "./claude-cli/index.js";
 import type { IOpencodeService } from "./opencode/index.js";
 import type { IQwenCliService } from "./qwen-cli/index.js";
@@ -110,6 +111,7 @@ export interface IServiceAccessor {
   readonly deviceSyncStateService?: IDeviceSyncStateService;
   /** Fungu: desktop local Host only — Claude subscription via the local `claude` binary. */
   readonly claudeCliService?: IClaudeCliService;
+  readonly claudeAgentService?: IClaudeAgentService;
   /** Fungu: desktop local Host only — opencode (free models) via the local `opencode` binary. */
   readonly opencodeService?: IOpencodeService;
   /** Fungu: desktop local Host only — Qwen Code CLI via the local `qwen` binary. */

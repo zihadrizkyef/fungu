@@ -137,6 +137,13 @@ export function resolveModelProviderDisplayName(
 
 export type ModelProviderNavItem =
   | {
+      /** Claude Agent (docs/fungu/claude-sebagai-model.md): titik status dari binary claude, bukan provider. */
+      key: string;
+      type: "claudeAgent";
+      label: string;
+      tone: ClaudeSubscriptionTone;
+    }
+  | {
       /** Langganan Claude (docs/claude-subscription.md): titik status dari Claude CLI, bukan provider. */
       key: string;
       type: "claudeSubscription";

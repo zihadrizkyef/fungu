@@ -7,6 +7,19 @@
 /** Pseudo provider id for Claude subscription models in `modelSelection.providerId`. */
 export const CLAUDE_CLI_PROVIDER_ID = "claude-cli";
 
+/**
+ * Provider id of Claude as a plain model inside the ZCode agent (docs/fungu/claude-sebagai-model.md).
+ * Unlike `claude-cli` this is NOT an external engine: it is a `LanguageModel` run by the ZCode
+ * runtime, so it never goes through the external-engine registry.
+ */
+export const CLAUDE_AGENT_PROVIDER_ID = "claude-agent";
+
+/**
+ * The only product name allowed in UI and docs for that provider. Anthropic's Agent SDK branding
+ * rules forbid "Claude Code" / "Claude Code Agent" as the name of a third-party product or feature.
+ */
+export const CLAUDE_AGENT_DISPLAY_NAME = "Claude Agent";
+
 /** Effort the Claude CLI uses when none is passed; the composer shows the same default. */
 export const DEFAULT_CLAUDE_EFFORT = "medium";
 

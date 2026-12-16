@@ -86,9 +86,14 @@ export function resolveModelProviderSideNavLabel(item: ModelProviderNavItem): st
 
 /** 右侧状态点：Claude 订阅 / Opencode (Free) / Qwen CLI 显示二进制状态，其余 provider 显示连接状态。 */
 function ModelProviderNavStatus({ item }: { item: ModelProviderNavItem }) {
-  if (item.type === "claudeSubscription" || item.type === "opencodeFree" || item.type === "qwenCli") {
+  if (
+    item.type === "claudeSubscription" ||
+    item.type === "claudeAgent" ||
+    item.type === "opencodeFree" ||
+    item.type === "qwenCli"
+  ) {
     const toneClass =
-      item.type === "claudeSubscription"
+      item.type === "claudeSubscription" || item.type === "claudeAgent"
         ? CLAUDE_SUBSCRIPTION_TONE_CLASS[item.tone]
         : item.type === "opencodeFree"
           ? OPENCODE_FREE_TONE_CLASS[item.tone]
@@ -96,7 +101,9 @@ function ModelProviderNavStatus({ item }: { item: ModelProviderNavItem }) {
     return (
       <CircleIcon
         aria-hidden="true"
-        data-claude-status={item.type === "claudeSubscription" ? item.tone : undefined}
+        data-claude-status={
+          item.type === "claudeSubscription" || item.type === "claudeAgent" ? item.tone : undefined
+        }
         data-opencode-status={item.type === "opencodeFree" ? item.tone : undefined}
         data-qwen-status={item.type === "qwenCli" ? item.tone : undefined}
         className={cn(

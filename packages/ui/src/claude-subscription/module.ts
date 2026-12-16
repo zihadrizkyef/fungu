@@ -4,7 +4,7 @@
  */
 export const claudeSubscriptionModule = {
   id: "claude-subscription",
-  requires: ["claude-cli", "external-engine-ui", "shared", "ui"],
+  requires: ["claude-agent", "claude-cli", "external-engine-ui", "shared", "ui"],
   provides: ["claude-subscription"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;
