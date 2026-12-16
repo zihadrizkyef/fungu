@@ -215,11 +215,14 @@ export function syncClaudeAgentProvider(
       await port.deletePersonalModel(CLAUDE_AGENT_PROVIDER_ID, modelId);
     }
     for (const model of [...diff.add, ...diff.replace]) {
+      // 用普通个人规则（useRecommendedConfig: true）保存完整模型配置。
+      // 手动规则（false）的 config schema 只接受可编辑字段，会拒绝这里生成的完整配置
+      // （properties.requiresMfjsToolSchema / outputFormat 等），导致模型永远加不进 Registry。
       await port.addPersonalModel(
         CLAUDE_AGENT_PROVIDER_ID,
         model.value,
         buildClaudeAgentModelConfig(model),
-        false,
+        true,
       );
     }
   };
