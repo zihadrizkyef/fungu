@@ -124,6 +124,7 @@ import { useOpencodeModelReadiness } from "@/opencode-engine/index.js";
 import { useQwenModelReadiness } from "@/qwen-cli-engine/index.js";
 import { combineExternalEngineReadiness } from "@/external-engine/index.js";
 import { useClaudeModelReadiness } from "@/claude-subscription/index.js";
+import { useClaudeAgent } from "@/claude-subscription/useClaudeAgent.js";
 import { ensureProviderFamilyDomainMigration } from "@/lib/providerFamilyDomainMigration.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { CLOSE_ACTIVE_CONTEXT_REQUEST_EVENT } from "@/lib/closeActiveContext.js";
@@ -628,6 +629,9 @@ function RootInner({
   const claudeModelReadiness = useClaudeModelReadiness({
     workspaceIdentity: workspaceShellIdentity,
   });
+  // Fungu: Registry provider claude-agent (termasuk context window 1M) disinkronkan sejak app start,
+  // bukan hanya saat Pengaturan → Model dibuka; kalau tidak, entri lama 200k bertahan.
+  useClaudeAgent();
   const externalEngineReadiness = useMemo(
     () =>
       combineExternalEngineReadiness([

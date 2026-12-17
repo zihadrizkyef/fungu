@@ -97,3 +97,10 @@ yaitu isi konteks yang dilihat model; bukan jumlah semua panggilan.
 6. Model `claude-agent` yang sudah ada di Registry dengan `contextWindow` 200.000 diganti ke
    1.000.000 saat sinkron berikutnya.
 5. Sesi GLM/Coding Plan tidak berubah.
+
+### Sinkron Registry sejak app start
+
+Sinkron provider `claude-agent` (`useClaudeAgent`) dulu hanya jalan saat Pengaturan → Model dibuka,
+sehingga entri lama 200k di `provider_config.json` bertahan walau konstanta sudah 1M. Hook kini juga
+dipasang di `Root.tsx`, jadi Registry diperbarui otomatis tiap app dibuka (diverifikasi: 200k → 1M
+tanpa membuka Pengaturan).
