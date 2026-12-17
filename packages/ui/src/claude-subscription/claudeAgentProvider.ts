@@ -17,7 +17,12 @@ import { externalEngineHas } from "@/external-engine/index.js";
 
 /** Model tanpa kontrol effort memakai nilai tunggal ini (konvensi Registry untuk "tanpa reasoning"). */
 const NO_EFFORT_LEVELS = ["disabled"] as const;
-const CONTEXT_WINDOW = 200_000;
+/**
+ * Context window 1M: `claude` CLI 2.1.335 melaporkan 1.000.000 di `modelUsage[*].contextWindow` untuk
+ * alias opus, sonnet, dan haiku (diuji langsung). Nilai 200k sebelumnya salah dan ikut tersimpan
+ * di Registry. Semua model Claude memakai nilai ini sampai CLI melaporkan nilai per model.
+ */
+const CONTEXT_WINDOW = 1_000_000;
 const MAX_OUTPUT_TOKENS = 64_000;
 
 /**
@@ -110,22 +115,36 @@ export interface ClaudeAgentProviderDiff {
   replace: ClaudeCliModel[];
 }
 
-/** Selisih antara model di Registry dan model yang harus ada (yang dicentang). */
+/** Bagian konfigurasi model di Registry yang menentukan apakah model perlu ditulis ulang. */
+export interface ClaudeAgentRegistryModel {
+  levels: readonly string[];
+  contextWindow: number | null;
+}
+
+/**
+ * Selisih antara model di Registry dan model yang harus ada (yang dicentang). Model dianggap
+ * berubah bila level effort ATAU context window berbeda, supaya entri 200k lama ikut diperbarui.
+ */
 export function diffClaudeAgentModels(
-  existing: ReadonlyMap<string, readonly string[]>,
+  existing: ReadonlyMap<string, ClaudeAgentRegistryModel>,
   wanted: readonly ClaudeCliModel[],
 ): ClaudeAgentProviderDiff {
   const wantedValues = new Set(wanted.map((model) => model.value));
   const add: ClaudeCliModel[] = [];
   const replace: ClaudeCliModel[] = [];
   for (const model of wanted) {
-    const levels = existing.get(model.value);
-    if (!levels) {
+    const current = existing.get(model.value);
+    if (!current) {
       add.push(model);
       continue;
     }
-    const expected = buildClaudeAgentModelConfig(model).optionSpecs.reasoningLevel.values;
-    if (levels.length !== expected.length || levels.some((level, i) => level !== expected[i])) {
+    const expected = buildClaudeAgentModelConfig(model);
+    const expectedLevels = expected.optionSpecs.reasoningLevel.values;
+    const { levels } = current;
+    const sameLevels =
+      levels.length === expectedLevels.length &&
+      levels.every((level, i) => level === expectedLevels[i]);
+    if (!sameLevels || current.contextWindow !== expected.properties.contextWindow) {
       replace.push(model);
     }
   }
@@ -156,6 +175,7 @@ export interface ClaudeAgentProviderSettingsPort {
       models: ReadonlyArray<{
         modelId: string;
         personalExactConfig?: {
+          properties?: { contextWindow?: number | null } | null;
           optionSpecs?: { reasoningLevel?: { values?: readonly string[] | null } | null } | null;
         };
       }>;
@@ -207,7 +227,10 @@ export function syncClaudeAgentProvider(
     const current = new Map(
       (existing?.models ?? []).map((model) => [
         model.modelId,
-        model.personalExactConfig?.optionSpecs?.reasoningLevel?.values ?? [],
+        {
+          levels: model.personalExactConfig?.optionSpecs?.reasoningLevel?.values ?? [],
+          contextWindow: model.personalExactConfig?.properties?.contextWindow ?? null,
+        },
       ]),
     );
     const diff = diffClaudeAgentModels(current, wanted);

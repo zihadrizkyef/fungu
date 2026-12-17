@@ -81,6 +81,11 @@ yaitu isi konteks yang dilihat model; bukan jumlah semua panggilan.
   ke `usage.inputTokens` untuk `ModelComplete` dan meneruskan `contextWindow`.
 - `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/product-projection.ts` — tidak
   berubah; sudah memproyeksikan `payload.contextWindow` ke `snapshot.usage.contextWindow`.
+- `packages/ui/src/claude-subscription/claudeAgentProvider.ts` — `contextWindow` yang ditulis ke
+  Registry untuk provider `claude-agent` = 1.000.000 (`CONTEXT_WINDOW`), hasil uji langsung CLI
+  2.1.335 untuk alias opus, sonnet, dan haiku. Sebelumnya 200.000 dan itu salah. Entri Registry
+  yang sudah tersimpan dengan 200.000 ikut ditulis ulang, karena `diffClaudeAgentModels` juga
+  membandingkan `contextWindow` (bukan hanya level effort).
 
 ## Skenario penerimaan
 
@@ -89,4 +94,6 @@ yaitu isi konteks yang dilihat model; bukan jumlah semua panggilan.
 2. `used` mencakup cache read/write, bukan hanya `input_tokens` mentah.
 3. Giliran dengan subagent (dua entri `modelUsage`) memakai context window model utama.
 4. `result` tanpa `modelUsage` tidak membuat indikator menampilkan total palsu.
+6. Model `claude-agent` yang sudah ada di Registry dengan `contextWindow` 200.000 diganti ke
+   1.000.000 saat sinkron berikutnya.
 5. Sesi GLM/Coding Plan tidak berubah.
