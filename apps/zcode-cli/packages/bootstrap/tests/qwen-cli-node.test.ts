@@ -103,6 +103,71 @@ describe("resolveQwenCommand (Windows npm shim)", () => {
   });
 });
 
+describe("resolveQwenCommand (Windows standalone installer shim)", () => {
+  const dirs: string[] = [];
+  afterEach(async () => {
+    await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  });
+
+  // Fixture meniru installer standalone nyata (%LOCALAPPDATA%\qwen-code, diverifikasi
+  // 2026-12-18): shim luar di folder PATH hanya forwarder `call`, shim dalam memakai
+  // variabel `%ROOT%` (`%~dp0..`) dan node.exe bundle di sebelah lib/cli-entry.js.
+  async function standaloneDir(): Promise<string> {
+    const root = await mkdtemp(join(tmpdir(), "fungu-qwen-standalone-"));
+    dirs.push(root);
+    const innerBin = join(root, "qwen-code", "bin");
+    await mkdir(innerBin, { recursive: true });
+    await mkdir(join(root, "qwen-code", "lib"), { recursive: true });
+    await mkdir(join(root, "qwen-code", "node"), { recursive: true });
+    await writeFile(join(root, "qwen-code", "lib", "cli-entry.js"), "");
+    await writeFile(join(root, "qwen-code", "node", "node.exe"), "");
+    await mkdir(join(root, "bin"), { recursive: true });
+    await writeFile(
+      join(root, "bin", "qwen.cmd"),
+      ["@echo off", `call "${join(innerBin, "qwen.cmd")}" %*`, ""].join("\r\n"),
+    );
+    await writeFile(
+      join(innerBin, "qwen.cmd"),
+      [
+        "@echo off",
+        "setlocal",
+        'set "ROOT=%~dp0.."',
+        'set "QWEN_CODE_LAUNCHER_PATH=%ROOT%\\bin\\qwen.cmd"',
+        '"%ROOT%\\node\\node.exe" "%ROOT%\\lib\\cli-entry.js" %*',
+        "exit /b %ERRORLEVEL%",
+        "",
+      ].join("\r\n"),
+    );
+    return root;
+  }
+
+  it("follows the forwarder shim and resolves the inner shim's bundled node + entry", async () => {
+    const root = await standaloneDir();
+    const found = await resolveQwenCommand({ PATH: join(root, "bin") }, "win32");
+    expect(found).toEqual({
+      command: join(root, "qwen-code", "node", "node.exe"),
+      args: [join(root, "qwen-code", "lib", "cli-entry.js")],
+    });
+  });
+
+  it("resolves the inner shim directly when its own folder is on PATH", async () => {
+    const root = await standaloneDir();
+    const found = await resolveQwenCommand({ PATH: join(root, "qwen-code", "bin") }, "win32");
+    expect(found).toEqual({
+      command: join(root, "qwen-code", "node", "node.exe"),
+      args: [join(root, "qwen-code", "lib", "cli-entry.js")],
+    });
+  });
+
+  it("falls back to PATH node when the bundled node.exe is missing", async () => {
+    const root = await standaloneDir();
+    await rm(join(root, "qwen-code", "node", "node.exe"), { force: true });
+    const found = await resolveQwenCommand({ PATH: join(root, "bin") }, "win32");
+    expect(found?.command).toBe("node");
+    expect(found?.args).toEqual([join(root, "qwen-code", "lib", "cli-entry.js")]);
+  });
+});
+
 describe("qwen not installed", () => {
   it("spawnQwenAcp throws QwenNotInstalledError for a missing FUNGU_QWEN_BIN", async () => {
     const env = { FUNGU_QWEN_BIN: join(tmpdir(), "fungu-qwen-missing", "cli-entry.js") };
