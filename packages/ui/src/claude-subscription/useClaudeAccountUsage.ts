@@ -24,8 +24,8 @@ const MANUAL_REFRESH_COOLDOWN_MS = 1_000;
  * `claudeCliService.getUsage()` di Host lokal, yang sudah men-throttle dan single-flight.
  * Hasil `quota: null` dari service tidak menghapus nilai yang sudah ada di state.
  *
- * `enabled` dinyatakan pemanggil lewat capability `quota` provider aktif. Sakelar langganan
- * dibaca dari AppSettings di sini (single owner); tidak disimpan ulang.
+ * `enabled` dinyatakan pemanggil lewat provider aktif (capability `quota` atau Claude Agent).
+ * Sakelar Claude (CLI atau Agent) dibaca dari AppSettings di sini (single owner); tidak disimpan ulang.
  */
 export function useClaudeAccountUsage(enabled: boolean): {
   quota: ClaudeQuotaSnapshot | null;
@@ -39,7 +39,11 @@ export function useClaudeAccountUsage(enabled: boolean): {
   const services = useBaseWorkspaceServices();
   const { settings } = useSettings({ services });
   const claudeCliService = services.claudeCliService;
-  const switchOn = settings?.claudeSubscriptionEnabled === true;
+  // Kuota adalah fakta akun yang sama untuk dua jalur Claude (Claude CLI dan Claude Agent), tapi
+  // tiap jalur punya sakelar sendiri. Hanya membaca sakelar CLI membuat popup Claude Agent tidak
+  // pernah aktif saat sakelar CLI mati. `enabled` dari pemanggil sudah menyaring provider aktif.
+  const switchOn =
+    settings?.claudeSubscriptionEnabled === true || settings?.claudeAgentEnabled === true;
   const active = enabled && switchOn && Boolean(claudeCliService);
 
   const [quota, setQuota] = useState<ClaudeQuotaSnapshot | null>(null);
