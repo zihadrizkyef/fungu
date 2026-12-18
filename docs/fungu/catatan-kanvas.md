@@ -1,6 +1,7 @@
 # Catatan di kanvas
 
-Status: 2026-12-09, **P1 diimplementasikan** (keputusan terbuka sudah dikunci). Mockup interaktif:
+Status: 2026-12-09 **P1 diimplementasikan**; 2026-12-18 tampilan node catatan diubah jadi sticky
+note (lihat §Tampilan). Mockup interaktif:
 [design/catatan-kanvas.html](../../design/catatan-kanvas.html) — buka di browser; data contoh
 tersimpan di localStorage mockup, tombol **Reset mockup** mengembalikannya.
 
@@ -82,9 +83,21 @@ dilakukan manual (pilih teks → tempel di composer).
 
 ## Tampilan
 
-- Gaya "kertas" netral: border 1 px warna teks redup, isi sedikit lebih terang/gelap dari latar
-  kanvas, sudut 7 px seperti node lain. Bukan zaitun (project) atau amber (chat), supaya jelas
-  bukan pekerjaan. Tanpa ikon dan tanpa judul terpisah.
+- **Sticky note (keputusan user 2026-12-18; menggantikan gaya lama "kartu kertas netral border 1 px").**
+  Catatan harus punya UI yang jelas berbeda dari node project maupun node chat — beda warna border saja
+  tidak cukup karena bentuknya masih satu rumpun kartu. Bentuknya sekarang:
+  - Kertas kuning pastel tanpa border: gradien vertikal (terang di atas, lebih dalam di bawah), sudut
+    asimetris kecil; di tema gelap kertas tetap kuning (kertas tetap kertas), jadi catatan jadi elemen
+    paling terang di kanvas gelap dan tidak lagi mirip kartu isi gelap project/chat.
+  - Selotip translusen di tepi atas dan lipatan sudut kanan-bawah (keduanya dekorasi `pointer-events:
+    none`; garis lipatan hanya menutup sudut, teks aman karena padding bawah).
+  - Miring statis -1.6°..+1.6° per catatan (turunan dari id catatan, tidak berubah setelah reload);
+    diluruskan saat terpilih, diedit, atau di-resize supaya teks dan handel resize tidak mengganggu.
+  - Teks, placeholder, tautan, butir, dan kotak centang memakai tinta/aksen yang disesuaikan untuk
+    kertas kuning (kontras ≥ 4,5:1 di kedua tema).
+  - Garis putus-putus project → catatan, perilaku redup, dan aturan terpilih (outline brand, bukan isi
+    brand) tidak berubah.
+- Tanpa ikon dan tanpa judul terpisah.
 - Ukuran awal 220×96. Teks ditampilkan apa adanya (baris baru dipertahankan), dipotong dengan
   elipsis bila tidak muat; teks lengkap di tooltip.
 - **P3 — Markdown ringan (baca saja, edit tetap teks polos):**
@@ -176,6 +189,10 @@ Papan kerja P2/P3: [catatan-kanvas-tasks.md](catatan-kanvas-tasks.md).
 12. **P3:** Tautan `[teks](url)` dan URL polos bisa diklik tanpa memindah/memilih node; baris
     `- [ ]`/`- [x]` jadi kotak centang yang bisa diklik dan hasilnya tersimpan; Ctrl+K menemukan
     catatan di kanvas aktif dan memilihnya lalu memusatkan kamera.
+13. **Re-style 2026-12-18:** node catatan terbaca sebagai sticky note (kertas kuning, selotip atas,
+    lipatan sudut, miring per catatan) dan langsung dibedakan dari node project/chat tanpa perlu
+    membaca isinya; tilt nol saat terpilih/diedit/di-resize; teks, tautan, dan kotak centang kontras
+    ≥ 4,5:1 di tema terang dan gelap.
 
 ## Keputusan
 

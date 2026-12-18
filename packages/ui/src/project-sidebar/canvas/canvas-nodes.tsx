@@ -39,9 +39,21 @@ export function canvasNodeStyle(node: CanvasNode): CSSProperties {
   } as CSSProperties;
 }
 
-/** Baris teks catatan yang muat: padding 8 px atas-bawah + border 1 px, baris 18 px. */
+/** Baris teks catatan yang muat: padding 9 px atas + 12 px bawah (zona lipatan), tanpa border; baris 18 px. */
 export function canvasNoteLineClamp(height: number): number {
-  return Math.max(1, Math.floor((height - 20) / 18));
+  return Math.max(1, Math.floor((height - 21) / 18));
+}
+
+/**
+ * Fungu: sudut miring sticky note (docs/fungu/catatan-kanvas.md §Tampilan, 2026-12-18).
+ * Deterministik dari id catatan (-1,6°..1,6°) supaya catatan tidak "melompat" setelah reload.
+ * Diluruskan saat terpilih, diedit, atau di-resize supaya teks dan handel resize tidak
+ * terganggu rotasi; saat diseret kemiringan dipertahankan agar tidak terasa berubah.
+ */
+export function canvasNoteTilt(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  return (Math.abs(hash) % 33 - 16) / 10;
 }
 
 const CANVAS_RESIZE_EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;
@@ -219,9 +231,11 @@ export interface CanvasNoteNodeViewProps {
 }
 
 /**
- * Fungu: node catatan (docs/fungu/catatan-kanvas.md §Tampilan). Kertas netral — bukan zaitun
- * project atau amber chat — tanpa ikon dan tanpa judul terpisah. Mode baca memakai Markdown
- * ringan (tautan/butir/kotak centang); mode edit tetap textarea polos.
+ * Fungu: node catatan (docs/fungu/catatan-kanvas.md §Tampilan, sticky note sejak 2026-12-18).
+ * Kertas kuning pastel dengan selotip + lipatan (canvas.css) dan miring stabil per id lewat
+ * `transform` tambahan — bukan kartu zaitun/amber seperti node lain. Tanpa ikon dan tanpa judul
+ * terpisah. Mode baca memakai Markdown ringan (tautan/butir/kotak centang); mode edit tetap
+ * textarea polos.
  */
 export function CanvasNoteNodeView({
   node,
@@ -236,6 +250,8 @@ export function CanvasNoteNodeView({
   onCommit,
 }: CanvasNoteNodeViewProps) {
   const empty = node.note.text.trim().length === 0;
+  // Lurus saat terpilih/diedit/di-resize; kemiringan bertahan saat diseret.
+  const tilt = selected || editing || resizing ? 0 : canvasNoteTilt(node.note.id);
   return (
     <div
       key={node.key}
@@ -252,6 +268,7 @@ export function CanvasNoteNodeView({
       style={
         {
           ...canvasNodeStyle(node),
+          transform: `translate(${node.x}px, ${node.y}px) rotate(${tilt}deg)`,
           "--fungu-canvas-note-lines": canvasNoteLineClamp(node.height),
         } as CSSProperties
       }

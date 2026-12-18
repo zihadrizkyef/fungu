@@ -14,9 +14,21 @@
   --fungu-canvas-task-fill: rgba(154, 95, 36, 0.09);
   --fungu-canvas-unassigned: #7c7466;
   --fungu-canvas-unassigned-fill: rgba(124, 116, 102, 0.1);
-  /* Fungu: kertas catatan (docs/fungu/catatan-kanvas.md) — netral, bukan zaitun/amber. */
+  /* Fungu 2026-12-18: sticky note catatan (docs/fungu/catatan-kanvas.md §Tampilan) — kertas
+     kuning pastel dengan selotip dan lipatan, beda tegas dari kartu project/chat.
+     --fungu-canvas-note tetap untuk garis putus-putus project → catatan. */
   --fungu-canvas-note: rgba(43, 38, 32, 0.38);
-  --fungu-canvas-note-fill: #fbf8f2;
+  --fungu-canvas-note-paper-top: #fdf6b4;
+  --fungu-canvas-note-paper-bottom: #f2e084;
+  --fungu-canvas-note-fold: #e2cb6e;
+  --fungu-canvas-note-crease: rgba(112, 90, 24, 0.4);
+  --fungu-canvas-note-tape: rgba(255, 255, 255, 0.52);
+  --fungu-canvas-note-shadow: rgba(72, 58, 20, 0.22);
+  /* Tinta/aksen tidak ikut tema gelap: kertasnya tetap kuning di kedua tema. */
+  --fungu-canvas-note-ink: #40372a;
+  --fungu-canvas-note-ink-muted: rgba(64, 55, 42, 0.66);
+  --fungu-canvas-note-link: #8a5205;
+  --fungu-canvas-note-link-hover: #6b3f03;
   --fungu-canvas-brand: #b86f0c;
   --fungu-canvas-brand-strong: #9d5a04;
   --fungu-canvas-brand-ink: #fff8ec;
@@ -45,7 +57,13 @@
   --fungu-canvas-unassigned: #8d867c;
   --fungu-canvas-unassigned-fill: rgba(141, 134, 124, 0.12);
   --fungu-canvas-note: rgba(236, 230, 220, 0.36);
-  --fungu-canvas-note-fill: #231e17;
+  /* Fungu: tema gelap tetap kertas kuning (hanya lebih dalam); tinta/tautan ikut token terang. */
+  --fungu-canvas-note-paper-top: #f0e1a2;
+  --fungu-canvas-note-paper-bottom: #e2cd7e;
+  --fungu-canvas-note-fold: #cdb765;
+  --fungu-canvas-note-crease: rgba(70, 56, 14, 0.5);
+  --fungu-canvas-note-tape: rgba(244, 238, 222, 0.3);
+  --fungu-canvas-note-shadow: rgba(0, 0, 0, 0.45);
   --fungu-canvas-brand: #e59a2e;
   --fungu-canvas-brand-strong: #e59a2e;
   --fungu-canvas-brand-ink: #241a0b;
@@ -250,18 +268,71 @@
 }
 
 /*
- * Fungu: node catatan (docs/fungu/catatan-kanvas.md §Tampilan). Gaya kertas netral: border 1 px
- * warna teks redup, isi sedikit lebih terang/gelap dari latar kanvas, tanpa ikon dan judul
- * terpisah. Teks apa adanya (baris baru dipertahankan), dipotong elipsis; teks lengkap di tooltip.
+ * Fungu: node catatan — sticky note (docs/fungu/catatan-kanvas.md §Tampilan, diubah
+ * 2026-12-18). Gaya lama "kartu kertas netral border 1 px" masih satu rumpun kartu dengan
+ * node project/chat; sekarang kertas kuning pastel tanpa border, sudut asimetris, selotip di
+ * tepi atas, lipatan di sudut kanan-bawah, dan miring sedikit per catatan (rotate di inline
+ * style canvas-nodes.tsx). overflow: visible supaya selotip yang menjuntai ke atas tidak
+ * terpotong — isi node tetap membatasi dirinya sendiri (teks di-clamp, textarea inset: 0).
+ * Teks apa adanya (baris baru dipertahankan), dipotong elipsis; teks lengkap di tooltip.
  */
 .fungu-canvas-node--note {
   --fungu-canvas-node-color: var(--fungu-canvas-note);
-  --fungu-canvas-node-fill: var(--fungu-canvas-note-fill);
   align-items: flex-start;
-  padding: 8px 10px;
-  border-width: 1px;
-  color: var(--color-foreground);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  padding: 9px 12px 12px;
+  border: 0;
+  border-radius: 4px 5px 10px 4px;
+  background: linear-gradient(
+    180deg,
+    var(--fungu-canvas-note-paper-top),
+    var(--fungu-canvas-note-paper-bottom)
+  );
+  color: var(--fungu-canvas-note-ink);
+  overflow: visible;
+  box-shadow:
+    0 2px 4px var(--fungu-canvas-note-shadow),
+    0 10px 18px -12px var(--fungu-canvas-note-shadow);
+}
+
+/* Selotip semi-transparan menempel di tepi atas; murni dekorasi, pointer menembus ke node. */
+.fungu-canvas-node--note::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  left: 50%;
+  width: 48px;
+  height: 15px;
+  transform: translateX(-50%) rotate(-2deg);
+  border-radius: 1px;
+  background: var(--fungu-canvas-note-tape);
+  box-shadow: 0 1px 2px var(--fungu-canvas-note-shadow);
+  pointer-events: none;
+}
+
+/* Lipatan sudut kanan-bawah: garis patahan tipis lalu separuh segitiga = punggung kertas. */
+.fungu-canvas-node--note::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 0 0 10px 0;
+  background: linear-gradient(
+    135deg,
+    transparent 0 47%,
+    var(--fungu-canvas-note-crease) 47% 50%,
+    var(--fungu-canvas-note-fold) 50% 100%
+  );
+  pointer-events: none;
+}
+
+/* Hover: kertas terangkat, bukan ring border seperti kartu node lain. */
+.fungu-canvas-node--note:hover {
+  box-shadow:
+    0 3px 7px var(--fungu-canvas-note-shadow),
+    0 14px 22px -14px var(--fungu-canvas-note-shadow);
 }
 
 .fungu-canvas-note-text {
@@ -280,7 +351,7 @@
 }
 
 .fungu-canvas-note-text.is-empty {
-  color: var(--color-foreground-muted, var(--color-foreground-subtle));
+  color: var(--fungu-canvas-note-ink-muted);
 }
 
 /*
@@ -294,7 +365,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--fungu-canvas-brand-strong);
+  color: var(--fungu-canvas-note-link);
   font: inherit;
   text-align: left;
   text-decoration: underline;
@@ -304,7 +375,7 @@
 }
 
 .fungu-canvas-note-link:hover {
-  color: var(--fungu-canvas-brand);
+  color: var(--fungu-canvas-note-link-hover);
 }
 
 .fungu-canvas-note-link:focus-visible,
@@ -323,7 +394,7 @@
   height: 12px;
   margin: 0 4px 0 0;
   padding: 0;
-  border: 1px solid var(--fungu-canvas-note);
+  border: 1px solid color-mix(in srgb, var(--fungu-canvas-note-ink) 45%, transparent);
   border-radius: 3px;
   background: transparent;
   color: var(--fungu-canvas-brand-ink);
@@ -343,7 +414,7 @@
 }
 
 .fungu-canvas-note-bullet {
-  color: var(--color-foreground-muted, var(--fungu-canvas-note));
+  color: var(--fungu-canvas-note-ink-muted);
 }
 
 /* Editor inline: textarea polos mengisi seluruh node, tanpa memicu seret/pan kanvas. */
@@ -352,9 +423,9 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  padding: 8px 10px;
+  padding: 9px 12px 12px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 4px 5px 10px 4px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -502,17 +573,24 @@
 }
 
 /*
- * Fungu: catatan terpilih tetap kertas — penandanya outline brand, bukan isi solid (spec
- * catatan-kanvas.md §Interaksi: "Memilih (outline fokus)"). Diletakkan setelah aturan
+ * Fungu: catatan terpilih tetap kertas kuning — penandanya outline brand, bukan isi solid
+ * (spec catatan-kanvas.md §Interaksi: "Memilih (outline fokus)"). Aturan umum is-selected
+ * menyetel background/color dengan spesifisitas (0,2,0), jadi properti kertas declaration di
+ * sini harus ditulis ulang (menang karena urutan sumber). Diletakkan setelah aturan
  * is-selected umum supaya menang tanpa mengubah gaya node lain.
  */
 .fungu-canvas-node--note.is-selected {
-  border-color: var(--fungu-canvas-note);
-  background: var(--fungu-canvas-note-fill);
-  color: var(--color-foreground);
+  background: linear-gradient(
+    180deg,
+    var(--fungu-canvas-note-paper-top),
+    var(--fungu-canvas-note-paper-bottom)
+  );
+  color: var(--fungu-canvas-note-ink);
   outline: 2px solid var(--fungu-canvas-brand);
-  outline-offset: 2px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  outline-offset: 3px;
+  box-shadow:
+    0 3px 7px var(--fungu-canvas-note-shadow),
+    0 14px 22px -14px var(--fungu-canvas-note-shadow);
 }
 
 /*
