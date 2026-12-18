@@ -112,7 +112,8 @@ export function CanvasDraftReadCard({
       </header>
 
       <div className="fungu-canvas-readcard-body">
-        <h3 className="fungu-canvas-readcard-title">{title}</h3>
+        {/* 修复 2026-12-18（docs/fungu/draft-prompt.md 决策 10）：不再渲染单独的标题行，
+            它取的就是 prompt 第一行，和下面 textarea 内容重复（同 sticky note 的决定）。 */}
         <div className="fungu-canvas-readcard-meta">
           <span>{formatDraftAge(draft.createdAt, intl)}</span>
           <span aria-hidden="true">·</span>

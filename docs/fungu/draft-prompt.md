@@ -2,7 +2,9 @@
 
 Status: 2026-12-04 versi pertama; **2026-12-09 flow A (intip node) dipilih dan diimplementasikan**
 (commit `a658995f`; **2026-12-11: draf bisa diedit di kartu, dan Jalankan langsung menghapus draf`;
-**2026-12-13: lampiran gambar draf tampil sebagai thumbnail dan bisa dibuka preview**; [papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
+**2026-12-13: lampiran gambar draf tampil sebagai thumbnail dan bisa dibuka preview**;
+**2026-12-18: kartu baca tanpa judul terpisah dan klik draf lain langsung memindahkan kartu —
+Keputusan 10**; [papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
 
 ## Masalah
 
@@ -66,9 +68,11 @@ dijalankan.
 - **Kanvas**: node draf menempel ke node project-nya, border putus-putus, judul = baris pertama
   prompt (dipotong). Mengikuti gaya [Chat Nanti](chat-nanti.md): putus-putus = belum aktif.
 - **Klik node draf = membaca, bukan menjalankan.** Kartu baca muncul di samping kanan node
-  (lebar ±400 px): judul, teks prompt **yang bisa diedit di tempat** (textarea, bisa digulir),
+  (lebar ±400 px): teks prompt **yang bisa diedit di tempat** (textarea, bisa digulir),
   umur draf, jumlah lampiran, nama
-  project, chip lampiran, dan tombol **Jalankan** + **Hapus** + **X**.
+  project, chip lampiran, dan tombol **Jalankan** + **Hapus** + **X**. **Tanpa judul terpisah**
+  (Keputusan 10): judul = baris pertama prompt yang sudah tampil di textarea, jadi judul hanya
+  menduplikasi isi.
 - Node yang dibaca menjadi solid; node dan garis lain diredupkan (pola yang sama dengan
   memilih node project). Node draf **tetap** di tempatnya; tidak ada chat, Host, atau kuota
   yang tersentuh.
@@ -82,6 +86,8 @@ dijalankan.
   diubah di kartu.
 - Menutup kartu: **X**, tombol **Esc**, klik latar kanvas, atau klik node itu lagi. Setelah
   ditutup, kamera kembali ke fit node saja.
+- **Klik node draf lain saat kartu terbuka: kartu langsung pindah ke draf itu** (Keputusan 10) —
+  tidak perlu menutup kartu lama dulu; isi, meta, dan textarea mengikuti draf yang diklik.
 - Keyboard: node draf bisa difokus dengan Tab; **Enter/Space** membuka kartu; difokus kembali
   ke node setelah kartu ditutup.
 - **Sidebar Fokus** (baris draf, `GroupedDraftTaskRow`) tetap ada untuk paritas upstream; di
@@ -167,7 +173,8 @@ Mengubah teks draf = edit langsung di kartu baca (tersimpan otomatis).
 3. Reload app: draf tetap ada.
 4. **Klik node draf**: kartu baca muncul di samping node berisi teks utuh + lampiran; tidak ada
    chat baru, kuota tidak tersentuh, node tetap putus-putus di kanvas, dan panel chat tetap
-   terbuka. Kartu tidak tertutup panel pada lebar jendela Desktop normal.
+   terbuka. Kartu tidak tertutup panel pada lebar jendela Desktop normal. **Tidak ada baris judul
+   terpisah** yang mengulang baris pertama teks.
 5. **Esc**, klik latar, X, atau klik node lagi: kartu menutup; draf masih ada tanpa perubahan.
    Kamera kembali ke fit node.
 6. **Edit** teks di kartu: judul node ikut berubah, reload app tetap menyimpan hasil edit;
@@ -183,6 +190,8 @@ Mengubah teks draf = edit langsung di kartu baca (tersimpan otomatis).
 11. **Jalankan draf yang berisi gambar**: setelah composer chat baru terbuka, kartu lampiran
     menampilkan thumbnail gambar asli (bukan ikon placeholder) dan klik kartu membuka galeri
     preview gambar; setelah dikirim, isi chat tetap menerima lampiran yang sama.
+12. **Klik node draf B saat kartu draf A terbuka**: kartu langsung berpindah ke isi B (textarea
+    berisi teks B, meta mengikuti B), tanpa perlu menutup kartu A lebih dulu.
 
 ## Keputusan
 
@@ -212,3 +221,12 @@ Mengubah teks draf = edit langsung di kartu baca (tersimpan otomatis).
    dipulihkan (batas 8 MiB) dan menulis hasilnya ke `objectUrl` chip; bila Host tidak bisa membaca
    path (Web/HP atau berkas hilang), chip tetap memakai ikon seperti sebelumnya. Video belum
    ditangani karena butuh URL streaming Host terpisah.
+10. **Ditambahkan 2026-12-18**: kartu baca **tanpa judul terpisah** dan **bisa berpindah langsung
+   antar draf**. Dua keluhan pengguna: (a) klik draf B saat kartu A terbuka tetap menampilkan isi
+   A — root cause: `CanvasDraftReadCard` menyimpan teks di `useState(draft.text)` dan dirender
+   tanpa `key`, jadi React memakai ulang instance antar draf dan state textarea tidak pernah di-reset
+   (ketikan setelah pindah bahkan menimpa draf B dengan teks A); perbaikannya memberi
+   `key={draft.id}` sehingga pindah draf me-remount kartu dengan isi baru. (b) baris judul kartu
+   (`firstPromptLine`) selalu duplikat dengan baris pertama textarea — dihapus, mengikuti keputusan
+   sticky note catatan ([catatan-kanvas.md](catatan-kanvas.md) §Tampilan: "Tanpa ikon dan tanpa
+   judul terpisah"); `aria-label` kartu tetap memakai baris pertama untuk aksesibilitas.

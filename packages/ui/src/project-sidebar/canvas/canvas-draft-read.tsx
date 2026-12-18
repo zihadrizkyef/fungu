@@ -164,6 +164,10 @@ export function CanvasDraftReadCardLayer({
   if (!position) return null;
   return (
     <CanvasDraftReadCard
+      // 修复 2026-12-18（docs/fungu/draft-prompt.md 决策 10）：切换 draf 时必须带 key，
+      // 否则 React 复用同一实例，textarea 的 useState(draft.text) 仍是上一个 draf 的文本，
+      // 表现为“点 draf B 弹出的还是 draf A”，且继续输入会把 B 的文本覆盖成 A 的。
+      key={node.draft.id}
       draft={node.draft}
       projectName={projectName}
       left={position.left}

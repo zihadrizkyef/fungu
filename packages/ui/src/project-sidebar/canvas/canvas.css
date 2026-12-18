@@ -1012,19 +1012,11 @@
   overflow: hidden;
 }
 
-.fungu-canvas-readcard-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
 .fungu-canvas-readcard-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 5px 0 9px;
+  margin: 0 0 9px;
   color: var(--color-foreground-subtle);
   font-size: 10.5px;
 }
