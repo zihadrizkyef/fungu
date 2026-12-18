@@ -106,7 +106,9 @@ import { useCodingPlanEntitlements } from "@/settings/model-provider-section/use
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import {
+  applyClaudeAgentModelLabels,
   useClaudeAccountUsage,
+  useClaudeAgentLabels,
   useClaudeComposerModels,
   usesClaudeSubscriptionQuota,
 } from "@/claude-subscription/index.js";
@@ -942,6 +944,9 @@ function V4ComposerModelControlsImpl({
     currentEffort: effectiveConfig?.thought,
   });
   const qwenModelGroups = qwenComposer.groups;
+  // Fungu: nama model Claude Agent di composer mengikuti `displayName` CLI ("Opus 5.5"), sama
+  // seperti panel Pengaturan → Model; Registry hanya tahu id alias (`opus`). (claudeAgentLabels.ts)
+  const claudeAgentLabels = useClaudeAgentLabels();
   // Fungu: kuota akun Claude hanya bila provider aktif punya capability `quota`
   // (docs/fungu/kuota-claude-akun.md). Gerbang lewat registry, tanpa literal id provider.
   const claudeQuotaEnabled = usesClaudeSubscriptionQuota(effectiveConfig?.provider);
@@ -955,7 +960,10 @@ function V4ComposerModelControlsImpl({
       : null;
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     const registryGroups = modelSelectionView
-      ? buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels)
+      ? applyClaudeAgentModelLabels(
+          buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels),
+          claudeAgentLabels,
+        )
       : [];
     return [
       ...registryGroups,
@@ -964,6 +972,7 @@ function V4ComposerModelControlsImpl({
       ...qwenModelGroups,
     ];
   }, [
+    claudeAgentLabels,
     claudeModelGroup,
     displayProvider,
     modelGroupLabels,
