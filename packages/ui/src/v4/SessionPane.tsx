@@ -396,6 +396,7 @@ import {
   CLAUDE_LOGIN_REQUIRED_ERROR_CODE,
   CLAUDE_QUOTA_CONTINUE_PROMPT,
   ClaudeQuotaContinueBanner,
+  claudeQuotaBannerTakesOver,
   usesClaudeSubscriptionQuota,
   useClaudeModelReadiness,
   useClaudeQuotaContinue,
@@ -5827,6 +5828,14 @@ export function SessionPane({
     usageStatsService: baseWorkspaceServices.usageStatsService,
     mcpUnavailableNotice,
   });
+  // Bug fix: saat kuota langganan Claude habis, error proyeksi yang sama mengemudikan dua UI —
+  // banner kuota khusus (ClaudeQuotaContinueBanner) dan banner error generik — sehingga muncul
+  // dua popup sekaligus. Banner khusus mengambil alih error kuota; banner generik tidak menampilkan
+  // fakta yang sama (docs/fungu/claude-quota-continue.md aturan 10).
+  const claudeQuotaTakesOver = claudeQuotaBannerTakesOver(
+    projectedComposerError,
+    snapshot?.config.provider,
+  );
   // Bug 根因：当前显示哪条错误与「关闭」归谁曾在两处分别判断——渲染按「未关闭」状态取横幅，关闭处理却按
   // 原始状态分支；用户关掉模型失效横幅后，后续投影错误横幅的关闭按钮会一直落到已关闭的那条上而失效。
   // 这里把显示与关闭动作在同一处派生，两者不可能再分叉。
@@ -5846,6 +5855,7 @@ export function SessionPane({
     // 事实、同一文案；模型仍失效时不再重复显示，避免关掉一条又弹出一条相同提示。
     const projected =
       quotaBanner.takesOverError ||
+      claudeQuotaTakesOver ||
       (sessionModelUnavailable &&
         projectedComposerError &&
         isModelNotInRegistryError(projectedComposerError))
@@ -5861,6 +5871,7 @@ export function SessionPane({
         setDismissedErrorKeys((keys) => (keys.includes(key) ? keys : [...keys.slice(-19), key])),
     };
   }, [
+    claudeQuotaTakesOver,
     controlLastErrorKey,
     dismissDraftModelReadinessError,
     dismissedModelUnavailableKey,

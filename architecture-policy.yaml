@@ -2290,6 +2290,9 @@ modules:
     requires:
       - external-engine-ui
       - qwen-cli
+      # Fungu: qwenComposerOptions/useQwenComposerModels mengimpor @zcode/shared sejak Q15/Q16;
+      # deklarasi menyusul agar closure pemeriksaan arsitektur tidak lagi menandai modul ini.
+      - shared
       - ui
     publicEntrypoints:
       - packages/ui/src/qwen-cli-engine/index.ts

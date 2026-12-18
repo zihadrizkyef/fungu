@@ -28,6 +28,7 @@ export {
   type ClaudeQuotaContinueEntry,
 } from "./claudeQuotaContinue.js";
 export {
+  claudeQuotaBannerTakesOver,
   useClaudeQuotaContinue,
   type ClaudeQuotaContinueState,
   type UseClaudeQuotaContinueInput,
