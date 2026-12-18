@@ -73,6 +73,39 @@ describe("claude quota v4 projection (ModelComplete → snapshot.usage)", () => 
     expect(usage.cumulative.inputTokens).toBe(17);
   });
 
+  it("projects payload.engineQuota into snapshot.usage.engineQuota (Q16, engine luar generik)", () => {
+    const projection = new ProductProjection("ses_1", "epoch-1");
+    const engineQuota = {
+      engine: "qwen-cli",
+      engineLabel: "Qwen",
+      status: "exhausted",
+      window: "weekly",
+      resetAt: new Date(1797600000 * 1000).toISOString(),
+      plan: "pro",
+      updatedAt: new Date(1797500000 * 1000).toISOString(),
+    };
+    projection.applyEvent(
+      modelComplete({
+        content: "ditolak",
+        stopReason: "error",
+        engineQuota,
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      }),
+    );
+    expect(projection.getSnapshot().usage.engineQuota).toEqual(engineQuota);
+
+    // Patch usage mengganti kunci utuh: ModelComplete tanpa engineQuota menghapusnya
+    // (runtime engine mengirim snapshot terakhirnya di setiap ModelComplete agar tidak hilang).
+    projection.applyEvent(
+      modelComplete({
+        content: "ok",
+        stopReason: "end_turn",
+        usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+      }),
+    );
+    expect(projection.getSnapshot().usage.engineQuota).toBeUndefined();
+  });
+
   it("projects payload.contextWindow so the composer token indicator renders", () => {
     const projection = new ProductProjection("ses_1", "epoch-1");
     projection.applyEvent(

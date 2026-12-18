@@ -1,12 +1,13 @@
 /**
  * Helper model murni: daftar model Qwen dibaca dari `models.availableModels` hasil
  * `session/new`/`session/load` (apa pun yang dilaporkan akun user, tidak pernah hardcode), dan
- * nilai model composer memakai format custom-model-value yang sama dengan opencode. Config
- * options Qwen yang tak dikenal (`workflow_mode`, `reasoning_effort`) ditoleransi di lapisan
- * runtime, bukan di sini (capability `effort` = tidak, keputusan Q1).
+ * nilai model composer memakai format custom-model-value yang sama dengan opencode. Level
+ * effort dibaca dari configOption `reasoning_effort` (Q15) dengan prinsip yang sama: apa pun
+ * yang dilaporkan binary. Config options Qwen yang tak dikenal (`workflow_mode`) ditoleransi
+ * di lapisan runtime, bukan di sini.
  */
 import { decodeCustomModelValue, encodeCustomModelValue } from "../custom-model-value.js";
-import { QWEN_CLI_PROVIDER_ID } from "./contract.js";
+import { QWEN_CLI_PROVIDER_ID, QWEN_REASONING_EFFORT_CONFIG_ID } from "./contract.js";
 import type { QwenModel, QwenModelList } from "./contract.js";
 
 const hasText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -62,6 +63,26 @@ export function selectQwenModels(result: unknown): QwenModel[] {
 }
 
 /**
+ * Membaca level effort dari configOption `reasoning_effort` hasil `session/new` secara lenient
+ * (Q15): opsi Qwen array string polos (bukan `{value,name}` seperti opencode); entri tak
+ * dikenal/bentuk tak diharapkan → daftar kosong, tidak pernah melempar.
+ */
+export function selectQwenEffortLevels(result: unknown): string[] {
+  if (typeof result !== "object" || result === null) return [];
+  const configOptions = (result as Record<string, unknown>).configOptions;
+  if (!Array.isArray(configOptions)) return [];
+  for (const entry of configOptions) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const option = entry as Record<string, unknown>;
+    if (option.id !== QWEN_REASONING_EFFORT_CONFIG_ID) continue;
+    return Array.isArray(option.options)
+      ? option.options.filter((value): value is string => typeof value === "string" && value !== "")
+      : [];
+  }
+  return [];
+}
+
+/**
  * Nilai model composer. Tanda kurung dan titik dua di modelId Qwen aman: separator
  * `decodeCustomModelValue` adalah `:` pertama setelah providerId yang di-encode, dan modelName
  * di-encode lewat `encodeURIComponent` (dikonfirmasi aman di tabel beda Q1).
@@ -77,9 +98,13 @@ export function decodeQwenModelValue(value: string): string | null {
   return decoded.modelName ?? null;
 }
 
-export function toQwenModelList(models: readonly QwenModel[] | null): QwenModelList {
-  if (models && models.length > 0) return { source: "qwen", models: [...models] };
-  return { source: "unavailable", models: [] };
+export function toQwenModelList(
+  models: readonly QwenModel[] | null,
+  effortLevels: readonly string[] = [],
+): QwenModelList {
+  if (models && models.length > 0)
+    return { source: "qwen", models: [...models], effortLevels: [...effortLevels] };
+  return { source: "unavailable", models: [], effortLevels: [] };
 }
 
 /** Model yang tampil di composer. `visible` undefined = semua model (user tak pernah ubah). */

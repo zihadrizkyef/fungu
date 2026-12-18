@@ -22,6 +22,7 @@ export function exampleQwenGroups() {
           authType: "qwen-subscription",
         },
       ],
+      effortLevels: ["none", "low", "medium", "high"],
     },
     "Qwen CLI",
   );

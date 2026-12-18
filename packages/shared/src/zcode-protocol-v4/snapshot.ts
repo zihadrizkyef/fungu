@@ -231,8 +231,32 @@ export const sessionUsageStateSchema = z.object({
       updatedAt: z.string(),
     })
     .optional(),
+  // Fungu: kuota langganan engine luar generik yang sinyalnya hanya tersedia reaktif saat
+  // giliran gagal (docs/fungu/qwen-cli.md §Galat, Q16 — Qwen `data.subscriptionQuota`).
+  // Bukan proyeksi persen seperti claudeQuota; UI merender panel selama `engine` cocok dengan
+  // provider draft. Additive opsional: snapshot lama tanpa field ini tetap sah.
+  engineQuota: z
+    .object({
+      /** providerId engine pemilik snapshot (mis. `qwen-cli`). */
+      engine: z.string(),
+      /** Label tampilan engine (mis. `Qwen`). */
+      engineLabel: z.string(),
+      /** Status menurut engine; hari ini hanya `exhausted` (kredit habis). */
+      status: z.string(),
+      /** Jendela kuota: `weekly`, `five_hour`, atau `unknown`. */
+      window: z.string(),
+      /** Waktu reset (ISO 8601); null bila engine tidak melaporkannya. */
+      resetAt: z.string().nullable(),
+      /** Tingkat langganan dari engine (mis. memberType Qwen `plus`); null bila absen. */
+      plan: z.string().nullable(),
+      /** Kapan sinyal diterima (ISO 8601). */
+      updatedAt: z.string(),
+    })
+    .optional(),
 });
 export type SessionUsageState = z.infer<typeof sessionUsageStateSchema>;
+/** Satu snapshot kuota engine luar generik (Q16). */
+export type SessionEngineQuotaState = NonNullable<SessionUsageState["engineQuota"]>;
 
 // ── queue（不持久化，裁决：CLI 进程死亡即丢，客户端对账后由用户决定重发）──
 // editorId 标识单个编辑器实例（每个窗口/标签页一个，sessionStorage 持久）；clientId 同设备多窗口共享，

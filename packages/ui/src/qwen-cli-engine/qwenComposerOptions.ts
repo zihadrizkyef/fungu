@@ -1,11 +1,14 @@
 /**
  * Builder murni: daftar model Qwen → bentuk `ModelSelectGroup` yang sudah ada, satu grup
  * "Qwen CLI" (Qwen tidak melaporkan provider seperti opencode; semua model milik satu akun),
- * sehingga menu model merender Qwen tanpa komponen baru.
+ * sehingga menu model merender Qwen tanpa komponen baru. Effort (Q15) memakai bentuk
+ * `ZCodeConfigOption` yang sama dengan Claude/registry.
  */
+import type { ZCodeConfigOption } from "@zcode/shared";
 import {
   filterVisibleQwenModels,
   QWEN_CLI_PROVIDER_ID,
+  QWEN_DEFAULT_EFFORT,
   type QwenModelList,
 } from "@zcode/shared/qwen-cli";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
@@ -46,4 +49,37 @@ export function buildQwenModelSelectGroups(
       })),
     },
   ];
+}
+
+/**
+ * Effort option model Qwen terpilih (Q15), bentuk `ZCodeConfigOption` yang sama dengan
+ * Claude/registry. Level datang dari `QwenModelList.effortLevels` (dilaporkan `session/new`,
+ * tidak pernah hardcode); daftar kosong = engine tidak menawarkan kontrol effort → `null`.
+ * Nilai bawaan tampilan = `QWEN_DEFAULT_EFFORT` selama user belum memilih; engine tetap
+ * sumber kebenaran lewat respons `set_config_option`.
+ */
+export function buildQwenThoughtOption(params: {
+  list: QwenModelList | null;
+  providerId?: string;
+  modelId?: string;
+  currentValue?: string;
+  formatLevelName?: (level: string) => string;
+}): ZCodeConfigOption | null {
+  if (!isQwenProvider(params.providerId) || !params.list || !params.modelId) return null;
+  const levels = params.list.effortLevels;
+  if (levels.length === 0) return null;
+  const fallback = levels.includes(QWEN_DEFAULT_EFFORT) ? QWEN_DEFAULT_EFFORT : levels[0]!;
+  const currentValue =
+    params.currentValue && levels.includes(params.currentValue) ? params.currentValue : fallback;
+  return {
+    id: "thought_level",
+    name: "Thought Level",
+    category: "thought_level",
+    type: "select",
+    currentValue,
+    options: levels.map((level) => ({
+      value: level,
+      name: params.formatLevelName?.(level) ?? level,
+    })),
+  };
 }

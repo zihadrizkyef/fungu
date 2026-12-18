@@ -905,6 +905,10 @@ export interface ModelCompletePayload {
   // Fungu: kuota langganan Claude dari `rate_limit_event` terakhir dalam giliran
   // (docs/fungu/kuota-claude.md). Additive opsional; hanya sesi claude-cli yang mengirim.
   claudeQuota?: import("@zcode/shared/claude-cli").ClaudeQuotaSnapshot;
+  // Fungu: kuota langganan engine luar generik (Q16, docs/fungu/qwen-cli.md §Galat) — sinyal
+  // reaktif saat engine menolak prompt karena kredit habis. Additive opsional; hanya sesi
+  // engine yang punya hook kuota yang mengirim, diproyeksikan ke snapshot.usage.engineQuota.
+  engineQuota?: import("@zcode/shared/zcode-protocol-v4").SessionEngineQuotaState;
   fileChanges?: TurnFileChangeSummary;
   querySource?: string;
   stopReason: string;

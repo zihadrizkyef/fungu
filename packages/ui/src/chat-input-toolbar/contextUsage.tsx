@@ -58,6 +58,11 @@ import {
   hasChatClaudeQuota,
   type ChatClaudeQuotaSnapshot,
 } from "@/claude-subscription/index.js";
+// Fungu: kuota reaktif engine luar generik (Q16, capability `quotaReactive`).
+import {
+  ChatEngineQuotaPanel,
+  type ChatEngineQuotaSnapshot,
+} from "@/external-engine/index.js";
 import { runContextPanelActionWithClose } from "@/chat-input-toolbar/contextPanelAction.js";
 import { coordinateCodingPlanQuotaResetAutoPlay } from "@/chat-input-toolbar/codingPlanQuotaResetAutoPlay.js";
 import { formatCompactTokenNumber } from "@/lib/tokenNumberFormat.js";
@@ -273,6 +278,7 @@ export function ChatContextUsage({
   claudeQuotaOnAccess,
   claudeQuotaOnRefresh,
   claudeQuotaRefreshing = false,
+  engineQuota = null,
   selectedProvider: _selectedProvider,
   intl,
   locale,
@@ -294,6 +300,9 @@ export function ChatContextUsage({
   // Fungu: tombol refresh manual di section kuota (docs/fungu/kuota-claude-akun.md aturan 13).
   claudeQuotaOnRefresh?: () => void;
   claudeQuotaRefreshing?: boolean;
+  // Fungu: kuota reaktif engine luar (Q16, capability `quotaReactive`) dari
+  // snapshot.usage.engineQuota; pemanggil sudah meng-gate capability + engine pemilik.
+  engineQuota?: ChatEngineQuotaSnapshot | null;
   selectedProvider: ZCodeProvider;
   intl: ReturnType<typeof useZCodeIntl>["intl"];
   locale: string;
@@ -923,7 +932,10 @@ export function ChatContextUsage({
     // Fungu: sesi claude-cli tidak punya context window/Coding Plan/Start Plan; tanpa cabang
     // ini trigger+popover return null dan kuota Claude tidak pernah tampil
     // (docs/fungu/kuota-claude.md).
-    !hasChatClaudeQuota(claudeQuota)
+    !hasChatClaudeQuota(claudeQuota) &&
+    // Fungu: sama untuk kuota reaktif engine luar (Q16) — sesi engine bisa tanpa context
+    // window, panel kuota harus tetap punya trigger.
+    !engineQuota
   ) {
     return null;
   }
@@ -949,9 +961,15 @@ export function ChatContextUsage({
       : hasChatClaudeQuota(claudeQuota)
         ? // Fungu: label trigger untuk sesi yang hanya menampilkan kuota Claude.
           intl.formatMessage({ id: "chat.claudeQuota.title" })
-        : intl.formatMessage({
-            id: "settings.modelProvider.startPlan.balance.title",
-          }));
+        : engineQuota
+          ? // Fungu: label trigger untuk sesi yang hanya menampilkan kuota reaktif engine (Q16).
+            intl.formatMessage(
+              { id: "chat.engineQuota.title" },
+              { engine: engineQuota.engineLabel },
+            )
+          : intl.formatMessage({
+              id: "settings.modelProvider.startPlan.balance.title",
+            }));
   const contextUsedTokens = renderableTaskUsage?.used ?? 0;
   const contextMaxTokens = renderableTaskUsage?.size ?? 1;
 
@@ -1138,6 +1156,21 @@ export function ChatContextUsage({
                 (renderableTaskUsage && compactTokenUsageLabel) ||
                 hasCodingPlanUsageRemaining ||
                 (startPlanBalanceWithClose && hasStartPlanBalance),
+              )}
+            />
+          ) : null}
+          {/* Fungu: kuota reaktif engine luar (Q16) memakai slot setelah kuota Claude;
+              keduanya eksklusif per provider draft sehingga tidak pernah tampil bersama. */}
+          {engineQuota ? (
+            <ChatEngineQuotaPanel
+              quota={engineQuota}
+              intl={intl}
+              locale={locale}
+              separated={Boolean(
+                (renderableTaskUsage && compactTokenUsageLabel) ||
+                hasCodingPlanUsageRemaining ||
+                (startPlanBalanceWithClose && hasStartPlanBalance) ||
+                (claudeQuota && hasChatClaudeQuota(claudeQuota)),
               )}
             />
           ) : null}

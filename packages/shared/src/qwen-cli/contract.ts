@@ -85,6 +85,34 @@ export interface QwenModel {
 export interface QwenModelList {
   source: "qwen" | "needs-login" | "unavailable";
   models: QwenModel[];
+  /**
+   * Level effort dari configOption `reasoning_effort` hasil `session/new` (Q15; apa pun yang
+   * dilaporkan binary, mis. none/low/medium/high — tidak pernah hardcode). Kosong = engine
+   * tidak menawarkan kontrol effort → composer tidak menampilkan pemilih.
+   */
+  effortLevels: string[];
+}
+
+/** Id configOption effort Qwen (category `thought_level`, Q15). */
+export const QWEN_REASONING_EFFORT_CONFIG_ID = "reasoning_effort";
+
+/**
+ * Nilai effort bawaan tampilan selama user belum memilih (default Qwen). Hanya untuk nilai
+ * awal UI; engine tetap sumber kebenaran lewat respons `set_config_option`.
+ */
+export const QWEN_DEFAULT_EFFORT = "medium";
+
+/**
+ * Sinyal kuota langganan Qwen (Q16, reaktif): hanya tersedia saat prompt ditolak karena
+ * kredit habis — galat JSON-RPC `-32603` dengan `data.subscriptionQuota`
+ * `{type:"subscription_quota", memberType, resetAt(unix detik), requestId?}`
+ * (qwen-code `subscriptionQuotaFromError`). Tidak ada endpoint pemakaian proaktif.
+ */
+export interface QwenSubscriptionQuota {
+  /** `member_type` akun (lite/plus/pro); `null` bila tidak dilaporkan. */
+  memberType: string | null;
+  /** Waktu reset kredit (ISO 8601); `null` bila tidak dilaporkan. */
+  resetAt: string | null;
 }
 
 /** Kode `TurnError.error.code` yang diproduksi engine Qwen. */

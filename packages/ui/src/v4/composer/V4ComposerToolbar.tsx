@@ -934,13 +934,25 @@ function V4ComposerModelControlsImpl({
   }).groups;
   // Fungu: satu grup "Qwen CLI" dari binary qwen lokal (sakelar Settings → Model ON);
   // grup hanya muncul bila service siap — needs-login/unavailable tanpa grup (Q12).
-  const qwenModelGroups = useQwenComposerModels({
+  // thoughtOption (Q15): effort model Qwen terpilih, dibaca dari level yang dilaporkan engine.
+  const qwenComposer = useQwenComposerModels({
     groupLabel: intl.formatMessage({ id: "chat.toolbar.model.qwenGroup" }),
-  }).groups;
+    providerId: effectiveConfig?.provider,
+    modelId: effectiveConfig?.model,
+    currentEffort: effectiveConfig?.thought,
+  });
+  const qwenModelGroups = qwenComposer.groups;
   // Fungu: kuota akun Claude hanya bila provider aktif punya capability `quota`
   // (docs/fungu/kuota-claude-akun.md). Gerbang lewat registry, tanpa literal id provider.
   const claudeQuotaEnabled = usesClaudeSubscriptionQuota(effectiveConfig?.provider);
   const claudeAccountUsage = useClaudeAccountUsage(claudeQuotaEnabled);
+  // Fungu: kuota reaktif engine luar (Q16, capability `quotaReactive`, docs/fungu/qwen-cli.md
+  // §Galat): snapshot `usage.engineQuota` hanya ditampilkan untuk engine pemiliknya.
+  const engineQuota =
+    externalEngineHas(effectiveConfig?.provider, "quotaReactive") &&
+    usage?.engineQuota?.engine === effectiveConfig?.provider
+      ? (usage?.engineQuota ?? null)
+      : null;
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     const registryGroups = modelSelectionView
       ? buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels)
@@ -1170,11 +1182,16 @@ function V4ComposerModelControlsImpl({
 
   // 候选档位只来自目标 Host 的 ModelSelectionView，已选档位只来自 Composer。
   const claudeThoughtOption = claudeComposer.thoughtOption;
+  const qwenThoughtOption = qwenComposer.thoughtOption;
   const thoughtOption = useMemo<ZCodeConfigOption | null>(() => {
     if (!effectiveConfig) return null;
     if (isExternalEngineProvider(effectiveConfig.provider)) {
       // Fungu: effort mesin luar hanya untuk mesin dengan capability `effort` (docs/fungu/mesin-luar-agnostik.md).
-      return externalEngineHas(effectiveConfig.provider, "effort") ? claudeThoughtOption : null;
+      // Tiap builder thoughtOption menyaring provider draftnya sendiri (null untuk provider
+      // lain), jadi `??` di sini bukan cabang per provider.
+      return externalEngineHas(effectiveConfig.provider, "effort")
+        ? (claudeThoughtOption ?? qwenThoughtOption)
+        : null;
     }
     if (!draftModelThoughtOption) return null;
     return {
@@ -1184,7 +1201,7 @@ function V4ComposerModelControlsImpl({
         thoughtLevels: draftModelThoughtOption.options?.map((option) => option.value) ?? [],
       }),
     };
-  }, [claudeThoughtOption, draftModelThoughtOption, effectiveConfig]);
+  }, [claudeThoughtOption, qwenThoughtOption, draftModelThoughtOption, effectiveConfig]);
 
   const handleThoughtValueChange = useCallback(
     (value: string) => {
@@ -1373,6 +1390,8 @@ function V4ComposerModelControlsImpl({
         data-usage-max={usage?.contextWindow?.maxTokens ?? ""}
         // Fungu: hook data untuk verifikasi/E2E kuota langganan Claude (docs/fungu/kuota-claude.md).
         data-usage-claude-quota={usage?.claudeQuota ? JSON.stringify(usage.claudeQuota) : ""}
+        // Fungu: hook data untuk verifikasi/E2E kuota reaktif engine luar (Q16).
+        data-usage-engine-quota={usage?.engineQuota ? JSON.stringify(usage.engineQuota) : ""}
         className="hidden"
       />
       {/* Highspeed 卡激活即锁定模型；不能等动效交接完成才隐藏，否则 usage 圈圈会短暂闪现。 */}
@@ -1392,6 +1411,9 @@ function V4ComposerModelControlsImpl({
             claudeQuotaEnabled ? claudeAccountUsage.refreshNow : undefined
           }
           claudeQuotaRefreshing={claudeQuotaEnabled && claudeAccountUsage.refreshing}
+          // Fungu: kuota reaktif engine luar (Q16); panel tanpa tombol refresh karena
+          // nilainya hanya lahir dari galat giliran, bukan polling.
+          engineQuota={engineQuota}
           selectedProvider={displayProvider}
           intl={intl}
           locale={locale}

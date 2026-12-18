@@ -13,6 +13,7 @@ export type { AcpControllerSeams } from "./acpController.js";
 export type { AcpPermissionOutcome, AcpPermissionPort } from "./acpPermission.js";
 export type {
   AcpConfigSnapshot,
+  AcpEffortSelectionContext,
   AcpEngineDescriptor,
   AcpErrorPayload,
   AcpModelSelectionContext,
@@ -23,5 +24,6 @@ export type {
   AcpSubagentContext,
   AcpSubagentHooks,
   AcpSubagentPort,
+  AcpSubscriptionQuota,
   StartAcpProcessOptions,
 } from "./descriptor.js";

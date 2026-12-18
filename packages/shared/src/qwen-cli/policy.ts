@@ -4,7 +4,7 @@
  */
 import { claudePermissionModeFromSessionMode } from "../claude-cli/index.js";
 import { QWEN_AUTH_ERROR_CODE, QWEN_SESSION_LOST_CODE } from "./contract.js";
-import type { QwenErrorCode, QwenPolicy } from "./contract.js";
+import type { QwenErrorCode, QwenPolicy, QwenSubscriptionQuota } from "./contract.js";
 
 /**
  * Literal optionId izin Qwen (`ToolConfirmationOutcome`, probe Q0). Invariant: lapisan ACP
@@ -132,4 +132,28 @@ export function isQwenErrorRetryable(code: QwenErrorCode): boolean {
  */
 export function isQwenSessionLostError(rpcCode: number | undefined): boolean {
   return rpcCode === QWEN_SESSION_LOST_CODE;
+}
+
+/**
+ * Membaca sinyal kuota langganan dari `data` galat JSON-RPC prompt (Q16, reaktif). Bentuk
+ * nyata (qwen-code `acpAgent.#endFailedModelRound` → `RequestError(-32603, …, {details,
+ * subscriptionQuota})`, dibaca `subscriptionQuotaFromError`):
+ * `data.subscriptionQuota {type:"subscription_quota", memberType?, resetAt?(unix detik),
+ * requestId?}`. Lenient: bentuk tak dikenal → `null`, tidak pernah melempar.
+ */
+export function qwenSubscriptionQuotaFromErrorData(data: unknown): QwenSubscriptionQuota | null {
+  if (typeof data !== "object" || data === null) return null;
+  const quota = (data as Record<string, unknown>).subscriptionQuota;
+  if (typeof quota !== "object" || quota === null) return null;
+  const record = quota as Record<string, unknown>;
+  if (record.type !== "subscription_quota") return null;
+  const memberType =
+    typeof record.memberType === "string" && record.memberType !== "" ? record.memberType : null;
+  let resetAt: string | null = null;
+  if (typeof record.resetAt === "number" && Number.isInteger(record.resetAt) && record.resetAt > 0) {
+    const date = new Date(record.resetAt * 1000);
+    if (Number.isFinite(date.getTime())) resetAt = date.toISOString();
+  }
+  if (memberType === null && resetAt === null) return null;
+  return { memberType, resetAt };
 }

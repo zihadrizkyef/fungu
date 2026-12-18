@@ -141,6 +141,11 @@ export function createAcpController(
           ...options,
           ...(contextPrefix ? { contextPrefix } : {}),
           model: payload.selection.modelId,
+          // Q15: effort milik selection (pola controller claude-cli yang membaca
+          // `selection.options.reasoningLevel`), bukan field effort opsi pemanggil.
+          ...(payload.selection.options?.reasoningLevel
+            ? { effort: payload.selection.options.reasoningLevel }
+            : {}),
         });
         // Setiap giliran yang dimulai menghitung idle lagi setelah selesai.
         if (receipt.kind === "started") {

@@ -1497,3 +1497,177 @@ describe("qwen runtime: resume + catch-up + label agen (Q10)", () => {
     await controller.close();
   });
 });
+
+describe("qwen runtime: effort (Q15)", () => {
+  it("applies reasoning_effort via set_config_option before the prompt, after model and mode", async () => {
+    const peer = standardQwenPeer({ "session/prompt": answering(["ok"]) });
+    const memory = memoryStore();
+    const { controller, events } = createController(peer, { sessionStore: memory.store });
+    const receipt = await controller.admit(
+      "hi",
+      { ...selection, options: { reasoningLevel: "high" } },
+      undefined,
+      { traceContext },
+    );
+    if (receipt.kind === "started") await receipt.completion;
+
+    const setEffort = peer.received.find(
+      (m) => m.method === "session/set_config_option" && m.params?.configId === "reasoning_effort",
+    );
+    expect(setEffort?.params).toMatchObject({ configId: "reasoning_effort", value: "high" });
+    expect(peer.currentEffortId).toBe("high");
+    // Urutan: model → mode → effort → prompt (effort terakhir karena engine bisa menyetel
+    // ulang thinking strength saat model diganti).
+    const indexOf = (predicate: (m: RpcMessage) => boolean) => peer.received.findIndex(predicate);
+    const effortIndex = indexOf(
+      (m) => m.method === "session/set_config_option" && m.params?.configId === "reasoning_effort",
+    );
+    const modelIndex = indexOf(
+      (m) => m.method === "session/set_config_option" && m.params?.configId === "model",
+    );
+    const promptIndex = indexOf((m) => m.method === "session/prompt");
+    expect(modelIndex).toBeLessThan(effortIndex);
+    expect(effortIndex).toBeLessThan(promptIndex);
+    // ModelSelected membawa effort supaya proyeksi/hydration melihat level giliran ini.
+    const selected = payload(ofType(events, SessionEventType.ModelSelected)[0]!);
+    expect(selected.modelSelection).toEqual({
+      providerId: "qwen-cli",
+      modelId: QWEN_MAX_MODEL,
+      options: { reasoningLevel: "high" },
+    });
+    // Cold restore: entry model-selection ikut membawa effort.
+    await until(
+      () =>
+        memory.entries.some(
+          (entry) =>
+            (entry.data.options as { reasoningLevel?: string } | undefined)?.reasoningLevel ===
+            "high",
+        ),
+      "stored model selection with effort",
+    );
+    await controller.close();
+  });
+
+  it("skips an effort value outside the engine list without failing the turn", async () => {
+    const peer = standardQwenPeer({ "session/prompt": answering(["ok"]) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("hi", { traceContext, effort: "ultra" });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(
+      peer.received.some(
+        (m) => m.method === "session/set_config_option" && m.params?.configId === "reasoning_effort",
+      ),
+    ).toBe(false);
+    const complete = payload(events.at(-1)!);
+    expect(complete.resultType).toBe("success");
+    await session.close();
+  });
+
+  it("keeps the engine value when the requested effort equals the current one", async () => {
+    const peer = standardQwenPeer({ "session/prompt": answering(["ok"]) });
+    const { session } = createSession(peer);
+    // Default fake peer = `medium`; meminta nilai yang sama tidak mengirim apa pun.
+    const receipt = session.admitPrompt("hi", { traceContext, effort: "medium" });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(
+      peer.received.some(
+        (m) => m.method === "session/set_config_option" && m.params?.configId === "reasoning_effort",
+      ),
+    ).toBe(false);
+    await session.close();
+  });
+
+  it("parseQwenConfig reads reasoning_effort levels and current value (Q15)", () => {
+    const peer = standardQwenPeer();
+    const parsed = parseQwenConfig(peer.sessionNewResult(), {
+      modelIds: [],
+      currentModelId: null,
+      currentModeId: null,
+    });
+    expect(parsed.effortIds).toEqual(["none", "low", "medium", "high"]);
+    expect(parsed.currentEffortId).toBe("medium");
+    peer.applyConfigOption("reasoning_effort", "low");
+    const after = parseQwenConfig({ configOptions: peer.configOptions() }, parsed);
+    expect(after.currentEffortId).toBe("low");
+    expect(after.effortIds).toEqual(["none", "low", "medium", "high"]);
+  });
+});
+
+describe("qwen runtime: kuota langganan reaktif (Q16)", () => {
+  // Bentuk nyata qwen-code `#endFailedModelRound`: RequestError(-32603, errorMessage,
+  // {details, subscriptionQuota}) dengan resetAt unix detik.
+  const resetAtSeconds = 1_797_600_000;
+  const quotaErrorData = {
+    details: "You've used up your weekly credits. Please try again after the reset.",
+    subscriptionQuota: {
+      type: "subscription_quota",
+      memberType: "pro",
+      resetAt: resetAtSeconds,
+      requestId: "req_1",
+    },
+  };
+  const quotaMessage = "You've used up your weekly credits. Please try again after the reset.";
+
+  it("turns a prompt rejected with data.subscriptionQuota into engineQuota on ModelComplete", async () => {
+    const peer = standardQwenPeer({
+      "session/prompt": (p, m) => p.fail(m, -32603, quotaMessage, quotaErrorData),
+    });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("hi", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+
+    const complete = payload(ofType(events, SessionEventType.ModelComplete)[0]!);
+    expect(complete.engineQuota).toMatchObject({
+      engine: "qwen-cli",
+      engineLabel: "Qwen",
+      status: "exhausted",
+      window: "weekly",
+      plan: "pro",
+      resetAt: new Date(resetAtSeconds * 1000).toISOString(),
+    });
+    expect(typeof complete.engineQuota.updatedAt).toBe("string");
+    // Pesan kuota Qwen sudah ramah user dan diteruskan apa adanya (fallback klasifikasi).
+    const error = payload(ofType(events, SessionEventType.TurnError)[0]!).error;
+    expect(error.code).toBe("fungu.qwen.error");
+    expect(error.message).toContain("weekly credits");
+    await session.close();
+  });
+
+  it("keeps the last quota snapshot on later ModelComplete events (patch usage mengganti kunci utuh)", async () => {
+    let failed = false;
+    const peer = standardQwenPeer({
+      "session/prompt": (p, m) => {
+        const sid = String(m.params?.sessionId);
+        if (!failed) {
+          failed = true;
+          p.fail(m, -32603, quotaMessage, quotaErrorData);
+          return;
+        }
+        p.update(sid, text(sid, "ok"));
+        p.reply(m, promptResult());
+      },
+    });
+    const { session, events } = createSession(peer);
+    const first = session.admitPrompt("one", { traceContext });
+    if (first.kind === "started") await first.completion;
+    const second = session.admitPrompt("two", { traceContext });
+    if (second.kind === "started") await second.completion;
+
+    const completes = ofType(events, SessionEventType.ModelComplete).map(payload);
+    expect(completes.length).toBe(2);
+    expect(completes[1]!.engineQuota).toMatchObject({ engine: "qwen-cli", status: "exhausted" });
+    await session.close();
+  });
+
+  it("emits no engineQuota for ordinary prompt failures without quota data", async () => {
+    const peer = standardQwenPeer({
+      "session/prompt": (p, m) => p.fail(m, -32603, "Model call failed"),
+    });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("hi", { traceContext });
+    if (receipt.kind === "started") await receipt.completion;
+    const complete = payload(ofType(events, SessionEventType.ModelComplete)[0]!);
+    expect(complete.engineQuota).toBeUndefined();
+    await session.close();
+  });
+});

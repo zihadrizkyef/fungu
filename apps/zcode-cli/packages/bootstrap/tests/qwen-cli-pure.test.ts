@@ -18,6 +18,8 @@ import {
   parseQwenVersion,
   qwenAutoAllows,
   qwenPolicyFromSessionMode,
+  qwenSubscriptionQuotaFromErrorData,
+  selectQwenEffortLevels,
   selectQwenModels,
   toQwenModelList,
 } from "@zcode/shared/qwen-cli";
@@ -93,6 +95,57 @@ describe("model id and model list", () => {
     expect(
       filterVisibleQwenModels(models, ["qwen3.8-flash(qwen-subscription)"]).map((m) => m.value),
     ).toEqual(["qwen3.8-flash(qwen-subscription)"]);
+  });
+
+  it("reads effort levels from the reasoning_effort config option (Q15)", () => {
+    const result = {
+      ...SESSION_NEW_RESULT,
+      configOptions: [
+        { id: "mode", category: "mode", currentValue: "auto", options: ["auto", "plan"] },
+        {
+          id: "reasoning_effort",
+          category: "thought_level",
+          currentValue: "medium",
+          options: ["none", "low", "medium", "high", 42, ""],
+        },
+      ],
+    };
+    expect(selectQwenEffortLevels(result)).toEqual(["none", "low", "medium", "high"]);
+    expect(selectQwenEffortLevels(SESSION_NEW_RESULT)).toEqual([]);
+    expect(selectQwenEffortLevels({ configOptions: [{ id: "reasoning_effort" }] })).toEqual([]);
+    expect(selectQwenEffortLevels(null)).toEqual([]);
+  });
+
+  it("parses the reactive subscription quota from JSON-RPC error data (Q16)", () => {
+    // Bentuk nyata: data.subscriptionQuota {type, memberType, resetAt(unix detik), requestId}.
+    expect(
+      qwenSubscriptionQuotaFromErrorData({
+        details: "You've used up your weekly credits.",
+        subscriptionQuota: {
+          type: "subscription_quota",
+          memberType: "plus",
+          resetAt: 1_797_600_000,
+          requestId: "req_1",
+        },
+      }),
+    ).toEqual({ memberType: "plus", resetAt: new Date(1_797_600_000 * 1000).toISOString() });
+    // Tanpa memberType/resetAt yang sah tetap menghasilkan sinyal bila salah satunya ada.
+    expect(
+      qwenSubscriptionQuotaFromErrorData({
+        subscriptionQuota: { type: "subscription_quota", resetAt: 1_797_600_000 },
+      }),
+    ).toEqual({ memberType: null, resetAt: new Date(1_797_600_000 * 1000).toISOString() });
+    // Bentuk tak dikenal / bukan kuota langganan → null, tidak pernah melempar.
+    expect(qwenSubscriptionQuotaFromErrorData(undefined)).toBeNull();
+    expect(qwenSubscriptionQuotaFromErrorData({})).toBeNull();
+    expect(
+      qwenSubscriptionQuotaFromErrorData({ subscriptionQuota: { type: "other" } }),
+    ).toBeNull();
+    expect(
+      qwenSubscriptionQuotaFromErrorData({
+        subscriptionQuota: { type: "subscription_quota", resetAt: 0 },
+      }),
+    ).toBeNull();
   });
 });
 

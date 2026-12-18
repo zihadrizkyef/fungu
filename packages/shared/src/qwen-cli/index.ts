@@ -7,6 +7,8 @@ export {
   QWEN_CLI_PROVIDER_ID,
   QWEN_CLI_SESSION_ENTRY_TYPE,
   QWEN_DEFAULT_ACP_MODE,
+  QWEN_DEFAULT_EFFORT,
+  QWEN_REASONING_EFFORT_CONFIG_ID,
   QWEN_SESSION_LOST_CODE,
   type QwenApprovalMode,
   type QwenErrorCode,
@@ -14,6 +16,7 @@ export {
   type QwenModelList,
   type QwenPolicy,
   type QwenStatus,
+  type QwenSubscriptionQuota,
 } from "./contract.js";
 export {
   QWEN_PERMISSION_OPTION_FALLBACKS,
@@ -24,12 +27,14 @@ export {
   parseQwenVersion,
   qwenAutoAllows,
   qwenPolicyFromSessionMode,
+  qwenSubscriptionQuotaFromErrorData,
 } from "./policy.js";
 export {
   decodeQwenModelValue,
   encodeQwenModelValue,
   filterVisibleQwenModels,
   parseQwenModelId,
+  selectQwenEffortLevels,
   selectQwenModels,
   toQwenModelList,
 } from "./models.js";

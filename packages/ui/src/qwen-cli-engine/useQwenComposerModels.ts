@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import type { ZCodeConfigOption } from "@zcode/shared";
 import type { QwenModelList } from "@zcode/shared/qwen-cli";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import type { ExternalEngineModelReadiness } from "@/external-engine/index.js";
-import { buildQwenModelSelectGroups } from "./qwenComposerOptions.js";
+import { buildQwenModelSelectGroups, buildQwenThoughtOption } from "./qwenComposerOptions.js";
 
 export type QwenCliService = NonNullable<
   ReturnType<typeof useBaseWorkspaceServices>["qwenCliService"]
@@ -112,11 +113,20 @@ export function useQwenModelListState(
  * (sakelar Settings → Model ON, difilter `qwenVisibleModels`). Kosong bila sakelar mati,
  * Host lokal tidak punya `qwen-cli-service` (Web, ponsel, remote), qwen tidak terpasang,
  * belum login (`needs-login`), atau tidak ada model tercentang — tanpa cabang status di sini.
+ * `thoughtOption` (Q15) = effort model Qwen terpilih, `null` kecuali provider draft adalah
+ * qwen-cli dan engine melaporkan level effort.
  */
-export function useQwenComposerModels(params: { groupLabel: string }): {
+export function useQwenComposerModels(params: {
+  groupLabel: string;
+  providerId?: string;
+  modelId?: string;
+  currentEffort?: string;
+  formatLevelName?: (level: string) => string;
+}): {
   groups: ModelSelectGroup[];
+  thoughtOption: ZCodeConfigOption | null;
 } {
-  const { groupLabel } = params;
+  const { groupLabel, providerId, modelId, currentEffort, formatLevelName } = params;
   const services = useBaseWorkspaceServices();
   const { settings } = useSettings({ services });
   const enabled = settings?.qwenCliEnabled === true;
@@ -128,7 +138,20 @@ export function useQwenComposerModels(params: { groupLabel: string }): {
       enabled && state.list ? buildQwenModelSelectGroups(state.list, groupLabel, visibleModels) : [],
     [enabled, state.list, groupLabel, visibleModels],
   );
-  return { groups };
+  const thoughtOption = useMemo(
+    () =>
+      enabled
+        ? buildQwenThoughtOption({
+            list: state.list,
+            providerId,
+            modelId,
+            currentValue: currentEffort,
+            formatLevelName,
+          })
+        : null,
+    [enabled, state.list, providerId, modelId, currentEffort, formatLevelName],
+  );
+  return { groups, thoughtOption };
 }
 
 /**

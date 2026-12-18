@@ -27,7 +27,7 @@ import {
   type QwenModelList,
   type QwenStatus,
 } from "./contract.js";
-import { selectQwenModels, toQwenModelList } from "./models.js";
+import { selectQwenEffortLevels, selectQwenModels, toQwenModelList } from "./models.js";
 import { parseQwenVersion } from "./policy.js";
 
 const COMMAND_TIMEOUT_MS = 15_000;
@@ -432,14 +432,14 @@ export async function fetchQwenModels(
       { cwd: tmpdir(), mcpServers: [] },
       MODEL_LIST_TIMEOUT_MS,
     );
-    return toQwenModelList(selectQwenModels(created));
+    return toQwenModelList(selectQwenModels(created), selectQwenEffortLevels(created));
   } catch (cause) {
     // -32000 hanya datang dari `session/new` (auth); sinyal lain (tidak terpasang, timeout,
     // proses mati) semuanya "unavailable" — pemanggil tidak boleh crash karena fetch model.
     if (cause instanceof AcpRpcError && cause.code === QWEN_AUTH_ERROR_CODE) {
-      return { source: "needs-login", models: [] };
+      return { source: "needs-login", models: [], effortLevels: [] };
     }
-    return { source: "unavailable", models: [] };
+    return { source: "unavailable", models: [], effortLevels: [] };
   } finally {
     clearTimeout(timer);
     proc?.kill();

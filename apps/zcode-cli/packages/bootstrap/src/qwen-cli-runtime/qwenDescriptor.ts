@@ -14,11 +14,13 @@ import {
   QWEN_CLI_INTERACTION_PREFIX,
   QWEN_CLI_PROVIDER_ID,
   QWEN_PERMISSION_OPTION_FALLBACKS,
+  QWEN_REASONING_EFFORT_CONFIG_ID,
   classifyQwenError,
   isQwenErrorRetryable,
   isQwenSessionLostError,
   qwenAutoAllows,
   qwenPolicyFromSessionMode,
+  qwenSubscriptionQuotaFromErrorData,
   selectQwenModels,
   type QwenErrorCode,
   type QwenPolicy,
@@ -64,8 +66,9 @@ const readString = (record: Record<string, unknown>, key: string): string | null
  *   respons itu satu-satunya sumber `currentValue`, jangan asumsikan switch berhasil;
  * - `session/load`: `{modes, models}` (tanpa configOptions).
  *
- * ConfigOptions tak dikenal (`workflow_mode`, `reasoning_effort`) ditoleransi dan diabaikan
- * (keputusan Q1: capability `effort` = tidak); field yang tidak ada mempertahankan `previous`.
+ * ConfigOptions tak dikenal (`workflow_mode`) ditoleransi dan diabaikan; `reasoning_effort`
+ * dipetakan ke field effort (Q15, capability `effort` = ya). Field yang tidak ada
+ * mempertahankan `previous`.
  */
 export function parseQwenConfig(
   result: Record<string, unknown>,
@@ -74,6 +77,8 @@ export function parseQwenConfig(
   let modelIds = previous.modelIds;
   let currentModelId = previous.currentModelId;
   let currentModeId = previous.currentModeId;
+  let effortIds = previous.effortIds;
+  let currentEffortId = previous.currentEffortId;
 
   // `models`/`modes` ada di result `session/new` dan `session/load`.
   const available = selectQwenModels(result).map((model) => model.value);
@@ -95,11 +100,25 @@ export function parseQwenConfig(
         currentModelId = readString(option, "currentValue") ?? currentModelId;
       } else if (option.id === "mode") {
         currentModeId = readString(option, "currentValue") ?? currentModeId;
+      } else if (option.id === QWEN_REASONING_EFFORT_CONFIG_ID) {
+        // Q15: opsi Qwen array string polos (bukan `{value,name}`); respons set_config_option
+        // adalah satu-satunya sumber currentValue.
+        const levels = Array.isArray(option.options)
+          ? option.options.filter((value): value is string => typeof value === "string" && value !== "")
+          : [];
+        if (levels.length > 0) effortIds = levels;
+        currentEffortId = readString(option, "currentValue") ?? currentEffortId ?? null;
       }
     }
   }
 
-  return { modelIds, currentModelId, currentModeId };
+  return {
+    modelIds,
+    currentModelId,
+    currentModeId,
+    ...(effortIds ? { effortIds } : {}),
+    ...(currentEffortId !== undefined ? { currentEffortId } : {}),
+  };
 }
 
 export const qwenDescriptor: AcpEngineDescriptor = {
@@ -178,6 +197,47 @@ export const qwenDescriptor: AcpEngineDescriptor = {
       applyResult(response);
     }
     return wanted;
+  },
+  // Q15 (capability `effort`): configOption `reasoning_effort` (category `thought_level`,
+  // opsi none/low/medium/high per probe Q0). Aturan sama dengan model: respons
+  // `set_config_option` adalah satu-satunya sumber `currentValue`. Nilai yang tidak ada di
+  // daftar engine dilewati tanpa error (turn tidak boleh gagal hanya karena effort).
+  selectEffort: async ({ client, sessionId, requestedEffort, config, applyResult }) => {
+    const wanted = requestedEffort?.trim();
+    if (!wanted) return null;
+    const levels = config.effortIds ?? [];
+    if (levels.length > 0 && !levels.includes(wanted)) return null;
+    if (wanted === config.currentEffortId) return wanted;
+    const response = asRecord(
+      await client.request("session/set_config_option", {
+        sessionId,
+        configId: QWEN_REASONING_EFFORT_CONFIG_ID,
+        value: wanted,
+      }),
+    );
+    applyResult(response);
+    return wanted;
+  },
+  // Q16 (capability `quota` reaktif): prompt ditolak `-32603` dengan
+  // `data.subscriptionQuota {type:"subscription_quota", memberType, resetAt(unix s)}` saat
+  // kredit langganan habis (qwen-code `#endFailedModelRound`). `resetAt` tidak diandalkan
+  // untuk menyimpulkan jendela; jendela "weekly" mengikuti formatter Qwen (memberType
+  // lite/plus/pro = kredit mingguan), selain itu "unknown".
+  subscriptionQuotaFromError: (error) => {
+    if (!(error instanceof AcpRpcError)) return null;
+    const quota = qwenSubscriptionQuotaFromErrorData(error.data);
+    if (!quota) return null;
+    const weekly =
+      quota.memberType !== null && ["lite", "plus", "pro"].includes(quota.memberType.toLowerCase());
+    return {
+      engine: QWEN_CLI_PROVIDER_ID,
+      engineLabel: "Qwen",
+      status: "exhausted",
+      window: weekly ? "weekly" : "unknown",
+      resetAt: quota.resetAt,
+      plan: quota.memberType,
+      updatedAt: new Date().toISOString(),
+    };
   },
   registerStop: (sessionId, stop) => registerQwenStop(sessionId, stop),
   registerInteraction: (interactionId, responder) =>

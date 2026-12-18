@@ -31,7 +31,8 @@ export function createQwenCliService(options: { env?: NodeJS.ProcessEnv } = {}):
         if (lastVersion === null) await getStatus();
         const version = lastVersion;
         const command = await resolveQwenCommand(env);
-        if (!command) return { source: "unavailable", models: [] } satisfies QwenModelList;
+        if (!command)
+          return { source: "unavailable", models: [], effortLevels: [] } satisfies QwenModelList;
         const list = await fetchQwenModels(env, command);
         // Hanya jawaban nyata dari qwen yang di-cache; `needs-login` dan kegagalan dicoba
         // ulang pada panggilan berikutnya (user bisa login `/auth` kapan saja).

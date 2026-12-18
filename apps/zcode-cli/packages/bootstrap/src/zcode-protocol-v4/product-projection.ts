@@ -5914,6 +5914,9 @@ export class ProductProjection {
           // kunci utuh tanpa deep merge — setiap ModelComplete claude-cli membawa kuota
           // terakhir sehingga field tidak pernah hilang (docs/fungu/kuota-claude.md).
           ...(payload.claudeQuota ? { claudeQuota: payload.claudeQuota } : {}),
+          // Fungu: kuota engine luar generik (Q16) mengikuti aturan patch yang sama — sesi
+          // engine mengirim snapshot terakhirnya di setiap ModelComplete.
+          ...(payload.engineQuota ? { engineQuota: payload.engineQuota } : {}),
         },
       },
     });

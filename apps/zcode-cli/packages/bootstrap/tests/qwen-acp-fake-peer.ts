@@ -14,7 +14,7 @@ export interface RpcMessage {
   method?: string;
   params?: Record<string, unknown>;
   result?: unknown;
-  error?: { code: number; message: string };
+  error?: { code: number; message: string; data?: unknown };
 }
 
 /** modelId berlangganan berformat `<base>(<authType>)` dan diperlakukan opaque (Q0). */
@@ -150,6 +150,7 @@ export class QwenFakePeer {
   /** State config terbaru: respons `set_config_option` satu-satunya sumber `currentValue` (Q0). */
   currentModelId = QWEN_MAX_MODEL;
   currentModeId = QWEN_DEFAULT_MODE;
+  currentEffortId = "medium";
   private readonly answers = new Map<number | string, (message: RpcMessage) => void>();
   private nextAgentRequestId = 1000;
   private exitResolve: ((value: { error: string | null }) => void) | null = null;
@@ -164,8 +165,12 @@ export class QwenFakePeer {
     this.push({ jsonrpc: "2.0", id: message.id, result });
   }
 
-  fail(message: RpcMessage, code: number, text: string): void {
-    this.push({ jsonrpc: "2.0", id: message.id, error: { code, message: text } });
+  fail(message: RpcMessage, code: number, text: string, data?: unknown): void {
+    this.push({
+      jsonrpc: "2.0",
+      id: message.id,
+      error: data === undefined ? { code, message: text } : { code, message: text, data },
+    });
   }
 
   update(sessionId: string, update: Record<string, unknown>): void {
@@ -222,7 +227,7 @@ export class QwenFakePeer {
         id: "reasoning_effort",
         category: "thought_level",
         type: "select",
-        currentValue: "medium",
+        currentValue: this.currentEffortId,
         options: ["none", "low", "medium", "high"],
       },
     ];
@@ -231,6 +236,7 @@ export class QwenFakePeer {
   applyConfigOption(configId: string, value: string): void {
     if (configId === "model") this.currentModelId = value;
     else if (configId === "mode") this.currentModeId = value;
+    else if (configId === "reasoning_effort") this.currentEffortId = value;
   }
 
   /** Result `session/new` nyata (Q0, disederhanakan). */

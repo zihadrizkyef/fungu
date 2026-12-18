@@ -53,7 +53,11 @@ process.stdin.on("data", (chunk) => {
             ],
           },
           modes: { currentModeId: "auto", availableModes: [] },
-          configOptions: [],
+          configOptions: [
+            { id: "model", category: "model", currentValue: "qwen4-max(qwen-subscription)", options: [] },
+            { id: "workflow_mode", category: "workflow_mode", currentValue: "sequential", options: ["sequential", "loop"] },
+            { id: "reasoning_effort", category: "thought_level", currentValue: "medium", options: ["none", "low", "medium", "high"] },
+          ],
         } });
       }
     }
@@ -105,22 +109,28 @@ describe("fetchQwenModels (fake ACP peer)", () => {
     ]);
   });
 
+  it("reads effort levels from the reasoning_effort config option (Q15)", async () => {
+    const { env, command } = await fakeQwen("models");
+    const list = await fetchQwenModels(env, command);
+    expect(list.effortLevels).toEqual(["none", "low", "medium", "high"]);
+  });
+
   it("maps session/new rejection -32000 to needs-login (a status, not an error)", async () => {
     const { env, command } = await fakeQwen("needs-login");
     const list = await fetchQwenModels(env, command);
-    expect(list).toEqual({ source: "needs-login", models: [] });
+    expect(list).toEqual({ source: "needs-login", models: [], effortLevels: [] });
   });
 
   it("maps a crashing process to unavailable without throwing", async () => {
     const { env, command } = await fakeQwen("exit");
     const list = await fetchQwenModels(env, command);
-    expect(list).toEqual({ source: "unavailable", models: [] });
+    expect(list).toEqual({ source: "unavailable", models: [], effortLevels: [] });
   });
 
   it("maps a missing binary to unavailable without spawning anything", async () => {
     const env = { FUNGU_QWEN_BIN: join(tmpdir(), "fungu-qwen-missing", "cli-entry.js") };
     const list = await fetchQwenModels(env);
-    expect(list).toEqual({ source: "unavailable", models: [] });
+    expect(list).toEqual({ source: "unavailable", models: [], effortLevels: [] });
   });
 });
 
@@ -149,7 +159,7 @@ describe("qwen real binary (manual probe)", () => {
           HOME: emptyHome,
           USERPROFILE: emptyHome,
         });
-        expect(loggedOut).toEqual({ source: "needs-login", models: [] });
+        expect(loggedOut).toEqual({ source: "needs-login", models: [], effortLevels: [] });
       } finally {
         await rm(emptyHome, { recursive: true, force: true });
       }

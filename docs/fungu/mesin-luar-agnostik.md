@@ -65,9 +65,10 @@ protokol opencode (ACP) ──────► adapter opencode ───┘   an
 
 | Capability | Arti | claude-cli | opencode-acp | qwen-cli |
 | --- | --- | --- | --- | --- |
-| `effort` | composer menampilkan kontrol effort/tingkat berpikir | ya | tidak | tidak (0.29.8 punya `reasoning_effort` di configOptions tapi tidak dipetakan dulu, keputusan Q1) |
+| `effort` | composer menampilkan kontrol effort/tingkat berpikir | ya | tidak | ya (Q15: `reasoning_effort` configOptions dipetakan lewat `set_config_option`; membatalkan keputusan Q1) |
 | `steer` | input "arahkan" bisa masuk ke giliran yang berjalan | ya | tidak (diperlakukan antre) | tidak (diperlakukan antre) |
-| `quota` | kuota langganan + lanjut otomatis saat kuota kembali | ya | tidak | tidak (tidak ada sinyal kuota di jalur ACP; ledger lokal bukan protokol) |
+| `quota` | kuota langganan proaktif (polling akun) + lanjut otomatis saat kuota kembali | ya | tidak | tidak |
+| `quotaReactive` | engine melaporkan kuota langganan hanya saat giliran ditolak karena kredit habis (`data.subscriptionQuota`); panel popover menampilkan status habis + waktu reset, tanpa persen/polling/lanjut-otomatis | tidak (memakai `quota`) | tidak | ya (Q16) |
 | `login` | Fungu menyediakan tombol login | ya | tidak | tidak (login di terminal: `qwen` → `/auth` → pilih model/provider) |
 | `autoTitle` | mesin membuat judul sesi | ya | ya (fase D2: judul dari `session_info_update`, lihat [session-title-ai.md](session-title-ai.md)) | ya dengan catatan: emitter `session_info_update` tidak teramati di 0.29.8 (probe Q0/Q7), jalur nyata = fallback judul dari prompt pertama |
 | `idleReap` | proses idle ditutup setelah 10 menit | ya | ya (fase D1) | ya |

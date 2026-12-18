@@ -65,6 +65,7 @@ import {
   type AcpStartProcess,
   type AcpSubagentHooks,
   type AcpSubagentPort,
+  type AcpSubscriptionQuota,
 } from "./descriptor.js";
 
 /** How long to wait for the prompt to end after `session/cancel` before killing the process. */
@@ -107,6 +108,8 @@ interface TurnOutcome {
   stopReason: string;
   usage?: { inputTokens: number; outputTokens: number; cacheReadTokens: number };
   error?: AcpErrorPayload;
+  /** Sinyal kuota reaktif dari galat giliran (Q16); disimpan sesi dan dipancar di ModelComplete. */
+  quota?: AcpSubscriptionQuota;
 }
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -121,6 +124,12 @@ export class AcpEngineSession {
   /** Config state dari hasil sesi/respons terakhir: daftar model, model aktif, mode aktif. */
   private configState: AcpConfigSnapshot = EMPTY_ACP_CONFIG;
   private policyState: AcpPolicy;
+  /**
+   * Snapshot kuota reaktif terakhir (Q16). Sekali engine melaporkan kredit habis, setiap
+   * ModelComplete berikutnya membawanya lagi karena patch `usage` v4 mengganti kunci utuh
+   * tanpa deep merge (pola `latestQuota` claude-cli, docs/fungu/kuota-claude.md).
+   */
+  private latestQuota: AcpSubscriptionQuota | null = null;
   /** Set when `session/load` failed: the engine lost the history, so catch-up must send it all. */
   private resumeFailedFlag = false;
   /** While `session/load` replays history its updates are dropped: Fungu already has them. */
@@ -295,18 +304,25 @@ export class AcpEngineSession {
     if (options.model) {
       // Cold restore membaca entry model sesi, bukan event ini (lihat writeEngineModelSelection).
       const persistedModel = options.model;
+      const persistedEffort = options.effort ?? null;
       this.persist(
         () =>
           writeEngineModelSelection(
             this.options.sessionStore,
             this.options.sessionId,
             this.descriptor.providerId,
-            { modelId: persistedModel },
+            { modelId: persistedModel, effort: persistedEffort },
           ),
         "model selection",
       );
       this.emit(turn, SessionEventType.ModelSelected, {
-        modelSelection: { providerId: this.descriptor.providerId, modelId: options.model },
+        modelSelection: {
+          providerId: this.descriptor.providerId,
+          modelId: options.model,
+          // Effort ikut di event pemilihan model (pola claude-cli, Q15) supaya proyeksi dan
+          // hydration melihat level yang dipakai giliran ini.
+          ...(options.effort ? { options: { reasoningLevel: options.effort } } : {}),
+        },
       });
     }
     const attachmentMetas = externalAttachmentMetas(options.attachments ?? []);
@@ -489,18 +505,19 @@ export class AcpEngineSession {
         this.finishTurn(turn, { stopReason: "cancelled" });
         return;
       }
-      const effectiveModel = await this.applyConfig(options.model);
+      const effectiveModel = await this.applyConfig(options.model, options.effort);
       // Model kosong = pakai model aktif engine; simpan hasil efektifnya supaya sesi yang
       // dibuka ulang dingin tidak kembali ke model default sesi (writeEngineModelSelection).
       if (!options.model && effectiveModel) {
         const persistedModel = effectiveModel;
+        const persistedEffort = options.effort ?? this.configState.currentEffortId ?? null;
         this.persist(
           () =>
             writeEngineModelSelection(
               this.options.sessionStore,
               this.options.sessionId,
               this.descriptor.providerId,
-              { modelId: persistedModel },
+              { modelId: persistedModel, effort: persistedEffort },
             ),
           "model selection",
         );
@@ -531,7 +548,14 @@ export class AcpEngineSession {
         this.finishTurn(turn, { stopReason: "cancelled" });
         return;
       }
-      this.finishTurn(turn, { stopReason: "error", error: this.describeError(error) });
+      // Q16: engine tertentu melaporkan kuota langganan habis lewat data galat prompt;
+      // hook descriptor menerjemahkannya (lapisan generik tidak tahu bentuk per engine).
+      const quota = this.descriptor.subscriptionQuotaFromError?.(error) ?? null;
+      this.finishTurn(turn, {
+        stopReason: "error",
+        error: this.describeError(error),
+        ...(quota ? { quota } : {}),
+      });
     }
   }
 
@@ -543,11 +567,15 @@ export class AcpEngineSession {
   }
 
   /**
-   * Applies the composer's model (through the descriptor) and the session's agent mode. The
-   * mode switch is generic ACP behavior (`session/set_config_option` `configId:"mode"`); the
+   * Applies the composer's model (through the descriptor), the session's agent mode, and the
+   * composer's effort (Q15, only for descriptors with the `selectEffort` hook). The mode
+   * switch is generic ACP behavior (`session/set_config_option` `configId:"mode"`); the
    * agent-mode vocabulary comes from the policy mapping. Returns the effective model id.
    */
-  private async applyConfig(modelId: string | undefined): Promise<string | null> {
+  private async applyConfig(
+    modelId: string | undefined,
+    effort: string | undefined,
+  ): Promise<string | null> {
     const proc = this.proc;
     const sessionId = this.acpSessionId;
     if (!proc || !sessionId) throw new Error(`${this.descriptor.agentLabel} process stopped`);
@@ -573,6 +601,21 @@ export class AcpEngineSession {
       this.applyConfigResult(response);
       if (this.configState.currentModeId !== mode) {
         this.configState = { ...this.configState, currentModeId: mode };
+      }
+    }
+    // Effort setelah model: engine tertentu menyetel ulang thinking strength saat model
+    // diganti (qwen-code `synchronizeSubscriptionThinkingStrength`), jadi nilai model yang
+    // menang harus sudah aktif sebelum effort diterapkan.
+    if (effort && this.descriptor.selectEffort) {
+      const effectiveEffort = await this.descriptor.selectEffort({
+        client: proc.client,
+        sessionId,
+        requestedEffort: effort,
+        config: this.configState,
+        applyResult: (result) => this.applyConfigResult(result),
+      });
+      if (effectiveEffort !== null && this.configState.currentEffortId !== effectiveEffort) {
+        this.configState = { ...this.configState, currentEffortId: effectiveEffort };
       }
     }
     return effective;
@@ -611,6 +654,7 @@ export class AcpEngineSession {
   private finishTurn(turn: AcpActiveTurn, outcome: TurnOutcome): void {
     if (this.turn !== turn) return;
     this.turn = null;
+    if (outcome.quota) this.latestQuota = outcome.quota;
     const cancelled = outcome.stopReason === "cancelled" || this.stopRequested;
     this.stopRequested = false;
     if (this.stopTimer !== null) {
@@ -640,6 +684,9 @@ export class AcpEngineSession {
     this.emit(turn, SessionEventType.ModelComplete, {
       content: turn.text,
       stopReason: cancelled ? "cancelled" : outcome.stopReason,
+      // Q16: snapshot kuota reaktif terakhir ikut setiap ModelComplete (patch usage v4
+      // mengganti kunci utuh; tanpa ini field hilang di giliran berikutnya).
+      ...(this.latestQuota ? { engineQuota: this.latestQuota } : {}),
       usage: {
         inputTokens: usage?.inputTokens ?? 0,
         outputTokens: usage?.outputTokens ?? 0,
