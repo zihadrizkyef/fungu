@@ -34,6 +34,8 @@ export {
 } from "./useClaudeQuotaContinue.js";
 export { useClaudeAccountUsage } from "./useClaudeAccountUsage.js";
 export { useClaudeComposerModels } from "./useClaudeComposerModels.js";
+export { useClaudeAgentLabels } from "./useClaudeAgentLabels.js";
+export { buildClaudeAgentLabelMap, applyClaudeAgentModelLabels } from "./claudeAgentLabels.js";
 export { useClaudeLogin, type ClaudeLogin } from "./useClaudeLogin.js";
 export { useClaudeModelReadiness } from "./useClaudeModelReadiness.js";
 export {
