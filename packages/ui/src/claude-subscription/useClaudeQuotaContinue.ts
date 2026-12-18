@@ -7,6 +7,7 @@ import {
 } from "@zcode/shared/claude-cli";
 import type { ZCodeUiError } from "@/lib/zcodeUiError.js";
 import { logger } from "@/logger.js";
+import { usesClaudeSubscriptionQuota } from "./claudeAgentProvider.js";
 import {
   clearClaudeQuotaContinueEntry,
   patchClaudeQuotaContinueEntry,
@@ -46,6 +47,24 @@ export interface ClaudeQuotaContinueState {
 
 function isQuotaError(error: ZCodeUiError | null, isClaudeSession: boolean): boolean {
   return Boolean(isClaudeSession && error && error.code === CLAUDE_QUOTA_EXHAUSTED_ERROR_CODE);
+}
+
+/**
+ * Fungu: banner kuota khusus mengambil alih error `fungu.claude.quotaExhausted`, jadi banner
+ * error generik tidak boleh menampilkan fakta yang sama sekaligus — tanpa ini user melihat dua
+ * popup saat limit habis (docs/fungu/claude-quota-continue.md aturan 10; pola sama dengan
+ * `quotaBanner.takesOverError`). Gerbang identik dengan hook: code kuota + sesi langganan Claude.
+ * Banner yang sudah ditutup user tidak memunculkan kembali banner generik.
+ */
+export function claudeQuotaBannerTakesOver(
+  error: Pick<ZCodeUiError, "code"> | null,
+  providerId: string | null | undefined,
+): boolean {
+  return (
+    error !== null &&
+    error.code === CLAUDE_QUOTA_EXHAUSTED_ERROR_CODE &&
+    usesClaudeSubscriptionQuota(providerId)
+  );
 }
 
 /**

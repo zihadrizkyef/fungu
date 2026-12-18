@@ -57,6 +57,14 @@ Bila CLI kelak menambahkan retry/menunggu bawaan, lapisan jadwal ini bisa dilepa
    masuk daftar non-retryable di `packages/ui/src/auto-retry/retryPolicy.ts`.
 9. **Banner disembunyikan saat giliran berjalan**, termasuk giliran lanjutan yang baru dikirim;
    status menunggu hanya relevan ketika sesi terhenti.
+10. **Satu popup untuk satu fakta**: error proyeksi yang sama juga mengemudikan banner error
+    generik (`ChatErrorBanner` di composer), sehingga tanpa aturan ini user melihat dua notifikasi
+    sekaligus saat kuota habis. Selama error ber-code `fungu.claude.quotaExhausted` dan sesi memakai
+    langganan Claude (predikat `usesClaudeSubscriptionQuota`), banner khusus dianggap mengambil alih
+    error itu dan banner generik tidak menampilkan fakta yang sama — pola yang sama dengan
+    `quotaBanner.takesOverError` milik banner kuota model. Menutup (X) banner khusus tidak
+    memunculkan kembali banner generik: menutup berarti user tidak ingin melihat notifikasi itu.
+    Error non-kuota tetap memakai banner generik seperti biasa (aturan 7).
 
 ## Pemilik state
 
@@ -104,3 +112,5 @@ memulai giliran baru). UI: `packages/ui/test/browser/manual-review/pending/claud
 5. Hapus centang atau klik X → tidak ada pengiriman otomatis berikutnya.
 6. Error non-kuota (login, proses mati) → banner kuota hilang, alur error biasa berjalan.
 7. CLI tanpa waktu reset → banner menyebut pemeriksaan tiap 5 menit.
+8. Kuota habis → hanya banner kuota khusus yang tampil; banner error generik tidak ikut muncul
+   (regresi: dua popup sekaligus), termasuk setelah banner khusus ditutup user.

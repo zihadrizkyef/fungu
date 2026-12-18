@@ -4,7 +4,7 @@
  */
 export const qwenCliEngineModule = {
   id: "qwen-cli-engine",
-  requires: ["external-engine-ui", "qwen-cli", "ui"],
+  requires: ["external-engine-ui", "qwen-cli", "shared", "ui"],
   provides: ["qwen-cli-engine"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;
