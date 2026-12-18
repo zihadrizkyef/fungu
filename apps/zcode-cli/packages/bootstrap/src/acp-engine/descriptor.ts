@@ -173,6 +173,15 @@ export interface AcpPermissionOption {
 }
 
 /**
+ * Konteks hook engine {@link AcpEngineDescriptor.questionAnswerExtras}: input tool pertanyaan
+ * (hasil `mapTool`, memuat `questions`) dan jawaban kartu pertanyaan v4.
+ */
+export interface AcpQuestionAnswerContext {
+  readonly input: Record<string, unknown>;
+  readonly answer: ExternalEngineInteractionAnswer;
+}
+
+/**
  * Konteks hook engine {@link AcpEngineDescriptor.selectPermissionOption}: kind yang sedang
  * dipilih, hasil generik pilih-by-kind, dan daftar opsi nyata dari agen.
  */
@@ -232,6 +241,14 @@ export interface AcpEngineDescriptor {
    * hasilnya terhadap opsi nyata: optionId yang tidak ditawarkan agen tidak pernah dikirim.
    */
   selectPermissionOption?(selection: AcpPermissionOptionSelection): string | undefined;
+  /**
+   * Hook opsional: field tambahan pada respons `session/request_permission` milik kartu
+   * pertanyaan (tool yang dipetakan engine ke `AskUserQuestion`; docs/fungu/kartu-pertanyaan-claude.md).
+   * Bentuk wire jawaban adalah milik engine (mis. kunci indeks vs teks pertanyaan), jadi lapisan
+   * generik hanya menggabungkan hasilnya ke top-level respons `{outcome:…}` saat user menerima
+   * kartunya. `undefined`/absen = respons outcome polos.
+   */
+  questionAnswerExtras?(context: AcpQuestionAnswerContext): Record<string, unknown> | undefined;
   /**
    * Baca state config dari hasil `session/new`/`session/load` atau respons
    * `session/set_config_option`; `previous` dipakai bila hasil tidak memuat info usable.

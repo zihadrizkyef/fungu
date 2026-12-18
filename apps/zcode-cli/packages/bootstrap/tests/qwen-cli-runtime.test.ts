@@ -48,6 +48,7 @@ import {
   QWEN_MAX_MODEL,
   QWEN_PERMISSION_OPTIONS,
   QWEN_PLAN_PERMISSION_OPTIONS,
+  QWEN_QUESTION_PERMISSION_OPTIONS,
   REPLAYED_ANSWER,
   REPLAYED_QUESTION,
   REPLAYED_THOUGHT,
@@ -1293,6 +1294,176 @@ describe("qwen runtime: izin + mode final (Q9)", () => {
     );
     expect(modeCall?.params).toMatchObject({ configId: "mode", value: "plan" });
     void controller.close();
+  });
+});
+
+describe("qwen runtime: kartu pertanyaan ask_user_question (docs/fungu/qwen-cli.md §Izin)", () => {
+  const QUESTION_1 = "Library tanggal mana yang dipakai?";
+  const QUESTION_2 = "Fitur mana yang diaktifkan?";
+  const questionInput = () => ({
+    questions: [
+      {
+        question: QUESTION_1,
+        header: "Library",
+        options: [
+          { label: "date-fns", description: "tree-shakeable" },
+          { label: "dayjs", description: "ringan" },
+        ],
+      },
+      {
+        question: QUESTION_2,
+        header: "Fitur",
+        multiSelect: true,
+        options: [
+          { label: "A", description: "fitur A" },
+          { label: "B", description: "fitur B" },
+        ],
+      },
+    ],
+  });
+
+  /**
+   * Agen qwen tiruan yang memanggil `ask_user_question`: bentuk nyata request_permission-nya
+   * (qwen-code 0.29.x `acpAgent`): opsi hanya Submit/Cancel, `_meta.qwenInteractionKind`
+   * `"user_question"` + `_meta.qwenQuestions`, `rawInput` = args tool (questions).
+   */
+  function questionAgent(outcomes: RpcMessage[]) {
+    return async (p: QwenFakePeer, m: RpcMessage) => {
+      const sid = String(m.params?.sessionId);
+      const answer = await p.ask("session/request_permission", {
+        sessionId: sid,
+        options: [...QWEN_QUESTION_PERMISSION_OPTIONS],
+        toolCall: {
+          toolCallId: "call_q1",
+          status: "pending",
+          title: "Ask user 2 questions",
+          kind: "think",
+          rawInput: questionInput(),
+          _meta: {
+            toolName: "ask_user_question",
+            qwenInteractionKind: "user_question",
+            qwenQuestions: questionInput().questions,
+          },
+        },
+      });
+      outcomes.push(answer);
+      const outcome = (answer.result as { outcome?: { outcome?: string; optionId?: string } })
+        ?.outcome;
+      const submitted = outcome?.outcome === "selected" && outcome.optionId === "proceed_once";
+      p.reply(m, promptResult(submitted ? "end_turn" : "cancelled"));
+    };
+  }
+
+  it("surfaces as an AskUserQuestion card with the questions, not a permission card", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": questionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("tanya dulu", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    const requested = payload(ofType(events, SessionEventType.PermissionRequested)[0]!);
+    expect(requested.requestId).toBe("qwen:tool_call_q1");
+    // Nama tool hasil mapTool → proyeksi v4 merender ElicitationDialog (kartu pertanyaan).
+    expect(requested.toolName).toBe("AskUserQuestion");
+    expect(requested.input.questions).toHaveLength(2);
+    expect(requested.input.questions[0].question).toBe(QUESTION_1);
+    expect(requested.reason).toBe(QUESTION_1);
+    resolveQwenInteraction("qwen:tool_call_q1", { action: "decline" });
+    if (receipt.kind === "started") await receipt.completion;
+    await session.close();
+  });
+
+  it("accept: proceed_once plus top-level answers keyed by question index", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": questionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("tanya dulu", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    // Isi `content` nyata kartu v4 (`buildElicitationResponseContent`): answers berkunci teks
+    // pertanyaan + field kompatibilitas; Qwen membacanya berkunci INDEKS ("0", "1", …).
+    resolveQwenInteraction("qwen:tool_call_q1", {
+      action: "accept",
+      content: {
+        answers: { [QUESTION_1]: "date-fns", [QUESTION_2]: "A, B" },
+        answer_0: "date-fns",
+      },
+    });
+    if (receipt.kind === "started") await receipt.completion;
+
+    expect(outcomes[0]?.result).toEqual({
+      outcome: { outcome: "selected", optionId: "proceed_once" },
+      answers: { "0": "date-fns", "1": "A, B" },
+    });
+    expect(payload(events.at(-1)!).resultType).toBe("success");
+    await session.close();
+  });
+
+  it("accept with an empty card still submits (answers {}) so Qwen continues on best judgment", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": questionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("tanya dulu", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    resolveQwenInteraction("qwen:tool_call_q1", { action: "accept", content: { answers: {} } });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(outcomes[0]?.result).toEqual({
+      outcome: { outcome: "selected", optionId: "proceed_once" },
+      answers: {},
+    });
+    await session.close();
+  });
+
+  it("decline: cancel option, no answers field", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": questionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    const receipt = session.admitPrompt("tanya dulu", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    resolveQwenInteraction("qwen:tool_call_q1", { action: "decline" });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(outcomes[0]?.result).toEqual({
+      outcome: { outcome: "selected", optionId: "cancel" },
+    });
+    expect(payload(events.at(-1)!).resultType).toBe("cancelled");
+    await session.close();
+  });
+
+  it("never auto-allows: full access before the prompt and switching mid-card both keep the card", async () => {
+    const outcomes: RpcMessage[] = [];
+    const peer = standardQwenPeer({ "session/prompt": questionAgent(outcomes) });
+    const { session, events } = createSession(peer);
+    // Full access sejak awal (autoAllow "all"): izin tool biasa dijawab tanpa kartu, tapi
+    // pertanyaan selalu kartu (aturan 2 spec kartu pertanyaan; canAutoApproveOnAllow=false Qwen).
+    session.setPolicy(qwenDescriptor.policyFromSessionMode("dontAsk"));
+    const receipt = session.admitPrompt("tanya dulu", { traceContext });
+    await until(
+      () => ofType(events, SessionEventType.PermissionRequested).length === 1,
+      "PermissionRequested",
+    );
+    // Pindah ke full access saat kartu terbuka tidak menjawab atas nama user (aturan 4).
+    session.setPolicy(qwenDescriptor.policyFromSessionMode("yolo"));
+    expect(ofType(events, SessionEventType.PermissionResolved)).toHaveLength(0);
+    resolveQwenInteraction("qwen:tool_call_q1", {
+      action: "accept",
+      content: { answers: { [QUESTION_1]: "dayjs" } },
+    });
+    if (receipt.kind === "started") await receipt.completion;
+    expect(outcomes[0]?.result).toEqual({
+      outcome: { outcome: "selected", optionId: "proceed_once" },
+      answers: { "0": "dayjs" },
+    });
+    await session.close();
   });
 });
 

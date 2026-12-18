@@ -4,6 +4,7 @@ export {
   handleAcpPermissionRequest,
   type AcpPermissionOutcome,
   type AcpPermissionPort,
+  type AcpPermissionResponse,
 } from "./acpPermission.js";
 export {
   AcpEngineSession,
@@ -33,6 +34,7 @@ export {
   type AcpPermissionOptionSelection,
   type AcpPolicy,
   type AcpProcessHandle,
+  type AcpQuestionAnswerContext,
   type AcpStartProcess,
   type AcpSubagentContext,
   type AcpSubagentHooks,

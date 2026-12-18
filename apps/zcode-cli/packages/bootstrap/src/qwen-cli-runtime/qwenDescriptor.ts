@@ -37,7 +37,7 @@ import {
   registerQwenModeSync,
   registerQwenStop,
 } from "./interactionBridge.js";
-import { qwenSelectPermissionOption } from "./qwenPermission.js";
+import { qwenQuestionAnswerExtras, qwenSelectPermissionOption } from "./qwenPermission.js";
 import { qwenStreamHooks } from "./qwenStream.js";
 import { readStoredQwenSession, writeStoredQwenSession } from "./sessionResume.js";
 
@@ -167,6 +167,10 @@ export const qwenDescriptor: AcpEngineDescriptor = {
   // request keluar-plan) tidak pernah dipilih karena mode adalah wilayah Fungu (lihat invariant
   // di qwenPermission.ts). Pilihan lain cukup pilih-by-kind generik dari opsi nyata.
   selectPermissionOption: qwenSelectPermissionOption,
+  // Kartu pertanyaan (`ask_user_question`): jawaban dikirim sebagai field top-level `answers`
+  // berkunci indeks pertanyaan (docs/fungu/qwen-cli.md §Izin) — konversi milik engine, lapisan
+  // generik hanya menggabungkannya ke respons.
+  questionAnswerExtras: qwenQuestionAnswerExtras,
   parseConfig: (result, previous) => parseQwenConfig(result, previous),
   selectModel: async ({ client, sessionId, requestedModelId, config, applyResult }) => {
     if (config.modelIds.length === 0) {

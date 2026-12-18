@@ -62,6 +62,16 @@ export const QWEN_PLAN_PERMISSION_OPTIONS = [
   { optionId: "cancel", name: "No, keep planning (esc)", kind: "reject_once" },
 ];
 
+/**
+ * Opsi `session/request_permission` kartu pertanyaan `ask_user_question` (qwen-code
+ * `permissionUtils.toPermissionOptions` case `ask_user_question`): hanya Submit/Cancel —
+ * jawaban user dikirim klien sebagai field top-level `answers` berkunci indeks pertanyaan.
+ */
+export const QWEN_QUESTION_PERMISSION_OPTIONS = [
+  { optionId: "proceed_once", name: "Submit", kind: "allow_once" },
+  { optionId: "cancel", name: "Cancel", kind: "reject_once" },
+];
+
 export const REPLAYED_QUESTION = "pertanyaan lama";
 export const REPLAYED_ANSWER = "jawaban lama";
 export const REPLAYED_THOUGHT = "pikiran lama";

@@ -12,6 +12,7 @@
  * baris generik yang kebetulan berjudul "Read..." tetap diperlakukan sebagai bukan read-only.
  */
 import type { AcpToolInfo, AcpToolMapping } from "../acp-engine/index.js";
+import { ASK_USER_QUESTION_TOOL_NAME } from "../external-engine/index.js";
 
 type Raw = Record<string, unknown>;
 
@@ -121,6 +122,15 @@ const QWEN_TOOL_SPECS: Readonly<Record<string, QwenToolSpec>> = {
     tool: "ExitPlanMode",
     readOnly: true,
     input: (raw) => copyKeys(raw, ["plan"]),
+  },
+  // Kartu pertanyaan: izin `ask_user_question` tiba sebagai `session/request_permission` dengan
+  // `_meta.qwenInteractionKind:"user_question"` + `rawInput.questions` (bentuk pertanyaan sama
+  // dengan `AskUserQuestion` Fungu). Nama hasil pemetaan membuat proyeksi v4 menampilkan kartu
+  // pertanyaan (ElicitationDialog), bukan kartu izin — docs/fungu/qwen-cli.md §Izin.
+  ask_user_question: {
+    tool: ASK_USER_QUESTION_TOOL_NAME,
+    readOnly: true,
+    input: (raw) => copyKeys(raw, ["questions"]),
   },
 };
 

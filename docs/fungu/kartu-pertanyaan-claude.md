@@ -90,3 +90,9 @@ Mode sesi tetap milik `runtime/execution_state`; kartu pertanyaan tidak mengubah
 - `annotations` didukung jalurnya tetapi UI saat ini belum mengirimnya.
 - opencode belum punya padanan tool ini; helper jawaban diletakkan di lapisan bersama
   `external-engine/` agar mesin lain bisa memakainya tanpa cabang per provider.
+- Qwen Code CLI punya padanan (`ask_user_question`) yang masuk lewat jalur ACP: tiba sebagai
+  `session/request_permission` dengan `_meta.qwenInteractionKind:"user_question"` dan dijawab
+  `{outcome:…, answers:{"<indeks>":"<jawaban>"}}` (kunci **indeks**, bukan teks pertanyaan seperti
+  Claude). Aturan kartu di spec ini (tidak pernah auto-allow, tanpa tawaran ganti mode, dst.)
+  berlaku sama; detail wire format di [qwen-cli.md](qwen-cli.md) §Izin, konversinya lewat hook
+  descriptor `questionAnswerExtras` di lapisan ACP generik.

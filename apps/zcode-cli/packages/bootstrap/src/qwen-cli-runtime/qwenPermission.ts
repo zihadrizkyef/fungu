@@ -18,7 +18,8 @@
  * allow_once — lihat invariant `qwenSelectPermissionOption`.
  */
 import { QWEN_PERMISSION_OPTION_IDS } from "@zcode/shared/qwen-cli";
-import type { AcpPermissionOptionSelection } from "../acp-engine/index.js";
+import type { AcpPermissionOptionSelection, AcpQuestionAnswerContext } from "../acp-engine/index.js";
+import { applyQuestionAnswersToInput } from "../external-engine/index.js";
 
 /**
  * Penyempurnaan pilihan opsi allow_once Qwen.
@@ -45,4 +46,37 @@ export function qwenSelectPermissionOption(
       option.kind === "allow_once" &&
       option.optionId !== QWEN_PERMISSION_OPTION_IDS.restorePrevious,
   )?.optionId;
+}
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+
+/**
+ * Field tambahan respons `session/request_permission` untuk kartu pertanyaan Qwen
+ * (docs/fungu/qwen-cli.md §Izin, hook `questionAnswerExtras`).
+ *
+ * Qwen membaca jawaban dari **top-level `answers` berkunci indeks pertanyaan** (`"0"`, `"1"`,
+ * …; `parseAnswerQuestionIndex` di qwen-code `askUserQuestion` tool) — beda dari Claude yang
+ * berkunci teks pertanyaan. Kartu v4 mengirim `content.answers` berkunci teks (+ field
+ * kompatibilitas `answer_<i>`/`answer`), jadi jawaban dinormalkan dulu lewat helper bersama
+ * `applyQuestionAnswersToInput` lalu di-kunci ulang ke indeks.
+ *
+ * Invariant: `answers` selalu dikirim saat user menerima kartu, termasuk kosong — Qwen
+ * membedakan "dijawab tanpa pilihan" (lanjut dengan penilaian terbaik) dari "ditolak"
+ * (`cancel` → "User declined to answer the questions.").
+ */
+export function qwenQuestionAnswerExtras(
+  context: AcpQuestionAnswerContext,
+): Record<string, unknown> {
+  const merged = applyQuestionAnswersToInput(context.input, context.answer.content);
+  const textAnswers = asRecord(merged?.answers);
+  const rawQuestions = Array.isArray(context.input.questions) ? context.input.questions : [];
+  const answers: Record<string, string> = {};
+  rawQuestions.forEach((question, index) => {
+    const text = asRecord(question).question;
+    if (typeof text !== "string") return;
+    const value = textAnswers[text.trim()];
+    if (typeof value === "string" && value !== "") answers[String(index)] = value;
+  });
+  return { answers };
 }

@@ -11,7 +11,9 @@
  */
 import { SessionEventType, createToolCallId } from "@zcode/contracts";
 import {
+  firstQuestionText,
   isAllowAnswer,
+  isAskUserQuestionToolName,
   isRememberAnswer,
   planApprovalFeedback,
   type ExternalEngineInteractionAnswer,
@@ -23,8 +25,8 @@ import type {
   AcpPermissionOptionFallbacks,
   AcpPermissionOptionSelection,
   AcpPolicy,
+  AcpQuestionAnswerContext,
 } from "./descriptor.js";
-import { readDiff, readLocations, readRawInput } from "./toolInfo.js";
 
 export interface AcpPermissionPort extends AcpStreamPort {
   /** Current session policy: decides auto-allow vs asking the user. */
@@ -37,6 +39,8 @@ export interface AcpPermissionPort extends AcpStreamPort {
   optionFallbacks: AcpPermissionOptionFallbacks;
   /** Per engine (opsional): penyempurnaan pilihan opsi dari opsi nyata (hook descriptor). */
   selectPermissionOption?(selection: AcpPermissionOptionSelection): string | undefined;
+  /** Per engine (opsional): field tambahan respons kartu pertanyaan (hook descriptor). */
+  questionAnswerExtras?(context: AcpQuestionAnswerContext): Record<string, unknown> | undefined;
   /** Per engine: daftarkan penjawab kartu izin di jembatan v4; mengembalikan release. */
   registerInteraction(
     interactionId: string,
@@ -53,6 +57,12 @@ export type AcpPermissionOutcome =
   | { outcome: { outcome: "selected"; optionId: string } }
   | { outcome: { outcome: "cancelled" } };
 
+/**
+ * Respons izin plus field tambahan milik engine (hook `questionAnswerExtras`): engine tertentu
+ * membaca jawaban kartu pertanyaan dari top-level respons (bukan hanya `outcome`).
+ */
+export type AcpPermissionResponse = AcpPermissionOutcome & Record<string, unknown>;
+
 const CANCELLED: AcpPermissionOutcome = { outcome: { outcome: "cancelled" } };
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -66,7 +76,7 @@ export function handleAcpPermissionRequest(
   port: AcpPermissionPort,
   getTurn: () => AcpActiveTurn | null,
   params: unknown,
-): Promise<AcpPermissionOutcome> {
+): Promise<AcpPermissionResponse> {
   const request = asRecord(params);
   const toolCall = asRecord(request.toolCall);
   const turn = getTurn();
@@ -90,15 +100,10 @@ export function handleAcpPermissionRequest(
   });
   const { allowOnce, allowAlways, rejectOnce } = port.optionFallbacks;
 
-  // The permission message carries the richest view (diff, final input): merge it, then make
-  // sure the tool row exists before the dialog refers to it.
-  const { key, record } = mergeToolInfo(port, turn, callId, {
-    ...(typeof toolCall.kind === "string" ? { kind: toolCall.kind } : {}),
-    ...(typeof toolCall.title === "string" ? { title: toolCall.title } : {}),
-    rawInput: readRawInput(toolCall.rawInput),
-    locations: readLocations(toolCall.locations),
-    diff: readDiff(toolCall.content),
-  });
+  // The permission message carries the richest view (diff, final input): merge it through the
+  // engine's `toolInfo` hook (identity source differs per engine, e.g. `_meta.toolName`), then
+  // make sure the tool row exists before the dialog refers to it.
+  const { key, record } = mergeToolInfo(port, turn, callId, port.toolInfo(toolCall));
   ensureToolStarted(port, turn, key, record);
 
   const optionFor = (kind: string, fallback: string): string => {
@@ -113,8 +118,12 @@ export function handleAcpPermissionRequest(
   const toolCallId = createToolCallId(key);
   const interactionId = `${port.interactionPrefix}${key}`;
   const kind = typeof toolCall.kind === "string" ? toolCall.kind : record.kind;
+  // Kartu pertanyaan (tool yang dipetakan engine ke `AskUserQuestion`) bukan izin alat: tidak
+  // pernah di-auto-allow dan tidak ikut auto-approve saat sesi pindah ke Full access — user
+  // tetap harus melihat dan menjawabnya (docs/fungu/kartu-pertanyaan-claude.md aturan 2 & 4).
+  const isQuestion = isAskUserQuestionToolName(record.tool);
 
-  if (port.autoAllows(port.policy(), kind)) {
+  if (!isQuestion && port.autoAllows(port.policy(), kind)) {
     port.emit(turn, SessionEventType.PermissionResolved, {
       requestId: interactionId,
       toolCallId,
@@ -123,22 +132,33 @@ export function handleAcpPermissionRequest(
     return Promise.resolve(selected(optionFor("allow_once", allowOnce)));
   }
 
-  return new Promise<AcpPermissionOutcome>((resolve) => {
+  return new Promise<AcpPermissionResponse>((resolve) => {
     let release = (): void => {};
     const settle = (): void => {
       port.pendingInteractions.delete(cancel);
       port.pendingApprovals.delete(interactionId);
       release();
     };
-    const allow = (remember: boolean): void => {
+    // `answer` hanya ada saat user menjawab kartu; field tambahan respons (jawaban pertanyaan
+    // dalam bentuk wire milik engine) datang dari hook descriptor, bukan dari lapisan generik.
+    const allow = (remember: boolean, answer?: ExternalEngineInteractionAnswer): void => {
       settle();
       port.emit(turn, SessionEventType.PermissionResolved, {
         requestId: interactionId,
         toolCallId,
         decision: "allow",
       });
+      const extras =
+        answer !== undefined
+          ? port.questionAnswerExtras?.({ input: record.input, answer })
+          : undefined;
+      const response = selected(
+        remember ? optionFor("allow_always", allowAlways) : optionFor("allow_once", allowOnce),
+      );
       resolve(
-        selected(remember ? optionFor("allow_always", allowAlways) : optionFor("allow_once", allowOnce)),
+        extras !== undefined && Object.keys(extras).length > 0
+          ? { ...response, ...extras }
+          : response,
       );
     };
     const deny = (reason: string): void => {
@@ -166,18 +186,25 @@ export function handleAcpPermissionRequest(
       // hanya nilai `approve` yang berarti setuju — masukan = tolak dengan reason (broker v3).
       const feedback = planApprovalFeedback(record.tool, answer);
       if (feedback !== null) deny(feedback);
-      else if (isAllowAnswer(answer)) allow(isRememberAnswer(answer));
+      else if (isAllowAnswer(answer)) allow(isRememberAnswer(answer), answer);
       else deny(answer.freeText || "Denied by user");
     });
     port.pendingInteractions.add(cancel);
-    // Switching the session to full access while the dialog is open approves it.
-    port.pendingApprovals.set(interactionId, () => allow(false));
+    // Switching the session to full access while the dialog is open approves it — kecuali kartu
+    // pertanyaan: jawaban tidak boleh diwakilkan oleh ganti mode (aturan 4 spec kartu pertanyaan).
+    if (!isQuestion) port.pendingApprovals.set(interactionId, () => allow(false));
     port.emit(turn, SessionEventType.PermissionRequested, {
       requestId: interactionId,
       toolCallId,
       toolName: record.tool,
-      riskLevel: "medium",
-      reason: typeof toolCall.title === "string" && toolCall.title !== "" ? toolCall.title : record.tool,
+      // Kartu pertanyaan diproyeksikan v4 sebagai interaksi userInput (ElicitationDialog),
+      // bukan izin alat; reason-nya teks pertanyaan pertama (pola adapter Claude).
+      riskLevel: isQuestion ? "low" : "medium",
+      reason: isQuestion
+        ? (firstQuestionText(record.input) ?? record.tool)
+        : typeof toolCall.title === "string" && toolCall.title !== ""
+          ? toolCall.title
+          : record.tool,
       input: record.input,
     });
   });

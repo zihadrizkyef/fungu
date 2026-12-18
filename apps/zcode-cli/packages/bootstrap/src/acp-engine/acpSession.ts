@@ -213,6 +213,10 @@ export class AcpEngineSession {
       ...(descriptor.selectPermissionOption
         ? { selectPermissionOption: descriptor.selectPermissionOption }
         : {}),
+      // Hook opsional descriptor: field tambahan respons kartu pertanyaan (wire format engine).
+      ...(descriptor.questionAnswerExtras
+        ? { questionAnswerExtras: descriptor.questionAnswerExtras }
+        : {}),
       registerInteraction: (interactionId, responder) =>
         descriptor.registerInteraction(interactionId, responder),
       pendingInteractions: this.pendingInteractions,
