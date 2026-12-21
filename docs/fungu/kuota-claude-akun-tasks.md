@@ -24,6 +24,9 @@
 | K3 | Hook `useClaudeAccountUsage` | done | K2 |
 | K4 | Pasang di toolbar/popover (+ hover refresh, cadangan snapshot) | done | K3 |
 | K5 | Jeda gagal 60 dtk di `getUsage` (tanpa spawn setelah `/usage` gagal) | done | K2 |
+| K6 | Spec: invalidasi saat giliran selesai + pilih sumber kuota terbaru | done | - |
+| K7 | `invalidateUsage()` di `IClaudeCliService` (generation guard, reset throttle/backoff) | todo | K6 |
+| K8 | Hook invalidasi + refresh saat giliran selesai; pilih sumber terbaru di toolbar | todo | K7 |
 
 ---
 
@@ -188,6 +191,105 @@ export function useClaudeAccountUsage(enabled: boolean): {
 - 2026-12-04, commit diisi setelah commit (lihat `git log`). Perubahan sesuai task. Spec aturan 3 dan tabel TTL diperbarui; `CONTRACT.md` modul diperbarui satu baris.
 - Penyimpangan: (1) Jalur "gagal setelah ada nilai lama" (`stale: true` dengan `quota` non-null) belum diuji langsung, sama seperti K2; skrip hanya memicu gagal tanpa nilai lama. (2) Verifikasi memakai `command: process.execPath` dengan argumen tetap `-p /usage` (node gagal parse), sehingga jalur yang diuji adalah gagal-tanpa-nilai. (3) `pnpm architecture:check --changed` tidak dijalankan (tidak diwajibkan task K5).
 - Catatan: `sameObj` pada panggilan paralel false karena jalur backoff mengembalikan objek baru per panggilan; tidak mengganggu single-flight (proses tetap satu).
+
+## K6 — Spec: invalidasi saat giliran selesai + pilih sumber kuota terbaru
+
+**Status:** done
+
+**Bergantung:** -
+
+**File:** `docs/fungu/kuota-claude-akun.md`; papan ini (baris status + Log K6). Tanpa perubahan kode.
+
+**Masalah (2026-12-21):** hover menampilkan angka lama (mis. 5h 70%) padahal giliran Claude baru saja menghabiskan kuota sampai limit. Penyebab: hover memakai `getUsage()` yang ter-throttle 30 dtk; cache service tidak pernah di-invalidasi saat giliran selesai; dan `V4ComposerToolbar` memilih `akun ?? snapshot` sehingga snapshot sesi yang lebih baru (`rate_limit_event`) tertutup nilai akun yang basi. Khusus provider `claude-agent` snapshot sesi tidak membawa `claudeQuota` sama sekali, jadi invalidasi saat giliran selesai adalah jalur utamanya.
+
+**Perubahan spec (wajib tepat):**
+
+1. **Aturan 8 (kapan UI mengambil)** tambah pemicu: saat giliran Claude selesai — transisi `phase` sesi dari `running` ke non-`running` pada provider yang memakai kuota langganan Claude, ATAU `usage.claudeQuota.updatedAt` pada snapshot berubah — UI memanggil `claudeCliService.invalidateUsage()` lalu satu `getUsage()` (refresh eager, single-flight dengan hover/timer). Pemicu mount, hover, timer 5 menit, dan tombol refresh manual tetap. Jelaskan bahwa `claude-agent` tidak mengisi `usage.claudeQuota`, sehingga sinyal giliran selesai lewat `phase` yang menutupnya.
+2. **Aturan 9 (sumber yang ditampilkan)** diganti: kuota akun (`getUsage`) tetap sumber utama dan snapshot sesi cadangan; bila keduanya ada, tampilkan yang `updatedAt`-nya lebih baru (bandingkan waktu parse ISO). Bila sama/tidak valid, `status === "rejected"` menang; selain itu kuota akun. Tidak ada penggabungan per-field. Hapus kalimat lama "Tidak ada penggabungan 'terbaru menang' antar dua sumber".
+3. **Aturan baru 14 (`invalidateUsage()`)**: kontrak service — menaikkan generation, mengosongkan penanda throttle sukses dan jeda gagal; tidak menjalankan proses `claude` sendiri; fetch yang sudah berjalan sebelum invalidasi tidak boleh memulai ulang throttle/jeda gagal (generation guard), dan pemanggil `getUsage()` baru menunggu fetch lama selesai lalu memicu fetch segar (tetap single-flight per generasi). Nilai `usageQuota` lama tidak dihapus (gagal tetap mengembalikan nilai lama + `stale: true`).
+4. Perbarui diagram alur, tabel TTL/jeda, daftar implementasi, dan skenario penerimaan: tambah skenario "setelah giliran menghabiskan kuota, hover/popover menampilkan angka baru (atau status rejected), bukan 70% lama" dan "hover dalam 30 dtk setelah refresh eager giliran memakai nilai segar tanpa proses `claude` tambahan".
+
+**Verifikasi:** dokumen konsisten dengan kode yang ada (baca `claudeCliService.ts`, `useClaudeAccountUsage.ts`, `V4ComposerToolbar.tsx`); tidak perlu typecheck/lint untuk perubahan dokumen. Commit hanya file yang disentuh dengan pesan awali `Fungu:`. Jangan push.
+
+**Log:**
+- 2026-12-21, commit diisi setelah commit (lihat `git log`). Perubahan dokumen saja. `docs/fungu/kuota-claude-akun.md`: aturan 8 ditambah pemicu giliran selesai (transisi `phase` `running` → non-`running` pada provider pemakai kuota langganan Claude, atau perubahan `usage.claudeQuota.updatedAt`; `invalidateUsage()` lalu satu `getUsage()` eager, single-flight; catatan `claude-agent` tidak mengisi `usage.claudeQuota` sehingga sinyalnya lewat `phase`; tidak dipicu saat mount/aktivasi pertama). Aturan 9 diganti: kuota akun tetap sumber utama, snapshot sesi cadangan; bila keduanya ada pilih `updatedAt` lebih baru, bila sama/tidak valid `status === "rejected"` menang, selain itu kuota akun, tanpa penggabungan per-field. Aturan 14 baru untuk `invalidateUsage()` (kenaikan generation, reset throttle sukses/jeda gagal, tanpa spawn, generation guard untuk fetch yang sudah berjalan, `getUsage()` baru menunggu fetch lama lalu fetch segar, `usageQuota` lama tidak dihapus). Ikut diperbarui: kontrak `IClaudeCliService`, diagram alur, tabel TTL, daftar rencana implementasi, dan skenario penerimaan 10-11. Papan: baris K6 → `done`.
+- Verifikasi baca-kode: `claudeCliService.ts` saat ini memuat `usageQuota`/`usageFetchedAt`/`usageFailedAt`/`pendingUsage`, throttle 30 dtk, jeda gagal 60 dtk, single-flight; belum ada generation/`invalidateUsage()` (sesuai rencana K7). `useClaudeAccountUsage.ts` masih `(enabled)` dengan mount, timer 5 mnt, `refresh`, `refreshNow` (coalesce + cooldown 1 dtk); belum menerima `sessionPhase`/`sessionQuotaUpdatedAt` (sesuai rencana K8). `V4ComposerToolbar.tsx` memanggil `useClaudeAccountUsage(claudeQuotaEnabled)` dan memberi `claudeQuota = claudeAccountUsage.quota ?? usage?.claudeQuota ?? null` — membenarkan masalah "nilai akun basi menutupi snapshot sesi lebih baru". Tidak perlu typecheck/lint untuk perubahan dokumen.
+- Catatan untuk K7: ikuti aturan 14 persis (generation guard pada penulisan `usageFetchedAt`/`usageFailedAt`; `getUsage()` menunggu pending generasi lama lalu memanggil ulang). Untuk K8: argumen baru opsional hook + helper `selectClaudeQuotaForDisplay` sesuai aturan 9.
+
+---
+
+## K7 — `invalidateUsage()` di `IClaudeCliService`
+
+**Status:** todo
+
+**Bergantung:** K6 done.
+
+**File:** `packages/services/src/claude-cli/contract.ts`, `packages/services/src/claude-cli/claudeCliService.ts`, `packages/services/src/claude-cli/CONTRACT.md`; papan ini (status + Log K7). Cari implementor/mock `IClaudeCliService` lain dan lengkapi bila perlu (`grep -rn "IClaudeCliService" packages apps --include=*.ts`).
+
+**Kontrak baru di `IClaudeCliService`:**
+
+```ts
+/**
+ * Menandai cache kuota akun basi (mis. setelah giliran Claude memakai kuota).
+ * Panggilan `getUsage()` berikutnya melewati throttle sukses 30 dtk dan jeda gagal 60 dtk;
+ * method ini tidak menjalankan proses `claude` sendiri. Single-flight tetap berlaku.
+ */
+invalidateUsage(): Promise<void>;
+```
+
+**Perilaku implementasi** (spec K6 aturan 14):
+
+1. Tambah counter `usageGeneration` (atau nama setara). `invalidateUsage()` menaikkan generation, set `usageFetchedAt = 0` dan `usageFailedAt = 0`; `usageQuota` lama tidak dihapus.
+2. `fetchUsage(generation)` mencatat generation saat mulai. Saat sukses: `usageQuota = parsed`; set `usageFetchedAt = Date.now()` dan `usageFailedAt = 0` **hanya bila generation masih sama** — bila invalidasi terjadi selama fetch, `usageFetchedAt` tetap 0 (nilai mungkin mendahului giliran). Jalur gagal/`catch`: set `usageFailedAt = Date.now()` hanya bila generation masih sama. Jalur ENOENT tetap mengosongkan cache seperti sekarang.
+3. `pendingUsage` menyimpan `{ promise, generation }`. `getUsage()`:
+   - aturan throttle sukses dan jeda gagal yang sudah ada tetap dicek lebih dulu (dengan `refresh: true` melewati keduanya);
+   - bila ada pending dengan generation sama → kembalikan promise yang sama (single-flight);
+   - bila ada pending dengan generation berbeda (dimulai sebelum invalidasi) → tunggu pending selesai lalu panggil `getUsage(options)` lagi untuk generasi baru; pemanggil lain berbagi pending generasi baru lewat single-flight;
+   - selain itu buat fetch baru untuk generation sekarang dan simpan sebagai pending.
+4. `invalidateUsage()` mengembalikan `Promise.resolve()` (async). Jangan menambah channel RPC; proxy `ProxyChannel.toService` sudah generik. Jangan mengubah perilaku `refresh: true` selain jalur generation di atas.
+5. Perbarui `CONTRACT.md` modul (tambah kalimat `invalidateUsage()`).
+
+**Verifikasi:** skrip sekali pakai di `$env:TEMP` (jangan di-commit), tanpa menambah unit test App. Pola K5: `createClaudeCliService({ command: process.execPath })` dengan `NODE_OPTIONS` preload yang menulis penanda tiap proses, atau command tiruan yang mencetak baris `Current session: ...% used`. Buktikan: (a) sukses → panggilan kedua cached (1 proses); `invalidateUsage()` → panggilan berikutnya spawn baru (2 proses); (b) gagal → panggilan dalam jeda 60 dtk tidak spawn; `invalidateUsage()` → panggilan berikutnya spawn baru; (c) invalidasi saat fetch masih berjalan tidak membuat hasil lama memulai ulang throttle (generation guard). Lalu `pnpm typecheck`, `pnpm lint`, `pnpm architecture:check --changed`. Catat hasil sebenarnya di Log. Commit hanya file yang disentuh dengan pesan awali `Fungu:`. Jangan push.
+
+---
+
+## K8 — Hook invalidasi + refresh saat giliran selesai; pilih sumber terbaru di toolbar
+
+**Status:** todo
+
+**Bergantung:** K7 done.
+
+**File:** `packages/ui/src/claude-subscription/useClaudeAccountUsage.ts`, file baru `packages/ui/src/claude-subscription/claudeQuotaDisplay.ts` (helper murni), `packages/ui/src/claude-subscription/index.ts`, `packages/ui/src/claude-subscription/CONTRACT.md`, `packages/ui/src/v4/composer/V4ComposerToolbar.tsx`; papan ini (status + Log K8).
+
+**Hook `useClaudeAccountUsage`:**
+
+1. Ubah tanda tangan menjadi `useClaudeAccountUsage(enabled: boolean, sessionPhase: SessionPhase | null = null, sessionQuotaUpdatedAt: string | null = null)` (`import type { SessionPhase } from "@zcode/shared/zcode-protocol-v4"`). Pemanggil lain (bila ada) tetap kompatibel karena argumen baru opsional.
+2. Saat `active` dan **bukan** aktivasi pertama: bila transisi `sessionPhase` dari `"running"` ke nilai non-`running` (termasuk `completedSuccess`/`completedInterrupted`/`error`), ATAU `sessionQuotaUpdatedAt` non-null berubah dari nilai sebelumnya → panggil `claudeCliService.invalidateUsage()` lalu `fetchUsage(false)` (refresh eager; single-flight di service). Jangan memicu pada mount/aktivasi pertama, dan reset penanda prev saat `active` false. Error dari `invalidateUsage()` di-log `warn` lewat `logger.ts` (tanpa data akun), tidak boleh unhandled rejection.
+3. Pemicu lama (mount, hover `refresh`, timer 5 menit saat fokus, `refreshNow`) tidak berubah. Pastikan dependency hook bersih (`react/exhaustive-deps`, `react/rules-of-hooks`).
+
+**Helper `claudeQuotaDisplay.ts`:**
+
+```ts
+export function selectClaudeQuotaForDisplay(
+  accountQuota: ChatClaudeQuotaSnapshot | null | undefined,
+  sessionQuota: ChatClaudeQuotaSnapshot | null | undefined,
+): ChatClaudeQuotaSnapshot | null;
+```
+
+Aturan (spec K6 aturan 9): bila salah satu kosong → yang ada; bila keduanya ada → pilih yang `Date.parse(updatedAt)` lebih baru; bila sama/tidak valid → yang `status === "rejected"` menang; selain itu `accountQuota`. Ekspor dari `index.ts` modul.
+
+**Toolbar `V4ComposerToolbar.tsx`:**
+
+- Destrukturisasi prop `phase` di `V4ComposerModelControlsImpl`.
+- Panggil `useClaudeAccountUsage(claudeQuotaEnabled, phase, usage?.claudeQuota?.updatedAt ?? null)`.
+- Prop `claudeQuota` ke `ChatContextUsage` = `claudeQuotaEnabled ? selectClaudeQuotaForDisplay(claudeAccountUsage.quota, usage?.claudeQuota) : null` (ganti `??` lama).
+- Perbarui komentar yang menyebut "snapshot sesi hanya cadangan" agar sesuai aturan baru.
+
+**Dokumentasi:** perbarui baris `useClaudeAccountUsage` di `packages/ui/src/claude-subscription/CONTRACT.md` (argumen baru, invalidasi + refresh saat giliran selesai, helper `selectClaudeQuotaForDisplay`).
+
+**Verifikasi:** `pnpm typecheck`, `pnpm lint` (periksa diagnosis `react/exhaustive-deps`/`react/rules-of-hooks` pada file yang disentuh, jangan menonaktifkan aturan), `pnpm architecture:check --changed`. Verifikasi helper dengan skrip sekali pakai di `$env:TEMP` atau `pnpm exec tsx` (jangan commit, jangan tambah unit test App): akun lebih lama dari snapshot rejected → snapshot; akun lebih baru dari snapshot allowed → akun; `updatedAt` sama → rejected menang; salah satu null → yang ada. Jangan menjalankan Fungu Dev. Commit hanya file yang disentuh dengan pesan awali `Fungu:`. Jangan push.
+
+---
 
 ## Uji jendela (2026-12-04, orkestrator)
 

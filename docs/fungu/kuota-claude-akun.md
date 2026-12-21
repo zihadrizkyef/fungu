@@ -27,6 +27,8 @@ Pemilik tunggal: **`IClaudeCliService` di Host lokal** (`packages/services/src/c
 interface IClaudeCliService {
   /** Menjalankan `claude -p /usage` sekali jalan. Tidak memakai giliran model dan tidak membaca token. */
   getUsage(options?: { refresh?: boolean }): Promise<ClaudeCliUsage>;
+  /** Menandai cache kuota basi (menaikkan generation, mereset throttle/jeda gagal). Tidak menjalankan proses `claude`. */
+  invalidateUsage(): Promise<void>;
 }
 
 interface ClaudeCliUsage {
@@ -38,12 +40,13 @@ interface ClaudeCliUsage {
 ```
 
 ```text
-UI hover / mount / timer
+UI mount / hover / timer 5 mnt / refresh manual / giliran selesai
  └─ useClaudeAccountUsage (claude-subscription)        proyeksi baca, tanpa fakta sendiri
-     └─ claudeCliService.getUsage({ refresh? })        Host lokal; satu-satunya pemilik
-         ├─ cache + updatedAt, throttle 30 dtk, single-flight
-         └─ spawn `claude -p /usage` (sekali jalan, cwd = tmpdir, env disanitasi)
-             └─ parseClaudeUsageText()  (packages/shared/src/claude-cli/usage.ts, murni)
+     ├─ claudeCliService.getUsage({ refresh? })        Host lokal; satu-satunya pemilik
+     │   ├─ cache + updatedAt, throttle 30 dtk, jeda gagal 60 dtk, single-flight per generation
+     │   └─ spawn `claude -p /usage` (sekali jalan, cwd = tmpdir, env disanitasi)
+     │       └─ parseClaudeUsageText()  (packages/shared/src/claude-cli/usage.ts, murni)
+     └─ claudeCliService.invalidateUsage()             saat giliran selesai; hanya menandai basi (tanpa spawn)
 ```
 
 Sesi Claude tetap punya proses sendiri (percakapan). Getter akun bukan proses panjang: tiap query adalah perintah sekali jalan yang gagalnya terisolasi.
@@ -54,7 +57,7 @@ Sesi Claude tetap punya proses sendiri (percakapan). Getter akun bukan proses pa
 | --- | --- | --- |
 | versi, login | `--version`, `auth status` (`getStatus`) | tanpa cache; dipanggil saat Recheck dan cek login |
 | model | `initialize` CLI (`getModels`) | per versi binary; `refresh` mengabaikan |
-| **kuota (baru)** | `/usage` (`getUsage`) | throttle 30 dtk; jeda gagal 60 dtk; single-flight |
+| **kuota (baru)** | `/usage` (`getUsage`) | throttle 30 dtk; jeda gagal 60 dtk; single-flight per generation; `invalidateUsage()` mereset throttle/jeda gagal tanpa spawn |
 
 Getter berikutnya ditambahkan di service yang sama dengan pola ini; belum ada yang direncanakan di luar tabel.
 
@@ -71,8 +74,10 @@ Getter berikutnya ditambahkan di service yang sama dengan pola ini; belum ada ya
    - saat hook pertama kali aktif (app dibuka / composer tampil) → satu panggilan;
    - saat popover context di-hover/dibuka → panggilan (dibatasi throttle service);
    - tiap 5 menit selama jendela fokus (dijeda saat jendela tersembunyi);
-   - tidak bergantung pada ada atau tidaknya sesi, giliran, atau sesi mana yang aktif.
-9. **Sumber yang ditampilkan**: nilai dari `getUsage` adalah sumber utama untuk **semua sesi sekaligus**. `usage.claudeQuota` pada snapshot sesi hanya dipakai sebagai cadangan bila `getUsage` belum pernah memberi nilai (CLI lama, parse tidak cocok). Tidak ada penggabungan "terbaru menang" antar dua sumber.
+   - tombol refresh manual di section kuota (aturan 13, `refresh: true`);
+   - **saat giliran Claude selesai**: transisi `phase` sesi dari `running` ke non-`running` pada provider yang memakai kuota langganan Claude, ATAU `usage.claudeQuota.updatedAt` pada snapshot berubah → UI memanggil `claudeCliService.invalidateUsage()` lalu satu `getUsage()` (refresh eager, single-flight bersama hover/timer). Provider `claude-agent` tidak mengisi `usage.claudeQuota`, sehingga sinyal giliran selesai lewat `phase`-lah yang menutupnya. Tidak dipicu pada mount/aktivasi pertama.
+   - tidak bergantung pada ada atau tidaknya sesi atau sesi mana yang aktif (selain pemicu giliran di atas).
+9. **Sumber yang ditampilkan**: nilai dari `getUsage` adalah sumber utama untuk **semua sesi sekaligus**; `usage.claudeQuota` pada snapshot sesi hanya dipakai sebagai cadangan. Bila keduanya ada, tampilkan yang `updatedAt`-nya lebih baru (bandingkan waktu parse ISO). Bila `updatedAt` sama atau tidak valid, yang `status === "rejected"` menang; selain itu kuota akun. Tidak ada penggabungan per-field antar dua sumber.
 10. **Syarat tampil** berubah dari [kuota-claude.md](kuota-claude.md) aturan 3: section tampil bila provider terpilih punya capability `quota`, sakelar langganan hidup, dan ada nilai dari `getUsage` atau cadangan snapshot, **tanpa** menunggu giliran Claude di sesi itu. Draft sesi baru ikut menampilkannya.
 11. **Tidak ada jalur baru ke token**: Fungu tidak membaca `~/.claude`, token, atau akun; tidak ada HTTP dari kode Fungu.
 12. **Indikator token konteks** (used/total jendela model, [indikator-konteks-claude.md](indikator-konteks-claude.md)) tetap per sesi karena jendela konteks memang milik sesi; hanya meter kuota yang dipindah ke level akun.
@@ -80,6 +85,7 @@ Getter berikutnya ditambahkan di service yang sama dengan pola ini; belum ada ya
     - **Selama request jalan**: ikon berputar (`animate-spin`, `motion-reduce` berhenti) dan tombol `disabled` + `aria-busy`.
     - **Spam klik**: klik saat request masih jalan digabung ke request yang sama (tidak spawn proses kedua); klik dalam 1 detik setelah request selesai diabaikan (cooldown UI). Service tetap single-flight, jadi permintaan bersamaan berbagi satu proses `claude`.
     - Hasil sukses/gagal mengikuti aturan 4: gagal tidak menghapus angka lama; tidak ada toast/galat baru di UI.
+14. **`invalidateUsage()` di service**: `IClaudeCliService.invalidateUsage(): Promise<void>` menaikkan generation, mengosongkan penanda throttle sukses 30 dtk dan jeda gagal 60 dtk (sehingga `getUsage()` berikutnya menjalankan fetch segar). Method ini tidak menjalankan proses `claude` sendiri. Fetch yang sudah berjalan sebelum invalidasi tidak boleh memulai ulang throttle/jeda gagal (generation guard: penanda waktu hanya ditulis bila generation belum berubah), dan pemanggil `getUsage()` baru menunggu fetch lama selesai lalu memicu fetch segar (tetap single-flight per generation). Nilai `usageQuota` lama tidak dihapus, jadi kegagalan tetap mengembalikan nilai lama dengan `stale: true`.
 
 ## Yang tidak berubah
 
@@ -93,9 +99,9 @@ Getter berikutnya ditambahkan di service yang sama dengan pola ini; belum ada ya
 Berurutan; tiap langkah typecheck + lint sebelum lanjut.
 
 1. `packages/shared/src/claude-cli/usage.ts` + ekspor di `index.ts`: `parseClaudeUsageText(text, now)` (murni, tanpa efek samping).
-2. `packages/services/src/claude-cli/claudeCliService.ts` + `contract.ts`: `getUsage` (spawn sekali jalan, single-flight, throttle, nilai lama saat gagal). Pasang method di descriptor/channel RPC yang sudah ada dan di proxy klien.
-3. `packages/ui/src/claude-subscription/useClaudeAccountUsage.ts`: mount, hover (dipanggil dari trigger popover), timer 5 menit saat fokus; `refreshNow` untuk tombol manual (coalesce + cooldown, aturan 13).
-4. `V4ComposerToolbar.tsx` / `contextUsage.tsx`: `claudeQuota` memakai hook; hover memanggil refresh; tombol refresh di `ClaudeSubscriptionQuota.tsx`; cadangan snapshot.
+2. `packages/services/src/claude-cli/claudeCliService.ts` + `contract.ts`: `getUsage` (spawn sekali jalan, single-flight, throttle, jeda gagal, nilai lama saat gagal) dan `invalidateUsage()` (generation guard: mereset throttle/jeda gagal tanpa spawn; fetch lama tidak menulis ulang penanda waktu). Pasang method di descriptor/channel RPC yang sudah ada dan di proxy klien.
+3. `packages/ui/src/claude-subscription/useClaudeAccountUsage.ts`: mount, hover (dipanggil dari trigger popover), timer 5 menit saat fokus; `refreshNow` untuk tombol manual (coalesce + cooldown, aturan 13); invalidasi + refresh eager saat giliran selesai (transisi `phase` `running` → non-`running` atau `usage.claudeQuota.updatedAt` berubah, aturan 8).
+4. `V4ComposerToolbar.tsx` / `contextUsage.tsx`: `claudeQuota` memakai hook; hover memanggil refresh; tombol refresh di `ClaudeSubscriptionQuota.tsx`; pilih sumber terbaru antara kuota akun dan snapshot sesi (aturan 9, tanpa penggabungan per-field).
 5. Spec: tandai aturan 3 dan 6 [kuota-claude.md](kuota-claude.md) digantikan; tambah baris tabel README.md dan README.en.md.
 
 ## Skenario penerimaan
@@ -109,6 +115,8 @@ Berurutan; tiap langkah typecheck + lint sebelum lanjut.
 7. Sakelar langganan mati → tidak ada panggilan `/usage`.
 8. Format `/usage` berubah → nilai cadangan dari snapshot sesi dipakai bila ada; tidak ada crash.
 9. Klik tombol refresh → ikon berputar dan angka diperbarui dengan `refresh: true`; klik beruntun selama request jalan tidak menambah proses `claude` baru.
+10. Setelah giliran Claude menghabiskan kuota, hover/popover menampilkan angka baru (atau status `rejected`), bukan angka 70% lama.
+11. Hover dalam 30 detik setelah refresh eager saat giliran selesai memakai nilai segar tanpa proses `claude` tambahan.
 
 ## Verifikasi
 
