@@ -25,7 +25,7 @@
 | K4 | Pasang di toolbar/popover (+ hover refresh, cadangan snapshot) | done | K3 |
 | K5 | Jeda gagal 60 dtk di `getUsage` (tanpa spawn setelah `/usage` gagal) | done | K2 |
 | K6 | Spec: invalidasi saat giliran selesai + pilih sumber kuota terbaru | done | - |
-| K7 | `invalidateUsage()` di `IClaudeCliService` (generation guard, reset throttle/backoff) | todo | K6 |
+| K7 | `invalidateUsage()` di `IClaudeCliService` (generation guard, reset throttle/backoff) | done | K6 |
 | K8 | Hook invalidasi + refresh saat giliran selesai; pilih sumber terbaru di toolbar | todo | K7 |
 
 ---
@@ -220,7 +220,7 @@ export function useClaudeAccountUsage(enabled: boolean): {
 
 ## K7 — `invalidateUsage()` di `IClaudeCliService`
 
-**Status:** todo
+**Status:** done
 
 **Bergantung:** K6 done.
 
@@ -250,6 +250,12 @@ invalidateUsage(): Promise<void>;
 5. Perbarui `CONTRACT.md` modul (tambah kalimat `invalidateUsage()`).
 
 **Verifikasi:** skrip sekali pakai di `$env:TEMP` (jangan di-commit), tanpa menambah unit test App. Pola K5: `createClaudeCliService({ command: process.execPath })` dengan `NODE_OPTIONS` preload yang menulis penanda tiap proses, atau command tiruan yang mencetak baris `Current session: ...% used`. Buktikan: (a) sukses → panggilan kedua cached (1 proses); `invalidateUsage()` → panggilan berikutnya spawn baru (2 proses); (b) gagal → panggilan dalam jeda 60 dtk tidak spawn; `invalidateUsage()` → panggilan berikutnya spawn baru; (c) invalidasi saat fetch masih berjalan tidak membuat hasil lama memulai ulang throttle (generation guard). Lalu `pnpm typecheck`, `pnpm lint`, `pnpm architecture:check --changed`. Catat hasil sebenarnya di Log. Commit hanya file yang disentuh dengan pesan awali `Fungu:`. Jangan push.
+
+**Log:**
+- 2026-12-21, commit diisi setelah commit (lihat `git log`). Perubahan sesuai task. `contract.ts`: method `invalidateUsage(): Promise<void>` pada `IClaudeCliService` dengan komentar kontrak. `claudeCliService.ts`: `usageGeneration` (counter) + `pendingUsage` menjadi `{ promise, generation }`; `fetchUsage(generation)` hanya menulis `usageFetchedAt`/`usageFailedAt` bila `generation === usageGeneration` (sukses tetap memperbarui `usageQuota`; ENOENT tetap mengosongkan cache); `getUsage` mengecek throttle sukses 30 dtk dan jeda gagal 60 dtk lebih dulu (`refresh: true` melewati keduanya), memakai ulang pending bila generation sama, menunggu pending generation lama lalu memanggil ulang `getUsage(options)` untuk generation baru, atau membuat fetch baru; `invalidateUsage()` async menaikkan generation, set `usageFetchedAt = 0` dan `usageFailedAt = 0`, tidak spawn, `usageQuota` lama dipertahankan. `CONTRACT.md` modul diperbarui (baris `getUsage` + baris `invalidateUsage`). Implementor/mock lain: `grep` hanya menemukan `claudeCliService.ts`; `claude-agent/claudeAgentService.ts` memegang instance `IClaudeCliService` internal lewat `createCliService` dan tidak mengimplementasikan interface tersebut; proxy klien `remoteServiceAccess.ts` generik; tidak ada mock yang perlu dilengkapi.
+- Verifikasi skrip sekali pakai `$env:TEMP\k7-verify\verify.mts` + `preload.cjs` (tidak di-commit; preload menulis penanda tiap spawn lalu mencetak baris `/usage` 33%/4% atau 55%/6%, mode gagal exit 1): semua 15 cek PASS. (a) sukses → panggilan kedua cache (1 proses), `invalidateUsage()` tanpa spawn, panggilan berikutnya spawn baru dan dapat nilai baru (2 proses). (a-fail) gagal setelah ada nilai lama → `quota` lama dipertahankan dengan `stale: true`; panggilan dalam jeda 60 dtk tidak spawn; invalidate → spawn lagi. (b) gagal sejak awal (`quota: null, stale: true`) → panggilan kedua dalam jeda tidak spawn; invalidate tanpa spawn; panggilan berikutnya spawn baru. (c1) invalidasi saat fetch berjalan (delay 700 ms) → dua pemanggil baru menunggu fetch lama lalu berbagi satu fetch segar (total 2 proses), lalu panggilan berikutnya ter-throttle dari hasil segar (tetap 2 proses). (c2) fetch lama selesai setelah invalidasi (sukses, 3 proses) tidak memasang throttle: `getUsage()` berikutnya langsung spawn baru (4 proses).
+- `pnpm typecheck`: percobaan pertama exit 1 dengan 3 error `TS6305` + 3 turunan `TS7006` di `packages/desktop` (output `packages/desktop/out/app-control-navigation/*.d.ts` tidak ada walau `.d.ts.map` ada; artefak build `out/` yang di-ignore, tidak terkait perubahan `claude-cli`). Diperbaiki dengan menjalankan ulang build artefak `tsc -b packages/desktop/tsconfig.app-navigation.json --force` (hanya `out/`, bukan source); `pnpm typecheck` berikutnya lulus exit 0. `pnpm lint`: exit 0, 538 warning dan 0 error; tidak ada diagnosis di `contract.ts`/`claudeCliService.ts`/`CONTRACT.md` (warning lama di file lain). `pnpm architecture:check --changed`: exit 0, `violations: 0`, `new: 0` (berbeda dari K1-K6 yang mencatat `CanvasView.tsx`; baseline sekarang bersih). `oxfmt --check` pada 3 file yang disentuh lulus setelah diformat (diff hanya baris yang diubah).
+- Penyimpangan: tidak ada dari langkah K7. Catatan untuk K8: `claudeCliService.invalidateUsage()` tersedia lewat proxy channel `ServiceChannels.ClaudeCli` (tanpa channel/registrasi baru); kegagalan `invalidateUsage()` tidak pernah terjadi pada implementasi ini (selalu resolve), tetapi hook tetap sebaiknya menangani rejection defensif. Papan: baris K7 → `done`.
 
 ---
 

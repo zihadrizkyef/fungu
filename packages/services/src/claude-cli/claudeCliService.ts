@@ -208,7 +208,10 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
   let usageFetchedAt = 0;
   // Waktu percobaan gagal terakhir; dipakai untuk jeda 60 dtk (`USAGE_FAILURE_BACKOFF_MS`). 0 = tidak ada.
   let usageFailedAt = 0;
-  let pendingUsage: Promise<ClaudeCliUsage> | null = null;
+  // Generasi cache kuota: dinaikkan `invalidateUsage()`. Fetch yang dimulai sebelum invalidasi
+  // (generasi lama) tidak boleh menulis penanda throttle/jeda gagal untuk nilai baru.
+  let usageGeneration = 0;
+  let pendingUsage: { promise: Promise<ClaudeCliUsage>; generation: number } | null = null;
   let lastUsageOutcome: string | null = null;
 
   /** Logs once per outcome change (not per call); no percentages or account data. */
@@ -224,7 +227,7 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
    * 失败（超时、解析不到两行）时保留旧值并标记 stale，避免 UI 因一次失败闪成空白。
    * ENOENT 表示 CLI 已不存在，旧值也不再有效，因此清空缓存。
    */
-  const fetchUsage = async (): Promise<ClaudeCliUsage> => {
+  const fetchUsage = async (generation: number): Promise<ClaudeCliUsage> => {
     try {
       const result = await runClaude(command, ["-p", "/usage"], {
         cwd: tmpdir(),
@@ -241,17 +244,21 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
       const parsed = result.failed ? null : parseClaudeUsageText(result.stdout, new Date());
       if (parsed) {
         usageQuota = parsed;
-        usageFetchedAt = Date.now();
-        usageFailedAt = 0;
+        // 原因: invalidasi saat fetch berjalan berarti nilai ini mungkin mendahului giliran;
+        // jangan jadikan dasar throttle 30 dtk. Penanda hanya ditulis bila generasi masih sama.
+        if (generation === usageGeneration) {
+          usageFetchedAt = Date.now();
+          usageFailedAt = 0;
+        }
         logUsageOutcome("ok");
         return { quota: parsed, stale: false };
       }
-      usageFailedAt = Date.now();
+      if (generation === usageGeneration) usageFailedAt = Date.now();
       logUsageOutcome("failed");
       return { quota: usageQuota, stale: true };
     } catch (cause) {
       // Defensive: runClaude and the parser do not throw; keep the contract "never throws".
-      usageFailedAt = Date.now();
+      if (generation === usageGeneration) usageFailedAt = Date.now();
       logger.warn(undefined, "claude usage query threw", { error: String(cause) });
       return { quota: usageQuota, stale: true };
     }
@@ -269,13 +276,30 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
     if (!options.refresh && Date.now() - usageFailedAt < USAGE_FAILURE_BACKOFF_MS) {
       return Promise.resolve({ quota: usageQuota, stale: true });
     }
+    const generation = usageGeneration;
     // Single-flight: concurrent callers (several hovers, mount + timer) share one process.
-    if (!pendingUsage) {
-      pendingUsage = fetchUsage().finally(() => {
-        pendingUsage = null;
-      });
+    if (pendingUsage) {
+      if (pendingUsage.generation === generation) return pendingUsage.promise;
+      // 原因: pending milik generasi lama (dimulai sebelum invalidasi) tidak boleh dipakai ulang;
+      // tunggu selesai lalu panggil ulang supaya generasi baru tetap single-flight.
+      return pendingUsage.promise.then(() => getUsage(options));
     }
-    return pendingUsage;
+    const promise = fetchUsage(generation).finally(() => {
+      if (pendingUsage?.promise === promise) pendingUsage = null;
+    });
+    pendingUsage = { promise, generation };
+    return promise;
+  };
+
+  /**
+   * Menandai cache kuota basi setelah giliran Claude memakai kuota. Menaikkan generation dan
+   * mereset throttle sukses/jeda gagal tanpa spawn; `usageQuota` lama dipertahankan agar
+   * kegagalan berikutnya tetap mengembalikan nilai lama dengan `stale: true`.
+   */
+  const invalidateUsage = async (): Promise<void> => {
+    usageGeneration += 1;
+    usageFetchedAt = 0;
+    usageFailedAt = 0;
   };
 
   const getStatus = async (): Promise<ClaudeCliStatus> => {
@@ -403,5 +427,5 @@ export function createClaudeCliService(options: { command?: string } = {}): ICla
     logger.info(undefined, "claude login cancelled");
   };
 
-  return { getStatus, getModels, getUsage, login, cancelLogin };
+  return { getStatus, getModels, getUsage, invalidateUsage, login, cancelLogin };
 }

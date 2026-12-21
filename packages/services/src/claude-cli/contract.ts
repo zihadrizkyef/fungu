@@ -56,6 +56,12 @@ export interface IClaudeCliService {
    * Never throws: a failed attempt returns the previous value with `stale: true`.
    */
   getUsage(options?: { refresh?: boolean }): Promise<ClaudeCliUsage>;
+  /**
+   * Marks the account quota cache stale (e.g. after a Claude turn spent quota).
+   * The next `getUsage()` skips the 30 s success throttle and the 60 s failure backoff;
+   * this method never spawns `claude` itself. Single-flight still applies.
+   */
+  invalidateUsage(): Promise<void>;
 }
 
 export const IClaudeCliService = createServiceDescriptor<IClaudeCliService>(
