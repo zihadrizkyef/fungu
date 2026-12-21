@@ -12,6 +12,19 @@
   - Jangan menjalankan cek lengkap atas inisiatif sendiri; sarankan saja bila perubahan menyentuh protokol, schema DB, kebijakan arsitektur, atau hasil sinkron upstream.
 - Bagian di bawah ini adalah aturan bawaan ZCode dan tetap berlaku.
 
+## Istilah: dua jalur Claude
+
+Fungu awalnya hanya menjembatani Claude CLI; kini ada jalur kedua lewat Claude Agent SDK. Keduanya berdampingan dan berbeda kode:
+
+| Sebutan pengguna | Artinya | Id provider | Kode | Spec |
+| --- | --- | --- | --- | --- |
+| **"Claude Agent"** (juga "Claude SDK", "Claude sebagai model") | Model Claude dipakai sebagai **provider model biasa** di runtime ZCode lewat `query()` Claude Agent SDK; tool, izin, subagent, compaction milik ZCode; model `claude-agent/opus`, `claude-agent/sonnet`, `claude-agent/haiku` | `claude-agent` | `apps/zcode-cli/packages/adapters/src/model/claude-agent/`, layanan `IClaudeAgentService` (`claude-agent-service`) | [claude-sebagai-model.md](docs/fungu/claude-sebagai-model.md) |
+| **"Claude CLI"** (juga "Langganan Claude", "mesin luar Claude") | Proses `claude` sebagai **mesin luar** lewat jembatan `external-engine/` (bersama opencode); tool dan sesi milik Claude Code | `claude-cli` | `apps/zcode-cli/packages/bootstrap/src/claude-cli-runtime/`, `claudeCliService` | [claude-subscription.md](docs/fungu/claude-subscription.md) |
+
+- "Claude Agent" **bukan** subagent Claude Code dan **bukan** jalur mesin luar; aturan "satu jembatan" di bawah tidak berlaku untuknya (lihat aturan 5 spec-nya).
+- Yang dipakai bersama keduanya: login `claude` milik pengguna dan kuota langganan akun (`claudeCliService.getUsage`, [kuota-claude-akun.md](docs/fungu/kuota-claude-akun.md)).
+- Bila pengguna hanya menyebut "Claude" dan perubahannya menyentuh salah satu jalur saja, tanyakan jalurnya dulu.
+
 ## 核心原则
 
 - 新增或修改行为前，先更新对应 spec；目录不存在时按需创建。先明确产品规则、状态所有者、接口和验收场景，再实现代码。
@@ -45,7 +58,7 @@ App 业务单测已退役，不新增或恢复 App 业务单测 test/spec 或 `c
 
 测试入口以目标包当前的 `package.json` 和实际测试文件为准，不假定存在统一的单测或 E2E 命令。
 
-## Mesin luar (Claude, opencode) dipanggil lewat satu jembatan
+## Mesin luar (Claude CLI, opencode) dipanggil lewat satu jembatan
 
 - Fungu memanggil **Claude (`claude-cli`) dan opencode (`opencode-acp`) lewat satu jembatan yang sama**, bukan dua jalur terpisah. Jembatannya adalah registry engine + lapisan bersama `external-engine/`: runtime `apps/zcode-cli/packages/bootstrap/src/external-engine/`, UI `packages/ui/src/external-engine/`. Adapter per mesin (`claude-cli-runtime/`, `opencode-acp-runtime/`) hanya menerjemahkan protokolnya (proses, handshake, kirim prompt, batal, jawab izin, stream).
 - **Setiap fitur mesin luar baru wajib ditulis sekali di lapisan bersama dan diperiksa untuk kedua CLI** (Claude dan opencode). Bila fitur memang hanya masuk akal untuk satu mesin, nyatakan lewat capability di registry dengan alasan di spec — bukan dengan cabang `if (provider === "claude-cli")` / `if (provider === "opencode")`.

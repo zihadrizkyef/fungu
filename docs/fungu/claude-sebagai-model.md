@@ -77,7 +77,7 @@ Skenario penerimaan:
 
 ## Papan kerja
 
-Status: `todo` (C0, C1, C2, C4, dan C8 `done`). Satu task = satu sesi; baca spec ini dulu, kerjakan satu task, perbarui tabel dan Log. Buntu → `blocked` dengan alasan.
+Status: `todo` (C0–C6 dan C8 `done`; C7 dan C9 `todo`). Satu task = satu sesi; baca spec ini dulu, kerjakan satu task, perbarui tabel dan Log. Buntu → `blocked` dengan alasan.
 
 | ID | Task | Status | Bergantung | Risiko |
 | --- | --- | --- | --- | --- |
@@ -90,6 +90,7 @@ Status: `todo` (C0, C1, C2, C4, dan C8 `done`). Satu task = satu sesi; baca spec
 | C6 | Ganti model di tengah sesi (Claude Agent ↔ provider lain): riwayat, compaction, dan reasoning metadata tetap valid | done (2026-12-16; `pnpm typecheck`, `pnpm lint`, `architecture:check --changed`, tes `claude-agent` hijau; bug reasoning tanpa tanda tangan ke provider Anthropic diperbaiki; proses hidup lintas giliran sengaja tidak dipakai ulang, lihat Log C6) | C2 | tinggi |
 | C7 | Uji penerimaan jendela nyata (`pnpm dev:desktop:queue`): chat, izin, batal, subagent, ganti model, login; tutup dengan `pnpm dev:desktop:stop` | todo | C3, C5, C6 | sedang |
 | C8 | Cache prompt lintas giliran pengguna: `buildFreshContent` menjadi daftar blok stabil sebagai prefiks (bukan satu blob transkrip), lihat bagian "Cache prompt lintas giliran pengguna (C8)" | done (2026-12-21; tes adapter hijau, `pnpm typecheck` dan `pnpm lint` hijau; angka nyata menunggu pengguna membaca `model_usage`) | C6 | sedang |
+| C9 | Model subagent dari prompt: parameter `model` opsional di tool `Agent` (pola opencode), lihat bagian "Model subagent dari prompt (C9)" | todo | C3 | sedang |
 
 ## Keputusan C1
 
@@ -136,6 +137,28 @@ Skenario penerimaan:
 - A2: `native` pada model `forceLocal` tidak melempar galat, hasilnya `local`.
 - A3 (runtime asli + `query` tiruan): Claude hanya ditawari tool inti + dua tool kontrol; `LocalToolSearch` mengembalikan skema tool MCP, lalu `DeferredToolCall` mengeksekusi tool itu lewat runtime ZCode dan hasilnya sampai ke Claude.
 - Pengguna memastikan di aplikasi: panel konteks (porsi "MCP tools" turun dari ~67% ke hampir 0, nama tool muncul di pesan) dan `input_tokens` per `main_turn` di tabel `model_usage` pada `~/.zcode/cli/db/db.sqlite` turun dari ~128K ke kisaran puluhan ribu (tool inti + prompt).
+
+## Model subagent dari prompt (C9)
+
+Dicatat 2026-12-21; menutup "Keputusan terbuka" C3 dengan pilihan (2): pengguna memilih pola opencode. Bukti masalah: prompt "subagent sonnet" dari induk Claude Agent tetap berjalan dengan Opus. Profil `~/.zcode/agents/sonnet-worker.md` dengan `model: sonnet` (tanpa provider) dibuang diam-diam oleh `parseSubagentMarkdownSelection` (`packages/shared/src/subagent-markdown-selection.ts`), jadi anak mewarisi model induk. Membuat profil per model untuk setiap kebutuhan tidak praktis.
+
+Acuan opencode (`opencode-ref/packages/core/src/tool/plugin/subagent.ts`): tool subagent punya `model` opsional berformat `providerID/modelID[#variant]`, divalidasi sebagai model chat yang tersedia. Prioritasnya: `model` eksplisit, lalu model profil agent, lalu model induk. Deskripsi parameter: "NEVER set this unless the user explicitly asks for a particular model… Do not guess the ID: look the model up with the models tool, filtering to your own provider first." Deskripsi `agent` mengarahkan nama subagent yang tidak dikenal (mis. "haiku") ke parameter `model`.
+
+Aturan:
+
+1. Tool `Agent` ZCode mendapat parameter opsional `model` (string `providerId/modelId`). Nama telanjang (`sonnet`) diselesaikan dalam provider sesi induk, sama seperti `subagent_model` workflow (`resolveModelReference`, katalog registri). ID yang tidak ada → tool gagal dengan pesan yang menyebut `ListModels`; tidak pernah jatuh diam-diam ke model induk (sejalan `subagent-selection.ts`).
+2. Prioritas: `model` panggilan > `modelSelection` profil > model induk. Override off-peak (`subagentModelOverride`) tetap menang atas semuanya seperti sekarang.
+3. Kekhawatiran upstream (komentar `contracts/src/tools/agent.ts`: tool call lama di riwayat terus menghasilkan override basi) ditangani dengan deskripsi parameter gaya opencode: isi hanya bila pengguna meminta model tertentu secara eksplisit, cari ID lewat `ListModels`. `ListModels` harus terjangkau dari induk Claude Agent (lewat ToolSearch Local bila tertunda).
+4. Berlaku untuk semua provider: perubahan skema di kode bersama tanpa cabang `claude-agent` (aturan 5). Pemetaan akun/kunci tetap lewat resolusi seleksi yang sama dengan profil.
+5. Skema `AgentInputSchema` dan `AgentInputWithBackgroundSchema` berubah bersama; urutan field lama dipertahankan dan `model` ditaruh terakhir agar cache prompt (C8) hanya pecah sekali.
+
+Skenario penerimaan:
+
+- S1 (runtime asli + `query` tiruan, pola `claude-agent-subagent.test.ts`): induk Claude Agent memanggil `Agent` dengan `model: "claude-agent/haiku"` tanpa profil bermodel → `SubagentSpawned`, anak berjalan dengan model haiku (proses `claude` terpisah).
+- S2: `model: "sonnet"` dari induk `claude-agent/opus` → diselesaikan ke `claude-agent/sonnet`.
+- S3: ID tak dikenal → tool gagal dengan pesan yang menyebut `ListModels`; anak tidak dibuat.
+- S4: tanpa `model` → perilaku sama seperti sekarang (profil, lalu induk); tes C3 tetap hijau.
+- S5 (jendela nyata, ikut C7): prompt "buat subagent haiku, cari tahu X" → panel subagent menunjukkan model haiku.
 
 ## Log
 
