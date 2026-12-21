@@ -209,6 +209,8 @@ async function createHarness(options: {
   claudeScripts: FakeScript[];
   modelStreaming?: "on" | "off";
   compact?: boolean;
+  /** Default true (fixture lama). Produksi: `claudeAgentProvider.ts` menetapkan false, konteks awal ZCode jadi pesan user. */
+  midConversationSystem?: boolean;
 }) {
   const root = await mkdtemp(join(tmpdir(), "zcode-claude-agent-switch-"));
   const store = await createSqliteSessionStore({ dbPath: join(root, "session.sqlite") });
@@ -246,7 +248,10 @@ async function createHarness(options: {
   const modelConfig = createRegistryModelConfig(
     parseModelConfig({
       enabled: true,
-      properties: createTestModelProperties(),
+      properties: createTestModelProperties(
+        {},
+        { supportsMidConversationSystem: options.midConversationSystem ?? true },
+      ),
       optionSpecs: {
         reasoningLevel: { values: ["disabled"], map: "{}" },
         maxOutputTokens: { max: 32_000, map: '{"max_tokens": maxOutputTokens}' },
@@ -828,12 +833,13 @@ describe("C6: lampiran dan hasil tool non-teks diubah menjadi masukan Claude Age
       },
       user("what did you see?"),
     ] as Prompt);
-    const transcript = (content[0] as { text: string }).text;
-    expect(transcript).toContain("[attachment omitted: old.png]");
-    expect(transcript).toContain(
+    const texts = (content as Array<{ text: string }>).map((block) => block.text);
+    expect(texts[1]).toBe("[user]\n[attachment omitted: old.png]");
+    // Rentetan assistant+tool satu blok; pesan user terakhir berlabel seperti saat ia menjadi riwayat.
+    expect(texts[2]).toContain(
       "[tool result for screenshot (id t1)]\ncaptured\n[image-data omitted]\n[custom omitted]",
     );
-    expect(content[1]).toEqual({ type: "text", text: "what did you see?" });
+    expect(texts.at(-1)).toBe("[user]\nwhat did you see?");
   });
 
   it("hasil tool yang dikembalikan ke Claude: teks dan gambar base64 diteruskan, sisanya jadi catatan", () => {
@@ -895,5 +901,54 @@ describe.skipIf(process.env.FUNGU_CLAUDE_AGENT_LIVE !== "1")("C6 live: riwayat p
     const text = result.content.map((part) => (part.type === "text" ? part.text : "")).join("");
     process.stdout.write(`[claude-agent-c6-live] finish=${JSON.stringify(result.finishReason)} text=${JSON.stringify(text)}\n`);
     expect(text.toLowerCase()).toContain("persimmon");
+  });
+});
+
+describe("C8: cache prompt lintas giliran pengguna (runtime ZCode asli, konfigurasi produksi)", () => {
+  const blockTexts = (run: FakeRun) =>
+    (run.firstContent as Array<{ type: string; text?: string }>).map((block) =>
+      block.type === "text" ? (block.text ?? "") : `<${block.type}>`,
+    );
+
+  it("tiap giliran pengguna baru diawali persis blok giliran sebelumnya; yang baru hanya balasan dan pesan user", async () => {
+    await withHarness(
+      {
+        midConversationSystem: false,
+        claudeScripts: [
+          claudeTextTurn("t1", "answer one"),
+          claudeTodoTurn("toolu_cache_1", "t2", "answer two with a tool"),
+          claudeTextTurn("t3", "answer three"),
+        ],
+      },
+      async (h) => {
+        await h.turn("first question");
+        await h.turn("write a todo list");
+        await h.turn("third question");
+        // Giliran 2 memakai satu proses untuk putaran tool (lanjutan), jadi proses baru ada di awal tiap giliran: 0, 1, 2.
+        expect(h.fake.runs).toHaveLength(3);
+        const [first, second, third] = h.fake.runs.map(blockTexts) as [string[], string[], string[]];
+        // Konteks awal ZCode (Environment, daftar agent/skill, tanggal) ikut sebagai blok sendiri-sendiri, bukan blob.
+        expect(first.length).toBeGreaterThan(2);
+        expect(first[0]).toContain("The conversation so far follows");
+        expect(first.at(-1)).toMatch(/^\[user\]\n/);
+        // Prefiks identik byte per byte (inilah syarat cache hit), lalu hanya tambahan di ekor.
+        expect(second.slice(0, first.length)).toEqual(first);
+        expect(third.slice(0, second.length)).toEqual(second);
+        // Giliran 2 menambah: rentetan assistant (satu blok) + pesan user baru (dan paling banyak lampiran giliran).
+        const added = second.slice(first.length);
+        expect(added[0]).toContain("[assistant]\nanswer one");
+        expect(added.join("\n")).toContain("[user]\nwrite a todo list");
+        // Giliran 3: balasan + tool call + hasilnya menjadi SATU blok assistant+tool.
+        const addedThird = third.slice(second.length);
+        const toolRun = addedThird.find((text) => text.includes("[assistant called tool TodoWrite"));
+        expect(toolRun).toBeDefined();
+        expect(toolRun).toContain("[tool result for TodoWrite");
+        expect(toolRun).toContain("[assistant]\nanswer two with a tool");
+        expect(addedThird.join("\n")).toContain("[user]\nthird question");
+        // System tetap sama antar giliran (bukan bagian yang berubah-ubah).
+        const systems = h.fake.runs.map((run) => run.options.systemPrompt);
+        expect(new Set(systems).size).toBe(1);
+      },
+    );
   });
 });

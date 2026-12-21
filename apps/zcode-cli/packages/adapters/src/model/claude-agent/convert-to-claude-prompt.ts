@@ -1,12 +1,15 @@
 // ============================================================
-// Prompt `LanguageModelV3` -> masukan Claude Agent (docs/fungu/claude-sebagai-model.md, C2)
+// Prompt `LanguageModelV3` -> masukan Claude Agent (docs/fungu/claude-sebagai-model.md, C2 dan C8)
 // ============================================================
 //
 // Proses `claude` baru tidak punya riwayat. ZCode mengirim SELURUH riwayat di tiap `doStream`,
-// jadi untuk proses baru riwayat sebelum pesan terakhir dikirim sebagai transkrip teks di dalam
-// pesan user pertama. Thinking lama tidak dikirim ulang (tanda tangannya terikat pada proses/prompt
-// asal). Menyambung proses yang sudah hidup (hasil tool) tidak memakai transkrip sama sekali:
-// hanya hasil tool yang dikirim lewat server MCP.
+// jadi untuk proses baru riwayat dikirim sebagai daftar blok teks di dalam pesan user pertama
+// (`buildFreshContent`). Bentuk daftar itu sengaja DETERMINISTIK dan STABIL SEBAGAI PREFIKS (C8):
+// satu blok per pesan user, satu blok per rentetan assistant+tool, blok pembuka konstan. Cache
+// prompt hanya cocok pada batas blok yang byte-nya identik dari awal, jadi giliran N+1 membaca
+// semua blok giliran N dari cache dan hanya menulis balasan assistant + pesan user yang baru.
+// Thinking lama tidak dikirim ulang (tanda tangannya terikat pada proses/prompt asal). Menyambung proses yang
+// sudah hidup (hasil tool) tidak memakai transkrip sama sekali: hanya hasil tool yang dikirim lewat server MCP.
 //
 // Ganti model di tengah sesi (C6): ZCode memiliki riwayat kanonis, jadi proses `claude` selalu bisa dibangun
 // ulang dari prompt ini, apa pun provider yang menulis riwayatnya. Reasoning dari siapa pun (Claude Agent
@@ -73,29 +76,54 @@ export function toolCallIdsInHistory(conversation: readonly LanguageModelV3Messa
   return ids;
 }
 
-const TRANSCRIPT_PREAMBLE =
-  "Earlier turns of this conversation, as a transcript for context only. " +
-  "Do not repeat it and do not imitate its bracketed labels; reply only to what follows the transcript.";
+/**
+ * Blok pembuka KONSTAN: bagian dari prefiks cache, jangan diubah per request (tanpa waktu, id, atau
+ * data riwayat). Mengubah teksnya sekali membuang cache semua sesi yang berjalan, jadi ubah hanya bila perlu.
+ */
+const CONVERSATION_PREAMBLE =
+  "The conversation so far follows as labelled blocks: [user], [assistant], [tool result ...]. " +
+  "The labels are markup for you only: do not repeat or imitate them. " +
+  "Reply as the assistant to the latest [user] block.";
+const CONTINUE_NOTE = "Continue from the transcript above.";
+const USER_LABEL = "[user]";
 
-/** Isi pesan user pertama untuk proses `claude` baru: transkrip riwayat (bila ada) + pesan terakhir. */
+/**
+ * Isi pesan user pertama untuk proses `claude` baru.
+ *
+ * Perbaikan C8 (cache prompt): dulu seluruh riwayat diratakan menjadi SATU blok `<transcript>` yang isinya
+ * berubah di tiap giliran, diikuti pesan terakhir mentah. Cache prompt Anthropic hanya cocok pada batas blok
+ * yang identik dari awal, jadi seluruh bagian pesan (konteks awal ZCode ~12K token + riwayat) ditulis ulang
+ * di setiap giliran pengguna (terukur 11,7K-14K token cache write per giliran, 6x Claude Code). Sekarang
+ * tiap pesan menjadi blok sendiri dan pesan user terakhir memakai label yang sama dengan saat ia nanti
+ * menjadi riwayat, sehingga blok giliran N persis sama di giliran N+1. Rentetan assistant+tool digabung
+ * satu blok supaya satu giliran dengan puluhan langkah tool tidak melewati batas telusur ~20 blok API.
+ */
 export function buildFreshContent(
   conversation: readonly LanguageModelV3Message[],
 ): ClaudeAgentUserContent {
-  const last = conversation.at(-1);
-  const endsWithUser = last?.role === "user";
-  const history = endsWithUser ? conversation.slice(0, -1) : conversation;
-  const blocks: ClaudeContentBlock[] = [];
-  if (history.length > 0) {
-    blocks.push({
-      type: "text",
-      text: `${TRANSCRIPT_PREAMBLE}\n<transcript>\n${history.map(renderMessage).filter(Boolean).join("\n\n")}\n</transcript>`,
-    });
-  }
-  if (endsWithUser) blocks.push(...userBlocks(last));
-  else if (history.length > 0) {
-    blocks.push({ type: "text", text: "Continue from the transcript above." });
-  }
-  if (blocks.length === 0) blocks.push({ type: "text", text: "" });
+  const only = conversation.length === 1 ? conversation[0] : undefined;
+  // Satu pesan user tanpa riwayat (judul, verifier, probe): tidak ada prefiks yang perlu dijaga.
+  if (only?.role === "user") return userBlocks(only);
+  if (conversation.length === 0) return [{ type: "text", text: "" }];
+
+  const blocks: ClaudeContentBlock[] = [{ type: "text", text: CONVERSATION_PREAMBLE }];
+  let run: string[] = [];
+  const flushRun = () => {
+    const text = run.filter(Boolean).join("\n\n");
+    if (text) blocks.push({ type: "text", text });
+    run = [];
+  };
+  const lastIndex = conversation.length - 1;
+  conversation.forEach((message, index) => {
+    if (message.role === "assistant" || message.role === "tool") {
+      run.push(renderMessage(message));
+      return;
+    }
+    flushRun();
+    if (message.role === "user") blocks.push(...labelledUserBlocks(message, index === lastIndex));
+  });
+  flushRun();
+  if (conversation[lastIndex]!.role !== "user") blocks.push({ type: "text", text: CONTINUE_NOTE });
   return blocks;
 }
 
@@ -110,6 +138,41 @@ function userBlocks(message: UserMessage): ClaudeContentBlock[] {
     }
     blocks.push(fileBlock(part));
   }
+  return blocks;
+}
+
+/**
+ * Pesan user dengan label `[user]`. Untuk pesan yang hanya berisi teks hasilnya byte-identik dengan
+ * `renderMessage` (bentuk saat pesan itu menjadi riwayat); itu yang menjaga prefiks cache. Gambar hanya
+ * menjadi blok gambar bila `forwardImages` (pesan user terakhir); selain itu catatan teks.
+ */
+function labelledUserBlocks(message: UserMessage, forwardImages: boolean): ClaudeContentBlock[] {
+  const blocks: ClaudeContentBlock[] = [];
+  let lines: string[] = [];
+  let labelled = false;
+  const flushText = () => {
+    if (labelled && lines.length === 0) return;
+    blocks.push({
+      type: "text",
+      text: `${labelled ? "" : `${USER_LABEL}\n`}${lines.join("\n")}`,
+    });
+    labelled = true;
+    lines = [];
+  };
+  for (const part of message.content) {
+    if (part.type === "text") {
+      lines.push(part.text);
+      continue;
+    }
+    const block = forwardImages ? fileBlock(part) : undefined;
+    if (block?.type === "image") {
+      flushText();
+      blocks.push(block);
+    } else {
+      lines.push(fileNote(part));
+    }
+  }
+  flushText();
   return blocks;
 }
 
