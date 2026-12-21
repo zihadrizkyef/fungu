@@ -61,7 +61,8 @@ const CLAUDE_AGENT_ISOLATION_ENV: Readonly<Record<string, string | undefined>> =
   CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
   DISABLE_AUTO_COMPACT: "1",
   CLAUDE_CODE_ENABLE_AWAY_SUMMARY: "0",
-  // Tool kita selalu dimuat penuh; pencarian tool menunda tool MCP di balik tool tambahan.
+  // Pencarian tool milik Claude Code mati: penundaan tool MCP/non-inti dilakukan runtime ZCode lewat
+  // ToolSearch Local (capability `toolSearch.forceLocal`), jadi yang sampai ke sini sudah daftar ringkas.
   ENABLE_TOOL_SEARCH: "false",
   CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1",
   CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK: "1",

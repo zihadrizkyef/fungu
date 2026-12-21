@@ -48,6 +48,12 @@ Agent 卡片的“执行失败”hover 仍只显示原文；只影响新产生�
   `PostToolUseFailure:<ToolName> hook additional context:`。tool_result 字节、`is_error`、`ToolCallResult` 事件和 UI 不变
   （hooks.md「失败的定义」）。
 
+## Claude Agent 强制 Local ToolSearch（2026-12-21，Fungu）
+
+只改请求投影：`Model.requestCapabilities.toolSearch.forceLocal` 为 true 的模型（Claude Agent）无论 App 设置如何都走 Local ToolSearch，
+MCP 与 `shouldDefer` 工具不再每个请求发送完整 schema，核心工具保持常驻。工具名、输入/输出 schema、描述、权限、Hook、事件、持久化与
+V4/UI 投影不变；升级后该 provider 第一个请求的 tools 段变化一次。链路与回归见 [19-tool-search.md](19-tool-search.md)「Fungu：模型级 forceLocal」。
+
 ## Skill 结果的工作流工具未激活提示（2026-11-21）
 
 只改 `Skill` 工具结果的模型可见文本，且只在一种情况下：会话的动态工作流 mode 为 onDemand、工具面尚未激活、

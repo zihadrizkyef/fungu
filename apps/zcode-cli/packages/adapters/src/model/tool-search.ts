@@ -35,9 +35,15 @@ export function toolSearchHeaders(headers: Record<string, string> | undefined, e
 export function resolveModelRequestCapabilities(
   apiType: string,
   access: { type: string; mode?: string },
+  /** Fungu：provider 为 Claude Agent 时，只用 Local ToolSearch 推迟 MCP/非核心工具（docs/fungu/claude-sebagai-model.md）。 */
+  options: { readonly forceLocalToolSearch?: boolean } = {},
 ): NonNullable<Model["requestCapabilities"]> {
+  const toolSearch = resolveToolSearchCapability(apiType, access);
   return {
-    toolSearch: resolveToolSearchCapability(apiType, access),
+    toolSearch: options.forceLocalToolSearch
+      ? // 原生 tool_reference/defer_loading 无法穿过 Claude Agent SDK，因此协议不支持；改由 Local 推迟工具。
+        Object.freeze({ protocolSupported: false, defaultEnabled: false, forceLocal: true })
+      : toolSearch,
     // 只在 Anthropic Messages 协议把提醒并入 tool result；OpenAI 兼容协议保持独立的 user 消息。
     foldRemindersIntoToolResults: apiType === ANTHROPIC_MESSAGES_API_TYPE,
     // Anthropic Messages 的请求不带没有可见内容（只有思考和空白文字）的回复，由 core 投影第一步删除。

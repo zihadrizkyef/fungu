@@ -110,6 +110,11 @@ export const ToolSearchOutputJsonSchema = toToolJsonSchema(ToolSearchOutputSchem
 export interface ToolSearchCapability {
   readonly protocolSupported: boolean;
   readonly defaultEnabled: boolean;
+  /**
+   * Fungu：provider 每个请求都把整段 tools 计入订阅额度（Claude Agent），且无法承载原生 tool_reference。
+   * 为 true 时模式一律解析为 local（只要模型支持 tool call），不受 App 设置 off/native 影响。
+   */
+  readonly forceLocal?: boolean;
 }
 export interface ToolSearchCandidate {
   readonly name: string;

@@ -297,6 +297,7 @@ export class AiSdkModelAdapter {
       requestCapabilities: resolveModelRequestCapabilities(
         options.providerConfig.api.type,
         options.providerConfig.access,
+        { forceLocalToolSearch: resolved.providerKind === "claude-agent" },
       ),
       providerId: resolved.providerId,
       modelId: resolved.modelId,
