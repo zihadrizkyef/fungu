@@ -19,6 +19,7 @@ import {
   hasModelUsage,
   isCoreError,
   isInputPreemptionAbortReason,
+  parseModelSelectionValue,
   traceContextToLogContext,
   withAgentFailureHandback,
   type AgentBackgroundedOutput,
@@ -28,6 +29,7 @@ import {
   type CoreError,
   type InputPreemptionHandling,
   type Logger,
+  type ModelSelection,
   type ModelUsage,
   type SessionEvent,
   type SessionId,
@@ -1026,6 +1028,14 @@ function createAutoBackgroundTimer(
   };
 }
 
+/** Agent 调用点名的模型替换 profile 的选择，之后与 profile 选型走同一条解析路径。 */
+function withRequestedModel(
+  profile: AgentProfile,
+  modelSelection: ModelSelection | undefined,
+): AgentProfile {
+  return modelSelection ? { ...profile, modelSelection } : profile;
+}
+
 function resolveAgentProfileForRequest(
   profiles: readonly AgentProfile[],
   request: SubagentRunRequest,
@@ -1034,7 +1044,7 @@ function resolveAgentProfileForRequest(
   if (resolution.kind === "matched") {
     const { profile } = resolution;
     return {
-      profile,
+      profile: withRequestedModel(profile, request.modelSelection),
       request:
         profile.name === request.agentType
           ? request
@@ -1333,7 +1343,8 @@ async function resumeTerminalAgentInBackground(
   sendOptions: SubagentSendMessageOptions | undefined,
   track: <T>(work: Promise<T>, critical?: boolean) => Promise<T>,
 ): Promise<SubagentSendMessageResult> {
-  const profile = profiles.find((candidate) => candidate.name === task.agentType);
+  const definition = profiles.find((candidate) => candidate.name === task.agentType);
+  const profile = definition && withRequestedModel(definition, task.modelSelection);
   if (!profile) {
     return createSendMessageFailure(
       request,
@@ -1350,6 +1361,7 @@ async function resumeTerminalAgentInBackground(
     // 修复原因：恢复时用 summary 作描述，完成通知和卡片标题都会变成这次消息的摘要。
     description: task.description,
     prompt: request.message,
+    ...(task.modelSelection ? { modelSelection: task.modelSelection } : {}),
     workingDirectory: request.workingDirectory,
     workspaceRoot: request.workspaceRoot,
     trace: request.trace,
@@ -1514,6 +1526,7 @@ async function restoreLocalAgentTaskFromRunMetadata(
     childSessionId: run.childSessionId,
     description: run.description ?? "",
     isBackgrounded: true,
+    ...(run.modelSelection ? { modelSelection: run.modelSelection } : {}),
     notified: true,
     outputFile,
     parentSessionId: request.sessionId,
@@ -1957,6 +1970,7 @@ function createRuntimeTaskSnapshot(input: {
     childSessionId: input.lifecycle.childSessionId,
     description: input.request.description,
     isBackgrounded: input.isBackgrounded,
+    ...(input.request.modelSelection ? { modelSelection: input.request.modelSelection } : {}),
     outputFile: input.lifecycle.outputFile,
     parentToolCallId: input.request.parentToolCallId,
     parentSessionId: input.request.sessionId,
@@ -2597,6 +2611,7 @@ export interface SubagentRunMetadata {
   description?: string;
   parentSessionId?: string;
   profileId?: string;
+  modelSelection?: ModelSelection;
 }
 
 /** Agent 工具结算时一起写进 part.metadata 的结构化事实（后台启动另有 background）。 */
@@ -2686,6 +2701,7 @@ async function readMetadataIn(
     const description = nonEmptyString(metadata.description);
     const parentSessionId = nonEmptyString(metadata.parentSessionId);
     const profileId = nonEmptyString(metadata.profileId);
+    const modelSelection = parseModelSelectionValue(metadata.modelSelection);
     return {
       status: metadata.status as SubagentRunMetadataStatus,
       ...(resumedAt !== undefined ? { resumedAt } : {}),
@@ -2694,6 +2710,7 @@ async function readMetadataIn(
       ...(description ? { description } : {}),
       ...(parentSessionId ? { parentSessionId } : {}),
       ...(profileId ? { profileId } : {}),
+      ...(modelSelection ? { modelSelection } : {}),
     };
   } catch {
     return undefined;
@@ -2726,6 +2743,7 @@ async function writeAgentMetadataFile(
         cwd: request.workingDirectory,
         description: request.description,
         metadataFile: lifecycle.metadataFile,
+        modelSelection: request.modelSelection,
         outputFile: lifecycle.outputFile,
         parentSessionId: request.sessionId,
         parentToolUseId: request.parentToolCallId,

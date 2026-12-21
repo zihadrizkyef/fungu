@@ -17,25 +17,37 @@ export type AgentType = string;
 
 // Agent 总在后台运行时（开关打开，缺省）的输入，没有 run_in_background（07-subagent.md「ZCode 当前实现」）。
 // 不能改成 strict：模型和插件指令仍会传这个字段，非 strict 的解析把它丢掉，不报参数错误。
-export const AgentInputSchema = z.object({
+const AgentBaseInputSchema = z.object({
   description: z.string().describe("A short (3-5 word) description of the task"),
   prompt: z.string().describe("The task for the agent to perform"),
   subagent_type: z
     .string()
     .optional()
     .describe("The type of specialized agent to use for this task"),
-  // subagent 模型由 Settings / Markdown profile 统一决定；若把调用级
-  // model 暴露给父模型，历史 tool call 会持续生成旧 override 并覆盖当前配置。
 });
 
+// Fungu C9（docs/fungu/claude-sebagai-model.md）：调用级 model。上游为避免历史 tool call 持续生成
+// 旧 override 而不暴露它；这里用描述限定「仅当用户点名模型时填写」。
+const AgentModelInputShape = {
+  model: z
+    .string()
+    .optional()
+    .describe(
+      "Model for this agent, as `providerId/modelId` (or a bare model id of the current provider). NEVER set this unless the user explicitly asks for a particular model. Do not guess the id: look it up with ListModels, preferring the current provider. If the user names a model where an agent type is expected (for example \"a haiku agent\"), pass it here, not in subagent_type.",
+    ),
+};
+
+export const AgentInputSchema = AgentBaseInputSchema.extend(AgentModelInputShape);
+
 // 开关关闭时的输入：可选 run_in_background，省略时前台。字段排在最后，与开关出现前的 schema 字节相同。
-export const AgentInputWithBackgroundSchema = AgentInputSchema.extend({
+export const AgentInputWithBackgroundSchema = AgentBaseInputSchema.extend({
   run_in_background: z
     .boolean()
     .optional()
     .describe(
       "Set to true to run this agent in the background. You will be notified when it completes.",
     ),
+  ...AgentModelInputShape,
 });
 
 export type AgentInput = z.infer<typeof AgentInputWithBackgroundSchema>;
@@ -185,6 +197,7 @@ export const AgentErrorCode = {
   SUBAGENT_UNAVAILABLE: "agent_subagent_unavailable",
   BACKGROUND_UNAVAILABLE: "agent_background_unavailable",
   UNKNOWN_AGENT_TYPE: "agent_unknown_type",
+  MODEL_UNRESOLVED: "agent_model_unresolved",
   CHILD_RUNTIME_FAILED: "agent_child_runtime_failed",
 } as const;
 

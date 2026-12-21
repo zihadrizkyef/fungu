@@ -38,8 +38,8 @@ const LIST_MODELS_ERROR_CODE = { CATALOG_UNAVAILABLE: 31 } as const;
 const LIST_MODELS_DESCRIPTION = [
   "Lists the models this host has configured, so another tool can be pointed at one.",
   "",
-  "- Each row's `id` (`providerId/modelId`) pastes verbatim into the `model` field of CreateSession, or the `subagent_model` field of CreateWorkflow or AmendWorkflow. Append `$<level>` to pick a reasoning level from that row's `reasoningLevels`.",
-  "- This tool does NOT change the model you are running on, and no tool changes an existing session's model. It only picks the model for a session or a workflow subagent you are about to create.",
+  "- Each row's `id` (`providerId/modelId`) pastes verbatim into the `model` field of Agent or CreateSession, or the `subagent_model` field of CreateWorkflow or AmendWorkflow. Append `$<level>` to pick a reasoning level from that row's `reasoningLevels`.",
+  "- This tool does NOT change the model you are running on, and no tool changes an existing session's model. It only picks the model for a session, a subagent, or a workflow subagent you are about to create.",
   "- The model the session is on right now is marked `[current]`. Omitting the field uses the configured default, which is not necessarily that one.",
   "- A row marked `disabled` cannot be used (no API key, disabled by policy). Resolve that with the user rather than picking around it silently.",
 ].join("\n");

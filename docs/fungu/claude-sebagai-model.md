@@ -77,7 +77,7 @@ Skenario penerimaan:
 
 ## Papan kerja
 
-Status: `todo` (C0–C6 dan C8 `done`; C7 dan C9 `todo`). Satu task = satu sesi; baca spec ini dulu, kerjakan satu task, perbarui tabel dan Log. Buntu → `blocked` dengan alasan.
+Status: `todo` (C0–C6, C8, dan C9 `done`; C7 `todo`). Satu task = satu sesi; baca spec ini dulu, kerjakan satu task, perbarui tabel dan Log. Buntu → `blocked` dengan alasan.
 
 | ID | Task | Status | Bergantung | Risiko |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Status: `todo` (C0–C6 dan C8 `done`; C7 dan C9 `todo`). Satu task = satu sesi;
 | C6 | Ganti model di tengah sesi (Claude Agent ↔ provider lain): riwayat, compaction, dan reasoning metadata tetap valid | done (2026-12-16; `pnpm typecheck`, `pnpm lint`, `architecture:check --changed`, tes `claude-agent` hijau; bug reasoning tanpa tanda tangan ke provider Anthropic diperbaiki; proses hidup lintas giliran sengaja tidak dipakai ulang, lihat Log C6) | C2 | tinggi |
 | C7 | Uji penerimaan jendela nyata (`pnpm dev:desktop:queue`): chat, izin, batal, subagent, ganti model, login; tutup dengan `pnpm dev:desktop:stop` | todo | C3, C5, C6 | sedang |
 | C8 | Cache prompt lintas giliran pengguna: `buildFreshContent` menjadi daftar blok stabil sebagai prefiks (bukan satu blob transkrip), lihat bagian "Cache prompt lintas giliran pengguna (C8)" | done (2026-12-21; tes adapter hijau, `pnpm typecheck` dan `pnpm lint` hijau; angka nyata menunggu pengguna membaca `model_usage`) | C6 | sedang |
-| C9 | Model subagent dari prompt: parameter `model` opsional di tool `Agent` (pola opencode), lihat bagian "Model subagent dari prompt (C9)" | todo | C3 | sedang |
+| C9 | Model subagent dari prompt: parameter `model` opsional di tool `Agent` (pola opencode), lihat bagian "Model subagent dari prompt (C9)" | done (2026-12-22; S1–S4, S6, S7 hijau; S5 jendela nyata ikut C7) | C3 | sedang |
 
 ## Keputusan C1
 
@@ -151,6 +151,8 @@ Aturan:
 3. Kekhawatiran upstream (komentar `contracts/src/tools/agent.ts`: tool call lama di riwayat terus menghasilkan override basi) ditangani dengan deskripsi parameter gaya opencode: isi hanya bila pengguna meminta model tertentu secara eksplisit, cari ID lewat `ListModels`. `ListModels` harus terjangkau dari induk Claude Agent (lewat ToolSearch Local bila tertunda).
 4. Berlaku untuk semua provider: perubahan skema di kode bersama tanpa cabang `claude-agent` (aturan 5). Pemetaan akun/kunci tetap lewat resolusi seleksi yang sama dengan profil.
 5. Skema `AgentInputSchema` dan `AgentInputWithBackgroundSchema` berubah bersama; urutan field lama dipertahankan dan `model` ditaruh terakhir agar cache prompt (C8) hanya pecah sekali.
+6. Model panggilan melekat pada subagent itu: melanjutkannya lewat `SendMessage` (termasuk setelah aplikasi dibuka ulang) tetap memakai model yang sama. Disimpan di task runtime dan `metadata.json`.
+7. `ListModels` terdaftar di sesi yang punya tool `Agent`, juga saat workflow dinamis dimatikan.
 
 Skenario penerimaan:
 
@@ -158,6 +160,8 @@ Skenario penerimaan:
 - S2: `model: "sonnet"` dari induk `claude-agent/opus` → diselesaikan ke `claude-agent/sonnet`.
 - S3: ID tak dikenal → tool gagal dengan pesan yang menyebut `ListModels`; anak tidak dibuat.
 - S4: tanpa `model` → perilaku sama seperti sekarang (profil, lalu induk); tes C3 tetap hijau.
+- S6: subagent bermodel panggilan yang sudah selesai dilanjutkan lewat `SendMessage` → tetap memakai model itu.
+- S7: `model` panggilan menang atas `model` profil agent.
 - S5 (jendela nyata, ikut C7): prompt "buat subagent haiku, cari tahu X" → panel subagent menunjukkan model haiku.
 
 ## Log
@@ -205,3 +209,4 @@ Skenario penerimaan:
 
 - 2026-12-21 (C8, cache prompt lintas giliran): bukti: `model_usage` sesi nyata (giliran 1 tulis 127.893/baca 0; giliran 2 tulis 11.703/baca 116.258; sesi lain tiap giliran baru menulis 11,7K sampai 14K, di dalam putaran tool hanya sekitar 1,8K; sesi tool-berat menulis sekitar 150K per giliran). Isi sesi: pesan awal dari ZCode (Environment, model, daftar agent, daftar skill, AGENTS.md, tanggal) sekitar 11,7K token berupa pesan user, jadi masuk blob transkrip. Prompt snapshot menunjukkan system hanya 3 blok kecil (stabil), dan `claudeAgentProvider.ts` menetapkan `supportsMidConversationSystem: false`, jadi tidak ada pesan system tengah-percakapan yang menggeser system. Perbaikan di `convert-to-claude-prompt.ts` (`buildFreshContent`): blok per pesan, label seragam untuk pesan user terakhir, rentetan assistant+tool satu blok; lihat aturan di bagian C8. Opsi proses hidup lintas giliran ditimbang dan tidak dipilih (alasan C6 (4) masih berlaku: ZCode pemilik riwayat, compaction/rewind/edit/ganti model memaksa pembuktian prefiks dan rebuild).
 - 2026-12-21 (tool MCP ditunda): token input ~128K per request disebabkan skema tool MCP (~86K) terkirim penuh tiap giliran; diselesaikan dengan memaksa ToolSearch Local ZCode untuk model Claude Agent lewat capability `toolSearch.forceLocal` (bagian "Tool ditunda (ToolSearch lokal)"). Tanpa perubahan pada proses/opsi `claude`.
+- 2026-12-22 (C9): tool `Agent` menerima `model`; diselesaikan `resolveModelReference` di handler, lalu menggantikan `modelSelection` profil di `subagent/runner.ts`. Tes: `claude-agent*` 72 lulus (4 live dilewati); `contracts` 345 lulus; `core` 69 gagal identik dengan baseline (path Windows); `bootstrap` flaky saat paralel (398 gagal di kedua sisi), berkas yang berbeda lulus 161/161 bila serial. Peringatan: tes `bootstrap` menulis ke `~/.zcode` asli (launcher plugin resmi tertimpa `vitest`); jalankan dengan HOME sementara.

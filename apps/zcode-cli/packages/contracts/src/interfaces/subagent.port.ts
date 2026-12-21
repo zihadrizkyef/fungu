@@ -16,6 +16,8 @@ export interface SubagentRunRequest {
   agentType: string;
   description: string;
   prompt: string;
+  /** Agent 调用点名的模型；优先于 profile 与父模型继承，仍低于执行级 modelOverride。 */
+  modelSelection?: ModelSelection;
   callerCanReadOutputFile?: boolean;
   workingDirectory: string;
   workspaceRoot: string;

@@ -991,7 +991,7 @@ describe("tool contract declarations", () => {
     );
     expect(agentInput.properties).not.toHaveProperty("run_in_background");
     expect(agentInput.properties.subagent_type.enum).toBeUndefined();
-    expect(agentInput.properties).not.toHaveProperty("model");
+    expect(agentInput.properties.model.description).toContain("NEVER set this unless");
 
     expect(bashInput.properties.command.description).toBe("The command to execute");
     expect(bashInput.properties.timeout.description).toBe(
@@ -1035,6 +1035,7 @@ describe("tool contract declarations", () => {
       "prompt",
       "subagent_type",
       "run_in_background",
+      "model",
     ]);
     expect(agentInput.properties.run_in_background.description).toBe(
       "Set to true to run this agent in the background. You will be notified when it completes.",
@@ -1055,7 +1056,7 @@ describe("tool contract declarations", () => {
     ).toEqual({ description: "Inspect runtime", prompt: "Find the model selection path." });
   });
 
-  it("drops the legacy Agent model field at the runtime input boundary", () => {
+  it("keeps the Agent model field at the runtime input boundary", () => {
     const parsed = AgentInputSchema.parse({
       description: "Inspect runtime",
       model: "haiku",
@@ -1063,10 +1064,10 @@ describe("tool contract declarations", () => {
       subagent_type: "Explore",
     });
 
-    // 修复原因：历史会话可能诱导模型继续生成旧字段；字段可以留在 transcript，
-    // 但进入本次工具执行时必须被丢弃，不能覆盖当前 Agent profile。
+    // Fungu C9：用户点名的模型随调用进入执行；无法解析时 handler 报错，不静默丢弃。
     expect(parsed).toEqual({
       description: "Inspect runtime",
+      model: "haiku",
       prompt: "Find the model selection path.",
       subagent_type: "Explore",
     });

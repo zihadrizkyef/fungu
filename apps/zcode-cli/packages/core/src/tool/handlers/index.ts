@@ -334,14 +334,15 @@ export function registerBuiltInTools(
     ) {
       continue;
     }
-    // 规格 0.15：ListModels 有消费者才注册。它的两个消费者是 CreateWorkflow（灰度开启）与
-    // CreateSession（会话控制在场）；两者都不在时（例如灰度关闭的子代理）留着它，只会叫模型去填
+    // 规格 0.15：ListModels 有消费者才注册。它的三个消费者是 CreateWorkflow（灰度开启）、
+    // CreateSession（会话控制在场）与 Agent 的 `model`（Fungu C9）；三者都不在时（例如灰度关闭的子代理）留着它，只会叫模型去填
     // 不存在的工具。它不在 DYNAMIC_WORKFLOW_TOOL_NAMES 里，因为那份名单同时是冷恢复激活判据，
     // 而只为挑模型调过一次 ListModels 不说明会话用过工作流——两个用途对它的答案不同，所以分开判。
     if (
       entry.metadata.name === LIST_MODELS_TOOL_NAME &&
       options.includeDynamicWorkflow === false &&
-      options.sessionControlKind === undefined
+      options.sessionControlKind === undefined &&
+      options.includeAgent !== true
     ) {
       continue;
     }

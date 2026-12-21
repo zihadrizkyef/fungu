@@ -1,4 +1,5 @@
 import type {
+  ModelSelection,
   ModelUsage,
   SessionId,
   SubagentTaskSnapshot,
@@ -82,6 +83,8 @@ export interface RuntimeTaskSnapshot extends SubagentTaskSnapshot {
   type: RuntimeTaskType;
   isBackgrounded?: boolean;
   messageSink?: RuntimeTaskMessageSink;
+  /** local_agent 由 Agent 调用点名的模型；续接时沿用（Fungu C9）。 */
+  modelSelection?: ModelSelection;
   output?: AgentOutput;
   parentSessionId?: SessionId;
   pendingMessages?: RuntimeTaskPendingMessage[];

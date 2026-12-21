@@ -371,9 +371,9 @@ describe("AgentRuntime：分支刷新后灰度门仍然成立", () => {
     for (const name of GATED_DYNAMIC_WORKFLOW_TOOL_NAMES) {
       expect({ name, registered: registry.has(name) }).toEqual({ name, registered });
     }
-    // 规格 0.15：这里的 runtime 没有会话控制，ListModels 唯一的消费者是 CreateWorkflow，
-    // 所以首次装配与分支刷新后都跟随灰度——刷新不能产出与首次装配不同的工具面。
-    expect(registry.has(LIST_MODELS_TOOL_NAME)).toBe(registered);
+    // 规格 0.15 + Fungu C9：这里的 runtime 有 Agent 工具（`model` 参数靠 ListModels 查 id），
+    // 所以灰度关闭时 ListModels 仍在——首次装配与分支刷新后一致。
+    expect(registry.has(LIST_MODELS_TOOL_NAME)).toBe(true);
     // 反向断言：刷新本身的职责（embedded search 分支下的 Glob/Grep）不受影响，
     // 普通工具面在三种取值下都还在。
     expect(registry.has("Read")).toBe(true);

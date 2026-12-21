@@ -3,9 +3,8 @@
 // induk dan anak; hanya `model` pada `streamText` diganti model Claude Agent dengan `query()` tiruan
 // (satu `FakeClaude` per id model, jadi induk dan anak = dua proses `claude` terpisah, tanpa login).
 //
-// Model subagent ZCode ditentukan profil agent (Pengaturan atau frontmatter `model:`), bukan parameter
-// pemanggilan: tool Agent sengaja tidak punya `model` (contracts/src/tools/agent.ts). Maka "subagent
-// haiku 5.5" = profil dengan `modelSelection` `claude-agent/claude-haiku-5-5`, dipilih lewat `subagent_type`.
+// Model subagent datang dari profil agent (Pengaturan atau frontmatter `model:`) atau, sejak C9, dari
+// parameter `model` tool Agent yang menang atas profil.
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,6 +41,7 @@ import {
 } from "../src/model/claude-agent/index.js";
 import { loadClaudeAgentSdk } from "../src/model/claude-agent/sdk-loader.js";
 import { AgentRuntime } from "../../core/src/runtime.js";
+import { readSubagentRunMetadata } from "../../core/src/subagent/runner.js";
 import { createTestModelProperties } from "./test-model-format.js";
 import {
   FakeClaude,
@@ -142,7 +142,7 @@ function otherProviderParent(): MockLanguageModelV3 {
 async function withRuntime(
   scripts: {
     parent?: FakeScript | FakeScript[];
-    child?: FakeScript;
+    child?: FakeScript | FakeScript[];
     /** Tes live: model Claude Agent nyata menggantikan `query()` tiruan. */
     live?: (modelId: string, sessions: ClaudeAgentSessionRegistry) => LanguageModel;
   },
@@ -153,6 +153,7 @@ async function withRuntime(
     childFake: FakeClaude;
     sessions: ClaudeAgentSessionRegistry;
     sessionId: ReturnType<typeof createSessionId>;
+    agentOutputRoot: string;
   }) => Promise<void>,
 ): Promise<void> {
   const root = await mkdtemp(join(tmpdir(), "zcode-claude-agent-subagent-"));
@@ -160,7 +161,7 @@ async function withRuntime(
   try {
     const otherParent = scripts.parent || scripts.live ? undefined : otherProviderParent();
     const parentFake = new FakeClaude([scripts.parent ?? []].flat());
-    const childFake = new FakeClaude(scripts.child ? [scripts.child] : []);
+    const childFake = new FakeClaude([scripts.child ?? []].flat());
     const fakes = new Map([
       [PARENT_MODEL, parentFake],
       [CHILD_MODEL, childFake],
@@ -215,11 +216,25 @@ async function withRuntime(
         compact: { enabled: false },
         titleGeneration: { enabled: false },
         // Sinkron: induk menunggu hasil anak, jadi dua proses `claude` hidup bersamaan.
-        subagents: { alwaysBackground: false, profiles: [profile] },
+        subagents: {
+          alwaysBackground: false,
+          profiles: [profile],
+          outputRootDir: join(root, "agents"),
+        },
       },
       {
         sessionStore: store,
         eventStore: events,
+        modelCatalogPort: {
+          listModels: () =>
+            [PARENT_MODEL, CHILD_MODEL].map((modelId) => ({
+              providerId: "claude-agent",
+              modelId,
+              reasoningLevels: ["disabled"],
+              defaultReasoningLevel: "disabled",
+              current: modelId === PARENT_MODEL,
+            })),
+        },
         modelFactory: ({ selection }) =>
           adapter.createModel({
             providerId: selection.providerId,
@@ -231,7 +246,8 @@ async function withRuntime(
       },
     );
     try {
-      await body({ runtime, events, parentFake, childFake, sessions, sessionId });
+      const agentOutputRoot = join(root, "agents");
+      await body({ runtime, events, parentFake, childFake, sessions, sessionId, agentOutputRoot });
     } finally {
       runtime.beginShutdown();
       sessions.stopAll();
@@ -415,6 +431,145 @@ describe("C3: subagent ZCode dengan model Claude Agent", () => {
         expect(await closedWithin(parentRun, 5_000)).toBe(true);
         expect(parentFake.runs).toHaveLength(2);
         expect(sessions.size).toBe(0);
+      },
+    );
+  }, 60_000);
+});
+
+describe("C9: model subagent dari parameter `model` tool Agent", () => {
+  // Tanpa `subagent_type` = general-purpose, yang tidak punya model sendiri.
+  const call = (model: string) => ({ description: "Research X", prompt: "Find X.", model });
+  const childReply: FakeScript = async function* () {
+    yield initMessage(["mcp__fungu__TodoWrite"]);
+    yield* textReply("msg_c1", "FINDINGS-ABOUT-X");
+    yield resultSuccess("done");
+  };
+  const parentCalling = (model: string, onResult: (text: string) => void): FakeScript =>
+    async function* (run) {
+      yield initMessage(["mcp__fungu__Agent"]);
+      yield* toolUseReply("msg_p1", [
+        { toolUseId: "toolu_agent", mcpName: "mcp__fungu__Agent", input: call(model) },
+      ]);
+      onResult(textOf(await run.callTool("Agent", call(model), "toolu_agent")));
+      yield* textReply("msg_p2", "Done.");
+      yield resultSuccess("done");
+    };
+
+  for (const requested of [`claude-agent/${CHILD_MODEL}`, CHILD_MODEL]) {
+    it(`\`model: "${requested}"\` menjalankan anak dengan model itu`, async () => {
+      let received = "";
+      let search = "";
+      const lookup = { query: "select:ListModels" };
+      const parent = parentCalling(requested, (text) => (received = text));
+      await withRuntime(
+        {
+          parent: async function* (run) {
+            // Deskripsi `model` menyuruh mencari id lewat ListModels: ia harus terjangkau (tertunda).
+            yield* toolUseReply("msg_p0", [
+              { toolUseId: "toolu_search", mcpName: "mcp__fungu__LocalToolSearch", input: lookup },
+            ]);
+            search = textOf(await run.callTool("LocalToolSearch", lookup, "toolu_search"));
+            yield* parent(run);
+          },
+          child: childReply,
+        },
+        async ({ runtime, events, childFake, sessionId }) => {
+          await runtime.executeTurn("make a haiku subagent");
+          expect(search).toContain('"name":"ListModels"');
+          expect(childFake.runs).toHaveLength(1);
+          expect(childFake.runs[0]!.options.model).toBe(CHILD_MODEL);
+          expect(received).toContain("FINDINGS-ABOUT-X");
+          const spawned = (await events.getEvents(sessionId)).find(
+            (event) => event.type === SessionEventType.SubagentSpawned,
+          );
+          expect(JSON.stringify(spawned)).toContain(`claude-agent/${CHILD_MODEL}`);
+        },
+      );
+    }, 60_000);
+  }
+
+  it("model panggilan menang atas model profil agent", async () => {
+    const input = { ...AGENT_INPUT, model: PARENT_MODEL };
+    await withRuntime(
+      {
+        // Anak memakai model induk, jadi `query()` tiruannya juga milik induk (script kedua).
+        parent: [
+          async function* (run) {
+            yield initMessage(["mcp__fungu__Agent"]);
+            yield* toolUseReply("msg_p1", [
+              { toolUseId: "toolu_agent", mcpName: "mcp__fungu__Agent", input },
+            ]);
+            await run.callTool("Agent", input, "toolu_agent");
+            yield* textReply("msg_p2", "Done.");
+            yield resultSuccess("done");
+          },
+          childReply,
+        ],
+      },
+      async ({ runtime, parentFake, childFake }) => {
+        await runtime.executeTurn("make a researcher on sonnet");
+        expect(parentFake.runs).toHaveLength(2);
+        expect(childFake.runs).toHaveLength(0);
+      },
+    );
+  }, 60_000);
+
+  it("id tak dikenal menggagalkan tool dengan petunjuk ListModels; anak tidak dibuat", async () => {
+    let received = "";
+    await withRuntime(
+      { parent: parentCalling("claude-agent/nope", (text) => (received = text)) },
+      async ({ runtime, events, childFake, sessionId }) => {
+        await runtime.executeTurn("make a nope subagent");
+        expect(received).toContain("ListModels");
+        expect(childFake.runs).toHaveLength(0);
+        const types = (await events.getEvents(sessionId)).map((event) => event.type);
+        expect(types).not.toContain(SessionEventType.SubagentSpawned);
+      },
+    );
+  }, 60_000);
+
+  it("melanjutkan subagent lewat SendMessage tetap memakai model panggilan", async () => {
+    let agentId = "";
+    const spawn = parentCalling(CHILD_MODEL, (text) => (agentId = /agentId: (\S+)/.exec(text)![1]!));
+    const message = () => ({
+      name: "SendMessage",
+      input: { to: agentId, summary: "one more", message: "Go on." },
+    });
+    await withRuntime(
+      {
+        parent: [
+          spawn,
+          async function* (run) {
+            yield initMessage(["mcp__fungu__DeferredToolCall"]);
+            yield* toolUseReply("msg_p3", [
+              { toolUseId: "toolu_send", mcpName: "mcp__fungu__DeferredToolCall", input: message() },
+            ]);
+            await run.callTool("DeferredToolCall", message(), "toolu_send");
+            yield* textReply("msg_p4", "Sent.");
+            yield resultSuccess("done");
+          },
+          // Notifikasi selesainya anak latar belakang memicu satu giliran lagi.
+          async function* () {
+            yield initMessage([]);
+            yield* textReply("msg_p5", "Noted.");
+            yield resultSuccess("done");
+          },
+        ],
+        child: [childReply, childReply],
+      },
+      async ({ runtime, parentFake, childFake, sessionId, agentOutputRoot }) => {
+        await runtime.executeTurn("make a haiku subagent");
+        // Sumber untuk SendMessage setelah aplikasi dibuka ulang.
+        const metadata = await readSubagentRunMetadata({
+          agentId,
+          outputFile: join(agentOutputRoot, sessionId, agentId, "output.txt"),
+        });
+        expect(metadata?.modelSelection).toMatchObject({ modelId: CHILD_MODEL });
+
+        await runtime.executeTurn("ask it to continue");
+        await until(() => childFake.runs.length === 2, "resumed child");
+        expect(childFake.runs[1]!.options.model).toBe(CHILD_MODEL);
+        expect(parentFake.runs.every((run) => run.options.model === PARENT_MODEL)).toBe(true);
       },
     );
   }, 60_000);

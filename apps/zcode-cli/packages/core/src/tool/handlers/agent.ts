@@ -15,13 +15,15 @@ import {
   readAgentFailureHandback,
   type AgentInput,
   type AgentOutput,
+  type ModelSelection,
   type SessionId,
   type TraceContext,
 } from "@zcode/contracts";
 import { TASK_TOOL_NAME } from "../compat.js";
 import { canReadBackgroundOutputFile } from "../executor/background-task-output.js";
 import { truncateMiddleForModel } from "../result-persistence-format.js";
-import type { ToolEntry, ToolHandler } from "../types.js";
+import type { ToolEntry, ToolExecutionContext, ToolHandler } from "../types.js";
+import { resolveModelReference } from "./model-reference.js";
 
 const MAX_AGENT_MODEL_BYTES = 120_000;
 
@@ -113,7 +115,7 @@ function buildAgentProviderDescription(
     "",
     "- The agent's final report is not shown to the user — relay what matters.",
     "- Use SendMessage with the agent's ID to continue a previously spawned agent with its context intact; a new Agent call starts fresh.",
-    "- Each agent type's model, reasoning effort, and tools come from its definition (`.zcode/agents/*.md` frontmatter).",
+    "- Each agent type's model, reasoning effort, and tools come from its definition (`.zcode/agents/*.md` frontmatter). Only the `model` parameter replaces the model, and only when the user asks for one.",
     // 总在后台时没有 run_in_background 参数；关闭开关时默认前台，后台说明只写这一行。
     // 两种都要求不编造未到达的结果（07-subagent.md「ZCode 当前实现」）。
     options.alwaysBackground === false
@@ -224,6 +226,31 @@ function formatAgentOutputForModel(output: unknown): string {
   ].join("\n");
 }
 
+// 解析失败即整次调用失败：静默落回 profile 或父模型，会让用户拿到一个没要过的模型。
+function resolveAgentModel(
+  requested: string | undefined,
+  context: ToolExecutionContext,
+): ModelSelection | undefined {
+  // 部分模型会给可选字段填空串，按未指定处理。
+  if (!requested?.trim()) return undefined;
+  const resolution = context.modelCatalogPort
+    ? resolveModelReference(requested, context.modelCatalogPort.listModels())
+    : undefined;
+  if (resolution?.ok) return resolution.selection;
+  throw createCoreError(
+    CoreErrorType.ConfigurationError,
+    resolution?.message ?? "This host cannot choose a subagent model; omit model.",
+    {
+      context: {
+        code: AgentErrorCode.MODEL_UNRESOLVED,
+        toolCallId: context.toolCallId,
+        toolName: "Agent",
+      },
+      recoverable: true,
+    },
+  );
+}
+
 function createAgentHandler(alwaysBackground: boolean): ToolHandler {
   const inputSchema = alwaysBackground ? AgentInputSchema : AgentInputWithBackgroundSchema;
   return async (input, context) => {
@@ -245,7 +272,9 @@ function createAgentHandler(alwaysBackground: boolean): ToolHandler {
       );
     }
 
+    const modelSelection = resolveAgentModel(parsed.model, context);
     const request = {
+      ...(modelSelection ? { modelSelection } : {}),
       sessionId: context.sessionId,
       turnId: context.turnId,
       parentToolCallId: context.toolCallId,
