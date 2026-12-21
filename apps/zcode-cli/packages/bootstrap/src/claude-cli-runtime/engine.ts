@@ -29,6 +29,7 @@ export const claudeExternalEngine: ExternalEngine = {
       sessionStore: deps.sessionStore,
       openChildSession: deps.openChildSession,
       logger: deps.logger,
+      ...(deps.autoCompactTokens ? { autoCompactTokens: deps.autoCompactTokens } : {}),
       // Judul sesi dari mesin (docs/fungu/session-title-ai.md): controller memintanya ke proses
       // chat yang hidup (`generate_session_title`), penulisan tetap lewat core supaya titleSource
       // satu pemilik. Absent = host tanpa konfigurasi judul, mesin tidak pernah mencoba.

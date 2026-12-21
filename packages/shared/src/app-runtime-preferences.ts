@@ -22,3 +22,18 @@ export const appRuntimePreferencesChangedBroadcastPayloadSchema = z
 export type AppRuntimePreferencesChangedBroadcastPayload = z.infer<
   typeof appRuntimePreferencesChangedBroadcastPayloadSchema
 >;
+
+/** Fungu: batas token auto-compact mesin luar (docs/fungu/batas-auto-compact.md). `0` = ikuti mesin. */
+export const DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS = 400_000;
+
+export const EXTERNAL_ENGINE_AUTO_COMPACT_TOKEN_OPTIONS: readonly number[] = [
+  0,
+  100_000,
+  200_000,
+  300_000,
+  DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS,
+  500_000,
+  600_000,
+  800_000,
+  1_000_000,
+];

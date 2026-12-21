@@ -196,6 +196,8 @@ export interface AcpEngineDescriptor {
   readonly interactionPrefix: string;
   /** Proses yang menganggur selama ini ditutup controller (capability `idleReap`). */
   readonly idleProcessTimeoutMs: number;
+  /** Slash command pemadatan konteks milik engine (docs/fungu/batas-auto-compact.md). */
+  readonly compactCommand: string;
   /** Params request `initialize` (capability klien beda per engine, mis. kanal child-session). */
   readonly initializeParams: Record<string, unknown>;
   readonly permissionOptionFallbacks: AcpPermissionOptionFallbacks;

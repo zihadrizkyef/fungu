@@ -128,6 +128,7 @@ import { cn } from "@/components/lib/utils.js";
 import { useSelectDirectory } from "@/hooks/usePlatform.js";
 import { ServiceProvider, useServices } from "@/hooks/useServices.js";
 import { DEFAULT_APP_TOOL_SEARCH_MODE, type AppToolSearchMode } from "@zcode/shared";
+import { DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS } from "@zcode/shared";
 import { useSettings } from "@/hooks/useSettingService.js";
 import type { CreateTaskRequest, RemoteConnectionOpenPreference } from "@/app-shell/types.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
@@ -836,6 +837,8 @@ export function SettingsPage({
   const nativeSearchEnhancementsEnabled = sharedSettings?.nativeSearchEnhancementsEnabled !== false;
   const totalTokensReminderEnabled = sharedSettings?.totalTokensReminderEnabled === true;
   const agentAlwaysBackgroundEnabled = sharedSettings?.agentAlwaysBackgroundEnabled !== false;
+  const externalEngineAutoCompactTokens =
+    sharedSettings?.externalEngineAutoCompactTokens ?? DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS;
   const askUserQuestionAutoResolutionEnabled =
     sharedSettings?.askUserQuestionAutoResolutionEnabled !== false;
   const modelIoFullRetentionEnabled = sharedSettings?.modelIoFullRetentionEnabled === true;
@@ -1103,6 +1106,12 @@ export function SettingsPage({
           stateAfter: enabled ? "enabled" : "disabled",
         },
       });
+    },
+    [updateSharedSettings],
+  );
+  const handleExternalEngineAutoCompactTokensChange = useCallback(
+    async (tokens: number) => {
+      await updateSharedSettings({ externalEngineAutoCompactTokens: tokens });
     },
     [updateSharedSettings],
   );
@@ -1906,6 +1915,10 @@ export function SettingsPage({
                                 handleTotalTokensReminderEnabledChange
                               }
                               agentAlwaysBackgroundEnabled={agentAlwaysBackgroundEnabled}
+                              externalEngineAutoCompactTokens={externalEngineAutoCompactTokens}
+                              onExternalEngineAutoCompactTokensChange={
+                                handleExternalEngineAutoCompactTokensChange
+                              }
                               onAgentAlwaysBackgroundEnabledChange={
                                 handleAgentAlwaysBackgroundEnabledChange
                               }

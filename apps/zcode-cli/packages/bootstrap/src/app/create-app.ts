@@ -1124,6 +1124,9 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       sessionStore,
       logger,
       env: options.env,
+      ...(options.externalEngineAutoCompactTokens
+        ? { autoCompactTokens: options.externalEngineAutoCompactTokens }
+        : {}),
       // Judul sesi dari AI (docs/fungu/session-title-ai.md): penulisan tetap lewat core supaya
       // titleSource satu pemilik; tanpa konfigurasi judul, mesin tidak pernah mencoba.
       ...(runtimeConfig.titleGeneration

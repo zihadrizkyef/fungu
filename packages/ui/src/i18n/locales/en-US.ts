@@ -486,9 +486,9 @@ const enUS: Record<string, string> = {
   "project.canvasNoteDeleted": "Note deleted",
   "project.existsTitle": "Project already exists",
   "project.existsDescription":
-    "This folder is already used by project \"{name}\". Use that project instead of creating a new one.",
+    'This folder is already used by project "{name}". Use that project instead of creating a new one.',
   "project.useExisting": "Use this project",
-  "project.canvasDeleteProjectConfirmTitle": "Delete project \"{name}\"?",
+  "project.canvasDeleteProjectConfirmTitle": 'Delete project "{name}"?',
   "project.canvasDeleteProjectConfirmDescription":
     "It disappears from the focus list and the canvas. Your folders are not deleted, and you can restore the project from Settings › Projects.",
   "project.canvasNotePlaceholder": "Write a note…",
@@ -4031,6 +4031,10 @@ const enUS: Record<string, string> = {
   "settings.totalTokensReminder": "Token budget reminder",
   "settings.totalTokensReminderDescription":
     "Give the model a fixed token budget and the amount left each turn, in new sessions and sessions restored after an app restart. It is only a reminder and does not limit usage. Active sessions keep their current setting.",
+  "settings.externalEngineAutoCompact": "External engine auto-compact limit",
+  "settings.externalEngineAutoCompactDescription":
+    "Claude CLI, opencode, and Qwen CLI chats are compacted once their context passes this many tokens. Applies to newly opened chats.",
+  "settings.externalEngineAutoCompact.engine": "Engine default",
   "settings.agentAlwaysBackground": "Always run subagents in the background",
   "settings.agentAlwaysBackgroundDescription":
     "Subagents always start in the background and their results arrive in a later turn, so you can keep working while they run. Turn this off to let the model choose: subagents then run in the foreground unless it asks for the background. Applies to new sessions and sessions restored after an app restart; active sessions keep their current setting.",
@@ -4129,13 +4133,15 @@ const enUS: Record<string, string> = {
   "settings.notification": "Task notifications",
   "settings.notifications.title": "Notifications",
   "settings.quietHours": "Quiet hours",
-  "settings.quietHoursDescription": "Hide task notifications and sounds during these hours. Permission and question cards still appear in Fungu.",
+  "settings.quietHoursDescription":
+    "Hide task notifications and sounds during these hours. Permission and question cards still appear in Fungu.",
   "settings.quietHoursRange": "Quiet time",
   "settings.quietHoursRangeDescription": "From and until. The range can cross midnight.",
   "settings.quietHoursFrom": "Quiet time start",
   "settings.quietHoursTo": "to",
   "settings.quietHoursUntil": "Quiet time end",
-  "settings.quietHoursSameTime": "Start and end cannot be the same. Quiet hours stay off until they differ.",
+  "settings.quietHoursSameTime":
+    "Start and end cannot be the same. Quiet hours stay off until they differ.",
   "settings.notificationDescription":
     "Send desktop notifications when a task completes, fails, or needs approval.",
   "settings.notificationSound": "Notification sound",
@@ -4401,7 +4407,8 @@ const enUS: Record<string, string> = {
     "Not logged in. Press Login to sign in with your Claude account.",
   "settings.claudeAgent.status.needsUpdate":
     "The claude command is too old. Update it to {minVersion} or newer, then recheck.",
-  "settings.claudeAgent.status.notFound": "The claude command was not found. Install it, then recheck.",
+  "settings.claudeAgent.status.notFound":
+    "The claude command was not found. Install it, then recheck.",
   "settings.claudeAgent.status.failed": "The claude command could not run.",
   "settings.claudeAgent.status.unknown": "Version {version}. Login status could not be read.",
   "settings.claudeAgent.modelsDescription":

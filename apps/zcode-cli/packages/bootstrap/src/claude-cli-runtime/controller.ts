@@ -115,6 +115,8 @@ export function createClaudeChatController(deps: {
    * CLI; penulisan tetap lewat core (CAS titleSource).
    */
   persistGeneratedTitle?: ExternalEngineControllerDeps["persistGeneratedTitle"];
+  /** Batas auto-compact pilihan user (docs/fungu/batas-auto-compact.md). */
+  autoCompactTokens?: number;
   /** Override batas idle proses (test); default {@link CLAUDE_IDLE_PROCESS_TIMEOUT_MS}. */
   idleProcessTimeoutMs?: number;
 }): ClaudeChatController {
@@ -201,6 +203,7 @@ export function createClaudeChatController(deps: {
       effort,
       permissionMode: claudeMode,
       deniedMcpServers,
+      ...(deps.autoCompactTokens ? { autoCompactTokens: deps.autoCompactTokens } : {}),
       resumeSessionId: stored?.claudeSessionId ?? null,
       traceContext: deps.traceContext,
       appendEvent: deps.appendEvent,

@@ -60,6 +60,7 @@ export const opencodeDescriptor: AcpEngineDescriptor = {
   resultTurnPhase: "opencode_result",
   interactionPrefix: OPENCODE_INTERACTION_PREFIX,
   idleProcessTimeoutMs: OPENCODE_IDLE_PROCESS_TIMEOUT_MS,
+  compactCommand: "/compact",
   // Memuat `_meta` opt-in kanal child-session subagent (docs/fungu/subagent-panel-claude.md).
   initializeParams: ACP_INITIALIZE_PARAMS,
   permissionOptionFallbacks: opencodePermissionOptionFallbacks,

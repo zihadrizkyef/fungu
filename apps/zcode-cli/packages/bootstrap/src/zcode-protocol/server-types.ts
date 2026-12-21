@@ -108,6 +108,8 @@ export interface ZCodeProtocolSessionRecord {
   totalTokensReminderEnabled: boolean;
   /** Agent 是否总在后台运行；创建或冷恢复时从 Host 读一次，fork 与旁路会话沿用父记录。 */
   agentAlwaysBackgroundEnabled: boolean;
+  /** Fungu: batas auto-compact mesin luar; fork dan sesi samping memakai nilai induk. */
+  externalEngineAutoCompactTokens?: number;
   modelContextBudgetStrategy: ZCodeModelContextBudgetStrategy;
   createdAt: number;
   deliveryKind?: ZCodeDeliveryKind;
