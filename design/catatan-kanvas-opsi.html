@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu — Catatan di kanvas · 3 opsi tampilan</title>
+<style>
+  /* ============================================================
+     Mockup perbandingan: 3 opsi tampilan node catatan di kanvas
+     Sumber warna: nilai asli packages/ui/src/project-sidebar/canvas/canvas.css
+     (kanvas light/dark + kertas sticky 2026-12-18) dan tema-warna.md.
+     ============================================================ */
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  :root {
+    --page-bg: #f5f1ea; --page-ink: #2b2620; --page-muted: rgba(43,38,32,.6);
+    --page-border: rgba(43,38,32,.12); --seg: #ffffff;
+  }
+  body.is-dark {
+    --page-bg: #1e1a16; --page-ink: #ece6dc; --page-muted: rgba(236,230,220,.6);
+    --page-border: rgba(236,230,220,.12); --seg: #241f18;
+  }
+  body { background: var(--page-bg); color: var(--page-ink); transition: background .2s; }
+
+  /* ---------- topbar ---------- */
+  .topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px;
+    padding: 14px 24px; background: var(--page-bg); border-bottom: 1px solid var(--page-border); transition: background .2s; }
+  .topbar h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  .topbar .sub { margin: 2px 0 0; font-size: 12px; color: var(--page-muted); max-width: 640px; }
+  .topbar .spacer { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--page-border); border-radius: 8px; overflow: hidden; background: var(--seg); }
+  .seg button { appearance: none; border: 0; background: transparent; padding: 7px 14px; font: 13px/1 inherit;
+    color: var(--page-ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .seg button + button { border-left: 1px solid var(--page-border); }
+  .seg button[aria-pressed="true"] { background: var(--brand-page, rgba(184,111,12,.12)); font-weight: 600; }
+  .seg .sw { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(120,100,60,.4); }
+  .seg .sw.l { background: #faf7f2; } .seg .sw.d { background: #1e1a16; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #b86f0c; outline-offset: 2px; }
+
+  main { max-width: 940px; margin: 0 auto; padding: 28px 24px 64px; }
+
+  /* ---------- papan (board) ---------- */
+  .board { scroll-margin-top: 76px; margin-bottom: 44px; }
+  .board-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .board-title { font-size: 15px; font-weight: 600; }
+  .board-title .tag { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 500;
+    padding: 1px 8px; border-radius: 999px; border: 1px solid var(--page-border); color: var(--page-muted); vertical-align: 1px; }
+  .board-desc { margin: 4px 0 0; font-size: 13px; color: var(--page-muted); max-width: 700px; }
+  .board-head .spacer { flex: 1; }
+  .board-theme { appearance: none; border: 1px solid var(--page-border); background: var(--seg); color: var(--page-ink);
+    border-radius: 8px; height: 30px; padding: 0 12px; font: 12px/1 inherit; cursor: pointer; white-space: nowrap; }
+  .board-theme:hover { border-color: #b86f0c; }
+
+  /* ---------- variabel kanvas per papan (nilai asli canvas.css) ---------- */
+  .board {
+    --cv-bg: #f4efe6; --cv-dot: rgba(43,38,32,.16);
+    --proj: #6f7d2f; --proj-fill: rgba(111,125,47,.1);
+    --task: #9a5f24; --task-fill: rgba(154,95,36,.09);
+    --ink: #2b2620; --muted: rgba(43,38,32,.55);
+    --edge: rgba(43,38,32,.34); --note-line: rgba(43,38,32,.38);
+    --brand: #b86f0c; --danger: #c0432f; --chk-ink: #fff8ec;
+  }
+  .board.is-dark {
+    --cv-bg: #191510; --cv-dot: rgba(250,247,242,.11);
+    --proj: #8f9d48; --proj-fill: rgba(143,157,72,.13);
+    --task: #b4772f; --task-fill: rgba(180,119,47,.13);
+    --ink: #ece6dc; --muted: rgba(236,230,220,.55);
+    --edge: rgba(214,208,197,.4); --note-line: rgba(236,230,220,.36);
+    --brand: #e59a2e; --danger: #e0604d; --chk-ink: #241a0b;
+  }
+
+  /* kertas: default papan A & B (nada amber) — nilai asli canvas.css */
+  .board {
+    --nt: #fdf6b4; --nb: #f2e084; --nf: #e2cb6e; --nce: rgba(112,90,24,.4);
+    --ni: #40372a; --nl: #8a5205; --nlh: #6b3f03;
+    --nsh: rgba(72,58,20,.22); --nape: rgba(255,255,255,.52);
+  }
+  .board.is-dark {
+    --nt: #f0e1a2; --nb: #e2cd7e; --nf: #cdb765; --nce: rgba(70,56,14,.5);
+    --nsh: rgba(0,0,0,.45); --nape: rgba(244,238,222,.3);
+  }
+
+  /* kartu operasional (opsi C) */
+  .board { --cnbg: #fbf8f2; --cnb: rgba(43,38,32,.14); --cnbar: #b86f0c; --cnmeta: rgba(43,38,32,.45);
+    --cnsh: rgba(0,0,0,.05); }
+  .board.is-dark { --cnbg: #2a241d; --cnb: rgba(236,230,220,.14); --cnbar: #e59a2e; --cnmeta: rgba(236,230,220,.45);
+    --cnsh: rgba(0,0,0,.35); }
+
+  /* nada kertas (hanya dipakai papan B; nilai di luar B tidak berpengaruh) */
+  .board[data-opt="b"] .tone-amber { --nt:#fdf6b4; --nb:#f2e084; --nf:#e2cb6e; --ni:#40372a; --nl:#8a5205; --nlh:#6b3f03; }
+  .board[data-opt="b"] .tone-green  { --nt:#e4f2cf; --nb:#d2e7b2; --nf:#b8d391; --ni:#33402a; --nl:#4d6b21; --nlh:#3a5218; }
+  .board[data-opt="b"] .tone-blue   { --nt:#dcebfa; --nb:#c6ddf3; --nf:#a5c4e4; --ni:#2e3a46; --nl:#28517e; --nlh:#1d3d61; }
+  .board[data-opt="b"] .tone-pink   { --nt:#fbdfe3; --nb:#f6c9d1; --nf:#eba6b3; --ni:#4a2a30; --nl:#8e3a48; --nlh:#6d2c37; }
+  .board[data-opt="b"] .tone-violet { --nt:#eae1f8; --nb:#d8c9f0; --nf:#b9a5da; --ni:#3a3048; --nl:#5a3d99; --nlh:#453074; }
+  .board[data-opt="b"].is-dark .tone-amber { --nt:#f0e1a2; --nb:#e2cd7e; --nf:#cdb765; --ni:#40372a; --nl:#8a5205; --nlh:#a86e10; }
+  .board[data-opt="b"].is-dark .tone-green  { --nt:#c9dd9d; --nb:#b4ca85; --nf:#94ad63; --ni:#2f3a20; --nl:#55702a; --nlh:#7c9a44; }
+  .board[data-opt="b"].is-dark .tone-blue   { --nt:#a3c0d8; --nb:#8fb0cc; --nf:#6f94b5; --ni:#243140; --nl:#3f6693; --nlh:#6c92c0; }
+  .board[data-opt="b"].is-dark .tone-pink   { --nt:#d29aa4; --nb:#c58793; --nf:#a86d7a; --ni:#3d252a; --nl:#7e414d; --nlh:#a5626e; }
+  .board[data-opt="b"].is-dark .tone-violet { --nt:#b5a3d3; --nb:#a592c4; --nf:#8775a8; --ni:#2f2840; --nl:#5a4a7e; --nlh:#8477a8; }
+  .board[data-opt="b"].is-dark { --nce: rgba(0,0,0,.35); }
+
+  /* ---------- scene kanvas ---------- */
+  .scene-wrap { overflow-x: auto; }
+  .scene { position: relative; width: 704px; height: 460px; margin: 0; border-radius: 10px;
+    background-color: var(--cv-bg);
+    background-image: radial-gradient(var(--cv-dot) 0 1px, transparent 1.15px);
+    background-size: 22px 22px;
+    border: 1px solid var(--page-border); transition: background-color .2s; }
+  .scene svg.edges { position: absolute; inset: 0; pointer-events: none; }
+
+  .cvn { position: absolute; border-radius: 7px; border: 2px solid; padding: 6px 10px; display: flex;
+    align-items: center; overflow: hidden; height: 100%; }
+  .cvn .t { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; word-break: break-word; }
+  .cvn.project { border-color: var(--proj); background: var(--proj-fill); font-weight: 600; font-size: 13px;
+    justify-content: space-between; gap: 6px; color: var(--ink); }
+  .cvn.project .count { font-weight: 500; font-size: 11px; padding: 0 6px; border-radius: 9px;
+    background: var(--proj-fill); color: var(--muted); }
+  .cvn.task { border-color: var(--task); background: var(--task-fill); font-size: 13px; color: var(--ink); }
+  .cvn.task .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-right: 7px; flex: none; }
+  .cvn.draft { border-style: dashed; border-color: var(--task); background: transparent; opacity: .72; font-size: 13px; color: var(--ink); }
+  .cvn .t { line-height: 18px; -webkit-line-clamp: 2; }
+
+  /* ---------- kertas (opsi A & B) ---------- */
+  .paper { position: absolute; border-radius: 4px 5px 10px 4px; padding: 9px 12px 12px;
+    background: linear-gradient(180deg, var(--nt), var(--nb)); color: var(--ni);
+    box-shadow: 0 2px 4px var(--nsh), 0 10px 18px -12px var(--nsh);
+    transform: rotate(var(--tilt, 0deg)); transition: box-shadow .15s, opacity .15s; }
+  .paper .tape { position: absolute; z-index: 1; top: -7px; left: 50%; width: 48px; height: 15px;
+    transform: translateX(-50%) rotate(-2deg); border-radius: 1px; background: var(--nape);
+    box-shadow: 0 1px 2px var(--nsh); pointer-events: none; }
+  .paper .fold { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; border-radius: 0 0 10px 0;
+    background: linear-gradient(135deg, transparent 0 47%, var(--nce) 47% 50%, var(--nf) 50% 100%); pointer-events: none; }
+  .paper:hover { box-shadow: 0 3px 7px var(--nsh), 0 14px 22px -14px var(--nsh); }
+  .note-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.4px; font-weight: 500; line-height: 18px;
+    display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
+    -webkit-line-clamp: var(--lines, 4); }
+  .note-text.is-empty { color: color-mix(in srgb, var(--ni) 55%, transparent); font-weight: 400; }
+  .note-link { color: var(--nl); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  .cb { display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px;
+    margin: 0 4px 0 0; border: 1px solid color-mix(in srgb, var(--ni) 45%, transparent); border-radius: 3px;
+    font-size: 9px; line-height: 1; vertical-align: -2px; color: var(--chk-ink); }
+  .cb.x { background: var(--brand); border-color: var(--brand); }
+  .paper.is-selected, .paper.is-editing { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .paper.is-editing { cursor: text; }
+  .paper.is-dim { opacity: .32; }
+  .caret { display: inline-block; width: 1.5px; height: 1.05em; background: var(--ni); vertical-align: -0.15em;
+    animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .caret { animation: none; } .paper, .scene, .cvn { transition: none; } }
+
+  /* ---------- kartu operasional (opsi C) ---------- */
+  .cn { position: absolute; border-radius: 7px; border: 1px solid var(--cnb); background: var(--cnbg);
+    color: var(--ink); box-shadow: 0 1px 2px var(--cnsh); display: flex; flex-direction: column;
+    padding: 10px 12px 8px; overflow: hidden; transition: box-shadow .15s, opacity .15s; }
+  .cn::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--cnbar); }
+  .cn .note-text { -webkit-line-clamp: 3; flex: 1; }
+  .cn .foot { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 6px;
+    font: 10px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--cnmeta); }
+  .cn .foot svg { opacity: .8; }
+  .cn.is-selected, .cn.is-editing { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .cn.is-editing { cursor: text; }
+  .cn.is-editing .foot { display: none; }
+  .cn.is-dim { opacity: .32; }
+
+  /* ---------- baris state ---------- */
+  .states { display: flex; gap: 20px; flex-wrap: wrap; margin: 14px 0 0; }
+  .state { width: 150px; }
+  .state .snote { position: relative; width: 150px; height: 66px; }
+  .state .snote .note-text { -webkit-line-clamp: 2; font-size: 12px; }
+  .state .snote .tape { width: 40px; height: 13px; }
+  .state .snote .fold { width: 13px; height: 13px; }
+  .state .cap { margin-top: 10px; font-size: 11px; color: var(--muted); }
+
+  /* palet nada (papan B) */
+  .tones { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0 0; }
+  .tone-chip { width: 56px; text-align: center; }
+  .tone-chip .sw { width: 34px; height: 34px; margin: 0 auto; border-radius: 4px;
+    background: linear-gradient(180deg, var(--nt), var(--nb));
+    box-shadow: 0 1px 3px var(--nsh); position: relative; }
+  .tone-chip .sw::after { content: ""; position: absolute; right: 0; bottom: 0; width: 9px; height: 9px;
+    border-radius: 0 0 4px 0; background: linear-gradient(135deg, transparent 0 47%, var(--nce) 47% 50%, var(--nf) 50% 100%); }
+  .tone-chip .nm { margin-top: 6px; font-size: 10px; color: var(--muted); }
+
+  .tradeoff { margin: 16px 0 0; font-size: 12.5px; color: var(--page-muted); line-height: 1.6; max-width: 700px; }
+  .tradeoff .plus { color: #4d7a28; font-weight: 600; }
+  .board.is-dark .tradeoff .plus { color: #8fbf5a; }
+  .tradeoff .minus { color: #c0432f; font-weight: 600; }
+  .board.is-dark .tradeoff .minus { color: #e0604d; }
+  .foot-note { font-size: 12px; color: var(--page-muted); margin-top: 8px; }
+  .foot-note a { color: #b86f0c; }
+  body.is-dark .foot-note a { color: #e59a2e; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <h1>Catatan di kanvas — 3 opsi tampilan</h1>
+    <p class="sub">Perbandingan tampilan node catatan di halaman kanvas. Opsi 1 adalah gaya terimplementasi (18 Des 2026). Toggle global di kanan; tiap papan juga punya toggle temanya sendiri untuk A/B.</p>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="Tema global">
+    <button id="theme-light" aria-pressed="true"><span class="sw l"></span>Terang</button>
+    <button id="theme-dark" aria-pressed="false"><span class="sw d"></span>Gelap</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ OPSI A — kertas sticky (baseline) ============ -->
+  <section class="board" id="opsi-a" data-opt="a">
+    <div class="board-head">
+      <div>
+        <div class="board-title">Opsi 1 · Kertas sticky <span class="tag">baseline</span></div>
+        <p class="board-desc">Seperti terimplementasi: kertas kuning pastel di kedua tema, selotip di tepi atas, lipatan sudut kanan-bawah, miring statis per catatan. Di tema gelap kertas tetap kuning → catatan jadi elemen paling terang di kanvas.</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="board-theme" data-board="a" title="Tema papan ini saja">Terang</button>
+    </div>
+
+    <div class="scene-wrap"><div class="scene">
+      <svg class="edges" width="704" height="460" viewBox="0 0 704 460">
+        <path d="M 190 280 C 190 292, 134 288, 134 300" stroke="var(--note-line)" stroke-width="1" stroke-dasharray="4 4" fill="none"/>
+      </svg>
+      <div class="cvn project" style="left:180px; top:36px; width:170px; height:48px"><span class="t">Fungu</span><span class="count">2</span></div>
+      <div class="cvn task" style="left:430px; top:36px; width:250px; height:44px"><span class="t">Kanvas: catatan sebagai node</span></div>
+      <div class="cvn task" style="left:430px; top:92px; width:250px; height:44px"><span class="dot"></span><span class="t">Notifikasi pengaturan</span></div>
+      <div class="cvn draft" style="left:430px; top:148px; width:250px; height:44px"><span class="t">Refactor store fokus jadi satu pemilik</span></div>
+      <div class="cvn project" style="left:180px; top:232px; width:170px; height:48px"><span class="t">Olsera POS</span><span class="count">1</span></div>
+      <div class="cvn task" style="left:430px; top:232px; width:250px; height:44px"><span class="t">Laporan shift kasir</span></div>
+
+      <div class="paper" style="left:24px; top:300px; width:220px; height:96px; --tilt:-1.6deg" aria-label="Catatan">
+        <span class="tape"></span>
+        <div class="note-text">Rekonsiliasi kas:
+- <span class="cb x">✓</span>laporan shift
+- <span class="cb"></span>selisih 24 Des</div>
+        <span class="fold"></span>
+      </div>
+      <div class="paper is-selected" style="left:470px; top:340px; width:220px; height:96px; --tilt:1.6deg" aria-label="Catatan terpilih">
+        <span class="tape"></span>
+        <div class="note-text">Tanya: sinkron dua laptop?
+<a class="note-link" href="#">https://example.com/sinkron</a></div>
+        <span class="fold"></span>
+      </div>
+    </div></div>
+
+    <div class="states">
+      <div class="state"><div class="snote paper" style="--tilt:0deg"><span class="tape"></span><div class="note-text">Ide: catatan per Host,
+simpan di laptop ini.</div><span class="fold"></span></div><div class="cap">Default</div></div>
+      <div class="state"><div class="snote paper is-selected" style="--tilt:0deg"><span class="tape"></span><div class="note-text">Ide: catatan per Host,
+simpan di laptop ini.</div><span class="fold"></span></div><div class="cap">Terpilih</div></div>
+      <div class="state"><div class="snote paper is-editing" style="--tilt:0deg"><span class="tape"></span><div class="note-text">Ide: catatan per Host,<span class="caret"></span></div><span class="fold"></span></div><div class="cap">Sedang diedit</div></div>
+      <div class="state"><div class="snote paper is-dim" style="--tilt:0deg"><span class="tape"></span><div class="note-text">Catatan lama.</div><span class="fold"></span></div><div class="cap">Redup</div></div>
+      <div class="state"><div class="snote paper" style="--tilt:0deg"><span class="tape"></span><div class="note-text is-empty">Tulis catatan…</div><span class="fold"></span></div><div class="cap">Kosong</div></div>
+    </div>
+
+    <p class="tradeoff">
+      <span class="plus">+</span> Beda bentuk paling tegas dari kartu project/chat; terbaca sebagai catatan tanpa membaca isi.
+      <span class="minus">−</span> Satu warna saja: kanvas dengan banyak catatan tampak satu rumpun kuning yang seragam.
+    </p>
+  </section>
+
+  <!-- ============ OPSI B — kertas multi-warna ============ -->
+  <section class="board" id="opsi-b" data-opt="b">
+    <div class="board-head">
+      <div>
+        <div class="board-title">Opsi 2 · Kertas multi-warna</div>
+        <p class="board-desc">Bentuk Opsi 1 ditambah 5 nada kertas (amber, hijau, biru, merah muda, ungu) yang tersimpan per catatan; menu catatan menambah item <b>Warna kertas…</b>. Di tema gelap tiap nada memakai gradasi lebih dalam; tinta mengikuti nada.</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="board-theme" data-board="b" title="Tema papan ini saja">Terang</button>
+    </div>
+
+    <div class="scene-wrap"><div class="scene">
+      <svg class="edges" width="704" height="460" viewBox="0 0 704 460">
+        <path d="M 190 280 C 190 292, 134 288, 134 300" stroke="var(--note-line)" stroke-width="1" stroke-dasharray="4 4" fill="none"/>
+      </svg>
+      <div class="cvn project" style="left:180px; top:36px; width:170px; height:48px"><span class="t">Fungu</span><span class="count">2</span></div>
+      <div class="cvn task" style="left:430px; top:36px; width:250px; height:44px"><span class="t">Kanvas: catatan sebagai node</span></div>
+      <div class="cvn task" style="left:430px; top:92px; width:250px; height:44px"><span class="dot"></span><span class="t">Notifikasi pengaturan</span></div>
+      <div class="cvn draft" style="left:430px; top:148px; width:250px; height:44px"><span class="t">Refactor store fokus jadi satu pemilik</span></div>
+      <div class="cvn project" style="left:180px; top:232px; width:170px; height:48px"><span class="t">Olsera POS</span><span class="count">1</span></div>
+      <div class="cvn task" style="left:430px; top:232px; width:250px; height:44px"><span class="t">Laporan shift kasir</span></div>
+
+      <div class="paper tone-amber" style="left:24px; top:300px; width:220px; height:96px; --tilt:-1.6deg" aria-label="Catatan nada amber">
+        <span class="tape"></span>
+        <div class="note-text">Rekonsiliasi kas:
+- <span class="cb x">✓</span>laporan shift
+- <span class="cb"></span>selisih 24 Des</div>
+        <span class="fold"></span>
+      </div>
+      <div class="paper tone-green is-selected" style="left:470px; top:340px; width:220px; height:96px; --tilt:1.2deg" aria-label="Catatan terpilih, nada hijau">
+        <span class="tape"></span>
+        <div class="note-text">Tanya: sinkron dua laptop?
+<a class="note-link" href="#">https://example.com/sinkron</a></div>
+        <span class="fold"></span>
+      </div>
+    </div></div>
+
+    <div class="states">
+      <div class="state"><div class="snote paper tone-amber" style="--tilt:0deg"><span class="tape"></span><div class="note-text">Ide: catatan per Host,
+simpan di laptop ini.</div><span class="fold"></span></div><div class="cap">Default · amber</div></div>
+      <div class="state"><div class="snote paper tone-blue is-selected" style="--tilt:0deg"><span class="tape"></span><div class="note-text">Ide: catatan per Host,
+simpan di laptop ini.</div><span class="fold"></span></div><div class="cap">Terpilih · biru</div></div>
+      <div class="state"><div class="snote paper tone-pink is-editing" style="--tilt:0deg"><span class="tape"></span><div class="note-text">Ide: catatan per Host,<span class="caret"></span></div><span class="fold"></span></div><div class="cap">Sedang diedit · merah muda</div></div>
+      <div class="state"><div class="snote paper tone-violet is-dim" style="--tilt:0deg"><span class="tape"></span><div class="note-text">Catatan lama.</div><span class="fold"></span></div><div class="cap">Redup · ungu</div></div>
+      <div class="state"><div class="snote paper tone-green" style="--tilt:0deg"><span class="tape"></span><div class="note-text is-empty">Tulis catatan…</div><span class="fold"></span></div><div class="cap">Kosong · hijau</div></div>
+    </div>
+
+    <div class="tones" aria-label="Palet warna kertas">
+      <div class="tone-chip tone-amber"><div class="sw"></div><div class="nm">Amber</div></div>
+      <div class="tone-chip tone-green"><div class="sw"></div><div class="nm">Hijau</div></div>
+      <div class="tone-chip tone-blue"><div class="sw"></div><div class="nm">Biru</div></div>
+      <div class="tone-chip tone-pink"><div class="sw"></div><div class="nm">Merah muda</div></div>
+      <div class="tone-chip tone-violet"><div class="sw"></div><div class="nm">Ungu</div></div>
+    </div>
+
+    <p class="tradeoff">
+      <span class="plus">+</span> Warna menyandikan kategori tanpa menambah struktur; tetap terbaca kertas.
+      <span class="minus">−</span> Setiap catatan baru menambah satu keputusan (nada apa); perlu field <i>tone</i> di <i>CanvasNote</i> + item menu baru; kanvas ramai jadi lebih berwarna.
+    </p>
+  </section>
+
+  <!-- ============ OPSI C — kartu operasional ============ -->
+  <section class="board" id="opsi-c" data-opt="c">
+    <div class="board-head">
+      <div>
+        <div class="board-title">Opsi 3 · Kartu operasional</div>
+        <p class="board-desc">Tanpa metafora kertas: kartu datar border 1 px dengan bar atas 3 px warna brand (amber), latar mengikuti tema (krem ↔ coklat hangat), tidak miring, tidak selotip, footer meta <b>Diperbarui …</b> dari <i>updatedAt</i> yang sudah ada di record.</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="board-theme" data-board="c" title="Tema papan ini saja">Terang</button>
+    </div>
+
+    <div class="scene-wrap"><div class="scene">
+      <svg class="edges" width="704" height="460" viewBox="0 0 704 460">
+        <path d="M 190 280 C 190 292, 134 288, 134 300" stroke="var(--note-line)" stroke-width="1" stroke-dasharray="4 4" fill="none"/>
+      </svg>
+      <div class="cvn project" style="left:180px; top:36px; width:170px; height:48px"><span class="t">Fungu</span><span class="count">2</span></div>
+      <div class="cvn task" style="left:430px; top:36px; width:250px; height:44px"><span class="t">Kanvas: catatan sebagai node</span></div>
+      <div class="cvn task" style="left:430px; top:92px; width:250px; height:44px"><span class="dot"></span><span class="t">Notifikasi pengaturan</span></div>
+      <div class="cvn draft" style="left:430px; top:148px; width:250px; height:44px"><span class="t">Refactor store fokus jadi satu pemilik</span></div>
+      <div class="cvn project" style="left:180px; top:232px; width:170px; height:48px"><span class="t">Olsera POS</span><span class="count">1</span></div>
+      <div class="cvn task" style="left:430px; top:232px; width:250px; height:44px"><span class="t">Laporan shift kasir</span></div>
+
+      <div class="cn" style="left:24px; top:300px; width:220px; height:96px" aria-label="Catatan">
+        <div class="note-text">Rekonsiliasi kas:
+- <span class="cb x">✓</span>laporan shift
+- <span class="cb"></span>selisih 24 Des</div>
+        <div class="foot"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Diperbarui 3 hari lalu</div>
+      </div>
+      <div class="cn is-selected" style="left:470px; top:340px; width:220px; height:96px" aria-label="Catatan terpilih">
+        <div class="note-text">Tanya: sinkron dua laptop?
+<a class="note-link" href="#" style="color:var(--brand)">https://example.com/sinkron</a></div>
+        <div class="foot"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Diperbarui 2 hari lalu</div>
+      </div>
+    </div></div>
+
+    <div class="states">
+      <div class="state"><div class="snote cn" style="height:66px"><div class="note-text">Ide: catatan per Host,
+simpan di laptop ini.</div><div class="foot"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Diperbarui 1 mnt lalu</div></div><div class="cap">Default</div></div>
+      <div class="state"><div class="snote cn is-selected" style="height:66px"><div class="note-text">Ide: catatan per Host,
+simpan di laptop ini.</div></div><div class="cap">Terpilih</div></div>
+      <div class="state"><div class="snote cn is-editing" style="height:66px"><div class="note-text">Ide: catatan per Host,<span class="caret"></span></div></div><div class="cap">Sedang diedit</div></div>
+      <div class="state"><div class="snote cn is-dim" style="height:66px"><div class="note-text">Catatan lama.</div></div><div class="cap">Redup</div></div>
+      <div class="state"><div class="snote cn" style="height:66px"><div class="note-text is-empty">Tulis catatan…</div></div><div class="cap">Kosong</div></div>
+    </div>
+
+    <p class="tradeoff">
+      <span class="plus">+</span> Paling selaras dengan bahasa kartu kanvas; tenang di tema gelap; meta “diperbarui” gratis dari <i>updatedAt</i>.
+      <span class="minus">−</span> Bentuknya satu rumpun dengan kartu project/chat; pembeda hanya bar 3 px + kertas krem, jadi lemah di tema terang. Perlu baris footer baru di layout node.
+    </p>
+  </section>
+
+  <p class="foot-note">
+    Konten proyek/chat di scene adalah data contoh (bukan data asli). Sumber:
+    <a href="../docs/fungu/catatan-kanvas.md">docs/fungu/catatan-kanvas.md</a> §Tampilan,
+    <a href="../docs/fungu/tema-warna.md">tema-warna.md</a>, dan <code>packages/ui/src/project-sidebar/canvas/canvas.css</code>.
+  </p>
+</main>
+
+<script>
+(() => {
+  const KEY = "fungu-mockup-catatan-opsi-theme";
+  const BOARDS = ["a", "b", "c"];
+  let state = { global: "light", boards: { a: null, b: null, c: null } };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && typeof saved === "object") state = { ...state, ...saved, boards: { ...state.boards, ...(saved.boards || {}) } };
+  } catch {}
+  const q = new URLSearchParams(location.search).get("theme");
+  if (q === "dark" || q === "light") { state.global = q; BOARDS.forEach((k) => (state.boards[k] = null)); }
+
+  const $ = (id) => document.getElementById(id);
+  const segL = $("theme-light"), segD = $("theme-dark");
+
+  function boardTheme(k) { return state.boards[k] ?? state.global; }
+  function apply() {
+    document.body.classList.toggle("is-dark", state.global === "dark");
+    segL.setAttribute("aria-pressed", String(state.global === "light"));
+    segD.setAttribute("aria-pressed", String(state.global === "dark"));
+    for (const k of BOARDS) {
+      const b = $("opsi-" + k);
+      const t = boardTheme(k);
+      b.classList.toggle("is-dark", t === "dark");
+      b.querySelector(".board-theme").textContent = t === "dark" ? "Gelap" : "Terang";
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  }
+  segL.onclick = () => { state.global = "light"; BOARDS.forEach((k) => (state.boards[k] = null)); apply(); };
+  segD.onclick = () => { state.global = "dark";  BOARDS.forEach((k) => (state.boards[k] = null)); apply(); };
+  document.querySelectorAll(".board-theme").forEach((btn) => {
+    btn.onclick = () => {
+      const k = btn.dataset.board;
+      state.boards[k] = boardTheme(k) === "dark" ? "light" : "dark";
+      apply();
+    };
+  });
+  apply();
+
+  // Route hash: #opsi-a / #opsi-b / #opsi-c — dipakai untuk screenshot headless per opsi.
+  const go = () => { const el = location.hash && document.querySelector(location.hash); if (el) el.scrollIntoView({ block: "start" }); };
+  window.addEventListener("hashchange", go);
+  if (location.hash) requestAnimationFrame(go);
+})();
+</script>
+</body>
+</html>
