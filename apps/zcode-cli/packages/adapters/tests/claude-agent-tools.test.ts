@@ -123,12 +123,19 @@ describe("riwayat multi-giliran dan masukan", () => {
     expect(textOf(parts)).toBe("ok");
     const run = fake.runs[0]!;
     expect(run.options.systemPrompt).toBe("be brief");
+    // C8: satu blok per pesan (stabil sebagai prefiks cache), bukan satu blob transkrip.
     const blocks = run.firstContent as Array<{ type: string; text: string }>;
-    expect(blocks).toHaveLength(2);
-    expect(blocks[0]!.text).toContain("[user]\nwhat is 2+2?");
-    expect(blocks[0]!.text).toContain("[assistant]\n4");
-    expect(blocks[0]!.text).not.toContain("and 3+3?");
-    expect(blocks[1]).toEqual({ type: "text", text: "and 3+3?" });
+    expect(blocks.map((block) => block.text.split("\n")[0])).toEqual([
+      expect.stringContaining("The conversation so far follows"),
+      "[user]",
+      "[assistant]",
+      "[user]",
+    ]);
+    expect(blocks.slice(1).map((block) => block.text)).toEqual([
+      "[user]\nwhat is 2+2?",
+      "[assistant]\n4",
+      "[user]\nand 3+3?",
+    ]);
   });
 
   it("mengirim tool call dan hasilnya di transkrip, tanpa reasoning lama", () => {
@@ -144,7 +151,9 @@ describe("riwayat multi-giliran dan masukan", () => {
       toolResults([{ id: "toolu_9", name: "read_file", value: "PINEAPPLE" }]),
     ];
     const content = buildFreshContent(splitPrompt(prompt).conversation) as Array<{ text: string }>;
-    const transcript = content[0]!.text;
+    // Tool call dan hasilnya satu rentetan assistant+tool: satu blok.
+    expect(content).toHaveLength(4);
+    const transcript = content[2]!.text;
     expect(transcript).toContain("[assistant called tool read_file (id toolu_9)]");
     expect(transcript).toContain('{"path":"a.txt"}');
     expect(transcript).toContain("[tool result for read_file (id toolu_9)]\nPINEAPPLE");
@@ -529,7 +538,9 @@ describe("restart proses saat daftar tool berubah (R4)", () => {
     expect(sessions.stats.lastRestartStartupMs).toBeGreaterThanOrEqual(0);
     // Proses baru tahu hasil tool lewat transkrip.
     const blocks = fake.runs[1]!.firstContent as Array<{ text: string }>;
-    expect(blocks[0]!.text).toContain("[tool result for read_file (id toolu_1)]\nPINEAPPLE");
+    expect(blocks.map((block) => block.text).join("\n")).toContain(
+      "[tool result for read_file (id toolu_1)]\nPINEAPPLE",
+    );
     expect(fake.runs[1]!.tools.has("write_file")).toBe(true);
   });
 
