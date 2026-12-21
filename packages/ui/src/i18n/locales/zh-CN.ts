@@ -3765,6 +3765,10 @@ const zhCN: Record<string, string> = {
   "settings.totalTokensReminder": "Token 预算提醒",
   "settings.totalTokensReminderDescription":
     "在新建会话或应用重启后恢复的会话中，向模型提供固定的 token 预算，并在每轮附带剩余量。只是提醒，不限制实际用量。当前会话保持现有设置。",
+  "settings.externalEngineAutoCompact": "外部引擎自动压缩上限",
+  "settings.externalEngineAutoCompactDescription":
+    "Claude CLI、opencode 和 Qwen CLI 会话的上下文超过该 token 数时会被压缩。对新打开的会话生效。",
+  "settings.externalEngineAutoCompact.engine": "跟随引擎",
   "settings.agentAlwaysBackground": "子智能体总在后台运行",
   "settings.agentAlwaysBackgroundDescription":
     "子智能体总在后台启动，结果在之后的回合送回，运行期间可以继续交代其他工作。关闭后由模型选择：默认在前台运行，模型要求时才在后台运行。在新建会话或应用重启后恢复的会话中生效；当前会话保持现有设置。",
@@ -3858,7 +3862,8 @@ const zhCN: Record<string, string> = {
   "settings.notification": "任务通知",
   "settings.notifications.title": "通知",
   "settings.quietHours": "安静时段",
-  "settings.quietHoursDescription": "在这些时段内不弹出任务通知，也不播放提示音。权限与提问卡片仍会在 Fungu 中显示。",
+  "settings.quietHoursDescription":
+    "在这些时段内不弹出任务通知，也不播放提示音。权限与提问卡片仍会在 Fungu 中显示。",
   "settings.quietHoursRange": "安静时间",
   "settings.quietHoursRangeDescription": "开始与结束时间，可跨越午夜。",
   "settings.quietHoursFrom": "安静开始时间",
@@ -4112,7 +4117,8 @@ const zhCN: Record<string, string> = {
   "settings.claudeAgent.status.checking": "正在检查 claude 命令…",
   "settings.claudeAgent.status.ready": "版本 {version}，已登录。",
   "settings.claudeAgent.status.needsLogin": "未登录。点击“登录”用你的 Claude 账号登录即可。",
-  "settings.claudeAgent.status.needsUpdate": "claude 命令版本过旧。请升级到 {minVersion} 或更高版本后重新检查。",
+  "settings.claudeAgent.status.needsUpdate":
+    "claude 命令版本过旧。请升级到 {minVersion} 或更高版本后重新检查。",
   "settings.claudeAgent.status.notFound": "未找到 claude 命令。请安装后重新检查。",
   "settings.claudeAgent.status.failed": "claude 命令无法运行。",
   "settings.claudeAgent.status.unknown": "版本 {version}，无法读取登录状态。",
@@ -4145,7 +4151,8 @@ const zhCN: Record<string, string> = {
   "settings.qwenCli.loginHint":
     "在终端运行 `qwen`，再执行 `/auth` 登录。重要：必须在 `/auth` 里选择模型/提供商——只有凭据是不够的。",
   "settings.qwenCli.modelsLabel": "在输入框显示的模型",
-  "settings.qwenCli.modelsDescription": "来自你 Qwen 账号的模型列表。勾选的模型会出现在聊天模型选择器中。",
+  "settings.qwenCli.modelsDescription":
+    "来自你 Qwen 账号的模型列表。勾选的模型会出现在聊天模型选择器中。",
   "settings.qwenCli.modelsUnavailable": "qwen 未提供任何模型。请重新检查，必要时重新安装 qwen。",
   "settings.browser.control.description":
     "启用 Browser Use 官方插件，让新会话可以通过内置浏览器访问和操作网页。",

@@ -167,7 +167,13 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       }),
       {
         cwd: options.workingDirectory,
-        env: sanitizeClaudeChatEnv(options.env ?? process.env),
+        // sanitize membuang semua `CLAUDE_CODE_*` warisan, jadi batas pilihan user ditambahkan sesudahnya.
+        env: {
+          ...sanitizeClaudeChatEnv(options.env ?? process.env),
+          ...(options.autoCompactTokens
+            ? { CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(options.autoCompactTokens) }
+            : {}),
+        },
         stdio: "pipe",
         windowsHide: true,
       },

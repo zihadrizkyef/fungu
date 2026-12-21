@@ -310,9 +310,9 @@ const koKR: Record<string, string> = {
   "project.canvasNoteDeleted": "메모 삭제됨",
   "project.existsTitle": "프로젝트가 이미 있습니다",
   "project.existsDescription":
-    "이 폴더는 이미 프로젝트 \"{name}\"에서 사용 중입니다. 새로 만들지 말고 그 프로젝트를 사용하세요.",
+    '이 폴더는 이미 프로젝트 "{name}"에서 사용 중입니다. 새로 만들지 말고 그 프로젝트를 사용하세요.',
   "project.useExisting": "이 프로젝트 사용",
-  "project.canvasDeleteProjectConfirmTitle": "프로젝트 \"{name}\"을(를) 삭제할까요?",
+  "project.canvasDeleteProjectConfirmTitle": '프로젝트 "{name}"을(를) 삭제할까요?',
   "project.canvasDeleteProjectConfirmDescription":
     "포커스 목록과 캔버스에서 사라집니다. 폴더는 삭제되지 않으며 나중에 설정 › 프로젝트에서 복원할 수 있습니다.",
   "project.canvasNotePlaceholder": "메모 작성…",
@@ -336,7 +336,7 @@ const koKR: Record<string, string> = {
   "promptDraft.attachmentsUnsupported": "이 첨부 파일은 초안에 저장할 수 없습니다",
   "project.canvasResumeFocus": "다시 포커스",
   "project.canvasArchiveChat": "채팅 보관",
-  "project.canvasMarkDoneToast": "\"{title}\" 완료됨",
+  "project.canvasMarkDoneToast": '"{title}" 완료됨',
   "project.canvasUndo": "실행 취소",
   "project.archived": "보관됨",
   "project.sort": "프로젝트 정렬",
@@ -3587,6 +3587,10 @@ const koKR: Record<string, string> = {
   "settings.totalTokensReminder": "토큰 예산 알림",
   "settings.totalTokensReminderDescription":
     "새 세션과 앱 재시작 후 복원된 세션에서 고정 토큰 예산과 턴마다 남은 양을 모델에 알립니다. 알림일 뿐 실제 사용량을 제한하지 않습니다. 활성 세션은 현재 설정을 유지합니다.",
+  "settings.externalEngineAutoCompact": "외부 엔진 자동 압축 한도",
+  "settings.externalEngineAutoCompactDescription":
+    "Claude CLI, opencode, Qwen CLI 채팅은 컨텍스트가 이 토큰 수를 넘으면 압축됩니다. 새로 여는 채팅에 적용됩니다.",
+  "settings.externalEngineAutoCompact.engine": "엔진 기본값",
   "settings.agentAlwaysBackground": "하위 에이전트를 항상 백그라운드에서 실행",
   "settings.agentAlwaysBackgroundDescription":
     "하위 에이전트는 항상 백그라운드에서 시작하며 결과는 이후 턴에 전달됩니다. 실행 중에도 다른 작업을 계속할 수 있습니다. 끄면 모델이 선택하며, 요청하지 않는 한 포그라운드에서 실행됩니다. 새 세션과 앱 재시작 후 복원된 세션에 적용되며, 활성 세션은 현재 설정을 유지합니다.",
@@ -3687,7 +3691,8 @@ const koKR: Record<string, string> = {
   "settings.notification": "작업 알림",
   "settings.notifications.title": "알림",
   "settings.quietHours": "방해 금지 시간",
-  "settings.quietHoursDescription": "이 시간에는 작업 알림과 알림음이 표시되지 않습니다. 권한 및 질문 카드는 Fungu에 계속 표시됩니다.",
+  "settings.quietHoursDescription":
+    "이 시간에는 작업 알림과 알림음이 표시되지 않습니다. 권한 및 질문 카드는 Fungu에 계속 표시됩니다.",
   "settings.quietHoursRange": "방해 금지 시간대",
   "settings.quietHoursRangeDescription": "시작 시간과 종료 시간. 자정을 넘겨도 됩니다.",
   "settings.quietHoursFrom": "방해 금지 시작",
@@ -6380,7 +6385,8 @@ const koKR: Record<string, string> = {
   "settings.qwenCli.statusLabel": "qwen",
   "settings.qwenCli.status.checking": "qwen 명령 확인 중…",
   "settings.qwenCli.status.ready": "버전 {version}.",
-  "settings.qwenCli.status.notFound": "qwen 명령을 찾을 수 없습니다. qwen을 설치한 후 다시 확인하세요.",
+  "settings.qwenCli.status.notFound":
+    "qwen 명령을 찾을 수 없습니다. qwen을 설치한 후 다시 확인하세요.",
   "settings.qwenCli.status.failed": "qwen 명령을 실행할 수 없습니다.",
   "settings.qwenCli.recheck": "다시 확인",
   "settings.qwenCli.loginLabel": "로그인",

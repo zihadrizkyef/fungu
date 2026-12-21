@@ -42,6 +42,8 @@ export interface ClaudeChatSessionOptions {
   /** Claude `session_id` from a previous process (`--resume`). */
   resumeSessionId?: string | null;
   env?: NodeJS.ProcessEnv;
+  /** Diteruskan ke proses sebagai `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. */
+  autoCompactTokens?: number;
   traceContext: TraceContext;
   appendEvent: (event: SessionEvent, traceContext: TraceContext) => Promise<void>;
   /** Projection returned in `TurnResult` after the turn's events are appended. */

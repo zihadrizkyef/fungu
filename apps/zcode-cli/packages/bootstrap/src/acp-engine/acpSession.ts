@@ -20,6 +20,8 @@
  * set. When the load fails with an error the descriptor classifies as session-lost, the session
  * is recreated and `resumeFailed` tells the controller to send the whole history as catch-up.
  */
+import { AcpAutoCompact } from "./acpAutoCompact.js";
+import { applyAcpConfig, type AcpConfigTarget } from "./acpConfig.js";
 import { resolve as resolvePath } from "node:path";
 import { ACP_METHOD_NOT_FOUND, AcpRpcError, acpPromptBlocks } from "@zcode/shared/acp";
 import {
@@ -78,6 +80,8 @@ export interface AcpSessionOptions {
   /** Engine session id from a previous process (`session/load`). */
   resumeSessionId?: string | null;
   env?: NodeJS.ProcessEnv;
+  /** Batas token; `used` di atasnya memicu `compactCommand` sebelum prompt. Absen = ikuti engine. */
+  autoCompactTokens?: number;
   /** Explicit binary (tests, override); default = the engine's own resolver. */
   command?: string;
   /** Test seam: replaces the engine's real process start. */
@@ -123,6 +127,7 @@ export class AcpEngineSession {
   private acpSessionId: string | null;
   /** Config state dari hasil sesi/respons terakhir: daftar model, model aktif, mode aktif. */
   private configState: AcpConfigSnapshot = EMPTY_ACP_CONFIG;
+  private readonly autoCompact: AcpAutoCompact;
   private policyState: AcpPolicy;
   /**
    * Snapshot kuota reaktif terakhir (Q16). Sekali engine melaporkan kredit habis, setiap
@@ -159,6 +164,13 @@ export class AcpEngineSession {
     this.cwd = resolvePath(options.workingDirectory);
     this.acpSessionId = options.resumeSessionId ?? null;
     this.policyState = descriptor.policyFromSessionMode(undefined);
+    this.autoCompact = new AcpAutoCompact({
+      limit: options.autoCompactTokens,
+      command: descriptor.compactCommand,
+      label: descriptor.agentLabel,
+      logInfo: { module: descriptor.logModule, sessionId: options.sessionId },
+      logger: options.logger,
+    });
     this.releaseStop = descriptor.registerStop(options.sessionId, () => this.stopTurn());
     const subagentPort: AcpSubagentPort = {
       emit: (turn, type, payload) => this.emit(turn, type, payload),
@@ -529,6 +541,11 @@ export class AcpEngineSession {
       const proc = this.proc;
       const sessionId = this.acpSessionId;
       if (!proc || !sessionId) throw new Error(`${this.descriptor.agentLabel} process stopped`);
+      await this.autoCompact.compactIfOverLimit(proc, sessionId);
+      if (this.stopRequested) {
+        this.finishTurn(turn, { stopReason: "cancelled" });
+        return;
+      }
       const prompt = acpPromptBlocks(
         options.contextPrefix ? options.contextPrefix + input : input,
         options.attachments ?? [],
@@ -570,59 +587,27 @@ export class AcpEngineSession {
     return this.descriptor.classifyError(error instanceof Error ? error.message : String(error));
   }
 
-  /**
-   * Applies the composer's model (through the descriptor), the session's agent mode, and the
-   * composer's effort (Q15, only for descriptors with the `selectEffort` hook). The mode
-   * switch is generic ACP behavior (`session/set_config_option` `configId:"mode"`); the
-   * agent-mode vocabulary comes from the policy mapping. Returns the effective model id.
-   */
-  private async applyConfig(
+  private applyConfig(
     modelId: string | undefined,
     effort: string | undefined,
   ): Promise<string | null> {
     const proc = this.proc;
     const sessionId = this.acpSessionId;
     if (!proc || !sessionId) throw new Error(`${this.descriptor.agentLabel} process stopped`);
-    const effective = await this.descriptor.selectModel({
+    const session = this;
+    const target: AcpConfigTarget = {
       client: proc.client,
       sessionId,
-      requestedModelId: modelId,
-      config: this.configState,
+      agentMode: this.policyState.agentMode,
+      get config() {
+        return session.configState;
+      },
+      set config(next) {
+        session.configState = next;
+      },
       applyResult: (result) => this.applyConfigResult(result),
-    });
-    if (effective !== null && this.configState.currentModelId !== effective) {
-      this.configState = { ...this.configState, currentModelId: effective };
-    }
-    const mode = this.policyState.agentMode;
-    if (this.configState.currentModeId !== null && mode !== this.configState.currentModeId) {
-      const response = asRecord(
-        await proc.client.request("session/set_config_option", {
-          sessionId,
-          configId: "mode",
-          value: mode,
-        }),
-      );
-      this.applyConfigResult(response);
-      if (this.configState.currentModeId !== mode) {
-        this.configState = { ...this.configState, currentModeId: mode };
-      }
-    }
-    // Effort setelah model: engine tertentu menyetel ulang thinking strength saat model
-    // diganti (qwen-code `synchronizeSubscriptionThinkingStrength`), jadi nilai model yang
-    // menang harus sudah aktif sebelum effort diterapkan.
-    if (effort && this.descriptor.selectEffort) {
-      const effectiveEffort = await this.descriptor.selectEffort({
-        client: proc.client,
-        sessionId,
-        requestedEffort: effort,
-        config: this.configState,
-        applyResult: (result) => this.applyConfigResult(result),
-      });
-      if (effectiveEffort !== null && this.configState.currentEffortId !== effectiveEffort) {
-        this.configState = { ...this.configState, currentEffortId: effectiveEffort };
-      }
-    }
-    return effective;
+    };
+    return applyAcpConfig(this.descriptor, target, modelId, effort);
   }
 
   /** Membaca hasil config terbaru lewat parser engine tanpa kehilangan state sebelumnya. */
@@ -634,8 +619,11 @@ export class AcpEngineSession {
     // Kanal subagent engine memakai method sendiri dan bisa tiba tanpa giliran induk aktif
     // (subagent latar selesai setelah prompt induk); hook descriptor mengkonsumsinya.
     if (this.subagents?.onNotification(method, params)) return;
-    if (method !== "session/update" || this.replaying) return;
+    if (method !== "session/update") return;
     const update = asRecord(asRecord(params).update);
+    // Dibaca juga saat replay dan di luar giliran: engine boleh mengirim pemakaian kapan saja.
+    this.autoCompact.observe(update);
+    if (this.replaying || this.autoCompact.running) return;
     handleSessionInfoUpdate(this.streamPort, update);
     const turn = this.turn;
     if (!turn) return;

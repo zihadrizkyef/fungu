@@ -55,6 +55,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Pengaturan notifikasi dan jam tenang: halaman Pengaturan → Notifikasi berisi sakelar notifikasi, bunyi, nada, dan jam tenang (mis. 22:00–07:00) yang membungkam notifikasi sistem dan bunyi, sementara kartu izin/pertanyaan tetap tampil | [docs/fungu/notifikasi-pengaturan.md](docs/fungu/notifikasi-pengaturan.md) | Desktop dan Web |
 | Toolbar jendela Fungu: bar 40 px dengan brand berjarak 14 px, breadcrumb proyek › sesi di tengah, dan tombol minimize/maximize/close bergaya caption Windows 11 (46 × 40 px, rata kanan, close merah) | [docs/fungu/toolbar-jendela.md](docs/fungu/toolbar-jendela.md) | Desktop Windows/Linux |
 | Motion marketing (Remotion): video demo 36 detik (landscape + vertikal) dan sting logo; satu shot peta yang berkembang dari fokus, bekerja (pita cahaya), nanti (redup putus-putus), selesai (node hilang), dan draf (lahir jadi chat) | [docs/fungu/motion-marketing.md](docs/fungu/motion-marketing.md) | Aset desain |
+| Batas auto-compact mesin luar: konteks chat Claude CLI, opencode, dan Qwen CLI dipadatkan saat melewati batas token (default 400k, bisa diubah di Pengaturan → Perilaku Agent) agar token lebih hemat | [docs/fungu/batas-auto-compact.md](docs/fungu/batas-auto-compact.md) | Tersedia |
 
 ### Sinkronisasi dengan upstream
 

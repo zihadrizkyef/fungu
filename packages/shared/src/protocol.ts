@@ -388,6 +388,8 @@ export interface AppSettings {
   totalTokensReminderEnabled?: boolean;
   /** Agent 是否总在后台运行；新建或冷恢复时读取，已有 Runtime 保持原值。默认开启。 */
   agentAlwaysBackgroundEnabled?: boolean;
+  /** Fungu: batas auto-compact mesin luar, `0` = ikuti mesin; dibaca saat buat/pulih dingin (docs/fungu/batas-auto-compact.md). */
+  externalEngineAutoCompactTokens?: number;
   /** 新建或冷恢复 Session 是否启用 Memory；默认关闭。 */
   memoryEnabled?: boolean;
   /** Agent 回复语言（自由文本，未设置时跟随对话语言）；只由 Main 写入，见 docs/i18n/agent-reply-language.md。 */
