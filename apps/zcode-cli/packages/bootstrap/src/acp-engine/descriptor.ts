@@ -11,7 +11,7 @@
  * subagent. Capability tampilan (composer/kartu pengaturan) tetap milik registry UI
  * `external-engine-ui`; descriptor tidak menduplikasinya sampai ada konsumen runtime.
  */
-import type { AcpClient, AcpClientOptions } from "@zcode/shared/acp";
+import type { AcpClient, AcpClientOptions, AcpThoughtLevelOption } from "@zcode/shared/acp";
 import type {
   Logger,
   ModelCompletePayload,
@@ -60,17 +60,15 @@ export interface AcpPolicy {
  * State config satu sesi engine: daftar model yang ditawarkan, model aktif, dan mode agen aktif.
  * Sumbernya hasil `session/new`/`session/load` dan setiap respons `session/set_config_option`
  * (T0: respons adalah satu-satunya sumber `currentValue`, jangan asumsikan switch berhasil).
- * Field effort opsional (Q15): hanya engine dengan hook `selectEffort` yang mengisinya.
+ * `thoughtLevel` (effort) diisi sesi generik dari `configOptions`, bukan oleh descriptor.
  */
 export interface AcpConfigSnapshot {
   /** Id model yang bisa dipilih (opaque string per engine). */
   modelIds: string[];
   currentModelId: string | null;
   currentModeId: string | null;
-  /** Level effort yang ditawarkan engine (kosong/absen = tidak ada kontrol effort). */
-  effortIds?: string[];
-  /** Level effort aktif menurut respons engine terakhir. */
-  currentEffortId?: string | null;
+  /** Opsi effort model aktif; `null`/absen = model ini tidak punya kontrol effort. */
+  thoughtLevel?: AcpThoughtLevelOption | null;
 }
 
 /** Snapshot kuota langganan generik (payload `ModelComplete.engineQuota`, Q16). */
@@ -111,20 +109,6 @@ export interface AcpModelSelectionContext {
   readonly requestedModelId: string | undefined;
   readonly config: AcpConfigSnapshot;
   /** Gabungkan hasil `set_config_option` (atau setara) ke state config sesi. */
-  applyResult(result: Record<string, unknown>): void;
-}
-
-/**
- * Konteks penerapan effort sebelum tiap prompt (Q15; hanya engine dengan hook `selectEffort`).
- * Bentuknya sengaja sama dengan {@link AcpModelSelectionContext}: respons engine adalah
- * satu-satunya sumber nilai aktif.
- */
-export interface AcpEffortSelectionContext {
-  readonly client: AcpClient;
-  readonly sessionId: string;
-  /** Level effort dari composer; kosong/undefined = pertahankan nilai aktif engine. */
-  readonly requestedEffort: string | undefined;
-  readonly config: AcpConfigSnapshot;
   applyResult(result: Record<string, unknown>): void;
 }
 
@@ -259,12 +243,6 @@ export interface AcpEngineDescriptor {
    * mengembalikan model id efektif, atau melempar {@link AcpTurnError} bila tidak bisa.
    */
   selectModel(context: AcpModelSelectionContext): Promise<string | null>;
-  /**
-   * Hook opsional (capability `effort`, Q15): terapkan effort pilihan composer sebelum prompt;
-   * mengembalikan effort efektif atau `null` bila tidak diterapkan. Tidak boleh melempar untuk
-   * nilai tak dikenal — turn tidak boleh gagal hanya karena effort (lewati, kembalikan null).
-   */
-  selectEffort?(context: AcpEffortSelectionContext): Promise<string | null>;
   /**
    * Hook opsional (capability `quota` reaktif, Q16): baca sinyal kuota langganan dari galat
    * giliran (mis. `data` JSON-RPC saat engine menolak prompt karena kredit habis). `null` =

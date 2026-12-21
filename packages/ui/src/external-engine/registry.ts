@@ -22,7 +22,7 @@ export const EXTERNAL_ENGINE_UI_DESCRIPTORS: readonly ExternalEngineUiDescriptor
   },
   {
     providerId: OPENCODE_PROVIDER_ID,
-    capabilities: new Set<ExternalEngineCapability>(["idleReap", "autoTitle"]),
+    capabilities: new Set<ExternalEngineCapability>(["effort", "idleReap", "autoTitle"]),
   },
   {
     // Capability persis tabel docs/fungu/qwen-cli.md §Capability (Q1, diperbarui Q15/Q16

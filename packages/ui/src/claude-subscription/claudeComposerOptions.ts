@@ -7,9 +7,9 @@ import {
   CLAUDE_CLI_PROVIDER_ID,
   DEFAULT_CLAUDE_EFFORT,
   filterVisibleClaudeModels,
-  resolveClaudeEffort,
   type ClaudeCliModelList,
 } from "@zcode/shared/claude-cli";
+import { buildEngineThoughtOption } from "@/external-engine/index.js";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { CLAUDE_MODEL_GROUP_KEY } from "./contract.js";
@@ -54,17 +54,10 @@ export function buildClaudeThoughtOption(params: {
 }): ZCodeConfigOption | null {
   if (!isClaudeCliProvider(params.providerId) || !params.list || !params.modelId) return null;
   const model = params.list.models.find((candidate) => candidate.value === params.modelId);
-  const currentValue = resolveClaudeEffort(model, params.currentValue, DEFAULT_CLAUDE_EFFORT);
-  if (!model || currentValue === null) return null;
-  return {
-    id: "thought_level",
-    name: "Thought Level",
-    category: "thought_level",
-    type: "select",
-    currentValue,
-    options: model.effortLevels.map((level) => ({
-      value: level,
-      name: params.formatLevelName?.(level) ?? level,
-    })),
-  };
+  return buildEngineThoughtOption({
+    levels: model?.effortLevels ?? [],
+    currentValue: params.currentValue,
+    defaultLevel: DEFAULT_CLAUDE_EFFORT,
+    formatLevelName: params.formatLevelName,
+  });
 }

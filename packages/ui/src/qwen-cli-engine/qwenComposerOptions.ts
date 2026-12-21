@@ -11,6 +11,7 @@ import {
   QWEN_DEFAULT_EFFORT,
   type QwenModelList,
 } from "@zcode/shared/qwen-cli";
+import { buildEngineThoughtOption } from "@/external-engine/index.js";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { QWEN_MODEL_GROUP_KEY } from "./contract.js";
@@ -66,20 +67,10 @@ export function buildQwenThoughtOption(params: {
   formatLevelName?: (level: string) => string;
 }): ZCodeConfigOption | null {
   if (!isQwenProvider(params.providerId) || !params.list || !params.modelId) return null;
-  const levels = params.list.effortLevels;
-  if (levels.length === 0) return null;
-  const fallback = levels.includes(QWEN_DEFAULT_EFFORT) ? QWEN_DEFAULT_EFFORT : levels[0]!;
-  const currentValue =
-    params.currentValue && levels.includes(params.currentValue) ? params.currentValue : fallback;
-  return {
-    id: "thought_level",
-    name: "Thought Level",
-    category: "thought_level",
-    type: "select",
-    currentValue,
-    options: levels.map((level) => ({
-      value: level,
-      name: params.formatLevelName?.(level) ?? level,
-    })),
-  };
+  return buildEngineThoughtOption({
+    levels: params.list.effortLevels,
+    currentValue: params.currentValue,
+    defaultLevel: QWEN_DEFAULT_EFFORT,
+    formatLevelName: params.formatLevelName,
+  });
 }

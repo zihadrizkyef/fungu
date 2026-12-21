@@ -14,6 +14,7 @@ export {
 } from "./useOpencodeComposerModels.js";
 export {
   buildOpencodeModelSelectGroups,
+  buildOpencodeThoughtOption,
   isOpencodeModelValue,
   isOpencodeProvider,
 } from "./opencodeComposerOptions.js";

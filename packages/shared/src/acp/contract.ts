@@ -28,6 +28,15 @@ export interface AcpClientOptions {
   onRequest(method: string, params: unknown): Promise<unknown>;
 }
 
+/** Effort / thinking level of an ACP session: the `configOptions` select in `thought_level`. */
+export interface AcpThoughtLevelOption {
+  /** `configId` for `session/set_config_option`; engines name it differently. */
+  configId: string;
+  /** Levels offered for the active model, in the engine's own order. */
+  levels: string[];
+  currentValue: string | null;
+}
+
 /** Attachment as the engine receives it (shape of core `TurnAttachment`, fields used only). */
 export interface AcpPromptAttachment {
   type?: string;

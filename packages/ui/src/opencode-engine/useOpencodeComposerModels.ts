@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import type { ZCodeConfigOption } from "@zcode/shared";
 import type { OpencodeModelList } from "@zcode/shared/opencode";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import type { ExternalEngineModelReadiness } from "@/external-engine/index.js";
-import { buildOpencodeModelSelectGroups } from "./opencodeComposerOptions.js";
+import {
+  buildOpencodeModelSelectGroups,
+  buildOpencodeThoughtOption,
+} from "./opencodeComposerOptions.js";
 
 type OpencodeService = NonNullable<ReturnType<typeof useBaseWorkspaceServices>["opencodeService"]>;
 
@@ -86,14 +90,18 @@ function useOpencodeModelListState(
  * Composer side of opencode: one "Opencode CLI · <provider>" group per provider opencode reports
  * (checked models only), mirroring the opencode CLI model picker. Empty when the switch is off,
  * the local Host has no `opencode-service` (Web, phone, remote), opencode is not installed, or
- * it offers no model.
+ * it offers no model. `thoughtOption` = effort of the selected opencode model.
  */
 export function useOpencodeComposerModels(params: {
   groupLabel: (provider: string) => string;
+  providerId?: string;
+  modelId?: string;
+  currentEffort?: string;
 }): {
   groups: ModelSelectGroup[];
+  thoughtOption: ZCodeConfigOption | null;
 } {
-  const { groupLabel } = params;
+  const { groupLabel, providerId, modelId, currentEffort } = params;
   const services = useBaseWorkspaceServices();
   const { settings } = useSettings({ services });
   const enabled = settings?.opencodeFreeEnabled === true;
@@ -107,7 +115,19 @@ export function useOpencodeComposerModels(params: {
         : [],
     [enabled, state.list, groupLabel, visibleModels],
   );
-  return { groups };
+  const thoughtOption = useMemo(
+    () =>
+      enabled
+        ? buildOpencodeThoughtOption({
+            list: state.list,
+            providerId,
+            modelId,
+            currentValue: currentEffort,
+          })
+        : null,
+    [enabled, state.list, providerId, modelId, currentEffort],
+  );
+  return { groups, thoughtOption };
 }
 
 /**

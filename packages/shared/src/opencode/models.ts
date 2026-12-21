@@ -6,7 +6,7 @@
  * billing belongs to the user's opencode account, Fungu never reads prices.
  *
  * opencode v2.4.3/v2.4.4 returns three config options (`model`, `effort` category `thought_level`,
- * `mode`). Only `model` is read here; `effort` is tolerated and ignored, never an error.
+ * `mode`). Only `model` is read here; `effort` is per model and read with `readAcpThoughtLevel`.
  */
 import type {
   AcpConfigOption,

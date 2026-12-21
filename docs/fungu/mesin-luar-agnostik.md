@@ -41,7 +41,7 @@ Yang sengaja tetap per mesin:
 
 - Adapter protokol: proses, handshake, kirim prompt, batal, jawab izin, dan terjemahan stream.
 - Fitur khusus Claude: kuota dan lanjut otomatis, login, subagent, konektor MCP.
-- Kontrol effort (capability `effort`) dan grup model (`useClaudeComposerModels`, `useOpencodeComposerModels`).
+- Sumber daftar level effort (Claude: daftar model CLI; ACP: `configOptions`) dan grup model (`useClaudeComposerModels`, `useOpencodeComposerModels`).
 
 Yang belum selesai:
 
@@ -65,7 +65,7 @@ protokol opencode (ACP) ──────► adapter opencode ───┘   an
 
 | Capability | Arti | claude-cli | opencode-acp | qwen-cli |
 | --- | --- | --- | --- | --- |
-| `effort` | composer menampilkan kontrol effort/tingkat berpikir | ya | tidak | ya (Q15: `reasoning_effort` configOptions dipetakan lewat `set_config_option`; membatalkan keputusan Q1) |
+| `effort` | composer menampilkan kontrol effort/tingkat berpikir | ya | ya (per model: `effort` configOptions; lihat § Effort) | ya (Q15: `reasoning_effort` configOptions dipetakan lewat `set_config_option`; membatalkan keputusan Q1) |
 | `steer` | input "arahkan" bisa masuk ke giliran yang berjalan | ya | tidak (diperlakukan antre) | tidak (diperlakukan antre) |
 | `quota` | kuota langganan proaktif (polling akun) + lanjut otomatis saat kuota kembali | ya | tidak | tidak |
 | `quotaReactive` | engine melaporkan kuota langganan hanya saat giliran ditolak karena kredit habis (`data.subscriptionQuota`); panel popover menampilkan status habis + waktu reset, tanpa persen/polling/lanjut-otomatis | tidak (memakai `quota`) | tidak | ya (Q16) |
@@ -75,6 +75,23 @@ protokol opencode (ACP) ──────► adapter opencode ───┘   an
 | `retry` | giliran gagal bisa di-retry kanonik | tidak | tidak | tidak |
 
 Mengubah nilai di tabel = perubahan perilaku; wajib memperbarui spec mesin terkait.
+
+### Effort (capability `effort`)
+
+Satu aturan untuk semua mesin; yang berbeda hanya sumber daftar levelnya.
+
+- **Level selalu dari engine**, tidak pernah ditulis di kode. Model tanpa level tidak menampilkan kontrol.
+- **UI**: `buildEngineThoughtOption` (`external-engine/thoughtOption.ts`). Pilihan yang tidak ada di daftar model aktif tampil sebagai default mesin (Claude `medium`, Qwen `medium`, opencode `default`), atau level pertama.
+- **Runtime ACP** (opencode, Qwen): `acp-engine` membaca opsi berkategori `thought_level` (`readAcpThoughtLevel`, `shared/acp`) dan mengirim `session/set_config_option` setelah model dan mode, hanya bila pilihan user ditawarkan model aktif dan berbeda dari nilai sekarang. Descriptor tidak perlu hook apa pun.
+- **Claude CLI**: protokol sendiri (`--effort`, `apply_flag_settings.effortLevel`).
+- **Mesin ACP baru**: cukup deklarasikan capability `effort` di registry dan isi daftar level model di UI.
+
+Skenario penerimaan:
+
+1. Pilih model opencode yang punya effort → composer menampilkan level dari opencode, bawaan `default` di ujung paling rendah slider.
+2. Pilih level lalu kirim → sesi opencode memakai level itu.
+3. Ganti ke model opencode tanpa effort → kontrol hilang; giliran tetap jalan.
+4. Level lama tidak ditawarkan model baru → dilewati, giliran tidak gagal.
 
 ### Siklus hidup tool bersama (fase C)
 

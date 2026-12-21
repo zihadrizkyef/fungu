@@ -30,6 +30,7 @@ import {
   type SessionStorePort,
   type TraceContext,
 } from "@zcode/contracts";
+import { readAcpThoughtLevel } from "@zcode/shared/acp";
 import { QWEN_PERMISSION_OPTION_FALLBACKS } from "@zcode/shared/qwen-cli";
 import { QwenNotInstalledError } from "@zcode/shared/qwen-cli/node";
 import { AcpEngineSession, createAcpController } from "../src/acp-engine/index.js";
@@ -1748,19 +1749,15 @@ describe("qwen runtime: effort (Q15)", () => {
     await session.close();
   });
 
-  it("parseQwenConfig reads reasoning_effort levels and current value (Q15)", () => {
+  it("reads reasoning_effort as the generic thought level option (Q15)", () => {
     const peer = standardQwenPeer();
-    const parsed = parseQwenConfig(peer.sessionNewResult(), {
-      modelIds: [],
-      currentModelId: null,
-      currentModeId: null,
+    expect(readAcpThoughtLevel(peer.configOptions())).toEqual({
+      configId: "reasoning_effort",
+      levels: ["none", "low", "medium", "high"],
+      currentValue: "medium",
     });
-    expect(parsed.effortIds).toEqual(["none", "low", "medium", "high"]);
-    expect(parsed.currentEffortId).toBe("medium");
     peer.applyConfigOption("reasoning_effort", "low");
-    const after = parseQwenConfig({ configOptions: peer.configOptions() }, parsed);
-    expect(after.currentEffortId).toBe("low");
-    expect(after.effortIds).toEqual(["none", "low", "medium", "high"]);
+    expect(readAcpThoughtLevel(peer.configOptions())?.currentValue).toBe("low");
   });
 });
 

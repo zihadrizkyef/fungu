@@ -190,6 +190,25 @@ describe("opencode runtime: basic turn", () => {
     expect(peer.methods()).not.toContain("session/set_config_option");
     await session.close();
   });
+  it("applies the composer effort after the model, only when the model offers it", async () => {
+    const effortCalls = async (effort: string) => {
+      const peer = standardPeer({ "session/prompt": answering(["ok"]) });
+      const { session } = createSession(peer);
+      const receipt = session.admitPrompt("hi", { traceContext, model: PAID_MODEL, effort });
+      if (receipt.kind === "started") await receipt.completion;
+      await session.close();
+      return peer.received
+        .filter((m) => m.method === "session/set_config_option")
+        .map((m) => [m.params?.configId, m.params?.value]);
+    };
+
+    expect(await effortCalls("high")).toEqual([
+      ["model", PAID_MODEL],
+      ["effort", "high"],
+    ]);
+    // Pilihan lama dari model lain tidak boleh menggagalkan giliran.
+    expect(await effortCalls("xhigh")).toEqual([["model", PAID_MODEL]]);
+  });
 });
 
 describe("opencode runtime: errors", () => {

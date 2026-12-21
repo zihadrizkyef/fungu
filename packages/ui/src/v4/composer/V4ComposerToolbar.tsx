@@ -933,9 +933,13 @@ function V4ComposerModelControlsImpl({
       intl.formatMessage({ id: "chat.toolbar.model.opencodeGroupItem" }, { provider }),
     [intl],
   );
-  const opencodeModelGroups = useOpencodeComposerModels({
+  const opencodeComposer = useOpencodeComposerModels({
     groupLabel: opencodeGroupLabel,
-  }).groups;
+    providerId: effectiveConfig?.provider,
+    modelId: effectiveConfig?.model,
+    currentEffort: effectiveConfig?.thought,
+  });
+  const opencodeModelGroups = opencodeComposer.groups;
   // Fungu: satu grup "Qwen CLI" dari binary qwen lokal (sakelar Settings → Model ON);
   // grup hanya muncul bila service siap — needs-login/unavailable tanpa grup (Q12).
   // thoughtOption (Q15): effort model Qwen terpilih, dibaca dari level yang dilaporkan engine.
@@ -1199,6 +1203,7 @@ function V4ComposerModelControlsImpl({
   // 候选档位只来自目标 Host 的 ModelSelectionView，已选档位只来自 Composer。
   const claudeThoughtOption = claudeComposer.thoughtOption;
   const qwenThoughtOption = qwenComposer.thoughtOption;
+  const opencodeThoughtOption = opencodeComposer.thoughtOption;
   const thoughtOption = useMemo<ZCodeConfigOption | null>(() => {
     if (!effectiveConfig) return null;
     if (isExternalEngineProvider(effectiveConfig.provider)) {
@@ -1206,7 +1211,7 @@ function V4ComposerModelControlsImpl({
       // Tiap builder thoughtOption menyaring provider draftnya sendiri (null untuk provider
       // lain), jadi `??` di sini bukan cabang per provider.
       return externalEngineHas(effectiveConfig.provider, "effort")
-        ? (claudeThoughtOption ?? qwenThoughtOption)
+        ? (claudeThoughtOption ?? qwenThoughtOption ?? opencodeThoughtOption)
         : null;
     }
     if (!draftModelThoughtOption) return null;
@@ -1217,7 +1222,13 @@ function V4ComposerModelControlsImpl({
         thoughtLevels: draftModelThoughtOption.options?.map((option) => option.value) ?? [],
       }),
     };
-  }, [claudeThoughtOption, qwenThoughtOption, draftModelThoughtOption, effectiveConfig]);
+  }, [
+    claudeThoughtOption,
+    qwenThoughtOption,
+    opencodeThoughtOption,
+    draftModelThoughtOption,
+    effectiveConfig,
+  ]);
 
   const handleThoughtValueChange = useCallback(
     (value: string) => {
@@ -1426,9 +1437,7 @@ function V4ComposerModelControlsImpl({
               : null
           }
           claudeQuotaOnAccess={claudeAccountUsage.refresh}
-          claudeQuotaOnRefresh={
-            claudeQuotaEnabled ? claudeAccountUsage.refreshNow : undefined
-          }
+          claudeQuotaOnRefresh={claudeQuotaEnabled ? claudeAccountUsage.refreshNow : undefined}
           claudeQuotaRefreshing={claudeQuotaEnabled && claudeAccountUsage.refreshing}
           // Fungu: kuota reaktif engine luar (Q16); panel tanpa tombol refresh karena
           // nilainya hanya lahir dari galat giliran, bukan polling.

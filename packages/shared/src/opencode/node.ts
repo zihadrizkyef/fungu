@@ -8,7 +8,7 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { access, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
-import { AcpClient, type AcpClientOptions } from "../acp/index.js";
+import { AcpClient, readAcpThoughtLevel, type AcpClientOptions } from "../acp/index.js";
 import { ACP_INITIALIZE_PARAMS } from "./acp.js";
 import { OPENCODE_BINARY_ENV, type OpencodeModel, type OpencodeStatus } from "./contract.js";
 import { parseAcpConfigOptions, selectOpencodeModels } from "./models.js";
@@ -16,6 +16,8 @@ import { buildOpencodeEnv, parseOpencodeVersion } from "./policy.js";
 
 const COMMAND_TIMEOUT_MS = 15_000;
 const MODEL_LIST_TIMEOUT_MS = 30_000;
+/** Budget for reading effort levels model by model (about 20 ms per model). */
+const EFFORT_LIST_BUDGET_MS = 10_000;
 const STDERR_LIMIT = 2_000;
 
 async function exists(path: string): Promise<boolean> {
@@ -240,6 +242,34 @@ export function readOpencodeStatus(
 }
 
 /**
+ * opencode reports `effort` only for the active model, so select each model once in the scratch
+ * session (this does not change the user's default model). Models left over when the budget runs
+ * out, or after a failed request, simply get no effort control: the list itself must survive.
+ */
+async function addEffortLevels(
+  proc: OpencodeAcpProcess,
+  sessionId: string,
+  models: OpencodeModel[],
+): Promise<void> {
+  const deadline = Date.now() + EFFORT_LIST_BUDGET_MS;
+  for (const model of models) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return;
+    try {
+      const response = await proc.client.request<{ configOptions?: unknown }>(
+        "session/set_config_option",
+        { sessionId, configId: "model", value: model.value },
+        remaining,
+      );
+      const levels = readAcpThoughtLevel(response.configOptions)?.levels;
+      if (levels) model.effortLevels = levels;
+    } catch {
+      return;
+    }
+  }
+}
+
+/**
  * Asks the user's opencode for its model list: one short-lived `acp` process, `initialize` +
  * `session/new` in a scratch directory, every model out of `configOptions` (all providers),
  * then the scratch session is deleted and the process killed. `null` on failure or timeout.
@@ -266,6 +296,7 @@ export async function fetchOpencodeModels(
     );
     const models = selectOpencodeModels(parseAcpConfigOptions(created.configOptions));
     if (typeof created.sessionId === "string") {
+      await addEffortLevels(proc, created.sessionId, models);
       // Best effort: do not leave a scratch session in the user's opencode history.
       await proc.client
         .request("session/delete", { sessionId: created.sessionId }, 5_000)

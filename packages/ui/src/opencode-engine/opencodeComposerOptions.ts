@@ -3,12 +3,14 @@
  * per provider like the opencode CLI model picker, so the model menu renders opencode without
  * new components.
  */
+import type { ZCodeConfigOption } from "@zcode/shared";
 import {
   filterVisibleOpencodeModels,
   groupOpencodeModels,
   OPENCODE_PROVIDER_ID,
   type OpencodeModelList,
 } from "@zcode/shared/opencode";
+import { buildEngineThoughtOption } from "@/external-engine/index.js";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { OPENCODE_MODEL_GROUP_KEY } from "./contract.js";
@@ -44,4 +46,27 @@ export function buildOpencodeModelSelectGroups(
       name: shortLabel(model.label),
     })),
   }));
+}
+
+/** opencode's own "no override" level; shown until the user picks another one. */
+const OPENCODE_DEFAULT_EFFORT = "default";
+
+/** Effort option of the selected opencode model; `null` when that model offers no levels. */
+export function buildOpencodeThoughtOption(params: {
+  list: OpencodeModelList | null;
+  providerId?: string;
+  modelId?: string;
+  currentValue?: string;
+}): ZCodeConfigOption | null {
+  if (!isOpencodeProvider(params.providerId)) return null;
+  const model = params.list?.models.find((candidate) => candidate.value === params.modelId);
+  // opencode lists `default` last, which would draw it as the strongest level on the effort slider.
+  const levels = [...(model?.effortLevels ?? [])].sort(
+    (a, b) => Number(b === OPENCODE_DEFAULT_EFFORT) - Number(a === OPENCODE_DEFAULT_EFFORT),
+  );
+  return buildEngineThoughtOption({
+    levels,
+    currentValue: params.currentValue,
+    defaultLevel: OPENCODE_DEFAULT_EFFORT,
+  });
 }

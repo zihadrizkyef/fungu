@@ -67,6 +67,7 @@ import {
   type AcpSubagentPort,
   type AcpSubscriptionQuota,
 } from "./descriptor.js";
+import { applyAcpEffort, nextThoughtLevel } from "./acpEffort.js";
 
 /** How long to wait for the prompt to end after `session/cancel` before killing the process. */
 const STOP_GRACE_MS = 5_000;
@@ -514,7 +515,7 @@ export class AcpEngineSession {
       // dibuka ulang dingin tidak kembali ke model default sesi (writeEngineModelSelection).
       if (!options.model && effectiveModel) {
         const persistedModel = effectiveModel;
-        const persistedEffort = options.effort ?? this.configState.currentEffortId ?? null;
+        const persistedEffort = options.effort ?? this.configState.thoughtLevel?.currentValue ?? null;
         this.persist(
           () =>
             writeEngineModelSelection(
@@ -572,7 +573,7 @@ export class AcpEngineSession {
 
   /**
    * Applies the composer's model (through the descriptor), the session's agent mode, and the
-   * composer's effort (Q15, only for descriptors with the `selectEffort` hook). The mode
+   * composer's effort (only when the active model reports a `thought_level` option). The mode
    * switch is generic ACP behavior (`session/set_config_option` `configId:"mode"`); the
    * agent-mode vocabulary comes from the policy mapping. Returns the effective model id.
    */
@@ -610,24 +611,16 @@ export class AcpEngineSession {
     // Effort setelah model: engine tertentu menyetel ulang thinking strength saat model
     // diganti (qwen-code `synchronizeSubscriptionThinkingStrength`), jadi nilai model yang
     // menang harus sudah aktif sebelum effort diterapkan.
-    if (effort && this.descriptor.selectEffort) {
-      const effectiveEffort = await this.descriptor.selectEffort({
-        client: proc.client,
-        sessionId,
-        requestedEffort: effort,
-        config: this.configState,
-        applyResult: (result) => this.applyConfigResult(result),
-      });
-      if (effectiveEffort !== null && this.configState.currentEffortId !== effectiveEffort) {
-        this.configState = { ...this.configState, currentEffortId: effectiveEffort };
-      }
-    }
+    const apply = (result: Record<string, unknown>): void => this.applyConfigResult(result);
+    const config = this.configState;
+    await applyAcpEffort({ client: proc.client, sessionId, effort, config, applyResult: apply });
     return effective;
   }
 
   /** Membaca hasil config terbaru lewat parser engine tanpa kehilangan state sebelumnya. */
   private applyConfigResult(result: Record<string, unknown>): void {
-    this.configState = this.descriptor.parseConfig(result, this.configState);
+    const thoughtLevel = nextThoughtLevel(result, this.configState);
+    this.configState = { ...this.descriptor.parseConfig(result, this.configState), thoughtLevel };
   }
 
   private onNotification(method: string, params: unknown): void {

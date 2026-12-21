@@ -30,6 +30,8 @@ export interface OpencodeModel {
   label: string;
   /** Provider prefix of `value` (`opencode`, `anthropic`, `deepseek`, …), used for grouping. */
   provider: string;
+  /** Effort levels opencode offers for this model; absent = no effort control. */
+  effortLevels?: string[];
 }
 
 /** Models of one provider, mirroring the provider groups of the opencode CLI model picker. */

@@ -76,7 +76,7 @@ export const opencodeDescriptor: AcpEngineDescriptor = {
   autoAllows: (policy, kind) => opencodeAutoAllows(asOpencodePolicy(policy), kind),
   parseConfig: (result, previous) => {
     // v2.4.3: model/mode hidup di `configOptions` hasil `session/new`/`session/load` dan di
-    // setiap respons `set_config_option`; `effort` (thought_level) ditoleransi dan diabaikan.
+    // setiap respons `set_config_option`; `effort` (thought_level) dibaca sesi ACP generik.
     const config = parseAcpConfigOptions(result.configOptions);
     if (config.length === 0) return previous;
     return {

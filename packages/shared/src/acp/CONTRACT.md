@@ -5,6 +5,7 @@ Fungu: transport-agnostic ACP (Agent Client Protocol) JSON-RPC 2.0 client, lifte
 - `AcpClient` / `AcpRpcError` / `ACP_METHOD_NOT_FOUND`: newline-delimited JSON-RPC 2.0 client for ACP stdio. Requests, notifications, agent->client requests (`onRequest`; unsupported methods are answered `-32601`), timeouts, and fail-fast after `close`.
 - `AcpClientOptions`: the three transport hooks the owner supplies (`write`, `onNotification`, `onRequest`).
 - `acpPromptBlocks` / `AcpPromptAttachment`: builds `session/prompt` content blocks — text, inline-data images as ACP image blocks, everything else as a text reference.
+- `readAcpThoughtLevel` / `AcpThoughtLevelOption`: reads the effort select (category `thought_level`) out of `configOptions`; `null` when the active model has no effort control.
 
 Invariants:
 
