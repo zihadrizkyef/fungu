@@ -73,7 +73,8 @@ Getter berikutnya ditambahkan di service yang sama dengan pola ini; belum ada ya
 8. **Kapan UI mengambil** (hook `useClaudeAccountUsage`, hanya bila capability `quota` aktif untuk provider yang dipilih **dan** sakelar langganan hidup):
    - saat hook pertama kali aktif (app dibuka / composer tampil) → satu panggilan;
    - saat popover context di-hover/dibuka → panggilan (dibatasi throttle service);
-   - tiap 5 menit selama jendela fokus (dijeda saat jendela tersembunyi);
+   - polling adaptif selama jendela terlihat dan fokus (dijeda saat jendela tersembunyi): 60 dtk saat `phase` `running` (giliran panjang memakan kuota sebelum selesai) atau utilisasi tertinggi (5 jam/mingguan) ≥ 80%, 2 menit bila ≥ 50%, selain itu 5 menit;
+   - saat jendela kembali fokus/terlihat → satu panggilan (dibatasi throttle service), agar nilai yang basi selama jendela tersembunyi tidak bertahan;
    - tombol refresh manual di section kuota (aturan 13, `refresh: true`);
    - **saat giliran Claude selesai**: transisi `phase` sesi dari `running` ke non-`running` pada provider yang memakai kuota langganan Claude, ATAU `usage.claudeQuota.updatedAt` pada snapshot berubah → UI memanggil `claudeCliService.invalidateUsage()` lalu satu `getUsage()` (refresh eager, single-flight bersama hover/timer). Provider `claude-agent` tidak mengisi `usage.claudeQuota`, sehingga sinyal giliran selesai lewat `phase`-lah yang menutupnya. Tidak dipicu pada mount/aktivasi pertama.
    - tidak bergantung pada ada atau tidaknya sesi atau sesi mana yang aktif (selain pemicu giliran di atas).
@@ -100,7 +101,7 @@ Berurutan; tiap langkah typecheck + lint sebelum lanjut.
 
 1. `packages/shared/src/claude-cli/usage.ts` + ekspor di `index.ts`: `parseClaudeUsageText(text, now)` (murni, tanpa efek samping).
 2. `packages/services/src/claude-cli/claudeCliService.ts` + `contract.ts`: `getUsage` (spawn sekali jalan, single-flight, throttle, jeda gagal, nilai lama saat gagal) dan `invalidateUsage()` (generation guard: mereset throttle/jeda gagal tanpa spawn; fetch lama tidak menulis ulang penanda waktu). Pasang method di descriptor/channel RPC yang sudah ada dan di proxy klien.
-3. `packages/ui/src/claude-subscription/useClaudeAccountUsage.ts`: mount, hover (dipanggil dari trigger popover), timer 5 menit saat fokus; `refreshNow` untuk tombol manual (coalesce + cooldown, aturan 13); invalidasi + refresh eager saat giliran selesai (transisi `phase` `running` → non-`running` atau `usage.claudeQuota.updatedAt` berubah, aturan 8).
+3. `packages/ui/src/claude-subscription/useClaudeAccountUsage.ts`: mount, hover (dipanggil dari trigger popover), polling adaptif 60 dtk/2 mnt/5 mnt saat fokus (`nextClaudeUsagePollMs`), ambil ulang saat jendela kembali fokus; `refreshNow` untuk tombol manual (coalesce + cooldown, aturan 13); invalidasi + refresh eager saat giliran selesai (transisi `phase` `running` → non-`running` atau `usage.claudeQuota.updatedAt` berubah, aturan 8).
 4. `V4ComposerToolbar.tsx` / `contextUsage.tsx`: `claudeQuota` memakai hook; hover memanggil refresh; tombol refresh di `ClaudeSubscriptionQuota.tsx`; pilih sumber terbaru antara kuota akun dan snapshot sesi (aturan 9, tanpa penggabungan per-field).
 5. Spec: tandai aturan 3 dan 6 [kuota-claude.md](kuota-claude.md) digantikan; tambah baris tabel README.md dan README.en.md.
 

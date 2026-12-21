@@ -1,11 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClaudeQuotaSnapshot } from "@zcode/shared/claude-cli";
+import type { SessionPhase } from "@zcode/shared/zcode-protocol-v4";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
 
 /** Jeda polling kuota akun saat jendela terlihat dan fokus (docs/fungu/kuota-claude-akun.md § 8). */
 export const CLAUDE_ACCOUNT_USAGE_POLL_MS = 5 * 60 * 1000;
+const CLAUDE_ACCOUNT_USAGE_POLL_BUSY_MS = 60 * 1000;
+const CLAUDE_ACCOUNT_USAGE_POLL_HALF_MS = 2 * 60 * 1000;
+
+/**
+ * Jeda polling adaptif (aturan 8 kuota-claude-akun.md). Alasan: dengan jeda tetap 5 menit, angka
+ * 70% bisa sudah habis saat pengguna menekan Enter. Saat giliran berjalan atau kuota mendekati
+ * batas, ketepatan lebih penting dari biaya satu proses `claude -p /usage`.
+ */
+export function nextClaudeUsagePollMs(
+  quota: ClaudeQuotaSnapshot | null,
+  phase: SessionPhase | null,
+): number {
+  if (phase === "running") return CLAUDE_ACCOUNT_USAGE_POLL_BUSY_MS;
+  const used = Math.max(quota?.fiveHour?.usedPercent ?? 0, quota?.sevenDay?.usedPercent ?? 0);
+  if (used >= 80) return CLAUDE_ACCOUNT_USAGE_POLL_BUSY_MS;
+  if (used >= 50) return CLAUDE_ACCOUNT_USAGE_POLL_HALF_MS;
+  return CLAUDE_ACCOUNT_USAGE_POLL_MS;
+}
 
 /** Jendela yang tidak terlihat atau tidak fokus tidak memicu polling. */
 function isWindowLive(): boolean {
@@ -26,8 +45,15 @@ const MANUAL_REFRESH_COOLDOWN_MS = 1_000;
  *
  * `enabled` dinyatakan pemanggil lewat provider aktif (capability `quota` atau Claude Agent).
  * Sakelar Claude (CLI atau Agent) dibaca dari AppSettings di sini (single owner); tidak disimpan ulang.
+ *
+ * `sessionPhase` dan `sessionQuotaUpdatedAt` hanya pemicu invalidasi: saat giliran Claude selesai
+ * (aturan 8 kuota-claude-akun.md), cache service ditandai basi lalu diambil ulang sekali.
  */
-export function useClaudeAccountUsage(enabled: boolean): {
+export function useClaudeAccountUsage(
+  enabled: boolean,
+  sessionPhase: SessionPhase | null = null,
+  sessionQuotaUpdatedAt: string | null = null,
+): {
   quota: ClaudeQuotaSnapshot | null;
   /** Dipanggil saat popover dibuka; dibatasi throttle service. */
   refresh: () => void;
@@ -53,6 +79,11 @@ export function useClaudeAccountUsage(enabled: boolean): {
   const manualDoneAtRef = useRef(0);
   // Hasil panggilan yang tiba setelah unmount diabaikan, tidak menyentuh state.
   const mountedRef = useRef(false);
+  // Baseline pemicu giliran selesai (aturan 8). `undefined` = belum ada baseline (aktivasi pertama),
+  // sehingga mount/aktivasi pertama tidak memicu invalidasi.
+  const prevSessionPhaseRef = useRef<SessionPhase | null | undefined>(undefined);
+  const prevSessionQuotaUpdatedAtRef = useRef<string | null | undefined>(undefined);
+  const wasActiveRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -75,15 +106,71 @@ export function useClaudeAccountUsage(enabled: boolean): {
     [claudeCliService],
   );
 
-  // Satu panggilan saat aktif, lalu polling selama jendela terlihat dan fokus.
+  // Satu panggilan saat aktif. Jendela yang kembali fokus/terlihat langsung mengambil ulang: dulu
+  // nilai bisa basi puluhan menit karena polling dijeda saat jendela tersembunyi dan tidak ada
+  // pengambilan saat kembali (aturan 8). Throttle 30 dtk service mencegah spawn beruntun.
   useEffect(() => {
     if (!active) return;
     void fetchUsage(false);
+    const onLive = () => {
+      if (isWindowLive()) void fetchUsage(false);
+    };
+    window.addEventListener("focus", onLive);
+    document.addEventListener("visibilitychange", onLive);
+    return () => {
+      window.removeEventListener("focus", onLive);
+      document.removeEventListener("visibilitychange", onLive);
+    };
+  }, [active, fetchUsage]);
+
+  // Polling adaptif. `pollMs` hanya berubah di batas kategori (running / ≥80% / ≥50%), sehingga
+  // timer dipasang ulang dengan jeda baru begitu giliran mulai, tanpa menunggu timer 5 menit lama.
+  const pollMs = nextClaudeUsagePollMs(quota, sessionPhase);
+  useEffect(() => {
+    if (!active) return;
     const timer = setInterval(() => {
       if (isWindowLive()) void fetchUsage(false);
-    }, CLAUDE_ACCOUNT_USAGE_POLL_MS);
+    }, pollMs);
     return () => clearInterval(timer);
-  }, [active, fetchUsage]);
+  }, [active, fetchUsage, pollMs]);
+
+  // Giliran Claude selesai → cache kuota basi, ambil ulang sekali (aturan 8). Provider `claude-agent`
+  // tidak mengisi `usage.claudeQuota`, jadi sinyalnya lewat transisi `phase`; provider Claude CLI
+  // juga bisa memberi `rate_limit_event` baru yang terlihat dari perubahan `updatedAt` snapshot.
+  useEffect(() => {
+    if (!active) {
+      // Nonaktif: lupakan baseline agar aktivasi berikutnya tidak dianggap giliran selesai.
+      prevSessionPhaseRef.current = undefined;
+      prevSessionQuotaUpdatedAtRef.current = undefined;
+      wasActiveRef.current = false;
+      return;
+    }
+    const firstActivation = !wasActiveRef.current;
+    wasActiveRef.current = true;
+    const prevPhase = prevSessionPhaseRef.current;
+    const prevQuotaUpdatedAt = prevSessionQuotaUpdatedAtRef.current;
+    prevSessionPhaseRef.current = sessionPhase;
+    prevSessionQuotaUpdatedAtRef.current = sessionQuotaUpdatedAt;
+    if (firstActivation) return;
+    const turnFinished =
+      prevPhase === "running" && sessionPhase !== null && sessionPhase !== "running";
+    const quotaChanged =
+      sessionQuotaUpdatedAt !== null && sessionQuotaUpdatedAt !== prevQuotaUpdatedAt;
+    if (!turnFinished && !quotaChanged) return;
+    if (!claudeCliService) return;
+    void (async () => {
+      try {
+        await claudeCliService.invalidateUsage();
+      } catch (cause) {
+        // Invalidasi gagal bukan alasan melewatkan refresh; cukup dicatat tanpa data akun.
+        logger.warn("[claude-subscription] account usage invalidate failed", {
+          error: String(cause),
+        });
+      }
+      if (!mountedRef.current) return;
+      await fetchUsage(false);
+    })();
+  }, [active, claudeCliService, fetchUsage, sessionPhase, sessionQuotaUpdatedAt]);
 
   const refresh = useCallback(() => {
     if (active) void fetchUsage(false);

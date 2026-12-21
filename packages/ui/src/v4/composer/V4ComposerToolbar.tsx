@@ -107,6 +107,7 @@ import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCusto
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import {
   applyClaudeAgentModelLabels,
+  selectClaudeQuotaForDisplay,
   useClaudeAccountUsage,
   useClaudeAgentLabels,
   useClaudeComposerModels,
@@ -473,6 +474,7 @@ function V4ComposerModelControlsImpl({
   modelSelectionReload,
   modelSelectionRefresh,
   sessionId,
+  phase,
   provider,
   isWebRemoteControl = false,
   isMobileViewport = false,
@@ -949,8 +951,13 @@ function V4ComposerModelControlsImpl({
   const claudeAgentLabels = useClaudeAgentLabels();
   // Fungu: kuota akun Claude hanya bila provider aktif punya capability `quota`
   // (docs/fungu/kuota-claude-akun.md). Gerbang lewat registry, tanpa literal id provider.
+  // `phase` + `updatedAt` snapshot menjadi pemicu invalidasi saat giliran Claude selesai (aturan 8).
   const claudeQuotaEnabled = usesClaudeSubscriptionQuota(effectiveConfig?.provider);
-  const claudeAccountUsage = useClaudeAccountUsage(claudeQuotaEnabled);
+  const claudeAccountUsage = useClaudeAccountUsage(
+    claudeQuotaEnabled,
+    phase,
+    usage?.claudeQuota?.updatedAt ?? null,
+  );
   // Fungu: kuota reaktif engine luar (Q16, capability `quotaReactive`, docs/fungu/qwen-cli.md
   // §Galat): snapshot `usage.engineQuota` hanya ditampilkan untuk engine pemiliknya.
   const engineQuota =
@@ -1410,10 +1417,13 @@ function V4ComposerModelControlsImpl({
           taskUsage={taskUsage}
           startPlanBalance={contextStartPlanBalance}
           // Fungu: kuota akun Claude (docs/fungu/kuota-claude-akun.md). Sumber utama getUsage
-          // akun; snapshot sesi hanya cadangan. Gate capability memakai provider draft yang sama
-          // dengan keputusan thought option, agar kuota tak tampil di provider lain.
+          // akun; snapshot sesi dipakai bila `updatedAt`-nya lebih baru (aturan 9, tanpa gabung
+          // per-field). Gate capability memakai provider draft yang sama dengan keputusan thought
+          // option, agar kuota tak tampil di provider lain.
           claudeQuota={
-            claudeQuotaEnabled ? (claudeAccountUsage.quota ?? usage?.claudeQuota ?? null) : null
+            claudeQuotaEnabled
+              ? selectClaudeQuotaForDisplay(claudeAccountUsage.quota, usage?.claudeQuota)
+              : null
           }
           claudeQuotaOnAccess={claudeAccountUsage.refresh}
           claudeQuotaOnRefresh={
