@@ -2212,6 +2212,8 @@ export const zcodeSessionRuntimePreferencesResultSchema = z
     totalTokensReminderEnabled: z.boolean().default(false),
     // Agent 是否总在后台运行；旧 Host 缺席即按产品缺省开启。CLI 只在创建或冷恢复 runtime 时读取。
     agentAlwaysBackgroundEnabled: z.boolean().default(true),
+    // Fungu: batas auto-compact mesin luar; absen (Host lama) = ikuti mesin.
+    externalEngineAutoCompactTokens: z.number().int().nonnegative().optional(),
     subagentRuntimeConfigEnabled: z.boolean().optional(),
     // 旧 Host 缺席即不注册 App 控制工具；只由 Host 装配能力声明。
     appControlEnabled: z.boolean().optional(),

@@ -385,7 +385,8 @@ const jaJP: Record<string, string> = {
   "project.focus": "プロジェクトにフォーカス",
   "project.unfocus": "プロジェクトのフォーカスを解除",
   "project.focusDialogTitle": "フォーカス",
-  "project.focusDialogDescription": "チェックしたプロジェクトとチャットだけがサイドバーに表示されます。",
+  "project.focusDialogDescription":
+    "チェックしたプロジェクトとチャットだけがサイドバーに表示されます。",
   "project.focusDialogSearch": "プロジェクトとチャットを検索",
   "project.focusDialogUnassigned": "プロジェクトなし",
   "project.focusDialogExpandAll": "すべて展開",
@@ -3679,6 +3680,10 @@ const jaJP: Record<string, string> = {
   "settings.totalTokensReminder": "トークン予算リマインダー",
   "settings.totalTokensReminderDescription":
     "新しいセッションとアプリ再起動後に復元されたセッションで、固定のトークン予算とターンごとの残量をモデルに伝えます。通知のみで、実際の使用量は制限しません。実行中のセッションは現在の設定を維持します。",
+  "settings.externalEngineAutoCompact": "外部エンジンの自動圧縮の上限",
+  "settings.externalEngineAutoCompactDescription":
+    "Claude CLI、opencode、Qwen CLI のチャットは、コンテキストがこのトークン数を超えると圧縮されます。新しく開くチャットに適用されます。",
+  "settings.externalEngineAutoCompact.engine": "エンジンの既定値",
   "settings.agentAlwaysBackground": "サブエージェントを常にバックグラウンドで実行",
   "settings.agentAlwaysBackgroundDescription":
     "サブエージェントは常にバックグラウンドで起動し、結果は後のターンで届きます。実行中も他の作業を続けられます。オフにするとモデルが選択し、要求しない限りフォアグラウンドで実行します。新しいセッションとアプリ再起動後に復元されたセッションで有効です。実行中のセッションは現在の設定を維持します。",
@@ -3781,13 +3786,15 @@ const jaJP: Record<string, string> = {
   "settings.notification": "タスクの通知",
   "settings.notifications.title": "通知",
   "settings.quietHours": "静かな時間",
-  "settings.quietHoursDescription": "この時間帯はタスク通知と通知音を出しません。権限や質問のカードは Fungu 内に引き続き表示されます。",
+  "settings.quietHoursDescription":
+    "この時間帯はタスク通知と通知音を出しません。権限や質問のカードは Fungu 内に引き続き表示されます。",
   "settings.quietHoursRange": "静かな時間帯",
   "settings.quietHoursRangeDescription": "開始と終了の時刻。深夜をまたぐ設定もできます。",
   "settings.quietHoursFrom": "静かな時間の開始",
   "settings.quietHoursTo": "から",
   "settings.quietHoursUntil": "静かな時間の終了",
-  "settings.quietHoursSameTime": "開始と終了を同じ時刻にはできません。異なる時刻にすると有効になります。",
+  "settings.quietHoursSameTime":
+    "開始と終了を同じ時刻にはできません。異なる時刻にすると有効になります。",
   "settings.notificationDescription":
     "タスクの完了、失敗、承認が必要なときにデスクトップ通知を送信します。",
   "settings.notificationSound": "通知音",

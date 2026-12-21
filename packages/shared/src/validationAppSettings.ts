@@ -1,4 +1,5 @@
 /* oxlint-disable eslint(max-lines) -- AppSettings schema 聚合历史迁移、默认值和 patch 校验，拆分会削弱设置迁移的单一入口。 */
+import { DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS } from "./app-runtime-preferences.js";
 import { z } from "zod";
 import {
   appToolSearchModeSchema,
@@ -594,6 +595,11 @@ const appSettingsObjectSchema = z.object({
   qwenVisibleModels: z.array(z.string().trim().min(1)).optional(),
   totalTokensReminderEnabled: z.boolean().default(false),
   agentAlwaysBackgroundEnabled: z.boolean().default(true),
+  externalEngineAutoCompactTokens: z
+    .number()
+    .int()
+    .nonnegative()
+    .default(DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS),
   onboardingOccupation: appSettingsOccupationSchema.nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().default(false),
@@ -705,6 +711,7 @@ export const appSettingsPatchSchema = z.object({
   qwenVisibleModels: z.array(z.string().trim().min(1)).optional(),
   totalTokensReminderEnabled: z.boolean().optional(),
   agentAlwaysBackgroundEnabled: z.boolean().optional(),
+  externalEngineAutoCompactTokens: z.number().int().nonnegative().optional(),
   onboardingOccupation: z
     .enum([
       "office",

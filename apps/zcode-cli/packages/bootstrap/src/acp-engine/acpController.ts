@@ -78,6 +78,7 @@ export function createAcpController(
       workingDirectory: deps.workingDirectory,
       resumeSessionId: storedEngineSessionId,
       ...(deps.env ? { env: deps.env } : {}),
+      ...(deps.autoCompactTokens ? { autoCompactTokens: deps.autoCompactTokens } : {}),
       ...(seams.start ? { start: seams.start } : {}),
       traceContext: deps.traceContext,
       appendEvent: deps.appendEvent,

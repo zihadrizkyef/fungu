@@ -373,7 +373,8 @@ const ruRU: Record<string, string> = {
   "project.focus": "Фокус на проекте",
   "project.unfocus": "Снять фокус с проекта",
   "project.focusDialogTitle": "Фокус",
-  "project.focusDialogDescription": "На боковой панели показываются только отмеченные проекты и чаты.",
+  "project.focusDialogDescription":
+    "На боковой панели показываются только отмеченные проекты и чаты.",
   "project.focusDialogSearch": "Поиск проектов и чатов",
   "project.focusDialogUnassigned": "Без проекта",
   "project.focusDialogExpandAll": "Развернуть все",
@@ -3652,6 +3653,10 @@ const ruRU: Record<string, string> = {
   "settings.totalTokensReminder": "Напоминание о бюджете токенов",
   "settings.totalTokensReminderDescription":
     "В новых сеансах и сеансах, восстановленных после перезапуска, сообщать модели фиксированный бюджет токенов и остаток на каждом ходе. Это только напоминание, расход не ограничивается. Активные сеансы сохраняют текущую настройку.",
+  "settings.externalEngineAutoCompact": "Порог автосжатия для внешних движков",
+  "settings.externalEngineAutoCompactDescription":
+    "Чаты Claude CLI, opencode и Qwen CLI сжимаются, когда контекст превышает это число токенов. Действует для заново открытых чатов.",
+  "settings.externalEngineAutoCompact.engine": "Как в движке",
   "settings.agentAlwaysBackground": "Всегда запускать субагентов в фоне",
   "settings.agentAlwaysBackgroundDescription":
     "Субагенты всегда запускаются в фоне, а их результаты приходят на следующих ходах, поэтому во время их работы можно продолжать. Если выключить, выбирает модель: субагенты работают на переднем плане, пока модель не запросит фон. Действует в новых сеансах и сеансах, восстановленных после перезапуска; активные сеансы сохраняют текущую настройку.",
@@ -3754,13 +3759,16 @@ const ruRU: Record<string, string> = {
   "settings.notification": "Уведомления о задачах",
   "settings.notifications.title": "Уведомления",
   "settings.quietHours": "Тихие часы",
-  "settings.quietHoursDescription": "В это время уведомления о задачах и звуки не показываются. Карточки разрешений и вопросов по-прежнему появляются в Fungu.",
+  "settings.quietHoursDescription":
+    "В это время уведомления о задачах и звуки не показываются. Карточки разрешений и вопросов по-прежнему появляются в Fungu.",
   "settings.quietHoursRange": "Тихое время",
-  "settings.quietHoursRangeDescription": "Время начала и окончания. Период может проходить через полночь.",
+  "settings.quietHoursRangeDescription":
+    "Время начала и окончания. Период может проходить через полночь.",
   "settings.quietHoursFrom": "Начало тихого времени",
   "settings.quietHoursTo": "—",
   "settings.quietHoursUntil": "Конец тихого времени",
-  "settings.quietHoursSameTime": "Начало и конец не могут совпадать. Тихие часы включатся, когда время будет разным.",
+  "settings.quietHoursSameTime":
+    "Начало и конец не могут совпадать. Тихие часы включатся, когда время будет разным.",
   "settings.notificationDescription":
     "Отправлять уведомления на рабочий стол, когда задача завершена, завершилась с ошибкой или требует одобрения.",
   "settings.notificationSound": "Звук уведомлений",

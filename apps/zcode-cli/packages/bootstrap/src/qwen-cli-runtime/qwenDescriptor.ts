@@ -130,6 +130,7 @@ export const qwenDescriptor: AcpEngineDescriptor = {
   resultTurnPhase: "qwen_result",
   interactionPrefix: QWEN_CLI_INTERACTION_PREFIX,
   idleProcessTimeoutMs: QWEN_IDLE_PROCESS_TIMEOUT_MS,
+  compactCommand: "/compress",
   // Tanpa `_meta` child-session dan tanpa capability fs/terminal: Qwen membaca/menulis disk
   // lokal sendiri dan shell jalan lokal (probe Q0; sama dengan opencode).
   initializeParams: QWEN_ACP_INITIALIZE_PARAMS,

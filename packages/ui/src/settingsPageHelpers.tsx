@@ -9,6 +9,8 @@ import type {
 import {
   appToolSearchModeSchema,
   DEFAULT_APP_TOOL_SEARCH_MODE,
+  DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS,
+  EXTERNAL_ENGINE_AUTO_COMPACT_TOKEN_OPTIONS,
   LOCALE_NATIVE_NAMES,
   REPLY_LANGUAGE_MAX_LENGTH,
   SUPPORTED_LOCALES,
@@ -840,6 +842,7 @@ export function AgentBehaviorSectionContent({
   nativeSearchEnhancementsEnabled,
   totalTokensReminderEnabled = false,
   agentAlwaysBackgroundEnabled = true,
+  externalEngineAutoCompactTokens = DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS,
   messageStreamShowReasoning,
   messageStreamShowTodos,
   zcodeInteractionBehavior,
@@ -848,6 +851,7 @@ export function AgentBehaviorSectionContent({
   onNativeSearchEnhancementsEnabledChange,
   onTotalTokensReminderEnabledChange = async () => {},
   onAgentAlwaysBackgroundEnabledChange = async () => {},
+  onExternalEngineAutoCompactTokensChange = async () => {},
   onMessageStreamShowReasoningChange,
   onMessageStreamShowTodosChange,
   onZCodeInteractionBehaviorChange,
@@ -860,6 +864,7 @@ export function AgentBehaviorSectionContent({
   nativeSearchEnhancementsEnabled: boolean;
   totalTokensReminderEnabled?: boolean;
   agentAlwaysBackgroundEnabled?: boolean;
+  externalEngineAutoCompactTokens?: number;
   messageStreamShowReasoning: boolean;
   messageStreamShowTodos: boolean;
   zcodeInteractionBehavior: ZCodeInteractionBehavior;
@@ -868,6 +873,7 @@ export function AgentBehaviorSectionContent({
   onNativeSearchEnhancementsEnabledChange: (enabled: boolean) => Promise<void>;
   onTotalTokensReminderEnabledChange?: (enabled: boolean) => Promise<void>;
   onAgentAlwaysBackgroundEnabledChange?: (enabled: boolean) => Promise<void>;
+  onExternalEngineAutoCompactTokensChange?: (tokens: number) => Promise<void>;
   onMessageStreamShowReasoningChange: (enabled: boolean) => Promise<void>;
   onMessageStreamShowTodosChange: (enabled: boolean) => Promise<void>;
   onZCodeInteractionBehaviorChange: (behavior: ZCodeInteractionBehavior) => Promise<void>;
@@ -968,6 +974,34 @@ export function AgentBehaviorSectionContent({
                 void onAgentAlwaysBackgroundEnabledChange(checked);
               }}
             />
+          }
+        />
+        <SettingsRow
+          searchId="settings.externalEngineAutoCompact"
+          label={intl.formatMessage({ id: "settings.externalEngineAutoCompact" })}
+          description={intl.formatMessage({ id: "settings.externalEngineAutoCompactDescription" })}
+          control={
+            <Select
+              value={String(externalEngineAutoCompactTokens)}
+              onValueChange={(value) => {
+                void onExternalEngineAutoCompactTokensChange(Number(value));
+              }}
+            >
+              <SelectTrigger size="lg" className="w-[260px] min-w-0 justify-between">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {EXTERNAL_ENGINE_AUTO_COMPACT_TOKEN_OPTIONS.map((tokens) => (
+                  <SelectItem key={tokens} value={String(tokens)}>
+                    {tokens === 0
+                      ? intl.formatMessage({ id: "settings.externalEngineAutoCompact.engine" })
+                      : tokens >= 1_000_000
+                        ? `${tokens / 1_000_000}M`
+                        : `${tokens / 1_000}k`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           }
         />
       </SettingsGroupCard>
