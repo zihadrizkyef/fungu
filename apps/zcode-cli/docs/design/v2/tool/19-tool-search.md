@@ -52,6 +52,17 @@ typecheck、根 lint、架构检查通过；CLI 聚合脚本缺 turbo，使用�
 保留该文件既有格式差异。手机真机、Windows/Linux 及真实远程工作区未运行；远程 Host 有单测，
 新 E2E 保持 pending，未自动转正。
 
+## Fungu：模型级 forceLocal（2026-12-21）
+
+`Model.requestCapabilities.toolSearch.forceLocal === true`（目前只有 Claude Agent provider，由 adapters 的模型工厂在
+`providerKind === "claude-agent"` 时写入，同时 `protocolSupported: false`）时，`resolveToolSearchMode` 对任何设置值
+（`off`/`auto`/`local`/`native`）都返回 `local`，前提是模型支持 tool call。原因：该 provider 把每个请求的整段 tools
+计入订阅额度（实测 MCP 工具定义约 86K token/请求），且原生 `tool_reference` 无法穿过 Claude Agent SDK。
+只改请求投影：常驻工具、`LocalToolSearch`、`DeferredToolCall` 与 Local 一致；工具 schema、权限、执行、事件与 UI/V4 投影不变；
+无 deferred 工具或控制工具不可用时仍按原规则关闭。其他 provider 的行为与设置语义不变。
+回归：core `tool-search-force-local.test.ts`，adapters `claude-agent-deferred-tools.test.ts`、`request-capabilities.test.ts`。
+Fungu 侧规则见根目录 `docs/fungu/claude-sebagai-model.md`「Tool ditunda (ToolSearch lokal)」。
+
 ## Local ToolSearch 与三种请求投影
 
 2026-10-21 命名：Local 模式对模型暴露 `LocalToolSearch`，沿用内置工具 PascalCase；

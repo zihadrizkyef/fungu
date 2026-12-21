@@ -30,6 +30,9 @@ export function resolveToolSearchMode(
   mode: ToolSearchMode = "off",
 ): ResolvedToolSearchMode {
   const capability = model.requestCapabilities?.toolSearch;
+  // Fungu：Claude Agent 每个请求都把整段 tools 计入订阅额度（实测 MCP 工具定义约 86K token/请求），
+  // 且原生 tool_reference 无法穿过 SDK，所以不论 App 设置（含缺省 off）一律走 Local 推迟 MCP/非核心工具。
+  if (capability?.forceLocal && model.properties.supportsToolCall) return "local";
   if (mode === "off") return "off";
   if (mode === "native") {
     if (!capability?.protocolSupported)
