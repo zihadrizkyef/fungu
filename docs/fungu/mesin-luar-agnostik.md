@@ -48,6 +48,18 @@ Yang belum selesai:
 - Union `EngineEvent` belum ada; dari pemetaan stream hanya siklus hidup tool yang diangkat.
 - Uji jendela jalur opencode ACP (tool + dialog izin, judul sesi, idle reap) belum selesai; kuota gratis opencode habis saat uji 2026-12-04. Status lengkap ada di Log papan (task Z).
 
+## Model subagent dari prompt
+
+Diperiksa 2026-12-22. Tool subagent di mesin luar milik CLI masing-masing, bukan tool `Agent` ZCode. Parameter `model` dari [C9](claude-sebagai-model.md#model-subagent-dari-prompt-c9) hanya berlaku untuk runtime ZCode (semua provider model, termasuk Claude Agent). Jembatan `external-engine/` **tidak** menambah routing model sendiri: CLI sudah menerimanya, dan lapisan kedua akan menjadi jalur ganda.
+
+| Mesin | Cara memilih model | Bukti |
+| --- | --- | --- |
+| Claude CLI 2.1.354 | tool `Agent`, `model` (mis. `sonnet`) | uji `claude -p`: induk Haiku, subagent jalan di `claude-sonnet-5-6` |
+| opencode v2.4.3 | tool `subagent`, `model` `providerID/modelID[#variant]` | uji `opencode run`: induk `deepseek-v4.1-flash-free`, sesi anak tercatat `big-pickle` |
+| Qwen Code | tool agent, `model` berisi "grade" buatan user; hanya ada bila grade dikonfigurasi | sumber upstream `tools/agent/agent.ts` (tidak diuji, `qwen` tidak terpasang) |
+
+Uji di atas memakai CLI langsung, bukan jendela Fungu. Profil `~/.zcode/agents` tidak dibaca mesin luar.
+
 ## Arsitektur sasaran
 
 ```
