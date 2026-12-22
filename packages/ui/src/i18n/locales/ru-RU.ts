@@ -3653,9 +3653,9 @@ const ruRU: Record<string, string> = {
   "settings.totalTokensReminder": "Напоминание о бюджете токенов",
   "settings.totalTokensReminderDescription":
     "В новых сеансах и сеансах, восстановленных после перезапуска, сообщать модели фиксированный бюджет токенов и остаток на каждом ходе. Это только напоминание, расход не ограничивается. Активные сеансы сохраняют текущую настройку.",
-  "settings.externalEngineAutoCompact": "Порог автосжатия для внешних движков",
+  "settings.externalEngineAutoCompact": "Порог автосжатия",
   "settings.externalEngineAutoCompactDescription":
-    "Чаты Claude CLI, opencode и Qwen CLI сжимаются, когда контекст превышает это число токенов. Действует для заново открытых чатов.",
+    "Диалог сжимается, когда контекст превышает это число токенов. Действует со следующего сообщения.",
   "settings.externalEngineAutoCompact.engine": "Как в движке",
   "settings.agentAlwaysBackground": "Всегда запускать субагентов в фоне",
   "settings.agentAlwaysBackgroundDescription":
@@ -6403,6 +6403,11 @@ const ruRU: Record<string, string> = {
   "chat.reasoning.durationFewSeconds": "несколько секунд",
   "chat.reasoning.durationSeconds": "{seconds} с",
   "chat.contextUsage": "Использование контекста: {used} из {total}",
+  "chat.autoCompact.title": "Автосжатие при",
+  "chat.autoCompact.auto": "Авто ({value})",
+  "chat.autoCompact.recommended": "Рекомендуется",
+  "chat.autoCompact.compactsNow": "Сожмётся сейчас",
+  "chat.autoCompact.hint": "Меньшие значения расходуют меньше квоты, но сжимают раньше.",
   "chat.contextUsage.title": "Контекстные окна",
   "chat.contextUsageDescription":
     "Текст промпта, вызовы инструментов и ответы используют одно контекстное окно.",

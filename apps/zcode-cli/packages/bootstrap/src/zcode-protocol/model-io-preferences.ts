@@ -1,4 +1,7 @@
-import { zcodeWorkspaceUpdateModelIoPreferencesParamsSchema } from "@zcode/shared";
+import {
+  zcodeWorkspaceUpdateAutoCompactPreferencesParamsSchema,
+  zcodeWorkspaceUpdateModelIoPreferencesParamsSchema,
+} from "@zcode/shared";
 import { parseParams, type ZCodeProtocolAgentServerContext } from "./server-types.js";
 
 /**
@@ -25,4 +28,17 @@ export async function updateModelIoPreferences(
     fullRetentionEnabled: enabled,
     updatedSessionCount,
   };
+}
+
+/**
+ * Fungu: batas auto-compact adalah setelan App. Runtime dan mesin luar membacanya lewat getter,
+ * jadi cukup disimpan di sini; sesi hidup memakainya mulai pengecekan berikutnya.
+ */
+export async function updateAutoCompactPreferences(
+  context: ZCodeProtocolAgentServerContext,
+  rawParams: unknown,
+) {
+  const params = parseParams(zcodeWorkspaceUpdateAutoCompactPreferencesParamsSchema, rawParams);
+  context.appRuntimePreferences.autoCompactTokens = params.preferences.tokens;
+  return { tokens: params.preferences.tokens };
 }

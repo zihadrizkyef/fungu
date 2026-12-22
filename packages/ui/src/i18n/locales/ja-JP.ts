@@ -3680,9 +3680,9 @@ const jaJP: Record<string, string> = {
   "settings.totalTokensReminder": "トークン予算リマインダー",
   "settings.totalTokensReminderDescription":
     "新しいセッションとアプリ再起動後に復元されたセッションで、固定のトークン予算とターンごとの残量をモデルに伝えます。通知のみで、実際の使用量は制限しません。実行中のセッションは現在の設定を維持します。",
-  "settings.externalEngineAutoCompact": "外部エンジンの自動圧縮の上限",
+  "settings.externalEngineAutoCompact": "自動圧縮の上限",
   "settings.externalEngineAutoCompactDescription":
-    "Claude CLI、opencode、Qwen CLI のチャットは、コンテキストがこのトークン数を超えると圧縮されます。新しく開くチャットに適用されます。",
+    "コンテキストがこのトークン数を超えると会話が圧縮されます。次のメッセージから適用されます。",
   "settings.externalEngineAutoCompact.engine": "エンジンの既定値",
   "settings.agentAlwaysBackground": "サブエージェントを常にバックグラウンドで実行",
   "settings.agentAlwaysBackgroundDescription":
@@ -6424,6 +6424,11 @@ const jaJP: Record<string, string> = {
   "chat.reasoning.durationFewSeconds": "数秒",
   "chat.reasoning.durationSeconds": "{seconds} 秒",
   "chat.contextUsage": "コンテキスト使用量 {used} / {total}",
+  "chat.autoCompact.title": "自動圧縮の位置",
+  "chat.autoCompact.auto": "自動（{value}）",
+  "chat.autoCompact.recommended": "推奨",
+  "chat.autoCompact.compactsNow": "すぐに圧縮されます",
+  "chat.autoCompact.hint": "低い値は利用枠の消費が少ない分、早めに要約します。",
   "chat.contextUsage.title": "コンテキストウィンドウ",
   "chat.contextUsageDescription":
     "プロンプトのテキスト、ツール呼び出し、応答はすべてこのコンテキストウィンドウを共有します。",

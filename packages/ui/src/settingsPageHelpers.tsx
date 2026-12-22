@@ -6,6 +6,7 @@ import type {
   LocalePreference,
   ZCodeInteractionBehavior,
 } from "@zcode/shared";
+import { formatAutoCompactTokens } from "@/external-engine/index.js";
 import {
   appToolSearchModeSchema,
   DEFAULT_APP_TOOL_SEARCH_MODE,
@@ -995,9 +996,7 @@ export function AgentBehaviorSectionContent({
                   <SelectItem key={tokens} value={String(tokens)}>
                     {tokens === 0
                       ? intl.formatMessage({ id: "settings.externalEngineAutoCompact.engine" })
-                      : tokens >= 1_000_000
-                        ? `${tokens / 1_000_000}M`
-                        : `${tokens / 1_000}k`}
+                      : formatAutoCompactTokens(tokens)}
                   </SelectItem>
                 ))}
               </SelectContent>

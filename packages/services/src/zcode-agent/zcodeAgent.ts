@@ -684,6 +684,8 @@ export interface ZCodeAgentAppRuntimePreferences {
   askUserQuestionAutoResolutionEnabled: boolean;
   modelIoFullRetentionEnabled?: boolean;
   pluginAutoRecommendationEnabled?: boolean;
+  /** Fungu: batas auto-compact semua engine (docs/fungu/batas-auto-compact.md). */
+  externalEngineAutoCompactTokens?: number;
 }
 
 export interface ZCodeAgentLocalRuntimeChildProcesses {

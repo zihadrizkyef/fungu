@@ -3587,9 +3587,9 @@ const koKR: Record<string, string> = {
   "settings.totalTokensReminder": "토큰 예산 알림",
   "settings.totalTokensReminderDescription":
     "새 세션과 앱 재시작 후 복원된 세션에서 고정 토큰 예산과 턴마다 남은 양을 모델에 알립니다. 알림일 뿐 실제 사용량을 제한하지 않습니다. 활성 세션은 현재 설정을 유지합니다.",
-  "settings.externalEngineAutoCompact": "외부 엔진 자동 압축 한도",
+  "settings.externalEngineAutoCompact": "자동 압축 한도",
   "settings.externalEngineAutoCompactDescription":
-    "Claude CLI, opencode, Qwen CLI 채팅은 컨텍스트가 이 토큰 수를 넘으면 압축됩니다. 새로 여는 채팅에 적용됩니다.",
+    "컨텍스트가 이 토큰 수를 넘으면 대화가 압축됩니다. 다음 메시지부터 적용됩니다.",
   "settings.externalEngineAutoCompact.engine": "엔진 기본값",
   "settings.agentAlwaysBackground": "하위 에이전트를 항상 백그라운드에서 실행",
   "settings.agentAlwaysBackgroundDescription":
@@ -6271,6 +6271,11 @@ const koKR: Record<string, string> = {
   "chat.reasoning.durationFewSeconds": "몇 초",
   "chat.reasoning.durationSeconds": "{seconds}초",
   "chat.contextUsage": "컨텍스트 사용량 {total} 중 {used}",
+  "chat.autoCompact.title": "자동 압축 기준",
+  "chat.autoCompact.auto": "자동 ({value})",
+  "chat.autoCompact.recommended": "권장",
+  "chat.autoCompact.compactsNow": "지금 압축됩니다",
+  "chat.autoCompact.hint": "값이 낮을수록 할당량을 덜 쓰지만 더 빨리 요약합니다.",
   "chat.contextUsage.title": "컨텍스트 창",
   "chat.contextUsageDescription":
     "프롬프트 텍스트, 도구 호출, 응답이 모두 이 컨텍스트 창을 공유합니다.",

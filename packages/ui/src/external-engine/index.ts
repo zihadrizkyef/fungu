@@ -1,3 +1,4 @@
+export { AutoCompactLimitRow, formatAutoCompactTokens } from "./AutoCompactLimitRow.js";
 export { combineExternalEngineReadiness } from "./combineReadiness.js";
 export type {
   ExternalEngineCapability,

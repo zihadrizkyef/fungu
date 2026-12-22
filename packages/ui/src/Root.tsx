@@ -420,6 +420,7 @@ function RootInner({
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
         modelIoFullRetentionEnabled: appSettings.modelIoFullRetentionEnabled === true,
         pluginAutoRecommendationEnabled: appSettings.pluginAutoRecommendationEnabled === true,
+        externalEngineAutoCompactTokens: appSettings.externalEngineAutoCompactTokens,
       })
       .catch((error) => {
         logger.warn("[settings] 初始化运行时偏好失败", error);
@@ -430,6 +431,7 @@ function RootInner({
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
         modelIoFullRetentionEnabled: appSettings.modelIoFullRetentionEnabled === true,
         pluginAutoRecommendationEnabled: appSettings.pluginAutoRecommendationEnabled === true,
+        externalEngineAutoCompactTokens: appSettings.externalEngineAutoCompactTokens,
       })
       .catch((error) => {
         logger.warn("[settings] 初始化 Bot 运行时偏好失败", error);
@@ -438,6 +440,7 @@ function RootInner({
     appSettings?.askUserQuestionAutoResolutionEnabled,
     appSettings?.modelIoFullRetentionEnabled,
     appSettings?.pluginAutoRecommendationEnabled,
+    appSettings?.externalEngineAutoCompactTokens,
     services.botsService,
     services.zcodeAgentService,
   ]);

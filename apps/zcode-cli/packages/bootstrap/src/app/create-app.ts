@@ -463,6 +463,13 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       runtimeConfig.genUiOutputRoot = undefined;
     }
     if (projectDirectory) runtimeConfig.projectDirectory = projectDirectory;
+    // Fungu: batas auto-compact runtime ZCode (docs/fungu/batas-auto-compact.md).
+    if (options.resolveAutoCompactTokens) {
+      runtimeConfig.compact = {
+        ...runtimeConfig.compact,
+        resolveMaxThresholdTokens: options.resolveAutoCompactTokens,
+      };
+    }
     // 协议入口给出会话所属 workspace 的 key（受管 worktree 会话 = 项目）；MCP 工具调用与官方 MCP
     // 授权头以它为身份，不按工作目录重算（docs/git/worktree.md §9.3）。
     if (options.workspaceKey) runtimeConfig.workspaceKey = options.workspaceKey;
@@ -1124,8 +1131,8 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       sessionStore,
       logger,
       env: options.env,
-      ...(options.externalEngineAutoCompactTokens
-        ? { autoCompactTokens: options.externalEngineAutoCompactTokens }
+      ...(options.resolveAutoCompactTokens
+        ? { autoCompactTokens: options.resolveAutoCompactTokens }
         : {}),
       // Judul sesi dari AI (docs/fungu/session-title-ai.md): penulisan tetap lewat core supaya
       // titleSource satu pemilik; tanpa konfigurasi judul, mesin tidak pernah mencoba.

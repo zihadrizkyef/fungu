@@ -3765,9 +3765,9 @@ const zhCN: Record<string, string> = {
   "settings.totalTokensReminder": "Token 预算提醒",
   "settings.totalTokensReminderDescription":
     "在新建会话或应用重启后恢复的会话中，向模型提供固定的 token 预算，并在每轮附带剩余量。只是提醒，不限制实际用量。当前会话保持现有设置。",
-  "settings.externalEngineAutoCompact": "外部引擎自动压缩上限",
+  "settings.externalEngineAutoCompact": "自动压缩上限",
   "settings.externalEngineAutoCompactDescription":
-    "Claude CLI、opencode 和 Qwen CLI 会话的上下文超过该 token 数时会被压缩。对新打开的会话生效。",
+    "会话上下文超过此 token 数后会被压缩。从下一条消息起生效。",
   "settings.externalEngineAutoCompact.engine": "跟随引擎",
   "settings.agentAlwaysBackground": "子智能体总在后台运行",
   "settings.agentAlwaysBackgroundDescription":
@@ -6366,6 +6366,11 @@ const zhCN: Record<string, string> = {
   "chat.reasoning.durationFewSeconds": "持续了几秒",
   "chat.reasoning.durationSeconds": "持续了 {seconds} 秒",
   "chat.contextUsage": "上下文已用 {used} / 总量 {total}",
+  "chat.autoCompact.title": "自动压缩阈值",
+  "chat.autoCompact.auto": "自动（{value}）",
+  "chat.autoCompact.recommended": "推荐",
+  "chat.autoCompact.compactsNow": "将立即压缩",
+  "chat.autoCompact.hint": "数值越低，消耗配额越少，但会更早总结。",
   "chat.contextUsage.title": "上下文容量",
   "chat.contextUsageDescription": "提示词、工具调用和回复都会共享上下文窗口。",
   "chat.contextUsage.cacheHitRate": "平均缓存命中率",

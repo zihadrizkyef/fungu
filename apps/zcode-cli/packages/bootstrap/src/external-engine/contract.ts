@@ -116,10 +116,10 @@ export interface ExternalEngineControllerDeps {
   logger: Logger;
   env?: NodeJS.ProcessEnv;
   /**
-   * Batas token auto-compact pilihan user (docs/fungu/batas-auto-compact.md). Absen = ikuti mesin.
-   * Cara menerapkannya milik adapter: knob bawaan mesin, atau `compactCommand` di lapisan ACP.
+   * Batas token auto-compact pilihan user (docs/fungu/batas-auto-compact.md), dibaca saat dipakai
+   * supaya perubahan berlaku pada sesi hidup. Absen/`0` = ikuti mesin. Cara menerapkannya milik adapter: knob bawaan mesin, atau `compactCommand` di lapisan ACP.
    */
-  autoCompactTokens?: number;
+  autoCompactTokens?: () => number | undefined;
   /**
    * Writes the engine's own session title (Claude CLI `ai-title`, opencode `session_info_update`)
    * through core (CAS titleSource, one owner). Absent = the host has no title generation

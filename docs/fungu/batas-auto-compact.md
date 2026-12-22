@@ -1,48 +1,53 @@
-# Batas auto-compact mesin luar
+# Batas auto-compact
 
-> Fitur Fungu. Berlaku untuk semua mesin luar (Claude CLI, opencode, Qwen CLI), lihat [mesin luar agnostik](mesin-luar-agnostik.md).
+> Fitur Fungu. Berlaku untuk semua engine: runtime ZCode (semua provider di dalamnya, termasuk "Claude Agent") dan mesin luar (Claude CLI, opencode, Qwen CLI).
 
 ## Masalah
 
-Model dengan jendela konteks 1M baru dipadatkan oleh mesinnya saat jendela hampir penuh. Setiap giliran mengirim ulang konteks sebesar itu, sehingga token dan kuota boros. Claude CLI punya batas atas auto-compact; Fungu menyediakannya untuk semua mesin luar.
+Model dengan jendela konteks 1M baru dipadatkan saat jendela hampir penuh. Setiap giliran mengirim ulang konteks sebesar itu, sehingga token dan kuota boros.
 
 ## Aturan
 
-- Pengaturan → Perilaku Agent → **Batas auto-compact mesin luar**. Pilihan: 100k, 200k, 300k, **400k (default)**, 500k, 600k, 800k, 1M, dan "Ikuti mesin".
-- "Ikuti mesin" (nilai `0`) = Fungu tidak mencampuri; perilaku sama seperti sebelum fitur ini.
-- Nilai dibaca saat runtime sesi dibuat atau dipulihkan dingin. Sesi yang sedang hidup memakai nilai lama.
-- Batas yang lebih besar dari jendela model tidak berpengaruh: auto-compact bawaan mesin tetap bekerja lebih dulu.
-- Tidak berlaku untuk model provider ZCode, termasuk "Claude Agent" (compaction-nya milik ZCode).
+1. Satu setelan: `AppSettings.externalEngineAutoCompactTokens` (nama lama dipertahankan agar setelan tersimpan tidak hilang), pemilik Host. Pilihan: 100k, 200k, 300k, **400k (default, "Auto")**, 500k, 600k, 800k, 1M, dan "Ikuti mesin" (`0`).
+2. Bisa dipilih di Pengaturan → Perilaku Agent dan di panel Context pada chat (baris **Auto-compact at**). Keduanya membaca dan menulis setelan yang sama.
+3. Batas hanya **menurunkan** ambang. Model dengan jendela lebih kecil tetap memakai ambangnya sendiri. `contextWindow` tidak diubah, jadi anggaran output tetap.
+4. "Ikuti mesin" = Fungu tidak mencampuri.
+5. Perubahan berlaku pada sesi yang sedang hidup mulai pesan berikutnya.
+6. Panel Context memakai `min(jendela model, batas)` sebagai pembagi. Pilihan yang nilainya sudah terlampaui pemakaian sekarang ditandai "Akan langsung meringkas".
 
-## Penerapan per mesin
+## Penerapan per engine
 
-| Mesin | Cara | Kapan memadatkan |
+| Engine | Cara | Kapan memadatkan |
 | --- | --- | --- |
-| Claude CLI | env `CLAUDE_CODE_AUTO_COMPACT_WINDOW` pada proses `claude` (menang atas `/autocompact` milik user) | oleh CLI sendiri, termasuk di tengah giliran |
-| opencode, Qwen CLI (lapisan ACP) | descriptor menyebut `compactCommand` (`/compact`, `/compress`); sesi ACP mencatat `used` dari `usage_update` | sebelum prompt berikutnya, bila `used` ≥ batas |
+| Runtime ZCode | `getAutoCompactThreshold` = `min(ambang model, batas)`; ambang microcompact diturunkan dari angka yang sama | di antara langkah model, termasuk di tengah giliran |
+| Claude CLI | env `CLAUDE_CODE_AUTO_COMPACT_WINDOW` pada proses `claude` (menang atas `/autocompact` milik user) | oleh CLI sendiri |
+| opencode, Qwen CLI (lapisan ACP) | descriptor menyebut `compactCommand`; sesi ACP mencatat `used` dari `usage_update` | sebelum prompt berikutnya, bila `used` ≥ batas |
 
-Alasan opencode dan Qwen tidak memakai knob bawaan: opencode hanya punya `compaction.buffer` (ruang sisa, berlaku untuk semua model) dan Qwen hanya pecahan jendela (`context.autoCompactThreshold`); keduanya tidak bisa menyatakan batas token tanpa tahu jendela model dan menimpa konfigurasi user.
+Alasan opencode dan Qwen tidak memakai knob bawaan: opencode hanya punya `compaction.buffer` dan Qwen hanya pecahan jendela; keduanya tidak bisa menyatakan batas token tanpa menimpa konfigurasi user.
 
-Konsekuensi jalur ACP:
+Batasan:
 
-- Satu giliran yang sangat panjang bisa melewati batas; pemadatan terjadi di awal giliran berikutnya.
-- Teks balasan perintah compact tidak masuk transkrip. Stop selama pemadatan membatalkan giliran.
-- Pemadatan gagal = dicatat di log, prompt tetap dikirim.
-- Setelah app dibuka ulang, pemakaian baru diketahui sejak `usage_update` pertama.
+- Claude CLI: env hanya dibaca saat proses mulai, jadi proses dimatikan lalu dibuka lagi dengan `--resume` pada pesan berikutnya. Bila masih ada pekerjaan background atau giliran berjalan, proses lama dipertahankan dan nilai baru berlaku setelah proses itu berganti.
+- ACP: satu giliran yang sangat panjang bisa melewati batas. Teks balasan perintah compact tidak masuk transkrip; Stop selama pemadatan membatalkan giliran; pemadatan gagal hanya dicatat di log. Setelah app dibuka ulang, pemakaian baru diketahui sejak `usage_update` pertama.
 
 ## Alur
 
 ```
-Pengaturan (AppSettings.externalEngineAutoCompactTokens, pemilik: Host)
-  → session/requestRuntimePreferences
-  → zcode-cli createApp → ExternalEngineControllerDeps.autoCompactTokens
-  → Claude: env proses | ACP: cek used sebelum session/prompt
+Pengaturan / panel Context → AppSettings (Host)
+  ├─ session/requestRuntimePreferences       → nilai awal sesi
+  └─ workspace/updateAutoCompactPreferences  → nilai terbaru di proses CLI (semua sesi)
+CLI: resolveAutoCompactTokens() = nilai terbaru ?? nilai awal
+  ├─ runtime ZCode: config.compact.resolveMaxThresholdTokens
+  └─ mesin luar: ExternalEngineControllerDeps.autoCompactTokens()
 ```
 
 Host lama atau CLI tanpa Host tidak mengirim nilai = "Ikuti mesin".
 
 ## Penerimaan
 
-- Claude: proses `claude` sesi baru membawa env sesuai pilihan; "Ikuti mesin" tanpa env.
+- Runtime ZCode: model 1M dengan batas 400k memadatkan di 400k; model 200k tetap di ambangnya sendiri; "Ikuti mesin" tidak mengubah ambang; ambang microcompact ikut turun.
+- Nilai yang diganti saat sesi hidup dipakai pada pengecekan berikutnya.
+- Claude CLI: proses sesi baru membawa env sesuai pilihan; setelah diganti, pesan berikutnya memakai proses baru dengan nilai baru.
 - ACP: dengan `used` di atas batas, `compactCommand` dikirim sebelum prompt user; di bawah batas tidak.
+- Panel Context: dropdown tampil, memilih nilai mengubah pembagi, tema terang dan gelap terbaca.
 - Uji otomatis: `pnpm --dir apps/zcode-cli/packages/bootstrap exec vitest run tests/external-engine-auto-compact.test.ts`.

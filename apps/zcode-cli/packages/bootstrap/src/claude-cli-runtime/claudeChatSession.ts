@@ -226,6 +226,11 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
     });
   }
 
+  /** Batas auto-compact yang dipakai proses ini sejak spawn. */
+  get autoCompactTokens(): number | undefined {
+    return this.options.autoCompactTokens || undefined;
+  }
+
   get alive(): boolean {
     return !this.exited && !this.killed;
   }

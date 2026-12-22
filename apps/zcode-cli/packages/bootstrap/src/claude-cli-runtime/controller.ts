@@ -116,7 +116,7 @@ export function createClaudeChatController(deps: {
    */
   persistGeneratedTitle?: ExternalEngineControllerDeps["persistGeneratedTitle"];
   /** Batas auto-compact pilihan user (docs/fungu/batas-auto-compact.md). */
-  autoCompactTokens?: number;
+  autoCompactTokens?: () => number | undefined;
   /** Override batas idle proses (test); default {@link CLAUDE_IDLE_PROCESS_TIMEOUT_MS}. */
   idleProcessTimeoutMs?: number;
 }): ClaudeChatController {
@@ -169,6 +169,22 @@ export function createClaudeChatController(deps: {
     // `null` = mode absent/unknown: a new process uses the CLI default (Manual), a live one
     // keeps whatever it runs with — never silently downgrade a bypass session.
     const claudeMode = claudePermissionModeFromSessionMode(mode);
+    // Fungu: env batas auto-compact hanya dibaca saat spawn. Ganti proses (--resume) bila nilainya
+    // berubah, kecuali ada kerja yang akan ikut mati (docs/fungu/batas-auto-compact.md).
+    const autoCompactTokens = deps.autoCompactTokens?.() || undefined;
+    let keptMode: typeof claudeMode = null;
+    if (
+      !deferMode &&
+      session?.alive &&
+      session.autoCompactTokens !== autoCompactTokens &&
+      !session.busy &&
+      !session.holdsBackgroundWork &&
+      session.pendingSteerCount === 0
+    ) {
+      keptMode = session.desiredPermissionMode as typeof claudeMode;
+      await session.close();
+      session = null;
+    }
     if (session?.alive) {
       // deferMode: a mid-turn admission (hold/steer) must never sync or respawn — that would
       // kill a running turn; the mode is applied when the next turn actually starts.
@@ -201,9 +217,9 @@ export function createClaudeChatController(deps: {
       workingDirectory: deps.workingDirectory,
       model: selection.modelId,
       effort,
-      permissionMode: claudeMode,
+      permissionMode: claudeMode ?? keptMode,
       deniedMcpServers,
-      ...(deps.autoCompactTokens ? { autoCompactTokens: deps.autoCompactTokens } : {}),
+      ...(autoCompactTokens ? { autoCompactTokens } : {}),
       resumeSessionId: stored?.claudeSessionId ?? null,
       traceContext: deps.traceContext,
       appendEvent: deps.appendEvent,

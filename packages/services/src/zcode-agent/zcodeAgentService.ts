@@ -197,6 +197,7 @@ import {
   zcodeWorkspaceHookTrustGrantResultSchema,
   zcodeWorkspaceUpdateInteractionPreferencesResultSchema,
   zcodeWorkspaceUpdateModelIoPreferencesResultSchema,
+  zcodeWorkspaceUpdateAutoCompactPreferencesResultSchema,
   zcodeProviderUpdateAccountConfigResultSchema,
   type ZCodeSessionStateSnapshot,
   type ZCodeAutomation,
@@ -2045,10 +2046,10 @@ export function createZCodeAgentService(
         handleProviderReadinessChanged({ reason: "model_selection_changed", snapshot }),
       )
       .catch((error) => {
-      logger.warn(undefined, "model selection readiness 热同步失败", {
-        message: error instanceof Error ? error.message : String(error),
+        logger.warn(undefined, "model selection readiness 热同步失败", {
+          message: error instanceof Error ? error.message : String(error),
+        });
       });
-    });
   });
   // Setiap sumber mesin luar bisa berubah sendiri (sakelar Claude, daftar model opencode).
   const externalEngineSubscriptions = externalEngineReadinessSources.flatMap((source) => {
@@ -2197,6 +2198,20 @@ export function createZCodeAgentService(
           );
         } catch (error) {
           // 新 Host 兼容尚未升级的 CLI：只有 method-not-found 可降级，其他同步失败仍需上抛。
+          if (!isProtocolMethodNotFoundError(error)) throw error;
+        }
+        const autoCompactTokens = params.preferences.externalEngineAutoCompactTokens;
+        if (autoCompactTokens === undefined) return;
+        try {
+          await params.client.request(
+            zcodeProtocolMethods.workspaceUpdateAutoCompactPreferences,
+            {
+              workspace: buildWorkspaceRef(params.workspace),
+              preferences: { tokens: autoCompactTokens },
+            },
+            zcodeWorkspaceUpdateAutoCompactPreferencesResultSchema,
+          );
+        } catch (error) {
           if (!isProtocolMethodNotFoundError(error)) throw error;
         }
       });

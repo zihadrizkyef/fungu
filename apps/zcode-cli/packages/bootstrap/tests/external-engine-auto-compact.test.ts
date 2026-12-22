@@ -1,15 +1,17 @@
-// Fungu: batas auto-compact mesin luar (docs/fungu/batas-auto-compact.md). Claude lewat env proses;
-// lapisan ACP memicu `compactCommand` dari `usage_update`. Tidak ada proses nyata.
+// Fungu: batas auto-compact semua engine (docs/fungu/batas-auto-compact.md). Claude lewat env proses;
+// runtime ZCode menurunkan ambangnya; lapisan ACP memicu `compactCommand` dari `usage_update`. Tidak ada proses nyata.
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import type { Logger, SessionEvent, SessionId, TraceContext } from "@zcode/contracts";
+import { getAutoCompactThreshold } from "@zcode/core";
 import { ClaudeChatSession } from "../src/claude-cli-runtime/claudeChatSession.js";
 import { createOpencodeController } from "../src/opencode-acp-runtime/controller.js";
 import { FREE_MODEL, standardPeer, type FakePeer } from "./opencode-acp-fake-peer.js";
 
 const spawnEnvs: NodeJS.ProcessEnv[] = [];
 
-vi.mock("node:child_process", () => ({
+vi.mock("node:child_process", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("node:child_process")>()),
   spawn: vi.fn((_command: string, _args: string[], options: { env: NodeJS.ProcessEnv }) => {
     spawnEnvs.push(options.env);
     const stream = () => Object.assign(new EventEmitter(), { setEncoding: () => undefined });
@@ -85,7 +87,7 @@ async function runTwoPrompts(used: number, autoCompactTokens?: number) {
       appendEvent: async (event) => {
         events.push(event);
       },
-      ...(autoCompactTokens ? { autoCompactTokens } : {}),
+      ...(autoCompactTokens ? { autoCompactTokens: () => autoCompactTokens } : {}),
     },
     { start: peer.start },
   );
@@ -115,5 +117,29 @@ describe("ACP: compaction before the next prompt", () => {
   it("leaves the session alone below the limit or without a limit", async () => {
     expect((await runTwoPrompts(399_999, 400_000)).prompts).toEqual(["satu", "dua"]);
     expect((await runTwoPrompts(900_000)).prompts).toEqual(["satu", "dua"]);
+  });
+});
+
+describe("Runtime ZCode: threshold", () => {
+  const threshold = (contextWindow: number, limit?: number) =>
+    getAutoCompactThreshold({
+      contextWindow,
+      maxOutputTokens: 64_000,
+      ...(limit === undefined ? {} : { resolveMaxThresholdTokens: () => limit }),
+    });
+
+  it("only lowers the model's threshold", () => {
+    expect(threshold(1_000_000)).toBeGreaterThan(900_000);
+    expect(threshold(1_000_000, 400_000)).toBe(400_000);
+    expect(threshold(200_000, 400_000)).toBe(threshold(200_000));
+    expect(threshold(1_000_000, 0)).toBe(threshold(1_000_000));
+  });
+
+  it("reads the limit at check time, so a live session picks up a new value", () => {
+    let limit = 400_000;
+    const config = { contextWindow: 1_000_000, resolveMaxThresholdTokens: () => limit };
+    expect(getAutoCompactThreshold(config)).toBe(400_000);
+    limit = 300_000;
+    expect(getAutoCompactThreshold(config)).toBe(300_000);
   });
 });

@@ -332,6 +332,10 @@ export function createDefaultSubagentPort(
             modelStreaming: this.config.modelStreaming,
             bashTimeoutPolicy: this.config.bashTimeoutPolicy,
             midConversationSystem: this.config.midConversationSystem,
+            // Fungu: batas auto-compact pilihan user juga berlaku di subagent.
+            compact: {
+              resolveMaxThresholdTokens: this.config.compact?.resolveMaxThresholdTokens,
+            },
             toolSearch: this.config.toolSearch,
             totalTokensReminder: this.config.totalTokensReminder,
             bashShellSelection,

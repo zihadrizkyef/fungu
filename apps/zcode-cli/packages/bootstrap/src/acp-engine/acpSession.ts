@@ -81,7 +81,7 @@ export interface AcpSessionOptions {
   resumeSessionId?: string | null;
   env?: NodeJS.ProcessEnv;
   /** Batas token; `used` di atasnya memicu `compactCommand` sebelum prompt. Absen = ikuti engine. */
-  autoCompactTokens?: number;
+  autoCompactTokens?: () => number | undefined;
   /** Explicit binary (tests, override); default = the engine's own resolver. */
   command?: string;
   /** Test seam: replaces the engine's real process start. */

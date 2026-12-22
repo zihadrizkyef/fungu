@@ -16,6 +16,8 @@ export const appRuntimePreferencesChangedBroadcastPayloadSchema = z
     askUserQuestionAutoResolutionEnabled: z.boolean(),
     modelIoFullRetentionEnabled: z.boolean().default(false),
     pluginAutoRecommendationEnabled: z.boolean().default(false),
+    // Fungu: docs/fungu/batas-auto-compact.md
+    externalEngineAutoCompactTokens: z.number().int().nonnegative().optional(),
   })
   .strict();
 

@@ -31,6 +31,7 @@ import {
   type ZCodeProviderAccountAccess,
   type ZCodeConfigOption,
   type ZCodeProvider,
+  DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS,
 } from "@zcode/shared";
 import { TID_V4_MODEL_CONFIG, TID_V4_COMPOSER_INPUT } from "@zcode/shared/test-ids";
 import type {
@@ -513,7 +514,17 @@ function V4ComposerModelControlsImpl({
   const providerSourcesLoading = providerSettingsRead.state.status !== "ready";
   // 配置面存活服务读（过渡归宿 = 配置面 v4 化）：连接方式选中键喂 BigModel Team Plan 门控豁免。
   const baseServices = useBaseWorkspaceServices();
-  const { settings: sharedSettings } = useSettings({ services: baseServices });
+  const { settings: sharedSettings, update: updateSharedSettings } = useSettings({
+    services: baseServices,
+  });
+  const handleAutoCompactTokensChange = useCallback(
+    (tokens: number) => {
+      void updateSharedSettings({ externalEngineAutoCompactTokens: tokens }).catch((error) => {
+        logger.warn("[settings] gagal menyimpan batas auto-compact", error);
+      });
+    },
+    [updateSharedSettings],
+  );
   const {
     entitlements,
     enabledStartPlanProviderIds,
@@ -1443,6 +1454,11 @@ function V4ComposerModelControlsImpl({
           // nilainya hanya lahir dari galat giliran, bukan polling.
           engineQuota={engineQuota}
           selectedProvider={displayProvider}
+          autoCompactTokens={
+            sharedSettings?.externalEngineAutoCompactTokens ??
+            DEFAULT_EXTERNAL_ENGINE_AUTO_COMPACT_TOKENS
+          }
+          onAutoCompactTokensChange={handleAutoCompactTokensChange}
           intl={intl}
           locale={locale}
           onSendCompressionCommand={onSendCompressionCommand}

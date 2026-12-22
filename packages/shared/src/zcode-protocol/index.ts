@@ -2784,6 +2784,18 @@ export type ZCodeWorkspaceUpdateModelIoPreferencesResult = z.infer<
   typeof zcodeWorkspaceUpdateModelIoPreferencesResultSchema
 >;
 
+/** Fungu: batas auto-compact terbaru untuk sesi hidup (docs/fungu/batas-auto-compact.md). */
+export const zcodeWorkspaceUpdateAutoCompactPreferencesParamsSchema = z
+  .object({
+    workspace: zcodeWorkspaceRefSchema,
+    preferences: z.object({ tokens: z.number().int().nonnegative() }).strict(),
+  })
+  .strict();
+
+export const zcodeWorkspaceUpdateAutoCompactPreferencesResultSchema = z
+  .object({ tokens: z.number().int().nonnegative() })
+  .strict();
+
 export const zcodeWorkspaceUpdateOffPeakToolPolicyParamsSchema = z
   .object({
     workspace: zcodeWorkspaceRefSchema,
@@ -4476,6 +4488,7 @@ export const zcodeProtocolMethods = {
   providerRefreshRegistry: "provider/refreshRegistry",
   workspaceUpdateInteractionPreferences: "workspace/updateInteractionPreferences",
   workspaceUpdateModelIoPreferences: "workspace/updateModelIoPreferences",
+  workspaceUpdateAutoCompactPreferences: "workspace/updateAutoCompactPreferences",
   // Off-Peak 工具面门禁是 workspace 级事实（灰度 + 本地/远程），由 host 在 agent 就绪时同步；
   // CLI 对 legacy create/resume 与 v4 冷恢复统一读取。旧 CLI method-not-found → host 降级忽略。
   workspaceUpdateOffPeakToolPolicy: "workspace/updateOffPeakToolPolicy",

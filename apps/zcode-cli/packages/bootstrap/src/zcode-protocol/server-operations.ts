@@ -3868,7 +3868,10 @@ async function createRecord(
     env: context.deps.env,
     eventStore,
     resume,
-    externalEngineAutoCompactTokens: startupPreferences.externalEngineAutoCompactTokens,
+    // Nilai terbaru dari Host menang atas nilai saat sesi dibuat.
+    resolveAutoCompactTokens: () =>
+      context.appRuntimePreferences.autoCompactTokens ??
+      startupPreferences.externalEngineAutoCompactTokens,
     additionalDirectories: params.additionalDirectories ?? startupPreferences.additionalDirectories,
     runtimeConfig: {
       mode: "mode" in params ? params.mode : undefined,

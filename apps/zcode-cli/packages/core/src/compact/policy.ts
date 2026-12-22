@@ -22,6 +22,11 @@ export interface AutoCompactPolicyConfig {
   bufferTokens?: number;
   thresholdPercentOverride?: number;
   maxConsecutiveFailures?: number;
+  /**
+   * Fungu: batas token pilihan user (docs/fungu/batas-auto-compact.md). Fungsi, supaya perubahan
+   * berlaku pada sesi hidup. Hanya menurunkan ambang; absen/0 = ikuti model.
+   */
+  resolveMaxThresholdTokens?: () => number | undefined;
   microcompact?: LocalMicrocompactPolicyConfig;
 }
 
@@ -89,7 +94,9 @@ export function getAutoCompactOutputReserveTokens(config: AutoCompactPolicyConfi
 export function getAutoCompactThreshold(config: AutoCompactPolicyConfig = {}): number {
   const effectiveContextWindow = getEffectiveContextWindowSize(config);
   const buffer = positiveInt(config.bufferTokens) ?? AUTOCOMPACT_BUFFER_TOKENS;
-  return Math.max(0, effectiveContextWindow - buffer);
+  const threshold = Math.max(0, effectiveContextWindow - buffer);
+  const limit = positiveInt(config.resolveMaxThresholdTokens?.());
+  return limit ? Math.min(threshold, limit) : threshold;
 }
 
 export function shouldAutoCompact(input: {

@@ -4031,9 +4031,9 @@ const enUS: Record<string, string> = {
   "settings.totalTokensReminder": "Token budget reminder",
   "settings.totalTokensReminderDescription":
     "Give the model a fixed token budget and the amount left each turn, in new sessions and sessions restored after an app restart. It is only a reminder and does not limit usage. Active sessions keep their current setting.",
-  "settings.externalEngineAutoCompact": "External engine auto-compact limit",
+  "settings.externalEngineAutoCompact": "Auto-compact limit",
   "settings.externalEngineAutoCompactDescription":
-    "Claude CLI, opencode, and Qwen CLI chats are compacted once their context passes this many tokens. Applies to newly opened chats.",
+    "Chats are compacted once their context passes this many tokens. Applies from the next message.",
   "settings.externalEngineAutoCompact.engine": "Engine default",
   "settings.agentAlwaysBackground": "Always run subagents in the background",
   "settings.agentAlwaysBackgroundDescription":
@@ -6826,6 +6826,11 @@ const enUS: Record<string, string> = {
   "chat.reasoning.durationFewSeconds": "a few seconds",
   "chat.reasoning.durationSeconds": "{seconds} seconds",
   "chat.contextUsage": "Context usage {used} of {total}",
+  "chat.autoCompact.title": "Auto-compact at",
+  "chat.autoCompact.auto": "Auto ({value})",
+  "chat.autoCompact.recommended": "Recommended",
+  "chat.autoCompact.compactsNow": "Would compact now",
+  "chat.autoCompact.hint": "Lower values use less quota but summarize sooner.",
   "chat.contextUsage.title": "Context windows",
   "chat.contextUsageDescription":
     "Prompt text, tool calls, and responses all share this context window.",

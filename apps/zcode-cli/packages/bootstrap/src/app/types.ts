@@ -187,8 +187,11 @@ export interface ZCodeAppOptions {
   /** 新 Session 使用的 Environment 默认选择；仅在没有显式 runtime modelSelection 时参与初始化。 */
   configuredDefaultModelSelection?: ModelSelection;
   modelIoFullRetentionEnabled?: boolean;
-  /** Fungu: batas auto-compact mesin luar; absen atau `0` = ikuti mesin (docs/fungu/batas-auto-compact.md). */
-  externalEngineAutoCompactTokens?: number;
+  /**
+   * Fungu: batas auto-compact terbaru untuk semua engine; absen atau `0` = ikuti mesin
+   * (docs/fungu/batas-auto-compact.md).
+   */
+  resolveAutoCompactTokens?: () => number | undefined;
   /** 同进程嵌入宿主可注入完整的 borrowed 进程级 Owner；Endpoint 配置不得覆盖它。 */
   telemetryOwner?: AgentTelemetryRuntimeOwner;
   providerEndpointRoutingPort?: ProviderEndpointRoutingPort;
