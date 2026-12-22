@@ -28,6 +28,7 @@ import { createSqliteSessionStore } from "../src/storage/session-store/sqlite-se
 import { AiSdkModelAdapter } from "../src/model/runner.js";
 import type { AiSdkModelRuntime } from "../src/model/runner.js";
 import {
+  ClaudeAgentCheckpoints,
   ClaudeAgentLanguageModel,
   ClaudeAgentSessionRegistry,
   type LanguageModelV3CallOptions,
@@ -37,7 +38,7 @@ import { AgentRuntime } from "../../core/src/runtime.js";
 import { createTestModelProperties } from "./test-model-format.js";
 import { removeNonReplayableReasoning } from "../src/model/reasoning-history-normalization.js";
 import {
-  buildFreshContent,
+  buildContent,
   toClaudeToolResult,
 } from "../src/model/claude-agent/convert-to-claude-prompt.js";
 import {
@@ -216,12 +217,13 @@ async function createHarness(options: {
   const store = await createSqliteSessionStore({ dbPath: join(root, "session.sqlite") });
   const fake = new FakeClaude(options.claudeScripts);
   const sessions = new ClaudeAgentSessionRegistry();
+  const checkpoints = new ClaudeAgentCheckpoints();
   const anthropic = new ScriptedProvider("anthropic.messages");
   const glm = new ScriptedProvider("glm.chat");
   const modelFor = (model: unknown) => {
     const { provider, modelId } = model as { provider: string; modelId: string };
     if (provider === CLAUDE_PROVIDER) {
-      return new ClaudeAgentLanguageModel(modelId, fakeDependencies(fake, { sessions }));
+      return new ClaudeAgentLanguageModel(modelId, fakeDependencies(fake, { sessions, checkpoints }));
     }
     return provider.startsWith("anthropic") ? anthropic.model : glm.model;
   };
@@ -445,12 +447,13 @@ describe("C6: ganti model di tengah sesi (Claude Agent <-> provider lain)", () =
         expect(toGlm).toContain("toolu_anthropic_1");
 
         // 4. Kembali ke Claude Agent: riwayat buatan Anthropic dan GLM (tool-call/result, reasoning bertanda
-        // tangan, teks) diubah menjadi transkrip; proses `claude` baru dibangun, tanpa error.
+        // tangan, teks) dikirim sebagai susulan ke sesi `claude` yang sama; giliran Claude sendiri tidak diulang.
         h.use(CLAUDE);
         await h.turn("summarize everything so far");
         expect(h.fake.runs).toHaveLength(2);
         const rebuilt = firstText(h.fake.runs[1]!.firstContent);
-        expect(rebuilt).toContain("[assistant called tool TodoWrite (id toolu_claude_1)]");
+        expect(h.fake.runs[1]!.options).toMatchObject({ resume: "s1" });
+        expect(rebuilt).not.toContain("toolu_claude_1");
         expect(rebuilt).toContain("[assistant called tool TodoWrite (id toolu_anthropic_1)]");
         expect(rebuilt).toContain("[assistant called tool TodoWrite (id call_glm_1)]");
         expect(rebuilt).toContain("[tool result for TodoWrite (id call_glm_1)]");
@@ -503,9 +506,12 @@ describe("C6: ganti model di tengah sesi (Claude Agent <-> provider lain)", () =
 
         expect(h.fake.runs).toHaveLength(3);
         expect(h.anthropic.prompts).toHaveLength(3);
-        // Setiap proses `claude` baru memuat seluruh riwayat sebelumnya sebagai transkrip.
-        expect(firstText(h.fake.runs[2]!.firstContent)).toContain("anthropic answer 1");
-        expect(firstText(h.fake.runs[2]!.firstContent)).toContain("claude answer 2");
+        // Sesi `claude` diteruskan: tiap kali hanya susulan yang belum dilihat Claude.
+        expect(h.fake.runs.map((run) => run.options.resume)).toEqual([undefined, "s1", "s1"]);
+        expect(firstText(h.fake.runs[1]!.firstContent)).toContain("anthropic answer 1");
+        expect(firstText(h.fake.runs[2]!.firstContent)).toContain("anthropic answer 2");
+        expect(firstText(h.fake.runs[2]!.firstContent)).not.toContain("anthropic answer 1");
+        expect(firstText(h.fake.runs[2]!.firstContent)).not.toContain("claude answer 2");
         // Giliran Anthropic terakhir: thinking Claude hilang di semua giliran; thinking Anthropic sendiri
         // (bertanda tangan, model sama) tetap dikirim dengan tanda tangan aslinya.
         const lastSent = wire(h.anthropic.last);
@@ -550,10 +556,10 @@ describe("C6: ganti model di tengah sesi (Claude Agent <-> provider lain)", () =
           const compact = compactEvents.map((event) => event.type);
           expect(compact).toContain(SessionEventType.CompactCompleted);
           expect(compact).not.toContain(SessionEventType.TurnError);
-          // Request compaction sampai ke proses `claude` sebagai transkrip riwayat sebelumnya.
+          // Request compaction meneruskan sesi yang sudah memegang riwayat: hanya instruksinya yang dikirim.
           const compactRun = h.fake.runs[2]!;
-          expect(firstText(compactRun.firstContent)).toContain("first request");
-          expect(firstText(compactRun.firstContent)).toContain("claude answer 2");
+          expect(compactRun.options.resume).toBe("s1");
+          expect(firstText(compactRun.firstContent)).not.toContain("claude answer 2");
 
           // Ganti ke GLM setelah compaction: yang dikirim adalah ringkasan, bukan riwayat lama.
           h.use(GLM);
@@ -567,6 +573,7 @@ describe("C6: ganti model di tengah sesi (Claude Agent <-> provider lain)", () =
           h.use(CLAUDE);
           await h.turn("and back");
           const rebuilt = firstText(h.fake.runs[3]!.firstContent);
+          expect(h.fake.runs[3]!.options.resume).toBeUndefined();
           expect(rebuilt).toContain("COMPACT-SUMMARY-MARKER");
           expect(rebuilt).toContain("glm after compact");
           expect(rebuilt).not.toContain("claude answer 1");
@@ -779,7 +786,7 @@ describe("C6: lampiran dan hasil tool non-teks diubah menjadi masukan Claude Age
   const png = new Uint8Array([137, 80, 78, 71]);
 
   it("pesan user terakhir: gambar menjadi blok image; PDF/video/URL menjadi catatan teks", () => {
-    const content = buildFreshContent([
+    const content = buildContent([
       {
         role: "user",
         content: [
@@ -804,7 +811,7 @@ describe("C6: lampiran dan hasil tool non-teks diubah menjadi masukan Claude Age
   });
 
   it("lampiran di riwayat lama tidak dikirim ulang (catatan di transkrip), hasil tool bermedia jadi teks", () => {
-    const content = buildFreshContent([
+    const content = buildContent([
       { role: "user", content: [{ type: "file", mediaType: "image/png", data: png, filename: "old.png" }] },
       {
         role: "assistant",
@@ -904,13 +911,11 @@ describe.skipIf(process.env.FUNGU_CLAUDE_AGENT_LIVE !== "1")("C6 live: riwayat p
   });
 });
 
-describe("C8: cache prompt lintas giliran pengguna (runtime ZCode asli, konfigurasi produksi)", () => {
+describe("C11: sesi claude dilanjutkan lintas giliran (runtime ZCode asli, konfigurasi produksi)", () => {
   const blockTexts = (run: FakeRun) =>
-    (run.firstContent as Array<{ type: string; text?: string }>).map((block) =>
-      block.type === "text" ? (block.text ?? "") : `<${block.type}>`,
-    );
+    (run.firstContent as Array<{ type: string; text?: string }>).map((block) => block.text ?? "");
 
-  it("tiap giliran pengguna baru diawali persis blok giliran sebelumnya; yang baru hanya balasan dan pesan user", async () => {
+  it("tiap giliran meneruskan sesi sebelumnya dan hanya mengirim pesan baru, juga sesudah putaran tool", async () => {
     await withHarness(
       {
         midConversationSystem: false,
@@ -924,30 +929,21 @@ describe("C8: cache prompt lintas giliran pengguna (runtime ZCode asli, konfigur
         await h.turn("first question");
         await h.turn("write a todo list");
         await h.turn("third question");
-        // Giliran 2 memakai satu proses untuk putaran tool (lanjutan), jadi proses baru ada di awal tiap giliran: 0, 1, 2.
         expect(h.fake.runs).toHaveLength(3);
         const [first, second, third] = h.fake.runs.map(blockTexts) as [string[], string[], string[]];
-        // Konteks awal ZCode (Environment, daftar agent/skill, tanggal) ikut sebagai blok sendiri-sendiri, bukan blob.
-        expect(first.length).toBeGreaterThan(2);
-        expect(first[0]).toContain("The conversation so far follows");
-        expect(first.at(-1)).toMatch(/^\[user\]\n/);
-        // Prefiks identik byte per byte (inilah syarat cache hit), lalu hanya tambahan di ekor.
-        expect(second.slice(0, first.length)).toEqual(first);
-        expect(third.slice(0, second.length)).toEqual(second);
-        // Giliran 2 menambah: rentetan assistant (satu blok) + pesan user baru (dan paling banyak lampiran giliran).
-        const added = second.slice(first.length);
-        expect(added[0]).toContain("[assistant]\nanswer one");
-        expect(added.join("\n")).toContain("[user]\nwrite a todo list");
-        // Giliran 3: balasan + tool call + hasilnya menjadi SATU blok assistant+tool.
-        const addedThird = third.slice(second.length);
-        const toolRun = addedThird.find((text) => text.includes("[assistant called tool TodoWrite"));
-        expect(toolRun).toBeDefined();
-        expect(toolRun).toContain("[tool result for TodoWrite");
-        expect(toolRun).toContain("[assistant]\nanswer two with a tool");
-        expect(addedThird.join("\n")).toContain("[user]\nthird question");
-        // System tetap sama antar giliran (bukan bagian yang berubah-ubah).
-        const systems = h.fake.runs.map((run) => run.options.systemPrompt);
-        expect(new Set(systems).size).toBe(1);
+        // Konteks awal ZCode (Environment, daftar agent/skill, tanggal) hanya dikirim di giliran pertama.
+        expect(first.join("\n")).toContain("# Environment");
+        expect(h.fake.runs.map((run) => run.options.resume)).toEqual([undefined, "s1", "s1"]);
+        expect(h.fake.runs.some((run) => run.options.forkSession)).toBe(false);
+        for (const [content, question, old] of [
+          [second, "write a todo list", "answer one"],
+          [third, "third question", "answer two with a tool"],
+        ] as const) {
+          expect(content.join("\n")).toContain(question);
+          expect(content.join("\n")).not.toContain("# Environment");
+          expect(content.join("\n")).not.toContain(old);
+          expect(content.join("\n")).not.toContain("[user]");
+        }
       },
     );
   });

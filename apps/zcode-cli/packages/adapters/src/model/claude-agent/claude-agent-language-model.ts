@@ -17,6 +17,12 @@ import {
   classifyClaudeAgentThrown,
   isClaudeAgentRequestError,
 } from "./claude-agent-error.js";
+import {
+  defaultClaudeAgentCheckpoints,
+  tailKey,
+  type ClaimedCheckpoint,
+  type ClaudeAgentCheckpoints,
+} from "./claude-agent-checkpoints.js";
 import { ClaudeAgentSession } from "./claude-agent-session.js";
 import {
   defaultClaudeAgentSessions,
@@ -33,7 +39,7 @@ import {
 } from "./claude-agent-tools.js";
 import { createClaudeStreamConverter, type ClaudeAgentStreamPart } from "./convert-claude-stream.js";
 import {
-  buildFreshContent,
+  buildContent,
   splitPrompt,
   toClaudeToolResult,
   toolCallIdsInHistory,
@@ -108,6 +114,8 @@ export interface ClaudeAgentModelDependencies {
   readonly logger?: Logger;
   /** Registri proses yang diparkir; default bersama seluruh proses (model dibuat ulang per request). */
   readonly sessions?: ClaudeAgentSessionRegistry;
+  /** Penunjuk sesi `claude` yang bisa dilanjutkan; default di folder data ZCode. */
+  readonly checkpoints?: ClaudeAgentCheckpoints;
   /** Dipanggil untuk pesan `system/init`; probe memakainya membuktikan sumber kredensial. */
   readonly onInit?: (init: { model: string; apiKeySource: string }) => void;
 }
@@ -133,6 +141,8 @@ interface PreparedRequest {
   readonly effort?: ClaudeAgentEffort;
   readonly maxOutputTokens?: number;
   readonly sessionKey?: string;
+  /** Sesi disimpan dan bisa dilanjutkan; `false` untuk permintaan sekali pakai (judul, verifier). */
+  readonly persist: boolean;
   /** Opsi yang hanya berlaku saat proses dimulai; berubah di tengah putaran tool berarti restart (R4). */
   readonly signature: string;
   readonly warnings: LanguageModelV3Warning[];
@@ -158,6 +168,10 @@ export class ClaudeAgentLanguageModel implements LanguageModelV3 {
     const request = prepareRequest(options, this.modelId);
     const { dependencies, modelId } = this;
     const registry = dependencies.sessions ?? defaultClaudeAgentSessions;
+    const checkpoints = request.persist
+      ? (dependencies.checkpoints ??
+        defaultClaudeAgentCheckpoints(dependencies.env ?? process.env, dependencies.logger))
+      : undefined;
     const signal = options.abortSignal;
     let session: ClaudeAgentSession | undefined;
     let parked = false;
@@ -179,28 +193,55 @@ export class ClaudeAgentLanguageModel implements LanguageModelV3 {
             const sdk = await resolveSdk(dependencies);
             if (signal?.aborted) throw abortError(signal);
             const results = trailingToolResults(request.conversation);
-            const outcome = await acquireSession({
+            const acquire = {
               request,
               results,
               registry,
+              checkpoints,
               dependencies,
               modelId,
               sdk,
-              onSession: (created) => {
+              onSession: (created: ClaudeAgentSession) => {
                 session = created;
                 // Abort yang datang saat proses masih dimulai.
                 if (signal?.aborted) created.stop();
               },
-            });
+            };
+            let outcome = await acquireSession(acquire);
             session = outcome.session;
             converter = createClaudeStreamConverter({
               resolveToolName: createToolNameResolver(request.tools),
             });
             let reported = 0;
             let initChecked = false;
+            let answered = false;
+            let failed = false;
+            let replyText = "";
+            // Pesan terakhir di transkrip `claude`: titik yang bisa dilanjutkan request berikutnya.
+            let tail: ClaudeTail | undefined;
             while (converter.outcome === undefined) {
               const message = await session.next();
               if (cancelled) return;
+              if (!answered && outcome.resumed && isMissingTranscript(message)) {
+                // Transkrip sudah dibersihkan `claude`: buang penunjuknya dan coba titik yang lebih awal
+                // (atau sesi baru). Belum ada token terpakai, dan ZCode belum menerima apa pun.
+                dependencies.logger?.info("Claude Agent saved session is gone; rebuilding", {
+                  model: modelId,
+                });
+                session.stop();
+                await checkpoints?.forget(outcome.resumed.key);
+                outcome = await acquireSession({ ...acquire, restarted: true });
+                session = outcome.session;
+                initChecked = false;
+                continue;
+              }
+              if (!answered && message.type === "stream_event") {
+                answered = true;
+                // Semua hasil tool sudah tercatat di transkrip saat jawaban berikutnya mulai.
+                const key = tail && results.size > 0 ? tailKey(request.conversation) : undefined;
+                if (key && tail) checkpoints?.remember(key, { ...tail, advanced: true });
+              }
+              tail = tailOf(message) ?? tail;
               if (!initChecked && message.type === "system" && message.subtype === "init") {
                 initChecked = true;
                 observeInit(message, {
@@ -213,6 +254,8 @@ export class ClaudeAgentLanguageModel implements LanguageModelV3 {
               }
               for (const part of converter.push(message)) {
                 controller.enqueue(part);
+                if (part.type === "text-delta") replyText += part.delta;
+                if (part.type === "error") failed = true;
                 if (part.type === "error" && isClaudeAgentRequestError(part.error)) {
                   // Teks mentah Claude hanya ada di `cause`; runner ZCode membungkus ulang errornya.
                   dependencies.logger?.warn("Claude Agent request failed", {
@@ -236,7 +279,16 @@ export class ClaudeAgentLanguageModel implements LanguageModelV3 {
               });
               parked = true;
             } else {
-              session.stop();
+              const key = tailKey([
+                ...request.conversation,
+                { role: "assistant", content: [{ type: "text", text: replyText }] },
+              ]);
+              if (checkpoints && key && tail && !failed && replyText.trim()) {
+                await checkpoints.save(key, { ...tail, advanced: false });
+              }
+              // Sesi yang disimpan ditutup baik-baik supaya `claude` selesai menulis transkripnya.
+              if (checkpoints && !failed) session.finish();
+              else session.stop();
             }
             if (!cancelled) controller.close();
           } catch (error) {
@@ -322,6 +374,7 @@ function prepareRequest(options: LanguageModelV3CallOptions, modelId: string): P
     ...(effort ? { effort } : {}),
     ...(options.maxOutputTokens !== undefined ? { maxOutputTokens: options.maxOutputTokens } : {}),
     ...(sessionKey ? { sessionKey } : {}),
+    persist: conversation.length > 1 || offered.length > 0,
     signature,
     warnings,
   };
@@ -380,12 +433,35 @@ interface AcquiredSession {
   readonly session: ClaudeAgentSession;
   /** Alasan proses lama tidak bisa dilanjutkan, bila request ini memulai proses baru karenanya. */
   readonly restart?: RestartReason;
+  /** Titik percakapan yang dilanjutkan, bila proses ini meneruskan sesi yang disimpan. */
+  readonly resumed?: ClaimedCheckpoint;
+}
+
+type ClaudeTail = { readonly sessionId: string; readonly messageId: string };
+
+/** Pesan yang menjadi mata rantai transkrip utama (assistant dan hasil tool, bukan milik subagent). */
+function tailOf(message: ClaudeAgentMessage): ClaudeTail | undefined {
+  if (message.type !== "assistant" && message.type !== "user") return undefined;
+  if (message.parent_tool_use_id !== null || !message.uuid || !message.session_id) return undefined;
+  if (message.type === "assistant" && message.error) return undefined;
+  return { sessionId: message.session_id, messageId: message.uuid };
+}
+
+/** `claude` menolak `resume` karena sesi atau pesannya tidak ada lagi di transkrip. */
+function isMissingTranscript(message: ClaudeAgentMessage): boolean {
+  if (message.type !== "result" || message.subtype === "success") return false;
+  return (message.errors ?? []).some((text) =>
+    /^No (conversation found with session ID|message found with message\.uuid)/u.test(text),
+  );
 }
 
 async function acquireSession(input: {
   readonly request: PreparedRequest;
   readonly results: ReturnType<typeof trailingToolResults>;
   readonly registry: ClaudeAgentSessionRegistry;
+  readonly checkpoints: ClaudeAgentCheckpoints | undefined;
+  /** Percobaan ulang karena transkrip hilang: proses yang diparkir sudah diurus percobaan pertama. */
+  readonly restarted?: boolean;
   readonly dependencies: ClaudeAgentModelDependencies;
   readonly modelId: string;
   readonly sdk: ClaudeAgentSdkSurface;
@@ -393,7 +469,7 @@ async function acquireSession(input: {
 }): Promise<AcquiredSession> {
   const { request, results, registry, dependencies } = input;
   let restart: RestartReason | undefined;
-  if (results.size > 0) {
+  if (results.size > 0 && !input.restarted) {
     const taken = registry.take(new Set(results.keys()));
     if (!taken) {
       restart = "no-live-process";
@@ -427,10 +503,12 @@ async function acquireSession(input: {
   // ditutup sekarang. Batal giliran tidak sampai ke model (sinyalnya dilepas saat langkah selesai),
   // jadi tanpa ini proses induk yang menunggu tool/subagent hidup sampai TTL (C3).
   if (results.size === 0) registry.stopAnswered(toolCallIdsInHistory(request.conversation));
-  const session = await startSession(input);
+  const resumed = await input.checkpoints?.claim(request.conversation);
+  const session = await startSession({ ...input, resumed });
   registry.stats.starts += 1;
+  if (resumed) registry.stats.resumes += 1;
   input.onSession(session);
-  return { session, ...(restart ? { restart } : {}) };
+  return { session, ...(restart ? { restart } : {}), ...(resumed ? { resumed } : {}) };
 }
 
 async function startSession(input: {
@@ -438,8 +516,9 @@ async function startSession(input: {
   readonly dependencies: ClaudeAgentModelDependencies;
   readonly modelId: string;
   readonly sdk: ClaudeAgentSdkSurface;
+  readonly resumed?: ClaimedCheckpoint;
 }): Promise<ClaudeAgentSession> {
-  const { request, dependencies, sdk } = input;
+  const { request, dependencies, sdk, resumed } = input;
   const executable = await resolveExecutable(dependencies);
   const abort = new AbortController();
   const pending = new PendingToolCalls();
@@ -449,7 +528,9 @@ async function startSession(input: {
     env: buildClaudeAgentEnv(dependencies.env ?? process.env),
     cwd: dependencies.cwd ?? tmpdir(),
     model: input.modelId,
-    systemPrompt: request.system,
+    // Tanpa `snapshot: false` sesi yang dilanjutkan memakai system prompt lama, padahal ZCode bisa mengubahnya
+    // (mode, instruksi proyek).
+    systemPrompt: { type: "custom", prompt: request.system, snapshot: false },
     settingSources: [],
     settings: { disableAllHooks: true },
     settingsDelivery: "initialize",
@@ -460,7 +541,13 @@ async function startSession(input: {
     tools: [],
     permissionMode: "dontAsk",
     allowedTools: request.tools.length > 0 ? [`${CLAUDE_AGENT_TOOL_PREFIX}*`] : [],
-    persistSession: false,
+    // Sesi disimpan `claude` dan dilanjutkan giliran berikutnya: riwayat, termasuk hasil tool, terbaca dari
+    // cache dan tidak dikirim ulang. Sesi yang sudah maju melewati titik itu dilanjutkan sebagai cabang.
+    persistSession: request.persist,
+    ...(resumed ? { resume: resumed.checkpoint.sessionId } : {}),
+    ...(resumed?.checkpoint.advanced
+      ? { resumeSessionAt: resumed.checkpoint.messageId, forkSession: true }
+      : {}),
     // Tanpa judul, `claude` mengirim seluruh isi ke Haiku tanpa cache di tiap proses baru hanya untuk
     // membuat judul sesi; Fungu punya judul sendiri.
     title: "Fungu",
@@ -492,7 +579,7 @@ async function startSession(input: {
   session = new ClaudeAgentSession({
     query: sdk.query,
     options,
-    content: buildFreshContent(request.conversation),
+    content: buildContent(request.conversation, resumed?.start),
     pending,
     abort,
   });

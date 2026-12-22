@@ -18,6 +18,9 @@ import type {
   ClaudeToolResult,
 } from "./types.js";
 
+/** Batas waktu `claude` keluar sendiri sesudah giliran selesai. */
+const FINISH_GRACE_MS = 5_000;
+
 /** Antrean input untuk `query()`: ditutup saat sesi dihentikan supaya proses `claude` keluar. */
 class InputChannel implements AsyncIterable<ClaudeAgentUserMessage> {
   private readonly queue: ClaudeAgentUserMessage[] = [];
@@ -53,7 +56,7 @@ class InputChannel implements AsyncIterable<ClaudeAgentUserMessage> {
 export interface ClaudeAgentSessionInit {
   readonly query: ClaudeAgentQuery;
   readonly options: ClaudeAgentQueryOptions;
-  /** Pesan user pertama (riwayat sebagai transkrip + pesan terakhir). */
+  /** Pesan user pertama (riwayat atau hanya pesan yang belum dilihat Claude). */
   readonly content: ClaudeAgentUserContent;
   readonly pending: PendingToolCalls;
   /** Controller yang sama dengan `options.abortController`; dibatalkan saat `stop()`. */
@@ -70,6 +73,7 @@ export class ClaudeAgentSession {
   private readonly buffer: ClaudeAgentMessage[] = [];
   private wake: (() => void) | undefined;
   private failure: Error | undefined;
+  private onEnd: (() => void) | undefined;
   private finished = false;
   private stopped = false;
 
@@ -97,6 +101,7 @@ export class ClaudeAgentSession {
       if (!this.stopped) this.failure = error instanceof Error ? error : new Error(String(error));
     } finally {
       this.finished = true;
+      this.onEnd?.();
       this.wake?.();
     }
   }
@@ -129,6 +134,18 @@ export class ClaudeAgentSession {
   fail(error: Error): void {
     this.failure ??= error;
     this.wake?.();
+  }
+
+  /** Giliran selesai: tutup input supaya `claude` keluar sendiri sesudah menulis transkrip, lalu paksa bila macet. */
+  finish(): void {
+    if (this.finished || this.stopped) return this.stop();
+    this.input.close();
+    const timer = setTimeout(() => this.stop(), FINISH_GRACE_MS);
+    timer.unref?.();
+    this.onEnd = () => {
+      clearTimeout(timer);
+      this.stop();
+    };
   }
 
   /** Matikan proses `claude` dan lepaskan handler yang menunggu. Aman dipanggil berulang. */

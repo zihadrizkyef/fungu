@@ -60,13 +60,13 @@ Penyebab (terbukti dari kode dan data): tiap giliran pengguna baru memulai prose
 
 Aturan:
 
-1. **ZCode tetap satu-satunya pemilik riwayat; proses `claude` tidak dipakai ulang lintas giliran pengguna** (keputusan C6 (4) tidak berubah). Cache dijaga lewat **bentuk prompt yang stabil sebagai prefiks**, bukan lewat proses hidup.
+1. (Diganti C11.) **ZCode tetap satu-satunya pemilik riwayat; proses `claude` tidak dipakai ulang lintas giliran pengguna** (keputusan C6 (4) tidak berubah). Cache dijaga lewat **bentuk prompt yang stabil sebagai prefiks**, bukan lewat proses hidup.
 2. Isi pesan user pertama proses baru (`buildFreshContent`) = daftar blok teks yang **urut dan deterministik**: satu blok pembuka tetap, lalu **satu blok per pesan sisi user/system** (label `[user]` / `[system]`), dan **satu blok per rentetan berurutan pesan assistant+tool** (label `[assistant]`, tool call, `[tool result ...]`). Pesan user terakhir memakai label dan bentuk yang sama dengan saat ia menjadi riwayat, sehingga blok giliran N persis sama dengan blok yang sama di giliran N+1. Penulisan cache giliran berikutnya hanya: balasan assistant giliran sebelumnya + pesan user baru.
 3. Rentetan assistant+tool digabung menjadi satu blok supaya jarak antar titik cache tetap kecil (API hanya menelusuri sekitar 20 blok ke belakang dari titik cache; satu giliran dengan puluhan langkah tool tidak boleh menjadi puluhan blok).
 4. Tidak ada isi yang berubah-ubah di blok awal: tanpa waktu, id acak, atau urutan yang bergantung pada peta. Blok pembuka adalah konstanta. Perubahan riwayat oleh ZCode (compaction, rewind/edit, pemangkasan hasil tool, ganti model) otomatis memutus prefiks di titik perubahan dan cache ditulis ulang dari situ; ini benar dan sengaja, bukan bug.
 5. Gambar hanya diteruskan sebagai blok gambar di pesan user TERAKHIR (aturan C6 tetap). Di riwayat berikutnya gambar itu menjadi catatan teks, jadi prefiks cocok hanya sampai pesan sebelumnya (sekali, pada giliran sesudah pesan bergambar).
 6. Request satu pesan user tanpa riwayat lain (judul, verifier, probe) tetap dikirim mentah seperti sebelumnya; tidak ada label atau blok pembuka.
-7. Biaya yang tersisa dan diterima: lalu lintas tool giliran sebelumnya (tool call, hasil tool) ditulis ulang **sekali** sebagai teks rata di giliran berikutnya, karena proses lama tidak dipakai ulang. Ini jauh di bawah kondisi lama (seluruh riwayat tiap giliran). Pembukaan lagi opsi proses hidup hanya bila ukuran nyata setelah C8 masih menunjukkan beban dari bagian ini.
+7. (Diganti C11.) Biaya yang tersisa dan diterima: lalu lintas tool giliran sebelumnya (tool call, hasil tool) ditulis ulang **sekali** sebagai teks rata di giliran berikutnya, karena proses lama tidak dipakai ulang. Ini jauh di bawah kondisi lama (seluruh riwayat tiap giliran). Pembukaan lagi opsi proses hidup hanya bila ukuran nyata setelah C8 masih menunjukkan beban dari bagian ini.
 
 Skenario penerimaan:
 
@@ -76,6 +76,8 @@ Skenario penerimaan:
 - Risiko yang belum terbukti tanpa panggilan nyata: penempatan titik cache oleh `claude` pada blok terakhir pesan user. Kode build ini menandai blok teks terakhir yang tidak kosong; jika angka nyata menyimpang, ukur dulu sebelum mengubah desain.
 
 ### Titik cache milik Fungu dan judul otomatis (C10)
+
+> Aturan 1 sampai 4 diganti [C11](#sesi-claude-disimpan-dan-dilanjutkan-c11); aturan 5 (judul) tetap berlaku.
 
 Masalah (data nyata 2026-12-22, Fungu 4.0.31 yang sudah memuat C8): prefiks blok identik, tetapi request pertama tiap giliran pengguna tetap hanya membaca 9.758 token (tool + system) dan menulis ulang seluruh riwayat (17K, 37K, 47K, 54K, 54K; sesi panjang sekitar 180K per pesan).
 
@@ -90,6 +92,37 @@ Aturan:
 5. Opsi SDK `title` selalu diisi konstanta. Tanpa itu tiap proses baru mengirim seluruh isi ke Haiku tanpa cache untuk membuat judul sesi yang tidak pernah dipakai Fungu (tidak terlihat di `model_usage`).
 
 Skenario penerimaan: tes bentuk (tepat satu penanda, posisinya, kasus gambar dan restart), tes opsi peluncuran, dan tes live `FUNGU_CLAUDE_AGENT_LIVE=1` di `claude-agent-cache-prefix.test.ts`: pada Sonnet, giliran 2 dan 3 membaca seluruh prefiks giliran sebelumnya dari cache, termasuk bila ada putaran tool.
+
+## Sesi `claude` disimpan dan dilanjutkan (C11)
+
+Menggantikan aturan 1 dan 7 C8, keputusan C6 (4), serta penanda cache C10 (aturan 1 sampai 4). Diminta pengguna 2026-12-22: "claude yang punya riwayat utama", salinan percakapan di data `claude` boleh tetap tersimpan.
+
+Masalah: setelah C10, hasil tool giliran sebelumnya masih ditulis ulang sekali (terukur 17.862 token di awal giliran 2; `claude` asli 58) karena tiap giliran memulai sesi `claude` baru dan menyalin riwayat sebagai teks.
+
+Aturan:
+
+1. Sesi `claude` disimpan (`persistSession: true`) dan giliran berikutnya melanjutkannya (`resume`). Yang dikirim hanya pesan yang belum dilihat Claude. Proses tetap berakhir di akhir giliran; yang dilanjutkan sesinya, bukan prosesnya.
+2. **Pemilik riwayat yang dibaca Claude adalah sesi `claude`.** ZCode tetap menyimpan percakapan untuk tampilan dan untuk model lain, dan prompt-nya dipakai untuk menentukan sesi mana yang dilanjutkan.
+3. Penunjuk sesi disimpan per titik percakapan: kunci = hash berantai semua pesan sampai jawaban akhir sebuah giliran; isi = id sesi `claude`, uuid pesan terakhir, dan apakah sesi sudah maju melewati titik itu. Pencarian memakai awalan terpanjang yang cocok, jadi tidak butuh id sesi ZCode:
+
+   ```text
+   prompt ZCode -> awalan terpanjang yang punya penunjuk
+     ada, sesi belum maju  -> resume, kirim sisa pesan
+     ada, sesi sudah maju  -> resume di uuid itu + fork (pesan diedit, giliran dibatalkan, chat dicabangkan)
+     tidak ada             -> sesi baru dengan riwayat sebagai teks (compaction, chat dari model lain)
+   giliran selesai -> simpan penunjuk baru (disk)
+   putaran tool selesai -> penunjuk di memori, dipakai bila giliran dibatalkan
+   ```
+
+4. Hash mengabaikan reasoning, spasi teks assistant, dan isi hasil tool (hanya id panggilan). Isi lampiran ikut dihitung, supaya mengganti gambar terbaca sebagai perubahan. Pemangkasan hasil tool lama oleh ZCode tidak memutus sesi: Claude tetap memegang versi yang sudah ia baca.
+5. Pesan model lain sesudah titik itu dikirim sebagai susulan berlabel (`[assistant]`, `[tool result ...]`), bentuk yang sama dengan sesi baru.
+6. Dua request yang memakai titik yang sama bersamaan: yang kedua selalu bercabang.
+7. Penunjuk disimpan di `<ZCODE_STORAGE_DIR atau ~/.zcode>/cli/claude-agent-sessions/`, dibuang setelah 30 hari. Transkrip `claude` tidak pernah dihapus Fungu. Transkrip yang sudah hilang (dibersihkan `claude`) berarti penunjuk diabaikan dan sesi baru dibuat. Kegagalan baca/tulis penunjuk tidak menggagalkan chat.
+8. Request satu pesan tanpa riwayat dan tanpa tool (judul, verifier) tetap tidak disimpan.
+9. System prompt dikirim dengan `snapshot: false` supaya perubahan mode/instruksi ZCode tetap berlaku di sesi yang dilanjutkan.
+10. `cache_control` tidak lagi dipasang Fungu: sesi yang dilanjutkan sudah cocok dengan titik cache `claude`, dan penanda yang ikut tersimpan bisa melampaui batas 4. Opsi `title` (C10 aturan 5) tetap.
+
+Skenario penerimaan: tes adapter untuk lanjut biasa, putaran tool, edit pesan (fork), batal, susulan model lain, compaction, dua request bersamaan, transkrip hilang, dan penunjuk di disk; tes live Sonnet: awal giliran 2 dan 3 menulis kurang dari 1.000 token sesudah giliran dengan hasil tool besar; perbandingan 4 prompt lewat CLI ZCode seperti di Log C10.
 
 ## Papan kerja
 
@@ -108,6 +141,7 @@ Status: `todo` (C0–C6, C8, dan C9 `done`; C7 `todo`). Satu task = satu sesi; b
 | C8 | Cache prompt lintas giliran pengguna: `buildFreshContent` menjadi daftar blok stabil sebagai prefiks (bukan satu blob transkrip), lihat bagian "Cache prompt lintas giliran pengguna (C8)" | done (2026-12-21; tes adapter hijau, `pnpm typecheck` dan `pnpm lint` hijau; angka nyata menunggu pengguna membaca `model_usage`) | C6 | sedang |
 | C9 | Model subagent dari prompt: parameter `model` opsional di tool `Agent` (pola opencode), lihat bagian "Model subagent dari prompt (C9)" | done (2026-12-22; S1–S4, S6, S7 hijau; S5 jendela nyata ikut C7) | C3 | sedang |
 | C10 | Titik cache milik Fungu di pesan user terakhir (TTL 1 jam) dan matikan judul otomatis `claude`, lihat bagian "Titik cache milik Fungu dan judul otomatis (C10)" | done (2026-12-22; terukur live, lihat Log) | C8 | kecil |
+| C11 | Simpan dan lanjutkan sesi `claude` lintas giliran, lihat bagian "Sesi `claude` disimpan dan dilanjutkan (C11)" | done (2026-12-22) | C10 | sedang |
 
 ## Keputusan C1
 
@@ -236,3 +270,13 @@ Skenario penerimaan:
   | `claude` asli | 49.970 | 344.184 | 58 / 76 / 144 | 0,24 USD |
 
   Sisa selisih = aturan 7 C8: hasil tool giliran sebelumnya ditulis ulang sekali sebagai teks rata karena proses `claude` tidak dipakai ulang lintas giliran. Menutupnya berarti membuka lagi keputusan C6 (4); belum dikerjakan. `claude` asli memulai dengan 15.424 token yang sudah hangat di cache, Fungu C10 mulai dari 0.
+- 2026-12-22 (C11, selesai): sesi `claude` disimpan dan dilanjutkan. Kode: `claude-agent-checkpoints.ts` (baru), `claude-agent-language-model.ts`, `convert-to-claude-prompt.ts` (`buildContent`), `claude-agent-session.ts` (`finish()`). Perbandingan 4 prompt yang sama lewat CLI ZCode, proses baru di tiap giliran, satu run per sisi (Sonnet; biaya dihitung dari tarif di Log C10):
+
+  | | Tulis cache | Baca cache | Tulis di awal giliran 2 / 3 / 4 | Biaya |
+  | --- | --- | --- | --- | --- |
+  | Fungu 4.0.31 | 129.276 | 115.218 | 25.009 / 33.793 / 33.845 | $0,54 |
+  | Fungu C10 | 71.153 | 173.446 | 17.862 / 9.166 / 434 | $0,31 |
+  | `claude` asli | 49.970 | 344.184 | 58 / 76 / 144 | $0,24 |
+  | **Fungu C11** | **43.610** | **199.872** | **28 / 46 / 107** | **$0,20** |
+
+  Tes live Sonnet juga membuktikan: hasil tool besar tidak ditulis ulang (35 token di awal giliran 2 dan 3), giliran yang dibatalkan diteruskan dari hasil tool terakhir, dan versi lama pesan yang diedit tidak terbaca. Belum diukur: sesi panjang nyata (puluhan giliran) dan perpindahan model di tengah sesi dengan Claude asli.

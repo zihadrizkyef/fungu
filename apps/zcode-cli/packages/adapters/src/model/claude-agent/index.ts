@@ -12,6 +12,7 @@ export {
   isClaudeAgentRequestError,
   type ClaudeAgentErrorCode,
 } from "./claude-agent-error.js";
+export { ClaudeAgentCheckpoints, type ClaudeCheckpoint } from "./claude-agent-checkpoints.js";
 export {
   ClaudeAgentSessionRegistry,
   defaultClaudeAgentSessions,

@@ -4,6 +4,7 @@
 // lalu handler MCP dipanggil dengan `_meta["claudecode/toolUseId"]` dan menunggu hasil.
 import os from "node:os";
 import { vi } from "vitest";
+import { ClaudeAgentCheckpoints } from "../src/model/claude-agent/index.js";
 import type {
   ClaudeAgentMessage,
   ClaudeAgentModelDependencies,
@@ -253,6 +254,8 @@ export function fakeDependencies(
     createSdkMcpServer: fake.createSdkMcpServer,
     executable: "claude",
     cwd: os.tmpdir(),
+    // Hanya memori: tes tidak boleh menulis ke folder data pengguna.
+    checkpoints: new ClaudeAgentCheckpoints(),
     ...extra,
   };
 }

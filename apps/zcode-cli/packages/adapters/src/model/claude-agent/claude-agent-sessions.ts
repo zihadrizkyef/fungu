@@ -11,7 +11,7 @@
 //
 // Pencocokan memakai `toolCallId` (id `tool_use` Claude, unik global), jadi tidak butuh kunci
 // sesi. Bila tidak ada yang cocok (proses mati, daftar tool berubah, hasil tidak lengkap),
-// pemanggil membangun proses baru dari transkrip riwayat (restart, R4).
+// pemanggil memulai proses baru: meneruskan sesi `claude` tersimpan, atau dari transkrip riwayat (R4, C11).
 
 import type { Logger } from "@zcode/contracts";
 import type { ClaudeAgentSession } from "./claude-agent-session.js";
@@ -34,6 +34,8 @@ export interface ClaudeAgentSessionStats {
   starts: number;
   /** Restart karena proses yang diparkir tidak bisa dilanjutkan (R4). */
   restarts: number;
+  /** Proses baru yang meneruskan sesi `claude` tersimpan (C11). */
+  resumes: number;
   /** Lanjutan yang berhasil memakai proses yang diparkir. */
   continuations: number;
   /** Ms dari `query()` sampai pesan `system/init` pada start terakhir. */
@@ -50,7 +52,12 @@ interface Entry extends ParkedClaudeSession {
 
 export class ClaudeAgentSessionRegistry {
   private readonly parked = new Set<Entry>();
-  readonly stats: ClaudeAgentSessionStats = { starts: 0, restarts: 0, continuations: 0 };
+  readonly stats: ClaudeAgentSessionStats = {
+    starts: 0,
+    restarts: 0,
+    resumes: 0,
+    continuations: 0,
+  };
 
   constructor(
     private readonly ttlMs: number = CLAUDE_AGENT_PARKED_TTL_MS,

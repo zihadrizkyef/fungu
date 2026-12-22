@@ -12,7 +12,7 @@ import {
   type LanguageModelV3StreamPart,
 } from "../src/model/claude-agent/index.js";
 import {
-  buildFreshContent,
+  buildContent,
   splitPrompt,
   toClaudeToolResult,
 } from "../src/model/claude-agent/convert-to-claude-prompt.js";
@@ -122,8 +122,8 @@ describe("riwayat multi-giliran dan masukan", () => {
     const parts = await readAll(stream);
     expect(textOf(parts)).toBe("ok");
     const run = fake.runs[0]!;
-    expect(run.options.systemPrompt).toBe("be brief");
-    // C8: satu blok per pesan (stabil sebagai prefiks cache), bukan satu blob transkrip.
+    expect(run.options.systemPrompt).toMatchObject({ prompt: "be brief" });
+    // Tanpa sesi tersimpan yang cocok: satu blok berlabel per pesan.
     const blocks = run.firstContent as Array<{ type: string; text: string }>;
     expect(blocks.map((block) => block.text.split("\n")[0])).toEqual([
       expect.stringContaining("The conversation so far follows"),
@@ -150,7 +150,7 @@ describe("riwayat multi-giliran dan masukan", () => {
       } as Prompt[number],
       toolResults([{ id: "toolu_9", name: "read_file", value: "PINEAPPLE" }]),
     ];
-    const content = buildFreshContent(splitPrompt(prompt).conversation) as Array<{ text: string }>;
+    const content = buildContent(splitPrompt(prompt).conversation) as Array<{ text: string }>;
     // Tool call dan hasilnya satu rentetan assistant+tool: satu blok.
     expect(content).toHaveLength(4);
     const transcript = content[2]!.text;
@@ -172,7 +172,7 @@ describe("riwayat multi-giliran dan masukan", () => {
         ],
       } as Prompt[number],
     ];
-    const content = buildFreshContent(splitPrompt(prompt).conversation);
+    const content = buildContent(splitPrompt(prompt).conversation);
     expect(content).toEqual([
       { type: "text", text: "look" },
       { type: "image", source: { type: "base64", media_type: "image/png", data: "AQID" } },
@@ -191,7 +191,9 @@ describe("riwayat multi-giliran dan masukan", () => {
         })
       ).stream,
     );
-    expect(fake.runs[0]!.options.systemPrompt).toContain("single JSON value");
+    expect(fake.runs[0]!.options.systemPrompt).toMatchObject({
+      prompt: expect.stringContaining("single JSON value"),
+    });
   });
 
   it("memberi effort dan thinking ringkas ke SDK, menolak effort tak dikenal, dan meneruskan batas output", async () => {
@@ -566,7 +568,7 @@ describe("restart proses saat daftar tool berubah (R4)", () => {
       ).stream,
     );
     expect(sessions.stats.restarts).toBe(1);
-    expect(fake.runs[1]!.options.systemPrompt).toBe("v2");
+    expect(fake.runs[1]!.options.systemPrompt).toMatchObject({ prompt: "v2" });
   });
 
   it("restart bila hasil tool tidak lengkap, dan tanpa proses hidup membangun dari transkrip", async () => {
