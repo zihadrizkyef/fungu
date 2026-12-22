@@ -25,7 +25,12 @@ export type ClaudeAgentRateLimitInfo = SDKRateLimitInfo;
 
 /** Blok konten pesan user ke Claude. Tipe resmi `MessageParam` jatuh ke `any`, jadi dideklarasikan di sini. */
 export type ClaudeContentBlock =
-  | { readonly type: "text"; readonly text: string }
+  | {
+      readonly type: "text";
+      readonly text: string;
+      /** Titik cache prompt; TTL harus sama dengan milik `claude` (lihat `ENABLE_PROMPT_CACHING_1H`). */
+      readonly cache_control?: { readonly type: "ephemeral"; readonly ttl: "1h" };
+    }
   | {
       readonly type: "image";
       readonly source: {

@@ -86,6 +86,8 @@ const CONVERSATION_PREAMBLE =
   "Reply as the assistant to the latest [user] block.";
 const CONTINUE_NOTE = "Continue from the transcript above.";
 const USER_LABEL = "[user]";
+/** Harus 1 jam: API menolak titik cache `claude` (1 jam) yang datang sesudah titik 5 menit. */
+const CACHE_POINT = { type: "ephemeral", ttl: "1h" } as const;
 
 /**
  * Isi pesan user pertama untuk proses `claude` baru.
@@ -97,6 +99,10 @@ const USER_LABEL = "[user]";
  * tiap pesan menjadi blok sendiri dan pesan user terakhir memakai label yang sama dengan saat ia nanti
  * menjadi riwayat, sehingga blok giliran N persis sama di giliran N+1. Rentetan assistant+tool digabung
  * satu blok supaya satu giliran dengan puluhan langkah tool tidak melewati batas telusur ~20 blok API.
+ *
+ * Perbaikan C10: prefiks yang sama saja tidak cukup. `claude` menambahkan pesan "# Environment" sesudah isi
+ * ini dan menaruh satu-satunya titik cache pesan di sana; giliran berikutnya posisi itu berisi blok lain,
+ * jadi seluruh riwayat ditulis ulang. Karena itu blok terakhir yang bentuknya tetap diberi titik cache sendiri.
  */
 export function buildFreshContent(
   conversation: readonly LanguageModelV3Message[],
@@ -114,16 +120,25 @@ export function buildFreshContent(
     run = [];
   };
   const lastIndex = conversation.length - 1;
+  // Blok terakhir yang byte-nya sama di giliran berikutnya. Pesan bergambar tidak ikut: di riwayat gambarnya
+  // menjadi catatan teks. Rentetan assistant+tool di ekor juga tidak: masih bertambah di putaran berikutnya.
+  let stableIndex = 0;
   conversation.forEach((message, index) => {
     if (message.role === "assistant" || message.role === "tool") {
       run.push(renderMessage(message));
       return;
     }
     flushRun();
-    if (message.role === "user") blocks.push(...labelledUserBlocks(message, index === lastIndex));
+    if (message.role !== "user") return;
+    stableIndex = blocks.length - 1;
+    const added = labelledUserBlocks(message, index === lastIndex);
+    blocks.push(...added);
+    if (added.every((block) => block.type === "text")) stableIndex = blocks.length - 1;
   });
   flushRun();
   if (conversation[lastIndex]!.role !== "user") blocks.push({ type: "text", text: CONTINUE_NOTE });
+  const stable = blocks[stableIndex];
+  if (stable?.type === "text") blocks[stableIndex] = { ...stable, cache_control: CACHE_POINT };
   return blocks;
 }
 

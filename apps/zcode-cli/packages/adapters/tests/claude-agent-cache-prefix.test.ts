@@ -1,6 +1,8 @@
 // C8 (docs/fungu/claude-sebagai-model.md, "Cache prompt lintas giliran pengguna"): isi pesan user pertama proses
 // `claude` baru harus STABIL SEBAGAI PREFIKS dari giliran ke giliran supaya cache prompt Anthropic cocok.
 // Tes ini membuktikan sifat bentuknya (urutan blok, byte identik, jumlah blok) tanpa login dan tanpa panggilan nyata.
+import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import {
   ClaudeAgentLanguageModel,
@@ -39,6 +41,13 @@ const textsOf = (conversation: readonly Message[]): string[] =>
   (buildFreshContent(conversation) as Array<{ type: string; text?: string }>).map((block) =>
     block.type === "text" ? (block.text ?? "") : `<${block.type}>`,
   );
+
+type Block = { type: string; text?: string; cache_control?: unknown };
+const withoutCachePoint = (content: unknown) =>
+  (content as Block[]).map(({ cache_control: _point, ...block }) => block);
+/** Teks blok yang membawa titik cache. */
+const cachePoints = (conversation: readonly Message[]) =>
+  (buildFreshContent(conversation) as Block[]).filter((block) => block.cache_control);
 
 /** Konteks awal ZCode (Environment, daftar skill, tanggal...) sebagai pesan user, seperti di sesi nyata. */
 const CONTEXT = [user("# Environment\nrepo"), user("Skills:\n- a\n- b"), user("Today's date is 2026-12-21.")];
@@ -141,9 +150,119 @@ describe("C8: model: giliran pengguna berurutan membangun proses baru dengan pre
     expect(sessions.stats).toMatchObject({ starts: 2, continuations: 0 });
     const [first, second] = fake.runs;
     expect(second!.options.systemPrompt).toBe(first!.options.systemPrompt);
-    const a = first!.firstContent as unknown[];
-    const b = second!.firstContent as unknown[];
+    const a = withoutCachePoint(first!.firstContent);
+    const b = withoutCachePoint(second!.firstContent);
     expect(b.slice(0, a.length)).toEqual(a);
     expect(b).toHaveLength(a.length + 2);
+  });
+});
+
+describe("C10: titik cache Fungu di blok terakhir yang tetap", () => {
+  const POINT = { type: "ephemeral", ttl: "1h" };
+
+  it("tepat satu titik, di pesan user terakhir", () => {
+    const turn2 = [...CONTEXT, user("q1"), ...toolStep("t1", "OUT"), assistant("a1"), user("q2")];
+    expect(cachePoints(turn2)).toEqual([{ type: "text", text: "[user]\nq2", cache_control: POINT }]);
+  });
+
+  it("pesan terakhir bergambar: titik di blok sebelumnya, karena gambar berubah bentuk di riwayat", () => {
+    const withImage = {
+      role: "user",
+      content: [
+        { type: "text", text: "lihat" },
+        { type: "file", mediaType: "image/png", data: new Uint8Array([1]), filename: "a.png" },
+      ],
+    } as Message;
+    expect(cachePoints([...CONTEXT, user("q1"), assistant("a1"), withImage])).toEqual([
+      { type: "text", text: "[assistant]\na1", cache_control: POINT },
+    ]);
+  });
+
+  it("restart tengah putaran: titik di pesan user, bukan di rentetan tool yang masih bertambah", () => {
+    expect(cachePoints([...CONTEXT, user("q1"), ...toolStep("t1", "OUT")])).toEqual([
+      { type: "text", text: "[user]\nq1", cache_control: POINT },
+    ]);
+  });
+
+  it("satu pesan tanpa riwayat tidak ditandai", () => {
+    expect(cachePoints([user("buat judul")])).toEqual([]);
+  });
+
+  it("semua titik cache `claude` dipaksa 1 jam dan judul otomatis mati", async () => {
+    const fake = new FakeClaude([
+      async function* () {
+        yield initMessage();
+        yield* textReply("msg", "ok");
+        yield resultSuccess("ok");
+      },
+    ]);
+    const model = new ClaudeAgentLanguageModel(
+      "sonnet",
+      fakeDependencies(fake, { env: { PATH: "/bin", FORCE_PROMPT_CACHING_5M: "1" } }),
+    );
+    const reader = (await model.doStream({ prompt: [...CONTEXT, user("q1")] })).stream.getReader();
+    while (!(await reader.read()).done);
+    const { env, title } = fake.runs[0]!.options;
+    expect(env).toMatchObject({ ENABLE_PROMPT_CACHING_1H: "1" });
+    expect(env).not.toHaveProperty("FORCE_PROMPT_CACHING_5M");
+    expect(title).toBeTruthy();
+  });
+});
+
+// Run nyata: FUNGU_CLAUDE_AGENT_LIVE=1, butuh `claude` yang sudah login. Memakai kuota langganan (sekitar 20K token).
+// Default Sonnet karena hanya model itu yang diketahui menerima pesan "# Environment" di ekor (Haiku tidak).
+describe.skipIf(process.env.FUNGU_CLAUDE_AGENT_LIVE !== "1")("C10 live: cache terbaca lintas giliran", () => {
+  it("giliran 2 dan 3 membaca prefiks giliran sebelumnya, juga dengan putaran tool", { timeout: 180_000 }, async () => {
+    const sessions = new ClaudeAgentSessionRegistry();
+    const model = new ClaudeAgentLanguageModel(process.env.FUNGU_CLAUDE_AGENT_LIVE_MODEL ?? "sonnet", {
+      sessions,
+      cwd: tmpdir(),
+    });
+    const tools = [
+      {
+        type: "function",
+        name: "read_file",
+        description: "Read a file and return its content.",
+        inputSchema: { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
+      },
+    ] as unknown as NonNullable<LanguageModelV3CallOptions["tools"]>;
+    // Id acak supaya run sebelumnya tidak ikut menghangatkan cache.
+    const reference = Array.from({ length: 1500 }, (_, index) => `item${index} value`).join(", ");
+    const history: Message[] = [
+      { role: "system", content: "You are a terse test assistant." } as Message,
+      user(`Reference ${randomUUID()}: ${reference}`),
+    ];
+    const rows: Array<{ turn: number; step: number; read: number; write: number }> = [];
+    try {
+      for (const turn of [1, 2, 3]) {
+        history.push(user(`Read a${turn}.txt, then b${turn}.txt (one call at a time), then reply with only: ok`));
+        for (let step = 1; step <= 6; step++) {
+          const parts: LanguageModelV3StreamPart[] = [];
+          const reader = (await model.doStream({ prompt: [...history], tools })).stream.getReader();
+          for (let next = await reader.read(); !next.done; next = await reader.read()) parts.push(next.value);
+          expect(parts.filter((part) => part.type === "error")).toEqual([]);
+          const finish = parts.find((part) => part.type === "finish")!;
+          const { cacheRead = 0, cacheWrite = 0 } = finish.usage.inputTokens;
+          rows.push({ turn, step, read: cacheRead, write: cacheWrite });
+          const calls = parts.filter((part) => part.type === "tool-call");
+          if (calls.length === 0) {
+            history.push(
+              assistant(parts.flatMap((part) => (part.type === "text-delta" ? [part.delta] : [])).join("")),
+            );
+            break;
+          }
+          for (const call of calls) history.push(...toolStep(call.toolCallId, `content ${call.toolCallId}`));
+        }
+      }
+    } finally {
+      sessions.stopAll();
+      process.stdout.write(`[claude-agent-cache] ${JSON.stringify(rows)}\n`);
+    }
+    const [first, second, third] = [1, 2, 3].map((turn) => rows.find((row) => row.turn === turn)!);
+    // Yang ditulis di awal giliran hanya lalu lintas giliran sebelumnya, bukan riwayat.
+    expect(second!.read).toBeGreaterThan((first!.read + first!.write) * 0.9);
+    expect(second!.write).toBeLessThan(2_000);
+    expect(third!.read).toBeGreaterThan(second!.read);
+    expect(third!.write).toBeLessThan(2_000);
   });
 });

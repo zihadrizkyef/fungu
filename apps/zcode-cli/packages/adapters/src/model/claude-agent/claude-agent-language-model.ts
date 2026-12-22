@@ -69,6 +69,10 @@ const CLAUDE_AGENT_ISOLATION_ENV: Readonly<Record<string, string | undefined>> =
   CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK: "1",
   // Pemotongan keluaran tool milik ZCode, bukan milik `claude`.
   MAX_MCP_OUTPUT_TOKENS: "200000",
+  // TTL titik cache `claude` harus sama dengan titik cache Fungu (1 jam) di semua jenis login; campuran
+  // 5 menit lalu 1 jam ditolak API (400).
+  ENABLE_PROMPT_CACHING_1H: "1",
+  FORCE_PROMPT_CACHING_5M: undefined,
   // Batas waktu tool dari shell user akan menggagalkan tool ZCode yang menunggu izin atau berjalan lama.
   MCP_TOOL_TIMEOUT: undefined,
   // Override effort/jendela konteks dari shell user akan mengalahkan opsi per request.
@@ -457,6 +461,9 @@ async function startSession(input: {
     permissionMode: "dontAsk",
     allowedTools: request.tools.length > 0 ? [`${CLAUDE_AGENT_TOOL_PREFIX}*`] : [],
     persistSession: false,
+    // Tanpa judul, `claude` mengirim seluruh isi ke Haiku tanpa cache di tiap proses baru hanya untuk
+    // membuat judul sesi; Fungu punya judul sendiri.
+    title: "Fungu",
     includePartialMessages: true,
     verbatimPrompts: true,
     abortController: abort,

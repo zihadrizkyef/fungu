@@ -75,6 +75,22 @@ Skenario penerimaan:
 - Uji pengguna di aplikasi (tanpa biaya tambahan di luar pemakaian biasa): kirim 3 pesan berurutan ke model Claude Agent dalam satu sesi, lalu baca `model_usage` (`cache_creation_input_tokens`, `cache_read_input_tokens`) untuk baris `main_turn`. Giliran 2 dan seterusnya harus menulis puluhan sampai beberapa ratus token (balasan sebelumnya + pesan baru), bukan 11K sampai 14K. Perintah: `sqlite3 ~/.zcode/cli/db/db.sqlite "select substr(turn_id,1,8), tool_call_count, cache_creation_input_tokens, cache_read_input_tokens from model_usage where provider_id like '%claude-agent%' and query_source='main_turn' order by started_at desc limit 20"`. Catatan: cache Anthropic kedaluwarsa bila jeda antar pesan melebihi TTL-nya (5 menit atau 1 jam); jeda panjang tetap menulis ulang, sama seperti Claude Code.
 - Risiko yang belum terbukti tanpa panggilan nyata: penempatan titik cache oleh `claude` pada blok terakhir pesan user. Kode build ini menandai blok teks terakhir yang tidak kosong; jika angka nyata menyimpang, ukur dulu sebelum mengubah desain.
 
+### Titik cache milik Fungu dan judul otomatis (C10)
+
+Masalah (data nyata 2026-12-22, Fungu 4.0.31 yang sudah memuat C8): prefiks blok identik, tetapi request pertama tiap giliran pengguna tetap hanya membaca 9.758 token (tool + system) dan menulis ulang seluruh riwayat (17K, 37K, 47K, 54K, 54K; sesi panjang sekitar 180K per pesan).
+
+Penyebab (terbukti dengan merekam body request `claude` 2.1.354 ke server lokal): untuk Sonnet, `claude` menambahkan pesan `system` "# Environment" SESUDAH isi kita dan menaruh satu-satunya titik cache bagian pesan di sana. Giliran berikutnya posisi itu berisi blok lain, jadi entri cache lama tidak pernah cocok. Haiku tidak menerima pesan tambahan itu sehingga tidak terkena.
+
+Aturan:
+
+1. `buildFreshContent` menandai **satu** blok teks dengan `cache_control` `{type: "ephemeral", ttl: "1h"}`: blok terakhir yang bentuknya tetap sama di giliran berikutnya. Biasanya pesan user terakhir. Bila pesan itu membawa gambar (nanti menjadi catatan teks), yang ditandai blok sebelum pesan itu. Rentetan assistant+tool di ekor (restart tengah putaran) dan catatan lanjut tidak ditandai karena masih akan berubah.
+2. Hanya satu penanda: API membatasi 4 titik cache, `claude` memakai 2 di system dan 1 di ekor pesan.
+3. TTL penanda harus sama dengan milik `claude`: API menolak (400) TTL 1 jam yang datang sesudah 5 menit. Login langganan memakai 1 jam, login lain default 5 menit, jadi env anak selalu `ENABLE_PROMPT_CACHING_1H=1` dan `FORCE_PROMPT_CACHING_5M` dibuang. Akibat yang diterima: pada login API key, penulisan cache memakai tarif 1 jam.
+4. Request satu pesan tanpa riwayat tetap mentah tanpa penanda.
+5. Opsi SDK `title` selalu diisi konstanta. Tanpa itu tiap proses baru mengirim seluruh isi ke Haiku tanpa cache untuk membuat judul sesi yang tidak pernah dipakai Fungu (tidak terlihat di `model_usage`).
+
+Skenario penerimaan: tes bentuk (tepat satu penanda, posisinya, kasus gambar dan restart), tes opsi peluncuran, dan tes live `FUNGU_CLAUDE_AGENT_LIVE=1` di `claude-agent-cache-prefix.test.ts`: pada Sonnet, giliran 2 dan 3 membaca seluruh prefiks giliran sebelumnya dari cache, termasuk bila ada putaran tool.
+
 ## Papan kerja
 
 Status: `todo` (C0–C6, C8, dan C9 `done`; C7 `todo`). Satu task = satu sesi; baca spec ini dulu, kerjakan satu task, perbarui tabel dan Log. Buntu → `blocked` dengan alasan.
@@ -91,6 +107,7 @@ Status: `todo` (C0–C6, C8, dan C9 `done`; C7 `todo`). Satu task = satu sesi; b
 | C7 | Uji penerimaan jendela nyata (`pnpm dev:desktop:queue`): chat, izin, batal, subagent, ganti model, login; tutup dengan `pnpm dev:desktop:stop` | todo | C3, C5, C6 | sedang |
 | C8 | Cache prompt lintas giliran pengguna: `buildFreshContent` menjadi daftar blok stabil sebagai prefiks (bukan satu blob transkrip), lihat bagian "Cache prompt lintas giliran pengguna (C8)" | done (2026-12-21; tes adapter hijau, `pnpm typecheck` dan `pnpm lint` hijau; angka nyata menunggu pengguna membaca `model_usage`) | C6 | sedang |
 | C9 | Model subagent dari prompt: parameter `model` opsional di tool `Agent` (pola opencode), lihat bagian "Model subagent dari prompt (C9)" | done (2026-12-22; S1–S4, S6, S7 hijau; S5 jendela nyata ikut C7) | C3 | sedang |
+| C10 | Titik cache milik Fungu di pesan user terakhir (TTL 1 jam) dan matikan judul otomatis `claude`, lihat bagian "Titik cache milik Fungu dan judul otomatis (C10)" | done (2026-12-22; terukur live, lihat Log) | C8 | kecil |
 
 ## Keputusan C1
 
@@ -210,3 +227,12 @@ Skenario penerimaan:
 - 2026-12-21 (C8, cache prompt lintas giliran): bukti: `model_usage` sesi nyata (giliran 1 tulis 127.893/baca 0; giliran 2 tulis 11.703/baca 116.258; sesi lain tiap giliran baru menulis 11,7K sampai 14K, di dalam putaran tool hanya sekitar 1,8K; sesi tool-berat menulis sekitar 150K per giliran). Isi sesi: pesan awal dari ZCode (Environment, model, daftar agent, daftar skill, AGENTS.md, tanggal) sekitar 11,7K token berupa pesan user, jadi masuk blob transkrip. Prompt snapshot menunjukkan system hanya 3 blok kecil (stabil), dan `claudeAgentProvider.ts` menetapkan `supportsMidConversationSystem: false`, jadi tidak ada pesan system tengah-percakapan yang menggeser system. Perbaikan di `convert-to-claude-prompt.ts` (`buildFreshContent`): blok per pesan, label seragam untuk pesan user terakhir, rentetan assistant+tool satu blok; lihat aturan di bagian C8. Opsi proses hidup lintas giliran ditimbang dan tidak dipilih (alasan C6 (4) masih berlaku: ZCode pemilik riwayat, compaction/rewind/edit/ganti model memaksa pembuktian prefiks dan rebuild).
 - 2026-12-21 (tool MCP ditunda): token input ~128K per request disebabkan skema tool MCP (~86K) terkirim penuh tiap giliran; diselesaikan dengan memaksa ToolSearch Local ZCode untuk model Claude Agent lewat capability `toolSearch.forceLocal` (bagian "Tool ditunda (ToolSearch lokal)"). Tanpa perubahan pada proses/opsi `claude`.
 - 2026-12-22 (C9): tool `Agent` menerima `model`; diselesaikan `resolveModelReference` di handler, lalu menggantikan `modelSelection` profil di `subagent/runner.ts`. Tes: `claude-agent*` 72 lulus (4 live dilewati); `contracts` 345 lulus; `core` 69 gagal identik dengan baseline (path Windows); `bootstrap` flaky saat paralel (398 gagal di kedua sisi), berkas yang berbeda lulus 161/161 bila serial. Peringatan: tes `bootstrap` menulis ke `~/.zcode` asli (launcher plugin resmi tertimpa `vitest`); jalankan dengan HOME sementara.
+- 2026-12-22 (C10, titik cache milik Fungu + judul otomatis mati): tes live lewat kode adapter (Sonnet, Opus, Haiku; 3 giliran, 2 putaran tool per giliran, konteks sekitar 9K): awal giliran 2 dan 3 membaca 8,8K sampai 9,1K dan hanya menulis sekitar 0,7K. Percobaan penanda 5 menit ditolak API (400, TTL 1 jam sesudah 5 menit), karena itu TTL dipaksa 1 jam. **Perbandingan dengan `claude` 2.1.354 di terminal** (Sonnet, 4 prompt sama, 3 file sama; `claude -p --resume` vs CLI ZCode `--prompt --resume`; satu run per sisi; effort `claude` medium, Fungu max; biaya dihitung dengan harga daftar yang dilaporkan `claude`: tulis 4, baca 0,1, output 10 USD per juta token):
+
+  | | Tulis cache | Baca cache | Tulis di awal giliran 2 / 3 / 4 | Biaya setara |
+  | --- | --- | --- | --- | --- |
+  | Fungu 4.0.31 (sebelum) | 129.276 | 115.218 | 25.009 / 33.793 / 33.845 | 0,54 USD |
+  | Fungu dengan C10 | 71.153 | 173.446 | 17.862 / 9.166 / 434 | 0,31 USD |
+  | `claude` asli | 49.970 | 344.184 | 58 / 76 / 144 | 0,24 USD |
+
+  Sisa selisih = aturan 7 C8: hasil tool giliran sebelumnya ditulis ulang sekali sebagai teks rata karena proses `claude` tidak dipakai ulang lintas giliran. Menutupnya berarti membuka lagi keputusan C6 (4); belum dikerjakan. `claude` asli memulai dengan 15.424 token yang sudah hangat di cache, Fungu C10 mulai dari 0.
