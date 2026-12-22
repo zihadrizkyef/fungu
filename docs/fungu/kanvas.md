@@ -227,17 +227,16 @@ bawah. terutama bagian atas harus berada di bawah desktop top overlay."
   `WorkspaceHeaderActionSection` di overlay kanan atas (`absolute right-0 top-0`, tinggi
   `--fungu-app-toolbar-height`) dan header kartu memakai `hideActions`. State editor dikendalikan
   Shell supaya judul header tetap sinkron.
-- **Dua kartu mengambang (2026-12-06):** saat side pane dibuka, kolom `#content` melebar
-  (`chat + 38%`, dibatasi `100% - 280px`) sehingga kartu chat bergeser ke kiri dan kartu side pane
-  muncul di kanannya, dengan jarak 12 px. Bingkai/radius/shadow dipasang per panel (bukan di group),
-  dan kanvas tetap menjadi latar di sekeliling keduanya. Tombol toggle panel serta kontrol jendela
-  tidak digambar ulang di kartu side pane (`hideHeaderActions`), karena sudah ada di toolbar app.
-- **Animasi buka/tutup side pane (2026-12-06):** lebar kolom `#content` dan `flex-grow` panel side
-  pane dianimasikan bersamaan 260 ms dengan kurva drawer `cubic-bezier(0.32, 0.72, 0, 1)`, supaya
-  kedua kartu bergeser sebagai satu kesatuan tanpa lompatan lebih dulu. Lebar kolom dianimasikan
-  lewat WAAPI hanya pada commit toggle (`useToggleWidthAnimation`, lebar awal dari `ResizeObserver`),
-  bukan transisi permanen, agar seret tepi kartu dan resize jendela tetap langsung mengikuti pointer.
-  `prefers-reduced-motion` melewati animasi.
+- **Dua kartu mengambang (2026-12-06, diubah 2026-12-23):** saat side pane dibuka, lebar kolom
+  `#content` **tidak berubah**; lebar kartu chat dibagi dua, chat di kiri dan side pane di kanan
+  (50/50, jarak 12 px). Setiap kali dibuka pembagiannya kembali 50/50; pembatas di antaranya masih
+  bisa diseret (min 120 px per kartu). Buka/tutup side pane diingat per chat, jadi membuka chat lain
+  yang side pane-nya tertutup langsung menampilkan kartu chat selebar penuh. Auto-collapse side pane
+  karena chat sempit tidak berlaku untuk kartu mengambang. Bingkai/radius/shadow dipasang per panel
+  (bukan di group). Tombol toggle panel serta kontrol jendela tidak digambar ulang di kartu side pane
+  (`hideHeaderActions`), karena sudah ada di toolbar app.
+- **Animasi buka/tutup side pane:** hanya `flex-grow` panel yang dianimasikan (260 ms, kurva drawer
+  `cubic-bezier(0.32, 0.72, 0, 1)`); lebar kolom tetap. `prefers-reduced-motion` melewati animasi.
 - **Panel chat:** kolom `#content` menjadi kartu
   `absolute right-0 bottom-0 top-[var(--fungu-app-toolbar-height)]` (top 0 untuk web tanpa
   `DesktopTopOverlay`) dengan `p-3`, jadi margin 12 px rata di atas/kanan/bawah. Kartu
@@ -251,7 +250,7 @@ bawah. terutama bagian atas harus berada di bawah desktop top overlay."
   `localStorage` `fungu:workspace-shell:chat-float-width-px`. Batas: min 360 px, maks 70% jendela,
   dan selalu menyisakan ≥280 px kanvas di kiri.
 - **Area kanvas yang terlihat (2026-12-07):** Shell mengekspos CSS var `--fungu-canvas-safe-right`
-  berisi lebar kolom kartu saat mengambang (ikut bertambah 38% saat side pane terbuka, `0px` bila
+  berisi lebar kolom kartu saat mengambang (sama dengan atau tanpa side pane, `0px` bila
   tidak mengambang). Pesan kosong "Nothing in focus…" dan petunjuk bawah di kanvas memakai var ini
   supaya tetap terlihat walau kartu chat ditarik lebar.
 - **Tampilan "Canvas" dihapus dari sidebar:** `ProjectSidebarView` tidak lagi punya nilai `canvas`,
@@ -269,10 +268,9 @@ Penerimaan:
    bukan di dalam kartu chat; membuka side pane tidak memindahkan tombol itu ke kartu baru.
 4. Bar atas setinggi 40 px dan bisa dipakai menyeret jendela dari area kosongnya; tombol dan menu
    di bar tetap dapat diklik.
-5. Saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane muncul di kanannya
-   (dua kartu beriringan) dengan kanvas tetap terlihat di latar; pergeserannya halus — kartu chat
-   tidak melompat lebar sebelum kartu side pane memanjang. Dengan `prefers-reduced-motion`
-   perubahan ukuran terjadi seketika.
+5. Saat side pane dibuka, lebar kartu chat dibagi dua (chat kiri, side pane kanan) tanpa menambah
+   lebar total. Membuka chat lain yang side pane-nya tertutup menampilkan kartu chat selebar semula.
+   Me-resize jendela tidak menutup side pane.
 6. Panel chat mengambang punya margin 12 px di atas/kanan/bawah dan tepi atasnya di bawah
    toolbar app.
 7. Menyeret tepi kiri panel chat mengubah lebarnya, tidak di bawah 360 px / di atas 70% jendela,

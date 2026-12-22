@@ -13,7 +13,7 @@ const OFFSCREEN_TRANSFORM = "translateX(calc(100% + 12px))";
 /**
  * Fungu 2026-12-10: animasi sembunyi/tampil panel chat lewat `transform`, bukan lebar.
  *
- * Kenapa bukan lebar (useToggleWidthAnimation): mengubah lebar kolom chat membuat browser
+ * Kenapa bukan lebar: mengubah lebar kolom chat membuat browser
  * meng-layout ulang seluruh isi chat (timeline virtual, markdown, pengukur tinggi) di setiap frame,
  * sehingga animasinya patah-patah. Transform hanya mengubah posisi di compositor dan tidak
  * menyentuh layout, jadi isi chat tidak ikut dihitung ulang. Kolom tetap di lebar semula; kartu
@@ -51,10 +51,10 @@ export function useChatPanelSlideAnimation(
     running?.cancel();
     const toTransform = hidden ? OFFSCREEN_TRANSFORM : "none";
 
-    const animation = element.animate(
-      [{ transform: fromTransform }, { transform: toTransform }],
-      { duration: SLIDE_DURATION_MS, easing: SLIDE_EASING },
-    );
+    const animation = element.animate([{ transform: fromTransform }, { transform: toTransform }], {
+      duration: SLIDE_DURATION_MS,
+      easing: SLIDE_EASING,
+    });
     animationRef.current = animation;
     void animation.finished.then(
       () => {

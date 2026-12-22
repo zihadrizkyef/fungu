@@ -556,7 +556,7 @@ export function AnimatedSidePanePanel({
     hasRenderedSidePane,
   );
   const isWindowResizeSettling = useWindowResizeSettling(hasRenderedSidePane);
-  const panelLayout = resolveAnimatedSidePanePanelLayout({ mobileOverlay });
+  const panelLayout = resolveAnimatedSidePanePanelLayout({ mobileOverlay, floatingCard });
   const hasReviewTab = visibleTabs.some((tab) => tab.type === "git");
   const canOpenSelectionSideConversation = shouldOfferSelectionSideConversation({
     activeTaskId,

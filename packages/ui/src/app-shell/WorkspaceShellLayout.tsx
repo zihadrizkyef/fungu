@@ -86,7 +86,6 @@ import { AnimatedTerminalPanel } from "@/app-shell/AnimatedTerminalPanel.js";
 import { SIDE_PANE_DEFAULT_EXPANDED_SIZE } from "@/app-shell/sidePaneLayout.js";
 import { useAnimatedResizablePanel } from "@/app-shell/useAnimatedResizablePanel.js";
 import { useChatPanelSlideAnimation } from "@/app-shell/useChatPanelSlideAnimation.js";
-import { useToggleWidthAnimation } from "@/app-shell/useToggleWidthAnimation.js";
 import { ensureTaskNavigationWorkspace } from "@/app-shell/taskNavigationWorkspace.js";
 
 import {
@@ -873,6 +872,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // tata letak: ia menyediakan host `absolute` dan memberi tahu sidebar lewat `canvasSurfaceMode`
   // (docs/fungu/kanvas.md § Kanvas sebagai lapisan utama).
   const canvasSurfaceMode = !isWebRemoteControlShell && workspaceMainView === "chat";
+  // Automations/plugin store tetap memakai kolom penuh; hanya chat yang mengambang di kanan.
+  const isFloatingChatPanel = canvasSurfaceMode && workspaceMainView === "chat";
+  const isFloatingChatPanelRef = useRef(isFloatingChatPanel);
+  isFloatingChatPanelRef.current = isFloatingChatPanel;
   const [canvasSurfaceHost, setCanvasSurfaceHost] = useState<HTMLDivElement | null>(null);
   // Fungu: aksi header (help/terminal/side pane/editor/window controls) dirender di toolbar app,
   // bukan di kartu chat. State editor dikendalikan di sini supaya judul header tetap sinkron.
@@ -945,8 +948,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // Fungu 2026-12-06: kanvas lapisan utama tidak bergantung pada visibilitas sidebar. Sidebar
   // hanya panel sekunder yang mengambang di atas kanvas saat dibuka.
   const isCanvasFullWindowLayout = canvasSurfaceMode;
-  // Automations/plugin store tetap memakai kolom penuh; hanya chat yang mengambang di kanan.
-  const isFloatingChatPanel = isCanvasFullWindowLayout && workspaceMainView === "chat";
   // Fungu 2026-12-09: X menutup panel chat; kanvas penuh dan tidak ada node chat yang aktif.
   const isChatPanelHiddenNow = isFloatingChatPanel && isChatPanelHidden;
   // Membuka chat (sesi atau draf) menampilkan lagi panel yang sedang disembunyikan. Efek ini
@@ -987,17 +988,13 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     // ResizablePanel 撑开；否则自动化页会闪出空白的 tab 栏，且面板过渡期间 guest surface
     // 仍可能被 Chromium 判定为不可合成。
     open: workspaceMainView === "chat" && isSidePaneOpen,
-    expandedSize: SIDE_PANE_DEFAULT_EXPANDED_SIZE,
-    rememberExpandedSize: true,
+    // Fungu 2026-12-23: di kartu mengambang side pane selalu membagi dua lebar kartu chat.
+    expandedSize: isFloatingChatPanel ? "50%" : SIDE_PANE_DEFAULT_EXPANDED_SIZE,
+    rememberExpandedSize: !isFloatingChatPanel,
     resizeOnInitialVisibleMount: false,
     animateWidth: true,
   });
-  // Fungu 2026-12-06: kolom pembungkus dua kartu mengambang ikut dianimasikan lebarnya saat
-  // toggle, supaya kartu chat tidak melompat sebelum kartu side pane sempat memanjang.
   const chatFloatColumnRef = useRef<HTMLDivElement | null>(null);
-  useToggleWidthAnimation(chatFloatColumnRef, isSidePaneVisible, {
-    enabled: isFloatingChatPanel,
-  });
   // Fungu 2026-12-10: sembunyi/tampil panel chat digeser lewat transform (tidak mengubah lebar),
   // supaya isi chat tidak di-layout ulang tiap frame (docs/fungu/kanvas.md § Tombol tutup panel chat).
   useChatPanelSlideAnimation(chatFloatColumnRef, isChatPanelHiddenNow);
@@ -1075,8 +1072,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         isSidePaneOpen: latestIsSidePaneOpen,
         workspaceKey: latestWorkspaceKey,
       } = conversationAutoCollapseStateRef.current;
+      // Fungu: kartu chat mengambang memang sempit dan side pane sengaja membaginya dua.
       // 完整视图中对话由宿主 fixed 定位，对话列宽度不代表可见对话区，不能据此收起面板或侧栏。
-      if (isFullViewRef.current) {
+      if (isFullViewRef.current || isFloatingChatPanelRef.current) {
         return;
       }
 
@@ -1657,16 +1655,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           chatFloatWidthPx !== null ? `${chatFloatWidthPx}px` : CHAT_FLOAT_WIDTH_DEFAULT,
         // Fungu 2026-12-07: lebar area kanvas yang tertutup kartu chat (0 saat tidak mengambang).
         // Nilainya mengikuti batas min/max kolom #content supaya elemen kanvas tahu area terlihat.
-        // Saat side pane terbuka, kolom ikut melebar 38% (dua kartu beriringan) — lihat kelas
-        // `isSidePaneVisible` pada kolom #content.
         [CANVAS_SAFE_RIGHT_CSS_VAR]: isFloatingChatPanel
           ? isChatPanelHiddenNow
             ? "0px"
-            : `min(max(${CHAT_FLOAT_MIN_WIDTH_PX}px, ${
-                isSidePaneVisible
-                  ? `min(calc(var(${CHAT_FLOAT_WIDTH_CSS_VAR}) + 38%), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
-                  : `var(${CHAT_FLOAT_WIDTH_CSS_VAR})`
-              }), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
+            : `min(max(${CHAT_FLOAT_MIN_WIDTH_PX}px, var(${CHAT_FLOAT_WIDTH_CSS_VAR})), calc(100% - ${CHAT_FLOAT_RESERVED_CANVAS_PX}px))`
           : "0px",
       }) as CSSProperties,
     [
@@ -3171,11 +3163,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                   // lalu translateX(100%) hanya menggeser lebar sempit itu — sembunyi terlihat
                   // melompat (10 → 2 → 1) sementara tampil halus. Lebar tetap membuat geser
                   // keluar menempuh jarak penuh yang sama dengan geser masuk.
-                  // Fungu: saat side pane dibuka, kartu chat bergeser ke kiri dan kartu side pane
-                  // muncul di kanannya (dua kartu beriringan di atas kanvas).
-                  isSidePaneVisible
-                    ? "w-[min(calc(var(--workspace-chat-float-width)+38%),calc(100%-280px))]"
-                    : "w-[var(--workspace-chat-float-width)]",
+                  // Fungu 2026-12-23: side pane berbagi lebar ini, kolom tidak ikut melebar.
+                  "w-[var(--workspace-chat-float-width)]",
                   "min-w-[360px] max-w-[calc(100%-280px)]",
                 )
               : cn(
@@ -3239,8 +3228,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             <ResizablePanel
               id="conversation-column"
               // 对话列给浏览器、预览让位：按能放下输入框的宽度兜底，不按窗口比例卡死（11-11 用户反馈 35% 拖不动）
-              minSize={isWebRemoteControlShell ? "0px" : "360px"}
-              defaultSize={isSidePaneVisible ? "52%" : undefined}
+              minSize={isWebRemoteControlShell ? "0px" : isFloatingChatPanel ? "120px" : "360px"}
+              defaultSize={isSidePaneVisible ? (isFloatingChatPanel ? "50%" : "52%") : undefined}
               className={cn(
                 isWebRemoteControlShell
                   ? "max-md:!w-full max-md:!min-w-0 max-md:!flex-1 max-md:!basis-0"

@@ -65,7 +65,13 @@ export function shouldOfferSelectionSideConversation({
   return Boolean(activeTaskId && !mobileOverlay && !isMobileTextInputViewport);
 }
 
-export function resolveAnimatedSidePanePanelLayout({ mobileOverlay }: { mobileOverlay: boolean }) {
+export function resolveAnimatedSidePanePanelLayout({
+  mobileOverlay,
+  floatingCard = false,
+}: {
+  mobileOverlay: boolean;
+  floatingCard?: boolean;
+}) {
   if (mobileOverlay) {
     return {
       collapsedSize: "0px",
@@ -81,7 +87,8 @@ export function resolveAnimatedSidePanePanelLayout({ mobileOverlay }: { mobileOv
     defaultSize: "0px",
     // 上限由对话列的最小宽度兜住，这里不再按比例卡（11-11 用户反馈拖不动）
     maxSize: "100%",
-    minSize: "240px",
+    // Fungu: di kartu mengambang side pane berbagi lebar kartu chat, jadi boleh jauh lebih sempit.
+    minSize: floatingCard ? "120px" : "240px",
     useResizablePanel: true,
   };
 }
