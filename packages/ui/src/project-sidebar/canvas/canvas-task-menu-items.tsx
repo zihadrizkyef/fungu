@@ -9,6 +9,12 @@ import type { ProjectTask } from "@/project-sidebar/contract.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
 
+/** TaskRenameDialog bersama memakai teks "task"; di kanvas diganti kunci "chat". */
+const RENAME_DIALOG_IDS: Record<string, string> = {
+  "taskList.rename": "project.canvasRenameChat",
+  "taskList.renamePlaceholder": "project.canvasRenamePlaceholder",
+};
+
 /** Ganti nama judul chat lewat dialog rename yang sama dengan baris sidebar. */
 export function CanvasRenameTaskDialog({
   task,
@@ -40,7 +46,7 @@ export function CanvasRenameTaskDialog({
       try {
         await rename(task.taskId, title);
       } catch {
-        toast(intl.formatMessage({ id: "taskList.renameFailed" }));
+        toast(intl.formatMessage({ id: "project.canvasRenameFailed" }));
       }
       onClose();
     })();
@@ -51,7 +57,10 @@ export function CanvasRenameTaskDialog({
       open
       value={draft}
       inputRef={inputRef}
-      intl={intl}
+      intl={{
+        formatMessage: ({ id }, values) =>
+          intl.formatMessage({ id: RENAME_DIALOG_IDS[id] ?? id }, values),
+      }}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
@@ -78,7 +87,11 @@ export function CanvasArchiveMenuItem({
   onRestoreFocus: (task: ProjectTask) => void;
 }) {
   const { intl } = useZCodeIntl();
-  const { archiveWithOutcome, unarchive } = useProjectTaskActions(task, refreshTasks);
+  const { archiveWithOutcome, unarchive } = useProjectTaskActions(
+    task,
+    refreshTasks,
+    "project.canvasArchiveFailed",
+  );
 
   // Komponen ini sudah unmount saat toast muncul dan saat Urungkan dijalankan; keduanya hanya
   // memakai closure, tanpa state lokal.
@@ -95,7 +108,7 @@ export function CanvasArchiveMenuItem({
   };
   const archiveChat = async () => {
     if (!(await archiveWithOutcome())) return;
-    const title = task.title.trim() || intl.formatMessage({ id: "taskList.untitled" });
+    const title = task.title.trim() || intl.formatMessage({ id: "project.canvasUntitled" });
     const undo = record(() => void undoArchive());
     toast(intl.formatMessage({ id: "project.canvasArchivedToast" }, { title }), {
       variant: "success",

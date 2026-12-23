@@ -3,7 +3,7 @@
  *
  * Dipisah dari CanvasView supaya view tetap di bawah batas file. Aturannya tetap satu: node
  * chat tidak menyimpan selectedKey sendiri (sorotannya diturunkan dari sesi aktif di chat room),
- * draf membuka kartu baca, catatan hanya dipilih, project memilih/melipat.
+ * draf membuka kartu baca, catatan hanya dipilih, project dan kelompok disorot.
  */
 import {
   useCallback,
@@ -35,7 +35,6 @@ export interface CanvasNodeInteractionsOptions {
   treeActions: Pick<CanvasTreeActions, "createGroup" | "enterBranch" | "renameGroup">;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   setSelectedKey: Dispatch<SetStateAction<string | null>>;
-  setSelectedProjectKey: Dispatch<SetStateAction<string | null>>;
 }
 
 export interface CanvasNodeInteractions {
@@ -57,7 +56,6 @@ export function useCanvasNodeInteractions({
   treeActions,
   onSelectTask,
   setSelectedKey,
-  setSelectedProjectKey,
 }: CanvasNodeInteractionsOptions): CanvasNodeInteractions {
   const { createGroup, enterBranch, renameGroup } = treeActions;
   const activateNode = useCallback(
@@ -67,10 +65,9 @@ export function useCanvasNodeInteractions({
         // sesi aktif di chat room (`activeTaskId` workspace ini). Kalau selectedKey tetap diisi,
         // membuka draf lewat tombol + (yang mengosongkan activeTaskId) meninggalkan chat lama
         // solid padahal composer masih kosong (keluhan 2026-12-06). selectedKey hanya untuk sorot
-        // node project; di sini justru harus dilepas.
+        // node project/kelompok; di sini justru harus dilepas.
         closeReadCard(false);
         setSelectedKey(null);
-        setSelectedProjectKey(null);
         void onSelectTask(
           node.task.workspacePath,
           node.task.taskId,
@@ -84,22 +81,18 @@ export function useCanvasNodeInteractions({
       // baca, bukan menjalankan. Klik node yang sama lagi menutupnya (toggle).
       if (node.kind === "draft") {
         setSelectedKey(null);
-        setSelectedProjectKey(null);
         toggleDraftCard(node);
         return;
       }
       // Fungu: klik catatan hanya memilih; tidak membuka chat dan tidak mengubah panel kanan.
       if (node.kind === "note") {
-        setSelectedProjectKey(null);
         setSelectedKey((current) => (current === node.key ? null : node.key));
         return;
       }
       closeReadCard(false);
-
-      setSelectedProjectKey((current) => (current === node.key ? null : node.key));
       setSelectedKey((current) => (current === node.key ? null : node.key));
     },
-    [closeReadCard, onSelectTask, setSelectedKey, setSelectedProjectKey, toggleDraftCard],
+    [closeReadCard, onSelectTask, setSelectedKey, toggleDraftCard],
   );
 
   // Menu klik kanan → Baca: buka kartu tanpa mengubah pilihan node project/chat.
@@ -108,10 +101,9 @@ export function useCanvasNodeInteractions({
       const key = `draft:${draft.id}`;
       const node = modelRef.current?.nodeByKey.get(key);
       setSelectedKey(null);
-      setSelectedProjectKey(null);
       if (node?.kind === "draft") showDraftCard(node);
     },
-    [modelRef, setSelectedKey, setSelectedProjectKey, showDraftCard],
+    [modelRef, setSelectedKey, showDraftCard],
   );
 
   const handleDoubleClick = useCallback(
@@ -137,10 +129,9 @@ export function useCanvasNodeInteractions({
         return;
       }
       setSelectedKey(node.key);
-      setSelectedProjectKey(node.key);
       toggleCollapsed(node.key);
     },
-    [modelRef, renameGroup, setSelectedKey, setSelectedProjectKey, startNoteEdit, toggleCollapsed],
+    [modelRef, renameGroup, setSelectedKey, startNoteEdit, toggleCollapsed],
   );
 
   const handleNodeKeyDown = useCallback(

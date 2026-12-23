@@ -56,7 +56,7 @@ dilakukan manual (pilih teks → tempel di composer).
 
 ```text
  Klik kanan latar ──► "Catatan baru"          ──► catatan bebas di titik kursor, langsung mode edit
- Klik kanan project ──► "Tambah catatan"      ──► catatan menempel, ditaruh di kiri node project
+ Klik kanan project ──► "Catatan baru"        ──► catatan menempel, ditaruh di kiri node project
                                                      │
                                      ┌───────────────┼───────────────┐
                                      ▼               ▼               ▼
@@ -71,7 +71,7 @@ dilakukan manual (pilih teks → tempel di composer).
 | Aksi | Perilaku |
 | --- | --- |
 | Klik kanan latar → **Catatan baru** | Membuat catatan bebas di titik kursor dan langsung masuk mode edit. Item baru di menu latar, di bawah **Tambah project**. |
-| Klik kanan node project → **Tambah catatan** | Membuat catatan menempel ke project itu, di **kiri** node project (catatan berikutnya menumpuk ke bawah) supaya garisnya tidak menembus kolom chat, lalu mode edit. Node **Tanpa proyek** tidak punya item ini (pakai menu latar). |
+| Klik kanan node project → **Catatan baru** | Membuat catatan menempel ke project itu, di **kiri** node project (catatan berikutnya menumpuk ke bawah) supaya garisnya tidak menembus kolom chat, lalu mode edit. Node **Tanpa proyek** tidak punya item ini (pakai menu latar). |
 | Klik catatan | Memilih (outline fokus). **Tidak** membuka chat dan tidak mengubah panel kanan. |
 | Klik dua kali / Enter / F2 | Mode edit: isi node menjadi `textarea` polos. Esc atau klik di luar menyimpan. Isi kosong saat keluar edit = catatan dihapus (tanpa toast; tidak ada yang hilang). |
 | Seret / resize | Sama dengan node lain. Batas ukuran sama (120×36 – 640×360). |
@@ -107,7 +107,7 @@ dilakukan manual (pilih teks → tempel di composer).
     seperti edit biasa). Baris `- ` menjadi butir.
   - Tidak ada heading, tebal/miring, atau tabel: node terlalu kecil dan itu bukan tujuan P3.
 - Garis ke project: putus-putus 1 px tanpa panah (beda dengan garis struktur project → chat).
-- Saat project dipilih (mode sorot), catatan project lain ikut diredupkan seperti chat lain.
+- Memilih project tidak meredupkan catatan maupun node lain (2026-12-23).
 - Saat sebuah project ditandai **Nanti**, catatan yang menempel padanya ikut redup (sama seperti
   chat dan draf di klaster itu).
 - Bila kanvas tidak menampilkan project tetapi ada catatan bebas, pesan "belum ada fokus" tidak
@@ -172,7 +172,7 @@ Papan kerja P2/P3: [catatan-kanvas-tasks.md](catatan-kanvas-tasks.md).
 ## Penerimaan
 
 1. Menu latar punya **Catatan baru**; catatan muncul di titik kursor dalam mode edit.
-2. Menu node project punya **Tambah catatan**; catatan menempel dengan garis putus-putus.
+2. Menu node project punya **Catatan baru**; catatan menempel dengan garis putus-putus.
 3. Edit inline menyimpan saat Esc/klik luar; isi kosong menghapus catatan.
 4. Seret/resize catatan bertahan setelah reload; **Rapikan** hanya memindahkan catatan yang
    punya induk.
@@ -185,7 +185,7 @@ Papan kerja P2/P3: [catatan-kanvas-tasks.md](catatan-kanvas-tasks.md).
 10. Menu catatan: **Edit**, **Pindahkan ke…**, **Hapus**. Tidak ada **Jadikan draf**; catatan tidak pernah menyentuh store
     draf, composer, atau agen.
 11. **P2:** Memindahkan catatan hanya mengubah induknya di store pohon. Catatan project yang dihapus tampil sebagai catatan bebas. Catatan
-    ikut redup saat project lain disorot atau project-nya ditandai **Nanti**.
+    ikut redup saat project-nya ditandai **Nanti**.
 12. **P3:** Tautan `[teks](url)` dan URL polos bisa diklik tanpa memindah/memilih node; baris
     `- [ ]`/`- [x]` jadi kotak centang yang bisa diklik dan hasilnya tersimpan; Ctrl+K menemukan
     catatan di kanvas aktif dan memilihnya lalu memusatkan kamera.

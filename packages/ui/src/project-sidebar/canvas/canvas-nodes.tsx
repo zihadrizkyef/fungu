@@ -130,7 +130,7 @@ export interface CanvasTaskNodeViewProps {
   title: string;
   /** `formatWorktreeLabel` result; null for chats that run in the workspace root. */
   worktreeLabel: string | null;
-  /** `taskList.managedWorktreeLabel`, used as the icon's accessible name. */
+  /** `project.canvasWorktreeChat`, used as the icon's accessible name. */
   worktreeAriaLabel: string;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   /** Klik kanan pada node chat membuka menu aksi (docs/fungu/kanvas.md). */

@@ -32,7 +32,7 @@ export function CanvasGroupingOverlay({
   const { intl } = useZCodeIntl();
   const text = (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values);
   const labels = {
-    untitled: text("taskList.untitled"),
+    untitled: text("project.canvasUntitled"),
     noProject: text("project.canvasNoProject"),
   };
   const nameOf = (key: string) => canvasNodeLabel(model.allNodes.get(key), labels);

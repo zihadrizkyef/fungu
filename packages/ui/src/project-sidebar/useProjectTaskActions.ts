@@ -10,7 +10,12 @@ import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
 
 /** UI 命令适配：复用原 Host 入口，成功后仅处理本窗口展示，不保存会话事实。 */
-export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<void>) {
+export function useProjectTaskActions(
+  task: ProjectTask,
+  refresh: () => Promise<void>,
+  /** Fungu: kanvas memakai teks "chat" untuk toast gagal arsip. */
+  archiveFailedId = "taskList.archiveFailed",
+) {
   const { zcodeTaskService: service, windowControllerService: controller } =
     useBaseWorkspaceServices();
   const { onPin } = useContext(ProjectTaskListContext);
@@ -37,9 +42,10 @@ export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<
   const report = useCallback(
     (kind: string, error: unknown) => {
       logger.error("[project-sidebar] 任务操作失败", { ...target, kind, error });
-      toast(intl.formatMessage({ id: `taskList.${kind}Failed` }));
+      const id = kind === "archive" ? archiveFailedId : `taskList.${kind}Failed`;
+      toast(intl.formatMessage({ id }));
     },
-    [intl, target],
+    [intl, target, archiveFailedId],
   );
   const rename = useCallback(
     async (_id: string, title: string) => {

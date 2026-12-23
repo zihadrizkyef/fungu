@@ -71,7 +71,7 @@ export function CanvasDraftReadCard({
   const [text, setText] = useState(() => toCompactMentionText(draft.text));
   const title =
     readableTitleText(firstPromptLine(draft.text)) ||
-    intl.formatMessage({ id: "taskList.untitled" });
+    intl.formatMessage({ id: "project.canvasUntitled" });
   const attachments = draft.attachments ?? [];
   const attachmentLabel =
     attachments.length === 0

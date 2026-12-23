@@ -377,7 +377,7 @@ export function CanvasDock({
           {text(dragged.labelId)}
           {drag.holder
             ? ` → ${canvasNodeLabel(drag.holder, {
-                untitled: text("taskList.untitled"),
+                untitled: text("project.canvasUntitled"),
                 noProject: text("project.canvasNoProject"),
               })}`
             : null}

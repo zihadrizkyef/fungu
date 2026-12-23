@@ -14,10 +14,7 @@ import {
   type CanvasNode,
   type CanvasPoint,
 } from "@/project-sidebar/canvas/canvas-model.js";
-import {
-  useCanvasNoteStore,
-  type CanvasNote,
-} from "@/project-sidebar/canvas/canvas-note-store.js";
+import { useCanvasNoteStore, type CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import { useCanvasTreeStore } from "@/project-sidebar/canvas/canvas-tree-store.js";
 
 export interface CanvasNoteActionsOptions {
@@ -28,7 +25,6 @@ export interface CanvasNoteActionsOptions {
   /** Menggeser kamera seperlunya begitu node digambar. */
   reveal(key: string): void;
   setSelectedKey: Dispatch<SetStateAction<string | null>>;
-  setSelectedProjectKey: Dispatch<SetStateAction<string | null>>;
   record: RecordCanvasUndo;
 }
 
@@ -55,7 +51,6 @@ export function useCanvasNoteActions({
   expand,
   reveal,
   setSelectedKey,
-  setSelectedProjectKey,
   record,
 }: CanvasNoteActionsOptions): CanvasNoteActions {
   const { intl } = useZCodeIntl();
@@ -91,21 +86,19 @@ export function useCanvasNoteActions({
         useCanvasTreeStore.getState().setParent(storageScope, key, parent.key);
       }
       if (parent) expand([parent.key]);
-      setSelectedProjectKey(null);
       setSelectedKey(key);
       setEditingNoteId(note.id);
       reveal(key);
     },
-    [addNote, expand, reveal, setSelectedKey, setSelectedProjectKey, storageScope],
+    [addNote, expand, reveal, setSelectedKey, storageScope],
   );
 
   const startNoteEdit = useCallback(
     (note: CanvasNote) => {
-      setSelectedProjectKey(null);
       setSelectedKey(`note:${note.id}`);
       setEditingNoteId(note.id);
     },
-    [setSelectedKey, setSelectedProjectKey],
+    [setSelectedKey],
   );
 
   const commitNoteEdit = useCallback(

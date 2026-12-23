@@ -110,7 +110,6 @@ export const CanvasView = memo(function CanvasView({
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(initialState.collapsed));
   const [camera, setCamera] = useState<CanvasCamera>(initialState.camera ?? { x: 0, y: 0, k: 1 });
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [selectedProjectKey, setSelectedProjectKey] = useState<string | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   // Scene memakai will-change hanya selama pan/zoom; lihat catatan di canvas.css.
   const [sceneMoving, setSceneMoving] = useState(false);
@@ -177,10 +176,6 @@ export const CanvasView = memo(function CanvasView({
     [],
   );
 
-  const select = useCallback((key: string | null) => {
-    setSelectedProjectKey(null);
-    setSelectedKey(key);
-  }, []);
   const setPosition = useCallback((key: string, point: CanvasPoint | undefined) => {
     const { [key]: _removed, ...rest } = positionsRef.current;
     const next = point ? { ...rest, [key]: point } : rest;
@@ -212,7 +207,7 @@ export const CanvasView = memo(function CanvasView({
     positionsRef,
     setPosition,
     expand,
-    select,
+    select: setSelectedKey,
     reveal: setRevealKey,
     focusNode,
     onCreateTaskInProject,
@@ -244,7 +239,6 @@ export const CanvasView = memo(function CanvasView({
     expand,
     reveal: setRevealKey,
     setSelectedKey,
-    setSelectedProjectKey,
     record,
   });
 
@@ -278,7 +272,7 @@ export const CanvasView = memo(function CanvasView({
     ],
   );
   modelRef.current = model;
-  const picks = useCanvasPicks({ model, select });
+  const picks = useCanvasPicks({ model, select: setSelectedKey });
 
   const fitView = useCallback(() => {
     const element = containerRef.current;
@@ -402,13 +396,9 @@ export const CanvasView = memo(function CanvasView({
     // kanvas penuh tanpa node tersorot (docs/fungu/kanvas.md).
     if (!chatPanelHidden) return;
     setSelectedKey(null);
-    setSelectedProjectKey(null);
   }, [chatPanelHidden]);
 
   useEffect(() => {
-    if (selectedProjectKey && !model.nodeByKey.has(selectedProjectKey)) {
-      setSelectedProjectKey(null);
-    }
     if (selectedKey && !model.nodeByKey.has(selectedKey)) {
       setSelectedKey(null);
     }
@@ -416,7 +406,7 @@ export const CanvasView = memo(function CanvasView({
     if (editingNoteId && !model.nodeByKey.has(`note:${editingNoteId}`)) {
       clearEditingNote();
     }
-  }, [clearEditingNote, editingNoteId, model.nodeByKey, selectedKey, selectedProjectKey]);
+  }, [clearEditingNote, editingNoteId, model.nodeByKey, selectedKey]);
 
   // Fungu: palet Ctrl+K (fokus catatan + daftar catatan yang tampil) dikelola hook sendiri.
   useCanvasNotePaletteSync({ model, showNode });
@@ -455,10 +445,12 @@ export const CanvasView = memo(function CanvasView({
       treeActions,
       onSelectTask,
       setSelectedKey,
-      setSelectedProjectKey,
     });
 
   const branchNode = model.branch === null ? null : (model.allNodes.get(model.branch) ?? null);
+  // Chat baru di cabang yang tampil; dipakai HUD dan menu latar.
+  const newChatHere =
+    branchNode && onCreateTaskInProject ? () => createChatIn(branchNode) : onCreateTask;
 
   const tidyLayout = useCanvasTidy({
     modelRef,
@@ -497,11 +489,12 @@ export const CanvasView = memo(function CanvasView({
     onSetProjectLater,
     onOpenFocus,
     onTidy: () => (setHintHidden(true), tidyLayout()),
+    onFit: fitView,
+    onNewChat: newChatHere,
     onReadDraft: openDraftCard,
     onRunDraft: runDraft,
     onDeleteDraft: deleteDraft,
     onCreateNote: (world) => createNote(branchNode, world),
-    onCreateNoteInProject: (node) => createNote(node),
     onStartNoteEdit: startNoteEdit,
     onDeleteNote: deleteNote,
     model,
@@ -529,7 +522,7 @@ export const CanvasView = memo(function CanvasView({
   });
 
   useEffect(() => {
-    if (selectedKey === null && selectedProjectKey === null && readDraftKey === null) return;
+    if (selectedKey === null && readDraftKey === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       const target = event.target;
@@ -540,11 +533,10 @@ export const CanvasView = memo(function CanvasView({
         return;
       }
       setSelectedKey(null);
-      setSelectedProjectKey(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [closeReadCard, readDraftKey, selectedKey, selectedProjectKey]);
+  }, [closeReadCard, readDraftKey, selectedKey]);
 
   useCanvasWindowKeys({ leaveBranch, onOpenCommandCenter });
 
@@ -579,7 +571,7 @@ export const CanvasView = memo(function CanvasView({
     onBackgroundClick: () => {
       // Klik latar kanvas menutup kartu baca (flow A) sekaligus melepas sorotan node.
       closeReadCard();
-      select(null);
+      setSelectedKey(null);
     },
     onNodeClick: activateNode,
   });
@@ -639,9 +631,7 @@ export const CanvasView = memo(function CanvasView({
         }}
       />
       <CanvasHud
-        onCreateTask={
-          branchNode && onCreateTaskInProject ? () => createChatIn(branchNode) : onCreateTask
-        }
+        onCreateTask={newChatHere}
         onOpenCommandCenter={onOpenCommandCenter}
         onOpenSettings={onOpenSettings}
         onOpenAutomations={onOpenAutomations}
@@ -668,7 +658,6 @@ export const CanvasView = memo(function CanvasView({
         laterProjectKeys={laterProjectKeys}
         collapsed={collapsed}
         selectedKey={selectedKey}
-        selectedProjectKey={selectedProjectKey}
         draggingKey={draggingKey}
         resizingKey={resizingKey}
         menuTaskKey={menuTaskKey}

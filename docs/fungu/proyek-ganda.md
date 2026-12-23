@@ -34,8 +34,8 @@
 4. **"Gunakan project ini" = fokuskan project yang sudah ada lalu tutup dialog.** Aksi ini memakai
    `preferences.setProjectFocused(project, true)` yang sama dengan kotak centang dialog Fokus, jadi
    project langsung muncul di kanvas tanpa mencari lagi. Dialog ditutup; tidak ada chat yang dibuat.
-5. **Menu node project di kanvas mendapat item Hapus project.** Urutan: Tandai nanti / Fokuskan lagi,
-   Lepas fokus, Tambah catatan, **Hapus project** (merah, ikon `Trash2`, paling bawah). Aksi ini
+5. **Menu node project di kanvas mendapat item Hapus project.** Warnanya merah, ikon `Trash2`,
+   paling bawah setelah pemisah. Aksi ini
    memakai jalur yang sama dengan baris sidebar: `service.deleteProject(id, hostId)` (soft delete)
    lalu `refresh()`. File folder **tidak** dihapus; project bisa dipulihkan dari
    Pengaturan → Proyek ("Project dihapus").

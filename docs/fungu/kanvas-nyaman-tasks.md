@@ -30,7 +30,7 @@
 | K9 | Mockup interaktif tahap 2 | 2 | done (2026-12-23) | - |
 | K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | done (2026-12-23) | K5 |
 | K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | done (2026-12-23) | K10 |
-| K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | in-progress | K11 |
+| K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | done (2026-12-23) | K11 |
 | K13 | Mockup tampilan untuk banyak project | 4 | done (2026-12-23) | - |
 | K14 | Pohon ringkas untuk banyak project | 4 | todo | K13, K8 |
 
@@ -239,3 +239,5 @@ Aturan produk: Tahap 4 di spec. Acuan: tampilan **Pohon ringkas** (`treeLayout("
 - 2026-12-23: K11 selesai, diff ditinjau, ketiga pemeriksaan lulus; uji jendela K10-K12 digabung. Chat baru tidak punya node
   sampai pesan pertama, jadi yang disimpan hanya induknya, bukan titik lepasnya. Kelompok lewat keyboard langsung membuat
   kelompok kosong karena alat kotak butuh mouse.
+- 2026-12-23: K12 selesai, diff ditinjau, ketiga pemeriksaan lulus. Dialog Fokus masih memakai `taskList.untitled` karena
+  dipakai bersama sidebar.

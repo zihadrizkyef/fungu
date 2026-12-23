@@ -53,7 +53,7 @@ export function CanvasBranchBar({
   if (model.branch === null) return null;
   const path = canvasPath(model.tree, model.branch);
   const noProject = intl.formatMessage({ id: "project.canvasNoProject" });
-  const untitled = intl.formatMessage({ id: "taskList.untitled" });
+  const untitled = intl.formatMessage({ id: "project.canvasUntitled" });
 
   return (
     <div className="fungu-canvas-branch-bar" data-testid="fungu-canvas-branch-bar">

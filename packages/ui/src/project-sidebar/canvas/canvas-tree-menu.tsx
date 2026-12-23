@@ -57,8 +57,50 @@ export function CanvasMenuItem({
   );
 }
 
-/** Masuk ke cabang + Kelompok baru di sini; dipakai menu kelompok dan menu project. */
-export function CanvasBranchMenuItems({
+/** Chat, Catatan, Kelompok baru di node ini; blok pertama menu kelompok dan menu project. */
+export function CanvasCreateMenuItems({
+  node,
+  actions,
+  closeMenu,
+}: {
+  node: CanvasNode;
+  actions: CanvasTreeMenuActions;
+  closeMenu(): void;
+}) {
+  const { intl } = useZCodeIntl();
+  const { onCreateChat } = actions;
+  const run = (action: () => void) => () => {
+    closeMenu();
+    action();
+  };
+  return (
+    <>
+      {onCreateChat ? (
+        <CanvasMenuItem
+          icon={<MessageSquarePlus className="size-3.5" aria-hidden="true" />}
+          label={intl.formatMessage({ id: "project.canvasNewChat" })}
+          testId="fungu-canvas-menu-new-chat"
+          onSelect={run(() => onCreateChat(node))}
+        />
+      ) : null}
+      <CanvasMenuItem
+        icon={<StickyNote className="size-3.5" aria-hidden="true" />}
+        label={intl.formatMessage({ id: "project.canvasNewNote" })}
+        testId="fungu-canvas-menu-add-note"
+        onSelect={run(() => actions.onCreateNote(node))}
+      />
+      <CanvasMenuItem
+        icon={<FolderPlus className="size-3.5" aria-hidden="true" />}
+        label={intl.formatMessage({ id: "project.canvasNewGroup" })}
+        testId="fungu-canvas-menu-new-group-inside"
+        onSelect={run(() => actions.onCreateGroup(node.key))}
+      />
+    </>
+  );
+}
+
+/** Masuk ke cabang; tidak ditampilkan untuk node cabang yang sedang dibuka. */
+export function CanvasEnterMenuItem({
   node,
   isBranch,
   actions,
@@ -70,29 +112,16 @@ export function CanvasBranchMenuItems({
   closeMenu(): void;
 }) {
   const { intl } = useZCodeIntl();
-  return (
-    <>
-      {isBranch ? null : (
-        <CanvasMenuItem
-          icon={<LogIn className="size-3.5" aria-hidden="true" />}
-          label={intl.formatMessage({ id: "project.canvasEnterBranch" })}
-          testId="fungu-canvas-menu-enter"
-          onSelect={() => {
-            closeMenu();
-            actions.onEnterBranch(node.key);
-          }}
-        />
-      )}
-      <CanvasMenuItem
-        icon={<FolderPlus className="size-3.5" aria-hidden="true" />}
-        label={intl.formatMessage({ id: "project.canvasNewGroupInside" })}
-        testId="fungu-canvas-menu-new-group-inside"
-        onSelect={() => {
-          closeMenu();
-          actions.onCreateGroup(node.key);
-        }}
-      />
-    </>
+  return isBranch ? null : (
+    <CanvasMenuItem
+      icon={<LogIn className="size-3.5" aria-hidden="true" />}
+      label={intl.formatMessage({ id: "project.canvasEnterBranch" })}
+      testId="fungu-canvas-menu-enter"
+      onSelect={() => {
+        closeMenu();
+        actions.onEnterBranch(node.key);
+      }}
+    />
   );
 }
 
@@ -122,40 +151,28 @@ export function CanvasGroupMenuItems({
   onMove(): void;
 }) {
   const { intl } = useZCodeIntl();
-  const { onCreateChat } = actions;
   const run = (action: () => void) => () => {
     closeMenu();
     action();
   };
   return (
     <>
-      <CanvasBranchMenuItems
+      <CanvasCreateMenuItems node={node} actions={actions} closeMenu={closeMenu} />
+      <hr />
+      <CanvasEnterMenuItem
         node={node}
         isBranch={isBranch}
         actions={actions}
         closeMenu={closeMenu}
       />
-      {onCreateChat ? (
-        <CanvasMenuItem
-          icon={<MessageSquarePlus className="size-3.5" aria-hidden="true" />}
-          label={intl.formatMessage({ id: "project.canvasNewChatHere" })}
-          testId="fungu-canvas-menu-new-chat-here"
-          onSelect={run(() => onCreateChat(node))}
-        />
-      ) : null}
-      <CanvasMenuItem
-        icon={<StickyNote className="size-3.5" aria-hidden="true" />}
-        label={intl.formatMessage({ id: "project.canvasAddNote" })}
-        testId="fungu-canvas-menu-add-note-group"
-        onSelect={run(() => actions.onCreateNote(node))}
-      />
-      <CanvasMoveMenuItem onSelect={onMove} />
       <CanvasMenuItem
         icon={<Pencil className="size-3.5" aria-hidden="true" />}
         label={intl.formatMessage({ id: "project.canvasGroupRename" })}
         testId="fungu-canvas-menu-rename-group"
         onSelect={run(() => actions.onRenameGroup(node))}
       />
+      <CanvasMoveMenuItem onSelect={onMove} />
+      <hr />
       <CanvasMenuItem
         icon={<Trash2 className="size-3.5" aria-hidden="true" />}
         label={intl.formatMessage({ id: "project.canvasGroupDelete" })}

@@ -6,19 +6,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import {
-  BookOpen,
-  CircleCheck,
-  Clock,
-  EyeOff,
-  FolderPlus,
-  LayoutGrid,
-  Pencil,
-  Play,
-  StickyNote,
-  Target,
-  Trash2,
-} from "lucide-react";
+import { BookOpen, CircleCheck, Clock, Pencil, Play, Trash2 } from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
@@ -29,10 +17,12 @@ import {
   CanvasRenameTaskDialog,
 } from "@/project-sidebar/canvas/canvas-task-menu-items.js";
 import type { RecordCanvasUndo } from "@/project-sidebar/canvas/canvas-history.js";
-import { CanvasDeleteProjectMenuItem } from "@/project-sidebar/canvas/canvas-project-delete-item.js";
+import {
+  CanvasBackgroundMenuItems,
+  CanvasProjectMenuItems,
+} from "@/project-sidebar/canvas/canvas-holder-menu.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import {
-  CanvasBranchMenuItems,
   CanvasGroupMenuItems,
   CanvasMoveMenu,
   CanvasMoveMenuItem,
@@ -52,9 +42,9 @@ import type {
 const MENU_WIDTH_PX = 196;
 /** Perkiraan tinggi menu untuk menjaganya tetap di dalam kanvas; 30 px per item + padding. */
 const MENU_HEIGHT_PX = 186;
-const PROJECT_MENU_HEIGHT_PX = 248;
-const GROUP_MENU_HEIGHT_PX = 248;
-const BACKGROUND_MENU_HEIGHT_PX = 154;
+const PROJECT_MENU_HEIGHT_PX = 280;
+const GROUP_MENU_HEIGHT_PX = 238;
+const BACKGROUND_MENU_HEIGHT_PX = 200;
 const DRAFT_MENU_HEIGHT_PX = 142;
 const NOTE_MENU_HEIGHT_PX = 124;
 /** Fungu: daftar Pindahkan ke… (docs/fungu/pohon-kanvas.md). */
@@ -153,14 +143,16 @@ export interface CanvasTaskMenuOptions {
   onOpenFocus?: () => void;
   /** Fungu: Rapikan dari menu latar; di dalam cabang hanya cabang itu yang dirapikan. */
   onTidy(): void;
+  /** Fungu: Muat semua dari menu latar. */
+  onFit(): void;
+  /** Fungu: Chat baru di sini (menu latar), jalur yang sama dengan bar bawah. */
+  onNewChat?: (() => void) | undefined;
   /** Fungu: Baca / Jalankan / Hapus draf dari menu draf; dipakai kanvas lewat callback. */
   onReadDraft?: (draft: PromptDraft) => void;
   onRunDraft?: (draft: PromptDraft) => void;
   onDeleteDraft?: (draft: PromptDraft) => void;
   /** Fungu: Catatan baru di menu latar, di titik kursor (docs/fungu/catatan-kanvas.md). */
   onCreateNote?: (world: CanvasPoint) => void;
-  /** Fungu: Tambah catatan di menu node project; catatan ditempel ke project itu. */
-  onCreateNoteInProject?: (node: CanvasProjectNode) => void;
   /** Fungu: Edit / Hapus di menu catatan. */
   onStartNoteEdit?: (note: CanvasNote) => void;
   onDeleteNote?: (note: CanvasNote) => void;
@@ -193,11 +185,12 @@ export function useCanvasTaskMenu({
   onSetProjectLater,
   onOpenFocus,
   onTidy,
+  onFit,
+  onNewChat,
   onReadDraft,
   onRunDraft,
   onDeleteDraft,
   onCreateNote,
-  onCreateNoteInProject,
   onStartNoteEdit,
   onDeleteNote,
   model,
@@ -370,7 +363,7 @@ export function useCanvasTaskMenu({
       if (!onSetTaskFocused) return;
       // Keluar fokus ikut menghapus tanda Nanti; Urungkan harus mengembalikan keduanya.
       const wasLater = laterTaskKeys?.has(taskFocusKey(task)) ?? false;
-      const title = task.title.trim() || intl.formatMessage({ id: "taskList.untitled" });
+      const title = task.title.trim() || intl.formatMessage({ id: "project.canvasUntitled" });
       onSetTaskFocused(task, false);
       const undo = record(() => {
         onSetTaskFocused(task, true);
@@ -468,7 +461,7 @@ export function useCanvasTaskMenu({
             }}
           >
             <Pencil className="size-3.5" aria-hidden="true" />
-            <span>{intl.formatMessage({ id: "taskList.rename" })}</span>
+            <span>{intl.formatMessage({ id: "project.canvasRenameChat" })}</span>
           </button>
         ) : null}
         <CanvasMoveMenuItem onSelect={openMoveMenu} />
@@ -496,63 +489,22 @@ export function useCanvasTaskMenu({
         aria-label={intl.formatMessage({ id: "project.canvasMenu" })}
         style={{ left: menu.x, top: menu.y }}
       >
-        <CanvasBranchMenuItems
+        <CanvasProjectMenuItems
           node={menuNode}
+          project={menuProject}
           isBranch={model.branch === menuNode.key}
+          later={laterProjectKeys?.has(menuNode.key) ?? false}
           actions={treeActions}
           closeMenu={closeMenu}
+          onMove={openMoveMenu}
+          onToggleLater={
+            onSetProjectLater
+              ? () => onSetProjectLater(menuProject, !laterProjectKeys?.has(menuNode.key))
+              : undefined
+          }
+          onUnfocus={() => unfocusProject(menuProject)}
+          onDeleteProject={onDeleteProject}
         />
-        {onSetProjectLater ? (
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="fungu-canvas-menu-later-project"
-            onClick={() => {
-              closeMenu();
-              onSetProjectLater(menuProject, !laterProjectKeys?.has(menuNode.key));
-            }}
-          >
-            <Clock className="size-3.5" aria-hidden="true" />
-            <span>
-              {intl.formatMessage({
-                id: laterProjectKeys?.has(menuNode.key)
-                  ? "project.canvasResumeFocus"
-                  : "project.canvasMarkLater",
-              })}
-            </span>
-          </button>
-        ) : null}
-        <button
-          type="button"
-          role="menuitem"
-          data-testid="fungu-canvas-menu-unfocus-project"
-          onClick={() => unfocusProject(menuProject)}
-        >
-          <EyeOff className="size-3.5" aria-hidden="true" />
-          <span>{intl.formatMessage({ id: "project.unfocus" })}</span>
-        </button>
-        {onCreateNoteInProject ? (
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="fungu-canvas-menu-add-note-project"
-            onClick={() => {
-              closeMenu();
-              onCreateNoteInProject(menuNode);
-            }}
-          >
-            <StickyNote className="size-3.5" aria-hidden="true" />
-            <span>{intl.formatMessage({ id: "project.canvasAddNote" })}</span>
-          </button>
-        ) : null}
-        <CanvasMoveMenuItem onSelect={openMoveMenu} />
-        {onDeleteProject ? (
-          <CanvasDeleteProjectMenuItem
-            project={menuProject}
-            onDismiss={closeMenu}
-            onDelete={onDeleteProject}
-          />
-        ) : null}
       </div>
     );
   } else if (menu?.kind === "draft" && menuNode?.kind === "draft") {
@@ -696,56 +648,16 @@ export function useCanvasTaskMenu({
         aria-label={intl.formatMessage({ id: "project.canvasMenu" })}
         style={{ left: menu.x, top: menu.y }}
       >
-        <button
-          type="button"
-          role="menuitem"
-          data-testid="fungu-canvas-menu-focus"
-          onClick={() => {
-            closeMenu();
-            onOpenFocus?.();
-          }}
-        >
-          <Target className="size-3.5" aria-hidden="true" />
-          <span>{`${intl.formatMessage({ id: "project.focusDialogTitle" })}...`}</span>
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          data-testid="fungu-canvas-menu-new-group"
-          onClick={() => {
-            closeMenu();
-            onCreateGroup(menu.world);
-          }}
-        >
-          <FolderPlus className="size-3.5" aria-hidden="true" />
-          <span>{intl.formatMessage({ id: "project.canvasNewGroup" })}</span>
-        </button>
-        {onCreateNote ? (
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="fungu-canvas-menu-new-note"
-            onClick={() => {
-              closeMenu();
-              onCreateNote(menu.world);
-            }}
-          >
-            <StickyNote className="size-3.5" aria-hidden="true" />
-            <span>{intl.formatMessage({ id: "project.canvasNewNote" })}</span>
-          </button>
-        ) : null}
-        <button
-          type="button"
-          role="menuitem"
-          data-testid="fungu-canvas-menu-tidy"
-          onClick={() => {
-            closeMenu();
-            onTidy();
-          }}
-        >
-          <LayoutGrid className="size-3.5" aria-hidden="true" />
-          <span>{intl.formatMessage({ id: "project.canvasTidy" })}</span>
-        </button>
+        <CanvasBackgroundMenuItems
+          world={menu.world}
+          closeMenu={closeMenu}
+          onCreateNote={onCreateNote}
+          onCreateChat={onNewChat}
+          onCreateGroup={onCreateGroup}
+          onOpenFocus={onOpenFocus}
+          onTidy={onTidy}
+          onFit={onFit}
+        />
       </div>
     );
   }
