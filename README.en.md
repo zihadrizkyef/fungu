@@ -62,6 +62,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Skill mentions shown by name: canvas, draft rows, queue, titles, and copied text show only the skill name (icon and color on screen, `$name` on the clipboard) instead of the link syntax and path; the message sent to the model is unchanged | [docs/fungu/mention-skill-tampil-nama.md](docs/fungu/mention-skill-tampil-nama.md) | Desktop and Web |
 | Esc in the canvas chat panel: pressing `Esc` closes the panel (the AI keeps running), holding `Esc` for 0.6 s stops the AI with a progress ring on the Stop button; menus and dialogs still close first | [docs/fungu/esc-panel-chat.md](docs/fungu/esc-panel-chat.md) | Desktop |
 | New sessions from a prompt: chats created by the agent (`CreateSession`) appear in the sidebar and canvas without being opened, and inherit the parent permission level, model, and effort (adjustable from the prompt) | [docs/fungu/sesi-baru-ikut-induk.md](docs/fungu/sesi-baru-ikut-induk.md) | Desktop |
+| Medium as default effort: newly picked models and subagents without a level suffix use `medium` (models without `medium` keep their highest level); saved choices are unchanged | [docs/fungu/effort-default.md](docs/fungu/effort-default.md) | Desktop, Web, CLI |
 
 ### Syncing with upstream
 

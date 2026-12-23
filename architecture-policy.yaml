@@ -2372,6 +2372,10 @@ global:
   acceptedUpstreamSnapshot: scripts/architecture/upstream-snapshot.json
 
 exceptions:
+  - id: fungu-effort-default-medium-catalog
+    rule: unmanaged-new-file
+    paths: [apps/zcode-cli/packages/bootstrap/src/app/model-catalog-port.ts]
+    reason: Fungu hanya mengganti aturan effort default agar memakai pickDefaultReasoningLevel dari @zcode/provider (docs/fungu/effort-default.md); owner dan batas modul tidak berubah.
   - id: region-copy-suggested-prompts-edit
     rule: unmanaged-new-file
     paths: [packages/ui/src/v4/featureSuggestedPrompts.ts]

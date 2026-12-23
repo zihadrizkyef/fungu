@@ -140,7 +140,7 @@ describe("createModelCatalogPort", () => {
     expect(port.listModels().every((entry) => entry.current === false)).toBe(true);
   });
 
-  it("defaults the reasoning level to the last value (same rule as the GUI picker's toModelOption)", () => {
+  it("defaults the reasoning level to medium (same rule as the GUI picker's toModelOption)", () => {
     const fake = fakeRegistry([ZHIPU]);
     const port = createModelCatalogPort({
       registry: fake.registry,
@@ -152,7 +152,7 @@ describe("createModelCatalogPort", () => {
       modelId: "glm-5.3",
       providerLabel: "Zhipu",
       reasoningLevels: ["low", "medium", "high"],
-      defaultReasoningLevel: "high",
+      defaultReasoningLevel: "medium",
       contextWindow: 200_000,
     });
   });
