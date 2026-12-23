@@ -533,6 +533,7 @@ const enUS: Record<string, string> = {
   "project.canvasNoteDelete": "Delete",
   "project.canvasNoteToggleCheckbox": "Toggle checkbox",
   "project.canvasNoteDeleted": "Note deleted",
+  "project.canvasPasteTooLong": "Text is too long for a note. Nothing was pasted.",
   "project.canvasColor": "Color",
   "project.canvasColorDefault": "Default",
   "project.canvasColorRed": "Red",

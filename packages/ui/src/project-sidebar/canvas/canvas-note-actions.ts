@@ -36,6 +36,8 @@ export interface CanvasNoteActions {
   clearEditingNote(): void;
   /** Dengan `world` catatan berada di titik kursor; tanpa itu mengikuti susunan induknya. */
   createNote(parent: CanvasNode | null, world?: CanvasPoint): void;
+  /** Catatan berisi teks tempelan: terpilih tanpa mode edit, satu langkah Urungkan. */
+  pasteNote(parent: CanvasNode | null, world: CanvasPoint, text: string, height: number): void;
   startNoteEdit(note: CanvasNote): void;
   commitNoteEdit(note: CanvasNote, text: string): void;
   deleteNote(note: CanvasNote): void;
@@ -67,17 +69,18 @@ export function useCanvasNoteActions({
     [storedNotes, storageScope],
   );
 
-  const createNote = useCallback(
-    (parent: CanvasNode | null, world?: CanvasPoint) => {
+  /** Menyimpan catatan di induknya lalu memilih dan memperlihatkannya. */
+  const placeNote = useCallback(
+    (parent: CanvasNode | null, world: CanvasPoint | undefined, text: string, height: number) => {
       const projectId = parent?.kind === "project" ? (parent.project?.id ?? null) : null;
       const note = addNote({
         scope: storageScope,
         projectId,
-        text: "",
+        text,
         x: world?.x ?? 0,
         y: world?.y ?? 0,
         width: CANVAS_SIZES.noteWidth,
-        height: CANVAS_SIZES.noteHeight,
+        height,
         auto: !world,
       });
       const key = `note:${note.id}`;
@@ -87,10 +90,29 @@ export function useCanvasNoteActions({
       }
       if (parent) expand([parent.key]);
       setSelectedKey(key);
-      setEditingNoteId(note.id);
       reveal(key);
+      return note.id;
     },
     [addNote, expand, reveal, setSelectedKey, storageScope],
+  );
+
+  const createNote = useCallback(
+    (parent: CanvasNode | null, world?: CanvasPoint) => {
+      setEditingNoteId(placeNote(parent, world, "", CANVAS_SIZES.noteHeight));
+    },
+    [placeNote],
+  );
+
+  const pasteNote = useCallback(
+    (parent: CanvasNode | null, world: CanvasPoint, text: string, height: number) => {
+      const id = placeNote(parent, world, text, height);
+      record(() => {
+        if (!removeNote(id)) return;
+        setEditingNoteId((current) => (current === id ? null : current));
+        setSelectedKey(releaseSelection(`note:${id}`));
+      });
+    },
+    [placeNote, record, removeNote, setSelectedKey],
   );
 
   const startNoteEdit = useCallback(
@@ -142,6 +164,7 @@ export function useCanvasNoteActions({
     editingNoteId,
     clearEditingNote,
     createNote,
+    pasteNote,
     startNoteEdit,
     commitNoteEdit,
     deleteNote,

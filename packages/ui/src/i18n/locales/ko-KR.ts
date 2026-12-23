@@ -354,6 +354,7 @@ const koKR: Record<string, string> = {
   "project.canvasNoteDelete": "삭제",
   "project.canvasNoteToggleCheckbox": "체크박스 전환",
   "project.canvasNoteDeleted": "메모 삭제됨",
+  "project.canvasPasteTooLong": "텍스트가 너무 길어 메모로 만들 수 없습니다. 붙여넣지 않았습니다.",
   "project.canvasColor": "색상",
   "project.canvasColorDefault": "기본",
   "project.canvasColorRed": "빨간색",

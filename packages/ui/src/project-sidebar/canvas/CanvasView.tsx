@@ -36,6 +36,7 @@ import {
 } from "@/project-sidebar/canvas/canvas-model.js";
 import { useCanvasNodeInteractions } from "@/project-sidebar/canvas/canvas-node-interactions.js";
 import { useCanvasNotePaletteSync } from "@/project-sidebar/canvas/canvas-note-palette.js";
+import { useCanvasPaste } from "@/project-sidebar/canvas/canvas-paste.js";
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
 import { useCanvasTaskRename } from "@/project-sidebar/canvas/canvas-task-rename.js";
@@ -240,6 +241,7 @@ export const CanvasView = memo(function CanvasView({
     editingNoteId,
     clearEditingNote,
     createNote,
+    pasteNote,
     startNoteEdit,
     commitNoteEdit,
     deleteNote,
@@ -601,6 +603,16 @@ export const CanvasView = memo(function CanvasView({
     canCreateInProject: Boolean(onCreateTaskInProject),
     onNodeDoubleClick: handleDoubleClick,
     onPress: handlePress,
+  });
+  // Fungu: tempel teks menjadi catatan (docs/fungu/kanvas-nyaman.md Tahap 3).
+  useCanvasPaste({
+    containerRef,
+    modelRef,
+    cameraRef,
+    positionsRef,
+    dragCleanupRef,
+    dockDragging: dock.drag !== null,
+    pasteNote,
   });
   const dragPlan = feedback?.kind === "node" ? feedback.plan : null;
   const groupPicks = (keys: readonly string[]) => {

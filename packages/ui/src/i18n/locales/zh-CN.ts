@@ -606,6 +606,7 @@ const zhCN: Record<string, string> = {
   "project.canvasNoteDelete": "删除",
   "project.canvasNoteToggleCheckbox": "切换复选框",
   "project.canvasNoteDeleted": "便签已删除",
+  "project.canvasPasteTooLong": "文本过长，无法放入便签。未粘贴任何内容。",
   "project.canvasColor": "颜色",
   "project.canvasColorDefault": "默认",
   "project.canvasColorRed": "红色",

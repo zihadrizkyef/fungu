@@ -353,6 +353,7 @@ const ruRU: Record<string, string> = {
   "project.canvasNoteDelete": "Удалить",
   "project.canvasNoteToggleCheckbox": "Переключить флажок",
   "project.canvasNoteDeleted": "Заметка удалена",
+  "project.canvasPasteTooLong": "Текст слишком длинный для заметки. Ничего не вставлено.",
   "project.canvasColor": "Цвет",
   "project.canvasColorDefault": "По умолчанию",
   "project.canvasColorRed": "Красный",

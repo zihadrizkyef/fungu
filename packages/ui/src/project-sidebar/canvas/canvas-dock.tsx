@@ -14,11 +14,9 @@ import {
 import { Folder, MessageSquare, StickyNote } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import { readCanvasReservedRightPx } from "@/project-sidebar/canvas/canvas-fit.js";
 import { canvasNodeLabel } from "@/project-sidebar/canvas/canvas-grouping.js";
 import {
   CANVAS_SIZES,
-  canvasBounds,
   type CanvasModel,
   type CanvasNode,
   type CanvasNodeSize,
@@ -31,9 +29,13 @@ import { startCanvasCreateDrag } from "@/project-sidebar/canvas/canvas-pointer-d
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
 import type { CanvasTreeActions } from "@/project-sidebar/canvas/canvas-tree-actions.js";
 import {
-  CANVAS_DOT_SIZE_PX,
-  snapToCanvasGrid,
-} from "@/project-sidebar/canvas/canvas-view-config.js";
+  canvasBranchNode,
+  canvasClientToWorld,
+  canvasFreeSpot,
+  canvasVisibleCenter,
+  isCanvasSurface,
+} from "@/project-sidebar/canvas/canvas-place.js";
+import { snapToCanvasGrid } from "@/project-sidebar/canvas/canvas-view-config.js";
 import type { CanvasSpacePanState } from "@/project-sidebar/canvas/canvas-window-keys.js";
 
 type CanvasDockKind = "note" | "chat" | "group";
@@ -46,60 +48,6 @@ const DOCK_ITEMS = [
 
 const NOTE_SIZE = { width: CANVAS_SIZES.noteWidth, height: CANVAS_SIZES.noteHeight };
 const GROUP_SIZE = { width: CANVAS_SIZES.projectWidth, height: CANVAS_SIZES.groupHeight };
-
-/** Jarak minimum node baru dari node lain. */
-const FREE_SPOT_GAP_PX = 8;
-const FREE_SPOT_MAX_RINGS = 120;
-
-interface Rect extends CanvasPoint, CanvasNodeSize {}
-
-/**
- * Titik grid kosong terdekat dari `desired` (sudut kiri atas). Deterministik: cincin demi cincin,
- * jarak seri dimenangkan yang lebih dulu diperiksa.
- */
-function findFreeSpot(
-  obstacles: readonly Rect[],
-  desired: CanvasPoint,
-  size: CanvasNodeSize,
-): CanvasPoint | null {
-  const origin = snapToCanvasGrid(desired);
-  const free = (x: number, y: number) =>
-    !obstacles.some(
-      (item) =>
-        x < item.x + item.width + FREE_SPOT_GAP_PX &&
-        x + size.width + FREE_SPOT_GAP_PX > item.x &&
-        y < item.y + item.height + FREE_SPOT_GAP_PX &&
-        y + size.height + FREE_SPOT_GAP_PX > item.y,
-    );
-  let best: CanvasPoint | null = null;
-  let bestSteps = Number.POSITIVE_INFINITY;
-  // Cincin ke-r tidak punya titik yang lebih dekat dari r langkah.
-  for (let ring = 0; ring <= FREE_SPOT_MAX_RINGS && ring < bestSteps; ring += 1) {
-    for (let dy = -ring; dy <= ring; dy += 1) {
-      // Baris tepi diperiksa penuh, baris tengah hanya kedua ujungnya.
-      const stride = Math.abs(dy) === ring ? 1 : ring * 2;
-      for (let dx = -ring; dx <= ring; dx += stride) {
-        const steps = Math.hypot(dx, dy);
-        if (steps >= bestSteps) continue;
-        const x = origin.x + dx * CANVAS_DOT_SIZE_PX;
-        const y = origin.y + dy * CANVAS_DOT_SIZE_PX;
-        if (!free(x, y)) continue;
-        best = { x, y };
-        bestSteps = steps;
-      }
-    }
-  }
-  return best;
-}
-
-/** Permukaan kanvas (latar dan isi scene), bukan HUD, zoom, bar, menu, atau kartu baca. */
-function isCanvasSurface(target: Element, container: HTMLElement): boolean {
-  if (!container.contains(target)) return false;
-  return (
-    target === container ||
-    target.closest(".fungu-canvas-scene, .fungu-canvas-dots, .fungu-canvas-empty") !== null
-  );
-}
 
 /** Latar = permukaan kanvas tanpa node atau tombol di bawahnya. */
 function isCanvasBackground(target: EventTarget, container: HTMLElement): boolean {
@@ -154,44 +102,20 @@ export function useCanvasDock(options: CanvasDockOptions) {
 
   const toWorld = useCallback((client: CanvasPoint): CanvasPoint | null => {
     const { containerRef, cameraRef } = optionsRef.current;
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return null;
-    const { x, y, k } = cameraRef.current;
-    return { x: (client.x - rect.left - x) / k, y: (client.y - rect.top - y) / k };
+    const container = containerRef.current;
+    return container ? canvasClientToWorld(container, cameraRef.current, client) : null;
   }, []);
 
   /** Titik kosong terdekat dari tengah area yang tidak tertutup panel chat. */
-  const centerSpot = useCallback(
-    (size: CanvasNodeSize, shift: number): CanvasPoint | undefined => {
-      const { containerRef, modelRef, positionsRef } = optionsRef.current;
-      const element = containerRef.current;
-      const model = modelRef.current;
-      if (!element || !model) return undefined;
-      const rect = element.getBoundingClientRect();
-      const center = toWorld({
-        x: rect.left + (rect.width - readCanvasReservedRightPx(element)) / 2,
-        y: rect.top + rect.height / 2,
-      });
-      if (!center) return undefined;
-      const obstacles = model.nodes.map((node): Rect => {
-        // Kelompok baru ikut alur tata letak: node tanpa posisi tersimpan bisa turun sejauh `shift`.
-        const auto = node.kind === "note" ? node.note.auto : !positionsRef.current[node.key];
-        return {
-          x: node.x,
-          y: node.y,
-          width: node.width,
-          height: node.height + (auto ? shift : 0),
-        };
-      });
-      const desired = { x: center.x - size.width / 2, y: center.y - size.height / 2 };
-      const bounds = canvasBounds(model);
-      return (
-        findFreeSpot(obstacles, desired, size) ??
-        snapToCanvasGrid({ x: desired.x, y: bounds.y + bounds.height + shift + CANVAS_DOT_SIZE_PX })
-      );
-    },
-    [toWorld],
-  );
+  const centerSpot = useCallback((size: CanvasNodeSize, shift: number): CanvasPoint | undefined => {
+    const { containerRef, cameraRef, modelRef, positionsRef } = optionsRef.current;
+    const element = containerRef.current;
+    const model = modelRef.current;
+    if (!element || !model) return undefined;
+    const center = canvasVisibleCenter(element, cameraRef.current);
+    const desired = { x: center.x - size.width / 2, y: center.y - size.height / 2 };
+    return canvasFreeSpot(model, positionsRef.current, desired, size, shift);
+  }, []);
 
   /**
    * `holder` = node tempat melepas: hasilnya masuk ke sana mengikuti susunan pohon. Tanpa itu
@@ -203,7 +127,7 @@ export function useCanvasDock(options: CanvasDockOptions) {
         optionsRef.current;
       const model = modelRef.current;
       if (!model) return;
-      const branch = model.branch === null ? null : (model.allNodes.get(model.branch) ?? null);
+      const branch = canvasBranchNode(model);
       if (kind === "chat") {
         // Chat belum punya node sampai pesan pertama, jadi titik lepasnya tidak disimpan.
         const target = holder ?? branch;

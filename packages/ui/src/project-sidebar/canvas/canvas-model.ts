@@ -29,7 +29,7 @@ export const CANVAS_SIZES = {
 } as const;
 
 /** Lebar huruf dalam em untuk judul semi-tebal; sengaja sedikit di atas font sistem. */
-function canvasCharEm(char: string): number {
+export function canvasCharEm(char: string): number {
   if (/[ijlI.,:;'|!]/.test(char)) return 0.33;
   if (/[ frt()[\]{}\-/\\"]/.test(char)) return 0.44;
   if (/[MW@%]/.test(char)) return 0.98;

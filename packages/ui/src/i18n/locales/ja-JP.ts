@@ -364,6 +364,7 @@ const jaJP: Record<string, string> = {
   "project.canvasNoteDelete": "削除",
   "project.canvasNoteToggleCheckbox": "チェックボックスを切り替え",
   "project.canvasNoteDeleted": "メモを削除しました",
+  "project.canvasPasteTooLong": "テキストが長すぎてメモにできません。何も貼り付けていません。",
   "project.canvasColor": "色",
   "project.canvasColorDefault": "デフォルト",
   "project.canvasColorRed": "赤",

@@ -72,6 +72,7 @@ dilakukan manual (pilih teks → tempel di composer).
 | --- | --- |
 | Klik kanan latar → **Catatan baru** | Membuat catatan bebas di titik kursor dan langsung masuk mode edit. Item baru di menu latar, di bawah **Tambah project**. |
 | Klik kanan node project → **Catatan baru** | Membuat catatan menempel ke project itu, di **kiri** node project (catatan berikutnya menumpuk ke bawah) supaya garisnya tidak menembus kolom chat, lalu mode edit. Node **Tanpa proyek** tidak punya item ini (pakai menu latar). |
+| Tempel teks (`Ctrl+V`) saat fokus di kanvas atau tidak di mana-mana | Catatan berisi teks itu, berpusat di titik mouse di atas kanvas (selain itu tengah area terlihat) atau titik kosong terdekat; di cabang masuk cabang. Terpilih tanpa mode edit; `Ctrl+Z` menghapusnya. Tinggi mengikuti perkiraan jumlah baris sampai batas node; sisanya dipotong elipsis (lengkap di tooltip dan mode edit). Lebih dari 50.000 karakter ditolak dengan pemberitahuan. Clipboard tanpa teks diabaikan. |
 | Klik catatan | Memilih (outline fokus). **Tidak** membuka chat dan tidak mengubah panel kanan. |
 | Klik dua kali / Enter / F2 | Mode edit: isi node menjadi `textarea` polos. Esc atau klik di luar menyimpan. Isi kosong saat keluar edit = catatan dihapus (tanpa toast; tidak ada yang hilang). |
 | Seret / resize | Sama dengan node lain. Batas ukuran sama (120×36 – 640×360). |
