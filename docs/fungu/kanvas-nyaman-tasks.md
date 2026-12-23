@@ -23,12 +23,12 @@
 | K2 | Urungkan untuk Arsipkan, Lepas fokus, Selesaikan | 1 | done (2026-12-23) | K1 |
 | K3 | Muat semua dan zoom menghormati panel chat | 1 | done (2026-12-23) | K1 |
 | K4 | Lebar node mengikuti nama, elipsis, dan ukuran tombol node | 1 | done (2026-12-23) | K3 |
-| K5 | Geser dengan tombol tengah dan Spasi | 1 | dikerjakan | K4 |
+| K5 | Geser dengan tombol tengah dan Spasi | 1 | done (2026-12-23) | K4 |
 | K6 | Ganti nama chat langsung di node | 3 | todo | K12 |
 | K7 | Warna catatan dan kelompok | 3 | todo | K6 |
 | K8 | Tempel teks menjadi catatan | 3 | todo | K7 |
 | K9 | Mockup interaktif tahap 2 | 2 | done (2026-12-23) | - |
-| K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | todo | K5 |
+| K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | dikerjakan | K5 |
 | K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | todo | K10 |
 | K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | todo | K11 |
 | K13 | Mockup tampilan untuk banyak project | 4 | done (2026-12-23) | - |
@@ -209,3 +209,7 @@ Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.htm
 - 2026-12-23: K3 selesai; `CanvasView.tsx` turun ke 738 baris. Ketiga pemeriksaan lulus.
 - 2026-12-23: K4 selesai. Orkestrator membetulkan lebar saudara yang menyempit saat satu node di-resize. Uji jendela:
   periksa node yang melebar terhadap anak berposisi manual, dan handel resize atas/bawah yang kini di luar border.
+- 2026-12-23: K5 selesai. K1-K5 diuji di Fungu Dev dengan input mouse/keyboard CDP dan lulus: Urungkan untuk geser, ubah
+  ukuran, pindah induk, Rapikan, Selesaikan, Lepas fokus, dan Arsipkan; `Ctrl+Z` di composer tidak menyentuh kanvas; Muat
+  semua dengan panel terbuka dan tertutup; geser tombol tengah dan Spasi di atas node; Spasi singkat tetap membuka chat.
+  Belum diuji di jendela: Urungkan untuk kelompokkan, keluarkan, hapus kelompok, dan hapus catatan.

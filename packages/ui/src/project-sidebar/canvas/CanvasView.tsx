@@ -16,7 +16,7 @@ import { CanvasBranchBar } from "@/project-sidebar/canvas/canvas-branch-bar.js";
 import { useCanvasBranchTransition } from "@/project-sidebar/canvas/canvas-branch-transition.js";
 import { buildCanvasModel } from "@/project-sidebar/canvas/canvas-build.js";
 import { useCanvasNodeDrag } from "@/project-sidebar/canvas/canvas-node-drag.js";
-import { useCanvasWindowKeys } from "@/project-sidebar/canvas/canvas-window-keys.js";
+import { useCanvasSpacePan, useCanvasWindowKeys } from "@/project-sidebar/canvas/canvas-window-keys.js";
 import { useCanvasReveal } from "@/project-sidebar/canvas/canvas-reveal.js";
 import { useCanvasPicks } from "@/project-sidebar/canvas/canvas-picks.js";
 import { CanvasGroupingOverlay } from "@/project-sidebar/canvas/canvas-grouping-overlay.js";
@@ -534,8 +534,16 @@ export const CanvasView = memo(function CanvasView({
 
   useCanvasWindowKeys({ leaveBranch, onOpenCommandCenter });
 
-  const { draggingKey, resizingKey, panning, feedback, handlePointerDown } = useCanvasNodeDrag({
+  const { spaceHeld, spacePanRef } = useCanvasSpacePan({
     containerRef,
+    modelRef,
+    dragCleanupRef,
+    activateNode,
+  });
+
+  const nodeDrag = useCanvasNodeDrag({
+    containerRef,
+    spacePanRef,
     picks,
     treeActions,
     modelRef,
@@ -561,6 +569,7 @@ export const CanvasView = memo(function CanvasView({
     },
     onNodeClick: activateNode,
   });
+  const { draggingKey, resizingKey, panning, feedback } = nodeDrag;
   const dragPlan = feedback?.kind === "node" ? feedback.plan : null;
   const groupPicks = (keys: readonly string[]) => {
     picks.clear();
@@ -593,12 +602,14 @@ export const CanvasView = memo(function CanvasView({
       className={cn(
         "fungu-canvas",
         panning && "is-panning",
+        spaceHeld && "is-space-pan",
         picks.picked.size > 0 && "is-picking",
         picks.toolActive && "is-grouping",
         feedback && "is-dragging-node",
       )}
       data-testid="fungu-canvas"
-      onPointerDown={handlePointerDown}
+      onPointerDown={nodeDrag.handlePointerDown}
+      {...nodeDrag.forcedPanHandlers}
       onDoubleClick={picks.picked.size > 0 ? undefined : handleDoubleClick}
       onContextMenu={handleContextMenu}
     >

@@ -1851,3 +1851,15 @@
 .fungu-canvas-node.is-selected .text-skill-node-foreground {
   color: inherit;
 }
+
+/* ---------- Geser paksa: Spasi ditahan atau tombol tengah (kanvas-nyaman.md butir 8) ---------- */
+
+.fungu-canvas.is-space-pan,
+.fungu-canvas.is-space-pan .fungu-canvas-scene *:not(input, textarea) {
+  cursor: grab;
+}
+
+.fungu-canvas.is-panning,
+.fungu-canvas.is-panning .fungu-canvas-scene *:not(input, textarea) {
+  cursor: grabbing;
+}

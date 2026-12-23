@@ -35,6 +35,8 @@ export interface CanvasPointerDragInput {
   resizeEdge: CanvasResizeEdge | null;
   /** Menarik kotak di latar alih-alih menggeser kanvas. */
   box: boolean;
+  /** Geser paksa (tombol tengah, atau Spasi + tombol kiri): selalu pan dan tidak pernah jadi klik. */
+  forced?: boolean;
 }
 
 export interface CanvasPointerDragHandlers {
@@ -100,14 +102,14 @@ function resizeNode(
  *
  * Hanya mengelola state transien pointer; semua state kanvas tetap dimiliki CanvasView
  * lewat handler. Mengembalikan fungsi pembersih listener, atau null bila pointer bukan
- * tombol kiri.
+ * tombol kiri (kecuali geser paksa).
  */
 export function startCanvasPointerDrag(
   input: CanvasPointerDragInput,
   handlers: CanvasPointerDragHandlers,
 ): (() => void) | null {
-  const { event, node, resizeEdge, box } = input;
-  if (event.button !== 0) return null;
+  const { event, node, resizeEdge, box, forced = false } = input;
+  if (!forced && event.button !== 0) return null;
   const mode: CanvasDragMode = box ? "box" : !node ? "pan" : resizeEdge ? "resize" : "node";
   const camera = handlers.getCamera();
   const state: CanvasDragState = {
@@ -174,7 +176,7 @@ export function startCanvasPointerDrag(
     if (pointerId !== state.pointerId) return;
     cleanup();
     handlers.onEnd();
-    if (!state.moved) handlers.onClick(state.mode, state.key, modifiers);
+    if (!state.moved && !forced) handlers.onClick(state.mode, state.key, modifiers);
   };
 
   const onPointerUp = (upEvent: PointerEvent) => {

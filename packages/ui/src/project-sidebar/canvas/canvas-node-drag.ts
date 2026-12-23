@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type Dispatch,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
   type SetStateAction,
@@ -42,9 +43,26 @@ import type {
   CanvasTreeActions,
 } from "@/project-sidebar/canvas/canvas-tree-actions.js";
 import { snapToCanvasGrid } from "@/project-sidebar/canvas/canvas-view-config.js";
+import type { CanvasSpacePanState } from "@/project-sidebar/canvas/canvas-window-keys.js";
 
 /** Kotak lebih kecil dari ini dianggap geseran tidak sengaja, bukan kelompok kosong. */
 const CANVAS_EMPTY_BOX_MIN_PX = 24;
+
+/** Kotak teks yang sedang diedit tetap menerima pointer apa adanya. */
+const CANVAS_TEXT_EDIT_SELECTOR =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+/**
+ * Permukaan geser = latar dan isi scene (node, tombol node, centang). Kartu baca draf, menu, HUD,
+ * dan bar mengambang berada di luar scene, jadi tidak ikut.
+ */
+function isCanvasPanSurface(event: ReactMouseEvent<HTMLDivElement>): boolean {
+  const { target, currentTarget } = event;
+  // contains: peristiwa dari portal (dialog) juga merambat lewat React ke kanvas.
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return false;
+  if (target.closest(CANVAS_TEXT_EDIT_SELECTOR)) return false;
+  return target === currentTarget || target.closest(".fungu-canvas-scene") !== null;
+}
 
 /** Yang sedang terjadi pada seretan; titik relatif terhadap kanvas. */
 export type CanvasDragFeedback =
@@ -80,6 +98,7 @@ export interface CanvasNodeDragOptions {
   positionsRef: RefObject<CanvasPositions>;
   sizesRef: RefObject<CanvasSizes>;
   dragCleanupRef: RefObject<(() => void) | null>;
+  spacePanRef: RefObject<CanvasSpacePanState>;
   userAdjustedRef: RefObject<boolean>;
   setPositions: Dispatch<SetStateAction<CanvasPositions>>;
   setSizes: Dispatch<SetStateAction<CanvasSizes>>;
@@ -112,6 +131,8 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
   const [panning, setPanning] = useState(false);
   const [feedback, setFeedback] = useState<CanvasDragFeedback | null>(null);
   const planRef = useRef<CanvasDropPlan | null>(null);
+  /** Penekanan terakhir adalah geser paksa: `click` bawaan sesudahnya dibuang. */
+  const suppressClickRef = useRef(false);
   const {
     containerRef,
     picks,
@@ -121,6 +142,7 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
     positionsRef,
     sizesRef,
     dragCleanupRef,
+    spacePanRef,
     userAdjustedRef,
     setPositions,
     setSizes,
@@ -294,19 +316,21 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
     [clear, groupNodes, moveNodes, restorePlacements, takeOutNodes],
   );
 
-  const handlePointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0 || dragCleanupRef.current) return;
+  const startPress = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>, forced: boolean) => {
+      if (dragCleanupRef.current) return;
       const target = event.target as HTMLElement;
       // Tombol node punya aksi sendiri; editor nama/catatan harus menerima klik dan seleksi teks.
-      if (target.closest("button, input, textarea")) return;
-      const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
+      // Geser paksa melewati keduanya (permukaannya sudah disaring isCanvasPanSurface).
+      if (!forced && (event.button !== 0 || target.closest("button, input, textarea"))) return;
+      // Geser paksa diperlakukan seperti menekan latar: tanpa node, alat, atau kotak.
+      const nodeElement = forced ? null : target.closest<HTMLElement>("[data-canvas-node-key]");
       const key = nodeElement?.dataset.canvasNodeKey;
-      const tool = toolRef.current;
+      const tool = !forced && toolRef.current;
       const ctrlKey = event.ctrlKey || event.metaKey;
       // Alat Buat kelompok: menekan di mana saja, termasuk di atas node, memulai kotak.
       const node = key && !tool ? (modelRef.current?.nodeByKey.get(key) ?? null) : null;
-      const box = !node && (tool || event.shiftKey || ctrlKey);
+      const box = !forced && !node && (tool || event.shiftKey || ctrlKey);
       const purpose = !tool && event.shiftKey ? "pick" : "group";
       onPress(node);
       // Handel tepi node memulai resize, bukan geser node (docs/fungu/kanvas.md).
@@ -322,7 +346,7 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
           ? startResize(node.key)
           : null;
       dragCleanupRef.current = startCanvasPointerDrag(
-        { event, node, resizeEdge, box },
+        { event, node, resizeEdge, box, forced },
         {
           getCamera: () => cameraRef.current,
           onStart: (mode, startKey) => {
@@ -472,5 +496,64 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
     ],
   );
 
-  return { draggingKey, resizingKey, panning, feedback, handlePointerDown };
+  const handlePointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => startPress(event, false),
+    [startPress],
+  );
+
+  const isForcedPress = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) =>
+      (event.button === 1 || (event.button === 0 && spacePanRef.current.held)) &&
+      isCanvasPanSurface(event),
+    [spacePanRef],
+  );
+
+  // Fase capture: geser paksa harus menang sebelum node, tombol, atau bar menerima penekanan.
+  const handlePointerDownCapture = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!dragCleanupRef.current) suppressClickRef.current = false;
+      if (!isForcedPress(event)) return;
+      event.stopPropagation();
+      suppressClickRef.current = event.button === 0;
+      if (spacePanRef.current.held) spacePanRef.current.used = true;
+      startPress(event, true);
+    },
+    [dragCleanupRef, isForcedPress, spacePanRef, startPress],
+  );
+
+  /*
+   * preventDefault di pointerdown tidak cukup untuk mematikan autoscroll tombol tengah, jadi
+   * dicegah di mousedown. Untuk Spasi + klik kiri ini juga menahan fokus agar tidak pindah.
+   */
+  const handleMouseDownCapture = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      // Tombol kiri yang ditekan saat menyeret dengan tombol tengah bukan klik.
+      if (event.button === 0 && (event.buttons & 4) !== 0) suppressClickRef.current = true;
+      if (isForcedPress(event)) event.preventDefault();
+    },
+    [isForcedPress],
+  );
+
+  const handleClickCapture = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    // detail 0 = klik dari keyboard, tidak berhubungan dengan geseran.
+    if (!suppressClickRef.current || event.detail === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
+
+  const handleAuxClickCapture = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    if (event.button !== 1 || !isCanvasPanSurface(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
+
+  const forcedPanHandlers = {
+    onPointerDownCapture: handlePointerDownCapture,
+    onMouseDownCapture: handleMouseDownCapture,
+    onClickCapture: handleClickCapture,
+    onDoubleClickCapture: handleClickCapture,
+    onAuxClickCapture: handleAuxClickCapture,
+  };
+
+  return { draggingKey, resizingKey, panning, feedback, handlePointerDown, forcedPanHandlers };
 }

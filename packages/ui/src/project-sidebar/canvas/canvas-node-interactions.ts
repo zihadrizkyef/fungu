@@ -184,6 +184,8 @@ export function useCanvasNodeInteractions({
       }
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
+      // Spasi mengaktifkan node saat dilepas tanpa geseran (useCanvasSpacePan).
+      if (event.key === " ") return;
       activateNode(node);
     },
     [activateNode, createGroup, enterBranch, modelRef, renameGroup, selectedKey, startNoteEdit],
