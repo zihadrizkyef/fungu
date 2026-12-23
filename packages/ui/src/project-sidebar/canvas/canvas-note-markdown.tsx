@@ -11,13 +11,11 @@
  * Tanpa dependensi Markdown: parser kecil di bawah cukup untuk tiga bentuk itu dan tidak
  * menambah pustaka baru ke bundle.
  */
+import { MentionInlineText } from "@/mentions/mentionChip.js";
 import { Fragment, type ReactNode } from "react";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import {
-  useCanvasNoteStore,
-  type CanvasNote,
-} from "@/project-sidebar/canvas/canvas-note-store.js";
+import { useCanvasNoteStore, type CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 
 /**
  * Satu lintasan untuk kedua bentuk tautan: `[teks](url)` didahulukan supaya URL di dalam
@@ -147,7 +145,7 @@ export function CanvasNoteMarkdown({ note }: CanvasNoteMarkdownProps) {
           {segment.label}
         </button>
       ) : (
-        <Fragment key={`${lineKey}-text-${index}`}>{segment.text}</Fragment>
+        <MentionInlineText key={`${lineKey}-text-${index}`} text={segment.text} />
       ),
     );
 
@@ -166,9 +164,7 @@ export function CanvasNoteMarkdown({ note }: CanvasNoteMarkdownProps) {
             aria-checked={checked}
             aria-label={checkboxLabel}
             className={
-              checked
-                ? "fungu-canvas-note-checkbox is-checked"
-                : "fungu-canvas-note-checkbox"
+              checked ? "fungu-canvas-note-checkbox is-checked" : "fungu-canvas-note-checkbox"
             }
             onPointerDown={stopPointer}
             onDoubleClick={stopPointer}
@@ -182,8 +178,7 @@ export function CanvasNoteMarkdown({ note }: CanvasNoteMarkdownProps) {
               const next = toggleCanvasNoteCheckbox(latest, lineIndex);
               if (next !== null) updateNoteText(note.id, next);
             }}
-          />
-          {" "}
+          />{" "}
           {renderInline(parseInlineSegments(rest), `${lineKey}-checkbox`)}
         </>
       );
@@ -197,8 +192,7 @@ export function CanvasNoteMarkdown({ note }: CanvasNoteMarkdownProps) {
           {indent}
           <span className="fungu-canvas-note-bullet" aria-hidden="true">
             •
-          </span>
-          {" "}
+          </span>{" "}
           {renderInline(parseInlineSegments(rest), `${lineKey}-bullet`)}
         </>
       );

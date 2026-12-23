@@ -3,6 +3,7 @@
 // 消费者：zcodeTaskServiceAdapter/zcodeSessionProjection/zcodeTaskIndexSyncer、
 // CLI bootstrap session-mapper。textFromZCodeMessageParts 已迁
 // zcode-protocol-legacy-types.ts（幸存面）。本文件与旧投影栈同生命周期。
+import { readableTitleText } from "./session-title-text.js";
 import type { ZCodeSessionGoal } from "./zcode-protocol/index.js";
 import { getConversationMessageProjectionPolicy } from "./conversation-message-projection-policy.js";
 import {
@@ -238,7 +239,7 @@ export function resolveZCodeVisibleSessionTitle(input: {
     !isZCodeGoalContinuationReminderText(normalizedTitle) &&
     !isZCodeGoalStateReminderText(normalizedTitle)
   ) {
-    return normalizedTitle;
+    return readableTitleText(normalizedTitle);
   }
 
   const firstUser = input.messages.find(
@@ -249,12 +250,12 @@ export function resolveZCodeVisibleSessionTitle(input: {
   );
   const firstUserText = textFromZCodeMessageParts(firstUser?.parts ?? []).trim();
   if (firstUserText) {
-    return firstUserText.slice(0, 80);
+    return readableTitleText(firstUserText).slice(0, 80);
   }
 
   const objective = input.target?.objective.trim() ?? "";
   if (objective) {
-    return objective.slice(0, 80);
+    return readableTitleText(objective).slice(0, 80);
   }
 
   return input.fallback ?? "New session";

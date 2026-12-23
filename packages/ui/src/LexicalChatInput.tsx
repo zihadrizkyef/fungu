@@ -14,7 +14,10 @@
  * 2. ChatComposerPasteEvent 收口为本文件导出的结构类型；
  * 3. mention 面板用 enableMentionPanel 控制；slash command 始终读取 CLI workspace catalog。
  */
-import { $getPromptMarkdown } from "@/mentions/promptSerialization.js";
+import {
+  $createPromptNodesFromMarkdown,
+  $getPromptMarkdown,
+} from "@/mentions/promptSerialization.js";
 import { PromptClipboardPlugin } from "@/mentions/PromptClipboardPlugin.js";
 import {
   resolveComposerKeyAction,
@@ -221,52 +224,10 @@ function replaceEditorText(editor: LexicalEditor, text: string) {
       // Lexical getTextContent() 用 \n\n 分隔段落，对称处理防止换行翻倍
       for (const line of text.split("\n\n")) {
         const paragraph = $createParagraphNode();
-        if (line) {
-          paragraph.append($createTextNode(line));
-        }
+        paragraph.append(...$createPromptNodesFromMarkdown(line));
         root.append(paragraph);
       }
 
-      root.getLastChild()?.selectEnd();
-    },
-    { tag: PROGRAMMATIC_UPDATE_TAG },
-  );
-}
-
-const INLINE_PLUGIN_MENTION_PATTERN =
-  /\[@((?:\\.|[^\]])+)\]\(plugin:\/\/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+)\)/g;
-
-function replaceEditorTextWithPluginMentions(editor: LexicalEditor, text: string) {
-  editor.update(
-    () => {
-      const root = $getRoot();
-      root.clear();
-      for (const line of text.split("\n\n")) {
-        const paragraph = $createParagraphNode();
-        let cursor = 0;
-        for (const match of line.matchAll(INLINE_PLUGIN_MENTION_PATTERN)) {
-          const start = match.index ?? 0;
-          if (start > cursor) paragraph.append($createTextNode(line.slice(cursor, start)));
-          const markdown = match[0];
-          const label = match[1]?.replaceAll("\\]", "]").replaceAll("\\[", "[") ?? "";
-          const pluginId = match[2] ?? "";
-          paragraph.append(
-            $createPromptMentionNode({
-              id: `plugin:${pluginId}`,
-              category: "plugins",
-              label,
-              value: pluginId,
-              markdown,
-              data: { pluginId },
-            }),
-          );
-          cursor = start + markdown.length;
-        }
-        if (cursor < line.length || paragraph.getChildrenSize() === 0) {
-          paragraph.append($createTextNode(line.slice(cursor)));
-        }
-        root.append(paragraph);
-      }
       root.getLastChild()?.selectEnd();
     },
     { tag: PROGRAMMATIC_UPDATE_TAG },
@@ -1266,8 +1227,7 @@ function E2ELexicalInputBridgePlugin({ inputTestId }: { inputTestId?: string }) 
       getEditorState: () => editor.getEditorState(),
       getText: () => getEditorMarkdown(editor.getEditorState()),
       setText: (text: string) => replaceEditorText(editor, text),
-      setTextWithPluginMentions: (text: string) =>
-        replaceEditorTextWithPluginMentions(editor, text),
+      setTextWithPluginMentions: (text: string) => replaceEditorText(editor, text),
       setEditorStateJson: (editorStateJson: string) =>
         replaceEditorStateJson(editor, editorStateJson),
     };
@@ -1654,8 +1614,7 @@ function EditorApiPlugin({
       setMention: (mention, trailingText) =>
         replaceEditorWithMention(editor, mention, trailingText),
       setText: (text: string) => replaceEditorText(editor, text),
-      setTextWithPluginMentions: (text: string) =>
-        replaceEditorTextWithPluginMentions(editor, text),
+      setTextWithPluginMentions: (text: string) => replaceEditorText(editor, text),
       setEditorStateJson: (editorStateJson: string) =>
         replaceEditorStateJson(editor, editorStateJson),
       setSkillMention: (skillName: string, markdown = `$${skillName}`, trailingText = " ") =>

@@ -1,3 +1,4 @@
+import { readableTitleText } from "@zcode/shared/session-title-text";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { getTaskListAttention, isTaskListRowActive } from "@/v4/taskListRowActivity.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
@@ -173,7 +174,9 @@ export function firstPromptLine(text: string, maxChars = 120): string {
       .split("\n")
       .find((part) => part.trim().length > 0)
       ?.trim() ?? "";
-  return line.length > maxChars ? `${line.slice(0, maxChars - 1)}…` : line;
+  // Link mention tidak boleh terpotong di tengah: ukur panjang dari teks yang terbaca.
+  const readable = readableTitleText(line);
+  return readable.length > maxChars ? `${readable.slice(0, maxChars - 1)}…` : line;
 }
 
 /** Fungu: kunci node project untuk draf; null (tanpa proyek) memakai node unassigned. */

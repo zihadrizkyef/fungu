@@ -1,3 +1,6 @@
+import { readableTitleText } from "@zcode/shared/session-title-text";
+import { MentionInlineText } from "@/mentions/mentionChip.js";
+import { restoreMentionLinks, toCompactMentionText } from "@/mentions/mentionMarkdown.js";
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -53,7 +56,7 @@ export function canvasNoteLineClamp(height: number): number {
 export function canvasNoteTilt(id: string): number {
   let hash = 0;
   for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) | 0;
-  return (Math.abs(hash) % 33 - 16) / 10;
+  return ((Math.abs(hash) % 33) - 16) / 10;
 }
 
 const CANVAS_RESIZE_EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;
@@ -236,12 +239,14 @@ export function CanvasDraftNodeView({
       style={canvasNodeStyle(node)}
       role="button"
       tabIndex={0}
-      aria-label={title}
-      title={title}
+      aria-label={readableTitleText(title)}
+      title={readableTitleText(title)}
       onKeyDown={(event) => onKeyDown(event, node)}
       onContextMenu={(event) => onContextMenu(event, node)}
     >
-      <span className="fungu-canvas-node-title">{title}</span>
+      <span className="fungu-canvas-node-title">
+        <MentionInlineText text={title} />
+      </span>
       <CanvasResizeHandles />
     </div>
   );
@@ -307,8 +312,8 @@ export function CanvasNoteNodeView({
       }
       role="button"
       tabIndex={0}
-      aria-label={empty ? placeholder : node.note.text}
-      title={node.note.text}
+      aria-label={empty ? placeholder : readableTitleText(node.note.text)}
+      title={readableTitleText(node.note.text)}
       onKeyDown={(event) => onKeyDown(event, node)}
       onContextMenu={(event) => onContextMenu(event, node)}
     >
@@ -342,13 +347,13 @@ function CanvasNoteEditor({
   const commit = (element: HTMLTextAreaElement) => {
     if (committedRef.current) return;
     committedRef.current = true;
-    onCommit(note, element.value);
+    onCommit(note, restoreMentionLinks(element.value, note.text));
   };
   return (
     <textarea
       className="fungu-canvas-note-input"
       data-testid={`fungu-canvas-note-input-${note.id}`}
-      defaultValue={note.text}
+      defaultValue={toCompactMentionText(note.text)}
       placeholder={placeholder}
       aria-label={placeholder}
       autoFocus
@@ -371,7 +376,8 @@ function CanvasNoteEditor({
  * (docs/fungu/kanvas.md). Empat lapis garis bertumpuk membentuk pita bertepi lembut; geraknya
  * di canvas.css (`.fungu-canvas-sweep`). pathLength 100 membuat laju sama di setiap sisi kartu.
  */
-function CanvasRunningSweep() {  return (
+function CanvasRunningSweep() {
+  return (
     <svg className="fungu-canvas-sweep" aria-hidden="true" focusable="false">
       <rect pathLength={100} />
       <rect pathLength={100} />

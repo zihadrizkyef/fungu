@@ -1,3 +1,5 @@
+import { readableTitleText } from "@zcode/shared/session-title-text";
+import { restoreMentionLinks, toCompactMentionText } from "@/mentions/mentionMarkdown.js";
 import { useEffect, useRef, useState } from "react";
 import { Paperclip, Play, Trash2, X } from "lucide-react";
 import { useZCodeIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
@@ -64,8 +66,12 @@ export function CanvasDraftReadCard({
   const rootRef = useRef<HTMLElement | null>(null);
   const updateDraftText = usePromptDraftStore((state) => state.updateDraftText);
   // Salinan lokal supaya pengguna bisa mengosongkan textarea sementara tanpa menimpa draf.
-  const [text, setText] = useState(draft.text);
-  const title = firstPromptLine(draft.text) || intl.formatMessage({ id: "taskList.untitled" });
+  // Textarea menampilkan `$skill`; link penuh dipulihkan dari teks awal saat disimpan.
+  const [originalText] = useState(draft.text);
+  const [text, setText] = useState(() => toCompactMentionText(draft.text));
+  const title =
+    readableTitleText(firstPromptLine(draft.text)) ||
+    intl.formatMessage({ id: "taskList.untitled" });
   const attachments = draft.attachments ?? [];
   const attachmentLabel =
     attachments.length === 0
@@ -128,7 +134,7 @@ export function CanvasDraftReadCard({
           value={text}
           onChange={(event) => {
             setText(event.target.value);
-            updateDraftText(draft.id, event.target.value);
+            updateDraftText(draft.id, restoreMentionLinks(event.target.value, originalText));
           }}
           onKeyDown={(event) => {
             // Ketikan tidak boleh sampai ke pintasan kanvas; Esc tetap menutup kartu.

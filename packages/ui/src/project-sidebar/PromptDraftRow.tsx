@@ -1,3 +1,5 @@
+import { readableTitleText } from "@zcode/shared/session-title-text";
+import { MentionInlineText } from "@/mentions/mentionChip.js";
 import { memo, useCallback, useContext, useMemo } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { X } from "lucide-react";
@@ -51,8 +53,11 @@ export const PromptDraftRow = memo(function PromptDraftRow({
           "border border-dashed border-primary/20 bg-success/10 hover:bg-success/14",
         )}
       >
-        <span className="min-w-0 flex-1 truncate text-foreground-subtlest" title={firstLine}>
-          {firstLine}
+        <span
+          className="min-w-0 flex-1 truncate text-foreground-subtlest"
+          title={readableTitleText(firstLine)}
+        >
+          <MentionInlineText text={firstLine} />
         </span>
         <span className="relative size-6 shrink-0">
           <span className="absolute inset-0 hidden items-center justify-center group-hover/task-row:flex">

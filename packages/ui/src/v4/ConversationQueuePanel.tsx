@@ -1,3 +1,4 @@
+import { readableTitleText } from "@zcode/shared/session-title-text";
 import { BotChannelMessageContent } from "@/v4/ChannelMentionContent.js";
 import { parsePromptConversationSelections } from "@/lib/conversationSelectionReference.js";
 import { ConversationSelectionReferenceChip } from "@/v4/composer/ConversationSelectionReferenceChip.js";
@@ -270,14 +271,14 @@ const QueueRow = memo(function QueueRow({
           "flex min-w-0 flex-1 items-center gap-2 truncate text-ui-base text-foreground",
           isCompact ? "font-mono" : null,
         )}
-        title={parsedInput.visibleContent}
+        title={readableTitleText(parsedInput.visibleContent)}
       >
         <span className="flex min-w-0 flex-col">
           <BotGroupSourceLabel source={item.botGroupSource} />
           <span className="truncate">
             <BotChannelMessageContent
               source={isCompact ? undefined : item.botGroupSource}
-              text={isCompact ? "/compact" : parsedInput.visibleContent}
+              text={isCompact ? "/compact" : readableTitleText(parsedInput.visibleContent)}
             />
           </span>
           {parsedInput.references.length ? (

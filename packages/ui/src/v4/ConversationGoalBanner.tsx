@@ -1,3 +1,4 @@
+import { MentionInlineText } from "@/mentions/mentionChip.js";
 import { memo } from "react";
 import { TID_V4_GOAL_BANNER } from "@zcode/shared/test-ids";
 import type { GoalState } from "@zcode/shared/zcode-protocol-v4";
@@ -24,7 +25,7 @@ function ConversationGoalBannerImpl({ goal }: ConversationGoalBannerProps) {
         {intl.formatMessage({ id: "chat.goalBanner.label" })}
       </span>
       <span className="min-w-0 flex-1 truncate text-[var(--color-foreground)]">
-        {goal.objective}
+        <MentionInlineText text={goal.objective} />
       </span>
       <span className="shrink-0 rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[var(--color-foreground-subtle)]">
         {goal.status} · #{goal.iteration}

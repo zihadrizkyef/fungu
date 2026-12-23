@@ -59,6 +59,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Toolbar jendela Fungu: bar 40 px dengan brand berjarak 14 px, breadcrumb proyek › sesi di tengah, dan tombol minimize/maximize/close bergaya caption Windows 11 (46 × 40 px, rata kanan, close merah) | [docs/fungu/toolbar-jendela.md](docs/fungu/toolbar-jendela.md) | Desktop Windows/Linux |
 | Motion marketing (Remotion): video demo 36 detik (landscape + vertikal) dan sting logo; satu shot peta yang berkembang dari fokus, bekerja (pita cahaya), nanti (redup putus-putus), selesai (node hilang), dan draf (lahir jadi chat) | [docs/fungu/motion-marketing.md](docs/fungu/motion-marketing.md) | Aset desain |
 | Batas auto-compact: konteks chat di semua engine (model di ZCode termasuk Claude Agent, Claude CLI, opencode, Qwen CLI) dipadatkan saat melewati batas token (default 400k, dipilih di panel Context atau Pengaturan → Perilaku Agent) agar token lebih hemat | [docs/fungu/batas-auto-compact.md](docs/fungu/batas-auto-compact.md) | Tersedia |
+| Mention skill tampil sebagai nama: di kanvas, baris draf, antrean, judul, dan salinan hanya nama skill (ikon dan warna di tampilan, `$nama` di clipboard), tanpa sintaks link dan path; pesan ke model tidak berubah | [docs/fungu/mention-skill-tampil-nama.md](docs/fungu/mention-skill-tampil-nama.md) | Desktop dan Web |
 
 ### Sinkronisasi dengan upstream
 

@@ -4,6 +4,7 @@
  * kanvas tidak mounted, semua catatan Host boleh muncul dan fokusnya menunggu. Nama project
  * diambil dari katalog project (ProjectSidebar) agar label baris sesuai nama yang dilihat user.
  */
+import { readableTitleText } from "@zcode/shared/session-title-text";
 import { useMemo } from "react";
 import { useCanvasProjectCatalog } from "@/project-sidebar/canvas/canvas-project-catalog.js";
 import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.js";
@@ -60,7 +61,7 @@ export function useCanvasNoteSearchItems(
       if (!parts.every((part) => searchText.includes(part))) continue;
       items.push({
         id: note.id,
-        snippet: toSingleLineText(note.text),
+        snippet: toSingleLineText(readableTitleText(note.text)),
         // Catatan yang project-nya sudah dihapus tampil sebagai catatan bebas di kanvas
         // (docs/fungu/catatan-kanvas.md §Penyimpanan), jadi namanya ikut jatuh ke "Tanpa proyek".
         projectName: note.projectId ? (projectNameById.get(note.projectId) ?? null) : null,

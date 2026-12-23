@@ -1,3 +1,4 @@
+import { toCompactMentionText } from "@/mentions/mentionMarkdown.js";
 import { getLocalTtftObserver } from "@/v4/telemetry/local-ttft/contract.js";
 import { GenUiMessageResponse } from "@/gen-ui/index.js";
 import { ConversationUserInputBubble } from "@/v4/ConversationUserInputBubble.js";
@@ -292,7 +293,7 @@ const CopyRowAction = memo(function CopyRowAction({
     if (!text || !navigator.clipboard) return;
     void runUserActionAsync({
       input: { featureId: "conversation.history.feedback", action: "copy", trigger: "button" },
-      operation: () => navigator.clipboard.writeText(text),
+      operation: () => navigator.clipboard.writeText(toCompactMentionText(text)),
       completed: { resultSource: "platform_result" },
       failureStage: "clipboard_write",
     }).then(() => {

@@ -1,3 +1,6 @@
+import { createElement, Fragment } from "react";
+import { WandSparkles } from "lucide-react";
+import { readableTitleText } from "@zcode/shared/session-title-text";
 import type { MentionCategory } from "@/mentions/mentionTypes.js";
 
 export const PROMPT_MENTION_BASE_CLASS_NAME =
@@ -25,4 +28,31 @@ export function getPromptMentionVariantClassName(category: MentionCategory): str
     return "text-file-node-foreground";
   }
   return "text-file-node-foreground";
+}
+
+const SKILL_LINK_PATTERN = /(\[\$(?:\\.|[^\\\]])*\]\((?:<(?:\\.|[^>])*?>|(?:\\.|[^)])*)\))/g;
+
+/**
+ * Fungu (docs/fungu/mention-skill-tampil-nama.md): teks prompt untuk tampilan baca. Link skill
+ * menjadi ikon + nama berwarna; link mention lain hanya labelnya.
+ */
+export function MentionInlineText({ text }: { text: string }) {
+  // split dengan capture group: indeks ganjil selalu link skill. Tanpa JSX supaya berkas tetap .ts.
+  return createElement(
+    Fragment,
+    null,
+    ...text.split(SKILL_LINK_PATTERN).map((segment, index) =>
+      index % 2 === 0
+        ? readableTitleText(segment)
+        : createElement(
+            "span",
+            { className: getPromptMentionVariantClassName("skills") },
+            createElement(WandSparkles, {
+              "aria-hidden": true,
+              className: "mr-1 inline size-[1em] align-[-0.125em]",
+            }),
+            readableTitleText(segment),
+          ),
+    ),
+  );
 }

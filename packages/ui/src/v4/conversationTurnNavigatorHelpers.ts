@@ -1,3 +1,4 @@
+import { readableTitleText } from "@zcode/shared/session-title-text";
 import {
   sameItems,
   type ConversationTurnRenderUnit,
@@ -256,7 +257,7 @@ export function buildConversationTurnNavigatorItems(
       unitIndex,
       rowId: row.rowId,
       userPreview: buildPreviewText({
-        texts: [row.text],
+        texts: [readableTitleText(row.text)],
         fallback: resolvedOptions.userFallbackPreview,
         maxPreviewChars: resolvedOptions.maxPreviewChars,
         maxPreviewParagraphs: resolvedOptions.maxPreviewParagraphs,

@@ -1,12 +1,17 @@
 import {
   $getCharacterOffsets,
+  $createTextNode,
   $getRoot,
   $isElementNode,
   $isTextNode,
   type LexicalNode,
   type RangeSelection,
 } from "lexical";
-import { $isPromptMentionNode } from "@/mentions/nodes/PromptMentionNode.js";
+import { parseMentionMarkdown } from "@/mentions/mentionMarkdown.js";
+import {
+  $createPromptMentionNode,
+  $isPromptMentionNode,
+} from "@/mentions/nodes/PromptMentionNode.js";
 
 /** 编辑器文本用于光标；业务输出显式读取 canonical，不能覆写 TextNode 文本语义。 */
 export function $getPromptMarkdown(node: LexicalNode = $getRoot()): string {
@@ -81,4 +86,52 @@ export function $getAtomicPromptSelection(selection: RangeSelection): RangeSelec
     end.set(end.key, endNode.getTextContentSize(), "text");
   }
   return normalized;
+}
+
+const LINK_PATTERN = /\[(?:\\.|[^\\\]])*\]\((?:<(?:\\.|[^>])*?>|(?:\\.|[^)])*)\)/g;
+const SKILL_DESTINATION_PATTERN = /\]\((?:<(.*)>|(.*))\)$/;
+
+function $createMentionFromLink(markdown: string): LexicalNode | null {
+  const part = parseMentionMarkdown(markdown)[0];
+  if (part?.type === "skill") {
+    const match = SKILL_DESTINATION_PATTERN.exec(markdown);
+    return $createPromptMentionNode({
+      id: `skill:${part.label}`,
+      category: "skills",
+      label: part.label,
+      value: part.label,
+      markdown,
+      data: { path: match?.[1] ?? match?.[2] ?? "" },
+    });
+  }
+  if (part?.type === "plugin" && part.pluginId) {
+    return $createPromptMentionNode({
+      id: `plugin:${part.pluginId}`,
+      category: "plugins",
+      label: part.label,
+      value: part.pluginId,
+      markdown,
+      data: { pluginId: part.pluginId },
+    });
+  }
+  return null;
+}
+
+/**
+ * Fungu (docs/fungu/mention-skill-tampil-nama.md): link skill/plugin di teks yang masuk ke
+ * composer (draf, riwayat, tempel) menjadi chip, bukan sintaks mentah. Markdown node sama persis
+ * dengan sumbernya, jadi teks yang terkirim tidak berubah. Link lain tetap teks biasa.
+ */
+export function $createPromptNodesFromMarkdown(text: string): LexicalNode[] {
+  const nodes: LexicalNode[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(LINK_PATTERN)) {
+    const node = $createMentionFromLink(match[0]);
+    if (!node) continue;
+    if (match.index > cursor) nodes.push($createTextNode(text.slice(cursor, match.index)));
+    nodes.push(node);
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < text.length) nodes.push($createTextNode(text.slice(cursor)));
+  return nodes;
 }

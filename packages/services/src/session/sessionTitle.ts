@@ -1,3 +1,4 @@
+import { readableTitleText } from "@zcode/shared/session-title-text";
 import type { ZCodePromptAttachment } from "@zcode/shared";
 
 export function deriveSessionTitle(
@@ -5,7 +6,9 @@ export function deriveSessionTitle(
   attachments: readonly ZCodePromptAttachment[],
 ): string {
   if (content.length > 0) {
-    return content.slice(0, 50) + (content.length > 50 ? "..." : "");
+    // Fungu: link mention jadi nama sebelum dipotong (docs/fungu/mention-skill-tampil-nama.md).
+    const text = readableTitleText(content);
+    return text.slice(0, 50) + (text.length > 50 ? "..." : "");
   }
 
   const firstAttachment = attachments[0];

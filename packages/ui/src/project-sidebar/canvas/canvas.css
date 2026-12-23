@@ -1530,3 +1530,9 @@
     transition: none;
   }
 }
+
+/* Fungu: di node terpilih (latar aksen) nama skill mengikuti warna judul supaya tetap terbaca
+   (docs/fungu/mention-skill-tampil-nama.md). */
+.fungu-canvas-node.is-selected .text-skill-node-foreground {
+  color: inherit;
+}

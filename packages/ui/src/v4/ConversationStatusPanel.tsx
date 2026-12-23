@@ -1,3 +1,5 @@
+import { readableTitleText } from "@zcode/shared/session-title-text";
+import { MentionInlineText } from "@/mentions/mentionChip.js";
 import { stationLampClass } from "@/components/workflow-timeline/WorkflowTimelineLedge.js";
 import { FileDisplayIcon, resolveFileDisplayDescriptor } from "@/lib/fileDisplay.js";
 import {
@@ -459,7 +461,9 @@ function GoalStatusSection({
 
   return (
     <section data-status-section="goal" className="min-w-0">
-      <div className="px-2 pt-2 text-ui-base break-words">{goal.objective}</div>
+      <div className="px-2 pt-2 text-ui-base break-words">
+        <MentionInlineText text={goal.objective} />
+      </div>
       <div className="flex min-h-8 items-center justify-between gap-2 px-2 py-2 text-ui-sm text-foreground-subtle">
         <span
           className="tabular-nums"
@@ -1422,7 +1426,7 @@ function ConversationStatusPanelImpl(props: ConversationStatusPanelProps) {
               <GoalIcon className="size-4" />
             )
           }
-          label={goal.summaryTitle || goal.objective}
+          label={readableTitleText(goal.summaryTitle || goal.objective)}
           secondary={
             goal.status !== "verified"
               ? goal.status === "active"

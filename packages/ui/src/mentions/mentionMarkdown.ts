@@ -139,6 +139,41 @@ export function renderMentionMarkdownAsPlainText(content: string): string {
   });
 }
 
+// Fungu (docs/fungu/mention-skill-tampil-nama.md): bentuk ringkas link skill/plugin untuk
+// clipboard dan textarea polos. `$slug` tetap dikenali sebagai skill oleh parser di bawah.
+function compactMentionToken(rawLabel: string, destination: string): string | undefined {
+  const label = unescapeMarkdownText(rawLabel);
+  if (label.startsWith("$")) return label;
+  return destination.startsWith("plugin://") ? label : undefined;
+}
+
+export function toCompactMentionText(content: string): string {
+  return content.replaceAll(
+    LINK_MENTION_MARKDOWN_PATTERN,
+    (match: string, label: string, angle?: string, bare?: string) =>
+      compactMentionToken(label, angle ?? bare ?? "") ?? match,
+  );
+}
+
+/** Kembalikan link penuh milik `original` ke teks ringkas yang sudah diedit pengguna. */
+export function restoreMentionLinks(edited: string, original: string): string {
+  const links = new Map<string, string>();
+  for (const match of original.matchAll(LINK_MENTION_MARKDOWN_PATTERN)) {
+    const token = compactMentionToken(match[1] ?? "", match[2] ?? match[3] ?? "");
+    if (token) links.set(token, match[0]);
+  }
+  let result = edited;
+  // Token terpanjang dulu supaya `$a` tidak memakan `$a-b`.
+  for (const [token, link] of [...links].sort((a, b) => b[0].length - a[0].length)) {
+    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    result = result.replace(
+      new RegExp(`(^|\\s)${escaped}(?=$|\\s|[.,;:!?)](?:\\s|$))`, "g"),
+      (_, prefix: string) => `${prefix}${link}`,
+    );
+  }
+  return result;
+}
+
 type MentionTextPart =
   | { type: "text"; text: string }
   | { type: "file"; label: string; href: string }
