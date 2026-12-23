@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_STALE_LOCK_MAX_AGE_MS,
   isProcessAlive,
+  isQueueOwnerProcess,
   isStaleLock,
   parseQueueArgs,
   readLockFile,
@@ -138,15 +139,35 @@ function getProcessCommandLine(pid) {
   }
 }
 
-// Sebelum membunuh PID dari lock, pastikan command line-nya memang wrapper antrean dari
-// worktree yang tercatat. Ini mencegah PID yang sudah dipakai ulang proses lain ikut mati.
-function isQueueWrapperCommandLine(commandLine, worktree) {
-  const normalized = normalizePath(commandLine);
-  if (!normalized.includes("dev-desktop-queue.mjs")) {
-    return false;
+// Waktu mulai proses (epoch ms); null bila tidak terbaca, sehingga --stop menolak.
+function getProcessStartedAtMs(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return null;
   }
-  const root = normalizePath(worktree);
-  return root === "" || normalized.includes(root);
+  try {
+    const output =
+      process.platform === "win32"
+        ? execFileSync(
+            "powershell",
+            [
+              "-NoLogo",
+              "-NoProfile",
+              "-NonInteractive",
+              "-Command",
+              `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CreationDate.ToUniversalTime().ToString("o")`,
+            ],
+            { encoding: "utf8", timeout: 10_000, windowsHide: true },
+          )
+        : execFileSync("ps", ["-o", "lstart=", "-p", String(pid)], {
+            encoding: "utf8",
+            timeout: 10_000,
+            env: { ...process.env, LC_ALL: "C" },
+          });
+    const startedAtMs = Date.parse(output.trim());
+    return Number.isFinite(startedAtMs) ? startedAtMs : null;
+  } catch {
+    return null;
+  }
 }
 
 // Instans manual (tanpa lock) hanya boleh dihentikan dengan --force bila prosesnya jelas dev
@@ -364,7 +385,8 @@ async function runStop(force) {
       return 1;
     }
     const commandLine = getProcessCommandLine(lock.pid);
-    if (!isQueueWrapperCommandLine(commandLine, lock.worktree)) {
+    const startedAtMs = getProcessStartedAtMs(lock.pid);
+    if (!isQueueOwnerProcess(lock, { commandLine, startedAtMs })) {
       console.error(
         `[dev-queue] pid ${lock.pid} tidak terverifikasi sebagai dev-desktop-queue.mjs dari ` +
           `${lock.worktree ?? "worktree tidak tercatat"}${commandLine ? ` (command: ${commandLine.slice(0, 160)})` : ""}.`,

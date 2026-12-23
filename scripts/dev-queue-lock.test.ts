@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  isQueueOwnerProcess,
   isStaleLock,
   parseQueueArgs,
   readLockFile,
@@ -70,6 +71,29 @@ describe("dev-queue lock", () => {
     expect(readLockFile(lockFile)).toBeNull();
   });
 
+  it("isQueueOwnerProcess mengenali wrapper berpath relatif dan menolak PID pakai ulang", () => {
+    const startedAt = "2026-12-23T11:41:06.370Z";
+    const lock = { pid: 1, worktree: String.raw`C:\Fungu`, startedAt };
+    const lockedAtMs = Date.parse(startedAt);
+    const relative = "node  scripts/dev-desktop-queue.mjs";
+    expect(
+      isQueueOwnerProcess(lock, { commandLine: relative, startedAtMs: lockedAtMs - 500 }),
+    ).toBe(true);
+    expect(
+      isQueueOwnerProcess(lock, { commandLine: relative, startedAtMs: lockedAtMs + 500 }),
+    ).toBe(false);
+    expect(isQueueOwnerProcess(lock, { commandLine: relative, startedAtMs: null })).toBe(false);
+    expect(
+      isQueueOwnerProcess(lock, { commandLine: "node lain.mjs", startedAtMs: lockedAtMs - 500 }),
+    ).toBe(false);
+    expect(
+      isQueueOwnerProcess(lock, {
+        commandLine: "node C:/Fungu/scripts/dev-desktop-queue.mjs",
+        startedAtMs: null,
+      }),
+    ).toBe(true);
+  });
+
   it("parseQueueArgs memetakan mode dan --force", () => {
     expect(parseQueueArgs([])).toMatchObject({ mode: "run", force: false });
     expect(parseQueueArgs(["--status"])).toMatchObject({ mode: "status" });
@@ -89,7 +113,7 @@ describe("dev-queue lock", () => {
     expect(source).toContain("runStop");
     expect(source).toContain("parseQueueArgs");
     expect(source).toContain("removeLockFileIfMatches");
-    // --stop tidak boleh membunuh PID tanpa verifikasi command line.
-    expect(source).toContain("isQueueWrapperCommandLine");
+    // --stop tidak boleh membunuh PID tanpa verifikasi pemilik lock.
+    expect(source).toContain("isQueueOwnerProcess(lock");
   });
 });

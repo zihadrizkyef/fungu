@@ -41,7 +41,7 @@ Lock yang masih hidup **tidak** dibunuh otomatis oleh penunggu. Keputusan ini di
 1. Uji jendela nyata hanya lewat `pnpm dev:desktop:queue` dari worktree pemilik perubahan.
 2. Setelah uji selesai (berhasil maupun gagal), jalankan `pnpm dev:desktop:stop` dari worktree yang sama sebelum melapor selesai atau lanjut task lain.
 3. Saat menunggu, jangan menjalankan `pnpm dev:desktop` langsung, jangan menghapus lock manual, dan jangan membuat profil/data terpisah per agen.
-4. `--stop` hanya mematikan PID yang terverifikasi (`dev-desktop-queue.mjs` dari worktree di lock). Bila verifikasi gagal atau lock milik host lain, skrip menolak dan menampilkan PID pemegang port untuk ditangani manual.
+4. `--stop` hanya mematikan PID yang terverifikasi: command line-nya `dev-desktop-queue.mjs`, dan path worktree di lock ada di sana **atau** prosesnya sudah hidup sebelum lock ditulis. Syarat kedua diperlukan karena `pnpm dev:desktop:queue` memakai path relatif; PID yang dipakai ulang proses lain selalu lahir setelah lock. Bila verifikasi gagal atau lock milik host lain, skrip menolak dan menampilkan PID pemegang port untuk ditangani manual.
 
 ## Pemecahan masalah
 

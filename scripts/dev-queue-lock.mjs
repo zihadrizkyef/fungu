@@ -68,6 +68,32 @@ export function isStaleLock(lock, maxAgeMs = DEFAULT_STALE_LOCK_MAX_AGE_MS) {
   return Date.now() - startedAt > maxAgeMs;
 }
 
+function normalizePath(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replaceAll("\\", "/");
+}
+
+// Sebelum membunuh PID dari lock, pastikan prosesnya memang wrapper antrean yang menulis lock itu,
+// bukan proses lain yang memakai ulang PID-nya.
+// Bug: `pnpm dev:desktop:queue` menjalankan `node scripts/dev-desktop-queue.mjs` (path relatif),
+// jadi worktree tidak pernah ada di command line dan --stop selalu menolak. Buktinya kini waktu
+// mulai: penulis lock sudah hidup saat lock ditulis, sedangkan PID pakai ulang lahir sesudahnya.
+export function isQueueOwnerProcess(lock, { commandLine, startedAtMs }) {
+  const normalized = normalizePath(commandLine);
+  if (!normalized.includes("dev-desktop-queue.mjs")) {
+    return false;
+  }
+  const root = normalizePath(lock.worktree);
+  if (root !== "" && normalized.includes(root)) {
+    return true;
+  }
+  const lockedAtMs = Date.parse(lock.startedAt ?? "");
+  return (
+    Number.isFinite(startedAtMs) && Number.isFinite(lockedAtMs) && startedAtMs <= lockedAtMs
+  );
+}
+
 export function tryCreateLockFile(lockFile, payload) {
   mkdirSync(dirname(lockFile), { recursive: true });
   try {
