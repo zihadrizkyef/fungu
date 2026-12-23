@@ -548,6 +548,8 @@ const zhCN: Record<string, string> = {
   "project.canvasZoomOut": "缩小",
   "project.canvasExpand": "展开聊天",
   "project.canvasCollapse": "收起聊天",
+  "project.canvasExpandContents": "展开",
+  "project.canvasCollapseContents": "收起",
   "project.canvasNewChat": "新建聊天",
   "project.canvasSearch": "搜索",
   "project.canvasDock": "添加到画布",

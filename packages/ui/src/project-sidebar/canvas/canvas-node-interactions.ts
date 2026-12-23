@@ -132,7 +132,8 @@ export function useCanvasNodeInteractions({
         return;
       }
       setSelectedKey(node.key);
-      toggleCollapsed(node.key);
+      // Project tanpa isi tidak punya yang dilipat; melipatnya akan menyembunyikan isi baru nanti.
+      if (node.childCount > 0) toggleCollapsed(node.key);
     },
     [modelRef, renameGroup, setSelectedKey, startNoteEdit, toggleCollapsed],
   );

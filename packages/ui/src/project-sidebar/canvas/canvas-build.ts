@@ -23,6 +23,11 @@ import {
   type CanvasSizes,
   type CanvasTaskNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
+import {
+  CANVAS_CHIP,
+  canvasChipFlow,
+  canvasChipWidth,
+} from "@/project-sidebar/canvas/canvas-compact.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import {
   buildCanvasTree,
@@ -205,33 +210,6 @@ function applyStoredSize(node: CanvasNode, sizes: CanvasSizes): void {
 }
 
 /**
- * Lebar bawaan project/kelompok: yang terlebar di antara saudara seinduk (akar termasuk), supaya
- * kolom di kanannya rata. Node berukuran tersimpan tidak diubah, tetapi namanya tetap dihitung:
- * tanpa itu, me-resize saudara terlebar membuat yang lain menyempit di tengah seretan.
- */
-function applyHolderWidths(
-  tree: CanvasTree,
-  nodeByKey: ReadonlyMap<string, CanvasNode>,
-  sizes: CanvasSizes,
-): void {
-  for (const siblings of tree.childrenOf.values()) {
-    const holders = siblings.flatMap((key) => {
-      const node = nodeByKey.get(key);
-      if (!node) return [];
-      return node.kind === "group" || node.kind === "project" || node.kind === "unassigned"
-        ? [node]
-        : [];
-    });
-    const width = Math.max(
-      ...holders.map((node) => canvasHolderWidth(node.kind, node.name, node.childCount)),
-    );
-    for (const node of holders) {
-      if (!sizes[node.key]) node.width = width;
-    }
-  }
-}
-
-/**
  * Tata letak pohon mendatar. Node tanpa posisi tersimpan diletakkan relatif terhadap posisi akhir
  * induknya, jadi menyeret induk membawa isinya. Mengembalikan node yang digambar, induk lebih dulu.
  */
@@ -242,6 +220,8 @@ function layoutNodes(
   positions: CanvasPositions,
 ): CanvasNode[] {
   const inFlow = (node: CanvasNode) => node.kind !== "note" || node.note.auto === true;
+  const isChip = (node: CanvasNode): node is CanvasProjectNode =>
+    node.kind === "project" && node.compact === true;
   const isRow = (node: CanvasNode) => node.kind === "task" || node.kind === "draft";
   const placed: CanvasNode[] = [];
 
@@ -255,11 +235,32 @@ function layoutNodes(
       node.y = stored?.y ?? y;
     }
     placed.push(node);
+    const children = visibleChildren(key).flatMap((childKey) => nodeByKey.get(childKey) ?? []);
+    // Chip berjejer di bawah nama kelompok; bloknya ikut dihitung ke lebar dan tinggi subtree.
+    // Chip yang pernah diseret tetap memesan slotnya.
+    const chips = children.filter(isChip);
+    let blockWidth = node.width;
+    let blockHeight = node.height;
+    if (chips.length > 0) {
+      const flow = canvasChipFlow(chips.map((chip) => chip.width));
+      const top = node.height + CANVAS_CHIP.offset;
+      chips.forEach((chip, index) => {
+        const slot = flow.points[index]!;
+        chip.x = positions[chip.key]?.x ?? node.x + slot.x;
+        chip.y = positions[chip.key]?.y ?? node.y + top + slot.y;
+        placed.push(chip);
+      });
+      blockWidth = Math.max(blockWidth, flow.width);
+      blockHeight = top + flow.height;
+      if (node.kind === "group") node.reach = blockWidth;
+    }
+    const levelGap =
+      node.kind === "group" ? CANVAS_SIZES.groupLevelGap : CANVAS_SIZES.projectLevelGap;
     let offset = 0;
     let previous: CanvasNode | null = null;
-    for (const childKey of visibleChildren(key)) {
-      const child = nodeByKey.get(childKey);
-      if (!child) continue;
+    for (const child of children) {
+      if (isChip(child)) continue;
+      const childKey = child.key;
       if (!inFlow(child)) {
         place(childKey, 0, 0);
         continue;
@@ -267,10 +268,10 @@ function layoutNodes(
       if (previous) {
         offset += isRow(previous) && isRow(child) ? CANVAS_SIZES.taskGap : CANVAS_SIZES.branchGap;
       }
-      offset += place(childKey, node.x + node.width + CANVAS_SIZES.levelGap, node.y + offset);
+      offset += place(childKey, node.x + blockWidth + levelGap, node.y + offset);
       previous = child;
     }
-    return Math.max(node.height, offset);
+    return Math.max(blockHeight, offset);
   };
 
   let y = 0;
@@ -294,7 +295,6 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
   const branch = resolveBranch(tree, parents, input.branch);
 
   for (const node of nodes) {
-    applyStoredSize(node, sizes);
     if (node.kind === "task") {
       // Nama project asli hanya ditampilkan bila letaknya tidak sudah menjelaskannya.
       const holder = canvasPath(tree, node.key)
@@ -302,7 +302,10 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
         .findLast((item) => item?.kind === "project");
       if (holder?.key === taskOwnerKey(node.task)) node.ownerName = null;
     }
-    if (node.kind === "task" || node.kind === "draft" || node.kind === "note") continue;
+    if (node.kind === "task" || node.kind === "draft" || node.kind === "note") {
+      applyStoredSize(node, sizes);
+      continue;
+    }
     const children = tree.childrenOf.get(node.key) ?? [];
     const tasks = canvasDescendants(tree, node.key)
       .map((key) => allNodes.get(key))
@@ -310,10 +313,25 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
     node.childCount = children.length;
     node.totalTaskCount = tasks.length;
     node.hasAttention = tasks.some((task) => task.status === "attention");
+    // Ukuran harus final sebelum tata letak: kolom anak dimulai dari tepi kanan induknya.
+    // Chip dihitung murni dari data; `childCount` sudah mencakup isi yang dilipat.
+    const parent = tree.parentOf.get(node.key);
+    if (
+      node.kind === "project" &&
+      parent &&
+      allNodes.get(parent)?.kind === "group" &&
+      node.childCount === 0 &&
+      node.key !== branch &&
+      !sizes[node.key]
+    ) {
+      node.compact = true;
+      node.width = canvasChipWidth(node.name);
+      node.height = CANVAS_CHIP.height;
+    } else {
+      node.width = canvasHolderWidth(node.kind, node.name, node.childCount);
+      applyStoredSize(node, sizes);
+    }
   }
-
-  // Lebar harus final sebelum tata letak: kolom anak dimulai dari `node.x + node.width`.
-  applyHolderWidths(tree, allNodes, sizes);
 
   const placed = layoutNodes(
     branch === null ? (tree.childrenOf.get(null) ?? []) : [branch],

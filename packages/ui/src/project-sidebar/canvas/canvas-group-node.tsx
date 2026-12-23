@@ -99,8 +99,8 @@ export function CanvasGroupNodeView({
               className={cn("fungu-canvas-count", collapsed && "is-collapsed")}
               data-testid={`fungu-canvas-toggle-${node.key}`}
               aria-expanded={!collapsed}
-              aria-label={`${countLabel}, ${toggleLabel}`}
-              title={`${countLabel} · ${toggleLabel}`}
+              aria-label={node.totalTaskCount > 0 ? `${countLabel}, ${toggleLabel}` : toggleLabel}
+              title={node.totalTaskCount > 0 ? `${countLabel} · ${toggleLabel}` : toggleLabel}
               onClick={(event) => {
                 event.stopPropagation();
                 onToggleCollapse(node.key);

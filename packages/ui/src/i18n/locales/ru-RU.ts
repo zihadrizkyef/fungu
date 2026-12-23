@@ -295,6 +295,8 @@ const ruRU: Record<string, string> = {
   "project.canvasZoomOut": "Уменьшить",
   "project.canvasExpand": "Развернуть чаты",
   "project.canvasCollapse": "Свернуть чаты",
+  "project.canvasExpandContents": "Развернуть",
+  "project.canvasCollapseContents": "Свернуть",
   "project.canvasNewChat": "Новый чат",
   "project.canvasSearch": "Поиск",
   "project.canvasDock": "Добавить на холст",

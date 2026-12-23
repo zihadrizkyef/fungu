@@ -307,6 +307,42 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * Fungu: chip project kosong di bawah kelompoknya (docs/fungu/kanvas-nyaman.md Tahap 4). Tombol `+`
+ * punya tempat sendiri di ujung kanan supaya tidak menutupi nama.
+ */
+.fungu-canvas-node--project.is-chip {
+  gap: 2px;
+  padding: 0 3px 0 11px;
+  border-width: 1px;
+  border-radius: 99px;
+}
+
+.fungu-canvas-node--project.is-chip > .fungu-canvas-node-title {
+  display: block;
+  font-size: 12.4px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Slot setinggi tombol, bukan setinggi area klik: slot tidak boleh menimpa chip baris lain. */
+.is-chip > .fungu-canvas-create-slot {
+  width: 20px;
+  height: 20px;
+  margin-left: 0;
+}
+
+.fungu-canvas-node.is-chip .fungu-canvas-create {
+  top: 0;
+  right: 0;
+}
+
+/* Paling tinggi 38 px = chip + celah atas-bawah, supaya tidak masuk ke chip tetangga. */
+.fungu-canvas-node.is-chip .fungu-canvas-create::after {
+  height: min(var(--fungu-canvas-hit), 38px);
+}
+
 /* Fungu: kelompok = judul bagian; blok netral tanpa border, beda dari project dan chat. */
 .fungu-canvas-node--group {
   --fungu-canvas-node-color: var(--fungu-canvas-unassigned);

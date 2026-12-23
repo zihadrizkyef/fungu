@@ -133,10 +133,11 @@ export function CanvasScene({
       { id: count === 1 ? "project.canvasChatCountOne" : "project.canvasChatCount" },
       { count: String(count) },
     );
-  const toggleLabelOf = (key: string) =>
-    intl.formatMessage({
-      id: collapsed.has(key) ? "project.canvasExpand" : "project.canvasCollapse",
-    });
+  // Tanpa chat (hanya project kosong atau catatan), "buka chat" menyesatkan.
+  const toggleLabelOf = ({ key, totalTaskCount }: CanvasGroupNode | CanvasProjectNode) => {
+    const verb = collapsed.has(key) ? "canvasExpand" : "canvasCollapse";
+    return intl.formatMessage({ id: `project.${verb}${totalTaskCount > 0 ? "" : "Contents"}` });
+  };
   const enterLabel = intl.formatMessage({ id: "project.canvasEnterBranch" });
 
   const renderTask = (node: CanvasTaskNode) => {
@@ -214,7 +215,7 @@ export function CanvasScene({
         name={name}
         countLabel={countLabelOf(node.totalTaskCount)}
         newChatLabel={intl.formatMessage({ id: "project.canvasNewChat" })}
-        toggleLabel={toggleLabelOf(node.key)}
+        toggleLabel={toggleLabelOf(node)}
         enterLabel={enterLabel}
         selected={selectedKey === node.key || picked.has(node.key)}
         dim={readingDraftKey !== null}
@@ -223,7 +224,7 @@ export function CanvasScene({
         resizing={resizingKey === node.key}
         dropTarget={dropTargetKey === node.key}
         collapsed={collapsed.has(node.key)}
-        {...(node.kind === "project" && model.branch !== node.key
+        {...(node.kind === "project" && !node.compact && model.branch !== node.key
           ? { onEnter: onEnterBranch }
           : {})}
         onKeyDown={onNodeKeyDown}
@@ -238,7 +239,7 @@ export function CanvasScene({
       key={node.key}
       node={node}
       countLabel={countLabelOf(node.totalTaskCount)}
-      toggleLabel={toggleLabelOf(node.key)}
+      toggleLabel={toggleLabelOf(node)}
       enterLabel={enterLabel}
       namePlaceholder={intl.formatMessage({ id: "project.canvasGroupPlaceholder" })}
       selected={selectedKey === node.key || picked.has(node.key)}
@@ -284,7 +285,10 @@ export function CanvasScene({
         type="button"
         className="fungu-canvas-pick"
         data-testid={`fungu-canvas-pick-${node.key}`}
-        style={{ transform: `translate(${node.x + 10}px, ${node.y}px) translateY(-65%)` }}
+        // Chip sempit: centang digeser ke sudutnya supaya tidak menutupi awal nama.
+        style={{
+          transform: `translate(${node.x + (node.kind === "project" && node.compact ? -6 : 10)}px, ${node.y}px) translateY(-65%)`,
+        }}
         aria-pressed={picked.has(node.key)}
         aria-label={`${pickLabel} · ${canvasNodeLabel(node, nodeLabels)}`}
         title={pickLabel}
@@ -297,7 +301,8 @@ export function CanvasScene({
   const renderEdge = (node: CanvasNode) => {
     const parentKey = model.tree.parentOf.get(node.key);
     const parent = parentKey ? model.nodeByKey.get(parentKey) : undefined;
-    if (!parent) return null;
+    // Chip sudah berada di bawah kelompoknya; tidak diberi garis.
+    if (!parent || (node.kind === "project" && node.compact)) return null;
     if (node.kind === "note") {
       // Garis putus-putus tipis tanpa panah (docs/fungu/catatan-kanvas.md §Tampilan).
       return (

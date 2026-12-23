@@ -429,7 +429,10 @@ export function useCanvasTreeActions({
     (node: CanvasNode) => {
       const model = modelRef.current;
       if (!model || !onCreateTaskInProject) return;
-      const owner = canvasPath(model.tree, node.key)
+      const path = canvasPath(model.tree, node.key);
+      // Lipatan yang tercatat (termasuk pada project kosong) tidak boleh menyembunyikan chat baru.
+      expand(path);
+      const owner = path
         .map((key) => model.allNodes.get(key))
         .findLast((item) => item?.kind === "project");
       useCanvasTreeStore
@@ -439,7 +442,7 @@ export function useCanvasTreeActions({
         );
       onCreateTaskInProject(owner?.kind === "project" ? owner.project : null);
     },
-    [modelRef, onCreateTaskInProject],
+    [expand, modelRef, onCreateTaskInProject],
   );
 
   return {

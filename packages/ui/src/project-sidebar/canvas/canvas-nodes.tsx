@@ -464,6 +464,7 @@ export function CanvasProjectNodeView({
         dragging && "is-dragging",
         resizing && "is-resizing",
         dropTarget && "is-drop-target",
+        node.compact && "is-chip",
       )}
       data-canvas-node-key={node.key}
       data-testid={`fungu-canvas-project-${
@@ -472,7 +473,7 @@ export function CanvasProjectNodeView({
       style={canvasNodeStyle(node)}
       role="button"
       tabIndex={0}
-      aria-label={`${name}, ${countLabel}`}
+      aria-label={node.compact ? name : `${name}, ${countLabel}`}
       title={name}
       onKeyDown={(event) => onKeyDown(event, node)}
     >
@@ -508,8 +509,8 @@ export function CanvasProjectNodeView({
           data-testid={`fungu-canvas-toggle-${
             node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
           }`}
-          aria-label={`${countLabel}, ${toggleLabel}`}
-          title={`${countLabel} · ${toggleLabel}`}
+          aria-label={node.totalTaskCount > 0 ? `${countLabel}, ${toggleLabel}` : toggleLabel}
+          title={node.totalTaskCount > 0 ? `${countLabel} · ${toggleLabel}` : toggleLabel}
           onClick={(event) => {
             event.stopPropagation();
             onToggleCollapse(node.key);
@@ -521,7 +522,7 @@ export function CanvasProjectNodeView({
       {onEnter ? (
         <CanvasEnterButton nodeKey={node.key} label={enterLabel} onEnter={onEnter} />
       ) : null}
-      <CanvasResizeHandles />
+      {node.compact ? null : <CanvasResizeHandles />}
     </div>
   );
 }

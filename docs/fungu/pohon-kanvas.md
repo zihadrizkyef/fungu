@@ -140,6 +140,16 @@ memberi nama, **Urungkan** (induk dan posisi), seret banyak node, kelompok baru 
 
 - Pohon mendatar: tiap tingkat satu kolom ke kanan. Node tanpa posisi tersimpan diletakkan relatif
   terhadap posisi akhir induknya.
+- Lebar project dan kelompok mengikuti namanya sendiri (170-300 px); tinggi kelompok 38, project 40.
+  Jarak ke kolom anak 40 dari kelompok dan 32 dari project; antarsaudara 12, antarchat/draf 6,
+  antarblok akar 26.
+- **Chip** ([kanvas-nyaman.md](kanvas-nyaman.md) Tahap 4): project tanpa isi di dalam kelompok, tanpa
+  ukuran tersimpan, dan bukan cabang aktif. Tinggi 26, mulai 7 px di bawah kelompok, jarak 6,
+  maksimal 3 per baris dan 340 px (nama yang lebih panjang berakhir "…"). Anak lain mulai di kanan
+  blok chip dan saudara di bawahnya mulai setelah blok itu. Chip berposisi tersimpan memakai
+  posisinya tetapi tetap memesan slotnya.
+- Chip tidak punya garis. Garis kelompok ke anak di kanan blok chip lurus sampai melewati blok
+  sebelum membelok; anak yang diseret ke tempat lain memakai garis biasa.
 - Menyeret node berinduk banyak menggeser posisi tersimpan turunannya dengan jarak yang sama.
 - Pindah induk menghapus posisi tersimpan node itu supaya ia masuk ke susunan induk barunya.
 - **Perubahan aturan catatan:** catatan yang punya induk ikut pohon dan ikut **Rapikan**. Catatan bebas

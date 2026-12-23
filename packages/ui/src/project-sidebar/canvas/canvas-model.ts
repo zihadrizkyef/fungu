@@ -13,16 +13,18 @@ export const CANVAS_SIZES = {
   /** Fungu: lebar bawaan terkecil dan terbesar project/kelompok (docs/fungu/kanvas-nyaman.md). */
   projectWidth: 170,
   holderMaxWidth: 300,
-  projectHeight: 48,
+  projectHeight: 40,
   taskWidth: 236,
   taskHeight: 44,
   taskGap: 6,
-  blockGap: 40,
+  blockGap: 26,
   projectX: 20,
   /** Fungu: pohon kanvas (docs/fungu/pohon-kanvas.md §Tata letak). */
-  groupHeight: 42,
-  levelGap: 54,
-  branchGap: 18,
+  groupHeight: 38,
+  /** Jarak ke kolom anak, dari kelompok dan dari project/Tanpa proyek. */
+  groupLevelGap: 40,
+  projectLevelGap: 32,
+  branchGap: 12,
   /** Fungu: ukuran awal catatan (docs/fungu/catatan-kanvas.md). */
   noteWidth: 220,
   noteHeight: 96,
@@ -152,6 +154,8 @@ interface CanvasHolderNode {
 export interface CanvasProjectNode extends CanvasHolderNode {
   kind: "project" | "unassigned";
   project: VirtualProject | null;
+  /** Fungu: tampil sebagai chip di bawah kelompoknya (canvas-compact.ts). */
+  compact?: boolean;
 }
 
 /** Fungu: kelompok buatan user (docs/fungu/pohon-kanvas.md); murni susunan tampilan. */
@@ -160,6 +164,8 @@ export interface CanvasGroupNode extends CanvasHolderNode {
   /** `group:<id>`. */
   key: string;
   group: CanvasGroup;
+  /** Lebar blok chip di bawah kelompok; garis ke anak lain lurus sampai melewatinya. */
+  reach?: number;
 }
 
 export type CanvasNode =
@@ -254,16 +260,30 @@ export function canvasBounds(model: CanvasModel): CanvasBounds {
   };
 }
 
+type CanvasEdgeSource = Pick<CanvasNode, "x" | "y" | "width" | "height"> & { reach?: number };
+
+/**
+ * Titik mulai lengkungan ke node di kanan. Kelompok ber-chip: lurus dulu sampai tepi kanan blok
+ * chip supaya garisnya tidak mencoret chip; hanya bila tujuan memang berada di kanan blok itu.
+ */
+function canvasEdgeBend(from: CanvasEdgeSource, targetX: number): number {
+  const right = from.x + from.width;
+  const block = from.x + (from.reach ?? 0);
+  return block > right && targetX >= block ? block : right;
+}
+
 export function canvasEdgePath(
-  from: Pick<CanvasNode, "x" | "y" | "width" | "height">,
+  from: CanvasEdgeSource,
   to: Pick<CanvasNode, "x" | "y" | "width" | "height">,
 ): string {
   const x1 = from.x + from.width;
   const y1 = from.y + from.height / 2;
   const x2 = to.x;
   const y2 = to.y + to.height / 2;
-  const curve = Math.max(36, (x2 - x1) * 0.45);
-  return `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2 - 1.5} ${y2}`;
+  const bend = canvasEdgeBend(from, x2);
+  const curve = Math.max(36, (x2 - bend) * 0.45);
+  const lead = bend > x1 ? `L ${bend} ${y1} ` : "";
+  return `M ${x1} ${y1} ${lead}C ${bend + curve} ${y1}, ${x2 - curve} ${y2}, ${x2 - 1.5} ${y2}`;
 }
 
 /**
@@ -272,7 +292,7 @@ export function canvasEdgePath(
  * kiri→kanan. Sisi yang dipakai adalah sisi project dan sisi catatan yang saling berhadapan.
  */
 export function canvasNoteEdgePath(
-  from: Pick<CanvasNode, "x" | "y" | "width" | "height">,
+  from: CanvasEdgeSource,
   to: Pick<CanvasNode, "x" | "y" | "width" | "height">,
 ): string {
   const noteOnLeft = to.x + to.width / 2 < from.x + from.width / 2;
@@ -280,6 +300,8 @@ export function canvasNoteEdgePath(
   const y1 = from.y + from.height / 2;
   const x2 = noteOnLeft ? to.x + to.width : to.x;
   const y2 = to.y + to.height / 2;
-  const curve = Math.max(24, Math.abs(x2 - x1) * 0.45) * (noteOnLeft ? -1 : 1);
-  return `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2 + (noteOnLeft ? 1.5 : -1.5)} ${y2}`;
+  const bend = noteOnLeft ? x1 : canvasEdgeBend(from, x2);
+  const curve = Math.max(24, Math.abs(x2 - bend) * 0.45) * (noteOnLeft ? -1 : 1);
+  const lead = bend === x1 ? "" : `L ${bend} ${y1} `;
+  return `M ${x1} ${y1} ${lead}C ${bend + curve} ${y1}, ${x2 - curve} ${y2}, ${x2 + (noteOnLeft ? 1.5 : -1.5)} ${y2}`;
 }

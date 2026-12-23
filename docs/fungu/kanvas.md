@@ -110,7 +110,7 @@ Tidak ada kolom baru di tabel upstream.
 | Klik node chat | Buka chat di area kanan; node itu menjadi satu-satunya penanda sesi aktif. Chat terakhir di workspace lain tetap tersimpan di store tetapi tidak ikut menyala; bila chat room tanpa sesi (draf), tidak ada node chat yang menyala. |
 | Klik node project/kelompok | Sorot node itu saja; node, garis, dan chat lain tidak diredupkan (2026-12-23, [kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2). Klik lagi melepas. |
 | Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. 2026-12-06: setelah **+** tidak ada node chat yang solid—chat yang tadi dibuka berhenti menyala begitu chat room menampilkan draf kosong, karena pilihan chat tidak lagi disimpan terpisah dari sesi aktif. |
-| Klik dua kali project | Lipat/buka chat-nya; jumlah chat tetap tampil di pill. |
+| Klik dua kali project | Lipat/buka isinya; jumlah chat tetap tampil di pill. Project tanpa isi tidak bisa dilipat. |
 | Klik dua kali latar | Catatan baru di titik itu, langsung mengetik ([kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2). |
 | Klik kanan node project | Buka menu project di titik kursor, berpemisah: **Chat baru**, **Catatan baru**, **Kelompok baru** | **Masuk ke cabang**, **Pindahkan ke…** | **Tandai nanti** / **Fokuskan lagi** (seluruh klaster project redup, lihat [chat-nanti.md](chat-nanti.md)), **Lepas fokus** | **Hapus project**. **Lepas fokus** Memanggil `setProjectFocused(project, false)` lewat jalur yang sama dengan kotak centang dialog Fokus: node project dan chat-nya hilang dari kanvas, sedangkan preferensi centang chat tetap disimpan. Node **Tanpa proyek** tidak punya project untuk dilepas, jadi memakai menu latar. 2026-12-04. **Hapus project** (2026-12-13, paling bawah, merah) menghapus lunak lewat `service.deleteProject` setelah konfirmasi — dipakai untuk membuang project duplikat; lihat [proyek-ganda.md](proyek-ganda.md). |
 | Klik kanan latar kanvas | Buka menu kanvas di titik kursor: **Catatan baru di sini**, **Chat baru di sini**, **Kelompok baru di sini**, pemisah, **Fokus...** (membuka dialog Fokus), **Rapikan** (di dalam cabang hanya cabang itu, ada Urungkan), **Muat semua** (2026-12-23). Menu juga dibuka dari klik kanan node Tanpa proyek. Klik kanan pada tombol/HUD/toolbar tidak membuka menu ini. 2026-12-04; **Fokus** diberi elipsis 2026-12-08 karena membuka dialog. 2026-12-11: semua item menu kanvas (chat, project, draf, catatan, latar) wajib punya icon lucide ukuran `size-3.5`; item tanpa icon dianggap tidak konsisten. **Tambah project dihapus 2026-12-13** — membuat project tetap dari daftar sidebar atau dialog Fokus. |
@@ -138,7 +138,8 @@ Rencana pencarian langsung dari kanvas (Ctrl+K untuk project dan chat, mengetik 
 
 - Latar kanvas: `#191510` (gelap) / `#f4efe6` (terang) dengan titik 22 px yang ikut pan/zoom.
 - Node: sudut 7 px, border 2 px warna jenis, isi 12–16% warna yang sama.
-  Ukuran awal: project 170×48, chat 236×44; judul chat maksimal 2 baris pada ukuran
+  Ukuran awal: project 170-300×40 mengikuti nama (chip project kosong tinggi 26, lihat
+  [pohon-kanvas.md](pohon-kanvas.md) §Tata letak), chat 236×44; judul chat maksimal 2 baris pada ukuran
   awal dan mengisi tinggi node setelah diperbesar. Ukuran node bisa diubah user lewat handel tepi
   (120–640 px lebar, 36–360 px tinggi); konten yang tidak muat dipotong, bukan meluber.
   Judul yang lebih panjang dipotong dengan **elipsis** pada jumlah baris yang muat di tinggi node
