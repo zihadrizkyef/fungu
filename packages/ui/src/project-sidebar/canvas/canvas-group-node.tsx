@@ -3,11 +3,11 @@
  * Dipisah dari canvas-nodes.tsx supaya berkas itu tetap di bawah batas ukuran.
  */
 import {
-  useRef,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { cn } from "@/components/lib/utils.js";
+import { CanvasNameEditor } from "@/project-sidebar/canvas/canvas-name-editor.js";
 import type { CanvasGroupNode, CanvasNode } from "@/project-sidebar/canvas/canvas-model.js";
 import {
   CanvasCountPill,
@@ -78,7 +78,13 @@ export function CanvasGroupNodeView({
       onContextMenu={(event) => onContextMenu(event, node)}
     >
       {editing ? (
-        <CanvasGroupNameEditor node={node} placeholder={namePlaceholder} onCommit={onNameCommit} />
+        <CanvasNameEditor
+          className="fungu-canvas-group-input"
+          testId={`fungu-canvas-group-input-${node.group.id}`}
+          initialValue={node.name}
+          label={namePlaceholder}
+          onCommit={(name) => onNameCommit(node, name)}
+        />
       ) : (
         <>
           <span className="fungu-canvas-node-title">{node.name}</span>
@@ -109,45 +115,5 @@ export function CanvasGroupNodeView({
       )}
       <CanvasResizeHandles />
     </div>
-  );
-}
-
-function CanvasGroupNameEditor({
-  node,
-  placeholder,
-  onCommit,
-}: {
-  node: CanvasGroupNode;
-  placeholder: string;
-  onCommit(node: CanvasGroupNode, name: string | null): void;
-}) {
-  // Unmount input ikut memicu blur; tanpa penjaga ini nama tersimpan dua kali atau Esc tersimpan.
-  const committedRef = useRef(false);
-  const commit = (name: string | null) => {
-    if (committedRef.current) return;
-    committedRef.current = true;
-    onCommit(node, name);
-  };
-  return (
-    <input
-      className="fungu-canvas-group-input"
-      data-testid={`fungu-canvas-group-input-${node.group.id}`}
-      defaultValue={node.name}
-      placeholder={placeholder}
-      aria-label={placeholder}
-      autoFocus
-      onPointerDown={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
-      onFocus={(event) => event.currentTarget.select()}
-      onBlur={(event) => commit(event.currentTarget.value)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        // Enter saat IME masih menyusun huruf hanya memilih kandidat, bukan menyimpan nama.
-        if (event.nativeEvent.isComposing) return;
-        if (event.key !== "Enter" && event.key !== "Escape") return;
-        event.preventDefault();
-        commit(event.key === "Enter" ? event.currentTarget.value : null);
-      }}
-    />
   );
 }

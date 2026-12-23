@@ -46,7 +46,10 @@ Mockup [design/kanvas-nyaman.html](../../design/kanvas-nyaman.html) disetujui us
 ## Tahap 3: mengedit langsung
 
 1. **Ganti nama chat di node**: F2 atau menu **Ganti nama** mengubah judul menjadi kotak teks di node.
-   Enter/klik luar menyimpan, Esc membatalkan, kosong = tidak berubah. Klik tetap membuka chat.
+   Enter/klik luar menyimpan, Esc membatalkan, kosong atau sama = tidak berubah. Klik tetap membuka chat.
+   Link skill/plugin di judul diedit dalam bentuk ringkas dan dipulihkan saat disimpan
+   ([mention-skill-tampil-nama.md](mention-skill-tampil-nama.md)). Judul baru tampil selagi disimpan,
+   kembali ke judul lama bila gagal, dan tidak masuk riwayat Urungkan.
 2. **Warna** catatan dan kelompok: satu baris bulatan warna di menu klik kanan (bawaan + 5 warna).
    Disimpan di store masing-masing; data lama tanpa warna memakai bawaan. Masuk riwayat Urungkan.
 3. **Tempel teks** (`Ctrl+V`) saat kursor tidak di kotak teks membuat catatan berisi teks itu di titik

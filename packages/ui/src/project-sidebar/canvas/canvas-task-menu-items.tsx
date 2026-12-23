@@ -1,5 +1,4 @@
-/** Fungu: dialog ganti nama dan item arsip menu node chat (docs/fungu/kanvas.md §Interaksi). */
-import { useCallback, useEffect, useRef, useState } from "react";
+/** Fungu: item arsip menu node chat (docs/fungu/kanvas.md §Interaksi). */
 import { Archive } from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
@@ -7,69 +6,6 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { RecordCanvasUndo } from "@/project-sidebar/canvas/canvas-history.js";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
 import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
-import { TaskRenameDialog } from "@/TaskRenameDialog.js";
-
-/** TaskRenameDialog bersama memakai teks "task"; di kanvas diganti kunci "chat". */
-const RENAME_DIALOG_IDS: Record<string, string> = {
-  "taskList.rename": "project.canvasRenameChat",
-  "taskList.renamePlaceholder": "project.canvasRenamePlaceholder",
-};
-
-/** Ganti nama judul chat lewat dialog rename yang sama dengan baris sidebar. */
-export function CanvasRenameTaskDialog({
-  task,
-  refreshTasks,
-  onClose,
-}: {
-  task: ProjectTask;
-  refreshTasks: () => Promise<void>;
-  onClose: () => void;
-}) {
-  const { intl } = useZCodeIntl();
-  const { rename } = useProjectTaskActions(task, refreshTasks);
-  const [draft, setDraft] = useState(task.title ?? "");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-
-  const confirm = useCallback(() => {
-    const title = draft.trim();
-    // Judul kosong tidak dikirim (sama seperti rename baris sidebar) — cukup tutup.
-    if (!title) {
-      onClose();
-      return;
-    }
-    void (async () => {
-      try {
-        await rename(task.taskId, title);
-      } catch {
-        toast(intl.formatMessage({ id: "project.canvasRenameFailed" }));
-      }
-      onClose();
-    })();
-  }, [draft, intl, onClose, rename, task.taskId]);
-
-  return (
-    <TaskRenameDialog
-      open
-      value={draft}
-      inputRef={inputRef}
-      intl={{
-        formatMessage: ({ id }, values) =>
-          intl.formatMessage({ id: RENAME_DIALOG_IDS[id] ?? id }, values),
-      }}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      onChange={setDraft}
-      onCancel={onClose}
-      onConfirm={confirm}
-    />
-  );
-}
 
 /** Item arsip butuh hook per-task, jadi dirender sebagai komponen di dalam menu. */
 export function CanvasArchiveMenuItem({

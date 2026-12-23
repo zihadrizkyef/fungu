@@ -2,6 +2,7 @@ import {
   Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from "react";
 import { Check, Maximize2, Minus, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
@@ -54,6 +55,8 @@ export interface CanvasSceneProps {
   menuNoteKey: string | null;
   /** Fungu: kelompok yang namanya sedang diedit (docs/fungu/pohon-kanvas.md). */
   editingGroupId: string | null;
+  /** Fungu: kotak ganti nama untuk node chat yang sedang diedit; selain itu null. */
+  renderTitleEditor(node: CanvasTaskNode): ReactNode;
   /** Fungu: node yang dicentang, atau sedang tertangkap kotak. */
   picked: ReadonlySet<string>;
   onTogglePick(key: string): void;
@@ -96,6 +99,7 @@ export function CanvasScene({
   editingNoteId,
   menuNoteKey,
   editingGroupId,
+  renderTitleEditor,
   picked,
   onTogglePick,
   dropTargetKey,
@@ -151,6 +155,7 @@ export function CanvasScene({
         title={node.task.title.trim() || untitledLabel}
         worktreeLabel={formatWorktreeLabel(intl, node.task.worktreeRoot)}
         worktreeAriaLabel={worktreeAriaLabel}
+        editor={renderTitleEditor(node)}
         onKeyDown={onNodeKeyDown}
         onContextMenu={onOpenTaskMenu}
       />

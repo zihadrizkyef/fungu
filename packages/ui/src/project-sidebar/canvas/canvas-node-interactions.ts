@@ -34,6 +34,8 @@ export interface CanvasNodeInteractionsOptions {
   selectedKey: string | null;
   treeActions: Pick<CanvasTreeActions, "createGroup" | "enterBranch" | "renameGroup">;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
+  /** Fungu: F2 pada node chat; kosong bila chat tidak bisa diganti nama. */
+  startRename?: ((key: string) => void) | undefined;
   setSelectedKey: Dispatch<SetStateAction<string | null>>;
 }
 
@@ -55,6 +57,7 @@ export function useCanvasNodeInteractions({
   selectedKey,
   treeActions,
   onSelectTask,
+  startRename,
   setSelectedKey,
 }: CanvasNodeInteractionsOptions): CanvasNodeInteractions {
   const { createGroup, enterBranch, renameGroup } = treeActions;
@@ -144,6 +147,12 @@ export function useCanvasNodeInteractions({
         startNoteEdit(node.note);
         return;
       }
+      // Fungu: F2 pada chat mengganti nama di node (docs/fungu/kanvas-nyaman.md Tahap 3).
+      if (node.kind === "task" && event.key === "F2" && startRename) {
+        event.preventDefault();
+        startRename(node.key);
+        return;
+      }
       // Fungu: pintasan pohon (docs/fungu/pohon-kanvas.md §Interaksi). Tab hanya diambil alih saat
       // node sudah dipilih, supaya tanpa pilihan ia tetap memindahkan fokus keyboard.
       if (node.kind === "group" || node.kind === "project") {
@@ -179,7 +188,16 @@ export function useCanvasNodeInteractions({
       if (event.key === " ") return;
       activateNode(node);
     },
-    [activateNode, createGroup, enterBranch, modelRef, renameGroup, selectedKey, startNoteEdit],
+    [
+      activateNode,
+      createGroup,
+      enterBranch,
+      modelRef,
+      renameGroup,
+      selectedKey,
+      startNoteEdit,
+      startRename,
+    ],
   );
 
   return { activateNode, openDraftCard, handleDoubleClick, handleNodeKeyDown };

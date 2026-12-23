@@ -12,10 +12,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { taskFocusKey } from "@/project-sidebar/focus.js";
 import { projectKey } from "@/project-sidebar/view.js";
-import {
-  CanvasArchiveMenuItem,
-  CanvasRenameTaskDialog,
-} from "@/project-sidebar/canvas/canvas-task-menu-items.js";
+import { CanvasArchiveMenuItem } from "@/project-sidebar/canvas/canvas-task-menu-items.js";
 import type { RecordCanvasUndo } from "@/project-sidebar/canvas/canvas-history.js";
 import {
   CanvasBackgroundMenuItems,
@@ -126,6 +123,8 @@ export interface CanvasTaskMenuOptions {
   laterTaskKeys?: ReadonlySet<string>;
   /** Fungu: Tandai nanti / Fokuskan lagi; tanpa ini itemnya disembunyikan. */
   onSetTaskLater?: (task: ProjectTask, later: boolean) => void;
+  /** Fungu: Ganti nama membuka kotak teks di node; tanpa ini itemnya disembunyikan. */
+  onRenameTask?: ((key: string) => void) | undefined;
   /** Rename/arsip memakai hook aksi baris sidebar (mutasi + refresh); tanpa ini itemnya disembunyikan. */
   refreshTasks?: () => Promise<void>;
   /** Fungu: Unfocus project dari menu node project (keluar dari daftar fokus). */
@@ -178,6 +177,7 @@ export function useCanvasTaskMenu({
   onSetTaskFocused,
   laterTaskKeys,
   onSetTaskLater,
+  onRenameTask,
   refreshTasks,
   onSetProjectFocused,
   onDeleteProject,
@@ -201,7 +201,6 @@ export function useCanvasTaskMenu({
 }: CanvasTaskMenuOptions) {
   const { intl } = useZCodeIntl();
   const [menu, setMenu] = useState<CanvasMenuState | null>(null);
-  const [renamingTask, setRenamingTask] = useState<CanvasTaskNode | null>(null);
 
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -450,14 +449,14 @@ export function useCanvasTaskMenu({
             </span>
           </button>
         ) : null}
-        {refreshTasks ? (
+        {onRenameTask ? (
           <button
             type="button"
             role="menuitem"
             data-testid="fungu-canvas-menu-rename"
             onClick={() => {
               closeMenu();
-              setRenamingTask(openNode);
+              onRenameTask(openNode.key);
             }}
           >
             <Pencil className="size-3.5" aria-hidden="true" />
@@ -662,15 +661,6 @@ export function useCanvasTaskMenu({
     );
   }
 
-  const renameElement =
-    renamingTask && refreshTasks ? (
-      <CanvasRenameTaskDialog
-        task={renamingTask.task}
-        refreshTasks={refreshTasks}
-        onClose={() => setRenamingTask(null)}
-      />
-    ) : null;
-
   return {
     menu,
     openMenu,
@@ -680,6 +670,5 @@ export function useCanvasTaskMenu({
     handleContextMenu,
     closeMenu,
     menuElement,
-    renameElement,
   };
 }

@@ -5,6 +5,7 @@ import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
+  ReactNode,
 } from "react";
 import { useRef } from "react";
 import { ArrowRight, ChevronDown, GitBranch, Plus } from "lucide-react";
@@ -132,6 +133,8 @@ export interface CanvasTaskNodeViewProps {
   worktreeLabel: string | null;
   /** `project.canvasWorktreeChat`, used as the icon's accessible name. */
   worktreeAriaLabel: string;
+  /** Kotak ganti nama; bila ada, menggantikan isi node. */
+  editor: ReactNode;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   /** Klik kanan pada node chat membuka menu aksi (docs/fungu/kanvas.md). */
   onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasTaskNode): void;
@@ -148,9 +151,12 @@ export function CanvasTaskNodeView({
   title,
   worktreeLabel,
   worktreeAriaLabel,
+  editor,
   onKeyDown,
   onContextMenu,
 }: CanvasTaskNodeViewProps) {
+  // Judul berisi link mention tampil sebagai nama (docs/fungu/mention-skill-tampil-nama.md).
+  const label = readableTitleText(title);
   return (
     <div
       key={node.key}
@@ -165,6 +171,7 @@ export function CanvasTaskNodeView({
         dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",
+        editor && "is-editing",
       )}
       data-canvas-node-key={node.key}
       data-testid={`fungu-canvas-task-${node.task.taskId}`}
@@ -172,36 +179,42 @@ export function CanvasTaskNodeView({
       role="button"
       tabIndex={0}
       aria-current={active ? "true" : undefined}
-      aria-label={title}
-      title={title}
+      aria-label={label}
+      title={label}
       onKeyDown={(event) => onKeyDown(event, node)}
       onContextMenu={(event) => onContextMenu(event, node)}
     >
-      {node.status === "attention" || node.status === "error" ? (
-        <span className="fungu-canvas-status is-attention" aria-hidden="true" />
-      ) : null}
-      {/* Fungu: penanda node chat yang berjalan di worktree (docs/fungu/kanvas.md). */}
-      {worktreeLabel ? (
-        <span
-          className="fungu-canvas-worktree"
-          data-testid={`fungu-canvas-worktree-${node.task.taskId}`}
-          role="img"
-          aria-label={worktreeAriaLabel}
-          title={worktreeLabel}
-        >
-          <GitBranch aria-hidden="true" />
-        </span>
-      ) : null}
-      <span className="fungu-canvas-node-title">{title}</span>
-      {/* Fungu: chat di luar project aslinya (docs/fungu/pohon-kanvas.md, aturan 2). */}
-      {node.ownerName ? (
-        <span className="fungu-canvas-owner" title={node.ownerName}>
-          {node.ownerName}
-        </span>
-      ) : null}
-      {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}
+      {editor ?? (
+        <>
+          {node.status === "attention" || node.status === "error" ? (
+            <span className="fungu-canvas-status is-attention" aria-hidden="true" />
+          ) : null}
+          {/* Fungu: penanda node chat yang berjalan di worktree (docs/fungu/kanvas.md). */}
+          {worktreeLabel ? (
+            <span
+              className="fungu-canvas-worktree"
+              data-testid={`fungu-canvas-worktree-${node.task.taskId}`}
+              role="img"
+              aria-label={worktreeAriaLabel}
+              title={worktreeLabel}
+            >
+              <GitBranch aria-hidden="true" />
+            </span>
+          ) : null}
+          <span className="fungu-canvas-node-title">{label}</span>
+          {/* Fungu: chat di luar project aslinya (docs/fungu/pohon-kanvas.md, aturan 2). */}
+          {node.ownerName ? (
+            <span className="fungu-canvas-owner" title={node.ownerName}>
+              {node.ownerName}
+            </span>
+          ) : null}
+          {node.unread && !active ? (
+            <span className="fungu-canvas-unread" aria-hidden="true" />
+          ) : null}
+        </>
+      )}
       {node.status === "running" ? <CanvasRunningSweep /> : null}
-      <CanvasResizeHandles />
+      {editor ? null : <CanvasResizeHandles />}
     </div>
   );
 }

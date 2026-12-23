@@ -38,6 +38,7 @@ import { useCanvasNodeInteractions } from "@/project-sidebar/canvas/canvas-node-
 import { useCanvasNotePaletteSync } from "@/project-sidebar/canvas/canvas-note-palette.js";
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
+import { useCanvasTaskRename } from "@/project-sidebar/canvas/canvas-task-rename.js";
 import { cameraForModel } from "@/project-sidebar/canvas/canvas-fit.js";
 import { useCanvasZoom } from "@/project-sidebar/canvas/canvas-zoom.js";
 import { CanvasDock, useCanvasDock } from "@/project-sidebar/canvas/canvas-dock.js";
@@ -200,6 +201,14 @@ export const CanvasView = memo(function CanvasView({
     });
   }, []);
   const record = useCanvasHistory();
+  // Fungu: ganti nama di node; `shownTree` memuat judul yang sedang disimpan.
+  const {
+    tree: shownTree,
+    editingKey: renamingKey,
+    startRename,
+    cancelRename,
+    renderTitleEditor,
+  } = useCanvasTaskRename({ tree, refreshTasks, focusNode });
   // Fungu: kelompok, pindah induk, dan cabang (docs/fungu/pohon-kanvas.md).
   const treeActions = useCanvasTreeActions({
     storageScope,
@@ -245,7 +254,7 @@ export const CanvasView = memo(function CanvasView({
   const model = useMemo(
     () =>
       buildCanvasModel({
-        tree,
+        tree: shownTree,
         projects,
         collapsed,
         positions,
@@ -258,7 +267,7 @@ export const CanvasView = memo(function CanvasView({
         knownProjectIds,
       }),
     [
-      tree,
+      shownTree,
       projects,
       collapsed,
       positions,
@@ -406,7 +415,8 @@ export const CanvasView = memo(function CanvasView({
     if (editingNoteId && !model.nodeByKey.has(`note:${editingNoteId}`)) {
       clearEditingNote();
     }
-  }, [clearEditingNote, editingNoteId, model.nodeByKey, selectedKey]);
+    if (renamingKey && !model.nodeByKey.has(renamingKey)) cancelRename();
+  }, [cancelRename, clearEditingNote, editingNoteId, model.nodeByKey, renamingKey, selectedKey]);
 
   // Fungu: palet Ctrl+K (fokus catatan + daftar catatan yang tampil) dikelola hook sendiri.
   useCanvasNotePaletteSync({ model, showNode });
@@ -444,6 +454,7 @@ export const CanvasView = memo(function CanvasView({
       selectedKey,
       treeActions,
       onSelectTask,
+      startRename,
       setSelectedKey,
     });
 
@@ -474,7 +485,6 @@ export const CanvasView = memo(function CanvasView({
     handleContextMenu,
     closeMenu,
     menuElement,
-    renameElement,
   } = useCanvasTaskMenu({
     containerRef,
     nodeByKey: model.nodeByKey,
@@ -482,6 +492,7 @@ export const CanvasView = memo(function CanvasView({
     onSetTaskFocused,
     laterTaskKeys,
     onSetTaskLater,
+    onRenameTask: startRename,
     refreshTasks,
     onSetProjectFocused,
     onDeleteProject,
@@ -666,6 +677,7 @@ export const CanvasView = memo(function CanvasView({
         editingNoteId={editingNoteId}
         menuNoteKey={menuNoteKey}
         editingGroupId={editingGroupId}
+        renderTitleEditor={renderTitleEditor}
         picked={feedback?.kind === "box" ? new Set(feedback.caught) : picks.picked}
         onTogglePick={picks.toggle}
         dropTargetKey={
@@ -722,7 +734,6 @@ export const CanvasView = memo(function CanvasView({
       ) : null}
 
       {menuElement}
-      {renameElement}
 
       {model.nodes.length === 0 ? (
         <div className="fungu-canvas-empty" data-testid="fungu-canvas-empty">
