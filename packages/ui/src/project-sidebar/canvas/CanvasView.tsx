@@ -14,6 +14,7 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.js";
 import { CanvasBranchBar } from "@/project-sidebar/canvas/canvas-branch-bar.js";
+import { useCanvasBranchTransition } from "@/project-sidebar/canvas/canvas-branch-transition.js";
 import { buildCanvasModel } from "@/project-sidebar/canvas/canvas-build.js";
 import { useCanvasNodeDrag } from "@/project-sidebar/canvas/canvas-node-drag.js";
 import { useCanvasWindowKeys } from "@/project-sidebar/canvas/canvas-window-keys.js";
@@ -22,7 +23,6 @@ import { canvasDescendants } from "@/project-sidebar/canvas/canvas-tree.js";
 import { useCanvasTreeActions } from "@/project-sidebar/canvas/canvas-tree-actions.js";
 import { useCanvasNoteActions } from "@/project-sidebar/canvas/canvas-note-actions.js";
 import {
-  canvasBounds,
   type CanvasModel,
   type CanvasPoint,
   type CanvasPositions,
@@ -33,7 +33,7 @@ import { useCanvasNodeInteractions } from "@/project-sidebar/canvas/canvas-node-
 import { useCanvasNotePaletteSync } from "@/project-sidebar/canvas/canvas-note-palette.js";
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
-import { cameraForBounds, readCanvasReservedRightPx } from "@/project-sidebar/canvas/canvas-fit.js";
+import { cameraForModel } from "@/project-sidebar/canvas/canvas-fit.js";
 import {
   CanvasDraftReadCardLayer,
   useDraftReadCard,
@@ -129,9 +129,6 @@ export const CanvasView = memo(function CanvasView({
   const sizesRef = useRef(sizes);
   const collapsedRef = useRef(collapsed);
   const dragCleanupRef = useRef<(() => void) | null>(null);
-  // Fungu: kamera per cabang ("" = Semua); cameraRef selalu milik cabang yang sedang tampil.
-  const branchCamerasRef = useRef(new Map(Object.entries(initialState.branchCameras)));
-  const shownBranchRef = useRef<string | null>(null);
   const markerId = `fungu-canvas-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   // `activeTaskId` disimpan per workspace, jadi membaca semua workspace membuat beberapa
@@ -288,17 +285,7 @@ export const CanvasView = memo(function CanvasView({
     // effect 就会反复执行。
     const currentModel = modelRef.current;
     if (!currentModel) return;
-    // Di cabang, breadcrumb menutup sebagian atas dan panel chat biasanya terbuka di kanan.
-    const next =
-      currentModel.branch === null
-        ? cameraForBounds(element, canvasBounds(currentModel))
-        : cameraForBounds(
-            element,
-            canvasBounds(currentModel),
-            readCanvasReservedRightPx(element),
-            undefined,
-            34,
-          );
+    const next = cameraForModel(element, currentModel);
     if (!next) return;
     userAdjustedRef.current = false;
     commitCamera(next);
@@ -334,22 +321,19 @@ export const CanvasView = memo(function CanvasView({
     fitView();
   }, [fitView, initialState.camera, model.nodes.length]);
 
-  useLayoutEffect(() => {
-    // Fungu: berpindah cabang menyimpan kamera cabang lama dan memulihkan milik cabang baru; kunjungan
-    // pertama memuat seluruh cabang (docs/fungu/pohon-kanvas.md §Aturan cabang).
-    const previous = shownBranchRef.current;
-    if (previous === model.branch) return;
-    branchCamerasRef.current.set(previous ?? "", cameraRef.current);
-    shownBranchRef.current = model.branch;
-    const saved = branchCamerasRef.current.get(model.branch ?? "");
-    if (!saved) {
-      fitView();
-      return;
-    }
-    userAdjustedRef.current = true;
-    commitCamera(saved);
-    markSceneMoving();
-  }, [commitCamera, fitView, markSceneMoving, model.branch]);
+  // Fungu: kamera per cabang dan gerakan saat berpindah (docs/fungu/pohon-kanvas.md §Transisi cabang).
+  const ghostRef = useRef<HTMLDivElement | null>(null);
+  const { branchCamerasRef, shownBranchRef } = useCanvasBranchTransition({
+    model,
+    storageScope,
+    initialCameras: initialState.branchCameras,
+    camera,
+    containerRef,
+    ghostRef,
+    cameraRef,
+    userAdjustedRef,
+    commitCamera,
+  });
 
   useEffect(() => {
     const element = containerRef.current;
@@ -390,7 +374,7 @@ export const CanvasView = memo(function CanvasView({
       camera: rootCamera,
       branchCameras: Object.fromEntries(cameras),
     });
-  }, [storageScope]);
+  }, [branchCamerasRef, shownBranchRef, storageScope]);
 
   useEffect(() => {
     const timer = window.setTimeout(saveLayout, CANVAS_SAVE_DEBOUNCE_MS);
@@ -701,6 +685,7 @@ export const CanvasView = memo(function CanvasView({
 
       <CanvasBranchBar model={model} onEnter={enterBranch} onOpenTask={activateNode} />
 
+      <div ref={ghostRef} className="fungu-canvas-ghosts" aria-hidden="true" />
       <CanvasScene
         model={model}
         camera={camera}

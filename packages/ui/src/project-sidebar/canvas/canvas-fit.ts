@@ -1,6 +1,8 @@
-import type {
-  CanvasBounds,
-  CanvasDraftNode,
+import {
+  canvasBounds,
+  type CanvasBounds,
+  type CanvasDraftNode,
+  type CanvasModel,
 } from "@/project-sidebar/canvas/canvas-model.js";
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
 import {
@@ -70,6 +72,20 @@ export function cameraForBounds(
     x: padX + (availWidth - bounds.width * scale) / 2 - bounds.x * scale,
     y: padTop + (availHeight - bounds.height * scale) / 2 - bounds.y * scale,
   };
+}
+
+/** Kamera yang memuat seluruh isi cabang yang sedang tampil. */
+export function cameraForModel(container: HTMLElement, model: CanvasModel): CanvasCamera | null {
+  // Di cabang, breadcrumb menutup sebagian atas dan panel chat biasanya terbuka di kanan.
+  return model.branch === null
+    ? cameraForBounds(container, canvasBounds(model))
+    : cameraForBounds(
+        container,
+        canvasBounds(model),
+        readCanvasReservedRightPx(container),
+        undefined,
+        34,
+      );
 }
 
 /** Bounds gabungan node draf + kartu baca yang diletakkan di kanan node (Keputusan 7). */

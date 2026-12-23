@@ -77,6 +77,29 @@ Satu mekanisme untuk keduanya:
 `Alt+←` tidak berlaku saat kursor ada di kotak teks, supaya tidak mengganggu pengetikan di chat.
 Klik dua kali project tetap melipat, dan `Enter` pada node lain tetap berarti buka/edit.
 
+## Transisi cabang
+
+Keluhan user 2026-12-23: masuk cabang terasa berkedip dan keluar cabang tidak enak, karena isi kanvas dan
+kamera berganti dalam satu frame. Perpindahan sekarang satu gerakan kamera yang menyambung.
+
+1. **Jangkar**: node cabang yang dimasuki/ditinggalkan mulai dari titik layar yang sama, lalu kamera
+   meluncur ke tujuan. Bila cabang yang ditinggalkan tersembunyi (induknya dilipat), leluhur terdekat yang
+   tampil menjadi jangkar. Tanpa jangkar (pindah ke cabang yang tidak berhubungan) hanya ada fade.
+2. **Masuk** 280 ms, **keluar** 240 ms, melambat di akhir tanpa pantulan. Node yang hilang memudar 120 ms;
+   node yang baru tampil muncul 160 ms.
+3. Setelah keluar, cabang yang ditinggalkan disorot sekitar 1 detik.
+4. Roda dan geser langsung mengambil alih dari posisi yang sedang terlihat. Klik tanpa geser hanya menahan
+   sebentar, lalu kamera menyelesaikan perjalanannya. Perubahan kamera lain membelokkan gerakan.
+5. `prefers-reduced-motion`: kamera langsung pindah dan isi kanvas fade 150 ms.
+
+Pemiliknya `canvas-branch-transition.ts`. State kamera langsung berisi tujuan; gerakan hanya lapisan Web
+Animations di atasnya, jadi node tidak dirender ulang per frame dan yang tersimpan selalu kamera tujuan.
+
+```text
+setBranch (store) ─▶ salin tampilan lama ─▶ React menggambar cabang baru ─▶ commit kamera tujuan
+                                              └─▶ sebelum paint: animasi jangkar → tujuan + fade
+```
+
 ## Tata letak
 
 - Pohon mendatar: tiap tingkat satu kolom ke kanan. Node tanpa posisi tersimpan diletakkan relatif
@@ -149,4 +172,6 @@ canvas-storage (posisi, lipatan, kamera) ───┘                       └�
 8. Melepas fokus project lalu memfokuskannya lagi mengembalikan susunan turunannya.
 9. Tanpa kelompok dan tanpa pemindahan, isi kanvas sama dengan sekarang.
 10. Kelima aksi (masuk, naik, buat anak, buat saudara, ganti nama) bisa dilakukan dengan keyboard.
-11. Tema terang dan gelap benar; `pnpm typecheck`, `pnpm lint`, dan `architecture:check --changed` lulus.
+11. Saat masuk dan keluar cabang, node jangkar tidak meloncat; menggeser atau zoom di tengah gerakan
+    langsung mengikuti tangan; pindah cabang beruntun berakhir di kamera yang benar.
+12. Tema terang dan gelap benar; `pnpm typecheck`, `pnpm lint`, dan `architecture:check --changed` lulus.

@@ -279,6 +279,7 @@ export function CanvasScene({
       return (
         <path
           key={`edge-${node.key}`}
+          data-canvas-edge-key={node.key}
           className={cn("fungu-canvas-edge is-note", isNoteDimmed(node.key) && "is-dim")}
           d={canvasNoteEdgePath(parent, node)}
         />
@@ -291,6 +292,7 @@ export function CanvasScene({
     return (
       <path
         key={`edge-${node.key}`}
+        data-canvas-edge-key={node.key}
         className={cn(
           "fungu-canvas-edge",
           node.kind === "draft" && "is-draft",

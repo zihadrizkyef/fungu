@@ -82,6 +82,12 @@
   background-repeat: repeat;
 }
 
+/* Salinan tampilan cabang lama yang memudar saat berpindah cabang (canvas-branch-transition.ts). */
+.fungu-canvas-ghosts,
+.fungu-canvas-ghosts * {
+  pointer-events: none;
+}
+
 .fungu-canvas-scene {
   position: absolute;
   left: 0;
@@ -1340,6 +1346,13 @@
   align-items: center;
   gap: 8px;
   max-width: calc(100% - 20px - var(--fungu-canvas-safe-right, 0px));
+  animation: fungu-canvas-branch-bar-in 0.16s ease-out;
+}
+
+@keyframes fungu-canvas-branch-bar-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .fungu-canvas-crumbs,
