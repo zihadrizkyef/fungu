@@ -14,9 +14,11 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
+import type { RecordCanvasUndo } from "@/project-sidebar/canvas/canvas-history.js";
 import type {
   CanvasModel,
   CanvasNode,
+  CanvasNodeSize,
   CanvasPoint,
   CanvasPositions,
   CanvasSizes,
@@ -69,6 +71,7 @@ export interface CanvasNodeDragOptions {
     | "groupNodes"
     | "moveNodes"
     | "placementOf"
+    | "recordPlacements"
     | "restorePlacements"
     | "takeOutNodes"
   >;
@@ -83,6 +86,7 @@ export interface CanvasNodeDragOptions {
   commitCamera(next: CanvasCamera): void;
   holdHudAside(): void;
   releaseHud(delayMs: number): void;
+  record: RecordCanvasUndo;
   /** Dipanggil di awal setiap penekanan pointer (tutup menu, sembunyikan petunjuk). */
   onPress(node: CanvasNode | null): void;
   onBackgroundClick(): void;
@@ -123,13 +127,21 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
     commitCamera,
     holdHudAside,
     releaseHud,
+    record,
     onPress,
     onBackgroundClick,
     onNodeClick,
   } = options;
 
-  const { createGroup, groupNodes, moveNodes, placementOf, restorePlacements, takeOutNodes } =
-    treeActions;
+  const {
+    createGroup,
+    groupNodes,
+    moveNodes,
+    placementOf,
+    recordPlacements,
+    restorePlacements,
+    takeOutNodes,
+  } = treeActions;
   const { pickedRef, toolRef, add: addPicks, toggle: togglePick, clear, setToolActive } = picks;
 
   const movePoints = useCallback(
@@ -142,11 +154,9 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
         else useCanvasNoteStore.getState().updateGeometry(noteId, { ...point, auto: false });
       }
       if (Object.keys(updates).length === 0) return;
-      setPositions((previous) => {
-        const next = { ...previous, ...updates };
-        positionsRef.current = next;
-        return next;
-      });
+      // Ref diperbarui seketika: langkah Urungkan membacanya begitu pointer dilepas.
+      positionsRef.current = { ...positionsRef.current, ...updates };
+      setPositions(positionsRef.current);
     },
     [positionsRef, setPositions],
   );
@@ -176,6 +186,55 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
       return { keys, origin: { x: node.x, y: node.y }, starts: [...starts], before };
     },
     [modelRef, pickedRef, placementOf],
+  );
+
+  /** Menulis satu ukuran tersimpan; undefined menghapusnya. */
+  const setSize = useCallback(
+    (key: string, size: CanvasNodeSize | undefined) => {
+      const { [key]: _removed, ...rest } = sizesRef.current;
+      sizesRef.current = size ? { ...rest, [key]: size } : rest;
+      setSizes(sizesRef.current);
+    },
+    [setSizes, sizesRef],
+  );
+
+  /** Mencatat geometri sebelum resize; hasilnya mendaftarkan satu langkah bila ada yang berubah. */
+  const startResize = useCallback(
+    (key: string): (() => void) | null => {
+      const noteId = noteIdOf(key);
+      if (noteId !== null) {
+        const read = () => useCanvasNoteStore.getState().notes.find((item) => item.id === noteId);
+        const note = read();
+        if (!note) return null;
+        const { x, y, width, height, auto = false } = note;
+        return () => {
+          const now = read();
+          if (!now) return;
+          if (now.x === x && now.y === y && now.width === width && now.height === height) return;
+          record(() =>
+            useCanvasNoteStore.getState().updateGeometry(noteId, { x, y, width, height, auto }),
+          );
+        };
+      }
+      const size = sizesRef.current[key];
+      const placement = placementOf(key);
+      return () => {
+        const nowSize = sizesRef.current[key];
+        const point = placementOf(key).point;
+        if (
+          nowSize?.width === size?.width &&
+          nowSize?.height === size?.height &&
+          point?.x === placement.point?.x &&
+          point?.y === placement.point?.y
+        )
+          return;
+        record(() => {
+          setSize(key, size);
+          restorePlacements(new Map([[key, placement]]));
+        });
+      };
+    },
+    [placementOf, record, restorePlacements, setSize, sizesRef],
   );
 
   /** Titik layar → relatif kanvas. */
@@ -212,19 +271,25 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
     [modelRef],
   );
 
+  /** true = aksinya sendiri yang memegang langkah Urungkan. */
   const applyPlan = useCallback(
-    (plan: CanvasDropPlan | null, { keys, before }: Pick<DragSession, "keys" | "before">) => {
-      if (!plan || plan.type === "top") return;
-      if (plan.type === "join") groupNodes(keys, before, plan.target);
-      else if (plan.type === "out") takeOutNodes(plan.keys, before, false);
-      else if (plan.type !== "zone") moveNodes(keys, plan.target, before);
+    (
+      plan: CanvasDropPlan | null,
+      { keys, before }: Pick<DragSession, "keys" | "before">,
+    ): boolean => {
+      if (!plan || plan.type === "top") return false;
+      let recorded: boolean;
+      if (plan.type === "join") recorded = groupNodes(keys, before, plan.target);
+      else if (plan.type === "out") recorded = takeOutNodes(plan.keys, before, false);
+      else if (plan.type !== "zone") recorded = moveNodes(keys, plan.target, before);
       else {
         // Zona hanya tombol: titik lepasnya bukan tempat yang dipilih user untuk node.
         restorePlacements(before);
-        if (plan.zone === "group") groupNodes(keys, before);
-        else takeOutNodes(keys, before, true);
+        recorded =
+          plan.zone === "group" ? groupNodes(keys, before) : takeOutNodes(keys, before, true);
       }
       clear();
+      return recorded;
     },
     [clear, groupNodes, moveNodes, restorePlacements, takeOutNodes],
   );
@@ -250,6 +315,12 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
         (resizeHandle?.dataset.canvasResize as CanvasResizeEdge | undefined) ?? null;
       planRef.current = null;
       const session = node && !resizeEdge ? startSession(node) : null;
+      // Satu langkah per seretan, didaftarkan saat berakhir (dilepas, blur, atau pointercancel).
+      let commitStep = session
+        ? () => void recordPlacements(session.before)
+        : node
+          ? startResize(node.key)
+          : null;
       dragCleanupRef.current = startCanvasPointerDrag(
         { event, node, resizeEdge, box },
         {
@@ -282,7 +353,7 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
             setFeedback({ kind: "node", keys: session.keys, plan, point: toLocal(client) });
           },
           onNodeDrop: () => {
-            if (session) applyPlan(planRef.current, session);
+            if (session && applyPlan(planRef.current, session)) commitStep = null;
           },
           onBoxMove: (from, to) => {
             const model = modelRef.current;
@@ -323,16 +394,13 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
               });
               return;
             }
-            setSizes((previous) => {
-              const next = { ...previous, [resizeKey]: size };
-              sizesRef.current = next;
-              return next;
-            });
+            setSize(resizeKey, size);
             if (position) movePoints([[resizeKey, position]]);
           },
           onEnd: () => {
             dragCleanupRef.current?.();
             dragCleanupRef.current = null;
+            commitStep?.();
             setDraggingKey(null);
             setResizingKey(null);
             setPanning(false);
@@ -390,10 +458,11 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
       pickedRef,
       placementOf,
       planAt,
+      recordPlacements,
       releaseHud,
-      setSizes,
+      setSize,
       setToolActive,
-      sizesRef,
+      startResize,
       startSession,
       toLocal,
       toWorld,

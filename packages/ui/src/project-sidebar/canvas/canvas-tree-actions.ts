@@ -8,6 +8,7 @@ import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { VirtualProject } from "@/project-sidebar/contract.js";
+import type { RecordCanvasUndo } from "@/project-sidebar/canvas/canvas-history.js";
 import type {
   CanvasGroupNode,
   CanvasModel,
@@ -54,6 +55,7 @@ export interface CanvasTreeActionsOptions {
   /** Mengembalikan fokus keyboard ke node setelah editor nama ditutup. */
   focusNode(key: string): void;
   onCreateTaskInProject?: ((project: VirtualProject | null) => void) | undefined;
+  record: RecordCanvasUndo;
 }
 
 function noteIdOf(key: string): string | null {
@@ -70,6 +72,7 @@ export function useCanvasTreeActions({
   reveal,
   focusNode,
   onCreateTaskInProject,
+  record,
 }: CanvasTreeActionsOptions) {
   const { intl } = useZCodeIntl();
   const allGroups = useCanvasTreeStore((state) => state.groups);
@@ -119,6 +122,19 @@ export function useCanvasTreeActions({
     [place],
   );
 
+  /** Satu langkah geser bila letaknya benar-benar berubah dari `before`. */
+  const recordPlacements = useCallback(
+    (before: CanvasPlacements): boolean => {
+      const changed = [...before].some(([key, { point }]) => {
+        const now = placementOf(key).point;
+        return now?.x !== point?.x || now?.y !== point?.y;
+      });
+      if (changed) record(() => restorePlacements(before));
+      return changed;
+    },
+    [placementOf, record, restorePlacements],
+  );
+
   /** Masuk ke susunan induk; di akar, catatan tetap di tempatnya karena tidak punya kolom. */
   const settle = useCallback(
     (key: string, parent: string | null) => {
@@ -141,11 +157,11 @@ export function useCanvasTreeActions({
       toast(message, {
         variant: "success",
         actionLabel: intl.formatMessage({ id: "project.canvasUndo" }),
-        onAction: undo,
+        onAction: record(undo),
         durationMs: 7000,
         dedupeKey,
       }),
-    [intl],
+    [intl, record],
   );
 
   const movedMessage = useCallback(
@@ -204,14 +220,17 @@ export function useCanvasTreeActions({
     [expand, reveal, select, setPosition, storageScope],
   );
 
-  /** Kelompok baru berisi `keys`; `onto` = node yang dijatuhi, ikut masuk dan menentukan tempatnya. */
+  /**
+   * Kelompok baru berisi `keys`; `onto` = node yang dijatuhi, ikut masuk dan menentukan tempatnya.
+   * true = kelompok dibuat; langkah Urungkannya didaftarkan saat nama selesai.
+   */
   const groupNodes = useCallback(
-    (keys: readonly string[], before?: CanvasPlacements, onto?: string) => {
+    (keys: readonly string[], before?: CanvasPlacements, onto?: string): boolean => {
       const model = modelRef.current;
-      if (!model) return;
+      if (!model) return false;
       const members = topCanvasKeys(model, onto === undefined ? keys : [onto, ...keys]);
       const [first] = members;
-      if (first === undefined) return;
+      if (first === undefined) return false;
       const parent = sharedCanvasParent(model.tree, members);
       const home = onto === undefined ? parent : (model.tree.parentOf.get(onto) ?? null);
       const placements: CanvasPlacements = new Map([
@@ -240,6 +259,7 @@ export function useCanvasTreeActions({
       select(key);
       setEditingGroupId(group.id);
       reveal(key);
+      return true;
     },
     [
       expand,
@@ -283,6 +303,13 @@ export function useCanvasTreeActions({
         select(null);
         return;
       }
+      // Kelompok kosong yang baru diberi nama: satu langkah, Urungkan = hapus kelompok.
+      if (fresh && !fresh.filled) {
+        record(() => {
+          useCanvasTreeStore.getState().removeGroup(id);
+          setPosition(node.key, undefined);
+        });
+      }
       if (fresh?.filled) {
         const { count, undo } = fresh.filled;
         select(null);
@@ -290,7 +317,7 @@ export function useCanvasTreeActions({
       }
       focusNode(node.key);
     },
-    [focusNode, movedMessage, select, setPosition, undoToast],
+    [focusNode, movedMessage, record, select, setPosition, undoToast],
   );
 
   const moveNodes = useCallback(
@@ -298,15 +325,16 @@ export function useCanvasTreeActions({
       keys: readonly string[],
       target: string | null,
       before: CanvasPlacements = placementsOf(keys),
-    ) => {
+    ): boolean => {
       const model = modelRef.current;
-      if (!model) return;
+      if (!model) return false;
       const moving = topCanvasKeys(model, keys).filter((key) =>
         canMoveCanvasNode(model.tree, key, target),
       );
       for (const key of moving) settle(key, target);
       const changed = moving.filter((key) => model.tree.parentOf.get(key) !== target);
-      if (changed.length === 0) return;
+      // Induk tetap tetapi node kembali ke susunannya: tetap satu langkah geser.
+      if (changed.length === 0) return recordPlacements(before);
       const previous = storedParents(changed);
       useCanvasTreeStore
         .getState()
@@ -321,6 +349,7 @@ export function useCanvasTreeActions({
         useCanvasTreeStore.getState().setParents(storageScope, previous);
         restorePlacements(before);
       });
+      return true;
     },
     [
       expand,
@@ -328,6 +357,7 @@ export function useCanvasTreeActions({
       modelRef,
       movedMessage,
       placementsOf,
+      recordPlacements,
       restorePlacements,
       settle,
       storageScope,
@@ -338,16 +368,16 @@ export function useCanvasTreeActions({
 
   /** Naik satu tingkat. `tidy` = masuk susunan induk baru; tanpa itu tetap di titik lepas. */
   const takeOutNodes = useCallback(
-    (keys: readonly string[], before: CanvasPlacements, tidy: boolean) => {
+    (keys: readonly string[], before: CanvasPlacements, tidy: boolean): boolean => {
       const model = modelRef.current;
-      if (!model) return;
+      if (!model) return false;
       const { parentOf } = model.tree;
       const targets = new Map<string, string | null>();
       for (const key of keys) {
         const parent = parentOf.get(key) ?? null;
         if (parent !== null) targets.set(key, parentOf.get(parent) ?? null);
       }
-      if (targets.size === 0) return;
+      if (targets.size === 0) return false;
       const previous = storedParents([...targets.keys()]);
       useCanvasTreeStore.getState().setParents(storageScope, Object.fromEntries(targets));
       if (tidy) {
@@ -368,6 +398,7 @@ export function useCanvasTreeActions({
           restorePlacements(before);
         },
       );
+      return true;
     },
     [intl, modelRef, restorePlacements, reveal, settle, storageScope, storedParents, undoToast],
   );
@@ -382,15 +413,15 @@ export function useCanvasTreeActions({
       toast(intl.formatMessage({ id: "project.canvasGroupDeleted" }, { name: node.name }), {
         variant: "success",
         actionLabel: intl.formatMessage({ id: "project.canvasUndo" }),
-        onAction: () => {
+        onAction: record(() => {
           useCanvasTreeStore.getState().restoreGroup(removed);
           if (wasBranch) enterBranch(node.key);
-        },
+        }),
         durationMs: 7000,
         dedupeKey: `fungu-canvas-group:${node.group.id}`,
       });
     },
-    [enterBranch, intl, leaveBranch, modelRef, select],
+    [enterBranch, intl, leaveBranch, modelRef, record, select],
   );
 
   /** Chat baru di kelompok/project ini; project-nya adalah project terdekat di atasnya. */
@@ -427,6 +458,7 @@ export function useCanvasTreeActions({
     groupNodes,
     takeOutNodes,
     restorePlacements,
+    recordPlacements,
     deleteGroup,
     createChatIn,
   };

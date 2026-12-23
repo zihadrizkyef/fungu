@@ -291,6 +291,7 @@ const koKR: Record<string, string> = {
   "project.canvasHint": "드래그하여 이동 · Ctrl+휠로 확대/축소",
   "project.canvasFit": "화면에 맞추기",
   "project.canvasTidy": "레이아웃 초기화",
+  "project.canvasTidied": "레이아웃을 초기화했습니다",
   "project.canvasZoomIn": "확대",
   "project.canvasZoomOut": "축소",
   "project.canvasExpand": "채팅 펼치기",

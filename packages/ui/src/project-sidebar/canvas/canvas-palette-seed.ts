@@ -40,10 +40,15 @@ const OPEN_MODAL_SELECTOR = '[role="dialog"]:not([aria-modal="false"]), [role="a
  * Target yang menerima ketikan teks. Ditulis lokal (bukan impor `@/shortcuts/bindings.js`) karena
  * modul project-sidebar tidak mendeklarasikan dependensi ke `shortcuts` (architecture:check).
  */
-function isTextEntryTarget(target: EventTarget | null): boolean {
+export function isTextEntryTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT";
+}
+
+/** Ada dialog modal terbuka: pintasan kanvas tidak boleh bekerja di baliknya. */
+export function hasOpenModalDialog(): boolean {
+  return document.querySelector(OPEN_MODAL_SELECTOR) !== null;
 }
 
 /**
@@ -65,6 +70,6 @@ export function isPaletteSeedKey(event: KeyboardEvent): boolean {
   // Panjang 1 karakter kode poin (emoji/surrogate tetap satu), dan bukan karakter spasi.
   if (Array.from(key).length !== 1 || /\s/u.test(key)) return false;
   if (isTextEntryTarget(event.target)) return false;
-  if (document.querySelector(OPEN_MODAL_SELECTOR) !== null) return false;
+  if (hasOpenModalDialog()) return false;
   return true;
 }

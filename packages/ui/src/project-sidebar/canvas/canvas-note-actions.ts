@@ -8,6 +8,7 @@
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import type { RecordCanvasUndo } from "@/project-sidebar/canvas/canvas-history.js";
 import {
   CANVAS_SIZES,
   type CanvasNode,
@@ -28,6 +29,7 @@ export interface CanvasNoteActionsOptions {
   reveal(key: string): void;
   setSelectedKey: Dispatch<SetStateAction<string | null>>;
   setSelectedProjectKey: Dispatch<SetStateAction<string | null>>;
+  record: RecordCanvasUndo;
 }
 
 export interface CanvasNoteActions {
@@ -54,6 +56,7 @@ export function useCanvasNoteActions({
   reveal,
   setSelectedKey,
   setSelectedProjectKey,
+  record,
 }: CanvasNoteActionsOptions): CanvasNoteActions {
   const { intl } = useZCodeIntl();
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -131,12 +134,12 @@ export function useCanvasNoteActions({
       toast(intl.formatMessage({ id: "project.canvasNoteDeleted" }), {
         variant: "success",
         actionLabel: intl.formatMessage({ id: "project.canvasUndo" }),
-        onAction: () => restoreNote(removed),
+        onAction: record(() => restoreNote(removed)),
         durationMs: 7000,
         dedupeKey: `fungu-canvas-note:${removed.scope}:${removed.id}`,
       });
     },
-    [intl, removeNote, restoreNote, setSelectedKey],
+    [intl, record, removeNote, restoreNote, setSelectedKey],
   );
 
   const clearEditingNote = useCallback(() => setEditingNoteId(null), []);

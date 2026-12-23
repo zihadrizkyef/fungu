@@ -301,6 +301,7 @@ const jaJP: Record<string, string> = {
   "project.canvasHint": "ドラッグで移動 · Ctrl+ホイールでズーム",
   "project.canvasFit": "全体を表示",
   "project.canvasTidy": "レイアウトをリセット",
+  "project.canvasTidied": "レイアウトをリセットしました",
   "project.canvasZoomIn": "拡大",
   "project.canvasZoomOut": "縮小",
   "project.canvasExpand": "チャットを展開",

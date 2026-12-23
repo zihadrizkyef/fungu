@@ -444,6 +444,7 @@ const enUS: Record<string, string> = {
   "project.canvasHint": "Drag to pan · Ctrl+wheel to zoom",
   "project.canvasFit": "Fit view",
   "project.canvasTidy": "Reset layout",
+  "project.canvasTidied": "Layout reset",
   "project.canvasZoomIn": "Zoom in",
   "project.canvasZoomOut": "Zoom out",
   "project.canvasExpand": "Expand chats",

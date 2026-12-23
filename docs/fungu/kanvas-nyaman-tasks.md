@@ -19,8 +19,8 @@
 
 | ID | Task | Tahap | Status | Bergantung |
 | --- | --- | --- | --- | --- |
-| K1 | Riwayat Urungkan + Ctrl+Z untuk aksi tata letak, Rapikan, pohon, catatan | 1 | dikerjakan | - |
-| K2 | Urungkan untuk Arsipkan, Lepas fokus, Selesaikan | 1 | todo | K1 |
+| K1 | Riwayat Urungkan + Ctrl+Z untuk aksi tata letak, Rapikan, pohon, catatan | 1 | done (2026-12-23) | - |
+| K2 | Urungkan untuk Arsipkan, Lepas fokus, Selesaikan | 1 | dikerjakan | K1 |
 | K3 | Muat semua dan zoom menghormati panel chat | 1 | todo | K1 |
 | K4 | Elipsis nama dan ukuran tombol node | 1 | todo | K3 |
 | K5 | Geser dengan tombol tengah dan Spasi | 1 | todo | K4 |
@@ -71,7 +71,10 @@ K1–K8 berurutan karena berkasnya bertumpuk. K9 paralel karena hanya menyentuh 
 
 ## K3 — Muat semua dan zoom menghormati panel chat
 
-**Berkas:** `canvas-fit.ts`, `CanvasView.tsx`.
+**Berkas:** `canvas-fit.ts`, `canvas-zoom.ts` (baru), `CanvasView.tsx`.
+
+- Pindahkan `zoomAt`, efek `wheel`, dan `zoomFromCenter` dari `CanvasView.tsx` ke hook `canvas-zoom.ts` tanpa mengubah
+  perilaku, supaya ada ruang untuk K5-K8 (berkas itu 792 dari maksimal 800 baris).
 
 - `cameraForModel` selalu memakai `readCanvasReservedRightPx`, bukan hanya di dalam cabang.
 - Panel yang ditutup dengan X tetap ter-mount (`data-chat-panel-hidden`) dan digeser lewat transform:
@@ -146,3 +149,5 @@ K1–K8 berurutan karena berkasnya bertumpuk. K9 paralel karena hanya menyentuh 
 - 2026-12-23: K9 selesai. Diuji di Edge headless dengan input mouse: klik dua kali, bar bawah (klik dan seret), geser
   termasuk tombol tengah, menu latar/project, tutup panel chat, kedua mode, tema terang. Menu latar mode Sekarang
   dibetulkan agar sama dengan aplikasi. Belum dicoba: jendela sempit.
+- 2026-12-23: K1 selesai. Diff ditinjau; typecheck, lint, dan architecture:check lulus (TS6305 di `packages/desktop` ternyata
+  cache `tsconfig.app-navigation.tsbuildinfo` yang basi). Uji jendela menyusul bersama K2-K8.

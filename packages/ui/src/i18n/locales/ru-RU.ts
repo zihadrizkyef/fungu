@@ -290,6 +290,7 @@ const ruRU: Record<string, string> = {
   "project.canvasHint": "Перетаскивание для панорамы · Ctrl+колесо для масштаба",
   "project.canvasFit": "Вписать",
   "project.canvasTidy": "Сбросить раскладку",
+  "project.canvasTidied": "Раскладка сброшена",
   "project.canvasZoomIn": "Увеличить",
   "project.canvasZoomOut": "Уменьшить",
   "project.canvasExpand": "Развернуть чаты",

@@ -543,6 +543,7 @@ const zhCN: Record<string, string> = {
   "project.canvasHint": "拖动平移 · Ctrl+滚轮缩放",
   "project.canvasFit": "适应视图",
   "project.canvasTidy": "重置布局",
+  "project.canvasTidied": "布局已重置",
   "project.canvasZoomIn": "放大",
   "project.canvasZoomOut": "缩小",
   "project.canvasExpand": "展开聊天",

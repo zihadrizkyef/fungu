@@ -20,6 +20,7 @@ import { useCanvasWindowKeys } from "@/project-sidebar/canvas/canvas-window-keys
 import { useCanvasReveal } from "@/project-sidebar/canvas/canvas-reveal.js";
 import { useCanvasPicks } from "@/project-sidebar/canvas/canvas-picks.js";
 import { CanvasGroupingOverlay } from "@/project-sidebar/canvas/canvas-grouping-overlay.js";
+import { useCanvasHistory } from "@/project-sidebar/canvas/canvas-history.js";
 import { useCanvasTidy } from "@/project-sidebar/canvas/canvas-tidy.js";
 import { useCanvasTreeActions } from "@/project-sidebar/canvas/canvas-tree-actions.js";
 import { useCanvasNoteActions } from "@/project-sidebar/canvas/canvas-note-actions.js";
@@ -206,6 +207,7 @@ export const CanvasView = memo(function CanvasView({
         ?.focus({ preventScroll: true });
     });
   }, []);
+  const record = useCanvasHistory();
   // Fungu: kelompok, pindah induk, dan cabang (docs/fungu/pohon-kanvas.md).
   const treeActions = useCanvasTreeActions({
     storageScope,
@@ -217,6 +219,7 @@ export const CanvasView = memo(function CanvasView({
     reveal: setRevealKey,
     focusNode,
     onCreateTaskInProject,
+    record,
   });
   const {
     groups,
@@ -245,6 +248,7 @@ export const CanvasView = memo(function CanvasView({
     reveal: setRevealKey,
     setSelectedKey,
     setSelectedProjectKey,
+    record,
   });
 
   const model = useMemo(
@@ -588,6 +592,7 @@ export const CanvasView = memo(function CanvasView({
     commitCamera,
     holdHudAside,
     releaseHud,
+    record,
     onPress: () => {
       setHintHidden(true);
       closeMenu();
@@ -620,10 +625,13 @@ export const CanvasView = memo(function CanvasView({
     modelRef,
     positionsRef,
     sizesRef,
+    cameraRef,
     userAdjustedRef,
     fitViewRef,
     setPositions,
     setSizes,
+    commitCamera,
+    record,
   });
 
   // Klik kanan hanya meminjamkan gaya terpilih selama menu terbuka. selectedKey tidak
