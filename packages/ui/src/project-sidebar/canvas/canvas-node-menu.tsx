@@ -21,10 +21,13 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
+import { taskFocusKey } from "@/project-sidebar/focus.js";
+import { projectKey } from "@/project-sidebar/view.js";
 import {
   CanvasArchiveMenuItem,
   CanvasRenameTaskDialog,
 } from "@/project-sidebar/canvas/canvas-task-menu-items.js";
+import type { RecordCanvasUndo } from "@/project-sidebar/canvas/canvas-history.js";
 import { CanvasDeleteProjectMenuItem } from "@/project-sidebar/canvas/canvas-project-delete-item.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import {
@@ -163,6 +166,8 @@ export interface CanvasTaskMenuOptions {
   treeActions: CanvasTreeMenuActions;
   onMoveNode(key: string, target: string | null): void;
   onCreateGroup(world: CanvasPoint): void;
+  /** Fungu: riwayat Urungkan kanvas (docs/fungu/kanvas-nyaman.md §Tahap 1). */
+  record: RecordCanvasUndo;
 }
 
 /**
@@ -195,6 +200,7 @@ export function useCanvasTaskMenu({
   treeActions,
   onMoveNode,
   onCreateGroup,
+  record,
 }: CanvasTaskMenuOptions) {
   const { intl } = useZCodeIntl();
   const [menu, setMenu] = useState<CanvasMenuState | null>(null);
@@ -358,8 +364,14 @@ export function useCanvasTaskMenu({
     (task: ProjectTask) => {
       setMenu(null);
       if (!onSetTaskFocused) return;
+      // Keluar fokus ikut menghapus tanda Nanti; Urungkan harus mengembalikan keduanya.
+      const wasLater = laterTaskKeys?.has(taskFocusKey(task)) ?? false;
       const title = task.title.trim() || intl.formatMessage({ id: "taskList.untitled" });
       onSetTaskFocused(task, false);
+      const undo = record(() => {
+        onSetTaskFocused(task, true);
+        if (wasLater) onSetTaskLater?.(task, true);
+      });
       // docs/fungu/kanvas.md: chat yang sedang dibuka ikut hilang karena
       // useTaskFocus menekan chat aktif yang baru diselesaikan.
       // variant "success" wajib: toast default upstream hanya merender teks,
@@ -367,12 +379,33 @@ export function useCanvasTaskMenu({
       toast(intl.formatMessage({ id: "project.canvasMarkDoneToast" }, { title }), {
         variant: "success",
         actionLabel: intl.formatMessage({ id: "project.canvasUndo" }),
-        onAction: () => onSetTaskFocused(task, true),
+        onAction: undo,
         durationMs: 7000,
         dedupeKey: `fungu-canvas-done:${task.workspaceIdentity?.trim() || task.workspacePath}:${task.taskId}`,
       });
     },
-    [intl, onSetTaskFocused],
+    [intl, laterTaskKeys, onSetTaskFocused, onSetTaskLater, record],
+  );
+
+  const unfocusProject = useCallback(
+    (project: VirtualProject) => {
+      setMenu(null);
+      if (!onSetProjectFocused) return;
+      const wasLater = laterProjectKeys?.has(projectKey(project)) ?? false;
+      onSetProjectFocused(project, false);
+      const undo = record(() => {
+        onSetProjectFocused(project, true);
+        if (wasLater) onSetProjectLater?.(project, true);
+      });
+      toast(intl.formatMessage({ id: "project.canvasUnfocusToast" }, { name: project.name }), {
+        variant: "success",
+        actionLabel: intl.formatMessage({ id: "project.canvasUndo" }),
+        onAction: undo,
+        durationMs: 7000,
+        dedupeKey: `fungu-canvas-unfocus:${project.hostId}:${project.id}`,
+      });
+    },
+    [intl, laterProjectKeys, onSetProjectFocused, onSetProjectLater, record],
   );
 
   const menuNode = menu && menu.kind !== "background" ? (nodeByKey.get(menu.key) ?? null) : null;
@@ -440,6 +473,11 @@ export function useCanvasTaskMenu({
             task={menuTask}
             refreshTasks={refreshTasks}
             closeMenu={closeMenu}
+            record={record}
+            onRestoreFocus={(task) => {
+              onSetTaskFocused?.(task, true);
+              if (laterTaskKeys?.has(openNode.key)) onSetTaskLater?.(task, true);
+            }}
           />
         ) : null}
       </div>
@@ -484,10 +522,7 @@ export function useCanvasTaskMenu({
           type="button"
           role="menuitem"
           data-testid="fungu-canvas-menu-unfocus-project"
-          onClick={() => {
-            closeMenu();
-            onSetProjectFocused?.(menuProject, false);
-          }}
+          onClick={() => unfocusProject(menuProject)}
         >
           <EyeOff className="size-3.5" aria-hidden="true" />
           <span>{intl.formatMessage({ id: "project.unfocus" })}</span>

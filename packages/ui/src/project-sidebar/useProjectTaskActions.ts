@@ -69,18 +69,30 @@ export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<
     },
     [mutate, refresh, onPin, task, report],
   );
-  const archive = useCallback(async () => {
+  // Fungu: null dari mutasi arsip bisa berarti sukses (controller boleh mengembalikan null), jadi
+  // pemanggil yang perlu membedakan gagal memakai hasil ini; gagal = null (toast sudah tampil).
+  const archiveWithOutcome = useCallback(async () => {
     try {
       const result = await mutate({ kind: "archive", archived: !task.archived });
       // 重构漏掉了归档后的 UI 清理，导致侧栏消失而主区继续显示；与 Header 保持同一语义。
       if (!task.archived) removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
       await refresh();
-      return result ?? null;
+      return { meta: result ?? null };
     } catch (error) {
       report("archive", error);
       return null;
     }
   }, [mutate, refresh, task, removeTaskState, report]);
+  const archive = useCallback(
+    async () => (await archiveWithOutcome())?.meta ?? null,
+    [archiveWithOutcome],
+  );
+  // Fungu: Urungkan arsip kanvas. Arahnya eksplisit karena `task.archived` di closure sudah basi.
+  // Galat dilempar ke pemanggil.
+  const unarchive = useCallback(async () => {
+    await mutate({ kind: "archive", archived: false });
+    await refresh();
+  }, [mutate, refresh]);
   const unread = useCallback(
     async (_id: string, value: boolean) => {
       try {
@@ -96,5 +108,5 @@ export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<
     },
     [mutate, refresh, task.unreadAt, report],
   );
-  return { remoteSessionId, rename, pin, archive, unread };
+  return { remoteSessionId, rename, pin, archive, archiveWithOutcome, unarchive, unread };
 }

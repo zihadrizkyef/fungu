@@ -223,7 +223,7 @@ export function useProjectSidebarPreferences(
           ...previous,
           focusedProjects: toggleKey(previous.focusedProjects, key, focused),
           // Unfocus (keluar dari daftar fokus) juga menghapus tanda Nanti project, sejajar
-          // dengan setTaskFocused; Urungkan tidak mengembalikannya.
+          // dengan setTaskFocused; Urungkan di kanvas mengembalikannya lewat setProjectLater.
           laterProjects: focused ? previous.laterProjects : toggleKey(previous.laterProjects, key, false),
         };
         write(KEY, next);
@@ -250,8 +250,8 @@ export function useProjectSidebarPreferences(
         const next = {
           ...previous,
           focusedTasks: toggleKey(previous.focusedTasks, key, focused),
-          // Selesai (keluar fokus) juga menghapus tanda Nanti; Urungkan (focused=true) tidak
-          // mengembalikannya. Penulis laterTasks lainnya hanya setTaskLater.
+          // Selesai (keluar fokus) juga menghapus tanda Nanti; Urungkan di kanvas
+          // mengembalikannya lewat setTaskLater, satu-satunya penulis laterTasks lainnya.
           laterTasks: focused ? previous.laterTasks : toggleKey(previous.laterTasks, key, false),
         };
         write(KEY, next);

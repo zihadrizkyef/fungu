@@ -24,7 +24,8 @@ diredupkan, tanda "tunda dulu, jangan hilang".
    (en: "Focus again").
 2. Nanti hanya mengubah tampilan. Chat tetap di daftar fokus, tidak masuk atau keluar dari fokus.
 3. **Selesai** (`setTaskFocused(task, false)`) juga menghapus tanda Nanti. **Urungkan** mengembalikan
-   fokus saja, tidak tanda Nanti.
+   fokus beserta tanda Nanti-nya; sama untuk Arsipkan chat dan Lepas fokus project (diubah 2026-12-23,
+   lihat [kanvas-nyaman.md](kanvas-nyaman.md)).
 4. Node Nanti yang sedang dipilih atau dibuka tetap penuh, supaya chat yang sedang dikerjakan
    tidak terlihat hilang.
 5. Sidebar daftar Fokus juga meredupkan baris chat Nanti (tanpa menu baru di sidebar).
@@ -69,7 +70,7 @@ Project yang ditunda memakai keadaan yang sama, tetapi berlaku untuk seluruh kla
 
 1. Klik kanan chat, pilih **Tandai nanti**: node redup; label menu berganti **Fokuskan lagi**.
 2. **Fokuskan lagi** mengembalikan node ke penuh; tanda bertahan setelah reload.
-3. **Selesai** pada chat Nanti menghilangkan node; **Urungkan** memunculkannya lagi tanpa redup.
+3. **Selesai** pada chat Nanti menghilangkan node; **Urungkan** memunculkannya lagi, tetap redup.
 4. Baris Fokus di sidebar untuk chat Nanti ikut redup.
 5. Tema terang dan gelap sama-sama terbaca.
 6. Klik kanan node project, pilih **Tandai nanti**: node project, semua chat/draf dan garis di

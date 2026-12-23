@@ -494,6 +494,7 @@ export const CanvasView = memo(function CanvasView({
     onStartNoteEdit: startNoteEdit,
     onDeleteNote: deleteNote,
     model,
+    record,
     onMoveNode: (key, target) => treeActions.moveNodes([key], target),
     onCreateGroup: (world) => treeActions.createGroup(model.branch, world),
     treeActions: {

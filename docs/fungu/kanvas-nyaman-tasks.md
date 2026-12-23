@@ -20,8 +20,8 @@
 | ID | Task | Tahap | Status | Bergantung |
 | --- | --- | --- | --- | --- |
 | K1 | Riwayat Urungkan + Ctrl+Z untuk aksi tata letak, Rapikan, pohon, catatan | 1 | done (2026-12-23) | - |
-| K2 | Urungkan untuk Arsipkan, Lepas fokus, Selesaikan | 1 | dikerjakan | K1 |
-| K3 | Muat semua dan zoom menghormati panel chat | 1 | todo | K1 |
+| K2 | Urungkan untuk Arsipkan, Lepas fokus, Selesaikan | 1 | done (2026-12-23) | K1 |
+| K3 | Muat semua dan zoom menghormati panel chat | 1 | dikerjakan | K1 |
 | K4 | Lebar node mengikuti nama, elipsis, dan ukuran tombol node | 1 | todo | K3 |
 | K5 | Geser dengan tombol tengah dan Spasi | 1 | todo | K4 |
 | K6 | Ganti nama chat langsung di node | 3 | todo | K12 |
@@ -202,3 +202,4 @@ Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.htm
   cache `tsconfig.app-navigation.tsbuildinfo` yang basi). Uji jendela menyusul bersama K2-K8.
 - 2026-12-23: user menyetujui mockup K9; K10 dipecah menjadi K10-K12. K4 diperluas karena nama project terpotong di
   kanvas user. K13 ditambahkan untuk menjawab kanvas dengan banyak project.
+- 2026-12-23: K2 selesai. Orkestrator menambah pemulihan tanda Nanti saat Urungkan dan menyelaraskan `chat-nanti.md`.
