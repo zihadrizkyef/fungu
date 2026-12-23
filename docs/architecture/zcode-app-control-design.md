@@ -647,7 +647,7 @@ sequenceDiagram
 
 现有反向 response 可绕过串行请求队列，普通回环 request 不一定可以。工具先返回 admission，completion 独立订阅；冷恢复/初始化路径需实测排除等待环，不能简单把所有 V4 command 加到并发白名单。
 
-App adapter 已复用项目、列表、标题、归档和置顶服务，并完成无 UI 的完整模型选型校验、导航端口及 operation 观察。模型/options 复用 provider 契约校验；新根固定普通 build 模式，不从调用方 Composer 或 bypass 继承。Provider readiness 最终 gate 继续由 Host 管理。App 工具只在受信 Host 宣告 `appControlEnabled` 时注册，旧 Host 缺省关闭。
+App adapter 已复用项目、列表、标题、归档和置顶服务，并完成无 UI 的完整模型选型校验、导航端口及 operation 观察。模型/options 复用 provider 契约校验；新根固定普通 build 模式，不从调用方 Composer 或 bypass 继承（Fungu 的 App 版改为默认继承发起会话，见 [sesi-baru-ikut-induk.md](../fungu/sesi-baru-ikut-induk.md)）。Provider readiness 最终 gate 继续由 Host 管理。App 工具只在受信 Host 宣告 `appControlEnabled` 时注册，旧 Host 缺省关闭。
 
 App read 元信息不启动 runtime；正文可按需启动只读 CLI，并允许 existing-only 策略。messages 无 cursor 时从最早消息开始，后续以 afterMessageId 按时间顺序读取下一页；limit 是本页条数，不是最近历史窗口，不能因底层默认读取尾部而漏掉开头。只返回界面可见的消息，过滤规则见 0.4。旧 `getTaskSnapshot` 会 resume，不能作为无副作用查询入口。App open 必须交给现有导航 owner，Controller 中的 open/resume 校验本身不等于界面已经打开。
 

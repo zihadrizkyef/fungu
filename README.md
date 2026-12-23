@@ -61,6 +61,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Batas auto-compact: konteks chat di semua engine (model di ZCode termasuk Claude Agent, Claude CLI, opencode, Qwen CLI) dipadatkan saat melewati batas token (default 400k, dipilih di panel Context atau Pengaturan → Perilaku Agent) agar token lebih hemat | [docs/fungu/batas-auto-compact.md](docs/fungu/batas-auto-compact.md) | Tersedia |
 | Mention skill tampil sebagai nama: di kanvas, baris draf, antrean, judul, dan salinan hanya nama skill (ikon dan warna di tampilan, `$nama` di clipboard), tanpa sintaks link dan path; pesan ke model tidak berubah | [docs/fungu/mention-skill-tampil-nama.md](docs/fungu/mention-skill-tampil-nama.md) | Desktop dan Web |
 | Esc di panel chat kanvas: tekan `Esc` menutup panel (AI tetap jalan), tahan `Esc` 0,6 detik menghentikan AI dengan cincin progres di tombol Stop; menu dan dialog tetap ditutup lebih dulu | [docs/fungu/esc-panel-chat.md](docs/fungu/esc-panel-chat.md) | Desktop |
+| Sesi baru lewat prompt: chat yang dibuat agent (`CreateSession`) langsung tampil di sidebar dan kanvas tanpa dibuka, dan mewarisi level izin, model, serta effort induk (bisa diatur lewat prompt) | [docs/fungu/sesi-baru-ikut-induk.md](docs/fungu/sesi-baru-ikut-induk.md) | Desktop |
 
 ### Sinkronisasi dengan upstream
 

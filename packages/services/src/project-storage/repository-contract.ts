@@ -31,6 +31,8 @@ export type ProjectTask = import("@zcode/shared").ZCodeTaskMeta & {
   hostId: string;
   pinned: boolean;
   archived: boolean;
+  /** Fungu: dibuat agent lewat CreateSession; UI memasukkannya ke fokus (docs/project-focus.md). */
+  createdByAgent?: boolean;
 };
 export interface ProjectTree {
   legacySingleRoot?: true;

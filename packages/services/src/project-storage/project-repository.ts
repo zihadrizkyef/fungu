@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createHash, randomUUID } from "node:crypto";
 import { basename, isAbsolute, relative } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { readAgentCreatedTasks } from "#src/project-storage/agent-created-tasks.js";
 import { pauseAutomationsForArchivedTask } from "#src/session/automationRepo.js";
 import {
   generateTraceId,
@@ -166,6 +167,7 @@ function resolveDirectories(
 
 function readTasks(db: DatabaseSync): ProjectTask[] {
   // 迁移后的旧后端行也有 CLI 时间；沿用列表的 provider 边界，避免展示 Controller 无法操作的会话。
+  const byAgent = readAgentCreatedTasks(db);
   return db
     .prepare(
       "SELECT * FROM tasks WHERE provider=? AND deleted=0 AND coalesce(cli_deleted,0)=0 AND cli_created_at IS NOT NULL ORDER BY cli_updated_at DESC,task_id",
@@ -181,6 +183,9 @@ function readTasks(db: DatabaseSync): ProjectTask[] {
         // （docs/git/worktree.md §6.6.1）。普通任务两列相同，行为不变。
         workspacePath: String(row.workspace_path),
         ...(typeof row.worktree_root === "string" ? { worktreeRoot: row.worktree_root } : {}),
+        ...(byAgent.has(JSON.stringify([row.workspace_key, row.task_id]))
+          ? { createdByAgent: true }
+          : {}),
         ...(row.root_path && row.root_path !== row.workspace_path
           ? { cwd: String(row.root_path) }
           : {}),

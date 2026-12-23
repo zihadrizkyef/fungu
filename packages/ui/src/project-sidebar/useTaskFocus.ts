@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
-import { isActiveTask, taskFocusKey, type ActiveTaskRef } from "@/project-sidebar/focus.js";
+import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar/contract.js";
+import {
+  isActiveTask,
+  taskFocusKey,
+  taskProjectKey,
+  type ActiveTaskRef,
+} from "@/project-sidebar/focus.js";
+import { projectKey } from "@/project-sidebar/view.js";
 
 /**
  * Fungu (docs/project-focus.md): chat baru yang user buka otomatis masuk fokus, dan chat
@@ -15,11 +21,13 @@ export function useTaskFocus(
   active: ActiveTaskRef | null,
   focusedTasks: readonly string[],
   setTaskFocused: (task: ProjectTask, focused: boolean) => void,
+  setProjectFocused: (project: VirtualProject, focused: boolean) => void,
   /** Fungu: chat baru buatan user, sebelum masuk fokus (docs/fungu/pohon-kanvas.md). */
   onFreshTask?: (task: ProjectTask) => void,
 ) {
   const known = useRef<Set<string> | null>(null);
   const fresh = useRef(new Set<string>());
+  const startedAt = useRef(Date.now());
   // Fungu: chat yang diarsip otomatis keluar dari fokus. Arsip hanya bisa dilakukan user, dan
   // chat arsip tidak bisa diuncentang di dialog Fokus, jadi tanpa ini ia menahan project-nya
   // di sidebar. Pemeriksaan ini juga membersihkan entri lama yang sudah tersimpan.
@@ -51,12 +59,23 @@ export function useTaskFocus(
     for (const created of tree.tasks) {
       const key = taskFocusKey(created);
       if (!fresh.current.has(key)) continue;
-      if (!isActiveTask(created, active) && !created.worktreeRoot) continue;
+      // Bug 原因：sesi dari tool CreateSession sengaja tidak dibuka (tidak merebut fokus) dan
+      // bukan worktree, sehingga tidak pernah masuk fokus dan tidak tergambar di kanvas.
+      // Syarat createdAt: tree Host remote yang baru tersambung juga "baru" di jendela ini;
+      // tanpa syarat ini chat agent lama yang sudah Selesai masuk fokus lagi.
+      const byAgent = created.createdByAgent && created.createdAt >= startedAt.current;
+      if (!isActiveTask(created, active) && !created.worktreeRoot && !byAgent) continue;
       fresh.current.delete(key);
+      if (byAgent) {
+        // User meminta chat ini dibuat; project yang tidak difokuskan akan menyembunyikannya.
+        const owner = taskProjectKey(created);
+        const project = tree.projects.find((item) => projectKey(item) === owner);
+        if (project) setProjectFocused(project, true);
+      }
       onFreshTask?.(created);
       setTaskFocused(created, true);
     }
-  }, [tree, loading, active, onFreshTask, setTaskFocused]);
+  }, [tree, loading, active, onFreshTask, setTaskFocused, setProjectFocused]);
 
   // Chat yang diselesaikan saat sedang dibuka harus langsung hilang; pengecualian
   // "sedang dibuka" berlaku lagi hanya setelah user pindah lalu membukanya kembali.

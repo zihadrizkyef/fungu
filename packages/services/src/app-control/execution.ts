@@ -14,6 +14,8 @@ import {
   type CommandEnvelope,
   type CommandPayloadMap,
   type ConversationSnapshot,
+  type ModelSelection,
+  submissionModeSchema,
 } from "@zcode/shared/zcode-protocol-v4";
 import type { ProjectDirectories, ProjectTask } from "#src/project/contract.js";
 import type { AppControlServiceDependencies } from "#src/app-control/contract.js";
@@ -119,16 +121,34 @@ export async function resolveAppForkBoundary(
   }
 }
 
+/** Fungu: pilihan model sesi induk; snapshot lama hanya membawa proyeksi provider/model/thought. */
+function parentSelection(config: ConversationSnapshot["config"]): ModelSelection | undefined {
+  if (config.modelSelection) return config.modelSelection;
+  if (!config.provider || !config.model) return undefined;
+  return {
+    providerId: config.provider,
+    modelId: config.model,
+    ...(config.thought ? { options: { reasoningLevel: config.thought } } : {}),
+  };
+}
+
 /**
  * 把 `modelId` 或 `providerId/modelId` 解析成完整选择（createSession 与客户端的 sendToSession 共用，§18.1 H10）。
- * 没给 model 时用偏好选择。必须唯一匹配、provider 不能隐藏、选项合法，否则不发命令。
+ * 没给 model 时用 `inherited`（发起会话的选择），再退到偏好选择。必须唯一匹配、provider 不能隐藏、选项合法，否则不发命令。
+ * `effort` 覆盖推理档位；换模型时，新模型支持继承的档位就保留它。
  */
 async function resolveModelSelection(
   models: AppControlServiceDependencies["models"],
   model: string | undefined,
+  { inherited, effort }: { inherited?: ModelSelection; effort?: string } = {},
 ) {
   const view = await models.getView();
-  let selection = view.preferredSelection;
+  let selection = inherited ?? view.preferredSelection;
+  const levelsOf = (target: typeof selection) =>
+    view.providers
+      .find((item) => item.providerId === target?.providerId)
+      ?.models.find((item) => item.modelId === target?.modelId)?.config.optionSpecs.reasoningLevel
+      .values;
   if (model) {
     const matches = view.providers.flatMap((provider) =>
       provider.models
@@ -141,6 +161,18 @@ async function resolveModelSelection(
     if (matches.length !== 1)
       throw new SessionControlError("invalid_input", "Model selection is missing or ambiguous");
     selection = completeNewModelSelection(view, matches[0]!);
+    const level = inherited?.options?.reasoningLevel;
+    if (selection && level && levelsOf(selection)?.includes(level))
+      selection = { ...selection, options: { reasoningLevel: level } };
+  }
+  if (effort && selection) {
+    const levels = levelsOf(selection);
+    if (levels && !levels.includes(effort))
+      throw new SessionControlError(
+        "invalid_input",
+        `Effort "${effort}" is not supported by ${selection.modelId}; use one of: ${levels.join(", ")}`,
+      );
+    selection = { ...selection, options: { reasoningLevel: effort } };
   }
   const provider = view.providers.find((item) => item.providerId === selection?.providerId);
   const resolved = provider?.models.find((item) => item.modelId === selection?.modelId);
@@ -294,15 +326,20 @@ export function createAppExecutionPorts(
           "unavailable",
           "Remote creation requires a trusted workspace identity",
         );
-      // 新根会话使用普通 build 权限，不从 actor 的 yolo/bypass 复制。完整 Submission 在首发前固定。
-      // 客户端类（扩展）可以指定新会话的权限模式（docs/plugins/extension-host.md §17.12）：完全访问的授权由网关在
-      // 进入 facade 前检查；会话类的工具面没有这个字段，端口上收到即拒绝。
-      if (input.mode && context.caller !== "client")
-        throw new SessionControlError("invalid_input", "Only client callers can choose a mode");
+      // Fungu（docs/fungu/sesi-baru-ikut-induk.md）：会话类省略参数时继承发起会话的权限、模型与档位；
+      // 客户端类没有根会话，保持 build 与偏好模型（完全访问授权仍由网关检查，extension-host.md §17.12）。
+      // 完整 Submission 在首发前固定。
+      const parent =
+        context.caller === "client"
+          ? undefined
+          : (await readFacts(context, context.rootSession)).config;
       const submission = {
-        modelSelection: await resolveModelSelection(deps.models, input.model),
-        mode: input.mode ?? ("build" as const),
-        planEnabled: false,
+        modelSelection: await resolveModelSelection(deps.models, input.model, {
+          inherited: parent && parentSelection(parent),
+          effort: input.effort,
+        }),
+        mode: input.mode ?? submissionModeSchema.catch("build").parse(parent?.mode ?? "build"),
+        planEnabled: input.mode ? false : (parent?.planEnabled ?? false),
       };
       // 客户端类（扩展）的首条输入带它的来源（§17.8）；会话类沿用原行为。
       const source =

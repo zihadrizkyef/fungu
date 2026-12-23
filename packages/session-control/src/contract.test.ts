@@ -44,23 +44,23 @@ describe("session-control public wire contracts", () => {
       }).success,
     ).toBe(false);
   });
-  it("accepts a client-only mode on the App createSession port but not on the model tool", () => {
+  it("exposes mode and effort on the App createSession tool", () => {
     const input = {
       project: { kind: "app", projectId: "project-1", sourceServerId: "source" },
       prompt: "run",
       requestId: "r",
     };
-    // 扩展新建会话时的权限模式（docs/plugins/extension-host.md §17.12）只进端口；模型的工具 schema 不变。
+    // Fungu：agent 按用户要求指定权限与推理档位（docs/fungu/sesi-baru-ikut-induk.md）。
     expect(appCreateSessionInputSchema.safeParse({ ...input, mode: "yolo" }).success).toBe(true);
     expect(appCreateSessionInputSchema.safeParse({ ...input, mode: "plan" }).success).toBe(false);
-    expect(Object.keys(appCreateSessionInputSchema.tool.shape)).not.toContain("mode");
     expect(
       appCreateSessionInputSchema.tool.safeParse({
         project: input.project,
         prompt: "run",
         mode: "yolo",
+        effort: "high",
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
   it("requires search coverage only for App lists and keeps CLI list output unchanged", () => {
     const searchScope = {

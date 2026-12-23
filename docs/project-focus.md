@@ -25,6 +25,8 @@ Pengecualian "sedang dibuka" di atas hanya milik sidebar. **Kanvas lebih ketat**
 - Chat baru yang user mulai: chat yang muncul di daftar setelah aplikasi dibuka dan menjadi chat yang sedang dibuka.
 - Chat ber-worktree yang user buat (centang "baru worktree" di composer atau **Fork ke worktree**): begitu muncul di daftar, langsung masuk fokus walau tidak menjadi chat yang sedang dibuka. Worktree dibuat di Host secara asinkron; bila user sudah membuka composer lain ketika worktree selesai, sesi itu memang tidak dibuka (agar composer baru tidak disela), jadi syarat "menjadi chat yang sedang dibuka" tidak akan pernah terpenuhi. Chat worktree hanya dibuat oleh tindakan user, jadi otomatis masuk fokus aman. Penandanya `worktreeRoot` pada baris task, bukan status aktif.
 
+- Chat yang dibuat agent atas permintaan user (tool `CreateSession`, mis. "buat sesi baru, kerjakan task A"): begitu muncul di daftar, langsung masuk fokus **beserta project-nya**, tanpa dibuka (panel chat tidak berpindah). Di kanvas ia mengikuti aturan cabang chat baru, tetapi tidak memakai permintaan "Chat baru di sini" yang sedang menunggu. Penandanya `createdByAgent` pada task, diturunkan Host dari resi `session_creation_commands` ber-`command_id` `app-control-*` (pemanggil jenis klien tidak dihitung; tanpa migrasi). Hanya berlaku untuk chat yang dibuat setelah jendela ini dibuka.
+
 Yang **tidak** otomatis masuk: project dan chat yang sudah ada sebelum fitur ini, dan chat yang dibuat otomatis tanpa dibuka user (automation, bot). Pertama kali fitur ini aktif pada instalasi yang sudah dipakai (sudah punya preferensi sidebar), sidebar kosong. Pada instalasi baru (belum ada preferensi sidebar sama sekali), project yang ada saat pemuatan pertama (misalnya project bawaan) ikut difokuskan supaya sidebar tidak kosong di hari pertama.
 
 ### Masuk fokus secara manual
@@ -70,7 +72,7 @@ Host readTree ─▶ ProjectDirectory tree ─▶ applyProjectFocus(tree, focus,
 
 `applyProjectFocus` adalah fungsi murni di `packages/ui/src/project-sidebar/focus.ts`. Status fokus sampai ke baris lewat `ProjectTaskListContext` supaya pembaruan aktivitas tidak me-render ulang semua baris. `applyCanvasProjectFocus` (fungsi murni yang sama-sama ada di `focus.ts`) membuang project yang tidak difokuskan beserta chat-nya sebelum tree diberikan ke kanvas, sehingga kanvas tidak mewarisi pengecualian "chat sedang dibuka" milik sidebar.
 
-Deteksi chat baru (`useTaskFocus`): kunci chat di tree pertama yang selesai dimuat dicatat sebagai "lama". Chat yang muncul sesudahnya dicatat "baru"; chat baru yang menjadi chat aktif **atau** memiliki `worktreeRoot` dimasukkan ke fokus satu kali. Chat lama yang dibuka tidak dimasukkan.
+Deteksi chat baru (`useTaskFocus`): kunci chat di tree pertama yang selesai dimuat dicatat sebagai "lama". Chat yang muncul sesudahnya dicatat "baru"; chat baru yang menjadi chat aktif, memiliki `worktreeRoot`, **atau** `createdByAgent` (dibuat sesudah jendela dibuka) dimasukkan ke fokus satu kali. Chat lama yang dibuka tidak dimasukkan.
 
 ## UI
 
@@ -89,3 +91,4 @@ Deteksi chat baru (`useTaskFocus`): kunci chat di tree pertama yang selesai dimu
 5. Project yang dibuat lewat Fungu tampil; project yang ada di Host tapi belum difokuskan tidak tampil; centang di dialog → tampil; **Lepas fokus project** → hilang.
 6. Dialog Fokus: bila project tidak tercentang, kotak centang chat-nya nonaktif; centang chat yang sudah ada tetap tersimpan (baris tetap tercentang, hanya nonaktif) dan aktif kembali saat project dicentang lagi. Chat "Tanpa project" tidak terpengaruh aturan ini.
 7. Tombol Pilih semua/Lepas semua level project mengcentang/melepas semua project; level chat mengcentang/melepas chat pada grup yang sedang terbuka (saat mencari, chat hasil di grup terbuka) dengan mengikuti aturan master–chat saat mencentang. Label tombol berubah mengikuti keadaan lingkup masing-masing. Tombol Buka semua/Tutup semua membuka atau menutup semua grup yang tampil (saat mencari, hanya grup hasil), dan labelnya mengikuti keadaan; klik header grup tidak mengubah centang project.
+8. Minta agent "buat sesi baru, kerjakan task A": sesi baru tampil di sidebar dan kanvas tanpa dibuka, chat yang sedang dibuka tidak berpindah; setelah **Selesai** ia tidak muncul lagi (juga sesudah reload).

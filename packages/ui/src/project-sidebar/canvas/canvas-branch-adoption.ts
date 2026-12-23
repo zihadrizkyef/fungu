@@ -87,7 +87,8 @@ export function useCanvasBranchAdoption({
   return useCallback(
     (task: ProjectTask) => {
       const owner = taskProjectKey(task);
-      const pending = useCanvasTreeStore.getState().takePendingChat();
+      // Chat buatan agent tidak boleh memakai permintaan "Chat baru di sini" milik user.
+      const pending = task.createdByAgent ? null : useCanvasTreeStore.getState().takePendingChat();
       // Draf chat bisa ditinggalkan lalu user membuat chat lain; project yang berbeda berarti
       // permintaan "Chat baru di sini" itu bukan untuk chat ini.
       const requested = pending && pending.projectKey === owner ? pending.parent : null;

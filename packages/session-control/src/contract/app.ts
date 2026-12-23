@@ -68,11 +68,24 @@ export const appCreateSessionInputSchema = withRequestIdentity(
       "A project from ListProjects, replayed exactly as that result returned it.",
     ),
     prompt: promptSchema,
-    model: modelSchema.optional(),
+    model: modelSchema
+      .optional()
+      .describe(
+        "A model id from ListModels, either `modelId` or `providerId/modelId`. Omit it to inherit the current session's model.",
+      ),
+    // Fungu（docs/fungu/sesi-baru-ikut-induk.md）：会话类省略时继承发起会话的设置；客户端类沿用 §17.12 的默认。
+    mode: appClientSessionModeSchema
+      .optional()
+      .describe(
+        "Permission level of the new session: build (ask before acting), guarded, or yolo (full access). Omit it to inherit the current session's level. Set it only when the user asks for a specific level.",
+      ),
+    effort: identifierSchema
+      .optional()
+      .describe(
+        "Reasoning effort of the new session, for example low, medium or high; allowed values depend on the model. Omit it to inherit the current session's effort. Set it only when the user asks for one.",
+      ),
     requestId: requestIdSchema,
   },
-  // mode 只给客户端（扩展，docs/plugins/extension-host.md §17.12）：只进端口，不进工具面；会话类带它由 App owner 拒绝。
-  { mode: appClientSessionModeSchema.optional() },
 );
 export const appForkSessionInputSchema = withSessionTarget(appSessionRefSchema, {
   atMessage: atMessageSchema,

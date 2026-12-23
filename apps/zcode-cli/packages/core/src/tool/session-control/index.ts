@@ -108,7 +108,9 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
     method: "createSession",
     hint: "create an independent session with a first prompt",
     description:
-      "Create a root session and submit its first prompt. Creation and input admission are reported separately. Does not steal focus.",
+      kind === "cli"
+        ? "Create a root session and submit its first prompt. Creation and input admission are reported separately. Does not steal focus."
+        : "Create a root session and submit its first prompt. It inherits this session's permission level, model and reasoning effort unless mode, model or effort say otherwise. Creation and input admission are reported separately. Does not steal focus.",
     input:
       kind === "cli" ? schemas.cliCreateSessionInputSchema : schemas.appCreateSessionInputSchema,
     output: schemas.createSessionResultSchema,

@@ -61,6 +61,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Auto-compact limit: chats on every engine (ZCode models including Claude Agent, Claude CLI, opencode, Qwen CLI) are compacted past a token limit (default 400k, picked in the Context panel or Settings → Agent behavior) to save tokens | [docs/fungu/batas-auto-compact.md](docs/fungu/batas-auto-compact.md) | Available |
 | Skill mentions shown by name: canvas, draft rows, queue, titles, and copied text show only the skill name (icon and color on screen, `$name` on the clipboard) instead of the link syntax and path; the message sent to the model is unchanged | [docs/fungu/mention-skill-tampil-nama.md](docs/fungu/mention-skill-tampil-nama.md) | Desktop and Web |
 | Esc in the canvas chat panel: pressing `Esc` closes the panel (the AI keeps running), holding `Esc` for 0.6 s stops the AI with a progress ring on the Stop button; menus and dialogs still close first | [docs/fungu/esc-panel-chat.md](docs/fungu/esc-panel-chat.md) | Desktop |
+| New sessions from a prompt: chats created by the agent (`CreateSession`) appear in the sidebar and canvas without being opened, and inherit the parent permission level, model, and effort (adjustable from the prompt) | [docs/fungu/sesi-baru-ikut-induk.md](docs/fungu/sesi-baru-ikut-induk.md) | Desktop |
 
 ### Syncing with upstream
 
