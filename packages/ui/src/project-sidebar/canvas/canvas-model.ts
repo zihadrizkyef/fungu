@@ -10,7 +10,9 @@ import { draftProjectKey, type PromptDraft } from "@/store/promptDraftStore.js";
 export const CANVAS_UNASSIGNED_KEY = "__fungu_canvas_unassigned__";
 
 export const CANVAS_SIZES = {
+  /** Fungu: lebar bawaan terkecil dan terbesar project/kelompok (docs/fungu/kanvas-nyaman.md). */
   projectWidth: 170,
+  holderMaxWidth: 300,
   projectHeight: 48,
   taskWidth: 236,
   taskHeight: 44,
@@ -25,6 +27,54 @@ export const CANVAS_SIZES = {
   noteWidth: 220,
   noteHeight: 96,
 } as const;
+
+/** Lebar huruf dalam em untuk judul semi-tebal; sengaja sedikit di atas font sistem. */
+function canvasCharEm(char: string): number {
+  if (/[ijlI.,:;'|!]/.test(char)) return 0.33;
+  if (/[ frt()[\]{}\-/\\"]/.test(char)) return 0.44;
+  if (/[MW@%]/.test(char)) return 0.98;
+  if (/[mw]/.test(char)) return 0.9;
+  const code = char.codePointAt(0) ?? 0;
+  // CJK, Hangul, lebar penuh, dan emoji memakai satu kotak penuh atau lebih.
+  if (code > 0xffff) return 1.3;
+  if (code >= 0x1100 && (code <= 0x11ff || code >= 0x2e80)) return 1.02;
+  if (/\p{Lu}/u.test(char)) return 0.72;
+  return 0.6;
+}
+
+/*
+ * Ruang di node project/kelompok selain nama (canvas.css). Tombol dihitung 40 px = area klik
+ * 20 px layar pada zoom 0,5, ditambah gap 7 px.
+ */
+/** Border 2 px dan padding 10 px di kedua sisi. */
+const HOLDER_FRAME_PX = 24;
+const HOLDER_DOT_PX = 13;
+const HOLDER_BUTTON_PX = 47;
+/** Tombol `+` melayang di ujung nama (tanpa gap); tetap diberi tempat agar nama tidak tertutup. */
+const HOLDER_CREATE_PX = 40;
+
+/**
+ * Fungu: lebar bawaan project/kelompok menurut namanya (docs/fungu/kanvas-nyaman.md). Murni dan
+ * deterministik (perkiraan lebar huruf, bukan mengukur DOM) karena dipakai `buildCanvasModel`.
+ */
+export function canvasHolderWidth(
+  kind: "group" | "project" | "unassigned",
+  name: string,
+  childCount: number,
+): number {
+  const fontSize = kind === "group" ? 14 : 13;
+  const em = Array.from(name).reduce((sum, char) => sum + canvasCharEm(char), 0);
+  // Cadangan 6% + 4 px: meleset lebar lebih baik daripada nama terpotong.
+  const text = Math.ceil(em * fontSize * 1.06) + 4;
+  // Titik perhatian selalu dihitung agar lebar tidak berubah mengikuti status chat.
+  const extra =
+    HOLDER_FRAME_PX +
+    HOLDER_DOT_PX +
+    (childCount > 0 ? HOLDER_BUTTON_PX : 0) +
+    (kind === "unassigned" ? 0 : HOLDER_BUTTON_PX) +
+    (kind === "group" ? 0 : HOLDER_CREATE_PX);
+  return Math.max(CANVAS_SIZES.projectWidth, Math.min(CANVAS_SIZES.holderMaxWidth, text + extra));
+}
 
 export type CanvasTaskStatus = "idle" | "running" | "attention" | "error";
 

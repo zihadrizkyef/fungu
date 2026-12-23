@@ -21,9 +21,9 @@
 | --- | --- | --- | --- | --- |
 | K1 | Riwayat Urungkan + Ctrl+Z untuk aksi tata letak, Rapikan, pohon, catatan | 1 | done (2026-12-23) | - |
 | K2 | Urungkan untuk Arsipkan, Lepas fokus, Selesaikan | 1 | done (2026-12-23) | K1 |
-done (2026-12-23) | K1 |
-dikerjakan | K3 |
-| K5 | Geser dengan tombol tengah dan Spasi | 1 | todo | K4 |
+| K3 | Muat semua dan zoom menghormati panel chat | 1 | done (2026-12-23) | K1 |
+| K4 | Lebar node mengikuti nama, elipsis, dan ukuran tombol node | 1 | done (2026-12-23) | K3 |
+| K5 | Geser dengan tombol tengah dan Spasi | 1 | dikerjakan | K4 |
 | K6 | Ganti nama chat langsung di node | 3 | todo | K12 |
 | K7 | Warna catatan dan kelompok | 3 | todo | K6 |
 | K8 | Tempel teks menjadi catatan | 3 | todo | K7 |
@@ -207,3 +207,5 @@ Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.htm
 - 2026-12-23: K13 selesai dan diuji dengan input mouse. Muat semua di jendela 1920x1080 dengan panel chat terbuka: Sekarang
   54%, Pohon ringkas 89%, Bingkai 92%.
 - 2026-12-23: K3 selesai; `CanvasView.tsx` turun ke 738 baris. Ketiga pemeriksaan lulus.
+- 2026-12-23: K4 selesai. Orkestrator membetulkan lebar saudara yang menyempit saat satu node di-resize. Uji jendela:
+  periksa node yang melebar terhadap anak berposisi manual, dan handel resize atas/bawah yang kini di luar border.

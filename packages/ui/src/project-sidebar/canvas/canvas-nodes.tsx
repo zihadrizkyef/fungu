@@ -81,6 +81,16 @@ export function CanvasResizeHandles() {
   );
 }
 
+/** Isi pil tombol lipat; angka 0 disembunyikan, panahnya tetap ada. */
+export function CanvasCountPill({ count }: { count: number }) {
+  return (
+    <span className="fungu-canvas-count-pill">
+      {count > 0 ? <span>{count}</span> : null}
+      <ChevronDown className="fungu-canvas-chevron" aria-hidden="true" />
+    </span>
+  );
+}
+
 /** Tombol panah di kelompok/project: kanvas hanya menampilkan cabang ini. */
 export function CanvasEnterButton({
   nodeKey,
@@ -453,26 +463,29 @@ export function CanvasProjectNodeView({
       onKeyDown={(event) => onKeyDown(event, node)}
     >
       <span className="fungu-canvas-node-title">{name}</span>
+      {/* Fungu: node project/unassigned bisa langsung membuat chat baru; tombol muncul saat hover atau terpilih.
+          Slotnya selebar 0 supaya tombol yang tersembunyi tidak memakan tempat nama. */}
+      {onCreateChat ? (
+        <span className="fungu-canvas-create-slot">
+          <button
+            type="button"
+            className="fungu-canvas-create"
+            data-testid={`fungu-canvas-create-${
+              node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
+            }`}
+            aria-label={`${newChatLabel} · ${name}`}
+            title={`${newChatLabel} · ${name}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onCreateChat(node);
+            }}
+          >
+            <Plus aria-hidden="true" />
+          </button>
+        </span>
+      ) : null}
       {node.hasAttention ? (
         <span className="fungu-canvas-status is-attention" aria-hidden="true" />
-      ) : null}
-      {/* Fungu: node project/unassigned bisa langsung membuat chat baru; tombol muncul saat hover atau terpilih. */}
-      {onCreateChat ? (
-        <button
-          type="button"
-          className="fungu-canvas-create"
-          data-testid={`fungu-canvas-create-${
-            node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
-          }`}
-          aria-label={`${newChatLabel} · ${name}`}
-          title={`${newChatLabel} · ${name}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onCreateChat(node);
-          }}
-        >
-          <Plus aria-hidden="true" />
-        </button>
       ) : null}
       {node.childCount > 0 ? (
         <button
@@ -488,14 +501,9 @@ export function CanvasProjectNodeView({
             onToggleCollapse(node.key);
           }}
         >
-          <span>{node.totalTaskCount}</span>
-          <ChevronDown className="fungu-canvas-chevron" aria-hidden="true" />
+          <CanvasCountPill count={node.totalTaskCount} />
         </button>
-      ) : (
-        <span className="fungu-canvas-count is-static" aria-label={countLabel}>
-          0
-        </span>
-      )}
+      ) : null}
       {onEnter ? (
         <CanvasEnterButton nodeKey={node.key} label={enterLabel} onEnter={onEnter} />
       ) : null}

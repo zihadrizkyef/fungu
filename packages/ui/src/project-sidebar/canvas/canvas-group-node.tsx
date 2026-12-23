@@ -7,10 +7,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { ChevronDown } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type { CanvasGroupNode, CanvasNode } from "@/project-sidebar/canvas/canvas-model.js";
 import {
+  CanvasCountPill,
   CanvasEnterButton,
   CanvasResizeHandles,
   canvasNodeStyle,
@@ -99,8 +99,7 @@ export function CanvasGroupNodeView({
                 onToggleCollapse(node.key);
               }}
             >
-              <span>{node.totalTaskCount}</span>
-              <ChevronDown className="fungu-canvas-chevron" aria-hidden="true" />
+              <CanvasCountPill count={node.totalTaskCount} />
             </button>
           ) : null}
           {onEnter ? (

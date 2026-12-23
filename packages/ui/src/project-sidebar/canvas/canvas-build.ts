@@ -12,6 +12,7 @@ import {
   CANVAS_SIZES,
   CANVAS_UNASSIGNED_KEY,
   canvasDraftGroupKey,
+  canvasHolderWidth,
   canvasTaskStatus,
   clampCanvasNodeSize,
   type CanvasModel,
@@ -204,6 +205,33 @@ function applyStoredSize(node: CanvasNode, sizes: CanvasSizes): void {
 }
 
 /**
+ * Lebar bawaan project/kelompok: yang terlebar di antara saudara seinduk (akar termasuk), supaya
+ * kolom di kanannya rata. Node berukuran tersimpan tidak diubah, tetapi namanya tetap dihitung:
+ * tanpa itu, me-resize saudara terlebar membuat yang lain menyempit di tengah seretan.
+ */
+function applyHolderWidths(
+  tree: CanvasTree,
+  nodeByKey: ReadonlyMap<string, CanvasNode>,
+  sizes: CanvasSizes,
+): void {
+  for (const siblings of tree.childrenOf.values()) {
+    const holders = siblings.flatMap((key) => {
+      const node = nodeByKey.get(key);
+      if (!node) return [];
+      return node.kind === "group" || node.kind === "project" || node.kind === "unassigned"
+        ? [node]
+        : [];
+    });
+    const width = Math.max(
+      ...holders.map((node) => canvasHolderWidth(node.kind, node.name, node.childCount)),
+    );
+    for (const node of holders) {
+      if (!sizes[node.key]) node.width = width;
+    }
+  }
+}
+
+/**
  * Tata letak pohon mendatar. Node tanpa posisi tersimpan diletakkan relatif terhadap posisi akhir
  * induknya, jadi menyeret induk membawa isinya. Mengembalikan node yang digambar, induk lebih dulu.
  */
@@ -283,6 +311,9 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
     node.totalTaskCount = tasks.length;
     node.hasAttention = tasks.some((task) => task.status === "attention");
   }
+
+  // Lebar harus final sebelum tata letak: kolom anak dimulai dari `node.x + node.width`.
+  applyHolderWidths(tree, allNodes, sizes);
 
   const placed = layoutNodes(
     branch === null ? (tree.childrenOf.get(null) ?? []) : [branch],
