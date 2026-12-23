@@ -62,7 +62,7 @@ export function useCanvasZoom({
       event.preventDefault();
       // Roda di atas kontrol zoom bukan geser/zoom kanvas, tetapi Ctrl+roda tetap tidak boleh
       // diteruskan menjadi zoom halaman; karena itu keluar sesudah preventDefault.
-      if (target?.closest(".fungu-canvas-toolbar")) return;
+      if (target?.closest(".fungu-canvas-toolbar, .fungu-canvas-dock")) return;
       setHintHidden(true);
       closeMenu();
       markSceneMoving();

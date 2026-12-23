@@ -113,7 +113,7 @@ saat dibutuhkan**, cukup dengan mouse.
 | Melepas chat/draf/catatan di atas chat/draf/catatan lain | Keduanya jadi kelompok baru di tempat node yang dijatuhi. |
 | Mengarahkan mouse ke node | Centang muncul di tepi atasnya. Setelah satu dicentang, klik node lain menambah/mengurangi pilihan. |
 | Ada yang dicentang | Bar **Kelompokkan · Pindahkan ke… · Batal pilih**. Menyeret salah satunya membawa semuanya. |
-| Alat **Buat kelompok** | Seret kotak mengelilingi node. Klik atau kotak kosong = kelompok kosong. Tombol HUD-nya dilepas 2026-12-23 ([kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2); penggantinya **Kelompok** di bar bawah (belum dibuat). |
+| Alat **Buat kelompok** | Seret kotak mengelilingi node. Klik atau kotak kosong = kelompok kosong. Tombol HUD-nya dilepas 2026-12-23 ([kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2); penggantinya **Kelompok** di bar bawah. |
 
 Aturan:
 

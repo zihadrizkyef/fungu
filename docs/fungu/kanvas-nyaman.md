@@ -53,6 +53,23 @@ Mockup [design/kanvas-nyaman.html](../../design/kanvas-nyaman.html) disetujui us
    mouse terakhir di atas kanvas, atau di tengah area yang terlihat. Di dalam cabang, catatan masuk cabang.
    Yang bukan teks diabaikan.
 
+## Tahap 4: Pohon ringkas
+
+User memilih **Pohon ringkas** di [design/kanvas-banyak-project.html](../../design/kanvas-banyak-project.html)
+2026-12-23, supaya banyak project tetap terbaca.
+
+1. Project yang **belum berisi apa pun** (chat, draf, atau catatan) di dalam kelompok tampil sebagai **chip** kecil,
+   berjejer di bawah nama kelompoknya: maksimal 3 per baris dan 340 px. Isi yang sedang dilipat tetap dihitung isi.
+2. Project tanpa kelompok, Tanpa proyek, node cabang yang sedang dimasuki, dan project yang ukurannya diatur user
+   tetap tampil sebagai node biasa.
+3. Chip menjadi node biasa begitu mendapat isi, dan kembali menjadi chip bila isinya habis. Tidak ada state baru
+   yang disimpan; bentuknya selalu dihitung dari data.
+4. Klik, menu, seret, centang, pindah induk, keyboard, dan jatuhkan chat berlaku sama pada chip. Chip tidak punya
+   garis ke kelompoknya dan tidak punya handel ukuran.
+5. Lebar tiap project dan kelompok mengikuti namanya sendiri (170-300 px), menggantikan lebar seragam antarsaudara
+   di Tahap 1 butir 7. Jarak antarnode dirapatkan.
+6. Posisi dan ukuran yang pernah diatur user tidak berubah. **Rapikan** menyusun semuanya dengan tata letak baru.
+
 ## Bukan tujuan
 
 Garis bebas antarnode, redo, sinkron antarperangkat, serta perubahan DB, protokol, Host, atau CLI.
@@ -65,4 +82,6 @@ Garis bebas antarnode, redo, sinkron antarperangkat, serta perubahan DB, protoko
 4. Nama panjang berakhir dengan "…"; tombol node mudah diklik pada zoom 66%.
 5. Seret tombol tengah atau Spasi di atas node menggeser kanvas, bukan node.
 6. Ganti nama, warna, dan catatan tempelan bertahan setelah reload; tema terang dan gelap benar.
-7. `pnpm typecheck`, `pnpm lint`, dan `pnpm architecture:check --changed` lulus.
+7. Kelompok berisi banyak project kosong tampil sebagai chip tanpa saling menimpa; membuat chat di chip mengubahnya
+   menjadi node biasa, dan seret, menu, serta Urungkan tetap bekerja.
+8. `pnpm typecheck`, `pnpm lint`, dan `pnpm architecture:check --changed` lulus.

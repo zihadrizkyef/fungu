@@ -1731,13 +1731,14 @@
   );
 }
 
+/* Di atas baris gear dan bar bawah supaya tidak bertumpuk. */
 .fungu-canvas-hint {
   position: absolute;
-  left: 52px;
-  bottom: 10px;
+  left: 10px;
+  bottom: 58px;
   z-index: 4;
   /* Fungu 2026-12-07: jangan memanjang ke area yang tertutup kartu chat mengambang. */
-  max-width: calc(100% - 200px - var(--fungu-canvas-safe-right, 0px));
+  max-width: calc(100% - 20px - var(--fungu-canvas-safe-right, 0px));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1753,6 +1754,80 @@
 
 .fungu-canvas-hint.is-hidden {
   opacity: 0;
+}
+
+/* ---------- Bar bawah: Catatan · Chat · Kelompok (docs/fungu/kanvas-nyaman.md Tahap 2) ---------- */
+
+/* Selebar area yang tidak tertutup panel chat, supaya bar terpusat di sana dan bisa bereaksi
+   terhadap lebar area itu (container query). */
+.fungu-canvas-dock-area {
+  position: absolute;
+  left: 0;
+  right: var(--fungu-canvas-safe-right, 0px);
+  bottom: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 0;
+  container-type: inline-size;
+}
+
+.fungu-canvas-dock {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-popover);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+  cursor: default;
+}
+
+.fungu-canvas-dock button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+}
+
+.fungu-canvas-dock button:hover {
+  background: var(
+    --color-surface-hover,
+    color-mix(in srgb, var(--color-foreground) 8%, transparent)
+  );
+}
+
+.fungu-canvas-dock button:focus-visible {
+  outline: 2px solid var(--fungu-canvas-brand);
+  outline-offset: -2px;
+}
+
+/* Sempit: naik melewati gear dan kontrol zoom. */
+@container (max-width: 620px) {
+  .fungu-canvas-dock {
+    margin-bottom: 42px;
+  }
+}
+
+@container (max-width: 330px) {
+  .fungu-canvas-dock button {
+    padding: 0 10px;
+  }
+  .fungu-canvas-dock button span {
+    display: none;
+  }
 }
 
 /* Zoom dan Muat semua di kanan bawah area kanvas yang tidak tertutup panel chat. */

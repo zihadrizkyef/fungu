@@ -29,12 +29,12 @@
 | K8 | Tempel teks menjadi catatan | 3 | todo | K7 |
 | K9 | Mockup interaktif tahap 2 | 2 | done (2026-12-23) | - |
 | K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | done (2026-12-23) | K5 |
-| K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | todo | K10 |
-| K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | todo | K11 |
+| K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | done (2026-12-23) | K10 |
+| K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | in-progress | K11 |
 | K13 | Mockup tampilan untuk banyak project | 4 | done (2026-12-23) | - |
-| K14 | Terapkan tampilan banyak project yang dipilih | 4 | menunggu user | K13, K4 |
+| K14 | Pohon ringkas untuk banyak project | 4 | todo | K13, K8 |
 
-Urutan: K1 → K2 → K3 → K4 → K5 → K10 → K11 → K12 → K6 → K7 → K8, karena berkasnya bertumpuk. K9 dan K13 paralel
+Urutan: K1 → K2 → K3 → K4 → K5 → K10 → K11 → K12 → K6 → K7 → K8 → K14, karena berkasnya bertumpuk. K9 dan K13 paralel
 karena hanya menyentuh `design/`.
 
 ## K1 — Riwayat Urungkan
@@ -152,6 +152,22 @@ Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.htm
 - Tiga tampilan yang bisa diganti dan diseret: **Sekarang**, **Pohon ringkas** (lebar ikut nama; project tanpa chat menjadi
   chip kecil berjejer di bawah kelompoknya), **Bingkai** (kelompok = kotak berisi project, bertingkat, ala Obsidian).
 
+## K14 — Pohon ringkas
+
+**Berkas:** `canvas-build.ts`, `canvas-model.ts`, `canvas-compact.ts` (baru), `canvas-nodes.tsx`, `canvas-scene.tsx`,
+`canvas-node-drag.ts` bila perlu, `canvas.css`; selaraskan §Tata letak di `pohon-kanvas.md`.
+Aturan produk: Tahap 4 di spec. Acuan: tampilan **Pohon ringkas** (`treeLayout("tree")`, `flow`) di mockup K13.
+
+- Bentuk chip ditentukan di `buildCanvasModel` (misalnya `compact: boolean` di node project), murni dan deterministik.
+  Lebar chip memakai `canvasCharEm`, bukan mengukur DOM.
+- Ukuran: chip tinggi 26, jarak 6, mulai 7 px di bawah kelompok; kelompok tinggi 38, project 40; jarak tingkat 40 dari
+  kelompok dan 32 dari project; antarsaudara 12, antarchat 6, antarblok akar 26.
+- Tinggi dan lebar blok chip ikut dihitung: anak lain mulai di kanan blok chip, saudara di bawahnya tidak tertimpa. Garis
+  dari kelompok lurus sampai melewati blok chip sebelum membelok, supaya tidak mencoret chip.
+- Chip berposisi tersimpan tetap memakai posisinya dan tetap memesan slotnya, sama seperti node lain yang diseret.
+- Hover/fokus menampilkan `+` Chat baru dengan area klik sesuai K4. Masuk ke cabang lewat menu dan `Alt+→`.
+- Kelompok yang dilipat dan hanya berisi project kosong tetap punya tombol untuk membukanya.
+
 ## K6 — Ganti nama chat langsung di node
 
 **Berkas:** `canvas-nodes.tsx`, `canvas-node-interactions.ts`, `canvas-node-menu.tsx`, `canvas-task-menu-items.tsx`,
@@ -219,3 +235,7 @@ Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.htm
   urutan: satu subagen Sonnet effort medium per task, di background. Sisa di luar task: uji jendela K10 (belum pernah) dan
   Urungkan untuk kelompokkan, keluarkan, hapus kelompok, hapus catatan; baris fitur di `README.md` dan `README.en.md`. K14
   menunggu user memilih Pohon ringkas (saran) atau Bingkai di `design/kanvas-banyak-project.html`.
+- 2026-12-23: dilanjutkan dari K11. User memilih Pohon ringkas untuk K14; aturannya ditulis di spec Tahap 4.
+- 2026-12-23: K11 selesai, diff ditinjau, ketiga pemeriksaan lulus; uji jendela K10-K12 digabung. Chat baru tidak punya node
+  sampai pesan pertama, jadi yang disimpan hanya induknya, bukan titik lepasnya. Kelompok lewat keyboard langsung membuat
+  kelompok kosong karena alat kotak butuh mouse.

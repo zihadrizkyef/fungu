@@ -97,6 +97,73 @@ function resizeNode(
   return { size, position };
 }
 
+/** Seretan tombol bar bawah; di bawah jarak ini tetap dihitung klik. */
+const CANVAS_CREATE_DRAG_THRESHOLD_PX = 5;
+
+/**
+ * Fungu: sesi seret "buat di sini" dari bar bawah (docs/fungu/kanvas-nyaman.md Tahap 2). Esc,
+ * pointercancel, dan blur membatalkan dan memanggil `onCancel`, supaya pemanggil membuang klik
+ * yang menyusul.
+ */
+export function startCanvasCreateDrag(
+  event: ReactPointerEvent<HTMLElement>,
+  handlers: {
+    onMove(client: CanvasPoint): void;
+    onDrop(client: CanvasPoint): void;
+    onCancel(): void;
+    onEnd(): void;
+  },
+): () => void {
+  const { pointerId, clientX, clientY } = event;
+  let moved = false;
+  const onPointerMove = (moveEvent: PointerEvent) => {
+    if (moveEvent.pointerId !== pointerId) return;
+    const distance = Math.hypot(moveEvent.clientX - clientX, moveEvent.clientY - clientY);
+    if (!moved && distance < CANVAS_CREATE_DRAG_THRESHOLD_PX) return;
+    moved = true;
+    handlers.onMove({ x: moveEvent.clientX, y: moveEvent.clientY });
+  };
+  const finish = () => {
+    cleanup();
+    handlers.onEnd();
+  };
+  const onPointerUp = (upEvent: PointerEvent) => {
+    if (upEvent.pointerId !== pointerId) return;
+    finish();
+    if (moved) handlers.onDrop({ x: upEvent.clientX, y: upEvent.clientY });
+  };
+  const cancel = () => {
+    handlers.onCancel();
+    finish();
+  };
+  const onPointerCancel = (cancelEvent: PointerEvent) => {
+    if (cancelEvent.pointerId === pointerId) cancel();
+  };
+  const onKeyDown = (keyEvent: KeyboardEvent) => {
+    if (keyEvent.key !== "Escape") return;
+    // Esc hanya membatalkan seretan; jangan ikut melepas pilihan atau menutup panel chat.
+    keyEvent.preventDefault();
+    keyEvent.stopImmediatePropagation();
+    cancel();
+  };
+
+  function cleanup() {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerCancel);
+    window.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("blur", cancel);
+  }
+
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerCancel);
+  window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("blur", cancel);
+
+  return cleanup;
+}
+
 /**
  * Memulai satu sesi pointer drag/pan/resize (docs/fungu/kanvas.md).
  *

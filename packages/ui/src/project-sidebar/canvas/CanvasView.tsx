@@ -16,7 +16,10 @@ import { CanvasBranchBar } from "@/project-sidebar/canvas/canvas-branch-bar.js";
 import { useCanvasBranchTransition } from "@/project-sidebar/canvas/canvas-branch-transition.js";
 import { buildCanvasModel } from "@/project-sidebar/canvas/canvas-build.js";
 import { useCanvasNodeDrag } from "@/project-sidebar/canvas/canvas-node-drag.js";
-import { useCanvasSpacePan, useCanvasWindowKeys } from "@/project-sidebar/canvas/canvas-window-keys.js";
+import {
+  useCanvasSpacePan,
+  useCanvasWindowKeys,
+} from "@/project-sidebar/canvas/canvas-window-keys.js";
 import { useCanvasReveal } from "@/project-sidebar/canvas/canvas-reveal.js";
 import { useCanvasPicks } from "@/project-sidebar/canvas/canvas-picks.js";
 import { CanvasGroupingOverlay } from "@/project-sidebar/canvas/canvas-grouping-overlay.js";
@@ -37,6 +40,7 @@ import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scen
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
 import { cameraForModel } from "@/project-sidebar/canvas/canvas-fit.js";
 import { useCanvasZoom } from "@/project-sidebar/canvas/canvas-zoom.js";
+import { CanvasDock, useCanvasDock } from "@/project-sidebar/canvas/canvas-dock.js";
 import {
   CanvasDraftReadCardLayer,
   useDraftReadCard,
@@ -551,6 +555,11 @@ export const CanvasView = memo(function CanvasView({
     activateNode,
   });
 
+  const handlePress = () => {
+    setHintHidden(true);
+    closeMenu();
+  };
+
   const nodeDrag = useCanvasNodeDrag({
     containerRef,
     spacePanRef,
@@ -566,10 +575,7 @@ export const CanvasView = memo(function CanvasView({
     setSizes,
     commitCamera,
     record,
-    onPress: () => {
-      setHintHidden(true);
-      closeMenu();
-    },
+    onPress: handlePress,
     onBackgroundClick: () => {
       // Klik latar kanvas menutup kartu baca (flow A) sekaligus melepas sorotan node.
       closeReadCard();
@@ -578,6 +584,21 @@ export const CanvasView = memo(function CanvasView({
     onNodeClick: activateNode,
   });
   const { draggingKey, resizingKey, panning, feedback } = nodeDrag;
+  // Fungu: bar bawah dan klik dua kali latar (docs/fungu/kanvas-nyaman.md Tahap 2).
+  const dock = useCanvasDock({
+    containerRef,
+    modelRef,
+    cameraRef,
+    positionsRef,
+    spacePanRef,
+    picks,
+    treeActions,
+    createNote,
+    onCreateTask,
+    canCreateInProject: Boolean(onCreateTaskInProject),
+    onNodeDoubleClick: handleDoubleClick,
+    onPress: handlePress,
+  });
   const dragPlan = feedback?.kind === "node" ? feedback.plan : null;
   const groupPicks = (keys: readonly string[]) => {
     picks.clear();
@@ -605,7 +626,8 @@ export const CanvasView = memo(function CanvasView({
       data-testid="fungu-canvas"
       onPointerDown={nodeDrag.handlePointerDown}
       {...nodeDrag.forcedPanHandlers}
-      onDoubleClick={picks.picked.size > 0 ? undefined : handleDoubleClick}
+      onMouseDown={dock.handleMouseDown}
+      onDoubleClick={dock.handleDoubleClick}
       onContextMenu={handleContextMenu}
     >
       <div
@@ -657,7 +679,9 @@ export const CanvasView = memo(function CanvasView({
         editingGroupId={editingGroupId}
         picked={feedback?.kind === "box" ? new Set(feedback.caught) : picks.picked}
         onTogglePick={picks.toggle}
-        dropTargetKey={dragPlan && "target" in dragPlan ? dragPlan.target : null}
+        dropTargetKey={
+          dock.dropTargetKey ?? (dragPlan && "target" in dragPlan ? dragPlan.target : null)
+        }
         isTaskActive={isTaskActive}
         onNodeKeyDown={handleNodeKeyDown}
         onOpenTaskMenu={openMenu}
@@ -680,6 +704,12 @@ export const CanvasView = memo(function CanvasView({
           picks.clear();
           treeActions.moveNodes(keys, target);
         }}
+      />
+
+      <CanvasDock
+        dock={dock}
+        // Zona lepas, bar pilihan, dan petunjuk alat menggantikan bar ini selama tampil.
+        hidden={feedback !== null || picks.picked.size > 0 || picks.toolActive}
       />
 
       {readingDraftNode ? (

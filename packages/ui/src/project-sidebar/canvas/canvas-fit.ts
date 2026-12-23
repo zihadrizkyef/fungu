@@ -63,7 +63,8 @@ export function cameraForBounds(
   const padX = CANVAS_VIEW_PADDING_PX;
   // HUD mengambang di atas; sisakan ruang ekstra supaya node tidak tertutup.
   const padTop = CANVAS_VIEW_PADDING_PX + 26 + extraTop;
-  const padBottom = CANVAS_VIEW_PADDING_PX + 22;
+  // Bar bawah juga mengambang; isi tidak boleh berada di baliknya.
+  const padBottom = CANVAS_VIEW_PADDING_PX + 34;
   const availWidth = container.clientWidth - reservedRight - padX * 2;
   const availHeight = container.clientHeight - padTop - padBottom;
   if (availWidth <= 0 || availHeight <= 0) return null;

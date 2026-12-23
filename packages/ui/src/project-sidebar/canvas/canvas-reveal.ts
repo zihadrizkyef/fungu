@@ -13,6 +13,8 @@ import { CANVAS_VIEW_PADDING_PX } from "@/project-sidebar/canvas/canvas-view-con
 
 /** HUD dan breadcrumb mengambang di atas kanvas. */
 const TOP_CHROME_PX = 84;
+/** Bar bawah mengambang di bawah kanvas. */
+const BOTTOM_CHROME_PX = 62;
 
 export interface CanvasRevealOptions {
   model: CanvasModel;
@@ -58,7 +60,7 @@ export function useCanvasReveal({
       left +
       node.width * camera.k -
       (element.clientWidth - readCanvasReservedRightPx(element) - margin);
-    const overBottom = top + node.height * camera.k - (element.clientHeight - margin);
+    const overBottom = top + node.height * camera.k - (element.clientHeight - BOTTOM_CHROME_PX);
     const dx = left < margin ? margin - left : overRight > 0 ? -overRight : 0;
     const dy = top < TOP_CHROME_PX ? TOP_CHROME_PX - top : overBottom > 0 ? -overBottom : 0;
     if (dx === 0 && dy === 0) return;
