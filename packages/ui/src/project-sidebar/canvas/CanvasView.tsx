@@ -36,6 +36,7 @@ import { useCanvasNotePaletteSync } from "@/project-sidebar/canvas/canvas-note-p
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
 import { cameraForModel } from "@/project-sidebar/canvas/canvas-fit.js";
+import { useCanvasZoom } from "@/project-sidebar/canvas/canvas-zoom.js";
 import {
   CanvasDraftReadCardLayer,
   useDraftReadCard,
@@ -53,12 +54,6 @@ import {
   CANVAS_DOT_SIZE_PX,
   CANVAS_HINT_VISIBLE_MS,
   CANVAS_SAVE_DEBOUNCE_MS,
-  CANVAS_ZOOM_MAX,
-  CANVAS_ZOOM_MIN,
-  CANVAS_ZOOM_RATE_PINCH,
-  CANVAS_ZOOM_RATE_WHEEL,
-  clamp,
-  isMouseWheel,
   type CanvasViewProps,
 } from "@/project-sidebar/canvas/canvas-view-config.js";
 
@@ -507,56 +502,17 @@ export const CanvasView = memo(function CanvasView({
     },
   });
 
-  const zoomAt = useCallback(
-    (clientX: number, clientY: number, factor: number) => {
-      const element = containerRef.current;
-      if (!element) return;
-      const rect = element.getBoundingClientRect();
-      const localX = clientX - rect.left;
-      const localY = clientY - rect.top;
-      const current = cameraRef.current;
-      const nextScale = clamp(current.k * factor, CANVAS_ZOOM_MIN, CANVAS_ZOOM_MAX);
-      userAdjustedRef.current = true;
-      commitCamera({
-        k: nextScale,
-        x: localX - (localX - current.x) * (nextScale / current.k),
-        y: localY - (localY - current.y) * (nextScale / current.k),
-      });
-      markSceneMoving();
-    },
-    [commitCamera, markSceneMoving],
-  );
-
-  useEffect(() => {
-    const element = containerRef.current;
-    if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      // Kartu baca draf dan daftar tujuan harus bisa digulir; roda di atasnya bukan zoom/pan.
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("[data-canvas-readcard], .fungu-canvas-move-list")) return;
-      event.preventDefault();
-      setHintHidden(true);
-      holdHudAside();
-      releaseHud(650);
-      closeMenu();
-      markSceneMoving();
-      const unit = event.deltaMode === 1 ? 16 : 1;
-      if (event.ctrlKey || event.metaKey) {
-        const rate = isMouseWheel(event) ? CANVAS_ZOOM_RATE_WHEEL : CANVAS_ZOOM_RATE_PINCH;
-        zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * unit * rate));
-        return;
-      }
-      const current = cameraRef.current;
-      userAdjustedRef.current = true;
-      commitCamera({
-        ...current,
-        x: current.x - (event.shiftKey ? event.deltaY * unit : event.deltaX * unit),
-        y: current.y - (event.shiftKey ? 0 : event.deltaY * unit),
-      });
-    };
-    element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
-  }, [closeMenu, commitCamera, holdHudAside, markSceneMoving, releaseHud, zoomAt]);
+  const { zoomFromCenter } = useCanvasZoom({
+    containerRef,
+    cameraRef,
+    userAdjustedRef,
+    commitCamera,
+    markSceneMoving,
+    closeMenu,
+    holdHudAside,
+    releaseHud,
+    setHintHidden,
+  });
 
   useEffect(() => {
     if (selectedKey === null && selectedProjectKey === null && readDraftKey === null) return;
@@ -610,17 +566,6 @@ export const CanvasView = memo(function CanvasView({
     picks.clear();
     treeActions.groupNodes(keys);
   };
-
-  const zoomFromCenter = useCallback(
-    (factor: number) => {
-      const element = containerRef.current;
-      if (!element) return;
-      const rect = element.getBoundingClientRect();
-      setHintHidden(true);
-      zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
-    },
-    [zoomAt],
-  );
 
   const tidyLayout = useCanvasTidy({
     modelRef,

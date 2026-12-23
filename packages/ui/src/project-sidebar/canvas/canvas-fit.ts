@@ -30,11 +30,16 @@ export const CANVAS_READ_CARD_MAX_HEIGHT_PX = 340;
 export function readCanvasReservedRightPx(container: HTMLElement): number {
   if (typeof document === "undefined") return 0;
   const panel = document.getElementById("content");
-  if (!panel) return 0;
+  // Panel yang ditutup dengan X tetap ter-mount dan digeser lewat transform. Penanda ini terpasang
+  // sejak awal, jadi di tengah animasi geser pun lebarnya sudah 0.
+  if (!panel || panel.dataset.chatPanelHidden === "true") return 0;
   const containerRect = container.getBoundingClientRect();
   const panelRect = panel.getBoundingClientRect();
   if (panelRect.width <= 0 || panelRect.height <= 0) return 0;
-  const overlap = containerRect.right - panelRect.left;
+  // Saat panel digeser masuk kembali, buang translateX yang sedang berjalan supaya yang terukur
+  // posisi akhirnya, bukan posisi antara.
+  const slideX = new DOMMatrixReadOnly(getComputedStyle(panel).transform).m41;
+  const overlap = containerRect.right - (panelRect.left - slideX);
   if (overlap <= 0) return 0;
   // Kanvas harus tetap punya area klik; bila "panel" ternyata bukan kartu di kanan (mis. lebar
   // jendela ekstrem), abaikan pengukuran dan kembali ke kanvas penuh.
@@ -44,7 +49,7 @@ export function readCanvasReservedRightPx(container: HTMLElement): number {
 
 /**
  * Kamera untuk memuat `bounds` di area kanvas, menyisihkan lebar panel chat di kanan.
- * `reservedRight` 0 berarti kanvas penuh (dipakai Fit bawaan).
+ * `reservedRight` 0 berarti kanvas penuh.
  */
 export function cameraForBounds(
   container: HTMLElement,
@@ -76,16 +81,15 @@ export function cameraForBounds(
 
 /** Kamera yang memuat seluruh isi cabang yang sedang tampil. */
 export function cameraForModel(container: HTMLElement, model: CanvasModel): CanvasCamera | null {
-  // Di cabang, breadcrumb menutup sebagian atas dan panel chat biasanya terbuka di kanan.
-  return model.branch === null
-    ? cameraForBounds(container, canvasBounds(model))
-    : cameraForBounds(
-        container,
-        canvasBounds(model),
-        readCanvasReservedRightPx(container),
-        undefined,
-        34,
-      );
+  // Isi ditaruh di area yang tidak tertutup panel chat; di cabang, breadcrumb juga menutup
+  // sebagian atas.
+  return cameraForBounds(
+    container,
+    canvasBounds(model),
+    readCanvasReservedRightPx(container),
+    undefined,
+    model.branch === null ? 0 : 34,
+  );
 }
 
 /** Bounds gabungan node draf + kartu baca yang diletakkan di kanan node (Keputusan 7). */
