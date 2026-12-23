@@ -32,7 +32,7 @@
 | K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | done (2026-12-23) | K10 |
 | K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | done (2026-12-23) | K11 |
 | K13 | Mockup tampilan untuk banyak project | 4 | done (2026-12-23) | - |
-| K14 | Pohon ringkas untuk banyak project | 4 | in-progress | K13, K8 |
+| K14 | Pohon ringkas untuk banyak project | 4 | done (2026-12-23) | K13, K8 |
 
 Urutan: K1 → K2 → K3 → K4 → K5 → K10 → K11 → K12 → K6 → K7 → K8 → K14, karena berkasnya bertumpuk. K9 dan K13 paralel
 karena hanya menyentuh `design/`.
@@ -251,3 +251,9 @@ Aturan produk: Tahap 4 di spec. Acuan: tampilan **Pohon ringkas** (`treeLayout("
   digelapkan karena kontras lamanya di bawah 4,5:1.
 - 2026-12-23: K8 selesai, diff ditinjau, ketiga pemeriksaan lulus. Tempelan di atas 50.000 karakter ditolak utuh dengan toast
   karena gagal simpan ke localStorage tidak memberi tanda. Penentuan titik kosong dipindah ke `canvas-place.ts`.
+- 2026-12-23: K14 selesai, diff ditinjau, ketiga pemeriksaan lulus.
+- 2026-12-23: K6, K7, K8, dan K14 diuji di Fungu Dev dengan input CDP dan lulus: 20 project rekaan (disisipkan di halaman, tidak
+  ke DB) tanpa tumpang tindih; seret chip dan kelompok, lipat, chat dilepas di chip, beserta Urungkan; ganti nama lewat menu
+  dan F2, Esc, tanpa kedip; warna dan Urungkan, tema terang; tempel di latar, di cabang, dan di composer (event paste buatan,
+  `Ctrl+V` asli hanya dipastikan sampai ke kanvas). Belum diuji: jendela sempit, chat pertama yang benar-benar dikirim dari
+  chip atau bar bawah, warna setelah reload, dan gagal simpan nama. Papan selesai.

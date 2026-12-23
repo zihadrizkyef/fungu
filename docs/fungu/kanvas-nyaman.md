@@ -1,6 +1,6 @@
 # Kanvas nyaman: Urungkan, tombol lebih sedikit, dan membuat langsung di kanvas
 
-Status: 2026-12-23, urutan disetujui user. Papan kerja: [kanvas-nyaman-tasks.md](kanvas-nyaman-tasks.md).
+Status: 2026-12-23, semua tahap diimplementasikan dan diuji di Fungu Dev. Papan kerja: [kanvas-nyaman-tasks.md](kanvas-nyaman-tasks.md).
 Aturan kanvas lain tetap di [kanvas.md](kanvas.md), [pohon-kanvas.md](pohon-kanvas.md), dan
 [catatan-kanvas.md](catatan-kanvas.md).
 
