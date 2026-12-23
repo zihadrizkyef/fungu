@@ -7667,6 +7667,7 @@ const zhCN: Record<string, string> = {
   "chat.claudeQuotaContinue.waiting": "正在等待额度…",
   "chat.claudeQuotaContinue.sending": "正在发送继续请求…",
   "chat.claudeQuotaContinue.stopped": "已停止等待（超过 12 小时），请在额度恢复后手动继续。",
+  "chat.claudeQuotaContinue.resumedMarker": "额度已恢复 · {time}",
   "chat.claudeQuotaContinue.retryNow": "立即继续",
   "chat.claudeQuotaContinue.dismiss": "取消自动继续",
   "chat.error.reloginProvider": "重新登录 {provider}",

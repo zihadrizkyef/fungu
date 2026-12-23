@@ -44,8 +44,9 @@ Bila CLI kelak menambahkan retry/menunggu bawaan, lapisan jadwal ini bisa dilepa
    setiap 5 menit. Batas total menunggu satu rantai 12 jam (rantai = sejak episode kuota pertama
    sampai ada giliran sukses); setelah itu banner berhenti menjadwalkan dan hanya menyediakan
    tombol manual.
-5. **Aksi lanjut**: satu giliran baru berisi teks tetap `Continue from where you left off.`
-   dikirim lewat perintah `sendText` (`requestedDelivery: "startNow"`, selection provider
+5. **Aksi lanjut**: satu giliran baru berisi instruksi tetap `CLAUDE_QUOTA_CONTINUE_PROMPT`
+   (lanjut dari titik berhenti, jangan mengulang, jangan merangkum) dengan
+   `source: { kind: "quotaResume" }` dikirim lewat perintah `sendText` (`requestedDelivery: "startNow"`, selection provider
    `claude-cli` dengan model/effort/mode dari konfigurasi sesi). Permintaan asli sudah ada di
    konteks CLI, jadi satu baris ini cukup dan tidak menduplikasi pesan user sebelumnya.
 6. **Gagal lagi**: bila giliran lanjutan tetap kena kuota, banner tetap tampil dan jadwal dihitung
@@ -65,6 +66,11 @@ Bila CLI kelak menambahkan retry/menunggu bawaan, lapisan jadwal ini bisa dilepa
     `quotaBanner.takesOverError` milik banner kuota model. Menutup (X) banner khusus tidak
     memunculkan kembali banner generik: menutup berarti user tidak ingin melihat notifikasi itu.
     Error non-kuota tetap memakai banner generik seperti biasa (aturan 7).
+11. **Tanpa bubble**: baris user bersumber `quotaResume` tampil sebagai penanda tipis
+    "Limit reset · jam" (jam = saat giliran dikirim), bukan bubble. Teks instruksi
+    tidak bisa diedit, tidak masuk navigator pertanyaan, dan tidak menjadi bahan judul di Claude CLI.
+    Berlaku sama untuk Claude Agent dan Claude CLI, saat live maupun setelah sesi dibuka ulang.
+    Bila lanjutan gagal karena login, kirim ulang setelah login tetap membawa sumber yang sama.
 
 ## Pemilik state
 
@@ -86,7 +92,7 @@ result gagal ──▶ classifyClaudeChatError ──▶ TurnError(quotaExhauste
                                                 │  checkbox → store per sesi
                                                 │  timer = resetAt + 10s (atau 5 menit)
                                                 ▼
-                                      sendText("Continue from where you left off.")
+                                      sendText(instruksi, source: quotaResume)
                                                 ▼
                                     ClaudeChatSession.admitPrompt → stdin
 ```
@@ -95,9 +101,20 @@ result gagal ──▶ classifyClaudeChatError ──▶ TurnError(quotaExhauste
 
 - Hanya kuota langganan Claude. Kuota Coding Plan/ZCode tetap memakai banner kuota provider.
 - Jadwal hidup selama aplikasi berjalan; menutup aplikasi membatalkan jadwal (tidak ada job Host).
-- Teks "continue" berbahasa Inggris dan tampil sebagai satu baris pesan user di transkrip.
+- Instruksi lanjut tetap tersimpan sebagai pesan user di transkrip (model butuh satu input untuk
+  memulai giliran). Halaman share publik tidak membawa `source`, jadi di sana teksnya masih terlihat.
+- Jawaban yang terpotong tidak disambung dari kata terakhir; model memulai respons baru dari konteks.
+- Sesi berisi `quotaResume` yang dibuka di versi lama menampilkan baris itu sebagai "tidak terbaca".
 - Bila CLI tidak memberi waktu reset dan teks error juga tidak memuatnya, Fungu hanya bisa
   memeriksa tiap 5 menit (maks 12 jam).
+
+## Pembawa sumber
+
+`source` memakai kontrak [ConversationInputSource](../../apps/zcode-cli/docs/design/v2/conversation-input-source.md).
+Claude Agent lewat runtime ZCode, yang sudah membawanya. Claude CLI dulu tidak meneruskan intent ke
+`TurnStarted` maupun pesan tersimpan; `externalSourcedIntent` di `external-engine/transcript.ts`
+kini meneruskannya untuk input bersumber. opencode tidak punya capability `quota`, jadi tidak pernah
+mengirim `quotaResume`.
 
 ## Skenario uji
 
@@ -114,3 +131,5 @@ memulai giliran baru). UI: `packages/ui/test/browser/manual-review/pending/claud
 7. CLI tanpa waktu reset → banner menyebut pemeriksaan tiap 5 menit.
 8. Kuota habis → hanya banner kuota khusus yang tampil; banner error generik tidak ikut muncul
    (regresi: dua popup sekaligus), termasuk setelah banner khusus ditutup user.
+9. Lanjut (otomatis atau tombol) → penanda tipis dengan jam, tanpa bubble; tetap begitu setelah sesi
+   dibuka ulang, untuk Claude Agent dan Claude CLI.

@@ -1,4 +1,5 @@
 import { readableTitleText } from "@zcode/shared/session-title-text";
+import type { UserInputRow } from "@zcode/shared/zcode-protocol-v4";
 import {
   sameItems,
   type ConversationTurnRenderUnit,
@@ -73,11 +74,16 @@ export interface ResolveConversationTurnNavigatorVisualFocusItemIndexOptions {
 
 export const CONVERSATION_TURN_NAVIGATOR_MIN_WIDTH_PX = 864;
 
+/** Pertanyaan yang ditulis user; lanjutan kuota Claude (`quotaResume`) hanya penanda. */
+function isNavigableUserQuery(row: UserInputRow): boolean {
+  return row.origin === "realUser" && row.source?.kind !== "quotaResume";
+}
+
 function collectRealUserQueryRowIds(units: readonly ConversationTurnRenderUnit[]): number[] {
   const rowIds: number[] = [];
   for (const unit of units) {
     for (const row of unit.visibleUserInputs) {
-      if (row.origin === "realUser") rowIds.push(row.rowId);
+      if (isNavigableUserQuery(row)) rowIds.push(row.rowId);
     }
   }
   return rowIds;
@@ -240,7 +246,7 @@ export function buildConversationTurnNavigatorItems(
   return units.flatMap((unit, unitIndex) => {
     // provider/store 的物理 role=user 还包含 background/goal/mailbox
     // 等系统上下文；目录代表用户主动 query，只能使用投影明确裁决的 realUser。
-    const realUserInputs = unit.visibleUserInputs.filter((row) => row.origin === "realUser");
+    const realUserInputs = unit.visibleUserInputs.filter(isNavigableUserQuery);
     if (unit.timelineOnly || realUserInputs.length === 0) {
       return [];
     }

@@ -34,6 +34,11 @@ const extensionInputSourceSchema = z
     pluginId: z.string().min(1),
   })
   .strict();
+/**
+ * Fungu: giliran lanjutan setelah kuota langganan Claude kembali (docs/fungu/claude-quota-continue.md).
+ * Teksnya instruksi untuk model; UI menampilkan penanda tipis, bukan bubble user.
+ */
+const quotaResumeInputSourceSchema = z.object({ kind: z.literal("quotaResume") }).strict();
 export const conversationInputSourceSchema = z.discriminatedUnion("kind", [
   pluginUiInputSourceSchema,
   z
@@ -59,6 +64,7 @@ export const conversationInputSourceSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   extensionInputSourceSchema,
+  quotaResumeInputSourceSchema,
 ]);
 export type ConversationInputSource = z.infer<typeof conversationInputSourceSchema>;
 

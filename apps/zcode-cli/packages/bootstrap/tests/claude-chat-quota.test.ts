@@ -7,7 +7,9 @@ import {
   SessionEventType,
   type SessionEvent,
   type SessionId,
+  type SessionStorePort,
   type TraceContext,
+  type TurnInputIntentMetadata,
 } from "@zcode/contracts";
 import type { Logger } from "@zcode/contracts";
 import { ClaudeChatSession } from "../src/claude-cli-runtime/claudeChatSession.js";
@@ -106,7 +108,7 @@ const successResultLine = {
   usage: { input_tokens: 1, output_tokens: 2 },
 };
 
-function createSession() {
+function createSession(sessionStore?: SessionStorePort) {
   const events: SessionEvent[] = [];
   const session = new ClaudeChatSession({
     sessionId: "ses_quota" as SessionId,
@@ -118,6 +120,7 @@ function createSession() {
     },
     readProjection: async () => ({}) as never,
     logger,
+    ...(sessionStore ? { sessionStore } : {}),
   });
   const child = spawned[spawned.length - 1];
   return { session, events, child };
@@ -201,6 +204,52 @@ describe("claude quota limit", () => {
     expect(started).toHaveLength(2);
     expect(events.some((event) => event.type === SessionEventType.TurnComplete)).toBe(true);
   });
+
+  // Aturan 11: Claude CLI dulu membuang intent, sehingga penanda lanjut kuota akan jadi bubble.
+  it("carries the quotaResume source to TurnStarted and the stored message, typed input unchanged", async () => {
+    const saved: Array<{ role: string; metadata?: Record<string, unknown> }> = [];
+    const store = {
+      saveMessage: async (message: (typeof saved)[number]) => void saved.push(message),
+      savePart: async () => undefined,
+    } as unknown as SessionStorePort;
+    const { session, events, child } = createSession(store);
+    const intentOf = (id: string): TurnInputIntentMetadata => ({
+      sourceCommandId: id,
+      queueItemId: id,
+      clientId: "client",
+      kind: "sendText",
+      admissionSeq: 1,
+      admittedAt: 1,
+      requestedDelivery: "startNow",
+      admittedDelivery: "startNow",
+    });
+    const typed = session.admitPrompt("ketikan user", { traceContext, intent: intentOf("typed") });
+    await settle();
+    feed(child, [successResultLine]);
+    await typed.completion;
+    const resumed = session.admitPrompt("lanjut", {
+      traceContext,
+      intent: { ...intentOf("resume"), source: { kind: "quotaResume" } },
+    });
+    await settle();
+    feed(child, [successResultLine]);
+    await resumed.completion;
+    await settle();
+
+    const intents = events
+      .filter((event) => event.type === SessionEventType.TurnStarted)
+      .map((event) => (event.payload as { intent?: TurnInputIntentMetadata }).intent);
+    expect(intents).toEqual([
+      undefined,
+      expect.objectContaining({ sourceCommandId: "resume", source: { kind: "quotaResume" } }),
+    ]);
+    const users = saved.filter((message) => message.role === "user");
+    expect(users.map((message) => message.metadata)).toEqual([
+      undefined,
+      { inputIntent: intents[1] },
+    ]);
+  });
+
   it("reads the flat rate_limit_info reset shape as a fallback", async () => {
     const { session, events, child } = createSession();
     const resetAtSeconds = Math.floor((Date.now() + 2 * 60 * 60_000) / 1000);

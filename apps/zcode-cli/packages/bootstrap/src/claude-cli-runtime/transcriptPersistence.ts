@@ -4,7 +4,13 @@
  * the other external engines (../external-engine/transcript.ts); this file pins the Claude agent
  * name.
  */
-import type { MessageId, SessionId, SessionStorePort, TurnId } from "@zcode/contracts";
+import type {
+  MessageId,
+  SessionId,
+  SessionStorePort,
+  TurnId,
+  TurnInputIntentMetadata,
+} from "@zcode/contracts";
 import {
   externalAttachmentMetas,
   saveExternalAssistantMessage,
@@ -49,6 +55,7 @@ export async function saveClaudeUserMessage(
     attachments?: readonly ClaudeAttachmentMeta[];
     turnId?: TurnId;
     sourceCommandId?: string;
+    intent?: TurnInputIntentMetadata;
   },
 ): Promise<void> {
   await saveExternalUserMessage(store, { ...params, agentName: CLAUDE_CLI_AGENT_NAME });

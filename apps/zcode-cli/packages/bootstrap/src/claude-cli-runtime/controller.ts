@@ -301,6 +301,8 @@ export function createClaudeChatController(deps: {
   ): void => {
     const persist = deps.persistGeneratedTitle;
     if (!persist || titleAttempted) return;
+    // Instruksi lanjutan kuota bukan tulisan user; jangan jadi bahan judul.
+    if (item.options.intent?.source?.kind === "quotaResume") return;
     const seed = readableTitleText(item.options.displayInput ?? item.input)
       .trim()
       .replace(/\s+/g, " ");
@@ -392,6 +394,7 @@ export function createClaudeChatController(deps: {
         attachments: claudeAttachmentMetas(next.options.attachments ?? []),
         turnId: drainedTurnId,
         ...(next.options.inputId ? { sourceCommandId: next.options.inputId } : {}),
+        ...(next.options.intent ? { intent: next.options.intent } : {}),
       }).catch((error: unknown) =>
         deps.logger.warn("Claude queued message persistence failed", {
           module: "bootstrap.claude_cli_runtime",

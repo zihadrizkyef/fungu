@@ -413,6 +413,41 @@ describe("extension 输入来源（集成：sqlite + server + app）", { timeout
     }
   });
 
+  // Fungu: giliran lanjutan kuota Claude (docs/fungu/claude-quota-continue.md aturan 11).
+  it("sumber quotaResume sampai ke baris userInput, live maupun cold resume", async () => {
+    const dbPath = join(root, "quota-resume.db");
+    const source = { kind: "quotaResume" } as const;
+    const live = await bootServer(dbPath, root);
+    let sessionId = "";
+    try {
+      const created = commandAckSchema.parse(
+        await requestResult(
+          live.server,
+          command("create-quota", "createSession", {
+            workspaceId: project,
+            firstInput: { text: FIRST_TEXT, modelSelection: MODEL, source },
+          }),
+        ),
+      );
+      if (created.result?.type !== "createSession") throw new Error("Expected createSession");
+      sessionId = created.result.sessionId;
+      await waitFor(async () => (await userMessages(live, sessionId)).length === 1);
+      expect(userInputSources(await snapshotOf(live, sessionId))).toEqual([
+        { text: FIRST_TEXT, source },
+      ]);
+    } finally {
+      await live.close();
+    }
+    const cold = await bootServer(dbPath, root);
+    try {
+      expect(userInputSources(await snapshotOf(cold, sessionId))).toEqual([
+        { text: FIRST_TEXT, source },
+      ]);
+    } finally {
+      await cold.close();
+    }
+  });
+
   it("非法 extension 来源整条拒绝，不创建消息", async () => {
     const booted = await bootServer(join(root, "invalid.db"), root);
     try {

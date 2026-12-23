@@ -11,6 +11,7 @@ import {
   type SessionId,
   type SessionStorePort,
   type TurnId,
+  type TurnInputIntentMetadata,
 } from "@zcode/contracts";
 
 const TOOL_ERROR_LIMIT = 500;
@@ -111,6 +112,17 @@ function externalMessageAnchor(
   };
 }
 
+/**
+ * Intent yang ikut giliran mesin luar: hanya input bersumber (`intent.source`). TurnStarted dan
+ * metadata pesan memakai hasil yang sama, jadi baris live dan cold resume membawa sumber yang sama.
+ * Input ketikan user tetap tanpa intent seperti sebelumnya.
+ */
+export function externalSourcedIntent(
+  intent: TurnInputIntentMetadata | undefined,
+): { intent?: TurnInputIntentMetadata } {
+  return intent?.source ? { intent } : {};
+}
+
 export async function saveExternalUserMessage(
   store: SessionStorePort,
   params: {
@@ -124,8 +136,11 @@ export async function saveExternalUserMessage(
     turnId?: TurnId;
     /** v4 command that submitted the message (`inputId`). */
     sourceCommandId?: string;
+    /** Canonical intent; disimpan hanya bila bersumber (`externalSourcedIntent`). */
+    intent?: TurnInputIntentMetadata;
   },
 ): Promise<void> {
+  const { intent } = externalSourcedIntent(params.intent);
   await store.saveMessage({
     id: params.messageId,
     sessionID: params.sessionId,
@@ -133,6 +148,7 @@ export async function saveExternalUserMessage(
     time: { created: params.createdAt },
     agent: params.agentName,
     ...externalMessageAnchor(params.turnId, "realUser", params.sourceCommandId),
+    ...(intent ? { metadata: { inputIntent: intent } } : {}),
     semantics: {
       origin: "real_user",
       kind: "user_prompt",

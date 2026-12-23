@@ -4,7 +4,12 @@
  * Guard "tanpa store / tanpa isi" tinggal di sini supaya `claudeChatSession` cukup memanggil
  * satu fungsi per baris dan tetap di bawah batas ukuran file modul.
  */
-import { createToolCallId, type SessionId, type SessionStorePort } from "@zcode/contracts";
+import {
+  createToolCallId,
+  type SessionId,
+  type SessionStorePort,
+  type TurnInputIntentMetadata,
+} from "@zcode/contracts";
 import {
   saveClaudeAssistantMessage,
   saveClaudeToolPart,
@@ -28,6 +33,7 @@ export async function saveClaudeUserRow(
     attachments: readonly ClaudeAttachmentMeta[];
     turnId: ActiveTurn["turnId"];
     sourceCommandId?: string;
+    intent?: TurnInputIntentMetadata;
   },
 ): Promise<void> {
   if (!context.sessionStore) return;
@@ -39,6 +45,7 @@ export async function saveClaudeUserRow(
     attachments: params.attachments,
     turnId: params.turnId,
     ...(params.sourceCommandId ? { sourceCommandId: params.sourceCommandId } : {}),
+    ...(params.intent ? { intent: params.intent } : {}),
   });
 }
 

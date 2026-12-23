@@ -8089,6 +8089,7 @@ const enUS: Record<string, string> = {
   "chat.claudeQuotaContinue.sending": "Sending the continuation turn…",
   "chat.claudeQuotaContinue.stopped":
     "Stopped waiting after 12 hours. Continue manually when the quota is back.",
+  "chat.claudeQuotaContinue.resumedMarker": "Limit reset · {time}",
   "chat.claudeQuotaContinue.retryNow": "Continue now",
   "chat.claudeQuotaContinue.dismiss": "Cancel automatic continue",
   "chat.error.reloginProvider": "Sign in to {provider}",

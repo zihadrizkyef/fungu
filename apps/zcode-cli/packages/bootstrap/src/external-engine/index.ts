@@ -64,6 +64,7 @@ export {
 } from "./streamSegments.js";
 export {
   externalAttachmentMetas,
+  externalSourcedIntent,
   saveExternalAssistantMessage,
   saveExternalToolPart,
   saveExternalUserMessage,

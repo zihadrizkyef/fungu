@@ -743,7 +743,11 @@ function ConversationWorkSegmentFlow({
   const cancelAndEditInputIndex = stoppedWithoutReply
     ? segment.flowItems.findIndex(
         (item) =>
-          item.kind === "userInput" && item.row.actions?.canEdit === true && !!item.row.entityId,
+          item.kind === "userInput" &&
+          item.row.actions?.canEdit === true &&
+          !!item.row.entityId &&
+          // Fungu: instruksi lanjutan kuota tersembunyi; tidak ada teks user untuk diedit.
+          item.row.source?.kind !== "quotaResume",
       )
     : -1;
   let historyChunkIndex = 0;

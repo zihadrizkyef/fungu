@@ -5976,7 +5976,7 @@ export function SessionPane({
   const cancelAutoRetry = autoRetry.cancel;
   const retryNowAutoRetry = autoRetry.retryNow;
   // Fungu: lanjut otomatis saat kuota langganan Claude kembali (docs/fungu/claude-quota-continue.md).
-  // Giliran lanjutan dikirim sebagai pesan "continue" baru lewat sendText dengan selection
+  // Giliran lanjutan dikirim lewat sendText bersumber `quotaResume` (tampil sebagai penanda) dengan selection
   // Claude eksplisit; permintaan asli sudah ada di konteks CLI, jadi tidak perlu rewind.
   const runClaudeQuotaContinue = useCallback(async (): Promise<boolean> => {
     const current = snapshotRef.current;
@@ -5990,6 +5990,7 @@ export function SessionPane({
       "sendText",
       {
         text: CLAUDE_QUOTA_CONTINUE_PROMPT,
+        source: { kind: "quotaResume" },
         requestedDelivery: "startNow",
         modelSelection: {
           providerId: config.provider,
@@ -6071,6 +6072,8 @@ export function SessionPane({
         ...(row.conversationQuotes && row.conversationQuotes.length > 0
           ? { conversationQuotes: row.conversationQuotes }
           : {}),
+        // Lanjutan kuota yang gagal karena login tetap tampil sebagai penanda, bukan bubble.
+        ...(row.source?.kind === "quotaResume" ? { source: row.source } : {}),
       },
       sessionId,
       current.revision,

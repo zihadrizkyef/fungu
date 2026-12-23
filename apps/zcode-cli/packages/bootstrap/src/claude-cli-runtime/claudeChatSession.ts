@@ -76,6 +76,7 @@ import {
   saveClaudeUserRow,
   type ClaudeTranscriptContext,
 } from "./claudeChatTranscript.js";
+import { externalSourcedIntent } from "../external-engine/index.js";
 import { killClaudeProcessTree, trackClaudeProcess } from "./claudeChatProcess.js";
 import { writeClaudeModelSelection } from "./sessionResume.js";
 
@@ -468,6 +469,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
             attachments: attachmentMetas,
             turnId: turn.turnId,
             ...(options.inputId ? { sourceCommandId: options.inputId } : {}),
+            ...(options.intent ? { intent: options.intent } : {}),
           }),
         "user message",
       );
@@ -483,6 +485,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
         turnNumber: this.turnNumber,
         inputOrigin: "desktop",
         executionStartedAt: turn.startedAt,
+        ...externalSourcedIntent(options.intent),
         ...(attachmentMetas.length > 0 ? { attachments: attachmentMetas } : {}),
       },
     );
@@ -526,6 +529,7 @@ export class ClaudeChatSession implements ClaudeChatRuntime {
       // Steer digabung ke giliran yang sedang berjalan; anchor ke giliran itu.
       turnId: turn.turnId,
       sourceCommandId,
+      ...(options.intent ? { intent: options.intent } : {}),
     }).catch((error: unknown) =>
       this.options.logger?.warn("Claude steered message persistence failed", {
         module: LOG_MODULE,

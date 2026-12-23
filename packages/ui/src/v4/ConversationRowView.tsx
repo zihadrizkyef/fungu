@@ -130,7 +130,10 @@ import { useOpenPptxElementReference } from "@/v4/composer/useOpenPptxElementRef
 import { BotGroupSourceLabel } from "@/v4/BotGroupSourceLabel.js";
 import { splitUserInputEpilogue } from "@/v4/ConversationUserInputEpilogue.js";
 import { ConversationHookDetailsAction } from "@/v4/ConversationHookDetailsAction.js";
-import { ConversationTimelineMarkerDivider } from "@/v4/ConversationShareReadonlyTimeline.js";
+import {
+  ConversationTimelineMarkerDivider,
+  MarkerDividerRow,
+} from "@/v4/ConversationShareReadonlyTimeline.js";
 import { formatMessageTimeLabel } from "@/v4/messageTimeLabel.js";
 import { parseConversationShareContext } from "@/lib/conversationShareContext.js";
 import {
@@ -1744,6 +1747,27 @@ const TurnHeaderRowView = memo(function TurnHeaderRowView({ row }: { row: TurnHe
   );
 });
 
+/**
+ * Fungu: giliran lanjutan setelah kuota Claude kembali (docs/fungu/claude-quota-continue.md).
+ * Teks barisnya instruksi untuk model, jadi yang tampil hanya penanda dan jam lanjut.
+ */
+const QuotaResumeRowView = memo(function QuotaResumeRowView({ row }: { row: UserInputRow }) {
+  const { intl, locale } = useZCodeIntl();
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
+    new Date(row.createdAt),
+  );
+  return (
+    <MarkerDividerRow
+      rowId={row.rowId}
+      markerType="quotaResume"
+      markerStatus="applied"
+      markerSourceCommandId={row.sourceCommandId}
+      icon={<Clock aria-hidden="true" className="size-3.5 shrink-0" />}
+      label={intl.formatMessage({ id: "chat.claudeQuotaContinue.resumedMarker" }, { time })}
+    />
+  );
+});
+
 /** timelineMarker 分隔线与分享只读页共用；这里只注入 App 宿主能力。 */
 const TimelineMarkerRowView = memo(function TimelineMarkerRowView({
   row,
@@ -2035,6 +2059,7 @@ function ConversationRowViewImpl({
 }: ConversationRowViewProps) {
   switch (row.kind) {
     case "userInput":
+      if (row.source?.kind === "quotaResume") return <QuotaResumeRowView row={row} />;
       return (
         <UserInputRowView
           row={row}

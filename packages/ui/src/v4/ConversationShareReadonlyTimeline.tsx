@@ -177,7 +177,7 @@ const MARKER_MODEL_ICON = (
  * ChatMessage synthetic-timeline dividers（fork / compaction / goal 同款）。
  * running（压缩/校验进行中）隐藏图标、文案走 animated-gradient-text 流光（同旧版）。
  */
-function MarkerDividerRow({
+export function MarkerDividerRow({
   rowId,
   markerType,
   markerStatus,
@@ -189,7 +189,7 @@ function MarkerDividerRow({
   onClick,
 }: {
   rowId: number;
-  markerType: TimelineMarkerRow["marker"]["type"];
+  markerType: TimelineMarkerRow["marker"]["type"] | "quotaResume";
   markerStatus: string;
   markerOrigin?: string;
   markerSourceCommandId?: string;

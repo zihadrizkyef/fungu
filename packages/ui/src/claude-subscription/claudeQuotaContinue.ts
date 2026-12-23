@@ -9,8 +9,15 @@
 import { useSyncExternalStore } from "react";
 import type { ClaudeQuotaLimit } from "@zcode/shared/claude-cli";
 
-/** Teks giliran lanjutan. Permintaan asli sudah ada di konteks Claude, satu baris ini cukup. */
-export const CLAUDE_QUOTA_CONTINUE_PROMPT = "Continue from where you left off.";
+/**
+ * Instruksi giliran lanjutan untuk model. Permintaan asli sudah ada di konteks Claude. User tidak
+ * melihat teks ini: baris bersumber `quotaResume` tampil sebagai penanda tipis.
+ */
+export const CLAUDE_QUOTA_CONTINUE_PROMPT =
+  "The previous turn was cut off by the usage limit, which is now available again. " +
+  "Continue the task directly from the point where it stopped. Do not redo finished work, " +
+  "do not recap, and do not mention the limit or this message. " +
+  "If the last request was not started yet, answer it now.";
 
 /** Margin setelah waktu reset supaya tidak menabrak batas yang baru saja lepas. */
 export const CLAUDE_QUOTA_CONTINUE_MARGIN_MS = 10_000;
