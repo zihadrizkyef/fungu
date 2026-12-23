@@ -15,6 +15,14 @@ export const CANVAS_ZOOM_RATE_WHEEL = 0.0024;
 export const CANVAS_VIEW_PADDING_PX = 28;
 export const CANVAS_DOT_SIZE_PX = 22;
 
+/** Menempelkan titik kanvas ke titik latar terdekat; titik digambar di tengah tiap petak. */
+export function snapToCanvasGrid(point: { x: number; y: number }): { x: number; y: number } {
+  const half = CANVAS_DOT_SIZE_PX / 2;
+  const snap = (value: number) =>
+    Math.round((value - half) / CANVAS_DOT_SIZE_PX) * CANVAS_DOT_SIZE_PX + half;
+  return { x: snap(point.x), y: snap(point.y) };
+}
+
 /**
  * Tebak asal roda: roda mouse melapor delta bulat besar tanpa deltaX (atau per baris),
  * trackpad/pinch melapor delta kecil atau pecahan. Sumbernya aturan kanvas lama.

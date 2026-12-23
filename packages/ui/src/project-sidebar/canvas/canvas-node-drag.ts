@@ -39,6 +39,7 @@ import type {
   CanvasPlacement,
   CanvasTreeActions,
 } from "@/project-sidebar/canvas/canvas-tree-actions.js";
+import { snapToCanvasGrid } from "@/project-sidebar/canvas/canvas-view-config.js";
 
 /** Kotak lebih kecil dari ini dianggap geseran tidak sengaja, bukan kelompok kosong. */
 const CANVAS_EMPTY_BOX_MIN_PX = 24;
@@ -269,8 +270,10 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
           },
           onNodeMove: (_moveKey, point, client, ctrl) => {
             if (!session) return;
-            const dx = point.x - session.origin.x;
-            const dy = point.y - session.origin.y;
+            // Node yang dipegang menempel ke grid; yang ikut terseret bergeser sejauh yang sama.
+            const snapped = snapToCanvasGrid(point);
+            const dx = snapped.x - session.origin.x;
+            const dy = snapped.y - session.origin.y;
             movePoints(
               session.starts.map(([item, start]) => [item, { x: start.x + dx, y: start.y + dy }]),
             );
