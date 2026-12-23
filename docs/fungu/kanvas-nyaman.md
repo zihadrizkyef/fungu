@@ -27,13 +27,14 @@ User ingin kanvas senyaman Obsidian. Pemeriksaan di Fungu Dev 2026-12-23 menemuk
    catatan, Rapikan, Selesaikan chat, Arsipkan chat, dan Lepas fokus.
 5. **Rapikan**, **Arsipkan chat**, dan **Lepas fokus** menampilkan toast dengan Urungkan.
 6. **Muat semua** dan zoom dari tombol memakai area kanvas yang tidak tertutup panel chat.
-7. Nama node selalu dipotong dengan elipsis. Tombol di node minimal 20 px di layar pada zoom 50% ke atas,
+7. Lebar bawaan project dan kelompok mengikuti nama (170-300 px, sama untuk node seinduk); ukuran yang diatur user
+   tidak berubah. Angka 0 disembunyikan. Nama yang tetap tidak muat dipotong dengan elipsis. Tombol di node minimal 20 px di layar pada zoom 50% ke atas,
    tanpa menutupi nama.
 8. **Tombol tengah + seret** dan **Spasi + seret** menggeser kanvas dari mana saja, termasuk di atas node.
 
-## Tahap 2: tata letak baru (mockup dulu)
+## Tahap 2: tata letak baru
 
-Menunggu user mencoba mockup [design/kanvas-nyaman.html](../../design/kanvas-nyaman.html):
+Mockup [design/kanvas-nyaman.html](../../design/kanvas-nyaman.html) disetujui user 2026-12-23:
 
 - Kiri atas hanya **Chat baru** dan **Cari**; zoom di kanan bawah area kanvas yang terlihat.
 - Tombol Fokus dan Rapikan pindah ke klik kanan latar; HUD tidak hilang saat menggeser.

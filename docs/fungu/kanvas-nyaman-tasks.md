@@ -22,15 +22,19 @@
 | K1 | Riwayat Urungkan + Ctrl+Z untuk aksi tata letak, Rapikan, pohon, catatan | 1 | done (2026-12-23) | - |
 | K2 | Urungkan untuk Arsipkan, Lepas fokus, Selesaikan | 1 | dikerjakan | K1 |
 | K3 | Muat semua dan zoom menghormati panel chat | 1 | todo | K1 |
-| K4 | Elipsis nama dan ukuran tombol node | 1 | todo | K3 |
+| K4 | Lebar node mengikuti nama, elipsis, dan ukuran tombol node | 1 | todo | K3 |
 | K5 | Geser dengan tombol tengah dan Spasi | 1 | todo | K4 |
-| K6 | Ganti nama chat langsung di node | 3 | todo | K5 |
+| K6 | Ganti nama chat langsung di node | 3 | todo | K12 |
 | K7 | Warna catatan dan kelompok | 3 | todo | K6 |
 | K8 | Tempel teks menjadi catatan | 3 | todo | K7 |
 | K9 | Mockup interaktif tahap 2 | 2 | done (2026-12-23) | - |
-| K10 | Implementasi tahap 2 (dipecah setelah mockup disetujui) | 2 | menunggu user | K9 |
+| K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | todo | K5 |
+| K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | todo | K10 |
+| K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | todo | K11 |
+| K13 | Mockup tampilan untuk banyak project | 4 | dikerjakan | - |
 
-K1–K8 berurutan karena berkasnya bertumpuk. K9 paralel karena hanya menyentuh `design/`.
+Urutan: K1 → K2 → K3 → K4 → K5 → K10 → K11 → K12 → K6 → K7 → K8, karena berkasnya bertumpuk. K9 dan K13 paralel
+karena hanya menyentuh `design/`.
 
 ## K1 — Riwayat Urungkan
 
@@ -81,9 +85,14 @@ K1–K8 berurutan karena berkasnya bertumpuk. K9 paralel karena hanya menyentuh 
   pastikan lebarnya terhitung 0 saat tersembunyi, juga di tengah animasinya.
 - `zoomFromCenter` memakai tengah area yang terlihat.
 
-## K4 — Elipsis dan ukuran tombol node
+## K4 — Lebar node mengikuti nama, elipsis, dan ukuran tombol
 
-**Berkas:** `canvas.css`, `canvas-nodes.tsx`, `canvas-group-node.tsx`.
+**Berkas:** `canvas.css`, `canvas-nodes.tsx`, `canvas-group-node.tsx`, `canvas-build.ts`, `canvas-model.ts`.
+
+- Lebar bawaan project dan kelompok mengikuti panjang nama: 170 sampai 300 px, dihitung di `canvas-build.ts` dengan
+  fungsi murni dan deterministik (perkiraan lebar huruf, bukan mengukur DOM). Node yang ukurannya pernah diubah user
+  tidak tersentuh. Node seinduk memakai lebar terbesar di antara saudaranya supaya kolom di kanannya tetap rata.
+- Angka 0 tidak ditampilkan; tempatnya dipakai nama.
 
 - Kata tunggal panjang ("RuangBelanja" di node 170 px) harus muat atau berakhir "…", bukan terpotong mentah.
 - `.fungu-canvas-create`, `.fungu-canvas-enter`, `.fungu-canvas-count`, dan centang: area klik ≥ 20 px layar pada
@@ -101,6 +110,46 @@ K1–K8 berurutan karena berkasnya bertumpuk. K9 paralel karena hanya menyentuh 
 - Cegah autoscroll tombol tengah dan `auxclick` di kanvas.
 - Spasi ditahan: kursor `grab`. Diabaikan di kotak teks. Spasi singkat pada node yang fokus tetap mengaktifkan
   node seperti sekarang, tetapi tidak bila dipakai untuk menggeser. Lepas status saat `blur` jendela.
+
+## K10 — Tata letak kontrol
+
+**Berkas:** `CanvasHud.tsx`, `canvas-scene.tsx` (`CanvasToolbar`), `CanvasView.tsx`, `canvas-branch-bar.tsx`, `canvas.css`, i18n.
+Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.html), disetujui user 2026-12-23.
+
+- Kiri atas hanya **Chat baru** dan **Cari** (berlabel). Zoom dan **Muat semua** di kanan bawah area yang terlihat, memakai
+  `--fungu-canvas-safe-right`.
+- HUD, zoom, dan gear tidak lagi menghilang saat kanvas digeser; hapus `useCanvasHudAutoHide` beserta pemakaiannya.
+- Tombol Fokus, Rapikan, dan Buat kelompok hilang dari HUD. Fokus sudah ada di menu latar; tambahkan **Rapikan** ke menu
+  latar di task ini juga supaya tidak pernah tak terjangkau. Alat Buat kelompok dipakai lagi oleh K11.
+
+## K11 — Bar bawah dan klik dua kali
+
+**Berkas:** `canvas-dock.tsx` (baru), `canvas-node-interactions.ts`, `canvas-grouping-overlay.tsx`, `CanvasView.tsx`, `canvas.css`, i18n.
+
+- **Catatan · Chat · Kelompok** di bawah tengah area yang terlihat. Klik = dibuat di tengah area terlihat, tidak menimpa node.
+  Seret = dibuat di titik lepas; di atas kelompok/project = masuk ke sana. Chat memakai jalur `createChatIn`/`onCreateTask`.
+- Klik Kelompok saat ada node dicentang = kelompokkan yang dicentang; tanpa centang = alat kotak **Buat kelompok** yang ada.
+- Zona lepas dan bar pilihan menggantikan bar bawah selama tampil, tidak menumpuk.
+- Klik dua kali latar = catatan baru di titik itu, langsung mengetik. Tidak berlaku saat ada pilihan atau alat aktif.
+
+## K12 — Menu, sorot, dan istilah
+
+**Berkas:** `canvas-node-menu.tsx`, `canvas-tree-menu.tsx`, `canvas-node-interactions.ts`, `canvas-scene.tsx`, `CanvasView.tsx`,
+`canvas.css`, i18n.
+
+- Menu latar: Catatan, Chat, Kelompok baru di sini, pemisah, Fokus…, Rapikan, Muat semua.
+- Menu project: Chat baru, Catatan, Kelompok | Masuk ke cabang, Pindahkan ke… | Tandai nanti, Lepas fokus | Hapus project.
+- Klik project/kelompok hanya menyorot node itu. Redup karena kartu baca draf dan tanda Nanti tetap.
+- Teks di kanvas selalu "chat"; pakai kunci i18n kanvas sendiri, jangan mengubah kunci upstream `taskList.*`.
+
+## K13 — Mockup tampilan untuk banyak project
+
+**Berkas:** `design/kanvas-banyak-project.html` (baru, satu berkas).
+
+- Data rekaan dengan bentuk seperti kanvas user: 3 kelompok utama, 4 tingkat, ±20 project, ±10 chat, sebagian besar project
+  tanpa chat, nama 5-22 huruf.
+- Tiga tampilan yang bisa diganti dan diseret: **Sekarang**, **Pohon ringkas** (lebar ikut nama; project tanpa chat menjadi
+  chip kecil berjejer di bawah kelompoknya), **Bingkai** (kelompok = kotak berisi project, bertingkat, ala Obsidian).
 
 ## K6 — Ganti nama chat langsung di node
 
@@ -151,3 +200,5 @@ K1–K8 berurutan karena berkasnya bertumpuk. K9 paralel karena hanya menyentuh 
   dibetulkan agar sama dengan aplikasi. Belum dicoba: jendela sempit.
 - 2026-12-23: K1 selesai. Diff ditinjau; typecheck, lint, dan architecture:check lulus (TS6305 di `packages/desktop` ternyata
   cache `tsconfig.app-navigation.tsbuildinfo` yang basi). Uji jendela menyusul bersama K2-K8.
+- 2026-12-23: user menyetujui mockup K9; K10 dipecah menjadi K10-K12. K4 diperluas karena nama project terpotong di
+  kanvas user. K13 ditambahkan untuk menjawab kanvas dengan banyak project.
