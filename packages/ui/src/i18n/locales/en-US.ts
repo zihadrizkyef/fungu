@@ -533,6 +533,13 @@ const enUS: Record<string, string> = {
   "project.canvasNoteDelete": "Delete",
   "project.canvasNoteToggleCheckbox": "Toggle checkbox",
   "project.canvasNoteDeleted": "Note deleted",
+  "project.canvasColor": "Color",
+  "project.canvasColorDefault": "Default",
+  "project.canvasColorRed": "Red",
+  "project.canvasColorOrange": "Orange",
+  "project.canvasColorGreen": "Green",
+  "project.canvasColorBlue": "Blue",
+  "project.canvasColorPurple": "Purple",
   "project.existsTitle": "Project already exists",
   "project.existsDescription":
     'This folder is already used by project "{name}". Use that project instead of creating a new one.',

@@ -7,6 +7,7 @@
  */
 import { create } from "zustand";
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
+import { withCanvasColor, type CanvasColor } from "@/project-sidebar/canvas/canvas-color.js";
 
 export interface CanvasNote {
   id: string;
@@ -24,6 +25,8 @@ export interface CanvasNote {
    * diabaikan. Catatan lama tidak punya field ini, jadi tetap di posisi yang diatur user.
    */
   auto?: boolean;
+  /** Fungu: tidak ada = kertas kuning bawaan. */
+  color?: CanvasColor;
   createdAt: number;
   updatedAt: number;
 }
@@ -65,7 +68,8 @@ function parseNotes(raw: string | null | undefined): CanvasNote[] {
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? sortNotes(parsed.filter(isCanvasNote)) : [];
+    if (!Array.isArray(parsed)) return [];
+    return sortNotes(parsed.filter(isCanvasNote).map((note) => withCanvasColor(note, note.color)));
   } catch {
     return [];
   }
@@ -147,6 +151,8 @@ export interface CanvasNoteState {
   addNote: (input: Omit<CanvasNote, "id" | "createdAt" | "updatedAt">) => CanvasNote;
   updateText: (id: string, text: string) => void;
   updateGeometry: (id: string, geometry: CanvasNoteGeometry) => void;
+  /** `undefined` = warna bawaan. */
+  setColor: (id: string, color: CanvasColor | undefined) => void;
   /** 返回被移除的记录，便于调用方提供「撤销」。 */
   removeNote: (id: string) => CanvasNote | null;
   /** 撤销删除时放回；id 已存在则不重复插入。 */
@@ -202,6 +208,15 @@ export const useCanvasNoteStore = create<CanvasNoteState>()((set, get) => {
       commit(
         current.map((note) =>
           note.id === id ? { ...note, ...geometry, updatedAt: Date.now() } : note,
+        ),
+      );
+    },
+    setColor: (id, color) => {
+      const current = get().notes;
+      if (!current.some((note) => note.id === id && note.color !== color)) return;
+      commit(
+        current.map((note) =>
+          note.id === id ? { ...withCanvasColor(note, color), updatedAt: Date.now() } : note,
         ),
       );
     },

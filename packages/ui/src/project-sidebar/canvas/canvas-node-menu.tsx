@@ -12,19 +12,21 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { taskFocusKey } from "@/project-sidebar/focus.js";
 import { projectKey } from "@/project-sidebar/view.js";
+import { CanvasColorMenuRow } from "@/project-sidebar/canvas/canvas-color-menu.js";
 import { CanvasArchiveMenuItem } from "@/project-sidebar/canvas/canvas-task-menu-items.js";
 import type { RecordCanvasUndo } from "@/project-sidebar/canvas/canvas-history.js";
 import {
   CanvasBackgroundMenuItems,
   CanvasProjectMenuItems,
 } from "@/project-sidebar/canvas/canvas-holder-menu.js";
-import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
+import { useCanvasNoteStore, type CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import {
   CanvasGroupMenuItems,
   CanvasMoveMenu,
   CanvasMoveMenuItem,
   type CanvasTreeMenuActions,
 } from "@/project-sidebar/canvas/canvas-tree-menu.js";
+import { useCanvasTreeStore } from "@/project-sidebar/canvas/canvas-tree-store.js";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 import type {
   CanvasDraftNode,
@@ -40,10 +42,10 @@ const MENU_WIDTH_PX = 196;
 /** Perkiraan tinggi menu untuk menjaganya tetap di dalam kanvas; 30 px per item + padding. */
 const MENU_HEIGHT_PX = 186;
 const PROJECT_MENU_HEIGHT_PX = 280;
-const GROUP_MENU_HEIGHT_PX = 238;
+const GROUP_MENU_HEIGHT_PX = 279;
 const BACKGROUND_MENU_HEIGHT_PX = 200;
 const DRAFT_MENU_HEIGHT_PX = 142;
-const NOTE_MENU_HEIGHT_PX = 124;
+const NOTE_MENU_HEIGHT_PX = 174;
 /** Fungu: daftar Pindahkan ke… (docs/fungu/pohon-kanvas.md). */
 const MOVE_MENU_HEIGHT_PX = 290;
 const MENU_MARGIN_PX = 6;
@@ -585,6 +587,15 @@ export function useCanvasTaskMenu({
           <span>{intl.formatMessage({ id: "project.canvasNoteEdit" })}</span>
         </button>
         <CanvasMoveMenuItem onSelect={openMoveMenu} />
+        <hr />
+        <CanvasColorMenuRow
+          kind="note"
+          value={menuNote.color}
+          onChange={(color) => useCanvasNoteStore.getState().setColor(menuNote.id, color)}
+          record={record}
+          closeMenu={closeMenu}
+        />
+        <hr />
         <button
           type="button"
           role="menuitem"
@@ -600,6 +611,7 @@ export function useCanvasTaskMenu({
       </div>
     );
   } else if (menu?.kind === "group" && menuNode?.kind === "group") {
+    const menuGroup = menuNode.group;
     menuElement = (
       <div
         className="fungu-canvas-menu"
@@ -615,6 +627,15 @@ export function useCanvasTaskMenu({
           actions={treeActions}
           closeMenu={closeMenu}
           onMove={openMoveMenu}
+          colorRow={
+            <CanvasColorMenuRow
+              kind="group"
+              value={menuGroup.color}
+              onChange={(color) => useCanvasTreeStore.getState().setGroupColor(menuGroup.id, color)}
+              record={record}
+              closeMenu={closeMenu}
+            />
+          }
         />
       </div>
     );

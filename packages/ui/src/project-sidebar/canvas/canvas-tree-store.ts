@@ -7,12 +7,15 @@
  */
 import { create } from "zustand";
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
+import { withCanvasColor, type CanvasColor } from "@/project-sidebar/canvas/canvas-color.js";
 
 export interface CanvasGroup {
   id: string;
   /** Scope kanvas = Host; nilainya sama dengan `storageScope` tata letak kanvas. */
   scope: string;
   name: string;
+  /** Fungu: tidak ada = blok netral bawaan. */
+  color?: CanvasColor;
   createdAt: number;
 }
 
@@ -58,6 +61,8 @@ export interface CanvasTreeState extends CanvasTreeData {
     members?: readonly string[],
   ) => CanvasGroup;
   renameGroup: (id: string, name: string) => void;
+  /** `undefined` = warna bawaan. */
+  setGroupColor: (id: string, color: CanvasColor | undefined) => void;
   /** Isi kelompok naik ke induk kelompok; tidak ada isi yang dihapus. */
   removeGroup: (id: string) => RemovedCanvasGroup | null;
   restoreGroup: (removed: RemovedCanvasGroup) => void;
@@ -109,7 +114,9 @@ function parseTree(raw: string | null | undefined): CanvasTreeData {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return empty;
     return {
-      groups: Array.isArray(parsed.groups) ? parsed.groups.filter(isCanvasGroup) : [],
+      groups: Array.isArray(parsed.groups)
+        ? parsed.groups.filter(isCanvasGroup).map((group) => withCanvasColor(group, group.color))
+        : [],
       parents: isRecord(parsed.parents)
         ? Object.fromEntries(
             Object.entries(parsed.parents).map(([scope, map]) => [scope, readKeyMap(map)]),
@@ -186,6 +193,13 @@ export const useCanvasTreeStore = create<CanvasTreeState>()((set, get) => {
       const { groups } = get();
       if (!groups.some((group) => group.id === id && group.name !== name)) return;
       commit({ groups: groups.map((group) => (group.id === id ? { ...group, name } : group)) });
+    },
+    setGroupColor: (id, color) => {
+      const { groups } = get();
+      if (!groups.some((group) => group.id === id && group.color !== color)) return;
+      commit({
+        groups: groups.map((group) => (group.id === id ? withCanvasColor(group, color) : group)),
+      });
     },
     removeGroup: (id) => {
       const { groups, parents } = get();

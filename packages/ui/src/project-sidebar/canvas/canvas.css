@@ -26,13 +26,14 @@
   --fungu-canvas-note-shadow: rgba(72, 58, 20, 0.22);
   /* Tinta/aksen tidak ikut tema gelap: kertasnya tetap kuning di kedua tema. */
   --fungu-canvas-note-ink: #40372a;
-  --fungu-canvas-note-ink-muted: rgba(64, 55, 42, 0.66);
-  --fungu-canvas-note-link: #8a5205;
-  --fungu-canvas-note-link-hover: #6b3f03;
+  --fungu-canvas-note-ink-muted: rgba(64, 55, 42, 0.84);
+  --fungu-canvas-note-link: #6f4103;
+  --fungu-canvas-note-link-hover: #523001;
   --fungu-canvas-brand: #b86f0c;
   --fungu-canvas-brand-strong: #9d5a04;
   --fungu-canvas-brand-ink: #fff8ec;
   --fungu-canvas-danger: #c0432f;
+  --fungu-canvas-group-mix: 22%;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -68,6 +69,7 @@
   --fungu-canvas-brand-strong: #e59a2e;
   --fungu-canvas-brand-ink: #241a0b;
   --fungu-canvas-danger: #e0604d;
+  --fungu-canvas-group-mix: 28%;
 }
 
 .fungu-canvas.is-panning {
@@ -309,7 +311,21 @@
 .fungu-canvas-node--group {
   --fungu-canvas-node-color: var(--fungu-canvas-unassigned);
   border-color: transparent;
-  background: color-mix(in srgb, var(--color-foreground) 13%, var(--fungu-canvas-bg));
+  background: color-mix(
+    in srgb,
+    var(--fungu-canvas-hue, var(--color-foreground)) var(--fungu-canvas-tint, 13%),
+    var(--fungu-canvas-bg)
+  );
+}
+
+/* Fungu: warna kelompok hanya mengganti variabel, jadi is-selected di bawah tetap menang. */
+.fungu-canvas-node--group[data-color] {
+  --fungu-canvas-tint: var(--fungu-canvas-group-mix);
+}
+
+/* Angka redup tidak cukup terbaca di atas blok berwarna. */
+.fungu-canvas-node--group[data-color]:not(.is-selected) .fungu-canvas-count-pill {
+  color: var(--color-foreground);
 }
 
 .fungu-canvas-node--group .fungu-canvas-node-title {
@@ -1012,6 +1028,137 @@
 .fungu-canvas-menu button.is-destructive,
 .fungu-canvas-menu button.is-destructive svg {
   color: var(--color-destructive);
+}
+
+/* Fungu: warna pilihan user (docs/fungu/kanvas-nyaman.md §Tahap 3). Satu rona per warna untuk
+   bulatan menu dan blok kelompok; kertas catatan punya pasangan terang/gelap sendiri. */
+.fungu-canvas [data-color="red"] {
+  --fungu-canvas-hue: #d9443a;
+}
+
+.fungu-canvas [data-color="orange"] {
+  --fungu-canvas-hue: #e8690b;
+}
+
+.fungu-canvas [data-color="green"] {
+  --fungu-canvas-hue: #12996b;
+}
+
+.fungu-canvas [data-color="blue"] {
+  --fungu-canvas-hue: #2f7fd6;
+}
+
+.fungu-canvas [data-color="purple"] {
+  --fungu-canvas-hue: #8557d0;
+}
+
+.fungu-canvas-node--note[data-color="red"] {
+  --fungu-canvas-note-paper-top: #ffded9;
+  --fungu-canvas-note-paper-bottom: #fcc5bd;
+  --fungu-canvas-note-fold: #f2aca2;
+}
+
+.dark .fungu-canvas-node--note[data-color="red"],
+.theme-zai-dark .fungu-canvas-node--note[data-color="red"] {
+  --fungu-canvas-note-paper-top: #f4cbc4;
+  --fungu-canvas-note-paper-bottom: #ebb6ae;
+  --fungu-canvas-note-fold: #d99c93;
+}
+
+.fungu-canvas-node--note[data-color="orange"] {
+  --fungu-canvas-note-paper-top: #ffe5c8;
+  --fungu-canvas-note-paper-bottom: #fdcf9f;
+  --fungu-canvas-note-fold: #f0b87c;
+}
+
+.dark .fungu-canvas-node--note[data-color="orange"],
+.theme-zai-dark .fungu-canvas-node--note[data-color="orange"] {
+  --fungu-canvas-note-paper-top: #f4d2b0;
+  --fungu-canvas-note-paper-bottom: #eabd8e;
+  --fungu-canvas-note-fold: #d6a472;
+}
+
+.fungu-canvas-node--note[data-color="green"] {
+  --fungu-canvas-note-paper-top: #e0f6d1;
+  --fungu-canvas-note-paper-bottom: #c5e9ae;
+  --fungu-canvas-note-fold: #a9d68e;
+}
+
+.dark .fungu-canvas-node--note[data-color="green"],
+.theme-zai-dark .fungu-canvas-node--note[data-color="green"] {
+  --fungu-canvas-note-paper-top: #cee6be;
+  --fungu-canvas-note-paper-bottom: #b5d79f;
+  --fungu-canvas-note-fold: #9cc283;
+}
+
+.fungu-canvas-node--note[data-color="blue"] {
+  --fungu-canvas-note-paper-top: #dcefff;
+  --fungu-canvas-note-paper-bottom: #bfddfb;
+  --fungu-canvas-note-fold: #a1c8f0;
+}
+
+.dark .fungu-canvas-node--note[data-color="blue"],
+.theme-zai-dark .fungu-canvas-node--note[data-color="blue"] {
+  --fungu-canvas-note-paper-top: #c9def2;
+  --fungu-canvas-note-paper-bottom: #afcbe8;
+  --fungu-canvas-note-fold: #94b4d6;
+}
+
+.fungu-canvas-node--note[data-color="purple"] {
+  --fungu-canvas-note-paper-top: #ede4ff;
+  --fungu-canvas-note-paper-bottom: #d9c9f8;
+  --fungu-canvas-note-fold: #c3aeee;
+}
+
+.dark .fungu-canvas-node--note[data-color="purple"],
+.theme-zai-dark .fungu-canvas-node--note[data-color="purple"] {
+  --fungu-canvas-note-paper-top: #ddd1f3;
+  --fungu-canvas-note-paper-bottom: #c8b7e8;
+  --fungu-canvas-note-fold: #ae9bd4;
+}
+
+/* Baris bulatan di menu: tombol 24 px sebagai area klik, bulatan 16 px di dalamnya. */
+.fungu-canvas-colors {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.fungu-canvas-menu .fungu-canvas-colors button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.fungu-canvas-colors button::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-foreground) 30%, transparent);
+  border-radius: 50%;
+  background: var(--fungu-canvas-hue);
+}
+
+.fungu-canvas-colors[data-kind="note"] button:not([data-color])::before {
+  background: var(--fungu-canvas-note-paper-bottom);
+}
+
+.fungu-canvas-colors[data-kind="group"] button:not([data-color])::before {
+  background: var(--fungu-canvas-unassigned);
+}
+
+.fungu-canvas-colors button[aria-pressed="true"]::before {
+  box-shadow:
+    0 0 0 2px var(--color-popover),
+    0 0 0 3.5px var(--color-foreground);
+}
+
+.fungu-canvas-menu .fungu-canvas-colors button:focus-visible {
+  outline: 2px solid var(--fungu-canvas-brand);
+  outline-offset: 0;
 }
 
 /* ============================================================

@@ -146,6 +146,8 @@ memberi nama, **Urungkan** (induk dan posisi), seret banyak node, kelompok baru 
   tetap tidak dipindahkan. Posisi catatan yang ada sekarang dipertahankan sampai user menekan Rapikan.
 - Kelompok tampil sebagai blok netral tanpa border dengan nama lebih besar, supaya terbaca sebagai
   judul bagian dan berbeda dari project (zaitun), chat (amber), dan catatan (kertas kuning).
+- Menu kelompok punya baris warna (bawaan + merah, jingga, hijau, biru, ungu). Warna hanya menyepuh blok
+  lembutnya, tetap tanpa border; gaya terpilih menang. Bisa di-**Urungkan**.
 
 ## Pemilik state dan penyimpanan
 
@@ -158,6 +160,7 @@ interface CanvasGroup {
   id: string;
   scope: string; // Host, sama dengan storageScope tata letak
   name: string;
+  color?: "red" | "orange" | "green" | "blue" | "purple"; // tidak ada/tak dikenal = bawaan
   createdAt: number;
 }
 

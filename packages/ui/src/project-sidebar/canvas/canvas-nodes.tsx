@@ -326,6 +326,7 @@ export function CanvasNoteNodeView({
       )}
       data-canvas-node-key={node.key}
       data-testid={`fungu-canvas-note-${node.note.id}`}
+      data-color={node.note.color}
       style={
         {
           ...canvasNodeStyle(node),

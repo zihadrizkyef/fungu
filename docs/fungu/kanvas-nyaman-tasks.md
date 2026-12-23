@@ -25,8 +25,8 @@
 | K4 | Lebar node mengikuti nama, elipsis, dan ukuran tombol node | 1 | done (2026-12-23) | K3 |
 | K5 | Geser dengan tombol tengah dan Spasi | 1 | done (2026-12-23) | K4 |
 | K6 | Ganti nama chat langsung di node | 3 | done (2026-12-23) | K12 |
-| K7 | Warna catatan dan kelompok | 3 | in-progress | K6 |
-| K8 | Tempel teks menjadi catatan | 3 | todo | K7 |
+| K7 | Warna catatan dan kelompok | 3 | done (2026-12-23) | K6 |
+| K8 | Tempel teks menjadi catatan | 3 | in-progress | K7 |
 | K9 | Mockup interaktif tahap 2 | 2 | done (2026-12-23) | - |
 | K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | done (2026-12-23) | K5 |
 | K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | done (2026-12-23) | K10 |
@@ -247,3 +247,5 @@ Aturan produk: Tahap 4 di spec. Acuan: tampilan **Pohon ringkas** (`treeLayout("
   Belum diuji: jendela sempit dan chat baru yang benar-benar dikirim dari bar bawah.
 - 2026-12-23: K6 selesai, diff ditinjau, ketiga pemeriksaan lulus. Judul berisi mention diedit dalam bentuk ringkas dan link
   penuhnya dipulihkan saat disimpan. Uji jendela K6, K7, K8, dan K14 digabung di akhir.
+- 2026-12-23: K7 selesai, diff ditinjau, ketiga pemeriksaan lulus. Teks pudar dan tautan di kertas kuning bawaan ikut
+  digelapkan karena kontras lamanya di bawah 4,5:1.

@@ -353,6 +353,13 @@ const ruRU: Record<string, string> = {
   "project.canvasNoteDelete": "Удалить",
   "project.canvasNoteToggleCheckbox": "Переключить флажок",
   "project.canvasNoteDeleted": "Заметка удалена",
+  "project.canvasColor": "Цвет",
+  "project.canvasColorDefault": "По умолчанию",
+  "project.canvasColorRed": "Красный",
+  "project.canvasColorOrange": "Оранжевый",
+  "project.canvasColorGreen": "Зелёный",
+  "project.canvasColorBlue": "Синий",
+  "project.canvasColorPurple": "Фиолетовый",
   "project.existsTitle": "Проект уже существует",
   "project.existsDescription":
     "Эта папка уже используется проектом «{name}». Используйте этот проект вместо создания нового.",

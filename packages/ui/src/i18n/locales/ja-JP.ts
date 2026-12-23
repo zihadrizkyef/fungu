@@ -364,6 +364,13 @@ const jaJP: Record<string, string> = {
   "project.canvasNoteDelete": "削除",
   "project.canvasNoteToggleCheckbox": "チェックボックスを切り替え",
   "project.canvasNoteDeleted": "メモを削除しました",
+  "project.canvasColor": "色",
+  "project.canvasColorDefault": "デフォルト",
+  "project.canvasColorRed": "赤",
+  "project.canvasColorOrange": "オレンジ",
+  "project.canvasColorGreen": "緑",
+  "project.canvasColorBlue": "青",
+  "project.canvasColorPurple": "紫",
   "project.existsTitle": "プロジェクトは既に存在します",
   "project.existsDescription":
     "このフォルダは既にプロジェクト「{name}」で使われています。新しく作らず、そのプロジェクトを使ってください。",

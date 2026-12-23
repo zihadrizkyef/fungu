@@ -97,6 +97,9 @@ dilakukan manual (pilih teks → tempel di composer).
     kertas kuning (kontras ≥ 4,5:1 di kedua tema).
   - Garis putus-putus project → catatan, perilaku redup, dan aturan terpilih (outline brand, bukan isi
     brand) tidak berubah.
+- **Warna (2026-12-23):** menu catatan punya satu baris bulatan: bawaan (kuning), merah, jingga, hijau,
+  biru, ungu. Yang berubah hanya kertas dan lipatannya (pastel, sedikit lebih dalam di tema gelap); tinta
+  dan tautan tetap, kontras ≥ 4,5:1. Memilih menutup menu dan bisa di-**Urungkan** (`Ctrl+Z`).
 - Tanpa ikon dan tanpa judul terpisah.
 - Ukuran awal 220×96. Teks ditampilkan apa adanya (baris baru dipertahankan), dipotong dengan
   elipsis bila tidak muat; teks lengkap di tooltip.
@@ -129,6 +132,7 @@ dilakukan manual (pilih teks → tempel di composer).
     text: string;
     x: number; y: number;      // posisi milik catatan, bukan di state tata letak kanvas
     width: number; height: number;
+    color?: "red" | "orange" | "green" | "blue" | "purple"; // tidak ada/tak dikenal = bawaan
     createdAt: number;
     updatedAt: number;
   }

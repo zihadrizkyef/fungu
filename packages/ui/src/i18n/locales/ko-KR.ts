@@ -354,6 +354,13 @@ const koKR: Record<string, string> = {
   "project.canvasNoteDelete": "삭제",
   "project.canvasNoteToggleCheckbox": "체크박스 전환",
   "project.canvasNoteDeleted": "메모 삭제됨",
+  "project.canvasColor": "색상",
+  "project.canvasColorDefault": "기본",
+  "project.canvasColorRed": "빨간색",
+  "project.canvasColorOrange": "주황색",
+  "project.canvasColorGreen": "초록색",
+  "project.canvasColorBlue": "파란색",
+  "project.canvasColorPurple": "보라색",
   "project.existsTitle": "프로젝트가 이미 있습니다",
   "project.existsDescription":
     '이 폴더는 이미 프로젝트 "{name}"에서 사용 중입니다. 새로 만들지 말고 그 프로젝트를 사용하세요.',

@@ -143,12 +143,14 @@ export function CanvasGroupMenuItems({
   actions,
   closeMenu,
   onMove,
+  colorRow,
 }: {
   node: CanvasGroupNode;
   isBranch: boolean;
   actions: CanvasTreeMenuActions;
   closeMenu(): void;
   onMove(): void;
+  colorRow: ReactNode;
 }) {
   const { intl } = useZCodeIntl();
   const run = (action: () => void) => () => {
@@ -172,6 +174,8 @@ export function CanvasGroupMenuItems({
         onSelect={run(() => actions.onRenameGroup(node))}
       />
       <CanvasMoveMenuItem onSelect={onMove} />
+      <hr />
+      {colorRow}
       <hr />
       <CanvasMenuItem
         icon={<Trash2 className="size-3.5" aria-hidden="true" />}

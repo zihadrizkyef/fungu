@@ -69,6 +69,7 @@ export function CanvasGroupNodeView({
       )}
       data-canvas-node-key={node.key}
       data-testid={`fungu-canvas-group-${node.group.id}`}
+      data-color={node.group.color}
       style={canvasNodeStyle(node)}
       role="button"
       tabIndex={0}
