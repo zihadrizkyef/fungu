@@ -20,8 +20,6 @@ export interface CanvasZoomOptions {
   commitCamera(next: CanvasCamera): void;
   markSceneMoving(): void;
   closeMenu(): void;
-  holdHudAside(): void;
-  releaseHud(delayMs: number): void;
   setHintHidden(hidden: boolean): void;
 }
 
@@ -32,8 +30,6 @@ export function useCanvasZoom({
   commitCamera,
   markSceneMoving,
   closeMenu,
-  holdHudAside,
-  releaseHud,
   setHintHidden,
 }: CanvasZoomOptions) {
   const zoomAt = useCallback(
@@ -64,9 +60,10 @@ export function useCanvasZoom({
       const target = event.target as HTMLElement | null;
       if (target?.closest("[data-canvas-readcard], .fungu-canvas-move-list")) return;
       event.preventDefault();
+      // Roda di atas kontrol zoom bukan geser/zoom kanvas, tetapi Ctrl+roda tetap tidak boleh
+      // diteruskan menjadi zoom halaman; karena itu keluar sesudah preventDefault.
+      if (target?.closest(".fungu-canvas-toolbar")) return;
       setHintHidden(true);
-      holdHudAside();
-      releaseHud(650);
       closeMenu();
       markSceneMoving();
       const unit = event.deltaMode === 1 ? 16 : 1;
@@ -90,9 +87,7 @@ export function useCanvasZoom({
     closeMenu,
     commitCamera,
     containerRef,
-    holdHudAside,
     markSceneMoving,
-    releaseHud,
     setHintHidden,
     userAdjustedRef,
     zoomAt,

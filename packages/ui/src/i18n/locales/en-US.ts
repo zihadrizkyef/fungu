@@ -450,6 +450,7 @@ const enUS: Record<string, string> = {
   "project.canvasExpand": "Expand chats",
   "project.canvasCollapse": "Collapse chats",
   "project.canvasNewChat": "New chat",
+  "project.canvasSearch": "Search",
   "project.canvasNodeMenu": "Chat actions",
   "project.canvasMenu": "Canvas menu",
   "project.canvasMarkDone": "Mark done",

@@ -1013,7 +1013,8 @@
    ============================================================ */
 .fungu-canvas-readcard {
   position: absolute;
-  z-index: 5;
+  /* Di atas kontrol zoom, supaya tombol kaki kartu tidak tertutup di pojok kanan bawah. */
+  z-index: 7;
   display: flex;
   flex-direction: column;
   width: 400px;
@@ -1237,13 +1238,6 @@
   align-items: center;
   gap: 6px;
   max-width: calc(100% - 20px);
-  transition: opacity 0.2s;
-}
-
-.fungu-canvas-hud.is-hidden,
-.fungu-canvas-settings.is-hidden {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .fungu-canvas-hud-primary {
@@ -1279,19 +1273,22 @@
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
 }
 
-.fungu-canvas-hud-icon {
-  display: grid;
-  place-items: center;
-  width: 26px;
+.fungu-canvas-hud-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 26px;
+  padding: 0 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-foreground-subtle);
+  color: var(--color-foreground);
+  font-size: 11.5px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.fungu-canvas-hud-icon:hover {
+.fungu-canvas-hud-button:hover {
   background: var(
     --color-surface-hover,
     color-mix(in srgb, var(--color-foreground) 8%, transparent)
@@ -1482,12 +1479,13 @@
 }
 
 /* Di tengah area kanvas yang tidak tertutup panel chat. Di bawah, bukan di atas: toast Urungkan
-   muncul di atas jendela setelah tiap aksi dan akan menutupinya. */
+   muncul di atas jendela setelah tiap aksi dan akan menutupinya. Jarak dari bawah melewati kontrol
+   zoom di kanan bawah supaya tidak bertumpuk saat area yang terlihat sempit. */
 .fungu-canvas-zones,
 .fungu-canvas-pick-bar {
   position: absolute;
   left: calc((100% - var(--fungu-canvas-safe-right, 0px)) / 2);
-  bottom: 14px;
+  bottom: 52px;
   z-index: 8;
   display: flex;
   max-width: calc(100% - 20px - var(--fungu-canvas-safe-right, 0px));
@@ -1581,30 +1579,6 @@
   width: 236px;
 }
 
-.fungu-canvas-hud-tool {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-foreground);
-  font-size: 11.5px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.fungu-canvas-hud-tool:hover {
-  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
-}
-
-.fungu-canvas-hud-tool[aria-pressed="true"] {
-  background: var(--fungu-canvas-brand-strong);
-  color: var(--fungu-canvas-brand-ink);
-}
-
 .fungu-canvas-owner {
   flex: none;
   max-width: 80px;
@@ -1638,7 +1612,7 @@
   font-size: 12px;
 }
 
-/* Tidak ikut menyingkir bersama HUD: user harus selalu tahu sedang berada di cabang mana. */
+/* Tepat di bawah HUD: user harus selalu tahu sedang berada di cabang mana. */
 .fungu-canvas-branch-bar {
   position: absolute;
   left: 10px;
@@ -1744,7 +1718,6 @@
   cursor: pointer;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
   transition:
-    opacity 0.2s,
     color 0.15s,
     border-color 0.15s;
 }
@@ -1764,7 +1737,7 @@
   bottom: 10px;
   z-index: 4;
   /* Fungu 2026-12-07: jangan memanjang ke area yang tertutup kartu chat mengambang. */
-  max-width: calc(100% - 170px - var(--fungu-canvas-safe-right, 0px));
+  max-width: calc(100% - 200px - var(--fungu-canvas-safe-right, 0px));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1782,16 +1755,20 @@
   opacity: 0;
 }
 
+/* Zoom dan Muat semua di kanan bawah area kanvas yang tidak tertutup panel chat. */
 .fungu-canvas-toolbar {
-  /* Fungu: toolbar zoom menumpang di baris HUD, tepat di kanan tombol Fokus. */
+  position: absolute;
+  right: calc(var(--fungu-canvas-safe-right, 0px) + 10px);
+  bottom: 10px;
+  z-index: 6;
   display: flex;
-  flex: none;
   align-items: center;
   gap: 1px;
-  padding: 3px;
+  padding: 2px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-popover);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
 }
 
 .fungu-canvas-toolbar button {
@@ -1814,13 +1791,6 @@
   color: var(--color-foreground);
 }
 
-.fungu-canvas-toolbar-separator {
-  width: 1px;
-  height: 16px;
-  margin: 0 2px;
-  background: var(--color-border);
-}
-
 .fungu-canvas-zoom {
   min-width: 38px;
   text-align: center;
@@ -1840,7 +1810,6 @@
   .fungu-canvas-edge,
   .fungu-canvas-chevron,
   .fungu-canvas-hint,
-  .fungu-canvas-hud,
   .fungu-canvas-settings {
     transition: none;
   }

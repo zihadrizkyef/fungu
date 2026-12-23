@@ -12,6 +12,7 @@ import {
   Clock,
   EyeOff,
   FolderPlus,
+  LayoutGrid,
   Pencil,
   Play,
   StickyNote,
@@ -53,7 +54,7 @@ const MENU_WIDTH_PX = 196;
 const MENU_HEIGHT_PX = 186;
 const PROJECT_MENU_HEIGHT_PX = 248;
 const GROUP_MENU_HEIGHT_PX = 248;
-const BACKGROUND_MENU_HEIGHT_PX = 124;
+const BACKGROUND_MENU_HEIGHT_PX = 154;
 const DRAFT_MENU_HEIGHT_PX = 142;
 const NOTE_MENU_HEIGHT_PX = 124;
 /** Fungu: daftar Pindahkan ke… (docs/fungu/pohon-kanvas.md). */
@@ -148,8 +149,10 @@ export interface CanvasTaskMenuOptions {
   laterProjectKeys?: ReadonlySet<string>;
   /** Fungu: Tandai nanti / Fokuskan lagi untuk project; tanpa ini itemnya disembunyikan. */
   onSetProjectLater?: (project: VirtualProject, later: boolean) => void;
-  /** Fungu: Focus dari menu latar kanvas; sama dengan tombol Focus di HUD. */
+  /** Fungu: Focus dari menu latar kanvas; membuka dialog Fokus. */
   onOpenFocus?: () => void;
+  /** Fungu: Rapikan dari menu latar; di dalam cabang hanya cabang itu yang dirapikan. */
+  onTidy(): void;
   /** Fungu: Baca / Jalankan / Hapus draf dari menu draf; dipakai kanvas lewat callback. */
   onReadDraft?: (draft: PromptDraft) => void;
   onRunDraft?: (draft: PromptDraft) => void;
@@ -189,6 +192,7 @@ export function useCanvasTaskMenu({
   laterProjectKeys,
   onSetProjectLater,
   onOpenFocus,
+  onTidy,
   onReadDraft,
   onRunDraft,
   onDeleteDraft,
@@ -730,6 +734,18 @@ export function useCanvasTaskMenu({
             <span>{intl.formatMessage({ id: "project.canvasNewNote" })}</span>
           </button>
         ) : null}
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="fungu-canvas-menu-tidy"
+          onClick={() => {
+            closeMenu();
+            onTidy();
+          }}
+        >
+          <LayoutGrid className="size-3.5" aria-hidden="true" />
+          <span>{intl.formatMessage({ id: "project.canvasTidy" })}</span>
+        </button>
       </div>
     );
   }

@@ -103,8 +103,6 @@ export interface CanvasNodeDragOptions {
   setPositions: Dispatch<SetStateAction<CanvasPositions>>;
   setSizes: Dispatch<SetStateAction<CanvasSizes>>;
   commitCamera(next: CanvasCamera): void;
-  holdHudAside(): void;
-  releaseHud(delayMs: number): void;
   record: RecordCanvasUndo;
   /** Dipanggil di awal setiap penekanan pointer (tutup menu, sembunyikan petunjuk). */
   onPress(node: CanvasNode | null): void;
@@ -147,8 +145,6 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
     setPositions,
     setSizes,
     commitCamera,
-    holdHudAside,
-    releaseHud,
     record,
     onPress,
     onBackgroundClick,
@@ -355,7 +351,6 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
             else if (mode === "pan") setPanning(true);
           },
           onThresholdCrossed: () => {
-            holdHudAside();
             // Menyeret node di luar pilihan berarti user sudah beralih; pilihan lama dilepas.
             if (node && !resizeEdge && !pickedRef.current.has(node.key)) clear();
           },
@@ -429,7 +424,6 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
             setResizingKey(null);
             setPanning(false);
             setFeedback(null);
-            releaseHud(450);
           },
           onClick: (mode, clickKey, { shift, ctrl }) => {
             const model = modelRef.current;
@@ -473,7 +467,6 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
       createGroup,
       dragCleanupRef,
       groupNodes,
-      holdHudAside,
       modelRef,
       movePoints,
       onBackgroundClick,
@@ -483,7 +476,6 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
       placementOf,
       planAt,
       recordPlacements,
-      releaseHud,
       setSize,
       setToolActive,
       startResize,

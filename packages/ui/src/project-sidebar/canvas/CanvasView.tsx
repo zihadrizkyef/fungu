@@ -46,7 +46,7 @@ import {
   writeCanvasState,
   type CanvasCamera,
 } from "@/project-sidebar/canvas/canvas-storage.js";
-import { CanvasHud, useCanvasHudAutoHide } from "@/project-sidebar/canvas/CanvasHud.js";
+import { CanvasHud } from "@/project-sidebar/canvas/CanvasHud.js";
 import "@/project-sidebar/canvas/canvas.css";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 
@@ -113,8 +113,6 @@ export const CanvasView = memo(function CanvasView({
   const [rasterTick, setRasterTick] = useState(0);
   const [hintHidden, setHintHidden] = useState(false);
   const [revealKey, setRevealKey] = useState<string | null>(null);
-  // HUD menyingkir saat kanvas digeser/di-zoom (bukan saat klik biasa) lalu kembali.
-  const { hidden: hudHidden, hold: holdHudAside, release: releaseHud } = useCanvasHudAutoHide();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef(camera);
@@ -458,6 +456,19 @@ export const CanvasView = memo(function CanvasView({
 
   const branchNode = model.branch === null ? null : (model.allNodes.get(model.branch) ?? null);
 
+  const tidyLayout = useCanvasTidy({
+    modelRef,
+    positionsRef,
+    sizesRef,
+    cameraRef,
+    userAdjustedRef,
+    fitViewRef,
+    setPositions,
+    setSizes,
+    commitCamera,
+    record,
+  });
+
   const {
     menu,
     openMenu,
@@ -481,6 +492,7 @@ export const CanvasView = memo(function CanvasView({
     laterProjectKeys,
     onSetProjectLater,
     onOpenFocus,
+    onTidy: () => (setHintHidden(true), tidyLayout()),
     onReadDraft: openDraftCard,
     onRunDraft: runDraft,
     onDeleteDraft: deleteDraft,
@@ -509,8 +521,6 @@ export const CanvasView = memo(function CanvasView({
     commitCamera,
     markSceneMoving,
     closeMenu,
-    holdHudAside,
-    releaseHud,
     setHintHidden,
   });
 
@@ -555,8 +565,6 @@ export const CanvasView = memo(function CanvasView({
     setPositions,
     setSizes,
     commitCamera,
-    holdHudAside,
-    releaseHud,
     record,
     onPress: () => {
       setHintHidden(true);
@@ -575,19 +583,6 @@ export const CanvasView = memo(function CanvasView({
     picks.clear();
     treeActions.groupNodes(keys);
   };
-
-  const tidyLayout = useCanvasTidy({
-    modelRef,
-    positionsRef,
-    sizesRef,
-    cameraRef,
-    userAdjustedRef,
-    fitViewRef,
-    setPositions,
-    setSizes,
-    commitCamera,
-    record,
-  });
 
   // Klik kanan hanya meminjamkan gaya terpilih selama menu terbuka. selectedKey tidak
   // disentuh: terpilih = sesi aktif di panel kanan, jadi node kembali semula saat menu
@@ -622,29 +617,19 @@ export const CanvasView = memo(function CanvasView({
         }}
       />
       <CanvasHud
-        hidden={hudHidden}
-        groupToolActive={picks.toolActive}
-        onGroupTool={() => {
-          if (picks.topKeys.length > 0) groupPicks(picks.topKeys);
-          else picks.setToolActive(!picks.toolActive);
-        }}
-        trailing={
-          <CanvasToolbar
-            zoomPercent={Math.round(camera.k * 100)}
-            onZoomOut={() => zoomFromCenter(1 / 1.2)}
-            onZoomIn={() => zoomFromCenter(1.2)}
-            onFit={fitView}
-            onTidy={() => (setHintHidden(true), tidyLayout())}
-          />
-        }
         onCreateTask={
           branchNode && onCreateTaskInProject ? () => createChatIn(branchNode) : onCreateTask
         }
         onOpenCommandCenter={onOpenCommandCenter}
-        onOpenFocus={onOpenFocus}
         onOpenSettings={onOpenSettings}
         onOpenAutomations={onOpenAutomations}
         onOpenPluginStore={onOpenPluginStore}
+      />
+      <CanvasToolbar
+        zoomPercent={Math.round(camera.k * 100)}
+        onZoomOut={() => zoomFromCenter(1 / 1.2)}
+        onZoomIn={() => zoomFromCenter(1.2)}
+        onFit={fitView}
       />
 
       <CanvasBranchBar model={model} onEnter={enterBranch} onOpenTask={activateNode} />

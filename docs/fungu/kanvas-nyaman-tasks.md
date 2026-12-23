@@ -28,8 +28,8 @@
 | K7 | Warna catatan dan kelompok | 3 | todo | K6 |
 | K8 | Tempel teks menjadi catatan | 3 | todo | K7 |
 | K9 | Mockup interaktif tahap 2 | 2 | done (2026-12-23) | - |
-| K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | dikerjakan | K5 |
-| K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | todo | K10 |
+| K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | done (2026-12-23) | K5 |
+| K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | dikerjakan | K10 |
 | K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | todo | K11 |
 | K13 | Mockup tampilan untuk banyak project | 4 | done (2026-12-23) | - |
 | K14 | Terapkan tampilan banyak project yang dipilih | 4 | menunggu user | K13, K4 |
@@ -213,3 +213,5 @@ Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.htm
   ukuran, pindah induk, Rapikan, Selesaikan, Lepas fokus, dan Arsipkan; `Ctrl+Z` di composer tidak menyentuh kanvas; Muat
   semua dengan panel terbuka dan tertutup; geser tombol tengah dan Spasi di atas node; Spasi singkat tetap membuka chat.
   Belum diuji di jendela: Urungkan untuk kelompokkan, keluarkan, hapus kelompok, dan hapus catatan.
+- 2026-12-23: K10 selesai, diff ditinjau, ketiga pemeriksaan lulus. Uji jendela digabung dengan K11. Alat Buat kelompok
+  sementara tidak punya tombol sampai K11.

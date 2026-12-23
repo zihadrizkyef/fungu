@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Blocks, CalendarClock, Group, Plus, Search, Settings, Target } from "lucide-react";
+import { memo } from "react";
+import { Blocks, CalendarClock, Plus, Search, Settings } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,41 +7,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 
-/** HUD menyingkir selama kanvas digeser/di-zoom, lalu kembali setelah diam sebentar. */
-export function useCanvasHudAutoHide() {
-  const [hidden, setHidden] = useState(false);
-  const timerRef = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    },
-    [],
-  );
-  const hold = useCallback(() => {
-    setHidden(true);
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-  }, []);
-  const release = useCallback((delay = 600) => {
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setHidden(false), delay);
-  }, []);
-  return { hidden, hold, release } as const;
-}
-
 export interface CanvasHudProps {
-  /** Sembunyikan HUD saat kanvas sedang digeser/di-zoom supaya pandangan bersih. */
-  hidden?: boolean;
-  /** Fungu: kontrol tambahan yang diletakkan di baris HUD, mis. toolbar zoom kanvas. */
-  trailing?: ReactNode;
-  /** Fungu: alat Buat kelompok (docs/fungu/pohon-kanvas.md §Mengelompokkan tanpa hafalan). */
-  groupToolActive?: boolean;
-  onGroupTool?(): void;
   onCreateTask?(): void;
   onOpenCommandCenter?(): void;
-  onOpenFocus?(): void;
   onOpenSettings?(): void;
   onOpenAutomations?(): void;
   onOpenPluginStore?(): void;
@@ -55,13 +25,8 @@ export interface CanvasHudProps {
  * bawah, sehingga kanvas tetap memenuhi panel dari atas sampai bawah.
  */
 export const CanvasHud = memo(function CanvasHud({
-  hidden = false,
-  trailing,
-  groupToolActive = false,
-  onGroupTool,
   onCreateTask,
   onOpenCommandCenter,
-  onOpenFocus,
   onOpenSettings,
   onOpenAutomations,
   onOpenPluginStore,
@@ -71,7 +36,7 @@ export const CanvasHud = memo(function CanvasHud({
 
   return (
     <>
-      <div className={cn("fungu-canvas-hud", hidden && "is-hidden")} data-testid="fungu-canvas-hud">
+      <div className="fungu-canvas-hud" data-testid="fungu-canvas-hud">
         {onCreateTask ? (
           <button
             type="button"
@@ -80,57 +45,29 @@ export const CanvasHud = memo(function CanvasHud({
             onClick={onCreateTask}
           >
             <Plus className="size-3.5" aria-hidden="true" />
-            <span>{label("taskList.newThread")}</span>
+            <span>{label("project.canvasNewChat")}</span>
           </button>
         ) : null}
-        <div className="fungu-canvas-hud-group">
-          {onOpenCommandCenter ? (
-            <button
-              type="button"
-              className="fungu-canvas-hud-icon"
-              data-testid="fungu-canvas-search"
-              aria-label={label("commandCenter.open")}
-              title={label("commandCenter.open")}
-              onClick={onOpenCommandCenter}
-            >
-              <Search className="size-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-          {onOpenFocus ? (
-            <button
-              type="button"
-              className="fungu-canvas-hud-icon"
-              data-testid="fungu-canvas-focus"
-              aria-label={label("project.focusDialogTitle")}
-              title={label("project.focusDialogTitle")}
-              onClick={onOpenFocus}
-            >
-              <Target className="size-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-        {onGroupTool ? (
+        {onOpenCommandCenter ? (
           <div className="fungu-canvas-hud-group">
             <button
               type="button"
-              className="fungu-canvas-hud-tool"
-              data-testid="fungu-canvas-group-tool"
-              aria-pressed={groupToolActive}
-              onClick={onGroupTool}
+              className="fungu-canvas-hud-button"
+              data-testid="fungu-canvas-search"
+              onClick={onOpenCommandCenter}
             >
-              <Group className="size-3.5" aria-hidden="true" />
-              <span>{label("project.canvasGroupTool")}</span>
+              <Search className="size-3.5" aria-hidden="true" />
+              <span>{label("project.canvasSearch")}</span>
             </button>
           </div>
         ) : null}
-        {trailing}
       </div>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className={cn("fungu-canvas-settings", hidden && "is-hidden")}
+            className="fungu-canvas-settings"
             data-testid="fungu-canvas-settings"
             aria-label={label("settings.title")}
             title={label("settings.title")}

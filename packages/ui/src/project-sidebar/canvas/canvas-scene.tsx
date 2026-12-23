@@ -3,7 +3,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { Check, LayoutGrid, Maximize2, Minus, Plus } from "lucide-react";
+import { Check, Maximize2, Minus, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
@@ -395,18 +395,21 @@ export function CanvasToolbar({
   onZoomOut,
   onZoomIn,
   onFit,
-  onTidy,
 }: {
   zoomPercent: number;
   onZoomOut(): void;
   onZoomIn(): void;
   onFit(): void;
-  onTidy(): void;
 }) {
   const { intl } = useZCodeIntl();
   const label = (id: string) => intl.formatMessage({ id });
   return (
-    <div className="fungu-canvas-toolbar" data-testid="fungu-canvas-toolbar">
+    <div
+      className="fungu-canvas-toolbar"
+      data-testid="fungu-canvas-toolbar"
+      // Angka persen dan sela tombol bukan latar kanvas: jangan memulai geser atau melepas pilihan.
+      onPointerDown={(event) => event.stopPropagation()}
+    >
       <button
         type="button"
         aria-label={label("project.canvasZoomOut")}
@@ -434,16 +437,6 @@ export function CanvasToolbar({
         onClick={onFit}
       >
         <Maximize2 className="size-3.5" />
-      </button>
-      <span className="fungu-canvas-toolbar-separator" aria-hidden="true" />
-      <button
-        type="button"
-        aria-label={label("project.canvasTidy")}
-        title={label("project.canvasTidy")}
-        data-testid="fungu-canvas-tidy"
-        onClick={onTidy}
-      >
-        <LayoutGrid className="size-3.5" />
       </button>
     </div>
   );

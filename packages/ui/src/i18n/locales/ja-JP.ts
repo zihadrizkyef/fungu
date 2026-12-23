@@ -307,6 +307,7 @@ const jaJP: Record<string, string> = {
   "project.canvasExpand": "チャットを展開",
   "project.canvasCollapse": "チャットを折りたたむ",
   "project.canvasNewChat": "新しいチャット",
+  "project.canvasSearch": "検索",
   "project.canvasNodeMenu": "チャットの操作",
   "project.canvasMarkDone": "完了にする",
   "project.canvasMarkLater": "後で対応に設定",

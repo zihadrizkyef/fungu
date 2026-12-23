@@ -66,7 +66,7 @@ Terlalu banyak langkah untuk hal yang sebenarnya cuma "pergi ke project X" atau 
 | Enter / klik pada baris **Chat baru di {nama}** | Project difokuskan lalu chat baru dibuat di project itu, memakai jalur **+** (`onCreateTask`). Draf terbuka di area kanan dengan chip project terisi. Palet tutup. |
 | Enter / klik pada hasil **Percakapan** | Chat dibuka (jalur navigasi yang ada) **dan** difokuskan (`setTaskFocusedByUser(task, true)`) sehingga menetap. Palet tutup. |
 | Mengetik huruf di kanvas aktif | Palet terbuka dengan huruf itu sebagai query. Tidak berlaku saat fokus di input, composer, atau area teks, dan tidak bila ada Ctrl/Alt/Meta. |
-| Dialog Fokus (HUD, klik kanan latar) | Tetap seperti sekarang. |
+| Dialog Fokus (klik kanan latar) | Tetap seperti sekarang. |
 | **Selesai** di node chat | Tetap seperti sekarang (`setTaskFocused(false)` + Urungkan). |
 
 Tombol yang **dikecualikan** dari pembukaan palet (T5, 2026-12-15): Spasi; tombol bukan karakter cetak
@@ -173,7 +173,7 @@ Rincian per task: [cari-langsung-kanvas-tasks.md](cari-langsung-kanvas-tasks.md)
    chat, sampai **Selesai** diklik.
 5. Mengetik huruf saat kanvas aktif membuka palet dengan huruf itu di kotak pencarian. Mengetik di
    composer atau input tidak membuka palet. Ctrl+huruf tidak membuka palet dari kanvas.
-6. Dialog Fokus tetap bisa dibuka dari HUD dan klik kanan latar; centang dan tutup berfungsi seperti
+6. Dialog Fokus tetap bisa dibuka dari klik kanan latar; centang dan tutup berfungsi seperti
    sebelumnya.
 7. Project yang sudah difokuskan tidak diberi label (tidak dibuat, UI minimalis); Enter pada project
    itu tidak mengubah fokus.
