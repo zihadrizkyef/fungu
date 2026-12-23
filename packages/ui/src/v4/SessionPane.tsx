@@ -212,6 +212,7 @@ import {
   type RegisterConversationDropTarget,
   type ConversationDropTargetController,
 } from "@/v4/composer/conversationDropTarget.js";
+import { useChatPanelEscape } from "@/chat-panel-escape/index.js";
 import { shouldIgnoreEscapeForStopGeneration } from "@/v4/composer/escapeStop.js";
 import {
   ComposerEditBar,
@@ -5442,9 +5443,14 @@ export function SessionPane({
       isKeyboardEventForPane(event, paneRef.current, focused && allowEscapeStopOutsidePane),
     [allowEscapeStopOutsidePane, focused],
   );
+  // Fungu: di panel chat kanvas, tekan/tahan Esc diputuskan satu pemilik; pane hanya memberi cara stop.
+  const chatPanelEscape = useChatPanelEscape();
   useEffect(() => {
     if (!focused || readOnly) return;
     if (!sessionId || !snapshot?.control.canStop) return;
+    if (chatPanelEscape) {
+      return chatPanelEscape.registerStopTarget({ sessionId, stop: () => handleStop("escape") });
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (!paneRef.current) return;
@@ -5457,6 +5463,7 @@ export function SessionPane({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     allowEscapeStopOutsidePane,
+    chatPanelEscape,
     focused,
     handleStop,
     readOnly,

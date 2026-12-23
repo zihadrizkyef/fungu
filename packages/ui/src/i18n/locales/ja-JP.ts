@@ -6362,6 +6362,7 @@ const jaJP: Record<string, string> = {
   "chat.history.duration.minute": "分",
   "chat.history.duration.second": "秒",
   "chat.stop": "停止",
+  "chat.stopHoldEsc": "Esc 長押し",
   "chat.stop.short": "停止",
   "chat.promptEnhance.title": "プロンプトを強化",
   "chat.promptEnhance.description": "選択したモデル構成で現在の下書きを改善します。",

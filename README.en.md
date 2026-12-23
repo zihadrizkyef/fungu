@@ -60,6 +60,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Marketing motion (Remotion): a 36-second demo (landscape + vertical) and a logo sting; one continuous project-map shot that moves through focus, working (light sweep), later (dimmed dashed), done (node disappears), and draft (born as a chat) | [docs/fungu/motion-marketing.md](docs/fungu/motion-marketing.md) | Design asset |
 | Auto-compact limit: chats on every engine (ZCode models including Claude Agent, Claude CLI, opencode, Qwen CLI) are compacted past a token limit (default 400k, picked in the Context panel or Settings → Agent behavior) to save tokens | [docs/fungu/batas-auto-compact.md](docs/fungu/batas-auto-compact.md) | Available |
 | Skill mentions shown by name: canvas, draft rows, queue, titles, and copied text show only the skill name (icon and color on screen, `$name` on the clipboard) instead of the link syntax and path; the message sent to the model is unchanged | [docs/fungu/mention-skill-tampil-nama.md](docs/fungu/mention-skill-tampil-nama.md) | Desktop and Web |
+| Esc in the canvas chat panel: pressing `Esc` closes the panel (the AI keeps running), holding `Esc` for 0.6 s stops the AI with a progress ring on the Stop button; menus and dialogs still close first | [docs/fungu/esc-panel-chat.md](docs/fungu/esc-panel-chat.md) | Desktop |
 
 ### Syncing with upstream
 

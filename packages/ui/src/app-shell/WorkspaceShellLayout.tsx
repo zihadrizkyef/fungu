@@ -85,6 +85,7 @@ import {
 import { AnimatedTerminalPanel } from "@/app-shell/AnimatedTerminalPanel.js";
 import { SIDE_PANE_DEFAULT_EXPANDED_SIZE } from "@/app-shell/sidePaneLayout.js";
 import { useAnimatedResizablePanel } from "@/app-shell/useAnimatedResizablePanel.js";
+import { ChatPanelEscapeProvider, useChatPanelEscapeKeys } from "@/chat-panel-escape/index.js";
 import { useChatPanelSlideAnimation } from "@/app-shell/useChatPanelSlideAnimation.js";
 import { ensureTaskNavigationWorkspace } from "@/app-shell/taskNavigationWorkspace.js";
 
@@ -998,6 +999,14 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // Fungu 2026-12-10: sembunyi/tampil panel chat digeser lewat transform (tidak mengubah lebar),
   // supaya isi chat tidak di-layout ulang tiap frame (docs/fungu/kanvas.md § Tombol tutup panel chat).
   useChatPanelSlideAnimation(chatFloatColumnRef, isChatPanelHiddenNow);
+  // Fungu 2026-12-23: tekan Esc = tutup panel, tahan = stop (docs/fungu/esc-panel-chat.md).
+  const chatPanelEscape = useChatPanelEscapeKeys({
+    floating: isFloatingChatPanel && !isFullView,
+    visible: !isChatPanelHiddenNow && isWorkspaceVisible,
+    columnRef: chatFloatColumnRef,
+    conversationRef: conversationPanelElementRef,
+    onClose: hideChatPanel,
+  });
   // Membuka side pane dari toolbar adalah permintaan melihat konten kanan, jadi panel chat yang
   // ditutup tombol X harus tampil lagi (side pane berada di kolom yang sama).
   useEffect(() => {
@@ -3308,9 +3317,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                   aria-label={intl.formatMessage({
                                     id: "workspaceSidebar.closeChatPanel",
                                   })}
-                                  title={intl.formatMessage({
+                                  title={`${intl.formatMessage({
                                     id: "workspaceSidebar.closeChatPanel",
-                                  })}
+                                  })} (Esc)`}
                                   className="-mr-0.5 [app-region:no-drag]"
                                   onPointerDown={(event) => event.stopPropagation()}
                                   onClick={hideChatPanel}
@@ -3519,68 +3528,72 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                               {viewedCreation ? (
                                 <ManagedWorktreeCreationView creation={viewedCreation} />
                               ) : (
-                                <V4WorkspaceChatArea
-                                  allowEscapeStopOutsidePane={
-                                    isWorkspaceVisible && !isSidePaneOpen && !isSidePaneVisible
-                                  }
-                                  readOnly={Boolean(workspaceReadOnlyReason)}
-                                  readOnlyReason={workspaceReadOnlyReason}
-                                  foregroundEnabled={isWorkspaceVisible}
-                                  workspacePath={workspaceAbsPath}
-                                  workspaceIdentity={workspaceIdentity}
-                                  isDesktop={isDesktop === true}
-                                  remoteSessionId={workspaceRemoteSessionId}
-                                  compactForRemoteControl={isWebRemoteControlShell}
-                                  sessionId={activeTaskId}
-                                  activeSelectionSideChatSessionId={
-                                    activeSelectionSideChatSessionId
-                                  }
-                                  provider={activeTaskProvider ?? undefined}
-                                  onSessionCreated={handleV4SessionCreated}
-                                  onSessionDeleted={handleV4SessionDeleted}
-                                  draftComposerHeader={draftComposerHeader}
-                                  onPrimaryDraftDropTargetControllerChange={
-                                    registerDraftHeaderDropTarget
-                                  }
-                                  gitSummary={gitState.summary}
-                                  gitDirtyFileCount={gitDirtyFileCount}
-                                  activeTaskChangeSummary={activeTaskChangeSummary}
-                                  gitWorktreeReviewSourceId={gitWorktreeReviewSourceId}
-                                  gitWorktreeChangeSummary={gitWorktreeChangeSummary}
-                                  onRefreshGit={handleRefreshGit}
-                                  onOpenGitReview={handleOpenGitReview}
-                                  onPaneActiveSessionChange={handlePaneActiveSessionChange}
-                                  onOpenBrowserUrl={handleOpenBrowserUrl}
-                                  onOpenAutomationsMain={handleOpenAutomations}
-                                  onOpenCodeViewer={handleOpenCodeViewer}
-                                  onAutoOpenAssistantPptx={
-                                    isDesktop && !isWebRemoteControlShell
-                                      ? handleAutoOpenAssistantPptx
-                                      : undefined
-                                  }
-                                  onOpenBackgroundBash={handleOpenBackgroundBash}
-                                  onOpenSubagentSession={handleOpenSubagentSession}
-                                  onOpenSubagentDirectory={handleOpenSubagentDirectory}
-                                  onSyncSubagentSessionTabs={handleSyncSubagentSessionTabs}
-                                  onOpenSelectionSideChat={handleOpenSelectionSideChat}
-                                  onOpenPlanDetail={handleOpenPlanDetail}
-                                  onOpenWorkflowRun={handleOpenWorkflowRun}
-                                  onOpenWorkflowArtifact={handleOpenWorkflowArtifact}
-                                  onOpenWorkflowRunDirectory={handleOpenWorkflowRunDirectory}
-                                  onOpenWorkflowActorSession={handleOpenWorkflowActorSession}
-                                  onOpenWorkflowWorkspace={handleOpenWorkflowWorkspace}
-                                  onOpenFileLink={handleOpenMarkdownFileLink}
-                                  conversationFindQuery={conversationFindQuery}
-                                  conversationFindActiveIndex={conversationFindActiveIndex}
-                                  conversationFindNavigationRequestId={
-                                    conversationFindNavigationRequestId
-                                  }
-                                  onConversationFindMatchStateChange={
-                                    onConversationFindMatchStateChange
-                                  }
-                                  searchResultHighlightRequest={activeSearchResultHighlightRequest}
-                                  onSearchResultHighlightDone={onSearchResultHighlightDone}
-                                />
+                                <ChatPanelEscapeProvider value={chatPanelEscape}>
+                                  <V4WorkspaceChatArea
+                                    allowEscapeStopOutsidePane={
+                                      isWorkspaceVisible && !isSidePaneOpen && !isSidePaneVisible
+                                    }
+                                    readOnly={Boolean(workspaceReadOnlyReason)}
+                                    readOnlyReason={workspaceReadOnlyReason}
+                                    foregroundEnabled={isWorkspaceVisible}
+                                    workspacePath={workspaceAbsPath}
+                                    workspaceIdentity={workspaceIdentity}
+                                    isDesktop={isDesktop === true}
+                                    remoteSessionId={workspaceRemoteSessionId}
+                                    compactForRemoteControl={isWebRemoteControlShell}
+                                    sessionId={activeTaskId}
+                                    activeSelectionSideChatSessionId={
+                                      activeSelectionSideChatSessionId
+                                    }
+                                    provider={activeTaskProvider ?? undefined}
+                                    onSessionCreated={handleV4SessionCreated}
+                                    onSessionDeleted={handleV4SessionDeleted}
+                                    draftComposerHeader={draftComposerHeader}
+                                    onPrimaryDraftDropTargetControllerChange={
+                                      registerDraftHeaderDropTarget
+                                    }
+                                    gitSummary={gitState.summary}
+                                    gitDirtyFileCount={gitDirtyFileCount}
+                                    activeTaskChangeSummary={activeTaskChangeSummary}
+                                    gitWorktreeReviewSourceId={gitWorktreeReviewSourceId}
+                                    gitWorktreeChangeSummary={gitWorktreeChangeSummary}
+                                    onRefreshGit={handleRefreshGit}
+                                    onOpenGitReview={handleOpenGitReview}
+                                    onPaneActiveSessionChange={handlePaneActiveSessionChange}
+                                    onOpenBrowserUrl={handleOpenBrowserUrl}
+                                    onOpenAutomationsMain={handleOpenAutomations}
+                                    onOpenCodeViewer={handleOpenCodeViewer}
+                                    onAutoOpenAssistantPptx={
+                                      isDesktop && !isWebRemoteControlShell
+                                        ? handleAutoOpenAssistantPptx
+                                        : undefined
+                                    }
+                                    onOpenBackgroundBash={handleOpenBackgroundBash}
+                                    onOpenSubagentSession={handleOpenSubagentSession}
+                                    onOpenSubagentDirectory={handleOpenSubagentDirectory}
+                                    onSyncSubagentSessionTabs={handleSyncSubagentSessionTabs}
+                                    onOpenSelectionSideChat={handleOpenSelectionSideChat}
+                                    onOpenPlanDetail={handleOpenPlanDetail}
+                                    onOpenWorkflowRun={handleOpenWorkflowRun}
+                                    onOpenWorkflowArtifact={handleOpenWorkflowArtifact}
+                                    onOpenWorkflowRunDirectory={handleOpenWorkflowRunDirectory}
+                                    onOpenWorkflowActorSession={handleOpenWorkflowActorSession}
+                                    onOpenWorkflowWorkspace={handleOpenWorkflowWorkspace}
+                                    onOpenFileLink={handleOpenMarkdownFileLink}
+                                    conversationFindQuery={conversationFindQuery}
+                                    conversationFindActiveIndex={conversationFindActiveIndex}
+                                    conversationFindNavigationRequestId={
+                                      conversationFindNavigationRequestId
+                                    }
+                                    onConversationFindMatchStateChange={
+                                      onConversationFindMatchStateChange
+                                    }
+                                    searchResultHighlightRequest={
+                                      activeSearchResultHighlightRequest
+                                    }
+                                    onSearchResultHighlightDone={onSearchResultHighlightDone}
+                                  />
+                                </ChatPanelEscapeProvider>
                               )}
                             </ScopedErrorBoundary>
                           </main>

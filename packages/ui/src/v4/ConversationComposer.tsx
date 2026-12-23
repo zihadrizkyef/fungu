@@ -1,3 +1,4 @@
+import { ChatPanelStopHoldRing, useChatPanelEscape } from "@/chat-panel-escape/index.js";
 import { ComposerStatusRow } from "@/v4/ConversationStatusPanel.js";
 import type { SessionLifecycleSnapshot } from "@zcode/shared";
 import {
@@ -2264,6 +2265,10 @@ function ConversationComposerImpl({
     : sendTooltipTitle;
   const resolvedSendTooltipShortcut = modifierTooltip?.shortcut ?? sendShortcut;
   const stopTooltipTitle = intl.formatMessage({ id: "chat.stop" });
+  // Fungu: di panel chat kanvas Esc singkat menutup panel, jadi stop memakai tahan Esc.
+  const stopShortcut = useChatPanelEscape()
+    ? intl.formatMessage({ id: "chat.stopHoldEsc" })
+    : "Esc";
   const visibleError = error && !shouldSuppressChatErrorBanner(error) ? error : null;
 
   useEffect(() => {
@@ -2837,16 +2842,17 @@ function ConversationComposerImpl({
           </ControlHintTooltip>
         ) : null}
         {showStopControl ? (
-          <ControlHintTooltip title={stopTooltipTitle} shortcut="Esc">
+          <ControlHintTooltip title={stopTooltipTitle} shortcut={stopShortcut}>
             <Button
               type="button"
               variant="secondary"
               size="icon-md"
               onClick={handleStopClick}
               data-testid={TID_V4_STOP}
-              className="rounded-full"
+              className="relative rounded-full"
               aria-label={stopTooltipTitle}
             >
+              <ChatPanelStopHoldRing />
               <SquareIcon className="size-4 fill-current" />
               <span className="sr-only">{stopTooltipTitle}</span>
             </Button>
@@ -2927,6 +2933,7 @@ function ConversationComposerImpl({
       sessionId,
       pluginUiSessionId,
       showStopControl,
+      stopShortcut,
       stopTooltipTitle,
       workspaceIdentity,
       workspacePath,

@@ -6745,6 +6745,7 @@ const enUS: Record<string, string> = {
   "chat.history.duration.minute": "m",
   "chat.history.duration.second": "s",
   "chat.stop": "Stop",
+  "chat.stopHoldEsc": "Hold Esc",
   "chat.stop.short": "Stop",
   "chat.promptEnhance.title": "Enhance prompt",
   "chat.promptEnhance.description":

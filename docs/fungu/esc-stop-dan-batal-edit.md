@@ -6,6 +6,9 @@ Esc di jendela sesi selalu menghentikan giliran yang sedang berjalan. Akibatnya 
 ditekan tidak sengaja (mis. saat menutup menu atau saat merangkai huruf dengan IME) mematikan
 giliran tanpa balasan. Pengguna lalu mengirim ulang teks yang sama sebagai chat baru.
 
+> Di panel chat mengambang kanvas, `Esc` singkat menutup panel dan stop memakai tahan `Esc`:
+> [esc-panel-chat.md](esc-panel-chat.md).
+
 ## Aturan
 
 1. **Esc diabaikan saat:**

@@ -25,6 +25,11 @@ export function shouldIgnoreEscapeForStopGeneration(event: KeyboardEvent): boole
     return true;
   }
 
+  return isEscapeOwnedByEventPath(event);
+}
+
+/** Fungu: dipakai juga oleh Esc panel chat kanvas (docs/fungu/esc-panel-chat.md). */
+export function isEscapeOwnedByEventPath(event: KeyboardEvent): boolean {
   const path = event.composedPath();
   return path.some((target) => {
     if (!target || typeof target !== "object") {

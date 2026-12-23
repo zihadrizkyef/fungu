@@ -60,6 +60,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Motion marketing (Remotion): video demo 36 detik (landscape + vertikal) dan sting logo; satu shot peta yang berkembang dari fokus, bekerja (pita cahaya), nanti (redup putus-putus), selesai (node hilang), dan draf (lahir jadi chat) | [docs/fungu/motion-marketing.md](docs/fungu/motion-marketing.md) | Aset desain |
 | Batas auto-compact: konteks chat di semua engine (model di ZCode termasuk Claude Agent, Claude CLI, opencode, Qwen CLI) dipadatkan saat melewati batas token (default 400k, dipilih di panel Context atau Pengaturan → Perilaku Agent) agar token lebih hemat | [docs/fungu/batas-auto-compact.md](docs/fungu/batas-auto-compact.md) | Tersedia |
 | Mention skill tampil sebagai nama: di kanvas, baris draf, antrean, judul, dan salinan hanya nama skill (ikon dan warna di tampilan, `$nama` di clipboard), tanpa sintaks link dan path; pesan ke model tidak berubah | [docs/fungu/mention-skill-tampil-nama.md](docs/fungu/mention-skill-tampil-nama.md) | Desktop dan Web |
+| Esc di panel chat kanvas: tekan `Esc` menutup panel (AI tetap jalan), tahan `Esc` 0,6 detik menghentikan AI dengan cincin progres di tombol Stop; menu dan dialog tetap ditutup lebih dulu | [docs/fungu/esc-panel-chat.md](docs/fungu/esc-panel-chat.md) | Desktop |
 
 ### Sinkronisasi dengan upstream
 

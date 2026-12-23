@@ -277,6 +277,18 @@ modules:
     layers:
       app: .
     owner: conversation
+  # Fungu: Esc di panel chat kanvas (docs/fungu/esc-panel-chat.md).
+  - id: chat-panel-escape
+    roots:
+      - packages/ui/src/chat-panel-escape
+    managed: true
+    requires: [ui]
+    publicEntrypoints:
+      - packages/ui/src/chat-panel-escape/index.ts
+      - packages/ui/src/chat-panel-escape/contract.ts
+    layers:
+      ui: .
+    owner: conversation
   # project-sidebar：由 architecture:adopt 登记
   - id: project-sidebar
     roots:
