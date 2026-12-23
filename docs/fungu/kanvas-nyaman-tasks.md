@@ -29,7 +29,7 @@
 | K8 | Tempel teks menjadi catatan | 3 | todo | K7 |
 | K9 | Mockup interaktif tahap 2 | 2 | done (2026-12-23) | - |
 | K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | done (2026-12-23) | K5 |
-| K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | dikerjakan | K10 |
+| K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | todo | K10 |
 | K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | todo | K11 |
 | K13 | Mockup tampilan untuk banyak project | 4 | done (2026-12-23) | - |
 | K14 | Terapkan tampilan banyak project yang dipilih | 4 | menunggu user | K13, K4 |
@@ -215,3 +215,7 @@ Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.htm
   Belum diuji di jendela: Urungkan untuk kelompokkan, keluarkan, hapus kelompok, dan hapus catatan.
 - 2026-12-23: K10 selesai, diff ditinjau, ketiga pemeriksaan lulus. Uji jendela digabung dengan K11. Alat Buat kelompok
   sementara tidak punya tombol sampai K11.
+- 2026-12-23: berhenti atas permintaan user, dilanjutkan di laptop lain. K11 belum ada kodenya. Lanjutkan dari K11 sesuai
+  urutan: satu subagen Sonnet effort medium per task, di background. Sisa di luar task: uji jendela K10 (belum pernah) dan
+  Urungkan untuk kelompokkan, keluarkan, hapus kelompok, hapus catatan; baris fitur di `README.md` dan `README.en.md`. K14
+  menunggu user memilih Pohon ringkas (saran) atau Bingkai di `design/kanvas-banyak-project.html`.
