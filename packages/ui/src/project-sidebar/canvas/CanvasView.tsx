@@ -97,7 +97,6 @@ export const CanvasView = memo(function CanvasView({
   laterProjectKeys,
   onSetProjectLater,
   chatPanelHidden = false,
-  onRequestChatPanelHidden,
   promptDrafts = NO_PROMPT_DRAFTS,
   runDraft,
   deleteDraft,
@@ -603,12 +602,9 @@ export const CanvasView = memo(function CanvasView({
       moveNode: treeActions.moveNode,
       holdHudAside,
       releaseHud,
-      onPress: (node) => {
+      onPress: () => {
         setHintHidden(true);
         closeMenu();
-        // Fungu: klik latar (bukan node) menyembunyikan panel chat, sama seperti tombol X. Klik node
-        // dilewati karena membuka chat akan menampilkan panel lagi (tidak berkedip).
-        if (!node) onRequestChatPanelHidden?.();
       },
       onBackgroundClick: () => {
         // Klik latar kanvas menutup kartu baca (flow A) sekaligus melepas sorotan node.

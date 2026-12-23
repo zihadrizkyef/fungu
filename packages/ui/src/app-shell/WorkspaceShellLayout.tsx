@@ -2719,10 +2719,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       canvasSurfaceHost={canvasSurfaceHost}
       canvasChatPanelHidden={isChatPanelHiddenNow}
       onRequestChatPanelVisible={revealChatPanel}
-      // Fungu: klik latar kanvas memakai fungsi X yang sama; hanya bila X sendiri tampil.
-      onRequestChatPanelHidden={
-        isFloatingChatPanel && !isFullView && !isChatPanelHiddenNow ? hideChatPanel : undefined
-      }
     />
   );
 
