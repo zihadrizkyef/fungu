@@ -31,7 +31,8 @@
 | K10 | Tata letak kontrol: HUD ringkas, zoom kanan bawah, tidak hilang saat digeser | 2 | todo | K5 |
 | K11 | Bar bawah Catatan · Chat · Kelompok dan klik dua kali latar | 2 | todo | K10 |
 | K12 | Menu latar dan project, sorot tanpa redup, istilah "chat" | 2 | todo | K11 |
-| K13 | Mockup tampilan untuk banyak project | 4 | dikerjakan | - |
+| K13 | Mockup tampilan untuk banyak project | 4 | done (2026-12-23) | - |
+| K14 | Terapkan tampilan banyak project yang dipilih | 4 | menunggu user | K13, K4 |
 
 Urutan: K1 → K2 → K3 → K4 → K5 → K10 → K11 → K12 → K6 → K7 → K8, karena berkasnya bertumpuk. K9 dan K13 paralel
 karena hanya menyentuh `design/`.
@@ -203,3 +204,5 @@ Acuan: mode Usulan di [design/kanvas-nyaman.html](../../design/kanvas-nyaman.htm
 - 2026-12-23: user menyetujui mockup K9; K10 dipecah menjadi K10-K12. K4 diperluas karena nama project terpotong di
   kanvas user. K13 ditambahkan untuk menjawab kanvas dengan banyak project.
 - 2026-12-23: K2 selesai. Orkestrator menambah pemulihan tanda Nanti saat Urungkan dan menyelaraskan `chat-nanti.md`.
+- 2026-12-23: K13 selesai dan diuji dengan input mouse. Muat semua di jendela 1920x1080 dengan panel chat terbuka: Sekarang
+  54%, Pohon ringkas 89%, Bingkai 92%.

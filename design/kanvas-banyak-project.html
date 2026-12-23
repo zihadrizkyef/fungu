@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="id" data-zcode-design>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu — Kanvas dengan banyak project (mockup interaktif)</title>
+<style>
+  /* Warna dan bentuk node mengikuti design/kanvas-nyaman.html */
+  :root {
+    --bg: #191510; --dot: rgba(250,247,242,.11); --edge: rgba(214,208,197,.4);
+    --project: #8f9d48; --project-fill: rgba(143,157,72,.13);
+    --task: #b4772f; --task-fill: rgba(180,119,47,.13);
+    --plain: #8d867c;
+    --ink: #ece6dc; --muted: #a89f91; --top: #2b2520;
+    --panel: #221d18; --line: rgba(236,230,220,.14); --hover: rgba(236,230,220,.09);
+    --brand: #e59a2e; --brand-strong: #e59a2e; --brand-ink: #241a0b; --danger: #e0604d;
+    --paper-a: #f0e1a2; --paper-b: #e2cd7e; --paper-ink: #40372a; --shadow: rgba(0,0,0,.45);
+  }
+  body.light {
+    --bg: #f4efe6; --dot: rgba(43,38,32,.16); --edge: rgba(43,38,32,.34);
+    --project: #6f7d2f; --project-fill: rgba(111,125,47,.1);
+    --task: #9a5f24; --task-fill: rgba(154,95,36,.09);
+    --plain: #7c7466;
+    --ink: #2b2620; --muted: #6b6254; --top: #ebe4d8;
+    --panel: #fffdf9; --line: rgba(43,38,32,.16); --hover: rgba(43,38,32,.08);
+    --brand: #b86f0c; --brand-strong: #9d5a04; --brand-ink: #fff8ec; --danger: #c0432f;
+    --paper-a: #fdf6b4; --paper-b: #f2e084; --shadow: rgba(72,58,20,.22);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 12.4px/1.35 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); user-select: none; }
+  button, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  svg.i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  #top { position: absolute; z-index: 20; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--top); font-weight: 650; font-size: 13px; }
+  .seg { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); white-space: nowrap; }
+  .seg button { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--brand-strong); color: var(--brand-ink); font-weight: 700; }
+  .seg small { font-size: 11px; font-variant-numeric: tabular-nums; padding: 0 6px; border-radius: 99px; background: var(--hover); }
+  .right { margin-left: auto; display: flex; gap: 4px; }
+  .flat { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; }
+  .flat:hover { background: var(--hover); }
+
+  #canvas { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; overflow: hidden; touch-action: none; cursor: grab;
+    background-image: radial-gradient(circle, var(--dot) 0 1px, transparent 1.15px); }
+  body.panning #canvas, body.panning #canvas * { cursor: grabbing !important; }
+  #world { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; }
+  #world.glide { transition: transform .24s cubic-bezier(.32,.72,0,1); }
+  #edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  #edges path { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+
+  .node { position: absolute; display: flex; align-items: center; gap: 6px; padding: 0 9px; border: 2px solid var(--c);
+    border-radius: 7px; background: var(--f); cursor: grab; font-weight: 600; }
+  .node:hover { box-shadow: 0 0 0 1px var(--c); z-index: 3; }
+  .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .project { --c: var(--project); --f: var(--project-fill); }
+  .task { --c: var(--task); --f: var(--task-fill); }
+  .task .t, .row .t { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .group { --c: var(--plain); border-color: transparent; background: color-mix(in srgb, var(--ink) 13%, var(--bg)); font-size: 14px; font-weight: 680; }
+  /* Tampilan "Sekarang": nama dibungkus lalu terpotong mentah, sama seperti kanvas saat ini. */
+  body.now .project .t, body.now .group .t { white-space: normal; max-height: 33px; text-overflow: clip; }
+  .running { border-color: var(--brand); box-shadow: 0 0 9px var(--brand); animation: glow 1.4s ease-in-out infinite alternate; }
+  @keyframes glow { from { box-shadow: 0 0 2px var(--brand); } }
+  .node.sel { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--brand-ink); z-index: 2; }
+  .node.moving, .frame.moving { z-index: 5; }
+  .node.target, .frame.target { outline: 3px solid var(--brand); outline-offset: 3px; }
+  .count { font-size: 10px; padding: 2px 6px; border-radius: 99px; background: var(--hover); white-space: nowrap; }
+  .nb { display: grid; place-items: center; width: 20px; height: 20px; flex: none; padding: 0; border: 0; border-radius: 5px; background: transparent; }
+  .nb:hover { background: var(--brand); color: var(--brand-ink); }
+  .nb.plus { visibility: hidden; }
+  .node:hover .nb.plus, .node.sel .nb.plus, .nb.plus:focus-visible { visibility: visible; }
+  /* + yang belum tampil tidak memakan tempat nama; saat hover ia menutupi ujungnya. */
+  body:not(.now) :is(.project, .group):not(.chip, .card) > .nb.plus { position: absolute; right: 30px; background: var(--brand); color: var(--brand-ink); }
+  body:not(.now) .node.sel:not(.chip, .card, :hover) > .nb.plus:not(:focus-visible) { visibility: hidden; }
+  .fold { width: 16px; margin-left: -4px; }
+  .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+  .dot.run { background: var(--brand); }
+
+  .chip { border-width: 1px; border-radius: 99px; padding: 0 3px 0 11px; gap: 2px; font-weight: 500; }
+
+  .frame { position: absolute; border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .head { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 10px; border-radius: 10px; cursor: grab; font-weight: 680; font-size: 14px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  .head.sel { background: var(--brand-strong); color: var(--brand-ink); }
+  .card { display: block; padding: 0; border-radius: 9px; }
+  .card .bar { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; }
+  .row { display: flex; align-items: center; gap: 6px; height: 40px; margin: 0 5px 5px; padding: 0 8px; border: 1.5px solid var(--task); border-radius: 6px; background: var(--task-fill); cursor: pointer; font-weight: 500; }
+  .row.sel { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--brand-ink); }
+  .card.sel { background: var(--f); color: inherit; border-color: var(--brand); }
+
+  .note { border: 0; border-radius: 4px 5px 10px 4px; align-items: flex-start; padding: 10px 12px; font-weight: 500;
+    background: linear-gradient(180deg, var(--paper-a), var(--paper-b)); color: var(--paper-ink); box-shadow: 0 2px 4px var(--shadow); }
+  .note textarea { width: 100%; height: 100%; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: inherit; user-select: text; }
+
+  #chat { position: absolute; z-index: 15; top: 52px; bottom: 12px; right: 12px; width: max(300px, 30vw); display: flex; flex-direction: column;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--panel); transition: transform .24s; }
+  body.nochat #chat { transform: translateX(calc(100% + 20px)); visibility: hidden; transition: transform .24s, visibility 0s .24s; }
+  #chat header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 0 16px; }
+  #chat header strong { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #msgs { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; user-select: text; }
+  #msgs h2 { margin: auto; font-size: 21px; text-align: center; }
+  #msgs p { margin: 0; color: var(--muted); }
+  #msgs p.me { align-self: flex-end; padding: 8px 12px; border-radius: 10px; background: var(--hover); color: var(--ink); }
+  #composer { display: flex; gap: 8px; margin: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+  #composer textarea { flex: 1; height: 52px; border: 0; outline: 0; resize: none; background: transparent; user-select: text; }
+  #composer button { align-self: flex-end; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--brand-strong); color: var(--brand-ink); }
+
+  .float { position: absolute; z-index: 10; }
+  .box { display: flex; align-items: center; gap: 1px; height: 34px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .box button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; }
+  .box button:hover { background: var(--hover); }
+  .box output { min-width: 40px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .box i { width: 1px; height: 18px; margin: 0 3px; background: var(--line); }
+  .primary { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--brand-strong); color: var(--brand-ink); font-weight: 650; }
+  #hud { left: 10px; top: 48px; display: flex; gap: 6px; }
+  #zoom { bottom: 12px; right: calc(var(--reserved) + 12px); transition: right .24s; }
+  #dock { bottom: 12px; left: calc((100% - var(--reserved)) / 2); transform: translateX(-50%); transition: left .24s; height: 44px; border-radius: 12px; box-shadow: 0 10px 28px var(--shadow); }
+  #dock button { height: 36px; padding: 0 16px; cursor: grab; touch-action: none; }
+  #demo { left: 10px; bottom: 12px; }
+  #demo button { padding: 3px 9px; border: 1px dashed var(--muted); border-radius: 6px; background: var(--bg); color: var(--muted); font-size: 11px; }
+  #toast { position: absolute; z-index: 30; bottom: 66px; left: calc((100% - var(--reserved)) / 2); transform: translateX(-50%); padding: 9px 14px; border-radius: 8px; background: var(--ink); color: var(--bg); white-space: nowrap; }
+  #ghost { position: fixed; z-index: 50; pointer-events: none; padding: 8px 14px; border-radius: 7px; background: var(--brand-strong); color: var(--brand-ink); font-weight: 650; transform: translate(-50%, -50%); }
+  @media (prefers-reduced-motion: reduce) { #world.glide, #chat, #zoom, #dock { transition: none; } .running { animation: none; } }
+</style>
+</head>
+<body>
+<header id="top">
+  <span>Fungu</span>
+  <div class="seg" role="group" aria-label="Tampilan">
+    <button data-view="now">Sekarang <small></small></button>
+    <button data-view="tree">Pohon ringkas <small></small></button>
+    <button data-view="frame">Bingkai <small></small></button>
+  </div>
+  <div class="right">
+    <button class="flat" id="theme">Tema terang</button>
+    <button class="flat" id="toggleChat">Panel chat</button>
+  </div>
+</header>
+
+<main id="canvas" aria-label="Kanvas"><div id="world"></div></main>
+<div class="float" id="hud"><button class="primary" id="newChat">+ Chat baru</button></div>
+<div class="float box" id="zoom">
+  <button data-act="out" aria-label="Perkecil">−</button><output id="pct"></output><button data-act="in" aria-label="Perbesar">+</button>
+  <i></i><button data-act="fit">Muat semua</button>
+</div>
+<div class="float box" id="dock" role="toolbar" aria-label="Tambah ke kanvas">
+  <button data-make="note"><svg class="i" viewBox="0 0 16 16"><path d="M3 2h10v8l-4 4H3zM13 10H9v4"/></svg>Catatan</button>
+  <button data-make="chat"><svg class="i" viewBox="0 0 16 16"><path d="M2 3h12v8H7l-3 3v-3H2z"/></svg>Chat</button>
+  <button data-make="group"><svg class="i" viewBox="0 0 16 16"><path d="M2 4h4l1.5 2H14v7H2z"/></svg>Kelompok</button>
+</div>
+<div class="float" id="demo"><button id="reset">Ulangi contoh</button></div>
+
+<aside id="chat">
+  <header><strong id="chatTitle"></strong><button class="flat" id="closeChat" aria-label="Tutup panel chat">✕</button></header>
+  <div id="msgs"></div>
+  <form id="composer"><textarea id="prompt" aria-label="Pesan" placeholder="Tulis pesan…"></textarea><button aria-label="Kirim">↑</button></form>
+</aside>
+
+<div id="toast" role="status" hidden></div>
+<div id="ghost" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("canvas"), world = $("world"), body = document.body;
+  const VIEWS = ["now", "tree", "frame"];
+  const PAD = 10, HEAD = 30, GAP = 10, CHIP_H = 26, ROW_H = 45, CHAT_W = 236, NOTE = [200, 72];
+  const ENTER = '<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  /* ---------- data contoh (semua rekaan) ---------- */
+  let nodes, seq, view = "tree", cam = { x: 0, y: 0, k: 1 }, sel = null, openId = null, offs, rel, drag = null;
+
+  function seed() {
+    nodes = [];
+    const add = (id, kind, title, parent, more) => nodes.push({ id, kind, title, parent, msgs: [], ...more });
+    const projects = (parent, list) => list.forEach(([id, title]) => add(id, "project", title, parent));
+    const chats = (parent, list) => list.forEach(([title, more], i) => add(parent + "c" + i, "task", title, parent, more));
+    add("home", "group", "Urusan Pribadi", null);
+    projects("home", [["beton", "HitungBeton"], ["les", "CatatLes"], ["jamur", "Jamur"]]);
+    chats("jamur", [["Samakan setelan bawaan semua formulir pesanan", { running: true }], ["Tinjau tampilan halaman beranda versi baru", { running: true, attention: true }]]);
+
+    add("work", "group", "Proyek Kantor", null);
+    add("mobile", "group", "Seluler", "work");
+    add("toko", "group", "Tokoku", "mobile");
+    add("pusat", "group", "Pusat", "toko");
+    projects("pusat", [["sdk", "TokokuSdkBayar"], ["panel", "TokokuPanel LYR-80X"], ["term", "TokokuTerminal"], ["tanpa", "TokokuTakTerbatas"],
+      ["dev", "TokokuDev"], ["print", "TokokuPrinterStruk"], ["cash", "Tokoku-nontunai"]]);
+    chats("panel", [["Kenali jenis perangkat kasir yang tersambung", { attention: true }]]);
+    chats("print", [["Cek versi sistem sebelum mencetak struk", {}]]);
+    add("gerai", "group", "Gerai", "toko");
+    projects("gerai", [["mandiri", "Tokoku Gerai Mandiri"]]);
+    projects("mobile", [["salon", "SalonKuKiosk"]]);
+    chats("salon", [["Perjelas warna merek lalu jalankan emulator", {}], ["Warna aksen dan latar mengikuti tema toko", {}]]);
+    add("desk", "group", "Desktop", "work");
+    projects("desk", [["stable", "TokokuDesktop-stabil"], ["preview", "TokokuDesktopPratinjau"]]);
+    chats("stable", [["Percepat pengujian kasir desktop oleh agent", { attention: true }], ["Periksa aturan pembuatan berkas di luar repo", { attention: true }]]);
+
+    add("fun", "group", "Iseng", null);
+    projects("fun", [["laundry", "LaundryKu"], ["kendali", "Kendali"], ["dompet", "Dompetku"], ["balap", "BalapAI"], ["arang", "Arang"], ["bunga", "BungaLiar"], ["obrol", "Obrolan"]]);
+    seq = 0; sel = null; openId = null; drag = null;
+    offs = { now: {}, tree: {} }; rel = null;
+  }
+
+  /* ---------- pohon data ---------- */
+  const get = (id) => nodes.find((n) => n.id === id);
+  const kids = (id) => nodes.filter((n) => n.parent === id && n.kind !== "note");
+  const under = (id) => kids(id).flatMap((k) => [k, ...under(k.id)]);
+  const chatsOf = (id) => under(id).filter((n) => n.kind === "task");
+  const projectsOf = (id) => under(id).filter((n) => n.kind === "project");
+  const active = (p) => kids(p.id).length > 0;
+
+  /* ---------- ukuran dari nama ---------- */
+  const ruler = document.createElement("canvas").getContext("2d");
+  const textW = (s, weight = 600, px = 12.4) => { ruler.font = `${weight} ${px}px "Segoe UI", system-ui, sans-serif`; return Math.ceil(ruler.measureText(s).width); };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const meta = (g) => g.collapsed ? `${projectsOf(g.id).length} project` : "";
+  const liveDot = (g) => {
+    if (!g.collapsed) return "";
+    const c = chatsOf(g.id);
+    if (c.some((x) => x.attention)) return '<span class="dot" title="Butuh kamu"></span>';
+    return c.some((x) => x.running) ? '<span class="dot run" title="Berjalan"></span>' : "";
+  };
+  const metaW = (g) => g.collapsed ? textW(meta(g), 600, 10) + 36 : 0;
+  // 96/82 = garis tepi, padding, jarak, tombol lipat, angka, dan tombol masuk
+  const groupW = (g) => clamp(textW(g.title, 680, 14) + 96 + metaW(g), 170, 300);
+  const projectW = (p) => clamp(textW(p.title) + 82, 170, 300);
+  const chipW = (p) => textW(p.title, 500) + 42;
+  const cardW = (p) => Math.max(CHAT_W + 14, textW(p.title) + 110);
+
+  // Susun chip berjejer, paling banyak `per` per baris dan selebar `max`.
+  function flow(list, per, max) {
+    const out = [];
+    let x = 0, y = 0, n = 0, w = 0;
+    for (const p of list) {
+      const cw = chipW(p);
+      if (n && (n >= per || x + cw > max)) { x = 0; y += CHIP_H + 6; n = 0; }
+      out.push({ id: p.id, x, y, w: cw });
+      w = Math.max(w, x + cw); x += cw + 6; n++;
+    }
+    return { list: out, w, h: out.length ? y + CHIP_H : 0 };
+  }
+
+  /* ---------- tata letak pohon (Sekarang dan Pohon ringkas) ---------- */
+  function treeLayout(v) {
+    const items = [], off = offs[v], compact = v === "tree";
+    const size = (n) => n.kind === "task" ? [CHAT_W, 44]
+      : n.kind === "group" ? [compact ? groupW(n) : 170, compact ? 38 : 42]
+      : [compact ? projectW(n) : 170, compact ? 40 : 48];
+    function place(n, left, top, parent) {
+      const [w, h] = size(n);
+      const o = off[n.id] || { x: 0, y: 0 };
+      const it = { id: n.id, type: n.kind, x: left + o.x, y: top + o.y, w, h, parent };
+      items.push(it);
+      let children = n.collapsed ? [] : kids(n.id), blockW = w, blockH = h;
+      if (compact && n.kind === "group") {
+        const chips = children.filter((c) => c.kind === "project" && !active(c));
+        children = children.filter((c) => !chips.includes(c));
+        const f = flow(chips, 3, 340);
+        for (const c of f.list) {
+          const co = off[c.id] || { x: 0, y: 0 };
+          items.push({ id: c.id, type: "chip", x: it.x + c.x + co.x, y: it.y + h + 7 + c.y + co.y, w: c.w, h: CHIP_H });
+        }
+        if (chips.length) { blockW = Math.max(w, f.w); blockH = h + 7 + f.h; }
+        it.reach = blockW;
+      }
+      const gapX = compact ? (n.kind === "project" ? 32 : 40) : 54;
+      let y = top, end = top + blockH;
+      for (const c of children) {
+        const gap = c.kind === "task" ? 6 : compact ? 12 : 17;
+        const bottom = place(c, left + blockW + gapX, y, it.id);
+        y = bottom + gap; end = Math.max(end, bottom);
+      }
+      // anak ikut bergeser bersama induk
+      if (o.x || o.y) {
+        const mine = new Set([n.id, ...under(n.id).map((x) => x.id)]);
+        for (const x of items) if (mine.has(x.id) && x !== it) { x.x += o.x; x.y += o.y; }
+      }
+      return end;
+    }
+    let y = 0;
+    for (const r of nodes.filter((n) => !n.parent && n.kind !== "note")) y = place(r, 0, y, null) + (compact ? 26 : 40);
+    return items;
+  }
+
+  /* ---------- tata letak bingkai ---------- */
+  const titleW = (g) => textW(g.title, 680, 14) + 70 + metaW(g);
+  const cardH = (p) => HEAD + kids(p.id).length * ROW_H + 4;
+  function frameSize(n) {
+    if (n.kind === "project") return active(n) ? [cardW(n), cardH(n)] : [chipW(n), CHIP_H];
+    if (n.collapsed) return [Math.max(170, titleW(n)), HEAD + 3];
+    let w = Math.max(170, titleW(n)), h = HEAD + 34;
+    for (const c of kids(n.id)) {
+      const [cw, ch] = frameSize(c);
+      w = Math.max(w, rel[c.id].x + cw + PAD); h = Math.max(h, rel[c.id].y + ch + PAD);
+    }
+    return [w, h];
+  }
+  // Letakkan balok di posisi terendah paling kiri untuk lebar W.
+  function skyline(blocks, W) {
+    const done = [];
+    let w = 0, h = 0;
+    for (const b of blocks) {
+      let best = null;
+      for (const x of [0, ...done.map((d) => d.x + d.w + GAP)]) {
+        if (x + b.w > W) continue;
+        let y = 0;
+        for (const d of done) if (x < d.x + d.w + GAP && x + b.w + GAP > d.x) y = Math.max(y, d.y + d.h + GAP);
+        if (!best || y < best.y || (y === best.y && x < best.x)) best = { x, y };
+      }
+      done.push({ ...b, ...best });
+      w = Math.max(w, best.x + b.w); h = Math.max(h, best.y + b.h);
+    }
+    return { list: done, w, h };
+  }
+  function bestPack(blocks, score) {
+    const min = Math.max(0, ...blocks.map((b) => b.w));
+    const widths = new Set([min]);
+    let sums = [0];
+    for (const b of blocks) {
+      sums = [...new Set([...sums, ...sums.map((s) => s + b.w + GAP)])];
+    }
+    sums.forEach((s) => { if (s - GAP >= min) widths.add(s - GAP); });
+    let best = null;
+    for (const W of widths) {
+      const p = skyline(blocks, W), s = score(p.w, p.h);
+      if (!best || s > best.s) best = { ...p, s };
+    }
+    return best;
+  }
+  function packGroup(g, deep = true) {
+    const children = kids(g.id);
+    const cards = children.filter((c) => c.kind === "project" && active(c));
+    const chips = children.filter((c) => c.kind === "project" && !active(c));
+    const groups = children.filter((c) => c.kind === "group");
+    if (deep) groups.forEach((c) => packGroup(c));
+    const blocks = [];
+    let f = null;
+    if (chips.length) { f = flow(chips, chips.length > 4 ? 3 : 2, 400); blocks.push({ chips: true, w: f.w, h: f.h }); }
+    for (const c of [...cards, ...groups]) { const [w, h] = frameSize(c); blocks.push({ id: c.id, w, h }); }
+    // cenderung padat dan sedikit melebar
+    const p = bestPack(blocks, (w, h) => -(Math.max(w, titleW(g)) * h) - Math.abs(w - h * 1.3) * 40);
+    for (const b of p.list) {
+      if (b.chips) for (const c of f.list) rel[c.id] = { x: PAD + b.x + c.x, y: HEAD + 8 + b.y + c.y };
+      else rel[b.id] = { x: PAD + b.x, y: HEAD + 8 + b.y };
+    }
+  }
+  function packAll() {
+    rel = {};
+    const roots = nodes.filter((n) => !n.parent && n.kind !== "note");
+    roots.filter((n) => n.kind === "group").forEach((r) => packGroup(r));
+    const blocks = roots.map((r) => { const [w, h] = frameSize(r); return { id: r.id, w, h }; });
+    const [aw, ah] = area();
+    const p = bestPack(blocks, (w, h) => Math.min(1, aw / w, ah / h) * 1e6 - w * h / 1000);
+    for (const b of p.list) rel[b.id] = { x: b.x, y: b.y };
+  }
+  /* Setelah isi berubah: bingkai menyesuaikan, saudara yang tertimpa turun.
+     `keep` = jalur node yang baru diubah; posisinya dipertahankan. */
+  function settle(keep) {
+    if (!rel) return;
+    const walk = (list, owner) => {
+      for (const n of list) if (n.kind === "group" && !n.collapsed) walk(kids(n.id), n);
+      for (const n of list) if (!rel[n.id]) {
+        const bottom = Math.max(owner ? HEAD + 8 : 0, ...list.filter((o) => o !== n && rel[o.id]).map((o) => rel[o.id].y + frameSize(o)[1] + GAP));
+        rel[n.id] = { x: owner ? PAD : 0, y: bottom };
+      }
+      if (owner && list.length) {
+        const dx = Math.min(...list.map((n) => rel[n.id].x)) - PAD, dy = Math.min(...list.map((n) => rel[n.id].y)) - HEAD - 8;
+        for (const n of list) { rel[n.id].x -= dx; rel[n.id].y -= dy; }
+        if (rel[owner.id]) { rel[owner.id].x += dx; rel[owner.id].y += dy; }
+      }
+      const order = [...list].sort((a, b) => (keep.has(b.id) - keep.has(a.id)) || rel[a.id].y - rel[b.id].y || rel[a.id].x - rel[b.id].x);
+      const done = [];
+      for (const n of order) {
+        const [w, h] = frameSize(n), r = rel[n.id];
+        let hit;
+        while ((hit = done.find((d) => r.x < d.x + d.w + 6 && r.x + w + 6 > d.x && r.y < d.y + d.h + 6 && r.y + h + 6 > d.y))) r.y = hit.y + hit.h + GAP;
+        done.push({ x: r.x, y: r.y, w, h });
+      }
+    };
+    walk(nodes.filter((n) => !n.parent && n.kind !== "note"), null);
+  }
+  function frameLayout() {
+    if (!rel) packAll();
+    const items = [];
+    const place = (n, ox, oy, depth) => {
+      const [w, h] = frameSize(n), x = ox + rel[n.id].x, y = oy + rel[n.id].y;
+      const type = n.kind === "group" ? "frame" : active(n) ? "card" : "chip";
+      items.push({ id: n.id, type, x, y, w, h, depth });
+      if (n.kind === "group" && !n.collapsed) for (const c of kids(n.id)) place(c, x, y, depth + 1);
+    };
+    for (const r of nodes.filter((n) => !n.parent && n.kind !== "note")) place(r, 0, 0, 0);
+    return items;
+  }
+
+  function layout(v) {
+    const items = v === "frame" ? frameLayout() : treeLayout(v);
+    for (const n of nodes) if (n.kind === "note") items.push({ id: n.id, type: "note", x: n.x, y: n.y, w: NOTE[0], h: NOTE[1] });
+    return items;
+  }
+
+  /* ---------- kamera ---------- */
+  const reserved = () => body.classList.contains("nochat") ? 0 : $("chat").offsetWidth + 12;
+  const area = () => [canvas.clientWidth - reserved() - 40, canvas.clientHeight - 56 - 66];
+  function fitCam(items) {
+    const l = Math.min(...items.map((i) => i.x)), t = Math.min(...items.map((i) => i.y));
+    const w = Math.max(...items.map((i) => i.x + i.w)) - l, h = Math.max(...items.map((i) => i.y + i.h)) - t;
+    const [aw, ah] = area();
+    const k = clamp(Math.min(aw / w, ah / h), 0.25, 1);
+    return { k, x: 20 + (aw - w * k) / 2 - l * k, y: 52 + (ah - h * k) / 2 - t * k };
+  }
+  function applyCam(glide) {
+    world.classList.toggle("glide", !!glide);
+    world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
+    canvas.style.backgroundSize = `${22 * cam.k}px ${22 * cam.k}px`;
+    canvas.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
+    $("pct").textContent = Math.round(cam.k * 100) + "%";
+  }
+  const fit = (glide = true) => { cam = fitCam(layout(view)); applyCam(glide); };
+  // Persen Muat semua ketiga tampilan dengan data dan ukuran layar yang sama.
+  function badges() {
+    document.querySelectorAll("[data-view]").forEach((b) => {
+      b.querySelector("small").textContent = Math.round(fitCam(layout(b.dataset.view)).k * 100) + "%";
+      b.setAttribute("aria-pressed", b.dataset.view === view);
+    });
+  }
+  function zoomAt(k, sx, sy, glide) {
+    k = clamp(k, 0.25, 2);
+    cam.x = sx - (sx - cam.x) * (k / cam.k);
+    cam.y = sy - (sy - cam.y) * (k / cam.k);
+    cam.k = k;
+    applyCam(glide);
+  }
+  const toWorld = (cx, cy) => { const r = canvas.getBoundingClientRect(); return { x: (cx - r.left - cam.x) / cam.k, y: (cy - r.top - cam.y) / cam.k }; };
+
+  /* ---------- gambar ---------- */
+  const foldBtn = (g) => `<button class="nb fold" data-act="fold" aria-expanded="${!g.collapsed}" aria-label="${g.collapsed ? "Buka" : "Lipat"} ${esc(g.title)}">${g.collapsed ? "▸" : "▾"}</button>`;
+  const plusBtn = (n) => `<button class="nb plus" data-act="chat" aria-label="Chat baru di ${esc(n.title)}" title="Chat baru">+</button>`;
+  const attention = (n) => n.attention ? '<span class="dot" title="Butuh kamu"></span>' : "";
+  function html(it) {
+    const n = get(it.id), on = sel === n.id ? " sel" : "";
+    const style = `style="left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px"`;
+    const open = `data-item="${n.id}" data-id="${n.id}" tabindex="0" title="${esc(n.title)}" ${style}`;
+    const name = `<span class="t">${esc(n.title)}</span>`;
+    if (it.type === "frame") return `<div class="frame" data-item="${n.id}" data-frame="${n.id}" ${style}><div class="head${on}" data-id="${n.id}" tabindex="0">${foldBtn(n)}${liveDot(n)}${name}${n.collapsed ? `<span class="count">${meta(n)}</span>` : ""}</div></div>`;
+    if (it.type === "chip") return `<div class="node project chip${on}" ${open}>${name}${plusBtn(n)}</div>`;
+    if (it.type === "note") return `<div class="node note" data-item="${n.id}" data-id="${n.id}" ${style}><textarea aria-label="Isi catatan" placeholder="Tulis…">${esc(n.title)}</textarea></div>`;
+    if (it.type === "card") {
+      const rows = kids(n.id).map((c) => `<div class="row${c.running ? " running" : ""}${sel === c.id ? " sel" : ""}" data-chat="${c.id}" tabindex="0" title="${esc(c.title)}">${attention(c)}<span class="t">${esc(c.title)}</span></div>`).join("");
+      return `<div class="node project card${on}" ${open}><div class="bar">${name}${plusBtn(n)}<span class="count">${kids(n.id).length}</span></div>${rows}</div>`;
+    }
+    if (it.type === "task") return `<div class="node task${n.running ? " running" : ""}${on}" ${open}>${attention(n)}${name}</div>`;
+    const count = chatsOf(n.id).length;
+    const badge = it.type === "group" && n.collapsed ? meta(n) : view === "now" || count ? count : "";
+    return `<div class="node ${it.type}${on}" ${open}>${it.type === "group" ? foldBtn(n) + liveDot(n) : ""}${name}${plusBtn(n)}${badge === "" ? "" : `<span class="count">${badge}</span>`}<button class="nb" data-act="enter" aria-label="Masuk cabang" title="Masuk cabang">${ENTER}</button></div>`;
+  }
+  function paint(items) {
+    const by = new Map(items.map((i) => [i.id, i]));
+    let lines = "";
+    for (const it of items) {
+      const p = it.parent && by.get(it.parent);
+      if (!p) continue;
+      const x0 = p.x + p.w, x1 = p.x + (p.reach || p.w), y1 = p.y + p.h / 2, x2 = it.x, y2 = it.y + it.h / 2;
+      const c = Math.max(20, Math.abs(x2 - x1) * 0.55);
+      lines += `<path d="M${x0} ${y1}L${x1} ${y1}C${x1 + c} ${y1},${x2 - c} ${y2},${x2} ${y2}"/>`;
+    }
+    world.innerHTML = `<svg id="edges">${lines}</svg>` + items.map(html).join("");
+  }
+  function render() {
+    paint(layout(view));
+    world.querySelectorAll(".note textarea").forEach((t) => { t.oninput = () => { get(t.closest("[data-id]").dataset.id).title = t.value; }; });
+    renderChat();
+  }
+  function renderChat() {
+    const n = openId && get(openId);
+    $("chatTitle").textContent = n ? n.title : "Chat baru";
+    $("msgs").innerHTML = n && (n.msgs.length || !n.draft)
+      ? (n.msgs.length ? n.msgs : [n.title]).map((m) => `<p class="me">${esc(m)}</p>`).join("") + "<p>Balasan contoh.</p>"
+      : "<h2>Mau mengerjakan apa?</h2>";
+  }
+  const refresh = () => { render(); badges(); };
+
+  /* ---------- aksi ---------- */
+  let toastTimer;
+  function toast(text) {
+    $("toast").textContent = text; $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3500);
+  }
+  const pathIds = (id) => { const out = new Set(); for (let n = get(id); n; n = get(n.parent)) out.add(n.id); return out; };
+  // Susunan berubah: geseran manual di kedua pohon dilepas supaya tidak bertumpuk.
+  function changed(id) { offs = { now: {}, tree: {} }; settle(pathIds(id)); }
+  function setChat(open) {
+    body.classList.toggle("nochat", !open);
+    body.style.setProperty("--reserved", reserved() + "px");
+    badges();
+  }
+  function openChat(id) { openId = id; sel = id; setChat(true); render(); }
+  function newChat(projectId) {
+    const p = get(projectId);
+    const n = { id: "x" + ++seq, kind: "task", title: "Chat baru", parent: p.id, msgs: [], draft: true };
+    nodes.push(n);
+    for (let g = get(p.parent); g; g = get(g.parent)) g.collapsed = false;
+    changed(p.id);
+    openChat(n.id);
+    badges();
+    $("prompt").focus({ preventScroll: true });
+  }
+  function fold(id) { const g = get(id); g.collapsed = !g.collapsed; changed(id); refresh(); }
+  function make(what, at, targetId) {
+    let target = targetId && get(targetId);
+    if (what === "note") {
+      nodes.push({ id: "x" + ++seq, kind: "note", title: "", parent: null, msgs: [], x: at.x - NOTE[0] / 2, y: at.y - NOTE[1] / 2 });
+      refresh();
+      const t = world.querySelector(`[data-item="x${seq}"] textarea`);
+      if (t) t.focus({ preventScroll: true });
+    } else if (what === "group") {
+      const n = { id: "x" + ++seq, kind: "group", title: "Kelompok baru", parent: target && target.kind === "group" ? target.id : null, msgs: [] };
+      nodes.push(n); sel = n.id; changed(n.id); refresh(); fit();
+    } else {
+      if (target && target.kind === "task") target = get(target.parent);
+      if (target && target.kind === "project") newChat(target.id);
+      else { openId = null; setChat(true); render(); toast("Pilih project dulu, lalu tekan +"); }
+    }
+  }
+
+  /* ---------- pointer di kanvas ---------- */
+  function pick(id) {
+    const n = get(id);
+    if (n.kind === "task") return openChat(id);
+    sel = id; render();
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.button !== 1) return;
+    if (e.button === 0 && e.target.closest("button, textarea")) return;
+    e.preventDefault();
+    if (document.activeElement && document.activeElement !== body) document.activeElement.blur();
+    const hit = e.button === 0 && e.target.closest("[data-id]");
+    const chat = e.button === 0 && e.target.closest("[data-chat]");
+    const id = hit ? hit.dataset.id : null;
+    drag = { sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, id, chat: chat && chat.dataset.chat, moved: false };
+    if (id) {
+      drag.items = layout(view);
+      drag.mine = new Set([id, ...under(id).map((n) => n.id)]);
+    }
+  });
+  // Sasaran dihitung dari geometri awal seretan, jadi bingkai asal tidak ikut mengembang mengejar penunjuk.
+  function targetAt(cx, cy) {
+    const n = get(drag.id), p = toWorld(cx, cy);
+    if (n.kind !== "project" && !(view !== "frame" && n.kind === "group")) return null;
+    const found = drag.items.filter((i) => (i.type === "frame" || i.type === "group") && !drag.mine.has(i.id)
+      && p.x >= i.x && p.x <= i.x + i.w && p.y >= i.y && p.y <= i.y + i.h).pop();
+    if (found) return found.id;
+    return view === "frame" ? "" : null; // "" = keluar dari semua bingkai
+  }
+  addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    if (!drag.id) {
+      body.classList.add("panning");
+      cam.x = drag.cx + dx; cam.y = drag.cy + dy;
+      return applyCam();
+    }
+    paint(drag.items.map((i) => drag.mine.has(i.id) ? { ...i, x: i.x + dx / cam.k, y: i.y + dy / cam.k } : i));
+    drag.target = targetAt(e.clientX, e.clientY);
+    const moving = world.querySelector(`[data-item="${drag.id}"]`);
+    if (view === "frame") {
+      // isi bingkai harus tetap di atas bingkai yang dibawa
+      drag.mine.forEach((id) => { const el = world.querySelector(`[data-item="${id}"]`); if (el) el.style.zIndex = 6; });
+    }
+    if (moving) moving.classList.add("moving");
+    if (drag.target && drag.target !== get(drag.id).parent) world.querySelector(`[data-item="${drag.target}"]`)?.classList.add("target");
+  });
+  function endDrag(e) {
+    if (!drag) return;
+    const d = drag;
+    body.classList.remove("panning");
+    if (!d.moved) {
+      drag = null;
+      if (d.chat) return openChat(d.chat);
+      if (d.id) return pick(d.id);
+      sel = null; return render();
+    }
+    if (!d.id) { drag = null; return; }
+    const n = get(d.id), dx = (e.clientX - d.sx) / cam.k, dy = (e.clientY - d.sy) / cam.k;
+    const target = targetAt(e.clientX, e.clientY);
+    drag = null;
+    const moveTo = target !== null && (target || null) !== n.parent && !(view !== "frame" && !target);
+    if (n.kind === "note") { n.x += dx; n.y += dy; }
+    else if (view === "frame") {
+      if (moveTo) {
+        const was = d.items.find((i) => i.id === n.id), owner = target && d.items.find((i) => i.id === target);
+        const from = n.parent && get(n.parent);
+        n.parent = target || null;
+        // bingkai asal dirapatkan supaya tidak menyisakan lubang
+        if (from) packGroup(from, false);
+        rel[n.id] = { x: was.x + dx - (owner ? owner.x : 0), y: was.y + dy - (owner ? owner.y : 0) };
+        if (owner) { rel[n.id].x = Math.max(PAD, rel[n.id].x); rel[n.id].y = Math.max(HEAD + 8, rel[n.id].y); get(target).collapsed = false; }
+        offs = { now: {}, tree: {} };
+        toast(target ? `${n.title} dipindah ke ${get(target).title}` : `${n.title} dikeluarkan dari bingkai`);
+      } else if (rel[n.id]) { rel[n.id].x += dx; rel[n.id].y += dy; }
+      else return refresh(); // chat hanya dipindah bersama kartunya
+      settle(pathIds(n.id));
+    } else if (moveTo) {
+      n.parent = target; get(target).collapsed = false; changed(n.id);
+      toast(`${n.title} dipindah ke ${get(target).title}`);
+    } else {
+      const o = offs[view][n.id] || { x: 0, y: 0 };
+      offs[view][n.id] = { x: o.x + dx, y: o.y + dy };
+    }
+    refresh();
+  }
+  addEventListener("pointerup", endDrag);
+  addEventListener("pointercancel", () => { drag = null; body.classList.remove("panning"); render(); });
+  canvas.addEventListener("auxclick", (e) => e.preventDefault());
+  canvas.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const id = b.closest("[data-id]").dataset.id;
+    if (b.dataset.act === "fold") fold(id);
+    else if (b.dataset.act === "enter") toast("Masuk cabang tidak disimulasikan");
+    else if (get(id).kind === "project") newChat(id);
+    else toast("Pilih project dulu, lalu tekan +");
+  });
+  canvas.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.closest("button, textarea")) return;
+    const el = e.target.closest("[data-chat], [data-id]");
+    if (el) pick(el.dataset.chat || el.dataset.id);
+  });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      const r = canvas.getBoundingClientRect();
+      zoomAt(cam.k * Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top);
+    } else { cam.x -= e.deltaX; cam.y -= e.deltaY; applyCam(); }
+  }, { passive: false });
+
+  /* ---------- bar bawah: klik atau seret ---------- */
+  document.querySelectorAll("[data-make]").forEach((b) => {
+    const what = b.dataset.make, ghost = $("ghost");
+    let from = null;
+    const center = () => toWorld((canvas.clientWidth - reserved()) / 2, 40 + canvas.clientHeight / 2);
+    b.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      from = { x: e.clientX, y: e.clientY, moved: false };
+      b.setPointerCapture(e.pointerId);
+    });
+    b.addEventListener("pointermove", (e) => {
+      if (!from) return;
+      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 5) from.moved = true;
+      if (!from.moved) return;
+      ghost.hidden = false; ghost.textContent = b.textContent.trim();
+      ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+    });
+    b.addEventListener("pointerup", (e) => {
+      if (!from) return;
+      const moved = from.moved; from = null; ghost.hidden = true;
+      if (!moved) return void make(what, center(), sel);
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      if (!el || !el.closest("#canvas")) return;
+      const over = el.closest("[data-id]") || el.closest("[data-frame]");
+      make(what, toWorld(e.clientX, e.clientY), over && (over.dataset.id || over.dataset.frame));
+    });
+    b.addEventListener("pointercancel", () => { from = null; ghost.hidden = true; });
+    b.addEventListener("click", (e) => { if (e.detail === 0) make(what, center(), sel); });
+  });
+
+  /* ---------- kontrol lain ---------- */
+  $("zoom").addEventListener("click", (e) => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "fit") fit();
+    else if (act) zoomAt(cam.k * (act === "in" ? 1.2 : 1 / 1.2), (canvas.clientWidth - reserved()) / 2, canvas.clientHeight / 2, true);
+  });
+  function setView(v) {
+    view = v; drag = null;
+    body.classList.toggle("now", v === "now");
+    refresh(); fit();
+  }
+  document.querySelectorAll("[data-view]").forEach((b) => { b.onclick = () => setView(b.dataset.view); });
+  $("newChat").onclick = () => make("chat", null, sel);
+  $("closeChat").onclick = () => setChat(false);
+  $("toggleChat").onclick = () => setChat(body.classList.contains("nochat"));
+  function setTheme(light) { body.classList.toggle("light", light); $("theme").textContent = light ? "Tema gelap" : "Tema terang"; }
+  $("theme").onclick = () => setTheme(!body.classList.contains("light"));
+  $("composer").onsubmit = (e) => {
+    e.preventDefault();
+    const text = $("prompt").value.trim(), n = openId && get(openId);
+    if (!text) return;
+    if (!n) return toast("Pilih project dulu, lalu tekan +");
+    if (n.draft) { n.draft = false; n.title = text.slice(0, 45); }
+    n.msgs.push(text);
+    $("prompt").value = ""; render();
+  };
+  $("prompt").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); } };
+  addEventListener("resize", () => { body.style.setProperty("--reserved", reserved() + "px"); rel = null; badges(); render(); fit(false); });
+
+  function start() {
+    seed(); $("toast").hidden = true;
+    body.classList.remove("nochat");
+    body.style.setProperty("--reserved", reserved() + "px");
+    body.classList.toggle("now", view === "now");
+    refresh(); fit(false);
+  }
+  $("reset").onclick = start;
+  const query = new URLSearchParams(location.search);
+  if (VIEWS.includes(query.get("view"))) view = query.get("view");
+  setTheme(query.get("theme") === "light");
+  start();
+})();
+</script>
+</body>
+</html>
