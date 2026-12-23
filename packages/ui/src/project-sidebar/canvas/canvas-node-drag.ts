@@ -2,7 +2,8 @@
  * Fungu: sesi pointer kanvas (pan, geser node, resize, pindah induk).
  *
  * Dipisah dari CanvasView supaya view tetap di bawah batas file. Menyeret kelompok/project membawa
- * turunannya; melepas di atas kelompok/project memindahkan induk (docs/fungu/pohon-kanvas.md).
+ * turunannya; tempat melepas menentukan kelompoknya (docs/fungu/pohon-kanvas.md §Mengelompokkan
+ * tanpa hafalan).
  */
 import {
   useCallback,
@@ -20,16 +21,56 @@ import type {
   CanvasPositions,
   CanvasSizes,
 } from "@/project-sidebar/canvas/canvas-model.js";
+import {
+  canvasNodesInBox,
+  planCanvasDrop,
+  topCanvasKeys,
+  type CanvasDropPlan,
+} from "@/project-sidebar/canvas/canvas-grouping.js";
+import type { CanvasPicks } from "@/project-sidebar/canvas/canvas-picks.js";
 import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.js";
 import {
   startCanvasPointerDrag,
   type CanvasResizeEdge,
 } from "@/project-sidebar/canvas/canvas-pointer-drag.js";
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
-import { canMoveCanvasNode, canvasDescendants } from "@/project-sidebar/canvas/canvas-tree.js";
-import type { CanvasPlacement } from "@/project-sidebar/canvas/canvas-tree-actions.js";
+import { canvasDescendants } from "@/project-sidebar/canvas/canvas-tree.js";
+import type {
+  CanvasPlacement,
+  CanvasTreeActions,
+} from "@/project-sidebar/canvas/canvas-tree-actions.js";
+
+/** Kotak lebih kecil dari ini dianggap geseran tidak sengaja, bukan kelompok kosong. */
+const CANVAS_EMPTY_BOX_MIN_PX = 24;
+
+/** Yang sedang terjadi pada seretan; titik relatif terhadap kanvas. */
+export type CanvasDragFeedback =
+  | {
+      kind: "node";
+      keys: readonly string[];
+      plan: CanvasDropPlan | null;
+      point: CanvasPoint;
+    }
+  | {
+      kind: "box";
+      purpose: "pick" | "group";
+      from: CanvasPoint;
+      to: CanvasPoint;
+      caught: readonly string[];
+    };
 
 export interface CanvasNodeDragOptions {
+  containerRef: RefObject<HTMLDivElement | null>;
+  picks: CanvasPicks;
+  treeActions: Pick<
+    CanvasTreeActions,
+    | "createGroup"
+    | "groupNodes"
+    | "moveNodes"
+    | "placementOf"
+    | "restorePlacements"
+    | "takeOutNodes"
+  >;
   modelRef: RefObject<CanvasModel | null>;
   cameraRef: RefObject<CanvasCamera>;
   positionsRef: RefObject<CanvasPositions>;
@@ -39,8 +80,6 @@ export interface CanvasNodeDragOptions {
   setPositions: Dispatch<SetStateAction<CanvasPositions>>;
   setSizes: Dispatch<SetStateAction<CanvasSizes>>;
   commitCamera(next: CanvasCamera): void;
-  placementOf(key: string): CanvasPlacement;
-  moveNode(key: string, target: string | null, before: CanvasPlacement): void;
   holdHudAside(): void;
   releaseHud(delayMs: number): void;
   /** Dipanggil di awal setiap penekanan pointer (tutup menu, sembunyikan petunjuk). */
@@ -50,9 +89,12 @@ export interface CanvasNodeDragOptions {
 }
 
 interface DragSession {
-  /** Node yang diseret beserta turunan yang punya posisi sendiri, dengan titik awalnya. */
+  /** Node yang dipindah; lebih dari satu bila yang diseret termasuk pilihan. */
+  keys: string[];
+  origin: CanvasPoint;
+  /** `keys` beserta turunan yang punya posisi sendiri, dengan titik awalnya. */
   starts: Array<[key: string, point: CanvasPoint]>;
-  before: CanvasPlacement;
+  before: Map<string, CanvasPlacement>;
 }
 
 function noteIdOf(key: string): string | null {
@@ -63,9 +105,12 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [resizingKey, setResizingKey] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
-  const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
-  const dropTargetRef = useRef<string | null>(null);
+  const [feedback, setFeedback] = useState<CanvasDragFeedback | null>(null);
+  const planRef = useRef<CanvasDropPlan | null>(null);
   const {
+    containerRef,
+    picks,
+    treeActions,
     modelRef,
     cameraRef,
     positionsRef,
@@ -75,8 +120,6 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
     setPositions,
     setSizes,
     commitCamera,
-    placementOf,
-    moveNode,
     holdHudAside,
     releaseHud,
     onPress,
@@ -84,11 +127,9 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
     onNodeClick,
   } = options;
 
-  const updateDropTarget = useCallback((key: string | null) => {
-    if (dropTargetRef.current === key) return;
-    dropTargetRef.current = key;
-    setDropTargetKey(key);
-  }, []);
+  const { createGroup, groupNodes, moveNodes, placementOf, restorePlacements, takeOutNodes } =
+    treeActions;
+  const { pickedRef, toolRef, add: addPicks, toggle: togglePick, clear, setToolActive } = picks;
 
   const movePoints = useCallback(
     (points: ReadonlyArray<[string, CanvasPoint]>) => {
@@ -112,32 +153,79 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
   const startSession = useCallback(
     (node: CanvasNode): DragSession => {
       const model = modelRef.current;
-      const starts: DragSession["starts"] = [[node.key, { x: node.x, y: node.y }]];
-      // Turunan tanpa posisi sendiri sudah mengikuti induknya lewat tata letak pohon.
-      for (const key of model ? canvasDescendants(model.tree, node.key) : []) {
-        const { point } = placementOf(key);
-        if (point) starts.push([key, point]);
+      const keys =
+        model && pickedRef.current.has(node.key)
+          ? topCanvasKeys(model, pickedRef.current)
+          : [node.key];
+      const starts = new Map<string, CanvasPoint>();
+      const before = new Map<string, CanvasPlacement>();
+      for (const root of keys) {
+        const item = model?.nodeByKey.get(root);
+        if (!model || !item) continue;
+        starts.set(root, { x: item.x, y: item.y });
+        before.set(root, placementOf(root));
+        // Turunan tanpa posisi sendiri sudah mengikuti induknya lewat tata letak pohon.
+        for (const key of canvasDescendants(model.tree, root)) {
+          const placement = placementOf(key);
+          if (!placement.point) continue;
+          starts.set(key, placement.point);
+          before.set(key, placement);
+        }
       }
-      return { starts, before: placementOf(node.key) };
+      return { keys, origin: { x: node.x, y: node.y }, starts: [...starts], before };
     },
-    [modelRef, placementOf],
+    [modelRef, pickedRef, placementOf],
   );
 
-  const findDropTarget = useCallback(
-    (key: string, client: CanvasPoint): string | null => {
+  /** Titik layar → relatif kanvas. */
+  const toLocal = useCallback(
+    (client: CanvasPoint): CanvasPoint => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      return { x: client.x - (rect?.left ?? 0), y: client.y - (rect?.top ?? 0) };
+    },
+    [containerRef],
+  );
+  /** Titik layar → koordinat node. */
+  const toWorld = useCallback(
+    (client: CanvasPoint): CanvasPoint => {
+      const local = toLocal(client);
+      const { x, y, k } = cameraRef.current;
+      return { x: (local.x - x) / k, y: (local.y - y) / k };
+    },
+    [cameraRef, toLocal],
+  );
+
+  const planAt = useCallback(
+    (keys: readonly string[], client: CanvasPoint, ctrl: boolean): CanvasDropPlan | null => {
       const model = modelRef.current;
       if (!model) return null;
+      const under: string[] = [];
       for (const element of document.elementsFromPoint(client.x, client.y)) {
-        const target =
-          element.closest<HTMLElement>("[data-canvas-node-key]")?.dataset.canvasNodeKey;
-        if (!target || target === key) continue;
-        const kind = model.nodeByKey.get(target)?.kind;
-        if (kind !== "group" && kind !== "project") continue;
-        if (canMoveCanvasNode(model.tree, key, target)) return target;
+        const zone = element.closest<HTMLElement>("[data-canvas-zone]")?.dataset.canvasZone;
+        if (zone === "group" || zone === "out") return { type: "zone", zone };
+        const key = element.closest<HTMLElement>("[data-canvas-node-key]")?.dataset.canvasNodeKey;
+        if (key && !under.includes(key)) under.push(key);
       }
-      return null;
+      return planCanvasDrop(model, keys, under, ctrl);
     },
     [modelRef],
+  );
+
+  const applyPlan = useCallback(
+    (plan: CanvasDropPlan | null, { keys, before }: Pick<DragSession, "keys" | "before">) => {
+      if (!plan || plan.type === "top") return;
+      if (plan.type === "join") groupNodes(keys, before, plan.target);
+      else if (plan.type === "out") takeOutNodes(plan.keys, before, false);
+      else if (plan.type !== "zone") moveNodes(keys, plan.target, before);
+      else {
+        // Zona hanya tombol: titik lepasnya bukan tempat yang dipilih user untuk node.
+        restorePlacements(before);
+        if (plan.zone === "group") groupNodes(keys, before);
+        else takeOutNodes(keys, before, true);
+      }
+      clear();
+    },
+    [clear, groupNodes, moveNodes, restorePlacements, takeOutNodes],
   );
 
   const handlePointerDown = useCallback(
@@ -148,40 +236,79 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
       if (target.closest("button, input, textarea")) return;
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
       const key = nodeElement?.dataset.canvasNodeKey;
-      const node = key ? (modelRef.current?.nodeByKey.get(key) ?? null) : null;
+      const tool = toolRef.current;
+      const ctrlKey = event.ctrlKey || event.metaKey;
+      // Alat Buat kelompok: menekan di mana saja, termasuk di atas node, memulai kotak.
+      const node = key && !tool ? (modelRef.current?.nodeByKey.get(key) ?? null) : null;
+      const box = !node && (tool || event.shiftKey || ctrlKey);
+      const purpose = !tool && event.shiftKey ? "pick" : "group";
       onPress(node);
       // Handel tepi node memulai resize, bukan geser node (docs/fungu/kanvas.md).
-      const resizeHandle = target.closest<HTMLElement>("[data-canvas-resize]");
+      const resizeHandle = node ? target.closest<HTMLElement>("[data-canvas-resize]") : null;
       const resizeEdge =
         (resizeHandle?.dataset.canvasResize as CanvasResizeEdge | undefined) ?? null;
+      planRef.current = null;
       const session = node && !resizeEdge ? startSession(node) : null;
       dragCleanupRef.current = startCanvasPointerDrag(
-        { event, node, resizeEdge },
+        { event, node, resizeEdge, box },
         {
           getCamera: () => cameraRef.current,
           onStart: (mode, startKey) => {
             if (mode === "resize" && startKey) setResizingKey(startKey);
             else if (mode === "node" && startKey) setDraggingKey(startKey);
-            else setPanning(true);
+            else if (mode === "pan") setPanning(true);
           },
-          onThresholdCrossed: holdHudAside,
+          onThresholdCrossed: () => {
+            holdHudAside();
+            // Menyeret node di luar pilihan berarti user sudah beralih; pilihan lama dilepas.
+            if (node && !resizeEdge && !pickedRef.current.has(node.key)) clear();
+          },
           onPanTo: (point) => {
             userAdjustedRef.current = true;
             commitCamera({ ...cameraRef.current, x: point.x, y: point.y });
           },
-          onNodeMove: (moveKey, point, client) => {
-            const origin = session?.starts[0]?.[1];
-            if (!session || !origin) return;
-            const dx = point.x - origin.x;
-            const dy = point.y - origin.y;
+          onNodeMove: (_moveKey, point, client, ctrl) => {
+            if (!session) return;
+            const dx = point.x - session.origin.x;
+            const dy = point.y - session.origin.y;
             movePoints(
               session.starts.map(([item, start]) => [item, { x: start.x + dx, y: start.y + dy }]),
             );
-            updateDropTarget(findDropTarget(moveKey, client));
+            const plan = planAt(session.keys, client, ctrl);
+            planRef.current = plan;
+            setFeedback({ kind: "node", keys: session.keys, plan, point: toLocal(client) });
           },
-          onNodeDrop: (dropKey) => {
-            const dropTarget = dropTargetRef.current;
-            if (dropTarget && session) moveNode(dropKey, dropTarget, session.before);
+          onNodeDrop: () => {
+            if (session) applyPlan(planRef.current, session);
+          },
+          onBoxMove: (from, to) => {
+            const model = modelRef.current;
+            if (!model) return;
+            setFeedback({
+              kind: "box",
+              purpose,
+              from: toLocal(from),
+              to: toLocal(to),
+              caught: canvasNodesInBox(model, toWorld(from), toWorld(to)),
+            });
+          },
+          onBoxDrop: (from, to) => {
+            const model = modelRef.current;
+            if (!model) return;
+            setToolActive(false);
+            const caught = canvasNodesInBox(model, toWorld(from), toWorld(to));
+            if (purpose === "pick") addPicks(caught);
+            else if (caught.length > 0) {
+              clear();
+              groupNodes(caught);
+            } else if (
+              Math.min(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) >= CANVAS_EMPTY_BOX_MIN_PX
+            ) {
+              createGroup(
+                model.branch,
+                toWorld({ x: Math.min(from.x, to.x), y: Math.min(from.y, to.y) }),
+              );
+            }
           },
           onNodeResize: (resizeKey, size, position) => {
             const noteId = noteIdOf(resizeKey);
@@ -206,40 +333,72 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
             setDraggingKey(null);
             setResizingKey(null);
             setPanning(false);
-            updateDropTarget(null);
+            setFeedback(null);
             releaseHud(450);
           },
-          onClick: (mode, clickKey) => {
+          onClick: (mode, clickKey, { shift, ctrl }) => {
+            const model = modelRef.current;
+            if (mode === "box") {
+              if (!tool) return;
+              setToolActive(false);
+              createGroup(model?.branch ?? null, toWorld({ x: event.clientX, y: event.clientY }));
+              return;
+            }
             if (mode === "pan") {
+              clear();
               onBackgroundClick();
               return;
             }
-            const clicked = clickKey ? modelRef.current?.nodeByKey.get(clickKey) : undefined;
-            if (clicked) onNodeClick(clicked);
+            const clicked = clickKey ? model?.nodeByKey.get(clickKey) : undefined;
+            if (!model || !clicked) return;
+            const hasPicks = pickedRef.current.size > 0;
+            if (ctrl && hasPicks) {
+              if (pickedRef.current.has(clicked.key)) return;
+              const keys = topCanvasKeys(model, pickedRef.current);
+              const before = new Map(keys.map((item) => [item, placementOf(item)]));
+              applyPlan(planCanvasDrop(model, keys, [clicked.key], true), { keys, before });
+              return;
+            }
+            // Selama ada yang dicentang, klik node menambah/mengurangi pilihan, seperti galeri foto.
+            if (shift || hasPicks) {
+              if (clicked.key !== model.branch) togglePick(clicked.key);
+              return;
+            }
+            onNodeClick(clicked);
           },
         },
       );
     },
     [
+      addPicks,
+      applyPlan,
       cameraRef,
+      clear,
       commitCamera,
+      createGroup,
       dragCleanupRef,
-      findDropTarget,
+      groupNodes,
       holdHudAside,
       modelRef,
-      moveNode,
       movePoints,
       onBackgroundClick,
       onNodeClick,
       onPress,
+      pickedRef,
+      placementOf,
+      planAt,
       releaseHud,
       setSizes,
+      setToolActive,
       sizesRef,
       startSession,
-      updateDropTarget,
+      toLocal,
+      toWorld,
+      togglePick,
+      toolRef,
       userAdjustedRef,
     ],
   );
 
-  return { draggingKey, resizingKey, panning, dropTargetKey, handlePointerDown };
+  return { draggingKey, resizingKey, panning, feedback, handlePointerDown };
 }

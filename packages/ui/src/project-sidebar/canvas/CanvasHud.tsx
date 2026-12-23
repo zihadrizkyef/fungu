@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Blocks, CalendarClock, Plus, Search, Settings, Target } from "lucide-react";
+import { Blocks, CalendarClock, Group, Plus, Search, Settings, Target } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +36,9 @@ export interface CanvasHudProps {
   hidden?: boolean;
   /** Fungu: kontrol tambahan yang diletakkan di baris HUD, mis. toolbar zoom kanvas. */
   trailing?: ReactNode;
+  /** Fungu: alat Buat kelompok (docs/fungu/pohon-kanvas.md §Mengelompokkan tanpa hafalan). */
+  groupToolActive?: boolean;
+  onGroupTool?(): void;
   onCreateTask?(): void;
   onOpenCommandCenter?(): void;
   onOpenFocus?(): void;
@@ -54,6 +57,8 @@ export interface CanvasHudProps {
 export const CanvasHud = memo(function CanvasHud({
   hidden = false,
   trailing,
+  groupToolActive = false,
+  onGroupTool,
   onCreateTask,
   onOpenCommandCenter,
   onOpenFocus,
@@ -104,6 +109,20 @@ export const CanvasHud = memo(function CanvasHud({
             </button>
           ) : null}
         </div>
+        {onGroupTool ? (
+          <div className="fungu-canvas-hud-group">
+            <button
+              type="button"
+              className="fungu-canvas-hud-tool"
+              data-testid="fungu-canvas-group-tool"
+              aria-pressed={groupToolActive}
+              onClick={onGroupTool}
+            >
+              <Group className="size-3.5" aria-hidden="true" />
+              <span>{label("project.canvasGroupTool")}</span>
+            </button>
+          </div>
+        ) : null}
         {trailing}
       </div>
 

@@ -1,5 +1,9 @@
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
-import { LayoutGrid, Maximize2, Minus, Plus } from "lucide-react";
+import {
+  Fragment,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import { Check, LayoutGrid, Maximize2, Minus, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
@@ -22,6 +26,7 @@ import {
   CanvasTaskNodeView,
 } from "@/project-sidebar/canvas/canvas-nodes.js";
 import { CanvasGroupNodeView } from "@/project-sidebar/canvas/canvas-group-node.js";
+import { canvasNodeLabel } from "@/project-sidebar/canvas/canvas-grouping.js";
 import { canvasPath } from "@/project-sidebar/canvas/canvas-tree.js";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
@@ -50,7 +55,10 @@ export interface CanvasSceneProps {
   menuNoteKey: string | null;
   /** Fungu: kelompok yang namanya sedang diedit (docs/fungu/pohon-kanvas.md). */
   editingGroupId: string | null;
-  /** Fungu: kelompok/project di bawah node yang sedang diseret; melepas = pindah induk. */
+  /** Fungu: node yang dicentang, atau sedang tertangkap kotak. */
+  picked: ReadonlySet<string>;
+  onTogglePick(key: string): void;
+  /** Fungu: node di bawah seretan; melepas = pindah induk atau jadi satu kelompok. */
   dropTargetKey: string | null;
 
   isTaskActive(task: ProjectTask): boolean;
@@ -90,6 +98,8 @@ export function CanvasScene({
   editingNoteId,
   menuNoteKey,
   editingGroupId,
+  picked,
+  onTogglePick,
   dropTargetKey,
 
   isTaskActive,
@@ -141,7 +151,7 @@ export function CanvasScene({
         active={active}
         dim={dim}
         later={(laterTaskKeys?.has(node.key) ?? false) || isUnderLater(node.key)}
-        selected={menuTaskKey === node.key}
+        selected={menuTaskKey === node.key || picked.has(node.key)}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         title={node.task.title.trim() || untitledLabel}
@@ -165,7 +175,7 @@ export function CanvasScene({
         key={node.key}
         node={node}
         dim={dim}
-        selected={menuDraftKey === node.key || readingDraftKey === node.key}
+        selected={menuDraftKey === node.key || readingDraftKey === node.key || picked.has(node.key)}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         title={firstPromptLine(node.draft.text) || untitledLabel}
@@ -189,7 +199,7 @@ export function CanvasScene({
         key={node.key}
         node={node}
         dim={dim}
-        selected={selectedKey === node.key || menuNoteKey === node.key}
+        selected={selectedKey === node.key || menuNoteKey === node.key || picked.has(node.key)}
         editing={editingNoteId === node.note.id}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
@@ -215,7 +225,7 @@ export function CanvasScene({
         newChatLabel={intl.formatMessage({ id: "project.canvasNewChat" })}
         toggleLabel={toggleLabelOf(node.key)}
         enterLabel={enterLabel}
-        selected={selectedKey === node.key}
+        selected={selectedKey === node.key || picked.has(node.key)}
         dim={isOutsideSelection(node.key) || readingDraftKey !== null}
         later={isUnderLater(node.key)}
         dragging={draggingKey === node.key}
@@ -240,7 +250,7 @@ export function CanvasScene({
       toggleLabel={toggleLabelOf(node.key)}
       enterLabel={enterLabel}
       namePlaceholder={intl.formatMessage({ id: "project.canvasGroupPlaceholder" })}
-      selected={selectedKey === node.key}
+      selected={selectedKey === node.key || picked.has(node.key)}
       dim={isOutsideSelection(node.key) || readingDraftKey !== null}
       dragging={draggingKey === node.key}
       resizing={resizingKey === node.key}
@@ -269,6 +279,29 @@ export function CanvasScene({
         return renderProject(node);
     }
   };
+
+  const dropTarget = dropTargetKey === null ? undefined : model.nodeByKey.get(dropTargetKey);
+  const pickLabel = intl.formatMessage({ id: "project.canvasPick" });
+  const nodeLabels = {
+    untitled: untitledLabel,
+    noProject: intl.formatMessage({ id: "project.canvasNoProject" }),
+  };
+  // Centang diletakkan sesudah node-nya: muncul lewat `:hover +`, tanpa mengubah tiap jenis node.
+  const renderPick = (node: CanvasNode) =>
+    node.key === model.branch ? null : (
+      <button
+        type="button"
+        className="fungu-canvas-pick"
+        data-testid={`fungu-canvas-pick-${node.key}`}
+        style={{ transform: `translate(${node.x + 10}px, ${node.y}px) translateY(-65%)` }}
+        aria-pressed={picked.has(node.key)}
+        aria-label={`${pickLabel} · ${canvasNodeLabel(node, nodeLabels)}`}
+        title={pickLabel}
+        onClick={() => onTogglePick(node.key)}
+      >
+        <Check aria-hidden="true" />
+      </button>
+    );
 
   const renderEdge = (node: CanvasNode) => {
     const parentKey = model.tree.parentOf.get(node.key);
@@ -337,7 +370,22 @@ export function CanvasScene({
         {model.nodes.map(renderEdge)}
       </svg>
 
-      {model.nodes.map(renderNode)}
+      {model.nodes.map((node) => (
+        <Fragment key={node.key}>
+          {renderNode(node)}
+          {renderPick(node)}
+        </Fragment>
+      ))}
+      {dropTarget && dropTarget.kind !== "group" && dropTarget.kind !== "project" ? (
+        <div
+          className="fungu-canvas-join-outline"
+          style={{
+            transform: `translate(${dropTarget.x}px, ${dropTarget.y}px)`,
+            width: dropTarget.width,
+            height: dropTarget.height,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

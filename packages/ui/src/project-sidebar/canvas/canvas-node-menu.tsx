@@ -639,7 +639,7 @@ export function useCanvasTaskMenu({
         style={{ left: menu.x, top: menu.y, width: MENU_WIDTH_PX + 40 }}
       >
         <CanvasMoveMenu
-          nodeKey={menuNode.key}
+          nodeKeys={[menuNode.key]}
           model={model}
           onMove={(target) => {
             closeMenu();

@@ -18,6 +18,7 @@ import type {
   CanvasModel,
   CanvasNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
+import { canvasNodeLabel } from "@/project-sidebar/canvas/canvas-grouping.js";
 import { canMoveCanvasNode, canvasPath } from "@/project-sidebar/canvas/canvas-tree.js";
 
 export interface CanvasTreeMenuActions {
@@ -168,11 +169,11 @@ export function CanvasGroupMenuItems({
 
 /** Daftar tujuan sah: kelompok dan project mana pun, termasuk yang di luar cabang aktif. */
 export function CanvasMoveMenu({
-  nodeKey,
+  nodeKeys,
   model,
   onMove,
 }: {
-  nodeKey: string;
+  nodeKeys: readonly string[];
   model: CanvasModel;
   onMove(target: string | null): void;
 }) {
@@ -180,25 +181,28 @@ export function CanvasMoveMenu({
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const searchLabel = intl.formatMessage({ id: "project.canvasMoveSearch" });
+  const noProject = intl.formatMessage({ id: "project.canvasNoProject" });
   const rootLabel = intl.formatMessage({ id: "project.canvasMoveRoot" });
 
   useEffect(() => inputRef.current?.focus(), []);
 
   const targets = useMemo(() => {
-    const current = model.tree.parentOf.get(nodeKey) ?? null;
+    const parents = new Set(nodeKeys.map((key) => model.tree.parentOf.get(key) ?? null));
+    // Induk yang sudah sama untuk semua node bukan tujuan; undefined = induknya campur.
+    const current = parents.size === 1 ? [...parents][0] : undefined;
     const items: Array<{ key: string | null; label: string }> =
       current === null ? [] : [{ key: null, label: rootLabel }];
     for (const node of model.allNodes.values()) {
       if (node.kind !== "group" && node.kind !== "project") continue;
-      if (node.key === current || !canMoveCanvasNode(model.tree, nodeKey, node.key)) continue;
+      if (node.key === current) continue;
+      if (!nodeKeys.every((key) => canMoveCanvasNode(model.tree, key, node.key))) continue;
       const label = canvasPath(model.tree, node.key)
-        .map((key) => model.allNodes.get(key))
-        .map((item) => (item?.kind === "group" || item?.kind === "project" ? item.name : ""))
+        .map((key) => canvasNodeLabel(model.allNodes.get(key), { untitled: "", noProject }))
         .join(" › ");
       items.push({ key: node.key, label });
     }
     return items;
-  }, [model, nodeKey, rootLabel]);
+  }, [model, noProject, nodeKeys, rootLabel]);
 
   const normalized = query.trim().toLocaleLowerCase();
   const matches = targets.filter((item) => item.label.toLocaleLowerCase().includes(normalized));

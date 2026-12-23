@@ -12,14 +12,15 @@ import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
-import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.js";
 import { CanvasBranchBar } from "@/project-sidebar/canvas/canvas-branch-bar.js";
 import { useCanvasBranchTransition } from "@/project-sidebar/canvas/canvas-branch-transition.js";
 import { buildCanvasModel } from "@/project-sidebar/canvas/canvas-build.js";
 import { useCanvasNodeDrag } from "@/project-sidebar/canvas/canvas-node-drag.js";
 import { useCanvasWindowKeys } from "@/project-sidebar/canvas/canvas-window-keys.js";
 import { useCanvasReveal } from "@/project-sidebar/canvas/canvas-reveal.js";
-import { canvasDescendants } from "@/project-sidebar/canvas/canvas-tree.js";
+import { useCanvasPicks } from "@/project-sidebar/canvas/canvas-picks.js";
+import { CanvasGroupingOverlay } from "@/project-sidebar/canvas/canvas-grouping-overlay.js";
+import { useCanvasTidy } from "@/project-sidebar/canvas/canvas-tidy.js";
 import { useCanvasTreeActions } from "@/project-sidebar/canvas/canvas-tree-actions.js";
 import { useCanvasNoteActions } from "@/project-sidebar/canvas/canvas-note-actions.js";
 import {
@@ -276,6 +277,7 @@ export const CanvasView = memo(function CanvasView({
     ],
   );
   modelRef.current = model;
+  const picks = useCanvasPicks({ model, select });
 
   const fitView = useCallback(() => {
     const element = containerRef.current;
@@ -488,7 +490,7 @@ export const CanvasView = memo(function CanvasView({
     onStartNoteEdit: startNoteEdit,
     onDeleteNote: deleteNote,
     model,
-    onMoveNode: treeActions.moveNode,
+    onMoveNode: (key, target) => treeActions.moveNodes([key], target),
     onCreateGroup: (world) => treeActions.createGroup(model.branch, world),
     treeActions: {
       onEnterBranch: enterBranch,
@@ -524,9 +526,9 @@ export const CanvasView = memo(function CanvasView({
     const element = containerRef.current;
     if (!element) return;
     const onWheel = (event: WheelEvent) => {
-      // Kartu baca draf punya teks yang harus bisa digulir; roda di atas kartu bukan zoom/pan.
+      // Kartu baca draf dan daftar tujuan harus bisa digulir; roda di atasnya bukan zoom/pan.
       const target = event.target as HTMLElement | null;
-      if (target?.closest("[data-canvas-readcard]")) return;
+      if (target?.closest("[data-canvas-readcard], .fungu-canvas-move-list")) return;
       event.preventDefault();
       setHintHidden(true);
       holdHudAside();
@@ -571,33 +573,37 @@ export const CanvasView = memo(function CanvasView({
 
   useCanvasWindowKeys({ leaveBranch, onOpenCommandCenter });
 
-  const { draggingKey, resizingKey, panning, dropTargetKey, handlePointerDown } = useCanvasNodeDrag(
-    {
-      modelRef,
-      cameraRef,
-      positionsRef,
-      sizesRef,
-      dragCleanupRef,
-      userAdjustedRef,
-      setPositions,
-      setSizes,
-      commitCamera,
-      placementOf: treeActions.placementOf,
-      moveNode: treeActions.moveNode,
-      holdHudAside,
-      releaseHud,
-      onPress: () => {
-        setHintHidden(true);
-        closeMenu();
-      },
-      onBackgroundClick: () => {
-        // Klik latar kanvas menutup kartu baca (flow A) sekaligus melepas sorotan node.
-        closeReadCard();
-        select(null);
-      },
-      onNodeClick: activateNode,
+  const { draggingKey, resizingKey, panning, feedback, handlePointerDown } = useCanvasNodeDrag({
+    containerRef,
+    picks,
+    treeActions,
+    modelRef,
+    cameraRef,
+    positionsRef,
+    sizesRef,
+    dragCleanupRef,
+    userAdjustedRef,
+    setPositions,
+    setSizes,
+    commitCamera,
+    holdHudAside,
+    releaseHud,
+    onPress: () => {
+      setHintHidden(true);
+      closeMenu();
     },
-  );
+    onBackgroundClick: () => {
+      // Klik latar kanvas menutup kartu baca (flow A) sekaligus melepas sorotan node.
+      closeReadCard();
+      select(null);
+    },
+    onNodeClick: activateNode,
+  });
+  const dragPlan = feedback?.kind === "node" ? feedback.plan : null;
+  const groupPicks = (keys: readonly string[]) => {
+    picks.clear();
+    treeActions.groupNodes(keys);
+  };
 
   const zoomFromCenter = useCallback(
     (factor: number) => {
@@ -610,33 +616,15 @@ export const CanvasView = memo(function CanvasView({
     [zoomAt],
   );
 
-  const tidyLayout = useCallback(() => {
-    const current = modelRef.current;
-    if (!current) return;
-    // Fungu: di dalam cabang hanya cabang itu yang dirapikan. Catatan yang punya induk ikut pohon;
-    // catatan bebas tetap di tempat user (docs/fungu/pohon-kanvas.md §Tata letak).
-    const nextPositions = { ...positionsRef.current };
-    const nextSizes = { ...sizesRef.current };
-    const inside = canvasDescendants(current.tree, current.branch);
-    for (const key of current.branch === null ? inside : [current.branch, ...inside]) {
-      delete nextPositions[key];
-      delete nextSizes[key];
-      const node = current.allNodes.get(key);
-      if (node?.kind === "note" && current.tree.parentOf.get(key) !== null) {
-        useCanvasNoteStore.getState().updateGeometry(node.note.id, { auto: true });
-      }
-    }
-    positionsRef.current = nextPositions;
-    sizesRef.current = nextSizes;
-    setPositions(nextPositions);
-    setSizes(nextSizes);
-    userAdjustedRef.current = false;
-    setHintHidden(true);
-    // Wait for the layout-only model to commit before fitting its bounds.
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => fitViewRef.current());
-    });
-  }, []);
+  const tidyLayout = useCanvasTidy({
+    modelRef,
+    positionsRef,
+    sizesRef,
+    userAdjustedRef,
+    fitViewRef,
+    setPositions,
+    setSizes,
+  });
 
   // Klik kanan hanya meminjamkan gaya terpilih selama menu terbuka. selectedKey tidak
   // disentuh: terpilih = sesi aktif di panel kanan, jadi node kembali semula saat menu
@@ -648,10 +636,16 @@ export const CanvasView = memo(function CanvasView({
   return (
     <div
       ref={containerRef}
-      className={cn("fungu-canvas", panning && "is-panning")}
+      className={cn(
+        "fungu-canvas",
+        panning && "is-panning",
+        picks.picked.size > 0 && "is-picking",
+        picks.toolActive && "is-grouping",
+        feedback && "is-dragging-node",
+      )}
       data-testid="fungu-canvas"
       onPointerDown={handlePointerDown}
-      onDoubleClick={handleDoubleClick}
+      onDoubleClick={picks.picked.size > 0 ? undefined : handleDoubleClick}
       onContextMenu={handleContextMenu}
     >
       <div
@@ -664,13 +658,18 @@ export const CanvasView = memo(function CanvasView({
       />
       <CanvasHud
         hidden={hudHidden}
+        groupToolActive={picks.toolActive}
+        onGroupTool={() => {
+          if (picks.topKeys.length > 0) groupPicks(picks.topKeys);
+          else picks.setToolActive(!picks.toolActive);
+        }}
         trailing={
           <CanvasToolbar
             zoomPercent={Math.round(camera.k * 100)}
             onZoomOut={() => zoomFromCenter(1 / 1.2)}
             onZoomIn={() => zoomFromCenter(1.2)}
             onFit={fitView}
-            onTidy={tidyLayout}
+            onTidy={() => (setHintHidden(true), tidyLayout())}
           />
         }
         onCreateTask={
@@ -706,7 +705,9 @@ export const CanvasView = memo(function CanvasView({
         editingNoteId={editingNoteId}
         menuNoteKey={menuNoteKey}
         editingGroupId={editingGroupId}
-        dropTargetKey={dropTargetKey}
+        picked={feedback?.kind === "box" ? new Set(feedback.caught) : picks.picked}
+        onTogglePick={picks.toggle}
+        dropTargetKey={dragPlan && "target" in dragPlan ? dragPlan.target : null}
         isTaskActive={isTaskActive}
         onNodeKeyDown={handleNodeKeyDown}
         onOpenTaskMenu={openMenu}
@@ -718,6 +719,17 @@ export const CanvasView = memo(function CanvasView({
         onEnterBranch={enterBranch}
         onOpenGroupMenu={openGroupMenu}
         onGroupNameCommit={treeActions.commitGroupName}
+      />
+
+      <CanvasGroupingOverlay
+        model={model}
+        feedback={feedback}
+        picks={picks}
+        onGroup={groupPicks}
+        onMove={(keys, target) => {
+          picks.clear();
+          treeActions.moveNodes(keys, target);
+        }}
       />
 
       {readingDraftNode ? (

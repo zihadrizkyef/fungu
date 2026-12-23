@@ -9,7 +9,13 @@ import {
 /** Arah handel resize di tepi/sudut node. */
 export type CanvasResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
-export type CanvasDragMode = "pan" | "node" | "resize";
+export type CanvasDragMode = "pan" | "node" | "resize" | "box";
+
+export interface CanvasPointerModifiers {
+  shift: boolean;
+  /** Ctrl, atau Cmd di macOS (Ctrl+klik di sana adalah klik kanan). */
+  ctrl: boolean;
+}
 
 /** Subset kamera yang dipakai drag; skala mengubah client px menjadi koordinat kanvas. */
 export interface CanvasDragCamera {
@@ -27,6 +33,8 @@ export interface CanvasPointerDragInput {
   node: CanvasNode | null;
   /** Terisi bila pointer mulai di handel resize. */
   resizeEdge: CanvasResizeEdge | null;
+  /** Menarik kotak di latar alih-alih menggeser kanvas. */
+  box: boolean;
 }
 
 export interface CanvasPointerDragHandlers {
@@ -36,14 +44,17 @@ export interface CanvasPointerDragHandlers {
   onThresholdCrossed(): void;
   onPanTo(point: CanvasPoint): void;
   /** `client` = titik pointer di layar, untuk mencari node di bawah kursor. */
-  onNodeMove(key: string, point: CanvasPoint, client: CanvasPoint): void;
+  onNodeMove(key: string, point: CanvasPoint, client: CanvasPoint, ctrl: boolean): void;
+  onBoxMove(from: CanvasPoint, to: CanvasPoint): void;
+  /** Kotak dilepas; dipanggil sebelum onEnd, tidak saat pointer dibatalkan. */
+  onBoxDrop(from: CanvasPoint, to: CanvasPoint): void;
   /** Node dilepas setelah digeser; dipanggil sebelum onEnd, tidak saat pointer dibatalkan. */
   onNodeDrop(key: string): void;
   /** position null berarti hanya ukuran berubah (tepi timur/selatan). */
   onNodeResize(key: string, size: CanvasNodeSize, position: CanvasPoint | null): void;
   onEnd(): void;
   /** Pointer dilepas tanpa melewati ambang: perlakukan sebagai klik node. */
-  onClick(mode: CanvasDragMode, key: string | null): void;
+  onClick(mode: CanvasDragMode, key: string | null, modifiers: CanvasPointerModifiers): void;
 }
 
 interface CanvasDragState {
@@ -95,9 +106,9 @@ export function startCanvasPointerDrag(
   input: CanvasPointerDragInput,
   handlers: CanvasPointerDragHandlers,
 ): (() => void) | null {
-  const { event, node, resizeEdge } = input;
+  const { event, node, resizeEdge, box } = input;
   if (event.button !== 0) return null;
-  const mode: CanvasDragMode = !node ? "pan" : resizeEdge ? "resize" : "node";
+  const mode: CanvasDragMode = box ? "box" : !node ? "pan" : resizeEdge ? "resize" : "node";
   const camera = handlers.getCamera();
   const state: CanvasDragState = {
     mode,
@@ -113,6 +124,12 @@ export function startCanvasPointerDrag(
     moved: false,
   };
 
+  const modifiers: CanvasPointerModifiers = {
+    shift: event.shiftKey,
+    ctrl: event.ctrlKey || event.metaKey,
+  };
+  const start: CanvasPoint = { x: event.clientX, y: event.clientY };
+
   handlers.onStart(state.mode, state.key);
 
   const onPointerMove = (moveEvent: PointerEvent) => {
@@ -125,6 +142,10 @@ export function startCanvasPointerDrag(
     const cameraNow = handlers.getCamera();
     if (state.mode === "pan") {
       handlers.onPanTo({ x: state.startX + deltaX, y: state.startY + deltaY });
+      return;
+    }
+    if (state.mode === "box") {
+      handlers.onBoxMove(start, { x: moveEvent.clientX, y: moveEvent.clientY });
       return;
     }
     if (!state.key) return;
@@ -145,6 +166,7 @@ export function startCanvasPointerDrag(
         y: state.startY + deltaY / cameraNow.k,
       },
       { x: moveEvent.clientX, y: moveEvent.clientY },
+      moveEvent.ctrlKey || moveEvent.metaKey,
     );
   };
 
@@ -152,12 +174,20 @@ export function startCanvasPointerDrag(
     if (pointerId !== state.pointerId) return;
     cleanup();
     handlers.onEnd();
-    if (!state.moved) handlers.onClick(state.mode, state.key);
+    if (!state.moved) handlers.onClick(state.mode, state.key, modifiers);
   };
 
   const onPointerUp = (upEvent: PointerEvent) => {
-    if (upEvent.pointerId === state.pointerId && state.moved && state.mode === "node" && state.key) {
+    if (
+      upEvent.pointerId === state.pointerId &&
+      state.moved &&
+      state.mode === "node" &&
+      state.key
+    ) {
       handlers.onNodeDrop(state.key);
+    }
+    if (upEvent.pointerId === state.pointerId && state.moved && state.mode === "box") {
+      handlers.onBoxDrop(start, { x: upEvent.clientX, y: upEvent.clientY });
     }
     finish(upEvent.pointerId);
   };

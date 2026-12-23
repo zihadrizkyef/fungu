@@ -100,6 +100,42 @@ setBranch (store) ─▶ salin tampilan lama ─▶ React menggambar cabang baru
                                               └─▶ sebelum paint: animasi jangkar → tujuan + fade
 ```
 
+## Mengelompokkan tanpa hafalan
+
+Status: 2026-12-23. Klik kanan → Kelompok baru → Pindahkan ke… terlalu banyak langkah, dan gestur
+`Ctrl`/`Shift` ([mockup pertama](../../design/kelompok-gestur-kanvas.html)) harus dihafal dulu. User
+memilih [versi tanpa hafalan](../../design/kelompok-tanpa-hafalan.html): **pilihannya muncul di layar
+saat dibutuhkan**, cukup dengan mouse.
+
+| Aksi | Perilaku |
+| --- | --- |
+| Menyeret node | Dua zona muncul di bawah kanvas: **Jadikan kelompok baru** dan **Keluarkan dari …**. |
+| Melepas chat/draf/catatan di atas chat/draf/catatan lain | Keduanya jadi kelompok baru di tempat node yang dijatuhi. |
+| Mengarahkan mouse ke node | Centang muncul di tepi atasnya. Setelah satu dicentang, klik node lain menambah/mengurangi pilihan. |
+| Ada yang dicentang | Bar **Kelompokkan · Pindahkan ke… · Batal pilih**. Menyeret salah satunya membawa semuanya. |
+| Tombol **Buat kelompok** di HUD | Seret kotak mengelilingi node. Klik atau kotak kosong = kelompok kosong. |
+
+Aturan:
+
+1. Label di kursor menyebutkan hasilnya sebelum dilepas dan memakai rencana yang sama dengan aksinya
+   (`planCanvasDrop`).
+2. Kelompok baru lahir di induk terdekat yang memuat semua isinya, dengan nama langsung diedit. `Esc`
+   membatalkan pengelompokan; nama kosong memakai "Kelompok baru".
+3. **Keluarkan** menaikkan node satu tingkat. Satu **Urungkan** membatalkan seluruh aksi.
+4. Bila induk dan turunannya sama-sama dipilih, hanya induknya yang dipindah.
+5. Kelompok/project yang dilepas di atas chat hanya berubah posisi, supaya menggeser node besar tidak
+   membuat kelompok tanpa sengaja.
+6. Pilihan adalah state layar (`canvas-picks.ts`): tidak disimpan, terpisah dari node yang disorot, dan
+   dilepas oleh `Esc` atau klik latar.
+
+Jalan cepat opsional, tidak perlu diketahui untuk memakai semua fitur di atas: `Shift`+klik dan
+`Shift`+seret latar memilih; `Ctrl`+seret latar mengelompokkan; `Ctrl`+seret node ke latar
+mengeluarkannya; `Ctrl`+klik node mengirim pilihan ke sana (macOS: `Cmd`).
+
+Diuji di Fungu Dev 2026-12-23 dengan input mouse: semua aksi di tabel dan jalan cepat `Ctrl`, `Esc` saat
+memberi nama, **Urungkan** (induk dan posisi), seret banyak node, kelompok baru di dalam cabang, serta
+`Esc` yang melepas pilihan sebelum menutup panel chat.
+
 ## Tata letak
 
 - Pohon mendatar: tiap tingkat satu kolom ke kanan. Node tanpa posisi tersimpan diletakkan relatif

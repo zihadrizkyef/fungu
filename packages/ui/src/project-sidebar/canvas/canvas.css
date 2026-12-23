@@ -1303,6 +1303,243 @@
   z-index: 3;
 }
 
+/* Mengelompokkan tanpa hafalan (docs/fungu/pohon-kanvas.md). */
+.fungu-canvas-join-outline {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  border-radius: 7px;
+  outline: 3px solid var(--fungu-canvas-brand);
+  outline-offset: 3px;
+  pointer-events: none;
+}
+
+/* Membesar saat kanvas diperkecil supaya tetap bisa diklik. */
+.fungu-canvas-pick {
+  --fungu-canvas-pick-size: calc(20px * max(1, 0.8 / var(--fungu-canvas-k, 1)));
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: var(--fungu-canvas-pick-size);
+  height: var(--fungu-canvas-pick-size);
+  padding: 0;
+  border: 2px solid var(--fungu-canvas-brand);
+  border-radius: 50%;
+  background: var(--color-popover);
+  color: transparent;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fungu-canvas-node:hover + .fungu-canvas-pick,
+.fungu-canvas-pick:hover,
+.fungu-canvas-pick:focus-visible,
+.fungu-canvas.is-picking .fungu-canvas-pick {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fungu-canvas-pick:hover {
+  background: color-mix(in srgb, var(--fungu-canvas-brand) 30%, var(--color-popover));
+}
+
+.fungu-canvas-pick:focus-visible {
+  outline: 2px solid var(--fungu-canvas-brand);
+  outline-offset: 2px;
+}
+
+.fungu-canvas-pick[aria-pressed="true"] {
+  border-color: var(--color-popover);
+  background: var(--fungu-canvas-brand-strong);
+  color: var(--fungu-canvas-brand-ink);
+}
+
+.fungu-canvas-pick svg {
+  width: 65%;
+  height: 65%;
+  stroke-width: 3;
+}
+
+.fungu-canvas.is-dragging-node .fungu-canvas-pick,
+.fungu-canvas.is-grouping .fungu-canvas-pick {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fungu-canvas.is-picking .fungu-canvas-node {
+  cursor: pointer;
+}
+
+.fungu-canvas.is-grouping,
+.fungu-canvas.is-grouping .fungu-canvas-node {
+  cursor: crosshair;
+}
+
+.fungu-canvas-box {
+  position: absolute;
+  z-index: 5;
+  border: 2px solid var(--fungu-canvas-brand);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--fungu-canvas-brand) 12%, transparent);
+  pointer-events: none;
+}
+
+.fungu-canvas-box.is-pick {
+  border: 1px dashed var(--fungu-canvas-brand);
+  border-radius: 3px;
+}
+
+.fungu-canvas-drag-tip {
+  position: absolute;
+  z-index: 9;
+  max-width: 260px;
+  padding: 5px 10px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--fungu-canvas-brand-strong);
+  color: var(--fungu-canvas-brand-ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.fungu-canvas-drag-tip.is-quiet {
+  border: 1px solid var(--color-border);
+  background: var(--color-popover);
+  color: var(--color-foreground-subtle);
+}
+
+/* Di tengah area kanvas yang tidak tertutup panel chat. Di bawah, bukan di atas: toast Urungkan
+   muncul di atas jendela setelah tiap aksi dan akan menutupinya. */
+.fungu-canvas-zones,
+.fungu-canvas-pick-bar {
+  position: absolute;
+  left: calc((100% - var(--fungu-canvas-safe-right, 0px)) / 2);
+  bottom: 14px;
+  z-index: 8;
+  display: flex;
+  max-width: calc(100% - 20px - var(--fungu-canvas-safe-right, 0px));
+  transform: translateX(-50%);
+}
+
+.fungu-canvas-zones {
+  gap: 10px;
+}
+
+.fungu-canvas-zones > div {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  max-width: 260px;
+  height: 48px;
+  padding: 0 18px;
+  border: 2px dashed var(--fungu-canvas-brand);
+  border-radius: 12px;
+  background: var(--color-popover);
+  color: var(--color-foreground);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.fungu-canvas-zones span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fungu-canvas-zones > div.is-over {
+  border-style: solid;
+  border-color: var(--fungu-canvas-brand-strong);
+  background: var(--fungu-canvas-brand-strong);
+  color: var(--fungu-canvas-brand-ink);
+}
+
+.fungu-canvas-pick-bar {
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-popover);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  color: var(--color-foreground);
+  font-size: 12px;
+  cursor: default;
+}
+
+.fungu-canvas-pick-bar > span {
+  padding: 0 8px;
+  color: var(--color-foreground-subtle);
+}
+
+.fungu-canvas-pick-bar > button {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.fungu-canvas-pick-bar > button:hover {
+  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+}
+
+.fungu-canvas-pick-bar > button.is-primary,
+.fungu-canvas-pick-bar.is-hint {
+  background: var(--fungu-canvas-brand-strong);
+  color: var(--fungu-canvas-brand-ink);
+  font-weight: 650;
+}
+
+.fungu-canvas-pick-bar.is-hint > span {
+  color: inherit;
+}
+
+.fungu-canvas-pick-bar.is-hint > button {
+  background: color-mix(in srgb, var(--fungu-canvas-brand-ink) 18%, transparent);
+}
+
+.fungu-canvas-pick-bar > .fungu-canvas-menu {
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: 236px;
+}
+
+.fungu-canvas-hud-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-foreground);
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fungu-canvas-hud-tool:hover {
+  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+}
+
+.fungu-canvas-hud-tool[aria-pressed="true"] {
+  background: var(--fungu-canvas-brand-strong);
+  color: var(--fungu-canvas-brand-ink);
+}
+
 .fungu-canvas-owner {
   flex: none;
   max-width: 80px;

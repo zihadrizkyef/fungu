@@ -18,6 +18,7 @@ import {
   useCanvasNoteStore,
   type CanvasNoteGeometry,
 } from "@/project-sidebar/canvas/canvas-note-store.js";
+import { sharedCanvasParent, topCanvasKeys } from "@/project-sidebar/canvas/canvas-grouping.js";
 import { canMoveCanvasNode, canvasPath } from "@/project-sidebar/canvas/canvas-tree.js";
 import {
   canvasGroupKey,
@@ -28,6 +29,15 @@ import {
 /** Letak node sebelum dipindah; `point` undefined = mengikuti tata letak pohon. */
 export interface CanvasPlacement {
   point: CanvasPoint | undefined;
+}
+
+/** Letak sebelum diubah, termasuk turunan yang ikut terseret; dipakai Urungkan. */
+export type CanvasPlacements = ReadonlyMap<string, CanvasPlacement>;
+
+interface FreshCanvasGroup {
+  id: string;
+  /** Hanya untuk kelompok yang lahir berisi node: Esc saat memberi nama membatalkan semuanya. */
+  filled?: { count: number; undo(): void };
 }
 
 export interface CanvasTreeActionsOptions {
@@ -70,8 +80,8 @@ export function useCanvasTreeActions({
     [allGroups, storageScope],
   );
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
-  /** Kelompok yang belum pernah diberi nama: dibuang bila editor ditutup tanpa isi. */
-  const freshGroupRef = useRef<string | null>(null);
+  /** Kelompok yang belum pernah diberi nama: yang kosong dibuang bila editor ditutup tanpa isi. */
+  const freshGroupRef = useRef<FreshCanvasGroup | null>(null);
 
   const placementOf = useCallback(
     (key: string): CanvasPlacement => {
@@ -94,6 +104,56 @@ export function useCanvasTreeActions({
       useCanvasNoteStore.getState().updateGeometry(noteId, geometry);
     },
     [setPosition],
+  );
+
+  const placementsOf = useCallback(
+    (keys: readonly string[]): CanvasPlacements =>
+      new Map(keys.map((key) => [key, placementOf(key)])),
+    [placementOf],
+  );
+
+  const restorePlacements = useCallback(
+    (placements: CanvasPlacements) => {
+      for (const [key, placement] of placements) place(key, placement);
+    },
+    [place],
+  );
+
+  /** Masuk ke susunan induk; di akar, catatan tetap di tempatnya karena tidak punya kolom. */
+  const settle = useCallback(
+    (key: string, parent: string | null) => {
+      if (parent !== null || noteIdOf(key) === null) place(key, { point: undefined });
+    },
+    [place],
+  );
+
+  /** Induk tersimpan (bukan induk bawaan) supaya Urungkan mengembalikan data persis semula. */
+  const storedParents = useCallback(
+    (keys: readonly string[]) => {
+      const current = selectCanvasParents(useCanvasTreeStore.getState(), storageScope);
+      return Object.fromEntries(keys.map((key) => [key, current[key]]));
+    },
+    [storageScope],
+  );
+
+  const undoToast = useCallback(
+    (message: string, dedupeKey: string, undo: () => void) =>
+      toast(message, {
+        variant: "success",
+        actionLabel: intl.formatMessage({ id: "project.canvasUndo" }),
+        onAction: undo,
+        durationMs: 7000,
+        dedupeKey,
+      }),
+    [intl],
+  );
+
+  const movedMessage = useCallback(
+    (count: number, name: string) =>
+      count === 1
+        ? intl.formatMessage({ id: "project.canvasMoved" }, { name })
+        : intl.formatMessage({ id: "project.canvasMovedMany" }, { count: String(count), name }),
+    [intl],
   );
 
   const enterBranch = useCallback(
@@ -136,12 +196,64 @@ export function useCanvasTreeActions({
       const key = canvasGroupKey(group.id);
       if (world) setPosition(key, world);
       if (parent !== null) expand([parent]);
-      freshGroupRef.current = group.id;
+      freshGroupRef.current = { id: group.id };
       select(key);
       setEditingGroupId(group.id);
       reveal(key);
     },
     [expand, reveal, select, setPosition, storageScope],
+  );
+
+  /** Kelompok baru berisi `keys`; `onto` = node yang dijatuhi, ikut masuk dan menentukan tempatnya. */
+  const groupNodes = useCallback(
+    (keys: readonly string[], before?: CanvasPlacements, onto?: string) => {
+      const model = modelRef.current;
+      if (!model) return;
+      const members = topCanvasKeys(model, onto === undefined ? keys : [onto, ...keys]);
+      const [first] = members;
+      if (first === undefined) return;
+      const parent = sharedCanvasParent(model.tree, members);
+      const home = onto === undefined ? parent : (model.tree.parentOf.get(onto) ?? null);
+      const placements: CanvasPlacements = new Map([
+        ...placementsOf(members),
+        ...(before ?? new Map<string, CanvasPlacement>()),
+      ]);
+      const previous = storedParents(members);
+      const name = intl.formatMessage({ id: "project.canvasNewGroup" });
+      const group = useCanvasTreeStore.getState().addGroup(storageScope, name, home, members);
+      const key = canvasGroupKey(group.id);
+      for (const member of members) place(member, { point: undefined });
+      if (model.tree.parentOf.get(first) === home) setPosition(key, placements.get(first)?.point);
+      if (home !== null) expand([home]);
+      freshGroupRef.current = {
+        id: group.id,
+        filled: {
+          count: members.length,
+          undo: () => {
+            useCanvasTreeStore.getState().removeGroup(group.id);
+            useCanvasTreeStore.getState().setParents(storageScope, previous);
+            setPosition(key, undefined);
+            restorePlacements(placements);
+          },
+        },
+      };
+      select(key);
+      setEditingGroupId(group.id);
+      reveal(key);
+    },
+    [
+      expand,
+      intl,
+      modelRef,
+      place,
+      placementsOf,
+      restorePlacements,
+      reveal,
+      select,
+      setPosition,
+      storageScope,
+      storedParents,
+    ],
   );
 
   const renameGroup = useCallback(
@@ -157,48 +269,107 @@ export function useCanvasTreeActions({
       const { id } = node.group;
       const trimmed = name?.trim() ?? "";
       setEditingGroupId((current) => (current === id ? null : current));
-      const fresh = freshGroupRef.current === id;
+      const fresh = freshGroupRef.current?.id === id ? freshGroupRef.current : null;
       if (fresh) freshGroupRef.current = null;
+      if (fresh?.filled && name === null) {
+        fresh.filled.undo();
+        select(null);
+        return;
+      }
       if (trimmed) useCanvasTreeStore.getState().renameGroup(id, trimmed);
-      else if (fresh) {
+      else if (fresh && !fresh.filled) {
         useCanvasTreeStore.getState().removeGroup(id);
         setPosition(node.key, undefined);
         select(null);
         return;
       }
+      if (fresh?.filled) {
+        const { count, undo } = fresh.filled;
+        select(null);
+        undoToast(movedMessage(count, trimmed || node.name), `fungu-canvas-group:${id}`, undo);
+      }
       focusNode(node.key);
     },
-    [focusNode, select, setPosition],
+    [focusNode, movedMessage, select, setPosition, undoToast],
   );
 
-  const moveNode = useCallback(
-    (key: string, target: string | null, before: CanvasPlacement = placementOf(key)) => {
+  const moveNodes = useCallback(
+    (
+      keys: readonly string[],
+      target: string | null,
+      before: CanvasPlacements = placementsOf(keys),
+    ) => {
       const model = modelRef.current;
-      if (!model || !canMoveCanvasNode(model.tree, key, target)) return;
-      // Masuk ke susunan induk; di akar, catatan tetap di tempatnya karena tidak punya kolom.
-      if (target !== null || noteIdOf(key) === null) place(key, { point: undefined });
-      if (model.tree.parentOf.get(key) === target) return;
-      const store = useCanvasTreeStore.getState();
-      const previous = selectCanvasParents(store, storageScope)[key];
-      store.setParent(storageScope, key, target);
+      if (!model) return;
+      const moving = topCanvasKeys(model, keys).filter((key) =>
+        canMoveCanvasNode(model.tree, key, target),
+      );
+      for (const key of moving) settle(key, target);
+      const changed = moving.filter((key) => model.tree.parentOf.get(key) !== target);
+      if (changed.length === 0) return;
+      const previous = storedParents(changed);
+      useCanvasTreeStore
+        .getState()
+        .setParents(storageScope, Object.fromEntries(changed.map((key) => [key, target])));
       if (target !== null) expand([target]);
       const holder = target === null ? undefined : model.allNodes.get(target);
       const name =
         holder?.kind === "group" || holder?.kind === "project"
           ? holder.name
           : intl.formatMessage({ id: "project.canvasMoveRoot" });
-      toast(intl.formatMessage({ id: "project.canvasMoved" }, { name }), {
-        variant: "success",
-        actionLabel: intl.formatMessage({ id: "project.canvasUndo" }),
-        onAction: () => {
-          useCanvasTreeStore.getState().setParent(storageScope, key, previous);
-          place(key, before);
-        },
-        durationMs: 7000,
-        dedupeKey: `fungu-canvas-move:${key}`,
+      undoToast(movedMessage(changed.length, name), `fungu-canvas-move:${changed.join()}`, () => {
+        useCanvasTreeStore.getState().setParents(storageScope, previous);
+        restorePlacements(before);
       });
     },
-    [expand, intl, modelRef, place, placementOf, storageScope],
+    [
+      expand,
+      intl,
+      modelRef,
+      movedMessage,
+      placementsOf,
+      restorePlacements,
+      settle,
+      storageScope,
+      storedParents,
+      undoToast,
+    ],
+  );
+
+  /** Naik satu tingkat. `tidy` = masuk susunan induk baru; tanpa itu tetap di titik lepas. */
+  const takeOutNodes = useCallback(
+    (keys: readonly string[], before: CanvasPlacements, tidy: boolean) => {
+      const model = modelRef.current;
+      if (!model) return;
+      const { parentOf } = model.tree;
+      const targets = new Map<string, string | null>();
+      for (const key of keys) {
+        const parent = parentOf.get(key) ?? null;
+        if (parent !== null) targets.set(key, parentOf.get(parent) ?? null);
+      }
+      if (targets.size === 0) return;
+      const previous = storedParents([...targets.keys()]);
+      useCanvasTreeStore.getState().setParents(storageScope, Object.fromEntries(targets));
+      if (tidy) {
+        for (const [key, target] of targets) settle(key, target);
+        const [entry] = targets;
+        // Keluar dari cabang aktif berarti node tidak tampil lagi; jangan ikut berpindah cabang.
+        if (
+          entry &&
+          (model.branch === null || canvasPath(model.tree, entry[1]).includes(model.branch))
+        )
+          reveal(entry[0]);
+      }
+      undoToast(
+        intl.formatMessage({ id: "project.canvasTakenOut" }, { count: String(targets.size) }),
+        `fungu-canvas-move:${[...targets.keys()].join()}`,
+        () => {
+          useCanvasTreeStore.getState().setParents(storageScope, previous);
+          restorePlacements(before);
+        },
+      );
+    },
+    [intl, modelRef, restorePlacements, reveal, settle, storageScope, storedParents, undoToast],
   );
 
   const deleteGroup = useCallback(
@@ -252,7 +423,10 @@ export function useCanvasTreeActions({
     createGroup,
     renameGroup,
     commitGroupName,
-    moveNode,
+    moveNodes,
+    groupNodes,
+    takeOutNodes,
+    restorePlacements,
     deleteGroup,
     createChatIn,
   };

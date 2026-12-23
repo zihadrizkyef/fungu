@@ -5,7 +5,8 @@ import type { ChatPanelEscapeController, ChatPanelStopTarget } from "./contract.
 export const ESCAPE_HOLD_MS = 600;
 
 /** Lapisan kanvas yang menutup diri dengan Esc tanpa `preventDefault`. */
-const CANVAS_LAYER_SELECTOR = "[data-canvas-readcard], [data-canvas-menu], .fungu-canvas-menu";
+const CANVAS_LAYER_SELECTOR =
+  "[data-canvas-readcard], [data-canvas-menu], .fungu-canvas-menu, .fungu-canvas-pick-bar";
 const TOOLTIP_SELECTOR = '[data-slot="tooltip-content"]';
 const RADIX_LAYER_SELECTOR = [
   '[role="dialog"]',

@@ -50,13 +50,21 @@ export interface CanvasTreeState extends CanvasTreeData {
   pendingChat: PendingCanvasChat | null;
   setPendingChat: (pending: PendingCanvasChat | null) => void;
   takePendingChat: () => PendingCanvasChat | null;
-  addGroup: (scope: string, name: string, parent: string | null) => CanvasGroup;
+  /** `members` langsung menjadi isi kelompok dalam satu penulisan. */
+  addGroup: (
+    scope: string,
+    name: string,
+    parent: string | null,
+    members?: readonly string[],
+  ) => CanvasGroup;
   renameGroup: (id: string, name: string) => void;
   /** Isi kelompok naik ke induk kelompok; tidak ada isi yang dihapus. */
   removeGroup: (id: string) => RemovedCanvasGroup | null;
   restoreGroup: (removed: RemovedCanvasGroup) => void;
   /** `undefined` = kembali ke induk bawaan. Pemanggil wajib menolak siklus lebih dulu. */
   setParent: (scope: string, key: string, parent: string | null | undefined) => void;
+  /** Sama dengan `setParent` untuk beberapa node dalam satu penulisan. */
+  setParents: (scope: string, changes: Record<string, string | null | undefined>) => void;
   setBranch: (scope: string, branch: string | null) => void;
 }
 
@@ -158,14 +166,18 @@ export const useCanvasTreeStore = create<CanvasTreeState>()((set, get) => {
       if (pending) set({ pendingChat: null });
       return pending;
     },
-    addGroup: (scope, name, parent) => {
+    addGroup: (scope, name, parent, members = []) => {
       const group: CanvasGroup = { id: crypto.randomUUID(), scope, name, createdAt: Date.now() };
       const { groups, parents } = get();
+      const key = canvasGroupKey(group.id);
       commit({
         groups: [...groups, group],
         parents: {
           ...parents,
-          [scope]: withParents(parents[scope], { [canvasGroupKey(group.id)]: parent }),
+          [scope]: withParents(parents[scope], {
+            ...Object.fromEntries(members.map((member) => [member, key])),
+            [key]: parent,
+          }),
         },
       });
       return group;
@@ -207,6 +219,10 @@ export const useCanvasTreeStore = create<CanvasTreeState>()((set, get) => {
       const { parents } = get();
       if (parents[scope]?.[key] === parent) return;
       commit({ parents: { ...parents, [scope]: withParents(parents[scope], { [key]: parent }) } });
+    },
+    setParents: (scope, changes) => {
+      const { parents } = get();
+      commit({ parents: { ...parents, [scope]: withParents(parents[scope], changes) } });
     },
     setBranch: (scope, branch) => {
       const { branches } = get();
