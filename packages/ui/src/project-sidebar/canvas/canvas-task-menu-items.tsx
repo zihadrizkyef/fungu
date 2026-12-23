@@ -1,0 +1,90 @@
+/** Fungu: dialog ganti nama dan item arsip menu node chat (docs/fungu/kanvas.md §Interaksi). */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Archive } from "lucide-react";
+import { toast } from "@/components/ui/toast.js";
+import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import type { ProjectTask } from "@/project-sidebar/contract.js";
+import { useProjectTaskActions } from "@/project-sidebar/useProjectTaskActions.js";
+import { TaskRenameDialog } from "@/TaskRenameDialog.js";
+
+/** Ganti nama judul chat lewat dialog rename yang sama dengan baris sidebar. */
+export function CanvasRenameTaskDialog({
+  task,
+  refreshTasks,
+  onClose,
+}: {
+  task: ProjectTask;
+  refreshTasks: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const { intl } = useZCodeIntl();
+  const { rename } = useProjectTaskActions(task, refreshTasks);
+  const [draft, setDraft] = useState(task.title ?? "");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
+
+  const confirm = useCallback(() => {
+    const title = draft.trim();
+    // Judul kosong tidak dikirim (sama seperti rename baris sidebar) — cukup tutup.
+    if (!title) {
+      onClose();
+      return;
+    }
+    void (async () => {
+      try {
+        await rename(task.taskId, title);
+      } catch {
+        toast(intl.formatMessage({ id: "taskList.renameFailed" }));
+      }
+      onClose();
+    })();
+  }, [draft, intl, onClose, rename, task.taskId]);
+
+  return (
+    <TaskRenameDialog
+      open
+      value={draft}
+      inputRef={inputRef}
+      intl={intl}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onChange={setDraft}
+      onCancel={onClose}
+      onConfirm={confirm}
+    />
+  );
+}
+
+/** Item arsip butuh hook per-task, jadi dirender sebagai komponen di dalam menu. */
+export function CanvasArchiveMenuItem({
+  task,
+  refreshTasks,
+  closeMenu,
+}: {
+  task: ProjectTask;
+  refreshTasks: () => Promise<void>;
+  closeMenu: () => void;
+}) {
+  const { intl } = useZCodeIntl();
+  const { archive } = useProjectTaskActions(task, refreshTasks);
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      data-testid="fungu-canvas-menu-archive"
+      onClick={() => {
+        closeMenu();
+        // archive() menangani error lewat toast dan membersihkan state chat aktif.
+        void archive();
+      }}
+    >
+      <Archive className="size-3.5" aria-hidden="true" />
+      <span>{intl.formatMessage({ id: "project.canvasArchiveChat" })}</span>
+    </button>
+  );
+}

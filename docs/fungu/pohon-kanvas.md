@@ -1,0 +1,152 @@
+# Pohon kanvas: kelompok bertingkat dan masuk ke cabang
+
+Status: 2026-12-23 rancangan dan mockup [design/pohon-kanvas.html](../../design/pohon-kanvas.html)
+disetujui user; **P1 dan P2 diimplementasikan** dan diuji di Fungu Dev. P3 belum dikerjakan.
+
+## Masalah
+
+User belum bisa mengganti Obsidian dengan Fungu karena dua hal:
+
+1. Kedalaman kanvas terkunci dua tingkat (project → chat/draf/catatan). Tidak ada node untuk
+   mengelompokkan task, catatan, atau project.
+2. Project main-main tetap terlihat saat sedang mengerjakan project serius. Daftar fokus
+   ([project-focus.md](../project-focus.md)) hanya satu untuk semua konteks, project/chat baru masuk
+   otomatis tetapi harus dilepas satu per satu, **Nanti** hanya meredupkan, dan catatan bebas selalu
+   tampil.
+
+## Solusi
+
+Satu mekanisme untuk keduanya:
+
+- **Kelompok**: node bernama yang bisa berisi kelompok lain, project, chat, draf, dan catatan,
+  sedalam yang user mau.
+- **Masuk ke cabang**: kanvas hanya menggambar satu node beserta turunannya. Semua di luar cabang
+  **tidak digambar**, bukan diredupkan.
+
+"Kerja" dan "Main-main" cukup menjadi dua kelompok teratas; tidak ada konsep ruang/profil terpisah.
+
+## Aturan pohon
+
+1. Yang bisa punya anak: **kelompok** dan **project**. Chat, draf, dan catatan selalu daun.
+2. Induk hanya susunan tampilan. Memindahkan chat tidak mengubah project, folder, atau worktree-nya.
+   Chat yang diletakkan di luar project aslinya menampilkan nama project itu di node.
+3. Induk bawaan (bila user belum memindahkan): chat dan draf → project-nya atau **Tanpa proyek**;
+   project dan kelompok → akar.
+4. Node tidak bisa dipindah ke dirinya sendiri atau ke turunannya.
+5. Menghapus kelompok **tidak menghapus isinya**: anak naik ke induk kelompok itu. Ada **Urungkan**.
+6. Daftar fokus tetap menentukan apa yang ada di kanvas. Project yang tidak difokuskan hilang beserta
+   turunannya; susunannya tersimpan dan kembali saat difokuskan lagi. Chat yang project-nya tidak
+   difokuskan tetap tersembunyi walau diletakkan di kelompok lain.
+7. Induk yang datanya sudah tidak ada (project dihapus) diabaikan: anaknya tampil di akar supaya
+   tidak hilang diam-diam.
+8. Kelompok yang dilipat menampilkan jumlah chat seluruh turunannya, dan titik merah bila ada yang
+   butuh user.
+
+## Aturan cabang
+
+1. Cabang yang bisa dimasuki: kelompok dan project. Node cabang itu sendiri tetap digambar.
+2. Breadcrumb `Semua › Kerja › Klien A` ada di bawah HUD dan tidak ikut menyingkir saat kanvas digeser.
+   Klik satu bagian untuk naik ke sana.
+3. Cabang terakhir diingat setelah aplikasi ditutup. Kamera diingat per cabang.
+4. Yang dibuat saat berada di cabang masuk ke cabang itu: kelompok, catatan, chat, dan project baru.
+   Chat baru dari HUD memakai project terdekat di atas cabang; bila tidak ada, chat tanpa project
+   tetapi induknya cabang itu.
+5. Chat di luar cabang yang **butuh user** hanya muncul sebagai penanda angka di samping breadcrumb.
+   Chat yang berjalan atau belum dibaca tidak dihitung karena tidak menunggu tindakan.
+6. Membuka chat luar cabang (penanda atau Ctrl+K) membuka chat di panel kanan tanpa mengubah cabang.
+   Memilih project atau catatan luar cabang dari Ctrl+K berpindah ke cabang induknya.
+7. Bila cabang aktif hilang (kelompok dihapus, project dilepas dari fokus), kanvas naik ke leluhur
+   terdekat yang masih tampil.
+
+## Interaksi
+
+| Aksi | Perilaku |
+| --- | --- |
+| Tombol panah di node kelompok/project, atau `Alt+→` | Masuk ke cabang. |
+| Klik breadcrumb, atau `Alt+←` | Naik. |
+| Seret node ke atas kelompok/project | Target disorot; lepas = pindah induk, dengan **Urungkan**. |
+| Seret node ke tempat kosong | Mengubah posisi saja; turunannya ikut bergeser. |
+| Klik kanan → **Pindahkan ke…** | Daftar tujuan yang bisa dicari; jalur tanpa seret. |
+| Klik kanan latar/kelompok/project → **Kelompok baru** | Kelompok baru, nama langsung diedit. |
+| `Tab` saat kelompok/project **terpilih** | Kelompok anak baru. |
+| `Enter` saat kelompok **terpilih** | Kelompok saudara baru. |
+| `F2` atau klik dua kali nama kelompok | Ganti nama. `Esc` membatalkan; kelompok baru tanpa nama dibuang. |
+| Klik pill jumlah | Lipat/buka. |
+
+`Tab` hanya diambil alih bila node sudah dipilih. Tanpa pilihan, `Tab` tetap memindahkan fokus keyboard.
+`Alt+←` tidak berlaku saat kursor ada di kotak teks, supaya tidak mengganggu pengetikan di chat.
+Klik dua kali project tetap melipat, dan `Enter` pada node lain tetap berarti buka/edit.
+
+## Tata letak
+
+- Pohon mendatar: tiap tingkat satu kolom ke kanan. Node tanpa posisi tersimpan diletakkan relatif
+  terhadap posisi akhir induknya.
+- Menyeret node berinduk banyak menggeser posisi tersimpan turunannya dengan jarak yang sama.
+- Pindah induk menghapus posisi tersimpan node itu supaya ia masuk ke susunan induk barunya.
+- **Perubahan aturan catatan:** catatan yang punya induk ikut pohon dan ikut **Rapikan**. Catatan bebas
+  tetap tidak dipindahkan. Posisi catatan yang ada sekarang dipertahankan sampai user menekan Rapikan.
+- Kelompok tampil sebagai blok netral tanpa border dengan nama lebih besar, supaya terbaca sebagai
+  judul bagian dan berbeda dari project (zaitun), chat (amber), dan catatan (kertas kuning).
+
+## Pemilik state dan penyimpanan
+
+localStorage per perangkat (keputusan user 2026-12-23: belum perlu sinkron). Satu store baru
+`packages/ui/src/project-sidebar/canvas/canvas-tree-store.ts`, satu-satunya penulis, kunci
+`fungu-canvas-tree`, dengan sinkron antarjendela lewat event `storage` seperti store catatan.
+
+```ts
+interface CanvasGroup {
+  id: string;
+  scope: string; // Host, sama dengan storageScope tata letak
+  name: string;
+  createdAt: number;
+}
+
+interface CanvasTreeScope {
+  parents: Record<string, string | null>; // kunci node → kunci induk; tidak ada = induk bawaan
+  branch: string | null; // cabang aktif; null = Semua
+}
+```
+
+- Kunci node memakai yang sudah ada (`projectKey`, `taskFocusKey`, `draft:<id>`, `note:<id>`) ditambah
+  `group:<id>`.
+- `CanvasNote.projectId` menjadi induk bawaan catatan, sama seperti project asli chat dan draf. Semua
+  pemindahan hanya menulis `parents`, jadi data catatan lama tidak perlu dimigrasi.
+- `branch` hanya dibaca saat jendela dibuka. Jendela lain tidak ikut berpindah cabang.
+- Posisi, ukuran, dan lipatan tetap di `canvas-storage.ts`; kamera di sana menjadi per cabang.
+- Tidak ada perubahan DB, protokol, Host, CLI, atau daftar fokus.
+
+```text
+readTree (Host) ─▶ applyCanvasProjectFocus ─┐
+draf, catatan ──────────────────────────────┤
+canvas-tree-store (kelompok, induk) ────────┼─▶ susun pohon ─▶ potong ke cabang ─▶ tata letak ─▶ kanvas
+canvas-storage (posisi, lipatan, kamera) ───┘                       └─▶ hitung "butuh kamu" di luar cabang
+```
+
+## Rencana
+
+1. **P1 — pohon.** Store, kelompok, pindah induk (seret dan menu), tata letak bertingkat, lipat.
+2. **P2 — cabang.** Masuk/naik, breadcrumb, isi baru masuk cabang, penanda luar cabang, Ctrl+K.
+   Dua keluhan user terjawab di akhir tahap ini.
+3. **P3 — catatan panjang.** Node yang membuka file `.md` di panel kanan. Spec terpisah.
+
+## Bukan tujuan
+
+- Sinkron antarperangkat, atau mengirim susunan pohon ke agen.
+- Garis bebas antarnode, tag, dan kelompok di daftar sidebar atau mobile remote.
+
+## Penerimaan
+
+1. Kelompok di dalam kelompok minimal lima tingkat bisa dibuat, dilipat, dan bertahan setelah reload.
+2. Project, chat, draf, dan catatan bisa dipindah ke kelompok lewat seret dan lewat **Pindahkan ke…**;
+   **Urungkan** mengembalikan induk dan posisi. Project asli chat tidak berubah.
+3. Node tidak bisa dipindah ke turunannya sendiri.
+4. Menghapus kelompok menaikkan isinya satu tingkat; tidak ada chat, project, atau catatan yang hilang.
+5. Di dalam cabang "Kerja", tidak ada node "Main-main" yang digambar, termasuk catatan dan chat yang
+   sedang dibuka. Setelah reload, kanvas tetap di "Kerja".
+6. Chat, project, kelompok, dan catatan baru yang dibuat di cabang muncul di cabang itu.
+7. Penanda luar cabang hanya menghitung chat yang butuh user; mengkliknya tidak mengubah cabang.
+8. Melepas fokus project lalu memfokuskannya lagi mengembalikan susunan turunannya.
+9. Tanpa kelompok dan tanpa pemindahan, isi kanvas sama dengan sekarang.
+10. Kelima aksi (masuk, naik, buat anak, buat saudara, ganti nama) bisa dilakukan dengan keyboard.
+11. Tema terang dan gelap benar; `pnpm typecheck`, `pnpm lint`, dan `architecture:check --changed` lulus.

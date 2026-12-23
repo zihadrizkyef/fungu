@@ -90,6 +90,7 @@ import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
 import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
 import { CanvasView } from "@/project-sidebar/canvas/CanvasView.js";
 import { canvasStorageScopeKey } from "@/project-sidebar/canvas/canvas-scope.js";
+import { useCanvasBranchAdoption } from "@/project-sidebar/canvas/canvas-branch-adoption.js";
 import { useCanvasSearchIntent } from "@/project-sidebar/canvas/canvas-search-intent.js";
 import {
   useCanvasProjectCatalogPublisher,
@@ -157,12 +158,20 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       focusActiveTaskId ? { workspaceKey: focusWorkspaceKey, taskId: focusActiveTaskId } : null,
     [focusActiveTaskId, focusWorkspaceKey],
   );
+  // Fungu: chat/project baru masuk ke cabang kanvas yang sedang dibuka (docs/fungu/pohon-kanvas.md).
+  const adoptFreshTask = useCanvasBranchAdoption({
+    scope: canvasStorageScope,
+    tree: fullTree,
+    loading,
+    focusedProjects: focus.focusedProjects,
+  });
   const { visibleActive, setTaskFocusedByUser } = useTaskFocus(
     fullTree,
     loading,
     focusActiveTask,
     focus.focusedTasks,
     preferences.setTaskFocused,
+    adoptFreshTask,
   );
   const tree = useMemo(
     () => applyProjectFocus(fullTree, focus, visibleActive),

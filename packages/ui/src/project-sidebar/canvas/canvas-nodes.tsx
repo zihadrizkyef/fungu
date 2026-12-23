@@ -4,7 +4,7 @@ import type {
   MouseEvent as ReactMouseEvent,
 } from "react";
 import { useRef } from "react";
-import { ChevronDown, GitBranch, Plus } from "lucide-react";
+import { ArrowRight, ChevronDown, GitBranch, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
   CanvasDraftNode,
@@ -75,6 +75,33 @@ export function CanvasResizeHandles() {
         />
       ))}
     </>
+  );
+}
+
+/** Tombol panah di kelompok/project: kanvas hanya menampilkan cabang ini. */
+export function CanvasEnterButton({
+  nodeKey,
+  label,
+  onEnter,
+}: {
+  nodeKey: string;
+  label: string;
+  onEnter(key: string): void;
+}) {
+  return (
+    <button
+      type="button"
+      className="fungu-canvas-enter"
+      data-testid={`fungu-canvas-enter-${nodeKey}`}
+      aria-label={label}
+      title={`${label} (Alt+→)`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onEnter(nodeKey);
+      }}
+    >
+      <ArrowRight aria-hidden="true" />
+    </button>
   );
 }
 
@@ -153,6 +180,12 @@ export function CanvasTaskNodeView({
         </span>
       ) : null}
       <span className="fungu-canvas-node-title">{title}</span>
+      {/* Fungu: chat di luar project aslinya (docs/fungu/pohon-kanvas.md, aturan 2). */}
+      {node.ownerName ? (
+        <span className="fungu-canvas-owner" title={node.ownerName}>
+          {node.ownerName}
+        </span>
+      ) : null}
       {node.unread && !active ? <span className="fungu-canvas-unread" aria-hidden="true" /> : null}
       {node.status === "running" ? <CanvasRunningSweep /> : null}
       <CanvasResizeHandles />
@@ -354,16 +387,20 @@ export interface CanvasProjectNodeViewProps {
   countLabel: string;
   newChatLabel: string;
   toggleLabel: string;
+  enterLabel: string;
   selected: boolean;
   dim: boolean;
   /** Fungu: project "Nanti" (docs/fungu/chat-nanti.md); redup seperti chat Nanti. */
   later: boolean;
   dragging: boolean;
   resizing: boolean;
+  dropTarget: boolean;
   collapsed: boolean;
+  /** Fungu: masuk ke cabang; kosong untuk Tanpa proyek dan cabang yang sedang tampil. */
+  onEnter?(key: string): void;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   onCreateChat?(node: CanvasProjectNode): void;
-  onToggleCollapse(node: CanvasProjectNode): void;
+  onToggleCollapse(key: string): void;
 }
 
 export function CanvasProjectNodeView({
@@ -372,12 +409,15 @@ export function CanvasProjectNodeView({
   countLabel,
   newChatLabel,
   toggleLabel,
+  enterLabel,
   selected,
   dim,
   later,
   dragging,
   resizing,
+  dropTarget,
   collapsed,
+  onEnter,
   onKeyDown,
   onCreateChat,
   onToggleCollapse,
@@ -393,6 +433,7 @@ export function CanvasProjectNodeView({
         dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",
+        dropTarget && "is-drop-target",
       )}
       data-canvas-node-key={node.key}
       data-testid={`fungu-canvas-project-${
@@ -427,7 +468,7 @@ export function CanvasProjectNodeView({
           <Plus aria-hidden="true" />
         </button>
       ) : null}
-      {node.totalTaskCount > 0 ? (
+      {node.childCount > 0 ? (
         <button
           type="button"
           className={cn("fungu-canvas-count", collapsed && "is-collapsed")}
@@ -438,7 +479,7 @@ export function CanvasProjectNodeView({
           title={`${countLabel} · ${toggleLabel}`}
           onClick={(event) => {
             event.stopPropagation();
-            onToggleCollapse(node);
+            onToggleCollapse(node.key);
           }}
         >
           <span>{node.totalTaskCount}</span>
@@ -449,6 +490,9 @@ export function CanvasProjectNodeView({
           0
         </span>
       )}
+      {onEnter ? (
+        <CanvasEnterButton nodeKey={node.key} label={enterLabel} onEnter={onEnter} />
+      ) : null}
       <CanvasResizeHandles />
     </div>
   );

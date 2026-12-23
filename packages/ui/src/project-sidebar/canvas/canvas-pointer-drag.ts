@@ -35,7 +35,10 @@ export interface CanvasPointerDragHandlers {
   /** Ambang drag terlampaui: sembunyikan HUD sementara dan sejenisnya. */
   onThresholdCrossed(): void;
   onPanTo(point: CanvasPoint): void;
-  onNodeMove(key: string, point: CanvasPoint): void;
+  /** `client` = titik pointer di layar, untuk mencari node di bawah kursor. */
+  onNodeMove(key: string, point: CanvasPoint, client: CanvasPoint): void;
+  /** Node dilepas setelah digeser; dipanggil sebelum onEnd, tidak saat pointer dibatalkan. */
+  onNodeDrop(key: string): void;
   /** position null berarti hanya ukuran berubah (tepi timur/selatan). */
   onNodeResize(key: string, size: CanvasNodeSize, position: CanvasPoint | null): void;
   onEnd(): void;
@@ -135,10 +138,14 @@ export function startCanvasPointerDrag(
       handlers.onNodeResize(state.key, size, position);
       return;
     }
-    handlers.onNodeMove(state.key, {
-      x: state.startX + deltaX / cameraNow.k,
-      y: state.startY + deltaY / cameraNow.k,
-    });
+    handlers.onNodeMove(
+      state.key,
+      {
+        x: state.startX + deltaX / cameraNow.k,
+        y: state.startY + deltaY / cameraNow.k,
+      },
+      { x: moveEvent.clientX, y: moveEvent.clientY },
+    );
   };
 
   const finish = (pointerId: number) => {
@@ -148,7 +155,12 @@ export function startCanvasPointerDrag(
     if (!state.moved) handlers.onClick(state.mode, state.key);
   };
 
-  const onPointerUp = (upEvent: PointerEvent) => finish(upEvent.pointerId);
+  const onPointerUp = (upEvent: PointerEvent) => {
+    if (upEvent.pointerId === state.pointerId && state.moved && state.mode === "node" && state.key) {
+      handlers.onNodeDrop(state.key);
+    }
+    finish(upEvent.pointerId);
+  };
   const onPointerCancel = (cancelEvent: PointerEvent) => finish(cancelEvent.pointerId);
   const onBlur = () => {
     cleanup();

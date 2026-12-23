@@ -19,6 +19,7 @@ import type {
   CanvasModel,
   CanvasNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
+import type { CanvasTreeActions } from "@/project-sidebar/canvas/canvas-tree-actions.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 
@@ -29,6 +30,9 @@ export interface CanvasNodeInteractionsOptions {
   toggleDraftCard(node: CanvasDraftNode): void;
   startNoteEdit(note: CanvasNote): void;
   toggleCollapsed(key: string): void;
+  /** Fungu: pilihan saat ini; Tab/Enter hanya membuat kelompok bila node sudah dipilih. */
+  selectedKey: string | null;
+  treeActions: Pick<CanvasTreeActions, "createGroup" | "enterBranch" | "renameGroup">;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   setSelectedKey: Dispatch<SetStateAction<string | null>>;
   setSelectedProjectKey: Dispatch<SetStateAction<string | null>>;
@@ -49,10 +53,13 @@ export function useCanvasNodeInteractions({
   toggleDraftCard,
   startNoteEdit,
   toggleCollapsed,
+  selectedKey,
+  treeActions,
   onSelectTask,
   setSelectedKey,
   setSelectedProjectKey,
 }: CanvasNodeInteractionsOptions): CanvasNodeInteractions {
+  const { createGroup, enterBranch, renameGroup } = treeActions;
   const activateNode = useCallback(
     (node: CanvasNode) => {
       if (node.kind === "task") {
@@ -124,11 +131,16 @@ export function useCanvasNodeInteractions({
         startNoteEdit(node.note);
         return;
       }
+      // Fungu: klik ganda kelompok = ganti nama; melipatnya lewat pill jumlah.
+      if (node.kind === "group") {
+        renameGroup(node);
+        return;
+      }
       setSelectedKey(node.key);
       setSelectedProjectKey(node.key);
       toggleCollapsed(node.key);
     },
-    [modelRef, setSelectedKey, setSelectedProjectKey, startNoteEdit, toggleCollapsed],
+    [modelRef, renameGroup, setSelectedKey, setSelectedProjectKey, startNoteEdit, toggleCollapsed],
   );
 
   const handleNodeKeyDown = useCallback(
@@ -141,11 +153,40 @@ export function useCanvasNodeInteractions({
         startNoteEdit(node.note);
         return;
       }
+      // Fungu: pintasan pohon (docs/fungu/pohon-kanvas.md §Interaksi). Tab hanya diambil alih saat
+      // node sudah dipilih, supaya tanpa pilihan ia tetap memindahkan fokus keyboard.
+      if (node.kind === "group" || node.kind === "project") {
+        const selected = selectedKey === node.key;
+        if (event.altKey && event.key === "ArrowRight") {
+          event.preventDefault();
+          enterBranch(node.key);
+          return;
+        }
+        if (event.key === "Tab" && !event.shiftKey && selected) {
+          event.preventDefault();
+          createGroup(node.key);
+          return;
+        }
+        if (node.kind === "group" && event.key === "F2") {
+          event.preventDefault();
+          renameGroup(node);
+          return;
+        }
+        if (node.kind === "group" && event.key === "Enter" && selected) {
+          event.preventDefault();
+          const model = modelRef.current;
+          // Saudara dari cabang aktif akan berada di luar layar, jadi dibuat sebagai anak.
+          createGroup(
+            model?.branch === node.key ? node.key : (model?.tree.parentOf.get(node.key) ?? null),
+          );
+          return;
+        }
+      }
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       activateNode(node);
     },
-    [activateNode, startNoteEdit],
+    [activateNode, createGroup, enterBranch, modelRef, renameGroup, selectedKey, startNoteEdit],
   );
 
   return { activateNode, openDraftCard, handleDoubleClick, handleNodeKeyDown };

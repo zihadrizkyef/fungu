@@ -15,6 +15,8 @@ export function useTaskFocus(
   active: ActiveTaskRef | null,
   focusedTasks: readonly string[],
   setTaskFocused: (task: ProjectTask, focused: boolean) => void,
+  /** Fungu: chat baru buatan user, sebelum masuk fokus (docs/fungu/pohon-kanvas.md). */
+  onFreshTask?: (task: ProjectTask) => void,
 ) {
   const known = useRef<Set<string> | null>(null);
   const fresh = useRef(new Set<string>());
@@ -51,9 +53,10 @@ export function useTaskFocus(
       if (!fresh.current.has(key)) continue;
       if (!isActiveTask(created, active) && !created.worktreeRoot) continue;
       fresh.current.delete(key);
+      onFreshTask?.(created);
       setTaskFocused(created, true);
     }
-  }, [tree, loading, active, setTaskFocused]);
+  }, [tree, loading, active, onFreshTask, setTaskFocused]);
 
   // Chat yang diselesaikan saat sedang dibuka harus langsung hilang; pengecualian
   // "sedang dibuka" berlaku lagi hanya setelah user pindah lalu membukanya kembali.

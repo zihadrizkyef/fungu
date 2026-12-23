@@ -65,8 +65,11 @@ export function useDraftReadCard({
   );
 
   const readingDraftNode = useMemo(
-    () => (readDraftKey ? (model.drafts.find((node) => node.key === readDraftKey) ?? null) : null),
-    [model.drafts, readDraftKey],
+    () => {
+      const node = readDraftKey ? model.nodeByKey.get(readDraftKey) : undefined;
+      return node?.kind === "draft" ? node : null;
+    },
+    [model.nodeByKey, readDraftKey],
   );
 
   // Draf bisa hilang dari kanvas (dihapus/Urungkan di tempat lain, project tidak fokus):

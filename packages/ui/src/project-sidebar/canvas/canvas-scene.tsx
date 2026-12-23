@@ -1,8 +1,4 @@
-import {
-  Fragment,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 import { LayoutGrid, Maximize2, Minus, Plus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -12,6 +8,7 @@ import {
   canvasNoteEdgePath,
   firstPromptLine,
   type CanvasDraftNode,
+  type CanvasGroupNode,
   type CanvasModel,
   type CanvasNode,
   type CanvasNoteNode,
@@ -24,6 +21,8 @@ import {
   CanvasProjectNodeView,
   CanvasTaskNodeView,
 } from "@/project-sidebar/canvas/canvas-nodes.js";
+import { CanvasGroupNodeView } from "@/project-sidebar/canvas/canvas-group-node.js";
+import { canvasPath } from "@/project-sidebar/canvas/canvas-tree.js";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 
@@ -49,6 +48,10 @@ export interface CanvasSceneProps {
   /** Fungu: id catatan yang sedang diedit inline (docs/fungu/catatan-kanvas.md). */
   editingNoteId: string | null;
   menuNoteKey: string | null;
+  /** Fungu: kelompok yang namanya sedang diedit (docs/fungu/pohon-kanvas.md). */
+  editingGroupId: string | null;
+  /** Fungu: kelompok/project di bawah node yang sedang diseret; melepas = pindah induk. */
+  dropTargetKey: string | null;
 
   isTaskActive(task: ProjectTask): boolean;
   onNodeKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
@@ -57,7 +60,10 @@ export interface CanvasSceneProps {
   onOpenNoteMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasNoteNode): void;
   onNoteCommit(note: CanvasNote, text: string): void;
   onCreateChat?(node: CanvasProjectNode): void;
-  onToggleCollapse(node: CanvasProjectNode): void;
+  onToggleCollapse(key: string): void;
+  onEnterBranch(key: string): void;
+  onOpenGroupMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasNode): void;
+  onGroupNameCommit(node: CanvasGroupNode, name: string | null): void;
 }
 
 /**
@@ -83,6 +89,8 @@ export function CanvasScene({
   readingDraftKey,
   editingNoteId,
   menuNoteKey,
+  editingGroupId,
+  dropTargetKey,
 
   isTaskActive,
   onNodeKeyDown,
@@ -92,6 +100,9 @@ export function CanvasScene({
   onNoteCommit,
   onCreateChat,
   onToggleCollapse,
+  onEnterBranch,
+  onOpenGroupMenu,
+  onGroupNameCommit,
 }: CanvasSceneProps) {
   const { intl } = useZCodeIntl();
   const untitledLabel = intl.formatMessage({ id: "taskList.untitled" });
@@ -100,18 +111,36 @@ export function CanvasScene({
     id: "taskList.managedWorktreeLabel",
   });
 
-  const renderTask = (node: CanvasTaskNode, projectKeyValue: string) => {
+  /*
+   * Fungu: redup dan Nanti mengikuti pohon (docs/fungu/pohon-kanvas.md): menyorot satu node membuat
+   * semua di luar subtree-nya redup, dan project Nanti meredupkan seluruh turunannya.
+   */
+  const paths = new Map(model.nodes.map((node) => [node.key, canvasPath(model.tree, node.key)]));
+  const isOutsideSelection = (key: string) =>
+    selectedProjectKey !== null && !paths.get(key)?.includes(selectedProjectKey);
+  const isUnderLater = (key: string) =>
+    paths.get(key)?.some((ancestor) => laterProjectKeys?.has(ancestor)) ?? false;
+  const countLabelOf = (count: number) =>
+    intl.formatMessage(
+      { id: count === 1 ? "project.canvasChatCountOne" : "project.canvasChatCount" },
+      { count: String(count) },
+    );
+  const toggleLabelOf = (key: string) =>
+    intl.formatMessage({
+      id: collapsed.has(key) ? "project.canvasExpand" : "project.canvasCollapse",
+    });
+  const enterLabel = intl.formatMessage({ id: "project.canvasEnterBranch" });
+
+  const renderTask = (node: CanvasTaskNode) => {
     const active = isTaskActive(node.task);
-    const dim =
-      Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue) ||
-      readingDraftKey !== null;
+    const dim = isOutsideSelection(node.key) || readingDraftKey !== null;
     return (
       <CanvasTaskNodeView
         key={node.key}
         node={node}
         active={active}
         dim={dim}
-        later={(laterTaskKeys?.has(node.key) ?? false) || (laterProjectKeys?.has(projectKeyValue) ?? false)}
+        later={(laterTaskKeys?.has(node.key) ?? false) || isUnderLater(node.key)}
         selected={menuTaskKey === node.key}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
@@ -124,12 +153,12 @@ export function CanvasScene({
     );
   };
 
-  const renderDraft = (node: CanvasDraftNode, projectKeyValue: string) => {
+  const renderDraft = (node: CanvasDraftNode) => {
     // Draf sudah putus-putus; redup project Nanti memakai is-dim yang menang atas is-draft.
     // Saat kartu baca terbuka, hanya node yang dibaca yang tetap solid.
     const dim =
-      Boolean(selectedProjectKey && selectedProjectKey !== projectKeyValue) ||
-      (laterProjectKeys?.has(projectKeyValue) ?? false) ||
+      isOutsideSelection(node.key) ||
+      isUnderLater(node.key) ||
       (readingDraftKey !== null && readingDraftKey !== node.key);
     return (
       <CanvasDraftNodeView
@@ -148,17 +177,13 @@ export function CanvasScene({
 
   /**
    * Fungu: aturan redup catatan (docs/fungu/catatan-kanvas.md §Tampilan) — dipakai node dan garis
-   * putus-putusnya. Catatan bebas (`projectNodeKey === null`) tidak pernah redup; catatan yang
-   * menempel ikut redup saat project lain disorot atau project pemempelnya ditandai Nanti,
-   * sama seperti chat/draf di klaster itu.
+   * putus-putusnya. Catatan bebas di akar tidak pernah redup.
    */
-  const isNoteDimmed = (projectNodeKey: string | null) =>
-    projectNodeKey !== null &&
-    ((selectedProjectKey !== null && selectedProjectKey !== projectNodeKey) ||
-      (laterProjectKeys?.has(projectNodeKey) ?? false));
+  const isNoteDimmed = (key: string) =>
+    model.tree.parentOf.get(key) !== null && (isOutsideSelection(key) || isUnderLater(key));
 
   const renderNote = (node: CanvasNoteNode) => {
-    const dim = isNoteDimmed(node.projectNodeKey);
+    const dim = isNoteDimmed(node.key);
     return (
       <CanvasNoteNodeView
         key={node.key}
@@ -176,37 +201,104 @@ export function CanvasScene({
     );
   };
 
-  const renderProject = (node: CanvasProjectNode) => {    const name =
+  const renderProject = (node: CanvasProjectNode) => {
+    const name =
       node.kind === "unassigned"
         ? intl.formatMessage({ id: "project.canvasNoProject" })
         : node.name;
     return (
       <CanvasProjectNodeView
+        key={node.key}
         node={node}
         name={name}
-        countLabel={intl.formatMessage(
-          {
-            id:
-              node.totalTaskCount === 1 ? "project.canvasChatCountOne" : "project.canvasChatCount",
-          },
-          { count: String(node.totalTaskCount) },
-        )}
+        countLabel={countLabelOf(node.totalTaskCount)}
         newChatLabel={intl.formatMessage({ id: "project.canvasNewChat" })}
-        toggleLabel={intl.formatMessage({
-          id: collapsed.has(node.key) ? "project.canvasExpand" : "project.canvasCollapse",
-        })}
+        toggleLabel={toggleLabelOf(node.key)}
+        enterLabel={enterLabel}
         selected={selectedKey === node.key}
-        dim={
-          Boolean(selectedProjectKey && selectedProjectKey !== node.key) ||
-          readingDraftKey !== null
-        }
-        later={laterProjectKeys?.has(node.key) ?? false}
+        dim={isOutsideSelection(node.key) || readingDraftKey !== null}
+        later={isUnderLater(node.key)}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
+        dropTarget={dropTargetKey === node.key}
         collapsed={collapsed.has(node.key)}
+        {...(node.kind === "project" && model.branch !== node.key
+          ? { onEnter: onEnterBranch }
+          : {})}
         onKeyDown={onNodeKeyDown}
         {...(onCreateChat ? { onCreateChat } : {})}
         onToggleCollapse={onToggleCollapse}
+      />
+    );
+  };
+
+  const renderGroup = (node: CanvasGroupNode) => (
+    <CanvasGroupNodeView
+      key={node.key}
+      node={node}
+      countLabel={countLabelOf(node.totalTaskCount)}
+      toggleLabel={toggleLabelOf(node.key)}
+      enterLabel={enterLabel}
+      namePlaceholder={intl.formatMessage({ id: "project.canvasGroupPlaceholder" })}
+      selected={selectedKey === node.key}
+      dim={isOutsideSelection(node.key) || readingDraftKey !== null}
+      dragging={draggingKey === node.key}
+      resizing={resizingKey === node.key}
+      dropTarget={dropTargetKey === node.key}
+      collapsed={collapsed.has(node.key)}
+      editing={editingGroupId === node.group.id}
+      {...(model.branch !== node.key ? { onEnter: onEnterBranch } : {})}
+      onKeyDown={onNodeKeyDown}
+      onContextMenu={onOpenGroupMenu}
+      onToggleCollapse={onToggleCollapse}
+      onNameCommit={onGroupNameCommit}
+    />
+  );
+
+  const renderNode = (node: CanvasNode) => {
+    switch (node.kind) {
+      case "group":
+        return renderGroup(node);
+      case "task":
+        return renderTask(node);
+      case "draft":
+        return renderDraft(node);
+      case "note":
+        return renderNote(node);
+      default:
+        return renderProject(node);
+    }
+  };
+
+  const renderEdge = (node: CanvasNode) => {
+    const parentKey = model.tree.parentOf.get(node.key);
+    const parent = parentKey ? model.nodeByKey.get(parentKey) : undefined;
+    if (!parent) return null;
+    if (node.kind === "note") {
+      // Garis putus-putus tipis tanpa panah (docs/fungu/catatan-kanvas.md §Tampilan).
+      return (
+        <path
+          key={`edge-${node.key}`}
+          className={cn("fungu-canvas-edge is-note", isNoteDimmed(node.key) && "is-dim")}
+          d={canvasNoteEdgePath(parent, node)}
+        />
+      );
+    }
+    const later = isUnderLater(node.key) || (node.kind === "task" && laterTaskKeys?.has(node.key));
+    // Garis ke draf yang dibaca tetap terang (mockup flow A).
+    const dim =
+      isOutsideSelection(node.key) || (readingDraftKey !== null && readingDraftKey !== node.key);
+    return (
+      <path
+        key={`edge-${node.key}`}
+        className={cn(
+          "fungu-canvas-edge",
+          node.kind === "draft" && "is-draft",
+          later && "is-later",
+          dim && "is-dim",
+        )}
+        d={canvasEdgePath(parent, node)}
+        markerEnd={`url(#${markerId})`}
       />
     );
   };
@@ -240,67 +332,10 @@ export function CanvasScene({
             <path d="M0,0.6 L9,5 L0,9.4 Z" fill="var(--fungu-canvas-edge-arrow)" />
           </marker>
         </defs>
-        {model.projects.map((project) => {
-          const dim =
-            Boolean(selectedProjectKey && selectedProjectKey !== project.key) ||
-            readingDraftKey !== null;
-          const projectLater = laterProjectKeys?.has(project.key) ?? false;
-          return (
-            <Fragment key={`edges-${project.key}`}>
-              {project.tasks.map((task) => (
-                <path
-                  key={`edge-${task.key}`}
-                  className={cn(
-                    "fungu-canvas-edge",
-                    (projectLater || laterTaskKeys?.has(task.key)) && "is-later",
-                    dim && "is-dim",
-                  )}
-                  d={canvasEdgePath(project, task)}
-                  markerEnd={`url(#${markerId})`}
-                />
-              ))}
-              {project.drafts.map((draft) => (
-                <path
-                  key={`edge-${draft.key}`}
-                  className={cn(
-                    "fungu-canvas-edge is-draft",
-                    projectLater && "is-later",
-                    // Garis ke draf yang dibaca tetap terang (mockup flow A).
-                    dim && readingDraftKey !== draft.key && "is-dim",
-                  )}
-                  d={canvasEdgePath(project, draft)}
-                  markerEnd={`url(#${markerId})`}
-                />
-              ))}
-            </Fragment>
-          );
-        })}
-        {/* Fungu: garis project → catatan putus-putus tipis tanpa panah (docs/fungu/catatan-kanvas.md). */}
-        {model.notes.map((note) => {
-          const project = note.projectNodeKey
-            ? (model.nodeByKey.get(note.projectNodeKey) ?? null)
-            : null;
-          if (!project || project.kind !== "project") return null;
-          // Garis ikut redup bersama nodenya (mode sorot maupun tanda Nanti project).
-          const dim = isNoteDimmed(project.key);
-          return (
-            <path
-              key={`edge-${note.key}`}
-              className={cn("fungu-canvas-edge is-note", dim && "is-dim")}
-              d={canvasNoteEdgePath(project, note)}
-            />
-          );
-        })}
+        {model.nodes.map(renderEdge)}
       </svg>
 
-      {model.projects.map((project) => (
-        <Fragment key={project.key}>
-          {renderProject(project)}
-          {project.tasks.map((task) => renderTask(task, project.key))}
-          {project.drafts.map((draft) => renderDraft(draft, project.key))}
-        </Fragment>
-      ))}
-      {model.notes.map(renderNote)}
+      {model.nodes.map(renderNode)}
     </div>
   );
 }

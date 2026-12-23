@@ -17,7 +17,10 @@ export interface CanvasStoredState {
   positions: CanvasPositions;
   sizes: CanvasSizes;
   collapsed: string[];
+  /** Kamera tampilan Semua. */
   camera: CanvasCamera | null;
+  /** Fungu: kamera per cabang (docs/fungu/pohon-kanvas.md §Aturan cabang). */
+  branchCameras: Record<string, CanvasCamera>;
 }
 
 /**
@@ -62,6 +65,16 @@ function readCamera(value: unknown): CanvasCamera | null {
   return { x: value.x, y: value.y, k: value.k };
 }
 
+function readCameras(value: unknown): Record<string, CanvasCamera> {
+  if (!isRecord(value)) return {};
+  const cameras: Record<string, CanvasCamera> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    const camera = readCamera(raw);
+    if (camera) cameras[key] = camera;
+  }
+  return cameras;
+}
+
 function readSizes(value: unknown): CanvasSizes {
   if (!isRecord(value)) return {};
   const sizes: CanvasSizes = {};
@@ -93,6 +106,7 @@ function parseStoredState(raw: string | null): CanvasStoredState | null {
       sizes: readSizes(parsed.sizes),
       collapsed: readCollapsed(parsed.collapsed),
       camera: readCamera(parsed.camera),
+      branchCameras: readCameras(parsed.branchCameras),
     };
   } catch {
     return null;
@@ -123,14 +137,14 @@ export function readCanvasState(
   legacyKeys: readonly string[] = [],
 ): CanvasStoredState {
   const storage = getSafeLocalStorage();
-  if (!storage) return { positions: {}, sizes: {}, collapsed: [], camera: null };
+  if (!storage) return { positions: {}, sizes: {}, collapsed: [], camera: null, branchCameras: {} };
   const scoped = readStoredState(storage, storageKey(scopeKey));
   if (scoped) return scoped;
   for (const legacyKey of legacyKeys) {
     const legacy = readStoredState(storage, `${LEGACY_CANVAS_STORAGE_KEY_PREFIX}${legacyKey}`);
     if (legacy) return { ...legacy, camera: null };
   }
-  return { positions: {}, sizes: {}, collapsed: [], camera: null };
+  return { positions: {}, sizes: {}, collapsed: [], camera: null, branchCameras: {} };
 }
 
 export function writeCanvasState(scopeKey: string, state: CanvasStoredState): void {
@@ -144,6 +158,7 @@ export function writeCanvasState(scopeKey: string, state: CanvasStoredState): vo
         sizes: state.sizes,
         collapsed: state.collapsed,
         camera: state.camera,
+        branchCameras: state.branchCameras,
       }),
     );
   } catch {

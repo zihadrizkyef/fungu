@@ -74,7 +74,8 @@
    mengembalikan posisi dan ukuran ke otomatis.
 5. **Warna (default):** otomatis menurut jenis dan status — belum ada pemilih warna manual seperti
    palet Obsidian. Project zaitun, chat amber; status tampil sebagai titik/border.
-6. **Garis:** hanya relasi struktur: project → chat. Tidak ada garis antar-chat.
+6. **Garis:** hanya relasi struktur: induk → anak (kelompok, project, chat; lihat
+   [pohon-kanvas.md](pohon-kanvas.md)). Tidak ada garis antar-chat.
 
 ## Pemetaan data
 
@@ -115,7 +116,7 @@ Tidak ada kolom baru di tabel upstream.
 | Klik kanan latar kanvas | Buka menu kanvas di titik kursor: **Fokus...** (membuka dialog Fokus). Menu juga dibuka dari klik kanan node Tanpa proyek. Klik kanan pada tombol/HUD/toolbar tidak membuka menu ini. 2026-12-04; **Fokus** diberi elipsis 2026-12-08 karena membuka dialog. 2026-12-11: semua item menu kanvas (chat, project, draf, catatan, latar) wajib punya icon lucide ukuran `size-3.5`; item tanpa icon dianggap tidak konsisten. Urutan item tidak berubah. **Tambah project dihapus 2026-12-13** — membuat project tetap dari daftar sidebar atau dialog Fokus. |
 | Klik kanan node chat | Buka menu aksi node chat di titik kursor: **Selesaikan chat** (paling atas, keluar fokus, ada Urungkan), **Ganti nama** (dialog rename yang sama dengan baris sidebar), **Arsipkan chat** (keluar dari kanvas). Menu juga bisa dibuka dari keyboard lewat tombol Menu/Shift+F10 saat node fokus (diposisikan di sudut node). Menutup saat klik luar, pan/zoom, atau Esc. Selama menu terbuka node itu tampil terpilih (solid) sebagai penanda target; begitu menu dipilih atau ditutup, tampilan kembali semula karena penanda terpilih hanya milik sesi aktif di panel kanan (klik kanan tidak mengubah pilihan, 2026-12-04). Membuka chat tetap lewat klik node, jadi tidak ada item "Buka chat". 2026-12-04: node project punya menu `Lepas fokus`, latar kanvas punya menu `Fokus...` + `Tambah project` (lihat baris di atas; `Tambah project` dihapus 2026-12-13). 2026-12-03: tombol `⋯` di node chat dihapus, diganti klik kanan. |
 | Menu node chat: **Tandai nanti** / **Fokuskan lagi** | Item tepat di bawah **Selesai chat**. Mengubah tanda Nanti saja (node tetap di kanvas dan diredupkan, lihat [chat-nanti.md](chat-nanti.md)); tidak mengubah daftar fokus. 2026-12-04. |
-| Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. |
+| Seret node | Pindahkan bebas; garis mengikuti; posisi disimpan. Turunan node ikut bergeser, dan melepasnya di atas kelompok/project memindahkan induknya ([pohon-kanvas.md](pohon-kanvas.md)). |
 | Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
 | Seret latar | Geser kamera. |
 | Klik latar (bukan node) | Menyembunyikan panel chat memakai fungsi yang sama dengan tombol X di kartu chat (`hideChatPanel` di Shell). Hanya saat X tampil: panel chat terbuka dan tidak sedang full view. Klik node tidak menyembunyikan panel (membuka chat menampilkannya lagi). Animasi geser memakai `transform` (bukan lebar) supaya isi chat tidak di-layout ulang tiap frame. |

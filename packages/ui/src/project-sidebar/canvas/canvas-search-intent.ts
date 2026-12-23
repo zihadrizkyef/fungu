@@ -9,6 +9,8 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { logger } from "@/logger.js";
+import { projectKey } from "@/project-sidebar/view.js";
+import { useCanvasTreeStore } from "@/project-sidebar/canvas/canvas-tree-store.js";
 import type {
   ProjectTask,
   ProjectTree,
@@ -126,5 +128,7 @@ export function useCanvasSearchIntent({
     }
     setProjectFocused(project, true);
     if (pending.kind === "new-chat") createTaskInProject(project);
+    // Fungu: project bisa berada di luar cabang aktif (docs/fungu/pohon-kanvas.md §Aturan cabang, 6).
+    else useCanvasTreeStore.getState().requestReveal(projectKey(project));
   }, [createTaskInProject, loading, pending, setProjectFocused, setTaskFocused, tree]);
 }

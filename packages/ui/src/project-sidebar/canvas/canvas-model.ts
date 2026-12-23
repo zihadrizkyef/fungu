@@ -1,8 +1,8 @@
-import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar/contract.js";
-import { taskFocusKey } from "@/project-sidebar/focus.js";
-import { compareProjectTaskRows, projectKey } from "@/project-sidebar/view.js";
+import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
 import { getTaskListAttention, isTaskListRowActive } from "@/v4/taskListRowActivity.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
+import type { CanvasTree } from "@/project-sidebar/canvas/canvas-tree.js";
+import type { CanvasGroup } from "@/project-sidebar/canvas/canvas-tree-store.js";
 import { draftProjectKey, type PromptDraft } from "@/store/promptDraftStore.js";
 
 /** Synthetic node; its key never collides with project/task storage keys. */
@@ -16,16 +16,14 @@ export const CANVAS_SIZES = {
   taskGap: 6,
   blockGap: 40,
   projectX: 20,
-  taskX: 244,
+  /** Fungu: pohon kanvas (docs/fungu/pohon-kanvas.md §Tata letak). */
+  groupHeight: 42,
+  levelGap: 54,
+  branchGap: 18,
   /** Fungu: ukuran awal catatan (docs/fungu/catatan-kanvas.md). */
   noteWidth: 220,
   noteHeight: 96,
 } as const;
-
-/** Fungu: catatan project diletakkan di kiri node project dengan jarak ini (px kanvas). */
-export const CANVAS_NOTE_LEFT_GAP = 50;
-/** Fungu: jarak antar catatan yang menumpuk di project yang sama. */
-export const CANVAS_NOTE_STACK_GAP = 14;
 
 export type CanvasTaskStatus = "idle" | "running" | "attention" | "error";
 
@@ -63,6 +61,8 @@ export interface CanvasTaskNode {
   task: ProjectTask;
   status: CanvasTaskStatus;
   unread: boolean;
+  /** Fungu: nama project asli bila chat diletakkan di luar project itu; selain itu null. */
+  ownerName: string | null;
   x: number;
   y: number;
   width: number;
@@ -84,39 +84,49 @@ export interface CanvasDraftNode {
   height: number;
 }
 
-export interface CanvasProjectNode {
-  kind: "project" | "unassigned";
+interface CanvasHolderNode {
   key: string;
   name: string;
-  project: VirtualProject | null;
-  /** Visible tasks only; a collapsed project keeps them in totalTaskCount. */
-  tasks: CanvasTaskNode[];
-  /** Fungu: draf milik project ini, sesudah chat-nya; ikut disembunyikan saat dilipat. */
-  drafts: CanvasDraftNode[];
+  /** Jumlah chat di seluruh turunan, termasuk yang sedang dilipat. */
   totalTaskCount: number;
-  hasRunning: boolean;
+  /** Jumlah anak langsung; 0 = tidak ada yang bisa dilipat. */
+  childCount: number;
   hasAttention: boolean;
-  hasUnread: boolean;
   x: number;
   y: number;
   width: number;
   height: number;
 }
 
-export type CanvasNode = CanvasProjectNode | CanvasTaskNode | CanvasDraftNode | CanvasNoteNode;
+export interface CanvasProjectNode extends CanvasHolderNode {
+  kind: "project" | "unassigned";
+  project: VirtualProject | null;
+}
+
+/** Fungu: kelompok buatan user (docs/fungu/pohon-kanvas.md); murni susunan tampilan. */
+export interface CanvasGroupNode extends CanvasHolderNode {
+  kind: "group";
+  /** `group:<id>`. */
+  key: string;
+  group: CanvasGroup;
+}
+
+export type CanvasNode =
+  | CanvasGroupNode
+  | CanvasProjectNode
+  | CanvasTaskNode
+  | CanvasDraftNode
+  | CanvasNoteNode;
 
 /**
  * Fungu: catatan kanvas (docs/fungu/catatan-kanvas.md). Node ini murni tampilan user: bukan chat,
- * bukan draf, dan tidak pernah menyentuh Host/CLI. Posisi/ukuran ada di record catatan, jadi
- * `Rapikan` tidak memindahkannya.
+ * bukan draf, dan tidak pernah menyentuh Host/CLI. Posisi/ukuran ada di record catatan.
  */
 export interface CanvasNoteNode {
   kind: "note";
   /** `note:<id>`; tidak bentrok dengan projectKey/taskFocusKey/draft:<id>. */
   key: string;
   note: CanvasNote;
-  /** Kunci node project tempat catatan menempel; null = catatan bebas. */
-  projectNodeKey: string | null;
   x: number;
   y: number;
   width: number;
@@ -124,15 +134,22 @@ export interface CanvasNoteNode {
 }
 
 export interface CanvasModel {
+  /** Node yang digambar, induk selalu sebelum anaknya. */
+  nodes: CanvasNode[];
+  /** Node project dan Tanpa proyek yang digambar. */
   projects: CanvasProjectNode[];
-  /** Visible task nodes, in render order. */
-  tasks: CanvasTaskNode[];
-  /** Fungu: visible draft nodes, in render order. */
-  drafts: CanvasDraftNode[];
-  /** Fungu: visible note nodes (bebas + yang project-nya tampil). */
+  /** Fungu: node catatan yang digambar. */
   notes: CanvasNoteNode[];
-  totalTaskCount: number;
+  /** Node yang digambar menurut kunci. */
   nodeByKey: Map<string, CanvasNode>;
+  /** Pohon lengkap, termasuk yang dilipat atau di luar cabang aktif. */
+  tree: CanvasTree;
+  /** Semua node di pohon; x/y hanya bermakna untuk node yang juga ada di `nodeByKey`. */
+  allNodes: ReadonlyMap<string, CanvasNode>;
+  /** Cabang yang benar-benar tampil; null = Semua. */
+  branch: string | null;
+  /** Chat di luar cabang yang butuh user. */
+  outsideAttention: CanvasTaskNode[];
 }
 
 export interface CanvasBounds {
@@ -164,266 +181,12 @@ export function canvasDraftGroupKey(draft: Pick<PromptDraft, "hostId" | "project
   return draft.projectId === null ? CANVAS_UNASSIGNED_KEY : draftProjectKey(draft);
 }
 
-function groupTasks(
-  tree: ProjectTree,
-  projectNodes: CanvasProjectNode[],
-): { byProject: Map<string, ProjectTask[]>; unassigned: ProjectTask[] } {
-  const projectKeys = new Set(projectNodes.map((node) => node.key));
-  const byProject = new Map<string, ProjectTask[]>();
-  const unassigned: ProjectTask[] = [];
-  for (const task of tree.tasks) {
-    if (task.archived) continue;
-    if (task.projectId === null) {
-      unassigned.push(task);
-      continue;
-    }
-    const key = projectKey({ id: task.projectId, hostId: task.hostId });
-    if (!projectKeys.has(key)) {
-      // A focused task whose project row is gone (removed project, stale focus) still
-      // stays reachable on the canvas instead of silently disappearing.
-      unassigned.push(task);
-      continue;
-    }
-    const current = byProject.get(key);
-    if (current) current.push(task);
-    else byProject.set(key, [task]);
-  }
-  for (const tasks of byProject.values()) {
-    tasks.sort((left, right) => compareProjectTaskRows(left, right, "project"));
-  }
-  unassigned.sort((left, right) => compareProjectTaskRows(left, right, "project"));
-  return { byProject, unassigned };
-}
-
-function createTaskNode(task: ProjectTask, x: number, y: number): CanvasTaskNode {
-  return {
-    kind: "task",
-    key: taskFocusKey(task),
-    task,
-    status: canvasTaskStatus(task),
-    unread: Boolean(task.unreadAt),
-    x,
-    y,
-    width: CANVAS_SIZES.taskWidth,
-    height: CANVAS_SIZES.taskHeight,
-  };
-}
-
-function createDraftNode(draft: PromptDraft, x: number, y: number): CanvasDraftNode {
-  return {
-    kind: "draft",
-    key: `draft:${draft.id}`,
-    draft,
-    x,
-    y,
-    width: CANVAS_SIZES.taskWidth,
-    height: CANVAS_SIZES.taskHeight,
-  };
-}
-
-function applyLayout(node: CanvasNode, positions: CanvasPositions, sizes: CanvasSizes): void {
-  const stored = positions[node.key];
-  if (stored) {
-    node.x = stored.x;
-    node.y = stored.y;
-  }
-  const storedSize = sizes[node.key];
-  if (storedSize) {
-    // Ukuran dari storage divalidasi ulang: data lama/rusak tidak boleh membuat node
-    // tak terlihat atau menutupi seluruh kanvas.
-    const size = clampCanvasNodeSize(storedSize.width, storedSize.height);
-    node.width = size.width;
-    node.height = size.height;
-  }
-}
-
-/**
- * Builds the canvas projection from the focus-filtered sidebar tree.
- *
- * Layout is a horizontal tree: project column → chat column. Setiap project (dan node
- * Tanpa proyek) menjadi akar kolom chat-nya; tidak ada node akar sintetis. Stored drag
- * positions are applied on top; they never change focus, ownership, or order.
- *
- * Fungu: draf prompt (docs/fungu/draft-prompt.md §2) ikut di kolom chat, sesudah chat
- * project-nya. Draf untuk project yang tidak sedang difokuskan tidak ditampilkan.
- */
-export function buildCanvasModel(
-  tree: ProjectTree,
-  projects: readonly VirtualProject[],
-  collapsed: ReadonlySet<string>,
-  positions: CanvasPositions,
-  sizes: CanvasSizes,
-  drafts: readonly PromptDraft[] = [],
-  notes: readonly CanvasNote[] = [],
-  /**
-   * Fungu: semua project milik Host (bukan hanya yang difokuskan). Dipakai membedakan project
-   * yang hanya lepas fokus (catatan ikut tersembunyi) dari project yang sudah dihapus (catatan
-   * tampil sebagai catatan bebas). Tanpa prop ini perilaku lama dipertahankan: tersembunyi.
-   */
-  knownProjectIds?: ReadonlySet<string>,
-): CanvasModel {
-  const projectNodes: CanvasProjectNode[] = projects.map((project) => ({
-    kind: "project",
-    key: projectKey(project),
-    name: project.name,
-    project,
-    tasks: [],
-    drafts: [],
-    totalTaskCount: 0,
-    hasRunning: false,
-    hasAttention: false,
-    hasUnread: false,
-    x: 0,
-    y: 0,
-    width: CANVAS_SIZES.projectWidth,
-    height: CANVAS_SIZES.projectHeight,
-  }));
-
-  const { byProject, unassigned } = groupTasks(tree, projectNodes);
-  const projectKeys = new Set(projectNodes.map((node) => node.key));
-  const draftsByGroup = new Map<string, PromptDraft[]>();
-  for (const draft of drafts) {
-    const key = canvasDraftGroupKey(draft);
-    // Draf untuk project yang tidak ada di kanvas (tidak difokuskan) tidak ditampilkan.
-    if (key !== CANVAS_UNASSIGNED_KEY && !projectKeys.has(key)) continue;
-    const current = draftsByGroup.get(key);
-    if (current) current.push(draft);
-    else draftsByGroup.set(key, [draft]);
-  }
-  const groups: Array<{
-    node: CanvasProjectNode;
-    tasks: ProjectTask[];
-    kind: CanvasProjectNode["kind"];
-    name: string;
-  }> = projectNodes.map((node) => ({
-    node,
-    tasks: byProject.get(node.key) ?? [],
-    kind: node.kind,
-    name: node.name,
-  }));
-  if (unassigned.length > 0 || draftsByGroup.has(CANVAS_UNASSIGNED_KEY)) {
-    groups.push({
-      node: {
-        kind: "unassigned",
-        key: CANVAS_UNASSIGNED_KEY,
-        name: "",
-        project: null,
-        tasks: [],
-        drafts: [],
-        totalTaskCount: 0,
-        hasRunning: false,
-        hasAttention: false,
-        hasUnread: false,
-        x: 0,
-        y: 0,
-        width: CANVAS_SIZES.projectWidth,
-        height: CANVAS_SIZES.projectHeight,
-      },
-      tasks: unassigned,
-      kind: "unassigned",
-      name: "",
-    });
-  }
-
-  const taskNodes: CanvasTaskNode[] = [];
-  const draftNodes: CanvasDraftNode[] = [];
-  const stride = CANVAS_SIZES.taskHeight + CANVAS_SIZES.taskGap;
-  let y = 0;
-  for (const group of groups) {
-    const { node, tasks } = group;
-    node.kind = group.kind;
-    node.name = group.name;
-    node.totalTaskCount = tasks.length;
-    node.hasAttention = tasks.some((task) => canvasTaskStatus(task) === "attention");
-    node.hasRunning = tasks.some((task) => canvasTaskStatus(task) === "running");
-    node.hasUnread = tasks.some((task) => Boolean(task.unreadAt));
-    node.x = CANVAS_SIZES.projectX;
-    node.y = y;
-
-    const isCollapsed = collapsed.has(node.key);
-    const visibleTasks = isCollapsed ? [] : tasks;
-    node.tasks = visibleTasks.map((task, index) => {
-      const taskNode = createTaskNode(task, CANVAS_SIZES.taskX, y + index * stride);
-      taskNodes.push(taskNode);
-      return taskNode;
-    });
-
-    // Fungu: draf dijajar sesudah chat dengan stride yang sama, jadi kolom tetap satu daftar.
-    const visibleDrafts = isCollapsed ? [] : (draftsByGroup.get(node.key) ?? []);
-    node.drafts = visibleDrafts.map((draft, index) => {
-      const draftNode = createDraftNode(
-        draft,
-        CANVAS_SIZES.taskX,
-        y + (visibleTasks.length + index) * stride,
-      );
-      draftNodes.push(draftNode);
-      return draftNode;
-    });
-
-    const columnCount = visibleTasks.length + visibleDrafts.length;
-    const taskColumnHeight = columnCount ? columnCount * stride - CANVAS_SIZES.taskGap : 0;
-    const blockHeight = Math.max(CANVAS_SIZES.projectHeight, taskColumnHeight);
-    y += blockHeight + CANVAS_SIZES.blockGap;
-  }
-
-  for (const node of [...groups.map((group) => group.node), ...taskNodes, ...draftNodes]) {
-    applyLayout(node, positions, sizes);
-  }
-
-  // Fungu: catatan (docs/fungu/catatan-kanvas.md). Satu Host = satu daftar project, jadi
-  // projectId unik di sini. Catatan yang project-nya tidak tampil karena hanya lepas fokus atau
-  // dilipat ikut tersembunyi tanpa membuang datanya; catatan yang project-nya sudah dihapus tetap
-  // tampil sebagai catatan bebas ber-posisi lama supaya bisa dilepas/ditempel ulang.
-  // Catatan bebas selalu tampil.
-  const projectNodeById = new Map<string, CanvasProjectNode>();
-  for (const group of groups) {
-    if (group.node.project) projectNodeById.set(group.node.project.id, group.node);
-  }
-  const noteNodes: CanvasNoteNode[] = [];
-  for (const note of notes) {
-    const attached = note.projectId ? (projectNodeById.get(note.projectId) ?? null) : null;
-    if (note.projectId && !attached) {
-      // Project tidak ada di kanvas: sembunyikan bila masih terdaftar di Host; tampilkan sebagai
-      // catatan bebas bila sudah dihapus. Tanpa `knownProjectIds` perilaku lama (tersembunyi).
-      if (!knownProjectIds || knownProjectIds.has(note.projectId)) continue;
-    }
-    if (attached && collapsed.has(attached.key)) continue;
-    const size = clampCanvasNodeSize(note.width, note.height);
-    noteNodes.push({
-      kind: "note",
-      key: `note:${note.id}`,
-      note,
-      projectNodeKey: attached ? attached.key : null,
-      x: note.x,
-      y: note.y,
-      width: size.width,
-      height: size.height,
-    });
-  }
-
-  const nodeByKey = new Map<string, CanvasNode>();
-  for (const group of groups) nodeByKey.set(group.node.key, group.node);
-  for (const task of taskNodes) nodeByKey.set(task.key, task);
-  for (const draft of draftNodes) nodeByKey.set(draft.key, draft);
-  for (const note of noteNodes) nodeByKey.set(note.key, note);
-
-  return {
-    projects: groups.map((group) => group.node),
-    tasks: taskNodes,
-    drafts: draftNodes,
-    notes: noteNodes,
-    totalTaskCount: groups.reduce((total, group) => total + group.node.totalTaskCount, 0),
-    nodeByKey,
-  };
-}
-
 export function canvasBounds(model: CanvasModel): CanvasBounds {
-  const nodes: CanvasNode[] = [...model.projects, ...model.tasks, ...model.drafts, ...model.notes];
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
-  for (const node of nodes) {
+  for (const node of model.nodes) {
     minX = Math.min(minX, node.x);
     minY = Math.min(minY, node.y);
     maxX = Math.max(maxX, node.x + node.width);

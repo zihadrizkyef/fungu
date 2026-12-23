@@ -1,0 +1,98 @@
+/**
+ * Fungu: chat dan project baru masuk ke cabang yang sedang dibuka (docs/fungu/pohon-kanvas.md
+ * §Aturan cabang, 4). Dipanggil ProjectSidebar karena di sanalah chat/project baru dikenali.
+ */
+import { useCallback, useEffect, useRef } from "react";
+import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
+import { taskFocusKey, taskProjectKey } from "@/project-sidebar/focus.js";
+import { projectKey } from "@/project-sidebar/view.js";
+import {
+  canvasGroupKey,
+  selectCanvasParents,
+  useCanvasTreeStore,
+} from "@/project-sidebar/canvas/canvas-tree-store.js";
+
+/** Apakah `key` atau salah satu leluhur tersimpannya adalah `ancestor`. */
+function isPlacedUnder(
+  parents: Readonly<Record<string, string | null>>,
+  key: string | null,
+  ancestor: string,
+): boolean {
+  const seen = new Set<string>();
+  let current = key;
+  while (current !== null && !seen.has(current)) {
+    if (current === ancestor) return true;
+    seen.add(current);
+    current = parents[current] ?? null;
+  }
+  return false;
+}
+
+export function useCanvasBranchAdoption({
+  scope,
+  tree,
+  loading,
+  focusedProjects,
+}: {
+  scope: string;
+  tree: ProjectTree;
+  loading: boolean;
+  focusedProjects: readonly string[];
+}): (task: ProjectTask) => void {
+  const focusedRef = useRef(focusedProjects);
+  focusedRef.current = focusedProjects;
+
+  const adopt = useCallback(
+    (key: string, defaultParent: string | null, requested: string | null) => {
+      const store = useCanvasTreeStore.getState();
+      const parents = selectCanvasParents(store, scope);
+      if (parents[key] !== undefined) return;
+      const target = requested ?? store.branches[scope] ?? null;
+      if (target === null) return;
+      // Cabang tersimpan bisa sedang tidak tampil (project lepas fokus); jangan taruh node di sana.
+      const shown =
+        focusedRef.current.includes(target) ||
+        store.groups.some((group) => canvasGroupKey(group.id) === target);
+      if (!shown) return;
+      // Sudah berada di cabang lewat project-nya: biarkan di tempat bawaannya.
+      if (requested === null && isPlacedUnder(parents, defaultParent, target)) return;
+      store.setParent(scope, key, target);
+    },
+    [scope],
+  );
+
+  const knownProjects = useRef<Set<string> | null>(null);
+  const previousFocused = useRef(new Set(focusedProjects));
+  useEffect(() => {
+    if (loading) return;
+    const keys = tree.projects.map(projectKey);
+    const known = knownProjects.current;
+    const before = previousFocused.current;
+    const focused = new Set(focusedProjects);
+    if (known === null) {
+      knownProjects.current = new Set(keys);
+      previousFocused.current = focused;
+      return;
+    }
+    for (const key of keys) {
+      if (known.has(key) || !focused.has(key)) continue;
+      known.add(key);
+      // Project remote yang baru terhubung juga "baru" di tree, tetapi sudah difokuskan sejak dulu.
+      // Jendela lain menerima fokus lewat event storage; hanya jendela yang dipakai user menempatkan.
+      if (!before.has(key) && document.hasFocus()) adopt(key, null, null);
+    }
+    previousFocused.current = focused;
+  }, [adopt, focusedProjects, loading, tree.projects]);
+
+  return useCallback(
+    (task: ProjectTask) => {
+      const owner = taskProjectKey(task);
+      const pending = useCanvasTreeStore.getState().takePendingChat();
+      // Draf chat bisa ditinggalkan lalu user membuat chat lain; project yang berbeda berarti
+      // permintaan "Chat baru di sini" itu bukan untuk chat ini.
+      const requested = pending && pending.projectKey === owner ? pending.parent : null;
+      adopt(taskFocusKey(task), owner, requested);
+    },
+    [adopt],
+  );
+}

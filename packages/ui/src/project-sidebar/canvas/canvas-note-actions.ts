@@ -5,35 +5,27 @@
  * (buat, edit inline, hapus + Urungkan) ada di satu tempat. Catatan tidak pernah menyentuh Host,
  * CLI, mesin luar, atau draf prompt: hanya store lokal di laptop ini.
  */
-import { useCallback, useMemo, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import {
-  CANVAS_NOTE_LEFT_GAP,
-  CANVAS_NOTE_STACK_GAP,
   CANVAS_SIZES,
+  type CanvasNode,
   type CanvasPoint,
-  type CanvasProjectNode,
 } from "@/project-sidebar/canvas/canvas-model.js";
-import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
 import {
   useCanvasNoteStore,
   type CanvasNote,
 } from "@/project-sidebar/canvas/canvas-note-store.js";
-import { CANVAS_VIEW_PADDING_PX } from "@/project-sidebar/canvas/canvas-view-config.js";
+import { useCanvasTreeStore } from "@/project-sidebar/canvas/canvas-tree-store.js";
 
 export interface CanvasNoteActionsOptions {
   /** Scope kanvas = Host, nilai yang sama dengan kunci tata letak. */
   storageScope: string;
-  containerRef: RefObject<HTMLDivElement | null>;
-  /** Dibaca lewat ref supaya callback konstan; kamera berubah tanpa memicu render ulang aksi. */
-  cameraRef: RefObject<CanvasCamera>;
-  commitCamera(next: CanvasCamera): void;
-  /** Menandai kamera sudah diatur user supaya fit otomatis tidak menimpa geseran kamera. */
-  markUserAdjusted(): void;
-  markSceneMoving(): void;
-  collapsedRef: RefObject<Set<string>>;
-  setCollapsed: Dispatch<SetStateAction<Set<string>>>;
+  /** Membuka lipatan induk supaya catatan baru langsung terlihat. */
+  expand(keys: readonly string[]): void;
+  /** Menggeser kamera seperlunya begitu node digambar. */
+  reveal(key: string): void;
   setSelectedKey: Dispatch<SetStateAction<string | null>>;
   setSelectedProjectKey: Dispatch<SetStateAction<string | null>>;
 }
@@ -44,12 +36,10 @@ export interface CanvasNoteActions {
   editingNoteId: string | null;
   /** Catatan hilang dari model (project lepas fokus/dilipat, atau dihapus): keluar dari mode edit. */
   clearEditingNote(): void;
-  /** Catatan bebas memakai `world` (titik kursor); catatan project ditaruh di kiri node project. */
-  createNote(projectNode: CanvasProjectNode | null, world?: CanvasPoint): void;
+  /** Dengan `world` catatan berada di titik kursor; tanpa itu mengikuti susunan induknya. */
+  createNote(parent: CanvasNode | null, world?: CanvasPoint): void;
   startNoteEdit(note: CanvasNote): void;
   commitNoteEdit(note: CanvasNote, text: string): void;
-  /** Lepas (`null`) atau tempel catatan ke project; posisi catatan tidak dipindah. */
-  setNoteProject(note: CanvasNote, projectId: string | null): void;
   deleteNote(note: CanvasNote): void;
 }
 
@@ -60,13 +50,8 @@ function releaseSelection(key: string) {
 
 export function useCanvasNoteActions({
   storageScope,
-  containerRef,
-  cameraRef,
-  commitCamera,
-  markUserAdjusted,
-  markSceneMoving,
-  collapsedRef,
-  setCollapsed,
+  expand,
+  reveal,
   setSelectedKey,
   setSelectedProjectKey,
 }: CanvasNoteActionsOptions): CanvasNoteActions {
@@ -75,7 +60,6 @@ export function useCanvasNoteActions({
   const storedNotes = useCanvasNoteStore((state) => state.notes);
   const addNote = useCanvasNoteStore((state) => state.addNote);
   const updateNoteText = useCanvasNoteStore((state) => state.updateText);
-  const setStoredNoteProject = useCanvasNoteStore((state) => state.setNoteProject);
   const removeNote = useCanvasNoteStore((state) => state.removeNote);
   const restoreNote = useCanvasNoteStore((state) => state.restoreNote);
 
@@ -86,79 +70,30 @@ export function useCanvasNoteActions({
   );
 
   const createNote = useCallback(
-    (projectNode: CanvasProjectNode | null, world?: CanvasPoint) => {
-      const project = projectNode?.project ?? null;
-      const stack = project ? notes.filter((note) => note.projectId === project.id).length : 0;
-      const x = projectNode
-        ? projectNode.x - CANVAS_NOTE_LEFT_GAP - CANVAS_SIZES.noteWidth
-        : (world?.x ?? 0);
-      const y = projectNode
-        ? projectNode.y + stack * (CANVAS_SIZES.noteHeight + CANVAS_NOTE_STACK_GAP)
-        : (world?.y ?? 0);
+    (parent: CanvasNode | null, world?: CanvasPoint) => {
+      const projectId = parent?.kind === "project" ? (parent.project?.id ?? null) : null;
       const note = addNote({
         scope: storageScope,
-        projectId: project?.id ?? null,
+        projectId,
         text: "",
-        x,
-        y,
+        x: world?.x ?? 0,
+        y: world?.y ?? 0,
         width: CANVAS_SIZES.noteWidth,
         height: CANVAS_SIZES.noteHeight,
+        auto: !world,
       });
+      const key = `note:${note.id}`;
+      // Project adalah induk bawaan lewat projectId; induk lain disimpan di store pohon.
+      if (parent && projectId === null) {
+        useCanvasTreeStore.getState().setParent(storageScope, key, parent.key);
+      }
+      if (parent) expand([parent.key]);
       setSelectedProjectKey(null);
-      setSelectedKey(`note:${note.id}`);
+      setSelectedKey(key);
       setEditingNoteId(note.id);
-
-      // Catatan project diletakkan di kiri node; di kolom project paling kiri titik itu bisa berada
-      // di luar viewport, jadi kanvas digeser seperlunya supaya node baru langsung terlihat.
-      const element = containerRef.current;
-      if (element) {
-        const cam = cameraRef.current;
-        const left = cam.x + x * cam.k;
-        const top = cam.y + y * cam.k;
-        const right = left + note.width * cam.k;
-        const bottom = top + note.height * cam.k;
-        const margin = CANVAS_VIEW_PADDING_PX;
-        let dx = 0;
-        let dy = 0;
-        if (left < margin) dx = margin - left;
-        else if (right > element.clientWidth - margin) dx = element.clientWidth - margin - right;
-        if (top < margin) dy = margin - top;
-        else if (bottom > element.clientHeight - margin) {
-          dy = element.clientHeight - margin - bottom;
-        }
-        if (dx !== 0 || dy !== 0) {
-          markUserAdjusted();
-          commitCamera({ ...cam, x: cam.x + dx, y: cam.y + dy });
-          markSceneMoving();
-        }
-      }
-
-      // Catatan yang menempel pada project terlipat tidak akan tampil; buka lipatannya supaya
-      // node baru langsung terlihat dan bisa diedit.
-      if (projectNode) {
-        setCollapsed((current) => {
-          if (!current.has(projectNode.key)) return current;
-          const next = new Set(current);
-          next.delete(projectNode.key);
-          collapsedRef.current = next;
-          return next;
-        });
-      }
+      reveal(key);
     },
-    [
-      addNote,
-      cameraRef,
-      collapsedRef,
-      commitCamera,
-      containerRef,
-      markSceneMoving,
-      markUserAdjusted,
-      notes,
-      setCollapsed,
-      setSelectedKey,
-      setSelectedProjectKey,
-      storageScope,
-    ],
+    [addNote, expand, reveal, setSelectedKey, setSelectedProjectKey, storageScope],
   );
 
   const startNoteEdit = useCallback(
@@ -183,14 +118,6 @@ export function useCanvasNoteActions({
       updateNoteText(note.id, trimmed);
     },
     [removeNote, setSelectedKey, updateNoteText],
-  );
-
-  const setNoteProject = useCallback(
-    (note: CanvasNote, projectId: string | null) => {
-      // Posisi/ukuran/teks di record catatan tidak disentuh; store hanya mengganti projectId.
-      setStoredNoteProject(note.id, projectId);
-    },
-    [setStoredNoteProject],
   );
 
   const deleteNote = useCallback(
@@ -221,7 +148,6 @@ export function useCanvasNoteActions({
     createNote,
     startNoteEdit,
     commitNoteEdit,
-    setNoteProject,
     deleteNote,
   };
 }

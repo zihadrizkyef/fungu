@@ -1,0 +1,241 @@
+/**
+ * Fungu: item menu pohon kanvas (docs/fungu/pohon-kanvas.md §Interaksi): isi menu kelompok, item
+ * bersama untuk node project, dan daftar tujuan **Pindahkan ke…** yang bisa dicari.
+ */
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  FolderInput,
+  FolderPlus,
+  LogIn,
+  MessageSquarePlus,
+  Pencil,
+  StickyNote,
+  Trash2,
+} from "lucide-react";
+import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import type {
+  CanvasGroupNode,
+  CanvasModel,
+  CanvasNode,
+} from "@/project-sidebar/canvas/canvas-model.js";
+import { canMoveCanvasNode, canvasPath } from "@/project-sidebar/canvas/canvas-tree.js";
+
+export interface CanvasTreeMenuActions {
+  onEnterBranch(key: string): void;
+  onCreateGroup(parent: string): void;
+  onCreateNote(node: CanvasNode): void;
+  onCreateChat?(node: CanvasNode): void;
+  onRenameGroup(node: CanvasGroupNode): void;
+  onDeleteGroup(node: CanvasGroupNode): void;
+}
+
+export function CanvasMenuItem({
+  icon,
+  label,
+  testId,
+  destructive = false,
+  onSelect,
+}: {
+  icon: ReactNode;
+  label: string;
+  testId: string;
+  destructive?: boolean;
+  onSelect(): void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className={destructive ? "is-destructive" : undefined}
+      data-testid={testId}
+      onClick={onSelect}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+/** Masuk ke cabang + Kelompok baru di sini; dipakai menu kelompok dan menu project. */
+export function CanvasBranchMenuItems({
+  node,
+  isBranch,
+  actions,
+  closeMenu,
+}: {
+  node: CanvasNode;
+  isBranch: boolean;
+  actions: CanvasTreeMenuActions;
+  closeMenu(): void;
+}) {
+  const { intl } = useZCodeIntl();
+  return (
+    <>
+      {isBranch ? null : (
+        <CanvasMenuItem
+          icon={<LogIn className="size-3.5" aria-hidden="true" />}
+          label={intl.formatMessage({ id: "project.canvasEnterBranch" })}
+          testId="fungu-canvas-menu-enter"
+          onSelect={() => {
+            closeMenu();
+            actions.onEnterBranch(node.key);
+          }}
+        />
+      )}
+      <CanvasMenuItem
+        icon={<FolderPlus className="size-3.5" aria-hidden="true" />}
+        label={intl.formatMessage({ id: "project.canvasNewGroupInside" })}
+        testId="fungu-canvas-menu-new-group-inside"
+        onSelect={() => {
+          closeMenu();
+          actions.onCreateGroup(node.key);
+        }}
+      />
+    </>
+  );
+}
+
+export function CanvasMoveMenuItem({ onSelect }: { onSelect(): void }) {
+  const { intl } = useZCodeIntl();
+  return (
+    <CanvasMenuItem
+      icon={<FolderInput className="size-3.5" aria-hidden="true" />}
+      label={intl.formatMessage({ id: "project.canvasMoveTo" })}
+      testId="fungu-canvas-menu-move"
+      onSelect={onSelect}
+    />
+  );
+}
+
+export function CanvasGroupMenuItems({
+  node,
+  isBranch,
+  actions,
+  closeMenu,
+  onMove,
+}: {
+  node: CanvasGroupNode;
+  isBranch: boolean;
+  actions: CanvasTreeMenuActions;
+  closeMenu(): void;
+  onMove(): void;
+}) {
+  const { intl } = useZCodeIntl();
+  const { onCreateChat } = actions;
+  const run = (action: () => void) => () => {
+    closeMenu();
+    action();
+  };
+  return (
+    <>
+      <CanvasBranchMenuItems
+        node={node}
+        isBranch={isBranch}
+        actions={actions}
+        closeMenu={closeMenu}
+      />
+      {onCreateChat ? (
+        <CanvasMenuItem
+          icon={<MessageSquarePlus className="size-3.5" aria-hidden="true" />}
+          label={intl.formatMessage({ id: "project.canvasNewChatHere" })}
+          testId="fungu-canvas-menu-new-chat-here"
+          onSelect={run(() => onCreateChat(node))}
+        />
+      ) : null}
+      <CanvasMenuItem
+        icon={<StickyNote className="size-3.5" aria-hidden="true" />}
+        label={intl.formatMessage({ id: "project.canvasAddNote" })}
+        testId="fungu-canvas-menu-add-note-group"
+        onSelect={run(() => actions.onCreateNote(node))}
+      />
+      <CanvasMoveMenuItem onSelect={onMove} />
+      <CanvasMenuItem
+        icon={<Pencil className="size-3.5" aria-hidden="true" />}
+        label={intl.formatMessage({ id: "project.canvasGroupRename" })}
+        testId="fungu-canvas-menu-rename-group"
+        onSelect={run(() => actions.onRenameGroup(node))}
+      />
+      <CanvasMenuItem
+        icon={<Trash2 className="size-3.5" aria-hidden="true" />}
+        label={intl.formatMessage({ id: "project.canvasGroupDelete" })}
+        testId="fungu-canvas-menu-delete-group"
+        destructive
+        onSelect={run(() => actions.onDeleteGroup(node))}
+      />
+    </>
+  );
+}
+
+/** Daftar tujuan sah: kelompok dan project mana pun, termasuk yang di luar cabang aktif. */
+export function CanvasMoveMenu({
+  nodeKey,
+  model,
+  onMove,
+}: {
+  nodeKey: string;
+  model: CanvasModel;
+  onMove(target: string | null): void;
+}) {
+  const { intl } = useZCodeIntl();
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const searchLabel = intl.formatMessage({ id: "project.canvasMoveSearch" });
+  const rootLabel = intl.formatMessage({ id: "project.canvasMoveRoot" });
+
+  useEffect(() => inputRef.current?.focus(), []);
+
+  const targets = useMemo(() => {
+    const current = model.tree.parentOf.get(nodeKey) ?? null;
+    const items: Array<{ key: string | null; label: string }> =
+      current === null ? [] : [{ key: null, label: rootLabel }];
+    for (const node of model.allNodes.values()) {
+      if (node.kind !== "group" && node.kind !== "project") continue;
+      if (node.key === current || !canMoveCanvasNode(model.tree, nodeKey, node.key)) continue;
+      const label = canvasPath(model.tree, node.key)
+        .map((key) => model.allNodes.get(key))
+        .map((item) => (item?.kind === "group" || item?.kind === "project" ? item.name : ""))
+        .join(" › ");
+      items.push({ key: node.key, label });
+    }
+    return items;
+  }, [model, nodeKey, rootLabel]);
+
+  const normalized = query.trim().toLocaleLowerCase();
+  const matches = targets.filter((item) => item.label.toLocaleLowerCase().includes(normalized));
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        className="fungu-canvas-move-search"
+        data-testid="fungu-canvas-move-search"
+        value={query}
+        placeholder={searchLabel}
+        aria-label={searchLabel}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          const first = matches[0];
+          if (first) onMove(first.key);
+        }}
+      />
+      <div className="fungu-canvas-move-list">
+        {matches.map((item) => (
+          <button
+            key={item.key ?? "root"}
+            type="button"
+            role="menuitem"
+            title={item.label}
+            onClick={() => onMove(item.key)}
+          >
+            <span>{item.label}</span>
+          </button>
+        ))}
+        {matches.length === 0 ? (
+          <p>{intl.formatMessage({ id: "project.canvasMoveNone" })}</p>
+        ) : null}
+      </div>
+    </>
+  );
+}

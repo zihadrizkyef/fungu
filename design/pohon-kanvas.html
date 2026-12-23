@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu — Pohon kanvas (mockup interaktif)</title>
+<style>
+  :root {
+    --bg: #f4efe6; --dot: rgba(43,38,32,.16); --edge: rgba(43,38,32,.34);
+    --project: #6f7d2f; --project-fill: rgba(111,125,47,.1);
+    --task: #9a5f24; --task-fill: rgba(154,95,36,.09);
+    --group-fill: #e2dacb; --group-ink: #2b2620;
+    --plain: #7c7466; --plain-fill: rgba(124,116,102,.1);
+    --ink: #2b2620; --muted: #6b6254;
+    --panel: #fffdf9; --line: rgba(43,38,32,.16); --hover: rgba(43,38,32,.08);
+    --brand: #b86f0c; --brand-strong: #9d5a04; --brand-ink: #fff8ec; --danger: #c0432f;
+    --paper-a: #fdf6b4; --paper-b: #f2e084; --paper-ink: #40372a; --shadow: rgba(72,58,20,.22);
+  }
+  body.dark {
+    --bg: #191510; --dot: rgba(250,247,242,.11); --edge: rgba(214,208,197,.4);
+    --project: #8f9d48; --project-fill: rgba(143,157,72,.13);
+    --task: #b4772f; --task-fill: rgba(180,119,47,.13);
+    --group-fill: #3a332a; --group-ink: #f4eee3;
+    --plain: #8d867c; --plain-fill: rgba(141,134,124,.12);
+    --ink: #ece6dc; --muted: #a89f91;
+    --panel: #241f18; --line: rgba(236,230,220,.16); --hover: rgba(236,230,220,.09);
+    --brand: #e59a2e; --brand-strong: #e59a2e; --brand-ink: #241a0b; --danger: #e0604d;
+    --paper-a: #f0e1a2; --paper-b: #e2cd7e; --shadow: rgba(0,0,0,.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 12.4px/1.35 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); user-select: none; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  #canvas { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab;
+    background-image: radial-gradient(circle, var(--dot) 0 1px, transparent 1.15px); }
+  #canvas.panning { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; }
+  #world.glide { transition: transform .24s cubic-bezier(.32,.72,0,1); }
+  #edges { position: absolute; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  #edges path { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+  #edges path.note { stroke-width: 1; stroke-dasharray: 4 4; }
+  #edges path.draft { stroke-dasharray: 5 4; opacity: .6; }
+
+  .node { position: absolute; display: flex; align-items: center; gap: 7px; padding: 0 10px; border: 2px solid var(--c);
+    border-radius: 7px; background: var(--f); font-weight: 600; cursor: grab; }
+  .node:hover { box-shadow: 0 0 0 1px var(--c); }
+  .node .t { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  .group { --c: transparent; --f: var(--group-fill); color: var(--group-ink); font-size: 14px; font-weight: 680; }
+  .group:hover { box-shadow: 0 0 0 1px var(--muted); }
+  .project { --c: var(--project); --f: var(--project-fill); font-size: 13px; }
+  .plain { --c: var(--plain); --f: var(--plain-fill); font-size: 13px; }
+  .task { --c: var(--task); --f: var(--task-fill); }
+  .draft { --c: var(--task); --f: transparent; border-style: dashed; color: var(--muted); }
+  .note { border: 0; border-radius: 4px 5px 10px 4px; align-items: flex-start; padding: 9px 12px; font-weight: 500;
+    background: linear-gradient(180deg, var(--paper-a), var(--paper-b)); color: var(--paper-ink); box-shadow: 0 2px 4px var(--shadow); }
+  .note .t { white-space: pre-wrap; -webkit-line-clamp: 4; }
+  .node.sel, .node.open { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--brand-ink); z-index: 2; }
+  .note.sel { background: linear-gradient(180deg, var(--paper-a), var(--paper-b)); color: var(--paper-ink); outline: 2px solid var(--brand); outline-offset: 3px; }
+  .node.moving { opacity: .8; pointer-events: none; z-index: 5; cursor: grabbing; }
+  .node.target { outline: 3px solid var(--brand); outline-offset: 3px; z-index: 4; }
+  .node.running { border-color: var(--brand); }
+  .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+  .sel .dot, .open .dot { background: currentColor; }
+  .from { flex: none; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 500; opacity: .8; }
+  .count { flex: none; border: 0; border-radius: 99px; padding: 3px 7px; background: var(--hover); font-size: 10.5px; line-height: 1; font-weight: 600; }
+  .sel .count { background: rgba(0,0,0,.16); }
+  .go { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: transparent; opacity: .55; }
+  .node:hover .go, .node.sel .go, .go:focus-visible { opacity: 1; }
+  .go:hover, .count:hover { background: var(--brand); color: var(--brand-ink); }
+  .sel .go:hover, .sel .count:hover { background: rgba(0,0,0,.28); color: inherit; }
+  .node input, .node textarea { flex: 1; min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; font-weight: inherit; user-select: text; }
+  .node textarea { height: 100%; resize: none; }
+
+  .bar { position: absolute; z-index: 10; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; padding: 0 14px; font-weight: 650; font-size: 13px; pointer-events: none; }
+  .hud { position: absolute; z-index: 10; left: 10px; top: 46px; display: flex; gap: 6px; }
+  .set { display: flex; align-items: center; gap: 1px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .set button { min-width: 26px; height: 26px; padding: 0 7px; border: 0; border-radius: 6px; background: transparent; }
+  .set button:hover { background: var(--hover); }
+  .set output { min-width: 40px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .primary { height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--brand-strong); color: var(--brand-ink); font-weight: 650; }
+
+  .where { position: absolute; z-index: 10; left: 10px; top: 86px; display: flex; align-items: center; gap: 8px; }
+  .crumbs { display: flex; align-items: center; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .crumbs button { max-width: 180px; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crumbs button:hover { background: var(--hover); color: var(--ink); }
+  .crumbs button[aria-current] { color: var(--ink); font-weight: 680; }
+  .crumbs i { color: var(--muted); font-style: normal; }
+  .outside { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .outside[hidden] { display: none; }
+  .outside:hover { border-color: var(--danger); }
+
+  .chat { position: absolute; z-index: 9; right: 12px; top: 52px; bottom: 12px; width: 30%; min-width: 300px; display: flex; flex-direction: column;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 10px 28px var(--shadow); }
+  .chat[hidden] { display: none; }
+  .chat header { display: flex; align-items: flex-start; gap: 8px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+  .chat header div { flex: 1; min-width: 0; }
+  .chat strong { display: block; font-size: 13.5px; }
+  .chat small { color: var(--muted); font-size: 11.5px; }
+  .chat header button { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; }
+  .chat header button:hover { background: var(--hover); }
+  .chat p { flex: 1; margin: 0; padding: 16px; color: var(--muted); }
+
+  .menu { position: fixed; z-index: 30; width: 230px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); box-shadow: 0 14px 34px rgba(0,0,0,.28); }
+  .menu button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 7px 9px; border: 0; border-radius: 6px; background: transparent; text-align: start; }
+  .menu button:hover, .menu button:focus-visible { background: var(--hover); outline: 0; }
+  .menu button.danger { color: var(--danger); }
+  .menu kbd { font: inherit; color: var(--muted); }
+  .menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+  .menu input { width: 100%; margin-bottom: 4px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; }
+  .menu .list { max-height: 260px; overflow: auto; }
+  .menu .none { padding: 7px 9px; color: var(--muted); }
+
+  .toast { position: fixed; z-index: 40; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; gap: 14px; padding: 9px 14px; border-radius: 8px; background: var(--ink); color: var(--bg); }
+  .toast button { padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .empty { position: absolute; left: 10px; top: 132px; color: var(--muted); }
+  .mock { position: absolute; z-index: 10; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11.5px; }
+  .mock button { height: 28px; padding: 0 10px; border: 1px dashed var(--muted); border-radius: 7px; background: var(--bg); }
+  @media (max-width: 860px) { .mock span { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #world.glide { transition: none; } }
+</style>
+</head>
+<body>
+<div id="canvas"><div id="world"></div></div>
+<div class="bar">Fungu</div>
+<div class="hud">
+  <button class="primary" id="newChat">Chat baru</button>
+  <div class="set"><button id="search">Cari</button><button id="focus">Fokus</button></div>
+  <div class="set">
+    <button id="out" aria-label="Perkecil">−</button><output id="pct">100%</output><button id="in" aria-label="Perbesar">+</button>
+    <button id="fit" title="Muat semua (F)">Muat</button><button id="tidy">Rapikan</button>
+  </div>
+</div>
+<div class="where"><nav class="crumbs" id="crumbs" aria-label="Cabang"></nav><button class="outside" id="outside" hidden></button></div>
+<aside class="chat" id="chat" hidden></aside>
+<div class="mock">
+  <button id="theme">Terang / gelap</button><button id="reset">Ulangi contoh</button>
+  <span>Contoh data, bukan project aslimu. Seret node ke kelompok untuk memindahkan, klik kanan untuk menu.</span>
+</div>
+
+<script>
+(() => {
+  const STORE = "fungu-mockup-pohon-v1";
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const SIZE = { group: [178, 42], project: [190, 48], plain: [170, 48], task: [236, 44], draft: [236, 44], note: [220, 88] };
+  const HOLDS = new Set(["group", "project"]);
+
+  const seed = () => {
+    const n = (id, kind, title, parent, more = {}) => ({ id, kind, title, parent, dx: 0, dy: 0, ...more });
+    return {
+      nodes: [
+        n("kerja", "group", "Kerja", null),
+        n("klien", "group", "Klien A", "kerja"),
+        n("web", "project", "web-klien", "klien"),
+        n("bug", "group", "Bug", "web"),
+        n("t1", "task", "Login gagal di Safari", "bug", { own: "web", attention: true }),
+        n("t2", "task", "Harga salah setelah diskon", "bug", { own: "web" }),
+        n("n1", "note", "Cek ulang aturan pembulatan harga ke klien", "bug"),
+        n("fitur", "group", "Fitur baru", "web"),
+        n("t3", "task", "Halaman checkout", "fitur", { own: "web", running: true }),
+        n("d1", "draft", "Tambah pilihan kurir di checkout", "fitur", { own: "web" }),
+        n("n2", "note", "Hasil meeting:\n- rilis tahap 1 dulu\n- desain final dari klien", "klien"),
+        n("fungu", "project", "Fungu", "kerja"),
+        n("t4", "task", "Pohon di kanvas", "fungu", { own: "fungu" }),
+        n("main", "group", "Main-main", null),
+        n("game", "project", "coba-game", "main"),
+        n("t5", "task", "Gerak karakter lompat", "game", { own: "game", attention: true }),
+        n("t6", "task", "Tema musik 8-bit", "game", { own: "game" }),
+        n("bot", "project", "bot-iseng", "main"),
+        n("t7", "task", "Balas pesan otomatis", "bot", { own: "bot" }),
+      ],
+      folded: [], branch: null, cams: {}, open: null, dark: false,
+    };
+  };
+
+  let S;
+  try { S = JSON.parse(localStorage.getItem(STORE)) || seed(); } catch { S = seed(); }
+  if (params.has("contoh")) S = seed();
+  if (params.has("cabang")) S.branch = params.get("cabang") || null;
+  if (params.has("gelap")) S.dark = true;
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch { /* tanpa simpan */ } };
+
+  const ui = { sel: null, edit: null, fresh: false, drag: null, target: null, lastClick: null };
+  const canvas = $("canvas"), world = $("world");
+  let shown = new Map();
+
+  // ---------- pohon ----------
+  const get = (id) => S.nodes.find((x) => x.id === id);
+  const kids = (id) => S.nodes.filter((x) => (x.parent && get(x.parent) ? x.parent : null) === id);
+  const under = (id) => kids(id).flatMap((k) => [k, ...under(k.id)]);
+  const path = (id) => { const out = []; for (let x = get(id); x; x = get(x.parent)) out.unshift(x); return out; };
+  const inBranch = (id) => !S.branch || path(id).some((x) => x.id === S.branch);
+  const ownerOf = (id) => path(id).filter((x) => x.kind === "project").pop();
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function layout() {
+    const out = new Map();
+    // Anak diletakkan relatif terhadap posisi akhir induk, jadi menyeret induk membawa turunannya.
+    const place = (x, left, top, moveX, moveY) => {
+      const [w, h] = SIZE[x.kind];
+      const ox = moveX + x.dx, oy = moveY + x.dy;
+      out.set(x.id, { x: left + ox, y: top + oy, w, h, node: x });
+      let y = top, end = top + h, prev = null;
+      for (const k of S.folded.includes(x.id) ? [] : kids(x.id)) {
+        const roomy = prev && (HOLDS.has(k.kind) || HOLDS.has(prev.kind) || k.kind === "note" || prev.kind === "note");
+        if (prev) y += roomy ? 18 : 6;
+        y = place(k, left + w + 54, y, ox, oy);
+        end = Math.max(end, y);
+        prev = k;
+      }
+      return end;
+    };
+    let y = 0;
+    for (const r of S.branch ? [get(S.branch)] : kids(null)) y = place(r, 0, y, 0, 0) + 44;
+    return out;
+  }
+
+  // ---------- gambar ----------
+  const cam = () => (S.cams[S.branch || "semua"] ||= { x: 40, y: 150, k: 1, auto: true });
+  function applyCam() {
+    const c = cam();
+    world.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.k})`;
+    canvas.style.backgroundSize = `${22 * c.k}px ${22 * c.k}px`;
+    canvas.style.backgroundPosition = `${c.x}px ${c.y}px`;
+    $("pct").textContent = Math.round(c.k * 100) + "%";
+  }
+
+  function nodeHtml(x) {
+    if (ui.edit === x.id) {
+      return x.kind === "note"
+        ? `<textarea aria-label="Isi catatan" placeholder="Tulis catatan…">${esc(x.title)}</textarea>`
+        : `<input aria-label="Nama kelompok" placeholder="Nama kelompok" value="${esc(x.title)}">`;
+    }
+    const all = HOLDS.has(x.kind) ? under(x.id) : [];
+    const folded = S.folded.includes(x.id);
+    const alert = x.attention || (folded && all.some((k) => k.attention));
+    let h = alert ? '<span class="dot" title="Butuh kamu"></span>' : "";
+    h += `<span class="t">${esc(x.title)}</span>`;
+    if (x.kind === "task" && x.own && ownerOf(x.id)?.id !== x.own) h += `<span class="from" title="Project asli">${esc(get(x.own)?.title || "")}</span>`;
+    if (HOLDS.has(x.kind)) {
+      const chats = all.filter((k) => k.kind === "task").length;
+      if (all.length) h += `<button class="count" data-act="fold" aria-expanded="${!folded}" title="${folded ? "Buka" : "Lipat"}">${chats} ${folded ? "▸" : "▾"}</button>`;
+      if (S.branch !== x.id) h += '<button class="go" data-act="enter" title="Masuk ke cabang (Alt+→)" aria-label="Masuk ke cabang">→</button>';
+    }
+    return h;
+  }
+
+  function render() {
+    if (S.branch && !get(S.branch)) S.branch = null;
+    document.body.classList.toggle("dark", S.dark);
+    const focused = document.activeElement?.dataset?.id;
+    shown = layout();
+    const moving = ui.drag?.moved && ui.drag.id ? new Set([ui.drag.id, ...under(ui.drag.id).map((x) => x.id)]) : new Set();
+    let lines = "", cards = "";
+    for (const [id, b] of shown) {
+      const x = b.node;
+      const p = shown.get(x.parent);
+      if (p) {
+        const flip = b.x + b.w / 2 < p.x + p.w / 2;
+        const x1 = flip ? p.x : p.x + p.w, x2 = flip ? b.x + b.w : b.x, y1 = p.y + p.h / 2, y2 = b.y + b.h / 2;
+        const c = Math.max(24, Math.abs(x2 - x1) * 0.45) * (flip ? -1 : 1);
+        lines += `<path class="${x.kind}" d="M${x1} ${y1}C${x1 + c} ${y1},${x2 - c} ${y2},${x2} ${y2}"/>`;
+      }
+      const cls = ["node", x.kind, x.running && "running", ui.sel === id && "sel", S.open === id && !$("chat").hidden && "open",
+        moving.has(id) && "moving", ui.target === id && "target"].filter(Boolean).join(" ");
+      cards += `<div class="${cls}" data-id="${id}" tabindex="0" role="group" aria-label="${esc(x.title)}" title="${esc(x.title)}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px">${nodeHtml(x)}</div>`;
+    }
+    world.innerHTML = `<svg id="edges" aria-hidden="true">${lines}</svg>${cards}`;
+    if (ui.edit) bindEditor();
+    else if (focused) world.querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
+
+    const trail = S.branch ? path(S.branch) : [];
+    $("crumbs").innerHTML = [{ id: "", title: "Semua" }, ...trail].map((x, i, a) =>
+      `${i ? "<i>›</i>" : ""}<button data-go="${x.id}"${i === a.length - 1 ? ' aria-current="page"' : ""}>${esc(x.title)}</button>`).join("");
+    const waiting = S.nodes.filter((x) => x.attention && !inBranch(x.id));
+    $("outside").hidden = !waiting.length;
+    $("outside").innerHTML = `<span class="dot"></span>${waiting.length} di luar butuh kamu`;
+    applyCam();
+  }
+
+  function renderChat() {
+    const x = S.open && get(S.open);
+    $("chat").hidden = !x;
+    if (!x) return;
+    $("chat").innerHTML = `<header><div><strong>${esc(x.title)}</strong><small>${esc(path(x.id).slice(0, -1).map((p) => p.title).join(" › ") || "Tanpa proyek")}</small></div><button aria-label="Tutup chat">✕</button></header><p>Isi chat sama seperti sekarang.</p>`;
+    $("chat").querySelector("button").onclick = () => { S.open = null; renderChat(); render(); save(); };
+  }
+
+  // ---------- kamera ----------
+  function fit(glide = true) {
+    if (!shown.size) return;
+    const b = [...shown.values()];
+    const x0 = Math.min(...b.map((n) => n.x)), y0 = Math.min(...b.map((n) => n.y));
+    const x1 = Math.max(...b.map((n) => n.x + n.w)), y1 = Math.max(...b.map((n) => n.y + n.h));
+    const right = $("chat").hidden ? 0 : $("chat").offsetWidth + 12;
+    const area = { x: 30, y: 134, w: innerWidth - right - 60, h: innerHeight - 134 - 56 };
+    const k = Math.max(0.3, Math.min(1.15, area.w / (x1 - x0), area.h / (y1 - y0)));
+    Object.assign(cam(), { k, x: area.x + (area.w - (x1 - x0) * k) / 2 - x0 * k, y: area.y + (area.h - (y1 - y0) * k) / 2 - y0 * k, auto: false });
+    world.classList.toggle("glide", glide);
+    applyCam(); save();
+    setTimeout(() => world.classList.remove("glide"), 260);
+  }
+  function zoom(f, mx = innerWidth / 2, my = innerHeight / 2) {
+    const c = cam(), k = Math.max(0.3, Math.min(2.5, c.k * f));
+    c.x = mx - (mx - c.x) * (k / c.k); c.y = my - (my - c.y) * (k / c.k); c.k = k;
+    applyCam(); save();
+  }
+
+  // ---------- aksi ----------
+  function enter(id) {
+    commit();
+    S.branch = id || null;
+    S.folded = S.folded.filter((f) => f !== S.branch);
+    ui.sel = null;
+    const firstVisit = cam().auto;
+    render(); save();
+    if (firstVisit) fit(false);
+  }
+  const goUp = () => S.branch && enter(get(S.branch).parent);
+  function select(id) { ui.sel = id; render(); if (id) world.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); }
+  function openChat(id) { S.open = id; ui.sel = null; renderChat(); render(); save(); }
+  function fold(id) { S.folded = S.folded.includes(id) ? S.folded.filter((f) => f !== id) : [...S.folded, id]; render(); save(); }
+
+  function add(kind, parent, title = "", at) {
+    const x = { id: "x" + Math.random().toString(36).slice(2, 9), kind, title, parent, dx: 0, dy: 0 };
+    if (kind === "task") x.own = path(parent).filter((p) => p.kind === "project").pop()?.id;
+    S.nodes.push(x);
+    S.folded = S.folded.filter((f) => f !== parent);
+    if (at) { const b = layout().get(x.id); if (b) { x.dx = at.x - b.x; x.dy = at.y - b.y; } }
+    if (kind === "task") openChat(x.id);
+    else { ui.sel = x.id; ui.edit = x.id; ui.fresh = true; render(); }
+    reveal(x.id); save();
+  }
+  function reveal(id) {
+    const b = shown.get(id), c = cam();
+    if (!b) return;
+    const right = innerWidth - ($("chat").hidden ? 20 : $("chat").offsetWidth + 32);
+    const x = b.x * c.k + c.x, y = b.y * c.k + c.y;
+    if (x < 10) c.x += 20 - x; else if (x + b.w * c.k > right) c.x -= x + b.w * c.k - right;
+    if (y < 130) c.y += 140 - y; else if (y + b.h * c.k > innerHeight - 50) c.y -= y + b.h * c.k - innerHeight + 60;
+    applyCam();
+  }
+
+  function bindEditor() {
+    const el = world.querySelector("input, textarea");
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(el.value.length, el.value.length);
+    el.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") { e.preventDefault(); commit(el.tagName === "INPUT"); }
+      if (e.key === "Enter" && (el.tagName === "INPUT" || e.ctrlKey)) { e.preventDefault(); commit(); }
+    };
+    el.onblur = () => commit();
+  }
+  function commit(cancel = false) {
+    const id = ui.edit;
+    if (!id) return;
+    const el = world.querySelector("input, textarea"), x = get(id);
+    const text = cancel ? x.title : (el?.value ?? "").trim();
+    ui.edit = null;
+    if (text) x.title = text;
+    // Node baru tanpa isi dibuang; kelompok lama yang dikosongkan tetap memakai nama sebelumnya.
+    else if (ui.fresh || x.kind === "note") { S.nodes = S.nodes.filter((n) => n !== x); ui.sel = null; }
+    ui.fresh = false;
+    render(); save();
+    if (ui.sel) world.querySelector(`[data-id="${ui.sel}"]`)?.focus({ preventScroll: true });
+  }
+  function edit(id) { ui.sel = id; ui.edit = id; ui.fresh = false; render(); }
+
+  const canMove = (id, to) => id !== to && !under(id).some((x) => x.id === to);
+  function move(id, to, before) {
+    const x = get(id);
+    if (!canMove(id, to)) return;
+    const old = before || { parent: x.parent, dx: x.dx, dy: x.dy };
+    Object.assign(x, { parent: to, dx: 0, dy: 0 });
+    if (to) S.folded = S.folded.filter((f) => f !== to);
+    ui.sel = null; renderChat(); render(); save();
+    toast(`Dipindah ke ${to ? get(to).title : "Semua"}`, () => Object.assign(x, old));
+  }
+  function removeGroup(id) {
+    const before = JSON.stringify(S.nodes), branch = S.branch, x = get(id);
+    for (const k of kids(id)) k.parent = x.parent;
+    S.nodes = S.nodes.filter((n) => n.id !== id);
+    if (S.branch === id) S.branch = x.parent;
+    ui.sel = null; render(); save();
+    toast(`Kelompok ${x.title} dihapus, isinya tetap ada`, () => { S.nodes = JSON.parse(before); S.branch = branch; });
+  }
+  function drop(id, text) {
+    const before = S.nodes.slice(), open = S.open;
+    S.nodes = S.nodes.filter((n) => n.id !== id);
+    if (S.open === id) S.open = null;
+    ui.sel = null; renderChat(); render(); save();
+    toast(text, () => { S.nodes = before; S.open = open; });
+  }
+
+  let toastTimer;
+  function toast(text, undo) {
+    document.querySelector(".toast")?.remove(); clearTimeout(toastTimer);
+    const el = document.createElement("div");
+    el.className = "toast"; el.setAttribute("role", "status"); el.textContent = text;
+    if (undo) {
+      const b = document.createElement("button"); b.textContent = "Urungkan";
+      b.onclick = () => { undo(); el.remove(); renderChat(); render(); save(); };
+      el.append(b);
+    }
+    document.body.append(el);
+    toastTimer = setTimeout(() => el.remove(), undo ? 7000 : 2800);
+  }
+  const existing = (what) => toast(`${what}: sama seperti sekarang, tidak ditiru di mockup`);
+
+  // ---------- menu ----------
+  const closeMenu = () => document.querySelector(".menu")?.remove();
+  function menu(px, py, items, filter) {
+    closeMenu();
+    const el = document.createElement("div"); el.className = "menu";
+    const list = document.createElement("div"); list.className = "list";
+    const draw = (q = "") => {
+      list.innerHTML = "";
+      const hits = items.filter((i) => i === "-" || i.text.toLowerCase().includes(q.toLowerCase()));
+      for (const i of hits) {
+        if (i === "-") { list.append(document.createElement("hr")); continue; }
+        const b = document.createElement("button");
+        b.textContent = i.text; if (i.danger) b.className = "danger";
+        if (i.key) { const k = document.createElement("kbd"); k.textContent = i.key; b.append(k); }
+        b.onclick = () => { closeMenu(); i.run(); };
+        list.append(b);
+      }
+      if (!hits.length) list.innerHTML = '<div class="none">Tidak ada yang cocok</div>';
+    };
+    if (filter) {
+      const input = document.createElement("input");
+      input.placeholder = filter; input.setAttribute("aria-label", filter);
+      input.oninput = () => draw(input.value);
+      input.onkeydown = (e) => { if (e.key === "Enter") list.querySelector("button")?.click(); };
+      el.append(input);
+    }
+    draw(); el.append(list); document.body.append(el);
+    const r = el.getBoundingClientRect();
+    el.style.left = Math.max(8, Math.min(px, innerWidth - r.width - 8)) + "px";
+    el.style.top = Math.max(8, Math.min(py, innerHeight - r.height - 8)) + "px";
+    (el.querySelector("input") || el.querySelector("button"))?.focus();
+  }
+  function moveMenu(id, px, py) {
+    const x = get(id);
+    const items = S.nodes.filter((t) => HOLDS.has(t.kind) && canMove(id, t.id) && t.id !== x.parent)
+      .map((t) => ({ text: path(t.id).map((p) => p.title).join(" › "), run: () => move(id, t.id) }));
+    if (x.parent) items.unshift({ text: "Semua (tingkat teratas)", run: () => move(id, null) });
+    menu(px, py, items, "Cari tujuan…");
+  }
+  function nodeMenu(id, px, py) {
+    const x = get(id), to = { text: "Pindahkan ke…", run: () => moveMenu(id, px, py) };
+    if (HOLDS.has(x.kind)) {
+      return menu(px, py, [
+        ...(S.branch !== id ? [{ text: "Masuk ke cabang", key: "Alt+→", run: () => enter(id) }, "-"] : []),
+        { text: "Kelompok baru di sini", key: "Tab", run: () => add("group", id) },
+        { text: "Chat baru di sini", run: () => add("task", id, "Chat baru") },
+        { text: "Catatan baru di sini", run: () => add("note", id) },
+        "-", to,
+        ...(x.kind === "group"
+          ? [{ text: "Ganti nama", key: "F2", run: () => edit(id) }, { text: "Hapus kelompok", danger: true, run: () => removeGroup(id) }]
+          : [{ text: "Tandai nanti", run: () => existing("Tandai nanti") }, { text: "Lepas fokus", run: () => existing("Lepas fokus") }]),
+      ]);
+    }
+    if (x.kind === "note") return menu(px, py, [{ text: "Edit", key: "F2", run: () => edit(id) }, to, "-", { text: "Hapus", danger: true, run: () => drop(id, "Catatan dihapus") }]);
+    if (x.kind === "draft") return menu(px, py, [{ text: "Jalankan", run: () => existing("Jalankan draf") }, to, "-", { text: "Hapus", danger: true, run: () => drop(id, "Draf dihapus") }]);
+    menu(px, py, [{ text: "Selesaikan chat", run: () => drop(id, "Chat selesai") }, to, { text: "Tandai nanti", run: () => existing("Tandai nanti") }]);
+  }
+  canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault(); commit();
+    const id = e.target.closest(".node")?.dataset.id;
+    if (id) return nodeMenu(id, e.clientX, e.clientY);
+    const c = cam(), at = { x: (e.clientX - c.x) / c.k, y: (e.clientY - c.y) / c.k };
+    menu(e.clientX, e.clientY, [
+      { text: "Kelompok baru", run: () => add("group", S.branch, "", at) },
+      { text: "Catatan baru", run: () => add("note", S.branch, "", at) },
+      "-", { text: "Fokus…", run: () => existing("Dialog Fokus") },
+    ]);
+  });
+
+  // ---------- pointer ----------
+  canvas.addEventListener("pointerdown", (e) => {
+    closeMenu();
+    if (e.button !== 0 || e.target.closest("button, input, textarea")) return;
+    commit();
+    const id = e.target.closest(".node")?.dataset.id;
+    const x = id && get(id), c = cam();
+    ui.drag = { id, sx: e.clientX, sy: e.clientY, ox: x ? x.dx : c.x, oy: x ? x.dy : c.y, moved: false };
+  });
+  addEventListener("pointermove", (e) => {
+    const d = ui.drag;
+    if (!d) return;
+    const mx = e.clientX - d.sx, my = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(mx, my) < 4) return;
+    d.moved = true;
+    if (!d.id) { canvas.classList.add("panning"); Object.assign(cam(), { x: d.ox + mx, y: d.oy + my }); return applyCam(); }
+    const x = get(d.id), k = cam().k;
+    x.dx = d.ox + mx / k; x.dy = d.oy + my / k;
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".node:not(.moving)")?.dataset.id;
+    ui.target = over && HOLDS.has(get(over).kind) && canMove(d.id, over) ? over : null;
+    render();
+  });
+  function endDrag(cancelled) {
+    const d = ui.drag, target = ui.target;
+    ui.drag = null; ui.target = null; canvas.classList.remove("panning");
+    if (!d) return;
+    if (d.moved) {
+      if (d.id && cancelled) Object.assign(get(d.id), { dx: d.ox, dy: d.oy });
+      else if (d.id && target && target !== get(d.id).parent) return move(d.id, target, { parent: get(d.id).parent, dx: d.ox, dy: d.oy });
+      else if (d.id && target) Object.assign(get(d.id), { dx: 0, dy: 0 });
+      render(); return save();
+    }
+    if (cancelled) return;
+    if (!d.id) { S.open = null; ui.sel = null; renderChat(); render(); return save(); }
+    const x = get(d.id), twice = ui.lastClick?.id === d.id && Date.now() - ui.lastClick.at < 350;
+    ui.lastClick = { id: d.id, at: Date.now() };
+    if (twice && x.kind === "project") return fold(d.id);
+    if (twice && (x.kind === "group" || x.kind === "note")) return edit(d.id);
+    if (x.kind === "task") return openChat(d.id);
+    select(d.id);
+  }
+  addEventListener("pointerup", () => endDrag(false));
+  addEventListener("pointercancel", () => endDrag(true));
+  world.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const id = b.closest(".node").dataset.id;
+    if (b.dataset.act === "fold") fold(id); else enter(id);
+  });
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".menu")) closeMenu(); }, true);
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault(); closeMenu();
+    if (e.ctrlKey || e.metaKey) return zoom(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY);
+    const c = cam(); c.x -= e.shiftKey ? e.deltaY : e.deltaX; c.y -= e.shiftKey ? 0 : e.deltaY;
+    applyCam(); save();
+  }, { passive: false });
+
+  // ---------- keyboard ----------
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (document.querySelector(".menu")) return closeMenu();
+      if (ui.drag) return endDrag(true);
+      ui.sel = null; return render();
+    }
+    if (e.target.closest?.(".menu, input, textarea")) return;
+    const on = document.activeElement?.dataset?.id, x = ui.sel && get(ui.sel), at = x || (on && get(on));
+    if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); return goUp(); }
+    if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); if (at && HOLDS.has(at.kind)) enter(at.id); return; }
+    if (e.key === "Tab" && !e.shiftKey && x && HOLDS.has(x.kind)) { e.preventDefault(); return add("group", x.id); }
+    if (e.key === "F2" && at && (at.kind === "group" || at.kind === "note")) { e.preventDefault(); return edit(at.id); }
+    if (e.key === "Enter" && at && !e.target.closest("button")) {
+      e.preventDefault();
+      if (at.kind === "task") return openChat(at.id);
+      if (at.kind === "note") return edit(at.id);
+      // Saudara dari cabang aktif akan berada di luar layar, jadi dibuat sebagai anak.
+      if (x?.kind === "group") return add("group", x.id === S.branch ? x.id : x.parent);
+      return select(at.id);
+    }
+    if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) fit();
+  });
+
+  // ---------- HUD ----------
+  $("crumbs").onclick = (e) => { const b = e.target.closest("[data-go]"); if (b) enter(b.dataset.go); };
+  $("outside").onclick = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    menu(r.left, r.bottom + 6, S.nodes.filter((x) => x.attention && !inBranch(x.id)).map((x) => ({ text: x.title, run: () => openChat(x.id) })));
+  };
+  $("newChat").onclick = () => {
+    if (S.branch) return add("task", S.branch, "Chat baru");
+    if (!get("tanpa")) S.nodes.push({ id: "tanpa", kind: "plain", title: "Tanpa proyek", parent: null, dx: 0, dy: 0 });
+    add("task", "tanpa", "Chat baru");
+  };
+  $("search").onclick = () => existing("Cari (Ctrl+K)");
+  $("focus").onclick = () => existing("Dialog Fokus");
+  $("in").onclick = () => zoom(1.2);
+  $("out").onclick = () => zoom(1 / 1.2);
+  $("fit").onclick = () => fit();
+  $("tidy").onclick = () => { for (const [id] of shown) Object.assign(get(id), { dx: 0, dy: 0 }); render(); fit(); };
+  $("theme").onclick = () => { S.dark = !S.dark; render(); save(); };
+  $("reset").onclick = () => { const dark = S.dark; S = { ...seed(), dark }; Object.assign(ui, { sel: null, edit: null }); renderChat(); render(); fit(false); };
+
+  renderChat(); render();
+  if (cam().auto) fit(false);
+})();
+</script>
+</body>
+</html>

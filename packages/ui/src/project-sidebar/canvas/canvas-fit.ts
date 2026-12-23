@@ -49,11 +49,13 @@ export function cameraForBounds(
   bounds: CanvasBounds,
   reservedRight = 0,
   maxScale = 1.1,
+  /** Fungu: tinggi breadcrumb cabang di bawah HUD. */
+  extraTop = 0,
 ): CanvasCamera | null {
   if (bounds.width <= 0 || bounds.height <= 0) return null;
   const padX = CANVAS_VIEW_PADDING_PX;
   // HUD mengambang di atas; sisakan ruang ekstra supaya node tidak tertutup.
-  const padTop = CANVAS_VIEW_PADDING_PX + 26;
+  const padTop = CANVAS_VIEW_PADDING_PX + 26 + extraTop;
   const padBottom = CANVAS_VIEW_PADDING_PX + 22;
   const availWidth = container.clientWidth - reservedRight - padX * 2;
   const availHeight = container.clientHeight - padTop - padBottom;
