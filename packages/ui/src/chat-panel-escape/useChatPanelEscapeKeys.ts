@@ -47,7 +47,8 @@ function createController(): EscapeKeysController {
 }
 
 /**
- * Pemilik tunggal keputusan Esc di panel chat mengambang (docs/fungu/esc-panel-chat.md).
+ * Pemilik tunggal keputusan Esc di panel chat mengambang (docs/fungu/esc-panel-chat.md):
+ * tekan = stop, tahan = tutup panel.
  * Mengembalikan `null` saat panel tidak mengambang sehingga pane kembali ke Esc = stop.
  */
 export function useChatPanelEscapeKeys({
@@ -76,7 +77,7 @@ export function useChatPanelEscapeKeys({
 
   useEffect(() => {
     if (!floating || !visible) return;
-    let armed: { consumed(): boolean } | null = null;
+    let armed: { consumed(): boolean; sessionId: string | undefined } | null = null;
     let timer: number | null = null;
     let canvasLayerOpen = false;
     let onlyTooltipOpen = false;
@@ -112,25 +113,24 @@ export function useChatPanelEscapeKeys({
       const ignorePrevented = onlyTooltipOpen;
       const press = { consumed: () => event.defaultPrevented && !ignorePrevented };
       if (press.consumed()) return;
-      armed = press;
-
-      const sessionId = controller.currentTarget()?.sessionId;
-      if (sessionId === undefined) return;
+      // Sesi dicatat saat ditekan supaya lepas tombol tidak menghentikan giliran sesi lain.
+      armed = { ...press, sessionId: controller.currentTarget()?.sessionId };
       controller.setHolding(true);
       timer = window.setTimeout(() => {
         // Listener window lain bisa memakai Esc setelah listener ini, jadi diperiksa lagi di sini.
         const consumed = press.consumed();
         disarm();
-        const target = controller.currentTarget();
-        if (!consumed && target?.sessionId === sessionId) target.stop();
+        if (!consumed) onCloseRef.current();
       }, ESCAPE_HOLD_MS);
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || !armed) return;
+      const { sessionId } = armed;
       const consumed = armed.consumed();
       disarm();
-      if (!consumed) onCloseRef.current();
+      const target = controller.currentTarget();
+      if (!consumed && target && target.sessionId === sessionId) target.stop();
     };
 
     window.addEventListener("keydown", snapshotLayers, true);

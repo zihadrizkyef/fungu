@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { useChatPanelEscape } from "./ChatPanelEscapeContext.js";
+import type { ChatPanelEscapeController } from "./contract.js";
 import { ESCAPE_HOLD_MS } from "./useChatPanelEscapeKeys.js";
 
 /** Tekan singkat tidak boleh membuat cincin berkedip. */
@@ -7,9 +7,12 @@ const RING_DELAY_MS = 120;
 const noopSubscribe = () => () => {};
 const notHolding = () => false;
 
-/** Cincin di tombol Stop yang terisi selama Esc ditahan. */
-export function ChatPanelStopHoldRing() {
-  const controller = useChatPanelEscape();
+/** Cincin di tombol X yang terisi selama Esc ditahan. Tombolnya di luar provider, jadi lewat prop. */
+export function ChatPanelCloseHoldRing({
+  controller,
+}: {
+  controller: ChatPanelEscapeController | null;
+}) {
   const holding = useSyncExternalStore(
     controller?.subscribe ?? noopSubscribe,
     controller?.isHolding ?? notHolding,
@@ -34,7 +37,7 @@ export function ChatPanelStopHoldRing() {
     <svg
       viewBox="0 0 32 32"
       className="pointer-events-none absolute inset-0 size-full -rotate-90"
-      data-testid="fungu-stop-hold-ring"
+      data-testid="fungu-close-hold-ring"
       aria-hidden="true"
     >
       <circle

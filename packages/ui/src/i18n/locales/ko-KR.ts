@@ -6258,7 +6258,7 @@ const koKR: Record<string, string> = {
   "chat.history.duration.minute": "분",
   "chat.history.duration.second": "초",
   "chat.stop": "중지",
-  "chat.stopHoldEsc": "Esc 길게 누르기",
+  "chat.holdEsc": "Esc 길게 누르기",
   "chat.stop.short": "중지",
   "chat.promptEnhance.title": "프롬프트 개선",
   "chat.promptEnhance.description": "선택한 모델 구성으로 현재 초안을 다듬습니다.",

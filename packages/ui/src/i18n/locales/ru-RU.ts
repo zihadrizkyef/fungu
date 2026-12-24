@@ -6384,7 +6384,7 @@ const ruRU: Record<string, string> = {
   "chat.history.duration.minute": "мин",
   "chat.history.duration.second": "с",
   "chat.stop": "Остановить",
-  "chat.stopHoldEsc": "Удерживать Esc",
+  "chat.holdEsc": "Удерживать Esc",
   "chat.stop.short": "Стоп",
   "chat.promptEnhance.title": "Улучшить промпт",
   "chat.promptEnhance.description":

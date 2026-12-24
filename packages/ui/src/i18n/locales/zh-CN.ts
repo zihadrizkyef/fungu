@@ -6338,7 +6338,7 @@ const zhCN: Record<string, string> = {
   "chat.history.duration.minute": "分",
   "chat.history.duration.second": "秒",
   "chat.stop": "停止生成",
-  "chat.stopHoldEsc": "长按 Esc",
+  "chat.holdEsc": "长按 Esc",
   "chat.stop.short": "停止",
   "chat.promptEnhance.title": "增强提示词",
   "chat.promptEnhance.description": "使用当前选中的模型配置润色这条草稿。",

@@ -85,7 +85,11 @@ import {
 import { AnimatedTerminalPanel } from "@/app-shell/AnimatedTerminalPanel.js";
 import { SIDE_PANE_DEFAULT_EXPANDED_SIZE } from "@/app-shell/sidePaneLayout.js";
 import { useAnimatedResizablePanel } from "@/app-shell/useAnimatedResizablePanel.js";
-import { ChatPanelEscapeProvider, useChatPanelEscapeKeys } from "@/chat-panel-escape/index.js";
+import {
+  ChatPanelCloseHoldRing,
+  ChatPanelEscapeProvider,
+  useChatPanelEscapeKeys,
+} from "@/chat-panel-escape/index.js";
 import { useChatPanelSlideAnimation } from "@/app-shell/useChatPanelSlideAnimation.js";
 import { ensureTaskNavigationWorkspace } from "@/app-shell/taskNavigationWorkspace.js";
 
@@ -999,7 +1003,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // Fungu 2026-12-10: sembunyi/tampil panel chat digeser lewat transform (tidak mengubah lebar),
   // supaya isi chat tidak di-layout ulang tiap frame (docs/fungu/kanvas.md § Tombol tutup panel chat).
   useChatPanelSlideAnimation(chatFloatColumnRef, isChatPanelHiddenNow);
-  // Fungu 2026-12-23: tekan Esc = tutup panel, tahan = stop (docs/fungu/esc-panel-chat.md).
+  // Fungu 2026-12-23: tekan Esc = stop, tahan = tutup panel (docs/fungu/esc-panel-chat.md).
   const chatPanelEscape = useChatPanelEscapeKeys({
     floating: isFloatingChatPanel && !isFullView,
     visible: !isChatPanelHiddenNow && isWorkspaceVisible,
@@ -3319,11 +3323,12 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                   })}
                                   title={`${intl.formatMessage({
                                     id: "workspaceSidebar.closeChatPanel",
-                                  })} (Esc)`}
-                                  className="-mr-0.5 [app-region:no-drag]"
+                                  })} (${intl.formatMessage({ id: "chat.holdEsc" })})`}
+                                  className="relative -mr-0.5 [app-region:no-drag]"
                                   onPointerDown={(event) => event.stopPropagation()}
                                   onClick={hideChatPanel}
                                 >
+                                  <ChatPanelCloseHoldRing controller={chatPanelEscape} />
                                   <XIcon className="size-4" aria-hidden="true" />
                                 </Button>
                               ) : undefined
